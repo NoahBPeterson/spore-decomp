@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e30230  871  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) manager update; the six animation stages are modelled but the animator, window and timing helpers are unresolved so the state machine collapses; equiv UNSUPPORTED (unresolved animation services)

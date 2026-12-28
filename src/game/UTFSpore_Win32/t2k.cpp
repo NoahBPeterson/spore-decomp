@@ -4,6 +4,10 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 namespace s008cef90 { struct Metrics; }
 namespace s008cef90 { struct sfntClass; }
 namespace s008cef90 { void GetFontWideOutlineMetrics(s008cef90::sfntClass *, s008cef90::Metrics *, s008cef90::Metrics *); }
@@ -366,29 +370,38 @@ void FUN_008c39a0(int self, unsigned short mode);                               
 extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
 void FUN_008c3570(int self);                                                                   // 0x008c3570
 
-static __declspec(noinline) void scalePoints(const short* src, int* dst, const T2KScaleFactor* scale, int count)
+// Scales a glyph's coordinates from font units to pixels: by a shift, by a rounded division, or by a fixed-point factor.
+// @ 0x008bfc70  (register args: eax = scale, edi = count)
+static __declspec(noinline) void scalePoints(const T2KScaleFactor* scale, int count, const short* in, int* out)
 {
-    short mode = scale->scaleType;
-    short mul = scale->nScale;
-    int round = scale->dScaleDiv2;
     int i;
-    if (mode == 0) {
-        short shift = scale->dShift;
+    const short mul = scale->nScale;
+    int round = scale->dScaleDiv2;
+    switch (scale->scaleType) {
+    case 0: {
+        const short shift = scale->dShift;
         for (i = 0; i < count; i++)
-            dst[i] = (src[i] * mul + round) >> (shift & 0x1f);
-    } else if (mode == 1) {
-        int denom = scale->dScale;
+            out[i] = (in[i] * mul + round) >> shift;
+        break;
+    }
+    case 1: {
+        const int denom = scale->dScale;
         for (i = 0; i < count; i++) {
-            int v = src[i] * mul;
+            int v = in[i] * mul;
             if (v >= 0)
-                dst[i] = (v + round) / denom;
+                v = (v + round) / denom;
             else
-                dst[i] = -((round - v) / denom);
+                v = -((round - v) / denom);
+            out[i] = v;
         }
-    } else if (mode == 2) {
-        int m = scale->fixedScale;
+        break;
+    }
+    case 2: {
+        const int factor = scale->fixedScale;
         for (i = 0; i < count; i++)
-            dst[i] = util_FixMul(m, src[i]);
+            out[i] = util_FixMul(factor, in[i]);
+        break;
+    }
     }
 }
 
@@ -686,8 +699,10 @@ static void ConcatFontMatrix(int* m, SfntFont* sfnt)
     if (sfnt->t1 != 0) {
         m[0] = util_FixMul(sfnt->t1->m01, m[1]) + util_FixMul(sfnt->t1->m00, m[0]);
         m[2] = util_FixMul(sfnt->t1->m01, m[3]) + util_FixMul(sfnt->t1->m00, m[2]);
-        int t1 = util_FixMul(sfnt->t1->m10, m[0]);
-        m[1] = t1 + util_FixMul(sfnt->t1->m11, m[1]);
+        int sum = util_FixMul(sfnt->t1->m10, m[0]);
+        sum += util_FixMul(sfnt->t1->m11, m[1]);
+        _ReadWriteBarrier();
+        m[1] = sum;
         m[3] = util_FixMul(sfnt->t1->m11, m[3]) + util_FixMul(sfnt->t1->m10, m[2]);
     }
     if (sfnt->cff != 0) {
@@ -1132,8 +1147,8 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
         pY = g->y;
         pointCount = g->pointCount;
         if (useGridFit == 0 || (flags & 0x10) != 0 || pointCount < 1) {
-            scalePoints(g->oox, pX, &t->xScale, pointCount + 4);
-            scalePoints(g->ooy, pY, &t->yScale, pointCount + 4);
+            scalePoints(&t->xScale, pointCount + 4, g->oox, pX);
+            scalePoints(&t->yScale, pointCount + 4, g->ooy, pY);
             if ((flags & 0x10) != 0) {
                 if (xOffset != 0) {
                     for (int i = 0; i < pointCount; i++) {
@@ -1148,8 +1163,8 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
             }
         } else {
             if (hasTtHints != 0) {
-                scalePoints(g->oox, pX, &t->xScale, pointCount + 4);
-                scalePoints(g->ooy, pY, &t->yScale, pointCount + 4);
+                scalePoints(&t->xScale, pointCount + 4, g->oox, pX);
+                scalePoints(&t->yScale, pointCount + 4, g->ooy, pY);
                 GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)g);
             }
             if (hasT1Hints != 0) {

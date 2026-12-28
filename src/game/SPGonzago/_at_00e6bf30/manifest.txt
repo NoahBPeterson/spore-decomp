@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00e6bf30.cpp  ?sUpdatePoisonReleaseEffect@SP@@YAXPAUcIEffectsWorld@@PAPAUcIVisualEffect_s00e7_3f60@@PAUcCell_s00e7_3f60@@PBVKey@ResourceMan@EA@@PBUcSPTransform_s00e7_3f60@@H_N55@Z  00e6bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

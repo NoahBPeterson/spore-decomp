@@ -27,6 +27,9 @@
 #include "SP/cTextRenderer.h"
 #include "EA/Text/TextStyle.h"
 #include "SP/cTextureInstance.h"
+#include "SP/cShadowWorld.h"
+#include "SPEngine/GraphicsSystemCallees.h"
+#include "EA/Allocator/ZoneObject.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
 #include "rw/graphics/ActiveState.h"
@@ -1792,13 +1795,6 @@ void cGraphicsSystemModelBuilder::CreateBuiltinModels()
 }
 } // namespace SP
 
-// @ 0x007a7d50
-extern "C" void InitTextRenderer(cTextRenderer* self)
-{
-    self->mInitialized = true;
-    self->Init();
-}
-
 // cTextRenderer's generated header (SP/cTextRenderer.h) carries the development-build
 // layout; the retail functions below use the retail layout recovered in slice s007a7d50.
 // Stand-in names carry the slice address so they stay distinct from the header's class.
@@ -2115,6 +2111,263 @@ void* FUN_007a8810()
     ((void(__thiscall*)(void*, int, int))((*(void***)p)[0x10 / 4]))(p, 2, 1);
     ((void(__thiscall*)(void*, int, int))((*(void***)p)[0x08 / 4]))(p, 1, 0);
     return ((void* (__cdecl*)(void*))FUN_0067dfe0)(p);
+}
+
+// What cGraphicsSystem::Init starts: the managers behind their interfaces, and the objects it creates.
+struct IStartupRefCounted {
+    virtual int AddRef();                                                 // +0x00
+    virtual int Release();                                                // +0x04
+};
+struct IStartupManager : IStartupRefCounted {
+    virtual void v02();                                                   // +0x08
+    virtual void v03();                                                   // +0x0c
+};
+struct IStartupResourceManager {
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03();
+    virtual void r04(); virtual void r05(); virtual void r06(); virtual void r07();
+    virtual void r08(); virtual void r09(); virtual void r10(); virtual void r11();
+    virtual void r12(); virtual void r13(); virtual void r14(); virtual void r15();
+    virtual void r16();
+    virtual void RegisterFactory(int add, void* factory, int priority);   // +0x44
+};
+struct IStartupRenderer {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void AddRenderObject(void* object, int a, int b);             // +0x4c
+};
+
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }             // 0x0067dcd0
+struct StartupZoneObject {
+    static void* operator new(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line)
+    { return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line); }
+    static void operator delete(void* p, const char* name, int flags, int debugFlags, const char* file, int line);
+};
+struct GraphicsResourceFactoryCtor : StartupZoneObject {
+    char mData[0x0c];
+    GraphicsResourceFactoryCtor();                                        // 0x007654f0
+};
+struct RDer : StartupZoneObject {
+    char mData[0x08];
+    RDer();                                                               // 0x00704d80
+};
+
+void FUN_007c3a80();                                                      // 0x007c3a80
+void FUN_006ddf80();                                                      // 0x006ddf80
+void FUN_007a41c0();                                                      // 0x007a41c0
+void CreateBufferCheats();                                                // 0x006e10a0
+void CreateEffectsRendererSystem();                                       // 0x006efb90
+IStartupManager* FUN_007ac410();                                          // 0x007ac410
+struct Obj2c;
+Obj2c* CreateObj2c();                                                     // 0x0076e610
+IStartupManager* FUN_00713c40();                                          // 0x00713c40
+IStartupManager* FUN_0070a040();                                          // 0x0070a040
+IStartupManager* FUN_0074fe70();                                          // 0x0074fe70
+IStartupManager* FUN_007b6af0();                                          // 0x007b6af0
+extern int sCameraFormats_153b69c[4];                                     // 0x0153b69c
+
+struct FilterChain_006f8d40 : IStartupRefCounted {
+    virtual void v02();
+    virtual void v03();
+    virtual void Initialize();                                            // +0x10
+    FilterChain_006f8d40();                                               // 0x006f8d40
+    char mData[0x228 - 0x04];
+};
+namespace port_006f2710 {
+struct cEffectsResources31b0 : IStartupRefCounted {
+    cEffectsResources31b0();                                              // 0x006f31b0
+    char mData[0xc8 - 0x04];
+};
+}
+struct cEffectsRendererMain : IStartupRefCounted {
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25();
+    virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void SetRenderLevel(int level);                               // +0x78
+    cEffectsRendererMain();                                               // 0x006ee1f0
+    char mData[0x388 - 0x04];
+};
+struct ShadowWorldPrimary { virtual void v00(); int mPad; };
+struct ShadowWorldObject : ShadowWorldPrimary, IStartupRefCounted {   // the reference count's vtable is at +0x08
+    ShadowWorldObject();                                              // 0x00781d60
+    char mData[0x228 - 0x0c];
+};
+
+// A small reference-counted object that the renderer takes.
+extern char g_vt13ef094[];                                                // 0x013ef094
+extern char g_vt140b778[];                                                // 0x0140b778
+extern char g_vt14188c0[];                                                // 0x014188c0
+struct StartupRenderObject {
+    void* mVtbl0;                                                         // +0x00
+    void* volatile mVtbl4;                                                // +0x04
+    int mRefCount;                                                        // +0x08
+    StartupRenderObject()
+    {
+        mVtbl4 = g_vt13ef094;
+        mRefCount = 0;
+        mVtbl0 = g_vt140b778;
+        mVtbl4 = g_vt14188c0;
+    }
+};
+
+template <typename T>
+struct StartupRef {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    StartupRef& operator=(T* object)
+    {
+        T* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct StartupTextureRef {
+    void* mpTexture;
+    void Clear()
+    {
+        if (mpTexture) {
+            void* const texture = mpTexture;
+            mpTexture = 0;
+            volatile long* const count = (volatile long*)((char*)texture + 8);
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+    }
+};
+
+// cGraphicsSystem's members that Init uses, in the retail layout.
+struct cGraphicsSystemStartupView {
+    void* mVtbl0;                                                         // +0x000
+    void* mVtbl4;                                                         // +0x004
+    int mField08;                                                         // +0x008
+    bool mInitialized;                                                    // +0x00c
+    IStartupRenderer* mRenderer;                                          // +0x010
+    StartupRef<IStartupManager> mTextureManager;                          // +0x014
+    StartupRef<IStartupManager> mRTTManager;                              // +0x018
+    StartupRef<IStartupManager> mThumbnailManager;                        // +0x01c
+    StartupRef<IStartupManager> mMaterialManager;                         // +0x020
+    StartupRef<IStartupManager> mLightingManager;                         // +0x024
+    StartupRef<IStartupManager> mModelManager;                            // +0x028
+    void* mDebugDraw;                                                     // +0x02c
+    StartupRef<FilterChain_006f8d40> mFilterChainRenderer;                // +0x030
+    StartupRef<port_006f2710::cEffectsResources31b0> mEffectsResources;   // +0x034
+    StartupRef<cEffectsRendererMain> mEffectsRenderer;                    // +0x038
+    StartupRef<ShadowWorldObject> mShadowWorld;                       // +0x03c
+    char pad040[0x80 - 0x40];
+    void* mCameraSnapshotZTexture;                                        // +0x080
+    char pad084[0x8c - 0x84];
+    StartupTextureRef mBakeBuffers[2];                                    // +0x08c
+    char pad094[0x9c - 0x94];
+    void* mBufferTextures[4];                                             // +0x09c
+    char pad0ac[0x16c - 0xac];
+    int mCameraSnapshotFormat;                                            // +0x16c
+    char pad170[0x190 - 0x170];
+    bool mDebugFlushState;                                                // +0x190
+
+    bool Init();
+};
+
+// Creates the graphics managers, publishes each one, and picks the format for camera snapshots.
+// @ 0x007a7d50
+bool cGraphicsSystemStartupView::Init()
+{
+    mInitialized = true;
+
+    ((IStartupResourceManager*)SP::ResourceManager())->RegisterFactory(1, new ("Graphics", 0, 0, 0, 0) GraphicsResourceFactoryCtor(), 0);
+    ((IStartupResourceManager*)SP::ResourceManager())->RegisterFactory(1, new ("Graphics", 0, 0, 0, 0) RDer(), 0);
+
+    FUN_007c3a80();
+    FUN_006ddf80();
+    FUN_007a41c0();
+    CreateBufferCheats();
+
+    mTextureManager = FUN_007ac410();
+    mTextureManager->v03();
+    FUN_0067df80((int)(IStartupManager*)mTextureManager);
+
+    FUN_007a8810();
+    mRTTManager = (IStartupManager*)CreateObj2c();
+    mRTTManager->v02();
+    FUN_0067dfb0((int)(IStartupManager*)mRTTManager);
+
+    mMaterialManager = FUN_00713c40();
+    mMaterialManager->v03();
+    FUN_0067df70((int)(IStartupManager*)mMaterialManager);
+
+    mLightingManager = FUN_0070a040();
+    mLightingManager->v03();
+    FUN_0067dfa0((int)(IStartupManager*)mLightingManager);
+
+    mModelManager = FUN_0074fe70();
+    mModelManager->v03();
+    FUN_0067df90((int)(IStartupManager*)mModelManager);
+
+    ((SP::cGraphicsSystemModelBuilder*)this)->CreateBuiltinModels();
+
+    mThumbnailManager = FUN_007b6af0();
+    mThumbnailManager->v03();
+    FUN_0067dfc0((int)(IStartupManager*)mThumbnailManager);
+
+    mFilterChainRenderer = new ("App", 0, 0, 0, 0) FilterChain_006f8d40();
+    mFilterChainRenderer->Initialize();
+
+    mEffectsResources = new ("App", 0, 0, 0, 0) port_006f2710::cEffectsResources31b0();
+    ((cEffectsResources*)(port_006f2710::cEffectsResources31b0*)mEffectsResources)->ResourceInfoInit();
+    FUN_0067e010((int)(port_006f2710::cEffectsResources31b0*)mEffectsResources);
+
+    CreateEffectsRendererSystem();
+
+    mEffectsRenderer = new ("App", 0, 0, 0, 0) cEffectsRendererMain();
+    mEffectsRenderer->SetRenderLevel(0x1f);
+    FUN_0067e020((int)(cEffectsRendererMain*)mEffectsRenderer);
+
+    mShadowWorld = new ("App", 0, 0, 0, 0) ShadowWorldObject();
+    ((SP::cShadowWorld*)(ShadowWorldObject*)mShadowWorld)->Update();
+    FUN_0067dfd0((int)(IStartupRefCounted*)(ShadowWorldObject*)mShadowWorld);
+
+    mRenderer->AddRenderObject(new ("App", 0, 0, 0, 0) StartupRenderObject(), 0, 0);
+
+    mBufferTextures[0] = 0;
+    mBufferTextures[1] = 0;
+    mBufferTextures[2] = 0;
+    mBufferTextures[3] = 0;
+
+    ((SP::cGraphicsSystemBakeView*)this)->InitShadowTexture();
+    ((SP::cGraphicsSystemBakeView*)this)->InitSnapshotTexture();
+    for (unsigned int i = 0; i < 4; ++i)
+        ((cGraphicsSystemView*)this)->InitBufferTexture(i);
+
+    mCameraSnapshotZTexture = 0;
+    for (int i = 0; i < 2; ++i)
+        mBakeBuffers[i].Clear();
+
+    mCameraSnapshotFormat = -1;
+    for (unsigned int i = 0; i < 4; ++i) {
+        if (CheckD3D9FormatSupport(sCameraFormats_153b69c[i])) {
+            mCameraSnapshotFormat = sCameraFormats_153b69c[i];
+            break;
+        }
+    }
+
+    mDebugFlushState = *(int*)(*(char**)((char*)sAppProperties + 0x3c) + 0x130) != 0;
+    return true;
 }
 
 // ---- items of slice s007a7d50 begin (text glyph helpers; TODO(rewrite): local stubs, replace by canonical classes)

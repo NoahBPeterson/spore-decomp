@@ -338,6 +338,7 @@ struct RotationRing {
 
     void BaseDestroy();                                 // @ 0x0047d870
     void RingShutdown();                                // @ 0x004858b0
+    void UpdateBig(float rA, float rB);     // 0x004860b0
 };
 extern Vector3_s0048_34d0 g_ringVecA;
 extern Vector3_s0048_34d0 g_ringVecB;
@@ -1954,3 +1955,134 @@ Vector3_s0048_34d0 g_ringVecB;  // 0x015d5954
 
 // Globals this file owns
 Vec3_s00cb2770 g_zeroVector;   // 0x015d5508
+
+#include "sse_helpers.h"
+#include "SPBake/LimbScaleCallees.h"
+
+namespace LimbScale {
+struct BlockFlags {
+    uint32_t mWords[2];
+    uint32_t GetWord(uint32_t i) const { return mWords[i >> 5]; }
+    bool test(uint32_t i) const
+    {
+        if (i < 60)
+            return (GetWord(i) & (1 << (i % 32))) != 0;
+        return false;
+    }
+};
+struct Block {
+    char mPad000[0x218];
+    float mMinScale;               // +0x218
+    float mMaxScale;               // +0x21c
+    char mPad220[0x3ec - 0x220];
+    void* mField3ec;               // +0x3ec
+    char mPad3f0[0xdc8 - 0x3f0];
+    BlockFlags mFlags;             // +0xdc8
+    float GetMinScale() const { return mMinScale; }
+    float GetMaxScale() const { return mMaxScale; }
+    void* GetField3ec() const { return mField3ec; }
+};
+template <class T> struct JointVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline bool empty() const { return ((const VectorU32*)this)->empty(); }
+    T& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+struct Joint {
+    Block* mpBlock;                // +0x00
+    Joint* mpUpper;                // +0x04
+    JointVector<Joint*> mLowerJoints;   // +0x08
+};
+struct Limb { void UpdateScaleRange(Block* pTarget, float delta); };
+template <class T> inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+template <class T> inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+
+// Scales the limb part `pTarget` by `delta` more, inside the range its joint and the joints beside it allow, and the others with it.
+// @ 0x0048b370
+void Limb::UpdateScaleRange(Block* pTarget, float delta)
+{
+    Joint* pJoint = (Joint*)((SP::cSPEditorLimbStructure_s0048_a4e0*)this)->FindJoint((SP::cSPEditorBlock_s0048_a4e0*)pTarget);
+    if (pJoint)
+    {
+        float jointMin = 1.175494351e-38f;
+        float siblingMin = 1.175494351e-38f;
+        float blockMax = 3.402823466e+38f;
+        float maxScale = 3.402823466e+38f;
+        bool hasGrasper = false;
+        Block* pBlock = pJoint->mpBlock;
+        if (pJoint->mpUpper)
+        {
+            for (int i = 0, count = pJoint->mpUpper->mLowerJoints.size(); i < count; ++i)
+            {
+                Block* pSibling = pJoint->mpUpper->mLowerJoints[i]->mpBlock;
+                if (pSibling->GetField3ec())
+                {
+                    if (pSibling->mFlags.test(0x2d) || pSibling->mFlags.test(0x2c))
+                        hasGrasper = true;
+                    if (pSibling->GetMinScale() > siblingMin)
+                        siblingMin = pSibling->GetMinScale();
+                    if (maxScale > pSibling->GetMaxScale())
+                        maxScale = pSibling->GetMaxScale();
+                }
+            }
+            jointMin = pJoint->mpUpper->mpBlock->GetMinScale();
+            blockMax = pJoint->mpUpper->mpBlock->GetMaxScale();
+        }
+        else
+        {
+            siblingMin = pBlock->GetMinScale();
+            maxScale = pBlock->GetMaxScale();
+            jointMin = pBlock->GetMinScale();
+            blockMax = pBlock->GetMaxScale();
+        }
+        float lower = Larger(siblingMin, jointMin);
+        float rangeMax = Smaller(maxScale, blockMax);
+        float oldScale = ((TransformSource*)pBlock)->GetAnim();
+        float newScale = ((TransformSource*)pBlock)->GetAnim() + delta;
+        if (lower > newScale)
+            newScale = lower;
+        if (newScale > rangeMax)
+            newScale = rangeMax;
+        if (pJoint->mpUpper)
+        {
+            float scale = SseClamp(newScale, pJoint->mpUpper->mpBlock->GetMinScale(), pJoint->mpUpper->mpBlock->GetMaxScale());
+            ((RotationRing*)pJoint->mpUpper)->UpdateBig(((TransformSource*)pJoint->mpUpper->mpBlock)->GetAnim(), scale);
+            for (int i = 0, count = pJoint->mpUpper->mLowerJoints.size(); i < count; ++i)
+            {
+                Joint* pChild = pJoint->mpUpper->mLowerJoints[i];
+                if (!pChild->mLowerJoints.empty())
+                {
+                    float baseScale = ((TransformSource*)pChild->mLowerJoints[0]->mpBlock)->GetAnim();
+                    if (pJoint->mpUpper->mLowerJoints[i]->mpBlock->mFlags.test(10))
+                    {
+                        scale = SseClamp(newScale, pChild->mpBlock->GetMinScale(), pJoint->mpUpper->mpBlock->GetMaxScale());
+                        ((RotationRing*)pJoint->mpUpper->mLowerJoints[i])->UpdateBig(scale, baseScale);
+                    }
+                }
+            }
+        }
+        else if (!pJoint->mLowerJoints.empty() && pJoint->mpBlock->mFlags.test(10))
+        {
+            float baseScale = ((TransformSource*)pJoint->mLowerJoints[0]->mpBlock)->GetAnim();
+            float scale = SseClamp(newScale, pJoint->mpBlock->GetMinScale(), pJoint->mpBlock->GetMaxScale());
+            ((RotationRing*)pJoint)->UpdateBig(scale, baseScale);
+        }
+        if (pJoint->mpUpper)
+        {
+            for (int i = 0, count = pJoint->mpUpper->mLowerJoints.size(); i < count; ++i)
+            {
+                Block* pSibling = pJoint->mpUpper->mLowerJoints[i]->mpBlock;
+                ((SP::cSPEditorBlock_s004a_c610*)pSibling)->F_43eb50(newScale);
+            }
+        }
+        else
+        {
+            Block* pOwn = pJoint->mpBlock;
+            ((SP::cSPEditorBlock_s004a_c610*)pOwn)->F_43eb50(newScale);
+        }
+    }
+}
+}  // namespace LimbScale

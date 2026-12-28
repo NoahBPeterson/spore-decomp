@@ -308,7 +308,13 @@ void SP::cTerrainSphereQuad_s00fb_39b0::TraverseSubdivided(int id, float* rect)
 }
 
 // ---- migrated from match/slices/s00fb1c10/s00fb1c10.cpp ----
-namespace SP { struct cCubeMapCoord; template <class T> class cTerrainMap { public: float GetFloat(cCubeMapCoord const*); }; }   // SPTerrain/SPTerrainMap.cpp
+namespace SP {
+struct cCubeMapCoord;
+template <class T> class cTerrainMap {          // SPTerrain/SPTerrainMap.cpp
+public:
+    float GetFloat(cCubeMapCoord const*);       // 0x00f8d620
+};
+}
 namespace s00fb1c10 {
 struct cCubeMapCoord_s00fb1c10 { float u, v; int face; };
 
@@ -434,16 +440,16 @@ s00fb1c10::SP::Point_s00fb_2290 SP::cTerrainSphereQuad_s00fb_39b0::SamplePositio
 
     q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
     q.v = (mFaceScale * (float)iy) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere(p0, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    CubeToSphere_s00fb_2290(p0, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
 
     q.u = ((float)(ix + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere(p1, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    CubeToSphere_s00fb_2290(p1, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
 
     q.v = ((float)(iy + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere(p2, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    CubeToSphere_s00fb_2290(p2, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
 
     q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere(p3, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    CubeToSphere_s00fb_2290(p3, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
 
     if (tx + ty < 1.0f) {
         out[0] = ((p1[0] - p0[0]) * tx + p0[0]) + (p3[0] - p0[0]) * ty;
@@ -1539,8 +1545,8 @@ void SP::cTerrainSphereQuad_s00fb_39b0::BuildSpanMask(QuadDecal* pQuadDecal)
             continue;
         }
         float s = sqrtf(disc);
-        int x = (int)ceilf((((s - lin) * inv) - ox2) * invS2 * 8.0f);
-        int y = (int)floorf((((-s - lin) * inv) - ox2) * invS2 * 8.0f);
+        int x = SseCeilToInt((((s - lin) * inv) - ox2) * invS2 * 8.0f);
+        int y = SseFloorToInt((((-s - lin) * inv) - ox2) * invS2 * 8.0f);
         if (i > 0) {
             int mx = prevX < x ? x : prevX;
             int my = prevY < y ? y : prevY;

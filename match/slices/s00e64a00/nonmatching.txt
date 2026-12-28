@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e64e10  403  complete: per-entry sound patch; same element scan and the two 0x2c-byte vector-erase copies, but the register allocation of the duplicated min/max index math and the whole loop differ (ours 469 bytes, original 432)

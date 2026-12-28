@@ -9,3 +9,4 @@ slices/s00e9d300/s00e9d300.cpp  ?GenerateDynamicAmbienceTagsBegin@cAmbienceLayer
 slices/s00e9d300/s00e9d300.cpp  ?ClearAndFree@cLayerVector@@QAEXXZ  00e9ddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e9d300/s00e9d300.cpp  ?DestroyLayers@cAmbienceLayerManager@@QAEXXZ  00e9e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00e9d300/s00e9d300.cpp  ?Execute@cAmbienceCheat@@UAEXPAVcArguments@@@Z  00e9de00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00e9d300/s00e9d300.cpp  ?Update@cSPUFOGfx@@QAEXHH@Z  00e9d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -570,17 +570,10 @@ struct Elem {
 struct M3Op { void Assign(const void* src); };           // 0x41cb40
 typedef void  (__thiscall *FnVoid)(void*);
 typedef void* (__thiscall *FnPtr)(void*);
-typedef void* (__thiscall *FnPtrI)(void*, int);
-typedef void* (__thiscall *FnPtrFF)(void*, float, float);
 typedef void  (__thiscall *FnVoidP)(void*, void*);
-typedef void  (__thiscall *FnVoidPP)(void*, void*, void*);
-typedef void  (__thiscall *FnVoidIII)(void*, int, int, void*);
 static inline FnVoid   VtV(void* o, int off) { return *(FnVoid*)  (*(char**)o + off); }
 static inline FnPtr    VtP(void* o, int off) { return *(FnPtr*)   (*(char**)o + off); }
-static inline FnPtrI   VtPI(void* o, int off){ return *(FnPtrI*)  (*(char**)o + off); }
 static inline FnVoidP  VtVP(void* o, int off){ return *(FnVoidP*) (*(char**)o + off); }
-static inline FnVoidPP VtVPP(void* o, int off){return *(FnVoidPP*)(*(char**)o + off); }
-static inline FnVoidIII VtVIII(void* o, int off){ return *(FnVoidIII*)(*(char**)o + off); }
 static double RandomRange(double lo, double hi) {
   double range = hi - lo;
   double r = sMathRandom.RandomDoubleUniform();
@@ -589,12 +582,6 @@ static double RandomRange(double lo, double hi) {
   else if (v < lo) v = lo;
   return v;
 }
-struct XformMsg {
-  unsigned short flags;   // +0x00
-  unsigned short seq;     // +0x02
-  float x, y, z, w;       // +0x04
-  Matrix33 mat;           // +0x14
-};
 struct VBaseA {
   virtual ~VBaseA() {}
   int m4;
@@ -2260,94 +2247,104 @@ void* S::FUN_00b90010(void* keyWords)
   return &node->value;
 }
 
+struct RbTree_00a21dc0 { void * Find(void **, void *); };
+// The plant's record in the space inventory and the values that the species' property list gives it.
+#include "SP/cIPropertyManager.h"
+extern "C" char g_1465798[];                        // 0x01465798 cPlantCargoInfo vtable
+extern "C" char g_1465790[];                        // 0x01465790
+extern "C" char g_146576c[];                        // 0x0146576c
+struct cSpaceInventoryItem {
+  cSpaceInventoryItem();                            // 0x00c87660
+  virtual ~cSpaceInventoryItem();                   // 0x00c87770
+};
+struct cPlantCargo_00b900a0 {
+  void* vf0;                                        // +0x00
+  int   mRefCount;                                  // +0x04
+  void* vf1;                                        // +0x08
+  void* vf2;                                        // +0x0c
+  char  pad10[4];
+  int   mCount;                                     // +0x14
+  char  pad18[0x5c - 0x18];
+  PlantKey mItemID;                                 // +0x5c
+  char  pad68[0x7c - 0x68];
+  unsigned int mModelIDs[4];                        // +0x7c, one for each level of detail
+  unsigned int mAlphaModel;                         // +0x8c
+  float mBaseRadius;                                // +0x90
+  float mCanopyRadius;                              // +0x94
+  float mHeight;                                    // +0x98
+  float mImposterScale;                             // +0x9c
+  void* mpProfile;                                  // +0xa0
+
+  __forceinline void SetTables() { vf0 = g_1465798; vf1 = g_1465790; vf2 = g_146576c; }
+  __forceinline cPlantCargo_00b900a0() { ((S*)this)->FUN_00b8f690(); }
+  __forceinline cPlantCargo_00b900a0(const cPlantCargo_00b900a0& other)
+  {
+    ((cSpaceInventoryItem*)this)->cSpaceInventoryItem::cSpaceInventoryItem();
+    SetTables();
+    ((S*)this)->FUN_00b8f730((cPlantCargoInfo*)&other);
+  }
+  __forceinline ~cPlantCargo_00b900a0() { SetTables(); ((cSpaceInventoryItem*)this)->cSpaceInventoryItem::~cSpaceInventoryItem(); }
+  __forceinline void* GetItemID() { return ((void* (__thiscall*)(void*))&FUN_00b1f9c0)(this); }   // 0x00b1f9c0
+  __forceinline void AddRef() { ((void (__thiscall*)(void*))VFn(this, 4))(this); }
+  __forceinline void Release() { ((void (__thiscall*)(void*))VFn(this, 8))(this); }
+};
+void ResourceManager(unsigned int key);             // 0x004da3a0, asks for the resource of a key
+static __forceinline unsigned int GetModelID_00b900a0(SP::cPropertyList* list, unsigned int id, EA::ResourceMan::Key& key)
+{
+  GetPropertyAsKey_006a1250(list, id, &key);
+  return key.mInstance != 0x2ebcd6a6 ? key.mInstance : 0;
+}
+static __forceinline bool GetFloat_00b900a0(SP::cPropertyList* list, unsigned int id, float& value)
+{
+  const EA::Variant* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+    value = *property->GetFloat();
+    return true;
+  }
+  return false;
+}
+static __forceinline void Preload_00b900a0(const EA::ResourceMan::Key& key)
+{
+  EA::ResourceMan::Key copy = key;
+  ResourceManager((unsigned int)&copy);
+}
+// Whether the map of species (+0x1c) already has the key.
+static __forceinline bool IsKnown_00b900a0(S* species, const EA::ResourceMan::Key& key)
+{
+  PlantMapIter found;
+  return *(void**)((RbTree_00a21dc0*)((char*)species + 0x1c))->Find((void**)&found, (void*)&key) != (char*)species + 0x20;
+}
+
 // @ 0x00b900a0
 void S::FUN_00b900a0(void* speciesProfile)
 {
-  char* self = (char*)this;
-  char keybuf[0xa4];
-  ((void (__thiscall*)(void*))0x00b8f690)(keybuf);   // cPlantCargoInfo ctor on local
-  char* p2 = (char*)speciesProfile;
-  int* src = (int*)(p2 + 0x504);
-  *(void**)(keybuf + 0xa0) = p2;
+  cPlantCargo_00b900a0 cargo;
+  const EA::ResourceMan::Key& key = *(const EA::ResourceMan::Key*)((char*)speciesProfile + 0x504);
+  cargo.mpProfile = speciesProfile;
 
-  int* slotOut = 0;
-  char* found = (char*)((void* (__thiscall*)(void*, void*, int**))0x00a21dc0)(self + 0x1c, src, &slotOut);
-  if (*(int*)found == (int)(self + 0x20)) {
-    int k0 = src[0], k1 = src[1], k2 = src[2];
-    ((void (__thiscall*)(void*, int*))0x004da3a0)(&k0, &k0);   // ResourceManager(key)
-    void* prop = SP::PropertyManager();
-    void* local_obj = 0;
-    ((void (*)(void*, unsigned, void**))VFn(prop, 0x2c))(prop, (*(unsigned*)(p2 + 0x50c) & 0xffff62ffu) | 0x6200u, &local_obj);
-    if (local_obj != 0) {
-      unsigned v = 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbb, &v);
-      *(int*)(keybuf + 0x7c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbc, &v);
-      *(int*)(keybuf + 0x80) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbd, &v);
-      *(int*)(keybuf + 0x84) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbe, &v);
-      *(int*)(keybuf + 0x88) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0x279a9c8, &v);
-      *(int*)(keybuf + 0x8c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      if (local_obj != 0) {
-        unsigned propOut = 0;
-        char c1 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x4057881, &propOut);
-        if (c1 && *(short*)(propOut + 0x12) == 0xd) {
-          float* f = ((::EA::Variant*)propOut)->GetFloat();
-          *(float*)(keybuf + 0x90) = *f;
-        }
-        if (local_obj != 0) {
-          char c2 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf89, &propOut);
-          if (c2 && *(short*)(propOut + 0x12) == 0xd) {
-            float* f = ((::EA::Variant*)propOut)->GetFloat();
-            *(float*)(keybuf + 0x94) = *f;
-          }
-          if (local_obj != 0) {
-            char c3 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf8f, &propOut);
-            if (c3 && *(short*)(propOut + 0x12) == 0xd) {
-              float* f = ((::EA::Variant*)propOut)->GetFloat();
-              *(float*)(keybuf + 0x98) = *f;
-            }
-            if (local_obj != 0) {
-              char c4 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf97, &propOut);
-              if (c4 && *(short*)(propOut + 0x12) == 0xd) {
-                float* f = ((::EA::Variant*)propOut)->GetFloat();
-                *(float*)(keybuf + 0x9c) = *f;
-              }
-            }
-          }
-        }
-      }
-    }
-    *(int*)(keybuf + 0x00) = src[0];
-    *(int*)(keybuf + 0x04) = src[1];
-    *(int*)(keybuf + 0x08) = src[2];
+  if (IsKnown_00b900a0(this, key))
+    return;
 
-    char* pc = (char*)operator new[](0xa4, "Simulator/cPlantCargoInfo", 0, 0, 0, 0);
-    if (pc != 0) {
-      ((void (__thiscall*)(void*))0x00c87660)(pc);
-      *(void**)(pc + 0x00) = (void*)0x01465798;
-      *(void**)(pc + 0x08) = (void*)0x01465790;
-      *(void**)(pc + 0x0c) = (void*)0x0146576c;
-      ((cPlantCargoInfo* (__thiscall*)(void*, void*))0x00b8f730)(pc, keybuf);
-    } else {
-      pc = 0;
-    }
-    void* id = FUN_00b1f9c0(keybuf);
-    int* slot = (int*)FUN_00b90010(id);
-    void* oldv = (void*)*slot;
-    if (pc != oldv) {
-      if (pc != 0) ((void (*)(void*))VFn(pc, 0x04))(pc);
-      *slot = (int)pc;
-      if (oldv != 0) ((void (*)(void*))VFn(oldv, 0x08))(oldv);
-    }
-    if (local_obj != 0) ((void (*)(void*))VFn(local_obj, 0x04))(local_obj);
+  Preload_00b900a0(key);
+  EA::AutoRefCount<SP::cPropertyList> properties;
+  SP::PropertyManager()->GetPropertyList(key.mInstance, (key.mGroup & 0xffff62ff) | 0x6200, properties.AsPPTypeParam());
+  if (properties.mpObject) {
+    EA::ResourceMan::Key model;
+    cargo.mModelIDs[0] = GetModelID_00b900a0(properties.mpObject, 0xf9efbb, model);
+    cargo.mModelIDs[1] = GetModelID_00b900a0(properties.mpObject, 0xf9efbc, model);
+    cargo.mModelIDs[2] = GetModelID_00b900a0(properties.mpObject, 0xf9efbd, model);
+    cargo.mModelIDs[3] = GetModelID_00b900a0(properties.mpObject, 0xf9efbe, model);
+    cargo.mAlphaModel = GetModelID_00b900a0(properties.mpObject, 0x279a9c8, model);
+    GetFloat_00b900a0(properties.mpObject, 0x4057881, cargo.mBaseRadius);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf89, cargo.mCanopyRadius);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf8f, cargo.mHeight);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf97, cargo.mImposterScale);
   }
-  *(void**)(keybuf + 0x00) = (void*)0x01465798;
-  *(void**)(keybuf + 0x08) = (void*)0x01465790;
-  *(void**)(keybuf + 0x0c) = (void*)0x0146576c;
-  ((void (__thiscall*)(void*))0x00c87770)(keybuf);
+
+  cargo.mCount = 0;
+  cargo.mItemID = (const PlantKey&)key;
+  cPlantCargo_00b900a0* const added = new ("Simulator/cPlantCargoInfo", 0, 0, 0, 0) cPlantCargo_00b900a0(cargo);
+  *(EA::AutoRefCount<cPlantCargo_00b900a0>*)((S*)((char*)this + 0x1c))->FUN_00b90010(cargo.GetItemID()) = added;
 }
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
@@ -2376,7 +2373,6 @@ namespace mig_s00b97280 { struct Rec34_s00b97280; }
 namespace mig_s00b97280 { mig_s00b97280::Rec34_s00b97280 * CopyConstruct34(mig_s00b97280::Rec34_s00b97280 *, mig_s00b97280::Rec34_s00b97280 *, mig_s00b97280::Rec34_s00b97280 *); }
 namespace mig_s00b97280 { struct cSpot; }
 namespace mig_s00b97280 { mig_s00b97280::cSpot * CopyBackward34(mig_s00b97280::cSpot *, mig_s00b97280::cSpot *, mig_s00b97280::cSpot *); }
-struct RbTree_00a21dc0 { void * Find(void **, void *); };
 struct EastlIntVector { void swap(EastlIntVector &); };
 struct SpVectorV { SpVectorV(SpVectorV const &); };
 
@@ -4095,93 +4091,114 @@ extern "C" __declspec(noinline) bool FUN_00b94090(void* position, void* orientat
     return loaded;
 }
 
-// @ 0x00b94150
-__declspec(noinline) void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
+namespace s00b94150 {
+struct Vector { float x, y, z; Vector() {} Vector(const Vector& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Rotation { float m[3][3]; };
+struct Placement {
+    u16 mFlags;
+    u16 mModificationCount;
+    Vector mOffset;
+    float mScale;
+    Rotation mRotation;
+    __forceinline Placement() : mFlags(0), mModificationCount(0), mOffset(*(const Vector*)&g_starPos), mScale(1.0f)
+    { ((M3Op*)&mRotation)->Assign(&g_identityMatrix); }
+    void SetOffset(const Vector& v) { mOffset = v; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const Rotation& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+    void SetRotation(const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+    { Rotation r; SetRotation(*(const Rotation*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&r, q)); }
+};
+struct Counted { virtual void AddRef(); virtual void Release(); };
+struct CountedPtr {
+    Counted* mp;
+    CountedPtr() : mp(0) {}
+    ~CountedPtr() { if (mp) mp->Release(); }
+    Counted** operator&() { if (mp) { Counted* const p = mp; mp = 0; p->Release(); } return &mp; }
+    operator Counted*() const { return mp; }
+};
+#define SLOTS(n) virtual void v##n##0(); virtual void v##n##4(); virtual void v##n##8(); virtual void v##n##c();
+struct Properties { SLOTS(0) SLOTS(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(u32 instance, u32 group, Counted** out);       // +0x2c
+};
+struct Spatial { SLOTS(0) SLOTS(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector& GetPosition();                                        // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();  // +0x30
+    virtual void v34();
+    virtual void SetPosition(const Vector& position);                           // +0x38
+    virtual void SetOrientation(const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);  // +0x3c
+};
+struct ToolTribe;
+struct Tool { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) virtual void v60();
+    virtual void SetTribe(ToolTribe* tribe);                                        // +0x64
+    char pad04[0x30];
+    Spatial mSpatial;                                                           // +0x34
+};
+struct ToolTribe { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) SLOTS(6) SLOTS(7) SLOTS(8) SLOTS(9) SLOTS(a) virtual void vb0();
+    virtual Tool* CreateTool(int type);                                         // +0xb4
+    char pad04[0x11c];
+    Spatial mSpatial;                                                           // +0x120
+};
+struct Terrain { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) virtual void v50();
+    virtual u32 CreateHandle(const Placement* placement, Counted* properties);  // +0x54
+};
+#undef SLOTS
+struct Planet {
+    char pad00[0x24];
+    Terrain* mpTerrain;                                                         // +0x24
+    Vector FUN_00b81a40(const Vector& position, float distance, float angle);   // 0x00b81a40
+};
+__forceinline double RandomUpTo(double limit)
 {
-  (void)p2; (void)p3;
-  unsigned short msg[4 + 12 + 18];   // scratch for the transform message (0x38 bytes)
-  (void)msg;
+    double value = sMathRandom.RandomDoubleUniform() * limit;
+    if (value >= limit) return limit;
+    if (value < 0.0) return 0.0;
+    return value;
+}
+inline double RandomBetween(double lo, double hi)
+{
+    double value = sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (lo > value) return lo;
+    return value;
+}
+}
 
-  SP_NounManager();
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
-  void* q = *(void**)((char*)pm + 0x24);   // local_a4._4_4_
-
-  int n = g_169ca74;
-  char toolEnable[16] = {0};
-  toolEnable[10] = 1;
-
-  cTribeBase* tribe = (cTribeBase*)FUN_00c93160(p1, 0, n, n * 10, 0, 0);
-
-  void* prop = 0;                          // local_a4._0_4_ (smart pointer)
-  if (p4 == 0) {
-    void* pmgr = SP::PropertyManager();
-    if (prop) {
-      void* t = prop;
-      prop = 0;
-      (*VtV(t, 4))(t);
+// @ 0x00b94150  creates a tribe, marks its place on the terrain and puts its missing tools around it.
+__declspec(noinline) void* __cdecl FUN_00b94150(void* p1, void*, void*, char p4)
+{
+    using namespace s00b94150;
+    SP_NounManager();
+    Planet* const planet = (Planet*)SP_PlanetModel();
+    Terrain* const terrain = planet->mpTerrain;
+    const int count = g_169ca74;
+    bool wanted[14];
+    memset(wanted, 0, sizeof(wanted));
+    wanted[10] = true;
+    ToolTribe* const tribe = (ToolTribe*)FUN_00c93160(p1, 0, count, count * 10, 0, 0);
+    if (!p4) {
+        CountedPtr properties;
+        ((Properties*)SP::PropertyManager())->GetPropertyList(0x3bce99e9, 0x302a1c9, &properties);
+        if (properties) {
+            Placement placement;
+            placement.SetOffset(tribe->mSpatial.GetPosition());
+            placement.SetRotation(tribe->mSpatial.GetOrientation());
+            terrain->CreateHandle(&placement, properties);
+        }
     }
-    (*VtVIII(pmgr, 0x2c))(pmgr, 0x3bce99e9, 0x302a1c9, &prop);
-    if (prop) {
-      XformMsg m;
-      m.flags = 0;
-      m.seq = 0;
-      m.x = g_starPos.x;
-      m.y = g_starPos.y;
-      m.z = g_starPos.z;
-      m.w = kOne;
-      ((M3Op*)&m.mat)->Assign((char*)&g_identityMatrix);
-
-      char* sub = (char*)tribe + 0x120;
-      float* p = (float*)(*VtP(sub, 0x2c))(sub);
-      m.x = p[0];
-      m.y = p[1];
-      m.z = p[2];
-      m.flags |= 4;
-      m.seq++;
-      void* quat = (*VtP(sub, 0x30))(sub);
-      float mtmp[9];
-      float* mm = (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mtmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)quat);
-      for (int i = 0; i < 9; i++)
-        ((float*)&m.mat)[i] = mm[i];
-      m.flags |= 2;
-      m.seq++;
-      (*VtVPP(q, 0x54))(q, &m, prop);
-
-      void* t2 = prop;
-      prop = 0;
-      (*VtV(t2, 4))(t2);
+    for (u32 i = 0; i < 10; ++i) {
+        const int type = g_1465a0c[i];
+        if (wanted[type] && !((cTribe*)tribe)->GetToolOfType(type)) {
+            Tool* const tool = tribe->CreateTool(type);
+            if (tool) {
+                tool->SetTribe(tribe);
+                const Vector position = planet->FUN_00b81a40(tribe->mSpatial.GetPosition(), (float)RandomBetween(4.0, 10.0), (float)RandomUpTo(g_1688948));
+                tool->mSpatial.SetPosition(position);
+                rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                tool->mSpatial.SetOrientation(*((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation(&orientation, (const Vec3*)&tool->mSpatial.GetPosition()));
+            }
+        }
     }
-  }
-
-  for (unsigned off = 0; off < 0x28; off += 4) {
-    int tt = g_1465a0c[off >> 2];
-    if (toolEnable[tt] == 0)
-      continue;
-    if (((cTribe*)tribe)->GetToolOfType(tt) != 0)
-      continue;
-    void* tool = (*VtPI(tribe, 0xb4))(tribe, tt);
-    if (tool == 0)
-      continue;
-    (*VtVP(tool, 0x64))(tool, tribe);
-
-    double r0 = RandomRange(0.0, (double)g_1688948);
-    double r1 = RandomRange(4.0, 10.0);
-    float f1 = (float)r1;
-    float f0 = (float)r0;
-    char* sub = (char*)tribe + 0x120;
-    void* pos = (*(FnPtrFF*)(*(char**)sub + 0x2c))(sub, f1, f0);
-    char buf[0x40];
-    pm->FUN_00b81a40(buf, pos);
-
-    char* toolSub = (char*)tool + 0x34;
-    (*VtVP(toolSub, 0x38))(toolSub, buf);
-    void* p2 = (*VtP(toolSub, 0x2c))(toolSub);
-    void* orient = pm->BuildSurfaceOrientation(buf, p2);
-    (*VtVP(toolSub, 0x3c))(toolSub, orient);
-  }
-
-  tribe->ReserveToolsSlots(0);
-  return tribe;
+    ((cTribeBase*)tribe)->ReserveToolsSlots(0);
+    return tribe;
 }
 
 struct OwnedPlanetCityVector : public eastl::VectorBase<UintArray*, eastl::sp_vector_allocator> {
@@ -6444,10 +6461,6 @@ struct cCivilization_s00b99070 {
 struct cCivModeStrategy_s00b99070 {
     Simulator::cCityDisplayStrategy* GetHandler();                        // 0x00cf7500
 };
-extern int gRandMax_s00b99070;                               // 0x01688884
-extern int gRandMin_s00b99070;                               // 0x01688888
-extern float gRadiusHi_s00b99070;                            // 0x0168887c
-extern float gRadiusLo_s00b99070;                            // 0x01688880
 struct IPropertyManager_s00b99070 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool GetProperty(u32 a, u32 b, Ref** ppOut);     // +0x2c
@@ -6907,8 +6920,8 @@ __declspec(noinline) cCity_s00b99070* CreateCity(CityDesc_s00b99070* d)
     ((::City*)pCity)->F73d0(::FUN_00bef920(purpose), 0);
     ((::cCommunityEditor*)pCiv)->ReduceCitiesOnPlanet((::cCity_s00bf_4170*)pCity);
 
-    int variant = RandomInRange(gRandMin_s00b99070, gRandMax_s00b99070);
-    double v = RandomInRange(gRadiusLo_s00b99070, gRadiusHi_s00b99070);
+    int variant = RandomInRange(::DAT_01688888, ::DAT_01688884);
+    double v = RandomInRange(::DAT_01688880, ::DAT_0168887c);
     ((::cCity_s00be_7bf0*)pCity)->Setup(*(const ::cSPVector3*)&pos, (float)v, variant, 0, false, 0, 0, d->mField34, (const ::cSPQuaternion*)&rot, false);
 
     ::EA::AutoRefCount<Ref> pRef;
@@ -9711,12 +9724,6 @@ int DAT_016888f0;   // 0x016888f0
 }
 namespace mig_s00b922c0 {
 float g_PlanetGridScale;   // 0x0156c0ac
-}
-namespace mig_s00b99070 {
-float gRadiusHi_s00b99070;   // 0x0168887c
-float gRadiusLo_s00b99070;   // 0x01688880
-int gRandMax_s00b99070;   // 0x01688884
-int gRandMin_s00b99070;   // 0x01688888
 }
 
 // ---- globals owned by this file (all zero in the image; set at run time) ----

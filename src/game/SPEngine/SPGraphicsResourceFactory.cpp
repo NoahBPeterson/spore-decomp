@@ -3789,62 +3789,106 @@ bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
     return true;
 }
 
+// The mesh data a material list holds, counted with atomic adds.
+struct MeshData_00767c80 {
+    virtual ~MeshData_00767c80();
+    volatile long mnRefCount;
+    __forceinline void Release()
+    {
+        const long n = _InterlockedDecrement(&mnRefCount);
+        if (n == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+        }
+    }
+};
+struct MeshDataRef_00767c80 {
+    MeshData_00767c80* mpObject;
+    MeshDataRef_00767c80() : mpObject(0) {}
+    ~MeshDataRef_00767c80() { if (mpObject) mpObject->Release(); }
+};
+struct IMaterialOwner_00767c80 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct MaterialRef_00767c80 {
+    IMaterialOwner_00767c80* mpObject;
+    MaterialRef_00767c80() : mpObject(0) {}
+    ~MaterialRef_00767c80() { if (mpObject) mpObject->Release(); }
+    __forceinline IMaterialOwner_00767c80** AsPPTypeParam()
+    {
+        if (mpObject) {
+            IMaterialOwner_00767c80* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+    __forceinline MaterialRef_00767c80& operator=(const MaterialRef_00767c80& x)
+    {
+        IMaterialOwner_00767c80* const pNew = x.mpObject;
+        IMaterialOwner_00767c80* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct MaterialArray_00767c80 {         // an element array of a mesh, with the list that owns its materials
+    int mnCount;
+    unsigned int* mpData;
+    int mField08;
+    MaterialRef_00767c80 mOwner;        // +0x0c
+};
+struct MeshList_00767c80 {
+    char mHead[8];
+    EA::ResourceMan::Key mKey;          // +0x08
+    char mPad14[4];
+    SP::cMeshData** mpBegin;            // +0x18
+};
+
 // @ 0x00767c80
 bool FactoryReaders::ReadMaterialList(IStream* stream, char* obj, uint32_t* key3)
 {
-    *(uint32_t*)(obj + 8) = key3[0];
-    *(uint32_t*)(obj + 0xc) = key3[1];
-    *(uint32_t*)(obj + 0x10) = key3[2];
-    int one;
-    if (!EA::IO::ReadInt32(stream, &one, 1, 0) || one != 1)
-        return false;
+    MeshList_00767c80* const pList = (MeshList_00767c80*)obj;
+    pList->mKey.mInstance = key3[0];
+    pList->mKey.mType = key3[1];
+    pList->mKey.mGroup = key3[2];
+    int version;
     int count;
+    if (!EA::IO::ReadInt32(stream, &version, 1, 0) || version - 1 != 0)
+        return false;
     if (!EA::IO::ReadInt32(stream, &count, 1, 0))
         return false;
-    for (int i = 0; i < count; i++) {
-        void* p = 0;
-        if (!s0071f8f0::MeshDataLoad(stream, (s0071f8f0::cMeshData_s0071f8f0**)&p)) {
-            if (p) {
-                volatile int* rc = (volatile int*)((char*)p + 4);
-                if (_InterlockedExchangeAdd((volatile long*)rc, -1) - 1 == 0) {
-                    _InterlockedExchange((volatile long*)rc, 1);
-                    ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
-                }
-            }
+    for (int i = 0; i < count; ++i) {
+        MeshDataRef_00767c80 mesh;
+        if (!s0071f8f0::MeshDataLoad(stream, (s0071f8f0::cMeshData_s0071f8f0**)&mesh.mpObject))
             return false;
-        }
-        ((RefVector*)(obj + 0x18))->push_back(*(const Ref*)&p);
-        if (p) {
-            volatile int* rc = (volatile int*)((char*)p + 4);
-            if (_InterlockedExchangeAdd((volatile long*)rc, -1) - 1 == 0) {
-                _InterlockedExchange((volatile long*)rc, 1);
-                ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
-            }
-        }
+        ((RefVector*)&pList->mpBegin)->push_back((const Ref&)mesh);
     }
-    for (int i = 0; i < count; i++) {
-        const SP::cMeshData* e = (*(SP::cMeshData***)(obj + 0x18))[i];
-        int idx = SP::FindEltArrayIndex(e, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
-        if (idx >= 0) {
-            char* slot = (char*)&e->mEltArrays.mpBegin[idx].mArray;
-            void* local = 0;
-            void* mm = SP::MaterialManager();
-            int r = ((int(__thiscall*)(void*, void*, void*, void*, void*, void*))(*(void***)mm)[0x48 / 4])(
-                mm, stream, *(void**)slot, *((void**)slot + 1), &local, key3);
-            if (r < 0) {
-                if (local) ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
+    for (int i = 0; i < count; ++i) {
+        const SP::cMeshData* const pMesh = pList->mpBegin[i];
+        const int nArray = SP::FindEltArrayIndex(pMesh, SP::kMDMaterialID, 0, SP::kMDInt32, SP::kMDSubsetClass);
+        if (nArray >= 0) {
+            MaterialArray_00767c80& materials = (MaterialArray_00767c80&)pMesh->mEltArrays.mpBegin[nArray].mArray;
+            MaterialRef_00767c80 owner;
+            SP::cIMaterialManager* const pManager = (SP::cIMaterialManager*)SP::MaterialManager();
+            IMaterialOwner_00767c80** const ppOwner = owner.AsPPTypeParam();
+            const uint32_t* const pKey = key3;
+            unsigned int* const pData = materials.mpData;
+            const int nCount = materials.mnCount;
+            if (pManager->ReadExternalReferences((EA::IO::IStream*)stream, nCount, pData, (SP::cAutoListRC**)ppOwner, (const EA::ResourceMan::Key*)pKey) < 0)
                 return false;
+            if (owner.mpObject) {
+                AdapterList* const pRemove = (AdapterList*)owner.mpObject;
+                void* const pItem = materials.mOwner.mpObject;
+                pRemove->Remove(pItem);
+                materials.mOwner = owner;
             }
-            if (local) {
-                ((AdapterList*)local)->Remove(*((void**)slot + 3));
-                void* old = *((void**)slot + 3);
-                if (local != old) {
-                    ((void(__thiscall*)(void*))(*(void***)local)[0])(local);
-                    *((void**)slot + 3) = local;
-                    if (old) ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
-                }
-            }
-            if (local) ((void(__thiscall*)(void*))(*(void***)local)[1])(local);
         }
     }
     return true;

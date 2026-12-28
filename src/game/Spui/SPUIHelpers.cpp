@@ -962,7 +962,7 @@ uint32_t WalkFind(UIWindowInterface* p)
 }
 
 // @ 0x00805150
-bool Contains(UIWindowInterface* a, UIWindowInterface* b)
+__declspec(noinline) bool Contains(UIWindowInterface* a, UIWindowInterface* b)
 {
     if (a == 0) return false;
     while (b != 0) {
@@ -1355,50 +1355,57 @@ void DrawRadialWedge(Batch2D* canvas, float cx, float cy, float rad, int colorOu
     }
 }
 
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+// The sine and cosine of an angle, scaled out from the unit circle to the unit square.
+static __forceinline void SquareDirection(float angle, float& s, float& c)
+{
+    s = sinf(angle);
+    c = cosf(angle);
+    const float scale = 1.0f / LargerOf(fabsf(s), fabsf(c));
+    s *= scale;
+    c *= scale;
+}
+// A square slice from angle a0 to a1, drawn as a fan of triangles around (cx, cy), one for each step.
 // @ 0x00805bb0
 void DrawSquareWedge(Batch2D* canvas, float cx, float cy, float w, float h, int colorOuter, int colorCenter,
                      float a0, float a1, void* tex, float step)
 {
-    float prevEnd = a1;
-    float hw = w * 0.5f;
-    float hh = h * 0.5f;
-    if (a1 < a0) { a1 = a0; a0 = prevEnd; }
-    float sa = sinf(a0);
-    float ca = cosf(a0);
-    float aa = ca < 0 ? -ca : ca;
-    float ab = sa < 0 ? -sa : sa;
-    float denom = aa;
-    if (aa <= ab) denom = ab;
-    float nx = (1.0f / denom) * sa;
-    float ny = (1.0f / denom) * ca;
-    float py0 = cy - nx * hh;
-    float px0 = ny * hw + cx;
-    int curColor = colorOuter;
-    int centerColor = colorCenter;
-    float centerX = cx, centerY = cy, prevX = px0, prevY = py0;
-    for (;;) {
-        float triCenter[2] = { centerX, centerY };
-        float triPrev[2] = { prevX, prevY };
-        if (!(a0 < a1)) break;
+    const float halfWidth = w * 0.5f;
+    const float halfHeight = h * 0.5f;
+    ArcVertex verts[3] = {
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+        ArcVertex(cx, cy, colorOuter, 0.5f, 0.5f),
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+    };
+    if (a0 > a1) {
+        const float t = a1;
+        a1 = a0;
+        a0 = t;
+    }
+    float s, c;
+    SquareDirection(a0, s, c);
+    verts[0].y = cy - s * halfHeight;
+    verts[0].x = c * halfWidth + cx;
+    verts[0].u = (c + 1.0f) * 0.5f;
+    verts[0].v = (1.0f - s) * 0.5f;
+    while (a1 > a0) {
         float d = step;
-        if (a1 - a0 < step) d = a1 - a0;
-        float ang = d + a0;
-        float s2 = sinf(ang);
-        float c2 = cosf(ang);
-        float ba = c2 < 0 ? -c2 : c2;
-        float bb = s2 < 0 ? -s2 : s2;
-        float dn = ba;
-        if (ba <= bb) dn = bb;
-        float nnx = (1.0f / dn) * s2;
-        float nny = (1.0f / dn) * c2;
-        float triNext[2] = { nny * hw + cx, cy - nnx * hh };
-        if (tex == 0) {
-            canvas->DrawTriColor(triPrev, centerColor, triCenter, curColor, triNext, centerColor);
+        if (step > a1 - a0)
+            d = a1 - a0;
+        SquareDirection(a0 + d, s, c);
+        verts[2].y = cy - s * halfHeight;
+        verts[2].x = c * halfWidth + cx;
+        verts[2].u = (c + 1.0f) * 0.5f;
+        verts[2].v = (1.0f - s) * 0.5f;
+        if (tex) {
+            canvas->DrawTriTex(&verts[0].x, 1, tex);
         } else {
-            canvas->DrawTriTex(triPrev, 1, tex);
+            canvas->DrawTriColor(ArcPoint(verts[0].x, verts[0].y), verts[0].color,
+                                 ArcPoint(verts[1].x, verts[1].y), verts[1].color,
+                                 ArcPoint(verts[2].x, verts[2].y), verts[2].color);
         }
-        if (a1 <= a0) break;
-        a0 = ang;
+        verts[0] = verts[2];
+        a0 = a0 + d;
     }
 }
 
@@ -4452,48 +4459,53 @@ void SPUIHelpers_ForceEmit_0082()
     FUN_008076f0(0);
 }
 
+static __forceinline void ReleaseWindow(AutoRefWin& ref)
+{
+    if (ref.p) {
+        UIWindowInterface* const old = ref.p;
+        ref.p = 0;
+        old->Release();
+    }
+}
+
 // @ 0x008297b0
+// Follow the mouse, and move the window back to the parent it was taken from once it has its old width again.
 void cPropLayout::Tick()
 {
-    bool act;
+    bool active;
     if (m10) {
-        act = m10->IsDragging();
+        active = m10->IsDragging();
     } else {
-        UIWindowInterface* f = SP_WindowManager()->GetFocus(1);
-        act = Contains(m28.p, f) != 0;
+        UIWindowInterface* const focus = SP_WindowManager()->GetFocus(1);
+        active = Contains(m28, focus) != 0;
     }
-    UpdateLayout(act);
+    UpdateLayout(active);
     if (mPending) {
         mMoved = false;
-        UIWindowInterface* par = m28.p->GetParent();
-        UIRectangleF tmp;
-        UIRectangleF* wa = (UIRectangleF *)(ComputeWindowArea((WindowAreaVec4 *)&tmp, m28.p));
-        float delta = mOffset - (wa->r - wa->l);
-        UIWindowInterface* cur = m30.p;
-        if (cur && par != cur) {
-            float ad = delta < 0 ? -delta : delta;
-            if (!(ad < 0.1f)) return;
-            WindowAreaVec4* rawL = m28.p->GetArea();
-            UIRectangleF L(rawL->x, rawL->y, rawL->z, rawL->w);
-            UIPoint a1;
-            par->ToScreen(&a1, L.TopLeft());
-            UIPoint s1 = a1;
-            UIPoint a2;
-            par->ToScreen(&a2, L.BottomRight());
-            UIPoint s2 = a2;
-            par->RemoveWindow(m28.p);
-            m30.p->AddWindow(m28.p);
-            UIPoint p1;
-            m30.p->ToLocal(&p1, s1);
-            UIPoint p2;
-            m30.p->ToLocal(&p2, s2);
-            UIRectangleF nr(p1.x, p1.y, p2.x, p2.y);
-            m28.p->SetAreaRect(&nr.l);
-            cur = m30.p;
+        UIWindowInterface* const parent = m28->GetParent();
+        float delta;
+        {
+            WindowAreaVec4 tmp;
+            const WindowAreaVec4* const current = ComputeWindowArea(&tmp, m28);
+            delta = mOffset - (current->z - current->x);
         }
-        if (cur) {
-            m30.p = 0;
-            cur->Release();
+        if (m30.p && parent != m30.p) {
+            if (!(fabsf(delta) < 0.1f)) return;
+            UIRectangleF area;
+            area = *reinterpret_cast<const UIRectangleF*>(m28->GetArea());
+            EA::Point2DT<float> topLeft(area.l, area.t);
+            EA::Point2DT<float> bottomRight(area.r, area.b);
+            topLeft = AsIWindow(parent)->WindowToScreen(topLeft);
+            bottomRight = AsIWindow(parent)->WindowToScreen(bottomRight);
+            parent->RemoveWindow(m28);
+            AutoRefGet(m30)->AddWindow(m28);
+            topLeft = AsIWindow(m30.p)->ScreenToWindow(topLeft);
+            bottomRight = AsIWindow(m30.p)->ScreenToWindow(bottomRight);
+            area = UIRectangleF(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
+            m28->SetAreaRect(&area.l);
+            ReleaseWindow(m30);
+        } else {
+            ReleaseWindow(m30);
         }
         mPending = false;
     }

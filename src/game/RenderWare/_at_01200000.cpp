@@ -6089,17 +6089,7 @@ void FUN_0120d860(Frame fp)
 
 // @ 0x0120dac0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
-// @ 0x0120db60  (FuncInfo 0x014fb424)
-void FUN_0120db60(Frame fp)
-{
-    Clean<SP::AutoRefCountV<SP::cVirtualRefCounted> >(fp, -0x10);
-    Clean<Variant_s00571ee0>(fp, -0x8c);
-    Clean<Message_007d8470>(fp, -0x50);
-    Clean<T_530670>(fp, -0x8c);
-    Clean<T_530670>(fp, -0x60);
-    Clean<T_530670>(fp, -0x70);
-    Clean<Message_007d8470>(fp, -0x50);
-}
+// @ 0x0120db60 (source in src/game/SPEngine/SPPropertyManager.cpp)
 
 // @ 0x0120dbb0 (source in src/game/SPEngine/SPPropertyManager.cpp)
 

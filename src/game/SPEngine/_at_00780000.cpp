@@ -632,9 +632,15 @@ __declspec(noinline) E36Vec::~E36Vec()
         ((Vec12*)(p + 4))->Destroy();
 }
 
+// The class with its constructor; cGraphicsSystem::Init creates one with new.
+struct ShadowWorldObject : cShadowWorld_s0078_19d0 {
+    ShadowWorldObject();
+};
+
 // @ 0x00781d60
-cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p)   // retail passes `this` in ecx
+ShadowWorldObject::ShadowWorldObject()
 {
+    ShadowWorldObject* const p = this;
     p->refcount = 0;
     p->vtbl2 = (void*)g_1444e90;
     p->vtbl = (void*)g_140e9fc;
@@ -702,7 +708,6 @@ cShadowWorld_s0078_19d0* __fastcall cShadowWorld_ctor(cShadowWorld_s0078_19d0* p
         for (int j = 0; j < 2; ++j)
             ReleaseRaster(&p->rastB[i * 4 + j]);
     }
-    return p;
 }
 
 // @ 0x007821b0

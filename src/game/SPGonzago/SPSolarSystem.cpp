@@ -718,6 +718,7 @@ template <typename T> struct AutoRefCount {
     AutoRefCount(T* p) : mpObject(p) { mpObject->AddRef(); }
     AutoRefCount(const AutoRefCount& o) : mpObject(o.mpObject) { mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
     AutoRefCount& operator=(T* p)
     {
         if (mpObject != p) {
@@ -2114,47 +2115,45 @@ void SP::SolarSystem::UpdatePlanet(cPlanet_s00c8_4d60* planet, float dt)
     }
 }
 
+// A name with a star's letter behind it: a string the caller frees.
+struct StarName_00c85200 : WString_s00c8_5a30 {
+    ~StarName_00c85200()
+    {
+        if ((int)(((uint32_t)((uint8_t*)mpCapacity - (uint8_t*)mpBegin)) & 0xfffffffeu) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+StarName_00c85200 operator+(const WString_s00c8_5a30& name, const wchar_t* suffix);   // 0x0057cba0
+
+// The letter of one star of a pair: "A" and "B", or "1" and "2" when the system's name ends in a letter.
+static __forceinline const wchar_t* StarSuffix(int star, bool endsInLetter)
+{
+    unsigned int id;
+    switch (star) {
+    case 0: id = endsInLetter ? 0x5d66e7e : 0x5d66e7c; break;
+    case 1: id = endsInLetter ? 0x5d66e80 : 0x5d66e7d; break;
+    }
+    SP::cString text(0x2db6dad3, id, (const wchar_t*)0);
+    return text.c_str();
+}
+
 // @ 0x00c85200
 void SP::SolarSystem::InitBinarySystem(String16* name)
 {
+    const WString_s00c8_5a30& systemName = *(const WString_s00c8_5a30*)name;
+    typedef ::AutoRefCount< ::cCelestialBody_s00bd_5ea0> BodyRef;
+    const BodyRef& primary = (const BodyRef&)mpPrimary;
+    const BodyRef& secondary = (const BodyRef&)mpSecondary;
     if (mpGameData->IsBinary()) {
-        wchar_t* pLast = name->mpEnd;
-        bool alpha = iswctype(*--pLast, 4) != 0;
-
-        if (mpPrimary) {
-            const wchar_t* suffix;
-            {
-                SP::cString text(0x2db6dad3, (alpha ? 1 : 0) * 2 + 0x5d66e7c, (const wchar_t*)0);
-                suffix = text.c_str();
-            }
-            String16 tmp;
-            cCelestialBody_s00c8_4d60* primary = mpPrimary;
-            String16* joined = PathJoin(&tmp, name, suffix);
-            if (joined != &primary->mName)
-                primary->mName.assign(joined->mpBegin, joined->mpEnd);
-            if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
-                tmp.mpBegin)
-                operator delete[](tmp.mpBegin);
-        }
-
-        if (mpSecondary) {
-            const wchar_t* suffix;
-            {
-                SP::cString text(0x2db6dad3, (alpha ? 3 : 0) + 0x5d66e7d, (const wchar_t*)0);
-                suffix = text.c_str();
-            }
-            String16 tmp;
-            cCelestialBody_s00c8_4d60* secondary = mpSecondary;
-            String16* joined = PathJoin(&tmp, name, suffix);
-            if (joined != &secondary->mName)
-                secondary->mName.assign(joined->mpBegin, joined->mpEnd);
-            if ((int)(((uint32_t)((uint8_t*)tmp.mpCap - (uint8_t*)tmp.mpBegin)) & 0xfffffffeu) > 2 &&
-                tmp.mpBegin)
-                operator delete[](tmp.mpBegin);
-        }
+        const wchar_t* pLast = systemName.mpEnd;
+        const bool endsInLetter = iswctype(*--pLast, 4) != 0;
+        if (primary.mpObject)
+            primary->SetName(systemName + StarSuffix(0, endsInLetter));
+        if (secondary.mpObject)
+            secondary->SetName(systemName + StarSuffix(1, endsInLetter));
     } else {
-        if (mpPrimary && name != &mpPrimary->mName)
-            mpPrimary->mName.assign(name->mpBegin, name->mpEnd);
+        if (primary.mpObject)
+            primary->SetName(systemName);
     }
 }
 

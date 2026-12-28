@@ -729,20 +729,22 @@ void Form::Reset()
         operator delete[](map.mpBucketArray);
 }
 
-// @ 0x008fb7e0
-namespace Style {
-unsigned __cdecl Style::BlendColor(unsigned c, unsigned d)
+static inline unsigned PackARGB(unsigned char a, unsigned char r, unsigned char g, unsigned char b)
 {
-    unsigned a = c >> 24;
-    int rb = (int)((c >> 16) & 0xff) - (int)((d >> 16) & 0xff);
-    unsigned b = (unsigned)(rb * (int)a / 255 + (int)((d >> 16) & 0xff));
-    int rg = (int)((c >> 8) & 0xff) - (int)((d >> 8) & 0xff);
-    unsigned g = (unsigned)(rg * (int)a / 255 + (int)((d >> 8) & 0xff));
-    int rr = (int)(c & 0xff) - (int)(d & 0xff);
-    unsigned r = (unsigned)(rr * (int)a / 255 + (int)(d & 0xff));
-    return (d & 0xff000000u) | ((b & 0xff) << 16) | ((g & 0xff) << 8) | (r & 0xff);
+    return ((((((unsigned)a << 8) | r) << 8) | g) << 8) | b;
 }
-}  // namespace Style
+
+// Draws `color` over `background` by color's alpha; the result keeps the background's alpha.
+// @ 0x008fb7e0
+unsigned __cdecl Style::BlendColor(unsigned color, unsigned background)
+{
+    const unsigned char alpha = (unsigned char)(color >> 24);
+
+    return PackARGB((unsigned char)(background >> 24),
+                    (unsigned char)(((unsigned char)(color >> 16) - (unsigned char)(background >> 16)) * alpha / 255 + (unsigned char)(background >> 16)),
+                    (unsigned char)(((unsigned char)(color >> 8) - (unsigned char)(background >> 8)) * alpha / 255 + (unsigned char)(background >> 8)),
+                    (unsigned char)(((unsigned char)color - (unsigned char)background) * alpha / 255 + (unsigned char)background));
+}
 
 // @ 0x008fb8a0
 namespace Style {

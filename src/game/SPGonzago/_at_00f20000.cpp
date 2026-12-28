@@ -647,7 +647,9 @@ void __cdecl FUN_00f22630(Owner*, unsigned int);
 void __cdecl FUN_00f21080(V0c*, void**, void*, float, float);
 void __cdecl FUN_00f20a60(float*, float*);
 PropertyVector3 __cdecl FUN_00f20be0(V24*, int, PropertyVector3);
-void __cdecl FUN_00f213f0(void*, int*);
+struct Noun;
+struct tProperties_00f213f0; struct tScenarioObject_00f213f0;
+Noun* __cdecl FUN_00f213f0(tProperties_00f213f0*, tScenarioObject_00f213f0*, int);
 static inline void call_f22630(void* a, void* b) {
     typedef void (__cdecl *P)(void*, void*);
     ((P)&FUN_00f22630)(a, b);
@@ -2022,38 +2024,6 @@ char __cdecl FUN_00f21310(int* self, float* out, float* info)
     return 1;
 }
 
-// @ 0x00f213f0
-void __cdecl FUN_00f213f0(void* arg1, int* arg2)
-{
-    void* sim = *(void**)0x016c7aa4;                       // Simulator
-    MarkerRec* rec = (MarkerRec*)((void* (__thiscall*)(void*, int))0x00f3e8a0)(
-        *(void**)((char*)sim + 0x74), *arg2);
-    int style = (int)sub_ac8fa0(arg1, (int)gPowerupTypeId, 0);
-    void* noun;
-    if (style == kGameplayObjectBomb || style == kGameplayObjectGrenade || style == kGameplayObjectKey) {
-        noun = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
-        (*(void (__thiscall**)(void*))(*(void***)noun + 0x5c))(noun);   // +0x5c init
-        *(int*)((char*)noun + 0x110) = 8;
-        if (*(int*)((char*)rec + 0x24) == 1 && *(int*)((char*)sim + 0xcc) == 2)
-            (*(void (__thiscall**)(void*, int))(*(void***)noun + 0x60))(noun, 0);
-        return;
-    }
-    noun = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
-    sub_c6f770((int)noun, 1, 0);
-    if (style == kGameplayObjectTeleporter && rec->v48 != 1) {
-        void* inner = ((void* (__thiscall*)(void*))0x00b20c60)(SP::NounManager());
-        sub_c6f770((int)inner, 1, 0);
-        int pos[3];
-        FUN_00f20c60(pos, arg2, (int)gPowerupModelExitId);
-        int scale = rec->v48;
-        (void)scale;
-        XformTarget* xf = (XformTarget*)((char*)inner + 0x70);
-        xf->SetPos((char*)arg2 + 0x1e8);
-        xf->SetRot((char*)arg2 + 0x1f4);
-        xf->SetScale(*(float*)((char*)arg2 + 0x204));
-    }
-}
-
 // @ 0x00f21760
 extern "C" void __cdecl FUN_00f21760(V0c* self) throw(...)
 {
@@ -3058,6 +3028,211 @@ struct OrnamentBase_f239f0 : public SP::cGameData {
 struct SimOrnament : public OrnamentBase_f239f0, public OrnamentSpatial_f239f0 {
     void SetStyleModel(int style, void* a, int model);
 };
+struct tKey_00f213f0 {
+    int mInstance, mType, mGroup;
+    tKey_00f213f0() {}
+    tKey_00f213f0(int instance, int type, int group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct tInfo_00f213f0 {                       // what the scenario stores about the object's class
+    char mPad00[0x24];
+    int  mAssetSource;                        // +0x24
+    tKey_00f213f0 mAsset;                     // +0x28
+    char mPad34[0x48 - 0x34];
+    int  mExitSource;                         // +0x48
+    int  mPad4c;
+    tKey_00f213f0 mExitAsset;                 // +0x50
+};
+struct tScenarioObject_00f213f0 {
+    int  mId;
+    char mPad004[0x1e8 - 0x004];
+    float mPosition[3];                       // +0x1e8
+    float mOrientation[4];                    // +0x1f4
+    float mScale;                             // +0x204
+};
+struct tSimulator_00f213f0 { char mPad00[0x74]; ::s00f3de30::cX* mpWorld; char mPad78[0xcc - 0x78]; int mMode; };
+struct tModel_00f213f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void SetPosition(const float* position);          // +0x38
+    virtual void SetOrientation(const float* orientation);    // +0x3c
+    virtual void SetScale(float scale);                       // +0x40
+};
+struct tNoun_00f213f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(int on);
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60(int on);
+};
+struct tSpatial_00f213f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90();
+    virtual void SetModelKey(const tKey_00f213f0& key);       // +0x94
+    char mPad04[0x58 - 0x04];
+    uint32_t m58;                             // +0x58
+    char mPad5c[0x77 - 0x5c];
+    bool m77;                                 // +0x77
+    char mPad78[0x8c - 0x78];
+    float m8c;                                // +0x8c
+};
+struct tProperties_00f213f0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, EA::Variant** value);   // +0x24
+};
+struct tGameplayObject_00f213f0 {             // the part of a noun that makes it a gameplay object
+    virtual void v00();
+    virtual Noun* AsNoun();                   // +0x04
+    virtual tSpatial_00f213f0* AsSpatial();   // +0x08
+    int mKind;                                // +0x04
+    tKey_00f213f0 mAsset;                     // +0x08
+    int mPad14;
+    tProperties_00f213f0* mpProperties;       // +0x18
+    int mPad1c[2];
+    float m24, m28;                           // +0x24
+    int mGroupType;                           // +0x2c
+    __forceinline void SetProperties(tProperties_00f213f0* p)
+    {
+        tProperties_00f213f0* const old = mpProperties;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpProperties = p;
+            if (old)
+                old->Release();
+        }
+    }
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* p);   // 0x00b5f950
+struct tHeldRef_00f213f0 {                    // any AutoRefCount: retail's linker kept one operator= for all of them
+    void* mpObject;
+    __forceinline void Assign(void* p) { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)p; }
+};
+extern "C" unsigned int gPowerupModelId;      // 0x016c83bc
+struct tOrnament_00f213f0 : tNoun_00f213f0 {
+    char mPad04[0x18 - 0x04];
+    tScenarioObject_00f213f0* mpObject;       // +0x18
+    int mObjectId;                            // +0x1c
+    char mPad20[0x34 - 0x20];
+    tGameplayObject_00f213f0 mGameplay;       // +0x34
+    char mPad64[0x70 - 0x64];
+    tModel_00f213f0 mModel;                   // +0x70
+    char mPad74[0x117 - 0x74];
+    bool m117;                                // +0x117
+    uint32_t mFlags118;                       // +0x118
+    char mPad11c[0x148 - 0x11c];
+    int mCombatant[11];                       // +0x148
+    float m174;                               // +0x174
+};
+struct tVehicle_00f213f0 : tNoun_00f213f0 {
+    char mPad04[0x110 - 0x04];
+    int m110;                                 // +0x110
+    char mPad114[0x130 - 0x114];
+    tGameplayObject_00f213f0 mGameplay;       // +0x130
+};
+typedef void (__cdecl* ReadKeyFn_00f213f0)(tKey_00f213f0* key, tProperties_00f213f0* properties, uint32_t id, tKey_00f213f0 defaultKey);
+typedef void (__cdecl* ReadKeyOrNoneFn_00f213f0)(tKey_00f213f0* key, tProperties_00f213f0* properties, uint32_t id);
+static __forceinline void* CreateNoun_00f213f0(int type) { return ((SP::cGameNounManager*)SP::NounManager())->CreateNoun((EA::COM::ClassId)type); }
+static __forceinline bool ReadUint32_00f213f0(tProperties_00f213f0* properties, uint32_t id, uint32_t& result)
+{
+    EA::Variant* value;
+    if (properties && properties->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeUint32) {
+        result = *value->GetUint32();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadFloat_00f213f0(tProperties_00f213f0* properties, uint32_t id, float& result)
+{
+    EA::Variant* value;
+    if (properties && properties->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat) {
+        result = *value->GetFloat();
+        return true;
+    }
+    return false;
+}
+static __forceinline ::s00f3de30::cX* WorldOf_00f213f0() { return ((tSimulator_00f213f0*)gpGlobalUI)->mpWorld; }
+
+// @ 0x00f213f0
+// Makes the noun for a gameplay object of an adventure: a power-up, mine, teleporter, key and so on.
+Noun* __cdecl FUN_00f213f0(tProperties_00f213f0* properties, tScenarioObject_00f213f0* object, int nType)
+{
+    tInfo_00f213f0* const info = (tInfo_00f213f0*)WorldOf_00f213f0()->FUN_00f3e8a0(object->mId);
+    const int kind = (int)sub_ac8fa0(properties, gPowerupTypeId, 0);
+    tGameplayObject_00f213f0* gameplay;
+    if (kind == kGameplayObjectBomb || kind == kGameplayObjectGrenade || kind == kGameplayObjectKey) {
+        tVehicle_00f213f0* const noun = (tVehicle_00f213f0*)CreateNoun_00f213f0(0x3a2511e);
+        noun->v5c();
+        noun->m110 = 8;
+        gameplay = &noun->mGameplay;
+        if (info->mAssetSource == 1 && ((tSimulator_00f213f0*)gpGlobalUI)->mMode == 2)
+            noun->v60(0);
+    } else {
+        tOrnament_00f213f0* const noun = (tOrnament_00f213f0*)CreateNoun_00f213f0(0x18c88e4);
+        ((SimOrnament*)noun)->SetStyleModel(1, 0, 0);
+        gameplay = noun ? &noun->mGameplay : 0;
+        if (kind == kGameplayObjectTeleporter) {
+            if (info->mExitSource != 1) {
+                tOrnament_00f213f0* const exit = (tOrnament_00f213f0*)CreateNoun_00f213f0(0x18c88e4);
+                ((SimOrnament*)exit)->SetStyleModel(1, 0, 0);
+                tKey_00f213f0 asset;
+                ((ReadKeyOrNoneFn_00f213f0)FUN_00f20c60)(&asset, properties, gPowerupModelExitId);
+                if (info->mExitSource == 2)
+                    asset = info->mExitAsset;
+                exit->mGameplay.mAsset = asset;
+                exit->mModel.SetPosition(object->mPosition);
+                exit->mModel.SetOrientation(object->mOrientation);
+                exit->mModel.SetScale(object->mScale);
+                exit->mGameplay.mKind = kGameplayObjectTeleporterExit;
+                exit->mObjectId = object->mId;
+                exit->mpObject = object;
+                exit->mFlags118 &= ~2u;
+                exit->m117 = true;
+                ((tHeldRef_00f213f0*)((char*)noun + 0x54))->Assign(exit);
+                ((tHeldRef_00f213f0*)((char*)exit + 0x50))->Assign(noun);
+            }
+        } else if (kind == kGameplayObjectExplosiveBarrel || kind == kGameplayObjectMine) {
+            ((SP::cCombatant*)noun->mCombatant)->SetHealthPoints(1.0f);
+            noun->m174 = 1.0f;
+        }
+        if (info->mAssetSource == 1 && ((tSimulator_00f213f0*)gpGlobalUI)->mMode == 2)
+            noun->v54(0);
+    }
+
+    if (info->mAssetSource == 2) {
+        gameplay->mAsset = info->mAsset;
+    } else {
+        tKey_00f213f0 asset;
+        ((ReadKeyFn_00f213f0)FUN_00f20be0)(&asset, properties, gPowerupModelId, tKey_00f213f0(0, 0, 0));
+        gameplay->mAsset = asset;
+    }
+    if (gameplay->mAsset.mInstance && kind != kGameplayObjectSpawner)
+        gameplay->AsSpatial()->SetModelKey(gameplay->mAsset);
+    gameplay->mKind = kind;
+    if (!kind)
+        gameplay->mKind = kGameplayObjectPowerupHealth;
+    gameplay->SetProperties(properties);
+    gameplay->mGroupType = nType;
+    gameplay->m24 = 0.0f;
+    gameplay->m28 = 0.0f;
+    gameplay->AsSpatial()->m77 = false;
+    uint32_t effect;
+    if (ReadUint32_00f213f0(properties, 0x93336c12, effect))
+        gameplay->AsSpatial()->m58 = effect;
+    float radius;
+    if (ReadFloat_00f213f0(properties, 0x4a0ca460, radius))
+        gameplay->AsSpatial()->m8c = radius;
+    return gameplay->AsNoun();
+}
+
 struct PowerupDef_f239f0 {
     char pad00[0x48];
     int mMode;
@@ -6386,7 +6561,7 @@ inline void DestroyIds_s2b3d0(Id* first, Id* last)
 }
 namespace mig_0066f9f0 { namespace port_006707a0 { struct IdVector {
     Id* b; Id* e; Id* c;
-    void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
+    __declspec(noalias) void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
     __forceinline Id* erase(Id* first, Id* last)
     {
         Id* const position = CopyIds_s2b3d0(last, e, first);
@@ -6435,7 +6610,7 @@ struct PropBaseA22 {
     void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags);
     void GetBufs(IdVector* out, unsigned int flags);
     void FUN_00f2b790();
-    bool FUN_00f2bd50(void* stream, unsigned int b);
+    bool FUN_00f2bd50(void* stream, bool bPretty);
     bool FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out);
     bool FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out);
     char pad[0x78];
@@ -6595,9 +6770,9 @@ struct KeyPair_s2b3d0 {
 };
 struct KeyMap_s2b3d0 {
     KeyPair_s2b3d0* b; KeyPair_s2b3d0* e; KeyPair_s2b3d0* c; char alloc[8]; bool flag;
-    KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
-    void Reserve(unsigned int n);                                         // @ 0xf28140
-    T12* Lookup(const T12& k);
+    __declspec(noalias) KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
+    __declspec(noalias) void Reserve(unsigned int n);                     // @ 0xf28140
+    __declspec(noalias) T12* Lookup(const T12& k);
 };
 struct IAssetBrowser_s2b3d0 { bool Resolve(T12 key, T12* out, int mode, bool flag); }; // @ 0x646370
 struct NamespaceHolder_s2b3d0 { char pad[0x44]; unsigned int f44; };
@@ -6667,7 +6842,7 @@ char* FUN_00f2bcb0(Big188_s2b3d0* first, Big188_s2b3d0* last, char* out) {
 }
 
 // ---- moved from match/slices/s00f2b3d0/s00f2b3d0.cpp (0x00f2bd50 .. 0x00f2c330)
-struct WAlloc_s2b3d0 { char c; WAlloc_s2b3d0() { c = 0; } };
+struct WAlloc_s2b3d0 { char c; };
 struct WString_s2b3d0 {
     wchar_t* b; wchar_t* e; wchar_t* c; WAlloc_s2b3d0 a;
     WString_s2b3d0(WAlloc_s2b3d0 al, const wchar_t* fmt, ...);           // @ 0x473020
@@ -6679,50 +6854,80 @@ struct XmlTextWriter_s2b3d0 {
     virtual bool EndElement(const wchar_t* name);                        // +0x0c
     virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
     virtual bool WriteText(const wchar_t* text);                         // +0x20
-    XmlTextWriter_s2b3d0(unsigned int stream, int zero);                 // @ 0x901a10
-    ~XmlTextWriter_s2b3d0();                                             // @ 0x901a50
-    bool WriteXmlHeader();                                               // @ 0x901960
 };
 extern const void* PTR_FUN_0148c67c_s2b3d0;
 
-// @ 0x00f2bd50
-bool PropBaseA22::FUN_00f2bd50(void* a, unsigned int b)
-{
-    struct Sink_s2bd50 {
-        const void* vtbl; XmlTextWriter_s2b3d0 w;
-        Sink_s2bd50(unsigned int s) : vtbl(&PTR_FUN_0148c67c_s2b3d0), w(s, 0) {}
-    } sink(b);
-    ((EA::XML::XmlTextWriter*)&sink.w)->SetOutputStream((EA::IO::IStream*)a, b);
-    bool hdr = sink.w.WriteXmlHeader();
-    WString_s2b3d0 typeStr(WAlloc_s2b3d0(), L"0x%08x", mModelType);
-    WString_s2b3d0 verStr(WAlloc_s2b3d0(), L"0x%08x", 0x11);
-    bool ok;
-    if (!hdr) ok = false;
-    else ok = sink.w.StartElement(L"sporemodel")
-           && sink.w.StartElement(L"properties")
-           && sink.w.StartElement(L"modeltype")
-           && sink.w.WriteText(typeStr.b)
-           && sink.w.EndElement(L"modeltype")
-           && sink.w.StartElement(L"version")
-           && sink.w.WriteText(verStr.b)
-           && sink.w.EndElement(L"version")
-           && sink.w.EndElement(L"properties")
-           && sink.w.StartElement(L"assets");
-    IdVector ids; ids.b = 0; ids.e = 0; ids.c = 0;
-    GetBufs(&ids, 0xf00);
-    unsigned int n = (unsigned int)(ids.e - ids.b);
-    for (unsigned int i = 0; i < n; i++) {
-        if (ok) ok = sink.w.StartElement(L"asset"); else ok = false;
-        WString_s2b3d0 idStr(WAlloc_s2b3d0(), L"%I64d", ids.b[i].lo, ids.b[i].hi);
-        if (ok) ok = sink.w.WriteText(idStr.b) && sink.w.EndElement(L"asset"); else ok = false;
+struct ModelXmlSink_00f2bd50 {
+    const void* mpVtbl;
+    EA::XML::XmlTextWriter mWriter;                                     // +0x04
+    ModelXmlSink_00f2bd50(bool bPretty) : mpVtbl(&PTR_FUN_0148c67c_s2b3d0), mWriter(bPretty, EA::XML::XmlTextWriter::kOutputEncodingUTF8) {}
+    ~ModelXmlSink_00f2bd50() { mpVtbl = &PTR_FUN_0148c67c_s2b3d0; }
+};
+struct AssetIdVector_00f2bd50 {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    int mnAllocator[2];
+    AssetIdVector_00f2bd50() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AssetIdVector_00f2bd50()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            ::operator delete[](mpBegin);
     }
-    if (ids.b && ((int*)ids.b)[-1] != 0) ::operator delete[](ids.b);
-    bool result = false;
-    if (ok && sink.w.EndElement(L"assets") && Simulator::ToXmlScenarioResource(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
-        result = true;
-    sink.vtbl = &PTR_FUN_0148c67c_s2b3d0;
-    sink.w.~XmlTextWriter_s2b3d0();
-    return result;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const Id& operator[](unsigned int i) const { return mpBegin[i]; }
+};
+
+// @ 0x00f2bd50
+bool PropBaseA22::FUN_00f2bd50(void* pStream, bool bPretty)
+{
+    ModelXmlSink_00f2bd50 sink(bPretty);
+    sink.mWriter.SetOutputStream((EA::IO::IStream*)pStream, bPretty);
+    bool ok = true;
+    ok = ok && sink.mWriter.WriteXmlHeader();
+    XmlTextWriter_s2b3d0& writer = (XmlTextWriter_s2b3d0&)sink.mWriter;
+    WString_s2b3d0 typeText(WAlloc_s2b3d0(), L"0x%08x", mModelType);
+    WString_s2b3d0 versionText(WAlloc_s2b3d0(), L"0x%08x", 0x11);
+    ok = ok
+        && writer.StartElement(L"sporemodel")
+        && writer.StartElement(L"properties")
+        && writer.StartElement(L"modeltype")
+        && writer.WriteText(typeText.b)
+        && writer.EndElement(L"modeltype")
+        && writer.StartElement(L"version")
+        && writer.WriteText(versionText.b)
+        && writer.EndElement(L"version")
+        && writer.EndElement(L"properties")
+        && writer.StartElement(L"assets");
+    {
+        AssetIdVector_00f2bd50 ids;
+        GetBufs((IdVector*)&ids, 0xf00);
+        for (unsigned int i = 0, n = ids.size(); i < n; ++i) {
+            ok = ok && writer.StartElement(L"asset");
+            WString_s2b3d0 idText(WAlloc_s2b3d0(), L"%I64d", ids[i].lo, ids[i].hi);
+            ok = ok && writer.WriteText(idText.b) && writer.EndElement(L"asset");
+        }
+    }
+    ok = ok
+        && writer.EndElement(L"assets")
+        && Simulator::ToXmlScenarioResource(&sink, 0, this)
+        && writer.EndElement(L"sporemodel");
+    return ok;
+}
+
+struct KeyRange_s2b3d0 {                                   // eastl::pair of iterators
+    KeyPair_s2b3d0* first;
+    KeyPair_s2b3d0* second;
+    KeyRange_s2b3d0(KeyPair_s2b3d0* a, KeyPair_s2b3d0* b) : first(a), second(b) {}
+};
+// eastl::vector_map::equal_range: the element with the key, or an empty range.
+static __forceinline KeyRange_s2b3d0 EqualRange_s2b3d0(KeyMap_s2b3d0& map, const T12& key)
+{
+    KeyPair_s2b3d0* const lower = LowerBound_s2b3d0(map.b, map.e, &key, map.flag);
+    if (lower == map.e || KeyLess_s2b3d0(key, lower->first))
+        return KeyRange_s2b3d0(lower, lower);
+    KeyPair_s2b3d0* upper = lower;
+    return KeyRange_s2b3d0(lower, ++upper);
 }
 
 // @ 0x00f2c070
@@ -6749,11 +6954,11 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
         Collect(&refs, 0x30f0f, 0);
         for (unsigned int i = 0, count = refs.size(); i < count; i++) {
             Ref_s2b3d0* const ref = refs.b[i];
-            unsigned int remapID = ref->f0c;
             T12 key = ref->key;
+            unsigned int remapID = ref->f0c;
             const unsigned __int64 id = ref->id;
             if (remapID != 0)
-                fn25a40((AssetKey3*)&key, &remapID);
+                ResolveInPlace_s2b3d0((Ref_s2b3d0*)&key, &remapID);
             if (id != (unsigned __int64)-1) {
                 T12 resolved = { 0, 0, 0 };
                 if (!ResolveId_s2b3d0(id, &resolved))
@@ -6761,10 +6966,9 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
                 key = resolved;
             }
             if (key.a != 0) {
-                KeyPair_s2b3d0* const end = map.e;
-                KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, end, &key, map.flag);
-                if (it != end && !KeyLess_s2b3d0(key, it->first) && it != it + 1) {
-                    ref->key = it->second;
+                const KeyRange_s2b3d0 found = EqualRange_s2b3d0(map, key);
+                if (found.first != found.second) {
+                    ref->key = found.first->second;
                     ref->f0c = GetNamespace_s2b3d0()->f44;
                     ref->id = (unsigned __int64)-1;
                 }
@@ -6856,7 +7060,7 @@ struct TypeD_s00df_a5c0 { TypeD_s00df_a5c0& Assign(const TypeD_s00df_a5c0&); };
 static __forceinline void FUN_00dfb3c0_s2c470(void* self, void* src) throw() { ((TypeD_s00df_a5c0*)self)->Assign(*(const TypeD_s00df_a5c0*)src); }
 struct Vec44_dfcb00 { Vec44_dfcb00& operator=(const Vec44_dfcb00&); };
 static __forceinline void FUN_00dfcb00_s2c470(void* self, void* src) throw() { *(Vec44_dfcb00*)self = *(const Vec44_dfcb00*)src; }
-static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b); }
+static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b != 0); }
 struct CStr { CStr* AssignFrom(CStr*); };
 static __forceinline void FUN_00dfae00_s2c470(void* self, void* src) throw() { ((CStr*)self)->AssignFrom((CStr*)src); }
 struct E44_s2d680 { char pad[0x44]; };

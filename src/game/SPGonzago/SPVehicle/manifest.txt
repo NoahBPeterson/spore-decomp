@@ -168,3 +168,5 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac740_s00cac740@@YIDPAUCVehicle_s00cac360@@MMMMM@Z  00cac740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?TakeDamage@Combatant_s00cab550td@@UAEXMIHABUVec3_s00cab550td@@PAU1@@Z  00cab550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Evaluate@PathSolver@@QAEXPAUPathSegment@@MPAV?$Vector3Template@M$0A@@fpu@math@rw@@1@Z  00ca1dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?Execute@cDrivingLocomotion@Simulator@@QAEXPAUNavObj@@@Z  00cb34d0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?WeaponClassFromHash@@YAHI@Z  00c9ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

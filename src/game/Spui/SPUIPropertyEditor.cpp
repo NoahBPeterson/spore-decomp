@@ -2428,7 +2428,7 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
   SP::PropertyManager()->GetPropertyList(mCurrentInstanceID, mCurrentGroupID, propList.AsPPTypeParam());
   const EA::Variant& prop = propList->GetProperty(id);
   ManagedString16 text(node->mValue.second->GetText());
-  unsigned short type = prop.mTypeId;
+  const unsigned short& type = prop.mTypeId;
 
   if ((buttonID & 1) == 0) {
     if (type == kPropTypeInt32) {
@@ -2444,37 +2444,43 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyUInt32(node->mValue.second->AsIWindow(), false);
     } else if (type == kPropTypeFloat) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyFloat(node->mValue.second->AsIWindow(), false);
     } else if (type == kPropTypeVector2) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec2(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeVector3) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec3(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeVector4) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec4(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeColorRGB) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyRGB(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeColorRGBA) {
-      double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v += mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
@@ -2494,37 +2500,43 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyUInt32(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeFloat)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyFloat(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector2)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec2(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector3)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec3(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector4)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec4(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeColorRGB)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyRGB(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeColorRGBA)) {
-        double v = ParseFloatW(text.c_str()) + mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v += mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
@@ -2545,37 +2557,43 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyUInt32(node->mValue.second->AsIWindow(), false);
     } else if (type == kPropTypeFloat) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyFloat(node->mValue.second->AsIWindow(), false);
     } else if (type == kPropTypeVector2) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec2(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeVector3) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec3(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeVector4) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyVec4(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeColorRGB) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
       ModifyRGB(AsWindow(node->mValue.second->AsIWindow())->GetParent(), false);
     } else if (type == kPropTypeColorRGBA) {
-      double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+      double v = ParseFloatW(text.c_str());
+      v -= mFloatIncrement;
       ManagedString8 s;
       StrSprintf(s.AsBasicString(), "%f", v);
       AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
@@ -2595,37 +2613,43 @@ void SP::cPropertyUI::ProcessSpinnerButtons(unsigned int buttonID)
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyUInt32(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeFloat)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyFloat(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector2)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec2(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector3)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec3(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeVector4)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyVec4(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeColorRGB)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
         ModifyRGB(AsWindow(node->mValue.second->AsIWindow())->GetParent(), true);
       } else if (t == (kPropTypeArray | kPropTypeColorRGBA)) {
-        double v = ParseFloatW(text.c_str()) - mFloatIncrement;
+        double v = ParseFloatW(text.c_str());
+        v -= mFloatIncrement;
         ManagedString8 s;
         StrSprintf(s.AsBasicString(), "%f", v);
         AsWindow(node->mValue.second->AsIWindow())->SetText(ConvertToString16Temp(s).c_str());
