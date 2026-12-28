@@ -23,6 +23,7 @@
 #include "SP/cViewer.h"
 #include "EA/Audio/PrimitiveBase.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SPAudio/SurfaceTypeCallees.h"
 extern "C" char g_01654c05;
 extern "C" void* CivModeStrategy();
 namespace SP { void* GetUFOSimulator(); }
@@ -548,8 +549,6 @@ struct cPlanetSphere {
     virtual SP::cTerrainMapSet* GetMapSet();                 // +0x0c
 };
 struct cAudioPlanet { char pad00[0x24]; cPlanetSphere* mpISphere; };   // SP::cPlanetModel
-struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };   // 0x00b7e3e0, is the position under water
-namespace SP { class cAppModeEditorBase_s00576550 { public: struct Vector3_s00576550 { float x, y, z; }; unsigned int PickHover(const Vector3_s00576550& position); }; }   // 0x00576550
 struct cAppWithMode : tEffectsManagerSlots<14> { virtual unsigned int GetMode(); };   // +0x38
 
 // @ 0x00ea5000
