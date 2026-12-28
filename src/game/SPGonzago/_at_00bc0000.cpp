@@ -58,6 +58,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 #include "SP/cCity.h"
 #include "SP/cCombatant.h"
 #include "SP/cSPTimer.h"
+#include "SP/cSPSpaceEconomyTuning.h"
 #include "SP/cTribeTool.h"
 #include "SP/cVehicle.h"
 using SP::cSPGameDataUFO;
@@ -383,6 +384,7 @@ struct PlanetModelObj {
     virtual void d00();
     uint8_t pad04[0x24 - 4];
     PropMgr* mpPropMgr;    // +0x24
+    PropMgr* GetPropMgr() { return mpPropMgr; }
 
     float* FUN_00b81630(void* out, void* p);   // 0x00b81630
 };
@@ -407,7 +409,7 @@ struct SimSelf {
     void  FUN_00bbf860();
     void  FUN_00bbcb90(int tier, void* planet);   // 0x00bbcb90
     void  FUN_00bbfe80();
-    void  FUN_00bc0180(uint8_t flag);
+    void  FUN_00bc0180(bool place);
 };
 void FUN_00bbfeb0(void* planet);
 void FUN_00bbff40(void* planet);
@@ -2959,167 +2961,239 @@ void FUN_00bc0000(void* planet)
     }
 }
 
-// @ 0x00bc0180
-void SimSelf::FUN_00bc0180(uint8_t flag)
+// ---- types of FUN_00bc0180: the space commodities shown on a planet
+struct CommodityQuat_bc0180 {                                   // what QuaternionFromMatrix33 returns
+    float x, y, z, w;
+    CommodityQuat_bc0180() {}
+    CommodityQuat_bc0180(const CommodityQuat_bc0180& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct CommodityRotation_bc0180 {
+    float x, y, z, w;
+    __forceinline CommodityRotation_bc0180(const CommodityQuat_bc0180& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct CommodityMatrix_bc0180 { float m[9]; };
+typedef CommodityQuat_bc0180 (__cdecl *CommodityQuatFn_bc0180)(const CommodityMatrix_bc0180& matrix, float unused);
+#define ROTATION_OF(matrix) ((CommodityQuatFn_bc0180)&rw::math::fpu::QuaternionFromMatrix33<float, 0>)(matrix, 0.0f)   // 0x00472b80
+
+struct CommodityProperty_bc0180 {                               // EA::Variant
+    union { const void* mpData; float mFloat; bool mBool; uint32_t mRaw[4]; };   // +0x00
+    uint8_t  mFlags;                                            // +0x10
+    uint8_t  mPad11;
+    uint16_t mType;                                             // +0x12
+    __forceinline const bool*  GetBool() const { return (mFlags & 0x30) ? (const bool*)mpData : &mBool; }
+    __forceinline const float* GetFloat() const { return (mFlags & 0x30) ? (const float*)mpData : &mFloat; }
+};
+static __forceinline bool GetBoolProperty_bc0180(cPropertyList* list, uint32_t id, bool& value)
 {
-    CommodityNode** it  = mVec.mpBegin;
-    CommodityNode** end = mVec.mpEnd;
-    for (; it != end; ++it)
-        SP::NounManager()->RemoveNoun((SP::cGameData*)(*it));
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
+    const CommodityProperty_bc0180* p;
+    if (list && list->GetProperty(id, (EA::Variant const**)&p) && p->mType == 1) {
+        value = *p->GetBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool GetFloatProperty_bc0180(cPropertyList* list, uint32_t id, float& value)
+{
+    const CommodityProperty_bc0180* p;
+    if (list && list->GetProperty(id, (EA::Variant const**)&p) && p->mType == 0xd) {
+        value = *p->GetFloat();
+        return true;
+    }
+    return false;
+}
 
-    if (flag == 0) {
-        SP::cGameNounManager* nm = SP::NounManager();
-        GameDataVector* dv = (GameDataVector*)nm->GetGameDataVector(
-            (SP::cGameNounManager::tGameDataVector* (__cdecl*)())0xcd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0xd3d420, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0xae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0xb1e500, 0x403df5c);
-        void** begin = dv->mpBegin;
-        void** dend  = dv->mpEnd;
-        int cnt = (int)(dend - begin);
+struct CommodityRecord_bc0180 {                                 // the planet object a commodity is placed at
+    uint32_t   mPad00;
+    uint32_t   mFlags04;                                        // +0x04
+    uint32_t   mPad08;
+    cSPVector3 mPosition;                                   // +0x0c
+    uint32_t   mPad18;
+    CommodityMatrix_bc0180 mOrientation;                        // +0x1c
+    uint8_t    mPad40[0x6c - 0x40];
+    float      mScale;                                          // +0x6c
+    uint8_t    mPad70[0x90 - 0x70];
+    cPropertyList* mpPropList;                                  // +0x90
+    bool HasFixedScale() const { return (mFlags04 >> 17) & 1; }
+};
+static __forceinline bool HoldsCommodity_bc0180(CommodityRecord_bc0180* record)
+{
+    bool holds = false;
+    if (record)
+        GetBoolProperty_bc0180(record->mpPropList, 0x3f6d22a, holds);
+    return holds;
+}
 
-        CommodityNode** buf = 0;
-        if (cnt != 0)
-            buf = (CommodityNode**)operator new[](cnt * 4, (char const*)("Simulator"), 0, 0, (char const*)0x13ebb38, 0xd1);
+struct CommodityNoun_bc0180 {
+    virtual void  AddRef();                                     // +0x00
+    virtual void  Release();                                    // +0x04
+    virtual void  v08();
+    virtual void* Cast(uint32_t type);                          // +0x0c
+    uint8_t       mPad04[0x30];
+};
+struct CommoditySpatial_bc0180 {                                // SP::cSpatialObject
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const cSPVector3& GetPosition();                // +0x2c
+    virtual void s30(); virtual void s34();
+    virtual void SetPosition(const cSPVector3& position);   // +0x38
+    virtual void SetOrientation(const CommodityRotation_bc0180& rotation);   // +0x3c
+    virtual void SetScale(float scale);                         // +0x40
+};
+struct CommodityObject_bc0180 : CommodityNoun_bc0180, CommoditySpatial_bc0180 {   // the spatial part at +0x34
+    __forceinline void Attach(CommodityRecord_bc0180* record) { ((CommodityNode*)this)->FUN_00bfeaf0(record); }   // 0x00bfeaf0
+};
+// The spatial part of an object that is known to exist, so the cast needs no null check.
+static __forceinline CommoditySpatial_bc0180* SpatialOf_bc0180(CommodityObject_bc0180* object)
+{
+    __assume(object != 0);
+    return object;
+}
 
-        void* out;
-        UninitCopyRefs_00829110(&out, begin, dend, buf, 0);
-        CommodityNode** dstEnd = (CommodityNode**)out;
+struct CommodityRef_bc0180 {                                    // EA::AutoRefCount<commodity>
+    CommodityObject_bc0180* mpObject;
+    CommodityRef_bc0180(CommodityObject_bc0180* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    CommodityRef_bc0180(const CommodityRef_bc0180& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CommodityRef_bc0180() { if (mpObject) mpObject->Release(); }
+    CommodityObject_bc0180* operator->() const { return mpObject; }
+    operator CommodityObject_bc0180*() const { return mpObject; }
+};
+struct CommodityIterator_bc0180 { CommodityRef_bc0180* mpRef; explicit CommodityIterator_bc0180(CommodityRef_bc0180* p) : mpRef(p) {} };
+typedef void (__cdecl *CommodityCopyFn_bc0180)(CommodityRef_bc0180** result, CommodityIterator_bc0180 first, CommodityIterator_bc0180 last, CommodityIterator_bc0180 dest, PlanetNodeCopyTag tag);
+static __forceinline CommodityRef_bc0180* CopyRefs_bc0180(CommodityRef_bc0180* first, CommodityRef_bc0180* last, CommodityRef_bc0180* dest)
+{
+    CommodityRef_bc0180* end;
+    ((CommodityCopyFn_bc0180)UninitCopyRefs_00829110)(&end, CommodityIterator_bc0180(first), CommodityIterator_bc0180(last), CommodityIterator_bc0180(dest), PlanetNodeCopyTag());
+    return end;
+}
+struct CommodityList_bc0180 {                                   // eastl::vector<EA::AutoRefCount<commodity>, sp_vector_allocator>
+    CommodityRef_bc0180* mpBegin;
+    CommodityRef_bc0180* mpEnd;
+    CommodityRef_bc0180* mpCapacity;
+    PlanetNodeAllocator  mAllocator;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __declspec(noalias) void DoInsertValue(CommodityRef_bc0180* position, const CommodityRef_bc0180& value);   // 0x00aea5d0
+    __forceinline void push_back(const CommodityRef_bc0180& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) CommodityRef_bc0180(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __forceinline CommodityList_bc0180(const CommodityList_bc0180& o)
+    {
+        const uint32_t n = o.size();
+        mpBegin = n ? (CommodityRef_bc0180*)operator new[](n * 4, "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        mpEnd = CopyRefs_bc0180(o.mpBegin, o.mpEnd, mpBegin);
+    }
+    __forceinline ~CommodityList_bc0180()
+    {
+        for (CommodityRef_bc0180* p = mpBegin; p < mpEnd; ++p)
+            p->~CommodityRef_bc0180();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct CommodityGameData_bc0180 { uint32_t m00; CommodityList_bc0180 mItems; };   // the vector sits at +0x04
 
-        for (CommodityNode** p = buf; p != dstEnd; ++p) {
-            CommodityNode* o = *p;
-            mVec.push_back(&o);
-        }
-        for (CommodityNode** p = buf; p != dstEnd; ++p) {
-            if (*p != 0)
-                (*p)->v04();
-        }
-        if (buf != 0 && buf[-1] != 0)
-            operator delete[](buf);
+static __forceinline bool IsNear_bc0180(const cSPVector3& a, const cSPVector3& b, const float& epsilon)
+{
+    return fabsf(a.x - b.x) <= epsilon && fabsf(a.y - b.y) <= epsilon && fabsf(a.z - b.z) <= epsilon;
+}
+struct C_00801920 { int Get(); };                                                             // 0x00801920, the empire's level
+#define ECONOMY_TUNING() ((SP::cSPSpaceEconomyTuning* (__cdecl*)())GetSpaceEconomyTuning)()   // 0x0102f810
+
+#define COMMODITIES ((CommodityList_bc0180&)mVec)
+
+// @ 0x00bc0180
+// Rebuilds the list of commodities.  With `place` new ones are made at the
+// planet's records, up to the number the player's empire level allows;
+// without it the commodities that exist are moved to the records they stand at.
+void SimSelf::FUN_00bc0180(bool place)
+{
+    for (CommodityRef_bc0180* i = COMMODITIES.mpBegin, * const end = COMMODITIES.mpEnd; i != end; ++i)
+        SP::NounManager()->RemoveNoun((SP::cGameData*)(CommodityObject_bc0180*)*i);
+    CommodityList_bc0180& list = COMMODITIES;
+    mVec.erase(list.mpBegin, list.mpEnd);
+
+    if (!place) {
+        SP::cGameNounManager* const manager = SP::NounManager();
+        CommodityList_bc0180 nouns(((CommodityGameData_bc0180*)manager->GetGameDataVector(
+            (SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420,
+            (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00ae5ea0, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500, 0x403df5c))->mItems);
+        for (CommodityRef_bc0180* i = nouns.mpBegin; i != nouns.mpEnd; ++i)
+            COMMODITIES.push_back(*i);
     }
 
     SP::PropertyManager();
 
-    PlanetRecord** arrLocal = 0;
-    int32_t  count2   = SP_PlanetModel()->mpPropMgr->GetPropertyVector(&arrLocal);
-    uint32_t accepted = 0;
-    for (int i = 0; i < count2; ++i) {
-        PlanetRecord* planet = arrLocal[i];
-        if (planet == 0)
-            continue;
-        cPropertyList* pl = planet->mpPropList;
-        if (pl == 0)
-            continue;
-        Property* prop = 0;
-        if (pl->GetProperty(0x3f6d22a, (EA::Variant const**)&prop) && prop->mnType == 1) {
-            char* value = (char*)prop;
-            if (prop->mnFlags & 0x30)
-                value = (char*)prop->mpData;
-            if (*value != 0)
-                ++accepted;
-        }
+    CommodityRecord_bc0180** records = 0;
+    const int recordCount = SP_PlanetModel()->GetPropMgr()->GetPropertyVector(&records);
+    int holders = 0;
+    for (int i = 0; i < recordCount; ++i) {
+        CommodityRecord_bc0180* const record = records[i];
+        if (HoldsCommodity_bc0180(record))
+            ++holders;
     }
 
-    uint32_t budget = accepted;
-    PlanetRecord* rec = (PlanetRecord*)SP::GetActivePlanetRecord();
-    if (rec != FUN_01021370()) {
-        void* p1 = rec->FUN_00b8de30();
-        int   p2 = ((cSPGameDataUFO*)p1)->AddRef();
-        void* p3 = (void *)(Func6fe00((int)((void*)(uint32_t)p2)));
-        void* p4 = GetSpaceEconomyTuning(p3);
-        float f1 = FUN_0102f8c0(p4);
-        void* p5 = GetSpaceEconomyTuning((void*)2);
-        float f2 = FUN_0102f8c0(p5);
-        budget = (uint32_t)(int32_t)((f1 / f2) * (float)(int)accepted);
-    } else {
-        budget = 1000;
-    }
+    int limit = holders;
+    PlanetRecord* const planetRecord = (PlanetRecord*)SP::GetActivePlanetRecord();
+    if (planetRecord == ::GetPlayerHomePlanet())
+        limit = 1000;
+    else
+        limit = SseRoundToInt(ECONOMY_TUNING()->GetSpiceMultiplier(Func6fe00(((C_00801920*)planetRecord->FUN_00b8de30())->Get())) / ECONOMY_TUNING()->GetSpiceMultiplier(2) * limit);
 
-    for (int k = 0; k < count2; ++k) {
-        PlanetRecord* planet = arrLocal[k];
-        if (planet == 0)
-            continue;
-        cPropertyList* pl = planet->mpPropList;
-        if (pl == 0)
-            continue;
-        Property* prop = 0;
-        if (!pl->GetProperty(0x3f6d22a, (EA::Variant const**)&prop) || prop->mnType != 1)
-            continue;
-        char* value = (char*)prop;
-        if (prop->mnFlags & 0x30)
-            value = (char*)prop->mpData;
-        if (*value == 0)
-            continue;
-
-        if (flag == 0) {
-            CommodityNode** vit = mVec.mpBegin;
-            CommodityNode** vend = mVec.mpEnd;
-            bool placed = false;
-            while (vit != vend) {
-                if (placed)
-                    break;
-                CommodityNode* c = *vit;
-                float v1[3];
-                float v2[3];
-                float* f0 = SP_PlanetModel()->FUN_00b81630(v1, c->mSub.s2c());
-                float* f1 = SP_PlanetModel()->FUN_00b81630(v2, planet->f0c);
-                if (fabsf(f1[0] - f0[0]) > g_kEpsilon) { ++vit; continue; }
-                if (fabsf(f1[1] - f0[1]) > g_kEpsilon) { ++vit; continue; }
-                if (fabsf(f1[2] - f0[2]) > g_kEpsilon) { ++vit; continue; }
-                c->mSub.s38(planet->f0c);
-                float q[4];
-                rw::math::fpu::QuaternionFromMatrix33<float, 0>((rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const rw::math::fpu::Matrix33Template<float, 0>*)&planet->p1c, 0.0f);
-                c->mSub.s3c(q);
-                c->FUN_00bfeaf0(planet);
-                placed = true;
-                ++vit;
-            }
-        } else {
-            if ((uint)(mVec.mpEnd - mVec.mpBegin) < (uint)budget) {
-                float dist = planet->f_6c;
-                cPropertyList* pl2 = planet->mpPropList;
-                if (((planet->flags4 >> 0x11) & 1) == 0 && pl2 != 0) {
-                    Property* prop2 = 0;
-                    if (pl2->GetProperty(0x254cf89, (EA::Variant const**)&prop2) && prop2->mnType == 0xd) {
-                        char* v2 = (char*)prop2;
-                        if (prop2->mnFlags & 0x30)
-                            v2 = (char*)prop2->mpData;
-                        dist = *(float*)v2;
-                    }
-                }
-                CommodityNode* node = (CommodityNode*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x403df5c);
-                if (node != 0)
-                    node = (CommodityNode*)node->v0c((void*)0x403df5f);
-                CommodityNode* saved = node;
-                if (node != 0)
-                    node->v00();
-                node->mSub.s40(dist);
-                node->mSub.s38(planet->f0c);
-                float q[4];
-                rw::math::fpu::QuaternionFromMatrix33<float, 0>((rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const rw::math::fpu::Matrix33Template<float, 0>*)&planet->p1c, 0.0f);
-                node->mSub.s3c(q);
-                node->FUN_00bfeaf0(planet);
-                mVec.push_back(&saved);
-                if (saved != 0)
-                    saved->v04();
-            }
-        }
-    }
-
-    if (flag != 0) {
-        PlanetRecord* active = (PlanetRecord*)SP::GetActivePlanet();
-        if (active != 0) {
-            OtherVec* v = ((OtherVec*)((PlanetRecord_s00c7_1020*)active)->FUN_00c71020());
-            if (v->mpBegin == v->mpEnd) {
-                FUN_00bbfeb0(active);
-                if (active->FUN_00c70e00() == 4) {
-                    FUN_00bc0000(active);
-                    return;
+    for (int i = 0; i < recordCount; ++i) {
+        CommodityRecord_bc0180* const record = records[i];
+        if (HoldsCommodity_bc0180(record)) {
+            if (place) {
+                if ((uint32_t)COMMODITIES.size() < (uint32_t)limit) {
+                    float scale = record->mScale;
+                    if (!record->HasFixedScale())
+                        GetFloatProperty_bc0180(record->mpPropList, 0x254cf89, scale);
+                    SP::cGameNounManager* const manager = SP::NounManager();
+                    CommodityNoun_bc0180* const noun = (CommodityNoun_bc0180*)manager->CreateNoun((EA::COM::ClassId)0x403df5c);
+                    CommodityRef_bc0180 commodity(noun ? (CommodityObject_bc0180*)noun->Cast(0x403df5f) : 0);
+                    commodity->SetScale(scale);
+                    commodity->SetPosition(record->mPosition);
+                    commodity->SetOrientation(ROTATION_OF(record->mOrientation));
+                    commodity->Attach(record);
+                    COMMODITIES.push_back(commodity);
                 }
             } else {
-                FUN_00bbff40(active);
+                bool found = false;
+                for (CommodityRef_bc0180* i = COMMODITIES.mpBegin, * const end = COMMODITIES.mpEnd; i != end && !found; ++i) {
+                    if (IsNear_bc0180(((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(record->mPosition),
+                                      ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfaceOrWaterPosition((*i)->GetPosition()), g_kEpsilon)) {
+                        (*i)->SetPosition(record->mPosition);
+                        CommoditySpatial_bc0180* const spatial = SpatialOf_bc0180(*i);
+                        const CommodityRotation_bc0180 rotation(ROTATION_OF(record->mOrientation));
+                        spatial->SetOrientation(rotation);
+                        (*i)->Attach(record);
+                        found = true;
+                    }
+                }
+            }
+        }
+    }
+
+    if (place) {
+        PlanetRecord* const planet = (PlanetRecord*)SP::GetActivePlanet();
+        if (planet) {
+            const OtherVec* const stored = (const OtherVec*)((PlanetRecord_s00c7_1020*)planet)->FUN_00c71020();
+            if (stored->mpBegin == stored->mpEnd) {
+                FUN_00bbfeb0(planet);
+                if (planet->FUN_00c70e00() == 4)
+                    FUN_00bc0000(planet);
+            } else {
+                FUN_00bbff40(planet);
             }
         }
     }
 }
+#undef ROTATION_OF
+#undef ECONOMY_TUNING
+#undef COMMODITIES
 #pragma pack(pop)
 
 // @ 0x00bc0740
