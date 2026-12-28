@@ -2034,15 +2034,14 @@ void Stepper_s004fcae0::Run(ForceGrid* owner, float k0, Vector3* pA, float pSpee
                             Vector3* pB, float p7, float p8, int p9)
 {
     float begin;
-    cSPVector3 where;
     float mid;
     float p30;
     float p4;
-    Vector3_s0041ddb0 p18;
     float n31;
-    static_cast<Vector3&>(where) = *pB - *pA;
+    cSPVector3 where(*pB - *pA);
     n31 = VectorLength(&where);
-    static_cast<Vector3&>(p18) = where / n31;
+    ScratchSlots<1>();
+    cSPVector3 p18((const Vector3&)(where / n31));
     begin = (float)sqrt((double)(1.0f - pow(owner->mfCost / pSpeed, g_013f11b4))) * p5 + 1e-6f;
     mid = (float)sqrt((double)(1.0f - pow(owner->mfCost / p7, g_013f11b4))) * p8 + 1e-6f;
     p4 = (begin - mid) / n31;
@@ -2066,15 +2065,12 @@ void Stepper_s004fcae0::Run(ForceGrid* owner, float k0, Vector3* pA, float pSpee
     float n30;
     float t35;
     float p14;
-    Vector3 pos;
-    Vector3_s0041ddb0 scaled;
             n30 = pSpeed;
             p14 = pow(n16, (float)v37);
             t35 = p14 * begin;
             v13 = t35 / (float)sqrt((double)(1.0f - pow(owner->mfCost / n30, g_013f11b4)));
             chunk = (1.0f - p14) * begin / p4;
-            pos = *pA + *Vector3_Scale(&scaled, &chunk, &p18);
-            owner->Insert(&pos, n30, v13, p9);
+            owner->Insert(&cSPVector3(*pA + *Vector3_Scale(&Vector3_s0041ddb0(), &chunk, (const Vector3_s0041ddb0*)&p18)), n30, v13, p9);
         }
     } else {
     float buf;
@@ -2085,18 +2081,15 @@ void Stepper_s004fcae0::Run(ForceGrid* owner, float k0, Vector3* pA, float pSpee
         p30 = n31 / (2.0f * begin * p10 - p4 * n31);
         p6 = (int)p10;
         for (int p22 = 1; p22 < p6; p22++) {
-    float p21;
-    float v34;
-    float n6;
-    float hash;
-    Vector3 pos;
-    Vector3_s0041ddb0 scaled;
-            n6 = pSpeed;
-            p21 = begin;
-            hash = p21 / (float)sqrt((double)(1.0f - pow(owner->mfCost / n6, g_013f11b4)));
-            v34 = 2.0f * p30 * begin * (float)p22 / (p30 * p4 + 1.0f);
-            pos = *pA + *Vector3_Scale(&scaled, &v34, &p18);
-            owner->Insert(&pos, n6, hash, p9);
+    float extent;
+    float distance;
+    float force;
+    float range;
+            force = pSpeed;
+            extent = begin;
+            range = extent / (float)sqrt((double)(1.0f - pow(owner->mfCost / force, g_013f11b4)));
+            distance = 2.0f * p30 * begin * (float)p22 / (p30 * p4 + 1.0f);
+            owner->Insert(&cSPVector3(*pA + *Vector3_Scale(&Vector3_s0041ddb0(), &distance, (const Vector3_s0041ddb0*)&p18)), force, range, p9);
         }
     }
 }
