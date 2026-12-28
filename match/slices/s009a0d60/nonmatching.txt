@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 009a0df0  39  Reset: scheduling of float stores vs the clear() memcpy args
-009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)

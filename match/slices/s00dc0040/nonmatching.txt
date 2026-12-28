@@ -1,1 +1,0 @@
-00dc0230  374  complete per-frame follow update (target live -> reflect through player pos, target dead -> 100x forward offset), correct callees (v2c, v5c, C7120, Be70, Daa0); returns bool with al=1 like the original (eax high bits preserved). our 377 vs 473 bytes, register pressure/frame 0x20 vs 0x24. equiv: WEAK (no mismatches)

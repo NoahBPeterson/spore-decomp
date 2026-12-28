@@ -59,3 +59,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S9a3980@@QAE?AUInsertPos_s009a3980@@PADPAID@Z  009a3980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099d0b0  0099d0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 
+../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a1b00@@YGXPAUSlotObj@@0@Z  009a1b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

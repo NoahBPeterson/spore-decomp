@@ -99,7 +99,7 @@ public:
     PV(5) PV(6) PV(7)                              // 0x14..0x1c
     virtual void Show();                           // 0x20
     cSPVerbIconRollover_s005a_6e60();
-    void UpdateCurve();                            // @ 0x006052f0
+    void UpdateCurve();                            // 0x006052f0
 };
 class IRolloverTarget {
 public:

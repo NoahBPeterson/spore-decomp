@@ -715,20 +715,20 @@ bool __cdecl FUN_01134700(int p)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01134740  big-endian 16-bit samples -> float
 // ---------------------------------------------------------------------------
+static inline int16_t SwapSample(int v)
+{
+	union { uint8_t bytes[2]; int16_t value; } swapped;
+	swapped.bytes[0] = (uint8_t)(v >> 8);
+	swapped.bytes[1] = (uint8_t)v;
+	return swapped.value;
+}
+
+// @ 0x01134740  big-endian 16-bit samples -> float
 void __cdecl FUN_01134740(int a, int b, uint16_t* s, float* out, int stride)
 {
-	int i = a;
-	if (i >= b)
-		return;
-	for (; i < b; i++)
-	{
-		uint16_t v = *s;
-		v = (uint16_t)((v >> 8) | (v << 8));
-		out[i] = (float)(int)(int16_t)v * kPcmScale;
-		s += stride;
-	}
+	for (int i = a; i < b; i++, s += stride)
+		out[i] = (float)SwapSample(*s) * (1.0f / 32768.0f);
 }
 
 // ---------------------------------------------------------------------------

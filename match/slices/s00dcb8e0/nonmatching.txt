@@ -1,2 +1,1 @@
-00dcb8e0 1240 combat steering loop abbreviated (target/mode/position logic); 537 vs 1305 bytes
 00dcc0a0 514 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes
