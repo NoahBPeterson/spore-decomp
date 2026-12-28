@@ -9396,3 +9396,6 @@ bool SP::cThumbnailManager::Shutdown()
     ((::TerrainMgr*)self)->Teardown();
     return true;
 }
+
+// @ 0x01214c50 __unwindfunclet$?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z$0
+// Unwind cleanup generated for cCSAThumbnailJob::RenderLargeTiledImage (0x007b8cb0).
