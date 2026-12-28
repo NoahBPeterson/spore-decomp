@@ -1889,7 +1889,7 @@ struct GuidePageText_s00675080 : WString {
             operator delete[](mpBegin);
     }
 };
-WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64);   // 0x00837360
+WString __cdecl PackDataIntoURIString(const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64);   // 0x00837360
 extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4);    // WinXHTML::SetScrollPosition
 
 // @ 0x00675080
@@ -1901,7 +1901,9 @@ void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int instance)
     if (sBuildXHTMLDocument(instance, (cGuideDocument*)&html)) {
         TWStrLocal uri;
         int nbytes = (int)wcslen(html.mpBegin) * 2;
-        PackDataIntoURIString(&uri, (const uint8_t*)html.mpBegin, nbytes, L"text/html", 0x10, 0);
+        // TWStrLocal is the WString that frees itself, so the result goes straight into it
+        ((WString*(__cdecl*)(WString*, const uint8_t*, uint32_t, const wchar_t*, int, char))PackDataIntoURIString)(
+            &uri, (const uint8_t*)html.mpBegin, nbytes, L"text/html", 0x10, 0);
         mFrameSet.HandleLocationChange(static_cast<EA::UTFWin::IWindow*>((EA::UTFWinExtras::WinXHTML*)mpXHTMLWin), uri.mpBegin, 0, false);
     }
     {

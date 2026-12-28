@@ -15,6 +15,7 @@
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/ArgScript/cError.h"
+#include "SP/EastlStringStandIns.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" const char kAllocNameUI[];
@@ -158,8 +159,32 @@ struct WString {
 
     WString& operator+=(const wchar_t* s) { ((UrlString_s0059_9bb0*)this)->AppendString(s); return *this; }
     WString &append(unsigned int count, unsigned short c);                   // 0x0042d2e0
-    WString& operator=(const WString& other);                        // 0x0056e2d0
 
+    WString()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    WString(const WString& other)
+    {
+        typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> String;
+        ((String*)this)->String::basic_string_s0056_df80((const String&)other);
+    }
+    WString(const wchar_t* first, const wchar_t* last)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((WStr_s0042_92a0*)this)->AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = CopyRange(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    static __forceinline wchar_t* CopyRange(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+    {
+        memcpy(dest, first, (size_t)((char*)last - (char*)first));
+        return dest + (last - first);
+    }
     ~WString() {
         if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin)
             operator delete[](mpBegin);
@@ -171,22 +196,40 @@ struct CharStr {
     char* mpCapacity;     // +0x08
     uint32_t mAllocator;  // +0x0c
 
-
+    CharStr()
+    {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = (char*)gEmptyString16;
+        mpCapacity = (char*)gEmptyString16 + 1;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     ~CharStr() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
 };
-static inline bool Unreserved(uint8_t c) {
-    if (c >= 'A' && c <= 'Z') return true;
-    if (c >= 'a' && c <= 'z') return true;
-    if (c >= '0' && c <= '9') return true;
-    return c == '-' || c == '_' || c == '.' || c == '~';
+template <typename T> static __forceinline bool InRange(T c, T low, T high)
+{
+    if (c < low)
+        return false;
+    if (c > high)
+        return false;
+    return true;
 }
-static inline wchar_t HexDigit(unsigned v) {
-    if (v < 10) return (wchar_t)(v + 0x30);
-    if (v < 16) return (wchar_t)(v + 0x37);
-    return (wchar_t)0x5e;
+// characters that a URI holds unescaped
+static __forceinline bool Unreserved(char c)
+{
+    if (InRange<char>(c, 'A', 'Z')) return true;
+    if (InRange<char>(c, 'a', 'z')) return true;
+    if (InRange<char>(c, '0', '9')) return true;
+    if (c == '-') return true;
+    if (c == '_') return true;
+    if (c == '.') return true;
+    if (c == '~') return true;
+    return false;
 }
+// a macro, because retail works the digit out again in each arm
+#define HEX_DIGIT(v) \
+    (wchar_t)(((v) >= 0 && (v) < 10) ? ((v) + L'0') : ((v) >= 10 && (v) < 16) ? ((v) - 10 + L'A') : L'^')
 // ---- items of slice s00836910 end
 
 // ---- items of slice s008356e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -681,118 +724,94 @@ void RawFixed::Resize(uint32_t n)
     }
 }
 
-// @ 0x00837360
-WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64)
+// Appends the bytes with everything but the unreserved characters escaped. Plain 16-bit text goes in as whole
+// characters, high byte first; base64 output and 8-bit text go in byte by byte.
+static __forceinline void AppendEscaped(WString& uri, const uint8_t* source, int sourceLength, const char* p,
+                                        int length, int encoding)
 {
-    WString uri;
-    uri.mpBegin = (wchar_t*)((char*)gEmptyString16);
-    uri.mpEnd = (wchar_t*)((char*)gEmptyString16);
-    uri.mpCapacity = (wchar_t*)((char*)gEmptyString16) + 1;
-
-    if (!mime || !data || (int)len < 0) {
-        out->mpBegin = 0;
-        out->mpEnd = 0;
-        out->mpCapacity = 0;
-        ((WStr_s0042_92a0*)out)->AllocateSelf(1);
-        memcpy(out->mpBegin, ((char*)gEmptyString16), 0);
-        out->mpEnd = out->mpBegin;
-        *out->mpBegin = 0;
-        return out;
+    const char* const end = p + length;
+    if (encoding == 0x10 && p == (const char*)source && length == sourceLength) {
+        const uint16_t* q = (const uint16_t*)p;
+        const uint16_t* const last = q + ((uint32_t)length >> 1);
+        while (q < last) {
+            const uint16_t c = *q++;
+            if (!Unreserved((char)c)) {
+                wchar_t escape[6];
+                escape[0] = L'%';
+                escape[1] = HEX_DIGIT((uint16_t)(c >> 12));
+                escape[2] = HEX_DIGIT((uint16_t)((c >> 8) & 0xf));
+                escape[3] = L'%';
+                escape[4] = HEX_DIGIT((uint16_t)((c >> 4) & 0xf));
+                escape[5] = HEX_DIGIT((uint16_t)(c & 0xf));
+                ((WStr_s0042_92a0*)&uri)->Append((const unsigned short*)escape, (const unsigned short*)(escape + 6));
+            } else {
+                uri.append(1, c);
+            }
+        }
+    } else {
+        while (p < end) {
+            const char c = *p++;
+            if (!Unreserved(c)) {
+                wchar_t escape[3];
+                escape[0] = L'%';
+                escape[1] = HEX_DIGIT((uint8_t)((uint8_t)c >> 4));
+                escape[2] = HEX_DIGIT((char)(c & 0xf));
+                ((WStr_s0042_92a0*)&uri)->Append((const unsigned short*)escape, (const unsigned short*)(escape + 3));
+            } else {
+                uri.append(1, (unsigned short)(short)c);
+            }
+        }
     }
+}
 
-    bool hasText = wcsstr(mime, L"text/") != 0;
+// @ 0x00837360
+WString __cdecl PackDataIntoURIString(const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64)
+{
+    const char* p = (const char*)data;
+    int length = (int)len;
+    WString uri;
+    if (!mime || !data || (int)len < 0)
+        return WString(gEmptyString16, gEmptyString16);
 
+    const bool isText = wcsstr(mime, L"text/") != 0;
     uri += L"data:";
     uri += mime;
 
     const wchar_t* charset = L"unknown";
-    if (encoding < 9) {
-        if (encoding == 8) charset = L"utf-8";
-        else if (encoding == 0) charset = L"unknown";
-        else if (encoding == 4) charset = L"ascii";
-    } else if (encoding == 0x10) {
-        charset = L"utf-16";
-    } else if (encoding == 0x6faf) {
-        charset = L"iso-8859-1";
+    switch (encoding) {
+    case 4: charset = L"ascii"; break;
+    case 0: charset = L"unknown"; break;
+    case 8: charset = L"utf-8"; break;
+    case 0x6faf: charset = L"iso-8859-1"; break;
+    case 0x10: charset = L"utf-16"; break;
     }
-
-    if (hasText) {
+    if (isText) {
         uri += L";charset=";
         uri += charset;
     }
-    if (base64) uri += L";base64";
+    if (base64)
+        uri += L";base64";
     uri.append(1, L',');
 
-    const uint8_t* p = data;
-    uint32_t n = len;
-
-    CharStr b64;
-    b64.mpBegin = ((char*)gEmptyString16);
-    b64.mpEnd = ((char*)gEmptyString16);
-    b64.mpCapacity = ((char*)gEmptyString16) + 1;
-
+    CharStr encoded;
     if (base64) {
-        CharStr bin;
-        bin.mpCapacity = ((char*)gEmptyString16) + 1;
-        bin.mpBegin = ((char*)gEmptyString16);
-        bin.mpEnd = ((char*)gEmptyString16);
-        ((Str8*)&bin)->resize(len);
-        memcpy(bin.mpBegin, data, len);
-        port_00941a10::Base64EncodeString((const port_00941a10::String&)bin, (port_00941a10::String&)b64);
-        p = (const uint8_t*)b64.mpBegin;
-        n = (uint32_t)(b64.mpEnd - b64.mpBegin);
+        CharStr plain;
+        ((Str8*)&plain)->resize(len);
+        memcpy(plain.mpBegin, data, len);
+        port_00941a10::Base64EncodeString((const port_00941a10::String&)plain, (port_00941a10::String&)encoded);
+        p = encoded.mpBegin;
+        length = (int)encoded.size();
     }
+    AppendEscaped(uri, data, (int)len, p, length, encoding);
 
-    const uint8_t* end = p + n;
-    wchar_t temp[6];
-
-    if (encoding == 0x10 && p == data && n == len) {
-        const uint8_t* limit = p + (n & ~1u);
-        for (; p < limit; p += 2) {
-            uint16_t u = *(const uint16_t*)p;
-            if (Unreserved((uint8_t)u)) {
-                uri.append(1, (wchar_t)u);
-            } else {
-                temp[0] = L'%';
-                temp[1] = HexDigit(u >> 12);
-                temp[2] = HexDigit((u >> 8) & 0xf);
-                temp[3] = L'%';
-                temp[4] = HexDigit((u >> 4) & 0xf);
-                temp[5] = HexDigit(u & 0xf);
-                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 6));
-            }
-        }
-    } else {
-        for (; p < end; ++p) {
-            uint8_t b = *p;
-            if (Unreserved(b)) {
-                uri.append(1, (wchar_t)(int8_t)b);
-            } else {
-                temp[0] = L'%';
-                temp[1] = HexDigit(b >> 4);
-                temp[2] = HexDigit(b & 0xf);
-                ((WStr_s0042_92a0*)&uri)->Append((unsigned short const*)temp, (unsigned short const*)(temp + 3));
-            }
-        }
-    }
-
-    *out = uri;
-    return out;
+    return uri;
 }
 
-static __forceinline bool InRange(wchar_t c, wchar_t low, wchar_t high)
-{
-    if (c < low)
-        return false;
-    if (c > high)
-        return false;
-    return true;
-}
 static __forceinline unsigned HexValue(wchar_t c)
 {
-    if (InRange(c, L'0', L'9')) return c - L'0';
-    if (InRange(c, L'A', L'F')) return c - L'A' + 10;
-    if (InRange(c, L'a', L'f')) return c - L'a' + 10;
+    if (InRange<wchar_t>(c, L'0', L'9')) return c - L'0';
+    if (InRange<wchar_t>(c, L'A', L'F')) return c - L'A' + 10;
+    if (InRange<wchar_t>(c, L'a', L'f')) return c - L'a' + 10;
     return 0;
 }
 
