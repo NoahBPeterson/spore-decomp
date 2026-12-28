@@ -2593,83 +2593,8 @@ struct hkSimpleConstraintWork_s010bee60
 	hkReal m_friction;      // +0x20
 };
 
-typedef __declspec(align(16)) hkVector4_s010bee60 AlignedVector_s010bf620;
-
-// out = m * v
-static __forceinline void setMul3(hkVector4_s010bee60& out, const hkMatrix3_s010bee60& m, const hkVector4_s010bee60& v)
-{
-	const float x = v.x, y = v.y, z = v.z;
-	out.x = x * m.c[0].x + y * m.c[1].x + z * m.c[2].x;
-	out.y = x * m.c[0].y + y * m.c[1].y + z * m.c[2].y;
-	out.z = x * m.c[0].z + y * m.c[1].z + z * m.c[2].z;
-	out.w = 0.0f;
-}
-static __forceinline void addMul4(hkVector4_s010bee60& out, float s, const hkVector4_s010bee60& v)
-{
-	out.x += s * v.x;
-	out.y += s * v.y;
-	out.z += s * v.z;
-	out.w += s * v.w;
-}
-static __forceinline void subMul4(hkVector4_s010bee60& out, float s, const hkVector4_s010bee60& v)
-{
-	out.x -= s * v.x;
-	out.y -= s * v.y;
-	out.z -= s * v.z;
-	out.w -= s * v.w;
-}
-// Copies the components that a three-component operation leaves alone.
-static __forceinline void keepW(hkVector4_s010bee60& out, const hkVector4_s010bee60& v)
-{
-	float* const p = &out.x;
-	for (int i = 3; i < 4; ++i)
-		p[i] = v.w;
-}
-static __forceinline void add3(hkVector4_s010bee60& out, const hkVector4_s010bee60& v)
-{
-	keepW(out, out);
-	out.x += v.x;
-	out.y += v.y;
-	out.z += v.z;
-}
-static __forceinline void sub3(hkVector4_s010bee60& out, const hkVector4_s010bee60& v)
-{
-	keepW(out, out);
-	out.x -= v.x;
-	out.y -= v.y;
-	out.z -= v.z;
-}
-
-// Applies an impulse, given in the constraint's own directions, to the velocities of the two bodies: linear part by
-// the inverse mass, angular part by the inverse inertia. Each velocity is the linear vector followed by the angular.
-// @ 0x010bf620
-void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB)
-{
-	const hkSimpleConstraintInfo_s010bee60& info = *(const hkSimpleConstraintInfo_s010bee60*)infoRaw;
-	const hkVector4_s010bee60& impulse = *(const hkVector4_s010bee60*)impulseRaw;
-	hkVector4_s010bee60* const va = (hkVector4_s010bee60*)velocityA;
-	hkVector4_s010bee60* const vb = (hkVector4_s010bee60*)velocityB;
-	{
-		AlignedVector_s010bf620 linear;
-		setMul3(linear, info.m_directions, impulse);
-		addMul4(va[0], info.m_body[0].m_invMass, linear);
-		subMul4(vb[0], info.m_body[1].m_invMass, linear);
-	}
-	{
-		AlignedVector_s010bf620 angular;
-		setMul3(angular, info.m_body[0].m_IinvRxR, impulse);
-		add3(va[1], angular);
-	}
-	{
-		AlignedVector_s010bf620 angular;
-		setMul3(angular, info.m_body[1].m_IinvRxR, impulse);
-		sub3(vb[1], angular);
-	}
-	va[1].w = 0.0f;
-	vb[1].w = 0.0f;
-	va[0].w = 0.0f;
-	vb[0].w = 0.0f;
-}
+// 0x010bf620 hkSimpleConstraintUtil_applyImpulse (defined in _at_010b0000_vc71.cpp)
+void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB);
 // 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (defined in _at_010b0000_vc71.cpp)
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
                                              const hkVector4* velocityB, hkVector4& out);
