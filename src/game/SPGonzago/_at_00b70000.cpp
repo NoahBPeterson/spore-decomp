@@ -1088,6 +1088,8 @@ struct SpawnReq {
     u32    id;           // +0x18
     u32    pad1c;
     u32    extra;        // +0x20
+    u32    pad24[3];
+    u32    mFlags;       // +0x30, bit 0: remove the plants
 };
 struct Species {
     u32   pad0[0x8c / 4];
@@ -1108,6 +1110,7 @@ struct TableEntry {      // 0x24 bytes
     float s0, s1, s2;    // +0x10..
     u32 val;             // +0x1c
     u32 flags;           // +0x20
+    __forceinline bool IsEnabled() const { const u32 nFlags = flags; return (nFlags & 1) != 0; }
 };
 struct RbTree {          // eastl::rbtree<u32, pair<u32, RecA*>>
     u32 mCompare;
@@ -1142,6 +1145,7 @@ struct HtIter : HtIterBase {
 };
 struct HtRange { HtIter first; HtIter last; };
 struct HtEntry { u32 lo; u32 hi; Obj* obj; };
+struct HtValue { unsigned __int64 key; Obj* obj; };          // eastl::pair<const uint64_t, AutoRefCount<Obj>>
 struct HtResult { HtIter it; };
 struct TrueTag {};      // eastl::true_type: no user ctor, so it is stored as a zero byte
 class cPoolHolderA { public: void Resize(uint32_t n); };   // 0x00b5d220 SPGonzago/_at_00b50000.cpp
@@ -1152,6 +1156,7 @@ struct HtPos {
     HtPos(HtNode* n, HtNode** b) : node(n), bucket(b) {}
     HtPos(const HtPos& o) : node(o.node), bucket(o.bucket) {}
     explicit HtPos(HtNode** b) : node(*b), bucket(b) {}
+    __forceinline void Next() { node = node->next; while (node == 0) node = *++bucket; }
     void increment_bucket() { ++bucket; while (*bucket == 0) ++bucket; node = *bucket; }
 };
 struct HtPair { HtPos first, second; HtPair(const HtPos& x, const HtPos& y) : first(x), second(y) {} };
@@ -1160,7 +1165,7 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     HtNode** mpBucketArray;      // +0x04  mBucketCount + 1 slots, the spare one is the end sentinel
     u32      mBucketCount;       // +0x08
     u32      mElementCount;      // +0x0c
-    void Insert(HtResult* out, HtEntry* e, TrueTag t);       // 0x00b75240 thiscall ret 0xc
+    __declspec(noalias) void Insert(HtResult* out, HtEntry* e, TrueTag t);       // 0x00b75240 thiscall ret 0xc
     void Erase(HtResult* out, HtIter first, HtIter last); // 0x00b764e0 thiscall ret 0x14
     __forceinline HtNode* DoFindNode(HtNode* p, const unsigned __int64& key) { for (; p; p = p->next) { if (key == *(const unsigned __int64*)&p->lo) return p; } return 0; }
     struct HtPair Find(const unsigned __int64& key);
@@ -1216,6 +1221,7 @@ struct Spawner {
     bool Find(HtRange* out, u32 lo, u32 hi, u32 count, bool alt);  // 0x00b751b0 ret 0x14
 
     bool Spawn(SpawnReq* p, u32 hash);                             // 0x00b76f10 ret 8
+    bool Unspawn(SpawnReq* p, u32 hash);                           // 0x00b77db0 ret 8
     void ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi);      // @ 0x00b77b60 ret 0xc
     void ClearModels();                                            // @ 0x00b77aa0
 };
@@ -1431,7 +1437,6 @@ struct Sim_s00b7_7db0 {
   u8  FUN_00b783b0(u32 param_2, float* param_3);
   void* FUN_00b78080(void* param_1);   // 0xc6c-byte ctor copy
 };
-u8  FUN_00b77db0(void* param_1, u32 param_2);
 // ---- items of slice s00b77db0 end
 
 // ---- items of slice s00b794e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6247,85 +6252,88 @@ __declspec(noinline) void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 
     }
 }
 
-// @ 0x00b77db0
-u8 FUN_00b77db0(void* pSim, u32 msgId)
+// The key of the request's plants in the two tables; false when the request names no known plant.
+static __forceinline bool GetPlantKey(SpawnReq* p, u32 id, u32 nModel, u32 nExtra, bool isPlant, bool isOther, u64& out)
 {
-  int quantity = PI(pSim, 0x10);
-  u32 stateBits = PU(pSim, 0x30);
-  int entityId = PI(pSim, 0x18);
-  int altQuantity = PI(pSim, 0x20);
-  u8 handled = 0;
-  bool isChangeMsg = (msgId == 0x25630b7) || (msgId == 0x477c00d) || (msgId == 0x2e9977e);
-  u8 isCaptureMsg = (msgId == 0x31018b9);
-  if (entityId == 0) return 0;
-  if (entityId == (int)0x2ebcd6a6) return 0;
-  int quantityArg;
-  int quantityHigh;
-  if (isChangeMsg) {
-    void* pm = SP::GamePlantManager();
-    int ownerRaw = (int)FUN_00b2b1e0(pm);
-    if (ownerRaw == 0) return 0;
-    void* s = FUN_00b3d420((void*)ownerRaw);
-    void* sp = FUN_00b90410(s);
-    if (sp == 0) return 0;
-    quantityHigh = ((S*)sp)->FUN_00b8f860();
-    quantity = altQuantity;
-  } else {
-    if (!isCaptureMsg) return 0;
-    void* tm = SP::GamePlantManager();
-    int entryPtr = PI(tm, 0x17c);
-    u32 entryCount = (PI(tm, 0x180) - entryPtr) / 0x24;
-    u32 entryIndex = 0;
-    if (entryCount == 0) return 0;
-    while ((PI(entryPtr, 4) != entityId) && (PI(entryPtr, 8) != entityId)) {
-      ++entryIndex;
-      entryPtr += 0x24;
-      if (entryCount <= entryIndex) return 0;
-    }
-    if ((PU(entryPtr, 0x20) & 1) == 0) return 0;
-    quantityHigh = quantity >> 0x1f;
-  }
-  int result[2];
-  if (quantity != 0 || quantityHigh != 0) {
-    handled = 1;
-    quantityArg = quantity;
-    if ((stateBits & 1) == 0) {
-      result[0] = PI(PP(pSim, 0x18), 0);  // (reconstructed placeholder for the spilled base)
-      stateBits = result[0] + 0x38;
-      FUN_00b746a0(PS(pSim, 0x14), &quantityArg);
-      int bucketPtr = PI(pSim, 0x1c);
-      int nodePtr = PI(pSim, 0x20);
-      if (nodePtr != PI(pSim, 0x24)) {
+    if (id == 0 || id == 0x2ebcd6a6)
+        return false;
+    if (isPlant) {
+        float* pInfo = ((PlantMgr*)SP::GamePlantManager())->Find(p);
+        if (!pInfo)
+            return false;
+        S* pSpecies = (S*)((S*)GetSpeciesMgr())->FUN_00b90410(pInfo);
+        if (!pSpecies)
+            return false;
+        const u32 nKind = pSpecies->FUN_00b8f860();
+        out = ((u64)nKind << 32) | (u64)nExtra;
+        return true;
+    } else {
+        if (!isOther)
+            return false;
+        TableMgr* pManager = (TableMgr*)SP::GamePlantManager();
+        const TableEntry* const pEntries = pManager->tabBegin;
+        u32 i = 0;
+        const u32 nEntries = (u32)(pManager->tabEnd - pEntries);
+        if (nEntries == 0)
+            return false;
+        const TableEntry* pEntry = pEntries;
         do {
-          int* pObject = *(int**)(nodePtr + 8);
-          if (pObject != 0) ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
-          int* pAttached = (int*)pObject[0x15];
-          if (pAttached != 0) {
-            pObject[0x15] = 0;
-            ((void(__thiscall*)(void*))(*(void***)pAttached)[0x38 / 4])(pAttached);
-          }
-          pObject[0x16] = 0;
-          int ref[3];
-          ref[0] = quantityHigh;
-          ref[1] = quantity;
-          ref[2] = (int)pObject;
-          ((void(__thiscall*)(void*))(*(void***)pObject)[0])(pObject);
-          FUN_00b75240(result, ref, msgId & 0xffffff00);
-          if (ref[2] != 0) ((void(__thiscall*)(void*))(*(void***)ref[2])[1])((void*)ref[2]);
-          ((void(__thiscall*)(void*))(*(void***)pObject)[1])(pObject);
-          nodePtr = PI(nodePtr, 0x10);
-          while (nodePtr == 0) {
-            bucketPtr += 4;
-            nodePtr = PI(bucketPtr, 0);
-          }
-        } while (nodePtr != PI(pSim, 0x24));
-      }
-      FUN_00b764e0(PS(pSim, 0x14), nodePtr, PI(pSim, 0x1c), PI(pSim, 0x24), PI(pSim, 0x18));
-      return 1;
+            if (pEntry->idA == id || pEntry->idB == id) {
+                const bool bEnabled = pEntry->IsEnabled();
+                if (bEnabled)
+                    out = (u64)(int)nModel;
+                return bEnabled;
+            }
+            ++i;
+            ++pEntry;
+        } while (i < nEntries);
+        return false;
     }
-    FUN_00b77b60((void*)(result[0] + 0x38), quantity, quantityHigh);
-  }
-  return handled;
+}
+
+// Takes the request's models off the plants they were spawned for and moves those plants back to the idle table, or, when
+// the request says so, removes the plants altogether.
+// @ 0x00b77db0
+bool Spawner::Unspawn(SpawnReq* p, u32 hash)
+{
+    bool handled = false;
+    const u32 nModel = (u32)p->ref;
+    const u32 nFlags = p->mFlags;
+    const u32 id = p->id;
+    const u32 nExtra = p->extra;
+    const bool isPlant = (hash == 0x25630b7 || hash == 0x477c00d || hash == 0x2e9977e);
+    const bool isOther = (hash == 0x31018b9);
+    u64 key;
+    if (GetPlantKey(p, id, nModel, nExtra, isPlant, isOther, key) && key != 0) {
+        handled = true;
+        if (!(nFlags & 1)) {
+            HtPair range = mAlt.Find(key);
+            for (HtPos it(range.first); it.node != range.second.node; it.Next()) {
+                Obj* const pObject = it.node->obj;
+                if (pObject)
+                    pObject->AddRef();
+                Model* pModel = pObject->mpModel;
+                if (pModel) {
+                    pObject->mpModel = 0;
+                    pModel->Release();
+                }
+                pObject->mpSource = 0;
+                HtValue entry;
+                entry.key = key;
+                entry.obj = pObject;
+                entry.obj->AddRef();
+                HtResult result;
+                mMain.Insert(&result, (HtEntry*)&entry, TrueTag());
+                if (entry.obj)
+                    entry.obj->Release();
+                pObject->Release();
+            }
+            ((C764e0&)mAlt).Advance((It8&)range.first, (It8&)range.second);
+        } else {
+            ClearTable(&mAlt, (u32)key, (u32)(key >> 32));
+        }
+    }
+    return handled;
 }
 
 // @ 0x00b78020
@@ -6522,7 +6530,7 @@ LAB_00b78500:
         ((Spawner*)this)->Spawn((SpawnReq*)param_3, param_2);
         return 1;
       }
-      FUN_00b77db0(this, param_2);
+      ((Spawner*)this)->Unspawn((SpawnReq*)param_3, param_2);
     }
     return 1;
   }
@@ -8252,22 +8260,20 @@ void* HashTable_s00b7_bd50::sub_b7c1b0(const void* key)
 int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
 {
     // `obj` itself is the map key (its address is passed to the lookups); `object` is the value used after them.
-    cSpatialObject* const object = obj;
+    cSpatialObject* const object = (cSpatialObject* const volatile&)obj;
     int result = 0;
     if (object && object->mpPropertyList) {
         float radius = object->mXf.mF10;
         HashTable_s00b7_bd50* map = &mMap54c8;
         HT68b* table = (HT68b*)map;
-        {
-            HT68b::iterator it = table->sub_b74800(&obj);
-            if (it.mpNode != map->End()) {
-                return (int)((char*)it.mpNode + 4);
-            }
-        }
+        HT68b::iterator it = table->sub_b74800(&obj);
+        if (it.mpNode != map->End())
+            return (int)((char*)it.mpNode + 4);
         MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
         value->mRadius = radius;
         if (!sub_b78880(value, object, res, 1)) {
-            table->erase(table->sub_b74800(&obj));
+            // the node after the erased one goes where the first lookup's result was
+            (table->*(void (HT68b::*)(HT68b::iterator*, HT68b::iterator))&HT68b::erase)(&it, table->sub_b74800(&obj));
             return 0;
         }
         result = (int)value;
@@ -8275,28 +8281,37 @@ int cSPPieMenu::sub_b7c290(cSpatialObject* obj, void* res)
     return result;
 }
 
+static inline bool IsBitSet_00b7c360(unsigned int nBits, int nBit) { return ((nBits >> nBit) & 1) != 0; }
+
+// The menu's picture of an object, made again when the object has moved, turned or changed its size since.
 // @ 0x00b7c360
-void* cSPPieMenu::sub_b7c360(cSpatialObject* obj, void* res)
+void* cSPPieMenu::sub_b7c360(cSpatialObject* key, void* res)
 {
-    if (!obj || !(obj->mFlags & 0x4000) || !obj->mpPropertyList || !res) return 0;
-    float x = obj->mXf.mF10;
-    HashTable_s00b7_bd50* map = &mMap54e8;
+    // read once, on its own: `key` itself is what the lookups take the address of
+    cSpatialObject* const obj = (cSpatialObject* const volatile&)key;
+    if (!obj || !IsBitSet_00b7c360(obj->mFlags, 14) || !obj->mpPropertyList || !res)
+        return 0;
+    const float scale = obj->mXf.mF10, radius = obj->mXf.mF10;
+    HashTable_s00b7_bd50& map = mMap54e8;
     PieMenuHashIter it;
-    map->sub_b74800(&it, &obj);
-    if (it.node != map->End()) {
-        void* node = it.node;
-        if (!rw::math::fpu::operator!=(*(const RwVector3*)((char*)node + 8), *(const RwVector3*)&obj->mXf.mVec04) &&
-            NodeValue(node)->mXf.mF10 == x &&
-            !NotEqual((char*)node + 0x18, &obj->mXf.mVec14)) {
-            return NodeValue(node);
-        }
+    map.sub_b74800(&it, &key);
+    MenuItemValue* cached;
+    bool changed = it.node == map.End();
+    if (!changed) {
+        cached = NodeValue(it.node);
+        changed = rw::math::fpu::operator!=(*(const RwVector3*)&cached->mXf.mVec04, *(const RwVector3*)&obj->mXf.mVec04);
+        if (!changed)
+            changed = cached->mXf.mF10 != scale;
+        if (!changed)
+            changed = NotEqual(&cached->mXf.mVec14, &obj->mXf.mVec14);
     }
-    MenuItemValue* value = (MenuItemValue*)map->sub_b7c1b0(&obj);
-    value->mRadius = x * 1.05f;
+    if (!changed)
+        return cached;
+    MenuItemValue* const value = (MenuItemValue*)map.sub_b7c1b0(&key);
+    value->mRadius = radius * 1.05f;
     ((CTransformAssign*)value)->Assign(&obj->mXf);
-    if (!sub_b78880(value, obj, res, 1)) {
-        ((port_00b76620::HashTable*)map)->EraseKey(*(const unsigned*)&obj);
-    }
+    if (!sub_b78880(value, obj, res, 1))
+        ((port_00b76620::HashTable&)map).EraseKey(*(const unsigned*)&key);
     return value;
 }
 
