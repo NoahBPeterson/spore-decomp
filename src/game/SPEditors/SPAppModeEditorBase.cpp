@@ -440,6 +440,7 @@ struct cSPEditorBlock_s004a_c610 {  // defined in SPBake/SPEditorBlock.cpp
     void ResetAnimation(int);  // 0x0043ea40
     void F_43eae0(float);  // 0x0043eae0
     float F_43f250();  // 0x0043f250
+    void F_43eb50(float);  // 0x0043eb50
 }; }
 namespace SP {
 struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
@@ -534,8 +535,10 @@ namespace s004b8af0 { namespace SP { struct cSPEditorPhysicsWorld_s8af0 { void U
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
 };
+struct Matrix3_s0044_8fa0;
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void FUN_00449ce0();  // 0x00449ce0
+    void SetOrientationAndRefresh(const Matrix3_s0044_8fa0&, bool);  // 0x00449420
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -3840,6 +3843,7 @@ struct cSPEditorBlock {
     virtual int AddRef();
     virtual int Release();
     void RecursiveFlagC();                 // 0x0044efb0
+    int GetBlockType(unsigned int key);    // 0x0044e830
     char pad4[0x10 - 4];
     cMWModel* mModel;                   // +0x10
     char pad14[0x48 - 0x14];
@@ -10987,7 +10991,7 @@ void cEditor::UpdateCursor()
 }
 
 // @ 0x00573480
-void cEditor::SetSymmetryMode(int mode)
+__declspec(noinline) void cEditor::SetSymmetryMode(int mode)
 {
     if (mpSymmetry && mpSymmetry->IsReady()) {
         if (mpPalette && mode != mSymmetryMode)
@@ -17840,7 +17844,7 @@ struct cPaintCategoriesView_s005857c0 {
 };
 
 // @ 0x005857c0
-void SP::cAppModeEditorBase::SetEyeDropperMode(SP::cAppModeEditorBase::eEditorEyeDropperMode mode)
+__declspec(noinline) void SP::cAppModeEditorBase::SetEyeDropperMode(SP::cAppModeEditorBase::eEditorEyeDropperMode mode)
 {
     cPaintCategoriesView_s005857c0* view = (cPaintCategoriesView_s005857c0*)this;
     if (view->mpPaintCategoriesUI != 0 && view->mpPaintCategoriesUI->IsPaintByNumber()) {
@@ -19557,9 +19561,434 @@ void SP::cAppModeEditorBase_s0058_9ce0::Redo()
     }
 }
 
+#include "SPEditors/EditorKeyCallees.h"
+namespace n58ac10 {
+struct cBlock;
+struct cBlockRefs {                        // eastl::vector<EA::AutoRefCount<cSPEditorBlock>, sp_vector_allocator>
+    cBlock** mpBegin;
+    cBlock** mpEnd;
+    cBlock** mpCapacity;
+    uint32_t mAllocator[2];
+    cBlockRefs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~cBlockRefs() { ((::eastl::BlockVector*)this)->::eastl::BlockVector::~BlockVector(); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cBlock* operator[](int i) const { return mpBegin[i]; }
+};
+struct cFixedBlockRefs : cBlockRefs {      // the same with room for eight in place
+    uint32_t mUsedOverflow;
+    cBlock* mBuffer[8];
+    cFixedBlockRefs()
+    {
+        mUsedOverflow = 0;
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 8;
+    }
+};
+struct cBlock {
+    virtual void* Cast(uint32_t id);
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t pad004[(0x18 - 0x4) / 4];
+    uint32_t mGroupID;                     // +0x18
+    uint32_t mInstanceID;                  // +0x1c
+    uint32_t pad020[(0x48 - 0x20) / 4];
+    ::cSPVector3 mPosition;            // +0x48
+    uint32_t pad054[(0x60 - 0x54) / 4];
+    float mOrientation[9];                 // +0x60
+    uint32_t pad084[(0x33c - 0x84) / 4];
+    cBlock* mpParent;                      // +0x33c
+    uint32_t pad340[(0x3e0 - 0x340) / 4];
+    cBlock* mpSymmetricBlock;              // +0x3e0
+    uint32_t pad3e4[(0x3ec - 0x3e4) / 4];
+    void* mpBallConnectorHandle;           // +0x3ec
+    uint32_t pad3f0[(0xdc8 - 0x3f0) / 4];
+    uint32_t mFlags[2];                    // +0xdc8
+
+    __forceinline bool TestFlag(int bit) const { return ((mFlags[bit >> 5] >> (bit & 31)) & 1) != 0; }
+    __forceinline void SetFlag(int flag, bool value) { ((::SP::cSPEditorBlock*)this)->SetFlag((::SP::cSPEditorBlock::eBlockFlags)flag, value); }
+    __forceinline void Split(int type) { ((::cSPEditorBlock_s0044_f420*)this)->Split(type); }
+    __forceinline void AddChildBlock(cBlock* child) { ((::SP::IMessageManager*)this)->AddChildBlock((::SP::IMessageManager*)child); }
+    __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)m, flag); }
+    __forceinline void SetPosition(const ::cSPVector3& position, bool flag) { ((::SP::cSPEditorBlock*)this)->SetPosition(position, flag); }
+    __forceinline float GetJointScale() { return ((::TransformSource*)this)->GetAnim(); }
+    __forceinline void SetJointScale(float scale) { ((::SP::cSPEditorBlock_s004a_c610*)this)->F_43eb50(scale); }
+    __forceinline int GetModelSign(uint32_t instanceID) { return ((::cSPEditorBlock*)this)->GetBlockType(instanceID); }
+    __forceinline ::SP::W1G2_55::ResKey3 GetModelForSign(int sign) { return ((::SP::IMessageManager*)this)->GetKey(sign, 0); }
+    __forceinline void SetModelForSign(int sign) { ((::SP::EditorBlockPlacementView*)this)->SetModelBasedOnSymmetrySign(sign, false, false, false, 0); }
+};
+struct cBlockPtr {
+    cBlock* mpObject;
+    __forceinline cBlockPtr& operator=(cBlock* p)
+    {
+        if (mpObject != p) {
+            cBlock* const old = mpObject;
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct cBlockHolder : ::ObjectPtr {        // holds the block while it is removed
+    cBlockHolder(const cBlockPtr& p) : ::ObjectPtr((const ::ObjectPtr&)p) {}
+    __forceinline ~cBlockHolder() { ((cBlock*)mp)->Release(); }
+    operator cBlock*() const { return (cBlock*)mp; }
+    cBlock* operator->() const { return (cBlock*)mp; }
+};
+struct cWindowManager { PVPV8 PVPV8 PVPV8 PVPV8 PVPV virtual void* GetModalWindow(); };      // +0x84
+struct cMovieSystem { PVPV8 PVPV4 virtual bool IsPlaying(); };                               // +0x30
+struct cAppSystem { PVPV8 PVPV4 PVPV virtual bool IsSwitching(); };                          // +0x34
+struct cMessageServer { PVPV4 PVPV virtual void Post(uint32_t id, void* data, int flags); }; // +0x14
+struct cAssetWindow { char pad00[0x1c]; bool mbActive; };
+struct cPlayModeUI {
+    PVPV4 PVPV PVPV
+    PVPV
+    virtual bool OnKeyDown(uint32_t key, uint32_t modifiers);     // +0x1c
+    char pad0004[0x3709 - 4];
+    bool mbBusy;                                                  // +0x3709
+};
+struct cPlayModeUI_006288c0 { bool FUN_006288c0(); };
+struct cPlayModeUI_006284a0 { bool FUN_006284a0(); };
+struct cEditorUI_005dc2d0 { bool FUN_005dc2d0(); };
+struct cEditorUI_005dc300 { bool FUN_005dc300(); };
+struct cEditorUI {
+    __forceinline bool DoCommand(int command) { return ((::SP::cSPEditorUI_s0063_7f80*)this)->DoCommand(command); }
+    __forceinline void DoSaveAndExit() { ((::EditorUI2*)this)->DoSaveAndExit(); }
+    __forceinline bool IsPartsPaletteActive() { return ((::cSPEditorUI_s005d_c2e0*)this)->IsPartsPaletteActive(); }
+    __forceinline bool CanSave() { return ((cEditorUI_005dc2d0*)this)->FUN_005dc2d0(); }
+    __forceinline bool IsVisible() { return ((cEditorUI_005dc300*)this)->FUN_005dc300(); }
+};
+__forceinline cWindowManager* WindowManager() { return (cWindowManager*)::SP::WindowManager(); }
+__forceinline cMovieSystem* MovieSystem() { return (cMovieSystem*)::SP::MovieSystem(); }
+__forceinline cAppSystem* AppSystem() { return (cAppSystem*)::SP::AppSystem(); }
+__forceinline cMessageServer* MessageServer() { return (cMessageServer*)::SP::MessageServer(); }
+__forceinline cAssetWindow* AssetBrowser() { return (cAssetWindow*)::SP::AssetBrowser(); }
+__forceinline cAssetWindow* SporeGuide() { return (cAssetWindow*)::SP::SporeGuide(); }
+__forceinline ::cUIHints* EditorHints() { return (::cUIHints*)::SP::HintManager(); }
+
+// A switch of the application's own properties.
+__forceinline bool AppSwitch(int index) { return ::SP::sAppProperties->mDirectProps[index] != 0; }
+
+enum { kEditorModePlay = 2 };
+enum { kModifierControl = 2, kModifierMask = 7, kModifierRepeat = 0x40 };
+enum { kPropIsDeveloper = 0x33, kPropHideNames = 0x34, kPropShowBounds = 0x36 };
+enum { kCommandToggleParts = 0x100, kCommandSave = 0x101, kCommandNew = 0x104, kCommandExit = 0x10d };
+struct cEditor {
+    uint32_t pad000[0x28 / 4];
+    float mMouseX;                         // +0x28
+    float mMouseY;                         // +0x2c
+    uint32_t mModifiers;                   // +0x30
+    uint32_t pad034[2];
+    uint32_t mPaintFlags;                  // +0x3c
+    uint32_t pad040;
+    int mPaintMode;                        // +0x44
+    uint32_t pad048[(0x78 - 0x48) / 4];
+    cEditorUI* mpEditorUI;                 // +0x78
+    cPlayModeUI* mpPlayModeUI;             // +0x7c
+    uint32_t pad080[(0x98 - 0x80) / 4];
+    ::SP::cSPEditorModel* mpModel;         // +0x98
+    uint32_t pad09c[(0xd0 - 0x9c) / 4];
+    cBlockPtr mpMovingBlock;               // +0xd0
+    cBlockPtr mpSelectedBlock;             // +0xd4
+    uint32_t pad0d8[(0xe8 - 0xd8) / 4];
+    bool mbMouseIsInSkin;                  // +0xe8
+    bool mbTorsoInEffectsMask;             // +0xe9
+    uint8_t pad0ea[2];
+    uint32_t pad0ec[(0xf8 - 0xec) / 4];
+    ::SP::cLocalInputState mInputState;    // +0xf8
+    uint8_t padInput[0x148 - 0xf8 - sizeof(::SP::cLocalInputState)];
+    void* mpActiveManipulator;             // +0x148
+    uint32_t pad14c[(0x31c - 0x14c) / 4];
+    int mEditorMode;                       // +0x31c
+    uint32_t pad320[(0x394 - 0x320) / 4];
+    uint8_t pad394[3];
+    bool mbInputDisabled;                  // +0x397
+    uint32_t pad398[(0x3c4 - 0x398) / 4];
+    ::SP::cSPPaletteUI_s005c_a070* mpPaintPalette;   // +0x3c4
+    uint32_t pad3c8[(0x470 - 0x3c8) / 4];
+    uint8_t pad470[2];
+    bool mbScaleOnMouseDown;               // +0x472
+
+    __forceinline void SetModeModifiers() { ((::cEditorModeKeys_5855b0*)this)->SetModeModifiers(); }
+    __forceinline void OnMouseWheel(int delta) { ((::cSPEditorMouseListener_s005dbd20*)this)->OnMouseWheel(delta, mMouseX, mMouseY, mModifiers, true); }
+    __forceinline void SetEyeDropperMode(int mode) { ((::SP::cAppModeEditorBase*)this)->SetEyeDropperMode((::SP::cAppModeEditorBase::eEditorEyeDropperMode)mode); }
+    __forceinline void SetTrayState(int index, bool value) { ((::SP::cAppModeEditorBase_s0057_bfb0*)this)->SetTrayState(index, value); }
+    __forceinline void SetSymmetryMode(int mode) { ((::cEditor*)this)->SetSymmetryMode(mode); }
+    __forceinline void SetSelectedBlock(cBlock* block, bool sound) { ((::cEditorBase*)this)->SetSelectedBlock((::EditorBlock*)block, sound); }
+    __forceinline void SetRolloverBlock(cBlock* block, int region) { ((::SP::cAppModeEditorBase_s0057_3520*)this)->SetActiveBlock((::SP::cEditorBlock*)block, region); }
+    __forceinline void SetRolloverHandle(void* handle, int mode) { ((::SP::cAppModeEditorBase_s0057_3520*)this)->SetRolloverHandle((::SP::cSPEditorHandle_s0057_3520*)handle, mode); }
+    __forceinline void AddModelToUndoList() { ((::SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(true, 0); }
+    __forceinline bool CanTakeKeys(bool handled) { return ((::cAppModeEditorBase_s0057_5270*)this)->SomeBool(handled); }
+    __forceinline void RemoveTorsoFromEffectsMask() { ((::SP::cAppModeEditorBase*)this)->RemoveTorsoFromEffectsMask(); }
+    __forceinline void ShowTutorial() { ((::SP::cAppModeEditorBase_s0057_18f0*)this)->ShowTutorial(); }
+    __forceinline bool IsSporepediaModal() { return ((bool (__thiscall*)(cEditor*))&::SP::IsSporepediaModal)(this); }
+    __forceinline void Undo() { ((::SP::cAppModeEditorBase_s0058_9ce0*)this)->Undo(true, true); }
+    __forceinline void Redo() { ((::SP::cAppModeEditorBase_s0058_9ce0*)this)->Redo(); }
+    __forceinline bool IsBusy() { return MovieSystem()->IsPlaying() || mpPlayModeUI->mbBusy; }
+};
+}
+
 // @ 0x0058ac10
-bool SP::cAppModeEditorBase::OnKeyDown(unsigned int a, unsigned int b)
-{ (void)a; (void)b; return 0; }
+// The editor's keys: the paint modes 1 to 5, delete, escape, enter, zoom, and the control-key commands.
+bool SP::cAppModeEditorBase::OnKeyDown(unsigned int key, unsigned int modifiers)
+{
+    using namespace n58ac10;
+    n58ac10::cEditor* const self = (n58ac10::cEditor*)this;
+    bool handled = false;
+    self->mInputState.OnKeyDown(key, modifiers);
+    self->SetModeModifiers();
+    self->SetModeModifiers();
+    if (self->mbInputDisabled)
+        return false;
+
+    void* const modalWindow = n58ac10::WindowManager()->GetModalWindow();
+    const bool browsing = n58ac10::AssetBrowser()->mbActive;
+    if (self->mEditorMode == n58ac10::kEditorModePlay) {
+        handled = self->mpPlayModeUI->OnKeyDown(key, modifiers);
+        if (handled)
+            return true;
+    }
+
+    const uint32_t held = modifiers & kModifierMask;
+    if (modifiers & kModifierRepeat)
+        return false;
+
+    switch (key) {
+    case 0x10:   // shift, control, alt
+    case 0x11:
+    case 0x12:
+        self->mModifiers = modifiers;
+        return false;
+
+    case 0x28:   // down
+        if (!modalWindow && !browsing) {
+            self->OnMouseWheel(-120);
+            return true;
+        }
+        break;
+
+    case 0x26:   // up
+        if (!modalWindow && !browsing) {
+            self->OnMouseWheel(120);
+            return true;
+        }
+        break;
+
+    case '1':
+        if (self->mPaintFlags & 1) {
+            self->SetEyeDropperMode(0);
+            self->SetTrayState(0x13, true);
+            return true;
+        }
+        break;
+
+    case '2':
+        if (self->mPaintFlags & 1) {
+            self->SetEyeDropperMode(1);
+            self->SetTrayState(0x14, true);
+            return true;
+        }
+        break;
+
+    case '3':
+        if (self->mPaintFlags & 1) {
+            self->SetSymmetryMode(1);
+            self->SetTrayState(0x16, true);
+            return true;
+        }
+        break;
+
+    case '4':
+        if (self->mPaintFlags & 1) {
+            if (self->mpPaintPalette && self->mpPaintPalette->IsPaintByNumber()) {
+                if (self->mpEditorUI && self->mPaintMode != 2)
+                    self->mPaintMode = 2;
+                EditorHints()->TriggerHint(0x33c35a06);
+                self->mPaintFlags = (self->mPaintFlags & ~0x20) + 0x40;
+            }
+            self->SetTrayState(0x17, true);
+            return true;
+        }
+        break;
+
+    case '5':
+        if (self->mPaintFlags & 1) {
+            self->SetSymmetryMode(0);
+            self->SetTrayState(0x18, true);
+            return true;
+        }
+        break;
+
+    case 0x08:   // backspace, delete
+    case 0x2e:
+        if (!modalWindow && !browsing && self->mpSelectedBlock.mpObject && !self->mpActiveManipulator &&
+            !self->mpSelectedBlock.mpObject->TestFlag(7) && !self->mbScaleOnMouseDown) {
+            cBlockHolder block(self->mpSelectedBlock);
+            self->SetSelectedBlock(0, true);
+            self->SetRolloverBlock(0, -1);
+            self->SetRolloverHandle(0, 1);
+            self->mpMovingBlock = 0;
+            cBlock* const parent = block->mpParent;
+            if (block->mpBallConnectorHandle && parent && parent->TestFlag(5)) {
+                // A limb's end leaves a plain joint behind.
+                const uint32_t typeID = block->mGroupID;
+                cBlock* const joint = (cBlock*)FUN_4a0b70(typeID, ((::cSPEditorBlock_s0045_11d0*)(cBlock*)block)->GetSomeId(),
+                                                         self->mpModel->GetBounds());
+                if (joint) {
+                    ((::SP::cSPEditorModel_s004a_b690*)self->mpModel)->AddBlock((::SP::cSPEditorBlock_s004a_b690*)joint, true);
+                    joint->SetFlag(12, true);
+                    if (parent->mpSymmetricBlock)
+                        joint->Split(3);
+                    parent->AddChildBlock(joint);
+                    joint->SetOrientation(block->mOrientation, false);
+                    joint->SetPosition(block->mPosition, false);
+                    joint->SetJointScale(block->GetJointScale());
+                    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)joint, 0, 0);
+                }
+            }
+            block->SetFlag(1, true);
+            cBlockRefs pile;
+            FUN_0048c790((int)(cBlock*)block, (int)&pile, 0);
+            if (block->mpSymmetricBlock) {
+                cFixedBlockRefs symmetricPile;
+                FUN_0049dd20((int)block->mpSymmetricBlock, (int)&symmetricPile, 1);
+                const int count = symmetricPile.size();
+                for (int i = 0; i < count; ++i)
+                    symmetricPile[i]->SetFlag(1, true);
+            }
+            for (int i = 0, count = pile.size(); i < count; ++i)
+                pile[i]->SetFlag(1, true);
+            ::SP::EditorUtils::DeleteInvalidBlocks((cBlock*)block, 0);
+            self->AddModelToUndoList();
+            return true;
+        }
+        break;
+
+    case 0x1b:   // escape
+        if (!modalWindow && !browsing && self->CanTakeKeys(handled)) {
+            if (!self->mpSelectedBlock.mpObject && !self->mbTorsoInEffectsMask) {
+                self->mpEditorUI->DoCommand(kCommandExit);
+                return true;
+            }
+            if (!self->mpActiveManipulator) {
+                self->SetSelectedBlock(0, true);
+                if (self->mbTorsoInEffectsMask) {
+                    self->RemoveTorsoFromEffectsMask();
+                    self->mbTorsoInEffectsMask = false;
+                }
+            }
+            return true;
+        }
+        break;
+
+    case 0x0d:   // enter
+        if (!modalWindow && !browsing && self->CanTakeKeys(handled)) {
+            self->mpEditorUI->DoSaveAndExit();
+            return true;
+        }
+        break;
+
+    case 'E':
+        handled = false;
+        break;
+
+    case 'F':    // the selected block's other side
+        if ((self->mModifiers & kModifierControl) && held != 6) {
+            if (self->mpSelectedBlock.mpObject && self->mpSelectedBlock.mpObject->TestFlag(57) &&
+                !self->mpSelectedBlock.mpObject->TestFlag(5)) {
+                self->mpSelectedBlock.mpObject->SetFlag(57, false);
+                const uint32_t instanceID = self->mpSelectedBlock.mpObject->mInstanceID;
+                const int sign = self->mpSelectedBlock.mpObject->GetModelSign(instanceID);
+                if (sign) {
+                    const ::SP::W1G2_55::ResKey3 other = self->mpSelectedBlock.mpObject->GetModelForSign(-sign);
+                    if (other.a != instanceID)
+                        self->mpSelectedBlock.mpObject->SetModelForSign(-sign);
+                    if (other.a != self->mpSelectedBlock.mpObject->mInstanceID)
+                        self->mpSelectedBlock.mpObject->SetModelForSign(sign);
+                }
+                self->mpSelectedBlock.mpObject->SetFlag(57, true);
+                self->AddModelToUndoList();
+                return false;
+            }
+        }
+        break;
+
+    case 'B':
+        if (held == 0 && AppSwitch(kPropIsDeveloper))
+            ::SP::sAppProperties->SetBoolProperty(kPropShowBounds, !AppSwitch(kPropShowBounds));
+        if (modifiers == 0 && !n58ac10::SporeGuide()->mbActive && !self->IsSporepediaModal() &&
+            (self->mEditorMode != n58ac10::kEditorModePlay ||
+             (!((cPlayModeUI_006288c0*)self->mpPlayModeUI)->FUN_006288c0() && !self->IsBusy()))) {
+            if (self->mpEditorUI->IsPartsPaletteActive() && !browsing) {
+                self->mpEditorUI->DoCommand(kCommandToggleParts);
+                return false;
+            }
+            n58ac10::MessageServer()->Post(0xf40f8fe4, 0, 0);
+            return false;
+        }
+        break;
+
+    case 'H':
+        if (held == kModifierControl && !modalWindow && !browsing) {
+            if (self->mpEditorUI->IsVisible())
+                ((::SP::cSPEditorUI*)self->mpEditorUI)->Hide();
+            else
+                ((::SP::cSPEditorUI*)self->mpEditorUI)->Show();
+            return false;
+        }
+        if (modifiers == 0 && !self->IsBusy()) {
+            self->ShowTutorial();
+            return false;
+        }
+        break;
+
+    case 0xbf:   // question mark
+        if ((modifiers == 0 || modifiers == 1) && !self->IsBusy()) {
+            self->ShowTutorial();
+            return false;
+        }
+        break;
+
+    case 'S':
+        if (held == kModifierControl && self->mpEditorUI->CanSave() && !self->IsBusy()) {
+            self->mpEditorUI->DoCommand(kCommandSave);
+            return false;
+        }
+        break;
+
+    case 'Z':
+        if (held == kModifierControl && self->mEditorMode != n58ac10::kEditorModePlay) {
+            self->Undo();
+            return false;
+        }
+        break;
+
+    case 'Y':
+        if (held == kModifierControl && self->mEditorMode != n58ac10::kEditorModePlay) {
+            self->Redo();
+            return false;
+        }
+        break;
+
+    case 'N':
+        if (!n58ac10::AppSystem()->IsSwitching() && !modalWindow && !browsing && !self->IsBusy() &&
+            (self->mEditorMode != n58ac10::kEditorModePlay ||
+             (((cPlayModeUI_006284a0*)self->mpPlayModeUI)->FUN_006284a0() && ((::cCheck_s00575eb0*)self->mpPlayModeUI)->FUN_00628930()))) {
+            if (held == 0) {
+                if (AppSwitch(kPropIsDeveloper)) {
+                    ::SP::sAppProperties->SetBoolProperty(kPropHideNames, !AppSwitch(kPropHideNames));
+                    return false;
+                }
+            } else if (held == kModifierControl && self->mpEditorUI->IsPartsPaletteActive()) {
+                self->mpEditorUI->DoCommand(kCommandNew);
+                return false;
+            }
+        }
+        break;
+    }
+    return false;
+}
 
 
 namespace SP { struct cSkinOwner; namespace EditorUtils {
@@ -23804,7 +24233,6 @@ void FUN_4a1020(cSPEditorModel_s004a_0b70* model);               // 0x004a1020
 namespace SP {
 struct cSPEditorBlock_s004a_5970;
 namespace EditorUtils { cSPEditorBlock_s004a_5970* GetSymmetryRoot(cSPEditorBlock_s004a_5970*); }   // 0x004a6310
-class IMessageManager { public: void RefreshLinked(IMessageManager* block); };   // 0x00438a40
 }
 struct CursorTable;
 CursorTable* GetCursorTable();                                   // 0x0067cab0
