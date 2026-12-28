@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00bbd730 921 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbdbf0 776 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbdff0 702 flags: /O2 /MD /Gy /TP /arch:SSE
 00bb80f0  1808  complete cStarManager galaxy pass 4 (start locations + AI empire seeds): same 85 calls / 102 call+vtable-slot+constant items in identical order, size 2649 vs 2586; frame 0xb0 vs 0x9c (stack-slot sharing of the filters/points/neighbour vector differs) and register allocation in the grid loop differ
