@@ -7,6 +7,7 @@
 #include "SP/cTelemetryItem.h"
 #include "SP/cSPPaletteItem.h"
 #include "cSPUILayout.h"
+#include "cSPUIPropertyLayout.h"
 #include "cSPUILayoutManager.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/FunctionalMatch/Constraint.h"
@@ -320,7 +321,7 @@ extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x
 extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
-struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); };  // 0x00e3b0b0, 0x00e3afb0
+struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int kind, int a, int b); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
 struct EditorValidity {
     cUITimedTooltip* Tooltip() { return (cUITimedTooltip*)this; }
     cSPUITimeline_s00e3_a990* PlayItems() { return (cSPUITimeline_s00e3_a990*)this; }
@@ -418,7 +419,7 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
     char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
-    uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
+    bool OnLayoutMessage(int a, int* msg);                  // 0x00e463d0
 };
 struct RenderCtx {
     Batch2D *Begin2D(IRenderMode *mode);                              // 0x0095bc10
@@ -2585,75 +2586,103 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
     return c;
 }
 
+void PositionPopupWindow(UIWindowInterface* window, UIWindowInterface* reference, char mode);   // 0x00808b20
+struct Point_e463d0 {
+    float x, y;
+    Point_e463d0() {}
+    Point_e463d0(float a, float b) : x(a), y(b) {}
+    Point_e463d0(const Point_e463d0& p) : x(p.x), y(p.y) {}
+    Point_e463d0& operator=(const Point_e463d0& p) { x = p.x; y = p.y; return *this; }
+};
+struct ILayoutWindow_e463d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual uint32_t GetControlID();                 // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual Point_e463d0 ToGlobalCoordinates(Point_e463d0 p);   // +0xc0
+    virtual Point_e463d0 ToLocalCoordinates(Point_e463d0 p);    // +0xc4
+};
+struct LayoutMessage_e463d0 {
+    void*                 mpTarget;
+    ILayoutWindow_e463d0* mpSource;                  // +0x04
+    int                   mType;                     // +0x08
+    float                 mX, mY;                    // +0x0c
+    int                   mPad14[2];
+};
+struct ITimelineProc_e463d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual bool HandleUIMessage(ILayoutWindow_e463d0* window, const LayoutMessage_e463d0& message);   // +0x18
+};
+struct Timeline_e463d0 {
+    void*                 mpVtbl;
+    ITimelineProc_e463d0  mProc;                     // +0x04
+    char                  mPad08[0x34];
+    ILayoutWindow_e463d0* mpWindow;                  // +0x3c
+};
+#define TIMELINE_E463D0() ((Timeline_e463d0*)::SP::Adjectives())
+
 // @ 0x00e463d0
-uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
+bool cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
 {
-    uint32_t result = 0;
-    switch (*(uint32_t*)((char*)msg + 8)) {
-    case 6: case 7: case 8: case 9: {
-        int v = (int)f_b3d410(0);
-        if (*(int*)(v + 0x3c) == 0)
-            break;
-        int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = (int*)mpWin20;
-        int uVar1 = *(int*)((char*)msg + 0x10);
-        int iVar7 = (int)f_b3d410(0);
-        int* piVar4 = *(int**)(iVar7 + 0x3c);
-        uint32_t loc[8];
-        ((void(__thiscall*)(int*, uint32_t*, int, int))*(void**)(*piVar3 + 0xc0))(piVar3, loc, uVar2, uVar1);
-        uint32_t loc2[8];
-        ((void(__thiscall*)(int*, uint32_t*))*(void**)(*piVar4 + 0xc4))(piVar4, loc2);
-        for (int i = 0; i < 7; ++i)
-            loc2[i] = *(uint32_t*)((char*)msg + i * 4);
-        int iVar8 = (int)f_b3d410(0);
-        result = ((uint32_t(__thiscall*)(int*, int, uint32_t*))*(void**)(*(int*)(iVar8 + 4) + 0x18))(*(int**)(iVar8 + 4), *(int*)(iVar8 + 0x3c), loc2);
-        break;
-    }
+    const LayoutMessage_e463d0& message = *(const LayoutMessage_e463d0*)msg;
+    switch (message.mType) {
     case 0x1b: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup == 0) {
-                int* p1 = *(int**)((char*)msg + 4);
-                int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-                if (v == 0x94e2c6d2) {
-                    ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(1, (int)(uintptr_t)this, (int)(uintptr_t)p1);
-                }
-            } else {
+        bool showRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &showRollover) && showRollover) {
+            if (mpPopup) {
                 ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0();
-                if (pcVar6 != 0) {
-                    void* root = pcVar6->GetRootWindow();
-                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
+                Rollover* const rollover = ((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0();
+                if (rollover) {
+                    UIWindowInterface* const window = (UIWindowInterface*)mpWin20;
+                    PositionPopupWindow(window, (UIWindowInterface*)((cSPUIPropertyLayout*)rollover)->GetRootWindow(), 1);
                 }
+            } else if (message.mpSource->GetControlID() == 0x94e2c6d2) {
+                ((cSPUITimeline_s00e3_a990*)::SP::Adjectives())->HandleMessage(1, (int)this, (int)message.mpSource);
             }
         }
-        result &= 0xffffff00u;
         break;
     }
     case 0x1c: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup != 0) {
+        bool showRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &showRollover) && showRollover) {
+            if (mpPopup)
                 ((PopupCalls*)mpPopup)->RefreshLevel();
-                result &= 0xffffff00u;
-                break;
-            }
-            int* p1 = *(int**)((char*)msg + 4);
-            int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-            if (v == 0x94e2c6d2) {
-                ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(0, (int)(uintptr_t)this, (int)(uintptr_t)p1);
-            }
+            else if (message.mpSource->GetControlID() == 0x94e2c6d2)
+                ((cSPUITimeline_s00e3_a990*)::SP::Adjectives())->HandleMessage(0, (int)this, (int)message.mpSource);
         }
-        result &= 0xffffff00u;
         break;
     }
-    default:
-        result &= 0xffffff00u;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        // Mouse messages go on to the timeline, in its own coordinates.
+        if (TIMELINE_E463D0()->mpWindow) {
+            ILayoutWindow_e463d0* const window = (ILayoutWindow_e463d0*)mpWin20;
+            Point_e463d0 position(message.mX, message.mY);
+            ILayoutWindow_e463d0* const target = TIMELINE_E463D0()->mpWindow;
+            position = target->ToLocalCoordinates(window->ToGlobalCoordinates(position));
+            LayoutMessage_e463d0 forwarded = message;
+            forwarded.mX = position.x;
+            forwarded.mY = position.y;
+            Timeline_e463d0* const owner = TIMELINE_E463D0();
+            _ReadWriteBarrier();
+            ITimelineProc_e463d0* const handler = &owner->mProc;
+            Timeline_e463d0* const timeline = TIMELINE_E463D0();
+            handler->HandleUIMessage(timeline->mpWindow, forwarded);
+        }
         break;
     }
-    return result & 0xffffff00u;
+    return false;
 }
 
 struct il2c_vc0_s00e46600 {
