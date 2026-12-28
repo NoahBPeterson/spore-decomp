@@ -617,6 +617,13 @@ class EditorPart {
   __forceinline void SetPosition(const cSPVector3_s005b_c0f0& pos, bool notify) {  // 0x00448e90
     ((cSPEditorBlock_s0044_8380*)this)->SetPosition((const ::cSPVector3&)pos, notify);
   }
+  __forceinline cSPEditorModel_s005b_c0f0* GetModel() const { return mpModel; }
+  __forceinline bool HasFlag(int flag) const { return (mFlagsA >> flag) & 1; }
+  __forceinline void SetIsOnFloor() {
+    mbOnFloor = 1;
+    if (mpSymmetric)
+      mpSymmetric->mbOnFloor = 1;
+  }
   __forceinline void SetIsOnGround(bool onGround) { ((::Y9c0*)this)->Set(onGround); }  // 0x0049c0f0
   bool IsPinnedOrLocked(int a);                                   // 0x0043bbc0
   bool NeedPostUpdate();                                  // 0x00435c80
@@ -659,6 +666,7 @@ class cSPEditorManipulationStacking : public cSPEditorManipulationObject_s005b_c
   int MoveBlockStacking(EditorPart* block, BlockRefVector* pile, cSPVector3_s005b_c0f0 rayOrigin,
                         cSPVector3_s005b_c0f0 rayDirection);                             // 0x005bb5a0
   virtual bool DoOnMouseMove(float x, float y, int flags);
+  __forceinline EditorPart* GetBlock() const { return mpBlock; }
 };
 }
 namespace SP {
@@ -2344,102 +2352,93 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 }  // namespace SP
 
 // @ 0x005bc0f0
+// The mouse moves a block of a stack: it snaps to the block under the mouse, or stays where it is, stacks or turns to the surface there.
 namespace SP {
+static __forceinline cSPVector3_s005b_c0f0 Add(const cSPVector3_s005b_c0f0& a, const cSPVector3_s005b_c0f0& b) { return cSPVector3_s005b_c0f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void Assign(cSPVector3_s005b_c0f0& to, const cSPVector3_s005b_c0f0& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+static __forceinline cSPVector3_s005b_c0f0& operator+=(cSPVector3_s005b_c0f0& a, const cSPVector3_s005b_c0f0& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static __forceinline cSPVector3_s005b_c0f0 Subtract(const cSPVector3_s005b_c0f0& a, const cSPVector3_s005b_c0f0& b) { return cSPVector3_s005b_c0f0(a.x - b.x, a.y - b.y, a.z - b.z); }
+
 bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
 {
-  EditorPart* block = mpBlock;
-  if (!block)
-    return false;
-
+  if (GetBlock()) {
   if ((mLastX != x || mLastY != y) && !mChangedObject)
     mChangedObject = true;
   mLastX = x;
   mLastY = y;
   mLastFlags = flags;
 
-  cSPVector3_s005b_c0f0 startPos = block->mPosition;
-  cSPEditorModel_s005b_c0f0* model = block->mpModel;
+  cSPEditorModel_s005b_c0f0* const model = GetBlock()->mpModel;
+  const cSPVector3_s005b_c0f0 startPosition = GetBlock()->mPosition;
 
-  cSPVector3_s005b_c0f0 origin, dir;
-  ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
-
-  origin.x = origin.x + mMouseOffset.x;
-  origin.y = origin.y + mMouseOffset.y;
-  origin.z = origin.z + mMouseOffset.z;
+  cSPVector3_s005b_c0f0 origin, direction;
+  ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&direction);
+  Assign(origin, Add(origin, mMouseOffset));
 
   cSPVector3_s005b_c0f0 snapped;
-  EditorPart* hit = FUN_004a3dc0(block, &mPileList, origin, dir, &snapped);
-  if (hit) {
-    if (hit == block->mpParent)
-      return true;
+  EditorPart* const socket = FUN_004a3dc0(GetBlock(), &mPileList, origin, direction, &snapped);
+  if (!socket) {
+    const bool turns = GetBlock()->HasFlag(12);
+    if (turns)
+      FUN_004a1070(GetBlock());
 
-    mPosition = snapped;
-    cSPVector3_s005b_c0f0 delta;
-    delta.x = startPos.x - snapped.x;
-    delta.y = startPos.y - snapped.y;
-    delta.z = startPos.z - snapped.z;
-
-    SnapBlockToSocket(block, &mPileList, hit);
-
-    mMouseOffset.x = mMouseOffset.x + delta.x;
-    mMouseOffset.y = mMouseOffset.y + delta.y;
-    mMouseOffset.z = mMouseOffset.z + delta.z;
-
-    SetSymmetricBlocksUIState(block, &mPileList, 0);
-    FUN_004a6d20(block, &mPileList, 1, 0, 0, 0, 1, 1);
-  } else {
-    if ((block->mFlagsA >> 12) & 1)
-      FUN_004a1070(block);
-
-    int socket = MoveBlockStacking(block, &mPileList, origin, dir);
+    const int body = MoveBlockStacking(GetBlock(), &mPileList, origin, direction);
     if (model) {
-      if (socket == 0 || model->GetPhysicsWorld()->mpFloorBody != (void*)socket) {
-        block->SetIsOnGround(false);
+      if (body && model->GetPhysicsWorld()->mpFloorBody != (void*)body) {
+        GetBlock()->SetIsOnGround(false);
       } else {
-        block->mbOnFloor = 1;
-        if (block->mpSymmetric)
-          block->mpSymmetric->mbOnFloor = 1;
+        GetBlock()->SetIsOnFloor();
       }
     }
 
-    float scale = g_defaultBlockScale;
-    if (block->mpModel)
-      scale = block->mpModel->GetScale() * g_stackScaleFactor;
-    bool positioned = FUN_004982b0(block, 0, scale, 1);
+    float scale = 4.0f;
+    if (GetBlock()->GetModel())
+      scale = GetBlock()->GetModel()->GetScale() * 0.667f;
+    bool placed = FUN_004982b0(GetBlock(), 0, scale, 1);
+    mPosition = GetBlock()->mPosition;
 
-    mPosition = block->mPosition;
-
-    if (!positioned) {
-      bool flagC = block->IsPinnedOrLocked(0);
-      cSPMatrix3 outRot;
-      float score = GetAlignmentPosition(block, &mPileList, startPos, block->mBaseOrientation,
-                                        &mPosition, &outRot, &flagC, 1, block->mBaseOrientation);
-      if (score == g_minusOne) {
-        if (mAlignmentState) {
-          KillSeti(g_killSetAlignmentOff);
-          mAlignmentState = false;
+    if (!placed) {
+      bool onGround = GetBlock()->IsPinnedOrLocked(0);
+      cSPMatrix3 orientation;
+      const float score = GetAlignmentPosition(GetBlock(), &mPileList, startPosition, GetBlock()->mBaseOrientation, &mPosition, &orientation, &onGround, 1,
+                                               GetBlock()->mBaseOrientation);
+      if (score != -1.0f) {
+        if (!mAlignmentState) {
+          KillSeti(g_killSetAlignmentOn);
+          mAlignmentState = true;
         }
-      } else if (!mAlignmentState) {
-        KillSeti(g_killSetAlignmentOn);
-        mAlignmentState = true;
+      } else if (mAlignmentState) {
+        KillSeti(g_killSetAlignmentOff);
+        mAlignmentState = false;
       }
 
-      if (score == g_minusOne || score <= g_alignmentEpsilon) {
-        block->SetPosition(startPos, true);
+      if (score != -1.0f && score > 0.01f) {
+        GetBlock()->SetPosition(mPosition, true);
+        GetBlock()->SetIsOnGround(onGround);
+        placed = true;
       } else {
-        block->SetPosition(mPosition, true);
-        block->SetIsOnGround(flagC);
+        GetBlock()->SetPosition(startPosition, true);
       }
     }
 
-    FUN_00496300(block, &mPileList, origin, dir, startPos, 0);
-    SetSymmetricBlocksUIState(block, &mPileList, 0);
-    FUN_004a6d20(block, &mPileList, 1, 0, 0, 0, 1, 1);
-
-    if ((block->mFlagsA >> 15) & 1)
-      SetSymmetricBlocksUIState(block, &mPileList, 0);
+    if (placed) {
+      FUN_00496300(GetBlock(), &mPileList, origin, direction, startPosition, 0);
+      SetSymmetricBlocksUIState(GetBlock(), &mPileList, 0);
+      FUN_004a6d20(GetBlock(), &mPileList, 1, 0, 0, 0, 1, 1);
+    }
+    if (GetBlock()->HasFlag(15))
+      SetSymmetricBlocksUIState(GetBlock(), &mPileList, 0);
+  } else if (socket != GetBlock()->mpParent) {
+    mPosition = snapped;
+    const cSPVector3_s005b_c0f0 moved = Subtract(startPosition, snapped);
+    SnapBlockToSocket(GetBlock(), &mPileList, socket);
+    mMouseOffset += moved;
+    SetSymmetricBlocksUIState(GetBlock(), &mPileList, 0);
+    FUN_004a6d20(GetBlock(), &mPileList, 1, 0, 0, 0, 1, 1);
   }
   return true;
+  }
+  return false;
 }
 }  // namespace SP
 
