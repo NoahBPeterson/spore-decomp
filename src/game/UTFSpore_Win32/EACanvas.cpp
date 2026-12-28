@@ -40,13 +40,13 @@ struct CanvasEvent {
 struct AppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09();
+    virtual void v08(); virtual char v09();
     virtual void v10(int);                                // vftable +0x28
     virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14();
     virtual CanvasEventData* v15(CanvasEventData* out);   // vftable +0x3c
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v20(); virtual char v21(); virtual void v22();
     virtual char v23();                                   // vftable +0x5c
 
     int      mStyle;              // +0x04
@@ -384,7 +384,7 @@ virtual void v38();
     void TrackClientRect();  // 0x008484f0 (AppCanvas::TrackClientRect)
     void OnKeyDown(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848540 (AppCanvas::OnKeyDown)
     void OnKeyUp(HWND, unsigned, unsigned, unsigned, unsigned);  // 0x00848620 (AppCanvas::OnKeyUp)
-    void OnWChar(HWND, unsigned short, unsigned short);  // 0x008486f0 (AppCanvas::OnWChar)
+    void OnWChar(HWND, unsigned short, int);  // 0x008486f0 (AppCanvas::OnWChar)
     void OnMouseMove(HWND, int, int, unsigned);  // 0x00848750 (AppCanvas::OnMouseMove)
     void OnMouseLeave(HWND);  // 0x008487f0 (AppCanvas::OnMouseLeave)
     void OnMouseWheel(HWND, unsigned, int);  // 0x00848870 (AppCanvas::OnMouseWheel)
@@ -930,7 +930,7 @@ void Canvas_s0084_8210::OnKeyUp(HWND hwnd, unsigned vk, unsigned scan, unsigned 
 }
 
 // @ 0x008486f0
-void Canvas_s0084_8210::OnWChar(HWND hwnd, unsigned short ch, unsigned short flags)
+void Canvas_s0084_8210::OnWChar(HWND hwnd, unsigned short ch, int flags)
 {
     KeyPayload data;
     data.mZero = 0;
@@ -1338,9 +1338,130 @@ void AppCanvas::OnInput(int, int, int)
     }
 }
 
+// The message as the canvas' message server gets it, before the canvas handles it itself.
+struct CanvasWindowMessage {
+    HWND     mhWnd;       // +0x00
+    unsigned mMessage;    // +0x04
+    unsigned mWParam;     // +0x08
+    long     mLParam;     // +0x0c
+    long     mResult;     // +0x10
+    bool     mbHandled;   // +0x14
+};
+struct CanvasMessageHead {
+    unsigned   mCommand;   // +0x00
+    AppCanvas* mpSender;   // +0x04
+    void*      mpData;     // +0x08
+};
+struct CanvasMessageServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void MessageSend(unsigned messageId, void* message, unsigned flags);   // +0x14
+};
+extern "C" {
+__declspec(dllimport) long __stdcall DefWindowProcW(HWND, unsigned, unsigned, long);
+__declspec(dllimport) HWND __stdcall GetForegroundWindow(void);
+__declspec(dllimport) int __stdcall ClientToScreen(HWND, POINT*);
+__declspec(dllimport) int __stdcall SetCursorPos(int, int);
+__declspec(dllimport) void* __stdcall SetCursor(void*);
+}
+
+// The window procedure of a canvas: its message server sees every message first, then the canvas handles the ones it knows.
 // @ 0x00849230
-void __cdecl FUN_00849230()
-{}
+long __stdcall CanvasWindowProc(HWND hwnd, unsigned message, unsigned wParam, long lParam)
+{
+    AppCanvas* canvas = (AppCanvas*)GetWindowLongA(hwnd, -0x15);
+    if (canvas == 0)
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+
+    if (canvas->m5c != 0) {
+        CanvasMessageServer* server = (CanvasMessageServer*)canvas->m5c;
+        CanvasWindowMessage data;
+        data.mhWnd = hwnd;
+        data.mMessage = message;
+        data.mWParam = wParam;
+        data.mLParam = lParam;
+        data.mResult = 0;
+        data.mbHandled = false;
+        CanvasMessageHead event = { 0x1ee100c, canvas };
+        event.mpData = &data;
+        server->MessageSend(event.mCommand, &event, 0);
+        if (data.mbHandled)
+            return data.mResult;
+    }
+
+    Canvas_s0084_7200* const a = (Canvas_s0084_7200*)canvas;
+    Canvas_s0084_8210* const b = (Canvas_s0084_8210*)canvas;
+    switch (message) {
+    case 0x0f: b->OnPaint(hwnd); return 0;
+    case 0x14: return a->OnEraseBackground(hwnd, (HDC)wParam);
+    case 0x10: b->OnClose(hwnd); return 0;
+    case 0x24: b->FUN_00848bb0((unsigned)hwnd, (int*)lParam); return 0;
+    case 0x03: canvas->OnInput((int)hwnd, (short)lParam, (short)((unsigned)lParam >> 16)); return 0;
+    case 0x05: b->OnSize(hwnd, (int)wParam, (short)lParam, (short)((unsigned)lParam >> 16)); return 0;
+    case 0x06: b->FUN_00848d70((int)hwnd, (unsigned short)wParam, (int)lParam, wParam >> 16); return 0;
+    case 0x1c: b->FUN_00848de0((int)hwnd, (int)wParam, (int)lParam); return 0;
+    case 0x86:
+        if (wParam == 0 && (canvas->v09() & 0x80) != 0 && canvas->v21() != 0)
+            return 0;
+        b->OnActivate((int)hwnd, wParam == 1);
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+    case 0x7e: b->FUN_00848e10((int)hwnd, (int)wParam, (unsigned short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x1a: a->FUN_00847da0((int)hwnd, wParam, (int)lParam); return 0;
+    case 0x51:
+        a->FUN_00847e20((unsigned short)lParam);
+        return DefWindowProcW(hwnd, message, wParam, lParam);
+    case 0x20:
+        if (wParam != 0 && (unsigned short)lParam == 1) {
+            if (canvas->m7c)
+                SetCursor((void*)canvas->m7c);
+            return 1;
+        }
+        break;
+    case 0x100: b->OnKeyDown(hwnd, wParam, 1, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x104: b->OnKeyDown(hwnd, wParam, 1, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x101: b->OnKeyUp(hwnd, wParam, 0, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x105: b->OnKeyUp(hwnd, wParam, 0, (short)lParam, (unsigned)lParam >> 16); return 0;
+    case 0x102: b->OnWChar(hwnd, (unsigned short)wParam, (short)lParam); return 0;
+    case 0x113: a->FUN_00847c70((int)hwnd, (int)wParam); return 0;
+    case 0x200: b->OnMouseMove(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x201: b->OnLButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x203: b->OnLButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x207: b->OnMButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x209: b->OnMButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x204: b->OnRButtonDown(hwnd, 0, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x206: b->OnRButtonDown(hwnd, 1, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x202: b->OnLButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x208: b->OnMButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x205: b->OnRButtonUp(hwnd, (short)lParam, (short)((unsigned)lParam >> 16), wParam); return 0;
+    case 0x214: a->OnSizing(hwnd, (int)wParam, (RECT*)lParam); return 1;
+    case 0x20a: b->OnMouseWheel(hwnd, wParam, (int)lParam); return 0;
+    case 0x215: b->FUN_00848e40((int)hwnd, (HWND)lParam); return 0;
+    case 0x120: {
+        long result = DefWindowProcW(hwnd, message, wParam, lParam);
+        return result == 0 ? 0x10000 : result;
+    }
+    case 0x231: canvas->b0e = 1; return 0;
+    case 0x2a3: b->OnMouseLeave(hwnd); return 0;
+    case 0x232: b->OnExitSizeMove((int)hwnd); return 0;
+    case 0x500:
+        if (lParam != 0) {
+            canvas->m7c = (int)lParam;
+            SetCursor((void*)lParam);
+        }
+        return 0;
+    case 0x501: {
+        HWND window = (HWND)canvas->mhWndParent;
+        POINT point;
+        point.x = (short)lParam;
+        point.y = (short)((unsigned)lParam >> 16);
+        if (GetForegroundWindow() == window) {
+            ClientToScreen(window, &point);
+            SetCursorPos(point.x, point.y);
+        }
+        return 0;
+    }
+    }
+    return DefWindowProcW(hwnd, message, wParam, lParam);
+}
 
 extern wchar_t gEmptyString16[];  // 0x01667bac: eastl::gEmptyString16
 extern "C" void _ReadWriteBarrier(void);
@@ -1420,7 +1541,7 @@ bool AppCanvas::Init()
     WNDCLASSEXW wc;
     wc.cbSize = sizeof(wc);
     wc.style = 8;
-    wc.lpfnWndProc = (void*)FUN_00849230;                // the canvas window procedure
+    wc.lpfnWndProc = (void*)CanvasWindowProc;                // the canvas window procedure
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = GetModuleHandleA(0);

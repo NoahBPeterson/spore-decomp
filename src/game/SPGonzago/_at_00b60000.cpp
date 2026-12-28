@@ -283,17 +283,29 @@ template <typename T> class hkArray { public:
             hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
     int getSize() const { return m_size; }
+    T* begin() { return m_data; }
+    const T* begin() const { return m_data; }
+    const T& operator[](int i) const { return m_data[i]; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
     T& operator[](int i) { return m_data[i]; }
     __forceinline void reserveExactly(int n) { hkArrayUtil::_reserveExactly(this, n, sizeof(T)); }
+    static __forceinline int max2(int a, int b) { return a < b ? b : a; }
+    __forceinline void reserve(int n)
+    {
+        const int capacity = getCapacity();
+        if (capacity < n)
+            reserveExactly(max2(n, 2 * capacity));
+    }
     __forceinline void setSize(int n)
     {
-        int cap = getCapacity();
-        if (cap < n) {
-            int c2 = cap * 2;
-            reserveExactly(n < c2 ? c2 : n);
-        }
+        reserve(n);
         m_size = n;
+    }
+    static __forceinline void copyElement(T& a, const T& b) { a = b; }
+    static __forceinline void copy(T* to, const T* from, int count)
+    {
+        for (int i = 0; i < count; ++i)
+            copyElement(to[i], from[i]);
     }
     __forceinline void pushBackXYZ0(const Vector3& v)
     {
@@ -486,7 +498,8 @@ struct hkShapeBuilderMap {
 hkShapeBuilderMap* g_hkShapeBuilders = 0;           // 0x016872E4
 struct ShapeOwner;
 int BuildMoppTreeShape(ShapeOwner* owner, float scale, struct IShapeSource* source);   // 0x00b63eb0
-void FUN_00b64040();                                   // 0x00b64040
+struct hkSimpleMeshShape_s010c6490;
+hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
 void FUN_00b64470();                                   // 0x00b64470
@@ -4349,9 +4362,58 @@ extern "C" int __cdecl FUN_00b63fb0(void* a) throw(...)
     return 0;
 }
 
+extern float g_15ba104;                                                   // 0x015ba104  the default radius of a convex shape
+
+__forceinline void* AllocateChunk(int numBytes, int memoryClass)
+{
+    return ((hkMemoryAllocator*)hkMemory::s_instance)->alloc(numBytes, memoryClass);
+}
+
+// A mesh's vertex: copied and scaled one component at a time.
+struct hkMeshVertex {
+    float x, y, z, w;
+    hkMeshVertex& operator=(const hkMeshVertex& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+    float& operator()(int n) { return (&x)[n]; }
+    void mul4(float s) { (*this)(0) *= s; (*this)(1) *= s; (*this)(2) *= s; (*this)(3) *= s; }
+};
+
+struct hkSimpleMeshShape_s010c6490 {                                      // defined in Havok/_at_010c0000.cpp
+    void* mVtbl;                          // +0x00
+    unsigned short m_memSizeAndFlags;     // +0x04
+    unsigned short m_referenceCount;      // +0x06
+    unsigned int m_userData;              // +0x08
+    bool m_disableWelding;                // +0x0c
+    hkArray<hkMeshVertex> m_vertices;     // +0x10
+    hkArray<Tri> m_triangles;             // +0x1c
+    hkArray<unsigned char> m_materialIndices;   // +0x28
+    float m_radius;                       // +0x34
+    hkSimpleMeshShape_s010c6490(float radius);   // 0x010c6890
+    ~hkSimpleMeshShape_s010c6490();
+    void* operator new(size_t nbytes) throw(...)
+    {
+        hkSimpleMeshShape_s010c6490* shape = (hkSimpleMeshShape_s010c6490*)AllocateChunk((int)nbytes, 0x24);
+        shape->m_memSizeAndFlags = (unsigned short)nbytes;
+        return shape;
+    }
+    void operator delete(void*) {}
+};
+
+// The mesh shape builder registered by GetShapeBuilderMap: a copy of a mesh shape with its vertices scaled.
 // @ 0x00b64040
-void __cdecl FUN_00b64040()
-{}
+hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale)
+{
+    hkSimpleMeshShape_s010c6490* const shape = new hkSimpleMeshShape_s010c6490(g_15ba104);
+    shape->m_vertices.setSize(source->m_vertices.getSize());
+    hkArray<hkMeshVertex>::copy(shape->m_vertices.begin(), source->m_vertices.begin(), source->m_vertices.getSize());
+    shape->m_triangles.setSize(source->m_triangles.getSize());
+    hkArray<Tri>::copy(shape->m_triangles.begin(), source->m_triangles.begin(), source->m_triangles.getSize());
+    const int count = source->m_vertices.getSize();
+    for (int i = 0; i < count; ++i)
+        shape->m_vertices[i].mul4(scale);
+    shape->m_disableWelding = source->m_disableWelding;
+    shape->m_radius = source->m_radius;
+    return shape;
+}
 
 // @ 0x00b64390
 // Counts a mesh's vertices (into *b) and the primitives of its index lists (into *c).
@@ -4396,7 +4458,7 @@ hkShapeBuilderMap* GetShapeBuilderMap()
     hkShapeBuilderMap* map = (hkShapeBuilderMap*)((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0xc, 0x19);
     g_hkShapeBuilders = map ? (map->Init(), map) : 0;
     g_hkShapeBuilders->insert(g_hkClassHull, (void*)&BuildMoppTreeShape);
-    g_hkShapeBuilders->insert(g_hkClassMesh, (void*)&FUN_00b64040);
+    g_hkShapeBuilders->insert(g_hkClassMesh, (void*)&ScaleMeshShape);
     g_hkShapeBuilders->insert(g_hkClassCompound, (void*)&FUN_00b64470);
     g_hkShapeBuilders->insert(g_hkClassSphere, (void*)FUN_00b63e30);
     return g_hkShapeBuilders;
@@ -5204,91 +5266,43 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
     MergeHits(out, &hit, out, (float*)ray);
 }
 
+#include "SPGonzago/SphereTestHavok.h"
+extern "C" havok_00b66b20::cPhysicsWorld* g_167ecd0;                 // 0x0167ecd0
+
+// Tests a sphere around the object against the physics shape of another one: 0 when that has none, 1 when they are
+// apart, 2 when they touch.
 // @ 0x00b66b20
-char __cdecl FUN_00b66b20(u32 id, void* shapeOwner, u32 filterInfo)
+int FUN_00b66b20(void* id, void* pTested, float tolerance)
 {
-    void* found = FUN_00b53940(id);
-    if (!found)
+    using namespace havok_00b66b20;
+    cBoundedObject* const pObject = (cBoundedObject*)pTested;
+    cPhysicsEntity* const entity = (cPhysicsEntity*)FUN_00b53940((u32)id);
+    if (!entity)
         return 0;
-    void* other = *(void**)((char*)found + 0x1c);
-    if (!other)
+    const hkShape_s00b66b20* const shape = entity->mpShape;
+    if (!shape)
         return 0;
 
-    float* box = ((GetAabbFn)(*(void***)shapeOwner)[0x68 / 4])(shapeOwner);
-    float extent = box[3] - box[0];
-    if (box[4] - box[1] > extent)
-        extent = box[4] - box[1];
-    if (box[5] - box[2] > extent)
-        extent = box[5] - box[2];
-    float radius = extent * 0.5f;
+    const cBox& box = pObject->GetLocalBounds();
+    float size = 0.0f;
+    for (int axis = 0; axis < 3; ++axis)
+        size = LargerFloat(size, (&box.mMax.x)[axis] - (&box.mMin.x)[axis]);
+    const float& radius = size * 0.5f;
+    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(radius);
+    const hkTransform transform(Middle(pObject->GetBounds()));
 
-    void* gMem = *(void**)0x16e4178;
-    void* mem = ((HkAllocFn)(*(void***)gMem)[0x10 / 4])(gMem, 0x10, 0x24);
-    *(u16*)((char*)mem + 4) = 0x10;
-    void* shape = FUN_010c3770(mem, 0, radius);
-
-    float m[16];
-    ((GetTransformFn)(*(void***)shapeOwner)[0x6c / 4])(shapeOwner, m);
-    XYZW centre;
-    centre.x = (m[3] + m[0]) * 0.5f;
-    centre.y = (m[7] + m[4]) * 0.5f;
-    centre.z = (m[11] + m[8]) * 0.5f;
-
-    float world[16];
-    world[0] = 1.0f;  world[1] = 0.0f;  world[2] = 0.0f;   world[3] = 0.0f;
-    world[4] = 0.0f;  world[5] = 1.0f;  world[6] = 0.0f;   world[7] = 0.0f;
-    world[8] = 0.0f;  world[9] = 0.0f;  world[10] = 1.0f;  world[11] = 0.0f;
-    world[12] = centre.x; world[13] = centre.y; world[14] = centre.z; world[15] = 0.0f;
-
-    char* physics = *(char**)0x167ecd0;
-    void* hkWorld = *(void**)(physics + 0x80);
-
-    int i0 = ((ShapeIndexFn)(*(void***)shape)[2])(shape);
-    int i1 = ((ShapeIndexFn)(*(void***)other)[2])(other);
-    u8 type = *(u8*)((char*)hkWorld + i1 * 0x20 + i0 + 400);
-    void* dispatch = *(void**)((char*)hkWorld + 0x994 + type * 0x14);
-
-    // two collidable/shape-instance records handed to the collision dispatcher
-    char recA[0x20];
-    *(void**)(recA + 0x00) = other;
-    *(int*)(recA + 0x04) = -1;
-    *(void**)(recA + 0x08) = (char*)*(void**)((char*)found + 0x58) + 0x10;
-    *(int*)(recA + 0x0c) = 0;
-    *(int*)(recA + 0x10) = 0;
-    recA[0x14] = 0;
-    recA[0x15] = (char)-0x14;         // self-relative offset of the record
-    *(int*)(recA + 0x18) = 0;
-    *(int*)(recA + 0x1c) = 0;
-
-    char recB[0x2c];
-    *(void**)(recB + 0x00) = shape;
-    *(int*)(recB + 0x04) = -1;
-    *(void**)(recB + 0x08) = world;
-    *(int*)(recB + 0x0c) = 0;
-    *(int*)(recB + 0x10) = 0;
-    recB[0x14] = 0;
-    recB[0x15] = (char)-0x14;
-    *(int*)(recB + 0x18) = 0;
-    *(void**)(recB + 0x24) = hkWorld;
-    void* filter = *(void**)(physics + 0x7c);
-    *(void**)(recB + 0x28) = filter ? (char*)filter + 0xc : 0;
-
-    struct QueryResult { XYZW p; u32 k10; u32 k14; char hit; char pad[3]; u32 k1c; };
-    QueryResult res;
-    res.k10 = 0;
-    res.k14 = 0;
-    res.hit = 0;
-    res.k1c = 0;
-    res.p.x = 0; res.p.y = 0; res.p.z = 0; res.p.w = 0;
-    res.p.w = *(float*)&filterInfo;
-
-    ((void(__cdecl*)(void*, void*, void*, void*))dispatch)(&res.p, recA, recB, &res);
-
-    if (*(u16*)((char*)shape + 4) != 0) {
-        if (--*(u16*)((char*)shape + 6) == 0)
-            ((ShapeDtorFn)(*(void***)shape)[0])(shape, 1);
-    }
-    return (char)(res.hit + 1);
+    const hkCollisionDispatcher* const dispatcher = g_167ecd0->mpDispatcher;
+    const GetPenetrationsFunc getPenetrations = dispatcher->getPenetrationsFunc(shape->getType(), sphere->getType());
+    const hkCollidable body(shape, (const hkTransform*)(entity->mpBody + 0x10));
+    const hkCollidable sphereBody(sphere, &transform);
+    hkCollisionInput input;
+    input.m_dispatcher = dispatcher;
+    input.m_filter = g_167ecd0->mpFilter;
+    input.m_tolerance = tolerance;
+    hkCdBodyPairCollector collector;
+    getPenetrations(body, sphereBody, input, collector);
+    sphere->removeReference();
+    return collector.m_earlyOut ? 2 : 1;
 }
 
 extern "C" unsigned char g_0146494c[];

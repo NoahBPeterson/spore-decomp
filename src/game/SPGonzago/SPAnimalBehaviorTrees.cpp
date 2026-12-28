@@ -300,7 +300,8 @@ extern "C" cSPDramaManagerObject* DramaManagerInstance() throw(...);            
 extern "C" void* SpeciesArchetypes() throw(...);                                // 0x00d1e660
 class cSPMission_s00c44f10 { public: ePlanetClueType GetPlanetClueType() const; };
 class cHerd_s00c6_a550 { public: bool UnbrokenEggsInNest(); int ClearLocationStatus(int i); };
-class cTribe_s00c9_82a0 { public: void FindSpot(int spot, int index); };        // 0x00c98750
+struct cGameData_s00c9_82a0;
+class cTribe_s00c9_82a0 { public: void FindSpot(int spot, int index); void* ReserveToolSlot(int weight, int* outIndex, cGameData_s00c9_82a0* gameData); };   // 0x00c98750, 0x00c986d0
 class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); };   // 0x00d3cdc0
 }
 
@@ -16680,6 +16681,97 @@ void __cdecl FUN_00d8ac30(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         c->FUN_00c14750(0);
         c->SetStealthed(0, 0);
     }
+}
+
+struct NounView_s00d8ac70 {                         // the noun a stimulus carries
+    virtual void v00(), v04(), v08(), v0c(), v10(), v14(), v18(), v1c();
+    virtual uint32_t GetNounID();                 // +0x20
+};
+struct StimulusHandle_s00d8ac70 {
+    uint32_t pad00[2];                            // +0x00..+0x07
+    NounView_s00d8ac70* mpNoun;                   // +0x08
+};
+static __forceinline cTargetObject* AsBundle_s00d8ac70(NounView_s00d8ac70* noun) { return noun->GetNounID() == 0x18c431c ? (cTargetObject*)noun : 0; }
+static __forceinline void AssignBundle_s00d8ac70(cTargetObject*& held, cTargetObject* bundle)
+{
+    cTargetObject* old = held;
+    if (bundle != old) {
+        if (bundle != 0)
+            bundle->AddRef();
+        held = bundle;
+        if (old != 0)
+            old->Release();
+    }
+}
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3_s00d8ac70;
+static __forceinline Vector3_s00d8ac70 Minus_s00d8ac70(const Vector3_s00d8ac70& a, const Vector3_s00d8ac70& b)
+{
+    Vector3_s00d8ac70 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline cSPVector3 Times_s00d8ac70(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline cSPVector3 Plus_s00d8ac70(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Negated_s00d8ac70(const cSPVector3& a) { return cSPVector3(-a.x, -a.y, -a.z); }
+static __forceinline float CombinedRadius_s00d8ac70(cSpatialObject_s00d8_a2a0* a, cSpatialObject_s00d8_a2a0* b)
+{
+    float radius = a->GetRadius();
+    return radius + b->GetRadius();
+}
+
+// Starts eating from the food bundle a stimulus points at: takes a reference on the bundle, then walks the creature to
+// a free spot around the owning tribe's food pile (facing it), or straight to a bundle that belongs to no tribe.
+// @ 0x00d8ac70
+bool __cdecl FUN_00d8ac70(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, StateBundle* st, StimulusHandle_s00d8ac70* stimulus)
+{
+    Citizen_s00d8_a2a0* creature = c;
+    if (st != 0)
+        st->mp0 = 0;
+    if (stimulus != 0 && stimulus->mpNoun != 0) {
+        AssignBundle_s00d8ac70(st->mp0, AsBundle_s00d8ac70(stimulus->mpNoun));
+        if (st->mp0 != 0) {
+            st->m08 = 0;
+            st->mf0c = 10.0f;
+            st->mf10 = 60.0f;
+            st->m04 = 0;
+            cAnimNode_s00d8_a2a0* node = (cAnimNode_s00d8_a2a0*)((::Stimuli*)&creature->mpBehavior->mHead)->Find(0, 0x100);
+            if (node != 0) {
+                st->mf0c = node->mf0c;
+                st->mf10 = node->mf10;
+            }
+            st->m14 = -1;
+
+            cSpotServer* tribe = AsSpotServer_s00d8af20(st->mp0->mpSpot);
+            float reach = CombinedRadius_s00d8ac70(&creature->mLoco, &st->mp0->mBundle);
+            if (tribe != 0) {
+                const cSPVector3* slot = (const cSPVector3*)((::SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(0xd, &st->m14, (::SP::cGameData_s00c9_82a0*)creature);
+                if (st->m14 < 0)
+                    return false;
+                cSPVector3 center = *(const cSPVector3*)tribe->mp260->mBundle.GetPosition();
+                const cSPVector3 offset = Minus_s00d8ac70(*slot, center);
+                cSPVector3 direction;
+                float radius;
+                {
+                    cSPVector3 normal;
+                    ::SP::normalized_safe(&normal, &offset);
+                    radius = CombinedRadius_s00d8ac70(&creature->mLoco, &tribe->mp260->mBundle);
+                    direction.x = normal.x;
+                    direction.y = normal.y;
+                    direction.z = normal.z;
+                }
+                cSPVector3 target = Plus_s00d8ac70(Times_s00d8ac70(direction, radius), center);
+                ((::cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&target, (::Vec3f*)&Negated_s00d8ac70(direction), radius, radius);
+            } else {
+                ((::cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAtSpeed((void*)2, (::Vec3f*)st->mp0->mBundle.GetPosition(), reach, reach);
+            }
+            creature->FUN_00c14750(0);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00d8af20

@@ -1,7 +1,7 @@
-// UVJob_s7292f0::Run is in a file of its own: beside the BuildTextureChart stub in SPGraphicsMeshJoin.cpp the compiler
-// uses what it knows about the stub's registers.
+// UVJob_s7292f0::Run is in a file of its own: beside the bodies of the functions it calls the compiler uses what it
+// knows about their registers.
 namespace UV { struct PtrVec; struct MeshXform; }
-void __cdecl BuildTextureChart(int param_1);   // 0x00722d00
+namespace SP { struct cMeshData; void WeldVertices(cMeshData* meshData); }   // 0x00722d00
 void __cdecl FUN_00728c90(UV::PtrVec* meshes, float clusterParam, const float* scales, const UV::MeshXform* info);   // 0x00728c90
 
 struct UVJob_s7292f0 {
@@ -34,7 +34,7 @@ __declspec(noinline) bool UVJob_s7292f0::Run(int)
         do {
             t1011 = (int)(*(int*)((char*)(t1007)));
             t1012 = (int)(*(int*)((char*)(t1011) + (t1010)*4));
-            ::BuildTextureChart(t1012);
+            SP::WeldVertices((SP::cMeshData*)t1012);
             t1010 = (int)(t1010 + (int)1);
         } while (t1010 < t1009);
     }

@@ -6191,207 +6191,231 @@ extern "C" char g_148b194[];                                 // 0x0148b194
 extern "C" char g_148b208[];                                 // 0x0148b208
 
 // callees of the IMsgHandler dispatch at 0x00ef3370
-struct Tri3_s3370;
 struct TreeOwner { void ClearObjects(); };                                     // SPGonzago/_at_00eb0000.cpp
 // 0x00ebbf60: TreeOwner::ClearObjects           // 0x00ebbf60
 struct Panel { bool FUN_00ed8130(int, int, int); };                             // SPEditors/_at_00ed0000.cpp
 // 0x00ed8130: Panel::FUN_00ed8130       // 0x00ed8130
 extern "C" bool IsBakeableType(uint32_t type, uint8_t useSpecial) throw(...);  // 0x004bbe20
-extern unsigned __fastcall FUN_00a16f40(void**);             // 0x00a16f40
 namespace SP { namespace Pollen { extern bool __cdecl GetAssetMetadata(EA::ResourceMan::Key const &, SP::Pollen::PollinatorAssetMetadata **); }} using ::SP::Pollen::GetAssetMetadata;            // 0x00552450
-extern char __fastcall FUN_00550970(void*);                  // 0x00550970
+struct cThumbnail { unsigned char get(); };                                     // 0x00550970
 struct Obj4e30 { int f(); };                                                   // SPEditors/SPUIFeedEdit.cpp
 // 0x00ed4e30: Obj4e30::f                  // 0x00ed4e30
+#include "SPEditors/TemplateConstraintCallees.h"
 namespace SP { void* ObjectTemplateDB(); }
 struct MatchObj_s2a490 { bool any(void*); };                    // 0x00f2b270
 // 0x00ef1ca0: cSim::FUN_00ef1ca0         // 0x00ef1ca0
-extern void  __fastcall FUN_00f31c20(void*, void*, int);      // 0x00f31c20
-extern void  __fastcall FUN_004e39a0(void*, void*, void*, void*); // 0x004e39a0
-extern void  __fastcall FUN_004e39d0(void*, void*, void*, void*); // 0x004e39d0
-extern void* __fastcall Constraint_ctor_eq(void*, void*, int, int, int); // 0x00558960
-extern void* __fastcall Constraint_ctor_ne(void*, void*, int, int, int); // 0x00558a20
-extern "C" int DAT_015acc30_3370;                            // 0x015acc30
-struct Constraint_s3370 { int pad[9]; };                     // 0x24 bytes
-struct ConstraintVec_s3370 { Constraint_s3370 *begin, *end, *cap; };
-struct Tri3_s3370 { int a, b, c; };                          // 12-byte record
-struct RefPtr_s3370 {
-    void* mpObj;
-    void Release() {
-        void* o = mpObj;
-        if (o != 0) {
-            ((void (__thiscall*)(void*))(*(void***)o)[1])(o);
-        }
+struct TerraformState_s00f32240 { void setRampEnabled(int enabled); };          // 0x00f31c20
+namespace s00ef3370 {
+struct AssetKey { unsigned int mInstance, mType, mGroup; };
+typedef SP::FunctionalMatch::Constraint_s0055_80e0 Constraint;
+
+// eastl's vector destructor with the sp_vector allocator: the word in front of the elements is zero for a buffer
+// that the vector does not own.
+__forceinline void FreeElements(void* elements)
+{
+    if (elements && ((int*)elements)[-1])
+        operator delete[](elements);
+}
+struct TemplateConstraints {
+    Constraint* mpBegin;
+    Constraint* mpEnd;
+    Constraint* mpCapacity;
+    int         mAllocator[2];
+
+    __forceinline TemplateConstraints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~TemplateConstraints()
+    {
+        typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 Element;
+        ((mig_s004e2f20::eastl::CVec*)this)->DoDestroyValues((Element*)mpBegin, (Element*)mpEnd);
+        FreeElements(mpBegin);
     }
-    void* Query(unsigned id) {
-        return ((void* (__thiscall*)(void*, unsigned))(*(void***)mpObj)[3])(mpObj, id);
+    __forceinline void push_back(const Constraint& value)
+    {
+        typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 Element;
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) SP::FunctionalMatch::ConstraintNode((const SP::FunctionalMatch::ConstraintNode&)value);
+        else
+            ((mig_s004e2f20::eastl::CVec*)this)->DoInsertValue((Element*)mpEnd, (const Element&)value);
     }
 };
+struct KeyVector {
+    AssetKey* mpBegin;
+    AssetKey* mpEnd;
+    AssetKey* mpCapacity;
+    int       mAllocator[2];
 
-// @ 0x00ef3370
-char __fastcall FUN_00ef3370(void* self, void* dummy, unsigned msg, int* param_3)
+    __forceinline KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~KeyVector() { FreeElements(mpBegin); }
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct RefCounted {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void* AsInterface(unsigned int id);                          // +0x0c
+};
+struct MessagePoster {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void PostMessage(unsigned int id, void* data, int, int);     // +0x18
+};
+struct ResourceFinder {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual bool GetResource(const AssetKey& key, RefCounted** result, int, int, int, int);   // +0x0c
+};
+struct TemplateDatabase {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13();
+    virtual void FindKeys(KeyVector* keys, const TemplateConstraints& constraints);              // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27();
+    virtual void RemoveTemplate(const AssetKey& key);                    // +0x70
+    virtual void DeleteAsset(const AssetKey& key, int);                  // +0x74
+};
+
+struct KeyList { AssetKey* mpBegin; AssetKey* mpEnd; };
+struct Message {
+    KeyList*     mpKeys;                                                 // +0x00
+    int          pad04;
+    unsigned int mType;                                                  // +0x08
+    int          pad0c;
+    unsigned int mGroup;                                                 // +0x10
+    int          pad14;
+    unsigned int mInstance;                                              // +0x18
+    int          pad1c;
+    void*        mpMetadata;                                             // +0x20
+};
+struct ScenarioEditor {
+    char        pad00[0x10];
+    Panel*      mpPanel;                                                 // +0x10
+    void*       mpScenario;                                              // +0x14
+    char        pad18[0x6c - 0x18];
+    TreeOwner*  mpTree;                                                  // +0x6c
+    char        pad70[0xa4 - 0x70];
+    bool        mbCleanupPosted;                                         // +0xa4
+    char        padA5[0xc8 - 0xa5];
+    int         mMode;                                                   // +0xc8
+
+    bool HandleMessage(unsigned int id, const Message* message);         // 0x00ef3370
+};
+// The panel's function takes the key by value; its definition spells that as three ints.
+struct KeyHolder {};
+__forceinline bool PanelHasKey(Panel* panel, const AssetKey& key)
 {
-    (void)dummy;
-    int* vec;
-    int* it;
-    int* end;
-    char found;
-    unsigned uVar4;
-    ConstraintVec_s3370 list;
-    Constraint_s3370 src1, src2, src3;
-    void* db;
-    void* mgr;
-    int n, i, key;
-    char* s = (char*)self;
+    typedef bool (KeyHolder::*HasKey)(AssetKey);
+    return (((KeyHolder*)panel)->*(HasKey)&Panel::FUN_00ed8130)(key);
+}
+extern "C" bool DAT_015acc30_3370;                                       // 0x015acc30
+}
 
-    switch (msg) {
-    case 0x074baf67:
-        if ((((TutorialRoot_s0098_5e40*)*(void**)(s + 0x10))->GetState() == 1) &&
-            (param_3[2] == 0 || param_3[2] == 2)) {
-            (*(TreeOwner**)(s + 0x6c))->ClearObjects();
-            return 0;
-        }
+// The scenario editor's messages. 0x04249453 is a baked asset: when one without metadata is not known, a cleanup is
+// posted once, and 0x07fb11b4 does it by deleting the unused scenarios (type 0x366a930d) of the template database.
+// @ 0x00ef3370
+bool s00ef3370::ScenarioEditor::HandleMessage(unsigned int id, const Message* message)
+{
+    switch (id) {
+    case 0x0462c656:
+        if (((Obj4e30*)mpPanel)->f() == 0x07eaf739)
+            DAT_015acc30_3370 = true;
         break;
-    case 0x05132389:
-        if (*(int*)(s + 0xc8) == 1) {
-            if ((SP::AssetBrowser() == 0) || (*(char*)((char*)SP::AssetBrowser() + 0x1c) == 0)) {
-                vec = (int*)*param_3;
-                it = (int*)*vec;
-                end = (int*)vec[1];
-                while (it != end) {
-                    if ((*(void**)(s + 0x10) != 0) &&
-                        ((*(Panel**)(s + 0x10))->FUN_00ed8130(((Tri3_s3370*)it)->a, ((Tri3_s3370*)it)->b, ((Tri3_s3370*)it)->c)))
-                        break;
-                    it += 3;
-                }
+
+    case 0x04249453: {
+        AssetKey key;
+        key.mType = message->mType;
+        key.mGroup = message->mGroup;
+        key.mInstance = message->mInstance;
+        void* const metadata = message->mpMetadata;
+        if (IsBakeableType(key.mType, 0)) {
+            bool found = metadata != 0;
+            if (!found) {
+                EA::AutoRefCount<RefCounted> asset;
+                if (GetAssetMetadata((const EA::ResourceMan::Key&)key,
+                                     (SP::Pollen::PollinatorAssetMetadata**)asset.AsPPTypeParam()) &&
+                    ((cThumbnail*)asset.mpObject)->get())
+                    found = true;
+            }
+            if (found && !mbCleanupPosted) {
+                ((MessagePoster*)SP::MessageServer())->PostMessage(0x07fb11b4, 0, 0, 0);
+                mbCleanupPosted = true;
             }
         }
         break;
-    case 0x04249453:
-        key = param_3[6];
-        if (IsBakeableType(param_3[2], 0)) {
-            found = (param_3[8] != 0);
-            if (found == 0) {
-                RefPtr_s3370 tp;
-                tp.mpObj = 0;
-                uVar4 = FUN_00a16f40(&tp.mpObj);
-                if ((GetAssetMetadata(*(const EA::ResourceMan::Key*)&key, (SP::Pollen::PollinatorAssetMetadata **)uVar4) != 0) && (FUN_00550970(tp.mpObj) != 0))
-                    found = 1;
-                tp.Release();
-                if (found == 0)
+    }
+
+    case 0x05132389:
+        if (mMode == 1 && (!SP::AssetBrowser() || !*((bool*)SP::AssetBrowser() + 0x1c))) {
+            AssetKey* it = message->mpKeys->mpBegin;
+            AssetKey* const end = message->mpKeys->mpEnd;
+            for (; it != end; ++it) {
+                if (mpPanel && PanelHasKey(mpPanel, *it))
                     break;
             }
-            if (*(char*)(s + 0xa4) == 0) {
-                void* srv = FUN_0067dcc0();
-                uVar4 = ((unsigned (__fastcall*)(void*, void*, int, int, int, int))
-                             (*(void***)srv)[6])(srv, 0, 0x07fb11b4, 0, 0, 0);
-                *(char*)(s + 0xa4) = 1;
-                return 0;
-            }
         }
         break;
-    case 0x0462c656:
-        if ((*(Obj4e30**)(s + 0x10))->f() == 0x07eaf739) {
-            *(char*)&DAT_015acc30_3370 = 1;
-            return 0;
-        }
-        break;
+
     case 0x073e8559: {
-        void* avatar = (void*)((SP::cGameNounManager*)(::SP::NounManager()))->GetAvatar();
-        if (avatar != 0) {
-            *(char*)((char*)avatar + 0x131) = 0;
-            return 0;
-        }
+        SP::cSPCreatureAnimal* const avatar = ((SP::cGameNounManager*)::SP::NounManager())->GetAvatar();
+        if (avatar)
+            *((bool*)avatar + 0x131) = false;
         break;
     }
-    case 0x07fb11b4:
-        db = SP::ObjectTemplateDB();
-        list.begin = 0;
-        list.end = 0;
-        list.cap = 0;
-        Constraint_ctor_eq(&src1, 0, 0x02dd90af, 0, 0x366a930d);
-        if (list.end < list.cap) {
-            Constraint_s3370* e = list.end;
-            list.end = e + 1;
-            if (e != 0) ((SP::FunctionalMatch::ConstraintNode*)e)->SP::FunctionalMatch::ConstraintNode::ConstraintNode(*(SP::FunctionalMatch::ConstraintNode*)&src1);
-        } else {
-            FUN_004e39d0(&list, 0, list.end, &src1);
-        }
-        ((SP::FunctionalMatch::ConstraintNode*)(&src1))->~ConstraintNode();
-        Constraint_ctor_eq(&src2, 0, 0x54a32960, 0, 1);
-        if (list.end < list.cap) {
-            Constraint_s3370* e = list.end;
-            list.end = e + 1;
-            if (e != 0) ((SP::FunctionalMatch::ConstraintNode*)e)->SP::FunctionalMatch::ConstraintNode::ConstraintNode(*(SP::FunctionalMatch::ConstraintNode*)&src2);
-        } else {
-            FUN_004e39d0(&list, 0, list.end, &src2);
-        }
-        ((SP::FunctionalMatch::ConstraintNode*)(&src2))->~ConstraintNode();
-        Constraint_ctor_ne(&src3, 0, 0x03cc89b1, 0, 0x913b23be);
-        if (list.end < list.cap) {
-            Constraint_s3370* e = list.end;
-            list.end = e + 1;
-            if (e != 0) ((SP::FunctionalMatch::ConstraintNode*)e)->SP::FunctionalMatch::ConstraintNode::ConstraintNode(*(SP::FunctionalMatch::ConstraintNode*)&src3);
-        } else {
-            FUN_004e39d0(&list, 0, list.end, &src3);
-        }
-        ((SP::FunctionalMatch::ConstraintNode*)(&src3))->~ConstraintNode();
-        {
-            ConstraintVec_s3370 out;
-            out.begin = 0;
-            out.end = 0;
-            out.cap = 0;
-            ((void (__fastcall*)(void*, void*, void*, void*))
-                 (*(void***)db)[0xe])(db, 0, &out, &list);
-            n = (int)((char*)out.end - (char*)out.begin) / 0xc;
-            for (i = 0; i < n; i++) {
-                void* elem = (char*)out.begin + i * 0xc;
-                RefPtr_s3370 found;
-                found.mpObj = 0;
-                mgr = ::SP::ResourceManager();
-                if (((unsigned (__fastcall*)(void*, void*, void*, void**, int, int, int, int))
-                         (*(void***)mgr)[3])(mgr, 0, elem, &found.mpObj, 0, 0, 0, 0) != 0) {
-                    if (found.mpObj != 0) {
-                        void* q = found.Query(0xe742574a);
-                        if ((q != 0) && (((MatchObj_s2a490*)q)->any((void*)0x800) != 0)) {
-                            ((void (__thiscall*)(void*, void*, int))(*(void***)db)[0x1d])(db, elem, 0);
-                            ((void (__thiscall*)(void*, void*))(*(void***)db)[0x1c])(db, elem);
-                        }
-                    }
-                    found.Release();
-                }
-            }
-            *(char*)(s + 0xa4) = 0;
-            if ((out.begin != 0) && (((int*)out.begin)[-1] != 0))
-                operator delete[](out.begin);
-            FUN_004e39a0(&list, 0, list.begin, list.end);
-            if ((list.begin != 0) && (((int*)list.begin)[-1] != 0))
-                operator delete[](list.begin);
-        }
+
+    case 0x074baf67: {
+        const int state = ((TutorialRoot_s0098_5e40*)mpPanel)->GetState();
+        const unsigned int type = message->mType;
+        if (state == 1 && (type == 0 || type == 2))
+            mpTree->ClearObjects();
         break;
+    }
+
+    case 0xc054b3c0:
+        ((TerraformState_s00f32240*)mpScenario)->setRampEnabled(0);
+        if (message->mType != 0)
+            ((s00f373a0::SPObj*)mpScenario)->f37a40((void*)message, 0);
+        else
+            ((s00f373a0::SPObj*)mpScenario)->f37b20();
+        break;
+
     case 0x86a4609d:
-        if (*(int*)(s + 0xc8) == 1) {
-            (*(Panel_s00ed_6720**)(s + 0x10))->Deactivate2();
+        if (mMode == 1) {
+            Panel_s00ed_6720* const panel = (Panel_s00ed_6720*)mpPanel;
+            panel->Deactivate2();
             ScenarioTutorials_Teardown(1);
             ((void (*)(int))ScenarioTutorials_BuildChecklist)(0);
-            (*(Panel_s00ed_6720**)(s + 0x10))->Activate2();
-            if (param_3 != (int*)1) {
+            panel->Activate2();
+            if ((int)message != 1)
                 ((cSim*)&DAT_015acc30_3370)->FUN_00ef1ca0();
-                return 0;
+        }
+        break;
+
+    case 0x07fb11b4: {
+        TemplateDatabase* const database = (TemplateDatabase*)SP::ObjectTemplateDB();
+        TemplateConstraints constraints;
+        constraints.push_back(Constraint(0x02dd90af, (SP::FunctionalMatch::EqualConstraint_s0055_80e0)0, 0x366a930d));
+        constraints.push_back(Constraint(0x54a32960, (SP::FunctionalMatch::EqualConstraint_s0055_80e0)0, 1));
+        constraints.push_back(Constraint(0x03cc89b1, (SP::FunctionalMatch::NotEqualConstraint)0, 0x913b23be));
+        KeyVector keys;
+        database->FindKeys(&keys, constraints);
+        const int count = keys.size();
+        for (int i = 0; i < count; ++i) {
+            const AssetKey& key = keys.mpBegin[i];
+            EA::AutoRefCount<RefCounted> resource;
+            if (((ResourceFinder*)::SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam(), 0, 0, 0, 0) &&
+                resource.mpObject) {
+                MatchObj_s2a490* const scenario = (MatchObj_s2a490*)resource.mpObject->AsInterface(0xe742574a);
+                if (scenario && scenario->any((void*)0x800)) {
+                    database->DeleteAsset(key, 0);
+                    database->RemoveTemplate(key);
+                }
             }
         }
-        break;
-    case 0xc054b3c0:
-        FUN_00f31c20(*(void**)(s + 0x14), 0, 0);
-        if (param_3[2] == 0) {
-            (*(s00f373a0::SPObj**)(s + 0x14))->f37b20();
-            return 0;
-        }
-        ((s00f373a0::SPObj*)*(void**)(s + 0x14))->f37a40(param_3, 0);
-        return 0;
-    default:
+        mbCleanupPosted = false;
         break;
     }
-    return 0;
+    }
+    return false;
 }
 
 // @ 0x00ef38c0
