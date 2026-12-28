@@ -6025,23 +6025,16 @@ int FUN_00b681d0(Obj* o)
 // @ 0x00b68250
 int FUN_00b68250(Obj* o)
 {
-	if (o != 0)
-	{
-		if (o->vt->m20(o) == 0x18c6d19)
-		{
-			TribeObj* t = (TribeObj*)o;
-			return ((cTribe*)t)->GetAdultPopulation();
-		}
-
-		Obj* p = (Obj*)o->vt->query(o, 0xee02c7);
-		if (p == 0)
-			return 0;
-		TribeObj* t = (TribeObj*)p->vt->m5c(p);
-		if (t == 0)
-			return 0;
-		return ((cTribe*)t)->GetAdultPopulation();
-	}
-	return 0;
+    cTribe* tribe;
+    if (o && o->vt->m20(o) == 0x18c6d19)
+        tribe = (cTribe*)o;
+    else {
+        Obj* p = o ? (Obj*)o->vt->query(o, 0xee02c7) : 0;
+        if (!p) return 0;
+        tribe = (cTribe*)p->vt->m5c(p);
+        if (!tribe) return 0;
+    }
+    return tribe->GetAdultPopulation();
 }
 
 struct S1_00b682a0;

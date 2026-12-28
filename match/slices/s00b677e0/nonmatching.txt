@@ -1,3 +1,2 @@
 00b677e0 765 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (sret return buffer ABI, only 15/400 valid, fake-arity discards): ours 936 vs 1024 bytes, switch dispatch and colour-load block layout differ
 00b67ef0 344 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest FAIL/UNSUPPORTED (calls FUN_00b67dc0 with the custom ESI/EDI register ABI): ours 402 vs 410 bytes, x87 fsqrt sequence and SSE arithmetic nearly agree but argument registers and block order differ
-00b68250 51 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (240 valid, 87.9% cov): ours 74 vs 78 bytes, return-0 block placement/branch directions differ, instructions otherwise identical
