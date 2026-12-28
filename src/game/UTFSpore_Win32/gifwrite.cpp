@@ -195,14 +195,12 @@ int __cdecl EGifCloseFile(void* g_)
 }
 
 // @ 0x0084cf20
-int EGifUpdateLSD(void* fd, int pos, int height, int newPos)
+static __declspec(noinline) int EGifUpdateLSD(void* fd, int pos, int width, int height, int newPos)
 {
-    unsigned short buf;
     gseek(fd, pos, 0);
-    buf = (unsigned short)height;
-    if (gwrite(fd, &buf, 2) == 0)
+    if (EGifPutWord(width, fd) == 0)
         return 0;
-    if (gwrite(fd, &buf, 2) == 0)
+    if (EGifPutWord(height, fd) == 0)
         return 0;
     gseek(fd, newPos, 0);
     return 1;
@@ -380,7 +378,7 @@ int __stdcall GIF_wopen(GIFWriteInfo** ppInfo, void* f, int p3, int p4)
 }
 
 // @ 0x0084d4c0
-int EGifSetupCompress(GifFileType* g)
+static __declspec(noinline) int EGifSetupCompress(GifFileType* g)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
     int bpp;
@@ -409,7 +407,7 @@ int EGifSetupCompress(GifFileType* g)
 }
 
 // @ 0x0084d570
-int EGifCompressLine(GifFileType* g, unsigned char* line, int len)
+static __declspec(noinline) int EGifCompressLine(GifFileType* g, unsigned char* line, int len)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
     unsigned int* table = (unsigned int*)p->HashTable;
@@ -469,46 +467,43 @@ int EGifCompressLine(GifFileType* g, unsigned char* line, int len)
 int __cdecl EGifPutImageDesc(GifFileType* g, int left, int top, int width, int height, int interlace, int colorRes, void* cmap)
 {
     EGifPrivate* p = (EGifPrivate*)g->Private;
-    if (((p->FileState & 4) != 0 && p->PixelCount > 0) || (p->FileState & 1) == 0)
+    unsigned char buf[3];
+    if ((p->FileState & 4) && p->PixelCount > 0)
         return 0;
-    g->ImageWidth = width;
+    if (!(p->FileState & 1))
+        return 0;
     g->ImageLeft = left < 0 ? 0 : left;
-    g->ImageInterlace = interlace;
     g->ImageTop = top < 0 ? 0 : top;
+    g->ImageWidth = width;
     g->ImageHeight = height;
     g->ImageColorRes = colorRes;
+    g->ImageInterlace = interlace;
+
     if (cmap) {
-        int n = (1 << (colorRes & 0x1f)) * 3;
+        int size = (1 << colorRes) * 3;
         if (g->SavedImageColorMap)
             gfree(g->SavedImageColorMap);
-        void* dst = galloc(n);
-        g->SavedImageColorMap = (GifColor*)dst;
-        memcpy(dst, cmap, n);
+        g->SavedImageColorMap = (GifColor*)galloc(size);
+        memcpy(g->SavedImageColorMap, cmap, size);
     }
-    unsigned char b = 0x2c;
-    gwrite(p->fd, &b, 1);
-    unsigned short w;
-    w = (unsigned short)left;
-    gwrite(p->fd, &w, 2);
-    w = (unsigned short)top;
-    gwrite(p->fd, &w, 2);
-    w = (unsigned short)width;
-    gwrite(p->fd, &w, 2);
-    w = (unsigned short)height;
-    gwrite(p->fd, &w, 2);
-    b = (unsigned char)((cmap ? 0x80 : 0) | (interlace ? 0x40 : 0) | (colorRes - 1));
-    gwrite(p->fd, &b, 1);
+    buf[0] = 0x2c;
+    gwrite(p->fd, buf, 1);
+    EGifPutWord(left, p->fd);
+    EGifPutWord(top, p->fd);
+    EGifPutWord(width, p->fd);
+    EGifPutWord(height, p->fd);
+    buf[0] = (unsigned char)((cmap ? 0x80 : 0) | (interlace ? 0x40 : 0) | (colorRes - 1));
+    gwrite(p->fd, buf, 1);
     if (cmap) {
-        int n = 1 << (colorRes & 0x1f);
-        unsigned char* src = (unsigned char*)cmap;
-        for (int k = 0; k < n; k++) {
-            unsigned char c[3];
-            c[0] = src[0];
-            c[1] = src[1];
-            c[2] = src[2];
-            if (gwrite(p->fd, c, 3) == 0)
+        int count = 1 << colorRes;
+        const GifColor* color = (const GifColor*)cmap;
+        for (int i = 0; i < count; i++) {
+            buf[0] = color->Red;
+            buf[1] = color->Green;
+            buf[2] = color->Blue;
+            if (gwrite(p->fd, buf, 3) == 0)
                 return 0;
-            src += 3;
+            color++;
         }
     }
     if (g->ImageColorMap == 0 && g->SavedImageColorMap == 0)
@@ -519,118 +514,116 @@ int __cdecl EGifPutImageDesc(GifFileType* g, int left, int top, int width, int h
     return 1;
 }
 
-// @ 0x0084d8d0
-bool __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned char* srcPixels, int rowStride)
+static __forceinline int Min(int a, int b) { return b < a ? b : a; }
+static __forceinline int Max(int a, int b) { return a < b ? b : a; }
+#pragma pack(push, 1)
+struct GifGraphicControl {      // the data of the graphic control extension
+    unsigned char  flags;       // 0x00
+    unsigned short delay;       // 0x01
+    unsigned char  transparent; // 0x03
+};
+#pragma pack(pop)
+
+// Masks one row of pixels to the image's depth and compresses it; a length of 0 stands for the image's width.
+static __forceinline int EGifPutLine(GifFileType* g, unsigned char* line, int len)
 {
+    EGifPrivate* p = (EGifPrivate*)g->Private;
+    if ((p->FileState & 1) == 0)
+        return 0;
+    if (len == 0)
+        len = g->ImageWidth;
+    p->PixelCount -= len;
+    if (p->PixelCount < 0)
+        return 0;
+    unsigned char mask = p->Masks[p->BitsPerPixel];
+    for (int i = 0; i < len; i++)
+        line[i] &= mask;
+    return EGifCompressLine(g, line, len);
+}
+
+// @ 0x0084d8d0
+int __stdcall GIF_write(GIFWriteInfo* info, GIFImageDesc* desc, const unsigned char* pixels, int rowStride)
+{
+    int ok = 0;
     GIFWriteFile* wf = info->file;
-    GifFileType* g = wf->egif;
-    EGifPrivate* priv;
-    const unsigned char* pixels = srcPixels;
-    bool ok = false;
+    if (desc->bpp <= 8) {
+        GifFileType* g = wf->egif;
+        if (g != 0) {
+            unsigned char* line = (unsigned char*)galloc(desc->width);
+            if (line != 0) {
+                ok = 1;
 
-    if (desc->bpp > 8)
-        return false;
-    if (g == 0)
-        return false;
-    unsigned char* line = (unsigned char*)galloc((unsigned int)desc->width);
-    if (line == 0)
-        return false;
-    ok = true;
-    priv = (EGifPrivate*)g->Private;
+                if (info->frameIndex == -1) {
+                    GifColor palette[256];
+                    g->ImageTransparent = -1;
+                    gseek(info->fd, g->FramePos, 0);
+                    memset(palette, 0, sizeof(palette));
+                    for (int i = 0; i < desc->paletteCount; i++) {
+                        palette[i].Red = desc->palette[i].r;
+                        palette[i].Green = desc->palette[i].g;
+                        palette[i].Blue = desc->palette[i].b;
+                        if (desc->useTransparency && desc->palette[i].a < 0x40 && g->ImageTransparent < 0)
+                            g->ImageTransparent = i;
+                    }
+                    if (EGifPutScreenDesc(g, desc->width, desc->height, desc->colorRes, g->ImageTransparent < 0 ? 0 : g->ImageTransparent,
+                                          desc->colorRes, palette) == 0)
+                        ok = 0;
+                    wf->maxHeight = desc->height;
+                    wf->maxWidth = desc->width;
+                    g->FramePos = gtell(info->fd);
+                }
 
-    if (info->frameIndex == -1) {
-        priv->PixelCount = -1;
-        gseek(info->fd, g->FramePos, 0);
-        unsigned char pal[0x300];
-        memset(pal, 0, 0x300);
-        int n = desc->paletteCount;
-        unsigned char* pv = pal;
-        for (int k = 0; k < n; k++) {
-            const GIFColorBGRA& entry = desc->palette[k];
-            pv[0] = entry.r;
-            pv[1] = entry.g;
-            pv[2] = entry.b;
-            if (desc->useTransparency != 0 && entry.a < 0x40 && priv->PixelCount < 0)
-                priv->PixelCount = k;
-            pv += 3;
-        }
-        if (EGifPutScreenDesc(g, desc->width, desc->height,
-                              desc->colorRes,
-                              (priv->PixelCount < 0) ? 0 : priv->PixelCount,
-                              desc->colorRes, (const GifColor*)pal) == 0)
-            ok = false;
-        wf->maxHeight = desc->height;
-        wf->maxWidth = desc->width;
-        g->FramePos = gtell(info->fd);
-    }
+                gseek(info->fd, g->FramePos, 0);
+                int transparent = g->ImageTransparent;
+                float fps = desc->fps;
+                GifGraphicControl control;
+                int flags = (transparent >= 0) | 8;
+                int delay = 10;
+                if (fps != 0.0f) {
+                    delay = (int)(100.0f / fps + 0.5f);
+                    if (delay > 6000) {
+                        delay = 6000;
+                    } else {
+                        delay = Max(delay, 0);
+                        delay = Min(delay, 6000);
+                    }
+                }
+                if (transparent >= 0 || fps != 0.0f) {
+                    control.flags = (unsigned char)flags;
+                    control.delay = (unsigned short)delay;
+                    control.transparent = (unsigned char)transparent;
+                    if (EGifPutExtension(g, 0xf9, 4, &control) == 0)
+                        ok = 0;
+                }
+                if (desc->width > wf->maxWidth || desc->height > wf->maxHeight) {
+                    int pos = gtell(info->fd);
+                    void* fd = info->fd;
+                    if (EGifUpdateLSD(fd, wf->width, desc->width, desc->height, pos) == 0)
+                        ok = 0;
+                    wf->maxWidth = desc->width;
+                    wf->maxHeight = desc->height;
+                }
+                if (EGifPutImageDesc(g, desc->left, desc->top, desc->width, desc->height, 0, desc->colorRes, 0) == 0)
+                    ok = 0;
 
-    gseek(info->fd, g->FramePos, 0);
-    int transparent = priv->PixelCount;
-    float fdelay = desc->fps;
-    int delay = 10;
-    if (fdelay != 0.0f) {
-        delay = (int)(100.0f / fdelay + 0.5f);
-        if (delay >= 0x1771)
-            delay = 6000;
-        else if (delay < 0)
-            delay = 0;
-    }
-    if (transparent >= 0 || fdelay != 0.0f) {
-        unsigned char ext[4];
-        ext[0] = (unsigned char)delay;
-        ext[1] = (unsigned char)(delay >> 8);
-        ext[2] = (unsigned char)transparent;
-        ext[3] = (unsigned char)((int)(transparent >= 0) | 8);
-        if (EGifPutExtension(g, 0xf9, 4, ext) == 0)
-            ok = false;
-    }
-    if (wf->maxWidth < desc->width || wf->maxHeight < desc->height) {
-        int pos = gtell(info->fd);
-        if (EGifUpdateLSD(info->fd, pos, desc->height, pos) == 0)
-            ok = false;
-        wf->maxWidth = desc->width;
-        wf->maxHeight = desc->height;
-    }
-    if (EGifPutImageDesc(g, desc->left, desc->top,
-                         desc->width, desc->height, 0,
-                         desc->colorRes, 0) == 0)
-        ok = false;
-
-    int rows = 0;
-    while (rows < desc->height) {
-        if (!ok)
-            break;
-        int x = 0;
-        unsigned char* dst = line;
-        while (x < desc->width) {
-            unsigned char b = pixels[x];
-            if (desc->palette[b].a < 0x40 && transparent >= 0)
-                b = (unsigned char)transparent;
-            dst[x] = b;
-            x++;
-        }
-        if (((unsigned int)g->Private & 1) == 0) {
-            ok = false;
-        } else {
-            int len = desc->width;
-            if (len == 0)
-                len = g->ImageWidth;
-            priv->PixelCount -= len;
-            if (priv->PixelCount < 0) {
-                ok = false;
-            } else {
-                unsigned char mask = priv->Masks[priv->BitsPerPixel];
-                for (int m = 0; m < len; m++)
-                    line[m] &= mask;
-                if (EGifCompressLine(g, line, len) == 0)
-                    ok = false;
+                for (int y = 0; y < desc->height; y++) {
+                    if (!ok)
+                        break;
+                    for (int x = 0; x < desc->width; x++) {
+                        const unsigned char pixel = pixels[x];
+                        line[x] = pixel;
+                        if (desc->palette[pixel].a < 0x40 && g->ImageTransparent >= 0)
+                            line[x] = (unsigned char)g->ImageTransparent;
+                    }
+                    if (EGifPutLine(g, line, desc->width) == 0)
+                        ok = 0;
+                    pixels += rowStride;
+                }
+                gfree(line);
+                g->FramePos = gtell(info->fd);
+                info->frameIndex++;
             }
         }
-        pixels += rowStride;
-        rows++;
     }
-    gfree(line);
-    g->FramePos = gtell(info->fd);
-    info->frameIndex = info->frameIndex + 1;
     return ok;
 }

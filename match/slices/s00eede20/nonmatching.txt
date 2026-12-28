@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00eee530  525  quaternion + cross-product helper complete; equiv PASS 400/400 (100% cov); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; x87 fld/fstp copies emitted as SSE movss and the -0.0 sign mask is a local constant instead of the shared 0x13eb8b0 load

@@ -2235,88 +2235,107 @@ Elem8* Vec8::AllocCopy(unsigned n, Elem8* first, Elem8* last)
     return p;
 }
 
-// @ 0x006f5260
-void __fastcall FUN_006f5260(char* self, unsigned a2, int a3, unsigned a4, void** params)
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+// The buffer queries of the graphics system this function makes, at retail's slots.
+class GraphicsBufferQueries {
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual bool CurrentlyCapturingCubemap() const;                                    // +0x38
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual void v39(); virtual void v40(); virtual void v41();
+    virtual void GetBufferRectID(int index, SP::cRenderTargetRectID& rect, bool sync);  // +0xa8
+    virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50();
+    virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void GetCurrentCubemapFaceRectID(SP::cRenderTargetRectID& rect);           // +0xdc
+};
+static inline GraphicsBufferQueries* BufferQueries() { return (GraphicsBufferQueries*)SP::GraphicsSystem(); }
+struct BufferNode { unsigned short first; int second; BufferNode* mpNext; };
+struct BufferIter {
+    BufferNode* mpNode; BufferNode** mpBucket;
+    BufferIter() {}
+    BufferIter(BufferNode* node, BufferNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    BufferIter(BufferNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    BufferIter(const BufferIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator!=(const BufferIter& o) const { return mpNode != o.mpNode; }
+};
+struct BufferMap {   // hash_map<unsigned short, int>: render buffer to its rect
+    int mUnused00;
+    BufferNode** mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    BufferNode* DoFindNode(BufferNode* node, unsigned short key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    BufferIter find(const unsigned short& key);   // 0x00892970
+    BufferIter end() { return BufferIter(mpBucketArray + mnBucketCount); }
+};
+// The lookup of eastl::hash_map<uint16_t, int>, at 0x00892970 in retail; a template, so its body is visible to the callers.
+__declspec(noinline) BufferIter BufferMap::find(const unsigned short& key)
 {
-    void* raw = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* viewer;
-    if (raw == 0)
-        viewer = 0;
-    else
-        viewer = ((void* (__thiscall*)(void*))0x7c3f70)(raw);   // cViewer::cViewer
+    const unsigned bucket = key % mnBucketCount;
+    BufferNode* const node = DoFindNode(mpBucketArray[bucket], key);
+    return node ? BufferIter(node, mpBucketArray + bucket) : BufferIter(mpBucketArray + mnBucketCount);
+}
+struct cScreenFilter {
+    float mStrength;
+    int mField04;
+    unsigned short mSlot;                      // +0x08: the default rect, 0xffff = none
+    BufferMap mHash;                           // +0x0c
+    char mStorage1c[0x4c - 0x1c];
+    SP::cRenderTargetRectID* mRects;           // +0x4c
+    void Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers);   // 0x006f5260
+};
 
-    ((bool (__thiscall*)(void*, bool))0x7c4dd0)(viewer, false);  // cViewer::Init
-    ((bool (__thiscall*)(void*, void*, bool, bool))0x7c50b0)(viewer, *params, false, false); // Copy
+// @ 0x006f5260
+void cScreenFilter::Apply(unsigned __int64 source, unsigned char dest, SP::cViewer** viewers)
+{
+    SP::cViewer* viewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    viewer->Init(false);
+    viewer->Copy(*viewers, false, false);
 
-    int local1c = -1;
-    unsigned local18 = 0xffffffff;
-    unsigned char kind = (unsigned char)a4;
-
-    if (kind == 1) {
-        void* mgr = SP::GraphicsSystem();
-        if (((char (__thiscall*)(void*))Vt(mgr)[0x38 / 4])(mgr) != 0) {
-            void* mgr2 = SP::GraphicsSystem();
-            void* raster;
-            ((void (__thiscall*)(void*, void*))Vt(mgr2)[0xdc / 4])(mgr2, &raster);
-            ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &raster, true);
+    SP::cRenderTargetRectID rect;
+    if (dest == 1) {
+        if (BufferQueries()->CurrentlyCapturingCubemap()) {
+            BufferQueries()->GetCurrentCubemapFaceRectID(rect);
+            viewer->SetRenderTarget(rect, true);
         }
-    } else if ((unsigned char)(kind - 2) < 4) {
-        void* mgr = SP::GraphicsSystem();
-        ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr, kind - 2, &local1c, true);
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
+    } else if ((unsigned char)(dest - 2) <= 3) {
+        BufferQueries()->GetBufferRectID(dest - 2, rect, true);
+        viewer->SetRenderTarget(rect, true);
     } else {
-        unsigned k = (unsigned)a4 & 0xff;
-        void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-        unsigned nodeFirst = *(unsigned*)it;
-        unsigned bucketArr = *(unsigned*)(self + 4);
-        unsigned bucket = *(unsigned*)(self + 8);
-        if (nodeFirst != *(unsigned*)(bucketArr + bucket * 4)) {
-            unsigned row = *(unsigned*)(nodeFirst + 4);
-            int* arr = *(int**)(self + 0x4c);
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, arr + row * 2, true);
-        }
+        BufferIter it;
+        it = mHash.find(dest);
+        if (it != mHash.end())
+            viewer->SetRenderTarget(mRects[it.mpNode->second], true);
     }
-    ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);   // cViewer::Clear
+    viewer->Clear(SP::cViewer::kClearAll);
 
-    local18 = 0xffffffff;
-    local1c = -1;
-    bool skipSecond = false;
-    if (a2 == 0 && a3 == 0) {
-        if (*(unsigned short*)(self + 8) == 0xffff)
-            skipSecond = true;
-        else
-            ((void (__thiscall*)(void*, int*, bool))0x7c4be0)(viewer, &local1c, true);
+    rect = SP::cRenderTargetRectID();
+    if (source == 0) {
+        if (mSlot != 0xffff)
+            rect = mRects[mSlot];
+    } else if (source - 2 <= 3) {
+        BufferQueries()->GetBufferRectID((unsigned short)source - 2, rect, true);
     } else {
-        if ((a3 - 1 + (unsigned)(a2 > 1) == 0) && (a2 - 2 < 4)) {
-            void* mgr = SP::GraphicsSystem();
-            ((void (__thiscall*)(void*, int, void*, bool))Vt(mgr)[0xa8 / 4])(mgr,
-                (int)((unsigned short)a2) - 2, &local1c, true);
-            skipSecond = true;
-        } else {
-            unsigned k = a2 & 0xffff;
-            void* it = ((void* (__thiscall*)(void*, unsigned*))0x892970)(self + 0xc, &k);
-            unsigned nodeFirst = *(unsigned*)it;
-            unsigned bucketArr = *(unsigned*)(self + 4);
-            unsigned bucket = *(unsigned*)(self + 8);
-            if (nodeFirst == *(unsigned*)(bucketArr + bucket * 4))
-                skipSecond = true;
-            else {
-                unsigned row = *(unsigned*)(nodeFirst + 4);
-                local1c = *(int*)(*(int*)(self + 0x4c) + row * 8);
-                local18 = *(unsigned*)(*(int*)(self + 0x4c) + 4 + row * 8);
-            }
-        }
+        BufferIter it;
+        it = mHash.find((unsigned short)source);
+        if (it != mHash.end())
+            rect = mRects[it.mpNode->second];
     }
-    (void)skipSecond;
-    if (local1c != -1) {
-        ((void (__thiscall*)(void*, void*, bool))0x7c4be0)(viewer, &local1c, true);
-        ((void (__thiscall*)(void*, unsigned))0x7c3c50)(viewer, 7);
+    if (rect.mPageID != -1) {
+        viewer->SetRenderTarget(rect, true);
+        viewer->Clear(SP::cViewer::kClearAll);
     }
-    ((void (__thiscall*)(void*))0x7c3ba0)(viewer);
-    if (viewer != 0) {
-        ((void (__thiscall*)(void*))0x7c4000)(viewer);
-        ::operator delete[](viewer);
-    }
+    viewer->Shutdown();
+    delete viewer;
 }
 
 // @ 0x006f5f80

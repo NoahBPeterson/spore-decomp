@@ -9,4 +9,3 @@
 # uses an LTCG-style register ABI (ecx/esi/edi carry the first args instead of the stack)
 # and a different register allocation / loop layout.  Per-row difftest verdicts are given
 # where they were re-run.
-00f07fd0  726  complete; 5 callee-saved regs vs 4, loop/branch layout and FindWindowByID site differ; difftest UNSUPPORTED (unresolved Layout/Animator/wcscspn references)

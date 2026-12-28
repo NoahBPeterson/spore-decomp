@@ -26,13 +26,12 @@ FluidVector3 gInitialAcceleration;        // 0x016b39a8
 // ---- items of slice s00e4d920 end
 
 // ---- items of slice s00e4e8d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gKernelRadiusSquared = 1.0f;      // 0x015a7b94
+static float gKernelRadiusSquared = 1.0f;  // 0x015a7b94
 float g_16b39d0 = 0.0f;             // 0x016b39d0
 void  FUN_00e4dde0(void* a, void* b, int n);            // 0x00e4dde0
-namespace SP { void sFluidUpdate(int p); }              // 0x00e4e8d0
+namespace SP { void sFluidUpdate(cSPFluidParticles* fluid); }  // 0x00e4e8d0
 void  FUN_00e4def0(void* p);                            // 0x00e4def0
 namespace SP { void sUpdateParticle(cSPFluidParticles* fluid, int particle); }             // 0x00e4e660
-int   SP_sPartitionGetNeighbors(int* a, int* b);        // 0x00e4e340
 // ---- items of slice s00e4e8d0 end
 
 struct il2c_so3_s00e4dbc0 { int m0; int m1; int m2; };
@@ -567,53 +566,39 @@ void sUpdateParticle(cSPFluidParticles* fluid, int particle)
 
 // @ 0x00e4e8d0
 namespace SP {
-void sFluidUpdate(int param_1)
+static const float kPressurePerDensity = 0.5f;  // 0x01471064
+static const float kOne = 1.0f;                 // 0x01485720
+
+// Sums every particle's density over the neighbouring cells, derives its pressure and keeps the inverse density,
+// then accumulates the forces on every particle.
+void sFluidUpdate(cSPFluidParticles* fluid)
 {
-    char* dst = (char*)(param_1 + 0x15f94);
-    memset(dst, 0, 6000);
-    float* pf = (float*)(param_1 + 4);
-    int outer = 0x5dc;
-    do {
-        int nb[9], counts[9];
-        int cnt = SP_sPartitionGetNeighbors(nb, counts);
-        float radius = gKernelRadiusSquared;
-        for (int j = 0; j < cnt; ++j) {
-            int k = counts[j];
-            int done = 0;
-            if (k > 3) {
-                float* a = (float*)(nb[j] + 8);
-                float* b = (float*)(nb[j] + 0x28);
-                int groups = ((unsigned)(k - 4) >> 2) + 1;
-                done = groups * 4;
-                for (int g = 0; g < groups; ++g) {
-                    for (int t = 0; t < 4; ++t) {
-                        float* pa = a + t * 0x20 / 4;
-                        float dx = pf[0] - pa[-2], dy = pf[1] - pa[-1], dz = pf[2] - pa[0];
-                        float d = dx*dx + dy*dy + dz*dz;
-                        if (d <= radius) { float e = radius - d; *(float*)dst += e*e*e; }
-                    }
-                    a += 0x20; b += 0x20;
-                }
-            }
-            if (done < k) {
-                float* q = (float*)(nb[j] + done * 0x20);
-                for (int t = done; t < k; ++t) {
-                    float dx = pf[0] - q[0], dy = pf[1] - q[1], dz = pf[2] - q[2];
-                    float d = dx*dx + dy*dy + dz*dz;
-                    if (d <= radius) { float e = radius - d; *(float*)dst += e*e*e; }
-                    q += 8;
-                }
+    memset(fluid->density, 0, sizeof(fluid->density));
+    for (int particle = 0; particle < 1500; ++particle) {
+        cSPVector3& position = fluid->position[particle];
+        float& density = fluid->density[particle];
+        FluidPartEntryLocal* entries[9];
+        int counts[9];
+        const int numCells = sPartitionGetNeighbors((FluidPartGridLocal*)&fluid->partition, &position.x, entries, counts);
+        for (int cell = 0; cell < numCells; ++cell) {
+            for (int i = 0; i < counts[cell]; ++i) {
+                const FluidVec3Local& otherPosition = entries[cell][i].mA;
+                const float dx = position.x - otherPosition.x;
+                const float dy = position.y - otherPosition.y;
+                const float dz = position.z - otherPosition.z;
+                const float distanceSquared = dx * dx + dy * dy + dz * dz;
+                if (distanceSquared > gKernelRadiusSquared)
+                    continue;
+                const float falloff = gKernelRadiusSquared - distanceSquared;
+                density += falloff * falloff * falloff;
             }
         }
-        float v = *(float*)dst * g_16b39d0;
-        *(float*)dst = v;
-        ((float*)dst)[0x5dc] = v * 0.5f;
-        *(float*)dst = 1.0f / (*(float*)dst + 1.5258789e-05f);
-        dst += 4;
-        pf += 3;
-        --outer;
-    } while (outer != 0);
-    for (int i = 0; i < 0x5dc; ++i) SP::sUpdateParticle((cSPFluidParticles*)param_1, i);
+        fluid->density[particle] *= g_16b39d0;
+        fluid->pressure[particle] = fluid->density[particle] * kPressurePerDensity;
+        fluid->density[particle] = kOne / (fluid->density[particle] + kCellRadiusEpsilon);
+    }
+    for (int particle = 0; particle < 1500; ++particle)
+        sUpdateParticle(fluid, particle);
 }
 }  // namespace SP
 
@@ -634,7 +619,7 @@ extern "C" void FluidParticlesUpdate(cSPFluidParticles * p, float a2) throw(...)
 {
     FUN_00e4dde0((const FluidVec3Local*)p->position, (FluidPartGridLocal*)&p->partition,
                  (const FluidVec3Local*)p->velocity, p->density, 0x5dc);
-    sFluidUpdate((int)p);
+    sFluidUpdate(p);
     FUN_00e4def0((FluidPartGridLocal*)&p->partition, p->cellDensity,
                  (FluidVec3Local*)p->cellVelocity, p->cellVelMagnitude);
 }

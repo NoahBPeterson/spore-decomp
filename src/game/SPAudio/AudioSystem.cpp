@@ -32,6 +32,7 @@ extern "C" char g_1452970[];
 #include <intrin.h>
 #include "EA/Audio/ISystem.h"
 #include "EA/Stopwatch.h"
+#include "EA/LimitStopwatch.h"
 #include "EA/Audio/System.h"
 #include "EA/Audio/VoiceContainer.h"
 #include <math.h>
@@ -3345,7 +3346,7 @@ class AudioSystem_s00a2_5c40 {
     uint8_t  pad_355[0x4f];          // 0x355..0x3a4
     XF_s00a2_5c40       mQueue_3a4;             // 0x3a4
     uint8_t  pad_3a5[0x4f];          // 0x3a5..0x3f4
-    uint8_t  mbX_3f4;                // 0x3f4
+    volatile bool mbX_3f4;           // 0x3f4
     volatile bool mbX_3f5;           // 0x3f5
     uint8_t  pad_3f6[0x6];           // 0x3f6..0x3fc
     uint8_t  mbX_3fc;                // 0x3fc
@@ -7568,46 +7569,91 @@ bool AudioSys::GetFloat(unsigned k1, unsigned k2, float* out)
     return false;
 }
 
+// A primitive as the audio system updates it on the main thread (EA::Audio::IPrimitive without the development build's Name).
+struct ProxyPrimitive_00a25c40 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot02();
+    virtual void* AsInterface(uint iid);
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual uint Id();                          // +0x18
+    virtual float Value();                      // +0x1c
+    virtual bool IsDirty(int channel);          // +0x20
+    virtual void SetDirty(uint tick);           // +0x24
+    virtual void Update(float dt, uint tick);   // +0x28
+};
+// The hash map of the primitives the main thread updates, by id (eastl::fixed_hash_map).
+struct PrimitiveProxyMap_00a25c40 {
+    struct node_type { uint mKey; ProxyPrimitive_00a25c40* mpValue; node_type* mpNext; };
+    struct iterator {
+        node_type*  mpNode;
+        node_type** mpBucket;
+        explicit iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    };
+    int         mFunctors;
+    node_type** mpBucketArray;
+    uint        mnBucketCount;
+    __declspec(noinline) iterator begin()   // retail merged it with the same code at 0x00594410
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode) i.increment_bucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+};
+inline bool IsTimeUp(const EA::LimitStopwatch& timer)
+{
+    __int64 now;
+    QueryPerformanceCounter(&now);
+    return (__int64)(timer.mnEndTime - now) < 0;
+}
+
 // @ 0x00a25c40
 void AudioSystem_s00a2_5c40::Update(float dt)
 {
     if (mQueue_304.FUN_00a0f980() && mbX_3f5) {
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
-        mbX_3f5 = 0;
-        mQueue_304.FUN_00a0fee0(&mQueue_354);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
+        {
+            MutexGuard lock((Mutex_s00a2_4e10*)mMutex, g_lockName);
+            mbX_3f5 = 0;
+            mQueue_304.FUN_00a0fee0(&mQueue_354);
+        }
         mQueue_304.FUN_00a0fdc0();
     }
     if (!mQueue_304.FUN_00a0f980()) {
-        uint limit = *(uint*)&mpX_208;   // stopwatch time limit source
-        (void)limit;
-        // the original builds a scoped EA::LimitStopwatch here; the observable
-        // behaviour is the loop below.
-        uint it = 0;
+        uint count = 0;
+        EA::LimitStopwatch timer(EA::Stopwatch::kUnitsMicroseconds, (uint)mpX_208, true);
         for (;;) {
-            ++it;
-            if ((it & 3) == 0) {
-                // timing poll (no observable result beyond loop control)
-            }
+            ++count;
+            if ((count & 3) == 0 && IsTimeUp(timer)) break;
             if (!mQueue_304.FUN_00a0f9a0()) break;
-            void* vt = mpVtbl;
-            void* arg = (void*)&mRing_1366d4;   // placeholder for the queue token
-            (void)arg;
-            ((void(__thiscall*)(void*, void*))((void**)(*(void**)vt))[0x12c / 4])(this, arg);
+            ((EA::Audio::System*)this)->DoCommandMainThread(*(EA::Audio::Command*)((Q0fd_s0098_92e0*)&mQueue_304)->GetArg());
         }
         if (mQueue_304.FUN_00a0f990() == 0)
             mQueue_304.FUN_00a0fdd0();
     }
     ++mX_15b6b4;
     if (!mQueue_214.FUN_00a0f980() && !mbX_3f4) {
-        uint it[2] = {0, 0};
-        uint key = (uint)(size_t)this;
-        mMap_13f4.find(it, &key);
-        (void)it;
-        ((Mutex_s00a2_5c40*)mMutex)->Lock(0x1452970);
+        PrimitiveProxyMap_00a25c40& map = *(PrimitiveProxyMap_00a25c40*)&mMap_13f4;
+        for (PrimitiveProxyMap_00a25c40::iterator it = map.begin(), itEnd = map.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+            ProxyPrimitive_00a25c40* const primitive = it.mpNode->mpValue;
+            primitive->Update(dt, mX_15b6b4);
+            primitive->Id();
+            if (primitive->IsDirty(0)) {
+                primitive->SetDirty(mX_15b6b4);
+                EA::Audio::ISystem* const system = (EA::Audio::ISystem*)this;
+                system->CommandStart(0x3991984);
+                system->CommandAddUint32(0x3475385, primitive->Id());
+                system->CommandAddFloat(0x34753aa, primitive->Value());
+                system->CommandEnd();
+            }
+        }
+        MutexGuard lock((Mutex_s00a2_4e10*)mMutex, g_lockName);
         mbX_3f4 = 1;
         mQueue_264.FUN_00a0fee0(&mQueue_214);
-        ((Mutex_s00a2_5c40*)mMutex)->Unlock();
     }
 }
 

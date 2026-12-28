@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_processFrame@core@audio@rw@@YAXPAXPAUMp3Player@123@@Z  01130e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

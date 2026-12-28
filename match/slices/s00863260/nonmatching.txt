@@ -1,4 +1,2 @@
 # va  diff-bytes  reason   [equivalence verdict]
-00863b10 100 FUN_00863b10: complete; original uses EAX=src, ESI=dst (non-C register ABI) [equiv UNSUPPORTED: reads eax at entry]
-00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]
 00863d50 228 FUN_00863d50: complete; COM marker reader, direct src[3] callbacks and ECX-preserving skip_input_data shim [equiv PASS: 441/600]

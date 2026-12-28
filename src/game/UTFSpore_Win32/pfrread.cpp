@@ -373,7 +373,6 @@ struct DecState_s008b1ed0;
 static bool DecodeBitmapRuns(DecState_s008b1ed0* run);                                   // 0x008b1ed0
 extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint16* outH, int reserved); // 0x008b4cc0
 
-static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
 static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
@@ -2565,92 +2564,79 @@ extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint
 }
 
 // @ 0x008b4f00
-extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
+static __declspec(noinline) void BuildPFRMetricsEtc(PFRClass* o)
 {
     int16 asc, desc, gap, adv;
 
     o->maxPointCount = 0;
     o->ascent = 0x7fff;
-    o->descent = (int16)0xffff8001;
+    o->descent = -0x7fff;
     o->lineGap = 0x7fff;
 
-    if (ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 2, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0 &&
-        ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 7, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0) {
-        // both records fetched: keep the initial values
-    } else {
+    int err = ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 2, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch);
+    if (err)
+        err = ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 7, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch);
+    if (!err) {
         o->ascent = asc;
-        o->descent = -(int)desc;
+        o->descent = -desc;
         o->lineGap = gap;
         o->advanceWidthMax = adv;
     }
 
     o->italicAngle = o->fontMatrix[2];
 
-    {
-        uint16 i = 0;
-        if ((int16)o->NumCharStrings > 0) {
-            do {
-                int16* p = static_cast<PFRHmtx*>(o->hmtx)->widths;
-                p[i] = 0;
-                i = (uint16)(i + 1);
-            } while ((int)i < (int)(int16)o->NumCharStrings);
-        }
-    }
+    for (uint16 i = 0; i < o->NumCharStrings; i++)
+        static_cast<PFRHmtx*>(o->hmtx)->widths[i] = 0;
 
     if (o->ascent == 0x7fff) {
-        int16 found = 0;
-        BSearchCTbl(o, 0x66, &found);
-        g_foundKey = found;
-        o->glyphExists = (uint16)g_foundKey & 0xff;
-        if (found != 0) {
-            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, (uint16)g_foundKey, &asc, reinterpret_cast<uint16*>(&desc), 0));
+        int16 foundA = 0;
+        o->glyphExists = BSearchCTbl(o, 0x66, &foundA);
+        if ((uint16)foundA > 0) {
+            int16 w; uint16 h;
+            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, foundA, &w, &h, 0));
             if (g != 0) {
-                int16* py = g->ooy;
-                int16 mx = py[0];
-                for (int i = 1; i < g->pointCount; i++) {
-                    if (mx < py[i])
-                        mx = py[i];
+                int n = g->pointCount;
+                int16* y = g->ooy;
+                int16 best = y[0];
+                for (int i = 1; i < n; i++) {
+                    if (y[i] > best)
+                        best = y[i];
                 }
-                o->ascent = mx;
+                o->ascent = best;
                 Delete_GlyphClass(g);
             }
         }
     }
 
-    if (o->descent == (int16)0xffff8001) {
-        int16 found = 0;
-        BSearchCTbl(o, 0x67, &found);
-        g_foundKey = found;
-        o->glyphExists = (uint16)g_foundKey & 0xff;
-        if (found != 0) {
-            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, (uint16)g_foundKey, &asc, reinterpret_cast<uint16*>(&desc), 0));
+    if (o->descent == -0x7fff) {
+        int16 foundB = 0;
+        o->glyphExists = BSearchCTbl(o, 0x67, &foundB);
+        if ((uint16)foundB > 0) {
+            int16 w; uint16 h;
+            GlyphClass* g = reinterpret_cast<GlyphClass*>(tsi_PFRGetGlyphByIndex(o, foundB, &w, &h, 0));
             if (g != 0) {
-                int16* py = g->ooy;
-                int16 mn = py[0];
-                for (int i = 1; i < g->pointCount; i++) {
-                    if (py[i] < mn)
-                        mn = py[i];
+                int n = g->pointCount;
+                int16* y = g->ooy;
+                int16 best = y[0];
+                for (int i = 1; i < n; i++) {
+                    if (y[i] < best)
+                        best = y[i];
                 }
-                o->descent = mn;
+                o->descent = best;
                 Delete_GlyphClass(g);
             }
         }
     }
 
     o->maxPointCount = 0x20;
-    if (o->ascent == 0x7fff) {
-        int t = (int)(uint16)o->upem * 3;
-        o->ascent = (t + ((uint32)t >> 31 & 3)) >> 2;
-    }
-    if (o->descent == (int16)0xffff8001) {
-        int w = (int)(uint16)o->upem;
-        o->descent = -(w + ((uint32)w >> 31 & 3)) >> 2;
-    }
+    if (o->ascent == 0x7fff)
+        o->ascent = o->upem * 3 / 4;
+    if (o->descent == -0x7fff)
+        o->descent = -(o->upem / 4);
     if (o->lineGap == 0x7fff)
-        o->lineGap = ((uint16)o->upem - o->ascent) + o->descent;
+        o->lineGap = o->upem - o->ascent + o->descent;
     if (o->lineGap < 0)
         o->lineGap = 0;
-    return 0;
 }
 
 // Declarations used by tsi_NewPFRClass (0x008b5190).

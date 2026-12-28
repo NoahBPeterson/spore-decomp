@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004809c0  711  complete; /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (327 valid inputs, 100.0% coverage). Frame/locals differ (0xfc vs 0x1d4) and the first alignment dot is a call here but inlined in the original.
