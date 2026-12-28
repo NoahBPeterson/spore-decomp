@@ -226,6 +226,7 @@ virtual void v18();
 };
 struct String {
     char* b; char* e; char* c;
+    unsigned int mAllocator;
     String() { char* empty = (char*)gEmptyString16; b = empty; e = empty; c = empty + 1; }
     __forceinline String(const char* p) {
         b = 0; e = 0; c = 0;
@@ -1759,12 +1760,15 @@ Iter RelTree::InsertHint(Iter hint, const RelValue* value, TrueTag tag)
     return r.it;
 }
 
+static __forceinline bool HasRel(RelBook* book, uint32_t a, uint32_t b) { const bool has = book->FindRel(book->A1ab0(a, b), a, b) != 0; return has; }
+static __forceinline bool IsSame_00d01bb0(uint32_t a, uint32_t b) { const bool same = a == b; return same; }
+
 // @ 0x00d01bb0
 String RelBook::A1bb0(uint32_t a, uint32_t b)
 {
-    String result;
     cGameNounManager* nm = (cGameNounManager*)SP::NounManager();
-    bool same = (a == b);
+    const bool same = IsSame_00d01bb0(a, b);
+    String result;
     if (same) {
         String name = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
         RelData* d = FindRel(A1ab0(a, b), a, b);
@@ -1772,18 +1776,17 @@ String RelBook::A1bb0(uint32_t a, uint32_t b)
             StrSprintf((BasicString8*)&result, "%s 0x%08x -> self = %.1f", name.b, a, (double)d->value);
         else
             StrSprintf((BasicString8*)&result, "%s 0x%08x -> self = none", name.b, a);
-        return result;
+    } else {
+        NormalizePair(&a, &b);
+        String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
+        String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
+        String val;
+        if (HasRel(this, a, b))
+            StrSprintf((BasicString8*)&val, "%.1f", (double)GetRel(a, b, 1));
+        else
+            ((BasicString*)&val)->assign("none", "none" + 4);
+        StrSprintf((BasicString8*)&result, "%s 0x%08x -> %s 0x%08x = %s", nameA.b, a, nameB.b, b, val.b);
     }
-    NormalizePair(&a, &b);
-    String nameA = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(a)));
-    String nameB = nm->UpdateDebugUI(((void*)((::FeedbackMgr*)nm)->ClassifyById(b)));
-    String val;
-    bool has = FindRel(A1ab0(a, b), a, b) != 0;
-    if (has)
-        StrSprintf((BasicString8*)&val, "%.1f", (double)GetRel(a, b, 1));
-    else
-        ((BasicString*)&val)->assign("none", "none" + 4);
-    StrSprintf((BasicString8*)&result, "%s 0x%08x -> %s 0x%08x = %s", nameA.b, a, nameB.b, b, val.b);
     return result;
 }
 

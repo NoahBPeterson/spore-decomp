@@ -4286,7 +4286,7 @@ struct Buf178 {
     Buf178& operator=(const Buf178& o) { sub_dfb720(&o); return *this; }
 };
 struct Blob23c {
-    u8 raw[0x19b8];
+    u8 raw[0x29b8];
     __forceinline int* sub_dff650(const Blob23c* src);
     Blob23c& operator=(const Blob23c& o) { sub_dff650(&o); return *this; }
 };
@@ -26546,81 +26546,122 @@ PropBaseA22& PropBaseA22::sub_dffa30(const PropBaseA22& x)
     return *this;
 }
 
+struct EditedResource {                                     // EA::ResourceMan::IResource
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08();
+    virtual void* AsInterface(u32 id);                      // +0x0c
+};
+struct EditedResourceRef {                                  // EA::AutoRefCount
+    EditedResource* mpObject;
+    EditedResourceRef() : mpObject(0) {}
+    ~EditedResourceRef() { if (mpObject) mpObject->Release(); }
+    EditedResource** AsPPTypeParam()
+    {
+        if (mpObject) {
+            EditedResource* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    EditedResource* operator->() const { return mpObject; }
+    operator EditedResource*() const { return mpObject; }
+};
+struct EditedResourceManager {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, EditedResource** ppResource, u32, u32, u32, u32);   // +0x0c
+};
+struct EditedNameRef {                                      // EA::AutoRefCount of the resource's name object
+    EditedResource* mpObject;
+    EditedNameRef(EditedResource* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~EditedNameRef() { if (mpObject) mpObject->Release(); }
+    operator EditedResource*() const { return mpObject; }
+    ::EditorObject* operator->() const { return (::EditorObject*)mpObject; }
+};
+struct __declspec(align(8)) EditedAsset : PropBaseA22 {
+    EditedAsset() { sub_f2e7d0(); }
+    ~EditedAsset() { ((cUISpaceRes*)this)->Destroy(); }
+};
+struct EditedAssetEntry { u32 mWords[14]; };                // EditorEntry, copied as words
+struct EditedName {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    __forceinline void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+};
+struct EditorWindow {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c();
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44();
+    virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c();
+    virtual void Slot60(); virtual void Slot64(); virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74();
+    virtual void Slot78();
+    virtual void SetFlag(int flag, u8 on);                  // +0x7c
+    virtual void SetCaption(int text);                      // +0x80
+};
+
+// Reloads the edited asset: its name, its entries, its picture and its caption.
 // @ 0x00dffda0
 void cEditorModeUI_s00df_f790::sub_dffda0()
 {
-    void* local = 0;
-    void* rm = SP::ResourceManager();
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
-    char ok = ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-               (*(void***)rm)[3])(rm, (int*)&keyA, &local, 0, 0, 0, 0);
-    if (ok) {
-        PropBaseA22 tmp;
-        tmp.sub_f2e7d0();
-        tmp.sub_dffa30(*(const PropBaseA22*)local);
-        tmp.sub_f2b3d0();
-        ((cRecordMap*)(*(int*)0x16a1344 + 0x3c))->FUN_00de9dc0((int*)&keyA);
-        if (tmp.f175 == 0) {
-            keyC.mInstance = 0; keyC.mType = 0; keyC.mGroup = 0;
-            b7c = 1;
-            if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
-            b7f = 1;
-        } else {
-            b7c = 0;
-            b7f = 0;
-            if (wstr.b != wstr.e) { *(u16*)wstr.b = 0; wstr.e = wstr.b; }
-            keyC.mInstance = tmp.blk130[0];
-            keyC.mType = tmp.blk130[1];
-            keyC.mGroup = tmp.blk130[2];
+    EditedResourceRef resource;
+    if (((EditedResourceManager*)SP::ResourceManager())->GetResource(keyA, resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        EditedAsset asset;
+        asset.sub_dffa30(*(const PropBaseA22*)(EditedResource*)resource);
+        asset.sub_f2b3d0();
+        ((cRecordMap*)&kGUI_PanelIDs_s00df_9650->mMap3C)->FUN_00de9dc0(&keyA);
+        if (asset.f175) {
+            b7c = false;
+            b7f = false;
+            ((EditedName&)wstr).clear();
+            keyC = *(const EA::ResourceMan::Key*)asset.blk130;
             if (!f00eed920((int)&keyC, (int)&wstr)) {
-                void* prof = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(keyC);
-                if (prof) ((Species*)prof)->sub_4da330(&wstr);
+                Species* profile = (Species*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(keyC);
+                if (profile)
+                    profile->sub_4da330(&wstr);
             }
+        } else {
+            b7c = true;
+            keyC = EA::ResourceMan::Key(0, 0, 0);
+            ((EditedName&)wstr).clear();
+            b7f = true;
         }
         ((GGUI*)this)->FUN_00df98f0();
-        int n = (int)(((char*)tmp.b178.end - (char*)tmp.b178.begin) / 0x38);
-        b7d = (n != 0);
-        count = n;
-        if (n > 0) {
-            u32* dst = (u32*)entries;
-            u32* src = (u32*)tmp.b178.begin;
-            for (int i = 0; i < n; i++)
-                for (int w = 0; w < 14; w++)
-                    dst[i * 14 + w] = src[i * 14 + w];
+        const u32 entryCount = (u32)((EditedAssetEntry*)asset.b178.end - (EditedAssetEntry*)asset.b178.begin);
+        b7d = entryCount != 0;
+        count = entryCount;
+        for (u32 i = 0; i < (u32)count; ++i)
+            ((EditedAssetEntry*)entries)[i] = ((EditedAssetEntry*)asset.b178.begin)[i];
+
+        EA::ResourceMan::Key image;
+        image = keyA;
+        image.mType = 0x2f7d0004;
+        EditorWindow* picture = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7ca3288, 1);
+        if (picture) {
+            picture->SetFlag(1, true);
+            sub_de3f00(picture, &image, 0);
         }
-        void* w1 = ((cSPUILayout*)&layout)->FindWindowByID(0x7ca3288, 1);
-        if (w1) {
-            ((void (__thiscall*)(void*, int, int))(*(void***)w1)[0x7c / 4])(w1, 1, 1);
-            int k4[4];
-            k4[0] = keyA.mInstance; k4[1] = 0x2f7d0004; k4[2] = keyA.mGroup; k4[3] = 0;
-            sub_de3f00(w1, k4, 0);
-        }
-        void* w2 = ((cSPUILayout*)&layout)->FindWindowByID(0x7ccdc3b, 1);
-        if (w2) {
-            int k2[3];
-            k2[0] = keyA.mInstance; k2[1] = 0x30bdee3; k2[2] = keyA.mGroup;
-            void* h = 0;
-            void* rm2 = SP::ResourceManager();
-            ((char (__thiscall*)(void*, void*, void**, int, int, int, int))
-             (*(void***)rm2)[3])(rm2, k2, &h, 0, 0, 0, 0);
-            if (h) {
-                void* item = ((void* (__thiscall*)(void*, int))(*(void***)h)[3])(h, 0x30bdee3);
-                if (item) {
-                    ((void (__thiscall*)(void*))(*(void***)item)[0])(item);
-                    void* nm = ((void*)((::EditorObject*)item)->GetField78());
-                    ((void (__thiscall*)(void*, void*))(*(void***)w2)[0x80 / 4])(w2, nm);
-                    ((void (__thiscall*)(void*))(*(void***)item)[1])(item);
-                }
-                releaseHandle(h);
+        EditorWindow* text = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7ccdc3b, 1);
+        if (text) {
+            EA::ResourceMan::Key nameKey(keyA.mInstance, 0x30bdee3, keyA.mGroup);
+            EditedResourceRef nameResource;
+            ((EditedResourceManager*)SP::ResourceManager())->GetResource(nameKey, nameResource.AsPPTypeParam(), 0, 0, 0, 0);
+            if (nameResource) {
+                EditedNameRef caption((EditedResource*)nameResource->AsInterface(0x30bdee3));
+                if (caption)
+                    text->SetCaption(caption->GetField78());
             }
         }
-        void* w3 = ((cSPUILayout*)&layout)->FindWindowByID(0x7e0bb68, 1);
-        if (w3) {
-            ((void (__thiscall*)(void*, int, int))(*(void***)w3)[0x7c / 4])(w3, 1, b7f);
-        }
-        ((cUISpaceRes*)&tmp)->Destroy();
+        EditorWindow* named = (EditorWindow*)((cSPUILayout*)&layout)->FindWindowByID(0x7e0bb68, 1);
+        if (named)
+            named->SetFlag(1, b7f);
     }
-    if (local) { void* t = local; local = 0; releaseHandle(t); }
 }
 
 // ---- byte-exact lifted version of 0x00dffa30 (from match/slices/s00dffa30) ----

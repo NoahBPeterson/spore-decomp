@@ -9,6 +9,7 @@ extern "C" char g_13f2150[];
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
+#include "eastl/string_trim_callees.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
 
@@ -358,6 +359,7 @@ public:
     bool ConvertAndWriteStream(void* a, int n);                 // 0x00933700
     int  ReadEntryRaw(void* a, void* b, wchar_t* dst, int maxn); // 0x00933850
     int  ReadEntry(void* a, void* b, WideStr* c);               // 0x009338e0
+    int  ReadEntryString(const wchar_t* pSection, const wchar_t* pKey, WideStr* pValue); // 0x00933ef0
     bool GetFileLine8To8(WideStr* out);                         // 0x00933b70
     bool GetFileLine16To16(WideStr* out);                       // 0x00933c80
     bool SectionExists(wchar_t* name);                          // 0x009341b0
@@ -1171,22 +1173,6 @@ RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairP
     return InsertIterator((node_type*)t1020);
 }
 
-// @ 0x00933ef0
-int IniFile_ReadEntry(IniFileImpl* self, WideStr* key, WideStr* out)
-{
-    if (self->mpStream == 0 || key == 0 || key->mpBegin == 0 || *key->mpBegin == 0) return -1;
-    if (out == 0 || out->mpBegin == 0 || *out->mpBegin == 0) return -1;
-    if (!self->mbReadEntryCacheReady) {
-        char c = static_cast<char>(reinterpret_cast<int(__fastcall*)(void*, int)>(self->V(0x50))(self, 1));
-        if (c == 0) {
-            if (!self->mbLeaveFileOpen) self->Close();
-            return -1;
-        }
-    }
-    self->Close();
-    return -1;
-}
-
 // @ 0x009341b0
 bool IniFileImpl::SectionExists(wchar_t* name)
 {
@@ -1518,11 +1504,95 @@ void PosMap::DoNukeSubtree(MapNode* node)
 
 // Helpers for IniFileImpl::WriteEntry (EA::IO wide-string helpers, 0x0041e050 etc.).
 extern "C" bool WStr_Equal(const WideStr& a, const WideStr& b);              // 0x0087d9a0
-extern "C" void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n); // 0x006ab800
+struct WideStrRange { void FUN_006ab800(const WideStr& src, unsigned pos, unsigned n); };   // 0x006ab800
 
-extern "C" void WString_ltrim(WideStr* s);                                   // 0x00554170
-extern "C" void WString_rtrim(WideStr* s);                                   // 0x005541e0
-extern "C" void WString_trim(WideStr* s);                                    // 0x0057eda0
+inline void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n) { reinterpret_cast<WideStrRange*>(s)->FUN_006ab800(src, pos, n); }
+inline void WString_ltrim(WideStr* s) { reinterpret_cast<eastl::basic_string_s554170<wchar_t>*>(s)->ltrim(); }
+inline void WString_trim(WideStr* s) { reinterpret_cast<eastl::basic_string_s0057_e480<wchar_t, eastl::allocator_s0057_e480>*>(s)->trim(); }
+inline void WString_rtrim(WideStr* s) { reinterpret_cast<eastl::basic_string_s554170<wchar_t>*>(s)->rtrim(); }
+// The string's constructor is a template instance this file has as well (0x0041df50): with its body in view the
+// compiler knows that the allocator's address is not kept.
+namespace port_0041df50 {
+struct KeyStr : WideStr {
+    KeyStr(const wchar_t* p, const Alloc& a);
+};
+__declspec(noinline) KeyStr::KeyStr(const wchar_t* p, const Alloc&)
+{
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    const wchar_t* pEnd = p;
+    while (*pEnd)
+        ++pEnd;
+    RangeInitialize(p, pEnd);
+}
+}
+
+// Reads the value of a key in a section, both compared in lower case. Returns its length, or -1 when it is not there.
+// @ 0x00933ef0
+int IniFileImpl::ReadEntryString(const wchar_t* pSection, const wchar_t* pKey, WideStr* pValue)
+{
+    if (mpStream && pSection && pSection[0] && pKey && pKey[0]) {
+        if (!mbReadEntryCacheReady && !CacheSections(1)) {
+            if (!mbLeaveFileOpen)
+                Close();
+            return -1;
+        }
+
+        Alloc alloc;
+        port_0041df50::KeyStr sSection(pSection, alloc);
+        sSection.MakeLower();
+        port_0041df50::KeyStr sKey(pKey, alloc);
+        sKey.MakeLower();
+
+        MapIter it = mSectionPositionMap.find(sSection);
+        if (reinterpret_cast<char*>(it.p) == reinterpret_cast<char*>(&mSectionPositionMap.mpAnchorSelf)) {
+            if (!mbLeaveFileOpen)
+                Close();
+            return -1;
+        }
+        if (!mpStream->SetPosition(it.p->mValue, static_cast<EA::IO::PositionType>(0))) {
+            if (!mbLeaveFileOpen)
+                Close();
+            return -1;
+        }
+
+        WideStr sLhs;
+        WideStr sLine;
+        if (GetFileLine(&sLine)) {                              // the section's own line
+            while (GetFileLine(&sLine)) {
+                WString_ltrim(&sLine);
+                if (static_cast<unsigned>(sLine.mpEnd - sLine.mpBegin) != 0 && sLine.mpBegin[0] != L';') {
+                    if (sLine.mpBegin[0] == L'[') {             // the next section
+                        if (sLine.mpBegin != sLine.mpEnd) {
+                            *sLine.mpBegin = 0;
+                            sLine.mpEnd = sLine.mpBegin;
+                        }
+                        break;
+                    }
+                    const unsigned pos = reinterpret_cast<WString16*>(&sLine)->find(L'=', 0);
+                    if (pos != static_cast<unsigned>(-1)) {
+                        WString_append(&sLhs, sLine, 0, pos);
+                        WString_rtrim(&sLhs);
+                        sLhs.MakeLower();
+                        if (WStr_Equal(sLhs, sKey)) {
+                            reinterpret_cast<WStr6*>(&sLine)->Erase(0, pos + 1);
+                            WString_trim(&sLine);
+                            pValue->assign(sLine);
+                            if (!mbLeaveFileOpen)
+                                Close();
+                            return static_cast<int>(sLine.mpEnd - sLine.mpBegin);
+                        }
+                    }
+                }
+            }
+        }
+        if (!mbLeaveFileOpen)
+            Close();
+    }
+    return -1;
+}
+
 // @ 0x009344b0
 bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue)
 {

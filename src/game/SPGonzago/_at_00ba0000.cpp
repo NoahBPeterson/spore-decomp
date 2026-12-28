@@ -69,6 +69,7 @@ using eastl::rbtree_node_base;
 #include "SP/cPlayerViews.h"
 #define STANDIN_PLAYER_INNER_00bb9bb0
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/StarSystemCallees.h"
 #include "SPGonzago/CityDataCallees.h"
 #include "SP/cPropertyList.h"
 namespace SP { class cGameViewManager; }
@@ -8810,7 +8811,6 @@ void* CreateTool_baf130::Create(CreateItem_baf130* item, CreateState_baf130* st,
 }
 
 } // namespace migrated_bae6f0
-struct PlanetNameHolder_s00bb_9c10 { void FUN_00bb9c10(bool bOn); };                       // 0x00bb9c10, SmallFunctions.cpp
 namespace migrated_bae6f0 {
 struct ResourceKey_bae6f0 {
     uint32_t mInstance, mType, mGroup;
@@ -8949,6 +8949,8 @@ struct TripleVector_004e19a0 { __declspec(noalias) void push_back(Triple_004e19a
 extern "C" bool __cdecl GetPropertyAsKey_006a1250(SP::cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
 void __stdcall FUN_00685a30(char* first, char* last);                                                      // 0x00685a30
 extern "C" char g_13eb938[];                                                                               // 0x013eb938
+struct KeyVec_s00ba_c830;
+struct Self440 { __declspec(noalias) void FUN_00bad080(EA::ResourceMan::Key* base, KeyVec_s00ba_c830* out); };   // 0x00bad080, SPGonzago/SPUIGlobalUICiv.cpp
 namespace migrated_bae6f0 {
 struct cToolRefCounted_ed60 { virtual int AddRef(); virtual int Release(); };
 template <class T> struct cToolRef_ed60 {
@@ -8966,8 +8968,6 @@ template <class T> struct cToolRef_ed60 {
         return &mpObject;
     }
 };
-struct KeyVec_s00ba_c830;
-struct Self440 { __declspec(noalias) void FUN_00bad080(EA::ResourceMan::Key* base, KeyVec_s00ba_c830* out); };   // 0x00bad080, SPGonzago/SPUIGlobalUICiv.cpp
 struct cToolPropertyManager_ed60 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();

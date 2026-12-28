@@ -3614,7 +3614,7 @@ struct AuthManager_s00ec51a0
     virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
     virtual char v22();
 };
-AuthManager_s00ec51a0* SP_AuthManager_s00ec51a0();
+static __forceinline AuthManager_s00ec51a0* SP_AuthManager_s00ec51a0() { return (AuthManager_s00ec51a0*)SP::Pollen::AuthManager(); }
 struct IdDispatcher_s00ec51a0
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -3648,7 +3648,7 @@ struct CScriptOps_s00ec51a0
 __forceinline void* FUN_00ec4430_s00ec5340(void* first, void* last, const void* key);
 struct Vec34_s00ec51a0 { void* mBegin; void* mEnd; };
 __forceinline char FUN_005962b0(Vec34_s00ec51a0* self);
-extern void UI_CalloutMessageBox_s00ec51a0(void* text, const void* loc);
+static __forceinline void UI_CalloutMessageBox_s00ec51a0(void* text, const void* loc) { ((void (__cdecl*)(void*, const void*))FUN_00809db0)(text, loc); }
 struct TestInstance_s00ec51a0
 {
     char IsFlag(int mask);
@@ -3675,6 +3675,7 @@ struct Stopwatch_s00ec51a0
     unsigned long long GetElapsedTime() const;
 };
 
+struct TestIdVector_s00ec51a0;
 struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
 {
     char         _pad00[0x10];
@@ -3707,6 +3708,7 @@ struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
     void*        mHandlerArg3;
     void*        mHandlerArg4;
 
+    TestIdVector_s00ec51a0& Ids() { return (TestIdVector_s00ec51a0&)mVec34begin; }   // the vector of asset ids
     void HandlerTeardown();
     void Tick();
     char HandleMessage(char replay);
@@ -3751,7 +3753,7 @@ struct TestScriptMessages_s00ec51a0 : TestScriptHead_s00ec51a0, ITestModalCallba
     int  mMsgState;
     __forceinline void Show(int state, const TestTextKey_s00ec51a0& key) {
         mMsgState = state;
-        ((void (__cdecl*)(ITestModalCallback_s00ec51a0*, const TestTextKey_s00ec51a0*))UI_CalloutMessageBox_s00ec51a0)(this, &key);
+        ((void (__cdecl*)(ITestModalCallback_s00ec51a0*, const TestTextKey_s00ec51a0*))FUN_00809db0)(this, &key);
     }
 };
 struct TickTimer_s00ec51a0 : Stopwatch_s00ec51a0
@@ -3831,6 +3833,7 @@ struct TestIdVector_s00ec51a0
     unsigned __int64* mpEnd;
     __forceinline bool empty() const { return mpBegin == mpEnd; }
     __forceinline unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    __forceinline unsigned __int64& operator[](unsigned int i) { return mpBegin[i]; }
     void FUN_005962b0();
     void FUN_00ec4e50(unsigned __int64* position);
 };
@@ -3948,19 +3951,18 @@ char cTestScript_s00ec51a0::HandleMessage(char replay)
         }
         else if (mStep == 5)
         {
-            TestIdVector_s00ec51a0& ids = (TestIdVector_s00ec51a0&)mVec34begin;
-            const Vec34_s00ec51a0& range = (const Vec34_s00ec51a0&)ids;        // the same vector, read as untyped pointers
-            FUN_005962b0((Vec34_s00ec51a0*)&ids);
+            FUN_005962b0((Vec34_s00ec51a0*)&mVec34begin);
             unsigned int flags = 0x600;
             if (replay)
                 flags = 0x200;
-            CollectIds_00ec5340(asset, &ids, flags);
-            if (range.mBegin != range.mEnd)
+            CollectIds_00ec5340(asset, &Ids(), flags);
+            if (!Ids().empty())
             {
-                for (unsigned int i = 0; i < ids.size(); ++i)
+                for (unsigned int i = 0; i < Ids().size(); ++i)
                 {
-                    const unsigned __int64 id = ((const unsigned __int64*)range.mBegin)[i];
-                    TestAssetDirectory_s00ec51a0* const directory = TestDirectory_s00ec51a0();
+                    const unsigned __int64 id = Ids()[i];
+                    TestPollinator_s00ec51a0* const pollinator = (TestPollinator_s00ec51a0*)FUN_0067cb30_s00ec51a0();
+                    TestAssetDirectory_s00ec51a0* const directory = pollinator->mpDirectory;
                     if (directory->FUN_0054e460(id, 0) && !directory->FUN_0054e740(id))
                         directory->FUN_0054ed50(id, true);
                     DownloadAsset_00ec5340(id);

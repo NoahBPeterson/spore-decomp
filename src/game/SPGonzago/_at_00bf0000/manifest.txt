@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CreateVehicle@VehicleFactory@@QAEPAXPAX00000_N@Z  00bf57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf77d0@AI@@SAXHH@Z  00bf77d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf74a0@AI@@QAEXXZ  00bf74a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?UseSuperweapon@cCivilization_s00bf8a70@@QAEXHPAUVec3@@@Z  00bf8a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

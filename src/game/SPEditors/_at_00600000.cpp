@@ -995,7 +995,7 @@ bool GetArchiveFolder(WStr& path)
 
 // @ 0x00606880
 namespace SP { namespace FunctionalMatch {
-ConstraintNode::ConstraintNode(const ConstraintNode& x) : mConstraint(x.mConstraint), mChildren(x.mChildren) {}
+__declspec(noinline) ConstraintNode::ConstraintNode(const ConstraintNode& x) : mConstraint(x.mConstraint), mChildren(x.mChildren) {}
 }}  // namespace SP::FunctionalMatch
 
 // ---- items of slice s006068c0 begin (local stand-ins, named for this address)
@@ -1010,20 +1010,14 @@ class DateTime_s006068c0 { public:
 };
 }}  // namespace EA::DateTime
 
-namespace SP { namespace FunctionalMatch {
-struct ConstraintNode_s006068c0 {
-  uint32_t mParameter; int mType; int mMin, mMax;
-  ConstraintNode_s006068c0(uint32_t parameter, int unused, int min, int max);  // 0x5589c0
-  ConstraintNode_s006068c0(const ConstraintNode_s006068c0& x);                // 0x606880
-};
-}}  // namespace SP::FunctionalMatch
+struct PurgeConstraints_s006068c0;
 
 namespace SP {
 class IObjectTemplateDB_s006068c0 {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual void FindObjects(eastl::vector_s0060_5870<ResourceKey>& keys,
-                           const eastl::vector_s0060_5870<FunctionalMatch::ConstraintNode_s006068c0>& constraints);  // +0x38
+                           const struct ::PurgeConstraints_s006068c0& constraints);  // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void DeleteObject(const ResourceKey* key);                 // +0x5c
   PV(24)
@@ -1054,6 +1048,13 @@ struct cSaveArea_s006068c0 {
   ISaveAreaInterface_s006068c0 mInterface;                           // +0x4
 };
 }  // namespace SP
+#include "SPEditors/ConstraintCallees.h"
+// eastl::string16: an empty one points at a shared terminator.
+extern "C" wchar_t gEmptyString16[2];                                // 0x01667bac
+struct ArchivePath_s006068c0 : WStr {
+  ArchivePath_s006068c0() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+  ~ArchivePath_s006068c0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
 // ---- items of slice s006068c0 end
 
 // @ 0x006068c0
@@ -1063,12 +1064,12 @@ bool PurgeDownloadedContent()
     int maxAgeDays = SP::ConfigManager()->GetOption(0x626f958);
     bool archive = SP::ConfigManager()->GetOption(0x626f9c0) == 1;
     EA::DateTime::DateTime_s006068c0 now(1);
-    int hours = (int)((uint64_t)(now.mnSeconds - 63334831376LL) / 3600);
-    eastl::vector_s0060_5870<SP::FunctionalMatch::ConstraintNode_s006068c0> constraints;
-    constraints.push_back(SP::FunctionalMatch::ConstraintNode_s006068c0(0x61ef9b1, 0, (int)0x80000000, hours - maxAgeDays * 24));
+    int hours = (int)((uint64_t)(now.mnSeconds - 63334832400LL) / 3600);
+    PurgeConstraints_s006068c0 constraints;
+    constraints.push_back((const ConstraintNode&)SP::FunctionalMatch::Constraint_s0055_80e0(0x61ef9b1, (SP::FunctionalMatch::RangeConstraint_s0055_80e0)0, (int)0x80000000, hours - maxAgeDays * 24));
     eastl::vector_s0060_5870<ResourceKey> keys;
     SP::ObjectTemplateDB_s006068c0()->FindObjects(keys, constraints);
-    WStr archivePath = {};
+    ArchivePath_s006068c0 archivePath;
     if (archive) GetArchiveFolder(archivePath);
     for (ResourceKey* key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key) {
       SP::cThumbnail* files = (SP::cThumbnail*)GetResourceAs30bdee3(*key);
@@ -1078,6 +1079,7 @@ bool PurgeDownloadedContent()
       SP::ObjectTemplateDB_s006068c0()->DeleteObject(key);
     }
   }
+  SP::IObjectTemplateDB_s006068c0* otdb = 0;
   SP::cSaveArea_s006068c0* area = (SP::cSaveArea_s006068c0 *)(SP_GetSaveArea((unsigned int)((const void*)0x11ac19c)));
   if (area) {
     SP::IDatabase_s006068c0* db = area->mInterface.Cast(0x6492c5f);
@@ -1086,17 +1088,18 @@ bool PurgeDownloadedContent()
       db->GetTotalSize(size);
       uint64_t maxSize = (int64_t)::SP::sAppProperties->GetIntProperty(0x685c490) * 0x100000;
       if (maxSize) {
-        SP::IObjectTemplateDB_s006068c0* otdb = SP::ObjectTemplateDB_s006068c0();
+        otdb = SP::ObjectTemplateDB_s006068c0();
         bool more;
         do {
           if (size <= maxSize) break;
           eastl::vector_s0060_5870<ResourceKey> oldest;
           otdb->GetOldestObjects(100, oldest, area);
-          for (ResourceKey* key = oldest.mpBegin; key != oldest.mpEnd; ++key) {
-            if (size > maxSize) {
-              SP::ObjectTemplateDB_s006068c0()->RemoveObject(key, 0);
-              db->GetTotalSize(size);
-            }
+          ResourceKey* end = oldest.mpEnd;
+          ResourceKey* key = oldest.mpBegin;
+          for (; key != end; ++key) {
+            if (size <= maxSize) break;
+            SP::ObjectTemplateDB_s006068c0()->RemoveObject(key, 0);
+            db->GetTotalSize(size);
           }
           more = oldest.size() == 100;
         } while (more);

@@ -129,7 +129,6 @@ public:
     void ReadCameraConfig();    // 0x00baa930
     struct Empire_s00c3_5310* GetWorldOwner(uint32_t id);
     void ShuffleEvents();       // 0x00baac30
-    u8   MergeFeedback();       // 0x00baad00
 };
 struct SerializerVT {
     virtual void v00();
@@ -164,6 +163,7 @@ struct SerReaderVT {
 #include "SP/cTerrainEditor.h"
 #define STANDIN_CPLANET_00C707E0
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/StarSystemCallees.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
@@ -1317,7 +1317,6 @@ struct EntryIter {                                                    // rbtree 
     EntryIter(RBNode* pNode) : mpNode(pNode) {}
 };
 struct EntryMap { EntryIter Find(const unsigned int& key); };         // 0x00e5c780
-struct Empire_s00c3_5310 { void SetHome(); };                         // 0x00c35310, SPGonzago/SmallFunctions.cpp
 struct Vec3_s00bf_4170;
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);   // 0x00bf4a60
 
@@ -1425,74 +1424,6 @@ void cSPUILayoutManager_s00ba_a930::ShuffleEvents()
         } while (--left);
         events[i]->SetFlags(0x400, 0);
     }
-}
-
-// @ 0x00baad00
-u8 cSPUILayoutManager_s00ba_a930::MergeFeedback()
-{
-    u8* p = (u8*)this;
-    if (*(char*)((char*)p + 0x64) != 0) {
-        return 1;
-    }
-    if (*(int*)((char*)p + 0x228) == 0) {
-        return 1;
-    }
-
-    // local raster/scratch list built around +0x2c
-    u32 listHead[2];
-    listHead[0] = 0x13eb428u;        // ~list anchor sentinel
-    listHead[1] = 0x5220cb8u;
-    void* self2 = listHead;
-    (void)self2;
-    FUN_00c35310(listHead);
-
-    void* generator = FUN_006abf00();
-    (*(void(__thiscall*)(void*, void*, void*))((void**)*(void**)generator)[0x24 / 4])(generator, listHead, listHead);
-
-    // gather the "read" set from this+0x224
-    u32 setA[3];
-    setA[0] = 0; setA[1] = 0; setA[2] = 0;
-    (*(void(__thiscall*)(void*, u32*, int))((void**)*(void**)*(void**)((char*)p + 0x224))[0x30 / 4])
-        (*(void**)((char*)p + 0x224), setA, 0);
-
-    // gather the "write" set from this+0x228
-    u32 setB[3];
-    setB[0] = 0; setB[1] = 0; setB[2] = 0;
-    (*(void(__thiscall*)(void*, u32*, int))((void**)*(void**)*(void**)((char*)p + 0x228))[0x30 / 4])
-        (*(void**)((char*)p + 0x228), setB, 0);
-
-    int count = (*(int*)((char*)p + 0xcc) - *(int*)((char*)p + 0xc8)) / 0x14;
-    for (int row = 0; row < count; row++) {
-        u8* entry = (u8*)(*(int*)((char*)p + 0xc8) + row * 0x14);
-        int* v0 = *(int**)entry;
-        int  n0 = (*(int*)(entry + 4) - (int)v0) >> 2;
-        for (int j = 0; j < n0; j++) {
-            int* item = *(int**)((char*)v0 + j * 4);
-            u32 name = *(u32*)((char*)item + 0xac);
-            for (u32 k = 0; k < name; k++) {
-                int key = *(int*)((char*)item + 0x70) + k * 0x1000000;
-                if (FUN_00ba9d60(*(void**)((char*)p + 0x224), &key)) {
-                    break;
-                }
-                if (FUN_00ba9d60(*(void**)((char*)p + 0x228), &key)) {
-                    break;
-                }
-            }
-        }
-    }
-
-    if (setA[0]) {
-        // release
-        void* v = (void*)setA[0];
-        if (v) (*(void(__thiscall*)(void*))((void**)*(void**)v)[4 / 4])(v);
-    }
-    if (setB[0]) {
-        void* v = (void*)setB[0];
-        if (v) (*(void(__thiscall*)(void*))((void**)*(void**)v)[4 / 4])(v);
-    }
-    // erase the scratch list
-    (*(void(__thiscall*)(void*, void*))0x75f3f0)(listHead, listHead);
-    return 1;
 }
 
 // @ 0x00bab010
@@ -2065,6 +1996,13 @@ struct EventList_s00ba_b8a0 {         // eastl::list of smart pointers to the pe
     }
     bool empty() const { return mNode.mpNext == &mNode; }
     void*& front() { return ((EventNode_s00ba_b8a0*)mNode.mpNext)->pValue; }
+    bool Has(u32 instance) const        // is there a record with this instance?
+    {
+        for (const eastl::ListNodeBase* p = mNode.mpNext; p != &mNode; p = p->mpNext)
+            if (((const u32*)((const EventNode_s00ba_b8a0*)p)->pValue)[2] == instance)
+                return true;
+        return false;
+    }
     void pop_front()
     {
         eastl::ListNodeBase* const pNode = mNode.mpNext;
@@ -2093,6 +2031,13 @@ struct PendingVec_s00ba_b8a0 {        // vector of 12-byte pending entries
             operator delete[](pBegin);
     }
     u32 size() const { return (u32)(pEnd - pBegin); }
+    bool Has(u32 instance) const        // is there a key with this instance?
+    {
+        for (const PendingEntry* p = pBegin; p != pEnd; ++p)
+            if (p->mWords[0] == instance)
+                return true;
+        return false;
+    }
 };
 struct PendingSource_s00ba_b8a0 {     // the object at Manager::mp224
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
@@ -2179,10 +2124,11 @@ struct Manager_s00ba_be70 {
     u8      mGap210[0x10];  // +0x210
     void*   mp220;          // +0x220
     EA::AutoRefCount<PendingSource_s00ba_b8a0> mp224;   // +0x224
-    void*   mp228;          // +0x228
+    EA::AutoRefCount<PendingSource_s00ba_b8a0> mp228;   // +0x228
 
     void FUN_00babe70();
     void FUN_00bac150();
+    u8   HasAllPlanetRecords(); // 0x00baad00
     void FUN_00bac3a0();
     void FUN_00bac620(int v);
     void* FUN_00bac7d0();
@@ -2522,6 +2468,55 @@ void Manager_s00ba_be70::FUN_00bac150()
             mp224->Visit(&pending.pBegin[k]);
         mp224->Finish();
     }
+}
+
+struct StarPlanets_00baad00 {
+    u8  mPad00[0x70];
+    u32 mID;                // +0x70
+    u8  mPad74[0xac - 0x74];
+    u8  mPlanetCount;       // +0xac
+};
+struct PlanetKey_00baad00 {     // the resource key of a planet's record
+    u32 mInstance, mType, mGroup;
+    explicit PlanetKey_00baad00(u32 planet) : mInstance(planet), mType(0x5220cb8), mGroup(1) {}
+};
+// @ 0x00baad00
+// Whether the record of every planet around the stars can still be found: among the loaded ones or in either save.
+u8 Manager_s00ba_be70::HasAllPlanetRecords()
+{
+    if (((cSPUILayoutManager_s00ba_a930*)this)->mField64)
+        return true;
+    if (!mp228)
+        return true;
+
+    EventKey_s00ba_b8a0 filter;
+    filter.mpVtbl = (void*)g_13eb428;
+    filter.mTag   = 0x5220cb8;
+    EventList_s00ba_b8a0 loaded;
+    ((MsgServer_s00ba_b8a0*)FUN_006abf00())->Query(&loaded, &filter);
+    PendingVec_s00ba_b8a0 saved;
+    mp224->Collect(&saved, 0);
+    PendingVec_s00ba_b8a0 original;
+    mp228->Collect(&original, 0);
+
+    for (u32 i = 0; i < (*(Grid_s00ba_b8a0*)&mpGrid).size(); ++i) {
+        const GridRow_s00ba_b8a0& row = (*(Grid_s00ba_b8a0*)&mpGrid)[i];
+        for (u32 j = 0; j < row.size(); ++j) {
+            const int count = ((const StarPlanets_00baad00*)row[j])->mPlanetCount;
+            const StarPlanets_00baad00* const star = (const StarPlanets_00baad00*)row[j];
+            for (int k = 0; k < count; ++k) {
+                const u32 planet = star->mID + (k << 24);
+                if (loaded.Has(planet))
+                    continue;
+                if (saved.Has(planet) && FUN_00ba9d60(mp224, &PlanetKey_00baad00(planet)))
+                    continue;
+                if (original.Has(planet) && FUN_00ba9d60(mp228, &PlanetKey_00baad00(planet)))
+                    continue;
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00bac3a0
@@ -3052,7 +3047,6 @@ void cStarManager::LoadFromObject(void* pObject)
 }
 
 struct S_00c8b770 { int Get(); };                                        // 0x00c8b770, SPGonzago/SPLinkMissingB.cpp
-struct cStar_s0100_77e0 { float FUN_00c84d40(int zone); };               // 0x00c84d40, SPGonzago/SPSolarSystem.cpp
 struct CPlanet { void m(void* a); };                                     // 0x00c70f90, SPGonzago/SmallFunctions.cpp
 struct C_00801920 { int Get(); };                                        // 0x00801920, Spui/SPUICursorManager.cpp
 float __cdecl FUN_00c84c60(int type, int zone);                          // 0x00c84c60, SPGonzago/SPSolarSystem.cpp

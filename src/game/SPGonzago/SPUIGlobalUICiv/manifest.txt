@@ -54,6 +54,7 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00baccd0@Self440@@QAEXPAUKeyVec_s00ba_c830@@HHHH0@Z  00baccd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?DrawSuperweaponCooldown@@YG_NPAVcUIWindow@@PAVcMessage@@@Z  00e05590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?RemovePanel@cSPUIGlobalUICiv_s00e0_43c0@@QAE_NXZ  00e05120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?HasAllPlanetRecords@Manager_s00ba_be70@@QAEEXZ  00baad00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateVisibility@cStarManager@@QAEXPAX0000@Z  00badae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadCameraConfig@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baa930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bad440@Self440@@QAEXPAUObj440@@PAUCfg440@@@Z  00bad440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
