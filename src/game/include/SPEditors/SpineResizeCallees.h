@@ -13,7 +13,7 @@ struct Spine {
 };
 struct D_00489ae0 { void FUN_00489ae0(); };                                                // 0x00489ae0
 void SetSoundSymbol(unsigned int event, unsigned int name, const char* symbol);            // 0x00572070
-void RecordEvent4(unsigned int event, unsigned int name, float value, int);                // 0x00435f40
+void RecordEvent4(unsigned int event, unsigned int name, float value, unsigned int);              // 0x00435f40
 void KillSeti(int event);                                                                  // 0x004a88d0
 
 namespace SpineDrag {

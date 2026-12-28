@@ -902,8 +902,6 @@ class cSPEditorManipulationSpineResize_s005b_85d0 : public cSPEditorManipulation
 namespace SP {
 cSPEditorManipulationObject_s005b_85d0::cSPEditorManipulationObject_s005b_85d0() {}
 }
-namespace SP {
-}
 // ---- items of slice s005b85d0 end
 
 // ---- items of slice s005bccc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
