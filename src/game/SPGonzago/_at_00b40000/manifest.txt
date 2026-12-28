@@ -104,3 +104,7 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?CastFanTriangle@RaycastFanCaster@@QAEHPBMPAX11PAUVector3@@PBU2@@Z  00b41900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?ProjectDirection@CollisionShape@@QAEXABUVector3@@PAM1@Z  00b425b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?Fn_00b48770@cSim_s00b4_8110@@QAEXPAUcGameObject@@_N@Z  00b48770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?UpdateRangedAttacks@@YAXPAVcAttackCreature@@_NPBUVector3@@PBX@Z  00b421b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?GetWorldPoints@CollisionShape@@QAEXPAUVector3@@0@Z  00b42370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?Update@Steering@@QAEXPAUcSteerState@@@Z  00b48110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?tick@Sim_s00b4_c270@@QAEXI@Z  00b4c270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

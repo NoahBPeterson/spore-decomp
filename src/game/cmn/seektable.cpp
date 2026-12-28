@@ -35,8 +35,7 @@ struct BitStreamReader
     /* 0x0c */ uint8_t mbValid;
     /* 0x0d */ uint8_t mPad0d[3];
 
-    explicit BitStreamReader(const unsigned char** ppData)
-        : mppData(ppData), mValue(0), mRemaining(0), mbValid(0) {}
+    BitStreamReader() : mValue(0), mRemaining(0), mbValid(0) {}
 
     int Next();
 };
@@ -98,53 +97,83 @@ struct SampleRegions
     bool ScanPacked(const unsigned char* pData, unsigned int length);
 };
 
+// One entry of the packed table.
+struct PackedRegion
+{
+    int mStep;
+    int mOffset;
+    int mLength;
+    int mLast;
+};
+
+// The table's four interleaved columns, all read through one cursor.
+struct PackedRegionReader
+{
+    const unsigned char* mpData;
+    BitStreamReader mStep;
+    BitStreamReader mOffset;
+    BitStreamReader mLength;
+    BitStreamReader mLast;
+
+    explicit PackedRegionReader(const unsigned char* pData) : mpData(pData)
+    {
+        mStep.mppData = &mpData;
+        mOffset.mppData = &mpData;
+        mLength.mppData = &mpData;
+        mLast.mppData = &mpData;
+    }
+
+    void Next(PackedRegion& region)
+    {
+        region.mStep = mStep.Next();
+        region.mOffset = mOffset.Next();
+        region.mLength = mLength.Next();
+        region.mLast = mLast.Next();
+    }
+};
+
 // 0x0114c470 -- scan a packed (variable-length encoded) region table.
 // @ 0x0114c470
 bool SampleRegions::ScanPacked(const unsigned char* pData, unsigned int length)
 {
-    const unsigned char* pCur = pData;
-    int target = (int)(length - mBlockSize);
-    if (target <= 0)
-        target = 0;
+    const int limit = (int)length - mBlockSize;
+    const int target = limit > 0 ? limit : 0;
 
-    BitStreamReader r0(&pCur), r1(&pCur), r2(&pCur), r3(&pCur);
-    int step = r0.Next();
-    int offset = r1.Next();
-    int len = r2.Next();
-    int last = r3.Next();
+    PackedRegionReader reader(pData);
+    PackedRegion region;
+    reader.Next(region);
     int base = mStart;
     int pos = 0;
-    int accBase = 0;
     int accOffset = 0;
+    int accBase = 0;
 
-    while (len >= 0)
+    bool result = true;
+    while (region.mLength >= 0)
     {
-        if ((pos <= target && target < pos + len) || last == 1)
+        if ((pos <= target && target < pos + region.mLength) || region.mLast == 1)
         {
-            if (offset == 0)
-                mStart = 0;
-            else
+            if (region.mOffset != 0)
                 mStart = accBase + base;
-            int count = (int)(length - pos);
+            else
+                mStart = 0;
             mBlockPos = pos;
-            if (mBlockSize < count)
-                count = mBlockSize;
-            mTail = (int)(length - count) - pos;
-            mCount = count;
+            const int remaining = (int)length - pos;
+            mCount = remaining < mBlockSize ? remaining : mBlockSize;
+            mTail = (int)length - mCount - pos;
             mOffset = accOffset;
-            mbLast = (last == 1);
+            mbLast = (region.mLast == 1);
         }
-        pos += len;
+        pos += region.mLength;
         if ((int)length < pos)
-            return false;
-        accBase += offset;
-        accOffset += step;
-        step = r0.Next();
-        offset = r1.Next();
-        len = r2.Next();
-        last = r3.Next();
+        {
+            result = false;
+            break;
+        }
+        accOffset += region.mStep;
+        accBase += region.mOffset;
+        reader.Next(region);
     }
-    return true;
+    return result;
 }
 
 } // namespace core

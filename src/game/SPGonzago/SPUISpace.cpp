@@ -74,6 +74,8 @@ using SP::cViewer;
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "Spui/cUIHints.h"
+#include "SP/cSPUIEventLog.h"
+#include "SP/cIPropertyManager.h"
 #include "eastl/vector_map_search.h"
 #include "eastl/wide_string.h"
 #include "Spui/cSPUICursorManager.h"
@@ -222,11 +224,13 @@ struct cSPPlayerInventory { void FUN_00ff4470(cInvItem* item); void FUN_00ff4540
 class cPlanetLike { public: float CurrentRatio(); };
 struct AppMode { int f9d00(); };
 struct CBr { void f76d0(int p); void f7e10(); };
+struct ResourceKey;
 namespace SP {
 class cSPBadgeManager {
 public:
     int FUN_00fe42a0() const;
     void GetBadgeName(unsigned int nBadge, cWString& strOut) const;
+    ::ResourceKey* GetBadgeImageKey(::ResourceKey* pOut, unsigned int nBadge);
     void GetBadgeHintActionString(unsigned int nBadge, cWString& strOut) const;
     void FUN_00fe49a0(unsigned int nBadge, cWString& strOut) const;
 };
@@ -1007,7 +1011,7 @@ __forceinline void* SP_GetSystemNounManager() { return (void*)::SP::Adjectives()
 u32   FUN_00c8b540();                       // 0x00c8b540
 u32   FUN_00c70e00();                       // 0x00c70e00
 u8    FUN_00c70b50();                       // 0x00c70b50
-void  FUN_01066630(void* p);                // 0x01066630
+void  FUN_01066630(float* p1, float* p2, float* p3);   // 0x01066630
 class cUIWin_s0106_a0a0 {
 public:
     virtual void  w00();
@@ -1181,6 +1185,7 @@ __forceinline void* FUN_00b3d3f0(int a, int b) { return ((void* (__cdecl*)(int, 
 __forceinline void* FUN_00b3d3e0(int a, int b, int c, int d, int e, int f) { return ((void* (__cdecl*)(int, int, int, int, int, int))&::SP::EventLog)(a, b, c, d, e, f); }                     // 0xb3d3e0 SP::EventLog
 extern void  FUN_00807cb0(void* a, void* b);                            // 0x807cb0
 void SPUIHelpers_BeginModal();   // 0x008099a0
+namespace SPUIHelpers { bool BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUserCallback, bool bAutoCenter); }   // 0x008099a0
 extern void* FUN_0067cac0(int a, int b);                                // 0x67cac0
 
 
@@ -2666,7 +2671,7 @@ struct cLayoutMgr {
 __forceinline cLayoutMgr* GetLayoutManager() { return (cLayoutMgr*)SPUIHelpers::GetLayoutManager(); }
 struct cB3d320 {
   char pad[0x28];
-  u8 mFlag28;
+  bool mFlag28;
 };
 cB3d320* __cdecl GetB3d320();  // 0x00b3d320
 class cCreatureLevelUpScenario { public: bool HasBrainUpgrade(); };
@@ -6661,10 +6666,9 @@ bool __stdcall KeyDownHandler(int key, int mod)
   cLayoutMgr* lm = GetLayoutManager();
   if (lm->IsWorldVisible(0x614de4c))
     return true;
-  u8 flag28 = ((cB3d320*)SP::GameModeManager())->mFlag28;
-  if (flag28)
+  bool handled = ((cB3d320*)SP::GameModeManager())->mFlag28;
+  if (handled)
     return true;
-  bool handled = false;
   switch (SP::GetCurrentGameMode()) {
     case 0x1654c01:
       handled = cCreatureModeStrategy::Instance()->F();
@@ -6686,93 +6690,70 @@ bool __stdcall KeyDownHandler(int key, int mod)
   }
   if (handled)
     return true;
-  bool toGuide = false;
-  bool toKeyLetters = false;
   if (key != 0x1b && mod == 0) {
     if ((key == 0x48 || key == 0xbf || key == 0x54 || key == 0x42 || key == 0x50 || key == 0x43 ||
          key == 0x4c) &&
         (FUN_00dd1230() || FUN_00e09540()))
       return true;
-    if (key == 0x48 || key == 0xbf)
-      toGuide = true;
-    else
-      toKeyLetters = true;
-  } else if (key == 0x1b && mod == 0) {
+  } else if (mod == 0) {
     return false;
-  } else if (mod == 1) {
-    if (key != 0xbf)
-      return false;
-    toGuide = true;
   }
-  if (toGuide) {
+  if ((mod == 0 && (key == 0x48 || key == 0xbf)) || (mod == 1 && key == 0xbf)) {
     if (SP::GetCurrentGameMode() != SP::kCellMode) {
-      if (!SporeGuide()->mFlag) {
-        MessageServer()->Post5(0x5120263, 0, 0);
+      if (SporeGuide()->mFlag) {
+        MessageServer()->Post5(0x5b9ba6c, 0, 0);
         return true;
       }
-      MessageServer()->Post5(0x5b9ba6c, 0, 0);
+      MessageServer()->Post5(0x5120263, 0, 0);
       return true;
     }
   }
-  if (!toKeyLetters) {
   if (mod == 2) {
-    if (key != 0x53) {
-      if (key != 0x48)
-        return false;
+    if (key == 0x53) {
       if (SP::GetCurrentGameMode() == SP::kCellMode)
         return false;
+      if (SP::GetCurrentGameMode() == 0x1654c10)
+        return false;
+      if (AssetBrowser()->mFlag)
+        return false;
+      if (((cB3d410*)SP::Adjectives())->G())
+        return false;
+      if (((cB3d4d0*)SP::TribeRelationshipManager())->F())
+        return false;
+      if (::s00b2e940::FUN_00b2f740())
+        return false;
+      if (SP::GetCurrentGameMode() == SP::kTribeMode && cTribeModeStrategy::Instance()->G())
+        return false;
+      MessageServer()->Post6(0x1cd20f0, 0, 0, 0);
+      return true;
+    }
+    if (key == 0x48 && SP::GetCurrentGameMode() != SP::kCellMode) {
       void* w = ((IWinMgr*)SP::WindowManager())->Get4();
       cWinObj* wo = w ? (cWinObj*)((char*)w - 4) : 0;
       wo->Set(!wo->Test());
       return false;
     }
-    if (SP::GetCurrentGameMode() == SP::kCellMode)
-      return false;
-    if (SP::GetCurrentGameMode() == 0x1654c10)
-      return false;
-    if (AssetBrowser()->mFlag)
-      return false;
-    if (((cB3d410*)SP::Adjectives())->G())
-      return false;
-    if (((cB3d4d0*)SP::TribeRelationshipManager())->F())
-      return false;
-    if (::s00b2e940::FUN_00b2f740())
-      return false;
-    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-      if (cTribeModeStrategy::Instance()->G())
-        return false;
-    }
-    MessageServer()->Post6(0x1cd20f0, 0, 0, 0);
-    return true;
-  }
-  if (mod != 0)
-    return false;
-  }
-  if (key == 0x42) {
-    if (SP::GetCurrentGameMode() != SP::kCellMode) {
-      if (!AssetBrowser()->mFlag) {
+  } else if (mod == 0) {
+    switch (key) {
+    case 0x54:
+      if (((IWinMgr*)SP::WindowManager())->Get84() == 0 &&
+          !((cB3d4d0*)SP::TribeRelationshipManager())->F() &&
+          (SP::GetCurrentGameMode() != SP::kCivMode || !cCivModeStrategy::Get()->mFlag148) &&
+          (SP::GetCurrentGameMode() != SP::kTribeMode || !cTribeModeStrategy::Instance()->G()) &&
+          (SP::GetCurrentGameMode() != SP::kSpaceMode || !((T5d20*)FUN_010666a0())->isStateSpecial()))
+        MessageServer()->Post5(0x5120262, 0, 0);
+      return true;
+    case 0x42:
+      if (SP::GetCurrentGameMode() != SP::kCellMode) {
+        if (AssetBrowser()->mFlag) {
+          MessageServer()->Post5(0x574f0a6, 0, 0);
+          return true;
+        }
         MessageServer()->Post5(0x5120264, 0, 0);
         return true;
       }
-      MessageServer()->Post5(0x574f0a6, 0, 0);
-      return true;
+      break;
     }
-  } else if (key == 0x54) {
-    if (((IWinMgr*)SP::WindowManager())->Get84() == 0) {
-      if (!((cB3d4d0*)SP::TribeRelationshipManager())->F() &&
-          (SP::GetCurrentGameMode() != SP::kCivMode || !cCivModeStrategy::Get()->mFlag148)) {
-        if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-          if (cTribeModeStrategy::Instance()->G())
-            return true;
-        }
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-          if (((T5d20*)FUN_010666a0())->isStateSpecial())
-            return true;
-        }
-        MessageServer()->Post5(0x5120262, 0, 0);
-      }
-    }
-    return true;
   }
   return false;
 }
@@ -9970,6 +9951,9 @@ EA::UTFWin::IWindow* cSPUISpace_s0106_a0a0::UpdateMissionRollover(u32 starID, vo
     return mGlowInfoList;
 }
 
+extern "C" const wchar_t g_149c250[];         // 0x0149c250  L"Angle: ~"
+template<class T> static __forceinline const T& ClampRef_0106a280(const T& x, const T& hi, const T& lo) { return x > hi ? hi : (!(lo > x) ? x : lo); }
+
 // @ 0x0106a280
 __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
 {
@@ -9983,34 +9967,51 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     cUIWin_s0106_a0a0* w2 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x6174050);
     if (w0 == 0 || w1 == 0 || w2 == 0) return;
 
-    FUN_01066630(civ->GetCities(0, 0));
-    FUN_01066630(rec->GetCities(0, 0));
-
+    float civRadius, recRadius;
     {
-        cString s(0xf5e156f8, 0x66dde72, (const wchar_t*)0x149c250);
-        SetTooltipText((UIWindowInterface*)w2, (const wchar_t*)s.c_str(), (void*)-1, 1);
+        float angle;
+        FUN_01066630((float*)civ->GetCities(), &civRadius, &angle);
     }
+    {
+        float angle;
+        FUN_01066630((float*)rec->GetCities(), &recRadius, &angle);
+    }
+
+    cString s(0xf5e156f8, 0x66dde72, g_149c250);
+    SetTooltipText((UIWindowInterface*)w2, (const wchar_t*)s.c_str(), (void*)-1, 1);
+
     float* pf0 = (float*)w0->w38();
     float len = pf0[2] - pf0[0];
     float* pf1 = (float*)w1->w38();
     float f = ((pf1[2] + pf1[0]) * DAT_01471064) / len;
     float ratio;
-    if (*(float*)&civ <= *(float*)&rec) {
-        ratio = (kFOne - *(float*)&civ / *(float*)&rec) * (kFOne - f) + f;
+    if (recRadius > civRadius) {
+        ratio = (kFOne - (recRadius - civRadius) / (g_13f0620 - civRadius)) * f;
     } else {
-        ratio = (kFOne - (*(float*)&civ - *(float*)&rec) / (g_13f0620 - *(float*)&rec)) * f;
+        ratio = (kFOne - recRadius / civRadius) * (kFOne - f) + f;
     }
-    float v = ratio;
-    if (ratio > 1.0f) v = 1.0f;
-    else if (ratio < 0.0f) v = 0.0f;
-    v = v * len;
-    float* pw = (float*)w2->w38();
-    w2->w70(v - (pw[2] - pw[0]) * DAT_01471064, pw[1]);
+    const float v = ClampRef_0106a280(ratio, 1.0f, 0.0f) * len;
+    EA::RectT<float> area;
+    {
+        const EA::RectT<float>& r = *(const EA::RectT<float>*)w2->w38();
+        area.mLeft = r.mLeft;
+        area.mTop = r.mTop;
+        area.mRight = r.mRight;
+        area.mBottom = r.mBottom;
+    }
+    w2->w70(v - (area.mRight - area.mLeft) * DAT_01471064, area.mTop);
 
     cUIWin_s0106_a0a0* w3 = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x616ebc8);
     if (w3 != 0) {
-        float* pf = (float*)w3->w38();
-        w3->w74(0.0f, pf[3] - pf[1]);
+        EA::RectT<float> area3;
+        {
+            const EA::RectT<float>& r = *(const EA::RectT<float>*)w3->w38();
+            area3.mLeft = r.mLeft;
+            area3.mTop = r.mTop;
+            area3.mRight = r.mRight;
+            area3.mBottom = r.mBottom;
+        }
+        w3->w74(v, area3.mBottom - area3.mTop);
     }
 }
 
@@ -10262,102 +10263,76 @@ void cSPUISpace_s0106_a0a0::FUN_0106ac90(void* civ)
 // @ 0x0106ada0
 void cSPUISpace_s0106_ada0::FUN_0106ada0()
 {
-    void* r = FUN_00b3d3f0(-0xc, (int)this->mSetiId);
-    ((Engine*)r)->FUN_00e19350();
+    ((cPanel*)SP::MissionUI())->FUN_00e19350((unsigned)-0xc, (int)mSetiId);
 
-    void* tribe = ((Engine*)FUN_01002bd0())->FUN_00bfc5f0();
+    SP::cSPBadgeManager* const badges = (SP::cSPBadgeManager*)((const SP::cGameNounManager*)::SpaceGameGet())->GetPlayerTribe();
+    SP::cSPSpaceTrading* const trading = SP::SpaceTrading();
+    const bool hasRewards = ((Engine*)trading)->FUN_0103a040();
 
-    void* mgr = SP::SpaceTrading();
-    char  ok  = ((Engine*)mgr)->FUN_0103a040();
-
-    void* win = ((Engine*)this->mGlobalUI)->FUN_00e012b0(0x664c270);
-    if (win == 0 || ok == 0)
+    EA::UTFWin::IWindow* const window = (EA::UTFWin::IWindow*)((::GlobalUI*)mGlobalUI)->FindWindowByID((void*)0x664c270);
+    if (window == 0 || !hasRewards)
+        return;
+    if (((bool (__thiscall*)(void*, uint32_t))&::FUN_00fe3df0)(badges, (uint32_t)mSetiId))
         return;
 
-    if (((Engine*)tribe)->FUN_00fe3df0((int)this->mSetiId) != 0)
-        return;
-
-    void* audio = ::GetSystemAT();
-    uint32_t audiofx = audio != 0 ? ((VFn_u)VSLOT(audio, 0x20))(audio) : 0;
-    RecordEvent2(0xed858785, audiofx);
+    RecordEvent2(0xed858785, GetRecorderState());
 
     Vec4 area;
     ::SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    float f = (area.mZ - area.mX) * 0.5f;
-    Vec4* rect = (Vec4*)((VFn_p)VSLOT(win, 0x34))(win);
-    f -= (rect->mZ - rect->mX) * 0.5f;
-    Vec4* rect2 = (Vec4*)((VFn_p)VSLOT(win, 0x34))(win);
-    ((VFn_vff)VSLOT(win, 0x64))(win, f, rect2->mY);
+    float position[2];
+    position[0] = (area.mZ - area.mX) * 0.5f;
+    const EA::RectT<float>& windowArea = window->GetArea();
+    position[0] -= (windowArea.mRight - windowArea.mLeft) * 0.5f;
+    position[1] = window->GetArea().mTop;
+    window->SetPosition(position[0], position[1]);
 
-    void* child;
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d6, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d7, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d8, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d9, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9da, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d0, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 0);
-    ((VFn_vii)VSLOT(win, 0x7c))(win, 1, 1);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x674aa78, 1); ((VFn_vii)VSLOT(child, 0x7c))(child, 1, 1);
-    void* icon = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d4, 1); ((VFn_vii)VSLOT(icon, 0x7c))(icon, 1, 1);
+    window->GetChild(0x664a9d6, true)->SetFlag(1, false);
+    window->GetChild(0x664a9d7, true)->SetFlag(1, false);
+    window->GetChild(0x664a9d8, true)->SetFlag(1, false);
+    window->GetChild(0x664a9d9, true)->SetFlag(1, false);
+    window->GetChild(0x664a9da, true)->SetFlag(1, false);
+    window->GetChild(0x664a9d0, true)->SetFlag(1, false);
+    window->SetFlag(1, true);
+    window->GetChild(0x674aa78, true)->SetFlag(1, true);
+    EA::UTFWin::IWindow* const image = window->GetChild(0x664a9d4, true);
+    image->SetFlag(1, true);
 
-    void* imgKey = 0;
-    void* key = ((Engine*)tribe)->FUN_00fe5520((int)this->mSetiId, 0, &imgKey);
-    FUN_00807cb0(icon, key);
+    {
+        ::ResourceKey imageKey;
+        SetWindowIconFromResource((UIWindowInterface*)image, (const EA::ResourceMan::Key*)badges->GetBadgeImageKey(&imageKey, (uint32_t)mSetiId), 0);
+    }
 
-    BadgeNameBuf name;
-    name.mBegin   = (uint32_t)(int)gEmptyString16;
-    name.mField04 = (uint32_t)(int)gEmptyString16;
-    name.mTag     = g_1667bae;
-    ((Engine*)tribe)->FUN_00fe4710((int)this->mSetiId, &name);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x664a9d3, 1);
-    ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
+    eastl::wide_string text;
+    badges->GetBadgeName((uint32_t)mSetiId, (cWString&)text);
+    window->GetChild(0x664a9d3, true)->SetText(text.c_str());
+    badges->GetBadgeHintActionString((uint32_t)mSetiId, (cWString&)text);
+    window->GetChild(0x6779ee0, true)->SetText(text.c_str());
+    badges->FUN_00fe49a0((uint32_t)mSetiId, (cWString&)text);
+    window->GetChild(0x678cd68, true)->SetText(text.c_str());
 
-    ((Engine*)tribe)->FUN_00fe4830((int)this->mSetiId, &name);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x6779ee0, 1);
-    ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
-
-    ((Engine*)tribe)->FUN_00fe49a0((int)this->mSetiId, &name);
-    child = ((VFn_pii)VSLOT(win, 0xf0))(win, 0x678cd68, 1);
-    ((VFn_vi)VSLOT(child, 0x80))(child, (int)name.mBegin);
-
-    SPUIHelpers_BeginModal();
-    ((VFn_vi)VSLOT(win, 0x104))(win, (int)this);
-
-    void* hints = FUN_0067cac0(0, 1);
-    ((Engine*)hints)->FUN_0067c420(0, 1);
+    SPUIHelpers::BeginModal(window, 0, false);
+    window->AddProc((EA::UTFWin::IWinProc*)this);
+    ((cUIHints*)FUN_0067cac0())->SetEnabled(0, 1);
 
     for (int i = 0; i < 5; ++i) {
-        if (!((Engine*)mgr)->FUN_0103a040())
+        if (!((Engine*)trading)->FUN_0103a040())
             break;
-        void* slot = ((Engine*)mgr)->FUN_0103a060();
-        void* prop = 0;
-        void* pmgr = SP::PropertyManager();
-        if (prop != 0) {
-            void* t = prop; prop = 0;
-            ((VFn_v)VSLOT(t, 4))(t);
-        }
-        ((VFn_vpp4)VSLOT(pmgr, 0x2c))(pmgr, slot, (void*)0x34d97fa, (int)&prop, 0, 0);
-        if (prop != 0) {
-            BadgeNameBuf str;
-            GetPropertyAsText(prop, 0x3068d95d, &str);
-            void* c = ((VFn_pii)VSLOT(win, 0xf0))(win, i + 0x664a9d6, 1);
-            ((VFn_vii)VSLOT(c, 0x7c))(c, 1, 1);
-            ((VFn_vi)VSLOT(c, 0x80))(c, (int)str.mBegin);
-            void* inst = 0;
-            SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)prop, 0x35d5cb4, (uint32_t*)&inst);
-            void* r2 = FUN_00b3d3f0(-0xb, (int)inst);
-            ((Engine*)r2)->FUN_00e19350();
-            if (prop) {
-                void* t = prop; prop = 0;
-                ((VFn_v)VSLOT(t, 4))(t);
-            }
+        const uint32_t reward = (uint32_t)trading->PopValue();
+        EA::AutoRefCount<SP::cPropertyList> properties;
+        SP::PropertyManager()->GetPropertyList(reward, 0x34d97fa, properties.AsPPTypeParam());
+        if (properties) {
+            SP::cString name;
+            GetPropertyAsText(properties, 0x3068d95d, &name);
+            EA::UTFWin::IWindow* const label = window->GetChild(i + 0x664a9d6, true);
+            label->SetFlag(1, true);
+            label->SetText(name.c_str());
+            uint32_t instance = 0;
+            SP::GetPropertyAsKeyInstance(properties, 0x35d5cb4, &instance);
+            ((cPanel*)SP::MissionUI())->FUN_00e19350((unsigned)-0xb, (int)instance);
         }
     }
 
-    void* evt = FUN_00b3d3e0(0x2e7b3501, 0x131a9f54, 0, 0, 1, 0);
-    ((Engine*)evt)->FUN_00fe49a0(0, 0);   // PostFeedbackEvent
-    if (((name.mEnd - name.mBegin) & 0xfffffffeu) > 2 && name.mBegin != 0)
-        operator delete[]((void*)(int)name.mBegin);
+    SP::EventLog()->PostFeedbackEvent(0x2e7b3501, 0x131a9f54, 0, false, 1, 0);
 }
 
 // @ 0x0106b220
