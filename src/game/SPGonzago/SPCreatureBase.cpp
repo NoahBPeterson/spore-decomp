@@ -8353,7 +8353,7 @@ bool __fastcall FUN_00c0bab0(CB* self)
 }
 
 // @ 0x00c0bb20
-__declspec(noinline) float __fastcall FUN_00c0bb20(CB* self)
+float __fastcall FUN_00c0bb20(CB* self)
 {
   float value;
   if (self->mp_e84 != 0)
