@@ -214,126 +214,13 @@ void __cdecl XML_DefaultCurrent(char* param_1) {
     }
 }
 
-// @ 0x009046d0 -- doCdataSection
-// CDATA-section token pump.  The original receives its tokenizer state in eax
-// (LTCG register-argument static) and threads the "next" pointer of every scan
-// through a register, which cannot be expressed in portable C: the body below
-// keeps that value in local_c and re-enters the tokenizer through the same
-// vtable slots.
-byte __cdecl doCdataSection(char* param_1, uint* param_2, undefined4 param_3, uint* param_4, char param_5) {
-    int tok = at<int>(param_1, 0x90);
-    uint uVar1 = *param_2;
-    uint* puVar3;
-    uint* puVar4;
-    uint local_c = 0;
-    if (tok == at<int>(param_1, 0x90)) {
-        puVar3 = (uint*)(param_1 + 0x120);
-        *puVar3 = uVar1;
-        puVar4 = (uint*)(param_1 + 0x124);
-    } else {
-        puVar3 = *(uint**)(param_1 + 300);
-        puVar4 = puVar3 + 1;
-    }
-    *puVar3 = uVar1;
-    *param_2 = 0;
-    int iVar2 = (*(int(__cdecl**)(char*, uint*, uint*))(tok + 8))(param_1, &uVar1, &local_c);
-    *puVar4 = local_c;
-    while (iVar2 + 4U < 0x2d) {
-        switch (iVar2 + 4U) {
-        case 0:
-            *puVar3 = local_c;
-            return 4;
-        case 6: {
-            int iStack_4;
-            if (at<int>(param_1, 0x3c) == 0) {
-                if (at<int>(param_1, 0x50) != 0) {
-                    reportDefault(param_1, (char*)uVar1, (char*)local_c);
-                }
-            } else if (at<char>(tok, 0x49) == 0 || (uVar1 & 1) != 0) {
-                iStack_4 = at<int>(param_1, 0x2c);
-                (*(void(__cdecl**)(char*, uint*, uint*))(tok + 0x40))(param_1, &uVar1, &local_c);
-                *puVar4 = local_c;
-                (*(void(__cdecl**)(int, int, int))(param_1 + 0x3c))(
-                    at<int>(param_1, 4), at<int>(param_1, 0x2c),
-                    iStack_4 - at<int>(param_1, 0x2c) >> 1);
-                while (uVar1 != local_c) {
-                    *puVar3 = uVar1;
-                    iStack_4 = at<int>(param_1, 0x2c);
-                    (*(void(__cdecl**)(char*, uint*, uint*))(tok + 0x40))(param_1, &uVar1, &local_c);
-                    *puVar4 = local_c;
-                    (*(void(__cdecl**)(int, int, int))(param_1 + 0x3c))(
-                        at<int>(param_1, 4), at<int>(param_1, 0x2c),
-                        iStack_4 - at<int>(param_1, 0x2c) >> 1);
-                }
-            } else {
-                (*(void(__cdecl**)(int, uint, int))(param_1 + 0x3c))(
-                    at<int>(param_1, 4), uVar1, (int)(local_c - uVar1) >> 1);
-            }
-            break;
-        }
-        case 7: {
-            int iStack_4;
-            if (at<int>(param_1, 0x3c) == 0) {
-                if (at<int>(param_1, 0x50) != 0) {
-                    reportDefault(param_1, (char*)uVar1, (char*)local_c);
-                }
-            } else {
-                iStack_4 = 10;
-                (*(void(__cdecl**)(int, int*, int))(param_1 + 0x3c))(
-                    at<int>(param_1, 4), &iStack_4, 1);
-            }
-            break;
-        }
-        case 0x28:
-            if (at<int>(param_1, 0x4c) == 0) {
-                if (at<int>(param_1, 0x50) != 0) {
-                    reportDefault(param_1, (char*)uVar1, (char*)local_c);
-                }
-            } else {
-                (*(void(__cdecl**)(int))(param_1 + 0x4c))(at<int>(param_1, 4));
-            }
-            *param_2 = local_c;
-            *param_4 = local_c;
-            return (at<int>(param_1, 0x1e0) != 2) - 1U & 0x23;
-        case 0xfffffffc:
-        case 0xffffffff:
-            if (param_5 != 0) {
-                *param_4 = uVar1;
-                return 0;
-            }
-            return 0x14;
-        case 0xfffffffe:
-            if (param_5 != 0) {
-                *param_4 = uVar1;
-                return 0;
-            }
-            return 6;
-        default:
-            *puVar3 = local_c;
-            return 0x17;
-        }
-        *puVar3 = local_c;
-        if (at<int>(param_1, 0x1e0) == 2) {
-            return 0x23;
-        }
-        if (at<int>(param_1, 0x1e0) == 3) {
-            *param_4 = local_c;
-            return 0;
-        }
-        iVar2 = (*(int(__cdecl**)(char*, uint*, uint*))(tok + 8))(param_1, &uVar1, &local_c);
-        *puVar4 = local_c;
-        uVar1 = local_c;
-    }
-    *puVar3 = local_c;
-    return 0x17;
-}
+// 0x009046d0 doCdataSection: cdata_xmlparse.cpp
 
 int __cdecl FUN_00917130(void* a, void* b, char* c);
 int __cdecl FUN_00916f70(void* a, void* b, char* c);
 int handleUnknownEncoding(void* enc);
 char poolGrow();
 int* lookup(int hash, int n);
-
 // @ 0x009049e0 -- doIgnoreSection
 // IGNORE-section token pump; same register-argument shape as doCdataSection
 // (tokenizer state in eax, scan "next" pointer threaded through a register).

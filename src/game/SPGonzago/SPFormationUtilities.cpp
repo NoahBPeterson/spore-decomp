@@ -719,23 +719,7 @@ namespace SP {
 using SP::cActionCircle_s00af_d1c0;
 extern Vector3 g_defaultAxis;    // 0x0167af18
 extern Vector3 g_defaultAxisAlt; // 0x0167af24
-static const float kNormEps = 1.0e-08f;   // 0x013ec4b8
-static const float kTwo = 2.0f;           // 0x01470f1c
-static const float kHalf = 0.5f;          // 0x01471064
 static const float kSpiralStep = 0.41666666f;  // 0x0145c464 = 5/12
-static const float kDenseLimit = 0.95f;   // 0x013f7344
-static Vector3 RotateByQuat(const Quaternion& q, const Vector3& v)
-{
-	const float xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
-	const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
-	const float wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
-
-	Vector3 r;
-	r.x = ((1.0f - (yy + zz) * kTwo) * v.x + (xy - wz) * kTwo * v.y) + (xz + wy) * kTwo * v.z;
-	r.y = ((xy + wz) * kTwo * v.x + (1.0f - (xx + zz) * kTwo) * v.y) + (yz - wx) * kTwo * v.z;
-	r.z = ((xz - wy) * kTwo * v.x + (yz + wx) * kTwo * v.y) + (1.0f - (xx + yy) * kTwo) * v.z;
-	return r;
-}
 // ---- items of slice s00afd1c0 end
 
 
@@ -1771,175 +1755,6 @@ void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 com
 }
 
 
-// @ 0x00afd1c0
-void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
-{
-	mPacking = 7;
-	mSlotRadius = radius;
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
-
-	const float twoRadius = radius * kTwo;
-
-	// Axis the facing vector is turned about, and the cross product used for the row step.
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxis;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		computedAxis.x = mCenter.x * inv;
-		computedAxis.y = mCenter.y * inv;
-		computedAxis.z = mCenter.z * inv;
-		axis = &computedAxis;
-	}
-
-	const float crossX = axis->y * mFacing.z - axis->z * mFacing.y;
-	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
-	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
-
-	Vector3 first = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
-	const Vector3 origin = first;
-
-	const float sinStep = sinf(g_PI * kSpiralStep);
-	const float cosStep = cosf(g_PI * kSpiralStep);
-
-	Vector3 step, tangent;
-	step.x = (mFacing.x * cosStep + crossX * sinStep) * twoRadius;
-	step.y = (mFacing.y * cosStep + crossY * sinStep) * twoRadius;
-	step.z = (mFacing.z * cosStep + crossZ * sinStep) * twoRadius;
-	tangent.x = -crossX * twoRadius;
-	tangent.y = -crossY * twoRadius;
-	tangent.z = -crossZ * twoRadius;
-
-	AddSlot(first);
-
-	int remaining = count - 1;
-	int rowLength = 2;
-	while (remaining > 0) {
-		Vector3 rowStart;
-		rowStart.x = first.x + step.x;
-		rowStart.y = first.y + step.y;
-		rowStart.z = first.z + step.z;
-		first = rowStart;
-
-		Vector3 p = rowStart;
-		int left = rowLength;
-		if (left > 0) {
-			do {
-				Vector3 pos;
-				if (!mbRelative) {
-					const float altitude = mAltitude;
-					const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) +
-					                                p.x * p.x) + kNormEps);
-					Vector3 dir;
-					dir.x = p.x * inv * altitude;
-					dir.y = p.y * inv * altitude;
-					dir.z = p.z * inv * altitude;
-					const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
-					pos.x = surf.x + dir.x;
-					pos.y = surf.y + dir.y;
-					pos.z = surf.z + dir.z;
-				}
-				else {
-					pos = p;
-				}
-				AddSlot(pos);
-
-				p.x = p.x + tangent.x;
-				p.y = p.y + tangent.y;
-				p.z = p.z + tangent.z;
-				--left;
-			} while (left != 0);
-		}
-
-		remaining -= rowLength;
-		++rowLength;
-	}
-
-	const Vector3& last = (mSlots.mpEnd - 1)->mPos;
-	const float dx = last.x - origin.x;
-	const float dy = last.y - origin.y;
-	const float dz = last.z - origin.z;
-	mRadius = sqrtf((dz * dz + dy * dy) + dx * dx) + radius;
-}
-
-// @ 0x00afd6d0
-void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int count)
-{
-	mPacking = 1;
-	mSlotRadius = radius;
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
-
-	const float slots = (count > 0) ? (float)count : 1.0f;
-	float start = 0.0f;
-	float step = 0.0f;
-	if (count > 1) {
-		start = (g_PI * density) * -kHalf;
-		if (density >= kDenseLimit) {
-			step = (1.0f / slots) * g_PI;
-		}
-		else {
-			step = (1.0f / (slots - 1.0f)) * (g_PI * density);
-		}
-	}
-
-	const Vector3 center = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
-
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxis;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		computedAxis.x = mCenter.x * inv;
-		computedAxis.y = mCenter.y * inv;
-		computedAxis.z = mCenter.z * inv;
-		axis = &computedAxis;
-	}
-
-	float i = 0.0f;
-	while (i < slots) {
-		const float angle = (i * step + start) * kHalf;
-		const float s = sinf(angle);
-		const float c = cosf(angle);
-
-		Vector3 negFacing;
-		negFacing.x = -mFacing.x;
-		negFacing.y = -mFacing.y;
-		negFacing.z = -mFacing.z;
-
-		Quaternion q;
-		q.x = axis->x * s;
-		q.y = axis->y * s;
-		q.z = axis->z * s;
-		q.w = c;
-
-		const Vector3 rotated = RotateByQuat(q, negFacing);
-		Vector3 p;
-		p.x = rotated.x * mRadius + center.x;
-		p.y = rotated.y * mRadius + center.y;
-		p.z = rotated.z * mRadius + center.z;
-
-		Vector3 pos;
-		if (!mbRelative) {
-			const float altitude = mAltitude;
-			const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) + p.x * p.x) + kNormEps);
-			Vector3 dir;
-			dir.x = p.x * inv * altitude;
-			dir.y = p.y * inv * altitude;
-			dir.z = p.z * inv * altitude;
-			const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
-			pos.x = surf.x + dir.x;
-			pos.y = surf.y + dir.y;
-			pos.z = surf.z + dir.z;
-		}
-		else {
-			pos = p;
-		}
-		AddSlot(pos);
-
-		i = i + 1.0f;
-	}
-}
-
 static inline Vector3 ScaleVector(const Vector3& v, float s)
 {
 	Vector3 r;
@@ -1970,6 +1785,145 @@ static inline cSPVector3 SurfacePosition(const Vector3& position, float altitude
 {
 	return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(position),
 	                    ScalePosition(UnitVector(position), altitude));
+}
+static inline cSPVector3 Opposite(const Vector3& v)
+{
+	cSPVector3 r;
+	r.x = -v.x;
+	r.y = -v.y;
+	r.z = -v.z;
+	return r;
+}
+static inline cSPVector3 SubtractPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline float LengthOf(const Vector3& v)
+{
+	return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static inline void AddTo(cSPVector3& v, const Vector3& d)
+{
+	v.x += d.x;
+	v.y += d.y;
+	v.z += d.z;
+}
+// SurfacePosition, with the offset worked out before the surface is looked up.
+static inline cSPVector3 OffsetFromSurface(const Vector3& position, float altitude)
+{
+	const cSPVector3 offset = ScalePosition(UnitVector(position), altitude);
+	cSPVector3 ground(((SP::cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(position));
+	ground.x += offset.x;
+	ground.y += offset.y;
+	ground.z += offset.z;
+	return cSPVector3(ground.x, ground.y, ground.z);
+}
+
+// Rows of slots behind the center, each row one slot longer than the one before.
+// @ 0x00afd1c0
+void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
+{
+	mPacking = 7;
+	mSlotRadius = radius;
+	mSlots.clear();
+
+	const float width = radius * 2.0f;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxis : ScalePosition(UnitVector(mCenter), 1.0f);
+	const cSPVector3 side = CrossProduct(axis, mFacing);
+	const cSPVector3 origin = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
+
+	// The step to the next row leads back at 150 degrees from the facing direction (g_PI holds two pi);
+	// the slots of a row are one width apart.
+	const float angle = g_PI * kSpiralStep;
+	const float s = sin(angle);
+	const float c = cos(angle);
+	const cSPVector3 step = ScalePosition(AddPosition(ScaleVector(mFacing, c), ScaleVector(side, s)), width);
+	const cSPVector3 back = ScalePosition(Opposite(side), width);
+
+	cSPVector3 position = origin;
+	int row = 2;
+	mSlots.push_back(tSlot(position));
+	--count;
+	while (count > 0) {
+		AddTo(position, step);
+		cSPVector3 at = position;
+		for (int i = 0; i < row; ++i) {
+			mSlots.push_back(tSlot(mbRelative ? at : OffsetFromSurface(at, mAltitude)));
+			AddTo(at, back);
+		}
+		count -= row;
+		++row;
+	}
+	mRadius = LengthOf(SubtractPosition(mSlots.mpEnd[-1].mPos, origin)) + radius;
+}
+
+// The rotation by angle * 2 about axis.
+static inline Quaternion TurnAbout(const Vector3& axis, float angle)
+{
+	const float s = sin(angle);
+	const float c = cos(angle);
+	Quaternion q;
+	q.x = axis.x * s;
+	q.y = axis.y * s;
+	q.z = axis.z * s;
+	q.w = c;
+	return q;
+}
+// v turned by q (as Rotate, 0x0059aed0).
+static inline cSPVector3 Turned(const Quaternion& q, const Vector3& v)
+{
+	const float xx = q.x * q.x;
+	const float yy = q.y * q.y;
+	const float zz = q.z * q.z;
+	const float xy = q.y * q.x;
+	const float xz = q.z * q.x;
+	const float yz = q.z * q.y;
+	const float wx = q.w * q.x;
+	const float wy = q.w * q.y;
+	const float wz = q.w * q.z;
+	cSPVector3 r;
+	r.x = 2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x;
+	r.y = 2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y;
+	r.z = 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z;
+	return r;
+}
+
+// Slots spread evenly over an arc behind the center; density is the part of the full circle that the arc covers.
+// @ 0x00afd6d0
+void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int count)
+{
+	mPacking = 1;
+	mSlotRadius = radius;
+	mSlots.clear();
+
+	float slots = 1.0f;
+	if (count > 0)
+		slots = (float)count;
+	float start = 0.0f;
+	float step = 0.0f;
+	if (count > 1) {
+		const float arc = g_PI * density;
+		start = arc * -0.5f;
+		if (density < 0.95f) {
+			step = 1.0f / (slots - 1.0f);
+			step *= arc;
+		} else {
+			// Nearly a full circle: the last slot must not land on the first.
+			step = 1.0f / slots;
+			step *= g_PI;
+		}
+	}
+
+	const cSPVector3 center = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxis : ScalePosition(UnitVector(mCenter), 1.0f);
+
+	for (float i = 0.0f; i < slots; i += 1.0f) {
+		const Quaternion turn = TurnAbout(axis, (i * step + start) * 0.5f);
+		const cSPVector3 direction = Turned(turn, Opposite(mFacing));
+		const cSPVector3 position = AddPosition(ScalePosition(direction, mRadius), center);
+		const cSPVector3 at = position;
+		mSlots.push_back(tSlot(mbRelative ? at : OffsetFromSurface(at, mAltitude)));
+	}
 }
 
 // One ring of slots, as many as fit side by side around the circle (or count, if that is fewer).

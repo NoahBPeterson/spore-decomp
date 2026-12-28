@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/Interaction.cpp  ?HasAgent@cInteraction_s00ab_e110@@QAE_NPAUcInteractionAgent@@@Z  00abee20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?HasTarget@cInteraction_s00ab_e110@@QAE_NPAUcInteractionTarget@@@Z  00abeeb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/Interaction.cpp  ?SetTarget@cInteraction_s00ab_e110@@QAEXPAUcInteractionTarget@@@Z  00abed40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/Interaction.cpp  ?SlotVectorInsert@@YA_NPAUSlotVector@@PAX@Z  00abece0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

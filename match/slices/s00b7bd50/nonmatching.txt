@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00b7bd50  1052  item-refresh loop: base = this-4, table reset plus optional call, the null-slot compaction, the flag tests, the two bool properties, the delta/radius/half-diagonal computation, the three float properties, and the whole item-build/notify/release sequence reproduced; differs in scheduling and stack layout [equiv WEAK, 185 inputs, 7.0% coverage, no mismatch]

@@ -1,0 +1,4 @@
+# 0x00b3faa0: c2's choices that make cl 15.00 build retail's bytes from _at_00b30000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?IntegrateCollide@cSpatialProxy@@QAEXPAM0@Z local427 xmm5
+reg ?IntegrateCollide@cSpatialProxy@@QAEXPAM0@Z local425 xmm4

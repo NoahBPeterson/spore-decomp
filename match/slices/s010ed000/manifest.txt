@@ -4,3 +4,7 @@ slices/s010ed000/s010ed000.cpp  ?warpTime@hkGskBaseAgent@@QAEXMHAAUhkCollisionIn
 slices/s010ed000/s010ed000.cpp  ?staticGetPenetrations@hkGskBaseAgent@@SAXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010edaa0  /vc71 /O2 /MD /Gy /TP
 slices/s010ed000/s010ed000.cpp  ?getClosestPoints@hkGskBaseAgent@@QAEXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdPointCollector@@@Z  010edc50  /vc71 /O2 /MD /Gy /TP
 slices/s010ed000/s010ed000.cpp  ?FUN_010ede30@@YAXPAUhkStridedVerticesHead@@HHH@Z  010ede30  /vc71 /O2 /MD /Gy /TP
+slices/s010ed000/s010ed000.cpp  ?getPenetrations@hkGskBaseAgent@@QAEXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010ed840  /vc71 /O2 /MD /Gy /TP
+slices/s010ed000/s010ed000.cpp  ?staticGetClosestPoints@hkGskBaseAgent@@SAXABVhkCdBody@@0ABUhkCollisionInput@@AAVhkCdPointCollector@@@Z  010ed430  /vc71 /O2 /MD /Gy /TP
+slices/s010ed000/s010ed000.cpp  ?processCollision@hkGskBaseAgent@@QAEXABVhkCdBody@@0ABUhkProcessCollisionInput@@AAUhkProcessCollisionOutput@@@Z  010ed000  /vc71 /O2 /MD /Gy /TP
+slices/s010ed000/s010ed000.cpp  ?build@hkGskBuilder@@QAEPAU1@PBVhkCdBody@@0PAX@Z  010ed2a0  /vc71 /O2 /MD /Gy /TP
