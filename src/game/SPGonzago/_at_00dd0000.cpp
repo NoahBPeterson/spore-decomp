@@ -1414,7 +1414,7 @@ public:
     bool ResetDefaults(int unused);
     void PushMatrix(uint32_t nKey);
     void UpdateTransition(unsigned int nElapsed, struct cViewer_s00dd_fbe0* pViewer);
-    void UpdateFade(float fDelta);
+    void UpdateFade(int elapsed, struct cViewer_s00dd_fbe0* pViewer);
     void UpdateSequence(int nDelta);
     void UpdateAlpha(int nDelta);
     void BeginSequence(uint8_t bFirst, uint8_t bSecond);
@@ -4584,38 +4584,95 @@ void cInterfaceState::UpdateTransition(unsigned int nElapsed, cViewer_s00dd_fbe0
     ApproachValue(mfValue28, mfValue2c, mfTolerance);
 }
 
+// Zooms the camera to the view of a galaxy record and back, over a time that depends on the distance.
+struct CameraFade {
+    enum State { kFadingIn, kArrived, kFadingOut };
+    struct Vector {
+        float x, y, z;
+        Vector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+        Vector& operator=(const Vector& other) { x = other.x; y = other.y; z = other.z; return *this; }
+        Vector operator+(const Vector& other) const { return Vector(x + other.x, y + other.y, z + other.z); }
+        Vector operator-(const Vector& other) const { return Vector(x - other.x, y - other.y, z - other.z); }
+        Vector operator*(float scale) const { return Vector(x * scale, y * scale, z * scale); }
+    };
+    void*        mpVtable;                   // +0x00
+    unsigned int mElapsed;                   // +0x04, in milliseconds
+    uint32_t     mUnknown08;
+    int          mState;                     // +0x0c
+    uint32_t     mUnknown10[3];
+    float        mStartPitch;                // +0x1c
+    float        mPitch;                     // +0x20
+    float        mStartZoom;                 // +0x24
+    float        mZoom;                      // +0x28
+    float        mEndZoom;                   // +0x2c
+    float        mHeading;                   // +0x30
+    Vector       mPosition;                  // +0x34
+    Vector       mEndPosition;               // +0x40
+    Vector       mStartPosition;             // +0x4c
+};
+extern const float kCameraFadeDistance;      // 0x015a3188
+extern const float kCameraFadeEndPitch;      // 0x0147db40
+extern CameraFade::Vector gCameraFadeTarget; // 0x015a308c, heading, pitch and zoom
+double Ease_gge(float x, float p);           // 0x00dde7f0
+
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00ddfef0 {
+    unsigned int mData[12];
+    MessageData_00ddfef0(unsigned int id) { mData[10] = id; }
+};
+struct AtomicInt_00ddfef0 {
+    volatile long mnValue;
+    AtomicInt_00ddfef0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00ddfef0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00ddfef0 mnRefCount;   // +0x04
+    MessageInterface_00ddfef0() : mnRefCount(0) {}
+};
+struct SlotMessage_00ddfef0 : MessageData_00ddfef0, MessageInterface_00ddfef0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00ddfef0(unsigned int id) : MessageData_00ddfef0(id), mField38(0) {}
+    ~SlotMessage_00ddfef0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00ddfef0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00ddfef0* message, int flags);   // +0x14
+};
+
 // @ 0x00ddfef0
-void cInterfaceState::UpdateFade(float fDelta)
+// Moves the view along; when it has arrived, says so and either stays there or ends.
+void cInterfaceState::UpdateFade(int elapsed, struct cViewer_s00dd_fbe0*)
 {
-    mnTimer = mnTimer + (int)fDelta;
-    float fElapsed = (float)mnTimer;
-    if (mnTimer < 0)
-        fElapsed = fElapsed + 4294967296.0f;
-    float fDuration = gInterfaceSpeed + gInterfaceSpeed;
-    fElapsed = fElapsed / (fDuration * 1000.0f);
-
-    if (mfTo4c == 0.0f || mfFrom50 == 0.0f) {
-        if (1.0f < fElapsed) {
-            PostInterfaceMessage(0x625e26a, 1);
-            if (mfTo4c == 0.0f)
-                mfTo4c = 1.0f;
+    CameraFade* const fade = (CameraFade*)this;
+    fade->mElapsed += elapsed;
+    const float half = sqrtf(1.0f / kCameraFadeDistance);
+    float amount = (float)fade->mElapsed / ((half + half) * 1000.0f);
+    if (fade->mState == CameraFade::kFadingIn || fade->mState == CameraFade::kFadingOut) {
+        if (amount > 1.0f) {
+            SlotMessage_00ddfef0 message(0);
+            message.mData[0] = 1;
+            ((MessageServer_00ddfef0*)MessageServer())->Post(0x625e26a, 0, 0);
+            ((MessageServer_00ddfef0*)MessageServer())->Post(0x7bcfc70, &message, 0);
+            if (fade->mState == CameraFade::kFadingIn)
+                fade->mState = CameraFade::kArrived;
             else
-                gInterfaceStarted = 0;
-            fElapsed = 1.0f;
+                gInterfaceNotifier = (cDispatchObject*)&gInterfaceVtable[0];
+            amount = 1.0f;
         }
-        if (mfFrom50 == 0.0f)
-            fElapsed = 1.0f - fElapsed;
-
-        float fBlend = fElapsed;
-        InterpolateGlobals(fElapsed);
-        mfValue28 = (mfValue2c - mfValue24) * fBlend + mfValue24;
-        mfValue20 = (-0.43633232f - mfValue2c) * fBlend + mfValue2c;
-        mfTolerance = mfFrom54 + (mfTo44 - mfFrom54) * fBlend;
-        mfStart38 = mfValue30 + (mfTo48 - mfValue30) * fBlend;
-        mfStart3c = mfValue2c + (mfTo4c - mfValue2c) * fBlend;
-        gInterfaceTargetX = mfValue20;
-        gInterfaceTargetY = mfValue30;
-        gInterfaceTargetZ = mfValue28;
+        if (fade->mState == CameraFade::kFadingOut)
+            amount = 1.0f - amount;
+        amount = (float)Ease_gge(amount, kCameraFadeDistance);
+        fade->mZoom = (fade->mEndZoom - fade->mStartZoom) * amount + fade->mStartZoom;
+        fade->mPitch = (kCameraFadeEndPitch - fade->mStartPitch) * amount + fade->mStartPitch;
+        fade->mPosition = fade->mStartPosition + (fade->mEndPosition - fade->mStartPosition) * amount;
+        const float pitch = fade->mPitch;
+        gCameraFadeTarget.x = fade->mHeading;
+        gCameraFadeTarget.y = pitch;
+        gCameraFadeTarget.z = fade->mZoom;
     }
 }
 
