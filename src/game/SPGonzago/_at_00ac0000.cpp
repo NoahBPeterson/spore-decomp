@@ -5937,10 +5937,7 @@ int FUN_00aca2f0(uchar* p, uchar* end, int out)
 }
 
 // What gathers around a city or a tribe: the creatures that come near and the ones that go.
-struct cCityVisualizer {                     // SPGonzago/SPCityVisualizer.cpp
-    void AddNearbySentient(CCitizen* creature);                  // 0x00d5ccf0
-    void AddAnimal(CCitizen* creature);                          // 0x00d5f780
-};
+#include "SPGonzago/CityVisualizerCallees.h"
 namespace CreatureGathering {
 struct Vector {
     float x, y, z;

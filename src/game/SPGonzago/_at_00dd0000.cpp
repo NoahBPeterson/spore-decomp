@@ -4616,31 +4616,31 @@ extern CameraFade::Vector gCameraFadeTarget; // 0x015a308c, heading, pitch and z
 double Ease_gge(float x, float p);           // 0x00dde7f0
 
 // The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
-struct MessageData_00ddfef0 {
+struct FadeMessageData {
     unsigned int mData[12];
-    MessageData_00ddfef0(unsigned int id) { mData[10] = id; }
+    FadeMessageData(unsigned int id) { mData[10] = id; }
 };
-struct AtomicInt_00ddfef0 {
+struct FadeMessageCount {
     volatile long mnValue;
-    AtomicInt_00ddfef0(long value) { _InterlockedExchange(&mnValue, value); }
+    FadeMessageCount(long value) { _InterlockedExchange(&mnValue, value); }
 };
-struct MessageInterface_00ddfef0 {
+struct FadeMessageInterface {
     virtual void Slot0();
     virtual void AddRef();
     virtual void Release();
-    AtomicInt_00ddfef0 mnRefCount;   // +0x04
-    MessageInterface_00ddfef0() : mnRefCount(0) {}
+    FadeMessageCount mnRefCount;   // +0x04
+    FadeMessageInterface() : mnRefCount(0) {}
 };
-struct SlotMessage_00ddfef0 : MessageData_00ddfef0, MessageInterface_00ddfef0 {
+struct FadeArrivalMessage : FadeMessageData, FadeMessageInterface {
     unsigned int mField38;   // +0x38
     unsigned int mField3C;   // +0x3c
-    SlotMessage_00ddfef0(unsigned int id) : MessageData_00ddfef0(id), mField38(0) {}
-    ~SlotMessage_00ddfef0();   // 0x00421cf0
+    FadeArrivalMessage(unsigned int id) : FadeMessageData(id), mField38(0) {}
+    ~FadeArrivalMessage();   // 0x00421cf0
     virtual void Slot0();
 };
-struct MessageServer_00ddfef0 {
+struct FadeMessageServer {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
-    virtual void Post(unsigned int id, MessageInterface_00ddfef0* message, int flags);   // +0x14
+    virtual void Post(unsigned int id, FadeMessageInterface* message, int flags);   // +0x14
 };
 
 // @ 0x00ddfef0
@@ -4653,10 +4653,10 @@ void cInterfaceState::UpdateFade(int elapsed, struct cViewer_s00dd_fbe0*)
     float amount = (float)fade->mElapsed / ((half + half) * 1000.0f);
     if (fade->mState == CameraFade::kFadingIn || fade->mState == CameraFade::kFadingOut) {
         if (amount > 1.0f) {
-            SlotMessage_00ddfef0 message(0);
+            FadeArrivalMessage message(0);
             message.mData[0] = 1;
-            ((MessageServer_00ddfef0*)MessageServer())->Post(0x625e26a, 0, 0);
-            ((MessageServer_00ddfef0*)MessageServer())->Post(0x7bcfc70, &message, 0);
+            ((FadeMessageServer*)MessageServer())->Post(0x625e26a, 0, 0);
+            ((FadeMessageServer*)MessageServer())->Post(0x7bcfc70, &message, 0);
             if (fade->mState == CameraFade::kFadingIn)
                 fade->mState = CameraFade::kArrived;
             else
