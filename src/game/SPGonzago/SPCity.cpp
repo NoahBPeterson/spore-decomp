@@ -14546,66 +14546,120 @@ bool cAgentAction::FaceSlot(uint32_t nSlot)
     return true;
 }
 
+struct Position_be3ad0 {
+    float x, y, z;
+    __forceinline Position_be3ad0() {}
+    __forceinline Position_be3ad0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    __forceinline Position_be3ad0(const Position_be3ad0& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Position_be3ad0 operator*(float s) const { return Position_be3ad0(x * s, y * s, z * s); }
+    __forceinline Position_be3ad0& operator+=(const Position_be3ad0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+static __forceinline float Inverse_be3ad0(const Position_be3ad0& v)
+{
+    float squared = v.z * v.z;
+    squared += v.x * v.x;
+    squared += v.y * v.y;
+    return 1.0f / sqrtf(squared + kVectorEpsilon);
+}
+static __forceinline Position_be3ad0 Normalized_be3ad0(const Position_be3ad0& v)
+{
+    const float inv = Inverse_be3ad0(v);
+    Position_be3ad0 r;
+    r.x = v.x * inv;
+    r.y = v.y * inv;
+    r.z = v.z * inv;
+    return r;
+}
+static __forceinline int32_t CountOf_be3ad0(const cPtrList& list) { return (int32_t)(list.mpEnd - list.mpBegin); }
+struct Box_be3ad0 { Position_be3ad0 mMin, mMax; };
+struct Spatial_be3ad0 {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014();
+    virtual void v018(); virtual void v01c(); virtual void v020(); virtual void v024(); virtual void v028();
+    virtual const Position_be3ad0& GetPosition();           // +0x2c
+    virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c(); virtual void v040(); virtual void v044();
+    virtual void v048(); virtual void v04c(); virtual void v050(); virtual void v054(); virtual void v058();
+    virtual ResourceKey GetModelKey();                      // +0x5c
+    virtual void v060(); virtual void v064();
+    virtual const Box_be3ad0& GetBoundingBox();             // +0x68
+};
+struct Combatant_be3ad0 {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014();
+    virtual void v018(); virtual void v01c(); virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c();
+    virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c(); virtual void v040(); virtual void v044();
+    virtual void v048(); virtual void v04c(); virtual void v050(); virtual void v054();
+    virtual float GetMaxHealthPoints();                     // +0x58
+    char mPad004[0x34];
+    float mHealthPoints;                                    // +0x38
+};
+template <int nOffset> struct Agent_be3ad0 {                // a building or a vehicle, with its combatant at nOffset
+    virtual int  AddRef();
+    virtual int  Release();
+    char mPad004[0x30];
+    Spatial_be3ad0 mSpatial;                                // +0x34
+    char mPad038[nOffset - 0x38];
+    Combatant_be3ad0 mCombatant;
+    __forceinline bool IsDamaged() { const float fHealth = mCombatant.mHealthPoints; return mCombatant.GetMaxHealthPoints() > fHealth; }
+};
+typedef Agent_be3ad0<0x120> Building_be3ad0;
+typedef Agent_be3ad0<0x588> Vehicle_be3ad0;
+struct Effects_be3ad0 {
+    virtual void v000(); virtual void v004(); virtual void v008(); virtual void v00c(); virtual void v010(); virtual void v014();
+    virtual void v018(); virtual void v01c(); virtual void v020(); virtual void v024(); virtual void v028(); virtual void v02c();
+    virtual void v030(); virtual void v034(); virtual void v038(); virtual void v03c(); virtual void v040(); virtual void v044();
+    virtual void v048(); virtual void v04c(); virtual void v050(); virtual void v054(); virtual void v058(); virtual void v05c();
+    virtual void PlayEffect(uint32_t nEffect, const Position_be3ad0& position, const ResourceKey& key);   // +0x60
+};
+
 // @ 0x00be3ad0
 void cAgentAction::UpdateRepair()
 {
     if (FUN_00c004c0(0))
         return;
-    if (++mField7f0 >= 2)
+    ++mField7f0;
+    if (mField7f0 >= 2)
         mField7f0 = 0;
 
-    int32_t nCount = (int32_t)((uint8_t*)mAgents340.mpEnd - (uint8_t*)mAgents340.mpBegin) >> 2;
-    for (int32_t i = 0; i < nCount; ++i) {
-        cNoun* pNoun = (cNoun*)mAgents340.mpBegin[i];
-        if (pNoun->mCombatant.GetDamageState() == 2) {
-            if (((cTribeTool*)pNoun)->bcc800() <= 30000 || ((cNoun_s00c3_f540*)pNoun)->IsSpecial())
+    for (int32_t i = 0; i < CountOf_be3ad0(mAgents340); ) {
+        Building_be3ad0* const pBuilding = (Building_be3ad0*)mAgents340.mpBegin[i];
+        if (((SP::cCombatant*)&pBuilding->mCombatant)->GetDamageState() != 2) {
+            if (pBuilding->IsDamaged()) {
+                ((SP::cCombatant*)&pBuilding->mCombatant)->PartialRepair(kRepairFraction);
+                if (mField7f0 == 0) {
+                    Position_be3ad0 position = pBuilding->mSpatial.GetPosition();
+                    const float fHeight = pBuilding->mSpatial.GetBoundingBox().mMax.z * kGrowFraction;
+                    position += Normalized_be3ad0(position) * fHeight;
+                    ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, position, pBuilding->mSpatial.GetModelKey());
+                }
+            }
+        } else {
+            if (((cTribeTool*)pBuilding)->bcc800() > 30000 && !((cNoun_s00c3_f540*)pBuilding)->IsSpecial()) {
+                if (pBuilding) {
+                    pBuilding->AddRef();
+                    SP::NounManager()->RemoveNoun((SP::cGameData*)pBuilding);
+                    RemoveAgent(pBuilding);
+                    pBuilding->Release();
+                }
                 continue;
-            DestroyAgent(pNoun);
-            continue;
+            }
         }
-        float fThreshold = *(float*)((uint8_t*)pNoun + 0x158);
-        if (fThreshold < pNoun->mCombatant.v058()) {
-            CombatantOf(&pNoun->mCombatant)->PartialRepair(kRepairFraction);
-            if (mField7f0 != 0)
-                continue;
-            Vector3* pOrigin = pNoun->mSpatial.GetPosition();
-            Vector3 normal;
-            normal.x = pOrigin->x;
-            normal.y = pOrigin->y;
-            normal.z = pOrigin->z;
-            float fInv = 1.0f / sqrtf(normal.x * normal.x + normal.y * normal.y
-                                      + normal.z * normal.z + kVectorEpsilon);
-            float fScale = *(float*)pNoun->mSpatial.v068() * kGrowFraction;
-            normal.x = normal.x * fInv * fScale + normal.x;
-            normal.y = normal.y * fInv * fScale + normal.y;
-            normal.z = normal.z * fInv * fScale + normal.z;
-            cEffectEmitter* pEmitter = (cEffectEmitter*)FUN_00b3d240();
-            ResourceKey exclusions;
-            void* pArg = pNoun->mSpatial.v05c(&exclusions);
-            pEmitter->v060(0x3704925, &normal, pArg);
-        }
+        ++i;
     }
 
-    int32_t nCount2 = (int32_t)((uint8_t*)mAgents354.mpEnd - (uint8_t*)mAgents354.mpBegin) >> 2;
-    for (int32_t i = 0; i < nCount2; ++i) {
-        cNoun* pNoun = (cNoun*)mAgents354.mpBegin[i];
-        if (pNoun->mCombatant.GetDamageState() == 2) {
-            if (((cVehicle*)pNoun)->bcd250() <= 120000)
+    for (int32_t i = 0; i < CountOf_be3ad0(mAgents354); ) {
+        Vehicle_be3ad0* const pVehicle = (Vehicle_be3ad0*)mAgents354.mpBegin[i];
+        if (((SP::cCombatant*)&pVehicle->mCombatant)->GetDamageState() != 2) {
+            if (pVehicle->IsDamaged()) {
+                ((SP::cCombatant*)&pVehicle->mCombatant)->PartialRepair(1.0f);
+                if (mField7f0 == 0)
+                    ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, pVehicle->mSpatial.GetPosition(), pVehicle->mSpatial.GetModelKey());
+            }
+        } else {
+            if (((cVehicle*)pVehicle)->bcd250() > 120000) {
+                (((::ns00be2070::C2X*)this)->*(void (::ns00be2070::C2X::*)(void*, int))&::ns00be2070::C2X::FUN_00be2070)(pVehicle, 0);
                 continue;
-            (((::ns00be2070::C2X*)this)->*(void (::ns00be2070::C2X::*)(void*, int))&::ns00be2070::C2X::FUN_00be2070)(pNoun, 0);
-            continue;
+            }
         }
-        float fThreshold = *(float*)((uint8_t*)pNoun + 0x5c0);
-        if (fThreshold < pNoun->mCombatant.v058()) {
-            CombatantOf(&pNoun->mCombatant)->PartialRepair(DAT_01485720);
-            if (mField7f0 != 0)
-                continue;
-            cEffectEmitter* pEmitter = (cEffectEmitter*)FUN_00b3d240();
-            ResourceKey exclusions;
-            Vector3* pOrigin = pNoun->mSpatial.GetPosition();
-            void* pArg = pNoun->mSpatial.v05c(&exclusions);
-            pEmitter->v060(0x3704925, pOrigin, pArg);
-        }
+        ++i;
     }
 }
 
