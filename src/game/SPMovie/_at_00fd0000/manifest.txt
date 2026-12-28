@@ -55,3 +55,4 @@
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd71e0@@YAXHHHHPAUIInputHandler_s00fd71e0@@@Z  00fd71e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4ad0@@YAHPAH@Z  00fd4ad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5ee0@@YAPAUVp6Ctx_s00fd52c0@@XZ  00fd5ee0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd5770@@YAXPBF0PAF@Z  00fd5770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
