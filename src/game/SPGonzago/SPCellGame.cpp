@@ -4208,44 +4208,54 @@ static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId,
   }
 }
 
+struct cEventVector_00e51ee0 { float x, y, z; };
+struct cEventRotation_00e51ee0 { float x, y, z, w; };
+struct cCellEvent_00e51ee0 {
+    int mId, mNext;                     // +0x00
+    bool mDone;                         // +0x08
+    char mPad09[0x13];
+    float mStart, mTime;                // +0x1c
+    int mType, mSource, mTarget;        // +0x24
+    int mPart, mOtherPart, mKind;       // +0x30
+    int mValue3c;                       // +0x3c
+    float mValue40, mValue44;           // +0x40
+    cEventVector_00e51ee0 mPosition;    // +0x48
+    cEventVector_00e51ee0 mDirection;   // +0x54
+    cEventRotation_00e51ee0 mRotation;  // +0x60
+    int mValue70;                       // +0x70
+    uint8_t mFlag74;                    // +0x74
+    int mValue78;                       // +0x78
+};
 // @ 0x00e51ee0
+// Adds a cell event to the game's list and fills it in; a missing vector or rotation takes the default one.
 int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p8, float p9, float p10, float* p11, float* p12, float* p13, int p14, uint8_t p15, int p16)
 {
-  void* g = (void*)(gCellGame + 0x54);
-  CellList* list = (CellList*)(gCellGame + 0x54);
-  int h = list->Head();
-  char* o = list->Find(h);
-  (void)g;
-  *(int*)(o + 0x28) = p3;
-  *(int*)(o + 0x24) = p1;
-  *(int*)(o + 0x30) = p5;
-  *(int*)(o + 0x2c) = p4;
-  *(float*)(o + 0x1c) = p2;
-  *(float*)(o + 0x20) = p2;
-  *(int*)(o + 0x38) = p7;
-  *(int*)(o + 0x34) = p6;
-  *(int*)(o + 0x40) = p8;
-  *(float*)(o + 0x3c) = p9;
-  *(float*)(o + 0x44) = p10;
-  float* v11 = p11 ? p11 : &gCellWorldCenter.x;
-  *(float*)(o + 0x48) = v11[0];
-  *(float*)(o + 0x4c) = v11[1];
-  *(float*)(o + 0x50) = v11[2];
-  float* v12 = p12 ? p12 : &gCellWorldCenter.x;
-  *(float*)(o + 0x54) = v12[0];
-  *(float*)(o + 0x58) = v12[1];
-  *(float*)(o + 0x5c) = v12[2];
-  float* v13 = p13 ? p13 : &kQuatIdentity.v.x;
-  *(float*)(o + 0x60) = v13[0];
-  *(float*)(o + 0x64) = v13[1];
-  *(float*)(o + 0x68) = v13[2];
-  *(float*)(o + 0x6c) = v13[3];
-  *(int*)(o + 0x70) = p14;
-  *(uint8_t*)(o + 0x74) = p15;
-  *(int*)(o + 0x78) = p16;
-  *(int*)(o + 4) = 0;
-  *(uint8_t*)(o + 8) = 0;
-  return h;
+    CellList* const events = (CellList*)(gCellGame + 0x54);
+    const cEventVector_00e51ee0* const direction = (const cEventVector_00e51ee0*)(float* const volatile&)p12;
+    const cEventRotation_00e51ee0* const rotation = (const cEventRotation_00e51ee0*)(float* const volatile&)p13;
+    const cEventVector_00e51ee0* const position = (const cEventVector_00e51ee0*)(float* const volatile&)p11;
+    const int index = events->Head();
+    cCellEvent_00e51ee0* const event = (cCellEvent_00e51ee0*)((CellList*)(gCellGame + 0x54))->Find(index);
+    event->mType = p1;
+    event->mSource = p3;
+    event->mTarget = p4;
+    event->mPart = p5;
+    event->mStart = p2;
+    event->mTime = p2;
+    event->mOtherPart = p6;
+    event->mKind = p7;
+    event->mValue3c = p8;
+    event->mValue40 = p9;
+    event->mValue44 = p10;
+    event->mPosition = position ? *position : *(const cEventVector_00e51ee0*)&gCellWorldCenter;
+    event->mDirection = direction ? *direction : *(const cEventVector_00e51ee0*)&gCellWorldCenter;
+    event->mRotation = rotation ? *rotation : *(const cEventRotation_00e51ee0*)&kQuatIdentity;
+    event->mValue70 = p14;
+    event->mFlag74 = p15;
+    event->mValue78 = p16;
+    event->mNext = 0;
+    event->mDone = false;
+    return index;
 }
 
 // @ 0x00e51ff0
