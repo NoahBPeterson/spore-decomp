@@ -22,7 +22,6 @@
                Bit-scan loop / schedule differs.
                sampler state, then clear the dirty flags): complete; difftest PASS (200/200 valid,
                no mismatch, 86.2% coverage).  Register/spill schedule differs.
-011f1d70  280  D3D9Reset (FUN_011f2bf0 + FUN_011f9560, snapshot the dirty masks, mark the whole
                default state dirty, Dispatch + D3D9ClearDirtyFlags, then restore the snapshotted
                masks; per-stage sampler/texture-stage defaults and the D3DCAPS9 const-edge
                fixup): complete; difftest UNSUPPORTED (0/200 valid; the device-reset call tree
