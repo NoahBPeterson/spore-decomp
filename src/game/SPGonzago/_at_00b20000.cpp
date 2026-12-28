@@ -5397,6 +5397,8 @@ struct NounRange_b2c830 {
   RBNode* second;
   NounRange_b2c830() {}
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct EqualKeys_b2c830 { bool value; EqualKeys_b2c830() : value(false) {} };
 struct NounMap_b2c830 {
   void equal_range(NounRange_b2c830* out, const long long& key) {
@@ -5410,7 +5412,11 @@ struct NounMap_b2c830 {
   int count(const long long& key) {
     NounRange_b2c830 range;
     equal_range(&range, key);
-    return Distance(range.first, range.second);
+    RBNode* const begin = range.first;
+    _ReadWriteBarrier();
+    RBNode* const end = range.second;
+    _ReadWriteBarrier();
+    return Distance(begin, end);
   }
   static int Distance(RBNode* first, RBNode* last) {
     int n = 0;
@@ -5423,15 +5429,15 @@ struct NounMap_b2c830 {
 };
 extern "C" int g_1568cf0;                          // 0x01568cf0
 extern cSPVector3 g_167e0a0;          // 0x0167e0a0
-struct S_b2c830 { void FUN_00b2c830(void* a, int b); };
+struct S_b2c830 { void FUN_00b2c830(void* a, bool b); };
 
 // @ 0x00b2c830
-void S_b2c830::FUN_00b2c830(void* a, int b) {
+void S_b2c830::FUN_00b2c830(void* a, bool b) {
   Noun_b2c830* noun = (Noun_b2c830*)a;
   NounMap_b2c830* nouns = (NounMap_b2c830*)((char*)this + 0x1c8);
 
   if (nouns->count(noun->m110) < g_1568cf0) {
-    if ((char)b || (!(noun->m238 & 1) && noun->m108 == 0)) {
+    if (b || (!(noun->m238 & 1) && noun->m108 == 0)) {
       noun->m34.m71 = true;
       noun->m34.m75 = false;
       noun->m34.v38(&g_167e0a0);
