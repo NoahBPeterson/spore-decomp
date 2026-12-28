@@ -4697,8 +4697,6 @@ __declspec(noinline) void RemoveVehicles()
 }
 }  // namespace SP
 
-struct Vec3_s00bdca30;
-struct cCity_s00bdca30 { Vec3_s00bdca30* GetVehicleSpawnPoint(Vec3_s00bdca30*, int); };  // 0x00bdca30
 extern const float g_13f1f04;                                      // 0x013f1f04
 // The city a defend order names, as far as the order reads it.
 struct DefendedCity_s00dc6a70 {
@@ -4755,9 +4753,8 @@ bool DefendCityOrder_Tick(cVehicle* pVehicle, int, int, int, int, float* timer, 
             if (((::CStub*)self)->GetChaseTarget() == 0) {
                 const Vector3& cityPosition = city->mSpatial.GetPosition();
                 if ((self->mLoco.GetPosition() - cityPosition).Length() > g_13f1f04) {
-                    const int locomotion = self->mB1c;
-                    Vector3 spawn;
-                    self->mLoco.Ve4(*(const Vector3*)((cCity_s00bdca30*)city)->GetVehicleSpawnPoint((Vec3_s00bdca30*)&spawn, locomotion), 1.0f);
+                    const ::SP::eVehicleLocomotion locomotion = (::SP::eVehicleLocomotion)self->mB1c;
+                    self->mLoco.Ve4((const Vector3&)((::SP::cCity*)city)->GetVehicleSpawnPoint(locomotion), 1.0f);
                 }
             }
         } else {
