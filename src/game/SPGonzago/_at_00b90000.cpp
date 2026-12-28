@@ -2260,94 +2260,104 @@ void* S::FUN_00b90010(void* keyWords)
   return &node->value;
 }
 
+struct RbTree_00a21dc0 { void * Find(void **, void *); };
+// The plant's record in the space inventory and the values that the species' property list gives it.
+#include "SP/cIPropertyManager.h"
+extern "C" char g_1465798[];                        // 0x01465798 cPlantCargoInfo vtable
+extern "C" char g_1465790[];                        // 0x01465790
+extern "C" char g_146576c[];                        // 0x0146576c
+struct cSpaceInventoryItem {
+  cSpaceInventoryItem();                            // 0x00c87660
+  virtual ~cSpaceInventoryItem();                   // 0x00c87770
+};
+struct cPlantCargo_00b900a0 {
+  void* vf0;                                        // +0x00
+  int   mRefCount;                                  // +0x04
+  void* vf1;                                        // +0x08
+  void* vf2;                                        // +0x0c
+  char  pad10[4];
+  int   mCount;                                     // +0x14
+  char  pad18[0x5c - 0x18];
+  PlantKey mItemID;                                 // +0x5c
+  char  pad68[0x7c - 0x68];
+  unsigned int mModelIDs[4];                        // +0x7c, one for each level of detail
+  unsigned int mAlphaModel;                         // +0x8c
+  float mBaseRadius;                                // +0x90
+  float mCanopyRadius;                              // +0x94
+  float mHeight;                                    // +0x98
+  float mImposterScale;                             // +0x9c
+  void* mpProfile;                                  // +0xa0
+
+  __forceinline void SetTables() { vf0 = g_1465798; vf1 = g_1465790; vf2 = g_146576c; }
+  __forceinline cPlantCargo_00b900a0() { ((S*)this)->FUN_00b8f690(); }
+  __forceinline cPlantCargo_00b900a0(const cPlantCargo_00b900a0& other)
+  {
+    ((cSpaceInventoryItem*)this)->cSpaceInventoryItem::cSpaceInventoryItem();
+    SetTables();
+    ((S*)this)->FUN_00b8f730((cPlantCargoInfo*)&other);
+  }
+  __forceinline ~cPlantCargo_00b900a0() { SetTables(); ((cSpaceInventoryItem*)this)->cSpaceInventoryItem::~cSpaceInventoryItem(); }
+  __forceinline void* GetItemID() { return ((void* (__thiscall*)(void*))&FUN_00b1f9c0)(this); }   // 0x00b1f9c0
+  __forceinline void AddRef() { ((void (__thiscall*)(void*))VFn(this, 4))(this); }
+  __forceinline void Release() { ((void (__thiscall*)(void*))VFn(this, 8))(this); }
+};
+void ResourceManager(unsigned int key);             // 0x004da3a0, asks for the resource of a key
+static __forceinline unsigned int GetModelID_00b900a0(SP::cPropertyList* list, unsigned int id, EA::ResourceMan::Key& key)
+{
+  GetPropertyAsKey_006a1250(list, id, &key);
+  return key.mInstance != 0x2ebcd6a6 ? key.mInstance : 0;
+}
+static __forceinline bool GetFloat_00b900a0(SP::cPropertyList* list, unsigned int id, float& value)
+{
+  const EA::Variant* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+    value = *property->GetFloat();
+    return true;
+  }
+  return false;
+}
+static __forceinline void Preload_00b900a0(const EA::ResourceMan::Key& key)
+{
+  EA::ResourceMan::Key copy = key;
+  ResourceManager((unsigned int)&copy);
+}
+// Whether the map of species (+0x1c) already has the key.
+static __forceinline bool IsKnown_00b900a0(S* species, const EA::ResourceMan::Key& key)
+{
+  PlantMapIter found;
+  return *(void**)((RbTree_00a21dc0*)((char*)species + 0x1c))->Find((void**)&found, (void*)&key) != (char*)species + 0x20;
+}
+
 // @ 0x00b900a0
 void S::FUN_00b900a0(void* speciesProfile)
 {
-  char* self = (char*)this;
-  char keybuf[0xa4];
-  ((void (__thiscall*)(void*))0x00b8f690)(keybuf);   // cPlantCargoInfo ctor on local
-  char* p2 = (char*)speciesProfile;
-  int* src = (int*)(p2 + 0x504);
-  *(void**)(keybuf + 0xa0) = p2;
+  cPlantCargo_00b900a0 cargo;
+  const EA::ResourceMan::Key& key = *(const EA::ResourceMan::Key*)((char*)speciesProfile + 0x504);
+  cargo.mpProfile = speciesProfile;
 
-  int* slotOut = 0;
-  char* found = (char*)((void* (__thiscall*)(void*, void*, int**))0x00a21dc0)(self + 0x1c, src, &slotOut);
-  if (*(int*)found == (int)(self + 0x20)) {
-    int k0 = src[0], k1 = src[1], k2 = src[2];
-    ((void (__thiscall*)(void*, int*))0x004da3a0)(&k0, &k0);   // ResourceManager(key)
-    void* prop = SP::PropertyManager();
-    void* local_obj = 0;
-    ((void (*)(void*, unsigned, void**))VFn(prop, 0x2c))(prop, (*(unsigned*)(p2 + 0x50c) & 0xffff62ffu) | 0x6200u, &local_obj);
-    if (local_obj != 0) {
-      unsigned v = 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbb, &v);
-      *(int*)(keybuf + 0x7c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbc, &v);
-      *(int*)(keybuf + 0x80) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbd, &v);
-      *(int*)(keybuf + 0x84) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0xf9efbe, &v);
-      *(int*)(keybuf + 0x88) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      GetPropertyAsKey_006a1250(local_obj, 0x279a9c8, &v);
-      *(int*)(keybuf + 0x8c) = (v != 0x2ebcd6a6u) ? (int)v : 0;
-      if (local_obj != 0) {
-        unsigned propOut = 0;
-        char c1 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x4057881, &propOut);
-        if (c1 && *(short*)(propOut + 0x12) == 0xd) {
-          float* f = ((::EA::Variant*)propOut)->GetFloat();
-          *(float*)(keybuf + 0x90) = *f;
-        }
-        if (local_obj != 0) {
-          char c2 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf89, &propOut);
-          if (c2 && *(short*)(propOut + 0x12) == 0xd) {
-            float* f = ((::EA::Variant*)propOut)->GetFloat();
-            *(float*)(keybuf + 0x94) = *f;
-          }
-          if (local_obj != 0) {
-            char c3 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf8f, &propOut);
-            if (c3 && *(short*)(propOut + 0x12) == 0xd) {
-              float* f = ((::EA::Variant*)propOut)->GetFloat();
-              *(float*)(keybuf + 0x98) = *f;
-            }
-            if (local_obj != 0) {
-              char c4 = ((char (*)(void*, unsigned, unsigned*))VFn(local_obj, 0x24))(local_obj, 0x254cf97, &propOut);
-              if (c4 && *(short*)(propOut + 0x12) == 0xd) {
-                float* f = ((::EA::Variant*)propOut)->GetFloat();
-                *(float*)(keybuf + 0x9c) = *f;
-              }
-            }
-          }
-        }
-      }
-    }
-    *(int*)(keybuf + 0x00) = src[0];
-    *(int*)(keybuf + 0x04) = src[1];
-    *(int*)(keybuf + 0x08) = src[2];
+  if (IsKnown_00b900a0(this, key))
+    return;
 
-    char* pc = (char*)operator new[](0xa4, "Simulator/cPlantCargoInfo", 0, 0, 0, 0);
-    if (pc != 0) {
-      ((void (__thiscall*)(void*))0x00c87660)(pc);
-      *(void**)(pc + 0x00) = (void*)0x01465798;
-      *(void**)(pc + 0x08) = (void*)0x01465790;
-      *(void**)(pc + 0x0c) = (void*)0x0146576c;
-      ((cPlantCargoInfo* (__thiscall*)(void*, void*))0x00b8f730)(pc, keybuf);
-    } else {
-      pc = 0;
-    }
-    void* id = FUN_00b1f9c0(keybuf);
-    int* slot = (int*)FUN_00b90010(id);
-    void* oldv = (void*)*slot;
-    if (pc != oldv) {
-      if (pc != 0) ((void (*)(void*))VFn(pc, 0x04))(pc);
-      *slot = (int)pc;
-      if (oldv != 0) ((void (*)(void*))VFn(oldv, 0x08))(oldv);
-    }
-    if (local_obj != 0) ((void (*)(void*))VFn(local_obj, 0x04))(local_obj);
+  Preload_00b900a0(key);
+  EA::AutoRefCount<SP::cPropertyList> properties;
+  SP::PropertyManager()->GetPropertyList(key.mInstance, (key.mGroup & 0xffff62ff) | 0x6200, properties.AsPPTypeParam());
+  if (properties.mpObject) {
+    EA::ResourceMan::Key model;
+    cargo.mModelIDs[0] = GetModelID_00b900a0(properties.mpObject, 0xf9efbb, model);
+    cargo.mModelIDs[1] = GetModelID_00b900a0(properties.mpObject, 0xf9efbc, model);
+    cargo.mModelIDs[2] = GetModelID_00b900a0(properties.mpObject, 0xf9efbd, model);
+    cargo.mModelIDs[3] = GetModelID_00b900a0(properties.mpObject, 0xf9efbe, model);
+    cargo.mAlphaModel = GetModelID_00b900a0(properties.mpObject, 0x279a9c8, model);
+    GetFloat_00b900a0(properties.mpObject, 0x4057881, cargo.mBaseRadius);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf89, cargo.mCanopyRadius);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf8f, cargo.mHeight);
+    GetFloat_00b900a0(properties.mpObject, 0x254cf97, cargo.mImposterScale);
   }
-  *(void**)(keybuf + 0x00) = (void*)0x01465798;
-  *(void**)(keybuf + 0x08) = (void*)0x01465790;
-  *(void**)(keybuf + 0x0c) = (void*)0x0146576c;
-  ((void (__thiscall*)(void*))0x00c87770)(keybuf);
+
+  cargo.mCount = 0;
+  cargo.mItemID = (const PlantKey&)key;
+  cPlantCargo_00b900a0* const added = new ("Simulator/cPlantCargoInfo", 0, 0, 0, 0) cPlantCargo_00b900a0(cargo);
+  *(EA::AutoRefCount<cPlantCargo_00b900a0>*)((S*)((char*)this + 0x1c))->FUN_00b90010(cargo.GetItemID()) = added;
 }
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
@@ -2376,7 +2386,6 @@ namespace mig_s00b97280 { struct Rec34_s00b97280; }
 namespace mig_s00b97280 { mig_s00b97280::Rec34_s00b97280 * CopyConstruct34(mig_s00b97280::Rec34_s00b97280 *, mig_s00b97280::Rec34_s00b97280 *, mig_s00b97280::Rec34_s00b97280 *); }
 namespace mig_s00b97280 { struct cSpot; }
 namespace mig_s00b97280 { mig_s00b97280::cSpot * CopyBackward34(mig_s00b97280::cSpot *, mig_s00b97280::cSpot *, mig_s00b97280::cSpot *); }
-struct RbTree_00a21dc0 { void * Find(void **, void *); };
 struct EastlIntVector { void swap(EastlIntVector &); };
 struct SpVectorV { SpVectorV(SpVectorV const &); };
 

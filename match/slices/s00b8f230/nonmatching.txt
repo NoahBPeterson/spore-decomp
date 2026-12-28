@@ -1,1 +1,0 @@
-00b900a0 785 Simulator::cPlantSpeciesManager record loader (anonymous namespace::ShowObstacleRadii per PDB candidate): local cPlantCargoInfo, GetPropertyAsKey x5 with the 0x2ebcd6a6 sentinel mask, four float properties, then insert into the species map; 900 vs 873 bytes

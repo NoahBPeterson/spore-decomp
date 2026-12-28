@@ -1,6 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Write@@YIEPAUUfo@@PAX1@Z  00c36ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?CanWarp@@YI_NPAUUfo@@PAX@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c370e0@8  00c370e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c37130@12  00c37130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @SetDesiredModel@16  00c37180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -87,3 +86,5 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_0105c3d0  0105c3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_0105c5d0  0105c5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitNPC@cSPGameDataUFO@SP@@QAEXPAVcEmpire@2@H@Z  00c3dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?CanWarp@@YI_NPAUUfo@@@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?UpdateWarpMode@@YGXPAUcSPGameDataUFO_s0105_c8d0@@PBUcSPVector3@@@Z  0105d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
