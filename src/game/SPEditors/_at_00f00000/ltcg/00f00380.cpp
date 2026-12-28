@@ -1,7 +1,7 @@
-// Keep the surface query and the nearest-node lookup externally callable.
+// Keep the surface query and the nearest-marker lookup externally callable.
 // The linker chooses the internal calling conventions of the placement and distance helpers.
 #pragma comment(linker, "/EXPORT:?FUN_00f00380@@YGXH@Z")
-#pragma comment(linker, "/EXPORT:?FUN_00f001b0@@YAPAXHPAX@Z")
+#pragma comment(linker, "/EXPORT:?FindNearestScenarioMarker@@YAPAXHPBUcSPVector3@@@Z")
 
 struct SpatialObject_efccd0 { float position[3]; };
 void AimAt(float*);

@@ -27,6 +27,7 @@ extern "C" float g_fHalf;
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/COM/AutoRefCount.h"
+#include "EA/COM/IRefCount.h"
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -109,6 +110,15 @@ extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned in
 bool GetPropertyAsKeyInstance(const cPropertyList* list, unsigned int key, unsigned int* out);
 }
 
+__forceinline bool EA::Messaging::AutoHandler::RemoveHandler()
+{
+    if (!mpServer)
+        return false;
+    EA::Messaging::Server* const server = mpServer;
+    mpServer = 0;
+    return EA::Messaging::RemoveHandler(server, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
+}
+
 namespace mig_0066f9f0 {
 
 typedef uint16_t wchar16;
@@ -151,6 +161,14 @@ struct Str16 {
     wchar16* mpEnd;
     wchar16* mpCapacity;
     void*    mpPad0c;
+    Str16() : mpBegin((wchar16*)gEmptyString16), mpEnd((wchar16*)gEmptyString16), mpCapacity((wchar16*)gEmptyString16 + 1) {}
+    ~Str16() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    Str16& operator=(const Str16& text)
+    {
+        if (&text != this)
+            ((eastl::string16*)this)->assign((const wchar_t*)text.mpBegin, (const wchar_t*)text.mpEnd);
+        return *this;
+    }
     Str16* FUN_005c3d90(const wchar16* text);
 };
 
@@ -185,7 +203,20 @@ struct FeedRow {
     uint8_t  mFlag;
     uint8_t  mPad21[3];
     uint32_t mState;
+
+    FeedRow();
+    __forceinline FeedRow& operator=(const FeedRow& row)
+    {
+        mId = row.mId;
+        mKeyLo = row.mKeyLo;
+        mKeyHi = row.mKeyHi;
+        mText = row.mText;
+        mFlag = row.mFlag;
+        return *this;
+    }
 };
+
+typedef EA::AutoRefCount<EA::COM::IRefCount> RefPtr;
 
 struct Owner {
     void*    mpVt00;
@@ -193,23 +224,21 @@ struct Owner {
     void*    mpVt08;
     void*    mpVt0c;
     void*    mPad10;
-    void*    mpAuth;
+    RefPtr mpAuth;
     FeedRow  mRow[2];
     uint32_t mField68;
     uint32_t mPad6c;
     uint8_t  mActive70;
     uint8_t  mPad71[3];
-    void*    mpWin74;
-    void*    mpWin78;
-    void*    mpWin7c;
+    RefPtr mpWin74;
+    RefPtr mpWin78;
+    RefPtr mpWin7c;
     void*    mpWin80;
     void*    mpWin84;
-    void*    mpCard[6][2];
-    void*    mpHandlerB8;
-    uint32_t mBc;
-    uint32_t mC0;
-    uint32_t mC4;
-    uint32_t mC8;
+    RefPtr mpCard[6][2];
+    EA::Messaging::AutoHandler mHandler;   // +0xb8
+
+    void Reset();
 };
 
 struct FeedEntry {
@@ -305,41 +334,29 @@ void* __fastcall FUN_006700d0(void* self)
     return (void*)t1001;
 }
 
+inline FeedRow::FeedRow() : mId(0xffffffffffffffffui64), mKeyLo(0xffffffff), mKeyHi(0xffffffff), mFlag(1) {}
+
 // @ 0x00670200
-void __fastcall FUN_00670200(void* self) {
-    Owner* o = (Owner*)self;
-    uint32_t m1 = 0xffffffffu;
-    o->mRow[0].mIdLo = m1; o->mRow[0].mIdHi = m1;
-    o->mRow[0].mKeyLo = m1; o->mRow[0].mKeyHi = m1;
-    ((eastl::string16*)&o->mRow[0].mText)->assign((const wchar_t*)0x1667bac, (const wchar_t*)0x1667bac);
-    o->mRow[0].mFlag = 1;
-    o->mRow[1].mIdLo = m1; o->mRow[1].mIdHi = m1;
-    o->mRow[1].mKeyLo = m1; o->mRow[1].mKeyHi = m1;
-    ((eastl::string16*)&o->mRow[1].mText)->assign((const wchar_t*)0x1667bac, (const wchar_t*)0x1667bac);
-    o->mRow[1].mFlag = 1;
-    o->mField68 = 0;
-    o->mActive70 = 0;
-    void* w;
-    if ((w = o->mpWin74) != 0) { o->mpWin74 = 0; ((Fn_v)VS(w, 0x04))(w); }
-    if ((w = o->mpWin78) != 0) { o->mpWin78 = 0; ((Fn_v)VS(w, 0x04))(w); }
-    if ((w = o->mpWin7c) != 0) { o->mpWin7c = 0; ((Fn_v)VS(w, 0x04))(w); }
+void Owner::Reset()
+{
+    mRow[0] = FeedRow();
+    mRow[1] = FeedRow();
+    mField68 = 0;
+    mActive70 = 0;
+    mpWin74 = 0;
+    mpWin78 = 0;
+    mpWin7c = 0;
     for (int i = 0; i < 2; ++i) {
-        for (int k = 0; k < 6; ++k) {
-            void* c = o->mpCard[k][i];
-            if (c) { o->mpCard[k][i] = 0; ((Fn_v)VS(c, 0x04))(c); }
-        }
+        mpCard[0][i] = 0;
+        mpCard[1][i] = 0;
+        mpCard[2][i] = 0;
+        mpCard[3][i] = 0;
+        mpCard[4][i] = 0;
+        mpCard[5][i] = 0;
     }
-    if (o->mpAuth != 0 && o->mpHandlerB8 != 0) {
-        void* h = o->mpHandlerB8;
-        o->mpHandlerB8 = 0;
-        ((void (__cdecl*)(void*, unsigned int, unsigned int, unsigned int, unsigned int))&EA::Messaging::RemoveHandler)
-            (h, o->mBc, o->mC0, o->mC4, o->mC8);
-    }
-    if (o->mpAuth != 0) {
-        void* a = o->mpAuth;
-        o->mpAuth = 0;
-        ((Fn_v)VS(a, 0x04))(a);
-    }
+    if (mpAuth)
+        mHandler.RemoveHandler();
+    mpAuth = 0;
 }
 
 // @ 0x00670370
@@ -421,10 +438,10 @@ typedef bool (__thiscall *Fn_00670370)(Owner*, unsigned __int64 id, FeedRow* row
 unsigned int __fastcall FUN_00670610(void* self) {
     Owner* o = (Owner*)self;
     if (o->mpAuth) {
-        unsigned __int64 own = *(const unsigned __int64*)((::S_005507a0*)o->mpAuth)->f();
+        unsigned __int64 own = *(const unsigned __int64*)((::S_005507a0*)o->mpAuth.mpObject)->f();
         unsigned __int64 ids[2];
-        ids[0] = *(const unsigned __int64*)((::S_00550800*)o->mpAuth)->f();
-        ids[1] = *(const unsigned __int64*)((::S_00550820*)o->mpAuth)->f();
+        ids[0] = *(const unsigned __int64*)((::S_00550800*)o->mpAuth.mpObject)->f();
+        ids[1] = *(const unsigned __int64*)((::S_00550820*)o->mpAuth.mpObject)->f();
 
         unsigned int state;
         if (ids[0] != 0xffffffffffffffffui64 && ids[0] != 0) {
@@ -434,7 +451,7 @@ unsigned int __fastcall FUN_00670610(void* self) {
                 else
                     state = 6;
             } else if (ids[0] < 0xffffffff) {
-                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetOriginalParentAssetID(ids[0]);
+                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth.mpObject)->SetOriginalParentAssetID(ids[0]);
                 ids[1] = ids[0];
                 state = 6;
             } else {
@@ -444,7 +461,7 @@ unsigned int __fastcall FUN_00670610(void* self) {
             if (own != 0xffffffffffffffffui64) {
                 state = 1;
             } else {
-                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetParentAssetID(ids[1]);
+                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth.mpObject)->SetParentAssetID(ids[1]);
                 state = 6;
             }
         } else {
@@ -2989,8 +3006,9 @@ typedef float  (__thiscall *FnVr)(void*);
 typedef float* (__thiscall *GetRectFn)(void*);
 typedef void   (__thiscall *SetPosFn)(void*, float, float);
 
-extern "C" void __cdecl AnchorWindowToWindow(void* target, void* anchor, int flags, int zero);
-extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* w, char flags);
+struct HudRect;
+extern "C" void __cdecl AnchorWindowToWindow_00807340(EA::UTFWin::IWindow* target, EA::UTFWin::IWindow* anchor, int flags, int zero) throw(...);
+extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(HudRect* out, EA::UTFWin::IWindow* w, char flags) throw(...);
 extern float g_013eb964;
 extern float g_014013c0;
 static float g_015fc748;   // 0x015fc748
@@ -3015,6 +3033,9 @@ struct HudVec2 {
     float x, y;
     HudVec2() {}
     HudVec2(float x_, float y_) : x(x_), y(y_) {}
+    HudVec2(const HudVec2& v) : x(v.x), y(v.y) {}
+    void Assign(const HudVec2& v) { x = v.x; y = v.y; }
+    void Set(float x_, float y_) { x = x_; y = y_; }
     HudVec2 operator*(float s) const { return HudVec2(x * s, y * s); }
     HudVec2 operator/(float s) const { return HudVec2(x / s, y / s); }
     HudVec2 operator-(const HudVec2& o) const { return HudVec2(x - o.x, y - o.y); }
@@ -3023,7 +3044,7 @@ struct HudVec2 {
 };
 struct HudRect : public EA::RectT<float> {
     HudVec2 Center() const { return HudVec2((mLeft + mRight) * 0.5f, (mBottom + mTop) * 0.5f); }
-    void Inflate(float d) { mLeft -= d; mTop -= d; mRight += d; mBottom += d; }
+    void Inflate(const HudVec2& d) { mLeft -= d.x; mTop -= d.y; mRight += d.x; mBottom += d.y; }
     bool Contains(const HudVec2& p) const { return p.x >= mLeft && p.y >= mTop && p.x < mRight && p.y < mBottom; }
 };
 struct HudColor {
@@ -3062,7 +3083,18 @@ struct HudParams {
     bool mbFlag12c;                         // +0x12c
     char pad12d[0xb];
 };
+struct HudRotation { float x, y, z, angle; };   // an axis and an angle around it
+static __forceinline void TurnWindow(EA::UTFWin::IWindow* window, float angle)
+{
+    HudRotation rotation;
+    rotation.x = 0.0f;
+    rotation.y = 0.0f;
+    rotation.z = 1.0f;
+    rotation.angle = angle;
+    SetWindowRotation((UIWindowInterface*)window, (const F4*)&rotation);
+}
 struct Hud {
+    void PositionWindow(HudParams* params);
     virtual void Slot0();
     virtual int AddRef();
     virtual int Release();
@@ -3081,126 +3113,126 @@ struct Hud {
     EA::CallbackSystem::Callback mCallback1d8;                // +0x1d8
 };
 
-// @ 0x006783c0
-void __stdcall FUN_006783c0(char* p) {
-    void* other = *(void**)(p + 0xb0);
-    void* target = *(void**)(p + 0xb4);
-    if (*(int*)(p + 0xac) == 0) return;
-    if (target == 0) return;
-
-    void* win = ((::CalloutMessageBox*)*(void**)(p + 0xac))->sub816ca0();
-    AnchorWindowToWindow(win, target, 0x300, 0);
-
-    float rect[4];
-    GetBoundingScreenRect(rect, win, 0);
-
-    float x = *(float*)(p + 0xbc);
-    float y = *(float*)(p + 0xc0);
-    float dx = x - (rect[0] + rect[2]) * g_fHalf;
-    float dy = y - (rect[1] + rect[3]) * g_fHalf;
-    float distance = HudSqrt(dx * dx + dy * dy);
-    float inv = kOne / distance;
-    float nx = inv * dx;
-    float ny = inv * dy;
-    *(float*)(p + 0xd0) = nx;
-    *(float*)(p + 0xd4) = ny;
-
-    float best = distance;
-    if (other != 0) {
-        float orect[4];
-        GetBoundingScreenRect(orect, other, 0);
-        orect[2] = orect[2] + kOne;
-        orect[3] = orect[3] + kOne;
-
-        float step = distance * g_013eb964;
-        bool wasInside = true;
-        int remaining = 0x14;
-        float px = x;
-        float py = y;
-        float lastStep = step;
-        do {
-            px = nx * step + px;
-            py = ny * step + py;
-            best = step + best;
-            bool inside = !((px < (orect[0] - kOne)) ||
-                            (py < (orect[1] - kOne)) ||
-                            (orect[2] <= px) || (orect[3] <= py));
-            if (inside != wasInside) {
-                step = step * g_014013c0;
-                wasInside = inside;
-                lastStep = step;
-            }
-        } while (HudFabs(lastStep) > kOne && --remaining > 0);
+// Inferred from the code only: each helper makes cl read its argument in a block of its own, which keeps the load apart
+// from the division or subtraction that uses it. The original wording is not known.
+static __forceinline float SelectValue(float first, float second, int which)
+{
+    switch (which) {
+    case 0: return first;
+    case 1: return second;
+    default: return 0.0f;
     }
+}
+static __forceinline float Power(float value, int exponent)
+{
+    float result = 1.0f;
+    for (int i = 0; i < exponent; ++i)
+        result *= value;
+    return result;
+}
 
-    void** vt = *(void***)target;
-    float* r = ((GetRectFn)vt[0x38 / 4])(target);
-    float pos = best - (r[2] - r[0]) * g_fHalf;
-    float tx = nx * pos + r[0];
-    float ty = ny * pos + r[1];
-    g_015fc748 = pos;
-    ((SetPosFn)vt[0x70 / 4])(target, tx, ty);
+// @ 0x006783c0
+// Puts the callout beside its box, on the line from the box to the target, and turns it towards the target.
+void Hud::PositionWindow(HudParams* params)
+{
+    ::CalloutMessageBox* const box = params->mpBox;
+    EA::UTFWin::IWindow* const window = params->mpWindow;
+    if (box && window) {
+        EA::UTFWin::IWindow* const boxWindow = (EA::UTFWin::IWindow*)box->sub816ca0();
+        AnchorWindowToWindow_00807340(boxWindow, window, 0x300, 0);
+        HudRect boxArea;
+        SPUIHelpers_GetBoundingScreenRect_00808d20(&boxArea, boxWindow, 0);
 
-    float params[4];
-    params[0] = 0.0f;
-    params[1] = 0.0f;
-    params[2] = kOne;
-    params[3] = HudAtan2(ny, nx);
-    SetWindowRotation((UIWindowInterface*)target, (const F4*)params);
+        HudVec2 point(params->mPosition.x, params->mPosition.y);
+        const HudVec2 center = boxArea.Center();
+        HudVec2 direction(point.x - center.x, point.y - center.y);
+        const float length = sqrtf(direction.x * direction.x + direction.y * direction.y);
+        float distance = length;
+        direction.Assign(direction * (1.0f / Power(length, 1)));
+        params->mDirection.x = direction.x;
+        params->mDirection.y = direction.y;
+
+        EA::UTFWin::IWindow* const target = params->mpTarget;
+        if (target) {
+            // Step along the line and turn back with a smaller step whenever the edge of the target is crossed.
+            HudRect targetArea;
+            SPUIHelpers_GetBoundingScreenRect_00808d20(&targetArea, target, 0);
+            targetArea.Inflate(HudVec2(1.0f, 1.0f));
+            float step = distance * -0.1f;
+            distance = length;
+            bool wasInside = true;
+            int remaining = 20;
+            do {
+                point += direction * step;
+                distance += step;
+                const bool inside = targetArea.Contains(point);
+                if (inside != wasInside) {
+                    wasInside = inside;
+                    step *= -0.25f;
+                }
+            } while ((float)fabs(step) > 1.0f && --remaining > 0);
+        }
+
+        const EA::RectT<float>& area = window->GetPhysicalArea();
+        const float left = area.mLeft;
+        const float right = area.mRight;
+        const float top = area.mTop;
+        const float reach = SelectValue(distance, 0.0f, 0);
+        const float offset = reach - (right - left) * 0.5f;
+        g_015fc748 = offset;
+        window->SetPhysicalPosition(direction.x * offset + left, direction.y * offset + top);
+        TurnWindow(window, HudAtan2(direction.y, direction.x));
+    }
 }
 
 // @ 0x00678670
-void FUN_00678670(char* p) {
-    if (p) ((FnV1)((VObj*)p)->vt[1])(p);
-    char* q = p + 0x3c;
-    if (*(char*)(p + 0x3c) != 0 && *(int*)(q + 0xb4) != 0 && *(int*)(q + 0xac) != 0 &&
-        ((::CalloutMessageBox*)*(void**)(q + 0xac))->sub816ca0() != 0) {
-        AutoRefText* text = (AutoRefText*)(p + 0x194);
-        *text = GetShaderProxy();
-        if ((*(int*)(q + 0xdc) - *(int*)(q + 0xd8)) >> 1 != 0) {
-            *text = AcquireShaderProxy();
-            text->mpPtr->SetFromArgScript(*(void**)(q + 0xd8));
-            unsigned n = (unsigned)((*(int*)(q + 0x18) - *(int*)(q + 0x14)) >> 2);
-            for (unsigned i = 0; i < n; i++) {
-                void* w = *(void**)(*(int*)(q + 0x14) + i * 4);
-                if (w) ((void (__cdecl*)(void*, void*, char))&mig_006775f0::FindWindowShow)(text->mpPtr, w, *(char*)(q + 0x12c));
+// Starts the animation that moves the callout from its box to its place.
+void StartCalloutAnimation(Hud* hud)
+{
+    const EA::AutoRefCount<Hud> hold(hud);
+    HudParams& params = hud->mParams;
+    if (params.mbEnabled && params.mpWindow && params.mpBox && params.mpBox->sub816ca0()) {
+        AutoRefText& shader = hud->mShader;
+        shader = GetShaderProxy();
+        if (static_cast<unsigned int>(params.mScript.mpEnd - params.mScript.mpBegin) > 0) {
+            shader = AcquireShaderProxy();
+            shader.mpPtr->SetFromArgScript((void*)params.mScript.c_str());
+            for (unsigned i = 0; i < params.mWindows.size(); ++i) {
+                EA::UTFWin::IWindow* const window = params.mWindows[i];
+                if (window)
+                    ((void (__cdecl*)(void*, void*, char))&mig_006775f0::FindWindowShow)(shader.mpPtr, window, params.mbFlag12c);
             }
         }
-        { void* o = *(void**)(p + 0x1a4); ((FnV1)((VObj*)o)->vt[9])(o); }
-        { void* o = *(void**)(p + 0x1a8); ((FnV1)((VObj*)o)->vt[9])(o); }
-        { void* o = *(void**)(p + 0x1ac); ((FnV1)((VObj*)o)->vt[9])(o); }
-        { void* o = *(void**)(p + 0x1b0); ((FnV1)((VObj*)o)->vt[9])(o); }
-        FUN_006783c0(q);
-        void* fB4 = *(void**)(q + 0xb4);
-        ((FnV2)((VObj*)fB4)->vt[31])(fB4, 1, 1);
-        float* r = ((FnVR)((VObj*)fB4)->vt[14])(fB4);
-        float r0 = r[0];
-        float r1 = r[1];
-        float rr = r[2] - r0;
-        *(float*)(p + 0x17c) = r0;
-        *(float*)(p + 0x180) = r1;
-        *(float*)(p + 0x174) = *(float*)(p + 0x17c) - *(float*)(q + 0xd0) * rr;
-        *(float*)(p + 0x178) = *(float*)(p + 0x180) - *(float*)(q + 0xd4) * rr;
-        WinText* wt = text->mpPtr;
-        *(float*)(p + 0x190) = ((::LayerWinProc*)wt)->GetFloat(4);
-        float* v = ((::LayerWinProc*)wt)->FloatAt(0);
-        *(float*)(p + 0x184) = v[0];
-        *(float*)(p + 0x188) = v[1];
-        *(float*)(p + 0x18c) = v[2];
-        ((::LayerWinProc*)wt)->SetFloat(kOne, 4);
-        float vec[3];
-        vec[0] = kOne;
-        vec[1] = kOne;
-        vec[2] = kOne;
-        wt->FUN_0082e380(vec, 0, 3);
-        ((FnVF2)((VObj*)fB4)->vt[28])(fB4,
-            *(float*)(p + 0x17c) - *(float*)(q + 0xd0) * g_015fc748,
-            *(float*)(p + 0x180) - *(float*)(q + 0xd4) * g_015fc748);
-        *(char*)(p + 0x1a0) = 1;
-        ((CallbackSlot1*)(p + 0x1d8))->FUN_0092a7a0(0);
+        hud->mTimes[0]->ResetTime();
+        hud->mTimes[1]->ResetTime();
+        hud->mTimes[2]->ResetTime();
+        hud->mTimes[3]->ResetTime();
+        hud->PositionWindow(&params);
+        params.mpWindow->SetFlag(1, true);
+
+        const EA::RectT<float>& area = params.mpWindow->GetPhysicalArea();
+        const float left = area.mLeft;
+        const float top = area.mTop;
+        const float right = area.mRight;
+        const HudVec2 corner(left, top);
+        hud->mTo = corner;
+        const float width = right - left;
+        const HudVec2 along = HudVec2(params.mDirection.x, params.mDirection.y) * width;
+        const HudVec2 from = hud->mTo - along;
+        hud->mFrom.Set(from.x, from.y);
+
+        hud->mAlpha = ((::LayerWinProc*)shader.mpPtr)->GetFloat(4);
+        const float* const color = ((::LayerWinProc*)shader.mpPtr)->FloatAt(0);
+        hud->mColor.Set(color[0], color[1], color[2]);
+        HudColor white(1.0f, 1.0f, 1.0f);
+        ((::LayerWinProc*)shader.mpPtr)->SetFloat(1.0f, 4);
+        shader.mpPtr->FUN_0082e380(&white.r, 0, 3);
+        params.mpWindow->SetPhysicalPosition(hud->mTo.x - params.mDirection.x * g_015fc748,
+                                             hud->mTo.y - params.mDirection.y * g_015fc748);
+        hud->mbFlag1a0 = true;
+        hud->mCallback1d8.Schedule(false);
     }
-    ((EA::CallbackSystem::Callback*)(p + 0x1b4))->Cancel();
-    if (p) ((FnV1)((VObj*)p)->vt[2])(p);
+    hud->mCallback1b4.Cancel();
 }
 
 // @ 0x00678910
@@ -3213,7 +3245,7 @@ void FUN_00678910(char* p, int arg2, int ts) {
         void* fB4 = *(void**)(q + 0xb4);
         if (*(int*)(q + 0xb0) != 0) {
             float rect[4];
-            GetBoundingScreenRect(rect, *(void**)(q + 0xb0), 0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20((HudRect*)rect, *(EA::UTFWin::IWindow**)(q + 0xb0), 0);
             rect[0] -= kOne;
             rect[2] += kOne;
             rect[3] += kOne;
@@ -3233,7 +3265,7 @@ void FUN_00678910(char* p, int arg2, int ts) {
                 params[2] = kOne;
                 params[3] = 0.0f;
                 SetWindowRotation((UIWindowInterface*)fB4, (const F4*)params);
-                FUN_006783c0(q);
+                ((Hud*)p)->PositionWindow((HudParams*)q);
                 float* r = ((FnVR)((VObj*)fB4)->vt[14])(fB4);
                 float r0 = r[0];
                 float r1 = r[1];
@@ -3455,7 +3487,7 @@ void HM880::setup()
     } else {
         t1005 = 0;
     }
-    ((C_00929da0_s0067a880*)(t1003 + 436))->FUN_00929da0((unsigned int)((int)&::mig_006783c0::FUN_00678670), t1003, t1005);
+    ((C_00929da0_s0067a880*)(t1003 + 436))->FUN_00929da0((unsigned int)((int)&::mig_006783c0::StartCalloutAnimation), t1003, t1005);
     if (t1003 != 0) {
         t1010 = t1003 + 8;
     } else {

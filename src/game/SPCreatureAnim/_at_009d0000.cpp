@@ -20,6 +20,7 @@ extern float g_half;   // 0x01471064 = 0.5f
 #include <new>
 #include "checkerlib/vector_3.h"
 using checkerlib::vector_3;
+#include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/dynamics_walking.h"
 #include "nSPCreatureAnim/gait_record.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1172,47 +1173,14 @@ struct Anim_s009d_a640 {
 // ---- items of slice s009da640 end
 
 // ---- items of slice s009db6d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct SegObj {
-    char pad[4];
-    char active;            // +0x04
-};
-struct Seg {                // 0x30
-    SegObj* obj;            // +0x00
-    char pad[0x2c];
-};
-struct Part {               // 0x104
-    char pad0[0xbc];
-    int* ids_begin;         // +0xbc
-    int* ids_end;           // +0xc0
-    char pad1[0x40];        // +0xc4
-};
-struct Particle {           // 0x108
-    char pad0[0xa8];
-    float v0;               // +0xa8
-    float v1;               // +0xac
-    char pad1[0x14];
-    int index;              // +0xc4
-    char pad2[0x40];
-};
-struct World {
-    char pad[0x3e0];
-    int f3e0;               // +0x3e0
-};
-extern "C" void __cdecl FUN_009db0b0(void* begin, void* end, int flags);  // 0x009db0b0
-extern "C" void __cdecl FUN_009db140(void* begin, void* end, int flags);  // 0x009db140
+// The byte of a vertebra's body that marks it as lying on the ground.
+struct VertebraBody { uint8_t mPad[4]; bool mOnGround; };
+// creature_static_data past the end of the header's class: how many bodies are flagged as ground vertebrae.
+struct GroundBodyCount { uint8_t mPad[0x3e0]; int mNumGroundBodies; };
+// The two sort functions of gait_dynamics.cpp: longest smallest step first, then largest step first.
+extern "C" void FUN_009db0b0(Elem* first, Elem* last, Compare cmp) throw(...);  // 0x009db0b0
+extern "C" void FUN_009db140(Elem* first, Elem* last, Compare cmp) throw(...);  // 0x009db140
 extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t) throw(...);  // 0x0099cc70
-struct Layout_s009d_b6d0 {
-    char pad0[0x10];
-    Part* parts_begin;      // +0x10
-    Part* parts_end;        // +0x14
-    char pad1[0x0c];
-    char* particles;        // +0x24
-    char pad2[0x10];
-    Seg* seg_begin;         // +0x38
-    Seg* seg_end;           // +0x3c
-
-    void Build(float ratio, World** ctx);
-};
 struct Val3 {               // 0x0c -- one interpolated sample
     float x;                // +0x00
     float y;                // +0x04
@@ -1517,74 +1485,85 @@ int Anim_s009d_a640::A630(Solver** ps, Bone** pa, Bone** pb, int c)
     return 0;
 }
 
-// @ 0x009db6d0
-void Layout_s009d_b6d0::Build(float ratio, World** ctx)
+// The two step lengths of a foot (dynamics_foot::mStepLength).
+struct StepLengthPair {
+    float x, y;
+    __forceinline void operator*=(const float& scale)
+    {
+        const float factor = scale;
+        x *= factor;
+        y *= scale;
+    }
+};
+static __forceinline void ScaleStepLength(nSPCreatureAnim::RetailDynamicsFoot* pFoot, const float& scale)
 {
-    uint32 count = (uint32)(seg_end - seg_begin);
-    Seg* start = 0;
-    Seg* last = 0;
-    int total = 0;
+    *(StepLengthPair*)&pFoot->f_a8 *= scale;
+}
 
-    if ((*ctx)->f3e0 == 0) {
-        ((Anim_s009d_a640*)this)->A630((Solver**)ctx, (Bone**)seg_begin, (Bone**)(seg_begin + count - 1), 0);
-    } else {
-        for (uint32 i = 0; i < count; ++i) {
-            Seg* seg = seg_begin + i;
-            char active = seg->obj->active;
-            if (active) {
-                if (start == 0)
-                    start = seg;
-                last = seg;
+// @ 0x009db6d0
+// Builds the phase groups of a creature that crawls: one group for every run of vertebrae on the ground (or one for the
+// whole spine). Groups whose smallest step is within maxRatio of the longest get the same smallest step.
+void nSPCreatureAnim::dynamics_walking::InitPseudoGroups(float maxRatio, nSPCreatureAnim::creature_instance_data* pCreature)
+{
+    typedef eastl::vector<unsigned long, eastl::sp_vector_allocator> FeetIdcs;
+    const uint32_t numVertebrae = mVertebrae.size();
+    dynamics_vertebra* pHead = 0;
+    uint32_t numFeet = 0;
+    dynamics_vertebra* pTail = 0;
+
+    if ((*(const GroundBodyCount* const*)&pCreature->static_data)->mNumGroundBodies != 0) {
+        for (uint32_t i = 0; i < numVertebrae; ++i) {
+            dynamics_vertebra* const pVertebra = &mVertebrae[i];
+            const bool onGround = ((const VertebraBody*)pVertebra->mBodyPtr)->mOnGround;
+            if (onGround) {
+                if (pHead == 0)
+                    pHead = pVertebra;
+                pTail = pVertebra;
             }
-            if (start != 0 && last != 0 && (!active || i == count - 1)) {
-                total += ((Anim_s009d_a640*)this)->A630((Solver**)ctx, (Bone**)start, (Bone**)last, total);
-                last = 0;
-                start = 0;
+            if (pHead != 0 && pTail != 0 && (!onGround || i == numVertebrae - 1)) {
+                numFeet += ((Anim_s009d_a640*)this)->A630((::Solver**)pCreature, (Bone**)pHead, (Bone**)pTail, numFeet);
+                pTail = 0;
+                pHead = 0;
             }
         }
+    } else {
+        ((Anim_s009d_a640*)this)->A630((::Solver**)pCreature, (Bone**)&mVertebrae[0], (Bone**)&mVertebrae[numVertebrae - 1], 0);
     }
 
-    FUN_009db0b0(parts_begin, parts_end, 0);
+    FUN_009db0b0((Elem*)mGroups.begin(), (Elem*)mGroups.end(), Compare());
 
-    uint32 parts = (uint32)(parts_end - parts_begin);
-    if (parts > 1) {
-        float first = ((nSPCreatureAnimDynamics*)&parts_begin[0])->getMinBoneValue();
-        uint32 split = 1;
-        while (split < parts) {
-            if (((nSPCreatureAnimDynamics*)&parts_begin[split])->getMinBoneValue() / first > ratio)
+    const uint32_t numGroups = mGroups.size();
+    if (numGroups > 1) {
+        dynamics_phasegroup* const pGroups = mGroups.begin();
+        const float longest = ((nSPCreatureAnimDynamics*)pGroups)->getMinBoneValue();
+        uint32_t split = 1;
+        for (; split < numGroups; ++split) {
+            if (longest / ((nSPCreatureAnimDynamics*)&pGroups[split])->getMinBoneValue() > maxRatio)
                 break;
-            ++split;
         }
         if (split > 1) {
-            float lastTime = ((nSPCreatureAnimDynamics*)&parts_begin[split - 1])->getMinBoneValue();
-            uint32 n = split - 1;
-            if (n != 0) {
-                Part* part = parts_begin;
-                do {
-                    float scale = ((nSPCreatureAnimDynamics*)part)->getMinBoneValue() / lastTime;
-                    int* ids = part->ids_begin;
-                    uint32 used = (uint32)(part->ids_end - part->ids_begin);
-                    for (uint32 k = 0; k < used; ++k) {
-                        Particle* p = (Particle*)(particles + ids[k] * sizeof(Particle));
-                        p->v0 = p->v0 * scale;
-                        p->v1 = scale * p->v1;
-                    }
-                    ++part;
-                } while (--n != 0);
+            const float shortest = ((nSPCreatureAnimDynamics*)&pGroups[split - 1])->getMinBoneValue();
+            const uint32_t numScaled = split - 1;
+            if (0 < numScaled) {
+                dynamics_phasegroup* pGroup = pGroups;
+                for (uint32_t i = 0; i < numScaled; ++pGroup, ++i) {
+                    const float scale = shortest / ((nSPCreatureAnimDynamics*)pGroup)->getMinBoneValue();
+                    const FeetIdcs& feetIdcs = pGroups[i].mFeetIdcs;
+                    const uint32_t numIdcs = feetIdcs.size();
+                    for (uint32_t j = 0; j < numIdcs; ++j)
+                        ScaleStepLength(&((RetailDynamicsFoot*)mFeet.mpBegin)[feetIdcs[j]], scale);
+                }
             }
         }
     }
 
-    FUN_009db140(parts_begin, parts_end, 0);
+    FUN_009db140((Elem*)mGroups.begin(), (Elem*)mGroups.end(), Compare());
 
-    for (uint32 i = 0; i < parts; ++i) {
-        Part* part = parts_begin + i;
-        int* ids = part->ids_begin;
-        uint32 used = (uint32)(part->ids_end - part->ids_begin);
-        for (uint32 k = 0; k < used; ++k) {
-            Particle* p = (Particle*)(particles + ids[k] * sizeof(Particle));
-            p->index = (int)i;
-        }
+    for (uint32_t i = 0; i < numGroups; ++i) {
+        const FeetIdcs& feetIdcs = mGroups[i].mFeetIdcs;
+        const uint32_t numIdcs = feetIdcs.size();
+        for (uint32_t j = 0; j < numIdcs; ++j)
+            ((RetailDynamicsFoot*)mFeet.mpBegin)[feetIdcs[j]].f_c4 = (int)i;
     }
 }
 

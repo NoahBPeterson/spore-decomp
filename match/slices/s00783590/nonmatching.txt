@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00783590  568  complete: full SH normalisation apply for degrees 0..4; original vectorises each 4-float group into SIMD
-00783830  745  complete: full SH normalisation remove for degrees 0..4; same vectorisation difference

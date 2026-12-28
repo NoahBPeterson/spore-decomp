@@ -13,8 +13,6 @@
 00597230  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: DoNukeSubtree needs the slice's cItemSetTreeNode/allocator stand-ins
 00597290  0  migrate: byte-exact in match/slices/s00597290/s00597290.cpp, not yet in src/game: FUN_00597290 needs the slice's stand-in layout
 005973a0  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: UnlockFirstItemInSet needs the slice's cCollectableItems stand-in layout
-00597410  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: UnlockItems needs the slice's fixed_vector_u64 stand-in layout
 00597650  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: DoFreeNode needs the slice's SummaryNode/SummaryMap stand-ins
-005976d0  509  register allocation and erase/push_back inlining differ
 00597910  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: UnlockItemFromRowType needs the slice's cCollectableItems stand-in layout
 00597b80  0  migrate: byte-exact in match/slices/s00597230/s00597230.cpp, not yet in src/game: ~cCollectableItems needs the slice's cCollectableItems stand-in layout

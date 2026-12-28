@@ -5703,9 +5703,8 @@ static inline cStarRecordVisual_s0100_8910* FindRecordVisual_s0100_8910(int32_t 
 }
 static inline bool HasShipFrom_s0100_8910(const Ambush::ShipRef* first, const Ambush::ShipRef* last, const Ambush::Star* star)
 {
-    while (first != last) {
-        const Ambush::Ship* ship = (first++)->mpObject;
-        if (ship->mpHome == star)
+    for (; first != last; ++first) {
+        if (first->mpObject->mpHome == star)
             return true;
     }
     return false;

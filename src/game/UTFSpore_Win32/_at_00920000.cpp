@@ -106,6 +106,14 @@ struct HTStrIter {
     HTStrIter(HTStrNode* n, HTStrNode** s) : node(n), slot(s) {}
     HTStrIter(HTStrNode** s) : node(*s), slot(s) {}
     HTStrIter(const HTStrIter& o) : node(o.node), slot(o.slot) {}
+    HTStrIter& operator++()
+    {
+        node = node->next;
+        while (node == 0)
+            node = *++slot;
+        return *this;
+    }
+    bool operator!=(const HTStrIter& o) const { return node != o.node; }
 };
 struct HTStr {
     uint32_t    pad0;
@@ -113,6 +121,7 @@ struct HTStr {
     uint32_t    bucketCount; // +8
 
     HTStrIter Find(void** pkey); // @ 0x00920560
+    HTStrIter End() { return HTStrIter(buckets + bucketCount); }
 };
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 struct NTbl {
@@ -174,7 +183,10 @@ struct SymbolIter {
     SymbolNode*  mpNode;    // +0
     SymbolNode** mpSlot;    // +4
     SymbolIter() {}
+    SymbolIter(SymbolNode* node, SymbolNode** slot) : mpNode(node), mpSlot(slot) {}
+    inline SymbolIter(SymbolNode** slot);
     SymbolIter(const SymbolIter& o) : mpNode(o.mpNode), mpSlot(o.mpSlot) {}
+    inline SymbolIter& operator++();
 };
 struct HashNode {
     const char* mpName;     // +0
@@ -194,6 +206,14 @@ struct SymbolNode {
     void*       mpOwner;    // +8
     SymbolNode* mpNext;     // +0xc
 };
+inline SymbolIter::SymbolIter(SymbolNode** slot) : mpNode(*slot), mpSlot(slot) {}
+inline SymbolIter& SymbolIter::operator++()
+{
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0)
+        mpNode = *++mpSlot;
+    return *this;
+}
 struct FalseType_00920b30 {};   // eastl::false_type: the multimap insert's by-value tag
 // What the two multimaps store: pair<key, mapped value>
 struct SymbolSource_00920b30 {
@@ -235,6 +255,20 @@ struct SymbolHashTable {
     SymbolIter   insert(const SymbolValue& value, bool bFlag); // 0x920490
     SymbolIter   FUN_00920490(const SymbolEntry_00920b30& value, FalseType_00920b30); // insert, with its by-value tag
     SymbolIter   erase(SymbolIter pos);                        // 0x6859b0
+    SymbolNode*  findNode(SymbolNode* node, const unsigned& key)
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->mKey)
+                return node;
+        return 0;
+    }
+    SymbolIter   end() { return SymbolIter(mpBuckets + mnBucketCount); }
+    SymbolIter   find(const unsigned& key)
+    {
+        const unsigned bucket = key % mnBucketCount;
+        SymbolNode* const node = findNode(mpBuckets[bucket], key);
+        return node ? SymbolIter(node, mpBuckets + bucket) : SymbolIter(mpBuckets + mnBucketCount);
+    }
 };
 struct EapdStream {
     virtual void        Unused0();                          // +0
@@ -492,83 +526,45 @@ EapdSymbolTable* EapdSymbolTable::ctor()
     return this;
 }
 
+struct EapdAutoLock_00920b30 {
+    EapdLock* mpLock;
+    EapdAutoLock_00920b30(EapdLock& lock) : mpLock(&lock) { lock.Lock(2, (void*)g_143d820); }
+    ~EapdAutoLock_00920b30() { mpLock->Unlock(); }
+};
+// Takes out every symbol and every name that this stream added. False when a key or a name of the stream is
+// missing from its list.
 // @ 0x00920780
 bool EapdSymbolTable::LoadSymbols(EapdStream* stream)
 {
-    bool ok = true;
-    mLock.Lock(2, (void*)g_143d820);
+    EapdAutoLock_00920b30 lock(mLock);
+    bool isComplete = true;
     unsigned keys[0x80];
-    unsigned count = stream->Read(keys, 0x80);
+    const unsigned count = stream->Read(keys, 0x80);
     for (unsigned i = 0; i < count; ++i) {
-        unsigned key = keys[i];
-        unsigned idx = key % symbols.mnBucketCount;
-        SymbolNode* node = symbols.mpBuckets[idx];
-        SymbolNode** slot = &symbols.mpBuckets[idx];
-        if (node != 0) {
-            while (node->mKey != key) {
-                node = node->mpNext;
-                if (node == 0)
-                    break;
-            }
-        }
-        SymbolIter it;
-        if (node == 0) {
-            it.mpNode = symbols.mpBuckets[symbols.mnBucketCount];
-            it.mpSlot = &symbols.mpBuckets[symbols.mnBucketCount];
-        } else {
-            it.mpNode = node;
-            it.mpSlot = slot;
-        }
-        SymbolNode* end = symbols.mpBuckets[symbols.mnBucketCount];
-        while (it.mpNode != end) {
-            if (it.mpNode->mKey != key) {
-                ok = false;
+        for (SymbolIter symbol(symbols.find(keys[i])); symbol.mpNode != symbols.end().mpNode; ++symbol) {
+            if (symbol.mpNode->mKey != keys[i]) {
+                isComplete = false;
                 break;
             }
-            if (it.mpNode->mpStream == stream) {
-                symbols.erase(it);
+            if (symbol.mpNode->mpStream == stream) {
+                symbols.erase(symbol);
                 break;
             }
-            if (it.mpNode->mpNext != 0) {
-                it.mpNode = it.mpNode->mpNext;
-            } else {
-                do {
-                    ++it.mpSlot;
-                    it.mpNode = *it.mpSlot;
-                } while (it.mpNode == 0);
-            }
-            if (it.mpNode == end)
-                break;
         }
-        const char* name = stream->GetName(key);
-        if (name != 0) {
-            HashIter git;
-            groups.find(&git, &name);
-            HashNode* gend = groups.mpBuckets[groups.mnBucketCount];
-            while (git.mpNode != gend) {
-                if (strcmp(git.mpNode->mpName, name) != 0) {
-                    ok = false;
+        if (const char* name = stream->GetName(keys[i])) {
+            for (HTStrIter group(((HTStr&)groups).Find((void**)&name)); group != ((HTStr&)groups).End(); ++group) {
+                if (strcmp((const char*)group.node->key, name) != 0) {
+                    isComplete = false;
                     break;
                 }
-                if (git.mpNode->mpStream == stream) {
-                    groups.erase(git);
+                if ((EapdStream*)group.node->a == stream) {
+                    groups.erase((const HashIter&)group);
                     break;
                 }
-                if (git.mpNode->mpNext != 0) {
-                    git.mpNode = git.mpNode->mpNext;
-                } else {
-                    do {
-                        ++git.mpSlot;
-                        git.mpNode = *git.mpSlot;
-                    } while (git.mpNode == 0);
-                }
-                if (git.mpNode == gend)
-                    break;
             }
         }
     }
-    mLock.Unlock();
-    return ok;
+    return isComplete;
 }
 wchar_t * SkipComponent(wchar_t *, wchar_t *);
 namespace EA { namespace Trace { int CriticalSectionLock(void *); } }
@@ -686,12 +682,6 @@ unsigned HashTable::find2(unsigned key, unsigned* out)
     return (unsigned)(0);
 }
 
-// volatile: retail keeps the guard's lock pointer in memory across the loop, not in a register.
-struct EapdAutoLock_00920b30 {
-    EapdLock* volatile mpLock;
-    EapdAutoLock_00920b30(EapdLock& lock) : mpLock(&lock) { lock.Lock(2, (void*)g_143d820); }
-    ~EapdAutoLock_00920b30() { mpLock->Unlock(); }
-};
 // @ 0x00920b30
 bool EapdSymbolTable::LoadGroups(EapdStream* stream, void* owner)
 {

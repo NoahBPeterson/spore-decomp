@@ -19,3 +19,5 @@
 ../src/game/SPEditors/SPCollectableItems.cpp  ?EnsureBaseUnlocksForEditor@COps@SP@@QAEXI@Z  00598540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?index@StatusMap@@QAEPAEABUItemID@@@Z  00595eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCollectableItems.cpp  ?BuildSetSummary@cCollectableItems_s0059_7230@SP@@QAEXAAUSummaryMap@2@HPBX@Z  00597f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?UnlockItemsFromSet@cCollectableItems_s0059_7230@SP@@QAE_NAAUfixed_vector_u64@2@_KH@Z  005976d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCollectableItems.cpp  ?UnlockItems@cCollectableItems_s0059_7230@SP@@QAE_NAAUfixed_vector_u64@2@H@Z  00597410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
