@@ -968,7 +968,7 @@ extern float g_floatSmall_s01149f70;   // 0x13eb1bc
 extern int InitCoeffs_s01149f70(int n); // 0x1146d20
 extern int CMpegBase_AllocateSynth_s01149f70(void*, int); // 0x1148cd0
 struct EALayer3Core_s01149f70 {
-    void** mpVtbl; char mData[0x37c];
+    void** mpVtbl; union { char mData[0x37c]; struct { char pad04[0x3c]; int mnMode; char pad44[8]; int mnBufferLength; char pad50[0x2c]; unsigned char mnCurrentBuffer; }; };
     int i32(int off) const { return *(const int*)((const char*)this + off); }
     int& i32(int off) { return *(int*)((char*)this + off); }
     float f32(int off) const { return *(const float*)((const char*)this + off); }
@@ -981,7 +981,7 @@ struct EALayer3Core_s01149f70 {
     void Interpolate(int a2, int a3, float* a4, int a5);
     int AdjustOffset(float* a2);
     void AppendSamples(int a2, int a3, int a4, int a5, int a6);
-    void AddToOutput(int a2, int a3, int a4, int a5, int a6, int a7, char a8);
+    void AddToOutput(float** buffers, float** mixBuffers, int firstCount, int secondCount, int offset, const float* source, char replaceMix);
     void ResetSlots();
     static int SelectPath(EALayer3Core_s01149f70* self, int a2, int a3, int a4);
 };
@@ -1184,32 +1184,35 @@ void EALayer3Core_s01149f70::AppendSamples(int a2, int a3, int a4, int a5, int a
     }
 }
 
+// Writes one decoded block to the output buffers: the first part goes into the current buffer, the rest into the other
+// one, one buffer length earlier. With a second set of buffers the block is copied or mixed into that one too.
 // @ 0x0114aa40
-void EALayer3Core_s01149f70::AddToOutput(int a2, int a3, int a4, int a5, int a6, int a7, char a8)
+void EALayer3Core_s01149f70::AddToOutput(float** buffers, float** mixBuffers, int firstCount, int secondCount, int offset,
+                                         const float* source, char replaceMix)
 {
-    int N = i32(0x4c);
-    int alt = u8(0x7c) ^ 1;
-    if (0 < a4) {
-        memcpy((void*)(*(int*)(a3+u8(0x7c)*4)+a6*4), (void*)a7, a4*4);
-        if (i32(0x40)==1 && a2!=0) {
-            if (a8 == 0) {
-                int i=0; float* src=(float*)a7;
-                do { float* dst=(float*)(*(int*)(a2+u8(0x7c)*4)+(a6+i)*4); dst[0]+=src[i]; ++i; } while (i<a4);
+    const int other = mnCurrentBuffer ^ 1;
+    if (firstCount > 0) {
+        memcpy(buffers[mnCurrentBuffer] + offset, source, firstCount * sizeof(float));
+        if (mnMode == 1 && mixBuffers) {
+            if (replaceMix) {
+                memcpy(mixBuffers[mnCurrentBuffer] + offset, source, firstCount * sizeof(float));
             } else {
-                memcpy((void*)(*(int*)(a2+u8(0x7c)*4)+a6*4), (void*)a7, a4*4);
+                for (int i = 0; i < firstCount; ++i)
+                    mixBuffers[mnCurrentBuffer][offset + i] += source[i];
             }
         }
-        a6 += a4;
+        offset += firstCount;
     }
-    if (0 < a5) {
-        a7 += a4*4;
-        memcpy((void*)(*(int*)(a3+alt*4)+(a6-N)*4), (void*)a7, a5*4);
-        if (i32(0x40)==1 && a2!=0) {
-            if (a8 != 0) {
-                memcpy((void*)(*(int*)(a2+alt*4)+(a6-N)*4), (void*)a7, a5*4); return;
+    if (secondCount > 0) {
+        source += firstCount;
+        memcpy(buffers[other] + (offset - mnBufferLength), source, secondCount * sizeof(float));
+        if (mnMode == 1 && mixBuffers) {
+            if (replaceMix) {
+                memcpy(mixBuffers[other] + (offset - mnBufferLength), source, secondCount * sizeof(float));
+            } else {
+                for (int i = 0; i < secondCount; ++i)
+                    mixBuffers[other][i - mnBufferLength + offset] += source[i];
             }
-            int i=0;
-            do { int k=(i-N)+a6; float* dst=(float*)(*(int*)(a2+alt*4)+k*4); dst[0]+=((float*)a7)[i]; ++i; } while (i<a5);
         }
     }
 }
