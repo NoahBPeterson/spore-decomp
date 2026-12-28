@@ -4162,28 +4162,30 @@ __declspec(noinline) void __fastcall FUN_00ebbb10(int p)
     cGonzagoTimer_dtor((void*)(iVar1 + 0x28));
 }
 
-// @ 0x00ebbb40
-__declspec(noinline) void FUN_00ebbb40(float* param_1)
+static __forceinline double RandomInRange(double low, double high)
 {
-    float fVar1, fVar2, fVar5;
+    const double value = low + (high - low) * SP::sMathRandom.RandomDoubleUniform();
+    if (value >= high)
+        return high;
+    if (value < low)
+        return low;
+    return value;
+}
+
+// A random unit vector in the plane: points in the square are drawn until one is inside the circle.
+// @ 0x00ebbb40
+__declspec(noinline) void FUN_00ebbb40(float* direction)
+{
+    struct { float x, y; } point;
+    float squaredLength;
     do {
-        double r = SP::sMathRandom.RandomDoubleUniform();
-        double t = (r + r) - 1.0;
-        float f = (float)t;
-        if (f > 1.0f) f = 1.0f;
-        if (f < -1.0f) f = -1.0f;
-        fVar1 = f;
-        r = SP::sMathRandom.RandomDoubleUniform();
-        t = (r + r) - 1.0;
-        f = (float)t;
-        if (f > 1.0f) f = 1.0f;
-        if (f < -1.0f) f = -1.0f;
-        fVar2 = f;
-        fVar5 = fVar2 * fVar2 + fVar1 * fVar1;
-    } while (1.0f < fVar5 || fVar5 < 0.0001f);
-    float inv = (float)(1.0 / sqrt((double)fVar5));
-    *param_1 = inv * fVar1;
-    param_1[1] = inv * fVar2;
+        point.x = (float)RandomInRange(-1.0, 1.0);
+        point.y = (float)RandomInRange(-1.0, 1.0);
+        squaredLength = point.x * point.x + point.y * point.y;
+    } while (squaredLength > 1.0f || squaredLength < 0.0001f);
+    const float length = sqrtf(squaredLength);
+    direction[0] = point.x / length;
+    direction[1] = point.y / length;
 }
 
 // ---- lifted, byte-exact (from s00ebbc10 / s00ebbcd0) -----------------------------------------
