@@ -23,7 +23,4 @@
 0050a730  0  migrate: byte-exact in match/slices/s00509f50/s00509f50.cpp, not yet in src/game: stand-in FaceHelper
 0050bc80  0  migrate: byte-exact in match/slices/s0050bc80/s0050bc80_lifted.cpp, not yet in src/game: stand-in swap object
 0050bd10  0  migrate: byte-exact in match/slices/s0050bd10/s0050bd10.cpp, not yet in src/game: stand-in SpanTracker
-0050bd90  421  complete; mesh triangle-query wrapper (hidden `this` in ecx); /Od frame and hidden-this ABI differ
 0050bff0  520  complete; same host, bbox variant; equivalence UNSUPPORTED: the original itself cannot run under generated inputs
-0050e850  262  HashTable::FindSlot: complete open-addressing probe; frame slots/order differ
-00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
