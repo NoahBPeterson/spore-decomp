@@ -1338,7 +1338,6 @@ class cCityVisualizer_s00d5_d880 {
 public:
     void AllegianceUpdate();            // 0x00d5d880
     void UpdateArtifacts();             // 0x00d5de40
-    int32_t SpaceOnlyTick();            // 0x00d5e0c0
 
     uint8_t mPad000[0x138];         // +0x0000
     float mDestX;                   // +0x0138
@@ -1485,7 +1484,7 @@ struct Viz {
     void FUN_00d5ef80();
     __forceinline void FUN_00d581b0() { ((cCityVisualizer*)this)->UpdatePolice(); }
     __forceinline void FUN_00d58d50() { ((cCityVisualizer*)this)->UpdateRubbledObjectReactions(); }
-    __forceinline u32 SpaceOnlyTick() { return ((cCityVisualizer_s00d5_d880*)this)->SpaceOnlyTick(); }   // 0xd5e0c0
+    __forceinline u32 SpaceOnlyTick() { return ((SP::cCityVisualizer*)this)->SpaceOnlyTick(); }   // 0xd5e0c0
     __forceinline void AllegianceUpdate() { ((cCityVisualizer_s00d5_d880*)this)->AllegianceUpdate(); }   // 0xd5d880
     __forceinline bool FUN_00d599a0(void* creature) { return ((cCityVisualizer*)this)->FUN_00d599a0(creature); }
     __forceinline void FUN_00d58ea0() { ((cCityVisualizer*)this)->UpdateAnimals(); }
@@ -10706,170 +10705,143 @@ __declspec(noinline) void cCityVisualizer_s00d5_d880::UpdateArtifacts()
     }
 }
 
-// declarations s00d5d880's SpaceOnlyTick (0x00d5e0c0) needs
-// the slice's SP::cSPTimer stub (signed 64-bit GetElapsedTime, non-const): the canonical header's unsigned const one
-// compiles the `>> 32` test differently
-class cSPTimer_s00d5_d880 {
-public:
-    __forceinline int64_t GetElapsedTime() { return ((SP::cSPTimer*)this)->GetElapsedTime(); }   // 0x00bc3190
-    __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); }                 // 0x00bc3130
-};
+// declarations SpaceOnlyTick (0x00d5e0c0) needs
+struct cSPPlayerInventory;
+namespace SP { class cSPSimulatorSpaceGame { public: cSPPlayerInventory* GetPlayerInventory(); }; }   // 0x00a1ad60
 float gGateRadii[7] = { -8.0f, -5.0f, -1.0f, 1.0f, 6.0f, 9.0f, 9999.0f };                     // 0x0147bb94
 extern "C" float gWorshipChances[7][3];             // 0x0147bb40
-class cSPSimulatorSpaceGame {
-public:
-    IGameObject* GetPlayerInventory();
+struct cHudTarget_00d5e0c0 {
+    char mPad000[0xc0];
+    const cSPVector3& GetPosition() const { return ((const SP::cSpatialObject*)((const char*)this + 0xc0))->GetPosition(); }
 };
+struct cHud_s00a9_8020 { char pad[0x10]; bool field; bool IsActive(); };   // 0x00a98020
+struct cHud_00d5e0c0 {
+    __forceinline bool IsActive() { return ((cHud_s00a9_8020*)this)->IsActive(); }
+    cHudTarget_00d5e0c0* GetTarget();   // 0x00ff0420
+};
+struct cShip_00d5e0c0 {
+    const cSPVector3& GetPosition() const { return ((const SP::cSpatialObject*)((const char*)this + 0x34))->GetPosition(); }
+};
+struct cPlayerEmpire_00d5e0c0 { char mPad00[0x84]; unsigned int mId; unsigned int GetId() const { return mId; } };
+struct cReaction_00d5e0c0 { int GetKind(); };   // 0x00fc8380
+struct CReactionTarget { bool f01062ea0(int*, float*, float*); };   // 0x01062ea0
 void* __cdecl FUN_00ffbe50();                       // 0x00ffbe50
-void __cdecl FUN_00bef8e0();                        // 0x00bef8e0
-int32_t __cdecl FUN_00fc8380();                     // 0x00fc8380
-bool __cdecl FUN_01062ea0(void* pA, void* pB, void* pC);                    // 0x01062ea0
-void __cdecl Start3dSoundByName_s00d5_d880(int32_t nSoundId, IGameObject* pAudio,
-                                int32_t nA, int32_t nB, int32_t nC);        // 0x00bd5b30 region
-class cSPLivingUniverse_s00d5_d880 {
-public:
-    int32_t GetPlayerEmpire();
-    IGameObject* GetActivePlanet();
-};
-namespace SP { void* GetActivePlanet(); }   // 0x01021260
-void* __cdecl FUN_01021300();                                  // 0x01021300
+void* __cdecl FUN_01021300();                       // 0x01021300
+namespace SP { void* GetActivePlanet(); }           // 0x01021260
 extern "C" void* GetHud();                          // 0x01015df0
-bool __cdecl FUN_00a98020(IGameObject* pNode);      // 0x00a98020
-void __cdecl ActivateWorshipPosture();              // 0x00d5bf50 region
 
 // @ 0x00d5e0c0
-__declspec(noinline) int32_t cCityVisualizer_s00d5_d880::SpaceOnlyTick()
+unsigned int SP::cCityVisualizer::SpaceOnlyTick()
 {
-    int32_t nResult = 0;
+    unsigned int result = 0;
 
-    if ((int32_t)(((cSPTimer_s00d5_d880*)&mArtifactTimer)->GetElapsedTime() >> 32) != 0
-        || (uint32_t)((cSPTimer_s00d5_d880*)&mArtifactTimer)->GetElapsedTime() > 1000) {
-        ((cSPTimer_s00d5_d880*)&mArtifactTimer)->Restart();
-        UpdateArtifacts();
+    if (mLastArtifactCheck.GetElapsedTime() > 1000) {
+        mLastArtifactCheck.Restart();
+        ((cCityVisualizer_s00d5_d880*)this)->UpdateArtifacts();
     }
 
-    IGameObject* pNode = (IGameObject*)GetHud();
-    IGameObject* pParent;
-    bool useParent = false;
-    if (FUN_00a98020(pNode)) {
-        pParent = (IGameObject*)((IGameObject*)GetHud())->Slot00();
-        if (pParent != nullptr) {
-            pParent = (IGameObject*)((IGameObject*)GetHud())->Slot00();
-            Vector3* pPos = (Vector3*)pParent->SlotC0();
-            mDestX = pPos->x;
-            mDestY = pPos->y;
-            mDestZ = pPos->z;
-            useParent = true;
+    // Citizens react to what the player has selected, or else to the player's ship.
+    if (((cHud_00d5e0c0*)GetHud())->IsActive() && ((cHud_00d5e0c0*)GetHud())->GetTarget())
+        mReactionPoint = ((cHud_00d5e0c0*)GetHud())->GetTarget()->GetPosition();
+    else
+        mReactionPoint = ::SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(
+            ((cShip_00d5e0c0*)((::SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory())->GetPosition());
+
+    int gate = -1;
+    const cSPVector3& cityPosition = mpCity->GetPosition();
+    const cSPVector3 offset(cityPosition.x - mReactionPoint.x, cityPosition.y - mReactionPoint.y, cityPosition.z - mReactionPoint.z);
+    if (sqrtf(offset.x * offset.x + offset.z * offset.z + offset.y * offset.y) < 60.0f) {
+        switch (((cReaction_00d5e0c0*)((CObjBef8e0_s00be_f8e0*)mpCity->GetCivilization())->AsReference())->GetKind()) {
+        case 0: gate = 2; break;
+        case 1: gate = 0x10; break;
         }
-    }
-    if (!useParent) {
-        IGameObject* pGame = (IGameObject*)FUN_00ffbe50();
-        IGameObject* pInventory = ((cSPSimulatorSpaceGame*)pGame)->GetPlayerInventory();
-        IGameObject* pItem = (IGameObject*)pInventory->Slot34();
-        Vector3 pos;
-        Vector3* pPoint = ((cPlanetModel_s00d5_d880*)SP::PlanetModel())->FUN_00b81630(&pos, pItem->Slot2c());
-        mDestX = pPoint->x;
-        mDestY = pPoint->y;
-        mDestZ = pPoint->z;
-    }
-
-    int32_t nPackingMode = -1;
-    Vector3* pCityPos = (Vector3*)mpCity->Slot120();
-    float dx = pCityPos->x - mDestX;
-    float dy = pCityPos->y - mDestY;
-    float dz = pCityPos->z - mDestZ;
-    if (sqrtf(dx * dx + dy * dy + dz * dz) < 60.0f) {
-        IGameObject* pCiv = AsCity(mpCity)->GetCivilization();
-        ((CObjBef8e0_s00be_f8e0*)pCiv)->AsReference();
-        int32_t nState = FUN_00fc8380();
-        if (nState == 0) {
-            nPackingMode = 2;
-            nResult = nPackingMode;
-        } else if (nState == 1) {
-            nPackingMode = 0x10;
-            nResult = nPackingMode;
-        }
+        result = gate;
     }
 
     ((TribeTrailOwner*)this)->UpdateTrail();
-    if ((int32_t)(((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() >> 32) != 0
-        || (uint32_t)((cSPTimer*)((uint8_t*)this + 0x0c80))->GetElapsedTime() > 5000) {
-        mPacking = (float)sMathRandom.RandomUint32Uniform(3);
-        ((cSPTimer*)((uint8_t*)this + 0x0c80))->Restart();
+
+    if (mWorshipTimer.GetElapsedTime() > 5000) {
+        mWorshipSync = sMathRandom.RandomUint32Uniform(3);
+        mWorshipTimer.Restart();
     }
 
-    int32_t nOwner = (int32_t)mpCity->Slot4c();
-    int32_t nPlayer = *(int32_t*)((uint8_t*)FUN_01021300() + 0x84);
-    float fChance;
-    if (nOwner == nPlayer) {
-        fChance = 10.0f;
-    } else {
-        fChance = ((ThisCall*)SP::RelationshipManager())->FUN_00d00a10(nOwner, nPlayer, 0);
+    const unsigned int owner = mpCity->GetPoliticalID();
+    const cPlayerEmpire_00d5e0c0* const empire = (cPlayerEmpire_00d5e0c0*)FUN_01021300();
+    const unsigned int player = empire->GetId();
+    float relationship;
+    if (owner != player)
+        relationship = ((RelBook*)::SP::RelationshipManager())->GetRel(owner, player, 0);
+    else
+        relationship = 10.0f;
+
+    // A change of the relationship sets the citizens off, a sixteenth of them in each tick.
+    if (gate == 2) {
+        if (fabsf(mVisualizedRelationship - relationship) > 0.5f) {
+            mVisualizedRelationship = relationship;
+            mUpdateCitizenCount = 15;
+        }
+    } else if (mVisualizedRelationship != 0.0f) {
+        mVisualizedRelationship = 0.0f;
+        mUpdateCitizenCount = 15;
     }
 
-    if (nPackingMode == 2) {
-        if (!(fabsf(mPacking - fChance) <= 0.5f))
-            mPacking = fChance;
-    } else if (mPacking != 0.0f) {
-        mPacking = 1.0f;
-        mnWorshipCountdown = 3;
-    }
-
-    if (mnWorshipCountdown >= 0) {
-        if (mnWorshipCountdown == 3) {
+    if (mUpdateCitizenCount >= 0) {
+        if (mUpdateCitizenCount == 15) {
             ActivateWorshipPosture();
-            ((cSPTimer*)((uint8_t*)this + 0x0c68 + 0x18))->Restart();
+            mHateThrowTimer.Restart();
         }
 
-        int32_t nStage = 0;
-        int32_t nIndex = 0;
-        do {
-            nStage = nIndex;
-            if (fChance <= gGateRadii[nIndex])
+        int level = 0;
+        int i;
+        for (i = 0; i < 7; ++i) {
+            if (gGateRadii[i] >= relationship) {
+                level = i;
                 break;
-            ++nIndex;
-            nStage = 0;
-        } while (nIndex < 7);
-
-        int32_t nSirens = (int32_t)(mppSirenEnd - mppSirenIds);
-        int32_t nAudio = ((ThisCall*)SP::GetActivePlanet())->FUN_00c71e30() != 0;
-
-        for (int32_t i = 0; i < nSirens; ++i) {
-            if ((float)(i & 0xf) == (float)mnWorshipCountdown) {
-                float fRand = (float)RandomDoubleUniform();
-                int32_t nSlot = 0;
-                if (gWorshipChances[nStage][0] <= fRand) {
-                    if (gWorshipChances[nStage][0] + gWorshipChances[nStage][1] <= fRand)
-                        nSlot = nAudio == 0 ? 0x80 : 0x20;
-                    else
-                        nSlot = 0;
-                } else {
-                    nSlot = nAudio == 0 ? 0x10 : 0x40;
-                }
-                void* pCreature = mppSirenIds[i];
-                ThisCall* pStimuli = (ThisCall*)(*(char**)((char*)pCreature + 0xb4c) + 8);
-                pStimuli->FUN_00bc97b0();
-                if (nSlot != 0)
-                    pStimuli->FUN_00bc97f0(nSlot, 0, 3.402823466e38f, 0);
             }
         }
-        --mnWorshipCountdown;
+
+        const unsigned int citizenCount = mCitizens.size();
+        const bool hasEmpire = ((ThisCall*)::SP::GetActivePlanet())->FUN_00c71e30() != 0;
+        for (i = 0; i < citizenCount; ++i) {
+            if ((i & 15) == mUpdateCitizenCount) {
+                ::SP::cSPCreatureCitizen* citizen = mCitizens[i];
+                const float roll = (float)sMathRandom.RandomDoubleUniform();
+                unsigned __int64 stimulus;
+                if (gWorshipChances[level][0] > roll)
+                    stimulus = hasEmpire ? 0x40ui64 : 0x10ui64;
+                else if (gWorshipChances[level][0] + gWorshipChances[level][1] > roll)
+                    stimulus = 0;
+                else
+                    stimulus = hasEmpire ? 0x20ui64 : 0x80ui64;
+                ((Stimuli*)((char*)citizen->mpBehaviorTreeData + 8))->ResetStimuli();
+                if (stimulus)
+                    ((Stimuli*)((char*)citizen->mpBehaviorTreeData + 8))->Add((uint32_t)stimulus, (uint32_t)(stimulus >> 32), 3.402823466e38f, 0);
+            }
+        }
+        --mUpdateCitizenCount;
     }
 
-    Vector3 outPos;
-    int32_t nType = 0;
-    ((CObjBef8e0_s00be_f8e0*)AsCity(mpCity)->GetCivilization())->AsReference();
-    if (FUN_01062ea0(&nType, &outPos, nullptr)) {
-        if (mpAudioSystem == nullptr) {
-            mpAudioHandle = nullptr;
-        } else {
-            mpAudioHandle = mpAudioSystem->GetSystemAT();
+    int kind;
+    cSPVector3 point;
+    float time;
+    if (((CReactionTarget*)((CObjBef8e0_s00be_f8e0*)mpCity->GetCivilization())->AsReference())->f01062ea0(&kind, &point.x, &time)) {
+        mMassReactionPoint = point;
+        mbMassReaction = true;
+        unsigned int sound;
+        switch (kind) {
+        case 4: mCurrentMassReaction = 0x2481de0; sound = 0x5eb68c63; break;
+        case 3: mCurrentMassReaction = 0x2481dd1; sound = 0x4d6ddc3a; break;
+        case 1: mCurrentMassReaction = 0x2481de3; sound = 0x192732e4; break;
+        case 0: mCurrentMassReaction = 0x2481dd7; sound = 0xb705a326; break;
+        case 2:
+        default: sound = 0x4bd9f5e1; mCurrentMassReaction = 0x2481de2; break;
         }
-        Vector3 center;
-        ((ThisCall*)mpCity)->FUN_00bd9480(&center);
-        Start3dSoundByName_00571f80((u32)mnSoundId, (u32)(uintptr_t)mpAudioHandle, center.x, center.y, center.z);
+        ::AudioSystem* audio = ::GetSystemAT();
+        mReactionSoundId = audio ? audio->Create() : 0;
+        const cSPVector3 center = mpCity->GetCityCenter();
+        Start3dSoundByName_00571f80(sound, mReactionSoundId, center.x, center.y, center.z);
     }
-    return nResult;
+    return result;
 }
 
 __forceinline void Elem1CVec::DoInsertValue(Elem1C* pos, Elem1C* value) { ((SlotVector*)this)->Insert((CitySlot*)pos, (const CitySlot*)value); }
