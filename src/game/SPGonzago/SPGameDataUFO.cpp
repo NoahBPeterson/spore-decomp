@@ -30,6 +30,7 @@ extern float       g_kEpsilon;     // 0x0146bb74
 #include <string.h>
 #include <intrin.h>
 #include "cSPVector3.h"
+#include "SPGonzago/HitSphereCalls.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cStarManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
@@ -5635,9 +5636,6 @@ __declspec(noinline) void UFO::func3db50(void* a, void* b)
     ((void(__thiscall*)(void*, unsigned int, unsigned int))&::FUN_00c3c810)((void*)t1006, t1006, (unsigned int)&v_l16);
 }
 
-struct cHitSphere { void SetSphere(const cSPVector3& center, float radius); };               // 0x00c3f160
-struct HitSphere_s00ca6630 { void SetRange(float minExtent, float maxDistance); };           // 0x00c3f1b0
-struct IObj_s00c3_f2d0 { void DoF3d2(RefObj3* owner); };                                     // 0x00c3f2d0
 struct cSPSpaceToolData_s0104_e060;
 class cSPToolManager {
 public:
