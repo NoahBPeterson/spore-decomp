@@ -9706,72 +9706,133 @@ __declspec(noinline) cIVisualEffect* FUN_00e66840(int cell, u32 id)
     return d.mpEffect;
 }
 
+// What the cell stage draws: models, effects, lights and the pool of part graphics.
+struct tObject_00e66980 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void Stop(int immediately);       // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void Shutdown();                  // +0x20
+};
+struct tLighting_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c();
+    virtual void RemoveWorld(uint32_t id);    // +0x20
+};
+struct tModels_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void RemoveWorld(uint32_t id);    // +0x18
+};
+struct tEffects_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void RemoveWorld(uint32_t id);    // +0x50
+};
+struct tRef_00e66980 {
+    tObject_00e66980* mpObject;
+    __forceinline tObject_00e66980* get() const { return mpObject; }
+    __forceinline tObject_00e66980* operator->() const { return get(); }
+    __forceinline void Assign(tObject_00e66980* p)
+    {
+        tObject_00e66980* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+    }
+    __forceinline void Clear() { Assign(0); }
+    // The same, for a slot of the graphics object itself: nothing read before it is reused after it.
+    __forceinline void Reset()
+    {
+        Clear();
+        _ReadWriteBarrier();
+    }
+};
+struct tPlaced_00e66980 { char mPad00[0x70]; tRef_00e66980 mEffect; };
+struct tPlacedList_00e66980 {
+    tPlaced_00e66980* mpBegin;
+    tPlaced_00e66980* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline tPlaced_00e66980& operator[](int i) { return mpBegin[i]; }
+    __forceinline void clear() { ((void (__thiscall*)(void*, void*, void*))FUN_00e65180)(this, mpBegin, mpEnd); }
+};
+struct tCellGfx_00e66980 {
+    char mPad00000[0x3c];
+    tRef_00e66980 m3c;                        // +0x3c
+    char mPad00040[0x5c - 0x40];
+    tRef_00e66980 mCellEffects[64];           // +0x5c
+    char mPad0015c[0x168 - 0x15c];
+    char mPartPool[0x161a0 - 0x168];          // +0x168
+    tRef_00e66980 mLights;                    // +0x161a0
+    tRef_00e66980 m161a4, m161a8, m161ac, m161b0, m161b4, m161b8, m161bc, m161c0, m161c4, m161c8, m161cc, m161d0, m161d4, m161d8;
+    tPlacedList_00e66980 mPlaced;             // +0x161dc
+};
+#define CELL_GFX_00e66980 (*(tCellGfx_00e66980**)&gspCellGfx)
+static __forceinline tCellGfx_00e66980* Gfx_00e66980() { return CELL_GFX_00e66980; }
+static __forceinline void RemoveEffectsWorld_00e66980(uint32_t id) { ((tEffects_00e66980*)SP::EffectsManager())->RemoveWorld(id); }
+static __forceinline void RemoveModelWorld_00e66980(uint32_t id) { ((tModels_00e66980*)SP::ModelManager())->RemoveWorld(id); }
+static __forceinline void Notify_00e66980(const tRef_00e66980& r) { FUN_00e82750((I_00e82750*)r.mpObject); }
+
 // @ 0x00e66980
+// Takes down everything the cell stage draws.
 void FUN_00e66980(void)
 {
     ((SP::cViewer*)gEditorViewer)->Shutdown();
-    char* g = gspCellGfx;
-    int it = ((Pool_s00e6_6980*)(g + 0x168))->Begin();
-    void* o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
-    while (o != 0) {
-        ((SP::cPartGfx*)o)->Clear(true);
-        g = gspCellGfx;
-        o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
+    int position = ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Begin();
+    while (void* const part = ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Next(&position))
+        ((SP::cPartGfx*)part)->Clear(true);
+    ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Reset();
+
+    for (int i = 0; i < Gfx_00e66980()->mPlaced.size(); ++i) {
+        Gfx_00e66980()->mPlaced[i].mEffect->Stop(1);
+        Gfx_00e66980()->mPlaced[i].mEffect.Clear();
     }
-    ((Pool_s00e6_6980*)(g + 0x168))->Reset();
-    g = gspCellGfx;
-    int n = (I(g, 0x161e0) - I(g, 0x161dc)) / 0x74;
-    int objOff = 0;
-    for (int i = 0; i < n; ++i) {
-        void** slot = (void**)(I(g, 0x161dc) + objOff + 0x70);
-        objOff += 0x74;
-        void* p = *slot;
-        VCall_i(p, 0xc, 1);
-        p = *slot;
-        if (p) { *slot = 0; VCall_v(p, 4); }
-    }
-    FUN_00e65180(P(g, 0x161dc), P(g, 0x161e0));
-    for (int off = 0x5c; off < 0x15c; off += 4) {
-        void** slot = (void**)(g + off);
-        if (*slot != 0) {
-            VCall_i(*slot, 0xc, 1);
-            void* p = *slot;
-            if (p) { *slot = 0; VCall_v(p, 4); }
+    Gfx_00e66980()->mPlaced.clear();
+    for (int i = 0; i < 64; ++i) {
+        if (tObject_00e66980* const effect = Gfx_00e66980()->mCellEffects[i].get()) {
+            effect->Stop(1);
+            Gfx_00e66980()->mCellEffects[i].Reset();
         }
     }
-    VCall_i(SP::LightingManager(), 0x20, 0x4a4d97f);
-    ReleaseSlot(g, 0x161a0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010000);
-    ReleaseSlot(g, 0x161b4);
-    NotifyObject(P(g, 0x161b0));
-    ReleaseSlot(g, 0x161b0);
-    VCall_v(P(g, 0x161c4), 0x20);
-    ReleaseSlot(g, 0x161c4);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010011);
-    ReleaseSlot(g, 0x161bc);
-    NotifyObject(P(g, 0x161b8));
-    ReleaseSlot(g, 0x161b8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010010);
-    ReleaseSlot(g, 0x161c0);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010015);
-    ReleaseSlot(g, 0x161a8);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010016);
-    ReleaseSlot(g, 0x161ac);
-    NotifyObject(P(g, 0x161a4));
-    ReleaseSlot(g, 0x161a4);
-    VCall_v(P(g, 0x161d0), 0x20);
-    ReleaseSlot(g, 0x161d0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010021);
-    ReleaseSlot(g, 0x161c8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010020);
-    ReleaseSlot(g, 0x161cc);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010031);
-    ReleaseSlot(g, 0x161d4);
-    NotifyObject(P(g, 0x161d8));
-    ReleaseSlot(g, 0x161d8);
-    if (I(g, 0x3c) != 0) {
-        ((C20Obj*)P(g, 0x3c))->clear();
-        ReleaseSlot(g, 0x3c);
+
+    ((tLighting_00e66980*)SP::LightingManager())->RemoveWorld(0x4a4d97f);
+    Gfx_00e66980()->mLights.Reset();
+    RemoveEffectsWorld_00e66980(0x1010000);
+    Gfx_00e66980()->m161b4.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161b0);
+    Gfx_00e66980()->m161b0.Reset();
+    Gfx_00e66980()->m161c4->Shutdown();
+    Gfx_00e66980()->m161c4.Reset();
+    RemoveEffectsWorld_00e66980(0x1010011);
+    Gfx_00e66980()->m161bc.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161b8);
+    Gfx_00e66980()->m161b8.Reset();
+    RemoveModelWorld_00e66980(0x1010010);
+    Gfx_00e66980()->m161c0.Reset();
+    RemoveModelWorld_00e66980(0x1010015);
+    Gfx_00e66980()->m161a8.Reset();
+    RemoveEffectsWorld_00e66980(0x1010016);
+    Gfx_00e66980()->m161ac.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161a4);
+    Gfx_00e66980()->m161a4.Reset();
+    Gfx_00e66980()->m161d0->Shutdown();
+    Gfx_00e66980()->m161d0.Reset();
+    RemoveEffectsWorld_00e66980(0x1010021);
+    Gfx_00e66980()->m161c8.Reset();
+    RemoveModelWorld_00e66980(0x1010020);
+    Gfx_00e66980()->m161cc.Reset();
+    RemoveEffectsWorld_00e66980(0x1010031);
+    Gfx_00e66980()->m161d4.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161d8);
+    Gfx_00e66980()->m161d8.Reset();
+    if (C20Obj* const last = (C20Obj*)Gfx_00e66980()->m3c.get()) {
+        last->clear();
+        Gfx_00e66980()->m3c.Reset();
     }
 }
 
