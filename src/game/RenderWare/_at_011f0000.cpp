@@ -2600,39 +2600,102 @@ static inline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
 static inline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, 0x55); }
 static inline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, 0xaa); }
 
-// @ 0x011fb310  (inverse of an affine 4x4 matrix: 3x3 cofactors, epsilon-guarded 1/det, translation)
-// Written on 4-lane vectors like the original: every scalar is a splatted vector, each result is
-// inserted into a row whose w lane is never set (uninitialised, as in the original); row 0 is
-// scaled by 1/det as a whole vector, the other rows' lanes are scaled before insertion.
+// Four-lane arithmetic. A scalar is a vector with the same value in every lane, as in rw::math::vpu.
+template <int Lane>
+static __forceinline Row_s011f3ab0 Splat_s011fb310(const Row_s011f3ab0& v)
+{
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, _MM_SHUFFLE(Lane, Lane, Lane, Lane)));
+}
+static __forceinline Row_s011f3ab0 operator*(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_mul_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator+(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_add_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator-(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_sub_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator/(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_div_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Max_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_max_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Scalar_s011fb310(const float& value)
+{
+    return Row_s011f3ab0(_mm_set_ps1(value));
+}
+static __forceinline Row_s011f3ab0 Zero_s011fb310()
+{
+    return Row_s011f3ab0(_mm_setzero_ps());
+}
+static __forceinline bool LessEqual_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return _mm_movemask_ps(_mm_cmple_ps(a.m, b.m)) == 15;
+}
+struct Matrix_s011fb310
+{
+    Row_s011f3ab0 x, y, z, w;
+};
+
+// The inverse of an affine matrix: the cofactors over the determinant, then the position moved back. A determinant
+// that is almost zero counts as one. The w lanes of the result are never set.
+// @ 0x011fb310
 Mat4* __cdecl Matrix44Invert(Mat4* out, const Mat4* in)
 {
-    __m128 A = in->r[0].m, B = in->r[1].m, C = in->r[2].m, D = in->r[3].m;
-    __m128 zero = _mm_setzero_ps();
-    Mat4 r;
-    r.r[0].x = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatY(C))));
-    r.r[0].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatY(C)))));
-    r.r[0].z = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatY(B))));
-    __m128 R0 = r.r[0].m;
-    __m128 det = _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(R0), SplatX(A)), _mm_mul_ps(SplatY(R0), SplatX(B))),
-                            _mm_mul_ps(SplatZ(R0), SplatX(C)));
-    __m128 small = _mm_cmple_ps(_mm_max_ps(_mm_mul_ps(_mm_set_ps1(kNegOne), det), det), _mm_set_ps1(kEpsilon));
-    __m128 inv = _mm_set_ps1(kOne);
-    if (_mm_movemask_ps(small) != 15) inv = _mm_div_ps(inv, det);
-    R0 = _mm_mul_ps(R0, inv);
-    r.r[1].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatX(C)))), inv));
-    r.r[1].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatX(C))), inv));
-    r.r[1].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatX(B)))), inv));
-    r.r[2].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(B), SplatY(C)), _mm_mul_ps(SplatY(B), SplatX(C))), inv));
-    r.r[2].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(C)), _mm_mul_ps(SplatY(A), SplatX(C)))), inv));
-    r.r[2].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(B)), _mm_mul_ps(SplatY(A), SplatX(B))), inv));
-    __m128 R1 = r.r[1].m, R2 = r.r[2].m;
-    r.r[3].x = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R0)), _mm_mul_ps(SplatY(D), SplatY(R0))), _mm_mul_ps(SplatZ(D), SplatZ(R0)))));
-    r.r[3].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R1)), _mm_mul_ps(SplatY(D), SplatY(R1))), _mm_mul_ps(SplatZ(D), SplatZ(R1)))));
-    r.r[3].z = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R2)), _mm_mul_ps(SplatY(D), SplatY(R2))), _mm_mul_ps(SplatZ(D), SplatZ(R2)))));
-    out->r[0].m = R0;
-    out->r[1].m = R1;
-    out->r[2].m = R2;
-    out->r[3].m = r.r[3].m;
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Matrix_s011fb310 inverse;
+
+    SetX_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<1>(from.z));
+    SetY_s011f3ab0<0>(inverse.x, Zero_s011fb310() - (Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.z)));
+    SetZ_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.y));
+
+    const Row_s011f3ab0 determinant = Splat_s011fb310<0>(inverse.x) * Splat_s011fb310<0>(from.x)
+        + Splat_s011fb310<1>(inverse.x) * Splat_s011fb310<0>(from.y)
+        + Splat_s011fb310<2>(inverse.x) * Splat_s011fb310<0>(from.z);
+    Row_s011f3ab0 scale;
+    if (LessEqual_s011fb310(Max_s011fb310(Scalar_s011fb310(kNegOne) * determinant, determinant), Scalar_s011fb310(kEpsilon)))
+        scale = Scalar_s011fb310(kOne);
+    else
+        scale = Scalar_s011fb310(kOne) / determinant;
+
+    inverse.x = inverse.x * scale;
+    SetX_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<0>(from.z))) * scale);
+    SetY_s011f3ab0<0>(inverse.y, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.z)) * scale);
+    SetZ_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.y))) * scale);
+    SetX_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.y) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.y) * Splat_s011fb310<0>(from.z)) * scale);
+    SetY_s011f3ab0<0>(inverse.z, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.z))) * scale);
+    SetZ_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.y)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.y)) * scale);
+
+    SetX_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.x)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.x)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.x)));
+    SetY_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.y)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.y)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.y)));
+    SetZ_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.z)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.z)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.z)));
+
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    to.x.m = inverse.x.m;
+    to.y.m = inverse.y.m;
+    to.z.m = inverse.z.m;
+    to.w.m = inverse.w.m;
     return out;
 }
 
