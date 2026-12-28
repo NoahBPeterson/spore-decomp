@@ -11975,141 +11975,177 @@ unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_
 }
 // ---- items of slice s00cb2480 end
 
+// ---- 0x00cb2f70
+struct Point_00cb2f70 {
+    float x, y, z;
+    Point_00cb2f70() {}
+    __forceinline Point_00cb2f70(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline Point_00cb2f70(const Point_00cb2f70& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct Leg_00cb2f70 {                       // one stretch of a path, 0x3c bytes
+    float mPoint[3];
+    float mRest[12];
+};
+struct Path_00cb2f70 {
+    Leg_00cb2f70* mpBegin;
+    Leg_00cb2f70* mpEnd;
+    char mPad08[0x14 - 0x08];
+    Leg_00cb2f70 mCurrent;                  // +0x14 (the tolerance at +0x20, the flags at +0x4c)
+    char mPad50[0x5c - 0x50];
+    int mActive;                            // +0x5c
+    char mPad60[0x68 - 0x60];
+    float mDistance;                        // +0x68
+    float mTimeStuck;                       // +0x6c
+};
+struct Request_00cb2f70 {                   // a cLocomotionRequest, 0x74 bytes
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int mAllocator[2];
+    Point_00cb2f70 mPosition;               // +0x14
+    float mTolerance;                       // +0x20
+    int mField24;
+    char mPad28[0x4c - 0x28];
+    bool mField4c;
+    float mField50, mField54, mField58;
+    int mField5c;
+    float mSpeed;                           // +0x60
+    float mTurn;                            // +0x64
+    float mRange;                           // +0x68
+    float mField6c;
+    int mField70;
+    __forceinline Request_00cb2f70(const Point_00cb2f70& position)
+        : mpBegin(0), mpEnd(0), mpCapacity(0), mPosition(position), mTolerance(1.0f), mField24(0), mField4c(false), mField50(0.0f), mField54(0.0f),
+          mField58(0.0f), mField5c(1), mSpeed(2.0f), mTurn(0.9f), mRange(3.402823466e+38f), mField6c(0.0f), mField70(0) {}
+    Request_00cb2f70();                     // 0x00ac9850
+    __forceinline ~Request_00cb2f70() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct Mover_00cb2f70 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual const Point_00cb2f70& GetPosition();              // +0x2c
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18();
+    virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22();
+    virtual void GetDirection(Point_00cb2f70* out);           // +0x5c
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44();
+    virtual void v45();
+    virtual SimWorld* AsInterface(unsigned int id);           // +0xb8
+    virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54();
+    virtual void Move(const Request_00cb2f70& request);       // +0xdc
+    char mPad004[0x1a0 - 4];
+    float mTimeBlocked;                     // +0x1a0
+    __forceinline Path_00cb2f70* Path() { return (Path_00cb2f70*)((Spatial*)this)->GetContext(); }
+    __forceinline bool IsNearGoal() { return ((RawLoco*)this)->IsNearGoal(); }
+    __forceinline bool HasArrived(float distance, float tolerance) { return ((bool (__thiscall*)(void*, float, float))::FUN_00c41ed0)(this, distance * distance, tolerance); }
+};
+static __forceinline Mover_00cb2f70* MoverOf_00cb2f70(SimWorld* vehicle) { return (Mover_00cb2f70*)&vehicle->mSub; }
+static __forceinline PathSlot* Trace_00cb2f70(SimWorld* vehicle) { return ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(vehicle); }
+static __forceinline Point_00cb2f70 Minus_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return Point_00cb2f70(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Point_00cb2f70 Scaled_00cb2f70(const Point_00cb2f70& v, float s) { return Point_00cb2f70(v.x * s, v.y * s, v.z * s); }
+static __forceinline float Dot_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthOf_00cb2f70(const Point_00cb2f70& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+static __forceinline const float& Larger_00cb2f70(const float& a, const float& b) { return a < b ? b : a; }
+
 // @ 0x00cb2f70
+// One step of a vehicle along its path: looks for a new stretch when it has reached or passed the current one, checks that the way
+// ahead is clear, and keeps the distance that is left.
 void __cdecl FUN_00cb2f70(NavObj* obj)
 {
-    RawLoco* raw = obj->mp14;
-    SimWorld* world;
-    if (raw != 0)
-        world = (SimWorld*)((FnVp1i)((VObj*)raw)->vt[0xb8 / 4])(raw, 0x137e8e0);
-    else
-        world = 0;
+    Mover_00cb2f70* const mover = (Mover_00cb2f70*)obj->mp14;
+    SimWorld* const vehicle = mover ? mover->AsInterface(0x137e8e0) : 0;
+    const Point_00cb2f70& position = mover->GetPosition();
+    Point_00cb2f70 heading;
+    MoverOf_00cb2f70(vehicle)->GetDirection(&heading);
 
-    float* pos = ((FnVp0p)((VObj*)raw)->vt[0x2c / 4])(raw);
-    float mtx[12];
-    ((FnVp1v)((VObj*)&world->mSub)->vt[0x5c / 4])(&world->mSub, mtx);
+    Path_00cb2f70* const path = mover->Path();
+    const bool hasPath = path->mActive != 0;
+    const bool nearGoal = mover->IsNearGoal();
 
-    PathSlot* p = ((PathSlot*)((Spatial*)raw)->GetContext());
-    int hasRoute = p->mCount5c;
-    bool nearGoal = raw->IsNearGoal();
+    const Point_00cb2f70& goal = *(const Point_00cb2f70*)path->mCurrent.mPoint;
+    const Point_00cb2f70 here = position;
+    const Point_00cb2f70 offset = Minus_00cb2f70(goal, here);
+    const float distanceSquared = Dot_00cb2f70(offset, offset);
+    const float timeBlocked = mover->mTimeBlocked;
+    float distance = sqrtf(distanceSquared);
 
-    float dz = p->mPos[2] - pos[2];
-    float dy = p->mPos[1] - pos[1];
-    float dx = p->mPos[0] - pos[0];
-    float dist2 = (dz * dz + dy * dy) + dx * dx;
-    float dist = sqrtf(dist2);
+    const bool isNew = timeBlocked == 0.0f;
+    bool checks = isNew;
+    if (timeBlocked > g_157d340)
+        checks = true;
+    if (vehicle->mbcd || (here.x == gVehiclePathInvalidPosition.x && here.y == gVehiclePathInvalidPosition.y && here.z == gVehiclePathInvalidPosition.z)
+        || !hasPath || nearGoal)
+        checks = false;
 
-    bool noPath = (raw->mf1a0 == 0.0f);
-    bool flag = (raw->mf1a0 > g_157d340) || noPath;
-    if (world->mbcd != 0
-        || ((pos[0] == gVehiclePathInvalidPosition.x && pos[1] == gVehiclePathInvalidPosition.y && pos[2] == gVehiclePathInvalidPosition.z)
-            || (hasRoute == 0 || nearGoal))) {
-        flag = false;
-    }
-
-    FloatBytes4 arg;
-    arg.f = 1.0f;
-
-    if (hasRoute != 0) {
-        if (noPath) {
-            void* u = ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(world);
-            SimPanelReset((SimPanel*)u);
-            world->mFlags2a4 &= 0xfffffff4u;
-            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)world, (RwVector3 const*)pos, (SimSpawnSrc*)p))
+    if (hasPath) {
+        if (isNew) {
+            SimPanelReset((SimPanel*)Trace_00cb2f70(vehicle));
+            vehicle->mFlags2a4 &= ~0xbu;
+            if (!SimTrySpawn((SimSpawnOut*)obj, (SimObjA*)vehicle, (const RwVector3*)&position, (SimSpawnSrc*)path))
                 return;
         }
 
-        float ratio = ((CStub_s00c9_ef20*)world)->FUN_00c9f380() / world->mf21c;
-        float sel = (ratio > 1.0f) ? ratio : 1.0f;
-        arg.f = (p->mBegin == p->mEnd) ? p->mf20 : (sel * 2.0f);
-
-        arg.bytes[0] = raw->FUN_00c41ed0(dist * dist, arg.f);
-        FUN_00cadd50(obj, world, p, arg.f, dist);
-        float inv;
-        if ((dz > dist
-             && (inv = 1.0f / sqrtf(dist2 + 1e-08f),
-                 0.9f > (mtx[1] * (dz * inv) + mtx[2] * (dy * inv)
-                         + (inv * dx) * mtx[0])))
-            || arg.bytes[0] != 0) {
-            float* e = (float*)p->mBegin;
-            if (e == (float*)p->mEnd) {
-                LocoSub34* sub = &world->mSub;
-                LocoRequestLocal req;
-                void* r = req.ctor();
-                ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, r);
-                int* rp = (int*)req.mData;
-                if (rp != 0 && rp[-1] != 0)
-                    operator delete[](rp);
-                flag = false;
-            }
-            else {
-                if (p->mFlag4c & 1)
-                    flag = true;
-                float* dst = p->mPos;
-                for (int i = 0; i < 0xf; ++i)
-                    dst[i] = e[i];
-                FUN_00b47520(e);
-                float ndx = p->mPos[0] - pos[0];
-                dist = sqrtf((p->mPos[1] - pos[1]) * (p->mPos[1] - pos[1])
-                             + ((p->mPos[2] - pos[2]) * (p->mPos[2] - pos[2])
-                                + ndx * ndx));
+        const float turnRate = ((cCreatureFlyer_s00cb_02f0*)vehicle)->mTurnRate;
+        const float ratio = ((cCreatureFlyer_s00cb_02f0*)vehicle)->GetMaxSpeed() / turnRate;
+        float slowness = 1.0f;
+        slowness = Larger_00cb2f70(slowness, ratio);
+        float tolerance;
+        if (path->mpBegin == path->mpEnd)
+            tolerance = path->mCurrent.mRest[0];
+        else
+            tolerance = slowness * 2.0f;
+        const bool hasArrived = ((Mover_00cb2f70*)obj->mp14)->HasArrived(distance, tolerance);
+        SimPathUpdate((SimStepProvider*)obj, (SimObjA*)vehicle, (SimObjB*)path, hasArrived, distance);
+        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(offset, 1.0f / sqrtf(distanceSquared + 1e-08f)))) || hasArrived) {
+            if (path->mpBegin == path->mpEnd) {
+                Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
+                self->Move(Request_00cb2f70());
+                checks = false;
+            } else {
+                if (((unsigned char*)path)[0x4c] & 1)
+                    checks = true;
+                path->mCurrent = *path->mpBegin;
+                ((void (__thiscall*)(void*, void*))::FUN_00b47520)(path, path->mpBegin);
+                const Point_00cb2f70 left = Minus_00cb2f70(*(const Point_00cb2f70*)path->mCurrent.mPoint, position);
+                distance = LengthOf_00cb2f70(left);
             }
         }
     }
 
-    float f1c;
-    if (!flag || noPath || !(p->mFlag4c & 1)) {
-        arg.f = 1.0f;
-        PathSlot* q = ((PathSlot* (__cdecl*)(SimWorld*))(TraceCache* (*)(unsigned))FUN_00cb1210)(world);
-        if (q->mEnd != 0 && q->mf08 < 1.0f)
-            f1c = q->mf08;
+    {
+    float clearance = 1.0f;
+    Mover_00cb2f70* blocker;
+    float width;
+    if (checks && !isNew && (((unsigned char*)path)[0x4c] & 1)) {
+        checks = IsPathAheadClear((Creature_s00cb_2480*)vehicle, (WaypointPath*)path, (const Vec3*)&heading, &clearance, (int*)&blocker);
+    } else {
+        PathSlot* const trace = Trace_00cb2f70(vehicle);
+        const float known = trace->mf08;
+        if (trace->mEnd && 1.0f > known)
+            clearance = known;
     }
-    else {
-        flag = IsPathAheadClear((Creature_s00cb_2480*)world, (WaypointPath*)p, (Vec3 const*)&dz, &f1c, (int*)((void**)&pos));
+    if (checks && FUN_00cb2770(vehicle, (float*)&heading, (PathSlot*)path, &width, &distance, &clearance, (void**)&blocker) >= 3)
+        mover->mTimeBlocked = 0.0f;
     }
 
-    if (flag
-        && FUN_00cb2770(world, &dz, p, &arg.f, &dist, &f1c, (void**)&pos) > 2) {
-        raw->mf1a0 = 0.0f;
-    }
-
-    uint32_t flags = world->mFlags2a4;
+    const unsigned int flags = vehicle->mFlags2a4;
     if (flags & 0xb) {
-        LocoSub34* sub = &world->mSub;
-        PathSlot* st = ((PathSlot*)((Spatial*)sub)->GetContext());
-        if (((flags & 2) == 0) || st->mf6c <= 2.0f) {
-            if (st->mf6c <= 30.0f) {
-                float* pp = ((FnVp0p)((VObj*)sub)->vt[0x2c / 4])(sub);
-                LocoRequest req;
-                req.m00 = 0;
-                req.m04 = 0;
-                req.m08 = 0;
-                req.mPos[0] = pp[0];
-                req.mPos[1] = pp[1];
-                req.mPos[2] = pp[2];
-                req.mf20 = 1.0f;
-                req.m28 = 0;
-                req.m50 = 0;
-                req.mf54 = 0.0f;
-                req.mf58 = 0.0f;
-                req.mf5c = 0.0f;
-                req.m60 = 1;
-                req.mf64 = 2.0f;
-                req.mf6c = g_147510c;
-                req.mf70 = 0.0f;
-                req.m74 = 0;
-                ((FnVp1v)((VObj*)sub)->vt[0xdc / 4])(sub, &req);
-                int* data = *(int**)&req;
-                if (data != 0 && data[-1] != 0)
-                    operator delete[](data);
-            }
-        }
-        else {
-            world->mFlags2a4 = flags & 0xfffffffdu;
-        }
+        Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
+        Path_00cb2f70* const own = self->Path();
+        if ((flags & 2) && own->mTimeStuck > 2.0f)
+            vehicle->mFlags2a4 = flags & ~2u;
+        else if (!(own->mTimeStuck > 30.0f))
+            self->Move(Request_00cb2f70(self->GetPosition()));
     }
-
-    p->mf68 = dist;
+    path->mDistance = distance;
 }
 
 struct GroundPoint : RwVector3 {
