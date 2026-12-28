@@ -342,7 +342,7 @@ struct ConsoleIWindow_00802cd0 {                // EA::UTFWin::IWindow
   virtual int Release();
   virtual void v08();
   virtual void* AsInterface(uint32_t id);                                    // +0x0c
-  virtual void v10(); virtual void v14(); virtual void v18();
+  virtual void v10(); virtual EA::UTFWin::IWindowMgr* GetManager(); virtual void v18();
   virtual uint32_t GetControlID() const;                                     // +0x1c
   virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
   virtual const ConsoleRect_00802cd0& GetArea() const;                       // +0x38
@@ -364,6 +364,9 @@ struct ConsoleObject_00802cd0 { virtual int AddRef(); virtual int Release(); };
 struct ConsoleWindow : ConsoleObject_00802cd0, ConsoleIWindow_00802cd0 {
   char mData[0x870 - 8];
   explicit ConsoleWindow(bool own);             // 0x0096b0b0
+  void AppendW(const wchar_t* str, uint32_t color);   // 0x0096a860
+  void Append(const char* str, uint32_t color);       // 0x0096a9b0
+  void Clear();                                       // 0x0096ab30
   virtual int AddRef();
   virtual int Release();
 };
@@ -484,6 +487,217 @@ void C_803140::Dtor()
   *(void**)(p + 8) = g_13ec458;
   *(void**)(p + 4) = vtbl_cEditorResource;
   *(void**)p = vtbl_cEditorResource;
+}
+
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Message.h"
+#include "eastl/string.h"
+#include "eastl/vector.h"
+// The out-of-line string members the message handler calls, under the names they are recorded with.
+namespace EA { eastl::string8* ConvertToString8(eastl::string8* pOut, const wchar_t* src, size_t count); }   // 0x0093c440
+struct WideStr { void DeallocateSelf(); };                                              // 0x00933960
+namespace eastl {
+struct default_allocator_argument { const char* mpName; default_allocator_argument() {} };   // left uninitialised, as in retail
+struct string16_s00d18860 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    allocator mAllocator;
+    string16_s00d18860(const wchar_t* text, 
+                       const allocator& alloc = (const allocator&)default_allocator_argument());   // 0x0041df50
+    ~string16_s00d18860() { ((WideStr*)this)->DeallocateSelf(); }
+};
+}
+struct MapStr { ~MapStr(); };                                                           // 0x00530670
+struct LocalStr { LocalStr(const eastl::string8& x); };                                 // 0x0057cb10
+extern "C" int __fastcall FUN_0068cd40(char* self, int unused, int position, int text); // 0x0068cd40, string8::insert
+struct WString;
+struct ConsoleText : eastl::string8 {
+    ConsoleText() {}
+    ConsoleText(const ConsoleText& x) { ((LocalStr*)this)->LocalStr::LocalStr(x); }
+    ~ConsoleText() { ((MapStr*)this)->~MapStr(); }
+    void insert(uint32_t position, const char* text)
+    { ((int (__thiscall*)(ConsoleText*, uint32_t, const char*))&FUN_0068cd40)(this, position, text); }
+};
+struct WStringVec : eastl::VectorBase<eastl::string16_s00d18860, eastl::sp_vector_allocator> {
+    void push_back(const WString& value);                                               // 0x00553f10
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    eastl::string16_s00d18860& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct IConsoleTextEdit {                       // the edit control's own interface, 0xcf428691
+    virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual const wchar_t* GetText();                                                   // +0x54
+    virtual void v58(); virtual void v5c();
+    virtual void SetText(const wchar_t* text, bool select);                             // +0x60
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetSelection(int position);                                            // +0x7c
+};
+struct ICommandRunner {                         // SP::cICheatManager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual void Execute(const char* command);                                          // +0x20
+};
+struct KeyMessage : EA::UTFWin::Message {
+    int KeyCode() const { return *(const int*)&mArgs[4]; }
+    int Modifiers() const { return *(const int*)&mArgs[8]; }
+};
+struct MouseMessage : EA::UTFWin::Message {
+    void Set(const EA::Point2DT<float> p) { ((float*)mArgs)[0] = p.x; ((float*)mArgs)[1] = p.y; }
+    void SetPosition(const EA::Point2DT<float>& p) { Set(p); }
+};
+struct ConsoleMessage {                         // type 0x10001, posted by Output and Clear
+    EA::UTFWin::IWindow* mSrc;
+    EA::UTFWin::IWindow* mDst;
+    uint32_t mType;
+    int mCommand;                               // 0 = an 8-bit line, 1 = its label is 8-bit too, 2 = clear
+    int mLength;
+    int mUnused;
+    char* mpText;
+};
+inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+// The window procedure half of cSPUIDebugConsole (its second base, at +4).
+struct cSPUIDebugConsoleProc : EA::UTFWin::IWinProc {
+    enum { kIdFrame = 0x14a4607, kIdInput = 0x14a4608, kIdOutput = 0x14a4609, kIdScroll = 0x14a460a };
+    int mWord08;
+    char mLayout[0x1c];                         // +0x08
+    ConsoleWindow* mpConsole;                   // +0x24
+    void* mpFrame;                              // +0x28
+    WStringVec mHistory;                        // +0x2c
+    uint32_t mHistoryIndex;                     // +0x40
+    EA::Allocator::cStreamBuffer* mpBuffer;     // +0x44
+    cSPUIDebugConsole* Console() { return (cSPUIDebugConsole*)((char*)this - 4); }
+    void Show(bool show) { ((Dbg*)Console())->Show(show); }
+    EA::UTFWin::IWindow* Find(uint32_t id) { return (EA::UTFWin::IWindow*)((C_802890*)Console())->f((void*)id); }
+    EA::UTFWin::IWindow* Window() { return (EA::UTFWin::IWindow*)static_cast<ConsoleIWindow_00802cd0*>(mpConsole); }
+    virtual bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+};
+
+// @ 0x00803220
+bool cSPUIDebugConsoleProc::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
+{
+    using namespace EA::UTFWin;
+    if (pWindow->GetId() == kIdInput) {
+        if (msg.mType == Message::kTypeKeyDown) {
+            IConsoleTextEdit* const edit = (IConsoleTextEdit*)pWindow->AsInterface((EA::COM::InterfaceId)0xcf428691);
+            if (edit) {
+                const int key = ((const KeyMessage&)msg).KeyCode();
+                if (key == 0x0d) {
+                    if (((const KeyMessage&)msg).Modifiers() == 0) {
+                        ConsoleText command;
+                        EA::ConvertToString8(&command, edit->GetText(), (size_t)-1);
+                        if (command.length() != 0) {
+                            ConsoleText echo(command);
+                            echo.insert(0, "> ");
+                            Console()->Output(echo.c_str(), "Info");
+                            ((ICommandRunner*)SP::CheatManager())->Execute(command.c_str());
+                            {
+                                eastl::string16_s00d18860 entry(edit->GetText());
+                                mHistory.push_back((const WString&)entry);
+                            }
+                            mHistoryIndex = mHistory.size() - 1;
+                        } else {
+                            Show(false);
+                        }
+                        edit->SetSelection(0);
+                    }
+                    return true;
+                }
+                if (key == 0x26) {
+                    if (!mHistory.empty()) {
+                        eastl::string16_s00d18860 current(edit->GetText());
+                        if (current.mpBegin == current.mpEnd) {
+                            edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
+                        } else if (mHistoryIndex > 0) {
+                            --mHistoryIndex;
+                            edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
+                        }
+                        return true;
+                    }
+                } else if (key == 0x28) {
+                    if (!mHistory.empty() && mHistoryIndex <= mHistory.size() - 1) {
+                        eastl::string16_s00d18860 current(edit->GetText());
+                        if (current.mpBegin == current.mpEnd) {
+                            edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
+                        } else if (mHistoryIndex < mHistory.size() - 1) {
+                            ++mHistoryIndex;
+                            edit->SetText(mHistory[mHistoryIndex].mpBegin, false);
+                        }
+                        return true;
+                    }
+                } else if (key == 0x1b) {
+                    if (((const KeyMessage&)msg).Modifiers() == 0)
+                        Show(false);
+                }
+            }
+        }
+    } else if (pWindow->GetId() == kIdOutput || pWindow->GetId() == kIdFrame || pWindow->GetId() == kIdScroll) {
+        Message copy;
+        EA::RectT<float> area;
+        switch (msg.mType) {
+        case Message::kTypeMouseDown:
+        case Message::kTypeMouseUp:
+        case Message::kTypeMouseMove:
+            if (pWindow->GetId() != kIdScroll) {
+                const EA::Point2DT<float> point = *(const EA::Point2DT<float>*)&msg.mArgs[0];
+                copy = msg;
+                IWindow* const mainWindow = SP::WindowManager()->GetMainWindow();
+                ((MouseMessage&)copy).SetPosition(mainWindow->ScreenToWindow(pWindow->WindowToScreen(point)));
+                SP::WindowManager()->SendMsg(0, mainWindow, copy, false);
+            }
+            if (msg.mType == Message::kTypeMouseDown) {
+                IWindow* const input = Find(kIdInput);
+                if (input) {
+                    SP::WindowManager()->SetFocus(0, input);
+                    return false;
+                }
+            }
+            break;
+        case Message::kTypeMouseWheel: {
+            IWindow* const window = Window();
+            mpConsole->GetManager()->PostMsg(0, window, msg);
+            return false;
+        }
+        case Message::kTypeAttach:
+            if (pWindow->GetId() == kIdFrame && mpConsole) {
+                const float height = Height(pWindow->GetPhysicalArea());
+                const float width = Width(pWindow->GetPhysicalArea());
+                area.mLeft = 0.0f;
+                area.mTop = 0.0f;
+                area.mRight = width;
+                area.mBottom = height;
+                mpConsole->SetArea((const ConsoleRect_00802cd0&)area);
+            }
+            break;
+        }
+    } else {
+        const ConsoleMessage& message = (const ConsoleMessage&)msg;
+        if (message.mType == 0x10001) {
+            switch (message.mCommand) {
+            case 0:
+                mpConsole->AppendW((const wchar_t*)message.mpText, (uint32_t)(message.mpText + message.mLength));
+                mpBuffer->Free(message.mpText);
+                break;
+            case 1:
+                mpConsole->Append(message.mpText, (uint32_t)(message.mpText + message.mLength));
+                mpBuffer->Free(message.mpText);
+                break;
+            case 2:
+                mpConsole->Clear();
+                break;
+            }
+            return true;
+        }
+        if (message.mType == 0x287259f6)
+            Show(false);
+    }
+    return false;
 }
 
 // ---- items of slice s00831810 begin (stand-in for the console object)
