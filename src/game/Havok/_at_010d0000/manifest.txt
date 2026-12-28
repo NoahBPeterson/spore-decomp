@@ -124,3 +124,4 @@
 ../src/game/Havok/_at_010d0000.cpp  ?processCollision@hkBoxBoxAgent_s010d_9470@@UAEXABVhkCdBody@@0ABUhkProcessCollisionInput_s010d_9470@@AAUhkProcessCollisionOutput_s010d_9470@@@Z  010d9470  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?staticGetClosestPoints@hkBoxBoxAgent_s010d_9470@@SAXABVhkCdBody@@0ABUhkCollisionInput_s010d_8520@@AAVhkCdPointCollector_s010d_9470@@@Z  010d97a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010d0000.cpp  ?staticGetPenetrations@hkBoxBoxAgent_s010d_9470@@SAXABVhkCdBody@@0ABUhkCollisionInput_s010d_8520@@AAVhkCdBodyPairCollector_s010d_9470@@@Z  010d9b10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010d0000.cpp  ?staticGetPenetrations@hkCapsuleCapsuleAgent_s010d_4730@@SAXABVhkCdBody@@0ABUhkCollisionInput_s010d_4730@@AAVhkCdBodyPairCollector_s010d_4730@@@Z  010d4ed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

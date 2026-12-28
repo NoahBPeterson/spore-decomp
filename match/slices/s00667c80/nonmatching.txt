@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
 00668550  1180  Update: complete (rect slide, spinner, colour fades, pulse via sin); needs /fp:fast; x87/SSE schedule and Vec4 lerp spelling differ
-00668070  908  schedule: QueryNumItems: complete (animation shade/scale blocks, property reads, count string + Refresh); needs /fp:fast; arg eval/push order and ternary threading differ. c2f.py derives reg/scratch/order directives but the forced build is 1270 vs retail 1246 bytes, so the residual is argument-evaluation/ternary source structure, not a forcible c2 choice [equiv: WEAK 8.5% coverage]

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00f2a6a0  951  FIXED vector lives at +0x4cc (was +0x4d0); added the initial erase(begin,end); restored the mode 1/2/4/5 switch and the insert(end)/push_back thiscall calls; equiv WEAK (221 valid, 55.0% coverage, no mismatch). flags /O2 /MD /Gy /TP

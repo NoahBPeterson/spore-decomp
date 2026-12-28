@@ -2599,60 +2599,80 @@ void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impul
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
                                              const hkVector4* velocityB, hkVector4& out);
 
+static __forceinline float hkMax_010bf980(float a, float b) { return a > b ? a : b; }
+
+static __forceinline void hkRotate_010bf980(hkVector4_s010bee60& out, const hkVector4_s010bee60* columns, const hkVector4_s010bee60& v)
+{
+	out.x = columns[0].x * v.x + columns[1].x * v.y + columns[2].x * v.z;
+	out.y = columns[0].y * v.x + columns[1].y * v.y + columns[2].y * v.z;
+	out.z = columns[0].z * v.x + columns[1].z * v.y + columns[2].z * v.z;
+	out.w = 0.0f;
+}
+
 // @ 0x010bf980
 float hkSimpleConstraintUtil_Collide(const float* m,
                                      hkSimpleConstraintWork_s010bee60& work,
                                      float* sa,
                                      float* sb)
 {
-	__declspec(align(16)) hkVector4_s010bee60 rel4;
-	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&rel4.x);
-	float* rel = &rel4.x;
+	const hkVector4_s010bee60* const rows = (const hkVector4_s010bee60*)(m + 0x110 / 4);           // the friction rows: normal, then the two tangents
+	const hkVector4_s010bee60* const invMass = (const hkVector4_s010bee60*)(m + 0x140 / 4);
+	hkVector4_s010bee60 remainder;
+	hkVector4_s010bee60 vectors[2];
+	hkVector4_s010bee60& velocity = vectors[0];
+	hkVector4_s010bee60& impulse = vectors[1];
 
-	if (rel[0] > work.m_separation)
+	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&velocity);
+	if (velocity.x > work.m_separation)
 	{
-		rel[0] = work.m_separation;
-		if (!(work.m_separation < work.m_impulse))
+		velocity.x = work.m_separation;
+		if (work.m_separation >= work.m_impulse)
 			return 0.0f;
 	}
 
-	rel[1] = -rel[1];
-	rel[2] = -rel[2];
-	rel[0] = (work.m_bias + 1.0f) * -rel[0] + work.m_impulse;
-	// m_mCinv (0x140..0x168) applied to rel
-	float t0 = rel[2] * m[0x160 / 4] + rel[1] * m[0x150 / 4] + rel[0] * m[0x140 / 4];
-	float t1 = rel[2] * m[0x164 / 4] + rel[1] * m[0x154 / 4] + rel[0] * m[0x144 / 4];
-	float t2 = rel[2] * m[0x168 / 4] + rel[1] * m[0x158 / 4] + rel[0] * m[0x148 / 4];
+	impulse.w = 0.0f;
+	velocity.x = -velocity.x;
+	velocity.y = -velocity.y;
+	velocity.z = -velocity.z;
+	velocity.x *= work.m_bias + 1.0f;
+	velocity.x += work.m_impulse;
+	hkRotate_010bf980(impulse, invMass, velocity);
 
-	if ((work.m_d * work.m_d) * (t0 * t0) < t2 * t2 + t1 * t1)
+	hkVector4_s010bee60 squares;
+	squares.x = impulse.x * impulse.x;
+	squares.y = impulse.y * impulse.y;
+	squares.z = impulse.z * impulse.z;
+	const float friction = work.m_d;
+	if (squares.z + squares.y > friction * friction * squares.x)
 	{
-		float a1 = t2 < 0.0f ? -t2 : t2;    // fabs(t2)
-		float a4 = t1 < 0.0f ? -t1 : t1;    // fabs(t1)
-		float fv5 = rel[0] * m[0x11c / 4];
-		rel[0] = rel[0] - fv5 * m[0x110 / 4];
-		rel[1] = rel[1] - fv5 * m[0x114 / 4];
-		float f2 = rel[2] - fv5 * m[0x118 / 4];
-		float f3 = f2 * m[0x134 / 4];
-		float l1c = (rel[1] * m[0x124 / 4] - f3) * m[0x12c / 4];
-		float l18 = (f2 * m[0x138 / 4] - f3) * m[0x12c / 4];
-		float v2 = l1c * l1c + l18 * l18;
-		float v3 = fv5 * work.m_d;
-		v3 = v3 * v3;
-		if (v3 < v2)
+		impulse.w = 0.0f;
+		const float tangential = (float)fabs(impulse.y) + (float)fabs(impulse.z);
+		const float normal = velocity.x * rows[0].w;
+		*(volatile float*)&impulse.x = normal;      // volatile: retail keeps this component in memory
+		velocity.x -= normal * rows[0].x;
+		velocity.y -= normal * rows[0].y;
+		remainder.z = velocity.z - normal * rows[0].z;
+		remainder.w = remainder.z * rows[2].y;
+		float tangent1 = (velocity.y * rows[1].y - remainder.w) * rows[1].w;
+		float tangent2 = (remainder.z * rows[2].z - remainder.w) * rows[1].w;
+		const float lengthSqr = tangent1 * tangent1 + tangent2 * tangent2;
+		float limit = *(volatile float*)&impulse.x * work.m_d;
+		limit *= limit;
+		if (lengthSqr > limit)
 		{
-			v2 = (float)sqrt((double)(v3 / v2));
-			l1c = v2 * l1c;
-			l18 = v2 * l18;
+			const float scale = (float)sqrt((limit / lengthSqr));
+			tangent1 *= scale;
+			tangent2 *= scale;
 		}
-		float f2b = ((rel[0] - l1c * m[0x120 / 4]) - l18 * m[0x130 / 4]) * m[0x11c / 4];
-		if (f2b < 0.0f)
-			f2b = 0.0f;
-		t0 = (a4 + a1) * work.m_friction + (f2b + fv5);
+		impulse.y = tangent1;
+		impulse.z = tangent2;
+		float extra = hkMax_010bf980(0.0f, (velocity.x - tangent1 * rows[1].x - tangent2 * rows[2].x) * rows[0].w);
+		extra = *(volatile float*)&impulse.x + extra;
+		impulse.x = extra + tangential * work.m_friction;
 	}
 
-	float outv[4];
-	outv[0] = t0; outv[1] = t1; outv[2] = t2; outv[3] = 0.0f;
-	hkSimpleConstraintUtil_applyImpulse(m, outv, sa, sb);	return outv[0];
+	hkSimpleConstraintUtil_applyImpulse(m, &impulse.x, sa, sb);
+	return impulse.x;
 }
 
 // Globals this file owns

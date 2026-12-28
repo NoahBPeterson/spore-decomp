@@ -1860,7 +1860,6 @@ struct ModelTree {
     float* WorldAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelSize>*)this)[*pKey].mWidth; }
     float* BoundsAt(const uint32_t* pKey) { return &(*(MapIndex::Map<uint32_t, ModelBounds>*)this)[*pKey].mLeft; }
 };
-RBNodeBase* FindInWorldTree(ModelTree* pTree, const uint32_t* pKey);       // 0x00e5c780
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12* first, T12* last);
@@ -1992,7 +1991,6 @@ struct cSPUILayoutManager_s00e3_eca0 {
     void ResetTree(ModelTree& tree);
     void PreloadModelBounds();
 };
-struct ModelHash;
 namespace SP { bool GetPropertyAsKeyInstance(const cPropertyList* pList, unsigned int prop, unsigned int* pOut); }  // 0x006a12a0
 float*   SPUIHelpers_GetBoundingScreenRect(float* pRect, IWin_s00e3_eca0* pWin,
                                            char bFlag);           // 0x00808d20
@@ -2007,36 +2005,12 @@ void cSPUILayoutManager_s00e3_eca0::ResetTree(ModelTree& tree)
     tree.mAnchor.mColor   = 0;
     tree.mAnchor.mLength  = 0;
 }
-struct cMWModel {
-    uint32_t     mPad00;            // +0x00
-    cMWModel*    mpNext;            // +0x04
-    uint32_t     mPad08[3];         // +0x08
-    KeyInstance* mpKeyInstance;     // +0x14
-    uint32_t     mPad18[0x16];      // +0x18
-    uint32_t     mSizeBudget;       // +0x70
-};
-struct ModelHash {
-    cMWModel* mpFirst;              // +0x00
-    uint32_t  mPad04;               // +0x04
-    uint32_t  mPad08;               // +0x08
-};
 struct SizeKeyVector {
     uint32_t* mpBegin;              // +0x00
     uint32_t* mpEnd;                // +0x04
     uint32_t* mpCapacity;           // +0x08
     void DoInsertKey4(uint32_t* pWhere, const uint32_t& value);   // 0x00b96600
 };
-struct ModelSelectionSource {
-    uint32_t  mKey;                 // +0x00
-    uint32_t* mpOwner;              // +0x04
-    uint32_t  mPad08;               // +0x08
-    uint32_t  mPad0c[0x17];         // +0x0c
-    uint32_t  mSizeBudget;          // +0x68
-};
-void FUN_00b41b90(void* pSet, void* pOut, const cMWModel* pModel, int bFlag);   // 0x00b41b90
-void FUN_00e48f30(void* pThis, const uint32_t* pBudget,
-                  uint32_t iChosen, uint32_t iTotal);                            // 0x00e48f30
-void  FUN_007eb100(ModelHash* pThis);                                            // 0x007eb100
 void  SP_GetPropertyVector(Property* pProp, uint32_t id,
                            void* pOutA, void* pOutB);                            // 0x006a0ae0
 float  FUN_00e37d70(void* pThis, float fValue);                    // 0x00e37d70
@@ -6859,122 +6833,6 @@ void cSPUILayoutManager_s00e3_eca0::PreloadModelBounds()
     }
 }
 
-// @ 0x00e3f2a0
-bool __fastcall FUN_00e3f2a0(cSPUILayoutManager_s00e3_eca0* pThis, int, ModelSelectionSource* pSource, cMWModel* pStart)
-{
-    uint32_t* pBudget = pSource->mpOwner + 2;
-    if (pBudget == 0)
-        return false;
-
-    bool      bEnabled  = false;
-    int       iLimit    = 0;
-    int       iChosen   = 1;
-    int       iIndex    = 2;
-    int       iCountA   = 0;
-    int       iCountB   = 0;
-    uint32_t  iKey      = pSource->mKey;
-    uint32_t  iTotal    = 0;
-    Property* pProp     = 0;
-    uint32_t  iEntryA   = 0;
-    uint32_t  iEntryB   = 0;
-    uint32_t  iKeyInst  = 0;
-    float     fOther    = 0.0f;
-    float     fHeight   = 0.0f;
-    SizeKeyVector modelsA = { 0, 0, 0 };
-    SizeKeyVector modelsB = { 0, 0, 0 };
-    SizeKeyVector modelsC = { 0, 0, 0 };
-
-    PropertyManager* pProps = ((PropertyManager*)SP::PropertyManager());
-    pProps->GetProperty(iKey, 0xe1d7164f, &pProp);
-
-    if (pProp != 0) {
-        Property* pB = 0;
-        pProps->GetPropertyByKey(iKey, 0x94f79745, (Property**)&iEntryA);
-        if (pProp != 0 && pProps->GetPropertyByKey(iKey, 0xd53426dd, &pB)) {
-            if (pB != 0 && pB->mValueType == 1)
-                bEnabled = *pB->GetBool();
-        }
-        if (pProp != 0 && pProps->GetPropertyByKey(iKey, 0xd52d9182, &pB)) {
-            if (pB != 0 && pB->mValueType == 9)
-                iLimit = *pB->GetInt();
-        }
-    }
-
-    SP_GetPropertyVector(pProp, 0xd52d9183, &iCountA, &modelsA);
-    SP_GetPropertyVector(pProp, 0x066f843b, &iCountB, &modelsB);
-    SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pProp, 0x34e3b684, &iKeyInst);
-
-    fOther  = 0.0f;
-    fHeight = 0.0f;
-    if (bEnabled) {
-        if (FindInWorldTree(&pThis->m_worlds, &iKeyInst) != (RBNodeBase*)&pThis->m_worlds.mAnchor)
-            fHeight = pThis->m_worlds.WorldAt(&iKeyInst)[1];
-        if (pThis->mpSelectionTarget != 0) {
-            float* pRect = pThis->mpSelectionTarget->GetRect();
-            fOther = pRect[3] - pRect[1];
-        }
-    }
-
-    bool bAny = (iCountA > 0 || iLimit > 0 || iCountB > 0);
-
-    ModelHash* pHash = (ModelHash*)OnlineSystem();
-    FUN_007eb100(pHash);
-    cMWModel* pEnd = pHash->mpFirst;
-
-    if (pStart != pEnd) {
-        for (cMWModel* pNode = pStart; pNode != pEnd; pNode = pNode->mpNext) {
-            KeyInstance* pInst     = pNode->mpKeyInstance;
-            uint32_t     iModelKey = pInst->mId;
-            uint32_t     iModelSize = pInst->mExtra;
-            bool         bFlag     = false;
-            bool         bFound    = false;
-
-            if (bAny) {
-                if (iLimit > 0 && *pBudget - iModelSize > (uint32_t)iLimit)
-                    bFlag = true;
-                for (int i = 0; i < iCountA; ++i) {
-                    if (modelsA.mpBegin[i] == iModelKey) { bFlag = true; break; }
-                }
-                for (int i = 0; i < iCountB; ++i) {
-                    if (modelsB.mpBegin[i] == iModelKey) { bFound = true; break; }
-                }
-                if (iCountB > 0 && !bFound)
-                    bFlag = true;
-            }
-            bool bForced = (bEnabled && iCountB == 0 && (float)iIndex * fHeight < fOther) || bFlag;
-            if (!bForced && iModelKey != iKey && !bFound)
-                continue;
-
-            ++iChosen;
-            ++iIndex;
-            iTotal += pNode->mSizeBudget;
-            {
-                uint32_t   iBucket = (uint32_t)pNode % pThis->m_keySet.mBucketCount;
-                cMWModel** ppSlot  = (cMWModel**)&((cMWModel**)pThis->m_keySet.mppBuckets)[iBucket];
-                cMWModel*  pCur    = *ppSlot;
-                bool       bInSet  = false;
-                for (; pCur != 0; pCur = pCur->mpNext) {
-                    if (pCur == pNode) { bInSet = true; break; }
-                }
-                if (!bInSet)
-                    FUN_00b41b90(&pThis->m_keySet, ppSlot, pNode, 0);
-            }
-            {
-                uint32_t iModel = (uint32_t)pNode;
-                modelsC.DoInsertKey4(modelsC.mpEnd, iModel);
-            }
-        }
-    }
-
-    FUN_00e48f30(pStart, pBudget, (uint32_t)iChosen, iTotal);
-    ((PL*)pThis)->FUN_00e47700((PtrVec*)&modelsC);
-    if (pProp != 0)
-        pProp->Release();
-    if (modelsC.mpBegin != 0 && ((uint32_t*)modelsC.mpBegin)[-1] != 0)
-        operator delete[](modelsC.mpBegin);
-    return true;
-}
-
 // @ 0x00e3f7a0
 float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_t iKey)
 {
@@ -7219,7 +7077,7 @@ struct EntryPanel_s00e3_f970 {
     SeenTable_s00e3_f970  mSeen;                                    // +0x560
 
     float Run(float acc, int key, int end) { return ((EntryPanel_s00e3_ee30*)this)->Run(acc, key, end); }   // 0x00e3ee30
-    void  Fe3f2a0(ListIter_s00e3_f970 it, Entry_s00e3_f970* e);      // 0x00e3f2a0
+    bool  Fe3f2a0(ListIter_s00e3_f970 it, Entry_s00e3_f970* e);      // 0x00e3f2a0
     void  Fe3a270(int a, int b) { ((cBigEditorObject*)this)->OnChange(a, (ChangeMessage*)b); }   // 0x00e3a270
     void  Fe3a8f0() { ((cBigEditorObject*)this)->RefreshTerrainImages(); }   // 0x00e3a8f0
 
@@ -7229,6 +7087,199 @@ struct EntryPanel_s00e3_f970 {
     Vec4_s00e3_f970* GetAnimVec4(Vec4_s00e3_f970* out, IObj_s00e3_f970* obj);  // 0x00e40080
     IObj_s00e3_f970* GetMappedObject(IObj_s00e3_f970* src);         // 0x00e40670
 };
+
+// The entries that a group of the timeline has taken in, by entry.
+struct TakenNode_e3f2a0 {
+    const ItemData_s00e3_f970* mpItem;                               // +0
+    bool                       mbTaken;                              // +4
+    TakenNode_e3f2a0*          mpNext;                               // +8
+};
+struct TakenIterBase_e3f2a0 {
+    TakenNode_e3f2a0*  mpNode;
+    TakenNode_e3f2a0** mpBucket;
+    __forceinline TakenIterBase_e3f2a0(TakenNode_e3f2a0* pNode, TakenNode_e3f2a0** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+};
+struct TakenIter_e3f2a0 : TakenIterBase_e3f2a0 {
+    __forceinline TakenIter_e3f2a0(TakenNode_e3f2a0* pNode, TakenNode_e3f2a0** ppBucket) : TakenIterBase_e3f2a0(pNode, ppBucket) {}
+    __forceinline TakenIter_e3f2a0(TakenNode_e3f2a0** ppBucket) : TakenIterBase_e3f2a0(*ppBucket, ppBucket) {}
+    __forceinline TakenIter_e3f2a0(const TakenIter_e3f2a0& other) : TakenIterBase_e3f2a0(other.mpNode, other.mpBucket) {}
+};
+__forceinline bool operator!=(const TakenIterBase_e3f2a0& a, const TakenIterBase_e3f2a0& b) { return a.mpNode != b.mpNode; }
+struct TakenMap_e3f2a0 {
+    struct Value {
+        const ItemData_s00e3_f970* mpItem;
+        bool                       mbTaken;
+        __forceinline Value(const ItemData_s00e3_f970* pItem) : mpItem(pItem), mbTaken(false) {}
+    };
+    struct InsertResult {
+        TakenIter_e3f2a0 mIter;
+        bool             mbInserted;
+    };
+    struct UniqueKeys { uint8_t mbUnused; __forceinline UniqueKeys() : mbUnused(0) {} };
+
+    uint32_t           mFunctors;                                    // +0
+    TakenNode_e3f2a0** mpBucketArray;                                // +4
+    uint32_t           mnBucketCount;                                // +8
+
+    InsertResult DoInsertValue(const Value& value, UniqueKeys);      // 0x00b41b90
+    __forceinline TakenIter_e3f2a0 end() { return TakenIter_e3f2a0(mpBucketArray + mnBucketCount); }
+    __forceinline TakenNode_e3f2a0* DoFindNode(TakenNode_e3f2a0* pNode, const ItemData_s00e3_f970* const& pItem) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (pItem == pNode->mpItem)
+                return pNode;
+        }
+        return 0;
+    }
+    __forceinline TakenIter_e3f2a0 find(const ItemData_s00e3_f970* const& pItem)
+    {
+        const uint32_t nBucket = (uint32_t)pItem % mnBucketCount;
+        TakenNode_e3f2a0* const pNode = DoFindNode(mpBucketArray[nBucket], pItem);
+        return pNode ? TakenIter_e3f2a0(pNode, mpBucketArray + nBucket) : TakenIter_e3f2a0(mpBucketArray + mnBucketCount);
+    }
+    __forceinline InsertResult insert(const Value& value) { return DoInsertValue(value, UniqueKeys()); }
+    __forceinline bool& operator[](const ItemData_s00e3_f970* const& pItem)
+    {
+        const TakenIter_e3f2a0 it(find(pItem));
+        if (it != end())
+            return it.mpNode->mbTaken;
+        return insert(Value(pItem)).mIter.mpNode->mbTaken;
+    }
+};
+struct ItemVec_e3f2a0 {
+    const ItemData_s00e3_f970** mpBegin;
+    const ItemData_s00e3_f970** mpEnd;
+    const ItemData_s00e3_f970** mpCapacity;
+    uint32_t                    mAllocator[2];
+
+    __forceinline ItemVec_e3f2a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~ItemVec_e3f2a0() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const ItemData_s00e3_f970* const& pItem)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) const ItemData_s00e3_f970*(pItem);
+        else
+            ((SizeKeyVector*)this)->DoInsertKey4((uint32_t*)mpEnd, (const uint32_t&)pItem);
+    }
+};
+static __forceinline bool GetBoolProperty_e3f2a0(const SP::cPropertyList* pList, uint32_t nID, bool& bValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nID, (const EA::Variant**)&pProperty) && ((Property_s00e3_f970*)pProperty)->mType == 1) {
+        bValue = *pProperty->GetBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool GetIntProperty_e3f2a0(const SP::cPropertyList* pList, uint32_t nID, int& nValue)
+{
+    Property* pProperty;
+    if (pList && pList->GetProperty(nID, (const EA::Variant**)&pProperty) && ((Property_s00e3_f970*)pProperty)->mType == 9) {
+        nValue = *pProperty->GetInt();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00e3f2a0
+// Makes one entry of an event and of the events after it that its properties let it take in.
+bool EntryPanel_s00e3_f970::Fe3f2a0(ListIter_s00e3_f970 itFirst, Entry_s00e3_f970* pEntry)
+{
+    const ItemData_s00e3_f970* const pFirst = &itFirst.mpNode->mpNext->mData;
+    if (pFirst) {
+        ItemVec_e3f2a0 items;
+        int nBreakCount = 0;
+        EA::ResourceMan::Key* pBreakKeys = 0;
+        int nTakeCount = 0;
+        EA::ResourceMan::Key* pTakeKeys = 0;
+        uint32_t nLayout = 0;
+        bool bFitHeight = false;
+        int nMaxGap = 0;
+        int nCount = 1;
+        uint32_t nTime = pFirst->mpID[2];
+        uint32_t nTotal = pFirst->mpID[26];
+        const uint32_t nID = pFirst->mpID[0];
+
+        EA::AutoRefCount<SP::cPropertyList> pList;
+        SP::PropertyManager()->GetPropertyList(nID, 0xe1d7164f, pList.AsPPTypeParam());
+        if (pList) {
+            const EA::Variant* pGroup;
+            pList->GetProperty(0x94f79745, &pGroup);
+            GetBoolProperty_e3f2a0(pList, 0xd53426dd, bFitHeight);
+            GetIntProperty_e3f2a0(pList, 0xd52d9182, nMaxGap);
+        }
+        SP_GetPropertyVector((Property*)(SP::cPropertyList*)pList, 0xd52d9183, &nBreakCount, &pBreakKeys);
+        SP_GetPropertyVector((Property*)(SP::cPropertyList*)pList, 0x066f843b, &nTakeCount, &pTakeKeys);
+        SP::GetPropertyAsKeyInstance(pList, 0x34e3b684, &nLayout);
+
+        float fAvailable = 0.0f;
+        float fHeight = 0.0f;
+        if (bFitHeight) {
+            cSPUILayoutManager_s00e3_eca0* const pManager = (cSPUILayoutManager_s00e3_eca0*)this;
+            if (pManager->m_worlds.find(nLayout).mpNode != (RBNodeBase*)&pManager->m_worlds.mAnchor)
+                fHeight = pManager->m_worlds.WorldAt(&nLayout)[1];
+            if (IWin_s00e3_eca0* const pWindow = pManager->mpSelectionTarget) {
+                const float* const pRect = pWindow->GetRect();
+                fAvailable = pRect[3] - pRect[1];
+            }
+        }
+
+        bool bRules = false;
+        if (nBreakCount > 0 || nMaxGap > 0 || nTakeCount > 0)
+            bRules = true;
+        const ListNode_s00e3_f970* const pItems = (const ListNode_s00e3_f970*)static_cast<SP::cTelemetry*>(OnlineSystem())->GetItems(12);
+        ListNode_s00e3_f970* pNode = itFirst.mpNode;
+        ListNode_s00e3_f970* const pEnd = pItems->mpFirst;
+        for (; pNode != pEnd; pNode = pNode->mpNext) {
+            if (pNode == itFirst.mpNode)
+                continue;
+            const ItemData_s00e3_f970& item = pNode->mpNext->mData;
+            const uint32_t nItemID = item.mpID[0];
+            const uint32_t nItemTime = item.mpID[2];
+            bool bBreak = false;
+            bool bTake = false;
+            if (bRules) {
+                if (nMaxGap > 0 && nTime - nItemTime > (uint32_t)nMaxGap)
+                    bBreak = true;
+                for (int i = 0; i < nBreakCount; ++i) {
+                    if (pBreakKeys[i].mInstance == nItemID) {
+                        bBreak = true;
+                        break;
+                    }
+                }
+                for (int i = 0; i < nTakeCount; ++i) {
+                    if (pTakeKeys[i].mInstance == nItemID) {
+                        bTake = true;
+                        break;
+                    }
+                }
+                if (nTakeCount > 0 && !bTake)
+                    bBreak = true;
+                if (bFitHeight && nTakeCount == 0 && (float)(nCount + 1) * fHeight >= fAvailable)
+                    bBreak = true;
+            } else if (nItemID != nID)
+                bBreak = true;
+            if (bBreak) {
+                    ((C*)pEntry)->SetOwner((int)&mObjs, (int)pFirst, nCount, nTotal);
+                    ((PL*)pEntry)->FUN_00e47700((PtrVec*)&items);
+                    return true;
+            }
+            if (nItemID != nID && !bTake)
+                continue;
+
+            ++nCount;
+            nTotal += item.mpID[26];
+            nTime = nItemTime;
+            (*(TakenMap_e3f2a0*)&mSeen)[&item] = true;
+            items.push_back(&item);
+        }
+
+        ((C*)pEntry)->SetOwner((int)&mObjs, (int)pFirst, nCount, nTotal);
+        ((PL*)pEntry)->FUN_00e47700((PtrVec*)&items);
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00e3f970
 void EntryPanel_s00e3_f970::Refresh()
