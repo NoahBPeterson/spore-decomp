@@ -1907,16 +1907,6 @@ void* __cdecl MeshCompiledStateLinkCreate(void** out, u32 id)
     return obj;
 }
 
-static __forceinline Vector4_s011f9b10 TransformRow(const Vector4_s011f9b10& row, const Matrix44_s011f9b10& m)
-{
-    Vector4_s011f9b10 r;
-    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(0, 0, 0, 0)));
-    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
-    return r;
-}
-
 // ---- ActiveState constant upload helpers -----------------------------------
 typedef void (__stdcall *PFN_ConstF)(void*, u32, const void*, u32);
 typedef void (__stdcall *PFN_ConstB)(void*, u32, const void*, u32);
