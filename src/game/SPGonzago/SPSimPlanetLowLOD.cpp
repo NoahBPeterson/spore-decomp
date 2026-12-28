@@ -1254,58 +1254,63 @@ void __stdcall FUN_00c7ed50(int a1, int a2, int p, int a4, int* e)
     }
 }
 
+// A planet record's place on the terraforming chart (SP::cPlanetRecord).
+struct cChartedPlanet_00c7ee50 {
+    char  mPad000[0xb0];
+    float mChartX;                                                          // +0xb0
+    float mChartY;                                                          // +0xb4
+};
+struct cMissionList_00c7ee50 { SP::cSPMission** mpBegin; SP::cSPMission** mpEnd; };
+static inline const float& Lesser_00c7ee50(const float& a, const float& b) { return a < b ? a : b; }
+static inline bool IsWithin_00c7ee50(float fDistance, float fTolerance) { return fTolerance > fabsf(fDistance); }
+
+// Whether the planet's place on the terraforming chart is settled in its target: a corner of the chart for a planet of
+// level 0, the middle of its level's ring for one that meets the next level's requirements and has no mission of its own.
 // @ 0x00c7ee50
 bool CS::FUN_00c7ee50()
 {
     if (h.m2031 == 0) {
-        if (((SP::cSPTimer*)h.timer2038)->IsRunning()) {
-            uint64_t t = ((SP::cSPTimer*)h.timer2038)->GetElapsedTime();
-            uint64_t limit = gTerraformCheckDelay;
-            if (t > limit) h.m2031 = 1;
-        }
+        SP::cSPTimer* const pTimer = (SP::cSPTimer*)h.timer2038;
+        if (pTimer->IsRunning() && pTimer->GetElapsedTime() > gTerraformCheckDelay)
+            h.m2031 = 1;
         return false;
     }
 
-    float flora = cTerraformTuning_GetFloraBullseyeRadius_01049c90(SP::GetTerraformTuning());
+    const float bullseyeRadius = cTerraformTuning_GetFloraBullseyeRadius_01049c90(SP::GetTerraformTuning());
     if ((gBullseyeToleranceGuard & 1) == 0) {
-        float half = flora * 0.5f;
-        float cap = 0.02f;
+        const float half = bullseyeRadius * 0.5f;
+        const float most = 0.02f;
         gBullseyeToleranceGuard |= 1;
-        gBullseyeTolerance = (cap <= half) ? cap : half;
+        gBullseyeTolerance = Lesser_00c7ee50(half, most);
     }
 
-    int obj = *(int*)((char*)h.mp4C + 0x13c);
-    float radius = (float)((TerraMgrObj*)SP::TerraformingManager())->F670(obj);
-
-    if (radius == 0.0f) {
-        float bx = *(float*)((char*)obj + 0xb0);
-        if (fabsf(bx) < gBullseyeTolerance || fabsf(bx - 1.0f) < gBullseyeTolerance) {
-            if (gBullseyeTolerance <= fabsf(*(float*)((char*)obj + 0xb4)) &&
-                gBullseyeTolerance <= fabsf(*(float*)((char*)obj + 0xb4) - 1.0f))
-                return false;
-            return true;
-        }
-    } else {
-        if (((TerraMgrObj*)SP::TerraformingManager())->FUN_00bbe370(obj)) {
-            void* vec = ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
-            int* it = *(int**)vec;
-            int* end = ((int**)vec)[1];
-            for (; it != end; ++it) {
-                void* mission = (void*)*it;
-                if (mission == 0) continue;
-                if (((SP::cSPMission*)mission)->GetMissionID() != 0x311cc10f) continue;
-                if (((SP::cSPMission*)mission)->GetTargetPlanet() == h.mp4C) return false;
-            }
-            float gr = GetTerraformRadius_00fc1fa0(*(int*)&radius);
-            float dx = *(float*)((char*)obj + 0xb0) - 0.5f;
-            float dy = *(float*)((char*)obj + 0xb4) - 0.5f;
-            if (fabsf((float)sqrt((double)(dx * dx + dy * dy)) - (gr - flora)) < gBullseyeTolerance &&
-                fabsf(h.m1FD4) < gTerraformSettleTolerance &&
-                fabsf(h.m1FD8) < gTerraformSettleTolerance)
+    cChartedPlanet_00c7ee50* const pRecord = *(cChartedPlanet_00c7ee50**)((char*)h.mp4C + 0x13c);
+    const int level = ((struct TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(pRecord);
+    if (level == 0) {
+        const float x = pRecord->mChartX;
+        if (IsWithin_00c7ee50(x, gBullseyeTolerance) || IsWithin_00c7ee50(x - 1.0f, gBullseyeTolerance)) {
+            const float y = pRecord->mChartY;
+            if (IsWithin_00c7ee50(y, gBullseyeTolerance) || IsWithin_00c7ee50(y - 1.0f, gBullseyeTolerance))
                 return true;
-            return false;
         }
+        return false;
     }
+    if (!((struct TerraformingManager*)SP::TerraformingManager())->check_requirements((int)pRecord))
+        return false;
+
+    cMissionList_00c7ee50* const pMissions = (cMissionList_00c7ee50*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
+    for (SP::cSPMission **it = pMissions->mpBegin, **end = pMissions->mpEnd; it != end; ++it) {
+        SP::cSPMission* const pMission = *it;
+        if (pMission && pMission->GetMissionID() == 0x311cc10f && pMission->GetTargetPlanet() == h.mp4C)
+            return false;
+    }
+    const float ring = GetTerraformRadius_00fc1fa0(level) - bullseyeRadius;
+    const float dx = pRecord->mChartX - 0.5f, dy = pRecord->mChartY - 0.5f;
+    const float distance = sqrtf(dx * dx + dy * dy);
+    if (IsWithin_00c7ee50(distance - ring, gBullseyeTolerance)
+        && IsWithin_00c7ee50(h.m1FD4, gTerraformSettleTolerance)
+        && IsWithin_00c7ee50(h.m1FD8, gTerraformSettleTolerance))
+        return true;
     return false;
 }
 
@@ -1530,6 +1535,7 @@ struct PlanetRecord_c7f5b0 {                                 // SP::cPlanetRecor
     char  mPad30[0x80];
     float mfTemperature;                                     // +0xb0
     __forceinline bool HasFlag(int nBit) const { return (mnFlags >> nBit) & 1; }
+    // 0 where life can be, 1 too far out (cold), 2 too close in (hot)
     __forceinline int GetOrbit() const
     {
         const bool bHot = HasFlag(12);
@@ -1611,13 +1617,12 @@ Vector2_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(Vector2_c7f5b0* __res
     const float fLinear = pProperties->GetFloat(0x5a72fad);
     const float fSquare = pProperties->GetFloat(0x5a72fb0);
     const int nOrbit = pPlanet->GetOrbit();
-    if (nOrbit == 2)
-        {
-            const float fPull = Quadratic_c7f5b0(1.0f - rPosition.x, fSquare, fLinear, fConstant);
-            pResult->x += fPull;
-        }
-    else if (nOrbit == 1)
+    if (nOrbit == 2) {
+        const float fPull = Quadratic_c7f5b0(1.0f - rPosition.x, fSquare, fLinear, fConstant);
+        pResult->x += fPull;
+    } else if (nOrbit == 1) {
         pResult->x -= Quadratic_c7f5b0(rPosition.x, fSquare, fLinear, fConstant);
+    }
     if (((cNoun*)pPlanet)->GetMode() == 5
         && (int)((SP::cGameNounManager*)((cBioElemSort*)pPlanet)->SortBanners())->GetAvatar() == ((Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
         if (pPlanet->mfTemperature > 0.5f)

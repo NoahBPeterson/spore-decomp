@@ -1291,7 +1291,7 @@ struct AI {
   void  FUN_00bf71d0();
   void  FUN_00bf7230();
   void  FUN_00bf7390();
-  u32   FUN_00bf74a0();
+  void  FUN_00bf74a0();
   int   FUN_00bf7730(int type);
   void  FUN_00bf7760(u32 n);
   static void __cdecl FUN_00bf77d0(int stream, int vec);
@@ -6073,77 +6073,66 @@ void AI::FUN_00bf7390()
     return;
 }
 
+extern "C" bool __fastcall FUN_00ae2e20(char* pRelationshipManager, int nUnused, int nFirst, int nSecond);   // 0x00ae2e20
+typedef bool (__thiscall* IsAtWarFn_00bf74a0)(SP::cRelationshipManager*, unsigned int, unsigned int);
+
+static inline int CityCount_00bf74a0(const SP::cCivilization* pCivilization) { return (int)pCivilization->mCities.size(); }
+
+// From time to time offers the player a present, or asks for one: an amount that grows with both civilizations' cities
+// and the player's wealth, in hundreds.
 // @ 0x00bf74a0
-u32 AI::FUN_00bf74a0()
+void AI::FUN_00bf74a0()
 {
-  u32 n = (PU(this, 0xa0) - PU(this, 0x9c)) & 0xfffffffc;
-  if ((int)n <= 4) return n;
-  void* obj = *(void**)PS(this, 0x9c);
-  if (obj == 0) return (u32)(uintptr_t)obj;
-  if (PB(this, 0x8a) != 0) return (u32)(uintptr_t)obj;
-  void* nm = SP::NounManager();
-  void* civ = ((ThNounMgr*)nm)->GetPlayerCivilization();
-  if (civ == 0) return 0;
-  if (PB(civ, 0x8d) == 0) return (u32)(uintptr_t)civ;
-  void* nm2 = SP::NounManager();
-  int emp = GetPlayerEmpireOrMinus1();
-  u32 id = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp);
-  void* rm = ::SP::RelationshipManager();
-  u8_s00bf_6cb0 r = (u8_s00bf_6cb0)FUN_00ae2e20(rm, id);
-  if (r != 0) return (u32)r;
-  {
-    void* nm3 = SP::NounManager();
-    int emp2 = GetPlayerEmpireOrMinus1();
-    u32 id2 = ((u32(__thiscall*)(void*, int))(*(void***)this)[0x4c / 4])(this, emp2);
-    void* rm2 = ::SP::RelationshipManager();
-    int k = FUN_00d00a70(rm2, id2);
-    if (k == 4) return 4;
-  }
-  u32 fv1 = (u32)(i32)PF(civ, 0x98);              // cvttss2si ecx,[ebp+0x98]
-  int cnt1 = (PI(civ, 0xa0) - PI(civ, 0x9c)) >> 2;
-  int cnt2 = (PI(this, 0xa0) - PI(this, 0x9c)) >> 2;
-  u32 r1 = ((u32(__thiscall*)(void*, int))(*(void***)0x1601760)[0])((void*)0x1601760, 5);
-  u32 r2 = ((u32(__thiscall*)(void*, int))(*(void***)0x1601760)[0])((void*)0x1601760, 5);
-  float fv2 = PF(civ, 0x98);
-  int n1 = FUN_00bf7150();
-  int half = n1 / 2;
-  int n2 = FUN_00bf7150();
-  int d10 = (int)fv2 / 10 - 200;
-  int lim = (n2 + half + (int)r2 + (int)r1 + cnt2 + cnt1) * 200 + d10;
-  int t18 = (int)fv1;
-  if (lim < t18) t18 = lim;
-  int round = t18 / 100 * 100;                      // MSVC emits imul 0x51eb851f; sar 5
-  if (round < 100) return (u32)t18 * 0x51eb851f;    // low 32 bits, as the original returns eax
-  {
-    unsigned __int64 el = mTimer1e8.GetElapsedTime();
-    if (el <= 0x11170) return (u32)el;
-  }
-  void* cm = SP::GetCommManager();
-  if (FUN_00ae9390_s00bf_6cb0() != 0) { mTimer1e8.Restart(); return 0; }
-  int span = 1;
-  int mode = ((ThObj*)civ)->FUN_00bf0f40();
-  if (mode == 0) span = 0x10;
-  else if (mode == 1) span = 8;
-  else if (mode == 2) span = 0xc;
-  {
-    void* nm4 = SP::NounManager();
-    void* sp = ((ThNounMgr*)nm4)->FUN_00f67d90();
-    int kind = ((ThSphere*)sp)->FUN_00c75420();
-    if (kind == 0) { span = span * 2; span = span * 2; }
-    else if (kind == 1) span = span * 3;
-    else if (kind == 2) { span = span * 2; }
-  }
-  u32 roll = ((u32(__thiscall*)(void*, int))(*(void***)0x1601760)[0])((void*)0x1601760, span);
-  if (roll == 0) {
-    void* cm2 = SP::GetCommManager();
-    int gm = *(int*)0x169d3c8;
-    ((cCivRefTable*)gm)->SetEntry(0, (SP::cCivilization_s00cf_e160*)round);
-    void* planet = SP::GetActivePlanet();
-    void* ctx = GetPlanetCommContext(planet);
-    FUN_00aeb760(cm2, ctx, ctx, 0xdbf385bf, 0x6eeceef0, 0);
-  }
-  mTimer1e8.Restart();
-  return 0;
+    const SP::cCivilization* const pSelf = (const SP::cCivilization*)this;
+    if (CityCount_00bf74a0(pSelf) <= 1)
+        return;
+    SP::cCity* const pCity = pSelf->mCities.mpBegin[0].get();
+    if (!pCity || pSelf->mIsNeutral)
+        return;
+    SP::cCivilization* const pPlayer = SP::NounManager()->GetPlayerCivilization();
+    if (!pPlayer || !pPlayer->mHasDeveloped)
+        return;
+    if (((IsAtWarFn_00bf74a0)(bool (__fastcall*)(char*, int, int, int))&FUN_00ae2e20)(SP::RelationshipManager(), ((SP::cGameData*)this)->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID()))
+        return;
+    if (((RelBook*)SP::RelationshipManager())->GetRelLevel(((SP::cGameData*)this)->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 1) == 4)
+        return;
+
+    int amount = (int)pPlayer->mWealth;
+    const int playerCities = CityCount_00bf74a0(pPlayer), cities = CityCount_00bf74a0(pSelf);
+    const int roll = SP::sMathRandom.RandomUint32Uniform(5);
+    const int secondRoll = SP::sMathRandom.RandomUint32Uniform(5);
+    const float wealth = pPlayer->mWealth;
+    const int playerRank = ((AI*)pPlayer)->FUN_00bf7150() / 2;
+    const int rank = FUN_00bf7150();
+    const int most = (rank + playerRank + secondRoll + roll + cities + playerCities) * 200 + (int)wealth / 10 - 200;
+    if (amount > most)
+        amount = most;
+    amount = amount / 100 * 100;
+    if (amount < 100)
+        return;
+    if (mTimer1e8.GetElapsedTime() <= 70000)
+        return;
+
+    if (!(u8)((Ns00ae8390::Host*)SP::GetCommManager())->FUN_00ae9390()) {
+        int chance = 1;
+        switch (((ThObj*)pPlayer)->FUN_00bf0f40()) {
+            case 0: chance = 16; break;
+            case 1: chance = 8; break;
+            case 2: chance = 12; break;
+        }
+        switch (((cTerrainSphere_s00c7_5420*)TerrainSphereOf(SP::NounManager()))->GetIndex()) {
+            case 0: chance *= 4; break;
+            case 1: chance *= 3; break;
+            case 2: chance *= 2; break;
+        }
+        if (SP::sMathRandom.RandomUint32Uniform(chance) == 0) {
+            SpaceTool* const pCommManager = (SpaceTool*)SP::GetCommManager();
+            ((cCivRefTable*)g_169d3c8)->SetEntry(0, (SP::cCivilization_s00cf_e160*)amount);
+            cStarRecordRef_s00ce_6950* const pRecord = *(cStarRecordRef_s00ce_6950**)((char*)SP::GetActivePlanet() + 0x13c);
+            pCommManager->FUN_00aeb760((int)pCity, (int)pCity, (int)pRecord->GetCommContext(), 0xdbf385bf, 0x6eeceef0, 0);
+        }
+    }
+    mTimer1e8.Restart();
 }
 
 // @ 0x00bf7730
@@ -6483,96 +6472,6 @@ extern "C" void __fastcall FUN_00bf8710(char* self, int edx_unused)
         } while (t1084 != t1085);
     }
     return;
-}
-
-// stand-ins for 0x00bf8a70 (slice s00bf8710: cCivilization::UseSuperweapon)
-struct cSPTimer_s00bf8a70 { __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); } };
-extern char g_bd6c;                       // 0x0168bd6c "superweapons disabled" flag
-extern "C" bool  FUN_00bda080(int);
-extern "C" void* FUN_00ae37c0(int, float, float, float);
-extern "C" void  FUN_007eb820(int);
-float Bf8a70_FUN_00bf6cb0(int);          // 0x00bf6cb0
-struct cCivilization_s00bf8a70 {
-    u8    pad00[0x89];
-    u8    m89;                 // +0x89
-    u8    pad8a[0x98 - 0x8a];
-    float m98;                 // +0x98
-    void** mV9c;               // +0x9c
-    void** mV9cEnd;            // +0xa0
-    u8    padA4[0x484 - 0xa4];
-    u8    m484[0x0c];          // +0x484
-    cSPTimer_s00bf8a70* mp490; // +0x490
-    u8    pad494[0x4ac - 0x494];
-    float m4ac;                // +0x4ac
-    float m4b0;                // +0x4b0
-    u8    pad4b4[0x4cc - 0x4b4];
-    u8    m4cc;                 // +0x4cc
-
-    bool CanUseSuperweapon(int type);
-    void UseSuperweapon(int type, Vec3* pos);
-};
-
-// @ 0x00bf8a70
-void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
-{
-    if (!CanUseSuperweapon(type))
-        return;
-
-    int count = (int)((u8*)mV9cEnd - (u8*)mV9c) >> 2;
-    int best = -1;
-    float bestDist = 3.402823466e38f;
-    if (count > 0) {
-        for (int i = 0; i < count; ++i) {
-            if (!FUN_00bda080(type))
-                continue;
-            if (pos->x == g_ZeroVec.x && pos->y == g_ZeroVec.y && pos->z == g_ZeroVec.z) {
-                best = i;
-                break;
-            }
-            void* o = mV9c[i];
-            float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
-            float dx = p[0] - pos->x;
-            float dy = p[1] - pos->y;
-            float dz = p[2] - pos->z;
-            float d = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (d < bestDist) {
-                best = i;
-                bestDist = d;
-            }
-        }
-        if (best != -1) {
-            ((void (__cdecl*)(int, Vec3*))FUN_00be5be0)(type, pos);
-            void* o = mV9c[best];
-            float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
-            float px = p[0], py = p[1], pz = p[2];
-
-            if (g_SimSingleton == 0) {
-                int s = (int)operator new[](200, "Simulator/SimSingleton", 0, 0, 0, 0);
-                g_SimSingleton = (SimSingleton*)s;
-            }
-            void* sim = FUN_00ae37c0(0x0e, px, py, pz);
-            (void)sim;
-            FUN_007eb820(10);
-
-            if (g_bd6c == 0) {
-                float f = Bf8a70_FUN_00bf6cb0(type);
-                float v = m98 - f;
-                m98 = v;
-                if (m89 == 0 && v < 0.0f) {
-                    m98 = (m4ac + v) + m4b0;
-                    m4ac = 0.0f;
-                    m4b0 = 0.0f;
-                }
-                mp490[type].Restart();
-                if (type == 2 || type == 5 || type == 8)
-                    m4cc = 1;
-            }
-            if (GetPlayerCivilization(SP_NounManager()) == this) {
-                int* civ = (int*)GetPlayerCivilization(SP_NounManager());
-                (void)civ;
-            }
-        }
-    }
 }
 
 // ---- ConstraintVector_s00bf8dd0 (EASTL vector of FunctionalMatch constraints): insert, find-or-insert, resize
@@ -8694,6 +8593,144 @@ struct MessageRef {
 struct MineServer : Slots<5> { virtual void Post(uint32_t id, MineMessage* message, int flags); };   // +0x14
 __forceinline MineCivilization* GetPlayer() { return (MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
 typedef rw::math::fpu::Vector3Template<float, 0> EventKey;
+}
+
+#include "SPGonzago/SuperweaponCallees.h"
+// stand-ins for 0x00bf8a70 (slice s00bf8710: cCivilization::UseSuperweapon)
+struct cSPTimer_s00bf8a70 { __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); } };
+extern char g_bd6c;                       // 0x0168bd6c "superweapons disabled" flag
+struct cWeaponCity_00bf8a70 {
+    u8 mPad000[0x120];
+    MineOwner::MineSpatial mSpatial;                                  // +0x120
+    __forceinline bool CanUse(int type)
+    {
+        typedef bool (cCity_s00bda080::*Defined)(bool);
+        typedef bool (cCity_s00bda080::*WithType)(int);
+        const Defined canUse = &cCity_s00bda080::CanUseSuperweapon;
+        return (((cCity_s00bda080*)this)->*(WithType)canUse)(type);
+    }
+};
+struct cWeaponCities_00bf8a70 {
+    cWeaponCity_00bf8a70** mpBegin;
+    cWeaponCity_00bf8a70** mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline cWeaponCity_00bf8a70*& operator[](int n) { return *(mpBegin + n); }
+};
+__forceinline float Distance_00bf8a70(const MineOwner::MinePosition& a, const Vec3& b)
+{
+    const cSPVector3 offset(a.x - b.x, a.y - b.y, a.z - b.z);
+    const volatile float squared = offset.z * offset.z + offset.y * offset.y + offset.x * offset.x;
+    return sqrtf(squared);
+}
+struct TelemetryItem_00bf8a70 { int mPad00[3]; int* mpData; };        // +0x0c
+struct PositionArg_00bf8a70 {
+    float x, y, z;
+    __forceinline PositionArg_00bf8a70(const MineOwner::MinePosition& p) : x(p.x), y(p.y), z(p.z) {}
+};
+extern "C" void* __stdcall FUN_00ae37c0(int, float, float, float);
+__forceinline SimSingleton* GetSimSingleton_00bf8a70()
+{
+    if (!g_SimSingleton) {
+        void* const memory = operator new[](200, DAT_0145f924, 0, 0, 0, 0);
+        g_SimSingleton = memory ? ((SimSingleton* (__fastcall*)(void*))&SimSingleton_ctor)(memory) : 0;
+    }
+    return g_SimSingleton;
+}
+__forceinline TelemetryItem_00bf8a70* AddStat_00bf8a70(int id, const MineOwner::MinePosition& position)
+{
+    TelemetryItem_00bf8a70* const item = ((TelemetryItem_00bf8a70* (__thiscall*)(SimSingleton*, int, PositionArg_00bf8a70))&FUN_00ae37c0)(GetSimSingleton_00bf8a70(), id, position);
+    ((SP::cTelemetryItem*)item)->SetDataSize(10);
+    return item;
+}
+struct Player_00bf8a70 {
+    u8 mPad000[0x268];
+    EA::ResourceMan::Key mSpecies;                                    // +0x268
+    __forceinline void* GetProfile() const { return ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(mSpecies); }
+};
+__forceinline Player_00bf8a70* GetPlayer_00bf8a70() { return (Player_00bf8a70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
+struct SuperweaponImage { uint32_t mImage; int mPad04; };
+extern const SuperweaponImage kSuperweaponImages[12] = {              // 0x014692d8
+    { 0x2cdbd6a1, 0 }, { 0x008226d0, 0 }, { 0x36213c6a, 0 }, { 0x045cdf1a, 4 }, { 0xfd05ab6d, -1 }, { 0x81299805, -1 },
+    { 0x3221e759, 1 }, { 0x08a91f1e, 0 }, { 0xfc716a94, -1 }, { 0xc0617b2f, -1 }, { 0x0756d422, 0 }, { 0x4a77672c, 0 },
+};
+struct cCivilization_s00bf8a70 {
+    u8    pad00[0x89];
+    u8    m89;                 // +0x89
+    u8    pad8a[0x98 - 0x8a];
+    float m98;                 // +0x98
+    cWeaponCities_00bf8a70 mCities;   // +0x9c
+    u8    padA4[0x484 - 0xa4];
+    u8    m484[0x0c];          // +0x484
+    cSPTimer_s00bf8a70* mp490; // +0x490
+    u8    pad494[0x4ac - 0x494];
+    float m4ac;                // +0x4ac
+    float m4b0;                // +0x4b0
+    u8    pad4b4[0x4cc - 0x4b4];
+    u8    m4cc;                 // +0x4cc
+
+    bool CanUseSuperweapon(int type);
+    void UseSuperweapon(int type, Vec3* pos);
+};
+
+// @ 0x00bf8a70
+// Fires a superweapon at a place from the nearest city that can: takes the cost, starts the cooldown and tells the player.
+void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
+{
+    if (!CanUseSuperweapon(type))
+        return;
+
+    volatile int nearest = -1;
+    float bestDistance = FLT_MAX;
+    const int count = mCities.size();
+    int i = 0;
+    if (count <= 0)
+        return;
+    for (; i < count; ++i) {
+        cWeaponCity_00bf8a70* volatile& slot = (cWeaponCity_00bf8a70* volatile&)mCities[i];
+        cWeaponCity_00bf8a70* const city = slot;
+        if (!city->CanUse(type))
+            continue;
+        if (pos->x == g_ZeroVec.x && pos->y == g_ZeroVec.y && pos->z == g_ZeroVec.z) {
+            nearest = i;
+            break;
+        }
+        const float distance = Distance_00bf8a70(mCities[i]->mSpatial.GetPosition(), *pos);
+        if (bestDistance > distance) {
+            bestDistance = distance;
+            nearest = i;
+        }
+    }
+    const int best = nearest;
+    if (best == -1)
+        return;
+
+    ((void (__thiscall*)(void*, int, void*))FUN_00be5be0)(mCities[best], type, pos);
+    const TelemetryItem_00bf8a70* const item = AddStat_00bf8a70(0xe, mCities[best]->mSpatial.GetPosition());
+    item->mpData[9] = type;
+
+    if (!g_bd6c) {
+        const float cost = ((AI*)this)->FUN_00bf6cb0(type);
+        const float money = m98 - cost;
+        m98 = money;
+        if (!m89 && money < 0.0f) {
+            m98 = money + m4ac + m4b0;
+            m4ac = 0.0f;
+            m4b0 = 0.0f;
+        }
+        ((cSPTimer_s00bf8a70*)((char*)mp490 + (type << 5)))->Restart();
+        if (type == 2 || type == 5 || type == 8)
+            m4cc = 1;
+    }
+
+    if ((void*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization() == this) {
+        const MineOwner::MineIdentity& player = MineOwner::GetPlayer()->mIdentity;
+        const int id = player.mID;
+        const MineOwner::MineKey image(kSuperweaponImages[type].mImage, 0xb1b104, 0x449505af);
+        FUN_00e3c7c0(0xc561f54b, (MineOwner::EventKey*)((char*)GetPlayer_00bf8a70()->GetProfile() + 0x504),
+                     (MineOwner::EventKey*)&MineOwner::MineKey(0, 0, 0),
+                     (MineOwner::EventKey*)&image, id, 0, 0);
+        ((SP::cPollinator*)SP::Pollinator_0067cb30())->UpdateAssetVariant(0xf11610bd, (const EA::ResourceMan::Key*)((char*)GetPlayer_00bf8a70()->GetProfile() + 0x504), type);
+    }
 }
 
 // @ 0x00bff2d0

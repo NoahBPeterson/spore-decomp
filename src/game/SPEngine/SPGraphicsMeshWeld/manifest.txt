@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsMeshWeld.cpp  ?WeldVertices@SP@@YAXPAUcMeshData@1@@Z  00722d00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

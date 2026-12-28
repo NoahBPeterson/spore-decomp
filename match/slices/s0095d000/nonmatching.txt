@@ -1,2 +1,1 @@
-0095dda0 435 faithful SerPropertyInfo::Commit; complete but codegen differs
 0095d000 1207 faithful nine-slice edge blit; geometry (edge expand, uv scale, averaging when the scaled rect inverts, inner uv) matches the original; remaining diff is scratch-quad stack layout and xmm edge-value keeping (size 1305 vs 1332). equiv PASS (399 valid, 100% coverage)
