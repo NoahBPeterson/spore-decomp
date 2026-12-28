@@ -4186,7 +4186,7 @@ struct Poly2_s760c00 {                                                    // the
     virtual int AddRef();
     virtual int Release();
     uint32_t mData[7];
-    Poly2_s760c00();                                                      // 0x00760c00, defined in SPEngine/_at_00760000.cpp
+    Poly2_s760c00();                                                      // 0x00760c00, defined in SPEngine/SPGraphicsRenderer.cpp
 };
 struct BObjFns {                                                          // the same object, by its list of layers
     void SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags);   // 0x00760fd0

@@ -55,3 +55,4 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?InitShaderGlobals@RendererImpl@@QAEXH@Z  0075eca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyElemRange@@YAPAURefElement_0075ef80@@PAU1@00@Z  0075eed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RegisterRenderProperties@RendererImpl@@QAE_NHHHH@Z  0075f030  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ??0Poly2_s760c00@@QAE@XZ  00760c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
