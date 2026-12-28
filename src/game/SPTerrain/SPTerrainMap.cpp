@@ -2522,42 +2522,61 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* 
     return true;
 }
 
+extern "C" const float g_015b0e84[3];   // a vector of ones
+typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
+static __forceinline SampleVector Rotated(const EA::Swarm::cTransform& t, const SampleVector& v)
+{
+    SampleVector r;
+    r.x = (v.z * t.mRotation.zAxis.x + v.y * t.mRotation.yAxis.x) + v.x * t.mRotation.xAxis.x;
+    r.y = (v.z * t.mRotation.zAxis.y + v.y * t.mRotation.yAxis.y) + v.x * t.mRotation.xAxis.y;
+    r.z = (v.z * t.mRotation.zAxis.z + v.y * t.mRotation.yAxis.z) + v.x * t.mRotation.xAxis.z;
+    return r;
+}
+static __forceinline SampleVector RotatedBack(const EA::Swarm::cTransform& t, const SampleVector& v)
+{
+    SampleVector r;
+    r.x = v.z * t.mRotation.xAxis.z + v.y * t.mRotation.xAxis.y + v.x * t.mRotation.xAxis.x;
+    r.y = v.z * t.mRotation.yAxis.z + v.y * t.mRotation.yAxis.y + v.x * t.mRotation.yAxis.x;
+    r.z = v.z * t.mRotation.zAxis.z + v.y * t.mRotation.zAxis.y + v.x * t.mRotation.zAxis.x;
+    return r;
+}
+static __forceinline SampleVector Scaled(const SampleVector& v, float f) { SampleVector r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+static __forceinline SampleVector ScaledF(float f, const SampleVector& v) { SampleVector r; r.x = f * v.x; r.y = f * v.y; r.z = f * v.z; return r; }
+static __forceinline SampleVector Minus(const SampleVector& a, const SampleVector& b) { SampleVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float LengthOf(const SampleVector& v) { double sum = (double)v.z * v.z; sum += (double)v.y * v.y; sum += (double)v.x * v.x; return (float)sqrt(sum); }
+static __forceinline void PreAdd(SampleVector& v, const SampleVector& a, const SampleVector& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; }
+
 // @ 0x00f73760
 bool TerrainHeightSampler::SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int)
 {
-    Vec3f p = ForwardPoint(xf, pos->x, pos->y, pos->z);
-    float len = sqrtf((p.z * p.z + p.y * p.y) + p.x * p.x);
+    const EA::Swarm::cTransform& transform = *(const EA::Swarm::cTransform*)xf;
+    cSPVector3 v(pos->x, pos->y, pos->z);
+    if (transform.mFlags & EA::Swarm::cTransform::kHasRotation)
+        *(SampleVector*)&v = Rotated(transform, v);
+    PreAdd(v, transform.mTranslation, ScaledF(transform.mScale, v));
+    const cSPVector3 dir(v.x, v.y, v.z + kEps);
+    const float length = LengthOf(dir);
 
     cCubeMapCoord uv;
-    DirToCubeInto(uv, p);
-    float h = scale * heightMap->GetFloat(&uv);
-    float radius = ((xf->heightBias + base) + (h < minv ? minv : h)) + extra;
-    // comiss + jbe: unordered (NaN) counts as "below or equal", i.e. the guard fires
-    if (!(radius > len))
-        return false;
-
-    float inv = 1.0f / len;
-    Vec3f out;
-    out.x = (inv * p.x) * radius;
-    out.y = (inv * p.y) * radius;
-    out.z = (p.z * inv) * radius;
-
-    float v4[4];
-    normalMap->GetVector4(v4, &uv);
-    Vec3f n;
-    n.x = v4[0] * 2.0f - 1.0f;
-    n.y = v4[1] * 2.0f - 1.0f;
-    n.z = v4[2] * 2.0f - 1.0f;
-
-    if (xf->scale != 1.0f || (xf->flags & 6)) {
-        xf->InverseTransformPoint(&out);
-        if (xf->flags & 2)
-            n = RotateBy(xf, n);
+    DirToCubeInto(uv, *(const Vec3f*)&dir);
+    const float sample = heightMap->GetFloat(&uv);
+    const float height = SseMax(scale * sample, minv);
+    const float radius = xf->heightBias + base + height + extra;
+    if (radius > length) {
+        v = cSPVector3(Scaled(ScaledF(1.0f / length, dir), radius));
+        Vector4 color;
+        normalMap->GetVector4((float*)&color, &uv);
+        SampleVector normal = Minus(Scaled(*(const SampleVector*)&color, 2.0f), *(const SampleVector*)g_015b0e84);
+        if (transform.mScale != 1.0f || (transform.mFlags & 6)) {
+            transform.BackTransformPoint(v);
+            if (transform.mFlags & EA::Swarm::cTransform::kHasRotation)
+                normal = RotatedBack(transform, normal);
+        }
+        *(SampleVector*)pos = v;
+        *(SampleVector*)outN = normal;
+        return true;
     }
-
-    *pos = out;
-    *outN = n;
-    return true;
+    return false;
 }
 
 // What a terrain probe works with: where the direction lands on the cube map, and the direction itself.
@@ -2565,7 +2584,6 @@ struct TerrainProbe {
     SP::cCubeMapCoord uv;
     ProbeVector3 dir;
 };
-extern "C" const float g_015b0e84[3];   // a vector of ones
 
 struct TerrainProbeOps {
     static __forceinline ProbeVector3 Xyz(const Vec4f& v) { return ProbeVector3(v.x, v.y, v.z); }
