@@ -14,8 +14,9 @@
 
 struct ProfileParent;  // SP/LoadSaveHelp.h
 class cSPUITCCCursorStrategy;
+struct Class12;  // the community editor, SPGonzago/SPCommunityEditor.cpp
 
-namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; class cSavedGameHeader; }
+namespace SP { class cIObjectDatabaseIStream; class cIObjectDatabaseOStream; class cSavedGameHeader; class cSpatialObject; }
 
 namespace Simulator {
 
@@ -54,7 +55,9 @@ struct cLoadingState {
 
 // The members of the civilization stage input strategy this class reads.
 struct cCityInputStrategy {
-  unsigned char mReserved00[0xe4];
+  unsigned char mReserved00[0x80];
+  Class12* mpCommunityEditor;                // +0x80
+  unsigned char mReserved84[0xe4 - 0x84];
   cSPUITCCCursorStrategy* mpCursorStrategy;  // +0xe4
   unsigned char mReservedE8[0x134 - 0xe8];
   bool mbFlag;                               // +0x134
@@ -63,6 +66,7 @@ struct cCityInputStrategy {
 class cCivModeStrategy : public SP::cIAppMode /* +0x00 */, public cModeSubsystem /* +0x04 */,
                          public EA::RefCountTemplate<int> /* +0x08 */ {
  public:
+  virtual void HandleSimulationUpdate(float elapsed, float realElapsed); // slot 15 of cIAppMode, 0x00cfe160
   virtual void* AsInterface(unsigned int id);                            // slot 16 of cIAppMode, 0x00cf7490
   virtual void Update(int milliseconds);                                 // slot 17 of cIAppMode, 0x00cfb2c0
 
@@ -72,7 +76,7 @@ class cCivModeStrategy : public SP::cIAppMode /* +0x00 */, public cModeSubsystem
   void ShowIntro();                          // 0x00cf7ad0
   void UpdateCivDistances();                 // 0x00cf88e0
   void FinishMaxLoad();                      // 0x00cfb660
-  void ContinueLoading(bool finishNow);      // 0x00cfbc10
+  void ContinueLoading(unsigned int milliseconds);  // 0x00cfbc10
 
   int mPreModeTransitionState;               // +0x10
   int mPostModeTransitionState;              // +0x14
@@ -93,9 +97,15 @@ class cCivModeStrategy : public SP::cIAppMode /* +0x00 */, public cModeSubsystem
   int mPreviousInputState;                   // +0xe4
   cCityInputStrategy* mpInputStrategy;       // +0xe8
   cCityDisplayStrategy* mpDisplayStrategy;   // +0xec
-  unsigned char mReservedF0[0xfc - 0xf0];
+  unsigned int mReservedF0;                  // +0xf0
+  SP::cSpatialObject* mpCameraTrackObject;   // +0xf4 the object the camera follows
+  unsigned int mReservedF8;                  // +0xf8
   bool mbUpdateCivDistances;                 // +0xfc
-  unsigned char mReservedFd[0x122 - 0xfd];
+  unsigned char mReservedFd[0x118 - 0xfd];
+  unsigned int mDialogueEvent;               // +0x118 the event of the timed dialogue
+  int mDialogueTime;                         // +0x11c milliseconds left of it
+  bool mbTutorial;                           // +0x120
+  bool mbTutorialPending;                    // +0x121
   bool mbCheckSuperweapons[4];               // +0x122 one flag per superweapon button of the global UI
   SP::cGonzagoTimer mSuperweaponButtonTimer; // +0x128 how long the superweapon buttons have been highlighted
   bool mbIntroPending;                       // +0x148

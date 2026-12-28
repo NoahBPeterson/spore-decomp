@@ -3809,10 +3809,30 @@ struct cPlanet_s0107_0290 {
 struct cCivData_s0107_0290 {
     RwVector3* GetCities() { return (RwVector3*)&((const ::SP::cCivData*)this)->GetCities(); }                                  // 0x005c65e0
 };
+struct IPlayerTools_s0107_0290;
+struct IToolStrategy_s0107_0290;
+struct IToolLayout_s0107_0290;
 struct cSPUISpace_s0107_0290 {
-    char pad0[0x308];
+    char pad0[0x224];
+    ::GlobalUI* mpGlobalUI;                             // +0x224
+    char pad228[0x238 - 0x228];
+    EA::AutoRefCount<IPlayerTools_s0107_0290> mpInventory;   // +0x238
+    uint32_t mActiveWindowID;                           // +0x23c
+    uint32_t* mpWindowIDsBegin;                         // +0x240  one window for every tool group
+    uint32_t* mpWindowIDsEnd;                           // +0x244
+    uint32_t* mpWindowIDsCapacity;                      // +0x248
+    char pad24c[0x254 - 0x24c];
+    EA::AutoRefCount<IToolLayout_s0107_0290> mpToolLayout;   // +0x254
+    char pad258[0x25c - 0x258];
+    char mStrategies[0x20];                             // +0x25c  hash_multimap<window id, strategy>
+    char mSortedWindowIDs[0x18];                        // +0x27c  vector_set<window id>
+    EA::AutoRefCount<IToolStrategy_s0107_0290> mpItemStrategy;   // +0x294
+    EA::AutoRefCount<IToolStrategy_s0107_0290> mpStrategy298;     // +0x298
+    EA::AutoRefCount<IToolStrategy_s0107_0290> mpStrategy29c;     // +0x29c
+    char pad2a0[0x308 - 0x2a0];
     cPropertyVec mSavedGameList;                        // +0x308
     void F0106f380();                                   // 0x0106f380
+    void FUN_01070290();                                // 0x01070290
     int ShowSavedGames();
 };
 // ---- items of slice s01070290 end
@@ -12145,6 +12165,185 @@ __declspec(noinline) uint32_t SelectToolFromProperties(const void* pList)
     return (uint32_t)(t1003);
 }
 }  // namespace SP
+
+extern "C" const EA::ResourceMan::Key g_015b92ac;      // the layout of the tool windows
+extern "C" const uint32_t g_015b910c;                  // the instance of the strategy that also gets the inventory
+extern "C" const EA::ResourceMan::Key g_015b942c;
+extern "C" const EA::ResourceMan::Key g_015b9438;
+bool GetPropertyAsKeyArray(const SP::cPropertyList* list, unsigned int id, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+struct cUILayeredObject_s0093_b6c0 {                   // defined in UTFSpore_Win32/SmallFunctions.cpp
+    void* GetBuffer();                                 // 0x0093b6c0
+};
+namespace eastl_s00553_cc0 {                           // defined in SPEditors/TraitClassifier.cpp
+template <class T> struct less;
+template <class A, class B> struct pair { A first; B second; };
+template <class K, class C> class vector_set { public: pair<K*, bool> insert(const K& value); };   // 0x00554020
+}
+namespace s00ad8b10 {                                  // defined in SPGonzago/_at_00ad0000.cpp
+struct NodeResult_s00ad9090 {
+    char* mpNode; char* mpBucket;
+    NodeResult_s00ad9090(char* node, char* bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct Self { NodeResult_s00ad9090 FUN_00ad9090(void* key, u32 unused); };   // 0x00ad9090
+}
+struct IPlayerTools_s0107_0290 {                       // the player's inventory, asked for interface 0x9073163b
+    virtual void AddRef();
+    virtual void Release();                            // +0x04
+    virtual void v08();
+    virtual void* AsInterface(uint32_t id);            // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84();
+    virtual void* GetItems();                          // +0x88
+};
+struct IToolLayout_s0107_0290 {                        // the reference-count slots of cSPUILayout
+    virtual void v00();
+    virtual void AddRef();                             // +0x04
+    virtual void Release();                            // +0x08
+};
+struct IToolStrategy_s0107_0290 {                      // the slots of cSPUIBase used here
+    virtual void AddRef();
+    virtual void Release();                            // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool Load(void* pParent, EA::ResourceMan::Key key);   // +0x1c
+    virtual void v20();
+    virtual void Activate();                           // +0x24
+    virtual void v28(); virtual void v2c();
+    virtual void SetItems(void* pItems);               // +0x30
+};
+class cToolStrategy_s0107_0290 : public cSPUIBase {    // vftables 0x0149c33c, 0x0149c2d0 and 0x0149c334
+public:
+    cToolStrategy_s0107_0290() {}
+};
+struct ToolStrategyHolder_s0107_0290 {                 // the counted pointer in a map entry
+    IToolStrategy_s0107_0290* mpStrategy;
+    __forceinline ToolStrategyHolder_s0107_0290(IToolStrategy_s0107_0290* pStrategy)
+    {
+        Set(pStrategy);
+        if (pStrategy)
+            pStrategy->AddRef();
+    }
+    __forceinline ~ToolStrategyHolder_s0107_0290()
+    {
+        if (mpStrategy)
+            mpStrategy->Release();
+    }
+    __forceinline void Set(IToolStrategy_s0107_0290* pStrategy) { mpStrategy = pStrategy; }
+};
+struct ToolStrategyEntry_s0107_0290 {
+    uint32_t mWindowID;
+    ToolStrategyHolder_s0107_0290 mStrategy;
+    __forceinline ToolStrategyEntry_s0107_0290(const uint32_t& windowID, IToolStrategy_s0107_0290* pStrategy)
+        : mWindowID(windowID), mStrategy(pStrategy) {}
+};
+struct ToolStrategyMap_s0107_0290 {
+    struct InsertTag {};
+    __forceinline void insert(const ToolStrategyEntry_s0107_0290& entry)
+    {
+        typedef s00ad8b10::NodeResult_s00ad9090 (s00ad8b10::Self::*InsertFn)(const ToolStrategyEntry_s0107_0290&, InsertTag);
+        (((s00ad8b10::Self*)this)->*reinterpret_cast<InsertFn>(&s00ad8b10::Self::FUN_00ad9090))(entry, InsertTag());
+    }
+};
+struct ToolWindowIDs_s0107_0290 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    __forceinline void push_back(const uint32_t& id)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* const pEnd = mpEnd++;
+            if (pEnd)
+                *pEnd = id;
+        } else {
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, id);
+        }
+    }
+};
+template <class T> static __forceinline void AssignRef(EA::AutoRefCount<T>& ref, T* pObject)
+{
+    if (pObject != ref.mpObject) {
+        T* const pOld = ref.mpObject;
+        if (pObject)
+            pObject->AddRef();
+        ref.mpObject = pObject;
+        if (pOld)
+            pOld->Release();
+    }
+}
+
+// Builds the tool windows: every tool group of the property list gets its tooltip, its window and its strategies.
+// @ 0x01070290
+void cSPUISpace_s0107_0290::FUN_01070290()
+{
+    typedef bool (__cdecl* GetTextFn)(void* list, uint32_t id, void* out);
+
+    IPlayerTools_s0107_0290* const pPlayer = (IPlayerTools_s0107_0290*)((SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->GetPlayerInventory();
+    mpInventory = pPlayer ? (IPlayerTools_s0107_0290*)pPlayer->AsInterface(0x9073163b) : 0;
+    mpToolLayout = (IToolLayout_s0107_0290*)new (kAllocNameUI, 0, 0, 0, 0) ::cSPUILayout;
+    ((::cSPUILayout*)mpToolLayout.mpObject)->Init(g_015b92ac, false, 0x5b598fa);
+
+    EA::AutoRefCount<SP::cPropertyList> groups;
+    if (SP::PropertyManager()->GetPropertyList(0x22631cd0, 0x30608f0c, groups.AsPPTypeParam())) {
+        int groupCount;
+        EA::ResourceMan::Key* groupKeys;
+        if (GetPropertyAsKeyArray(groups, 0x98f1dfd8, &groupCount, &groupKeys)) {
+            for (int i = 0; i < groupCount; ++i) {
+                EA::AutoRefCount<SP::cPropertyList> group;
+                if (SP::PropertyManager()->GetPropertyList(groupKeys[i].mInstance, 0x30608f0c, group.AsPPTypeParam())) {
+                    const EA::Variant* pButton;
+                    if (group && group->GetProperty(0x8f92bac3, &pButton) && pButton->mTypeId == EA::Variant::kTypeUint32) {
+                        const uint32_t buttonID = *pButton->GetUint32();
+                        UIWindowInterface* const pWindow = (UIWindowInterface*)mpGlobalUI->FindWindowByID((void*)buttonID);
+                        SP::cString tooltip;
+                        if (pWindow) {
+                            if (((GetTextFn)&GetPropertyAsText)(group, 0x3068d95d, &tooltip))
+                                SetTooltipText(pWindow, tooltip.c_str(), (void*)-1, 1);
+                        }
+                    }
+                    const EA::Variant* pWindowID;
+                    if (group && group->GetProperty(0x7704db6f, &pWindowID) && pWindowID->mTypeId == EA::Variant::kTypeUint32) {
+                        uint32_t windowID = *pWindowID->GetUint32();
+                        ((ToolWindowIDs_s0107_0290*)&mpWindowIDsBegin)->push_back(windowID);
+                        const EA::Variant* pSorted;
+                        if (group && group->GetProperty(0x68f99898, &pSorted) && pSorted->mTypeId == EA::Variant::kTypeBool && *pSorted->GetBool())
+                            ((eastl_s00553_cc0::vector_set<unsigned int, eastl_s00553_cc0::less<unsigned int> >*)mSortedWindowIDs)->insert(windowID);
+
+                        int strategyCount;
+                        EA::ResourceMan::Key* strategyKeys;
+                        if (GetPropertyAsKeyArray(group, 0xf01ecafb, &strategyCount, &strategyKeys)) {
+                            for (int j = 0; j < strategyCount; ++j) {
+                                EA::AutoRefCount<IToolStrategy_s0107_0290> strategy((IToolStrategy_s0107_0290*)new (kAllocNameUI, 0, 0, 0, 0) ::cSPUIBase);
+                                if (strategy->Load(((cUILayeredObject_s0093_b6c0*)mpGlobalUI)->GetBuffer(), strategyKeys[j])) {
+                                    ((ToolStrategyMap_s0107_0290*)mStrategies)->insert(ToolStrategyEntry_s0107_0290(windowID, strategy.mpObject));
+                                    if (g_015b910c == strategyKeys[j].mInstance) {
+                                        AssignRef(mpItemStrategy, strategy.mpObject);
+                                        mpItemStrategy->SetItems(mpInventory->GetItems());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    mpStrategy298 = (IToolStrategy_s0107_0290*)new (kAllocNameUI, 0, 0, 0, 0) cToolStrategy_s0107_0290;
+    if (mpStrategy298->Load(((cUILayeredObject_s0093_b6c0*)mpGlobalUI)->GetBuffer(), g_015b942c))
+        mpStrategy298->Activate();
+    else
+        mpStrategy298 = 0;
+
+    // The constructed object is 0x160 bytes; cSPUISpace_s0106_da70 also describes members of the space UI itself.
+    void* const pMemory = operator new[](0x160, kAllocNameUI, 0, 0, 0, 0);
+    mpStrategy29c = (IToolStrategy_s0107_0290*)(pMemory ? new (pMemory, InPlaceTag()) ::cSPUISpace_s0106_da70 : 0);
+    if (mpStrategy29c->Load(((cUILayeredObject_s0093_b6c0*)mpGlobalUI)->GetBuffer(), g_015b9438))
+        mpStrategy29c->Activate();
+    else
+        mpStrategy29c = 0;
+
+    ((cSPUISpace_s0106_da70*)this)->ToggleToolUI(mpWindowIDsBegin[0]);
+}
 
 extern "C" float g_016e2800;
 extern "C" float g_016e2804;

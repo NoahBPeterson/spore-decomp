@@ -160,3 +160,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?computeBounds@nSPCreatureAnimDynamics@@QAEXABUAnimBoneList@@@Z  009d1090  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?AngleScale@Layout@@QAEMM@Z  009d2700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Setup@PathSection@@QAEXPAUWaypointList@@PAUWaypoint@@1@Z  009d2dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d3b50@AnimDyn@@QAEXM@Z  009d3b50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

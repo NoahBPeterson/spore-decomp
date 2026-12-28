@@ -25,6 +25,10 @@ extern "C" char g_1488828[];
 #include "sse_helpers.h"
 #include "cSPUILayout.h"
 #include "SP/cSPTimer.h"
+#include "SP/MathHelpers.h"
+#define STANDIN_RECTT_00572600
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
@@ -149,6 +153,7 @@ struct cSPQuaternion_s00eb5480
 	float x, y, z, w;
 	cSPQuaternion_s00eb5480() {}
 	cSPQuaternion_s00eb5480(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
+	__forceinline void Set(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 
 	float SquaredLength() const { return x * x + y * y + z * z + w * w; }
 	cSPQuaternion_s00eb5480& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
@@ -704,8 +709,10 @@ class cGameCinematicsCameraController_s00eb5480
 {
 public:
 	void UpdateInterpolation(float deltaTime);
+	void SetMode(uint32_t mode);
 
-	uint32_t mBase[6];
+	uint32_t mBase[5];
+	uint32_t mMode;
 	tELerpAngle mCameraTheta;
 	tELerpAngle mCameraPhi;
 	tELerpAngle mCameraRoll;
@@ -716,12 +723,94 @@ public:
 	tELerpScalar mCamOffset;
 	uint8_t mPad100[0x130 - 0x100];
 	tELerpQuaternion_s00eb5480 mOrientation;
-	uint8_t mCurrentTransform[0x1b0 - 0x174];
+	uint16_t mTransformFlags, mTransformModificationCount;   // +0x174, the current transform
+	cSPVector3_s00eb5480 mTransformOffset;
+	float mTransformScale;
+	rw::math::fpu::Matrix33Template<float, 0> mTransformRotation;
+	float mSubjectDistance;                  // +0x1ac
 	cHermiteSplineInterpolation_s00eb5480<float> mDistanceSpline;
 	cHermiteSplineInterpolation_s00eb5480<float> mPitchSpline;
 	cHermiteSplineInterpolation_s00eb5480<cSPVector3_s00eb5480> mDirectionSpline;
 	cHermiteSplineInterpolation_s00eb5480<cSPQuaternion_s00eb5480> mOrientationSpline;
 };
+
+// @ 0x00eb3c70
+// Switches the camera mode: every lerp the new mode does not take over is stopped where it is.
+void cGameCinematicsCameraController_s00eb5480::SetMode(uint32_t mode)
+{
+	rw::math::fpu::QuaternionTemplate<float, 0> fromOrbit, fromFixed, fromFirst;
+
+	switch (mode)
+	{
+	case 4:
+		if (mMode == 0)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+		}
+		else if (mMode == 2)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+			mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+			mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+			mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+			*(EA::RectT_s0057_2580<float>*)&mOrientation.mCurrent =
+				*(const EA::RectT_s0057_2580<float>*)rw::math::fpu::QuaternionFromMatrix33(&fromOrbit, &mTransformRotation, 0.0f);
+			mOrientation.mOrig = mOrientation.mCurrent;
+		}
+		else if (mMode == 3)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+			mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+			mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+			mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+			*(EA::RectT_s0057_2580<float>*)&mOrientation.mCurrent =
+				*(const EA::RectT_s0057_2580<float>*)rw::math::fpu::QuaternionFromMatrix33(&fromFixed, &mTransformRotation, 0.0f);
+			mOrientation.mOrig = mOrientation.mCurrent;
+		}
+		break;
+	case 0:
+		if (mMode != 0)
+			mCamOffset.mCurrent = 0.0f;
+		mCamOffset.mOrig = mCamOffset.mCurrent;
+		mOrientation.mCurrent.Set(*rw::math::fpu::QuaternionFromMatrix33(&fromFirst, &mTransformRotation, 0.0f));
+		mOrientation.mOrig = mOrientation.mCurrent;
+		break;
+	case 1:
+		mCamOffset.mOrig = mCamOffset.mCurrent;
+		mCameraPhi.mOrig = mCameraPhi.mCurrent;
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent;
+		mOrientation.mOrig = mOrientation.mCurrent;
+		mCamOffset.mCurrentTime = 0.0f;
+		mCameraPhi.mCurrentTime = 0.0f;
+		mCameraTheta.mCurrentTime = 0.0f;
+		mCameraTheta.mOrig = mCameraTheta.mCurrent;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		mOrientation.mCurrentTime = 0.0f;
+		mSubjectDirection.mOrig = mSubjectDirection.mCurrent;
+		mSubjectDirection.mCurrentTime = 0.0f;
+		mSubjectRadius.mCurrentTime = 0.0f;
+		break;
+	case 2:
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+		mCamOffset.mCurrentTime = mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+		mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+		mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+		mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		mSubjectDistance = mSubjectPosition.mCurrent.Length();
+		mOrientation.mOrig = mOrientation.mCurrent;
+		mOrientation.mCurrentTime = 0.0f;
+		break;
+	case 3:
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		break;
+	}
+	mMode = mode;
+}
 
 // @ 0x00eb5480
 void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaTime)
