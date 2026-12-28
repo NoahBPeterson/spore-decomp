@@ -1486,7 +1486,6 @@ struct CityListOutOfLine : CityListStorage {
 };
 struct CityPosition { float x, y, z; };
 static __forceinline bool operator==(const CityPosition& a, const CityPosition& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
-struct cCity_s00fa_0e00 { int* GetLocation(); };                                                 // 0x00fa0e00, SPTerrain/SmallFunctions.cpp
 template <class T> static __forceinline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
 
 // How many of one kind of vehicle the civilization may have: up to three for each city, and no more than the kind's limit.
@@ -1503,7 +1502,7 @@ int Civ_s00bf_b020::FUN_00bf2f00(int mode)
             limit = 15;
             break;
         case 1:
-            if (!(*(const CityPosition*)((cCity_s00fa_0e00*)city)->GetLocation() == (const CityPosition&)g_ZeroVec)) {
+            if (!(*(const CityPosition*)cCity_GetPositionPtr(city) == (const CityPosition&)g_ZeroVec)) {
                 CityListOutOfLine list;
                 ((ns00be2070::C2X*)city)->FUN_00be2b10(0x018ea2cc, (ns00be2070::RefVecBX*)&list);
                 count = list.size() / 2;

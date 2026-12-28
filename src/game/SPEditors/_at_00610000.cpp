@@ -20,6 +20,7 @@
 #include "SP/cPropertyList.h"
 #include "EA/Messaging/Server.h"
 #include "EA/IO/FileUtil.h"
+#include "EA/IO/FileStream.h"
 #include "SP/cJob.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWin/Message.h"
@@ -2337,7 +2338,6 @@ bool cFeedManager::Pump(void* pA)
 }
 
 namespace EA { namespace IO {
-class FileStream { public: FileStream(const wchar_t* path); private: char mData[0x22c]; };        // 0x00931e10
 class IStream_s0060_9790;
 } }
 namespace SP { namespace Pollen {

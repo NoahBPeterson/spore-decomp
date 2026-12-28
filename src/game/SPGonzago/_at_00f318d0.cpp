@@ -4,7 +4,8 @@ unsigned __stdcall FUN_0000f318d0(int) { return 0x366a930du; }
 
 // The template parameters of a scenario ("model type" 0x366a930d) for the object template database.
 #include "SP/FunctionalMatch/DeclareParam.h"
-namespace SP { void* ResourceManager(); }                                  // 0x0067dcd0
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }              // 0x0067dcd0
 bool __fastcall fn25af0(void* scenario);                                   // 0x00f25af0, SPGonzago/_at_00f20000.cpp
 struct MatchObj_s2a490 { bool any(void* key); };                           // 0x00f2b270, there too
 struct Tray262e0 { bool fn262e0(); };                                      // 0x00f262e0, there too
