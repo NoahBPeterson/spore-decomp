@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00e002b0  698  message handler: MSVC register allocation differs (equiv WEAK)

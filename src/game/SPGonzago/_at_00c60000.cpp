@@ -446,7 +446,6 @@ extern "C" int gMorphData20;   // 0x1693d7c
 extern uint8_t gTgtMorphKeyData; // 0x15777e4
 namespace SP { float DistanceToLine(const RwVector3& point, const RwVector3& a, const RwVector3& b); }  // 0x00698b30
 typedef float (__cdecl* PointLineFn)(void*, void*, void*);
-typedef void (__cdecl* PointLineVoidFn)(void*, void*, void*);
 extern "C" double sqrt(double);
 extern "C" void* __cdecl memset(void* dst, int val, unsigned n);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -827,12 +826,7 @@ struct PathObj {
     void Fn64460(void* h);
     void Fn64940(void* h);
 };
-float CopyPairF(void* a, void* b)
-{
-    return ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)a + 0x34))->v2c(),
-                           (char*)b + 0x118,
-                           ((VObj*)((char*)b + 0x34))->v2c());
-}
+float CopyPair(void* a, void* b);  // 0x00c63b90
 // ---- items of slice s00c63a60 end
 
 // ---- items of slice s00c649b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1017,10 +1011,6 @@ extern "C" double __cdecl sin(double);
 extern "C" double __cdecl cos(double);
 float gF_1471064 = 0.5f;      // 0x1471064  half (0.5f)
 float gF_15777a8 = 3.1415927f;      // 0x15777a8  sin/cos table build angle
-float gF_1693de0 = 0.0f;      // 0x1693de0  table 1 basis X
-float gF_1693de4 = 0.0f;      // 0x1693de4  table 1 basis Y
-float gF_1693de8 = 0.0f;      // 0x1693de8  table 1 basis Z
-uint32_t gF_1693d64 = 0;   // 0x1693d64  table-built flags
 #pragma intrinsic(sqrt, sin, cos)
 struct Vector3 {
     float x, y, z;
@@ -1037,6 +1027,7 @@ inline Vector3 operator*(float s, const Vector3& a) { return Vector3(s * a.x, s 
 
 Vector3 gReferenceUp;
 Vector3 gFallbackUp;
+Vector3 gSideAxis;             // 0x1693de0
 extern float gIdentityQuat[4];
 extern float gHalfPi;
 float gUnitX[3] = { 1.0f, 0.0f, 0.0f };
@@ -1064,21 +1055,18 @@ __forceinline bool GetCameraRay(void* viewer, Vector3* origin, Vector3* dir)
 void BuildSurfaceOrientation_2(Vector3* out, const Vector3* a, const Vector3* b);        // 0x00b7f1f0
 struct cSPQuaternion;
 namespace SP { cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to); }  // 0x00698180
-Quaternion* Vec4Rotate(void* out, const Quaternion* q, const Vector3* v);                // 0x007dcb00
 struct Vec4f;
 extern "C" Vec4f* FUN_00b115c0(Vec4f* f, Vec4f* to, Vec4f* d);                           // 0x00b115c0
 __forceinline void* CopyRange(const void* first, const void* last, void* dest)
 { return FUN_00b115c0((Vec4f*)first, (Vec4f*)last, (Vec4f*)dest); }
 void* AllocVectorBytes(int size);                                                        // 0x00f473a0
-Quaternion gQ_1693d54; // 0x1693d54  cached sin/cos quaternion (state 1)
-Quaternion gQ_1693d44; // 0x1693d44  cached sin/cos quaternion (state 0)
 struct TargetSub {
     PV8 PV2 PV
     virtual const Vector3* GetPosition();             // +0x2c
+    PV2 PV
     virtual void SetOrientation(const Quaternion& q); // +0x3c
-    PV8 PV8
+    PV4 PV2 PV
     virtual Vector3* GetDirPoint(Vector3* out, const Vector3* a, const Vector3* b);  // +0x5c
-    PV
     virtual const void* GetExtents(void* out);        // +0x60
 };
 struct Ctrl {
@@ -1088,7 +1076,7 @@ struct Ctrl {
     Vector3 mFocus;                 // +0x108  tracked focus point
     uint32_t pad114;
     void* mConstrain;               // +0x118  constraint object (ConstrainToPlane)
-    uint32_t pad11c[0x10];          // 0x11c..0x15c
+    uint32_t pad11c;
     uint8_t mb120;                  // +0x120  accumulator-valid flag
     uint32_t pad124;
     Quaternion mZeroQuat;           // +0x128  accumulator zeroed by the frame update
@@ -1098,7 +1086,7 @@ struct Ctrl {
     Vector3 mAxis;                  // +0x170  orbit axis / plane normal
     Vector3 mDirRef;                // +0x17c  reference direction
     Quaternion mBase;               // +0x188  base orientation
-    Quaternion mCached;             // +0x198  last published orientation
+    Vector3 mCached;                // +0x198  the rotation ball keeps a quaternion here, which reaches into mOut
     Quaternion mOut;                // +0x1a4  current output orientation
     float mScaleA;                  // +0x1b4
     int32_t mState;                 // +0x1b8  orientation source state (0/1/2)
@@ -2332,9 +2320,9 @@ char ComparePair(void* a, void* b, void* c)
 }
 
 // @ 0x00c63b90
-void CopyPair(void* a, void* b)
+float CopyPair(void* a, void* b)
 {
-    ((PointLineVoidFn)SP::DistanceToLine)(((VObj*)((char*)a + 0x34))->v2c(),
+    return ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)a + 0x34))->v2c(),
                         (char*)b + 0x118,
                         ((VObj*)((char*)b + 0x34))->v2c());
 }
@@ -2660,65 +2648,59 @@ float FUN_c64590(void** vec, int idx, void* a, void* b)
                            ((VObj*)((char*)begin[idx + 2] + 0x34))->v2c());
 }
 
+static inline cSPVector3 PathOffset(const cSPVector3& to, const cSPVector3& from)
+{
+    return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+static inline float PathLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// Index of `object` in the path, or 0 when it is not on it.
+static inline int FindPathIndex(void** objects, int count, void* object)
+{
+    for (int i = 0; i < count; ++i)
+        if (objects[i] == object)
+            return i;
+    return 0;
+}
+
 // @ 0x00c64630
+// Picks the path neighbour of `h` it should be linked to: the next object, the
+// previous one, or 0. A zero `pos` stands for the object's own position.
 int FUN_c64630(void** vec, void* h, PathPos pos)
 {
-    if (pos.y * pos.y + pos.z * pos.z + pos.x * pos.x < 1.5258789e-05f) {
-        float* p = (float*)((VObj*)((char*)h + 0x34))->v2c();
-        pos.x = p[0];
-        pos.y = p[1];
-        pos.z = p[2];
-    }
+    if (pos.x * pos.x + pos.z * pos.z + pos.y * pos.y < 1.5258789e-05f)
+        pos = *(PathPos*)((VObj*)((char*)h + 0x34))->v2c();
+
     void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    int count = (int)(((char*)end - (char*)begin) >> 2);
-    int i = 0;
-    for (; i < count; ++i)
-        if (begin[i] == h)
-            break;
-    if (i == count)
-        i = 0;
+    const int count = (void**)vec[1] - begin;
+    int i = FindPathIndex((void**)vec[0], count, h);
     if (count == 1)
         return 0;
+
     if (i == 0) {
         void* next = begin[1];
         if (!ComparePair(h, &pos.x, next))
             return 0;
-        float slerp = ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)h + 0x34))->v2c(),
-                                      (char*)h + 0x118,
-                                      ((VObj*)((char*)next + 0x34))->v2c());
-        if (slerp <= FUN_c64590(vec, 0, h, next))
-            return 0;
-        return (int)next;
-    }
-    if (i == count - 1) {
+        float distance = ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)h + 0x34))->v2c(), (char*)h + 0x118, ((VObj*)((char*)next + 0x34))->v2c());
+        return (distance > FUN_c64590(vec, 0, h, next)) ? (int)next : 0;
+    } else if (i == count - 1) {
         void* prev = begin[i - 1];
         if (!ComparePair(h, &pos.x, prev))
             return 0;
-        float* p1 = (float*)((VObj*)((char*)prev + 0x34))->v2c();
-        float* p2 = (float*)((VObj*)((char*)h + 0x34))->v2c();
-        float dx = p2[0] - p1[0];
-        float dy = p2[1] - p1[1];
-        float dz = p2[2] - p1[2];
-        float cp = CopyPairF(h, prev) + 0.5f;
-        if ((float)sqrt((double)((dz * dz + dy * dy) + dx * dx)) - 0.05f <= cp)
+        const cSPVector3 offset(PathOffset(*(cSPVector3*)((VObj*)((char*)h + 0x34))->v2c(), *(cSPVector3*)((VObj*)((char*)prev + 0x34))->v2c()));
+        return (CopyPair(h, prev) + 0.5f < PathLength(offset) - 0.05f) ? (int)prev : 0;
+    } else {
+        void* next = begin[i + 1];
+        void* prev = begin[i - 1];
+        float distance = ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)h + 0x34))->v2c(), (char*)h + 0x118, ((VObj*)((char*)next + 0x34))->v2c());
+        float nextDistance = FUN_c64590(vec, i, h, next);
+        float prevDistance = CopyPair(h, prev);
+        if (ComparePair(h, &pos.x, next) && distance > nextDistance && prevDistance > nextDistance)
+            return (int)next;
+        if (!ComparePair(h, &pos.x, prev))
             return 0;
-        return (int)prev;
+        return (distance > prevDistance) ? (int)prev : 0;
     }
-    void* next = begin[i + 1];
-    void* prev = begin[i - 1];
-    float slerp = ((PointLineFn)SP::DistanceToLine)(((VObj*)((char*)h + 0x34))->v2c(),
-                                  (char*)h + 0x118,
-                                  ((VObj*)((char*)next + 0x34))->v2c());
-    float r1 = FUN_c64590(vec, i, h, next);
-    float cp = CopyPairF(h, prev);
-    if (ComparePair(h, &pos.x, next) && slerp > r1 && cp > r1)
-        return (int)next;
-    if (!ComparePair(h, &pos.x, prev))
-        return 0;
-    if (slerp <= cp)
-        return 0;
-    return (int)prev;
 }
 
 namespace port_00c64880 {
@@ -3678,57 +3660,71 @@ void Ctrl::FrameUpdate()
     (void)surf;
 }
 
-// @ 0x00c66c10
-__declspec(noinline) void Ctrl::FlushOrientation()
+// Quaternion copied component by component; the published one is copied as a block.
+struct TurnQuaternion : Quaternion {
+    TurnQuaternion() {}
+    TurnQuaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    TurnQuaternion(float qx, float qy, float qz, float qw) { x = qx; y = qy; z = qz; w = qw; }
+    TurnQuaternion& operator=(const TurnQuaternion& q)
+    {
+        x = q.x;
+        y = q.y;
+        z = q.z;
+        w = q.w;
+        return *this;
+    }
+};
+static inline TurnQuaternion QuaternionFromAxisAngle(const Vector3& axis, float angle)
 {
-    if ((gF_1693d64 & 1) == 0) {
-        gF_1693d64 |= 1;
-        float a = gF_15777a8 * gF_1471064 * gF_1471064;
-        float sh = (float)sin((double)a);
-        float ch = (float)cos((double)a);
-        gQ_1693d54.x = gF_1693de0 * sh;
-        gQ_1693d54.y = gF_1693de4 * sh;
-        gQ_1693d54.z = gF_1693de8 * sh;
-        gQ_1693d54.w = ch;
-    }
-    if ((gF_1693d64 & 2) == 0) {
-        gF_1693d64 |= 2;
-        float a = gF_15777a8 * gF_1471064 * gF_1471064;
-        float sh = (float)sin((double)a);
-        float ch = (float)cos((double)a);
-        gQ_1693d44.x = gFallbackUp.x * sh;
-        gQ_1693d44.y = gFallbackUp.y * sh;
-        gQ_1693d44.z = gFallbackUp.z * sh;
-        gQ_1693d44.w = ch;
-    }
+    const float half = angle * 0.5f;
+    const float s = (float)sin((double)half);
+    const float c = (float)cos((double)half);
+    TurnQuaternion q(axis.x, axis.y, axis.z, c);
+    q.x *= s;
+    q.y *= s;
+    q.z *= s;
+    return q;
+}
+static inline Quat Normalized(const Quaternion& q)
+{
+    const float inverse = 1.0f / (float)sqrt((double)(q.x * q.x + (q.y * q.y + (q.z * q.z + q.w * q.w))));
+    Quat r;
+    r.x = inverse * q.x;
+    r.y = q.y * inverse;
+    r.z = q.z * inverse;
+    r.w = q.w * inverse;
+    return r;
+}
+extern "C" Quaternion* FUN_007dcb00(Quaternion* out, const Quaternion* a, const Quaternion* b) throw(...);  // 0x007dcb00
 
-    Quaternion q;
-    switch (mState) {
-    case 0: {
-        Vec4Rotate(&q, &gQ_1693d44, (const Vector3*)&mOut);
-        float inv = InvSqrtEps(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-        q.x = inv * q.x;
-        q.y = inv * q.y;
-        q.z = inv * q.z;
-        q.w = q.w * inv;
-        break;
+// @ 0x00c66c10
+// Publishes mOut to the target: turned about a fixed axis in states 0 and 1,
+// as it is in state 2. Retail passes `orientation` unset for any other state.
+void Ctrl::FlushOrientation()
+{
+    static const TurnQuaternion kSideTurn(QuaternionFromAxisAngle(gSideAxis, gF_15777a8 * 0.5f));
+    static const TurnQuaternion kUpTurn(QuaternionFromAxisAngle(gFallbackUp, gF_15777a8 * 0.5f));
+
+    TurnQuaternion orientation;
+    {
+        // The products stay in a block that ends before SetOrientation; `turned`
+        // is the copy in state 0 and the out parameter in state 1.
+        TurnQuaternion product, turned;
+        switch (mState) {
+        case 0:
+            turned = *(TurnQuaternion*)FUN_007dcb00(&product, &mOut, &kUpTurn);
+            (Quaternion&)orientation = TurnQuaternion((const Quaternion&)Normalized(turned));
+            break;
+        case 1:
+            orientation = *(TurnQuaternion*)FUN_007dcb00(&turned, &mOut, &kSideTurn);
+            (Quaternion&)orientation = TurnQuaternion((const Quaternion&)Normalized(orientation));
+            break;
+        case 2:
+            (Quaternion&)orientation = mOut;
+            break;
+        }
     }
-    case 1: {
-        Vec4Rotate(&q, &gQ_1693d54, (const Vector3*)&mOut);
-        float inv = InvSqrtEps(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
-        q.x = inv * q.x;
-        q.y = inv * q.y;
-        q.z = inv * q.z;
-        q.w = q.w * inv;
-        break;
-    }
-    case 2:
-        q = mOut;
-        break;
-    default:
-        return;
-    }
-    mTarget.SetOrientation(q);
+    mTarget.SetOrientation(orientation);
 }
 
 // @ 0x00c66e60
@@ -3767,11 +3763,12 @@ void Ctrl::Approach()
     Quaternion targetRot;
     ((void (__cdecl*)(Quaternion*, const Vector3*, const Vector3*))SP::QuaternionFromDirections)(&targetRot, &ref, &constrained);
 
+    const Quaternion& base = (const Quaternion&)mDirRef;     // the ball keeps a quaternion at +0x17c
     Quaternion R;
-    R.x = (targetRot.w * mBase.x + targetRot.x * mBase.w) + (targetRot.z * mBase.y - targetRot.y * mBase.z);
-    R.y = (targetRot.w * mBase.y + targetRot.y * mBase.w) + (targetRot.x * mBase.z - targetRot.z * mBase.x);
-    R.z = (targetRot.w * mBase.z + targetRot.z * mBase.w) + (targetRot.y * mBase.x - targetRot.x * mBase.y);
-    R.w = targetRot.w * mBase.w - ((targetRot.z * mBase.z + targetRot.y * mBase.y) + targetRot.x * mBase.x);
+    R.x = (targetRot.w * base.x + targetRot.x * base.w) + (targetRot.z * base.y - targetRot.y * base.z);
+    R.y = (targetRot.w * base.y + targetRot.y * base.w) + (targetRot.x * base.z - targetRot.z * base.x);
+    R.z = (targetRot.w * base.z + targetRot.z * base.w) + (targetRot.y * base.x - targetRot.x * base.y);
+    R.w = targetRot.w * base.w - ((targetRot.z * base.z + targetRot.y * base.y) + targetRot.x * base.x);
 
     Quaternion N;
     float inv = InvSqrtEps(R.x * R.x + R.y * R.y + R.z * R.z + R.w * R.w);
@@ -3780,9 +3777,10 @@ void Ctrl::Approach()
     N.z = inv * R.z;
     N.w = R.w * inv;
 
-    if (mCached.x != N.x || mCached.y != N.y || mCached.z != N.z || mCached.w != N.w) {
-        mCached = N;
-        mTarget.SetOrientation(mCached);
+    Quaternion& cached = (Quaternion&)mCached;      // last published orientation
+    if (cached.x != N.x || cached.y != N.y || cached.z != N.z || cached.w != N.w) {
+        cached = N;
+        mTarget.SetOrientation(cached);
         ((cMover2_s00c65610*)this)->Apply();
     }
 }

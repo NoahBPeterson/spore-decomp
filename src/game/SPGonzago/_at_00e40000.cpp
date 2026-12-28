@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "SP/cConfigManager.h"
+#include "SP/cSPEditorVerbIcon.h"
 #include "SP/cTelemetryItem.h"
 #include "SP/cSPPaletteItem.h"
 #include "cSPUILayout.h"
@@ -33,6 +34,8 @@ using rw::math::vpu::Vector4;
 using EA::LimitStopwatch;
 using SP::cCameraManager;
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/Point2DT.h"
 #include "EA/ResourceMan/Manager.h"
 #include "Spui/F4.h"
 #include "SP/cSPIdentity.h"
@@ -320,7 +323,7 @@ extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x
 extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
-struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); };  // 0x00e3b0b0, 0x00e3afb0
+struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int arg1, int arg2, int arg3); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
 struct EditorValidity {
     cUITimedTooltip* Tooltip() { return (cUITimedTooltip*)this; }
     cSPUITimeline_s00e3_a990* PlayItems() { return (cSPUITimeline_s00e3_a990*)this; }
@@ -376,14 +379,11 @@ bool GetBoolProperty_s00dd_85c0(cPropertyList_s00dd_85c0* list, uint32_t id, boo
 static __forceinline bool BoolProperty(void* list, uint32_t id, void* result) {
     return GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)list, id, *(bool*)result);
 }
-extern "C" void*  __cdecl f_b3d410(int a);                                          // 0x00b3d410
-namespace SPUIHelpers { void   __cdecl AnchorTooltipToWindow(void* a, void* b, char c); }                   // 0x00808b20
+struct UIWindowInterface;
+void PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char useChildren);  // 0x00808b20
 struct PopupCalls {                                                                 // the popup object (thiscall)
-    void  FUN_005e4560(void* pWin);                                                 // 0x005e4560 UpdateRollover (ret 4)
-    void* FUN_005e2cb0();                                                           // 0x005e2cb0 getter
     void  RefreshLevel();                                                           // 0x005e2ca0
 };
-struct UIMgrCalls { bool FUN_00e3b390(int kind, int a, int b); };                   // 0x00e3b390 HandleMessage (thiscall, ret 12)
 uint8_t DAT_015a5a85 = 1;                                // 0x015a5a85 (used in a goto function)
 struct TimelineItemColor { float r, g, b; };
 TimelineItemColor gDefaultTimelineItemColor = { 1.0f, 1.0f, 1.0f };
@@ -418,7 +418,7 @@ class cSPUIPropertyLayout_s00e4_5760 : public cSPUILayout_s00e4_5760 { public:
     void*                   mpPopup;                        // +0xa4
     void SetRootWindowId(uint32_t id);                      // 0x00c87bc0
     char InitLayout(EA::UTFWin::IWindow* pParent);                            // 0x00e462c0
-    uint32_t OnLayoutMessage(int a, int* msg);              // 0x00e463d0
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);   // 0x00e463d0
 };
 struct RenderCtx {
     Batch2D *Begin2D(IRenderMode *mode);                              // 0x0095bc10
@@ -612,6 +612,19 @@ struct WString {
 };
 struct ObjA8;
 struct IPropList;
+struct Pair2f {                                                   // a point passed by value
+    float x, y;
+    Pair2f() {}
+    Pair2f(float ax, float ay) : x(ax), y(ay) {}
+    Pair2f(const Pair2f& o) : x(o.x), y(o.y) {}
+    void operator+=(const Pair2f& o)
+    {
+        const float sumX = x + o.x;
+        const float sumY = y + o.y;
+        x = sumX;
+        y = sumY;
+    }
+};
 struct Timeline;
 struct Timeline {
     u8  pad00[0x10];
@@ -653,21 +666,18 @@ struct Timeline {
     u32   uf0;      // +0xf0
     u8  bf4;        // +0xf4
     u8  padf5[3];
-    float ff8;      // +0xf8
-    float ffc;      // +0xfc
-    float f100;     // +0x100
-    float f104;     // +0x104
+    Pair2f mPosition;   // +0xf8
+    Pair2f mCenter;     // +0x100
     u8  b108;       // +0x108
     u8  b109;       // +0x109
 
     void FUN_00e46600(void* p2, int p3, u32 p4, u32 p5);
     void FUN_00e46880(int p2);
-    void FUN_00e46d80(float a, float b, bool c, float d, float e, bool f);
+    void SetPosition(Pair2f position, bool updateWindow, Pair2f offset, bool exact);   // 0x00e46d80
     Vec2 FUN_00e470a0();
     bool  FUN_00e47100(void* out);
     void  FUN_00e47460();
     float FUN_00e460d0();   // 0xe460d0
-    void  FUN_00e48fa0(void* a, float b, u32 c, float d);   // 0xe48fa0
 };
 #define VTOBJ(o)  (*(void***)(o))
 // ---- items of slice s00e46600 end
@@ -1282,14 +1292,8 @@ struct SpVecFloat : SpVecF {                                     // the same vec
     SpVecFloat() { begin = 0; end = 0; cap = 0; }
     ~SpVecFloat() { if (begin && ((int*)begin)[-1]) operator delete[](begin); }
 };
-struct Pair2f {                                                   // a point passed by value
-    float x, y;
-    Pair2f(float ax, float ay) : x(ax), y(ay) {}
-    Pair2f(const Pair2f& o) : x(o.x), y(o.y) {}
-};
 struct Timeline_s00e4_8bb0 {
     void FUN_00e46600(void* key, int a, int b, int c);           // 0xe46600
-    void FUN_00e46d80(Pair2f pos, int c, Pair2f offset, int f);   // 0xe46d80
 };
 struct RefHolder {
     unsigned int GetC();                                              // 0x8332a0 (thiscall getter)
@@ -1361,7 +1365,8 @@ struct C {
     void Load(int a, int b, int c, int d);                       // 0xe48eb0
     void SetOwner(int a, int b, int c, int d);                   // 0xe48f30
     void ShutdownRecursive();                                    // 0xe48f60
-    void LayoutChildren(void* v2, int a, int b, float f);        // 0xe48fa0
+    // noinline: cl otherwise expands it into Timeline::SetPosition on trial, which changes the register order there
+    __declspec(noinline) void LayoutChildren(void* v2, float ratio, bool updateWindow, float f);   // 0xe48fa0
     void Close();                                                // 0xe492d0
     void SetX(void* p);                                          // 0xe49360
     void RefreshBig(ResourceKey key);                            // 0xe493c0
@@ -2585,75 +2590,65 @@ char cSPUIPropertyLayout_s00e4_5760::InitLayout(EA::UTFWin::IWindow* pParent)
     return c;
 }
 
+// The part of the timeline screen that the message handler below reaches through SP::Adjectives().
+struct cTimelineScreenView {
+    void*                 mpVftable;                        // +0x00
+    EA::UTFWin::IWinProc  mWinProc;                         // +0x04
+    uint8_t               pad08[0x34];                      // +0x08
+    EA::UTFWin::IWindow*  mpWindow;                         // +0x3c
+    __forceinline EA::UTFWin::IWindow* GetWindow() const { return mpWindow; }
+};
+
 // @ 0x00e463d0
-uint32_t cSPUIPropertyLayout_s00e4_5760::OnLayoutMessage(int a, int* msg)
+bool cSPUIPropertyLayout_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
-    uint32_t result = 0;
-    switch (*(uint32_t*)((char*)msg + 8)) {
-    case 6: case 7: case 8: case 9: {
-        int v = (int)f_b3d410(0);
-        if (*(int*)(v + 0x3c) == 0)
-            break;
-        int uVar2 = *(int*)((char*)msg + 0xc);
-        int* piVar3 = (int*)mpWin20;
-        int uVar1 = *(int*)((char*)msg + 0x10);
-        int iVar7 = (int)f_b3d410(0);
-        int* piVar4 = *(int**)(iVar7 + 0x3c);
-        uint32_t loc[8];
-        ((void(__thiscall*)(int*, uint32_t*, int, int))*(void**)(*piVar3 + 0xc0))(piVar3, loc, uVar2, uVar1);
-        uint32_t loc2[8];
-        ((void(__thiscall*)(int*, uint32_t*))*(void**)(*piVar4 + 0xc4))(piVar4, loc2);
-        for (int i = 0; i < 7; ++i)
-            loc2[i] = *(uint32_t*)((char*)msg + i * 4);
-        int iVar8 = (int)f_b3d410(0);
-        result = ((uint32_t(__thiscall*)(int*, int, uint32_t*))*(void**)(*(int*)(iVar8 + 4) + 0x18))(*(int**)(iVar8 + 4), *(int*)(iVar8 + 0x3c), loc2);
-        break;
-    }
-    case 0x1b: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup == 0) {
-                int* p1 = *(int**)((char*)msg + 4);
-                int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-                if (v == 0x94e2c6d2) {
-                    ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(1, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+    switch (msg.mType) {
+    case 0x1b: {   // the pointer enters a window
+        bool bShowRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &bShowRollover) && bShowRollover) {
+            if (mpPopup) {
+                ((SP::cSPEditorVerbIcon*)mpPopup)->UpdateRollover((EA::UTFWin::IWindow*)mpWin20);
+                if (cSPUIPropertyLayout_s00e4_5760* const pLayout = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0()) {
+                    EA::UTFWin::IWindow* const pAnchor = mpWin20;
+                    PositionPopupWindow((UIWindowInterface*)pAnchor, (UIWindowInterface*)pLayout->GetRootWindow(), true);
+                    return false;
                 }
-            } else {
-                ((PopupCalls*)mpPopup)->FUN_005e4560(mpWin20);
-                cSPUIPropertyLayout_s00e4_5760* pcVar6 = (cSPUIPropertyLayout_s00e4_5760*)((VerbIcon_s005e_2cb0*)mpPopup)->Fn2cb0();
-                if (pcVar6 != 0) {
-                    void* root = pcVar6->GetRootWindow();
-                    SPUIHelpers::AnchorTooltipToWindow(mpWin20, root, 0);
-                }
+            } else if (msg.mDst->GetId() == 0x94e2c6d2) {
+                ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->HandleMessage(1, (int)this, (int)msg.mDst);
+                return false;
             }
         }
-        result &= 0xffffff00u;
         break;
     }
-    case 0x1c: {
-        uint8_t flag = 0;
-        result = (uint32_t)BoolProperty(mpProps, 0x95503503, &flag);
-        if ((char)result != 0 && flag != 0) {
-            if (mpPopup != 0) {
+    case 0x1c: {   // the pointer leaves it
+        bool bShowRollover = false;
+        if (BoolProperty(mpProps, 0x95503503, &bShowRollover) && bShowRollover) {
+            if (mpPopup) {
                 ((PopupCalls*)mpPopup)->RefreshLevel();
-                result &= 0xffffff00u;
-                break;
-            }
-            int* p1 = *(int**)((char*)msg + 4);
-            int v = ((int(__thiscall*)(int*))*(void**)(*p1 + 0x1c))(p1);
-            if (v == 0x94e2c6d2) {
-                ((UIMgrCalls*)::SP::Adjectives())->FUN_00e3b390(0, (int)(uintptr_t)this, (int)(uintptr_t)p1);
+                return false;
+            } else if (msg.mDst->GetId() == 0x94e2c6d2) {
+                ((cSPUITimeline_s00e3_a990*)SP::Adjectives())->HandleMessage(0, (int)this, (int)msg.mDst);
+                return false;
             }
         }
-        result &= 0xffffff00u;
         break;
     }
-    default:
-        result &= 0xffffff00u;
+    case EA::UTFWin::Message::kTypeMouseDown:
+    case EA::UTFWin::Message::kTypeMouseUp:
+    case EA::UTFWin::Message::kTypeMouseMove:
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        // The timeline window handles the mouse itself, in its own coordinates.
+        if (((cTimelineScreenView*)SP::Adjectives())->mpWindow) {
+            EA::Point2DT<float> point = *(const EA::Point2DT<float>*)msg.mArgs;
+            EA::UTFWin::IWindow* const pSource = mpWin20;
+            point = ((cTimelineScreenView*)SP::Adjectives())->GetWindow()->ScreenToWindow(pSource->WindowToScreen(point));
+            EA::UTFWin::Message copy = msg;
+            *(EA::Point2DT<float>*)copy.mArgs = point;
+            ((cTimelineScreenView*)SP::Adjectives())->mWinProc.DoMessage(((cTimelineScreenView*)SP::Adjectives())->GetWindow(), copy);
+        }
         break;
     }
-    return result & 0xffffff00u;
+    return false;
 }
 
 struct il2c_vc0_s00e46600 {
@@ -2806,8 +2801,8 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
 // @ 0x00e46880
 void Timeline::FUN_00e46880(int param_2)
 {
-    float fStack_34 = this->ff8;
-    float fVar10 = this->ffc;
+    float fStack_34 = this->mPosition.x;
+    float fVar10 = this->mPosition.y;
     if (this->p20 != 0) {
         float* pf = (float*)((void* (*)(void*))VTOBJ(this->p20)[0x38 / 4])(this->p20);
         fStack_34 = pf[0];
@@ -2821,11 +2816,11 @@ void Timeline::FUN_00e46880(int param_2)
         local_10 = fVar1 * DAT_013f6a30;
     if (DAT_01485720 <= local_10)
         local_10 = DAT_01485720;
-    fStack_34 = (this->ff8 - fStack_34) * local_10 + fStack_34;
-    ceil((double)((this->ffc - fVar10) * local_10 + fVar10));
+    fStack_34 = (this->mPosition.x - fStack_34) * local_10 + fStack_34;
+    ceil((double)((this->mPosition.y - fVar10) * local_10 + fVar10));
     ceil((double)fStack_34);
-    float fStack_20 = this->ff8;
-    float fStack_1c = this->ffc;
+    float fStack_20 = this->mPosition.x;
+    float fStack_1c = this->mPosition.y;
     if (this->p20 != 0) {
         ((void (*)(void*, float, float))VTOBJ(this->p20)[0x70 / 4])(this->p20, fStack_20, fStack_1c);
     }
@@ -2913,76 +2908,73 @@ void Timeline::FUN_00e46880(int param_2)
     }
 }
 
-// @ 0x00e46d80
-void Timeline::FUN_00e46d80(float a, float b, bool c, float d, float e, bool f)
+// 0x00e45760 above calls the out-of-line SseClamp01 (0x005a6e00), so the header's inline copy gets another name here.
+#define SseClamp01 SseClamp01Inline
+#include "sse_helpers.h"
+#undef SseClamp01
+
+__forceinline float WindowHeight(EA::UTFWin::IWindow* window)
 {
-    float fVar5;
-    this->ff8 = a;
-    if (this->p1c == 0) {
-        fVar5 = 0.0f;
+    const EA::RectT<float>& area = window->GetPhysicalArea();
+    return area.mBottom - area.mTop;
+}
+__forceinline float RowPosition(float row, float rowHeight, float center) { return row * rowHeight + center; }
+
+// Moves one child row: its offset is counted in rows from the middle one.
+__forceinline void PlaceChild(Timeline* parent, int index, const Pair2f& position, bool updateWindow, float middle, float shift, bool exact, float x)
+{
+    Timeline* const child = parent->pc0[index];
+    child->SetPosition(position, updateWindow, Pair2f(x, ((float)index - middle) * parent->f70 + shift), exact);
+}
+
+// @ 0x00e46d80
+// Places the timeline and its children. A centered timeline follows its scroll ratio and, unless `exact` is set, stays
+// inside its margins.
+void Timeline::SetPosition(Pair2f position, bool updateWindow, Pair2f offset, bool exact)
+{
+    mPosition.x = position.x;
+    const float height = p1c != 0 ? WindowHeight((EA::UTFWin::IWindow*)p1c) : 0.0f;
+    const float ratio = ((cSPUITimeline_s00e4_5760*)this)->FUN_00e460d0();
+    // the scrolled part goes through a point: as plain floats cl folds the two halves into one product
+    float y = Pair2f(0.0f, 0.5f * (ratio * height)).y;
+    y += height * 0.5f;
+    y -= f70 * 0.5f;
+    if (pa8 != 0 && bec) {
+        mCenter = Pair2f(mPosition.x + f74 * 0.5f, y + f70 * 0.5f);
+        mPosition.y = exact ? y : SseClamp(y, -f7c, (height - f70) - (f84 - f70));
     } else {
-        int iVar2 = ((int (*)(void*))VTOBJ(this->p1c)[0x38 / 4])(this->p1c);
-        fVar5 = *(float*)(iVar2 + 0xc) - *(float*)(iVar2 + 4);
+        mPosition.y = position.y;
+        mCenter = Pair2f(mPosition.x + f74 * 0.5f, mPosition.y + f70 * 0.5f);
     }
-    float fVar4 = ((cSPUITimeline_s00e4_5760*)this)->FUN_00e460d0();
-    u32 uVar1 = (u32)c;
-    float fVar7 = *(float*)((char*)this + 0x70);
-    float fVar6 = fVar7 * DAT_01471064;
-    float fVar8 = fVar4 * fVar5 * DAT_01471064 + fVar5 * DAT_01471064 - fVar6;
-    if (*(int*)((char*)this + 0xa8) == 0 || *(char*)((char*)this + 0xec) == 0) {
-        this->ffc  = b;
-        this->f100 = *(float*)((char*)this + 0x74) * DAT_01471064 + this->ff8;
-        this->f104 = fVar6 + b;
-    } else {
-        this->f100 = *(float*)((char*)this + 0x74) * DAT_01471064 + this->ff8;
-        this->f104 = fVar6 + fVar8;
-        if (!f) {
-            float t2 = (fVar5 - fVar7) - (*(float*)((char*)this + 0x84) - fVar7);
-            float t1 = fVar8;
-            float neg7c = -*(float*)((char*)this + 0x7c);
-            if (t1 <= neg7c)
-                t1 = neg7c;
-            if (t2 <= t1)
-                t1 = t2;
-            this->ffc = t1;
-        } else {
-            this->ffc = fVar8;
-        }
-    }
-    this->ff8 += d;
-    this->ffc += e;
-    if (c && this->p20 != 0) {
-        ((void (*)(void*, float, float))VTOBJ(this->p20)[0x70 / 4])(this->p20, this->ff8, this->ffc);
-    }
-    if (*(int*)((char*)this + 0x68) == 0x6701aff5) {
-        this->FUN_00e48fa0(&a, fVar4, uVar1, fVar8);
+    mPosition += offset;
+    if (updateWindow && p20 != 0)
+        ((EA::UTFWin::IWindow*)p20)->SetPhysicalPosition(mPosition.x, mPosition.y);
+    if (id68 == 0x6701aff5) {
+        ((C*)this)->LayoutChildren(&position, ratio, updateWindow, y);
         return;
     }
-    {
-        int iVar2 = (*(int*)((char*)this + 0xc4) - *(int*)((char*)this + 0xc0)) >> 2;
-        if (iVar2 > 0) {
-            float fVar7b = (float)(iVar2 - 1) * DAT_01471064;
-            float fVar7c = ((float)(iVar2 - 1) * -DAT_01471064) * *(float*)((char*)this + 0x70) + fVar8;
-            float fVar8b = ((float)iVar2 - fVar7b) * *(float*)((char*)this + 0x70) + fVar8;
-            float local_38 = 0.0f;
-            if (0.0f <= fVar7c) {
-                if (fVar5 < fVar8b)
-                    local_38 = fVar5 - fVar8b;
-            } else {
-                local_38 = -fVar7c;
-            }
-            for (int i = 0; i < iVar2; i++) {
-                Timeline* el = *(Timeline**)(*(int*)((char*)this + 0xc0) + i * 4);
-                el->FUN_00e46d80(a, b, c, 0.0f, ((float)i - fVar7b) * *(float*)((char*)this + 0x70) + local_38, true);
-            }
-        }
+
+    const int count = pc4 - pc0;
+    if (count > 0) {
+        const float rowHeight = f70;
+        const Pair2f steps((float)(count - 1) * -0.5f, (float)(count - 1) * 0.5f);   // the first row, the middle
+        const float middle = steps.y;
+        const float top = RowPosition(steps.x, rowHeight, y);
+        const float bottom = RowPosition((float)count - middle, rowHeight, y);
+        float shift = 0.0f;
+        if (top < 0.0f)
+            shift = -top;
+        else if (bottom > height)
+            shift = height - bottom;
+        for (int i = 0; i < count; ++i)
+            PlaceChild(this, i, position, updateWindow, middle, shift, true, 0.0f);
     }
 }
 
 // @ 0x00e470a0
 Vec2 Timeline::FUN_00e470a0()
 {
-    Vec2 res(this->f100, this->f104);
+    Vec2 res(this->mCenter.x, this->mCenter.y);
     TimelineWin* c = (TimelineWin*)this->p1c;
     if (c != 0) {
         Vec2 tmp = c->Transform(res);
@@ -3881,7 +3873,7 @@ void C::ShutdownRecursive()
 static __forceinline float WindowHeight(void* win) { const float* r = CALLR0(win, 14); return r[3] - r[1]; }
 
 // @ 0x00e48fa0
-void C::LayoutChildren(void* v2, int a, int b, float f)
+void C::LayoutChildren(void* v2, float, bool updateWindow, float f)
 {
     const int count = (int)(mpChildEnd - mpChildBegin);
     if (count <= 0)
@@ -3937,8 +3929,8 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
         delta = avail - limit;
 
     for (int i = 0; i < count; ++i) {
-        Timeline_s00e4_8bb0* const ch = (Timeline_s00e4_8bb0*)mpChildBegin[i];
-        ch->FUN_00e46d80(*(const Pair2f*)v2, b, Pair2f(0.0f, vec.begin[i] + delta), 1);
+        Timeline* const child = (Timeline*)mpChildBegin[i];
+        child->SetPosition(*(const Pair2f*)v2, updateWindow, Pair2f(0.0f, vec.begin[i] + delta), true);
     }
 }
 

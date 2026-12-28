@@ -113,3 +113,4 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?SetupJobChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  00769f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?TryLockChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a4d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRequestJob@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadMaterialList@FactoryReaders@@QAE_NPAVIStream@IO@EA@@PADPAI@Z  00767c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

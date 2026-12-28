@@ -1983,7 +1983,7 @@ struct SgEntry {
     uint32_t m0, m4, m8, mC;
     SgSmartPtr mObj;
     uint32_t m14;
-    SgEntry(uint32_t, uint32_t, uint32_t, SgRefObj*);
+    SgEntry(uint32_t, unsigned __int64 key, SgRefObj*);
     ~SgEntry();
 };
 struct SgElement24 {
@@ -2172,8 +2172,8 @@ int SgVec3::IsCloser(const SgTarget& a, const SgTarget& b) const
 }
 
 // @ 0x00b2a620
-SgEntry::SgEntry(uint32_t a, uint32_t b, uint32_t c, SgRefObj* o)
-    : m0(a), m8(b), mC(c), mObj(o)
+SgEntry::SgEntry(uint32_t a, unsigned __int64 key, SgRefObj* o)
+    : m0(a), m8((uint32_t)key), mC((uint32_t)(key >> 32)), mObj(o)
 {
 }
 
@@ -2722,6 +2722,7 @@ struct cGamePlantManager {
                                         int nSample, const EA::ResourceMan::Key& modelKey);
     cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
                             const EA::Swarm::cTransform* pTransform);
+    void UpdatePlantsNearby();                              // 0x00b2dac0, SPGonzago/_at_00b2dac0.cpp
 };
 
 namespace port_00b2b090 {
@@ -5746,7 +5747,6 @@ struct cSPTransform_s00e7_2430 {
 
 class cCityDisplayStrategy_s00b2dac0 {
 public:
-    void DrawLayer(); // 0x00b2dac0
     void FUN_00b2e830(); // 0x00b2e830
     __forceinline ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
     cSPVector3* FUN_00b2a790(cSPVector3* out); // 0x00b2a790
@@ -5762,121 +5762,7 @@ public:
     CityMap_s00b2dac0 mMap;
 };
 
-// @ 0x00b2dac0
-void cCityDisplayStrategy_s00b2dac0::DrawLayer() {
-    if ((mState20 & 1) == 0) return;
-    float height = g_layerScale_s00b2dac0;
-    EA::Variant* desc;
-    Props_s00b2dac0* props = ((Props_s00b2dac0*)SP::sAppProperties);
-    if (props != 0 && props->GetProperty(0x2979cd6, &desc) && desc->mTypeId == 0xd)
-        height = *desc->GetFloat();
-    float x = g_167e0a0.x;
-    float y = g_167e0a0.y;
-    float z = g_167e0a0.z;
-    cSPVector3 scratch, dir;
-    if (((void*)::SP::GetCurrentGameMode()) == (void*)0x1654c05) {
-        const cSPVector3* p = FUN_00b2a790(&scratch);
-        x = p->x; y = p->y; z = p->z;
-        height = 21.0f;
-    } else if ((::SP::GetCurrentGameMode()) == 0x1654c01) {
-        void* avatar = (::SP::NounManager()->GetAvatar());
-        if (avatar == 0) {
-            SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-            if (viewer != 0) {
-                cSPVector3 cam;
-                viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-                x = cam.x; y = cam.y; z = cam.z;
-            }
-        } else {
-            avatar = (::SP::NounManager()->GetAvatar());
-            const cSPVector3* planet = (const cSPVector3*)VCall0_s00b2dac0((char*)avatar + 0xc0, 0x2c);
-            const cSPVector3* p = ((s00b2dac0::PlanetModelT_s00b2dac0*)::SP::PlanetModel())->DirectionToSurfacePosition(&scratch, planet);
-            x = p->x; y = p->y; z = p->z;
-        }
-    } else {
-        SP::cViewer* viewer = (SP::cViewer*)GetViewer_s00b2dac0();
-        if (viewer != 0) {
-            cSPVector3 cam;
-            viewer->GetCameraLocationInfo(&cam, &scratch, 0, 0);
-            const cSPVector3* d = Vector3_Normalize(&dir, &scratch);
-            x = cam.x + d->x * 24.0f;
-            y = cam.y + d->y * 24.0f;
-            z = cam.z + d->z * 24.0f;
-            height = 15.0f;
-        }
-    }
-    if (x == g_167e0a0.x && y == g_167e0a0.y && z == g_167e0a0.z)
-        return;
-    if (((Props_s00b2dac0*)SP::sAppProperties) != 0)
-        TryGetUIntProperty((::IPropertyMap*)SP::sAppProperties, 0x28bd2fd, &mMax154);
-
-    int ids[262];
-    PointerVec vec;
-    vec.begin = ids + 1;
-    vec.end = vec.begin;
-    vec.cap = ids + 262;
-    ids[0] = 0;
-    float pos[3];
-    pos[0] = x; pos[1] = y; pos[2] = z;
-    GetObstacleMgr()->Query(pos, &vec, 7, height, 1, 0);
-    int n = (int)(vec.end - vec.begin);
-    int* cut = vec.begin + ((n <= (int)mMax154) ? n : (int)mMax154);
-    memcpy(cut, vec.end, 0);
-    vec.end = cut;
-
-    CityRec_s00b2dac0* rec = mEntries.mBegin;
-    while (rec != mEntries.mEnd) {
-        CityMapNode_s00b2dac0* stop = (CityMapNode_s00b2dac0*)&mMap;
-        CityMapNode_s00b2dac0* node = mMap.mHead;
-        while (node != stop && node->mNoun != (cGameModeManager*)rec->mNoun)
-            node = node->mNext;
-        if (node == stop || rec->mNoun == 0) {
-            int id = (int)GetObstacleMgr()->FindById(rec->m8, rec->mC, rec->m0);
-            int* p = vec.begin;
-            while (p != vec.end && *p != id) ++p;
-            if (p != vec.end) {
-                memcpy(p, p + 1, (char*)vec.end - (char*)(p + 1));
-                --vec.end;
-                rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-                continue;
-            }
-            FUN_00b2a6f0(rec);
-            rec = mEntries.erase(rec);
-        } else {
-            rec = (CityRec_s00b2dac0*)((char*)rec + 0x18);
-        }
-    }
-
-    unsigned i = 0;
-    while (i < (unsigned)(vec.end - vec.begin)) {
-        if ((int)mMax154 <= (int)(((char*)mEntries.mEnd - (char*)mEntries.mBegin) / 0x18)) break;
-        cGameModeManager* noun = (cGameModeManager*)vec.begin[i];
-        if (noun != 0 && noun->mState88 < 3) {
-            cSPTransform_s00e7_2430 layer;
-            layer.Init((int)noun->FUN_00b73e70());
-            if ((noun->mFlags34 & 4) != 0) { ++layer.bump; layer.bumpFlag = 1.0f; }
-            const void* prof = SP::GetSpeciesManagerInstance()->GetPlantProfile((const EA::ResourceMan::Key &)noun->mKey7C);
-            if (prof != 0) {
-                cSPVector3 npos;
-                npos.x = noun->m38; npos.y = noun->m3C; npos.z = noun->m40;
-                void* hit = FUN_00b2b430(npos, 8, prof, noun->mKey7C, &layer.hit);
-                if (hit != 0) {
-                    unsigned script = noun->GetScriptId();
-                    unsigned __int64 key = GetObstacleMgr()->Fn_00b72410(script, (unsigned)noun->m50);
-                    CityRec_s00b2dac0 entry;
-                    entry.Construct((unsigned)noun->m5C, (unsigned)key, (unsigned)(key >> 32), hit);
-                    mEntries.push(entry);
-                    noun->SetFlag(true);
-                    noun->FUN_00b73f30(noun->m68, &entry);
-                    entry.Destroy();
-                }
-            }
-        }
-        ++i;
-    }
-    if (vec.begin != 0 && vec.begin[-1] != 0)
-        op_del_arr_s00b2dac0(vec.begin);
-}
+// 0x00b2dac0 s00b2a8d0::cGamePlantManager::UpdatePlantsNearby: SPGonzago/_at_00b2dac0.cpp
 
 namespace port_00b2e830 {
 struct Object { virtual int AddRef(); virtual int Release(); };
@@ -6121,7 +6007,7 @@ namespace s00b2dac0 { __forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b
 __forceinline void PairTreeOps::EqualRange(s00b2dac0::NodeRange_s00b2dac0* out, const unsigned __int64* key) { Find(out, reinterpret_cast<const unsigned int*>(key)); }
 namespace s00b2a8d0 { __forceinline int RBTreeHead::FindRaw(unsigned int node, unsigned int key) { return reinterpret_cast<int>(reinterpret_cast< ::RBTreeHead*>(this)->FindRaw(reinterpret_cast<void**>(node), reinterpret_cast<unsigned int*>(key))); } }
 namespace s00b2e940 { __forceinline void SpaceTool::FUN_00b2d7c0(unsigned a, unsigned b, void* param) { ::s00b2c980::NounKey key = { a, b }; reinterpret_cast< ::s00b2c980::NounOwner*>(this)->EraseNouns(key, param); } }
-namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->DrawLayer(); } }
+namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2a8d0::cGamePlantManager*>(this)->UpdatePlantsNearby(); } }
 namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2e830() { reinterpret_cast<port_00b2e830::CityDisplay*>(this)->Clear(); } }
 namespace s00b2a8d0 { __forceinline void* __cdecl FUN_00b2a3b0(void* a, void* b, void* c) { typedef ::s00b29820::SgElement24 Element; return ::s00b29820::FUN_00b2a3b0(static_cast<Element*>(a), static_cast<Element*>(b), static_cast<Element*>(c)); } }
 struct il2c_R;

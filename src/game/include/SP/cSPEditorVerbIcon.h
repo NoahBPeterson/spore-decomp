@@ -20,6 +20,7 @@ namespace SP { class cSPEditorVerbIconData; }
 namespace SP {
 
 // dev size 0x15c -> retail size 0x15c (re-laid from the PDB, unverified in retail)
+// extra method void UpdateRollover(EA::UTFWin::IWindow *): out-of-line 0x005e4560 (retail; sets the rollover's texts from the icon data and centres it on the parent), byte-exact in src/game/SPEditors/SPEditorVerbIcon.cpp; called by the rollover messages there (0x005e49c0) and by 0x00e463d0 (_at_00e40000.cpp); the name is ours, the dev PDB has no such method
 #pragma pack(push, 4)
 class cSPEditorVerbIcon : public EA::UTFWin::IWinProc /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
  public:
@@ -166,6 +167,7 @@ class cSPEditorVerbIcon : public EA::UTFWin::IWinProc /* +0x0 */, public EA::Ref
   void EndCharge();                                                      // 0x005e2e50
   void EndFlashing();                                                    // 0x005e3180
   void Disappear();                                                      // 0x005e3d50
+  void UpdateRollover(EA::UTFWin::IWindow *);                            // 0x005e4560
   void InitializeSize();
   void SetCollectionID(EA::COM::IUnknown32 *);                           // dev only
   float GetAspectRatio();                                                // dev only

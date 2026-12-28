@@ -1,0 +1,12 @@
+{
+  "SP::cSPEditorVerbIcon": {
+    "evidence": "declaration only; layout is the PDB layout",
+    "extra_methods": [
+      {
+        "decl": "void UpdateRollover(EA::UTFWin::IWindow *)",
+        "va": "005e4560",
+        "evidence": "out-of-line 0x005e4560 (retail; sets the rollover's texts from the icon data and centres it on the parent), byte-exact in src/game/SPEditors/SPEditorVerbIcon.cpp; called by the rollover messages there (0x005e49c0) and by 0x00e463d0 (_at_00e40000.cpp); the name is ours, the dev PDB has no such method"
+      }
+    ]
+  }
+}

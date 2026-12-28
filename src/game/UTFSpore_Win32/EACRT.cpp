@@ -389,258 +389,177 @@ extern "C" uint64_t __cdecl StrtoU64Common16(const wchar_t* nptr, const wchar_t*
     return number;
 }
 
+extern "C" int __cdecl abs(int);
+#pragma intrinsic(abs)
+// Ends the text where the room ran out.
+static __forceinline char* CutOff(char* buffer, int pos)
+{
+    buffer[pos - 1 > 0 ? pos - 1 : 0] = '\0';
+    return 0;
+}
+
+// Writes a number as text with at most `precision` decimals, or in scientific form when `sci` is set and the number is
+// too large or too small for that.  Returns 0 when it does not fit.
 // @ 0x0092d730
 __declspec(noinline) char* __cdecl FUN_0092d730(double value, char* buffer, int size, int precision, char sci)
 {
-    int n = 0;
     int pos = 0;
-
-    if (size < 1)
+    int at = 0;
+    if (size <= 0)
         return 0;
     if (value == 0.0) {
         buffer[0] = '0';
         buffer[1] = '\0';
         return buffer;
     }
-    if (sci != 0) {
-        int exp = (int)iat_floor(log10(fabs(value)));
-        if (precision <= exp || exp < -4) {
-            int scale = 10;
-            int digits = 1;
-            if (exp > 9) {
-                do {
-                    scale *= 10;
-                    ++digits;
-                } while (scale <= exp);
-            }
-            double scaled = value * pow(10.0, (double)(-(exp)));
-            int r = (int)(size_t)FUN_0092d730(scaled, buffer, size - digits - 2,
-                                             precision - 1, 0);
-            if (r == 0)
+    if (sci) {
+        int exponent = (int)iat_floor(log10(fabs(value)));
+        if (exponent >= precision || exponent < -4) {
+            int count = 1;
+            for (int scale = 10; scale <= exponent; scale *= 10)
+                ++count;
+            if (!FUN_0092d730(value * pow(10.0, (double)-exponent), buffer, size - count - 2, precision - 1, 0))
                 return 0;
-            char* p = buffer;
-            while (*p)
-                ++p;
-            *p = 'e';
-            p[1] = (exp < 0 ? '-' : '+');
-            _ltoa((long)(exp < 0 ? -exp : exp), p + 2, 10);
+            char* p = buffer + strlen(buffer);
+            *p++ = 'e';
+            *p++ = exponent < 0 ? '-' : '+';
+            _ltoa(abs(exponent), p, 10);
             return buffer;
         }
     }
 
-    int decpt;
-    int signFlag;
-    char* digits = _fcvt(value, 0x40, &decpt, &signFlag);
-    if (signFlag != 0) {
-        if (size < 1) {
-            buffer[0] = '\0';
-            return 0;
-        }
-        buffer[0] = '-';
-        n = 1;
+    int point, sign;
+    char* digits = _fcvt(value, 64, &point, &sign);
+    if (sign) {
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = '-';
     }
-    bool overflow = false;
     if (fabs(value) < 1.0) {
-        if (size <= n)
-            overflow = true;
-        else {
-            buffer[n] = '0';
-            ++n;
-        }
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = '0';
     }
-    if (!overflow && 0 < decpt) {
-        do {
-            if (digits[pos] == '\0')
-                break;
-            if (size <= n) {
-                overflow = true;
-                break;
+    while (at < point && digits[at]) {
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = digits[at++];
+    }
+    if (digits[at]) {
+        int last = at;   // past the last digit that is not a zero
+        for (int k = at; digits[k]; ++k)
+            if (digits[k] != '0')
+                last = k + 1;
+        if (last > at && precision > 0) {
+            if (pos >= size)
+                return CutOff(buffer, pos);
+            buffer[pos++] = '.';
+            if (point < 0) {
+                int k = point;
+                do {
+                    if (pos >= size)
+                        return CutOff(buffer, pos);
+                    buffer[pos++] = '0';
+                } while (++k < 0);
             }
-            buffer[n] = digits[pos];
-            ++pos;
-            ++n;
-        } while (pos < decpt);
-    }
-    if (!overflow) {
-        char* p = digits + pos;
-        char cp = *p;
-        if (cp != '\0') {
-            int lastNonZero = pos;
-            do {
-                if (cp != '0')
-                    lastNonZero = (int)(p - digits) + 1;
-                cp = p[1];
-                ++p;
-            } while (cp != '\0');
-            if (pos < lastNonZero && 0 < precision) {
-                if (size <= n)
-                    overflow = true;
-                else {
-                    buffer[n] = '.';
-                    for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
-                        if (size <= n) {
-                            overflow = true;
-                            break;
-                        }
-                        buffer[n] = '0';
-                    }
-                    int cnt = 0;
-                    if (!overflow && 0 < precision) {
-                        do {
-                            if (lastNonZero <= pos || digits[pos] == '\0')
-                                break;
-                            if (size <= n) {
-                                unsigned int u = ((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1);
-                                buffer[u] = '\0';
-                                n = (int)u - 1;
-                                if (n < 1)
-                                    return 0;
-                                do {
-                                    if (buffer[n] != '0')
-                                        return 0;
-                                    buffer[n] = '\0';
-                                    n = n - 1;
-                                } while (0 < n);
-                                return 0;
-                            }
-                            buffer[n] = digits[pos];
-                            ++cnt;
-                            ++n;
-                            ++pos;
-                        } while (cnt < precision);
-                    }
+            for (int n = 0; n < precision && at < last && digits[at]; ++n) {
+                if (pos >= size) {
+                    int end = pos - 1 > 0 ? pos - 1 : 0;
+                    buffer[end] = '\0';
+                    for (--end; end > 0 && buffer[end] == '0'; --end)
+                        buffer[end] = '\0';
+                    return 0;
                 }
+                buffer[pos++] = digits[at++];
             }
         }
     }
-    if (!overflow && n < size) {
-        buffer[n] = '\0';
-        return buffer;
-    }
-    buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = '\0';
+    if (pos >= size)
+        return CutOff(buffer, pos);
+    buffer[pos] = '\0';
+    return buffer;
+}
+
+static __forceinline wchar_t* CutOff(wchar_t* buffer, int pos)
+{
+    buffer[pos - 1 > 0 ? pos - 1 : 0] = L'\0';
     return 0;
 }
 
+// The same for wide characters, without dropping trailing zeros when the room runs out.
 // @ 0x0092d9b0
 namespace  {
 wchar_t * FtoaEnglish16(double value, wchar_t * buffer, int size, int precision, bool sci)
 {
-    int n = 0;
     int pos = 0;
-
-    if (size < 1)
+    int at = 0;
+    if (size <= 0)
         return 0;
     if (value == 0.0) {
         buffer[0] = L'0';
-        buffer[1] = 0;
+        buffer[1] = L'\0';
         return buffer;
     }
-    if (sci != 0) {
-        int exp = (int)iat_floor(log10(fabs(value)));
-        if (precision <= exp || exp < -4) {
-            int scale = 10;
-            int digits = 1;
-            if (exp > 9) {
-                do {
-                    scale *= 10;
-                    ++digits;
-                } while (scale <= exp);
-            }
-            double scaled = value * pow(10.0, (double)(-(exp)));
-            int r = (int)(size_t)FtoaEnglish16(scaled, buffer, size - digits - 2,
-                                               precision - 1, 0);
-            if (r == 0)
+    if (sci) {
+        int exponent = (int)iat_floor(log10(fabs(value)));
+        if (exponent >= precision || exponent < -4) {
+            int count = 1;
+            for (int scale = 10; scale <= exponent; scale *= 10)
+                ++count;
+            if (!FtoaEnglish16(value * pow(10.0, (double)-exponent), buffer, size - count - 2, precision - 1, false))
                 return 0;
-            wchar_t* p = buffer;
-            while (*p)
-                ++p;
-            *p = L'e';
-            p[1] = (exp < 0 ? L'-' : L'+');
-            _ltow((long)(exp < 0 ? -exp : exp), p + 2, 10);
+            wchar_t* p = buffer + wcslen(buffer);
+            *p++ = L'e';
+            *p++ = exponent < 0 ? L'-' : L'+';
+            _ltow(abs(exponent), p, 10);
             return buffer;
         }
     }
 
-    int decpt;
-    int signFlag;
-    char* digits = _fcvt(value, 0x40, &decpt, &signFlag);
-    if (signFlag != 0) {
-        if (size < 1) {
-            buffer[0] = 0;
-            return 0;
-        }
-        buffer[0] = L'-';
-        n = 1;
+    int point, sign;
+    char* digits = _fcvt(value, 64, &point, &sign);
+    if (sign) {
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = L'-';
     }
-    bool overflow = false;
     if (fabs(value) < 1.0) {
-        if (size <= n)
-            overflow = true;
-        else {
-            buffer[n] = L'0';
-            ++n;
-        }
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = L'0';
     }
-    if (!overflow && 0 < decpt) {
-        do {
-            if (digits[pos] == '\0')
-                break;
-            if (size <= n) {
-                overflow = true;
-                break;
+    while (at < point && digits[at]) {
+        if (pos >= size)
+            return CutOff(buffer, pos);
+        buffer[pos++] = digits[at++];
+    }
+    if (digits[at]) {
+        int last = at;   // past the last digit that is not a zero
+        for (int k = at; digits[k]; ++k)
+            if (digits[k] != '0')
+                last = k + 1;
+        if (last > at && precision > 0) {
+            if (pos >= size)
+                return CutOff(buffer, pos);
+            buffer[pos++] = L'.';
+            if (point < 0) {
+                int k = point;
+                do {
+                    if (pos >= size)
+                        return CutOff(buffer, pos);
+                    buffer[pos++] = L'0';
+                } while (++k < 0);
             }
-            buffer[n] = (wchar_t)(unsigned char)digits[pos];
-            ++pos;
-            ++n;
-        } while (pos < decpt);
-    }
-    if (!overflow) {
-        char* p = digits + pos;
-        char cp = *p;
-        if (cp != '\0') {
-            int lastNonZero = pos;
-            do {
-                if (cp != '0')
-                    lastNonZero = (int)(p - digits) + 1;
-                cp = p[1];
-                ++p;
-            } while (cp != '\0');
-            if (pos < lastNonZero && 0 < precision) {
-                if (size <= n)
-                    overflow = true;
-                else {
-                    buffer[n] = L'.';
-                    for (; n = n + 1, decpt < 0; decpt = decpt + 1) {
-                        if (size <= n) {
-                            overflow = true;
-                            break;
-                        }
-                        buffer[n] = L'0';
-                    }
-                    int cnt = 0;
-                    if (!overflow && 0 < precision) {
-                        do {
-                            if (lastNonZero <= pos || digits[pos] == '\0')
-                                break;
-                            if (size <= n) {
-                                overflow = true;
-                                break;
-                            }
-                            buffer[n] = (wchar_t)(unsigned char)digits[pos];
-                            ++cnt;
-                            ++n;
-                            ++pos;
-                        } while (cnt < precision);
-                    }
-                }
+            for (int n = 0; n < precision && at < last && digits[at]; ++n) {
+                if (pos >= size)
+                    return CutOff(buffer, pos);
+                buffer[pos++] = digits[at++];
             }
         }
     }
-    if (!overflow && n < size) {
-        buffer[n] = 0;
-        return buffer;
-    }
-    buffer[((unsigned int)(n - 1) < 1) - 1 & (unsigned int)(n - 1)] = 0;
-    return 0;
+    if (pos >= size)
+        return CutOff(buffer, pos);
+    buffer[pos] = L'\0';
+    return buffer;
 }
 }  // namespace 

@@ -1347,7 +1347,7 @@ void Transform_Ctor(void* transform);                           // 0x00409930
 __forceinline void AssignTransformOps(void* transform, const void* src) { *(cSPTransform*)transform = *(const cSPTransform*)src; }   // 0x00537dc0
 struct Transform;
 struct SpatialObjS_s00b308f0 {
-    void func93F0(float* a, float* b);              // 0x00c893f0
+    void ScaleToFit(float* minSize, float* maxSize);  // 0x00c893f0
     void LocalToWorldTransform(Transform* out);     // 0x00c897e0
 };
 void LocalToWorldTransform(const void* self, void* out);        // 0x00c897e0
@@ -3128,7 +3128,7 @@ class cFlyLocoPrimaryBase {
 public:
     cFlyLocoPrimaryBase() {}
     virtual ~cFlyLocoPrimaryBase();
-    int mUnk04;                                    // +0x04  (left uninitialised by the ctor)
+    bool mbGoalChanged;                            // +0x04  (SP::cILocomotion; left uninitialised by the ctor)
 };
 }
 namespace Simulator {
@@ -3429,11 +3429,6 @@ void       __cdecl FUN_00b47520(void* p);                                       
 struct LocoSteerParams_s00cae280;
 void LocomotiveSteer_s00cae280(LocoSteerParams_s00cae280* params);   // 0x00cae280
 __forceinline void FUN_00cae280(NavObj* obj) { LocomotiveSteer_s00cae280((LocoSteerParams_s00cae280*)obj); }
-struct Sim34d0 {
-    char pad00[4];
-    char mb4;                                             // +0x04
-    void __thiscall FUN_00cb34d0(NavObj* obj);
-};
 // ---- items of slice s00cb2f70 end
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5800,6 +5795,7 @@ class cDrivingLocomotion : public cFlyLocoPrimaryBase, public RefCountVTemplateI
 public:
     cDrivingLocomotion() {}
     virtual void Update();
+    void Execute(NavObj* object);                        // 0x00cb34d0  slot 3, SP::cILocomotion::Execute(tPhysicsData&)
 };
 }
 
@@ -9024,7 +9020,7 @@ inline char CallC8a550_s00cab360(void* self, int t) {
     return ((char (__thiscall*)(void*, int))LoadModel)(self, t);
 }
 inline void CallC893f0_s00cab360(void* self, Vec3_s00cab360* a, Vec3_s00cab360* b) {
-    ((SpatialObjS_s00b308f0*)self)->func93F0((float*)a, (float*)b);
+    ((SpatialObjS_s00b308f0*)self)->ScaleToFit((float*)a, (float*)b);
 }
 struct cVehicleScaleView_s00cab360 { Vec3_s00cab360 GetModelScale(); };  // 0x00c9f650
 
@@ -12104,49 +12100,60 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
     p->mf68 = dist;
 }
 
-struct PathUnit : RwVector3 {
-    PathUnit() {}
-    PathUnit(float px, float py, float pz) { x = px; y = py; z = pz; }
-    PathUnit(const PathUnit& v) { x = v.x; y = v.y; z = v.z; }
-    PathUnit Normalized() const
+struct GroundPoint : RwVector3 {
+    GroundPoint() {}
+    GroundPoint(const RwVector3& v) { x = v.x; y = v.y; z = v.z; }
+    GroundPoint Normalized() const
     {
         const float inverse = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return PathUnit(x * inverse, y * inverse, z * inverse);
+        GroundPoint r;
+        r.x = x * inverse;
+        r.y = y * inverse;
+        r.z = z * inverse;
+        return r;
     }
-    RwVector3 operator*(float scale) const
+    GroundPoint operator*(float scale) const
     {
         RwVector3 r;
-        r.y = y * scale;
         r.x = x * scale;
+        r.y = y * scale;
         r.z = z * scale;
         return r;
     }
 };
-static __forceinline RwVector3 OnGround(SimWorld* world, RwVector3& v)
+// The point of the ground below or above a position.
+static __forceinline RwVector3 WayPointOnGround(SimWorld* world, const RwVector3& position)
 {
-    return static_cast<PathUnit&>(v).Normalized() * world->GetGroundRadius(&v.x);
+    return static_cast<const GroundPoint&>(position).Normalized() * world->GetGroundRadius((float*)&position.x);
+}
+static __forceinline GroundPoint GoalOnGround(SimWorld* world, const RwVector3& position)
+{
+    const float radius = world->GetGroundRadius((float*)&position.x);
+    const GroundPoint direction = static_cast<const GroundPoint&>(position).Normalized();
+    return direction * radius;
 }
 
 // @ 0x00cb34d0
-void Sim34d0::FUN_00cb34d0(NavObj* obj)
+void Simulator::cDrivingLocomotion::Execute(NavObj* object)
 {
-    void* loco = obj->mp14;
+    void* loco = object->mp14;
     SimWorld* world = loco ? (SimWorld*)((FnVp1i)((VObj*)loco)->vt[0xb8 / 4])(loco, 0x137e8e0) : 0;
     if (world->mB1c == 1 && ((char*)SP::PlanetModel())[0xf0] != 0)
         return;
-    if (mb4 != 0) {
-        PathSlot* slot = (PathSlot*)((Spatial*)obj->mp14)->GetContext();
+    if (mbGoalChanged) {
+        PathSlot* slot = (PathSlot*)((Spatial*)object->mp14)->GetContext();
         if (slot->mCount5c != 0) {
+            // Put the way points and the goal on the ground.
             PathSplineData* path = (PathSplineData*)slot;
             const int count = path->mpEnd - path->mpBegin;
             for (int i = 0; i < count; i++)
-                path->mpBegin[i].mPos = OnGround(world, path->mpBegin[i].mPos);
-            path->mCenter = OnGround(world, path->mCenter);
+                path->mpBegin[i].mPos = WayPointOnGround(world, path->mpBegin[i].mPos);
+            path->mCenter = GoalOnGround(world, path->mCenter);
         }
-        mb4 = 0;
+        mbGoalChanged = false;
     }
-    FUN_00cb2f70(obj);
-    FUN_00cae280(obj);
+    FUN_00cb2f70(object);
+    FUN_00cae280(object);
 }
 
 // @ 0x01352460
