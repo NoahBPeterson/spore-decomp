@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00628a80  90  frame: GetMouthPartIdx complete. retail builds the 0x40c stack as one buffer whose tail holds the query struct (`(esp+0x14).a` addressing off the buffer pointer, four dword stores from o

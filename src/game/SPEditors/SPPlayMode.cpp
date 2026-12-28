@@ -18,6 +18,8 @@ namespace SP { class cDirectPropertyList; }   // class key of sAppProperties
 #include "SP/cSPPlayModeSubModeAction.h"
 #include "cSPVector3.h"
 #include "SP/cAnimatingCreature.h"
+#include "nSPCreatureAnim/context_target.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
 #include "SP/cAppModeEditorBase.h"
 #include "SP/cCreatureCameraBase.h"
 #include "SP/cCreatureCameraDepends.h"
@@ -143,12 +145,19 @@ namespace SP {
 struct IEventInfo {
 };
 }
+namespace nSPCreatureAnim {
+inline context_target::context_target(unsigned long typeAndFlags, unsigned long query)
+    : TypeAndFlags(typeAndFlags), Query(query), Reserved(0)
+{
+}
+}
 namespace SP {
 struct ICreatureT {
     PV16 PV8 PV4 PV
-    virtual int QueryPart(char* buf, int n, int h, void* pQuery, int z);   // +0x74
+    virtual unsigned int CA_EvaluateContextTargetQueryWrapper(unsigned int*, unsigned int,
+        const nSPCreatureAnim::creature_static_data&, const nSPCreatureAnim::context_target&, unsigned int);   // +0x74
     char padC[0x17c - 4];
-    int* mp17c;                   // +0x17c
+    nSPCreatureAnim::creature_instance_data* mpInstance;                   // +0x17c
 };
 }
 namespace SP {
@@ -1113,19 +1122,15 @@ float cSPPlayMode_s0062_7d50::GetHeightOffset()
 namespace SP {
 int cSPPlayMode_s0062_7d50::GetMouthPartIdx()
 {
-    struct PartQuery { int a; int tag; int b; int c; };
     int outIndex = -1;
-    cCreatureManager* mgr = mpState->mpManager;
-    ICreatureT* creature = mgr->GetCreature(mpState->mCreatureId);
-    int* p = creature->mp17c;
-    PartQuery q;
-    q.a = 0;
-    q.tag = 0x74756f6d;
-    q.b = 0;
-    q.c = 0;
-    int buf[0xff];
-    if (creature->QueryPart((char*)buf, 0xff, *p, &q, 0))
-        outIndex = buf[0];
+    tEditorState* state = mpState;
+    cCreatureManager* mgr = state->mpManager;
+    ICreatureT* creature = mgr->GetCreature(state->mCreatureId);
+    nSPCreatureAnim::creature_instance_data* instance = creature->mpInstance;
+    unsigned parts[255];
+    const nSPCreatureAnim::context_target mouth(nSPCreatureAnim::context_target::TYPE_CAPS_QUERY, 0x74756f6d);
+    if (creature->CA_EvaluateContextTargetQueryWrapper(parts, 255, *instance->static_data.get(), mouth, 0))
+        outIndex = parts[0];
     return outIndex;
 }
 }  // namespace SP
