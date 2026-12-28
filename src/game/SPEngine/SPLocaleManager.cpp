@@ -307,6 +307,7 @@ public:
     virtual const wchar_t* FindMatchingLocale();                   // +0x1c
     virtual ILocaleEventSink* GetEventSink();                      // +0x20
 
+    __forceinline void ApplyLocaleName(const wchar_t* name) { mbInit = ApplyLocaleId(FixedString16(name)); }
     bool Init(void* pCommandLine, void* pUnknown);                 // 0x006964c0
     bool HasLocaleResources(const FixedString16& locale);          // 0x00696a60
     bool Load(const LocaleLoad::WStrBuf* locale, bool bFlag);      // 0x00696c80
@@ -870,12 +871,113 @@ LocaleManagerDtorView::LocaleManagerDtorView()
 {
 }
 
+// ---- cLocaleManager::Init
+extern "C" __declspec(noinline) void __cdecl GetLocaleInfoInt_s00881220(const wchar_t* a, const wchar_t* b);   // 0x00881220, adds a language and a country
+__declspec(noinline) bool __cdecl SetLocale_s00882b30(const eastl::FixedString16& locale, bool bSetCRTLocale, bool bForce);  // 0x00882b30
+extern "C" int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_t* pResult, unsigned resultCapacity,
+                                                     const eastl::FixedString16& locale);  // 0x00880910
+bool EA_Locale_Init_s00883730();                                   // 0x00883730
+void FUN_0067e070(unsigned int stringManager);                     // 0x0067e070, stores the global string manager
+bool ReadRegistryString(const wchar_t* path, eastl::basic_string<wchar_t>* value);  // 0x006aba80
+extern const eastl::FixedString16 kDefaultLocale;                  // 0x0152d97c, empty
+// A wide string that starts empty and frees its buffer.
+struct LocaleValue : eastl::basic_string<wchar_t> {
+    LocaleValue()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    ~LocaleValue()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+namespace SP { class cStringManager { public: cStringManager(); char mBody[0x2c]; }; }  // 0x006b6d10
+
 // @ 0x006964c0
 namespace SP {
 bool cLocaleManager::Init(void* pCommandLine, void* pUnknown)
 {
-    (void)pCommandLine;
-    (void)pUnknown;
+    EA::CommandLine* const commandLine = static_cast<EA::CommandLine*>(pCommandLine);
+    if (commandLine->FindSwitch(L"baseGame", false, 0, 0) != -1)
+        field9 = true;
+    fieldA = false;
+    if (commandLine->FindSwitch(L"devDirs", false, 0, 0) != -1)
+        fieldA = true;
+    if (commandLine->FindSwitch(L"shipDirs", false, 0, 0) != -1)
+        fieldA = false;
+
+    mpStringManager = new ("App/cStringManager", 0, 0, 0, 0) cStringManager();
+    FUN_0067e070((unsigned int)mpStringManager);
+    EA_Locale_Init_s00883730();
+
+    // Each language and country the game knows: names, days, months, number, date and money formats.
+    GetLocaleInfoInt_s00881220(L"en^English^English^Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday^Mon.,Tue.,Wed.,Thur.,Fri.,Sat.,Sun.^January,February,March,April,May,June,July,August,September,October,November,December^Jan.,Feb.,Mar.,Apr.,May,June,July,Aug.,Sept.,Oct.,Nov.,Dec.^0^%f %l^",
+        L"us^United States^United States^R^E^AM,PM^%h:%<02M:%<02S %<A^%#02m/%#02d/%02y^%>+m %<#d, %<y^$^,^.^%$%W%?p%?02F^%$-%W%?p%?02F^USA^840^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"en^English^English^Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday^Mon.,Tue.,Wed.,Thur.,Fri.,Sat.,Sun.^January,February,March,April,May,June,July,August,September,October,November,December^Jan.,Feb.,Mar.,Apr.,May,June,July,Aug.,Sept.,Oct.,Nov.,Dec.^0^%f %l^",
+        L"gb^United Kingdom^United Kingdom^L^E^^%02H:%02M:%<02S^%#02d/%#02m/%02y^%>#d %+m %<y^\x00a3^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^GBR^826^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"fr^French^Fran\x0e7ais^Lundi,Mardi,Mercredi,Jeudi,Vendredi,Samedi,Dimanche^Lun,Mar,Mer,Jeu,Ven,Sam,Dim^Janvier,Fvrier,Mars,Avril,Mai,Juin,Juillet,Aot,Septembre,Octobre,Novembre,Dcembre^Jan,Fv,Mar,Avr,Mai,Juin,Juil,Aot,Sept,Oct,Nov,Dc^0^%f %l^",
+        L"fr^France^France^R^M^^%#02H:%<#02M:%<#02S^%#02d/%>#02m/%>#04y^%#d %>m+ %>#04y^\x20ac^\x00a0^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^FRA^250^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"de-de^German^Deutsch^Montag,Dienstag,Mittwoch,Donnerstag,Freitag,Samstag,Sonntag^Mo,Di,Mi,Do,Fr,Sa,So^Januar,Februar,M\x00e4rz,April,Mag,Juni,Juli,August,September,Oktober,November,Dezember^Jan,Feb,Mrz,Apr,Mai,Jun,Jul,Aug,Sep,Okt,Nov,Dez^0^%f %l",
+        L"de^Germany^Deutschland^R^M^^%02H:%02M:%<02S^%#02d.%#02m.%02y^%>#d. %+m %<y^\x20ac^.^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^DEU^276^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"es-es^Spanish^Espa\x00f1ol^Lunes,Martes,Mi\x00e9rcoles,Jueves,Viernes,S\x00e1" L"bado,Domingo^L,M,M,J,V,S,D^Enero,Febrero,Marcha,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre^En,Feb,Mar,Abr,Mayo,Jun,Jul,Ag,Sep,Oct,Nov,Dic^0^%f %l^",
+        L"es^Spain^Espa\x0f1a^R^M^^%H:%<02M:%<02S^%#02d/%>#02m/%>#04y^%d\xa0de\x00a0%>m+\xa0de\x00a0%>#04y^\x20ac^.^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^ESP^724^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"it^Italian^Italiano^Luned\x00ec,Marted\x00ec,Mercoled\x00ec,Gioved\x00ec,Venerd\x00ec,Sabato,Domenica^Lun,Mar,Mer,Gio,Ven,Sab,Dom^Gennaio,Febbraio,Marzo,Aprile,Maggio, Giugno, Luglio, Agosto, Settembre, Ottobre, Novembre, Dicembre^Gen,Feb,Mar,Apr,Mag,Giu,Lug,Ago,Set,Ott,Nov,Dic^0^%f %l^",
+        L"it^Italy^Italia^R^M^^%H.%<02M.%<02S^%#02d/%>#02m/%>#02y^%#d %>m+ %>#04y^\x20ac^.^,^%$\x00a0%W%?p%?02F^-%$\x00a0%W%?p%?02F^ITA^380^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"pt-pt^Portuguese^Portugues^Segunda-feira,Tera-feira,Quarta-feira,Quinta-feira,Sexta-feira,Sbado,Domingo^Seg,Ter,Qua,Qui,Sex,Sob,Dom^Janeiro,Fevereiro,Maro,Abril,Maio,Junho,Julho,Agosto,Setembro,Outubro,Novembro,Dezembro^Jan,Feb,Maar,Apr,Mei,Jun,Jul,Aug,Sept,Okt,Nov,Dec^0^%f %l^",
+        L"pt^Portugal^Portugal^R^M^^%H:%<02M:%<02S^%#02d-%<#02m-%<#04y^%d\xa0de\x00a0%>m+\xa0de\x00a0%>#04y^\x20ac^.^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^PRT^620^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"el^Greek^Greek^\x0394\x03b5\x03c5\x03c4\x03ad\x03c1\x03b1,\x03a4\x03c1\x03af\x03c4\x03b7,\x03a4\x03b5\x03c4\x03ac\x03c1\x03c4\x03b7,\x03a0\x03ad\x03bc\x03c0\x03c4\x03b7,\x03a0\x03b1\x03c1\x03b1\x03c3\x03ba\x03b5\x03c5\x03ae,\x03a3\x03ac\x03b2\x03b2\x03b1\x03c4\x03bf,\x039a\x03c5\x03c1\x03b9\x03b1\x03ba\x03ae^\x0394\x03b5\x03c5,\x03a4\x03c1\x03b9,\x03a4\x03b5\x03c4,\x03a0\x03b5\x03bc,\x03a0\x03b1\x03c1,\x03a3\x03b1\x03b2,\x039a\x03c5\x03c1^\x0399\x03b1\x03bd\x03bf\x03c5\x03ac\x03c1\x03b9\x03bf\x03c2,\x03a6\x03b5\x03b2\x03c1\x03bf\x03c5\x03ac\x03c1\x03b9\x03bf\x03c2,\x039c\x03ac\x03c1\x03c4\x03b9\x03bf\x03c2,\x0391\x03c0\x03c1\x03af\x03bb\x03b9\x03bf\x03c2,\x039c\x03ac\x03b9\x03bf\x03c2,\x0399\x03bf\x03cd\x03bd\x03b9\x03bf\x03c2,\x0399\x03bf\x03cd\x03bb\x03b9\x03bf\x03c2,\x0391\x03cd\x03b3\x03bf\x03c5\x03c3\x03c4\x03bf\x03c2,\x03a3\x03b5\x03c0\x03c4\x03ad\x03bc\x03b2\x03c1\x03b9\x03bf\x03c2,\x039f\x03ba\x03c4\x03ce\x03b2\x03c1\x03b9\x03bf\x03c2,\x039d\x03bf\x03ad\x03bc\x03b2\x03c1\x03b9\x03bf\x03c2,\x0394\x03b5\x03ba\x03ad\x03bc\x03b2\x03c1\x03b9\x03bf\x03c2^\x0399\x03b1\x03bd,\x03a6\x03b5\x03b2,\x039c\x03b1\x03c1,\x0391\x03c0\x03c1,\x039c\x03b1\x03ca,\x0399\x03bf\x03c5\x03bd,\x0399\x03bf\x03c5\x03bb,\x0391\x03c5\x03b3,\x03a3\x03b5\x03c0,\x039f\x03ba\x03c4,\x039d\x03bf\x03b5,\x0394\x03b5\x03ba^\x0370^%f %l^",
+        L"gr^Greece^\x0395\x03bb\x03bb\x03ac\x03b4\x03b1^R^M^\x03c0\x03bc,\x03bc\x03bc^%h:%>02M:%>02S %>A^%#d/%>#m/%>#04y^%#d %>m+ %>#04y^\x20ac^.^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^GRC^300^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"pt-br^Portuguese^Portugues^Segunda-feira,Tera-feira,Quarta-feira,Quinta-feira,Sexta-feira,Sbado,Domingo^Seg,Ter,Qua,Qui,Sex,Sob,Dom^Janeiro,Fevereiro,Maro,Abril,Maio,Junho,Julho,Agosto,Setembro,Outubro,Novembro,Dezembro^Jan,Feb,Maar,Apr,Mei,Jun,Jul,Aug,Sept,Okt,Nov,Dec^0^%f %l^",
+        L"br^Brazil^Brasil^R^M^^%02H:%<02M:%<02S^%#02d/%<#02m/%<#02y^%#02d/%<#02m/%<#04y^R$^.^,^%$\x00a0%W%?p%?02F^-%$\x00a0%W%?p%?02F^BRA^076^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"nl^Dutch^Nederlands^Maandag,Dinsdag,Woensdag,Donderdag,Vrijdag,Zaterdag,Zondag^Ma,Di,Wo,Do,Vr,Za,Zo^Januari,Februari,Maart,April,Mei,Juni,Juli,Augustus,September,Oktober,November,December^Jan,Feb,Maar,Apr,Mei,Jun,Jul,Aug,Sept,Okt,Nov,Dec^0^%f %l^",
+        L"nl^Netherlands^Nederland^R^M^^%H:%<02M:%<02S^%#d-%>#m-%>#02y^%#d %>m+ %>#04y^\x20ac^.^,^%$\x00a0%W%?p%?02F^%$\x00a0%W%?p%?02F-^NLD^528^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"da^Danish^Dansk^Mandag,Tirsdag,Onsdag,Torsdag,Fredag,L\x00f8rdag,S\x00f8ndag^Man,Tir,Ons,Tor,Fre,L\x00f8r,S\x00f8n^januar,februar,marts,april,maj,juni,juli,august,september,oktober,november,december^jan,feb,mar,apr,maj,jun,jul,aug,sept,okt,nov,dec^0^%f %l^",
+        L"dk^Denmark^Danmark^R^M^^%#02H:%<#02M:%<#02S^%#02d-%>#02m-%>#02y^########^kr^\x00a0^,^%$\x00a0%W%?p%?02F^-%$\x00a0%W%?p%?02F^DNK^208^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"fi^Finnish^Suomi^Maanantai,Tiistai,Keskiviikko,Torstai,Perjantai,Lauantai,Sunnuntai^Ma,Ti,Ke,To,Pe,La,Su^tamikuu,helmikuu,maaliskuu,huhtikuu,toukokuu,keskuu,heinkuu,elokuu,syyskuu,lokakuu,marraskuu,joulukuu^En,Feb,Mar,Abr,Mayo,Jun,Jul,Ag,Sep,Oct,Nov,Dic^0^%f %l",
+        L"fi^Finland^Suomi^R^M^^%#H:%>#02M:%>#02S^%#d.%>#m.%>#04y^%#d.%>m+ta\x00a0%#04y^\x20ac^\x00a0^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^FIN^246^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"no^Norwegian^Norwegian^Mandag,Tirsdag,Onsdag,Torsdag,Fredag,L\x00f8rdag,S\x00f8ndag^mn,Tis,Ons,Tor,Fre,lr,sn^Januari,Februari,Mars,April,Maj,Juni,Juli,Augusti,September,Oktober,November,December^Jan,Feb,Mar,Apr,Mej,Jun,Jul,Aug,Sept,Okt,Nov,Dec^0",
+        L"no^Norway^Noreg^R^M^^%02H:%<02M:%<02S^%#02d.%>#02m.%>#04y^%#d. %>m+ %>#04y^kr^\x00a0^,^%$\x00a0%W%?p%?02F^%$\x00a0-%W%?p%?02F^NOR^578^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"sv^Swedish^Svensk^m\x00e5ndag,tisdag,onsdag,torsdag,fredag,l\x00f6rdag,s\x00f6ndag^mn,Tis,Ons,Tor,Fre,lr,sn^Januari,Februari,Mars,April,Maj,Juni,Juli,Augusti,September,Oktober,November,December^Jan,Feb,Mar,Apr,Mej,Jun,Jul,Aug,Sept,Okt,Nov,Dec^0^%f %l^",
+        L"se^Sweden^Sverige^R^M^^%02H:%<02M:%<02S^%04y-%<#02m-%<#02d^%d\x00a0%>m+\x00a0%>04y^kr^\x00a0^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^SWE^752^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"pl^Polish^Polish^Poniedzia\x0142" L"ek,Wtorek,\x015aroda,Czwartek,Pi\x0105tek,Sobota,Niedziela^Pn,Wt,\x015ar,Cz,Pt,So,N^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%f %l^",
+        L"pl^Poland^Polska^R^M^^%02H:%<02M:%<02S^%02y-%<#02m-%<#02d^%d\x00a0%>m+\x00a0%>#04y^\x0142^\x00a0^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^POL^616^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"cs^Czech^\x010d" L"ech^pond\x011bl\x00ed,\x00fater\x00fd,st\x0159" L"eda,\x010dtvrtek,p\x00e1tek,sobota,ned\x011ble^Po,\x00dat,St,\x010ct,P\x00e1,So,Ne^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%f %l^",
+        L"cz^Czech Republic^\x10cesk\x00e1 republika^R^M^^%#H:%<#02M:%<#02S^%#d.%>#m.%>#02y^%#d.\x00a0%>+m%>\x00a0#04y^\x00a4^\x00a0^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^CZE^203^%N%?p%?02F^%N%?p%?02F\x00a0%%");
+    GetLocaleInfoInt_s00881220(L"ru^Russian^Russian^\x041f\x043e\x043d\x0435\x0434\x0435\x043b\x044c\x043d\x0438\x043a,\x0412\x0442\x043e\x0440\x043d\x0438\x043a^\x0421\x0440\x0435\x0434\x0430,\x0427\x0435\x0442\x0432\x0435\x0440\x0433,\x041f\x044f\x0442\x043d\x0438\x0446\x0430^\x0421\x0443\x0431\x0431\x043e\x0442\x0430,\x0412\x043e\x0441\x043a\x0440\x0435\x0441\x0435\x043d\x044c\x0435^\x00cf\x00ed,\x00c4\x00f2,\x00d1\x00f0,\x00d7\x00f2,\x00cf\x00f2,\x00d1\x00e1,\x00c4\x00f1^0^%f %l",
+        L"ru^Russia^\x0420\x043e\x0441\x0441\x0438\x044f^R^M^^%H:%<02M:%<02S^%#02d.%>#02m.%>#04y^%d\x00a0%>m+\x00a0%>04y^\x0440.^\x00a0^,^%W%?p%?02F%$^-%W%?p%?02F%$^RUS^643^%N%?p%?02F ^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"hu^Hungarian^Magyarorsz\x00e1g^h\x00e9tf\x0151,kedd,szerda,cs\x00fct\x00f6rt\x00f6k,p\x00e9ntek,szombat,vas\x00e1rnap^H,K,Sze,Cs,P,Szo,V^janu\x00e1r,febru\x00e1r,m\x00e1rcius,\x00e1prilis,m\x00e1jus,j\x00fanius,j\x00falius,augusztus,szeptember,okt\xf3ber,november,december^jan.,febr.,m\x00e1rc.,\x00e1pr.,m\x00e1j.,j\x00fan.,j\x00fal.,aug.,szept.,okt.,nov.,dec.^0^%f %l^",
+        L"hu^Hungary^Magyarorszag^L^M^^%#H:%>#02M:%>#02S^%#y.%<#02m.%<#02d.^%#y. %<m+ %<#d.^Ft^^,^%W%?p%?02F\x00a0%$^-%W%?p%?02F\x00a0%$^HUN^348^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"ja^Japanese^Japanese^\x6708\x66dc\x65e5,\x706b\x66dc\x65e5,\x6c34\x66dc\x65e5,\x6728\x66dc\x65e5,\x91d1\x66dc\x65e5,\x571f\x66dc\x65e5,\x65e5\x66dc\x65e5^\x6708\x66dc\x65e5,\x706b\x66dc\x65e5,\x6c34\x66dc\x65e5,\x6728\x66dc\x65e5,\x91d1\x66dc\x65e5,\x571f\x66dc\x65e5,\x65e5\x66dc\x65e5^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%l %f^I",
+        L"jp^Japan^\x65e5\x672c^L^M^^%H:%<02M:%<02S^%#04y/%<#02m/%<#02d^%#04y\x5e74%<#m\x6708%<#d\x65e5^\x00a5^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^JPN^392^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"th^Thai^Thai^\x0e08\x0e31\x0e19\x0e17\x0e23\x0e4c,\x0e2d\x0e31\x0e07\x0e04\x0e32\x0e23,\x0e1e\x0e38\x0e18,\x0e1e\x0e24\x0e2b\x0e31\x0e2a\x0e1a\x0e14\x0e35,\x0e28\x0e38\x0e01\x0e23\x0e4c,\x0e40\x0e2a\x0e32\x0e23\x0e4c,\x0e2d\x0e32\x0e17\x0e34\x0e15\x0e22\x0e4c^\x0e2d\x0e32,\x0e08,\x0e2d,\x0e1e,\x0e1e\x0e24,\x0e28,\x0e2a^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^\x0e50^%f %l^",
+        L"th^Thailand^\x0e44\x0e17\x0e22^L^M^^%H:%<02M:%<02S^%#d/%>#m/%>04y^%d\x00a0%>m+\x00a0%>04y^\x0e3f^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^THA^764^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"ko^Korean^Korean^\xc6d4\xc694\xc77c,\xd654\xc694\xc77c,\xc218\xc694\xc77c,\xbaa9\xc694\xc77c,\xae08\xc694\xc77c,\xd1a0\xc694\xc77c,\xc77c\xc694\xc77c^\xc6d4\xc694\xc77c,\xd654\xc694\xc77c,\xc218\xc694\xc77c,\xbaa9\xc694\xc77c,\xae08\xc694\xc77c,\xd1a0\xc694\xc77c,\xc77c\xc694\xc77c^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%l %f^I",
+        L"kr^South Korea^\xc870\xc120 \xbbfc\xc8fc\xc8fc\xc758 \xc778\xbbfc \xacf5\xd654\xad6d^R^M^\xc624\xc804,\xc624\xd6c4^%A <%h:%<02M:%<02S^%#04y-%<#02m-%<#02d^%#04y\xb144 %<#m\xc6d4 %<#d\xc77c^\x20a9^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^KOR^410^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"zh-tw^Chinese^Chinese\x661f\x671f\x4e00,\x661f\x671f\x4e8c,\x661f\x671f\x4e09,\x661f\x671f\x56db,\x661f\x671f\x4e94,\x661f\x671f\x516d,\x661f\x671f\x5929^\x661f\x671f\x4e00,\x661f\x671f\x4e8c,\x661f\x671f\x4e09,\x661f\x671f\x56db,\x661f\x671f\x4e94,\x661f\x671f\x516d,\x661f\x671f\x5929^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%l%f^I",
+        L"tw^China Taiwan^\x53f0\x7063^R^M^\x4e0a\x5348,\x4e0b\x5348^%A\x00a0%<02h:%<02M:%<02S^%04y/%<#m/%<#d^%04y\x5e74%m\x6708%d\x65e5^NT$^,^.^%$%W%?p%?02F^-%$%W%?p%?02F^TWN^158^%N%?p%?02F^%N%?p%?02F%%");
+    GetLocaleInfoInt_s00881220(L"zh-cn^Chinese^Chinese\x661f\x671f\x4e00,\x661f\x671f\x4e8c,\x661f\x671f\x4e09,\x661f\x671f\x56db,\x661f\x671f\x4e94,\x661f\x671f\x516d,\x661f\x671f\x5929^\x661f\x671f\x4e00,\x661f\x671f\x4e8c,\x661f\x671f\x4e09,\x661f\x671f\x56db,\x661f\x671f\x4e94,\x661f\x671f\x516d,\x661f\x671f\x5929^January,February,March,April,May,June,July,August,September,October,November,December^Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sept,Oct,Nov,Dec^0^%lx00b7%f^I",
+        L"cn^China^\x4e2d\x56fd^R^M^\x4e0a\x5348,\x4e0b\x5348^%#H:%<#02M:%<#02S^%04y-%<#m-%<#d^%04y\x5e74%<#m\x6708%<#d\x65e5^\x00a5^,^.^%$\x00a0%W%?p%?02F^%$\x00a0-%W%?p%?02F^CHN^156^%N%?p%?02F^%N%?p%?02F%%");
+
+    LocaleValue value;
+    if (commandLine->FindSwitch(L"locale", false, &value, 0) != -1) {
+        ApplyLocaleName(value.c_str());
+    } else if (commandLine->FindSwitch(L"l", false, &value, 0) != -1) {
+        mbInit = SetFromMatch(reinterpret_cast<const eastl::WStr&>(value));
+    } else if (ReadRegistryString(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\Locale", &value)) {
+        ApplyLocaleName(value.c_str());
+    }
+    if (!mbInit && SetLocale_s00882b30(kDefaultLocale, false, false)) {
+        wchar_t locale[128];
+        if (GetLocaleInfoString_s00880910(2, 0, locale, 128, kDefaultLocale) != -1)
+            ApplyLocaleName(locale);
+    }
+    if (!mbInit) {
+        const FixedString16 id(L"en-gb");
+        mbInit = ApplyLocaleId(id);
+    }
     return mbInit;
 }
 
