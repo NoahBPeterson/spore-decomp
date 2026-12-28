@@ -4305,8 +4305,10 @@ void* IObj20::FUN_00f46b50() {
 
 } // namespace ns_f46560
 
+struct LocalInputState { void OnMouseWheel(float, float, float); };   // 0x00697b20, SPEngine/SmallFunctions.cpp
 namespace ns_f4ef20 {
 namespace SP {
+typedef void (::LocalInputState::*MouseMoveFn)(float x, float y, int button);
 
 float fabs_f(float v);      // 0x011e08c8
 struct cCtx { void Key(int code, int value); void Pointer(int code, float a, float b, int pressed); void Move(int pressed, float x, float y); };
@@ -4407,8 +4409,9 @@ float cGameCameraController::SampleCurveValue()
     return mParam374 + (mParam378 - mParam374) * x;
 }
 
+// inline: retail's callers do not rely on which registers it leaves alone.
 // @ 0x00f4f530
-void cChannel::Advance(float dt)
+inline void cChannel::Advance(float dt)
 {
     float d = mStart - mCur;
     if (d > 0.0f) {
@@ -4476,17 +4479,13 @@ char cGameCameraController::SetParams(int op, float a, float b, float c)
     return false;
 }
 
-struct LocalInputState { void OnMouseWheel(float x, float y, int button); };   // 0x00697b20
-// The camera channels as a caller in another file sees them: retail does not rely on what Advance leaves in the registers.
-struct SmoothedChannel { void Advance(float dt); };                                // 0x00f4f530
-
 // @ 0x00f4f7a0
 char cGameCameraController::OnPointer(float x, float y, int pressed)
 {
     mDragFlag318 = true;
     const float lastX = mBrushX348;
     const float lastY = mBrushY34c;
-    ((LocalInputState*)&mCtx31c)->OnMouseWheel(x, y, pressed);
+    (((::LocalInputState*)&mCtx31c)->*reinterpret_cast<MouseMoveFn>(&::LocalInputState::OnMouseWheel))(x, y, pressed);
     if (!mPressed319 && *((char*)this + (int)mpPtr380 - 0xa8)) {
         const float dx = mBrushX348 - lastX;
         const float dy = mBrushY34c - lastY;
@@ -4498,7 +4497,7 @@ char cGameCameraController::OnPointer(float x, float y, int pressed)
             mChanB.SetTween(mTween28c);
         } else if (!g_latchB1) {
             g_latchB1 = true;
-            ((SmoothedChannel*)&mChanB)->Advance(K_03f);
+            mChanB.Advance(K_03f);
         }
         if (fabs(pitch) > 0.0f) {
             g_latchB0 = false;
@@ -4506,7 +4505,7 @@ char cGameCameraController::OnPointer(float x, float y, int pressed)
             mChanA.SetTween(mTween290);
         } else if (!g_latchB0) {
             g_latchB0 = true;
-            ((SmoothedChannel*)&mChanA)->Advance(K_03f);
+            mChanA.Advance(K_03f);
         }
     }
     return pressed != 0;

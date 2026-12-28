@@ -894,7 +894,6 @@ namespace ufo_escort {
 extern const Vec3 kFormationAxisA;               // 0x0169fa18
 extern const Vec3 kFormationAxisB;               // 0x0169fa24
 struct cUFO { virtual int AddRef(); virtual int Release(); bool TestFlag(int flag); };   // 0x00c38990
-struct cSpaceGame { cUFO* GetPlayerUFO(); };     // 0x00a1ad60
 template <class T> struct AutoRef {
     T* mpObject;
     T* get() const { return mpObject; }
@@ -920,7 +919,7 @@ bool FUN_00dc0410(char* escort)
 {
     using namespace ufo_escort;
     cEscort* const self = (cEscort*)escort;
-    cUFO* const player = ((cSpaceGame*)SP::GetUFOSimulator())->GetPlayerUFO();
+    cUFO* const player = (cUFO*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
     if (player->TestFlag(1))
         return false;
     if (self->mTarget.get() != player) {
@@ -1119,7 +1118,7 @@ struct ToolUser {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void SetTarget(void* target);        // +0x50
 };
-struct cSpaceTool { double GetMaxRange(); };     // 0x0104be30
+typedef SP::cSPSpaceToolData_s0104_bcc0 cSpaceTool;
 struct cUFO {
     char pad_000[0x34];
     SpatialObject mSpatial;                      // +0x034
@@ -1127,9 +1126,8 @@ struct cUFO {
     ToolUser mToolUser;                          // +0x508
     char pad_50c[0x74c - 0x50c];
     bool mArrived;                               // +0x74c
-    GameTarget* GetTarget();                     // 0x00c38b80
-    cSpaceTool* GetTool();                       // 0x00c37720
-    void SetPlanetaryDestination(const cSPVector3& position);   // 0x00c3be70
+    GameTarget* GetTarget() { return (GameTarget*)((Behaviour_s00c3_8b80*)this)->GetService(); }
+    cSpaceTool* GetTool() { return (cSpaceTool*)((Sub_s00c3_7720*)this)->B7720(); }
 };
 __forceinline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 __forceinline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -1150,7 +1148,7 @@ bool FUN_00dc0980(char* ufo, void*, void*, void*, void*, Vec3* destination)
             if (self->mArrived) {
                 if (noun->GetNounID() != 0x114242e6 && !(kFlagellaTurnSpeed > Length(spatial->GetPosition() - *place))) {
                     *place = spatial->GetPosition();
-                    self->SetPlanetaryDestination(spatial->GetPosition());
+                    UfoData(self)->SetHeading(&spatial->GetPosition());
                     return true;
                 }
                 if (cSpaceTool* const tool = self->GetTool()) {

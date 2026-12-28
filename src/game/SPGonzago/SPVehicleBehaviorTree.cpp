@@ -7657,7 +7657,7 @@ struct cVehicleGroupOrder;
 struct cVehicle {
     virtual int AddRef();
     virtual int Release();
-    void SetOrder(cVehicleGroupOrder* order);   // 0x00ca0000
+    void SetOrder(cVehicleGroupOrder* order) { ((RemoveArg_s00ca_0000*)this)->Method((RefObj3*)order); }
     void SetGroupId(uint32_t id);               // 0x00c9ee20
 };
 struct SetNode;
