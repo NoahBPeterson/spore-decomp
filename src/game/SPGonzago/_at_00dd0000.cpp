@@ -717,17 +717,20 @@ struct KeyTree
 struct ResMgr { uint32_t pad[0x3c / 4]; KeyTree tree; };
 extern ResMgr* g_resMgr;                                               // [0x016a1344]
 uint g_nextKey;                                                 // [0x016a0c60]
+static unsigned char g_016a0b04;                                       // 0x016a0b04 the last planet had no model
+// @ 0x00dd91a0
+unsigned char FUN_00dd91a0() { return g_016a0b04; }
+// The models of a planet: the impostor manager makes them for a valid key; the rest have none.  File-local in the
+// original, which hands it a and b in edi and esi.
+// @ 0x00dd9130
 static __declspec(noinline) void SplitKey(const Key* k, Key* a, Key* b)
 {
-    if (PlanetImpostorManager()->IsValid(k))
-    {
-        Key kk = *k;
-        PlanetImpostorManager()->MakeVariants(kk, 0, 0, 0, 0, a, b);
-    }
-    else
-    {
-        a->a = 0; a->b = 0; a->c = 0;
-        b->a = 0; b->b = 0; b->c = 0;
+    if (PlanetImpostorManager()->IsValid(k)) {
+        PlanetImpostorManager()->MakeVariants(*k, 0, 0, 0, 0, a, b);
+    } else {
+        const Key none = { 0, 0, 0 };
+        *a = none;
+        *b = none;
     }
 }
 extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
@@ -1019,6 +1022,7 @@ struct Swarm_s00dd_be40 : PtrVec<Boid_s00dd_be40*>
     ModelTransform mTransform;                                         // +0x38 (parent of every element's model)
     ITimer*  mpTimer;                                                  // +0x70 (slot 0x24 takes the step + a flag)
     void     SpawnOne();                                               // 0x00ddbe40
+    void     SpawnPlanet(const Key& key);                              // 0x00ddbad0
     void     FUN_00ddb600(Boid_s00dd_be40* b);                                    // 0x00ddb600 (ret 4)
     void     FUN_00ddb760();                                           // 0x00ddb760
     void     FUN_00ddb790();                                           // 0x00ddb790
@@ -3675,6 +3679,87 @@ void Swarm_s00dd_be40::FUN_00ddb790()
         SwarmTimer_s00ddb790* p = (SwarmTimer_s00ddb790*)mpTimer;
         mpTimer = 0;
         p->Release();
+    }
+}
+
+struct OutKey3 { int a, b, c; };
+struct KeyNode;
+struct cGalaxyGameEntryImpl { OutKey3* FUN_00de56f0(OutKey3& out, KeyNode* key); };                 // 0x00de56f0, SPGalaxyGameEntry.cpp
+struct cRecordMap { void FUN_00de9dc0(const void* key); };                                  // 0x00de9dc0, SPGalaxyGameEntry.cpp
+struct GalaxyKeyVector {                                                                           // eastl::vector, never empty here
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    uint mAllocator[2];
+    GalaxyKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GalaxyKeyVector() { if (((uint*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+static __forceinline Vector3 MakeVector(float x, float y, float z)
+{
+    Vector3 v;
+    v.x = x; v.y = y; v.z = z;
+    return v;
+}
+static __forceinline Vector3 ScaledVector(const Vector3& v, float s) { return MakeVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline Quat AxisRotation(const Vector3& axis, float halfAngle)
+{
+    const Vector3 v = ScaledVector(axis, (float)sin(halfAngle));
+    return MakeQuat(v.x, v.y, v.z, (float)cos(halfAngle));
+}
+static float g_spawnDepth = -150.0f;                                                               // 0x015a2de8
+static float g_spawnScale = 7.0f;                                                                  // 0x015a2de4
+
+// Adds the element for one planet, or for the first known planet when the key is null.
+// @ 0x00ddbad0
+void Swarm_s00dd_be40::SpawnPlanet(const Key& key)
+{
+    g_016a0b04 = false;
+    Key wanted(key);
+    Key planet = { 0, 0, 0 };
+    if (wanted.a == 0) {
+        GalaxyKeyVector keys;
+        ((KeyCollector*)&g_resMgr->tree)->CollectKeys((KeyVector*)&keys);
+        planet = keys.mpBegin[0];
+    } else {
+        ((cRecordMap*)&g_resMgr->tree)->FUN_00de9dc0(&wanted);
+        OutKey3 found;
+        planet = *(const Key*)((cGalaxyGameEntryImpl*)&g_resMgr->tree)->FUN_00de56f0(found, (KeyNode*)&wanted);
+    }
+    Key kB = { 0, 0, 0 };
+    Key kA = { 0, 0, 0 };
+    SplitKey(&planet, &kA, &kB);
+    Resource* resA = mpMgr->Create(kA.a, kA.c, 0);
+    if (resA) {
+        resA->mRef++;
+        Boid_s00dd_be40* boid = (Boid_s00dd_be40*)new("Simulator", 0, 0, 0, 0) Boid();
+        boid->mResA = resA;
+        boid->mFC = 0;
+        Resource* resB = mpMgr->Create(kB.a, kB.c, 0);
+        boid->mResB = resB;
+        resB->mRef++;
+        ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
+        const float halfAngle = g_angle * 0.5f;
+        boid->mC8 = 0;
+        boid->mD5 = 0;
+        boid->mCC = 0;
+        boid->mpF8 = &gNames0c28;
+        boid->mAxis = g_v0ba4;
+        boid->mD6 = 0;
+        boid->mD7 = 0;
+        boid->mD0 = 0;
+        boid->mV18 = g_v0b0c;
+        boid->mV24 = g_v0b0c;
+        boid->mRot = AxisRotation(g_axis, halfAngle);
+        boid->mPos = MakeVector(0.0f, 0.0f, -600.0f);
+        boid->mStartPos = boid->mPos;
+        boid->mV30 = MakeVector(0.0f, 0.0f, g_spawnDepth);
+        boid->m98 = boid->mA8 = g_spawnScale;
+        boid->mDC = RandomRange(gNebulaPlanetMinAngularSpeed, gNebulaPlanetMaxAngularSpeed);
+        ((Behavior*)gNames0c28.mpBegin[0])->Start(boid);
+        ((SPVec4<Boid_s00dd_be40*>*)this)->push_back(boid);
+    } else {
+        ((FeedbackMap*)&g_resMgr->tree)->EraseUintKey((unsigned int const*)&planet);
+        g_016a0b04 = true;
     }
 }
 

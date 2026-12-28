@@ -5606,6 +5606,7 @@ struct cGameData_s00c1_4350 {
     virtual void* GetStream();                       // +0x20  (returns object whose +0x18 is the reader)
     PV8 PV8 PV2 PV2 PV2 PV2 PV4
     virtual uint32_t GetID();                        // +0x3c
+    bool ReadGameData(void* source);                 // 0x00c14aa0
 };
 struct cContentValidationSummarizer {
     PV2
@@ -12974,38 +12975,67 @@ void* GetGlobalNameList()
     return sList;
 }
 
+struct GO_00bc9ac0 { void Serialize_00bc9ac0(void* stream); };                              // 0x00bc9ac0
+#include "SPGonzago/NameGenerator.h"
+struct INameGenerator;
+extern "C" INameGenerator* NameGenerator() throw(...);                                      // 0x004010a0
+extern const wchar_t* gpDefaultTribeName;                                                   // 0x0151ac94
+// A creature as it is read from a saved game.
+namespace creature_read {
+struct RecordStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual EA::IO::IStream* GetStream(); };   // +0x18
+struct DatabaseStream { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual RecordStream* GetRecord(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual uint32_t GetVersion(); };   // +0x20, +0x3c
+struct WString {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    ~WString() { if (((char*)mpCapacity - (char*)mpBegin & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+    WString& operator=(const WString& s) { if (&s != this) ((eastl::basic_string<wchar_t>*)this)->assign(s.mpBegin, s.mpEnd); return *this; }
+    int compare(const wchar_t* p) const { return wcscmp(mpBegin, p); }
+};
+typedef WString (cSPNameGenerator_s005e_cf80::*GetNameFn)(unsigned int key);
+template <int N> struct BitSet {
+    uint32_t mWords[(N + 31) / 32];
+    BitSet& set(uint32_t i, bool value = true) { if (i < N) { if (value) mWords[i >> 5] |= 1u << (i & 31); else mWords[i >> 5] &= ~(1u << (i & 31)); } return *this; }
+};
+struct cCreature {
+    char pad000[0xbd]; bool mbFlag;              // +0xbd
+    char pad0be[0xb38 - 0xbe]; WString mName;    // +0xb38
+    char padb48[0xb4c - 0xb48]; GO_00bc9ac0* mpMemory;   // +0xb4c
+    char padb50[0xbec - 0xb50];
+    BitSet<88> mUnlocked, mSeen;                 // +0xbec, +0xbf8
+    char padc04[0xc10 - 0xc04];
+    uint64_t mOldUnlocked, mOldSeen;             // +0xc10, +0xc18
+};
+}  // namespace creature_read
+
 // @ 0x00c14aa0
-bool ReadGameData(cGameData_s00c1_4350* self, void* stream)
+bool cGameData_s00c1_4350::ReadGameData(void* source)
 {
-    // stream->vt[0x20]() then result->vt[0x18]() -> reader; read one int32.
-    void* a = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader = (*(EA::IO::IStream*(**)(void*))a)(a);
-    int32_t v0 = 0;
-    EA::IO::ReadInt32(reader, &v0, 1, 0);
-
-    bool ok;
-    if (!((M*)self)->FUN_00b18600(stream))
-        ok = false;
-    else if (!((M*)((char*)self + 0x34))->FUN_00cee440(stream))
-        ok = false;
-    else if (!((SP::cLocomotiveObject_s00c4_3c10*)((char*)self + 0xc0))->Read(*(SP::cIObjectDatabaseIStream*)stream))
-        ok = false;
-    else if (!((SP::cCombatant*)((char*)self + 0x5a8))->Read(*(SP::cIObjectDatabaseIStream*)stream))
-        ok = false;
-    else
-        ok = true;
-
-    void* b = (*(void*(**)(void*))stream)(stream);
-    EA::IO::IStream* reader2 = (*(EA::IO::IStream*(**)(void*))b)(b);
-    int32_t v1 = 0;
-    EA::IO::ReadInt32(reader2, &v1, 1, 0);
-    *(uint8_t*)((char*)self + 0xbd) = v1 != 0;
-
-    ((M*)*(void**)((char*)self + 0xb4c))->FUN_00bc9ac0(stream);
-    SP::cVarListSerializer ser(self, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
-    ok &= ((M*)&ser)->FUN_00693e10(stream);
-    uint32_t ver = self->GetID();
-    (void)ver;
+    using namespace creature_read;
+    creature_read::cCreature& creature = *(creature_read::cCreature*)this;
+    DatabaseStream* const stream = (DatabaseStream*)source;
+    int value;
+    EA::IO::IStream* const first = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(first, &value, 1, 0);
+    bool ok = ((M*)this)->FUN_00b18600(source) && ((M*)((char*)this + 0x34))->FUN_00cee440(source)
+        && ((SP::cLocomotiveObject_s00c4_3c10*)((char*)this + 0xc0))->Read(*(SP::cIObjectDatabaseIStream*)source)
+        && ((SP::cCombatant*)((char*)this + 0x5a8))->Read(*(SP::cIObjectDatabaseIStream*)source);
+    int flag;
+    EA::IO::IStream* const second = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(second, &flag, 1, 0);
+    creature.mbFlag = flag != 0;
+    creature.mpMemory->Serialize_00bc9ac0(source);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)g_1571798, 0x1a80d26);
+    ok &= serializer.Serialize(*(SP::cIObjectDatabaseIStream*)source);
+    if (stream->GetVersion() < 0x250001) {
+        for (int i = 0; i < 64; ++i) {
+            const uint64_t bit = (uint64_t)1 << i;
+            if (creature.mOldUnlocked & bit)
+                creature.mUnlocked.set(i);
+            if (creature.mOldSeen & bit)
+                creature.mSeen.set(i);
+        }
+    }
+    if (creature.mName.compare(gpDefaultTribeName) == 0)
+        creature.mName = (((cSPNameGenerator_s005e_cf80*)NameGenerator())->*reinterpret_cast<GetNameFn>(&cSPNameGenerator_s005e_cf80::GetName))(0x51aa76bb);
     return ok;
 }
 

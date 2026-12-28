@@ -6463,10 +6463,6 @@ struct cCivilization_s00b99070 {
 struct cCivModeStrategy_s00b99070 {
     Simulator::cCityDisplayStrategy* GetHandler();                        // 0x00cf7500
 };
-extern int gRandMax_s00b99070;                               // 0x01688884
-extern int gRandMin_s00b99070;                               // 0x01688888
-extern float gRadiusHi_s00b99070;                            // 0x0168887c
-extern float gRadiusLo_s00b99070;                            // 0x01688880
 struct IPropertyManager_s00b99070 {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
     virtual bool GetProperty(u32 a, u32 b, Ref** ppOut);     // +0x2c
@@ -6926,8 +6922,8 @@ __declspec(noinline) cCity_s00b99070* CreateCity(CityDesc_s00b99070* d)
     ((::City*)pCity)->F73d0(::FUN_00bef920(purpose), 0);
     ((::cCommunityEditor*)pCiv)->ReduceCitiesOnPlanet((::cCity_s00bf_4170*)pCity);
 
-    int variant = RandomInRange(gRandMin_s00b99070, gRandMax_s00b99070);
-    double v = RandomInRange(gRadiusLo_s00b99070, gRadiusHi_s00b99070);
+    int variant = RandomInRange(::DAT_01688888, ::DAT_01688884);
+    double v = RandomInRange(::DAT_01688880, ::DAT_0168887c);
     ((::cCity_s00be_7bf0*)pCity)->Setup(*(const ::cSPVector3*)&pos, (float)v, variant, 0, false, 0, 0, d->mField34, (const ::cSPQuaternion*)&rot, false);
 
     ::EA::AutoRefCount<Ref> pRef;
@@ -9730,12 +9726,6 @@ int DAT_016888f0;   // 0x016888f0
 }
 namespace mig_s00b922c0 {
 float g_PlanetGridScale;   // 0x0156c0ac
-}
-namespace mig_s00b99070 {
-float gRadiusHi_s00b99070;   // 0x0168887c
-float gRadiusLo_s00b99070;   // 0x01688880
-int gRandMax_s00b99070;   // 0x01688884
-int gRandMin_s00b99070;   // 0x01688888
 }
 
 // ---- globals owned by this file (all zero in the image; set at run time) ----

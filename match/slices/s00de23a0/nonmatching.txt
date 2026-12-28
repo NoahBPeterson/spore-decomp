@@ -1,2 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00de23a0 924 nonmatching: cUICalloutSequencer::Update; 1302 vs 1350 bytes. Full control flow reproduced (countdown + position event, fade/window scale loop, free-cam toggle, effect transform message, hint window tail); cl keeps the gUI/window bases in different registers and orders the transform-message stores differently. difftest WEAK (219 valid, 42.2% coverage); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast.
