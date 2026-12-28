@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00cca3d0   425  big switch on `*(this+0xb4c)+0x1d8`: every case body is reconstructed (the posse lookups, the SetPosseIcon/RemoveIcon calls through vtbl[0x94]/vtbl[0x80] and the color/scale arguments), but the original is 472 bytes and orders the case blocks and the shared tail differently; 425 vs 472 bytes. equiv: FAIL (5/40 valid inputs mismatch, first: execution)

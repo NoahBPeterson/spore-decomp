@@ -666,7 +666,8 @@ struct Behaviour_s00c3_8b80 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     float GetRadiusAt(unsigned int);  // 0x00b7ef70
 };
-Vec3* FUN_00dc00a0(Vec3*, unsigned int, void*);  // 0x00dc00a0
+struct TargetVector;
+TargetVector FUN_00dc00a0(unsigned int, void*);  // 0x00dc00a0, hands its result back by value
 
 // @ 0x00dc18e0
 namespace SP {
@@ -679,7 +680,7 @@ bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float
     return false;
 
   float local[3];
-  FUN_00dc00a0((Vec3*)local, p4, this);
+  ((Vec3* (__cdecl*)(Vec3*, unsigned int, void*))FUN_00dc00a0)((Vec3*)local, p4, this);
 
   HeldBody* body = static_cast<HeldBody*>(held);
   void* heldSub = &body->sub34;

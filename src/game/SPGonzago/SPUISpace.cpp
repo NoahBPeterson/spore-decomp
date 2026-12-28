@@ -10911,22 +10911,96 @@ __declspec(noinline) void cSPUISpace_s0106_da70::PushToolWindowId(uint32_t id)
     mToolWindowDeque.push_back(id);
 }
 
+extern "C" void* __fastcall cEmpireGetHomePlanet(void* self) throw(...);   // 0x00c31730
+int __cdecl FUN_00c028b0(int* profile, char b);                            // 0x00c028b0 the profile's skin level
+float GetSkinLevelValue(int level);                                        // 0x004d12a0
+struct ToolEmpireName {                                                    // eastl::wstring
+    const wchar_t* mpBegin;
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct ToolEmpireProfile {                                                 // SP::cSpeciesProfile, the numbers shown here
+    char  mPad000[0x56c];
+    float m56c;
+    char  mPad570[0x644 - 0x570];
+    float m644;
+    int   m648;
+    char  mPad64c[0x660 - 0x64c];
+    int   m660, m664, m668;
+};
+struct ToolListLocal : ToolListCopy {
+    ToolListLocal(const ToolListCopy& x) : ToolListCopy(x) {}
+    ~ToolListLocal() { ListFreeAnchor0((eastl::ListNode<void*>*)this); }
+    bool empty() const { return mNode.mpNext == &mNode; }
+};
+struct SpacePanels {
+    char mPad000[0x620];
+    VecMgr_s00e0_9c90 mPanels;                                             // +0x620, one layout per slot
+};
+
+// Fills a slot's panel with an empire: its home planet's species, that species' numbers and the empire's name.
 // @ 0x0106dd10
 __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106dd10(uint32_t index, uint32_t value)
 {
-    IWindow* pWindow;
-
-    if (mpLayout == 0)
+    typedef EA::UTFWin::IWindow Window;
+    ::cSPUILayout* const layout = (::cSPUILayout*)((SpacePanels*)this)->mPanels.At(index);
+    if (!layout)
+        return;
+    layout->SetVisibility(true);
+    void* const empire = (void*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(value);
+    if (!empire)
+        return;
+    ::cPlanetModel_s00b8_d190* const planet = (::cPlanetModel_s00b8_d190*)cEmpireGetHomePlanet(empire);
+    if (!planet)
         return;
 
-    pWindow = mpGlobalUI->FindWindowByID(value);
-    if (pWindow == 0)
+    EA::ResourceMan::Key icon = *(const EA::ResourceMan::Key*)planet->FUN_00b8e090();
+    icon.mType = 0x2f7d0004;
+    Window* window = (Window*)layout->FindWindowByID(0x771ea68, true);
+    if (!window)
         return;
+    ((char (__thiscall*)(void*, void*, void*))&FUN_0106b7e0)(this, window, &icon);   // 0x0106b7e0 does not use its `this`
+    window->Invalidate();
 
-    if (index == 0)
-        m23c = value;
-    else
-        mpIdsBegin[index] = value;
+    const ToolEmpireProfile* const profile =
+        (const ToolEmpireProfile*)((cSpeciesMgr*)::SP::GetSpeciesManagerInstance())->GetProfile(*(const Key*)planet->FUN_00b8e090());
+    wchar_t number[64];
+    Window* text = (Window*)layout->FindWindowByID(0x7ce1c3e, true);
+    EA::Locale::SetNumberString(profile->m660 + profile->m664 + profile->m668 + profile->m648, number, 64);
+    text->SetText(number);
+    text = (Window*)layout->FindWindowByID(0x76b8598, true);
+    EA::Locale::SetNumberString(SseRoundToInt(profile->m644), number, 64);
+    text->SetText(number);
+    text = (Window*)layout->FindWindowByID(0x797c930, true);
+    EA::Locale::SetNumberString(SseCeilToInt(profile->m56c + GetSkinLevelValue(FUN_00c028b0((int*)profile, true))), number, 64);
+    text->SetText(number);
+
+    window = (Window*)layout->FindWindowByID(0x447b980, true);
+    if (!window)
+        return;
+    window->SetFlag(1, true);
+    window->SetCommandId(index + 0x447b980);
+    window = (Window*)layout->FindWindowByID(0x447b968, true);
+    if (!window)
+        return;
+    window->SetFlag(1, true);
+    window->SetCommandId(index + 0x447b968);
+    window = (Window*)layout->FindWindowByID(index + 0x7edb1e8, true);
+    if (!window)
+        window = (Window*)layout->FindWindowByID(0x7edb1e8, true);
+    if (window)
+        window->SetText(((const ToolEmpireName&)((const ::SP::cCivData*)empire)->GetCities()).c_str());
+    window = (Window*)layout->FindWindowByID(0x7eb2ea0, true);
+    if (window)
+        window->SetFlag(1, false);
+
+    ToolListLocal tools(*(const ToolListCopy*)((UFO*)::SP::GetUFOSimulator())->GetToolListPtr());
+    const bool hasTools = !tools.empty();
+    window = (Window*)layout->FindWindowByID(0x447b968, true);
+    if (window)
+        window->SetFlag(2, hasTools);
+    window = (Window*)layout->FindWindowByID(0x447b980, true);
+    if (window)
+        window->SetFlag(2, hasTools);
 }
 
 struct CursorTableView {

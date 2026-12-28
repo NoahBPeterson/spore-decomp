@@ -341,7 +341,7 @@ struct PropList_s00c02600 {
 struct TriggerMgr_s00c02600 {
     int f_00ba3f90(uint32_t* key, CreatureBase_s00c02600* a, CreatureBase_s00c02600* b);
 };
-struct cPosseSimulator { void OnEvent(int type, int arg); };  // 0x00d52e90, SPGonzago/SPPosseSimulator.cpp
+struct cPosseSimulator { void OnEvent(uint64_t nStimulus); };  // 0x00d52e90, SPGonzago/SPPosseSimulator.cpp
 
 void*  f_00b3d320();                                 // 0xb3d320
 #include "cSPColorRGB.h"
@@ -898,7 +898,7 @@ uint32_t CreatureBase::FUN_00c03190(uint64_t flags, float c, int d, int e, int f
     CreatureBase_s00c02600& s = *(CreatureBase_s00c02600*)this;
     uint32_t r = s.f_00c0bf10((int)flags, (int)(flags >> 32), 0x2788b9, 0x40049000, c, 0x100000, 0, d, e, f, g);
     if (flags & 0x4001000070411ULL) {
-        ((cPosseSimulator*)PosseSim_Instance())->OnEvent((int)flags, (int)(flags >> 32));
+        ((cPosseSimulator*)PosseSim_Instance())->OnEvent(flags);
     }
     return r;
 }
@@ -1262,7 +1262,7 @@ int CreatureBase::func3C20(int param)
     unsigned u = (*(FnUInt_s)(*(char**)c + 0xc))(c);
     FUN_00c0bf10(0x10, 0, 0x2788b9, 0x40049000, g_1469e30, 0x100000, 0,
                  param, 0, u, 0);
-    ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x10, 0);
+    ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x10);
   }
   return param;
 }

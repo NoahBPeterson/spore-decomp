@@ -6436,44 +6436,39 @@ void Host::Fn2() {
     }
 }
 
+enum { kNumEffectRows = 7 };
+// Lets go of what a slot holds, for a call that fills it.
+static __forceinline RCObj** ReleaseAndGetSlot(RCObj*& rSlot)
+{
+    RCObj* pOldEffect = rSlot;
+    if (pOldEffect != 0) {
+        rSlot = 0;
+        pOldEffect->Release();
+    }
+    return &rSlot;
+}
+
 // @ 0x00b1dc60
+// Loads the effects of every play mode, makes the transition effect and puts the blocking window up.
 void PaintSystemHost::InitTransition()
 {
     IFat* pProperties = PropertyManager();
-    int nSlot = 14;
-    const uint32_t* pIds = gEffectRows[0].mIds;
-    while (pIds < gEffectRows[6].mIds + 4) {
-        const uint32_t nTag = pIds[-1];
-        const uint32_t* pId = pIds;
-        for (int i = 1; i <= 3; ++i, ++pId) {
-            const uint32_t nId = *pId;
-            if (nId != 0) {
-                RCObj*& rSlot = mEffects[nSlot + i - 15];
-                RCObj* pOldEffect = rSlot;
-                if (pOldEffect != 0) {
-                    rSlot = 0;
-                    pOldEffect->Release();
-                }
-                pProperties->s11(nId, nTag, &rSlot);
-            }
+    int row;
+    for (row = 0; row < kNumEffectRows; ++row) {
+        const uint32_t nTag = gEffectRows[row].mTag;
+        for (int i = 1; i <= 3; ++i) {
+            const uint32_t nId = gEffectRows[row].mIds[i - 1];
+            if (nId != 0)
+                pProperties->s11(nId, nTag, ReleaseAndGetSlot(mEffects[row * 3 + i - 1]));
         }
-        nSlot += 3;
-        pIds += 4;
     }
     if (IsWorldLayoutFlagSet(2)) {
+        // row goes on from the last one: the world's row has its own table, and the next three slots
         const uint32_t nTag = gWorldEffectRow.mTag;
-        const uint32_t* pWorldIds = gWorldEffectRow.mIds;
         for (int i = 1; i <= 3; ++i) {
-            const uint32_t nId = pWorldIds[i - 1];
-            if (nId != 0) {
-                RCObj*& rWorldSlot = mWorldEffects[i - 1];
-                RCObj* pOldEffect = rWorldSlot;
-                if (pOldEffect != 0) {
-                    rWorldSlot = 0;
-                    pOldEffect->Release();
-                }
-                pProperties->s11(nId, nTag, &rWorldSlot);
-            }
+            const uint32_t nId = (&gWorldEffectRow)[row - kNumEffectRows].mIds[i - 1];
+            if (nId != 0)
+                pProperties->s11(nId, nTag, ReleaseAndGetSlot(mEffects[row * 3 + i - 1]));
         }
     }
     IEffect* pNewEffect = (IEffect*)EffectsManagerPtr()->s19(0x05e5284a, kTransitionWorldName);
@@ -6499,9 +6494,9 @@ void PaintSystemHost::InitTransition()
                 pOldWin->Release();
         }
         float vPosition[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        mpBlockingWin->Face()->s24(vPosition);
-        mpBlockingWin->Face()->s31(1, 0);
-        pManager->s54(mpBlockingWin ? mpBlockingWin->Face() : 0);
+        mpBlockingWin->s24(vPosition);
+        mpBlockingWin->s31(1, 0);
+        pManager->s54(static_cast<WindowFace_s00b1d870*>(mpBlockingWin));
     }
 }
 

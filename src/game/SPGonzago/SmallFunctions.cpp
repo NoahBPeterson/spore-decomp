@@ -2652,6 +2652,10 @@ struct CSlot38_s00bf_c470 { char pad[0x80]; bool field; void DoC470(bool a0); };
 #pragma pack(pop)
 void CSlot38_s00bf_c470::DoC470(bool a0) { field = a0; }
 
+// @ 0x00bfc480
+struct cCombatantData_s0b40 { char pad[0x80]; bool mIsStealthed; bool IsStealthed(); };
+bool cCombatantData_s0b40::IsStealthed() { return mIsStealthed; }
+
 // @ 0x00bfc5e0
 #pragma pack(push, 1)
 struct S_s00bf_c5e0 { char pad[0x81]; bool field; void FUN_00bfc5e0(bool a0); };
