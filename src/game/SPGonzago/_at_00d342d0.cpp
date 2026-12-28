@@ -76,6 +76,7 @@ extern float sPickBoxMinAdventureDist;   // 0x01582bf4 (20.0)
 extern PickBounds sTribeToolPickBox; // 0x01582ce8 (-0.35,-0.7,-0.35)-(0.35,0.2,0.35)
 
 struct Loco_s00d2_0610 { int* GetVelocity(); };      // 0x00d20610
+struct cAutoObjectRef { void* FUN_00ad72e0(cAutoObjectRef* p); };   // 0x00ad72e0: takes a reference to p
 struct cPtrVec { void PushBack(void** ppValue); };   // 0x00afc470
 struct CB;
 extern "C" bool __fastcall FUN_00c0b7a0(CB* self);   // 0x00c0b7a0: mpTribe->mToolCount != 0
@@ -126,7 +127,7 @@ public:
 struct PickSpatialPtr {
     PickSpatial* mpObject;
     PickSpatialPtr(PickSpatial* p) : mpObject(p) { if (p) p->AddRef(); }
-    PickSpatialPtr(PickLocomotive* p);          // 0x00ad72e0 (out of line)
+    __forceinline PickSpatialPtr(PickLocomotive* p) { ((cAutoObjectRef*)this)->FUN_00ad72e0((cAutoObjectRef*)p); }
     ~PickSpatialPtr() { if (mpObject) mpObject->Release(); }
     PickSpatial* get() const { return mpObject; }
 };
