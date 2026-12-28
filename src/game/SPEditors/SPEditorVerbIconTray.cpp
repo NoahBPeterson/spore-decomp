@@ -58,6 +58,9 @@ class cVerbIconRollover {  // defined in SPEditors/SPVerbIconRollover.cpp
     char mData[0x78];
     cVerbIconRollover();                 // 0x006051d0
     explicit cVerbIconRollover(unsigned int layoutID);  // 0x00605220
+    void SetVisibility(unsigned int windowID, unsigned int visible);  // 0x006052c0
+    void FUN_006052f0();                 // 0x006052f0
+    void Layout();                       // 0x006053a0
 };
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
@@ -1175,12 +1178,7 @@ eastl::wstring cSPEditorVerbIconTray_s005e_5d40::GetTrayDescription()
 
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }          // 0x0067caa0
-struct Variant_s0082_8c30;
-class IRef;
-struct cEntryMap { bool Set(unsigned int id, const Variant_s0082_8c30* value, unsigned int count, IRef* ref); };   // 0x00828c30
-namespace EA {
-struct Variant_s0093_d740 { bool Construct(unsigned short type, unsigned short flags, const void* data, unsigned int size, unsigned int count); };   // 0x0093dd80
-}
+#include "SPEditors/VerbIconTrayCallees.h"
 // EA::Variant that refers to a string
 struct TrayText_005e6b40 {
   char mData[0x10];
@@ -1213,7 +1211,6 @@ struct TrayWindow_005e6b40 {                                  // a window or the
 struct TrayRollover_005e6b40 {                                // the rollover, by the slot and functions used here
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
   virtual void Update();                                      // +0x20
-  void FUN_006052f0();                                        // 0x006052f0
   void SetText(unsigned int id, const TrayText_005e6b40& text) { ((cEntryMap*)this)->Set(id, (const Variant_s0082_8c30*)&text, 1, 0); }
 };
 namespace SP {
@@ -1228,12 +1225,6 @@ struct TrayLevel_005e6b40 {                                   // the override da
   cPropertyList_s005e_5d40* GetProperties() const { return mpProperties; }
 };
 }
-
-// cVerbIconRollover's functions that this file's own view of the class leaves out
-struct TrayVisibility_005e6b40 {
-  void SetVisibility(unsigned int id, unsigned int visible);  // 0x006052c0
-  void Layout();                                              // 0x006053a0
-};
 
 static inline void SetLevelNumber_005e6b40(unsigned level) { *(unsigned*)(g_pTranslator + 0x58) = (unsigned)level; }
 
@@ -1266,14 +1257,14 @@ void cSPEditorVerbIconTray_s005e_6b40::DoMessage(IWindow_s005e_6b40* w)
   if (tray->mVerbTrayProperties->HasProperty(0x4acedf9))
     ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->SetText(0x331cc0f, TrayText_005e6b40(tray->GetTrayDescription()));
 
-  ((TrayVisibility_005e6b40*)((TrayRollover_005e6b40*)tray->mRollover.mpObject))->SetVisibility(0x4d97710, 0);
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->SetVisibility(0x4d97710, 0);
   ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->Update();
-  ((TrayVisibility_005e6b40*)((TrayRollover_005e6b40*)tray->mRollover.mpObject))->Layout();
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->Layout();
 
   const TrayArea_005e6b40& area = ((TrayWindow_005e6b40*)tray->mWinIcon.mpObject)->GetRealArea();
   const TrayPoint_005e6b40 position = ((TrayWindow_005e6b40*)tray->mWinIcon.mpObject)->GetParent()->LocalToGlobal(TrayPoint_005e6b40((area.right + area.left) * 0.5f, (area.bottom + area.top) * 0.5f));
   const TrayArea_005e6b40 screen = ((TrayWindow_005e6b40*)SP::WindowManager())->GetMainWindow()->GetArea();
-  ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->FUN_006052f0();
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->FUN_006052f0();
   ((cSPUIPropertyLayout*)((TrayRollover_005e6b40*)tray->mRollover.mpObject))->SetPositionAndOffset(position.x, position.y, (screen.right - screen.left) * 0.025f, (screen.bottom - screen.top) * (1.0f / 30.0f));
 }
 }  // namespace SP
