@@ -4,4 +4,3 @@
 010a39f0 0 havok-equivalent; equiv UNSUPPORTED: 0/400 valid inputs (register-ABI __forceinline hkAgentNnMachine helper)
 010a3a90 0 havok-equivalent; equiv FAIL: 5/43, atan2fApproximation arg ULP (x87 vs folded constant)
 010a3c40 0 havok-equivalent; equiv FAIL: memory pool divergence (loop body/scale shape)
-010a3c90 0 havok-equivalent; equiv FAIL: 5/5, ours faults at 010a7767 (hkSetInvMassBuildJacobian scratch sizing)
