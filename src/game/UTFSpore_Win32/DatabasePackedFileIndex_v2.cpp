@@ -144,12 +144,21 @@ struct FreeRangeSet {
     FreeRangeInsertResult DoInsertValue(const FreeRange& value, FreeRangeUniqueTag);                         // 0x006bf2c0
     FreeRangeIterator DoInsertValue(FreeRangeIterator position, const FreeRange& value, FreeRangeUniqueTag); // 0x006bf8f0
 
-    // folded by the linker with the lower_bound of another tree with 64-bit keys
-    __forceinline FreeRangeIterator lower_bound(const FreeRange& value)                                      // 0x00a057f0
+    // Out of line in retail, which folded it with the lower_bound of another tree with 64-bit keys.  Its body has to be
+    // visible: only then does the compiler know that the address of the result does not escape.
+    __declspec(noinline) FreeRangeIterator lower_bound(const FreeRange& value)                                // 0x00a057f0
     {
-        FreeRangeIterator result;
-        ((RBTreeHead*)this)->FindRaw((void**)&result, (unsigned int*)&value);
-        return result;
+        FreeRangeNode* pCurrent = (FreeRangeNode*)mAnchor.mpNodeParent;
+        FreeRangeNodeBase* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!mCompare(pCurrent->mValue, value)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (FreeRangeNode*)pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = (FreeRangeNode*)pCurrent->mpNodeRight;
+            }
+        }
+        return FreeRangeIterator((FreeRangeNode*)pRangeEnd);
     }
     __forceinline FreeRangeIterator eraseInline(FreeRangeIterator position)
     {
@@ -1199,7 +1208,8 @@ uint64 HoleTable::Allocate(uint64 size)
 void HoleTable::Free(uint64 position, uint64 size)
 {
     HoleTableView& table = (HoleTableView&)*this;
-    FreeRange range(position, size);
+    FreeRange freed(position, size);
+    FreeRange& range = freed;      // through a reference: the range stays in memory, as in retail
     FreeRangeIterator it = table.mHoles.lower_bound(range);
     if (it != table.mHoles.begin()) {
         FreeRangeIterator previous(it);

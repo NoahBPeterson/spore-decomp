@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a2b3e0  930  FactoryVoiceTemplate::ReadResource: complete gauntlet parser (ReadLine/atol/tokenizer/vtable-interning loops + SEH); retail field offsets and vtable slots reconstructed, PDB layout not used; difftest WEAK (207 valid, 4.4% cov, no mismatch)

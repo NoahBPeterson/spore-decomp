@@ -211,106 +211,100 @@ void glyph_CloseContour(GlyphClass* g)
 void Add_GlyphClass(GlyphClass** dstp, GlyphClass* src, uint32 flags, int32 px, int32 py)
 {
     GlyphClass* d = *dstp;
+    int32 i, j;
+
     if (d == 0) {
         if (flags & 2) {
+            int32 dx = px, dy = py;
             if (flags & 4) {
-                px = (px + 0x20) & ~0x3f;
-                py = (py + 0x20) & ~0x3f;
+                dx = (dx + 0x20) & ~0x3f;
+                dy = (dy + 0x20) & ~0x3f;
             }
-            if (px != 0 || py != 0) {
+            if (dx != 0 || dy != 0) {
                 int32 n = (int16)src->pointCount;
-                for (int32 i = 0; i < n; i++) {
-                    src->x32[i] = src->x32[i] + px;
-                    src->y32[i] = src->y32[i] + py;
+                for (i = 0; i < n; i++) {
+                    src->x32[i] += dx;
+                    src->y32[i] += dy;
                 }
             }
         }
         *dstp = src;
-        return;
-    }
+    } else {
+        int32 totalPoints = (int16)d->pointCount + (int16)src->pointCount;
+        int32 totalContours = (int16)d->contourCount + (int16)src->contourCount;
+        int32 n = totalPoints + 4;
 
-    int32 oldPoints = (int16)d->pointCount;
-    int32 oldContours = (int16)d->contourCount;
-    int32 totalPoints = (int16)src->pointCount + oldPoints;
-    int32 totalContours = (int16)src->contourCount + oldContours;
-    int32 n = totalPoints + 4;
+        int32* nx = (int32*)tsi_AllocMem(d->mem, n * 13);
+        int32* ny = nx + n;
+        int16* nxs = (int16*)(ny + n);
+        int16* nys = nxs + n;
+        uint8* nfl = (uint8*)(nys + n);
 
-    uint8* base = (uint8*)tsi_AllocMem(d->mem, n * 0xd);
-    int32* nx = (int32*)base;
-    int32* ny = (int32*)(base + n * 4);
-    int16* nxs = (int16*)(base + n * 8);
-    int16* nys = (int16*)(base + n * 10);
-    uint8* nfl = (uint8*)(base + n * 12);
+        uint16* nc = (uint16*)tsi_AllocMem(d->mem, totalContours * 4);
+        uint16* nce = nc + totalContours;
 
-    uint16* nc = (uint16*)tsi_AllocMem(d->mem, totalContours * 4);
-    uint16* nce = nc + totalContours;
+        d->pointCapacity = (int16)totalPoints;
+        d->contourCapacity = (uint16)totalContours;
 
-    d->pointCapacity = (int32)(int16)totalPoints;
-    d->contourCapacity = (uint16)totalContours;
-
-    for (int32 i = 0; i < (int16)d->pointCount; i++) {
-        nx[i] = d->x32[i];
-        ny[i] = d->y32[i];
-        nfl[i] = d->flags[i];
-    }
-    if ((flags & 0x200) == 0) {
-        nx[totalPoints] = d->x32[oldPoints];
-        ny[totalPoints] = d->y32[oldPoints];
-        nx[totalPoints + 1] = d->x32[oldPoints + 1];
-        ny[totalPoints + 1] = d->y32[oldPoints + 1];
-    }
-
-    int32 ox, oy;
-    if ((flags & 2) == 0) {
-        ox = d->x32[px] - src->x32[py];
-        oy = d->y32[px] - src->y32[py];
-    }
-    else {
-        ox = px;
-        oy = py;
-        if (flags & 4) {
-            ox = (px + 0x20) & ~0x3f;
-            oy = (py + 0x20) & ~0x3f;
+        for (i = 0; i < (int16)d->pointCount; i++) {
+            nx[i] = d->x32[i];
+            ny[i] = d->y32[i];
+            nfl[i] = d->flags[i];
         }
-    }
+        if ((flags & 0x200) == 0) {
+            nx[totalPoints] = d->x32[(int16)d->pointCount];
+            ny[totalPoints] = d->y32[(int16)d->pointCount];
+            nx[totalPoints + 1] = d->x32[(int16)d->pointCount + 1];
+            ny[totalPoints + 1] = d->y32[(int16)d->pointCount + 1];
+        }
 
-    int32 si = 0;
-    for (int32 i = (int16)d->pointCount; i < totalPoints; i++) {
-        nx[i] = src->x32[si] + ox;
-        ny[i] = src->y32[si] + oy;
-        nfl[i] = src->flags[si];
-        si++;
-    }
+        int32 ox, oy;
+        if (flags & 2) {
+            ox = px;
+            oy = py;
+            if (flags & 4) {
+                ox = (ox + 0x20) & ~0x3f;
+                oy = (oy + 0x20) & ~0x3f;
+            }
+        } else {
+            ox = d->x32[px] - src->x32[py];
+            oy = d->y32[px] - src->y32[py];
+        }
 
-    for (int32 i = 0; i < (int16)d->contourCount; i++) {
-        nc[i] = d->contourStarts[i];
-        nce[i] = d->contourEnds[i];
-    }
-    int32 extra = totalContours - (int16)d->contourCount;
-    int32 ci = 0;
-    for (; extra != 0; extra--) {
-        nc[(int16)d->contourCount + ci] = src->contourStarts[ci] + oldPoints;
-        nce[(int16)d->contourCount + ci] = src->contourEnds[ci] + oldPoints;
-        ci++;
-    }
+        for (i = (int16)d->pointCount, j = 0; i < totalPoints; i++, j++) {
+            nx[i] = src->x32[j] + ox;
+            ny[i] = src->y32[j] + oy;
+            nfl[i] = src->flags[j];
+        }
 
-    if (d->x32 == d->mem->defX)
-        d->mem->ownX = 1;
-    else
-        tsi_DeAllocMem(d->mem, d->x32);
-    if (d->contourStarts != (uint16*)((uint8*)d + 0x14))
-        tsi_DeAllocMem(d->mem, d->contourStarts);
+        for (i = 0; i < (int16)d->contourCount; i++) {
+            nc[i] = d->contourStarts[i];
+            nce[i] = d->contourEnds[i];
+        }
+        for (i = (int16)d->contourCount, j = 0; i < totalContours; i++, j++) {
+            nc[i] = (uint16)(src->contourStarts[j] + d->pointCount);
+            nce[i] = (uint16)(src->contourEnds[j] + d->pointCount);
+        }
 
-    d->x32 = nx;
-    d->y32 = ny;
-    d->xs = nxs;
-    d->ys = nys;
-    d->flags = nfl;
-    d->contourStarts = nc;
-    d->contourEnds = nce;
-    d->field34 = src->field34;
-    d->pointCount = (uint16)totalPoints;
-    d->contourCount = (uint16)totalContours;
+        d->pointCount = (uint16)totalPoints;
+        d->contourCount = (uint16)totalContours;
+
+        if (d->x32 == d->mem->defX)
+            d->mem->ownX = 1;
+        else
+            tsi_DeAllocMem(d->mem, d->x32);
+        if (d->contourStarts != (uint16*)((uint8*)d + 0x14))
+            tsi_DeAllocMem(d->mem, d->contourStarts);
+
+        d->x32 = nx;
+        d->y32 = ny;
+        d->xs = nxs;
+        d->ys = nys;
+        d->flags = nfl;
+        d->contourStarts = nc;
+        d->contourEnds = nce;
+        d->field34 = src->field34;
+    }
 }
 
 // @ 0x008b0230

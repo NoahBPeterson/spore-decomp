@@ -14,6 +14,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include <math.h>
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
+#include "SP/PickVector.h"
 #define STANDIN_EDITORBLOCK_00449420
 #include "SPGonzago/StandInCallees.h"
 #include <intrin.h>
@@ -1065,12 +1066,6 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
 eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
 {  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
 
-// @ 0x005ab220
-__declspec(noinline) void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
-{
-  ((cCellPinning*)this)->CalculateInflatedMesh();
-}
-
 namespace SP { struct cSPEditorBlock_s004541f0; }
 namespace eastl {
 class BlockVector {
@@ -1080,6 +1075,142 @@ class BlockVector {
   EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);   // 0x00454280
 };
 }
+
+struct cRefCounted;
+struct RefPtrVec { void DoInsertValue(cRefCounted** position, cRefCounted** value); };   // 0x00454ee0
+struct PickVec;
+void* PickBlocks(PickVec* blocks, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, int hitPosition, int hitNormal, int hitIndex, bool* hitModel, int* pickState);   // 0x004a4840
+struct Matrix3;
+extern "C" rw::math::fpu::Matrix33Template<float, 0>* __cdecl Matrix3_Transposed(rw::math::fpu::Matrix33Template<float, 0>* out, const Matrix3* m) throw(...);   // 0x0041ded0
+extern cSPVector3 kVectorZero;   // 0x015e8814
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& v) { x = v.x; y = v.y; z = v.z; return *this; }
+
+namespace PinningMath {
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix;
+// a matrix copied by the out-of-line Assign
+struct MatrixCopy : Matrix { __forceinline MatrixCopy(const Matrix& m) { Assign(m); } };
+
+__forceinline Vector3 Subtract(const Vector3& a, const Vector3& b)
+{
+  Vector3 r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  r.z = a.z - b.z;
+  return r;
+}
+__forceinline Vector3 Add(const Vector3& a, const Vector3& b)
+{
+  Vector3 r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+__forceinline Vector3 Scale(float s, const Vector3& v)
+{
+  Vector3 r;
+  r.x = s * v.x;
+  r.y = s * v.y;
+  r.z = s * v.z;
+  return r;
+}
+__forceinline cSPVector3 Rotate(Vector3 v, const Matrix& m)
+{
+  cSPVector3 r;
+  r.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+  r.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+  r.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+  return r;
+}
+// from the world into the space of an orientation
+__forceinline Vector3 RotateInto(cSPVector3 v, const Matrix& orientation)
+{
+  MatrixCopy copy(orientation);
+  Matrix transposed;
+  return Rotate(v, *Matrix3_Transposed(&transposed, (const Matrix3*)&copy));
+}
+// the plane through a point: a x + b y + c z + d = 0
+struct Plane {
+  float a, b, c, d;
+  __forceinline Plane(const Vector3& normal, const Vector3& point)
+  {
+    a = normal.x;
+    b = normal.y;
+    c = normal.z;
+    d = -a * point.x + -b * point.y + -c * point.z;
+  }
+  __forceinline float Slope(const Vector3& v) const { return a * v.x + b * v.y + c * v.z; }
+  __forceinline float Distance(const Vector3& p) const { return a * p.x + b * p.y + c * p.z + d; }
+};
+__forceinline bool IntersectRay(const Plane& plane, const Vector3& origin, const Vector3& dir, cSPVector3& hit)
+{
+  const float slope = plane.Slope(dir);
+  if (slope != 0.0f) {
+    const float t = -(plane.Distance(origin) / slope);
+    if (t >= 0.0f) {
+      hit = Add(Scale(t, dir), origin);
+      return true;
+    }
+  }
+  return false;
+}
+}
+
+namespace SP {
+struct PinningApp {   // SP::cIApp as far as the main viewer, slot 22
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+  virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+  virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+  virtual cViewer* MainViewer();
+};
+class cIApp;
+cIApp* App();   // 0x0067dd10
+}
+// the blocks a pick leaves out
+struct IgnoredBlocks : eastl::BlockVector {
+  EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpBegin;
+  EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpEnd;
+  EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpCapacity;
+  int mAllocator[2];
+  __forceinline IgnoredBlocks() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>& block)
+  {
+    if (mpEnd < mpCapacity)
+      *mpEnd++ = block;
+    else
+      ((RefPtrVec*)this)->DoInsertValue((cRefCounted**)mpEnd, (cRefCounted**)&block);
+  }
+};
+// @ 0x005ab220
+void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float x, float y)
+{
+  using namespace PinningMath;
+  cSPVector3 hit, inPlane;
+  cSPVector3 offset(kVectorZero);
+  IgnoredBlocks ignore;
+  ignore.push_back(mBlock);
+  cSPVector3 origin, dir;
+  bool hitModel = false;
+  ((PinningApp*)App())->MainViewer()->GetWorldRayFromScreenCoords(x, y, &origin, &dir);
+  cSPVector3 hitPosition, hitNormal;
+  int hitIndex;
+  if (PickBlocks((PickVec*)&ignore, origin, dir, (int)&hitPosition, (int)&hitNormal, (int)&hitIndex, &hitModel, 0)) {
+    offset = Subtract(mBlock.mpObject->mPosition, hitPosition);
+    cSPVector3 fromHit(offset);
+    mMouseOffset = offset;
+    offset = RotateInto(fromHit, (const Matrix&)mBlock.mpObject->mOrientation);
+  }
+  // the part moves in the plane z = -0.1
+  cSPVector3 up(0.0f, 0.0f, 1.0f);
+  if (IntersectRay(Plane(up, cSPVector3(kVectorZero.x, kVectorZero.y, -0.1f)), origin, dir, hit)) {
+    inPlane = cSPVector3(mBlock.mpObject->mPosition.x - hit.x, mBlock.mpObject->mPosition.y - hit.y, 0.0f);
+    offset = RotateInto(inPlane, (const Matrix&)mBlock.mpObject->mOrientation);
+    mMouseOffset = offset;
+  }
+  ((cCellPinning*)this)->CalculateInflatedMesh();
+}
+
 struct cSPEditorBlock_s004a_7c30;
 struct RefObj_s004a_7c30;
 struct SocketUintVector;

@@ -176,7 +176,7 @@ namespace EA {
 namespace Random {
 class RandomMersenneTwister_s0093_6090 {
 public:
-    uint32_t Reload();                          // 0x00936110 (eax = mState[0] on return)
+    void Reload();                              // 0x00936110
     void InitState(uint32_t seed);              // 0x009361F0
     uint32_t Generate();                        // 0x00936250
     uint32_t GenerateUInt32(uint32_t max);      // 0x009362B0
@@ -1156,28 +1156,36 @@ void RandomBytes(unsigned char* buf, unsigned n)
         buf[i] = (unsigned char)(t >> ((i & 7) * 8));
 }
 
+// The two state words u and v mixed as MT19937 does it: the top bit of u, the rest of v.
+static inline uint32_t MixBits(uint32_t u, uint32_t v)
+{
+    return (u & 0x80000000) | (v & 0x7fffffff);
+}
+
+static inline uint32_t Twist(uint32_t u, uint32_t v)
+{
+    return (MixBits(u, v) >> 1) ^ ((v & 1) ? 0x9908b0df : 0);
+}
+
 // @ 0x00936110
 namespace EA { namespace Random {
-uint32_t RandomMersenneTwister_s0093_6090::Reload()
+void RandomMersenneTwister_s0093_6090::Reload()
 {
-    uint32_t* p = mState;
-    for (int i = 0; i < 227; i++) {
-        uint32_t y = (p[i] & 0x80000000) | (p[i + 1] & 0x7fffffff);
-        p[i] = p[i + 397] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
-    }
-    for (int i = 227; i < 623; i++) {
-        uint32_t y = (p[i] & 0x80000000) | (p[i + 1] & 0x7fffffff);
-        p[i] = p[i - 227] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
-    }
-    uint32_t y = (p[623] & 0x80000000) | (p[0] & 0x7fffffff);
-    p[623] = p[396] ^ (y >> 1) ^ (-(int32_t)(y & 1) & 0x9908b0df);
+    uint32_t* p0 = mState;          // word being replaced
+    uint32_t* pM = mState + 397;    // word M places further on
+    uint32_t* p2 = mState + 1;      // next word
+    uint32_t s0 = mState[0], s1 = mState[1];
+    int j;
+
+    for (j = 0x270 - 397; j--; s0 = s1, s1 = *++p2)
+        *p0++ = *pM++ ^ Twist(s0, s1);
+    for (pM = mState, j = 397; --j; s0 = s1, s1 = *++p2)
+        *p0++ = *pM++ ^ Twist(s0, s1);
+
+    s1 = mState[0];
+    *p0 = *pM ^ Twist(s0, s1);
     mnCount = 0x270;
-    mpNext = p;
-    // The retail tail leaves a leftover in eax: mState[0] (the first operand of the wrap-around y,
-    // `mov eax,[mState]`) with its low byte masked by the scalar `and al,1` of that computation,
-    // never reloaded before `ret`. Dead for the game, but LTCG callers can observe it, so hand
-    // the same value back. The volatile read keeps cl from folding it into the earlier y code.
-    return *(volatile uint32_t*)mState & 0xffffff01u;
+    mpNext = mState;
 }
 }}  // namespace EA::Random
 

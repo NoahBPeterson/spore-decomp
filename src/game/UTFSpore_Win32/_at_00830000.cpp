@@ -10,6 +10,9 @@
 #include "EA/UTFWin/MultiHeapObject.h"
 #undef _CRTIMP
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "cSPVector3.h"
 
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }  // 0x00883860
 
@@ -253,16 +256,16 @@ extern const char* g_pszImageTarga;  // 0x01547e04  "image/targa"
 
 inline void* operator new(unsigned int, void* p) { return p; }
 
-struct Mat33 { float m[9]; };
+// The same record as EA::Swarm::cTransform; 0x00832dc0 is this file's copy of cTransform::MakeIdentity.
 struct GroundCoverTransform {
     uint16_t w0, w2;
-    uint32_t f4, f8, fc;
-    float    f10;
-    Mat33    mat;
+    rw::math::fpu::Vector3Template<float, 0>  mTranslation;
+    float    mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
     void Init();
 };
-extern Mat33 g_m33;      // 0x164efc8
-extern uint32_t g_v3[3]; // 0x164ee48
+extern rw::math::fpu::Matrix33Template<float, 0> g_m33;  // 0x164efc8, identity rotation
+extern rw::math::fpu::Vector3Template<float, 0>  g_v3;   // 0x164ee48, no translation
 
 // generic reference-increment used by UI::Image
 static inline void Image_AddRef(void* p) {
@@ -926,11 +929,9 @@ void GroundCoverTransform::Init()
 {
     GroundCoverTransform* p = this;
     float one = 1.0f;
-    p->mat = g_m33;
-    p->f10 = one;
-    p->f4 = g_v3[0];
-    p->f8 = g_v3[1];
-    p->fc = g_v3[2];
+    p->mRotation = g_m33;
+    p->mScale = one;
+    p->mTranslation = g_v3;
     p->w0 = 0;
     p->w2 = 0;
 }
@@ -941,45 +942,89 @@ uint32_t cSPUISwarmEffect::GetEventMask()
     return ((Btn*)this)->GetEventMask() | 0x288;
 }
 
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = g_v3.x;
+    mTranslation.y = g_v3.y;
+    mTranslation.z = g_v3.z;
+    mScale = 1.0f;
+    mRotation.Assign(g_m33);
+}
+inline void EA::Swarm::cTransform::MakeIdentity()
+{
+    mRotation = g_m33;
+    mScale = 1.0f;
+    mTranslation = g_v3;
+    mFlags = 0;
+    mModificationCount = 0;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+
+typedef EA::Point2DT<float> Point2;
+static inline Point2 TopLeft(const EA::RectT<float>& area) { return Point2(area.mLeft, area.mTop); }
+static inline Point2 BottomRight(const EA::RectT<float>& area) { return Point2(area.mRight, area.mBottom); }
+static inline Point2 Difference(Point2 a, Point2 b) { return Point2(a.x - b.x, a.y - b.y); }
+static inline Point2 Half(const Point2& p) { return Point2(p.x * 0.5f, p.y * 0.5f); }
+static inline rw::math::fpu::Vector3Template<float, 0> Scaled(const rw::math::fpu::Vector3Template<float, 0>& v, float factor)
+{
+    rw::math::fpu::Vector3Template<float, 0> result;
+    result.x = v.x * factor;
+    result.y = v.y * factor;
+    result.z = v.z * factor;
+    return result;
+}
+static inline void AddTo(rw::math::fpu::Vector3Template<float, 0>& v, const rw::math::fpu::Vector3Template<float, 0>& offset)
+{
+    v.x += offset.x;
+    v.y += offset.y;
+    v.z += offset.z;
+}
+
+// The app's camera manager (+0x50), which knows the viewer that is looked through.
+struct cAppCameras {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual SP::cViewer* GetViewer();              // +0x1c
+};
+struct cAppWithCameras {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual cAppCameras* GetCameras();             // +0x50
+};
+
+// Moves the effect in front of the camera, on the ray through the middle of the window.
 // @ 0x00832e70
 void cSPUISwarmEffect::PositionSwarm(void* window)
 {
-    if (mpVisualEffect == 0)
-        return;
-    float* r = ((float* (__thiscall*)(void*))VT(window)[0x38 / 4])(window);
-    float scratch[2];
-    float* q = ((float* (__thiscall*)(void*, float*, float, float))VT(window)[0xc0 / 4])
-        (window, scratch, (r[2] - r[0]) * 0.5f, (r[3] - r[1]) * 0.5f);
-    float f1 = q[0];
-    float f2 = q[1];
-    void* app = SP::App();
-    void* viewer = ((VFi)VT(app)[0x50 / 4])(app);
-    float a[3];
-    float b[3];
-    void* camera = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    ((SP::cViewer*)camera)->GetWorldRayFromScreenCoords(f1, f2, (cSPVector3*)a, (cSPVector3*)b);
-    app = SP::App();
-    viewer = ((VFi)VT(app)[0x50 / 4])(app);
-    void* r2 = ((VFi)VT(viewer)[0x1c / 4])(viewer);
-    float d = ((cViewer_s007c3ba0*)r2)->FUN_007c3c90() + 10.0f;
-    a[0] = b[0] * d + a[0];
-    a[1] = a[1] + b[1] * d;
-    a[2] = a[2] + b[2] * d;
-    GroundCoverTransform xf;
-    xf.w0 = 0;
-    xf.w2 = 0;
-    xf.f4 = g_v3[0];
-    xf.f8 = g_v3[1];
-    xf.fc = g_v3[2];
-    xf.f10 = 1.0f;
-    xf.mat = g_m33;
-    ((void (__thiscall*)(void*, GroundCoverTransform*))VT(mpVisualEffect)[0x18 / 4])(mpVisualEffect, &xf);
-    xf.w0 |= 4;
-    xf.w2 += 1;
-    xf.f4 = a[0];
-    xf.f8 = a[1];
-    xf.fc = a[2];
-    ((void (__thiscall*)(void*, GroundCoverTransform*))VT(mpVisualEffect)[0x14 / 4])(mpVisualEffect, &xf);
+    if (mpVisualEffect) {
+        EA::UTFWin::IWindow* const pWindow = (EA::UTFWin::IWindow*)window;
+        EA::Swarm::cIVisualEffect*& pEffect = (EA::Swarm::cIVisualEffect*&)mpVisualEffect;
+
+        const EA::RectT<float>& area = pWindow->GetPhysicalArea();
+        Point2 center;
+        center = pWindow->WindowToScreen(Half(Difference(BottomRight(area), TopLeft(area))));
+
+        rw::math::fpu::Vector3Template<float, 0> position;
+        rw::math::fpu::Vector3Template<float, 0> direction;
+        ((cAppWithCameras*)SP::App())->GetCameras()->GetViewer()->GetWorldRayFromScreenCoords(
+            center.x, center.y, (cSPVector3*)&position, (cSPVector3*)&direction);
+        const float distance = ((cViewer_s007c3ba0*)((cAppWithCameras*)SP::App())->GetCameras()->GetViewer())->FUN_007c3c90() + 10.0f;
+        AddTo(position, Scaled(direction, distance));
+
+        EA::Swarm::cTransform transform;
+        transform.MakeIdentity();
+        pEffect->SetSourceTransform(transform);
+        transform.SetTranslation(position);
+        pEffect->SetRigidTransform(transform);
+    }
 }
 
 // @ 0x00833080
@@ -1914,8 +1959,8 @@ void __cdecl FileMessageCallback(void*, void*, void*, void*, void* arg)
 
 // Globals this file owns
 float g_13f8698 = 7.0f;   // 0x013f8698
-uint32_t g_v3[3];   // 0x0164ee48
-Mat33 g_m33;   // 0x0164efc8
+rw::math::fpu::Vector3Template<float, 0> g_v3;   // 0x0164ee48
+rw::math::fpu::Matrix33Template<float, 0> g_m33;   // 0x0164efc8
 void* g_mgr164f0e0;   // 0x0164f0e0
 Key3 g_loadKey_0164f234;   // 0x0164f234
 Key3 g_emptyKey_0164f240;   // 0x0164f240  the empty key

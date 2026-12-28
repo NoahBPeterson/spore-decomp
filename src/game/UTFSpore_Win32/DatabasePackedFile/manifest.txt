@@ -112,3 +112,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?DoInsertValue@FileRecordMap@@QAE?AUFileInsertResult@@ABUFileRecord@@UUniqueKeysTag@@@Z  008db450  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Read@PFIndexModifiable_s008d_aff0@@QAE_NPBXII_N@Z  008db9b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?Write@PFIndexModifiable_s008d_aff0@@QAE_NAAPAXAAII_N@Z  008daff0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile.cpp  ?OpenRecord@DatabasePackedFile@ResourceMan@EA@@UAE_NABVKey@23@PAPAVRecord@23@HHHPAVRecordInfo@23@@Z  008da3d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

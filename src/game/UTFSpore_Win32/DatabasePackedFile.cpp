@@ -36,6 +36,9 @@ namespace Trace {
 struct C25f30 {  // defined in UTFSpore_Win32/ZoneObject.cpp
     EA::Trace::C25f30* F(int, int, int);  // 0x00925f30
 }; } }
+struct T008da3a0 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
+    void* FUN_008da3a0(void*, int);  // 0x008da3a0
+};
 struct RbTree_00a21dc0 {  // defined in SPAudio/AudioSystem.cpp
     void* Find(void**, void*);  // 0x00a21dc0
 };
@@ -498,7 +501,6 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     unsigned char CompactDatabaseInternal();
     bool CompactDatabase();
     bool ReadIndexRecord();
-    bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
     bool Flush();
 
     // contiguous helpers
@@ -2318,84 +2320,145 @@ unsigned char DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
     return (unsigned char)(t1175);
 }
 
-// @ 0x008da3d0
-bool DatabasePackedFile_s008d_a140::OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord)
-{
-    void* pRecord = 0;
-    if ((access & 3) != 0) {
-        bool bLocked = false;
-        bool bFailed = true;
-        if (mnAccessFlags == 0) {
-            ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-            bLocked = true;
-        }
-        do {
-            if (mnAccessFlags == 0)
-                break;
-            if ((mnAccessFlags & 2) != 0 && !bLocked) {
-                bLocked = true;
-                ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-            }
-            void* pInfo = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, pKey);
-            bool bFound = pInfo != 0;
-            if (bFound && pOutRecord != 0) {
-                ((unsigned*)pOutRecord)[0] = *(unsigned*)((char*)pInfo + 0x00);
-                ((unsigned*)pOutRecord)[1] = *(unsigned*)((char*)pInfo + 0x04);
-                ((unsigned*)pOutRecord)[2] = *(unsigned*)((char*)pInfo + 0x08);
-                ((unsigned*)pOutRecord)[3] = *(unsigned short*)((char*)pInfo + 0x0c);
-            }
-            if (reqFlags == 0) {
-                if (bLocked)
-                    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-                return bFound;
-            }
-            unsigned want = mode;
-            if (mode == 6)
-                want = (((access & 2) != 0) ? 1u : 0u) + 3;
-            bool bReadOnly;
-            if (bFound) {
-                bReadOnly = (want == 1);
-            } else {
-                if (want == 3)
-                    break;
-                bReadOnly = (want == 5);
-            }
-            if (bReadOnly || ((mnAccessFlags & access) != access))
-                break;
-            if (want == 2 || want == 5)
-                reqFlags |= 0x100;
-            if (bFound) {
-                if ((access & 2) == 0 || reqFlags == 0) {
-                    unsigned recFlags = *(unsigned*)((char*)pInfo + 0x08);
-                    if (recFlags != 0 && arg5 != 0 && ((unsigned)arg5 & 1) == 0)
-                        break;
-                }
-                if ((access & 2) == 0) {
-                    if ((mnAccessFlags & 2) == 0)
-                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                    else
-                        pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                    bFailed = false;
-                }
-            } else {
-                pRecord = ((TFp1p)(*(void***)this)[0x2c / 4])(this, pInfo);
-                if (pRecord != 0) {
-                    ((TFv0)(*(void***)this)[0x30 / 4])(this);
-                    ((TFv0)(*(void***)this)[0x34 / 4])(this);
-                }
-                bFailed = false;
-            }
-        } while (0);
-        if (bFailed) {
-            if (bLocked)
-                ((EA::Thread::Mutex*)&mMutex)->Unlock();
-            return false;
-        }
-        if (pRecord != 0)
-            ((TFv0)(*(void***)pRecord)[0x04 / 4])(pRecord);
+// What OpenRecord tells about a record.
+class EA::ResourceMan::RecordInfo {
+ public:
+    unsigned int mnPosition;            // +0x00
+    unsigned int mnSize;                // +0x04
+    unsigned int mnSizeDecompressed;    // +0x08
+    unsigned int mnCompressionType;     // +0x0c
+};
+
+// Locks the mutex on demand and unlocks it at the end of the scope when it was locked.
+struct OptionalMutexLock {
+    EA::Thread::Mutex* mpMutex;
+    bool               mbLocked;
+
+    explicit OptionalMutexLock(EA::Thread::Mutex& mutex) : mpMutex(&mutex), mbLocked(false) {}
+    ~OptionalMutexLock()
+    {
+        if (mbLocked)
+            mpMutex->Unlock();
     }
-    if (pOutRecord != 0)
-        *(void**)pOutRecord = pRecord;
+    void Lock()
+    {
+        mbLocked = true;
+        mpMutex->Lock(EA::Thread::kTimeoutNone);
+    }
+};
+
+// Opens the record with the given key, or creates it, as `createDisposition` says: 1 create only when missing, 2 create
+// in any case, 3 open only when present, 4 open or create, 5 replace one that is present, 6 four for writing and three
+// for reading.  Without `ppRecord` it only tells whether the record exists.
+// @ 0x008da3d0
+bool EA::ResourceMan::DatabasePackedFile::OpenRecord(EA::ResourceMan::Key const & key, EA::ResourceMan::Record ** ppRecord, int access,
+                                                     int createDisposition, int flags, EA::ResourceMan::RecordInfo * pInfo)
+{
+    typedef eastl::rbtree_iterator<eastl::pair<const EA::ResourceMan::Key, PFRecordBase*> > OpenRecordIterator;
+    struct OpenRecordEntry {
+        EA::ResourceMan::Key mKey;
+        PFRecordBase*        mpRecord;
+        OpenRecordEntry(const EA::ResourceMan::Key& key, PFRecordBase* pRecord) : mKey(key), mpRecord(pRecord) {}
+    };
+
+    PFRecordBase* pRecord = 0;
+    if (access & 3) {
+        {
+            OptionalMutexLock lock(mMutex);
+            if (mnAccessFlags == 0)
+                lock.Lock();
+            if (mnAccessFlags != 0) {
+                if ((mnAccessFlags & 2) && !lock.mbLocked)
+                    lock.Lock();
+                PFRecordInfo* const pFound = mpIndex->FindRecord(key);
+                const bool bFound = pFound != 0;
+                bool bCreate = false;
+                if (bFound && pInfo) {
+                    pInfo->mnPosition = pFound->mnPosition;
+                    pInfo->mnSize = pFound->mnSize;
+                    pInfo->mnSizeDecompressed = pFound->mnSizeDecompressed;
+                    pInfo->mnCompressionType = pFound->mnCompressionType;
+                }
+                if (ppRecord == 0)
+                    return bFound;
+
+                if (createDisposition == 6)
+                    createDisposition = (access & 2) ? 4 : 3;
+                if (bFound) {
+                    if (createDisposition == 1)
+                        return false;
+                } else {
+                    if (createDisposition == 3)
+                        return false;
+                    if (createDisposition == 5)
+                        return false;
+                }
+                if ((mnAccessFlags & access) != access)
+                    return false;
+                if (createDisposition == 2 || createDisposition == 5)
+                    bCreate = true;
+
+                bool bAddEmpty = false;
+                if (bFound) {
+                    if (!((access & 2) && bCreate) && pFound->mnCompressionType != 0 && !(flags & 1))
+                        return false;
+                    if (access & 2) {
+                        if (mOpenRecordMultiMap.find(key) == mOpenRecordMultiMap.end()) {
+                            if (bCreate) {
+                                pRecord = CreateRecord(access, 0u, 0u, key);
+                                if (pRecord) {
+                                    MakeIndexModifiable();
+                                    DeleteRecord(key);
+                                    bAddEmpty = true;
+                                }
+                            } else if (pFound->mnCompressionType != 0) {
+                                void* const pData = mpAllocator->Alloc(pFound->mnSizeDecompressed, kStrRaw, 0);
+                                if (pData) {
+                                    if (DecompressRecord(pFound->mnCompressionType, pFound->mnPosition, pFound->mnSize,
+                                                         pFound->mnSizeDecompressed, (unsigned char*)pData))
+                                        pRecord = CreateRecord(access, pData, pFound->mnSizeDecompressed, key);
+                                    if (pRecord == 0)
+                                        mpAllocator->Free(pData, 0);
+                                }
+                            } else {
+                                pRecord = CreateRecord(access, pFound->mnPosition, pFound->mnSize, key);
+                            }
+                        }
+                    } else if (mnAccessFlags & 2) {
+                        const OpenRecordIterator it = mOpenRecordMultiMap.find(key);
+                        if (it != mOpenRecordMultiMap.end()) {
+                            PFRecordBase* const pOpen = it->second;
+                            if (pOpen->mPFRecordType == kPFRecordTypeRead)
+                                pRecord = CreateRecord(access, *static_cast<PFRecordRead*>(pOpen), key);
+                        } else {
+                            pRecord = CreateRecord(access, *pFound, key);
+                        }
+                    } else {
+                        pRecord = CreateRecord(access, *pFound, key);
+                    }
+                } else {
+                    pRecord = CreateRecord(access, 0u, 0u, key);
+                    if (pRecord) {
+                        MakeIndexModifiable();
+                        bAddEmpty = true;
+                    }
+                }
+                if (bAddEmpty)
+                    mpIndex->AddRecord(key, PFRecordInfo(0, 0, 0, 0, false));
+                if (pRecord) {
+                    pRecord->AddRef();
+                    if (mnAccessFlags & 2) {
+                        void* pInserted;
+                        ((::T008da3a0*)&mOpenRecordMultiMap)->FUN_008da3a0(&pInserted, (int)&OpenRecordEntry(key, pRecord));
+                    }
+                }
+            }
+        }
+        if (pRecord)
+            pRecord->AddRef();
+    }
+    if (ppRecord)
+        *ppRecord = pRecord;
     return pRecord != 0;
 }
 

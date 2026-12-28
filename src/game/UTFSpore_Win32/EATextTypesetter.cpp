@@ -1167,18 +1167,17 @@ struct LocalRunVec {
 // @ 0x008978b0
 namespace EA { namespace Text {
 // Mirrors glyphs within left .. right. The advances become negative: each glyph is drawn to the left of its pen position.
+// The spelling (repeated offset, parentheses) decides the operand order of the additions in the unrolled loop.
 __declspec(noinline) void Typesetter::ReverseGlyphs(GlyphLayoutInfo* pGlyph, GlyphLayoutInfo* pEnd, float left, float right)
 {
-    const float sum = left + right;
+    const float sum = (left + right);
     for (; pGlyph < pEnd; ++pGlyph) {
-        const float advance = pGlyph->mfAdvance;
         const float penX = pGlyph->mfPenX;
-        const float newPenX = sum - penX;
-        const float offset = newPenX - penX - advance;
-        pGlyph->mfX1 += offset;
-        pGlyph->mfX2 += offset;
+        const float newPenX = -penX + sum;
+        pGlyph->mfX1 = pGlyph->mfX1 + (newPenX - penX - pGlyph->mfAdvance);
+        pGlyph->mfX2 = pGlyph->mfX2 + (newPenX - penX - pGlyph->mfAdvance);
         pGlyph->mfPenX = newPenX;
-        pGlyph->mfAdvance = -pGlyph->mfAdvance;
+        pGlyph->mfAdvance = (-pGlyph->mfAdvance);
     }
 }
 }} // namespace EA::Text
@@ -2953,8 +2952,7 @@ float S898390::get(int idx)
             v = mVec444.size();
         if ((unsigned)v > 0)
             v--;
-        Rec_s00898390* p = mp46C;
-        return p[v].f[3] + p[v].f[1];
+        return mp46C[v].f[3] + mp46C[v].f[1];
     }
     return 0.0f;
 }
@@ -4829,4 +4827,248 @@ extern "C" void __fastcall FUN_008996d0(char* self, int edx_unused, int a4, int 
     *(int*)((char*)(t1003) + 8) = (int)(t1055);
     *(int*)((char*)(t1003)) = (int)(t1032);
     return;
+}
+
+// ---- Typesetter::SubstituteEllipsis
+// The parts of EASTL's vector::resize that retail inlines there; the fill-inserts are out of line.
+struct GlyphVec_s008931d0 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void insert(uint16_t* pos, unsigned n, const uint16_t& v);                      // 0x008931d0
+};
+struct WordVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);     // 0x00886de0
+};
+static __forceinline void ResizeGlyphIds(GlyphVec_s008931d0& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        uint16_t value = 0;
+        v.insert(v.mpEnd, n - size, value);
+    } else {
+        uint16_t* const first = v.mpBegin + n;
+        uint16_t* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline void ResizeIndices(WordVector& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        unsigned value = 0;
+        v.DoInsertValues(v.mpEnd, n - size, value);
+    } else {
+        unsigned* const first = v.mpBegin + n;
+        unsigned* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline GlyphInfo* CopyGlyphInfo(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static __forceinline void DestroyGlyphInfo(GlyphInfo* first, GlyphInfo* last)
+{
+    for (; first < last; ++first)
+        first->~GlyphInfo();
+}
+static __forceinline void ResizeGlyphInfo(ResizableVec<GlyphInfo>& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        const unsigned value[2] = { 0, 0 };
+        v.insert(v.mpEnd, n - size, *(const GlyphInfo*)value);
+    } else {
+        GlyphInfo* const first = v.mpBegin + n;
+        GlyphInfo* const last = v.mpEnd;
+        DestroyGlyphInfo(CopyGlyphInfo(last, v.mpEnd, first), v.mpEnd);
+        v.mpEnd -= (last - first);
+    }
+}
+// Typesetter::SetGlyphLayoutInfo (0x00897830) as retail inlines it.
+static __forceinline void PlaceGlyph(GlyphLayoutInfo& info, const float& penX, const EA::Text::GlyphMetrics& metrics,
+                                     const LayoutSettings& settings)
+{
+    info.mfPenX = penX;
+    info.mfPenY = 0.0f;
+    info.mfX1 = penX + metrics.mfHBearingX;
+    info.mfY1 = -(settings.mfYScale * metrics.mfHBearingY);
+    info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
+    info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * settings.mfYScale);
+    info.mfAdvance = metrics.mfHAdvanceX;
+}
+
+// Cuts the line off with an ellipsis glyph: it replaces the last cluster start that leaves room for it.
+// @ 0x0089cf80
+void EA::Text::Typesetter::SubstituteEllipsis()
+{
+    if (!mLineLayout.mAnalysisInfoArray.empty()) {
+        const AnalysisInfo* const pAnalysisInfo = mLineLayout.mAnalysisInfoArray.begin();
+        GlyphMetrics metrics;
+        wchar_t ellipsis = 0x2026;
+        uint16_t glyphIds[4];
+        uint32_t glyphIdCount = 0;
+        GlyphLayoutInfo layout;
+        layout.mpFont = pAnalysisInfo->mpFont;
+        GetGlyphsForChar(&ellipsis, 1, pAnalysisInfo, glyphIds, glyphIdCount, L"_", 1);
+
+        layout.mpFont->GetGlyphMetrics(glyphIds[0], metrics);
+        PlaceGlyph(layout, 0.0f, metrics, mLayoutSettings);
+        float penX = layout.mfPenX;
+
+        GlyphInfo info;
+        info.mGJC = kGJCNone;
+        info.mbGlyphIsObject = 0;
+        info.mClusterPosition = 0;
+        info.mClusterSize = 1;
+        info.mClusterBreakable = 0;
+        info.mCharCount = 1;
+        info.mDirection = 0;
+
+        uint32_t index = 0;
+        const float& space = mfLayoutSpace - layout.mfAdvance;
+        for (uint32_t i = mLineLayout.mGlyphLayoutInfoArray.size() - 1, end = mLineLayout.mGlyphLayoutInfoArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphInfoArray[i].mClusterPosition == 0 && mLineLayout.mGlyphLayoutInfoArray[i].mfPenX <= space) {
+                index = i;
+                penX = mLineLayout.mGlyphLayoutInfoArray[i].mfPenX;
+                break;
+            }
+        }
+
+        info.mDirection = mLineLayout.mGlyphInfoArray[index].mDirection;
+        layout.mfPenX = penX;
+        layout.mfX1 += layout.mfPenX;
+        layout.mfX2 += layout.mfPenX;
+        mLineLayout.mGlyphArray[index] = glyphIds[0];
+        mLineLayout.mGlyphInfoArray[index] = info;
+        mLineLayout.mGlyphLayoutInfoArray[index] = layout;
+
+        const uint32_t count = index + 1;
+        ResizeGlyphIds((GlyphVec_s008931d0&)mLineLayout.mGlyphArray, count);
+        ResizeGlyphInfo((ResizableVec<GlyphInfo>&)mLineLayout.mGlyphInfoArray, count);
+        ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(count);
+        ResizeIndices((WordVector&)mLineLayout.mCharIndexArray, count);
+
+        for (uint32_t i = mLineLayout.mGlyphIndexArray.size() - 1, end = mLineLayout.mGlyphIndexArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphIndexArray[i] <= index)
+                break;
+            mLineLayout.mGlyphIndexArray[i] = index;
+        }
+    }
+}
+
+// ---- Typesetter::UpdateLineState
+struct TextRun_s00898820 {
+    const wchar_t* mpText;
+    uint32_t       mnTextSize;
+};
+namespace EA { namespace Text {
+class CharacterBreakIterator {
+public:
+    uint32_t GetNextCharBreak();                // 0x00888240
+};
+}}  // namespace EA::Text
+class BreakIterator_s00898820 {
+public:
+    __forceinline BreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+    {
+        SetTextRunArray(pTextRunArray, nTextRunArraySize, 0, 0, 0xffffffff);
+        mpLayoutContext = 0;
+    }
+    void SetTextRunArray(const TextRun_s00898820* pArray, uint32_t nArraySize, uint32_t a, uint32_t b, uint32_t c);  // 0x0088f790
+    uint32_t SetPosition(uint32_t position);                                                                         // 0x00888220
+
+    uint32_t    mIterator[7];                   // +0x00  TextRunIterator
+    const void* mpLayoutContext;                // +0x1c
+};
+enum { kLineBreakAllowable_s00898820 = 2 | 4 | 8, kLineBreakHard_s00898820 = 8 };
+class LineBreakIterator_s00898820 : public BreakIterator_s00898820 {
+public:
+    __forceinline LineBreakIterator_s00898820(const TextRun_s00898820* pTextRunArray, uint32_t nTextRunArraySize)
+        : BreakIterator_s00898820(pTextRunArray, nTextRunArraySize), mLineBreakType(0) {}
+    uint32_t GetNextLineBreak(int lineBreakFlags);                                                                   // 0x00888ef0
+
+    int mLineBreakType;                         // +0x20
+};
+
+// Decides whether the characters laid out so far fill the line, and where it breaks: at the last line break that fits,
+// or inside a word when the wrap mode asks for it.
+// @ 0x00898820
+void EA::Text::Typesetter::UpdateLineState()
+{
+    uint32_t prevBreak = 0;
+    const uint32_t count = mLineLayout.mCharArray.length();
+    if (count) {
+        const TextRun_s00898820 textRun = { mLineLayout.mCharArray.mpBegin, count };
+        LineBreakIterator_s00898820 lineBreaks(&textRun, 1);
+        const float space = mfLayoutSpace;
+        float prevWidth = 0.0f;
+
+        TextWrap wrap;
+        if (mbEllipsize)
+            wrap = kTWNone;
+        else if (mLayoutSettings.mTextStyleDefault.mTextWrap == kTWWrap)
+            wrap = kTWEmergency;
+        else
+            wrap = mLayoutSettings.mTextStyleDefault.mTextWrap;
+
+        uint32_t lineBreak;
+        float width;
+        do {
+            lineBreak = lineBreaks.GetNextLineBreak(kLineBreakAllowable_s00898820);
+            width = ((ns00898390::S898390*)this)->get(lineBreak);
+            if (width > space && wrap != kTWNone) {
+                if (wrap == kTWHard) {
+                    mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                    mLineLayout.mLineMetrics.mfSpace = width;
+                } else if (wrap == kTWSoft || (wrap == kTWEmergency && prevBreak == 0)) {
+                    uint32_t lineLength = lineBreak;
+                    float lineWidth = width;
+                    BreakIterator_s00898820 charBreaks(&textRun, 1);
+                    charBreaks.SetPosition(prevBreak);
+                    while (prevBreak < count) {
+                        const uint32_t charBreak = ((CharacterBreakIterator&)charBreaks).GetNextCharBreak();
+                        const float charWidth = ((ns00898390::S898390*)this)->get(charBreak);
+                        if (charWidth > space) {
+                            mLineLayout.mLineMetrics.mnLineLength = lineLength;
+                            mLineLayout.mLineMetrics.mfSpace = lineWidth;
+                            break;
+                        }
+                        lineLength = charBreak;
+                        lineWidth = charWidth;
+                    }
+                } else if (prevBreak > 0) {
+                    mLineLayout.mLineMetrics.mnLineLength = prevBreak;
+                    mLineLayout.mLineMetrics.mfSpace = prevWidth;
+                } else {
+                    mLineLayout.mLineMetrics.mnLineLength = 0;
+                    mLineLayout.mLineMetrics.mfSpace = 0.0f;
+                    mLineState = kLineStatePartial;
+                    return;
+                }
+                mLineState = kLineStateFull;
+                return;
+            }
+            if (lineBreak != count && lineBreaks.mLineBreakType == kLineBreakHard_s00898820) {
+                mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+                mLineState = kLineStateFull;
+                mLineLayout.mLineMetrics.mfSpace = width;
+                return;
+            }
+            prevBreak = lineBreak;
+            prevWidth = width;
+        } while (lineBreak < count);
+
+        mLineLayout.mLineMetrics.mnLineLength = lineBreak;
+        mLineState = kLineStatePartial;
+        mLineLayout.mLineMetrics.mfSpace = width;
+    }
 }
