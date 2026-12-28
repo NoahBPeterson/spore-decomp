@@ -3959,6 +3959,7 @@ void HashHolder_PushOrientation(HashHolder* self, void* p1, void* p2, void* out)
     if (obj) ((Thiscall1)((void**)*(void**)obj)[4/4])(obj, 0);
 }
 
+#include "SPGonzago/StandInCallees.h"
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* FindOrthoVector(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& v);   // 0x006985b0
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up);   // 0x0069b440
@@ -4007,7 +4008,6 @@ struct tTable_00b36f30 {
     __forceinline tNode_00b36f30* end() const { return mpBuckets[mnBucketCount]; }
 };
 typedef tVec_00b36f30 (__cdecl* UnitFn_00b36f30)(const tPos_00b36f30& v);
-struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* p); };   // 0x00b7e3e0, SPGonzago/SPPlanetModel.cpp
 struct tPlanet_00b36f30 {
     __forceinline bool IsAtSea(const tPos_00b36f30& p) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)&p); }
     typedef tVec_00b36f30 (tPlanet_00b36f30::*NormalFn)(const tPos_00b36f30& p);
