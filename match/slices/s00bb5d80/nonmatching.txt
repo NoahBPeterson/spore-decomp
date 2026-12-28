@@ -14,4 +14,3 @@
 # FUN_00bb6700 / FUN_00bac150 / FUN_00b96130, and cStarRecord::FUN_00bb9ab0 /
 # FUN_00bb9ad0 / FUN_00bb9b00 / FUN_00bbaa60 / SetRootWindowId (0xc87bc0).
 # FUN_00bb1bd0 / FUN_00bb1b80 are __stdcall (callee cleans, no add esp).
-00bb6390  633  container teardown / reset body (702B, ours 610B): the +0xa0 StarVector release loop, the +0x104/+0x118 vector frees through SpFree with the [-1]!=0 pool guard, the +0x3c/+0x48 sub-container resets, the VirtualFree of the +0x120 arena and the +0xcc/+0xd0 null stores are reproduced; ours is 92B smaller because the original threads the manager base and several sub-container pointers through callee-saved registers across the whole teardown where we reload them. difftest UNSUPPORTED (0/400 valid; fault(read)=321, fault(write)=47, import:VirtualFree=18 — the harness cannot map the synthesized arena, so no input executes; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include)

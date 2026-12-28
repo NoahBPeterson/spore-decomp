@@ -185,7 +185,7 @@ extern "C" void  __stdcall  vci(void* dst, int size, int count, void* ctor);
 extern "C" void  __cdecl    animref_ctor();
 extern "C" float __cdecl    f_9b01e0(float a, float b, float c);
 namespace nSPCreatureAnim { void __cdecl FUN_009b3bc0(int obj); }  // 0x009b3bc0
-namespace nSPCreatureAnim { struct creature_instance_data_s009b_b910; void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_b910* c); }  // 0x009bb910
+namespace nSPCreatureAnim { struct creature_instance_data_s009b_c580; void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_c580* c); }  // 0x009bb910
 float FUN_009a2c90(int a, float b, int c, int d);   // 0x009a2c90
 extern "C" bool __cdecl FUN_009a38f0(int a, int b, int* out);   // 0x009a38f0
 namespace nSPCreatureAnim { int FUN_009a4430(char* filename, int hash, char* name); }   // 0x009a4430
@@ -4996,7 +4996,7 @@ void anim_qb::Update(float dt, bool b, int a, int c)
         }
     }
 
-    nSPCreatureAnim::FinalizeCreatureGoals((nSPCreatureAnim::creature_instance_data_s009b_b910*)p_anim_cid);
+    nSPCreatureAnim::FinalizeCreatureGoals((nSPCreatureAnim::creature_instance_data_s009b_c580*)p_anim_cid);
 }
 
 extern "C" int __fastcall FUN_0099d060(uint32_t* self);

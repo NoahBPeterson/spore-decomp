@@ -31,6 +31,7 @@ extern "C" char g_1667bae[];
 #include "eastl/list.h"
 #include "EA/ResourceMan/Key.h"
 #include "cSPVector3.h"
+#include "SPGonzago/VectorOperators.h"
 #include "SP/cHerd.h"
 #include "SP/cPropertyList.h"
 #include "SP/cGonzagoTimer.h"
@@ -1554,21 +1555,6 @@ struct Vec3c {                       // Vector3 with a user copy ctor (movss mem
     Vec3c() {}
     Vec3c(const Vec3c& o) : x(o.x), y(o.y), z(o.z) {}
 };
-inline Vec3c Scale(const Vec3c& v, const float& s)
-{
-    Vec3c r;
-    r.x = v.x * s;
-    r.y = v.y * s;
-    r.z = v.z * s;
-    return r;
-}
-inline Vec3c& operator-=(Vec3c& a, const Vec3c& b)
-{
-    a.x -= b.x;
-    a.y -= b.y;
-    a.z -= b.z;
-    return a;
-}
 struct ResKey { uint32_t instance, type, group; };
 struct IWriter {
     PV8 PV4 PV2                                              // +0x00..+0x34
@@ -3242,79 +3228,93 @@ u32 __cdecl GetGameplayMarkerClassId(u32 classId)
     return 0;
 }
 
+struct SelectionRange { cUiObjectForManipulation** mpBegin; cUiObjectForManipulation** mpEnd; };
+inline void SpinAddXY(Vector3& a, const Vector3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+}
+inline void SpinDivide(Vector3& a, const float& divisor)
+{
+    const float inverse = 1.0f / divisor;
+    a.x *= inverse;
+    a.y *= inverse;
+    a.z *= inverse;
+}
+inline float SpinLength(const Vector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+}
+inline cSPVector3 SpinScaled(const Vector3& v, const float& scale)
+{
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+inline Vector3 SpinNormalized(const Vector3& v) { return SpinScaled(v, 1.0f / SpinLength(v)); }
+inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+inline cSPQuaternion SpinAround(const cSPVector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = sinf(half);
+    return cSPQuaternion(axis.x * s, axis.y * s, axis.z * s, cosf(half));
+}
+inline cSPVector3 SpinRotated(const Vector3& v, const Quaternion& q)
+{
+    const float yy = q.y * q.y;
+    const float xx = q.x * q.x;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    Vector3 result;
+    result.x = 2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x;
+    result.y = 2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y;
+    result.z = 2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z;
+    return result;
+}
+
 // @ 0x00d15c00
 void SP::cGameEditInputStrategy::RotateSelected(bool bForward)
 {
-    Vector3 avg = g_v169dc28;                                // 0x0169dc28
+    cSPVector3 center(g_v169dc28);
     unsigned int count = 0;
-
-    cGameEditModeStrategyForManipulation* selection = GetEditSelection();   // 0x00d1bf00
-    cUiObjectForManipulation** begin = selection->mSelectedBegin;
-    cUiObjectForManipulation** end = selection->mSelectedEnd;
-
-    for (cUiObjectForManipulation** it = begin; it != end; ++it) {
-        cUiObjectForManipulation* noun = *it;
-        if (noun == 0)
+    SelectionRange* selection = (SelectionRange*)&GetEditSelection()->mSelectedBegin;
+    cUiObjectForManipulation** end = selection->mpEnd;
+    for (cUiObjectForManipulation** it = selection->mpBegin; it != end; ++it) {
+        if (*it == 0)
             continue;
-        cMarkerInfoForManipulation* info = (cMarkerInfoForManipulation*)noun->vb8(0x36be278);
+        cMarkerInfoForManipulation* info = (cMarkerInfoForManipulation*)(*it)->vb8(0x36be278);
         if (info == 0)
             continue;
-        cSpatialForManipulation* sub = &info->mSub34;
-        if (!sub->v50())
+        cSpatialForManipulation* spatial = &info->mSub34;
+        if (!spatial->v50())
             continue;
-        Vector3* p = (Vector3*)sub->v2c();
-        avg.x += p->x;
-        avg.y += p->y;
-        avg.z += p->z;
+        const Vector3& position = *(const Vector3*)spatial->v2c();
+        SpinAddXY(center, position);
+        center.z += position.z;
         ++count;
     }
 
-    float inv = 1.0f / (float)count;
-    float spin = bForward ? 1.0f : -1.0f;
-    Vector3 dir;
-    dir.x = inv * avg.x;
-    dir.y = inv * avg.y;
-    dir.z = inv * avg.z;
+    cSPVector3 middle(center);
+    SpinDivide(middle, (float)count);
+    float direction = 1.0f;
+    if (!bForward)
+        direction = -1.0f;
+    const cSPQuaternion turn(SpinAround(SpinNormalized(middle), direction * 0.1f));
 
-    float n = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + DAT_013ec4b8);
-    float angle = spin * kRotateStepAngle;
-    float s = sinf(angle);
-    float qx = n * dir.x * s;
-    float qy = n * dir.y * s;
-    float qz = n * dir.z * s;
-    float qw = cosf(angle);
-
-    for (cUiObjectForManipulation** it = begin; it != end; ++it) {
-        cUiObjectForManipulation* noun = *it;
-        if (noun == 0)
+    for (cUiObjectForManipulation** it = selection->mpBegin; it != end; ++it) {
+        if (*it == 0)
             continue;
-        cMarkerInfoForManipulation* info = (cMarkerInfoForManipulation*)noun->vb8(0x36be278);
+        cMarkerInfoForManipulation* info = (cMarkerInfoForManipulation*)(*it)->vb8(0x36be278);
         if (info == 0)
             continue;
-        cSpatialForManipulation* sub = &info->mSub34;
-        if (!sub->v50())
+        cSpatialForManipulation* spatial = &info->mSub34;
+        if (!spatial->v50())
             continue;
-
-        Vector3* p = (Vector3*)sub->v2c();
-        float xx = qx * qx, yy = qy * qy, zz = qz * qz;
-        float xy = qx * qy, xz = qx * qz, yz = qy * qz;
-        float wx = qw * qx, wy = qw * qy, wz = qw * qz;
-        cSPVector3 rotated;
-        rotated.x = (1.0f - (yy + zz) * DAT_01470f1c) * p->x
-                  + (xy - wz) * DAT_01470f1c * p->y
-                  + (xz + wy) * DAT_01470f1c * p->z;
-        rotated.y = (xy + wz) * DAT_01470f1c * p->x
-                  + (1.0f - (xx + zz) * DAT_01470f1c) * p->y
-                  + (yz - wx) * DAT_01470f1c * p->z;
-        rotated.z = (xz - wy) * DAT_01470f1c * p->x
-                  + (yz + wx) * DAT_01470f1c * p->y
-                  + (1.0f - (xx + yy) * DAT_01470f1c) * p->z;
-
-        cSPVector3 placed = ((SP::cPlanetModel*)PlanetModelForManipulation())->DirectionToSurfacePosition(rotated);   // 0x00b815a0
-        sub->v38(&placed);
-
-        cSPQuaternion orient = ((SP::cPlanetModel*)PlanetModelForManipulation())->BuildSurfaceOrientation(*(cSPVector3*)sub->v2c());   // 0x00b7f190
-        sub->v3c(&orient);
+        spatial->v38(&::SP::PlanetModel()->DirectionToSurfacePosition(SpinRotated(*(const Vector3*)spatial->v2c(), turn)));
+        spatial->v3c(&::SP::PlanetModel()->BuildSurfaceOrientation(*(const cSPVector3*)spatial->v2c()));
     }
 }
 
@@ -4690,25 +4690,61 @@ void FUN_00d18d60(uint32_t* pFirst, uint32_t* pLast, cPropertyListNameSortForHea
     }
 }
 
+inline void TemplateAdd(Vector3& a, const Vector3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+}
+inline Vector3 TemplateOver(const cSPVector3& v, const float& divisor)
+{
+    const float inverse = 1.0f / divisor;
+    Vector3 r;
+    r.x = v.x * inverse;
+    r.y = v.y * inverse;
+    r.z = v.z * inverse;
+    return r;
+}
+inline void TemplateDivide(Vector3& v, const float& divisor)
+{
+    const float inverse = 1.0f / divisor;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+inline rw::math::fpu::Vector3Value TemplateTimes(const Vector3& v, const float& scale)
+{
+    rw::math::fpu::Vector3Value r(v.x * scale, v.y * scale, v.z * scale);
+    return r;
+}
+inline rw::math::fpu::Vector3Value TemplateMinus(const Vector3& a, const Vector3& b)
+{
+    rw::math::fpu::Vector3Value r(a.x - b.x, a.y - b.y, a.z - b.z);
+    return r;
+}
+inline float TemplateDot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float TemplateLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+inline cSPVector3 TemplateCross(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+
 // @ 0x00d18df0
 __declspec(noinline) void SP::cGameEditInputStrategyForSave::DoSaveSelectedFile(eastl::string16ForSave* pName)
 {
     SelectionList* pSel = &GetEditSelectionForSave()->mSelected;
-    ISelectable** pBegin = pSel->mpBegin;
-    ISelectable** pEnd = pSel->mpEnd;
-    if (pBegin == pEnd)
+    if (pSel->mpBegin == pSel->mpEnd)
         return;
 
-    Vec3c sum(gZeroVec3);
+    cSPVector3 sum(g_v169dc28);
     int count = 0;
-    for (ISelectable** it = pBegin; it != pEnd; ++it) {
+    ISelectable** const last = pSel->mpEnd;
+    for (ISelectable** it = pSel->mpBegin; it != last; ++it) {
         if (*it) {
             cGameplayMarkerCmd* pMarker = (*it)->Cast(0x36be278);
             if (pMarker && pMarker->part.IsPlaced()) {
-                const Vector3* pPos = pMarker->part.GetPosition();
-                sum.x = pPos->x + sum.x;
-                sum.y = pPos->y + sum.y;
-                sum.z = pPos->z + sum.z;
+                TemplateAdd(sum, *pMarker->part.GetPosition());
                 count++;
             }
         }
@@ -4718,24 +4754,20 @@ __declspec(noinline) void SP::cGameEditInputStrategyForSave::DoSaveSelectedFile(
     if (count == 0 || !pCam)
         return;
 
-    Vec3c centroid(Scale(sum, 1.0f / (float)(uint32_t)count));
+    const cSPVector3 centroid(TemplateOver(sum, (float)(uint32_t)count));
 
     eastl::string16ForSave path;
     ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&path)->sprintf(L"%s.%s", pName->c_str(), L"ltp");
 
-    Vec3c n;
-    PlanetModelForSave()->GetNormalAt(&n, &centroid);
-    Vec3c u;
-    pCam->GetDirection(&u);
+    cSPVector3 n;
+    ((::cPlanetModel*)::SP::PlanetModel())->GetNormalAt((::Vec3*)&n, (const ::Vec3*)&centroid);
+    cSPVector3 u;
+    pCam->GetDirection((Vec3c*)&u);
 
-    // Gram-Schmidt: tangent = normalize(u - n * (n . u)), binormal = tangent x n
-    float d = n.x * u.x + n.y * u.y + n.z * u.z;
-    u -= Scale(n, d);
-    Vec3c t(Scale(u, 1.0f / sqrtf(u.x * u.x + u.y * u.y + u.z * u.z + 1e-8f)));
-    Vector3 b;
-    b.x = t.y * n.z - t.z * n.y;
-    b.y = t.z * n.x - n.z * t.x;
-    b.z = n.y * t.x - t.y * n.x;
+    // Gram-Schmidt: the camera direction without its part along the normal, then the third axis.
+    cSPVector3 t(TemplateMinus(u, TemplateTimes(n, TemplateDot(u, n))));
+    TemplateDivide(t, TemplateLength(t));
+    const cSPVector3 b(TemplateCross(t, n));
 
     IResourceManagerForSave* pMgr = GetManagerForSave();
     if (!pMgr)
@@ -4752,8 +4784,10 @@ __declspec(noinline) void SP::cGameEditInputStrategyForSave::DoSaveSelectedFile(
     if (!pDB->OpenRecord(&key, &pStream, 2, 2, 1, 0))
         return;
     IWriter* pWriter = pStream->GetWriter();
+    ISelectable** it = pSel->mpBegin;
+    ISelectable** const pLast = pSel->mpEnd;
     eastl::string8ForSave line;
-    for (ISelectable** it = pSel->mpBegin; it != pSel->mpEnd; ++it) {
+    for (; it != pLast; ++it) {
         if (*it) {
             cGameplayMarkerCmd* pMarker = (*it)->Cast(0x36be278);
             if (pMarker && pMarker->part.IsPlaced()) {
@@ -4763,16 +4797,11 @@ __declspec(noinline) void SP::cGameEditInputStrategyForSave::DoSaveSelectedFile(
                     line.append_sprintf(" %f %f\n", 0.0, 0.0);
                 } else {
                     pMarker->part.GetPosition();
-                    const Vector3* pPos = pMarker->part.GetPosition();
-                    float dx = pPos->x - centroid.x;
-                    float dy = pPos->y - centroid.y;
-                    float dz = pPos->z - centroid.z;
-                    double tx = dx * t.x + dy * t.y + dz * t.z;
-                    double bx = dx * b.x + dy * b.y + dz * b.z;
-                    line.append_sprintf(" %f %f\n", bx, tx);
+                    const cSPVector3 offset(TemplateMinus(*(const cSPVector3*)pMarker->part.GetPosition(), centroid));
+                    line.append_sprintf(" %f %f\n", TemplateDot(offset, b), TemplateDot(offset, t));
                 }
                 uint32_t types[32];
-                if (GetGameplayMarkerTypes(pMarker->ids[0], types)) {
+                if (FUN_00d16620(pMarker->ids[0], (int*)types)) {
                     for (uint32_t i = 0; i < pMarker->mCount; i++) {
                         switch (types[i]) {
                         case 1:
