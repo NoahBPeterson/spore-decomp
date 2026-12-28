@@ -6416,10 +6416,10 @@ void cDistributeEffect::Start(float dt, float time, cComponentStats* stats)
             cDistributeRenderer* const renderer = mWorld->GetRenderer();
             if (TestFlag(mFlags, 14)) {
                 if (bounds.mMin.x != kMaxFloat)
-                    renderer->SetModelSetColor(mSetID, &bounds.mMin, maxScale);
+                    renderer->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
             } else {
                 if (bounds.mMin.x != kMaxFloat)
-                    renderer->SetTextureSetColor(mSetID, &bounds.mMin, maxScale);
+                    renderer->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
             }
         }
     }
