@@ -8,6 +8,8 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_145c1bc[];
 
+#include "EA/AutoRefCount.h"
+#include <new>
 #include <new>
 #include "sse_helpers.h"
 #include "game/types.h"
@@ -590,36 +592,67 @@ void cActionCircle_s00c9_47d0::EmitCopy(const cSPVector3& pos, float radius)
 	self->EmitCopy(pOwner, radius);
 }
 
+// The members a formation keeps in a vector of counted references (their AddRef and Release are at +0xbc and +0xc0).
+struct IP_00bab900;
+struct V_00bab900 {  // defined in SPGonzago/MoreSmallFunctions.cpp
+	__declspec(noalias) void f(IP_00bab900* position, IP_00bab900 const& value);  // 0x00bab900 (vector insert)
+};
+namespace FormationParts {
+struct Entity {
+	void* mpVtable;
+	__forceinline void AddRef() { ((void(__thiscall*)(void*))(*(void***)this)[0xbc / 4])(this); }
+	__forceinline void Release() { ((void(__thiscall*)(void*))(*(void***)this)[0xc0 / 4])(this); }
+	u32 mUnknown004[(0x1a4 - 4) / 4];
+	u32 mFormationID;                                // +0x1a4
+};
+typedef EA::AutoRefCount<Entity> EntityRef;
+struct EntityVector {
+	EntityRef* mpBegin;
+	EntityRef* mpEnd;
+	EntityRef* mpCapacity;
+	__forceinline void push_back(const EntityRef& value)
+	{
+		if (mpEnd < mpCapacity)
+			::new ((void*)mpEnd++) EntityRef(value);
+		else
+			((V_00bab900*)this)->f((IP_00bab900*)mpEnd, (IP_00bab900 const&)value);
+	}
+};
+struct Placement {
+	float mTime;
+	cSPVector3 mPosition;
+	cSPVector3 mTarget;
+	Placement(const cSPVector3& position, const cSPVector3& target) : mTime(0.0f), mPosition(position), mTarget(target) {}
+};
+struct PlacementMap {                                // eastl::map<Entity*, Placement>
+	// The map's operator[] (0x00afc030).  Its body is visible here because retail's compiler knew that the call neither
+	// changes nor keeps the key.
+	__declspec(noinline) Placement& operator[](Entity* const& entity)
+	{
+		Entity* const key = entity;
+		return *(Placement*)((cSearchHost*)this)->FindAndInsert(&key);
+	}
+};
+struct Members {
+	EntityVector mEntities;                          // +0x000
+	u32 mUnknown00c[(0x38 - 0xc) / 4];
+	PlacementMap mPlacements;                        // +0x038
+	u8 mUnknown039[0x174 - 0x39];
+	u32 mID;                                         // +0x174
+};
+}
+
 // @ 0x00afed00
-void SP::Formation::AddEntity(cLocomotive_s00dc_f2e0* pGeom)
+// Adds an entity to the formation, placed at the formation's origin.
+void SP::Formation::AddEntity(cLocomotive_s00dc_f2e0* pEntity)
 {
-	char* self = (char*)this;
-	void* geom = pGeom;
-	ArrayVT* vec = (ArrayVT*)(self + 0x50);
-	void* ref = geom;
-
-	if (ref) {
-		void** vt = *(void***)ref;
-		((void(__thiscall*)(void*))vt[0xbc / 4])(ref);   // addRef
-	}
-	((cSearchHost*)vec)->FindAndInsert(&ref);
-	if (ref) {
-		void** vt = *(void***)ref;
-		((void(__thiscall*)(void*))vt[0xc0 / 4])(ref);   // release
-	}
-
-	// build the 7-dword record: {0, origin.xyz, origin.xyz}
-	float rec[7];
-	rec[0] = 0.0f;
-	rec[1] = gSurfaceOrigin[0]; rec[2] = gSurfaceOrigin[1]; rec[3] = gSurfaceOrigin[2];
-	rec[4] = gSurfaceOrigin[0]; rec[5] = gSurfaceOrigin[1]; rec[6] = gSurfaceOrigin[2];
-
-	void* at = ((cSearchHost*)vec)->FindAndInsert(rec);
-	void* dst = at;
-	for (int i = 0; i < 7; ++i)
-		((u32*)dst)[i] = ((u32*)rec)[i];
-
-	*(u32*)((char*)geom + 0x1a4) = *(u32*)(self + 0x174);
+	using namespace FormationParts;
+	Members* const members = (Members*)this;
+	Entity* const& entity = (Entity* const&)pEntity;
+	members->mEntities.push_back(EntityRef(entity));
+	const cSPVector3& origin = *(const cSPVector3*)gSurfaceOrigin;
+	members->mPlacements[entity] = Placement(origin, origin);
+	entity->mFormationID = members->mID;
 }
 
 // @ 0x00afedf0
