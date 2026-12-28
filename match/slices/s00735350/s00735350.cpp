@@ -64,7 +64,6 @@ struct ContV
 int   FUN_007330d0(int, int, int*, int);
 int   FUN_0072ac10(int*);
 void  FUN_007348a0(int*);
-void* FUN_00723680(int);
 void  FUN_0072a1a0(uint32_t, int*);
 void* EAAlloc(int, const char*, int, int, const char*, int);
 void* EAAllocate(unsigned size, const char* area, int a, int b, void* alloc, int d); // 0x00F473A0
@@ -84,6 +83,12 @@ struct Rec
     uint8_t  pad14[0x44 - 0x14];
     EltSrc*  mChildBegin; // +0x44
     EltSrc*  mChildEnd;   // +0x48
+    // The fixed vector in SP::cMDSection includes space for three index arrays.
+    EltSrc*  mChildCapacity;
+    uint32_t mOverflowAllocator;
+    void*    mpPoolBegin;
+    uint32_t mReserved;
+    EltArray mInlineIndices[3];
 };
 
 // 0x14-byte description span in the vector at container+0x30.
@@ -349,7 +354,7 @@ struct IndexOwner
 bool FUN_00735470(void* param_1, bool param_2)
 {
     BuildCtx* ctx = (BuildCtx*)param_1;
-    int nrec = (int)(((uint8_t*)ctx->mRecEnd - (uint8_t*)ctx->mRecBegin) / 0x8c);
+    int nrec = (int)(ctx->mRecEnd - ctx->mRecBegin);
     bool changed = false;
     bool result = false;
     if (nrec <= 0)
@@ -358,7 +363,7 @@ bool FUN_00735470(void* param_1, bool param_2)
     Rec* r = ctx->mRecBegin;
     for (int ri = 0; ri < nrec; ++ri)
     {
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int total = 0;
         bool expand = false;
 
@@ -523,13 +528,13 @@ bool FUN_00735470(void* param_1, bool param_2)
             result = true;
         }
 
-        r = (Rec*)((uint8_t*)r + 0x8c);
+        ++r;
     }
 
     // Drop the spans that the passes marked empty.
     if (changed)
     {
-        int nspan = (int)(((uint8_t*)ctx->mSpans.mEnd - (uint8_t*)ctx->mSpans.mBegin) / 0x14);
+        int nspan = (int)(ctx->mSpans.mEnd - ctx->mSpans.mBegin);
         int w = 0;
         if (nspan > 0)
         {

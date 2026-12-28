@@ -385,14 +385,6 @@ void Unwind_01215230(void* frame) {
   Clean<T_7a9610>(frame, -0x88);
 }
 
-// @ 0x12152a0
-void Unwind_012152a0(void* frame) {
-  Clean<T_530670>(frame, -0x2ae0);
-  Del(frame, -0x2af0, "Graphics/GIFUtils");
-  Clean<T_87d260>(frame, -0x2ad0);
-  Clean<T_421cf0>(frame, -0x2abc);
-}
-
 // @ 0x1215350
 void Unwind_01215350(void* frame) {
   Del(frame, 0x04, "App");
