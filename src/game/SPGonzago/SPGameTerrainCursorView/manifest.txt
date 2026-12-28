@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/SPGameTerrainCursorView.cpp  ??1cGameTerrainCursorView@@QAE@XZ  00e8d790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPGameTerrainCursorView.cpp  ?loadModel@@YAPAXXZ  00e8dd90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTerrainCursorView.cpp  ?CreateGameTerrainCursorView@@YGPAVcGameTerrainCursorView@@PAVcSpatialObject@@@Z  00e8de10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameTerrainCursorView.cpp  ?PackColor@@YAIMMMM@Z  00e8d6b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

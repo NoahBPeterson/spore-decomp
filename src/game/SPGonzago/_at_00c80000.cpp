@@ -580,7 +580,7 @@ struct cSO {
     void GetCommunityName(cSPVector3_s00c8_8e30* out);
     void SetLocalExtents(float* e, float scale);
     bool func9C();
-    void func93F0(float* a, float* b);
+    void ScaleToFit(float* minSize, float* maxSize);
     cSO();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);

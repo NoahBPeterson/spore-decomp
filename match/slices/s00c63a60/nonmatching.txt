@@ -1,2 +1,1 @@
 # va diff reason
-00c64630 865 FUN_00c64630 - ours 782B vs orig 592B; the ray/intersection helper is complete (arg1 vec, arg2 h, px/py/pz, integer position copies through the parameter slots, the find-index idiom that falls through to i=0, the case-3 seek/slerp branch); the original's find-index loop exits through a single xor edi,edi fallthrough and its branch bodies are far smaller, so ours is ~190B larger; equiv UNSUPPORTED (0/400 valid - fault(read)=258, fault(pool-limit)=118, fake-arity=22)
