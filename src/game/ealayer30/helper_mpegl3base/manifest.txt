@@ -52,3 +52,4 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Antialias@HELPER_CMpegLayer3Base_s0116dd70@@QAEXHHPAM@Z  0116e250  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Hybrid@cMpegHybridDecoder@core@audio@rw@@QAEXHHPAM@Z  0116fc20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Decode@cHeightCodec@@QAEHI@Z  01168190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reorder@HELPER_CMpegLayer3Base_s0116dd70@@QAEXHHPAM0@Z  0116dd70  /O2 /MD /Gy /TP /Isrc/game/include

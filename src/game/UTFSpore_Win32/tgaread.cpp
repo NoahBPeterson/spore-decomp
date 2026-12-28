@@ -46,139 +46,156 @@ struct TgaHeader {
 #pragma pack(pop)
 // ---- items of slice s0084ebe0 end
 
-// @ 0x0084ebe0
+// Reads one line of a TGA image, packed or not, and widens it to 8 or 32 bits per pixel.
 // static, dest first: retail takes gimex and dest in registers and io and buf on the stack.
+// @ 0x0084ebe0
 static u32 TGAreadline(u8* dest, void* gimex, void* io, u8* buf)
 {
-    u32* g = (u32*)gimex;
-    int trans_depth = (int)g[0x438 / 4];
-    int width       = (int)g[0x10 / 4];
-    int pixel_depth = (int)g[0x1c / 4];
+    const u32* g = (const u32*)gimex;
     int done = 0;
-    u8* packetBuf = buf;
     u8* src = buf;
-    u32 got = 0;
+    int width = (int)g[0x10 / 4];
+    int depth = (int)g[0x1c / 4];
+    int transDepth = (int)g[0x438 / 4];
+    u32 got;
+    int i;
 
-    if (g[0x42c / 4] == 0) {
-        got = gread(io, buf, (unsigned)(((pixel_depth + 7U & 0xfffffff8U) * width) >> 3));
-        switch (pixel_depth) {
+    if (!g[0x42c / 4]) {
+        got = gread(io, buf, ((depth + 7) & ~7) * width >> 3);
+        switch (depth) {
         case 8:
-            if (width > 0) {
-                int n = width;
-                while (n-- != 0) { *dest = *src; dest++; src++; }
+            for (i = 0; i < width; i++) {
+                *dest++ = *src++;
             }
             break;
-        case 0xf:
-        case 0x10:
-            if (width > 0) {
-                int n = width;
-                src++;
-                do {
-                    dest[3] = (trans_depth == 0) ? 0xff : (u8)((s8)src[0] >> 7);
-                    dest[2] = (u8)(((src[0] >> 2 & 0x1f) * 0xff) / 0x1f);
-                    dest[1] = (u8)((((src[0] & 3) * 8 | (u32)(src[-1] >> 5)) * 0xff) / 0x1f);
-                    dest[0] = (u8)(((src[-1] & 0x1f) * 0xff) / 0x1f);
-                    dest += 4; src += 2;
-                } while (--n != 0);
-            }
-            break;
-        case 0x18:
-            if (width > 0) {
-                int n = width;
-                src++;
-                do {
-                    dest[3] = 0xff;
-                    dest[2] = src[1];
-                    dest[1] = src[0];
-                    dest[0] = src[-1];
-                    dest += 4; src += 3;
-                } while (--n != 0);
-            }
-            break;
-        case 0x20:
-            if (width > 0) {
-                int n = width;
+        case 15:
+        case 16:
+            for (i = 0; i < width; i++) {
+                if (transDepth)
+                    dest[3] = (u8)((src[1] >> 7) * 255);
+                else
+                    dest[3] = 255;
+                dest[2] = (u8)(((src[1] >> 2) & 0x1f) * 255 / 31);
+                dest[1] = (u8)((((src[1] & 3) << 3) | (src[0] >> 5)) * 255 / 31);
+                dest[0] = (u8)((src[0] & 0x1f) * 255 / 31);
+                dest += 4;
                 src += 2;
-                do {
-                    dest[3] = src[1];
-                    dest[2] = src[0];
-                    dest[1] = src[-1];
-                    dest[0] = src[-2];
-                    dest += 4; src += 4;
-                } while (--n != 0);
+            }
+            break;
+        case 24:
+            for (i = 0; i < width; i++) {
+                dest[3] = 255;
+                dest[2] = src[2];
+                dest[1] = src[1];
+                dest[0] = src[0];
+                dest += 4;
+                src += 3;
+            }
+            break;
+        case 32:
+            for (i = 0; i < width; i++) {
+                dest[3] = src[3];
+                dest[2] = src[2];
+                dest[1] = src[1];
+                dest[0] = src[0];
+                dest += 4;
+                src += 4;
             }
             break;
         }
         return got;
     }
-
     do {
         got = gread(io, src, 1);
-        u8 packet = *src;
-        src = packetBuf;
-        if ((s8)packet < 0) {
-            int n = (packet & 0x7f) + 1;
-            done += n;
-            switch (pixel_depth) {
+        int packet = *src;
+        src = buf;
+        if (packet & 0x80) {
+            int count = (packet & 0x7f) + 1;
+            done += count;
+            switch (depth) {
             case 8:
-                gread(io, packetBuf, 1);
-                while (n-- != 0) { *dest = *packetBuf; dest++; }
+                got = gread(io, buf, 1);
+                for (i = 0; i < count; i++) {
+                    *dest++ = buf[0];
+                }
                 break;
-            case 0xf:
-            case 0x10:
-                gread(io, packetBuf, 2);
-                while (n-- != 0) {
-                    dest[3] = (trans_depth == 0) ? 0xff : (u8)((s8)packetBuf[1] >> 7);
-                    dest[2] = (u8)(((packetBuf[1] >> 2 & 0x1f) * 0xff) / 0x1f);
-                    dest[1] = (u8)((((packetBuf[1] & 3) * 8 | (u32)(*packetBuf >> 5)) * 0xff) / 0x1f);
-                    dest[0] = (u8)(((*packetBuf & 0x1f) * 0xff) / 0x1f);
+            case 15:
+            case 16:
+                got = gread(io, buf, 2);
+                for (i = 0; i < count; i++) {
+                    if (transDepth)
+                        dest[3] = (u8)((buf[1] >> 7) * 255);
+                    else
+                        dest[3] = 255;
+                    dest[2] = (u8)(((buf[1] >> 2) & 0x1f) * 255 / 31);
+                    dest[1] = (u8)((((buf[1] & 3) << 3) | (buf[0] >> 5)) * 255 / 31);
+                    dest[0] = (u8)((buf[0] & 0x1f) * 255 / 31);
                     dest += 4;
                 }
                 break;
-            case 0x18:
-                gread(io, packetBuf, 3);
-                while (n-- != 0) {
-                    dest[3] = 0xff; dest[2] = packetBuf[2]; dest[1] = packetBuf[1]; dest[0] = packetBuf[0];
+            case 24:
+                got = gread(io, buf, 3);
+                for (i = 0; i < count; i++) {
+                    dest[3] = 255;
+                    dest[2] = buf[2];
+                    dest[1] = buf[1];
+                    dest[0] = buf[0];
                     dest += 4;
                 }
                 break;
-            case 0x20:
-                gread(io, packetBuf, 4);
-                while (n-- != 0) {
-                    dest[3] = packetBuf[3]; dest[2] = packetBuf[2]; dest[1] = packetBuf[1]; dest[0] = packetBuf[0];
+            case 32:
+                got = gread(io, buf, 4);
+                for (i = 0; i < count; i++) {
+                    dest[3] = buf[3];
+                    dest[2] = buf[2];
+                    dest[1] = buf[1];
+                    dest[0] = buf[0];
                     dest += 4;
                 }
                 break;
             }
-        }
-        else {
-            int n = (packet & 0x7f) + 1;
-            done += n;
-            gread(io, packetBuf, (unsigned)(((pixel_depth + 7U & 0xfffffff8U) * n) >> 3));
-            switch (pixel_depth) {
+        } else {
+            int count = (packet & 0x7f) + 1;
+            done += count;
+            got = gread(io, buf, ((depth + 7) & ~7) * count >> 3);
+            switch (depth) {
             case 8:
-                while (n-- != 0) { *dest = *src; dest++; src++; }
-                break;
-            case 0xf:
-            case 0x10:
-                while (n-- != 0) {
-                    dest[3] = (trans_depth == 0) ? 0xff : (u8)((s8)src[1] >> 7);
-                    dest[2] = (u8)(((src[1] >> 2 & 0x1f) * 0xff) / 0x1f);
-                    dest[1] = (u8)((((src[1] & 3) * 8 | (u32)(*src >> 5)) * 0xff) / 0x1f);
-                    dest[0] = (u8)(((*src & 0x1f) * 0xff) / 0x1f);
-                    dest += 4; src += 2;
+                for (i = 0; i < count; i++) {
+                    *dest++ = *src++;
                 }
                 break;
-            case 0x18:
-                while (n-- != 0) {
-                    dest[3] = 0xff; dest[2] = src[2]; dest[1] = src[1]; dest[0] = src[0];
-                    dest += 4; src += 3;
+            case 15:
+            case 16:
+                for (i = 0; i < count; i++) {
+                    if (transDepth)
+                        dest[3] = (u8)((src[1] >> 7) * 255);
+                    else
+                        dest[3] = 255;
+                    dest[2] = (u8)(((src[1] >> 2) & 0x1f) * 255 / 31);
+                    dest[1] = (u8)((((src[1] & 3) << 3) | (src[0] >> 5)) * 255 / 31);
+                    dest[0] = (u8)((src[0] & 0x1f) * 255 / 31);
+                    dest += 4;
+                    src += 2;
                 }
                 break;
-            case 0x20:
-                while (n-- != 0) {
-                    dest[3] = src[3]; dest[2] = src[2]; dest[1] = src[1]; dest[0] = src[0];
-                    dest += 4; src += 4;
+            case 24:
+                for (i = 0; i < count; i++) {
+                    dest[3] = 255;
+                    dest[2] = src[2];
+                    dest[1] = src[1];
+                    dest[0] = src[0];
+                    dest += 4;
+                    src += 3;
+                }
+                break;
+            case 32:
+                for (i = 0; i < count; i++) {
+                    dest[3] = src[3];
+                    dest[2] = src[2];
+                    dest[1] = src[1];
+                    dest[0] = src[0];
+                    dest += 4;
+                    src += 4;
                 }
                 break;
             }
