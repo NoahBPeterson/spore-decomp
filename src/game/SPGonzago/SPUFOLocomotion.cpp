@@ -85,6 +85,7 @@ struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUF
 };
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800
+    bool IsBinary() const;        // 0x00c8b7e0
 };
 struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
     void FUN_00ff6520(void*, float);  // 0x00ff6520
@@ -889,7 +890,8 @@ inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vec
 
 namespace SP { cSPVector3 __cdecl ClosestPointOnLine(const Vector3& point, const Vector3& start, const Vector3& end); }  // 0x00698e00
 struct Vec3_s00b82470;                             // a Vector3 in SPEditorManipulationRotationHandle.cpp
-bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+// noalias: writes only *hitTime. cl needs that to reuse the stack slots of `path` for `direction` in 0x0105e6d0, as retail does.
+__declspec(noalias) bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
                                 float radius, float* hitTime);                               // 0x005a9c40
 inline float LengthSquared_0105eeb0(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 inline float Length_0105eeb0(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -909,21 +911,27 @@ inline cSPVector3 DirectionTo(const RwVector3& from, const RwVector3& to) { cons
 inline void ScaleBy(RwVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
 inline float SquareOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
 inline float SquareOfCopy2(const RwVector3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
-// The star and its system, as the solar system avoidance reads them.
+// The star and its system, as the solar system avoidance reads them. The calls go to the functions other files define.
+struct SimPlanet { int GetPlanetType() const; };                               // 0x00c70880 (SPPlanet.cpp)
+struct cCelestialBody;
+struct cSolarSystem_s00c8_30f0 { cCelestialBody* GetStar(bool primary); };     // 0x00c83c70 (SPSolarSystem.cpp)
+struct cStar_s00c8_5a30 { int GetType(); };                                    // 0x00c8b550 (SmallFunctions.cpp)
 struct SolarStarBody { char mPad00[0xa0]; RwVector3 mPosition; };
-struct SolarPlanet : SpatialObject { int GetPlanetType() const; };   // 0x00c70880
+struct SolarPlanet : SpatialObject {
+    int GetPlanetType() const { return ((const SimPlanet*)this)->GetPlanetType(); }
+};
 struct SolarSystem {
     char mPad00[0x10];
     SolarPlanet** mpPlanets;                        // +0x10
     SolarPlanet** mpPlanetsEnd;                     // +0x14
-    SolarStarBody* GetStar(bool companion);         // 0x00c83c70
+    SolarStarBody* GetStar(bool primary) { return (SolarStarBody*)((cSolarSystem_s00c8_30f0*)this)->GetStar(primary); }
 };
 struct SolarStar {
     char mPad00[0x34];
     int mType;                                      // +0x34
-    SolarSystem* GetSolarSystem();                  // 0x00a1ad60 (one body for every getter of +0x40)
-    bool IsBinary();                                // 0x00c8b7e0
-    int GetType();                                  // 0x00c8b550
+    // Retail has one body for every getter of the pointer at +0x40.
+    SolarSystem* GetSolarSystem() { return (SolarSystem*)((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }
+    bool IsBinary() { return ((const Obj48*)this)->IsBinary(); }
 };
 namespace SP { void* GetActivePlanet(); }          // 0x01021260
 
@@ -940,9 +948,10 @@ __forceinline bool IsInside(const RwVector3& point, const RwVector3& center, flo
     hit = 0.0f;
     return LengthSquaredOfCopy(offset) < radius * radius;
 }
-// noalias: writes only *hitTime. cl needs that to reuse the stack slots of `path` for `direction`, as retail does.
-__declspec(noalias) bool __cdecl HitSphere(const RwVector3& origin, const RwVector3& direction, const RwVector3& center,
-                                           float radius, float* hitTime);                    // 0x005a9c40
+inline bool HitSphere(const RwVector3& origin, const RwVector3& direction, const RwVector3& center, float radius, float* hitTime)
+{
+    return IntersectRaySphere((const Vec3_s00b82470&)origin, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, hitTime);
+}
 
 // @ 0x0105e6d0
 void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
@@ -980,7 +989,7 @@ void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* uf
         }
     }
     else {
-        const float radius = GetStarRadius(star->GetType());
+        const float radius = GetStarRadius(((cStar_s00c8_5a30*)star)->GetType());
         float hit = 0.0f;
         if (IsInside(position, kOrigin, radius * radiusScale) || HitSphere(position, direction, kOrigin, radius * radiusScale, &hit)) {
             *outPosition = kOrigin;
