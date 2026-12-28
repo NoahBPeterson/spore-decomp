@@ -2907,7 +2907,7 @@ struct EdResource_9960 : EdResourceMid_9960 {
     int mField110;
     EdPlainVector_9960 v114;
     EdResource_9960();
-    virtual void Slot0() = 0;
+    virtual void Slot0();
 };
 
 // The allocator is default-constructed from an empty tag, like the ones of the larger resource.
@@ -3168,115 +3168,75 @@ void D_004bad50::FUN_004bad50()
     return;
 }
 
+#include "SPBake/LoadCreatureCallees.h"
+
 // ---- migrated from slice s004bafc0 (nonmatching) ----
 namespace s004bafc0 {
-struct ResourceKey_afc0 { uint32_t id, type, group; };
-struct IRefCounted_afc0 { virtual void v0(); virtual void Release(); };
-struct AutoRefSlot_afc0 { IRefCounted_afc0* p; void* AsPPVoidParam(); };
-struct IResourceManager_afc0 {
-    virtual void v0(); virtual void v4(); virtual void v8();
-    virtual bool FindCached(ResourceKey_afc0* out, void* handle, int a, int b, int c, int d);
-};
-struct cEditorResource_afc0 : IRefCounted_afc0 { uint8_t pad[0x14]; uint32_t mType; };
-struct cEditorCreature_afc0 : IRefCounted_afc0 {
-    uint32_t pad4, f8, fC, f10;
-    cEditorCreature_afc0* FUN_0046a630(IRefCounted_afc0* a);
-    cEditorCreature_afc0* FUN_004b9da0();
-};
-struct cPropertyList_afc0 { bool GetDescription(uint32_t id); };
-extern void* GetManager_afc0();
-extern void* EditorAlloc_afc0(uint32_t size, const char* name, int, int, int, int);
-extern void MakeBabyRuntimeCreature_afc0(cEditorCreature_afc0* c);
-extern cEditorResource_afc0* InterfaceCast_afc0(IRefCounted_afc0** p);
-extern void SetCachingType_afc0(int, cEditorCreature_afc0* c);
-extern void FUN_006ad010_afc0(cEditorCreature_afc0* c);
-extern void* LoadCreatureData_afc0(IRefCounted_afc0** p);
-extern cPropertyList_afc0* g_propertyList_afc0;
-static inline void ReleaseRef_afc0(IRefCounted_afc0* p) { if (p) p->Release(); }
-
+// Loads the creature named by `param_1`: from the cache, from its editor file, or, for a baby, by shrinking the adult.
 // @ 0x004bafc0
-bool FUN_004bafc0(int* param_1, int* param_2) {
-    IResourceManager_afc0* manager = (IResourceManager_afc0*)GetManager_afc0();
-    ResourceKey_afc0 key;
-    key.id = param_1[0];
-    key.type = 0xf43029a;
-    key.group = param_1[2];
-    if ((((uint32_t)param_1[2] >> 0x18) & 0x1f) == 1) {
-        ResourceKey_afc0 sub;
-        sub.id = param_1[0];
-        sub.type = param_1[1];
-        sub.group = param_1[2] & 0xe0ffffff;
-        IRefCounted_afc0* tmp = 0;
-        void* handle = ((AutoRefSlot_afc0*)&tmp)->AsPPVoidParam();
-        if (!FUN_004bafc0((int*)&sub, (int*)handle)) {
-            ReleaseRef_afc0(tmp);
-            return false;
-        }
-        cEditorCreature_afc0* c = (cEditorCreature_afc0*)EditorAlloc_afc0(0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = c->FUN_0046a630(tmp);
-        if (c)
-            c->v0();
-        MakeBabyRuntimeCreature_afc0(c);
-        c->f8 = key.id;
-        c->fC = key.type;
-        c->f10 = key.group;
-        *param_2 = (int)c;
-        ReleaseRef_afc0(tmp);
-        return true;
-    }
-
-    IRefCounted_afc0* local18 = 0;
-    void* h1 = ((AutoRefSlot_afc0*)&local18)->AsPPVoidParam();
-    if (manager->FindCached(&key, h1, 0, 0, 0, 0)) {
-        void* r = LoadCreatureData_afc0(&local18);
-        if (r) {
-            *param_2 = (int)r;
-            ReleaseRef_afc0(local18);
+bool FUN_004bafc0(int* param_1, int* param_2)
+{
+    using namespace LoadCreature;
+    ResourceManager* pResourceManager = (ResourceManager*)SP::ResourceManager();
+    ResourceKey key(0xf43029a, ((const ResourceKey*)param_1)->mInstance, ((const ResourceKey*)param_1)->mGroup);
+    if (GroupID(((const ResourceKey*)param_1)->mGroup).mBits.mKind == 1)
+    {
+        ResourceKey adultKey(((const ResourceKey*)param_1)->mType, ((const ResourceKey*)param_1)->mInstance, WithKind(((const ResourceKey*)param_1)->mGroup, 0));
+        ResourceRef<Creature> pAdult;
+        if (FUN_004bafc0((int*)&adultKey, (int*)pAdult.AsParam()))
+        {
+            ResourceRef<Creature> pCreature((Creature*)new ("Editor", 0, 0, 0, 0) cRetailRuntimeCreature(*(const cRetailRuntimeCreature*)(Creature*)pAdult));
+            SP::EditorUtils::MakeBabyRuntimeCreature((SP::cRuntimeCreatureResource*)(Creature*)pCreature);
+            pCreature->SetKey(key);
+            *(Creature**)param_2 = pCreature.Detach();
             return true;
         }
-        ReleaseRef_afc0(local18);
         return false;
     }
-
-    void* h2 = ((AutoRefSlot_afc0*)&local18)->AsPPVoidParam();
-    if (manager->FindCached((ResourceKey_afc0*)param_1, h2, 0, 0, 0, 0)) {
-        cEditorResource_afc0* res = InterfaceCast_afc0(&local18);
-        if (!res) {
-            ReleaseRef_afc0(local18);
-            return false;
-        }
-        uint32_t t = res->mType;
-        if (t != 0xdfad9f51 && t != 0x9ea3031a && t != 0x372e2c04 &&
-            t != 0xccc35c46 && t != 0x65672ade && t != 0x4178b8e8 &&
-            t != 0x37148141 && t != 0xb8669ec9 && t != 0xbcd73e89 &&
-            t != 0x6d5c48c) {
-            ReleaseRef_afc0(local18);
-            return false;
-        }
-        cEditorCreature_afc0* c = (cEditorCreature_afc0*)EditorAlloc_afc0(0x128, "Editor", 0, 0, 0, 0);
-        if (c)
-            c = c->FUN_004b9da0();
-        if (c)
-            c->v0();
-        if (BuildCreatureSkinBlocks((cEditorModelRes *)res, (cEditorThumbRes *)c)) {
-            c->f8 = key.id;
-            c->fC = key.type;
-            c->f10 = key.group;
-            SetCachingType_afc0(0xb, c);
-            FUN_006ad010_afc0(c);
-            if (g_propertyList_afc0->GetDescription(0x26cd3c9))
-                ::FUN_006b2000(c, 1);
-            *param_2 = (int)c;
-            ReleaseRef_afc0(local18);
+    ResourceRef<Resource> resource;
+    if (pResourceManager->GetResource(key, resource.AsParam(), 0, 0, 0, 0))
+    {
+        Creature* pLoaded = LoadCreatureData(resource);
+        if (pLoaded)
+        {
+            *(Creature**)param_2 = pLoaded;
+            resource.Detach();
             return true;
         }
-        ReleaseRef_afc0(c);
-        ReleaseRef_afc0(local18);
         return false;
     }
-
-    ReleaseRef_afc0(local18);
+    if (pResourceManager->GetResource(*((const ResourceKey*)param_1), resource.AsParam(), 0, 0, 0, 0))
+    {
+        EditorResource* pEditor = (EditorResource*)QueryA((Unknown**)&resource);
+        if (pEditor)
+        {
+            uint32_t type = pEditor->mType;
+            const uint32_t kCellType = 0x6d5c48c;
+            if (type == 0xdfad9f51 || type == 0x9ea3031a || type == 0x372e2c04 || type == 0xccc35c46 || type == 0x65672ade ||
+                type == 0x4178b8e8 || type == 0x37148141 || type == 0xb8669ec9 || type == 0xbcd73e89 || type == kCellType)
+            {
+                ResourceRef<Creature> pNew((Creature*)new ("Editor", 0, 0, 0, 0) s004b9960::EdResource_9960());
+                if (BuildCreatureSkinBlocks((cEditorModelRes*)pEditor, (cEditorThumbRes*)(Creature*)pNew))
+                {
+                    pNew->SetKey(key);
+                    SetCachingType(0xb, (Creature*)pNew);
+                    FUN_006ad010((char*)(Creature*)pNew);
+                    if (AppProperties()->BoolProp(0x26cd3c9))
+                        FUN_006b2000((Creature*)pNew, 1);
+                    *(Creature**)param_2 = pNew.Detach();
+                    return true;
+                }
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+    }
     return false;
 }
 }  // namespace s004bafc0
