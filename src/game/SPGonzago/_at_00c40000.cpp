@@ -486,7 +486,7 @@ struct cMissionKeys {
     u8   pad000[0x200];
     int* mpKeys_200;                                         // +0x200
     int* mpKeysEnd_204;                                      // +0x204
-    char ContainsKey(int key);                               // 0x00c4db00 (ret 4)
+    __declspec(noinline) char ContainsKey(int key);                               // 0x00c4db00 (ret 4)
 };
 // ---- items of slice s00c4cb90 end
 
@@ -808,75 +808,102 @@ char __fastcall FUN_00c4dce0(void* ecx_this, void* edx)
     return 1;
 }
 
-// @ 0x00c4dd10
-void __fastcall FUN_00c4dd10(void* ecx_this, void* edx, u32 msg, void* arg)
-{
-    SP::cMission* self = (SP::cMission*)ecx_this;
-    if (msg < 0x4446534u) {
-        if (msg != 0x4446533u && msg != 0x4445d43u) {
-            ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-            return;
-        }
-    } else if (msg != 0xf46092c1u && msg != 0xf46092d4u && msg != 0xf46092d5u &&
-               msg != 0xf46092d8u && msg != 0xf46092dau && msg != 0xf46092dbu) {
-        ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
-        return;
+struct UIntVecOut { __declspec(noalias) void push_back(unsigned int const&); };   // 0x00454860, UTFSpore_Win32/instantiate.cpp
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };    // 0x00ce6950
+void* GetPlayerHomePlanet();                                     // 0x01021370
+extern "C" int __fastcall FUN_00c4a6b0(void* self, void* edx, unsigned int message, void* data);   // 0x00c4a6b0
+namespace GatherMission {
+struct ItemEvent {
+    uint32_t mUnknown00[2];
+    int      mValue;                 // +0x08
+    uint32_t mUnknown0c;
+    uint32_t mReason;                // +0x10
+    uint32_t mUnknown14[3];
+    int      mCount;                 // +0x20
+    uint32_t mUnknown24;
+    void*    mpPlanet;               // +0x28
+    bool IsRemoval() const { if (mValue != 0) return true; return false; }
+};
+// The mission seen from its message handler base, at +0x34.
+struct Handler {
+    uint32_t mUnknown000[0x1c4 / 4];
+    uint32_t mTargetCount;           // +0x1c4
+    uint32_t mCount;                 // +0x1c8
+    UIntVecOut mVisited;             // +0x1cc
+
+    __forceinline char* Mission() { return (char*)this - 0x34; }
+    __forceinline bool IsVisited(int id) { return (bool&)(const char&)((cMissionKeys*)Mission())->ContainsKey(id); }
+    __forceinline void CheckCount()
+    {
+        if (mCount >= mTargetCount)
+            ((cSPMissionMultiDelivery*)Mission())->ReturnForRewards();
+        else
+            ((cSPMission_s00c4_7a10*)Mission())->TriggerUIUpdate();
     }
-    enum { kDefault, kIncrement, kCompare, kAddThenCompare };
-    int action = kIncrement;
-    if (msg == 0xf46092d4u) {
-        u32 key = *(u32*)((char*)arg + 8);
-        if (((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(key))
-            return;  // fallthrough to HandleMessage
-        FUN_00c4dbe0((char*)ecx_this + 0x1cc, &key);   // push_back
-    } else if (msg == 0xf46092dau) {
-        int v = *(int*)((char*)arg + 8);
-        action = kDefault;
-        if (v >= 1) {
-            self->mCounter1c8 += v;
-            action = kCompare;
+    int HandleMessage(uint32_t message, ItemEvent* event);
+};
+}
+
+// @ 0x00c4dd10
+// Counts what the player brings, visits or destroys for the mission, and finishes it at the target count.
+int GatherMission::Handler::HandleMessage(uint32_t message, ItemEvent* event)
+{
+    bool changed = false;
+    switch (message) {
+    case 0x4445d43:
+    case 0x4446533:
+    case 0xf46092d5:
+    case 0xf46092d8:
+        ++mCount;
+        changed = true;
+        break;
+    case 0xf46092d4: {
+        const unsigned int id = event->mValue;
+        if (!IsVisited(id)) {
+            mVisited.push_back(id);
+            ++mCount;
+            changed = true;
         }
-    } else if (msg == 0xf46092dbu) {
-        action = kDefault;
-        if (GetUniverseContext() == 0 && ((void*)SP::GetActivePlanetRecord()) != 0) {
-            int ctx = (int)((void*)SP::GetActivePlanetRecord());
-            u32 found = ((FnCe6950*)ctx)->f();
-            if (!((cMissionKeys*)((char*)ecx_this - 0x34))->ContainsKey(found)) {
-                FUN_00c4dbe0((char*)ecx_this + 0x1cc, &found);
-                action = kIncrement;
+        break;
+    }
+    case 0xf46092da: {
+        const int count = event->mValue;
+        if (count > 0) {
+            mCount += count;
+            changed = true;
+        }
+        break;
+    }
+    case 0xf46092db:
+        if (!GetUniverseContext() && SP::GetActivePlanetRecord()) {
+            const unsigned int id = (unsigned int)((cStarRecordRef_s00ce_6950*)SP::GetActivePlanetRecord())->GetCommContext();
+            if (!IsVisited(id)) {
+                mVisited.push_back(id);
+                ++mCount;
+                changed = true;
             }
         }
-    } else if (msg == 0xf46092c1u) {
-        int a0 = *(int*)((char*)arg + 0x20);
-        int a1 = *(int*)((char*)arg + 0x28);
-        if (*(int*)((char*)arg + 8) == 0) {
-            int ctx = (int)SP::GetPlayerEmpire();
-            int found = ((FnCe6950*)ctx)->f();
-            if (a1 != found)
-                action = kAddThenCompare;
-        } else {
-            int v = *(int*)((char*)arg + 0x10);
-            if (v == (int)0xb978c47a || v == 0x7ecbe6f5)
-                self->mCounter1c8 -= a0;
-            action = kDefault;
+        break;
+    case 0xf46092c1: {
+        const bool removed = event->IsRemoval();
+        const uint32_t reason = event->mReason;
+        const int count = event->mCount;
+        void* const planet = event->mpPlanet;
+        if (!removed) {
+            if (planet != ((cStarRecordRef_s00ce_6950*)GetPlayerHomePlanet())->GetCommContext()) {
+                mCount += count;
+                changed = true;
+            }
+        } else if (reason == 0xb978c47a || reason == 0x7ecbe6f5) {
+            mCount -= count;
         }
+        break;
     }
-    if (action == kAddThenCompare) {
-        int a0 = *(int*)((char*)arg + 0x20);
-        self->mCounter1c8 += a0;
-        action = kCompare;
-    } else if (action == kIncrement) {
-        FUN_00c4db30(ecx_this, 1);
-        self->mCounter1c8 += 1;
-        action = kCompare;
     }
-    if (action == kCompare) {
-        if ((u32)self->mField1c4 > (u32)self->mCounter1c8)
-            ((cSPMission_s00c4_7a10*)((char*)ecx_this - 0x34))->TriggerUIUpdate();
-        else
-            ((cSPMissionMultiDelivery*)((char*)ecx_this - 0x34))->ReturnForRewards();
-    }
-    ((SP::ThisStubs*)ecx_this)->HandleMessage(msg, arg);
+    if (changed)
+        CheckCount();
+    typedef int (__thiscall* BaseFn)(void*, unsigned int, void*);
+    return ((BaseFn)&FUN_00c4a6b0)(this, message, event);
 }
 
 // @ 0x00c4deb0
