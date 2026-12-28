@@ -2335,6 +2335,7 @@ struct hkMultiSphereShape_s010c_3860
 struct hkMultiSphereShapeData_s010c_3860 : hkMultiSphereShape_s010c_3860
 {
     virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    void getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const;
     int m_numSpheres;                        // +0x0c
     hkVector4_s010c_3860 m_spheres[1];       // +0x10
 };
@@ -2396,6 +2397,90 @@ hkBool_s010c_3860 hkMultiSphereShapeData_s010c_3860::castRay(const hkShapeRayCas
 
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return hit;
+}
+// ---- the boxes around a group of spheres and around a group of rays
+static __forceinline const float& component_s010c76a0(const hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void setAll_s010c7100(hkVector4_s010c_3860& self, float s) { self.x = s; self.y = s; self.z = s; self.w = s; }
+static __forceinline void setMin4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x < a.x)) self.x = a.x;
+    if (!(self.y < a.y)) self.y = a.y;
+    if (!(self.z < a.z)) self.z = a.z;
+    if (!(self.w < a.w)) self.w = a.w;
+}
+static __forceinline void setMax4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x > a.x)) self.x = a.x;
+    if (!(self.y > a.y)) self.y = a.y;
+    if (!(self.z > a.z)) self.z = a.z;
+    if (!(self.w > a.w)) self.w = a.w;
+}
+static __forceinline void copy3_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    component_s010c76a0(self, 0) = component_s010c76a0(a, 0);
+    component_s010c76a0(self, 1) = component_s010c76a0(a, 1);
+    component_s010c76a0(self, 2) = component_s010c76a0(a, 2);
+}
+// Moves count points by a transform; the transform is copied first, so in and out may not alias it.
+static __forceinline void transformPoints_s010c7100(const HkTransform& transform, const hkVector4_s010c_3860* in, int count, hkVector4_s010c_3860* out)
+{
+    HkTransform t;
+    copy3_s010c7100(t.m_col0, transform.m_col0);
+    copy3_s010c7100(t.m_col1, transform.m_col1);
+    copy3_s010c7100(t.m_col2, transform.m_col2);
+    copy3_s010c7100(t.m_translation, transform.m_translation);
+    for (int i = 0; i < count; i++)
+    {
+        const hkVector4_s010c_3860& s = in[i];
+        hkVector4_s010c_3860& d = out[i];
+        float x = s.x;
+        float y = s.y;
+        float z = s.z;
+        component_s010c76a0(d, 0) = t.m_col0.x * x + t.m_col1.x * y + t.m_col2.x * z + t.m_translation.x;
+        component_s010c76a0(d, 1) = t.m_col0.y * x + t.m_col1.y * y + t.m_col2.y * z + t.m_translation.y;
+        component_s010c76a0(d, 2) = t.m_col0.z * x + t.m_col1.z * y + t.m_col2.z * z + t.m_translation.z;
+        component_s010c76a0(d, 3) = 0.0f;
+    }
+}
+#define HK_REAL_MAX_s010c7100 3.402820018375656e+38f
+
+// @ 0x010c7100
+void hkMultiSphereShapeData_s010c_3860::getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const
+{
+    hkVector4_s010c_3860 centres[8];
+    transformPoints_s010c7100(t, m_spheres, m_numSpheres, centres);
+
+    hkVector4_s010c_3860 lowest, highest;
+    setAll_s010c7100(lowest, HK_REAL_MAX_s010c7100);
+    setAll_s010c7100(highest, -HK_REAL_MAX_s010c7100);
+    for (int i = 0; i < m_numSpheres; i++)
+    {
+        const float radius = m_spheres[i].w;
+        const hkVector4_s010c_3860& centre = centres[i];
+        hkVector4_s010c_3860 low;
+        low.x = centre.x - radius;
+        low.y = centre.y - radius;
+        low.z = centre.z - radius;
+        low.w = centre.w - radius;
+        hkVector4_s010c_3860 high;
+        high.x = centre.x + radius;
+        high.y = centre.y + radius;
+        high.z = centre.z + radius;
+        high.w = centre.w + radius;
+        setMin4_s010c7100(lowest, low);
+        setMax4_s010c7100(highest, high);
+    }
+
+    hkVector4_s010c_3860 margin;
+    setAll_s010c7100(margin, tolerance);
+    aabb.m_min.x = lowest.x - margin.x;
+    aabb.m_min.y = lowest.y - margin.y;
+    aabb.m_min.z = lowest.z - margin.z;
+    aabb.m_min.w = lowest.w - margin.w;
+    aabb.m_max.x = highest.x + margin.x;
+    aabb.m_max.y = highest.y + margin.y;
+    aabb.m_max.z = highest.z + margin.z;
+    aabb.m_max.w = highest.w + margin.w;
 }
 namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
 namespace mig_s010fc700 { class hkStatisticsCollector; }

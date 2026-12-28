@@ -200,3 +200,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkHeightFieldBvTreeView_s010c4d90@@QAEXXZ  010c4dc0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getCollisionFilterInfo@hkConvexPieceMeshShape@@QAEII@Z  010cb490  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkMultiSphereShapeData_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c76a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkMultiSphereShapeData_s010c_3860@@QBEXABUHkTransform@@MAAVhkAabb_s010c_3860@@@Z  010c7100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
