@@ -236,7 +236,9 @@ static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, 
 
 namespace mig_009afda0 {
 struct NodeData_009afda0 {
-    char pad0[0x204];
+    char pad0[0x1f8];
+    unsigned mBone;            // +0x1f8  index in the animation's bone mask
+    char pad1fc[0x204 - 0x1fc];
     unsigned mFirstChild;      // +0x204
     unsigned mChildCount;      // +0x208
     char pad20c[0x344 - 0x20c];
@@ -358,6 +360,25 @@ void blend_pose::EvaluateDependents(unsigned index, unsigned skip, const cSPVect
     }
 }
 }  // namespace mig_009afda0
+
+// @ 0x009ae4b0  poses `index` and everything below it from the animation, moved by `offset`.
+void Pack4b0::Pack(int index, int offset)
+{
+    mig_009afda0::blend_pose* const pose = (mig_009afda0::blend_pose*)this;
+    mig_009afda0::Node_009afda0* const node = &pose->mpRoot->mNodes[index];
+    if ((*(const BoneMask_009ae450* const*)pose->mpSelf)->Test(node->mpData->mBone)) {
+        cSPVector3 sampled;
+        mig_009afda0::Quaternion rotation;
+        FUN_009adb30((int*)this, &sampled.x, pose->mChannel, &rotation.x);
+        ++pose->mChannel;
+        cSPVector3 position;
+        mig_009afda0::SetSum(position, *(const cSPVector3*)offset, sampled);
+        FUN_009adfd0((int)this, (int)node, &position.x, &rotation.x);
+    }
+    const mig_009afda0::NodeData_009afda0* const data = node->mpData;
+    for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+        Pack(i, offset);
+}
 
 extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
 {

@@ -38,6 +38,7 @@
 #include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
@@ -413,6 +414,7 @@ struct VecInt {
     int mPad;
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
     __forceinline void Fill(uint32_t n, int val) { ((IntVector*)this)->IntVector::IntVector(n, val); }  // 0x00722ca0
+    void DoInsertValues(int* position, unsigned n, const int* value);   // 0x0071e870
     void resize(unsigned n);                  // 0x0071ef50
 };
 struct Vec8Buf {
@@ -2565,71 +2567,88 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 }
 
 
+// The hull's points and vectors as FindConvexHull sees them, with the eastl members inlined.
+struct HullPoint {
+    float x, y;
+    HullPoint() {}
+    HullPoint(const HullPoint& v) { x = v.x; y = v.y; }
+};
+template <class T> static __forceinline T* CopyDown(T* first, T* last, T* dest)
+{
+    for (; first != last; ++dest, ++first) *dest = *first;
+    return dest;
+}
+template <class T> static __forceinline void DestroyTail(T* first, T* last)
+{
+    for (; first < last; ++first) first->~T();
+}
+struct HullVector {
+    HullPoint* mpBegin; HullPoint* mpEnd; HullPoint* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    HullPoint& operator[](unsigned i) { return mpBegin[i]; }
+    HullPoint& back() { return *(mpEnd - 1); }
+    HullPoint* data() { return mpBegin; }
+    void pop_back() { --mpEnd; }
+    __forceinline void push_back(const HullPoint& value)
+    {
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) HullPoint(value);
+        else                    ((VecAppend8*)this)->Append(mpEnd, (void*)&value);
+    }
+    __forceinline HullPoint* erase(HullPoint* first, HullPoint* last)
+    {
+        HullPoint* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) ((Pt2Vec*)this)->DoInsertValues((Pt2*)mpEnd, n - size(), (const Pt2&)HullPoint());
+        else            erase(mpBegin + n, mpEnd);
+    }
+};
+struct FixedHull : HullVector {
+    int mAllocator; HullPoint* mpPoolBegin; int mUnknown14;
+    char mBuffer[64 * sizeof(HullPoint)];
+    FixedHull() { mpPoolBegin = (HullPoint*)mBuffer; mpBegin = mpPoolBegin; mpEnd = mpPoolBegin; mpCapacity = mpPoolBegin + 64; }
+    ~FixedHull() { if (mpBegin && mpBegin != mpPoolBegin) EASTL_allocator_deallocate(mpBegin); }
+};
+struct HullEdge { float x, y; HullEdge(float a, float b) : x(a), y(b) {} };
+static __forceinline HullEdge operator-(const HullPoint& a, const HullPoint& b) { return HullEdge(a.x - b.x, a.y - b.y); }
+
 // @ 0x007247c0
 __declspec(noinline) void __cdecl SP::FindConvexHull(const cSPVector2* points, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* result)
 {
-    const Pt2* pts = (const Pt2*)points;
-    Pt2Vec* out = (Pt2Vec*)result;
-    Pt2 seed = pts[0];                 // fill value used by the assign growth path
+    const HullPoint* const pts = (const HullPoint*)points;
+    HullVector& out = *(HullVector*)result;
+    FixedHull hull;
 
+    // the walk starts at the leftmost point
     int start = 0;
-    float minx = pts[0].x;
-    for (int i = 1; i < n; ++i) {
-        if (pts[i].x < minx) {
-            minx = pts[i].x;
+    HullPoint best; best = pts[0];
+    for (int i = 1; n > i; ++i) {
+        if (pts[i].x < best.x) {
+            best.x = pts[i].x;
             start = i;
         }
     }
 
-    Pt2 inlineBuf[64];
-    Pt2Vec hull;
-    hull.mpBegin = inlineBuf;
-    hull.mpEnd = inlineBuf;
-    hull.mpCap = inlineBuf + 64;
-    Pt2* owner = inlineBuf;            // inline storage; a heap buffer differs from it
-
-    hull.mpEnd[0] = pts[start];
-    ++hull.mpEnd;
-
-    int i = (start + 1) % n;
-    if (i != start) {
+    hull.push_back(pts[start]);
+    int next = (start + 1) % n;
+    while (next != start) {
+        hull.push_back(pts[next]);
+        next = (next + 1) % n;
         do {
-            const Pt2* pAppend = &pts[i];
-            if (hull.mpEnd < hull.mpCap) {
-                if (hull.mpEnd != 0)
-                    hull.mpEnd[0] = *pAppend;
-                ++hull.mpEnd;
-            } else {
-                ((VecAppend8*)&hull)->Append(hull.mpEnd, (void*)pAppend);
-            }
-            i = (i + 1) % n;
-
-            int size = (int)(hull.mpEnd - hull.mpBegin);
-            while (size > 1) {
-                const Pt2& back = hull.mpBegin[size - 1];
-                const Pt2& prev = hull.mpBegin[size - 2];
-                const Pt2& cand = pts[i];
-                float cross = (back.x - prev.x) * (cand.y - back.y)
-                            - (back.y - prev.y) * (cand.x - back.x);
-                if (cross >= 0.0f)
-                    break;
-                --hull.mpEnd;
-                --size;
-            }
-        } while (i != start);
+            const HullEdge last = hull.back() - hull[hull.size() - 2];
+            const HullEdge turn = pts[next] - hull.back();
+            if (!(last.x * turn.y - turn.x * last.y < 0.0f))
+                break;
+            hull.pop_back();
+        } while (hull.size() > 1);
     }
 
-    // out->assign(hull.begin(), hull.end())
-    int count = (int)(hull.mpEnd - hull.mpBegin);
-    int cur = (int)(out->mpEnd - out->mpBegin);
-    if (cur < count)
-        out->DoInsertValues(out->mpEnd, count - cur, seed);
-    else
-        out->mpEnd -= cur - count;
-    memcpy(out->mpBegin, hull.mpBegin, (size_t)count * sizeof(Pt2));
-
-    if (hull.mpBegin != 0 && hull.mpBegin != owner)
-        EASTL_allocator_deallocate(hull.mpBegin);
+    out.resize(hull.size());
+    memcpy(out.data(), hull.data(), hull.size() * sizeof(HullPoint));
 }
 
 // @ 0x007249f0
@@ -6342,36 +6361,31 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
 
 namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
 static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
-// @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
+static __forceinline float VectorLength(const cSPVector3& v)
+{
+    return static_cast<float>(sqrt(static_cast<double>(v.x * v.x + v.y * v.y + v.z * v.z)));
+}
+
+// @ 0x00732270
+// Splits a 4x4 matrix into scale, rotation and translation.
 void FUN_00732270(float* pm, uint16_t* out)
 {
-    float tmp[9];
-    tmp[0] = pm[0];
-    tmp[1] = pm[4];
-    tmp[2] = pm[8];
-    tmp[3] = pm[1];
-    tmp[4] = pm[5];
-    tmp[5] = pm[9];
-    tmp[6] = pm[2];
-    tmp[7] = pm[6];
-    tmp[8] = pm[10];
+    cSPTransform* const transform = (cSPTransform*)out;
+    cSPVector3 rotation[3];
+    rotation[0].x = pm[0];
+    rotation[0].y = pm[4];
+    rotation[0].z = pm[8];
+    rotation[1].x = pm[1];
+    rotation[1].y = pm[5];
+    rotation[1].z = pm[9];
+    rotation[2].x = pm[2];
+    rotation[2].y = pm[6];
+    rotation[2].z = pm[10];
 
-    out[1] = (uint16_t)(out[1] + 1);
-    // retail takes this root on the x87 stack (SqrtSq3X87); a float sqrt is used here,
-    // which is why this function is not byte-exact.
-    *(float*)((uint8_t*)out + 0x10) =
-        sqrtf(pm[9] * pm[9] + pm[5] * pm[5] + pm[1] * pm[1]);
-    FUN_00698650(tmp);
-    *(uint16_t*)out |= 2;
-    out[1] = (uint16_t)(out[1] + 1);
-    float* dst = (float*)((uint8_t*)out + 0x14);
-    for (int i = 0; i < 9; ++i)
-        dst[i] = tmp[i];
-    *(float*)((uint8_t*)out + 4)  = pm[3];
-    *(float*)((uint8_t*)out + 8)  = pm[7];
-    *(float*)((uint8_t*)out + 0xc) = pm[0xb];
-    *(uint16_t*)out |= 4;
-    out[1] = (uint16_t)(out[1] + 1);
+    transform->SetScale(VectorLength(rotation[1]));
+    FUN_00698650(&rotation[0].x);
+    transform->SetRotation(*(const cSPMatrix3*)rotation);
+    transform->SetTranslation(cSPVector3(pm[3], pm[7], pm[11]));
 }
 
 struct R_s00732360 {
@@ -9884,35 +9898,82 @@ void PartRebuild(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
+// The index and part vectors as PartInit sees them: eastl::vector, with resize and erase inlined.
+template <class T> struct InlineVec {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+    int count() const { return (int)(mpEnd - mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline T& operator[](unsigned i) { return mpBegin[i]; }
+    __forceinline void insert(T* pos, unsigned n, const T& value) { ((::VecInt*)this)->DoInsertValues((int*)pos, n, (const int*)&value); }   // 4-byte elements: 0x0071e870
+    __forceinline T* erase(T* first, T* last)
+    {
+        T* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) insert(mpEnd, n - size(), T());
+        else            erase(mpBegin + n, mpEnd);
+    }
+};
+struct PartOwner {
+    RefCounted_s00737b40* mp;
+    PartOwner() : mp(0) {}
+    ~PartOwner() { if (mp) mp->Release(); }
+    __forceinline PartOwner& operator=(const PartOwner& o) { return operator=(o.mp); }
+    __forceinline PartOwner& operator=(RefCounted_s00737b40* p)
+    {
+        if (p != mp) {
+            RefCounted_s00737b40* const old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct PartValue {
+    int f0, f4, f8, fC, f10, f14;
+    int16_t f18, f1A;
+    PartOwner mOwner;
+    PartValue() : f0(0), f4(0), f8(0), fC(0xe), f10(0), f14(0), f18(0), f1A(0) {}
+    __forceinline PartValue& operator=(const PartValue& o)
+    {
+        f0 = o.f0; f4 = o.f4; f8 = o.f8; fC = o.fC; f10 = o.f10; f14 = o.f14;
+        f18 = o.f18; f1A = o.f1A; mOwner = o.mOwner;
+        return *this;
+    }
+};
+struct PartIndex { int16_t a, b; PartIndex() : a(0), b(0) {} };
+struct PartGroup { char pad0[0x14]; InlineVec<PartIndex> mIndices; char pad28[0x64]; };
+struct PartModel { char pad0[8]; InlineVec<PartValue> mParts; InlineVec<PartGroup> mGroups; };
+
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
 {
     if (count <= 0)
         return;
-    int i;
-    for (i = 0; i < count; ++i) {
-        Part* p = self->partBegin + indices[i];
-        p->f0 = 0; p->f4 = 0; p->f8 = 0; p->fC = 0xe;
-        p->f10 = 0; p->f14 = 0; p->f18 = 0; p->f1A = 0;
-        if (p->pC) {
-            RefCounted_s00737b40* old = p->pC;
-            p->pC = 0;
-            old->Release();
-        }
-    }
+    PartModel* const model = (PartModel*)self;
+    const PartValue empty;
+    for (int i = 0; i < count; ++i)
+        model->mParts[indices[i]] = empty;
+
     bool changed = false;
-    Group_s00737b40* g = self->grpBegin;
-    for (; g != self->grpEnd; ++g) {
-        int n = (int)(g->idxEnd - g->idxBegin);
-        int w = 0;
-        for (i = 0; i < n; ++i) {
-            int idx = g->idxBegin[i].a;
-            if (*(int*)((char*)self->partBegin + idx * 0x20) != 0)
-                g->idxBegin[w++] = g->idxBegin[i];
+    const int groups = model->mGroups.count();
+    for (int g = 0; g < groups; ++g) {
+        const int n = model->mGroups[g].mIndices.count();
+        int kept = 0;
+        for (int j = 0; j < n; ++j) {
+            if (model->mParts[model->mGroups[g].mIndices[j].a].f0 != 0) {
+                model->mGroups[g].mIndices[kept] = model->mGroups[g].mIndices[j];
+                ++kept;
+            }
         }
-        if (w != n) {
-            // resize/erase tail
+        if (kept != n) {
+            model->mGroups[g].mIndices.resize(kept);
             changed = true;
         }
     }
