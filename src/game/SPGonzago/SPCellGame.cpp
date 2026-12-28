@@ -20491,6 +20491,75 @@ void FUN_00e5af30()
     g_16b3c18 = 0;
 }
 
+// ---- turning a cell's direction in the plane
+extern float kHalfPi;                        // 0x015a7c20
+
+static __forceinline float AngleOf_s00e5b0a0(float x, float y)
+{
+    float angle = asinf(x);
+    if (y > 0.0f)
+        return angle;
+    if (angle < 0.0f)
+        return -gAngleUnit - angle;
+    return gAngleUnit - angle;
+}
+
+static __forceinline float LengthSquared_s00e5b0a0(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// The unit vector in the plane that points at an angle, measured from the y axis.
+// @ 0x00e5aff0
+cSPVector3 DirectionFromAngle(float angle)
+{
+    cSPVector3 direction;
+    direction.x = gCellWorldCenter.x;
+    direction.y = gCellWorldCenter.y;
+    direction.z = gCellWorldCenter.z;
+
+    if (angle > kHalfPi) {
+        double sine = sin((double)gAngleUnit - angle);
+        direction.x = (float)sine;
+        direction.y = (float)-sqrt(1.0 - sine * sine);
+    } else {
+        if (angle < -kHalfPi) {
+            double sine = -sin((double)angle - gAngleUnit);
+            direction.x = (float)sine;
+            direction.y = (float)-sqrt(1.0 - sine * sine);
+        } else {
+            double sine = sin((double)angle);
+            direction.x = (float)sine;
+            direction.y = (float)sqrt(1.0 - sine * sine);
+        }
+        direction.z = 0.0f;
+    }
+    return direction;
+}
+
+// Turns a direction towards another by at most an amount; a large turn or a zero direction snaps to the target.
+// @ 0x00e5b0a0
+cSPVector3 TurnTowards(const cSPVector3& from, const cSPVector3& to, float amount)
+{
+    static const float kMinLengthSquared = 1.5258789e-5f;
+    if (LengthSquared_s00e5b0a0(from) < kMinLengthSquared)
+        return to;
+    cSPVector3 delta(from.x - to.x, from.y - to.y, from.z - to.z);
+    float lengthSquared = delta.y * delta.y;
+    lengthSquared += delta.x * delta.x;
+    lengthSquared += delta.z * delta.z;
+    if (lengthSquared < kMinLengthSquared)
+        return to;
+
+    float fromAngle = AngleOf_s00e5b0a0(from.x, from.y);
+    float toAngle = AngleOf_s00e5b0a0(to.x, to.y);
+    float distance;
+    float side = FUN_00e50cb0(fromAngle, toAngle, &distance);
+    if (distance >= kQuarterPi * 1.1f)
+        return to;
+    float angle = FUN_00e50c50(side * amount + fromAngle);
+    if (FUN_00e50cb0(angle, toAngle, &distance) != side)
+        angle = toAngle;
+    return DirectionFromAngle(angle);
+}
+
 // ---- cell camera / steering helpers (from slice s00e5b2e0)
 #include "EA/UTFWinControls/IWinButton.h"
 // The bytes disagree with SP::cCellGame / SP::cCellUI's generated offsets, so these are views.
@@ -20532,7 +20601,6 @@ struct cSteeredCell_s00e5b2e0 {
 #define gCellUIView_s00e5b2e0 ((cCellUIView_s00e5b2e0*)gCellUI)
 #define gCellGameView_s00e5b2e0 ((cCellGameView_s00e5b2e0*)gCellGame)
 unsigned char FUN_00e84470();                                                // 0x00e84470 is the language French?
-Vec3_s00e5b2e0 FUN_00e5b0a0(const Vec3_s00e5b2e0& from, const Vec3_s00e5b2e0& to, float amount);   // 0x00e5b0a0
 #define gCellCenter_s00e5b2e0 (*(const Vec3_s00e5b2e0*)&gCellWorldCenter)
 #define gCellAxisX_s00e5b2e0 (*(const Vec3_s00e5b2e0*)gCellAxisX)
 #define gCellAxisY_s00e5b2e0 (*(const Vec3_s00e5b2e0*)gCellAxisY)
@@ -20562,6 +20630,7 @@ static __forceinline void SteerWithKeyboard_s00e5b2e0()
     tutorial->mbPlayerMoved = true;
 }
 
+static __forceinline Vec3_s00e5b2e0 Turned_s00e5b2e0(const Vec3_s00e5b2e0& from, const Vec3_s00e5b2e0& to, float amount) { return *(const Vec3_s00e5b2e0*)&TurnTowards((const cSPVector3&)from, (const cSPVector3&)to, amount); }
 // @ 0x00e5b2e0
 // Steer the avatar cell with the keyboard (WASD/ZQSD, arrows, keypad) and put its target ahead of it.
 void FUN_00e5b2e0(float param)
@@ -20592,7 +20661,7 @@ void FUN_00e5b2e0(float param)
     if (LengthSquared_s00e5b2e0(heading) > 1.52587890625e-05f) {
         const cSteerVector_s00e5b2e0 wanted = Normalized_s00e5b2e0(heading);
         Vec3_s00e5b2e0& direction = gCellUIView_s00e5b2e0->mDirection;
-        direction = FUN_00e5b0a0(direction, wanted, param);
+        direction = Turned_s00e5b2e0(direction, wanted, param);
         Assign_s00e5b2e0(cell->mTarget, Sum_s00e5b2e0(cell->mPosition, Scaled_s00e5b2e0(gCellUIView_s00e5b2e0->mDirection, 20.0f)));
         cell->mbStopped = false;
         gCellUIView_s00e5b2e0->mbKeyboardSteering = true;

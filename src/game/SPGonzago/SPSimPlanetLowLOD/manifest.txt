@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFauna@cSimPlanetLowLOD_s00c80ce0@@QAEHHPAUSpeciesTable_s00c80ce0@@0000PAUScratchState_s00c80ce0@@@Z  00c80ce0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Construct@cSimPlanetLowLOD_s00c80ce0@@QAEPAU1@XZ  00c7ff90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c82900@@YIXPAX00@Z  00c82900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFloraAndFauna@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUcPlanet_s00c80ce0@@PAUScratchState_s00c80ce0@@@Z  00c810e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

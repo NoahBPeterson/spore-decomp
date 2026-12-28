@@ -35,6 +35,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+      # the same list for the byte-match check's credit audit, which then asks GitHub only for the newest ones
+      - name: Save the pull request list
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/prs.json
+          key: site-prs-${{ github.run_id }}
       # what each merged pull request changed (tools/site/build.py --credit-cache): it never changes once merged, so
       # each build computes only the merges since the last one (all ~500 took four minutes). The file carries a
       # version key and is rebuilt from git when it does not match; a new key per run saves the updated file.

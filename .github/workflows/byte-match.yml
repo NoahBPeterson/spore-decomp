@@ -603,6 +603,16 @@ jobs:
           key: site-credit-facts-${{ github.run_id }}
           restore-keys: site-credit-facts-
 
+      # Listing every pull request takes dozens of API calls, and a busy day of pull requests used up the
+      # repository's hourly allowance (2026-12-28). The site build's list plus the newest 100 takes one.
+      - name: Restore the site's pull request list
+        if: always() && steps.refs.outcome == 'success' && github.event_name != 'merge_group'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/prs.json
+          key: site-prs-${{ github.run_id }}
+          restore-keys: site-prs-
+
       - name: Merging credits every function to its author
         if: always() && steps.refs.outcome == 'success' && github.event_name != 'merge_group'
         env:
@@ -610,7 +620,14 @@ jobs:
           PR: ${{ github.event.pull_request.number || inputs.pr }}
         run: |
           set -o pipefail
-          gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+          list() { gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit "$1" --json number,author,mergedAt,mergeCommit,body; }
+          if [ -s "$RUNNER_TEMP/prs.json" ]; then
+            list 100 > "$RUNNER_TEMP/newest.json"
+            jq -s 'add | group_by(.number) | map(.[-1])' "$RUNNER_TEMP/prs.json" "$RUNNER_TEMP/newest.json" > "$RUNNER_TEMP/all.json"
+            mv "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/prs.json"
+          else
+            list 100000 > "$RUNNER_TEMP/prs.json"
+          fi
           python3 tools/site/credit_check.py --base "${{ steps.refs.outputs.base }}" --head "${{ steps.refs.outputs.head }}" \
             --pr "$PR" --prs "$RUNNER_TEMP/prs.json" --cache "$RUNNER_TEMP/credit-facts.json" | tee -a "$GITHUB_STEP_SUMMARY"
 

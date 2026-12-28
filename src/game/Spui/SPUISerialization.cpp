@@ -290,10 +290,10 @@ public:
     bool ParseValue(Value& value, const wchar_t* parentType, EA::XML::Token* t);        // 0x0082acb0
     uint16_t LookupDataType(const wchar_t* type);                                       // 0x0082afe0
     Value* NewArrayValue(int count);                                                    // 0x0082b060
-    void WriteUint8(uint8_t n);                                                         // 0x0082b880
-    void WriteUint16(uint16_t n);                                                       // 0x0082b8a0
-    void WriteUint32(uint32_t n);                                                       // 0x0082b8c0
-    void WriteUint64(uint64_t n);                                                       // 0x0082b8e0
+    bool WriteUint8(uint8_t n);                                                         // 0x0082b880
+    bool WriteUint16(uint16_t n);                                                       // 0x0082b8a0
+    bool WriteUint32(uint32_t n);                                                       // 0x0082b8c0
+    bool WriteUint64(uint64_t n);                                                       // 0x0082b8e0
     Prop* NewProp();                                                                    // 0x0082b920
     Object* NewObject();                                                                // 0x0082b970
     bool WriteValue(Value& v, uint16_t type);                                           // 0x0082b9c0
@@ -302,6 +302,7 @@ public:
     Prop* ParseProp(EA::XML::Token* tok);                                               // 0x0082d480
     Prop* ParseProps(EA::XML::Token* tok);                                              // 0x0082d7b0
     Object* ParseObject(EA::XML::Token* tok);                                           // 0x0082d910
+    bool ProcessTokens();                                                               // 0x0082dc00
 };
 cSPUISerializeHelper::Prop g_CommentProp;             // @ 0x164E8A8 (returned for <prop propid="Comment">)
 cSPUISerializeHelper::Prop g_EmptyProps;              // @ 0x164E8B8 (returned for an empty <struct>)
@@ -703,20 +704,20 @@ void* cSPUISerializationAllocator::Allocate(unsigned int size, unsigned int alig
 }
 
 // @ 0x0082b880
-void cSPUISerializeHelper::WriteUint8(uint8_t n)
-{ mStream->Write(&n, 1); }
+bool cSPUISerializeHelper::WriteUint8(uint8_t n)
+{ return mStream->Write(&n, 1); }
 
 // @ 0x0082b8a0
-void cSPUISerializeHelper::WriteUint16(uint16_t n)
-{ mStream->Write(&n, 2); }
+bool cSPUISerializeHelper::WriteUint16(uint16_t n)
+{ return mStream->Write(&n, 2); }
 
 // @ 0x0082b8c0
-void cSPUISerializeHelper::WriteUint32(uint32_t n)
-{ mStream->Write(&n, 4); }
+bool cSPUISerializeHelper::WriteUint32(uint32_t n)
+{ return mStream->Write(&n, 4); }
 
 // @ 0x0082b8e0
-void cSPUISerializeHelper::WriteUint64(uint64_t n)
-{ mStream->Write(&n, 8); }
+bool cSPUISerializeHelper::WriteUint64(uint64_t n)
+{ return mStream->Write(&n, 8); }
 
 // @ 0x0082b920
 cSPUISerializeHelper::Prop* cSPUISerializeHelper::NewProp()
@@ -1401,6 +1402,249 @@ cSPUISerializeHelper::Object* cSPUISerializeHelper::ParseObject(EA::XML::Token* 
         return obj;
     }
     return 0;
+}
+
+// Folded copies of the rbtree members ProcessTokens calls; each has one address for all the element types.
+namespace eastl {
+struct true_type {};
+struct rbtree_iterator_u32 { rbtree_node<uint32_t>* mpNode; };
+struct pair_iterator_bool { rbtree_iterator_u32 first; bool second; };
+rbtree_node_base* RBTreeIncrement(const rbtree_node_base* pNode);                       // 0x00921580
+}
+struct Tree_0082c6e0 {                                                                  // set<Object*>
+    eastl::pair_iterator_bool DoInsertValue(const uint32_t& value, eastl::true_type);   // 0x0082c6e0
+};
+struct KeyAndIndex {                                                                    // pair<Key, int>
+    EA::ResourceMan::Key first;
+    int second;
+    KeyAndIndex(const EA::ResourceMan::Key& key, int index) : first(key), second(index) {}
+};
+// eastl::map<K, V>::operator[] on the maps above (two folded instantiations).
+struct RbNodeBase {
+    RbNodeBase* mpNodeRight;    // +0x00
+    RbNodeBase* mpNodeLeft;     // +0x04
+    RbNodeBase* mpNodeParent;   // +0x08
+    uint32_t mColor;            // +0x0c
+};
+template<class K, class V> struct RbNode : RbNodeBase {
+    K first;                    // +0x10
+    V second;                   // +0x14
+};
+template<class K, class V> struct RbPair {
+    K first; V second;
+    RbPair(const K& k, const V& v) : first(k), second(v) {}
+    struct InitializeKey {};
+    RbPair(const K& k, InitializeKey) : first(k) {}
+};
+struct RbIterBase {
+    RbNodeBase* mpNode;
+    RbIterBase() : mpNode(0) {}
+    RbIterBase(RbNodeBase* n) : mpNode(n) {}
+    RbIterBase(const RbIterBase& o) : mpNode(o.mpNode) {}
+    RbIterBase(const RbIterBase& o, int& mappedValue) : mpNode(o.mpNode) { mappedValue = 0; }
+};
+struct ForceTag {
+    bool mValue;
+    ForceTag(bool v) : mValue(v) {}
+};
+template<class K, class V, class D> struct RbTreeMap {
+    typedef RbNode<K, V> node_type;
+    typedef RbPair<K, V> value_type;
+    uint32_t mAllocator;        // +0x00
+    RbNodeBase mAnchor;         // +0x04 (header node; root is mAnchor.mpNodeParent)
+    uint32_t mnSize;            // +0x14
+    uint32_t mCompare;          // +0x18
+
+    RbIterBase lower_bound(const K& key)
+    {
+        node_type* pCurrent = static_cast<node_type*>(mAnchor.mpNodeParent);
+        node_type* pRangeEnd = static_cast<node_type*>(&mAnchor);
+        while (pCurrent) {
+            if (!(pCurrent->first < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = static_cast<node_type*>(pCurrent->mpNodeLeft);
+            } else {
+                pCurrent = static_cast<node_type*>(pCurrent->mpNodeRight);
+            }
+        }
+        return RbIterBase(pRangeEnd);
+    }
+
+    RbIterBase end() { return RbIterBase(&mAnchor); }
+
+    RbIterBase insert(RbIterBase position, const value_type& value)
+    {
+        return static_cast<D*>(this)->DoInsertValue(position, value, ForceTag(false));
+    }
+
+    __forceinline V& operator[](const K& key)     // inlined into the Index wrappers below
+    {
+        RbIterBase itLower(lower_bound(key));
+        if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+            itLower = insert(itLower, value_type(key, V()));
+        }
+        return static_cast<node_type*>(itLower.mpNode)->second;
+    }
+};
+struct SerObject;
+struct Slot16 {
+    uint32_t a, b, c, d;
+    Slot16() : a(0), b(0), c(0), d(0) {}
+};
+struct XmlIdMap : RbTreeMap<uint32_t, Slot16, XmlIdMap> {               // mXMLIDToObject
+    // eastl::rbtree::DoInsertValue (thiscall, hidden return slot, iterator by value)
+    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CAC0
+    Slot16& Index(const uint32_t& key);                                                            // 0x0082DAE0
+};
+struct ObjectBindingMap : RbTreeMap<SerObject*, int, ObjectBindingMap> { // mObjectBindings
+    RbIterBase DoInsertValue(RbIterBase position, const value_type& value, ForceTag bForceToLeft); // 0x0082CB90
+    int& Index(SerObject* const& key);                                                             // 0x0082DB80
+};
+extern "C" bool DATA_1544db0;                                                           // 0x01544db0: hit masks go inline
+
+template <typename Tree>
+inline KeyAndIndex& Lookup(Tree& tree, cSPUISerializeHelper::Value* const& value)
+{ return (KeyAndIndex&)((XmlIdMap&)tree).Index((const uint32_t&)value); }
+template <typename Tree, typename K>
+inline int& LookupInt(Tree& tree, const K& key)
+{ return ((ObjectBindingMap&)tree).Index((SerObject* const&)key); }
+template <typename Iterator>
+inline void Advance(Iterator& it) { *(eastl::rbtree_node_base**)&it = eastl::RBTreeIncrement(it.mpNode); }
+
+inline bool Contains(eastl::set<cSPUISerializeHelper::Object*>& objects, cSPUISerializeHelper::Object* const& object)
+{
+    typedef eastl::rbtree_node<cSPUISerializeHelper::Object*> Node;
+    Node* current = static_cast<Node*>(objects.mAnchor.mpNodeParent);
+    Node* rangeEnd = static_cast<Node*>(&objects.mAnchor);
+    while (current) {
+        if (!(current->mValue < object)) {
+            rangeEnd = current;
+            current = static_cast<Node*>(current->mpNodeLeft);
+        } else {
+            current = static_cast<Node*>(current->mpNodeRight);
+        }
+    }
+    return rangeEnd != &objects.mAnchor && !(object < rangeEnd->mValue);
+}
+
+// @ 0x0082dae0
+__declspec(noinline) Slot16& XmlIdMap::Index(const uint32_t& key)
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        itLower = insert(itLower, value_type(key, Slot16()));
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
+
+// @ 0x0082db80
+__declspec(noinline) int& ObjectBindingMap::Index(SerObject* const& key)
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        value_type v(key, value_type::InitializeKey());
+        RbIterBase inserted = DoInsertValue(RbIterBase(itLower, v.second), v, ForceTag(false));
+        itLower.mpNode = inserted.mpNode;
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
+
+// Parses the <graph> element, numbers every image, texture, hit mask and object, and writes the binary stream.
+// @ 0x0082dc00
+bool cSPUISerializeHelper::ProcessTokens()
+{
+    EA::XML::Token* graph = mTokenList;
+    for (;; graph = graph->mpNext) {
+        if (!graph || graph->mToken == 0)
+            return false;
+        if (graph->mToken == 1 && wcscmp(graph->msTokenName, L"graph") == 0)
+            break;
+    }
+    for (EA::XML::Token* t = graph->mpNext; t && t->mToken != 0 && t->mnDepth > graph->mnDepth; t = t->mpNext) {
+        if (t->mToken == 1 && t->mnDepth == graph->mnDepth + 1 && wcscmp(t->msTokenName, L"object") == 0) {
+            Object* object = ParseObject(t);
+            if (!object)
+                return false;
+            ((Tree_0082c6e0&)mTopLevelObjects).DoInsertValue((const uint32_t&)object, eastl::true_type());
+        }
+    }
+
+    for (int i = 0, count = (int)(mAllValues.mpEnd - mAllValues.mpBegin); i < count; ++i) {
+        EA::ResourceMan::Key key(0, 0, 0);
+        Value* value = mAllValues.mpBegin[i];
+        if (value->texturekey && EA::ResourceMan::ReadKey(value->texturekey, key))
+            Lookup(mTextureBindings, value) = KeyAndIndex(key, 0);
+        else if (value->imagekey && EA::ResourceMan::ReadKey(value->imagekey, key))
+            Lookup(mImageBindings, value) = KeyAndIndex(key, 0);
+        else if (value->hitmaskkey && EA::ResourceMan::ReadKey(value->hitmaskkey, key))
+            Lookup(mHitmaskBindings, value) = KeyAndIndex(key, 0);
+    }
+
+    int index = 0;
+    int imageCount = 0, textureCount = 0, hitmaskCount = 0, objectCount = 0;
+    for (KeyBindingMap::iterator it = mImageBindings.begin(); it != mImageBindings.end(); Advance(it), ++imageCount, ++index)
+        it->second.second = index;
+    for (KeyBindingMap::iterator it = mTextureBindings.begin(); it != mTextureBindings.end(); Advance(it), ++textureCount, ++index)
+        it->second.second = index;
+    for (KeyBindingMap::iterator it = mHitmaskBindings.begin(); it != mHitmaskBindings.end(); Advance(it), ++hitmaskCount, ++index)
+        it->second.second = index;
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it, ++index) {
+        LookupInt(mObjectBindings, *it) = index;
+        const wchar_t* const xmlid = (*it)->xmlid;
+        if (xmlid) {
+            uint32_t xmlID = wcstoul(xmlid, 0, 0);
+            if (xmlID > 0)
+                (Object*&)LookupInt(mXMLIDToObject, xmlID) = *it;
+        }
+        ++objectCount;
+    }
+    if (index > 6000)
+        return false;
+
+    WriteUint32(0xe3fe3fb8);
+    WriteUint16(3);
+    WriteUint16((uint16_t)imageCount);
+    WriteUint16((uint16_t)textureCount);
+    WriteUint16((uint16_t)hitmaskCount);
+    WriteUint16((uint16_t)objectCount);
+    for (KeyBindingMap::iterator it = mImageBindings.begin(); it != mImageBindings.end(); Advance(it))
+        mStream->Write(&it->second.first, sizeof(EA::ResourceMan::Key));
+    for (KeyBindingMap::iterator it = mTextureBindings.begin(); it != mTextureBindings.end(); Advance(it))
+        mStream->Write(&it->second.first, sizeof(EA::ResourceMan::Key));
+    for (KeyBindingMap::iterator it = mHitmaskBindings.begin(); it != mHitmaskBindings.end(); Advance(it)) {
+        EA::ResourceMan::Key key = it->second.first;
+        if (DATA_1544db0) {
+            if (!WriteHitmaskInline(key))
+                return false;
+        } else {
+            WriteUint8(0);
+            mStream->Write(&key, sizeof(key));
+        }
+    }
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it)
+        WriteUint32(wcstoul((*it)->clsid, 0, 0));
+    for (Object** it = mAllObjects.mpBegin; it != mAllObjects.mpEnd; ++it) {
+        Object* object = *it;
+        int propCount = 0;
+        if (object->firstProp && object->firstProp->dataType != 0) {
+            for (Prop* p = object->firstProp; p; p = p->nextProp)
+                ++propCount;
+        }
+        uint16_t header = (uint16_t)propCount;
+        if (Contains(mTopLevelObjects, object))
+            header = (uint16_t)(propCount | 0x8000);
+        WriteUint16(0x5ff5);
+        const uint16_t objectIndex = (uint16_t)LookupInt(mObjectBindings, object);
+        mStream->Write(&objectIndex, sizeof(objectIndex));
+        WriteUint16(header);
+        if (propCount) {
+            for (Prop* p = object->firstProp; p; p = p->nextProp)
+                WriteProp(p);
+        }
+    }
+    WriteUint16(0x5ff5);
+    WriteUint16(0xffff);
+    return WriteUint32(0x1c01c047);
 }
 
 // globals this file uses, with the values the game starts with

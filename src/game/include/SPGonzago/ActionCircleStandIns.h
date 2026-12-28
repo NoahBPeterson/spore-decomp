@@ -12,12 +12,14 @@ public:
     public:
         void Reserve(cGameData_s00af_9aa0* noun);                             // 0x00afa030
         void Clear();                                                         // 0x00afa0a0
+        void ReserveId(unsigned int id);                                      // 0x00afa070
     };
     tSlot* FindFreeSlot();                                                    // 0x00af9f30
 };
 class cActionCircle_s00af_ab70 {         // SPGonzago/SPFormationUtilities.cpp
 public:
     class tSlot;
+    void RemoveSlotsByReservingId(unsigned int id);                           // 0x00afb020
     tSlot* FindClosestFreeSlotPtr(const cSPVector3_s00af_ab70* position);     // 0x00afad70
 };
 }
