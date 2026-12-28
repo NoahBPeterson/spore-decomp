@@ -232,7 +232,7 @@ virtual void v24();
 virtual void v28();
 virtual void v2c();
     virtual void v30();
-    void SetTransform(const cSPTransform_s00e8_e0d0& transform);    // render transform lives at +8
+    __forceinline void SetTransform(const cSPTransform_s00e8_e0d0& transform);    // render transform lives at +8
     uint8_t pad04[0x40];
     cDrawFlags mDrawFlags;                 // +0x44
 };
@@ -663,60 +663,111 @@ void __thiscall cEggView_s00e8_e0d0::CreateAndStartScaledEffect(uint32_t effectI
     pEffect->Release();
 }
 
+// An effect's own transform.
+struct XformMsg {
+    uint16_t mFlags, mModCount;                                       // +0x00
+    float mPosition[3];                                               // +0x04
+    float mScale;                                                     // +0x10
+    float mRotation[9];                                               // +0x14
+    XformMsg();                                                       // 0x00434040
+    void SetScale(float scale) { mScale = scale; ++mModCount; }
+};
+struct cObj452xx { bool GetFlag(void* object); };                     // 0x00b45480, SPGonzago/_at_00b40000.cpp
+struct NounObj3_s00c6_a020 { bool Func_c6a020(); };                   // 0x00c6a020, SPGonzago/SmallFunctions.cpp
+namespace EA { namespace Swarm { struct cTransform; } }
+struct Spatial { void MoveEffects(const EA::Swarm::cTransform& transform); };   // 0x00c89d60, SPGonzago/SPSpatialObject.cpp
+extern const float g_16c5314[3];                                      // 0x016c5314 default position
+extern "C" const Matrix3_s00e8_e420 g_16c537c;                        // 0x016c537c identity
+struct cDefaultTransform_s00e8_e5d0 : cSPTransform_s00e8_e0d0 {
+    __forceinline cDefaultTransform_s00e8_e5d0()
+    {
+        mMask = 0;
+        mOrientationMask = 0;
+        mPosition.x = g_16c5314[0];
+        mPosition.y = g_16c5314[1];
+        mPosition.z = g_16c5314[2];
+        mScale = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mBasis)->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)&g_16c537c);
+    }
+};
+// The egg a view belongs to, or null.
+__forceinline cSimulatorObject* GetEgg(cGameDataView* pView)
+{
+    cSpatialObject_s00e8_e0d0* const pOwner = pView->GetOwner();
+    return pOwner ? pOwner->GetSimObject(0x2a0349a) : 0;
+}
+__forceinline uint32_t OtherEffect(uint32_t effect) { return effect == 0x92807517 ? 0x556d5ddb : 0x92807517; }
+struct IDValue_s00e8 { uint32_t id; };                                // an effect id, passed by value
+__forceinline Simulator::cSpatialObject* EffectsOf(cSpatialObject_s00e8_e0d0* pObject) { return (Simulator::cSpatialObject*)pObject; }
+__forceinline bool HerdEnabled(cSimulatorObject* pEgg) { return pEgg->mpToolData && ((NounObj3_s00c6_a020*)pEgg->mpToolData)->Func_c6a020(); }
+
+__forceinline void cModelInstance::SetTransform(const cSPTransform_s00e8_e0d0& transform) { *(cSPTransform*)((char*)this + 8) = (const cSPTransform&)transform; }
+
+// Moves the egg's effects along with it, and swaps its hatching effect when the herd asks for another one.
 // @ 0x00e8e5d0
 void __thiscall cEggView_s00e8_e0d0::HandleSimulationUpdate(void* a, void* b)
 {
-    cSpatialObject_s00e8_e0d0* const pOwner = mpObject;
-    cSimulatorObject* const pObject = GetOwner()->GetSimObject(0x2a0349a);
-
-    if (pOwner->mIsSelected) {
-        pOwner->mIsSelected = false;
-
-        cSPTransform_s00e8_e0d0 transform;
-        transform.mMask = 0;
-        transform.mOrientationMask = 0;
-        transform.mPosition = pOwner->GetPosition();
-        transform.mMask |= 4;
-        transform.mOrientationMask += 1;
-
-        float basis[9];
-        Matrix3FromQuaternion(basis, pOwner->GetOrientation());
-        memcpy(transform.mBasis.m, basis, sizeof(basis));
-        transform.mScale = pObject->mEffectScale;
-        transform.mMask |= 2;
-        transform.mOrientationMask += 2;
-
-        if (SP::GetCurrentGameMode() == SP::kCreatureMode && pOwner->IsHighlighted()) {
-            FUN_00c89d60(mEffectA, 0);
+    cSimulatorObject* const pEgg = GetEgg(this);
+    if (*((bool*)mpObject + 0x74)) {
+        *((bool*)mpObject + 0x74) = false;
+        cDefaultTransform_s00e8_e5d0 transform;
+        transform.SetTranslation(mpObject->GetPosition());
+        { Matrix3_s00e8_e420 basis; Matrix3FromQuaternion(basis.m, mpObject->GetOrientation()); transform.SetRotation(basis); }
+        transform.SetScale(pEgg->mEffectScale);
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode && !*((bool*)mpObject + 0x71)) {
+            if ((*(uint32_t*)((char*)mpObject + 0x50) & 0x1000) && ((cObj452xx*)SP::GonzagoPhysics())->GetFlag(mpObject)) {
+                Simulator::SpatialEffect* effect = EffectsOf(mpObject)->FindEntry(0x48021ef);
+                if (!effect || !effect->e10()) {
+                    EffectsOf(mpObject)->CreateAndStartEffect((void*)0x2775920e, 0, (void*)0x48021ef);
+                    effect = EffectsOf(mpObject)->FindEntry(0x48021ef);
+                    if (effect) {
+                        XformMsg own;
+                        ((void (__thiscall*)(void*, XformMsg*))(*(void***)effect)[8])(effect, &own);
+                        own.SetScale(((float (__thiscall*)(void*))(*(void***)&pEgg->mModel)[0x74 / 4])(&pEgg->mModel));
+                        effect->e18((Simulator::XformMsg*)&own);
+                    }
+                }
+            } else {
+                EffectsOf(mpObject)->DestroyEffect(0x48021ef, 0);
+            }
         }
-        FUN_00c89d60(mEffectA, 1);
-
-        transform.mScale = pOwner->GetScale();
-        transform.mOrientationMask += 1;
-
+        ((Spatial*)mpObject)->MoveEffects((const EA::Swarm::cTransform&)transform);
+        transform.SetScale(mpObject->GetScale());
         cModelInstance* const pModel = GetModel();
         if (pModel)
             pModel->SetTransform(transform);
     }
 
-    if (pObject->mpToolData == 0 || !IsInteractionMode()) {
-        FUN_00c89d60(mEffectA, 1);
-        mEffectA = 0;
-    } else if (!pObject->mbEffectPending) {
-        FUN_00c89d60(mEffectA, 1);
-    } else {
-        pObject->mbEffectPending = false;
-        switch (pObject->mEffectKind) {
-        case 0: CreateAndStartScaledEffect(0xee5eeced, 1, pObject->mEffectScale, mEffectA); break;
-        case 1: CreateAndStartScaledEffect(0xcd57ac50, 1, pObject->mEffectScale, mEffectA); break;
-        case 2: CreateAndStartScaledEffect(0xcd57ac53, 1, pObject->mEffectScale, mEffectA); break;
-        case 3: CreateAndStartScaledEffect(0x4a9d2f4c, 1, pObject->mEffectScale, mEffectA); break;
-        case 4: CreateAndStartScaledEffect(0x91363bfd, 1, pObject->mEffectScale, mEffectA); break;
-        case 5: CreateAndStartScaledEffect(0x865b5257, 1, pObject->mEffectScale, mEffectA); break;
-        case 6: CreateAndStartScaledEffect(0xb70973f3, 1, pObject->mEffectScale, mEffectA); break;
+    if (HerdEnabled(pEgg)) {
+        if (HerdEnabled(pEgg) && pEgg->mbEffectPending) {
+            pEgg->mbEffectPending = false;
+            const uint32_t next = OtherEffect(mEffectA);
+            mEffectB = 1;
+            EffectsOf(mpObject)->DestroyEffect(next, 1);
+            switch (pEgg->mEffectKind) {
+            case 0: CreateAndStartScaledEffect(0xee5eeced, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 1: CreateAndStartScaledEffect(0xcd57ac50, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 2: CreateAndStartScaledEffect(0xcd57ac53, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 4: CreateAndStartScaledEffect(0x91363bfd, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 3: CreateAndStartScaledEffect(0x4a9d2f4c, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 5: CreateAndStartScaledEffect(0x865b5257, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            case 6: CreateAndStartScaledEffect(0xb70973f3, next, pEgg->mEffectScale, *(int*)((char*)pEgg->mpToolData + 0x12c)); break;
+            }
+        } else if (mEffectB > 0) {
+            if (--mEffectB == 0) {
+                const uint32_t next = OtherEffect(mEffectA);
+                (EffectsOf(mpObject)->*reinterpret_cast<void (Simulator::cSpatialObject::*)(IDValue_s00e8, int)>(&Simulator::cSpatialObject::DestroyEffect))((const IDValue_s00e8&)mEffectA, 1);
+                mEffectA = next;
+                Simulator::SpatialEffect* const effect = EffectsOf(mpObject)->FindEntry(next);
+                if (effect)
+                    ((cEffect*)effect)->SetLooping(false);
+            }
         }
+    } else {
+        EffectsOf(mpObject)->DestroyEffect(mEffectA, 1);
+        mEffectA = 0;
     }
-    FinishEffect(mEffectA);
+    EffectsOf(mpObject)->UpdateEffects();
 }
 extern "C" uint32_t* gEffectParamA = 0;  // 0x015d96fc
 extern "C" uint32_t* gEffectParamC = 0;  // 0x015d97fc
