@@ -3364,70 +3364,89 @@ __forceinline void FUN_00b922c0(TribePath* path, float halfWidth) { FUN_00b922c0
 
 
 
-// @ 0x00b932a0
-void FUN_00b932a0(float* pos, float* outQuat, float range)
+// The planet surface as seen from an orientation (0x00b932a0).
+namespace SP { class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfacePosition(::cSPVector3* out, const ::cSPVector3* dir) const; }; }   // 0x00b815a0, SPGonzago/SPPlanetModel.cpp
+namespace n00b932a0 {
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Orientation;
+typedef mig_s00b922c0::Vector3_s0059aed0 Vector;
+
+// the planet model's functions with their results by value
+typedef SP::cPlanetModel_s00b8_15a0__match SurfaceModel;
+typedef Vector (SurfaceModel::*PositionFunction)(const Vector&) const;
+typedef Orientation (cPlanetModel_s00b7_ea80::*OrientationFunction)(const Vector&, const Vector&);
+typedef Vector (__cdecl* UpFunction)(const Vector&);
+
+static __forceinline Vector Negated(const Vector& v) { return Vector(-v.x, -v.y, -v.z); }
+static __forceinline void SetComponents(Vector& to, const Vector& from)
 {
-    float buf[3];
-    float* v = (float*)Rotate(buf, &DAT_0168894c, outQuat);
-    buf[0] = v[0];
-    buf[1] = v[1];
-    buf[2] = v[2];
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline double LengthSquared(const Vector& v)
+{
+    double sum = v.z * v.z;
+    sum += v.x * v.x;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline Vector Normalized(const Vector& v)
+{
+    const float scale = (float)(1.0f / sqrt(LengthSquared(v) + 1e-08f));
+    return v * scale;
+}
+// Retail stores the axis component by component, as if its address were known elsewhere. The marker folds away
+// (docs/codegen.md 20.7).
+static __forceinline void MarkAddressTaken(Vector* v)
+{
+    const bool mark = false;
+    if (mark) {
+        Vector* volatile slot = v;
+    }
+}
+// where the orientation looks: against its axis
+static __forceinline Vector LookDirection(const Orientation& orientation)
+{
+    Vector result;
+    const Vector& rotated = *(const Vector*)Rotate(&result, &DAT_0168894c, (void*)&orientation);
+    Vector axis;
+    MarkAddressTaken(&axis);
+    axis.x = rotated.x;
+    axis.y = rotated.y;
+    axis.z = rotated.z;
+    return Negated(Normalized(axis));
+}
+}
 
-    float inv = (float)(1.0 / sqrt((double)buf[2] * buf[2] + (double)buf[0] * buf[0] +
-                                   (double)buf[1] * buf[1] + g_13ec4b8));
-    float ux = -(inv * buf[0]);
-    float uy = -(inv * buf[1]);
-    float hi = range * g_f1470f1c;
-    float lo = range;
-    float uz = -(inv * buf[2]);
-
-    float t;
-    int iter = 0;
-    do {
-        t = (hi - lo) * g_fHalf + lo;
-
-        buf[0] = pos[0] + ux * t;
-        buf[1] = pos[1] + uy * t;
-        buf[2] = pos[2] + uz * t;
-
-        float scratch[3];
-        float* r = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b815a0(scratch, buf);
-        buf[0] = r[0];
-        buf[1] = r[1];
-        buf[2] = r[2];
-
-        char ok = ((PlanetModelStub*)SP_PlanetModel())->FUN_00b7e3e0(buf);
-        if (ok != 0)
-            hi = t;
-        else
-            lo = t;
-        ++iter;
-    } while (DAT_01488874 <= hi - lo && iter < 12);
-
-    float dt = t - range;
-    pos[0] += ux * dt;
-    pos[1] += uy * dt;
-    pos[2] += uz * dt;
-
-    float scratch[3];
-    float* r = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b815a0(scratch, pos);
-    pos[0] = r[0];
-    pos[1] = r[1];
-    pos[2] = r[2];
-
-    void* up = FUN_00bd8750(scratch, pos);
-    float quat[4];
-    float* q = (float*)((PlanetModelStub*)SP_PlanetModel())->FUN_00b7f250(
-                     quat, pos, up);
-    outQuat[0] = q[0];
-    outQuat[1] = q[1];
-    outQuat[2] = q[2];
-    outQuat[3] = q[3];
-
-    if (range < DAT_014659c8) {
-        pos[0] += ux * DAT_013eecd8;
-        pos[1] += uy * DAT_013eecd8;
-        pos[2] += uz * DAT_013eecd8;
+// Moves a camera or ship along its look direction until it is just above the ground, then turns it to the surface there:
+// twelve bisection steps between the range and twice the range.
+// @ 0x00b932a0
+void FUN_00b932a0(n00b932a0::Vector& position, n00b932a0::Orientation& orientation, float range)
+{
+    using namespace n00b932a0;
+    const Vector direction = LookDirection(orientation);
+    {
+        Vector probe;
+        float low = range;
+        float high = range * 2.0f;
+        float distance;
+        for (int i = 0; i < 12; ++i) {
+            distance = (high - low) * 0.5f + low;
+            SetComponents(probe, position + direction * distance);
+            probe = (((SurfaceModel*)SP::PlanetModel())->*(PositionFunction)&SurfaceModel::DirectionToSurfacePosition)(probe);
+            if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0(&probe.x))
+                low = distance;
+            else
+                high = distance;
+            if (high - low < 0.1f)
+                break;
+        }
+        const float step = distance - range;
+        SetComponents(position, position + direction * step);
+        position = (((SurfaceModel*)SP::PlanetModel())->*(PositionFunction)&SurfaceModel::DirectionToSurfacePosition)(position);
+        orientation = (((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(OrientationFunction)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2)(position, ((UpFunction)&::FUN_00bd8750)(position));
+        if (range < 55.0f)
+            SetComponents(position, position + direction * 20.0f);
     }
 }
 

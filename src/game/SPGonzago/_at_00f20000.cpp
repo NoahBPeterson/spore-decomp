@@ -8320,10 +8320,6 @@ static void FreeBlock_s2e7d0(void* p)
 {
     if (p && *(int*)((char*)p - 4)) ::operator delete[](p);
 }
-struct CString_s2e7d0 { char pad[0x14]; void ctor(); };    // 0x006b5060
-struct PropBase_s2e7d0 { void ctor(); };                    // 0x006a1c40
-extern wchar_t g_emptyW_s2e7d0[];
-extern wchar_t g_emptyW2_s2e7d0[];
 struct VObj_s2e7d0 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
     virtual void s10(); virtual void s14();
@@ -8568,111 +8564,6 @@ int __fastcall V27e8_Erase(V27e8_s2e7d0* self, int edx, E27e8_s2e7d0* first, E27
     return (int)first;
 }
 
-// ---------------------------------------------------------------- 0x2cb0 ctor
-struct PropertyList2CB0_s2e7d0 { void ctor(); };
-static void InitStr_s2e7d0(CString_s2e7d0* c, wchar_t* e1, wchar_t* e2)
-{
-    c->ctor();
-    *(wchar_t**)((char*)c + 0x14) = e1;
-    *(wchar_t**)((char*)c + 0x18) = e1;
-    *(wchar_t**)((char*)c + 0x1c) = e2;
-    *(int*)((char*)c + 0x24) = 0;
-    *(int*)((char*)c + 0x28) = 0;
-    *(wchar_t**)((char*)c + 0x2c) = e1;
-    *(wchar_t**)((char*)c + 0x30) = e1;
-    *(wchar_t**)((char*)c + 0x34) = e2;
-}
-
-// @ 0x00F2E7D0
-void PropertyList2CB0_s2e7d0::ctor()
-{
-    unsigned char* b = (unsigned char*)this;
-    wchar_t* e1 = g_emptyW_s2e7d0;
-    wchar_t* e2 = g_emptyW2_s2e7d0;
-    *(unsigned*)b = 0x13ebcdc;
-    _InterlockedExchange((volatile long*)(b + 4), 0);
-    *(int*)(b + 8) = 0;
-    *(int*)(b + 0x0c) = 0;
-    *(int*)(b + 0x10) = 0;
-    *(int*)(b + 0x14) = 0;
-    *(unsigned*)b = 0x148c6c4;
-    ((PropBase_s2e7d0*)(b + 0x18))->ctor();
-    *(float*)(b + 0x50) = -1.0f;
-    *(float*)(b + 0x54) = 0.5f;
-    *(float*)(b + 0x58) = 0.5f;
-    b[0x5c] = 0;
-    *(float*)(b + 0x60) = 0.0f;
-    b[0x64] = 0;
-    *(int*)(b + 0x78) = 0x20790816;
-    InitStr_s2e7d0((CString_s2e7d0*)(b + 0x7c), e1, e2);
-    InitStr_s2e7d0((CString_s2e7d0*)(b + 0xb8), e1, e2);
-    InitStr_s2e7d0((CString_s2e7d0*)(b + 0xf4), e1, e2);
-    *(int*)(b + 0x130) = 0;
-    *(int*)(b + 0x134) = 0;
-    *(int*)(b + 0x138) = 0;
-    *(int*)(b + 0x13c) = 0;
-    b[0x14c] = 0;
-    *(int*)(b + 0x140) = -1;
-    *(int*)(b + 0x144) = -1;
-    *(int*)(b + 0x148) = -1;
-    *(float*)(b + 0x150) = *(float*)0x016c8418;
-    *(float*)(b + 0x154) = *(float*)0x016c841c;
-    *(float*)(b + 0x158) = *(float*)0x016c8420;
-    *(float*)(b + 0x15c) = *(float*)0x015ada9c;
-    *(float*)(b + 0x160) = *(float*)0x015adaa0;
-    *(float*)(b + 0x164) = *(float*)0x015adaa4;
-    *(float*)(b + 0x168) = *(float*)0x015adaa8;
-    b[0x174] = 0;
-    b[0x175] = 0;
-    *(float*)(b + 0x16c) = *(float*)0x01485720;
-    *(float*)(b + 0x170) = *(float*)0x01485720;
-    *(void**)(b + 0x178) = b + 0x190;
-    *(void**)(b + 0x17c) = b + 0x190;
-    *(void**)(b + 0x180) = b + 0x190 + 0xa8;
-    *(int*)(b + 0x18c) = 0;
-    *(int*)(b + 0x238) = 0;
-    *(int*)(b + 0x250) = 0;
-    *(void**)(b + 0x23c) = b + 0x254;
-    *(void**)(b + 0x240) = b + 0x254;
-    *(void**)(b + 0x244) = b + 0x254 + 0x29a0;
-    *(int*)(b + 0x2bf4) = 0;
-    *(int*)(b + 0x2bf8) = 0;
-    *(int*)(b + 0x2bfc) = 0;
-    *(int*)(b + 0x2c0c) = 0x400;
-    *(int*)(b + 0x2c10) = 0;
-    *(int*)(b + 0x2c14) = 0;
-    *(int*)(b + 0x2c18) = 0;
-    *(int*)(b + 0x2c24) = 0x3fffffff;
-    *(int*)(b + 0x2c28) = 0x3fffffff;
-    b[0x2c2c] = 0;
-    b[0x2c2d] = 1;
-    *(float*)(b + 0x2c30) = *(float*)0x016c8418;
-    *(float*)(b + 0x2c34) = *(float*)0x016c841c;
-    *(float*)(b + 0x2c38) = *(float*)0x016c8420;
-    *(float*)(b + 0x2c3c) = *(float*)0x015ada9c;
-    *(float*)(b + 0x2c40) = *(float*)0x015adaa0;
-    *(float*)(b + 0x2c44) = *(float*)0x015adaa4;
-    *(float*)(b + 0x2c48) = *(float*)0x015adaa8;
-    *(float*)(b + 0x2c4c) = 0.0f;
-    *(int*)(b + 0x2c50) = 0;
-    *(int*)(b + 0x2c54) = 0;
-    *(int*)(b + 0x2c58) = 0;
-    *(int*)(b + 0x2c5c) = 0;
-    *(int*)(b + 0x2c6c) = 0;
-    *(int*)(b + 0x2c70) = 0;
-    *(int*)(b + 0x2c74) = 0;
-    *(int*)(b + 0x2c80) = 0;
-    *(int*)(b + 0x2c84) = 0;
-    *(int*)(b + 0x2c88) = 0;
-    *(int*)(b + 0x2c94) = 0;
-    *(int*)(b + 0x2c98) = 0;
-    *(int*)(b + 0x2c9c) = 0;
-    *(int*)(b + 0x2ca0) = -1;
-    *(int*)(b + 0x2ca4) = -1;
-    *(int*)(b + 0x2ca8) = 0x11;
-    ((Vec238_s2d680*)(b + 0x2c10))->set_capacity(0x400);
-}
-
 struct ScenarioResource;
 struct Owner_s2e7d0 {
     virtual void o0(); virtual void o1(); virtual void o2(); virtual void o3();
@@ -8684,13 +8575,105 @@ struct Owner_s2e7d0 {
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
-// The 0x2cb0-byte resource this factory makes.
-struct ScenarioResource {
-    ScenarioResource();                         // 0x00f2e7d0
-    virtual void AddRef();                      // +0x00
-    virtual void Release();                     // +0x04
-    char mData[0x2cb0 - 4];
+// eastl::wstring, set to the shared empty string.
+struct ScenarioWideString {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    ScenarioWideString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
 };
+// A text of the scenario: the localized string and the two strings it was made from.
+struct ScenarioText {                                       // 0x3c bytes
+    SP::cString mString;                                    // +0x00
+    ScenarioWideString mText;                               // +0x14
+    int mTableId, mInstanceId;                              // +0x24
+    ScenarioWideString mSourceText;                         // +0x2c
+    ScenarioText() : mTableId(0), mInstanceId(0) {}
+};
+// The scenario's tutorial panels.
+struct ScenarioPanels : public Vec238_s2d680 {              // 0x1c bytes
+    uint32_t mAllocator[2];                                 // +0x0c
+    int mFirst, mLast;                                      // +0x14
+    ScenarioPanels() : mFirst(0x3fffffff), mLast(0x3fffffff) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+};
+// A vector whose element type is not known.
+struct ScenarioVector {                                     // 0x14 bytes
+    char* mpBegin; char* mpEnd; char* mpCapacity;
+    uint32_t mAllocator[2];
+    ScenarioVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+// eastl::fixed_vector for elements of raw storage.
+template <uint32_t kBytes> struct ScenarioFixedVector {
+    char* mpBegin; char* mpEnd; char* mpCapacity;           // +0x00
+    uint32_t mAllocator[2];                                 // +0x0c
+    int mUnknown14;                                         // +0x14
+    char mBuffer[kBytes];                                   // +0x18
+    ScenarioFixedVector() : mUnknown14(0)
+    {
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mpBegin + kBytes;
+    }
+};
+struct ScenarioLocation {                                   // 0x1c bytes
+    float mPosition[3];
+    float mOrientation[4];
+    ScenarioLocation()
+    {
+        mPosition[0] = g_16c8418_s2a490; mPosition[1] = g_16c841c_s2a490; mPosition[2] = g_16c8420_s2a490;
+        mOrientation[0] = g_15ada9c_s2a490; mOrientation[1] = g_15adaa0_s2a490;
+        mOrientation[2] = g_15adaa4_s2a490; mOrientation[3] = g_15adaa8_s2a490;
+    }
+};
+// The 0x2cb0-byte resource this factory makes.
+struct ScenarioResource : public SP::cResourceBase {
+    ScenarioResource();                         // 0x00f2e7d0
+    virtual ~ScenarioResource();
+    SP::cPropertyList mProperties;              // +0x18
+    float mField50, mField54, mField58;         // +0x50
+    bool mField5c;                              // +0x5c
+    float mField60;                             // +0x60
+    bool mField64;                              // +0x64
+    uint32_t mField68[4];                       // +0x68
+    uint32_t mTypeId;                           // +0x78
+    ScenarioText mName, mDescription, mTagLine;     // +0x7c
+    int mField130, mField134, mField138, mField13c;     // +0x130
+    int mField140, mField144, mField148;        // +0x140
+    bool mField14c;                             // +0x14c
+    ScenarioLocation mStart;                    // +0x150
+    float mField16c, mField170;                 // +0x16c
+    bool mField174, mField175;                  // +0x174
+    ScenarioFixedVector<0xa8> mField178;        // +0x178
+    int mField238;                              // +0x238
+    ScenarioFixedVector<0x29a0> mActs;          // +0x23c
+    ScenarioVector mField2bf4;                  // +0x2bf4
+    int mField2c08;                             // +0x2c08
+    int mMaxPanels;                             // +0x2c0c
+    ScenarioPanels mPanels;                     // +0x2c10
+    bool mField2c2c, mField2c2d;                // +0x2c2c
+    ScenarioLocation mCamera;                   // +0x2c30
+    float mField2c4c;                           // +0x2c4c
+    int mField2c50;                             // +0x2c50
+    ScenarioVector mField2c54;                  // +0x2c54
+    int mField2c68;                             // +0x2c68
+    ScenarioVector mField2c6c, mField2c80;      // +0x2c6c
+    EA::ResourceMan::Key mField2c94;            // +0x2c94
+    int mField2ca0, mField2ca4;                 // +0x2ca0
+    int mField2ca8;                             // +0x2ca8
+    int mField2cac;                             // +0x2cac
+};
+typedef char sizeof_check_ScenarioResource[(sizeof(ScenarioResource) == 0x2cb0) ? 1 : -1];
+// @ 0x00F2E7D0
+ScenarioResource::ScenarioResource()
+    : mField50(-1.0f), mField54(0.5f), mField58(0.5f), mField5c(false), mField60(0.0f), mField64(false),
+      mTypeId(0x20790816),
+      mField130(0), mField134(0), mField138(0), mField13c(0), mField140(-1), mField144(-1), mField148(-1), mField14c(false),
+      mField16c(1.0f), mField170(1.0f), mField174(false), mField175(false),
+      mField238(0), mMaxPanels(0x400), mField2c2c(false), mField2c2d(true), mField2c4c(0.0f), mField2c50(0),
+      mField2ca0(-1), mField2ca4(-1), mField2ca8(0x11)
+{
+    mPanels.set_capacity(0x400);
+}
+
 struct ScenarioResourcePtr {
     ScenarioResource* mpObject;
     ScenarioResourcePtr(ScenarioResource* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
