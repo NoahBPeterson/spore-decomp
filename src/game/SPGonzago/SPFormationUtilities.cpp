@@ -1771,95 +1771,105 @@ void FUN_00afc500(int* first, int* last, int kRecursionCount, DistCmp_afc500 com
 }
 
 
+static inline Vector3 ScaleVector(const Vector3& v, float s)
+{
+	Vector3 r;
+	r.x = v.x * s;
+	r.y = v.y * s;
+	r.z = v.z * s;
+	return r;
+}
+static inline cSPVector3 ScalePosition(const Vector3& v, float s)
+{
+	return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static inline cSPVector3 AddPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static inline cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static inline cSPVector3 UnitVector(const Vector3& v)
+{
+	const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
+	return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+}
+// The point at altitude above the planet's surface in the direction of position (as FUN_00afa510).
+static inline cSPVector3 SurfacePosition(const Vector3& position, float altitude)
+{
+	return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(position),
+	                    ScalePosition(UnitVector(position), altitude));
+}
+static inline cSPVector3 Opposite(const Vector3& v)
+{
+	cSPVector3 r;
+	r.x = -v.x;
+	r.y = -v.y;
+	r.z = -v.z;
+	return r;
+}
+static inline cSPVector3 SubtractPosition(const Vector3& a, const Vector3& b)
+{
+	return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline float LengthOf(const Vector3& v)
+{
+	return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static inline void AddTo(cSPVector3& v, const Vector3& d)
+{
+	v.x += d.x;
+	v.y += d.y;
+	v.z += d.z;
+}
+// SurfacePosition, with the offset worked out before the surface is looked up.
+static inline cSPVector3 OffsetFromSurface(const Vector3& position, float altitude)
+{
+	const cSPVector3 offset = ScalePosition(UnitVector(position), altitude);
+	cSPVector3 ground(((SP::cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(position));
+	ground.x += offset.x;
+	ground.y += offset.y;
+	ground.z += offset.z;
+	return cSPVector3(ground.x, ground.y, ground.z);
+}
+
+// Rows of slots behind the center, each row one slot longer than the one before.
 // @ 0x00afd1c0
 void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 {
 	mPacking = 7;
 	mSlotRadius = radius;
-	mSlots.Erase(mSlots.mpBegin, mSlots.mpEnd);
+	mSlots.clear();
 
-	const float twoRadius = radius * kTwo;
+	const float width = radius * 2.0f;
+	const cSPVector3 axis = mbRelative ? *(const cSPVector3*)&g_defaultAxis : ScalePosition(UnitVector(mCenter), 1.0f);
+	const cSPVector3 side = CrossProduct(axis, mFacing);
+	const cSPVector3 origin = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
 
-	// Axis the facing vector is turned about, and the cross product used for the row step.
-	Vector3 computedAxis;
-	const Vector3* axis = &g_defaultAxis;
-	if (!mbRelative) {
-		const float inv = 1.0f / sqrtf(((mCenter.z * mCenter.z + mCenter.y * mCenter.y) +
-		                                mCenter.x * mCenter.x) + kNormEps);
-		computedAxis.x = mCenter.x * inv;
-		computedAxis.y = mCenter.y * inv;
-		computedAxis.z = mCenter.z * inv;
-		axis = &computedAxis;
-	}
+	// The step to the next row leads off at 75 degrees from the facing direction; back along the row is one width.
+	const float angle = g_PI * kSpiralStep;
+	const float s = sin(angle);
+	const float c = cos(angle);
+	const cSPVector3 step = ScalePosition(AddPosition(ScaleVector(mFacing, c), ScaleVector(side, s)), width);
+	const cSPVector3 back = ScalePosition(Opposite(side), width);
 
-	const float crossX = axis->y * mFacing.z - axis->z * mFacing.y;
-	const float crossY = axis->z * mFacing.x - axis->x * mFacing.z;
-	const float crossZ = axis->x * mFacing.y - axis->y * mFacing.x;
-
-	Vector3 first = mbRelative ? *(const Vector3*)g_defCenter : mCenter;
-	const Vector3 origin = first;
-
-	const float sinStep = sinf(g_PI * kSpiralStep);
-	const float cosStep = cosf(g_PI * kSpiralStep);
-
-	Vector3 step, tangent;
-	step.x = (mFacing.x * cosStep + crossX * sinStep) * twoRadius;
-	step.y = (mFacing.y * cosStep + crossY * sinStep) * twoRadius;
-	step.z = (mFacing.z * cosStep + crossZ * sinStep) * twoRadius;
-	tangent.x = -crossX * twoRadius;
-	tangent.y = -crossY * twoRadius;
-	tangent.z = -crossZ * twoRadius;
-
-	AddSlot(first);
-
-	int remaining = count - 1;
-	int rowLength = 2;
-	while (remaining > 0) {
-		Vector3 rowStart;
-		rowStart.x = first.x + step.x;
-		rowStart.y = first.y + step.y;
-		rowStart.z = first.z + step.z;
-		first = rowStart;
-
-		Vector3 p = rowStart;
-		int left = rowLength;
-		if (left > 0) {
-			do {
-				Vector3 pos;
-				if (!mbRelative) {
-					const float altitude = mAltitude;
-					const float inv = 1.0f / sqrtf(((p.y * p.y + p.z * p.z) +
-					                                p.x * p.x) + kNormEps);
-					Vector3 dir;
-					dir.x = p.x * inv * altitude;
-					dir.y = p.y * inv * altitude;
-					dir.z = p.z * inv * altitude;
-					const Vector3 surf = ((cPlanetModel_s00af_d1c0*)SP::PlanetModel())->DirectionToSurfacePosition(p);
-					pos.x = surf.x + dir.x;
-					pos.y = surf.y + dir.y;
-					pos.z = surf.z + dir.z;
-				}
-				else {
-					pos = p;
-				}
-				AddSlot(pos);
-
-				p.x = p.x + tangent.x;
-				p.y = p.y + tangent.y;
-				p.z = p.z + tangent.z;
-				--left;
-			} while (left != 0);
+	cSPVector3 position = origin;
+	int row = 2;
+	mSlots.push_back(tSlot(position));
+	--count;
+	while (count > 0) {
+		AddTo(position, step);
+		cSPVector3 at = position;
+		for (int i = 0; i < row; ++i) {
+			mSlots.push_back(tSlot(mbRelative ? at : OffsetFromSurface(at, mAltitude)));
+			AddTo(at, back);
 		}
-
-		remaining -= rowLength;
-		++rowLength;
+		count -= row;
+		++row;
 	}
-
-	const Vector3& last = (mSlots.mpEnd - 1)->mPos;
-	const float dx = last.x - origin.x;
-	const float dy = last.y - origin.y;
-	const float dz = last.z - origin.z;
-	mRadius = sqrtf((dz * dz + dy * dy) + dx * dx) + radius;
+	mRadius = LengthOf(SubtractPosition(mSlots.mpEnd[-1].mPos, origin)) + radius;
 }
 
 // @ 0x00afd6d0
@@ -1938,38 +1948,6 @@ void SP::cActionCircle_s00af_d1c0::SetRingSlots(float radius, float density, int
 
 		i = i + 1.0f;
 	}
-}
-
-static inline Vector3 ScaleVector(const Vector3& v, float s)
-{
-	Vector3 r;
-	r.x = v.x * s;
-	r.y = v.y * s;
-	r.z = v.z * s;
-	return r;
-}
-static inline cSPVector3 ScalePosition(const Vector3& v, float s)
-{
-	return cSPVector3(v.x * s, v.y * s, v.z * s);
-}
-static inline cSPVector3 AddPosition(const Vector3& a, const Vector3& b)
-{
-	return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
-}
-static inline cSPVector3 CrossProduct(const Vector3& a, const Vector3& b)
-{
-	return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-static inline cSPVector3 UnitVector(const Vector3& v)
-{
-	const float inv = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + g_fEps);
-	return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
-}
-// The point at altitude above the planet's surface in the direction of position (as FUN_00afa510).
-static inline cSPVector3 SurfacePosition(const Vector3& position, float altitude)
-{
-	return DirectionAdd(SP::PlanetModel()->DirectionToSurfacePosition(position),
-	                    ScalePosition(UnitVector(position), altitude));
 }
 
 // One ring of slots, as many as fit side by side around the circle (or count, if that is fewer).
