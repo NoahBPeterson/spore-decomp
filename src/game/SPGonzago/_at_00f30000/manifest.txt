@@ -79,7 +79,7 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3a160@s00f392b0@@YAHM@Z  00f3a160  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a470@CPanel@s00f3a1e0@@QAEPAXXZ  00f3a470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a4e0@CPanel@s00f3a1e0@@QAEXHH@Z  00f3a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a540@CPanel@s00f3a1e0@@QAEXH@Z  00f3a540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a540@CPanel@s00f3a1e0@@QAEX_N@Z  00f3a540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a630@CPanel@s00f3a1e0@@QAEDPAX@Z  00f3a630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  @FUN_00f3b0c0@4  00f3b0c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b290@CardLayout@s00f3b0c0@@QAEXD@Z  00f3b290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -223,3 +223,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f31b90@@YAMPAUTerrainRange_s00f31b90@@M@Z  00f31b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b710@s00f3b0c0@@YAXPBVKey@ResourceMan@EA@@@Z  00f3b710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f38330@SpaceObj@s00f38330@@QAEXD@Z  00f38330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3ac00@CPanel@s00f3a1e0@@QAEDPAXPAUMsg@2@@Z  00f3ac00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
