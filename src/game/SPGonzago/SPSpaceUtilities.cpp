@@ -703,43 +703,30 @@ void FUN_01042500(float* pValue, float target, float rate, float dt)
     }
 }
 
+static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
+
 // Scalar velocity approach with max speed / max acceleration and arrival damping.
 // @ 0x01042570
 void FUN_01042570(float* pPosition, float* pVelocity, float target, float maxSpeed, float maxAccel, float dt)
 {
     if (dt != 0.0f) {
-        float fOld = *pPosition;
-        float fDist = fabsf(target - fOld);
+        const float fOld = *pPosition;
+        const float fDist = fabsf(target - fOld);
         if (fDist < 1.5258789e-05f) {
             *pPosition = target;
             *pVelocity = 0.0f;
             return;
         }
-        float inv = 1.0f / dt;
-        float fTime = fDist * inv;
-        float fBrake = sqrtf(fDist * maxAccel);
-        fTime = minf(fTime, fBrake);
-        fTime = minf(fTime, maxSpeed);
-        float fDesired = fTime;
-        if (target <= fOld) {
-            fDesired = -fDesired;
-        }
-        float fAccel = (fDesired - *pVelocity) * inv;
-        if (fAccel < -maxAccel) {
-            fAccel = -maxAccel;
-        }
-        if (fAccel > maxAccel) {
-            fAccel = maxAccel;
-        }
-        float fNewVelocity = fAccel * dt + *pVelocity;
-        if (fNewVelocity < -maxSpeed) {
-            fNewVelocity = -maxSpeed;
-        }
-        if (fNewVelocity > maxSpeed) {
-            fNewVelocity = maxSpeed;
-        }
-        *pVelocity = fNewVelocity;
-        *pPosition = fNewVelocity * dt + *pPosition;
+        const float inv = 1.0f / dt;
+        const float fSpeed = MinOf(maxSpeed, MinOf(fDist * inv, sqrtf(fDist * maxAccel)));
+        float fDesired;
+        if (fOld < target)
+            fDesired = fSpeed;
+        else
+            fDesired = -fSpeed;
+        const float fAccel = SseClamp((fDesired - *pVelocity) * inv, -maxAccel, maxAccel);
+        *pVelocity = SseClamp(fAccel * dt + *pVelocity, -maxSpeed, maxSpeed);
+        *pPosition += *pVelocity * dt;
     }
 }
 

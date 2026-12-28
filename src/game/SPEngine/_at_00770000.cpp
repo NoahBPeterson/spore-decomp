@@ -3344,87 +3344,99 @@ void ArrayB(unsigned reg, unsigned count, int isVS)
         SETPS(g_d3dDevice, reg, data, count);
 }
 
+struct Vector_00779c10 {
+    float x, y, z;
+    __forceinline Vector_00779c10() {}
+    __forceinline Vector_00779c10(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+struct cLightView_00779c10 {
+    __m128 mRow0, mRow1, mRow2, mPosition;
+    __forceinline cLightView_00779c10(const cLightView_00779c10& c) : mRow0(c.mRow0), mRow1(c.mRow1), mRow2(c.mRow2), mPosition(c.mPosition) {}
+};
+struct cFocusBlock_00779c10 { float mRows[3][4]; Vector_00779c10 mPosition; };
+static __forceinline Vector_00779c10 Minus_00779c10(const Vector_00779c10& a, const Vector_00779c10& b) { Vector_00779c10 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Dot_00779c10(const Vector_00779c10& a, const Vector_00779c10& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Length_00779c10(const Vector_00779c10& v) { return (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z); }
+static __forceinline Vector_00779c10 Divided_00779c10(const Vector_00779c10& v, float length)
+{
+    const float inverse = 1.0f / length;
+    return Vector_00779c10(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline Vector_00779c10 Unit_00779c10(const Vector_00779c10& v)
+{
+    const float inverse = (float)(1.0 / sqrt((double)((float)((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z) + 1e-08f)));
+    return Vector_00779c10(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static __forceinline const float& Larger_00779c10(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline const float& Smaller_00779c10(const float& a, const float& b) { return b < a ? b : a; }
+struct cLightConstant_00779c10 {
+    float x, y, z, w;
+    __forceinline cLightConstant_00779c10() {}
+    __forceinline cLightConstant_00779c10(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    __forceinline void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+};
+static __forceinline void Upload_00779c10(unsigned reg, const float* values, int isVS)
+{
+    if (isVS)
+        SETVS(g_d3dDevice, reg, values, 1);
+    else
+        SETPS(g_d3dDevice, reg, values, 1);
+}
+
 // @ 0x00779c10
+// Sets the shader constant of the light that hangs on the camera: how far the light still reaches past its sphere, its strength, and
+// how much it fades out near the edge of the planet as the camera sees it.
 void rw::graphics::RWShader_SetShConst_cameraLight(unsigned reg, unsigned p2, int isVS)
 {
     if (gpActiveCamera == 0)
         return;
 
-    __declspec(align(16)) float out[4];
-    if (gpCameraLightParams == 0) {
-        out[0] = gFallbackShaderVec4[0];
-        out[1] = gFallbackShaderVec4[1];
-        out[2] = gFallbackShaderVec4[2];
-        out[3] = gFallbackShaderVec4[3];
-    } else {
-        const Transform3030* xform = (const Transform3030*)((const char*)gpActiveCamera + 0x30);
-        const float a0 = xform->mOrigin[0];
-        const float a1 = xform->mOrigin[1];
-        const float a2 = xform->mOrigin[2];
+    float out[4];
+    const LightParams* const __restrict light = (const LightParams*)gpCameraLightParams;
+    if (light) {
+        const cLightView_00779c10 view(*(const cLightView_00779c10*)gpActiveCamera);
+        Vector_00779c10 focus;
+        if (g_16f6e40)
+            focus = *(const Vector_00779c10*)g_16f6e40;
+        else
+            focus = ((const cFocusBlock_00779c10*)g_transform)->mPosition;
 
-        float b0, b1, b2;
-        if (g_16f6e40) {
-            b0 = g_16f6e40[0]; b1 = g_16f6e40[1]; b2 = g_16f6e40[2];
-        } else {
-            b0 = g_transform[12];
-            b1 = g_transform[13];
-            b2 = g_transform[14];
-        }
+        const Vector_00779c10 offset = Minus_00779c10(focus, *(const Vector_00779c10*)&view.mPosition);
+        const float length = Length_00779c10(offset);
+        const Vector_00779c10 direction = Divided_00779c10(offset, length);
 
-        const float d0 = a0 - b0;
-        const float d1 = a1 - b1;
-        const float d2 = a2 - b2;
-        const float len = (float)sqrt((double)(d2 * d2 + (d1 * d1 + d0 * d0)));
-        const float inv = 1.0f / len;
-
-        LightParams* lp = (LightParams*)gpCameraLightParams;
-
-        // Distance along the light direction to the sphere's near intersection, clamped to
-        // [0, len]; falls back to len when the parameters are disabled.
         float reach;
-        if (0.0f < lp->m4) {
-            const float n = -((d2 * inv) * a2 + ((d1 * inv) * a1 + (d0 * inv) * a0));
-            float disc = n * n - ((a2 * a2 + (a1 * a1 + a0 * a0)) - lp->m3 * lp->m3);
-            if (disc > 0.0f) {
-                float t = (float)sqrt((double)disc) - n;
-                if (t < 0.0f)
-                    t = 0.0f;
-                reach = (t <= len) ? t : len;
+        if (light->m4 > 0.0f) {
+            const float along = -Dot_00779c10(direction, focus);
+            const float inside = along * along - (Dot_00779c10(focus, focus) - light->m3 * light->m3);
+            if (inside > 0.0f) {
+                const float distance = (float)sqrt((double)inside) - along;
+                reach = Larger_00779c10(distance, 0.0f);
+                reach = Smaller_00779c10(reach, length);
             } else {
                 reach = 0.0f;
             }
         } else {
-            reach = len;
+            reach = length;
         }
 
-        // Normalised focus direction dotted with the light's axis weights.
-        const float r = 1.0f / (float)sqrt((double)(b2 * b2 + (b1 * b1 + b0 * b0) + 1e-08f));
-        const float fVar3 = lp->m11 * (a2 * r) + (lp->m10 * (a1 * r) + (r * a0) * lp->m9);
-
-        float falloff = fVar3 + 0.95f;
-        if (falloff < 0.0f)
-            falloff = 0.0f;
-        if (falloff > 1.0f)
-            falloff = 1.0f;
+        const Vector_00779c10& weights = *(const Vector_00779c10*)&light->m9;
+        const float facing = Dot_00779c10(Unit_00779c10(focus), weights);
+        const float falloff = SseClamp(facing + 0.95f, 0.0f, 1.0f);
 
         float ratio = 1.0f;
-        if (fVar3 <= lp->m12) {
-            float start = fVar3 + lp->m12;
-            if (start < 0.001f)
-                start = 0.001f;
-            ratio = start / (lp->m12 * g_1470f1c);
-        }
+        if (!(facing > light->m12))
+            ratio = Larger_00779c10(0.001f, light->m12 + facing) / (light->m12 * g_1470f1c);
 
-        out[0] = (len - reach) + lp->m0;
-        out[1] = lp->m1;
-        out[2] = ratio;
-        out[3] = falloff;
+        ((cLightConstant_00779c10*)out)->Set(length - reach + light->m0, light->m1, ratio, falloff);
+        Upload_00779c10(reg, out, isVS);
+    } else {
+        out[0] = gFallbackShaderVec4[0];
+        out[1] = gFallbackShaderVec4[1];
+        out[2] = gFallbackShaderVec4[2];
+        out[3] = gFallbackShaderVec4[3];
+        Upload_00779c10(reg, out, isVS);
     }
-
-    if (isVS)
-        SETVS(g_d3dDevice, reg, out, 1);
-    else
-        SETPS(g_d3dDevice, reg, out, 1);
 }
 
 static inline float Dot(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)

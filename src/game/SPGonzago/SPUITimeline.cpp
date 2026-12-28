@@ -3582,56 +3582,65 @@ Vector2 Timeline_s00e3_7f90::GetKeyPair(uint32_t nX, int32_t nOffset)
     return result;
 }
 
+static __forceinline float Halfway(float from, float to) { return (to - from) * 0.5f + from; }
+
+// A path of four points that jumps from one edge of the holder to the other is cut there: the point after or before the
+// jump moves half way to its neighbour, onto the edge. Points near the middle of the path take the outer point along.
+// Returns true when the cut is between the second and the third point.
 // @ 0x00e38020
 bool Timeline_s00e3_7f90::ClipTracks(Vector2* pFirst, Vector2* pSecond, Vector2* pThird, Vector2* pFourth, bool bFlip)
 {
-    if (m_pHolder == nullptr)
-        return false;
+    bool bCutInMiddle = false;
+    IWindow_s00e3_7f90* const pHolder = m_pHolder;
+    if (pHolder) {
+        const RectF* const pArea = pHolder->GetRect38();
+        const float fHeight = pArea->y1 - pArea->y0;
+        const float fTop = ((EA::UTFWin::IWindow*)m_pHolder)->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f)).y;
+        const float fBottom = ((EA::UTFWin::IWindow*)m_pHolder)->WindowToScreen(EA::Point2DT<float>(0.0f, fHeight)).y;
+        const float fUpper = (fBottom - fTop) * 0.375f + fTop;
+        const float fLower = (fBottom - fTop) * 0.625f + fTop;
 
-    RectF* pHolderRect = m_pHolder->GetRect38();
-    float fHeight = pHolderRect->y1 - pHolderRect->y0;
+        if (fUpper > pFourth->y && pThird->y > fLower) {
+            pFourth->x = Halfway(pThird->x, pFourth->x);
+            pFourth->y = fBottom;
+        } else if (pFourth->y > fLower && fUpper > pThird->y) {
+            pFourth->x = Halfway(pThird->x, pFourth->x);
+            pFourth->y = fTop;
+        }
 
-    Vector2 origin;
-    origin.x = 0.0f;
-    origin.y = 0.0f;
-    m_pHolder->SetPos64(origin.x, origin.y);
-    const float* pBounds = (const float*)m_pHolder->GetRect34();
-    float fTop = pBounds[1];
+        if (fUpper > pThird->y && pSecond->y > fLower) {
+            if (bFlip) {
+                pThird->x = Halfway(pSecond->x, pThird->x);
+                pThird->y = fBottom;
+                *pFourth = *pThird;
+            } else {
+                pSecond->x = Halfway(pSecond->x, pThird->x);
+                pSecond->y = fTop;
+                *pFirst = *pSecond;
+            }
+            bCutInMiddle = true;
+        } else if (pThird->y > fLower && fUpper > pSecond->y) {
+            if (bFlip) {
+                pThird->x = Halfway(pSecond->x, pThird->x);
+                pThird->y = fTop;
+                *pFourth = *pThird;
+            } else {
+                pSecond->x = Halfway(pSecond->x, pThird->x);
+                pSecond->y = fBottom;
+                *pFirst = *pSecond;
+            }
+            bCutInMiddle = true;
+        }
 
-    Vector2 offset;
-    offset.x = 0.0f;
-    offset.y = fHeight;
-    m_pHolder->SetPos64(offset.x, offset.y);
-    const float* pInner = (const float*)m_pHolder->GetRect34();
-    float fBottom = pInner[1];
-
-    float fLow = (fBottom - fTop) * 0.375f + fTop;
-    float fHigh = (fBottom - fTop) * 0.625f + fTop;
-    bool bResult = false;
-
-    if (fLow <= pThird->y && pFourth->y < fHigh) {
-        float fMid = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-        pFourth->y = fTop;
-        pFourth->x = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-        (void)fMid;
-        bResult = true;
-    } else if (fHigh < pThird->y && pThird->y <= fLow) {
-        pThird->y = fBottom;
-        pThird->x = (pThird->x - pThird->x) * 0.5f + pThird->x;
-        *pFirst = *pThird;
-        bResult = true;
+        if (fUpper > pSecond->y && pFirst->y > fLower) {
+            pFirst->x = Halfway(pFirst->x, pSecond->x);
+            pFirst->y = fTop;
+        } else if (pSecond->y > fLower && fUpper > pFirst->y) {
+            pFirst->x = Halfway(pFirst->x, pSecond->x);
+            pFirst->y = fBottom;
+        }
     }
-
-    if (fLow <= pSecond->y && pFourth->y < fHigh) {
-        pFourth->x = (pSecond->x - pFourth->x) * 0.5f + pFourth->x;
-        pFourth->y = fTop;
-        pFourth->x = (pFourth->x - pThird->x) * 0.5f + pThird->x;
-    } else if (fHigh < pSecond->y && pSecond->y <= fLow) {
-        pFirst->x = (pSecond->x - pFirst->x) * 0.5f + pFirst->x;
-        pFirst->y = fBottom;
-        (void)bFlip;
-    }
-    return bResult;
+    return bCutInMiddle;
 }
 namespace mig_006775f0 { struct cSpaceInventory { cSpaceInventory(); }; }
 int GetSetting1();

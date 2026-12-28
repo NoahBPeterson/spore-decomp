@@ -408,10 +408,11 @@ void __cdecl toggle(int control, bool value);               // 0x00e53660
 // @ 0x00e7f140
 void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
 {
+    Entity* pa = a;
+
     if (a->id == b->id)
         return;
 
-    Entity* pa = a;
     Entity* pb = b;
 
     FUN_00743b50((Handle*)&a);
@@ -420,26 +421,35 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
     FUN_00743b50((Handle*)&b);
     Entity* eb = FUN_00e4cc40(pb->u108, (Handle*)&b);
 
-    if (ea->u_b4 != 0 && eb->u_b4 != 0) {
-        CollisionResult r;
-        r.id0 = 0;
-        r.id1 = 0;
-        r.type = 0;
-        r.a3 = 0;
-        r.a4 = 0;
-        r.f14 = 0.0f;
-
-        FUN_00e73dd0(&r, pa, pb, ea, eb);
-        FUN_00e73dd0(&r, pb, pa, eb, ea);
-
-        if (r.type != 0 && r.type != 0x16)
-            sExecuteCollisionResult(&r, dt);
+    uint32_t zero = 0;
+    if (ea->u_b4 != zero && eb->u_b4 != zero) {
+        bool execute;
+        {
+            CollisionResult r;
+            r.id0 = zero;
+            r.id1 = zero;
+            r.type = zero;
+            r.a3 = zero;
+            r.a4 = zero;
+            *(uint32_t*)&r.f14 = zero;
+            FUN_00e73dd0(&r, pa, pb, ea, eb);
+            FUN_00e73dd0(&r, pb, pa, eb, ea);
+            execute = (r.type != 0 && r.type != 0x16);
+            if (execute)
+                sExecuteCollisionResult(&r, dt);
+        }
+        if (execute) {
+            FUN_00e82130((Handle*)&b);
+            FUN_00e82130((Handle*)&a);
+            return;
+        }
+        FUN_00e82130((Handle*)&b);
+        FUN_00e82130((Handle*)&a);
+        return;
     }
-
     FUN_00e82130((Handle*)&b);
     FUN_00e82130((Handle*)&a);
 }
-
 // ---------------------------------------------------------------------------
 // The per-frame cell-game update (00e7f3a0).
 // ---------------------------------------------------------------------------

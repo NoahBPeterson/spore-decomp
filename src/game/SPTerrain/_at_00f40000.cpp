@@ -837,8 +837,9 @@ void C::FUN_00f40c20(uint32_t key, UIntVec* out)
     }
 }
 
+struct NounFlags { uint8_t FUN_00f404d0(int nounId, int index); };   // reads nothing of its own object
 // @ 0x00f404d0
-__declspec(noinline) uint8_t __stdcall FUN_00f404d0(int nounId, int index)
+__declspec(noinline) uint8_t NounFlags::FUN_00f404d0(int nounId, int index)
 {
     void* p = FUN_00f3e8a0(nounId);
     if (p)
@@ -4632,6 +4633,7 @@ struct ScenarioManager {
     char     pad2bfc[0x2c08 - 0x2bfc]; // +0x2bfc
     uint8_t  mRecordFlag;           // +0x2c08
 };
+struct ScenarioMember { char pad00[0x38]; };
 struct PosseSim { int FUN_00d52df0(); };
 struct Tutorial {
     char    pad00[0x84];           // +0x000
@@ -4687,142 +4689,87 @@ struct ScenarioObj {
                       int zero1, int zero2, char* out, int flag); // 0x00f416b0
     char FUN_00f404d0(int param, int idx);              // 0x00f404d0
     Tutorial* FUN_00f3be60(int idx);                    // 0x00f3be60
-    bool f_41dc0(Action* a, int idx, void* p);
+    __forceinline bool HasLeft(int id) { EvalObj* const object = (EvalObj*)((s00f3de30::cX*)this)->FUN_00f3e8a0(id); return object && object->FUN_00f25ed0(); }
+    __forceinline bool IsLeftLater(int id, int act) { return !FUN_00f404d0(id, act) && HasLeft(id); }
+    bool f_41dc0(Action* action, int act, void* pv);
     bool f_420d0(int idx, Action* fixed, int n, int* out, void* p);
     bool Eval427c0();
 };
 
 // @ 0x00f41dc0
-bool ScenarioObj::f_41dc0(Action* a, int idx, void* pv)
+bool ScenarioObj::f_41dc0(Action* action, int act, void* pv)
 {
-    ActionBudget* p = (ActionBudget*)pv;
-    char out = 0;                       // FUN_00f416b0 output
-    bool result = true;                 // local_6
-    bool bVar1 = false;                 // mParam1 == mParam2 for the first-probe group
-    bool bOther = false;                // local_13
-    int limit = a->mParam3 - (p != 0 ? p->mBudget : 0);
-    int n1;
-
-    a->mState = -1;
-
-    if ((unsigned)(a->mType - 1) > 0xa)
-        return result;
-
-    switch (a->mType) {
+    ActionBudget* const budget = (ActionBudget*)pv;
+    bool valid = true;
+    action->mState = -1;
+    bool pending = false;
+    bool same = false;
+    const int needed = action->mParam3 - (budget ? budget->mBudget : 0);
+    switch (action->mType) {
     case 6:
     case 9:
-    case 10:
-        do {
-            n1 = FUN_00f416b0(idx, a, a->mParam2, p, 0, 0, &out, 1);
-            if (n1 < limit) {
-                if (n1 == 0 && out != 0 && a->mState == -1 && p != 0 &&
-                    (char)s00f3b0c0::FUN_00f3b370(a->mType)) {
-                    int param = a->mParam2;
-                    if (FUN_00f404d0(param, idx) == 0) {
-                        EvalObj* o = (EvalObj*)CallE8a0(param);
-                        if (o != 0 && o->FUN_00f25ed0())
-                            break;  // skip result=false for this probe
-                    }
-                }
-                result = false;
-                a->mState = 0x11;
-            } else {
-                if (p == 0) {
-                    if (a->mParam3 != 0)
-                        break;  // skip this probe's fallback
-                } else {
-                    n1 = a->mParam3;
-                }
-                if (n1 == 0) {
-                    result = false;
-                    a->mState = 0x14;
-                }
+    case 10: {
+        const int found = FUN_00f416b0(act, action, action->mParam2, budget, 0, 0, (char*)&pending, 1);
+        if (needed > found) {
+            if (!(found == 0 && pending && action->mState == -1 && budget && (char)s00f3b0c0::FUN_00f3b370(action->mType) && IsLeftLater(action->mParam2, act))) {
+                valid = false;
+                action->mState = 0x11;
             }
-        } while (0);
-        // after_first:
-        if (a->mParam1 == a->mParam2)
-            bVar1 = true;
-        break;
-    default:
-        break;
+        } else if (budget && action->mParam3 == 0 || !budget && action->mParam3 == 0 && found == 0) {
+            valid = false;
+            action->mState = 0x14;
+        }
+        if (action->mParam1 == action->mParam2)
+            same = true;
     }
-
-    int n2 = FUN_00f416b0(idx, a, a->mParam1, p, 0, 0, &out, 1);
-    do {
-        if (n2 < limit) {
-            if (result) {
-                if (n2 == 0 && out != 0 && a->mState == -1 && p != 0 &&
-                    (char)s00f3b0c0::FUN_00f3b370(a->mType)) {
-                    int param = a->mParam1;
-                    if (FUN_00f404d0(param, idx) == 0) {
-                        EvalObj* o = (EvalObj*)CallE8a0(param);
-                        if (o != 0 && o->FUN_00f25ed0())
-                            break;  // leave the remaining branches
-                    }
-                }
-                result = false;
-                if (a->mState == -1)
-                    a->mState = 0x11;
+    case 1: case 2: case 3: case 4: case 5: case 7: case 8: case 11: {
+        const int found = FUN_00f416b0(act, action, action->mParam1, budget, 0, 0, (char*)&pending, 1);
+        if (needed > found) {
+            if (valid && !(found == 0 && pending && action->mState == -1 && budget && (char)s00f3b0c0::FUN_00f3b370(action->mType) && IsLeftLater(action->mParam1, act))) {
+                valid = false;
+                if (action->mState == -1)
+                    action->mState = 0x11;
             }
-        } else if (p == 0) {
-            if (a->mParam3 == 0) {
-                if (n2 == 0) {
-                    if (result) {
-                        result = false;
-                        if (a->mState == -1) {
-                            EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                            if (o != 0 && o->FUN_00f25ed0())
-                                a->mState = 0x15;
-                            else
-                                a->mState = 0x14;
-                        }
-                    }
-                } else {
-                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                    if (o != 0 && o->FUN_00f25ed0() && result) {
-                        result = false;
-                        if (a->mState == -1)
-                            a->mState = 0x15;
-                    }
-                }
-            }
-        } else if (a->mParam3 == 0) {
-            if (result) {
-                result = false;
-                if (a->mState == -1) {
-                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                    if (o != 0 && o->FUN_00f25ed0())
-                        a->mState = 0x15;
+        } else if (budget && action->mParam3 == 0 || !budget && action->mParam3 == 0 && found == 0) {
+            if (valid) {
+                valid = false;
+                if (action->mState == -1) {
+                    EvalObj* const object = (EvalObj*)((s00f3de30::cX*)this)->FUN_00f3e8a0(action->mParam1);
+                    if (object && object->FUN_00f25ed0())
+                        action->mState = 0x15;
                     else
-                        a->mState = 0x14;
+                        action->mState = 0x14;
                 }
             }
+        } else if (!budget && action->mParam3 == 0) {
+            EvalObj* const object = (EvalObj*)((s00f3de30::cX*)this)->FUN_00f3e8a0(action->mParam1);
+            if (object && object->FUN_00f25ed0() && valid) {
+                valid = false;
+                if (action->mState == -1)
+                    action->mState = 0x15;
+            }
         }
-    } while (0);
-    // done:
-    if (bVar1 && n2 < 2 && result) {
-        result = false;
-        a->mState = 0x13;
+        if (same && found < 2 && valid) {
+            valid = false;
+            action->mState = 0x13;
+        }
+        if (action->mType == 5) {
+            int room;
+            if (budget) {
+                room = ((ScenarioManager*)mpManager)->mCount238;
+                room -= ((PosseSim*)PosseSim_Instance())->FUN_00d52df0();
+            } else {
+                room = ((ScenarioManager*)mpManager)->mCount238;
+                room -= (int)((ScenarioMember*)((ScenarioManager*)mpManager)->mSpanEnd17c - (ScenarioMember*)((ScenarioManager*)mpManager)->mSpanBegin178);
+            }
+            if (needed > room && valid) {
+                valid = false;
+                action->mState = 0x16;
+            }
+        }
     }
-    if (a->mType == 5) {
-        ScenarioManager* mgr = (ScenarioManager*)mpManager;
-        int value;
-        int other;
-        if (p == 0) {
-            value = mgr->mCount238;
-            other = (mgr->mSpanEnd17c - mgr->mSpanBegin178) / 0x38;
-        } else {
-            value = mgr->mCount238;
-            PosseSim* sim = (PosseSim*)PosseSim_Instance();
-            other = sim->FUN_00d52df0();
-        }
-        if (value - other < limit && result) {
-            result = false;
-            a->mState = 0x16;
-        }
     }
-    (void)bOther;
-    return result;
+    return valid;
 }
 
 // @ 0x00f420d0
@@ -5502,7 +5449,7 @@ __forceinline char __fastcall ns_f40d00::FUN_00f25ed0(void* self, int) { return 
 __forceinline void BigObj_s2a490::Init26230() { ::fn26230(this); }
 __forceinline void BigObj_s2a490::Init27d80() { ::fn27d80(this); }
 __forceinline void ns_f46560::cEditor_s00f46560::FUN_00f40370() { As<ns_f3fd90::C>(this)->FUN_00f40370(); }
-__forceinline char ns_f41dc0::ScenarioObj::FUN_00f404d0(int a, int b) { return ns_f3fd90::FUN_00f404d0(a, b); }
+__forceinline char ns_f41dc0::ScenarioObj::FUN_00f404d0(int a, int b) { return As<ns_f3fd90::NounFlags>(this)->FUN_00f404d0(a, b); }
 __forceinline void ns_f43a10::PanelActions::FUN_00f40bb0(ns_f43a10::WorldItem* item, ns_f43a10::ActionRef* ref) { As<ns_f3fd90::C>(this)->FUN_00f40bb0(As<int>(item), ref); }
 __forceinline void __fastcall ns_f40d00::FUN_00f40bb0(void* self, int, void* a, void* b) { As<ns_f3fd90::C>(self)->FUN_00f40bb0(As<int>(a), b); }
 __forceinline void ns_f46560::cEditor_s00f46560::FUN_00f41300() { ns_f40d00::FUN_00f41300(As<char>(this) - As<char>(0)); }

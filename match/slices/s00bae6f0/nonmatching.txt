@@ -1,2 +1,0 @@
-00bae6f0 599 star-record rebuild; abbreviated sequence for the large cStarRecord/vtable setup; equiv UNSUPPORTED (gate timeout on game-global path)
-00bae9b0 722 moon-body creation; three body blocks collapsed to a loop over the same helpers; equiv UNSUPPORTED (gate timeout on game-global path)

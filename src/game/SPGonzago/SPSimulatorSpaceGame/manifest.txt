@@ -78,4 +78,5 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SpawnNPC_UFOs@cSPSimulatorSpaceGame_s0100_8910@@QAEXM@Z  01008e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromGalaxyToSolar@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  010077e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SyncEmbassy@CSporeSim@@QAEXPAX@Z  0100aec0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006ef0@@YIXPAX0PAUSpaceGameStart@@@Z  01006ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?OnPreTick@cSPSimulatorSpaceGame@SP@@QAEXXZ  01006370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

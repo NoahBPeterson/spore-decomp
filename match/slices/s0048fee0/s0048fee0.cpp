@@ -1,6 +1,7 @@
-// 0x0048fee0: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
+// 0x0048fee0: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; hand-adjusted for stock MSVC.
 // Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
 #include <math.h>
+#pragma intrinsic(fabs)
 struct il2c_vs2 { int b, e; __forceinline int size() const { return (e - b) >> 2; } };
 struct C_004098a0 { void FUN_004098a0(unsigned int); };
 struct C_00409b90 { void FUN_00409b90(unsigned int); };
@@ -71,20 +72,12 @@ extern "C" float __cdecl FUN_0048fee0(int a4, int a8, int a12, float a16)
     float v_l300;
     ((C_004098a0*)(int)&v_l28_g)->FUN_004098a0((unsigned int)(a4 + 72));
     *(S3*)(char*)a12 = *(S3*)&v_l28_g;
-    do {
-        if ((int)(unsigned char)((C_00526430*)a8)->FUN_00526430() == 0) {
-            if (il2c_k((unsigned int)27) < (unsigned int)60) {
-                v_l228_45 = (int)(int)*(int*)((char*)a4 + (int)(il2c_k((unsigned int)27) >> 5) * 4 + 3528);
-                v_l229_28 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)27) % (unsigned int)32)) & v_l228_45));
-            } else {
-                v_l229_28 = (unsigned char)0;
-            }
-            if ((int)v_l229_28 != 0) {
-                break;
-            }
-        }
-        return (float)(-1.0f);
-    } while (0);
+    // Skip an empty block list and test flag 27 only when there are candidates.
+    if ((unsigned char)((C_00526430*)a8)->FUN_00526430() != 0 || ((il2c_k(27u) < 60u
+        ? (void)(v_l228_45 = *(int*)(a4 + 3528 + (il2c_k(27u) >> 5) * 4),
+                 v_l229_28 = il2c_nz((1u << (il2c_k(27u) % 32u)) & v_l228_45))
+        : (void)(v_l229_28 = 0)), !v_l229_28))
+        return -1.0f;
     ((C_00409b90*)((C_0044ae00*)a4)->FUN_0044ae00((unsigned int)(int)&v_l164_19, (unsigned int)0, (unsigned int)0, (unsigned int)0))->FUN_00409b90((unsigned int)(int)&v_l16_i);
     ((C_00540470*)(int)&v_l48)->FUN_00540470((unsigned int)(int)&v_l165_19);
     v_l52_w = 0;
@@ -98,7 +91,8 @@ extern "C" float __cdecl FUN_0048fee0(int a4, int a8, int a12, float a16)
         v_l336_34 = (int)&v_l72_l + (il2c_k(2) << 2);
         *(float*)(char*)v_l336_34 = (float)(*(float*)(char*)v_l336_34 - *(float*)&v_l72_l[3]);
         v_l340_d = (float)(float)fabs((double)*(float*)&v_l72_l[3]);
-        v_l300 = (float)v_l340_d;
+        // The two float-to-double conversions after fabs preserve the x87 rounding sequence.
+        v_l300 = (float)(double)v_l340_d;
         if ((float)((float)(0.2f) * (float)a16) > v_l300) {
             v_l116 = (float)(0.0f);
             v_l304_a = (int)(int)FUN_0041db10((unsigned int)(int)&v_l216_15, (unsigned int)(int)&v_l84, (unsigned int)(int)&v_l16_i);
@@ -106,7 +100,7 @@ extern "C" float __cdecl FUN_0048fee0(int a4, int a8, int a12, float a16)
             v_l200_30 = *(float*)((char*)v_l304_a + 4);
             v_l196_a = *(float*)((char*)v_l304_a + 8);
             v_l344_b = (float)(float)fabs((double)*(float*)&v_l72_l[3]);
-            v_l308_14 = (float)v_l344_b;
+            v_l308_14 = (float)(double)v_l344_b;
             *(float*)&v_l100_12[3] = (float)((float)FUN_0040ae50((unsigned int)(int)(int)&v_l204_19) * v_l308_14);
             v_l116 = (float)*(float*)&v_l100_12[3];
             ((C_004098a0*)(int)&v_l100_12)->FUN_004098a0((unsigned int)(int)&v_l28_g);
@@ -119,6 +113,7 @@ extern "C" float __cdecl FUN_0048fee0(int a4, int a8, int a12, float a16)
         }
     }
     if ((int)(unsigned char)((C_00526430*)(int)&v_l48)->FUN_00526430() == 0) {
+        // Keep the lowest score and its corresponding snap position.
         v_l132_11 = (float)(1000000.0f);
         ((C_004098a0*)(int)&v_l128)->FUN_004098a0((unsigned int)(int)&v_l28_g);
         v_l136_41 = 0;
@@ -139,5 +134,4 @@ extern "C" float __cdecl FUN_0048fee0(int a4, int a8, int a12, float a16)
         return (float)v_l224_13;
     }
     ((C_004748c0*)(int)&v_l48)->FUN_004748c0();
-    return 0;
 }

@@ -9,4 +9,3 @@
 # container walks, the table reloads and the phase-blend float sequences differently than the
 # original build did (frames differ by a handful of bytes).
 
-00bfd9f0 474 GetNounID: complete; the noun-id lookup and the scaled noun list walk reproduce the original, but the walk's pointer reloads and the SceneryTable access order are scheduled differently, leaving 474 differing bytes. difftest verdict not re-run for this row.

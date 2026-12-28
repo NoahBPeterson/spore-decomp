@@ -156,7 +156,7 @@
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterUpdateModels@@YAXPAURequestState@@PAUUpdater@@@Z  00429000  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterDispatch@@YAXPAXPAUUpdater@@@Z  00429040  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?CallUpdaterHandler41A0C0@@YAXHPAUUpdater@@@Z  00429080  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@KeySet@@QAE?AUPairIB_s0042_90c0@@ABUKey_s0107_1a00@@ABUtrue_type@@@Z  004290c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertValue@KeySet@@QAE?AUPairIB_s0042_90c0@@ABUKey_s0107_1a00@@Utrue_type@@@Z  004290c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ReleaseHeap@WideFixedBuf@@QAEXXZ  004292a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?ClearBuckets@HashTable@@QAEXPAPAUHNode@@I@Z  0042a7b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00420000.cpp  ?DoInsertFromIterator@IntVecF@mig_s0042b9e0@@QAEXPAIPBI1UEmpty_s0042b9e0@@@Z  0042b9e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

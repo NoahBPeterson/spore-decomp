@@ -1526,71 +1526,123 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
     if (local_2c) Release(local_2c);
 }
 
-// @ 0x00e84150
-void FUN_00e84150(u8* param_1, i32 param_2, u16* param_3)
+struct PartVector { f32 x, y, z; };
+struct PartRotation { f32 x, y, z, w; };
+struct PartMatrix { f32 m[9]; };
+struct PartPosition : PartVector {
+    PartPosition(f32 ax, f32 ay, f32 az) { x = ax; y = ay; z = az; }
+};
+struct PartOrientation : PartRotation {
+    PartOrientation() {}                                // not an aggregate: returned in place
+};
+struct PartTransform {                                  // the cSPTransform the caller passes
+    u16        mFlags;                                  // +0x00
+    u16        mModCount;                               // +0x02
+    PartVector mTranslation;                            // +0x04
+    f32        mScale;                                  // +0x10
+    PartMatrix mRotation;                               // +0x14
+    __forceinline void SetTranslation(const PartVector& v) { mTranslation = v; mFlags |= 4; ++mModCount; }
+    __forceinline void SetRotation(const PartMatrix& m) { mRotation = m; mFlags |= 2; ++mModCount; }
+};
+struct PartDescription {
+    u8  pad000[0x21c];
+    i32 mId;                                            // +0x21c
+    u8  pad220[0x468 - 0x220];
+};
+struct PartDescriptionVector {
+    PartDescription* mpBegin;
+    PartDescription* mpEnd;
+    __forceinline i32 size() const { return mpEnd - mpBegin; }
+    __forceinline PartDescription& operator[](i32 i) const { return mpBegin[i]; }
+};
+struct PartList {
+    u8                    pad000[0x384];
+    PartDescriptionVector mParts;                       // +0x384
+};
+struct PartInstance {
+    u8           pad00[0x10];
+    PartVector   mPosition;                             // +0x10
+    PartRotation mOrientation;                          // +0x1c
+    u8           pad2c[0x2bc - 0x2c];
+};
+struct PartBody {
+    PartList*     mpList;                               // +0x00
+    u8            pad04[0x18 - 4];
+    PartVector    mPosition;                            // +0x18
+    u8            pad24[0x3c - 0x24];
+    PartRotation  mOrientation;                         // +0x3c
+    u8            pad4c[0x2e4 - 0x4c];
+    PartInstance* mpInstances;                          // +0x2e4
+};
+struct PartOwner {
+    u8        pad000[0x17c];
+    PartBody* mpBody;                                   // +0x17c
+    // Retail reads the pointer again for the size and for the body, so these two reads go through a volatile view.
+    __forceinline PartBody* Body() const { return *(PartBody* const volatile*)&mpBody; }
+};
+
+static __forceinline PartPosition Rotated(const PartRotation& q, const PartVector& v)
 {
-    i32* P = *(i32**)(param_1 + 0x17c);
-    i32* V = (i32*)*P;
-    i32 count = (*(i32*)((u8*)V + 0x388) - *(i32*)((u8*)V + 0x384)) / 0x468;
-    i32 i20 = *(i32*)((u8*)P + 0x2e4);
-    i32* pi23 = (i32*)(*(i32*)((u8*)V + 0x384) + 0x21c);
-    i32 idx = 0;
-    while (idx < count)
-    {
-        if (*pi23 == param_2)
-        {
-            u8* pP = (u8*)P;
-            u8* p20 = (u8*)i20;
-            f32 a = *(f32*)(pP + 0x3c);
-            f32 b = *(f32*)(pP + 0x40);
-            f32 c = *(f32*)(pP + 0x44);
-            f32 d = *(f32*)(pP + 0x48);
-            f32 e = *(f32*)(p20 + 0x10);
-            f32 f = *(f32*)(p20 + 0x14);
-            f32 g = *(f32*)(p20 + 0x18);
-            f32 h = *(f32*)(p20 + 0x1c);
-            f32 k = *(f32*)(p20 + 0x20);
-            f32 l = *(f32*)(p20 + 0x24);
-            f32 m = *(f32*)(p20 + 0x28);
+    const f32 wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    const f32 xx = -q.x * q.x, xy = q.x * q.y, xz = q.x * q.z;
+    const f32 yy = -q.y * q.y, yz = q.y * q.z, zz = -q.z * q.z;
+    return PartPosition(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                        2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                        2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+static __forceinline PartPosition Moved(const PartVector& a, const PartVector& b)
+{
+    return PartPosition(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+// The product a * b (b is applied last).  The order of the declarations and of the reads is in the bytes.
+static __forceinline PartOrientation Composed(const PartRotation& a, const PartRotation& b)
+{
+    f32 bw, ax, aw, bx, az, ay, by, bz;
+    bw = b.w;
+    ax = a.x;
+    aw = a.w;
+    bx = b.x;
+    az = a.z;
+    by = b.y;
+    ay = a.y;
+    bz = b.z;
+    PartOrientation result;
+    result.x = bx * aw + ax * bw - by * az + bz * ay;
+    result.y = az * bx + by * aw + ay * bw - bz * ax;
+    result.z = az * bw - ay * bx + bz * aw + by * ax;
+    result.w = aw * bw - bx * ax - ay * by - bz * az;
+    return result;
+}
 
-            f32 q[4];
-            q[0] = ((a * m + h * d) - b * l) + c * k;
-            q[1] = ((l * a + b * m) + k * d) - c * h;
-            q[2] = ((l * d - k * a) + c * m) + b * h;
-            q[3] = ((m * d - a * h) - k * b) - c * l;
+// @ 0x00e84150
+// The world transform of the part with the given id, kept in the plane z = 0; the identity if there is no such part.
+void FUN_00e84150(u8* param_1, i32 id, u16* param_3)
+{
+    const PartOwner* const owner = (const PartOwner*)param_1;
+    PartTransform* const transform = (PartTransform*)param_3;
 
-            f32 mat[9];
-            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mat,
-                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q);
-
-            *param_3 |= 6;
-            *(f32*)((u8*)param_3 + 4) =
-                *(f32*)(pP + 0x18) +
-                ((((a * c + b * d) * g + (-(b * b) - (c * c)) * e) +
-                  (a * b - c * d) * f) * g_1470f1c + e);
-            *(u16*)((u8*)param_3 + 2) += 2;
-            *(f32*)((u8*)param_3 + 8) =
-                *(f32*)(pP + 0x1c) +
-                ((((b * c - a * d) * g + (-(a * a) - (c * c)) * f) +
-                  (a * b + c * d) * e) * g_1470f1c + f);
-            *(f32*)((u8*)param_3 + 0xc) = 0.0f;
-            for (int i = 0; i < 9; i++)
-                ((u32*)((u8*)param_3 + 0x14))[i] = ((u32*)mat)[i];
+    const PartDescriptionVector& parts = owner->Body()->mpList->mParts;
+    const i32 count = parts.size();
+    for (i32 i = 0; i < count; ++i) {
+        const PartInstance& instance = owner->mpBody->mpInstances[i];
+        if (owner->mpBody->mpList->mParts[i].mId == id) {
+            const PartBody& body = *owner->Body();
+            PartPosition position = Moved(body.mPosition, Rotated(body.mOrientation, instance.mPosition));
+            PartMatrix rotation;
+            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&(const PartRotation&)Composed(instance.mOrientation, body.mOrientation));
+            position.z = 0.0f;
+            transform->SetTranslation(position);
+            transform->SetRotation(rotation);
             return;
         }
-        idx++;
-        i20 += 0x2bc;
-        pi23 = (i32*)((u8*)pi23 + 0x468);
     }
 
-    for (int i = 0; i < 9; i++)
-        ((u32*)((u8*)param_3 + 0x14))[i] = gEditorMat[i];
-    *(f32*)((u8*)param_3 + 0x10) = gOne;
-    *(u32*)((u8*)param_3 + 4) = gEditorVecA;
-    *(u32*)((u8*)param_3 + 8) = gEditorVecB;
-    *(u32*)((u8*)param_3 + 0xc) = gEditorVecC;
-    *(u16*)((u8*)param_3 + 0) = 0;
-    *(u16*)((u8*)param_3 + 2) = 0;
+    transform->mRotation = *(const PartMatrix*)gEditorMat;
+    transform->mScale = 1.0f;
+    transform->mTranslation = *(const PartVector*)&gEditorVecA;
+    transform->mFlags = 0;
+    transform->mModCount = 0;
 }
 
 // @ 0x00e84470
