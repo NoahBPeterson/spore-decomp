@@ -157,10 +157,6 @@ extern "C" long __cdecl _InterlockedExchange(volatile long *, long);
 extern "C" float sqrtf(float);
 void* operator new[](unsigned int, const char*, int, unsigned int, const char*, int);   // 0x00f473a0
 static __forceinline void operator_delete_array(void* p) { ::operator delete[](p); }   // 0x00f47380
-extern const float kOne;      // 0x1485720 = 1.0f
-extern const float kEps;      // 0x146543c = 1.5258789e-05f
-extern const float k64;       // 0x140f334 = 64.0f
-extern const float k128;      // 0x1400a58 = 128.0f
 namespace SP { void *Renderer(); }                    // 0x0067dd50
 namespace SP { class cTerrainSphere; cTerrainSphere* ActiveTerrainSphere(); }   // 0x00f48aa0
 int GetUniverseContext();           // 0x01021080
@@ -179,6 +175,8 @@ struct RefObj {
     void          *m_data;  // +0x08
 };
 struct RangeEntry {
+    const void *Begin() const { return m_begin; }
+    int Count() const { return ((const char *)m_end - (const char *)m_begin) / 12; }
     const void *m_begin;   // +0x00
     const void *m_end;     // +0x04
     u8          m_pad08[0x0c];
@@ -285,11 +283,14 @@ __forceinline int SP::cStaticBuffer_s00b7_f920::GetVertexBuffer(int count, Ribbo
 struct Vertex {
     float x, y, z;
 };
+struct RibbonUV {
+    float u, v;
+    RibbonUV(float u, float v) : u(u), v(v) {}
+};
 struct RibbonVertex_s00b8_0630 {
-    float x, y, z;    // +0x00
+    Vertex pos;    // +0x00
     u32   color;      // +0x0c
-    float u;          // +0x10
-    float v;          // +0x14
+    RibbonUV uv;      // +0x10
 };
 struct MaterialRef {
     void *m_unknown0;   // +0x00
@@ -321,15 +322,7 @@ struct PlanetModel_s00b8_0630 {
     u8            m_pad00[0x80];
     PlanetRecord *m_records;   // +0x80
 };
-struct NounColor {
-    u8    m_pad00[0xc4];
-    float m_r;   // +0xc4
-    float m_g;   // +0xc8
-    float m_b;   // +0xcc
-};
-struct NounThing {
-    __forceinline NounColor *GetColor(int nNoun) { return (NounColor *)((SP::cGameNounManager *)this)->GetCivilizationById(nNoun); }   // 0x00b25f40
-};
+namespace SP { cGameNounManager* NounManager(); }  // 0x00b3d300
 struct DrawHolder {
     void *m_draw;   // +0x00
     void Begin(u32 a, u32 b, u32 c, u32 d);   // 0x007a4420
@@ -2713,69 +2706,50 @@ Layer_80d30::Layer_80d30()
 // @ 0x00b807e0
 void Mode::BuildRibbon(const void *pVerts, const void *pOther, int count, u32 color)
 {
-    RibbonVertex_s00b8_0630 *pOut = (RibbonVertex_s00b8_0630 *)pVerts;
-    const Vertex *pV = (const Vertex *)pOther;
-    float dist = 0.0f;
-    float prevX = 0.0f, prevY = 0.0f, prevZ = 0.0f;
-    int idx = 1;
-    int nSeg = count * 2 - 2;
-    if (count <= 1)
-        return;
-    do {
-        int got = 0;
-        int nGot = ((Draw *)DrawHolderInstance()->m_draw)->GetVertexBuffer(nSeg + 4, &pOut, &got);
-        nSeg += 4 - nGot;
-        idx--;
-        const Vertex *pCur = (const Vertex *)pVerts + idx;
-        pOut->x = pCur->x;
-        pOut->y = pCur->y;
-        pOut->z = pCur->z;
-        pOut->color = color;
-        pOut->u = kOne;
-        pOut->v = dist;
-        pOut++;
-        prevX = pCur->x;
-        prevY = pCur->y;
-        prevZ = pCur->z;
-        if (got - 1 > 1) {
-            int wraps = ((got - 3) >> 1) + 1;
-            idx += wraps;
-            do {
-                const Vertex *pNext = pCur + 1;
-                float dx = pNext->x - prevX;
-                float dy = pNext->y - prevY;
-                float dz = pNext->z - prevZ;
-                pOut->x = pNext->x;
-                pOut->y = pNext->y;
-                pOut->z = pNext->z;
-                pOut->color = color;
-                pOut->u = kOne;
-                dist = (float)(dz * dz + dy * dy + dx * dx);
-                dist = sqrtf(dist) + dist;
-                pOut->v = dist;
-                pOut->x = pNext->x;
-                pOut->y = pNext->y;
-                pOut->z = pNext->z;
-                pOut->color = color;
-                pOut->u = 0.0f;
-                pOut->v = dist;
-                prevX = pCur->x;
-                prevY = pCur->y;
-                prevZ = pCur->z;
-                pOut++;
-                pCur = pNext;
-                wraps--;
-            } while (wraps != 0);
+    DrawHolder *holder = DrawHolderInstance();
+    const Vertex *left = (const Vertex *)pVerts;
+    const Vertex *right = (const Vertex *)pOther;
+    float distance = 0.0f;
+    int i = 1;
+    int remaining = count * 2 - 2;
+    RibbonVertex_s00b8_0630 *out;
+    while (i < count) {
+        int stride;
+        int got = ((cStaticBuffer *)holder->m_draw)->GetVertexBuffer(remaining + 4, (u32 *)&out, (u32 *)&stride);
+        remaining += 4 - got;
+        --i;
+        out->pos = left[i];
+        out->color = color;
+        out->uv = RibbonUV(1.0f, distance);
+        ++out;
+        Vertex prev;
+        const float &startX = left[i].x;
+        prev.x = startX;
+        prev.y = left[i].y;
+        prev.z = left[i].z;
+        --got;
+        while (got > 1) {
+            float dx = left[i].x - prev.x;
+            float dy = left[i].y - prev.y;
+            float dz = left[i].z - prev.z;
+            distance += (float)sqrt(dx * dx + dy * dy + dz * dz);
+            out->pos = left[i];
+            out->color = color;
+            out->uv = RibbonUV(1.0f, distance);
+            ++out;
+            out->pos = right[i];
+            out->color = color;
+            out->uv = RibbonUV(0.0f, distance);
+            ++out;
+            prev = left[i];
+            ++i;
+            got -= 2;
         }
-        const Vertex *pTail = (const Vertex *)pOther + idx;
-        pOut->x = pTail->x;
-        pOut->y = pTail->y;
-        pOut->z = pTail->z;
-        pOut->color = color;
-        pOut->u = 0.0f;
-        pOut->v = dist;
-        ((Draw *)DrawHolderInstance()->m_draw)->SnapshotPending();
-    } while (idx < count);
+        out->pos = right[i - 1];
+        out->color = color;
+        out->uv = RibbonUV(0.0f, distance);
+        ((Draw *)holder->m_draw)->SnapshotPending();
+    }
 }
 
 // @ 0x00b80a50
@@ -2828,7 +2802,8 @@ void Mode::Submit()
     if (m_idBegin == m_idEnd)
         return;
 
-    DrawHolderInstance()->Begin(0, 4, 2, 0x1000);
+    DrawHolder *holder = DrawHolderInstance();
+    holder->Begin(0, 4, 2, 0x1000);
 
     int i = 0;
     int n = (int)(m_idEnd - m_idBegin);
@@ -2838,37 +2813,23 @@ void Mode::Submit()
             u32 id = m_idBegin[i];
             PlanetRecord *pRec = &pModel->m_records[id];
             if (pRec->m_flag11 != 0) {
-                float cr = 0.5f, cg = 0.5f, cb = 0.5f;
+                cSPColorRGB rgb;
+                rgb.x = 0.5f;
+                rgb.y = 0.5f;
+                rgb.z = 0.5f;
                 int noun = pRec->m_noun;
                 if (noun != -1) {
-                    NounColor *pColor = ((NounThing *)SP_NounManager())->GetColor(noun);
-                    if (pColor != 0) {
-                        cr = pColor->m_r;
-                        cg = pColor->m_g;
-                        cb = pColor->m_b;
+                    SP::cCivilization *pCivilization = SP::NounManager()->GetCivilizationById(noun);
+                    if (pCivilization != 0) {
+                        rgb = pCivilization->mPrimaryColor;
                     }
                 }
-                float fr = cr > 0.0f ? cr : 0.0f;
-                fr = fr * 255.0f;
-                if (fr > 255.0f) fr = 255.0f;
-                float fg = cg > 0.0f ? cg : 0.0f;
-                fg = fg * 255.0f;
-                if (fg > 255.0f) fg = 255.0f;
-                float fb = cb > 0.0f ? cb : 0.0f;
-                fb = fb * 255.0f;
-                if (fb > 255.0f) fb = 255.0f;
-                u32 r = (u32)(int)fr;
-                u32 g = (u32)(int)fg;
-                u32 b = (u32)(int)fb;
+                u8 r = SseSaturate255ToByte(rgb.x);
+                u8 g = SseSaturate255ToByte(rgb.y);
+                u8 b = SseSaturate255ToByte(rgb.z);
                 u32 color = (((r | 0xffffff00u) << 8) | g) << 8 | b;
 
-                RangeEntry *pRange = &m_ranges[i];
-                int begin = (int)(size_t)pRange->m_begin;
-                int end = (int)(size_t)pRange->m_end;
-                int count = (end - begin) / 0xc;
-                BuildRibbon((const void *)begin,
-                            m_rangeSecond[i].m_ptr,
-                            count, color);
+                BuildRibbon(m_ranges[i].Begin(), m_rangeSecond[i].m_ptr, m_ranges[i].Count(), color);
             }
             i++;
         } while (i < n);
@@ -2879,10 +2840,10 @@ void Mode::Submit()
         m_buffer = 0;
         ((void (__thiscall *)(void *))((RefObj *)pOld)->m_vtbl[2])(pOld);
     }
-    Draw *pDraw2 = (Draw *)DrawHolderInstance()->m_draw;
+    Draw *pDraw2 = (Draw *)holder->m_draw;
     pDraw2->Flush();
-    m_buffer = DrawHolderInstance()->m_draw;
-    DrawHolderInstance()->m_draw = 0;
+    m_buffer = holder->m_draw;
+    holder->m_draw = 0;
 }
 
 // @ 0x00b80d30
@@ -2959,94 +2920,84 @@ Mode *Mode::DeleteInstance(u32 flags)
 // @ 0x00b81020
 void StampState::Stamp(const float *pDir, float radius, u32 planeMask)
 {
-    float vx = pDir[0];
-    float vy = pDir[1];
-    float vz = pDir[2];
-    float len = sqrtf(vx * vx + vy * vy + vz * vz);
-    if (len <= kEps)
+    float c[3];
+    c[0] = pDir[0];
+    c[1] = pDir[1];
+    c[2] = pDir[2];
+    float len = (float)sqrt((double)(c[1] * c[1]) + c[0] * c[0] + c[2] * c[2]);
+    if (len <= 1.5258789e-05f)
         return;
 
-    float inv = kOne / len;
-    float scaled = inv * k128 * radius;
-    int steps = (int)scaled;
-    if ((float)steps < scaled)
-        steps++;
+    float inv = 1.0f / len;
+    int steps = SseCeilToInt((inv * 128.0f) * radius);
     if (steps == 0)
         return;
 
-    vx *= inv;
-    vy *= inv;
-    vz *= inv;
-    float reach = (inv * radius) * (inv * radius);
+    double scale = inv;
+    c[0] = (float)(c[0] * scale);
+    c[1] = (float)(c[1] * scale);
+    c[2] = (float)(c[2] * scale);
 
-    float ax = vx < 0.0f ? -vx : vx;
-    float ay = vy < 0.0f ? -vy : vy;
-    float az = vz < 0.0f ? -vz : vz;
+    float reach = (radius * inv) * (radius * inv);
+    float ax = (float)fabs(c[0]);
+    float ay = (float)fabs(c[1]);
+    float az = (float)fabs(c[2]);
 
-    int ca, cb, plane;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            ca = (int)((vy / vx + kOne) * k64);
-            cb = (int)((vz / ax + kOne) * k64);
-            plane = vx < 0.0f ? 3 : 2;
-        } else {
-            ca = (int)((vz / vy + kOne) * k64);
-            cb = (int)((vx / ay + kOne) * k64);
-            plane = vy < 0.0f ? 5 : 4;
-        }
+    int cell[3];
+    if (az >= ax && az >= ay) {
+        cell[0] = SseTruncToInt((c[0] / c[2] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[1] / az + 1.0f) * 64.0f);
+        cell[2] = (c[2] >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        cell[0] = SseTruncToInt((c[2] / c[1] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[0] / ay + 1.0f) * 64.0f);
+        cell[2] = (c[1] >= 0.0f) ? 4 : 5;
     } else {
-        ca = (int)((vx / vz + kOne) * k64);
-        cb = (int)((vy / az + kOne) * k64);
-        plane = vz < 0.0f ? 1 : 0;
+        cell[0] = SseTruncToInt((c[1] / c[0] + 1.0f) * 64.0f);
+        cell[1] = SseTruncToInt((c[2] / ax + 1.0f) * 64.0f);
+        cell[2] = (c[0] >= 0.0f) ? 2 : 3;
     }
-    if (ca == 0x80) ca = 0x7f;
-    if (cb == 0x80) cb = 0x7f;
+    if (cell[0] == 128)
+        cell[0] = 127;
+    if (cell[1] == 128)
+        cell[1] = 127;
 
-    SearchCoord coord;
-    coord.m_a = ca;
-    coord.m_b = cb;
-    coord.m_c = plane;
-
-    StampSpan spans[29];
-    int nSpans = ((int (*)(int, int *, int, StampSpan *))static_cast<void (*)(int, int *, int, void *)>(&FUN_00685450))(0x80, &coord.m_a, steps, spans);
-    if (nSpans <= 0)
-        return;
-
+    StampSpan spans[5];
+    int nSpans = ((int (*)(int, int *, int, void *))FUN_00685450)(128, cell, steps, spans);
     u8 *pMask = m_mask;
     u32 *pBits = m_bits;
-    u32 andMask = planeMask & 0x3c000000u;
-    u8 sel0 = (u8)(andMask >> 0x16);
-    u8 sel1 = (u8)(andMask >> 0x1a);
+    planeMask &= 0x3c000000u;
+    u8 sel0 = (u8)(planeMask >> 0x16);
+    u8 sel1 = (u8)(planeMask >> 0x1a);
     u8 sel[2] = { sel0, sel1 };
 
     for (int s = 0; s < nSpans; s++) {
-        StampSpan *pSpan = &spans[s];
-        for (int c = pSpan->m_minC; c < pSpan->m_maxC; c++) {
-            for (int b = pSpan->m_minB; b < pSpan->m_maxB; b++) {
-                u32 idx = (pSpan->m_plane * 0x80 + (u32)c) * 0x80 + (u32)b;
+        for (int row = spans[s].m_minC; row < spans[s].m_maxC; row++) {
+            for (int b = spans[s].m_minB; b < spans[s].m_maxB; b++) {
+                u32 idx = (spans[s].m_plane * 0x80 + (u32)row) * 0x80 + (u32)b;
                 u8 *pCell = pMask + (idx >> 1);
-                u8 cell = *pCell;
                 u8 mask = sel[idx & 1];
-                if ((mask & cell) == 0)
+                u8 bits = *pCell;
+                if ((bits & mask) == 0)
                     continue;
 
-                const u8 *order = &g_cubeFaceAxes[(pSpan->m_plane >> 1) * 4];
-                float fbx = ((float)b + 0.5f) * 0.015625f - kOne;
-                float fcy = ((float)c + 0.5f) * 0.015625f - kOne;
-                float invLen = kOne / sqrtf(fcy * fcy + fbx * fbx + kOne);
-                float sgn = (pSpan->m_plane & 1) ? -invLen : invLen;
+                const u8 *order = &g_cubeFaceAxes[((int)spans[s].m_plane >> 1) * 4];
+                float fbx = ((float)b + 0.5f) * 0.015625f - 1.0f;
+                float fcy = ((float)row + 0.5f) * 0.015625f - 1.0f;
+                float invLen = 1.0f / (float)sqrt(fcy * fcy + fbx * fbx + 1.0f);
+                float sgn = (spans[s].m_plane & 1) ? -invLen : invLen;
 
                 float normal[3];
                 normal[order[0]] = sgn * fbx;
                 normal[order[1]] = invLen * fcy;
                 normal[order[2]] = sgn;
 
-                float dx = normal[0] - vx;
-                float dy = normal[1] - vy;
-                float dz = normal[2] - vz;
+                float dx = normal[0] - c[0];
+                float dy = normal[1] - c[1];
+                float dz = normal[2] - c[2];
                 if (dx * dx + dy * dy + dz * dz <= reach) {
-                    *pCell = (u8)(~mask & cell);
-                    pBits[idx] &= ~andMask;
+                    *pCell = (u8)(~mask & bits);
+                    pBits[idx] &= ~planeMask;
                 }
             }
         }

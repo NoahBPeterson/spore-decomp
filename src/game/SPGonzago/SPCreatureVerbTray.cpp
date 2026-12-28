@@ -44,7 +44,8 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" int   IsHUDHidden(void) throw(...);                        // 0x00d2e490
-extern "C" int   F_d1f650(void* p, int a) throw(...);              // 0x00d1f650
+struct AbilityCreature;
+namespace SP { unsigned int CanUseAbility(AbilityCreature* self, int abilityId); }  // 0x00d1f650
 void GetImageKey(unsigned int);                              // 0x00458de0
 extern "C" char F_d1fa20(void* ability) throw(...);                // 0x00d1fa20 IsAbilityAvailable
 extern "C" void* SpeciesArchetypes(void) throw(...);                        // 0x00d1e660
@@ -535,9 +536,9 @@ int FUN_00d49270(int param_1)
         int n = p->SlotB0();
         if (param_1 < n) {
             if (param_1 < 0) {
-                return F_d1f650(p, param_1);
+                return SP::CanUseAbility((AbilityCreature*)p, param_1);
             }
-            return F_d1f650(p, param_1);
+            return SP::CanUseAbility((AbilityCreature*)p, param_1);
         }
         if (SP::GetCurrentGameMode() == SP::kTribeMode) {
             param_1 -= n;
