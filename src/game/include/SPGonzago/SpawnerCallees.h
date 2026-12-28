@@ -13,7 +13,7 @@ struct SimObj {
 struct RangeScan { void FUN_00b068c0(void* range, uint64_t key); };            // 0x00b068c0
 struct ItemManager { void Update(uint32_t dt); };                              // 0x00b08670
 struct cQueryMgr { void FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4); };   // 0x00b09070
-struct Mgr { void UpdateFruit(int period); };                                  // 0x00b09bf0
+struct Mgr { void UpdateFruit(unsigned int period); };                                  // 0x00b09bf0
 struct ObstacleMgr { int FindById(unsigned int* idLow, int idHigh, int id); };        // 0x00b74e90
 namespace RetailInteractableObject {
 class cInteractableObject { public: void SetModelState(int nState, bool bForce); };   // 0x00c3f8b0
