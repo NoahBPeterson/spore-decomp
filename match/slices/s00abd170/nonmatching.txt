@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00abd1f0  41  effect option flags: original writes the a/c params in reverse order, uses movzx (not mov+shl) and returns the last shift result in eax; equiv FAIL (eax differs on 5/7 inputs)
-00abdbb0  943  effect sample/emit: curve sampling, floor, table lerp and attenuation scheduling all differ; equiv FAIL (5/5 mismatch, first call arg)

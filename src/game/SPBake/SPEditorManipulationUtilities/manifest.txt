@@ -305,3 +305,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetUpVector@cSPEditorLimbJoint_s0048_7850@SP@@QAE?AULimbVector3@@_N@Z  00488100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a25f0@@YA?AUrwMat3@@U1@H@Z  004a25f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RotateOrientation@EditorUtils@SP@@YA?AUcSPMatrix3_s0049_42b0@@U3@UcSPVector3_s0049_42b0@@1@Z  004906e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004928d0@@YAXPAUSnapBlock_s0049_28d0@@UVec3W@@UMatrix3_s0049_28d0@@PAU2@PAU3@H@Z  004928d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00496760@@YAMPAULimbBlock_s0049_6760@@M_N@Z  00496760  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

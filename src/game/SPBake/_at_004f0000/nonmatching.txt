@@ -4,5 +4,4 @@
 004f96a0  2341  complete behavioural reconstruction; /Od frame with ~100 name-hashed local slots not reproduced (built /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy)
 004fa5a0  457  complete behavioural reconstruction of the SSE overlap query; it is a separate /O2 TU and the original's auto-vectorized compress-store schedule is not reproduced (s004fa470_o2.cpp); equiv: FAIL (5/5 mismatched; separate TU: run equiv.py with --src match/slices/s004fa470/s004fa470_o2.cpp --flags "/O2 /MD /Gy /TP /arch:SSE /fp:fast")
 004fa6c0  4368  complete behavioural reconstruction of the picking-OBB builder; the ~0x2b0-byte /Od frame and its name-hashed slots are not reproduced (built /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast)
-004fcd00 527 complete Stepper::Run (9 stack args); flags /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast ; instruction stream identical modulo /Od frame slot order (frame 0x164 vs 0x168)
-004fde40  0  equivalent in slice (FixedAllocatorBase::Malloc), not byte-exact; kept as a nonmatching row on migration
+004fde40  2  shape: only `if (AddCore(0, 0)) goto again; return 0;` gives retail's `je exit; jmp top`, and gotos are not accepted. for/while/do loops with continue, break, else, && true and ?: all leave an extra jmp or turn the branch round. Counted as equivalent through match/slices/s004fde40
