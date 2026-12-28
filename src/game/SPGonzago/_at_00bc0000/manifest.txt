@@ -175,3 +175,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FindOrAdd@HashMap@@QAEPAUSubVec@@PAI@Z  00bc7440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  _FUN_00bc2c50  00bc2c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?bcc010@cTribeTool@@QAEXXZ  00bcc010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?update@C@@QAEXM@Z  00bc3700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

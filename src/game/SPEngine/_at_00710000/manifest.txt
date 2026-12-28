@@ -85,3 +85,4 @@
 ../src/game/SPEngine/_at_00710000.cpp  _CreateBoxMesh  0071cde0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _CreateQuadMesh  0071cc20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00710000.cpp  _CreateDiscMesh  0071c9e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00710000.cpp  ?FUN_00718050@@YIXPAUSelEditor@@@Z  00718050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -58,3 +58,4 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RebuildBaseWindow@@YAXPAUIWin@@@Z  00e0af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetHorizonPoint@@YA?AUcSPVector3@@PAXABV?$Vector2Template@M$0A@@fpu@math@rw@@ABU1@2M@Z  00e0cea0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FindIcon@MinimapWin@@QAE_NIPBM_N@Z  00e0df70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetZoomedMiniMapDirection@@YA?AUcSPVector3@@PAXABV?$Vector2Template@M$0A@@fpu@math@rw@@ABU1@M@Z  00e0b2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

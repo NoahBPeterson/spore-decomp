@@ -8,3 +8,4 @@ slices/s00a39ce0/s00a39ce0.cpp  ??0cEventModifierPrimitiveMouthType@Audio@SP@@QA
 slices/s00a39ce0/s00a39ce0.cpp  ?Append@cEventModifierPrimitive@Audio@SP@@QAEXPADH0_N@Z 00a3a4c0    /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a39ce0/s00a39ce0.cpp  ?Init@cEventModifier@Audio@SP@@QAE_NXZ 00a3a180    /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a39ce0/s00a39ce0.cpp  ??AMap@port_00a3a9a0@@QAEAAUString@1@ABI@Z  00a3a9a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+slices/s00a39ce0/s00a39ce0.cpp  ?ReadTuningValues@cEventModifierPrimitiveAlias@Audio@SP@@UAE_NPBUResourceKey@@@Z  00a3aa80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

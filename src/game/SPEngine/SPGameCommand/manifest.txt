@@ -59,3 +59,4 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?DoNukeSubtree@VMap@@QAEXPAUVMapNode@@@Z  0068a0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommandFormatted@CommandServerView@@QAAHPB_WZZ  0068ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ConvertCommandOutputToString@StringCmdGeneratorData@@QAE_NPAUIParamSet@@PAUWString_s00849f70@@@Z  0068b370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?CompareParameterString@cCommandParameterSet@SP@@UAE_NIPBV?$basic_string@_WVallocator@eastl@@@eastl@@_N@Z  0068ad90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -13,3 +13,5 @@
 ../src/game/cmn/sst.cpp  ?SndStream_bitrateToFrames@core@audio@rw@@YAHPAUSndFormatHeader@123@@Z  01132280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_isHeld@core@audio@rw@@YAHPAUSndStreamState@123@@Z  011325d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sst.cpp  ?SndStream_parseChunk@core@audio@rw@@YAXXZ  011328c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SNDSTRMI_create@@YAHPBUParameters_01132b80@@HHPADHPAXHH@Z  01132b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sst.cpp  ?SndStream_parseData@core@audio@rw@@YAXPAUSndStreamState@123@PAUSndChunk@123@@Z  01132770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

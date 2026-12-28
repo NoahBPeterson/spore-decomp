@@ -15,3 +15,4 @@
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?SetWindow@@YAXUWindowRef@@H@Z  01173460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?Interpolate@@YAXHPBMPAMPAHPAIHH@Z  01173770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?FUN_011741c0@@YAXPAUBitReader@@HPAMH@Z  011741c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_01170000.cpp  ?Read@VoiceStream@@QAEHPAHH@Z  01175da0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
