@@ -286,3 +286,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?GetBehaviorFlags@@YGXHHPAE000@Z  00aeee50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b790@@YAMPAUcCreatureBase_s00d8_b220@@HHIPAXPAH@Z  00d8b790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FindStuffTick@@YA_NPAUCreature_s00d8_3230@@HHIHPAHHM@Z  00d83370  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8ac70@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUStateBundle@@PAUStimulusHandle_s00d8ac70@@@Z  00d8ac70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 007f3750 0 IMEComposition message/font handler - 832 bytes, skeleton
-007f49b0  1855  stub only; the float/typesetter candidate-list layout routine is not reproduced  Closer version, lifted by a tool (96% of its instructions): match/slices/s007f49b0/s007f49b0.cpp

@@ -2913,7 +2913,7 @@ extern "C" const char kAppZoneName[];   // 0x013ebc58 "App"
 extern "C" int  DAT_013ebc58;      // 0x013ebc58  "App"
 extern "C" int  g_simulatorName_13f09b4;      // 0x013f09b4  "Simulator"
 
-extern "C" int iswctype(int ch, int type);                   // import
+extern "C" __declspec(dllimport) int __cdecl iswctype(int ch, int type);
 typedef unsigned char  byte;
 typedef unsigned short wchar16;
 void  operator delete[](void* p) throw();                                   // 0x00f47380
@@ -3115,7 +3115,7 @@ public:
     void      FUN_00dee9a0(float a, float b);
     void      FUN_00dee770(uint32_t id, void* refObj);
     void      FUN_00dee800(uint32_t id, uint32_t imageId);
-    char      FUN_00def050(void* nameObj);
+    bool      CheckFileName(eastl::basic_string<wchar_t>& fileName);   // 0x00def050
 };
 }
 namespace SP {
@@ -17742,43 +17742,107 @@ void SP::Wrapper::FUN_00def020()
     }
 }
 
-// @ 0x00def050
-char SP::GalaxyUI::FUN_00def050(void* nameObj)
-{
-    // NOTE: approximate reimplementation of the retail in-place wstring sanitation
-    // (strip leading characters that are not alpha-numeric, then runs of separators).
-    wchar16** s     = (wchar16**)nameObj;
-    wchar16*  begin = s[0];
-    wchar16*  end   = s[1];
-    char      changed = 0;
-    while (begin != end && !iswctype(*begin, 0x107)) {
-        for (wchar16* p = begin; p + 1 != end; ++p)
-            *p = p[1];
-        if (end != begin) --end;
-        changed = 1;
+// The rest of eastl::basic_string<wchar_t> that CheckFileName uses in line, on the "Simulator" allocator.
+struct NameString : eastl::basic_string<wchar_t> {
+    enum { npos = 0xffffffff };
+    explicit NameString(const wchar_t* text)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(text); }
+    NameString(const wchar_t* first, const wchar_t* last)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(first, last); }
+    explicit NameString(uint32_t n)                                             // empty, with room for n
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; AllocateSelf(n + 1); *mpEnd = 0; }
+    ~NameString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (begin != end) {
-        static const wchar16 kBad[] = { '.', ',', '/', '?', ']', '$', '[', '{',
-                                        '\\', '|', ';', ':', '*', '\'', '"', 0 };
-        wchar16* w = begin;
-        while (w != end) {
-            char bad = 0;
-            for (int i = 0; kBad[i] != 0; ++i)
-                if (*w == kBad[i]) { bad = 1; break; }
-            if (bad) {
-                changed = 1;
-                wchar16* q = w;
-                while (q != end && *q == *w) ++q;
-                for (wchar16* p = q; p != end; ++p)
-                    *(w + (p - q)) = *p;
-                end -= (q - w);
-            } else {
-                ++w;
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            ((eastl::wide_string*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    static const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+    NameString substr(uint32_t position, uint32_t n) const
+    { return NameString(mpBegin + position, mpBegin + position + Min(n, size() - position)); }
+    uint32_t find_first_of(const NameString& x, uint32_t position = 0) const
+    { return find_first_of(x.mpBegin, position, (uint32_t)(x.mpEnd - x.mpBegin)); }
+    uint32_t find_first_of(const wchar_t* set, uint32_t position, uint32_t n) const
+    {
+        if (position < (uint32_t)(mpEnd - mpBegin)) {
+            const wchar_t* const first = mpBegin + position;
+            const wchar_t* const found = FindFirstOf(first, mpEnd, set, set + n);
+            if (found != mpEnd)
+                return (uint32_t)(found - mpBegin);
+        }
+        return npos;
+    }
+private:
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        const uint32_t n = (uint32_t)(last - first);
+        AllocateSelf(n + 1);
+        mpEnd = Copy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    static wchar_t* Copy(const wchar_t* first, const wchar_t* last, wchar_t* to)
+    {
+        const size_t bytes = (size_t)(last - first) * sizeof(wchar_t);
+        memcpy(to, first, bytes);
+        return (wchar_t*)((char*)to + bytes);
+    }
+    static const wchar_t* FindFirstOf(const wchar_t* p, const wchar_t* pEnd, const wchar_t* set, const wchar_t* setEnd)
+    {
+        for (; p != pEnd; ++p) {
+            for (const wchar_t* s = set; s != setEnd; ++s) {
+                if (*p == *s)
+                    return p;
             }
         }
+        return pEnd;
     }
-    s[0] = begin;
-    s[1] = end;
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            const uint32_t bytes = n * sizeof(wchar_t);
+            mpBegin = (wchar_t*)operator new[](bytes, gSimulatorName, 0, 0, (const char*)g_013ebb38, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = (wchar_t*)((char*)mpBegin + bytes);
+        } else {
+            mpBegin = gEmptyString16;
+            mpEnd = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
+        }
+    }
+};
+inline NameString operator+(const NameString& a, const NameString& b)
+{
+    NameString result(a.size() + b.size());
+    ((eastl::wide_string&)result).append(a.mpBegin, a.mpEnd);
+    ((eastl::wide_string&)result).append(b.mpBegin, b.mpEnd);
+    return result;
+}
+
+// Drops leading characters that are not letters or digits, then every character a file name may not have.
+// Returns whether the name changed.
+// @ 0x00def050
+bool SP::GalaxyUI::CheckFileName(eastl::basic_string<wchar_t>& fileName)
+{
+    NameString& name = (NameString&)fileName;
+    bool changed = false;
+    while (name.size() > 0 && !iswctype(name.mpBegin[0], 0x107)) {
+        changed = true;
+        name = name.substr(1, name.size() - 1);
+    }
+    const NameString invalid(L".,/?]$[{}\\|;:*'\"");
+    for (;;) {
+        const uint32_t position = name.find_first_of(invalid);
+        if (position == NameString::npos)
+            break;
+        changed = true;
+        name = name.substr(0, position) + name.substr(position + 1, name.size());
+    }
     return changed;
 }
 
@@ -17939,7 +18003,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::FUN_00def7c0(WStr* str)
         }
     }
     t1013 = (int)(t1006);
-    t1006 = (int)((SP::GalaxyUI*)((t1013)))->FUN_00def050((void*)((unsigned int)((int)(a4))));
+    t1006 = (int)((SP::GalaxyUI*)((t1013)))->CheckFileName(*(eastl::basic_string<wchar_t>*)a4);
     if ((unsigned char)(t1006) != (unsigned char)0 || t1009 != (unsigned char)0) {
         t1009 = true;
     }

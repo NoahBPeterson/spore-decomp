@@ -1959,7 +1959,7 @@ __declspec(noinline) inline cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q)
 } }  // 0x0059aed0, not verified against retail
 extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int a4, float a8, int a12, float a16);  // 0x00af9cf0
 struct cCommunityLayout { void EmitCopy(void* pOwner, float scale); };                                   // 0x00afec00
-namespace SP { class cActionCircle_s00af_ab70 { public: void ProjectSlotsOntoPlanet(); }; }              // 0x00afaec0
+#include "SPGonzago/ToolCircleCallees.h"
 struct cSpatial_s00c9_47d0 {
 virtual void v00();
 virtual void v04();
@@ -2539,25 +2539,21 @@ struct ToolVec {
     void __thiscall InsertAt(TribeToolRef* pos, const TribeToolRef* val);
     TribeToolRef* __thiscall PushBackAt(TribeToolRef* pos, const TribeToolRef* val);
 };
+#include "SPGonzago/ToolCircleCallees.h"
 struct ActionSlot {
     char  mPad00[0x0c];
-    float mf0C;                  // +0x0c
-    float mf10;                  // +0x10
-    float mf14;                  // +0x14
-    void __thiscall Clear();                 // 0xafa0a0
-    void __thiscall Reserve(void* obj);      // 0xafa030
+    cSPVector3 mPosition;        // +0x0c
+    __forceinline void Clear() { ((SP::cActionCircle_s00af_9aa0::tSlot*)this)->Clear(); }
+    __forceinline void Reserve(void* noun) { ((SP::cActionCircle_s00af_9aa0::tSlot*)this)->Reserve((SP::cGameData_s00af_9aa0*)noun); }
 };
 struct ActionCircle_s00c9_9140 {
     char  mPad00[0x14];
-    float mfRadius;              // +0x14
-    float mf18;                  // +0x18
-    float mf1C;                  // +0x1c
+    cSPVector3 mCenter;          // +0x14
     char  mPad20[0x08];
-    char  mb28;                  // +0x28
+    bool  mbMoved;               // +0x28
     char  mPad29[0x50 - 0x29];
-    void __thiscall Clear();                          // 0xafaec0
-    ActionSlot* __thiscall FindSlot(const Vec3* p);   // 0xafad70
-    void __thiscall AssignSlot(ActionSlot* s);        // 0xafc410
+    __forceinline ActionSlot* FindSlot(const cSPVector3* p) { return (ActionSlot*)((SP::cActionCircle_s00af_ab70*)this)->FindClosestFreeSlotPtr((const SP::cSPVector3_s00af_ab70*)p); }
+    __forceinline void AssignSlot(ActionSlot* s) { ((::cActionCircle*)this)->EraseOne((::tSlot*)s); }
 };
 struct TribeHut {
     SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
@@ -2583,6 +2579,10 @@ struct cGameDataVirtuals_s00c9_9140 {
     virtual void SetGameDataOwner(struct cTribe_s00c9_9140* owner);   // +0x28
 };
 struct TribeTool : public cGameDataVirtuals_s00c9_9140 {
+    virtual void slot11(); virtual void slot12(); virtual void slot13(); virtual void slot14(); virtual void slot15();
+    virtual void slot16(); virtual void slot17(); virtual void slot18(); virtual void slot19(); virtual void slot20();
+    virtual void slot21();
+    virtual int GetToolType();   // +0x58
     SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
     char          mPad004[0x30];
     VtblObj       mSpatial;      // +0x34
@@ -10043,107 +10043,67 @@ void __thiscall cTribe_s00c9_9140::NotifyToolSelection()
     this->FinishTask(0xd);
 }
 
+static __forceinline bool IsSamePoint(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
 // @ 0x00c998c0
-void __thiscall cTribe_s00c9_9140::ReserveToolsSlots(bool active)
+// Moves the tribe's tools to the free spots of the circle around its hut, turned the way they already face. With
+// `placeHut` the totem (tool 10) and the hut choose their spots first.
+void __thiscall cTribe_s00c9_9140::ReserveToolsSlots(bool placeHut)
 {
-    ActionCircle_s00c9_9140* circle = &this->mCircle3b4;
-    if (circle->mfRadius != *(float*)0x01695374 ||
-        circle->mf18 != *(float*)0x01695378 ||
-        circle->mf1C != *(float*)0x0169537c ||
-        circle->mb28 != 0) {
-
-        circle->Clear();
-        int count = (int)(this->mpSlotsEnd - this->mpSlotsBegin);
+    ActionCircle_s00c9_9140& circle = mCircle3b4;
+    if (!IsSamePoint(circle.mCenter, kInvalidPos) || circle.mbMoved) {
+        ((SP::cActionCircle_s00af_ab70*)&circle)->ProjectSlotsOntoPlanet();
+        const int count = (int)(mpSlotsEnd - mpSlotsBegin);
         for (int i = 0; i < count; ++i)
-            this->mpSlotsBegin[i].Clear();
+            mpSlotsBegin[i].Clear();
 
-        if (active != 0) {
-            TribeTool* tool = (TribeTool*)((::cTribe*)this)->GetToolOfType(10);
-            VtblObj* spatial = &tool->mSpatial;
-            float* p = (float*)((TFnP)VSLOT(spatial, 0x2c))(spatial);
-            Vec3 pos;
-            pos.x = p[0];
-            pos.y = p[1];
-            pos.z = p[2];
-            ActionSlot* slot = circle->FindSlot(&pos);
-            if (slot != 0) {
+        if (placeHut) {
+            TribeTool* const tool = (TribeTool*)((::cTribe*)this)->GetToolOfType(10);
+            SP::cSpatialObject* const spatial = tool->AsSpatial();
+            cSPVector3 position((const RwVector3&)spatial->GetPosition());
+            ActionSlot* const slot = circle.FindSlot(&position);
+            if (slot) {
                 slot->Reserve(tool);
-                pos.x = slot->mf0C;
-                pos.y = slot->mf10;
-                pos.z = slot->mf14;
-                circle->AssignSlot(slot);
-
-                Vec3 scratch;
-                float* d = (float*)((TFnPP)VSLOT(spatial, 0x5c))(spatial, &scratch);
-                Vec3 orient;
-                Vec3 basis;
-                cPlanetModel_s00c9_9140* pm = ((cPlanetModel_s00c9_9140*)SP::PlanetModel());
-                pm->BuildSurfaceOrientation(&orient, &pos, (const Vec3*)d);
-                ((TFnVP)VSLOT(spatial, 0x38))(spatial, &orient);
-                ((TFnVP)VSLOT(spatial, 0x3c))(spatial, &basis);
+                position = slot->mPosition;
+                circle.AssignSlot(slot);
+                const cSPQuaternion orientation =
+                    ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(position, spatial->GetFacing());
+                spatial->SetPosition(position);
+                spatial->SetOrientation(orientation);
             }
 
-            if (this->mpHut260 != 0) {
-                VtblObj* hutSpatial = &this->mpHut260->mSpatial;
-                float* hp = (float*)((TFnP)VSLOT(hutSpatial, 0x2c))(hutSpatial);
-                pos.x = hp[0];
-                pos.y = hp[1];
-                pos.z = hp[2];
-                ActionSlot* hutSlot = circle->FindSlot(&pos);
-                if (hutSlot != 0) {
-                    pos.x = hutSlot->mf0C;
-                    pos.y = hutSlot->mf10;
-                    pos.z = hutSlot->mf14;
-                    circle->AssignSlot(hutSlot);
+            if (mpHut260) {
+                cSPVector3 hutPosition((const RwVector3&)mpHut260->AsSpatial()->GetPosition());
+                ActionSlot* const hutSlot = circle.FindSlot(&hutPosition);
+                if (hutSlot) {
+                    hutPosition = hutSlot->mPosition;
+                    circle.AssignSlot(hutSlot);
                 }
-
-                VtblObj* dirObj = &this->mpHut368->mSpatial;
-                Vec3 scratch2;
-                float* hd = (float*)((TFnPP)VSLOT(dirObj, 0x5c))(dirObj, &scratch2);
-                Vec3 neg;
-                neg.x = -hd[0];
-                neg.y = -hd[1];
-                neg.z = -hd[2];
-                Vec3 orient2;
-                Vec3 basis2;
-                cPlanetModel_s00c9_9140* pm2 = ((cPlanetModel_s00c9_9140*)SP::PlanetModel());
-                pm2->BuildSurfaceOrientation(&orient2, &pos, &neg);
-                ((TFnVP)VSLOT(hutSpatial, 0x38))(hutSpatial, &orient2);
-                ((TFnVP)VSLOT(hutSpatial, 0x3c))(hutSpatial, &basis2);
-                this->FinishTask(0xd);
-                this->mVec2e8 = pos;
+                const cSPQuaternion hutOrientation =
+                    ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(hutPosition, Negated(mpHut368->AsSpatial()->GetFacing()));
+                mpHut260->AsSpatial()->SetPosition(hutPosition);
+                mpHut260->AsSpatial()->SetOrientation(hutOrientation);
+                FinishTask(0xd);
+                (cSPVector3&)mVec2e8 = hutPosition;
             }
         }
 
-        PtrList* list = (PtrList*)((TFnP)VSLOT(this, 0xbc))(this);
-        void** it = list->mpBegin;
-        void** end = list->mpEnd;
-        while (it != end) {
-            void* obj = *it;
-            if (obj != 0 && ((TFnI)VSLOT(obj, 0x58))(obj) != 10) {
-                VtblObj* objSpatial = (VtblObj*)((char*)obj + 0x34);
-                float* p = (float*)((TFnP)VSLOT(objSpatial, 0x2c))(objSpatial);
-                Vec3 pos2;
-                pos2.x = p[0];
-                pos2.y = p[1];
-                pos2.z = p[2];
-                ActionSlot* slot = circle->FindSlot(&pos2);
-                if (slot != 0) {
-                    slot->Reserve(obj);
-                    pos2.x = slot->mf0C;
-                    pos2.y = slot->mf10;
-                    pos2.z = slot->mf14;
+        const PtrList* const tools = (const PtrList*)&GetToolVector();
+        for (void** it = tools->mpBegin, ** end = tools->mpEnd; it != end; ++it) {
+            TribeTool* const tool = (TribeTool*)*it;
+            if (tool && tool->GetToolType() != 10) {
+                SP::cSpatialObject* const spatial = tool->AsSpatial();
+                cSPVector3 position((const RwVector3&)spatial->GetPosition());
+                ActionSlot* const slot = circle.FindSlot(&position);
+                if (slot) {
+                    slot->Reserve(tool);
+                    position = slot->mPosition;
                 }
-                Vec3 scratch3;
-                float* d = (float*)((TFnPP)VSLOT(objSpatial, 0x5c))(objSpatial, &scratch3);
-                Vec3 orient;
-                Vec3 basis;
-                cPlanetModel_s00c9_9140* pm = ((cPlanetModel_s00c9_9140*)SP::PlanetModel());
-                pm->BuildSurfaceOrientation(&orient, &pos2, (const Vec3*)d);
-                ((TFnVP)VSLOT(objSpatial, 0x38))(objSpatial, &orient);
-                ((TFnVP)VSLOT(objSpatial, 0x3c))(objSpatial, &basis);
+                const cSPQuaternion orientation =
+                    ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->BuildSurfaceOrientation(position, spatial->GetFacing());
+                spatial->SetPosition(position);
+                spatial->SetOrientation(orientation);
             }
-            ++it;
         }
     }
 }

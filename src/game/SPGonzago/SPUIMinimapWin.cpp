@@ -732,10 +732,17 @@ struct Layout : IRef1 {
     char pad4[0x14];
     Layout();                                        // 0x810000
 };
+struct IconNode;
+// What IconTree::Find returns: it writes one pointer, but retail keeps a larger stack slot for it here.
+struct IconIter {
+    IconNode* mpNode;
+    unsigned pad04;
+    IconIter(const IconIter& other) : mpNode(other.mpNode) {}
+};
 struct IconTree {
     char hdr[4];
     char sentinel[4];                                // +4 = end()
-    void Find(void** out, const unsigned* key);      // 0xe5c780 eastl::rbtree::find
+    __declspec(noalias) IconIter Find(const unsigned& key);   // 0xe5c780 eastl::rbtree::find
 };
 struct GridData : IRef0 { char pad4[0x18]; int count; char pad20[8]; int* table; };
 struct GridSub { char pad[0x3c]; float f3c; };
@@ -2320,7 +2327,8 @@ void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w)
 // The projection's vectors: a map point, and a direction from the planet's centre.
 struct cMapPoint { float x, y; cMapPoint(float fx, float fy) : x(fx), y(fy) {} };
 struct cMapDirection { float x, y, z; };
-extern const float kMapPi, kMapHalfPi;                     // 0x015a4c00, 0x015a4bfc
+extern const float kMapPi;                                 // 0x015a4c00
+extern const float kMapHalfPi;                             // 0x015a4bfc
 #pragma intrinsic(atan2, sqrt)
 static __forceinline float MapElevation(float x, float y, float z) { return atan2f(z, sqrtf(x * x + y * y)); }
 static __forceinline float MapAzimuth(float x, float y) { return kMapHalfPi - atan2f(y, x); }
@@ -3429,36 +3437,42 @@ AutoRefCountEvent* cMinimapOverlay::FindEvent(uint32_t key)
     return 0;
 }
 
+// v / |v|, through a scratch array as retail does it.
+static inline cSPVector3 NormalizeDirection(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    float unit[3];
+    unit[0] = v.x * inverse;
+    unit[1] = v.y * inverse;
+    unit[2] = v.z * inverse;
+    return cSPVector3(unit[0], unit[1], unit[2]);
+}
+
 // @ 0x00e0df70
 bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
 {
-    IconNode* it;
-    tree.Find((void**)&it, &id);
-    if ((char*)it != tree.sentinel) {
+    bool found = false;
+    IconIter icon = tree.Find(id);
+    if ((char*)icon.mpNode != tree.sentinel) {
         IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
         IWin_s00e0_df70* win = sub->GetChild(id, 1);
-        float x = dir[0];
-        float y = dir[1];
-        float z = dir[2];
-        float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z + g_13ec4b8));
-        Vector3 n;
-        n.x = x * inv;
-        n.y = y * inv;
-        n.z = z * inv;
-        *(Vector3*)it->vec = n;
-        float f = 0.0f;
-        ((cSPUIMinimapWin*)this)->ProjectCenter(it->vec, &n.x, flag ? &f : 0);
-        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, flag);
-        if (flag)
-            FUN_e0d100(win, f, &n.x, &n.x);
+        *(cSPVector3*)icon.mpNode->vec = NormalizeDirection(*(const cSPVector3*)dir);
+        {
+            float f = 0.0f;
+            Vector3 n;
+            ((cSPUIMinimapWin*)this)->ProjectCenter(icon.mpNode->vec, &n.x, flag ? &f : 0);
+            ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords(&n.x, win, flag);
+            if (flag)
+                ((cMinimapOverlay*)this)->DrawIcon(win, f, &n);
+        }
         sub->f36();
         IWin_s00e0_df70* parent = win->GetParent();
         IWin_s00e0_df70* next = parent->GetChild(id + 1, 0);
         if (next)
             AnchorWindowToWindow_00807340((UIWindowInterface*)win, (UIWindowInterface*)next, 0x300, 0);
-        return true;
+        found = true;
     }
-    return false;
+    return found;
 }
 
 // @ 0x00e0e0e0
