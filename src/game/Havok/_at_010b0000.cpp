@@ -2593,58 +2593,8 @@ struct hkSimpleConstraintWork_s010bee60
 	hkReal m_friction;      // +0x20
 };
 
-// @ 0x010bf620
-// The relative velocity stored in relVel is first rotated by the direction frame (body[0] m_IinvRxR
-// rows, offsets 0x30/0x40/0x50 etc.), scaled by each body's invMass, and folded into the linear
-// impulse/velocity; then each body's m_IinvRxR is applied to the impulse and the reaction is folded
-// into the angular part (indices 4..6 = the +0x10/+0x14/+0x18 slots).
-void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw,
-                                         const float* relVel,
-                                         float* impulse,
-                                         float* velocity)
-{
-	const hkSimpleConstraintInfo_s010bee60& info = *(const hkSimpleConstraintInfo_s010bee60*)infoRaw;	// ---- block at 0xe0 (m_directions) applied to relVel -> d (row-major transform) ----
-	const float vx = relVel[0], vy = relVel[1], vz = relVel[2];
-	const hkMatrix3_s010bee60& dir = info.m_directions;
-	float d0 = vx * dir.c[0].x + vy * dir.c[1].x + vz * dir.c[2].x;
-	float d1 = vx * dir.c[0].y + vy * dir.c[1].y + vz * dir.c[2].y;
-	float d2 = vx * dir.c[0].z + vy * dir.c[1].z + vz * dir.c[2].z;
-
-	const float a = info.m_body[0].m_invMass;
-	impulse[0] = d0 * a + impulse[0];
-	impulse[1] = d1 * a + impulse[1];
-	impulse[2] = d2 * a + impulse[2];
-	impulse[3] = a * 0.0f + impulse[3];
-
-	const float b = info.m_body[1].m_invMass;
-	velocity[0] = velocity[0] - d0 * b;
-	velocity[1] = velocity[1] - d1 * b;
-	velocity[2] = velocity[2] - d2 * b;
-	velocity[3] = velocity[3] - b * 0.0f;
-
-	// ---- body[0] m_IinvRxR (0x30..0x58) applied to relVel, accumulated into impulse[4..6] ----
-	const hkMatrix3_s010bee60& r0 = info.m_body[0].m_IinvRxR;
-	float e0 = vx * r0.c[0].x + vy * r0.c[1].x + vz * r0.c[2].x;
-	float e1 = vx * r0.c[0].y + vy * r0.c[1].y + vz * r0.c[2].y;
-	float e2 = vx * r0.c[0].z + vy * r0.c[1].z + vz * r0.c[2].z;
-	impulse[4] = e0 + impulse[4];
-	impulse[5] = e1 + impulse[5];
-	impulse[6] = e2 + impulse[6];
-
-	// ---- body[1] m_IinvRxR (0xa0..0xc8) applied to relVel, subtracted from velocity[4..6] ----
-	const hkMatrix3_s010bee60& r1 = info.m_body[1].m_IinvRxR;
-	float f0 = vx * r1.c[0].x + vy * r1.c[1].x + vz * r1.c[2].x;
-	float f1 = vx * r1.c[0].y + vy * r1.c[1].y + vz * r1.c[2].y;
-	float f2 = vx * r1.c[0].z + vy * r1.c[1].z + vz * r1.c[2].z;
-	velocity[4] = velocity[4] - f0;
-	velocity[5] = velocity[5] - f1;
-	velocity[6] = velocity[6] - f2;
-
-	impulse[7] = 0.0f;
-	velocity[7] = 0.0f;
-	impulse[3] = 0.0f;
-	velocity[3] = 0.0f;
-}
+// 0x010bf620 hkSimpleConstraintUtil_applyImpulse (defined in _at_010b0000_vc71.cpp)
+void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB);
 // 0x010bf800 hkSimpleConstraintUtil_getPointVelocity (defined in _at_010b0000_vc71.cpp)
 void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010bee60& info, const hkVector4* velocityA,
                                              const hkVector4* velocityB, hkVector4& out);

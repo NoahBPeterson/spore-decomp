@@ -1007,7 +1007,7 @@ struct Vp6BoolDecoder_s00fd2d00 {
 
 // Decodes one even-probability bit and returns it.
 // @ 0x00fd2d00
-int __fastcall FUN_00fd2d00(Vp6BoolDecoder_s00fd2d00* br)
+__declspec(noinline) int __fastcall FUN_00fd2d00(Vp6BoolDecoder_s00fd2d00* br)
 {
     unsigned int value = br->mValue;
     int count = br->mCount;
@@ -1430,172 +1430,186 @@ void FUN_00fd3550(int param_1)
     } while (--n != 0);
 }
 
-// @ 0x00fd36c0
-unsigned char FUN_00fd36c0(int p, short* out, int p3, unsigned char* p4, unsigned char* p5)
+// The numbers a token above 4 stands for: the first one, then the probability of each bit that is added to it.
+struct ExtraBits_s00fd36c0 {
+    unsigned short base;
+    short          lastBit;
+    unsigned char  prob[12];
+};
+#define kExtraBits_s00fd36c0 ((const ExtraBits_s00fd36c0*)DAT_01492540)
+struct Quantizer_s00fd36c0 {
+    char mPad00[0xc];
+    int* mpPlace;    // +0x0c  where each coefficient goes in the block
+};
+// The part of the picture decoder that the coefficients' probabilities live in.
+struct CoefDecoder_s00fd36c0 {
+    char                     mPad000[0xf4];
+    Quantizer_s00fd36c0*     mpQuantizer;          // +0x0f4
+    char                     mPad0f8[0x2c];
+    Vp6BoolDecoder_s00fd2d00 mBits;                // +0x124
+    char                     mPad13c[0xec];
+    unsigned char            mScanOrder[0x40];     // +0x228
+    unsigned char            mLastPosition[0xcc];  // +0x268
+    unsigned char            mZeroRun[2][14];      // +0x334
+    char                     mPad350[0x3652];
+    unsigned char            mFirst[2][11];        // +0x39a2
+    unsigned char            mRest[2][3][6][11];   // +0x39b8
+    unsigned char            mFirstNear[2][3][5];  // +0x3b44, by how many of the two neighbours have a first value
+};
+// FUN_00fd2d00 written out, as retail has it at the most frequent value.
+static __forceinline int ReadEvenBit(Vp6BoolDecoder_s00fd2d00* bits)
 {
-    int stream = *(int*)(*(int*)(p + 0xf4) + 0xc);
-    unsigned char* b11 = (unsigned char*)(p + 0x39a2 + p3 * 0xb);
-    int idx = p3 * 3 + *p4 + *p5;
-    int* s = (int*)(p + 0x124);
-    unsigned char* rec = (unsigned char*)(p + 0x3b44 + idx * 5);
-    unsigned char bVar3;
-    unsigned char pos;
-    int i;
-    unsigned int val;
-    int code;
-    int sign;
-
-    if (FUN_00fcf130((int)s, rec[0]) == 0)
-    {
-        bVar3 = 0;
-        *p5 = 0;
-        *p4 = 0;
+    unsigned int range = bits->mRange;
+    unsigned int value = bits->mValue;
+    int count = bits->mCount;
+    const unsigned int split = (range + 1) >> 1;
+    const unsigned int bigSplit = split << 24;
+    const int bit = value >= bigSplit;
+    range = bit ? range - split : split;
+    if (bit)
+        value -= bigSplit;
+    value += value;
+    range += range;
+    if (--count == 0) {
+        count = 8;
+        value |= bits->mBuffer[bits->mPos++];
     }
-    else
-    {
-        *p5 = 1;
-        *p4 = 1;
-        if (FUN_00fcf130((int)s, rec[2]) == 0)
-        {
-            bVar3 = 1;
-            sign = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)s);
-            *out = (short)((-sign ^ 1) + sign);
-        }
-        else
-        {
-            bVar3 = 2;
-            if (FUN_00fcf130((int)s, rec[3]) == 0)
-            {
-                if (FUN_00fcf130((int)s, rec[4]) == 0)
-                    val = 2;
-                else
-                    val = FUN_00fcf130((int)s, b11[5]) + 3;
-                sign = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)s);
-                *out = (short)((-sign ^ val) + sign);
-            }
-            else
-            {
-                if (FUN_00fcf130((int)s, b11[6]) == 0)
-                    code = FUN_00fcf130((int)s, b11[7]) + 5;
-                else if (FUN_00fcf130((int)s, b11[8]) == 0)
-                    code = FUN_00fcf130((int)s, b11[9]) + 7;
-                else
-                    code = FUN_00fcf130((int)s, b11[10]) + 9;
+    bits->mCount = count;
+    bits->mValue = value;
+    bits->mRange = range;
+    return bit;
+}
 
-                code *= 0x10;
-                val = DAT_01492540[code];
-                i = DAT_01492542[code];
-                do
-                {
-                    val += (unsigned int)FUN_00fcf130((int)s, DAT_01492544[code + i]) << i;
-                    i--;
-                } while (i >= 0);
-                sign = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)s);
-                *out = (short)((-sign ^ val) + sign);
+// One bit of the coefficient stream that is 0 with the given probability.
+#define READ_BIT(prob) FUN_00fcf130(bits, (int)(prob))
+
+// Reads one block's coefficients and returns the position of the last one. `left` and `above` say whether the
+// neighbouring blocks had a first value, and get this block's answer.
+// @ 0x00fd36c0
+unsigned char FUN_00fd36c0(int decoder, short* out, int plane, unsigned char* left, unsigned char* above)
+{
+    CoefDecoder_s00fd36c0* const self = (CoefDecoder_s00fd36c0*)decoder;
+    const unsigned char (*const rest)[6][11] = self->mRest[plane];
+    const int* const place = self->mpQuantizer->mpPlace;
+    const unsigned char* const first = self->mFirst[plane];
+    BitState* const bits = (BitState*)&self->mBits;
+    const unsigned char* const nearProb = self->mFirstNear[plane][*left + *above];
+    unsigned char kind;    // of the value before: 0 zero, 1 one, 2 larger
+    int value, extra, bit, negative;
+
+    if (!READ_BIT(nearProb[0])) {
+        kind = 0;
+        *above = 0;
+        *left = 0;
+    } else {
+        *above = 1;
+        *left = 1;
+        if (READ_BIT(nearProb[2])) {
+            kind = 2;
+            if (READ_BIT(nearProb[3])) {
+                if (READ_BIT(first[6])) {
+                    if (READ_BIT(first[8]))
+                        extra = READ_BIT(first[10]) + 9;
+                    else
+                        extra = READ_BIT(first[9]) + 7;
+                } else {
+                    extra = READ_BIT(first[7]) + 5;
+                }
+                value = kExtraBits_s00fd36c0[extra].base;
+                bit = kExtraBits_s00fd36c0[extra].lastBit;
+                do {
+                    value += READ_BIT(kExtraBits_s00fd36c0[extra].prob[bit]) << bit;
+                    bit--;
+                } while (bit >= 0);
+                negative = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)bits);
+                out[0] = (short)((-negative ^ value) + negative);
+            } else {
+                if (READ_BIT(nearProb[4]))
+                    value = READ_BIT(first[5]) + 3;
+                else
+                    value = 2;
+                negative = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)bits);
+                out[0] = (short)((-negative ^ value) + negative);
             }
+        } else {
+            kind = 1;
+            negative = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)bits);
+            out[0] = (short)((-negative ^ 1) + negative);
         }
     }
 
-    pos = 1;
-    do
-    {
-        unsigned char bVar16 = pos;
-        unsigned char* e = (unsigned char*)((DAT_01492600[pos] + bVar3 * 6) * 0xb + p + 0x39b8 + p3 * 0xc6);
-
-        if ((bVar16 < 2 || bVar3 != 0) && FUN_00fcf130((int)s, e[0]) == 0)
-        {
-            if (FUN_00fcf130((int)s, e[1]) == 0)
-            {
-                pos = (unsigned char)(bVar16 + 1);
+    unsigned char position = 1;
+    do {
+        const unsigned char* const prob = rest[kind][DAT_01492600[position]];
+        if ((position <= 1 || kind != 0) && !READ_BIT(prob[0])) {
+            if (!READ_BIT(prob[1])) {
+                position++;
                 break;
             }
-
-            unsigned char* q = (unsigned char*)(p + 0x334 + (bVar16 > 5 ? 0xe : 0));
-            bVar3 = 0;
-            if (FUN_00fcf130((int)s, q[0]) == 0)
-            {
-                if (FUN_00fcf130((int)s, q[1]) == 0)
-                    pos = (unsigned char)(bVar16 + FUN_00fcf130((int)s, q[2]) + 1);
+            const unsigned char* const run = self->mZeroRun[position >= 6];
+            kind = 0;
+            if (!READ_BIT(run[0])) {
+                if (!READ_BIT(run[1]))
+                    value = READ_BIT(run[2]) + 1;
                 else
-                    pos = (unsigned char)(bVar16 + FUN_00fcf130((int)s, q[3]) + 3);
-            }
-            else if (FUN_00fcf130((int)s, q[4]) == 0)
-            {
-                if (FUN_00fcf130((int)s, q[5]) == 0)
-                    pos = (unsigned char)(bVar16 + FUN_00fcf130((int)s, q[6]) + 5);
+                    value = READ_BIT(run[3]) + 3;
+            } else if (!READ_BIT(run[4])) {
+                if (!READ_BIT(run[5]))
+                    value = READ_BIT(run[6]) + 5;
                 else
-                    pos = (unsigned char)(bVar16 + FUN_00fcf130((int)s, q[7]) + 7);
+                    value = READ_BIT(run[7]) + 7;
+            } else {
+                value = READ_BIT(run[8]);
+                value += READ_BIT(run[9]) << 1;
+                value += READ_BIT(run[10]) << 2;
+                value += READ_BIT(run[11]) << 3;
+                value += READ_BIT(run[12]) << 4;
+                value += READ_BIT(run[13]) << 5;
+                value += 9;
             }
-            else
-            {
-                val = (unsigned int)FUN_00fcf130((int)s, q[8]);
-                val += (unsigned int)FUN_00fcf130((int)s, q[9]) * 2;
-                val += (unsigned int)FUN_00fcf130((int)s, q[10]) * 4;
-                val += (unsigned int)FUN_00fcf130((int)s, q[11]) * 8;
-                val += (unsigned int)FUN_00fcf130((int)s, q[12]) * 16;
-                val += (unsigned int)FUN_00fcf130((int)s, q[13]) * 32;
-                pos = (unsigned char)(bVar16 + val + 9);
-            }
-        }
-        else
-        {
-            if (FUN_00fcf130((int)s, e[2]) == 0)
-            {
-                int a = *(int*)(p + 0x128);
-                int b = *(int*)(p + 0x12c);
-                int c = *(int*)(p + 0x130);
-                int half = (a + 1) >> 1;
-                unsigned int thr = (unsigned int)half << 0x18;
-                int bit = (b >= (int)thr) ? 1 : 0;
-
-                bVar3 = 1;
-                if (b == (int)thr)
-                    a = half;
-                else
-                {
-                    a -= half;
-                    b -= thr;
+            position += value;
+        } else {
+            if (READ_BIT(prob[2])) {
+                kind = 2;
+                if (READ_BIT(prob[3])) {
+                    if (READ_BIT(prob[6])) {
+                        if (READ_BIT(prob[8]))
+                            extra = READ_BIT(prob[10]) + 9;
+                        else
+                            extra = READ_BIT(prob[9]) + 7;
+                    } else {
+                        extra = READ_BIT(prob[7]) + 5;
+                    }
+                    value = kExtraBits_s00fd36c0[extra].base;
+                    bit = kExtraBits_s00fd36c0[extra].lastBit;
+                    do {
+                        value += READ_BIT(kExtraBits_s00fd36c0[extra].prob[bit]) << bit;
+                        bit--;
+                    } while (bit >= 0);
+                    negative = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)bits);
+                    out[place[self->mScanOrder[position]]] = (short)((-negative ^ value) + negative);
+                } else {
+                    if (READ_BIT(prob[4]))
+                        value = READ_BIT(prob[5]) + 3;
+                    else
+                        value = 2;
+                    negative = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)bits);
+                    out[place[self->mScanOrder[position]]] = (short)((-negative ^ value) + negative);
                 }
-                b += b;
-                a += a;
-                if (--c == 0)
-                {
-                    b |= *(unsigned char*)(*(int*)(p + 0x138) + *(int*)(p + 0x134));
-                    *(int*)(p + 0x134) += 1;
-                    c = 8;
-                }
-                *(int*)(p + 0x130) = c;
-                *(int*)(p + 0x12c) = b;
-                *(int*)(p + 0x128) = a;
-                out[*(int*)(stream + *(unsigned char*)(p + 0x228 + pos) * 4)] = (short)(1 - 2 * bit);
+            } else {
+                kind = 1;
+                negative = ReadEvenBit((Vp6BoolDecoder_s00fd2d00*)bits);
+                out[place[self->mScanOrder[position]]] = (short)((-negative ^ 1) + negative);
             }
-            else
-            {
-                bVar3 = 2;
-                if (FUN_00fcf130((int)s, e[6]) == 0)
-                    code = FUN_00fcf130((int)s, e[7]) + 5;
-                else if (FUN_00fcf130((int)s, e[8]) == 0)
-                    code = FUN_00fcf130((int)s, e[9]) + 7;
-                else
-                    code = FUN_00fcf130((int)s, e[10]) + 9;
-
-                code *= 0x10;
-                val = DAT_01492540[code];
-                i = DAT_01492542[code];
-                do
-                {
-                    val += (unsigned int)FUN_00fcf130((int)s, DAT_01492544[code + i]) << i;
-                    i--;
-                } while (i >= 0);
-                sign = FUN_00fd2d00((Vp6BoolDecoder_s00fd2d00*)s);
-                out[*(int*)(stream + *(unsigned char*)(p + 0x228 + pos) * 4)] = (short)((-sign ^ val) + sign);
-            }
-            pos = (unsigned char)(bVar16 + 1);
+            position++;
         }
-    } while (pos < 0x40);
+    } while (position < 64);
 
-    return *(unsigned char*)(p + 0x268 + (unsigned char)(pos - 1));
+    position--;
+    return self->mLastPosition[position];
 }
+#undef READ_BIT
+#undef kExtraBits_s00fd36c0
 
 struct S2_00fd3c10;
 extern "C" unsigned char g_01492328[];

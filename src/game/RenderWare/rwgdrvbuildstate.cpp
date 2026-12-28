@@ -71,3 +71,54 @@ void rw::graphics::BuildState::D3D9SetVertexDescriptor(const rw::graphics::Verte
     m_vdesc = const_cast<rw::graphics::VertexDescriptor*>(vdesc);
     D3D9UpdateSoftStateBehaviour(0x100000, behaviour);
 }
+
+// The callers of the two functions below know the build state, its descriptor and its memory under these names.
+struct BuildState_s011f9b10;
+struct ResourceDesc8                    // rw::ResourceDescriptor: four size and alignment pairs
+{
+    struct { u32 size, alignment; } m_base[4];
+    ResourceDesc8(const u32& size, const u32& alignment);
+};
+struct ResourceMem                      // rw::Resource
+{
+    void* mem;
+    u32   rest[3];
+};
+ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(u32 shader, u32 maxShaderData);     // 0x011f9e50
+void* __cdecl BuildStateLookupShader(u32 key);                                            // 0x011fa000
+
+// 011f9eb0 -- rw::graphics::BuildState::Initialize: an empty build state for a shader, in memory the caller allocated.
+// @ 0x011f9eb0
+BuildState_s011f9b10* __cdecl BuildStateInitialize(ResourceMem* res, u32 shader, u32 maxShaderData)
+{
+    rw::graphics::BuildState* const state = (rw::graphics::BuildState*)res->mem;
+    memset(state, 0, BuildStateGetResourceDescriptor(shader, maxShaderData).m_base[0].size);
+
+    u32 stage = 0;
+    do
+    {
+        state->m_uvMapping[stage] = rw::graphics::D3D9UVMAPPING_NA;
+    } while (++stage < 17);
+
+    state->m_primType = rw::graphics::PRIMITIVETYPE_NA;
+    state->m_vdesc = 0;
+
+    if (shader != 0)
+        state->m_shader = (rw::graphics::Shader*)BuildStateLookupShader(shader);
+    else
+        state->m_shader = 0;
+
+    state->m_maxShaderData = maxShaderData;
+    if (shader != 0)
+        state->m_softStateDirty |= 4;
+
+    state->m_color.red = 1.0f;
+    state->m_color.green = 1.0f;
+    state->m_color.blue = 1.0f;
+    state->m_color.alpha = 1.0f;
+    state->m_fogEnd = 1.0f;
+    state->m_fogColor.red = 1.0f;
+    state->m_fogColor.green = 1.0f;
+    state->m_fogColor.blue = 1.0f;
+    return (BuildState_s011f9b10*)state;
+}

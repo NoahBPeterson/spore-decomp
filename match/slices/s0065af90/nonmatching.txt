@@ -1,1 +1,0 @@
-0065b530  101  CharTypeStringRSearch: complete; cdecl param register assignment differs

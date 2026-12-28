@@ -15,7 +15,6 @@
 00f0e4a0 0 other: moved from match/slices/s00f0db40/s00f0db40.cpp (no status row in slice)
 00f0e520 0 other: moved from match/slices/s00f0db40/s00f0db40.cpp (no status row in slice)
 00f0e6e0 820 complete codegen differs: large HUD craft/avatar panel update; generated-pointer call sequence, Img build and float/ceil paths differ throughout (ours 616-byte diff); /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (219 valid, 19.3% coverage, fault(read) on randomized pointers)
-00f0ea20 1210 complete; cCreatureDisplayStrategy::DoMessage (UI message dispatcher: message codes 6/7/0x1b/0xd, 0x7e1a521, 0x287259f6 with the time-flow, verb-icon and recorder branches); codegen diverges (1444 vs 1304 bytes - the original keeps the message word in eax across the vtable calls and shares one epilogue for the switch default); equiv UNSUPPORTED (1 unresolved reference ?IsMaxValue@@YAPAXPAXHH@Z)
 00f0f740 0 other: moved from match/slices/s00f0ea20/s00f0ea20.cpp (no status row in slice)
 00f0fe60 0 migrate: byte-exact in match/slices/s00f0f8f0/s00f0f8f0_g7.cpp, not yet in src/game: body copied verbatim from slice but the larger translation unit's include/stand-in context changes codegen (bytes differ)
 00f015b0 767 DragObjectToSurface: complete behaviour (all paths, calls and vtable slots); ObjPlaneVec (esi/edi implicit args) is called with explicit args, frame 0xe4 vs 0x98; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

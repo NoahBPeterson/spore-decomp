@@ -4,13 +4,25 @@
 #include "types.h"
 int Wrapper770(char *, unsigned int, ...);
 
-
-// The package state singleton and the per-slot stream records.
 struct StreamFile;
 struct StreamHandle;
+
+// The driver of a device (rw::core::filesys::Device).
+struct StreamDevice
+{
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual int  Open(const char* path, int flags, StreamHandle** existing);   // +0x0c
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual __int64 GetSize(int file);                                         // +0x20
+};
 struct PackageStreamEntry
 {
-    void*        mName;   // +0x00
+    const char*  mName;   // +0x00
     StreamFile*  mFile;   // +0x04
 };
 struct PackageState
@@ -27,13 +39,13 @@ struct PackageState
 };
 PackageState* GetPackageState();                     // 0x011e58f0
 
-// A streamed package file record: the owner object (with its vtable) lives at +0x120.
+// A streamed package file record: the driver lives at +0x120.
 struct StreamFile
 {
     int   mField00;              // +0x00
     char  mOpened;               // +0x04
     char  pad05[0x120 - 0x05];   // +0x05 .. +0x11f
-    void* mOwner;                // +0x120
+    StreamDevice* mDevice;       // +0x120
 
     __declspec(noinline) void openRecord();           // 0x011e62b0
 };
@@ -41,86 +53,64 @@ struct StreamFile
 // A file-system stream handle bound to a package slot or opened by path.
 struct StreamHandle
 {
-    void*       mHandle;    // +0x00
-    void*       mBase;      // +0x04  owning object (or the returned slot)
-    int         mStatus;    // +0x08
-    StreamFile* mRecord;    // +0x0c
-    void*       mOwner;     // +0x10
-    int         mField14;   // +0x14
-    int         mField18;   // +0x18
-    int         mField1C;   // +0x1c
-    int         mField20;   // +0x20
-    int         mField24;   // +0x24
+    void*         mHandle;    // +0x00
+    StreamHandle* mBase;      // +0x04  this handle, or the one that already has the file open
+    int           mFile;      // +0x08
+    StreamFile*   mRecord;    // +0x0c
+    StreamDevice* mDevice;    // +0x10
+    int           mField14;   // +0x14
+    __int64       mSize;      // +0x18
+    __int64       mPosition;  // +0x20
 
     __declspec(noinline) StreamHandle* open(const char* path, int flags, StreamFile* record);  // 0x011ecdf0
 };
 
+// Opens a file: with the default record, the first package directory that has it; otherwise the path as it is.
 // @ 0x011ecdf0
-// File-system stream handle: bind to a streamed-file slot of the package (opening the
-// slot record and formatting its "%s/%s" path), or open a standalone record by path.
 StreamHandle* StreamHandle::open(const char* path, int flags, StreamFile* record)
 {
-    void* unused = 0;
     mHandle = 0;
     mBase = 0;
-    mStatus = 0;
+    mFile = 0;
     mRecord = record;
-    mOwner = record->mOwner;
-    mField18 = 0;
-    mField1C = 0;
-    mField20 = 0;
-    mField24 = 0;
+    mDevice = record->mDevice;
+    mSize = 0;
+    mPosition = 0;
 
-    StreamFile* file = record;
+    StreamHandle* existing = 0;
     if (record == GetPackageState()->mFile)
     {
-        if (GetPackageState()->mCount != 0)
+        for (unsigned int i = 0; i < GetPackageState()->mCount; i++)
         {
-            unsigned int i = 0;
-            do
-            {
-                void* name = GetPackageState()->mEntries[i].mName;
-                if (name == 0) break;
-                file = GetPackageState()->mEntries[i].mFile;
-                if (file->mOpened == 0) file->openRecord();
-                char buf[0x100];
-                Wrapper770(buf, (unsigned int)("%s/%s"), (const char*)name, path);
-                void* owner = file->mOwner;
-                void** vtbl = *(void***)owner;
-                int (__thiscall* openFn)(void*, const char*, int, void*) =
-                    (int (__thiscall*)(void*, const char*, int, void*))vtbl[3];
-                mStatus = openFn(owner, buf, flags, &unused);
-                if (mStatus != 0) break;
-                i++;
-            } while (i < GetPackageState()->mCount);
+            const char* const directory = GetPackageState()->mEntries[i].mName;
+            record = GetPackageState()->mEntries[i].mFile;
+            if (!directory)
+                break;
+            if (!record->mOpened)
+                record->openRecord();
+            char name[256];
+            Wrapper770(name, (unsigned int)"%s/%s", directory, path);
+            mFile = record->mDevice->Open(name, flags, &existing);
+            if (mFile)
+                break;
         }
     }
     else
     {
-        void* owner = record->mOwner;
-        void** vtbl = *(void***)owner;
-        int (__thiscall* openFn)(void*, int, StreamFile*, void*) =
-            (int (__thiscall*)(void*, int, StreamFile*, void*))vtbl[3];
-        mStatus = openFn(owner, flags, record, &unused);
+        mFile = record->mDevice->Open(path, flags, &existing);
     }
 
-    if (mStatus == 0) return this;
-    mRecord = file;
-    mOwner = file->mOwner;
+    if (mFile)
     {
-        void* owner = mOwner;
-        void** vtbl = *(void***)owner;
-        long long (__thiscall* seekFn)(void*, int) =
-            (long long (__thiscall*)(void*, int))vtbl[8];
-        long long pos = seekFn(owner, mStatus);
-        mField18 = (int)pos;
-        mField1C = (int)(pos >> 32);
-    }
-    mBase = this;
-    if (unused != 0)
-    {
-        mBase = unused;
-        mRecord = *(StreamFile**)((char*)unused + 0xc);
+        mRecord = record;
+        mDevice = record->mDevice;
+        mSize = mDevice->GetSize(mFile);
+        mBase = this;
+        if (existing)
+        {
+            mBase = existing;
+            mRecord = existing->mRecord;
+        }
     }
     return this;
 }

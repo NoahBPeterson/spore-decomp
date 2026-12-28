@@ -132,12 +132,88 @@ extern float g_15b0120;
 extern float g_15b00c4;
 extern float g_15b00c8;
 
+// The damage of a collision at speed squared `a` by a mass `b`; none when either is small.
+// Its callers call it, so it stays out of line.
 // @ 0x00f301e0
-float __cdecl AreaRect(float a, float b)
+__declspec(noinline) float __cdecl AreaRect(float a, float b)
 {
     if (a > g_15b0120 && b > g_15b00c4)
         return (g_15b00c8 * a) * b;
     return 0.0f;
+}
+
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); }   // 0x00449c20
+
+namespace s00f305d0 {
+// The colliding object seen as an interactable object (interface 0x0398420d).
+struct Interactable {
+    uint8_t pad00[0xa5];
+    bool    mHidden;                                                       // +0xa5
+};
+
+template <class T>
+__forceinline T* InterfaceOf(SP::cGameData* object, unsigned int id)
+{
+    return object ? (T*)object->AsInterface((::EA::COM::InterfaceId)id) : 0;
+}
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+
+__forceinline float LengthSquared(const Vector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+__forceinline float DistanceSquared(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    float sum = dz * dz;
+    sum += dx * dx;
+    sum += dy * dy;
+    return sum;
+}
+
+// Only a visible interactable object deals damage.
+__forceinline bool DealsDamage(const Interactable* object)
+{
+    const bool hidden = object ? object->mHidden : true;
+    return !hidden;
+}
+} // namespace s00f305d0
+
+// Two objects ran into each other: each one that is a visible interactable object hurts the other,
+// by the speed the other was left with. Velocities are before and after the impact.
+// @ 0x00f305d0
+void __cdecl ApplyCollisionDamage(SP::cGameData* a, SP::cGameData* b, const cSPVector3*,
+                                  const cSPVector3& beforeA, const cSPVector3& afterA, float massA,
+                                  const cSPVector3*, const cSPVector3*,
+                                  const cSPVector3& beforeB, const cSPVector3& afterB, float massB)
+{
+    using namespace s00f305d0;
+    const float speedB = LengthSquared(afterB);
+    const float speedA = LengthSquared(afterA);
+    if (DistanceSquared(beforeA, beforeB) > g_15b0120) {
+        const Interactable* const objectA = InterfaceOf<Interactable>(a, 0x0398420d);
+        const Interactable* const objectB = InterfaceOf<Interactable>(b, 0x0398420d);
+        SP::cCombatant* const combatantA = InterfaceOf<SP::cCombatant>(a, 0x013f94d4);
+        SP::cCombatant* const combatantB = InterfaceOf<SP::cCombatant>(b, 0x013f94d4);
+        if (DealsDamage(objectA) && combatantB) {
+            const float damage = AreaRect(speedB, massB);
+            if (damage > 0.0f) {
+                cSPVector3 direction;
+                combatantB->TakeHit(damage, 0, SP::cCombatant::kCollision,
+                                    *(const cSPVector3*)SP::normalized_safe(&direction, &afterA), combatantA);
+            }
+        }
+        if (DealsDamage(objectB) && massA > g_15b00c4 && combatantA) {
+            const float damage = AreaRect(speedA, massA);
+            if (damage > 0.0f) {
+                cSPVector3 direction;
+                combatantA->TakeHit(damage, 0, SP::cCombatant::kCollision,
+                                    *(const cSPVector3*)SP::normalized_safe(&direction, &afterB), combatantB);
+            }
+        }
+    }
 }
 
 struct C101 { void* M_d8c0(); };                                           // 0x00b3d8c0
@@ -10021,8 +10097,12 @@ static __declspec(noinline) Noun* FUN_00f3fa20(ActionRec* rec, ActionItem* item,
     if (!same && Actions()->FUN_00f3e8a0(item->mKey)->fn25ed0() && g_16c7aa4->mMode == 2)
         n = FUN_00f238e0(item);
     else
+    {
+        const int count = item->mParts.size();
+        ItemPart* const first = count != 0 ? *(ItemPart* volatile*)&item->mParts.mpBegin : 0;
         n = FUN_00eede20(thisArg, item->mPos, item->mRot, item->mScale, same,
-                         item->mKey, item, item->mParts.size() ? &item->mParts[0] : 0, active);
+                         item->mKey, item, first, active);
+    }
     n->mKey = item->mKey;
     n->mpItem = item;
     return n;

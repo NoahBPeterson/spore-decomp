@@ -1893,173 +1893,199 @@ RecC_s0080_b6b0* Vec::erase(RecC_s0080_b6b0* first, RecC_s0080_b6b0* last)
     return first;
 }
 
-// @ 0x0080bd50
-void Big3::FUN_0080bd50(float offset)
-{
-    PtrVec list;
-    list.Init();
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0)
-            continue;
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0)
-                continue;
-        }
-        if (((r->flags >> 8) & 1) != 0)
-            continue;
-        VecRec* rec = r;
-        if (list.end < list.cap) {
-            VecRec** slot = (VecRec**)list.end;
-            list.end = (void**)(slot + 1);
-            if (slot != 0)
-                *slot = rec;
+// The visible tabs, with room for eleven entries before the heap is used.
+struct TabList_0080bd50 : PtrVec {
+    TabList_0080bd50() { inlineBuf = (void**)buf; begin = end = (void**)buf; cap = (void**)buf + 11; }
+    ~TabList_0080bd50()
+    {
+        if (begin != 0 && begin != inlineBuf)
+            operator delete[](begin);
+    }
+    int size() const { return (int)(end - begin); }
+    VecRec*& operator[](int index) { return ((VecRec**)begin)[index]; }
+    __forceinline void push_back(VecRec* const& value)
+    {
+        if (end < cap) {
+            VecRec** const slot = (VecRec**)end++;
+            if (slot)
+                *slot = value;
         } else {
-            list.InsertAt(list.end, (void* const*)&rec);
+            InsertAt(end, (void* const*)&value);
         }
     }
-    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
+};
+struct TabRect_0080bd50 {
+    float x0, y0, x1, y1;
+    TabRect_0080bd50(const TabRect_0080bd50& other) : x0(other.x0), y0(other.y0), x1(other.x1), y1(other.y1) {}
+    float Width() const { return x1 - x0; }
+};
+static __forceinline bool IsTabFlagSet(const VecRec& tab, int bit) { return ((unsigned char)(tab.flags >> bit) & 1) != 0; }
+
+// @ 0x0080bd50
+// Lays out the visible tabs: those before the first one with flag 3 from the
+// left edge, the rest from the right edge.
+void Big3::FUN_0080bd50(float offset)
+{
+    TabList_0080bd50 tabs;
+    for (unsigned int i = 0; i < (unsigned int)(records.end - records.begin); ++i) {
+        VecRec& tab = records.begin[i];
+        Win* const window = tab.ref;
+        if (!window)
+            continue;
+        if (IsTabFlagSet(tab, 10)) {
+            const unsigned short* const name = window->label();
+            if (!name || (unsigned int)wcslen((const wchar_t*)name) < 1)
+                continue;
+        }
+        if (!IsTabFlagSet(tab, 8)) {
+            VecRec* const shown = &records.begin[i];
+            tabs.push_back(shown);
+        }
+    }
+    Win* const area = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, true);
     f428 = offset;
-    win->w74(offset, f424);
-    int n = list.Count();
-    int limit = n;
-    for (int i = 0; i < n; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        if (((r->flags >> 3) & 1) != 0) {
+    area->w74(offset, f424);
+    int limit = tabs.size();
+    for (int i = 0, count = tabs.size(); i < count; ++i) {
+        if (IsTabFlagSet(*tabs[i], 3)) {
             limit = i;
             break;
         }
     }
-    float acc = offset;
+    float x = 0.0f;
     for (int i = 0; i < limit; ++i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        r->ref->w70(acc, rc[1]);
-        acc += rc[2] - rc[0];
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        window->w70(x, rect.y0);
+        x += rect.Width();
     }
-    acc = f428;
-    for (int i = n - 1; i >= limit; --i) {
-        VecRec* r = (VecRec*)list.begin[i];
-        float* rc = r->ref->rect();
-        acc -= rc[2] - rc[0];
-        r->ref->w70(acc, rc[1]);
+    x = f428;
+    for (int i = tabs.size() - 1; i >= limit; --i) {
+        Win* const window = tabs[i]->ref;
+        const TabRect_0080bd50 rect(*(const TabRect_0080bd50*)window->rect());
+        x -= rect.Width();
+        window->w70(x, rect.y0);
     }
-    if (list.begin != 0 && list.begin != list.inlineBuf)
-        operator delete[](list.begin);
 }
 
+// A list of tabs, with room for eleven entries before the heap is used.
+struct TabList_0080bfb0 : PtrVec {
+    TabList_0080bfb0() { inlineBuf = (void**)buf; begin = end = (void**)buf; cap = (void**)buf + 11; }
+    ~TabList_0080bfb0()
+    {
+        if (begin != 0 && begin != inlineBuf)
+            operator delete[](begin);
+    }
+    unsigned int size() const { return (unsigned int)(end - begin); }
+    bool empty() const { return begin == end; }
+    VecRec*& operator[](int index) { return ((VecRec**)begin)[index]; }
+    __forceinline void push_back(VecRec* const& value)
+    {
+        if (end < cap) {
+            VecRec** const slot = (VecRec**)end++;
+            if (slot)
+                *slot = value;
+        } else {
+            InsertAt(end, (void* const*)&value);
+        }
+    }
+};
+struct TabRect_0080bfb0 {
+    float x0, y0, x1, y1;
+    TabRect_0080bfb0(const TabRect_0080bfb0& other) : x0(other.x0), y0(other.y0), x1(other.x1), y1(other.y1) {}
+    float Width() const { return x1 - x0; }
+};
+static __forceinline bool TabHasFlag(const VecRec& tab, int bit) { return ((unsigned char)(tab.flags >> bit) & 1) != 0; }
+static __forceinline unsigned int TextLength(const unsigned short* text) { return (unsigned int)wcslen((const wchar_t*)text); }
+
 // @ 0x0080bfb0
+// Shares the width that the fixed tabs leave over among the flexible ones, then lays all of them out. Returns whether
+// every flexible tab got a width.
 bool Big3::FUN_0080bfb0(float width)
 {
-    PtrVec vis;
-    vis.Init();
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0)
+    TabList_0080bfb0 visible;
+    for (unsigned int i = 0; i < (unsigned int)(records.end - records.begin); ++i) {
+        VecRec& tab = records.begin[i];
+        Win* const window = tab.ref;
+        if (!window)
             continue;
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0)
+        if (TabHasFlag(tab, 10)) {
+            const unsigned short* const name = window->label();
+            if (!name || TextLength(name) < 1)
                 continue;
         }
-        if (((r->flags >> 8) & 1) != 0)
-            continue;
-        VecRec* rec = r;
-        if (vis.end < vis.cap) {
-            VecRec** slot = (VecRec**)vis.end;
-            vis.end = (void**)(slot + 1);
-            if (slot != 0)
-                *slot = rec;
-        } else {
-            vis.InsertAt(vis.end, (void* const*)&rec);
+        if (!TabHasFlag(tab, 8)) {
+            VecRec* const shown = &records.begin[i];
+            visible.push_back(shown);
         }
     }
 
-    PtrVec group;
-    group.Init();
-    float sum = 0.0f;
-    int visCount = vis.Count();
-    for (int i = 0; i < visCount; ++i) {
-        VecRec* r = (VecRec*)vis.begin[i];
-        unsigned int u = r->flags;
-        if (((u >> 6) & 1) == 0 && (((u >> 10) & 1) == 0 || ((u >> 5) & 1) == 0)) {
-            float* rc = r->ref->rect();
-            sum += rc[2] - rc[0];
+    TabList_0080bfb0 flexible;
+    float fixed = 0.0f;
+    for (unsigned int i = 0; i < visible.size(); ++i) {
+        VecRec* const tab = visible[i];
+        VecRec* __restrict const fields = tab;      // steering: lets cl read the flags before it stores tab
+        if (TabHasFlag(*fields, 6) || (TabHasFlag(*fields, 10) && TabHasFlag(*fields, 5))) {
+            flexible.push_back(tab);
         } else {
-            VecRec* rec = r;
-            if (group.end < group.cap) {
-                VecRec** slot = (VecRec**)group.end;
-                group.end = (void**)(slot + 1);
-                if (slot != 0)
-                    *slot = rec;
-            } else {
-                group.InsertAt(group.end, (void* const*)&rec);
+            const float* const rect = fields->ref->rect();
+            fixed += rect[2] - rect[0];
+        }
+    }
+
+    float room = width - fixed;
+    const bool toPlace = room > 0.0f && !flexible.empty();
+    if (!toPlace)
+        return false;
+
+    // Tabs without text that are wider than the average keep their own size.
+    unsigned int placed = 0;
+    const float average = fixed / (float)(visible.size() - flexible.size());
+    for (unsigned int i = 0; i < flexible.size(); ++i) {
+        VecRec* const tab = flexible[i];
+        if (!TabHasFlag(*tab, 10)) {
+            TabRect_0080bfb0 rect(*(const TabRect_0080bfb0*)tab->ref->rect());
+            const float extent = rect.Width();
+            if (extent - average > 0.0f) {
+                flexible[i] = 0;
+                room -= extent;
+                tab->ref->w6c((float*)&rect);
+                ++placed;
             }
         }
     }
 
-    float gap = width - sum;
-    int nGroup = group.Count();
-    int shrunk = 0;
-    bool all = false;
-    if (gap > 0.0f && nGroup != 0) {
-        float avg = sum / (float)(visCount - nGroup);
-        for (int i = 0; i < nGroup; ++i) {
-            VecRec* r = (VecRec*)group.begin[i];
-            if (((r->flags >> 10) & 1) == 0) {
-                float box[4];
-                float* rc = r->ref->rect();
-                box[0] = rc[0];
-                box[1] = rc[1];
-                box[2] = rc[2];
-                box[3] = rc[3];
-                if ((box[2] - box[0]) - avg > 0.0f) {
-                    group.begin[i] = 0;
-                    gap -= box[2] - box[0];
-                    r->ref->w6c(box);
-                    ++shrunk;
-                }
+    // The others share what is left in proportion to the length of their text.
+    if (room > 1.0f && placed < flexible.size()) {
+        float total = 0.0f;
+        for (unsigned int i = 0; i < flexible.size(); ++i) {
+            VecRec* const tab = flexible[i];
+            if (tab)
+                total += (float)TextLength(tab->ref->label());
+        }
+        for (unsigned int i = 0; i < flexible.size(); ++i) {
+            VecRec* const tab = flexible[i];
+            if (tab) {
+                const float length = (float)TextLength(tab->ref->label());
+                const float share = length / total * room;
+                FUN_0080b170(tab->ref, 1, 1.5f, share, share);
+                const TabRect_0080bfb0 rect(*(const TabRect_0080bfb0*)tab->ref->rect());
+                room -= rect.Width();
+                total -= length;
+                flexible[i] = 0;
+                const float height = rect.y1 - rect.y0;
+                f424 = SseMax(f424, height);
+                ++placed;
             }
         }
-        if (gap > 1.0f && shrunk < group.Count()) {
-            float total = 0.0f;
-            for (int i = 0; i < nGroup; ++i) {
-                VecRec* r = (VecRec*)group.begin[i];
-                if (r != 0)
-                    total += (float)NameLen(r->ref->label());
-            }
-            for (int i = 0; i < nGroup; ++i) {
-                VecRec* r = (VecRec*)group.begin[i];
-                if (r != 0) {
-                    float len = (float)NameLen(r->ref->label());
-                    float f = (len / total) * gap;
-                    FUN_0080b170(r->ref, 1, 1.5f, f, f);
-                    float* rc = r->ref->rect();
-                    gap -= rc[2] - rc[0];
-                    total -= len;
-                    group.begin[i] = 0;
-                    float h = rc[3] - rc[1];
-                    if (f424 < h)
-                        f424 = h;
-                    ++shrunk;
-                }
-            }
-        }
-        f428 = 0.0f;
-        FUN_0080bd50(width);
-        Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 1);
-        win->w74(f428, f424);
-        FUN_0080b000();
-        all = shrunk == group.Count();
     }
-    if (group.begin != 0 && group.begin != group.inlineBuf)
-        operator delete[](group.begin);
-    if (vis.begin != 0 && vis.begin != vis.inlineBuf)
-        operator delete[](vis.begin);
-    return all;
+
+    f428 = 0.0f;
+    FUN_0080bd50(width);
+    Win* const area = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, true);
+    area->w74(f428, f424);
+    FUN_0080b000();
+    return placed == flexible.size();
 }
 
 // @ 0x0080c520

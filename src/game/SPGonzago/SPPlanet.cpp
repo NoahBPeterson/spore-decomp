@@ -11991,31 +11991,46 @@ int cPlanet_s00c8_30f0::GetTechLevel()
     return 1;
 }
 
+struct Position_00c70e20 { float x, y, z; };
+static __forceinline float Length_00c70e20(const Position_00c70e20& v) { return (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z)); }
+// Holds a reference to a star record.
+struct StarPtr_00c70e20 {
+    StarRef_s00c709d0* mpObject;
+    StarPtr_00c70e20() : mpObject(0) {}
+    ~StarPtr_00c70e20()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    StarPtr_00c70e20& operator=(StarRef_s00c709d0* pObject)
+    {
+        if (pObject != mpObject) {
+            StarRef_s00c709d0* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    const Position_00c70e20& Position() const { return *(const Position_00c70e20*)&mpObject->mPosX; }
+};
+
 // @ 0x00c70e20
+// The distance of a planet or moon: from what it orbits, or from its star (0: least, 1: of the parent, 2: greatest).
 float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pd, int mode)
 {
-    if (!pd->fn_00b8dac0())
-        return SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
-    int id = pd->fn_00b8da70();
-    void* sm = StarManager_00b3d2a0_s00c709d0();
-    StarRef_s00c709d0* o = (StarRef_s00c709d0*)((StarMgr_s00c709d0*)sm)->FUN_00ba6dc0(id);
-    StarRef_s00c709d0* ref = 0;
-    if (o != 0) { o->AddRef(); ref = o; }
-    float dist;
-    if (mode == 0) {
-        dist = SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ)
-             - SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
-    } else if (mode == 1) {
-        dist = SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ);
-    } else if (mode == 2) {
-        dist = SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ)
-             + SqrtF_s00c709d0(ref->mPosX * ref->mPosX + ref->mPosY * ref->mPosY + ref->mPosZ * ref->mPosZ);
-    } else {
-        if (ref != 0) ref->Release();
-        return SqrtF_s00c709d0(pd->mPosX * pd->mPosX + pd->mPosY * pd->mPosY + pd->mPosZ * pd->mPosZ);
+    if (((Slot_s00b8_dac0*)pd)->FUN_b8dac0()) {
+        StarPtr_00c70e20 parent;
+        parent = (StarRef_s00c709d0*)((BannerList*)::SP::StarManager())->FUN_00ba6dc0(((cPlanetModel_s00b8_d190*)pd)->FUN_00b8da70());
+        switch (mode) {
+        case 0: return Length_00c70e20(parent.Position()) - Length_00c70e20(*(const Position_00c70e20*)&pd->mPosX);
+        case 1: return Length_00c70e20(parent.Position());
+        case 2: return Length_00c70e20(parent.Position()) + Length_00c70e20(*(const Position_00c70e20*)&pd->mPosX);
+        }
     }
-    if (ref != 0) ref->Release();
-    return dist;
+    return Length_00c70e20(*(const Position_00c70e20*)&pd->mPosX);
 }
 
 // @ 0x00c70fb0

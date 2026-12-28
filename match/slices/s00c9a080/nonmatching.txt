@@ -1,2 +1,1 @@
-00c9a100 1591 cTribe::Init complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); extra ebp save, identical no-editor/no-water orientation tails merged by cl, hut vtable loads ordered differently
 00c9a8b0  175 not reconstructed: cTribe spawn/activate helper (base func80h, timer restart at +0x410, SetupChatAreas, ReserveToolsSlots(false), PlanetModel DirectionToSurfacePosition into +0x1c8, FUN_00c987b0(13), then two virtual calls through the +0x70 sub-object of [+0x18a4])

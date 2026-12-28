@@ -356,7 +356,7 @@ static __forceinline int DGifBufferedInput(void* fh, unsigned char* buf, unsigne
 }
 
 // @ 0x0084c1f0
-int DGifDecompressInput(GifFilePrivate* p, int* out)
+static __declspec(noinline) int DGifDecompressInput(GifFilePrivate* p, int* out)
 {
     unsigned char b;
     while (p->CrntShiftState < p->RunningBits) {
@@ -442,8 +442,9 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
     while (stackPtr != 0 && i < len) {
         unsigned char pixel = p->Stack[--stackPtr];
         if (pixel != f->ImageTransparent)
-            line[i] = pixel;
-        i++;
+            line[i++] = pixel;
+        else
+            i++;
     }
 
     while (i < len) {
@@ -464,8 +465,9 @@ int DGifDecompressLine(GifFileType* f, unsigned char* line, int len)
         } else {
             if (code < clearCode) {
                 if (code != f->ImageTransparent)
-                    line[i] = (unsigned char)code;
-                i++;
+                    line[i++] = (unsigned char)code;
+                else
+                    i++;
             } else {
                 if (prefix[code] == 0x1002) {
                     if (code == p->RunningCode - 2) {
