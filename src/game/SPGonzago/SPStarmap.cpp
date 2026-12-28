@@ -2595,7 +2595,7 @@ done:
 
 // ---- the callees of 0x010468f0
 #include "SP/cPlayerViews.h"
-#include "SPGonzago/MissionCallees.h"
+#include "SPGonzago/MissionManagerCallees.h"
 struct RelBook { bool A1f20(unsigned int empireA, unsigned int empireB); };   // 0x00d01f20, SPGonzago/SPRelationshipSimulator.cpp
 struct EmpireNode_010468f0 {                                                  // a node of the empires' map
   EmpireNode_010468f0* mpRight; EmpireNode_010468f0* mpLeft; EmpireNode_010468f0* mpParent;
