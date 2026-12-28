@@ -151,3 +151,10 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m840@S8@@QAEHHH@Z  006ec840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?WriteScaledMatrix@@YAXUcSPTransform@@PAV?$Matrix44Template@M$0A@@fpu@math@rw@@@Z  006e7020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9e0@CCreature@@QAEXHABUcBoundingBox@Swarm@EA@@M@Z  006ea9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cModelParticleSet006e9b@@QAE@XZ  006e9bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9d50@S5@@QAEXPAX@Z  006e9d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m470@S6@@QAEXHIHPAX@Z  006ea470  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddTextureParticleSet@cEffectsRenderer@@QAE_NHPBUSetDesc@@PAH@Z  006f0320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddModelParticleSet@cEffectsRenderer@@QAE_NIIPAHM@Z  006f05a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddParticleSet@Effects0FB0@@QAE_NHPBUSetDesc@@PAH@Z  006f0fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Render@Effects0B90@@QAEXIPAPAURegion@@H@Z  006f0b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

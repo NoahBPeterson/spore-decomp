@@ -215,19 +215,6 @@ struct StaticBatch {          // 24-byte draw record
 };
 struct BufferInfo { char* mpDesc; int mVB; int mOffset; };   // mpDesc+0x0f = stride
 struct IndexInfo { int mIB; int mBase; };
-struct cStaticBuffer_s007a_3260 {
-    char _pad0[8];
-    BufferInfo** mpBuffers;       // +0x08
-    char _pad0c[0x10];
-    IndexInfo** mpIndexSets;      // +0x1c
-    char _pad20[0x10];
-    StaticBatch* mpBatchBegin;    // +0x30
-    StaticBatch* mpBatchEnd;      // +0x34
-    char _pad38[0xc];
-    VertexDescriptor_s011f21a0* mpVertexDescriptor;  // +0x44
-    int mPrimType;                // +0x48
-    void Dispatch(DrawStats* stats, ShaderData* sd);
-};
 extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
 extern Stream gStream0;             // 0x016f9138
 extern "C" RendererFns* gRendererFns;   // 0x016f6568
@@ -265,15 +252,16 @@ extern unsigned int g_softStateUpdated;
 extern "C" void* g_vertexDescriptor;
 
 // @ 0x007a3e60
-void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
+void SP::cStaticBuffer::Dispatch(SP::cRenderStats* renderStats, rw::graphics::CompiledState* sd)
 {
+    DrawStats* stats = (DrawStats*)renderStats;
     if (sd) {
         pushShaderDataNull();
         SP::SetShaderData((rw::graphics::EmbeddedState*)sd);
         ((CompiledState*)sd)->Dispatch();
         GlobalState_D3D9Sync();
     }
-    VertexDescriptor_s011f21a0* desc = mpVertexDescriptor;
+    VertexDescriptor_s011f21a0* desc = (VertexDescriptor_s011f21a0*)mVertexDescriptor;
     if (!g_vertexDescriptor || !VertexDescriptor_s011f21a0::AreEqual(
             *static_cast<const VertexDescriptor_s011f21a0*>(g_vertexDescriptor), *desc))
         g_softStateUpdated |= 0x100000;
@@ -295,14 +283,14 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
         }
     }
 
-    const int count = mpBatchEnd - mpBatchBegin;
+    const int count = (StaticBatch*)mDrawCalls.end() - (StaticBatch*)mDrawCalls.begin();
     for (int i = 0; i < count; ++i) {
-        StaticBatch* b = &mpBatchBegin[i];
-        BufferInfo* buf = mpBuffers[b->mBuffer];
+        StaticBatch* b = (StaticBatch*)&mDrawCalls.begin()[i];
+        BufferInfo* buf = (BufferInfo*)mVertexBuffers.begin()[b->mBuffer];
         int baseVertex = buf->mOffset;
         IndexInfo* idx = 0;
         if (b->mIndexSet >= 0)
-            idx = mpIndexSets[b->mIndexSet];
+            idx = (IndexInfo*)mIndexBuffers.begin()[b->mIndexSet];
         int vb = buf->mVB;
         int stride = (unsigned char)buf->mpDesc[0xf];
         if (gStream0.vb != vb || gStream0.offset != 0 || gStream0.stride != stride) {
@@ -313,7 +301,7 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
         }
         int ib = 0;
         int startIndex = 0;
-        if (mPrimType == 3) {
+        if (mPrim == 3) {
             IndexInfo* d = gDefaultIndexSet;
             ib = d->mIB;
             startIndex = d->mBase;
@@ -325,7 +313,7 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
             ((SetIndicesFn)dev->vt[0x1a0 / 4])(dev, ib);
             gCurIndexBuffer = ib;
         }
-        switch (mPrimType) {
+        switch (mPrim) {
         case 3:
             ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, b->mStart + baseVertex, 0, b->mCount, startIndex, b->mCount / 2);
             stats->mTris += (b->mCount * 3) / 2;

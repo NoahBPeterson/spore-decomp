@@ -14,6 +14,7 @@
 #include "SP/cLocomotiveObject.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "SP/cSPGameDataUFO.h"
 #include "cSPVector3.h"
 #include "SP/cAnimState.h"
 #include "SP/cSPCreatureBase.h"
@@ -816,99 +817,7 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase_s00d8_f7a0* pSelf, float range)
 }
 }  // namespace SP
 
-// @ 0x00d90640
 namespace SP {
-float FUN_00d90640(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t flags, void* pStimuli, char* pOut)
-{
-    cGameObject* pSel = 0;
-    void* pVar = SP::DramaManagerInstance();
-    if ((flags & 0x800000) != 0)
-        return 0.0f;
-    if ((flags & 0x400) == 0) {
-        if (pVar == 0)
-            return 0.0f;
-        if ((((uint32_t*)pVar)[0x6c / 4] >> 2 & 1) == 0)
-            return 0.0f;
-    }
-
-    ::Vec3* pPos = p->mLoco.GetPosition();
-    float bestSq;
-
-    if (((C_s00c0_bd70*)p)->Flag388()) {
-        AuxGeom* pAux = (AuxGeom*)p->mLoco.GetAux68();
-        float r = (pAux->f14 - pAux->f08) + 20.0f;
-        bestSq = r * r + 1600.0f;
-
-        void** it = (void**)p->mp140C;
-        void** itEnd = (void**)p->mp1410;
-        if (it == itEnd)
-            return 0.0f;
-        if (!FUN_00c03520((ObjB*)*it))
-            FUN_00b3d870((void**)&it);
-        if (it == itEnd)
-            return 0.0f;
-        do {
-            void* pObj = ((IterEntry*)*it)->mpObject;
-            if (pObj != 0) {
-                cGameObject* pGO = (cGameObject*)pObj;
-                if (pGO->GetType20() == (int)0x018ebadc && !FUN_00c38990(pObj, 1)) {
-                    ::Vec3* pV = pGO->mLoco34.GetPosition();
-                    float dz = pV->z - pPos->z, dy = pV->y - pPos->y, dx = pV->x - pPos->x;
-                    float d = (dz * dz + dy * dy) + dx * dx;
-                    if (bestSq > d) {
-                        pSel = pGO;
-                        bestSq = d;
-                    }
-                }
-            }
-            do {
-                ++it;
-                if (it == itEnd)
-                    goto done;
-            } while (!FUN_00c03520((ObjB*)*it));
-        } while (it != itEnd);
-    } else {
-        cPlanetModel_s00d9_0640* pPlanet = ((cPlanetModel_s00d9_0640*)SP::PlanetModel());
-        bestSq = 2900.0f;
-        int* pVec = ((cGameNounManager_s00d9_0640*)SP::NounManager())->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, FUN_00ad48b0,
-                                                     (void*)FUN_00b1e500, (void*)0x018ebadc);
-        void** pBegin = (void**)pVec[1];
-        void** pEnd = (void**)pVec[2];
-        if (pBegin == pEnd)
-            return 0.0f;
-        do {
-            cGameObject* pObj = (cGameObject*)*pBegin;
-            if (!FUN_00c38990(pObj, 1)) {
-                ::Vec3* pV = pObj->mLoco34.GetPosition();
-                float dz = pV->z - pPos->z, dy = pV->y - pPos->y, dx = pV->x - pPos->x;
-                float d = (dz * dz + dy * dy) + dx * dx;
-                if (bestSq > d) {
-                    ::Vec3 surf;
-                    ((SP::cPlanetModel_s00b8_15a0__match*)pPlanet)->DirectionToSurfacePosition((cSPVector3*)&surf, (const cSPVector3*)pV);
-                    float sz = pV->z - surf.z, sy = pV->y - surf.y, sx = pV->x - surf.x;
-                    if (!(2500.0f <= (sz * sz + sy * sy) + sx * sx)) {
-                        pSel = pObj;
-                        bestSq = d;
-                    }
-                }
-            }
-            ++pBegin;
-        } while (pBegin != pEnd);
-    }
-
-done:
-    if (pSel == 0)
-        return 0.0f;
-    if (pStimuli != 0)
-        ((behavior_stimuli*)pStimuli)->GetAny();
-    *pOut = 1;
-    ((StimulusSlot*)pStimuli)->mpTarget = &pSel->mStimulus508;
-    return 1.0f;
-}
-}  // namespace SP
-
-namespace SP {
-const int kVehicleClassId_d90950 = 0x18c6de8;            // the class id RegisterNounType gives cVehicle
 // A filtering iterator over the neighbour list of a citizen: the current and end positions plus the
 // predicate that skips entries.
 struct cNeighbourFilter_d90950 { bool IsValid(IterEntry* pEntry); };        // 0x00c03520 (thiscall, ret 4)
@@ -927,11 +836,104 @@ struct cVehicleList_d90950 {
     uint32_t mField00;
     cGameObjectVector_d90950 mVehicles;                   // +4
 };
+}  // namespace SP
+
 // The vehicle with its stimulus-target part (+0x508) as a base class.
 struct cVehicleHead_d90950 { uint8_t mPad00[0x508]; };
 struct cVehicleStimulusPart_d90950 { uint8_t mStimulus508; };
 struct cVehicleParts_d90950 : cVehicleHead_d90950, cVehicleStimulusPart_d90950 {};
 
+const int kUFOClassId_d90640 = 0x018ebadc;               // the class id RegisterNounType gives cSPGameDataUFO
+static __forceinline float DistanceSq_d90640(const ::Vec3& a, const ::Vec3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+struct DramaState_d90640 {
+    uint8_t mPad00[0x6c];
+    uint32_t mField6c : 2;
+    uint32_t mbActive : 1;                               // +0x6c, bit 2
+    bool IsActive() const { return mbActive; }
+};
+
+// @ 0x00d90640
+namespace SP {
+float FUN_00d90640(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t flags, void* pStimuli, char* pOut)
+{
+    cSPCreatureCitizen_s00d9_0640* const pSelf = p;
+    DramaState_d90640* const pDrama = (DramaState_d90640*)SP::DramaManagerInstance();
+    if ((flags & 0x800000) == 0 && ((flags & 0x400) != 0 || (pDrama != 0 && pDrama->IsActive()))) {
+        ::Vec3* const pPos = pSelf->mLoco.GetPosition();
+        cGameObject* pBest = 0;
+        float bestSq;
+        if (((C_s00c0_bd70*)pSelf)->Flag388()) {
+            const AuxGeom* const pBounds = (AuxGeom*)pSelf->mLoco.GetAux68();
+            const float range = (pBounds->f14 - pBounds->f08) + 20.0f;
+            bestSq = range * range + 1600.0f;
+
+            cNeighbourIterator_d90950 it;
+            it.mpCur = (IterEntry**)pSelf->mp140C;
+            it.mpEnd = (IterEntry**)pSelf->mp1410;
+            if (it.mpCur != it.mpEnd && !it.mFilter.IsValid(*it.mpCur))
+                FUN_00b3d870((void**)&it);    // advance to the next valid entry
+            if (it.mpCur == it.mpEnd)
+                return 0.0f;
+            while (it.mpCur != it.mpEnd) {
+                cGameObject* const pObject = (cGameObject*)(*it.mpCur)->mpObject;
+                if (pObject != 0 && pObject->GetType20() == kUFOClassId_d90640 && !((SP::cSPGameDataUFO*)pObject)->TestFlag(SP::cSPGameDataUFO::kFlagCloaked)) {
+                    ::Vec3* const pOther = pObject->mLoco34.GetPosition();
+                    const float distSq = DistanceSq_d90640(*pOther, *pPos);
+                    if (distSq < bestSq) {
+                        pBest = pObject;
+                        bestSq = distSq;
+                    }
+                }
+                do {
+                    ++it.mpCur;
+                    if (it.mpCur == it.mpEnd)
+                        break;
+                } while (!it.mFilter.IsValid(*it.mpCur));
+            }
+        } else {
+            cPlanetModel_s00d9_0640* const pPlanet = ((cPlanetModel_s00d9_0640*)SP::PlanetModel());
+            bestSq = 2900.0f;
+            cGameNounManager_s00d9_0640* const pNouns = ((cGameNounManager_s00d9_0640*)SP::NounManager());
+            cGameObjectVector_d90950& ufos = ((cVehicleList_d90950*)pNouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, FUN_00ad48b0, (void*)FUN_00b1e500, (void*)kUFOClassId_d90640))->mVehicles;
+            cGameObject** i = ufos.mpBegin;
+            cGameObject** const iEnd = ufos.mpEnd;
+            if (i == iEnd)
+                return 0.0f;
+            for (; i != iEnd; ++i) {
+                cGameObject* const pObject = *i;
+                if (!((SP::cSPGameDataUFO*)pObject)->TestFlag(SP::cSPGameDataUFO::kFlagCloaked)) {
+                    ::Vec3* const pOther = pObject->mLoco34.GetPosition();
+                    const float distSq = DistanceSq_d90640(*pOther, *pPos);
+                    if (distSq < bestSq) {
+                        ::Vec3 surface;
+                        ((SP::cPlanetModel_s00b8_15a0__match*)pPlanet)->DirectionToSurfacePosition((cSPVector3*)&surface, (const cSPVector3*)pOther);
+                        if (DistanceSq_d90640(*pOther, surface) < 2500.0f) {
+                            pBest = pObject;
+                            bestSq = distSq;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (pBest != 0) {
+            if (pStimuli != 0)
+                ((behavior_stimuli*)pStimuli)->GetAny();
+            *pOut = 1;
+            ((StimulusSlot*)pStimuli)->mpTarget = static_cast<cVehicleStimulusPart_d90950*>((cVehicleParts_d90950*)pBest);
+            return 1.0f;
+        }
+    }
+    return 0.0f;
+}
+}  // namespace SP
+
+namespace SP {
+const int kVehicleClassId_d90950 = 0x18c6de8;            // the class id RegisterNounType gives cVehicle
 }  // namespace SP
 
 // @ 0x00d90950

@@ -1414,13 +1414,83 @@ cBakeQueue::cBakeQueue(float rate)
 }
 } // namespace ns53d2b0
 
+struct Vec3_s00cb2770 {  // SPBake/SPEditorBaker.cpp
+    float x, y, z;
+    Vec3_s00cb2770(const Vec3_s00cb2770& v);                                  // 0x004098a0
+};
+struct Vector3_s0041ddb0;
+Vector3_s0041ddb0* __cdecl Vector3_Add(Vector3_s0041ddb0* a, const Vector3_s0041ddb0* b);                       // 0x0041ddb0
+Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);   // 0x0041de40
 namespace ns53f960 {
+struct PointCopy : public Vec3_s00cb2770 {   // a point copied out of line
+    PointCopy(const cSPVector3& v) : Vec3_s00cb2770((const Vec3_s00cb2770&)v) {}
+};
+typedef rw::math::fpu::Vector3Value (__cdecl* ScaleFn)(const float& s, const rw::math::fpu::Vector3Template<float, 0>& v);
+struct D_00509850 { bool FUN_00509850(int a, int b); };   // 0x00509850
 struct AppendPair { int first; int second; };
-struct C_00540470 {
+struct PaintEdgeKey {
+    int a, b;
+    PaintEdgeKey(int first, int second) : a(first), b(second) {}
+    bool operator==(PaintEdgeKey other) const { return ((D_00509850*)this)->FUN_00509850(other.a, other.b); }
+};
+struct PaintEdgeEntry { PaintEdgeKey key; int index; };
+struct PaintEdgeCache {
+    PaintEdgeEntry* begin;
+    const PaintEdgeKey& keyAt(unsigned slot) const { return begin[slot].key; }
+    __forceinline bool find(PaintEdgeKey key, int& out, unsigned& hash) {
+        const unsigned slot = ((HashTable*)this)->FindSlot(key.a, key.b);
+        hash = slot;
+        if (slot < 0x8000 && keyAt(slot) == key) {
+            out = begin[slot].index;
+            return true;
+        }
+        return false;
+    }
+    __forceinline void insert(PaintEdgeKey key, int index, unsigned hash) {
+        begin[hash & 0x7fff].key = key;
+        begin[hash & 0x7fff].index = index;
+    }
+};
+struct PaintEvaluator {
+    char mPad00[8];
+    void (__thiscall* mpCombine)(void* self, const cSPVector3* point, float* pOut);   // +0x08
+    float Evaluate(const cSPVector3& point) { float value; mpCombine(this, &point, &value); return value; }
+    // RayField::Bisect returns its point by value
+    typedef cSPVector3 (PaintEvaluator::*BisectFn)(const rw::math::fpu::Vector3Template<float, 0>& from,
+        const rw::math::fpu::Vector3Template<float, 0>& to, float* pT);
+};
+struct PaintPointVector {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+    cSPVector3& operator[](unsigned index) { return mpBegin[index]; }
+    int size() const { return mpEnd - mpBegin; }
+    void push_back(const cSPVector3& point) { ScratchSlots<2>(); ((D_s004b5690*)this)->push_back_fixed(point); }
+};
+struct PaintCountVector {
     AppendPair* mpBegin;
     AppendPair* mpEnd;
     AppendPair* mpCapacity;
-    char mPad[0x1f4];
+    AppendPair& operator[](unsigned index) { return mpBegin[index]; }
+    void push_back(const AppendPair& pair) { ScratchSlots<2>(); ((Obj*)this)->Widen((int*)&pair); }
+};
+struct PaintMesh {
+    char mPad00[8];
+    PaintPointVector mPoints;            // +0x08
+    char mPad1c[0x1b8 - 0x1c];
+    PaintCountVector mCounts;            // +0x1b8
+};
+struct C_00540470 {
+    char mPad00[0x1c];
+    unsigned mFlags;                                 // +0x1c
+    char mPad20[0x30];
+    ns53e120::VecBatches mBatches;                   // +0x50
+    char mPad64[0x18];
+    PaintEdgeCache mEdgeCache;                       // +0x7c
+    char mPad80[0x10];
+    EA::AutoRefCount<PaintEvaluator> mpEvaluator;    // +0x90
+    EA::AutoRefCount<PaintMesh> mpMesh;              // +0x94
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
     bool         FUN_0053fe30(unsigned int cell, unsigned char mask);
 };
@@ -1651,7 +1721,7 @@ void PaintVarCtx::FUN_0053f300(int key, int* pOut)
         ++mCount;
     }
 }
-} struct Vec3_s00cb2770 { Vec3_s00cb2770(const Vec3_s00cb2770& o); };   // 0x004098a0, SPBake/SPEditorBaker.cpp
+}
 namespace ns53eda0 {
 typedef int (__cdecl* NegateFn)(void*, int);
 struct S3_s0053f4e0 { int m0; int m1; int m2; };
@@ -1816,21 +1886,6 @@ void PaintVarCtx::FUN_0053f4e0()
 
 namespace ns53f960 {
 typedef cSPVector3 cSPVector3_s53x;
-void  operator_delete__(void*);
-uint32_t FUN_0050ea00(int key);
-char     FUN_00509850(int a, int b);
-void*    FUN_0042dee0(void* alloc, int size, int align, int flags);
-void     FUN_0053e580();
-void     FUN_0053eca0();
-char     FUN_0053e690();
-void     FUN_00508400();
-void     FUN_004098a0(cSPVector3_s53x* dst, const cSPVector3_s53x* src);
-void*    Vector3_Scale(void* out, void* scale, void* v);
-Vector3_s53e120 *FUN_0041ddb0(Vector3_s53e120 *dst, Vector3_s53e120 const *src);
-typedef char         (__thiscall *FnEq850)(void* self, int a, int b);
-typedef void         (__thiscall *Fn4098a0)(void* dst, const void* src);
-extern uint32_t gMxcsrBits;
-struct RefCounted960 { void* vptr; int mRef; };
 // @ 0x0053fe30
 // Walks the closed loops of cut edges of one cell and emits each loop as a triangle fan. `mask` has a bit per
 // corner that is inside; every loop starts at the lowest cut edge that is left. False: a vertex could not be made.
@@ -1903,88 +1958,45 @@ bool C_00540470::FUN_0053fe30(unsigned int cell, unsigned char mask)
 // @ 0x0053f960
 bool C_00540470::FUN_0053f960(int* out, int a, int b, int c, int d)
 {
-    char* self = (char*)this;
-    int local_60 = a;
-    int local_5c = b;
-    int local_b0 = a;
-    int local_ac = b;
-    int* local_a8 = (int*)(self + 0x7c);
-    unsigned int local_a0 = ((HashTable*)(self + 0x7c))->FindSlot(a, b);
-    unsigned int local_8 = local_a0;
-    int local_24 = 0;
-    char flag = 0;
-    if (local_a0 < 0x8000) {
-        int local_a4 = local_a0 * 0xc + *local_a8;
-        if (((FnEq850)FUN_00509850)((void*)local_a4, local_b0, local_ac) != 0) {
-            *out = *(int*)(*local_a8 + 8 + local_a0 * 0xc);
-            flag = 1;
-        }
-    }
-    if (flag == 0) {
-        *(unsigned int*)(self + 0x1c) = local_8 & 0xffff8000 | *(unsigned int*)(self + 0x1c);
-        int local_3c[4];
-        int local_50[4];
-        ((ns53eda0::PaintVarCtx*)self)->FUN_0053f300(c, local_3c);
-        ((ns53eda0::PaintVarCtx*)self)->FUN_0053f300(d, local_50);
-        if (*(int*)(self + 0x1c) != 0)
-            return 0;
-        int e0 = local_3c[1];
-        int e1 = local_50[1];
-        cSPVector3_s53x v0, v1;
-        ((Fn4098a0)FUN_004098a0)(&v0, (const void*)(*(int*)(self + 0x50) + 0xc + e0 * 0x18));
-        ((Fn4098a0)FUN_004098a0)(&v1, (const void*)(*(int*)(self + 0x50) + 0xc + e1 * 0x18));
-        float half = 0.5f;
-        rw::math::fpu::Vector3Value cross = v0 + v1;
-        cSPVector3_s53x scaled;
-        void* ps = Vector3_Scale(&scaled, &half, &cross);
-        local_24 = *(int*)ps;
-        cSPVector3_s53x local_10;
-        local_10.x = ((float*)ps)[0];
-        local_10.y = ((float*)ps)[1];
-        local_10.z = ((float*)ps)[2];
-        char* evaluator = *(char**)(self + 0x90);
-        float blend;
-        typedef char (__thiscall *Fn8)(void*, void*, float*);
-        void** vtbl = *(void***)evaluator;
-        Fn8 fn = (Fn8)vtbl[2];
-        fn(evaluator, &local_10, &blend);
-        int local_18;
-        if (blend < 0.0f) {
-            cSPVector3_s53x lerped;
-            void* p = ((RayField*)evaluator)->Bisect(&lerped, &v0, &local_10, 0);
-            local_10 = *(cSPVector3_s53x*)p;
-            local_18 = e0;
+    unsigned hash;
+    if (!mEdgeCache.find(PaintEdgeKey(a, b), *out, hash)) {
+        mFlags = (hash & 0xffff8000) | mFlags;
+        ns53eda0::PaintResult lookupC, lookupD;
+        ((ns53eda0::PaintVarCtx*)this)->FUN_0053f300(c, (int*)&lookupC);
+        ((ns53eda0::PaintVarCtx*)this)->FUN_0053f300(d, (int*)&lookupD);
+        ScratchSlots<16>();
+        if (mFlags != 0)
+            return false;
+        PointCopy startPos(mBatches.mpBegin[lookupC.index].mVec);
+        PointCopy endPos(mBatches.mpBegin[lookupD.index].mVec);
+        cSPVector3 point(((ScaleFn)&::Vector3_Scale)(0.5f, (const cSPVector3&)startPos + (const cSPVector3&)endPos));
+        float distance = mpEvaluator->Evaluate(point);
+        cSPVector3 offset;   // unused
+        int index;
+        if (distance < 0.0f) {
+            point = (mpEvaluator.operator->()->*(PaintEvaluator::BisectFn)&RayField::Bisect)((const cSPVector3&)startPos, point, 0);
+            index = lookupC.index;
         } else {
-            cSPVector3_s53x lerped;
-            void* p = ((RayField*)evaluator)->Bisect(&lerped, &local_10, &v1, 0);
-            local_10 = *(cSPVector3_s53x*)p;
-            local_18 = e1;
+            point = (mpEvaluator.operator->()->*(PaintEvaluator::BisectFn)&RayField::Bisect)(point, (const cSPVector3&)endPos, 0);
+            index = lookupD.index;
         }
-        if (*(int*)(*(int*)(self + 0x50) + 4 + local_18 * 0x18) == -1) {
-            int* eval2 = *(int**)(self + 0x94);
-            *out = (*(int*)((char*)eval2 + 0xc) - *(int*)((char*)eval2 + 8)) / 0xc;
-            *(int*)(*(int*)(self + 0x50) + 4 + local_18 * 0x18) = *out;
-            *(int*)(*(int*)(self + 0x50) + 8 + local_18 * 0x18) = e0;
-            ((D_s004b5690*)((char*)eval2 + 8))->push_back_fixed(local_10);
-            int pair[2];
-            pair[1] = 1;
-            pair[0] = local_18;
-            ((Obj*)((char*)eval2 + 0x1b8))->Widen(pair);
+        if (mBatches.mpBegin[index].mOutIndex == -1) {
+            *out = mpMesh->mPoints.size();
+            mBatches.mpBegin[index].mOutIndex = *out;
+            mBatches.mpBegin[index].mVariableIndex = lookupC.index;
+            mpMesh->mPoints.push_back(point);
+            AppendPair count;
+            count.second = 1;
+            count.first = index;
+            mpMesh->mCounts.push_back(count);
         } else {
-            *out = *(int*)(*(int*)(self + 0x50) + 4 + local_18 * 0x18);
-            int* eval3 = *(int**)(self + 0x94);
-            FUN_0041ddb0((Vector3_s53e120 *)((void*)(*out * 0xc + *(int*)((char*)eval3 + 8))), (const Vector3_s53e120 *)&local_10);
-            int* pv = (int*)(*(int*)((char*)eval3 + 0x1b8) + 4 + *out * 8);
-            *pv = *pv + 1;
+            *out = mBatches.mpBegin[index].mOutIndex;
+            Vector3_Add((Vector3_s0041ddb0*)&mpMesh->mPoints[*out], (const Vector3_s0041ddb0*)&point);
+            mpMesh->mCounts[*out].second++;
         }
-        int idx = *out;
-        int* map = (int*)(self + 0x7c);
-        int base = *map;
-        *(int*)(base + (local_8 & 0x7fff) * 0xc) = a;
-        *(int*)(base + 4 + (local_8 & 0x7fff) * 0xc) = b;
-        *(int*)(base + 8 + (local_8 & 0x7fff) * 0xc) = idx;
+        mEdgeCache.insert(PaintEdgeKey(a, b), *out, hash);
     }
-    return 1;
+    return true;
 }
 } // namespace ns53f960
 
