@@ -1592,54 +1592,6 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
     return ((f3 - f2) * r + f2) * g_13ebca0;
 }
 
-inline f32 ToRadians(f32 degrees) { return degrees * 0.017453292f; }
-
-// How far the camera looks down at the solar system, for a distance to it.
-// @ 0x010175b0
-f32 __stdcall FUN_010175b0(int context, float distance)
-{
-    const Table* points;
-    if (context == 1) {
-        const float nearest = gSolarMinZoomDistance;
-        const float farthest = gSolarMaxZoomDistance;
-        if (!((::Obj48*)MOPS(SP::GetActiveStarID()))->CanHavePlanets()) {
-            const float t = SseClamp((distance - nearest) / (farthest - nearest), 0.0f, 1.0f);
-            static float minPhi = ToRadians(5.0f);
-            static float maxPhi = ToRadians(50.0f);
-            return (maxPhi - minPhi) * t + minPhi;
-        }
-        points = &g16dda14;
-    } else {
-        points = &g16dda28;
-    }
-    const Table& curve = *points;
-    const int count = (int)(curve.end - curve.begin);
-    if (count > 0) {
-        const float first = curve.begin[0].key;
-        const float last = curve.begin[count - 1].key;
-        const float at = SseClamp(distance, first, last);
-        const TableEntry* before = 0;
-        const TableEntry* after = 0;
-        for (int i = 0; i < count; ++i) {
-            const TableEntry& point = curve.begin[i];
-            const float key = point.key;
-            const float y = point.value;
-            if (at > key) {
-                if (!before || key > before->key)
-                    before = &point;
-            } else if (key > at) {
-                if (!after || after->key > key)
-                    after = &point;
-            } else {
-                return y;
-            }
-        }
-        if (before && after)
-            return (at - before->key) / (after->key - before->key) * (after->value - before->value) + before->value;
-    }
-    return 0.0f;
-}
-
 // @ 0x01017790
 f32 cSPSpacePlanetCameraController::GetZoomSpeed(bool accelerated, bool zoomingOut)
 {
@@ -4586,4 +4538,54 @@ float gPlanetCamTuningLerpRate;   // 0x016dd408
 }
 namespace mig_0101ed80 {
 float gOrbitCamZoomRate;   // 0x016dd414
+}
+
+// At the end of the file: cl numbers the guards of static locals in file order, and an earlier place would rename the one
+// in 0x0101d130.
+inline f32 ToRadians(f32 degrees) { return degrees * 0.017453292f; }
+
+// How far the camera looks down at the solar system, for a distance to it.
+// @ 0x010175b0
+f32 __stdcall FUN_010175b0(int context, float distance)
+{
+    const Table* points;
+    if (context == 1) {
+        const float nearest = gSolarMinZoomDistance;
+        const float farthest = gSolarMaxZoomDistance;
+        if (!((::Obj48*)MOPS(SP::GetActiveStarID()))->CanHavePlanets()) {
+            const float t = SseClamp((distance - nearest) / (farthest - nearest), 0.0f, 1.0f);
+            static float minPhi = ToRadians(5.0f);
+            static float maxPhi = ToRadians(50.0f);
+            return (maxPhi - minPhi) * t + minPhi;
+        }
+        points = &g16dda14;
+    } else {
+        points = &g16dda28;
+    }
+    const Table& curve = *points;
+    const int count = (int)(curve.end - curve.begin);
+    if (count > 0) {
+        const float first = curve.begin[0].key;
+        const float last = curve.begin[count - 1].key;
+        const float at = SseClamp(distance, first, last);
+        const TableEntry* before = 0;
+        const TableEntry* after = 0;
+        for (int i = 0; i < count; ++i) {
+            const TableEntry& point = curve.begin[i];
+            const float key = point.key;
+            const float y = point.value;
+            if (at > key) {
+                if (!before || key > before->key)
+                    before = &point;
+            } else if (key > at) {
+                if (!after || after->key > key)
+                    after = &point;
+            } else {
+                return y;
+            }
+        }
+        if (before && after)
+            return (at - before->key) / (after->key - before->key) * (after->value - before->value) + before->value;
+    }
+    return 0.0f;
 }
