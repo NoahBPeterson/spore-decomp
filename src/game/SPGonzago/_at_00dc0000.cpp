@@ -848,42 +848,45 @@ void FUN_00dc01c0(char* self)
     (*(void (__thiscall**)(char*, int))((char*)*(void**)(self + 0x508) + 0x50))(self + 0x508, 0);
 }
 
+// cSPVector3 with a user-written operator=, so cl builds and stores it through xmm registers.
+struct ShipVector3 : cSPVector3 {
+    ShipVector3() {}
+    ShipVector3(float a, float b, float c) : cSPVector3(a, b, c) {}
+    ShipVector3& operator=(const ShipVector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline ShipVector3 operator*(const ShipVector3& a, const float& s) { return ShipVector3(a.x * s, a.y * s, a.z * s); }
+struct AxisSum_dc0230 { float x, y, z; };
+inline ShipVector3 operator+(const ShipVector3& a, const ShipVector3& b) { AxisSum_dc0230 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return ShipVector3(r.x, r.y, r.z); }
+inline ShipVector3 operator-(const ShipVector3& a, const ShipVector3& b) { return ShipVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
+// The spatial object inside a ship, at +0x34.
+struct ISpatial_dc0230 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const ShipVector3& GetPosition();      // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual ShipVector3 GetDirection();            // +0x5c
+};
+
 // @ 0x00dc0230
 bool FUN_00dc0230(char* self)
 {
-    if (*(char*)(self + 0x74c) != 0 && *(char*)(*(int*)(self + 0x68c) + 0x74c) != 0) {
-        char* a = self + 0x34;
-        char* b = (char*)*(int*)(self + 0x68c) + 0x34;
-        float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        float ax = pa[0], ay = pa[1], az = pa[2];
-        float* pb = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)b + 0x2c))(b);
-        float x1 = pb[0] - ax * 2.0f;
-        float y1 = pb[1] - ay * 2.0f;
-        float z1 = pb[2] - az * 2.0f;
-        float* pa2 = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        Vec3 v;
-        v.x = pa2[0] + x1;
-        v.y = pa2[1] + y1;
-        v.z = pa2[2] + z1;
-        UfoData(self)->SetHeading((const cSPVector3*)(&v));
+    if (*(bool*)(self + 0x74c) && *(bool*)(*(char**)(self + 0x68c) + 0x74c)) {
+        ISpatial_dc0230* mine = (ISpatial_dc0230*)(self + 0x34);
+        ISpatial_dc0230* target = (ISpatial_dc0230*)(*(char**)(self + 0x68c) + 0x34);
+        ShipVector3 away = target->GetPosition() - mine->GetPosition() * 2.0f;
+        UfoData(self)->SetHeading(&(const cSPVector3&)(mine->GetPosition() + away));
         ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
-        *(byte*)(self + 0x624) = 1;
+        *(bool*)(self + 0x624) = true;
     }
-    if (*(char*)(*(int*)(self + 0x68c) + 0x74c) == 0) {
-        char* a = self + 0x34;
-        float loc[3];
-        float* pv = (float*)(*(void* (__thiscall**)(char*, float*))((char*)*(void**)a + 0x5c))(a, loc);
-        float x1 = pv[0] * 100.0f;
-        float y1 = pv[1] * 100.0f;
-        float z1 = pv[2] * 100.0f;
-        float* pa = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        Vec3 v;
-        v.x = pa[0] + x1;
-        v.y = pa[1] + y1;
-        v.z = pa[2] + z1;
-        UfoData(self)->SetHeading((const cSPVector3*)(&v));
+    if (!*(bool*)(*(char**)(self + 0x68c) + 0x74c)) {
+        ISpatial_dc0230* mine = (ISpatial_dc0230*)(self + 0x34);
+        UfoData(self)->SetHeading(&(const cSPVector3&)(mine->GetPosition() + mine->GetDirection() * 100.0f));
         ((UFO*)self)->func3daa0(((cSpaceShip_s00c3_7120*)*(void**)(self + 0x68c))->GetReach());
-        *(byte*)(self + 0x624) = 1;
+        *(bool*)(self + 0x624) = true;
     }
     return true;
 }
@@ -928,15 +931,6 @@ struct RefTargetPtr_dc0550 {
         return *this;
     }
 };
-// cSPVector3 with a user-written operator=, so cl builds and stores it through xmm registers.
-struct ShipVector3 : cSPVector3 {
-    ShipVector3() {}
-    ShipVector3(float a, float b, float c) : cSPVector3(a, b, c) {}
-    ShipVector3& operator=(const ShipVector3& o) { x = o.x; y = o.y; z = o.z; return *this; }
-};
-inline ShipVector3 operator*(const ShipVector3& a, float s) { return ShipVector3(a.x * s, a.y * s, a.z * s); }
-inline ShipVector3 operator+(const ShipVector3& a, const ShipVector3& b) { return ShipVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-
 // EA's RandomDoubleUniform(nLimit), written out here (the retail header lists it as dev only).
 inline double RandomDoubleBelow_dc0550(double limit)
 {
