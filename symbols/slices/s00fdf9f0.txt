@@ -1,5 +1,5 @@
 00fdf9f0 ?FUN_00fdf9f0@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  # FUN_00fdf9f0 migrated from s00fdf9f0 (verbatim, slice spelling)
-00fdfb10 ?FUN_00fdfb10@@YAPAXXZ  # FUN_00fdfb10 migrated from s00fdf9f0 (verbatim, slice spelling)
+00fdfb10 ?FUN_00fdfb10@cAppModeSpace_s00fd_f9f0@SP@@QAEPAXXZ  # FUN_00fdfb10 migrated from s00fdf9f0 (verbatim, slice spelling)
 00fdfbc0 SP::cAppModeSpace::HandleMessage(void)            ; 0x00fdfbc0  thiscall ret 0: the space-mode message dispatcher -- editor-terrain-sphere + NounManager() state gather, the mission-list walk, the rare-ambush feedback events and the "first barren/wild planet in empty system" SPG events
 00fe0160 ?FUN_00fe0160@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  # FUN_00fe0160 migrated from s00fdf9f0 (verbatim, slice spelling)
 ;         cDataVec +0x04 mpBegin / +0x08 mpEnd; cSpaceObj +0x120 embedded grid query (vtbl slot +0x2c); cPlayerInventory +0x34 embedded grid query (vtbl slot +0x2c)
