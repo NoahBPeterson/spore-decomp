@@ -100,7 +100,6 @@ struct cClassInfo {
     __declspec(noinline) cClassInfo& operator=(const cClassInfo& other);   // 0x00bab010
 };
 void* __cdecl SP_PropertyManager();                                 // 0x0067de30
-extern "C" void  __cdecl SetModelTypeKey(u32 key, void* value) throw(...);                   // 0x00bf4a60
 int*  __cdecl Property_GetInt(void* prop);                          // 0x0041e990
 void  __cdecl FUN_00c35310(void* self);                             // 0x00c35310
 u8    __cdecl FUN_00ba9d60(void* a, void* b);                       // 0x00ba9d60
@@ -128,6 +127,7 @@ public:
     void* mSetB;                // +0x228
 
     void ReadCameraConfig();    // 0x00baa930
+    struct Empire_s00c3_5310* GetWorldOwner(uint32_t id);
     void ShuffleEvents();       // 0x00baac30
     u8   MergeFeedback();       // 0x00baad00
 };
@@ -164,6 +164,11 @@ struct SerReaderVT {
 #include "SP/cTerrainEditor.h"
 #define STANDIN_CPLANET_00C707E0
 #include "SPGonzago/StandInCallees.h"
+#include "SP/EditorBaseHelpers.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Variant.h"
 template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t*, const wchar_t*);  // 0x00423650
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP {
@@ -227,6 +232,15 @@ struct UIWindowInterface;
 extern "C" void SPUIHelpers_SetWindowSPMaterial(UIWindowInterface*, int, int) throw(...);  // 0x00808ad0
 struct RBNode;
 int FUN_00bef920(int);  // 0x00bef920
+struct Obj440;
+struct Cfg440;
+struct KeyVec_s00ba_c830;
+struct Self440 {                            // the methods do not use `this`
+    __declspec(noinline) void FUN_00bad440(Obj440* pItem, Cfg440* pConfig);
+    void FUN_00bad080(Key* base, KeyVec_s00ba_c830* out);
+    void FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, bool flag, KeyVec_s00ba_c830* out);
+    void FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, int p5, KeyVec_s00ba_c830* out);
+};
 struct KeyVec_s00ba_c830 {                                         // eastl::vector<Key, sp_vector_allocator>
     Key* mBegin;                                        // +0x00
     Key* mEnd;                                          // +0x04
@@ -315,8 +329,14 @@ namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); } 
 struct Obj080 { virtual Key* GetKey(); };               // vtable +0x18 -> Key*
 struct RBTree { char pad[4]; void* mHead; void* mRoot; };// +0x04 header, +0x08 root
 RBTree* FUN_006b42e0();                                 // 0x6b42e0
-Key* FUN_00b8d8e0();                                    // 0xb8d8e0
-void FUN_00baa080(KeyVec_s00ba_c830* v);                           // 0xbaa080
+struct cVec3;
+struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };       // 0x00b8d8e0, SPGonzago/SmallFunctions.cpp; here it returns a Key*
+struct ItemKeys440 : KeyVec_s00ba_c830 {                // the same vector with its 8-byte allocator
+    uint32_t mAllocator[2];                             // +0x0c
+    ItemKeys440() { mBegin = 0; mEnd = 0; mCap = 0; }
+    bool empty() const { return mBegin == mEnd; }
+    __declspec(noalias) void swap(ItemKeys440& other);  // 0x00baa080
+};
 extern "C" int __cdecl FUN_00ba6ab0(int p);             // 0xba6ab0
 struct Obj440 {
     char pad0[0x28];
@@ -329,19 +349,19 @@ struct Obj440 {
 };
 struct Cfg440 {
     char    pad0c[0x0c];
-    uint8_t m0c;                                        // +0x0c
+    bool    m0c;                                        // +0x0c
     char    pad0d[3];
     int     m10;                                        // +0x10 bitmask / value
     int     m14;                                        // +0x14
     int     m18;                                        // +0x18
     int     m1c;                                        // +0x1c
-    KeyVec_s00ba_c830  m20;                                        // +0x20
-    KeyVec_s00ba_c830  m34;                                        // +0x34
+    ItemKeys440 m20;                                    // +0x20
+    ItemKeys440 m34;                                    // +0x34
 };
-static inline int ClampHi(int v, int hi) { return (v > hi) ? hi : v; }
-struct Self440 {                            // incoming ecx: unused `this` (thiscall)
-    __declspec(noinline) void FUN_00bad440(Obj440* param_1, Cfg440* param_2);
-};
+template <class T> static inline const T& LesserOf(const T& a, const T& b) { return b > a ? a : b; }
+template <class T> static inline const T& GreaterOf(const T& a, const T& b) { return b < a ? a : b; }
+template <class T> static inline const T& ClampOf(const T& value, const T& lo, const T& hi) { return GreaterOf(LesserOf(value, hi), lo); }
+static inline void SetMaskBit(int& mask, int bit) { mask |= bit; }
 // ---- items of slice s00bac830 end
 
 // ---- items of slice s00bad7a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -493,8 +513,8 @@ public:
     void Reset();                                           // 0x00bad810
     void Shutdown();                                        // 0x00bad8d0
     void LoadFromObject(void* pObject);                     // 0x00bad940
-    void UpdateVisibility(void* pStar, void* pPlanet, float fNear, float fFar,
-                          const Vector3* pOffset);          // 0x00badae0
+    void UpdateVisibility(void* pRecord, void* pStar, void* pOrbitObject, void* pStarRecord,
+                          void* pPlanet);                   // 0x00badae0
     void UpdateItem(void* pItem, void* pConfig);            // 0x00badd10
     void Cheat(void* pArguments);                           // 0x00bae130
 
@@ -1292,134 +1312,89 @@ V3_baa810* __cdecl FUN_00baa810(V3_baa810* first, V3_baa810* last, V3_baa810 piv
 }
 }}}}
 
+struct EntryIter {                                                    // rbtree iterator, SPCreatureAnim/SPCreatureAnimManager.cpp
+    RBNode* mpNode;
+    EntryIter(RBNode* pNode) : mpNode(pNode) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };         // 0x00e5c780
+struct Empire_s00c3_5310 { void SetHome(); };                         // 0x00c35310, SPGonzago/SmallFunctions.cpp
+struct Vec3_s00bf_4170;
+void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);   // 0x00bf4a60
+
+// The model key of every building and vehicle type of a civilization.
+struct ModelKeyMap_00baa930 : StarTree {
+    char                    mCompare[4];   // +0x00
+    eastl::rbtree_node_base mAnchor;       // +0x04
+    uint32_t                mnSize;        // +0x14
+    uint32_t                mAllocator;    // +0x18
+    ModelKeyMap_00baa930() {}
+    ~ModelKeyMap_00baa930() { ((WorldMapStorage*)this)->DoNukeSubtree(mAnchor.mpNodeParent); }
+    void Set(uint32_t modelType, const EA::ResourceMan::Key& key)
+    {
+        ((void (__thiscall*)(void*, uint32_t, const EA::ResourceMan::Key&))&SetModelTypeKey)(this, modelType, key);
+    }
+};
+
+// Reads an int property; the value stays as it was when the list does not have one.
+static __forceinline bool GetPropertyAsInstance(const SP::cPropertyList* pProps, uint32_t property, uint32_t& value)
+{
+    const EA::Variant* pVariant;
+    if (pProps && pProps->GetProperty(property, &pVariant) && pVariant->mTypeId == EA::Variant::kTypeInt32) {
+        value = *pVariant->GetInt();
+        return true;
+    }
+    return false;
+}
+
+__forceinline Empire_s00c3_5310* cSPUILayoutManager_s00ba_a930::GetWorldOwner(uint32_t id)
+{
+    if (id == 0xffffffff)
+        return 0;
+    RBNode* const pNode = ((EntryMap*)&mWorlds)->Find(id).mpNode;
+    if (pNode != (RBNode*)&mWorlds.mAnchor)
+        return (Empire_s00c3_5310*)pNode->second;
+    return 0;
+}
+
+// Gives the empire of the current world its default building and vehicle models.
 // @ 0x00baa930
 void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
 {
-    u8* p = (u8*)this;
-    void* mgr = SP_PropertyManager();
-    mgr = mgr;                             // PropertyManager() result kept for the vtbl call
-    (*(void(__thiscall*)(void*, u32, u32))((void**)*(void**)mgr)[0x2c / 4])(mgr, 0x280852f1u, 0x2ae0c7eu);
+    EA::AutoRefCount<SP::cPropertyList> pProps;
+    SP::PropertyManager()->GetPropertyList(0x280852f1, 0x2ae0c7e, pProps.AsPPTypeParam());
+    if (pProps.mpObject) {
+        ModelKeyMap_00baa930 models;
+        uint32_t instance = 0;
+        GetPropertyAsInstance(pProps.mpObject, 0x4ea8f1a, instance);
+        const EA::ResourceMan::Key cityHall(instance, 0x2399be55, 0x40636200);
+        models.Set(0x99e92f05, cityHall);
 
-    int   val = 0;
-    void* propMap = p;                     // no-op guard mirroring the original's local
-    propMap = propMap;
-    ((StarTree*)p)->StarTree::StarTree();                // build the local property map
+        GetPropertyAsInstance(pProps.mpObject, 0x65cce6d, instance);
+        const EA::ResourceMan::Key house(instance, 0x2399be55, 0x40636200);
+        models.Set(0x4e3f7777, house);
 
-    void* ctx = p;                         // this property-manager interface (reloaded)
-    int v1 = 0;
-    if (ctx != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx)[0x24 / 4])(ctx, &propMap, 0x4ea8f1au)) {
-            // value kind check: word at prop+0x12 == 9
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v1 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple1[3];
-    triple1[0] = (u32)v1;
-    triple1[1] = 0x2399be55u;
-    triple1[2] = 0x40636200u;
-    SetModelTypeKey(0x99e92f05u, triple1);
+        GetPropertyAsInstance(pProps.mpObject, 0x65cce70, instance);
+        const EA::ResourceMan::Key factory(instance, 0x2399be55, 0x40636200);
+        models.Set(0x47c10953, factory);
 
-    void* ctx2 = p;
-    int v2 = 0;
-    if (ctx2 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx2)[0x24 / 4])(ctx2, &propMap, 0x65cce6du)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v2 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple2[3];
-    triple2[0] = (u32)v2;
-    triple2[1] = 0x2399be55u;
-    triple2[2] = 0x40636200u;
-    SetModelTypeKey(0x4e3f7777u, triple2);
+        GetPropertyAsInstance(pProps.mpObject, 0x65cce73, instance);
+        const EA::ResourceMan::Key entertainment(instance, 0x2399be55, 0x40636200);
+        models.Set(0x72c49181, entertainment);
 
-    void* ctx3 = p;
-    int v3 = 0;
-    if (ctx3 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx3)[0x24 / 4])(ctx3, &propMap, 0x65cce70u)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v3 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple3[3];
-    triple3[0] = (u32)v3;
-    triple3[1] = 0x2399be55u;
-    triple3[2] = 0x40636200u;
-    SetModelTypeKey(0x47c10953u, triple3);
+        GetPropertyAsInstance(pProps.mpObject, 0x65cf1b6, instance);
+        const EA::ResourceMan::Key colonyLand(instance, 0x24682294, 0x40646200);
+        models.Set(0xbc1041e6, colonyLand);
 
-    void* ctx4 = p;
-    int v4 = 0;
-    if (ctx4 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx4)[0x24 / 4])(ctx4, &propMap, 0x65cce73u)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v4 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple4[3];
-    triple4[0] = (u32)v4;
-    triple4[1] = 0x2399be55u;
-    triple4[2] = 0x40636200u;
-    SetModelTypeKey(0x72c49181u, triple4);
+        GetPropertyAsInstance(pProps.mpObject, 0x65e3a82, instance);
+        const EA::ResourceMan::Key colonyAir(instance, 0x24682294, 0x40646200);
+        models.Set(0x2090a11b, colonyAir);
 
-    void* ctx5 = p;
-    int v5 = 0;
-    if (ctx5 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx5)[0x24 / 4])(ctx5, &propMap, 0x65cf1b6u)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v5 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple5[3];
-    triple5[0] = (u32)v5;
-    triple5[1] = 0x24682294u;
-    triple5[2] = 0x40646200u;
-    SetModelTypeKey(0xbc1041e6u, triple5);
+        GetPropertyAsInstance(pProps.mpObject, 0x65e3a85, instance);
+        const EA::ResourceMan::Key colonyWater(instance, 0x24682294, 0x40646200);
+        models.Set(0xc15695da, colonyWater);
 
-    void* ctx6 = p;
-    int v6 = 0;
-    if (ctx6 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx6)[0x24 / 4])(ctx6, &propMap, 0x65e3a82u)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v6 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple6[3];
-    triple6[0] = (u32)v6;
-    triple6[1] = 0x24682294u;
-    triple6[2] = 0x40646200u;
-    SetModelTypeKey(0x2090a11bu, triple6);
-
-    void* ctx7 = p;
-    int v7 = 0;
-    if (ctx7 != 0) {
-        if ((*(u8(__thiscall*)(void*, void**, u32))((void**)*(void**)ctx7)[0x24 / 4])(ctx7, &propMap, 0x65e3a85u)) {
-            if (*(u16*)((char*)propMap + 0x12) == 9) {
-                v7 = *Property_GetInt(propMap);
-            }
-        }
-    }
-    u32 triple7[3];
-    triple7[0] = (u32)v7;
-    triple7[1] = 0x24682294u;
-    triple7[2] = 0x40646200u;
-    SetModelTypeKey(0xc15695dau, triple7);
-
-    if (*(int*)((char*)p + 0x1d8) != -1) {
-        // eastl map find at this+0x150 with the key just read
-        RBNode* n = (RBNode*)((UnsignedVoidMap*)((char*)p + 0x150))->mAnchor.mpNodeLeft;
-        (void)n;
-    }
-    FUN_00c35310((char*)p + 0x68);
-    ((WorldMapStorage&)*p).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)p + 0x74));
-    if (ctx != 0) {
-        (*(void(__thiscall*)(void*))((void**)*(void**)ctx)[4 / 4])(ctx);
+        typedef void (Empire_s00c3_5310::*SetHomeModels)(const ModelKeyMap_00baa930&);
+        (GetWorldOwner(mFeedbackID)->*(SetHomeModels)&Empire_s00c3_5310::SetHome)(models);
     }
 }
 
@@ -2655,7 +2630,7 @@ void* Manager_s00ba_be70::FUN_00bac7d0()
 }
 
 // @ 0x00bac830
-void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, char flag, KeyVec_s00ba_c830* out)
+void Self440::FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount, int mode, bool flag, KeyVec_s00ba_c830* out)
 {
     out->clear();
     SpeciesManager* mgr = (SpeciesManager*)SP::PlantSpeciesManager();
@@ -2719,7 +2694,7 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount
 }
 
 // @ 0x00baccd0
-void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, int p5, KeyVec_s00ba_c830* out)
+void Self440::FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, int p5, KeyVec_s00ba_c830* out)
 {
     out->clear();
     SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
@@ -2778,7 +2753,7 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
 }
 
 // @ 0x00bad080
-void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
+void Self440::FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
 {
     PropMgr* pm = (PropMgr*)SP::PropertyManager();
     RefCount* local = 0;
@@ -2833,102 +2808,62 @@ void __stdcall FUN_00bad080(Key* base, KeyVec_s00ba_c830* out)
     if (ml.mBegin && ((int*)ml.mBegin)[-1] != 0) operator delete[](ml.mBegin);
 }
 
+// Chooses the animals and plants of a planet from its tech level (1 to 3) and the optional settings of the caller.
 // @ 0x00bad440
 void Self440::FUN_00bad440(Obj440* pItem, Cfg440* pConfig)
 {
-    int m28 = pItem->m28;
-    int mode;
-    if (m28 == 3) mode = 1;
-    else if (m28 == 4) mode = 2;
-    else if (m28 == 5) mode = 3;
-    else return;
+    int level;
+    switch (pItem->m28) {
+    case 3: level = 1; break;
+    case 4: level = 2; break;
+    case 5: level = 3; break;
+    default: return;
+    }
 
     if (pConfig) {
-        if (mode < 3) pConfig->m10 &= 0xfffffff7;
-        if (mode < 2) pConfig->m10 &= 0xfffffffb;
-        if (mode < 1) pConfig->m10 &= 0xfffffffd;
-        if (mode > 1) pConfig->m10 &= 0xfffffffe;
-        if (mode > 2) pConfig->m10 &= 0xfffffffd;
+        if (level < 3) pConfig->m10 &= ~8;
+        if (level < 2) pConfig->m10 &= ~4;
+        if (level < 1) pConfig->m10 &= ~2;
+        if (level > 1) pConfig->m10 &= ~1;
+        if (level > 2) pConfig->m10 &= ~2;
         if (pConfig->m10 == 0) {
-            if (mode == 1) pConfig->m10 |= 1;
-            else if (mode == 2) pConfig->m10 |= 2;
-            else if (mode == 3) pConfig->m10 |= 4;
+            switch (level) {
+            case 1: SetMaskBit(pConfig->m10, 1); break;
+            case 2: SetMaskBit(pConfig->m10, 2); break;
+            case 3: SetMaskBit(pConfig->m10, 4); break;
+            }
         }
     }
 
-    KeyVec_s00ba_c830 vout = { 0, 0, 0 };
-    if (!pConfig || pConfig->m20.mBegin == pConfig->m20.mEnd) {
-        Key base = *FUN_00b8d8e0();
-        Key tmp = base;
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        RefCount* ref = 0;
-        bool ok = pm->Lookup(base.mInstance, base.mGroup, &ref);
-        if (!ok) {
-            tmp.mGroup = 0x4184a100;
-            if (ref) { RefCount* r = ref; ref = 0; r->Release(); }
-            ok = pm->Lookup(base.mInstance, 0x4184a100, &ref);
-            if (!ok) tmp.mGroup = 0x4184ac00;
-        }
-        FUN_00bad080(&tmp, &vout);
-        if (ref) ref->Release();
+    ItemKeys440 animals;
+    if (pConfig && !pConfig->m20.empty()) {
+        animals.swap(pConfig->m20);
     } else {
-        FUN_00baa080(&pConfig->m20);
-    }
-
-    int flagVar;
-    int nAltCount;
-    int nTier;
-    int roll = 6;
-    bool haveRoll = false;
-
-    if (pConfig == 0) {
-        flagVar = 0;
-        nAltCount = (mode == 0) ? 0 : mode - 1;
-    } else {
-        flagVar = pConfig->m0c;
-        if (flagVar != 0) {
-            nTier = 3;
-            nAltCount = mode;
-            haveRoll = true;
-        } else {
-            nAltCount = FUN_00ba6ab0((int)&pConfig->m10);
+        Key key = *(const Key*)((cModelObj_s00b8_d8e0*)pItem)->GetPos();
+        const uint32_t instance = key.mInstance;
+        const uint32_t group = key.mGroup;
+        SP::cIPropertyManager* const pManager = SP::PropertyManager();
+        EA::AutoRefCount<SP::cPropertyList> pProps;
+        if (!pManager->GetPropertyList(instance, group, pProps.AsPPTypeParam())) {
+            key.mGroup = 0x4184a100;
+            if (!pManager->GetPropertyList(instance, 0x4184a100, pProps.AsPPTypeParam()))
+                key.mGroup = 0x4184ac00;
         }
+        FUN_00bad080(&key, &animals);
     }
 
-    if (!haveRoll) {
-        roll = (int)Rnd(6) + 1;
-        if (pConfig == 0) nTier = (2 < roll) ? 3 : roll;
-        else nTier = FUN_00ba6ab0((int)&pConfig->m14);
-    }
+    const bool bFixed = pConfig ? pConfig->m0c : false;
+    const int altCount = bFixed ? level : pConfig ? FUN_00ba6ab0((int)&pConfig->m10) : level > 0 ? level - 1 : 0;
+    const int roll = bFixed ? 6 : Rnd(6) + 1;
+    const int tier = bFixed ? 3 : pConfig ? FUN_00ba6ab0((int)&pConfig->m14) : LesserOf(roll, 3);
+    FUN_00bac830(&animals, level, altCount, tier, bFixed, &pItem->mBc);
 
-    FUN_00bac830(&vout, mode, nAltCount, nTier, (char)flagVar, &pItem->mBc);
-
-    KeyVec_s00ba_c830 v2 = { 0, 0, 0 };
-    if (pConfig && pConfig->m34.mBegin != pConfig->m34.mEnd) FUN_00baa080(&pConfig->m34);
-
-    int iv9 = 0;
-    if (2 < nTier) {
-        if (flagVar == 0) {
-            if (pConfig == 0) {
-                int a = roll - 3;
-                int v = (1 < a) ? 2 : a;
-                if (v < 1) v = 0;
-                iv9 = v;
-            } else iv9 = FUN_00ba6ab0((int)&pConfig->m18);
-        } else iv9 = 2;
-    }
-
-    if (nTier < 3) nTier = 0;
-    else if (flagVar == 0) {
-        if (pConfig == 0) {
-            int c = roll - 5;
-            int v = ClampHi(c, 1);
-            if (v < 1) v = 0;
-            nTier = v;
-        } else nTier = FUN_00ba6ab0((int)&pConfig->m1c);
-    } else nTier = 1;
-
-    FUN_00baccd0(&v2, mode, nAltCount, iv9, nTier, &pItem->mD0);
+    ItemKeys440 plants;
+    if (pConfig && !pConfig->m34.empty())
+        plants.swap(pConfig->m34);
+    const int extra = tier < 3 ? 0 : bFixed ? 2 : pConfig ? FUN_00ba6ab0((int)&pConfig->m18) : ClampOf(roll - 3, 0, 2);
+    const int bonus = tier < 3 ? 0 : bFixed ? 1 : pConfig ? FUN_00ba6ab0((int)&pConfig->m1c) : ClampOf(roll - 5, 0, 1);
+    FUN_00baccd0(&plants, level, altCount, extra, bonus, &pItem->mD0);
 }
 
 struct R_s00bad7a0 {
@@ -3116,54 +3051,108 @@ void cStarManager::LoadFromObject(void* pObject)
     *(unsigned char*)((char*)(((int)(*(int*)((char*)(((int)AppModeSpace())) + 392)))) + 73) = (unsigned char)t1092;
 }
 
-// @ 0x00badae0
-void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, float fFar, const Vector3* pOffset)
+struct S_00c8b770 { int Get(); };                                        // 0x00c8b770, SPGonzago/SPLinkMissingB.cpp
+struct cStar_s0100_77e0 { float FUN_00c84d40(int zone); };               // 0x00c84d40, SPGonzago/SPSolarSystem.cpp
+struct CPlanet { void m(void* a); };                                     // 0x00c70f90, SPGonzago/SmallFunctions.cpp
+struct C_00801920 { int Get(); };                                        // 0x00801920, Spui/SPUICursorManager.cpp
+float __cdecl FUN_00c84c60(int type, int zone);                          // 0x00c84c60, SPGonzago/SPSolarSystem.cpp
+
+// The part of a planet record that holds its terraforming scores.
+struct PlanetScores_00badae0 {
+    enum { kTypeT0 = 2 };
+    char     pad00[0x28];
+    int      mType;                      // +0x28
+    uint32_t mFlags;                     // +0x2c
+    bool     mbFixedOrbit;               // +0x30
+    char     pad31[0x13];
+    Vector3  mOrbitPosition;             // +0x44
+    char     pad50[0x60];
+    float    mAtmosphereScore;           // +0xb0
+    float    mTemperatureScore;          // +0xb4
+    char     padB8[4];
+    KeyVec_s00ba_c830 mAnimals;          // +0xbc
+    char     padC8[8];
+    KeyVec_s00ba_c830 mPlants;           // +0xd0
+    char     padDc[0x15c - 0xdc];
+    cBoolVec m15c;                       // +0x15c
+    char     pad164[0x170 - 0x164];
+    cBoolVec m170;                       // +0x170
+    char     pad178[0x194 - 0x178];
+    int      m194;                       // +0x194
+
+    bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
+    __forceinline void SetTypeT0()
+    {
+        if (mType != kTypeT0) {
+            mType = kTypeT0;
+            m194 = 1;
+            mAnimals.clear();
+            mPlants.clear();
+            m15c.EraseAll();
+            m170.EraseAll();
+        }
+    }
+};
+struct OrbitObject_00badae0 { char pad00[0x44]; Vector3 mOrbitPosition; };
+
+// A score of a planet outside the habitable zone: rounded to halves, chosen at random while it is unset.
+static __forceinline float PickScore(float fScore)
 {
-    if ((mnFlags >> 2 & 1) == 0 && mnState != 2)
+    if (fScore < 0.0f)
+        return (int)Rnd(3) * 0.5f;
+    return SseRoundToInt(fScore * 2.0f) * 0.5f;
+}
+
+// Sets the temperature score from the planet's distance to its star's habitable zone; planets outside of it become T0.
+// @ 0x00badae0
+void cStarManager::UpdateVisibility(void* pRecord, void* pStar, void* pOrbitObject, void* pStarRecord, void* pPlanet)
+{
+    PlanetScores_00badae0* const pScores = (PlanetScores_00badae0*)pRecord;
+    if (!pScores->TestFlag(2) && pScores->mType != PlanetScores_00badae0::kTypeT0)
         return;
 
-    float fOuter;
-    float fInner;
-    if (pStar != nullptr && pPlanet != nullptr) {
-        void* pSystem = cStar_GetSolarSystem(pStar);
-        fOuter = cStar_GetOrbitRadius(pSystem, 1, 1);
-        fInner = cStar_GetOrbitRadius(pSystem, 2, 1);
-        SetVisible(pPlanet, 1);
-    } else if (pStar != nullptr && !mbLoaded) {
-        IGameObject* pObject = (IGameObject*)AddRefObject(pStar);
-        fOuter = cPlanet_GetOrbitRadius(pObject, 1, 1);
-        fInner = cPlanet_GetOrbitRadius(pObject, 2, 1);
-        float fLength = VectorLength((Vector3_s0040_a9c0 const*)(pOffset != nullptr ? pOffset : &mOffset));
-        if (fLength < fOuter) {
-            mbVisible = true;
-            if (mOffset.x > 0.0f)
-                mOffset.x = (float)Rnd(3) * gRandomScale;
-            else
-                mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
-        } else if (fLength > fInner) {
-            mbVisible = false;
-            if (mOffset.x > 0.0f)
-                mOffset.x = (float)(int32_t)(mOffset.x * gRandomScale2) * gRandomScale;
-            else
-                mOffset.x = (float)Rnd(3) * gRandomScale;
-        } else if (mnState != 2) {
-            return;
-        } else {
-            mbVisible = gRealOne;
-            if (mOffset.x > 0.0f)
-                mOffset.x = (float)Rnd(3) * gRandomScale;
-            else if (mOffset.x < 0.0f)
-                mOffset.x = 0.0f;
-            else
-                mOffset.x = gRealOne;
-        }
-        return;
+    float fInner, fOuter, fDistance;
+    if (pStarRecord && pPlanet) {
+        cStar_s0100_77e0* const pSystem = (cStar_s0100_77e0*)((S_00c8b770*)pStarRecord)->Get();
+        fInner = pSystem->FUN_00c84d40(1);
+        fOuter = pSystem->FUN_00c84d40(2);
+        fDistance = (((CPlanet*)pPlanet)->*(float (CPlanet::*)(int))&CPlanet::m)(1);
+    } else if (pStar && !pScores->mbFixedOrbit) {
+        const int starType = ((C_00801920*)pStar)->Get();
+        fInner = FUN_00c84c60(starType, 1);
+        fOuter = FUN_00c84c60(starType, 2);
+        if (pOrbitObject)
+            fDistance = VectorLength((Vector3_s0040_a9c0 const*)&((OrbitObject_00badae0*)pOrbitObject)->mOrbitPosition);
+        else
+            fDistance = VectorLength((Vector3_s0040_a9c0 const*)&pScores->mOrbitPosition);
     } else {
         return;
     }
 
-    if (fNear > fOuter) {
-        (void)fInner;
+    float fAtmosphere;
+    bool bOutside = true;
+    if (fDistance < fInner) {
+        pScores->mTemperatureScore = 1.0f;
+        fAtmosphere = PickScore(pScores->mAtmosphereScore);
+    } else if (fDistance > fOuter) {
+        pScores->mTemperatureScore = 0.0f;
+        fAtmosphere = PickScore(pScores->mAtmosphereScore);
+    } else {
+        if (pScores->mType != PlanetScores_00badae0::kTypeT0)
+            return;
+        pScores->mTemperatureScore = 0.5f;
+        if (pScores->mAtmosphereScore < 0.0f)
+            fAtmosphere = (float)(int)Rnd(2);
+        else if (pScores->mAtmosphereScore < 0.5f)
+            fAtmosphere = 0.0f;
+        else
+            fAtmosphere = 1.0f;
+        pScores->mAtmosphereScore = fAtmosphere;
+        bOutside = false;
+    }
+    if (bOutside) {
+        pScores->mAtmosphereScore = fAtmosphere;
+        pScores->SetTypeT0();
     }
 }
 

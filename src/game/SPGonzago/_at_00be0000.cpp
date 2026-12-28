@@ -28,6 +28,10 @@ extern "C" char g_1567e48[];
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cIModelWorld.h"
+#include "EA/ResourceMan/Key.h"
+#include "eastl/map.h"
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
 #include "SP/cRelationshipManager.h"
@@ -348,7 +352,6 @@ struct S {
   void* FUN_00bed1c0(void* p);                                // 0x00bed1c0  "City Wall" assign
   void  FUN_00bed200(void* pos, unsigned n, void* val);       // 0x00bed200 vector<0xc>::insert
   void  FillPoints(void* p);                                // 0x00bed3c0 Zone::FillPoints
-  void  FUN_00bed460();                                       // 0x00bed460 ScriptSetSeedOverride
 };
 struct Fill145 { };  // 0x00473500
 // ---- items of slice s00bec890 end
@@ -1649,19 +1652,161 @@ void S::FillPoints(void* p)
   ((::D_00473500*)p)->FUN_00473500((int)((char*)this + 0x198));
 }
 
-// @ 0x00bed460
-void S::FUN_00bed460()
+extern "C" void* gSimSingleton_167a60c;                                // 0x167a60c SimSingleton
+namespace Ns00ae4fd0 { struct SimSingleton_s00ae4fd0 { char pad[0xc8]; SimSingleton_s00ae4fd0(); }; }  // 0x00ae5c30
+struct FreeCtx { void FreeNodes(void*); };          // 0x004e8a30, defined in SPBake/SPEditorStats.cpp
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode*);                   // 0x00921580
+struct Key_s0107_1a00;
+struct true_type {};
+struct PairIB_s0042_90c0 { void* first; bool second; PairIB_s0042_90c0() {} };
+struct KeySet { PairIB_s0042_90c0 DoInsertValue(const Key_s0107_1a00& value, true_type); };             // 0x004290c0
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };  // 0x004e3e10
+struct Vec3Vec { __declspec(noalias) void reserve(uint32_t n); };                                       // 0x0041e4d0
+unsigned int __cdecl GetClassId(int a, int b);      // 0x00bebc90
+int __cdecl FUN_00bef920(int type);                 // 0x00bef920
+
+namespace SP {
+// eastl::set<Key> and eastl::vector<Key> with the members retail expands inline here.
+struct WallModelNode : eastl::rbtree_node_base { EA::ResourceMan::Key mValue; };
+struct WallModelSet {
+    char                    mCompare;                // 0x00
+    eastl::rbtree_node_base mAnchor;                 // 0x04
+    uint32_t                mnSize;                  // 0x14
+    eastl::allocator        mAllocator;              // 0x18
+    WallModelSet() : mAnchor() { reset(); }
+    ~WallModelSet() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeSubtree(eastl::rbtree_node_base* node)
+    {
+        while (node) {
+            ((FreeCtx*)this)->FreeNodes(node->mpNodeRight);
+            eastl::rbtree_node_base* const left = node->mpNodeLeft;
+            ::operator delete[](node);
+            node = left;
+        }
+    }
+    void insert(const EA::ResourceMan::Key& key) { ((::KeySet*)this)->DoInsertValue((const Key_s0107_1a00&)key, true_type()); }
+};
+struct WallModelList {
+    EA::ResourceMan::Key* mpBegin;                   // 0x00
+    EA::ResourceMan::Key* mpEnd;                     // 0x04
+    EA::ResourceMan::Key* mpCapacity;                // 0x08
+    uint32_t              mAllocator[2];             // 0x0c
+    WallModelList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~WallModelList()
+    {
+        if (mpBegin && ((const uint32_t*)mpBegin)[-1])
+            ::operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void reserve(uint32_t n) { ((Vec3Vec*)this)->reserve(n); }
+    void push_back(const EA::ResourceMan::Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) EA::ResourceMan::Key(key);
+        else
+            ((::KeyVector*)this)->DoInsertValue(mpEnd, key);
+    }
+};
+
+// One city the simulator keeps wall models for.
+struct WallModelEntry {
+    char pad00[0x25];
+    bool mbUpgraded;                                 // 0x25
+    char pad26[2];
+    int  mCityType;                                  // 0x28
+    char pad2c[5];
+    bool mbAlternate;                                // 0x31
+    char pad32[2];
+    int  mCultureType;                               // 0x34
+    char pad38[0x2c];
+};
+struct WallModelEntries {
+    WallModelEntry* mpBegin;
+    WallModelEntry* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const WallModelEntry& operator[](int i) const { return mpBegin[i]; }
+};
+inline const WallModelEntries& GetWallModelEntries()
 {
-  // 1208-byte jumptable script interpreter. The SimSingleton bootstrap below is
-  // the observable prologue; the parse/execute loop is dispatched through the
-  // original implementation to keep behaviour identical.
-  void* base = *(void**)0x0167a60c;
-  if (base == 0) {
-    void* p = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-    if (p != 0) FUN_00ae5c30(p);
-    *(void**)0x0167a60c = p;
-  }
+    if (!gSimSingleton_167a60c) {
+        void* const memory = operator new[](sizeof(Ns00ae4fd0::SimSingleton_s00ae4fd0), "Simulator/SimSingleton", 0, 0, 0, 0);
+        gSimSingleton_167a60c = memory ? new (memory) Ns00ae4fd0::SimSingleton_s00ae4fd0 : 0;
+    }
+    return *(const WallModelEntries*)((char*)gSimSingleton_167a60c + 0x14);
 }
+}  // namespace SP
+
+// Collects the wall, gate and turret models of every city and asks the model world to load them ahead of time.
+// @ 0x00bed460
+namespace SP {
+void PreloadCityWallModels()
+{
+    using EA::ResourceMan::Key;
+    const WallModelEntries& entries = GetWallModelEntries();
+    const int count = entries.size();
+    WallModelSet models;
+    for (int i = 0; i < count; i++) {
+        const WallModelEntry& entry = entries[i];
+        const int type = FUN_00bef920(entry.mCityType);
+        const uint32_t classID = GetClassId(type, entry.mCultureType);
+        int level;
+        if (entry.mbUpgraded)
+            level = entry.mbAlternate ? 2 : 0;
+        else
+            level = entry.mbAlternate ? 3 : 1;
+
+        EA::AutoRefCount<cPropertyList> props;
+        if (PropertyManager()->GetPropertyList(classID, 0x2e4b4cc, props.AsPPTypeParam())) {
+            Key wall;
+            Key part;
+            switch (level) {
+            case 0: GetPropertyAsKey_006a1250(props.mpObject, 0x44449ba, &wall); break;
+            case 1: GetPropertyAsKey_006a1250(props.mpObject, 0x44449bb, &wall); break;
+            case 2: GetPropertyAsKey_006a1250(props.mpObject, 0x44449bc, &wall); break;
+            case 3: GetPropertyAsKey_006a1250(props.mpObject, 0x44449bd, &wall); break;
+            }
+            wall.mGroup = 0x40828100;
+            models.insert(wall);
+            if (level == 2) {
+                GetPropertyAsKey_006a1250(props.mpObject, 0x653e65e, &part);
+                part.mGroup = 0x40828100;
+                models.insert(part);
+            } else if (level == 3) {
+                GetPropertyAsKey_006a1250(props.mpObject, 0x653e66a, &part);
+                part.mGroup = 0x40828100;
+                models.insert(part);
+            }
+            GetPropertyAsKey_006a1250(props.mpObject, 0x44449be, &part);
+            models.insert(part);
+            GetPropertyAsKey_006a1250(props.mpObject, 0x4d83d74, &part);
+            models.insert(part);
+            GetPropertyAsKey_006a1250(props.mpObject, 0x44449bf, &part);
+            models.insert(part);
+        }
+    }
+
+    WallModelList keys;
+    keys.reserve(models.mnSize);
+    for (eastl::rbtree_node_base* node = models.mAnchor.mpNodeLeft; node != &models.mAnchor;
+         node = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)node)) {
+        const Key key = ((WallModelNode*)node)->mValue;
+        keys.push_back(key);
+    }
+    cPropertyList_s00be_d920 list;
+    Variant value(0x20, 0x98, keys.mpBegin, sizeof(Key), keys.size());
+    ((cPropertyList*)&list)->cPropertyList::SetProperty(0x49b48ee, *(const EA::Variant*)&value);
+    GonzagoModelWorld()->PreloadModels((cPropertyList*)&list, 2);
+}
+}  // namespace SP
 
 // @ 0x00bed920
 namespace SP {
@@ -2189,7 +2334,7 @@ void* Object::Cast(int type)
 }
 
 // @ 0x00bef920
-int __cdecl FUN_00bef920(int type)
+__declspec(noinline) int __cdecl FUN_00bef920(int type)
 {
     switch (type) {
     case 0:

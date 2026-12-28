@@ -700,7 +700,8 @@ struct cCurveParams {         // 20 bytes, copied from a static default
     void* mpC;
 };
 extern cCurveParams g_WaterCurveParams;               // 0x1565b2c ("water", ...)
-float __cdecl FUN_00b836b0(unsigned int, unsigned int);   // curve callback stored into the params
+struct PackedTerrainCell;
+float __cdecl FUN_00b836b0(PackedTerrainCell, PackedTerrainCell);   // curve callback stored into the params
 struct cCurveBuilder {
     void Build(const cCurveParams& params, const Vector3& a, const Vector3& b,
                CurveVector& out, float t0, float t1);  // 0xac6960

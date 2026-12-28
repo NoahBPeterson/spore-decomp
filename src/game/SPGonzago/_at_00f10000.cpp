@@ -8690,7 +8690,11 @@ __declspec(noinline) int __thiscall cScenarioPlayProgressBar_s00f1_9840::ByIndex
     return result;
 }
 
-struct Vec3_s00f1_9940 { float x, y, z; };
+struct Vec3_s00f1_9940 {
+    float x, y, z;
+    Vec3_s00f1_9940() {}
+    Vec3_s00f1_9940(const Vec3_s00f1_9940& o) { x = o.x; y = o.y; z = o.z; }
+};
 struct EffectPlayer_s00f1_9940 {
     P16 P4 P2 P1
     virtual void PlayAt(unsigned int effect, const Vec3_s00f1_9940* pos, const Vec3_s00f1_9940* dir,
@@ -9635,47 +9639,66 @@ int __cdecl FUN_00f1ad00(int param)
     return result;
 }
 
+struct GoalSpatialObject {
+    virtual void S00(); virtual void S04(); virtual void S08(); virtual void S0c();
+    virtual void S10(); virtual void S14(); virtual void S18(); virtual void S1c();
+    virtual void S20(); virtual void S24(); virtual void S28();
+    virtual const Vec3_s00f1_9940& GetPosition();           // +0x2c
+    virtual void S30(); virtual void S34(); virtual void S38(); virtual void S3c();
+    virtual void S40(); virtual void S44(); virtual void S48(); virtual void S4c();
+    virtual void S50(); virtual void S54(); virtual void S58(); virtual void S5c();
+    virtual void S60(); virtual void S64(); virtual void S68(); virtual void S6c();
+    virtual void S70();
+    virtual float GetScale();                               // +0x74
+};
+static inline GoalSpatialObject* GetAvatarSpatialObject()
+{
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    return avatar ? (GoalSpatialObject*)(avatar + 0xc0) : 0;
+}
+
+// Counts one more step of a goal: `a` is who made it (the avatar when there is none), `b` its target.
 // @ 0x00f1ae10
 __declspec(noinline) void PB_s00f1_ae10::Add(PBEl* e, void* a, void* b)
 {
-    if (state != 3) return;
-    if (e->disabled) return;
-    if (!a) {
-        Ctr* av = ((Ctr*)(SP::NounManager())->GetAvatar());
-        a = av ? (void*)((char*)av + 0xc0) : 0;
-    }
-    Vec3 pa = *Pos(a);
-    float ta = Scalar(a);
-    Vec3 pb;
-    float tb;
-    if (b) {
-        pb = *Pos(b);
-        tb = Scalar(b);
+    if (state != 3 || e->disabled)
+        return;
+    GoalSpatialObject* source = (GoalSpatialObject*)a;
+    GoalSpatialObject* target = (GoalSpatialObject*)b;
+    if (!source)
+        source = GetAvatarSpatialObject();
+    const Vec3_s00f1_9940 sourcePos = source->GetPosition();
+    const float sourceScale = source->GetScale();
+    Vec3_s00f1_9940 targetPos;
+    float targetScale;
+    if (target) {
+        targetPos = target->GetPosition();
+        targetScale = target->GetScale();
     } else {
-        pb = gOriginPos;
-        tb = 0.0f;
+        targetPos = (const Vec3_s00f1_9940&)gOriginPos;
+        targetScale = 0.0f;
     }
+    const int needed = e->threshold;
     ++e->count;
-    int th = e->threshold;
-    if (e->type == 7 && e->flag34) {
-        void* o = SP::GameViewManager();
-        ((PFnSpawn)((void**)*(void**)o)[0x17])(o, 0x7b11813, &pa, &gOriginPos, -1, -1, ta);
-    }
-    if (e->count >= th) {
-        Setup(VP(pb.x, pb.y, pb.z, tb), VP(pa.x, pa.y, pa.z, ta), e);
+    if (e->type == 7 && e->flag34)
+        ((EffectPlayer_s00f1_9940*)SP::GameViewManager())->PlayAt(0x7b11813, &sourcePos,
+                (const Vec3_s00f1_9940*)&gOriginPos, -1, -1, sourceScale);
+    if (!(e->count < needed)) {
+        ((cScenarioPlayProgressBar_s00f1_9940*)this)->Setup((ProgressEntry_s00f1_9940*)e,
+                sourcePos, sourceScale, targetPos, targetScale);
         return;
     }
-    if (f_ec) return;
-    char* c = (char*)GlobalUIAs<GBlock>()->f6c;
-    void* card = *(void**)(c + 0x148);
-    if (card) {
-        ((cMissionPanel*)card)->FUN_00e16a70(0);
-        if (*(char*)((char*)card + 0x10) == 0)
-            FUN_00e13b50(card, 0, 0);
-        else
-            FUN_00e133b0(card, 0, 0);
+    if (!f_ec) {
+        cMissionCard_s00f1_9940* const card = ((GameGlobals_s00f1_9940*)gpGlobalUI)->mpMissionUI->mpCard;
+        if (card) {
+            card->SetHidden(false);
+            if (card->mHasCreature)
+                card->InitForCreature(false, 0);
+            else
+                card->ResizeToContent(false, 0);
+        }
+        ((GameGlobals_s00f1_9940*)gpGlobalUI)->mpMissionUI->Update();
     }
-    FUN_00f0e6c0(GlobalUIAs<GBlock>()->f6c);
 }
 
 extern "C" void __cdecl FUN_01186577(...);

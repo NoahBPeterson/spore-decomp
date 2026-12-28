@@ -26,6 +26,7 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "SP/cSPCreatureAnimal.h"
+#include "SP/cSpeciesProfile.h"
 #include "SP/cBehaviorTreeData.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/SPGonzagoSimulatorBase.h"
@@ -5003,7 +5004,8 @@ void SpaceObj::f38330(char bRefresh)
         }
     } else {
         cSPTransformOps transform;
-        transform.SetTranslation(mesh->GetPosition());
+        const ::s00f36450::Vector3_s00f36450* __restrict const position = &mesh->GetPosition();
+        transform.SetTranslation(*position);
         transform.SetRotation(((RotationFromQuaternion)&::SP::Matrix3FromQuaternion)(mesh->GetRotation()));
         transform.SetScale(height);
         if (node->mbFlat)
@@ -7789,13 +7791,29 @@ typedef void* (__thiscall *PF_Get1u)(void*, unsigned);
 typedef void* (__thiscall *PF_Get2ii)(void*, int, int);
 
 using ::s00f392b0::FUN_00f3a160;
-void FUN_00f3b710(int* v);
+struct PosseMember {
+    virtual int AddRef();                           // +0x00
+    virtual int Release();                          // +0x04
+    char mPad004[0xb20 - 4];
+    const ::SP::cSpeciesProfile* mpSpecies;         // +0xb20
+    bool IsSpecies(const ::EA::ResourceMan::Key& key) const {
+        const ::EA::ResourceMan::Key& own = mpSpecies->animatedCreatureKey;
+        return own.mInstance == key.mInstance && own.mType == key.mType && own.mGroup == key.mGroup;
+    }
+};
+struct PosseMembers {                               // the noun manager's list of posse animals
+    PosseMember** mpBegin;
+    PosseMember** mpEnd;
+};
+// Static in retail: its stack parameter is loaded at entry.
+static void FUN_00f3b710(const ::EA::ResourceMan::Key* species);   // 0x00f3b710, drops the posse member of a species
 __forceinline void FUN_00f21850(CardLayout* self, float* a, float* b, float* c, float* d, float* e) { ::FUN_00f21850((unsigned int*)self, a, b, c, d, e); }
 __forceinline void FUN_00eed0b0(CardLayout* self, float* a, float* b) { ::PropertyPairRead((const ::ResourceKey*)self, a, b); }
 float FUN_00eed280(CardLayout* self, int zero);
 } namespace SP { namespace Pollen { int GetAssetState(const ::EA::ResourceMan::Key&); }} namespace s00f3b0c0 { using ::SP::Pollen::GetAssetState;
 } struct ResourceKey; bool GetCreatorType(const ResourceKey*); namespace s00f3b0c0 { using ::GetCreatorType;
-} void *PosseSim_Instance(); namespace s00f3b0c0 { using ::PosseSim_Instance;
+} void *PosseSim_Instance(); class PosseSim { public: void RemovePosseMember(::SP::cSPCreatureAnimal*, bool, bool); };  // 0x00d53490
+namespace s00f3b0c0 { using ::PosseSim_Instance;
 struct CNounMgr {
     __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }    // 0x00b225d0
     int* GetItemID();               // 0x00b1f9c0
@@ -8032,35 +8050,32 @@ void CardLayout::FUN_00f3bce0(int idx, const SpeciesKey_s00f3b0c0& species) {
     cInner* inner = mpInner;
     if (idx >= 0 && idx < inner->mRows.size()) {
         if (mpAvatar != 0) {
-            FUN_00f3b710(&inner->mRows[idx].mSpecies.mInstance);
+            FUN_00f3b710((const ::EA::ResourceMan::Key*)&inner->mRows[idx].mSpecies);
             FUN_00f3b5e0(species, mpAvatar->mPosition, mpAvatar->mRadius);
         }
         mpInner->mRows[idx].mSpecies = species;
     }
 }
 
-// @ 0x00f3b710
 __forceinline int NounManager() { return (int)::SP::NounManager(); }
 
-__declspec(noinline) void FUN_00f3b710(int* key) {
-    if ((*(cGlobalUI**)&gpGlobalUI)->fcc == 1) return;
-    int* items = ((CNounMgr*)NounManager())->GetItemID();
-    int* begin = (int*)items[0];
-    int* end = (int*)items[1];
-    for (int* it = begin; it != end; ++it) {
-        int* p = (int*)*it;
-        if (p != 0) {
-            ((IRefObj*)p)->v00();
+// @ 0x00f3b710
+static __declspec(noinline) void FUN_00f3b710(const ::EA::ResourceMan::Key* species)
+{
+    if ((*(cGlobalUI**)&gpGlobalUI)->fcc != 1) {
+        const PosseMembers& members = *(const PosseMembers*)((CNounMgr*)NounManager())->GetItemID();
+        for (PosseMember *const *it = members.mpBegin, *const *end = members.mpEnd; it != end; ++it) {
+            PosseMember* const member = *it;
+            if (member)
+                member->AddRef();
+            if (member->IsSpecies(*species)) {
+                ((PosseSim*)PosseSim_Instance())->RemovePosseMember((::SP::cSPCreatureAnimal*)member, false, false);
+                ::SP::NounManager()->RemoveNoun((::SP::cGameData*)member);
+                member->Release();
+                return;
+            }
+            member->Release();
         }
-        int inner = p[0xb20 / 4];
-        int* v = (int*)(inner + 0x504);
-        if (v[0] == key[0] && v[1] == key[1] && v[2] == key[2]) {
-            PosseSim_Instance();
-            ((CNounMgr*)NounManager())->RemoveNoun(p);
-            ((IRefObj*)p)->v04();
-            return;
-        }
-        ((IRefObj*)p)->v04();
     }
 }
 
@@ -10378,7 +10393,7 @@ extern "C" {
     __forceinline cNounManager* __cdecl NounManager() { return (cNounManager*)::SP::NounManager(); }   // 0xb3d300
     void       __cdecl RemoveHandler(uint32_t id, uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // 0x571db0
     using ::s00f3b0c0::FUN_00f3b2f0;
-    extern "C++" __forceinline void FUN_00f3b710(const void* p) { ::s00f3b0c0::FUN_00f3b710((int*)p); }
+    extern "C++" __forceinline void FUN_00f3b710(const void* p) { ::s00f3b0c0::FUN_00f3b710((const ::EA::ResourceMan::Key*)p); }
     uint32_t   __cdecl FUN_00eece20(const void* p);                           // ResourceKeyToIcon
     __forceinline uint32_t FUN_00eecf10(const void* p) { return ::f_00eecf10(p); }
     void       __cdecl FUN_00eef570(void* r);
@@ -11208,7 +11223,7 @@ struct C;
 // convention and the number of stack arguments have to be right.
 // ---------------------------------------------------------------------------
 void* __stdcall FUN_00f3e8a0(int nounId);       // noun lookup by id (ret 4)
-void  __cdecl   FUN_00f3b710(void* e);          // per-entry reset
+__forceinline void FUN_00f3b710(void* e) { ::s00f3b0c0::FUN_00f3b710((const ::EA::ResourceMan::Key*)e); }
 __forceinline void* __stdcall NounManager() { return ::SP::NounManager(); }               // cGameNounManager* (0 args)
 __forceinline void* FUN_00efe5a0() { return ::FUN_00efe5a0(); }
 void  __cdecl   f_00eec2b0(void* a, void* b, int c, void* d, int e);

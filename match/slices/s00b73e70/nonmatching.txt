@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast)
-00b74130  476  obstacle serialiser: complete behaviour; equiv WEAK (400 valid, 6.2% cov, no mismatch); reconstructed field-for-field; cl's argument-spill scheduling makes our body ~117 bytes shorter (445 vs 562)
 00b74400  329  obstacle update/add path: complete behaviour; equiv WEAK (288 valid, 36.6% cov, no mismatch); FUN_00a887b0 now gets this=[self+0x54] and 0.0f; residue is register allocation across the long arithmetic prologue (392 vs 393)

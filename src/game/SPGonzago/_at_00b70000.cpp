@@ -60,6 +60,10 @@ extern "C" char g_13ebb38[];
 #include "SP/GonzagoAccessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/GameMode.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cTerrainMapSet.h"
+#include "cSPBoundingBox.h"
+#include "sse_helpers.h"
 #include "SP/cGameTimeManager.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cTerrainSphere;
@@ -4100,45 +4104,74 @@ void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
     }
 }
 
+namespace SP { cTerrainSphere* ActiveTerrainSphere(); }   // 0x00f48aa0
+
+inline cSPVector2 SP::cTerrainMapSet::GetHeightRange() { return *(const cSPVector2*)&mHeightRange; }
+
+static __forceinline void MakeBoxEmpty(cSPBoundingBox& box)
+{
+    box.mMin = cSPVector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    box.mMax = cSPVector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+}
+
+static __forceinline cSPVector3 BoxWidth(const cSPBoundingBox& box)
+{
+    return cSPVector3(box.mMax.x - box.mMin.x, box.mMax.y - box.mMin.y, box.mMax.z - box.mMin.z);
+}
+
+static __forceinline const float& LargerExtent(const float& a, const float& b) { return a > b ? a : b; }
+
+// Rounds up and returns the index of the highest set bit: the grid level whose cells have that size.
+static __forceinline int GridLevelForSize(float size)
+{
+    int cells = SseCeilToInt(size);
+    int bits = 0;
+    while (cells) {
+        cells >>= 1;
+        ++bits;
+    }
+    return bits - 1;
+}
+
+// Rebuilds the obstacle grid around the active planet, large enough for its highest terrain.
 // @ 0x00b74130
 void __fastcall FUN_00b74130(cObstacleManager* self)
 {
-    int* s1 = (int*)SP_GetActiveTerrainSphere();
-    if (s1 == 0) return;
-    int* s2 = (int*)(*(int*(__thiscall**)(int*))(*(int*)s1 + 0xc))(s1);
-    if (s2 == 0) return;
-    int* s3 = (int*)(*(int*(__thiscall**)(int*))(*(int*)s1 + 0xc))(s1);
-    float size = *(float*)((char*)s3 + 0x38) * *(float*)((char*)s3 + 0x54)
-               + *(float*)((char*)s3 + 0x34) + 50.0f;
+    if (!SP::ActiveTerrainSphere() || !SP::ActiveTerrainSphere()->GetMapSet())
+        return;
+    SP::cTerrainMapSet* maps = SP::ActiveTerrainSphere()->GetMapSet();
+    const cSPVector2& heightRange = maps->GetHeightRange();
+    const float radius = maps->mMaxHeight * heightRange.y + maps->mRadius + 50.0f;
 
-    float x0 = gBoxOrigin.x - size, x1 = gBoxOrigin.x + size;
-    float y0 = gBoxOrigin.y - size, y1 = gBoxOrigin.y + size;
-    float z0 = gBoxOrigin.z - size, z1 = gBoxOrigin.z + size;
+    cSPBoundingBox box;
+    MakeBoxEmpty(box);
+    box.mMin.x = gBoxOrigin.x - radius;
+    box.mMin.y = gBoxOrigin.y - radius;
+    box.mMin.z = gBoxOrigin.z - radius;
+    box.mMax.x = gBoxOrigin.x + radius;
+    box.mMax.y = gBoxOrigin.y + radius;
+    box.mMax.z = gBoxOrigin.z + radius;
 
-    float a0 = x1 - x0, a1 = y1 - y0, a2 = z1 - z0;
-    float* p = &a1;
-    if (a1 <= a0) p = &a0;
-    if (*p <= a2 && a2 != *p) p = &a2;
-    float fv = *p;
-
-    HierGrid* g = (HierGrid*)self->mpHierGrid;
-    if (g->mBegin != g->mEnd) ((SP::cHierGrid*)g)->Shutdown();
-
-    if (x0 <= x1) {
-        float t = fv * 2.0f;
-        float hi = t * 9.999999f;
-        float lo = t * 0.01f;
-        int i1 = (int)lo; if ((float)i1 < lo) i1++;
-        int b1 = 0; for (int v = i1; v != 0; v >>= 1) b1++;
-        int i2 = (int)hi; if ((float)i2 < hi) i2++;
-        int b2 = 0; for (int v = i2; v != 0; v >>= 1) b2++;
+    const cSPVector3 width = BoxWidth(box);
+    const float size = LargerExtent(width.z, LargerExtent(width.y, width.x));
+    SP::cHierGrid* const grid = self->mpHierGrid;
+    if (grid->mGrids.mpBegin != grid->mGrids.mpEnd)
+        grid->Shutdown();
+    if (!(box.mMin.x > box.mMax.x)) {
+        const float diameter = size * 2.0f;
+        const float largest = diameter * 9.999999f;
+        const float smallest = diameter * 0.01f;
+        const int smallestLevel = GridLevelForSize(smallest);
+        const int largestLevel = GridLevelForSize(largest);
         int minLevel = 0;
-        if (0 < b1 - 1) minLevel = b1 - 1;
+        if (smallestLevel > 0)
+            minLevel = smallestLevel;
         int maxLevel = 7;
-        if (b2 - 1 < 7) maxLevel = b2 - 1;
-        if (maxLevel < minLevel) maxLevel = minLevel;
-        Vec3f v; v.x = x0; v.y = y0; v.z = z0;
-        ((SP::cHierGrid*)g)->Init((*(cSPVector3 const*)&(v)), fv, minLevel, maxLevel);
+        if (largestLevel < 7)
+            maxLevel = largestLevel;
+        if (maxLevel < minLevel)
+            maxLevel = minLevel;
+        self->mpHierGrid->Init(box.mMin, size, minLevel, maxLevel);
     }
 }
 
@@ -9138,36 +9171,29 @@ int __stdcall FUN_00b7d4f0(int* p)
     return 0;
 }
 
+struct cPlanetImpostorManager { void FUN_00b7d580(void* pPlanet); };
+
+// Drops the two generated impostor property lists of a planet from the property manager.
 // @ 0x00b7d580
-void __stdcall FUN_00b7d580(int p)
+void cPlanetImpostorManager::FUN_00b7d580(void* pPlanet)
 {
-    int* a = (int*)FUN_00c713e0((void*)p);
-    if (*a == 0)
-        return;
-    int* b = (int*)FUN_00c713e0((void*)p);
-    if (*(int*)((char*)b + 8) == 0)
-        return;
-    int* e = (int*)FUN_00c713e0((void*)p);
-    int v1 = e[0];
-    unsigned fl = (unsigned)e[2];
-    IV_s00b7_cc60* pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    if (!((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, v1, (fl & 0xe0ff28ff) | 0x2800))
-        return;
-    pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    if (!((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, v1, (fl & 0xe7ff28ff) | 0x7002800))
-        return;
-    void* h1 = 0;
-    pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    ((void(__thiscall*)(IV_s00b7_cc60*, int, unsigned, void**))VT(pm, 0x2c))(pm, v1, (fl & 0xe0ff28ff) | 0x2800, &h1);
-    pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    ((void(__thiscall*)(IV_s00b7_cc60*, void*))VT(pm, 0x38))(pm, h1);
-    if (h1) ((void(__thiscall*)(void*))VT(h1, 4))(h1);
-    void* h2 = 0;
-    pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    ((void(__thiscall*)(IV_s00b7_cc60*, int, unsigned, void**))VT(pm, 0x2c))(pm, v1, (fl & 0xe7ff28ff) | 0x7002800, &h2);
-    pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    ((void(__thiscall*)(IV_s00b7_cc60*, void*))VT(pm, 0x38))(pm, h2);
-    if (h2) { ((void(__thiscall*)(void*))VT(h2, 4))(h2); ((void(__thiscall*)(void*))VT(h2, 4))(h2); }
+    if (((const ResourceKey5890*)FUN_00c713e0(pPlanet))->instance != 0 &&
+        ((const ResourceKey5890*)FUN_00c713e0(pPlanet))->group != 0) {
+        ResourceKey5890 first, second;
+        MakePropertyKeys(*(const ResourceKey5890*)FUN_00c713e0(pPlanet), &first, &second);
+        if (SP::PropertyManager()->HasPropertyList(first.instance, first.group) &&
+            SP::PropertyManager()->HasPropertyList(second.instance, second.group)) {
+            EA::AutoRefCount<SP::cPropertyList> firstList;
+            SP::PropertyManager()->GetPropertyList(first.instance, first.group, firstList.AsPPTypeParam());
+            SP::PropertyManager()->RemovePropertyList(firstList);
+            firstList = 0;
+
+            EA::AutoRefCount<SP::cPropertyList> secondList;
+            SP::PropertyManager()->GetPropertyList(second.instance, second.group, secondList.AsPPTypeParam());
+            SP::PropertyManager()->RemovePropertyList(secondList);
+            secondList = 0;
+        }
+    }
 }
 
 // @ 0x00b7d750

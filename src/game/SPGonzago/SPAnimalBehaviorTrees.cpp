@@ -7453,68 +7453,79 @@ extern "C" void __cdecl FUN_00aee0e0(void)
 }
 // ---- items of slice s00aee0e0 end
 
+struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };
+
+struct BehaviorTextChoices : eastl::VectorBase<cBehaviorRecordSlot*, eastl::allocator> {
+    BehaviorTextChoices() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~BehaviorTextChoices() {
+        if (mpBegin && ((unsigned*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void Add(cBehaviorRecordSlot* choice) {
+        if (mpEnd < mpCapacity) {
+            cBehaviorRecordSlot** dest = mpEnd++;
+            if (dest)
+                *dest = choice;
+        } else {
+            ((S96600*)this)->fn((unsigned*)mpEnd, (unsigned*)&choice);
+        }
+    }
+};
+
+static __forceinline bool AnyBit(const BehaviorTextMask& mask)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        if (mask.mBits[i])
+            return true;
+    return false;
+}
+static __forceinline BehaviorTextMask operator&(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] &= rhs[i];
+    return lhs;
+}
+static __forceinline BehaviorTextMask operator^(BehaviorTextMask lhs, const uint32_t* rhs)
+{
+    for (unsigned i = 0; i < 5; ++i)
+        lhs.mBits[i] ^= rhs[i];
+    return lhs;
+}
+
+// The behaviour category Select is called with: 6 in the civilisation game and without a context.
+static __forceinline int BehaviorCategory(const void* context)
+{
+    if (SP::GetCurrentGameMode() == SP::kCivMode || context == 0)
+        return 6;
+    return *(const int*)((const char*)context + 0x58);
+}
+
 // @ 0x00aee290
+// Picks one of the texts whose flags fit at random; with arg3 and arg4 given it selects the entry's data too.
 bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3, void* arg4, cString* outName, void* arg6)
 {
-    SubEntry* found[64];
-    SubEntry** foundEnd = found;
-
-    for (SubEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
-        uint hi[5];
-        hi[0] = mask[0] & e->mMaskHi[0];
-        hi[1] = mask[1] & e->mMaskHi[1];
-        hi[2] = mask[2] & e->mMaskHi[2];
-        hi[3] = mask[3] & e->mMaskHi[3];
-        hi[4] = mask[4] & e->mMaskHi[4];
-        bool reject = false;
-        for (int i = 0; i < 5; i++) {
-            if (hi[i] != 0) {
-                reject = true;
-                break;
-            }
-        }
-        if (reject)
-            continue;
-
-        uint lo[5];
-        lo[0] = e->mMaskLo[0] ^ (mask[0] & e->mMaskLo[0]);
-        lo[1] = e->mMaskLo[1] ^ (mask[1] & e->mMaskLo[1]);
-        lo[2] = e->mMaskLo[2] ^ (mask[2] & e->mMaskLo[2]);
-        lo[3] = e->mMaskLo[3] ^ (mask[3] & e->mMaskLo[3]);
-        lo[4] = e->mMaskLo[4] ^ (mask[4] & e->mMaskLo[4]);
-        for (int i = 0; i < 5; i++) {
-            if (lo[i] != 0) {
-                reject = true;
-                break;
-            }
-        }
-        if (reject)
-            continue;
-
-        if (foundEnd != found + 64)
-            *foundEnd++ = e;
+    const BehaviorTextMask& flags = *(const BehaviorTextMask*)mask;
+    BehaviorTextChoices found;
+    for (SubEntry* entry = entries->mpBegin; entry != entries->mpEnd; ++entry) {
+        if (!AnyBit(flags & entry->mMaskHi) && !AnyBit((flags & entry->mMaskLo) ^ entry->mMaskLo))
+            found.Add((cBehaviorRecordSlot*)entry);
     }
 
-    uint count = (foundEnd - found);
-    if (count == 0)
-        return false;
+    int count = found.mpEnd - found.mpBegin;
+    if (count > 0) {
+        const uint32_t index = SP::sMathRandom.RandomUint32Uniform(count);
+        const SubEntry* chosen = (const SubEntry*)found.mpBegin[index];
+        *outName = chosen->mName;
 
-    uint index = g_Random_s00ae_d700.RandomUint32Uniform(count);
-    SubEntry* chosen = found[index];
-    *outName = chosen->mName;
-
-    if (arg3 != 0 && arg4 != 0) {
-        int category;
-        if (SP::GetCurrentGameMode() == SP::kCivMode || arg6 == 0)
-            category = 6;
-        else
-            category = *(int*)((char*)arg6 + 0x58);
-
-        Select(chosen->mField44, category, arg3, arg4);
-        if (*(uint*)arg3 == 0)
-            Select(0x27f8b66a, category, arg3, arg4);
+        if (arg3 != 0 && arg4 != 0) {
+            const int category = BehaviorCategory(arg6);
+            Select(chosen->mField44, category, arg3, arg4);
+            if (*(uint*)arg3 == 0)
+                Select(0x27f8b66a, category, arg3, arg4);
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00aee4c0
@@ -7574,45 +7585,6 @@ void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVe
         if (flags->mpEnd < flags->mpCap)
             *flags->mpEnd++ = flag ? 1 : 0;
     }
-}
-
-struct S96600 { __declspec(noalias) void fn(unsigned int*, unsigned int*); };
-
-struct BehaviorTextChoices : eastl::VectorBase<cBehaviorRecordSlot*, eastl::allocator> {
-    BehaviorTextChoices() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~BehaviorTextChoices() {
-        if (mpBegin && ((unsigned*)mpBegin)[-1])
-            operator delete[](mpBegin);
-    }
-    void Add(cBehaviorRecordSlot* choice) {
-        if (mpEnd < mpCapacity) {
-            cBehaviorRecordSlot** dest = mpEnd++;
-            if (dest)
-                *dest = choice;
-        } else {
-            ((S96600*)this)->fn((unsigned*)mpEnd, (unsigned*)&choice);
-        }
-    }
-};
-
-static __forceinline bool AnyBit(const BehaviorTextMask& mask)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        if (mask.mBits[i])
-            return true;
-    return false;
-}
-static __forceinline BehaviorTextMask operator&(BehaviorTextMask lhs, const uint32_t* rhs)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        lhs.mBits[i] &= rhs[i];
-    return lhs;
-}
-static __forceinline BehaviorTextMask operator^(BehaviorTextMask lhs, const uint32_t* rhs)
-{
-    for (unsigned i = 0; i < 5; ++i)
-        lhs.mBits[i] ^= rhs[i];
-    return lhs;
 }
 
 // @ 0x00aee680
@@ -10488,32 +10460,52 @@ float HOLDING_CREATURE_Decide(void * pCreature, double a2, unsigned int a3, nSPB
 
 // @ 0x00d7db30
 namespace SP {
+static __forceinline float SquaredDistance(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+// The same sum, added up in the order y, z, x.
+static __forceinline float SquaredDistanceYZX(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    float sum = dy * dy;
+    sum += dz * dz;
+    sum += dx * dx;
+    return sum;
+}
+
+// 1 when the avatar and this creature both stand within touching distance of the creature's nearby animal.
 float __cdecl FUN_00d7db30(int* pCreature)
 {
-    cGameNounManager_s00d7_d370* pManager = ((cGameNounManager_s00d7_d370*)::SP::NounManager());
-    void* pAvatar = pManager->GetAvatar();
-    cCreatureBase_s00d7_d370* pTarget = (cCreatureBase_s00d7_d370*)(void*)::BuildingTarget((::cSPCreatureBase*)pAvatar);
-    if (!pTarget || pTarget->mbDead)
+    cCreatureBase_s00d7_d370* const pSelf = (cCreatureBase_s00d7_d370*)pCreature;
+    cCreatureBase_s00d7_d370* pAvatar = (cCreatureBase_s00d7_d370*)(void*)::BuildingTarget((::cSPCreatureBase*)::SP::NounManager()->GetAvatar());
+    if (!pAvatar || pAvatar->mbDead)
         return 0.0f;
 
-    ::cNearNoun* pOwner = ((cCreatureBase_s00d7_d370*)pCreature)->GetOwner();
-    cAnimalNoun* pBlock = pOwner->mpAnimal;
-    if (!pBlock)
+    cAnimalNoun* const* ppAnimal = &pSelf->GetOwner()->mpAnimal;
+    cAnimalNoun* pAnimal = *ppAnimal;
+    if (!pAnimal)
         return 0.0f;
-    int32_t kind = *(int32_t*)((char*)pTarget->mpLocomotive + 0x1d8);
+    const int32_t kind = *(int32_t*)((char*)pAvatar->mpLocomotive + 0x1d8);
     if (kind != 0x2d852f0 && kind != (int32_t)0xd23fe7cau)
         return 0.0f;
 
-    float radius = pBlock->mSpatial.v74();
-    Vector3* pSelf = pTarget->mLocation.v2c();
-    Vector3* pOther = pOwner->GetPosition();
-    float dx = pSelf->x - pOther->x;
-    float dy = pSelf->y - pOther->y;
-    float dz = pSelf->z - pOther->z;
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
-    radius = pTarget->mLocation.v74();
-    return (dx * dx + dy * dy + dz * dz < radius * radius) ? 1.0f : 0.0f;
+    ::cSpatialObject* const pSelfLocation = &pSelf->mLocation;
+    ::cSpatialObject* const pAnimalLocation = &pAnimal->mSpatial;
+    float range = pAnimalLocation->v74();
+    range += pSelfLocation->v74();
+    range *= range;
+    if (SquaredDistanceYZX(*pAvatar->mLocation.v2c(), *pAnimalLocation->v2c()) >= range)
+        return 0.0f;
+    if (SquaredDistance(*pSelfLocation->v2c(), *pAnimalLocation->v2c()) >= range)
+        return 0.0f;
+    return 1.0f;
 }
 }  // namespace SP
 

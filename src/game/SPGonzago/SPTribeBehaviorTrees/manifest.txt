@@ -248,3 +248,5 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db9380@SP@@YA_NPAVcSPCreatureCitizen_s00db_9380@1@HHHHPAUcHealActionState@1@@Z  00db9380  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_HEAL_OTHER_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00db_9380@1@HHHHPAUcHealActionState@1@HM@Z  00db9b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_ATTACK_BUILDINGS_Tick@@YA_NPAUcAttacker@nTribeAttack@@HHHHPAUcAttackState@2@HM@Z  00dbab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SWARM_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUSwarmMemory@@@Z  00d9d1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MatchesMoveOrder@@YA_NPAUMoveOrder@@PBUMoveBlock@@@Z  00db3e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

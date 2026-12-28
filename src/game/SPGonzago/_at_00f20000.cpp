@@ -772,18 +772,6 @@ extern "C" float        DAT_01485378;                  // 0x01485378  float cons
 extern "C" const float g_f1486110;                // 0x01486110  5.0f
 // These addresses are real C++ functions; the old stand-in names/spellings at the
 // same addresses are fixed through distinct-named helpers that name the real symbol.
-static inline unsigned call_sp_gamedata() {
-    return ((SP::cGameData_s00b1_81d0*)gpGlobalUI)->GetDefinition();
-}
-static inline SP::cGameNounManager* call_sp_nounmanager(void* = 0) {
-    return SP::NounManager();
-}
-static inline void call_removenoun(void* mgr, void* noun) {
-    ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun);
-}
-static inline int call_getfilecount(void* p) {
-    return (int)((SP::cCombatant*)p)->GetDamageState();
-}
 extern "C" unsigned int FUN_00f21e60(int* a);                  // 0x00f21e60
 extern "C" bool FUN_00f22070(int* a);                          // 0x00f22070
 static inline void* call_rbtreeincrement(void* n) {
@@ -796,14 +784,7 @@ static inline void call_rbtreeerase(void* a, void* b) {
     typedef void (__cdecl *P)(void*, void*);
     ((P)&eastl::RBTreeErase)(a, b);
 }
-extern "C" void         WordCtor_16c8318();
-extern "C" void         WordFind_16c8318(void* a, void* b);
 struct RBTreeCtorFn { void* Ctor(void* key); };     // 0x00cea030 ecx = tree
-static inline void* RBTreeIncrementPtr(void* node)
-{
-    RBTreeIncrement((RBNode*)node);
-    return 0;
-}
 struct DramaEventMultiMap {
 };
 struct cDramaEventInstance {
@@ -1077,8 +1058,14 @@ static __forceinline void FUN_00eed0b0(unsigned int a, void* b, void* c) throw()
 void FUN_00f24200(void);
 static __forceinline void sub_f24200() throw() { FUN_00f24200(); }
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
-extern "C" void __cdecl UninitCopyRefs_00829110();                                 // 0x00829110
-static __forceinline void FUN_00829110(void*** out, void** first, void** last, void** dest, int z) { ((void(__cdecl*)(void***, void**, void**, void**, int))&UninitCopyRefs_00829110)(out, first, last, dest, z); }
+struct RefIterator_00829110 {                       // eastl::generic_iterator of the copied pointers
+    void* mpNode;
+    explicit RefIterator_00829110(void* p) : mpNode(p) {}
+    void* base() const { return mpNode; }
+};
+struct RefCopyTag_00829110 { RefCopyTag_00829110() {} };
+extern "C" __declspec(noalias) RefIterator_00829110 __cdecl UninitCopyRefs_00829110(RefIterator_00829110 first, RefIterator_00829110 last, RefIterator_00829110 dest,
+                                                                RefCopyTag_00829110 tag);   // 0x00829110
 extern "C" int*   FUN_00f19200(int*);                                  // 0x00f19200
 extern "C" int*   FUN_00b18e00(int*);                                  // 0x00b18e00
 int __cdecl FUN_00f20c90(int, int);                                     // 0x00f20c90
@@ -1297,17 +1284,104 @@ static inline int FlagB58(int* noun)
     return (int)((*(unsigned int*)((char*)noun + 0xb58) >> 9) & 1);
 }
 
-// 0x00f24dc0: game-data vector snapshots
-struct GameDataList_s00f2_4dc0 {
-    void* mPad00; void** mpBegin; void** mpEnd; void* mPad0c; void* mAllocator;
+// 0x00f24dc0: counted copies of the noun manager's vectors
+struct GameplayObjectState {
+    int   mUnknown00;
+    int   mKind;                                    // +0x04  kGameplayObject...
+    char  mPad08[0x30 - 8];
+    bool  mbTicking;                                // +0x30
+    float mAge;                                     // +0x34
 };
-struct PtrVector_s00f2_4dc0 {
-    void** mpBegin; void** mpEnd; void** mpCap;
-    PtrVector_s00f2_4dc0* Reserve(unsigned n, void* allocator);   // 0x00b93c60
+struct GameplayNoun {
+    virtual int AddRef();
+    virtual int Release();
+    PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual bool GetIsDestroyed() const;            // +0x2c
 };
-struct GameDataMgr_s00f2_4dc0 {
-    GameDataList_s00f2_4dc0* GetGameDataVector(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e); // 0x00b21340
+struct GameplayPropPad { char mPad04[0x34 - 4]; };
+struct GameplayCreaturePad { char mPad04[0x130 - 4]; };
+struct GameplayProp : GameplayNoun, GameplayPropPad, GameplayObjectState {};          // noun 0x018c88e4
+struct GameplayCreature : GameplayNoun, GameplayCreaturePad, GameplayObjectState {};  // noun 0x03a2511e
+
+template <typename T> struct GameplayRef {
+    T* mpObject;
+    ~GameplayRef() { if (mpObject) mpObject->Release(); }
+    T* get() const { return mpObject; }
+    T* operator->() const { return mpObject; }
 };
+struct GameplayAllocator { const char* mpName; unsigned int mnFlags; };
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };   // 0x00b93c60, SPLinkMissingB.cpp
+
+template <typename T> struct GameplayVector {
+    GameplayRef<T>* mpBegin;
+    GameplayRef<T>* mpEnd;
+    GameplayRef<T>* mpCapacity;
+    GameplayAllocator mAllocator;
+    GameplayVector() {}
+    GameplayVector(GameplayRef<T>* p, unsigned int n, const GameplayAllocator& allocator)
+        : mpBegin(p), mpEnd(p), mpCapacity(p + n), mAllocator(allocator) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    GameplayRef<T>& operator[](int n) { return mpBegin[n]; }
+};
+template <typename T> struct GameplayStorage : GameplayVector<T> {
+    GameplayStorage() {}
+    GameplayStorage(GameplayRef<T>* p, unsigned int n, const GameplayAllocator& allocator) : GameplayVector<T>(p, n, allocator) {}
+    ~GameplayStorage() { if (this->mpBegin && ((int*)this->mpBegin)[-1]) operator delete[](this->mpBegin); }
+};
+// The storage constructor is out of line for the first noun type and inlined for the second.
+template <typename T> struct GameplayStorageCalled : GameplayStorage<T> {
+    GameplayStorageCalled(unsigned int n, const GameplayAllocator& allocator) { ((V_00b93c60*)this)->init(n, (int)&allocator); }
+};
+template <typename T> struct GameplayStorageInlined : GameplayStorage<T> {
+    static GameplayRef<T>* DoAllocate(unsigned int n)
+    {
+        if (n)
+            return (GameplayRef<T>*)operator new[](n * 4, "Simulator", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        return 0;
+    }
+    GameplayStorageInlined(unsigned int n, const GameplayAllocator& allocator) : GameplayStorage<T>(DoAllocate(n), n, allocator) {}
+};
+template <typename T> static inline GameplayRef<T>* CopyGameplayRefs(GameplayRef<T>* first, GameplayRef<T>* last, GameplayRef<T>* dest)
+{
+    const RefIterator_00829110 end(UninitCopyRefs_00829110(RefIterator_00829110(first), RefIterator_00829110(last), RefIterator_00829110(dest), RefCopyTag_00829110()));
+    return (GameplayRef<T>*)end.base();
+}
+template <typename T, typename Storage> struct GameplayList : Storage {
+    explicit GameplayList(const GameplayVector<T>& x) : Storage((unsigned int)x.size(), x.mAllocator)
+    {
+        this->mpEnd = CopyGameplayRefs(x.mpBegin, x.mpEnd, this->mpBegin);
+    }
+    ~GameplayList()
+    {
+        GameplayRef<T>* const last = this->mpEnd;
+        for (GameplayRef<T>* p = this->mpBegin; p < last; ++p)
+            p->~GameplayRef<T>();
+    }
+};
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();                                  // 0x00cd7d10
+extern "C" void FUN_00d3d440();                                                       // 0x00d3d440, adds a creature to a vector
+void __cdecl FUN_00c5fc70(struct Owner* pData, struct Src* pNoun);                    // 0x00c5fc70, adds a noun of type 0x018c88e4 to a vector
+namespace EA { namespace Trace { class ILogReporter; } }
+// The callbacks of a game data vector exist once per noun type; the linker kept one copy of each.
+template <typename T> void __cdecl ClearGameDataVector(SP::cGameNounManager::tGameDataVector* pData)          // 0x00d3d420
+{
+    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> cRefCountedVector;
+    cRefCountedVector& objects = (cRefCountedVector&)pData->mObjects;
+    objects.erase(objects.begin(), objects.end());
+}
+struct TypedGameplayNoun { PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) virtual unsigned int GetNounID(); };   // +0x20
+template <typename T> bool __cdecl IsGameDataOfType(SP::cGameData* pData, unsigned int nounID)                // 0x00b1e500
+{
+    return ((TypedGameplayNoun*)pData)->GetNounID() == nounID;
+}
+template <typename T> static inline const GameplayVector<T>& GetGameplayNouns(SP::cGameNounManager* nouns, void* pfnAdd, unsigned int nounID)
+{
+    return (const GameplayVector<T>&)nouns->GetGameDataVector(
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())&CreateGameDataVector, &ClearGameDataVector<T>,
+        (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))pfnAdd, &IsGameDataOfType<T>, nounID)->mObjects;
+}
 
 // @ 0x00f200c0
 float __cdecl FUN_00f200c0(uint32_t obj, int index)
@@ -3486,8 +3560,10 @@ struct DramaBuilding {
 };
 struct DramaAct {
     char pad[2];
-    bool active;
-    char rest[0x4e0 - 3];
+    bool active;                                    // +0x002
+    char mPad003[0x4a4 - 3];
+    int mRespawnDelay;                              // +0x4a4
+    char mPad4a8[0x4e0 - 0x4a8];
 };
 struct DramaEventData {
     char pad[0x70];
@@ -3550,132 +3626,139 @@ void FUN_00f24390(void)
     ((EventTreeHdr_s00f2_4390*)DAT_016c8318)->reset();
 }
 
+struct DramaActVector {
+    DramaAct* mpBegin;
+    DramaAct* mpEnd;
+    DramaAct& operator[](int n) { return mpBegin[n]; }
+};
+struct ScenarioClass {                              // the noun definition of a scenario object
+    char mPad00[0x70];
+    DramaActVector mActs;                           // +0x70
+};
+static inline ScenarioClass* GetScenarioClass(void* noun) { return (ScenarioClass*)((SP::cGameData_s00b1_81d0*)noun)->GetDefinition(); }
+static inline int GetCurrentAct() { return ((UIRoot2*)gpGlobalUI)->sub->fB8; }
+static inline DramaAct& GetActOf(void* noun)
+{
+    const int act = GetCurrentAct();
+    DramaActVector& acts = GetScenarioClass(noun)->mActs;
+    return acts[act];
+}
+
+struct GameplaySpawner {
+    virtual void* AddRef();
+    virtual cDramaEventInstance* GetNoun();         // +0x04
+    char  mPad04[0x24 - 4];
+    float mRespawnTimer;                            // +0x24
+    float mBlockTimer;                              // +0x28
+};
+struct SpawnedGate {
+    char mPad00[0x38];
+    int  mKind;                                     // +0x38  kGameplayObject...
+};
+struct EntryIter {                                  // rbtree iterator, passed by value
+    DramaPairNode* p;
+    EntryIter() {}
+    explicit EntryIter(DramaPairNode* q) : p(q) {}
+    EntryIter& operator++() { p = (DramaPairNode*)call_rbtreeincrement(p); return *this; }
+    bool operator!=(const EntryIter& o) const { return p != o.p; }
+    DramaPairNode* operator->() const { return p; }
+};
+struct EntryRange {
+    EntryIter first;
+    EntryIter second;
+    EntryRange() {}
+    EntryRange(const EntryRange& o) : first(o.first), second(o.second) {}
+};
+struct EntryMap { __declspec(noalias) EntryIter Find(const unsigned int& key); };   // 0x00e5c780, SPCreatureAnim/SPCreatureAnimManager.cpp
+
+struct RBTree { __declspec(noalias) void equal_range(RBNode** out, unsigned int* key); };   // 0x00d4b450, SPGonzago/SPDramaManager.cpp
+
+// The nouns that a spawner has made (the map holds counted pointers: the key is one for the time of the call).
+static __forceinline EntryRange GetSpawnedNouns(cDramaEventInstance* spawner)
+{
+    unsigned int key = (unsigned int)spawner;
+    if (spawner)
+        spawner->AddRef();
+    EntryRange range;
+    ((RBTree*)DAT_016c8318)->equal_range((RBNode**)&range, &key);
+    if (spawner)
+        spawner->Release();
+    return range;
+}
+static __forceinline EntryIter FindSpawnedNoun(cDramaEventInstance* spawner)
+{
+    const unsigned int key = (unsigned int)spawner;
+    if (spawner)
+        spawner->AddRef();
+    EntryIter it = ((EntryMap*)DAT_016c8318)->Find(key);
+    if (spawner)
+        spawner->Release();
+    return it;
+}
+static inline EntryIter SpawnedNounsEnd() { return EntryIter(((DramaPairTree*)DAT_016c8318)->end()); }
+
 // @ 0x00f243c0
 void FUN_00f243c0(int* ev, float dt)
 {
-    int* piVar7 = ev;
-    if (*(float*)((char*)ev + 0x28) > DAT_01485378)
-        *(float*)((char*)ev + 0x28) = *(float*)((char*)ev + 0x28) - dt;
+    GameplaySpawner* const spawner = (GameplaySpawner*)ev;
+    if (spawner->mBlockTimer > 0.0f)
+        spawner->mBlockTimer -= dt;
 
-    int local_10 = FUN_00f24060(ev);
-    int iVar4;
-    int iVar5;
-    int* piVar3;
-    int* piStack_c;
-    int* piStack_8;
-    int* piStack_4;
-    int localFlag1 = 0;      // [esp+0x24] byte flag
-    int localFlag2 = 0;      // [esp+0x0f] byte flag
-    int dec1 = 0;            // [esp+0x28] byte flag (uStack_14._3_1_)
-
-    piVar3 = (int*)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-    {
-        unsigned int key = (uint)piVar3;
-        if (piVar3 != 0)
-            ((void(__thiscall*)(void*))*(void**)*piVar3)(piVar3);
-        WordCtor_16c8318();
-        {
-            void** out = (void**)&piStack_8;
-            void* thisp = (void*)DAT_016c8318;
-            ((void(__thiscall*)(void*, void**, unsigned int*))*(void**)(0))(thisp, out, &key);
-        }
-        if (piVar3 != 0)
-            ((void(__thiscall*)(void*))*(void**)(*piVar3 + 4))(piVar3);
-    }
-
-    piStack_c = piStack_8;
-    if (piStack_8 != piStack_4) {
-        do {
-            piVar3 = (int*)piStack_c[5];
-            if (piVar3 != 0) {
-                iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x70704db);
-                if (iVar4 != 0 && call_getfilecount((int*)(iVar4 + 0x120)) == 2
-                    && *(char*)(*(int*)(*(int*)((char*)gpGlobalUI + 0x78) + 0xb8) * 0x4e0 + 2
-                                + *(int*)((char*)call_sp_gamedata() + 0x70)) == 0) {
-                    dec1 = 1;
-                }
-                iVar4 = (int)((cDramaEventInstance*)piVar3)->GetComponent(0x175cdc9);
-                if (iVar4 != 0 && *(int*)(iVar4 + 0x38) == kGameplayObjectOpenGate) {
-                    local_10 = local_10 - 1;
-                    localFlag2 = 1;
-                }
+    int aliveCount = FUN_00f24060(ev);
+    bool bBuildingDestroyed = false;
+    bool bGateOpened = false;
+    const EntryRange range = GetSpawnedNouns(spawner->GetNoun());
+    for (EntryIter it = range.first; it != range.second; ++it) {
+        cDramaEventInstance* const noun = it->target;
+        if (noun) {
+            DramaBuilding* building = (DramaBuilding*)noun->GetComponent(0x70704db);
+            if (building && building->combatant.GetDamageState() == 2 && !GetActOf(building).active) {
+                --aliveCount;
+                bBuildingDestroyed = true;
             }
-            piStack_c = (int*)RBTreeIncrementPtr(piStack_c);
-        } while (piStack_c != piStack_4);
+            SpawnedGate* gate = (SpawnedGate*)noun->GetComponent(0x175cdc9);
+            if (gate && gate->mKind == kGameplayObjectOpenGate) {
+                --aliveCount;
+                bGateOpened = true;
+            }
+        }
     }
-
-    if (local_10 >= 1)
+    if (aliveCount >= 1)
         return;
 
-    iVar4 = (int)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-    {
-        unsigned int gd = (uint)call_sp_gamedata();
-        float fVar1 = *(float*)((char*)piVar7 + 0x24);
-        iVar5 = *(int*)(*(int*)(*(int*)((char*)gpGlobalUI + 0x78) + 0xb8) * 0x4e0 + 0x4a4
-                        + *(int*)(gd + 0x70));
-        *(float*)((char*)piVar7 + 0x24) = fVar1 - dt;
-        (void)iVar4;
-        if (fVar1 - dt > 0.0f || *(float*)((char*)piVar7 + 0x28) > 0.0f)
-            return;
-
-        char cVar2 = FUN_00f22070(piVar7);
-        if (cVar2 != 0) {
-            *(float*)((char*)piVar7 + 0x24) = 0.25f;
+    ScenarioClass* const scenarioClass = GetScenarioClass(spawner->GetNoun());
+    const int delay = scenarioClass->mActs.mpBegin[GetCurrentAct()].mRespawnDelay;
+    spawner->mRespawnTimer -= dt;
+    if (spawner->mRespawnTimer <= 0.0f && spawner->mBlockTimer <= 0.0f) {
+        if (FUN_00f22070(ev)) {
+            spawner->mRespawnTimer = 0.25f;
             return;
         }
-        *(float*)((char*)piVar7 + 0x24) = (float)iVar5 + *(float*)((char*)piVar7 + 0x24);
-        *(float*)((char*)piVar7 + 0x28) = g_f1486110;
-        unsigned int uVar6 = (uint)FUN_00f21e60(piVar7);
-        uVar6 = (uint)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-        FUN_00f24190((int*)uVar6, (int*)0);
+        spawner->mRespawnTimer += delay;
+        spawner->mBlockTimer = 5.0f;
+        FUN_00f24190((int*)spawner->GetNoun(), (int*)FUN_00f21e60(ev));
 
-        if (localFlag1 != 0) {
-            piVar3 = (int*)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-            {
-                unsigned int key = (uint)piVar3;
-                if (piVar3 != 0)
-                    ((void(__thiscall*)(void*))*(void**)*piVar3)(piVar3);
-                WordFind_16c8318((void*)0, &key);
-                if (piVar3 != 0)
-                    ((void(__thiscall*)(void*))*(void**)(*piVar3 + 4))(piVar3);
-            }
-            piVar3 = piStack_c;
-            if (piStack_c != (int*)(DAT_016c8318 + 4)) {
-                do {
-                    int* piVar9 = (int*)piVar3[5];
-                    if (piVar9 != 0) {
-                        iVar4 = (int)((cDramaEventInstance*)piVar9)->GetComponent(0x70704db);
-                        if (iVar4 != 0 && call_getfilecount((int*)(iVar4 + 0x120)) == 2) {
-                            call_removenoun(call_sp_nounmanager(piVar9), piVar9);
-                            break;
-                        }
+        if (bBuildingDestroyed) {
+            for (EntryIter it = FindSpawnedNoun(spawner->GetNoun()); it != SpawnedNounsEnd(); ++it) {
+                cDramaEventInstance* const noun = it->target;
+                if (noun) {
+                    DramaBuilding* building = (DramaBuilding*)noun->GetComponent(0x70704db);
+                    if (building && building->combatant.GetDamageState() == 2) {
+                        SP::NounManager()->RemoveNoun((SP::cGameData*)noun);
+                        break;
                     }
-                    piVar3 = (int*)RBTreeIncrementPtr(piVar3);
-                } while (piVar3 != (int*)(DAT_016c8318 + 4));
+                }
             }
         }
-
-        if (dec1) {
-            piVar7 = (int*)((int(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-            {
-                unsigned int key = (uint)piVar7;
-                if (piVar7 != 0)
-                    ((void(__thiscall*)(void*))*(void**)*piVar7)(piVar7);
-                WordFind_16c8318((void*)0, &key);
-                if (piVar7 != 0)
-                    ((void(__thiscall*)(void*))*(void**)(*piVar7 + 4))(piVar7);
-            }
-            piVar7 = piStack_c;
-            if (piStack_c != (int*)(DAT_016c8318 + 4)) {
-                while (1) {
-                    int* p3 = (int*)piVar7[5];
-                    if (p3 == 0)
+        if (bGateOpened) {
+            for (EntryIter it = FindSpawnedNoun(spawner->GetNoun()); it != SpawnedNounsEnd(); ++it) {
+                cDramaEventInstance* const noun = it->target;
+                if (noun) {
+                    SpawnedGate* gate = (SpawnedGate*)noun->GetComponent(0x175cdc9);
+                    if (gate && gate->mKind == kGameplayObjectOpenGate) {
+                        SP::NounManager()->RemoveNoun((SP::cGameData*)noun);
                         break;
-                    int v = (int)((cDramaEventInstance*)p3)->GetComponent(0x175cdc9);
-                    if (v == 0 || *(int*)(v + 0x38) != 0xe)
-                        break;
-                    call_removenoun(call_sp_nounmanager(p3), p3);
-                    break;
+                    }
                 }
             }
         }
@@ -3955,59 +4038,38 @@ void fn24d90()
   }
 }
 
+static inline void TickGameplayObject(GameplayObjectState* object, float dt)
+{
+    switch (object->mKind) {
+    case kGameplayObjectMine:
+        ((void (__cdecl*)(GameplayObjectState*, float))&FUN_00f20ef0)(object, dt);
+        break;
+    case kGameplayObjectSpawner:
+        FUN_00f243c0((int*)object, dt);
+        break;
+    case kGameplayObjectGrenade:
+        if (object->mbTicking)
+            object->mAge += dt;
+        break;
+    }
+}
+
 // @ 0x00f24dc0
 void fn24dc0(float dt)
 {
-    sub_f24200();
-    GameDataMgr_s00f2_4dc0* mgr = (GameDataMgr_s00f2_4dc0*)SP::NounManager();
-    GameDataList_s00f2_4dc0* list = mgr->GetGameDataVector(0xcd7d10, 0xd3d420, 0xc5fc70, 0xb1e500,
-                                                           0x18c88e4);
-    int n = (int)((char*)list->mpEnd - (char*)list->mpBegin) >> 2;
-    PtrVector_s00f2_4dc0 tmp;
-    tmp.Reserve((unsigned)n, &list->mAllocator);
-    void** out = tmp.mpBegin;
-    FUN_00829110(&out, list->mpBegin, list->mpEnd, tmp.mpBegin, 0);
-    int count = (int)((char*)out - (char*)tmp.mpBegin) >> 2;
-    void** base = tmp.mpBegin;
-    for (int i = 0; i < count; ++i) {
-        if (((InnerCheck*)base[i])->Check() == 1) continue;
-        char* p = base[i] ? (char*)base[i] + 0x34 : 0;
-        int kind = *(int*)(p + 4);
-        if (kind == kGameplayObjectMine) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
-        if (kind == kGameplayObjectSpawner) { FUN_00f243c0((int*)p, dt); continue; }
-        if (kind == kGameplayObjectGrenade && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
+    FUN_00f24200();
+    GameplayList<GameplayProp, GameplayStorageCalled<GameplayProp> > props(GetGameplayNouns<GameplayProp>(SP::NounManager(), (void*)&FUN_00c5fc70, 0x18c88e4));
+    const int propCount = props.size();
+    for (int i = 0; i < propCount; ++i) {
+        if (props[i]->GetIsDestroyed() != true)
+            TickGameplayObject(props[i].get(), dt);
     }
-
-    mgr = (GameDataMgr_s00f2_4dc0*)SP::NounManager();
-    GameDataList_s00f2_4dc0* list2 = mgr->GetGameDataVector(0xcd7d10, 0xd3d420, 0xd3d440, 0xb1e500,
-                                                            0x3a2511e);
-    int n2 = (int)((char*)list2->mpEnd - (char*)list2->mpBegin) >> 2;
-    void** buf = 0;
-    if (n2 != 0) {
-        buf = (void**)operator new[]((unsigned)n2 * 4, "Simulator", 0, 0,
-                                   "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    GameplayList<GameplayCreature, GameplayStorageInlined<GameplayCreature> > creatures(GetGameplayNouns<GameplayCreature>(SP::NounManager(), (void*)&FUN_00d3d440, 0x3a2511e));
+    const int creatureCount = creatures.size();
+    for (int i = 0; i < creatureCount; ++i) {
+        if (creatures[i]->GetIsDestroyed() != true)
+            TickGameplayObject(creatures[i].get(), dt);
     }
-    void** out2 = 0;
-    FUN_00829110(&out2, list2->mpBegin, list2->mpEnd, buf, 0);
-    int count2 = (int)((char*)out2 - (char*)buf) >> 2;
-    void** base2 = buf;
-    for (int i = 0; i < count2; ++i) {
-        if (((InnerCheck*)base2[i])->Check() == 1) continue;
-        char* p = base2[i] ? (char*)base2[i] + 0x130 : 0;
-        int kind = *(int*)(p + 4);
-        if (kind == kGameplayObjectMine) { ((void(__cdecl*)(void*, float))&FUN_00f20ef0)(p, dt); continue; }
-        if (kind == kGameplayObjectSpawner) { FUN_00f243c0((int*)p, dt); continue; }
-        if (kind == kGameplayObjectGrenade && *(char*)(p + 0x30) != 0) *(float*)(p + 0x34) += dt;
-    }
-
-    for (void** p = buf; p < out2; ++p) {
-        if (*p) ((RefObj*)*p)->v1();
-    }
-    if (buf && ((int*)buf)[-1] != 0) operator delete[](buf);
-    for (void** p = tmp.mpBegin; p < tmp.mpCap; ++p) {
-        if (*p) ((RefObj*)*p)->v1();
-    }
-    if (tmp.mpBegin && ((int*)tmp.mpBegin)[-1] != 0) operator delete[](tmp.mpBegin);
 }
 
 // @ 0x00f25050
@@ -6846,7 +6908,6 @@ struct ScenarioRecordVector_s2c470 {
 
 struct Model_s004f_56f0; struct UIntVecOut;
 extern "C" bool FUN_004f5720(Model_s004f_56f0* model, UIntVecOut* out) throw(...);
-static __forceinline void FUN_004f5720_s2c470(void* a, void* b) throw() { FUN_004f5720((Model_s004f_56f0*)a, (UIntVecOut*)b); }
 struct Elem44_s00f09d70;
 Elem44_s00f09d70* FUN_00f09db0(Elem44_s00f09d70* first, Elem44_s00f09d70* last, Elem44_s00f09d70* out) throw();
 static __forceinline void* FUN_00f09db0_s2c470(void* a, void* b, void* c) throw() { return FUN_00f09db0((Elem44_s00f09d70*)a, (Elem44_s00f09d70*)b, (Elem44_s00f09d70*)c); }
@@ -6942,8 +7003,7 @@ static inline void DestroyScenarioValue_s2c470(Val_s2c470& value)
         ::operator delete[](value.cs.mTableId);
     value.cs.Dtor();
 }
-struct Ctx2c60_s2c470 { char pad[0x2c60]; __forceinline void* collect(void* out, int a, int b) { return (void*)((BigObj_s2a490*)this)->collect((int)out, a, b); } }; // 0x00f2b040
-struct CtxList_s2c470 { void insert(void* first, void* last); };                    // 0x00f2ba80
+struct Ctx2c60_s2c470 { char pad[0x2c60]; };
 void* __cdecl operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 namespace EA { namespace IO {
 class IStream_s0067_d550;
@@ -6973,37 +7033,44 @@ struct Man_s2c470 {
     virtual void Q(void* a, void** b, int, int, int, int);          // +0x0c
 };
 
+struct ScenarioResourceRef {                            // AutoRefCount<Resource::IResource>
+    VObj_s2c470* mpObject;
+    ScenarioResourceRef() : mpObject(0) {}
+    ~ScenarioResourceRef() { if (mpObject) mpObject->Release(); }
+    void** AsPPTypeParam()
+    {
+        if (mpObject) {
+            VObj_s2c470* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+
+// Collects the ids of the parts that the scenario's creature models use.
 // @ 0x00f2c470
 void __fastcall FUN_00f2c470(Ctx2c60_s2c470* p)
 {
-    unsigned int* base = (unsigned int*)((char*)p + 0x2c54);
-    void* b = (void*)base[0];
-    void* e = (void*)base[1];
-    memcpy(b, e, (size_t)0);
-    base[1] = (unsigned int)((char*)base[1] + ((int)((char*)e - (char*)b) >> 2) * -4);
+    IntSet_s2b3d0& partIds = *(IntSet_s2b3d0*)((char*)p + 0x2c54);
+    partIds.erase(partIds.b, partIds.e);
 
-    unsigned int a28 = 0, a24 = 0, a20 = 0;
-    unsigned int a14 = 0, a10 = 0, a0c = 0;
-    p->collect(&a28, 7, 0);
-    unsigned int n = (a24 - a28) >> 2;
-    for (unsigned int i = 0; i < n; ++i) {
-        unsigned int* el = *(unsigned int**)(a28 + i * 4);
-        unsigned int v34 = el[0], v30 = el[1], v2c = el[2];
-        VObj_s2c470* res = 0;
-        Man_s2c470* man = (Man_s2c470*)SP::ResourceManager();
-        if (res) { VObj_s2c470* t = res; res = 0; t->Release(); }
-        man->Q(&v34, (void**)&res, 0, 0, 0, 0);
-        if (res) {
-            VObj_s2c470* q = res->Query(0x3c609f8);
-            if (q) {
-                FUN_004f5720_s2c470(q, &a14);
-                ((CtxList_s2c470*)base)->insert((void*)a14, (void*)a10);
+    IntVec_s2a490 modelPartIds;
+    IntVec_s2a490 assets;
+    ((BigObj_s2a490*)p)->collect((int)&assets, 7, 0);
+    const unsigned int count = (unsigned int)(assets.mpEnd - assets.mpBegin);
+    for (unsigned int i = 0; i < count; ++i) {
+        const EA::ResourceMan::Key key = *(const EA::ResourceMan::Key*)assets.mpBegin[i];
+        ScenarioResourceRef resource;
+        ((Man_s2c470*)SP::ResourceManager())->Q((void*)&key, resource.AsPPTypeParam(), 0, 0, 0, 0);
+        if (resource.mpObject) {
+            VObj_s2c470* const model = resource.mpObject->Query(0x3c609f8);
+            if (model) {
+                FUN_004f5720((Model_s004f_56f0*)model, (UIntVecOut*)&modelPartIds);
+                partIds.insert((const int*)modelPartIds.mpBegin, (const int*)modelPartIds.mpEnd);
             }
-            res->Release();
         }
     }
-    if (a28 && *(int*)(a28 - 4)) ::operator delete[]((void*)a28);
-    if (a14 && *(int*)(a14 - 4)) ::operator delete[]((void*)a14);
 }
 
 extern "C" unsigned char g_013ebb38[];

@@ -25,6 +25,7 @@ extern "C" char g_1465dc8[];
 #include "SP/cPlanetModel.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/cString.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cStarClue.h"
 #include "SP/cStarRecord.h"
@@ -473,7 +474,7 @@ struct cEmpire
 struct cStarManager
 {
     cEmpire* GetEmpireByID(unsigned id);      // 0x00ba9370
-    void UpdateVisibility(void* star, void* planet, float nearLimit, float farLimit, const RwVector3* offset);   // 0x00badae0
+    void UpdateVisibility(void* planetRecord, void* star, void* orbitObject, void* starRecord, void* planet);   // 0x00badae0, SPUIGlobalUICiv.cpp
 };
 // Classes whose members other files define, for the calls below.
 struct cSim_s00bb_9ad0 { void FUN_00bb9ad0(int a0); };                              // 0x00bb9ad0
@@ -510,7 +511,7 @@ struct Key;
 struct cSPColorRGB_s00c3_2980;
 namespace n00bb9950 {
 struct String16;
-class cStarRecord { public: String16* EnsureName(); void SetFlags(unsigned int mask, bool on); bool HasVisitableObject(); };
+class cStarRecord { char mData[0xb0]; public: cStarRecord(); String16* EnsureName(); void SetFlags(unsigned int mask, bool on); bool HasVisitableObject(); };
 }
 namespace n00bbaa80 { struct StarRecordState { void SetStarterWorldID(unsigned int id, bool update); }; }
 namespace SP {
@@ -8735,7 +8736,7 @@ struct CreateItem_baf130 { __forceinline int GetItemInstanceID() { return ((Noun
 struct CreateTool_baf130 {
     char pad0[0x50]; PtrVec_baf130 mItems;
     __forceinline void Bind(CreateState_baf130* st) { ((void(__thiscall*)(void*, void*))::FUN_00ba91b0)(this, st); }
-    __forceinline void UpdateVisibility(CreateState_baf130* st) { (((cStarManager*)this)->*(void (cStarManager::*)(void*, void*, int, int, const void*))&cStarManager::UpdateVisibility)(st, (void*)st->SortBanners(), 0, 0, 0); }
+    __forceinline void UpdateVisibility(CreateState_baf130* st) { ((cStarManager*)this)->UpdateVisibility(st, (void*)st->SortBanners(), 0, 0, 0); }
     void* Create(CreateItem_baf130* item, CreateState_baf130* st, InvObj_baf130* opt);
 };
 __forceinline void FUN_00ba5fd0(CreateState_baf130* st) { ba5650::FUN_00ba5fd0((ba5650::PlanetState_ba5fd0*)st); }
@@ -8808,37 +8809,103 @@ void* CreateTool_baf130::Create(CreateItem_baf130* item, CreateState_baf130* st,
     return obj;
 }
 
-extern "C" void* __cdecl cStarRecord_ctor_e6f0(void* rec);              // 0x00bba130
-__forceinline void Canvas_SetMessageServer(void* canvas, void* s) { ((PAggC_s00a1_6a30*)canvas)->SetMessageServer((int)s); } // 0x00a16a30
-__forceinline void StarRecord_SetSomething(void* rec, int v) { ((PAggC_s00a1_6a90*)rec)->SetMethod(v); }      // 0x00a16a90
-extern "C" void __cdecl StarRecord_SetFlag(void* rec, int v);           // 0x00bb9c10
-extern "C" void __cdecl StarRecord_SetBox(void* rec, float* box);       // 0x00bb9ab0
-extern "C" void __cdecl StarRecord_SetWindow(void* rec, unsigned v);    // 0x00c87bc0
-struct StarTool_e6f0 { char pad0[0x14c]; void* mStar; void Build(); };
+} // namespace migrated_bae6f0
+struct PlanetNameHolder_s00bb_9c10 { void FUN_00bb9c10(bool bOn); };                       // 0x00bb9c10, SmallFunctions.cpp
+namespace migrated_bae6f0 {
+struct ResourceKey_bae6f0 {
+    uint32_t mInstance, mType, mGroup;
+    ResourceKey_bae6f0() : mInstance(0), mType(0), mGroup(0) {}
+};
+
+class StarRecord_bae6f0 {
+public:
+    void AddRef() { ((IRefCount_s00bae6f0*)this)->v0(); }
+    void Release() { ((IRefCount_s00bae6f0*)this)->v1(); }
+    void SetType(SP::eStarType type) { ((cSim_s00bb_9ad0*)this)->FUN_00bb9ad0(type); }
+    int GetType() { return ((C_00801920*)this)->Get(); }
+    void SetCitizenSpeciesKey(const ResourceKey_bae6f0& key) { ((MC_s00bb_9b90*)this)->f_00bb9b90((const V3_&)key); }
+    void ResetFlags() { ((PAggC_s00a1_6a30*)this)->SetMessageServer(0); }
+    void SetStarterWorldID(unsigned int id, bool update) { ((n00bbaa80::StarRecordState*)this)->SetStarterWorldID(id, update); }
+    void SetEmpireID(int id) { ((PAggC_s00a1_6a90*)this)->SetMethod(id); }
+    void SetFlag8(bool on) { ((PlanetNameHolder_s00bb_9c10*)this)->FUN_00bb9c10(on); }
+    void SetPosition(const cSPVector3& position);     // 0x00bb9ab0
+    void SetTechLevel(SP::eTechLevel level);          // 0x00c87bc0
+    unsigned int NextPlanetID() const { return mKey + (mPlanetCount << 24); }
+
+    char mPad00[0x60];
+    WideText mName;                                   // +0x60
+    unsigned int mKey;                                // +0x70
+    char mPad74[0xac - 0x74];
+    unsigned char mPlanetCount;                       // +0xac
+    char mPadad[3];
+};
+
+class PlanetRecord_bae6f0 {
+public:
+    void Release() { ((IRefCount_s00bae6f0*)this)->v1(); }
+
+    char mPad00[0x18];
+    WideText mName;                                   // +0x18
+    SP::ePlanetType mType;                            // +0x28
+    unsigned int mFlags;                              // +0x2c
+    char mOrbit[0xb0 - 0x30];                         // +0x30
+    float mAtmosphereScore;                           // +0xb0
+    float mTemperatureScore;                          // +0xb4
+    float mWaterScore;                                // +0xb8
+    char mPadbc[0x194 - 0xbc];
+    SP::eTechLevel mTechLevel;                        // +0x194
+};
+
+struct StarArgument_bae6f0 { StarRecord_bae6f0* mpStar; };
+
+// Makes the star with one habitable planet that stands apart from the galaxy.
+struct StarTool_e6f0 {
+    char mPad00[0x14c];
+    EA::AutoRefCount<StarRecord_bae6f0> mStar;        // +0x14c
+    void Build();
+};
 // @ 0x00bae6f0
 void StarTool_e6f0::Build()
 {
-    void* rec = operator new[](0xb0, "Simulator/cStarRecord", 0, 0, 0, 0);
-    if (rec) rec = cStarRecord_ctor_e6f0(rec);
-    void* old = mStar;
-    if (rec != old) {
-        if (rec) ((IRefCount_s00bae6f0*)rec)->v0();
-        mStar = rec;
-        if (old) ((IRefCount_s00bae6f0*)old)->v1();
-    }
-    ((cSim_s00bb_9ad0*)mStar)->FUN_00bb9ad0(5);
-    void* list[3] = {0, 0, 0};
-    ((MC_s00bb_9b90*)mStar)->f_00bb9b90(*(const V3_*)list);
-    Canvas_SetMessageServer(mStar, 0);
-    ((n00bbaa80::StarRecordState*)mStar)->SetStarterWorldID(0, false);
-    StarRecord_SetSomething(mStar, -1);
-    StarRecord_SetFlag(mStar, 0);
-    float box[3] = {1.0f, 1.0f, 0.0f};
-    StarRecord_SetBox(mStar, box);
-    StarRecord_SetWindow(mStar, 4);
-    *(int*)((char*)mStar + 0x70) = 0;
-}
+    mStar = (StarRecord_bae6f0*)new("Simulator/cStarRecord", 0, 0, 0, 0) n00bb9950::cStarRecord();
+    mStar->SetType(SP::kTypeBlueGiant);
+    mStar->SetCitizenSpeciesKey(ResourceKey_bae6f0());
+    mStar->mName = WideText(SP::cString(0x2db6dad3, 0x3f5a0b0, 0).c_str());
+    mStar->ResetFlags();
+    mStar->SetStarterWorldID(0, false);
+    mStar->SetEmpireID(-1);
+    mStar->SetFlag8(false);
+    mStar->SetPosition(cSPVector3(500.0f, 500.0f, 0.0f));
+    mStar->SetTechLevel(SP::kTechLevelCiv);
+    mStar->mKey = 0;
+    if (mStar->mPlanetCount != 0)
+        return;
 
+    cSPNameGenerator_s005e_cf80* const names = (cSPNameGenerator_s005e_cf80*)NameGenerator();
+    PlanetRecord_bae6f0* planet = 0;
+    const int starType = mStar->GetType();
+    const float nearLimit = FUN_00c84c60(starType, 0);
+    const float farLimit = FUN_00c84c60(starType, 1);
+    FUN_00c84c60(starType, 2);
+    ba5650::FUN_00ba61b0(mStar->NextPlanetID(), (int*)&planet);
+    {
+        WideText name;
+        planet->mName = *(WideText*)names->GetName(&name, 0x7e1310a);
+    }
+    planet->mFlags = 0;
+    planet->mType = SP::kSPTerrestrial3;
+    planet->mTechLevel = SP::kTechLevelCreature;
+    planet->mAtmosphereScore = 0.5f;
+    planet->mWaterScore = 0.5f;
+    planet->mTemperatureScore = 0.5f;
+    // the star goes in as a one-pointer value: retail reads mStar only after the writes to the planet
+    typedef void (cStarManager_s00ba_8830::*GenerateOrbitFn)(StarArgument_bae6f0, void*, float, float, void*);
+    (((cStarManager_s00ba_8830*)this)->*(GenerateOrbitFn)&cStarManager_s00ba_8830::BuildPlanet)(
+        *(const StarArgument_bae6f0*)&mStar, planet->mOrbit, nearLimit, farLimit - 1.0f, 0);
+    ((cStarManager*)this)->UpdateVisibility(planet, mStar, 0, 0, 0);
+    mStar->mPlanetCount++;
+    planet->Release();
+}
 
 __forceinline void* GameData_AddRef(void* g) { return (void*)((C_00801920*)g)->Get(); }             // 0x00801920
 __forceinline double GameData_Float(void* g, int i) { return FUN_00c84c60((int)g, i); }  // 0x00c84c60
@@ -8899,6 +8966,8 @@ template <class T> struct cToolRef_ed60 {
         return &mpObject;
     }
 };
+struct KeyVec_s00ba_c830;
+struct Self440 { __declspec(noalias) void FUN_00bad080(EA::ResourceMan::Key* base, KeyVec_s00ba_c830* out); };   // 0x00bad080, SPGonzago/SPUIGlobalUICiv.cpp
 struct cToolPropertyManager_ed60 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
@@ -8981,7 +9050,7 @@ bool EventTool_ed60::HandleMessage(unsigned id, void* data)
             cToolRef_ed60<cToolWorld_ed60> world((cToolWorld_ed60*)SP::GonzagoModelWorld());
             if (world.mpObject) {
                 cToolKeys_ed60 keys;
-                ((void (__thiscall*)(cToolOwner_ed60*, const cToolKey_ed60*, cToolKeys_ed60*))::FUN_00bad080)(Owner(), &key, &keys);
+                ((Self440*)Owner())->FUN_00bad080((EA::ResourceMan::Key*)&key, (KeyVec_s00ba_c830*)&keys);
                 const int count = keys.size();
                 for (int i = 0; i < count; ++i)
                     keys.mpBegin[i].mType = 0xb1b104;

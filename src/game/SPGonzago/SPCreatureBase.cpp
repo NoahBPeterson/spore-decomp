@@ -2273,15 +2273,16 @@ struct CCreature {
     void*     mpAnimating;       // +0xb54
     uint32_t  mFlagsB58;         // +0xb58
     uint8_t   padB5C[0x2e4];
-    CitRec*   mpRecsBegin;       // +0xe40
-    CitRec*   mpRecsEnd;         // +0xe44
-    uint8_t   padE48[0x1b];
+    eastl::vector<CitRec, eastl::sp_vector_allocator> mItemInventory;   // +0xe40
+    uint8_t   padE54[0xf];
     uint8_t   mbE63;             // +0xe63
     uint32_t  mE64;              // +0xe64
     uint8_t   padE68[0x14];      // +0xe68 .. +0xe7c
     ICombatant* mpCombatantTarget;  // +0xe7c
     uint8_t   padE80[0x34];
     Rec34     mAttacks[4];       // +0xeb4
+
+    bool SwapItems(uint32_t a, uint32_t b);   // 0x00c13db0
 };
 // ---- items of slice s00c13340 end
 
@@ -2435,7 +2436,6 @@ struct cSPCreatureBase_s00c1_5310 {
   u8        mBodyBlock_eb0[0x34];                   // 0xeb0
   u32       mFlags_ee4;                            // 0xee4
 
-  void __thiscall func64h(s32 a2, float a3);       // 0xc15310
   float FUN_00c15920();                            // 0xc15920
   float FUN_00c15970();                            // 0xc15970
   void  FUN_00c15470(s32 a2, RefCnt* a3, u8 a4);   // 0xc15470
@@ -5053,7 +5053,6 @@ struct M
 	void* FUN_00c14f70(int partIdx, unsigned a, unsigned b);   // 0xc14f70 CreateBodyEffectByIndex
 	unsigned FUN_00c0f620();                  // 0xc0f620 FindFirstEmpty
 
-	char  FUN_00c13db0(int a, int b);         // 0xc13db0 swap two entries
 	void  FUN_00421cf0();                     // 0x421cf0 SlotMessage::Destruct
 	void* FUN_00b1daf0(SP::eGameMode gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
 	void  FUN_00b47520(void* p);              // 0xb47520 EraseWaypoint
@@ -5483,12 +5482,26 @@ struct cCreatureAbility_s00c1_2640 {
     float mDamage;                                   // +0x3c
     uint32_t pad40[0x14];
     uint32_t mImpactEffectID;                        // +0x90
-    uint32_t pad94[5];
+    uint32_t pad94[2];
+    float mRechargeTime;                             // +0x9c
+    uint32_t padA0[2];
     float mRange;                                    // +0xa8
     uint32_t padAC;
     float mSpeed;                                    // +0xb0
     uint32_t padB4[0x10];
     float mRushingRange;                             // +0xf4
+
+    enum Tuning { kRechargeTime, kRange, kSpeed };
+    // One accessor for the tuning numbers. The switch keeps the read apart from the arithmetic it is used in.
+    float GetTuning(Tuning which) const
+    {
+        switch (which) {
+        case kRechargeTime: return mRechargeTime;
+        case kRange:        return mRange;
+        case kSpeed:        return mSpeed;
+        }
+        return 0.0f;
+    }
 };
 struct cSpatialObject_s00c1_2640 {
     PV8 PV2 PV
@@ -5556,20 +5569,32 @@ struct bitset88 {
             return (mWord[i >> 5] & (1 << (i & 31))) != 0;
         return false;
     }
+    void reset(uint32_t i)
+    {
+        if (i < 88) {
+            uint32_t& word = mWord[i >> 5];
+            word &= ~(1u << (i & 31));
+        }
+    }
 };
 float __cdecl FUN_00d38a30(int a, struct cSPCreatureBase* creature);          // 0x00d38a30
 struct cCreatureBase_s00c1_2640 {
-    PV8 PV8 PV8 PV8 PV8 PV4 PV
+    PV8 PV8 PV8 PV8 PV8 PV4
+    virtual uint32_t GetAbilitiesCount();            // +0xb0
     virtual cCreatureAbility_s00c1_2640* GetAbility(int index);                         // +0xb4
     virtual void OnRangedAttackHit(cCombatant_s00c1_2640* target, int abilityIndex, Vector3Ops* hitPosition);  // +0xb8
     uint32_t pad04[0x2f];
     cSpatialObject_s00c1_2640 mSpatial;                         // +0xc0
-    uint32_t padC4[0x2d0];
+    uint32_t padC4[0x2cd];
+    bitset88 mRechargingAbilityBits;                 // +0xbf8
     bitset88 mInUseRangedAttackBits;                 // +0xc04
-    uint32_t padC10[0xa8];
+    uint32_t padC10[6];
+    SP::cSPCreatureBase::tAbilityState* mpAbilityStates;   // +0xc28
+    uint32_t padC2c[0xa1];
     cRangedAttack mRangedAttacks[4];                 // +0xeb0
 
     void UpdateRangedAttacks(float deltaTime);
+    void UpdateAbilities(float deltaTime);           // 0x00c15310
 };
 // ---- items of slice s00c12640 end
 
@@ -12259,7 +12284,7 @@ uint8_t __fastcall FUN_00c13c60(CCreature* self, void* edx, int* target, uint8_t
     const CombatTarget_c13c60* object = (const CombatTarget_c13c60*)target;
     bool canAttack = false;
     const bool isStrategy = SP::GetCurrentGameMode() == 0x01654c10;
-    if (self->mpRecsEnd - self->mpRecsBegin > 0 && (self->mB34 == 1 || isStrategy) && object != 0
+    if (self->mItemInventory.mpEnd - self->mItemInventory.mpBegin > 0 && (self->mB34 == 1 || isStrategy) && object != 0
         && (object->mFlags & 0x200) != 0 && (p3 || (object->mFlags & 0x80) == 0) && object->mbTargetable
         && (p3 || (object->mFlags & 0x100) == 0)
         && (!p4 || ((CAnimator*)self->mpAnimator)->mF590 > gZero1485378)) {
@@ -12282,33 +12307,28 @@ uint8_t __fastcall FUN_00c13c60(CCreature* self, void* edx, int* target, uint8_t
 }
 
 // @ 0x00c13db0
-uint8_t __fastcall FUN_00c13db0(CCreature* self, void* edx, int a, int b)
+// Swaps the held objects of two inventory items and tells the animation effect of each its new id.
+bool CCreature::SwapItems(uint32_t a, uint32_t b)
 {
-    (void)edx;
-    int count = (int)(self->mpRecsEnd - self->mpRecsBegin) / 0x24;
-    if (a >= count)
-        return 0;
-    if (b >= count)
-        return 0;
+    bool swapped = false;
+    const uint32_t count = mItemInventory.size();
+    if (a < count && b < count) {
+        IRefObj* const held = mItemInventory[a].mpPtr;
+        IRefObj* heldRef = held;
+        if (held)
+            held->AddRef();
+        ((PtrField*)&mItemInventory[a].mpPtr)->assign((void**)&mItemInventory[b].mpPtr);
+        ((PtrField*)&mItemInventory[b].mpPtr)->assign((void**)&heldRef);
 
-    CitRec* begin = self->mpRecsBegin;
-    CitRec* recA = &begin[a];
-    CitRec* recB = &begin[b];
-
-    IRefObj* held = recA->mpPtr;
-    if (held)
-        held->AddRef();
-
-    ((PtrField*)&recA->mpPtr)->assign((void**)&recB->mpPtr);
-    ((PtrField*)&recB->mpPtr)->assign((void**)&held);
-
-    if (recA->mpPtr)
-        ((CCM_s00c0_ddb0*)self)->e000((int)recA->mpPtr, (int)(void*)recA->mId);
-    if (recB->mpPtr)
-        ((CCM_s00c0_ddb0*)self)->e000((int)recB->mpPtr, (int)(void*)recB->mId);
-    if (held)
-        held->SubRef();
-    return 1;
+        if (mItemInventory[a].mpPtr)
+            ((CCM_s00c0_ddb0*)this)->e000((int)mItemInventory[a].mpPtr, mItemInventory[a].mId);
+        if (mItemInventory[b].mpPtr)
+            ((CCM_s00c0_ddb0*)this)->e000((int)mItemInventory[b].mpPtr, mItemInventory[b].mId);
+        swapped = true;
+        if (held)
+            held->SubRef();
+    }
+    return swapped;
 }
 
 extern "C" void __cdecl FUN_0116dd1b(...);
@@ -12383,12 +12403,12 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
 {
     int t1011, t46, t45, t1016, t1022, t1041, t1056, t1057, t1060, t1062, t1066, t1071, t1079, t1082, t1084, t1086, t1093, t1096, t1097;
     if ((int)self->mpAnimator != 0) {
-        t1011 = ((*(int*)&self->mpRecsEnd) - (int)self->mpRecsBegin) / 36;
+        t1011 = ((*(int*)&self->mItemInventory.mpEnd) - (int)self->mItemInventory.mpBegin) / 36;
         if (t1011 > 0) {
             t46 = 0;
             t45 = t1011;
             do {
-                t1011 = *(int*)&self->mpRecsBegin;
+                t1011 = *(int*)&self->mItemInventory.mpBegin;
                 t1016 = *(int*)((char*)t1011 + t46 + 32);
                 if (t1016 != 0) {
                     t1011 = (int)((il2c_vc0_s00c13eb0*)t1016)->s43();
@@ -12405,7 +12425,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
                             t1011 = (int)((il2c_vc4_s00c13eb0*)t1022)->s1();
                         }
                     }
-                    t1056 = *(int*)((char*)(*(int*)&self->mpRecsBegin) + t46);
+                    t1056 = *(int*)((char*)(*(int*)&self->mItemInventory.mpBegin) + t46);
                     if (t1056 != (-1)) {
                         t1057 = (int)self;
                         t1011 = (int)((C_00c11f50_s00c13eb0*)t1057)->FUN_00c11f50((unsigned int)t1056, 0, (unsigned int)t1016, (unsigned int)t1016);
@@ -13330,63 +13350,35 @@ void CreatureBase_s00c1_4350::SetBodyEffectParam(uint32_t param)
     }
 }
 
-// @ 0x00c15310
-void __thiscall cSPCreatureBase_s00c1_5310::func64h(s32 a2, float a3)
-{
-  (void)a2;
-  // Refresh ability-recharge timers.
-  u32 n = 0;
-  u32* pBits = this->mRechargeBits_bf8;
-  do {
-    if (pBits[0] != 0) {
-      SimCreature* pSim = (SimCreature*)this;
-      u32 count = pSim->mpVtbl->GetAbilitiesCount();
-      u32 words[3];
-      words[0] = pBits[0];
-      words[1] = pBits[1];
-      words[2] = pBits[2];
-      u32 idx = 0;
-      // first: check recharging words for set bits
-      while (words[idx] == 0) {
-        idx++;
-        if (idx >= 3) break;
-      }
-      if (idx >= 3)
-        break;
-      while (idx < count) {
-        if (idx < 0x58) {
-          u32 bit = 1u << (idx & 0x1f);
-          u32 wi = idx >> 5;
-          if ((words[wi] & bit) == 0) { idx++; continue; }
-          cAbilityState* pStates = (cAbilityState*)this->mpAbilityStates_c28;
-          u32 clearMask = ~bit;
-          words[wi] &= clearMask;
-          if (pStates[idx].mF_04 >= 1.0f) {
-            pStates[idx].mF_04 = 1.0f;
-            this->mRechargeBits_bf8[wi] &= clearMask;
-          } else {
-            cCreatureAbility* pAb = ((SimCreature*)this)->mpVtbl->GetAbility(idx);
-            u32 delta = (u32)((1.0f / pAb->mF_9c) * (float)count);
-            pStates[idx].mF_04 = (float)delta + pStates[idx].mF_04;
-          }
-        }
-        idx++;
-      }
-    }
-    n++;
-    pBits++;
-  } while (n < 3);
+extern float g_01582eec;                             // how fast abilities recharge (SPCreatureModeStrategy.cpp)
 
-  n = 0;
-  u32* pDirty = this->mAbilityDirty_c04;
-  do {
-    if (pDirty[0] != 0) {
-      ((cCreatureBase_s00c1_2640*)this)->UpdateRangedAttacks(a3);
-      return;
+// @ 0x00c15310
+// Charges every recharging ability a little further, then moves the ranged attacks in flight.
+void cCreatureBase_s00c1_2640::UpdateAbilities(float deltaTime)
+{
+    if (mRechargingAbilityBits.any()) {
+        const uint64_t count = GetAbilitiesCount();
+        bitset88 pending = mRechargingAbilityBits;
+        const float step = g_01582eec * deltaTime;
+        for (uint64_t i = 0; pending.any() && i < count; ++i) {
+            const uint32_t index = (uint32_t)i;
+            if (pending.test(index)) {
+                SP::cSPCreatureBase::tAbilityState& state = mpAbilityStates[index];
+                pending.reset(index);
+                if (state.charge_level < 1.0f) {
+                    const float rechargeTime = GetAbility(index)->GetTuning(cCreatureAbility_s00c1_2640::kRechargeTime);
+                    float charge = 1.0f / rechargeTime;
+                    charge *= step;
+                    state.charge_level += charge;
+                } else {
+                    state.charge_level = 1.0f;
+                    mRechargingAbilityBits.reset(index);
+                }
+            }
+        }
     }
-    n++;
-    pDirty++;
-  } while (n < 3);
+    if (mInUseRangedAttackBits.any())
+        UpdateRangedAttacks(deltaTime);
 }
 
 // @ 0x00c15470
@@ -13512,47 +13504,103 @@ float cSPCreatureBase_s00c1_5310::FUN_00c15970()
   return this->mF_1e4 * gF_1582e70 + gF_169e284;
 }
 
+namespace SP {
+struct Matrix33_s005f_4310;
+Matrix33_s005f_4310* Matrix3FromEulerXYZ(Matrix33_s005f_4310* out, const void* euler);   // 0x005f4e80
+extern "C" bool GetPropertyAsVector3(SP::cPropertyList const* list, unsigned int id, cSPVector3* value) throw(...);   // 0x006a1110
+}
+float* Matrix33ToQuaternion(float* out, const float* matrix);                // 0x0046d660
+float* FUN_0099c0b0(float* out, const float* a, const float* b);             // 0x0099c0b0 quaternion product
+bool ParseHelper(SP::cPropertyList* list, unsigned int id, bool def);        // 0x0064f350
+extern "C" void* FUN_00ae66d0(struct VObj* object) throw(...);               // 0x00ae66d0 the object's game data
+class cCreatureBase;
+void FUN_00d7d220(cCreatureBase* object, void* holder);                      // 0x00d7d220
+struct Ht64Owner { void* FUN_00b21000(int typeId, int instanceId); };        // 0x00b21000
+namespace EA {
+template <class T> class RectT_s0057_2580 {
+public:
+    T mLeft, mTop, mRight, mBottom;
+    RectT_s0057_2580& operator=(const RectT_s0057_2580& other);              // 0x00572600, shared with every 16-byte copy
+};
+}
+struct GraspedObject {
+    uint8_t pad00[0x71];
+    bool    mbHeld;                                                          // +0x71
+};
+struct GraspedNoun {
+    PV8
+    virtual int GetTypeId();                                                 // +0x20
+    uint8_t pad04[0x24];
+    int     mInstanceId;                                                     // +0x28
+};
+struct NounRecord {
+    uint8_t pad00[0xc];
+    EA::AutoRefCount<SP::cPropertyList> mProperties;                         // +0x0c
+};
+
 // @ 0x00c159c0
+// Puts object a2 into inventory slot a3. An occupied slot is only used with a4 set; its item moves to an empty slot.
+// A slot with a body part also gets the grasp effect, turned as the object's properties say.
 u8 cSPCreatureBase_s00c1_5310::FUN_00c159c0(u32 a2, u32 a3, u8 a4)
 {
-  u8 changed = 0;
-  if ((u32)((this->mNeighborEnd_e44 - this->mNeighborBegin_e40) / 0x24) <= a3)
-    return 0;
-  tEntry* pEntry = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
-  RefCnt* pObj = pEntry->mpObj_20;
-  if (pObj != 0) {
-    if (a4 == 0) {
-      // fall through to the assign label
-    } else {
-      u32 r = ((Simulator_cCreatureBase*)this)->FindFirstEmpty();
-      ((M*)this)->FUN_00c13db0(a3, (int)r);
+    CCreature* const self = (CCreature*)this;
+    bool changed = false;
+    if (a3 < self->mItemInventory.size()) {
+        if (self->mItemInventory[a3].mpPtr && a4) {
+            self->SwapItems(a3, ((Simulator_cCreatureBase*)this)->FindFirstEmpty());
+            ((P_00c70110*)&self->mItemInventory[a3].mpPtr)->assign((O_00c70110*)a2);
+            changed = true;
+        } else if (!self->mItemInventory[a3].mpPtr) {
+            ((P_00c70110*)&self->mItemInventory[a3].mpPtr)->assign((O_00c70110*)a2);
+            changed = true;
+        }
+
+        const int bodyPart = self->mItemInventory[a3].mId;
+        if (bodyPart != -1) {
+            if (changed && ((CreatureBase*)this)->CreateBodyEffect(bodyPart, 0, (void*)a2, a2)) {
+                nSPCreatureAnim::CreatureEffect* const effect =
+                    (nSPCreatureAnim::CreatureEffect*)((CCM_s00c0_ddb0*)this)->dfb0(a2);
+                ((SP::cSPCreatureCitizen*)this)->SetGraspedEffectOffsets(
+                    (const nSPCreatureAnim::creature_body_static_data*)((CreatureBase*)this)->mpAnimatedCreature->mpInstanceData->mBodyParts[bodyPart].mpRest, (nSPCreatureAnim::creature_effect*)effect);
+
+                GraspedNoun* const noun = (GraspedNoun*)FUN_00ae66d0((VObj*)a2);
+                if (noun) {
+                    NounRecord* const record =
+                        (NounRecord*)((Ht64Owner*)SP::NounManager())->FUN_00b21000(noun->GetTypeId(), noun->mInstanceId);
+                    if (record) {
+                        const EA::AutoRefCount<SP::cPropertyList>& properties = record->mProperties;
+                        if (ParseHelper(properties, 0x670f1af, false)) {
+                            effect->local_rot.x = 0.0f;
+                            effect->local_rot.y = 1.0f;
+                            effect->local_rot.z = 0.0f;
+                            effect->local_rot.w = 0.0f;
+                        }
+                        cSPVector3 euler;
+                        if (SP::GetPropertyAsVector3(properties, 0x7e9994d, &euler)) {
+                            const float degToRad = 0.017453292f;
+                            const cSPVector3 radians(euler.x * degToRad, euler.y * degToRad, euler.z * degToRad);
+                            euler.x = radians.x;
+                            euler.y = radians.y;
+                            euler.z = radians.z;
+                            float matrix[9];
+                            SP::Matrix3FromEulerXYZ((SP::Matrix33_s005f_4310*)matrix, &euler);
+                            float turn[4];
+                            Matrix33ToQuaternion(turn, matrix);
+                            float product[4];
+                            typedef EA::RectT_s0057_2580<float> Rotation;
+                            (Rotation&)effect->local_rot = *(const Rotation*)FUN_0099c0b0(product, &effect->local_rot.x, turn);
+                        }
+                    }
+                }
+                FUN_00d7d220((cCreatureBase*)a2, this);
+                ((GraspedObject*)a2)->mbHeld = true;
+                changed = true;
+            } else {
+                changed = false;
+            }
+        }
     }
-  }
-  {
-    u8 doAssign = (pObj == 0) ? 1 : (a4 == 0);
-    if (doAssign) {
-      ((P_00c70110*)&pEntry->mpObj_20)->assign((O_00c70110*)a2);
-      changed = 1;
-    }
-  }
-  {
-    tEntry* pe = (tEntry*)(this->mNeighborBegin_e40 + a3 * 0x24);
-    u32 v = pe->mId_00;
-    if (v == 0xffffffff)
-      return changed;
-    if (changed != 0) {
-      changed = (u8)((M*)this)->FUN_00c11f50(v, 0, (void*)a2, (void*)a2);
-      if (changed != 0) {
-        u32 pGrasp = (u32)((CCM_s00c0_ddb0*)this)->dfb0(a2);
-        void* pAnimWorld = this->mpAnimWorld_b54;
-        u32* pArr = *(u32**)((u8*)pAnimWorld + 0x17c);
-        u32 item = *(u32*)(*(u32*)((u8*)pArr + 0x2e4) + v * 700);
-        ((SP::cSPCreatureCitizen*)this)->SetGraspedEffectOffsets((nSPCreatureAnim::creature_body_static_data const*)item, (nSPCreatureAnim::creature_effect*)pGrasp);
-        return 1;
-      }
-    }
-    return 0;
-  }
+    return changed;
 }
 
 struct il2c_vc0_s00c15bd0 {
@@ -13580,7 +13628,6 @@ struct il2c_vc1_s00c15bd0 {
     virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
 };
 extern "C" int __cdecl FUN_00b3d310(...);
-struct C_00c13db0_s00c15bd0 { void FUN_00c13db0(unsigned int, unsigned int); };
 struct C_00c15150_s00c15bd0 { int FUN_00c15150(unsigned int, unsigned int); };
 struct il2c_vr_s00c15bd0 { __forceinline int d4_s00c15bd0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00c15bd0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00c15bd0
@@ -13620,7 +13667,7 @@ void* cSPCreatureBase_s00c1_5310::FUN_00c15bd0(u32 a2, u8 a3, u32 a4)
             do {
                 int t1075 = (((il2c_vr_s00c15bd0*)((char*)this + 3648))->d4_s00c15bd0()) / 36;
                 if ((unsigned int)t1062 < (unsigned int)t1075 && (t1076 = (int)mNeighborBegin_e40, t1077 = (int)(t1076 + t1066), (*(int*)((char*)t1077 + 32) != 0 || *(int*)((char*)t1077 + 4) != 0))) {
-                    ((C_00c13db0_s00c15bd0*)this)->FUN_00c13db0(a2, t1062);
+                    ((CCreature*)this)->SwapItems(a2, t1062);
                     break;
                 }
                 t1062 = t1062 + 1;
