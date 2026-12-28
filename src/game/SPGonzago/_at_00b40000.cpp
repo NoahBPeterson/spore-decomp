@@ -5760,10 +5760,9 @@ template <class Filter> struct NearIter_00b493e0 {
 
     void Next() { do { ++mpCurrent; } while (mpCurrent != mpEnd && !mFilter(*mpCurrent)); }
 };
-static inline void Begin_00b493e0(NearIter_00b493e0<NearFilter1_00b493e0>& it, void* range)
+static inline void Begin_00b493e0(NearIter_00b493e0<NearFilter1_00b493e0>& it, void* range, void* filter)
 {
-    int filter;   // only its address is taken
-    ((void* (__thiscall*)(void*, void*, void*))FUN_00b41a40)(&it, range, &filter);
+    ((void* (__thiscall*)(void*, void*, void*))FUN_00b41a40)(&it, range, filter);
 }
 static inline void Begin_00b493e0(NearIter_00b493e0<NearFilter2_00b493e0>& it, void* range)
 {
@@ -5779,7 +5778,7 @@ static inline NearObject_00b493e0* GetObject2_00b493e0(NearEntry_00b493e0* e) { 
 // @ 0x00b493e0
 void FUN_00b493e0(void* param_1)
 {
-    ActionCtx* ctx = (ActionCtx*)param_1;
+    ActionCtx* ctx = *(ActionCtx* const volatile*)&param_1;
     C* c = GetCreature_00b493e0(ctx->m_creature);
     if (c) {
         if (c->m_f90 == 0) return;
@@ -5797,7 +5796,7 @@ void FUN_00b493e0(void* param_1)
     if (c && ((NearObject_00b493e0*)c)->v20() == 0x18eb45e) {
         if (GetSim_s00b4_98d0()->m_20 != 0) {
             NearIter_00b493e0<NearFilter1_00b493e0> it;
-            Begin_00b493e0(it, (char*)c + 0x1124);
+            Begin_00b493e0(it, (char*)c + 0x1124, &param_1);
             for (; it.mpCurrent != it.mpEnd; it.Next()) {
                 NearObject_00b493e0* o = GetObject1_00b493e0(*it.mpCurrent);
                 if (o->m70) {
