@@ -4,6 +4,10 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
 namespace s008cef90 { struct Metrics; }
 namespace s008cef90 { struct sfntClass; }
 namespace s008cef90 { void GetFontWideOutlineMetrics(s008cef90::sfntClass *, s008cef90::Metrics *, s008cef90::Metrics *); }
@@ -695,8 +699,10 @@ static void ConcatFontMatrix(int* m, SfntFont* sfnt)
     if (sfnt->t1 != 0) {
         m[0] = util_FixMul(sfnt->t1->m01, m[1]) + util_FixMul(sfnt->t1->m00, m[0]);
         m[2] = util_FixMul(sfnt->t1->m01, m[3]) + util_FixMul(sfnt->t1->m00, m[2]);
-        int t1 = util_FixMul(sfnt->t1->m10, m[0]);
-        m[1] = t1 + util_FixMul(sfnt->t1->m11, m[1]);
+        int sum = util_FixMul(sfnt->t1->m10, m[0]);
+        sum += util_FixMul(sfnt->t1->m11, m[1]);
+        _ReadWriteBarrier();
+        m[1] = sum;
         m[3] = util_FixMul(sfnt->t1->m11, m[3]) + util_FixMul(sfnt->t1->m10, m[2]);
     }
     if (sfnt->cff != 0) {
