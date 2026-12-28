@@ -1571,7 +1571,8 @@ struct cCell {
     Vector3f mVelocity;   // 0x90
     char pad9c[0xac - 0x9c];
     float mScaleSpeedMax;   // 0xac
-    char padb0[0xb8 - 0xb0];
+    char padb0[0xb4 - 0xb0];
+    float mScaleSpeed;   // 0xb4
     float mMass;         // 0xb8
     char padbc[0xfc - 0xbc];
     CellKey mKey;        // 0xfc
@@ -1638,7 +1639,7 @@ struct cCell {
     int mEffect;         // 0x360
     int mObstacle;       // 0x364
     float mStartMoveTimer;   // 0x368
-    char pad36c[0x370 - 0x36c];
+    unsigned int mHolder;   // 0x36c handle of what holds this cell
     int mInteraction;          // 0x370
     float mLeakTimer;    // 0x374
     char pad378[0x390 - 0x378];
@@ -12308,6 +12309,46 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
     CellMove(self, &v);
 }
 
+namespace SP {
+struct cCellRangeGame_00e5f8c0 {                                            // the cell game, by the members the range test uses
+    char mPad0000[0x40fc];
+    int mPlayerEffects;                                                     // +0x40fc
+    char mPad4100[0x514c - 0x4100];
+    float mLevelScale;                                                      // +0x514c
+    char mPad5150[0x5190 - 0x5150];
+    struct LevelInfo { char mPad00[0x1c]; int mField1c; }* mpLevelInfo;     // +0x5190
+};
+// Whether a cell has left the grid of active blocks. A cell of a level below the current ones is slowed down instead,
+// and one that another object still holds stays.
+// @ 0x00e5f8c0
+bool sCellIsOutOfRange(cCell* pCell)
+{
+    const int level = pCell->mSourceLevel;
+    if (level == -1)
+        return false;
+    cCellRangeGame_00e5f8c0* const pGame = (cCellRangeGame_00e5f8c0*)gspCellGame;
+    int unused;   // the first argument's register is left as it is
+    if (level + 1 < SP_sGetSourceLevel(unused, pGame->mpLevelInfo->mField1c)) {
+        pCell->mScaleSpeed = 0.0f;
+        pCell->mScaleSpeedMax = 0.0006f;
+        return false;
+    }
+    if (CellsPool().GetSafe((int)pCell->mHolder))
+        return false;
+
+    cBlockRef block;
+    const cCellRangeGame_00e5f8c0* const pNow = (const cCellRangeGame_00e5f8c0*)gspCellGame;
+    block.mFlags = pCell->mEffectGroup != pNow->mPlayerEffects;
+    const int blockLevel = pCell->mSourceLevel;
+    block.mIdx = blockLevel;
+    const float& scale = (kLevelSize[blockLevel] / pNow->mLevelScale) * (sGetBoxSizeMultiplier2(blockLevel, block.mFlags) * 0.85f);
+    const float perBlock = 1.0f / scale;
+    block.mX = SseFloorToInt(pCell->mPosition.x * perBlock);
+    block.mY = SseFloorToInt(pCell->mPosition.y * perBlock);
+    return !sBlockIsInRange((const cBlockKey*)&block);
+}
+}
+
 // ---- per-mode cell steering, 0x00e6f850..0x00e702d0 (from s00e6f850)
 // The retail offsets these functions use differ from SP/cSPCell.h, so they read the cell through their own view.
 struct Cell_s00e6f850 {
@@ -16600,61 +16641,64 @@ static __declspec(noinline) void ShowDNAEffect(const char* cell, int amount)
     }
 }
 
+static __forceinline cCellSerializableData* LevelData_00e7ce10() { return gspCellGame->mpSerializableData; }
+
+// The cell eats: adds to its growth, as plant or as meat, and makes it larger when that takes it to its next size.
 // @ 0x00e7ce10
 void FUN_00e7ce10(int add, char flag)
 {
-    char* lvl = *(char**)(gCellGame + 0x5190);
-    if (B(lvl, 0x68) == 0 && I(lvl, 0x1c) > 0x77 && I(lvl, 0x1c) < 0x97) {
-        int cnt = 0;
-        int n = 13;
-        int* p = (int*)(lvl + 0x34);
-        do { if (*p != 0) ++cnt; ++p; --n; } while (n != 0);
-        cnt -= 4;
-        if (cnt < 1 && I(lvl, 0x7c) != 2)
+    const cCellSerializableData* const start = LevelData_00e7ce10();
+    if (!start->mField68 && start->mLevel >= 120 && start->mLevel <= 150) {
+        int used = 0;
+        for (int i = 0; i < 13; ++i) {
+            if (start->mSlotStates[i] != 0)
+                ++used;
+        }
+        if (used - 4 < 1 && start->mMode != 2)
             SP::sCinematicGoldy_Start();
     }
-    lvl = *(char**)(gCellGame + 0x5190);
-    int old = I(lvl, 0x1c);
-    I(lvl, 0x1c) = I(lvl, 0x1c) + add;
-    {
-        int& level = I(lvl, 0x1c);
-        const int& clamped = (level > 0x3e8) ? g_levelMaxTime : level;
-        level = clamped;
+
+    const int old = LevelData_00e7ce10()->mLevel;
+    LevelData_00e7ce10()->mLevel += add;
+    int& level = LevelData_00e7ce10()->mLevel;
+    const int& grown = level > 1000 ? g_levelMaxTime : level;
+    level = grown;
+    const int left = old - LevelData_00e7ce10()->mLevel + add;
+    if (left > 0) {
+        if (flag)
+            LevelData_00e7ce10()->mField24 += left;
+        else
+            LevelData_00e7ce10()->mField28 += left;
     }
-    int delta = (old - I(lvl, 0x1c)) + add;
-    if (delta > 0) {
-        if (flag != 0) I(lvl, 0x24) += delta;
-        else           I(lvl, 0x28) += delta;
-    }
-    if (old != I(lvl, 0x1c)) {
-        if (flag != 0)
-            I(lvl, 0x20) += I(lvl, 0x1c) - old;
-        char* player = gspCellGame->mCellPool.GetSafe(gspCellGame->mAvatarCellIndex);
-        ShowDNAEffect(player, FUN_00e51430(I(lvl, 0x1c)) - FUN_00e51430(old));
-        float f_old = SP::sGetCameraZoom(0, old);
-        float f_new = SP::sGetCameraZoom(0, I(lvl, 0x1c));
-        if (f_old != f_new) {
-            F(gCellGame, 0x5150) = f_new;
+    if (old != LevelData_00e7ce10()->mLevel) {
+        if (flag)
+            LevelData_00e7ce10()->mField20 += LevelData_00e7ce10()->mLevel - old;
+        char* const player = gspCellGame->mCellPool.GetSafe(gspCellGame->mAvatarCellIndex);
+        ShowDNAEffect(player, FUN_00e51430(LevelData_00e7ce10()->mLevel) - FUN_00e51430(old));
+
+        const float oldZoom = SP::sGetCameraZoom(0, old);
+        const float zoom = SP::sGetCameraZoom(0, LevelData_00e7ce10()->mLevel);
+        if (oldZoom != zoom) {
+            F(gspCellGame, 0x5150) = zoom;
             SP::sNormalizeOffscreenPopulation();
         }
-        float r_old = SP::sGetCellSize(0, old);
-        float r_new = SP::sGetCellSize(0, I(lvl, 0x1c));
-        if (f_old != f_new || r_old != r_new) {
-            char* q = gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
-            if (r_new > r_old || f_new > f_old)
-                FUN_00e72b40((int*)q);
+        const float oldSize = SP::sGetCellSize(0, old);
+        const float size = SP::sGetCellSize(0, LevelData_00e7ce10()->mLevel);
+        if (oldZoom != zoom || oldSize != size) {
+            char* const cell = gspCellGame->mCellPool.Get(gspCellGame->mAvatarCellIndex);
+            if (size > oldSize || zoom > oldZoom)
+                FUN_00e72b40((int*)cell);
             else
-                FUN_00e57170_s00e7_ce10(I(q, 0), r_new);
-            F(gCellGame, 0x51bc) = FUN_00e52b70();
-            B(gCellGame, 0x51c0) = 0;
+                FUN_00e57170_s00e7_ce10(I(cell, 0), size);
+            F(gspCellGame, 0x51bc) = FUN_00e52b70();
+            B(gspCellGame, 0x51c0) = 0;
         }
-        if (I(lvl, 0x1c) == 1000) {
+        if (LevelData_00e7ce10()->mLevel == 1000) {
             char ref[4];
             ConstructHandle(ref);
-            const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
-            int x = globals->tutorialMethod;
+            const int method = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref))->tutorialMethod;
             ReleaseHandle(ref);
-            if (x == 1 || FUN_00e4fca0() == 2)
+            if (method == 1 || FUN_00e4fca0() == 2)
                 SP::sGotoCreature_Start(false);
         }
     }

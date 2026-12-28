@@ -15,6 +15,7 @@ namespace SP { class cGamePlantManager; }
 namespace EA { namespace ResourceMan { class Manager; }}
 
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Key.h"
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cString.h"
@@ -1139,6 +1140,10 @@ namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
 struct cSphere { int F3be60(int); };
 void f_00eec440(int *);
+namespace ns_f40d00 { struct NodeVec; void __fastcall FUN_00f41180(int, int, NodeVec*); }   // 0x00f41180, SPTerrain/_at_00f40000.cpp
+enum cSimulatorHeap { kSimulatorHeap };
+inline void* operator new(size_t size, cSimulatorHeap) { return ::operator new[](size, "Simulator", 0, 0, 0, 0); }
+inline void* operator new(size_t, cSimulatorHeap, size_t size) { return ::operator new[](size, "Simulator", 0, 0, 0, 0); }   // for a class declared without its size
 namespace s00f338c0 {
 
 struct Vector3_s00f338c0 { float x, y, z; };
@@ -1211,7 +1216,6 @@ struct cPropertyList {
     virtual void AttachParent(cPropertyList* parent);             // +0x2c
     char mPad[0x2c];
     cPropertyList* mpParent;                                      // +0x30
-    cPropertyList();                                              // 0x006a1c40
 };
 
 struct CPL : cPropertyList {};
@@ -1231,9 +1235,17 @@ struct ReporterBase {
     virtual Res* GetRes(uint32_t id);                             // +0x0c
     virtual void v10();                                           // +0x10
 };
-struct Reporter : ReporterBase, ContentValidationSummarizer {
-    uint32_t m08;                  // +0x08
-    cPropertyList* mpProps;        // +0x0c
+struct ReporterOptions {
+    int mValue;
+    ReporterOptions() {}
+    ~ReporterOptions() {}
+};
+struct ReporterCount : ContentValidationSummarizer {
+    uint32_t mnRefCount;           // +0x08
+    ReporterCount() : mnRefCount(0) {}
+};
+struct Reporter : ReporterBase, ReporterCount {
+    EA::AutoRefCount<cPropertyList> mpProps;   // +0x0c
     Vec20 mV10;                    // +0x10
     uint32_t m24;                  // +0x24
     uint32_t m28;                  // +0x28
@@ -1242,7 +1254,8 @@ struct Reporter : ReporterBase, ContentValidationSummarizer {
     uint32_t m34;                  // +0x34
     uint32_t m38;                  // +0x38
     cTerrainSphere* mpOwner;       // +0x3c
-    Reporter(cTerrainSphere* owner, cPropertyList* props);        // inlined in 0x00f33bf0
+    // The default argument leaves a dead "was it built" flag behind, as in retail.
+    Reporter(cTerrainSphere* owner, cPropertyList* props, const ReporterOptions& options = ReporterOptions());   // inlined in 0x00f33bf0
 };
 
 struct Res {
@@ -1535,14 +1548,17 @@ public:
     IWorldObj* GetObjectForTerrain(Terrain* terrain);             // 0x00f33640
 };
 
-inline Reporter::Reporter(cTerrainSphere* owner, cPropertyList* props)
-    : m08(0), mpProps(props), m24(0), m28(0), m2c(0), m30(0), mpOwner(owner)
+__forceinline Reporter::Reporter(cTerrainSphere* owner, cPropertyList* props, const ReporterOptions&)
+    : mpProps(props)
 {
     mV10.mpBegin = 0;
     mV10.mpEnd = 0;
     mV10.mpCapacity = 0;
-    if (mpProps)
-        mpProps->AddRef();
+    m24 = 0;
+    m28 = 0;
+    m2c = 0;
+    m30 = 0;
+    mpOwner = owner;
 }
 
 // @ 0x00f338c0
@@ -1608,63 +1624,31 @@ void PObj::resetParent(CPL* p)
     }
 }
 
+// Takes over the property list of the newest entry in the resource list, or publishes a new one, and makes a reporter
+// for it the current one.
 // @ 0x00f33bf0
 __declspec(noinline) void cTerrainSphere::ResetCurrent()
 {
-    cPropertyList* props = 0;
-    bool haveList = false;
-
-    if (g_repList.mEnabled && g_repList.mCount != 0) {
-        Reporter* reporter = g_repList.mpBegin[g_repList.mCount - 1];
-        Res* res = reporter->GetRes(0x73e4f04);
-        if (res) {
-            props = res->mpProps;
-            if (props)
-                props->AddRef();
-            haveList = true;
+    EA::AutoRefCount<cPropertyList> props;
+    Res* res = 0;
+    if (g_repList.mEnabled && g_repList.mCount > 0)
+        res = g_repList.mpBegin[g_repList.mCount - 1]->GetRes(0x73e4f04);
+    if (res) {
+        props = res->mpProps;
+    } else {
+        props = (cPropertyList*)new (kSimulatorHeap, 0x38) SP::cPropertyList;
+        PublishProperties();
+        if (props != mpProps) {
+            props->AttachParent(mpProps);
+            ((::SP::cPropertyList*)props.mpObject)->SetParent((::SP::cPropertyList*)mpProps->mpParent);
         }
     }
 
-    if (!haveList) {
-        void* mem = EAAllocate(0x38, "Simulator", 0, 0, 0, 0);
-        if (mem) {
-            props = new (mem) cPropertyList();
-            if (props)
-                props->AddRef();
-        }
-    }
-
-    PublishProperties();
-    if (props != mpProps) {
-        props->AttachParent(mpProps);
-        ((::SP::cPropertyList*)props)->SetParent((::SP::cPropertyList*)mpProps->mpParent);
-    }
-
-    Reporter* rep = 0;
-    {
-        void* mem = EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-        if (mem)
-            rep = new (mem) Reporter(this, props);
-    }
-    if (rep)
-        rep->AddRef();
-
+    EA::AutoRefCount<Reporter> rep(new (kSimulatorHeap) Reporter(this, props));
     mp198 = ((App*)gpGlobalUI)->mpRegistrar;
-    mp198->RegisterVector(&rep->mV10);
-
-    Reporter* old = g_current;
-    if (rep != old) {
-        if (rep)
-            rep->AddRef();
-        g_current = rep;
-        if (old)
-            old->Release();
-    }
+    ((void (__thiscall*)(Registrar*, ns_f40d00::NodeVec*))&ns_f40d00::FUN_00f41180)(mp198, (ns_f40d00::NodeVec*)&rep->mV10);
+    (EA::AutoRefCount<Reporter>&)g_current = rep;
     g_repList.mEnabled = false;
-    if (rep)
-        rep->Release();
-    if (props)
-        props->Release();
 }
 
 // @ 0x00f33d70
@@ -8483,7 +8467,7 @@ static inline float VCallFloat(void* obj, int slot)
     typedef float (__thiscall* Fn)(void*);
     return ((Fn)(*(void***)obj)[slot / 4])(obj);
 }
-char FUN_00b66b20(void* id, void* shapeOwner, float filter);           // 0x00B66B20
+int FUN_00b66b20(void* id, void* pTested, float tolerance);           // 0x00B66B20
 __forceinline cSPMatrix3_s00f3c060* Matrix3FromQuaternion(cSPMatrix3_s00f3c060* out, const void* quat) { return (cSPMatrix3_s00f3c060*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float,0>*)out, *(::rw::math::fpu::QuaternionTemplate<float,0> const*)quat); }  // 0x0059C190
 bool __cdecl FUN_0069b910(const float* boxA, const cSPTransform_s00f3c060* shapeA,
                           const float* boxB, const cSPTransform_s00f3c060* shapeB);  // 0x0069B910
@@ -8867,7 +8851,7 @@ bool __stdcall FUN_00f3c870(void* a, void* b, float pad, bool coarse)
 
     if (coarse) {
         // 0 = undecided, 2 = overlapping.
-        int hit = ((int (__cdecl*)(void*, void*, float))&FUN_00b66b20)(objectA, objectB, 0.5f);
+        int hit = FUN_00b66b20(objectA, objectB, 0.5f);
         if (hit)
             return hit == 2;
     }

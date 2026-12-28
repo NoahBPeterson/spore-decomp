@@ -6,6 +6,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/string.h"
+#include "SP/EastlStringStandIns.h"
 #include <new>
 #include "EA/Messaging/IHandler.h"
 namespace EA { namespace Messaging { class Server; }}
@@ -236,7 +237,8 @@ extern "C" LONG __stdcall ImmGetCompositionStringW(HIMC, DWORD, LPVOID, DWORD);
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);   // 0x011e0744
 extern "C" void* __cdecl memset(void*, int, unsigned int);           // 0x011e073e
 extern "C" unsigned __stdcall ImmGetCandidateListW(void* hIMC, unsigned nIndex, void* pBuf, unsigned nBufLen); // 0x01209528
-extern "C" __declspec(dllimport) int   __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);
+extern "C" int __stdcall ImmSetOpenStatus(void* hIMC, int bOpen);                // 0x0120950a
+extern "C" int __stdcall ImmGetConversionStatus(void* hIMC, unsigned long* pConversion, unsigned long* pSentence);  // 0x012094ec
 extern "C" int __stdcall ImmDisableTextFrameService(unsigned dwThreadId);        // 0x01209522
 extern "C" char g_141cb28[];   // IMEServer vtable
 extern "C" char g_141cb78[];   // IMEServerWin32 vtable
@@ -333,24 +335,56 @@ struct CANDIDATELIST {
     unsigned dwPageSize;   // +0x14
     unsigned dwOffset[1];  // +0x18
 };
+typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> IMEString;   // its copy constructor is 0x0056e2d0
+extern "C" bool Locale_MakeLocaleAvailable(const void* a, const void* b) throw(...);          // 0x0087d9a0  are two strings equal?
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags, const char* file, int line);   // 0x00f473a0
+// The message an IME event carries to its listeners.
+struct IMEMessageData {
+    void* mpData;             // +0x08
+    int   mPad0c;
+    int   mnValue;            // +0x10
+    int   mPad14[3];
+    unsigned mnID;            // +0x20
+    int   mPad24;
+    IMEMessageData(unsigned id) : mnID(id) {}
+};
+struct IMEMessageBase {                      // vtable 0x013eb90c
+    virtual ~IMEMessageBase();
+    virtual int AddRef();
+    virtual int Release();
+    long  mnRefCount;         // +0x04
+    IMEMessageBase() { _InterlockedExchange(&mnRefCount, 0); }
+};
+struct IMEMessage : IMEMessageData, IMEMessageBase {   // vtable 0x01452a38
+    virtual ~IMEMessage();
+    IMEMessage(unsigned id) : IMEMessageData(id) {}
+};
+struct IMEMessageServer {                    // EA::Messaging::IServer
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SendMessage(unsigned id, IMEMessage* message, int flags);                       // +0x14
+    virtual void PostMessage(unsigned id, IMEMessage* message, int flags, void* handler);        // +0x18
+};
 struct IMEServerWin32_s0084_af40 {
     void*   mpVtbl0;          // +0x00
     char    mByte04;          // +0x04
     char    mByte05;          // +0x05
     short   mPad06;           // +0x06
-    int     mInt08;           // +0x08
-    char    mCompData[0x60];  // +0x0c .. +0x6b
+    IMEMessageServer* mpMessageServer;   // +0x08
+    IMECompositionStringDataEx mCompData;  // +0x0c .. +0x6b
     IMECompositionStringDataEx_s0084_af40 mCandidateData;  // +0x6c .. +0xbb
     void*   mpHandlerVtbl;    // +0xbc
-    int     mIntC0;           // +0xc0
-    int     mIntC4;           // +0xc4
-    int     mIntC8;           // +0xc8
+    HWND    mhWnd;            // +0xc0
+    unsigned long mConversion;   // +0xc4
+    unsigned long mSentence;     // +0xc8
     int     mIntCc;           // +0xcc
     int     mIntD0;           // +0xd0
-    char    mByteD4;          // +0xd4
+    bool    mbCancelPending;  // +0xd4  close the composition when it next changes
 
     void SetIMECandidateListData(void* hWnd, unsigned uMsg, unsigned nFlags, unsigned lParam); // 0x0084b390
-    long WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam);   // 0x0084b600
+    __forceinline void Post(IMEMessage* message) { mpMessageServer->PostMessage(message->mnID, message, 0, 0); }
+    long WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam, bool* pbHandled);   // 0x0084b600
 };
 void  __cdecl eastl_VectorResize(void* pVec, unsigned nCount);            // 0x00999fb0
 void  __cdecl WStringPushBack(WStr_s0042_92a0* pStr, wchar_t ch);                 // 0x004f6510
@@ -1167,18 +1201,139 @@ void IMEServerWin32_s0084_af40::SetIMECandidateListData(void* hWnd, unsigned uMs
     mCandidateData.RebuildCandidates();
 }
 
+static __forceinline IMEMessage* NewIMEMessage(unsigned id) { return new("EAApp/IME/MsgData", 0, 0, 0, 0) IMEMessage(id); }
+
 // @ 0x0084b600
-long IMEServerWin32_s0084_af40::WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam)
+long IMEServerWin32_s0084_af40::WinProc(void* hWnd, unsigned uMsg, unsigned wParam, long lParam, bool* pbHandled)
 {
-    if (uMsg == 0x281)   // WM_IME_COMPOSITION
-        return 0;
-    if (uMsg == 0x286) { // WM_IME_CHAR
-        ImmSetOpenStatus(hWnd, 1);
-        return 0;
+    *pbHandled = false;
+    switch (uMsg) {
+    case 0x10d:   // WM_IME_STARTCOMPOSITION
+        if (!mCompData.mbResultSuccess) {
+            mCompData.Reset();
+            mCompData.mbResultSuccess = true;
+            int answer = 1;
+            IMEMessage* const message = NewIMEMessage(0x2ac44c0e);
+            message->mpData = &mCompData;
+            message->mnValue = (int)&answer;
+            mpMessageServer->SendMessage(message->mnID, message, 0);
+            if (answer != 1) {
+                HIMC const context = ImmGetContext(hWnd);
+                if (context) {
+                    if (answer == 0)
+                        ImmSetOpenStatus(context, 0);
+                    else if (answer == 2)
+                        mbCancelPending = true;
+                    ImmReleaseContext(hWnd, context);
+                }
+            }
+        }
+        *pbHandled = true;
+        return 1;
+
+    case 0x10e: { // WM_IME_ENDCOMPOSITION
+        IMEMessage* const message = NewIMEMessage(0x2ac44c11);
+        message->mpData = &mCompData;
+        message->mnValue = mCompData.mbCompositionStarted ? 1 : 0;
+        Post(message);
+        mCompData.mbResultSuccess = false;
+        *pbHandled = true;
+        mbCancelPending = false;
+        return 1;
     }
-    if (uMsg == 7)       // WM_SETFOCUS
-        return 0;
-    return DefWindowProcA(hWnd, uMsg, wParam, lParam);
+    case 0x10f: { // WM_IME_COMPOSITION
+        const unsigned caret = mCompData.mnCaretPosition;
+        const IMEString previous((const IMEString&)mCompData.mStringData);
+        ((IMEServer*)this)->WriteCompositionString(hWnd, 0x10f, wParam, lParam);
+        if (!Locale_MakeLocaleAvailable(&previous, &mCompData.mStringData)) {
+            IMEMessage* const message = NewIMEMessage(0x2ac44c14);
+            message->mpData = &mCompData;
+            Post(message);
+        }
+        if (caret != mCompData.mnCaretPosition) {
+            IMEMessage* const message = NewIMEMessage(0x2ac44c1a);
+            message->mpData = &mCompData;
+            Post(message);
+        }
+        if (mCompData.mbCompositionStarted) {
+            for (unsigned i = 0, length = (unsigned)(mCompData.mResultStringData.mpEnd - mCompData.mResultStringData.mpBegin); i < length; ++i)
+                ((IMEServerWin32*)this)->SetCompositionWindow(mCompData.mResultStringData.mpBegin[i], 0, 0);
+            IMEMessage* const message = NewIMEMessage(0x2ac44c1b);
+            message->mpData = &mCompData;
+            Post(message);
+            mCompData.mbCompositionStarted = false;
+        } else if (mbCancelPending) {
+            HIMC const context = ImmGetContext(hWnd);
+            if (context) {
+                ImmNotifyIME(context, 0x15, 1, 0);   // NI_COMPOSITIONSTR, CPS_COMPLETE
+                ImmReleaseContext(hWnd, context);
+            }
+        }
+        *pbHandled = true;
+        return 1;
+    }
+    case 0x281: { // WM_IME_SETCONTEXT
+        HIMC const context = ImmGetContext(mhWnd);
+        if (context)
+            ImmReleaseContext(mhWnd, context);
+        *pbHandled = true;
+        return DefWindowProcA(hWnd, 0x281, wParam, 0);
+    }
+    case 0x282:   // WM_IME_NOTIFY
+        *pbHandled = true;
+        switch (wParam) {
+        case 5: { // IMN_OPENCANDIDATE
+            SetIMECandidateListData(hWnd, 0x282, wParam, lParam);
+            Post(NewIMEMessage(0x2ac44ed1));
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed8);
+            message->mpData = &mCandidateData;
+            Post(message);
+            break;
+        }
+        case 4: { // IMN_CLOSECANDIDATE
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed4);
+            message->mpData = &mCandidateData;
+            Post(message);
+            mCandidateData.Clear();
+            break;
+        }
+        case 3: { // IMN_CHANGECANDIDATE
+            SetIMECandidateListData(hWnd, 0x282, wParam, lParam);
+            IMEMessage* const message = NewIMEMessage(0x2ac44ed8);
+            message->mpData = &mCandidateData;
+            Post(message);
+            break;
+        }
+        case 8: { // IMN_SETOPENSTATUS
+            HIMC const context = ImmGetContext(mhWnd);
+            if (context)
+                ImmReleaseContext(mhWnd, context);
+            *pbHandled = false;
+            return 0;
+        }
+        case 6: { // IMN_SETCONVERSIONMODE
+            HIMC const context = ImmGetContext(mhWnd);
+            if (context) {
+                ImmGetConversionStatus(context, &mConversion, &mSentence);
+                ImmReleaseContext(mhWnd, context);
+            }
+            *pbHandled = false;
+            return 0;
+        }
+        case 1:   // IMN_CLOSESTATUSWINDOW
+        case 2:   // IMN_OPENSTATUSWINDOW
+        case 7:   // IMN_SETSENTENCEMODE
+            *pbHandled = false;
+            return 0;
+        }
+        return 1;
+
+    case 0x284:   // WM_IME_COMPOSITIONFULL
+    case 0x286:   // WM_IME_CHAR
+        *pbHandled = true;
+        return 1;
+    }
+    return 0;
 }
 
 // Globals this file owns
