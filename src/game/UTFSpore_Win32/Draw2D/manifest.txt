@@ -48,3 +48,4 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawLine4@Draw2D_s0095_3430@UTFWin@EA@@QAEXMMMM@Z  00953600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawTextSpan@Draw2D@UTFWin@EA@@UAEXABV?$RectT@M@3@PB_WIPBUTextStyle@Text@3@W4TextWrap@63@W4HAlignment@63@W4VAlignment@63@@Z  00952390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Build@Renderable2DBuilder_s0095_2390@UTFWin@EA@@QAEPAVRenderable2D@23@XZ  00953220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillQuad@Draw2D_s0095_3430@UTFWin@EA@@QAEXPBUPoint2D@23@000@Z  009539c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
