@@ -15,6 +15,8 @@
 #include "SP/cSPEditorSkinPart.h"
 #include "SP/cSPEditorSpine.h"
 #include "SP/cViewer.h"
+#include "SPEditors/SpineResizeCallees.h"
+#include "sse_helpers.h"
 
 // cIApp's header stops at MainViewer (slot 0x54); retail's App has a further GetViewer at 0x58.
 namespace SP {
@@ -42,6 +44,7 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipul
     void Clear();  // 0x00488980
     cSPEditorLimbStructure_s0048_8600();  // 0x00488850
     void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+    void Refresh(bool all);  // 0x004890e0
     char mMembers[0x54];
     ~cSPEditorLimbStructure_s0048_8600();
 }; }
@@ -900,7 +903,6 @@ namespace SP {
 cSPEditorManipulationObject_s005b_85d0::cSPEditorManipulationObject_s005b_85d0() {}
 }
 namespace SP {
-volatile int g_scratch_s005b85d0;
 }
 // ---- items of slice s005b85d0 end
 
@@ -1558,10 +1560,90 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::HighlightDeleteBlockers(IMessa
 }
 }  // namespace SP
 
+// The player drags a spine handle: grows the spine by a vertebra when the mouse is far enough out, removes one when it is far enough in.
 // @ 0x005b8fb0
 namespace SP {
-__declspec(noinline) void cSPEditorManipulationSpineResize_s005b_85d0::DoOnMouseMove()
-{ g_scratch_s005b85d0 = 1; }
+void cSPEditorManipulationSpineResize_s005b_85d0::DoOnMouseMove()
+{
+  using namespace SpineDrag;
+  typedef const ::rw::math::fpu::Vector3Template<float, 0>* VectorArgument;
+  Block*& block = (Block*&)mBlock;
+  SpineView*& spine = (SpineView*&)mSpine;
+  if (!block || !spine)
+    return;
+
+  Offset direction;
+  {
+    const Turn turned(block->mOrientation);
+    const Point& axis = (block == spine->mpFront) ? kFrontAxis : kBackAxis;
+    const float x = axis.x, y = axis.y, z = axis.z;
+    const Point flat(0.0f, turned.m[7] * z + turned.m[4] * y + turned.m[1] * x, turned.m[8] * z + turned.m[5] * y + turned.m[2] * x);
+    const float scale = 1.0f / sqrtf(flat.y * flat.y + flat.z * flat.z);
+    const Point unit = flat * scale;
+    direction = Offset(unit.x, unit.y, unit.z);
+  }
+  const Point difference = (const Point&)mPlanePoint - block->GetPosition();
+  const Offset delta(difference.x, difference.y, difference.z);
+  if (!((cSpineHelper*)spine)->GetHandle((int)block))
+    return;
+
+  float distance = direction.x * delta.x + direction.y * delta.y + direction.z * delta.z;
+  distance -= ((const Tuning*)EditorTuning())->mSpineHandleDistance;
+  if (fabsf(distance) > spine->GetRadius() * 2.0f) {
+    if (distance > 0.0f && spine->mCount < 20) {
+      if (((Economy*)mEconomy)->CanAfford(block)) {
+        const float scale = block->mScale;
+        float low, high;
+        ((cInterp*)spine)->Interp(scale, scale, &low, &high);
+        float angle = SignedAngleNormalized((VectorArgument)&direction, (VectorArgument)&delta, (VectorArgument)&kTurnAxis);
+        if (angle > kHalfTurn)
+          angle -= gFullTurn;
+        angle = SseClamp(angle, low, high);
+        Turn turn = RotationMatrix(kTurnAxis, angle);
+        Block* const grown = (Block*)((::Spine*)spine)->FUN_005d27e0((BlockT*)block, &direction.x, turn.m);
+        if (grown) {
+          mColorTimer = 0.0f;
+          SetBlockHighlight(mBlock, false);
+          ((eastl::BlockLimbMap&)mBlockLimbs).clear();
+          block = grown;
+          RepinBlocks();
+          const int count = spine->mCount;
+          SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, "creature_spine");
+          RecordEvent4(0xb07c3bbf, 0xfdedb725, (float)count * 0.05f, 0);
+          mFrameDelay = mUnk8c;
+          mChangedObject = true;
+        }
+      }
+    } else if (distance < 0.0f && spine->mCount > 2) {
+      if (HighlightDeleteBlockers(mBlock)) {
+        Block* const next = (Block*)((cSPEditorManipulationSpineResize*)this)->GetNextVertebra();
+        ((::Spine*)spine)->RemoveBlockFromSpine((BlockT*)block);
+        block = next;
+        if (!RepinBlocks())
+          ((cSPEditorManipulationSpineResize*)this)->RepinSimple();
+        const int count = spine->mCount;
+        SetSoundSymbol(0xb07c3bbf, 0x1e8bda2a, "creature_spine");
+        RecordEvent4(0xb07c3bbf, 0xfdedb725, (float)count * 0.05f, 0);
+        mFrameDelay = mUnk8c;
+        mChangedObject = true;
+      } else if (mColorTimer == 0.0f) {
+        mColorTimer = 1.0f;
+        KillSeti(0xc355901a);
+      }
+    }
+  }
+  if (mChangedObject) {
+    cSPEditorModel* const model = block->mpModel;
+    const bool symmetry = model->UsingSymmetry();
+    ((ModelView*)block->mpModel)->SetUsingSymmetry(false);
+    const int count = mLimbs.size();
+    for (int i = 0; i < count; ++i) {
+      ((cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->Refresh(true);
+      ((D_00489ae0*)mLimbs[i])->FUN_00489ae0();
+    }
+    ((ModelView*)block->mpModel)->SetUsingSymmetry(symmetry);
+  }
+}
 }  // namespace SP
 
 // @ 0x005b9430
