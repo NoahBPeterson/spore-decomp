@@ -1174,7 +1174,7 @@ struct cGameCinematicsCameraController {
 	~cGameCinematicsCameraController();
 	void Update();
 	void UpdateView(uint32_t deltaTicks, SP::cViewer* pViewer);
-	void BuildTrack(Vector3_s00eb6490* points, int n, float ex, float ey, float ez);
+	void BuildTrack(Vector3_s00eb6490* points, int n, Vector3_s00eb6490 last);
 	void UpdateInterpolation(float deltaTime) { ((SP::cGameCinematicsCameraController_s00eb5480*)this)->UpdateInterpolation(deltaTime); }
 	void UpdateTransform(cSPTransform_s00eb6490* pOut) { ((cView*)this)->UpdateTransform((cSPTransform_s00eb4420*)pOut); }
 };
@@ -1595,35 +1595,40 @@ void cGameCinematicsCameraController::UpdateView(uint32_t deltaTicks, SP::cViewe
 		Update();
 }
 
-// @ 0x00eb7040
-void cGameCinematicsCameraController::BuildTrack(Vector3_s00eb6490* points, int n, float ex, float ey, float ez)
-{
-	int count = n;
-	if (!(ex == g_16c7284.x && ey == g_16c7284.y && ez == g_16c7284.z))
-		count = n + 1;
+namespace {
+struct TrackPoint : Vector3_s00eb6490 {
+	TrackPoint(const Vector3_s00eb6490& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline bool Differs(const Vector3_s00eb6490& a, const Vector3_s00eb6490& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+}
 
+// @ 0x00eb7040
+// Makes a spline through the points, evenly spaced in time, with the extra point (when there is one) at the end.
+void cGameCinematicsCameraController::BuildTrack(Vector3_s00eb6490* points, int n, Vector3_s00eb6490 last)
+{
+	const int count = Differs(last, g_16c7284) ? n + 1 : n;
 	mTrackSpline.mValues.resize(count);
 	mTrackSpline.mTimes.resize(count);
 	mTrackSpline.mSlopes.resize(count);
 
-	float denom = (float)(n - 1);
-	for (int i = 0; i < n; i++)
+	for (int i = 0; i < n; ++i)
 	{
-		mTrackSpline.mValues.mpBegin[i] = points[i];
-		mTrackSpline.mTimes.mpBegin[i] = (float)i / denom;
+		const TrackPoint point(points[i]);
+		Vector3_s00eb6490& value = mTrackSpline.mValues.mpBegin[i];
+		value.x = point.x;
+		value.y = point.y;
+		value.z = point.z;
+		mTrackSpline.mTimes.mpBegin[i] = (float)i / (float)(n - 1);
 		mTrackSpline.mSlopes.mpBegin[i] = g_16c7284;
 	}
-	if (!(ex == g_16c7284.x && ey == g_16c7284.y && ez == g_16c7284.z))
+	if (Differs(last, g_16c7284))
 	{
-		mTrackSpline.mValues.mpBegin[n].x = ex;
-		mTrackSpline.mValues.mpBegin[n].y = ey;
-		mTrackSpline.mValues.mpBegin[n].z = ez;
-		mTrackSpline.mTimes.mpBegin[n] = g_1485720;
+		mTrackSpline.mValues.mpBegin[n] = last;
+		mTrackSpline.mTimes.mpBegin[n] = 1.0f;
 		mTrackSpline.mSlopes.mpBegin[n] = g_16c7284;
 	}
 
 	mTrackSpline.ComputeSlopes();
-
 	mTrackPoint = points[0];
 }
 
