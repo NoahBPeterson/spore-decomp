@@ -1509,15 +1509,7 @@ void AppCanvas::SetCaption(const wchar_t* cap)
     SetWindowTextW(mhWndParent, cap);
 }
 
-// @ 0x00849e30
-void __cdecl FUN_00849e30()
-{}
-
 // The keyboard messages taken out of the queue (eastl::vector<tagMSG, sp_vector_allocator>).
-namespace port_00849e30 {
-struct Entry;
-struct EntryVector { __declspec(noalias) void DoInsertValue(Entry* position, const Entry& value); };   // 0x00849e30
-}
 struct MessageVector {
     tagMSG*  mpBegin;
     tagMSG*  mpEnd;
@@ -1529,6 +1521,7 @@ struct MessageVector {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
+    void DoInsertValue(tagMSG* position, const tagMSG& value);
     int size() const { return (int)(mpEnd - mpBegin); }
     tagMSG& operator[](int i) { return mpBegin[i]; }
     __forceinline void push_back(const tagMSG& value)
@@ -1538,9 +1531,47 @@ struct MessageVector {
             if (entry)
                 *entry = value;
         } else
-            ((port_00849e30::EntryVector*)this)->DoInsertValue((port_00849e30::Entry*)mpEnd, (const port_00849e30::Entry&)value);
+            DoInsertValue(mpEnd, value);
     }
 };
+extern "C" void* FUN_00847ff0(void* first, void* last, void* dest);   // 0x00847ff0, copies messages to raw memory
+
+// @ 0x00849e30
+void MessageVector::DoInsertValue(tagMSG* position, const tagMSG& value)
+{
+    if (mpEnd != mpCapacity) {
+        const tagMSG* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        tagMSG* from = mpEnd - 1;
+        tagMSG* to = mpEnd;
+        while (from != position) {
+            --from;
+            --to;
+            *to = *from;
+        }
+        *position = *source;
+        ++mpEnd;
+        return;
+    }
+    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int newSize = oldSize > 0 ? oldSize * 2 : 1;
+    tagMSG* const newBegin = newSize != 0 ? (tagMSG*)operator new[](newSize * sizeof(tagMSG), "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    tagMSG* const oldBegin = mpBegin;
+    tagMSG* newEnd = (tagMSG*)FUN_00847ff0(oldBegin, position, newBegin);
+    if (newEnd)
+        *newEnd = value;
+    tagMSG* const oldEnd = mpEnd;
+    newEnd = (tagMSG*)FUN_00847ff0(position, oldEnd, newEnd + 1);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+    mpEnd = newEnd;
+    mpBegin = newBegin;
+    mpCapacity = newBegin + newSize;
+}
 
 // @ 0x00849f70
 // Empties the queue of keyboard messages, drops those that are over (a press and its release, characters, all but one mouse
