@@ -35,6 +35,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/cSPUIEventLog.h"
 #include "SP/cSPIdentity.h"
 #include "cSPVector3.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 inline void* operator new(unsigned int, void* p) { return p; }
 using SP::cViewer;
@@ -2873,14 +2874,47 @@ struct VehiclePosseMap_s00ceb2b0 : Simulator::VehiclePosseMap {
     }
 };
 struct cSPUIPosseItemCiv { void* ctor(int pNoun); };  // 0x00e25950
-struct AutoRefSlot_s00ceb430 { void Assign(void* p); };           // 0x00b5f950 AutoRefCount::operator=
 struct Vec3;
 struct CStub_s00c9_ef20 { float* FUN_00c9f650(Vec3& out); };
 struct CStub_s00ceb430 { float* GetColor(float* pOut) { return ((CStub_s00c9_ef20*)this)->FUN_00c9f650(*(Vec3*)pOut); } };  // 0x00c9f650
 
 extern "C" void* GetImageFromLayout_008061c0(cSPUILayout* layout, int id) throw(...);  // 0x008061c0
 extern "C" char g_1476a7c[];                 // 0x01476a7c "UI/PosseItem"
-extern float kColourScale;                   // 0x013f2100 255.0f, the colour-channel scale
+namespace EA { namespace UTFWinControls { class IWinText; } }
+// retail keeps this operator= out of line (0x00b5f950)
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);
+struct EntryIter {
+    void* p;
+    EntryIter(void* q) : p(q) {}
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };  // 0x00e5c780
+struct MinimapIconData {
+    u32 color;
+    float x, y, z;
+    u32 flags;
+    EA::AutoRefCount<IRefCounted> object;
+    float timeout;
+    u32 animState;
+    u32 imageID;
+    MinimapIconData() : color(0), x(0.0f), y(0.0f), z(g_13eb1bc), flags(0), timeout(0.0f), animState(0), imageID(0) {}
+};
+static __forceinline EntryIter FindVehicle(EntryMap& map, void* noun)
+{
+    void* key = noun;
+    ((IRefCounted*)noun)->AddRef();
+    EntryIter it = map.Find((const unsigned int&)key);
+    ((IRefCounted*)noun)->Release();
+    return it;
+}
+struct MinimapIconPos { float x, y, z; };
+static __forceinline u32 PackIconColor(const float* rgb)
+{
+    int b = SseTruncToInt(rgb[2] * 255.0f);
+    int g = SseTruncToInt(rgb[1] * 255.0f);
+    int r = SseTruncToInt(rgb[0] * 255.0f);
+    return ((((0xffffff00 | r) << 8) | (u8)g) << 8) | (u8)b;
+}
 
 // @ 0x00ceb2b0
 int& VehiclePosseMap_s00ceb2b0::FindOrInsert(const EA::AutoRefCount<IRefCounted>& key)
@@ -2894,33 +2928,23 @@ int& VehiclePosseMap_s00ceb2b0::FindOrInsert(const EA::AutoRefCount<IRefCounted>
 // @ 0x00ceb430
 void Simulator::cCityDisplayStrategy::NoteVehicleAdded(void* pNoun)
 {
-    typedef void  (__thiscall* VoidFn)(void*);
     typedef u8    (__thiscall* ByteFn)(void*);
     typedef void* (__thiscall* PtrFn)(void*);
     typedef void* (__thiscall* PtrArgFn)(void*, u32);
     typedef void  (__thiscall* ArgFn)(void*, void*);
     typedef void  (__thiscall* Arg2Fn)(void*, void*, int);
     typedef void  (__thiscall* IntFn)(void*, int);
+    typedef EA::AutoRefCount<IRefCounted> Key;
 
     char* noun = (char*)pNoun;
     u8 bFlag = ((ByteFn)(*(void***)(noun + 0x34))[0x58 / 4])(noun + 0x34);
     u32 idx = *(u32*)(noun + 0xb20);
-    void* pItem = 0;
     if (idx == 4) idx = 0;
     if (mPosses[idx] != 0 && bFlag) {
-        void* key = noun;
-        ((IRefCounted*)noun)->AddRef();
-        VehiclePosseMap_s00ceb2b0* pMap = (VehiclePosseMap_s00ceb2b0*)&mVehiclePosseMaps[idx];
-        void* pFound;
-        pMap->Find(&pFound, &key);
-        ((IRefCounted*)noun)->Release();
-        if (pFound == &pMap->mAnchor) {
+        if (FindVehicle((EntryMap&)mVehiclePosseMaps[idx], noun).p == &mVehiclePosseMaps[idx].mAnchor) {
             void* pMem = AllocAligned(0x14c, 4, g_1476a7c,
                                       (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-            if (pMem != 0) {
-                void* pQI = ((PtrArgFn)(*(void***)noun)[0xc / 4])(noun, 0xee3f516e);
-                pItem = ((cSPUIPosseItemCiv*)pMem)->ctor((int)pQI);
-            }
+            void* pItem = pMem ? ((cSPUIPosseItemCiv*)pMem)->ctor((int)((PtrArgFn)(*(void***)noun)[0xc / 4])(noun, 0xee3f516e)) : 0;
             void* pPosse = mPosses[idx];
             ((ArgFn)(*(void***)pPosse)[0xa4 / 4])(pPosse, pItem);
             int type = 0;
@@ -2938,59 +2962,29 @@ void Simulator::cCityDisplayStrategy::NoteVehicleAdded(void* pNoun)
                 id = 0x5d693e7;
                 break;
             }
-            void* pImage = GetImageFromLayout_008061c0(mpPosseIconLayout, (int)id);
+            cSPUILayout* pLayout = mpPosseIconLayout;
+            void* pImage = GetImageFromLayout_008061c0(pLayout, (int)id);
             ((Arg2Fn)(*(void***)pItem)[0x94 / 4])(pItem, pImage, 0);
             ((IntFn)(*(void***)pItem)[0x88 / 4])(pItem, type);
-            void* key2 = noun;
-            ((IRefCounted*)noun)->AddRef();
-            void* pObj = ((PtrFn)(*(void***)pItem)[0xc4 / 4])(pItem);
-            void** pSlot = pMap->FindOrInsert(&key2);
-            ((AutoRefSlot_s00ceb430*)pSlot)->Assign(pObj);
-            ((IRefCounted*)noun)->Release();
+            {
+                Key key((IRefCounted*)noun);
+                (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)((VehiclePosseMap_s00ceb2b0&)mVehiclePosseMaps[idx]).FindOrInsert(key) =
+                    (EA::UTFWinControls::IWinText*)((PtrFn)(*(void***)pItem)[0xc4 / 4])(pItem);
+            }
             GodModeUpdateReticles();
         }
     }
     if (mpMiniMapWin != 0) {
         RemoveMinimapIcon(mpMiniMapWin, noun);
-        float rgb[3];
-        struct IconData {
-            u32 color;
-            float x, y, z;
-            u32 flags;
-            void* ref;
-            float f18;
-            u32 pad1c;
-            u32 pad20;
-        } icon;
-        icon.color = 0;
-        icon.x = 0.0f;
-        icon.y = 0.0f;
-        icon.z = g_13eb1bc;
+        MinimapIconData icon;
         icon.flags = 0x100;
-        icon.ref = 0;
-        icon.f18 = 0.0f;
-        icon.pad1c = 0;
-        icon.pad20 = 0;
+        float rgb[3];
         ((CStub_s00ceb430*)noun)->GetColor(rgb);
-        int b = (int)(rgb[2] * kColourScale);
-        int g = (int)(rgb[1] * kColourScale);
-        int r = (int)(rgb[0] * kColourScale);
-        icon.color = (((((int)0xffffff00 | r) << 8) | (u8)g) << 8) | (u8)b;
-        float* pos = (float*)((PtrFn)(*(void***)(noun + 0x34))[0x2c / 4])(noun + 0x34);
-        u32* ppos = (u32*)pos;
-        ((u32*)&icon.x)[0] = ppos[0];
-        ((u32*)&icon.x)[1] = ppos[1];
-        ((u32*)&icon.x)[2] = ppos[2];
-        void* oldRef = icon.ref;
-        if (noun != oldRef) {
-            ((IRefCounted*)noun)->AddRef();
-            icon.ref = noun;
-            if (oldRef != 0) ((IRefCounted*)oldRef)->Release();
-        }
+        icon.color = PackIconColor(rgb);
+        *(MinimapIconPos*)&icon.x = *(MinimapIconPos*)((PtrFn)(*(void***)(noun + 0x34))[0x2c / 4])(noun + 0x34);
+        icon.object = (IRefCounted*)noun;
         if (bFlag) icon.flags |= 8;
         AddMinimapIcon(mpMiniMapWin, noun, &icon);
-        void* pRef = icon.ref;
-        if (pRef != 0) ((IRefCounted*)pRef)->Release();
     }
 }
 

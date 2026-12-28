@@ -13,6 +13,7 @@ extern "C" char g_148256c[];
 #include "EA/ArgScript/cArguments.h"
 #include "game/types.h"
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <new>
 #include <xmmintrin.h>
@@ -70,7 +71,7 @@ struct FileWatcher {  // defined in UTFSpore_Win32/FileParser.cpp
     FileWatcher* Construct();  // 0x0092f960
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
+    __declspec(noalias) BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -528,7 +529,7 @@ struct MapBase {                        // rbtree map initialised at +4
 };
 struct string8_s00b1b980;
 struct StrIntMap {                      // defined in SPGonzago/_at_00b10000.cpp
-    int* Index(string8_s00b1b980 const&);  // 0x00b1c220  operator[]
+    __declspec(noalias) int* Index(string8_s00b1b980 const&);  // 0x00b1c220  operator[]
 };
 struct MapStrInt {                      // eastl::map<eastl::string,int>
     void*    mpvptr_00;                 // +0x00
@@ -608,12 +609,16 @@ struct cMyMagicCommand_s00e4_ba40 {
     void* Destroy(uint flags);               // 0x00e4bad0  scalar deleting dtor
     void  Execute(void* args);               // 0x00e4c730
 };
-struct StreamBuffer {
-    char mData_00[0x140];
-    void ctor(void* owner, uint a, uint b);  // 0x0093b530
-    void dtor(void);                         // 0x0093b5a0
+namespace EA { namespace IO {
+class IStream_s0093_a9d0;
+class StreamBuffer {                                                                   // defined in UTFSpore_Win32/EAStreamBuffer.cpp
+public:
+    StreamBuffer(uint nReadBufferSize, uint nWriteBufferSize, IStream_s0093_a9d0* pStream);   // 0x0093b530
+    virtual ~StreamBuffer();                                                           // 0x0093b5a0
+    uint mBody_04[12];
 };
-uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
+uint ReadLine(IStream* pStream, char* pLine, uint nLineLength);                        // 0x0093a8b0
+} }
 EntryFindData* EntryFindNext(EntryFindData* pData, bool b);        // 0x0092e8e0
 struct sFindData {            // the record DirectoryFindFirst returns
     wchar_t mName[0x104];     // +0x000
@@ -1862,45 +1867,32 @@ static __declspec(noinline) bool SP_sAppDataCompile(void* arg, const sFileInfoDa
 }
 
 // @ 0x00e4c130
+// Reads the "name time" lines of a compiled catalog, unless the catalog's version is older than the threshold.
 static __declspec(noinline) void SP_sReadAppDataResource(const wchar_t* dir, int threshold)
 {
-    EaStringW path;
-    path.mpBegin_00 = gEmptyString16;
-    path.mpEnd_04   = gEmptyString16;
-    path.mpCap_08   = (wchar_t*)0x1667bae;
-    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", dir, *(void**)0x15a5c20);
+    string16 path;
+    ((eastl::basic_string<wchar_t>*)&path)->sprintf(L"%s%s", dir, gCatalogFileName);
 
-    const char* pNoPath = 0;
-    FileStream fs(pNoPath);
-    fs.SetPath(path.mpBegin_00);
-    fs.Open(1, 4, 1, 0);
-    fs.AddRef();
-    StreamBuffer sb;
-    sb.ctor(&fs, 0x2000, 0);
+    FileStream stream((const char*)0);
+    stream.SetPath(path.c_str());
+    stream.Open(1, 4, 1, 0);
+    stream.AddRef();
+    EA::IO::StreamBuffer buffer(0x2000, 0, (EA::IO::IStream_s0093_a9d0*)&stream);
     char line[0x100];
-    uint n = ReadLine(&sb, line, 0x100);
-    if (n < 0xfffffffe && atoi_(line) < threshold) {
-        fs.Close();
-        sb.dtor();
-    } else {
-        n = ReadLine(&sb, line, 0x100);
-        while (n < 0xfffffffe) {
-            EaString fld;
-            fld.SetEmpty();
-            char* sp = strchr_(line, 0x20);
-            if (sp) {
-                ((BasicString*)&fld)->assign(line, sp);
-                int v = atoi_(sp);
-                int* slot = ((StrIntMap*)&gspAppDataGlobals_s00e4_ba40->mFieldMap_28)->Index(*(const string8_s00b1b980*)&fld);
-                *slot = v;
-            }
-            fld.FreeIfOwned();
-            n = ReadLine(&sb, line, 0x100);
-        }
-        fs.Close();
-        sb.dtor();
+    if (EA::IO::ReadLine((EA::IO::IStream*)&buffer, line, 0x100) < 0xfffffffe && atoi(line) < threshold) {
+        stream.Close();
+        return;
     }
-    path.FreeIfOwned();
+    while (EA::IO::ReadLine((EA::IO::IStream*)&buffer, line, 0x100) < 0xfffffffe) {
+        string8 field;
+        const char* const separator = strchr(line, ' ');
+        if (separator) {
+            ((BasicString*)&field)->assign(line, separator);
+            const int value = atoi(separator);
+            *((StrIntMap*)&gspAppDataGlobals_s00e4_ba40->mFieldMap_28)->Index((const string8_s00b1b980&)field) = value;
+        }
+    }
+    stream.Close();
 }
 
 // @ 0x00e4c330

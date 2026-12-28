@@ -5118,7 +5118,7 @@ void Node7510(cVehicle* self, int, int, int, int, cRefObj** pp)
 }
 
 // @ 0x00dc7540
-void __fastcall Node7540(RemoveList* self)
+void __fastcall ClearOrders(RemoveList* self)
 {    while (self->mpBegin != self->mpEnd) {
         void* n = self->mpEnd[-1];
         ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)n);

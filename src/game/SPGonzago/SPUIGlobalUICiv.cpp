@@ -239,6 +239,36 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
     void clear() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }
     ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
+struct KeyArray : KeyVec_s00ba_c830 {
+    uint32_t mAllocator[2];                             // +0x0c
+    KeyArray() { mBegin = 0; mEnd = 0; mCap = 0; }
+    uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
+    bool empty() const { return mBegin == mEnd; }
+    Key& operator[](uint32_t i) { return mBegin[i]; }
+    void push_back(const Key& value)
+    {
+        if (mEnd < mCap) {
+            Key* const position = mEnd++;
+            if (position)
+                *position = value;
+        } else
+            ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mEnd, (const EA::ResourceMan::Key&)value);
+    }
+    Key* erase(Key* position)
+    {
+        if (position + 1 < mEnd)
+            CopyKeys(position + 1, mEnd, position);
+        --mEnd;
+        return position;
+    }
+    static Key* CopyKeys(const Key* first, const Key* last, Key* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+};
 struct Species { };            // 0xb8f860 (this = species)
 struct SpeciesManager { UnsignedVoidMap* FUN_006b42e0(); };       // 0xb90410
 struct Random { }; // 0xa68fb0
@@ -248,11 +278,7 @@ struct Obj10a0 { char pad[0x504]; Key mKey; };          // key at +0x504
 struct ThiscallStub { void* FUN_00ac10a0(void* arg); };  // 0xac10a0 (this = the animal species manager)
 void* __cdecl FUN_009360d0();                                       // 0x009360d0
 namespace SP { void* AnimalSpeciesManager(); }           // 0xb3d450
-static inline uint32_t DrawIndex(Key* begin, Key* end)
-{
-    uint32_t n = (uint32_t)(end - begin);
-    return (n < 2) ? 0 : Rnd(n);
-}
+static inline int PickIndex(int count) { return count > 1 ? (int)Rnd(count) : 0; }
 struct IntVec {                                         // eastl::vector<int, sp_vector_allocator>
     int* mBegin;                                        // +0x00
     int* mEnd;                                          // +0x04
@@ -793,6 +819,7 @@ public:
 extern "C" cCivModeStrategy* CivModeStrategy() throw(...);            // 0x00cf74c0
 class cRenderCtx;
 class DSub;
+class cUIRenderable;
 class cIWinProc {
 public:
     virtual bool DoMessage(void* pWindow, cMessage* pMsg);   // overridden by cSPUIGlobalUICiv
@@ -807,7 +834,7 @@ public:
     VSLOT(0) VSLOT(1) VSLOT(2)
     virtual cUIWindow* FindWindowByID(uint32_t nID);         // +0x0c
     VSLOT(4)
-    virtual cUIWindow* GetRenderable();                      // +0x14
+    virtual cUIRenderable* GetRenderable();                  // +0x14
     VSLOT(6)
     virtual uint32_t GetID();                                // +0x1c
     VSLOT(8) VSLOT(9)
@@ -820,7 +847,7 @@ public:
     VSLOT(32) VSLOT(33) VSLOT(34) VSLOT(35)
     virtual void Invalidate();                               // +0x90
     VSLOT(37) VSLOT(38) VSLOT(39) VSLOT(40) VSLOT(41)
-    virtual DSub* GetSub(uint32_t nID);                      // +0xa8
+    virtual DSub* GetDrawable();                             // +0xa8
     VSLOT(43) VSLOT(44) VSLOT(45) VSLOT(46) VSLOT(47) VSLOT(48) VSLOT(49) VSLOT(50) VSLOT(51)
     VSLOT(52) VSLOT(53) VSLOT(54) VSLOT(55) VSLOT(56) VSLOT(57) VSLOT(58) VSLOT(59)
     virtual cUIWindow* GetChild(uint32_t nID, uint32_t nArg);   // +0xf0
@@ -829,11 +856,28 @@ public:
 class DSub {
 public:
     VSLOT(0) VSLOT(1) VSLOT(2)
-    virtual DSub* GetSub(uint32_t nID);                      // +0x0c
-    uint8_t mnPad10[0x0c];      // +0x10
-    int32_t mnWidth;            // +0x1c
-    int32_t mnHeight;           // +0x20
+    virtual void* AsInterface(uint32_t nID);                 // +0x0c
 };
+class cUIRenderable {
+public:
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4)
+    virtual void Render(int nArg, cUIWindow* pWindow, cMessage* pMsg);   // +0x14
+};
+struct sImageSize {             // EA::UTFWin::Image as this file reads it
+    uint8_t mnPad00[0x1c];      // +0x00
+    struct Dims { int32_t x, y; } mDims;   // +0x1c
+};
+struct sUIRect {
+    float mfLeft, mfTop, mfRight, mfBottom;
+    sUIRect(const sUIRect& r) { mfLeft = r.mfLeft; mfTop = r.mfTop; mfRight = r.mfRight; mfBottom = r.mfBottom; }
+};
+struct sPoint2 {
+    float x, y;
+    sPoint2() {}
+    sPoint2(float fX, float fY) { x = fX; y = fY; }
+};
+extern float gF_015a4894;       // 0x015a4894  pi / 2
+extern float gF_016a1918;       // 0x016a1918  set at startup
 class cRenderCtx {
 public:
 };
@@ -2061,10 +2105,19 @@ struct MsgServer_s00ba_b8a0 {
     virtual void Query(void* pList, void* pEvent);   // +0x24
     virtual void Fire(void* pEvent);                 // +0x28
 };
+struct PendingEntry { u32 mWords[3]; };
 struct PendingVec_s00ba_b8a0 {        // vector of 12-byte pending entries
-    void* pBegin;          // +0x00
-    void* pEnd;            // +0x04
-    void* pCap;            // +0x08
+    PendingEntry* pBegin;  // +0x00
+    PendingEntry* pEnd;    // +0x04
+    PendingEntry* pCap;    // +0x08
+    u32 mAllocator[2];     // +0x0c
+    PendingVec_s00ba_b8a0() : pBegin(0), pEnd(0), pCap(0) {}
+    ~PendingVec_s00ba_b8a0()
+    {
+        if (pBegin && ((u32*)pBegin)[-1] != 0)
+            operator delete[](pBegin);
+    }
+    u32 size() const { return (u32)(pEnd - pBegin); }
 };
 struct PendingSource_s00ba_b8a0 {     // the object at Manager::mp224
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
@@ -2150,7 +2203,7 @@ struct Manager_s00ba_be70 {
     void*   mp20c;          // +0x20c
     u8      mGap210[0x10];  // +0x210
     void*   mp220;          // +0x220
-    void*   mp224;          // +0x224
+    EA::AutoRefCount<PendingSource_s00ba_b8a0> mp224;   // +0x224
     void*   mp228;          // +0x228
 
     void FUN_00babe70();
@@ -2476,30 +2529,23 @@ void Manager_s00ba_be70::FUN_00bac150()
     event.mpVtbl = (void*)g_13eb428;
     event.mTag   = 0x5220cb8;
 
-    u32 rowOffset = 0;
-    for (u32 i = 0; i < (u32)((int)((u8*)mpGridEnd - (u8*)mpGrid) / 0x14); ++i) {
-        VecRows_s00ba_b8a0* pRow = (VecRows_s00ba_b8a0*)((u8*)mpGrid + rowOffset);
-        for (u32 j = 0; j < (u32)(pRow->mpEnd - pRow->mpBegin); ++j) {
-            GridElem_s00ba_b8a0* pElem = (GridElem_s00ba_b8a0*)pRow->mpBegin[j];
-            pElem->mVec84.Clear();
-            pElem->mVec98.Clear();
+    for (u32 i = 0; i < (*(Grid_s00ba_b8a0*)&mpGrid).size(); ++i) {
+        GridRow_s00ba_b8a0& row = (*(Grid_s00ba_b8a0*)&mpGrid)[i];
+        for (u32 j = 0; j < row.size(); ++j) {
+            GridElem_s00ba_b8a0* pElem = row[j];
+            pElem->mVec84.EraseAll();
+            pElem->mVec98.EraseAll();
         }
-        rowOffset += 0x14;
     }
 
     ((MsgServer_s00ba_b8a0*)FUN_006abf00())->Fire(&event);
 
     if (mp224) {
         PendingVec_s00ba_b8a0 pending;
-        pending.pBegin = 0;
-        pending.pEnd   = 0;
-        pending.pCap   = 0;
-        ((PendingSource_s00ba_b8a0*)mp224)->Collect(&pending, 0);
-        for (u32 k = 0; k < (u32)(((int)((u8*)pending.pEnd - (u8*)pending.pBegin)) / 0xc); ++k)
-            ((PendingSource_s00ba_b8a0*)mp224)->Visit((u8*)pending.pBegin + k * 0xc);
-        ((PendingSource_s00ba_b8a0*)mp224)->Finish();
-        if (pending.pBegin && ((u32*)pending.pBegin)[-1] != 0)
-            operator delete[](pending.pBegin);
+        mp224->Collect(&pending, 0);
+        for (u32 k = 0; k < pending.size(); ++k)
+            mp224->Visit(&pending.pBegin[k]);
+        mp224->Finish();
     }
 }
 
@@ -2614,61 +2660,61 @@ void __stdcall FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount
     out->clear();
     SpeciesManager* mgr = (SpeciesManager*)SP::PlantSpeciesManager();
 
-    KeyVec_s00ba_c830 vA = { 0, 0, 0 };        // hash 0x6d60a1cc
-    KeyVec_s00ba_c830 vB = { 0, 0, 0 };        // hash 0x29c388a
-    KeyVec_s00ba_c830 vC = { 0, 0, 0 };        // hash 0x3a8be428
-
+    KeyArray vA;                                // hash 0x6d60a1cc
+    KeyArray vB;                                // hash 0x29c388a
+    KeyArray vC;                                // hash 0x3a8be428
     for (Key* it = inList->mBegin; it != inList->mEnd; ++it) {
-        Species* sp = ((Species*)((::S*)mgr)->FUN_00b90410((void*)&(*it)));
-        if (sp) {
-            uint32_t h = ((S*)sp)->FUN_00b8f860();
-            if (h == 0x29c388a) vB.push_back(*it);
-            else if (h == 0x3a8be428) vC.push_back(*it);
-            else if (h == 0x6d60a1cc) vA.push_back(*it);
+        Species* species = (Species*)((::S*)mgr)->FUN_00b90410(it);
+        if (species) {
+            switch (((S*)species)->FUN_00b8f860()) {
+            case 0x6d60a1cc: vA.push_back(*it); break;
+            case 0x3a8be428: vC.push_back(*it); break;
+            case 0x29c388a:  vB.push_back(*it); break;
+            }
         }
     }
 
     uint32_t r = Rnd(3);
-    bool b3 = (mode == 3) || (mode == 2 && r != 0) || (mode == 1 && r == 0);
+    bool b1 = (mode == 3) || (mode == 2 && r != 0) || (mode == 1 && r == 0);
     bool b2 = (mode == 3) || (mode == 2 && r != 1) || (mode == 1 && r == 1);
-    bool b1 = (mode == 3) || (mode == 2 && r != 2) || (mode == 1 && r == 2);
+    bool b3 = (mode == 3) || (mode == 2 && r != 2) || (mode == 1 && r == 2);
+    bool bFull = false;
 
-    int n1 = nCount;
-    if (flag == 0 && !b1 && (b2 || b3)) n1 = nAltCount;
-
-    int c1 = 0;
-    for (; c1 < n1; ++c1) {                     // phase 1: vC
-        if (vC.mBegin == vC.mEnd) break;
-        Key* chosen = vC.mBegin + Rnd((uint32_t)(int)(vC.mEnd - vC.mBegin));
-        out->push_back(*chosen);
-        Key* end = vC.mEnd;
-        for (Key* p = chosen; p + 1 != end; ++p) *p = *(p + 1);
-        vC.mEnd = end - 1;
+    bool bKeep = flag != 0 || b3 || (!b2 && !b1);
+    int n = bKeep ? nCount : nAltCount;
+    int i = 0;
+    for (; i < n; ++i) {
+        if (vC.empty())
+            break;
+        Key* const pick = &vC[Rnd(vC.size())];
+        ((KeyArray*)out)->push_back(*pick);
+        vC.erase(pick);
     }
+    if (i == nCount)
+        bFull = true;
 
-    int n2 = nCount;
-    if (flag == 0 && !b2 && (c1 == nCount || b3)) n2 = nAltCount;
-
-    int c2 = 0;
-    for (; c2 < n2; ++c2) {                     // phase 2: vB
-        if (vB.mBegin == vB.mEnd) break;
-        Key* chosen = vB.mBegin + Rnd((uint32_t)(int)(vB.mEnd - vB.mBegin));
-        out->push_back(*chosen);
-        Key* end = vB.mEnd;
-        for (Key* p = chosen; p + 1 != end; ++p) *p = *(p + 1);
-        vB.mEnd = end - 1;
+    bool bKeep2 = flag != 0 || b2 || (!bFull && !b1);
+    int n2 = bKeep2 ? nCount : nAltCount;
+    int j = 0;
+    for (; j < n2; ++j) {
+        if (vB.empty())
+            break;
+        Key* const pick = &vB[Rnd(vB.size())];
+        ((KeyArray*)out)->push_back(*pick);
+        vB.erase(pick);
     }
+    if (j == nCount)
+        bFull = true;
 
-    int n3 = nCount;
-    if (flag == 0 && !b3 && (c2 == nCount || c1 == nCount)) n3 = nAltCount;
-
-    for (int c3 = 0; c3 < n3; ++c3) {           // phase 3: vA
-        if (vA.mBegin == vA.mEnd) break;
-        Key* chosen = vA.mBegin + Rnd((uint32_t)(int)(vA.mEnd - vA.mBegin));
-        out->push_back(*chosen);
-        Key* end = vA.mEnd;
-        for (Key* p = chosen; p + 1 != end; ++p) *p = *(p + 1);
-        vA.mEnd = end - 1;
+    bool bKeep3 = flag != 0 || b1 || !bFull;
+    int n3 = bKeep3 ? nCount : nAltCount;
+    int k = 0;
+    for (; k < n3; ++k) {
+        if (vA.empty())
+            break;
+        Key* const pick = &vA[Rnd(vA.size())];
+        ((KeyArray*)out)->push_back(*pick);
+        vA.erase(pick);
     }
 }
 
@@ -2678,58 +2724,57 @@ void __stdcall FUN_00baccd0(KeyVec_s00ba_c830* inList, int p2, int p3, int p4, i
     out->clear();
     SP::cSPEditorSpeciesManager_s004d_f2d0* mgr = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
 
-    int bound;
-    if (p3 < p2) { bound = p4 + p3 * 2; p2 = (bound / 2 - p3) * p5 + p3; }
-    else { bound = p2 * 2; }
+    int total = p3 >= p2 ? p2 * 2 : p4 + p3 * 2;
+    int n = p3 >= p2 ? p2 : (total / 2 - p3) * p5 + p3;
 
-    KeyVec_s00ba_c830 vZero = { 0, 0, 0 };     // profile +0x608 == 0
-    KeyVec_s00ba_c830 vNon = { 0, 0, 0 };      // profile +0x608 != 0
-
+    KeyArray vZero;                             // profile +0x608 == 0
+    KeyArray vNon;                              // profile +0x608 != 0
     for (Key* it = inList->mBegin; it != inList->mEnd; ++it) {
-        SP::cSpeciesProfile_s004d_f2d0* pr = mgr->GetProfile(*it);
-        if (!pr) continue;
-        if (pr->herbivore_level == 0) vZero.push_back(*it);
-        else vNon.push_back(*it);
-    }
-
-    int done1 = 0;
-    for (; done1 < bound; ++done1) {
-        Key tmp;
-        if (vZero.mBegin == vZero.mEnd) {
-            Obj10a0* r = (Obj10a0*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0xef2601ca);
-            if (!r) break;
-            tmp = r->mKey;
-        } else {
-            Key* chosen = vZero.mBegin + DrawIndex(vZero.mBegin, vZero.mEnd);
-            tmp = *chosen;
-            Key* end = vZero.mEnd;
-            for (Key* p = chosen; p + 1 != end; ++p) *p = *(p + 1);
-            vZero.mEnd = end - 1;
+        SP::cSpeciesProfile_s004d_f2d0* profile = mgr->GetProfile(*it);
+        if (profile) {
+            if (profile->herbivore_level > 0)
+                vNon.push_back(*it);
+            else
+                vZero.push_back(*it);
         }
-        out->push_back(tmp);
     }
 
-    int bound2 = p2;
-    if (done1 / 2 < p2) bound2 = done1 / 2;
-
-    int done2 = 0;
-    for (; done2 < bound2; ++done2) {
-        Key tmp;
-        if (vNon.mBegin == vNon.mEnd) {
-            Obj10a0* r = (Obj10a0*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0x5029da65);
-            if (!r) break;
-            tmp = r->mKey;
+    int i = 0;
+    for (; i < total; ++i) {
+        Key key;
+        if (vZero.empty()) {
+            Obj10a0* object = (Obj10a0*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0xef2601ca);
+            if (!object)
+                break;
+            key = object->mKey;
         } else {
-            Key* chosen = vNon.mBegin + DrawIndex(vNon.mBegin, vNon.mEnd);
-            tmp = *chosen;
-            Key* end = vNon.mEnd;
-            for (Key* p = chosen; p + 1 != end; ++p) *p = *(p + 1);
-            vNon.mEnd = end - 1;
+            int index = PickIndex(vZero.size());
+            key = vZero[index];
+            vZero.erase(&vZero[index]);
         }
-        out->push_back(tmp);
+        ((KeyArray*)out)->push_back(key);
+    }
+    if (n > i / 2)
+        n = i / 2;
+
+    int j = 0;
+    for (; j < n; ++j) {
+        Key key;
+        if (vNon.empty()) {
+            Obj10a0* object = (Obj10a0*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0x5029da65);
+            if (!object)
+                break;
+            key = object->mKey;
+        } else {
+            int index = PickIndex(vNon.size());
+            key = vNon[index];
+            vNon.erase(&vNon[index]);
+        }
+        ((KeyArray*)out)->push_back(key);
     }
 
-    for (Key* it = out->mBegin; it != out->mEnd; ++it) mgr->GetProfile(*it);
+    for (Key* it = out->mBegin; it != out->mEnd; ++it)
+        mgr->GetProfile(*it);
 }
 
 // @ 0x00bad080
@@ -4385,45 +4430,38 @@ void cSPUIGlobalUICiv::SuperweaponClick(uint32_t nButtonId)
 bool __stdcall DrawSuperweaponCooldown(cUIWindow* pButton, cMessage* pMsg)
 {
     uint32_t nButtonId = pButton->GetID();
-    cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
-    if (!pPlayer)
-        return false;
-    int32_t nKind = GetSuperweaponKind(nButtonId);
-    if (nKind == -1)
-        return false;
-    if (!((cCivilization*)pPlayer)->SuperweaponOnCooldown(nKind))
-        return false;
-    cUIWindow* pRenderable = pButton->GetRenderable();
-    cUIWindow* pTarget = pRenderable->GetRenderable();
-    ((void (__thiscall*)(cUIWindow*, int, cUIWindow*, cMessage*))(*(void***)pTarget)[5])(pTarget, 0, pButton, pMsg);   // vtable +0x14
+    cCivilization* pPlayer = (cCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
+    if (pPlayer) {
+        int32_t nKind = GetSuperweaponKind(nButtonId);
+        if (nKind != -1 && (unsigned char)pPlayer->SuperweaponOnCooldown(nKind)) {
+            pButton->GetRenderable()->Render(0, pButton, pMsg);
 
-    cRenderCtx* pCtx = (cRenderCtx*)pMsg->mpWindow;
-    DSub* pSubWin = pButton->GetSub(0x53eb526);
-    DSub* pSubItem = pSubWin ? pSubWin->GetSub(0x53eb526) : 0;
-    DSub* pSub = (DSub*)(intptr_t)((::SPUIStdDrawable*)pSubItem)->GetImageIcon(0);
-    if (!pSub)
-        return false;
-    float* pArea = (float*)pButton->GetArea();
-    int32_t nWidth = pSub->mnWidth;
-    int32_t nHeight = pSub->mnHeight;
-    float mfHalfW = (pArea[2] - pArea[0]) * 0.5f;
-    float mfHalfH = (pArea[3] - pArea[1]) * 0.5f;
-    float mfW = (float)nWidth;
-    float mfH = (float)nHeight;
-    float pair38[4];
-    float pair40[4];
-    ((SPUIStdDrawable*)pSub)->GetImageIconScale(pair38, 4);
-    ((SPUIStdDrawable*)pSub)->GetImageIconOffset(pair40, 4);
-    float mfA = pair38[0] * mfW * 0.5f;
-    float mfB = pair38[1] * mfH * 0.5f;
-    float mfRadius = mfA < mfB ? mfA : mfB;
-    sBatch2D* pBatch = (sBatch2D*)((RenderCtx*)pCtx)->Begin2D(0);
-    pBatch->SetColor(0xbf0000ff);
-    float mfRatio = ((cCivilization*)pPlayer)->GetSuperweaponCooldown(nKind) * 0.0f;
-    DrawArc((Batch2D*)pBatch, pArea[0] + mfHalfW, pArea[1] + mfHalfH, mfRadius, 0xbf0000ff, 0xbf0000ff,
-            mfRatio, mfRatio, 0, 0.0f);
-    ((RenderCtx*)pCtx)->End2D();
-    return true;
+            RenderCtx* pCtx = (RenderCtx*)pMsg->mpWindow;
+            DSub* pObject = pButton->GetDrawable();
+            SPUIStdDrawable* pDrawable = pObject ? (SPUIStdDrawable*)pObject->AsInterface(0x53eb526) : 0;
+            const sImageSize* pIcon = (const sImageSize*)pDrawable->GetImageIcon(0);
+            if (pIcon) {
+                const sUIRect area = *(const sUIRect*)pButton->GetArea();
+                const sImageSize::Dims dims = pIcon->mDims;
+                sPoint2 half((area.mfRight - area.mfLeft) * 0.5f, (area.mfBottom - area.mfTop) * 0.5f);
+                sPoint2 size((float)dims.x, (float)dims.y);
+                sPoint2 scale;
+                sPoint2 offset;
+                pDrawable->GetImageIconScale(&scale.x, 4);
+                pDrawable->GetImageIconOffset(&offset.x, 4);
+                float fRadiusY = size.y * scale.y * 0.5f;
+                float fRadiusX = size.x * scale.x * 0.5f;
+                float fRadius = fRadiusX < fRadiusY ? fRadiusX : fRadiusY;
+                sBatch2D* pBatch = (sBatch2D*)pCtx->Begin2D(0);
+                pBatch->SetColor(0xbf0000ff);
+                DrawArc((Batch2D*)pBatch, half.x + offset.x, half.y + offset.y, fRadius, 0xbf0000ff, 0xbf0000ff,
+                        gF_015a4894, gF_015a4894 + pPlayer->GetSuperweaponCooldown(nKind) * gF_016a1918, 0, 0.05f);
+                pCtx->End2D();
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 static inline void ResetCivIndexMap(cCivIndexMap* pMap)

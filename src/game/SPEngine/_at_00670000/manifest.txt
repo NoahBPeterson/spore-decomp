@@ -65,3 +65,4 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?add@HMAdd@mig_0067a590@@QAEXUHintPosition@2@HPAUHintObject@2@MMMH1@Z  0067aaf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_006700d0@mig_0066f9f0@@YIPAXPAX@Z  006700d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?Handle@MsgHandler@mig_006708d0@@QAE_NIPAH@Z  00671440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670610@mig_0066f9f0@@YIIPAX@Z  00670610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

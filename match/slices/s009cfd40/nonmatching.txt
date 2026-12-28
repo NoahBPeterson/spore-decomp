@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009d0280  472  HostR two-locator distance + clamped triangle decomposition (f28=dist, f2c=cos*len, f30=sin*len); complete (ours 512B, orig 478B) but the SQRT/clamp and *2.0 operand order codegen differs; equiv WEAK (197 valid inputs, 99.2% coverage, no mismatch).
 009d0460  1646  HostE approach/depart offset solver (1495B); complete (ours 1679B, orig 1495B) but register/frame allocation differs; equiv WEAK (163 valid inputs, 89.8% coverage, no mismatch).

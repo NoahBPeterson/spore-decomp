@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?OnTechLevelUpgradeButtonPress@Strat_s00cf_7dc0@@QAEXXZ  00cf8160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?CheckEvents@Strat@@QAEXXZ  00cf9ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  @FUN_00cfab90@16  00cfab90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?PreGameModeTransition@Strat@@QAEXHH@Z  00cfa610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

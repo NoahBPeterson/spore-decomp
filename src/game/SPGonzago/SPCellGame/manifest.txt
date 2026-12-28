@@ -500,3 +500,9 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e794f0@@YAXHHMD@Z  00e794f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e727e0@@YA_NPAUcCell@@0H@Z  00e727e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d880@@YAXPAH0H@Z  00e7d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e57fd0@@YAXH@Z  00e57fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e58980@@YAHPAH0@Z  00e58980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sCalcBoxExtents@SP@@YAXHHPAH000@Z  00e5f610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sUpdateChargingEffect@@YAXPAXPAUIntVec@@PAI00EM@Z  00e6bc10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7dbd0@@YAXHHHHM@Z  00e7dbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7dd90@@YAXHHHHM@Z  00e7dd90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

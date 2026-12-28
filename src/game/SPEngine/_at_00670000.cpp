@@ -90,7 +90,7 @@ Server* GetServer();
 bool RemoveHandler(Server* server, IHandler* handler, unsigned int const* ids, unsigned int count, int priority);
 }
 namespace ResourceMan { class Manager; }
-namespace CallbackSystem { class Callback { public: bool Cancel(); }; }
+namespace CallbackSystem { class Callback { public: bool Schedule(bool oneShot); bool Cancel(); }; }
 namespace IO {
 class IStream;
 bool ReadInt32(IStream* pStream, int* pData, unsigned int count, int endian);
@@ -435,62 +435,65 @@ void __fastcall FUN_006704f0(void* self, void* edx, unsigned int a, unsigned int
     o->mRow[1].mState = 0;
 }
 
+typedef bool (__thiscall *Fn_00670370)(Owner*, unsigned __int64 id, FeedRow* row);
+
 // @ 0x00670610
 unsigned int __fastcall FUN_00670610(void* self) {
     Owner* o = (Owner*)self;
-    if (o->mpAuth == 0) return 0;
+    if (o->mpAuth) {
+        unsigned __int64 own = *(const unsigned __int64*)((::S_005507a0*)o->mpAuth)->f();
+        unsigned __int64 ids[2];
+        ids[0] = *(const unsigned __int64*)((::S_00550800*)o->mpAuth)->f();
+        ids[1] = *(const unsigned __int64*)((::S_00550820*)o->mpAuth)->f();
 
-    const uint32_t* pa = ((const uint32_t*)((::S_005507a0*)o->mpAuth)->f());
-    uint32_t aLo = pa[0], aHi = pa[1];
-    const uint32_t* pb = ((const uint32_t*)((::S_00550800*)o->mpAuth)->f());
-    uint32_t bLo = pb[0], bHi = pb[1];
-    const uint32_t* pc = ((const uint32_t*)((::S_00550820*)o->mpAuth)->f());
-    uint32_t cLo = pc[0], cHi = pc[1];
-
-    unsigned int st;
-    if ((bLo & bHi) == 0xffffffffu || (bLo | bHi) == 0u) {
-        if ((cLo & cHi) == 0xffffffffu || (cLo | cHi) == 0u) return 0;
-        if (cLo == aLo && cHi == aHi) return 0;
-        if ((aLo & aHi) != 0xffffffffu) return 1;
-        ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetParentAssetID(((unsigned __int64)cHi << 32) | cLo);
-        st = 6;
-    } else {
-        if ((cLo & cHi) == 0xffffffffu || (cLo | cHi) == 0u) {
-            if (bHi != 0u || bLo == 0xffffffffu) {
-                st = 2;
+        unsigned int state;
+        if (ids[0] != 0xffffffffffffffffui64 && ids[0] != 0) {
+            if (ids[1] != 0xffffffffffffffffui64 && ids[1] != 0) {
+                if (ids[1] == own)
+                    state = 2;
+                else
+                    state = 6;
+            } else if (ids[0] < 0xffffffff) {
+                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetOriginalParentAssetID(ids[0]);
+                ids[1] = ids[0];
+                state = 6;
             } else {
-                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetOriginalParentAssetID(((unsigned __int64)bHi << 32) | bLo);
-                cLo = bLo; cHi = bHi;
-                st = 6;
+                state = 2;
             }
-        } else if (cLo == aLo && cHi == aHi) {
-            st = 2;
+        } else if (ids[1] != 0xffffffffffffffffui64 && ids[1] != 0 && ids[1] != own) {
+            if (own != 0xffffffffffffffffui64) {
+                state = 1;
+            } else {
+                ((SP::Pollen::PollinatorAssetMetadata*)o->mpAuth)->SetParentAssetID(ids[1]);
+                state = 6;
+            }
         } else {
-            st = 6;
+            state = 0;
         }
-    }
 
-    uint32_t ids[4];
-    ids[0] = bLo; ids[1] = bHi; ids[2] = cLo; ids[3] = cHi;
-    unsigned char r0 = 0, r1 = 0;
-    for (int i = 0; i < 2; ++i) {
-        if ((st & (2u << i)) == 0) continue;
-        char c = FUN_00670370(0, 0, ids[2 * i], ids[2 * i + 1], &o->mRow[i]);
-        if (i == 0) r0 = (unsigned char)c;
-        else        r1 = (unsigned char)c;
-    }
-
-    if (st == 2u || st == 6u) {
-        if (r0 != 0) {
-            st = 4;
-        } else if (st == 6u) {
-            if (r1 == 0) return 6;
-            return 2;
+        if (state >= 2) {
+            bool found[2] = { false, false };
+            for (int i = 0; i < 2; ++i) {
+                if (i == 0) {
+                    if (!(state & 2))
+                        continue;
+                } else if (i != 1 || !(state & 4)) {
+                    continue;
+                }
+                found[i] = ((Fn_00670370)&FUN_00670370)(o, ids[i], &o->mRow[i]);
+            }
+            if (state == 2 || state == 6) {
+                if (found[0])
+                    state = 4;
+                else if (state == 6 && found[1])
+                    state = 2;
+            }
+            if (state == 4 && found[1])
+                state = 8;
         }
+        return state;
     }
-    if (st != 4u) return st;
-    if (r1 != 0) st = 8;
-    return st;
+    return 0;
 }
 
 namespace port_006707a0 {
@@ -2988,6 +2991,7 @@ void DequeBaseB4::DoInit(uint32_t n)
 // ===== migrated from match/slices/s006783c0/s006783c0.cpp =====
 #include <math.h>
 #include "sse_helpers.h"   // X87RoundToInt64 (0x0067ad00)
+#include "cISPUIBehaviorTimeFunction.h"
 #pragma intrinsic(sqrt, atan2, fabs)
 
 int GetRecorderState();                                  // 0x00435e90
@@ -3009,7 +3013,7 @@ extern "C" void __cdecl AnchorWindowToWindow(void* target, void* anchor, int fla
 extern "C" float* __cdecl GetBoundingScreenRect(float* out, void* w, char flags);
 extern float g_013eb964;
 extern float g_014013c0;
-extern float g_015fc748;
+static float g_015fc748;   // 0x015fc748
 
 static __forceinline float HudSqrt(float x) { return (float)sqrt((double)x); }
 static __forceinline float HudAtan2(float y, float x) { return (float)atan2((double)y, (double)x); }
@@ -3026,6 +3030,76 @@ struct AutoRefText {
     AutoRefText& operator=(void* p);
 };
 struct CallbackSlot1 { void FUN_0092a7a0(int ms); };
+
+struct HudVec2 {
+    float x, y;
+    HudVec2() {}
+    HudVec2(float x_, float y_) : x(x_), y(y_) {}
+    HudVec2 operator*(float s) const { return HudVec2(x * s, y * s); }
+    HudVec2 operator/(float s) const { return HudVec2(x / s, y / s); }
+    HudVec2 operator-(const HudVec2& o) const { return HudVec2(x - o.x, y - o.y); }
+    HudVec2& operator+=(const HudVec2& o) { x += o.x; y += o.y; return *this; }
+    float Length() const { return HudSqrt(x * x + y * y); }
+};
+struct HudRect : public EA::RectT<float> {
+    HudVec2 Center() const { return HudVec2((mLeft + mRight) * 0.5f, (mBottom + mTop) * 0.5f); }
+    void Inflate(float d) { mLeft -= d; mTop -= d; mRight += d; mBottom += d; }
+    bool Contains(const HudVec2& p) const { return p.x >= mLeft && p.y >= mTop && p.x < mRight && p.y < mBottom; }
+};
+struct HudColor {
+    float r, g, b;
+    HudColor() {}
+    void Set(float r_, float g_, float b_) { r = r_; g = g_; b = b_; }
+    HudColor(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
+};
+struct HudWindows {
+    EA::UTFWin::IWindow** mpBegin;
+    EA::UTFWin::IWindow** mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    EA::UTFWin::IWindow* operator[](unsigned i) const { return mpBegin[i]; }
+};
+struct HudString {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* c_str() const { return mpBegin; }
+};
+struct HudParams {
+    bool mbEnabled;                         // +0x00
+    char pad01[0x13];
+    HudWindows mWindows;                    // +0x14
+    char pad1c[0x90];
+    ::CalloutMessageBox* mpBox;             // +0xac
+    EA::UTFWin::IWindow* mpTarget;          // +0xb0
+    EA::UTFWin::IWindow* mpWindow;          // +0xb4
+    char padb8[4];
+    HudVec2 mPosition;                      // +0xbc
+    char padc4[4];
+    HudVec2 mTargetCenter;                  // +0xc8
+    HudVec2 mDirection;                     // +0xd0
+    HudString mScript;                      // +0xd8
+    char pade0[0x4c];
+    bool mbFlag12c;                         // +0x12c
+    char pad12d[0xb];
+};
+struct Hud {
+    virtual void Slot0();
+    virtual int AddRef();
+    virtual int Release();
+    char pad04[0x38];
+    HudParams mParams;                      // +0x3c
+    HudVec2 mFrom;                          // +0x174
+    HudVec2 mTo;                            // +0x17c
+    HudColor mColor;                        // +0x184
+    float mAlpha;                           // +0x190
+    AutoRefText mShader;                    // +0x194
+    char pad198[8];
+    bool mbFlag1a0;                         // +0x1a0
+    EA::AutoRefCount<cISPUIBehaviorTimeFunction> mTimes[4];   // +0x1a4
+    EA::CallbackSystem::Callback mCallback1b4;                // +0x1b4
+    char pad1b5[0x23];
+    EA::CallbackSystem::Callback mCallback1d8;                // +0x1d8
+};
 
 // @ 0x006783c0
 void __stdcall FUN_006783c0(char* p) {
@@ -4101,5 +4175,4 @@ uint32_t g_152976c = 0x41464100u;   // 0x0152976c
 }
 namespace mig_006783c0 {
 float g_014013c0 = -0.25f;   // 0x014013c0
-float g_015fc748;   // 0x015fc748
 }

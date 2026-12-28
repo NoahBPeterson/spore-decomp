@@ -36,3 +36,4 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?FixupToIds@@YAPAUWorldCtx@@PAUFixup4@@PAU1@@Z  01200960  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Unbase3@@YAPAUBase20Ctx@@PAURel3@@PAU1@@Z  01200890  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?AdvanceBack@Interpolator_s011fe2c0@oldanimation@rw@@QAEHM@Z  011fe2c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?Alloc@cMultiBlender@@QAEHIIIUKeyShape@@I@Z  011fda60  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

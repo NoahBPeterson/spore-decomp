@@ -151,3 +151,7 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A330@Anim_s009d_a640@@QAEPAUElem@@XZ  009db330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?insert@VectorStep@@QAEXPAUStep@@ABU2@@Z  009d8e80  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?resetBoneFields@nSPCreatureAnimDynamics@@QAEXPBUAnimPhaseData@@@Z  009d13a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d0280@HostR@@QAEXXZ  009d0280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Fn62a0@Ent@@QAEMM@Z  009d62a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?m63e0@Anim@@QAEXM@Z  009d63e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?GetSlotDirection@PathSection@@QAEXPAM0@Z  009d2f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

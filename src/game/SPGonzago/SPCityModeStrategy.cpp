@@ -53,7 +53,7 @@ extern "C" void Fn_00d3d420() throw(...);
 #include "SP/SpeciesManagerTypes.h"
 #include "EA/Variant.h"
 struct CommunityEditor_s00d0_9660 { bool IsActive(); };  // SPGonzago/SmallFunctions.cpp
-struct RemoveList; void __fastcall Node7540(RemoveList*);  // 0x00dc7540
+struct RemoveList; void __fastcall ClearOrders(RemoveList*);  // 0x00dc7540
 struct SimSingleton; extern SimSingleton* g_SimSingleton;
 struct V3_;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -369,7 +369,7 @@ extern "C" int   __cdecl FUN_00cf6e30();                   // 0x00cf6e30 (no arg
 extern "C" void* __cdecl FUN_00b18e00(void*);              // 0x00b18e00
 static __forceinline int SP_01021230() { return (int)SP::GetActiveStarID(); }  // 0x01021230
 void RefreshUITooltips();                                  // 0x00b6c280
-extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx) throw(...);       // 0x00c30c80
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire) throw(...);                  // 0x00c30c80
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int) throw(...); // 0x0067caf0
@@ -570,7 +570,7 @@ struct RTree {
     void* __thiscall Find(unsigned int* key, void** out); // 0x00e5c780
 };
 struct VehicleTree {
-    __forceinline void Fn7540() { Node7540((RemoveList*)this); }  // 0x00dc7540
+    __forceinline void ClearOrders() { ::ClearOrders((RemoveList*)this); }  // 0x00dc7540
 };
 struct InputState {
     void __thiscall OnMouseWheel(int, float, float, int); // 0x00697b40
@@ -2839,6 +2839,26 @@ void __cdecl FUN_00cfa410()
     }
 }
 
+struct EntryIter { void* mpNode; };                                     // eastl::map iterator
+struct EntryMap { EntryIter Find(const unsigned int& key); };           // 0x00e5c780
+struct ColorSet_s00cfa610 {                                             // cColorSet
+    void* mpVtbl;
+    unsigned int mKey;                                                  // +0x04
+    EntryMap mNames;                                                    // +0x08
+};
+struct UIString_s00cfa610 : eastl::basic_string<wchar_t, eastl::allocator> {
+    UIString_s00cfa610()
+    {
+        mpEnd = mpBegin = (wchar_t*)&DAT_01667bac;
+        mpCapacity = (wchar_t*)&DAT_01667bae;
+    }
+    ~UIString_s00cfa610()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
 // @ 0x00cfa610
 void Strat::PreGameModeTransition(int oldMode, int newMode)
 {
@@ -2846,113 +2866,99 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         return;
     ((TFnVI)VTFN(this, 0x40 / 4))(this, newMode);
 
-    if ((void*)oldMode == (void*)0x01654c04) {
-    void* eff = SP_EffectsManager();
-    ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
-    RefreshUITooltips();
-    this->miState_0xe0 = -1;
+    if (oldMode == SP::kCivMode) {
+        void* eff = SP_EffectsManager();
+        ((TFnVII)VTFN(eff, 0x98 / 4))(eff, 0xb, 0);
+        RefreshUITooltips();
+        miState_0xe0 = -1;
 
-    if ((void*)newMode == (void*)0x01654c08) {
-        void* p = SP::BundleManager();
-        ((TFnV)VTFN(p, 0x5c / 4))(p);
-        ((DayStats*)FUN_00b26930())->SysGui();
-    }
-
-    if ((void*)newMode != (void*)0x01654c06 && (void*)newMode != (void*)0x00dbdba1) {
-    if (this->mpEditable_0x108) {
-        ((C20*)this->mpEditable_0x108)->Clear();
-        if (this->mpEditable_0x108) {
-            void* p = this->mpEditable_0x108;
-            this->mpEditable_0x108 = 0;
-            ((TFnV)VTFN(p, 1))(p);
+        if (newMode == SP::kLoadGameMode) {
+            void* p = SP::BundleManager();
+            ((TFnV)VTFN(p, 0x5c / 4))(p);
+            ((DayStats*)FUN_00b26930())->SysGui();
         }
-    }
-    ((Preload*)this->mpPreloadA_0x10c)->Free();
-    ((Preload*)this->mpPreloadB_0x110)->Free();
-    FUN_00cfeac0();
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
-    ((VehicleTree*)FUN_00c9efc0())->Fn7540();
-    ((cSimModeOwner*)((char*)this - 4))->UnregisterSimulators();
-    }
 
-    if ((void*)newMode == (void*)0x01654c05) {
-        void* cur = SP_GetGameTerrainCursor();
-        ((TFnVI)VTFN(cur, 0x58 / 4))(cur, 0);
-        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&g_18c6de8);
-        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
-        void* empire = SP_01021300();
-        Civ* civ = (Civ*)SP::NounManager()->GetPlayerCivilization();
-        *(int*)((char*)empire + 0x10) = civ->miField_0x40;
-        WStr name;
-        name.mpBegin = name.mpEnd = (unsigned short*)&DAT_01667bac;
-        name.mpCapacity = (unsigned short*)&DAT_01667bae;
-        ((SP::cSpeciesProfile*)cEmpireFUN_00c30c80(empire, 0))->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&name)));
-        ((cColorSet*)((char*)empire + 0xc))->LoadNames((wstr*)&name);
-        unsigned int key = 2;
-        void* out = 0;
-        void* node = ((RTree*)((char*)empire + 0x14))->Find(&key, &out);
-        ((WStr*)((char*)empire + 0x3c))->Append(*(const unsigned short**)((char*)*(void**)node + 0x14));
-        if ((((char*)name.mpCapacity - (char*)name.mpBegin) & ~1) > 2 && name.mpBegin)
-            operator delete[](name.mpBegin);
-    } else if ((void*)newMode == (void*)0x01654c08 || newMode == -1 ||
-               (void*)newMode == (void*)0x02ccd1d2) {
-        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&g_18c6de8);
-        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
-        ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)g_cityNounTypeId);
-        void* nm = SP::NounManager();
-        ((cGameNounManager_s00b2_5c30*)nm)->FUN_00b25ee0();
-        HotSpotsShutdown();
-        ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25fe0();
-    }
-
-    void* editor = this->mpEditor_0xe4;
-    if (editor) {
-        if ((void*)newMode == (void*)0x00dbdba1) {
-            CommunityEditor* ce = *(CommunityEditor**)((char*)editor + 0x80);
-            if (ce != 0 && ce->IsActive() != 0) {
-                this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->GetActivePaletteCategoryIndex();
-                ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
+        if (newMode != SP::kLevelEditMode && newMode != SP::kEditorMode) {
+            if (mpEditable_0x108) {
+                ((C20*)mpEditable_0x108)->Clear();
+                if (mpEditable_0x108) {
+                    void* p = mpEditable_0x108;
+                    mpEditable_0x108 = 0;
+                    ((TFnV)VTFN(p, 1))(p);
+                }
             }
-            ((cCityInputStrategy*)editor)->FUN_00cf0ed0();
-        } else {
-            ((TFnV)VTFN(editor, 8 / 4))(editor);
+            ((Preload*)mpPreloadA_0x10c)->Free();
+            ((Preload*)mpPreloadB_0x110)->Free();
+            FUN_00cfeac0();
+            ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+            ((VehicleTree*)FUN_00c9efc0())->ClearOrders();
+            ((cSimModeOwner*)((char*)this - 4))->UnregisterSimulators();
         }
-    }
 
-    ((Simulator::cCityDisplayStrategy*)this->mpHintTarget_0xe8)->SetVisibility(0);
-    if ((void*)newMode != (void*)0x00dbdba1) {
-        void* hint = this->mpHintTarget_0xe8;
-        if (hint) {
-            ((Simulator::cCityDisplayStrategy*)hint)->ShutdownAll();
-            if (this->mpHintTarget_0xe8) {
-                void* h = this->mpHintTarget_0xe8;
-                ((TFnVI)VTFN(h, 0))(h, 1);
-            }
-            this->mpHintTarget_0xe8 = 0;
+        if (newMode == SP::kSpaceMode) {
+            void* cur = SP_GetGameTerrainCursor();
+            ((TFnVI)VTFN(cur, 0x58 / 4))(cur, 0);
+            ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&g_18c6de8);
+            ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+            char* empire = (char*)SP_01021300();
+            char* civ = (char*)SP::NounManager()->GetPlayerCivilization();
+            ColorSet_s00cfa610* colors = (ColorSet_s00cfa610*)(civ + 0x3c);
+            ((ColorSet_s00cfa610*)(empire + 0xc))->mKey = colors->mKey;
+            UIString_s00cfa610 name;
+            SP::cSpeciesProfile* profile = (SP::cSpeciesProfile*)cEmpireFUN_00c30c80(empire);
+            profile->GetUiName(name);
+            ((cColorSet*)(empire + 0xc))->LoadNames((wstr*)&name);
+            ((WStr*)(empire + 0x3c))->Append(*(const unsigned short**)((char*)((ColorSet_s00cfa610*)(empire + 0xc))->mNames.Find(2).mpNode + 0x14));
+        } else if (newMode == SP::kLoadGameMode || newMode == SP::kNoActiveGameMode || newMode == SP::kMainMenuMode) {
+            ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&g_18c6de8);
+            ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)&DAT_018c6d19);
+            ((cGameNounManager*)SP::NounManager())->RemoveNounsOfType((int)g_cityNounTypeId);
+            ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25ee0();
+            HotSpotsShutdown();
+            ((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25fe0();
         }
-        if (this->mpUndo_0x104) {
-            void* u = this->mpUndo_0x104;
-            ((TFnV)VTFN(u, 0x24 / 4))(u);
-            if (this->mpUndo_0x104) {
-                u = this->mpUndo_0x104;
-                this->mpUndo_0x104 = 0;
-                ((TFnV)VTFN(u, 2))(u);
+
+        if (mpEditor_0xe4) {
+            if (newMode == SP::kEditorMode) {
+                CommunityEditor* ce = *(CommunityEditor**)((char*)mpEditor_0xe4 + 0x80);
+                if (ce && ce->IsActive()) {
+                    mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->GetActivePaletteCategoryIndex();
+                    ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
+                }
+                ((cCityInputStrategy*)mpEditor_0xe4)->FUN_00cf0ed0();
+            } else {
+                ((TFnV)VTFN(mpEditor_0xe4, 8 / 4))(mpEditor_0xe4);
             }
         }
-    }
 
-    void* mgr = TextureManager_0067ddc0();
-    if (mgr) {
-        ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
-        ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
+        ((Simulator::cCityDisplayStrategy*)mpHintTarget_0xe8)->SetVisibility(0);
+        if (newMode != SP::kEditorMode) {
+            if (mpHintTarget_0xe8) {
+                ((Simulator::cCityDisplayStrategy*)mpHintTarget_0xe8)->ShutdownAll();
+                if (mpHintTarget_0xe8)
+                    ((TFnVI)VTFN(mpHintTarget_0xe8, 0))(mpHintTarget_0xe8, 1);
+                mpHintTarget_0xe8 = 0;
+            }
+            if (mpUndo_0x104) {
+                ((TFnV)VTFN(mpUndo_0x104, 0x24 / 4))(mpUndo_0x104);
+                if (mpUndo_0x104) {
+                    void* u = mpUndo_0x104;
+                    mpUndo_0x104 = 0;
+                    ((TFnV)VTFN(u, 2))(u);
+                }
+            }
+        }
+
+        void* mgr = TextureManager_0067ddc0();
+        if (mgr) {
+            ((TFnVI)VTFN(mgr, 0x28 / 4))(mgr, 0);
+            ((TFnV)VTFN(mgr, 0x24 / 4))(mgr);
+        }
+        ((BehaviorMgr*)SP::BehaviorManager())->Clear();
+    } else if (newMode == SP::kCivMode && oldMode != SP::kEditorMode) {
+        FUN_01002ee0();
     }
-    ((BehaviorMgr*)SP::BehaviorManager())->Clear();
     ((TFnV)VTFN(this, 0x48 / 4))(this);
-    } else {
-        if ((void*)newMode == (void*)0x01654c04 && (void*)oldMode != (void*)0x00dbdba1)
-            FUN_01002ee0();
-        ((TFnV)VTFN(this, 0x48 / 4))(this);
-    }
 }
 
 // @ 0x00cfa990
