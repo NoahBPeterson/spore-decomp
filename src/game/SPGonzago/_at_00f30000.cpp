@@ -476,7 +476,7 @@ template <uint32_t Type>
 __forceinline Part* PartOf(GameObject* object) { return object ? object->Cast(Type) : 0; }
 }
 struct IObj;
-IObj* FUN_00ac80d0(IObj* object, int id);                        // 0x00ac80d0
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* object, int id) throw(...);   // 0x00ac80d0
 void Scenario_TouchDamage(ScenarioCollisions::GameObject* object, IObj* creature, const float* impulse, const float* velocity, const float* normal,
                           float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);   // 0x00f30290
 void Scenario_Impact(ScenarioCollisions::GameObject* a, ScenarioCollisions::GameObject* b, const float* impulse, const float* velocity, const float* normal,
@@ -507,10 +507,10 @@ void Simulator_OnEvent(ScenarioCollisions::Collision* collision)
         const int idB = collision->mpObjectB->GetNounID();
         if (idA == creature) {
             if (idB != idA)
-                Scenario_TouchDamage(collision->mpObjectB, FUN_00ac80d0((IObj*)collision->mpObjectA, idA), collision->mImpulseB, collision->mVelocityB, collision->mNormalB,
+                Scenario_TouchDamage(collision->mpObjectB, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectA, idA), collision->mImpulseB, collision->mVelocityB, collision->mNormalB,
                                      collision->mSpeedB, collision->mPosition, collision->mImpulseA, collision->mVelocityA, collision->mNormalA, collision->mSpeedA);
         } else if (idB == creature)
-            Scenario_TouchDamage(collision->mpObjectA, FUN_00ac80d0((IObj*)collision->mpObjectB, creature), collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
+            Scenario_TouchDamage(collision->mpObjectA, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectB, creature), collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
                                  collision->mSpeedA, collision->mPosition, collision->mImpulseB, collision->mVelocityB, collision->mNormalB, collision->mSpeedB);
         else
             Scenario_Impact(collision->mpObjectA, collision->mpObjectB, collision->mImpulseA, collision->mVelocityA, collision->mNormalA,

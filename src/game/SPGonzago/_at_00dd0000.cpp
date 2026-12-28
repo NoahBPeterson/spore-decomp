@@ -4615,6 +4615,8 @@ extern const float kCameraFadeEndPitch;      // 0x0147db40
 extern CameraFade::Vector gCameraFadeTarget; // 0x015a308c, heading, pitch and zoom
 double Ease_gge(float x, float p);           // 0x00dde7f0
 
+#include "SP/SlotMessage.h"
+
 // The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
 struct FadeMessageData {
     unsigned int mData[12];
@@ -4635,7 +4637,7 @@ struct FadeArrivalMessage : FadeMessageData, FadeMessageInterface {
     unsigned int mField38;   // +0x38
     unsigned int mField3C;   // +0x3c
     FadeArrivalMessage(unsigned int id) : FadeMessageData(id), mField38(0) {}
-    ~FadeArrivalMessage();   // 0x00421cf0
+    void Destruct() { ((SlotMessage*)static_cast<FadeMessageInterface*>(this))->Destruct(); }   // 0x00421cf0
     virtual void Slot0();
 };
 struct FadeMessageServer {
@@ -4655,13 +4657,14 @@ void cInterfaceState::UpdateFade(int elapsed, struct cViewer_s00dd_fbe0*)
         if (amount > 1.0f) {
             FadeArrivalMessage message(0);
             message.mData[0] = 1;
-            ((FadeMessageServer*)MessageServer())->Post(0x625e26a, 0, 0);
-            ((FadeMessageServer*)MessageServer())->Post(0x7bcfc70, &message, 0);
+            ((FadeMessageServer*)SP::MessageServer())->Post(0x625e26a, 0, 0);
+            ((FadeMessageServer*)SP::MessageServer())->Post(0x7bcfc70, &message, 0);
             if (fade->mState == CameraFade::kFadingIn)
                 fade->mState = CameraFade::kArrived;
             else
                 gInterfaceNotifier = (cDispatchObject*)&gInterfaceVtable[0];
             amount = 1.0f;
+            message.Destruct();
         }
         if (fade->mState == CameraFade::kFadingOut)
             amount = 1.0f - amount;
