@@ -25771,11 +25771,11 @@ void* UI2::F_e170(int* p)
 }
 
 struct MissionItem_00dfe220 { unsigned mID; char pad04[0x1c]; unsigned mState; };   // state at +0x20
-struct MissionKey_00dfe220 {
+struct ZeroedKey_00dfe220 {
     unsigned mInstance, mType, mGroup;
-    MissionKey_00dfe220() : mInstance(0), mType(0), mGroup(0) {}
+    ZeroedKey_00dfe220() : mInstance(0), mType(0), mGroup(0) {}
 };
-struct MissionKeys_00dfe220 { MissionKey_00dfe220 mKeys[4]; };          // +0x8c
+struct ZeroedKeys_00dfe220 { ZeroedKey_00dfe220 mKeys[4]; };          // +0x8c
 // @ 0x00dfe220
 // Empties the space game's missions panel, shows its parts and fills it with the first mission that fits.
 void SP::cSPUIMissions::UpdateMissionFieldsSpace()
@@ -25789,12 +25789,12 @@ void SP::cSPUIMissions::UpdateMissionFieldsSpace()
     mTimer20 = ((const MissionItem_00dfe220*)mItem)->mState;
     m7c = 1;
     ((eastl::basic_string<wchar_t, eastl::allocator>*)&mName)->assign(kEmptyString16, kEmptyString16);
-    MissionKeys_00dfe220& keys = (MissionKeys_00dfe220&)m8c;
-    keys.mKeys[0] = keys.mKeys[1] = keys.mKeys[3] = keys.mKeys[2] = MissionKey_00dfe220();
+    ZeroedKeys_00dfe220& keys = (ZeroedKeys_00dfe220&)m8c;
+    keys.mKeys[0] = keys.mKeys[1] = keys.mKeys[3] = keys.mKeys[2] = ZeroedKey_00dfe220();
 
     const unsigned parts[8] = { 0x7ca16b4, 0, 0x7bfce80, 1, 0x7ca3288, 0, 0x7ca46c1, 0 };   // window, shown
     for (unsigned i = 0; i < 3; ++i) {
-        (MissionKey_00dfe220&)mSlots[i] = MissionKey_00dfe220();
+        (ZeroedKey_00dfe220&)mSlots[i] = ZeroedKey_00dfe220();
         mSlots[i].state = 0;
         EA::UTFWin::IWindow* const button = mLayout.FindWindowByID(g_147ebe0[i], true);
         if (button) {
