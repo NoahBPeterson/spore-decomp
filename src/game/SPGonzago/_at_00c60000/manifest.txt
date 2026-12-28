@@ -25,7 +25,7 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Fn@HandleThing@@QAEXXZ  00c63ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Init@MorphInit@@QAEXXZ  00c63b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?ComparePair@@YADPAX00@Z  00c63b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00c60000.cpp  ?CopyPair@@YAXPAX0@Z  00c63b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?CopyPair@@YAMPAX0@Z  00c63b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ??0cMorphHandle@@QAE@XZ  00c63be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?RemoveOwnerFn@cGameDataThing@@QAEX_N@Z  00c63c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?SetFlag@FlagHolder@@QAEXH@Z  00c63c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -125,3 +125,5 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Attach@Ctrl_s00c6_7560__g7@@QAEXPAUCtrlTarget@@@Z  00c67730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?LoadModelOrnament@SimSpatial@@QAE_NPAX@Z  00c6fb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Test@Tester_s00c650d0@@QAE?AUcSPVector3@@ABU2@@Z  00c650d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_c64630@@YAHPAPAXPAXUPathPos@@@Z  00c64630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FlushOrientation@Ctrl@@QAEXXZ  00c66c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

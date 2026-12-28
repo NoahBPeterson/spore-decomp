@@ -301,7 +301,11 @@ void ComputeCenterOfMass(int n, const Vector3_s00e8_5dc0* positions, const float
   center->z = center->z * inv;
 }
 
+static inline float& MatrixElement(float* m, int n, int row, int col) { return m[row * n + col]; }
+
 // @ 0x00e855e0
+// In-place Gauss-Jordan inverse of the n x n row-major matrix `a`; a pivot
+// smaller than 1e-8 has its row and column cleared instead.
 void FUN_00e855e0(int n, float* a)
 {
     int first = 0;
@@ -312,82 +316,126 @@ void FUN_00e855e0(int n, float* a)
         last = swap;
     }
 
+    int c;
     for (int r = first; r <= last; ++r) {
         const float d = a[r * n + r];
 
         if (fabsf(d) < 1e-8f) {
             // defective pivot: clear the r-th row and the r-th column
             for (int k = 0; k < n; ++k) {
-                a[k * n + r] = 0.0f;   // column r
-                a[r * n + k] = 0.0f;   // row r
+                MatrixElement(a, n, k, r) = 0.0f;
+                MatrixElement(a, n, r, k) = 0.0f;
             }
         } else {
-            const float inv = 1.0f / d;
-            a[r * n + r] = inv;
+            a[r * n + r] = 1.0f / d;
+            const float inv = a[r * n + r];
 
-            // row pass: negate the scaled off-diagonal elements of row r
-            for (int c = 0; c < n; ++c) {
-                if (c != r) {
-                    float& value = a[r * n + c];
-                    value = -(value / d);
-                }
+            // row pass: scale and negate the off-diagonal elements of row r
+            for (c = 0; c < n; ++c) {
+                if (c == r)
+                    continue;
+                MatrixElement(a, n, r, c) *= -inv;
             }
 
             // column pass: scale the off-diagonal elements of column r
             for (int k = 0; k < n; ++k) {
-                if (k != r)
-                    a[k * n + r] = a[k * n + r] * inv;
+                if (k != r) {
+                    float value = a[k * n + r];
+                    value *= inv;
+                    a[k * n + r] = value;
+                }
             }
 
             // rank-1 update of the remaining submatrix
             for (int j = 0; j < n; ++j) {
-                if (j == r)
-                    continue;
-                for (int i = 0; i < n; ++i) {
-                    if (i != r)
-                        a[i * n + j] += a[i * n + r] * (a[r * n + j] / inv);
+                if (j != r) {
+                    for (int i = 0; i < n; ++i) {
+                        if (i != r)
+                            a[j + i * n] += a[j + r * n] / inv * a[r + i * n];
+                    }
                 }
             }
         }
     }
 }
 
+// Row vectors of the particle moment matrix.
+struct MomentRow : Vector3 {
+  MomentRow() {}
+  MomentRow(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+static inline MomentRow AddRows(const MomentRow& a, const MomentRow& b)
+{
+  MomentRow sum;
+  sum.x = a.x + b.x;
+  sum.y = a.y + b.y;
+  sum.z = a.z + b.z;
+  return sum;
+}
+static inline MomentRow ScaleRow(MomentRow row, const float& scale) { return MomentRow(row.x * scale, row.y * scale, row.z * scale); }
+
+// Symmetric 3x3 moment matrix: xx xy xz / xy yy yz / xz yz zz.
+struct MomentMatrix {
+  MomentRow mX, mY, mZ;
+  MomentMatrix() {}
+  MomentMatrix(MomentRow rowX, MomentRow rowY, MomentRow rowZ) : mX(rowX), mY(rowY), mZ(rowZ) {}
+};
+static inline MomentMatrix OuterProduct(const MomentRow& a, const MomentRow& b)
+{
+  MomentMatrix m;
+  float* f = &m.mX.x;
+  f[0] = a.x * b.x;
+  f[1] = a.x * b.y;
+  f[2] = a.x * b.z;
+  f[3] = a.y * b.x;
+  f[4] = a.y * b.y;
+  f[5] = a.y * b.z;
+  f[6] = a.z * b.x;
+  f[7] = a.z * b.y;
+  f[8] = a.z * b.z;
+  return m;
+}
+static inline MomentMatrix ScaleMoments(MomentMatrix m, float scale)
+{
+  return MomentMatrix(ScaleRow(m.mX, scale), ScaleRow(m.mY, scale), ScaleRow(m.mZ, scale));
+}
+static inline MomentMatrix AddMoments(const MomentMatrix& a, const MomentMatrix& b)
+{
+  return MomentMatrix(AddRows(a.mX, b.mX), AddRows(a.mY, b.mY), AddRows(a.mZ, b.mZ));
+}
+
 // @ 0x00e85a60
+// Moves the particles into centre-of-mass coordinates and stores the inverse of
+// their moment matrix, sum(m_i * q_i * q_i^T), in the first nine floats of `aqq`.
 void FUN_00e85a60(int n, const Vector3* pts, const float* masses, Vector3* centred, Vector3* centre, float* aqq)
 {
-    ComputeCenterOfMass(n, reinterpret_cast<const Vector3_s00e8_5dc0*>(pts), masses, reinterpret_cast<Vector3_s00e8_5dc0*>(centre));
+  const Vector3_s00e8_5dc0* positions = reinterpret_cast<const Vector3_s00e8_5dc0*>(pts);
+  Vector3_s00e8_5dc0* offsets = reinterpret_cast<Vector3_s00e8_5dc0*>(centred);
+  const Vector3_s00e8_5dc0& center = *reinterpret_cast<Vector3_s00e8_5dc0*>(centre);
+  MomentMatrix* moments = reinterpret_cast<MomentMatrix*>(aqq);
+  ComputeCenterOfMass(n, positions, masses, reinterpret_cast<Vector3_s00e8_5dc0*>(centre));
 
-    // shift the particles into centre-relative coordinates
-    for (int i = 0; i < n; ++i) {
-        centred[i].x = pts[i].x - centre->x;
-        centred[i].y = pts[i].y - centre->y;
-        centred[i].z = pts[i].z - centre->z;
-    }
+  int i;
+  for (i = 0; i < n; ++i) {
+    const Vector3_s00e8_5dc0& position = positions[i];
+    Vector3_s00e8_5dc0& offset = offsets[i];
+    const Vector3_s00e8_5dc0 delta(position - center);
+    offset.x = delta.x;
+    offset.y = delta.y;
+    offset.z = delta.z;
+  }
 
-    memset(aqq, 0, (unsigned int)0x144);
+  memset(moments, 0, 9 * sizeof(MomentMatrix));  // the workspace holds nine matrices, only the first is used here
+  i = 0;
+  if (n > 0) {
+    do {
+      const MomentRow& q = reinterpret_cast<const MomentRow*>(offsets)[i];
+      *moments = AddMoments(ScaleMoments(OuterProduct(q, q), masses[i]), *moments);
+      ++i;
+    } while (i < n);
+  }
 
-    // aqq = sum_i m_i * q_i q_i^T for the centred particles, laid out row-major as
-    //   [ xx xy xz ]
-    //   [ xy yy yz ]
-    //   [ xz yz zz ]
-    for (int i = 0; i < n; ++i) {
-        const float x = centred[i].x;
-        const float y = centred[i].y;
-        const float z = centred[i].z;
-        const float w = masses[i];
-
-        aqq[0] += x * x * w;
-        aqq[1] += x * y * w;
-        aqq[2] += x * z * w;
-        aqq[3] += x * y * w;
-        aqq[4] += y * y * w;
-        aqq[5] += y * z * w;
-        aqq[6] += x * z * w;
-        aqq[7] += y * z * w;
-        aqq[8] += z * z * w;
-    }
-
-    FUN_00e855e0(3, aqq);
+  FUN_00e855e0(3, aqq);
 }
 
 // @ 0x00e85dc0

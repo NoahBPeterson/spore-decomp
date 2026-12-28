@@ -7,3 +7,4 @@
 015778c4 gUnitY
 01577808 kSimpleRotationBallSpatialKey
 015777fc kSimpleRotationRingSpatialKey
+01693de0 gSideAxis
