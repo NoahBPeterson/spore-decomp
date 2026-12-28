@@ -1,1 +1,0 @@
-00979440 1682 complete WinGridView::SortColumnsByRow (transposed); same; difftest UNSUPPORTED (0/1500 valid)
