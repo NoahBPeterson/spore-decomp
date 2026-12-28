@@ -114,14 +114,6 @@ void* __cdecl s01211400_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211470
-void* __cdecl s01211470_cleanup(Frame fp)
-{
-    cleanup_delete(((void**)((char*)fp - 0x4c))[0], g_tagUI13eb8a4);
-    return 0;
-}
-
-// ============================================================================================================
 // @ 0x012114d0  ~VectorBase at [ebp-0x20], then the -0x30 sub-object (three funclets)
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0(); }; // 0x004e1bf0
 struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0(); }; // 0x00a21bf0
