@@ -45,3 +45,4 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_01440f88@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  00964860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?GetProperty@?$SinglePropertyObject@$1?g_PropertyDesc_014415e4@@3UPropertyDesc@@B@@UAEXPAUPropertyRef@@@Z  009681e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?Dtor2@DebugConsole@@QAEXXZ  00832710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?GetCalcSize@WinText@@UAEEPAV?$RectT@M@EA@@EE@Z  00988cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
