@@ -133,3 +133,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00734d00@@YAXPBUcSPTransform_s00b6_4470@@PAUMeshGroup@@@Z  00734d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732270@@YAXPAMPAG@Z  00732270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?PartInit@s00737b40@@YAXPAUModelOuter@1@HPAH@Z  00738610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindConvexHull@SP@@YAXPBUcSPVector2@@HPAV?$vector@UcSPVector2@@Usp_vector_allocator@eastl@@@eastl@@@Z  007247c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
