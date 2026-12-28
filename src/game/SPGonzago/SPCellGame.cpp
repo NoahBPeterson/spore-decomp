@@ -2798,7 +2798,7 @@ float gK_13ec480 = 0.2f;         // 0x013ec480  0.2f
 float gK_1473c70 = 10.0f;         // 0x01473c70  10.0f
 namespace SP { extern const float kFlFour; }
 extern "C" void  FUN_00e70e30(int a, int b, float c);                      // 0x00e70e30
-extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float f, int x); // 0x00e6f660
+extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float speed, float turn, int movement, int last, bool axial); // 0x00e6f660
 extern "C" void  FUN_00e6f800(int cell, int handle, float dt, float f18, float f40, unsigned hash, int mode, unsigned char last); // 0x00e6f800
 extern "C" void  FUN_00e6f940(int cell, int handle, float f, int x);       // 0x00e6f940
 namespace SP { void  sWander(int cell, float f, int x); }                   // 0x00e6ff60
@@ -15441,42 +15441,52 @@ void FUN_00e79af0(int* cell, int flag, float f40, float f44)
     cmd2->x04 = (int)FUN_00e79a00;
 }
 
-// @ 0x00e79c30
-void FUN_00e79c30(int cell, int other, float dt)
+// The behaviour settings of a cell's kind at the current level (the body of 0x00e52910).
+static __forceinline const SP::cAIData& LevelAI_00e79c30(int kind)
 {
-    int* pi;
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        pi = (int*)(other + 0x248);
-    } else if (mode == 2) {
-        pi = (int*)(other + 0x194);
-    } else {
-        pi = (int*)(other + 0xe0);
+    const SP::cAIData* level;
+    switch (((CellGameStub*)gCellGame)->m5190->m7c) {
+    case 0:
+        level = (const SP::cAIData*)(kind + 0x248);
+        break;
+    case 1:
+        return *(const SP::cAIData*)(kind + 0xe0);
+    case 2:
+        level = (const SP::cAIData*)(kind + 0x194);
+        break;
+    default:
+        return *(const SP::cAIData*)(kind + 0xe0);
     }
-    if (pi != (int*)(other + 0xe0) && *pi == -1) pi = (int*)(other + 0xe0);
+    if ((int)level->type == -1)
+        return *(const SP::cAIData*)(kind + 0xe0);
+    return *level;
+}
+#define AI_00e79c30(kind) (*(const SP::cAIData*)FUN_00e52910_00e52910(kind))
 
-    float l10 = *(float*)(pi + 7); if (l10 == 0.0f) l10 = *(float*)(pi + 6);
-    float lc  = *(float*)(pi + 8); if (lc  == 0.0f) lc  = *(float*)(pi + 6);
-    float l8  = *(float*)(pi + 9); if (l8  == 0.0f) l8  = *(float*)(pi + 6);
+struct CellSpeeds_00e79c30 {
+    float mSpeed;                                                 // not used here
+    float mChase;
+    float mWander;
+    float mFlee;
+    float m10;                                                    // not used here
+};
 
-    if (*(char*)(gCellGame + 0x51dc) != 0) {
-        char* av = (char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
-        if (av != 0) {
-            float dz = *(float*)(av + 0x54) - *(float*)(cell + 0x54);
-            float dy = *(float*)(av + 0x50) - *(float*)(cell + 0x50);
-            float dx = *(float*)(av + 0x4c) - *(float*)(cell + 0x4c);
-            float inv = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz)
-                                           + (double)kVectorEpsilon);
-            float p[3];
-            p[0] = *(float*)(cell + 0x4c) - (dx * inv) * gK_1473c70;
-            p[1] = *(float*)(cell + 0x50) - (dy * inv) * gK_1473c70;
-            p[2] = *(float*)(cell + 0x54) - (dz * inv) * gK_1473c70;
+// A cell that is looking for food: it flees, digests, eats or chases, and wanders when none of these goes on.
+// @ 0x00e79c30
+void FUN_00e79c30(int cell, int kind, float dt)
+{
+    const SP::cAIData& ai = LevelAI_00e79c30(kind);
+    CellSpeeds_00e79c30 speeds;
+    speeds.mChase = ai.chaseSpeed == 0.0f ? ai.speed : ai.chaseSpeed;
+    speeds.mWander = ai.wanderSpeed == 0.0f ? ai.speed : ai.wanderSpeed;
+    speeds.mFlee = ai.fleeSpeed == 0.0f ? ai.speed : ai.fleeSpeed;
 
-            void* s  = FUN_00e52910_00e52910(other);
-            int   r  = FUN_00e67c40(cell, other);
-            void* s2 = FUN_00e52910_00e52910(r);
-            FUN_00e6f660(cell, p, dt, lc, *(int*)((char*)s2 + 0x40));
-            (void)s;
+    if (*(bool*)(gCellGame + 0x51dc)) {
+        const char* const avatar = (const char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
+        if (avatar) {
+            const cSPVector3 toAvatar(ParticleNormalized(cSPVector3(ParticleDifference((*(const cSPVector3*)(avatar + 0x4c)), (*(const cSPVector3*)(cell + 0x4c))))));
+            cSPVector3 target(ParticleDifference((*(const cSPVector3*)(cell + 0x4c)), ParticleScaled(toAvatar, 10.0f)));
+            FUN_00e6f660(cell, &target.x, dt, speeds.mWander, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), 0, AI_00e79c30(kind).axialMovement);
             return;
         }
     }
@@ -15485,72 +15495,46 @@ void FUN_00e79c30(int cell, int other, float dt)
         *(float*)(cell + 0x224) -= dt;
         return;
     }
-
     if (*(float*)(cell + 0x228) > 0.0f) {
-        float x = *(float*)(cell + 0x228) - dt;
-        *(char*)(cell + 0x178)  = 1;
-        *(float*)(cell + 0x228) = x;
-        if (x > 0.0f) return;
-        void* s = FUN_00e52910_00e52910(other);
-        SP::sDigestionOutput(cell, *(int*)((char*)s + 0x78), dt);
+        *(bool*)(cell + 0x178) = true;
+        *(float*)(cell + 0x228) -= dt;
+        if (*(float*)(cell + 0x228) <= 0.0f)
+            SP::sDigestionOutput(cell, (int)AI_00e79c30(kind).digestionOutput, dt);
         return;
     }
-
     if (*(float*)(cell + 0x21c) > 0.0f) {
-        float x = *(float*)(cell + 0x21c) - dt;
-        *(float*)(cell + 0x21c) = x;
-        void* s = FUN_00e52910_00e52910(other);
-        int r   = FUN_00e67c40(cell, other);
-        void* s2 = FUN_00e52910_00e52910(r);
-        (void)s;
-        FUN_00e6f940(cell, *(int*)(cell + 0x220), l8, *(int*)((char*)s2 + 0x40));
-        if (*(float*)(cell + 0x21c) > 0.0f) return;
-        void* s3 = FUN_00e52910_00e52910(other);
-        *(float*)(cell + 0x224) = *(float*)((char*)s3 + 0x80);
-        *(float*)(cell + 0x238) = 0.0f;
-        return;
-    }
-
-    if (*(float*)(cell + 0x230) > 0.0f) {
-        char* hold = (char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(cell + 0x22c));
-        int ok = hold && FUN_00e57ce0(cell, hold);
-        void* s = FUN_00e52910_00e52910(other);
-        int r   = FUN_00e67c40(cell, other);
-        void* s2 = FUN_00e52910_00e52910(r);
-        (void)s;
-        ((void (*)(int, int, float, float, int))&FUN_00e6f800)(cell, *(int*)(cell + 0x22c), dt, l10, *(int*)((char*)s2 + 0x40));
-        if (*(int*)(cell + 0x22c) == *(int*)(gCellGame + 0x411c))
-            *(char*)(gCellGame + 0x4120) = 1;
-        float x = *(float*)(cell + 0x230) - dt;
-        *(float*)(cell + 0x230) = x;
-        if (x > 0.0f) return;
-        void* s3 = FUN_00e52910_00e52910(other);
-        *(float*)(cell + 0x224) = *(float*)((char*)s3 + 0x88);
-        *(float*)(cell + 0x238) = 0.0f;
-        (void)ok;
-        return;
-    }
-
-    void* s = FUN_00e52910_00e52910(other);
-    if (*(float*)((char*)s + 0x48) > 0.0f) {
-        float x = *(float*)(cell + 0x234) - dt;
-        *(float*)(cell + 0x234) = x;
-        if (x > 0.0f) {
-            void* a = FUN_00e52910_00e52910(other);
-            float f48 = *(float*)((char*)a + 0x4c);
-            void* b = FUN_00e52910_00e52910(other);
-            int   h50 = *(int*)((char*)b + 0x50);
-            FUN_00e79af0((int*)cell, h50, f48, 0.0f);
+        *(float*)(cell + 0x21c) -= dt;
+        FUN_00e6f940((Cell_s00e6f850*)cell, *(uint32_t*)(cell + 0x220), speeds.mFlee, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), AI_00e79c30(kind).axialMovement, dt);
+        if (*(float*)(cell + 0x21c) <= 0.0f) {
+            *(float*)(cell + 0x224) = AI_00e79c30(kind).fleeRestTime;
+            *(float*)(cell + 0x238) = 0.0f;
         }
+        return;
+    }
+    if (*(float*)(cell + 0x230) > 0.0f) {
+        void* const prey = ((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(cell + 0x22c));
+        int mode = 0;
+        if (FUN_00e57ce0(cell, prey))
+            mode = 1;
+        FUN_00e6f800(cell, *(int*)(cell + 0x22c), dt, speeds.mChase, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), mode, AI_00e79c30(kind).axialMovement);
+        if (*(int*)(cell + 0x22c) == *(int*)(gCellGame + 0x411c))
+            *(bool*)(gCellGame + 0x4120) = true;
+        *(float*)(cell + 0x230) -= dt;
+        if (*(float*)(cell + 0x230) <= 0.0f) {
+            *(float*)(cell + 0x224) = AI_00e79c30(kind).chaseRestTime;
+            *(float*)(cell + 0x238) = 0.0f;
+        }
+        return;
     }
 
-    void* s4 = FUN_00e52910_00e52910(other);
+    if (AI_00e79c30(kind).spawnTime > 0.0f) {
+        *(float*)(cell + 0x234) -= dt;
+        if (*(float*)(cell + 0x234) <= 0.0f)
+            ((void (*)(int, int, float, float, float))FUN_00e79af0)(cell, (int)AI_00e79c30(kind).spawnOutput, AI_00e79c30(kind).spawnTime, AI_00e79c30(kind).spawnRestTime, dt);
+    }
     *(int*)(cell + 0x220) = 0;
     *(int*)(cell + 0x22c) = 0;
-    int r  = FUN_00e67c40(cell, other);
-    void* s5 = FUN_00e52910_00e52910(r);
-    SP::sWander(cell, lc, *(int*)((char*)s5 + 0x40));
-    (void)s4;
+    FUN_00e6ff60((Cell_s00e6f850*)cell, speeds.mWander, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), AI_00e79c30(kind).fearsPoison, dt);
 }
 
 // @ 0x00e7a0a0
