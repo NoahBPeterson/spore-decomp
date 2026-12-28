@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ff23b0  910  cCityData::cCityData(cCity*): control flow, all callees (Query*, SlotAt, ToVector, AsInterface, OrnamentVec, GetPackedId, ActionCircle, InsertBld/InsertOrn) and every named field store agree; the summary bitmap / building / ornament loops are reconstructed from the disassembly with float-array (fld/fstp) copies where the original uses integer `mov` copies and short loop forms, so sizes differ (951 vs 1111 B)
 00ff2e80  340  cCitySummary::ReadCivDataSummary(stream): control flow, the two ReadInt32 counts, the cCityData/cVehicleData allocation+init+read loops, the trailing vector-size fixup and ser.Serialize(stream) all agree; register allocation and the cVehicleData field-init stores differ (485 vs 518 B)

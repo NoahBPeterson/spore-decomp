@@ -12122,95 +12122,75 @@ bool __cdecl FUN_00d81940(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, DRI
   return true;
 }
 
+// What a creature's body tells about its place (cLocomotiveObject's spatial interface).
+template <int N, class Base> struct SpatialPad : SpatialPad<N - 1, Base> { virtual void Pad(SpatialPad<N, Base>*); };
+template <class Base> struct SpatialPad<0, Base> : Base {};
+struct SpatialRoot {};
+struct SpatialPosition : SpatialPad<11, SpatialRoot> { virtual const cSPVector3& GetPosition() const; };   // +0x2c
+struct SpatialFacing : SpatialPad<11, SpatialPosition> { virtual cSPVector3 GetFacing() const; };          // +0x5c
+struct CreatureSpatial : SpatialPad<5, SpatialFacing> { virtual float GetRadius() const; };                // +0x74
+#define BODY_OF(creature) ((const CreatureSpatial*)&(creature)->mLoco)
+typedef rw::math::fpu::Vector3Template<float, 0> PlainVector;
+static __forceinline PlainVector SumOf(const PlainVector& a, PlainVector b) { PlainVector r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline PlainVector ScaledBy(const PlainVector& v, float f) { PlainVector r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+
 // @ 0x00d81b60
-bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u32, DRINK_Mem* mem, u32, float dt)
+// Walks up to the water, bends down, drinks for a while and gets up again.
+bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* owner, u32, u32, u32 flags, u32, DRINK_Mem* mem, u32, float dt)
 {
-  if (!::CreateLayoutManager()->LookupA((::SP::cSPCreatureBase*)c, 0, 0))
+  cSPCreatureBase_s00d8_1940* const creature = owner;
+  if (!::CreateLayoutManager()->LookupA((::SP::cSPCreatureBase*)creature, 0, 0))
     return false;
 
   switch (mem->mState) {
-  case 0:
-    if (c->mLoco.IsNearGoal()) {
+  case 0:   // on its way
+    if (creature->mLoco.IsNearGoal()) {
       mem->mState = 1;
-      c->MoveToPointAtSpeed(2, &mem->mTarget, 1.0f, 2.0f);
-      return true;
+      creature->MoveToPointAtSpeed(2, &mem->mTarget, 1.0f, 2.0f);
     }
     break;
 
-  case 1:
-    if (c->mLoco.IsNearGoal()) {
+  case 1:   // at the water
+    if (creature->mLoco.IsNearGoal()) {
       mem->mState = 3;
-      if (c->mDrinkFlag_f90 == 0 && (flags & 0x180000) == 0) {
+      if (creature->mDrinkFlag_f90 == 0 && (flags & 0x180000) == 0)
         mem->mState = 2;
-        return true;
+      else {
+        creature->mFlags_b58 |= 0x400;
+        const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+        creature->FUN_00c14990(0x27079bb, (const Vec3Pod*)&point, -1);
+        creature->PlayAnimationWithTarget(0x27079c1, (const Vec3Pod*)&point, -1);
       }
-      c->mFlags_b58 |= 0x400;
-      float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-      Vec3Pod dir;
-      VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-      Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-      Vec3Pod target;
-      target.x = pos->x + dir.x * radius;
-      target.y = pos->y + dir.y * radius;
-      target.z = pos->z + dir.z * radius;
-      Vec3Pod surf;
-      ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-      c->FUN_00c14990(0x27079bb, &surf, -1);
-      c->PlayAnimationWithTarget(0x27079c1, &surf, -1);
-      return true;
     }
     break;
 
-  case 2:
-    if (c->mDrinkFlag_f90 == 0) {
-      if ((flags & 0x180000) == 0)
-        return true;
-    }
-    mem->mState = 1;
+  case 2:   // waiting for the player to look
+    if (creature->mDrinkFlag_f90 != 0 || (flags & 0x180000) != 0)
+      mem->mState = 1;
     break;
 
-  case 3:
-    if (c->AnimationFinished(0x27079bb)) {
+  case 3:   // bending down
+    if (creature->AnimationFinished(0x27079bb)) {
       mem->mState = 4;
-      mem->mTimer = RandomRange(3.0f, 10.0f);
-      if (c->FUN_00c0e0c0(0x27079c1) == 0) {
-        float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-        Vec3Pod dir;
-        VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-        Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-        Vec3Pod target;
-        target.x = pos->x + dir.x * radius;
-        target.y = pos->y + dir.y * radius;
-        target.z = pos->z + dir.z * radius;
-        Vec3Pod surf;
-        ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-        c->PlayAnimationWithTarget(0x27079c1, &surf, -1);
-        return true;
+      mem->mTimer = RandomRange(5.0f, 10.0f);
+      if (!creature->FUN_00c0e0c0(0x27079c1)) {
+        const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+        creature->PlayAnimationWithTarget(0x27079c1, (const Vec3Pod*)&point, -1);
       }
     }
     break;
 
-  case 4:
+  case 4:   // drinking
     mem->mTimer -= dt;
     if (mem->mTimer < 0.0f) {
       mem->mState = 5;
-      float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-      Vec3Pod dir;
-      VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-      Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-      Vec3Pod target;
-      target.x = pos->x + dir.x * radius;
-      target.y = pos->y + dir.y * radius;
-      target.z = pos->z + dir.z * radius;
-      Vec3Pod surf;
-      ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-      c->PlayAnimationWithTarget(0x27079c3, &surf, -1);
-      return true;
+      const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+      creature->PlayAnimationWithTarget(0x27079c3, (const Vec3Pod*)&point, -1);
     }
     break;
 
-  case 5:
-    if (c->AnimationFinished(0x27079c3))
+  case 5:   // getting up
+    if (creature->AnimationFinished(0x27079c3))
       mem->mState = 1;
     break;
   }
