@@ -5224,7 +5224,7 @@ bool cSPUIProgress::FUN_00f135b0(int bFlag)
     if (!metadata.mpObject)
         return false;
 
-    const uint64_t id = metadata.mpObject->GetServerID();
+    const uint64_t id = *(const uint64_t*)FUN_005507a0(metadata.mpObject);
     if (id == ~0ull)
         return false;
     if (id < 0xffffffffull)
