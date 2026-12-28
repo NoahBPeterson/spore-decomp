@@ -1688,30 +1688,59 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 }
 
 // ---- items of the style-reader loop at 0x00897350 --------------------------------------------
-// The reader class itself is not declared in any header reachable from here; a stand-in gives the
-// byte-accurate view of the scan window the loop tests.  EA::Text::TextStyle comes from its header.
-struct ReaderBaseView_s00896800 {
-    const char* mScanPos;      // 0x00
-    const char* mScanEnd;      // 0x04
-    const char* mLineBegin;    // 0x08
-    int         mCurrentLine;  // 0x0c
+struct StyleManager_00897350 {
+    uint32_t AddStyle(uint32_t id, const EA::Text::TextStyle& style);   // 0x00894970
 };
-struct TextStyleReader_s00896800 {
+// The key of the name map, eastl::fixed_string<char, 12, true>.
+struct NameAllocator_00897350 {
+    int   mPad;
+    char* mpPoolBegin;
+    NameAllocator_00897350(char* pPool) : mpPoolBegin(pPool) {}
+};
+struct NameBase_00897350 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    NameAllocator_00897350 mAllocator;
+    NameBase_00897350(char* pPool) : mAllocator(pPool) {}
+    ~NameBase_00897350()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mAllocator.mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct Name_00897350 : NameBase_00897350 {
+    char mBuffer[12];
+    Name_00897350(const char* p) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(p, p + strlen(p));                // 0x00942e50
+    }
+};
+struct NameMap_00897350 {
+    uint32_t& operator[](const Name_00897350& name);                    // 0x00896210
+};
+struct TextStyleReader_s00896800 : TextStyleReader_s00895630 {
     bool ReadStyles();
 };
 
 // @ 0x00897350
+// Reads every style, adds each to the manager, and remembers the ids of the named ones.
 bool TextStyleReader_s00896800::ReadStyles()
 {
     EA::Text::TextStyle style;
     uint32_t id = 0xfffffffe;
 
-    while (reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanPos
-         < reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanEnd)
-    {
+    while (!AtEoF()) {
         char name[0x20];
-        if (!((TextStyleReader_s00895630*)this)->ReadStyle(name, 0x20, &id, (TextStyle_s00896800*)&style))
+        if (!ReadStyle(name, sizeof(name), &id, (TextStyle_s00896800*)&style))
             return false;
+        const uint32_t added = ((StyleManager_00897350*)mpManager)->AddStyle(id, style);
+        id = added;
+        if (strlen(name) != 0)
+            (*(NameMap_00897350*)mStyleNames)[name] = added;
     }
     return true;
 }
