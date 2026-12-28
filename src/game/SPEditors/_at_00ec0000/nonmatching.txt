@@ -3,7 +3,6 @@
 00ec3b70  0  migrate: byte-exact in match/slices/s00ec30e0/s00ec30e0.cpp, not yet in src/game: the slice reaches its common b=true/false merge with two gotos, which are forbidden here; every goto-free spelling tried is 1-2 bytes shorter than retail
 00ec5340 520 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 520 WEAK 21.5% (equiv: 338/400 valid, 62/288 insns; size 810 vs 876)
 00ec56b0 624 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 624 WEAK 24.3% (equiv: 397/400 valid, 55/226 insns; size 686 vs 734)
-00eca670  632  completed reconstruction; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid: reads the zeroed region table) -- palette window setup (679 B): cdfb10xx family wiring through vcall slots 0xf0/0x7c and the FUN_00eca4b0 dispatcher; vcall and argument schedules differ
 00ecad70  476  ban-mode update: x87/SSE mix, float spills and loop register assignment differ; equiv UNSUPPORTED: only 0/400 inputs valid (discards: import:GetSystemMetrics=400)
 00ecbb10  1508  message dispatcher: complete; 1101 diff, one-time init guard, vtable-slot dispatch registers and float-store scheduling differ; equivalence WEAK (10.7% coverage)
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

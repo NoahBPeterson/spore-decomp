@@ -198,3 +198,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GrowHeightUpdateBBox@cTerrainSphere@s00f99680@@QAEXHABURect@2@@Z  00f99ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetParameter@cTerrainSphere141@@QAEXPAX@Z  00f9ef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawFootprint@cTerrainSphere_s00f9_d080@SP@@QAEXPAXM0PBV?$Vector2Template@M$0A@@fpu@math@rw@@_N00@Z  00f9d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Shutdown@cTerrainSphere_s00fa_47b0@@QAEXXZ  00fa48d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
