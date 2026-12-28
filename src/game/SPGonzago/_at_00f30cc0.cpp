@@ -12,16 +12,9 @@ struct SlotRef;
 struct SimGlobals { int GetTutorialRowOffset(SlotRef* slot); };     // 0x00f3f950
 }
 struct H_00c7d070 { void* Beg(); };                                 // 0x00c7d070
-struct cCombatantData_s0b40 {
-    char m00[0x80];
-    bool mIsStealthed;                                              // +0x80
-    bool IsStealthed();
-};
+struct cCombatantData_s0b40 { bool IsStealthed(); };                 // 0x00bfc480
 // noalias: retail saw the body, so the key's stack slot is free again after the call.
 struct cTargetList { __declspec(noalias) int Has(const unsigned int& id); };   // 0x00c7d6d0
-
-// @ 0x00bfc480
-bool cCombatantData_s0b40::IsStealthed() { return mIsStealthed; }
 
 inline bool HasTarget(void* list, uint32_t id) { return ((cTargetList*)list)->Has(id) != 0; }
 __forceinline float Distance(const cSPVector3& a, const cSPVector3& b)
