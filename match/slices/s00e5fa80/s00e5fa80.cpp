@@ -60,12 +60,28 @@ inline cSPVector3 operator*(const Vector3& v, const Matrix33& m)
                       v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
 }
 
-struct CellPlane {                     // the points p with Dot(mNormal, p) + mOffset == 0
-    Vector3 mNormal;
+inline float SlopeDot(const cSPVector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float DistanceDot(const cSPVector3& a, Vector3 b) { float s = a.y * b.y; s += a.z * b.z; s += a.x * b.x; return s; }
+inline float OffsetDot(cSPVector3 a, cSPVector3 b) { float s = a.y * b.y; s += a.z * b.z; s += a.x * b.x; return s; }
+struct CellPlane {                     // the points p with OffsetDot(mNormal, p) + mOffset == 0
+    cSPVector3 mNormal;
     float   mOffset;
-    CellPlane(const Vector3& normal, const Vector3& point) : mNormal(normal), mOffset(-Dot(normal, point)) {}
+    CellPlane(const Vector3& normal, const Vector3& point) { mOffset = -OffsetDot(point, normal); mNormal = normal; }
 };
 
+inline bool HitsPlane(const CellPlane& plane, const cSPVector3& start, const cSPVector3& direction, float& t)
+{
+    const float slope = SlopeDot(direction, plane.mNormal);
+    if (slope != 0.0f) {
+        t = -((DistanceDot(plane.mNormal, start) + plane.mOffset) / slope);
+        if (t >= 0.0f)
+            return true;
+    }
+    return false;
+}
+inline cSPVector3 Scale(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline void Set(cSPVector3& o, const Vector3& v) { o.x = v.x; o.y = v.y; o.z = v.z; }
+inline Vector3 Add(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 inline LookAtCell* CellFromHandle(LookAtCellGame* game, unsigned int handle)
 {
     cObjectPool* cells = &game->mCells;
@@ -80,13 +96,10 @@ static __declspec(noinline) bool FUN_00e5aae0(cSPVector3& out)
     viewer->FUN_007c4900(start, direction);
 
     const CellPlane plane(gCellAxisZ, gCellWorldCenter);
-    const float slope = Dot(plane.mNormal, direction);
-    if (slope == 0.0f)
+    float t;
+    if (!HitsPlane(plane, start, direction, t))
         return false;
-    const float t = -((Dot(plane.mNormal, start) + plane.mOffset) / slope);
-    if (!(t >= 0.0f))
-        return false;
-    out = start + direction * t;
+    out = Add(start, Scale(direction, t));
     return true;
 }
 
