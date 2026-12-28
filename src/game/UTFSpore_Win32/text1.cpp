@@ -546,6 +546,50 @@ bool DebugConsole::CheckTimeout()
         || ElapsedUnits(mTimer) > fDuration ? 1 : 0;
 }
 
+#include "EA/Point2DT.h"
+#include "cISPUIBehaviorTimeFunction.h"
+// The factories of Spui/SPUIAnimation.cpp; both return the animation or its timer by value.
+struct AnimationStorage;
+class SPUIAnimatorImpl {
+public:
+    void AddAnimation(const AnimationStorage* animation, EA::COM::IRefCount* object, unsigned int type);   // 0x007f8d10
+};
+cSPUIAnimator::cAnimationTimer SPUICreateAnimationTimerSmoothRamp(float duration, float easeIn, float easeOut, float preDelay, float postDelay);   // 0x007f60d0
+// The window member is a counted reference in the original.
+struct cWindowRef { IWindowBase* mpWindow; IWindowBase* operator->() const { return mpWindow; } operator IWindowBase*() const { return mpWindow; } IWindowBase* get() const { return mpWindow; } };
+template <typename T> struct AnimationInstance;
+struct WindowPositionAnimData;
+class IWindowMethods;
+struct AnimationTimerStorage;
+AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetPosition(
+    AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target, EA::Point2DT<float> pos, AnimationTimerStorage* timer);   // 0x007f7050
+inline cSPUIAnimator::cAnimationTimer::~cAnimationTimer() {}
+inline cSPUIAnimator::cAnimation::~cAnimation() {}
+// An animation the factories fill in; it has no constructor of its own.
+struct cAnimationBuffer {
+    unsigned int mData[sizeof(cSPUIAnimator::cAnimation) / 4];
+    __forceinline ~cAnimationBuffer() { ((cSPUIAnimator::cAnimation*)this)->cSPUIAnimator::cAnimation::~cAnimation(); }
+};
+
+// Starts the console sliding out for the rest of its time on screen. Not while the time is up, nor, unless the caller
+// insists, while it is already sliding.
+// @ 0x00832230
+bool DebugConsole::LayoutCheck(bool animate)
+{
+    if (!CheckTimeout() && (animate || !reinterpret_cast<cSPUIAnimator*>(mAnimator)->HasAnimation((EA::COM::IRefCount*)((const cWindowRef&)mpWindow).get(), 0x61ee327))) {
+        const float remaining = (float)(fDuration - ElapsedUnits(mTimer));
+        const EA::RectT<float>& area = ((const cWindowRef&)mpWindow)->GetParent()->GetPhysicalArea();
+        const float top = area.mTop, bottom = area.mBottom;
+        const float offset = top - bottom;
+        const cSPUIAnimator::cAnimationTimer& timer = SPUICreateAnimationTimerSmoothRamp(remaining, 0.0f, 0.0f, 0.0f, 0.0f);
+        cAnimationBuffer animation;
+        SPUICreateWindowAnimationTargetPosition((AnimationInstance<WindowPositionAnimData>*)&animation, (IWindowMethods*)((const cWindowRef&)mpWindow)->GetParent(), EA::Point2DT<float>(0.0f, offset), (AnimationTimerStorage*)&timer);
+        ((SPUIAnimatorImpl*)mAnimator)->AddAnimation((const AnimationStorage*)&animation, (EA::COM::IRefCount*)mpWindow, 0x61ee327);
+        return true;
+    }
+    return false;
+}
+
 // A live timer value means the object is already armed; otherwise re-run the
 // layout check, restart the timer when it reports work, and when the timer still
 // reads zero stop the timer and drop the running animation.

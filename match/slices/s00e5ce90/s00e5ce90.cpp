@@ -140,35 +140,56 @@ void FUN_00e5daf0() {
   }
 }
 
-// @ 0x00e5d5b0  pickup search -- partial
+struct Vec3_00e5d5b0 {
+  float x, y, z;
+  Vec3_00e5d5b0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+typedef int (__cdecl* CollectSphere_00e5d5b0)(int tree, const Vec3_00e5d5b0* centre, float radius, int* hits, int capacity, int flags);
+extern "C" double __cdecl sqrt(double);
+#pragma intrinsic(sqrt)
+
+static inline Vec3_00e5d5b0 Sum(const Vec3_00e5d5b0& a, const Vec3_00e5d5b0& b) { return Vec3_00e5d5b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vec3_00e5d5b0 Scaled(const Vec3_00e5d5b0& v, float f) { return Vec3_00e5d5b0(v.x * f, v.y * f, v.z * f); }
+static inline CMgr19& CellsPool() { return *(CMgr19*)(g_16b3c04 + 0x1c); }
+struct Pool_00e5d5b0 : CMgr19 {
+  void* GetSafe(int id) { return CMgr19::FUN_00b721d0(id); }
+  void* At(int handle) { return CMgr19::FUN_00b72210(handle); }
+};
+// @ 0x00e5d5b0
+// Counts the pickup timer down; when nothing is being picked up, looks around the middle of the view for the
+// nearest thing in reach that can be, and starts on it.
 void FUN_00e5d5b0(float dt) {
-  *(float*)(g_16b3c04 + 0x51bc) = *(float*)(g_16b3c04 + 0x51bc) - dt;
-  char* target = (char*)((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b721d0(*(int*)(g_16b3c04 + 0x411c));
+  *(float*)(g_16b3c04 + 0x51bc) -= dt;
+  int player = *(int*)(g_16b3c04 + 0x411c);
+  char* target = (char*)((Pool_00e5d5b0&)CellsPool()).GetSafe(player);
   if (!target) return;
-  if (((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b721d0(*(int*)(g_16b3c04 + 0x51b0))) {
+  int current = *(int*)(g_16b3c04 + 0x51b0);
+  if (((Pool_00e5d5b0&)CellsPool()).GetSafe(current)) {
     *(float*)(g_16b3c04 + 0x51bc) = FUN_00e52b70();
     return;
   }
   if (!FUN_00e53280()) return;
-  float a, b;
-  FUN_00e50020(&a, &b);
-  float cx = (g_16b3c94 + g_16b3c88) * 0.5f;
-  float cy = (g_16b3c98 + g_16b3c8c) * 0.5f;
-  float cz = (g_16b3c9c + g_16b3c90) * 0.5f;
+  float reach, radius;
+  FUN_00e50020(&reach, &radius);
+  Vec3_00e5d5b0 centre = Scaled(Sum(Vec3_00e5d5b0(g_16b3c94, g_16b3c98, g_16b3c9c), Vec3_00e5d5b0(g_16b3c88, g_16b3c8c, g_16b3c90)), 0.5f);
   int hits[512];
-  int n = FUN_00e87260(*(int*)(g_16b3c04 + 0x40fc), &cx, *(int*)&a, hits, 0x200, 0);
+  int n = ((CollectSphere_00e5d5b0)&FUN_00e87260)(*(int*)(g_16b3c04 + 0x40fc), &centre, radius, hits, 512, 0);
   for (int i = 0; i < n; ++i) {
-    char* c = (char*)((CMgr19*)(g_16b3c04 + 0x1c))->FUN_00b72210(hits[i]);
+    int handle = hits[i];
+    char* c = (char*)((Pool_00e5d5b0&)CellsPool()).At(handle);
     if (FUN_00e5cd00()) continue;
     float dx = *(float*)(c + 0x4c) - *(float*)(target + 0x4c);
     float dy = *(float*)(c + 0x50) - *(float*)(target + 0x50);
     float dz = *(float*)(c + 0x54) - *(float*)(target + 0x54);
-    float dist = dx * dx + dy * dy + dz * dz;
-    if (dist > b * b) continue;
+    float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
+    if (distance > reach) continue;
     if (!FUN_00e5d580(reinterpret_cast<PickupCandidatePrefix*>(c))) continue;
     g_16b3c04[0x51c0] = 1;
     char* s = (char*)(*(int*)(g_16b3c04 + 0x5190) + 0xb0);
-    *(int*)s = 1; *(int*)(s + 4) = 0; *(int*)(s + 8) = 0; *(float*)(s + 0xc) = 0.0f;
+    *(int*)s = 1;
+    *(int*)(s + 4) = 0;
+    *(int*)(s + 8) = 0;
+    *(float*)(s + 0xc) = 0.0f;
     *(int*)(g_16b3c04 + 0x51b4) = 3;
     *(int*)(g_16b3c04 + 0x51b0) = *(int*)c;
     *(float*)(g_16b3c04 + 0x51b8) = FUN_00e4ffe0();

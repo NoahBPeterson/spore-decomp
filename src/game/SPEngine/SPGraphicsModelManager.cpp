@@ -8951,13 +8951,110 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
 }
 }  // namespace SP
 
-// @ 0x00751560
-namespace SP {
-void cModelWorld_FinishBackgroundLoad(void* self)
+namespace BackgroundLoad {
+// The model being loaded: its count is at +0x40, and its world gets it back when the last reference goes.
+struct ModelWorldSlots { void* mSlots[0x170 / 4]; void (__thiscall* mpFreeModel)(void* world, void* model, bool onHeap); };
+struct Model {
+  ModelWorldSlots** mpWorld;                 // +0x00
+  uint32_t mUnknown04 : 31;
+  uint32_t mbOnHeap : 1;                     // +0x04, the top bit
+  uint32_t mUnknown08[(0x40 - 8) / 4];
+  int mRefCount;                             // +0x40
+  __forceinline bool IsOnHeap() const { return mbOnHeap; }
+  __forceinline void AddRef() { ++mRefCount; }
+  __forceinline void Release()
+  {
+    if (mRefCount > 1)
+      --mRefCount;
+    else
+      (*mpWorld)->mpFreeModel(mpWorld, this, IsOnHeap());
+  }
+};
+template <typename T>
+struct Ref {
+  T* mpObject;
+  __forceinline Ref(T* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+  __forceinline ~Ref() { if (mpObject) mpObject->Release(); }
+};
+struct Texture;
+struct TextureManagerSlots {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+  virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+  virtual void FinishLoading(Texture* texture);                                  // +0x34
+};
+struct TextureList {                         // eastl::fixed_vector<AutoRefCount<Texture>, 32>
+  Texture** mpBegin;                         // +0x00
+  Texture** mpEnd;                           // +0x04
+  Texture** mpCapacity;                      // +0x08
+  uint32_t mAllocator[2];                    // +0x0c
+  Texture** mpOwned;                         // +0x14
+  Texture* mBuffer[32];                      // +0x18
+  __forceinline TextureList() { mpOwned = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 32; }
+  __forceinline ~TextureList()
+  {
+    ((VecBase*)this)->DestroyRange((void**)mpBegin, (void**)mpEnd);
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator_delete__(mpBegin);
+  }
+  __forceinline void erase(Texture** first, Texture** last)
+  {
+    Texture** const position = (Texture**)CopyRefPtrRange((void**)last, (void**)mpEnd, (void**)first);
+    ((VecBase*)this)->DestroyRange((void**)position, (void**)mpEnd);
+    mpEnd -= (last - first);
+  }
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct Entry {
+  Model* mpModel;                            // +0x00
+  uint32_t mUnknown04[6];
+  bool mbLoading;                            // +0x1c
+  SP::cJob* mpJob;                           // +0x20
+  uint32_t mUnknown24[4];
+  Model47Mw* mpInstances[5];                 // +0x34, one for each level of detail
+};
+struct Counted {
+  virtual void Destroy(int flags);
+  int mRefCount;                             // +0x04
+};
+__forceinline void ReleaseAndClear(Counted*& slot)
 {
-  (void)self;
+  if (Counted* const object = slot) {
+    slot = 0;
+    if (--object->mRefCount == 0) {
+      object->mRefCount = 1;
+      object->Destroy(1);
+    }
+  }
 }
-}  // namespace SP
+struct RenderModel {                         // the whole model, 8 bytes before Model
+  uint32_t mUnknown000[0x9c / 4];
+  Counted* mpInstances[6];                   // +0x09c
+  Counted* mpMaterials[6];                   // +0x0b4
+  uint8_t mUnknown0cc[0x138 - 0xcc];
+  uint32_t mFlags;                           // +0x138
+};
+struct World {
+  uint32_t mUnknown000[0x5cc / 4];
+  bool mbTexturesChanged;                    // +0x5cc
+  void FinishBackgroundLoad(Entry* entry);   // 0x00751560
+  void StallFinish(Entry* entry);
+};
+}
+
+// @ 0x00751560
+// Only the start: the model gives up what it had for each level of detail. Taking over the instances of the entry, the
+// bounds and the queued jobs are not reconstructed.
+__declspec(noinline) void BackgroundLoad::World::FinishBackgroundLoad(Entry* entry)
+{
+  RenderModel* const renderModel = entry->mpModel ? (RenderModel*)((char*)entry->mpModel - 8) : 0;
+  if (renderModel->mFlags & 0x80000000u)
+    mbTexturesChanged = true;
+  for (int i = 0; i < 6; ++i) {
+    ReleaseAndClear(renderModel->mpInstances[i]);
+    ReleaseAndClear(renderModel->mpMaterials[i]);
+    renderModel->mUnknown0cc[i] = 0xff;
+  }
+}
 
 struct HighlightCurveVector : eastl::vector<float, eastl::sp_vector_allocator> {
     __forceinline void resize(uint32_t n) { ((AutoRefVector*)this)->Resize4F(n); }  // 0x004afc80
@@ -9576,71 +9673,32 @@ void cEffectsRenderer_RenderMainEffectsLayer(void* self)
 }  // namespace SP
 
 // @ 0x00753270
-void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
+// Waits for the background load of an entry, then has its textures loaded and finishes it, unless the entry is taken
+// by another load meanwhile.
+void BackgroundLoad::World::StallFinish(Entry* entry)
 {
-  MwModel_mw* model = entry->mpModel;
-  if (model != 0)
-    ++model->m40;
-
-  cJob_mw* job = entry->mpJob;
-  if (job != 0)
-    job->AddRef();
-  entry->mpJob->Wait();
-
-  if (entry->m1c != 0 && entry->mpJob == job) {
-    char* obj = (char*)AllocIntro_mw();
-
-    // Local growable vector<P> scratch (begin/end/cap + allocator).
-    void* vec[2] = { 0, 0 };
-    void* scratch[2] = { 0, 0 };
-    char* work = (char*)vec;  // work area reused for the temporary block
-
-    for (int i = 0; i < 5; ++i) {
-      void** list = (void**)((char*)entry + 0x34 + i * 4);
-      if (*list == 0)
-        continue;
-
-      void* endRec = CopyRefPtrRange(scratch, scratch, vec);
-      ((VecBase*)scratch)->DestroyRange((void**)endRec, (void**)scratch);
-      // Sorting the collected range with the model comparator.
-      SortWithCmp_mw(&scratch[0], (void*)FlagsNotBit0);
-
-      void** p   = (void**)scratch[0];
-      void** end = (void**)scratch[1];
-      while (p != end) {
-        (*(void(__thiscall**)(void*))(*(void***)obj + 0x34))(*p);
-
-        if (entry->m1c == 0 || entry->mpJob != job) {
-          ((VecBase*)scratch)->DestroyRange((void**)scratch[0], (void**)scratch[1]);
-          if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
-            operator_delete__(scratch[0]);
-          if (job != 0)
-            job->Release();
-          CModelWorld_ReleaseModel753270(model);
+  Ref<Model> model(entry->mpModel);
+  Ref<SP::cJob> job(entry->mpJob);
+  SP::cJob* const waiting = entry->mpJob;
+  waiting->Wait();
+  if (!entry->mbLoading || entry->mpJob != job.mpObject)
+    return;
+  TextureManagerSlots* const textureManager = (TextureManagerSlots*)SP::TextureManager();
+  TextureList textures;
+  for (int i = 0; i <= 4; ++i) {
+    Model47Mw* const instance = entry->mpInstances[i];
+    if (instance) {
+      textures.clear();
+      ((ResListW*)instance)->Collect(&textures, (void*)&FlagsNotBit0);
+      for (Texture** it = textures.mpBegin; it != textures.mpEnd; ++it) {
+        Texture* const texture = *it;
+        textureManager->FinishLoading(texture);
+        if (!entry->mbLoading || entry->mpJob != job.mpObject)
           return;
-        }
-        ++p;
       }
     }
-
-    FinishBackgroundLoad_mw(self, entry);
-    ((VecBase*)scratch)->DestroyRange((void**)scratch[0], (void**)scratch[1]);
-    if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
-      operator_delete__(scratch[0]);
-    if (job != 0)
-      job->Release();
-    CModelWorld_ReleaseModel753270(model);
-    return;
   }
-
-  if (job != 0)
-    job->Release();
-  if (model != 0) {
-    if (model->m40 < 2)
-      (*(void(__thiscall**)(MwModel_mw*, unsigned))(*(void***)model)[0x170 / 4])(model, model->m4 >> 0x1f);
-    else
-      --model->m40;
-  }
+  FinishBackgroundLoad(entry);
 }
 
 // @ 0x00753540

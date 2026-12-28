@@ -282,11 +282,6 @@ extern "C" void* __fastcall FUN_006eea10(void*) throw(...) { return new(s_013eb8
 struct cLayerObj_s0063_9bd0;
 cLayerObj_s0063_9bd0* GetLayerObj() { return (cLayerObj_s0063_9bd0*)FUN_006eea10(0); }
 
-// Callers in SPEditors/SPSubModeAction.cpp call cSPPlayModeSubModeAction_s0063_9bd0::UpdateKeyInput, the
-// real name of the slice's FUN_00639350 (defined in SPEditors/SPSubModeAction.cpp). Provide that spelling.
-struct cSPPlayModeSubModeAction_s0063_9bd0 { void UpdateKeyInput(); };
-void cSPPlayModeSubModeAction_s0063_9bd0::UpdateKeyInput() {}
-
 // @ 0x006f2f20
 bool __stdcall FUN_006f2f20(int, int, int, int) { return false; }
 

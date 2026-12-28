@@ -45,6 +45,7 @@ using SP::cString;
 #include "EA/UTFWin/CustomWindow.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
+#include "SPGonzago/ApproachCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "EA/DateTime/DateTime.h"
@@ -258,7 +259,7 @@ template <class T> struct AutoRefCount {
 struct cScenarioUnlockItemUI : cSPPaletteItemUI {
     AutoRefCount<cSPUILayout_s00f1_14a0>     mpLayout;    // +0x20
     AutoRefCount<cSPPaletteItem>  mpItem;      // +0x24
-    u32 m28, m2c, m30;                         // +0x28
+    EA::ResourceMan::Key mAssetKey;            // +0x28
 
     void Init(void* a, void* b, void* c, cSPPaletteItem* d);   // 0x00f12140
     void Shutdown();                                            // 0x00f12270
@@ -4736,90 +4737,102 @@ cScenarioUnlockItemUI* cScenarioUnlockItemUI::FUN_00f12b00(unsigned flags)
     return this;
 }
 
+namespace EA { namespace ResourceMan { extern "C" const Key& DefaultKey() throw(...); } }   // 0x006bb640
+void* __fastcall VariantTypeTraits_Key_GetTPTR(EA::Variant*);                              // 0x00454b10
+struct UnlockVariant {                                     // EA::Variant holding a key
+    union {
+        const EA::ResourceMan::Key* mpKey;
+        uint8_t mData[0x10];
+    };
+    uint16_t mFlags;                                       // +0x10
+    uint16_t mType;                                        // +0x12
+    const void* GetValue() const
+    {
+        if (mFlags & 0x30)
+            return mpKey;
+        return mType ? this : 0;
+    }
+    __forceinline const EA::ResourceMan::Key* GetKey() const
+    {
+        if (mType == 0x20 || mType == 0x10)
+            return (const EA::ResourceMan::Key*)GetValue();
+        return &EA::ResourceMan::DefaultKey();
+    }
+};
+struct UnlockProperties {                                  // SP::cPropertyList
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+    virtual UnlockVariant* GetProperty(uint32_t id);       // +0x28
+};
+struct UnlockPropertiesRef {                               // EA::AutoRefCount
+    UnlockProperties* mpObject;
+    UnlockPropertiesRef() : mpObject(0) {}
+    ~UnlockPropertiesRef() { if (mpObject) mpObject->Release(); }
+    UnlockProperties** AsPPTypeParam()
+    {
+        if (mpObject) {
+            UnlockProperties* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    UnlockProperties* operator->() const { return mpObject; }
+    operator UnlockProperties*() const { return mpObject; }
+};
+struct UnlockPropertyManager {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, UnlockProperties** ppList);   // +0x2c
+};
+struct UnlockWinProc { virtual void Slot00() = 0; };       // EA::UTFWin::IWinProc
+struct UnlockItemPrimary { virtual void Slot00() = 0; uint32_t mReserved04[2]; };
+struct UnlockItemBases : UnlockItemPrimary, UnlockWinProc {};   // the item's two vtables: +0x00 and +0x0c
+
+// Shows a palette item: its icon, and the key of the asset it unlocks.
 // @ 0x00f12b50
 void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
 {
     PIB2::SetPaletteItem(item);
-    int local20 = 0;
-    int l18 = 0;
-    int l1c = 0;
-    cStringObj cs;
-    int type = item->mItemType;
-    PropVal* local24 = 0;
-    if (type == (int)0xe03db96) {
-        const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        PropVal* dead = local24;
-        if (dead) {
-            local24 = 0;
-            ((GObjX*)dead)->Release();
+    EA::ResourceMan::Key icon(0, 0, 0);
+    cStringObj name;
+    switch ((uint32_t)item->mItemType) {
+    case 0xa2e50993:
+        icon = item->mThumbnailKey;
+        mAssetKey = item->mItemKey;
+        break;
+    case 0x4d7d9be4: {
+        const EA::ResourceMan::Key& key = mpPaletteItem->mItemKey;
+        UnlockPropertiesRef properties;
+        if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, properties.AsPPTypeParam())) {
+            mAssetKey = *(const EA::ResourceMan::Key*)VariantTypeTraits_Key_GetTPTR((EA::Variant*)properties->GetProperty(0x7e5b81e));
+            UnlockPropertiesRef assetProperties;
+            if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(mAssetKey.mInstance, mAssetKey.mGroup, assetProperties.AsPPTypeParam()))
+                GetPropertyAsKey((UnlockProperties*)assetProperties, 0x54d95162, &icon);
         }
-        if (pm->fn26360(key.mInstance, key.mGroup, &local24)) {
-            PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
-            unsigned* pe = (unsigned*)pv->GetTPTR();
-            m28 = pe[0];
-            m2c = pe[1];
-            m30 = pe[2];
-            PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-            PropVal* dead2 = tmp2;
-            if (dead2) {
-                tmp2 = 0;
-                ((GObjX*)dead2)->Release();
-            }
-            if (pm2->fn26360(m28, m30, &tmp2))
-                GetPropertyAsKey(item, 0xd4d959e2, &local20);
-            PropVal* rel = tmp2;
-            if (rel) {
-                tmp2 = 0;
-                ((GObjX*)rel)->Release();
-            }
-        }
-    } else if (type == (int)0x4d7d9be4) {
-        const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        PropVal* dead = local24;
-        if (dead) {
-            local24 = 0;
-            ((GObjX*)dead)->Release();
-        }
-        if (pm->fn26360(key.mInstance, key.mGroup, &local24)) {
-            PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
-            unsigned* pe = (unsigned*)pv->GetTPTR();
-            m28 = pe[0];
-            m2c = pe[1];
-            m30 = pe[2];
-            PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-            PropVal* dead2 = tmp2;
-            if (dead2) {
-                tmp2 = 0;
-                ((GObjX*)dead2)->Release();
-            }
-            if (pm2->fn26360(m28, m30, &tmp2))
-                GetPropertyAsKey(item, 0x54d95162, &local20);
-            PropVal* rel = tmp2;
-            if (rel) {
-                tmp2 = 0;
-                ((GObjX*)rel)->Release();
-            }
-        }
-    } else if (type == (int)0xa2e50993) {
-        local20 = item->mThumbnailKey.mInstance;
-        l18 = item->mThumbnailKey.mType;
-        l1c = item->mThumbnailKey.mGroup;
-        m28 = item->mItemKey.mInstance;
-        m2c = item->mItemKey.mType;
-        m30 = item->mItemKey.mGroup;
+        break;
     }
-    if (local24)
-        ((GObjX*)local24)->Release();
-    WinObj* w = ((WinObj*)((cSPUILayout*)(mpLayout.mp))->FindWindowByID(
-        mpPaletteItem->mItemType, true));
-    if (w)
-        w->SetVisible(1, 1);
-    SetWindowIconFromResource((UIWindowInterface *)w, (const EA::ResourceMan::Key *)&local20, 0);
-    ((WinObj8*)w)->SetKey(0x7f1fe63, &mpVtbl0c);
+    case 0xe03db96: {
+        const EA::ResourceMan::Key& key = mpPaletteItem->mItemKey;
+        UnlockPropertiesRef properties;
+        if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, properties.AsPPTypeParam())) {
+            mAssetKey = *properties->GetProperty(0x7e5b81e)->GetKey();
+            UnlockPropertiesRef assetProperties;
+            if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(mAssetKey.mInstance, mAssetKey.mGroup, assetProperties.AsPPTypeParam()))
+                GetPropertyAsKey((UnlockProperties*)assetProperties, 0xd4d959e2, &icon);
+        }
+        break;
+    }
+    }
+    const uint32_t windowId = mpPaletteItem->mItemType;
+    WinObj* window = (WinObj*)((cSPUILayout*)mpLayout.mp)->FindWindowByID(windowId, true);
+    if (window)
+        window->SetVisible(1, 1);
+    SetWindowIconFromResource((UIWindowInterface*)window, &icon, 0);
+    ((WinObj8*)window)->SetKey(0x7f1fe63, static_cast<UnlockWinProc*>((UnlockItemBases*)this));
 }
 
 struct PaletteScreen {
@@ -8403,6 +8416,95 @@ struct Noun_s00f1_95a0 {
     virtual void* Cast(uint32_t id);               // +0xb8
 };
 extern "C" char g_137e8e0[];                       // 0x0137e8e0
+
+// The spatial interface of a noun (interface 0x1186577), as far as ApproachNoun uses it.
+typedef rw::math::fpu::Vector3Template<float, 0> ApproachVector;
+struct ApproachOrientation : rw::math::fpu::QuaternionTemplate<float, 0> { ApproachOrientation() {} };
+struct ApproachSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3* GetPosition();                         // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void Teleport(const cSPVector3& position, const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);   // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetRadius();                                       // +0x74
+};
+struct ApproachMover {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Query(uint interfaceId);                           // +0x0c
+};
+struct ApproachCreature {
+    char mPad000[0x508];                                             // +0x00
+    SP::cCombatant mCombatant;                                       // +0x508
+};
+static __forceinline ApproachSpatial* ApproachAsSpatial(ApproachMover* noun) { return noun != 0 ? (ApproachSpatial*)noun->Query(0x1186577) : 0; }
+static __forceinline ApproachCreature* ApproachAsCreature(ApproachMover* noun) { return noun != 0 ? (ApproachCreature*)noun->Query(0x137e8e0) : 0; }
+static __forceinline ApproachVector ApproachMinus(const ApproachVector& a, const ApproachVector& b)
+{
+    ApproachVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline ApproachVector ApproachTimes(const ApproachVector& a, float s)
+{
+    ApproachVector r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+static __forceinline float ApproachDot(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = a.y * b.y;
+    sum += a.z * b.z;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline cSPVector3 ApproachNormalized(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(ApproachTimes(v, inverse));
+}
+// f_00eec2b0 hands its result back by value; the definition spells the hidden result as a parameter.
+struct ApproachSurfacePoint { float x, y, z; };
+typedef ApproachSurfacePoint (__cdecl *SurfacePointByValue)(const cSPVector3& direction, int includeObjects, int* surfaceKind, int flag);
+typedef void (__cdecl *SurfacePointInto)(float*, float*, int, int*, int);
+static __forceinline void ApproachSnapToSurface(cSPVector3& position)
+{
+    int surfaceKind;
+    (ApproachSurfacePoint&)position = ((SurfacePointByValue)(SurfacePointInto)f_00eec2b0)(position, 1, &surfaceKind, 0);
+}
+
+// Moves pMover next to pTarget: on the ground, on the line between the two, as far away as their radii ask for, and
+// facing the target.  A creature is held still for two seconds.  The callers' distance is not used.
+// @ 0x00f19270
+void __cdecl ApproachNoun(void* pMover, void* pTarget, float fDistance)
+{
+    ApproachMover* mover = (ApproachMover*)pMover;
+    ApproachSpatial* moverSpatial = ApproachAsSpatial(mover);
+    ApproachSpatial* target = ApproachAsSpatial((ApproachMover*)pTarget);
+    if (moverSpatial != 0 && target != 0) {
+        float targetRadius = UI::cScenarioPlayProgressBar_KindOk(target) ? 0.0f : target->GetRadius();
+        const float moverRadius = moverSpatial->GetRadius();
+        float distance = moverRadius + targetRadius;
+        const cSPVector3& from = *moverSpatial->GetPosition();
+        const cSPVector3& to = *target->GetPosition();
+        cSPVector3 offset = ApproachMinus(to, from);
+        cSPVector3 up = ApproachNormalized(*target->GetPosition());
+        cSPVector3 direction = ApproachNormalized(ApproachMinus(offset, ApproachTimes(up, ApproachDot(offset, up))));
+        {
+            cSPVector3 position = ApproachMinus(*target->GetPosition(), ApproachTimes(direction, distance));
+            ApproachSnapToSurface(position);
+            moverSpatial->Teleport(position, *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&ApproachOrientation(), (const Vec3*)&position, (const Vec3*)&direction));
+        }
+        ApproachCreature* creature = ApproachAsCreature(mover);
+        if (creature != 0)
+            creature->mCombatant.AddStunTime(2000);
+    }
+}
 
 // @ 0x00f19530
 namespace UI {
