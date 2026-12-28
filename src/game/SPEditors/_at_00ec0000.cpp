@@ -9094,45 +9094,42 @@ struct CellUIState_ec6e00 {
     int             posY;
 };
 // @ 0x00ec70d0
-void FUN_00ec70d0(void* param_1)
+void FUN_00ec70d0(void* arg)
 {
-    int    local_20, local_1c;
-    float  local_18, local_14;
-    Float2 rectA, rectB;
-    int    newIndex;
-
-    GetCursorPosition(&local_20, &local_1c);
-    local_18 = (float)(int)local_1c;
-    local_14 = (float)(int)local_20;
-
-    UIObject* win = *(UIObject**)((char*)param_1 + 4);
-    Float2 posA; posA.x = local_14; posA.y = local_18;
-    win->ComputeRect(&rectA, posA);
-
-    CellUIState_ec6e00* g = (CellUIState_ec6e00*)*(void**)g_16c7584;
-    Float2 posB; posB.x = (float)g->posX; posB.y = (float)g->posY;
-    win->ComputeRect(&rectB, posB);
-
-    float* p = win->GetRect2();
-    newIndex = *(int*)((char*)param_1 + 8);
-    ((void(__thiscall*)(void*, float, float))(win->vt[0x64 / 4]))(
-        win, p[0] - (rectA.x - rectB.x), p[1] - (rectA.y - rectB.y));
-    g->posX = (int)local_14;
-    g->posY = (int)local_18;
-
-    int idx = FUN_00ec6940((float*)&rectB, (p[3] - p[1]) - 1.0f);
-    win->SetState(idx == -1 ? 0x77ff0000u : 0xffffffffu);
-
-    for (int i = 0; i < 0x140; i += 0xa0) {
-        CellEntry_ec6e00* e = (CellEntry_ec6e00*)((char*)g + 4 + i);
-        if (!e->used)
-            continue;
-        if (newIndex < e->value && newIndex != -1)
-            e->value--;
-        if (idx <= e->value && idx != -1)
-            e->value++;
+    typedef EA::Point2DT<float> Point;
+    RegionWindow_s00ec_a9c0* entry = static_cast<RegionWindow_s00ec_a9c0*>(arg);
+    CellUIState_ec6e00*& state = reinterpret_cast<CellUIState_ec6e00*&>(g_16c7584);
+    int x, y;
+    GetCursorPosition(&x, &y);
+    Point local = entry->mpWindow->ScreenToWindow(Point((float)x, (float)y));
+    Point previous = entry->mpWindow->ScreenToWindow(Point((float)state->posX, (float)state->posY));
+    const EA::RectT<float>& area = entry->mpWindow->GetArea();
+    Point pos(area.mLeft, area.mTop);
+    pos.x -= previous.x - local.x;
+    pos.y -= previous.y - local.y;
+    entry->mpWindow->SetPosition(pos.x, pos.y);
+    state->posX = x;
+    state->posY = y;
+    const EA::RectT<float>& updated = entry->mpWindow->GetArea();
+    const float height = updated.mBottom - updated.mTop - 1.0f;
+    int oldIdx = entry->mnIndex;
+    int newIdx = FUN_00ec6940(&pos.x, height);
+    if (newIdx == -1)
+        entry->mpWindow->SetShadeColor(0x77ff0000u);
+    else
+        entry->mpWindow->SetShadeColor(0xffffffffu);
+    for (int i = 0; i < 2; ++i) {
+        for (int k = 0; k < 5; ++k) {
+            CellEntry_ec6e00* e = &state->entries[i * 5 + k];
+            if (!e->used)
+                continue;
+            if (e->value > oldIdx && oldIdx != -1)
+                --e->value;
+            if (e->value >= newIdx && newIdx != -1)
+                ++e->value;
+        }
     }
-    *(int*)((char*)param_1 + 8) = idx;
+    entry->mnIndex = newIdx;
 }
 struct il2c_vc0_s00ec7320 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
