@@ -1,2 +1,1 @@
-00844270 707 SubstituteParameters: complete; allocation/string-build scheduling differs (inline string8 range ctor, throw paths); difftest WEAK (204 valid, 5.8% coverage: random text rarely contains a well-formed &name; no mismatch)
 00844fb0 449 cParser::InstantiateMacro: complete incl. try/catch rethrow; funclet layout/sizes differ
