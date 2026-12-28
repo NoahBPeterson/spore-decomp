@@ -94,6 +94,8 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void EnableEditorButtons(unsigned int, unsigned int);  // 0x00635350
     UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
     int FUN_00634e50();  // 0x00634e50
+    void DoCommand103();  // 0x006352d0
+    void DoCommand102();  // 0x006352f0
 };
 namespace SP {
 struct cSPPlayMode_s0062_7d50 {  // defined in SPEditors/SPPlayMode.cpp
@@ -1278,10 +1280,6 @@ namespace SP { namespace Pollen { struct IAuthManagerLogin {
     virtual void m12(); virtual void m13(); virtual void m14(); virtual void m15(); virtual void m16();
     virtual void ShowLogin();                                           // +0x44
 }; } }
-struct PhotoUI : cSPPlayModeUI_s0063_4490 {
-    void DoCommand103();                                                // 0x006352d0
-    void DoCommand102();                                                // 0x006352f0
-};
 
 // @ 0x0063fda0
 bool SP::cSPPlayModeSubModePhoto::HandleMessage(unsigned int id, void* pMessage)
@@ -1303,7 +1301,7 @@ bool SP::cSPPlayModeSubModePhoto::HandleMessage(unsigned int id, void* pMessage)
                     switch (button) {
                     case 0x5107b19:
                         if (((::cSPPlayModePhotoBrowser&)mPhotoBrowser).IsSendPhotoWinVisible())
-                            ((PhotoUI*)mUI)->SetSendEmailDialogVisibility(true);
+                            ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
                         break;
                     case 0x5107b1a:
                         RecordEvent2(0xa03e74b2, GetRecorderState());
@@ -1337,20 +1335,20 @@ bool SP::cSPPlayModeSubModePhoto::HandleMessage(unsigned int id, void* pMessage)
                     mDialogInProgress = kDialogNone;
                     UIHints()->SetEnabled(1, 1);
                     if (button == 0x5107b1a)
-                        ((PhotoUI*)mUI)->DoCommand103();
+                        ((::cSPPlayModeUI_s0063_4490*)mUI)->DoCommand103();
                     return true;
                 case kDialogPhotoWriteExitDone:
                     mDialogInProgress = kDialogNone;
                     UIHints()->SetEnabled(1, 1);
                     if (button == 0x5107b1a)
-                        ((PhotoUI*)mUI)->DoCommand102();
+                        ((::cSPPlayModeUI_s0063_4490*)mUI)->DoCommand102();
                     // the original goes on into the next case
                 case kDialogPhotoSporeLoginCheck:
                 case kDialogPhotoSporeRegisterCheck:
                     switch (button) {
                     case 0x5107b19:
                         if (((::cSPPlayModePhotoBrowser&)mPhotoBrowser).IsSendPhotoWinVisible())
-                            ((PhotoUI*)mUI)->SetSendEmailDialogVisibility(true);
+                            ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
                         break;
                     case 0x5107b1a:
                         ((Pollen::IAuthManagerLogin*)Pollen::AuthManager())->ShowLogin();
@@ -1360,7 +1358,7 @@ bool SP::cSPPlayModeSubModePhoto::HandleMessage(unsigned int id, void* pMessage)
                 case kDialogConfirmation:
                     if (button == -15) {
                         if (((::cSPPlayModePhotoBrowser&)mPhotoBrowser).IsSendPhotoWinVisible())
-                            ((PhotoUI*)mUI)->SetSendEmailDialogVisibility(true);
+                            ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
                         else
                             UIHints()->SetEnabled(1, 1);
                     }
@@ -1455,7 +1453,7 @@ bool SP::cSPPlayModeSubModePhoto::HandleMessage(unsigned int id, void* pMessage)
         // the window may be waiting for this
     case 0x5b96086:
         if (((::cSPPlayModePhotoBrowser&)mPhotoBrowser).IsSendPhotoWinVisible() && !((::cSPPlayModeSubModePhoto_s0063_e880*)this)->mb0f9c) {
-            ((PhotoUI*)mUI)->SetSendEmailDialogVisibility(true);
+            ((::cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(true);
             UIHints()->SetEnabled(0, 1);
         }
         break;
