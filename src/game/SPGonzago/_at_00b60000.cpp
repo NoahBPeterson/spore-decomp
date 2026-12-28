@@ -283,17 +283,29 @@ template <typename T> class hkArray { public:
             hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
     }
     int getSize() const { return m_size; }
+    T* begin() { return m_data; }
+    const T* begin() const { return m_data; }
+    const T& operator[](int i) const { return m_data[i]; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
     T& operator[](int i) { return m_data[i]; }
     __forceinline void reserveExactly(int n) { hkArrayUtil::_reserveExactly(this, n, sizeof(T)); }
+    static __forceinline int max2(int a, int b) { return a < b ? b : a; }
+    __forceinline void reserve(int n)
+    {
+        const int capacity = getCapacity();
+        if (capacity < n)
+            reserveExactly(max2(n, 2 * capacity));
+    }
     __forceinline void setSize(int n)
     {
-        int cap = getCapacity();
-        if (cap < n) {
-            int c2 = cap * 2;
-            reserveExactly(n < c2 ? c2 : n);
-        }
+        reserve(n);
         m_size = n;
+    }
+    static __forceinline void copyElement(T& a, const T& b) { a = b; }
+    static __forceinline void copy(T* to, const T* from, int count)
+    {
+        for (int i = 0; i < count; ++i)
+            copyElement(to[i], from[i]);
     }
     __forceinline void pushBackXYZ0(const Vector3& v)
     {
@@ -486,7 +498,8 @@ struct hkShapeBuilderMap {
 hkShapeBuilderMap* g_hkShapeBuilders = 0;           // 0x016872E4
 struct ShapeOwner;
 int BuildMoppTreeShape(ShapeOwner* owner, float scale, struct IShapeSource* source);   // 0x00b63eb0
-void FUN_00b64040();                                   // 0x00b64040
+struct hkSimpleMeshShape_s010c6490;
+hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
 void FUN_00b64470();                                   // 0x00b64470
@@ -4349,9 +4362,58 @@ extern "C" int __cdecl FUN_00b63fb0(void* a) throw(...)
     return 0;
 }
 
+extern float g_15ba104;                                                   // 0x015ba104  the default radius of a convex shape
+
+__forceinline void* AllocateChunk(int numBytes, int memoryClass)
+{
+    return ((hkMemoryAllocator*)hkMemory::s_instance)->alloc(numBytes, memoryClass);
+}
+
+// A mesh's vertex: copied and scaled one component at a time.
+struct hkMeshVertex {
+    float x, y, z, w;
+    hkMeshVertex& operator=(const hkMeshVertex& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+    float& operator()(int n) { return (&x)[n]; }
+    void mul4(float s) { (*this)(0) *= s; (*this)(1) *= s; (*this)(2) *= s; (*this)(3) *= s; }
+};
+
+struct hkSimpleMeshShape_s010c6490 {                                      // defined in Havok/_at_010c0000.cpp
+    void* mVtbl;                          // +0x00
+    unsigned short m_memSizeAndFlags;     // +0x04
+    unsigned short m_referenceCount;      // +0x06
+    unsigned int m_userData;              // +0x08
+    bool m_disableWelding;                // +0x0c
+    hkArray<hkMeshVertex> m_vertices;     // +0x10
+    hkArray<Tri> m_triangles;             // +0x1c
+    hkArray<unsigned char> m_materialIndices;   // +0x28
+    float m_radius;                       // +0x34
+    hkSimpleMeshShape_s010c6490(float radius);   // 0x010c6890
+    ~hkSimpleMeshShape_s010c6490();
+    void* operator new(size_t nbytes) throw(...)
+    {
+        hkSimpleMeshShape_s010c6490* shape = (hkSimpleMeshShape_s010c6490*)AllocateChunk((int)nbytes, 0x24);
+        shape->m_memSizeAndFlags = (unsigned short)nbytes;
+        return shape;
+    }
+    void operator delete(void*) {}
+};
+
+// The mesh shape builder registered by GetShapeBuilderMap: a copy of a mesh shape with its vertices scaled.
 // @ 0x00b64040
-void __cdecl FUN_00b64040()
-{}
+hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale)
+{
+    hkSimpleMeshShape_s010c6490* const shape = new hkSimpleMeshShape_s010c6490(g_15ba104);
+    shape->m_vertices.setSize(source->m_vertices.getSize());
+    hkArray<hkMeshVertex>::copy(shape->m_vertices.begin(), source->m_vertices.begin(), source->m_vertices.getSize());
+    shape->m_triangles.setSize(source->m_triangles.getSize());
+    hkArray<Tri>::copy(shape->m_triangles.begin(), source->m_triangles.begin(), source->m_triangles.getSize());
+    const int count = source->m_vertices.getSize();
+    for (int i = 0; i < count; ++i)
+        shape->m_vertices[i].mul4(scale);
+    shape->m_disableWelding = source->m_disableWelding;
+    shape->m_radius = source->m_radius;
+    return shape;
+}
 
 // @ 0x00b64390
 // Counts a mesh's vertices (into *b) and the primitives of its index lists (into *c).
@@ -4396,7 +4458,7 @@ hkShapeBuilderMap* GetShapeBuilderMap()
     hkShapeBuilderMap* map = (hkShapeBuilderMap*)((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0xc, 0x19);
     g_hkShapeBuilders = map ? (map->Init(), map) : 0;
     g_hkShapeBuilders->insert(g_hkClassHull, (void*)&BuildMoppTreeShape);
-    g_hkShapeBuilders->insert(g_hkClassMesh, (void*)&FUN_00b64040);
+    g_hkShapeBuilders->insert(g_hkClassMesh, (void*)&ScaleMeshShape);
     g_hkShapeBuilders->insert(g_hkClassCompound, (void*)&FUN_00b64470);
     g_hkShapeBuilders->insert(g_hkClassSphere, (void*)FUN_00b63e30);
     return g_hkShapeBuilders;
