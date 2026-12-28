@@ -63,6 +63,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPQuaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -3987,14 +3988,12 @@ bool __stdcall FUN_00bc2c00(void* out)
 
 // The quaternion and vector types of 0x00bc2c50. cl's choice between float and integer copies follows from which of
 // them has a user-written copy constructor.
-struct QuatBase_00bc2c50 { float x, y, z, w; };
+typedef rw::math::fpu::QuaternionTemplate<float, 0> QuatBase_00bc2c50;
 struct QuatValue_00bc2c50 : QuatBase_00bc2c50 {      // results of the operators
     QuatValue_00bc2c50(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
 };
-struct Quaternion_00bc2c50 : QuatBase_00bc2c50 {
-    Quaternion_00bc2c50(const QuatBase_00bc2c50& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
-};
-struct VecBase_00bc2c50 { float x, y, z; };
+__forceinline cSPQuaternion::cSPQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+typedef rw::math::fpu::Vector3Template<float, 0> VecBase_00bc2c50;
 struct VecValue_00bc2c50 : VecBase_00bc2c50 {
     VecValue_00bc2c50(float ax, float ay, float az) { x = ax; y = ay; z = az; }
 };
@@ -4045,7 +4044,7 @@ extern "C" int __cdecl FUN_00bc2c50(float frac, float* dir, void* planet)
     }
 
     QuatBase_00bc2c50 product;
-    Quaternion_00bc2c50 orientation(*(const QuatBase_00bc2c50*)FUN_007dcb00(
+    cSPQuaternion orientation(*(const QuatBase_00bc2c50*)FUN_007dcb00(
         &product, (void*)((OrientedPlanet_00bc2c50*)p)->GetOrientation(),
         (void*)&(const QuatBase_00bc2c50&)HalfAngleRotation(*(const VecBase_00bc2c50*)axis, angle)));
     *(QuatBase_00bc2c50*)&orientation = Normalized(orientation);
