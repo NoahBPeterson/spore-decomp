@@ -1,2 +1,1 @@
 00e6b5d0  744  closest-point-on-collision-model query: the rotation/scale/nearest-point search was reconstructed from the decompile but does not reproduce the original's register allocation, loop layout and control flow (symbol 817 bytes vs ~992 for the original)
-00e6bc10  469  SP::sUpdateChargingEffect: the vector insert/look-up, ResourceKey scan and transform setup were reconstructed from the decompile; register allocation and the inlined CreateEffectSafe/AddRef path diverge from the original

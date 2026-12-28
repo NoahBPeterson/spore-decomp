@@ -80,7 +80,7 @@ struct CellCreature {
 };
 extern "C" float __cdecl FUN_00e511e0(int a, int b);
 extern "C" void  __cdecl SP_GetRandomDirection3(float* out);   // 0xb7e560
-extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* aabb, float* dir, float c, float d);
+extern "C" int   __cdecl FUN_00e4dbc0(void* fluid, float* position, float* velocity, float density, int cell);
 
 // @ 0x00e5c250
 float* FUN_00e5c250(float* out, int a) {
@@ -230,63 +230,63 @@ static __declspec(noinline) PlaneDirection* FUN_00e5cae0(PlaneDirection* v) {
 // Its callers have the vector in a register, which is where cl then passes it.
 PlaneDirection* RandomPlaneDirection(PlaneDirection* v) { return FUN_00e5cae0(v); }
 
-// @ 0x00e5cb60
-// 404-byte fluid ray/AABB cast driver.
-//
-// Parameters (retail values at the two call sites):
-//   m      0x016ae800      cell-game AABB float array (int-typed in the
-//                         decompile; the halves are averaged as floats)
-//   outp   &local_c        output cursor, advanced by one dword per emitted
-//                         hit; the caller turns the delta into a hit count
-//   p       puVar3+0x12    source cell
-//   box    puVar3+0x24    target box (0x40 bytes: flags byte, 3 pad, a 3x3
-//                         transform at +4..+0x2c, scale at +0x10, origin)
-//   dir    param_1         ray direction key
-//   level  iVar5           0..3 recursion depth
-//   target 0               walks the source cell's four child slots
-//
-// The driver is otherwise self-contained: a depth-3 tree walk whose leaf
-// builds the box midpoint, transforms it by `box`, scales by box[0x10], adds
-// the box origin, and resolves the hit point against the fluid volume
-// (0x016b3c04 + 0x4108) through FUN_00e4dbc0(fluid, point, dir, 1.0f, target);
-// the result dword is written to `outp`.
-#define FLUID_CELL(__cell) (*(int*)((__cell) + 0x4108))
+struct Vec3f {
+    float x, y, z;
+    Vec3f() {}
+    Vec3f(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3f& operator=(const Vec3f& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3f& operator+=(const Vec3f& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+struct Mat3f { Vec3f r[3]; };
 
-int FUN_00e5cb60(float* m, int* outp, void* p, void* boxRaw, int dir,
-                 int level, int target) {
-  unsigned char* box = (unsigned char*)boxRaw;
-  if (level == target) {
-    // Midpoint of the AABB (int views are all re-used as floats by retail).
-    float mx = ((float)((int*)m)[5] + (float)((int*)m)[6]) * 0.5f;
-    float my = ((float)((int*)m)[7] + (float)((int*)m)[8]) * 0.5f;
-    float mz = ((float)((int*)m)[9] + (float)((int*)m)[10]) * 0.5f;
-    if (box[0] & 2) {
-      // Rotate the midpoint into box space with the 3x3 column transform.
-      float tx = (*(float*)(box + 0x2c) * my + *(float*)(box + 0x20) * mz) +
-                 mx * *(float*)(box + 0x14);
-      float ty = (*(float*)(box + 0x30) * my + *(float*)(box + 0x24) * mz) +
-                 *(float*)(box + 0x18) * mx;
-      float tz = (*(float*)(box + 0x34) * my + *(float*)(box + 0x28) * mz) +
-                 *(float *)(box + 0x1c) * mx;
-      mx = tx; my = ty; mz = tz;
-    }
-    float s = *(float*)(box + 0x10);
-    float point[3];
-    point[0] = *(float*)(box + 4) + s * mx;
-    point[1] = *(float*)(box + 8) + s * my;
-    point[2] = *(float*)(box + 12) + s * mz;
-    int hit = FUN_00e4dbc0((void*)FLUID_CELL((char*)gCellGame_16b3c04), point,
-                           (float*)dir, 1.0f, target);
-    *outp = hit;
-    *outp += 4;
-    return hit;
+static inline Vec3f operator+(const Vec3f& a, const Vec3f& b) { Vec3f r(a.x + b.x, a.y + b.y, a.z + b.z); return r; }
+static inline Vec3f operator*(const Vec3f& v, const float& s) { return Vec3f(v.x * s, v.y * s, v.z * s); }
+static inline Vec3f Turned(const Vec3f& v, const Mat3f& m) {
+    return Vec3f(v.x * m.r[0].x + v.y * m.r[1].x + v.z * m.r[2].x,
+                 v.x * m.r[0].y + v.y * m.r[1].y + v.z * m.r[2].y,
+                 v.x * m.r[0].z + v.y * m.r[1].z + v.z * m.r[2].z);
+}
+
+struct CellPlacement {
+    unsigned char mFlags;        // 2: rotated
+    char          pad01[3];
+    Vec3f         mPosition;     // +0x04
+    float         mScale;        // +0x10
+    Mat3f         mRotation;     // +0x14
+};
+
+struct CellQuadNode {
+    int           f00;
+    CellQuadNode* mpChildren[4]; // +0x04
+    Vec3f         mMin;          // +0x14
+    Vec3f         mMax;          // +0x20
+};
+
+// Adds one fluid particle for every quadtree node at the given level: at the
+// middle of the node's box, moved to where the cell stands. *out moves on by
+// one index per particle.
+// @ 0x00e5cb60
+void FUN_00e5cb60(CellQuadNode* node, int** out, CellPlacement* placement, float* velocity,
+                  int cell, int level, int depth) {
+  if (level == depth) {
+    Vec3f mid = (node->mMax + node->mMin) * 0.5f;
+    Vec3f p = mid;
+    if (placement->mFlags & 2)
+      p = Turned(mid, placement->mRotation);
+    const float& s = placement->mScale;
+    Vec3f point(p.x, p.y, p.z);
+    point.x *= s;
+    point.y *= s;
+    point.z *= s;
+    point += placement->mPosition;
+    int particle = FUN_00e4dbc0(*(void**)((char*)gCellGame_16b3c04 + 0x4108), &point.x, velocity, 1.0f, cell);
+    *(*out)++ = particle;
+    return;
   }
-  float* cell = m;
-  for (int i = 0; i < 4; ++i) {
-    cell += 1;
-    int child = *(int*)cell;
-    if (child != 0)
-      FUN_00e5cb60((float*)child, outp, p, boxRaw, dir, level, target + 1);
+  for (int i = 0; i < 4; i++) {
+    CellQuadNode* child = node->mpChildren[i];
+    if (child)
+      FUN_00e5cb60(child, out, placement, velocity, cell, level, depth + 1);
   }
-  return 0;
 }

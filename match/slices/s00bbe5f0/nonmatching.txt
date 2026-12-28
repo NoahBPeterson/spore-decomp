@@ -1,2 +1,0 @@
-00bbecc0 322 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first ecx untouched by original
-00bbee30 512 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first eax

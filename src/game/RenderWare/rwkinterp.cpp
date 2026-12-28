@@ -46,6 +46,15 @@ struct KeyShape
     u8 m_pad;       // +0x03
 };
 
+// Rounds `size` up to a power of two.
+__forceinline u32 AlignSize(u32 size, u32 align)
+{
+    if (align <= 1)
+        return size;
+    --align;
+    return (size + align) & ~align;
+}
+
 // Bytes of one key: the shape's floats plus the key's time, rounded up to the key alignment.
 __forceinline u32 KeyStride(KeyShape shape)
 {
@@ -53,8 +62,7 @@ __forceinline u32 KeyStride(KeyShape shape)
     u32 align = 4;
     if (shape.m_quats != 0)
         align = 0x10;
-    --align;
-    return (bytes + align) & ~align;
+    return AlignSize(bytes, align);
 }
 
 // One size/alignment pair of a resource descriptor.
@@ -259,47 +267,28 @@ u8* cMultiBlender::FrameAt(u32 index)
 // @ 0x011fda60
 int cMultiBlender::Alloc(u32 baseOff, u32 slots, u32 tracks, KeyShape shape, u32 hasData)
 {
-    const u32 desc = *(u32*)&shape;
-    u8* s = (u8*)this;
-    u32 align = 4;
-    if ((u8)desc != 0) align = 0x10;
-    u32 stride = ((desc >> 16 & 0xff) + (desc & 0xff) * 4 + (desc >> 8 & 0xff)) * 4 + 4;
-    stride = (stride + (align - 1)) & ~(align - 1);
-
-    *(u32*)(s + 0x0c) = desc;
-    *(u32*)(s + 0x10) = stride;
-    *(u32*)(s + 0x14) = tracks;
-    *(u32*)(s + 0x18) = 0;
-
-    if (hasData == 0)
+    struct Table { u32 m_0; u32 m_4; u32* m_rows[1]; };
+    struct Fields { Table* m_table; u32 m_4; u8* m_8; KeyShape m_shape; u32 m_stride; u32 m_tracks; u32 m_18; };
+    Fields* s = (Fields*)this;
+    s->m_shape = shape;
+    s->m_stride = KeyStride(shape);
+    s->m_tracks = tracks;
+    s->m_18 = 0;
+    u32 end = baseOff;
+    if (hasData != 0)
     {
-        *(u32*)s = 0;
-        return (int)baseOff;
+        end = (end + 3) & 0xfffffffc;
+        s->m_table = (Table*)((u8*)s + end);
+        s->m_table->m_4 = 0;
+        s->m_table->m_0 = 0;
+        const u32 rest = (slots - 1) * 4;
+        for (u32 i = 0; i < slots; ++i)
+            s->m_table->m_rows[i] = (u32*)((u8*)(s->m_table + 1) + rest) + i * tracks;
+        end += rest + slots * tracks * 4 + sizeof(Table);
     }
-
-    u32 base = (baseOff + 3) & 0xfffffffc;
-    u32 obj = base + (u32)s;
-    *(u32*)s = obj;
-    *(u32*)(obj + 4) = 0;
-    *(u32*)obj = 0;
-
-    u32 a = slots;
-    u32 b = tracks;
-    u32 c = slots * 4 - 4;
-    if (a != 0)
-    {
-        u32 off = 0xc;
-        u32 n = a;
-        u32 sl = 8;
-        do
-        {
-            *(u32*)(sl + *(u32*)s) = *(u32*)s + off + c;
-            off += b * 4;
-            --n;
-            sl += 4;
-        } while (n != 0);
-    }
-    return (int)(base + c + b * a * 4 + 0xc);
+    else
+        s->m_table = NULL;
+    return (int)end;
 }
 
 // 011fdb30 -- relocate the controller tables after the block moved by `delta`

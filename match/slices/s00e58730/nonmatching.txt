@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e58980  473-vs-384  complete: cell-pair relation table; original emits two 5-entry jump tables (counted in the target extent) and shared return blocks, ours lays the *b==current switch fallthrough and jump tables differently

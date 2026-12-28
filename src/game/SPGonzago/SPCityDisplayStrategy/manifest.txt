@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?RefreshCivUI@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00cea970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?GodModeUpdateReticles@cCityDisplayStrategy@Simulator@@QAEXXZ  00ce90c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?BuildEffectDesc@cSelectionEffectStreamer@Simulator@@QAEXHH@Z  00ce9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityDisplayStrategy.cpp  ?NoteVehicleAdded@cCityDisplayStrategy@Simulator@@QAEXPAX@Z  00ceb430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-011fda60  179  schedule: (2026-12-19) 7 diff lines left: every instruction is there, only the store to the block's +0xc sits elsewhere. The call is written through an external declaration, because cl otherwise keeps registers across a callee it can see. Prover: no layer finishes in 300 s. Earlier: Ctl::Alloc: complete; the stride/align computation is exact, the slot-linking loop
 011fdd70  389  ControllerEvaluate: complete (largest function in the slice); both track loops,
                 the clamped/unclamped branch, the two indirect emitters (s+0x2c KeyOf-style
                 and s+0x38 keyfit) and the (u8)(ctrl+0x1c)&1 flags computation differ.

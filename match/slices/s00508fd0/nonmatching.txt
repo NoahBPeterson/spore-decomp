@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00509b20  316  table teardown: complete behaviour; equivalence PASS (269 valid, 73.7% cov). The body is three __thiscall vector ops (Assign at +0x80/+0x110 = FUN_004746c0, Erase at +0xe4/+0x110 = FUN_004769b0) plus the pointer cleanup loop (CleanupElement 0x507b30, ea_delete 0xf47380); byte diff (316) is /Od schedule/frame
 00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs
