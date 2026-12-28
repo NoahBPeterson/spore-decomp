@@ -41,6 +41,7 @@
 #include "SP/GameMode.h"
 #include "SP/DirtyState.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SPGonzago/CreatureCursorCallees.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
@@ -2324,9 +2325,9 @@ virtual void v28();
                                     cIVisualEffect** out);  // +0x2c
 };
 template <class T>
-struct AutoRefCount {
+struct GoalEffectRef {
     T* mpObject;
-    AutoRefCount& operator=(T* p)
+    GoalEffectRef& operator=(T* p)
     {
         if (p != mpObject) {
             T* old = mpObject;
@@ -2352,7 +2353,7 @@ struct AutoRefCount {
 };
 struct cCreatureModeInputStrategy_s00d3_0fb0 {
     char pad0[0xe0];
-    AutoRefCount<cIVisualEffect> mpMovementGoalEffect;  // +0xe0
+    GoalEffectRef<cIVisualEffect> mpMovementGoalEffect;  // +0xe0
     cSPVector3 mAvatarGoal;                                   // +0xe4
 
     void SpawnMovementGoalEffect(const cSPVector3* goal);  // 0x00d30fb0 (cCreatureModeInputStrategy::SpawnMovementGoalEffect)
@@ -3378,6 +3379,237 @@ void cCreatureModeInputStrategy_s00d3_0fb0::SpawnMovementGoalEffect(const cSPVec
         mpMovementGoalEffect->Start(0);
     }
 }
+
+struct AutoRefCount {                               // defined in SPAudio/SPAudioMixMode.cpp
+    AutoRefCount* AsPPTypeParam();                  // 0x00a16f40
+};
+
+// What the creature mode's cursor update reads of its neighbours.
+namespace creature_cursor {
+typedef rw::math::fpu::Vector3Template<float, 0> CursorVector;
+typedef rw::math::fpu::Matrix33Template<float, 0> CursorMatrix;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> CursorQuaternion;
+enum { kCreatureEditMode = 0x1654c02, kScenarioModeId = 0x1654c10 };
+struct CursorNoun {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void* Query(unsigned int interfaceId);  // +0x0c
+};
+struct CursorViewManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual CursorNoun* GetPickedObject();          // +0x30
+};
+struct CursorScenarioRow {
+    char mPad000[0x4a8];
+    int mRelation;                                  // +0x4a8
+};
+struct CursorGlobals {
+    char mPad00[0x74];
+    s00f3ede0::SimGlobals* mpSimGlobals;            // +0x74
+    PB* mpScenario;                                 // +0x78
+};
+struct CursorBox {
+    CursorVector mMin, mMax;
+};
+struct CursorSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const CursorVector& GetPosition();      // +0x2c
+    virtual const CursorQuaternion& GetOrientation();   // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68();
+    virtual CursorBox GetBBox();                    // +0x6c
+    virtual void v70();
+    virtual float GetRadius();                      // +0x74
+    char mPad04[0x73];
+    bool mbHasTransform;                            // +0x77
+};
+struct CursorTriple { float x, y, z; };
+struct CursorRows { float m[9]; };
+struct CursorTransform : XformMsg {
+    __forceinline void SetPosition(const CursorVector& p) { (CursorTriple&)mPos = (const CursorTriple&)p; mFlags |= 4; ++mCount; }
+    __forceinline void SetRotation(const CursorMatrix& r) { (CursorRows&)mRot = (const CursorRows&)r; mFlags |= 2; ++mCount; }
+};
+struct CursorEffect {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int transition);             // +0x08
+    virtual void Stop(int transition);              // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(const CursorTransform& transform);   // +0x18
+};
+struct CursorEffectsManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateVisualEffect(unsigned int id, int group, CursorEffect** effect);   // +0x2c
+};
+template <class T> struct CursorRef {               // EA::AutoRefCount
+    T* mpObject;
+    CursorRef& operator=(T* object)
+    {
+        T* old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    __forceinline void Reset()
+    {
+        T* old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
+static __forceinline CursorNoun* CursorAsNoun(CursorNoun* object) { return object ? (CursorNoun*)object->Query(0x17f243b) : 0; }
+static __forceinline CursorSpatial* CursorAsSpatial(CursorNoun* object) { return object ? (CursorSpatial*)object->Query(0x1186577) : 0; }
+static __forceinline CursorSpatial* CursorTargetSpatial(const CursorRef<CursorNoun>& target) { return target ? (CursorSpatial*)target->Query(0x1186577) : 0; }
+static __forceinline unsigned char IsScenarioGoal(PB* scenario, CursorNoun* noun)
+{
+    typedef unsigned char (PB::*Answer)(int);
+    return (scenario->*(Answer)&PB::SetKind)((int)noun);
+}
+static __forceinline cSPVector3 CursorPlus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 CursorTimes(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline cSPVector3 CursorBoxCenter(const CursorBox& box) { return CursorTimes(CursorPlus((const cSPVector3&)box.mMax, (const cSPVector3&)box.mMin), 0.5f); }
+
+struct CreatureCursorStrategy {
+    char mPad00[0xb4];
+    CursorRef<CursorEffect> mEffect;                // +0xb4
+    CursorRef<CursorNoun> mTarget;                  // +0xb8
+    int mCursor;                                    // +0xbc
+    bool mbVisible;                                 // +0xc0
+    float mCursorDelay;                             // +0xc4
+    bool mbCheckMode;                               // +0xc8
+    bool mbModePending;                             // +0xc9
+    bool UpdateCursorStrategy(unsigned int milliseconds);
+};
+
+// Picks the cursor for the object under the mouse, and keeps the highlight effect on that object.  A new target counts
+// once the cursor has rested on it for a moment.
+// @ 0x00d311b0
+bool CreatureCursorStrategy::UpdateCursorStrategy(unsigned int milliseconds)
+{
+    if (mbCheckMode && mbModePending) {
+        if (!((cSelf_s00e3_6e00*)SP::Adjectives())->FUN_00e36e00())
+            return false;
+        mbModePending = false;
+        ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(kCreatureEditMode);
+    }
+    CursorNoun* hit = ((CursorViewManager*)SP::GameViewManager())->GetPickedObject();
+    CursorNoun* noun = CursorAsNoun(hit);
+    bool effect = false;
+    unsigned int cursor = 0x1002;
+    switch (FUN_00d30830(hit)) {
+    case 2: case 4: cursor = 0x5ecbdffd; break;
+    case 3: cursor = 0xf212a38b; break;
+    case 5: cursor = 0xf6879190; break;
+    case 7:
+        cursor = 0xf36a0c84;
+        if (SP::GetCurrentGameMode() == kScenarioModeId) {
+            CreatureBase_s00c0_45a0* animal = (CreatureBase_s00c0_45a0*)SP::FUN_00ac8960(noun);
+            if (animal != 0) {
+                if (animal->Sub4790() == 2)
+                    cursor = 0x7e849be;
+                else if (animal->Sub4790() != 1)
+                    cursor = 0x7e849c5;
+            } else {
+                CursorScenarioRow* row = (CursorScenarioRow*)((CursorGlobals*)gpGlobalUI)->mpSimGlobals->GetTutorialRowOffset((s00f3ede0::SlotRef*)noun);
+                if (row != 0) {
+                    if (row->mRelation == 2)
+                        cursor = 0x7e849be;
+                    else if (row->mRelation != 1)
+                        cursor = 0x7e849c5;
+                }
+            }
+        }
+        break;
+    case 8: cursor = 0x514ab7b7; break;
+    case 9: cursor = 0x314ab7b1; break;
+    case 10: case 15: cursor = 0x71664d85; break;
+    case 11: case 25: cursor = 0x3b360dc; break;
+    case 12: cursor = 0x3b360e2; effect = true; break;
+    case 13: case 22: cursor = 0x3b360e4; effect = true; break;
+    case 14: cursor = 0xf4f6c345; break;
+    case 16: cursor = 0x755c4eb5; break;
+    case 17: case 21: cursor = 0xb14ab7b9; break;
+    case 19: case 24: cursor = 0x3b360df; break;
+    case 20: cursor = 0x7542cdb5; break;
+    case 23: cursor = 0xb14ab7b6; break;
+    case 27: case 28: cursor = 0x1002; break;
+    case 26: cursor = 0x342d221f; break;
+    case 18: cursor = IsScenarioGoal(((CursorGlobals*)gpGlobalUI)->mpScenario, noun) ? 0x80543ea : 0x7a2a419; break;
+    }
+    ::cSPUICursorManager* cursors = (::cSPUICursorManager*)SP::CursorManager();
+    if (cursor != ((cCursorMgr_s0080_13c0*)cursors)->GetCursor())
+        cursors->SetLocalCursor(cursor);
+
+    bool visible = true;
+    CursorSpatial* spatial = CursorAsSpatial(noun);
+    if (spatial != 0)
+        visible = spatial->mbHasTransform;
+    if (mCursor == cursor && noun == mTarget && visible == mbVisible) {
+        mCursorDelay = 0.1f;
+    } else {
+        mCursorDelay -= milliseconds * 0.001f;
+        if (mCursorDelay < ::kWaterDepthThreshold || visible != mbVisible) {
+            mCursor = cursor;
+            mTarget = noun;
+            mbVisible = visible;
+            if (mEffect) {
+                mEffect->Stop(0);
+                mEffect.Reset();
+            }
+            if (effect && hit != 0 && spatial != 0) {
+                CursorTransform transform;
+                unsigned int id;
+                if (spatial->mbHasTransform) {
+                    id = 0x8e37991d;
+                    transform.SetPosition(spatial->GetPosition());
+                    CursorMatrix rotation;
+                    transform.SetRotation(SP::QuaternionToMatrix(rotation, spatial->GetOrientation()));
+                    transform.SetScale(spatial->GetRadius());
+                } else {
+                    id = 0x5ebfd37c;
+                    transform.SetPosition(CursorBoxCenter(spatial->GetBBox()));
+                    transform.SetScale(spatial->GetRadius());
+                }
+                if (((CursorEffectsManager*)SP::EffectsManager())->CreateVisualEffect(id, 0, (CursorEffect**)((::AutoRefCount*)&mEffect)->AsPPTypeParam())) {
+                    mEffect->SetTransform(transform);
+                    mEffect->Start(0);
+                }
+            }
+        }
+    }
+    if (mEffect && mTarget) {
+        CursorSpatial* target = CursorTargetSpatial(mTarget);
+        if (target != 0) {
+            CursorTransform transform;
+            if (target->mbHasTransform) {
+                transform.SetPosition(target->GetPosition());
+                CursorMatrix rotation;
+                transform.SetRotation(SP::QuaternionToMatrix(rotation, target->GetOrientation()));
+                transform.SetScale(target->GetRadius());
+            } else {
+                transform.SetPosition(CursorBoxCenter(target->GetBBox()));
+                transform.SetScale(target->GetRadius());
+            }
+            mEffect->SetTransform(transform);
+        }
+    }
+    return false;
+}
+}  // namespace creature_cursor
 
 // @ 0x00d317e0
 bool FUN_00d317e0(int noun)

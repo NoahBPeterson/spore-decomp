@@ -1908,8 +1908,6 @@ __forceinline bool KeyNeCe0(const Key_s00c80ce0* a, const Key_s00c80ce0* b)   //
 struct HNode_s00c80ce0 {
     Key_s00c80ce0 key; int val; HNode_s00c80ce0* next;
 };
-struct HIter_s00c80ce0 { HNode_s00c80ce0* node; HNode_s00c80ce0** bucket; };
-struct HPair_s00c80ce0 { Key_s00c80ce0 key; int val; };
 struct RehashCe0 { float maxLoad; float growth; uint32_t nextResize; };
 struct HashMap_s00c80ce0 {
     char pad0[4];
@@ -1918,60 +1916,7 @@ struct HashMap_s00c80ce0 {
     RehashCe0 mRehash;                // +0x10
     uint32_t mAllocator;              // +0x1c
 
-    HIter_s00c80ce0* find(HIter_s00c80ce0* out, const Key_s00c80ce0* k);   // 0x00833840
-    HIter_s00c80ce0* insert(HIter_s00c80ce0* out, const HPair_s00c80ce0* p, void* tag); // 0x00a26e10
     __forceinline int* Index(const Key_s00c80ce0* k) { return ((SP::cSpeciesKeyTable*)this)->FUN_00c80110((tSpeciesKey*)k); }  // 0x00c80110
-    HNode_s00c80ce0* end() const { return mpBuckets[mnBuckets]; }
-    __forceinline int& at(const Key_s00c80ce0* k)
-    {
-        HIter_s00c80ce0 it;
-        find(&it, k);
-        HNode_s00c80ce0* n = it.node;
-        if (n == end()) {
-            HPair_s00c80ce0 p;
-            p.key = *k; p.val = 0;
-            HIter_s00c80ce0 r;
-            insert(&r, &p, 0);
-            n = r.node;
-        }
-        return n->val;
-    }
-    __forceinline void swap(HashMap_s00c80ce0& o)
-    {
-        RehashCe0 t = mRehash;
-        mRehash = o.mRehash;
-        o.mRehash = t;
-        HNode_s00c80ce0** b = mpBuckets; mpBuckets = o.mpBuckets; o.mpBuckets = b;
-        uint32_t c = mnBuckets; mnBuckets = o.mnBuckets; o.mnBuckets = c;
-        uint32_t e = mnElements; mnElements = o.mnElements; o.mnElements = e;
-    }
-};
-
-struct LNode_s00c80ce0 { LNode_s00c80ce0* next; LNode_s00c80ce0* prev; Key_s00c80ce0 key; };
-struct KeyList_s00c80ce0 {
-    LNode_s00c80ce0* next;
-    LNode_s00c80ce0* prev;
-    KeyList_s00c80ce0() { next = prev = (LNode_s00c80ce0*)this; }
-    bool empty() const { return next == (LNode_s00c80ce0*)this; }
-    __forceinline void push_back(const Key_s00c80ce0* k)
-    {
-        LNode_s00c80ce0* n = (LNode_s00c80ce0*)operator new(0x14, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        new (&n->key) Key_s00c80ce0(*k);
-        n->next = (LNode_s00c80ce0*)this;
-        n->prev = prev;
-        prev->next = n;
-        prev = n;
-    }
-    ~KeyList_s00c80ce0()
-    {
-        LNode_s00c80ce0* p = next;
-        while (p != (LNode_s00c80ce0*)this) {
-            LNode_s00c80ce0* q = p;
-            p = p->next;
-            operator delete[](q);
-        }
-    }
 };
 
 struct RbNode_s00c80ce0 {
@@ -2143,6 +2088,7 @@ struct DeclareParam;
 extern "C" bool FUN_004eb930(const DeclareParam& a, const DeclareParam& b) throw(...);   // 0x004eb930
 extern const Key_s00c80ce0 g_NoSpeciesKey;                                       // 0x01694bb8
 extern int g_FloraCellCap;                                                       // 0x01694ba8
+extern int g_FaunaCellCap;                                                       // 0x01694ba4
 static __forceinline Key_s00c80ce0 NoKey() { Key_s00c80ce0 key; key.instance = 0; key.type = 0; key.group = 0; return key; }
 struct KeyWords { uint32_t instance, type; };       // the two words of a key that tell species apart
 static __forceinline KeyWords NoWords() { KeyWords words; words.instance = 0; words.type = 0; return words; }
@@ -2300,187 +2246,7 @@ void cSimPlanetLowLOD_s00c80ce0::FUN_00c81070(cPlanet_s00c80ce0* planet, int, Sp
     UpdateFlora((int)planet, cell, neighbors[0], neighbors[1], neighbors[2], neighbors[3], st);
 }
 
-// @ 0x00c810e0
-void cSimPlanetLowLOD_s00c80ce0::UpdateFloraAndFauna(cPlanet_s00c80ce0* planet,
-                                                     ScratchState_s00c80ce0* st)
-{
-    if (!mActive)
-        return;
-
-    if (planet == SP::GetActivePlanet() && GetUniverseContext() == 0) {
-        if (SpaceGameGetCe0()->GetAvatar()->mFlag)
-            return;
-    }
-
-    if (mLandCell < 0) {
-        float f = (1.0f - planet->GetWaterScore()) * 96.0f;
-        mLandCell = SseFloorToInt(f);
-    }
-    *(int*)0x01694ba8 = mLandCell / 3;
-    *(int*)0x01694ba4 = mLandCell / 3;
-
-    PlanetRecord_s00c80ce0* rec = planet->mpRecord;
-    int nA = (int)(rec->mpAEnd - rec->mpABegin) / 12;
-    if (nA > 0) {
-        int off = 0;
-        int n = nA;
-        do {
-            int* v = st->flora.Index((Key_s00c80ce0*)(rec->mpABegin + off));
-            off += 12;
-            n--;
-            *v = 0;
-        } while (n != 0);
-    }
-    int nB = (int)(rec->mpBEnd - rec->mpBBegin) / 12;
-    if (nB > 0) {
-        int off = 0;
-        int n = nB;
-        do {
-            int& v = st->fauna.at((Key_s00c80ce0*)(rec->mpBBegin + off));
-            off += 12;
-            n--;
-            v = 0;
-        } while (n != 0);
-    }
-
-    ForEachCell(planet, CELL_CALLBACK_CE0, 0, st);
-
-    mLandCell = st->landCell;
-    mFlora.swap(st->flora);
-    mFauna.swap(st->fauna);
-
-    KeyList_s00c80ce0 floraList;
-    if (nA > 0) {
-        int off = 0;
-        int n = nA;
-        do {
-            Key_s00c80ce0* k = (Key_s00c80ce0*)(rec->mpABegin + off);
-            if (mFlora.at(k) == 0) {
-                floraList.push_back(k);
-                uint32_t v = 0x540e11a3;
-                RbNode_s00c80ce0* it;
-                mExtinct.FindExtinct(&it, k);
-                if (it != (RbNode_s00c80ce0*)&mExtinct.anchorNode)
-                    v = it->value;
-                if (planet == SP::GetActivePlanet()) {
-                    SpeciesA_s00c80ce0* sp = ((PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager())->GetSpeciesFromID(k);
-                    int id = sp->GetFeedbackID();
-                    if (id != 0) {
-                        ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->mToken = id;
-                        SP::EventLog()->PostFeedbackEvent(v, 0x131a9f54, 0, 0, 1, 0);
-                    }
-                }
-            }
-            off += 12;
-            n--;
-        } while (n != 0);
-    }
-
-    KeyList_s00c80ce0 faunaList;
-    if (!(rec->mFlags & 0x800) && nB > 0) {
-        int off = 0;
-        int n = nB;
-        do {
-            Key_s00c80ce0* k = (Key_s00c80ce0*)(rec->mpBBegin + off);
-            if (mFauna.at(k) == 0) {
-                faunaList.push_back(k);
-                RbNode_s00c80ce0* it;
-                mExtinct.FindExtinct(&it, k);
-                uint32_t v;
-                if (it == (RbNode_s00c80ce0*)&mExtinct.anchorNode)
-                    v = 0x540e11a3;
-                else
-                    v = it->value;
-                if (planet == SP::GetActivePlanet()) {
-                    SpeciesProfileCe0* pr = ((EditorSpeciesMgr_s00c80ce0*)SP::GetSpeciesManagerInstance())->GetProfile(k);
-                    if (pr && pr->mFeedbackID != 0) {
-                        ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->mToken = pr->mFeedbackID;
-                        SP::EventLog()->PostFeedbackEvent(v, 0x131a9f54, 0, 0, 1, 0);
-                    }
-                }
-            }
-            off += 12;
-            n--;
-        } while (n != 0);
-    }
-
-    UISpaceCe0* ui = (UISpaceCe0*)SP::TerraformingManager();
-    for (LNode_s00c80ce0* p = floraList.next; p != (LNode_s00c80ce0*)&floraList; p = p->next)
-        ui->UpdateCargoSlots(&p->key, planet);
-    for (LNode_s00c80ce0* p = faunaList.next; p != (LNode_s00c80ce0*)&faunaList; p = p->next)
-        ui->UpdateCargoSlots2(&p->key, planet);
-    if (!floraList.empty() || !faunaList.empty()) {
-        ui->Refresh1(planet);
-        ui->Refresh2(planet);
-    }
-
-    RbNode_s00c80ce0* root = mExtinct.anchorNode.parent;
-    while (root) {
-        mExtinct.DoNukeSubtree(root->right);
-        RbNode_s00c80ce0* nx = root->left;
-        operator delete[](root);
-        root = nx;
-    }
-    mExtinct.anchorNode.left = (RbNode_s00c80ce0*)&mExtinct.anchorNode;
-    mExtinct.anchorNode.right = (RbNode_s00c80ce0*)&mExtinct.anchorNode;
-    mExtinct.anchorNode.parent = 0;
-    mExtinct.anchorNode.color = 0;
-    mExtinct.mnSize = 0;
-
-    uint32_t flags = 0;
-    if (st->flags[0]) flags = 1;
-    if (st->flags[1]) flags |= 2;
-    if (st->flags[2]) flags |= 4;
-    if (flags != 0)
-        ((s00b29820::StageManagerCe0*)SP::GamePlantManager())->Apply(flags);
-}
-
-// ---- items of slice s00c80ce0 for UpdateBackgroundPlanet (0x00c817e0) begin
-// Scratch state: three stage-flag bytes, the remembered land-cell count, then two
-// eastl-style hash maps.  Stand-in names keep these local copies distinct from SP headers.
-struct HashMap_s00c817e0 {
-    char     pad0[4];                   // hash / equal / extract
-    void**   mpBuckets;                 // +4
-    uint32_t mnBuckets;                 // +8
-    uint32_t mnElements;                // +0xc
-    float    mMaxLoad;                  // +0x10
-    float    mGrowth;                   // +0x14
-    uint32_t mNextResize;               // +0x18
-    uint32_t mAllocator;                // +0x1c
-};
-struct cSPFilterResults_s00c817e0 {
-    uint8_t flags[3];                   // +0 .. +2
-    uint8_t pad3;                       // +3
-    int     mLandCell;                  // +4
-    HashMap_s00c817e0 flora;            // +8
-    HashMap_s00c817e0 fauna;            // +0x28
-
-    cSPFilterResults_s00c817e0();
-    __forceinline ~cSPFilterResults_s00c817e0() { ((void(__fastcall*)(void*))FUN_00c7ff00)(this); }
-};
-__forceinline int IsArchivedFree() { return FUN_01021240(); }
-struct cPlanetRecord_s00c817e0 { int SortBanners(); };  // 0x00b8de30
-
-cSPFilterResults_s00c817e0::cSPFilterResults_s00c817e0()
-{
-    flora.mpBuckets = eastl::gpEmptyBucketArray;
-    fauna.mpBuckets = eastl::gpEmptyBucketArray;
-    flags[0] = 0;
-    flags[1] = 0;
-    flags[2] = 0;
-    mLandCell = 0;
-    flora.mMaxLoad = 1.0f;
-    flora.mGrowth = 2.0f;
-    flora.mnBuckets = 1;
-    flora.mnElements = 0;
-    flora.mNextResize = 0;
-    fauna.mMaxLoad = 1.0f;
-    fauna.mGrowth = 2.0f;
-    fauna.mnBuckets = 1;
-    fauna.mnElements = 0;
-    fauna.mNextResize = 0;
-}
-// eastl::hashtable<Key, pair<const Key, int>, ...>, as much of it as SwapAnimals inlines
+// eastl::hashtable<Key, pair<const Key, int>, ...>, as much of it as UpdateFloraAndFauna and SwapAnimals inline
 struct AnimalIterator_s00c80780 {
     SpeciesKeyNode* node; SpeciesKeyNode** bucket;
     explicit AnimalIterator_s00c80780(SpeciesKeyNode** b) : node(*b), bucket(b) {}
@@ -2558,14 +2324,215 @@ static __forceinline bool operator==(const tSpeciesKey& a, const tSpeciesKey& b)
 struct CellCallback_s00c80780 {           // a pointer to a member of a class with two bases
     void (__stdcall* mpFunction)(int, int, int, int, int*); int mAdjust;
 };
+struct CellMethod_s00c810e0 {             // the same for a method of the planet itself
+    void (cSimPlanetLowLOD_s00c80ce0::*mpMethod)(cPlanet_s00c80ce0*, int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0* const*, ScratchState_s00c80ce0*);
+    int mAdjust;
+};
 struct CellFilter_s00c80780 : CS {
-    typedef void (CellFilter_s00c80780::*FilterCells)(int planet, CellCallback_s00c80780 callback, void* data);
-    __forceinline void Filter(int planet, CellCallback_s00c80780 callback, void* data)
+    template <class Callback> __forceinline void Filter(int planet, Callback callback, void* data)
     {
+        typedef void (CellFilter_s00c80780::*FilterCells)(int planet, Callback callback, void* data);
         (this->*(FilterCells)&CS::FUN_00c7e780)(planet, callback, data);                    // 0x00c7e780
     }
 };
 
+// eastl::list<Key>
+struct KeyListNode_s00c810e0 {
+    KeyListNode_s00c810e0* mpNext; KeyListNode_s00c810e0* mpPrev;
+    __forceinline void Insert(KeyListNode_s00c810e0* next) { mpNext = next; mpPrev = next->mpPrev; next->mpPrev->mpNext = this; next->mpPrev = this; }
+};
+struct KeyListEntry_s00c810e0 : KeyListNode_s00c810e0 { Key_s00c80ce0 mValue; };
+struct SpeciesList_s00c810e0 {
+    KeyListNode_s00c810e0 mNode;
+    int mAllocator;
+
+    SpeciesList_s00c810e0() : mNode() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+    __forceinline ~SpeciesList_s00c810e0()
+    {
+        KeyListNode_s00c810e0* node = mNode.mpNext;
+        while (node != &mNode) {
+            KeyListNode_s00c810e0* const done = node;
+            node = node->mpNext;
+            operator delete[](done);
+        }
+    }
+    __forceinline KeyListEntry_s00c810e0* begin() { return (KeyListEntry_s00c810e0*)mNode.mpNext; }
+    __forceinline KeyListEntry_s00c810e0* end() { return (KeyListEntry_s00c810e0*)&mNode; }
+    __forceinline bool empty() const { return mNode.mpNext == &mNode; }
+    __forceinline void push_back(const Key_s00c80ce0& key)
+    {
+        KeyListEntry_s00c810e0* const entry = (KeyListEntry_s00c810e0*)operator new[](sizeof(KeyListEntry_s00c810e0), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        new (&entry->mValue) Key_s00c80ce0(key);
+        entry->Insert(&mNode);
+    }
+};
+// eastl::map<Key, uint32_t>: the species that died out, with the message for each
+struct ExtinctMap_s00c810e0 : RbTree_s00c80ce0 {
+    __forceinline RbNode_s00c80ce0* find(const Key_s00c80ce0& key) { RbNode_s00c80ce0* found; FindExtinct(&found, &key); return found; }
+    __forceinline RbNode_s00c80ce0* end() { return (RbNode_s00c80ce0*)&anchorNode; }
+    __forceinline void NukeSubtree(RbNode_s00c80ce0* node)
+    {
+        while (node) {
+            DoNukeSubtree(node->right);
+            RbNode_s00c80ce0* const left = node->left;
+            operator delete[](node);
+            node = left;
+        }
+    }
+    __forceinline void clear()
+    {
+        NukeSubtree(anchorNode.parent);
+        anchorNode.left = end();
+        anchorNode.right = end();
+        anchorNode.parent = 0;
+        anchorNode.color = 0;
+        mnSize = 0;
+    }
+};
+
+// @ 0x00c810e0
+void cSimPlanetLowLOD_s00c80ce0::UpdateFloraAndFauna(cPlanet_s00c80ce0* planet,
+                                                     ScratchState_s00c80ce0* st)
+{
+    if (!mActive)
+        return;
+
+    if (planet == SP::GetActivePlanet() && GetUniverseContext() == 0) {
+        if (SpaceGameGetCe0()->GetAvatar()->mFlag)
+            return;
+    }
+
+    if (mLandCell < 0) {
+        float f = (1.0f - planet->GetWaterScore()) * 96.0f;
+        mLandCell = SseFloorToInt(f);
+    }
+    g_FloraCellCap = mLandCell / 3;
+    g_FaunaCellCap = mLandCell / 3;
+
+    PlanetRecord_s00c80ce0* rec = planet->mpRecord;
+    const int floraCount = (Key_s00c80ce0*)rec->mpAEnd - (Key_s00c80ce0*)rec->mpABegin;
+    for (int i = 0; i < floraCount; ++i)
+        *st->flora.Index(&((Key_s00c80ce0*)rec->mpABegin)[i]) = 0;
+    const int faunaCount = (Key_s00c80ce0*)rec->mpBEnd - (Key_s00c80ce0*)rec->mpBBegin;
+    for (int i = 0; i < faunaCount; ++i)
+        ((AnimalMap_s00c80780&)st->fauna)[(const tSpeciesKey&)((Key_s00c80ce0*)rec->mpBBegin)[i]] = 0;
+
+    CellMethod_s00c810e0 recount = { &cSimPlanetLowLOD_s00c80ce0::FUN_00c81070, 0 };
+    ((CellFilter_s00c80780*)this)->Filter((int)planet, recount, st);
+
+    mLandCell = st->landCell;
+    ((AnimalMap_s00c80780&)mFlora).swap((AnimalMap_s00c80780&)st->flora);
+    ((AnimalMap_s00c80780&)mFauna).swap((AnimalMap_s00c80780&)st->fauna);
+
+    SpeciesList_s00c810e0 lostFlora;
+    for (int i = 0; i < floraCount; ++i) {
+        const Key_s00c80ce0& key = ((Key_s00c80ce0*)rec->mpABegin)[i];
+        if (((AnimalMap_s00c80780&)mFlora)[(const tSpeciesKey&)key] == 0) {
+            lostFlora.push_back(key);
+            uint32_t message = 0x540e11a3;
+            RbNode_s00c80ce0* const found = ((ExtinctMap_s00c810e0&)mExtinct).find(key);
+            if (found != ((ExtinctMap_s00c810e0&)mExtinct).end())
+                message = found->value;
+            if (planet == SP::GetActivePlanet()) {
+                const int id = ((PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager())->GetSpeciesFromID(&key)->GetFeedbackID();
+                if (id != 0) {
+                    ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->mToken = id;
+                    SP::EventLog()->PostFeedbackEvent(message, 0x131a9f54, 0, 0, 1, 0);
+                }
+            }
+        }
+    }
+
+    SpeciesList_s00c810e0 lostFauna;
+    if (!(rec->mFlags & 0x800)) {
+        for (int i = 0; i < faunaCount; ++i) {
+            const Key_s00c80ce0& key = ((Key_s00c80ce0*)rec->mpBBegin)[i];
+            if (((AnimalMap_s00c80780&)mFauna)[(const tSpeciesKey&)key] == 0) {
+                lostFauna.push_back(key);
+                uint32_t message = 0x540e11a3;
+                RbNode_s00c80ce0* const found = ((ExtinctMap_s00c810e0&)mExtinct).find(key);
+                if (found != ((ExtinctMap_s00c810e0&)mExtinct).end())
+                    message = found->value;
+                if (planet == SP::GetActivePlanet()) {
+                    SpeciesProfileCe0* const profile = ((EditorSpeciesMgr_s00c80ce0*)SP::GetSpeciesManagerInstance())->GetProfile(&key);
+                    if (profile && profile->mFeedbackID != 0) {
+                        ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->mToken = profile->mFeedbackID;
+                        SP::EventLog()->PostFeedbackEvent(message, 0x131a9f54, 0, 0, 1, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    UISpaceCe0* ui = (UISpaceCe0*)SP::TerraformingManager();
+    for (KeyListEntry_s00c810e0* it = lostFlora.begin(); it != lostFlora.end(); it = (KeyListEntry_s00c810e0*)it->mpNext)
+        ui->UpdateCargoSlots(&it->mValue, planet);
+    for (KeyListEntry_s00c810e0* it = lostFauna.begin(); it != lostFauna.end(); it = (KeyListEntry_s00c810e0*)it->mpNext)
+        ui->UpdateCargoSlots2(&it->mValue, planet);
+    if (!lostFlora.empty() || !lostFauna.empty()) {
+        ui->Refresh1(planet);
+        ui->Refresh2(planet);
+    }
+
+    ((ExtinctMap_s00c810e0&)mExtinct).clear();
+
+    uint32_t flags = 0;
+    if (st->flags[0])
+        flags = 1;
+    if (st->flags[1])
+        flags |= 2;
+    if (st->flags[2])
+        flags |= 4;
+    if (flags != 0)
+        ((s00b29820::StageManagerCe0*)SP::GamePlantManager())->Apply(flags);
+}
+
+// ---- items of slice s00c80ce0 for UpdateBackgroundPlanet (0x00c817e0) begin
+// Scratch state: three stage-flag bytes, the remembered land-cell count, then two
+// eastl-style hash maps.  Stand-in names keep these local copies distinct from SP headers.
+struct HashMap_s00c817e0 {
+    char     pad0[4];                   // hash / equal / extract
+    void**   mpBuckets;                 // +4
+    uint32_t mnBuckets;                 // +8
+    uint32_t mnElements;                // +0xc
+    float    mMaxLoad;                  // +0x10
+    float    mGrowth;                   // +0x14
+    uint32_t mNextResize;               // +0x18
+    uint32_t mAllocator;                // +0x1c
+};
+struct cSPFilterResults_s00c817e0 {
+    uint8_t flags[3];                   // +0 .. +2
+    uint8_t pad3;                       // +3
+    int     mLandCell;                  // +4
+    HashMap_s00c817e0 flora;            // +8
+    HashMap_s00c817e0 fauna;            // +0x28
+
+    cSPFilterResults_s00c817e0();
+    __forceinline ~cSPFilterResults_s00c817e0() { ((void(__fastcall*)(void*))FUN_00c7ff00)(this); }
+};
+__forceinline int IsArchivedFree() { return FUN_01021240(); }
+struct cPlanetRecord_s00c817e0 { int SortBanners(); };  // 0x00b8de30
+
+cSPFilterResults_s00c817e0::cSPFilterResults_s00c817e0()
+{
+    flora.mpBuckets = eastl::gpEmptyBucketArray;
+    fauna.mpBuckets = eastl::gpEmptyBucketArray;
+    flags[0] = 0;
+    flags[1] = 0;
+    flags[2] = 0;
+    mLandCell = 0;
+    flora.mMaxLoad = 1.0f;
+    flora.mGrowth = 2.0f;
+    flora.mnBuckets = 1;
+    flora.mnElements = 0;
+    flora.mNextResize = 0;
+    fauna.mMaxLoad = 1.0f;
+    fauna.mGrowth = 2.0f;
+    fauna.mnBuckets = 1;
+    fauna.mnElements = 0;
+    fauna.mNextResize = 0;
+}
 // @ 0x00c80780
 void cSimPlanetLowLOD_s00c80ce0::SwapAnimals(SpeciesSwap_s00c80780* swap)
 {
