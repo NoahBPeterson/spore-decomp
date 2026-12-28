@@ -26597,7 +26597,7 @@ struct EditedNameRef {                                      // EA::AutoRefCount 
 };
 struct __declspec(align(8)) EditedAsset : PropBaseA22 {
     EditedAsset() { sub_f2e7d0(); }
-    ~EditedAsset() { sub_dfef70(); }
+    ~EditedAsset() { ((cUISpaceRes*)this)->Destroy(); }
 };
 struct EditedAssetEntry { u32 mWords[14]; };                // EditorEntry, copied as words
 struct EditedName {
