@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00780270 64 complete: raster + render-target-rect creation and basis-map loops translated; inlined AutoRefCount/EASTL scheduling not reproduced
 00782860  0  other: restored from match/slices/s00782860/s00782860.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
