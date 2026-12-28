@@ -570,17 +570,10 @@ struct Elem {
 struct M3Op { void Assign(const void* src); };           // 0x41cb40
 typedef void  (__thiscall *FnVoid)(void*);
 typedef void* (__thiscall *FnPtr)(void*);
-typedef void* (__thiscall *FnPtrI)(void*, int);
-typedef void* (__thiscall *FnPtrFF)(void*, float, float);
 typedef void  (__thiscall *FnVoidP)(void*, void*);
-typedef void  (__thiscall *FnVoidPP)(void*, void*, void*);
-typedef void  (__thiscall *FnVoidIII)(void*, int, int, void*);
 static inline FnVoid   VtV(void* o, int off) { return *(FnVoid*)  (*(char**)o + off); }
 static inline FnPtr    VtP(void* o, int off) { return *(FnPtr*)   (*(char**)o + off); }
-static inline FnPtrI   VtPI(void* o, int off){ return *(FnPtrI*)  (*(char**)o + off); }
 static inline FnVoidP  VtVP(void* o, int off){ return *(FnVoidP*) (*(char**)o + off); }
-static inline FnVoidPP VtVPP(void* o, int off){return *(FnVoidPP*)(*(char**)o + off); }
-static inline FnVoidIII VtVIII(void* o, int off){ return *(FnVoidIII*)(*(char**)o + off); }
 static double RandomRange(double lo, double hi) {
   double range = hi - lo;
   double r = sMathRandom.RandomDoubleUniform();
@@ -589,12 +582,6 @@ static double RandomRange(double lo, double hi) {
   else if (v < lo) v = lo;
   return v;
 }
-struct XformMsg {
-  unsigned short flags;   // +0x00
-  unsigned short seq;     // +0x02
-  float x, y, z, w;       // +0x04
-  Matrix33 mat;           // +0x14
-};
 struct VBaseA {
   virtual ~VBaseA() {}
   int m4;
@@ -4236,93 +4223,114 @@ extern "C" __declspec(noinline) bool FUN_00b94090(void* position, void* orientat
     return loaded;
 }
 
-// @ 0x00b94150
-__declspec(noinline) void* __cdecl FUN_00b94150(void* p1, void* p2, void* p3, char p4)
+namespace s00b94150 {
+struct Vector { float x, y, z; Vector() {} Vector(const Vector& o) : x(o.x), y(o.y), z(o.z) {} };
+struct Rotation { float m[3][3]; };
+struct Placement {
+    u16 mFlags;
+    u16 mModificationCount;
+    Vector mOffset;
+    float mScale;
+    Rotation mRotation;
+    __forceinline Placement() : mFlags(0), mModificationCount(0), mOffset(*(const Vector*)&g_starPos), mScale(1.0f)
+    { ((M3Op*)&mRotation)->Assign(&g_identityMatrix); }
+    void SetOffset(const Vector& v) { mOffset = v; mFlags |= 4; mModificationCount++; }
+    void SetRotation(const Rotation& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+    void SetRotation(const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+    { Rotation r; SetRotation(*(const Rotation*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&r, q)); }
+};
+struct Counted { virtual void AddRef(); virtual void Release(); };
+struct CountedPtr {
+    Counted* mp;
+    CountedPtr() : mp(0) {}
+    ~CountedPtr() { if (mp) mp->Release(); }
+    Counted** operator&() { if (mp) { Counted* const p = mp; mp = 0; p->Release(); } return &mp; }
+    operator Counted*() const { return mp; }
+};
+#define SLOTS(n) virtual void v##n##0(); virtual void v##n##4(); virtual void v##n##8(); virtual void v##n##c();
+struct Properties { SLOTS(0) SLOTS(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(u32 instance, u32 group, Counted** out);       // +0x2c
+};
+struct Spatial { SLOTS(0) SLOTS(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector& GetPosition();                                        // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();  // +0x30
+    virtual void v34();
+    virtual void SetPosition(const Vector& position);                           // +0x38
+    virtual void SetOrientation(const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);  // +0x3c
+};
+struct ToolTribe;
+struct Tool { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) virtual void v60();
+    virtual void SetTribe(ToolTribe* tribe);                                        // +0x64
+    char pad04[0x30];
+    Spatial mSpatial;                                                           // +0x34
+};
+struct ToolTribe { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) SLOTS(6) SLOTS(7) SLOTS(8) SLOTS(9) SLOTS(a) virtual void vb0();
+    virtual Tool* CreateTool(int type);                                         // +0xb4
+    char pad04[0x11c];
+    Spatial mSpatial;                                                           // +0x120
+};
+struct Terrain { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) virtual void v50();
+    virtual u32 CreateHandle(const Placement* placement, Counted* properties);  // +0x54
+};
+#undef SLOTS
+struct Planet {
+    char pad00[0x24];
+    Terrain* mpTerrain;                                                         // +0x24
+    Vector FUN_00b81a40(const Vector& position, float distance, float angle);   // 0x00b81a40
+};
+__forceinline double RandomUpTo(double limit)
 {
-  (void)p2; (void)p3;
-  unsigned short msg[4 + 12 + 18];   // scratch for the transform message (0x38 bytes)
-  (void)msg;
+    double value = sMathRandom.RandomDoubleUniform() * limit;
+    if (value >= limit) return limit;
+    if (value < 0.0) return 0.0;
+    return value;
+}
+inline double RandomBetween(double lo, double hi)
+{
+    double value = sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (lo > value) return lo;
+    return value;
+}
+}
 
-  SP_NounManager();
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
-  void* q = *(void**)((char*)pm + 0x24);   // local_a4._4_4_
-
-  int n = g_169ca74;
-  char toolEnable[16] = {0};
-  toolEnable[10] = 1;
-
-  cTribeBase* tribe = (cTribeBase*)FUN_00c93160(p1, 0, n, n * 10, 0, 0);
-
-  void* prop = 0;                          // local_a4._0_4_ (smart pointer)
-  if (p4 == 0) {
-    void* pmgr = SP::PropertyManager();
-    if (prop) {
-      void* t = prop;
-      prop = 0;
-      (*VtV(t, 4))(t);
+// @ 0x00b94150  creates a tribe, marks its place on the terrain and puts its missing tools around it.
+__declspec(noinline) void* __cdecl FUN_00b94150(void* p1, void*, void*, char p4)
+{
+    using namespace s00b94150;
+    SP_NounManager();
+    Planet* const planet = (Planet*)SP_PlanetModel();
+    Terrain* const terrain = planet->mpTerrain;
+    const int count = g_169ca74;
+    bool wanted[14];
+    memset(wanted, 0, sizeof(wanted));
+    wanted[10] = true;
+    ToolTribe* const tribe = (ToolTribe*)FUN_00c93160(p1, 0, count, count * 10, 0, 0);
+    if (!p4) {
+        CountedPtr properties;
+        ((Properties*)SP::PropertyManager())->GetPropertyList(0x3bce99e9, 0x302a1c9, &properties);
+        if (properties) {
+            Placement placement;
+            placement.SetOffset(tribe->mSpatial.GetPosition());
+            placement.SetRotation(tribe->mSpatial.GetOrientation());
+            terrain->CreateHandle(&placement, properties);
+        }
     }
-    (*VtVIII(pmgr, 0x2c))(pmgr, 0x3bce99e9, 0x302a1c9, &prop);
-    if (prop) {
-      XformMsg m;
-      m.flags = 0;
-      m.seq = 0;
-      m.x = g_starPos.x;
-      m.y = g_starPos.y;
-      m.z = g_starPos.z;
-      m.w = kOne;
-      ((M3Op*)&m.mat)->Assign((char*)&g_identityMatrix);
-
-      char* sub = (char*)tribe + 0x120;
-      float* p = (float*)(*VtP(sub, 0x2c))(sub);
-      m.x = p[0];
-      m.y = p[1];
-      m.z = p[2];
-      m.flags |= 4;
-      m.seq++;
-      void* quat = (*VtP(sub, 0x30))(sub);
-      float mtmp[9];
-      float* mm = (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)mtmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)quat);
-      for (int i = 0; i < 9; i++)
-        ((float*)&m.mat)[i] = mm[i];
-      m.flags |= 2;
-      m.seq++;
-      (*VtVPP(q, 0x54))(q, &m, prop);
-
-      void* t2 = prop;
-      prop = 0;
-      (*VtV(t2, 4))(t2);
+    for (u32 i = 0; i < 10; ++i) {
+        const int type = g_1465a0c[i];
+        if (wanted[type] && !((cTribe*)tribe)->GetToolOfType(type)) {
+            Tool* const tool = tribe->CreateTool(type);
+            if (tool) {
+                tool->SetTribe(tribe);
+                const Vector position = planet->FUN_00b81a40(tribe->mSpatial.GetPosition(), (float)RandomBetween(4.0, 10.0), (float)RandomUpTo(g_1688948));
+                tool->mSpatial.SetPosition(position);
+                rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                tool->mSpatial.SetOrientation(*((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation(&orientation, (const Vec3*)&tool->mSpatial.GetPosition()));
+            }
+        }
     }
-  }
-
-  for (unsigned off = 0; off < 0x28; off += 4) {
-    int tt = g_1465a0c[off >> 2];
-    if (toolEnable[tt] == 0)
-      continue;
-    if (((cTribe*)tribe)->GetToolOfType(tt) != 0)
-      continue;
-    void* tool = (*VtPI(tribe, 0xb4))(tribe, tt);
-    if (tool == 0)
-      continue;
-    (*VtVP(tool, 0x64))(tool, tribe);
-
-    double r0 = RandomRange(0.0, (double)g_1688948);
-    double r1 = RandomRange(4.0, 10.0);
-    float f1 = (float)r1;
-    float f0 = (float)r0;
-    char* sub = (char*)tribe + 0x120;
-    void* pos = (*(FnPtrFF*)(*(char**)sub + 0x2c))(sub, f1, f0);
-    char buf[0x40];
-    pm->FUN_00b81a40(buf, pos);
-
-    char* toolSub = (char*)tool + 0x34;
-    (*VtVP(toolSub, 0x38))(toolSub, buf);
-    void* p2 = (*VtP(toolSub, 0x2c))(toolSub);
-    void* orient = pm->BuildSurfaceOrientation(buf, p2);
-    (*VtVP(toolSub, 0x3c))(toolSub, orient);
-  }
-
-  tribe->ReserveToolsSlots(0);
-  return tribe;
+    ((cTribeBase*)tribe)->ReserveToolsSlots(0);
+    return tribe;
 }
 
 struct OwnedPlanetCityVector : public eastl::VectorBase<UintArray*, eastl::sp_vector_allocator> {
