@@ -83,4 +83,5 @@
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_RAIDING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAURaidState_00ce1190@@PAUWorkerFilter@@M@Z  00ce5190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Activate@@YA_NPAUcTribePlannerContext@@HHHHPAM@Z  00ce4380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3b60@@YA_NPAUPlannerContext_s00ce3b60@@HHHHPAUBuildToolState_s00ce3b60@@HM@Z  00ce3b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_EQUIP_WORKERS_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAMPAUWorkerFilter@@M@Z  00ce3eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?LoadTuning@@YIXPAUcTribePlanConfiguration_s00cd_fea0@@@Z  00ce0150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

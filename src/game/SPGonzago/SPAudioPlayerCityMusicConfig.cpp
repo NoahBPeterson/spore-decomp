@@ -95,135 +95,104 @@ public:
 };
 // ---- items of slice s00eb0ea0 end
 
-// @ 0x00eb14c0
-bool cPlayerCityMusicConfig::Reload(EA::ResourceMan::Key key)
+static __forceinline bool SameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
+static __forceinline bool ReadUint32(const cPropertyList* list, unsigned int id, uint32_t& value)
 {
-    if (mpConfig.mpObject == nullptr || mpBeatConfig.mpObject == nullptr) {
-        mNumAmbiences = 1;
-        mNumRhythms = 1;
-        mNumInstruments = 1;
-        mMaxAmbienceLayers = 1;
-        mMinNotes = 0;
-        mMaxNotes = 0;
-        mMinPitch = 0;
-        mMaxPitch = 1;
-        return false;
-    }
-
-    if (key.mInstance == g_ConfigKey_015a93b4.mInstance &&
-        key.mType == g_ConfigKey_015a93b4.mType &&
-        key.mGroup == g_ConfigKey_015a93b4.mGroup) {
-        cPropertyList* pList = mpConfig.mpObject;
-        int32_t nCount = 0;
-
-        SP::GetPropertyAsUint32(pList, 0x75b15a06, &mNumAmbiences);
-        SP::GetPropertyAsUint32(pList, 0x8fe7e6ba, &mNumRhythms);
-        SP::GetPropertyAsUint32(pList, 0xbafd17bb, &mNumInstruments);
-        SP::GetPropertyAsUint32(pList, 0x6679061f, &mMaxAmbienceLayers);
-        SP::GetPropertyAsUint32(pList, 0xed9e0342, &mMinNotes);
-        SP::GetPropertyAsUint32(pList, 0x81279214, &mMaxNotes);
-        SP::GetPropertyAsFloatArray(pList, 0x2aa962c3, &nCount, &mpNumNoteDistribution);
-        SP::GetFloatProperty(pList, 0x5f8dca10, mfBeatIncrement);
-        SP::GetFloatProperty(pList, 0xf01da328, mfMaxBeats);
-        SP::GetPropertyAsUint32(pList, 0x7f7bb0f6, &mMouseWheelIncrement);
-        SP::GetPropertyAsUint32(pList, 0x4400b86d, &mBeatUpKey);
-        SP::GetPropertyAsUint32(pList, 0x4a20e21d, &mBeatDownKey);
-        SP::GetPropertyAsUint32(pList, 0x6fa7fdac, &mTonic);
-        SP::GetPropertyAsUint32(pList, 0xddd19567, &mMinPitch);
-        SP::GetPropertyAsUint32(pList, 0xd861c661, &mMaxPitch);
-        GetPropertyAsUint32Array(pList, 0x24adc124, &nCount, &mpDegreeToPitch);
-
-        for (int32_t i = 0; i < 7; ++i) {
-            nCount = 0;
-            SP::GetPropertyAsFloatArray(pList, g_nDegreeFloatKeys[i], &nCount, &mppDegreeTransitions[i]);
-        }
-
-        for (int32_t i = 0; i < 7; ++i) {
-            nCount = 0;
-            GetPropertyAsUint32Array(pList, g_nDegreeUintKeys[i], &nCount,
-                                     &mppDegreeSuggestions[i]);
-        }
-
-        EA::Variant const* pValue = nullptr;
-        if (pList != nullptr &&
-            pList->GetProperty(0xa62de8c7, &pValue) &&
-            ((cPropertyValue*)pValue)->mnType == 10) {
-            mpStateToColor[0] = ((cPropertyValue*)pValue)->GetUint32();
-        }
-
-        pValue = nullptr;
-        if (pList != nullptr &&
-            pList->GetProperty(0xe801bd27, &pValue) &&
-            ((cPropertyValue*)pValue)->mnType == 10) {
-            mpStateToColor[1] = ((cPropertyValue*)pValue)->GetUint32();
-        }
-
-        pValue = nullptr;
-        if (pList != nullptr &&
-            pList->GetProperty(0xbbe3fda9, &pValue) &&
-            ((cPropertyValue*)pValue)->mnType == 10) {
-            mpStateToColor[2] = ((cPropertyValue*)pValue)->GetUint32();
-        }
-
-        pValue = nullptr;
-        if (pList != nullptr &&
-            pList->GetProperty(0xe87f3a32, &pValue) &&
-            ((cPropertyValue*)pValue)->mnType == 10) {
-            mMaxUndos = ((cPropertyValue*)pValue)->GetUint32();
-        }
-
-        pValue = nullptr;
-        if (pList != nullptr &&
-            pList->GetProperty(0x5263c6ee, &pValue) &&
-            ((cPropertyValue*)pValue)->mnType == 10) {
-            mMouseWheelUndoTimeMs = ((cPropertyValue*)pValue)->GetUint32();
-        }
-
-        nCount = 0;
-        GetPropertyAsKeyArray(pList, 0xeea41e91, &nCount, &mppIcons[1]);
-        nCount = 0;
-        GetPropertyAsKeyArray(pList, 0xe0abfd7c, &nCount, &mppIcons[2]);
-        nCount = 0;
-        GetPropertyAsKeyArray(pList, 0xaffacd19, &nCount, &mppIcons[0]);
-
-        uint32_t nCounts[3] = { mNumAmbiences, mNumRhythms, mNumInstruments };
-        for (uint32_t i = 0; i < 3; ++i) {
-            for (uint32_t j = 0; j < nCounts[i]; ++j) {
-                mppIcons[i][j].mType = 0x2f7d0004;
-                mppIcons[i][j].mGroup = 0x05c01e47;
-            }
-        }
-
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && ((cPropertyValue*)property)->mnType == 10) {
+        value = ((cPropertyValue*)property)->GetUint32();
         return true;
     }
-
-    if (key.mInstance != g_BeatConfigKey_015a93c0.mInstance ||
-        key.mType != g_BeatConfigKey_015a93c0.mType ||
-        key.mGroup != g_BeatConfigKey_015a93c0.mGroup)
-        return false;
-
-    cPropertyList* pList = mpBeatConfig.mpObject;
-    uint32_t* pKeys = nullptr;
-    uint32_t* pKeysEnd = nullptr;
-    uint32_t* pKeyData = nullptr;
-    pList->GetProperty(0, (EA::Variant const**)&pKeys);
-    ((R00eb1460*)&mpBeatDistSizes)->resize_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, *(const unsigned*)&pKeyData);
-    ((R00eb1460*)&mppBeatDistributions)->resize_00eb1460((int32_t)((uint8_t*)pKeysEnd - (uint8_t*)pKeys) >> 2, *(const unsigned*)&pKeyData);
-
-    if (pKeys != nullptr) {
-        int32_t nIndex = 0;
-        for (uint32_t* pKey = pKeys; pKey != pKeysEnd; ++pKey) {
-            SP::GetPropertyAsFloatArray((SP::cPropertyList const*)pList, *pKey,
-                                        &mpBeatDistSizes.mpBegin[nIndex],
-                                        &mppBeatDistributions.mpBegin[nIndex]);
-            ++nIndex;
-        }
+    return false;
+}
+struct PropertyIDs {                                       // eastl::vector<unsigned int, sp_vector_allocator>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator[2];
+    PropertyIDs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PropertyIDs()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
 
-    if (pKeys != nullptr && ((uint32_t*)pKeys)[-1] != 0)
-        operator delete[](pKeys);
+// @ 0x00eb14c0
+// Reads one of the two property lists of the music editor again, the one the key names.
+bool cPlayerCityMusicConfig::Reload(EA::ResourceMan::Key key)
+{
+    bool result = true;
+    if (mpConfig && mpBeatConfig.mpObject) {
+        if (SameKey(g_ConfigKey_015a93b4, key)) {
+            SP::GetPropertyAsUint32(mpConfig, 0x75b15a06, &mNumAmbiences);
+            SP::GetPropertyAsUint32(mpConfig, 0x8fe7e6ba, &mNumRhythms);
+            SP::GetPropertyAsUint32(mpConfig, 0xbafd17bb, &mNumInstruments);
+            SP::GetPropertyAsUint32(mpConfig, 0x6679061f, &mMaxAmbienceLayers);
+            SP::GetPropertyAsUint32(mpConfig, 0xed9e0342, &mMinNotes);
+            SP::GetPropertyAsUint32(mpConfig, 0x81279214, &mMaxNotes);
+            int32_t count = 0;
+            SP::GetPropertyAsFloatArray(mpConfig, 0x2aa962c3, &count, &mpNumNoteDistribution);
+            SP::GetFloatProperty(mpConfig, 0x5f8dca10, mfBeatIncrement);
+            SP::GetFloatProperty(mpConfig, 0xf01da328, mfMaxBeats);
+            SP::GetPropertyAsUint32(mpConfig, 0x7f7bb0f6, &mMouseWheelIncrement);
+            SP::GetPropertyAsUint32(mpConfig, 0x4400b86d, &mBeatUpKey);
+            SP::GetPropertyAsUint32(mpConfig, 0x4a20e21d, &mBeatDownKey);
+            SP::GetPropertyAsUint32(mpConfig, 0x6fa7fdac, &mTonic);
+            SP::GetPropertyAsUint32(mpConfig, 0xddd19567, &mMinPitch);
+            SP::GetPropertyAsUint32(mpConfig, 0xd861c661, &mMaxPitch);
+            count = 0;
+            GetPropertyAsUint32Array(mpConfig, 0x24adc124, &count, &mpDegreeToPitch);
+            for (unsigned int i = 0; i < 7; ++i) {
+                count = 0;
+                SP::GetPropertyAsFloatArray(mpConfig, g_nDegreeFloatKeys[i], &count, &mppDegreeTransitions[i]);
+            }
+            for (unsigned int i = 0; i < 7; ++i) {
+                count = 0;
+                GetPropertyAsUint32Array(mpConfig, g_nDegreeUintKeys[i], &count, &mppDegreeSuggestions[i]);
+            }
+            ReadUint32(mpConfig, 0xa62de8c7, mpStateToColor[0]);
+            ReadUint32(mpConfig, 0xe801bd27, mpStateToColor[1]);
+            ReadUint32(mpConfig, 0xbbe3fda9, mpStateToColor[2]);
+            ReadUint32(mpConfig, 0xe87f3a32, mMaxUndos);
+            ReadUint32(mpConfig, 0x5263c6ee, mMouseWheelUndoTimeMs);
+            count = 0;
+            GetPropertyAsKeyArray(mpConfig, 0xeea41e91, &count, &mppIcons[1]);
+            count = 0;
+            GetPropertyAsKeyArray(mpConfig, 0xe0abfd7c, &count, &mppIcons[2]);
+            count = 0;
+            GetPropertyAsKeyArray(mpConfig, 0xaffacd19, &count, &mppIcons[0]);
 
-    return true;
+            const uint32_t numIcons[3] = { mNumAmbiences, mNumRhythms, mNumInstruments };
+            for (unsigned int i = 0; i < 3; ++i) {
+                for (unsigned int j = 0; j < numIcons[i]; ++j) {
+                    mppIcons[i][j].mType = 0x2f7d0004;
+                    mppIcons[i][j].mGroup = 0x05c01e47;
+                }
+            }
+        } else if (SameKey(g_BeatConfigKey_015a93c0, key)) {
+            PropertyIDs beats;
+            mpBeatConfig.mpObject->GetPropertyIDs((eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&beats);
+            ((R00eb1460*)&mpBeatDistSizes)->resize_00eb1460(beats.size(), 0);
+            ((R00eb1460*)&mppBeatDistributions)->resize_00eb1460(beats.size(), 0);
+            int i = 0;
+            for (const uint32_t *it = beats.mpBegin, *end = beats.mpEnd; it != end; ++it, ++i)
+                SP::GetPropertyAsFloatArray(mpBeatConfig.mpObject, *it, &mpBeatDistSizes.mpBegin[i], &mppBeatDistributions.mpBegin[i]);
+        } else
+            result = false;
+    } else {
+    mNumAmbiences = 1;
+    mNumRhythms = 1;
+    mNumInstruments = 1;
+    mMaxAmbienceLayers = 1;
+    mMinNotes = 0;
+    mMaxNotes = 0;
+    mMinPitch = 0;
+    mMaxPitch = 1;
+        result = false;
+    }
+    return result;
 }
 
 // @ 0x00eb19e0
