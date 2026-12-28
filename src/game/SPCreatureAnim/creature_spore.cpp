@@ -156,12 +156,11 @@ int __cdecl WideToNarrow(const wchar_t* src, char* dst, int cap);            // 
 int __cdecl Snprintf8(char* dst, unsigned cap, const char* fmt, ...);        // 0x009384e0
 extern "C" float* __cdecl checkerlib_matrix_to_quaternion(float* outQuat, float* inMat3x3) throw(...);        // 0x009a4f10
 unsigned long __cdecl FUN_009a9b70(const char* path, unsigned long cap, char* out, char** tail);  // 0x009a9b70
-int __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
+bool __cdecl FinalizeCreatureStaticData(void* creature);                      // 0x009c4a30
 // 0x009c1dc0 is defined in SPCreatureAnim/creature.cpp as CreatureStaticData::Clear(int).
 struct CreatureStaticData {
   void __thiscall Clear(int);                                                // 0x009c1dc0
 };
-void __cdecl InitBlockCommandBase(void* p);                                  // 0x0083cdd0
 
 // Retail ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on)
 // (StartBlock slot 35 = +0x8c, ParseBool slot 37 = +0x94, ParseFloat slot 38 = +0x98, ParseInt slot 39 = +0x9c).
@@ -223,12 +222,12 @@ struct CreatureFileParser {
   virtual void SetMinMaxVersion(int minV, int maxV);              // 10 (+0x28)
   virtual void Slot11();
   virtual void ParseBegin();                                      // 12 (+0x30)
-  virtual int ParseEnd(int failed);                               // 13 (+0x34)
+  virtual int ParseEnd(bool failed);                               // 13 (+0x34)
   virtual void Slot14();
   virtual void Slot15();
   virtual void Slot16();
   virtual void Slot17();
-  virtual char ParseFileNoThrow(const char* path);                // 18 (+0x48)
+  virtual bool ParseFileNoThrow(const char* path);                // 18 (+0x48)
   virtual void Slot19();
   virtual void Slot20();
   virtual void Slot21();
@@ -2399,109 +2398,149 @@ void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
     parser->StartBlock(this);
 }
 
-// @ 0x009cd110
-extern "C" int __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath) throw(...)
+struct BlockIndexTree {                                   // the block index map, built and destroyed in place
+    struct AnchorNode { AnchorNode* right; AnchorNode* left; AnchorNode* parent; char color; };
+    char compare;
+    AnchorNode anchor;
+    uint32_t size;
+    char allocator;
+    __forceinline BlockIndexTree() : anchor()
+    {
+        anchor.right = &anchor;
+        anchor.left = &anchor;
+        anchor.parent = 0;
+        anchor.color = 0;
+        size = 0;
+    }
+    __forceinline ~BlockIndexTree()
+    {
+        nSPCreatureAnim::BlockIndexMapNode* node = (nSPCreatureAnim::BlockIndexMapNode*)anchor.parent;
+        while (node) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(node->left));
+            nSPCreatureAnim::BlockIndexMapNode* const next = node->right;
+            operator delete[](node);
+            node = next;
+        }
+    }
+};
+struct ZeroVector {
+    float x, y, z;
+    ZeroVector() { x = y = z = 0.0f; }
+};
+struct BlockFileState {                                   // a CreatureBlockParseState that builds its own map
+    uint32_t stateId;
+    int blockIndex;
+    int capCount;
+    int reserved0c;
+    ZeroVector position, jointPosition, boxMin, boxMax;
+    RetailBodyStaticData* currentBlock;
+    RetailCreatureStaticData* staticData;
+    BlockIndexTree blockIndexMap;
+    __forceinline BlockFileState(RetailCreatureStaticData* data)
+        : stateId(0x1ff0ee3), blockIndex(0), capCount(0), currentBlock(0), staticData(data) {}
+};
+struct AppPropsFields { AppPropsFields(); };              // 0x0083cdd0, the block command base; UTFSpore_Win32/instantiate.cpp
+struct FileCommand {
+    void* vtable;
+    char data[0x10 - 4];
+    __forceinline FileCommand(char* table) { new (this) cCommandBase; vtable = table; }
+};
+struct FileBlockCommand {
+    void* vtable;
+    char data[0x34 - 4];
+    __forceinline FileBlockCommand(char* table) { new (this) AppPropsFields; vtable = table; }
+};
+struct FileParserRef {                                    // clears its member before it looks at the old pointer
+    CreatureFileParser* parser;
+    FileParserRef(CreatureFileParser* p) : parser(p) { if (parser) parser->AddRef(); }
+    ~FileParserRef()
+    {
+        CreatureFileParser* const old = parser;
+        parser = 0;
+        if (old)
+            old->Release();
+    }
+    FileParserRef& operator=(CreatureFileParser* p)
+    {
+        if (p != parser) {
+            CreatureFileParser* const old = parser;
+            if (p)
+                p->AddRef();
+            parser = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    CreatureFileParser* operator->() const { return parser; }
+};
+static __forceinline wchar_t* CopyWide(const char* first, const char* last, wchar_t* out)
 {
-    char parsedOk = 0;
-    char headerLine[16];
-    char dirBuffer[0x1c8];
-    char errMessage[1036];
+    while (first != last)
+        *out++ = *first++;
+    return out;
+}
 
+// Reads a creature's blocks from a script file and works out the data that depends on them.
+// @ 0x009cd110
+extern "C" bool __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData* staticData, const char* filePath) throw(...)
+{
+    bool parsedOk = false;
     void* fp = fopen(filePath, "r");
-    if (fp == 0)
-        return 0;
+    if (!fp)
+        return false;
+    char headerLine[16];
     fgets(headerLine, 0xd, fp);
     fclose(fp);
     ((CreatureStaticData*)staticData)->Clear(0);
-
     strcpy(staticData->filename, filePath);
-    {
-        char* tail;
-        FUN_009a9b70(filePath, 0x200, dirBuffer, &tail);
-        char* dot = strrchr(tail, '.');
-        *dot = 0;
-        wchar_t* dst = staticData->name;
-        while (tail != dot + 1)
-            *dst++ = *tail++;
-    }
+    char directory[0x200];
+    char* tail;
+    FUN_009a9b70(filePath, 0x200, directory, &tail);
+    char* dot = strrchr(tail, '.');
+    *dot = 0;
+    CopyWide(tail, dot + 1, staticData->name);
 
-    CreatureBlockParseState parseState = {};
-    parseState.blockIndexMap.words[1] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
-    parseState.blockIndexMap.words[2] = (uint32_t)(size_t)&parseState.blockIndexMap.words[1];
-    parseState.stateId = 0x1ff0ee3;
-    parseState.staticData = staticData;
-
+    BlockFileState parseState(staticData);
     if (strstr(headerLine, "group blocks") == 0) {
-        CreatureFileParser* parser = CreateArgScriptParser();
-        if (parser != 0) {
-            parser->AddRef();
+        {
+            FileParserRef parser(CreateArgScriptParser());
             parser->Init();
             parser->SetState(&parseState);
             parser->SetMinMaxVersion(4, 5);
-
-            void** cmd;
-            cmd = (void**)operator new[](0x10, "Anim/crncmd", 0, 0, 0, 0);
-            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_crncmd; }
-            parser->RegisterCommand(BlockKeywords::name, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/isplantcmd", 0, 0, 0, 0);
-            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_isplant; }
-            parser->RegisterCommand(kCmdKeywordIsPlant, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/calrtblkicmd", 0, 0, 0, 0);
-            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_calrtblki; }
-            parser->RegisterCommand(kCmdKeywordCalRootIdx, cmd);
-
-            cmd = (void**)operator new[](0x10, "Anim/numblkcmd", 0, 0, 0, 0);
-            if (cmd) { new (cmd) cCommandBase; *cmd = g_vtbl_numblk; }
-            parser->RegisterCommand(kCmdKeywordNumBlocks, cmd);
-
-            cmd = (void**)operator new[](0x34, "Anim/blkblkcmd", 0, 0, 0, 0);
-            if (cmd) { InitBlockCommandBase(cmd); *cmd = g_vtbl_blkblk; }
-            parser->RegisterCommand(kCmdKeywordBlock, cmd);
-
+            parser->RegisterCommand(BlockKeywords::name, new ("Anim/crncmd", 0, 0, 0, 0) FileCommand(g_vtbl_crncmd));
+            parser->RegisterCommand(kCmdKeywordIsPlant, new ("Anim/isplantcmd", 0, 0, 0, 0) FileCommand(g_vtbl_isplant));
+            parser->RegisterCommand(kCmdKeywordCalRootIdx, new ("Anim/calrtblkicmd", 0, 0, 0, 0) FileCommand(g_vtbl_calrtblki));
+            parser->RegisterCommand(kCmdKeywordNumBlocks, new ("Anim/numblkcmd", 0, 0, 0, 0) FileCommand(g_vtbl_numblk));
+            parser->RegisterCommand(kCmdKeywordBlock, new ("Anim/blkblkcmd", 0, 0, 0, 0) FileBlockCommand(g_vtbl_blkblk));
             parser->ParseBegin();
             parsedOk = parser->ParseFileNoThrow(filePath);
-            if (parsedOk == 0) {
-                char* msg = parser->LastErrorString();
-                sprintf(errMessage, "error occurred: '%s'\n", msg);
-                fprintf((char*)__iob_func() + 0x40, "%s", errMessage);
+            if (!parsedOk) {
+                char message[0x400];
+                sprintf(message, "error occurred: '%s'\n", parser->LastErrorString());
+                fprintf((char*)__iob_func() + 0x40, "%s", message);
             }
-            parser->ParseEnd(parsedOk == 0);
+            parser->ParseEnd(!parsedOk);
             parser->Shutdown();
-            parser->Release();
+            parser = 0;
         }
 
-        int n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
-        for (int i = 0; i < n; ++i) {
-            int& sym = staticData->Bodies.mpBegin[i].symmetric_bidx;
-            if (sym != -2 && sym != -1) {
-                unsigned long key = sym;
-                unsigned long* r = parseState.blockIndexMap.get(&key);
-                sym = *r;
-            }
+        for (unsigned i = 0, n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin; i < n; ++i) {
+            RetailBodyStaticData& body = staticData->Bodies.mpBegin[i];
+            if (body.symmetric_bidx != -2 && body.symmetric_bidx != -1)
+                body.symmetric_bidx = *((nSPCreatureAnim::BlockIndexMap&)parseState.blockIndexMap).get((const unsigned long*)&body.symmetric_bidx);
         }
-
-        if (parsedOk != 0) {
-            int n2 = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin;
-            for (int i = 0; i < n2; ++i) {
-                RetailBodyStaticData* b = &staticData->Bodies.mpBegin[i];
-                b->caps.RecomputeCreature();
-                if (b->caps.flags1 & 4)
+        if (parsedOk) {
+            for (unsigned i = 0, n = staticData->Bodies.mpEnd - staticData->Bodies.mpBegin; i < n; ++i) {
+                RetailBodyStaticData& body = staticData->Bodies.mpBegin[i];
+                body.caps.RecomputeCreature();
+                if (body.caps.flags1 & 4)
                     ++staticData->foot_count;
             }
             if (staticData->foot_count == 0 && staticData->has_submesh_root == 0)
                 nSPCreatureAnim::AddMissingFootBodies(staticData);
             parsedOk = FinalizeCreatureStaticData(staticData);
         }
-    }
-
-    nSPCreatureAnim::BlockIndexMapNode* mapRoot = (nSPCreatureAnim::BlockIndexMapNode*)parseState.blockIndexMap.words[3];
-    while (mapRoot != 0) {
-        ((WorldMapStorage*)&parseState.blockIndexMap)->DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base*>(mapRoot->left));
-        nSPCreatureAnim::BlockIndexMapNode* next = mapRoot->right;
-        operator delete[](mapRoot);
-        mapRoot = next;
     }
     return parsedOk;
 }
