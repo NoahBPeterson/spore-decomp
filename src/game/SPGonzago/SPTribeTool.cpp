@@ -891,13 +891,10 @@ uint32_t Node::SpawnToolIcon()
     return (int)(v * g_01581354);
 }
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00c9d030
 void Node::ReleaseToolIcon()
 {
-    Worm* p = (cPlanetModel*)SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->mp24 : 0;
-    _ReadWriteBarrier();
+    Worm* p = SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->GetWorm() : 0;
     if (p && mpField248) {
         p->vf58(mpField248, 1);
         mpField248 = 0;

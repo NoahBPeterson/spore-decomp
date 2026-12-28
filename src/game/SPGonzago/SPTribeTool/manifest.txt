@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/SPTribeTool.cpp  ?FUN_00c9d4d0@cTribeTool@@QAEXXZ  00c9d4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ?TakeHit@CombatantPart@@QAEXMIW4eDamageType@cCombatant@SP@@ABUcSPVector3@@PAV34@@Z  00c9d670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeTool.cpp  ??0cTribeToolObject_s00c9d230@@QAE@XZ  00c9d230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeTool.cpp  ?ReleaseToolIcon@Node@@QAEXXZ  00c9d030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
