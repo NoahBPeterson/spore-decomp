@@ -1409,6 +1409,7 @@ struct UFO {
     void func3e010(void* s);       // 0x00c3e010
 };
 struct Str { };
+float gF_13f7670 = 35.0f;   // 0x013f7670, used by SPTribeBehaviorTrees.cpp
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3a180 begin (TODO(rewrite): local stubs, replace by canonical classes)
