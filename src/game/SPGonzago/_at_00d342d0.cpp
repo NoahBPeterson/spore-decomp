@@ -266,11 +266,11 @@ public:
     virtual PickCameraSource* GetCameraManager();   // 0x50
 };
 
-struct PickModel;
-class PickModelWorld {
+struct PickBoxModel;
+class PickBoxModelWorld {
 public:
     PV16 PV16 PV16 PV16 PV16 PV8 PV2 PV
-    virtual void UpdateModel(PickModel* model, bool b);   // 0x16c
+    virtual void UpdateModel(PickBoxModel* model, bool b);   // 0x16c
 };
 
 struct PickTransform {
@@ -281,8 +281,8 @@ struct PickTransform {
     PickMatrix mRotation;          // 0x14
 };
 
-struct PickModel {
-    PickModelWorld* mpWorld;       // 0x00
+struct PickBoxModel {
+    PickBoxModelWorld* mpWorld;       // 0x00
     uint32_t mFlags;            // 0x04
     __forceinline void SetType(uint32_t type) { mType = type; }
     PickTransform mTransform;       // 0x08
@@ -293,19 +293,19 @@ struct PickModel {
     float mDefaultBoundingRadius;   // 0x6c
     PickBounds mDefaultBBox;   // 0x70
 };
-CHECK_OFFSET(PickModel, mDefaultBBox, 0x70);
+CHECK_OFFSET(PickBoxModel, mDefaultBBox, 0x70);
 
-// EA::AutoRefCount<PickModel>
-struct PickModelPtr {
-    PickModel* mpObject;
-    PickModel* get() const { return mpObject; }
+// EA::AutoRefCount<PickBoxModel>
+struct PickBoxModelPtr {
+    PickBoxModel* mpObject;
+    PickBoxModel* get() const { return mpObject; }
 };
 
 class cCreatureModeInputStrategy {
 public:
     uint32_t pad00[0x58 / 4];
-    PickModelPtr* mCreatureHitBoxesBegin;   // 0x58
-    PickModelPtr* mCreatureHitBoxesEnd;     // 0x5c
+    PickBoxModelPtr* mCreatureHitBoxesBegin;   // 0x58
+    PickBoxModelPtr* mCreatureHitBoxesEnd;     // 0x5c
 
     void UpdateCreaturePickBoxes();
 };
@@ -316,7 +316,7 @@ public:
 void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
 {
     for (size_t i = 0, count = mCreatureHitBoxesEnd - mCreatureHitBoxesBegin; i < count; i++) {
-        PickModel* model = mCreatureHitBoxesBegin[i].get();
+        PickBoxModel* model = mCreatureHitBoxesBegin[i].get();
         if (model) {
             model->mDefaultBBox.Set(sZeroVector, sZeroVector);
             model->mDefaultBoundingRadius = 0.0f;
@@ -500,7 +500,7 @@ void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
             continue;
         }
 
-        PickModel* model = mCreatureHitBoxesBegin[boxIndex++].get();
+        PickBoxModel* model = mCreatureHitBoxesBegin[boxIndex++].get();
         if (!model)
             continue;
         model->mDefaultBBox = box;
