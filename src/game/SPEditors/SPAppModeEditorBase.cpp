@@ -6817,6 +6817,7 @@ public:
     int GetIndexForHandle(cSPEditorHandle_s0058_be50* handle);                   // @ 0x43c3d0
     void UpdateHandlePreviewDeform(float delta, int index);           // @ 0x43e3f0
     void UpdateEffectsMask();                                         // @ 0x4488c0
+    void SetPosition(const cSPVector3& position, bool flag);          // @ 0x448e90
     cSPBoundingBox_s0058_be50 GetBBox(int type, bool a, bool b);                 // @ 0x44ae00
 };
 }
@@ -19610,7 +19611,7 @@ struct cBlock {
     __forceinline void Split(int type) { ((::cSPEditorBlock_s0044_f420*)this)->Split(type); }
     __forceinline void AddChildBlock(cBlock* child) { ((::SP::IMessageManager*)this)->AddChildBlock((::SP::IMessageManager*)child); }
     __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)m, flag); }
-    __forceinline void SetPosition(const ::cSPVector3& position, bool flag) { ((::SP::cSPEditorBlock*)this)->SetPosition(position, flag); }
+    __forceinline void SetPosition(const ::cSPVector3& position, bool flag) { ((::SP::cSPEditorBlock_s0044_8380*)this)->SetPosition(position, flag); }
     __forceinline float GetJointScale() { return ((::TransformSource*)this)->GetAnim(); }
     __forceinline void SetJointScale(float scale) { ((::SP::cSPEditorBlock_s004a_c610*)this)->F_43eb50(scale); }
     __forceinline int GetModelSign(uint32_t instanceID) { return ((::cSPEditorBlock*)this)->GetBlockType(instanceID); }
