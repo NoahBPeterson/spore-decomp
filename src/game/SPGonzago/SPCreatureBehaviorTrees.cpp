@@ -1428,7 +1428,6 @@ struct SocialProposeMemoryBlock {
     int32_t RewardPlayer(cSPCreatureBase_s00da_49f0* pCreature, cSPCreatureBase_s00da_49f0* pTarget) { return ((SocialProposeBlock*)this)->RewardPlayer((Creature*)pCreature, (uint)pTarget); }
     void FUN_00d9b230(cSPCreatureBase_s00da_49f0* pCreature, void* pBlock, int32_t anim) { ((void (__thiscall*)(void*, cSPCreatureBase_s00da_49f0*, void*, int32_t))&::FUN_00d9b230)(this, pCreature, pBlock, anim); }
     void FUN_00d9b110(cSPCreatureBase_s00da_49f0* pCreature) { ((cCreatureDisplayStrategy*)this)->Drain((Creature*)pCreature); }
-    int32_t SocialRespond_Activate(cSPCreatureBase_s00da_49f0* pCreature, int32_t prev);     // 0x00da3b90
 };
 struct cSocialProposeBrain {
     uint8_t mPad000[0x1a4];                                                  // +0x00
@@ -5355,11 +5354,6 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
 }
 }  // namespace SP
 
-__forceinline int32_t SocialProposeMemoryBlock::SocialRespond_Activate(cSPCreatureBase_s00da_49f0* pCreature, int32_t prev)
-{
-    return ((SocialRespond*)this)->Activate((Creature_s00da_3b90*)pCreature, prev);
-}
-
 // @ 0x00da3b90
 int SocialRespond::Activate(Creature_s00da_3b90* c, int slot)
 {
@@ -5765,176 +5759,159 @@ void SOCIAL_PROPOSE_Deactivate(Proposer_s00d9f840* creature, double, unsigned in
   creature->SetTarget(0, 0, 0);
 }
 
+extern float g_01582f20;                             // 0x01582f20, 10.0f
+extern float g_01582f28;                             // 0x01582f28, 10.0f
+struct tTuning_00da49f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual cTuningObj* GetTuning(void* element);   // +0xb4
+};
+static __forceinline void*& ElementAt_00da49f0(void** begin, uint index) { return *(begin + index); }
+
 // @ 0x00da49f0
-uint SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int, int, SocialProposeState* pState, int, float dt)
+// One tick of a creature proposing to another: walk up, wait for the answer, play the stages of the proposal and pay the
+// reward. False when the behaviour is over.
+bool SP_SOCIAL_PROPOSE_Tick(cSPCreatureBase_s00da_49f0* pCreature, int, int, int, int, SocialProposeState* pStateArg, int, float dt)
 {
-    void* pBrain = *(void**)((uint8_t*)pCreature + 0xb4c);
-    cSocialProposeBrain* pB = (cSocialProposeBrain*)(*(void**)((uint8_t*)pBrain + 0x600));
-    (void)pBrain;
-    SocialProposeMemoryBlock* pMem = &pB->mPropose;
-
+    SocialProposeState* const pState = pStateArg;
+    cSocialProposeBrain* const pB = *(cSocialProposeBrain**)((uint8_t*)pCreature->mpFieldb4c + 0x600);
+    SocialProposeMemoryBlock* const pMem = &pB->mPropose;
     if (pB->ShouldSkip())
-        return 0;
+        return false;
 
-    if (pState->mFlag8 != 0) {
-        if (ExtinguishTarget((cSPCreatureBase*)pMem->mpField04) == 0)
-            return 0;
-        cSPCreatureBase_s00da_49f0* pTgt = (cSPCreatureBase_s00da_49f0*)pMem->mpField04->GetTargetAsCreature();
-        if (pTgt != pCreature)
-            return 0;
-        if (*(int32_t*)((uint8_t*)pMem->mpField04->mpFieldb4c + 0x1d8) != (int32_t)0x941bd4bf)
-            return 0;
+    if (pState->mFlag8) {
+        cSPCreatureBase_s00da_49f0* const pOther = pMem->mpField04;
+        if (!ExtinguishTarget((cSPCreatureBase*)pOther))
+            return false;
+        if (pMem->mpField04->GetTargetAsCreature() != pCreature)
+            return false;
+        if (*(uint32_t*)((uint8_t*)pMem->mpField04->mpFieldb4c + 0x1d8) != 0x941bd4bf)
+            return false;
         pMem->mProgress.Update(dt, pMem->mField3c, pCreature, pMem->mpField04);
         if (pMem->mProgress.mpWidget->IsBusy() && pState->mState != 8) {
-            int32_t anim = pMem->RewardPlayer(pCreature, pMem->mpField04);
+            const int32_t anim = pMem->RewardPlayer(pCreature, pMem->mpField04);
             if (anim != -1) {
                 pState->mAnimHandle = pCreature->PlayAnimation(anim, 1, -1);
-                pMem->FUN_00d9b230(pCreature, (void*)pB, anim);
+                pMem->FUN_00d9b230(pCreature, pB, anim);
             }
             pState->mState = 8;
         }
     }
 
-    if ((uint)pState->mState > 8)
-        return 1;
-
     switch (pState->mState) {
-    case 0: {
+    case 0:
         if (pCreature->mLoco.IsNearGoal()) {
-            if (pState->mFlag8 != 0) {
-                if (pMem->mField50 > 0) {
-                    pMem->mField48 = 10.0f;                              // [0x01582f28] = 10.0f
+            if (pState->mFlag8) {
+                if ((uint)pMem->mField50 > 0) {
+                    pMem->mField48 = g_01582f28;
                     pState->mAnimHandle = pCreature->InterruptAnimation(0x61e0673, -1, 0);
                     pState->mState = 2;
                 } else {
                     pState->mState = 4;
                 }
+            } else if (pState->mField0c != -1 && (uint)pMem->mField4c < (uint)pMem->mField50) {
+                pCreature->mFieldb5c = 1;
+                pMem->mField4c++;
+                pState->mState = 5;
             } else {
-                if (pState->mField0c != -1 && pMem->mField4c < pMem->mField50) {
-                    pCreature->mFieldb5c = 1;
-                    pMem->mField4c++;
-                    pState->mState = 5;
-                } else {
-                    pCreature->mFieldb5c = 1;
-                }
+                pCreature->mFieldb5c = 1;
             }
         }
-        if (pState->mFlag8 == 0)
-            pState->mField0c = pMem->SocialRespond_Activate(pCreature, pState->mField0c);
-        return 1;
-    }
-    case 1:
-        return 1;
+        if (!pState->mFlag8)
+            pState->mField0c = ((SocialRespond*)pMem)->Activate((Creature_s00da_3b90*)pCreature, pState->mField0c);
+        break;
     case 2:
-        pMem->mField48 = pMem->mField48 - dt;
+        pMem->mField48 -= dt;
         if (pCreature->AnimationFinished(pState->mAnimHandle)) {
             pCreature->PlayAnimation(0x61e0674, 1, -1);
             pState->mState = 3;
         }
-        return 1;
+        break;
+    case 5: {
+        void* const pAction = ((::Stimuli*)((uint8_t*)pCreature->mpFieldb4c + 8))->Find(0x10000000, 0);
+        if (pAction && *(int32_t*)((uint8_t*)pAction + 0xc) == 3)
+            pCreature->InterruptAnimation(*(int32_t*)((uint8_t*)pAction + 0x10), -1, 0);
+        ((BehaviorStimuli_s00da_49f0*)((uint8_t*)pCreature->mpFieldb4c + 8))->ClearAll(0x10000000, 0);
+        break;
+    }
     case 3:
-        pMem->mField48 = pMem->mField48 - dt;
-        if (!(0.0f > pMem->mField48) && pMem->mField4c != pMem->mField50)
-            return 1;
-        pMem->mProgress.mTotal = (float)(uint)(pMem->mField4c + 1) * pMem->mProgress.mTotal;
-        pMem->mField58 |= 0x20;
-        pMem->mField54 = pMem->mField4c;
-        pState->mState = 4;
-        return 1;
-    case 4: {
+        pMem->mField48 -= dt;
+        if (pMem->mField48 < 0.0f || pMem->mField4c == pMem->mField50) {
+            pMem->mProgress.mTotal *= (float)(uint)(pMem->mField4c + 1);
+            pMem->mField54 = pMem->mField4c;
+            pMem->mField58 |= 0x20;
+            pState->mState = 4;
+        }
+        break;
+    case 4:
         if ((uint)pMem->mField0c < (uint)pMem->mField08) {
-            void* pElem = pCreature->mpField1020[pMem->mField0c];
-            void** pVtbl = pCreature->mpVTable;
-            cTuningObj* pTune = (cTuningObj*)((void*(__thiscall*)(void*, void*))pVtbl[0xb4 / 4])(pCreature, pElem);
-            uint32_t v = pTune->GetAt(0);
-            pState->mAnimHandle = pCreature->InterruptAnimation((int32_t)v, -1, 0);
+            cTuningObj* const pTune = ((tTuning_00da49f0*)pCreature)->GetTuning(ElementAt_00da49f0(pCreature->mpField1020, pMem->mField0c));
+            const int32_t anim = pTune->GetAt(0);
+            pState->mAnimHandle = pCreature->InterruptAnimation(anim, -1, 0);
             pMem->mProgress.FUN_00d9b090((float)(uint)(pMem->mField54 + 1) * pTune->mField3c, pState->mAnimHandle);
             pMem->mField10 = pTune->mField08;
             pMem->mField14 = pTune->mField10;
             pState->mState = 6;
-            pMem->mField58 &= 0xfffffff0u;
+            pMem->mField58 &= ~0xfu;
             pMem->mField40 = 1;
-            pMem->FUN_00d9b230(pCreature, (void*)pB, (int32_t)v);
-            return 1;
+            pMem->FUN_00d9b230(pCreature, pB, anim);
+        } else {
+            cSocialProgressValues& progress = pMem->mProgress;
+            if (progress.AnyActive())
+                break;
+            progress.SetDrainDelay(true);
+            pState->mAnimHandle = pCreature->PlayAnimation(0x53685d8f, 1, -1);
+            pMem->FUN_00d9b230(pCreature, pB, 0x53685d8f);
+            pState->mState = 8;
         }
-        if (pMem->mProgress.AnyActive())
-            return 1;
-        pMem->mProgress.SetDrainDelay(true);
-        pState->mAnimHandle = pCreature->PlayAnimation(0x53685d8f, 1, -1);
-        pMem->FUN_00d9b230(pCreature, (void*)pB, 0x53685d8f);
-        pState->mState = 8;
-        return 1;
-    }
-    case 5: {
-        BehaviorStimuli_s00da_49f0* pStim = (BehaviorStimuli_s00da_49f0*)((uint8_t*)*(void**)((uint8_t*)pCreature + 0xb4c) + 8);
-        void* pR = pStim->Play(0x10000000, 0);
-        if (pR && *(int32_t*)((uint8_t*)pR + 0xc) == 3)
-            pCreature->InterruptAnimation(*(int32_t*)((uint8_t*)pR + 0x10), -1, 0);
-        pStim->ClearAll(0x10000000, 0);
-        return 1;
-    }
-    case 6: {
-        uint32_t flags = pMem->mField58;
-        if (!(flags & 2)) {
-            if (flags & 1) {
-                pMem->mField44 = pMem->mField44 - dt;
-                if (pMem->mField44 <= 0.0f)
-                    return 0;
+        break;
+    case 6:
+        if (!(pMem->mField58 & 2) && (pMem->mField58 & 1)) {
+            pMem->mField44 -= dt;
+            if (pMem->mField44 <= 0.0f)
+                return false;
+        }
+        if (!(pMem->mField58 & 1) && pCreature->AnimationFinished(pState->mAnimHandle)) {
+            pMem->mField58 |= 1;
+            pState->mAnimHandle = pCreature->PlayAnimation(0x61e0675, 1, -1);
+            pMem->FUN_00d9b230(pCreature, pB, 0x61e0675);
+            if (!(pMem->mField58 & 2))
+                pMem->mField44 = g_01582f20;
+        }
+        if ((pMem->mField58 & 1) && !(pMem->mField58 & 2)) {
+            cSocialProgressValues& progress = pMem->mProgress;
+            if (!progress.AnyActive() && !progress.mbFailed && !progress.mbDrain) {
+                progress.mbDrain = 1;
+                progress.mDrainAmount = progress.mPendingDrain;
             }
         }
-        if (!(flags & 1)) {
-            if (pCreature->AnimationFinished(pState->mAnimHandle)) {
-                pMem->mField58 |= 1;
-                pState->mAnimHandle = pCreature->PlayAnimation(0x61e0675, 1, -1);
-                pMem->FUN_00d9b230(pCreature, (void*)pB, 0x61e0675);
-                if (!(pMem->mField58 & 2))
-                    pMem->mField44 = 10.0f;                              // [0x01582f20] = 10.0f
-            }
-        }
-        flags = pMem->mField58;
-        if ((flags & 1) && !(flags & 2)) {
-            if (!pMem->mProgress.AnyActive()
-                && pMem->mProgress.mbFailed == 0
-                && pMem->mProgress.mbDrain == 0) {
-                pMem->mProgress.mDrainAmount = pMem->mProgress.mPendingDrain;
-                pMem->mProgress.mbDrain = 1;
-            }
-        }
-        if (pMem->mProgress.mbFailed != 0) {
-            if (!((CCM*)pCreature)->e0c0(0x61e0670)) {
-                pState->mAnimHandle = pCreature->PlayAnimation(0x61e0670, 1, -1);
-                pMem->FUN_00d9b230(pCreature, (void*)pB, 0x61e0670);
-            }
+        if (pMem->mProgress.mbFailed && !((CCM*)pCreature)->e0c0(0x61e0670)) {
+            pState->mAnimHandle = pCreature->PlayAnimation(0x61e0670, 1, -1);
+            pMem->FUN_00d9b230(pCreature, pB, 0x61e0670);
         }
         pMem->FUN_00d9b110(pCreature);
-        flags = pMem->mField58;
-        if (!(flags & 1))
-            return 1;
-        if (!(flags & 4))
-            return 1;
-        if (pMem->mProgress.AnyActive())
-            return 1;
-        pMem->mField0c++;
-        if (pMem->mField58 & 8) {
-            pState->mState = 4;
-            return 1;
+        if ((pMem->mField58 & 1) && (pMem->mField58 & 4) && !pMem->mProgress.AnyActive()) {
+            pMem->mField0c++;
+            if (pMem->mField58 & 8) {
+                pState->mState = 4;
+            } else {
+                pState->mAnimHandle = pCreature->PlayAnimation(0x68d8f9c, 1, -1);
+                pState->mState = 7;
+                pMem->FUN_00d9b230(pCreature, pB, 0x68d8f9c);
+            }
         }
-        pState->mAnimHandle = pCreature->PlayAnimation(0x68d8f9c, 1, -1);
-        pState->mState = 7;
-        pMem->FUN_00d9b230(pCreature, (void*)pB, 0x68d8f9c);
-        return 1;
-    }
+        break;
     case 7:
         if (pCreature->AnimationFinished(pState->mAnimHandle)) {
             pState->mAnimHandle = 0;
             pState->mState = 4;
         }
-        return 1;
-    default:
+        break;
+    case 8:
         if (pCreature->AnimationFinished(pState->mAnimHandle))
-            return 0;
-        return 1;
+            return false;
+        break;
     }
+    return true;
 }
 
 extern "C" void _ReadWriteBarrier(void);
