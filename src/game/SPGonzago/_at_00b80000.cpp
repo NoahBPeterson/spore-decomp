@@ -569,7 +569,8 @@ struct PushVec {
 struct VO { void FUN_00acb810(unsigned char* dst, unsigned char* src); };       // 0x00acb810
 #define PushPtrBack(pv, p)  ((PushVec*)(pv))->pushBack((void**)(p))
 #define PushRuleBack(pv, d, s) ((VO*)(pv))->FUN_00acb810((unsigned char*)(d), s)
-extern "C" void __cdecl NameGenerator(void* dst, int lit) throw(...);                                 // 0x004010a0
+class cSPNameGenerator_s005e_cf80;
+extern "C" cSPNameGenerator_s005e_cf80* NameGenerator() throw(...);   // 0x004010a0
 void* __stdcall WStrResolve(void* from, int lit);                             // 0x005ecf80
 struct CitySummary;
 extern "C" CitySummary* __fastcall FUN_00ff3440(CitySummary* self) throw(...);   // 0x00ff3440 (cCivData)
@@ -652,118 +653,6 @@ struct cPropertyList : GmeEditorResBase {
 };
 struct LayoutElem;
 #define ElemDtor(p) ((void (__thiscall*)(LayoutElem*))NoOp)((LayoutElem*)(p))
-static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s);  // 0x00b8eaa0 (defined below; used by a stub's inline body)
-bool cPropertyList::Serialize(void* stream)
-{
-    int* a = (int*)this;
-    SP::cIObjectDatabaseIStream* s = (SP::cIObjectDatabaseIStream*)stream;
-    int32_t count;
-
-    // --- civ data (0x50-byte cCivData*) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0x15c / 4;                 // {begin,end,cap}
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (int32_t i = 0; i < count; i++) {
-        void* o = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
-        void* v = o ? (CIV_CTOR(o), o) : 0;
-        CIV_FROM(v, s);
-        int* ve = a + 0x15c / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)v;
-        } else {
-            PushPtrBack(ve, &v);
-        }
-    }
-
-    // --- tribe data (0x18-byte cTribeData*) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0x170 / 4;
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (unsigned i = 0; i < count; i++) {
-        void* o = operator new[](0x18, "Simulator/cTribeData", 0, 0, 0, 0);
-        void* v = o ? (TRIBE_CTOR(o), o) : 0;
-        TRIBE_FROM(v, s);
-        int* ve = a + 0x170 / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)v;
-        } else {
-            PushPtrBack(ve, &v);
-        }
-    }
-
-    // --- rules (0x2c-byte) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    PtrVec* rv = (PtrVec*)(a + 0x134 / 4);
-    ((RuleVector*)rv)->erase((Rule*)rv->begin, (Rule*)rv->end);
-    for (unsigned i = 0; i < count; i++) {
-        unsigned char rule[0x2c];
-        unsigned* r = (unsigned*)rule;
-        r[0] = 0; r[1] = 0; r[2] = 0; r[3] = 0;
-        *(unsigned short*)(rule + 0x10) = 0;
-        rule[0x12] = 1;
-        RULE_FROM(rule, s);
-        int* ve = a + 0x138 / 4;
-        if (ve[1] < ve[2]) {
-            unsigned* slot = (unsigned*)ve[1];
-            ve[1] += 0x2c;
-            if (slot) {
-                for (int k = 0; k < 0xb; k++) slot[k] = r[k];
-            }
-        } else {
-            PushRuleBack(ve, (void*)ve[1], rule);
-        }
-    }
-
-    // --- commodity node data (8-byte) ---
-    EA::IO::ReadInt32(Reader(s), &count, 1, 0);
-    {
-        int* ve = a + 0xe4 / 4;
-        memcpy((void*)ve[0], (void*)ve[1], 0);
-        ve[1] += (((ve[1] - ve[0]) >> 2) * -4);
-    }
-    for (unsigned i = 0; i < count; i++) {
-        void* o = operator new[](8, "Simulator/cCommodityNodeData", 0, 0, 0, 0);
-        if (o) { ((unsigned*)o)[0] = 0xffffffff; ((unsigned*)o)[1] = 0xffffffff; }
-        COMM_FROM(o, s);
-        int* ve = a + 0xe4 / 4;
-        if (ve[1] < ve[2]) {
-            int* slot = (int*)ve[1];
-            ve[1] += 4;
-            if (slot) *slot = (int)o;
-        } else {
-            PushPtrBack(ve, &o);
-        }
-    }
-
-    // --- variable list ---
-    {
-        SP::cVarListSerializer serializer(0, (SP::cDataSerializerGeneric*)g_PlanetAttrs, 0x1a80d26);
-        char ok = serializer.Serialize(*s);
-        // compare the stored name against the global wstring, update if it matches
-        {
-            unsigned char tmp[0x30];
-            NameGenerator(tmp, 0x7e1310a);
-            int* p = (int*)WStrResolve(tmp, 0x7e1310a);
-            if (p[0] != p[1] && (*(unsigned char*)((int)a + 0x2c) & 1) == 0
-                && p != a + 6)
-                ((eastl::basic_string<wchar_t, eastl::allocator>*)(a + 6))->assign((const wchar_t*)p[0], (const wchar_t*)p[1]);
-            int b = ((int*)tmp)[0], e = ((int*)tmp)[4];
-            if ((((e - b) & 0xfffffffe) > 2) && b != 0)
-                operator delete[]((void*)b);
-        }
-        return ok != 0;
-    }
-}
 // ---- items of slice s00b8e180 end
 
 // ---- items of slice s00b8f230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1935,11 +1824,184 @@ void cPropertyList::Dtor()
     *(int*)t1004 = (int)g_013eb938;
 }
 
-// @ 0x00b8eaa0
-static EA::IO::IStream* Reader(SP::cIObjectDatabaseIStream* s)
+#include <new>
+// What the planet record's reader below creates and fills: the civilizations, tribes, plant cargo rules and
+// commodity nodes of a planet.
+struct GO_00ff0590 { void Serialize_00ff0590(void* stream); };       // 0x00ff0590
+struct GO_00bfe2d0 { void Serialize_00bfe2d0(void* stream); };       // 0x00bfe2d0
+struct GO_00bc3230 { void Serialize_00bc3230(void* stream); };       // 0x00bc3230
+struct cCitySummary;
+struct Boid_s00dd_be40;
+template <typename T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600
+class cSPNameGenerator_s005e_cf80 { public: void* GetName(void* out, unsigned int key); };                  // 0x005ecf80
+void __fastcall FUN_00ff2e80(cCitySummary* self, void* edx, void* stream);   // 0x00ff2e80
+extern const wchar_t* gpDefaultTribeName;                            // 0x0151ac94
+namespace port_00b8eaa0 {
+struct NamedAllocation {
+    static __forceinline void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line)
+    {
+        return ::operator new[](size, name, flags, debugFlags, file, line);
+    }
+};
+struct CivData {
+    uint32_t mData[0x50 / 4];
+    static __forceinline CivData* Create()
+    {
+        void* const memory = operator new[](sizeof(CivData), "Simulator/cCivData", 0, 0, 0, 0);
+        return memory ? (CivData*)FUN_00ff3440((CitySummary*)memory) : 0;
+    }
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream)
+    {
+        ((void (__thiscall*)(void*, void*))&FUN_00ff2e80)(this, stream);
+    }
+};
+struct TribeData {
+    uint32_t mData[0x18 / 4];
+    static __forceinline TribeData* Create()
+    {
+        void* const memory = operator new[](sizeof(TribeData), "Simulator/cTribeData", 0, 0, 0, 0);
+        return (TribeData*)(memory ? new (memory) SP::cTribeData_s00fe_ff80 : 0);
+    }
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00ff0590*)this)->Serialize_00ff0590(stream); }
+};
+struct CommodityNodeData : NamedAllocation {
+    uint32_t mNodeID;                    // +0x00
+    uint32_t mCommodityID;               // +0x04
+    CommodityNodeData() : mNodeID(0xffffffff), mCommodityID(0xffffffff) {}
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00bfe2d0*)this)->Serialize_00bfe2d0(stream); }
+};
+struct RuleData {
+    uint32_t mID;                        // +0x00
+    float    mX, mY, mZ;                 // +0x04
+    uint16_t mFlags;                     // +0x10
+    uint8_t  mKind;                      // +0x12
+    float    mScale;                     // +0x14
+    uint32_t mCount;                     // +0x18
+    uint32_t mType, mGroup, mInstance;   // +0x1c
+    bool     mbEnabled;                  // +0x28
+    RuleData() : mType(0), mGroup(0), mInstance(0), mbEnabled(true) { mCount = 0; }
+    RuleData(const RuleData& x)
+        : mID(x.mID), mX(x.mX), mY(x.mY), mZ(x.mZ), mFlags(x.mFlags), mKind(x.mKind), mScale(x.mScale),
+          mCount(x.mCount), mType(x.mType), mGroup(x.mGroup), mInstance(x.mInstance), mbEnabled(x.mbEnabled) {}
+    __forceinline void Read(SP::cIObjectDatabaseIStream* stream) { ((GO_00bc3230*)this)->Serialize_00bc3230(stream); }
+};
+template <typename T>
+struct Vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    __forceinline void InsertSlow(T* position, const T& value);
+    __forceinline T* EraseRange(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { EraseRange(mpBegin, mpEnd); }
+    __forceinline void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) T(value);
+        else
+            InsertSlow(mpEnd, value);
+    }
+};
+template <typename T>
+__forceinline void Vector<T>::InsertSlow(T* position, const T& value) { ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)position, (Boid_s00dd_be40* const&)value); }
+template <>
+__forceinline void Vector<RuleData>::InsertSlow(RuleData* position, const RuleData& value) { ((VO*)this)->FUN_00acb810((unsigned char*)position, (unsigned char*)&value); }
+template <>
+__forceinline void Vector<RuleData>::clear() { ((RuleVector*)this)->erase((Rule*)mpBegin, (Rule*)mpEnd); }
+
+struct NameString {                      // an eastl wstring that GetName constructs
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    __forceinline NameString() {}
+    __forceinline ~NameString()
+    {
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PlanetRecord {
+    uint32_t   mData00[6];
+    eastl::basic_string<wchar_t, eastl::allocator> mName;   // +0x18
+    int32_t    mData28;
+    uint32_t   mFlags;                   // +0x2c
+    uint32_t   mData30[(0xe4 - 0x30) / 4];
+    Vector<CommodityNodeData*> mCommodityNodes;             // +0xe4
+    uint32_t   mDataF0[(0x134 - 0xf0) / 4];
+    Vector<RuleData> mRules;             // +0x134
+    uint32_t   mData140[(0x15c - 0x140) / 4];
+    Vector<CivData*> mCivs;              // +0x15c
+    uint32_t   mData168[2];
+    Vector<TribeData*> mTribes;          // +0x170
+    __forceinline void SetName(const eastl::basic_string<wchar_t, eastl::allocator>& name)
+    {
+        const wchar_t* const last = name.mpEnd;
+        const wchar_t* const first = name.mpBegin;
+        if (first != last && !(mFlags & 1) && &name != &mName)
+            mName.assign(first, last);
+    }
+};
+__forceinline void ReadCount(SP::cIObjectDatabaseIStream* stream, int32_t& count)
 {
-    EA::ResourceMan::Record* ser = s->GetRecord();
-    return ser->GetStream();
+    EA::IO::IStream* const input = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(input, &count, 1, 0);
+}
+}
+
+// @ 0x00b8eaa0
+bool cPropertyList::Serialize(void* pStream)
+{
+    using namespace port_00b8eaa0;
+    PlanetRecord* const planet = (PlanetRecord*)this;
+    SP::cIObjectDatabaseIStream* const stream = (SP::cIObjectDatabaseIStream*)pStream;
+    int32_t count;
+
+    ReadCount(stream, count);
+    planet->mCivs.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        CivData* civ = CivData::Create();
+        civ->Read(stream);
+        planet->mCivs.push_back(civ);
+    }
+
+    ReadCount(stream, count);
+    planet->mTribes.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        TribeData* tribe = TribeData::Create();
+        tribe->Read(stream);
+        planet->mTribes.push_back(tribe);
+    }
+
+    ReadCount(stream, count);
+    planet->mRules.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        RuleData rule;
+        rule.Read(stream);
+        planet->mRules.push_back(rule);
+    }
+
+    ReadCount(stream, count);
+    planet->mCommodityNodes.clear();
+    for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+        CommodityNodeData* node = new ("Simulator/cCommodityNodeData", 0, 0, 0, 0) CommodityNodeData;
+        node->Read(stream);
+        planet->mCommodityNodes.push_back(node);
+    }
+
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_PlanetAttrs,
+                                      SP::cVarListSerializer::kSignature);
+    const bool result = serializer.Serialize(*stream);
+    if (wcscmp(planet->mName.mpBegin, gpDefaultTribeName) == 0) {
+        // a planet that never got a name: generate one
+        NameString name;
+        planet->SetName(*(const eastl::basic_string<wchar_t, eastl::allocator>*)NameGenerator()->GetName(&name, 0x7e1310a));
+    }
+    return result;
 }
 
 // @ 0x00b8ef40
