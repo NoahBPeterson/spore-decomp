@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/_at_00b00000.cpp  ?FUN_00b0ee10@cRenderQueue@@QAEHH@Z  00b0ee10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ?FUN_00b0eae0@cRenderQueue@@QAEXHI@Z  00b0eae0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b00000.cpp  ?DoMessage@cKeyChangeNotifier@@UAE_NIPAVcPlanetObjectMessage@@@Z  00b0cbb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b00000.cpp  ?NextRun@cKeySlotList@@QBEHI@Z  00b0ceb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
