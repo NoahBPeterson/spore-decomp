@@ -7895,128 +7895,6 @@ struct CtorObj : GmeEditorResBase, GmeRefCount
     EltArray* GetHandle(EltArray* tmp);      // 0x006C32F0
 };
 
-// @ 0x00733a50  (reformat an element stream: index remap into a chartref handle, or unpack packed
-//                colour into float4/float2; each path re-tags the entry's mFormat.)
-void FUN_00733a50(void* p)
-{
-    StreamEntry* e = (StreamEntry*)p;
-    switch (e->mFormat)
-    {
-    case 7:
-    case 10:
-    {
-        if ((uint32_t)(e->mIndexFmt - 2) <= 2)
-        {
-            // index path: 3-dword elements, remap each index through FUN_006c2690 into a handle array.
-            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_c0(e->mSrc.mNumElts);
-            else
-                res = 0;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t h = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                UnpackColor((int)h, (float*)((int)res->mVec.begin + 0xc * i));
-            }
-            e->mFormat = 3;
-            EltArray tmp;
-            EltArray* h = res->MakeChartRef(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        else
-        {
-            // byte colour path: expand each packed byte4 into float4.
-            float scale = 1.0f;
-            if (e->mFormat == 10)
-                scale = 0.003921569f;    // 1/255
-            CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-            if (res)
-                res->ctor_640(e->mSrc.mNumElts);
-            else
-                res = 0;
-            float* dst = (float*)res->mVec.begin;
-            for (int i = 0; i < e->mSrc.mNumElts; ++i)
-            {
-                uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-                dst[0] = (float)(v & 0xff) * scale;
-                dst[1] = (float)((v >> 8) & 0xff) * scale;
-                dst[2] = (float)((v >> 16) & 0xff) * scale;
-                dst[3] = (float)(v >> 24) * scale;
-                dst += 4;
-            }
-            e->mFormat = 4;
-            EltArray tmp;
-            EltArray* h = res->Make16(&tmp);
-            e->mSrc.Assign(h);
-            if (tmp.mRC)
-                RefRelease(tmp.mRC);
-        }
-        break;
-    }
-    case 8:
-    case 11:
-    {
-        // int16 pair -> float2
-        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_6e0(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 11)
-            scale = 3.051851e-05f;       // 1/32768
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            uint32_t v = *(uint32_t*)((char*)e->mSrc.mData + e->mSrc.mEltStride * i);
-            dst[0] = (float)(int)(short)v * scale;
-            dst[1] = (float)(int)(short)(v >> 16) * scale;
-            dst += 2;
-        }
-        EltArray tmp;
-        EltArray* h = res->GetHandle(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 2;
-        return;
-    }
-    case 9:
-    case 12:
-    {
-        // two int16 pairs -> float4
-        CtorObj* res = (CtorObj*)::operator new[](0x24, "Graphics", 0, 0, 0, 0);
-        if (res)
-            res->ctor_640(e->mSrc.mNumElts);
-        else
-            res = 0;
-        float scale = 1.0f;
-        if (e->mFormat == 12)
-            scale = 3.051851e-05f;
-        float* dst = (float*)res->mVec.begin;
-        for (int i = 0; i < e->mSrc.mNumElts; ++i)
-        {
-            int off = e->mSrc.mEltStride * i;
-            uint32_t a = *(uint32_t*)((char*)e->mSrc.mData + off);
-            uint32_t b = *(uint32_t*)((char*)e->mSrc.mData + off + 4);
-            dst[0] = (float)(int)(short)a * scale;
-            dst[1] = (float)(int)(short)(a >> 16) * scale;
-            dst[2] = (float)(int)(short)b * scale;
-            dst[3] = (float)(int)(short)(b >> 16) * scale;
-            dst += 4;
-        }
-        EltArray tmp;
-        EltArray* h = res->Make16(&tmp);
-        e->mSrc.Assign(h);
-        if (tmp.mRC)
-            RefRelease(tmp.mRC);
-        e->mFormat = 4;
-        break;
-    }
-    }
-}
 
 }  // namespace s00733a50
 
@@ -11153,7 +11031,7 @@ struct S1_s00733640 { char pad[4]; __forceinline S1_s00733640(char* self, int a4
         t1006 = (int)((int)(self) + (int)8);
         _InterlockedExchange((long volatile*)(t1006), (long)((int)(0)));
     } ~S1_s00733640(); };
-struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; CtorObj_s00733640(int a4); };
+struct CtorObj_s00733640 { S0_s00733640 m0; S1_s00733640 m1; char mArray[0x24 - 8]; CtorObj_s00733640(int a4); };
 
 // @ 0x00733640
 CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)this, a4)
@@ -11189,6 +11067,113 @@ CtorObj_s00733640::CtorObj_s00733640(int a4) : m0((char*)this, a4), m1((char*)th
     *(int*)((char*)((int)(self)) + 32) = (int)((int)0);
     return;
 }
+
+struct Descriptor;
+struct UVBuffer { Descriptor MakeDescriptor(); };    // 0x006c32f0 (SPEngine/_at_006c0000.cpp)
+namespace s00733a50 {
+// A view of an array whose owner is counted: SP::cEltArrayRef.
+struct ArrayRef {
+    int mCount;
+    char* mpData;
+    uint16_t mSize, mStride;
+    ContV* mpOwner;
+    ~ArrayRef() { if (mpOwner) mpOwner->Release(); }
+    void operator=(const ArrayRef& o) { ((Handle*)this)->Assign((const Handle*)&o); }
+    int size() const { return mCount; }
+    template <class T> const T& Get(int i) const { return *(const T*)(mStride * i + mpData); }
+};
+struct Vec2 { float x, y; };
+struct Vec3 { float x, y, z; };
+struct Vec4 { float x, y, z, w; };
+struct Pair { uint32_t a, b; };
+struct Element {                                     // one vertex element of a mesh
+    int mUsage;
+    int m04;
+    int mFormat;
+    int m0c;
+    ArrayRef mData;
+};
+inline bool IsVector(int usage) { return usage >= 2 && usage <= 4; }
+template <class T> struct Array { void* m00; void* m04; int m08; T* mpBegin; };
+#define Data3(a) (((Array<Vec3>*)(a))->mpBegin)
+#define Data4(a) (((Array<Vec4>*)(a))->mpBegin)
+#define Data2(a) (((Array<Vec2>*)(a))->mpBegin)
+// The arrays' AsRef(), one for each element type.
+#define AsRef3(array) (((SP::cEltArrayT<cSPVector3>*)(array))->*(ArrayRef (SP::cEltArrayT<cSPVector3>::*)())&SP::cEltArrayT<cSPVector3>::AsRef)()
+#define AsRef4(array) (((ContV*)(array))->*(ArrayRef (ContV::*)())&ContV::Make16)()
+#define AsRef2(array) (((UVBuffer*)(array))->*(ArrayRef (UVBuffer::*)())&UVBuffer::MakeDescriptor)()
+
+// @ 0x00733a50  turns a packed vertex element into floats: normals to three, colors and shorts to two or four.
+void FUN_00733a50(void* p)
+{
+    Element* const element = (Element*)p;
+    switch (element->mFormat) {
+    case 7:
+    case 10: {
+        ArrayRef& data = element->mData;
+        if (IsVector(element->mUsage)) {
+            ::CtorObj* const out = new ("Graphics", 0, 0, 0, 0) ::CtorObj(data.size());
+            for (int i = 0; i < data.size(); ++i)
+                UnpackColor(data.Get<uint32_t>(i), &Data3(out)[i].x);
+            element->mFormat = 3;
+            data = AsRef3(out);
+        } else {
+            float scale = 1.0f;
+            if (element->mFormat == 10)
+                scale = 1.0f / 255.0f;
+            CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+            for (int i = 0; i < data.mCount; ++i) {
+                const uint32_t packed = data.Get<uint32_t>(i);
+                const float x = (float)(int)(uint8_t)packed * scale, y = (float)(int)(uint8_t)(packed >> 8) * scale, z = (float)(int)(uint8_t)(packed >> 16) * scale, w = (float)(int)(packed >> 24) * scale;
+                Vec4& v = Data4(out)[i];
+                v.x = x; v.y = y; v.z = z; v.w = w;
+            }
+            element->mFormat = 4;
+            data = AsRef4(out);
+        }
+        break;
+    }
+    case 8:
+    case 11: {
+        ArrayRef& data = element->mData;
+        ResObj6e0* const out = new ("Graphics", 0, 0, 0, 0) ResObj6e0(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 11)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const uint32_t packed = data.Get<uint32_t>(i);
+            const float x = (float)(int)(short)packed * scale, y = (float)(int)(short)(packed >> 16) * scale;
+            Vec2& v = Data2(out)[i];
+            v.x = x; v.y = y;
+        }
+        data = AsRef2(out);
+        element->mFormat = 2;
+        break;
+    }
+    case 9:
+    case 12: {
+        ArrayRef& data = element->mData;
+        CtorObj_s00733640* const out = new ("Graphics", 0, 0, 0, 0) CtorObj_s00733640(data.size());
+        float scale = 1.0f;
+        if (element->mFormat == 12)
+            scale = 3.051851e-05f;
+        for (int i = 0; i < data.mCount; ++i) {
+            const Pair packed = data.Get<Pair>(i);
+            const uint32_t a = packed.a, b = packed.b;
+            const float x = (float)(int)(short)a * scale, y = (float)(int)(short)(a >> 16) * scale, z = (float)(int)(short)b * scale, w = (float)(int)(short)(b >> 16) * scale;
+            Vec4& v = Data4(out)[i];
+            v.x = x; v.y = y; v.z = z; v.w = w;
+        }
+        data = AsRef4(out);
+        element->mFormat = 4;
+        break;
+    }
+    }
+}
+#undef AsRef2
+#undef AsRef3
+#undef AsRef4
+}  // namespace s00733a50
 
 template<class T> __forceinline void il2c_swap_s007353c0(T& a, T& b) { T x = a; a = b; b = x; }
 struct G0_s007353c0 {
