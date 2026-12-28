@@ -3704,19 +3704,8 @@ float kSlotRadius0 = 0.5f;                     // 0x01582f70
 float kSlotRadius1 = 0.5f;                     // 0x01582f74
 float kChanceNear = 1.0f;                      // 0x01582f78
 float kChanceFar = 0.3f;                       // 0x01582f7c
-extern "C" const float g_13f9428;                        // 0x013f9428 (0.001f)
 float kTimerLimit = 20.0f;                      // 0x01582f84
 void operator delete[](void* p);   // 0x00f47380
-struct ItemPair { uint32_t a, b; };
-struct ItemVector
-{
-    ItemPair* mpBegin;
-    ItemPair* mpEnd;
-    ItemPair* mpCapacity;
-    ItemPair* mpBuffer;
-    ItemPair mBuffer[8];
-    ItemVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 8), mpBuffer(mBuffer) {}
-};
 class cItemTracker   // object at terrain sphere +0x10e8
 {
 public:
@@ -3755,12 +3744,18 @@ public:
     CreatureCounters* mpCounters;       // +0xb20
     uint32_t padb24;
     char mPadStats[0x2c];               // +0xb28 (passed by address)
-    uint32_t padb54[1];
     CreatureBrain* mpBrain;             // +0xb54
     uint32_t mFlags;                    // +0xb58
     char padb5c[0xfe0 - 0xb5c];
     cTimerRef mTimer;                   // +0xfe0
-    // at +0xc0: sub-object with virtual slot 0x58 (IsInPosse)
+    // virtual slot 0xd8: the level whose item slots the creature collects from
+    __forceinline int GetItemLevel() { return ((int (__thiscall*)(void*))(*(void***)this)[0xd8 / 4])(this); }
+    // virtual slot 0x58 of the base class at +0xc0
+    __forceinline bool IsInPosse()
+    {
+        void* const pMember = (char*)this + 0xc0;
+        return ((bool (__thiscall*)(void*))(*(void***)pMember)[0x58 / 4])(pMember);
+    }
     __forceinline void* GetTargetKey() { return (void*)::FUN_00c0bc00((::CB*)this); }  // 0x00c0bc00 (returns a pointer to the key to search for)
     __forceinline bool IsFollower() { return ((const ::SP::cSPCreatureBase*)this)->IsAdult(); }  // 0x00c0b770
     __forceinline struct TuningData* GetTuning() { return (struct TuningData*)((const ::SP::cSPCreatureBase*)this)->GetArchetype(); }  // 0x00c0c1a0
@@ -3792,18 +3787,10 @@ class cCreatureCollectableItemsScenario
 public:
     bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);                                       // 0x00d48010
 
-    bool FindItems(cItemTracker* t, void* key, float r0, float r1, ItemVector* out, int a, int b);   // 0x00d47ea0 (ret 0x1c)
     void NotifyUnlockedItem(unsigned __int64 nItemKey, cSporeCreature* pCreature, cItemTracker* pItems, bool bFirst);  // 0x00d3d4f0 (ret 0x14)
-    typedef void (cCreatureCollectableItemsScenario::*NotifyPair)(uint32_t, uint32_t, cSporeCreature*, cItemTracker*, bool);
-    __forceinline void NotifyUnlockedPair(uint32_t a, uint32_t b, cSporeCreature* who, cItemTracker* t, bool first) { (this->*(NotifyPair)&cCreatureCollectableItemsScenario::NotifyUnlockedItem)(a, b, who, t, first); }
     void Finish();                                                                                  // 0x00d40930
     void ReportMood(cItemTracker* t, int code);                                                     // 0x00d3b690 (ret 8)
 };
-static inline void FreeVector(ItemVector& v)
-{
-    if (v.mpBegin != 0 && v.mpBegin != v.mpBuffer)
-        operator delete[](v.mpBegin);
-}
 void operator delete(void* p);                                    // 0x00f47380
 
 extern "C" cSPUILayout* FUN_00d39000() throw(...);      // 0x00d39000
@@ -13457,198 +13444,165 @@ bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items,
     return result;
 }
 
+// Unlocks body parts for the creature: from the bones it digs up, from the slots a level leaves empty, and from the
+// creatures it kills or befriends.
 // @ 0x00d48010
 bool cCreatureCollectableItemsScenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
 {
-    if (ev->actor == 0)
-        return false;
-    if (ev->actor != NounManager_s00d4_8010()->GetAvatar() && eventID != 0xd335362c)
-        return false;
-
-    switch (eventID)
+    if (ev->actor != 0 && (ev->actor == (cSporeCreature*)::SP::NounManager()->GetAvatar() || eventID == 0xd335362c))
     {
-    case 0x5371f11:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere == 0 || sphere->mpTracker == 0 || avatar == 0)
-            return true;
-        int value = ev->value;
-        ItemVector vec;
-        if (FindItems(sphere->mpTracker, avatar->GetTargetKey(), kSearchRadius0, kSearchRadius1, &vec, value, -1))
+        switch (eventID)
         {
-            bool first = true;
-            for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
-            {
-                NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
-                first = false;
-            }
-        }
-        Finish();
-        FreeVector(vec);
-        return true;
-    }
-
-    case 0x49b56d7:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+        case 0x60b4123:
+        case 0xd335362c:
+        case 0xd335363a:
         {
-            int slot = ((int (__thiscall*)(void*))(*(void***)avatar)[0xd8 / 4])(avatar);
-            int n = sphere->mpTracker->GetNumSlots(slot);
-            int i = 0;
-            if (n > 0)
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0 && ev->actor != 0)
             {
-                do
+                bool eligible = true;
+                int set = -1;
+                int count = 1;
+                if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+                    eligible = false;
+
+                cSporeCreature* target = ev->other != 0 ? (cSporeCreature*)FUN_00ac80d0_00ac80d0(ev->other, 0x18eb45e) : 0;
+                if (target != 0)
                 {
-                    cItemTracker* t = sphere->mpTracker;
-                    ItemVector vec;
-                    if (FindItems(t, avatar->GetTargetKey(), kSlotRadius0, kSlotRadius1, &vec, -1, n - i))
+                    // a kill by another creature only counts for the posse, or soon after the avatar's own attack
+                    if (eventID == 0xd335362c && eligible)
+                        eligible = ev->actor->IsInPosse() ||
+                                   (((::Goal*)::SP::SpeciesRelationshipManager())->Resolve(ev->actor->mPadStats, 0, 0) == 6 && ((const ::SP::cSPTimer*)&target->mTimer)->IsRunning() &&
+                                    ((const ::SP::cSPTimer*)&target->mTimer)->GetElapsedTime() * 0.001f < kTimerLimit);
+
+                    if (target->mpBrain == 0 || target->mpBrain->mState == 0 || (target->mFlags & 2) != 0 ||
+                        avatar->mpCounters == target->mpCounters || !target->IsFollower() || !eligible)
+                        return true;
+                    set = target->GetTuning()->mItemSlot;
+                    if (set != -1)
+                        count = -1;
+
+                    const float roll = (float)::SP::sMathRandom.RandomDoubleUniform();
+                    eligible = (target->mFlags & 1) ? kChanceNear >= roll : kChanceFar >= roll;
+                }
+                if (!eligible)
+                    return true;
+
+                cItemTracker* const tracker = sphere->mpTracker;
+                port_00d3bfa0::PageList unlocked;
+                if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSearchRadius0, kSearchRadius1, &unlocked, set, count))
+                {
+                    bool first = true;
+                    for (unsigned __int64* it = unlocked.mpBegin; it != unlocked.mpEnd; ++it)
+                    {
+                        const unsigned __int64 key = *it;
+                        NotifyUnlockedItem(key, ev->other != 0 ? ev->other : avatar, sphere->mpTracker, first);
+                        first = false;
+                    }
+                    if (target != 0)
+                        target->mFlags |= 2;                 // its parts are taken
+                }
+                Finish();
+            }
+            return true;
+        }
+
+        case 0x5371f11:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+            {
+                cItemTracker* const tracker = sphere->mpTracker;
+                const int set = ev->value;
+                port_00d3bfa0::PageList unlocked;
+                if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSearchRadius0, kSearchRadius1, &unlocked, set, -1))
+                {
+                    bool first = true;
+                    for (unsigned __int64* key = unlocked.mpBegin; key != unlocked.mpEnd; ++key)
+                    {
+                        NotifyUnlockedItem(*key, ev->actor, sphere->mpTracker, first);
+                        first = false;
+                    }
+                }
+                Finish();
+            }
+            return true;
+        }
+
+        case 0x49b56d7:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cSporeCreature* avatar = (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && avatar != 0)
+            {
+                cItemTracker* const levelItems = sphere->mpTracker;
+                const int numSlots = levelItems->GetNumSlots(avatar->GetItemLevel());
+                for (int numUnlocked = 0; numUnlocked < numSlots;)
+                {
+                    cItemTracker* const tracker = sphere->mpTracker;
+                    port_00d3bfa0::PageList unlocked;
+                    if (((cCreatureModeStrategy_s00d4_7630*)this)->UnlockItem((cItemSource_s00d4_7630*)tracker, ::FUN_00c0bc00((::CB*)avatar), kSlotRadius0, kSlotRadius1, &unlocked, -1, numSlots - numUnlocked))
                     {
                         bool first = true;
-                        for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
+                        for (unsigned __int64* key = unlocked.mpBegin; key != unlocked.mpEnd; ++key)
                         {
-                            ++i;
-                            NotifyUnlockedPair(p->a, p->b, ev->actor, sphere->mpTracker, first);
+                            ++numUnlocked;
+                            NotifyUnlockedItem(*key, ev->actor, sphere->mpTracker, first);
                             first = false;
                         }
                     }
                     else
-                        ++i;
-                    FreeVector(vec);
-                } while (i < n);
-            }
-            Finish();
-        }
-        return true;
-    }
-
-    case 0x61b1320:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        NounManager_s00d4_8010()->GetAvatar();
-        if (sphere != 0 && sphere->mpTracker != 0 && ev->actor != 0)
-        {
-            cItemTracker* t = sphere->mpTracker;
-            uint32_t kind = sphere->mKind;
-            int code;
-            if (kind == 0xa8ec6f99)
-                code = 6;
-            else if (kind == 0xcfb01b93)
-                code = 3;
-            else if (kind == 0x5ece4770)
-                code = 5;
-            else
-            {
-                CreatureCounters* c = ev->actor->mpCounters;
-                float a = (float)c->count0;
-                code = 6;
-                if (a > 0.0f)
-                {
-                    float b = (float)c->count1;
-                    if (b > 0.0f)
-                        code = 5;
-                    else
-                        code = 3;
+                        ++numUnlocked;
                 }
+                Finish();
             }
-            ((cPropertyMaskStrategy*)this)->RemoveByMask((cPropertyMap*)t, code);
-        }
-        return true;
-    }
-
-    case 0xd3353635:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        if (sphere != 0 && sphere->mpTracker != 0)
-            sphere->mpTracker->AddTotal(ev->value);
-        return true;
-    }
-
-    case 0x60b4123:
-    case 0xd335362c:
-    case 0xd335363a:
-    {
-        cTerrainSphere_s00d4_8010* sphere = NounManager_s00d4_8010()->GetCurrentTerrainSphere();
-        cSporeCreature* avatar = NounManager_s00d4_8010()->GetAvatar();
-        if (sphere == 0 || sphere->mpTracker == 0 || avatar == 0 || ev->actor == 0)
             return true;
+        }
 
-        bool eligible = true;
-        int a = -1;
-        uint32_t b = 1;
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-            eligible = false;
-
-        cSporeCreature* target = 0;
-        bool skipSearch = false;
-        if (ev->other != 0)
+        case 0x61b1320:
         {
-            target = (cSporeCreature*)FUN_00ac80d0_00ac80d0(ev->other, 0x18eb45e);
-            if (target != 0)
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            (cSporeCreature*)::SP::NounManager()->GetAvatar();
+            if (sphere != 0 && sphere->mpTracker != 0 && ev->actor != 0)
             {
-                if (eventID == 0xd335362c && eligible)
+                int mask;
+                switch ((int)sphere->mKind)
                 {
-                    void* stats = (char*)ev->actor + 0xc0;
-                    bool inPosse = ((bool (__thiscall*)(void*))(*(void***)stats)[0x58 / 4])(stats);
-                    if (inPosse)
-                        eligible = true;
+                case (int)0xa8ec6f99:
+                    mask = 6;
+                    break;
+                case (int)0xcfb01b93:
+                    mask = 3;
+                    break;
+                case 0x5ece4770:
+                    mask = 5;
+                    break;
+                default:
+                    if ((float)ev->actor->mpCounters->count0 > 0.0f && (float)ev->actor->mpCounters->count1 > 0.0f)
+                        mask = 5;
+                    else if ((float)ev->actor->mpCounters->count0 > 0.0f)
+                        mask = 3;
                     else
-                    {
-                        int mood = GetGlobalMood()->Query((char*)ev->actor + 0xb28, 0, 0);
-                        bool recent = false;
-                        if (mood == 6 && target->mTimer.IsRunning())
-                        {
-                            double ms = (double)target->mTimer.GetElapsedTime();
-                            if (ms * g_13f9428 < kTimerLimit)
-                                recent = true;
-                        }
-                        eligible = recent;
-                    }
+                        mask = 6;
+                    break;
                 }
-                // eligibility gates on the other creature
-                if (target->mpBrain == 0 || target->mpBrain->mState == 0 || (target->mFlags & 2) != 0 ||
-                    avatar->mpCounters == target->mpCounters || !target->IsFollower() || !eligible)
-                    return true;
-                a = target->GetTuning()->mItemSlot;
-                if (a != -1)
-                    b = 0xffffffff;
-                float roll = (float)::SP::sMathRandom.RandomDoubleUniform();
-                float limit = (target->mFlags & 1) ? kChanceNear : kChanceFar;
-                if (!(limit >= roll))
-                    return true;
+                ((cPropertyMaskStrategy*)this)->RemoveByMask((cPropertyMap*)sphere->mpTracker, mask);
             }
-            else if (!eligible)
-                return true;
-        }
-        else if (!eligible)
             return true;
-
-        cItemTracker* t = sphere->mpTracker;
-        ItemVector vec;
-        if (FindItems(t, avatar->GetTargetKey(), kSearchRadius0, kSearchRadius1, &vec, a, b))
-        {
-            bool first = true;
-            for (ItemPair* p = vec.mpBegin; p != vec.mpEnd; ++p)
-            {
-                cSporeCreature* who = ev->other;
-                if (who == 0)
-                    who = avatar;
-                NotifyUnlockedPair(p->a, p->b, who, sphere->mpTracker, first);
-                first = false;
-            }
-            if (target != 0)
-                target->mFlags |= 2;
         }
-        Finish();
-        FreeVector(vec);
-        return true;
-    }
 
-    default:
-        return false;
+        case 0xd3353635:
+        {
+            cTerrainSphere_s00d4_8010* sphere = (cTerrainSphere_s00d4_8010*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            if (sphere != 0 && sphere->mpTracker != 0)
+                sphere->mpTracker->AddTotal(ev->value);
+            return true;
+        }
+        }
     }
+    return false;
 }
 
 // @ 0x00d48b50
