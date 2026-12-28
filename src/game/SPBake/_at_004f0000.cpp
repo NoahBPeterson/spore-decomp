@@ -1279,149 +1279,140 @@ Matrix33* InvertMatrix(Matrix33* out, const float* in)
     return out;
 }
 
+// The grid's vector: copies go member by member through a reference.
+struct GridVec_s004f96a0 : Vector3_s0041ddb0 {
+    GridVec_s004f96a0() {}
+    GridVec_s004f96a0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    template <class T> GridVec_s004f96a0(const T& v) { x = v.x; y = v.y; z = v.z; }
+    GridVec_s004f96a0(const GridVec_s004f96a0& v) { x = v.x; y = v.y; z = v.z; }
+    template <class T> void Set(const T& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline const Vec3_s00cb2770& AsFactor_s004f96a0(const Vector3& v) { return *(const Vec3_s00cb2770*)&v; }
+inline float CeilOf_s004f96a0(float x) { return (float)ceil(x); }
+inline float Ceil_s004f96a0(float x) { return CeilOf_s004f96a0(x); }
+struct FieldQueryLanes_s004f96a0 {
+    __declspec(align(16)) float mX[4];
+    float mY[4];
+    float mZ[4];
+    Vector3 mPoint;
+    const void* mpFields;
+    int mCount;
+};
+struct IndexVector_s004f96a0 : ObjectVector {
+    void* mpAllocatorPool;
+    __forceinline IndexVector_s004f96a0(unsigned n, const char& alloc) : ObjectVector(n, alloc)
+    {
+        int value = 0;
+        FUN_004fc960(mpBegin, (void*)n, &value);
+        mpEnd = mpBegin + n;
+    }
+    ~IndexVector_s004f96a0() { for (int* p = mpBegin; p < mpEnd; ++p) {} Free(); }
+};
 // @ 0x004f96a0
 bool ForceGrid_s004f96a0::Build(float radius)
 {
-    if (radius <= 0.0f)
-        return false;
-    if (mV2c.x <= mV20.x && mV20.x != mV2c.x)
+    if (radius <= 0.0 || mV2c[0] < mV20[0])
         return false;
 
-    Vector3 t30 = cSPVector3(mV20) / radius;
-    Vec3_s00cb2770 t3c;
-    Vector3 t48;
-    FractV(&t48, &t30, &t3c);
-    mV20 = t3c * radius;
-    Vector3 t6c = mV20;
+    GridVec_s004f96a0 lowCell(*(const cSPVector3*)&mV20 / radius);
+    GridVec_s004f96a0 lowWhole;
+    GridVec_s004f96a0 lowFraction;
+    FractV(&lowFraction, &lowCell, &lowWhole);
+    ((GridVec_s004f96a0&)mV20).Set(AsFactor_s004f96a0(lowWhole) * radius);
+    GridVec_s004f96a0 origin(mV20);
+    GridVec_s004f96a0 extent(mV2c - mV20);
+    GridVec_s004f96a0 cells(*(const cSPVector3*)&extent / radius);
+    GridVec_s004f96a0 count;
+    GridVec_s004f96a0 countFraction;
+    Vector3 fraction = *FractV(&countFraction, &cells, &count);
+    GridVec_s004f96a0 roundUp(Ceil_s004f96a0(fraction[0]), Ceil_s004f96a0(fraction[1]), Ceil_s004f96a0(fraction[2]));
+    Vector3_Add(&count, &roundUp);
 
-    Vector3 ta4 = cSPVector3(mV2c - mV20) / radius;
-    Vector3_s0041ddb0 tb0;
-    Vector3 tbc;
-    Vector3* pbc = FractV(&tbc, &ta4, &tb0);
-
-    Vector3_s0041ddb0 ceils;
-    ceils.x = (float)ceil(pbc->x);
-    ceils.y = (float)ceil(pbc->y);
-    ceils.z = (float)ceil(pbc->z);
-    Vector3_Add(&tb0, &ceils);
-
-    if (tb0.x < 1.0f || 256.0f <= tb0.x ||
-        tb0.y < 1.0f || 256.0f <= tb0.y ||
-        tb0.z < 1.0f || 256.0f <= tb0.z)
+    if (count[0] < 1.0f || count[0] >= 256.0f || count[1] < 1.0f || count[1] >= 256.0f || count[2] < 1.0f || count[2] >= 256.0f)
         return false;
 
-    Vector3_s0041ddb0 t104;
-    mV38 = *Vector3_Scale(&t104, &radius, &tb0);
-    Vector3 t128 = t6c + mV38;
-    Vector3_s0041ddb0 t144;
-    static_cast<Vector3&>(t144) = t128 - t6c;
-    float c0001 = 0.0001f;
-    Vector3_s0041ddb0 t154;
-    Vector3_s0041ddb0 t164 = *Vector3_Scale(&t154, &c0001, &t144);
-    *mField50 = t6c - t164;
-
-    float c2 = 2.0f;
-    Vector3_s0041ddb0 t188;
-    Vector3* pu = Vector3_Scale(&t188, &c2, &t164);
-    Vector3 t1a4 = t144 + *pu;
-
-    mField4c->x = 8.0f / t1a4.x;
-    mField4c->y = 8.0f / t1a4.y;
-    mField4c->z = 8.0f / t1a4.z;
-    *(int*)((char*)mField4c + 0x0c) = 0;
+    GridVec_s004f96a0 scaled;
+    ((GridVec_s004f96a0&)mV38).Set(*Vector3_Scale(&scaled, &radius, &count));
+    GridVec_s004f96a0 high(origin + mV38);
+    GridVec_s004f96a0 size(high - origin);
+    float marginScale = 0.0001f;
+    GridVec_s004f96a0 scaledMargin;
+    GridVec_s004f96a0 margin(*Vector3_Scale(&scaledMargin, &marginScale, &size));
+    ((GridVec_s004f96a0*)mField50)->Set(origin - margin);
+    float two = 2.0f;
+    GridVec_s004f96a0 doubleMargin;
+    GridVec_s004f96a0 paddedSize(size + *Vector3_Scale(&doubleMargin, &two, &margin));
+    float scaleX = 8.0f / paddedSize[0];
+    float scaleY = 8.0f / paddedSize[1];
+    float scaleZ = 8.0f / paddedSize[2];
+    Vector3 cellScale;
+    cellScale.x = scaleX;
+    cellScale.y = scaleY;
+    cellScale.z = scaleZ;
+    *mField4c = cellScale;
+    ((float*)mField4c)[3] = 0.0f;
 
     if (mField14 == 0)
         return true;
 
-    Reset();
-    int base = mField14 + 4;
-    char b1c1;
-    ObjectVector ev(base, b1c1);
-    int*& p1d8 = ev.mpBegin;
-    int zero = 0;
-    FUN_004fc960(p1d8, (void *)base, &zero);
-    int end = (int)p1d8 + base * 4;
-
-    float scale8v = 0.125f;
-    Vector3 scale8;
-    scale8.x = scale8v;
-    scale8.y = scale8v;
-    scale8.z = scale8v;
-    Vector3 t1f8;
-    Vec3_s00cb2770 q;
-    static_cast<Vector3&>(q) = *MulComponents(&t1f8, &t1a4, &scale8);
-
-    int n20c = mField14;
-    int n234 = mField1c;
+    ((ForceGrid*)this)->FUN_004f89a0();
+    int capacity = mField14 + 4;
+    char allocator;
+    IndexVector_s004f96a0 indices(capacity, allocator);
+    int* found = indices.mpBegin;
+    Vector3 eighth;
+    eighth.x = 0.125f;
+    eighth.y = 0.125f;
+    eighth.z = 0.125f;
+    GridVec_s004f96a0 product;
+    GridVec_s004f96a0 step(*MulComponents(&product, &paddedSize, &eighth));
+    int fieldCount = mField14;
+    int fields = mField1c;
     void** table = mppTable54;
-    float s270 = t1a4.x * 0.0625f + 0.0001f;
-    float s260 = t1a4.y * 0.0625f + 0.0001f;
-    float s250 = t1a4.z * 0.0625f + 0.0001f;
-    uint32_t n230 = (uint32_t)(n20c + 3) & 0xfffffffcu;
-    float f274 = mField0c;
+
+    FieldQueryLanes_s004f96a0 query;
+    query.mX[0] = query.mX[1] = query.mX[2] = query.mX[3] = paddedSize[0] * 0.0625f + 0.0001f;
+    query.mY[0] = query.mY[1] = query.mY[2] = query.mY[3] = paddedSize[1] * 0.0625f + 0.0001f;
+    query.mZ[0] = query.mZ[1] = query.mZ[2] = query.mZ[3] = paddedSize[2] * 0.0625f + 0.0001f;
+    query.mpFields = (const void*)fields;
+    query.mCount = (fieldCount + 3) & ~3;
+    float threshold = mField0c;
     float half = 0.5f;
+    GridVec_s004f96a0 center(AsFactor_s004f96a0(step) * half + origin);
 
-    FieldQuery query;
-    for (int i = 0; i < 4; ++i) {
-        query.mX[i] = s270;
-        query.mY[i] = s260;
-        query.mZ[i] = s250;
-    }
-    query.mpFields = (const void*)n234;
-    query.mCount = (int)n230;
-
-    Vector3 qbase = q * half + t6c;
-    Vector3* pqb = &qbase;
-    float bx = pqb->x;
-    float by = pqb->y;
-    float bz = pqb->z;
-
-    int idx = 0;
-    for (int a = 0; a < 8; ++a) {
-        float px = (float)a * q.x + bx;
-        for (int b = 0; b < 8; ++b) {
-            float py = (float)b * q.y + by;
-            for (float c = 0.0f; c < 8.0f; c += 1.0f) {
-                float pz = q.z * c + bz;
-                query.mPoint.x = px;
-                query.mPoint.y = py;
-                query.mPoint.z = pz;
-
-                uint32_t cnt = Query(&query, p1d8, f274);
-                if (cnt == 0) {
-                    table[idx] = 0;
-                } else {
-                    int nelem = ((int)(cnt + 3)) >> 2;
-                    SphereFields* arr = (SphereFields*)((ForceGrid*)this)->FUN_004f8880(nelem << 7, nelem);
-                    table[idx] = arr;
-                    uint32_t rem = cnt & 3;
-                    if (rem == 1) {
-                        arr[nelem - 1].Clear(1);
-                        arr[nelem - 1].Clear(2);
-                        arr[nelem - 1].Clear(3);
-                    } else if (rem == 2) {
-                        arr[nelem - 1].Clear(2);
-                        arr[nelem - 1].Clear(3);
-                    } else if (rem == 3) {
-                        arr[nelem - 1].Clear(3);
+    int index = 0;
+    for (int a = 0; a < 8u; ++a) {
+        query.mPoint.x = (float)a * step[0] + center[0];
+        for (int b = 0; b < 8u; ++b) {
+            query.mPoint.y = (float)b * step[1] + center[1];
+            for (float c = 0.0f; c < 8.0f; c += 1.0f, ++index) {
+                query.mPoint.z = step[2] * c + center[2];
+                int n = Query((const FieldQuery*)&query, found, threshold);
+                if (n != 0) {
+                    int blocks = (n + 3) >> 2;
+                    SphereFields* cell = (SphereFields*)((ForceGrid*)this)->FUN_004f8880(blocks << 7, blocks);
+                    table[index] = cell;
+                    switch (n & 3) {
+                    case 1: cell[blocks - 1].Clear(1);
+                    case 2: cell[blocks - 1].Clear(2);
+                    case 3: cell[blocks - 1].Clear(3);
                     }
                     do {
-                        --cnt;
-                        uint32_t w = ((uint32_t*)p1d8)[cnt];
-                        char* dstBytes = (char*)arr + (cnt >> 2) * 0x80 + (cnt & 3) * 0x20;
-                        const char* srcBytes = (const char*)mField1c + (int)(w >> 2) * 0x80 + (int)(w & 3) * 0x20;
-                        for (int q = 0; q < 0x20; ++q)
-                            dstBytes[q] = srcBytes[q];
-                    } while (cnt != 0);
+                        --n;
+                        uint32_t from = found[n];
+                        uint32_t fromBlock = from >> 2;
+                        uint32_t fromLane = from & 3;
+                        uint32_t to = n;
+                        uint32_t toBlock = to >> 2;
+                        uint32_t toLane = to & 3;
+                        cell[toBlock].Copy(toLane, (const SphereFields*)mField1c + fromBlock, fromLane);
+                    } while (n != 0);
+                } else {
+                    table[index] = 0;
                 }
-                ++idx;
             }
         }
     }
-
-    for (int p = (int)p1d8; p < end; p += 4) {
-    }
-    ev.Free();
     return true;
 }
 
