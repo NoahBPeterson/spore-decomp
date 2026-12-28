@@ -5436,76 +5436,118 @@ void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned 
     vc[3] = last;
 }
 
+// The cube-map images a sphere registers in its map set. The constructor of the shared base is one function per texel
+// type; each image then sets its own vtable (the linker folded the identical ones of the normal, colour and scalar maps).
+struct __declspec(novtable) SphereMapImage {
+    typedef void (__fastcall* BaseConstructor)(void* self);
+    char mBody[0x20];
+    explicit SphereMapImage(BaseConstructor construct) { construct(this); }
+    virtual void Destroy(int deleteFlag);
+    static void* operator new(size_t size, const char* name) { return EAAllocate(size, name, 0, 0, 0, 0); }
+    static void operator delete(void*, const char*) {}
+    SP::cTerrainMapBase* AsMap() { return (SP::cTerrainMapBase*)this; }
+};
+struct HeightMapImage : SphereMapImage {   // height samples, vtable 0x014904d8
+    HeightMapImage() : SphereMapImage(&FUN_00f8ee90) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92170
+};
+struct NormalMapImage : SphereMapImage {   // packed normals, vtable 0x014904e0
+    NormalMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92140
+};
+struct ColorMapImage : SphereMapImage {   // colours, vtable 0x014904e0
+    ColorMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92140
+};
+struct ControlMapImage : SphereMapImage {   // control weights, vtable 0x0145fd5c
+    ControlMapImage() : SphereMapImage(&FUN_00f8eeb0) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f921a0
+};
+struct JetStreamMapImage : SphereMapImage {   // wind vectors, vtable 0x014904e8
+    JetStreamMapImage() : SphereMapImage(&FUN_00f8eed0) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92280
+};
+struct ScalarMapImage : SphereMapImage {   // one value per texel, vtable 0x014904e0
+    ScalarMapImage() : SphereMapImage(&FUN_00f8ee70) {}
+    virtual void Destroy(int deleteFlag);
+    void Resize(int size);   // 0x00f92250
+};
+
+// Counted reference to the sphere's map set.
+struct TerrainMapSetRef {
+    SP::cTerrainMapSet* mpSet;
+    SP::cTerrainMapSet* operator->() const { return mpSet; }
+    TerrainMapSetRef& operator=(SP::cTerrainMapSet* set)
+    {
+        SP::cTerrainMapSet* const old = mpSet;
+        if (set != old) {
+            if (set)
+                ++set->mRefCount;
+            mpSet = set;
+            if (old) {
+                const int count = old->mRefCount;
+                old->mRefCount = count - 1;
+                if (count - 1 == 0) {
+                    old->mRefCount = 1;
+                    delete old;
+                }
+            }
+        }
+        return *this;
+    }
+};
+struct SphereMapOwner {
+    char mPad00[0x2c];
+    TerrainMapSetRef mMapSet;   // +0x2c
+};
+
 // @ 0x00f97130
 __declspec(noinline) void __fastcall FUN_00f97130(void* self_)
 {
-    char* self = (char*)self_;
-    void* m0 = EAAllocate(0x24, "Terrain/Sphere/HeightMap", 0, 0, 0, 0);
-    if (m0) { FUN_00f8ee90(m0); *(int*)m0 = 0x14904d8; }
-    FUN_00f92170(m0, 0x200);
-    void* m1 = EAAllocate(0x24, "Terrain/Sphere/NormalMap", 0, 0, 0, 0);
-    if (m1) { FUN_00f8ee70(m1); *(int*)m1 = 0x14904e0; }
-    FUN_00f92140(m1, 0x200);
-    void* m2 = EAAllocate(0x24, "Terrain/Sphere/ColorMap", 0, 0, 0, 0);
-    if (m2) { FUN_00f8ee70(m2); *(int*)m2 = 0x14904e0; }
-    FUN_00f92140(m2, 0x100);
-    void* m3 = EAAllocate(0x24, "Terrain/Sphere/ControlMap", 0, 0, 0, 0);
-    if (m3) { FUN_00f8eeb0(m3); *(int*)m3 = 0x145fd5c; }
-    FUN_00f921a0(m3, 0x100);
-    void* m4 = EAAllocate(0x24, "Terrain/Sphere/JetStreamMap", 0, 0, 0, 0);
-    if (m4) { FUN_00f8eed0(m4); *(int*)m4 = 0x14904e8; }
-    FUN_00f92280(m4, 0x40);
-    void* m5 = EAAllocate(0x24, "Terrain/Sphere/PressureMap", 0, 0, 0, 0);
-    if (m5) { FUN_00f8ee70(m5); *(int*)m5 = 0x14904e0; }
-    FUN_00f92250(m5, 0x40);
-    void* m6 = EAAllocate(0x24, "Terrain/Sphere/CloudEmitMap", 0, 0, 0, 0);
-    if (m6) { FUN_00f8ee70(m6); *(int*)m6 = 0x14904e0; }
-    FUN_00f92250(m6, 0x40);
-    void* m7 = EAAllocate(0x24, "Terrain/Sphere/HeightAboveMap", 0, 0, 0, 0);
-    if (m7) { FUN_00f8ee70(m7); *(int*)m7 = 0x14904e0; }
-    FUN_00f92250(m7, 0x100);
-    void* m8 = EAAllocate(0x24, "Terrain/Sphere/WindTempMap", 0, 0, 0, 0);
-    if (m8) { FUN_00f8ee70(m8); *(int*)m8 = 0x14904e0; }
-    FUN_00f92250(m8, 0x100);
-    void* m9 = EAAllocate(0x24, "Terrain/Sphere/FloatTempMap", 0, 0, 0, 0);
-    if (m9) { FUN_00f8ee70(m9); *(int*)m9 = 0x14904e0; }
-    FUN_00f92250(m9, 0x100);
-    void* m10 = EAAllocate(0x24, "Terrain/Sphere/FilteredMap", 0, 0, 0, 0);
-    if (m10) { FUN_00f8ee70(m10); *(int*)m10 = 0x14904e0; }
-    FUN_00f92250(m10, 0x100);
+    SphereMapOwner* const self = (SphereMapOwner*)self_;
 
-    void* set = EAAllocate(0x5c, "Terrain/Sphere/cTerrainMapSet", 0, 0, 0, 0);
-    if (set) set = FUN_00f92a50(set);
-    void* old = *(void**)(self + 0x2c);
-    if (set != old)
-    {
-        if (set)
-            ++*(int*)((char*)set + 4);
-        *(void**)(self + 0x2c) = set;
-        if (old)
-        {
-            int rc = *(int*)((char*)old + 4) - 1;
-            *(int*)((char*)old + 4) = rc;
-            if (rc == 0)
-            {
-                *(int*)((char*)old + 4) = 1;
-                (*(void (__thiscall**)(void*, int))(*(int*)old))(old, 1);
-            }
-        }
-    }
-    void* ms = *(void**)(self + 0x2c);
-    SetSerializer(ms);
-    FUN_00f92be0(ms, 0, m0);
-    FUN_00f92be0(ms, 1, m1);
-    FUN_00f92be0(ms, 2, m2);
-    FUN_00f92be0(ms, 3, m3);
-    FUN_00f92be0(ms, 4, m4);
-    FUN_00f92be0(ms, 5, m5);
-    FUN_00f92be0(ms, 6, m6);
-    FUN_00f92be0(ms, 7, m7);
-    FUN_00f92be0(ms, 8, m8);
-    FUN_00f92be0(ms, 9, m9);
-    FUN_00f92be0(ms, 10, m10);
+    HeightMapImage* const height = new ("Terrain/Sphere/HeightMap") HeightMapImage;
+    height->Resize(0x200);
+    NormalMapImage* const normal = new ("Terrain/Sphere/NormalMap") NormalMapImage;
+    normal->Resize(0x200);
+    ColorMapImage* const color = new ("Terrain/Sphere/ColorMap") ColorMapImage;
+    color->Resize(0x100);
+    ControlMapImage* const control = new ("Terrain/Sphere/ControlMap") ControlMapImage;
+    control->Resize(0x100);
+    JetStreamMapImage* const jetStream = new ("Terrain/Sphere/JetStreamMap") JetStreamMapImage;
+    jetStream->Resize(0x40);
+    ScalarMapImage* const pressure = new ("Terrain/Sphere/PressureMap") ScalarMapImage;
+    pressure->Resize(0x40);
+    ScalarMapImage* const cloudEmit = new ("Terrain/Sphere/CloudEmitMap") ScalarMapImage;
+    cloudEmit->Resize(0x40);
+    ScalarMapImage* const heightAbove = new ("Terrain/Sphere/HeightAboveMap") ScalarMapImage;
+    heightAbove->Resize(0x100);
+    ScalarMapImage* const windTemp = new ("Terrain/Sphere/WindTempMap") ScalarMapImage;
+    windTemp->Resize(0x100);
+    ScalarMapImage* const floatTemp = new ("Terrain/Sphere/FloatTempMap") ScalarMapImage;
+    floatTemp->Resize(0x100);
+    ScalarMapImage* const filtered = new ("Terrain/Sphere/FilteredMap") ScalarMapImage;
+    filtered->Resize(0x100);
+
+    void* const block = EAAllocate(sizeof(SP::cTerrainMapSet), "Terrain/Sphere/cTerrainMapSet", 0, 0, 0, 0);
+    self->mMapSet = new (block) SP::cTerrainMapSet;
+    SetSerializer(self->mMapSet.mpSet);
+    self->mMapSet->RegisterMap((SP::tMapType)0, height->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)1, normal->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)2, control->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)3, color->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)4, jetStream->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)5, pressure->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)6, cloudEmit->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)7, heightAbove->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)8, windTemp->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)9, floatTemp->AsMap());
+    self->mMapSet->RegisterMap((SP::tMapType)10, filtered->AsMap());
 }
 
 // ---- lifted lift2il source for 0x00f974d0 (see match/slices/s00f974d0)
