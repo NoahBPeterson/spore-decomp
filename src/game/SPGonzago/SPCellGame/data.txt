@@ -22,6 +22,7 @@
 016b4494 sHashInitFlags
 015a7c34 gCellAxisY
 015a7c1c kQuarterPi
+015a7c20 kHalfPi
 016b4434 gCellNegAxisY
 016b4440 gCellNegAxisYSet
 015a7c24 gAngleUnit
