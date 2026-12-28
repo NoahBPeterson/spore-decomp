@@ -228,6 +228,24 @@ struct SlotObj
     int32_t  mC;
     EltArray_s0073_4380 mElt;      // +0x10
 };
+
+void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
+void operator delete(void*, const char*, int, unsigned int, const char*, int);
+
+struct StreamOwner {
+    ResObj760* value;
+    explicit StreamOwner(ResObj760* p) : value(p) { RefAddRef(value); }
+    ~StreamOwner() { RefRelease(value); }
+};
+
+struct EltArrayRet : EltArray_s0073_4380 {
+    ~EltArrayRet() { RefRelease(mRC); }
+};
+
+struct OwnedSlot : SlotObj {
+    ~OwnedSlot() { RefRelease(mElt.mRC); }
+};
+
 void  FUN_00733920(void*, void*);
 struct Vec3Vec { int m[5];
     int Emplace(int param_2, int* param_3);
@@ -466,23 +484,6 @@ void FUN_00733f20(void* pm)
         }
     }
 }
-
-void* operator new(unsigned int, const char*, int, unsigned int, const char*, int);
-void operator delete(void*, const char*, int, unsigned int, const char*, int);
-
-struct StreamOwner {
-    ResObj760* value;
-    explicit StreamOwner(ResObj760* p) : value(p) { RefAddRef(value); }
-    ~StreamOwner() { RefRelease(value); }
-};
-
-struct EltArrayRet : EltArray_s0073_4380 {
-    ~EltArrayRet() { RefRelease(mRC); }
-};
-
-struct OwnedSlot : SlotObj {
-    ~OwnedSlot() { RefRelease(mElt.mRC); }
-};
 
 // @ 0x00734380
 void FUN_00734380(int model, int usage, float fac)
