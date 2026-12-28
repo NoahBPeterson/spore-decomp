@@ -349,6 +349,7 @@ public:
   Cell* GetCell(int face, int x, int y);              // @ 0xb90750
   bool CheckCell(int face, int x, int y);
   void MarkSphere(const Vec3* dir, float radius, unsigned int flag);
+  void MarkSpheres(const Vec3* dir, float radius0, float radius1, float radius2);
   void GrowRegion(const int* seed, Region* r);
   float GetHeight(const int* p);
   bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);
@@ -2882,187 +2883,146 @@ bool FUN_00b90d70(const CubeCell_b90d70* cell, int cells, float latitude)
     return true;
 }
 
-struct CellRange { int c0; int bc; int face; };
-struct Model90EA0 { void F(float* param_2, float param_3, float param_4, float param_5); };
-// @ 0x00b90ea0
-void Model90EA0::F(float* param_2, float param_3, float param_4, float param_5)
+} // namespace mig_s00b90480
+__forceinline Cell* cCubeGrid::GetCell(int face, int x, int y) { return (Cell*)((mig_s00b90480::Cell90750_s00b90480*)this)->F(face, x, y); }   // 0x00b90750
+__forceinline bool cCubeGrid::IsCellFree(int idx, int face, int x, int y) { return ((mig_s00b90480::Cell907F0_s00b90480*)this)->F(idx, face, x, y); }   // 0x00b907f0
+__forceinline void cCubeGrid_s00b9_caa0::FUN_00b90ea0(const Vec3_b137d0* pos, float a, float b, float c) { ((cCubeGrid*)this)->MarkSpheres((const Vec3*)pos, a, b, c); }   // 0x00b90ea0
+
+struct ScaledVec3 : Vec3 {
+  ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
+  ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+struct CubeCell { int x, y, face; };
+struct CubeRect { int face, x0, y0, x1, y1; };
+
+// Cube face and cell a direction points at.
+static __forceinline void DirectionToCell(const Vec3& dir, int size, CubeCell& cell)
 {
-    int param_1 = (int)this;
-    float local_b0 = param_2[0];
-    float local_ac = param_2[1];
-    float local_a8 = param_2[2];
-    float fVar9 = (float)sqrt((double)((local_a8 * local_a8 + local_ac * local_ac) + local_b0 * local_b0));
-    if (1.5258789e-05f < fVar9) {
-        fVar9 = 1.0f / fVar9;
-        local_b0 = local_b0 * fVar9;
-        local_ac = local_ac * fVar9;
-        local_a8 = local_a8 * fVar9;
-        float* pfVar5 = &param_4;
-        if (param_4 <= param_3)
-            pfVar5 = &param_3;
-        if (*pfVar5 <= param_5 && param_5 != *pfVar5)
-            pfVar5 = &param_5;
-        float local_b4 = *pfVar5;
-        int iVar6 = *(int*)(param_1 + 0x24);
-        float local_a0 = fabsf(local_b0);
-        float fVar12 = fabsf(local_ac);
-        float local_9c = (fVar9 * param_3) * (fVar9 * param_3);
-        float local_a4 = fabsf(local_a8);
-        float local_94 = (fVar9 * param_4) * (fVar9 * param_4);
-        float local_90 = (fVar9 * param_5) * (fVar9 * param_5);
-        float fVar10 = (float)iVar6 * 0.5f;
-        CellRange rng;
-        if ((local_a4 < local_a0) || (local_a4 < fVar12)) {
-            if (fVar12 < local_a0) {
-                rng.c0 = (int)((local_ac / local_b0 + 1.0f) * fVar10);
-                rng.bc = (int)((local_a8 / local_a0 + 1.0f) * fVar10);
-                rng.face = 2;
-                if (local_b0 < 0.0f)
-                    rng.face = 3;
-            } else {
-                rng.c0 = (int)((local_a8 / local_ac + 1.0f) * fVar10);
-                rng.bc = (int)((local_b0 / fVar12 + 1.0f) * fVar10);
-                if (local_ac < 0.0f)
-                    rng.face = 5;
-                else
-                    rng.face = 4;
-            }
-        } else {
-            rng.c0 = (int)((local_b0 / local_a8 + 1.0f) * fVar10);
-            rng.bc = (int)((local_ac / local_a4 + 1.0f) * fVar10);
-            if (local_a8 < 0.0f)
-                rng.face = 1;
-            else
-                rng.face = 0;
-        }
-        if (rng.c0 == iVar6)
-            rng.c0 = rng.c0 - 1;
-        if (rng.bc == iVar6)
-            rng.bc = rng.bc - 1;
-        float local_8c0 = ((float)iVar6 * fVar9) * local_b4;
-        int iVar6b = SseCeilToInt(local_8c0);
-        int local_7c = param_1;
-        int local_74[28];
-        int local_c4 = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(*(int*)(param_1 + 0x24), (int*)&rng, iVar6b, local_74);
-        if (0 < local_c4) {
-            int* piVar7 = local_74 + 1;
-            do {
-                if (piVar7[1] < piVar7[3]) {
-                    int iVar6c = piVar7[1];
-                    uint uVar2 = (uint)piVar7[-1];
-                    do {
-                        int iVar8 = *piVar7;
-                        if (iVar8 < piVar7[2]) {
-                            do {
-                                int iVar3 = *(int*)(local_7c + 0x24);
-                                uint* puVar1 = (uint*)(*(int*)(local_7c + 0x34) + 4 +
-                                    ((iVar3 * (int)uVar2 + iVar6c) * iVar3 + iVar8) * 0xc);
-                                uint uVar4 = *puVar1;
-                                if ((uVar4 & 7) == 0) {
-                                    float fVar11 = (((float)iVar6c + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
-                                    fVar10 = (((float)iVar8 + 0.5f) * (1.0f / (float)iVar3)) * 2.0f - 1.0f;
-                                    const unsigned char* basis3 = &::g_cubeAxes[((int)uVar2 >> 1) * 4];
-                                    fVar9 = 1.0f / (float)sqrt((double)((fVar10 * fVar10 + fVar11 * fVar11) + 1.0f));
-                                    fVar12 = fVar9;
-                                    if ((uVar2 & 1) != 0)
-                                        fVar12 = -fVar9;
-                                    float local_8c[4];
-                                    local_8c[basis3[0]] = fVar12 * fVar10;
-                                    local_8c[basis3[1]] = fVar9 * fVar11;
-                                    local_8c[basis3[2]] = fVar12;
-                                    fVar9 = ((local_8c[2] - local_a8) * (local_8c[2] - local_a8) +
-                                             (local_8c[1] - local_ac) * (local_8c[1] - local_ac)) +
-                                            (local_8c[0] - local_b0) * (local_8c[0] - local_b0);
-                                    if ((fVar9 <= local_9c) && (0.0f < local_9c))
-                                        *puVar1 = uVar4 | 0x10;
-                                    if ((fVar9 <= local_94) && (0.0f < local_94))
-                                        *puVar1 = *puVar1 | 0x20;
-                                    if ((fVar9 <= local_90) && (0.0f < local_90))
-                                        *puVar1 = *puVar1 | 0x40;
-                                }
-                                iVar8 = iVar8 + 1;
-                            } while (iVar8 < piVar7[2]);
-                        }
-                        iVar6c = iVar6c + 1;
-                    } while (iVar6c < piVar7[3]);
+    const float half = (float)size * 0.5f;
+    const float ax = (float)fabs(dir.x);
+    const float ay = (float)fabs(dir.y);
+    const float az = (float)fabs(dir.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        cell.face = dir.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        cell.face = dir.y >= 0.0f ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        cell.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        cell.face = dir.x >= 0.0f ? 2 : 3;
+    }
+    if (cell.x == size) --cell.x;
+    if (cell.y == size) --cell.y;
+}
+
+// Direction through the middle of a cell.
+static __forceinline void CellToDirection(int face, int x, int y, int size, float* dir)
+{
+    const float scale = 1.0f / (float)size;
+    const float u = ((float)x + 0.5f) * scale * 2.0f - 1.0f;
+    const float v = ((float)y + 0.5f) * scale * 2.0f - 1.0f;
+    const unsigned char* const axes = &g_cubeAxes[(face >> 1) * 4];
+    const float length = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -length : length;
+    dir[axes[0]] = w * u;
+    dir[axes[1]] = length * v;
+    dir[axes[2]] = w;
+}
+
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+// The copy and the order of the sum decide the order retail squares the components in.
+static __forceinline float LengthOfCopy(Vec3 v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return (float)sqrt(square);
+}
+
+// @ 0x00b90ea0
+// Flags every cell within each of the three radii with that radius' own bit.
+void cCubeGrid::MarkSpheres(const Vec3* dir, float radius0, float radius1, float radius2)
+{
+    ScaledVec3 center(*dir);
+    const float length = LengthOfCopy(center);
+    if (!(1.5258789e-05f >= length)) {
+        const float scale = 1.0f / length;
+        center *= scale;
+        const float widest = LargerOf(LargerOf(radius0, radius1), radius2);
+        const float square0 = (scale * radius0) * (scale * radius0);
+        const float square1 = (scale * radius1) * (scale * radius1);
+        const float square2 = (scale * radius2) * (scale * radius2);
+        CubeCell cell;
+        const float cellsPerUnit = (float)mN * scale;
+        DirectionToCell(center, mN, cell);
+        const int range = SseCeilToInt(cellsPerUnit * widest);
+        CubeRect rects[5];
+        const int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, &cell.x, range, rects);
+        for (int i = 0; i < count; ++i) {
+            const CubeRect& rect = rects[i];
+            const int face = rect.face;
+            for (int y = rect.y0; y < rect.y1; ++y) {
+                for (int x = rect.x0; x < rect.x1; ++x) {
+                    const int size = mN;
+                    unsigned int& flags = mCells[(size * face + y) * size + x].flags;
+                    if ((flags & 7) == 0) {
+                        float at[3];
+                        CellToDirection(face, x, y, size, at);
+                        const float dx = at[0] - center.x;
+                        const float dy = at[1] - center.y;
+                        const float dz = at[2] - center.z;
+                        const float d = dz * dz + dy * dy + dx * dx;
+                        if (square0 >= d && square0 > 0.0f) flags |= 0x10;
+                        if (square1 >= d && square1 > 0.0f) flags |= 0x20;
+                        if (square2 >= d && square2 > 0.0f) flags |= 0x40;
+                    }
                 }
-                piVar7 = piVar7 + 5;
-                local_c4 = local_c4 - 1;
-            } while (local_c4 != 0);
+            }
         }
     }
 }
 
-} // namespace mig_s00b90480
-__forceinline Cell* cCubeGrid::GetCell(int face, int x, int y) { return (Cell*)((mig_s00b90480::Cell90750_s00b90480*)this)->F(face, x, y); }   // 0x00b90750
-__forceinline bool cCubeGrid::IsCellFree(int idx, int face, int x, int y) { return ((mig_s00b90480::Cell907F0_s00b90480*)this)->F(idx, face, x, y); }   // 0x00b907f0
-__forceinline void cCubeGrid_s00b9_caa0::FUN_00b90ea0(const Vec3_b137d0* pos, float a, float b, float c) { ((mig_s00b90480::Model90EA0*)this)->F((float*)pos, a, b, c); }   // 0x00b90ea0
-
 // @ 0x00b91320
 void cCubeGrid::MarkSphere(const Vec3* dir, float radius, unsigned int flag)
 {
-  Vec3 v = *dir;
-  float len = (float)sqrt((v.z * v.z + v.y * v.y) + v.x * v.x);
-  if (len > 1.5258789e-05f && radius >= 1.5258789e-05f) {
-    int n = mN;
-    float inv = 1.0f / len;
-    v.x = v.x * inv;
-    float ax = (float)fabs(v.x);
-    v.y = v.y * inv;
-    v.z = v.z * inv;
-    float ay = (float)fabs(v.y);
-    float r2 = (inv * radius) * (inv * radius);
-    float az = (float)fabs(v.z);
-    float half = (float)n * 0.5f;
-    float x = v.x, y = v.y, z = v.z;
-    int seed[3];  // x, y, face
-    if (az < ax || az < ay) {
-      if (ay < ax) {
-        seed[0] = (int)((y / x + 1.0f) * half);
-        seed[1] = (int)((z / ax + 1.0f) * half);
-        seed[2] = (x < 0.0f) ? 3 : 2;
-      } else {
-        seed[0] = (int)((z / y + 1.0f) * half);
-        seed[1] = (int)((x / ay + 1.0f) * half);
-        seed[2] = (y < 0.0f) ? 5 : 4;
-      }
-    } else {
-      seed[0] = (int)((x / z + 1.0f) * half);
-      seed[1] = (int)((y / az + 1.0f) * half);
-      seed[2] = (z < 0.0f) ? 1 : 0;
-    }
-    if (seed[0] == n) seed[0]--;
-    if (seed[1] == n) seed[1]--;
-    float span = ((float)n * inv) * radius;
-    int ispan = _mm_cvtss_si32(_mm_set_ss(span));
-    if ((float)ispan < span) ispan++;
-    struct Rect { int face, a0, b0, a1, b1; } rects[6];
-    int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, (int*)seed, ispan, rects);
-    unsigned int mask = flag | 7;
-    for (int i = 0; i < count; i++) {
-      unsigned int face = rects[i].face;
-      for (int b = rects[i].b0; b < rects[i].b1; b++) {
-        for (int a = rects[i].a0; a < rects[i].a1; a++) {
-          unsigned int* pf = &mCells[(mN * face + b) * mN + a].flags;
-          unsigned int f = *pf;
-          if ((mask & f) == 0) {
-            float fb = (((float)b + 0.5f) * (1.0f / (float)mN)) * 2.0f - 1.0f;
-            float fa = (((float)a + 0.5f) * (1.0f / (float)mN)) * 2.0f - 1.0f;
-            const unsigned char* t = &g_cubeAxes[((int)face >> 1) * 4];
-            float nrm = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
-            float s = nrm;
-            if (face & 1) s = -nrm;
-            float v[3];
-            v[t[0]] = s * fa;
-            v[t[1]] = nrm * fb;
-            v[t[2]] = s;
-            if (((v[2] - z) * (v[2] - z) + (v[1] - y) * (v[1] - y)) + (v[0] - x) * (v[0] - x) <= r2)
-              *pf = f | flag;
-          }
+    ScaledVec3 center(*dir);
+    const float length = LengthOfCopy(center);
+    if (!(1.5258789e-05f >= length) && !(1.5258789e-05f > radius)) {
+        const float scale = 1.0f / length;
+        center *= scale;
+        const float radius2 = (scale * radius) * (scale * radius);
+        CubeCell cell;
+        const float cellsPerUnit = (float)mN * scale;
+        DirectionToCell(center, mN, cell);
+        const int range = SseCeilToInt(cellsPerUnit * radius);
+        CubeRect rects[5];
+        const int count = ((int (__cdecl*)(int, int*, int, void*))&::FUN_00685450)(mN, &cell.x, range, rects);
+        const unsigned int mask = flag | 7;
+        for (int i = 0; i < count; ++i) {
+            const CubeRect& rect = rects[i];
+            const int face = rect.face;
+            for (int y = rect.y0; y < rect.y1; ++y) {
+                for (int x = rect.x0; x < rect.x1; ++x) {
+                    const int size = mN;
+                    unsigned int& flags = mCells[(size * face + y) * size + x].flags;
+                    if ((flags & mask) == 0) {
+                        float at[3];
+                        CellToDirection(face, x, y, size, at);
+                        const float dx = at[0] - center.x;
+                        const float dy = at[1] - center.y;
+                        const float dz = at[2] - center.z;
+                        if (radius2 >= dz * dz + dy * dy + dx * dx)
+                            flags |= flag;
+                    }
+                }
+            }
         }
-      }
     }
-  }
 }
 
 // @ 0x00b91750
@@ -3202,11 +3162,6 @@ void cCubeGrid::GrowRegion(const int* seed, Region* r)
 }
 
 // The vector scale retail inlines here: operator* copies its operand and multiplies the copy in place.
-struct ScaledVec3 : Vec3 {
-  ScaledVec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
-  ScaledVec3(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
-  ScaledVec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-};
 static inline ScaledVec3 operator*(const Vec3& v, float s) { return ScaledVec3(v) *= s; }
 
 // @ 0x00b920b0
@@ -7542,7 +7497,7 @@ __declspec(noinline) void FUN_00b9aa10(const void* context, u32* ids, u32 count,
                 }
                 SseRoundToInt(::mig_s00b90480::FUN_00b906a0(a->mfSpacing[0], a->mfSpacing[1]));
                 ((void (__cdecl*)(Vector3_s00b9aa10*, Archetype*, u32, u32, u32))&::FUN_00b93f40)(&pos, a, id, seed, extra);
-                ((::mig_s00b90480::Model90EA0*)&::gPlanetGrid)->F((float*)&pos, a->mfAdjust[0], a->mfAdjust[1], a->mfAdjust[2]);
+                ::gPlanetGrid.MarkSpheres((const ::Vec3*)&pos, a->mfAdjust[0], a->mfAdjust[1], a->mfAdjust[2]);
                 int defCount = 0;
                 u32* defs = 0;
                 if (GetPropertyAsUint32Array(a->GetProps(), 0xdb9bfc2c, &defCount, &defs) && defCount > 0)
@@ -7698,7 +7653,7 @@ public:
 };
 class cSpotGrid {
 public:
-    __forceinline void AdjustPosition(Vector3_s00b9b090& pos, float a, float b, float c) { ((::mig_s00b90480::Model90EA0*)this)->F((float*)&pos, a, b, c); }   // 0x00b90ea0
+    __forceinline void AdjustPosition(Vector3_s00b9b090& pos, float a, float b, float c) { ((::cCubeGrid*)this)->MarkSpheres((const ::Vec3*)&pos, a, b, c); }   // 0x00b90ea0
 };
 
 __forceinline IPropManager* PropertyManager() { return ((IPropManager* (__cdecl*)())&::SP::PropertyManager)(); }   // 0x0067de30
