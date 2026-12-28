@@ -14,10 +14,10 @@ scratch _BuildMeshRenderware t2464 edx
 scratch _BuildMeshRenderware t771 ecx
 order _BuildMeshRenderware 8 13 < 11
 order _BuildMeshRenderware 41 6 < 1
-corder _BuildMeshRenderware tv2522 < tv1261 < tv2054 < _j$24669 < $T28422 < _b32$24785 < tv855 < _i$24657 < _textureIds$ < _materialIds$
-csplit _BuildMeshRenderware $T28422
-cjoin _BuildMeshRenderware $T28425 tv1261
-cjoin _BuildMeshRenderware $T28426 tv1261
+corder _BuildMeshRenderware tv2522 < tv1261 < tv2054 < _j$24661 < $T28547 < _b32$24777 < tv855 < _i$24649 < _textureIds$ < _materialIds$
+csplit _BuildMeshRenderware $T28547
+cjoin _BuildMeshRenderware $T28550 tv1261
+cjoin _BuildMeshRenderware $T28551 tv1261
 spill _BuildMeshRenderware src
 scratch _BuildMeshRenderware t2446 ecx
 swap _BuildMeshRenderware 581

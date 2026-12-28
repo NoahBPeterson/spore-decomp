@@ -342,8 +342,6 @@ typedef void* (__cdecl *SAProc)(void*, int, int);
 #define sub_ac8fa0(p, k, d) ((SAProc)&FUN_00ac8fa0)((p), (k), (d))
 void  __cdecl   sub_c6f770(int a, int b, int c);
 extern "C" void __cdecl FUN_00f20620(SpatialObj*, SpatialObj*, float, float) throw(...);  // 0x00f20620
-typedef void (__cdecl *F20620Proc)(int*, int*, void*, float);
-#define sub_f20620(a, b, c, d) ((F20620Proc)&FUN_00f20620)((a), (b), (c), (d))
 bool __cdecl FUN_00f20350(IVObj*, float, void (*)(UIEntry*));  // 0x00f20350
 typedef void* (__cdecl *F20350Proc)(void*);
 #define sub_f20350(p) ((F20350Proc)&FUN_00f20350)((p))
@@ -644,7 +642,13 @@ void FUN_00f21d30(Vec3_f21d* pos, Quat_f21d* orient, float scale, unsigned int s
 // function, so the relocation uses its real decorated name with identical ABI.
 typedef rw::math::fpu::Vector3Template<float, 0> PropertyVector3;
 void __cdecl FUN_00f22630(Owner*, unsigned int);
-void __cdecl FUN_00f21080(V0c*, void**, void*, float, float);
+// A list of objects, as the callers' vectors hold it.
+struct SpatialObjSpan
+{
+    SpatialObj** mpBegin;
+    SpatialObj** mpEnd;
+};
+void __cdecl FUN_00f21080(SpatialObj*, const SpatialObjSpan*, float, float, float);
 void __cdecl FUN_00f20a60(float*, float*);
 PropertyVector3 __cdecl FUN_00f20be0(V24*, int, PropertyVector3);
 struct Noun;
@@ -1577,59 +1581,76 @@ void __cdecl FUN_00f205d0(UIEntry* e)
     ((CCB_s00c0_ce80*)q)->d0c0(7, false);
 }
 
-// @ 0x00f20620
-extern "C" void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float param3, float param4) throw(...)
+// The vector helpers of 0x00f20620.
+static __forceinline float EffectLengthRef(const rw::math::fpu::Vector3Template<float, 0>& v)
 {
-    float dir[3];
-
-    if (target) {
-        float* p = target->GetPosition();
-        float inv = 1.0f / sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + g_13ec4b8);
-        dir[0] = p[0] * inv;
-        dir[1] = p[1] * inv;
-        dir[2] = p[2] * inv;
+    const float x = v.x;
+    return sqrtf(v.y * v.y + (v.z * v.z + x * x) + g_13ec4b8);
+}
+static __forceinline float EffectLength(cSPVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8); }
+static __forceinline cSPVector3 EffectSum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 EffectDifference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void ScaleInPlace(cSPVector3& v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+static __forceinline cSPVector3 ScaledCopy(cSPVector3 v, float scale)
+{
+    ScaleInPlace(v, scale);
+    return v;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cSPVector3 ScaledRef(const cSPVector3& v, float scale)
+{
+    cSPVector3 result(v);
+    ScaleInPlace(result, scale);
+    return result;
+}
+static __forceinline cSPVector3 UnitFromCenter(const cSPVector3& position)
+{
+    const float inverse = 1.0f / EffectLengthRef(position);
+    cSPVector3 result(position);
+    ScaleInPlace(result, inverse);
+    return result;
+}
+static __forceinline cSPVector3 BoxCenter(const cSPBoundingBox& box) { return Scaled(EffectSum(box.mMax, box.mMin), 0.5f); }
+static __forceinline bool IgnoresImpulse(SpatialObj* object)
+{
+    if (object) {
+        C_s00c0_bd70* creature = (C_s00c0_bd70*)object->Cast(0xce9f6639);
+        if (creature)
+            return creature->Flag388();
     }
+    return false;
+}
 
+// @ 0x00f20620
+// Applies an effect to `target`: pushes it away from `parent` (or from the planet's centre) and posts the event.
+extern "C" void __cdecl FUN_00f20620(SpatialObj* parent, SpatialObj* target, float strength, float scale) throw(...)
+{
+    cSPVector3 direction;
+    if (target)
+        direction = UnitFromCenter(*(const cSPVector3*)target->GetPosition());
     if (parent) {
-        SpatialObj* q = (SpatialObj*)parent->GetInterface(0x1186577);
-        if (q && target) {
-            BoundingBox b1, b2;
-            BoundingBox* pb1 = q->GetBounds(&b1);
-            float c1x = (pb1->mnX + pb1->mxX) * kCtlHalf;
-            float c1y = (pb1->mnY + pb1->mxY) * kCtlHalf;
-            float c1z = (pb1->mnZ + pb1->mxZ) * kCtlHalf;
-            BoundingBox* pb2 = target->GetBounds(&b2);
-            float dx = (pb2->mnX + pb2->mxX) * kCtlHalf - c1x;
-            float dy = (pb2->mnY + pb2->mxY) * kCtlHalf - c1y;
-            float dz = (pb2->mnZ + pb2->mxZ) * kCtlHalf - c1z;
-            float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-            dir[0] = dx * inv;
-            dir[1] = dy * inv;
-            dir[2] = dz * inv;
+        SpatialObj* source = (SpatialObj*)parent->GetInterface(0x1186577);
+        if (source && target) {
+            BoundingBox sourceBox, targetBox;
+            const cSPVector3 from(BoxCenter(*(const cSPBoundingBox*)source->GetBounds(&sourceBox)));
+            const cSPVector3 delta(EffectDifference(BoxCenter(*(const cSPBoundingBox*)target->GetBounds(&targetBox)), from));
+            direction = ScaledCopy(delta, 1.0f / EffectLength(delta));
         }
     }
 
-    char flag = 0;
+    const bool ignoresImpulse = IgnoresImpulse(target);
     if (target) {
-        Comp* c = (Comp*)target->Cast(0xce9f6639);
-        if (c)
-            flag = ((C_s00c0_bd70*)c)->Flag388() ? 1 : 0;
-    }
-
-    if (target) {
-        if (!flag) {
-            float s = sqrtf(param3);
-            float v[3];
-            v[0] = dir[0] * s * param4;
-            v[1] = dir[1] * s * param4;
-            v[2] = dir[2] * s * param4;
-            FUN_00b3d310()->ApplyImpulse((SP::cSpatialObject *)target, (const cSPVector3 &)v, 0);
-        }
-        PostTarget* pt = (PostTarget*)target->Cast(0x13f94d4);
-        if (pt) {
-            void* src = parent ? parent->GetInterface(0x13f94d4) : 0;
-            pt->PostAt(param3, 0, 0, dir, src);
-            ChildCfg* child = (ChildCfg*)target->FindChild(0x116dd1b);
+        if (!ignoresImpulse)
+            FUN_00b3d310()->ApplyImpulse((SP::cSpatialObject*)target, ScaledRef(ScaledRef(direction, sqrtf(strength)), scale), 0);
+        PostTarget* receiver = (PostTarget*)target->Cast(0x13f94d4);
+        if (receiver) {
+            receiver->PostAt(strength, 0, 0, &direction, parent ? parent->GetInterface(0x13f94d4) : 0);
+            ChildCfg* child = (ChildCfg*)receiver->FindChild(0x116dd1b);
             if (child) {
                 child->f77 = 0;
                 child->f1F0 = 3;
@@ -1982,29 +2003,46 @@ void __cdecl FUN_00f21040()
     g_pSimCtor = 0;
 }
 
-// @ 0x00f21080
-void __cdecl FUN_00f21080(V0c* self, void** vec, void* arg3, float r, float scale)
+static __forceinline float DistanceBetween(const float* a, const float* b)
 {
-    void* v = 0;
-    if (self) v = self->q(0x01186577);
-    int n = (int)(*(void***)((char*)vec + 4) - *(void***)vec);
-    int i = 0;
-    if (n <= 0) return;
-    do {
-        int e = ((int*)*vec)[i];
-        float t = 0.0f;
-        if (v) {
-            float* a = (float*)((V2cP*)v)->q();
-            float* b = (float*)((V2cP*)e)->q();
-            float d = sqrtf((b[2]-a[2])*(b[2]-a[2]) + (b[1]-a[1])*(b[1]-a[1]) + (b[0]-a[0])*(b[0]-a[0])) / r;
-            d = SseClamp01(d);
-            d = SseClamp01(d);
-            d = (d - 1.0f) * -1.0f;
-            t = (1.0f - (((3.0f - d * 2.0f) * d) * d) * 1.0f) * scale;
+    const float x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2];
+    return sqrtf(x * x + y * y + z * z);
+}
+// Clamps to the range between two bounds given in either order.
+static __forceinline float ClampBetween(const float& x, const float& a, const float& b)
+{
+    if (a < b)
+        return SseClamp(x, a, b);
+    return SseClamp(x, b, a);
+}
+static __forceinline float SmoothCurve(float t) { return (3.0f - t * 2.0f) * t * t; }
+// Runs smoothly from `from` to `to` while x does.
+static __forceinline float SmoothBetween(float x, float from, float to)
+{
+    const float t = (ClampBetween(x, from, to) - from) / (to - from);
+    return from + SmoothCurve(t) * (to - from);
+}
+// @ 0x00f21080
+// Applies an effect of `source` to every object in the list; `scale` falls off smoothly to zero at `radius`.
+void __cdecl FUN_00f21080(SpatialObj* source, const SpatialObjSpan* objects, float strength, float radius, float scale)
+{
+    SpatialObj* origin;
+    if (source)
+        origin = (SpatialObj*)source->GetInterface(0x01186577);
+    else
+        origin = 0;
+    const int count = (int)(objects->mpEnd - objects->mpBegin);
+    for (int i = 0; i < count; i++) {
+        SpatialObj* target = objects->mpBegin[i];
+        float amount = 0.0f;
+        if (origin) {
+            const float* from = origin->GetPosition();
+            const float* to = target->GetPosition();
+            const float distance = SseClamp(DistanceBetween(from, to) / radius, 0.0f, 1.0f);
+            amount = SmoothBetween(distance, 1.0f, 0.0f) * scale;
         }
-        sub_f20620((int*)self, (int*)e, arg3, t);
-        i++;
-    } while (i < n);
+        FUN_00f20620(source, target, strength, amount);
+    }
 }
 
 void __cdecl FUN_00f20940(UIEntry*);      // 0x00f20940

@@ -10788,161 +10788,290 @@ void* FUN_00494270(void* a, void* b)
     return a;
 }
 
+// Views of the block, its model and the vector types as this function uses them.
+namespace SP { namespace BlockBehavior {
+struct Vec3Base {
+    float x, y, z;
+    Vec3Base() {}
+    Vec3Base(const Vec3Base& o);                                     // 0x004098a0
+    float LengthSquared() const { return x * x + y * y + z * z; }
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct EditVec3 : Vec3Base {
+    EditVec3() {}
+    EditVec3(const EditVec3& o) : Vec3Base(o) {}
+    EditVec3& operator=(const Vec3Base& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    EditVec3(const Vec3Base& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Mat3Base {
+    Vec3Base mRow[3];
+    Mat3Base() {}
+    Mat3Base(const Mat3Base& o);                                     // 0x0041cb40
+    Vec3Base& operator[](int i) { return mRow[i]; }
+};
+struct EditMat3 : Mat3Base {
+    EditMat3(const EditMat3& o) : Mat3Base(o) {}
+    EditVec3& Row(int i) { return static_cast<EditVec3&>(mRow[i]); }
+};
+struct EditBox {
+    EditVec3 mMin;
+    EditVec3 mMax;
+};
+
+Vec3Base operator+(const Vec3Base& a, const Vec3Base& b);          // 0x0041dc10
+Vec3Base operator-(const Vec3Base& a, const Vec3Base& b);          // 0x0041db10
+Vec3Base operator*(const Vec3Base& a, const float& s);               // 0x0041dca0
+Vec3Base& operator*=(Vec3Base& a, const float& s);                   // 0x0041dba0
+Vec3Base& operator+=(Vec3Base& a, const Vec3Base& b);              // 0x0041ddb0
+Vec3Base operator*(const Vec3Base& v, const Mat3Base& m);          // 0x0041daf0
+Vec3Base Cross(const Vec3Base& a, const Vec3Base& b);              // 0x00454c00
+float Dot(const Vec3Base& a, const Vec3Base& b);                      // 0x00455cc0
+struct Vec3Copy : Vec3Base {
+    Vec3Copy(const Vec3Base&);                                      // 0x004098a0
+};
+float Length(const Vec3Copy& v);                                   // 0x0040ae50
+inline float Abs(float v) { return (float)fabs(v); }
+EditVec3 Normalize(const EditVec3& v);                                // 0x00436ce0
+
+template <class T> class BlockRef { public:
+    T* mpObject;
+    BlockRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~BlockRef() { if (mpObject) mpObject->Release(); }
+};
+
+struct BlockAllocator { BlockAllocator() {} };
+
+struct BlockFlags {
+    uint32_t mWord[2];
+    bool test(uint32_t i) const {
+        if (i < 60) {
+            const uint32_t word = mWord[i / 32];
+            return (word & (1u << (i % 32))) != 0;
+        }
+        return false;
+    }
+};
+
+class BehaviorBlock;
+
+struct SnapAxis {
+    EditVec3 mNormal;
+    EditVec3 mOrigin;
+    void* mTriangleInfo;
+    bool mLockToAxis;
+    ~SnapAxis();                                              // 0x004ae250
+};
+
+struct IgnoredBlocks {   // eastl::vector<EA::AutoRefCount<cSPEditorBlock>, sp_vector_allocator>
+    BlockRef<BehaviorBlock>* mpBegin;
+    BlockRef<BehaviorBlock>* mpEnd;
+    BlockRef<BehaviorBlock>* mpCapacity;
+    uint32_t mAllocator[2];
+    IgnoredBlocks(const BlockAllocator& a = BlockAllocator());  // 0x00540470
+    ~IgnoredBlocks();                                                      // 0x00453eb0
+    void push_back(const BlockRef<BehaviorBlock>& v);           // 0x004541f0
+};
+
+class BehaviorBlock {
+public:
+    virtual void v00();
+    virtual int AddRef();                                                // +0x04
+    virtual int Release();                                               // +0x08
+
+    uint32_t pad04[9];
+    cSPEditorModel* mEditorModel;            // +0x28
+    uint32_t pad2c[13];
+    EditMat3 mOrientation;                 // +0x60
+    uint32_t pad84[9];
+    EditMat3 mBaseOrientation;             // +0xa8
+    uint32_t padcc[33];
+    int mSnapType;                           // +0x150
+    uint32_t pad154[122];
+    BehaviorBlock* mSymmetricBlock;         // +0x33c (AutoRefCount)
+    uint32_t pad340[68];
+    float mSnapHeightOffset;                 // +0x450
+    uint32_t pad454[605];
+    BlockFlags mFlags;                  // +0xdc8
+
+    cSPEditorModel* GetEditorModel() { return mEditorModel; }
+    BehaviorBlock* GetSymmetricBlock() { return mSymmetricBlock; }
+
+    float GetSnapHeightOffset() { return mSnapHeightOffset; }
+    int GetSnapType();                                                   // 0x0044e7e0
+    int GetSymmetryIndex();                                              // 0x0044f220
+    SnapAxis GetSnapAxis(int index);                          // 0x0044d8f0
+    EditBox GetBBox(int type, bool a, bool b);                    // 0x0044ae00
+    bool IsPinnedOrLocked(bool b);                                       // 0x0043bbc0
+    bool IsSymmetryLocked();                                             // 0x00435c80
+};
+
+EditVec3 normalized_safe(const EditVec3& v);                          // 0x00449c20
+bool IsNAN(const EditVec3& v);                                          // 0x00481f00
+
+EditMat3 GetSnapOrientation(BehaviorBlock* symmetricBlock, EditVec3 dir);           // 0x0049b460
+EditMat3 RotateOrientation(EditMat3 m, EditVec3 from, EditVec3 to);              // 0x004906e0
+EditMat3 GetSymmetricOrientation(BehaviorBlock* block, EditMat3 m);                // 0x00493ce0
+BehaviorBlock* PickBlocks(IgnoredBlocks& ignore, EditVec3 start, EditVec3 dir,
+                           EditVec3& hitPos, EditVec3& hitNormal, int* pIndex,
+                           bool& bHit, int* pLevel);                                     // 0x004a4840
+}}
+
 // @ 0x004942b0
 namespace SP { namespace EditorUtils {
-bool GetRotationAndPositionBasedOnBehavior(EditorPart* block, cSPVector3_s0049_42b0& pos, cSPMatrix3_s0049_42b0& orient, cSPVector3_s0049_42b0 dir, bool bAlignToParent, bool bSnapToSymmetry)
+using namespace BlockBehavior;
+bool GetRotationAndPositionBasedOnBehavior(BehaviorBlock* block, EditVec3& pos,
+                                           EditMat3& orient, EditVec3 dir,
+                                           bool bAlignToParent, bool bSnapToSymmetry)
 {
-    bool result = false;
-    cSPMatrix3_s0049_42b0 startOrient(orient);
+    bool changed = false;
+    EditMat3 saved(orient);
     bool bSymmetry = block->GetEditorModel()->UsingSymmetry();
     if (!bSymmetry)
         bAlignToParent = false;
     bool bSymmetricSnaps = block->GetSymmetricBlock() && block->GetSymmetricBlock()->mFlags.test(0x37);
     bSnapToSymmetry = bSnapToSymmetry && bSymmetricSnaps;
-    bool bAlignUp = (block->mFlags.test(0x11) && !bSnapToSymmetry) ||
+    bool upright = (block->mFlags.test(0x11) && !bSnapToSymmetry) ||
                     (block->mFlags.test(0x32) && bSnapToSymmetry);
 
     // Snap onto the symmetric block's snap axis.
     if (block->GetSymmetricBlock() && bSnapToSymmetry && block->GetSnapType() != -1) {
         orient = GetSnapOrientation(block->GetSymmetricBlock(), dir);
         if (block->GetSnapType() != -2) {
-            EditorPart* sym = block->GetSymmetricBlock();
-            cSPEditorSnapVector_s0049_42b0 axis = sym->GetSnapAxis(block->GetSnapType());
-            cSPVector3_s0049_42b0 normal;
-            normal = axis.mNormal * block->GetSymmetricBlock()->mOrientation;
-            EditorPart* sym2 = block->GetSymmetricBlock();
-            orient = RotateOrientation(orient, normal, sym2->mOrientation[2]);
+            SnapAxis axis = block->GetSymmetricBlock()->GetSnapAxis(block->GetSnapType());
+            EditVec3 snapNormal(axis.mNormal * block->GetSymmetricBlock()->mOrientation);
+            orient = RotateOrientation(orient, snapNormal, block->GetSymmetricBlock()->mOrientation.Row(2));
         }
-        result = true;
+        changed = true;
     }
 
     // Keep the block upright (Z up) with its forward axis horizontal.
-    if (block->GetSymmetricBlock() && bAlignUp) {
-        if ((bSymmetry && ViewAs449< SP::cSPEditorBlock >(block)->GetSymmetrySign() == 0) || bAlignToParent) {
+    if (block->GetSymmetricBlock() && upright) {
+        if ((bSymmetry && block->GetSymmetryIndex() == 0) || bAlignToParent) {
+            if (0) {}   // a disabled check; it emits nothing but advances the compiler's register choice
             orient = GetSymmetricOrientation(block, orient);
-            result = true;
+            changed = true;
         } else {
-            cSPVector3_s0049_42b0 forward;
-            forward = orient[1];
-            cSPVector3_s0049_42b0 right;
-            right = orient[0];
+            EditVec3 forward(orient[1]);
+            EditVec3 right(orient[0]);
             forward[2] = 0.0f;
             forward = normalized_safe(forward);
-            cSPVector3_s0049_42b0 up = normalized_safe(Cross(right, forward));
-            if (up.x * up.x + up.y * up.y + up.z * up.z < 0.9f || IsNAN(up)) {
-                cSPMatrix3_s0049_42b0 base(block->mBaseOrientation);
-                up = g_ZAxis;
+            ScratchSlots<5>();
+            EditVec3 up = normalized_safe(Cross(right, forward));
+            ScratchSlots<5>();
+            if (up.LengthSquared() < 0.9f || IsNAN(up)) {
+                ScratchSlots<3>();
+                EditMat3 base(block->mBaseOrientation);
+                up = (const EditVec3&)kZAxis;
                 forward = normalized_safe(Cross(up, right));
+                ScratchSlots<5>();
             }
             orient[0] = right;
             orient[1] = forward;
             orient[2] = up;
         }
-        result = true;
+        changed = true;
     }
 
     // Keep the block's right axis on the symmetry axis.
     if (block->mFlags.test(0x13) && block->GetSymmetricBlock()) {
-        if ((bSymmetry && ViewAs449< SP::cSPEditorBlock >(block)->GetSymmetrySign() == 0) || bAlignToParent) {
+        if ((bSymmetry && block->GetSymmetryIndex() == 0) || bAlignToParent) {
+            if (0) {}   // a disabled check; it emits nothing but advances the compiler's register choice
             orient = GetSymmetricOrientation(block, orient);
         } else {
-            cSPVector3_s0049_42b0 forward;
-            forward = orient[1];
-            cSPVector3_s0049_42b0 right(g_SymmetryAxis);
-            if (ViewAs449< SP::cSPEditorBlock >(block)->GetSymmetrySign() == -1) {
-                float flip = -1.0f;
-                right *= flip;
+            EditVec3 forward(orient[1]);
+            EditVec3 xAxis((const EditVec3&)g_SymmetryAxis);
+            if (block->GetSymmetryIndex() == -1) {
+                xAxis *= -1.0f;
             }
             forward[1] = 0.0f;
             forward = Normalize(forward);
-            if (bAlignToParent && (float)fabs(forward[2]) > 0.0f) {
+            ScratchSlots<5>();
+            if (bAlignToParent && Abs(forward[2]) > 0.0f) {
                 forward[0] = 0.0f;
                 forward = Normalize(forward);
+                ScratchSlots<5>();
             }
-            cSPVector3_s0049_42b0 up = normalized_safe(Cross(right, forward));
-            if (up.x * up.x + up.y * up.y + up.z * up.z < 0.9f || IsNAN(up)) {
-                up = g_ZAxis;
-                forward = normalized_safe(Cross(up, right));
+            EditVec3 up = normalized_safe(Cross(xAxis, forward));
+            ScratchSlots<5>();
+            if (up.LengthSquared() < 0.9f || IsNAN(up)) {
+                ScratchSlots<3>();
+                up = (const EditVec3&)kZAxis;
+                forward = normalized_safe(Cross(up, xAxis));
+                ScratchSlots<5>();
             }
-            orient[0] = right;
+            orient[0] = xAxis;
             orient[1] = forward;
             orient[2] = up;
         }
-        result = true;
+        changed = true;
     }
 
     // Drop the block down onto whatever lies below it along its forward axis.
     if (block->mFlags.test(0x12) && block->GetSymmetricBlock() &&
         !block->IsPinnedOrLocked(false) && !bSnapToSymmetry) {
-        cSPMatrix3_s0049_42b0 m(startOrient);
-        cSPVector3_s0049_42b0 forward;
-        forward = m[1];
+        EditMat3 basis(saved);
+        EditVec3 forward(basis.mRow[1]);
         forward[2] = 0.0f;
         forward = normalized_safe(forward);
-        if (forward.x * forward.x + forward.y * forward.y + forward.z * forward.z < 0.9f || IsNAN(forward)) {
-            m = block->mBaseOrientation;
-            forward = m[1];
+        ScratchSlots<5>();
+        if (forward.LengthSquared() < 0.9f || IsNAN(forward)) {
+            ScratchSlots<3>();
+            basis = block->mBaseOrientation;
+            forward = basis.mRow[1];
             forward[2] = 0.0f;
             forward = normalized_safe(forward);
+            ScratchSlots<5>();
         }
-        if (forward.x * forward.x + forward.y * forward.y + forward.z * forward.z > 0.9f) {
-            cSPBoundingBox_s0049_42b0 bbox = block->GetBBox(1, false, false);
-            cSPVector3_s0049_42b0 corners[8];
-            bbox.GetCorners(corners);
-            cSPVector3_s0049_42b0 center;
-            center = (corners[0] * 0.5f + corners[1] * 0.5f) * orient + pos;
-            if (0.1f > center[2])
-                center[2] = 0.1f;
+        if (forward.LengthSquared() > 0.9f) {
+            EditBox bbox = block->GetBBox(1, false, false);
+            EditVec3 corners[8];
+            reinterpret_cast<const cSPBoundingBox&>(bbox).GetCorners(reinterpret_cast<cSPVector3*>(corners));
+            ScratchSlots<31>();
+            EditVec3 bottomPoint((corners[0] * 0.5f + corners[1] * 0.5f) * orient + pos);
+            if (0.1f > bottomPoint[2])
+                bottomPoint[2] = 0.1f;
             if (block->GetSymmetricBlock()) {
-                cSPBoundingBox_s0049_42b0 symBox = block->GetSymmetricBlock()->GetBBox(0, false, false);
-                if (symBox.mMax[2] + 0.1f > center[2])
-                    center[2] = symBox.mMax[2] + 0.1f;
+                EditBox symBox = block->GetSymmetricBlock()->GetBBox(0, false, false);
+                if (symBox.mMin[2] + 0.1f > bottomPoint[2])
+                    bottomPoint[2] = symBox.mMin[2] + 0.1f;
             }
 
-            BlockVector ignore;
-            {
-                EA::AutoRefCount_s0049_42b0<EditorPart> sym(block->GetSymmetricBlock());
-                ignore.push_back(sym);
-            }
-            int level = 4;
-            cSPVector3_s0049_42b0 hitPos;
-            cSPVector3_s0049_42b0 hitNormal;
+            IgnoredBlocks ignored;
+            ignored.push_back(BlockRef<BehaviorBlock>(block->GetSymmetricBlock()));
+            ScratchSlots<2>();
+            int pickLevel = 4;
+            EditVec3 hitPos;
+            EditVec3 hitNormal;
             int hitIndex;
-            bool bHit;
-            EditorPart* hitBlock = PickBlocks(ignore, center - forward * 20.0f, forward,
-                                                  hitPos, hitNormal, &hitIndex, bHit, &level);
+            bool didHit;
+            BehaviorBlock* hitBlock = PickBlocks(ignored, bottomPoint - forward * 20.0f, forward,
+                                                  hitPos, hitNormal, &hitIndex, didHit, &pickLevel);
             if (hitBlock) {
-                cSPVector3_s0049_42b0 up;
-                up = orient[1];
-                float offset = block->mSnapHeightOffset;
-                cSPVector3_s0049_42b0 target;
-                target = hitPos - up * offset;
-                cSPVector3_s0049_42b0 diff = target - center;
-                cSPVector3_s0049_42b0 toTarget(diff);
-                float along = Dot(toTarget, up);
-                if (along < 0.0f) {
-                    cSPVector3_s0049_42b0 diff2 = target - center;
-                    cSPVector3_s0049_42b0 delta(diff2);
-                    float dist = -Length(delta);
+                EditVec3 up(orient.mRow[1]);
+                EditVec3 target(hitPos - up * block->GetSnapHeightOffset());
+                Vec3Copy v(target - bottomPoint);
+                float dot = Dot(v, up);
+                if (dot < 0.0f) {
+                    float dist = -Length(target - bottomPoint);
                     pos += up * dist;
-                    result = true;
+                    changed = true;
                 }
             }
         }
     }
 
     if (bSymmetry && !block->IsSymmetryLocked() &&
-        (ViewAs449< SP::cSPEditorBlock >(block)->GetSymmetrySign() == 0 || bAlignToParent) && !result &&
+        (block->GetSymmetryIndex() == 0 || bAlignToParent) && !changed &&
         block->mFlags.test(0) && block->GetSymmetricBlock()) {
         orient = GetSymmetricOrientation(block, orient);
-        result = true;
+        changed = true;
     }
 
     if (!block->mFlags.test(0) && block->GetSymmetricBlock()) {
         orient = block->mBaseOrientation;
-        result = true;
+        changed = true;
     }
-    return result;
+    return changed;
 }
 }}  // namespace SP::EditorUtils
 

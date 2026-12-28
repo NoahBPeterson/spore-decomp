@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00b60000.cpp  ?MergeHits@@YAXPAUC103@@00PAM@Z  00b659f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?Read@cGonzagoTimer@SP@@QAE_NAAVcIObjectDatabaseIStream@2@@Z  00b63930  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FSet@WndObj@@QAEXHD@Z  00b639b0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FGet@WndObj@@QAEXHPAE@Z  00b639f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

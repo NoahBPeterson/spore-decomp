@@ -2036,7 +2036,7 @@ extern "C" int __fastcall FUN_00e0ea40(char* self, int edx_unused, int a4);
 
 // 0x00e0cea0: GetHorizonPoint
 typedef rw::math::fpu::Matrix33Template<float, 0> Mat33;
-void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w);   // 0x00e0b2c0
+cSPVector3 GetZoomedMiniMapDirection(void* source, const Vector2& uv, const cSPVector3& center, float zoom);   // 0x00e0b2c0
 extern "C" Mat33 Matrix33FromAxisAngle(const cSPVector3& axis, float angle) throw(...);   // 0x00453b20
 
 // 0x00e0d100: DrawIcon helpers and globals
@@ -2313,18 +2313,24 @@ bool __fastcall FUN_00e0b290(cPaletteGrid2* ecx_this, void* edx, void* arg)
     return true;
 }
 
+struct cMapUV { float x, y; cMapUV(float fx, float fy) : x(fx), y(fy) {} };
+#pragma intrinsic(atan2, sqrt, sin, cos)
+static __forceinline float DirectionElevation(const cSPVector3& v) { return atan2f(v[2], sqrtf(v[0] * v[0] + v[1] * v[1])); }
+static __forceinline float DirectionAzimuth(cSPVector3 v) { return g_15a4bfc - atan2f(v.y, v.x); }
+
 // @ 0x00e0b2c0
-void __cdecl FUN_00e0b2c0(float* out, u32 unused, float* a, float* b, float w)
+// The direction shown at `uv` on the map zoomed around `center`, the inverse of GetZoomedMiniMapUVFromPos2.
+cSPVector3 GetZoomedMiniMapDirection(void*, const Vector2& uv, const cSPVector3& center, float zoom)
 {
-    double f2 = atan2((double)b[2], sqrt((double)b[1] * (double)b[1] + (double)b[0] * (double)b[0]));
-    double f4 = (f2 - 0.5 * (double)w) + (1.0 - (double)a[1]) * (double)w;
-    double cc = cos(f4);
-    double f3 = atan2((double)b[1], (double)b[0]);
-    double f5 = (double)(1.0f - a[0]) * (double)w;
-    f3 = (f5 + f5) + (((double)g_15a4bfc - f3) - (double)w);
-    out[0] = (float)(sin(f3) * cc);
-    out[1] = (float)(cos(f3) * cc);
-    out[2] = (float)sin(f4);
+    cSPVector3 direction(0.0f, 0.0f, 0.0f);
+    const cMapUV fromEdge(1.0f - uv.x, 1.0f - uv.y);
+    const float elevation = DirectionElevation(center) - zoom * 0.5f + fromEdge.y * zoom;
+    direction.x = direction.y = cosf(elevation);
+    const float azimuth = DirectionAzimuth(center) - zoom + fromEdge.x * zoom * 2.0f;
+    direction.x *= sinf(azimuth);
+    direction.y *= cosf(azimuth);
+    direction.z = sinf(elevation);
+    return direction;
 }
 
 // The projection's vectors: a map point, and a direction from the planet's centre.
@@ -3137,8 +3143,7 @@ cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3&
     cSPVector3 result;
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c05 && mode != 0x1654c04) {
-        FUN_00e0b2c0(&result.x, (u32)source, (float*)&range, (float*)&cameraPos, cameraParam);
-        return result;
+        return GetZoomedMiniMapDirection(source, range, cameraPos, cameraParam);
     }
 
     float twist;

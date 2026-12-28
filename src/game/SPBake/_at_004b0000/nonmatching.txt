@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 004b7b80  1124  COMPLETE two-colour paint ability builder (property-list floats, two Lerps, Color4 stores, owner vcall +0xa4); /Od local slot order and a few temp slots differ
-004ba150 1286 cEditorResource cell-upgrade copy (PDB cand. EditorValidity::AddCellUpgradeForBlockPropList): complete (copy+retype, 3 block loops, bbox/transform min-z, static axis Vector3s, prop bools, key remap, detach); size 2512 vs 2513, same call/vcall sequence; /Od frame 0x14c vs 0x1dc (slot layout/holes) and one Matrix3 result-pointer slot differ; equiv: WEAK (2.8% cov, 1200 valid)

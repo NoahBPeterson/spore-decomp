@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCellGame.cpp  ?sPoke_Start@SP@@YAXPAUcCell@@0HPBUcSPVector3@@1M@Z  00e777a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e760f0@@YAXXZ  00e760f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f100@EffectObj@@QAEXHMHH@Z  00e4f100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4fac0@@YAXPADPAH@Z  00e4fac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

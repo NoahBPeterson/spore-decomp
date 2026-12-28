@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchColor@TextStyleReader_s00895630@@QAE_NPAI@Z  00895e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?Match_008952f0@Lexer_008952f0@@QAE_NXZ  008952f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??$Match@U?$Character2_s00895630@$0CN@$0CL@@@@TokenReader_s00895770@@QAE_NABUMatchExpression_s00895770@@@Z  00895680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?MatchWhile@TokenReader_s00895770@@QAEXABUMatchExpression_s00895770@@@Z  00895770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

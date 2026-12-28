@@ -3339,8 +3339,16 @@ void __fastcall FUN_00b34d80(CCmd* ecx_this, void* edx, void* args)
 #pragma function(strcmp)
 // ---- items of slice s00b34610 end
 
+struct cEditorLayer {
+    Vec3 GetNounOffset(u32 id);           // 0x00b35b80
+    void AddObject(void* arg);            // 0x00b37b70
+    void SpawnEffect(unsigned int key, const void* positionPtr, const void* directionPtr, int nounId, int money, float scale); // 0x00b37c60
+    virtual void v00(); virtual void v04();
+    virtual void gv08(unsigned int id, bool on);  // +0x08
+};
+
 // @ 0x00b35b80
-Vec3 __stdcall GetNounOffset(u32 id)
+Vec3 cEditorLayer::GetNounOffset(u32 id)
 {
     NounInfo* n = GetNounManager(id)->Get();
     if (n)
@@ -4523,12 +4531,6 @@ struct LayerNode_s00b37210 {
     virtual void Notify(bool on);         // +0x18
     Link_s00b37210 mLink;                 // +0x04
 };
-struct cEditorLayer {
-    void AddObject(void* arg);            // 0x00b37b70
-    void SpawnEffect(uint key, const void* a, const void* b, int idA, int idB, int arg6); // 0x00b37c60
-    virtual void v00(); virtual void v04();
-    virtual void gv08(uint id, bool on);  // +0x08
-};
 static LayerNode_s00b37210* NodeFromLink_s00b37210(Link_s00b37210* l)
 {
     return l ? (LayerNode_s00b37210*)((char*)l - 4) : 0;
@@ -4658,192 +4660,163 @@ void cEditorLayer::AddObject(void* argp)
 }
 
 // ---- SpawnEffect helpers (0x00b37c60)
-struct Quat_s00b37210 { float x, y, z, w; };
-struct Mat33_s00b37210 {
-    float m[9];
-};
-struct EffectsManager_s00b37210 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28();
-    virtual bool CreateEffect(uint res, uint id, void** out);   // +0x2c
-};
-struct PlanetModelOps_s00b37210 {
-    Quat_s00b37210& BuildSurfaceOrientation(Quat_s00b37210* out, const Vec3* v);                 // 0x00b7f190
-    Quat_s00b37210& BuildSurfaceOrientation2(Quat_s00b37210* out, const Vec3* a, const Vec3* b); // 0x00b7f250
-    Vec3& DirectionToSurfacePosition(Vec3* out, const Vec3* dir) const;                           // 0x00b815a0
-};
-Mat33_s00b37210& __cdecl Matrix3FromQuaternion_s00b37210(Mat33_s00b37210* out, const Quat_s00b37210* q); // 0x0059c190
-void* __stdcall LayerHelper3B5B80(void* out, int id);                 // 0x00b35b80
-void  __cdecl BuildCheatMessage(double value, void* buf, int a, int b, int c);         // 0x008822e0
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/cPlanetModel.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#define STANDIN_ONLY
+#define STANDIN_PLANET_ORIENT
+#include "SPGonzago/StandInCallees.h"
+typedef rw::math::fpu::Vector3Template<float, 0> EffectVector;
+typedef rw::math::fpu::Matrix33Template<float, 0> EffectMatrix;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> EffectQuaternion;
+#include "SP/MathUtilities.h"
 
-struct EffectRef_s00b37210 {
-    virtual void v00();
-    virtual void Release();               // +0x04
-    virtual void v08(int flag);           // +0x08
+// The map from an id to the resource key of its effect. Its find() is folded with the pollinator's author table.
+typedef eastl::hash_node<eastl::pair<const uint32_t, uint64_t> > AuthorNode;
+namespace SP { namespace Pollen {
+struct AuthorMapTable {
+    HashIter<AuthorNode> Find(const uint32_t& key);   // 0x005538f0
 };
-struct EffectTarget_s00b37210 {
-    virtual void v00(); virtual void v04();
-    virtual void v08(int flag);           // +0x08
-    virtual void v0c(); virtual void v10(); virtual void v14();
-    virtual void Notify(void* msg);       // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
-    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
-    virtual void v3c();
-    virtual void gv40(int cmd, void* data, int n);   // +0x40
-    virtual void gv44(int cmd, void* data, int n);   // +0x44
-    virtual void v48();
-    virtual void gv4c(int cmd, void* data);          // +0x4c
-    int  mPad4;                           // +0x04
-    uint mRes;                            // +0x08
-    uint mId;                             // +0x0c
+} }
+struct EffectKeyNode {
+    uint mId;                             // +0x00
+    uint mPadding;                        // +0x04
+    uint mInstance;                       // +0x08
+    uint mGroup;                          // +0x0c
 };
-struct XformMsg_s00b37210 {
-    unsigned short mFlags;
-    short          mCount;
-    Vec3           mPos;
-    float          mW;
-    Mat33_s00b37210 mRot;
-    void XformMsgCtor();                  // 0x00434040
+struct EffectKeyConstIterator {
+    const EffectKeyNode* mpNode;
+    AuthorNode** mpBucket;
+    EffectKeyConstIterator(const SP::Pollen::HashIter<AuthorNode>& o) : mpNode((const EffectKeyNode*)o.mpNode), mpBucket(o.mpBucket) {}
+    const EffectKeyNode* operator->() const { return mpNode; }
 };
-struct CheatObject2_s00b37210 {
-    void ctor();                          // 0x0057a6d0
-    virtual void v00();
-    virtual void Release();               // +0x04
-    wchar_t mText[8];                     // +0x0c
+struct EffectKeyMap {
+    void* mFunctors;                      // +0x00
+    EffectKeyNode** mpBuckets;            // +0x04
+    uint mBucketCount;                    // +0x08
+    __forceinline EffectKeyConstIterator find(const uint& key)
+    {
+        SP::Pollen::HashIter<AuthorNode> it = ((SP::Pollen::AuthorMapTable*)this)->Find(key);
+        return it;
+    }
+    EffectKeyNode* endNode() const { return mpBuckets[mBucketCount]; }
 };
+// An effect's transform; its constructor also stands out of line at 0x00434040.
+extern "C" Vec3 g_167e9f8;                                           // the default position
+extern "C" EffectMatrix g_167ea08;                                   // the identity matrix
+struct XformMsg {
+    unsigned short flags;
+    unsigned short count;
+    Vec3 pos;
+    float scale;
+    EffectMatrix rot;
+    XformMsg() : flags(0), count(0), pos(g_167e9f8), scale(1.0f) { rot.Assign(g_167ea08); }
+    void SetPos(const Vec3& v) { pos = v; flags |= 4; ++count; }
+    void SetRot(const EffectMatrix& m) { rot = m; flags |= 2; ++count; }
+    void SetScale(float s) { scale = s; ++count; }
+};
+struct CheatObject2 {                     // a reference counted string
+    virtual int AddRef();
+    virtual int Release();
+    int mRefs[2];                         // +0x04
+    eastl::basic_string<wchar_t> mText;   // +0x0c
+    CheatObject2();                       // 0x0057a6d0
+};
+static __forceinline bool operator!=(const Vec3& a, const Vec3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+static __forceinline EffectVector Sum(const EffectVector& a, const EffectVector& b)
+{
+    EffectVector r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline cSPVector3 Difference(const Vec3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.z * v.z + v.y * v.y; }
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Normalized(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v))); }
+static __forceinline void CopyVector(EffectVector& to, const EffectVector& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline void ReleaseEffect(EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect)
+{
+    EA::Swarm::cIVisualEffect* const old = effect.mpObject;
+    effect.mpObject = 0;
+    if (old)
+        old->Release();
+}
 
 // @ 0x00b37c60
-void cEditorLayer::SpawnEffect(uint key, const void* ap, const void* bp, int idA, int idB, int arg6)
+void cEditorLayer::SpawnEffect(uint key, const void* positionPtr, const void* directionPtr, int nounId, int money, float scale)
 {
-    const Vec3* a = (const Vec3*)ap;
-    const Vec3* b = (const Vec3*)bp;
-    char* base = (char*)this;
-    (void)arg6;
+    typedef EA::Swarm::cIVisualEffect cIVisualEffect;
+    const Vec3& position = *(const Vec3*)positionPtr;
+    const Vec3& direction = *(const Vec3*)directionPtr;
+    EffectKeyMap& effects = *(EffectKeyMap*)((char*)this + 0x8c);
 
-    EaHashtable_s00b37210* ht = (EaHashtable_s00b37210*)(base + 0x8c);
-    void* it = 0;
-    ht->find(&it, &key);
-    if (it == ht->end())
-        return;
+    const EffectKeyConstIterator& it = effects.find(key);
+    if (it.mpNode != effects.endNode()) {
+        EA::AutoRefCount<cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(it->mInstance, it->mGroup, effect.AsPPTypeParam())) {
+            XformMsg transform;
+            transform.SetPos(position);
+            {
+                EffectQuaternion upright, facing;
+                EffectMatrix rotation;
+                SP::Matrix3FromQuaternion(&rotation, *(direction != (const Vec3&)g_kvec
+                    ? ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&facing, &position, &direction)
+                    : ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&upright, &position)));
+                transform.SetRot(rotation);
+            }
+            transform.SetScale(scale);
+            effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
 
-    EffectTarget_s00b37210* target = (EffectTarget_s00b37210*)it;
+            if (nounId != -1) {
+                const Vec3 color = GetNounOffset(nounId);
+                effect->SetFloatParams(cIVisualEffect::kParamColor, &color.x, 3);
+            }
 
-    EffectsManager_s00b37210* fx = (EffectsManager_s00b37210*)SP::EffectsManager();
-    EffectRef_s00b37210* ref = 0;
-    if (ref)
-        ref->Release();
+            const uint id = key;
+            _ReadWriteBarrier();
+            if (id == 0x1b55d9a) {
+                const float intensity = 1.0f;
+                const cSPVector3 attractor = Sum((const EffectVector&)position, (const EffectVector&)direction);
+                effect->SetVectorParams(cIVisualEffect::kParamAttractorLocation, &attractor, 1);
+                effect->SetFloatParams(cIVisualEffect::kParamAttractorIntensity, &intensity, 1);
+            }
+            effect->Start(cIVisualEffect::kSoftTransition);
 
-    if (!fx->CreateEffect(target->mRes, target->mId, (void**)&ref))
-        return;
+            if (money != -1) {
+                wchar_t amount[40];
+                amount[0] = 0;
+                SetMoneyString_008822e0((double)money, (int)amount, 40, (int)g_1569488, (int)g_1460564);
+                amount[39] = 0;
+                EA::AutoRefCount<CheatObject2> text(new ("Simulator", 0, 0, 0, 0) CheatObject2);
+                text->mText.sprintf(L"%lc%ls", L'+', amount);
+                effect->SetUnknownParam(cIVisualEffect::kParamUnknownUser4, (EA::COM::IUnknown32*)text.get());
+            }
 
-    Quat_s00b37210 q;
-    q.x = *(float*)0x0167e9f8;
-    q.y = *(float*)0x0167e9fc;
-    q.w = 1.0f;
-    q.z = *(float*)0x0167ea00;
-
-    Mat33_s00b37210 mat;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&mat)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)0x0167ea08);
-
-    Vec3 v = *a;
-    XformMsg_s00b37210 msg;
-    msg.mFlags |= 4;
-    msg.mCount++;
-    msg.mPos = v;
-    msg.mW = 0.0f;
-
-    if (b->x == *(float*)0x0167e9a4 &&
-        b->y == *(float*)0x0167e9a8 &&
-        b->z == *(float*)0x0167e9ac)
-        ((PlanetModelOps_s00b37210*)SP::PlanetModel())->BuildSurfaceOrientation(&q, a);
-    else
-        ((PlanetModelOps_s00b37210*)SP::PlanetModel())->BuildSurfaceOrientation2(&q, a, b);
-
-    Matrix3FromQuaternion_s00b37210(&mat, &q);
-    msg.mRot = mat;
-    msg.mFlags |= 2;
-    msg.mCount += 2;
-
-    target->Notify(&msg);
-
-    if (idA != -1) {
-        char tmp[16];
-        LayerHelper3B5B80(&tmp, idA);
-        target->gv44(5, &tmp, 3);
-    }
-
-    if (key == 0x1b55d9a) {
-        Vec3 sum;
-        sum.x = a->x + b->x;
-        sum.y = a->y + b->y;
-        sum.z = a->z + b->z;
-        target->gv40(9, &sum, 1);
-        target->gv44(10, &sum, 1);
-    }
-
-    target->v08(0);
-
-    if (idB != -1) {
-        wchar_t buf[64];
-        memset(buf, 0, sizeof(buf));
-        BuildCheatMessage((double)idA, buf, 0x28, 0, 0);
-
-        CheatObject2_s00b37210* cheat = (CheatObject2_s00b37210*)EAAllocate6(0x1c, "Simulator", 0, 0, 0, 0);
-        if (cheat) {
-            cheat->ctor();
-            cheat->v00();
-        }
-        ((eastl::basic_string<wchar_t>*)cheat->mText)->sprintf(L"%lc%ls", 0x2b, buf);
-        target->gv4c(8, cheat);
-        if (cheat)
-            cheat->Release();
-    }
-
-    if (key == 0x147e293) {
-        Vec3 dir;
-        ((PlanetModelOps_s00b37210*)SP::PlanetModel())->DirectionToSurfacePosition(&dir, a);
-
-        float len2 = dir.x * dir.x + dir.y * dir.y + dir.z * dir.z;
-        float root = sqrtf(len2);
-        float inv = 1.0f / root;
-        Vec3 add;
-        add.x = dir.x * inv + dir.x;
-        add.y = dir.y * inv + dir.y;
-        add.z = dir.z * inv + dir.z;
-
-        float dx = a->x - add.x;
-        float dy = a->y - add.y;
-        float dz = a->z - add.z;
-        if (dx * dx + dy * dy + dz * dz < 16.0f) {
-            if (ref)
-                ref->Release();
-            ref = 0;
-
-            EffectsManager_s00b37210* fx2 = (EffectsManager_s00b37210*)SP::EffectsManager();
-            if (fx2->CreateEffect(0xf740edd5u, 0, (void**)&ref)) {
-                XformMsg_s00b37210 msg2;
-                msg2.XformMsgCtor();
-                msg2.mFlags |= 4;
-                msg2.mCount++;
-                msg2.mPos = dir;
-
-                Quat_s00b37210 q2;
-                ((PlanetModelOps_s00b37210*)SP::PlanetModel())->BuildSurfaceOrientation(&q2, a);
-                Matrix3FromQuaternion_s00b37210(&mat, &q2);
-                msg2.mRot = mat;
-                msg2.mFlags |= 2;
-                msg2.mCount++;
-
-                target->Notify(&msg2);
-                if (ref)
-                    ref->v08(0);
+            if (id == 0x147e293) {
+                cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)position);
+                CopyVector(surface, Sum(Normalized(surface), surface));
+                if (LengthSquared(Difference(position, surface)) < 16.0f) {
+                    ReleaseEffect(effect);
+                    if (SP::EffectsManager()->CreateVisualEffect(0xf740edd5, 0, effect.AsPPTypeParam())) {
+                        XformMsg burst;
+                        burst.SetPos((const Vec3&)surface);
+                        {
+                            EffectQuaternion upright;
+                            EffectMatrix rotation;
+                            SP::Matrix3FromQuaternion(&rotation, *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&upright, (const Vec3*)&surface));
+                            burst.SetRot(rotation);
+                        }
+                        effect->SetSourceTransform((const EA::Swarm::cTransform&)burst);
+                        effect->Start(cIVisualEffect::kSoftTransition);
+                    }
+                }
             }
         }
     }
-
-    if (ref)
-        ref->Release();
 }
 
 // ---- 0x00b37720: eastl::fixed_vector<Element>::InsertRange
@@ -7365,9 +7338,6 @@ void __cdecl RebuildStaticCollision_s00b3dfa0();             // 0x00b5a750
 
 struct S1_00b3e620;
 struct S4_00b3e620;
-#define STANDIN_ONLY
-#define STANDIN_PLANET_ORIENT
-#include "SPGonzago/StandInCallees.h"
 struct il2c_so3_s00b3e620 { int m0; int m1; int m2; };
 extern "C" unsigned char g_015696a4[];
 extern "C" float g_0167eb8c;

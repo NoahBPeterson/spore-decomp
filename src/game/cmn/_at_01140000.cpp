@@ -4068,7 +4068,7 @@ class SlotPool
 public:
     virtual void OnSlotAdded(SlotIndex index) = 0;
 
-    unsigned char AddSlot(void* pData, int state, uint8_t channel, int length, int offset,
+    unsigned char AddSlot(void* pData, int state, int channel, int length, int offset,
                           uint8_t flags);
 
     /* 0x04 */ uint8_t mPad04[0x18];
@@ -4084,7 +4084,7 @@ public:
 };
 
 // @ 0x0114c8c0
-unsigned char SlotPool::AddSlot(void* pData, int state, uint8_t channel, int length, int offset,
+unsigned char SlotPool::AddSlot(void* pData, int state, int channel, int length, int offset,
                                 uint8_t flags)
 {
     PlaybackSlot* const pSlot = (PlaybackSlot*)((unsigned char*)this + mArrayOffset) + mNextSlot;

@@ -69,6 +69,21 @@ public:
 // STANDIN_ONLY: nothing but the classes the other STANDIN_ macros below ask for, for files whose own declarations clash
 // with the rest of this header.
 #ifdef STANDIN_ONLY
+#ifdef STANDIN_PLANET_SNAP
+struct Vec3_s00b82470;
+struct cPlanetModel_s00b82470 {          // SPGonzago/SPPlanetModel.cpp
+    Vec3_s00b82470* SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag);   // 0x00b82970
+};
+#endif
+#ifdef STANDIN_STRING_LOWER
+namespace eastl {
+template <typename T>
+class basic_string_s005e_8e80 {          // SPEditors/_at_005e0000.cpp
+public:
+    void make_lower() throw();           // 0x005e8e80
+};
+}
+#endif
 #ifdef STANDIN_AGENT_ORDER
 struct cAgentOrder {                     // SPGonzago/_at_00bc0000.cpp
     cAgentOrder();                       // 0x00bca470
@@ -80,6 +95,10 @@ namespace rw { namespace math { namespace fpu { template <class T, int Aligned> 
 struct Vec3;
 struct Vec3_s00b82470;
 struct cPlanetModel_s00b7_ea80 {         // SPGonzago/SPPlanetModel.cpp
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out,
+                                                                         const Vec3* position);   // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out,
+                                                                          const Vec3* position, const Vec3* direction);   // 0x00b7f250
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>* out,
                                                                            const Vec3* a, const Vec3* b);   // 0x00b7f1f0
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildPitchedSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out,

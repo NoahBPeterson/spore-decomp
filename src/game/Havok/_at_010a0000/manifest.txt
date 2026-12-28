@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_010a0000.cpp  ?stepDeltaTime@hkHalfstepSimulation@@UAE?AW4hkStepResult@@PAVhkWorld_s010a_32c0@@MM@Z  010a32c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?toiCollisionResponseEndCallback@hkSoftContactConstraintData@@UAEXABVhkContactPoint_s010a_3ed0@@MAAUhkSimpleConstraintInfoInitInput@@AAUhkBodyVelocity_s010a_3ed0@@12@Z  010a46f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?internalDeactivateIsland@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkSimulationIsland_s0109_e8e0@@@Z  010a0020  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?markIslandInactive@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkSimulationIsland_s0109_e8e0@@@Z  010a00e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?removeEntitySI@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkEntity_s0109_f870@@@Z  010a03c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

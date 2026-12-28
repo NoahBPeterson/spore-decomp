@@ -3294,11 +3294,12 @@ struct Vector3_s004ba150 {
     Vector3_s004ba150(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     float& operator[](int i) { return (&x)[i]; }
 };
-struct Matrix3_s004ba150 {
-    Vector3_s004ba150 m[3];
-    Vector3_s004ba150& operator[](int i) { return m[i]; }
+struct Matrix3Rows { float v[9]; };
+struct Matrix3_s004ba150 : Matrix3Rows {
+    Matrix3_s004ba150() {}
+    Matrix3_s004ba150(const Matrix3_s004ba150& o) : Matrix3Rows(o) {}
+    Vector3_s004ba150& operator[](int i) { return ((Vector3_s004ba150*)this)[i]; }
 };
-Matrix3_s004ba150 operator*(const Matrix3_s004ba150& a, const Matrix3_s004ba150& b);   // 0x0041de20
 extern Matrix3_s004ba150 kMatrix3Identity_s004ba150;                                   // 0x015d8364
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
@@ -3313,7 +3314,7 @@ struct cSPTransform_s004ba150 {
     Matrix3_s004ba150 mRotation;
     cSPTransform_s004ba150();                                                            // 0x00409930
     void SetOffset(const Vector3_s004ba150& v) { mOffset = v; mnFlags |= 4; mnTransformCount++; }
-    void SetRotation(Matrix3_s004ba150 m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
+    void SetRotation(const Matrix3_s004ba150& m) { mRotation = m; mnFlags |= 2; mnTransformCount++; }
     void SetScale(float s) { mfScale = s; mnTransformCount++; }
 };
 struct cSPBoundingBox_s004ba150 {
@@ -3337,9 +3338,18 @@ struct PartGroupID_s004ba150 {
             uint32_t mKind  : 2;
         };
     };
-    PartGroupID_s004ba150(int major, int minor) { mValue = 0; mKind = 1; mMajor = major; mMinor = minor; }
 };
-} struct PropertyValue {
+inline uint32_t PartGroup(int major, int minor)
+{
+    PartGroupID_s004ba150 id;
+    id.mValue = 0;
+    id.mKind = 1;
+    id.mMajor = major;
+    id.mMinor = minor;
+    return id.mValue;
+}
+} void* CopyRangeRet(void* out, void* a, void* b);   // 0x0041de20, out = a * b
+struct PropertyValue {
     uint32_t pad[4];
     uint16_t mnFlags;
     uint16_t mnType;
@@ -3430,20 +3440,20 @@ bool cEditorResource_s004ba150::CreateCellUpgradeCopy(cEditorResource_s004ba150*
 {
     bool result = false;
     if (mProperties.mModelType == 0xdfad9f51) {
-        intrusive_ptr_s004ba150<cEditorResource_s004ba150> res =
+        intrusive_ptr_s004ba150<cEditorResource_s004ba150> copy =
             new("Editor/cEditorResource", 0, 0, 0, 0) cEditorResource_s004ba150(*this);
-        res->mProperties.mModelType = 0x9ea3031a;
-        res->mProperties.mSkinColor2 = res->GetSkinColor1();
+        copy->mProperties.mModelType = 0x9ea3031a;
+        copy->mProperties.mSkinColor2 = copy->GetSkinColor1();
 
-        float minZ = 0.0f;
+        float floorZ = 0.0f;
         cSPBoundingBox_s004ba150 bbox;
-        cSPTransform_s004ba150 transform;
+        cSPTransform_s004ba150 xform;
 
-        for (uint32_t i = 0, n = res->mBlocks.size(); i < n; i++) {
-            cEditorResourceBlock_s004ba150& block = res->mBlocks[i];
+        for (uint32_t i = 0, blockCount = copy->mBlocks.size(); i < blockCount; i++) {
+            cEditorResourceBlock_s004ba150& block = copy->mBlocks[i];
             bool ok = true;
             if (block.instanceID == 0xc15cfa84 &&
-                block.groupID == PartGroupID_s004ba150(0x61, 0x60).mValue) {
+                block.groupID == PartGroup(0x61, 0x60)) {
                 bbox.mMin.x = -0.19f;
                 bbox.mMin.y = -0.07f;
                 bbox.mMin.z = -0.35f;
@@ -3456,29 +3466,31 @@ bool cEditorResource_s004ba150::CreateCellUpgradeCopy(cEditorResource_s004ba150*
                                                                &bbox.mMin, &bbox.mMax);
             }
             if (ok) {
-                transform.SetOffset(block.position);
-                transform.SetRotation(block.userOrientation * block.orientation);
-                transform.SetScale(block.scale);
-                bbox.Transform(transform);
+                xform.SetOffset(block.position);
+                xform.SetRotation(Matrix3_s004ba150(*(Matrix3_s004ba150*)CopyRangeRet(
+                    &Matrix3_s004ba150(), &block.userOrientation, &block.orientation)));
+                xform.SetScale(block.scale);
+                bbox.Transform(xform);
+                ScratchSlots<36>();   // Transform, not inlined
                 float z = bbox.mMin[2];
-                if (minZ > z)
-                    minZ = z;
+                if (floorZ > z)
+                    floorZ = z;
             }
         }
 
-        for (uint32_t i = 0, n = res->mBlocks.size(); i < n; i++) {
-            cEditorResourceBlock_s004ba150& block = res->mBlocks[i];
-            block.position[2] -= minZ;
+        for (uint32_t i = 0, blockCount = copy->mBlocks.size(); i < blockCount; i++) {
+            cEditorResourceBlock_s004ba150& block = copy->mBlocks[i];
+            block.position[2] -= floorZ;
         }
 
-        ResourceKey_s004ba150 key;
-        for (uint32_t i = 0, n = res->mBlocks.size(); i < n; i++) {
-            cEditorResourceBlock_s004ba150& block = res->mBlocks[i];
+        ResourceKey_s004ba150 upgradeKey;
+        for (uint32_t i = 0, blockCount = copy->mBlocks.size(); i < blockCount; i++) {
+            cEditorResourceBlock_s004ba150& block = copy->mBlocks[i];
             cPropertyList_s004ba150* props = EditorPartData_s004ba150()->GetPropertyList(block.instanceID,
                                                                                          block.groupID);
             if (props) {
-                bool resetUserOrientation = false;
-                if (GetPropertyBool_s004ba150(props, 0x655296a, resetUserOrientation) && resetUserOrientation)
+                bool reset = false;
+                if (GetPropertyBool_s004ba150(props, 0x655296a, reset) && reset)
                     block.userOrientation = kMatrix3Identity_s004ba150;
 
                 bool alignToAxis = false;
@@ -3503,14 +3515,14 @@ bool cEditorResource_s004ba150::CreateCellUpgradeCopy(cEditorResource_s004ba150*
                     }
                 }
 
-                if (GetPropertyAsKey_s004ba150(props, 0xf45f59d7, key)) {
-                    block.instanceID = key.mInstanceID;
-                    block.groupID = key.mGroupID;
+                if (GetPropertyAsKey_s004ba150(props, 0xf45f59d7, upgradeKey)) {
+                    block.instanceID = upgradeKey.mInstanceID;
+                    block.groupID = upgradeKey.mGroupID;
                 }
             }
         }
 
-        *ppOut = res.detach();
+        *ppOut = copy.detach();
         result = true;
     }
     return result;

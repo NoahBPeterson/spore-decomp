@@ -2,6 +2,7 @@
 // Object file: SPTerrain/_at_00f40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/AutoRefCount.h"
 #include "SP/EditorAccessors.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -2298,7 +2299,7 @@ struct ActionSetup {
     Words<(0x4e0 - 0x4bc) / 4> mTail4bc;
 };
 
-// (0x00f42a50 has its own marker below; this is the TU-local copy with register arguments.)
+// @ 0x00f42a50
 // initialises the action object from its key descriptor.  Retail passes the key in eax and the working set in
 // esi, which cl only does for a static function of the same translation unit.
 static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSetup* self)
@@ -2310,8 +2311,8 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     self->mField4b4 = 1;
     self->mField4b8 = 1;
     self->mField4a4 = -1;
-    self->mFlag001 = 0;
     self->mFlag002 = 0;
+    self->mFlag001 = 0;
 
     s00f3c060::FUN_00f3c1d0(As<unsigned>(key), As<float>(&self->mP49c), As<float>(&self->mP498), As<float>(&self->mP4a0));
 
@@ -2321,25 +2322,25 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
 
     switch (key->m_type) {
     case 0x2399be55: {
+        const float defaultValue = DAT_0148d33c;
         self->mFlag001 = 1;
-        self->mValue48c = DAT_0148d33c;
-        cRefObject* list = 0;
-        SP::PropertyManager()->GetPropertyList(0x2980610e, (unsigned int)DAT_015b052c, (SP::cPropertyList **)&list);
-        if (list != 0) {
-            float* values = 0;
+        self->mValue48c = defaultValue;
+        EA::AutoRefCount<cRefObject> list;
+        SP::PropertyManager()->GetPropertyList(0x2980610e, (unsigned int)DAT_015b052c, (SP::cPropertyList **)list.AsPPTypeParam());
+        if (list.mpObject != 0) {
             int count = 0;
-            SP::GetPropertyAsFloatArray((const SP::cPropertyList *)list, 0xf69d44ec, (int *)&values, (float **)&count);
+            float* values = 0;
+            SP::GetPropertyAsFloatArray((const SP::cPropertyList *)list.mpObject, 0xf69d44ec, &count, &values);
             if (values != 0 && count > 0)
                 self->mValue48c = values[count - 1];
-            list->Release();
         }
         break;
     }
     case 0x2b978c46: {
-        const SpeciesProfile* profile = As<SpeciesManager>(SP::GetSpeciesManagerInstance())->GetProfile(key);
+        const SpeciesProfile* profile = ((SpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(key);
         if (profile != 0) {
             if (profile->mLo5ac > profile->mHi5b0)
-                self->mField4ac = 0;
+                self->mField4ac = 1;
             else if (profile->mHi5b0 > profile->mLo5ac)
                 self->mField4ac = 5;
             else
@@ -2356,7 +2357,7 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
             self->mValue490 = (float)profile->mCount544;
             self->mField4b8 = 3;
 
-            switch (profile->mKey57c) {
+            switch ((int)profile->mKey57c) {
             case 0x372e2c04: case 0x9ea3031a: case 0xccc35c46: case 0x4178b8e8: case 0x65672ade:
                 code.mKind = 0;
                 break;
@@ -2370,10 +2371,10 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     case 0x24682294:
     case 0x476a98c7: {
         self->mField4ac = 3;
-        PropertyOwner* owner = 0;
-        if (As<ActionLookup>(SP::ResourceManager())->Resolve(key, &owner, 0, 0, 0, 0)) {
-            const unsigned* r = owner != 0 ? (const unsigned*)owner->GetProperty(0x3c609f8) : 0;
-            switch (r[0x18 / 4]) {
+        EA::AutoRefCount<PropertyOwner> owner;
+        if (As<ActionLookup>(SP::ResourceManager())->Resolve(key, owner.AsPPTypeParam(), 0, 0, 0, 0)) {
+            const unsigned* r = owner.mpObject != 0 ? (const unsigned*)owner.mpObject->GetProperty(0x3c609f8) : 0;
+            switch ((int)r[0x18 / 4]) {
             case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
             case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
                 self->mScore484 = gAwarenessRangeMedium;
@@ -2386,8 +2387,6 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
                 break;
             }
         }
-        if (owner != 0)
-            owner->Release();
         break;
     }
     default:
@@ -4940,14 +4939,6 @@ struct FmObj544 {
 struct FmObj401090 { FmObj544* FUN_004df550(const void* key); };
 } struct CSlot38_s00bf_c470 { void DoC470(bool b); }; namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); } namespace ns_f42a50b { using ::CSlot38_s00bf_c470;  // 0x00bfc470
 struct FmAvatar { char pad00[0x5A8]; CSlot38_s00bf_c470 m5A8; };
-} struct FmCode { int32_t m00; FmCode *init(); void FUN_00f280f0(); }; namespace ns_f42a50b { using ::FmCode;
-struct FmApplyTarget { void FUN_00f42670(int32_t n, FmCode* code); };
-struct ActionDesc { char pad00[4]; uint32_t m04; };
-struct Action {
-    uint8_t b000, b001, b002; char pad003[1]; int32_t m004; char pad008[0x170-0x008]; int32_t m170;
-    char pad174[0x484-0x174]; float f484; char pad488[0x48C-0x488]; float f48C, f490; char pad494[4];
-    void* p498; void* p49C; void* p4A0; int32_t m4A4; int32_t m4A8, m4AC, m4B0, m4B4, m4B8;
-};
 template <typename T> struct FmList {
     T* mpBegin;
     T* mpEnd;
@@ -4971,106 +4962,6 @@ struct FmBuilder {
     char pad90[0x128 - 0x90]; FmList<FmTriple> mSpecies;
     FmRecord* Build(const FmTriple& a, const FmQuad& b);
 };
-static void fm_release(void* p) { if (p) ((void(__thiscall*)(void*))(*((char**)*(void**)p + 1)))(p); }
-
-// @ 0x00f42a50
-void __cdecl f_42a50(Action* self, const ActionDesc* desc)
-{
-    self->f484 = 0.0f;
-    self->m4A8 = 1;
-    self->m4AC = 1;
-    self->m4B0 = 1;
-    self->m4B4 = 1;
-    self->m4B8 = 1;
-    self->m4A4 = -1;
-    self->b001 = 0;
-    self->b002 = 0;
-
-    s00f3c060::FUN_00f3c1d0(As<unsigned>(desc), As<float>(&self->p49C), As<float>(&self->p498), As<float>(&self->p4A0));
-
-    FmCode code;
-    code.init();
-    code.m00 = 2;
-
-    switch (desc->m04) {
-    case 0x2399be55: {
-        self->b001 = 1;
-        self->f48C = g_148d33c;
-        void* obj = SP::PropertyManager();
-        void* sub = 0;
-        void* arr = 0;
-        int32_t count = 0;
-        ((void(__thiscall*)(void*, uint32_t, void*, void**))(*((char**)*(void**)obj + 11)))(obj, 0x2980610e, g_15b052c, &sub);
-        if (sub != 0) {
-            SP::GetPropertyAsFloatArray((const SP::cPropertyList *)sub, 0xf69d44ec, (int *)&arr, (float **)&count);
-            if (arr != 0 && count > 0)
-                self->f48C = ((float*)arr)[count - 1];
-            fm_release(sub);
-        }
-        break;
-    }
-    case 0x2b978c46: {
-        FmObj544* o = As<FmObj401090>(SP::GetSpeciesManagerInstance())->FUN_004df550(desc);
-        if (o != 0) {
-            if (o->f5AC > o->f5B0)
-                self->m4AC = 0;
-            else if (o->f5B0 > o->f5AC)
-                self->m4AC = 5;
-            else
-                self->m4AC = 4;
-
-            float t = o->f59C;
-            if (t >= (float)gMinNumEyesLongAwareness)
-                self->f484 = gAwarenessRangeLong;
-            else if (t >= (float)gMinNumEyesMediumAwareness)
-                self->f484 = gAwarenessRangeMedium;
-            else if (t >= (float)gMinNumEyesShortAwareness)
-                self->f484 = gAwarenessRangeShort;
-
-            self->f490 = (float)o->m544;
-            self->m4B8 = 3;
-
-            uint32_t k = (uint32_t)o->m57C;
-            bool hit = (k == 0x372e2c04 || k == 0x9ea3031a || k == 0xccc35c46 ||
-                        k == 0x4178b8e8 || k == 0x65672ade);
-            code.m00 = hit ? 0 : 1;
-        }
-        break;
-    }
-    case 0x24682294:
-    case 0x476a98c7: {
-        self->m4AC = 3;
-        void* obj = SP::ResourceManager();
-        void* out = 0;
-        bool ok = ((bool(__thiscall*)(void*, void*, void**, int, int, int, int))(*((char**)*(void**)obj + 3)))(obj, (void*)desc, &out, 0, 0, 0, 0);
-        if (ok && out != 0) {
-            void* r = ((void*(__thiscall*)(void*, uint32_t))(*((char**)*(void**)out + 3)))(out, 0x3c609f8);
-            int32_t k = *(int32_t*)((char*)r + 0x18);
-            switch (k) {
-            case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
-            case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
-                self->f484 = gAwarenessRangeMedium;
-                break;
-            case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b:
-            case 0x449c040f:
-                self->f484 = gAwarenessRangeLong;
-                break;
-            default:
-                break;
-            }
-        }
-        fm_release(out);
-        break;
-    }
-    default:
-        break;
-    }
-
-    ((FmApplyTarget*)&self->m170)->FUN_00f42670(5, &code);
-    ((FmApplyTarget*)&self->m004)->FUN_00f42670(5, &code);
-    code.FUN_00f280f0();
-}
-
 // @ 0x00f43200
 bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant)
 {
@@ -5471,9 +5362,12 @@ __forceinline void ns_f46560::cEditor_s00f46560::FUN_00f41300() { ns_f40d00::FUN
 __forceinline void ns_f455e0::Scenario9::Sub_00f41300() { ns_f40d00::FUN_00f41300(As<char>(this) - As<char>(0)); }
 __forceinline void ns_f41cf0::ScenarioObj::Sub_00f41300() { ns_f40d00::FUN_00f41300(As<char>(this) - As<char>(0)); }
 __forceinline void ns_f455e0::Scenario9::FUN_00f414b0() { As<ns_f40d00::SNRegistry>(this)->RefreshAll(); }
-__forceinline void ns_f42a50b::FmApplyTarget::FUN_00f42670(int32_t n, FmCode* code) { As<ns_f41cf0::Vec44>(this)->assign(n, code); }
 __forceinline void ns_f455e0::Scenario9::FUN_00f427c0() { As<ns_f41dc0::ScenarioObj>(this)->Eval427c0(); }
-__forceinline void __cdecl ns_f455e0::FUN_00f42a50(void* a, int b) { ns_f42a50b::f_42a50(As<ns_f42a50b::Action>(a), As<const ns_f42a50b::ActionDesc>(As<char>(0) + b)); }
+__forceinline void __cdecl ns_f455e0::FUN_00f42a50(void* storage, int key)
+{
+    ns_f43a10::InitActionSetup(reinterpret_cast<const ns_f43a10::ActionKey*>(key),
+                              static_cast<ns_f43a10::ActionSetup*>(storage));
+}
 __forceinline void ns_f43a10::PanelActions::FUN_00f43420(void* a, void* b) { As<ns_f42a50b::FmBuilder>(this)->Build(*As<ns_f42a50b::FmTriple>(a), *As<ns_f42a50b::FmQuad>(b)); }
 __forceinline void ns_f455e0::Scenario9::FUN_00f43420(float* a, float* b) { As<ns_f42a50b::FmBuilder>(this)->Build(*As<ns_f42a50b::FmTriple>(a), *As<ns_f42a50b::FmQuad>(b)); }
 __forceinline void ns_f455e0::SlotSub70::FUN_00f438f0(uint32_t n, void* tmp) { As<ns_f42a50::Vec4e0>(this)->assign(n, *As<ns_f42a50::T4e0>(tmp)); }

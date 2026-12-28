@@ -2752,7 +2752,7 @@ static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* l
 }
 
 // @ 0x00b17810
-char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
+char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
 {
   float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
   cPlanetModel* pm = PlanetModel();
@@ -2836,7 +2836,7 @@ char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
 }
 
 // @ 0x00b17c10
-char __cdecl FUN_00b17c10_s00b172b0(ToolShape* t, HitReport_b172b0* out)
+char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out)
 {
   float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
   cPlanetModel* pm = PlanetModel();

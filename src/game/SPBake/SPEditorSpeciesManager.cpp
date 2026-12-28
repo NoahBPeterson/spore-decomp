@@ -6253,10 +6253,34 @@ enum PropertyType {
     kPropArrayOrDefault = 16
 };
 
+template<class T> struct PropertyTraits;
+template<> struct PropertyTraits<bool> {
+    enum { kType = kPropBool };
+    static const bool kDefault;
+};
+template<> struct PropertyTraits<int32_t> {
+    enum { kType = kPropInt32 };
+    static const int32_t kDefault;
+};
+template<> struct PropertyTraits<uint32_t> {
+    enum { kType = kPropUInt32 };
+    static const uint32_t kDefault;
+};
+template<> struct PropertyTraits<float> {
+    enum { kType = kPropFloat };
+    static const float kDefault;
+};
+
 struct Property_s004dd060 {
     uint32_t pad0[4];
     uint16_t mFlags;            // +0x10
     uint16_t mType;             // +0x12
+    template <class T> const T& Value()
+    {
+        if (mType == PropertyTraits<T>::kType || mType == kPropArrayOrDefault)
+            return *(const T*)GetValue();
+        return PropertyTraits<T>::kDefault;
+    }
     void* GetValue();           // 0x00446FF0
     int32_t* GetInt();          // 0x0041E990
     uint32_t* GetUInt();        // 0x0041EA00
@@ -6276,36 +6300,11 @@ struct PropertyListPtr_s004dd060 {
     PropertyListPtr() { mpObject = 0; }
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
     PropertyList* get() const { return mpObject; }
-    PropertyList** AsParam();                                       // 0x0041D870
+    PropertyList** AsParamRaw();                                       // 0x0041D870
+    PropertyList** AsParam() { return AsParamRaw(); }
+    PropertyList* operator->() const { return mpObject; }
     PropertyListPtr& operator=(PropertyList* p);                    // 0x004535D0
 };
-
-template<class T> struct PropertyTraits;
-template<> struct PropertyTraits<bool> {
-    enum { kType = kPropBool };
-    static const bool kDefault;
-};
-template<> struct PropertyTraits<int32_t> {
-    enum { kType = kPropInt32 };
-    static const int32_t kDefault;
-};
-template<> struct PropertyTraits<uint32_t> {
-    enum { kType = kPropUInt32 };
-    static const uint32_t kDefault;
-};
-template<> struct PropertyTraits<float> {
-    enum { kType = kPropFloat };
-    static const float kDefault;
-};
-
-template<class T>
-__forceinline const T& GetPropertyValue(PropertyList* pList, uint32_t id)
-{
-    Property* prop = pList->FindProperty(id);
-    if (prop->mType == PropertyTraits<T>::kType || prop->mType == kPropArrayOrDefault)
-        return *(const T*)prop->GetValue();
-    return PropertyTraits<T>::kDefault;
-}
 
 inline bool GetPropertyInt32(PropertyList* pList, uint32_t id, int32_t& dst)
 {
@@ -6322,6 +6321,7 @@ inline bool GetPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
     Property* prop;
     if (pList && pList->GetProperty(id, prop) && prop->mType == kPropUInt32) {
         dst = *((const EA::Variant*)prop)->GetUint32();
+        ScratchSlots<1>();   // the getter, not inlined
         return true;
     }
     return false;
@@ -6334,9 +6334,6 @@ inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
         dst = *((const EA::Variant*)prop)->GetUint32();
 }
 
-__forceinline bool GetPropertyAsVector2(PropertyList* p, uint32_t id, Vector2* pOut) { return ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)p, id, (RwVector2*)pOut); }
-__forceinline bool GetPropertyAsVector2Array(PropertyList* p, uint32_t id, int* pCount, Vector2** ppData) { return ::SP::GetPropertyAsVector2Array_006a0920((::SP::cPropertyList const*)p, id, pCount, (void**)ppData); }
-__forceinline bool GetPropertyAsUint32Array(PropertyList* p, uint32_t id, int* pCount, uint32_t** ppData) { return ::SP::GetPropertyAsUint32Array((::SP::cPropertyList const*)p, id, *(unsigned int*)pCount, *ppData); }
 bool GetPropertyFloatRange(PropertyList* p, uint32_t id, float* pMin, float* pMax);
 bool GetPropertyVector3Range(PropertyList* p, uint32_t id, Vector3* pRange);
 float RandomInRange(const Vector2& range);
@@ -6355,7 +6352,7 @@ struct IPropManager_s004dd060 {
 struct allocator_s004dd060 { allocator_s004dd060() {} };
 
 struct UIntVector_s004dd060 : ::UIntVecOut {
-    uint32_t mAllocator;
+    uint32_t mAllocator[2];
     UIntVector(const allocator& a = allocator());
     ~UIntVector()
     {
@@ -6367,7 +6364,7 @@ struct UIntVector_s004dd060 : ::UIntVecOut {
     uint32_t* end() { return mpEnd; }
     uint32_t size() { return (uint32_t)(mpEnd - mpBegin); }
     void reserve(uint32_t n);
-    void clear() { erase(mpBegin, mpEnd); }
+    void clear() { erase(mpBegin, mpEnd); ScratchSlots<4>(); }
 };
 
 struct FloatVector_s004dd060 {
@@ -6404,11 +6401,10 @@ struct AbilityVector_s004dd060 {
     AutoRefCount<cCreatureAbility>* mpEnd;
     AutoRefCount<cCreatureAbility>* mpCapacity;
     uint32_t mAllocator;
-    __forceinline bool empty() { return ((const ::VectorU32*)this)->empty(); }
     void reserve(uint32_t n);
     void push_back(const AutoRefCount<cCreatureAbility>& v);
 };
-static AbilityVector& gCreatureAbilities = *(AbilityVector*)&::s004d5020::gCreatureAbilities;
+#define gCreatureAbilities (*(AbilityVector*)&::s004d5020::gCreatureAbilities)
 
 namespace SP {
 __forceinline IPropManager* PropertyManager() { return (IPropManager*)::SP::PropertyManager(); }
@@ -6469,12 +6465,9 @@ struct cSpeciesArchetype_s004dd060 {
     FloatVector mOriginDistances;
     uint32_t pad3ac;
     UIntVector mUIntList_3b0;
-    uint32_t pad3c0;
     UIntVector mUIntList_3c4;
-    uint32_t pad3d4;
     int32_t mInt_3d8;
     UIntVector mUIntList_3dc;
-    uint32_t pad3ec;
     int32_t mInt_3f0, mInt_3f4, mInt_3f8, mInt_3fc, mInt_400, mInt_404, mInt_408;
     int32_t mInt_40c, mInt_410, mInt_414, mInt_418, mInt_41c, mInt_420;
     uint32_t mUInt_424;
@@ -6499,184 +6492,203 @@ class cSPEditorSpeciesManager_s004dd060 { public:
 static const uint32_t kAbilityGroupID = 0xdd91ac58;
 
 // @ 0x004dd060
-void cSPEditorSpeciesManager::ReloadTuning()
+void cSPEditorSpeciesManager_s004dd060::ReloadTuning()
 {
     IPropManager* pPropManager = PropertyManager();
     LoadSpeciesTuning(true);
 
-    if (gCreatureAbilities.empty()) {
-        UIntVector abilityIDs;
-        pPropManager->GetAllPropertyListIDs(kAbilityGroupID, abilityIDs);
-        gCreatureAbilities.reserve(abilityIDs.size());
+    if (((const ::VectorU32&)gCreatureAbilities).empty()) {
+        UIntVector ids;
+        pPropManager->GetAllPropertyListIDs(kAbilityGroupID, ids);
+        gCreatureAbilities.reserve(ids.size());
 
         PropertyListPtr pAbilityProp;
-        for (uint32_t* it = abilityIDs.begin(), *itEnd = abilityIDs.end(); it != itEnd; ++it) {
+        uint32_t* it = ids.begin();
+        uint32_t* itEnd = ids.end();
+        for (; it != itEnd; ++it) {
             uint32_t abilityID = *it;
             if (pPropManager->GetPropertyList(abilityID, kAbilityGroupID, pAbilityProp.AsParam())) {
                 AutoRefCount<cCreatureAbility> pAbility =
                     new("Simulator/cCreatureAbility", 0, 0, 0, 0) cCreatureAbility();
                 if (ReadAbilityData(pAbility.get(), pAbilityProp.get()))
+                    {
                     gCreatureAbilities.push_back(pAbility);
-            }
-        }
-    }
-
-    const uint32_t kArchetypeGroupID = 0x02f98b67;
-    PropertyListPtr pProp;
-    UIntVector archetypeIDs;
-    pPropManager->GetPropertyListIDs(kArchetypeGroupID, archetypeIDs);
-    for (uint32_t* it = archetypeIDs.begin(), *itEnd = archetypeIDs.end(); it != itEnd; ++it) {
-        uint32_t instanceID = *it;
-        if (pPropManager->GetPropertyList(instanceID, kArchetypeGroupID, pProp.AsParam())) {
-            int32_t type;
-            if (GetPropertyInt32(pProp.get(), 0xb10f785d, type) && type != 0) {
-                cSpeciesArchetype& a = mArchetypes[instanceID];
-                a.mpPropertyList = pProp.get();
-                a.mArchetypeID = instanceID;
-                a.mType = type;
-                a.mQueryID = instanceID;
-                ReadPropertyUInt32(pProp.get(), 0xd6828e2f, a.mQueryID);
-
-                Vector2 randomRange;
-                a.mBool_334 = GetPropertyValue<bool>(pProp.get(), 0x54f1ce40);
-                a.mFloat_308 = GetPropertyValue<float>(pProp.get(), 0x24a02634);
-                a.mFloat_30c = GetPropertyValue<float>(pProp.get(), 0xcbb8d102);
-                a.mFloat_310 = GetPropertyValue<float>(pProp.get(), 0x561c98ac);
-                a.mFloat_314 = GetPropertyValue<float>(pProp.get(), 0x21aec90d);
-                a.mFloat_320 = GetPropertyValue<float>(pProp.get(), 0xc33386a0);
-                a.mFloat_324 = GetPropertyValue<float>(pProp.get(), 0x5b0e0d01);
-                a.mFloat_328 = GetPropertyValue<float>(pProp.get(), 0x5fba6ee4);
-                a.mInt_32c = GetPropertyValue<int32_t>(pProp.get(), 0xacd16349);
-                a.mInt_330 = GetPropertyValue<int32_t>(pProp.get(), 0x7fb8d666);
-                a.mFloat_2dc = GetPropertyValue<float>(pProp.get(), 0xc75c3509);
-                a.mFloat_338 = GetPropertyValue<float>(pProp.get(), 0x534bafec);
-                a.mFloat_33c = GetPropertyValue<float>(pProp.get(), 0x56ebd162);
-                a.mFloat_340 = GetPropertyValue<float>(pProp.get(), 0xb8c0a572);
-                a.mFloat_344 = GetPropertyValue<float>(pProp.get(), 0xba1f314b);
-                a.mFloat_34c = GetPropertyValue<float>(pProp.get(), 0xe95bf2f7);
-                a.mFloat_350 = GetPropertyValue<float>(pProp.get(), 0xed65739a);
-                a.mFloat_354 = GetPropertyValue<float>(pProp.get(), 0x8c20b411);
-                a.mFloat_358 = GetPropertyValue<float>(pProp.get(), 0x23a57cb5);
-                a.mFloat_348 = GetPropertyValue<float>(pProp.get(), 0x79b9184b);
-                a.mInt_3d8 = GetPropertyValue<int32_t>(pProp.get(), 0x7ade0c40);
-                a.mInt_3f0 = GetPropertyValue<int32_t>(pProp.get(), 0x90cb151d);
-                a.mInt_3f4 = GetPropertyValue<int32_t>(pProp.get(), 0x690a9b9b);
-                a.mInt_3f8 = GetPropertyValue<int32_t>(pProp.get(), 0x2d5624e5);
-                a.mInt_3fc = GetPropertyValue<int32_t>(pProp.get(), 0xbb833f5a);
-                a.mInt_400 = GetPropertyValue<int32_t>(pProp.get(), 0x04c07d38);
-                a.mInt_404 = GetPropertyValue<int32_t>(pProp.get(), 0x2028ad2e);
-                a.mInt_408 = GetPropertyValue<int32_t>(pProp.get(), 0xe9caa7e5);
-                a.mInt_40c = GetPropertyValue<int32_t>(pProp.get(), 0x8a7f7999);
-                a.mInt_410 = GetPropertyValue<int32_t>(pProp.get(), 0xa9de6046);
-                a.mInt_414 = GetPropertyValue<int32_t>(pProp.get(), 0xe7548abb);
-                a.mInt_418 = GetPropertyValue<int32_t>(pProp.get(), 0x85e8af05);
-                a.mInt_41c = GetPropertyValue<int32_t>(pProp.get(), 0x1900d4b3);
-                a.mInt_420 = GetPropertyValue<int32_t>(pProp.get(), 0xa1b3a751);
-                a.mUInt_424 = GetPropertyValue<uint32_t>(pProp.get(), 0x0dfe5f93);
-                a.mFloat_428 = GetPropertyValue<float>(pProp.get(), 0xb1559418);
-                a.mFloat_42c = GetPropertyValue<float>(pProp.get(), 0x3e89acc8);
-                a.mInt_430 = GetPropertyValue<int32_t>(pProp.get(), 0xb3d796fe);
-                a.mFloat_434 = GetPropertyValue<float>(pProp.get(), 0xbf54a4fe);
-                a.mInt_438 = GetPropertyValue<int32_t>(pProp.get(), 0x95ceda48);
-                GetPropertyAsVector2(pProp.get(), 0x8a3b9858, &a.mVec2_318);
-                a.mFloat_35c = GetPropertyValue<float>(pProp.get(), 0xcc8dcb37);
-                GetPropertyAsVector2(pProp.get(), 0x748b77b, &randomRange);
-                a.mFloat_364 = RandomInRange(randomRange);
-                a.mFloat_368 = GetPropertyValue<float>(pProp.get(), 0x12bb0264);
-                a.mInt_36c = GetPropertyValue<int32_t>(pProp.get(), 0x84d781ce);
-                a.mInt_370 = GetPropertyValue<int32_t>(pProp.get(), 0xf04c3db9);
-                GetPropertyAsVector2(pProp.get(), 0x45d1a932, &a.mVec2_374);
-                GetPropertyAsVector2(pProp.get(), 0xfe43f720, &a.mVec2_37c);
-                a.mFloat_384 = GetPropertyValue<float>(pProp.get(), 0x03b8ce20);
-                a.mBool_388 = GetPropertyValue<bool>(pProp.get(), 0xd2125bfe);
-                a.mBool_389 = GetPropertyValue<bool>(pProp.get(), 0x299abcff);
-                a.mUInt_38c = GetPropertyValue<uint32_t>(pProp.get(), 0x3f5504ec);
-                a.mUInt_390 = GetPropertyValue<uint32_t>(pProp.get(), 0xe6c38666);
-                GetPropertyAsVector2(pProp.get(), 0x5459d34, &a.mVec2_394);
-
-                GetPropertyFloatRange(pProp.get(), 0xfb40d940, &a.mFloat_300, &a.mFloat_304);
-                GetPropertyFloatRange(pProp.get(), 0x012499e3, &a.mFloat_2f0, &a.mFloat_2f4);
-                GetPropertyFloatRange(pProp.get(), 0xf51b95cb, &a.mFloat_2f8, &a.mFloat_2fc);
-                GetPropertyFloatRange(pProp.get(), 0x00d7e2d7, &a.mFloat_2e8, &a.mFloat_2ec);
-                GetPropertyFloatRange(pProp.get(), 0xebc9f3ba, &a.mFloat_2d4, &a.mFloat_2d8);
-                GetPropertyFloatRange(pProp.get(), 0x440a932b, &a.mFloat_2e0, &a.mFloat_2e4);
-
-                GetPropertyVector3Range(pProp.get(), 0xe0c5a5c2, a.mRanges[0]);
-                GetPropertyVector3Range(pProp.get(), 0x2379984f, a.mRanges[1]);
-                GetPropertyVector3Range(pProp.get(), 0x4c47d5c0, a.mRanges[3]);
-                GetPropertyVector3Range(pProp.get(), 0xa28a67e8, a.mRanges[9]);
-                GetPropertyVector3Range(pProp.get(), 0x2dfb4f9f, a.mRanges[10]);
-                GetPropertyVector3Range(pProp.get(), 0x172832c8, a.mRanges[8]);
-                GetPropertyVector3Range(pProp.get(), 0xff890a19, a.mRanges[5]);
-                GetPropertyVector3Range(pProp.get(), 0xa9145490, a.mRanges[7]);
-                GetPropertyVector3Range(pProp.get(), 0x5ec025c8, a.mRanges[6]);
-                GetPropertyVector3Range(pProp.get(), 0xda893255, a.mRanges[12]);
-                GetPropertyVector3Range(pProp.get(), 0x0ac4aeed, a.mRanges[11]);
-                GetPropertyVector3Range(pProp.get(), 0xf25e3665, a.mRanges[13]);
-                GetPropertyVector3Range(pProp.get(), 0xa49feb7f, a.mRanges[14]);
-                GetPropertyVector3Range(pProp.get(), 0xb923d558, a.mRanges[17]);
-                GetPropertyVector3Range(pProp.get(), 0x0650f110, a.mRanges[18]);
-                GetPropertyVector3Range(pProp.get(), 0x2772c33e, a.mRanges[19]);
-                GetPropertyVector3Range(pProp.get(), 0xb600fecc, a.mRanges[20]);
-                GetPropertyVector3Range(pProp.get(), 0xe6151f13, a.mRanges[21]);
-                GetPropertyVector3Range(pProp.get(), 0x0d7389ad, a.mRanges[22]);
-                GetPropertyVector3Range(pProp.get(), 0xa5ae7f21, a.mRanges[23]);
-                GetPropertyVector3Range(pProp.get(), 0x095be098, a.mRanges[24]);
-                GetPropertyVector3Range(pProp.get(), 0xb7dae82b, a.mRanges[25]);
-                GetPropertyVector3Range(pProp.get(), 0x5afbcd71, a.mRanges[26]);
-                GetPropertyVector3Range(pProp.get(), 0x82b6a8b2, a.mRanges[27]);
-                GetPropertyVector3Range(pProp.get(), 0x56590eba, a.mRanges[28]);
-                GetPropertyVector3Range(pProp.get(), 0x07ef4b84, a.mRanges[4]);
-
-                float originMin, originMax;
-                GetPropertyFloatRange(pProp.get(), 0x5cd03ffa, &originMin, &originMax);
-                a.mOriginDistances.resize(2);
-                a.mOriginDistances[0] = originMin;
-                a.mOriginDistances[1] = originMax;
-
-                int originCount = 0;
-                Vector2* originList = 0;
-                if (GetPropertyAsVector2Array(pProp.get(), 0xafd5e585, &originCount, &originList)) {
-                    for (int i = 0; i < originCount; ++i) {
-                        Vector2& v = originList[i];
-                        a.mOriginDistances.push_back(v[0]);
-                        a.mOriginDistances.push_back(v[1]);
-                    }
-                }
-
-                int count = 0;
-                uint32_t* list = 0;
-                if (GetPropertyAsUint32Array(pProp.get(), 0x7ecaf0ee, &count, &list)) {
-                    a.mUIntList_3b0.clear();
-                    a.mUIntList_3b0.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3b0.push_back(list[i]);
-                }
-                if (GetPropertyAsUint32Array(pProp.get(), 0x536f1c37, &count, &list)) {
-                    a.mUIntList_3c4.clear();
-                    a.mUIntList_3c4.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3c4.push_back(list[i]);
-                }
-                if (GetPropertyAsUint32Array(pProp.get(), 0x8ecead6d, &count, &list)) {
-                    a.mUIntList_3dc.clear();
-                    a.mUIntList_3dc.reserve(count);
-                    for (int i = 0; i < count; ++i)
-                        a.mUIntList_3dc.push_back(list[i]);
-                }
-
-                if (a.mType == 1) {
-                    uint32_t templateID;
-                    if (GetPropertyUInt32(pProp.get(), 0x05e67a40, templateID)) {
-                        ObjectTemplateDB()->SetArchetypeTemplate(a.mQueryID, templateID);
-                        uint32_t mappedID;
-                        if (GetPropertyUInt32(pProp.get(), 0x05e67a41, mappedID))
-                            TemplateMapping()->SetMapping(a.mQueryID, mappedID);
-                    }
+                    ScratchSlots<2>();   // push_back, not inlined
                 }
             }
         }
     }
+
+    {
+        const uint32_t kArchetypeGroup = 0x02f98b67;
+        PropertyListPtr archetypeProp;
+        UIntVector archetypeIDs;
+        pPropManager->GetPropertyListIDs(kArchetypeGroup, archetypeIDs);
+        uint32_t* it = archetypeIDs.begin();
+        uint32_t* itEnd = archetypeIDs.end();
+        for (; it != itEnd; ++it) {
+            uint32_t instanceID = *it;
+            if (pPropManager->GetPropertyList(instanceID, kArchetypeGroup, archetypeProp.AsParam())) {
+                int32_t type;
+                if (GetPropertyInt32(archetypeProp.get(), 0xb10f785d, type) && type != 0) {
+                    cSpeciesArchetype& entry = mArchetypes[instanceID];
+                    ScratchSlots<557>();   // operator[], not inlined: two default entries and their iterators
+                    entry.mpPropertyList = archetypeProp.get();
+                    entry.mArchetypeID = instanceID;
+                    entry.mType = type;
+                    entry.mQueryID = instanceID;
+                    ReadPropertyUInt32(archetypeProp.get(), 0xd6828e2f, entry.mQueryID);
+
+                    Vector2 minMax;
+                    entry.mBool_334 = archetypeProp->FindProperty(0x54f1ce40)->Value<bool>();
+                    entry.mFloat_308 = archetypeProp->FindProperty(0x24a02634)->Value<float>();
+                    entry.mFloat_30c = archetypeProp->FindProperty(0xcbb8d102)->Value<float>();
+                    entry.mFloat_310 = archetypeProp->FindProperty(0x561c98ac)->Value<float>();
+                    entry.mFloat_314 = archetypeProp->FindProperty(0x21aec90d)->Value<float>();
+                    entry.mFloat_320 = archetypeProp->FindProperty(0xc33386a0)->Value<float>();
+                    entry.mFloat_324 = archetypeProp->FindProperty(0x5b0e0d01)->Value<float>();
+                    entry.mFloat_328 = archetypeProp->FindProperty(0x5fba6ee4)->Value<float>();
+                    entry.mInt_32c = archetypeProp->FindProperty(0xacd16349)->Value<int32_t>();
+                    entry.mInt_330 = archetypeProp->FindProperty(0x7fb8d666)->Value<int32_t>();
+                    entry.mFloat_2dc = archetypeProp->FindProperty(0xc75c3509)->Value<float>();
+                    entry.mFloat_338 = archetypeProp->FindProperty(0x534bafec)->Value<float>();
+                    entry.mFloat_33c = archetypeProp->FindProperty(0x56ebd162)->Value<float>();
+                    entry.mFloat_340 = archetypeProp->FindProperty(0xb8c0a572)->Value<float>();
+                    entry.mFloat_344 = archetypeProp->FindProperty(0xba1f314b)->Value<float>();
+                    entry.mFloat_34c = archetypeProp->FindProperty(0xe95bf2f7)->Value<float>();
+                    entry.mFloat_350 = archetypeProp->FindProperty(0xed65739a)->Value<float>();
+                    entry.mFloat_354 = archetypeProp->FindProperty(0x8c20b411)->Value<float>();
+                    entry.mFloat_358 = archetypeProp->FindProperty(0x23a57cb5)->Value<float>();
+                    entry.mFloat_348 = archetypeProp->FindProperty(0x79b9184b)->Value<float>();
+                    entry.mInt_3d8 = archetypeProp->FindProperty(0x7ade0c40)->Value<int32_t>();
+                    entry.mInt_3f0 = archetypeProp->FindProperty(0x90cb151d)->Value<int32_t>();
+                    entry.mInt_3f4 = archetypeProp->FindProperty(0x690a9b9b)->Value<int32_t>();
+                    entry.mInt_3f8 = archetypeProp->FindProperty(0x2d5624e5)->Value<int32_t>();
+                    entry.mInt_3fc = archetypeProp->FindProperty(0xbb833f5a)->Value<int32_t>();
+                    entry.mInt_400 = archetypeProp->FindProperty(0x04c07d38)->Value<int32_t>();
+                    entry.mInt_404 = archetypeProp->FindProperty(0x2028ad2e)->Value<int32_t>();
+                    entry.mInt_408 = archetypeProp->FindProperty(0xe9caa7e5)->Value<int32_t>();
+                    entry.mInt_40c = archetypeProp->FindProperty(0x8a7f7999)->Value<int32_t>();
+                    entry.mInt_410 = archetypeProp->FindProperty(0xa9de6046)->Value<int32_t>();
+                    entry.mInt_414 = archetypeProp->FindProperty(0xe7548abb)->Value<int32_t>();
+                    entry.mInt_418 = archetypeProp->FindProperty(0x85e8af05)->Value<int32_t>();
+                    entry.mInt_41c = archetypeProp->FindProperty(0x1900d4b3)->Value<int32_t>();
+                    entry.mInt_420 = archetypeProp->FindProperty(0xa1b3a751)->Value<int32_t>();
+                    entry.mUInt_424 = archetypeProp->FindProperty(0x0dfe5f93)->Value<uint32_t>();
+                    entry.mFloat_428 = archetypeProp->FindProperty(0xb1559418)->Value<float>();
+                    entry.mFloat_42c = archetypeProp->FindProperty(0x3e89acc8)->Value<float>();
+                    entry.mInt_430 = archetypeProp->FindProperty(0xb3d796fe)->Value<int32_t>();
+                    entry.mFloat_434 = archetypeProp->FindProperty(0xbf54a4fe)->Value<float>();
+                    entry.mInt_438 = archetypeProp->FindProperty(0x95ceda48)->Value<int32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x8a3b9858, (RwVector2*)&entry.mVec2_318);
+                    entry.mFloat_35c = archetypeProp->FindProperty(0xcc8dcb37)->Value<float>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x748b77b, (RwVector2*)&minMax);
+                    entry.mFloat_364 = RandomInRange(minMax);
+                    entry.mFloat_368 = archetypeProp->FindProperty(0x12bb0264)->Value<float>();
+                    entry.mInt_36c = archetypeProp->FindProperty(0x84d781ce)->Value<int32_t>();
+                    entry.mInt_370 = archetypeProp->FindProperty(0xf04c3db9)->Value<int32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x45d1a932, (RwVector2*)&entry.mVec2_374);
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0xfe43f720, (RwVector2*)&entry.mVec2_37c);
+                    entry.mFloat_384 = archetypeProp->FindProperty(0x03b8ce20)->Value<float>();
+                    entry.mBool_388 = archetypeProp->FindProperty(0xd2125bfe)->Value<bool>();
+                    entry.mBool_389 = archetypeProp->FindProperty(0x299abcff)->Value<bool>();
+                    entry.mUInt_38c = archetypeProp->FindProperty(0x3f5504ec)->Value<uint32_t>();
+                    entry.mUInt_390 = archetypeProp->FindProperty(0xe6c38666)->Value<uint32_t>();
+                    ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x5459d34, (RwVector2*)&entry.mVec2_394);
+
+                    GetPropertyFloatRange(archetypeProp.get(), 0xfb40d940, &entry.mFloat_300, &entry.mFloat_304);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x012499e3, &entry.mFloat_2f0, &entry.mFloat_2f4);
+                    GetPropertyFloatRange(archetypeProp.get(), 0xf51b95cb, &entry.mFloat_2f8, &entry.mFloat_2fc);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x00d7e2d7, &entry.mFloat_2e8, &entry.mFloat_2ec);
+                    GetPropertyFloatRange(archetypeProp.get(), 0xebc9f3ba, &entry.mFloat_2d4, &entry.mFloat_2d8);
+                    GetPropertyFloatRange(archetypeProp.get(), 0x440a932b, &entry.mFloat_2e0, &entry.mFloat_2e4);
+
+                    GetPropertyVector3Range(archetypeProp.get(), 0xe0c5a5c2, entry.mRanges[0]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2379984f, entry.mRanges[1]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x4c47d5c0, entry.mRanges[3]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa28a67e8, entry.mRanges[9]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2dfb4f9f, entry.mRanges[10]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x172832c8, entry.mRanges[8]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xff890a19, entry.mRanges[5]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa9145490, entry.mRanges[7]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x5ec025c8, entry.mRanges[6]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xda893255, entry.mRanges[12]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0ac4aeed, entry.mRanges[11]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xf25e3665, entry.mRanges[13]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa49feb7f, entry.mRanges[14]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb923d558, entry.mRanges[17]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0650f110, entry.mRanges[18]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x2772c33e, entry.mRanges[19]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb600fecc, entry.mRanges[20]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xe6151f13, entry.mRanges[21]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x0d7389ad, entry.mRanges[22]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xa5ae7f21, entry.mRanges[23]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x095be098, entry.mRanges[24]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0xb7dae82b, entry.mRanges[25]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x5afbcd71, entry.mRanges[26]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x82b6a8b2, entry.mRanges[27]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x56590eba, entry.mRanges[28]);
+                    GetPropertyVector3Range(archetypeProp.get(), 0x07ef4b84, entry.mRanges[4]);
+
+                    float originMin, originMax;
+                    GetPropertyFloatRange(archetypeProp.get(), 0x5cd03ffa, &originMin, &originMax);
+                    entry.mOriginDistances.resize(2);
+                    ScratchSlots<7>();   // resize, not inlined
+                    entry.mOriginDistances[0] = originMin;
+                    entry.mOriginDistances[1] = originMax;
+
+                    int pairCount = 0;
+                    Vector2* ranges = 0;
+                    if (::SP::GetPropertyAsVector2Array_006a0920((const ::SP::cPropertyList*)archetypeProp.get(), 0xafd5e585, &pairCount, (void**)&ranges)) {
+                        for (int i = 0; i < pairCount; ++i) {
+                            Vector2& v = ranges[i];
+                            entry.mOriginDistances.push_back(v[0]);
+                            entry.mOriginDistances.push_back(v[1]);
+                            ScratchSlots<4>();   // both push_back calls, not inlined
+                        }
+                    }
+
+                    int count = 0;
+                    uint32_t* list = 0;
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x7ecaf0ee, (unsigned int&)count, list)) {
+                        entry.mUIntList_3b0.clear();
+                        entry.mUIntList_3b0.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3b0.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x536f1c37, (unsigned int&)count, list)) {
+                        entry.mUIntList_3c4.clear();
+                        entry.mUIntList_3c4.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3c4.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+                    if (::SP::GetPropertyAsUint32Array((const ::SP::cPropertyList*)archetypeProp.get(), 0x8ecead6d, (unsigned int&)count, list)) {
+                        entry.mUIntList_3dc.clear();
+                        entry.mUIntList_3dc.reserve(count);
+                        for (int i = 0; i < count; ++i) {
+                            entry.mUIntList_3dc.push_back(list[i]);
+                            ScratchSlots<2>();   // push_back, not inlined
+                        }
+                    }
+
+                    if (entry.mType == 1) {
+                        uint32_t templateID;
+                        if (GetPropertyUInt32(archetypeProp.get(), 0x05e67a40, templateID)) {
+                            ObjectTemplateDB()->SetArchetypeTemplate(entry.mQueryID, templateID);
+                            uint32_t mappedID;
+                            if (GetPropertyUInt32(archetypeProp.get(), 0x05e67a41, mappedID))
+                                TemplateMapping()->SetMapping(entry.mQueryID, mappedID);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ScratchSlots<3>();   // the vector destructor, not inlined
 }
 
 } // namespace SP
@@ -6699,6 +6711,7 @@ void cSPEditorSpeciesManager::ReloadTuning()
 #undef cSpeciesArchetype
 #undef ArchetypeMap
 #undef cSPEditorSpeciesManager
+#undef gCreatureAbilities
 }  // namespace s004dd060
 
 // @ 0x004da330

@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ComputeSplitCost@@YANPAMH@Z  007298b0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?PartitionSplitNode@@YAXPAUSplitNode@@PBUBox@@PBQAU2@PAIH@Z  00729de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ??0cAABBoxVector@SP@@QAE@HABUcAppAllocTag@1@@Z  006a4770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?FormatSizeFromRwType@@YAHH@Z  007294d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshRenderware.cpp  ?ToD3DDeclType@@YAHH@Z  00729560  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
