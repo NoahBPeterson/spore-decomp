@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00dc00a0 230 complete target-pick predicate (best-UFO-target distance test, CommCanTarget fallback, zero-vector default); our 305 vs 276 bytes -- register allocation over the extra 7-arg frame and the SSE/x87 choice across the two virtual vec-return calls. equiv: UNSUPPORTED (_sqrtf unresolved) flags: /O2 /MD /Gy /TP /arch:SSE
 00dc0230 278 complete per-frame follow update (target live -> reflect through player pos, target dead -> 100x forward offset), correct callees (v2c, v5c, C7120, Be70, Daa0); returns bool with al=1 like the original (eax high bits preserved). our 377 vs 473 bytes, register pressure/frame 0x20 vs 0x24. equiv: WEAK (no mismatches) flags: /O2 /MD /Gy /TP /arch:SSE
 00dc0b00 1617 complete FUN_00dc0b00 (abduction state-machine update: direction/velocity build, tool/state transitions, return-to-home): frame is 0x3c vs the original 0x28; the original zeroes with ebp
 00dc1190 629 complete FUN_00dc1190 (abduction approach/aim update: direction normalize + quaternion rotate, position integrate, home-proximity ramp): ours is 94 bytes longer and re-materialises the `p

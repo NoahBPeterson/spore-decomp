@@ -35,7 +35,6 @@ cSPUIShaderProxy * GetShaderProxy();
 unsigned char ShaderBind(void *, void *);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
-bool __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
@@ -395,6 +394,7 @@ struct VecRec {
     int f28;                             // +0x28
     Win* ref;                            // +0x2c
     unsigned int flags;                  // +0x30
+    __forceinline bool HasFlag(int nBit) const { return ((flags >> nBit) & 1) != 0; }
     void __thiscall CopyFrom(const VecRec* src);    // 0x80af90
     void __thiscall CopyAssign(const VecRec* src);  // 0x80b240
 };
@@ -460,6 +460,7 @@ struct Big3 {
     void* method(int a);
     void FUN_0080b4d0(int a);
     void FUN_0080b6b0();
+    bool FUN_0080b170(void* actor, char mode, float a, float b, float c);
     void FUN_0080b000();
     void FUN_0080bd50(float offset);
     bool FUN_0080bfb0(float width);
@@ -1482,7 +1483,7 @@ void FUN_0080b000()
 { /* not reconstructed */ }
 
 // @ 0x0080b170
-bool __stdcall FUN_0080b170(void* actor, char mode, float a, float b, float c)
+bool Big3::FUN_0080b170(void* actor, char mode, float a, float b, float c)
 {
     // the subobject header sits 0x20c before each window
     char* sub1;
@@ -1673,43 +1674,35 @@ void Big3::FUN_0080b4d0(int context)
     }
 }
 
+static __forceinline float RectWidth(const float* rect) { return rect[2] - rect[0]; }
+static __forceinline float RectHeight(const float* rect) { return rect[3] - rect[1]; }
+
+static __forceinline bool IsEmptyText(const wchar_t* text) { return text == 0 || wcslen(text) < 1; }
+
+// Lays the visible rows out from left to right and sizes their container to fit.
 // @ 0x0080b6b0
 void Big3::FUN_0080b6b0()
 {
-    float span = 0.0f;
+    float width = 0.0f;
     float height = 0.0f;
-    for (int i = 0; i < records.Count(); ++i) {
-        VecRec* r = &records.begin[i];
-        Win* w = r->ref;
-        if (w == 0) {
-            w->w7c(1, 0);
-            continue;
+    for (unsigned int i = 0; i < (unsigned int)records.Count(); ++i) {
+        VecRec& row = records.begin[i];
+        Win* pWindow = row.ref;
+        if (pWindow != 0 && (!row.HasFlag(10) || !IsEmptyText((const wchar_t*)pWindow->label())) && !row.HasFlag(8)) {
+            row.ref->w7c(1, 1);
+            row.ref->w70(width, 0.0f);
+            if (row.HasFlag(10))
+                FUN_0080b170(row.ref, 0, 1.0f, 0.0f, 1000000.0f);
+            width += RectWidth(row.ref->rect());
+            height = SseMax(height, RectHeight(row.ref->rect()));
+        } else {
+            row.ref->w7c(1, 0);
         }
-        if (((r->flags >> 10) & 1) != 0) {
-            const unsigned short* nm = w->label();
-            if (nm == 0 || nm[0] == 0) {
-                w->w7c(1, 0);
-                continue;
-            }
-        }
-        if (((r->flags >> 8) & 1) != 0) {
-            w->w7c(1, 0);
-            continue;
-        }
-        w->w7c(1, 1);
-        w->w70(span, 0.0f);
-        if (((r->flags >> 10) & 1) != 0)
-            FUN_0080b170(w, 0, 1.0f, 0.0f, 1000000.0f);
-        float* rc = w->rect();
-        span += rc[2] - rc[0];
-        float h = rc[3] - rc[1];
-        if (height < h)
-            height = h;
     }
-    Win* win = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
-    win->w74(span, height);
-    f424 = span;
-    f428 = height;
+    Win* pContainer = (Win*)((cSPUILayout*)layout)->FindWindowByID(0x79830aa, 0);
+    pContainer->w74(width, height);
+    f424 = height;
+    f428 = width;
     state = 1;
 }
 

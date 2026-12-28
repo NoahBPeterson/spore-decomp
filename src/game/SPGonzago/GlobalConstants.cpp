@@ -759,3 +759,4 @@ extern const float kCityPi = 3.1415927f;  // 0x0156e15c
 extern const double kCameraPitchScale = 0.35;  // 0x014688e0
 extern "C" extern const float g_15664a8 = 1.175494351e-38f;  // 0x015664a8 smallest normal float (timer sentinel)
 extern "C" extern const float g_147af20 = 3.402823466e+38f;  // 0x0147af20
+extern const float kNewElementScale = 5.0f;  // 0x0147d24c

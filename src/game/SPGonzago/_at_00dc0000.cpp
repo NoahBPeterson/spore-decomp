@@ -151,10 +151,10 @@ struct cVehicle_s00ca_75e0 {  // defined in SPGonzago/SPVehicle.cpp
 }; }
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
+extern "C" int __cdecl FUN_0102bc90(void*, bool, char) throw(...);  // 0x0102bc90
 struct cGridQueue;
 extern "C" bool Grid_HasValidIndex(cGridQueue*) throw(...);  // 0x00bc8fa0
 struct Vec3;
-Vec3* FUN_00dc00a0(Vec3*, unsigned int, void*);  // 0x00dc00a0
 struct sStimulusFlat;
 struct sStimulusRotated;
 void CopyStimulusFlat(sStimulusFlat const*, sStimulusRotated*);  // 0x00d996e0
@@ -801,33 +801,54 @@ void FUN_00dc0040(char* self)
 }
 namespace SP { void* GetUFOSimulator(); }
 
-// @ 0x00dc00a0
-Vec3* FUN_00dc00a0(Vec3* out, unsigned flags, void* arg)
+struct TargetSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3* GetPosition();         // +0x2c
+};
+struct TargetNoun {
+    virtual void v00(); virtual void v04();
+    virtual TargetSpatial* GetSpatial();       // +0x08
+};
+struct TargetInventory {                       // SP::cSPPlayerInventory
+    char mPad000[0x34];
+    TargetSpatial mSpatial;                    // +0x034
+    char mPad038[0x710 - 0x38];
+    Planet* mpSelectedPlanet;                  // +0x710
+};
+struct TargetVector : Vec3 {
+    TargetVector() {}
+    TargetVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    TargetVector(const TargetVector& other) { x = other.x; y = other.y; z = other.z; }
+};
+static __forceinline float DistanceOf(const Vec3& a, const Vec3& b)
 {
-    out->x = g_originThread.x;
-    out->y = g_originThread.y;
-    out->z = g_originThread.z;
-    char* inv = (char*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
-    unsigned b = (flags >> 0xc) & 1;
-    void* best = GetBestUFOTarget(inv, b, 0);
-    if (best != 0) {
-        char* v8 = (char*)(*(void* (__thiscall**)(void*))((char*)*(void**)best + 8))(best);
-        float* ph = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(inv + 0x34) + 0x2c))(inv + 0x34);
-        float* pf = (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)v8 + 0x2c))(v8);
-        float dx = pf[0] - ph[0];
-        float dy = pf[1] - ph[1];
-        float dz = pf[2] - ph[2];
-        if (sqrtf(dx*dx + dy*dy + dz*dz) < g_9d578) return out;
+    float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
+static __forceinline float DistanceBetween(TargetSpatial* from, TargetSpatial* to)
+{
+    const Vec3* a = from->GetPosition();
+    const Vec3* b = to->GetPosition();
+    return DistanceOf(*b, *a);
+}
+
+// The offset for a tool shot: none when a target is in reach, or when the selected planet can be targeted; otherwise
+// straight down, unless bit 12 of the flags is set.
+// @ 0x00dc00a0
+TargetVector FUN_00dc00a0(unsigned flags, void* arg)
+{
+    TargetVector offset(g_originThread.x, g_originThread.y, g_originThread.z);
+    TargetInventory* inventory = (TargetInventory*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
+    bool locked = (flags >> 12) & 1;
+    TargetNoun* best = (TargetNoun*)((void* (__cdecl*)(void*, bool, int))FUN_0102bc90)(inventory, locked, 0);
+    if (best == 0 || !(DistanceBetween(&inventory->mSpatial, best->GetSpatial()) < g_9d578)) {
+        if (!(inventory->mpSelectedPlanet != 0 && FUN_0102aa50(inventory->mpSelectedPlanet, (Planet*)arg, locked)) && !locked) {
+            Vec3 down = { 0.0f, g_9d5e8, 0.0f };
+            (Vec3&)offset = down;
+        }
     }
-    void* q = *(void**)(inv + 0x710);
-    if (q != 0 && FUN_0102aa50((Planet*)q, (Planet*)arg, b)) return out;
-    if (!b) {
-        int zz = 0;
-        out->x = *(float*)&zz;
-        out->y = g_9d5e8;
-        out->z = *(float*)&zz;
-    }
-    return out;
+    return offset;
 }
 
 // @ 0x00dc01c0

@@ -723,7 +723,7 @@ struct cSPUIGlobalUICiv_s00e0_43c0 : cSPUIGlobalUI_s00e0_43c0 {
     void  UpdateCommRelPanel(int unused, int index);                // 0x00e04d10
     cSPUIGlobalUICiv_s00e0_43c0* Destroy();                                    // 0x00e04f10
     bool  CreatePanel(int param);                                   // 0x00e05000
-    void  RemovePanel();                                            // 0x00e05120
+    bool  RemovePanel();                                            // 0x00e05120
 };
 // ---- items of slice s00e043c0 end
 
@@ -4280,55 +4280,141 @@ bool cSPUIGlobalUICiv_s00e0_43c0::CreatePanel(int param)
     return true;
 }
 
-// @ 0x00e05120
-void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
+// The panel as RemovePanel() takes it apart: cSPUIGlobalUICiv with its bases and members typed.
+struct CivPanelWinProc { virtual void HandleUIMessage(); };
+struct CivPanelWindow {                                  // EA::UTFWin::IWindow
+    virtual void AddRef();
+    virtual void Release();
+    virtual void s008(); virtual void s00c(); virtual void s010(); virtual void s014(); virtual void s018();
+    virtual void s01c(); virtual void s020(); virtual void s024(); virtual void s028(); virtual void s02c();
+    virtual void s030(); virtual void s034(); virtual void s038(); virtual void s03c(); virtual void s040();
+    virtual void s044(); virtual void s048(); virtual void s04c(); virtual void s050(); virtual void s054();
+    virtual void s058(); virtual void s05c(); virtual void s060(); virtual void s064(); virtual void s068();
+    virtual void s06c(); virtual void s070(); virtual void s074(); virtual void s078(); virtual void s07c();
+    virtual void s080(); virtual void s084(); virtual void s088(); virtual void s08c(); virtual void s090();
+    virtual void s094(); virtual void s098(); virtual void s09c(); virtual void s0a0(); virtual void s0a4();
+    virtual void s0a8(); virtual void s0ac(); virtual void s0b0(); virtual void s0b4(); virtual void s0b8();
+    virtual void s0bc(); virtual void s0c0(); virtual void s0c4(); virtual void s0c8(); virtual void s0cc();
+    virtual void s0d0(); virtual void s0d4(); virtual void s0d8(); virtual void s0dc(); virtual void s0e0();
+    virtual void s0e4(); virtual void s0e8(); virtual void s0ec(); virtual void s0f0(); virtual void s0f4();
+    virtual void s0f8(); virtual void s0fc(); virtual void s100(); virtual void s104();
+    virtual void AddWinProc(CivPanelWinProc* proc);      // +0x108
+};
+struct CivPanelRegistration {                            // EA::Messaging::AutoRegistration
+    EA::Messaging::Server* mpServer;
+    EA::Messaging::IHandler* mpHandler;
+    const unsigned int* mpIds;
+    unsigned int mCount;
+    int mPriority;
+    __forceinline void Remove()
+    {
+        if (mpServer) {
+            EA::Messaging::Server* server = mpServer;
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(server, mpHandler, mpIds, mCount, mPriority);
+        }
+    }
+};
+struct CivPanelMap {                                     // eastl::map
+    struct Node {
+        Node* mpRight;
+        Node* mpLeft;
+        void* mpParent;
+        char mColor;
+    };
+    unsigned int mCompare;
+    Node mAnchor;
+    int mnSize;
+    __forceinline void clear()
+    {
+        ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent);
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+        mAnchor.mpRight = &mAnchor;
+    }
+};
+struct Svc28a80 { void Call(); };                        // 0x00e28a80, SPGonzago/SPUIProgressBar.cpp
+struct CivPanelProgressBar {                             // cSPUINewProgressBar
+    virtual ~CivPanelProgressBar();
+    volatile int mnRefCount;
+    __forceinline void Shutdown() { ((Svc28a80*)this)->Call(); }
+    __forceinline int Release()
+    {
+        int count = --mnRefCount;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count;
+    }
+};
+struct CivPanelLayout {                                  // cSPUILayout
+    virtual void v00();
+    virtual void v04();
+    virtual void Release();                              // +0x08
+};
+struct CivPanelWindowRef {                               // EA::AutoRefCount
+    CivPanelWindow* mpObject;
+    CivPanelWindowRef(CivPanelWindow* window) : mpObject(window) { if (mpObject) mpObject->AddRef(); }
+    ~CivPanelWindowRef() { if (mpObject) mpObject->Release(); }
+    operator CivPanelWindow*() const { return mpObject; }
+};
+struct CivPanelBase {
+    virtual void v00();
+    char mPad04[0x6c];
+};
+struct CivPanel : CivPanelBase, CivPanelWinProc {
+    CivPanelRegistration mRegistration;                  // +0x74
+    char mPad88[0xc0 - 0x88];
+    CivPanelProgressBar* mpProgressBar;                  // +0xc0
+    CivPanelLayout* mpLayout;                            // +0xc4
+    char mPadc8[0xdc - 0xc8];
+    CivPanelMap mWindowMap;                              // +0xdc
+};
+extern "C" bool __fastcall FUN_00e03740(char* globalUI, int unusedEdx) throw(...);   // 0x00e03740, the base class's shutdown
+static __forceinline CivPanelWindow* FindPanelWindow(CivPanel* panel, int controlId)
 {
-    if (mpField74 != 0) {
-        void* handler = mpField74;
-        mpField74 = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler, mpField78, mpField7C, mField80, mField84);
-    }
+    return (CivPanelWindow*)((::GlobalUI*)panel)->FindWindowByID((void*)controlId);
+}
+static __forceinline void HookPanelWindow(CivPanelWindow* window, CivPanel* panel)
+{
+    if (window)
+        window->AddWinProc(panel);
+}
 
-    void* w0 = ((::GlobalUI*)this)->FindWindowByID((void*)(-1));
-    if (w0 != 0) {
-        WShow(w0);
-        WSetText108(w0, (const char*)this + 0x70);
-    }
+// @ 0x00e05120
+bool cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
+{
+    CivPanel* const panel = (CivPanel*)this;
+    panel->mRegistration.Remove();
+    CivPanelWindowRef mainWindow(FindPanelWindow(panel, -1));
+    HookPanelWindow(mainWindow, panel);
+    HookPanelWindow(FindPanelWindow(panel, 0x5a55b10), panel);
+    HookPanelWindow(FindPanelWindow(panel, 0x5a55b20), panel);
+    HookPanelWindow(FindPanelWindow(panel, 0x5a55b30), panel);
+    HookPanelWindow(FindPanelWindow(panel, 0x5a55b40), panel);
 
-    static const int kSlotIds[4] = { 0x5a55b10, 0x5a55b20, 0x5a55b30, 0x5a55b40 };
-    for (int i = 0; i < 4; ++i) {
-        void* w = ((::GlobalUI*)this)->FindWindowByID((void*)(kSlotIds[i]));
-        if (w != 0)
-            WSetText108(w, (const char*)this + 0x70);
-    }
-
-    char* anchor = (char*)this + 0xdc;
-    ((WorldMapStorage&)*anchor).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)anchor + 0xc));
-    *(void**)((char*)anchor + 8) = (char*)anchor + 4;
-    *(void**)((char*)anchor + 0xc) = 0;
-    *(u8*)((char*)anchor + 0x10) = 0;
-    *(void**)((char*)anchor + 0x14) = 0;
-    *(void**)((char*)anchor + 4) = (char*)anchor + 4;
-
-    if (mpProgressBarC0 != 0) {
-        mpProgressBarC0->Shutdown();
-        if (mpProgressBarC0 != 0) {
-            cSPUINewProgressBar* bar = mpProgressBarC0;
-            mpProgressBarC0 = 0;
+    panel->mWindowMap.clear();
+    if (panel->mpProgressBar) {
+        panel->mpProgressBar->Shutdown();
+        if (panel->mpProgressBar) {
+            CivPanelProgressBar* bar = panel->mpProgressBar;
+            panel->mpProgressBar = 0;
             bar->Release();
         }
     }
-
-    if (mpFieldC4 != 0) {
-        mpFieldC4->Shutdown(true);
-        if (mpFieldC4 != 0) {
-            cSPUILayout* p = mpFieldC4;
-            mpFieldC4 = 0;
-            p->Release();
+    if (panel->mpLayout) {
+        ((::cSPUILayout*)panel->mpLayout)->Shutdown(true);
+        if (panel->mpLayout) {
+            CivPanelLayout* layout = panel->mpLayout;
+            panel->mpLayout = 0;
+            layout->Release();
         }
     }
-
-    ((void (__thiscall*)(void*))0x00e03740)(this);
+    return ((bool (__thiscall*)(void*))&FUN_00e03740)(this);
 }
 
 // @ 0x00e052d0
