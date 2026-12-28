@@ -9986,9 +9986,9 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     float f = ((pf1[2] + pf1[0]) * DAT_01471064) / len;
     float ratio;
     if (recRadius > civRadius) {
-        ratio = (kFOne - (recRadius - civRadius) / (g_13f0620 - civRadius)) * f;
+        ratio = (1.0f - (recRadius - civRadius) / (g_13f0620 - civRadius)) * f;
     } else {
-        ratio = (kFOne - recRadius / civRadius) * (kFOne - f) + f;
+        ratio = (1.0f - recRadius / civRadius) * (1.0f - f) + f;
     }
     const float v = ClampRef_0106a280(ratio, 1.0f, 0.0f) * len;
     EA::RectT<float> area;

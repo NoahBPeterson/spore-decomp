@@ -12222,38 +12222,35 @@ struct HTable2_s00dae980 {
     void FUN_00daee00(uint32_t n);               // 0x00daee00 (thiscall, rehash)
 };
 
+// Gives a bucket array back: to the table's own pool when it came from there.
+static __forceinline void FreeBuckets_00daee00(HTable2_s00dae980* self, HNode_s00dae980** old, uint32_t count)
+{
+    if (count > 1 && old != self->mp30) {
+        if (old >= self->mp24 && old < self->mp28) {
+            *(void**)old = self->mp1c;
+            self->mp1c = old;
+            return;
+        }
+        operator delete[](old);
+    }
+}
 
 // @ 0x00daee00
 void HTable2_s00dae980::FUN_00daee00(uint32_t n)
 {
     HNode_s00dae980** newbuckets = FUN_00daed90(n);
-    uint32_t i = 0;
-    if (mnBuckets != 0) {
-        do {
-            HNode_s00dae980* node = mpBuckets[i];
-            while (node != 0) {
-                uint32_t h = node->mKey % n;
-                mpBuckets[i] = node->mpNext;
-                node->mpNext = newbuckets[h];
-                newbuckets[h] = node;
-                node = mpBuckets[i];
-            }
-            ++i;
-        } while (i < mnBuckets);
-    }
-    HNode_s00dae980** old = mpBuckets;
-    if (mnBuckets > 1 && old != mp30) {
-        if (old >= mp24 && old < mp28) {
-            *(void**)old = mp1c;
-            mp1c = old;
-            mpBuckets = newbuckets;
-            mnBuckets = n;
-            return;
+    for (uint32_t i = 0; i < mnBuckets; ++i) {
+        HNode_s00dae980* node;
+        while ((node = mpBuckets[i]) != 0) {
+            const uint32_t h = node->mKey % n;
+            mpBuckets[i] = node->mpNext;
+            node->mpNext = newbuckets[h];
+            newbuckets[h] = node;
         }
-        operator delete[](old);
     }
-    mpBuckets = newbuckets;
+    FreeBuckets_00daee00(this, mpBuckets, mnBuckets);
     mnBuckets = n;
+    mpBuckets = newbuckets;
 }
 __forceinline void HT_00db7fc0::Sub_00daee00(unsigned int n) { ((HTable2_s00dae980*)this)->FUN_00daee00(n); }
 
