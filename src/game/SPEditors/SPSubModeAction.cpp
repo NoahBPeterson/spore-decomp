@@ -39,15 +39,26 @@ namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP {
+struct cSPVector3_s0059_c4c0 {
+    float x, y, z;
+    cSPVector3_s0059_c4c0() {}
+    cSPVector3_s0059_c4c0(const cSPVector3_s0059_c4c0& o) : x(o.x), y(o.y), z(o.z) {}
+};
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetCreatureIdle(unsigned int);  // 0x0059cbd0
     bool IsAnimationPlaying(unsigned int, unsigned int);  // 0x0059cc40
     void SetCreatureIsTurning(unsigned int, bool);  // 0x0059d010
+    void SetCreatureTargetAngle(unsigned int, float, bool);  // 0x0059cea0
+    void SetCreatureTargetPosition(unsigned int, cSPVector3_s0059_c4c0, bool, bool);  // 0x0059cf00
+    void SetCreatureLookAtTarget(unsigned int, const cSPVector3_s0059_c4c0, bool);  // 0x0059cfb0
+    bool GetCreaturePosition(unsigned int, cSPVector3_s0059_c4c0&);  // 0x0059d110
     void SetCreatureSpeeds(unsigned int, float, float);  // 0x0059d0b0
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
     SP::cSPEditorAnimatedCreatureData_s0059_c4c0* GetCreatureStructure(unsigned int);  // 0x0059cac0
 }; }
 struct CursorTableView { bool AddCursor(unsigned int, wchar_t const*, bool, int, int); };                             // 0x00802050
+namespace rw { namespace math { namespace fpu { template <typename T, int N> struct Vector3Template; } } }
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 float AngleStepToward(float a, float b, float c);                                                                      // 0x0069b840
 namespace SP {
 struct cSPPlayModeUI_s0063_54c0 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -230,7 +241,6 @@ struct cSPPlayModeSubModeAction {
     bool HasRequiredPart();
     float SetIdleAnimation(void* a, uint32_t b, int c, int d);
     void StartBoredAnimation(float t);
-    void FUN_00639350();
     void MarkKeyInputKeyDown(int idx);
     void CaptureGIF();
     void FUN_00639b70();
@@ -558,7 +568,6 @@ struct cSPPlayModeSubModeAction_s0063_9bd0 {
     __forceinline void BaseInit(SubModeParams_s0063_9bd0* params) { ((SP::cSPPlayModeSubModeBase*)this)->SP::cSPPlayModeSubModeBase::Init((SP::SubModeParams_t*)params); }   // 0x0063B270
     bool OnKeyDown(int keyCode, int arg2);  // 0x00639ec0 (cSPPlayModeSubModeAction::OnKeyDown)
     void Update(uint32_t deltaTime);  // 0x0063a0a0 (cSPPlayModeSubModeAction::Update)
-    void UpdateKeyInput();               // 0x00639350
     bool ReachedMomTargetAngle(uint32_t dt);       // 0x00638810
     void UpdateBabyCelebrationTimes(uint32_t dt);  // 0x00638790
     bool IsIdle();                       // 0x00638D90
@@ -1005,6 +1014,19 @@ struct cPlayModeIdle_s0063_8fd0 { char pad00[0x14]; float mIdleTime; };    // +0
 static inline Vector3 OppositeOf(Vector3 v) { v.x = -v.x; v.y = -v.y; v.z = -v.z; return v; }
 static inline float DotOf(const cVec3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
+float SignedAngleNormalized(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x0069b760
+extern cVec3 gCreatureSide_015f8264;                                       // 0x015f8264
+extern cVec3 gCreatureUp_015f823c;                                         // 0x015f823c
+extern float gLookAhead_01523e8c;                                          // 0x01523e8c
+
+static __forceinline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void Assign(Vector3& v, const Vector3& r) { v.x = r.x; v.y = r.y; v.z = r.z; }
+// Rotate with its result's storage passed by the caller: a struct returned by value is passed as a hidden first argument.
+typedef const Vector3& (__cdecl* RotateIntoFn)(Vector3& result, const Vector3& v, const cQuat& q);
+static __forceinline const Vector3& RotateInto(Vector3& result, const Vector3& v, const cQuat& q) { return ((RotateIntoFn)mig59acb0::port59aed0::Rotate)(result, v, q); }
+static __forceinline const SP::cSPVector3_s0059_c4c0& AsPosition(const Vector3& v) { return (const SP::cSPVector3_s0059_c4c0&)v; }
+typedef SP::cSPEditorAnimatedCreatureManager_s0059_c4c0 cCreatureManager;
+
 // @ 0x00638fd0
 // Start the idle animation that fits what the creature is doing, or a bored one, and return its length.
 float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature* creature, unsigned int id, bool bored, bool blend)
@@ -1086,9 +1108,63 @@ void SP::cSPPlayModeSubModeAction::StartBoredAnimation(unsigned int t)
     self->mNextRandomIdleTime = 0.0f;
 }
 
+// Moves and turns the creature by the keys held down; with the asset browser or the guide open, only lets go of the keys.
 // @ 0x00639350
-void cSPPlayModeSubModeAction::FUN_00639350()
-{}
+void SP::cSPPlayModeSubModeAction::HandleKeyInputMovement()
+{
+    cSPPlayModeSubModeAction_s0063_9bd0* const self = (cSPPlayModeSubModeAction_s0063_9bd0*)this;
+    const bool browsing = ((cAssetBrowser*)SP::AssetBrowser())->mActive;
+    if (!browsing && !((::cGuide*)SP::SporeGuide())->mActive) {
+        if (!((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->AnyKeyDown())
+            return;
+
+        Vector3 rotated;
+        Vector3 ahead = OppositeOf((const Vector3&)gCreatureForward_015f82b8);
+        Vector3 aside = OppositeOf((const Vector3&)gCreatureSide_015f8264);
+        const cAnimatingCreatureIdle_s0063_8fd0* const creature = (cAnimatingCreatureIdle_s0063_8fd0*)self->mAnimCreature;
+        Assign(ahead, RotateInto(rotated, ahead, creature->mOrientation));
+        const Vector3 turned = RotateInto(rotated, aside, creature->mOrientation);
+        const Vector3 step = ahead * 0.25f;
+        const Vector3 sideStep = turned * 0.25f;
+        Vector3 position;
+        ((cCreatureManager*)self->mAnimCreatureMgr)->GetCreaturePosition(self->mCreatureID, (SP::cSPVector3_s0059_c4c0&)position);
+
+        if (self->mKeyInputButtonState[0]) {
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetPosition(self->mCreatureID, AsPosition(position + step), false, true);
+        } else if (self->mKeyInputButtonState[2]) {
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetPosition(self->mCreatureID, AsPosition(position + OppositeOf(step)), false, true);
+            ((cAnimatingCreatureIdle_s0063_8fd0*)self->mAnimCreature)->m154 = 1;
+            ((cAnimatingCreatureIdle_s0063_8fd0*)self->mAnimCreature)->m164 = gZeroVec_01523e7c;
+        } else if (self->mKeyInputButtonState[4]) {
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetPosition(self->mCreatureID, AsPosition(position + OppositeOf(sideStep)), false, true);
+        } else if (self->mKeyInputButtonState[5]) {
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetPosition(self->mCreatureID, AsPosition(position + sideStep), false, true);
+        }
+
+        if (self->mKeyInputButtonState[1]) {
+            Assign(aside, OppositeOf((const Vector3&)gCreatureForward_015f82b8));
+            Assign(ahead, step - sideStep);
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetAngle(self->mCreatureID, -SignedAngleNormalized((const RwVector3*)&ahead, (const RwVector3*)&aside, (const RwVector3*)&gCreatureUp_015f823c), false);
+            position.z = 0.0f;
+            const float distance = -gLookAhead_01523e8c;
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureLookAtTarget(self->mCreatureID, AsPosition(sideStep * distance + step + position), false);
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureIsTurning(self->mCreatureID, true);
+        } else if (self->mKeyInputButtonState[3]) {
+            Assign(aside, OppositeOf((const Vector3&)gCreatureForward_015f82b8));
+            Assign(ahead, step + sideStep);
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetAngle(self->mCreatureID, -SignedAngleNormalized((const RwVector3*)&ahead, (const RwVector3*)&aside, (const RwVector3*)&gCreatureUp_015f823c), false);
+            position.z = 0.0f;
+            const float distance = -gLookAhead_01523e8c;
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureLookAtTarget(self->mCreatureID, AsPosition(sideStep * gLookAhead_01523e8c + step + position), false);
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureIsTurning(self->mCreatureID, true);
+        } else {
+            ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureIsTurning(self->mCreatureID, false);
+        }
+    } else {
+        if (((SP::cSPPlayModeSubModeAction_s0063_7f80*)this)->AnyKeyDown())
+            memset(self->mKeyInputButtonState, 0, sizeof(self->mKeyInputButtonState));
+    }
+}
 
 // @ 0x006398f0
 void cSPPlayModeSubModeAction_s0063_9bd0::MarkKeyInputKeyDown(uint32_t idx)
@@ -1342,7 +1418,7 @@ void cSPPlayModeSubModeAction_s0063_9bd0::Update(uint32_t deltaTime)
         static __forceinline void AddPtrB(Vector3* a, const Vector3& v) { float nx = a->x + v.x, ny = a->y + v.y, nz = a->z + v.z; _ReadWriteBarrier(); a->x = nx; a->y = ny; a->z = nz; }
     };
 
-    UpdateKeyInput();
+    ((SP::cSPPlayModeSubModeAction*)this)->HandleKeyInputMovement();
     float fDeltaTime = (float)deltaTime;
     if (0) { int _a[308]; _a[0]=0;_a[1]=0;_a[2]=0;_a[3]=0;_a[4]=0;_a[5]=0;_a[6]=0;_a[7]=0;_a[8]=0;_a[9]=0;_a[10]=0;_a[11]=0;_a[12]=0;_a[13]=0;_a[14]=0;_a[15]=0;_a[16]=0;_a[17]=0;_a[18]=0;_a[19]=0;_a[20]=0;_a[21]=0;_a[22]=0;_a[23]=0;_a[24]=0;_a[25]=0;_a[26]=0;_a[27]=0;_a[28]=0;_a[29]=0;_a[30]=0;_a[31]=0;_a[32]=0;_a[33]=0;_a[34]=0;_a[35]=0;_a[36]=0;_a[37]=0;_a[38]=0;_a[39]=0;_a[40]=0;_a[41]=0;_a[42]=0;_a[43]=0;_a[44]=0;_a[45]=0;_a[46]=0;_a[47]=0;_a[48]=0;_a[49]=0;_a[50]=0;_a[51]=0;_a[52]=0;_a[53]=0;_a[54]=0;_a[55]=0;_a[56]=0;_a[57]=0;_a[58]=0;_a[59]=0;_a[60]=0;_a[61]=0;_a[62]=0;_a[63]=0;_a[64]=0;_a[65]=0;_a[66]=0;_a[67]=0;_a[68]=0;_a[69]=0;_a[70]=0;_a[71]=0;_a[72]=0;_a[73]=0;_a[74]=0;_a[75]=0;_a[76]=0;_a[77]=0;_a[78]=0;_a[79]=0;_a[80]=0;_a[81]=0;_a[82]=0;_a[83]=0;_a[84]=0;_a[85]=0;_a[86]=0;_a[87]=0;_a[88]=0;_a[89]=0;_a[90]=0;_a[91]=0;_a[92]=0;_a[93]=0;_a[94]=0;_a[95]=0;_a[96]=0;_a[97]=0;_a[98]=0;_a[99]=0;_a[100]=0;_a[101]=0;_a[102]=0;_a[103]=0;_a[104]=0;_a[105]=0;_a[106]=0;_a[107]=0;_a[108]=0;_a[109]=0;_a[110]=0;_a[111]=0;_a[112]=0;_a[113]=0;_a[114]=0;_a[115]=0;_a[116]=0;_a[117]=0;_a[118]=0;_a[119]=0;_a[120]=0;_a[121]=0;_a[122]=0;_a[123]=0;_a[124]=0;_a[125]=0;_a[126]=0;_a[127]=0;_a[128]=0;_a[129]=0;_a[130]=0;_a[131]=0;_a[132]=0;_a[133]=0;_a[134]=0;_a[135]=0;_a[136]=0;_a[137]=0;_a[138]=0;_a[139]=0;_a[140]=0;_a[141]=0;_a[142]=0;_a[143]=0;_a[144]=0;_a[145]=0;_a[146]=0;_a[147]=0;_a[148]=0;_a[149]=0;_a[150]=0;_a[151]=0;_a[152]=0;_a[153]=0;_a[154]=0;_a[155]=0;_a[156]=0;_a[157]=0;_a[158]=0;_a[159]=0;_a[160]=0;_a[161]=0;_a[162]=0;_a[163]=0;_a[164]=0;_a[165]=0;_a[166]=0;_a[167]=0;_a[168]=0;_a[169]=0;_a[170]=0;_a[171]=0;_a[172]=0;_a[173]=0;_a[174]=0;_a[175]=0;_a[176]=0;_a[177]=0;_a[178]=0;_a[179]=0;_a[180]=0;_a[181]=0;_a[182]=0;_a[183]=0;_a[184]=0;_a[185]=0;_a[186]=0;_a[187]=0;_a[188]=0;_a[189]=0;_a[190]=0;_a[191]=0;_a[192]=0;_a[193]=0;_a[194]=0;_a[195]=0;_a[196]=0;_a[197]=0;_a[198]=0;_a[199]=0;_a[200]=0;_a[201]=0;_a[202]=0;_a[203]=0;_a[204]=0;_a[205]=0;_a[206]=0;_a[207]=0;_a[208]=0;_a[209]=0;_a[210]=0;_a[211]=0;_a[212]=0;_a[213]=0;_a[214]=0;_a[215]=0;_a[216]=0;_a[217]=0;_a[218]=0;_a[219]=0;_a[220]=0;_a[221]=0;_a[222]=0;_a[223]=0;_a[224]=0;_a[225]=0;_a[226]=0;_a[227]=0;_a[228]=0;_a[229]=0;_a[230]=0;_a[231]=0;_a[232]=0;_a[233]=0;_a[234]=0;_a[235]=0;_a[236]=0;_a[237]=0;_a[238]=0;_a[239]=0;_a[240]=0;_a[241]=0;_a[242]=0;_a[243]=0;_a[244]=0;_a[245]=0;_a[246]=0;_a[247]=0;_a[248]=0;_a[249]=0;_a[250]=0;_a[251]=0;_a[252]=0;_a[253]=0;_a[254]=0;_a[255]=0;_a[256]=0;_a[257]=0;_a[258]=0;_a[259]=0;_a[260]=0;_a[261]=0;_a[262]=0;_a[263]=0;_a[264]=0;_a[265]=0;_a[266]=0;_a[267]=0;_a[268]=0;_a[269]=0;_a[270]=0;_a[271]=0;_a[272]=0;_a[273]=0;_a[274]=0;_a[275]=0;_a[276]=0;_a[277]=0;_a[278]=0;_a[279]=0;_a[280]=0;_a[281]=0;_a[282]=0;_a[283]=0;_a[284]=0;_a[285]=0;_a[286]=0;_a[287]=0;_a[288]=0;_a[289]=0;_a[290]=0;_a[291]=0;_a[292]=0;_a[293]=0;_a[294]=0;_a[295]=0;_a[296]=0;_a[297]=0;_a[298]=0;_a[299]=0; }
     float dt = fDeltaTime * 0.001f;
