@@ -1,8 +1,4 @@
 # va  diff-bytes  reason
-004809c0 606 complete; /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (327 valid inputs, 100.0% coverage). Frame/locals differ (0xfc vs 0x1d4) and the first alignment dot is a call here but inlined in the original. flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
-0048ef30 1378 complete (all paths and calls); /Od frame layout and temp slots differ (original frame 0x370)
 004928d0  -  complete draft carried over from s004928d0 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1208, retail 1293
 004942b0 3496 SP::EditorUtils::GetRotationAndPositionBasedOnBehavior: complete (same 71 direct calls in order, all field offsets match); /Od Vector3 copy flavours (movss/int/fld) and local slot layout differ, 4219 vs 5113 bytes; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 00496760  -  complete draft carried over from s00496300 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 655, retail 1009
-004a3dc0 2236 complete; /Od frame slot layout and temp slots not matched
-004a6f10 1696 SP::EditorUtils::DeleteInvalidBlocks: complete; same 53 ordered calls, frame 0x278 vs 0x30c (/Od name-hash slot order and declined-inline holes), Place() this-pointer evaluated before the by-value copies, message-param array indexing form

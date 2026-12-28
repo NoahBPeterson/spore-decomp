@@ -1143,42 +1143,76 @@ struct PaintSystem {
 wchar_t gNewlineW[] = L"\n";                                  // 0x013f0ce0
 #pragma intrinsic(strcmp)
 void operator delete[](void* p);       // 0x00f47380
-struct WString16 {                        // eastl::basic_string<wchar_t>, 12 bytes (+ empty allocator)
-    wchar_t* b; wchar_t* e; wchar_t* cap;
+struct NoInit { NoInit() {} };
+struct DefaultAllocator { DefaultAllocator() {} };             // the allocator argument every container constructor takes by reference
+struct WString16 {                        // eastl::basic_string<wchar_t>
+    wchar_t* b; wchar_t* e; wchar_t* cap; uint32_t alloc;
     WString16() { b = 0; e = 0; cap = 0; b = gEmptyString16; e = b; cap = b + 1; }
+    WString16(const DefaultAllocator& allocator) { b = 0; e = 0; cap = 0; b = gEmptyString16; e = b; cap = b + 1; }
+    WString16(const wchar_t* s, const DefaultAllocator& allocator = DefaultAllocator()) { Ctor(s, (char*)&allocator); }
+    WString16(const WString16&);
+    WString16(NoInit) {}
+    const wchar_t* c_str() const { const wchar_t* p = b; return p; }
+    ~WString16() { FreeBuffer(); }
     void FreeBuffer();                  // 0x004237d0
     void Ctor(const wchar_t* s, char* tag);   // 0x0041df50
     void Append(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00429580
+    static const wchar_t* EndOf(const wchar_t* s) { const wchar_t* end = s; while (*end) ++end; return s + (end - s); }
+    void operator+=(const wchar_t* s) { Append(s, EndOf(s)); }
 };
-struct CString {                        // eastl::basic_string<char>
-    char* b; char* e; char* cap;
-    CString() { b = 0; e = 0; cap = 0; b = (char*)gEmptyString16; e = b; cap = b + 1; }
+struct CStringData { char* b; char* e; char* cap; uint32_t alloc; };
+struct CString : CStringData {          // eastl::basic_string<char>
+    CString(const CString&);
+    CString(const DefaultAllocator& allocator = DefaultAllocator()) { b = 0; e = 0; cap = 0; b = (char*)gEmptyString16; e = b; cap = b + 1; }
+    ~CString() { Dtor(); }
     void assign(const char* pBegin, const char* pEnd);   // 0x00454cb0
     void Dtor();                        // 0x00530670
-    void InlineFree() { if ((cap - b) > 1 && b) operator delete[](b); }
+    template <class String> void Set(const String& x) { if ((const CStringData*)&x != this) assign(x.b, x.e); }
+};
+struct CStringResult : CStringData {    // the same string where its destructor was inlined
+    CStringResult(const CStringResult&);
+    static void Free(char* p, int n) { if (p) delete[] p; }
+    ~CStringResult() { if (cap - b > 1) Free(b, cap - b); }
 };
 struct Item12 { uint32_t a, b, c; };    // 12-byte resource key
 struct VecF {                           // eastl::vector<float>
     float* b; float* e; float* cap;
-    uint32_t alloc;
-    void AllocCtor(char* tag);          // 0x00429360
+    uint32_t alloc[2];
+    VecF(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecF(NoInit) {}
+    ~VecF() { DestroyRange(b, e); Dtor(); }
+    static void DestroyRange(float* first, float* last) { for (; first < last; ++first) {} }
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x004e0880
     void Dtor();                        // 0x00425990
     void push_back(const float& v);     // 0x004547f0
 };
+struct AllocatorBase { void AllocCtor(char* tag); };   // 0x00429360
+struct VecFInline : VecF {              // the same vector where its constructor was inlined
+    VecFInline(const DefaultAllocator& allocator = DefaultAllocator()) : VecF(NoInit()) { b = 0; e = 0; cap = 0; ((AllocatorBase*)alloc)->AllocCtor((char*)&allocator); }
+};
 struct VectorU32 { bool empty() const; };   // 0x00526430 (SPBake/SPEditorResource.cpp)
 struct VecK {                           // eastl::vector<Item12>
     Item12* b; Item12* e; Item12* cap;
-    uint32_t alloc;
-    void AllocCtor(char* tag);          // 0x00429360
+    uint32_t alloc[2];
+    VecK(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecK(NoInit) {}
+    ~VecK() { DestroyRange(b, e); Dtor(); }
+    static void DestroyRange(Item12* first, Item12* last) { for (; first < last; ++first) {} }
     void Ctor(char* tag);               // 0x00540470
     void Reserve(uint32_t n);           // 0x0041e4d0
     __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430 (shared instantiation)
     void Dtor();                        // 0x005156b0
 };
+struct VecKInline : VecK {              // the same vector where its constructor was inlined
+    VecKInline(const DefaultAllocator& allocator = DefaultAllocator()) : VecK(NoInit()) { b = 0; e = 0; cap = 0; ((AllocatorBase*)alloc)->AllocCtor((char*)&allocator); }
+};
 struct VecC {                           // eastl::vector<FunctionalMatch::Constraint>
     uint32_t* b; uint32_t* e; uint32_t* cap;
+    uint32_t alloc[2];
+    VecC(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    VecC(NoInit) {}
+    ~VecC() { Dtor(); }
     void Ctor(char* tag);               // 0x00540470
     __forceinline bool Empty() { return ((const ::VectorU32*)this)->empty(); }   // 0x00526430
     void PushBack(void* constraint);    // 0x004e18e0
@@ -1187,6 +1221,7 @@ struct VecC {                           // eastl::vector<FunctionalMatch::Constr
 struct Constraint {                     // SP::FunctionalMatch::Constraint
     uint32_t pad[4];
     VecC inner;
+    Constraint() : inner(NoInit()) {}
     Constraint* Construct(uint32_t id, int zero, float mn, float mx);   // 0x005588f0
 };
 struct FloatVecNode { Item12 key; VecF vals; };   // rbtree value_type: pair<Item12, vector<float>>
@@ -1196,9 +1231,12 @@ struct RbIter {                         // rbtree_iterator
     FloatVecNode* Deref();              // 0x00564f50
     void Inc();                         // 0x00422c50
 };
+inline bool operator!=(const RbIter& a, const RbIter& b) { return a.node != b.node; }
 namespace mig_s004e3e10 { struct Node_s004e_3e10; struct RbMap { void DoNuke(Node_s004e_3e10* root); }; }
 struct RbMap {                          // eastl::map<Item12, vector<float>>
     uint32_t pad[7];
+    RbMap(const DefaultAllocator& allocator = DefaultAllocator()) { Ctor((char*)&allocator); }
+    ~RbMap() { ((::mig_s004e3e10::RbMap*)this)->DoNuke((::mig_s004e3e10::Node_s004e_3e10*)pad[3]); }
     void Ctor(char* tag);               // 0x004b5980
     VecF* Index(Item12* key);           // 0x004e1a90
     __forceinline void DoNuke(void* root) { ((::mig_s004e3e10::RbMap*)this)->DoNuke((::mig_s004e3e10::Node_s004e_3e10*)root); }   // 0x004e4170
@@ -1210,13 +1248,24 @@ struct IFileStream {
     virtual void v3(); virtual void v4(); virtual void v5();
     virtual void Close();               // +0x18 (slot 6)
     virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13();
+    virtual void v12();
     virtual void Flush();               // +0x34 (slot 13)
     virtual void Write(const void* p, uint32_t n);   // +0x38 (slot 14)
     virtual void v15(); virtual void v16(); virtual void v17();
     virtual void v18();
     virtual bool Open(int a, int b, int c, int d);   // +0x4c (slot 19)
 };
+extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
+enum GameHeap { kGameHeap };             // operator new from the game's own heap
+inline void* operator new(size_t size, GameHeap) { return FUN_006abeb0(0x22c); }
+struct StreamRef {                      // AutoRefCount of the stream
+    IFileStream* mp;
+    StreamRef(IFileStream* p) : mp(p) { if (mp) mp->AddRef(); }
+    ~StreamRef() { if (mp) mp->Release(); }
+    IFileStream* operator->() const { return mp; }
+};
+inline unsigned SizeOf(const CString& s) { unsigned size = (unsigned)(s.e - s.b); return size; }
+inline float ParseFloat(const char* s) { char* end; return (float)strtod(s, &end); }
 struct IObjectTemplateDB {
     virtual void v0();
     virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
@@ -1245,10 +1294,8 @@ void  ArgScriptOutput(void* parser, const char* fmt, ...);   // EA::ArgScript::O
 void  AppendFormat(WString16* s, const wchar_t* fmt, ...);     // 0x004e0850 (append sprintf)
 void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sprintf)
 extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
-extern "C" void* FUN_006abeb0(uint32_t size);                              // 0x006abeb0
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* out, const eastl::basic_string<wchar_t, eastl::allocator>& s); }   // 0x0093c570
-__forceinline CString* ConvertToString8(CString* out, WString16* s) { return (CString*)::EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)out, *(const eastl::basic_string<wchar_t, eastl::allocator>*)s); }
 void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
@@ -6918,23 +6965,20 @@ char const * SP::cSpeciesCheat::Description(EA::ArgScript::tHelpType param) cons
 namespace SP {
 void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
 {
-    IObjectTemplateDB* pDB = ObjectTemplateDB_0067cb40();
-    VecC constraints;
-    char tagC;
-    constraints.Ctor(&tagC);
-    uint32_t nParams = 26;
+    IObjectTemplateDB* db = ObjectTemplateDB_0067cb40();
+    if (db == 0)
+        do {} while (0);
+    VecC query;
+    uint32_t numParams = 26;
+    const char* const* pOpts;
 
-    for (uint32_t i = 0; i < nParams; i = i + 1) {
+    for (uint32_t i = 0; i < numParams; i++) {
         if (pArguments->HasOption(gSpeciesParams[i].name)) {
-            const char* const* pOpts = pArguments->OptionArguments(gSpeciesParams[i].name, 2);
+            pOpts = pArguments->OptionArguments(gSpeciesParams[i].name, 2);
             if (pOpts) {
-                char* endp0;
-                char* endp1;
-                float fMin = (float)strtod(pOpts[0], &endp0);
-                float fMax = (float)strtod(pOpts[1], &endp1);
-                Constraint c;
-                constraints.PushBack(c.Construct(gSpeciesParams[i].id, 0, fMin, fMax));
-                c.inner.Dtor();
+                float fMin = ParseFloat(pOpts[0]);
+                float fMax = ParseFloat(pOpts[1]);
+                query.PushBack(Constraint().Construct(gSpeciesParams[i].id, 0, fMin, fMax));
             } else {
                 ArgScriptOutput(mParser, "Usage:\n species_query -%s  <min> <max>\n",
                                 gSpeciesParams[i].name);
@@ -6942,56 +6986,42 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         }
     }
 
-    if (!constraints.Empty()) {
-        char tagR;
+    if (!query.Empty()) {
         VecK results;
-        results.Ctor(&tagR);
-        pDB->QueryMatches(&results, &constraints);
+        db->QueryMatches(&results, &query);
         if (!results.Empty()) {
-            Item12* pEnd = results.e;
-            for (Item12* p = results.b; p != pEnd; p = p + 1) {
-                WString16 path;
+            for (Item12 *p = results.b, *pEnd = results.e; p != pEnd; ++p) {
+                WString16 path((DefaultAllocator()));
+                ScratchSlots<1>();   // here and below: stack slots of string and vector helpers that leave no code
                 GetManager_s004d_b6e0()->GetPath(p, &path);
                 ArgScriptOutput(mParser, "%ls\n", path.b);
-                path.FreeBuffer();
             }
         }
-        for (Item12* q = results.b; q < results.e; q = q + 1) { }
-        results.Dtor();
-        constraints.Dtor();
         return;
     }
 
     if (pArguments->HasOption("dumpFull")) {
         bool bDone = false;
-        const char* const* pOpts = pArguments->OptionArguments("dumpFull", 1);
+        pOpts = pArguments->OptionArguments("dumpFull", 1);
         if (pOpts) {
             uint32_t k;
-            for (k = 0; k < nParams; k = k + 1) {
-                if (strcmp(gSpeciesParams[k].name, pOpts[0]) == 0) break;
+            for (k = 0; k < numParams && strcmp(gSpeciesParams[k].name, pOpts[0]) != 0; k++) {
             }
-            if (k < nParams) {
-                char tagI, tagF;
+            if (k < numParams) {
                 VecK items;
-                items.Ctor(&tagI);
-                VecF floats;
-                floats.Ctor(&tagF);
-                if (pDB->GetParameterValues(gSpeciesParams[k].id, &floats, &items)) {
+                VecF paramValues;
+                if (db->GetParameterValues(gSpeciesParams[k].id, &paramValues, &items)) {
                     bDone = true;
-                    WString16 path;
-                    uint32_t n = (uint32_t)(((char*)items.e - (char*)items.b) / 12);
-                    for (uint32_t a = 0; a < n; a = a + 1) {
-                        float val = floats.b[a];
-                        Item12* pItem = (Item12*)((char*)items.b + a * 12);
-                        GetFullPath(pItem, &path);
+                    WString16 path((DefaultAllocator()));
+                    ScratchSlots<9>();
+                    uint32_t n = (uint32_t)(items.e - items.b);
+                    for (uint32_t a = 0; a < n; a++) {
+                        float val = paramValues.b[a];
+                        Item12& item = items.b[a];
+                        GetFullPath(&item, &path);
                         ArgScriptOutput(mParser, "%f\t%ls\n", (double)val, path.b);
                     }
-                    path.FreeBuffer();
                 }
-                for (float* q = floats.b; q < floats.e; q = q + 1) { }
-                floats.Dtor();
-                for (Item12* q = items.b; q < items.e; q = q + 1) { }
-                items.Dtor();
             }
         }
         if (!bDone) {
@@ -7000,25 +7030,19 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
     }
     else if (pArguments->HasOption("dump")) {
         bool bDone = false;
-        const char* const* pOpts = pArguments->OptionArguments("dump", 1);
+        pOpts = pArguments->OptionArguments("dump", 1);
         if (pOpts) {
             uint32_t k;
-            for (k = 0; k < nParams; k = k + 1) {
-                if (strcmp(gSpeciesParams[k].name, pOpts[0]) == 0) break;
+            for (k = 0; k < numParams && strcmp(gSpeciesParams[k].name, pOpts[0]) != 0; k++) {
             }
-            if (k < nParams) {
-                char tagF;
-                VecF floats;
-                floats.Ctor(&tagF);
-                if (pDB->GetParameterRange(gSpeciesParams[k].id, &floats)) {
+            if (k < numParams) {
+                VecF paramValues;
+                if (db->GetParameterRange(gSpeciesParams[k].id, &paramValues)) {
                     bDone = true;
-                    float* pEnd = floats.e;
-                    for (float* p = floats.b; p != pEnd; p = p + 1) {
+                    for (float *p = paramValues.b, *pEnd = paramValues.e; p != pEnd; ++p) {
                         ArgScriptOutput(mParser, "%f\n", (double)*p);
                     }
                 }
-                for (float* q = floats.b; q < floats.e; q = q + 1) { }
-                floats.Dtor();
             }
         }
         if (!bDone) {
@@ -7027,106 +7051,67 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
     }
     else if (pArguments->HasOption("speciesDump")) {
         pArguments->OptionArguments("speciesDump", 0);
-        WString16 csvPath;
+        WString16 filePath;
         WString16 dataDir;
         GetDirString(0xa02150, &dataDir, 0);
-        Format(&csvPath, L"%lsspecies_dump.csv", dataDir.b);
+        Format(&filePath, L"%lsspecies_dump.csv", dataDir.b);
 
-        IFileStream* pFile = (IFileStream*)FUN_006abeb0(0x22c);
-        if (pFile) {
-            pFile = (IFileStream*)new (pFile) EA::IO::FileStream((const wchar_t*)csvPath.b);   // 0x00931e10
-        } else {
-            pFile = 0;
-        }
-        IFileStream* pStream = pFile;
-        if (pStream) pStream->AddRef();
-        pStream->Open(3, 2, 1, 0);
+        StreamRef outFile((IFileStream*)new (kGameHeap) EA::IO::FileStream(filePath.c_str()));
+        outFile->Open(3, 2, 1, 0);
 
-        char tagH, tagM;
-        WString16 line;
-        line.Ctor(L"File,", &tagH);
-        CString out8;
-        WString16 rowPath;
-        RbMap perItem;
-        perItem.Ctor(&tagM);
+        WString16 line(L"File,");
+        CString line8;
+        WString16 itemPath((DefaultAllocator()));
+        ScratchSlots<22>();
+        RbMap valueMap;
 
-        for (uint32_t p = 0; p < nParams; p = p + 1) {
-            char tagA, tagB;
-            VecK items;
-            items.b = 0; items.e = 0; items.cap = 0;
-            items.AllocCtor(&tagA);
-            VecF floats;
-            floats.b = 0; floats.e = 0; floats.cap = 0;
-            floats.AllocCtor(&tagB);
+        for (uint32_t p = 0; p < numParams; p++) {
+            VecKInline items;
+            VecFInline paramValues;
             items.Reserve(100);
-            floats.Reserve(100);
-            if (pDB->GetParameterValues(gSpeciesParams[p].id, &floats, &items)) {
-                WString16 name16;
+            paramValues.Reserve(100);
+            if (db->GetParameterValues(gSpeciesParams[p].id, &paramValues, &items)) {
+                WString16 name16((NoInit()));
                 ConvertToString16(&name16, gSpeciesParams[p].name, -1);
                 AppendFormat(&line, L"%ls,", name16.b);
-                uint32_t n = (uint32_t)(floats.e - floats.b);
-                for (uint32_t j = 0; j < n; j = j + 1) {
-                    float val = floats.b[j];
-                    Item12* pItem = (Item12*)((char*)items.b + j * 12);
-                    perItem.Index(pItem)->push_back(val);
+                uint32_t n = (uint32_t)(paramValues.e - paramValues.b);
+                for (uint32_t j = 0; j < n; j++) {
+                    float val = paramValues.b[j];
+                    Item12& item = items.b[j];
+                    valueMap.Index(&item)->push_back(val);
                 }
-                name16.FreeBuffer();
             }
-            for (float* q = floats.b; q < floats.e; q = q + 1) { }
-            floats.Dtor();
-            for (Item12* q = items.b; q < items.e; q = q + 1) { }
-            items.Dtor();
         }
 
-        {   // header row
-            const wchar_t* pe = gNewlineW;
-            while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
-            CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
-            if (r != &out8) out8.assign(r->b, r->e);
-            tmp.Dtor();
-            pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
-        }
+        line += gNewlineW;
+        line8.Set(((CString (*)(const WString16&))&::EA::ConvertToString8)(line));
+        outFile->Write(line8.b, SizeOf(line8));
 
         RbIter it;
+        it.Ctor((void*)valueMap.pad[2]);
         RbIter itEnd;
-        it.Ctor(((void**)&perItem)[2]);                // begin (anchor.left)
-        itEnd.Ctor(&((void**)&perItem)[1]);            // end (anchor)
-        for (; it.node != itEnd.node; it.Inc()) {
-            FloatVecNode* pNode = it.Deref();
-            Item12* pKey = &pNode->key;
+        itEnd.Ctor(&valueMap.pad[1]);
+        for (; it != itEnd; it.Inc()) {
+            Item12* key = &it.Deref()->key;
             VecF* pVals = &it.Deref()->vals;
-            GetFullPath(pKey, &rowPath);
-            Format(&line, L"%ls,", rowPath.b);
+            GetFullPath(key, &itemPath);
+            Format(&line, L"%ls,", itemPath.b);
             float* pv = pVals->b;
-            float* pvEnd = pVals->e;
-            for (; pv != pvEnd; pv = pv + 1) {
+            float* pEnd = pVals->e;
+            for (; pv != pEnd; ++pv) {
                 float val = *pv;
                 AppendFormat(&line, L"%f,", (double)val);
             }
-            const wchar_t* pe = gNewlineW;
-            while (*pe) pe = pe + 1;
-            line.Append(gNewlineW, gNewlineW + (pe - gNewlineW));
-            CString tmp;
-            CString* r = ConvertToString8(&tmp, &line);
-            if (r != &out8) out8.assign(r->b, r->e);
-            tmp.InlineFree();
-            pStream->Write(out8.b, (uint32_t)(out8.e - out8.b));
+            ScratchSlots<7>();
+            line += gNewlineW;
+            line8.Set(((CStringResult (*)(const WString16&))&::EA::ConvertToString8)(line));
+            outFile->Write(line8.b, SizeOf(line8));
         }
-        pStream->Flush();
-        pStream->Close();
-        OpenFile(csvPath.b);
-        perItem.DoNuke(((void**)&perItem)[3]);
-        rowPath.FreeBuffer();
-        out8.Dtor();
-        line.FreeBuffer();
-        if (pStream) pStream->Release();
-        dataDir.FreeBuffer();
-        csvPath.FreeBuffer();
+        ScratchSlots<20>();
+        outFile->Flush();
+        outFile->Close();
+        OpenFile(filePath.b);
     }
-
-    constraints.Dtor();
 }
 }  // namespace SP
 

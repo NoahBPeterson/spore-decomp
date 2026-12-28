@@ -2364,45 +2364,82 @@ cAOBakeJob::cAOBakeJob(OutOfLineVector<int>* pItems, bool b)
 cJobBase::cJobBase()
     : mbDone(false) {}
 
+namespace nSPSkinner {
+// The vertex buffer lock: the mapped memory and the buffer it belongs to.
+struct LockedVertices { void* mData; VertexBuffer* mBuffer; };
+inline unsigned char StrideOf(const VertexBuffer* vb) { return vb->m_desc->m_stride; }
+// An object without data: retail keeps an unused stack slot in the branch that fills the vertex buffer.
+struct EmptyScope { EmptyScope() {} };
+struct LockableVertexBuffer : VertexBuffer {
+    __forceinline VertexBuffer* Lock(LockedVertices& locked, int first, int count)
+    {
+        if (count == 0)
+            count = m_numVertices;
+        void* data = D3D9Lock(6, (m_base + first) * StrideOf(this), StrideOf(this) * count);
+        if (data == 0)
+            return 0;
+        locked.mData = data;
+        locked.mBuffer = this;
+        return this;
+    }
+};
+inline void SetVertexDescriptor(const VertexDescriptor* vd)
+{
+    if (!(*(const VertexDescriptor**)&g_vertexDescriptor) || !VertexDescriptor::AreEqual((*(const VertexDescriptor**)&g_vertexDescriptor), vd))
+        g_softStateUpdated |= 0x100000;
+    (*(const VertexDescriptor**)&g_vertexDescriptor) = vd;
+    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)(*(const VertexDescriptor**)&g_vertexDescriptor));
+}
+inline unsigned VertexOffset(const VertexBuffer* vb) { unsigned base = vb->m_base; return base * 0x1c; }
+#pragma intrinsic(memcmp)
+inline unsigned CountOf(const VertexBuffer* vb) { unsigned count = vb->m_numVertices; return count; }
+inline void ApplyShader(int pass)
+{
+    void (__cdecl* apply)(int) = g_shader->mApplyFn;
+    apply(pass);
+    g_softStateUpdated = 0;
+}
+inline void RTTSetVector(::RTTBufferOps9640* buf, int idx, const cSPVector4& v)
+{
+    if (buf->maxparam <= idx)
+        buf->maxparam = idx + 1;
+    buf->params[idx] = v;
+}
+struct HeldTexture {      // a texture reference held for the length of a scope
+    SP::cTextureInstance* mp;
+    explicit HeldTexture(SP::cTextureInstance* p) : mp(p) { if (mp) reinterpret_cast<TextureRefCounted*>(mp)->AddRef(); }
+    ~HeldTexture() { if (mp) TextureInstanceRelease(mp); }
+};
+}  // namespace nSPSkinner
 // @ 0x00517430
 namespace nSPSkinner {
 bool cPaintRenderJob::RenderInternal()
 {
-    cPaintMaterial* mat = GetPaintSystem()->mpMaterial.get();
+    cPaintMaterial* material = GetPaintMaterial();
     cPaintList* list = mPaintList;
     if (!((unsigned)mBatchIdx < (unsigned)list->mBatches.size()))
         return true;
 
     if (mStage == 0) {
+        EmptyScope dummy;
         int total = 0;
-        cPaintList::Batch* p = list->mBatches.begin() + mBatchIdx;
-        int n = static_cast<int>(list->mBatches.size()) - mBatchIdx;
-        while (n > 0) {
-            int nv = p->mVertices;
-            if (total + nv > 0x8ca0)
+        cPaintList::Batch* batch = list->mBatches.begin() + mBatchIdx;
+        for (int numLeft = static_cast<int>(list->mBatches.size()) - mBatchIdx; numLeft > 0; --numLeft, ++batch) {
+            int batchVertices = batch->mVertices;
+            if (total + batchVertices > 0x8ca0)
                 break;
-            total += nv;
-            n--;
-            p++;
+            total += batchVertices;
         }
-        mVBBatches = p - (list->mBatches.begin() + mBatchIdx);
-        int first = list->mBatches.begin()[mBatchIdx].mFirstVertex;
+        mVBBatches = batch - (list->mBatches.begin() + mBatchIdx);
+        int first = list->mBatches.mpBegin[mBatchIdx].mFirstVertex;
         mVBStart = first & ~1;
         mVBCount = (first & 1) + total;
 
-        VertexBuffer* vb = mat->mVtxBuf;
-        int count = mVBCount;
-        if (count == 0)
-            count = vb->m_numVertices;
-        unsigned char stride = vb->m_desc->m_stride;
-        void* dst = vb->D3D9Lock(6, vb->m_base * stride, stride * count);
-        VertexBuffer* locked = 0;
-        if (dst)
-            locked = vb;
-        if (locked) {
+        LockedVertices locked;
+        if (static_cast<LockableVertexBuffer*>(material->mVtxBuf)->Lock(locked, 0, mVBCount)) {
             mLockFailCount = 0;
-            FastMemCopy(dst, list->mVertices.mpBegin + mVBStart, mVBCount * sizeof(cPaintList::Vertex));
-            mat->mVtxBuf->Unlock();
+            FastMemCopy(locked.mData, list->mVertices.begin() + mVBStart, mVBCount * sizeof(cPaintList::Vertex));
+            material->mVtxBuf->Unlock();
         } else {
             mLockFailCount = mLockFailCount + 1;
             if (mLockFailCount > 5)
@@ -2410,144 +2447,119 @@ bool cPaintRenderJob::RenderInternal()
             return false;
         }
     } else {
-        const VertexDescriptor* vd = mat->mVtxDesc;
-        if (!(*(const VertexDescriptor**)&g_vertexDescriptor) || !VertexDescriptor::AreEqual((*(const VertexDescriptor**)&g_vertexDescriptor), vd))
-            g_softStateUpdated |= 0x100000;
-        (*(const VertexDescriptor**)&g_vertexDescriptor) = vd;
-        GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)(*(const VertexDescriptor**)&g_vertexDescriptor));
+        SetVertexDescriptor(material->mVtxDesc);
 
-        ID3D9DeviceProxy* dev = g_d3dDevice;
+        ID3D9DeviceProxy* d3d = g_d3dDevice;
+        void* d3dVB = material->mVtxBuf->m_d3dVB;
         StreamSlot* slots = g_streams;
-        void* vbp = mat->mVtxBuf->m_d3dVB;
-        unsigned vcount = mat->mVtxBuf->m_base;
-        dev->SetStreamSource(0, vbp, vcount * 0x1c, 0x1c);
-        slots[0].vb = vbp;
-        slots[0].off = mat->mVtxBuf->m_base * 0x1c;
+        d3d->SetStreamSource(0, d3dVB, VertexOffset(material->mVtxBuf), 0x1c);
+        slots[0].vb = d3dVB;
+        slots[0].off = VertexOffset(material->mVtxBuf);
         slots[0].stride = 0x1c;
-        for (int s = 1; s < 4; s++) {
-            if (slots[s].vb != 0) {
-                dev->SetStreamSource(s, 0, 0, 0);
-                slots[s].vb = 0;
-                slots[s].off = 0;
-                slots[s].stride = 0;
+        for (int stream = 1; stream < 4; stream++) {
+            if (slots[stream].vb != 0) {
+                d3d->SetStreamSource(stream, 0, 0, 0);
+                slots[stream].vb = 0;
+                slots[stream].off = 0;
+                slots[stream].stride = 0;
             }
         }
 
-        int st = mStage - 1;
-        ::RTTBufferOps9640* buf;
-        if (st == 0)
-            buf = static_cast< ::RTTBufferOps9640*>(mat->mComponents[0]);
+        int pass = mStage - 1;
+        ::RTTBufferOps9640* target;
+        if (pass == 0)
+            target = static_cast< ::RTTBufferOps9640*>(material->mComponents[0]);
         else
-            buf = static_cast< ::RTTBufferOps9640*>(mat->mComponents[1]);
-        buf->BeginDraw();
-        if (st == 0)
-            buf->Set(true, true, true, false);
-        else if (st == 1)
-            buf->Set(true, false, false, false);
-        else if (st == 2)
-            buf->Set(false, false, true, false);
+            target = static_cast< ::RTTBufferOps9640*>(material->mComponents[1]);
+        target->BeginDraw();
+        if (pass == 0)
+            target->Set(true, true, true, false);
+        else if (pass == 1)
+            target->Set(true, false, false, false);
+        else if (pass == 2)
+            target->Set(false, false, true, false);
         else
-            buf->Set(false, true, false, false);
+            target->Set(false, true, false, false);
 
-        SP::cTextureInstance* defTex = ((RetailTextureManager* (*)())&SP::TextureManager)()->GetTexture(0xbd77bb98, 0, 0);
-        if (defTex)
-            _InterlockedExchangeAdd((volatile long*)&defTex->mRefCount, 1);
+        HeldTexture whiteTexture(((RetailTextureManager* (*)())&SP::TextureManager)()->GetTexture(0xbd77bb98, 0, 0));
 
-        cPaintList::Batch* cur = list->mBatches.begin() + mBatchIdx;
-        cPaintList::Batch* end = cur + mVBBatches;
-        for (; cur < end; cur++) {
-            SP::cTextureInstance* dt = defTex;
-            if (!(dt->mFlags & SP::cTextureInstance::kFlagLoaded))
-                ((RetailTextureManager* (*)())&SP::TextureManager)()->StallUntilLoaded(dt);
-            Raster* tex0 = dt->mRaster;
+        cPaintList::Batch* batch = list->mBatches.begin() + mBatchIdx;
+        for (cPaintList::Batch* end = batch + mVBBatches; batch < end; batch++) {
+            Raster* tex0 = ResolveRaster(whiteTexture.mp);
             Raster* tex1 = 0;
 
-            if (st == 0 && cur->mIdentityPass != 1) {
-                if (cur->mBrush[0])
-                    tex0 = ResolveRaster(cur->mBrush[0]);
+            if (pass == 0 && batch->mIdentityPass != 1) {
+                if (batch->mBrush[0])
+                    tex0 = ResolveRaster(batch->mBrush[0]);
                 if (tex0) {
-                    switch (cur->mBlendModes[0]) {
-                    case 2: buf->material = 0x262bf86f; break;
-                    case 3: buf->material = 0x28fedd44; break;
-                    case 4: buf->material = 0x7d02141c; break;
-                    case 5: buf->material = 0xd1663766; break;
-                    default: buf->material = 0xae08f862;
+                    switch (batch->mBlendModes[0]) {
+                    default: target->material = 0xae08f862; break;
+                    case 2: target->material = 0x262bf86f; break;
+                    case 3: target->material = 0x28fedd44; break;
+                    case 4: target->material = 0x7d02141c; break;
+                    case 5: target->material = 0xd1663766; break;
                     }
                 }
-            } else if (st == 1) {
-                if (cur->mBrush[1])
-                    tex0 = ResolveRaster(cur->mBrush[1]);
-                if (cur->mBrush[2])
-                    tex1 = ResolveRaster(cur->mBrush[2]);
-                if (tex1 == 0) {
-                    if (tex0) {
-                        switch (cur->mBlendModes[1]) {
-                        case 2: buf->material = 0xb9ac2ae2; break;
-                        case 3: buf->material = 0xc6ced15d; break;
-                        case 4: buf->material = 0x4db46b47; break;
-                        case 5: buf->material = 0x1b675065; break;
-                        default: buf->material = 0x5ce94d87;
-                        }
+            } else if (pass == 1) {
+                if (batch->mBrush[1])
+                    tex0 = ResolveRaster(batch->mBrush[1]);
+                if (batch->mBrush[2])
+                    tex1 = ResolveRaster(batch->mBrush[2]);
+                if (tex1) {
+                    switch (batch->mBlendModes[1]) {
+                    default: target->material = 0x408e6ca6; break;
+                    case 2: target->material = 0x9a88e7b3; break;
+                    case 3: target->material = 0x9d5bcc90; break;
+                    case 4: target->material = 0xf605e298; break;
+                    case 5: target->material = 0x059c333a; break;
                     }
-                } else {
-                    switch (cur->mBlendModes[1]) {
-                    case 2: buf->material = 0x9a88e7b3; break;
-                    case 3: buf->material = 0x9d5bcc90; break;
-                    case 4: buf->material = 0xf605e298; break;
-                    case 5: buf->material = 0x059c333a; break;
-                    default: buf->material = 0x408e6ca6;
-                    }
-                    {
-                        cSPVector4 v(1.0f, 0.0f, 0.0f, 0.0f);
-                        if (buf->maxparam <= 0)
-                            buf->maxparam = 1;
-                        buf->params[0] = v;
+                    RTTSetVector(target, 0, cSPVector4(1.0f, 0.0f, 0.0f, 0.0f));
+                } else if (tex0) {
+                    switch (batch->mBlendModes[1]) {
+                    default: target->material = 0x5ce94d87; break;
+                    case 2: target->material = 0xb9ac2ae2; break;
+                    case 3: target->material = 0xc6ced15d; break;
+                    case 4: target->material = 0x4db46b47; break;
+                    case 5: target->material = 0x1b675065; break;
                     }
                 }
-            } else if (st == 2) {
-                if (cur->mBrush[1])
-                    tex0 = ResolveRaster(cur->mBrush[1]);
-                if (cur->mBrush[2])
-                    tex1 = ResolveRaster(cur->mBrush[2]);
-                if (tex1 == 0) {
-                    if (tex0) {
-                        switch (cur->mBlendModes[2]) {
-                        case 2: buf->material = 0x9ecf875f; break;
-                        case 3: buf->material = 0x81f1ebb4; break;
-                        case 4: buf->material = 0x162c01ec; break;
-                        case 5: buf->material = 0xb6fb2576; break;
-                        default: buf->material = 0x1b481432;
-                        }
+            } else if (pass == 2) {
+                if (batch->mBrush[1])
+                    tex0 = ResolveRaster(batch->mBrush[1]);
+                if (batch->mBrush[2])
+                    tex1 = ResolveRaster(batch->mBrush[2]);
+                if (tex1) {
+                    switch (batch->mBlendModes[2]) {
+                    default: target->material = 0x408e6ca6; break;
+                    case 2: target->material = 0x9a88e7b3; break;
+                    case 3: target->material = 0x9d5bcc90; break;
+                    case 4: target->material = 0xf605e298; break;
+                    case 5: target->material = 0x059c333a; break;
                     }
-                } else {
-                    switch (cur->mBlendModes[2]) {
-                    case 2: buf->material = 0x9a88e7b3; break;
-                    case 3: buf->material = 0x9d5bcc90; break;
-                    case 4: buf->material = 0xf605e298; break;
-                    case 5: buf->material = 0x059c333a; break;
-                    default: buf->material = 0x408e6ca6;
-                    }
-                    {
-                        cSPVector4 v(0.0f, 0.0f, 1.0f, 0.0f);
-                        if (buf->maxparam <= 0)
-                            buf->maxparam = 1;
-                        buf->params[0] = v;
+                    RTTSetVector(target, 0, cSPVector4(0.0f, 0.0f, 1.0f, 0.0f));
+                } else if (tex0) {
+                    switch (batch->mBlendModes[2]) {
+                    default: target->material = 0x1b481432; break;
+                    case 2: target->material = 0x9ecf875f; break;
+                    case 3: target->material = 0x81f1ebb4; break;
+                    case 4: target->material = 0x162c01ec; break;
+                    case 5: target->material = 0xb6fb2576; break;
                     }
                 }
-            } else if (st == 3 && cur->mIdentityPass != 0) {
-                if (cur->mBrush[0])
-                    tex0 = ResolveRaster(cur->mBrush[0]);
+            } else if (pass == 3 && batch->mIdentityPass != 0) {
+                if (batch->mBrush[0])
+                    tex0 = ResolveRaster(batch->mBrush[0]);
                 if (tex0) {
-                    if (cur->mIdentityPass == 1) {
-                        switch (cur->mBlendModes[0]) {
-                        case 2: buf->material = 0x262bf86f; break;
-                        case 3: buf->material = 0x28fedd44; break;
-                        case 4: buf->material = 0x7d02141c; break;
-                        case 5: buf->material = 0xd1663766; break;
-                        default: buf->material = 0xae08f862;
+                    if (batch->mIdentityPass == 1) {
+                        switch (batch->mBlendModes[0]) {
+                        default: target->material = 0xae08f862; break;
+                        case 2: target->material = 0x262bf86f; break;
+                        case 3: target->material = 0x28fedd44; break;
+                        case 4: target->material = 0x7d02141c; break;
+                        case 5: target->material = 0xd1663766; break;
                         }
                     } else {
-                        buf->material = 0x82d83269;
+                        target->material = 0x82d83269;
                     }
                 }
             } else {
@@ -2555,49 +2567,32 @@ bool cPaintRenderJob::RenderInternal()
             }
 
             if (tex0) {
-                int firstVert = cur->mFirstVertex - mVBStart;
-                unsigned verts = cur->mVertices;
-                cPaintList::Batch* nx = cur;
-                for (;;) {
-                    cPaintList::Batch* nn = nx + 1;
-                    if (!(nn < end))
+                int firstVert = batch->mFirstVertex - mVBStart;
+                unsigned verts = batch->mVertices;
+                for (cPaintList::Batch* nx = batch; ++nx < end; batch = nx) {
+                    if (memcmp(batch->mBrush, nx->mBrush, sizeof(batch->mBrush)) != 0)
                         break;
-                    if (nx->mBrush[0] != nn->mBrush[0] || nx->mBrush[1] != nn->mBrush[1] ||
-                        nx->mBrush[2] != nn->mBrush[2])
+                    if (batch->mBlendModes[pass] != nx->mBlendModes[pass])
                         break;
-                    if (nx->mBlendModes[st] != nn->mBlendModes[st])
+                    if (pass == 0 && nx->mIdentityPass == 1)
                         break;
-                    if (st == 0 && nn->mIdentityPass == 1)
+                    if (pass == 3 && nx->mIdentityPass == 0)
                         break;
-                    if (st == 3 && nn->mIdentityPass == 0)
-                        break;
-                    verts += nn->mVertices;
-                    nx = nn;
+                    verts += nx->mVertices;
                 }
-                cur = nx;
-                RTTSetTexture(buf, 0, tex0);
-                RTTSetTexture(buf, 1, tex1);
-                CompiledState* cs = buf->PrepareState();
-                cs->Dispatch();
+                RTTSetTexture(target, 0, tex0);
+                RTTSetTexture(target, 1, tex1);
+                target->PrepareState()->Dispatch();
                 GlobalState_D3D9Sync();
-                if ((*(const VertexDescriptor**)&g_vertexDescriptor) != mat->mVtxDesc) {
-                    const VertexDescriptor* vd2 = mat->mVtxDesc;
-                    if (!(*(const VertexDescriptor**)&g_vertexDescriptor) || !VertexDescriptor::AreEqual((*(const VertexDescriptor**)&g_vertexDescriptor), vd2))
-                        g_softStateUpdated |= 0x100000;
-                    (*(const VertexDescriptor**)&g_vertexDescriptor) = vd2;
-                    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0 *)(*(const VertexDescriptor**)&g_vertexDescriptor));
-                }
-                void (__cdecl* fn)(int) = g_shader->mApplyFn;
-                fn(0);
-                g_softStateUpdated = 0;
-                if (verts != 0 && verts <= mat->mVtxBuf->m_numVertices)
-                    dev->DrawPrimitive(4, firstVert, verts / 3);
+                if ((*(const VertexDescriptor**)&g_vertexDescriptor) != material->mVtxDesc)
+                    SetVertexDescriptor(material->mVtxDesc);
+                ApplyShader(0);
+                if (verts > 0 && verts <= CountOf(material->mVtxBuf))
+                    d3d->DrawPrimitive(4, firstVert, verts / 3);
             }
         }
-        buf->Set(true, true, true, true);
-        buf->EndDraw();
-        if (defTex)
-            TextureInstanceRelease(defTex);
+        target->Set(true, true, true, true);
+        target->EndDraw();
     }
 
     mStage = mStage + 1;

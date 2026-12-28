@@ -30,3 +30,4 @@
 ../src/game/SPBake/_at_00530000.cpp  ?Generate@cPaintVarCtx@ns53e120@@QAE_NXZ  0053e690  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?MapColor@cPaintVarCtx@ns53e120@@QAEPAUcColor32@2@PAU32@PBUcSPVector3@@@Z  0053eba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ?FUN_0053eda0@PaintVarCtx@ns53eda0@@QAE_N_N@Z  0053eda0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?RebuildSamples@cDistributeEffect_s533dc0@@QAEXIII@Z  00533dc0  /Od /Ob1 /MD /Gy /EHsc /GS- /Oy /TP /arch:SSE /fp:fast /Isrc/game/include

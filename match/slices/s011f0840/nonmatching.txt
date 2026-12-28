@@ -3,4 +3,3 @@
 # with /GL + /LTCG (whole-program) and /vc71, so a single-object compile cannot reproduce the
 # cross-call register allocation / scheduling in the larger functions.  The device writes go through
 # IDirect3DDevice9 vtbl slot 0x104 (SetTexture); the software mirror lives in rw::graphics::ActiveState.
-011f0840  1218  ActiveState::Initialize (global initialiser: zero/definite-init of the D3DPRESENT_PARAMETERS, transform / colour / ambient / light / UV / fog state and the render-, texture-stage- and sampler-state shadows): complete; the original inlines a large rep-stosd block plus many absolute-address stores that a single-object compile cannot lay out identically (/LTCG). /vc71 /O2 /MD /Gy /EHsc /TP

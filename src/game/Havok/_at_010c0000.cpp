@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_14a3c54[];
 extern "C" char g_14a43a4[];
+extern "C" char g_14a3bfc[];    // hkTriangleShape vtable    0x014a3bfc
 // s010c54b0 / s010c6490: vtables, monitors and memory singletons
 extern "C" char kRefCountBaseVtbl[];
 extern "C" char g_14a4360[];
@@ -448,7 +449,7 @@ class hkHeightFieldShape : public hkShape_s010c_44d0 {
 public:
     // slot +0x24 of a heightfield is getHeight(x, z)
     virtual float getHeight(int x, int z) const;
-    virtual const hkShape_s010c_44d0* getChildShape(uint32_t k, char (&buf)[512]) const;            // +0x28
+    virtual hkBool_s010c_44d0 getTriangleFlip() const;                                             // +0x28
 };
 class hkSampledHeightFieldShape : public hkHeightFieldShape {
 public:
@@ -1812,12 +1813,14 @@ class __declspec(novtable) hkReferencedObject_s010c19a0
     short m_memSizeAndFlags;   // +4
     short m_referenceCount;    // +6
 };
+struct hkShapeRayCastInput_s010c19a0 { hkVector4_s010c19a0 m_from; hkVector4_s010c19a0 m_to; };
+struct hkShapeRayCastOut_s010c19a0 { hkVector4_s010c19a0 m_vec; hkUint32 m_material; float m_fraction; };
 class __declspec(novtable) hkShape_s010c19a0 : public hkReferencedObject_s010c19a0 { public:
     int m_userData;              // +8
     virtual int getType() const;
     virtual void getAabb(const hkTransform_s010c19a0& t, float tol, hkAabb_s010c19a0& out) const;
     virtual float getMaximumProjection(const hkVector4_s010c19a0& dir) const;
-    virtual void castRay(const void* input, void* output) const;
+    virtual hkBool_s010c0060 castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const;
 };
 class __declspec(novtable) hkSphereRepShape_s010c19a0 : public hkShape_s010c19a0 { public:};
 class __declspec(novtable) hkConvexShape_s010c19a0 : public hkSphereRepShape_s010c19a0 { public: float m_radius; };  // +0xc
@@ -1835,7 +1838,7 @@ class __declspec(novtable) hkConvexVerticesShape_s010c19a0 : public hkConvexShap
     hkConvexVerticesShape_s010c19a0* f1fe0(const void* a, int numVertices, int stride,
                                            const hkArray_s010c19a0<hkVector4_s010c19a0>* src, float radius);
     void getAabb(const hkTransform_s010c19a0& t, float tol, hkAabb_s010c19a0& out) const;
-    void castRay(unsigned char* hitOut, const void* input, void* output) const;
+    hkBool_s010c0060 castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const;
     void calcStatistics(hkStatisticsCollector_s010c19a0* c) const;
     ~hkConvexVerticesShape_s010c19a0();
 };
@@ -1909,87 +1912,80 @@ void hkConvexVerticesShape_s010c19a0::getAabb(const hkTransform_s010c19a0& t, fl
     hkAabbUtil_s010c19a0::calcAabb(t, m_aabbHalfExtents, m_aabbCenter, tol + m_radius, out);
 }
 
-// shape ray cast output: point/normal (0x00), material (0x10), fraction (0x14)
-struct hkShapeRayCastOut_s010c19a0 { hkVector4_s010c19a0 m_vec; hkUint32 m_material; float m_fraction; };
-
-// hkMonitorStream timer split (12-byte entry: name, time; the third dword is left untouched)
-struct hkTimerEntry_s010c19a0 { const char* m_name; hkUint32 m_time; hkUint32 m_pad; };
-static inline void hkTimerSplit_s010c19a0(const char* name)
+// The signed distances of the two ray ends from a plane; the order of the terms is what cl keeps on the x87 stack.
+static __forceinline float Lane_s010c19a0(const hkVector4_s010c19a0& v, int i) { return (&v.x)[i]; }
+static __forceinline float DistanceOfStart_s010c19a0(const hkVector4_s010c19a0& plane, const hkVector4_s010c19a0& from)
 {
-    void* end = TlsGetValue(g_hkMonitorStreamEndTls);
-    void* cur = TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if ((unsigned)cur < (unsigned)end)
-    {
-        hkTimerEntry_s010c19a0* p = (hkTimerEntry_s010c19a0*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-        p->m_name = name;
-        { volatile uint32_t ticks = HK_READ_TICKS(); p->m_time = ticks; }
-        TlsSetValue(g_hkMonitorStreamCurrentTls, p + 1);
-    }
+    float distance = plane.y * Lane_s010c19a0(from, 1);
+    distance += plane.x * Lane_s010c19a0(from, 0);
+    distance += Lane_s010c19a0(plane, 2) * Lane_s010c19a0(from, 2);
+    distance += plane.w;
+    return distance;
+}
+static __forceinline float DistanceOfEnd_s010c19a0(const hkVector4_s010c19a0& plane, const hkVector4_s010c19a0& to)
+{
+    float distance = plane.z * to.z;
+    distance += plane.y * to.y;
+    distance += plane.x * to.x;
+    distance += plane.w;
+    return distance;
 }
 
 // @ 0x010c1c90  hkConvexVerticesShape::castRay
-void hkConvexVerticesShape_s010c19a0::castRay(unsigned char* hitOut, const void* input_, void* output_) const
+// Clips the ray against every plane: the last entry before the first exit is the hit.
+hkBool_s010c0060 hkConvexVerticesShape_s010c19a0::castRay(const hkShapeRayCastInput_s010c19a0& input, hkShapeRayCastOut_s010c19a0& output) const
 {
-    hkTimerSplit_s010c19a0(g_14a27e0);      // "TtrcConvexVert"
-    const hkVector4_s010c19a0& origin = *(const hkVector4_s010c19a0*)input_;
-    const hkVector4_s010c19a0& dir = *((const hkVector4_s010c19a0*)input_ + 1);
-    hkShapeRayCastOut_s010c19a0* out = (hkShapeRayCastOut_s010c19a0*)output_;
-    float exitFrac = out->m_fraction;          // far bound: the caller's fraction, never written back
-    float entryFrac = -1.0f;                   // near bound
-    float px = 0.0f, py = 0.0f, pz = 0.0f, pw = 0.0f;
-    int i = m_planeEquations.m_size - 1;
-    const hkVector4_s010c19a0* planes = m_planeEquations.m_data;
-    for (; i >= 0; --i)
+    hkTimerCommand_s010c_44d0(g_14a27e0);      // "TtrcConvexVert"
+    float entry = -1.0f;
+    float exit = output.m_fraction;
+    hkVector4_s010c19a0 normal;
+    for (int i = m_planeEquations.m_size - 1; i >= 0; i--)
     {
-        const hkVector4_s010c19a0& pl = planes[i];
-        float d0 = pl.x * origin.x + pl.y * origin.y;
-        d0 = d0 + pl.z * origin.z;
-        d0 = d0 + pl.w;
-        float d1 = pl.x * dir.x + pl.y * dir.y;
-        d1 = d1 + pl.z * dir.z;
-        d1 = d1 + pl.w;
-        if (!(d0 >= 0.0f))
+        const hkVector4_s010c19a0& from = input.m_from;
+        const hkVector4_s010c19a0& to = input.m_to;
+        const hkVector4_s010c19a0& plane = m_planeEquations.m_data[i];
+        const float start = DistanceOfStart_s010c19a0(plane, from);
+        const float end = DistanceOfEnd_s010c19a0(plane, to);
+        if (start >= 0.0f)
         {
-            if (!(d1 >= 0.0f))
+            if (end >= 0.0f)
             {
-                continue;
+                hkTimerCommandEarly_s010c_44d0(hkMonitorTimerEndTag);   // the whole ray is outside
+                return false;
             }
-            float f = d0 / (d0 - d1);
-            if (!(exitFrac < f)) exitFrac = f;
+            const float fraction = start / (start - end);
+            if (entry <= fraction)
+            {
+                entry = fraction;
+                normal.set(plane);
+            }
+        }
+        else if (end >= 0.0f)
+        {
+            const float fraction = start / (start - end);
+            if (!(exit < fraction))
+                exit = fraction;
         }
         else
         {
-            if (d1 >= 0.0f)
-            {
-                hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);   // "Et"
-                *hitOut = 0;
-                return;
-            }
-            float f = d0 / (d0 - d1);
-            if (entryFrac < f)
-            {
-                entryFrac = f;
-                px = pl.x; py = pl.y; pz = pl.z; pw = pl.w;
-            }
+            continue;
         }
-        if (!(exitFrac >= entryFrac))
+        if (exit < entry)
         {
-            hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-            *hitOut = 0;
-            return;
+            hkTimerCommandEarly_s010c_44d0(hkMonitorTimerEndTag);
+            return false;
         }
     }
-    if (!(entryFrac < 0.0f))
+    if (entry < 0.0f)
     {
-        out->m_vec.x = px; out->m_vec.y = py; out->m_vec.z = pz; out->m_vec.w = pw;
-        out->m_material = 0xffffffff;
-        out->m_fraction = entryFrac;
-        hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-        *hitOut = 1;
-        return;
+        hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+        return false;
     }
-    hkTimerSplit_s010c19a0(hkMonitorTimerEndTag);
-    *hitOut = 0;
+    output.m_vec.set(normal);
+    output.m_fraction = entry;
+    output.m_material = 0xffffffff;
+    hkTimerCommand_s010c_44d0(hkMonitorTimerEndTag);
+    return true;
 }
 
 // @ 0x010c1f40  hkConvexVerticesShape::calcStatistics
@@ -2833,54 +2829,64 @@ void hkTriangleShapeCtor(hkTriangleShape_s010c_44d0* self)
     }
 }
 
+// The vertex (x, height, z) of the height field in shape space.
+static __forceinline void SetScaledVertex_s010c44d0(hkVector4_s010c_44d0& vertex, float x, float height, float z, const hkVector4_s010c_44d0& scale)
+{
+    vertex.x = x; vertex.y = height; vertex.z = z; vertex.w = 0.0f;
+    vertex.x *= scale.x; vertex.y *= scale.y; vertex.z *= scale.z; vertex.w *= scale.w;
+}
+static __forceinline void SetVertices_s010c44d0(hkTriangleShape_s010c_44d0* triangle, const hkVector4_s010c_44d0& a, const hkVector4_s010c_44d0& b, const hkVector4_s010c_44d0& c)
+{
+    hkFpu::copy4(triangle->m_vertexA, a);
+    hkFpu::copy4(triangle->m_vertexB, b);
+    hkFpu::copy4(triangle->m_vertexC, c);
+}
+// The triangle shape is built in the caller's buffer.
+struct hkTriangleShapeInit_s010c44d0
+{
+    const void* m_vftable;
+    uint16_t m_memSizeAndFlags;
+    uint16_t m_referenceCount;
+    uint32_t m_userData;
+    float m_radius;
+    __forceinline explicit hkTriangleShapeInit_s010c44d0(float radius)
+    {
+        m_referenceCount = 1;
+        m_userData = 0;
+        m_radius = radius;
+        m_vftable = g_14a3bfc;
+    }
+};
+
 // @ 0x010c4a40
 const hkShape_s010c_44d0* hkTriSampledHeightFieldCollection::getChildShape(uint32_t key, char (&buf)[512]) const
 {
-    uint32_t xIdx = (key >> 1) & 0x7fff;
-    uint32_t zIdx = key >> 16;
+    const int x = (key >> 1) & 0x7fff;
+    const int z = key >> 16;
+    hkTriangleShape_s010c_44d0* triangle = (hkTriangleShape_s010c_44d0*)new (buf) hkTriangleShapeInit_s010c44d0(m_radius);
 
-    hkTriangleShape_s010c_44d0* tri = 0;
-    if (&buf[0] != 0) {
-        hkTriangleShape_s010c_44d0* t = (hkTriangleShape_s010c_44d0*)&buf[0];
-        t->m_memSizeAndFlags = 1;                              // word at +6
-        t->m_radius          = m_radius;                       // dword at +0x0c
-        t->m_userData        = 0;                              // dword at +0x08
-        *(void**)t           = (void*)0x014a3bfc;              // hkTriangleShape vtable
-        tri = t;
+    const hkVector4_s010c_44d0& scale = m_heightfield->m_intToFloatScale;
+    hkVector4_s010c_44d0 p00, p01, p10, p11;
+    SetScaledVertex_s010c44d0(p00, (float)x, m_heightfield->getHeight(x, z), (float)z, scale);
+    SetScaledVertex_s010c44d0(p01, (float)x, m_heightfield->getHeight(x, z + 1), (float)z + 1.0f, scale);
+    SetScaledVertex_s010c44d0(p10, (float)x + 1.0f, m_heightfield->getHeight(x + 1, z), (float)z, scale);
+    SetScaledVertex_s010c44d0(p11, (float)x + 1.0f, m_heightfield->getHeight(x + 1, z + 1), (float)z + 1.0f, scale);
+
+    if (m_heightfield->getTriangleFlip())
+    {
+        if ((key & 1) == 0)
+            SetVertices_s010c44d0(triangle, p00, p01, p11);
+        else
+            SetVertices_s010c44d0(triangle, p00, p11, p10);
     }
-
-    const hkSampledHeightFieldShape* hf = m_heightfield;
-
-    float h00 = hf->getHeight((int)xIdx,     (int)zIdx);
-    float h10 = hf->getHeight((int)xIdx + 1, (int)zIdx);
-    float h01 = hf->getHeight((int)xIdx,     (int)zIdx + 1);
-    float h11 = hf->getHeight((int)xIdx + 1, (int)zIdx + 1);
-
-    float sx = hf->m_intToFloatScale.x, sy = hf->m_intToFloatScale.y,
-          sz = hf->m_intToFloatScale.z;
-
-    float x0 = (float)(int)xIdx       * sx;
-    float x1 = (float)((int)xIdx + 1) * sx;
-    float z0 = (float)(int)zIdx       * sz;
-    float z1 = (float)((int)zIdx + 1) * sz;
-    float y00 = h00 * sy, y10 = h10 * sy, y01 = h01 * sy, y11 = h11 * sy;
-
-    if ((key & 1) == 0) {
-        tri->m_vertexA.x = x1; tri->m_vertexA.y = y10; tri->m_vertexA.z = z0;
-        tri->m_vertexA.w = 0.0f;
-        tri->m_vertexB.x = x0; tri->m_vertexB.y = y01; tri->m_vertexB.z = z1;
-        tri->m_vertexB.w = 0.0f;
-        tri->m_vertexC.x = x1; tri->m_vertexC.y = y11; tri->m_vertexC.z = z1;
-        tri->m_vertexC.w = 0.0f;
-    } else {
-        tri->m_vertexA.x = x0; tri->m_vertexA.y = y00; tri->m_vertexA.z = z0;
-        tri->m_vertexA.w = 0.0f;
-        tri->m_vertexB.x = x0; tri->m_vertexB.y = y01; tri->m_vertexB.z = z1;
-        tri->m_vertexB.w = 0.0f;
-        tri->m_vertexC.x = x1; tri->m_vertexC.y = y10; tri->m_vertexC.z = z0;
-        tri->m_vertexC.w = 0.0f;
+    else
+    {
+        if ((key & 1) == 0)
+            SetVertices_s010c44d0(triangle, p00, p01, p10);
+        else
+            SetVertices_s010c44d0(triangle, p11, p10, p01);
     }
-    return tri;
+    return triangle;
 }
 
 // hkTriSampledHeightFieldBvTreeShape::castRay and castRayWithCollector: both hand on to the height field's own ray
@@ -7662,7 +7668,6 @@ void* hkStorageMeshShape_finishThunk(void* p)
 }
 
 // ---- items of slice s010c6490 (moved from match/slices/s010c6490) ----
-extern "C" char g_14a3bfc[];    // hkTriangleShape vtable    0x014a3bfc
 
 // ---- Havok shapes ----
 struct __declspec(align(16)) hkVector4_s010c6490 { public: float x, y, z, w;
@@ -8214,31 +8219,38 @@ static __forceinline void hkMonitorStreamAddTimer_s010c6490(const void* tag)
     }
 }
 
+static __forceinline bool IsSegmentPointInside_s010c6490(const hkPlaneShape_s010c6490& shape, const hkShapeRayCastInput_s010c6490& in, float t)
+{
+    hkVector4_s010c6490 position;
+    SetInterpolate_s010c6490(position, in.m_from, in.m_to, t);
+    SetSub_s010c6490(position, position, shape.m_aabbMin);
+    SetAbs_s010c6490(position, position);
+    return (LessEqualMask_s010c6490(position, shape.m_aabbExt) & 0xe) == 0xe;
+}
+
 // @ 0x010c6d90
 hkBool_s010c6490 hkPlaneShape_s010c6490::castRay(const hkShapeRayCastInput_s010c6490& in, hkShapeRayCastOutput_s010c6490& out) const
 {
     hkMonitorStreamAddTimer_s010c6490("TtrcPlane");
-    float f0 = m_plane.x * in.m_from.x + (m_plane.y * in.m_from.y + m_plane.z * in.m_from.z) + m_plane.w;
-    float f1 = m_plane.x * in.m_to.x + (m_plane.y * in.m_to.y + m_plane.z * in.m_to.z) + m_plane.w;
-    if (0.0f <= f0 && f1 < 0.0f) {
-        float t = f0 / (f0 - f1);
-        float t1 = 1.0f - t;
-        float px = t1 * in.m_from.x + t * in.m_to.x;
-        float py = t1 * in.m_from.y + t * in.m_to.y;
-        float pz = t1 * in.m_from.z + t * in.m_to.z;
-        float ax = px - m_aabbMin.x; if (ax < 0) ax = -ax;
-        float ay = py - m_aabbMin.y; if (ay < 0) ay = -ay;
-        float az = pz - m_aabbMin.z; if (az < 0) az = -az;
-        if ((((az < m_aabbExt.z) << 1) | ((ay < m_aabbExt.y) << 2) | ((ax < m_aabbExt.x) * -8) & 0xe) == 0xe) {
-            out.m_hitFraction = t;
-            out.m_normal = m_plane;
-            out.m_shapeKey = 0xffffffff;
-            hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
-            return 1;
-        }
-    }
+    do
+    {
+        const float start = StartDistance_s010c6490(in.m_from, m_plane);
+        if (start < 0.0f)
+            break;   // starts behind the plane
+        const float end = PlaneDistanceOf_s010c6490(in.m_to, m_plane);
+        if (end >= 0.0f)
+            break;   // never reaches it
+        const float fraction = start / (start - end);
+        if (!IsSegmentPointInside_s010c6490(*this, in, fraction))
+            break;
+        out.m_hitFraction = fraction;
+        CopyVector_s010c6490(out.m_normal, m_plane);
+        out.m_shapeKey = 0xffffffff;
+        hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
+        return true;
+    } while (false);
     hkMonitorStreamAddTimer_s010c6490(g_hkTimerEndTag1);
-    return 0;
+    return false;
 }
 
 // @ 0x010c70a0

@@ -402,7 +402,7 @@ class cSPUIFeedEdit {
 
 // @ 0x0065b180
 namespace eastl {
-__declspec(noinline) const char* CharTypeStringFindEnd(const char* pBegin, const char* pEnd, char c)
+inline const char* CharTypeStringFindEnd(const char* pBegin, const char* pEnd, char c)
 {
   const char* pTemp = pEnd;
   while (--pTemp >= pBegin) {
@@ -711,9 +711,7 @@ void cSPUIAssetWebBrowser::FUN_0065b510()
 namespace eastl {
 __declspec(noinline) const char* CharTypeStringRSearch(const char* p1Begin, const char* p1End, const char* p2Begin, const char* p2End)
 {
-  if (p1Begin == p1End)
-    return p1Begin;
-  if (p2Begin == p2End)
+  if ((p1Begin == p1End) || (p2Begin == p2End))
     return p1Begin;
   if ((p2Begin + 1) == p2End)
     return CharTypeStringFindEnd(p1Begin, p1End, *p2Begin);

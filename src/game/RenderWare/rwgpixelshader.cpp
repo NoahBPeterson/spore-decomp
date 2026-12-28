@@ -58,9 +58,15 @@ extern unsigned g_16f8cf8;        // timestamp/counter
 
 // ---- callees -----------------------------------------------------------------
 unsigned int __cdecl FUN_011fcd10(unsigned char* a, unsigned char* b);                                             // 0x011fcd10
-int   __cdecl FUN_011e1fd4(const char* src, int len, void* defs, void* inc,
-                           const char* fn, const char* profile, int flags,
-                           void** ppShader, void** ppErr, void* ppConst);               // 0x011e1fd4
+struct ID3DXBuffer {
+    virtual long __stdcall QueryInterface(const void* iid, void** object) = 0;
+    virtual unsigned long __stdcall AddRef() = 0;
+    virtual unsigned long __stdcall Release() = 0;       // +0x08
+    virtual void* __stdcall GetBufferPointer() = 0;      // +0x0c
+};
+int __stdcall D3DXCompileShader(const char* src, unsigned int len, const void* defines, const void* include, const char* fn,
+                                const char* profile, unsigned int flags, ID3DXBuffer** shader, ID3DXBuffer** errors,
+                                void** constants);       // 0x011e1fd4
 
 // ===========================================================================
 // @ 0x011f6370
@@ -399,142 +405,138 @@ unsigned int FUN_011f6980(void)
     return FUN_011fcd10(g_psTokenBuf, g_170ed60);
 }
 
+typedef long (__stdcall* CreatePixelShaderFn)(IDirect3DDevice9*, const void*, void**);
+
+// The inputs and effects of a generated pixel shader and one argument for each effect.
+struct PixelShaderKey
+{
+    byte mInputs[0x11];     // +0x00
+    byte mEffects[0x20];    // +0x11
+    int  mArguments[0x20];  // +0x34
+};
+
+// What an effect gets to write its use in main.
+struct PsEffectUse
+{
+    unsigned    id;        // +0x00
+    unsigned    maxId;     // +0x04 texture coordinates used before the effect
+    unsigned    texCount;  // +0x08 samplers used before the effect
+    const byte* texIds;    // +0x0c texture coordinate of each sampler
+};
+typedef char* (__cdecl* PsEmitFn)(char*, unsigned, int, unsigned);
+typedef char* (__cdecl* PsUseFn)(char*, const PsEffectUse*);
+
+// The pixel-shader version token of the current device caps, 0 without pixel shaders.
+static inline unsigned PixelShaderVersion()
+{
+    u16 version = *(u16*)((byte*)g_16f6568 + 0x12);
+    return version > 0 ? (version | 0xffff0000u) : 0;
+}
+
 // ===========================================================================
 // @ 0x011f69a0  rw::graphics::(anonymous)::rwg_D3D9GeneratePixelShader
 // ===========================================================================
 char* FUN_011f69a0(int desc)
 {
-    byte effects[20];
-    byte maxIds[32];
-    unsigned inputMask = 0;
+    const PixelShaderKey* key = (const PixelShaderKey*)desc;
+    ID3DXBuffer* shader = 0;
+    ID3DXBuffer* errors = 0;
+    void* handle = 0;
+    char* dest = g_vsHlslBuffer;
+    unsigned texMask = 0;
+    byte texIds[0x11];
+    byte maxIds[0x20];
     byte maxId = 0;
+    PsEffectUse use;
     unsigned i;
 
     for (i = 0; i < 0x11; ++i) {
-        byte b = ((byte*)desc)[i];
-        effects[i] = b;
-        if (b != 0) {
-            inputMask |= 1u << ((b + 5) & 0x1f);
-            if (maxId < b)
-                maxId = b;
+        texIds[i] = key->mInputs[i];
+        if (texIds[i] > 0) {
+            texMask |= 1 << (texIds[i] + 5);
+            if (maxId < texIds[i])
+                maxId = texIds[i];
         }
     }
 
-    int* field34 = (int*)(desc + 0x34);
-    unsigned inputMask2 = 0;
+    unsigned inputMask = 0;
     unsigned currentMask = 0;
-    unsigned texCount = 0;
-    unsigned idx = 0;
-    char* dest = g_vsHlslBuffer;
-
-    do {
-        unsigned id = ((byte*)(desc + 0x11))[idx];
-        maxIds[idx] = maxId;
-        if (id == 0)
+    use.texCount = 0;
+    for (i = 0; i < 0x20; ++i) {
+        maxIds[i] = maxId;
+        use.id = key->mEffects[i];
+        if (use.id == 0)
             break;
-        const PsEffectDef& def = g_1718c08[id];
-        unsigned defInput = def.inputMask;
-        inputMask2 |= defInput;
+        const PsEffectDef& def = g_1718c08[use.id];
+        inputMask |= def.inputMask;
         currentMask |= def.currentMask;
-        if ((defInput & 0xffff0000) == 0) {
-            unsigned ns = g_1718b08[id];
-            if (ns != 0) {
-                unsigned k = 0;
-                do {
-                    if (effects[texCount + k] == 0) {
-                        effects[texCount + k] = (byte)(maxId + 1);
-                        inputMask |= 1u << ((maxId + 6) & 0x1f);
-                        maxId++;
-                    }
-                    k++;
-                } while (k < ns);
+        if (def.inputMask & 0xffff0000) {
+            for (unsigned j = 0; j < ((const byte*)&def.inputMask)[2]; ++j)
+                texMask |= 1 << (maxId + 6 + j);
+            maxId += ((const byte*)&def.inputMask)[2];
+        } else if (g_1718b08[use.id] != 0) {
+            for (unsigned j = 0; j < g_1718b08[use.id]; ++j) {
+                if (texIds[use.texCount + j] <= 0) {
+                    texIds[use.texCount + j] = maxId + 1;
+                    texMask |= 1 << (maxId + 6);
+                    ++maxId;
+                }
             }
-        } else {
-            unsigned n = (byte)(def.inputMask >> 16);
-            unsigned k = maxId + 6;
-            while (n != 0) {
-                inputMask |= 1u << (k & 0x1f);
-                k++;
-                n--;
-            }
-            maxId = (byte)(maxId + (byte)(def.inputMask >> 16));
         }
-        void* fn = def.emit;
-        if (fn != 0) {
-            typedef char* (__cdecl* Fn)(char*, unsigned, int, unsigned);
-            dest = ((Fn)fn)(dest, id, *field34, texCount);
-        }
-        texCount += g_1718b08[id];
-        idx++;
-        field34++;
-    } while (idx < 0x20);
+        if (def.emit != 0)
+            dest = ((PsEmitFn)def.emit)(dest, use.id, key->mArguments[i], use.texCount);
+        use.texCount += g_1718b08[use.id];
+    }
 
-    dest = FUN_011f63b0(dest, inputMask2, maxId, inputMask);
+    dest = FUN_011f63b0(dest, inputMask, maxId, texMask);
     dest = FUN_011f64c0(dest, currentMask);
     dest = FUN_011f6550(dest, currentMask);
     dest = rw__graphics__D3D9TextCopy(dest, g_15d07d4);
 
-    {
-        byte* pEffect = (byte*)(desc + 0x11);
-        byte* pMax = maxIds;
-        texCount = 0;
-        for (unsigned k = 0; k < 0x20; ++k) {
-            if (*pEffect == 0)
-                break;
-            struct { unsigned id; unsigned maxId; } use;
-            use.id = *pEffect;
-            use.maxId = *pMax;
-            unsigned id = use.id;
-            void* fn = g_1718c08[id].use;
-            if (fn != 0) {
-                typedef char* (__cdecl* Fn)(char*, void*);
-                dest = ((Fn)fn)(dest, &use);
-            }
-            texCount += g_1718b08[id];
-            pEffect++;
-            pMax++;
-        }
+    use.texCount = 0;
+    use.texIds = texIds;
+    for (i = 0; i < 0x20; ++i) {
+        if (key->mEffects[i] == 0)
+            break;
+        use.id = key->mEffects[i];
+        use.maxId = maxIds[i];
+        const PsEffectDef& def = g_1718c08[use.id];
+        if (def.use != 0)
+            dest = ((PsUseFn)def.use)(dest, &use);
+        use.texCount += g_1718b08[use.id];
     }
 
     dest = FUN_011f65e0(dest, currentMask);
     dest = rw__graphics__D3D9TextCopy(dest, g_15d07d0);
+    unsigned length = dest - g_vsHlslBuffer;
     *dest = 0;
 
-    unsigned ver = 0;
-    unsigned short sv = *(unsigned short*)((byte*)g_16f6568 + 0x12);
-    if (sv != 0)
-        ver = sv | 0xffff0000u;
+    unsigned version = PixelShaderVersion();
     const char* profile = 0;
-    switch (ver) {
-    case 0xffff0101: profile = "ps_1_1"; break;
-    case 0xffff0102: profile = "ps_1_2"; break;
-    case 0xffff0103: profile = "ps_1_3"; break;
-    case 0xffff0104: profile = "ps_1_4"; break;
-    case 0xffff0200: profile = "ps_2_0"; break;
-    case 0xffff0261: profile = "ps_2_a"; break;
-    case 0xffff0300: profile = "ps_3_0"; break;
-    default: break;
-    }
+    if (version == 0xffff0101)
+        profile = "ps_1_1";
+    else if (version == 0xffff0102)
+        profile = "ps_1_2";
+    else if (version == 0xffff0103)
+        profile = "ps_1_3";
+    else if (version == 0xffff0104)
+        profile = "ps_1_4";
+    else if (version == 0xffff0200)
+        profile = "ps_2_0";
+    else if (version == 0xffff0261)
+        profile = "ps_2_a";
+    else if (version == 0xffff0300)
+        profile = "ps_3_0";
 
-    void* ppShader = 0;
-    void* ppErr = 0;
-    void* pixelShader = 0;
-    int hr = FUN_011e1fd4(g_vsHlslBuffer, (int)(dest - g_vsHlslBuffer), 0, 0,
-                          "main", profile, 2, &ppShader, &ppErr, 0);
-    if (hr < 0)
+    if (D3DXCompileShader(g_vsHlslBuffer, length, 0, 0, "main", profile, 2, &shader, &errors, 0) < 0)
         return 0;
-    if (ppErr) {
-        (*(PFN_Release)VSlot(ppErr, 8))(ppErr);
-        ppErr = 0;
+    if (errors != 0) {
+        errors->Release();
+        errors = 0;
     }
-    // IDirect3DDevice9::CreatePixelShader(device, ID3DXBuffer::GetBufferPointer(code), &pixelShader)
-    void* dev = g_d3dDevice;
-    typedef void* (__stdcall* FnGetBuffer)(void*);
-    typedef long (__stdcall* FnCreatePixelShader)(void*, void*, void**);
-    void* code = ((FnGetBuffer)VSlot(ppShader, 0xc))(ppShader);
-    ((FnCreatePixelShader)VSlot(dev, 0x1a8))(dev, code, &pixelShader);
-    (*(PFN_Release)VSlot(ppShader, 8))(ppShader);
-    return (char*)pixelShader;
+    (*(CreatePixelShaderFn**)g_d3dDevice)[0x1a8 / 4](g_d3dDevice, shader->GetBufferPointer(), &handle);
+    shader->Release();
+    return (char*)handle;
 }
 
 // ===========================================================================

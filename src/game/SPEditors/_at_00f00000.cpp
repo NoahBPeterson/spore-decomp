@@ -211,6 +211,7 @@ struct COrn {  // defined in SPGonzago/_at_00c60000.cpp
 struct Obj {  // defined in SPGonzago/_at_00f20000.cpp
     char fn253e0();  // 0x00f253e0
     bool fn25670();  // 0x00f25670
+    Vec3i fn25190(bool*);  // 0x00f25190
 };
 struct Obj;
 struct V3_s00ef_d020;
@@ -3974,7 +3975,7 @@ int FUN_00f078b0(float* p, float scale)
 }
 
 // @ 0x00f07960
-float FUN_00f07960(float a, float b)
+float FUN_00f07960(float a, float b, float)
 {
     if (fabsf(a - b) < 4.0f)
         return b;
@@ -4281,7 +4282,7 @@ struct Wnd_s00f07c90 {
 };
 struct IRef_s00f07c90 { virtual void dtor(); };
 struct Animator_s00f07c90 { void AddAnimation(AnimationStorage const *target, EA::COM::IRefCount *ref, unsigned int a); };   // 0x7f8d10
-extern Animator_s00f07c90 g_animator_s00f07c90;                 // 0x16c7f30
+extern Animator_s00f07c90 gPanelAnimator;                 // 0x16c7f30
 struct QIface_s00f07c90 {
     virtual void q00(); virtual void q04(); virtual void q08(); virtual void q0c();
     virtual void q10(); virtual void q14(); virtual void q18(); virtual void q1c();
@@ -4355,16 +4356,16 @@ struct PBEntry_s00f07c90 {                            // 0x20-byte slot
     int   pad18;
     int   sel;                              // +0x1c
 };
-extern PBEntry_s00f07c90 g_pbEntries[16];   // 0x16c7df0 .. 0x16c7f30
+extern PBEntry_s00f07c90 g_pbEntries[10];   // 0x16c7df0 .. 0x16c7f30
 struct Global7aa4_s00f07c90 { char pad[0x14]; void* ui14; char pad2[0x5c]; Ctx_s00f07c90* ctx74; char* day78; };
 
 // Globals and helpers.
-float g_pbAlpha;            // 0x15ad4e0
+float g_pbAlpha = 15.0f;     // 0x15ad4e0
 float g_pbFade;             // 0x15ad4e4
-float g_pbLag;              // 0x15ad4e8
-float g_pbPad;              // 0x15ad4ec
-float g_pbMinX;             // 0x15ad4f0
-float g_pbMinY;             // 0x15ad4f4
+float g_pbLag = 0.2f;        // 0x15ad4e8
+float g_pbPad = 150.0f;      // 0x15ad4ec
+float g_pbMinX = 50.0f;      // 0x15ad4f0
+float g_pbMinY = 45.0f;      // 0x15ad4f4
 int   g_pbMode;             // 0x15ad4f8
 int   g_pbSub;              // 0x15ad4fc
 char  g_pbBypass;           // 0x16c7d8c
@@ -4374,10 +4375,9 @@ extern "C" void* __fastcall FUN_00c04750(Wnd_s00f07c90* o);       // 0x00c04750
 extern "C" int   __fastcall FUN_008e7f80(Wnd_s00f07c90* o);       // 0x008e7f80
 extern "C" void* SPUICreateWindowAnimationTargetShadeAlphaW(void* out, void* w, uint_s00f07c90 a, uint_s00f07c90 b, float c, int d);
 extern "C" void  __stdcall FUN_0080d710(void* w, void* b, unsigned char c);   // 0x0080d710 (ret 12)
-extern "C" unsigned int __cdecl wcscspn(const wchar_t* s, const wchar_t* set);
 extern "C" int FUN_00f078b0_s07c90(void* out, float h);   // 0x00f078b0 (bucket)
 extern const wchar_t kPBNewline[];          // 0x148ba08 "\n\r"
-static __forceinline Rec_s00f07c90* GetCounterEntry_s00f07c90(Wnd_s00f07c90* self, int counter, char alt); // 0x00f07f50
+static Rec_s00f07c90* GetCounterEntry(Wnd_s00f07c90* self, int counter, char alt); // 0x00f07f50
 
 // @ 0x00f07e10
 static __declspec(noinline) bool CanOpenProgressPanel(Wnd_s00f07c90* o)
@@ -4422,107 +4422,139 @@ bool __fastcall PanelHasFlaggedEntry(Wnd_s00f07c90* self)
 }
 
 // @ 0x00f07f50
-static __forceinline Rec_s00f07c90* GetCounterEntry_s00f07c90(Wnd_s00f07c90* self, int counter, char alt)
+static __declspec(noinline) Rec_s00f07c90* GetCounterEntry(Wnd_s00f07c90* self, int counter, char alt)
 {
+    int dayNo = counter / 1000 - 1;
+    int slot  = counter - (dayNo + 1) * 1000;
     Wnd_s00f07c90* panel = self ? self->GetUIWindow(0x17f243b) : 0;
     RecDB_s00f07c90* gd = (RecDB_s00f07c90*)FUN_00b18530(panel);
     if (gd == 0)
         return 0;
-    int dayNo = counter / 1000 - 1;
-    int slot  = counter % 1000;
     Day_s00f07c90* day = (Day_s00f07c90*)(gd->days + dayNo * 0x4e0);
     if (alt)
         return (Rec_s00f07c90*)(day->alt.begin + slot * 0x44);
     return (Rec_s00f07c90*)(day->entries.begin + slot * 0x44);
 }
 
-// @ 0x00f07fd0
-struct RawAnim_s00f07fd0 { char pad[0x28]; void* vtblA; char pad2[4]; void* vtblB; IRef_s00f07c90* ref; };
-bool SetPercentage(Wnd_s00f07c90* panel, uint_s00f07c90 day, char flag)
+#include <string.h>
+#include "EA/RectT.h"
+#include "Spui/SPUIAnimation.h"
+// Retail inlines the animation's destructor (with the timer's from Spui/SPUIAnimation.h).
+inline cSPUIAnimator::cAnimation::~cAnimation() {}
+class IWindowMethods;
+struct WindowShadeAnimData;
+template <class DataT> struct AnimationInstance;
+AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShadeAlpha(
+    AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win, uint32_t target, float duration, float from, int type);  // 0x007f8290
+struct FocusCreature_s00f07fd0 {
+    char  pad00[0x1660];
+    float mDelay;                          // +0x1660
+    int   mIcon;                           // +0x1664
+    int   mKind;                           // +0x1668
+    char  mFlag;                           // +0x166c
+};
+// The text control's slots in retail, one off from EA/UTFWinControls/IWinText.h.
+struct WinTextSlots {
+    virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c();
+    virtual void t10(); virtual void t14(); virtual void t18(); virtual void t1c();
+    virtual void GetTextArea(EA::RectT<float>& area, int first, int last);   // 0x20
+};
+// Room for one animation, which SPUICreateWindowAnimationTargetShadeAlpha constructs.
+struct ShadeFade_s00f07fd0 {
+    uint32_t mStorage[sizeof(cSPUIAnimator::cAnimation) / sizeof(uint32_t)];
+    __forceinline ShadeFade_s00f07fd0(EA::UTFWin::IWindow* window, uint32_t alpha, float start, float duration)
+    {
+        SPUICreateWindowAnimationTargetShadeAlpha((AnimationInstance<WindowShadeAnimData>*)this, (IWindowMethods*)window, alpha, start, duration, 0);
+    }
+    ~ShadeFade_s00f07fd0() { ((cSPUIAnimator::cAnimation*)mStorage)->cSPUIAnimator::cAnimation::~cAnimation(); }
+};
+static __forceinline void AssignWindow_s00f07fd0(Wnd_s00f07c90*& slot, Wnd_s00f07c90* window)
 {
-    Wnd_s00f07c90* win = 0;                            // ebx
-    float t = SPUIHelpers::GetElapsedSeconds();
-    PBEntry_s00f07c90* sel = 0;                        // edi
-    PBEntry_s00f07c90* matched = 0;                    // [esp+0x10]
-    PBEntry_s00f07c90* it = &g_pbEntries[0];
-    do {
-        if (it->win == panel) {
-            matched = it;
-            sel = it;
+    Wnd_s00f07c90* old = slot;
+    if (window != old) {
+        if (window != 0)
+            window->AddRef();
+        slot = window;
+        if (old != 0)
+            old->Release();
+    }
+}
+
+// @ 0x00f07fd0
+bool SetPercentage(Wnd_s00f07c90* panel, uint_s00f07c90 day, uchar_s00f07c90 flag)
+{
+    float now = SPUIHelpers::GetElapsedSeconds();
+    PBEntry_s00f07c90* sel = 0;
+    PBEntry_s00f07c90* matched = 0;
+    for (int i = 0; i < 10; i++) {
+        PBEntry_s00f07c90* entry = &g_pbEntries[i];
+        if (entry->win == panel) {
+            matched = entry;
+            sel = entry;
             break;
         }
-        Wnd_s00f07c90* w = (Wnd_s00f07c90 *)(((cSPUILayout*)it->layout)->FindWindowByID(0x73926f8, 1));
-        if ((w->Slot28() & 1) == 0)
-            sel = it;
-        it++;
-    } while (it < &g_pbEntries[16]);
+        if (!(((cSPUILayout*)entry->layout)->FindWindowByID(0x73926f8, true)->GetFlags() & 1))
+            sel = entry;
+    }
     if (sel == 0)
         sel = &g_pbEntries[0];
-    win = (Wnd_s00f07c90 *)(((cSPUILayout*)sel->layout)->FindWindowByID(0x73926f8, 1));
-    if (sel == matched && (flag == 0 || sel->sel == (int)day)) {
+    EA::UTFWin::IWindow* win = ((cSPUILayout*)sel->layout)->FindWindowByID(0x73926f8, true);
+    if (sel == matched && (!flag || sel->sel == (int)day)) {
         sel->active = 0;
     } else {
-        Rec_s00f07c90* entry = GetCounterEntry_s00f07c90(panel, (int)day, flag);
+        Rec_s00f07c90* entry = GetCounterEntry(panel, (int)day, flag);
         sel->active = 1;
-        sel->startTime = g_pbAlpha + t;
-        Wnd_s00f07c90* old = sel->win;
-        if (panel != old) {
-            if (panel != 0)
-                panel->AddRef();
-            sel->win = panel;
-            if (old != 0)
-                old->Release();
-        }
+        sel->startTime = g_pbAlpha + now;
+        AssignWindow_s00f07fd0(sel->win, panel);
         sel->record = entry->kind;
-        sel->sel = flag ? (int)day : 0;
+        sel->sel = flag ? day : 0;
+        _ReadWriteBarrier();
         if (sel->win != 0) {
             Wnd_s00f07c90* s = sel->win->GetUIWindow(0xd0036e08);
             if (s != 0) {
-                if (entry->icon == 5) {
-                    *(float*)((char*)s + 0x1660) = 0.0f;
-                    *(int*)((char*)s + 0x1664) = 5;
-                    *(int*)((char*)s + 0x1668) = 0;
-                    *(char*)((char*)s + 0x166c) = flag;
+                FocusCreature_s00f07fd0* focus = (FocusCreature_s00f07fd0*)s;
+                if (entry->icon != 5) {
+                    focus->mDelay = g_pbAlpha;
+                    focus->mIcon = entry->icon;
+                    focus->mKind = entry->kind;
+                    focus->mFlag = flag;
+                    char* avatar = (char*)::SP::NounManager()->GetAvatar();
+                    if (flag && avatar != 0)
+                        s->TextExtent((float*)(avatar + 0x5a8), 1, 0);
                 } else {
-                    *(float*)((char*)s + 0x1660) = g_pbAlpha;
-                    *(int*)((char*)s + 0x1664) = entry->icon;
-                    *(int*)((char*)s + 0x1668) = entry->kind;
-                    *(char*)((char*)s + 0x166c) = flag;
-                    Wnd_s00f07c90* av = (Wnd_s00f07c90*)::SP::NounManager()->GetAvatar();
-                    if (flag && av != 0)
-                        s->TextExtent((float*)((char*)av + 0x5a8), 1, 0);
+                    focus->mDelay = 0.0f;
+                    focus->mIcon = 5;
+                    focus->mKind = 0;
+                    focus->mFlag = flag;
                 }
             }
         }
-        Wnd_s00f07c90* w2 = (Wnd_s00f07c90 *)(((cSPUILayout*)sel->layout)->FindWindowByID(0x7392dd8, 1));
-        win->SetVisible(1, 1);
-        void* name = entry->sub.Name();
-        w2->SetImage(name);
-        Wnd_s00f07c90* text = w2->QueryInterface(0xf15f4bd);
-        float ext[2];
-        text->TextExtent(ext, 0, 1);
-        wchar_t* np = (wchar_t*)name;
-        int len = (int)wcscspn(np, kEmptyString16);
-        float rect[2];
-        float dx = ext[0] - g_pbMinX;
-        float dy = ext[1] - g_pbMinY;
-        if (wcscspn(np, kPBNewline) < (uint_s00f07c90)len || 0.0f < dy) {
-            win->GetRect(rect);
-            Wnd_s00f07c90* text2 = w2->QueryInterface(0xf15f4bd);
-            text2->TextExtent(ext, 1, 1);
+        EA::UTFWin::IWindow* label = ((cSPUILayout*)sel->layout)->FindWindowByID(0x7392dd8, true);
+        win->SetFlag(1, true);
+        const wchar_t* name = (const wchar_t*)entry->sub.Name();
+        label->SetText(name);
+        EA::RectT<float> area;
+        ((WinTextSlots*)label->AsInterface((EA::COM::InterfaceId)0xf15f4bd))->GetTextArea(area, 0, 1);
+        unsigned int length = wcslen(name);
+        bool multiline = wcscspn(name, kPBNewline) < length;
+        float excess = area.mRight - area.mLeft - g_pbPad;
+        if (multiline || excess > 0.0f) {
+            if (excess > 0.0f)
+                area.mRight -= excess;
+            win->SetPhysicalArea(area);
+            ((WinTextSlots*)label->AsInterface((EA::COM::InterfaceId)0xf15f4bd))->GetTextArea(area, 1, 1);
         }
-        win->GetRect(rect);
+        float width = area.mRight - area.mLeft;
+        if (g_pbMinX > width)
+            area.mRight += g_pbMinX - width;
+        float height = area.mBottom - area.mTop;
+        if (g_pbMinY > height)
+            area.mBottom += g_pbMinY - height;
+        win->SetPhysicalArea(area);
     }
     if (sel != matched) {
-        RawAnim_s00f07fd0 raw;
-        float lag = g_pbLag;
-        float Method = 0.0f;
-        SPUICreateWindowAnimationTargetShadeAlphaW(&raw, win, 0xff, *(uint_s00f07c90*)&Method, lag, 0);
-        g_animator_s00f07c90.AddAnimation((const AnimationStorage *)&raw, (EA::COM::IRefCount *)win, 0x73cf0d8);
-        raw.vtblA = (void*)0x13f6400;
-        raw.vtblB = (void*)0x13f63fc;
-        if (raw.ref)
-            raw.ref->dtor();
+        ShadeFade_s00f07fd0 fade(win, 0xff, now, g_pbLag);
+        gPanelAnimator.AddAnimation((const AnimationStorage*)&fade, (EA::COM::IRefCount*)win, 0x73cf0d8);
     }
     return true;
 }
@@ -6868,7 +6900,7 @@ struct ToolBoxes_s00f0ac40 { void FUN_0080d710(IWin_s00f0ac40* panel, int a, cha
 struct ToolContext_s00f0ac40 { bool Check(); };
 
 // @ 0x00f0ba10
-void FinishTool_s00f0ac40()
+void FinishTool()
 {
     ((ToolBoxes_s00f0ac40*)::SP::RenderManager())->FUN_0080d710(reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->panel, 0, 1);
     if (reinterpret_cast<UIState_s00f0ac40*&>(g_pActiveUIState)->tool->state == -1) {
@@ -6987,10 +7019,10 @@ extern cMarkerTextDialog_s00f0bb90* g_pDialog1;  // 0x016c7d94
 extern cMarkerTextDialog_s00f0bb90* g_pDialog2;  // 0x016c7d98
 void ClearTextSlotSelection();
 void RefreshSlotEntries();
-void FinishTool_s00f0ac40();
+void FinishTool();
 void SetTextToolMode(int mode);
 void EditTextSlot(IWindow_s00f0bb90* win);
-void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* slot);
+void FUN_00f0c000(cMarkerTextDialog_s00f0bb90::Slot* slot);
 void FUN_00f0c310_s00f0bb90(float dt);
 // The window procedure of the marker text panel.
 struct cMarkerTextWinProc_s00f0bb90 {
@@ -7009,7 +7041,7 @@ void SPUIHelpers_EndModal_s00f0bb90(IWindow_s00f0bb90*, int, int);
 void FUN_00f0bb90_s00f0bb90() {
     cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     if (d != 0 && d->mpCurrentSlot != 0) {
-        FinishTool_s00f0ac40();
+        FinishTool();
     }
     if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState) == g_pDialog1) {
         cSPUILayout* layout = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpLayout;
@@ -7169,7 +7201,6 @@ void FUN_00f0b4d0_s00f0bb90(void*);
 void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90*);
 void FUN_00f0ab50_s00f0bb90(IWindow_s00f0bb90*);
 int FUN_00edc9e0(void*, int);
-float FUN_00f07960_s00f0bb90(float, float, uint32_t_s00f0bb90);
 
 struct il2c_vc0_s00f0bec0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -7334,7 +7365,7 @@ static inline cMarkerTextDialog_s00f0bb90::Slot* FindSlot(cMarkerTextDialog_s00f
 }
 
 // @ 0x00f0c000
-void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
+void FUN_00f0c000(cMarkerTextDialog_s00f0bb90::Slot* param) {
     const float* r = param->mpWindow->GetArea();
     Vector2_s00f0bb90 v;
     v.x = r[0];
@@ -7372,74 +7403,82 @@ void FUN_00f0c000_s00f0bb90(cMarkerTextDialog_s00f0bb90::Slot* param) {
     RefreshSlotEntries();
 }
 
+extern "C" bool IsMouseButtonDown(unsigned);
 // @ 0x00f0c310
 void FUN_00f0c310_s00f0bb90(float dt) {
     if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState) == 0) return;
-    char ban = FUN_008d2fb0_s00f0bb90(1000);
-    if (ban == 0) {
-        if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot != 0) FinishTool_s00f0ac40();
-    } else if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot != 0) {
-        DragPanels(reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mpCurrentSlot);
+    cMarkerTextDialog_s00f0bb90* d;
+    if (!IsMouseButtonDown(1000)) {
+        d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+        if (d->mpCurrentSlot != 0) { FinishTool(); d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState); }
+    } else {
+        d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+        cMarkerTextDialog_s00f0bb90::Slot* current = d->mpCurrentSlot;
+        if (current != 0) { DragPanels(current); d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState); }
     }
-    cMarkerTextDialog_s00f0bb90* d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
     for (int i = 0; i < 5; i++) {
         cMarkerTextDialog_s00f0bb90::Slot* p = &d->mSlots[i];
         if (p != d->mpCurrentSlot) {
-            const float* r = p->mpWindow->GetArea();
-            float dy = (r[3] - r[1]) * (float)p->mIndex;
-            const float* r2 = p->mpWindow->GetArea();
-            float x = r2[0];
-            float y = r2[1];
-            float nx;
-            if (4.0f <= fabsf(x)) {
-                float neg = -x;
-                nx = neg * 0.2f + x;
-                if (fabsf(x - nx) < 4.0f) nx = (fabsf(neg) / neg) * 4.0f + x;
-            } else {
-                nx = 0.0f;
-            }
-            if (4.0f <= fabsf(y - dy)) {
-                float diff = dy - y;
-                dy = diff * 0.2f + y;
-                if (fabsf(y - dy) < 4.0f) dy = y + (fabsf(diff) / diff) * 4.0f;
-            }
-            p->mpWindow->SetLocation(nx, dy);
+            const float* area = p->mpWindow->GetArea();
+            Vector2_s00f0bb90 target;
+            target.x = 0.0f;
+            target.y = (area[3] - area[1]) * (float)p->mIndex;
+            const float* corner = p->mpWindow->GetArea();
+            Vector2_s00f0bb90 pos;
+            pos.x = corner[0];
+            pos.y = corner[1];
+            float x = FUN_00f07960(pos.x, target.x, dt);
+            float y = FUN_00f07960(pos.y, target.y, dt);
+            p->mpWindow->SetLocation(x, y);
+            d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
         }
     }
-    d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
-    if (d->mFlag84 == 0) {
-        char c = (char)IsKeyDown(0x12, 0x3ff);
-        if (c != 0 && d->mpCurrentSlot != 0) {
-            FUN_00f0c000_s00f0bb90(d->mpCurrentSlot);
+    if (!d->mFlag84) {
+        if (IsKeyDown(0x12, 0x3ff)) {
             d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
-            d->mFlag84 = 1;
+            cMarkerTextDialog_s00f0bb90::Slot* current = d->mpCurrentSlot;
+            if (current != 0) {
+                FUN_00f0c000(current);
+                d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+                d->mFlag84 = 1;
+            } else {
+                d->mFlag84 = 0;
+            }
         } else {
+            d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
             d->mFlag84 = 0;
         }
     } else {
-        char c = (char)IsKeyDown(0x12, 0x3ff);
-        d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
-        if (c == 0) d->mFlag84 = 0;
+        if (!IsKeyDown(0x12, 0x3ff)) {
+            d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+            d->mFlag84 = 0;
+        } else {
+            d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
+        }
     }
     if (d->mSlots[5].mIndex != -1) {
-        IWindow_s00f0bb90* sw = d->mSlots[5].mpWindow;
-        uint32_t_s00f0bb90 t = sw->GetShadeColor();
-        uint32_t_s00f0bb90 elapsed = (uint32_t_s00f0bb90)(dt * 1000.0f);
-        if ((t >> 24) <= elapsed) {
-            sw->SetFlag(1, 0);
+        uint32_t_s00f0bb90 alpha = d->mSlots[5].mpWindow->GetShadeColor() >> 24;
+        uint32_t_s00f0bb90 step = (uint32_t_s00f0bb90)(dt * 1000.0f);
+        if (alpha <= step) {
+            reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->SetFlag(1, 0);
             d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
             d->mSlots[5].mIndex = -1;
+        } else {
+            d = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState);
         }
         if (d->mSlots[5].mIndex != -1) {
-            IWindow_s00f0bb90* sw2 = d->mSlots[5].mpWindow;
-            uint32_t_s00f0bb90 cur = sw2->GetShadeColor();
-            sw2->SetShadeColor((int)((cur & 0xffffff) | (((t >> 24) - elapsed) << 24)));
-            sw2->SetFlag(1, 1);
-            const float* r = sw2->GetArea();
-            float h = r[3] - r[1];
-            if (d->mSlots[5].mIndex == 4) h = h * 5.0f; else h = -h;
-            float res = FUN_00f07960_s00f0bb90(r[1], h, elapsed);
-            sw2->SetLocation(r[0], res);
+            uint32_t_s00f0bb90 color = (d->mSlots[5].mpWindow->GetShadeColor() & 0xffffff) | ((alpha - step) << 24);
+            reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->SetShadeColor(color);
+            reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->SetFlag(1, 1);
+            const float* corner = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->GetArea();
+            Vector2_s00f0bb90 pos;
+            pos.x = corner[0];
+            pos.y = corner[1];
+            const float* area = reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->GetArea();
+            float height = area[3] - area[1];
+            float target;
+            if (reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mIndex == 4) target = height * 5.0f; else target = -height;
+            reinterpret_cast<cMarkerTextDialog_s00f0bb90*&>(g_pActiveUIState)->mSlots[5].mpWindow->SetLocation(pos.x, FUN_00f07960(pos.y, target, dt));
         }
     }
 }
@@ -8789,112 +8828,95 @@ void CHudTail::m00f0e6c0()
         ((CTarget*)*(void**)((char*)this + 0x148))->Run();
 }
 
-struct CHudCraftPanel { void m00f0e6e0(); };
+} // namespace mrc_s00f0db40
+#include "SP/cCombatant.h"
+struct GlobalUI {  // defined in SPGonzago/SPUIGlobalUI.cpp
+    void* FindWindowByID(void* id);        // 0x00e012b0
+    char  FUN_12d0(void* id, float value); // 0x00e012d0
+};
+struct cUILayeredObject_s0093_b6c0 : GlobalUI {
+    void* GetBuffer();                     // 0x0093b6c0, the layout
+};
+
+extern "C" char* __fastcall FUN_00c0bc00(void* creature) throw(...);  // 0x00c0bc00
+struct UIWindowInterface;
+extern "C" unsigned char SetWindowImage_00807bb0(UIWindowInterface* w, const EA::ResourceMan::Key* res, int flag);
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }  // 0x00881ae0
+namespace mrc_s00f0db40 {
+struct CraftHealth {
+    char  pad00[0xe58];
+    float mEnergy;                         // +0xe58
+    float mMaxEnergy;                      // +0xe5c
+};
+struct CHudCraftPanel {
+    char      pad00[0x5c];
+    cUILayeredObject_s0093_b6c0* mpUI;                   // +0x5c
+    char      pad60[0x2dc - 0x60];
+    EA::AutoRefCount<::SP::cCombatant> mpTarget;  // +0x2dc
+    __forceinline EA::UTFWin::IWindow* Window(unsigned int id) { return (EA::UTFWin::IWindow*)mpUI->FindWindowByID((void*)id); }
+    void m00f0e6e0();
+};
 
 // @ 0x00f0e6e0
 void CHudCraftPanel::m00f0e6e0()
 {
-    char* s = (char*)this;
-    void* nm = f_NounManager();
-    void* av = ((CNounMgr*)nm)->GetAvatar();
-    void* obj = ((CAvatar*)av)->GetSome();
-
-    void* craft = 0;
-    if (obj != 0)
-        craft = ((PF_P1u)VTOF(obj)[0x5c / 4])(obj, 0xd0036e08);
-
-    if (*(void**)(s + 0x2dc) != obj) {
-        void* old = *(void**)(s + 0x2dc);
-        if (obj != old) {
-            if (obj != 0)
-                ((PF_Void0)VTOF(obj)[0x60 / 4])(obj);
-            *(void**)(s + 0x2dc) = obj;
-            if (old != 0)
-                ((PF_Void0)VTOF(old)[0x64 / 4])(old);
-        }
-        if (obj == 0) {
-            CLayout* lay = (CLayout*)((CGlobalUI*)*(void**)(s + 0x5c))->GetLayout();
-            void* w = lay->FindWindowByID(0x7bb7db1, 1);
-            ((PF_Void2ii)VTOF(w)[0x7c / 4])(w, 1, 0);
+    ::SP::cCombatant* target = ((::SP::cSPCreatureBase*)::SP::NounManager()->GetAvatar())->GetTargetObject();
+    CraftHealth* creature = target ? (CraftHealth*)target->AsInterface((EA::COM::InterfaceId)0xd0036e08) : 0;
+    if (mpTarget != target) {
+        mpTarget = target;
+        if (target) {
+            Window(0x7bb7db1)->SetFlag(1, true);
+            bool flag = false;
+            Vec3i key = { 0, 0, 0 };
+            if (creature)
+                key = *(const Vec3i*)FUN_00c0bc00(creature);
+            else
+                key = ((Obj*)((::SP::cGameData_s00b1_81d0*)target->AsGameData())->GetDefinition())->fn25190(&flag);
+            if (key.y == 0xb1b104)
+                key.z = 0x65928944;
+            key.y = 0x2f7d0004;
+            EA::UTFWin::IWindow* icon = Window(0x7bb7e5a);
+            SetWindowImage_00807bb0((UIWindowInterface*)icon, (const EA::ResourceMan::Key*)&key, -1);
+            if (flag)
+                icon->SetShadeColor(0x77ffffff);
+            else
+                icon->SetShadeColor(0xffffffff);
+            EA::UTFWin::IWindow* bar = Window(0x7bb7e31);
+            if (creature)
+                bar->SetFlag(1, true);
+            else
+                bar->SetFlag(1, false);
         } else {
-            void* w = ((CGlobalUI*)*(void**)(s + 0x5c))->FindWindowByID(0x7bb7db1);
-            ((PF_Void2ii)VTOF(w)[0x7c / 4])(w, 1, 1);
-
-            Img img;
-            img.a = 0;
-            img.b = 0;
-            img.c = 0;
-            char flag = 0;
-            unsigned* src;
-            if (craft != 0) {
-                src = (unsigned*)((CCraft*)craft)->GetIcon();
-            } else {
-                unsigned tmp = 0;
-                void* r = ((PF_P2pp)VTOF(obj)[0xc / 4])(obj, &tmp, &flag);
-                void* gd = ((CGameData_s00f0db40*)r)->Make();
-                src = (unsigned*)((CGameData2*)gd)->Get();
-            }
-            img.a = src[0];
-            img.b = src[1];
-            img.c = src[2];
-            if (img.b == 0xb1b104)
-                img.c = 0x65928944;
-            img.b = 0x2f7d0004;
-
-            void* wi = ((CGlobalUI*)*(void**)(s + 0x5c))->FindWindowByID(0x7bb7e5a);
-            f_SetWindowImage(wi, &img, -1);
-            ((PF_Void1u)VTOF(wi)[0x5c / 4])(wi, flag ? 0x77ffffff : 0xffffffff);
-
-            void* w2 = ((CGlobalUI*)*(void**)(s + 0x5c))->FindWindowByID(0x7bb7e31);
-            ((PF_Void2ii)VTOF(w2)[0x7c / 4])(w2, 1, craft ? 1 : 0);
+            ((cSPUILayout*)mpUI->GetBuffer())->FindWindowByID(0x7bb7db1, true)->SetFlag(1, false);
         }
     }
-
-    if (*(void**)(s + 0x2dc) == 0)
+    if (mpTarget == 0)
         return;
-
-    if (craft != 0) {
-        float Method = *(float*)((char*)craft + 0xe58) / *(float*)((char*)craft + 0xe5c);
-        ((CGlobalUI*)*(void**)(s + 0x5c))->SetFloat(0x7bb7e48, Method);
-
-        CLayout* lay = (CLayout*)((CGlobalUI*)*(void**)(s + 0x5c))->GetLayout();
-        void* w = lay->FindWindowByID(0x7bb7e31, 1);
-        if (w != 0)
-            ((PF_Void2ii)VTOF(w)[0x7c / 4])(w, 2, Method * 100.0f < g_1687a0c);
-
-        float f2 = *(float*)((char*)craft + 0xe58);
-        int n = (int)f2;
-        if ((float)n < f2)
-            n++;
-
-        lay = (CLayout*)((CGlobalUI*)*(void**)(s + 0x5c))->GetLayout();
-        void* w3 = lay->FindWindowByID(0x7bb7e3e, 1);
-        if (w3 != 0) {
-            char buf[0x20];
-            f_SetNumberString(n, n >> 31, buf, 0x20);
-            ((PF_Void1p)VTOF(w3)[0x80 / 4])(w3, buf);
+    if (creature) {
+        float energy = creature->mEnergy / creature->mMaxEnergy;
+        mpUI->FUN_12d0((void*)0x7bb7e48, energy);
+        EA::UTFWin::IWindow* bar = ((cSPUILayout*)mpUI->GetBuffer())->FindWindowByID(0x7bb7e31, true);
+        if (bar)
+            bar->SetFlag(2, energy * 100.0f < g_1687a0c);
+        int value = SseCeilToInt(creature->mEnergy);
+        EA::UTFWin::IWindow* text = ((cSPUILayout*)mpUI->GetBuffer())->FindWindowByID(0x7bb7e3e, true);
+        if (text) {
+            wchar_t buffer[32];
+            EA::Locale::SetNumberString(value, buffer, 32);
+            text->SetText(buffer);
         }
     }
-
-    float t = ((CTimer*)*(void**)(s + 0x2dc))->Get();
-    ((CGlobalUI*)*(void**)(s + 0x5c))->SetFloat(0x7bb7dec, t);
-
-    CLayout* lay = (CLayout*)((CGlobalUI*)*(void**)(s + 0x5c))->GetLayout();
-    void* w = lay->FindWindowByID(0x7bb7dc2, 1);
-    if (w != 0)
-        ((PF_Void2ii)VTOF(w)[0x7c / 4])(w, 2, t * 100.0f < g_1687a0c);
-
-    float f3 = *(float*)(*(int*)(s + 0x2dc) + 0x38);
-    int n = (int)f3;
-    if ((float)n < f3)
-        n++;
-
-    lay = (CLayout*)((CGlobalUI*)*(void**)(s + 0x5c))->GetLayout();
-    void* w2 = lay->FindWindowByID(0x7bb7dd4, 1);
-    if (w2 != 0) {
-        char buf[0x20];
-        f_SetNumberString(n, n >> 31, buf, 0x20);
-        ((PF_Void1p)VTOF(w2)[0x80 / 4])(w2, buf);
+    float health = mpTarget->GetHealthPointPercent();
+    mpUI->FUN_12d0((void*)0x7bb7dec, health);
+    EA::UTFWin::IWindow* bar = ((cSPUILayout*)mpUI->GetBuffer())->FindWindowByID(0x7bb7dc2, true);
+    if (bar)
+        bar->SetFlag(2, health * 100.0f < g_1687a0c);
+    int value = SseCeilToInt(mpTarget->mHealthPoints);
+    EA::UTFWin::IWindow* text = ((cSPUILayout*)mpUI->GetBuffer())->FindWindowByID(0x7bb7dd4, true);
+    if (text) {
+        wchar_t buffer[32];
+        EA::Locale::SetNumberString(value, buffer, 32);
+        text->SetText(buffer);
     }
 }
 
@@ -10282,8 +10304,8 @@ char** g_pp7d88;                              // 0x016c7d88
 extern "C" { unsigned char g_016c7d8c[4]; }             // 0x016c7d8c
 cMarkerTextDialog_s00f0bb90* g_pDialog1;      // 0x016c7d94
 cMarkerTextDialog_s00f0bb90* g_pDialog2;      // 0x016c7d98
-PBEntry_s00f07c90 g_pbEntries[16];                      // 0x016c7df0
-Animator_s00f07c90 g_animator_s00f07c90;                // 0x016c7f30
+PBEntry_s00f07c90 g_pbEntries[10];                      // 0x016c7df0
+Animator_s00f07c90 gPanelAnimator;                // 0x016c7f30
 __forceinline void SNRegistry::f3da90(void* a, int b) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(static_cast<char*>(a), reinterpret_cast<void*>(b)); }
 __forceinline void TutorialManager::f3da90(void* a, int b) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(static_cast<char*>(a), reinterpret_cast<void*>(b)); }
 __forceinline void GObj::F3BBD0(int a, int b) { s00f3b0c0::FUN_00f3bbd0(a, static_cast<char>(b)); }

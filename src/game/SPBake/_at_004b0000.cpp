@@ -1038,7 +1038,8 @@ struct ShaderStateV {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void* GetRes(int a, int b);
-    ShaderStateV* Construct();
+    ShaderStateV();
+    char pad4[0x70 - 4];
     void InsertResource(unsigned a, unsigned b);
     void setSlotU0(int idx, char v);
     void setSlotU1(int idx, char v);
@@ -1048,6 +1049,7 @@ struct AbilityHost1c {
     virtual void v04();
     char pad4[4];
     ItemVec mItems;
+    char pad14[8];
     AbilityHost1c();
 };
 struct SwatchAbility {
@@ -1104,75 +1106,115 @@ void FUN_004b7b80(uint32_t instId, Col3 colA, Col3 colB, void* owner, int arg1, 
     (*(void(__thiscall**)(void*, int, AbilityHost*, int))(*(int*)owner + 0xa4))(owner, arg1, host, arg2);
 }
 
-// @ 0x4b8180
-void FUN_004b8180(uint32_t instId, Col3 colA, Col3 colB, ModelTypeObject* owner, int self, int paint)
+// The paint passed by value: a paint id and two colours whose copy constructor is out of line.
+struct SkinColor_s004b8180 {
+    float x, y, z;
+    SkinColor_s004b8180(const SkinColor_s004b8180& v);   // 0x004098a0
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+struct PaintColor_s004b8180 : SkinColor_s004b8180 {
+    PaintColor_s004b8180(const PaintColor_s004b8180& v) : SkinColor_s004b8180(v) {}
+};
+struct PaintInfo_s004b8180 {
+    uint32_t mPaintId;
+    PaintColor_s004b8180 mColor1;
+    SkinColor_s004b8180 mColor2;
+};
+struct PropListRef_s004b8180 {
+    ::SP::cPropertyList* mpObject;
+    PropListRef_s004b8180() : mpObject(0) {}
+    ~PropListRef_s004b8180() { if (mpObject) ((PropObj*)mpObject)->Release(); }
+    ::SP::cPropertyList** AsPPTypeParam() { return (::SP::cPropertyList**)((PropListRef*)this)->AsPPVoidParam(); }
+    operator ::SP::cPropertyList*() const { return mpObject; }
+};
+struct Color4_s004b8180 {
+    float r, g, b, a;
+    Color4_s004b8180(float r_, float g_, float b_, float a_) { r = r_; g = g_; b = b_; a = a_; }
+};
+struct SkinPaintMessage_s004b8180 {
+    uint32_t mHeader[3];
+    Color4_s004b8180 mColor1;
+    Color4_s004b8180 mColor2;
+    float mSpecular;
+    float mAlpha;
+    float mBumpScale;
+    float mGloss;
+};
+struct TextureManager_s004b8180 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual unsigned GetTexture(uint32_t id, uint32_t group, int flags);
+};
+struct ModelWorld_s004b8180 {
+    void SetMaterial(void* model, AbilityHost1c* material, int region)
+    {
+        typedef void (__thiscall *SetMaterialFn)(void*, void*, AbilityHost1c*, int);
+        (*(SetMaterialFn**)this)[0xa4 / 4](this, model, material, region);
+    }
+};
+inline bool ReadFloat_s004b8180(::SP::cPropertyList* list, uint32_t id, float& value) { return ::SP::GetFloatProperty(list, id, value); }
+// @ 0x004b8180
+void FUN_004b8180(PaintInfo_s004b8180 paint, ModelWorld_s004b8180* world, void* model, int region)
 {
-    if (paint == 4 || paint == 2 || paint == 1 || paint == 0xa || paint == 0x12 || paint == 0x13 ||
-        paint == 0x19 || paint == 0x1a || paint == 0x20 || paint == 0x21 || paint == 0x11) {
-        FUN_004b7b80(instId, colA, colB, owner, self, paint);
+    if (region == 4 || region == 2 || region == 1 || region == 0xa || region == 0x12 || region == 0x13 ||
+        region == 0x19 || region == 0x1a || region == 0x20 || region == 0x21 || region == 0x11) {
+        ((void (*)(PaintInfo_s004b8180, ModelWorld_s004b8180*, void*, int))&FUN_004b7b80)(paint, world, model, region);
+        return;
+    } else if (region == 0x32) {
         return;
     }
-    if (paint == 0x32)
-        return;
 
-    uint32_t unused0 = 0;
-    uint32_t c1Id = 0;
+    PropListRef_s004b8180 list;
+    uint32_t key1 = 0;
     uint32_t c2Id = 0;
-    float alphaA = kOne;
-    float alphaB = g_13ebc4c;
-    float alphaScale = kOne;
-    float t = g_1471064;
-    float tHigh = g_1471064;
-    float tLow = g_1471064;
-
-    ::SP::cPropertyList* list = 0;
-    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, &list)) {
-        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a4, &c1Id);
+    uint32_t c3Id = 0;
+    float brightness = 1.0f;
+    float specular = 60.0f;
+    float scale = 1.0f;
+    float glossValue = 0.5f;
+    float highAlpha = 0.5f;
+    float color2Alpha = 0.5f;
+    if (SP::PropertyManager()->GetPropertyList(paint.mPaintId, g_15d71f8, list.AsPPTypeParam())) {
+        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a4, &key1);
         ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a5, &c2Id);
-        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a6, &unused0);
-        ::SP::GetFloatProperty(list, 0x562a3b7, alphaA);
-        ::SP::GetFloatProperty(list, 0x226c551, alphaB);
-        ::SP::GetFloatProperty(list, 0x55d3d82, alphaScale);
-        if (::SP::GetFloatProperty(list, 0x562a106, t))
-            t = kOne / (t + g_13ebca0);
+        ::SP::GetPropertyAsKeyInstance(list, 0xb0e066a6, &c3Id);
+        ::SP::GetFloatProperty(list, 0x562a3b7, brightness);
+        ::SP::GetFloatProperty(list, 0x226c551, specular);
+        ::SP::GetFloatProperty(list, 0x55d3d82, scale);
+        ScratchSlots<9>();
+        if (ReadFloat_s004b8180(list, 0x562a106, glossValue))
+            glossValue = 1.0f / (glossValue + 0.0001f);
         else
-            ::SP::GetFloatProperty(list, 0x2327a87, t);
-        ::SP::GetFloatProperty(list, 0x25e49bb, tHigh);
-        ::SP::GetFloatProperty(list, 0x265fb07, tLow);
+            ::SP::GetFloatProperty(list, 0x2327a87, glossValue);
+        ::SP::GetFloatProperty(list, 0x25e49bb, highAlpha);
+        ::SP::GetFloatProperty(list, 0x265fb07, color2Alpha);
     }
 
-    if (self != 0 && owner != 0 && c1Id != 0 && c2Id != 0) {
+    if (model != 0 && world != 0 && key1 != 0 && c2Id != 0) {
         AbilityHost1c* host = new ("Editor", 0, 0, 0, 0) AbilityHost1c();
-        void* shaderMem = new ("Editor", 0, 0, 0, 0) char[0x70];
-        ShaderStateV* shader = 0;
-        if (shaderMem)
-            shader = ((ShaderStateV*)shaderMem)->Construct();
-        ShaderStateV* mgr1 = (ShaderStateV*)::SP::TextureManager();
-        mgr1->InsertResource(0, (unsigned)mgr1->GetRes(c1Id, 0));
-        ShaderStateV* mgr2 = (ShaderStateV*)::SP::TextureManager();
-        mgr2->InsertResource(1, (unsigned)mgr2->GetRes(c2Id, 0));
-        shader->setSlotU0(0, 1);
-        shader->setSlotU1(0, 2);
-        shader->setSlotV0(0, 2);
-        shader->setSlotU0(1, 1);
-        shader->setSlotU1(1, 2);
-        shader->setSlotV0(1, 2);
-
-        SwatchAbility* ability = new ("Editor", 0, 0, 0, 0) SwatchAbility();
-        ability->mColorA = Color4(colA[0], colA[1], colA[2], tHigh);
-        ability->mColorB = Color4(colB[0], colB[1], colB[2], tLow);
-        ability->mAlphaA = alphaA;
-        ability->mScaleA = alphaB;
-        ability->mAlphaB = alphaScale;
-        ability->mScaleB = t;
+        ShaderStateV* textures = new ("Editor", 0, 0, 0, 0) ShaderStateV();
+        textures->InsertResource(0, ((TextureManager_s004b8180*)::SP::TextureManager())->GetTexture(key1, 0, 2));
+        textures->InsertResource(1, ((TextureManager_s004b8180*)::SP::TextureManager())->GetTexture(c2Id, 0, 2));
+        textures->setSlotU0(0, 1);
+        textures->setSlotU1(0, 2);
+        textures->setSlotV0(0, 2);
+        textures->setSlotU0(1, 1);
+        textures->setSlotU1(1, 2);
+        textures->setSlotV0(1, 2);
+        SkinPaintMessage_s004b8180* ability = (SkinPaintMessage_s004b8180*)new ("Editor", 0, 0, 0, 0) SwatchAbility();
+        ScratchSlots<13>();
+        ability->mColor1 = Color4_s004b8180(paint.mColor1[0], paint.mColor1[1], paint.mColor1[2], highAlpha);
+        ability->mColor2 = Color4_s004b8180(paint.mColor2[0], paint.mColor2[1], paint.mColor2[2], color2Alpha);
+        ScratchSlots<7>();
+        ability->mAlpha = brightness;
+        ability->mSpecular = specular;
+        ability->mGloss = scale;
+        ability->mBumpScale = glossValue;
         host->mItems.resize(2);
-        host->mItems[0] = (uint32_t*)shader;
+        host->mItems[0] = (uint32_t*)textures;
         host->mItems[1] = (uint32_t*)ability;
-        (*(void(__thiscall**)(int, AbilityHost1c*, int))(*(int*)owner + 0xa4))(self, host, paint);
+        world->SetMaterial(model, host, region);
     }
-
-    if (list)
-        list->Release();
 }
 
 } using namespace ::s004b7b80; struct UIntVecOut {

@@ -67,3 +67,4 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?ComputeFrame@TransformDesc_s004fe510@@QAEXPBUVector3_s00503c50@@00HPAU2@1D@Z  004fe510  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Insert@ForceGrid@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMH@Z  004f8a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?GetField@ForceGrid@@QAEPAUSphereFields@@PBM@Z  004f8f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Build@ForceGrid_s004f96a0@@QAE_NM@Z  004f96a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include

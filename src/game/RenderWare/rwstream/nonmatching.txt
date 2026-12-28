@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-011e7100  707  regalloc: (2026-12-19) closest has 15 diff lines. Earlier: restartstream: complete (retire/free chunk nodes, prune pending queue under lock, refill window or issue async read). Eq UNSUPPORTED (executes unresolved externals).
 011e76b0  546  complete; StreamImpl list teardown (drain lists A/B/C through the filesys allocator, free the request table, reset the embedded AsyncOp, null residual chains, destroy the mutex); codegen diverges (allocator-free call shape + LTCG block layout); equiv PASS 291 valid / 81.6% coverage
