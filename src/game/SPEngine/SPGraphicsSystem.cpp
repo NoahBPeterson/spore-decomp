@@ -2195,10 +2195,13 @@ struct cEffectsRendererMain : IStartupRefCounted {
     char mData[0x388 - 0x04];
 };
 struct ShadowWorldPrimary { virtual void v00(); int mPad; };
-struct ShadowWorldObject : ShadowWorldPrimary, IStartupRefCounted {   // the reference count's vtable is at +0x08
-    ShadowWorldObject();                                              // 0x00781d60
+namespace s00781d60 {
+struct ShadowWorld : ShadowWorldPrimary, IStartupRefCounted {   // the reference count's vtable is at +0x08
+    ShadowWorld();                                                    // 0x00781d60
     char mData[0x228 - 0x0c];
 };
+}
+typedef s00781d60::ShadowWorld ShadowWorldObject;
 
 // A small reference-counted object that the renderer takes.
 extern char g_vt13ef094[];                                                // 0x013ef094

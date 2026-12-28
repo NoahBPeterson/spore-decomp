@@ -151,109 +151,87 @@ extern "C" void __cdecl PNGREAD_write_data(png_structp, png_bytep, png_size_t); 
 // @ 0x0084e560
 int __cdecl PNG_write_gimex(GimexInfo* gimex, png_info_def* info, png_structp png, unsigned char* pixels, int stride)
 {
-    int i, x;
-    png_bytep* rows;
-    unsigned char* base;
-    unsigned char* src;
-    unsigned char* dst;
-    int rowbytes;
-    png_bytep ct_ptr;
+    if (setjmp(png->jmpbuf) == 0) {
 
-    if (setjmp(png->jmpbuf))
-        return 0;
-
-    rows = (png_bytep*)galloc(gimex->height * 4);
-    if (rows == 0)
-        return 1;
-
-    ct_ptr = (png_bytep)((char*)info + 0x19);
-    if (gimex->format == 0x20) {
-        if ((*ct_ptr & 4) == 0)
-            rowbytes = gimex->width * 3;
-        else
-            rowbytes = gimex->width * 4;
-    } else {
-        if ((*ct_ptr & 4) == 0)
-            rowbytes = gimex->width;
-        else
-            rowbytes = gimex->width * 2;
-    }
-
-    base = (unsigned char*)galloc(gimex->height * rowbytes);
-    if (base == 0) {
-        gfree(rows);
-        return 1;
-    }
-    for (i = 0; i < gimex->height; i++)
-        rows[i] = base + rowbytes * i;
-
-    for (i = 0; i < gimex->height; i++) {
-        src = pixels;
-        if (gimex->format == 0x20) {
-            dst = rows[i];
-            if ((*ct_ptr & 4) == 0) {
-                for (x = 0; x < gimex->width; x++) {
-                    dst[0] = src[2];
-                    dst[1] = src[1];
-                    dst[2] = src[0];
-                    dst = dst + 3;
-                    src = src + 4;
-                }
+        png_bytep* const rows = (png_bytep*)galloc(gimex->height * 4);
+        if (rows) {
+            int rowbytes;
+            if (gimex->format == 32) {
+                if (info->color_type & 4)
+                    rowbytes = gimex->width * 4;
+                else
+                    rowbytes = gimex->width * 3;
             } else {
-                for (x = 0; x < gimex->width; x++) {
-                    dst[0] = src[2];
-                    dst[1] = src[1];
-                    dst[2] = src[0];
-                    dst[3] = src[3];
-                    dst = dst + 4;
-                    src = src + 4;
-                }
+                if (info->color_type & 4)
+                    rowbytes = gimex->width * 2;
+                else
+                    rowbytes = gimex->width;
             }
-        } else {
-            unsigned char b = *ct_ptr;
-            dst = rows[i];
-            if (b == 0 || b == 4) {
-                int n = gimex->bit_depth;
-                int divisor;
-                int half;
-                int alpha = b & 4;
-                if (n < 1) {
-                    divisor = 1;
-                    half = 0;
-                } else {
-                    if (n > 8)
-                        n = 8;
-                    if (n == 1) {
-                        divisor = 1;
-                        half = 0;
+
+            png_bytep const image = (png_bytep)galloc(gimex->height * rowbytes);
+            if (image) {
+                for (int i = 0; i < gimex->height; i++)
+                    rows[i] = image + i * rowbytes;
+
+                for (int y = 0; y < gimex->height; y++) {
+                    if (gimex->format == 32) {
+                        png_bytep dst = rows[y];
+                        const png_byte* src = pixels + y * stride;
+                        if (info->color_type & 4) {
+                            for (int x = 0; x < gimex->width; x++) {
+                                *dst++ = src[2];
+                                *dst++ = src[1];
+                                *dst++ = src[0];
+                                *dst++ = src[3];
+                                src += 4;
+                            }
+                        } else {
+                            for (int x = 0; x < gimex->width; x++) {
+                                *dst++ = src[2];
+                                *dst++ = src[1];
+                                *dst++ = src[0];
+                                src += 4;
+                            }
+                        }
                     } else {
-                        divisor = (1 << n) - 1;
-                        half = (1 << n) >> 1;
+                        png_bytep dst = rows[y];
+                        const png_byte* src = pixels + y * stride;
+                        if (info->color_type == 0 || info->color_type == 4) {
+                            const int alpha = info->color_type & 4;
+                            int depth = gimex->bit_depth;
+                            if (depth < 1)
+                                depth = 1;
+                            else if (depth > 8)
+                                depth = 8;
+                            int divisor, half;
+                            if (depth == 1) {
+                                divisor = 1;
+                                half = 0;
+                            } else {
+                                divisor = (1 << depth) - 1;
+                                half = (divisor + 1) >> 1;
+                            }
+                            for (int x = 0; x < gimex->width; x++) {
+                                *dst++ = (png_byte)((*src * 255 + half) / divisor);
+                                if (alpha)
+                                    *dst++ = gimex->palette[*src * 4 + 3];
+                                src++;
+                            }
+                        } else {
+                            for (int x = 0; x < gimex->width; x++)
+                                *dst++ = src[x];
+                        }
                     }
                 }
-                for (x = 0; x < gimex->width; x++) {
-                    *dst = (unsigned char)(((unsigned int)*src * 0xff + half) / divisor);
-                    dst = dst + 1;
-                    if (alpha != 0) {
-                        *dst = gimex->palette[(unsigned int)*src * 4 + 3];
-                        dst = dst + 1;
-                    }
-                    src = src + 1;
-                }
-            } else {
-                for (x = 0; x < gimex->width; x++) {
-                    *dst = src[x];
-                    dst = dst + 1;
-                }
-            }
-        }
-        pixels += stride;
-    }
 
-    png_write_image(png, rows);
-    gfree(base);
-    gfree(rows);
-    return 1;
+                png_write_image(png, rows);
+                gfree(image);
+            }
+            gfree(rows);
+        }
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x0084e790

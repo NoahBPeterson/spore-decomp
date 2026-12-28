@@ -12,3 +12,4 @@
 ../src/game/SPEngine/_at_00780000.cpp  ?FUN_00783130@@YAMMIMM@Z  00783130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00780000.cpp  ?Cleanup@cShadowWorld@@QAEXXZ  007806a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00780000.cpp  ?FUN_00782bb0@@YAMH@Z  00782bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00780000.cpp  ??0ShadowWorld@s00781d60@@QAE@XZ  00781d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
