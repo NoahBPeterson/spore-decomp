@@ -9033,7 +9033,7 @@ void FUN_0048fde0(cSPEditorBlock* block)
     }
 }
 
-// @ 0x0048fee0
+// @ 0x0048fee0  (source in match/slices/s0048fee0/s0048fee0.cpp)
 float FUN_0048fee0(cSPEditorBlock* p, ModelType* model, Vector3* out, float scale)
 {
     Vector3 tmp(p->position);
