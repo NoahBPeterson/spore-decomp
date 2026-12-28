@@ -146,7 +146,7 @@ struct KeyModeMap {
     KeyModePair* end() const { return mpEnd; }
 };
 
-KeyModePair* __cdecl LowerBound(KeyModePair* pFirst, KeyModePair* pLast,
+__declspec(noalias) KeyModePair* __cdecl LowerBound(KeyModePair* pFirst, KeyModePair* pLast,
                                 const uint32_t* pKey, uint8_t nFlag); // 0x005701b0
 
 namespace Audio {
@@ -192,6 +192,13 @@ struct MixModeRef {
     cMixMode* operator->() const { return mpObject; }
 };
 
+struct MixModeHolder {
+    cMixMode* mpObject;
+    explicit MixModeHolder(cMixMode* mode) : mpObject(mode) { if (mpObject) mpObject->AddRef(); }
+    ~MixModeHolder() { if (mpObject) mpObject->Release(); }
+    operator cMixMode*() const { return mpObject; }
+};
+
 struct ModeNode {
     uint32_t   first;
     MixModeRef second;
@@ -226,14 +233,19 @@ struct ModeMap {
     ModeIterator begin() { ModeIterator i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
     ModeIterator end() { return ModeIterator(mpBucketArray + mnBucketCount); }
     void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
-    ModeIterator findInline(const uint32_t& key) const {
-        uint32_t n = mnBucketCount;
-        ModeNode** bucket = mpBucketArray + key % n;
-        for (ModeNode* node = *bucket; node; node = node->mpNext) {
+    // eastl::hashtable::find, as Init has it inline
+    static ModeNode* DoFindNode(ModeNode* node, const uint32_t& key) {
+        for (; node; node = node->mpNext) {
             if (key == node->first)
-                return ModeIterator(node, bucket);
+                return node;
         }
-        return ModeIterator(mpBucketArray + n);
+        return 0;
+    }
+    __forceinline ModeIterator findInline(const uint32_t& key) const {
+        const uint32_t hash = key;
+        const uint32_t n = hash % mnBucketCount;
+        ModeNode* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? ModeIterator(node, mpBucketArray + n) : ModeIterator(mpBucketArray + mnBucketCount);
     }
     ModeIterator end() const { return ModeIterator(mpBucketArray + mnBucketCount); }
     ModeNode* end_node() const { return mpBucketArray[mnBucketCount]; }
@@ -321,6 +333,8 @@ extern "C" char g_014880a8[];   // the mix-mode record-key filter's vtable
 extern "C" char g_014880b0[];   // the mix-mode factory's vtable
 struct MixModeFilterRaw {
     void* mpVtbl;
+    MixModeFilterRaw() {}
+    explicit MixModeFilterRaw(void* vtable) : mpVtbl(vtable) {}
 };
 struct FactoryConfigurationRaw {
     void* mpVtbl;
@@ -354,10 +368,11 @@ public:
     void* scalar_deleting_destructor(unsigned char flags); // 0x00ea9c20
 };
 
-struct __declspec(align(8)) KeyVector {
+struct KeyVector {
     Key* mpBegin;
     Key* mpEnd;
     Key* mpCapacity;
+    uint32_t mAllocator[2];   // eastl::sp_vector_allocator
     KeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVector() {
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
@@ -871,111 +886,110 @@ uint32_t* KeyModeMap::operator[](const uint32_t& nKey)
 }
 } // namespace SP
 
+namespace SP { namespace Audio {
+static __forceinline void AddHandlers(AutoHandler& to, Server* server, EA::Messaging::IHandler* handler, const unsigned int* ids, unsigned int count, int priority)
+{
+    to.mpServer = server;
+    to.mpHandler = handler;
+    to.mpIdArray = (unsigned int*)ids;
+    to.mnIdArrayCount = count;
+    to.mnPriority = priority;
+    if (server && handler) {
+        for (unsigned int i = 0; i < count; ++i)
+            server->AddHandler(handler, ids[i]);
+    }
+}
+static __forceinline FactoryConfigurationRaw* MakeFactory(void* memory)
+{
+    new (memory) EA::Audio::FactoryConfiguration;   // 0x00a19d60
+    FactoryConfigurationRaw* const factory = (FactoryConfigurationRaw*)memory;
+    factory->mpVtbl = (void*)g_014880b0;
+    return factory;
+}
+}}
 // @ 0x00eaa9a0
 namespace SP { namespace Audio {
 bool cMixModeManagerImpl::Init()
 {
-    sMessageModes1.at(0xdbdba1) = 0xdd4d5cd8;
-    sMessageModes1.at(0x2ccd1d2) = 0xf9fe9926;
-    sMessageModes1.at(0x42b4372) = 0xf9fe9926;
-    sMessageModes1.at(0x36af998) = 0xf90da250;
-    sMessageModes1.at(0x36c4f0a) = 0x6ed85c78;
-    sMessageModes1.at(0x1654c00) = 0x6973a63d;
-    sMessageModes1.at(0x1654c01) = 0xc676ce3e;
-    sMessageModes1.at(0x1654c02) = 0xa8720d1b;
-    sMessageModes1.at(0x1654c04) = 0xd5a6e8bd;
-    sMessageModes1.at(0x1654c05) = 0x69676f4d;
-    sMessageModes1.at(0x1654c10) = 0xa7cf8068;
+    *sMessageModes1[0xdbdba1] = 0xdd4d5cd8;
+    *sMessageModes1[0x2ccd1d2] = 0xf9fe9926;
+    *sMessageModes1[0x42b4372] = 0xf9fe9926;
+    *sMessageModes1[0x36af998] = 0xf90da250;
+    *sMessageModes1[0x36c4f0a] = 0x6ed85c78;
+    *sMessageModes1[0x1654c00] = 0x6973a63d;
+    *sMessageModes1[0x1654c01] = 0xc676ce3e;
+    *sMessageModes1[0x1654c02] = 0xa8720d1b;
+    *sMessageModes1[0x1654c04] = 0xd5a6e8bd;
+    *sMessageModes1[0x1654c05] = 0x69676f4d;
+    *sMessageModes1[0x1654c10] = 0xa7cf8068;
 
-    sMessageModes2.at(0x1654c00) = 0x6faded13;
-    sMessageModes2.at(0x1654c01) = 0x1db6d6cc;
-    sMessageModes2.at(0x1654c02) = 0x52dd00c1;
-    sMessageModes2.at(0x1654c04) = 0xdbe12f93;
-    sMessageModes2.at(0x1654c05) = 0x6fa34923;
-    sMessageModes2.at(0x1654c10) = 0xff07ec0d;
+    *sMessageModes2[0x1654c00] = 0x6faded13;
+    *sMessageModes2[0x1654c01] = 0x1db6d6cc;
+    *sMessageModes2[0x1654c02] = 0x52dd00c1;
+    *sMessageModes2[0x1654c04] = 0xdbe12f93;
+    *sMessageModes2[0x1654c05] = 0x6fa34923;
+    *sMessageModes2[0x1654c10] = 0xff07ec0d;
 
-    sMessageModes3.at(0x3615a30b) = 0x2da9fa8;
-    sMessageModes3.at(0x1d2ec0a4) = 0x2da9fa8;
-    sMessageModes3.at(0x1d2ec0a5) = 0x2da9fa8;
-    sMessageModes3.at(0x1d2ec0a6) = 0x2da9fa8;
-    sMessageModes3.at(0x1d2ec0a7) = 0x2da9fa8;
-    sMessageModes3.at(0x1d2ec0a0) = 0x2da9fa8;
-    sMessageModes3.at(0xef18a560) = 0x2da9fa8;
-    sMessageModes3.at(0xe46c381e) = 0xc2a252bb;
-    sMessageModes3.at(0xfd4902bd) = 0xc2a252bb;
-    sMessageModes3.at(0x465c50ba) = 0xc2a252bb;
-    sMessageModes3.at(0x312e9d6a) = 0xc2a252bb;
-    sMessageModes3.at(0x281f5960) = 0xc2a252bb;
-    sMessageModes3.at(0x290adace) = 0xc2a252bb;
-    sMessageModes3.at(0x465c50ba) = 0xc2a252bb;
-    sMessageModes3.at(0x5bf8f774) = 0xc2a252bb;
-    sMessageModes3.at(0xb7af8ff8) = 0xc2a252bb;
-    sMessageModes3.at(0x156276d1) = 0x166e3272;
-    sMessageModes3.at(0x247e2615) = 0x166e3272;
-    sMessageModes3.at(0x9adf00a9) = 0x5691e628;
-    sMessageModes3.at(0xd817cd63) = 0x5691e628;
-    sMessageModes3.at(0x99e92f05) = 0x5691e628;
-    sMessageModes3.at(0x4e3f7777) = 0x5691e628;
-    sMessageModes3.at(0xbdd15f3d) = 0x5691e628;
-    sMessageModes3.at(0x8707be7d) = 0x5691e628;
-    sMessageModes3.at(0x72c49181) = 0x5691e628;
-    sMessageModes3.at(0x99f87089) = 0x5691e628;
-    sMessageModes3.at(0x7d433fad) = 0x5691e628;
-    sMessageModes3.at(0x8f963dcb) = 0x5691e628;
-    sMessageModes3.at(0x441cd3e6) = 0x5691e628;
-    sMessageModes3.at(0x9ad7d4aa) = 0x5691e628;
-    sMessageModes3.at(0x1f2a25b6) = 0x5691e628;
-    sMessageModes3.at(0x449c040f) = 0x5691e628;
-    sMessageModes3.at(0xf670aa43) = 0x5691e628;
-    sMessageModes3.at(0x2a5147a9) = 0x5691e628;
-    sMessageModes3.at(0x1a4e0708) = 0x5691e628;
-    sMessageModes3.at(0xc0b74287) = 0x5691e628;
-    sMessageModes3.at(0xbc1041e6) = 0x9e189fb8;
-    sMessageModes3.at(0xc15695da) = 0x9e189fb8;
-    sMessageModes3.at(0x2090a11b) = 0x9e189fb8;
-    sMessageModes3.at(0x37e82da1) = 0x9e189fb8;
-    sMessageModes3.at(0xa56567f7) = 0x9e189fb8;
-    sMessageModes3.at(0x96b24187) = 0x9e189fb8;
+    *sMessageModes3[0x3615a30b] = 0x2da9fa8;
+    *sMessageModes3[0x1d2ec0a4] = 0x2da9fa8;
+    *sMessageModes3[0x1d2ec0a5] = 0x2da9fa8;
+    *sMessageModes3[0x1d2ec0a6] = 0x2da9fa8;
+    *sMessageModes3[0x1d2ec0a7] = 0x2da9fa8;
+    *sMessageModes3[0x1d2ec0a0] = 0x2da9fa8;
+    *sMessageModes3[0xef18a560] = 0x2da9fa8;
+    *sMessageModes3[0xe46c381e] = 0xc2a252bb;
+    *sMessageModes3[0xfd4902bd] = 0xc2a252bb;
+    *sMessageModes3[0x465c50ba] = 0xc2a252bb;
+    *sMessageModes3[0x312e9d6a] = 0xc2a252bb;
+    *sMessageModes3[0x281f5960] = 0xc2a252bb;
+    *sMessageModes3[0x290adace] = 0xc2a252bb;
+    *sMessageModes3[0x465c50ba] = 0xc2a252bb;
+    *sMessageModes3[0x5bf8f774] = 0xc2a252bb;
+    *sMessageModes3[0xb7af8ff8] = 0xc2a252bb;
+    *sMessageModes3[0x156276d1] = 0x166e3272;
+    *sMessageModes3[0x247e2615] = 0x166e3272;
+    *sMessageModes3[0x9adf00a9] = 0x5691e628;
+    *sMessageModes3[0xd817cd63] = 0x5691e628;
+    *sMessageModes3[0x99e92f05] = 0x5691e628;
+    *sMessageModes3[0x4e3f7777] = 0x5691e628;
+    *sMessageModes3[0xbdd15f3d] = 0x5691e628;
+    *sMessageModes3[0x8707be7d] = 0x5691e628;
+    *sMessageModes3[0x72c49181] = 0x5691e628;
+    *sMessageModes3[0x99f87089] = 0x5691e628;
+    *sMessageModes3[0x7d433fad] = 0x5691e628;
+    *sMessageModes3[0x8f963dcb] = 0x5691e628;
+    *sMessageModes3[0x441cd3e6] = 0x5691e628;
+    *sMessageModes3[0x9ad7d4aa] = 0x5691e628;
+    *sMessageModes3[0x1f2a25b6] = 0x5691e628;
+    *sMessageModes3[0x449c040f] = 0x5691e628;
+    *sMessageModes3[0xf670aa43] = 0x5691e628;
+    *sMessageModes3[0x2a5147a9] = 0x5691e628;
+    *sMessageModes3[0x1a4e0708] = 0x5691e628;
+    *sMessageModes3[0xc0b74287] = 0x5691e628;
+    *sMessageModes3[0xbc1041e6] = 0x9e189fb8;
+    *sMessageModes3[0xc15695da] = 0x9e189fb8;
+    *sMessageModes3[0x2090a11b] = 0x9e189fb8;
+    *sMessageModes3[0x37e82da1] = 0x9e189fb8;
+    *sMessageModes3[0xa56567f7] = 0x9e189fb8;
+    *sMessageModes3[0x96b24187] = 0x9e189fb8;
 
-    Server* server = EA::Messaging::GetServer();
-    mAutoHandler.mpServer = server;
-    mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
-    mAutoHandler.mpIdArray = (unsigned int*)kHandlerIds;
-    mAutoHandler.mnIdArrayCount = 0x35;
-    mAutoHandler.mnPriority = 0;
-    if (server && this) {
-        for (uint32_t i = 0; i < 0x35; ++i)
-            server->AddHandler((EA::Messaging::IHandler*)this, kHandlerIds[i]);
-    }
+    AddHandlers(mAutoHandler, EA::Messaging::GetServer(), (EA::Messaging::IHandler*)this, (const unsigned int*)kHandlerIds, 0x35, 0);
 
     // retail builds the factory by hand: ZoneObject allocation, the shared factory-configuration constructor, then the
     // mix-mode factory's own vtable
-    FactoryConfigurationRaw* factory =
-        (FactoryConfigurationRaw*)EA::Allocator::ZoneObject::operator new(0x70, "Audio", 0, 0, (const char*)0, 0);
-    if (factory) {
-        new (factory) EA::Audio::FactoryConfiguration;   // 0x00a19d60
-        factory->mpVtbl = (void*)g_014880b0;
-    }
-    ((IResourceManager*)SP::ResourceManager())->RegisterFactory(true, factory, 0);
+    void* const memory = EA::Allocator::ZoneObject::operator new(0x70, "Audio", 0, 0, (const char*)0, 0);
+    ((IResourceManager*)SP::ResourceManager())->RegisterFactory(true, memory ? MakeFactory(memory) : 0, 0);
 
     KeyVector keys;
-    MixModeFilterRaw filter;
-    filter.mpVtbl = (void*)g_014880a8;
-    ((IResourceManager*)SP::ResourceManager())->GetRecordKeyList(&keys.mpBegin, (IKeyFilter*)&filter, 0);
-    SystemAT* audio = GetSystemAT();
-    ModeMap& modes = mModes;
-    Key* last = keys.mpEnd;
-    for (Key* it = keys.mpBegin; it != last; ++it) {
-        void* mem = operator new(kMixModeRetailSize, "Audio", 0, 0, 0, 0);
-        cMixMode* mode = mem ? new (mem) cMixMode(*reinterpret_cast<cMixModeManager*>(this), *it) : 0;
-        if (mode)
-            mode->AddRef();
-        if (modes.findInline(it->mInstance) == modes.end()) {
-            modes[it->mInstance] = mode;
+    ((IResourceManager*)SP::ResourceManager())->GetRecordKeyList(&keys.mpBegin, (IKeyFilter*)&MixModeFilterRaw((void*)g_014880a8), 0);
+    SystemAT* const audio = GetSystemAT();
+    for (const Key* key = keys.mpBegin, * const last = keys.mpEnd; key != last; ++key) {
+        void* const memory = operator new(kMixModeRetailSize, "Audio", 0, 0, 0, 0);
+        const MixModeHolder mode(memory ? new (memory) cMixMode(*reinterpret_cast<cMixModeManager*>(this), *key) : 0);
+        if (mModes.findInline(key->mInstance) == mModes.end()) {
+            mModes[key->mInstance] = mode;
             audio->AddMixMode(mode);
         }
-        if (mode)
-            mode->Release();
     }
     return true;
 }
