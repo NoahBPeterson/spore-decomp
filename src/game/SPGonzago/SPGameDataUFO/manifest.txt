@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitNPC@cSPGameDataUFO@SP@@QAEXPAVcEmpire@2@H@Z  00c3dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?CanWarp@@YI_NPAUUfo@@@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?UpdateWarpMode@@YGXPAUcSPGameDataUFO_s0105_c8d0@@PBUcSPVector3@@@Z  0105d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetScale@cSPGameDataUFO_s00c3_ae70@@QAEMXZ  00c3ae70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
