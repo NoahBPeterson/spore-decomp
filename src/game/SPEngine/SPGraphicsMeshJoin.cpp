@@ -38,6 +38,7 @@
 #include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
@@ -6342,26 +6343,7 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
 
 namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
 static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
-struct Row_00732270 {
-    float x, y, z;
-    Row_00732270() {}
-    Row_00732270(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-struct Rotation_00732270 { Row_00732270 rows[3]; };
-// A transform that notes which parts were set and counts its changes.
-struct Transform_00732270 {
-    enum { kHasRotation = 2, kHasTranslation = 4 };
-    uint16_t          mFlags;             // +0x00
-    uint16_t          mChangeCount;       // +0x02
-    Row_00732270      mTranslation;       // +0x04
-    float             mScale;             // +0x10
-    Rotation_00732270 mRotation;          // +0x14
-
-    void SetScale(float scale) { mScale = scale; ++mChangeCount; }
-    void SetRotation(const Rotation_00732270& rotation) { mRotation = rotation; mFlags |= kHasRotation; ++mChangeCount; }
-    void SetTranslation(const Row_00732270& translation) { mTranslation = translation; mFlags |= kHasTranslation; ++mChangeCount; }
-};
-static __forceinline float Length_00732270(const Row_00732270& v)
+static __forceinline float VectorLength(const cSPVector3& v)
 {
     return static_cast<float>(sqrt(static_cast<double>(v.x * v.x + v.y * v.y + v.z * v.z)));
 }
@@ -6370,22 +6352,22 @@ static __forceinline float Length_00732270(const Row_00732270& v)
 // Splits a 4x4 matrix into scale, rotation and translation.
 void FUN_00732270(float* pm, uint16_t* out)
 {
-    Transform_00732270* const transform = (Transform_00732270*)out;
-    Rotation_00732270 rotation;
-    rotation.rows[0].x = pm[0];
-    rotation.rows[0].y = pm[4];
-    rotation.rows[0].z = pm[8];
-    rotation.rows[1].x = pm[1];
-    rotation.rows[1].y = pm[5];
-    rotation.rows[1].z = pm[9];
-    rotation.rows[2].x = pm[2];
-    rotation.rows[2].y = pm[6];
-    rotation.rows[2].z = pm[10];
+    cSPTransform* const transform = (cSPTransform*)out;
+    cSPVector3 rotation[3];
+    rotation[0].x = pm[0];
+    rotation[0].y = pm[4];
+    rotation[0].z = pm[8];
+    rotation[1].x = pm[1];
+    rotation[1].y = pm[5];
+    rotation[1].z = pm[9];
+    rotation[2].x = pm[2];
+    rotation[2].y = pm[6];
+    rotation[2].z = pm[10];
 
-    transform->SetScale(Length_00732270(rotation.rows[1]));
-    FUN_00698650(&rotation.rows[0].x);
-    transform->SetRotation(rotation);
-    transform->SetTranslation(Row_00732270(pm[3], pm[7], pm[11]));
+    transform->SetScale(VectorLength(rotation[1]));
+    FUN_00698650(&rotation[0].x);
+    transform->SetRotation(*(const cSPMatrix3*)rotation);
+    transform->SetTranslation(cSPVector3(pm[3], pm[7], pm[11]));
 }
 
 struct R_s00732360 {

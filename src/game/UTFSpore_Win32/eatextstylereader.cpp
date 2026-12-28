@@ -1688,9 +1688,12 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 }
 
 // ---- items of the style-reader loop at 0x00897350 --------------------------------------------
-struct StyleManager_00897350 {
-    uint32_t AddStyle(uint32_t id, const EA::Text::TextStyle& style);   // 0x00894970
+namespace EA { namespace Text {
+class TextStyleManager {
+ public:
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);      // 0x00894970
 };
+}}  // namespace EA::Text
 // The key of the name map, eastl::fixed_string<char, 12, true>.
 struct NameAllocator_00897350 {
     int   mPad;
@@ -1737,7 +1740,7 @@ bool TextStyleReader_s00896800::ReadStyles()
         char name[0x20];
         if (!ReadStyle(name, sizeof(name), &id, (TextStyle_s00896800*)&style))
             return false;
-        const uint32_t added = ((StyleManager_00897350*)mpManager)->AddStyle(id, style);
+        const uint32_t added = ((EA::Text::TextStyleManager*)mpManager)->AddStyle(id, &style);
         id = added;
         if (strlen(name) != 0)
             (*(NameMap_00897350*)mStyleNames)[name] = added;

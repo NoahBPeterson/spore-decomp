@@ -1565,7 +1565,7 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
 }  // namespace RT2
 
 // The glyph maps as Open sees them: eastl::hash_map<GlyphId, T>::insert, inlined down to DoInsertValue.
-struct TrueType_00887f80 {};
+struct UniqueKeys_00887f80 {};          // eastl's true_type argument
 struct BmpGlyphMetrics_00887f80 { int mTextureAndPosition; float mfAdvance, mfHBearingX, mfHBearingY, mfSize; };
 struct PolygonGlyph_00887f80 { void* mpGlyphData; };
 template <typename T>
@@ -1583,8 +1583,8 @@ struct GlyphInsertResult_00887f80 {
 template <typename T>
 struct GlyphMap_00887f80 {
     char mPad[0x24];
-    GlyphInsertResult_00887f80 DoInsertValue(const GlyphPair_00887f80<T>& value, TrueType_00887f80);   // 0x00886490, 0x008929d0
-    GlyphInsertResult_00887f80 insert(const GlyphPair_00887f80<T>& value) { return DoInsertValue(value, TrueType_00887f80()); }
+    GlyphInsertResult_00887f80 DoInsertValue(const GlyphPair_00887f80<T>& value, UniqueKeys_00887f80);   // 0x00886490, 0x008929d0
+    GlyphInsertResult_00887f80 insert(const GlyphPair_00887f80<T>& value) { return DoInsertValue(value, UniqueKeys_00887f80()); }
 };
 struct FontStream_00887f80 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
