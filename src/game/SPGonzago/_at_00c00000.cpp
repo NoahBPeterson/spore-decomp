@@ -70,6 +70,7 @@ extern "C" bool __fastcall FUN_00c0b7a0(void*);           // 0x00c0b7a0
 void __fastcall FUN_00c0b710(Simulator::cCreatureBase*);  // 0x00c0b710
 // 0xc0c0e0 is C_s00c0_bd70::Flag388 (defined in SPGonzago/SPCreatureBase.cpp); retail calls it out of line.
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void C200(float dt);   // 0x00c0c200
   bool Flag388();                                        // 0x00c0c0e0
   float GetA();                                          // 0x00c0c010
   float GetB();                                          // 0x00c0c040
@@ -264,14 +265,8 @@ void  __cdecl FUN_00c0d1e0(void* v);                         // 0x00c0d1e0 (SetP
 void  __cdecl FUN_00c1bbd0(void*);                           // 0x00c1bbd0
 void* __cdecl FUN_00c06000();                                 // 0x00c06000
 struct Vector3_s { float x, y, z; };
-struct FnC200  { void  __thiscall f(float); };            // 0x00c0c200
 struct Fn17de0 { void  __thiscall f(float); };            // 0x00c17de0
-struct Fn20610 { void* __thiscall f(); };                 // 0x00d20610
-struct Fn64a00 { int   __thiscall f(); };                 // 0x00a64a00
-struct Fnef390 { void  __thiscall f(int, float); };       // 0x00aef390
-struct Fnc120  { int   __thiscall f(); };                 // 0x00c0c120
 struct Fnc070  { float __thiscall f(); };                 // 0x00c0c070
-struct Fnb750  { int   __thiscall f(); };                 // 0x00c0b750
 struct Fnc0e0  { int   __thiscall f(int); };              // 0x00c0c0e0
 struct Fn17cc0 { void  __thiscall f(int, int, int, int, int); };  // 0x00c17cc0
 struct Fn201a0 { void  __thiscall f(int, int, int); };    // 0x00c201a0
@@ -2487,91 +2482,107 @@ void CB::func74h(const LookAtTarget& target)
     ((CCB_s00c0_ce80*)this)->d1e0((int)&lookAt);
 }
 
+struct cAvatar_s00c0_c120 { bool IsDisplayMode(); };                                            // 0x00c0c120
+struct Fnb750  { int   __thiscall f(); };                 // 0x00c0b750
+struct Loco_s00d2_0610 { int* GetVelocity(); };                                                 // 0x00d20610
+struct InstanceObj_s00a6_4a00 { bool GetFlag(); };                                              // 0x00a64a00
+struct cDebugBehavior { void SetEnabled(unsigned char enable, float value); };                  // 0x00aef390
+extern "C" uint32_t g_0150c884;                                                                 // 0x0150c884  milliseconds
+// ---- 0x00c05810: the creature's update, ending with how loud it is ----
+struct Locomotion_s00c05810 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4();
+    virtual float GetScale();                                      // 0xd8
+};
+struct Ability_s00c05810 { int mUnknown0, mUnknown4, mType; };
+struct BehaviorTreeData_s00c05810 { char mUnknown0[0x1d8]; uint32_t mSelectedNode; };
+struct LoudCreature_s00c05810 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual Ability_s00c05810* GetAbility(int index);              // 0xb4
+    char mUnknown4[0xc0 - 4];
+    Locomotion_s00c05810 mLocomotion;                              // +0xc0
+    char mUnknownC4[0x110 - 0xc4];
+    uint32_t mMovementFlags;                                       // +0x110
+    char mUnknown114[0x137 - 0x114];
+    bool mbMoving;                                                 // +0x137
+    char mUnknown138[0xb4c - 0x138];
+    BehaviorTreeData_s00c05810* mpBehaviorTreeData;                // +0xb4c
+    char mUnknownB50[0xb80 - 0xb50];
+    float mCurrentLoudness;                                        // +0xb80
+    char mUnknownB84[0xe8c - 0xb84];
+    int mCurrentAbility;                                           // +0xe8c
+    char mUnknownE90[0xeac - 0xe90];
+    int mSimulationLOD;                                            // +0xeac
+    char mUnknownEB0[0x1000 - 0xeb0];
+    float mExtraLoudness;                                          // +0x1000
+    char mUnknown1004[0x1628 - 0x1004];
+    char mTimer[0x20];                                             // +0x1628  SP::cSPTimer (a member of that type would 8-align the class)
+
+    __forceinline SP::cSPTimer* Timer() { return (SP::cSPTimer*)mTimer; }
+    __forceinline bool IsStealthed() { return ((SP::cSPCreatureBase*)this)->IsStealthed(); }
+    __forceinline bool IsSprinting() { return ((cAvatar_s00c0_c120*)this)->IsDisplayMode(); }
+    __forceinline bool IsActive() const { return mbMoving || (mMovementFlags & 0x1000) != 0; }
+    __forceinline float BaseLoudness() { return ((Fnc070*)this)->f(); }
+    __forceinline void SetLoudness() { mCurrentLoudness = BaseLoudness() + mExtraLoudness; }
+    __forceinline void SetActiveLoudness(const float& scale) {
+        if (!IsActive()) SetLoudness();
+        else mCurrentLoudness = BaseLoudness() * scale + mExtraLoudness;
+    }
+};
+static __forceinline float LengthSquared_s00c05810(const Vector3_s& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float SquareRoot_s00c05810(float value) { return sqrtf(value); }
+
 // @ 0x00c05810
 void CB::func58h(float dt)
 {
-    char* self = (char*)this;
-    ((FnC200*)self)->f(dt);
-    char* timer = self + 0x1628;
-    if (((SP::cSPTimer*)timer)->IsRunning()) {
-        unsigned long long t = ((SP::cSPTimer*)timer)->GetElapsedTime();
-        if (t > (unsigned long long)*(uint32_t*)0x150c884)
-            ((SP::cSPTimer*)timer)->Stop();
-    }
+    LoudCreature_s00c05810* const creature = (LoudCreature_s00c05810*)this;
+    ((C_s00c0_bd70*)creature)->C200(dt);
+    if (creature->Timer()->IsRunning() && creature->Timer()->GetElapsedTime() > g_0150c884)
+        creature->Timer()->Stop();
     if (SP::GetCurrentGameMode() != 0x1654c10)
-        ((CreatureBase_s00c0_45a0*)self)->Sub4e50(dt);
-    ((Fn17de0*)self)->f(dt);
-    if (*(int*)(self + 0xeac) == 2) {
-        char* body = self + 0xc0;
-        void* loco = GetTableValue(body);
-        if (loco) {
-            float* vel = (float*)((Fn20610*)body)->f();
-            float vx = vel[0], vy = vel[1], vz = vel[2];
-            float* sp = (float*)(*(void*(__thiscall**)(void*))((*(void***)body)[0xd8 / 4]))(body);
-            float speed = (float)sqrt((double)((vx * vx + vy * vy) + vz * vz)) * (*sp);
-            unsigned char b;
-            if ((*(char*)(self + 0x137) != 0) && speed >= g_01582ecc &&
-                ((Fnc120*)self)->f())
-                b = 1;
-            else if (*(int*)(self + 0xe8c) != -1 &&
-                     (*(int*(__thiscall**)(void*, int))((*(void***)self)[0xb4 / 4]))(self, *(int*)(self + 0xe8c))[2] == 0x1f)
-                b = 1;
-            else
-                b = 0;
-            if ((char)((Fn64a00*)loco)->f() != (char)b)
-                ((Fnef390*)loco)->f(b, g_01582ed0);
+        ((CreatureBase_s00c0_45a0*)creature)->Sub4e50(dt);
+    ((Fn17de0*)creature)->f(dt);
+
+    if (creature->mSimulationLOD == 2) {
+        Locomotion_s00c05810* const locomotion = &creature->mLocomotion;
+        void* const trail = GetTableValue(locomotion);
+        if (trail) {
+            const Vector3_s& velocity = *(const Vector3_s*)((Loco_s00d2_0610*)locomotion)->GetVelocity();
+            float lengthSquared = LengthSquared_s00c05810(velocity);
+            float* const squared = &lengthSquared;
+            const float speed = locomotion->GetScale() * SquareRoot_s00c05810(*squared);
+            const bool enable = (creature->mbMoving && speed >= g_01582ecc && creature->IsSprinting())
+                || (creature->mCurrentAbility != -1 && creature->GetAbility(creature->mCurrentAbility)->mType == 0x1f);
+            if (((InstanceObj_s00a6_4a00*)trail)->GetFlag() != enable)
+                ((cDebugBehavior*)trail)->SetEnabled(enable, g_01582ed0);
         }
     }
-    if (*(int*)(self + 0xeac) < 2) {
-        if (((SP::cSPCreatureBase*)self)->IsStealthed()) {
-            *(float*)(self + 0xb80) = 0.0f;
-            return;
-        }
-    } else {
-        int q = *(int*)(self + 0xb4c);
-        if (q != 0 && *(int*)(q + 0x1d8) == 0x2d852e6) {
-            *(float*)(self + 0xb80) =
-                ((Fnc070*)self)->f() * gF_1582ea8 + *(float*)(self + 0x1000);
-            return;
-        }
-        if (((SP::cSPCreatureBase*)self)->IsStealthed()) {
-            *(float*)(self + 0xb80) = 0.0f;
-            return;
-        }
-        do {
-            if (((Fnc120*)self)->f()) {
-                if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
-                    *(float*)(self + 0xb80) =
-                        ((Fnc070*)self)->f() * gF_1582ea4 + *(float*)(self + 0x1000);
-                    return;
-                }
-            } else {
-                uint32_t k = (uint32_t)((Fnb750*)self)->f();
-                if (k < 4) {
-                    switch (k) {
-                    case 0: case 2:
-                        if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
-                            *(float*)(self + 0xb80) =
-                                ((Fnc070*)self)->f() * gF_1582ea0 + *(float*)(self + 0x1000);
-                            return;
-                        }
-                        continue;
-                    case 1:
-                        *(float*)(self + 0xb80) = 0.0f;
-                        return;
-                    case 3:
-                        break;
-                    }
-                }
-                if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
-                    *(float*)(self + 0xb80) =
-                        ((Fnc070*)self)->f() * gF_1582ea4 + *(float*)(self + 0x1000);
-                    return;
-                }
-            }
-        } while (false);
+
+    if (creature->mSimulationLOD < 2) {
+        if (creature->IsStealthed()) creature->mCurrentLoudness = 0.0f;
+        else creature->SetLoudness();
     }
-    *(float*)(self + 0xb80) = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
+    else if (creature->mpBehaviorTreeData && creature->mpBehaviorTreeData->mSelectedNode == 0x2d852e6)
+        creature->mCurrentLoudness = creature->BaseLoudness() * gF_1582ea8 + creature->mExtraLoudness;
+    else if (creature->IsStealthed())
+        creature->mCurrentLoudness = 0.0f;
+    else if (creature->IsSprinting())
+        creature->SetActiveLoudness(gF_1582ea4);
+    else {
+        switch (((Fnb750*)creature)->f()) {
+        case 0: case 2: creature->SetActiveLoudness(gF_1582ea0); break;
+        case 1: creature->mCurrentLoudness = 0.0f; break;
+        case 3: creature->SetActiveLoudness(gF_1582ea4); break;
+        }
+    }
 }
 
 struct TransformMessage_s00c05a80 {
@@ -2588,7 +2599,6 @@ struct NotifyTarget_s00c05a80 {
     virtual void v1c();
     virtual void GetTransform(TransformMessage_s00c05a80* message);       // +0x20
 };
-struct cAvatar_s00c0_c120 { bool IsDisplayMode(); };                                            // 0x00c0c120
 class cCreatureFactory { public: void* FUN_00c201a0(char, void*, void*); };                      // 0x00c201a0
 
 // @ 0x00c05a80

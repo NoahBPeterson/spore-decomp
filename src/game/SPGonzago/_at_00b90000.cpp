@@ -4274,107 +4274,87 @@ char __cdecl FUN_00b94420(void* self, float* pos, float r1, float r2, float r3)
   return bl;
 }
 
-// @ 0x00b94670
-bool __cdecl FUN_00b94670(void* self, float* pos, float r1, float r2, float r3, float r4, float r5)
+static __forceinline cSPVector3 SpotOffset_s00b94670(const cSPVector3& a, const cSPVector3& b)
 {
-  cPlanetModel* pm = (cPlanetModel*)SP_PlanetModel();
+  cSPVector3 offset;
+  offset.x = a.x - b.x;
+  offset.y = a.y - b.y;
+  offset.z = a.z - b.z;
+  return offset;
+}
+static __forceinline float LengthSquared_s00b94670(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float DistanceSquared_s00b94670(const float* a, const float* b)
+{
+  return LengthSquared_s00b94670(SpotOffset_s00b94670(*(const cSPVector3*)a, *(const cSPVector3*)b));
+}
+static __forceinline bool IsPlaced_s00b94670(const float* position)
+{
+  return position[0] != g_starPos.x || position[1] != g_starPos.y || position[2] != g_starPos.z;
+}
+
+// Is this a free spot: far enough from every city and tribe, but near one of each?
+// @ 0x00b94670
+bool __cdecl FUN_00b94670(void* self, float* pos, float minCityDistance, float maxCityDistance, float minTribeDistance, float maxTribeDistance, float maxHeight)
+{
   float local[3];
-  float* p = pm->FUN_00b7ee70(local, pos);
+  float* p = ((cPlanetModel*)::SP::PlanetModel())->FUN_00b7ee70(local, pos);
   float len = (float)sqrt((double)p[0] * (double)p[0] +
                           (double)p[1] * (double)p[1] +
                           (double)p[2] * (double)p[2]);
+  bool isFree = len < maxHeight;
 
-  char result = (len < r5) ? 1 : 0;
-
-  Range arr;
-  ((ListProvider*)self)->GetList(&arr);
-  int n = (int)(((char*)arr.end - (char*)arr.begin) >> 2);
-  if (n > 0) {
-    for (int i = 0; i < n; i++) {
-      if (!result)
-        break;
-      float* pf = (float*)((UintArray*)arr.begin[i])->Self();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz <= r1 * r1)
-          result = 0;
-        else
-          result = 1;
-      }
+  OwnedPlanetCityVector cities;
+  ((ListProvider*)self)->GetList(&cities);
+  int count = (int)cities.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* city = (const float*)cities[i]->Self();
+    if (IsPlaced_s00b94670(city)) {
+      const float dx = pos[0] - city[0];
+      const float dy = pos[1] - city[1];
+      const float dz = pos[2] - city[2];
+      isFree = dx * dx + dy * dy + dz * dz > minCityDistance * minCityDistance;
     }
   }
 
-  char hasAny = 0;
-  char outside = 0;
-  if (n > 0) {
-    for (int i = 0; i < n; i++) {
-      if (!result)
-        break;
-      float* pf = (float*)((UintArray*)arr.begin[i])->Self();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        hasAny = 1;
-        if (dx * dx + dy * dy + dz * dz >= r2 * r2)
-          outside = 0;
-        else
-          outside = 1;
-      }
+  bool isNearCity = false, hasCity = false;
+  count = (int)cities.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* city = (const float*)cities[i]->Self();
+    if (IsPlaced_s00b94670(city)) {
+      const float dx = pos[0] - city[0];
+      const float dy = pos[1] - city[1];
+      const float dz = pos[2] - city[2];
+      hasCity = true;
+      isNearCity = dy * dy + (dx * dx + dz * dz) < maxCityDistance * maxCityDistance;
     }
-    if (hasAny && result && !outside)
-      result = 0;
+  }
+  if (hasCity)
+    isFree = isFree && isNearCity;
+
+  typedef eastl::vector<cGameData_s006e_64f0*, eastl::sp_vector_allocator> TribeVector;
+  TribeVector& tribes = *(TribeVector*)((ListProvider*)self)->GetPtrList();
+  count = (int)tribes.size();
+  for (int i = 0; i < count && isFree; ++i) {
+    const float* tribe = tribes[i]->GetPos();
+    if (IsPlaced_s00b94670(tribe))
+      isFree = DistanceSquared_s00b94670(pos, tribe) > minTribeDistance * minTribeDistance;
   }
 
-  Range* arr2 = (Range*)((ListProvider*)self)->GetPtrList();
-  int n2 = (int)(((char*)arr2->end - (char*)arr2->begin) >> 2);
-  if (n2 > 0) {
-    for (int i = 0; i < n2; i++) {
-      if (!result)
-        break;
-      float* pf = ((cGameData_s006e_64f0*)arr2->begin[i])->GetPos();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        if (dx * dx + dy * dy + dz * dz <= r3 * r3)
-          result = 0;
-      }
+  bool isNearTribe = false, hasTribe = false;
+  count = (int)tribes.size();
+  for (int i = 0; i < count && isFree && !isNearTribe; ++i) {
+    const float* tribe = tribes[i]->GetPos();
+    if (IsPlaced_s00b94670(tribe)) {
+      hasTribe = true;
+      isNearTribe = DistanceSquared_s00b94670(pos, tribe) < maxTribeDistance * maxTribeDistance;
     }
   }
 
-  char hasAny2 = 0;
-  char outside2 = 0;
-  if (n2 > 0) {
-    for (int i = 0; i < n2; i++) {
-      if (!result || hasAny2)
-        break;
-      float* pf = ((cGameData_s006e_64f0*)arr2->begin[i])->GetPos();
-      if (pf[0] != g_starPos.x || pf[1] != g_starPos.y || pf[2] != g_starPos.z) {
-        float dx = pos[0] - pf[0];
-        float dy = pos[1] - pf[1];
-        float dz = pos[2] - pf[2];
-        hasAny2 = 1;
-        if (dx * dx + dy * dy + dz * dz >= r4 * r4)
-          outside2 = 0;
-        else
-          outside2 = 1;
-      }
-    }
-  }
-
-  if (FUN_00b90cb0(pos, 20.0f))
-    result = 0;
-
-  if (hasAny2 && result && !outside2)
-    result = 0;
-
-  if (arr.begin && *(int*)((char*)arr.begin - 4) != 0)
-    operator_delete_(arr.begin);
-
-  return result != 0;
+  if (FUN_00b90cb0(pos, g_1465968))
+    isFree = false;
+  if (hasTribe)
+    isFree = isFree && isNearTribe;
+  return isFree;
 }
 
 // ---- support for the CA transform/orientation emitters migrated from this slice ----
