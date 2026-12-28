@@ -45,6 +45,7 @@ using SP::cString;
 #include "EA/UTFWin/CustomWindow.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cCombatant.h"
+#include "SPGonzago/ApproachCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Stopwatch.h"
 #include "EA/DateTime/DateTime.h"
@@ -8424,6 +8425,95 @@ struct Noun_s00f1_95a0 {
     virtual void* Cast(uint32_t id);               // +0xb8
 };
 extern "C" char g_137e8e0[];                       // 0x0137e8e0
+
+// The spatial interface of a noun (interface 0x1186577), as far as ApproachNoun uses it.
+typedef rw::math::fpu::Vector3Template<float, 0> ApproachVector;
+struct ApproachOrientation : rw::math::fpu::QuaternionTemplate<float, 0> { ApproachOrientation() {} };
+struct ApproachSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3* GetPosition();                         // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void Teleport(const cSPVector3& position, const rw::math::fpu::QuaternionTemplate<float, 0>& orientation);   // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetRadius();                                       // +0x74
+};
+struct ApproachMover {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Query(uint interfaceId);                           // +0x0c
+};
+struct ApproachCreature {
+    char mPad000[0x508];                                             // +0x00
+    SP::cCombatant mCombatant;                                       // +0x508
+};
+static __forceinline ApproachSpatial* ApproachAsSpatial(ApproachMover* noun) { return noun != 0 ? (ApproachSpatial*)noun->Query(0x1186577) : 0; }
+static __forceinline ApproachCreature* ApproachAsCreature(ApproachMover* noun) { return noun != 0 ? (ApproachCreature*)noun->Query(0x137e8e0) : 0; }
+static __forceinline ApproachVector ApproachMinus(const ApproachVector& a, const ApproachVector& b)
+{
+    ApproachVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline ApproachVector ApproachTimes(const ApproachVector& a, float s)
+{
+    ApproachVector r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+static __forceinline float ApproachDot(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = a.y * b.y;
+    sum += a.z * b.z;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline cSPVector3 ApproachNormalized(const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(ApproachTimes(v, inverse));
+}
+// f_00eec2b0 hands its result back by value; the definition spells the hidden result as a parameter.
+struct ApproachSurfacePoint { float x, y, z; };
+typedef ApproachSurfacePoint (__cdecl *SurfacePointByValue)(const cSPVector3& direction, int includeObjects, int* surfaceKind, int flag);
+typedef void (__cdecl *SurfacePointInto)(float*, float*, int, int*, int);
+static __forceinline void ApproachSnapToSurface(cSPVector3& position)
+{
+    int surfaceKind;
+    (ApproachSurfacePoint&)position = ((SurfacePointByValue)(SurfacePointInto)f_00eec2b0)(position, 1, &surfaceKind, 0);
+}
+
+// Moves pMover next to pTarget: on the ground, on the line between the two, as far away as their radii ask for, and
+// facing the target.  A creature is held still for two seconds.  The callers' distance is not used.
+// @ 0x00f19270
+void __cdecl ApproachNoun(void* pMover, void* pTarget, float fDistance)
+{
+    ApproachMover* mover = (ApproachMover*)pMover;
+    ApproachSpatial* moverSpatial = ApproachAsSpatial(mover);
+    ApproachSpatial* target = ApproachAsSpatial((ApproachMover*)pTarget);
+    if (moverSpatial != 0 && target != 0) {
+        float targetRadius = UI::cScenarioPlayProgressBar_KindOk(target) ? 0.0f : target->GetRadius();
+        const float moverRadius = moverSpatial->GetRadius();
+        float distance = moverRadius + targetRadius;
+        const cSPVector3& from = *moverSpatial->GetPosition();
+        const cSPVector3& to = *target->GetPosition();
+        cSPVector3 offset = ApproachMinus(to, from);
+        cSPVector3 up = ApproachNormalized(*target->GetPosition());
+        cSPVector3 direction = ApproachNormalized(ApproachMinus(offset, ApproachTimes(up, ApproachDot(offset, up))));
+        {
+            cSPVector3 position = ApproachMinus(*target->GetPosition(), ApproachTimes(direction, distance));
+            ApproachSnapToSurface(position);
+            moverSpatial->Teleport(position, *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&ApproachOrientation(), (const Vec3*)&position, (const Vec3*)&direction));
+        }
+        ApproachCreature* creature = ApproachAsCreature(mover);
+        if (creature != 0)
+            creature->mCombatant.AddStunTime(2000);
+    }
+}
 
 // @ 0x00f19530
 namespace UI {

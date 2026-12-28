@@ -51,6 +51,10 @@ extern wchar_t gEmptyString16[];
 #include "SP/PropertyHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "cSPBoundingBox.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "SP/GonzagoAccessor.h"
+#include "SP/MathUtilities.h"
 #include "cSPVector3.h"
 #include "SP/cGonzagoPhysics.h"
 #include "EA/ResourceMan/Manager.h"
@@ -781,7 +785,7 @@ static inline int call_getfilecount(void* p) {
     return (int)((SP::cCombatant*)p)->GetDamageState();
 }
 extern "C" unsigned int FUN_00f21e60(int* a);                  // 0x00f21e60
-extern "C" unsigned int FUN_00f22070(int* a);                  // 0x00f22070
+extern "C" bool FUN_00f22070(int* a);                          // 0x00f22070
 static inline void* call_rbtreeincrement(void* n) {
     typedef void* (__cdecl *P)(void*);
     return ((P)&RBTreeIncrement)(n);
@@ -2483,58 +2487,141 @@ unsigned int FUN_00f21e60(int* param_1)
     return (unsigned int)t1140;
 }
 
-// @ 0x00f22070
-unsigned int FUN_00f22070(int* param_1)
+extern unsigned DAT_016c83e0;                                         // 0x016c83e0 identity rotation
+static __forceinline void Copy_s00f22070(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline cSPVector3 Rotated_s00f22070(const cSPVector3& v, const Mat3_f21d& m)
 {
-    HeldObj_s00f21850* hobj = (HeldObj_s00f21850*)((DB*)(*(unsigned int*)((char*)gpGlobalUI + 0x74)))->FUN_00f3e8a0((unsigned int)param_1[0xb]);
-    unsigned int f0 = (unsigned int)hobj;
-    void* civ = ((void*(__thiscall*)(void*))VFN(param_1, 4))(param_1);
-    int iVar5 = (int)((SP::cCivData*)civ)->GetColorID();
-    unsigned int held = 0;
-    unsigned int outVec[3];
-    hobj->FUN_00f25110(outVec, (char*)&held + 3);
-    if (((unsigned char*)&held)[3] != 0)
-        return 0;
+    return cSPVector3(v.x * m.xAxis.x + v.z * m.zAxis.x + v.y * m.yAxis.x,
+                      v.x * m.xAxis.y + v.z * m.zAxis.y + v.y * m.yAxis.y,
+                      v.x * m.xAxis.z + v.z * m.zAxis.z + v.y * m.yAxis.z);
+}
+struct ObjectTransform_s00f22070 : TransformData_f21d {
+    ObjectTransform_s00f22070()
+    {
+        flags = 0;
+        count = 0;
+        Copy_s00f22070((cSPVector3&)pos, (const cSPVector3&)DAT_016c8328);
+        scale = kCtlOne;
+        rot.Assign(*(Mat3_f21d const*)&DAT_016c83e0);
+    }
+    void SetOffset(Vec3_f21d const& v) { pos = v; flags |= 4; count++; }
+    void SetRotation(Quat_f21d const& q)
+    {
+        Mat3_f21d tmp;
+        rot = *SP::Matrix3FromQuaternion(&tmp, (rw::math::fpu::QuaternionTemplate<float,0> const&)q);
+        flags |= 2;
+        count++;
+    }
+    void SetScale(float s) { scale = s; count++; }
+    void TransformPoint(cSPVector3& p) const
+    {
+        if (flags & 2)
+            Copy_s00f22070(p, Rotated_s00f22070(p, rot));
+        p.x *= scale; p.y *= scale; p.z *= scale;
+        p.x += pos.x; p.y += pos.y; p.z += pos.z;
+    }
+};
+struct NearbyObjects_s00f22070 {
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    int mAllocator[2];
+    NearbyObjects_s00f22070() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~NearbyObjects_s00f22070() { ((VecObj*)this)->VecObj::~VecObj(); }
+};
+static __forceinline float LengthOf_s00f22070(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct GameView_s00f22070 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void FindObjects(const cSPVector3& center, float radius, NearbyObjects_s00f22070* objects, int, int, int);   // +0x48
+};
+struct Placement_s00f22070 {
+    int mPad0;
+    Vec3_f21d mPosition;                       // +0x04
+    Quat_f21d mOrientation;                    // +0x10
+    float mScale;                              // +0x20
+};
+struct HeldItem_s00f22070 {                    // what the held component is made of
+    virtual void v00();
+    virtual SP::cCivData* GetOwner();          // +0x04
+    char pad04[0x2c - 0x04];
+    int mKind;                                 // +0x2c
+};
+struct ModelKey_s00f22070 { unsigned int mInstance, mType, mGroup; };
+struct PlacedBuilding_s00f22070 {              // interface 0xd0036e08
+    char pad000[0xc0];
+    int mSpatial;                              // +0x0c0  SP::cSpatialObject
+    char pad0c4[0xb5e - 0xc4];
+    bool mIgnored;                             // +0xb5e
+};
+struct PlacedVehicle_s00f22070 {               // interface 0x0137e8e0
+    char pad000[0x34];
+    int mSpatial;                              // +0x034  SP::cSpatialObject
+    char pad038[0xbcd - 0x38];
+    bool mIgnored;                             // +0xbcd
+};
+extern "C" bool __cdecl FUN_0069b910(const cSPBoundingBox* boxA, const ObjectTransform_s00f22070* transformA,
+                                     const cSPBoundingBox* boxB, const ObjectTransform_s00f22070* transformB);   // 0x0069b910
+template <class T> static __forceinline bool Collides_s00f22070(const cSPBoundingBox& box, const ObjectTransform_s00f22070& transform, SP::cSpatialObject* object, const T* placed)
+{
+    ObjectTransform_s00f22070 other;
+    other.SetOffset((const Vec3_f21d&)object->GetPosition());
+    other.SetRotation((const Quat_f21d&)object->GetOrientation());
+    other.SetScale(object->GetScale());
+    const cSPBoundingBox& extents = ((const SP::cSpatialObject*)&placed->mSpatial)->GetLocalExtents();
+    return FUN_0069b910(&box, &transform, &extents, &other);
+}
 
-    int* piVar6 = (int*)SP_GonzagoModelWorld();
-    int* obj = (int*)((int(__thiscall*)(void*))VFN(piVar6, 0xc))(piVar6);
-    if (obj == 0)
-        return 0;
+// Does the held object, where it is about to be put, touch a building or a vehicle?
+// @ 0x00f22070
+extern "C" bool FUN_00f22070(int* param_1)
+{
+    HeldItem_s00f22070* item = (HeldItem_s00f22070*)param_1;
+    DB* database = (DB*)(*(unsigned int*)((char*)gpGlobalUI + 0x74));
+    Obj* held = (Obj*)database->FUN_00f3e8a0(item->mKind);
+    const Placement_s00f22070* placement = (const Placement_s00f22070*)item->GetOwner()->GetColorID();
+    bool unavailable;
+    Vec3i key = held->fn25110(&unavailable);
+    if (unavailable)
+        return false;
 
-    float cx = (float)obj[0x1c];
-    float cy = (float)obj[0x1d];
-    float cz = (float)obj[0x1e];
-    float ex = (float)obj[0x1f];
-    float ey = (float)obj[0x20];
-    float ez = (float)obj[0x21];
-    ((void(__thiscall*)(void*))VFN(obj, 0x16c))(obj);
+    SP::cMWModel* model = SP::GonzagoModelWorld()->CreateModel(key.x, key.z, 0x10);
+    if (!model)
+        return false;
+    const cSPBoundingBox& bounds = model->mBoundingBox;
+    cSPBoundingBox box;
+    box.mMin.x = bounds.mMin.x;
+    box.mMin.y = bounds.mMin.y;
+    box.mMin.z = bounds.mMin.z;
+    box.mMax.x = bounds.mMax.x;
+    box.mMax.y = bounds.mMax.y;
+    box.mMax.z = bounds.mMax.z;
+    model->mWorld->SetInWorld(model, false);
 
-    unsigned char q[0x44];
-    *(float*)(q + 0x00) = *(float*)&DAT_016c8328;
-    *(float*)(q + 0x04) = *(float*)&DAT_016c832c;
-    *(float*)(q + 0x08) = *(float*)&DAT_016c8330;
-    *(float*)(q + 0x14) = 1.0f;
-    *(float*)(q + 0x00) = *(float*)(iVar5 + 4);
-    *(float*)(q + 0x04) = *(float*)(iVar5 + 8);
-    *(float*)(q + 0x08) = *(float*)(iVar5 + 0xc);
-    *(unsigned short*)(q + 0x10) = 0;
-    *(unsigned short*)(q + 0x10) = *(unsigned short*)(q + 0x10) | 4;
-    *(float*)(q + 0x14) = *(float*)(iVar5 + 0x20);
+    ObjectTransform_s00f22070 transform;
+    transform.SetOffset(placement->mPosition);
+    transform.SetRotation(placement->mOrientation);
+    transform.SetScale(placement->mScale);
 
-    float midz = (cz + cx) * 0.5f;
-    float midx = (ex + cy) * 0.5f;
-    float midy = (cy + ex) * 0.5f;
-    (void)midz;
+    cSPVector3 center((box.mMax.x + box.mMin.x) * kCtlHalf, (box.mMax.y + box.mMin.y) * kCtlHalf, (box.mMax.z + box.mMin.z) * kCtlHalf);
+    cSPVector3 worldCenter(center);
+    transform.TransformPoint(worldCenter);
 
-    int* world = (int*)SP::GameViewManager();
-    float dx = ex - cx;
-    float dy = ey - cy;
-    float dz = ez - cz;
-    float len = sqrtf(dx * dx + dy * dy + dz * dz);
-    ((void(__thiscall*)(void*, void*, float, void*, int, int))VFN(world, 0x48))
-        (world, q, len, 0, 0, 0);
-    (void)midx; (void)midy; (void)f0; (void)piVar6; (void)held; (void)outVec;
-    return 0;
+    NearbyObjects_s00f22070 objects;
+    ((GameView_s00f22070*)SP::GameViewManager())->FindObjects(worldCenter, LengthOf_s00f22070(cSPVector3(box.mMax.x - box.mMin.x, box.mMax.y - box.mMin.y, box.mMax.z - box.mMin.z)), &objects, 0, 0, 0);
+    for (SP::cSpatialObject** it = objects.mpBegin; it != objects.mpEnd; ++it) {
+        SP::cSpatialObject* object = *it;
+        if (!object)
+            continue;
+        PlacedBuilding_s00f22070* building = (PlacedBuilding_s00f22070*)object->AsInterface((EA::COM::InterfaceId)0xd0036e08);
+        if (building && !building->mIgnored && Collides_s00f22070(box, transform, object, building))
+            return true;
+        PlacedVehicle_s00f22070* vehicle = (PlacedVehicle_s00f22070*)object->AsInterface((EA::COM::InterfaceId)0x137e8e0);
+        if (vehicle && !vehicle->mIgnored && Collides_s00f22070(box, transform, object, vehicle))
+            return true;
+    }
+    return false;
 }
 
 // @ 0x00f22630
@@ -3946,7 +4033,7 @@ int Obj::fn25080(Obj* o)
 }
 
 // @ 0x00f25110
-Vec3i Obj::fn25110(bool* flag)
+__declspec(noinline) Vec3i Obj::fn25110(bool* flag)
 {
   *flag = (f24 == 1);
   Vec3i out;
@@ -7936,12 +8023,7 @@ void Vec238_s2d680::Insert(E238_s2d680* position, const E238_s2d680& value)
     return;
 }
 
-// @ 0x00f2d7e0 -- serialize this 0x4e0 element from a cVarListSerializer / reader
-int SerializeE4e0_s2d680(void* self, void* reader)
-{
-    (void)self; (void)reader;
-    return 0;
-}
+// @ 0x00f2d7e0  (source in match/slices/s00f2d7e0/s00f2d7e0.cpp)
 
 struct Constraint_s2d680;
 namespace SP { namespace FunctionalMatch { struct CVec {

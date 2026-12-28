@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/CatmullRom2D.cpp  ?EvalCatmullRom2D@@YA?AUVector2Value@@ABU1@000M@Z  00e3a000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

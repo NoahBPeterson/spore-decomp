@@ -366,14 +366,7 @@ E238* Vec238::Insert(E238* position, const E238& value)
     return position;
 }
 
-// @ 0x00F2D7E0 -- serialize this 0x4e0 element from a cVarListSerializer / reader
-int SerializeE4e0(void* self, void* reader)
-{
-    // Layout of the local frame is huge; behaviour: read via cVarListSerializer, then
-    // adjust an embedded 0x34 element array and clamp positions.
-    (void)self; (void)reader;
-    return 0;
-}
+// @ 0x00f2d7e0  (source in match/slices/s00f2d7e0/s00f2d7e0.cpp)
 
 // ---------------------------------------------------------------- constraint evaluator
 struct Constraint;
