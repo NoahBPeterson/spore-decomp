@@ -751,10 +751,11 @@ void RefixContextImpl_s011e2b30::Serialize(ArenaDictEntry_s011e2b30* pEntry)
 
     if (!IsBaseResourceType(pEntry->mnTypeId))
     {
-        unsigned int nNewOffset = AlignOffset(pIterator->mnOffset, pEntry->mnAlign);
+        unsigned int& offset = pIterator->mnOffset;
+        unsigned int nNewOffset = AlignOffset(offset, pEntry->mnAlign);
         pEntry->mpReloc = (void*)nNewOffset;
-        const unsigned int nDelta = nNewOffset - pIterator->mnOffset;
-        pIterator->mnOffset = nNewOffset;
+        const unsigned int nDelta = nNewOffset - offset;
+        offset = nNewOffset;
         pIterator->mResourceDescriptor[0] = SizeAndAlignment_s011e2b30((unsigned int)pEntry->mpReloc, pIterator->mResourceDescriptor[0].mnAlignment);
         void* pData = pEntry->mpBase;
 

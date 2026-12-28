@@ -1929,3 +1929,6 @@ template EA::ArgScript::cArgInfo* eastl::uninitialized_copy_ptr<EA::ArgScript::c
 
 // @ 0x00839ef0
 template OptionsSpecCopy* eastl::uninitialized_copy_ptr<OptionsSpecCopy>(OptionsSpecCopy*, OptionsSpecCopy*, OptionsSpecCopy*);
+
+// @ 0x01217470 __unwindfunclet$?ConstructSpec@cArgumentSpec@ArgScript@EA@@QAA?AW4tArgSpecError@23@PBDZZ$0
+// Unwind cleanup for cArgumentSpec::ConstructSpec (0x0083bcd0).

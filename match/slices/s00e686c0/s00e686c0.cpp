@@ -302,45 +302,70 @@ void FUN_00e69000(cCell* ref, const void* pt, float extra, int* outHandle, int* 
     }
 }
 
-#pragma float_control(precise, on)
+
+struct Position_e69190 {
+    float x, y, z;
+    __forceinline Position_e69190(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline Position_e69190(const Position_e69190& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Row_e69190 {
+    float x, y, z;
+    __forceinline Row_e69190() {}
+    __forceinline Row_e69190(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Rotation_e69190 {
+    Row_e69190 xAxis, yAxis, zAxis;
+    __forceinline Rotation_e69190() {}
+    __forceinline Rotation_e69190(const float* p) { xAxis = Row_e69190(p[0], p[1], p[2]); yAxis = Row_e69190(p[3], p[4], p[5]); zAxis = Row_e69190(p[6], p[7], p[8]); }
+    __forceinline Rotation_e69190& operator=(const Rotation_e69190& r)
+    {
+        xAxis = r.xAxis;
+        yAxis = r.yAxis;
+        zAxis = r.zAxis;
+        return *this;
+    }
+};
+struct Transform_e69190 {                          // SP::cSPTransform
+    unsigned short mFlags;                         // +0x00
+    unsigned short mModificationCount;             // +0x02
+    Position_e69190 mTranslation;                  // +0x04
+    float mScale;                                  // +0x10
+    Rotation_e69190 mRotation;                     // +0x14
+    __forceinline Transform_e69190() : mFlags(0), mModificationCount(0), mTranslation(gCellWorldCenter), mScale(1.0f), mRotation(gCellTileOrient) {}
+};
+struct ShapeRecord_e69190 { int mType; char mPad04[0x44]; };
+struct ShapeList_e69190 {
+    int mnCount;
+    int mPad04;
+    ShapeRecord_e69190 mRecords[1];                // +0x08
+};
 
 // @ 0x00e69190
-void FUN_00e69190(cCell* cell, float param_2, int* outA, int* outB, int* outC,
-                  int* exclude, int excludeCount)
+// Finds the nearest cell to any of a cell's mouths, and which mouth and shape it is nearest to.
+void FUN_00e69190(cCell* cell, float range, int* outShape, int* outHandle, int* outIndex, int* exclude, int excludeCount)
 {
-    *outB = 0;
-    *outA = -1;
-    *outC = -1;
-    float best = param_2;
-    CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
-    int n = info->mCount;
-    CellRecord* rec = (CellRecord*)((char*)info + 8);
-    for (int i = 0; i < n; i++, rec = (CellRecord*)((char*)rec + 0x48)) {
-        if (rec->mType != 6)
+    *outHandle = 0;
+    *outShape = -1;
+    *outIndex = -1;
+    float best = range;
+    ShapeList_e69190* const shapes = (ShapeList_e69190*)FUN_00e679e0(*(CellKey*)&cell->mKeyA);
+    for (int i = 0; i < shapes->mnCount; ++i) {
+        if (shapes->mRecords[i].mType != 6)
             continue;
-        float msg[0x10];
-        msg[0] = 0.0f;
-        msg[1] = 0.0f;
-        msg[2] = gCellWorldCenter.x;
-        msg[3] = gCellWorldCenter.y;
-        msg[4] = gCellWorldCenter.z;
-        msg[5] = 1.0f;
-        for (int k = 0; k < 9; k++)
-            msg[6 + k] = gCellTileOrient[k];
-        Vector3 pos;
-        pos.x = gCellWorldCenter.x;
-        pos.y = gCellWorldCenter.y;
-        pos.z = gCellWorldCenter.z;
-        FUN_00e68000(cell, i, msg);
-        int outHandle = 0;
-        int outIdx;
-        float outDist;
-        FUN_00e69000(cell, &pos, param_2, &outHandle, &outIdx, &outDist, exclude, excludeCount);
-        if (outHandle != 0 && outDist <= best) {
-            *outA = i;
-            *outB = outHandle;
-            *outC = outIdx;
-            best = outDist;
+        Transform_e69190 transform;
+        FUN_00e68000(cell, i, (float*)&transform);
+        const Position_e69190 position = transform.mTranslation;
+        int handle;
+        int index;
+        float distance;
+        FUN_00e69000(cell, &position, range, &handle, &index, &distance, exclude, excludeCount);
+        if (handle && best >= distance) {
+            *outShape = i;
+            *outHandle = handle;
+            *outIndex = index;
+            best = distance;
         }
     }
 }
+
+#pragma float_control(precise, on)

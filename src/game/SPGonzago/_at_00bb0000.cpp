@@ -8327,224 +8327,118 @@ void __stdcall FUN_00bbd730(int* param_1, char param_2)
     }
 }
 
+// A cell of the planet's 4 by 4 by 6 cube map: the plants of it in six groups.
+struct tCellKey_s00bbdff0 {
+    int mA, mB, mC;
+    tCellKey_s00bbdff0() {}
+    tCellKey_s00bbdff0(int a, int b, int c) : mA(a), mB(b), mC(c) {}
+};
+struct tCellGroup_s00bbdff0 { tCellKey_s00bbdff0 mKey; int mCount; };
+struct tPlantCell_s00bbdff0 { int mPad00; tCellGroup_s00bbdff0 mGroups[5]; };
+struct tCellIterator_s00bbdff0 { CubeCoord mCell; tPlantCell_s00bbdff0* mpCell; };
+static __forceinline CubeVec3 Subtract_s00bbdff0(const CubeVec3& a, const CubeVec3& b)
+{
+    CubeVec3 r = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return r;
+}
+
 // @ 0x00bbdbf0
 void __stdcall FUN_00bbdbf0(float* param_1, float param_2)
 {
-    float radius2 = param_2 * param_2;
+    const float radius2 = param_2 * param_2;
+    ((::s00b2c980::SpaceTool*)SP::GamePlantManager())->FUN_00b2d870(param_1, radius2);
 
-    ((DebugDrawObj*)SP::GamePlantManager())->begin(param_1, radius2);
-
-    void* planet = ::SP::GetActivePlanet();
-    if (planet == 0)
+    void* const planet = ::SP::GetActivePlanet();
+    if (!planet)
         return;
-    RenderObj* render = ((RenderObj*)((SP::cSPOLDPaletteItemUIDragAndBuy*)(RenderObj*)((TerraObj*)planet))->GetPaletteItem());
-    if (render == 0)
+    char* const render = (char*)((SP::cSPOLDPaletteItemUIDragAndBuy*)planet)->GetPaletteItem();
+    if (!render)
         return;
 
-    float cx = param_1[0];
-    float cy = param_1[1];
-    float cz = param_1[2];
-    int key[4];
-    byte flags[4];
-    flags[0] = 0;
-    flags[1] = 0;
-    flags[2] = 0;
-
-    float ax = (float)fabs(cx);
-    float ay = (float)fabs(cy);
-    float az = (float)fabs(cz);
-
-    if ((az < ax) || (az < ay)) {
-        if (ay < ax) {
-            key[0] = (int)((cy / cx + 1.0f) * 2.0f);
-            key[1] = (int)((cz / ax + 1.0f) * 2.0f);
-            key[2] = 2;
-            if (cx < 0.0f)
-                key[2] = 3;
-        } else {
-            key[0] = (int)((cz / cy + 1.0f) * 2.0f);
-            key[1] = (int)((cx / ay + 1.0f) * 2.0f);
-            if (cy < 0.0f)
-                key[2] = 5;
-            else
-                key[2] = 4;
+    const CubeVec3& center = *(const CubeVec3*)param_1;
+    bool changed[3] = { false, false, false };
+    char* grid;
+    {
+        CubeCoord cell;
+        DirectionToCell(center, 4, cell);
+        grid = render + 0x50;
+        tPlantCell_s00bbdff0* const plants = (tPlantCell_s00bbdff0*)((::cTargetList*)grid)->Get(&cell.x);
+        for (int i = 0; i < 3; ++i) {
+            if (plants->mGroups[i].mCount) {
+                int& count = plants->mGroups[i].mCount;
+                count = 0;
+                plants->mGroups[i].mKey = tCellKey_s00bbdff0(0, 0, 0);
+                changed[i] = true;
+            }
         }
-    } else {
-        key[0] = (int)((cx / cz + 1.0f) * 2.0f);
-        key[1] = (int)((cy / az + 1.0f) * 2.0f);
-        if (cz < 0.0f)
-            key[2] = 1;
-        else
-            key[2] = 0;
     }
-    if (key[0] == 4)
-        key[0] = 3;
-    if (key[1] == 4)
-        key[1] = 3;
 
-    DrawBucketObj* bucket = (DrawBucketObj*)((char*)render + 0x50);
-    int* qi = ((int*)((::cTargetList*)bucket)->Get(key));
-
-    int n = 0;
-    do {
-        int* qn = qi + 4;
-        if (*qn != 0) {
-            *qn = 0;
-            qi[1] = 0;
-            qi[2] = 0;
-            qi[3] = 0;
-            flags[n] = 1;
-        }
-        n++;
-        qi = qn;
-    } while (n < 3);
-
-    SurfaceObj* surface = (SurfaceObj*)SP::PlanetModel();
-    int st[4];
-    ((CS*)surface)->FUN_00c7ead0(st);
-
-    while (st[3] != 0) {
-        int idx = (st[2] >> 1) * 4;
-        float gx = ((float)st[0] + 0.5f) * 0.5f - 1.0f;
-        float gy = ((float)st[1] + 0.5f) * 0.5f - 1.0f;
-        float inv = 1.0f / (float)sqrtf((gy * gy + gx * gx) + 1.0f);
-        float s = inv;
-        if ((st[2] & 1) != 0)
-            s = -inv;
-
-        const unsigned char* axes = &DAT_014665e0[idx];
-        unsigned char b0 = axes[0];
-        unsigned char b1 = axes[1];
-        unsigned char b2 = axes[2];
-        float dir[4];
-        dir[b0] = s * gx;
-        dir[b1] = inv * gy;
-        dir[b2] = s;
-
-        float out[4];
-        float* sp = surface->DirectionToSurfacePosition(out, dir);
-        dir[0] = sp[0];
-        dir[1] = sp[1];
-        dir[2] = sp[2];
-
-        float dx = dir[0] - param_1[0];
-        float dy = dir[1] - param_1[1];
-        float dz = dir[2] - param_1[2];
-        if ((dx * dx + dy * dy + dz * dz) < radius2) {
-            int off = 0;
-            int i = 0;
-            do {
-                if (*(int*)(off + 0x10 + st[3]) != 0) {
-                    *(int*)(off + 0x10 + st[3]) = 0;
-                    flags[i] = 1;
+    SurfaceObj* const surface = (SurfaceObj*)SP::PlanetModel();
+    tCellIterator_s00bbdff0 it;
+    for (((CS*)grid)->FUN_00c7ead0((int*)&it); it.mpCell; ((SurfaceObj*)grid)->next((int*)&it)) {
+        CubeVec3 direction;
+        CellToDirection(it.mCell.face, it.mCell.x, it.mCell.y, 4, &direction.x);
+        float out[3];
+        direction = *(const CubeVec3*)surface->DirectionToSurfacePosition(out, &direction.x);
+        const CubeVec3 delta = Subtract_s00bbdff0(direction, center);
+        if (radius2 > delta.z * delta.z + delta.y * delta.y + delta.x * delta.x) {
+            for (int i = 0; i < 3; ++i) {
+                if (it.mpCell->mGroups[i].mCount) {
+                    it.mpCell->mGroups[i].mCount = 0;
+                    changed[i] = true;
                 }
-                off += 0x10;
-                i++;
-            } while (off < 0x30);
+            }
         }
-        surface->next(st);
     }
 
-    unsigned out = (flags[0] != 0) ? 1u : 0u;
-    if (flags[1] != 0)
-        out |= 2;
-    if (flags[2] != 0)
-        out |= 4;
-    ((DebugDrawObj*)SP::GamePlantManager())->flush(out);
+    unsigned flags = 0;
+    if (changed[0])
+        flags = 1;
+    if (changed[1])
+        flags |= 2;
+    if (changed[2])
+        flags |= 4;
+    ((::s00b29820::StageManagerCe0*)::SP::GamePlantManager())->Apply(flags);
 }
+
+// The same cell seen as rows of 0x10 bytes, each starting with a count.
+struct tCountRow_s00bbdff0 { int mCount; int mPad04[3]; };
+struct tPlantCounts_s00bbdff0 { tCountRow_s00bbdff0 mGroups[6]; };
 
 // @ 0x00bbdff0
 void __stdcall FUN_00bbdff0(float* param_1, float param_2)
 {
-    RenderObj* render = ((RenderObj*)((SP::cSPOLDPaletteItemUIDragAndBuy*)(RenderObj*)((TerraObj*)::SP::GetActivePlanet()))->GetPaletteItem());
-    if (render == 0)
+    char* const render = (char*)((SP::cSPOLDPaletteItemUIDragAndBuy*)::SP::GetActivePlanet())->GetPaletteItem();
+    if (!render)
         return;
 
-    float cx = param_1[0];
-    float cy = param_1[1];
-    float cz = param_1[2];
-    int key[4];
-    float ax = (float)fabs(cx);
-    float ay = (float)fabs(cy);
-    float az = (float)fabs(cz);
-
-    if ((az < ax) || (az < ay)) {
-        if (ay < ax) {
-            key[0] = (int)((cy / cx + 1.0f) * 2.0f);
-            key[1] = (int)((cz / ax + 1.0f) * 2.0f);
-            key[2] = 2;
-            if (cx < 0.0f)
-                key[2] = 3;
-        } else {
-            key[0] = (int)((cz / cy + 1.0f) * 2.0f);
-            key[1] = (int)((cx / ay + 1.0f) * 2.0f);
-            if (cy < 0.0f)
-                key[2] = 5;
-            else
-                key[2] = 4;
+    const CubeVec3& center = *(const CubeVec3*)param_1;
+    {
+        CubeCoord cell;
+        DirectionToCell(center, 4, cell);
+        tPlantCounts_s00bbdff0* const plants = (tPlantCounts_s00bbdff0*)((::cTargetList*)(render + 0x50))->Get(&cell.x);
+        for (int i = 4; i < 6; ++i) {
+            if (plants->mGroups[i].mCount)
+                plants->mGroups[i].mCount = 0;
         }
-    } else {
-        key[0] = (int)((cx / cz + 1.0f) * 2.0f);
-        key[1] = (int)((cy / az + 1.0f) * 2.0f);
-        if (cz < 0.0f)
-            key[2] = 1;
-        else
-            key[2] = 0;
     }
-    if (key[0] == 4)
-        key[0] = 3;
-    if (key[1] == 4)
-        key[1] = 3;
+    char* const grid = render + 0x50;
 
-    DrawBucketObj* bucket = (DrawBucketObj*)((char*)render + 0x50);
-    int* qi = ((int*)((::cTargetList*)bucket)->Get(key));
-    if (*(int*)((char*)qi + 0x40) != 0)
-        *(int*)((char*)qi + 0x40) = 0;
-    if (*(int*)((char*)qi + 0x50) != 0)
-        *(int*)((char*)qi + 0x50) = 0;
-
-    SurfaceObj* surface = (SurfaceObj*)SP::PlanetModel();
-    int st[4];
-    ((CS*)surface)->FUN_00c7ead0(st);
-
-    float radius2 = param_2 * param_2;
-
-    while (st[3] != 0) {
-        int idx = (st[2] >> 1) * 4;
-        float gx = ((float)st[0] + 0.5f) * 0.5f - 1.0f;
-        float gy = ((float)st[1] + 0.5f) * 0.5f - 1.0f;
-        float inv = 1.0f / (float)sqrtf((gy * gy + gx * gx) + 1.0f);
-        float s = inv;
-        if ((st[2] & 1) != 0)
-            s = -inv;
-
-        const unsigned char* axes = &DAT_014665e0[idx];
-        unsigned char b0 = axes[0];
-        unsigned char b1 = axes[1];
-        unsigned char b2 = axes[2];
-        float dir[4];
-        dir[b0] = s * gx;
-        dir[b1] = inv * gy;
-        dir[b2] = s;
-
-        float out[4];
-        float* sp = surface->DirectionToSurfacePosition(out, dir);
-        dir[0] = sp[0];
-        dir[1] = sp[1];
-        dir[2] = sp[2];
-
-        float dx = param_1[0] - dir[0];
-        float dy = param_1[1] - dir[1];
-        float dz = param_1[2] - dir[2];
-        if ((dx * dx + dy * dy + dz * dz) < radius2) {
-            int off = 0x40;
-            do {
-                if (*(int*)(off + st[3]) != 0)
-                    *(int*)(off + st[3]) = 0;
-                off += 0x10;
-            } while (off < 0x60);
+    const float radius2 = param_2 * param_2;
+    SurfaceObj* const surface = (SurfaceObj*)SP::PlanetModel();
+    tCellIterator_s00bbdff0 it;
+    for (((CS*)grid)->FUN_00c7ead0((int*)&it); it.mpCell; ((SurfaceObj*)grid)->next((int*)&it)) {
+        CubeVec3 direction;
+        CellToDirection(it.mCell.face, it.mCell.x, it.mCell.y, 4, &direction.x);
+        float out[3];
+        direction = *(const CubeVec3*)surface->DirectionToSurfacePosition(out, &direction.x);
+        const CubeVec3 delta = Subtract_s00bbdff0(center, direction);
+        if (radius2 > delta.z * delta.z + delta.y * delta.y + delta.x * delta.x) {
+            for (int i = 4; i < 6; ++i) {
+                if (((tPlantCounts_s00bbdff0*)it.mpCell)->mGroups[i].mCount)
+                    ((tPlantCounts_s00bbdff0*)it.mpCell)->mGroups[i].mCount = 0;
+            }
         }
-        surface->next(st);
     }
 }
 
