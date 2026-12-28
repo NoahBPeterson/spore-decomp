@@ -31,6 +31,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/ManagerCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 bool FUN_00c0be70(int);  // 0x00c0be70
@@ -222,13 +223,8 @@ struct XformMsg {                                       // EA::Swarm::cTransform
   void SetRotation(const Matrix33T& r) { mMat = r; mFlags |= 2; ++mModCount; }
   void SetScale(float f) { mScale = f; ++mModCount; }
 };
-struct Vec3_s00b82470;
-class cPlanetModel_s00b82470 { public: Vec3_s00b82470* SnapA(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag); };   // 0x00b82b40
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 struct Vec3;
-struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-  rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
-};
 // ---- items of slice s00c045a0 end
 
 // ---- items of slice s00c053b0 begin (TODO(rewrite): local stubs, replace by canonical classes)

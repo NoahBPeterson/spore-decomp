@@ -1,6 +1,7 @@
 // The creature stage's display strategy: messages of its windows.
 #include "SP/Accessor.h"
 #include "SP/cString.h"
+#include "SPGonzago/ManagerCallees.h"
 struct VObj;
 struct tCamCtrl { void FUN_00d20950(unsigned int); };                            // 0x00d20950, SPGonzago/SPCreatureCamera.cpp
 struct Strategy { void OnEditorTestFinished(); };                                // 0x00ef1360, SPEditors/_at_00ef0000.cpp
@@ -23,10 +24,9 @@ extern "C" void* FUN_005ca960(VObj* window) throw(...);                         
 void SetTooltipText(UIWindowInterface* window, const wchar_t* text, void*, char); // 0x00806de0
 namespace UI { struct cScenarioPlayProgressBar_s00f1_8eb0 { void Tick(); }; }     // 0x00f19050
 namespace Simulator { struct cScenarioPlayMode_s00f1_9e70 { void SetState(int state); }; }   // 0x00f1aae0
-namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { void SetTimeFlowSetting(int setting); }; }   // 0x00b32450
 extern "C" bool __fastcall FUN_00f1de30(char* self, int edx_unused, int which);  // 0x00f1de30
 namespace s00f0ea20 {
-struct Window {
+struct StageWindow {
     virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14(); virtual void Slot18();
     virtual unsigned int GetControlID();                  // +0x1c
     virtual void Slot20(); virtual void Slot24();
@@ -41,8 +41,8 @@ struct Button {
     virtual void SetButtonFlag(unsigned int flag, bool value);   // +0x28
 };
 struct Message {
-    Window* mpTarget;                                     // +0x00
-    Window* mpSource;                                     // +0x04
+    StageWindow* mpTarget;                                     // +0x00
+    StageWindow* mpSource;                                     // +0x04
     unsigned int mType;                                   // +0x08
     int mCommand;                                         // +0x0c
     int mPad10[2];
@@ -61,8 +61,8 @@ struct Services {                                         // *0x016c7aa4
     PlayMode* mpPlayMode;                                 // +0x78
 };
 static __forceinline Services* GetServices() { return (Services*)gpGlobalUI; }
-static __forceinline bool IsVisible(Window* window) { return window ? (bool)(window->GetFlags() & 1) : false; }
-static __forceinline void SetVisible(Window* window, bool visible) { if (window) window->SetFlag(1, visible); }
+static __forceinline bool IsVisible(StageWindow* window) { return window ? (bool)(window->GetFlags() & 1) : false; }
+static __forceinline void SetVisible(StageWindow* window, bool visible) { if (window) window->SetFlag(1, visible); }
 static __forceinline Button* AsButton(void* window) { return (Button*)FUN_005ca960((VObj*)window); }
 static __forceinline void SetTimeFlow(int setting) { ((ns00b318d0::cGameTimeManager_s00b318d0*)SP::GameTimeManager())->SetTimeFlowSetting(setting); }
 static __forceinline void SetPlayFlag(PlayMode* play, int which) { ((bool (__thiscall*)(PlayMode*, int))&FUN_00f1de30)(play, which); }
@@ -71,11 +71,11 @@ static __forceinline StrategySet* GetStrategies() { return ((Application*)SP::Ap
 struct cCreatureDisplayStrategy {
     char mPad00[0x24];
     ::GlobalUI* mpGlobalUI;                               // +0x24
-    bool DoMessage(s00f0ea20::Window* window, s00f0ea20::Message* message);
+    bool DoMessage(s00f0ea20::StageWindow* window, s00f0ea20::Message* message);
 };
 
 // @ 0x00f0ea20
-bool cCreatureDisplayStrategy::DoMessage(s00f0ea20::Window* window, s00f0ea20::Message* message)
+bool cCreatureDisplayStrategy::DoMessage(s00f0ea20::StageWindow* window, s00f0ea20::Message* message)
 {
     using namespace s00f0ea20;
     switch (message->mType) {
