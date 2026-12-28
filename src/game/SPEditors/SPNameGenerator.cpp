@@ -796,7 +796,7 @@ struct U16Set_s005e_c030 : WorldMapStorage {
   }
   uint32_t alloc;                              // +0x18 (cmp/anchor/size are the base's)
   __declspec(noalias) TreeIter find(const uint32_t& k);          // @ 0x005e90a0
-  PairIterBool DoInsertValue(const uint16_t& value, UniqueKeys tag);   // @ 0x005e9890
+  void insert(const uint16_t& value);
 };
 struct WStrSetT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
@@ -1144,6 +1144,10 @@ inline void StrVec::Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0
   eastl::iterator_tag tag;
   reinterpret_cast<eastl::vector_s005e_9440<eastl::wstring>*>(this)->DoInsertFromIterator(
       reinterpret_cast<eastl::wstring*>(pos), reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last), tag);
+}
+inline void U16Set_s005e_c030::insert(const uint16_t& value) {
+  typedef eastl::rbtree_s005e_9440<unsigned short, unsigned short, eastl::less_s005e_9440<unsigned short>, eastl::use_self_s005e_9440<unsigned short> > CharTree;
+  reinterpret_cast<CharTree*>(this)->DoInsertValue(value, eastl::true_type());
 }
 inline void StrSet::insert(WStr_s0042_92a0* first, WStr_s0042_92a0* last) {
   reinterpret_cast<WStringTree*>(this)->insert(reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last));
@@ -2344,7 +2348,7 @@ void cSPNameGenerator_s005e_c030::Init()
   if (SP::GetPropertyAsString16(list, 0x059346d9, &letters)) {
     const int count = letters.e - letters.b;
     for (int i = 0; i < count; ++i)
-      mExactlyOneOf.DoInsertValue(letters.b[i], UniqueKeys());
+      mExactlyOneOf.insert(letters.b[i]);
   }
 
   mDuplicateSuffixes.clear();
