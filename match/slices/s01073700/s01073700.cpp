@@ -11,6 +11,10 @@
 // arguments, a cString local with a dtor but no EH frame -> no /EHsc).
 
 #include "types.h"
+#include "sse_helpers.h"
+
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 #pragma pack(push, 8)
 
@@ -32,20 +36,6 @@ struct ResourceKey {
     ResourceKey() {}
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-
-// EA math helper, hand-written SSE in the original (FloorToInt).
-__forceinline int FloorToInt(float f)
-{
-    __asm {
-        movss    xmm0, f
-        cvtss2si eax, xmm0
-        cvtsi2ss xmm1, eax
-        mov      ecx, eax
-        sub      ecx, 1
-        ucomiss  xmm0, xmm1
-        cmovb    eax, ecx
-    }
-}
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                       // 0x00f473a0
@@ -89,7 +79,10 @@ public:
     int AddRef() { return ++mnRefCount; }
     int Release()
     {
-        int n = mnRefCount + -1; mnRefCount = n; if (n == 0) {
+        int n = mnRefCount;
+        mnRefCount = n - 1;
+        n--;
+        if (n == 0) {
             mnRefCount = 1;
             delete this;
             return 0;
@@ -465,6 +458,7 @@ extern const ResourceKey g_kTimedTooltipLayout;                      // 0x015b92
 
 using namespace SP;
 
+// @ 0x01073700
 void SP::cSPUISpace::Init()
 {
     mpMasterGlowImage = 0;
@@ -505,8 +499,8 @@ void SP::cSPUISpace::Init()
         IWindow* pMinimapWindow = mpGlobalUI->FindWindowByID(0x190722e);
         if (pMinimapWindow) {
             const Math::Rectangle& area = pMinimapWindow->GetRealArea();
-            int width = FloorToInt(area.x2 - area.x1);
-            int height = FloorToInt(area.y2 - area.y1);
+            int width = SseFloorToInt(area.x2 - area.x1);
+            int height = SseFloorToInt(area.y2 - area.y1);
             mpMinimap = new (8, "UI/SpaceMinimap", GetUIAllocator())
                 UI::CRG_Minimap(width, height, Vector3(0.0f, 0.0f, -1.0f), Vector3(0.0f, 1.0f, 0.0f), 0.0f, false);
             mpMinimap->SetUp(Vector3(0.0f, 1.0f, 0.0f));
@@ -550,7 +544,17 @@ void SP::cSPUISpace::Init()
     UpdateActivePlanetInfo();
 
     {
-        ResourceKey ufoKey = cSPLivingUniverse::GetPlayerEmpire()->GetUFOKey();
+        // Copy the complete empire key before overriding its resource type for the image.
+        const ResourceKey& key = cSPLivingUniverse::GetPlayerEmpire()->GetUFOKey();
+        const uint32_t instanceID = key.instanceID;
+        const uint32_t typeID = key.typeID;
+        const uint32_t groupID = key.groupID;
+        _ReadWriteBarrier();
+        ResourceKey ufoKey;
+        ufoKey.typeID = typeID;
+        ufoKey.instanceID = instanceID;
+        ufoKey.groupID = groupID;
+        _ReadWriteBarrier();
         ufoKey.typeID = 0x2f7d0004;
         IWindow* pUFOWindow = GetSpaceGlobalLayout()->FindWindowByID(0xb0b00000, true);
         SPUIHelpers::SetWindowImage(pUFOWindow, ufoKey, -1);
