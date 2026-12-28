@@ -4019,6 +4019,102 @@ struct MinimapOwner {
 };
 // ---- addendum end
 
+struct IconPosition_s00f1_14a0 {
+    float x, y, z;
+    __forceinline IconPosition_s00f1_14a0(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct IconObject_s00f1_14a0 { virtual void AddRef(); virtual void Release(); };
+struct IconOwner_s00f1_14a0 {
+    IconObject_s00f1_14a0* mpObject;
+    __forceinline IconOwner_s00f1_14a0() : mpObject(0) {}
+    __forceinline ~IconOwner_s00f1_14a0() { if (mpObject) mpObject->Release(); }
+};
+struct IconSetup_s00f1_14a0 {                        // the layout of cIconInfo
+    u32 mType;
+    IconPosition_s00f1_14a0 mPosition;
+    u32 mFlags;
+    IconOwner_s00f1_14a0 mObject;
+    float mTimeout;
+    u32 mAnimState;
+    u32 mImageID;
+    __forceinline IconSetup_s00f1_14a0(u32 flags, u32 imageID) : mType(0), mPosition(0.0f, 0.0f, -1.0f), mTimeout(0.0f), mAnimState(0), mImageID(imageID) { mFlags = flags; }
+};
+struct IconTarget_s00f1_14a0 {                       // what an icon stands for: an object, and the goal it belongs to
+    u32 mKey; int mGoal;
+    __forceinline IconTarget_s00f1_14a0(u32 key, int goal) : mKey(key), mGoal(goal) {}
+};
+struct SceneSpatial_s00f1_14a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const IconPosition_s00f1_14a0& GetPosition();   // +0x2c
+};
+struct SceneCreature_s00f1_14a0 {
+    char mUnknown0[0xb58];
+    u32 mGeneralFlags;
+    __forceinline bool HasFlag(int bit) const { return (mGeneralFlags >> bit) & 1; }
+};
+struct SceneObject_s00f1_14a0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(u32 type);                           // +0x0c
+    char mUnknown4[0x18];
+    u32 mClassID;                                           // +0x1c
+    int mUnknown20;
+    u32 mKey;                                               // +0x24
+};
+struct SceneActInfo_s00f1_14a0 { bool mbPresent; char mUnknown1[0x4df]; };
+struct SceneClass_s00f1_14a0 { char mUnknown0[0x70]; SceneActInfo_s00f1_14a0* mpActs; };
+struct SceneGoal_s00f1_14a0 {
+    u32 mIcon; u32 mClassID; u32 mOtherClassID; int mUnknownC;
+    bool mbActive;
+    char mUnknown11[0x188 - 0x11];
+};
+struct SceneAct_s00f1_14a0 { char mUnknown0[0x84]; SceneGoal_s00f1_14a0* mpGoals; SceneGoal_s00f1_14a0* mpGoalsEnd; };
+struct SceneMember_s00f1_14a0 {
+    u32 mStatus;
+    int mKey;
+    char mUnknown8[0x230];
+    __forceinline bool HasStatus(int bit) const { return (mStatus >> bit) & 1; }
+};
+struct SceneData_s00f1_14a0 {
+    char mUnknown0[0x150];
+    IconPosition_s00f1_14a0 mAvatarPosition;                // +0x150
+    char mUnknown15c[0x2c10 - 0x15c];
+    SceneMember_s00f1_14a0* mpMembers;                      // +0x2c10
+    SceneMember_s00f1_14a0* mpMembersEnd;
+    int mUnknown2c18[3];
+    u32 mFirstMember;                                       // +0x2c24
+    __forceinline SceneMember_s00f1_14a0* begin() { return mFirstMember < 0x3fffffff ? mpMembers + mFirstMember : mpMembersEnd; }
+    __forceinline SceneMember_s00f1_14a0* end() { return mpMembersEnd; }
+};
+struct SceneIterator_s00f1_14a0 {                    // skips the slots that are free
+    SceneMember_s00f1_14a0* mpMember;
+    __forceinline SceneIterator_s00f1_14a0(SceneMember_s00f1_14a0* member) : mpMember(member) {}
+    __forceinline SceneIterator_s00f1_14a0(const SceneIterator_s00f1_14a0& i) : mpMember(i.mpMember) {}
+    __forceinline void operator++() {
+        do {
+            SceneMember_s00f1_14a0* const member = mpMember;
+            ++mpMember;
+            if (member->HasStatus(30))
+                break;
+        } while (mpMember->HasStatus(31));
+    }
+};
+struct SceneMode_s00f1_14a0 {
+    char mUnknown0[0x10];
+    SceneData_s00f1_14a0* mpData;
+    __forceinline SceneAct_s00f1_14a0* GetAct(int act) { return (SceneAct_s00f1_14a0*)((::cSphere*)this)->F3be60(act); }
+};
+
+static __forceinline void ClearIcons_s00f1_14a0(IconMap_s00f1_14a0& icons)
+{
+    icons.FUN_009a9600(icons.fC);
+    icons.fC = 0;
+    icons.f10 = 0;
+    icons.f14 = 0;
+    icons.f4 = &icons.f4;
+    icons.f8 = &icons.f4;
+}
+
+// Rebuilds the minimap's icons: the avatar, the goals of the current act, and what is left of the cast.
 // @ 0x00f114a0
 __declspec(noinline) void MinimapOwner::FUN_00f114a0()
 {
@@ -4026,130 +4122,73 @@ __declspec(noinline) void MinimapOwner::FUN_00f114a0()
         return;
     mpMinimap->RemoveAllIcons();
     mpMinimap->FUN_00e0ad00(4);
-    mIcons.FUN_009a9600(mIcons.fC);
-    mIcons.fC = 0;
-    mIcons.f10 = 0;
-    mIcons.f14 = 0;
-    mIcons.f4 = &mIcons.f4;
-    mIcons.f8 = &mIcons.f4;
-    Root_s00f1_14a0* g = (Root_s00f1_14a0*)gpGlobalUI;
-    PlayBar_s00f1_14a0* bar = g->mpBar;
-    cTerrainCameraController_b137d0* mgr = g->mpMgr;
-    PlayerEntry_s00f1_14a0* pl = mgr->mpPlayer;
-    cIconInfo_s00f1_14a0 info;
-    info.mType = 0;
-    info.mX = 0.0f;
-    info.mY = 0.0f;
-    info.mZ = g_13eb1bc;
-    info.mFlags = 0x28;
-    info.mpObject = 0;
-    info.mTimeout = 0.0f;
-    info.mAnimState = 0;
-    info.mImageID = 0;
-    info.mX = pl->pos[0];
-    info.mY = pl->pos[1];
-    info.mZ = pl->pos[2];
-    info.mImageID = 0x7f20c30;
-    mpMinimap->AddIcon(0x79965de, &info, 0, 0);
-    u32 iconId = 0x17e00000;
-    MissionEntry_s00f1_14a0* it = (pl->mSize < 0x3fffffff) ? pl->mBegin + pl->mSize : pl->mEnd;
-    MissionEntry_s00f1_14a0* end = pl->mEnd;
-    if (it != end) {
-        do {
-            MissionEntry_s00f1_14a0* cur = it;
-            void* obj = mgr->FUN_00f3d780((int*)((char*)cur + 4));
-            if (obj) {
-                void* def = mgr->FUN_00f3e900(obj);
-                if (def && *(u8*)(bar->mIndex * 0x4e0 + *(int*)((char*)def + 0x70))) {
-                    void* q = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(obj, 0x1186577);
-                    if (q) {
-                        DefList_s00f1_14a0* dl = mgr->F3be60(bar->mIndex);
-                        MissionDef_s00f1_14a0* md = dl->begin;
-                        MissionDef_s00f1_14a0* mde = dl->end;
-                        int count = 0;
-                        while (md != mde) {
-                            if (md->id == 0xfffffffe)
-                                break;
-                            if (!md->active)
-                                break;
-                            if (*(u32*)((char*)obj + 0x1c) == md->id ||
-                                *(u32*)((char*)obj + 0x1c) == md->id2) {
-                                cIconInfo_s00f1_14a0 i2;
-                                i2.mType = 0;
-                                i2.mX = 0.0f;
-                                i2.mY = 0.0f;
-                                i2.mZ = g_13eb1bc;
-                                i2.mFlags = 0x80;
-                                i2.mpObject = 0;
-                                i2.mTimeout = 0.0f;
-                                i2.mAnimState = 0;
-                                i2.mImageID = g_148bce8[md->f0];
-                                float* pp =
-                                    (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
-                                i2.mX = pp[0];
-                                i2.mY = pp[1];
-                                i2.mZ = pp[2];
-                                mpMinimap->AddIcon(iconId, &i2, 0, 0);
-                                IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
-                                iconId += 100;
-                                e->a = *(u32*)((char*)obj + 0x24);
-                                e->b = count;
-                                if (i2.mpObject)
-                                    i2.mpObject->Release();
-                            }
-                            count++;
-                            md = (MissionDef_s00f1_14a0*)((char*)md + 0x62);
-                        }
-                        cIconInfo_s00f1_14a0 i3;
-                        i3.mType = 0;
-                        i3.mX = 0.0f;
-                        i3.mY = 0.0f;
-                        i3.mZ = g_13eb1bc;
-                        i3.mFlags = 0x80000;
-                        i3.mpObject = 0;
-                        i3.mTimeout = 0.0f;
-                        i3.mAnimState = 0;
-                        i3.mImageID = 0;
-                        int h = FUN_00eece20((int*)def);
-                        bool build = false;
-                        if (h == (int)0xe34e8a60) {
-                            void* q2 = (*(void* (__thiscall**)(void*, u32))((char*)*(void**)obj + 0xc))(
-                                obj, 0xd0036e08);
-                            if (q2 && !((*(u32*)((char*)q2 + 0xb58) >> 9) & 1)) {
-                                i3.mFlags = 0x40;
-                                build = true;
-                            }
-                        } else if (h == 0x5b3d1d0d) {
-                            i3.mFlags = 0x100;
-                            build = true;
-                        } else {
-                            build = i3.mFlags != 0x80000;
-                        }
-                        if (build) {
-                            float* pp =
-                                (float*)(*(void* (__thiscall**)(void*))((char*)*(void**)q + 0x2c))(q);
-                            i3.mX = pp[0];
-                            i3.mY = pp[1];
-                            i3.mZ = pp[2];
-                            mpMinimap->AddIcon(iconId, &i3, 0, 0);
-                            IconRef_s00f1_14a0* e = mIcons.FUN_00f0fe60(&iconId);
-                            iconId += 100;
-                            e->a = *(u32*)((char*)obj + 0x24);
-                            e->b = 0xffffffff;
-                        }
-                        if (i3.mpObject)
-                            i3.mpObject->Release();
-                    }
-                }
+    ClearIcons_s00f1_14a0(mIcons);
+
+    SceneMode_s00f1_14a0* const mode = (SceneMode_s00f1_14a0*)((Root_s00f1_14a0*)gpGlobalUI)->mpMgr;
+    PlayBar_s00f1_14a0* const play = ((Root_s00f1_14a0*)gpGlobalUI)->mpBar;
+    cTerrainCameraController_b137d0* const cast = (cTerrainCameraController_b137d0*)mode;
+    IconSetup_s00f1_14a0 avatar(0x28, 0);
+    {
+        const SceneData_s00f1_14a0* const data = mode->mpData;
+        *(int*)&avatar.mPosition.x = *(const int*)&data->mAvatarPosition.x;
+        *(int*)&avatar.mPosition.y = *(const int*)&data->mAvatarPosition.y;
+        *(int*)&avatar.mPosition.z = *(const int*)&data->mAvatarPosition.z;
+    }
+    avatar.mImageID = 0x7f20c30;
+    mpMinimap->AddIcon(0x79965de, (const cIconInfo_s00f1_14a0*)&avatar, 0, 0);
+
+    u32 icon = 0x17e00000;
+    SceneData_s00f1_14a0* const data = mode->mpData;
+    for (SceneIterator_s00f1_14a0 it(data->begin()), end(data->end()); end.mpMember != it.mpMember; ++it) {
+        SceneMember_s00f1_14a0* const member = it.mpMember;
+        SceneObject_s00f1_14a0* const object = (SceneObject_s00f1_14a0*)cast->FUN_00f3d780(&member->mKey);
+        if (!object)
+            continue;
+        SceneClass_s00f1_14a0* const type = (SceneClass_s00f1_14a0*)cast->FUN_00f3e900(object);
+        if (!type || !type->mpActs[play->mIndex].mbPresent)
+            continue;
+        SceneSpatial_s00f1_14a0* const spatial = (SceneSpatial_s00f1_14a0*)object->Cast(0x1186577);
+        if (!spatial)
+            continue;
+
+        SceneAct_s00f1_14a0* const act = mode->GetAct(play->mIndex);
+        SceneGoal_s00f1_14a0* goal = act->mpGoals;
+        SceneGoal_s00f1_14a0* const goalsEnd = act->mpGoalsEnd;
+        int index = 0;
+        for (; goal != goalsEnd; ++goal, ++index) {
+            if (goal->mClassID == 0xfffffffe || !goal->mbActive)
+                break;
+            if (object->mClassID == goal->mClassID || object->mClassID == goal->mOtherClassID) {
+                IconSetup_s00f1_14a0 info(0x80, g_148bce8[goal->mIcon]);
+                info.mPosition = spatial->GetPosition();
+                mpMinimap->AddIcon(icon, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+                const u32 key = object->mKey;
+                IconTarget_s00f1_14a0& target = *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon);
+                icon += 100;
+                target.mKey = key;
+                target.mGoal = index;
             }
-            for (;;) {
-                if ((it->flags >> 30) & 1)
-                    break;
-                it = (MissionEntry_s00f1_14a0*)((char*)it + 0x238);
-                if (!((it->flags >> 31) & 1))
-                    break;
-            }
-        } while (it != end);
+        }
+
+        IconSetup_s00f1_14a0 info(0x80000, 0);
+        switch (FUN_00eece20((int*)type)) {
+        case 0x5b3d1d0d:
+            info.mFlags = 0x100;
+            break;
+        case 0xe34e8a60: {
+            SceneCreature_s00f1_14a0* const creature = (SceneCreature_s00f1_14a0*)object->Cast(0xd0036e08);
+            if (creature && !creature->HasFlag(9))
+                info.mFlags = 0x40;
+            break;
+        }
+        }
+        if (info.mFlags != 0x80000) {
+            info.mPosition = spatial->GetPosition();
+            const u32 current = icon;
+            mpMinimap->AddIcon(current, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = IconTarget_s00f1_14a0(object->mKey, -1);
+            icon = current + 100;
+        }
     }
     mpMinimap->FUN_00e0ad00(4);
     mpMinimap->FUN_00e0e1a0();
@@ -13536,7 +13575,7 @@ struct cSPUISpace {
     void UpdateIcons(float);   // 0x00f0f330
 };
 }
-namespace mrc_s00f0f8f0 { struct cSPUISpace { void CreateMinimap(); }; struct cTree { unsigned int* MapEntry(const unsigned int*); }; }
+namespace mrc_s00f0f8f0 { struct cSPUISpace { void CreateMinimap(); }; struct cTree { __declspec(noalias) unsigned int* MapEntry(const unsigned int*); }; }
 struct CStr { ~CStr(); };
 struct WStr; struct BigObj { bool FinalizeString(WStr*); };
 struct Container188 { Container188(); };
