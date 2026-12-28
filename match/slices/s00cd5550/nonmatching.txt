@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00cd5b80  561  FUN_00cd5b80 (607 vs 692): full structural reconstruction of the leader-scatter loop (named FxObj/LeaderObj/RandLCG etc.) but cl emits a much shorter body due to different loop/inlining decisions.  equiv WEAK (265 valid inputs, 5.6% coverage, no mismatch).

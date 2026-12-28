@@ -803,6 +803,14 @@ extern "C" CitySummary* __fastcall FUN_00ff34c0(CitySummary* ecx_this, void* edx
     return (CitySummary*)t1003;
 }
 
+namespace port_00bf3cb0 { struct RbTree { void* insert(const int* key); }; }   // 0x00bf3cb0 (map operator[])
+// map[key] = value
+static __forceinline void SetModel(KeyMap* pMap, u32 key, const Vector3& value)
+{
+    const int mapKey = key;
+    *(Vector3*)((port_00bf3cb0::RbTree*)pMap)->insert(&mapKey) = value;
+}
+
 // @ 0x00ff3540
 void __fastcall FUN_00ff3540(CitySummary* ecx_this, void* edx, KeyMap* pMap)
 {
@@ -813,18 +821,10 @@ void __fastcall FUN_00ff3540(CitySummary* ecx_this, void* edx, KeyMap* pMap)
     pMap->mHeader.mColor = 0;
     pMap->mHeader.mKey = 0;
 
-    u32* pKey = _sStoredModelKeys;
-    Vector3* pRec = ecx_this->mEntries;
-    while (pKey < _sStoredModelKeys + 16) {
-        if (pRec->x != 0xffffffff) {
-            u32 key = *pKey;
-            u32* pVal = pMap->Insert((const int*)&key);
-            pVal[0] = pRec->x;
-            pVal[1] = pRec->y;
-            pVal[2] = pRec->z;
-        }
-        ++pKey;
-        ++pRec;
+    int offset = 0;
+    for (int i = 0; i < 16; ++i, offset += sizeof(Vector3)) {
+        if (((const Vector3*)((const char*)ecx_this->mEntries + offset))->x != 0xffffffff)
+            SetModel(pMap, _sStoredModelKeys[i], *(const Vector3*)((const char*)ecx_this->mEntries + offset));
     }
 }
 

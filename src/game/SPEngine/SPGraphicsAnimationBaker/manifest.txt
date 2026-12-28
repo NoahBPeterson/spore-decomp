@@ -6,3 +6,4 @@
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?FUN_006c13e0@@YIXPAXH@Z  006c13e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?DoInsertValue@FixedVec38@@QAEXPAUElem38@@ABU2@@Z  006c13f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?DoInsertValue@FixedVec4@@QAEXPAIABI@Z  006c1570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?CollectArenaObjects@@YAXHPAII@Z  006c1680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -4477,7 +4477,8 @@ void __thiscall cEditorLayer::gv08(uint id, bool on)
     LayerNode_s00b37210* node = NodeFromLink_s00b37210(self->mLayers.mpNext);
     LayerNode_s00b37210* end  = NodeFromLink_s00b37210(&self->mLayers);
     uint layerId = id;
-    if (id != (uint)-1) {
+    _ReadWriteBarrier();
+    if (layerId != (uint)-1) {
         while (node != end) {
             if (node->GetObject()->Match(layerId))
                 node->Notify(on);

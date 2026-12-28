@@ -18,6 +18,8 @@
 #include "SP/EditorBaseHelpers.h"
 #include "EA/DateTime/DateTime.h"
 #include "eastl/string.h"
+#include "EA/Hash/HashString.h"
+#include "EA/Locale/EALocale.h"
 void operator delete[](void*);  // 0x00f47380
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -44,6 +46,17 @@ class cEAWString16 : public eastl::basic_string<wchar_t, eastl::allocator> {
     mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(s);
   }
   void Append(const wchar_t* s);                              // 0x005c3d90 (eastl::wstring::append(s))
+  __forceinline cEAWString16& operator=(const wchar_t* s) { Append(s); return *this; }
+  __forceinline cEAWString16& operator=(const cEAWString16& other)
+  {
+    assign(other);
+    return *this;
+  }
+  __forceinline void AssignIfOther(const cEAWString16& other)
+  {
+    if (&other != this)
+      assign(other.mpBegin, other.mpEnd);
+  }
 };
 class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
  public:
@@ -54,16 +67,24 @@ class cSPEditorShoppingTokenTranslator : public cStringTokenTranslator {
   unsigned int mNumItems;            // +0x28
   unsigned int mNumFilteredItems;    // +0x2c
   unsigned int mNumInvalidItems;     // +0x30
-  char         pad34[0x40 - 0x34];
+  unsigned int mCount34;             // +0x34
+  unsigned int mCount38;             // +0x38
+  unsigned int mCount3c;             // +0x3c
   const wchar_t* mpDayOfWeek;        // +0x40
   unsigned int mSeconds;             // +0x44
   unsigned int mMinutes;             // +0x48
   unsigned int mHours;               // +0x4c
-  char         pad50[0x68 - 0x50];
+  unsigned int mCount50;             // +0x50
+  unsigned int mCount54;             // +0x54
+  unsigned int mCount58;             // +0x58
+  const wchar_t* mpText5c;           // +0x5c
+  unsigned int mCount60;             // +0x60
+  int          mSigned64;            // +0x64
   cEAWString16 mStr3;                // +0x68
 
   cSPEditorShoppingTokenTranslator();          // 0x005ccbb0
   ~cSPEditorShoppingTokenTranslator();         // 0x005ccc00
+  bool TranslateToken(const wchar_t* token, cEAWString16& result);
 };
 // ---- items of slice s005cbfd0 end
 
@@ -105,12 +126,52 @@ cSPEditorShoppingTokenTranslator::~cSPEditorShoppingTokenTranslator()
     operator delete[](mStr1.mpBegin);
 }
 
-// @ 0x005ccc90
-void TranslateTokenStub(void* a, void* b, void* c)
+// Writes a number into the token's text.
+template <class T>
+static __forceinline bool SetNumberToken(cEAWString16& result, const T& value)
 {
-  (void)a;
-  (void)b;
-  (void)c;
+  result = L"";
+  wchar_t text[64];
+  EA::Locale::SetNumberString((__int64)value, text, 64);
+  text[63] = 0;
+  result = text;
+  return true;
+}
+static __forceinline bool SetCountToken(cEAWString16& result, const unsigned int& count)
+{
+  result = L"";
+  wchar_t text[64];
+  EA::Locale::SetNumberString((double)count, text, 64, 0);
+  text[63] = 0;
+  result = text;
+  return true;
+}
+
+// @ 0x005ccc90
+bool cSPEditorShoppingTokenTranslator::TranslateToken(const wchar_t* token, cEAWString16& result)
+{
+  switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
+    case 0xd7f0f12d: result.AssignIfOther(mStr1); return true;
+    case 0x4c770a96: result.AssignIfOther(mStr2); return true;
+    case 0x123e4a36: return SetCountToken(result, mNumItems);
+    case 0xea2eddc2: return SetCountToken(result, mNumFilteredItems);
+    case 0x05528f5a: return SetCountToken(result, mNumInvalidItems);
+    case 0x0378e33c: return SetCountToken(result, mCount34);
+    case 0xe0ebb94b: return SetCountToken(result, mCount38);
+    case 0x78c71409: return SetCountToken(result, mCount3c);
+    case 0x2f199e6e: result = mpDayOfWeek; return true;
+    case 0x2c681634: return SetCountToken(result, mSeconds);
+    case 0x3ec5c09c: return SetCountToken(result, mMinutes);
+    case 0xdec2041a: return SetCountToken(result, mHours);
+    case 0x3e3b70e9: return SetCountToken(result, mCount50);
+    case 0x12952639: return SetCountToken(result, mCount54);
+    case 0xdd2e337d: return SetCountToken(result, mCount58);
+    case 0x9b8bc62e: result = mpText5c; return true;
+    case 0xb90a7c17: return SetNumberToken(result, mCount60);
+    case 0x2eb181ff: return SetNumberToken(result, mSigned64);
+    case 0x8074d8d6: result = mStr3; return true;
+  }
+  return false;
 }
 
 static __forceinline int StringLength(const wchar_t* s)
