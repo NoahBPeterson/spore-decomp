@@ -26,6 +26,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/eRelationshipEvents.h"
 #include "SP/EditorAccessors.h"
+#include "SP/SPUILayoutHelpers.h"
 #include <string.h>
 int GetUniverseContext();                           // 0x01021080
 int GetSetting1();
@@ -742,7 +743,6 @@ struct EntryIter { CommStarNode* mpNode; };
 struct EntryMap { __declspec(noalias) EntryIter Find(const unsigned int& key); };                          // 0x00e5c780
 class cCivilization;
 struct CivCounterMap { __declspec(noalias) uint32_t& GetCounter(cCivilization* const& key); };             // 0x00badea0
-struct WorldMapStorage { __declspec(noalias) void DoNukeSubtree(eastl::rbtree_node_base* node); };         // 0x009a9600
 struct EmpireStarMap {                                     // eastl::map<unsigned int, cStarRecord*>
     uint32_t                mCompare;                      // +0x00
     eastl::rbtree_node_base mAnchor;                       // +0x04
