@@ -1266,18 +1266,20 @@ struct cIconInfo {                      // size 0x24
     uint32_t mAnimState;                // +0x1c
     uint32_t mImageID;                  // +0x20
     __forceinline cIconInfo(const cIconInfo& o)
-        : mType(o.mType), mX(o.mX), mY(o.mY), mZ(o.mZ), mFlags(o.mFlags), mpObject(o.mpObject),
-          mTimeout(o.mTimeout), mAnimState(o.mAnimState), mImageID(o.mImageID)
+        : mType(o.mType), mX(o.mX), mY(o.mY), mZ(o.mZ), mFlags(o.mFlags), mpObject(o.mpObject)
     {
         if (mpObject)
             mpObject->AddRef();
+        mTimeout = o.mTimeout;
+        mAnimState = o.mAnimState;
+        mImageID = o.mImageID;
     }
     __forceinline ~cIconInfo()
     {
         if (mpObject)
             mpObject->Release();
     }
-    cIconInfo& operator=(const cIconInfo& o);        // 0x00e0bdc0
+    __forceinline cIconInfo& operator=(const cIconInfo& o) { return *(cIconInfo*)((ObjC*)this)->FUN_00e0bdc0((const ObjC&)o); }
 };
 class Image_s00e1_00e0 {
 public:
@@ -1400,14 +1402,15 @@ virtual void v0c();
 struct WinButtonObj {
     void** vt0;
     void** vt1;
-    uint32_t pad[0x204 / 4 - 1];
+    uint32_t pad[0x204 / 4];
     void** vt2;                         // +0x20c
     WinButtonObj();                     // 0x00966f90 UI::WinButton::WinButton
 };
 struct DrawableObj {
     void** vt0;
     void** vt1;
-    void** vt2;                         // +0x08 (interface at +0x0c in retail)
+    uint32_t pad08;
+    void** vt2;                         // +0x0c
     DrawableObj();                      // 0x00966dc0 ButtonDrawableRadio::ButtonDrawableRadio
 };
 class cApp {
@@ -1445,7 +1448,7 @@ public:
     void* mpLayout;                     // +0x258
     uint32_t pad_25c[(0x31c - 0x25c) / 4];
     IconTree_s00e1_00e0 mIconInfos;                // +0x31c
-    uint32_t pad_320[(0x364 - 0x320) / 4 - 1];
+    uint32_t pad_320[(0x364 - 0x320) / 4];
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
     __forceinline void ProjectCenter(const float* pos, const float* out, float* extra) { ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pos, (float*)out, extra); }
@@ -4556,6 +4559,97 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
     return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)event);
 }
 
+// The image of an icon, from its flags and the game mode. Flag 8 marks the selected or special variant.
+static __forceinline uint32_t IconImage_00e10580(int flags, uint32_t mode, const cIconInfo& info)
+{
+    if (flags & 1) {
+        if (flags & 8) {
+            if (mode == 0x1654c10)                       // both modes use the same image here
+                return 0x5e51b64;
+            return 0x5e51b64;
+        }
+        return 0x5e51b58;
+    }
+    if (flags & 2) {
+        if (flags & 8)
+            return 0x5e51b4c;
+        return (flags & 0x100000) ? 0x5e51b2f : 0x5e51b25;
+    }
+    if (flags & 0x1000)
+        return 0x5e51b2f;
+    if (flags & 0x10)
+        {
+        if (flags & 8)
+            return 0x5e51afa;
+        return 0x5e51aef;
+    }
+    if (flags & 0x40000)
+        return 0x5e51b03;
+    if (flags & 0x20) {
+        if (flags & 8) {
+            if (mode == 0x1654c10)
+                return info.mImageID;
+            return 0x5e51bd7;
+        }
+        if (flags & 0x80000)
+            return 0xccd1f01e;
+        if (flags & 0x100000)
+            return 0x71abd9ca;
+        return (flags & 0x200000) ? 0xb39af63e : 0x5e51bce;
+    }
+    if (flags & 0x40) {
+        if (flags & 8)
+            return 0x5e51b19;
+        return (mode == 0x1654c10) ? 0x7a3c3c0 : 0x5e51b19;
+    }
+    if (flags & 0x80) {
+        if (mode == 0x1654c10)
+            return info.mImageID;
+        return 0x5e51b25;
+    }
+    if (flags & 0x100)
+        return 0x5e51aef;
+    if (flags & 0x2000)
+        return 0x5e51b19;
+    if (flags & 0x4000)
+        return 0x5e51ad8;
+    if (flags & 0x10000)
+        return 0x5e51bb6;
+    if (flags & 0x8000)
+        return 0x5e51bc1;
+    return (flags & 0x20000) ? 0x5e51bfa : 0x5e51ad8;
+}
+struct tIconButton_00e10580 : WinButtonObj {        // UTFWin::WinButton
+    uint32_t pad210[(0x888 - 0x210) / 4];
+    __forceinline tIconButton_00e10580() { vt0 = g_vtWinButton0; vt1 = g_vtWinButton1; vt2 = g_vtWinButton2; }
+};
+struct tIconDrawable_00e10580 : DrawableObj {        // UTFWin::ButtonDrawableRadio
+    uint32_t pad10[2];
+    __forceinline tIconDrawable_00e10580() { vt0 = g_vtDrawable0; vt1 = g_vtDrawable1; vt2 = g_vtDrawable2; }
+};
+struct tImagePtr_00e10580 {                          // AutoRefCount
+    Image_s00e1_00e0* mpObject;
+    __forceinline tImagePtr_00e10580() : mpObject(0) {}
+    __forceinline void operator=(Image_s00e1_00e0* image) { if (image != mpObject) { if (image) image->AddRef(); mpObject = image; } }
+};
+struct tSize_00e10580 { float x, y; __forceinline tSize_00e10580(float w, float h) : x(w), y(h) {} };
+struct tArea_00e10580 {
+    float x1, y1, x2, y2;
+    __forceinline tArea_00e10580(const tArea_00e10580& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    __forceinline void Offset(float dx, float dy) { x1 += dx; y1 += dy; x2 += dx; y2 += dy; }
+};
+static __forceinline void NormalizeInPlace_00e10580(cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+static __forceinline cSPVector3 Normalized_00e10580(cSPVector3 v)
+{
+    NormalizeInPlace_00e10580(v);
+    return v;
+}
 // @ 0x00e10580
 bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int parentID, bool flag)
 {
@@ -4572,90 +4666,75 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         if (q && q->IsMinimapObject())
             local.mFlags |= 8;
     }
-    uint32_t imageID = PickImageID(local.mFlags, mode, local.mImageID);
+    uint32_t imageID = IconImage_00e10580(local.mFlags, mode, local);
 
-    Image_s00e1_00e0* image = (Image_s00e1_00e0*)GetImageFromLayout_008061c0((cSPUILayout*)mpLayout, imageID);
-    if (image)
-        image->AddRef();
+    tImagePtr_00e10580 image;
+    cSPUILayout* const layout = (cSPUILayout*)mpLayout;
+    image = (Image_s00e1_00e0*)GetImageFromLayout_008061c0(layout, imageID);
 
-    WinButtonObj* wb = (WinButtonObj*)AllocAligned(0x888, 4, g_cityIconName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    IButtonControl* button = 0;
-    if (wb) {
-        new (wb) WinButtonObj();
-        wb->vt0 = g_vtWinButton0;
-        wb->vt1 = g_vtWinButton1;
-        wb->vt2 = g_vtWinButton2;
-        button = (IButtonControl*)&wb->vt2;
-    }
+    tIconButton_00e10580* const iconButton = new (4, g_cityIconName, GetDefaultAllocator_009512c0()) tIconButton_00e10580;
+    IButtonControl* const button = iconButton ? (IButtonControl*)&iconButton->vt2 : 0;
     IWin_s00e1_00e0* win = button->GetWindow();
 
-    DrawableObj* dr = (DrawableObj*)AllocAligned(0x18, 4, g_cityIconDrawableName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    IDrawable* drawable = 0;
-    if (dr) {
-        new (dr) DrawableObj();
-        dr->vt0 = g_vtDrawable0;
-        dr->vt1 = g_vtDrawable1;
-        dr->vt2 = g_vtDrawable2;
-        drawable = (IDrawable*)((char*)dr + 0xc);
-    }
-    drawable->SetImage(image, 0);
-    float size[2];
-    size[0] = size[1] = (float)image->mWidth;
-    drawable->GetSizeIface()->SetSize(size, 0, 0);
+    tIconDrawable_00e10580* const iconDrawable = new (4, g_cityIconDrawableName, GetDefaultAllocator_009512c0()) tIconDrawable_00e10580;
+    IDrawable* const drawable = iconDrawable ? (IDrawable*)&iconDrawable->vt2 : 0;
+    drawable->SetImage(image.mpObject, 0);
+    const float width = (float)image.mpObject->mWidth;
+    tSize_00e10580 size(width, width);
+    drawable->GetSizeIface()->SetSize(&size.x, 0, 0);
     button->SetDrawable(drawable);
     win->SetID(id);
     win->SetVisible(0);
-    win->SetColor(local.mType ? local.mType : (uint32_t)-1);
-    Math::Rectangle area(0.0f, 0.0f, size[0], size[1]);
-    win->SetArea(&area);
+    if (local.mType)
+        win->SetColor(local.mType);
+    else
+        win->SetColor(0xffffffff);
+    {
+        Math::Rectangle area(0.0f, 0.0f, size.x, size.y);
+        win->SetArea(&area);
+    }
 
     bool result;
     if (local.mFlags & 2) {
-        if (mode == 0x1654c02) {
+        if (mode != 0x1654c02)
+            win->SetSize(size.x * 0.5f, size.y * 0.5f);
+        else
             mbTradeRoutesDirty = true;
-        } else {
-            win->SetSize(size[0] * DAT_01471064, size[1] * DAT_01471064);
-        }
     }
-    float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_13ec4b8));
-    Vector3 n;
-    n.x = inv * local.mX;
-    n.y = local.mY * inv;
-    n.z = local.mZ * inv;
-    local.mX = n.x;
-    local.mY = n.y;
-    local.mZ = n.z;
-    float f = 0.0f;
-    ProjectCenter(&local.mX, &n.x, flag ? &f : 0);
-    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, false);
-    if (!parent) {
-        mIconInfos.At(id) = local;
-        IWin_s00e1_00e0* self = SubWin();
-        result = self->AddChild(win);
-        if (mode == 0x1654c10) {
-            if (local.mFlags & 0x80)
+    (cSPVector3&)local.mX = Normalized_00e10580((cSPVector3&)local.mX);
+    {
+        float scale = 0.0f;
+        cSPVector3 n;
+        ProjectCenter(&local.mX, &n.x, flag ? &scale : 0);
+        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords(&n.x, win, false);
+        if (!parent) {
+            ((ObjC&)mIconInfos.At(id)).FUN_00e0bdc0((const ObjC&)local);
+            IWin_s00e1_00e0* self = SubWin();
+            result = self->AddChild(win);
+            if (mode == 0x1654c10) {
+                if (local.mFlags & 0x80)
+                    self->PlaceAfter(win);
+                else
+                    self->PlaceBefore(win);
+            } else if (!(local.mFlags & 0x18021)) {
                 self->PlaceAfter(win);
-            else
+            } else {
                 self->PlaceBefore(win);
-        } else if (!(local.mFlags & 0x18021)) {
-            self->PlaceAfter(win);
+            }
         } else {
-            self->PlaceBefore(win);
+            tArea_00e10580 area(*(const tArea_00e10580*)parent->GetArea());
+            area.Offset(-area.x1, -area.y1);
+            Pollinator_00806d10(win, (Math::Rectangle*)&area);
+            win->SetFlag(1, 1);
+            win->SetFlag(0x10, 1);
+            ((ObjC&)mIconInfos.At(id)).FUN_00e0bdc0((const ObjC&)local);
+            result = parent->AddChild(win);
+            parent->PlaceAfter(win);
         }
-    } else {
-        const float* a = parent->GetArea();
-        float x1 = a[0], y1 = a[1];
-        Math::Rectangle r(-x1 + x1, -y1 + y1, a[2] + -x1, a[3] + -y1);
-        Pollinator_00806d10(win, &r);
-        win->SetFlag(1, 1);
-        win->SetFlag(0x10, 1);
-        mIconInfos.At(id) = local;
-        result = parent->AddChild(win);
-        parent->PlaceAfter(win);
+        if (flag)
+            FUN_e0d100(win, scale, &n.x);
     }
-    if (flag)
-        FUN_e0d100(win, f, &n.x);
-    image->Release();
+    image.mpObject->Release();
     return result;
 }
 
