@@ -78,3 +78,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e740@@YGXHHPAUcSPTransform@@0@Z  00a7e740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7fc10@@YAXPAUIObjC_s00a7fc10@@PAPAUSrc58_s00a7fc10@@PAUVec24_s00a7f2e0@@PAH3PAD@Z  00a7fc10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?Update@cRWState@Swarm@EA@@QAEXAAUcRandomWalk@23@@Z  00a790a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?AlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@HH@Z  00a7eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
