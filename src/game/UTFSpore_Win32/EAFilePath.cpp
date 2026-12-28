@@ -412,106 +412,62 @@ uint32 SplitDirectory(const wchar_t* path, wchar_t* out, uint32 maxCount)
 }
 }}  // namespace EA::IO
 
+static __forceinline void AppendSeparator(wchar_t* path)
+{
+    wchar_t* const end = path + wcslen(path);
+    if (!IsSepChar(end[-1])) {
+        end[0] = '\\';
+        end[1] = 0;
+    }
+}
+
+// The path without a base folder: a server path keeps its own root, "x:" takes that drive's current folder, and the
+// rest the current drive's or the current folder.
 // @ 0x00930480
 namespace EA { namespace IO {
 __declspec(noinline) wchar_t* FullPath(wchar_t* dest, const wchar_t* src, uint32 unused, int mode)
 {
-    wchar_t buf[522];
-    size_t n;
-    buf[0] = 0;
-
-    if ((uint32)(mode - 3) > 2) {
-        Directory::GetCurrentWorkingDirectory(buf);
-        n = wcslen(buf);
-        if (!IsFilePathSeparator(buf[n - 1])) {
-            buf[n] = L'\\';
-            buf[n + 1] = 0;
+    wchar_t base[522];
+    const wchar_t* path = src;
+    base[0] = 0;
+    if ((uint32)(mode - 3) <= 2) {
+        const wchar_t c0 = path[0];
+        wchar_t c1;
+        if (c0 && (c1 = path[1]) != 0 && IsSepChar(c0) && IsFilePathSeparator(c1)) {
+            base[0] = '\\';
+            base[1] = '\\';
+            base[2] = 0;
+            path += 2;
+        } else {
+            int drive;
+            if (c0 && c1 > 0 && c1 == ':' && (uint32)(towlower(c0) - 'a') <= 25) {
+                drive = towlower(path[0]) - 'a';
+                path += 2;
+            } else {
+                drive = _getdrive() - 1;
+            }
+            if (IsSepChar(*path) && drive >= 0) {
+                int letter;
+                if ((uint32)drive < 26)
+                    letter = drive + 'a';
+                else
+                    letter = 'c';
+                base[0] = (wchar_t)letter;
+                base[1] = ':';
+                base[2] = '\\';
+                base[3] = 0;
+                ++path;
+            } else {
+                if (!_wgetdcwd(drive + 1, base, 0x209))
+                    Directory::GetCurrentWorkingDirectory(base);
+                AppendSeparator(base);
+            }
         }
     } else {
-        bool fromDrive = false;
-        wchar_t c0 = src[0];
-        if (c0 == 0 || src[1] == 0) {
-            fromDrive = true;
-        } else {
-            bool done = false;
-            if (c0 == L'\\' || c0 == L'/' || c0 == L':') {
-                if (IsFilePathSeparator(src[1])) {
-                    buf[0] = L'\\';
-                    buf[1] = L'\\';
-                    buf[2] = 0;
-                    src += 2;
-                    done = true;
-                }
-            }
-            if (!done) {
-                if (src[1] != L':') {
-                    fromDrive = true;
-                } else {
-                    wchar_t w = (wchar_t)towlower(c0);
-                    if ((unsigned)(w - 0x61) > 0x19) {
-                        fromDrive = true;
-                    } else {
-                        w = (wchar_t)towlower(src[0]);
-                        uint32 drive = (uint32)(w - 0x61);
-                        wchar_t c1 = src[2];
-                        src += 2;
-                        if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && (int)drive >= 0) {
-                            if (drive < 0x1a)
-                                buf[0] = (wchar_t)(drive + L'a');
-                            else
-                                buf[0] = L'c';
-                            buf[1] = L':';
-                            buf[2] = L'\\';
-                            buf[3] = 0;
-                            src += 1;
-                        } else if (c1 == L'\\' || c1 == L'/' || c1 == L':') {
-                            if (drive < 0x1a)
-                                buf[0] = (wchar_t)(drive + L'a');
-                            else
-                                buf[0] = L'c';
-                            buf[1] = L':';
-                            buf[2] = L'\\';
-                            buf[3] = 0;
-                            src += 1;
-                        } else {
-                            // _wgetdcwd(drive+1, buf, 0x209)
-                            if (_wgetdcwd((int)drive + 1, buf, 0x209) == 0)
-                                Directory::GetCurrentWorkingDirectory(buf);
-                            n = wcslen(buf);
-                            if (!IsFilePathSeparator(buf[n - 1])) {
-                                buf[n] = L'\\';
-                                buf[n + 1] = 0;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (fromDrive) {
-            int drive = _getdrive() - 1;
-            wchar_t c1 = src[0];
-            if ((c1 == L'\\' || c1 == L'/' || c1 == L':') && drive >= 0) {
-                if ((unsigned)drive < 0x1a)
-                    buf[0] = (wchar_t)(drive + L'a');
-                else
-                    buf[0] = L'c';
-                buf[1] = L':';
-                buf[2] = L'\\';
-                buf[3] = 0;
-                src += 1;
-            } else {
-                if (_wgetdcwd(drive + 1, buf, 0x209) == 0)
-                    Directory::GetCurrentWorkingDirectory(buf);
-                n = wcslen(buf);
-                if (!IsFilePathSeparator(buf[n - 1])) {
-                    buf[n] = L'\\';
-                    buf[n + 1] = 0;
-                }
-            }
-        }
+        Directory::GetCurrentWorkingDirectory(base);
+        AppendSeparator(base);
     }
-
-    return FullPath(dest, src, buf, mode);
+    return FullPath(dest, path, base, mode);
 }
 }}  // namespace EA::IO
 
