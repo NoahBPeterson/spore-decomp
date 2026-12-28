@@ -497,7 +497,11 @@ struct BltPair {
     BltPair(const BltPair& other) : x(other.x), y(other.y) {}
 };
 extern "C" void FUN_0095c5f0(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, BltPair scale, BltPair offset) throw(...);
-void BltEdgeStretch(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, const EA::RectF* slices, BltPair scale);   // 0x0095d000
+namespace EA { namespace UTFWin { struct Canvas; struct Image_s0095_d000; namespace Drawing {
+void __cdecl BltEdgeStretch(Canvas*, const float*, const float*, Image_s0095_d000*, const float*, float, float);   // 0x0095d000
+} } }
+// Its definition takes the scale as two floats; here it is one object passed by value.
+typedef void(__cdecl* BltEdgeStretchFn)(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, const EA::RectF* slices, BltPair scale);
 extern "C" void FUN_0095ca40(EA::UTFWin::Batch2D*, const EA::RectF*, const EA::RectF*, EA::UTFWin::Image*, const EA::RectF* slices, BltPair scale) throw(...);
 
 static __forceinline int ImageWidth(EA::UTFWin::Image* image) { return *(const int*)image->mSize; }
@@ -1363,7 +1367,7 @@ void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF*
                 FUN_0095c5f0(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, BltPair(1.0f, 1.0f), BltPair(0.0f, 0.0f));
                 break;
             case 2:
-                BltEdgeStretch(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, &EA::RectF(0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f), BltPair(1.0f, 1.0f));
+                ((BltEdgeStretchFn)&EA::UTFWin::Drawing::BltEdgeStretch)(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, &EA::RectF(0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f), BltPair(1.0f, 1.0f));
                 break;
             case 3:
                 FUN_0095ca40(b, area, &EA::RectF(0.0f, 0.0f, 1.0f, 1.0f), img, &EA::RectF(0.33333334f, 0.33333334f, 0.66666669f, 0.66666669f), BltPair(1.0f, 1.0f));
