@@ -1607,43 +1607,39 @@ bool SP::Pollen::PollinatorAssetMetadata::SetMetadataExplicit(
     const char* feedURI,
     bool useCurrentDownloadTime)
 {
+    ScratchSlots<1>();
     mLocalKey = localKey;
-    mKey.mInstance = localKey.mInstance;
-    mKey.mType = TYPE;
-    mKey.mGroup = localKey.mGroup;
+    {
+        Key key = localKey;
+        key.mType = TYPE;
+        mKey = key;
+    }
     mnAssetID = assetId;
     mnTimeStamp = createdTime;
-    if (!useCurrentDownloadTime) {
-        mLastModified = createdTime;
-    } else {
+    if (useCurrentDownloadTime) {
         EA::DateTime::DateTime now(EA::DateTime::kTimeFrameUTC);
         mLastModified = now.mnSeconds;
+    } else {
+        mLastModified = mnTimeStamp;
     }
 
-    uint32_t authorLen = PollenString16::CharStrlen(authorName);
-    if (authorLen > 0xff)
-        authorLen = 0x100;
-    ((eastl::string16&)mAuthorStr).assign(authorName, authorName + authorLen);
-
+    uint32_t len = wcslen(authorName);
+    mAuthorStr.assign(authorName, len < 0x100 ? len : 0x100);
     mnServerAuthorID = authorId;
     mnLocalAuthorID = -1;
+    mbIsShareable = false;
     mbIsShareable = (mnServerAuthorID == AuthManager()->GetUserEAId());
 
-    uint32_t nameLen = PollenString16::CharStrlen(name);
-    if (nameLen > 0xff)
-        nameLen = 0x100;
-    ((eastl::string16&)mNameStr).assign(name, name + nameLen);
-
-    uint32_t summaryLen = PollenString16::CharStrlen(summary);
-    if (summaryLen > 0xfff)
-        summaryLen = 0x1000;
-    ((eastl::string16&)mSummaryStr).assign(summary, summary + summaryLen);
+    len = wcslen(name);
+    mNameStr.assign(name, len < 0x100 ? len : 0x100);
+    len = wcslen(summary);
+    mSummaryStr.assign(summary, len < 0x1000 ? len : 0x1000);
 
     ParseTagString(tags);
     if (feedURI != 0) {
+        ScratchSlots<2>();
         mFeedURITable.clear();
-        PollenString8 feedStr(feedURI);
-        mFeedURITable.push_back(feedStr);
+        mFeedURITable.push_back(PollenString8Inlined(feedURI));
     }
     return true;
 }

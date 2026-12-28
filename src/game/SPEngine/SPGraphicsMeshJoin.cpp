@@ -7301,6 +7301,97 @@ void SP::FinishEdges(cMeshData* meshData)
     primitives.resize(numPrimitives);
 }
 
+struct Vec32 { void resize(unsigned int n); };         // 0x00475260
+struct EltArrayBuffer { virtual void AddRef(); virtual void Release(); };
+struct EltArrayBufferRef {                                                                   // EA::AutoRefCount
+    EltArrayBuffer* mpObject;
+    EltArrayBufferRef& operator=(const EltArrayBufferRef& x)
+    {
+        if (x.mpObject != mpObject) {
+            EltArrayBuffer* const pNew = x.mpObject;
+            EltArrayBuffer* const pOld = mpObject;
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct EltArrayData {
+    unsigned int mData, mNumElts;
+    unsigned short mEltSize, mEltStride;
+    EltArrayBufferRef mBuffer;                                                                // +0x0c
+};
+struct EltArray {                                                                             // 0x20 bytes
+    unsigned int m00, m04, m08;
+    int mUsage;                                                                               // +0x0c
+    EltArrayData mData;                                                                       // +0x10
+    EltArray& operator=(const EltArray& x)
+    {
+        m00 = x.m00;
+        m04 = x.m04;
+        m08 = x.m08;
+        mUsage = x.mUsage;
+        const EltArrayData& data = x.mData;
+        mData.mData = data.mData;
+        mData.mNumElts = data.mNumElts;
+        mData.mEltSize = data.mEltSize;
+        mData.mEltStride = data.mEltStride;
+        mData.mBuffer = data.mBuffer;
+        return *this;
+    }
+};
+template <class T> struct EltVector {                                                         // eastl::vector
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+struct EltIndex { short mIndex; short mOffset; };
+struct EltSection {                                                                           // 0x8c bytes
+    char pad00[0x14];
+    EltVector<EltIndex> mEltIndices;                                                          // +0x14
+    char pad28[0x8c - 0x28];
+};
+struct EltMesh {
+    char pad00[8];
+    EltVector<EltArray> mEltArrays;                                                           // +0x08
+    EltVector<EltSection> mSections;                                                          // +0x1c
+};
+
+// Keeps the element arrays that a section uses or whose usage is 4 or more (except 14), and renumbers the sections' indices.
+// @ 0x007383a0
+__declspec(noinline) void RemoveUnusedEltArrays(EltMesh* mesh)
+{
+    InlineBuf newIndices(mesh->mEltArrays.size(), 0);
+    const int numArrays = mesh->mEltArrays.size();
+    for (int i = 0; i < numArrays; ++i) {
+        const int usage = mesh->mEltArrays[i].mUsage;
+        if (usage >= 4 && usage != 14)
+            newIndices.begin[i] = 1;
+    }
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex] = 1;
+
+    int numUsed = 0;
+    for (int i = 0, count = newIndices.end - newIndices.begin; i < count; ++i) {
+        if (newIndices.begin[i]) {
+            newIndices.begin[i] = numUsed;
+            mesh->mEltArrays[numUsed] = mesh->mEltArrays[i];
+            ++numUsed;
+        }
+    }
+    ((Vec32&)mesh->mEltArrays).resize(numUsed);
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i)
+        for (int j = 0, count = mesh->mSections[i].mEltIndices.size(); j < count; ++j)
+            mesh->mSections[i].mEltIndices[j].mIndex = (short)newIndices.begin[mesh->mSections[i].mEltIndices[j].mIndex];
+}
+
 // eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
 // @ 0x0071f300
 __declspec(noinline) void FillSections(SectionRecord* first, SectionRecord* last, const SectionRecord& value)
@@ -7412,7 +7503,6 @@ void SectionVec::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 
-struct Vec32 { void resize(unsigned int n); };         // 0x00475260
 char Obj13_e290(void* stream, void* self);             // 0x0071e290
 char Obj13_e320(void* stream, void* self);             // 0x0071e320
 namespace EA { namespace IO {
@@ -9508,9 +9598,6 @@ struct KeyVec {
 struct MatVecOps {
     __forceinline void Resize(int n) { ((::Vec16*)this)->resize(n); }   // 0x004751A0
 };
-struct PartVecOps {
-    __forceinline void Resize(int n) { ((::Vec32*)this)->resize(n); }   // 0x00475260
-};
 
 // Out-of-line constructor for the inline-buffered int vector (size `count`, every element `value`).
 struct IntMapCtor {
@@ -9786,77 +9873,6 @@ void GroupRemapB(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007383A0 — build/compact the Part vector using the Group_s00737b40 data.
-//
-// Parts referenced by any group index (or that carry a non-default class) survive; the rest are
-// dropped, surviving parts keep their relative order, and group indices are renumbered to match.
-// ---------------------------------------------------------------------------
-void PartRebuild(ModelOuter* self)
-{
-    int nPart = (int)(self->partEnd - self->partBegin);
-    if (nPart < 0)
-        nPart = 0;
-
-    IntMap map;
-    ((::InlineBuf*)&map)->InlineBuf::InlineBuf((unsigned)nPart, 0);
-    map.Resize((unsigned)nPart);
-
-    for (int i = 0; i < nPart; ++i) {
-        Part* p = self->partBegin + i;
-        if (p->fC > 3 && p->fC != 0xe)
-            map[(unsigned)i] = 1;
-    }
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i)
-            map[(unsigned)(unsigned short)g->idxBegin[i].a] = 1;
-    }
-
-    unsigned w = 0;
-    for (int j = 0; j < nPart; ++j) {
-        if (map[(unsigned)j] == 0)
-            continue;
-
-        map[(unsigned)j] = (int)w;
-        Part* dst = self->partBegin + w;
-        Part* src = self->partBegin + j;
-        dst->f0  = src->f0;
-        dst->f4  = src->f4;
-        dst->f8  = src->f8;
-        dst->fC  = src->fC;
-        dst->f10 = src->f10;
-        dst->f14 = src->f14;
-        dst->f18 = src->f18;
-        dst->f1A = src->f1A;
-        RefCounted_s00737b40* nw  = src->pC;
-        RefCounted_s00737b40* old = dst->pC;
-        if (nw != old) {
-            if (nw) nw->AddRef();
-            dst->pC = nw;
-            if (old) old->Release();
-        }
-        ++w;
-    }
-
-    PartVecOps* pops = (PartVecOps*)&self->partBegin;
-    pops->Resize((int)w);
-
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            unsigned short slot = (unsigned short)g->idxBegin[i].a;
-            g->idxBegin[i].a = (int16_t)map[slot];
-        }
-    }
-
-    map.Destroy();
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
@@ -9889,7 +9905,7 @@ __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
             changed = true;
         }
     }
-    PartRebuild(self);
+    ::RemoveUnusedEltArrays((::EltMesh*)self);
     if (changed)
         GroupRemapA(self);
 }

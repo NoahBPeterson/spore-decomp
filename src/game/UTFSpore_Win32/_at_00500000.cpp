@@ -2545,106 +2545,137 @@ extern "C" void __fastcall Build_s00508fd0(char* self)
 }
 
 
-struct Key_s00509850 { int a, b; bool Equals(int x, int y); };
+struct EdgePair;
+struct Key_s00509850 { int a, b; bool Equals(EdgePair edge); };
 
 // Declarations the functions below use (from s00509450.cpp).
+#pragma intrinsic(memcpy)
 namespace eastl {
 template <typename T> struct vector_s004c_d1b0 {
     unsigned int* mpBegin;
     unsigned int* mpEnd;
     unsigned int* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    unsigned int& operator[](unsigned int n) { return mpBegin[n]; }
     void resize(unsigned int n);                                            // 0x004cd3c0
 };
 }
 typedef eastl::vector_s004c_d1b0<void*> UIntVec;
 
-struct Vec12Range {                                                         // begin/end of 12-byte elements
-    char* mpBegin;
-    char* mpEnd;
+struct MeshPosition { float x, y, z; };
+struct MeshPositions {                                                      // begin/end of eastl::vector<MeshPosition>
+    MeshPosition* mpBegin;
+    MeshPosition* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
+struct EdgeVertex {
+    unsigned int mIndex;
+    EdgeVertex(unsigned int index) : mIndex(index) {}
+};
+struct EdgePair {                                                           // an edge, its lower vertex first
+    EdgeVertex mLow;
+    EdgeVertex mHigh;
+    EdgePair(EdgeVertex low, EdgeVertex high) : mLow(low), mHigh(high) {}
+};
 struct EdgeEntry {
-    unsigned int mLow;
-    unsigned int mHigh;
+    EdgePair mEdge;
     unsigned int mHalfEdge;
-    bool Matches(unsigned int low, unsigned int high);                      // 0x00509850
 };
 
-struct EdgeTable {
+struct HashEntry { uint32_t mInstance; uint32_t mType; uint32_t mMeta; };
+struct HashTable {
+    HashEntry* mp;
+    uint32_t FindSlot(uint32_t a, uint32_t b);
+};
+struct EdgeTable {                                                          // open-addressed, 0x8000 entries
     EdgeEntry* mpEntries;
     char mState[0x24];
-    void Init(unsigned int nEntries);                                       // 0x00540950
-    unsigned int Find(unsigned int low, unsigned int high);                 // 0x0050e850
-};
-
-struct EdgePair {
-    unsigned int mLow;
-    unsigned int mHigh;
-    EdgePair(unsigned int a, unsigned int b) : mLow(a), mHigh(b) {}
+    void Resize(unsigned int nEntries);                                     // 0x00540950
+    EdgeEntry& operator[](unsigned int n) { return mpEntries[n]; }
+    void Clear()
+    {
+        char unused[0x24];                                                  // retail's frame has these bytes, unused
+        Resize(0x8000);
+        memset(&(*this)[0], 0xff, 0x8000 * sizeof(EdgeEntry));
+    }
+    __forceinline bool Find(const EdgePair& edge, unsigned int& slot, unsigned int& halfEdge)
+    {
+        const unsigned int n = ((HashTable*)this)->FindSlot(edge.mLow.mIndex, edge.mHigh.mIndex);
+        slot = n;
+        if (n < 0x8000 && ((Key_s00509850*)&(*this)[n])->Equals(edge)) {
+            halfEdge = (*this)[n].mHalfEdge;
+            return true;
+        }
+        return false;
+    }
+    void Set(unsigned int slot, const EdgePair& edge, unsigned int halfEdge)
+    {
+        memcpy(&(*this)[slot & 0x7fff], &edge, sizeof(EdgePair));
+        (*this)[slot & 0x7fff].mHalfEdge = halfEdge;
+    }
 };
 
 struct MeshEdges {
     char pad0[8];
-    Vec12Range mPositions;          // +0x08
+    MeshPositions mPositions;       // +0x08
     char pad1[0x58 - 0x10];
     UIntVec mIndices;               // +0x58
     char pad2[0x94 - 0x64];
     UIntVec mNext;                  // +0x94
+    char pad3[8];
     UIntVec mVertexHalfEdge;        // +0xa8
+    char pad4[8];
     UIntVec mSharedEdges;           // +0xbc
+    char pad5[8];
     EdgeTable mEdgeTable;           // +0xd0
+    unsigned int CountShared(const unsigned int* pEnd)
+    {
+        char unused[0x1c];                                                  // retail's frame has these bytes, unused
+        return pEnd - &mSharedEdges[0];
+    }
     void Prepare();
 };
 
+// Links the half-edges that share an edge into rings (mNext) and lists the edges that exactly two triangles share.
 // @ 0x00509450
 void MeshEdges::Prepare()
 {
-    const unsigned int nIndices = (unsigned int)(mIndices.mpEnd - mIndices.mpBegin);
-    const unsigned int nVertices = (unsigned int)((mPositions.mpEnd - mPositions.mpBegin) / 12);
+    unsigned int nIndices = mIndices.size();
+    unsigned int nVertices = mPositions.size();
     mSharedEdges.resize(nIndices / 3);
-    unsigned int* pShared = mSharedEdges.mpBegin + 0;
+    unsigned int* out = &mSharedEdges[0];
     mNext.resize(nIndices);
     mVertexHalfEdge.resize(nVertices);
-    mEdgeTable.Init(0x8000);
-    memset(&mEdgeTable.mpEntries[0], 0xff, 0x8000 * sizeof(EdgeEntry));
-
+    mEdgeTable.Clear();
     for (unsigned int i = 0; i < nIndices; ) {
         unsigned int prev = i + 2;
         for (unsigned int k = 0; k < 3; ++k, prev = i, i++) {
-            const unsigned int a = mIndices.mpBegin[prev];
-            const unsigned int b = mIndices.mpBegin[i];
-            mVertexHalfEdge.mpBegin[a] = prev;
-            const EdgePair key = (a > b) ? EdgePair(b, a) : EdgePair(a, b);
-            const unsigned int slot = mEdgeTable.Find(key.mLow, key.mHigh);
-            bool bFound = false;
-            unsigned int other = 0;
-            if (slot < 0x8000 && mEdgeTable.mpEntries[slot].Matches(key.mLow, key.mHigh)) {
-                other = mEdgeTable.mpEntries[slot].mHalfEdge;
-                bFound = true;
-            }
-            if (!bFound) {
-                mNext.mpBegin[prev] = prev;
-                EdgeEntry& e = mEdgeTable.mpEntries[slot & 0x7fff];
-                e.mLow = key.mLow;
-                e.mHigh = key.mHigh;
-                e.mHalfEdge = prev;
+            unsigned int from = mIndices[prev];
+            unsigned int to = mIndices[i];
+            mVertexHalfEdge[from] = prev;
+            EdgePair edge = from > to ? EdgePair(to, from) : EdgePair(from, to);
+            unsigned int entry, other;
+            if (!mEdgeTable.Find(edge, entry, other)) {
+                mNext[prev] = prev;
+                mEdgeTable.Set(entry, edge, prev);
             } else {
-                const unsigned int t = mNext.mpBegin[other];
-                mNext.mpBegin[other] = prev;
-                mNext.mpBegin[prev] = t;
-                if (t != other && mNext.mpBegin[t] == other)
-                    *pShared++ = t;
+                unsigned int nNext = mNext[other];
+                mNext[other] = prev;
+                mNext[prev] = nNext;
+                if (nNext != other && mNext[nNext] == other)
+                    *out++ = nNext;
             }
         }
     }
-    mSharedEdges.resize((unsigned int)(pShared - (mSharedEdges.mpBegin + 0)));
+    mSharedEdges.resize(CountShared(out));
 }
 
 // @ 0x00509850
 __forceinline bool KeyPartEquals_s00509850(int a, int b) { return a == b; }
-bool Key_s00509850::Equals(int x, int y)
+bool Key_s00509850::Equals(EdgePair edge)
 {
-    return (bool)(unsigned char)((((((int)(unsigned char)KeyPartEquals_s00509850(a, x)) != 0) && ((int)(unsigned char)((unsigned char)KeyPartEquals_s00509850(b, y)) != 0))) ? 1 : 0);
+    return (bool)(unsigned char)((((((int)(unsigned char)KeyPartEquals_s00509850(a, edge.mLow.mIndex)) != 0) && ((int)(unsigned char)((unsigned char)KeyPartEquals_s00509850(b, edge.mHigh.mIndex)) != 0))) ? 1 : 0);
 }
 
 // Declarations the functions below use (from s00508fd0.cpp).
@@ -4110,11 +4141,6 @@ uint32_t HashWord(uint32_t x)
     return h;
 }
 
-struct HashEntry { uint32_t mInstance; uint32_t mType; uint32_t mMeta; };
-struct HashTable {
-    HashEntry* mp;
-    uint32_t FindSlot(uint32_t a, uint32_t b);
-};
 
 // @ 0x0050e850
 uint32_t HashTable::FindSlot(uint32_t a, uint32_t b)

@@ -2,7 +2,7 @@
 008adbe0 ?fnt_SHPIX@@YAXPAUTTExecCtx@@@Z  # fnt_SHPIX migrated from s008adac0 (verbatim, slice spelling)
 008adc30 ?fnt_IP@@YAXPAUTTExecCtx@@@Z  # fnt_IP migrated from s008adac0 (verbatim, slice spelling)
 008add80 ?fnt_MSIRP@@YAXPAUTTExecCtx@@@Z  # fnt_MSIRP migrated from s008adac0 (verbatim, slice spelling)
-008ade50 ?fnt_IUP@@YAXPAUTTExecCtx@@@Z  # fnt_IUP migrated from s008adac0 (verbatim, slice spelling)
+008ade50 ?fnt_ALIGNRP@@YAXPAUTTExecCtx@@@Z  # fnt_ALIGNRP (was fnt_IUP) migrated from s008adac0 (verbatim, slice spelling)
 008aded0 ?fnt_SHP@@YAXPAUTTExecCtx@@@Z  # fnt_SHP migrated from s008adac0 (verbatim, slice spelling)
 008adf40 ?fnt_MDAP0@@YAXPAUTTExecCtx@@@Z  # fnt_MDAP0 migrated from s008adac0 (verbatim, slice spelling)
 008adf60 ?fnt_FLIPPT@@YAXPAUTTExecCtx@@@Z  # fnt_FLIPPT migrated from s008adac0 (verbatim, slice spelling)
