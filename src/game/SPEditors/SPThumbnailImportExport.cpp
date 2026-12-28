@@ -4372,7 +4372,7 @@ struct KnownName {                                            // the map's const
   NodeWK_s005f_8fe0* const* mpBucket;
   KnownName(const IterWK_s005f_8fe0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
-struct MessageValue { const void* mpValue; int mPad; };
+struct ImportMessageField { const void* mpValue; int mPad; };
 }
 
 // Imports the files dropped on the game.  Collects the key of each creation and whether it is new, and tells the
@@ -4433,7 +4433,7 @@ __declspec(noinline) void HandlerStub::ImportAssets(void* a, VecHandle* out)
   }
 
   if (keys.mpBegin != keys.mpEnd) {
-    MessageValue message[3];
+    ImportMessageField message[3];
     message[2].mpValue = 0;
     message[0].mpValue = &keys;
     message[1].mpValue = &isNew;
