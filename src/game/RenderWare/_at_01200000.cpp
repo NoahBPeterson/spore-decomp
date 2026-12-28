@@ -3042,52 +3042,43 @@ int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128*
     return 1;
 }
 
+// |d| from two Newton-Raphson steps of rsqrt, 0 for a zero vector
+static __forceinline __m128 Length3(const __m128& d)
+{
+    __m128 len2 = Dot3(d, d);
+    const __m128 half = Splat(0.5f);
+    const __m128 one = Splat(1.0f);
+    __m128 r = _mm_rsqrt_ps(len2);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return _mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), len2), _mm_mul_ps(len2, r));
+}
+
 // @ 0x01206e50
 int SphereVolume::LineSegIntersect(const __m128* from, const __m128* to,
                                    const Matrix44Affine* xf, void* out)
 {
-    const __m128 t = transform.wAxis.mV;
+    VolumeCastResult* result = (VolumeCastResult*)out;
     __m128 center;
-    if (xf) {
-        center = _mm_add_ps(
-                    _mm_add_ps(_mm_add_ps(_mm_mul_ps(xf->xAxis.mV, SplatX(t)),
-                                          _mm_mul_ps(xf->yAxis.mV, SplatY(t))),
-                               _mm_mul_ps(xf->zAxis.mV, SplatZ(t))),
-                    _mm_mul_ps(xf->wAxis.mV, Splat(1.0f)));
-    } else {
-        center = t;
-    }
+    if (xf)
+        center = _mm_add_ps(RotateByMem(xf->xAxis.mV, xf->yAxis.mV, xf->zAxis.mV, &transform.wAxis.mV), xf->wAxis.mV);
+    else
+        center = transform.wAxis.mV;
 
-    char* o = (char*)out;
-    *(void**)o = this;                              // +0x00: volume
-    const float radius = radius;
+    result->mpVolume = this;
     __m128 dir = _mm_sub_ps(*to, *from);
-
+    const float sphereRadius = radius;
     CastFraction hit;
-    int n = rwcSphereLineSegIntersect(&hit, from, &dir, &center, radius);
-    if (n <= 0)
+    if (rwcSphereLineSegIntersect(&hit, from, &dir, &center, sphereRadius) <= 0)
         return 0;
 
-    float step = Get(_mm_div_ss(_mm_load_ss(&hit.num), _mm_load_ss(&hit.den)), 0);
-    *(float*)(o + 0x40) = step;                     // +0x40: fraction
-    __m128 pos = _mm_add_ps(*from, _mm_mul_ps(dir, Splat(step)));
-    *(__m128*)(o + 0x10) = pos;                     // +0x10: world position
-    *(__m128*)(o + 0x20) = _mm_sub_ps(pos, center); // +0x20: normal (centre-relative)
-
-    if (step > 0.0f) {
-        // refine the normal by the reciprocal of the radius (2 Newton steps)
-        __m128 inv = _mm_rcp_ps(Splat(radius));
-        inv = _mm_mul_ps(_mm_sub_ps(Splat(2.0f), _mm_mul_ps(inv, Splat(radius))), inv);
-        *(__m128*)(o + 0x20) = _mm_mul_ps(*(__m128*)(o + 0x20), inv);
-        return 1;
-    }
-
-    __m128 nrm = *(__m128*)(o + 0x20);
-    float len2 = Get(Dot3(nrm, nrm), 0);
-    if (len2 > 1.1754943508222875e-38f) {
-        nrm = Normalize3(nrm);
-        *(__m128*)(o + 0x20) = nrm;
-    }
+    result->mFraction = hit.num / hit.den;
+    result->mPosition = _mm_add_ps(*from, _mm_mul_ps(dir, Splat(result->mFraction)));
+    result->mNormal = _mm_sub_ps(result->mPosition, center);
+    if (hit.num > 0.0f)
+        result->mNormal = _mm_mul_ps(result->mNormal, Reciprocal_sl(sphereRadius));
+    else if (Get(Length3(result->mNormal), 0) > Get(Splat(1.1754943508222875e-38f), 0))
+        result->mNormal = Normalize3(result->mNormal);
     return 1;
 }
 

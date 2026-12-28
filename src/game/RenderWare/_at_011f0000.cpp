@@ -2834,9 +2834,6 @@ void __cdecl TransformPoint(Vec4* out, const Vec4* v)
 }
 
 extern "C" {
-extern u32  g_17189e0;      // 0x017189e0 normal-cache flags
-extern Vec4 g_17189d0;      // 0x017189d0 unit normal
-extern Vec4 g_17189c0;      // 0x017189c0 transformed normal
 extern Vec4 g_17189f0;      // 0x017189f0 unit normal (light range)
 extern u32  g_1718a00;      // 0x01718a00 flags of g_17189f0
 }
@@ -2857,6 +2854,32 @@ static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
 }
 
 // 0x011fba40  normal length helper: out = s / |transformedNormal|
+// |v|^2 in every lane
+static __forceinline __m128 LengthSquared3(const __m128& v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 r = _mm_add_ps(sq, _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2)));
+    return _mm_shuffle_ps(r, r, 0);
+}
+static __forceinline float FirstLane(const __m128& v)
+{
+    Vec4 r;
+    r.m = v;
+    return r.x;
+}
+// 1 / sqrt(x): rsqrtps and two Newton-Raphson steps
+static __forceinline float InverseSqrt(float x)
+{
+    __m128 a = _mm_set1_ps(x);
+    __m128 y = _mm_rsqrt_ps(a);
+    const __m128 half = _mm_set1_ps(0.5f);
+    const __m128 one = _mm_set1_ps(1.0f);
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    y = _mm_add_ps(y, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(a, _mm_mul_ps(y, y))), _mm_mul_ps(y, half)));
+    return FirstLane(y);
+}
+struct __declspec(align(16)) Vec4s : Vec4 { __forceinline Vec4s(const __m128& v) { m = v; } };
+
 // @ 0x011fba40
 void __cdecl FUN_011fba40(float* out, float s)
 {
@@ -2867,32 +2890,17 @@ void __cdecl FUN_011fba40(float* out, float s)
 
     if (g_cachedInverse == 0) {
         Mat4 tmp;
-        g_invStorage = *(const Mat4*)FUN_011fb310(&tmp, g_transform);
+        g_invStorage.CopyRows(*(const Mat4*)FUN_011fb310(&tmp, g_transform));
         g_cachedInverse = &g_invStorage;
     }
-    const Mat4* inv = g_cachedInverse;
+    const Mat4* inverse = g_cachedInverse;
 
-    if ((g_17189e0 & 1) == 0) {
-        const float k = 0.57735026f;
-        Vec4v v(k, k, k, k);
-        g_17189e0 |= 1;
-        g_17189d0 = v;
-    }
-    __m128 c;
-    if ((g_17189e0 & 2) == 0) {
-        __m128 r2 = _mm_mul_ps(inv->r[2].m, _mm_set1_ps(g_17189d0.z));
-        __m128 r1 = _mm_mul_ps(inv->r[1].m, _mm_set1_ps(g_17189d0.y));
-        __m128 r0 = _mm_mul_ps(inv->r[0].m, _mm_set1_ps(g_17189d0.x));
-        c = _mm_add_ps(_mm_add_ps(r0, r1), r2);
-        g_17189e0 |= 2;
-        _mm_store_ps(&g_17189c0.x, c);
-    } else {
-        c = _mm_load_ps(&g_17189c0.x);
-    }
+    static const Vec4s unitNormal(_mm_set_ps(0.57735026f, 0.57735026f, 0.57735026f, 0.57735026f));
+    static const Vec4s transformed(_mm_add_ps(_mm_add_ps(_mm_mul_ps(inverse->r[0].m, _mm_set1_ps(unitNormal.x)),
+                                                         _mm_mul_ps(inverse->r[1].m, _mm_set1_ps(unitNormal.y))),
+                                              _mm_mul_ps(inverse->r[2].m, _mm_set1_ps(unitNormal.z))));
 
-    __m128 sq = _mm_mul_ps(c, c);
-    __m128 yz = _mm_add_ps(_mm_shuffle_ps(sq, sq, 1), _mm_shuffle_ps(sq, sq, 2));
-    *out = RwScaleByRsqrt(_mm_add_ps(sq, yz), s);
+    *out = s * InverseSqrt(FirstLane(LengthSquared3(transformed.m)));
 }
 
 // 0x011fbbf0: fill a range of float shader constants with the identity colour and zeros.
@@ -4582,8 +4590,6 @@ u32 FormatSizeAligned3(u32 sel, u32 flags, const FormatDesc* d)
 
 // Globals this file owns
 extern "C" { Vec4 g_17189f0; }
-extern "C" { Vec4 g_17189d0; }
-extern "C" { Vec4 g_17189c0; }
 const float kSqrt2 = 1.4142135f;   // 0x0141e714
 float g_epsilon = 1.1920929e-07f;   // 0x014f7514
 const float kEpsilon = 1.1920929e-07f;   // 0x014f8140
@@ -4613,13 +4619,8 @@ int g_stateCount_171e2a8;   // 0x0171e2a8
 extern "C" unsigned char g_016f65ac[4] = {0};   // 0x016f65ac
 extern "C" unsigned char g_016f65b0[4] = {0};   // 0x016f65b0
 extern "C" void* g_16f9194 = 0;   // 0x016f9194
-extern "C" Vec4 g_17189c0;   // 0x017189c0
-extern "C" Vec4 g_17189d0;   // 0x017189d0
-extern "C" u32 g_17189e0 = 0;   // 0x017189e0
 extern "C" Vec4 g_17189f0;   // 0x017189f0
 extern "C" u32 g_1718a00 = 0;   // 0x01718a00
 
 // Globals this file owns
-extern "C" Vec4 g_17189c0;   // 0x017189c0
-extern "C" Vec4 g_17189d0;   // 0x017189d0
 extern "C" Vec4 g_17189f0;   // 0x017189f0
