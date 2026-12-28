@@ -813,7 +813,6 @@ struct BehaviorObj {
   Brain* GetBrain() { return ((Brain* (__thiscall*)(BehaviorObj*))(void*)FUN_00ca71d0)(this); }  // 0x00ca71d0
   __forceinline void   FUN_00cacbe0() { UpdateMovement(this); }                        // 0x00cacbe0
   void   RemoveNouns();                         // 0x00dcc2c0
-  void   AddFeedback(void* event);              // 0x00dcc350
   __forceinline void   FUN_00caa900() { PopFrontOrder(this); }                        // 0x00caa900
 };
 struct CombatCtx {
@@ -7664,35 +7663,79 @@ __declspec(noinline) void Vector24::PushUnique(uint32_t value)
     owner->mItems.push_back(value);
 }
 
-// @ 0x00dcc350
-void BehaviorObj::AddFeedback(void* event)
+// A group order with the vehicles it has invited and the ones that take part.
+namespace vehicle_group_order {
+template <class T> struct AutoRef {
+    T* mpObject;
+    AutoRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    AutoRef(const AutoRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRef() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+};
+struct cVehicleGroupOrder;
+struct cVehicle {
+    virtual int AddRef();
+    virtual int Release();
+    void SetOrder(cVehicleGroupOrder* order) { ((RemoveArg_s00ca_0000*)this)->Method((RefObj3*)order); }
+    void SetGroupId(uint32_t id);               // 0x00c9ee20
+};
+struct SetNode;
+struct SetIterator { SetNode* mpNode; SetIterator() {}  explicit SetIterator(SetNode* n) : mpNode(n) {} };
+inline bool operator!=(const SetIterator a, const SetIterator& b) { return a.mpNode != b.mpNode; }
+struct VehicleSet {
+    int mCompare; int mAnchor[4]; uint32_t mnSize; int mAllocator;
+    SetIterator find(const AutoRef<cVehicle>& key);   // 0x00e5c780
+    int contains(const AutoRef<cVehicle>& key) { return find(key) != end(); }
+    SetIterator end() { return SetIterator((SetNode*)&mAnchor); }
+};
+struct VehicleVector {
+    AutoRef<cVehicle>* mpBegin; AutoRef<cVehicle>* mpEnd; AutoRef<cVehicle>* mpCapacity; int mAllocator[2];
+    AutoRef<cVehicle>* begin() { return mpBegin; }
+    AutoRef<cVehicle>* end() { return mpEnd; }
+    __declspec(noalias) void DoInsertValue(AutoRef<cVehicle>* position, const AutoRef<cVehicle>& value);   // 0x00aea5d0
+    void push_back(const AutoRef<cVehicle>& value)
+    {
+        if (mpEnd < mpCapacity) ::new (mpEnd++) AutoRef<cVehicle>(value);
+        else DoInsertValue(mpEnd, value);
+    }
+};
+template <class I, class T> inline I Find(I first, I last, const T& value) { while (first != last && !(*first == value)) ++first; return first; }
+struct SetNode { SetNode* mpRight; SetNode* mpLeft; SetNode* mpParent; int mColor; AutoRef<cVehicle> mValue; };
+// The one copy of eastl::rbtree::find (0x00e5c780). Its body is here, as in the original template: cl then knows that the
+// search leaves the order and the vehicle alone.
+__declspec(noinline) SetIterator VehicleSet::find(const AutoRef<cVehicle>& key)
 {
-  if (event != 0)
-    CallV(event, 0x00);
+    SetNode* current = (SetNode*)mAnchor[2];
+    SetNode* rangeEnd = (SetNode*)&mAnchor;
+    while (current) {
+        if (!(current->mValue.mpObject < key.mpObject)) { rangeEnd = current; current = current->mpLeft; }
+        else current = current->mpRight;
+    }
+    if (rangeEnd != (SetNode*)&mAnchor && !(key.mpObject < rangeEnd->mValue.mpObject)) return SetIterator(rangeEnd);
+    return SetIterator((SetNode*)&mAnchor);
+}
+struct cVehicleGroupOrder {
+    char pad[0x34];
+    VehicleSet mInvitations;       // +0x34
+    VehicleVector mVehicles;       // +0x50
+    char pad64[0x90 - 0x64];
+    uint32_t mGroupId;             // +0x90
+    void ActivateInvitation(cVehicle* vehicle);
+};
+}  // namespace vehicle_group_order
 
-  uint32_t* p = mpVec50;
-  while (p != mpVec50End) {
-    if ((void*)*p == event)
-      break;
-    ++p;
-  }
-  if (p != mpVec50End)
-    return;
-
-  if (event != 0)
-    CallV(event, 0x00);
-
-  if (mpVec50End < mpVec50Cap) {
-    uint32_t* slot = mpVec50End;
-    mpVec50End = slot + 1;
-    if (slot != 0)
-      *slot = (uint32_t)event;
-  } else {
-    VectorInsertU32(mpVec50End, (uint32_t*)&event);
-  }
-
-  if (event != 0)
-    CallV(event, 0x04);
+// Moves an invited vehicle to the active ones, once, and gives it this order and its group.
+// @ 0x00dcc350
+void vehicle_group_order::cVehicleGroupOrder::ActivateInvitation(cVehicle* vehicle)
+{
+    int invited = mInvitations.contains(vehicle);
+    if (invited) {
+        if (Find(mVehicles.begin(), mVehicles.end(), vehicle) == mVehicles.end()) {
+            mVehicles.push_back(vehicle);
+            vehicle->SetOrder(this);
+            vehicle->SetGroupId(mGroupId);
+        }
+    }
 }
 
 // A city and the reference-counted list of cities a civilization holds.
@@ -8976,7 +9019,7 @@ bool ConvertCityOrder_Tick(cVehicle_s00dc_d720* self, int, int, int, int, State*
                                     st->mPoliticalID = nt->GetOwnerID();
                                     ((DecalManager*)st->mOrder.mpObject)->Remove((RemoveArg*)self);
                                     ((DecalRemover*)ord)->Remove((RemoveArg*)((Removable*)((Removable*)self)));
-                                    ((BehaviorObj*)ord)->AddFeedback(self);
+                                    ((vehicle_group_order::cVehicleGroupOrder*)ord)->ActivateInvitation((vehicle_group_order::cVehicle*)self);
                                     st->mOrder = ord;
                                     ((cVehicle_s00dc_4d00*)self)->SetTarget((RefObj4*)static_cast<cSpatialObject_s00dc_d720*>(nt));
                                     self->SetAttackTarget(nt);
@@ -10150,7 +10193,7 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
     if (pOrder != 0
         && (pCityOrder = (cMilitaryAttackCityOrder*)pOrder->FindOrderByType(0x2e9ae69)) != 0) {
         ((DecalRemover*)pCityOrder)->Remove((RemoveArg*)((Removable*)pVehicle));
-        ((BehaviorObj*)pCityOrder)->AddFeedback(pVehicle);
+        ((vehicle_group_order::cVehicleGroupOrder*)pCityOrder)->ActivateInvitation((vehicle_group_order::cVehicle*)pVehicle);
         {
             cMilitaryAttackCityOrder* pOld = *ppOrder;
             if (pCityOrder != pOld) {
