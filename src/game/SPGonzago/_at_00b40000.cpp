@@ -3382,6 +3382,11 @@ __declspec(noinline) KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const
     return begin;
 }
 
+// A creature's name sits in its second base class: the cast is what keeps retail's pointer to the creature alive.
+struct NamedBody_b41ee0 { char mPad000[0x130]; };
+struct NameHolder_b41ee0 { uint32_t mName; };                     // +0x130
+struct NamedCreature_b41ee0 : NamedBody_b41ee0, NameHolder_b41ee0 {};
+
 // @ 0x00b41ee0
 uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 {
@@ -3435,7 +3440,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
         cCreatureBase* p = (self->GetMessageId() == 0x3a2511e) ? self : 0;
         if (p->mPtr134) {
             pContext = (cMessageContext*)((cPropertyRegistry*)SP::GonzagoPhysics())->GetMessageSource(0x18c88e4);
-            key = HashName(&p->mName130);
+            key = HashName(static_cast<NameHolder_b41ee0*>((NamedCreature_b41ee0*)p));
         } else {
             key = p->GetValue114();
             if (key == 0) {
