@@ -1644,6 +1644,7 @@ struct BullseyeRecord_00c7fab0 {
 struct BullseyeVector_00c7fab0 { float mTemperature, mAtmosphere; };
 // Retail gives both of these results a 16-byte place on the stack, of which it uses the first half.
 struct BullseyeResult_00c7fab0 : BullseyeVector_00c7fab0 { float mUnused[2]; };
+typedef void* (SimPlanet_c7f5b0::*TerraformForces_00c7fab0)(BullseyeVector_00c7fab0* force, BullseyeRecord_00c7fab0* record, const BullseyeVector_00c7fab0& position);
 
 // @ 0x00c7fab0
 // Rolls the planet's marble over the terraforming bullseye for dt milliseconds.
@@ -1657,7 +1658,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
   BullseyeResult_00c7fab0 force;
   {
     const BullseyeVector_00c7fab0 position = { record->mTemperature, record->mAtmosphere };
-    ((SimPlanet_c7f5b0*)this)->CalculateTerraformForces((ForceVector_c7f5b0*)&force, (PlanetRecord_c7f5b0*)record, (const ForceVector_c7f5b0&)position);
+    (((SimPlanet_c7f5b0*)this)->*(TerraformForces_00c7fab0)&SimPlanet_c7f5b0::CalculateTerraformForces)(&force, record, position);
   }
   mF1fd8 += force.mTemperature * inverseMass * t;
   mF1fd4 += force.mAtmosphere * inverseMass * t;
