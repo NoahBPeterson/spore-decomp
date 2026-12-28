@@ -8495,7 +8495,13 @@ public:
 	{ ((::hkArray_s010f_add0< ::hkClass*>*)this)->insertAt(index, *(const ::hkArray_s010f_add0< ::hkClass*>*)&other); }
 };
 
-class __declspec(align(16)) hkVector4_s010fbd10 { public: float x, y, z, w; };
+class __declspec(align(16)) hkVector4_s010fbd10
+{
+public:
+	float x, y, z, w;
+	float& operator()(int i) { return (&x)[i]; }
+	const float& operator()(int i) const { return (&x)[i]; }
+};
 
 class __declspec(align(16)) hkTransform_s010fbd10
 {
@@ -8522,7 +8528,7 @@ public:
 };
 namespace hkSweptTransformUtil
 {
-	__forceinline void lerp2(const hkSweptTransform& st, float t, hkTransform_s010fbd10& out) { ::hkSweptTransformUtil::lerp2((const ::hkSweptTransform&)st, t, (::hkTransform_s01209f50&)out); }   // 0x01209C50
+	__forceinline void lerp2(const hkSweptTransform& st, const float& t, hkTransform_s010fbd10& out) { ::hkSweptTransformUtil::lerp2((const ::hkSweptTransform&)st, t, (::hkTransform_s01209f50&)out); }   // 0x01209C50
 }
 
 class hkCollidable_s010fbd10;
@@ -8543,6 +8549,7 @@ public:
 	hkUint32 m_shapeKey;          // +0x04
 	const void* m_motion;            // +0x08
 	const hkCdBody_s010fbd10* m_parent;            // +0x0c
+	__forceinline void setShape(const void* shape, hkUint32 key) { m_shape = shape; m_shapeKey = key; }
 };
 typedef hkCdBody_s010fbd10 hkCdBody;
 class hkCollidable_s010fbd10 : public hkCdBody_s010fbd10
@@ -8615,7 +8622,7 @@ struct hkProcessCollisionInput_s010fbd10
 	hkCollisionQualityInfo* m_collisionQualityInfo;     // +0x28
 };
 typedef hkProcessCollisionInput_s010fbd10 hkProcessCollisionInput;
-struct hkAgent3ProcessInput
+struct hkAgent3Input_s010fbd10
 {
 	const hkCdBody* m_bodyA;          // +0x00
 	const hkCdBody* m_bodyB;          // +0x04
@@ -8623,11 +8630,16 @@ struct hkAgent3ProcessInput
 	void* m_contactMgr;     // +0x0c
 	hkTransform_s010fbd10 m_aTb;            // +0x10
 };
+struct hkAgent3ProcessInput : public hkAgent3Input_s010fbd10
+{
+	float m_distAtT1;                         // +0x50
+	hkVector4_s010fbd10 m_linearTimInfo;      // +0x60
+};
 
-typedef void (__cdecl* CreateAgentFn)(hkAgent3ProcessInput* in, hkAgentNnEntry* entry, void* agentData);
+typedef void (__cdecl* CreateAgentFn)(hkAgent3Input_s010fbd10* in, hkAgentNnEntry* entry, void* agentData);
 typedef void (__cdecl* DestroyAgentFn)(hkAgentNnEntry* entry, void* agentData, void* contactMgr);
 typedef void (__cdecl* Func08Fn)(hkAgentNnEntry* entry, void* agentData, hkContactMgr* mgr);
-typedef void (__cdecl* SepNormalFn)(const hkAgent3ProcessInput* in, void* agentData, hkVector4_s010fbd10* out);
+typedef void (__cdecl* SepNormalFn)(const hkAgent3Input_s010fbd10* in, void* agentData, hkVector4_s010fbd10* out);
 typedef void (__cdecl* ProcessFn)(const hkAgent3ProcessInput* in, hkAgentNnEntry* entry, void* agentData,
                                   hkVector4_s010fbd10* sepNormal, hkProcessCollisionOutput* out);
 
@@ -8649,25 +8661,52 @@ public:
 };
 typedef hkCollisionDispatcher_s010fbd10 hkCollisionDispatcher;
 
-static __forceinline void calcTimInfo(const hkMotionState* ma, const hkMotionState* mb, const hkStepInfo_s010fbd10& step,
+static __forceinline void hkSetSub4(hkVector4_s010fbd10& r, const hkVector4_s010fbd10& a, const hkVector4_s010fbd10& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void hkSetMul4(hkVector4_s010fbd10& r, float s, const hkVector4_s010fbd10& a) { r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; }
+static __forceinline void hkAddMul4(hkVector4_s010fbd10& r, float s, const hkVector4_s010fbd10& a) { r.x = r.x + s * a.x; r.y = r.y + s * a.y; r.z = r.z + s * a.z; r.w = r.w + s * a.w; }
+static __forceinline float hkDot4xyz1(const hkVector4_s010fbd10& a, const hkVector4_s010fbd10& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w; }
+
+// How far the two bodies approach each other in the step: the linear part in xyz, the angular part in w.
+static __forceinline void calcTimInfo(const hkMotionState& motionA, const hkMotionState& motionB, const hkStepInfo_s010fbd10& step,
                                       hkVector4_s010fbd10& out)
 {
+	const hkSweptTransform& a = motionA.m_sweptTransform;
+	const hkSweptTransform& b = motionB.m_sweptTransform;
 	const float dt = step.m_deltaTime;
-	hkVector4_s010fbd10 dA, dB;
-	dA.x = ma->m_sweptTransform.m_centerOfMass0.x - ma->m_sweptTransform.m_centerOfMass1.x;
-	dA.y = ma->m_sweptTransform.m_centerOfMass0.y - ma->m_sweptTransform.m_centerOfMass1.y;
-	dA.z = ma->m_sweptTransform.m_centerOfMass0.z - ma->m_sweptTransform.m_centerOfMass1.z;
-	dA.w = ma->m_sweptTransform.m_centerOfMass0.w - ma->m_sweptTransform.m_centerOfMass1.w;
-	dB.x = mb->m_sweptTransform.m_centerOfMass1.x - mb->m_sweptTransform.m_centerOfMass0.x;
-	dB.y = mb->m_sweptTransform.m_centerOfMass1.y - mb->m_sweptTransform.m_centerOfMass0.y;
-	dB.z = mb->m_sweptTransform.m_centerOfMass1.z - mb->m_sweptTransform.m_centerOfMass0.z;
-	dB.w = mb->m_sweptTransform.m_centerOfMass1.w - mb->m_sweptTransform.m_centerOfMass0.w;
-	const float fA = dt * ma->m_sweptTransform.m_centerOfMass1.w;
-	const float fB = dt * mb->m_sweptTransform.m_centerOfMass1.w;
-	out.x = dB.x * fB + dA.x * fA;
-	out.y = dB.y * fB + dA.y * fA;
-	out.z = dB.z * fB + dA.z * fA;
-	out.w = (mb->m_objectRadius * mb->m_deltaAngle.w) * fB + (ma->m_objectRadius * ma->m_deltaAngle.w) * fA;
+	hkVector4_s010fbd10 moveA;
+	hkSetSub4(moveA, a.m_centerOfMass0, a.m_centerOfMass1);
+	hkVector4_s010fbd10 moveB;
+	hkSetSub4(moveB, b.m_centerOfMass1, b.m_centerOfMass0);
+	const float partA = dt * a.m_centerOfMass1.w;
+	const float partB = dt * b.m_centerOfMass1.w;
+	hkSetMul4(out, partA, moveA);
+	hkAddMul4(out, partB, moveB);
+	out.w = motionB.m_objectRadius * motionB.m_deltaAngle.w * partB + motionA.m_objectRadius * motionA.m_deltaAngle.w * partA;
+}
+
+// The same for an agent that keeps a separating normal. The differences are written out here: that decides in
+// which order the compiler multiplies them.
+static __forceinline void calcTimInfoForSeparatingNormal(const hkMotionState& motionA, const hkMotionState& motionB,
+                                                         const hkStepInfo_s010fbd10& step, hkVector4_s010fbd10& out)
+{
+	const hkSweptTransform& a = motionA.m_sweptTransform;
+	const hkSweptTransform& b = motionB.m_sweptTransform;
+	const float dt = step.m_deltaTime;
+	hkVector4_s010fbd10 moveA;
+	moveA.x = a.m_centerOfMass0.x - a.m_centerOfMass1.x;
+	moveA.y = a.m_centerOfMass0.y - a.m_centerOfMass1.y;
+	moveA.z = a.m_centerOfMass0.z - a.m_centerOfMass1.z;
+	moveA(3) = a.m_centerOfMass0(3) - a.m_centerOfMass1(3);
+	hkVector4_s010fbd10 moveB;
+	moveB(0) = b.m_centerOfMass1(0) - b.m_centerOfMass0(0);
+	moveB(1) = b.m_centerOfMass1(1) - b.m_centerOfMass0(1);
+	moveB(2) = b.m_centerOfMass1(2) - b.m_centerOfMass0(2);
+	moveB(3) = b.m_centerOfMass1(3) - b.m_centerOfMass0(3);
+	const float partA = dt * a.m_centerOfMass1.w;
+	const float partB = dt * b.m_centerOfMass1.w;
+	hkSetMul4(out, partA, moveA);
+	hkAddMul4(out, partB, moveB);
+	out.w = motionB.m_objectRadius * motionB.m_deltaAngle.w * partB + motionA.m_objectRadius * motionA.m_deltaAngle.w * partA;
 }
 
 // @ 0x010fbd10
@@ -8742,7 +8781,7 @@ extern "C" hkAgentNnEntry* _hkAgentNnMachine_CreateAgent(hkAgentNnTrack* track, 
 	pa->m_other = collB;
 	pb->m_other = collA;
 
-	hkAgent3ProcessInput in;
+	hkAgent3Input_s010fbd10 in;
 	in.m_contactMgr = entry->m_contactMgr;
 	in.m_input = input;
 	in.m_bodyA = collA;
@@ -8856,115 +8895,96 @@ extern "C" void _hkAgentNnMachine_AppendTrack(hkAgentNnTrack* dst, hkAgentNnTrac
 extern "C" void hkAgentNnMachine_processAgent(hkAgentNnEntry* entry, hkProcessCollisionInput* input,
                                                hkProcessCollisionOutput* output)
 {
-	hkCollisionDispatcher* dispatcher = input->m_dispatcher;
-	hkAgent3ProcessInput in;
-	float distAtT1;
-	hkVector4_s010fbd10 linearTimInfo;
-
-	if (entry->m_streamCommand == 2)
+	switch (entry->m_streamCommand)
 	{
-		hkCollidable_s010fbd10* a = entry->m_collidable[0];
-		hkCollidable_s010fbd10* b = entry->m_collidable[1];
-		const hkMotionState* ma = (const hkMotionState*)a->m_motion;
-		const hkMotionState* mb = (const hkMotionState*)b->m_motion;
-		in.m_bodyA = a;
-		in.m_bodyB = b;
-		in.m_input = input;
+	case 2:   // agent without a separating normal
+	{
+		hkAgent3ProcessInput in;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
 		in.m_contactMgr = entry->m_contactMgr;
-		calcTimInfo(ma, mb, input->m_stepInfo, linearTimInfo);
-		in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-		dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x20, 0, output);
-		return;
+		in.m_input = input;
+		const hkMotionState& motionA = *(const hkMotionState*)in.m_bodyA->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)in.m_bodyB->m_motion;
+		calcTimInfo(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x20, 0, output);
+		break;
 	}
-
-	if (entry->m_streamCommand == 6)
+	case 4:   // agent with a separating normal, which may show that the bodies stay apart
 	{
-		entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, output);
-		return;
-	}
+		hkAgent3ProcessInput in;
+		const hkMotionState& motionA = *(const hkMotionState*)entry->m_collidable[0]->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)entry->m_collidable[1]->m_motion;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
+		in.m_contactMgr = entry->m_contactMgr;
+		in.m_input = input;
+		calcTimInfoForSeparatingNormal(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		void* agentData = (char*)entry + 0x30;
 
-	if (entry->m_streamCommand != 4)
-		return;
-
-	hkCollidable_s010fbd10* a = entry->m_collidable[0];
-	hkCollidable_s010fbd10* b = entry->m_collidable[1];
-	const hkMotionState* ma = (const hkMotionState*)a->m_motion;
-	const hkMotionState* mb = (const hkMotionState*)b->m_motion;
-	in.m_bodyA = a;
-	in.m_bodyB = b;
-	in.m_input = input;
-	in.m_contactMgr = entry->m_contactMgr;
-	calcTimInfo(ma, mb, input->m_stepInfo, linearTimInfo);
-
-	float dist = 0.0f;
-	bool invalidatedNormal = false;
-	if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
-	{
-		if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
+		bool useNormal = true;
+		float distance;
+		if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
+		{
+			if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
+			{
+				entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
+				hkVector4_s010fbd10& normal = entry->m_sepNormal;
+				normal.x = normal.y = normal.z = normal.w = 0.0f;
+				normal(3) = -HK_REAL_MAX;
+				distance = -HK_REAL_MAX;
+				useNormal = false;
+			}
+			else
+			{
+				::hkTimerCommand("TtrecalcT0");
+				{
+					struct
+					{
+						hkAgent3Input_s010fbd10 m_input;
+						hkCdBody m_bodyA, m_bodyB;
+						hkTransform_s010fbd10 m_transformA, m_transformB;
+					} atT0;
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyA->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformA);
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyB->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformB);
+					atT0.m_input.m_bodyA = &atT0.m_bodyA;
+					atT0.m_input.m_bodyB = &atT0.m_bodyB;
+					atT0.m_input.m_contactMgr = in.m_contactMgr;
+					atT0.m_input.m_input = in.m_input;
+					atT0.m_bodyA.setShape(in.m_bodyA->m_shape, in.m_bodyA->m_shapeKey);
+					atT0.m_bodyB.setShape(in.m_bodyB->m_shape, in.m_bodyB->m_shapeKey);
+					atT0.m_bodyB.m_parent = in.m_bodyB;
+					atT0.m_bodyA.m_parent = in.m_bodyA;
+					atT0.m_bodyA.m_motion = &atT0.m_transformA;
+					atT0.m_bodyB.m_motion = &atT0.m_transformB;
+					atT0.m_input.m_aTb.setMulInverseMul(atT0.m_transformA, atT0.m_transformB);
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&atT0.m_input, agentData, &entry->m_sepNormal);
+				}
+				::hkTimerCommand(hkMonitorTimerEndTag);
+			}
+		}
+		if (useNormal)
 		{
 			entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-			((hkUint32*)&entry->m_sepNormal)[0] = 0;
-			((hkUint32*)&entry->m_sepNormal)[1] = 0;
-			((hkUint32*)&entry->m_sepNormal)[2] = 0;
-			((hkUint32*)&entry->m_sepNormal)[3] = 0xff7fffee;
-			dist = -HK_REAL_MAX;
-			invalidatedNormal = true;
-		}
-		else
-		{
+			distance = entry->m_sepNormal.w - hkDot4xyz1(in.m_linearTimInfo, entry->m_sepNormal);
+			if (distance >= input->m_tolerance)
 			{
-				void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
-				if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_)
-				{
-					hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-					c_[0] = (hkUint32)(const char*)"TtrecalcT0"; c_[1] = (hkUint32)__rdtsc();
-					TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-				}
-			}
-			hkTransform_s010fbd10 xformA, xformB;
-			hkSweptTransformUtil::lerp2(ma->m_sweptTransform, input->m_stepInfo.m_startTime, xformA);
-			hkSweptTransformUtil::lerp2(mb->m_sweptTransform, input->m_stepInfo.m_startTime, xformB);
-			hkCdBody cdA, cdB;
-			cdA.m_shape = a->m_shape; cdA.m_shapeKey = a->m_shapeKey; cdA.m_motion = &xformA; cdA.m_parent = a;
-			cdB.m_shape = b->m_shape; cdB.m_shapeKey = b->m_shapeKey; cdB.m_motion = &xformB; cdB.m_parent = b;
-			hkAgent3ProcessInput in2;
-			in2.m_bodyA = &cdA;
-			in2.m_bodyB = &cdB;
-			in2.m_input = input;
-			in2.m_contactMgr = entry->m_contactMgr;
-			in2.m_aTb.setMulInverseMul(xformA, xformB);
-			dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&in2, (char*)entry + 0x30, &entry->m_sepNormal);
-			{
-				void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
-				if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_)
-				{
-					hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-					c_[0] = (hkUint32)hkMonitorTimerEndTag; c_[1] = (hkUint32)__rdtsc();
-					TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-				}
+				entry->m_sepNormal(3) = distance;
+				if (entry->m_numContactPoints)
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_func08(entry, agentData, entry->m_contactMgr);
+				return;
 			}
 		}
+		in.m_distAtT1 = distance;
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, agentData, &entry->m_sepNormal, output);
+		break;
 	}
-
-	if (!invalidatedNormal)
-	{
-		entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-		dist = entry->m_sepNormal.w
-		       - (((linearTimInfo.z * entry->m_sepNormal.z + linearTimInfo.y * entry->m_sepNormal.y)
-		           + linearTimInfo.x * entry->m_sepNormal.x) + linearTimInfo.w);
-		if (input->m_tolerance <= dist)
-		{
-			entry->m_sepNormal.w = dist;
-			if (entry->m_numContactPoints)
-				dispatcher->m_agent3Func[entry->m_agentType].m_func08(entry, (char*)entry + 0x30, entry->m_contactMgr);
-			return;
-		}
+	case 6:   // agent of the older kind
+		entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, output);
+		break;
 	}
-
-	distAtT1 = dist;
-	in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-	dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x30,
-	                                                         &entry->m_sepNormal, output);
 }
 
 } // namespace mig_s010fbd10
