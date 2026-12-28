@@ -282,6 +282,7 @@ template <class T> struct SPVector {
 
     SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    static void Free(T* p) { operator delete[](p); }
     void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
     void erase(T* first, T* last)
     {
@@ -298,47 +299,79 @@ template <class T> struct SPVector {
             erase(mpBegin + n, mpEnd);
     }
 };
-// Retail calls this one (0x006b6f80, matched in SPStringManager.cpp); its body is here because the compiler saw it: it
-// shows that the vector's address is not kept, so the caller need not read the members again after later calls.
-template <class T> __declspec(noinline) void SPVector<T>::insert(T* pos, uint32_t n, const T& value)
+// 0x006b6f80, the body of SPStringManager.cpp. It is here as well because the compiler saw it when it built
+// LocaleStringToLower: it shows that the vector's address is not kept, so the members need not be read again after later calls.
+namespace port_6f80 {
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template <class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template <class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template <class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
         if (n > 0) {
             const T temp = value;
-            const uint32_t tail = mpEnd - pos;
-            T* const end = mpEnd;
-            if (n < tail) {
-                memcpy(end, end - n, n * sizeof(T));
-                mpEnd += n;
-                memmove(pos + n, pos, (char*)(end - n) - (char*)pos);
-                for (T* p = pos; p != pos + n; ++p)
-                    *p = temp;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
             } else {
-                T* p = end;
-                for (uint32_t i = n - tail; i > 0; --i)
-                    *p++ = temp;
-                mpEnd += n - tail;
-                memcpy(mpEnd, pos, (char*)end - (char*)pos);
-                mpEnd += tail;
-                for (p = pos; p != end; ++p)
-                    *p = temp;
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
             }
         }
     } else {
-        const uint32_t size = mpEnd - mpBegin;
-        const uint32_t grown = size > 0 ? size * 2 : 1;
-        const uint32_t capacity = grown > size + n ? grown : size + n;
-        T* const data = capacity ? (T*)operator new[](capacity * sizeof(T), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        T* end = (T*)memcpy(data, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
-        for (uint32_t i = n; i > 0; --i)
-            *end++ = value;
-        end = (T*)memcpy(end, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
-        mpBegin = data;
-        mpEnd = end;
-        mpCapacity = data + capacity;
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[]((int)(nNewSize * sizeof(T)), "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            Vec::Free(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+}  // namespace port_6f80
+template <class T> __declspec(noinline) void SPVector<T>::insert(T* pos, uint32_t n, const T& value)
+{
+    port_6f80::InsertWords(this, pos, n, value);
 }
 }  // namespace SP
 static inline uint32_t CharStrlen(const wchar_t* text)

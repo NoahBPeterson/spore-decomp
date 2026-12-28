@@ -2079,7 +2079,6 @@ struct LightMemPool {
     bool  LazyInit(int, int, int, int, int, int);   // 0x009274d0
     void  Sub(int);                                 // 0x00926fd0
     void LinkSegment(EA::Allocator::SegNode* node);
-    uint32_t RoundToPage(uint32_t size) const { return (size + mAuxPtr - 1) & ~(mAuxPtr - 1); }
     void  Release(int param);                       // 0x009276c0
     static LightMemPool* Create(int, int, int, int, int, int);
 };
@@ -5715,69 +5714,89 @@ inline void LightMemPool::LinkSegment(EA::Allocator::SegNode* node)
     anchor->mpNext = node;
     node->mpNext->mpPrev = node;
 }
-static inline void PoolCloseSegment(EA::Allocator::FreeChunk* chunk)
+static __forceinline uint32_t AlignUp(uint32_t size, uint32_t alignment)
 {
-    const uint32_t size = ((chunk->head & 0x7ffffff8) - 9) & 0xfffffff8;
+    return (size + alignment - 1) & ~(alignment - 1);
+}
+// offset of the two closing headers at the end of a segment's first chunk, which has this head word
+static __forceinline uint32_t PoolFenceOffset(uint32_t head) { return ((head & 0x7ffffff8) - 9) & 0xfffffff8; }
+// The size alone is stored first and then overwritten: the compiler drops that store, but it keeps the size as a value of
+// its own, and retail's registers show that.
+static __forceinline void PoolInitHead(EA::Allocator::FreeChunk* chunk, uint32_t size, uint32_t flags)
+{
+    chunk->head = size;
+    size |= flags;
+    chunk->head = size;
+}
+static __forceinline void PoolSetSize(EA::Allocator::FreeChunk* chunk, uint32_t size)
+{
     chunk->head = (chunk->head & 0x80000007) | size;
-    *(uint32_t*)((char*)chunk + size) = size;
-    *(uint32_t*)((char*)chunk + size + 4) = 8;
-    *(uint32_t*)((char*)chunk + size + 8) = 8;
-    *(uint32_t*)((char*)chunk + size + 12) = 9;
 }
 // @ 0x00926c20
 uint32_t* LightMemPool::NewSegment(unsigned size, char flag)
 {
     using namespace EA::Allocator;
-    uint32_t commitSize = RoundToPage(size);
-    size = commitSize;
-    if (commitSize < mAlignReserve)
-        size = RoundToPage(mAlignReserve);
-    uint32_t reserveSize = (size + 0xffff) & 0xffff0000u;
-    uint32_t kind = 1;
+    uint32_t kind = 1;  // 1: nothing in front of the chunk to merge with; 2: mapped for this request alone
+    const uint32_t rounded = AlignUp(size, mAuxPtr);
+    uint32_t reserveSize = rounded;
+    if (rounded < mAlignReserve)
+        reserveSize = AlignUp(mAlignReserve, mAuxPtr);
+    const uint32_t wanted = reserveSize;
+    reserveSize = AlignUp(reserveSize, 0x10000);
+    uint32_t commitSize = 0;
     SegNode* node = 0;
-    void* reserved = VirtualAlloc(0, reserveSize, 0x2000, 4);
+    void* const reserved = VirtualAlloc(0, reserveSize, 0x2000, 4);
     if (reserved != 0) {
+        commitSize = rounded;
         if (commitSize < mMinAlloc)
-            commitSize = RoundToPage(mMinAlloc);
+            commitSize = AlignUp(mMinAlloc, mAuxPtr);
         if (commitSize > reserveSize || flag != 0)
             commitSize = reserveSize;
         node = (SegNode*)VirtualAlloc(reserved, commitSize, 0x1000, 4);
     }
     if (node == 0) {
-        reserveSize = commitSize = size;
+        commitSize = wanted;
         unsigned type = 0x3000;
         if (mLargeFlag != 0)
             type = 0x103000;
         node = (SegNode*)VirtualAlloc(0, commitSize, type, 4);
-        if (node != 0)
-            kind = 3;
-    }
-    if (node != 0) {
-        SegNode* anchor = (SegNode*)mSegSentinel;
-        node->mAlignedBase = ((uint32_t)node + 0x27) & 0xfffffff8u;
-        const bool mapped = (kind & 2) != 0;
-        node->mFlagC = mapped;
-        node->mSizeB = commitSize;
-        node->mSizeA = commitSize;
-        const bool shared = (SegNode*)mSegTail != anchor;
-        node->mFlagD = shared;
-        node->mFlagF = shared;
-        node->mFlagE = 1;
-        node->mUnk10 = 0;
-        node->mUnk14 = 0;
-        LinkSegment(node);
-        node->mSizeB = reserveSize;
-        if (mTopFlag == 0 && mSegTail != mSegHead) {
-            mTopFlag = 1;
-            mTopLimit = 0;
+        if (node != 0) {
+            kind |= 2;
+            reserveSize = commitSize;
         }
-        FreeChunk* chunk = (FreeChunk*)node->mAlignedBase;
-        chunk->prev_size = 0;
-        chunk->head = ((uint32_t)node - (uint32_t)chunk + commitSize) | kind;
-        PoolCloseSegment(chunk);
-        return (uint32_t*)chunk;
     }
-    return 0;
+    if (node == 0)
+        return 0;
+    SegNode* const anchor = (SegNode*)mSegSentinel;
+    node->mAlignedBase = ((uint32_t)node + 0x27) & 0xfffffff8u;
+    node->mFlagC = (kind & 2) != 0;
+    node->mSizeB = commitSize;
+    node->mSizeA = commitSize;
+    const bool shared = (SegNode*)mSegTail != anchor;
+    node->mFlagD = shared;
+    node->mFlagF = shared;
+    node->mFlagE = 1;
+    node->mUnk10 = 0;
+    node->mUnk14 = 0;
+    LinkSegment(node);
+    node->mSizeB = reserveSize;
+    if (mTopFlag == 0 && mSegTail != mSegHead) {
+        mTopFlag = 1;
+        mTopLimit = 0;
+    }
+    FreeChunk* const chunk = (FreeChunk*)node->mAlignedBase;
+    const uint32_t& head = chunk->head;  // read back through a reference, which keeps the word in a register of its own
+    PoolInitHead(chunk, (uint32_t)node + commitSize - (uint32_t)chunk, kind);
+    const uint32_t offset = PoolFenceOffset(head);
+    PoolSetSize(chunk, offset);
+    chunk->prev_size = 0;
+    FreeChunk* const fence = (FreeChunk*)((char*)chunk + offset);
+    fence->prev_size = offset;
+    fence->head = 8;
+    FreeChunk* const endFence = (FreeChunk*)((char*)chunk + offset + 8);
+    endFence->prev_size = 8;
+    endFence->head = 9;
+    return (uint32_t*)chunk;
 }
 
 struct PoolChunk_00926db0 {
