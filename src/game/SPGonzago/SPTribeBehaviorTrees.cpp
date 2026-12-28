@@ -17825,10 +17825,9 @@ struct cAttackParty {                    // what the attacking group shares
     float mShoutTime;                                        // +0x1c
     bool  mbAttacking;                                       // +0x20
 };
-struct cSounds {
-    int  Play(uint32_t id, cSPVector3 position);
-    void Move(int sound, cSPVector3 position);
-};
+struct cSounds;
+typedef int (__thiscall *PlaySoundFn)(cSounds*, uint32_t id, cSPVector3 position);
+typedef void (__thiscall *MoveSoundFn)(cSounds*, int sound, cSPVector3 position);
 struct cSoundsRef { cSounds* mp; cSounds* operator->() const { return mp; } };
 struct cModeStrategy { char pad000[0x1c8]; cSoundsRef mpSounds; };
 struct cGroup : ::EntryState {
@@ -18019,9 +18018,11 @@ bool TRIBE_ATTACK_BUILDINGS_Tick(nTribeAttack::cAttacker* creature, int, int, in
         if (locomotion->IsMoving() && (uint32_t)self == leader) {
             const cSPVector3& at = locomotion->GetPosition();
             if (group->mSound == 0)
-                group->mSound = ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds->Play(0xad1a17d, at);
+                group->mSound = ((PlaySoundFn)(int (__fastcall*)(SoundSlots*, int, void*, float, float, float))::FUN_00bc2240)(
+                    ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds.operator->(), 0xad1a17d, at);
             else
-                ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds->Move(group->mSound, at);
+                ((MoveSoundFn)(void (__fastcall*)(SoundSlots*, int, int, float, float, float))::FUN_00bc23d0)(
+                    ((cModeStrategy*)SP::TribeModeStrategy())->mpSounds.operator->(), group->mSound, at);
         }
     }
 

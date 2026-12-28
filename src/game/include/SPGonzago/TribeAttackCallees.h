@@ -8,6 +8,9 @@ struct TuningRange;
 namespace SP { float RandomInRange(const TuningRange& range); }                                     // 0x004df2d0
 extern TuningRange DAT_01581244;                                                                    // seconds between attacks
 extern float DAT_01582ea8;                                                                          // 3.0f
+struct SoundSlots;
+int __fastcall FUN_00bc2240(SoundSlots* self, int, void* name, float x, float y, float z);          // 0x00bc2240
+void __fastcall FUN_00bc23d0(SoundSlots* self, int, int slot, float x, float y, float z);           // 0x00bc23d0
 struct VObj;
 void* FUN_00da8260(VObj* object);                                                                   // 0x00da8260
 void* FUN_00cce8d0(VObj* object);                                                                   // 0x00cce8d0
