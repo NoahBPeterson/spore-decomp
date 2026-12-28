@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00881730  -  944-byte locale/format helper: only a stub; Earlier, fuller draft: match/slices/s00f392b0/s00f392b0.cpp (left behind by the migration); start from it.
-00881f30  -  937-byte EA::Locale::SetMoneyStringLocal: only a stub  Closer version, lifted by a tool (93% of its instructions): match/slices/s00881f30/s00881f30.cpp

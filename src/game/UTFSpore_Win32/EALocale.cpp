@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include <wchar.h>
 #include <stdlib.h>
+#include <new>
 
 using eastl::allocator;
 using eastl::basic_string;
@@ -174,7 +175,6 @@ extern "C" int      Locale_MakeLocaleAvailable(const LocView*, const LocView*) t
 extern int __cdecl FormatNumberHelper(double value, wchar_t* pBuffer, int bufferCapacity, const wchar_t* pFormatOverride,
                                        const wchar_t* pFormat); // 0x00881c50
 extern wchar_t* __cdecl FtoaEnglish16(double value, wchar_t* buffer, int size, int precision, bool sci); // 0x0092d9b0
-extern void __cdecl SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, int c, int d, int e, int f); // 0x00881f30
 
 template <int N>
 struct FixedWString {
@@ -2748,12 +2748,79 @@ void __cdecl FormatCurrencyAlt(double value, wchar_t* pBuffer, int bufferCapacit
     FormatNumberHelper(value, pBuffer, bufferCapacity, pFormatOverride, pFmt);
 }
 
-// @ 0x00881f30
-__declspec(noinline) void SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, int c, int d, int e, int f)
+namespace {
+// Whether all of the format string parses.
+__forceinline bool ParseWholeFormat(const wchar_t* format, EA::Locale::ParsedFormatField* fields, int* pCount)
 {
-    static volatile int sink;
-    sink = (a != 0) + (b != 0) + c + d + e + f;
+    wchar_t* tail;
+    return ::Locale_ParseFormat((wchar_t*)format, (FormatField*)fields, pCount, &tail) && !tail;
 }
+}  // namespace
+
+// @ 0x00881f30
+namespace EA { namespace Locale {
+// Writes a money string from the digits of its whole and fractional parts; returns its length, or -1.
+int SetMoneyStringLocal(const wchar_t* whole, const wchar_t* fraction, wchar_t* pBuffer, unsigned bufferCapacity,
+                        const wchar_t* pFormatOverride, const wchar_t* pCurrencySymbol)
+{
+    enum { kWhole = 1, kWholeGrouped = 2, kFraction = 3, kCurrencySymbol = 12, kDecimalSeparator = 13 };
+    enum { kFlagOptional = 1, kFlagHidden = 0x20 };
+    int length = -1;
+    if (pBuffer) {
+        const wchar_t* format = 0;
+        if (*whole != L'-') {
+            if (gCountryCurrencyFormat.mpBegin != gCountryCurrencyFormat.mpEnd)
+                format = gCountryCurrencyFormat.mpBegin;
+        } else {
+            if (gCountryNegativeCurrencyFormat.mpBegin != gCountryNegativeCurrencyFormat.mpEnd)
+                format = gCountryNegativeCurrencyFormat.mpBegin;
+        }
+        if (!format)
+            format = L"$***.**";
+
+        ParsedFormatField fields[8];
+        int count = 8;
+        if (ParseWholeFormat(format, fields, &count)) {
+            LocaleFormatter_UpdateFormatElements((FormatField*)fields, count, pFormatOverride);
+            const unsigned formatLength = wcslen(format);
+            LocScan_s00880170 scan;
+            scan.cur = (wchar_t*)format;
+            scan.len = formatLength;
+            int separator = -1;
+            bool hasFraction = true;
+            for (int i = 0; i < count; ++i) {
+                switch (fields[i].type) {
+                case kWhole:
+                case kWholeGrouped:
+                    ((LocBuf&)fields[i].text).Assign(whole);
+                    break;
+                case kFraction:
+                    ((LocBuf&)fields[i].text).Assign(fraction);
+                    if ((fields[i].flags & kFlagOptional) && !fraction) {
+                        fields[i].flags |= kFlagHidden;
+                        hasFraction = false;
+                    }
+                    break;
+                case kDecimalSeparator:
+                    separator = i;
+                    break;
+                case kCurrencySymbol:
+                    if (pCurrencySymbol) {
+                        // a temporary FixedString16, in a type that has the destructor
+                        eastl::fixed_string<wchar_t, 16, true> symbol;
+                        (FixedString16&)fields[i].text = *new ((void*)&symbol) FixedString16(pCurrencySymbol);
+                    }
+                    break;
+                }
+            }
+            if (separator > 0 && !hasFraction && (fields[separator].flags & kFlagOptional))
+                fields[separator].flags |= kFlagHidden;
+            length = MakeStringFromFormatElements_s008804d0(pBuffer, bufferCapacity, &scan, (LocElem_s00880170*)fields, count);
+        }
+    }
+    return length;
+}
+}}  // namespace EA::Locale
 
 static __forceinline void DestroyString(FixedString16& s)
 {

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00f940a0  984  completed reconstruction; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (286 valid, 3.0% cov) -- SP::cTerrainResourceManager::Init
 00f94820 886 /O2 /MD /Gy /TP /arch:SSE equiv UNSUPPORTED -- SP::cTerrainResourceManager::SavePlanetDefinitions (size 791 vs 1059); 0/400 valid (fault(read)=363, budget=31, pool-limit=6) flags: /O2 /MD /Gy /TP /arch:SSE

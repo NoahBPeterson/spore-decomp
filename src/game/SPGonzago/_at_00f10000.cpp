@@ -11931,55 +11931,65 @@ void GoalVec::destroyRange(Goal* first, Goal* last)
     } while (first < last);
 }
 
+struct IPropertyList_f1e020 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, EA::Variant*& value);   // +0x24
+};
+static __forceinline void ReadFloat_f1e020(IPropertyList_f1e020* list, uint32_t id, float& result)
+{
+    EA::Variant* value;
+    if (list->GetProperty(id, value) && *(const uint16_t*)((const char*)value + 0x12) == 13)
+        result = *value->GetFloat();
+}
+static __forceinline void ReadUint32_f1e020(IPropertyList_f1e020* list, uint32_t id, uint32_t& result)
+{
+    EA::Variant* value;
+    if (list->GetProperty(id, value) && *(const uint16_t*)((const char*)value + 0x12) == 10)
+        result = *value->GetUint32();
+}
+static __forceinline void AssignRange_f1e020(int* list, Elem16* first, Elem16* last)
+{
+    int category;        // eastl's iterator tag: an argument without a value
+    ((ElemVector*)list)->Assign(first, last, category);
+}
+
 // @ 0x00f1e020
 __declspec(noinline) void ReadConfig()
 {
-    void* t = (void *)(((TerrainMgr*)SP::GameModeManager())->GetTerrain());
-    if (t) {
-        void* prop;
-        PROP(0x6d95f3cc, 0xd, gT924)
-        PROP(0x75960042, 0xd, gT928)
-        PROP(0x557d26dd, 0xd, gT92c)
-        PROP(0x5d7d3333, 0xd, gT930)
-        PROP(0xf1088439, 0xd, gT934)
-        PROP(0xe90877c7, 0xd, gT938)
-        PROP(0xf5a523fa, 0xd, gT93c)
-        PROP(0x11fbb285, 0xd, gT940)
-        PROP(0x4c764f09, 0xd, gT944)
-        PROP(0x5830f113, 0xd, gT948)
-        if (GETPROP(t, 0xc4331ecc, &prop) && *(short*)((uint8_t*)prop + 0x12) == 0xa) {
-            gT94c = *((EA::Variant*)prop)->GetUint32();
-        }
-        if (GETPROP(t, 0x9944b6fb, &prop) && *(short*)((uint8_t*)prop + 0x12) == 0xa) {
-            gT950 = *((EA::Variant*)prop)->GetUint32();
-        }
-        if (GETPROP(t, 0x5356e603, &prop) && *(short*)((uint8_t*)prop + 0x12) == 0xa) {
-            gT954 = *((EA::Variant*)prop)->GetUint32();
-        }
+    IPropertyList_f1e020* const list = (IPropertyList_f1e020*)((TerrainMgr*)SP::GameModeManager())->GetTerrain();
+    if (list) {
+        ReadFloat_f1e020(list, 0x6d95f3cc, gT924);
+        ReadFloat_f1e020(list, 0x75960042, gT928);
+        ReadFloat_f1e020(list, 0x557d26dd, gT92c);
+        ReadFloat_f1e020(list, 0x5d7d3333, gT930);
+        ReadFloat_f1e020(list, 0xf1088439, gT934);
+        ReadFloat_f1e020(list, 0xe90877c7, gT938);
+        ReadFloat_f1e020(list, 0xf5a523fa, gT93c);
+        ReadFloat_f1e020(list, 0x11fbb285, gT940);
+        ReadFloat_f1e020(list, 0x4c764f09, gT944);
+        ReadFloat_f1e020(list, 0x5830f113, gT948);
+        ReadUint32_f1e020(list, 0xc4331ecc, gT94c);
+        ReadUint32_f1e020(list, 0x9944b6fb, gT950);
+        ReadUint32_f1e020(list, 0x5356e603, gT954);
 
-        unsigned n = 0;
-        void* data = 0;
-        FUN_006a0b50(t, 0x10f28fd, (int*)&n, &data);
-        StringVec__resize(&gT82bc, n);
-        FUN_00f1dcc0(&gT82bc, data, (char*)data + (n << 4));
+        int count = 0;
+        Elem16* keys = 0;
+        FUN_006a0b50(list, 0x10f28fd, &count, (void**)&keys);
+        StringVec__resize(&gT82bc, count);
+        AssignRange_f1e020((int*)&gT82bc, keys, keys + count);
+        FUN_006a0b50(list, 0x3ddba715, &count, (void**)&keys);
+        StringVec__resize(&g_016c82d0, count);
+        AssignRange_f1e020((int*)&g_016c82d0, keys, keys + count);
+        FUN_006a0b50(list, 0xb7afd508, &count, (void**)&keys);
+        StringVec__resize(&g_016c82e4, count);
+        AssignRange_f1e020((int*)&g_016c82e4, keys, keys + count);
+        FUN_006a0b50(list, 0x5a651c41, &count, (void**)&keys);
+        StringVec__resize(&g_016c82f8, count);
+        AssignRange_f1e020((int*)&g_016c82f8, keys, keys + count);
 
-        n = 0; data = 0;
-        FUN_006a0b50(t, 0x3ddba715, (int*)&n, &data);
-        StringVec__resize(&g_016c82d0, n);
-        FUN_00f1dcc0(&g_016c82d0, data, (char*)data + (n << 4));
-
-        n = 0; data = 0;
-        FUN_006a0b50(t, 0xb7afd508, (int*)&n, &data);
-        StringVec__resize(&g_016c82e4, n);
-        FUN_00f1dcc0(&g_016c82e4, data, (char*)data + (n << 4));
-
-        n = 0; data = 0;
-        FUN_006a0b50(t, 0x5a651c41, (int*)&n, &data);
-        StringVec__resize(&g_016c82f8, n);
-        FUN_00f1dcc0(&g_016c82f8, data, (char*)data + (n << 4));
-
-        PROP(0x92c289d3, 0xd, gT958)
-        PROP(0x8ea88cc3, 0xd, gT95c)
+        ReadFloat_f1e020(list, 0x92c289d3, gT958);
+        ReadFloat_f1e020(list, 0x8ea88cc3, gT95c);
     }
 }
 

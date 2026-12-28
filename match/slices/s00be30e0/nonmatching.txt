@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00be3ad0  653  cAgentAction::UpdateRepair: same outer cadence gates (0x00be2440 reset, the 0x230/0x250 timers, the 100/20 counter clamps), but the per-agent repair walk, the damage-state queries and the 0x00bfd1a0 PartialRepair call sequence are placeholder code, so the body is much smaller than retail (size 706 vs 774). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv FAIL (5 of 5 valid inputs mismatched, ours faults on an unresolved call)

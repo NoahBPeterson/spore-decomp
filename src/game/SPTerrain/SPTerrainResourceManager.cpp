@@ -94,7 +94,7 @@ typedef void  (__thiscall *VCallV2)(void*, void*);
 
 extern EA::Random::RandomLinearCongruential sRandom;
 struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
-    void DoInsertValue(Key* position, const Key& value);   // 0x004e3e10
+    __declspec(noalias) void DoInsertValue(Key* position, const Key& value);   // 0x004e3e10
 };
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
@@ -347,6 +347,7 @@ bool cTerrainResourceManager::GetPlanet(void* out, bool a3, int a4, int a5, floa
     return false;
 }
 
+struct D_004548d0 { void FUN_004548d0(int n); };   // 0x004548d0, resizes a vector of 12-byte elements
 struct IRefCounted;
 template <class T> struct AutoRefCountI { AutoRefCountI& operator=(T* p); };   // 0x004535d0
 // a vector of property list ids that frees its buffer
@@ -363,6 +364,18 @@ struct PropertyListIDs : SpVector<unsigned int> {
 };
 // the planet script keys of one list of cTerrainResourceManager::mVec
 struct PlanetKeyVector : SpVector<Key> {
+    void resize(unsigned int n) { ((D_004548d0*)this)->FUN_004548d0(n); }
+    void push_back(const Key& value)
+    {
+        if (mpEnd < mpCapacity)
+        {
+            Key* const entry = mpEnd++;
+            if (entry)
+                *entry = value;
+        }
+        else
+            ((KeyVector*)this)->DoInsertValue(mpEnd, value);
+    }
     bool empty() const { return mpBegin == mpEnd; }
     unsigned int size() const { return static_cast<unsigned int>(mpEnd - mpBegin); }
     const Key& operator[](unsigned int i) const { return mpBegin[i]; }
@@ -822,99 +835,76 @@ void cTerrainResourceManager::ApplyScriptSets(unsigned int scriptId, cPropertyLi
     }
 }
 
+// Writes one number to a stream.
+static __forceinline void WriteNumber(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+
 // @ 0x00f940a0
+// Collects the keys of the planet scripts, sorted by how far the planets are terraformed. The lists are kept in a record of
+// the save area; without one (or with an old one) they are made from the property lists and written there.
 extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrainResourceManager* self, int)
 {
-    if (self->mInitialized)
-        return 1;
-    self->mInitialized = true;
-    self->mLoaded = true;
+    if (!self->mInitialized) {
+        self->mInitialized = true;
+        self->mLoaded = true;
 
-    void* sa = SP_GetSaveArea(0x11ac19c);
-    unsigned char fromSave = 1;
-    Key keyBlk(0x5528db9, 0x5528d58, 0x40a00200);
-    unsigned int record = 0;
-    if ((unsigned char)((VCallI4)(*(void***)sa)[0x34 / 4])(sa, (int)&keyBlk, (int)&record, 1, 6)) {
-        EA::IO::IStream* stream = (EA::IO::IStream*)((VCallP0)(*(void***)self)[0x18 / 4])(self);
-        uint32_t version = 0;
-        EA::IO::ReadInt32(stream, (int32_t*)&version, 1, 0);
-        if (((int)version < 0) && ((version & 0x7fffffff) == 2)) {
-            fromSave = 0;
-            for (int i = 0; i < 4; ++i) {
-                uint32_t cnt = 0;
-                EA::IO::ReadInt32(stream, (int32_t*)&cnt, 1, 0);
-                Vec12_SetSize(&self->mVec[i], (int)cnt);
-                EA::IO::ReadInt32(stream, (int32_t*)self->mVec[i].mpBegin, (int)((cnt * 0xc) >> 2), 0);
+        EA::ResourceMan::Database* const saveArea = (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac19c);
+        bool makeLists = true;
+        const Key key(0x5528db9, 0x5528d58, 0x40a00200);
+        EA::AutoRefCount<EA::ResourceMan::Record> record;
+        if (saveArea->OpenRecord(key, record.AsPPTypeParam(), 1, 6, 1, 0)) {
+            EA::IO::IStream* const stream = record->GetStream();
+            uint32_t version;
+            EA::IO::ReadInt32(stream, (int32_t*)&version, 1, 0);
+            if ((version & 0x80000000) && (version & 0x7fffffff) == 2) {
+                makeLists = false;
+                for (int i = 0; i < 4; ++i) {
+                    PlanetKeyVector& keys = ((PlanetKeyVector*)self->mVec)[i];
+                    uint32_t count;
+                    EA::IO::ReadInt32(stream, (int32_t*)&count, 1, 0);
+                    keys.resize(count);
+                    EA::IO::ReadInt32(stream, (int32_t*)keys.mpBegin, count * sizeof(Key) / 4, 0);
+                }
+            }
+            record->RecordClose();
+        }
+
+        if (makeLists) {
+            SP::cIPropertyManager* const properties = SP::PropertyManager();
+            EA::AutoRefCount<cPropertyList> list;
+            PropertyListIDs ids;
+            for (int kind = 0xa3; kind <= 0xab; ++kind) {
+                const unsigned int group = (0x418400 | (kind & 0xff)) << 8;
+                properties->GetPropertyListIDs(group, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+                const int count = ids.size();
+                for (int i = 0; i < count; ++i) {
+                    if (!properties->GetPropertyList(ids[i], group, list.AsPPTypeParam()) || list->HasProperty(0x6369b24))
+                        continue;
+                    const EA::Variant* value;
+                    if (list && list->GetProperty(0xd2f669ec, &value) && value->mTypeId == EA::Variant::kTypeUint32) {
+                        if (*((value->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) ? (const unsigned int*)value->mPointer.mpData : &value->mUint32) < 1)
+                            continue;
+                    }
+                    cSPVector3 climate;
+                    if (SP::GetPropertyAsVector3(list, 0x3a23f98, &climate)) {
+                        const int zone = TerraDistClass(climate.y, climate.z);
+                        ((PlanetKeyVector*)self->mVec)[zone].push_back(Key(ids[i], 0, group));
+                    }
+                }
+            }
+
+            if (saveArea->OpenRecord(key, record.AsPPTypeParam(), 2, 6, 1, 0)) {
+                EA::IO::IStream* const stream = record->GetStream();
+                WriteNumber(stream, 0x80000002);
+                for (int i = 0; i < 4; ++i) {
+                    const PlanetKeyVector& keys = PlanetKeys(self, i);
+                    WriteNumber(stream, keys.size());
+                    EA::IO::WriteUint32(stream, (const uint32_t*)PlanetKeys(self, i).mpBegin, PlanetKeys(self, i).size() * sizeof(Key) / 4, 0);
+                }
+                record->RecordClose();
             }
         }
         ((VCallI0)(*(void***)self)[0x24 / 4])(self);
     }
-
-    if (fromSave) {
-        void* pm = SP::PropertyManager();
-        cPropertyList* slot = 0;
-        unsigned int idVec[3] = { 0, 0, 0 };
-        for (unsigned int k = 0xa3; (int)k <= 0xab; ++k) {
-            int group = (int)(((k & 0xff) | 0x418400) << 8);
-            ((VCallI2)(*(void***)pm)[0x48 / 4])(pm, group, (int)idVec);
-            int count = (int)(idVec[1] - idVec[0]) >> 2;
-            for (int idx = 0; idx < count; ++idx) {
-                if (slot) {
-                    cPropertyList* tmp = slot;
-                    slot = 0;
-                    tmp->Release();
-                }
-                unsigned int instId = *(unsigned int*)(idVec[0] + idx * 4);
-                unsigned char ok = (unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(pm, (int)instId, group, (int)&slot);
-                if (ok && !slot->HasProperty(0x6369b24)) {
-                    const EA::Variant* pv = 0;
-                    if (slot && slot->GetProperty(0xd2f669ec, &pv) && pv->mTypeId == EA::Variant::kTypeUint32) {
-                        const unsigned int* q = (pv->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
-                                                    ? (const unsigned int*)pv->mPointer.mpData
-                                                    : &pv->mUint32;
-                        if (*q == 0)
-                            continue;
-                    }
-                    cSPVector3 v3;
-                    if (SP::GetPropertyAsVector3(slot, 0x3a23f98, &v3)) {
-                        int dist = TerraDistClass(v3.y, v3.z);
-                        Key nk(instId, 0, (unsigned int)group);
-                        SpVector<Vector3>* bucket = &self->mVec[dist];
-                        Key* end = (Key*)bucket->mpEnd;
-                        if (end < (Key*)bucket->mpCapacity) {
-                            *end = nk;
-                            bucket->mpEnd = (Vector3*)(end + 1);
-                        } else {
-                            reinterpret_cast<KeyVector*>(bucket)->DoInsertValue(end, nk);
-                        }
-                    }
-                }
-            }
-        }
-        if (slot)
-            slot->Release();
-    }
-
-    {
-        SP_GetSaveArea(0x31389b5);
-        int wv[3] = { 0, 0, 0 };
-        int res = ((VCallI5)(*(void***)self)[0x34 / 4])(self, (int)wv, (int)&wv[1], 2, 6, 1);
-        if ((unsigned char)res) {
-            EA::IO::IStream* stream = (EA::IO::IStream*)((VCallP0)(*(void***)(void*)wv[1])[0x18 / 4])((void*)wv[1]);
-            uint32_t marker = 0x80000002;
-            EA::IO::WriteUint32(stream, &marker, 1, 0);
-            for (int i = 0; i < 4; ++i) {
-                uint32_t cnt = (uint32_t)((char*)self->mVec[i].mpEnd - (char*)self->mVec[i].mpBegin) / 0xc;
-                EA::IO::WriteUint32(stream, &cnt, 1, 0);
-                EA::IO::WriteUint32(stream, (const uint32_t*)self->mVec[i].mpBegin, (int)((cnt * 0xc) >> 2), 0);
-            }
-            ((VCallI0)(*(void***)(void*)wv[1])[0x24 / 4])((void*)wv[1]);
-        }
-        if (wv[0] && *(unsigned int*)(wv[0] - 4))
-            operator delete[]((void*)wv[0]);
-    }
-
-    ((VCallI0)(*(void***)self)[0x24 / 4])(self);
     return 1;
 }
 

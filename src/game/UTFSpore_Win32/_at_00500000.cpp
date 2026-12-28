@@ -2843,25 +2843,20 @@ int Table::Insert(int idx, uint32_t* key, int slot)
     return slot;
 }
 
+namespace RangeMath {
+template <class T> inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+struct Point { float x, y; const float& operator[](int i) const { return (&x)[i]; } };
+}
+
+// Grows the range to take in the point `p`.
 // @ 0x00509da0
 void Range::Expand(float* p)
 {
-    float* lo = &lo0;
-    if (*p <= *lo && *lo != *p) lo = p;
-    lo0 = *lo;
-
-    float* hi = &hi0;
-    if (*hi <= *p && *p != *hi) hi = p;
-    hi0 = *hi;
-
-    float* lo2 = &lo1;
-    if (p[1] <= *lo2 && *lo2 != p[1]) lo2 = p + 1;
-    lo1 = *lo2;
-
-    float* hi2 = &hi1;
-    float v = p[1];
-    if (*hi2 <= v && v != *hi2) hi2 = p + 1;
-    hi1 = *hi2;
+    lo0 = RangeMath::Smaller(lo0, (*(const RangeMath::Point*)p)[0]);
+    hi0 = RangeMath::Larger(hi0, (*(const RangeMath::Point*)p)[0]);
+    lo1 = RangeMath::Smaller(lo1, (*(const RangeMath::Point*)p)[1]);
+    hi1 = RangeMath::Larger(hi1, (*(const RangeMath::Point*)p)[1]);
 }
 
 // @ 0x00509ec0
@@ -2923,28 +2918,14 @@ extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, floa
     if (span > *(float*)(self + 0x5c)) *(float*)(self + 0x5c) = span;
 }
 
-extern "C" void __fastcall Query_s0050bd90(void*, float);          // 0x004fe070
-extern "C" void __fastcall RayWalk_s0050bd90(void*);               // 0x004f7c00
-extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);   // 0x0050c490
-extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);   // 0x0050c5a0
 
-// @ 0x0050bd90
-extern "C" void __fastcall TriangleQuery_s0050bd90(char* self, char* out)
-{
-    ((VectorU32*)*(void**)(self + 0x58))->empty();
-    if (*(unsigned int*)(self + 0x164))
-        Query_s0050bd90(*(void**)(self + 0x164), 3.402823466e+38f);
-    else
-        RayWalk_s0050bd90(self);
-    InterpA_s0050bd90(self, out, 0);
-    InterpB_s0050bd90(self, out, 0);
-}
 
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
 struct BVHNode;
 struct Vector3_s00503c50;
 struct MeshBVH {
+    void SearchRay(const BVHNode* node, const Vector3_s00503c50* origin, const Vector3_s00503c50* direction, char twoSided);   // 0x004fe070
     void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point);   // 0x004fde90
     float* BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2);   // 0x0050c230
     float* InterpA(float* out, int tri, float u, float v);   // 0x0050c490
@@ -2959,50 +2940,127 @@ struct BoundsVec3;
 struct BoundsBox { void Extend(const BoundsVec3& p); };   // 0x0041bd50
 
 
-struct MeshPoint3 { float x, y, z; };
-struct MeshIndices { const unsigned int* mpBegin; const unsigned int* mpEnd; };   // MeshBVH +0x58, three per triangle
-extern const float kNearestUVStart[2];   // 0x015dcfe8
+#include "UTFSpore_Win32/MeshRaycast.h"
+bool IntersectRayTriangles(const float* positions, int stride, const unsigned int* indices, unsigned int count, const rw::math::fpu::Vector3Template<float, 0>& origin,
+                           const rw::math::fpu::Vector3Template<float, 0>& direction, bool twoSided, bool, unsigned int* pTriangle, float* pDistance,
+                           rw::math::fpu::Vector2Template<float, 0>* pCoordinates, rw::math::fpu::Vector3Template<float, 0>* pPosition);   // 0x004f7c00
+namespace TriangleQuery {
+typedef rw::math::fpu::Vector3Template<float, 0> VectorArgument;
+struct Offset { float x, y, z; };
+struct Coordinates {
+    float x, y;
+    Coordinates() {}
+    Coordinates(const Coordinates& o) { x = o.x; y = o.y; }
+};
+struct Hit {
+    uint32_t mTriangle;
+    Coordinates mCoordinates;
+    Hit(uint32_t triangle, const float (&coordinates)[2]) { mTriangle = triangle; mCoordinates.x = coordinates[0]; mCoordinates.y = coordinates[1]; }
+};
+template <class T> struct Array {
+    T* mpBegin;
+    T* mpEnd;
+    int mRest[3];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+struct Tree {
+    const BVHNode* mpRoot;
+    char mPad04[0x44 - 4];
+    float mDistance;               // +0x44
+    uint32_t mIndex;               // +0x48
+    Coordinates mCoordinates;      // +0x4c
+    bool Cast(const Vector3_s00503c50* pOrigin, const Vector3_s00503c50* pDirection, bool twoSided, float* pDistance, uint32_t* pTriangle, Coordinates* pCoordinates)
+    {
+        mDistance = 3.402823466e+38F;
+        ((MeshBVH*)this)->SearchRay(mpRoot, pOrigin, pDirection, twoSided);
+        if (mDistance < 3.402823466e+38F) {
+            if (pDistance)
+                *pDistance = mDistance;
+            if (pTriangle)
+                *pTriangle = mIndex / 3;
+            if (pCoordinates)
+                *pCoordinates = mCoordinates;
+            return true;
+        }
+        return false;
+    }
+};
+struct Mesh {
+    char mPad00[8];
+    Array<Offset> mPositions;      // +0x08
+    char mPad1c[0x58 - 0x1c];
+    Array<uint32_t> mIndices;      // +0x58
+    char mPad6c[0x164 - 0x6c];
+    Tree* mpTree;                  // +0x164
+};
+typedef Offset (MeshBVH::*AtHit)(Hit);
+extern "C" const float gNoCoordinates[2];                                        // 0x015dcfe8
+}
+
+// @ 0x0050bd90
+bool MeshRaycast::Cast(const void* pOrigin, const void* pDirection, bool twoSided, unsigned int* pTriangle, float* pDistance, void* pCoordinates, void* pPosition, void* pNormal)
+{
+    using namespace TriangleQuery;
+    if (((VectorU32*)&((Mesh*)this)->mIndices)->empty())
+        return false;
+    Hit point(0xffffffff, gNoCoordinates);
+    bool result;
+    if (((Mesh*)this)->mpTree)
+        result = ((Mesh*)this)->mpTree->Cast((const Vector3_s00503c50*)pOrigin, (const Vector3_s00503c50*)pDirection, twoSided, pDistance, &point.mTriangle, &point.mCoordinates);
+    else {
+        uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
+        result = IntersectRayTriangles((const float*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles, *(const VectorArgument*)pOrigin,
+                                       *(const VectorArgument*)pDirection, twoSided, false, &point.mTriangle, pDistance,
+                                       (rw::math::fpu::Vector2Template<float, 0>*)&point.mCoordinates, 0);
+    }
+    if (result) {
+        if (pTriangle)
+            *pTriangle = point.mTriangle;
+        if (pCoordinates)
+            *(Coordinates*)pCoordinates = point.mCoordinates;
+        if (pPosition)
+            *(Offset*)pPosition = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpA))(point);
+        if (pNormal)
+            *(Offset*)pNormal = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpB))(point);
+        return true;
+    }
+    return false;
+}
+
 void FindClosestTriangle(const char* pVertices, int stride, const unsigned int* pIndices, unsigned int numTriangles,
                          const rw::math::fpu::Vector3Template<float, 0>& point, float* pDistance, unsigned int* pTriangle,
                          rw::math::fpu::Vector2Template<float, 0>* pUV, rw::math::fpu::Vector3Template<float, 0>* pNearest);   // 0x004f7e70
 
 float sqrtf_s0050bff0(float x);   // 0x011e0738, the C library's square root
 
-// Finds the mesh's point nearest to pPoint, with the search tree (+0x164) if there is one, else by trying every triangle.
+// Finds the mesh's point nearest to pPoint, with the search tree if there is one, else by trying every triangle.
 // Each result is optional.
 // @ 0x0050bff0
 void MeshBVH::FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal)
 {
-    char* const self = (char*)this;
-    int triangle = -1;
-    float uv[2] = { kNearestUVStart[0], kNearestUVStart[1] };
-    if (*(MeshBVH**)(self + 0x164)) {
+    using namespace TriangleQuery;
+    Hit point(0xffffffff, gNoCoordinates);
+    if (((Mesh*)this)->mpTree) {
         float nearest[3];
         float distanceSquared;
-        (*(MeshBVH**)(self + 0x164))->BBoxInterp(nearest, (int)pPoint, &distanceSquared, (uint32_t*)&triangle, (int*)uv);
+        ((MeshBVH*)((Mesh*)this)->mpTree)->BBoxInterp(nearest, (int)pPoint, &distanceSquared, &point.mTriangle, (int*)&point.mCoordinates);
         if (pDistance)
             *pDistance = sqrtf_s0050bff0(distanceSquared);
     } else {
-        const MeshIndices& indices = *(const MeshIndices*)(self + 0x58);
-        const unsigned int numTriangles = (unsigned int)(indices.mpEnd - indices.mpBegin) / 3;
-        FindClosestTriangle(*(const char**)(self + 8), 12, &(*(const MeshIndices*)(self + 0x58)).mpBegin[0], numTriangles,
-                            *(const rw::math::fpu::Vector3Template<float, 0>*)pPoint, pDistance, (unsigned int*)&triangle,
-                            (rw::math::fpu::Vector2Template<float, 0>*)uv, 0);
+        uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
+        FindClosestTriangle((const char*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles,
+                            *(const VectorArgument*)pPoint, pDistance, &point.mTriangle,
+                            (rw::math::fpu::Vector2Template<float, 0>*)&point.mCoordinates, 0);
     }
     if (pTriangle)
-        *pTriangle = triangle;
-    if (pUV) {
-        pUV[0] = uv[0];
-        pUV[1] = uv[1];
-    }
-    if (pPosition) {
-        MeshPoint3 position;
-        *(MeshPoint3*)pPosition = *(MeshPoint3*)InterpA(&position.x, triangle, uv[0], uv[1]);
-    }
-    if (pNormal) {
-        MeshPoint3 normal;
-        *(MeshPoint3*)pNormal = *(MeshPoint3*)InterpB(&normal.x, triangle, uv[0], uv[1]);
-    }
+        *pTriangle = point.mTriangle;
+    if (pUV)
+        *(Coordinates*)pUV = point.mCoordinates;
+    if (pPosition)
+        *(Offset*)pPosition = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpA))(point);
+    if (pNormal)
+        *(Offset*)pNormal = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpB))(point);
 }
 
 // @ 0x0050c230
@@ -4192,27 +4250,48 @@ struct HashTable {
     uint32_t FindSlot(uint32_t a, uint32_t b);
 };
 
+struct HashKey { uint32_t mInstance, mType; };
+inline bool SameWord(uint32_t a, uint32_t b) { return a == b; }
+struct HashSlot : HashEntry {
+    bool IsFree() const { return ((const uint8_t*)&mInstance)[3] == 0xff; }
+    bool Is(uint32_t instance, uint32_t type) const { return SameWord(mInstance, instance) && SameWord(mType, type); }
+};
+struct HashSlots {
+    HashSlot* mpBegin;
+    HashSlot& operator[](uint32_t i) { return mpBegin[i]; }
+};
+inline uint32_t HashOf(const HashKey& key, uint8_t group)
+{
+    uint32_t id;                   // never used, but it has its place in the frame
+    uint32_t typeID = key.mType;
+    uint32_t instance = key.mInstance;
+    uint32_t h = HashWord(instance);
+    return (h * 0x1000193) ^ group ^ typeID;
+}
+
+// The slot that holds the key (a, b), or the free one where it would go; -1 when the table is full.
 // @ 0x0050e850
 uint32_t HashTable::FindSlot(uint32_t a, uint32_t b)
 {
-    uint32_t h = HashWord(a) * 0x1000193u ^ b;
-    uint32_t n = h & 0x7fff;
-    if (((uint8_t*)&mp[n])[3] != 0xff) {
-        if (!(mp[n].mInstance == a && mp[n].mType == b)) {
-            const uint32_t step = (h >> 16 & 0x7fff) | 1;
-            uint32_t count = 1;
-            do {
-                n = (n + step) & 0x7fff;
-                ++count;
-                if (mp[n].mInstance == a && mp[n].mType == b)
-                    return n;
-                if (((uint8_t*)&mp[n])[3] == 0xff)
-                    return n;
-            } while (count < 0x8001);
-            n = 0xffffffff;
-        }
+    const uint32_t h = HashOf((const HashKey&)a, 0);
+    uint32_t slot = h & 0x7fff;
+    if ((*(HashSlots*)this)[slot].IsFree())
+        return slot;
+    if ((*(HashSlots*)this)[slot].Is(a, b))
+        return slot;
+    const uint32_t step = ((h >> 16) | (h << 16) | 1) & 0x7fff;
+    uint32_t probes = 1;
+    while (true) {
+        slot = (slot + step) & 0x7fff;
+        ++probes;
+        if ((*(HashSlots*)this)[slot].Is(a, b))
+            return slot;
+        if ((*(HashSlots*)this)[slot].IsFree())
+            return slot;
+        if (probes > 0x8000)
+            break;
     }
-    return n;
+    return 0xffffffff;
 }
 
 // ---- byte-exact lifted functions from match/slices (round-4 batch 2) ----
