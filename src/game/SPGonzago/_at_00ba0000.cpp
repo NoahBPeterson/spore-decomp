@@ -3609,35 +3609,83 @@ void __thiscall W::Run_00ba37a0()
   *(void**)s = (void*)g_13eb394;
 }
 
-// @ 0x00ba3860
-void __stdcall FUN_00ba3860(void* self)
-{
-    if (self == 0) return;
-    void* ctx = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)self + 0xc))(self, 0xd0036e08);
-    if (ctx == 0) return;
-    void* planet = GameViewManager();
-    void* out[9];
-    void** vec = out;                       // local vector {begin, end, cap}
-    vec[0] = (void*)&out[4];                // begin = inline buffer
-    vec[1] = (void*)&out[4];                // end   = inline buffer (empty)
-    vec[2] = (void*)&out[8];                // cap   = inline buffer end
-    int n = (*(int(__thiscall**)(void*, int, int, void**, int, void*, void*))
-             ((char*)*(void**)((char*)ctx + 0xc0) + 0x2c))((char*)ctx + 0xc0, 0x41f00000,
-                                                           (int)out, vec + 0, 0,
-                                                           (void*)0xd9a9c0, ctx);
-    if (!(*(char(__thiscall**)(void*, int))((char*)*(void**)planet + 0x48))(planet, n)) return;
-    int count = (int)((char*)vec[1] - (char*)vec[0]) >> 2;
-    if (count <= 0) return;
-    for (int i = 0; i < count; ++i) {
-        void* e = ((void**)vec[0])[i];
-        if (e == 0) continue;
-        void* o = (*(void*(__thiscall**)(void*, uint))((char*)*(void**)e + 0xb8))(e, 0xd0036e08);
-        if (o == 0) continue;
-        if (*(int*)((char*)o + 0xb20) == *(int*)((char*)ctx + 0xb20)) {
-            Simulator::ToXmlObjectPtr(o, (const char *)0x10000, (int)((char*)*(void**)((char*)o + 0xb4c) + 8));
-            (*(void(__thiscall**)(void*, int))((char*)*(void**)ctx + 4))(ctx, 0);
+#include "SPGonzago/NearbyCreatureCallees.h"
+
+namespace port_00ba3860 {
+#define SLOTS4(n) virtual void a##n(); virtual void b##n(); virtual void c##n(); virtual void d##n();
+struct cPosition { float x, y, z; };
+struct cFoundObject {                                                          // SP::cSpatialObject
+    SLOTS4(0) SLOTS4(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cPosition& GetPosition();                                 // +0x2c
+    SLOTS4(3) SLOTS4(4) SLOTS4(5) SLOTS4(6) SLOTS4(7) SLOTS4(8) SLOTS4(9) SLOTS4(10)
+    virtual void vb0(); virtual void vb4();
+    virtual void* AsInterface(uint32_t nInterface);                         // +0xb8
+    virtual int AddRef();                                                   // +0xbc
+    virtual int Release();                                                  // +0xc0
+};
+struct cBehavior { void* mpUnknown[2]; Stimuli mStimuli; };                 // the stimuli at +0x08
+struct cCreature {                                                          // SP::cSPCreatureBase, with retail's offsets
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t nInterface);                         // +0x0c
+    SLOTS4(1) SLOTS4(2) SLOTS4(3) SLOTS4(4) SLOTS4(5) SLOTS4(6) SLOTS4(7) SLOTS4(8) SLOTS4(9) SLOTS4(10) SLOTS4(11) SLOTS4(12)
+    virtual bool IsPlayerControlled();                                      // +0xd0
+    char       mPad004[0xc0 - 0x04];
+    cFoundObject  mLocation;                                                   // +0x0c0
+    char       mPad0c4[0xb20 - 0xc4];
+    uint32_t   mSpecies;                                                    // +0xb20
+    char       mPadb24[0xb4c - 0xb24];
+    cBehavior* mpBehavior;                                                  // +0xb4c
+};
+struct cNearby {                                                            // eight nearby objects without an allocation
+    cFoundObject** mpBegin;
+    cFoundObject** mpEnd;
+    cFoundObject** mpCapacity;
+    int         mAllocator[3];
+    cFoundObject*  mBuffer[8];
+    cNearby() { mAllocator[2] = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 8; }
+    __forceinline ~cNearby()
+    {
+        cFoundObject** const pEnd = mpEnd;
+        for (cFoundObject** p = mpBegin; p < pEnd; ++p) {
+            if (*p)
+                (*p)->Release();
         }
-        (*(void(__thiscall**)(void*))((char*)*(void**)e + 0xc0))(e);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct cView {                                                              // SP::cGameViewManager
+    SLOTS4(0) SLOTS4(1) SLOTS4(2) SLOTS4(3) virtual void v40(); virtual void v44();
+    virtual bool FindNearbyObjects(const cPosition& center, float fRadius, cNearby* pFound, int nUnused,
+                                   bool (*pFilter)(void*, void*), void* pSearcher);   // +0x48
+};
+#undef SLOTS4
+}  // namespace port_00ba3860
+
+// Tells the creatures near one what it did: its own kind learns of the player's species, others of its species.
+// @ 0x00ba3860
+void __stdcall FUN_00ba3860(void* pNoun)
+{
+    using namespace port_00ba3860;
+    cCreature* const pCreature = pNoun ? (cCreature*)((cCreature*)pNoun)->AsInterface(0xd0036e08) : 0;
+    if (pCreature) {
+        cNearby nearby;
+        if (((cView*)GameViewManager())->FindNearbyObjects(pCreature->mLocation.GetPosition(), 30.0f, &nearby, 0, &FUN_00d9a9c0, pCreature)) {
+            for (uint32_t i = 0, count = nearby.size(); i < count; ++i) {
+                cFoundObject* const pObject = nearby.mpBegin[i];
+                cCreature* const pOther = pObject ? (cCreature*)pObject->AsInterface(0xd0036e08) : 0;
+                if (!pOther)
+                    continue;
+                if (pOther->mSpecies == pCreature->mSpecies) {
+                    pOther->mpBehavior->mStimuli.Add(0, 0x10000, 5.0f, (StimulusTarget*)pCreature);
+                    SP::UpdateEditorSelection((SP::cEditorGameObject*)pOther, (uint32_t)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
+                } else if (pOther->IsPlayerControlled()) {
+                    pOther->mpBehavior->mStimuli.Add(0, 0x10000, 5.0f, (StimulusTarget*)pCreature);
+                    SP::UpdateEditorSelection((SP::cEditorGameObject*)pOther, pCreature->mSpecies);
+                }
+            }
+        }
     }
 }
 
