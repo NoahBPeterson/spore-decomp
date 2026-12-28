@@ -475,7 +475,8 @@ static unsigned PackNormalRGBA(const float* n, float alpha, const int* idx, cons
     return (((a << 8 | bb) << 8 | gg) << 8 | rr);
 }
 
-static __forceinline void DirToCubeInto(SP::cCubeMapCoord& r, const Vec3f& v)
+template <class V>
+static __forceinline void DirToCubeInto(SP::cCubeMapCoord& r, const V& v)
 {
     float x = v.x;
     float y = v.y;
@@ -2559,53 +2560,93 @@ bool TerrainHeightSampler::SampleOffset(float extra, int, Vec3f* pos, Vec3f* out
     return true;
 }
 
+// What a terrain probe works with: where the direction lands on the cube map, and the direction itself.
+struct TerrainProbe {
+    SP::cCubeMapCoord uv;
+    ProbeVector3 dir;
+};
+extern "C" const float g_015b0e84[3];   // a vector of ones
+
+struct TerrainProbeOps {
+    static __forceinline ProbeVector3 Xyz(const Vec4f& v) { return ProbeVector3(v.x, v.y, v.z); }
+    static __forceinline ProbeVector3 MinusOnes(const ProbeVector3& v) { return ProbeVector3(v.x - g_015b0e84[0], v.y - g_015b0e84[1], v.z - g_015b0e84[2]); }
+};
+
+// The ground below a point: its position, normal, and a rotation that stands upright on it.
 // @ 0x00f73c10
-bool TerrainHeightSampler::SampleNormal(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int)
+bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* pBlock, int)
 {
-    Vec3f p = ForwardPoint(xf, dir->x, dir->y, dir->z);
-    float len = sqrtf((p.z * p.z + p.y * p.y) + p.x * p.x);
-    // comiss + jb: unordered (NaN) counts as "below", i.e. the guard fires
-    if (!(len >= kEps))
-        return false;
-
-    float inv = 1.0f / len;
-    Vec3f n;
-    n.x = inv * p.x;
-    n.y = p.y * inv;
-    n.z = p.z * inv;
-
-    cCubeMapCoord uv;
-    DirToCubeInto(uv, p);
-    float h = scale * heightMap->GetFloat(&uv);
-    float radius = (xf->heightBias + base) + (h < minv ? minv : h);
-
-    Vec3f out;
-    out.x = n.x * radius;
-    out.y = n.y * radius;
-    out.z = n.z * radius;
-
-    float v4[4];
-    normalMap->GetVector4(v4, &uv);
-    Vec3f nn;
-    nn.x = v4[0] * 2.0f - 1.0f;
-    nn.y = v4[1] * 2.0f - 1.0f;
-    nn.z = v4[2] * 2.0f - 1.0f;
-
-    xf->InverseTransformPoint(&out);
-    *outPos = out;
-
-    if (outN) {
-        if (xf->flags & 2)
-            nn = RotateBy(xf, nn);
-        *outN = nn;
+    const EA::Swarm::cTransform* xf = &((const cProbeBlock*)pBlock)->mTransform;
+    ProbeVector3 p = *(const ProbeVector3*)pPoint;
+    if (xf->mFlags & 2) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+        ProbeVector3 r;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.zAxis.x * pz;
+        sx += m.yAxis.x * py;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.zAxis.y * pz;
+        sy += m.yAxis.y * py;
+        sy += m.xAxis.y * px;
+        r.y = sy;
+        float sz = m.zAxis.z * pz;
+        sz += m.yAxis.z * py;
+        sz += m.xAxis.z * px;
+        r.z = sz;
+        p = r;
     }
-    if (outQ) {
-        Mat33 m;
-        FUN_00a81b80((float*)&nn, (float*)&m);
-        Quatf q;   // the helper's out-param is a stack temporary; the result is copied to *outQ
-        *outQ = *rw::math::fpu::QuaternionFromMatrix33(&q, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
+    const float& s = xf->mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+    p.x *= s;
+    p.y *= s;
+    p.z *= s;
+    p.x += o.x;
+    p.y += o.y;
+    p.z += o.z;
+    p = ProbeVector3(p.x, p.y, p.z + 1e-6f);
+    float dist = ProbeOps::Len(p);
+    if (dist >= 1e-6f) {
+        TerrainProbe probe;
+        probe.dir = ProbeOps::Mul(1.0f / dist, p);
+        DirToCubeInto(probe.uv, p);
+        float h = heightMap->GetFloat(&probe.uv);
+        h *= scale;
+        h = SseMax(h, minv);
+        float radius = ((const cProbeBlock*)pBlock)->mRadius + base + h;
+        p = ProbeOps::Mul(radius, probe.dir);
+        Vec4f packed;
+        normalMap->GetVector4(&packed, &probe.uv);
+        ProbeVector3 n = TerrainProbeOps::MinusOnes(ProbeOps::Mul(2.0f, TerrainProbeOps::Xyz(packed)));
+        probe.dir = n;
+        xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+        *(ProbeVector3*)outPos = p;
+        if (outN) {
+            if (xf->mFlags & 2) {
+                const ProbeVector3& u = n;
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                n = r;
+                probe.dir = r;
+            }
+            *(ProbeVector3*)outN = n;
+        }
+        if (outQ) {
+            rw::math::fpu::Matrix33Template<float, 0> basis;
+            BuildBasisMode4((const cSPVector3*)&probe.dir, (Matrix3*)&basis);
+            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00f74480
