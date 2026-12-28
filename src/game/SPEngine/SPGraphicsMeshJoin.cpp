@@ -9241,7 +9241,7 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
-struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); };                                                     // 0x0042bfa0
+namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); }; }                         // 0x0042bfa0
 void* AllocEltBuffer(int n);                                                // 0x00720010
 namespace s00737b40 {
 // Small shared types
@@ -9717,7 +9717,7 @@ struct ScratchVector_00737ef0 : ScratchVectorBase_00737ef0 {
         Assign(n, value + 0);
     }
     __forceinline ~ScratchVector_00737ef0() {}
-    __forceinline void Assign(int n, const int& value) { ((D_0042bfa0*)this)->FUN_0042bfa0(n, (int)&value); }
+    __forceinline void Assign(int n, const int& value) { ((mig_s0042bfa0::D_0042bfa0*)this)->FUN_0042bfa0(n, (int)&value); }
     int& operator[](int i) { return mpBegin[i]; }
     void push_back(const int& value)
     {
