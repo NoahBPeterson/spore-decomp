@@ -6485,96 +6485,6 @@ extern "C" void __fastcall FUN_00bf8710(char* self, int edx_unused)
     return;
 }
 
-// stand-ins for 0x00bf8a70 (slice s00bf8710: cCivilization::UseSuperweapon)
-struct cSPTimer_s00bf8a70 { __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); } };
-extern char g_bd6c;                       // 0x0168bd6c "superweapons disabled" flag
-extern "C" bool  FUN_00bda080(int);
-extern "C" void* FUN_00ae37c0(int, float, float, float);
-extern "C" void  FUN_007eb820(int);
-float Bf8a70_FUN_00bf6cb0(int);          // 0x00bf6cb0
-struct cCivilization_s00bf8a70 {
-    u8    pad00[0x89];
-    u8    m89;                 // +0x89
-    u8    pad8a[0x98 - 0x8a];
-    float m98;                 // +0x98
-    void** mV9c;               // +0x9c
-    void** mV9cEnd;            // +0xa0
-    u8    padA4[0x484 - 0xa4];
-    u8    m484[0x0c];          // +0x484
-    cSPTimer_s00bf8a70* mp490; // +0x490
-    u8    pad494[0x4ac - 0x494];
-    float m4ac;                // +0x4ac
-    float m4b0;                // +0x4b0
-    u8    pad4b4[0x4cc - 0x4b4];
-    u8    m4cc;                 // +0x4cc
-
-    bool CanUseSuperweapon(int type);
-    void UseSuperweapon(int type, Vec3* pos);
-};
-
-// @ 0x00bf8a70
-void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
-{
-    if (!CanUseSuperweapon(type))
-        return;
-
-    int count = (int)((u8*)mV9cEnd - (u8*)mV9c) >> 2;
-    int best = -1;
-    float bestDist = 3.402823466e38f;
-    if (count > 0) {
-        for (int i = 0; i < count; ++i) {
-            if (!FUN_00bda080(type))
-                continue;
-            if (pos->x == g_ZeroVec.x && pos->y == g_ZeroVec.y && pos->z == g_ZeroVec.z) {
-                best = i;
-                break;
-            }
-            void* o = mV9c[i];
-            float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
-            float dx = p[0] - pos->x;
-            float dy = p[1] - pos->y;
-            float dz = p[2] - pos->z;
-            float d = sqrtf(dx * dx + dy * dy + dz * dz);
-            if (d < bestDist) {
-                best = i;
-                bestDist = d;
-            }
-        }
-        if (best != -1) {
-            ((void (__cdecl*)(int, Vec3*))FUN_00be5be0)(type, pos);
-            void* o = mV9c[best];
-            float* p = (float*)(*(void* (__fastcall**)(void*, int))(*(int*)((int)o + 0x120) + 0x2c))((void*)((int)o + 0x120), 0);
-            float px = p[0], py = p[1], pz = p[2];
-
-            if (g_SimSingleton == 0) {
-                int s = (int)operator new[](200, "Simulator/SimSingleton", 0, 0, 0, 0);
-                g_SimSingleton = (SimSingleton*)s;
-            }
-            void* sim = FUN_00ae37c0(0x0e, px, py, pz);
-            (void)sim;
-            FUN_007eb820(10);
-
-            if (g_bd6c == 0) {
-                float f = Bf8a70_FUN_00bf6cb0(type);
-                float v = m98 - f;
-                m98 = v;
-                if (m89 == 0 && v < 0.0f) {
-                    m98 = (m4ac + v) + m4b0;
-                    m4ac = 0.0f;
-                    m4b0 = 0.0f;
-                }
-                mp490[type].Restart();
-                if (type == 2 || type == 5 || type == 8)
-                    m4cc = 1;
-            }
-            if (GetPlayerCivilization(SP_NounManager()) == this) {
-                int* civ = (int*)GetPlayerCivilization(SP_NounManager());
-                (void)civ;
-            }
-        }
-    }
-}
-
 // ---- ConstraintVector_s00bf8dd0 (EASTL vector of FunctionalMatch constraints): insert, find-or-insert, resize
 typedef unsigned char uchar;
 struct Constraint_s00bf8dd0;
@@ -8694,6 +8604,153 @@ struct MessageRef {
 struct MineServer : Slots<5> { virtual void Post(uint32_t id, MineMessage* message, int flags); };   // +0x14
 __forceinline MineCivilization* GetPlayer() { return (MineCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
 typedef rw::math::fpu::Vector3Template<float, 0> EventKey;
+}
+
+#include "SP/cPollinator.h"
+#include "SP/cTelemetryItem.h"
+namespace SP {
+struct cSpeciesProfile_s004d_f2d0;
+class cSPEditorSpeciesManager;
+struct cSPEditorSpeciesManager_s004d_f2d0 { cSpeciesProfile_s004d_f2d0* GetProfile(const EA::ResourceMan::Key& key); };   // 0x004df550
+cSPEditorSpeciesManager* GetSpeciesManagerInstance();                 // 0x00401090
+cPollinator* Pollinator_0067cb30();                                   // 0x0067cb30
+}
+// stand-ins for 0x00bf8a70 (slice s00bf8710: cCivilization::UseSuperweapon)
+struct cSPTimer_s00bf8a70 { __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); } };
+extern char g_bd6c;                       // 0x0168bd6c "superweapons disabled" flag
+struct cCity_s00bda080 { bool CanUseSuperweapon(bool bValue); };         // 0x00bda080
+struct cWeaponCity_00bf8a70 {
+    u8 mPad000[0x120];
+    MineOwner::MineSpatial mSpatial;                                  // +0x120
+    __forceinline bool CanUse(int type)
+    {
+        typedef bool (cCity_s00bda080::*Defined)(bool);
+        typedef bool (cCity_s00bda080::*WithType)(int);
+        const Defined canUse = &cCity_s00bda080::CanUseSuperweapon;
+        return (((cCity_s00bda080*)this)->*(WithType)canUse)(type);
+    }
+};
+struct cWeaponCities_00bf8a70 {
+    cWeaponCity_00bf8a70** mpBegin;
+    cWeaponCity_00bf8a70** mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline cWeaponCity_00bf8a70*& operator[](int n) { return *(mpBegin + n); }
+};
+__forceinline float Distance_00bf8a70(const MineOwner::MinePosition& a, const Vec3& b)
+{
+    const cSPVector3 offset(a.x - b.x, a.y - b.y, a.z - b.z);
+    const volatile float squared = offset.z * offset.z + offset.y * offset.y + offset.x * offset.x;
+    return sqrtf(squared);
+}
+struct TelemetryItem_00bf8a70 { int mPad00[3]; int* mpData; };        // +0x0c
+struct PositionArg_00bf8a70 {
+    float x, y, z;
+    __forceinline PositionArg_00bf8a70(const MineOwner::MinePosition& p) : x(p.x), y(p.y), z(p.z) {}
+};
+extern "C" void* __stdcall FUN_00ae37c0(int, float, float, float);
+__forceinline SimSingleton* GetSimSingleton_00bf8a70()
+{
+    if (!g_SimSingleton) {
+        void* const memory = operator new[](200, DAT_0145f924, 0, 0, 0, 0);
+        g_SimSingleton = memory ? ((SimSingleton* (__fastcall*)(void*))&SimSingleton_ctor)(memory) : 0;
+    }
+    return g_SimSingleton;
+}
+__forceinline TelemetryItem_00bf8a70* AddStat_00bf8a70(int id, const MineOwner::MinePosition& position)
+{
+    TelemetryItem_00bf8a70* const item = ((TelemetryItem_00bf8a70* (__thiscall*)(SimSingleton*, int, PositionArg_00bf8a70))&FUN_00ae37c0)(GetSimSingleton_00bf8a70(), id, position);
+    ((SP::cTelemetryItem*)item)->SetDataSize(10);
+    return item;
+}
+struct Player_00bf8a70 {
+    u8 mPad000[0x268];
+    EA::ResourceMan::Key mSpecies;                                    // +0x268
+    __forceinline void* GetProfile() const { return ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(mSpecies); }
+};
+__forceinline Player_00bf8a70* GetPlayer_00bf8a70() { return (Player_00bf8a70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization(); }
+struct SuperweaponImage { uint32_t mImage; int mPad04; };
+extern const SuperweaponImage kSuperweaponImages[12] = {              // 0x014692d8
+    { 0x2cdbd6a1, 0 }, { 0x008226d0, 0 }, { 0x36213c6a, 0 }, { 0x045cdf1a, 4 }, { 0xfd05ab6d, -1 }, { 0x81299805, -1 },
+    { 0x3221e759, 1 }, { 0x08a91f1e, 0 }, { 0xfc716a94, -1 }, { 0xc0617b2f, -1 }, { 0x0756d422, 0 }, { 0x4a77672c, 0 },
+};
+struct cCivilization_s00bf8a70 {
+    u8    pad00[0x89];
+    u8    m89;                 // +0x89
+    u8    pad8a[0x98 - 0x8a];
+    float m98;                 // +0x98
+    cWeaponCities_00bf8a70 mCities;   // +0x9c
+    u8    padA4[0x484 - 0xa4];
+    u8    m484[0x0c];          // +0x484
+    cSPTimer_s00bf8a70* mp490; // +0x490
+    u8    pad494[0x4ac - 0x494];
+    float m4ac;                // +0x4ac
+    float m4b0;                // +0x4b0
+    u8    pad4b4[0x4cc - 0x4b4];
+    u8    m4cc;                 // +0x4cc
+
+    bool CanUseSuperweapon(int type);
+    void UseSuperweapon(int type, Vec3* pos);
+};
+
+// @ 0x00bf8a70
+// Fires a superweapon at a place from the nearest city that can: takes the cost, starts the cooldown and tells the player.
+void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
+{
+    if (!CanUseSuperweapon(type))
+        return;
+
+    volatile int nearest = -1;
+    float bestDistance = FLT_MAX;
+    const int count = mCities.size();
+    int i = 0;
+    if (count <= 0)
+        return;
+    for (; i < count; ++i) {
+        cWeaponCity_00bf8a70* volatile& slot = (cWeaponCity_00bf8a70* volatile&)mCities[i];
+        cWeaponCity_00bf8a70* const city = slot;
+        if (!city->CanUse(type))
+            continue;
+        if (pos->x == g_ZeroVec.x && pos->y == g_ZeroVec.y && pos->z == g_ZeroVec.z) {
+            nearest = i;
+            break;
+        }
+        const float distance = Distance_00bf8a70(mCities[i]->mSpatial.GetPosition(), *pos);
+        if (bestDistance > distance) {
+            bestDistance = distance;
+            nearest = i;
+        }
+    }
+    const int best = nearest;
+    if (best == -1)
+        return;
+
+    ((void (__thiscall*)(void*, int, void*))FUN_00be5be0)(mCities[best], type, pos);
+    const TelemetryItem_00bf8a70* const item = AddStat_00bf8a70(0xe, mCities[best]->mSpatial.GetPosition());
+    item->mpData[9] = type;
+
+    if (!g_bd6c) {
+        const float cost = ((AI*)this)->FUN_00bf6cb0(type);
+        const float money = m98 - cost;
+        m98 = money;
+        if (!m89 && money < 0.0f) {
+            m98 = money + m4ac + m4b0;
+            m4ac = 0.0f;
+            m4b0 = 0.0f;
+        }
+        ((cSPTimer_s00bf8a70*)((char*)mp490 + (type << 5)))->Restart();
+        if (type == 2 || type == 5 || type == 8)
+            m4cc = 1;
+    }
+
+    if ((void*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization() == this) {
+        const MineOwner::MineIdentity& player = MineOwner::GetPlayer()->mIdentity;
+        const int id = player.mID;
+        const MineOwner::MineKey image(kSuperweaponImages[type].mImage, 0xb1b104, 0x449505af);
+        FUN_00e3c7c0(0xc561f54b, (MineOwner::EventKey*)((char*)GetPlayer_00bf8a70()->GetProfile() + 0x504),
+                     (MineOwner::EventKey*)&MineOwner::MineKey(0, 0, 0),
+                     (MineOwner::EventKey*)&image, id, 0, 0);
+        ((SP::cPollinator*)SP::Pollinator_0067cb30())->UpdateAssetVariant(0xf11610bd, (const EA::ResourceMan::Key*)((char*)GetPlayer_00bf8a70()->GetProfile() + 0x504), type);
+    }
 }
 
 // @ 0x00bff2d0
