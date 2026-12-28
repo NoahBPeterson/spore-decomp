@@ -1,0 +1,4 @@
+# 0x00c7a1f0: c2's choices that make cl 15.00 build retail's bytes from SPPlayer.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg @FUN_00c7a1f0@12 t767 edx
+scratch @FUN_00c7a1f0@12 t1027 ecx

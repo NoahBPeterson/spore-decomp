@@ -2967,16 +2967,18 @@ void FUN_009a1ad0(char* obj) {
 }
 
 // @ 0x009a1b00  destroy a slot range
-__declspec(noinline) void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
+void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
   for (; first < last; ++first) {
     first->mState = 0;
     SlotTail* t = (SlotTail*)&first->mV0;
     t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
-    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
-    t->mV6 = g_one;
     int* lastp = t->mList.mpEnd;
     int* firstp = t->mList.mpBegin;
-    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    const size_t bytes = (char*)t->mList.mpEnd - (char*)lastp;
+    _ReadWriteBarrier();
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    memcpy(firstp, lastp, bytes);
     t->mList.mpEnd -= (lastp - firstp);
     int* p = first->mList.mpBegin;
     if (p != 0 && p[-1] != 0) operator delete[](p);
