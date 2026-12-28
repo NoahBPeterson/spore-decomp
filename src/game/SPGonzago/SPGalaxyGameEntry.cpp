@@ -15646,6 +15646,7 @@ void cGalaxyGameEntryUIStateMachine::Update(int arg)
             WString path(mpGameInfo->mPath.mpBegin, &bOk);
             path = PathJoin(path, gpSporePathBegin);
             const wchar_t* text = path.mpBegin;
+            _ReadWriteBarrier();
             uint32_t a;
             uint32_t b;
             if (!((cGameMode*)::SP::GamePersistenceManager())->QualifyName(text, &a, &b) && a == 0 && b == 0)
