@@ -289,3 +289,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10050@@YAXIHHHD@Z  00c10050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0bb20@@YIMPAUcCreatureBase@Simulator@@@Z  00c0bb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ReadGameData@cGameData_s00c1_4350@@QAE_NPAX@Z  00c14aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?SetSpatialObjectPosRotCallback@SP@@YA_NPAVIUnknown32@COM@EA@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV?$Matrix33Template@M$0A@@678@@Z  00c111b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
