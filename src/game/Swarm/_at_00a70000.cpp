@@ -2922,3 +2922,48 @@ void __cdecl WriteElem(void* stream, const SwarmElem* e)
     EA::IO::WriteUint32(s, &value.u, 1, 0);
     WriteVec3Vec(stream, (void*)e->mPoints);
 }
+
+// ---- 0x00a7eec0
+extern "C" void* FUN_007dcb00(void* out, const void* a, const void* b);   // 0x007dcb00 the product of two quaternions
+extern const double g_13f11c0;   // 0x013f11c0
+class cSurface_00a7eec0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool GetSurface(const Vec3_00a7e3b0* point, Vec3_00a7e3b0* outPoint, Vec3_00a7e3b0* outNormal, void* outQuat, void* a, int b);   // +0x10
+    bool AlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, int unused5, int unused6);
+};
+static __forceinline Vec3_00a7e3b0 Cross_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+static __forceinline float Dot_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static __forceinline Vec3_00a7e3b0 Mul_00a7eec0(const Vec3_00a7e3b0& v, float s) { return Vec3_00a7e3b0(v.x * s, v.y * s, v.z * s); }
+static __forceinline Vec3_00a7e3b0 Add_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float Length_00a7eec0(const Vec3_00a7e3b0& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+
+// @ 0x00a7eec0
+// Turns a direction so that it lies in the surface at the point, with its length kept.  The turn itself comes back as a quaternion
+// for a caller that wants it.
+bool cSurface_00a7eec0::AlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, int unused5, int unused6)
+{
+    Vec3_00a7e3b0 normal;
+    GetSurface(point, point, &normal, 0, 0, 0);
+
+    const float length = Length_00a7eec0(*direction);
+    if (length > g_13f11c8) {
+        const Vec3_00a7e3b0 side = Cross_00a7eec0(*direction, normal);
+        const Vec3_00a7e3b0 turned = Cross_00a7eec0(normal, side);
+        const float turnedLength = Length_00a7eec0(turned);
+        if (turnedLength > g_13f11c0) {
+            if (outQuat) {
+                Vec3_00a7e3b0 half = Add_00a7eec0(Mul_00a7eec0(*direction, turnedLength), Mul_00a7eec0(turned, length));
+                const float inverse = 1.0f / (Length_00a7eec0(half) * length);
+                half = Mul_00a7eec0(half, inverse);
+                rw::math::fpu::QuaternionTemplate<float, 0> turn;
+                *(Vec3_00a7e3b0*)&turn = Cross_00a7eec0(*direction, half);
+                turn.w = Dot_00a7eec0(*direction, half);
+                rw::math::fpu::QuaternionTemplate<float, 0> product;
+                *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
+            }
+            *direction = Mul_00a7eec0(turned, length / turnedLength);
+        }
+    }
+    return true;
+}

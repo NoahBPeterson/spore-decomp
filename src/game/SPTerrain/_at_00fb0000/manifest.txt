@@ -63,3 +63,4 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?CalcMorphedPoint@cTerrainSphereQuad_s00fb_39b0@SP@@QAE?AUMorphedPoint@2s00fb1c10@@HH@Z  00fb2400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?AddDecal@FaceQuad@@QAEXPAX@Z  00fb4a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 
+../src/game/SPTerrain/_at_00fb0000.cpp  ?DispatchB@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEHHPAUDispatchStats@2@HH@Z  00fb6850  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
