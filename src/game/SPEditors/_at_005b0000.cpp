@@ -2391,7 +2391,7 @@ bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
       }
     }
 
-    float scale = 4.0f;
+    float scale = g_defaultBlockScale;
     if (GetBlock()->GetModel())
       scale = GetBlock()->GetModel()->GetScale() * 0.667f;
     bool placed = FUN_004982b0(GetBlock(), 0, scale, 1);
