@@ -506,7 +506,9 @@ struct hkSimpleMeshShape_s010c6490;
 hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
-void FUN_00b64470();                                   // 0x00b64470
+struct hkConvexVerticesShape_s010c0f80;
+struct hkConvexVerticesShape_s010c19a0;
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale);   // 0x00b64470
 struct IShapeSource {
     PV2 PV_s00b6_4470
     virtual void* MakeShapeKey(void* owner);           // +0x0c
@@ -4713,7 +4715,7 @@ struct hkGeometry {
     hkEmptyArray<Vec16> m_vertices;
     hkEmptyArray<Tri> m_triangles;
     __forceinline hkGeometry() {}
-    ~hkGeometry();                                                        // 0x00453460
+    ~hkGeometry() {}                                                      // 0x00453460
 };
 void __cdecl FUN_010edf70(const hkStridedVertices& vertices, hkGeometry& geometry, hkArray<Vec16>& planes, bool useThickness);   // 0x010edf70
 struct hkConvexVerticesShape_s010c19a0 {                                  // defined in Havok/_at_010c0000.cpp
@@ -4730,6 +4732,34 @@ struct hkConvexVerticesShape_s010c19a0 {                                  // def
     }
     void operator delete(void*) {}
 };
+
+class hkVector4_s010c0f80;
+template <typename T> class hkArray_s010c0f80;
+struct hkConvexVerticesShape_s010c0f80 {                                  // defined in Havok/_at_010c0000.cpp
+    void getOriginalVertices(hkArray_s010c0f80<hkVector4_s010c0f80>& out) const;   // 0x010c1910
+};
+
+// The convex shape builder registered by GetShapeBuilderMap: a convex shape around the source's vertices, scaled.
+// @ 0x00b64470
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale)
+{
+    hkEmptyArray<Vec16> vertices;
+    source->getOriginalVertices((hkArray_s010c0f80<hkVector4_s010c0f80>&)vertices);
+    if (vertices.getSize() > 0) {
+        const int count = vertices.getSize();
+        for (int i = 0; i < count; ++i)
+            ((hkMeshVertex&)vertices[i]).mul4(scale);
+        hkStridedVertices strided;
+        strided.m_vertices = vertices.begin();
+        strided.m_numVertices = vertices.getSize();
+        strided.m_striding = sizeof(Vec16);
+        hkGeometry geometry;
+        hkEmptyArray<Vec16> planes;
+        FUN_010edf70(strided, geometry, planes, true);
+        return new hkConvexVerticesShape_s010c19a0(strided, planes, g_15ba104);
+    }
+    return 0;
+}
 
 // Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
