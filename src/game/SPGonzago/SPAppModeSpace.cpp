@@ -1640,7 +1640,6 @@ namespace SP
 class cAppModeSpace_s00fd_f9f0 {
 public:
     void  FUN_00fdf9f0();
-    void* FUN_00fdfb10();
     __declspec(noinline) void  HandleMessage();  // 0x00fdfbc0 (cAppModeSpace::HandleMessage)
     void  FUN_00fe0160();
 
@@ -3858,7 +3857,7 @@ struct cPanel { void ShowMissionUI(void* p); };                                 
 class cUIMissionCardPanel { public: bool ShouldShow(unsigned int id); };                            // 0x00e18c70
 struct S_00c8b770 { int Get(); };                                                                   // 0x00c8b770
 namespace SP { struct cRelationshipManager_s00d0_58a0 { void FUN_00d06400(); }; }                   // 0x00d06400
-struct cPlanet_s00c8_30f0 { int GetTechLevel(); int FUN_00c710c0(); void FUN_00c713c0(int a); void FUN_00c713e0(); void FUN_00c71560(unsigned int mask); };    // 0x00c70e00 / 0x00c710c0 / 0x00c713c0
+struct cPlanet_s00c8_30f0 { int GetTechLevel(); void FUN_00c70fb0(); int FUN_00c710c0(); void FUN_00c713c0(int a); void FUN_00c713e0(); void FUN_00c71560(unsigned int mask); };    // 0x00c70e00 / 0x00c70fb0 / 0x00c710c0 / 0x00c713c0
 struct cPlanet_s00c7_1000 { char* GetItems(); };                                                    // 0x00c71000
 struct S_00c70de0 { void m(void* a); };                                                             // 0x00c70de0
 namespace s00fe0f40 { struct Vector3_s00fe0f40; }
@@ -4369,7 +4368,11 @@ void __thiscall cAppModeSpace::FUN_00fda5e0()
 
 void* __fastcall FUN_010066e0(void* self, void* edx);                        // 0x010066e0 (ctor)
 void __fastcall FUN_01006ef0(void* self, void* edx, char* params);             // 0x01006ef0
-namespace SP { class cSPSpaceTrading { public: void RegisterMessages(); }; }    // 0x01039730
+namespace SP { class cSPSpaceTrading { public:
+    void RegisterMessages();                                               // 0x01039730
+    int GetRareKeyCount(unsigned int set);                                 // 0x01039ff0
+    ResourceKey GetRareKey(unsigned int set, unsigned int index);          // 0x01039fb0
+}; }
 struct VFrame_s00fda750 { int planetKey[3]; int rotation[3]; int position[3]; int rotation2[3]; };
 struct V58Template { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void Register(void* listener, int priority); };
 struct V08Ref { virtual void v0(); virtual void v1(); virtual void AddRef(); };
@@ -7414,7 +7417,7 @@ void cAppModeSpace_s00fd_f9f0::FUN_00fdf9f0()
 }
 
 // @ 0x00fdfb10
-void* cAppModeSpace_s00fd_f9f0::FUN_00fdfb10()
+void* FUN_00fdfb10()
 {
     cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
     void* dvp = nm->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
@@ -7444,135 +7447,182 @@ void* cAppModeSpace_s00fd_f9f0::FUN_00fdfb10()
     return result;
 }
 
-// ---- stand-ins for 0x00fdfbc0 (moved from slice s00fdf9f0) ----
-__forceinline void* FUN_010212a0() { return SP::GetActivePlanetRecord(); }        // 0x010212a0
-extern "C" bool  __fastcall FUN_00c308b0(void* empire);                   // 0x00c308b0
-extern "C" void  FUN_01044360();                                          // 0x01044360
-__forceinline void* FUN_01002bd0() { return SpaceGameGet(); }                  // 0x01002bd0  SpaceGameGet
+// ---- types and callees of 0x00fdfbc0 ----
 void FUN_00ad4930(Owner*, Src*);                                                                                        // 0x00ad4930
-extern "C" bool  TryGetUIntProperty(void* map, u32 id, u32* out);         // 0x00410370
-struct EaStr16_s00fdfbc0 { char* mBegin; char* mEnd; char* mCap; u32 mAlloc; uint32_t RangeInitialize(u32 n); }; // 0x00475ab0
-struct SimT_s00fdfbc0 { bool AddMission(EaStr16_s00fdfbc0 name, u32 key, int flag); void StartRareAmbush(); }; // 0x0100a7c0 / 0x01009810
-struct EventLogT_s00fdfbc0 { void PostFeedbackEvent(u32 a, u32 b, int c, int d, int e, int f) { ((SP::cSPUIEventLog*)this)->PostFeedbackEvent(a, b, (const float*)c, d != 0, e, (void*)f); } }; // 0x00dd8640
-struct X10T_s00fdfbc0 { bool FUN_00bba100(); bool FUN_00bb9d40(); void FUN_00bb9b50(); };
-struct AnmT_s00fdfbc0 { int FUN_00c8b5a0(); };                            // 0x00c8b5a0
-struct CamInfoT_s00fdfbc0 { u32 m[6]; void* init(void* a, void* b); __forceinline void Dtor() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); } }; // 0x00ad79d0 / 0x00ad7ad0
-struct ActionTargetT_s00fdfbc0 { u32 m[6]; __forceinline void* init(void* a) { return ((CamInfo*)this)->initDefault(a); } __forceinline void Dtor() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); } };     // 0x00ad7a30 / 0x00ad7ad0
-struct TrigMgrT_s00fdfbc0 { void PostAction(u32 id, void* what, int z) { ((Ns00ae08b0::cTriggerMgr*)this)->PostAction((int)id, (int)what, z); } };  // 0x00ae09b0
-struct TradeT_s00fdfbc0 {
-    u32 find(int a); u32 Count(); int GetRareKeyCount(u32 a);
-    void* GetRareKey(void* out, u32 a, u32 b); void* findKey(void* key);
+struct AnmT_s00fdfbc0 { void FUN_00c8b5a0(); };                            // 0x00c8b5a0
+struct Str3 { char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator; };
+struct CSporeSim { bool AddMission(Str3 name, int id, int flag); };        // 0x0100a7c0
+struct SimT_s00fdfbc0 { void StartRareAmbush(); };                          // 0x01009810
+struct TradeT_s00fdfbc0 { u32 Count(); };                                  // 0x0103a020
+struct T760 { unsigned find(int id); };                                    // 0x0103a760
+struct cString8 { void RangeInitialize(int n); };                          // 0x00475ab0
+extern "C" bool TryGetUIntProperty(void* list, u32 id, u32* value) throw(...);    // 0x00410370
+namespace SP { bool FUN_01044360(); }                                      // 0x01044360
+namespace n00bb9950 {
+struct cPlanetRecord_s00bb9950 {
+    int  NeedsBioProtect();                                                // 0x00bba100
+    bool HasPlanetObjectFlag_10();                                         // 0x00bb9d40
+    void SetFlagA();                                                       // 0x00bb9b50
 };
-static void MakeMissionName_s00fdfbc0(EaStr16_s00fdfbc0* s, const char* lit, u32 len)
-{
-    s->mBegin = 0; s->mEnd = 0; s->mCap = 0; s->mAlloc = 0;
-    s->RangeInitialize(len + 1);
-    memcpy(s->mBegin, lit, len);
-    s->mEnd = s->mBegin + len;
-    *s->mEnd = 0;
 }
 
+namespace s00fdfbc0 {
+__forceinline char* CopyText(const char* first, const char* last, char* target)
+{
+    memcpy(target, first, (size_t)(last - first));
+    return target + (last - first);
+}
+// The name of a mission: an eastl string, passed by value.
+struct Name {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline Name(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const u32 length = strlen(text);
+        ((cString8*)this)->RangeInitialize(length + 1);
+        mpEnd = CopyText(text, text + length, mpBegin);
+        *mpEnd = 0;
+    }
+    // The same with the string's allocation inlined.
+    __forceinline Name(const char* text, int) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        const u32 length = strlen(text);
+        mpBegin = (char*)operator new[](length + 1, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + length + 1;
+        mpEnd = CopyText(text, text + length, mpBegin);
+        *mpEnd = 0;
+    }
+    Name(const Name& other);
+    ~Name();
+};
+typedef bool (CSporeSim::*AddMissionFn)(Name name, u32 id, bool flag);
+struct Position { float x, y, z; };
+struct Orientation { float x, y, z, w; __forceinline Orientation() {} };
+struct Object {
+    virtual void v00();
+    char  mPad04[0x34 - 4];
+};
+struct SpatialPart {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Position& GetPosition();                                 // +0x2c
+};
+struct UFOData : Object, SpatialPart {
+    char                       mPad038[0x63c - 0x38];
+    cPropertyList_s00fd_eac0*  mpProperties;                               // +0x63c
+    char                       mPad640[0x658 - 0x640];
+    int                        mToolKind;                                  // +0x658
+    __forceinline cPropertyList_s00fd_eac0* GetProperties() const { return mpProperties; }
+};
+struct DataVector {
+    int       mReserved;
+    UFOData** mpBegin;                                                     // +0x04
+    UFOData** mpEnd;                                                       // +0x08
+    __forceinline UFOData** begin() const { return mpBegin; }
+    __forceinline UFOData** end() const { return mpEnd; }
+};
+struct KeyValue { u32 mInstance, mType, mGroup; __forceinline KeyValue() : mInstance(0), mType(0), mGroup(0) {} };
+typedef bool (n00bb9950::cPlanetRecord_s00bb9950::*FlagFn)();
+typedef int (AnmT_s00fdfbc0::*TypeFn)();
+typedef int (cPlanet_s00c8_30f0::*LifeFn)();
+struct CreatureEvent {
+    int mData[12];
+    __forceinline CreatureEvent(void* creature) { ((CamInfo*)this)->initDefault(creature); }
+    __forceinline ~CreatureEvent() { ((CActTarget_s00ad_7ad0*)this)->Dtor(); }
+};
+__forceinline void* GetMissions(cSPMissionManager_s00fe_d430* manager) { return manager->GetMissionList(); }
+__forceinline const DataVector* GetUFOs(cGameNounManager_s00fd_f9f0* nouns)
+{
+    return (const DataVector*)nouns->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00ad4930,
+                                                  (void*)FUN_00b1e500, (void*)0x02dd8c42);
+}
+}
+
+// Looks at the planet the player has come to: starts the missions that begin here, and tells the event log and the
+// triggers what was found.
 // @ 0x00fdfbc0
 void cAppModeSpace_s00fd_f9f0::HandleMessage()
 {
-    void* sphere = ((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90();
-    if (((cSelf_s00fd_cd40*)sphere)->FUN_00c772c0(0x5f1f0bc) && !((cSelf_s00fd_cd40*)sphere)->FUN_00c772c0(0x5f1f0ca))
+    using namespace s00fdfbc0;
+#define PLAYER() ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())
+#define ADD_MISSION(name, id, flag) \
+    (((CSporeSim*)SpaceGameGet())->*reinterpret_cast<AddMissionFn>(&CSporeSim::AddMission))(name, id, flag)
+    cHashTableD* const player = PLAYER();
+    if (player->Contains(0x5f1f0bc) && !player->Contains(0x5f1f0ca))
         return;
 
-    AnmT_s00fdfbc0* anm = (AnmT_s00fdfbc0*)FUN_01021230();
-    void* planet = FUN_01021260();
-    X10T_s00fdfbc0* x10 = (X10T_s00fdfbc0*)FUN_010212a0();
-    void* empire = ((CPlanet*)planet)->FUN_00c71e30();
+    void* const star = (void*)SP::GetActiveStarID();
+    void* const planet = SP::GetActivePlanet();
+    n00bb9950::cPlanetRecord_s00bb9950* const record = (n00bb9950::cPlanetRecord_s00bb9950*)SP::GetActivePlanetRecord();
+    void* const empire = ((CPlanet*)planet)->FUN_00c71e30();
     SP::TribeRelationshipManager();
-    void* missionList = ((cSelf_s00fd_cd40*)SP::GetMissionManager())->FUN_00fedd50();
-    ((cSelf_s00fd_cd40*)SP::GetMissionManager())->FUN_00fee0a0(1);
+    void* const missions = GetMissions((cSPMissionManager_s00fe_d430*)SP::GetMissionManager());
+    ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->ForEachActiveSetTargetPlanet((void*)1);
 
-    if (empire != 0 && FUN_00c308b0(empire) && sphere != 0 && !((cSelf_s00fd_cd40*)sphere)->FUN_00c772c0(0x4ac8010)) {
-        EaStr16_s00fdfbc0 name;
-        MakeMissionName_s00fdfbc0(&name, "SPG_GrobFirstEncounter", 0x16);
-        if (((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0x4ac8010, 1))
-            FUN_01044360();
-        ((EventLogT_s00fdfbc0*)SP::EventLog())->PostFeedbackEvent(0xd6ecc76c, 0x131a9f54, 0, 0, 1, 0);
+    if (empire && cEmpireIsPlayerCurrentStar(empire) && player && !player->Contains(0x4ac8010)) {
+        if (ADD_MISSION("SPG_GrobFirstEncounter", 0x4ac8010, true))
+            SP::FUN_01044360();
+        ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0xd6ecc76c, 0x131a9f54, 0, false, 1, 0);
     }
 
-    if (x10->FUN_00bba100() && !x10->FUN_00bb9d40()) {
-        if (!((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90())->FUN_00c772c0(0x5b15554)) {
-            EaStr16_s00fdfbc0 name;
-            MakeMissionName_s00fdfbc0(&name, "SPG_RareAmbush", 0xd);
-            ((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0x5b15554, 1);
-        } else {
-            ((EventLogT_s00fdfbc0*)SP::EventLog())->PostFeedbackEvent(0x1dbea1b6, 0x131a9f54, 0, 0, 1, 0);
-        }
-        ((SimT_s00fdfbc0*)FUN_01002bd0())->StartRareAmbush();
-        x10->FUN_00bb9b50();
+    if ((record->*reinterpret_cast<FlagFn>(&n00bb9950::cPlanetRecord_s00bb9950::NeedsBioProtect))() && !record->HasPlanetObjectFlag_10()) {
+        if (!PLAYER()->Contains(0x5b15554))
+            ADD_MISSION("SPG_RareAmbush", 0x5b15554, true);
+        else
+            ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x1dbea1b6, 0x131a9f54, 0, false, 1, 0);
+        ((SimT_s00fdfbc0*)SpaceGameGet())->StartRareAmbush();
+        record->SetFlagA();
     }
 
-    FUN_00fdda10((fdda10ns::cVectorV*)missionList, 0x311cc10f, (int)planet, (void*)"SPG_BiosphereCollapse", (void*)0x4922e1b);
+    FUN_00fdda10((fdda10ns::cVectorV*)missions, 0x311cc10f, (int)planet, (void*)"SPG_BiosphereCollapse", (void*)0x4922e1b);
 
-    cGameNounManager_s00fd_f9f0* nm = (cGameNounManager_s00fd_f9f0*)SP::NounManager();
-    cDataVec* dv = (cDataVec*)nm->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
-                                                (void*)&FUN_00ad4930, (void*)FUN_00b1e500, (void*)0x02dd8c42);
-    for (void** it = dv->mpBegin; it != dv->mpEnd; ++it) {
-        u8* o = (u8*)*it;
-        u32 kind = *(u32*)(o + 0x658);
-        if (kind == 2) {
-            EaStr16_s00fdfbc0 name;
-            MakeMissionName_s00fdfbc0(&name, "SPG_TerraformToolClose", 0x16);
-            if (((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0xe21e2660, 0)) {
-                u32 tmp[4];
-                CamInfoT_s00fdfbc0 cam;
-                cGridQuery2* sub = (cGridQuery2*)(o + 0x34);
-                cam.init(sub->s2c(), tmp);
-                ((TrigMgrT_s00fdfbc0*)SP::TribeRelationshipManager())->PostAction(0x5dce504a, &cam, 0);
-                cam.Dtor();
+    const DataVector* const ufos = GetUFOs((cGameNounManager_s00fd_f9f0*)SP::NounManager());
+    for (UFOData** it = ufos->begin(); it != ufos->end(); ++it) {
+        UFOData* const ufo = *it;
+        if (ufo->mToolKind == 2) {
+            if (ADD_MISSION(Name("SPG_TerraformToolClose", 0), 0xe21e2660, false)) {
+                fdda10ns::TargetEventS event((const fdda10ns::TargetPointS&)((SpatialPart*)ufo)->GetPosition(),
+                                             (const fdda10ns::TargetTurnS&)Orientation());
+                ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x5dce504a, (int)&event, 0);
             }
-        } else if (kind == 4) {
-            void* map = *(void**)(o + 0x63c);
-            u32 key[3];
-            key[0] = key[1] = key[2] = 0;
-            GetPropertyAsKey_006a1250((cPropertyList_s00fd_eac0*)map, 0x34f1a4f, (ResourceKey*)key);
-            if (key[0] == 0x7ecbe6f5) {
-                if (!((cSelf_s00fd_cd40*)sphere)->FUN_00c772c0(0x4ac800c)) {
-                    EaStr16_s00fdfbc0 name;
-                    MakeMissionName_s00fdfbc0(&name, "SPG_RareClose", 0xd);
-                    ((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0x4ac800c, 0);
-                } else if (!((cSelf_s00fd_cd40*)sphere)->FUN_00c772c0(0x4ed1364)) {
-                    u32 n;
-                    TryGetUIntProperty(map, 0x3c72dc6, &n);
-                    TradeT_s00fdfbc0* trade = (TradeT_s00fdfbc0*)SP::SpaceTrading();
-                    u32 a = trade->find((int)n);
-                    if (a < trade->Count()) {
-                        u32 cnt = (u32)trade->GetRareKeyCount(a);
-                        for (u32 k = 0; k < cnt; ++k) {
-                            u32 tmp[3];
-                            void* rk = trade->GetRareKey(tmp, a, k);
-                            trade->findKey(rk);
-                        }
+        } else if (ufo->mToolKind == 4) {
+            KeyValue key;
+            GetPropertyAsKey_006a1250(ufo->GetProperties(), 0x34f1a4f, (ResourceKey*)&key);
+            if (key.mInstance == 0x7ecbe6f5) {
+                if (!player->Contains(0x4ac800c)) {
+                    ADD_MISSION("SPG_RareClose", 0x4ac800c, false);
+                } else if (!player->Contains(0x4ed1364)) {
+                    u32 rareID;
+                    TryGetUIntProperty(ufo->GetProperties(), 0x3c72dc6, &rareID);
+                    const u32 set = ((T760*)SP::SpaceTrading())->find(rareID);
+                    if (set < ((TradeT_s00fdfbc0*)SP::SpaceTrading())->Count()) {
+                        const u32 count = ((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetRareKeyCount(set);
+                        for (u32 i = 0; i < count; ++i)
+                            ((PlanetCls*)SP::SpaceTrading())->find((int*)&((SP::cSPSpaceTrading*)SP::SpaceTrading())->GetRareKey(set, i));
                     }
                 }
             }
         }
     }
 
-    if (anm->FUN_00c8b5a0() == 1 && ((cSelf_s00fd_cd40*)planet)->FUN_00c70e00() == 1) {
-        if (((cSelf_s00fd_cd40*)planet)->FUN_00c70fb0() == 0) {
-            EaStr16_s00fdfbc0 name;
-            MakeMissionName_s00fdfbc0(&name, "SPG_FirstBarrenPlanetInEmptySystem", 0x22);
-            ((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0x5b18a93, 0);
-            return;
-        }
-        void* ufo = ((cAppModeSpace_s00fd_f9f0*)planet)->FUN_00fdfb10();
-        if (ufo != 0) {
-            EaStr16_s00fdfbc0 name;
-            MakeMissionName_s00fdfbc0(&name, "SPG_FirstWildPlanetInEmptySystem", 0x20);
-            if (((SimT_s00fdfbc0*)FUN_01002bd0())->AddMission(name, 0x5b18a82, 0)) {
-                ActionTargetT_s00fdfbc0 at;
-                at.init(ufo);
-                ((TrigMgrT_s00fdfbc0*)SP::TribeRelationshipManager())->PostAction(0xc0002225, &at, 0);
-                at.Dtor();
+    if ((((AnmT_s00fdfbc0*)star)->*reinterpret_cast<TypeFn>(&AnmT_s00fdfbc0::FUN_00c8b5a0))() == 1 &&
+        ((cPlanet_s00c8_30f0*)planet)->GetTechLevel() == 1) {
+        if ((((cPlanet_s00c8_30f0*)planet)->*reinterpret_cast<LifeFn>(&cPlanet_s00c8_30f0::FUN_00c70fb0))() == 0) {
+            ADD_MISSION("SPG_FirstBarrenPlanetInEmptySystem", 0x5b18a93, false);
+        } else {
+            void* const creature = FUN_00fdfb10();
+            if (creature && ADD_MISSION("SPG_FirstWildPlanetInEmptySystem", 0x5b18a82, false)) {
+                CreatureEvent event(creature);
+                ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xc0002225, (int)&event, 0);
             }
         }
     }
+#undef PLAYER
+#undef ADD_MISSION
 }
 
 // @ 0x00fe0160
