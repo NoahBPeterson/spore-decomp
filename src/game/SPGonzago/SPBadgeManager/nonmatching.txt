@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fe6210  553  GetProgressScore: complete (requirement map lookup through the +0x10 rbtree, replacement badge lookup, requirement enumeration 0x2cc641b, mode 0 fraction / mode 1 clamped amount / mode 2 count, mode-0 average); retail is variadic in effect (call sites pass 2 or 4 args and the caller cleans the difference) and keeps the enumeration result in the frame (507 B vs 625); equiv UNSUPPORTED (3 unresolved references); flags: /O2 /MD /Gy /TP
