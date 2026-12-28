@@ -889,28 +889,53 @@ bool FUN_00dc0230(char* self)
 }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
+// An escort ship that keeps to one side of the player's ship.
+namespace ufo_escort {
+extern const Vec3 kFormationAxisA;               // 0x0169fa18
+extern const Vec3 kFormationAxisB;               // 0x0169fa24
+struct cUFO { virtual int AddRef(); virtual int Release(); bool TestFlag(int flag); };   // 0x00c38990
+struct cSpaceGame { cUFO* GetPlayerUFO(); };     // 0x00a1ad60
+template <class T> struct AutoRef {
+    T* mpObject;
+    T* get() const { return mpObject; }
+    AutoRef& operator=(T* p) { T* const old = mpObject; if (p != old) { if (p) p->AddRef(); mpObject = p; if (old) old->Release(); } return *this; }
+};
+struct cEscort {
+    char pad[0x68c];
+    AutoRef<cUFO> mTarget;                       // +0x68c
+    char pad690[4];
+    Vec3 mFormationOffset;                       // +0x694
+    char pad6a0[0xc];
+    float mAngle;                                // +0x6ac
+    int mSide;                                   // +0x6b0
+};
+inline Vec3 operator*(const Vec3& v, float s) { Vec3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline Vec3 operator+(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline void Assign(Vec3& d, const Vec3& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+}  // namespace ufo_escort
+
+// Picks the player's ship as the one to escort, with a random side, distance and angle.
 // @ 0x00dc0410
-bool FUN_00dc0410(char* self)
+bool FUN_00dc0410(char* escort)
 {
-    char* inv = (char*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
-    if (((Sub*)inv)->C8990(1)) return false;
-    if (*(void**)(self + 0x68c) == inv) return false;
-    void* old = *(void**)(self + 0x68c);
-    if (inv != old) {
-        if (inv != 0) (*(void (__thiscall**)(void*))(*(void**)inv))(inv);
-        *(void**)(self + 0x68c) = inv;
-        if (old != 0) (*(void (__thiscall**)(void*))((char*)*(void**)old + 4))(old);
+    using namespace ufo_escort;
+    cEscort* const self = (cEscort*)escort;
+    cUFO* const player = ((cSpaceGame*)SP::GetUFOSimulator())->GetPlayerUFO();
+    if (player->TestFlag(1))
+        return false;
+    if (self->mTarget.get() != player) {
+        self->mTarget = player;
+        self->mSide = SP::sMathRandom.RandomUint32Uniform(2);
+        double offset = SP::sMathRandom.RandomDoubleUniform() * 50.0;
+        if (offset >= 50.0)
+            offset = 50.0;
+        else if (0.0 > offset)
+            offset = 0.0;
+        Assign(self->mFormationOffset, kFormationAxisA * -25.0f + kFormationAxisB * ((float)offset - 25.0f));
+        self->mAngle = RandomSigned(10.0f);
+        return true;
     }
-    *(int*)(self + 0x6b0) = (int)SP::sMathRandom.RandomUint32Uniform(2);
-    double f = SP::sMathRandom.RandomDoubleUniform() * 50.0;
-    if (f > 50.0) f = 50.0;
-    else if (f < 0.0) f = 0.0;
-    float v = (float)f - 25.0f;
-    *(float*)(self + 0x694) = g_fA24 * v + g_fA18 * kSpawnOffsetMin;
-    *(float*)(self + 0x698) = g_fA28 * v + g_fA1c * kSpawnOffsetMin;
-    *(float*)(self + 0x69c) = g_fA2c * v + g_fA20 * kSpawnOffsetMin;
-    *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
-    return true;
+    return false;
 }
 
 // The target slot at +0x68c: an intrusive smart pointer.
@@ -958,7 +983,7 @@ bool FUN_00dc0550(char* ufo)
             *(int*)(self + 0x6b0) = (int)SP::sMathRandom.RandomUint32Uniform(2);
             float v = (float)RandomDoubleBelow_dc0550(50.0) - 25.0f;
             *(ShipVector3*)(self + 0x694) =
-                *(const ShipVector3*)&g_fA18 * kSpawnOffsetMin + *(const ShipVector3*)&g_fA24 * v;
+                *(const ShipVector3*)&g_fA18 * -25.0f + *(const ShipVector3*)&g_fA24 * v;
             *(float*)(self + 0x6ac) = RandomSigned(kFlagellaTurnSpeed);
             return true;
         }
@@ -1074,47 +1099,70 @@ bool FUN_00dc08f0(char* self, void* a2, void* a3, void* a4, void* a5, Vec3* out)
     return one;
 }
 
+// A computer-controlled ship that follows a target and attacks it when it is in range.
+namespace ufo_attack {
+struct SpatialObject {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t id);      // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual uint32_t GetNounID();                // +0x24
+    virtual void v28();
+    virtual const cSPVector3& GetPosition();     // +0x2c
+};
+struct GameTarget {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t id);      // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsDestroyed();                  // +0x2c
+};
+struct ToolUser {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void SetTarget(void* target);        // +0x50
+};
+struct cSpaceTool { double GetMaxRange(); };     // 0x0104be30
+struct cUFO {
+    char pad_000[0x34];
+    SpatialObject mSpatial;                      // +0x034
+    char pad_038[0x508 - 0x38];
+    ToolUser mToolUser;                          // +0x508
+    char pad_50c[0x74c - 0x50c];
+    bool mArrived;                               // +0x74c
+    GameTarget* GetTarget();                     // 0x00c38b80
+    cSpaceTool* GetTool();                       // 0x00c37720
+    void SetPlanetaryDestination(const cSPVector3& position);   // 0x00c3be70
+};
+__forceinline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+}  // namespace ufo_attack
+
 // @ 0x00dc0980
-bool FUN_00dc0980(char* self, void* a2, void* a3, void* a4, void* a5, void* a6, Vec3* pos)
+bool FUN_00dc0980(char* ufo, void*, void*, void*, void*, Vec3* destination)
 {
-    char* o = ((char*)((Behaviour_s00c3_8b80*)self)->GetService());
-    if (o == 0) return false;
-    char* infoF = (char*)(*(void* (__thiscall**)(char*, unsigned))((char*)*(void**)o + 0xc))(o, 0x11c0ba3);
-    char* infoH = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x1186577);
-    char* infoX = (char*)(*(void* (__thiscall**)(char*, void*))((char*)*(void**)o + 0xc))(o, (void*)0x13f94d4);
-    if ((*(char (__thiscall**)(char*))((char*)*(void**)o + 0x2c))(o) != 0) return false;
-    if (infoF == 0) return false;
-    if (infoH == 0) return false;
-    if (infoX == 0) return false;
-    if (*(char*)(self + 0x74c) == 0) return true;
-    unsigned t = (*(unsigned (__thiscall**)(char*))((char*)*(void**)infoF + 0x24))(infoF);
-    if (t != 0x114242e6) {
-        float* ph = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)infoH + 0x2c))(infoH);
-        float dx = ph[0] - pos->x;
-        float dy = ph[1] - pos->y;
-        float dz = ph[2] - pos->z;
-        if (sqrtf(dx*dx + dy*dy + dz*dz) >= kFlagellaTurnSpeed) {
-            pos->x = ph[0];
-            pos->y = ph[1];
-            pos->z = ph[2];
-            void* r = (*(void* (__thiscall**)(char*))((char*)*(void**)infoH + 0x2c))(infoH);
-            UfoData(self)->SetHeading((const cSPVector3*)(r));
+    using namespace ufo_attack;
+    cUFO* const self = (cUFO*)ufo;
+    cSPVector3* const place = (cSPVector3*)destination;
+    GameTarget* const target = self->GetTarget();
+    if (target) {
+        SpatialObject* const noun = (SpatialObject*)target->AsInterface(0x11c0ba3);
+        SpatialObject* const spatial = (SpatialObject*)target->AsInterface(0x1186577);
+        void* const combatant = target->AsInterface(0x13f94d4);
+        if (!target->IsDestroyed() && noun && spatial && combatant) {
+            if (self->mArrived) {
+                if (noun->GetNounID() != 0x114242e6 && !(kFlagellaTurnSpeed > Length(spatial->GetPosition() - *place))) {
+                    *place = spatial->GetPosition();
+                    self->SetPlanetaryDestination(spatial->GetPosition());
+                    return true;
+                }
+                if (cSpaceTool* const tool = self->GetTool()) {
+                    const float range = (float)tool->GetMaxRange();
+                    if (range > Length(spatial->GetPosition() - self->mSpatial.GetPosition()))
+                        self->mToolUser.SetTarget(combatant);
+                }
+            }
             return true;
         }
     }
-    char* u = ((Sub_s00c3_7720*)self)->B7720();
-    if (u != 0) {
-        float f = ((SP::cSPSpaceToolData_s0104_bcc0*)u)->GetMaxRange();
-        float* ps = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)(self + 0x34) + 0x2c))(self + 0x34);
-        float* pm = (float*)(*(void* (__thiscall**)(char*))((char*)*(void**)infoX + 0x2c))(infoX);
-        float dx = pm[0] - ps[0];
-        float dy = pm[1] - ps[1];
-        float dz = pm[2] - ps[2];
-        if (sqrtf(dx*dx + dy*dy + dz*dz) < f) {
-            (*(void (__thiscall**)(char*, char*))((char*)*(void**)(self + 0x508) + 0x50))(self + 0x508, infoX);
-        }
-    }
-    return true;
+    return false;
 }
 
 // ---- items of slice s00dc0b00 begin (moved from match/slices/s00dc0b00/s00dc0b00.cpp)

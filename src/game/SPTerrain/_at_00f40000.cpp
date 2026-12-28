@@ -4372,7 +4372,7 @@ struct cGameCameraController {
     void DragUpdate(float dt);
 };
 extern float g_brushVec[3];
-extern char g_latchB0, g_latchB1;
+static bool g_latchB0, g_latchB1;   // 0x016c91b0, 0x016c91b1
 extern int g_frameWord;
 extern "C" char g_1102b20[];
 extern "C" char g_1102b2f[];
@@ -4476,33 +4476,38 @@ char cGameCameraController::SetParams(int op, float a, float b, float c)
     return false;
 }
 
+struct LocalInputState { void OnMouseWheel(float x, float y, int button); };   // 0x00697b20
+// The camera channels as a caller in another file sees them: retail does not rely on what Advance leaves in the registers.
+struct SmoothedChannel { void Advance(float dt); };                                // 0x00f4f530
+
 // @ 0x00f4f7a0
 char cGameCameraController::OnPointer(float x, float y, int pressed)
 {
-    mDragFlag318 = 1;
-    mCtx31c.Move(pressed, x, y);
-    if (mPressed319 == 0 && *((char*)mpPtr380 + (int)this - 0xa8) != 0) {
-        float dx = mBrushY34c - y;
-        float dy = mBrushX348 - x;
-        dx = dx < -20.0f ? -20.0f : (dx > 20.0f ? 20.0f : dx);
-        float ax = -mParam298 * dx;
-        dy = dy < -20.0f ? -20.0f : (dy > 20.0f ? 20.0f : dy);
-        float ay = fabs_f(ax) > 0.0f ? (mChanB.mParamA + ax) : 0.0f;
-        (void)ay;
-        if (fabs_f(ax) > 0.0f) {
-            mTween28c = mChanB.mParamA + ax; g_latchB1 = 0;
-            if (mTween28c != mChanB.mTween) { mChanB.mPrev = mChanB.mParamA; mChanB.mTween = mTween28c; mChanB.mFlag = 1; }
-        } else if (g_latchB1 == 0) { g_latchB1 = 1; mChanB.Advance(0.3f); }
-        ax = -mParam29c * dy;
-        if (fabs_f(ax) > 0.0f) {
-            float v = mChanA.mParamA + ax;
-            ax = v < mParam2ac ? mParam2ac : (v > mParam2b0 ? mParam2b0 : v);
-            mTween290 = ax; g_latchB0 = 0;
-            if (ax != mChanA.mTween) {
-                mChanA.mPrev = mChanA.mParamA; mChanA.mFlag = 1; mChanA.mTween = mTween290;
-                return pressed != 0;
-            }
-        } else if (g_latchB0 == 0 && fabs_f(ax) <= 0.0f) { g_latchB0 = 1; mChanA.Advance(0.3f); }
+    mDragFlag318 = true;
+    const float lastX = mBrushX348;
+    const float lastY = mBrushY34c;
+    ((LocalInputState*)&mCtx31c)->OnMouseWheel(x, y, pressed);
+    if (!mPressed319 && *((char*)this + (int)mpPtr380 - 0xa8)) {
+        const float dx = mBrushX348 - lastX;
+        const float dy = mBrushY34c - lastY;
+        const float yaw = -(mParam298 * SseClamp(dx, -20.0f, 20.0f));
+        const float pitch = mParam29c * SseClamp(dy, -20.0f, 20.0f);
+        if (fabs(yaw) > 0.0f) {
+            mTween28c = mChanB.mParamA + yaw;
+            g_latchB1 = false;
+            mChanB.SetTween(mTween28c);
+        } else if (!g_latchB1) {
+            g_latchB1 = true;
+            ((SmoothedChannel*)&mChanB)->Advance(K_03f);
+        }
+        if (fabs(pitch) > 0.0f) {
+            g_latchB0 = false;
+            mTween290 = SseClamp(mChanA.mParamA + pitch, mParam2ac, mParam2b0);
+            mChanA.SetTween(mTween290);
+        } else if (!g_latchB0) {
+            g_latchB0 = true;
+            ((SmoothedChannel*)&mChanA)->Advance(K_03f);
+        }
     }
     return pressed != 0;
 }

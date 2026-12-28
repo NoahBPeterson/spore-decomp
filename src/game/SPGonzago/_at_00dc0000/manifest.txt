@@ -15,3 +15,5 @@
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc3720@@YA_NPAXNIIPAUSocialPlace_s00dc3720@@0M@Z  00dc3720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc3940@@YADPAXHHHHPAM@Z  00dc3940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc3c20@@YADPAXHHHHH0@Z  00dc3c20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0980@@YA_NPADPAX111PAUVec3@@@Z  00dc0980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc0410@@YA_NPAD@Z  00dc0410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
