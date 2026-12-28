@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e68170  587  schedule: facing/aim orientation update: complete; large FP block (sqrt/sin/cos, quaternion build, transform composition) scheduled differently; x87/SSE interleave and CALL-arg setup differ

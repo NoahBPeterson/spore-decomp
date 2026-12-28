@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0084e7e0 736 PNG_write complete; equiv WEAK (316 valid inputs but 6% coverage - the setjmp error path dominates; no mismatch observed). Identical structure/logic; register/scheduling allocation differs.

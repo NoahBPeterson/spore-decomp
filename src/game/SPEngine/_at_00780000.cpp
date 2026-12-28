@@ -814,13 +814,12 @@ float FUN_00782db0(int l, int m, float x)
 }
 
 // @ 0x00783130
-float FUN_00783130(float theta, unsigned m, float phi, float extra)
+float FUN_00783130(int l, unsigned m, float phi, float extra)
 {
     if ((gSqrt2Initialized & 1) == 0) {
         gSqrt2Initialized |= 1;
         gSqrt2 = (float)sqrt(2.0);
     }
-    int l = *(int*)&theta;
     int mi = (int)m;
     int mm = abs(mi);
     float a = FUN_00782db0(l, mm, (float)cos((double)phi));

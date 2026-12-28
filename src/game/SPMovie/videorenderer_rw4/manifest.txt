@@ -6,3 +6,4 @@
 ../src/game/SPMovie/videorenderer_rw4.cpp  ?f96d0@Vid@@QAEXXZ  00fd96d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/videorenderer_rw4.cpp  ?f9480@Vid@@QAEEPAURenderPartReset@@@Z  00fd9480  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/videorenderer_rw4.cpp  ?f9b70@Vid@@QAEXHHHHI@Z  00fd9b70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPMovie/videorenderer_rw4.cpp  ?f97c0@Vid@@QAEXPAURenderPartReset@@@Z  00fd97c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

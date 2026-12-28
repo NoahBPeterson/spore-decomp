@@ -58,7 +58,7 @@ static inline double S(double v) { return sqrt(v); }
 #include "cSPMatrix3.h"
 #include "cSPVector3.h"
 #include "SP/cSphereLight.h"
-float FUN_00783130(float, unsigned int, float, float);  // 0x00783130
+float FUN_00783130(int, unsigned int, float, float);  // 0x00783130
 void CalcHemisphereZH(float*);  // 0x00783380
 
 // Spherical-harmonic rotation coefficients.  Dynamically initialised here (0x012e4a10..0x012e4c70); RotateSH reads the
@@ -441,52 +441,56 @@ void MultiplySH(int order, const void* a, const void* b, void* out)
 }
 }  // namespace SP
 
+// `v` with one lane taken from `source`.
+__forceinline __m128 TakeLane(__m128 v, __m128 source, int lane) { ((float*)&v)[lane] = ((float*)&source)[lane]; return v; }
+// Adds a value to one lane.
+__forceinline void AddToLane(__m128& v, int lane, float f)
+{
+    const __m128 sum = _mm_add_ps(_mm_set_ps1(((const float*)&v)[lane]), _mm_set_ps1(f));
+    v = TakeLane(v, sum, lane);
+}
 // @ 0x00783fb0
 extern "C" void FindSHCoeffsFromHemiEnvMap(const SP::cImageDataRaw* env, int order, float* out) throw(...)
 {
-    const int w = env->mWidth;
-    const int h = env->mHeight;
-    const unsigned char* row = env->mData;
-    const float wf = (float)w;
-    const float hf = (float)h;
-    const float scale = (kPi * 2.0f) / wf;
-    const float scale2 = scale * scale;
-    for (int y = 0; y < h; ++y) {
-        const float ny = (float)(1.0 - 2.0 * ((double)y + 0.5) / hf);
-        const float ny2 = ny * ny;
-        for (int x = 0; x < w; ++x) {
-            const unsigned char* tex = row + x * 4;
-            const float nx = (float)(2.0 * ((double)x + 0.5) / wf - 1.0);
-            const float r2 = nx * nx + ny2;
-            if (r2 > 1.0f)
-                continue;
-            const float pr = sqrtf(r2) * kPi;
-            const float ang = atan2f(ny, nx);
-            const float sp = sinf(pr);
-            const float q = sp / pr;
-            const float sinc = q * scale2;
-            const float phi = atan2f(-cosf(pr), cosf(ang) * sp);
-            const float acosv = acosf(sinf(ang) * sp);
-            const float ch0 = (float)tex[0] * (1.0f / 255.0f);
-            const float ch1 = (float)tex[1] * (1.0f / 255.0f);
-            const float ch2 = (float)tex[2] * (1.0f / 255.0f);
-            const float ch3 = (float)tex[3] * (1.0f / 255.0f);
-            int l = 0;
-            float* o = out;
-            for (int m = 0; m < order; ++m) {
-                if ((float)m >= (float)(l + 1) * (float)(l + 1))
-                    ++l;
-                union { int i; float f; } tb;   // the original passes l's bit pattern as a float
-                tb.i = l;
-                float g = FUN_00783130(tb.f, (unsigned)(m - l * (l + 1)), acosv, phi) * sinc;
-                o[0] += ch2 * g;
-                o[1] += ch1 * g;
-                o[2] += ch0 * g;
-                o[3] += ch3 * g;
-                o += 4;
+    const int height = env->mHeight;
+    const int width = env->mWidth;
+    const unsigned char* const pixels = env->mData;
+    const float scale = kPi * 2.0f / (float)width;
+    const float texelArea = scale * scale;
+    for (int y = 0; y < height; ++y) {
+        const float ny = (float)(1.0 - (y + 0.5) * 2.0 / (float)height);
+        for (int x = 0; x < width; ++x) {
+            const unsigned char* texel = pixels + (y * width + x) * 4;
+            const float nx = (float)((x + 0.5) * 2.0 / (float)width - 1.0);
+            const float r2 = nx * nx + ny * ny;
+            if (!(r2 > 1.0f)) {  // inside the disc
+                const float theta = sqrtf(r2) * kPi;
+                const float angle = atan2f(ny, nx);
+                const float sinTheta = sinf(theta);
+                const float weight = sinTheta / theta * texelArea;
+                cSPVector3 dir;
+                dir.y = sinf(angle) * sinTheta;
+                dir.z = -cosf(theta);
+                dir.x = cosf(angle) * sinTheta;
+                const float phi = atan2f(dir.z, dir.x);
+                const float polar = acosf(dir.y);
+                const float red = texel[2] * (1.0f / 255.0f);
+                const float green = texel[1] * (1.0f / 255.0f);
+                const float blue = texel[0] * (1.0f / 255.0f);
+                const float alpha = texel[3] * (1.0f / 255.0f);
+                int band = 0;
+                for (int i = 0; i < order; ++i) {
+                    if ((float)i >= (float)(band + 1) * (float)(band + 1))
+                        ++band;
+                    const float basis = FUN_00783130(band, i - band * (band + 1), polar, phi) * weight;
+                    __m128& coeff = ((__m128*)out)[i];
+                    AddToLane(coeff, 0, red * basis);
+                    AddToLane(coeff, 1, green * basis);
+                    AddToLane(coeff, 2, blue * basis);
+                    AddToLane(coeff, 3, alpha * basis);
+                }
             }
         }
-        row += w * 4;
     }
 }
 
