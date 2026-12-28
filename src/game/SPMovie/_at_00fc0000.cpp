@@ -1833,73 +1833,92 @@ void FUN_00fcfc70(int p, int, int, int block)
     FUN_00fcfbb0(p, block);
 }
 
-// @ 0x00fcfe60
-void FUN_00fcfe60(Vp6Ctx* c, int x, int y)
+struct Vp6Vector { short x, y; };
+struct Vp6Macroblock {          // the same context, as the motion vector reader uses it
+    char pad00[0x14];
+    int mMode;                  // +0x14
+    int mBlockModes[6];         // +0x18
+    Vp6Vector mVectors[6];   // +0x30
+    Vp6Vector mNearest;      // +0x48
+    Vp6Vector mNear;         // +0x4c
+    Vp6Vector m50;
+    Vp6Vector mNearestGolden;    // +0x54
+    Vp6Vector mNearGolden;   // +0x58
+    char pad5c[0x1a0 - 0x5c];
+    int mLastMode;              // +0x1a0
+    char pad1a4[8];
+    int mColumns;               // +0x1ac
+    char pad1b0[0x350 - 0x1b0];
+    u8* mpModes;                // +0x350
+    int m354;
+    Vp6Vector* mpVectors;    // +0x358
+};
+
+// @ 0x00fcfe60  reads the mode of a macroblock and the motion vectors of its six blocks.
+void FUN_00fcfe60(Vp6Ctx* c, int row, int column)
 {
-    u32 local;
-    FUN_00fcf9a0((int)c, 0, (int)x, 1, (int*)&local);
-    u32 tok = FUN_00fcf660((int)c, (int)c->mTokens1a0, (int)local);
-    c->mTokens1a0 = tok;
-    ((u8*)(c->mCoeff350))[c->mStride1ac * x + y] = (u8)tok;
-    c->mLastToken = tok;
-
-    u16 v0 = 0, v1 = 0;
-    if (tok != 7) {
-        switch (tok) {
-        case 2:  FUN_00fcf770((int)c, (short*)&local, 2); v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 3:  v0 = c->mEdge48[0]; v1 = c->mEdge48[1]; break;
-        case 4:  v0 = c->mEdge4c[0]; v1 = c->mEdge4c[1]; break;
-        case 6:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local); FUN_00fcf770((int)c, (short*)&local, 6);
-                 v0 = (u16)local; v1 = (u16)(local >> 16); break;
-        case 8:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
-                 v0 = c->mEdge54[0]; v1 = c->mEdge54[1]; break;
-        case 9:  FUN_00fcf9a0((int)c, 0, (int)x, 2, (int*)&local);
-                 v0 = c->mEdge58[0]; v1 = c->mEdge58[1]; break;
-        default: v0 = 0; v1 = 0; break;
+    Vp6Macroblock* const d = (Vp6Macroblock*)c;
+    union { int type; Vp6Vector v; };
+    FUN_00fcf9a0((int)c, row, column, 1, &type);
+    const int mode = FUN_00fcf660((int)c, d->mLastMode, type);
+    d->mLastMode = mode;
+    d->mpModes[d->mColumns * row + column] = (unsigned char)mode;
+    d->mMode = mode;
+    if (mode == 7) {
+        d->mBlockModes[0] = FUN_00fcf600((int)c);
+        d->mBlockModes[1] = FUN_00fcf600((int)c);
+        d->mBlockModes[2] = FUN_00fcf600((int)c);
+        d->mBlockModes[3] = FUN_00fcf600((int)c);
+        d->mBlockModes[4] = 7;
+        d->mBlockModes[5] = 7;
+        int sumX = 0, sumY = 0;
+        for (int i = 0; i < 4; ++i) {
+            const int blockMode = d->mBlockModes[i];
+            if (blockMode == 0) {
+                d->mVectors[i].x = 0;
+                d->mVectors[i].y = 0;
+            } else if (blockMode == 3) {
+                d->mVectors[i].x = d->mNearest.x;
+                d->mVectors[i].y = d->mNearest.y;
+                sumX += d->mNearest.x;
+                sumY += d->mNearest.y;
+            } else if (blockMode == 4) {
+                d->mVectors[i].x = d->mNear.x;
+                d->mVectors[i].y = d->mNear.y;
+                sumX += d->mNear.x;
+                sumY += d->mNear.y;
+            } else if (blockMode == 2) {
+                FUN_00fcf770((int)c, &v.x, 2);
+                d->mVectors[i].x = v.x;
+                d->mVectors[i].y = v.y;
+                sumX += v.x;
+                sumY += v.y;
+            }
         }
-        int slot = c->mStride1ac * x + y;
-        u16* rows = (u16*)c->mRows358;
-        rows[slot * 2 + 0] = v0;
-        rows[slot * 2 + 1] = v1;
+        const int x = (sumX + (sumX >= 0) + 1) >> 2, y = (sumY + (sumY >= 0) + 1) >> 2;
+        d->mpVectors[d->mColumns * row + column].x = d->mVectors[3].x;
+        d->mpVectors[d->mColumns * row + column].y = d->mVectors[3].y;
+        d->mVectors[4].x = x;
+        d->mVectors[4].y = y;
+        d->mVectors[5].x = x;
+        d->mVectors[5].y = y;
+    } else {
+        int x, y;
+        switch (mode) {
+        case 3: x = d->mNearest.x; y = d->mNearest.y; break;
+        case 4: x = d->mNear.x; y = d->mNear.y; break;
+        case 8: FUN_00fcf9a0((int)c, row, column, 2, &type); x = d->mNearestGolden.x; y = d->mNearestGolden.y; break;
+        case 9: FUN_00fcf9a0((int)c, row, column, 2, &type); x = d->mNearGolden.x; y = d->mNearGolden.y; break;
+        case 2: FUN_00fcf770((int)c, &v.x, 2); x = v.x; y = v.y; break;
+        case 6: FUN_00fcf9a0((int)c, row, column, 2, &type); FUN_00fcf770((int)c, &v.x, 6); x = v.x; y = v.y; break;
+        default: x = 0; y = 0; break;
+        }
+        d->mpVectors[d->mColumns * row + column].x = x;
+        d->mpVectors[d->mColumns * row + column].y = y;
         for (int i = 0; i < 6; ++i) {
-            c->mEdges30[i * 2 + 0] = v0;
-            c->mEdges30[i * 2 + 1] = v1;
-            ((u32*)&c->mEdges30[i * 2])[-0xd] = tok;
+            d->mVectors[i].x = x;
+            d->mVectors[i].y = y;
+            d->mBlockModes[i] = mode;
         }
-        return;
     }
-
-    c->mFiltA = FUN_00fcf600((int)c);
-    c->mFiltB = FUN_00fcf600((int)c);
-    c->mFiltC = FUN_00fcf600((int)c);
-    c->mFiltD = FUN_00fcf600((int)c);
-    c->mPredA = 7;
-    c->mPredB = 7;
-
-    int sumA = 0, sumB = 0;
-    for (int i = 0; i < 4; ++i) {
-        u32 f = (&c->mFiltA)[i];
-        u16 a = 0, b = 0;
-        if (f == 3) { a = c->mEdge48[0]; b = c->mEdge48[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 4) { a = c->mEdge4c[0]; b = c->mEdge4c[1]; sumA += (s16)a; sumB += (s16)b; }
-        else if (f == 2) {
-            u32 l; FUN_00fcf770((int)c, (short*)&l, 2);
-            a = (u16)l; b = (u16)(l >> 16);
-            sumA += (s16)a; sumB += (s16)b;
-        }
-        c->mEdges30[i * 2 + 0] = a;
-        c->mEdges30[i * 2 + 1] = b;
-    }
-
-    int slot = c->mStride1ac * x + y;
-    u16* rows = (u16*)c->mRows358;
-    rows[slot * 2 + 0] = c->mEdge3c[0];
-    rows[slot * 2 + 1] = c->mEdge3c[1];
-
-    u16 r0 = (u16)(((sumA >> 31) + 1 + sumA) >> 2);
-    u16 r1 = (u16)(((sumB >> 31) + 1 + sumB) >> 2);
-    c->mEdge40[0] = r0;
-    c->mEdge40[1] = r1;
-    c->mEdge44[0] = r0;
-    c->mEdge44[1] = r1;
 }
