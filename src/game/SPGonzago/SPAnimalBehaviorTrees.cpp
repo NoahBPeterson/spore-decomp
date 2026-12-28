@@ -4,6 +4,7 @@
 
 #include <intrin.h>
 #include "game/types.h"
+#include "SP/cCityData.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include <stddef.h>
@@ -18718,129 +18719,121 @@ bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
     return true;
 }
 
+template <int N> struct Slots_00d8ed40 : Slots_00d8ed40<N - 1> { virtual void Slot(Slots_00d8ed40<N>*); };
+template <> struct Slots_00d8ed40<0> {};
+struct LocatingBody_00d8ed40 : Slots_00d8ed40<11> {                    // the creature's spatial object
+    virtual const Vector3& GetPosition();                              // +0x2c
+};
+struct LocatingMotion_00d8ed40 : Slots_00d8ed40<59> { virtual void Stop(); };          // +0xec
+struct LocatingObject_00d8ed40 : Slots_00d8ed40<46> { virtual void* Cast(u32 type); };   // +0xb8
+struct LocatingFound_00d8ed40 {                                        // up to 256 nearby objects without an allocation
+    LocatingObject_00d8ed40** mpBegin;
+    LocatingObject_00d8ed40** mpEnd;
+    LocatingObject_00d8ed40** mpCapacity;
+    int   mAllocator[3];
+    LocatingObject_00d8ed40* mBuffer[256];
+    LocatingFound_00d8ed40() { mAllocator[2] = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 256; }
+    ~LocatingFound_00d8ed40() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+};
+struct LocatingView_00d8ed40 : Slots_00d8ed40<18> {
+    virtual bool FindNearbyObjects(const Vector3& center, float radius, LocatingFound_00d8ed40* found, int unused, void* filter, void* argument);   // +0x48
+};
+struct Vec3;
+class cCreatureModeStrategy_s00d3_a830 { public: Vec3* CalcVisiblePosition(Vec3* out, const Vec3* in, float maxDistance); };   // 0x00d3b0c0
+struct LocatingKey_00d8ed40 { u32 mInstance, mType, mGroup; };
+__forceinline bool operator==(const LocatingKey_00d8ed40& a, const LocatingKey_00d8ed40& b) { return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup; }
+__forceinline bool IsSameSpecies_00d8ed40(cCreature_s00d8_e8d0* a, cCreature_s00d8_e8d0* b) { return *(const LocatingKey_00d8ed40*)b->FUN_c0bc00() == *(const LocatingKey_00d8ed40*)a->FUN_c0bc00(); }
+__forceinline int SizeAfter_00d8ed40(const u32* total) { return (int)((void**)total[2] - (void**)total[1]); }   // of the vector behind a total
+void FUN_00c123f0();                                                  // 0x00c123f0
 // @ 0x00d8ed40
-u32 __cdecl SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u8 flags, u32 a5, TickStateLocate* st)
+// A creature calls to find its own kind: plays the call, alerts the creatures around it and marks where the herd is.
+bool SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32, u32, u8 flags, u32, TickStateLocate* st)
 {
-    u32 handle = ((u32(__fastcall*)(void*))(*(void***)c->mSpatial)[0x2c / 4])(c->mSpatial);
-    u32 phase = st->mnPhase;
-
-    if (phase == 0) {
-        if ((c->mnFlags >> 9 & 1) == 0)
-            ((void(__fastcall*)(void*))(*(void***)c->mSpatial)[0xec / 4])(c->mSpatial);
-
-        if (st->mb1C != 0) {
+    LocatingBody_00d8ed40* const body = (LocatingBody_00d8ed40*)c->mSpatial;
+    const Vector3& position = body->GetPosition();
+    switch (st->mnPhase) {
+    case 0:
+        if (!(bool)((c->mnFlags >> 9) & 1))
+            ((LocatingMotion_00d8ed40*)body)->Stop();
+        if (st->mb1C) {
             st->mn14 = 0xe1b24ddb;
-            c->CreateBodyEffect((void*)st->mn04, 0xe1b24ddb, 0xe1b24ddb);
+            ((CreatureBase_s00c1_4350*)c)->CreateBodyEffectByIndex(st->mn04, 0xe1b24ddb, 0xe1b24ddb);
         }
-
         st->mnPhase = 1;
         c->InterruptAnimation(0x265d18b, -1, 0);
         c->PlayAnimation(0x265d18c, 1, -1);
-        return 1;
-    }
+        break;
 
-    if (phase == 1) {
+    case 1: {
         c->GetTime();
         c->SetStealthed(0, 0);
-        void* drama = ((DramaMgr*)::SP::DramaManagerInstance());
-        float now = c->GetTime();
-        if (0.1f < now - st->mf10) {
-            SpatialVec vec;
-            u8 buf[1024];
-            vec.mpBegin = (void**)buf;
-            vec.mpEnd   = (void**)buf;
-            vec.mpCap   = (void**)(buf + 1024);
-
-            u32* holder = (u32*)FUN_00b3d240();
-            void* mgr = (void*)*holder;
-            ((void(__fastcall*)(void*, u32, float, SpatialVec*, int, int, int))
-             (*(void***)mgr)[0x48 / 4])(mgr, handle, c->mfTurnRate, &vec, 0, 0, 0);
-
-            u32 n0 = st->mn20, n1 = (st->mn28 - st->mn24) >> 2;
-            u32 n2 = st->mn40, n3 = (st->mn48 - st->mn44) >> 2;
-            u32 n4 = st->mn58, n5 = (st->mn60 - st->mn5C) >> 2;
-
-            u32 count = (vec.mpEnd - vec.mpBegin);
-            for (u32 i = 0; i < count; ++i) {
-                void* sp = vec.mpBegin[i];
-                if (sp == 0)
+        void* const drama = ::SP::DramaManagerInstance();
+        if ((float)(c->GetTime() - st->mf10) > 0.1f) {
+            LocatingFound_00d8ed40 found;
+            ((LocatingView_00d8ed40*)::SP::GameViewManager())->FindNearbyObjects(position, c->mfTurnRate, &found, 0, 0, 0);
+            const bool allCreatures = SizeAfter_00d8ed40(&st->mn20) == (int)st->mn20;
+            const bool allHerds = SizeAfter_00d8ed40(&st->mn40) == (int)st->mn40;
+            const bool allNests = SizeAfter_00d8ed40(&st->mn58) == (int)st->mn58;
+            for (u32 i = 0, count = found.size(); i < count; ++i) {
+                LocatingObject_00d8ed40* const object = found.mpBegin[i];
+                if (!object)
                     continue;
-                cCreature_s00d8_e8d0* cr = (cCreature_s00d8_e8d0*)
-                    ((void*(__fastcall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0xd0036e08);
-                if (cr == 0 || cr == c)
+                cCreature_s00d8_e8d0* const other = (cCreature_s00d8_e8d0*)object->Cast(0xd0036e08);
+                if (!other || other == c)
                     continue;
-
-                u32* pa = c->FUN_c0bc00();
-                u32* pb = cr->FUN_c0bc00();
-                if ((pa[0] == pb[0] && pa[1] == pb[1] &&
-                     (pa[2] == pb[2] && (n1 != n0))) ||
-                    (n3 != n2 || n5 != n4)) {
-                    ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0x800, 0, 0.5f, c);
-                }
+                if ((IsSameSpecies_00d8ed40(c, other) && !allCreatures) || !allHerds || !allNests)
+                    ((BehaviorTree*)((char*)other->mpBt + 8))->Stim(0x800, 0, 0.5f, c);
             }
-
-            if ((c->mnFlags >> 9 & 1) != 0 && drama != 0) {
-                int x = FUN_00a1ad10();
-                if (x == 0) {
-                    if (c->FUN_c0b770())
-                        *(float*)((char*)drama + 0x3c) = 0.0f;
-                } else {
-                    ((BehaviorTree*)((char*)c->mpBt + 8))->Stim(0x800, 0, 2.0f, c);
-                }
+            if ((bool)((c->mnFlags >> 9) & 1) && drama) {
+                cCreature_s00d8_e8d0* const caller = (cCreature_s00d8_e8d0*)((const ::SP::cCityData*)drama)->GetCaptureID();
+                if (caller)
+                    ((BehaviorTree*)((char*)caller->mpBt + 8))->Stim(0x800, 0, 2.0f, c);
+                else if (c->FUN_c0b770())
+                    *(float*)((char*)drama + 0x3c) = 0.0f;
             }
-
-            st->mf10 = c->GetTime();
-            vec.Destroy();
+            st->mf10 = (float)c->GetTime();
         }
 
-
-        void* strategy = ::SP::CreatureModeStrategy();
-        if ((c->mnFlags >> 9 & 1) != 0 && st->mb1C != 0 && strategy != 0 &&
-            (flags & 8) != 0) {
-            Herd* herd = (Herd*)GetDesiredAvatarHerd(0);
-            void* pos = herd->GetPosition();
-            u32 src[3];
-            src[0] = ((u32*)pos)[0];
-            src[1] = ((u32*)pos)[1];
-            src[2] = ((u32*)pos)[2];
-            if (::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)src, *(const ::rw::math::fpu::Vector3Template<float, 0>*)0x0169f03c)) {
-                if (::rw::math::fpu::operator==(*(const ::rw::math::fpu::Vector3Template<float, 0>*)&st->mf70, *(const ::rw::math::fpu::Vector3Template<float, 0>*)0x0169f03c)) {
-                    float vis[3];
-                    vis[0] = 0.0f;
-                    vis[1] = 0.0f;
-                    vis[2] = 0.0f;
-                    void* res = ((void*(__fastcall*)(void*, void*, void*, float))
-                                 (*(void***)strategy)[0x00 / 4])(strategy, vis, &st->mf70, 30.0f);
-                    st->mf70 = ((float*)res)[0];
-                    st->mf74 = ((float*)res)[1];
-                    st->mf78 = ((float*)res)[2];
+        if ((bool)((c->mnFlags >> 9) & 1) && st->mb1C && ::SP::CreatureModeStrategy() && (flags & 8)) {
+            const float* const at = (const float*)((CreatureContext*)GetDesiredAvatarHerd(0))->GetPosition();
+            Vector3 herd;
+            herd.x = at[0];
+            herd.y = at[1];
+            herd.z = at[2];
+            if (herd != (const Vector3&)g_DefaultSurf) {
+                Vector3& shown = *(Vector3*)&st->mf70;
+                if (shown == (const Vector3&)g_DefaultSurf)
+                    {
+                    Vector3 visible;
+                    shown = *(const Vector3*)((cCreatureModeStrategy_s00d3_a830*)::SP::CreatureModeStrategy())->CalcVisiblePosition((Vec3*)&visible, (const Vec3*)&herd, 30.0f);
                 }
-                if (st->mf0C * 0.45f + st->mf08 < (float)c->GetTime() &&
-                    ((st->mn28 - st->mn24) & 0xfffffffc) == 0) {
-                    SpawnLocatingCallEffect(0x2f5e1db4, *(const rw::math::fpu::Vector3Template<float, 0>*)(&st->mf70));
-                }
-                u32 tag = (*(u32*)((char*)c->mpB20 + 0x618) == 0) ? 0x4b6d9fa0 : 0xdf70858a;
-                SpawnCreatureModeCallEffect(tag, (const float*)(&st->mf70));
+                if (c->GetTime() > st->mf0C * 0.45f + st->mf08 && !SizeAfter_00d8ed40(&st->mn20))
+                    SpawnLocatingCallEffect(0x2f5e1db4, shown);
+                if (*(u32*)((char*)c->mpB20 + 0x618) == 0)
+                    SpawnCreatureModeCallEffect(0x4b6d9fa0, &shown.x);
+                else
+                    SpawnCreatureModeCallEffect(0xdf70858a, &shown.x);
             }
         }
 
-        float now2 = c->GetTime();
-        if (st->mf0C + st->mf08 < now2 ||
-            (c->GetCurrentAnimationGUID() != (void*)0x265d18c &&
-             c->GetCurrentAnimationGUID() != (void*)0x265d18b)) {
+        if (c->GetTime() > st->mf0C + st->mf08 ||
+            (c->GetCurrentAnimationGUID() != (void*)0x265d18c && c->GetCurrentAnimationGUID() != (void*)0x265d18b)) {
             st->mnPhase = 2;
             ((BehaviorTree*)((char*)c->mpBt + 8))->ClearAll(0x800, 0);
-            return 1;
         }
-        return 1;
+        break;
     }
 
-    if (phase == 2 && c->AnimationFinished(0)) {
-        st->mnPhase = 3;
-        c->PlayAnimation(0x265d18d, 1, -1);
-        return 0;
+    case 2:
+        if (((bool (__thiscall*)(void*, int))&FUN_00c123f0)(c, 0)) {
+            st->mnPhase = 3;
+            c->PlayAnimation(0x265d18d, 1, -1);
+            return false;
+        }
+        break;
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d8f170
