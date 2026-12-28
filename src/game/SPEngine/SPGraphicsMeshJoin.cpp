@@ -7369,7 +7369,7 @@ struct EltMesh {
 
 // Keeps the element arrays that a section uses or whose usage is 4 or more (except 14), and renumbers the sections' indices.
 // @ 0x007383a0
-void RemoveUnusedEltArrays(EltMesh* mesh)
+__declspec(noinline) void RemoveUnusedEltArrays(EltMesh* mesh)
 {
     InlineBuf newIndices(mesh->mEltArrays.size(), 0);
     const int numArrays = mesh->mEltArrays.size();
@@ -9601,9 +9601,6 @@ struct KeyVec {
 struct MatVecOps {
     __forceinline void Resize(int n) { ((::Vec16*)this)->resize(n); }   // 0x004751A0
 };
-struct PartVecOps {
-    __forceinline void Resize(int n) { ((::Vec32*)this)->resize(n); }   // 0x00475260
-};
 
 // Out-of-line constructor for the inline-buffered int vector (size `count`, every element `value`).
 struct IntMapCtor {
@@ -9822,77 +9819,6 @@ void GroupRemapB(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x007383A0 — build/compact the Part vector using the Group_s00737b40 data.
-//
-// Parts referenced by any group index (or that carry a non-default class) survive; the rest are
-// dropped, surviving parts keep their relative order, and group indices are renumbered to match.
-// ---------------------------------------------------------------------------
-void PartRebuild(ModelOuter* self)
-{
-    int nPart = (int)(self->partEnd - self->partBegin);
-    if (nPart < 0)
-        nPart = 0;
-
-    IntMap map;
-    ((::InlineBuf*)&map)->InlineBuf::InlineBuf((unsigned)nPart, 0);
-    map.Resize((unsigned)nPart);
-
-    for (int i = 0; i < nPart; ++i) {
-        Part* p = self->partBegin + i;
-        if (p->fC > 3 && p->fC != 0xe)
-            map[(unsigned)i] = 1;
-    }
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i)
-            map[(unsigned)(unsigned short)g->idxBegin[i].a] = 1;
-    }
-
-    unsigned w = 0;
-    for (int j = 0; j < nPart; ++j) {
-        if (map[(unsigned)j] == 0)
-            continue;
-
-        map[(unsigned)j] = (int)w;
-        Part* dst = self->partBegin + w;
-        Part* src = self->partBegin + j;
-        dst->f0  = src->f0;
-        dst->f4  = src->f4;
-        dst->f8  = src->f8;
-        dst->fC  = src->fC;
-        dst->f10 = src->f10;
-        dst->f14 = src->f14;
-        dst->f18 = src->f18;
-        dst->f1A = src->f1A;
-        RefCounted_s00737b40* nw  = src->pC;
-        RefCounted_s00737b40* old = dst->pC;
-        if (nw != old) {
-            if (nw) nw->AddRef();
-            dst->pC = nw;
-            if (old) old->Release();
-        }
-        ++w;
-    }
-
-    PartVecOps* pops = (PartVecOps*)&self->partBegin;
-    pops->Resize((int)w);
-
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        unsigned n = (unsigned)(g->idxEnd - g->idxBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            unsigned short slot = (unsigned short)g->idxBegin[i].a;
-            g->idxBegin[i].a = (int16_t)map[slot];
-        }
-    }
-
-    map.Destroy();
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00738610 — initialise Parts at the given indices, compact Groups, rebuild.
 // ---------------------------------------------------------------------------
 __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
@@ -9925,7 +9851,7 @@ __declspec(noinline) void PartInit(ModelOuter* self, int count, int* indices)
             changed = true;
         }
     }
-    PartRebuild(self);
+    ::RemoveUnusedEltArrays((::EltMesh*)self);
     if (changed)
         GroupRemapA(self);
 }
