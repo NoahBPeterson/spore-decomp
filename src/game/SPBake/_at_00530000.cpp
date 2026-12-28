@@ -1062,6 +1062,42 @@ inline cSPVector3 BlockPoint(const VertexBlock* pBlock, int lane)
     return cSPVector3(p.x, p.y, p.z);
 }
 
+inline void GetLanePoint(cSPVector3& point, const VertexBlock* const& pBlock, const int& lane)
+{
+    struct { float x, y, z; } p;
+    p.x = pBlock->mX[lane];
+    p.y = pBlock->mY[lane];
+    p.z = pBlock->mZ[lane];
+    point.x = p.x;
+    point.y = p.y;
+    point.z = p.z;
+}
+
+// The search of Generate: returns as soon as a key's point lies outside the surface.  Its loop variables and result
+// storage are the caller's, because retail keeps them among the caller's own locals.
+__forceinline void FindOutsideKey(cPaintVarCtx* self, uint32_t vertexBlocks, uint32_t& first, const VertexBlock*& pVertexBlock, int& lane,
+    cColor32& vertexKey, uint32_t& side, cKeyColor& outsideKey, cSPVector3& outsidePoint, float& foundDistance,
+    cSPVector3& pointResult, cKeyColor& keyResult, cSPVector3& lanePoint)
+{
+    for (first = 0; first < vertexBlocks; ++first) {
+        pVertexBlock = ((const cPaintVarEvaluatorPtr&)self->mpEval)->Block(first);
+        for (lane = 0; lane < 4; ++lane) {
+            GetLanePoint(lanePoint, pVertexBlock, lane);
+            self->MapColor(&vertexKey, &lanePoint);
+            PadSlots<27>();
+            for (side = 0; side < 8; ++side) {
+                outsideKey = *(const cKeyColor*)AddKeys(&keyResult, &vertexKey, &((const cColor32*)gPaintVarModNormal)[side]);
+                outsidePoint = *self->ToLocal(&pointResult, outsideKey.mBits);
+                (((const cPaintVarEvaluatorPtr&)self->mpEval).operator->()->*(FnEvaluate&)((const cPaintVarEvaluatorPtr&)self->mpEval)->mpCombine)(outsidePoint, &foundDistance);
+                if (foundDistance >= g_zero) {
+                    return;
+                    return;   // never reached; retail has the second jump too
+                }
+            }
+        }
+    }
+}
+
 // Looks for a key next to one of the grid's vertices whose point lies outside the surface, then walks inwards along one
 // channel until the distance changes sign, and registers the last key that was still outside.
 // @ 0x0053e690
@@ -1082,22 +1118,14 @@ bool cPaintVarCtx::Generate()
     uint32_t iterations;
     float foundDistance = kMinusOne;
     const uint32_t vertexBlocks = EVAL->BlockCount();
-    for (uint32_t i = 0; i < vertexBlocks; ++i) {
-        const VertexBlock* pBlock = EVAL->Block(i);
-        for (int lane = 0; lane < 4; ++lane) {
-            cColor32 vertexKey;
-            MapColor(&vertexKey, &(const cSPVector3&)BlockPoint(pBlock, lane));
-            PadSlots<27>();
-            for (uint32_t corner = 0; corner < 8; ++corner) {
-                outsideKey = ((FnAddKeys)&AddKeys)(vertexKey, ((const cColor32*)gPaintVarModNormal)[corner]);
-                outsidePoint = *ToLocal(&(cSPVector3&)cSPVector3(), outsideKey.mBits);
-                (EVAL.operator->()->*(FnEvaluate&)EVAL->mpCombine)(outsidePoint, &foundDistance);
-                if (foundDistance >= g_zero)
-                    goto found;
-            }
-        }
+    {
+        uint32_t first;
+        const VertexBlock* pVertexBlock;
+        int lane;
+        cColor32 vertexKey;
+        uint32_t side;
+        FindOutsideKey(this, vertexBlocks, first, pVertexBlock, lane, vertexKey, side, outsideKey, outsidePoint, foundDistance, (cSPVector3&)cSPVector3(), (cKeyColor&)cKeyColor(), (cSPVector3&)cSPVector3());
     }
-found:
     if (foundDistance < g_zero)
         return false;
 
