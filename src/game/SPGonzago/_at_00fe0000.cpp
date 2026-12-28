@@ -1670,7 +1670,8 @@ extern "C" SP::cCitizen* __cdecl FUN_00c099e0(const SP::Vec3* position, uint32_t
 extern "C" void __cdecl Fn_00d3d420() throw(...);                                                  // 0x00d3d420
 void FUN_00accc30(Owner*, Src*);                                                                   // 0x00accc30
 namespace SP { class cGameData; class cGameBehaviorManager; cGameBehaviorManager* BehaviorManager(); }
-bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
+struct VObj;
+extern "C" bool FUN_00b1e500(VObj* object, int id);                                               // 0x00b1e500
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }                          // 0x01601760
@@ -1748,7 +1749,7 @@ struct TribeNouns_00feff80;
 extern "C" int __fastcall FUN_00b21340(char* self, int, int create, int destroy, int filter, int match, int type);   // 0x00b21340
 static __forceinline TribeVector_00feff80& Tribes_00feff80(TribeNouns_00feff80* nouns)
 {
-    return ((TribeList_00feff80* (__thiscall*)(TribeNouns_00feff80*, void*, void*, void*, void*, u32))&FUN_00b21340)(nouns, (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00accc30, (void*)&IsGameDataType, 0x1be418e)->mVector;
+    return ((TribeList_00feff80* (__thiscall*)(TribeNouns_00feff80*, void*, void*, void*, void*, u32))&FUN_00b21340)(nouns, (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00accc30, (void*)&FUN_00b1e500, 0x1be418e)->mVector;
 }
 template <class T> static inline const T& Min_00feff80(const T& a, const T& b) { return a < b ? a : b; }
 
