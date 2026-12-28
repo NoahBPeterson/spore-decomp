@@ -1010,14 +1010,14 @@ class DateTime_s006068c0 { public:
 };
 }}  // namespace EA::DateTime
 
-struct ConstraintVector_s006068c0;
+struct PurgeConstraints_s006068c0;
 
 namespace SP {
 class IObjectTemplateDB_s006068c0 {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
   virtual void FindObjects(eastl::vector_s0060_5870<ResourceKey>& keys,
-                           const struct ::ConstraintVector_s006068c0& constraints);  // +0x38
+                           const struct ::PurgeConstraints_s006068c0& constraints);  // +0x38
   PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22)
   virtual void DeleteObject(const ResourceKey* key);                 // +0x5c
   PV(24)
@@ -1048,45 +1048,7 @@ struct cSaveArea_s006068c0 {
   ISaveAreaInterface_s006068c0 mInterface;                           // +0x4
 };
 }  // namespace SP
-namespace mig_s004e2f20 {
-namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
-namespace eastl {
-struct CVec {                                                        // defined in SPBake/_at_004e0000.cpp
-  void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last);   // 0x4e39a0
-  void DoInsertValue(SP::FunctionalMatch::Constraint_s0061_2270* position, const SP::FunctionalMatch::Constraint_s0061_2270& value);   // 0x4e39d0
-};
-}}  // namespace mig_s004e2f20::eastl
-typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 ConstraintElement_s006068c0;
-// The vector a constraint node keeps its children in, left as it is by the constructor.
-struct ConstraintList_s006068c0 {
-  ConstraintNode* mpBegin;
-  ConstraintNode* mpEnd;
-  ConstraintNode* mpCapacity;
-  int mAllocator[2];
-  void Destroy() {
-    ((mig_s004e2f20::eastl::CVec*)this)->DoDestroyValues((ConstraintElement_s006068c0*)mpBegin, (ConstraintElement_s006068c0*)mpEnd);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-  }
-  void push_back(const ConstraintNode& value) {
-    if (mpEnd < mpCapacity)
-      ::new (mpEnd++) ConstraintNode(value);
-    else
-      ((mig_s004e2f20::eastl::CVec*)this)->DoInsertValue((ConstraintElement_s006068c0*)mpEnd, (const ConstraintElement_s006068c0&)value);
-  }
-};
-struct ConstraintVector_s006068c0 : ConstraintList_s006068c0 {
-  ConstraintVector_s006068c0() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-  ~ConstraintVector_s006068c0() { Destroy(); }
-};
-namespace SP { namespace FunctionalMatch {
-enum RangeConstraint_s0055_80e0;
-struct Constraint_s0055_80e0 {                                       // defined in SPEditors/SPObjectTemplateDB.cpp
-  uint32_t mParameter; int mType; int mMin, mMax;
-  ConstraintList_s006068c0 mChildren;                                // +0x10
-  Constraint_s0055_80e0(unsigned int param, RangeConstraint_s0055_80e0, int minVal, int maxVal);   // 0x5589c0
-  ~Constraint_s0055_80e0() { mChildren.Destroy(); }
-};
-}}  // namespace SP::FunctionalMatch
+#include "SPEditors/ConstraintCallees.h"
 // eastl::string16: an empty one points at a shared terminator.
 extern "C" wchar_t gEmptyString16[2];                                // 0x01667bac
 struct ArchivePath_s006068c0 : WStr {
@@ -1103,7 +1065,7 @@ bool PurgeDownloadedContent()
     bool archive = SP::ConfigManager()->GetOption(0x626f9c0) == 1;
     EA::DateTime::DateTime_s006068c0 now(1);
     int hours = (int)((uint64_t)(now.mnSeconds - 63334832400LL) / 3600);
-    ConstraintVector_s006068c0 constraints;
+    PurgeConstraints_s006068c0 constraints;
     constraints.push_back((const ConstraintNode&)SP::FunctionalMatch::Constraint_s0055_80e0(0x61ef9b1, (SP::FunctionalMatch::RangeConstraint_s0055_80e0)0, (int)0x80000000, hours - maxAgeDays * 24));
     eastl::vector_s0060_5870<ResourceKey> keys;
     SP::ObjectTemplateDB_s006068c0()->FindObjects(keys, constraints);
