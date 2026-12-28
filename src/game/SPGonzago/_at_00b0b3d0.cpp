@@ -2,6 +2,31 @@
 // neighbour, SPGonzago/SPPlanet.obj).  It has its own file because several open pull requests edit SPPlanet.cpp.
 
 #include "game/types.h"
+#include "SPGonzago/SpawnerCallees.h"
+
+struct cSPVector3;
+struct cVec3;
+struct cQuat;
+namespace SP {
+class cIApp;
+class cGameNounManager;
+class cGamePlantManager;
+class cObstacleManager;
+class cSPCreatureAnimal;
+class cViewer { public: void GetCameraLocationInfo(cSPVector3* w, cSPVector3* y, cSPVector3* z, cSPVector3* x) const; };   // 0x007c3d30
+class cGameNounManager { public: cSPCreatureAnimal* GetAvatar(); };   // 0x00b1fdb0
+cIApp* App();                                                         // 0x0067dd10
+cGameNounManager* NounManager();                                      // 0x00b3d300
+cGamePlantManager* GamePlantManager();                                // 0x00b3d3b0
+cObstacleManager* ObstacleManager();                                  // 0x00b3d3c0
+}
+namespace RetailInteractableObject {
+class cInteractableObject { public: void SetModelState(int nState, bool bForce); };   // 0x00c3f8b0
+}
+namespace mig59acb0 { namespace port59aed0 { cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
+namespace port_00799320 { float* __cdecl FUN_00799320(float* out, float* in); }                        // 0x00799320
+float* Matrix33ToQuaternion(float* out, const float* m);              // 0x0046d660
+void* __cdecl translateTransform(void* dst, void* src, void* outDst); // 0x006271a0
 
 void operator delete(void* p);                                           // 0x00f47380
 
@@ -36,12 +61,12 @@ extern FVec3 g_axisVec;     // 0x0167b84c
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
 
-struct Light;
+struct ItemLight;
 struct LightOwner {
     PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV8 PV2 PV     // slots 0..90
-    virtual void Update(Light* l, int flag);                // slot 91 (+0x16c)
+    virtual void Update(ItemLight* l, int flag);                // slot 91 (+0x16c)
 };
-struct Light {
+struct ItemLight {
     LightOwner* owner;   // +0
     uint32_t flags;      // +4
     __forceinline bool HasFlag(int flag) const { return (flags >> flag) & 1; }
@@ -53,7 +78,7 @@ struct Spatial {
     virtual void SetPosition(const Vec3* v);                // +0x38
     virtual void SetOrientation(const Quat* q);             // +0x3c
     PV8 PV8 PV8 PV2 PV                                      // slots 16..42
-    virtual Light* GetLight();                              // +0xac
+    virtual ItemLight* GetLight();                              // +0xac
 };
 
 struct IRefCounted { virtual void AddRef(); virtual void Release(); };
@@ -78,7 +103,7 @@ struct Item {
     uint32_t attachment;            // +0x164
     char pad168[4];
     int state;                      // +0x16c
-    void FUN_00c3f8b0(int a, int b);    // 0x00c3f8b0 (ret 8)
+    __forceinline void SetModelState(int s, bool force) { ((RetailInteractableObject::cInteractableObject*)this)->SetModelState(s, force); }
 };
 
 // prototype looked up from the entity's ids
@@ -97,17 +122,13 @@ struct Entity {
     Xform base;                     // +0x58
     char pad90[0xa4 - 0x90];
     Xform* attachments;             // +0xa4
-    uint32_t FUN_00b058f0();        // 0x00b058f0: number of attachments
+    __forceinline uint32_t CountAttachments() { return ((SimObj*)this)->curEntryBits(); }
 };
 
 struct Res { char pad[0x68]; float f68; };   // result of the id lookup
-struct IdMgr {
-    uint64_t FUN_00b72410(uint32_t hi, uint32_t lo);        // ret 8
-    Res* FUN_00b74e90(uint64_t key, uint32_t idx);          // ret 0xc
-};
-IdMgr* __cdecl GetIdMgr();                                  // 0x00b3d3c0 (returns [0x167eb14])
+typedef uint64_t (__thiscall *ObstacleKeyFn)(SP::cObstacleManager* self, uint32_t hi, uint32_t lo);
+typedef Res* (ObstacleMgr::*FindObstacleFn)(uint64_t key, uint32_t index);
 struct FlagMgr { bool FUN_00f64260(); };                    // 0x00f64260: byte [+0x20] & 1
-FlagMgr* __cdecl GetFlagMgr();                              // 0x00b3d3b0 (returns [0x167eb10])
 
 struct Located {
     PV8 PV2 PV                                              // slots 0..10
@@ -115,29 +136,23 @@ struct Located {
     virtual const Quat* GetOrientation();                   // +0x30
 };
 struct Avatar { char pad[0xc0]; Located loc; };
-struct NounManager { Avatar* GetAvatar(); };                // 0x00b1fdb0
-NounManager* __cdecl GetNounManager();                      // 0x00b3d300
-
-struct Viewer { void GetCameraLocationInfo(Vec3* a, Vec3* b, Vec3* c, Vec3* d); };   // 0x007c3d30 (ret 0x10)
 struct ViewerHolder {
     PV4 PV2 PV
-    virtual Viewer* GetViewer();           // +0x1c
+    virtual SP::cViewer* GetViewer();           // +0x1c
 };
 struct AppSub {
     PV8 PV8 PV4
     virtual ViewerHolder* GetHolder();     // +0x50
 };
-AppSub* __cdecl App();                                      // 0x0067dd10
 
 struct AimSource {
     PV8 PV4 PV2
     virtual Vec3* GetPoint(Vec3* out, int flag, FVec3 hint);   // +0x38
 };
 AimSource* __cdecl GetAimSource();                          // 0x00b3d240
-Vec3* __cdecl RotateByQuat(Vec3* out, const Vec3* v, const Quat* q);   // 0x0059aed0
-Xform* __cdecl translateTransform(Xform* out, const Xform* offs, const Xform* base);   // 0x006271a0
-Quat* __cdecl QuatFromMatrix33(Quat* out, const Mat33* m);  // 0x0046d660
-void __cdecl NormalizeQuat(Quat* out, const Quat* in);      // 0x00799320
+typedef Vec3* (__cdecl *RotateFn)(Vec3* out, const Vec3* v, const Quat* q);
+
+static __forceinline Avatar* GetAvatar() { return (Avatar*)SP::NounManager()->GetAvatar(); }
 
 struct PtrVec {
     Entity** begin;
@@ -152,23 +167,21 @@ struct PtrVec {
 
 struct RBNode;
 RBNode* __cdecl RBTreeIncrement(RBNode* n);                 // 0x00921580
-struct Spawn { void FUN_00b02fa0(); };                      // 0x00b02fa0
 
 static inline bool Bit(uint32_t v, int i) { return ((v >> i) & 1) != 0; }
 
 struct cSpawnerManager;
 // primary object at this-4
 struct cSpawnerManagerBase {
-    void FUN_00b068c0(void* a, uint32_t lo, uint32_t hi);                         // 0x00b068c0 (ret 0xc)
-    void FUN_00b09070(const Vec3* a, float radius, PtrVec* out, const Vec3* b);   // 0x00b09070 (ret 0x10)
-    void FUN_00b09bf0(uint32_t t);                                                // 0x00b09bf0 (ret 4)
-    ProtoVec* FUN_00b04ba0(uint32_t a, uint32_t b);                               // 0x00b04ba0 (ret 8)
-    void ItemUpdate(uint32_t t);                                                  // 0x00b08670 (ret 4)
+    __forceinline void Scan(void* range, uint64_t key) { ((RangeScan*)this)->FUN_00b068c0(range, key); }
+    __forceinline void Gather(const Vec3* a, float radius, PtrVec* out, const Vec3* b) { ((cQueryMgr*)this)->FUN_00b09070((uint32_t)a, radius, (SPVec*)out, (int)b); }
+    __forceinline void UpdateFruit(uint32_t t) { ((Mgr*)this)->UpdateFruit(t); }
+    __forceinline void UpdateItems(uint32_t t) { ((ItemManager*)this)->Update(t); }
     void UpdateBeams();                                                           // 0x00b0a6f0
     __forceinline Proto* FindProto(const Entity& e)
     {
         const uint32_t index = e.id54;
-        ProtoVec* const list = FUN_00b04ba0(e.id4c, e.id50);
+        ProtoVec* const list = (ProtoVec*)((SimObj*)this)->findSlot(e.id4c, e.id50);
         return list && index < (uint32_t)(list->end - list->begin) ? list->begin[index] : 0;
     }
 };
@@ -192,6 +205,11 @@ struct cSpawnerManager {
     __forceinline cSpawnerManagerBase* Base() { return (cSpawnerManagerBase*)((char*)this - 4); }
 };
 
+static __forceinline const Res* FindObstacle(const Entity& e)
+{
+    return (((ObstacleMgr*)SP::ObstacleManager())->*(FindObstacleFn)&ObstacleMgr::FindById)(
+        ((ObstacleKeyFn)&Fn_00b72410)(SP::ObstacleManager(), e.id50, e.id4c), e.id54);
+}
 static __forceinline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline Vec3 operator*(const Vec3& a, float s) { return Vec3(a.x * s, a.y * s, a.z * s); }
@@ -215,7 +233,7 @@ static __forceinline void SetLit(Spatial& at, bool lit)
         at.GetLight()->flags |= 1;
     else
         at.GetLight()->flags &= ~1u;
-    Light* const light = at.GetLight();
+    ItemLight* const light = at.GetLight();
     light->owner->Update(light, lit);
 }
 
@@ -224,7 +242,7 @@ static __forceinline void SetLit(Spatial& at, bool lit)
 // @ 0x00b0b3d0
 void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
 {
-    Base()->FUN_00b068c0(&objMask, 0, 0);
+    Base()->Scan(&objMask, 0);
     const uint32_t mode = flags;
     const bool enabled = Bit(mode, 0);
     if (!enabled)
@@ -233,21 +251,21 @@ void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
     if (!initialized)
         return;
 
-    Viewer* const viewer = App()->GetHolder()->GetViewer();
+    SP::cViewer* const viewer = ((AppSub*)SP::App())->GetHolder()->GetViewer();
     FVec3 position(g_zeroVec);
     FVec3 direction(g_zeroVec);
     if (viewer)
-        viewer->GetCameraLocationInfo(&position, &direction, 0, 0);
+        viewer->GetCameraLocationInfo((cSPVector3*)&position, (cSPVector3*)&direction, 0, 0);
 
     if (blocked == 0) {
         FVec3 near_(position);
         FVec3 far_(position);
-        if (GetNounManager()->GetAvatar()) {
-            (Vec3&)near_ = *GetNounManager()->GetAvatar()->loc.GetPosition();
+        if (GetAvatar()) {
+            (Vec3&)near_ = *GetAvatar()->loc.GetPosition();
             // The camera's direction without its part along the avatar's up axis.
             Vec3 up;
             Vec3 rotated;
-            const Vec3& axis = *RotateByQuat(&rotated, &g_axisVec, GetNounManager()->GetAvatar()->loc.GetOrientation());
+            const Vec3& axis = *((RotateFn)&mig59acb0::port59aed0::Rotate)(&rotated, &g_axisVec, GetAvatar()->loc.GetOrientation());
             up.x = axis.x;
             SetYZ(up, axis);
             const Vec3 across = direction - up * Dot(up, direction);
@@ -259,13 +277,13 @@ void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
         }
 
         PtrVec found;
-        Base()->FUN_00b09070(&near_, 75.0f, &found, &far_);
+        Base()->Gather(&near_, 75.0f, &found, &far_);
         Entity** entity = found.begin;
         Entity** const lastEntity = found.end;
         Item** item = itemsA.begin;
         while (item != itemsA.end && entity != lastEntity) {
             Entity* const e = *entity;
-            const Res* const obstacle = GetIdMgr()->FUN_00b74e90(GetIdMgr()->FUN_00b72410(e->id50, e->id4c), e->id54);
+            const Res* const obstacle = FindObstacle(*e);
             if (obstacle && obstacle->f68 < 0.25f) {
                 ++entity;
                 continue;
@@ -276,7 +294,7 @@ void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
                 continue;
             }
             uint32_t i = 0;
-            const uint32_t count = e->FUN_00b058f0();
+            const uint32_t count = e->CountAttachments();
             for (; i < count && item != itemsA.end; ++i) {
                 const uint64_t hit = (1ULL << i) & proto->mask;
                 if ((uint32_t)hit != 0 || (uint32_t)(hit >> 32) != 0) {
@@ -287,11 +305,11 @@ void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
                         it->fA9 = 1;
                         if (it->spatial.GetLight()) {
                             SetLit(it->spatial, true);
-                            it->FUN_00c3f8b0(1, 0);
+                            it->SetModelState(1, false);
                         }
                         it->spatial.SetPosition(&at.pos);
                         Quat turn, unit;
-                        NormalizeQuat(&unit, QuatFromMatrix33(&turn, &at.m));
+                        port_00799320::FUN_00799320(&unit.x, Matrix33ToQuaternion(&turn.x, at.m.m));
                         it->spatial.SetOrientation(&unit);
                         ++item;
                         it->id50 = e->id50;
@@ -323,15 +341,15 @@ void cSpawnerManager::Update(uint32_t, uint32_t elapsed)
         }
     }
 
-    Base()->FUN_00b09bf0(elapsed);
-    if (GetFlagMgr()->FUN_00f64260()) {
+    Base()->UpdateFruit(elapsed);
+    if (((FlagMgr*)SP::GamePlantManager())->FUN_00f64260()) {
         for (RBNode* node = mapBegin; node != (RBNode*)&mapAnchor; node = RBTreeIncrement(node)) {
-            Spawn* const spawn = *(Spawn**)((char*)node + 0x18);
-            if (spawn)
-                spawn->FUN_00b02fa0();
+            cFruitGroup* const group = *(cFruitGroup**)((char*)node + 0x18);
+            if (group)
+                FUN_00b02fa0(group);
         }
     }
-    Base()->ItemUpdate(elapsed);
+    Base()->UpdateItems(elapsed);
 
     ItemVec* const lists[2] = { &itemsA, &itemsB };
     for (int k = 0; k < 2; ++k) {
