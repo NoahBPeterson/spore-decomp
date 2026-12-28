@@ -18634,104 +18634,112 @@ bool FUN_00d8e410(SP::cSPCreatureBase* base, int, int, unsigned int flags, int, 
 }
 
 // @ 0x00d8e8d0
-bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a5, TickStatePlay* st)
+bool __cdecl FUN_00d8e8d0(cCreature_s00d8_e8d0* creature, u32, u32, u32, u32, TickStatePlay* st)
 {
-    if (st->mnPhase == 0) {
+    switch (st->mnPhase) {
+    case 0: {
+        cCreature_s00d8_e8d0* const c = creature;
         TuningProfile* prof = (TuningProfile*)
-            ((u32(__fastcall*)(cCreature_s00d8_e8d0*, void*))(*(void***)c)[0xb4 / 4])(c, st->mpOwner);
+            ((u32(__thiscall*)(cCreature_s00d8_e8d0*, void*))(*(void***)c)[0xb4 / 4])(c, st->mpOwner);
         c->FUN_c196a0(st->mpOwner, 1, 0);
 
-        int count = ((char*)prof->mpItemEnd - (char*)prof->mpItemBegin) >> 2;
+        u32 count = ((char*)prof->mpItemEnd - (char*)prof->mpItemBegin) >> 2;
         u32 pick;
         if (count > 0)
-            pick = ((RandomLCG*)0x01601760)->UniformU32(count);
+            pick = ::SP::sMathRandom.RandomUint32Uniform(count);
         else
             pick = 0;
-        u32 guid = prof->GetAt(pick);
-        st->mnAnim = c->InterruptAnimation(guid, -1, 0);
+        st->mnAnim = ((::cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(((::TuningObj*)prof)->GetAt(pick), -1, 0);
         st->mnPhase = 2;
 
-        SpatialVec vec;
-        void* inlineBuf[8];
-        vec.mpBegin = inlineBuf;
-        vec.mpEnd   = inlineBuf;
-        vec.mpCap   = inlineBuf + 8;
-
-        u32 kind = prof->mnType;
-        if (kind == 0x31 || kind == 0x32) {
+        Found_s00d8e410 vec;
+        switch (prof->mnType) {
+        case 0x31: {
             ::SP::SpeciesRelationshipManager();
-            u32* holder = (u32*)FUN_00b3d240();
-            void* mgr = (void*)*holder;
-            float radius = prof->mfF4 + prof->mfA8;
-            u32 handle = ((u32(__fastcall*)(void*, float, SpatialVec*, int, void*, cCreature_s00d8_e8d0*))
-                          (*(void***)c->mSpatial)[0x2c / 4])(c->mSpatial, radius, &vec,
-                                                            0, (void*)0x00d9a9c0, c);
-            ((void(__fastcall*)(void*, u32))(*(void***)mgr)[0x48 / 4])(mgr, handle);
-
+            View_s00d8e410* view = (View_s00d8e410*)::SP::GameViewManager();
+            const float radius = prof->mfF4 + prof->mfA8;
+            view->FindNearbyObjects(
+                *((Body_s00d8e410*)c->mSpatial)->GetPosition(), radius, &vec, 0, &FUN_00d9a9c0, c);
             u32 n = (vec.mpEnd - vec.mpBegin);
-            for (u32 i = 0; i < n; ++i) {
+            u32& i = (u32&)creature;
+            for (i = 0; i < n; ++i) {
                 void* sp = vec.mpBegin[i];
                 if (sp == 0)
                     continue;
                 cCreature_s00d8_e8d0* cr = (cCreature_s00d8_e8d0*)
-                    ((void*(__fastcall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0xd0036e08);
+                    ((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0xd0036e08);
                 if (cr == 0)
                     continue;
 
-                if (kind == 0x31) {
-                    if (((u8(__fastcall*)(void*))(*(void***)cr->mSpatial)[0x58 / 4])(cr->mSpatial))
-                        continue;
-                    if (cr->mbB5E != 0)
-                        continue;
-                    if (cr->mpB20 == c->mpB20)
-                        continue;
-                    if (cr->Flag388())
-                        continue;
+                if (((u8(__thiscall*)(void*))(*(void***)cr->mSpatial)[0x58 / 4])(cr->mSpatial))
+                    continue;
+                if (cr->mbB5E != 0)
+                    continue;
+                if (cr->mpB20 == c->mpB20)
+                    continue;
+                if (cr->Flag388())
+                    continue;
+                ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x4000000, 3.402823466e38F, c);
+                ((::cAgentOrderManager*)cr->mpOrderMgr)->Activate(1, 1, 0, prof->mfA0, 0, (::IRefCount_s00bc_a040*)cr);
+                ((BehaviorTree*)((char*)cr->mpBt + 8))->ClearAll(0x400, 0);
+                int slot = cr->mpOrderMgr->FindSlot(2, 1, 0, 0);
+                if (slot != -1)
+                    ((::cAgentOrderManager*)cr->mpOrderMgr)->DeactivateSlot(slot);
+            }
+            break;
+        }
+        case 0x32: {
+            ::SP::SpeciesRelationshipManager();
+            View_s00d8e410* view = (View_s00d8e410*)::SP::GameViewManager();
+            const float radius = prof->mfF4 + prof->mfA8;
+            view->FindNearbyObjects(
+                *((Body_s00d8e410*)c->mSpatial)->GetPosition(), radius, &vec, 0, &FUN_00d9a9c0, c);
+            u32 n = (vec.mpEnd - vec.mpBegin);
+            u32& i = (u32&)creature;
+            for (i = 0; i < n; ++i) {
+                void* sp = vec.mpBegin[i];
+                if (sp == 0)
+                    continue;
+                cCreature_s00d8_e8d0* cr = (cCreature_s00d8_e8d0*)
+                    ((void*(__thiscall*)(void*, u32))(*(void***)sp)[0xb8 / 4])(sp, 0xd0036e08);
+                if (cr == 0)
+                    continue;
+
+                if (((u8(__thiscall*)(void*))(*(void***)cr->mSpatial)[0x58 / 4])(cr->mSpatial) == 0 &&
+                    cr->mbB5E == 0 &&
+                    cr->mpB20 != c->mpB20 &&
+                    cr->Flag388() == 0) {
                     ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x4000000, 3.402823466e38F, c);
-                    cr->mpOrderMgr->Activate(1, 1, 0, prof->mfA0, 0, cr);
+                    ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0x400000, 0, 3.402823466e38F, c);
+                    ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x10000, 5.0f, c);
+                    FUN_00d7a070(cr, c->mpB20);
+                    tAgentOrderData tmp;
+                    tmp.mfData[0] = prof->mfA0;
+                    ((::cAgentOrderManager*)cr->mpOrderMgr)->Activate(2, 1, 0, 3.402823466e38F, &tmp, (::IRefCount_s00bc_a040*)cr);
                     ((BehaviorTree*)((char*)cr->mpBt + 8))->ClearAll(0x400, 0);
-                    int slot = cr->mpOrderMgr->FindSlot(2, 1, 0, 0);
+                    int slot = cr->mpOrderMgr->FindSlot(1, 1, 0, 0);
                     if (slot != -1)
-                        cr->mpOrderMgr->DeactivateSlot(slot);
-                } else {
-                    if (((u8(__fastcall*)(void*))(*(void***)cr->mSpatial)[0x58 / 4])(cr->mSpatial) == 0 &&
-                        cr->mbB5E == 0 &&
-                        cr->mpB20 != c->mpB20 &&
-                        cr->Flag388() == 0) {
-                        ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x4000000, 3.402823466e38F, c);
-                        ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0x400000, 0, 3.402823466e38F, c);
-                        ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x10000, 5.0f, c);
-                        FUN_00d7a070(cr, c->mpB20);
-                        float tmp = 0.0f;
-                        cr->mpOrderMgr->Activate(2, 1, 0, 3.402823466e38F, &tmp, cr);
-                        ((BehaviorTree*)((char*)cr->mpBt + 8))->ClearAll(0x400, 0);
-                        int slot = cr->mpOrderMgr->FindSlot(1, 1, 0, 0);
-                        if (slot != -1)
-                            cr->mpOrderMgr->DeactivateSlot(slot);
-                    } else if (cr->mpB20 == c->mpB20) {
-                        ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x10000, 5.0f, 0);
-                        FUN_00d7a070(cr, 0);
-                    }
+                        ((::cAgentOrderManager*)cr->mpOrderMgr)->DeactivateSlot(slot);
+                } else if (cr->mpB20 == c->mpB20) {
+                    ((BehaviorTree*)((char*)cr->mpBt + 8))->Stim(0, 0x10000, 5.0f, 0);
+                    FUN_00d7a070(cr, 0);
                 }
             }
-            vec.Destroy();
-            return true;
+            break;
         }
-
-        if (kind - 0x33 == 0) {
+        case 0x33:
             ((DramaMgr*)::SP::DramaManagerInstance())->Trigger(8, 0);
+            break;
         }
-        vec.Destroy();
-        return true;
+        break;
     }
-
-    if (st->mnPhase == 2) {
-        if (c->AnimationFinished(st->mnAnim))
+    case 2:
+        if (creature->AnimationFinished(st->mnAnim))
             st->mnPhase = 3;
-        return true;
-    }
-    if (st->mnPhase == 3)
+        break;
+    case 3:
         return false;
+    }
     return true;
 }
 

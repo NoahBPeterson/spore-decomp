@@ -4978,6 +4978,8 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
     }
 }
 
+static __forceinline bool TestFlag(uint32_t flags, int bit);
+
 // @ 0x00a92450
 bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
 {
@@ -4985,7 +4987,7 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         if (param != 0xe) {
             switch (param) {
             case 1: {
-                if ((mFlags >> 0xd) & 1)
+                if (TestFlag(mFlags, 13))
                     mSizeScale = data[0];
                 break;
             }
@@ -5001,29 +5003,31 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         } else {
             if (mSetID >= 0) {
                 uint32_t flags = mDesc->mFlags;
-                return mWorld->GetRenderer()->SetShaderParams((~static_cast<int>(flags >> 8)) & 1, mSetID, 0, count, data);
+                return mWorld->GetRenderer()->SetShaderParams(!TestFlag(flags, 8), mSetID, 0, count, data);
             }
         }
     } else {
         switch (param) {
+        case 0x11: {
+            mSubdivOffset = *reinterpret_cast<const Vec3f*>(data);
+            float s = mDesc->mScale;
+            mSubdivScale = MakeVec3(s, s, s);
+            MulVec3(&mSubdivScale, reinterpret_cast<const Vec3f*>(data + 3));
+            return true;
+        }
         case 0x10: {
             cDistributeDescription* d = mDesc;
-            if (!((d->mFlags >> 2) & 1))
+            if (!TestFlag(d->mFlags, 2))
                 break;
             float v0 = d->mAltitudeRange[0];
             float v1 = d->mAltitudeRange[1];
-            const float* p = data;
-            int i = 0;
-            if (count > 0) {
-                do {
-                    if (count == 2 || static_cast<int>(p[2]) == static_cast<int>(d->mOverrideSet)) {
-                        v0 = p[0];
-                        v1 = p[1];
-                        break;
-                    }
-                    i += 3;
-                    p += 3;
-                } while (i < count);
+            for (int i = 0; i < count; i += 3) {
+                const float* p = data + i;
+                if (count == 2 || SseRoundToInt(p[2]) == mDesc->mOverrideSet) {
+                    v0 = p[0];
+                    v1 = p[1];
+                    break;
+                }
             }
             if (mAltitudeRange.x != v0 || !(mAltitudeRange.y == v1)) {
                 mAltitudeRange.x = v0;
@@ -5032,25 +5036,18 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
             }
             return true;
         }
-        case 0x11: {
-            mSubdivOffset = MakeVec3(data[0], data[1], data[2]);
-            float s = mDesc->mScale;
-            mSubdivScale = MakeVec3(s, s, s);
-            Vec3f scaleMul = MakeVec3(data[3], data[4], data[5]);
-            MulVec3(&mSubdivScale, &scaleMul);
-            return true;
-        }
         case 0x14: {
-            if ((mFlags >> 0xd) & 1) {
+            if (TestFlag(mFlags, 13)) {
                 if (count == 1) {
                     mSizeScale = data[0];
                     return true;
                 }
                 mSizeScale = 1.0f;
                 float want = static_cast<float>(mDesc->mOverrideSet);
-                for (int i = 0; i < count; i += 2) {
-                    if (data[i + 1] == want) {
-                        mSizeScale = data[i];
+                const float* p = data;
+                for (int i = 0; i < count; i += 2, p += 2) {
+                    if (p[1] == want) {
+                        mSizeScale = p[0];
                         break;
                     }
                 }
@@ -5061,9 +5058,10 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         case 0x101: {
             mLODAlphaScale.x = data[2];
             mLODAlphaScale.y = data[5];
+            _ReadWriteBarrier();  // Keep both LOD stores ahead of the description load.
             if (mDesc->mEffectType >= 1) {
-                unsigned n = mEffects.size();
-                for (unsigned i = 0; i < n; ++i)
+                const int n = mEffects.size();
+                for (int i = 0; i < n; ++i)
                     mEffects[i]->SetFloatParams(param, data, count);
             }
             return true;
@@ -5072,18 +5070,12 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
     }
 
     // default: propagate to children, then store in the child parameter block.
-    unsigned n = mEffects.size();
     bool changed = false;
-    for (unsigned i = 0; i < n; ++i) {
-        bool r = mEffects[i]->SetFloatParams(param, data, count);
-        changed = r || changed;
-    }
-    if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
-        if (p)
-            ::new (p) cEffectParams();
-        mChildParams = p;
-    }
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i)
+        changed = mEffects[i]->SetFloatParams(param, data, count) || changed;
+    if (mChildParams == 0)
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams();
     mChildParams->FloatStore(param, data, count);
     return changed;
 }

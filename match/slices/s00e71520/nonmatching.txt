@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00e71520  130  same instructions, two registers exchanged: the original keeps the cell in ebp, ours in esi; c2force-equivalent (one register). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00e71980  521  FUN_00e71980(char*,float): complete; 0x158/0x15c timer state machine with the announce predicate 0x00e507d0 and follow-up command 0x00e71520. Original takes its float arg in eax and the cell in ESI (custom convention); we pass them normally, changing the prologue/call sites flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

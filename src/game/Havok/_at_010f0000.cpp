@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "hkThreadMemory.h"
+#include "hkFpuVector4.h"
 extern "C" unsigned __int64 __rdtsc();
 #pragma intrinsic(__rdtsc)
 
@@ -9447,7 +9448,9 @@ void hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(const hkAgentNnTrack& t
 }
 
 // hkCapsuleTriangleAgent3 entry points from the 0x010fc700 slice (kept here beside the statistics)
-} class hkVector4;
+} struct hkContactPointF;
+void hkCollideCapsuleUtilManifoldCapsVsTriangle(const float* cap, float capRadius, const float* tri, float triRadius, const float* sc, float extraRadius, int singleCheck, hkContactPointF* out);   // 0x01107270, Havok/_at_01100000.cpp
+class hkVector4;
 struct hkCollideTriangleUtil_s0110_5630
 {
 	struct PointTriangleDistanceCache { unsigned int m_data[6]; };
@@ -9457,14 +9460,14 @@ namespace mig_s010fc700 { typedef ::hkCollideTriangleUtil_s0110_5630::PointTrian
 struct hkCapsuleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	hkUint32  m_shapeKey;        // +0x0c
+	float     m_radius;          // +0x0c
 	hkVector4 m_endA;            // +0x10
 	hkVector4 m_endB;            // +0x20
 };
 struct hkTriangleShapeData
 {
 	char      m_pad00[0xc];      // +0x00
-	hkUint32  m_shapeKey;        // +0x0c
+	float     m_radius;          // +0x0c
 	hkVector4 m_vertex0;         // +0x10
 	hkVector4 m_vertex1;         // +0x20
 	hkVector4 m_vertex2;         // +0x30
@@ -9550,47 +9553,66 @@ extern "C" void* __cdecl hkCapsuleTriangleAgent3_cleanup(hkAgentEntry* entry, hk
 	return pointIds + 0x10;
 }
 
-void __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(
-    const hkVector4* capsulePoints, hkUint32 capsuleShapeKey,
-    const hkVector4* trianglePoints, hkUint32 triangleShapeKey,
-    const PointTriangleDistanceCache& cache, float maxDistance, int flags,
-    hkVector4* manifold);                                                       // 0x01107270
-
-static __forceinline hkVector4 transformPoint(const hkTransform& t, const hkVector4& p)
+// The FPU form of hkVector4Util::transformPoints: the matrix is copied to the stack first, then each point goes through
+// three floats, with the rows of the matrix read by index.
+static __forceinline float transformRow(const hkVector4* m, int row, float vx, float vy, float vz)
 {
-	hkVector4 out;
-	out.x = (t.col0[0] * p.x + (t.col1[0] * p.y + t.col2[0] * p.z)) + t.trans[0];
-	out.y = (t.col0[1] * p.x + (t.col1[1] * p.y + t.col2[1] * p.z)) + t.trans[1];
-	out.z = (t.col0[2] * p.x + (t.col1[2] * p.y + t.col2[2] * p.z)) + t.trans[2];
-	out.w = 0.0f;
-	return out;
+	return (&m[0].x)[row] * vx + (&m[1].x)[row] * vy + (&m[2].x)[row] * vz + (&m[3].x)[row];
+}
+static __forceinline void transformPoints(const hkTransform& t, const hkVector4* in, int num, hkVector4* out)
+{
+	hkVector4 m[4];
+	hkFpu::copy4(m[0], *(const hkVector4*)t.col0);
+	hkFpu::copy4(m[1], *(const hkVector4*)t.col1);
+	hkFpu::copy4(m[2], *(const hkVector4*)t.col2);
+	hkFpu::copy4(m[3], *(const hkVector4*)t.trans);
+	for (int i = 0; i < num; i++)
+	{
+		hkVector4& o = out[i];
+		const float vx = in[i].x, vy = in[i].y, vz = in[i].z;
+		o.x = transformRow(m, 0, vx, vy, vz);
+		o.y = transformRow(m, 1, vx, vy, vz);
+		o.z = transformRow(m, 2, vx, vy, vz);
+		o.w = 0.0f;
+	}
+}
+static __forceinline void capsuleTriangleManifold(const hkVector4* capsule, const float& capsuleRadius, const hkVector4* triangle, const float& triangleRadius,
+                                                  const PointTriangleDistanceCache& cache, float tolerance, ::hkContactPoint_s010f_3460* points)
+{
+	::hkCollideCapsuleUtilManifoldCapsVsTriangle(&capsule->x, capsuleRadius, &triangle->x, triangleRadius,
+	                                             (const float*)&cache, tolerance, 0, (hkContactPointF*)points);
 }
 
-// @ 0x010fd0f0
+// @ 0x010fd0f0 ?sepNormal@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAXABUhkAgent3Input@2@PAXAAVhkVector4_s010fc700@2@@Z
 void hkCapsuleTriangleAgent3::sepNormal(const hkAgent3Input& input, void* agentData, hkVector4& normal)
 {
 	const hkCapsuleShapeData* capsule = (const hkCapsuleShapeData*)input.m_pairA->m_shape;
-	const hkTransform& capTransform = *input.m_pairA->m_transform;
 	const hkTriangleShapeData* triangle = (const hkTriangleShapeData*)input.m_pairB->m_shape;
-	const hkTransform& triTransform = *input.m_pairB->m_transform;
 
 	hkVector4 capsulePoints[2];
+	transformPoints(*input.m_pairA->m_transform, &capsule->m_endA, 2, capsulePoints);
 	hkVector4 trianglePoints[3];
-	capsulePoints[0] = transformPoint(capTransform, capsule->m_endA);
-	capsulePoints[1] = transformPoint(capTransform, capsule->m_endB);
-	trianglePoints[0] = transformPoint(triTransform, triangle->m_vertex0);
-	trianglePoints[1] = transformPoint(triTransform, triangle->m_vertex1);
-	trianglePoints[2] = transformPoint(triTransform, triangle->m_vertex2);
+	transformPoints(*input.m_pairB->m_transform, &triangle->m_vertex0, 3, trianglePoints);
 
-	hkVector4 manifold[2];
-	hkCollideCapsuleUtilManifoldCapsVsTriangle(capsulePoints, capsule->m_shapeKey,
-	                                           trianglePoints, triangle->m_shapeKey,
-	                                           *(const PointTriangleDistanceCache*)((char*)agentData + 8),
-	                                           HK_REAL_MAX, 0, manifold);
-	if (manifold[0].w < manifold[1].w)
-		normal = manifold[0];
+	// the capsule's two ends and the closest point; the distance is in the normal's w
+	::hkContactPoint_s010f_3460 points[3];
+	capsuleTriangleManifold(capsulePoints, capsule->m_radius, trianglePoints, triangle->m_radius,
+	                        *(const PointTriangleDistanceCache*)((char*)agentData + 8), HK_REAL_MAX, points);
+
+	if (points[0].m_separatingNormal.w < points[1].m_separatingNormal.w)
+	{
+		normal.x = points[0].m_separatingNormal.x;
+		normal.y = points[0].m_separatingNormal.y;
+		normal.z = points[0].m_separatingNormal.z;
+		normal.w = points[0].m_separatingNormal.w;
+	}
 	else
-		normal = manifold[1];
+	{
+		normal.x = points[1].m_separatingNormal.x;
+		normal.y = points[1].m_separatingNormal.y;
+		normal.z = points[1].m_separatingNormal.z;
+		normal.w = points[1].m_separatingNormal.w;
+	}
 }
 
 } // namespace mig_s010fc700

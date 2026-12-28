@@ -1,1 +1,0 @@
-00705740  615  complete cube-face projection + rect split; rebuilt: x87 length/radius, SSE blend, cvtss2si floor/ceil, call to FUN_006850b0 (codegen is not byte-identical)

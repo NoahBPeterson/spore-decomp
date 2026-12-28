@@ -18,4 +18,3 @@
 # this build emits SSE movss/mulss/comiss), and because MSVC's register allocator assigns the
 # base/offset/accumulator locals to different registers on the second compile.
 #
-00c03950 418 non-byte-exact; x87 fsqrt/fabs distance sequence and the two subobject vtable-slot calls (offset 0x2c/0x74/0x5c on the cLocomotion base) load the slot pointer differently; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include; equiv WEAK (238 valid inputs, 8.6% coverage)

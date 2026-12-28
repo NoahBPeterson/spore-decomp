@@ -882,116 +882,100 @@ extern const unsigned int DAT_01492b50;
 extern const unsigned int DAT_01492b54;
 extern const unsigned int DAT_01492b58;
 
+// Where the planes of a VP6 frame buffer lie, in blocks and bytes.
+struct Vp6FrameLayout {
+    int          mYOffset;       // +0x00
+    int          mUOffset;       // +0x04
+    int          mVOffset;       // +0x08
+    int          mBlocksWide;    // +0x0c
+    int          mBlocksHigh;    // +0x10
+    int          mYStride;       // +0x14
+    int          mUVStride;      // +0x18
+    unsigned int mBorder;        // +0x1c
+};
+
 // @ 0x00fd2a30
 __declspec(noinline) void FUN_00fd2a30(unsigned char *param_1, void *param_2)
 {
-    int *piVar1;
-    size_t sVar2;
-    int iVar3;
-    int *piVar4;
-    void *pvVar5;
-    unsigned char *pbVar6;
-    void *pvVar7;
-    unsigned char *pbVar8;
-    void *_Src;
-    unsigned int uVar9;
-    unsigned char *local_14;
-    unsigned char *local_10;
-    unsigned int local_c;
-    unsigned int local_8;
+    const Vp6FrameLayout* layout = (const Vp6FrameLayout*)param_1;
+    unsigned char* frame = (unsigned char*)param_2;
+    unsigned int border = layout->mBorder;
+    int stride = layout->mYStride;
+    int i;
+    int height = layout->mBlocksHigh * 8;
+    unsigned char *src1, *src2, *dst1, *dst2;
 
-    piVar4 = (int *)param_1;
-    piVar1 = (int *)((int)param_1 + 0x10);
-    pbVar6 = (unsigned char *)(*(int *)param_1 + (int)param_2);
-    local_14 = pbVar6 + *(int *)((int)param_1 + 0xc) * 8 + -1;
-    sVar2 = *(size_t *)((int)param_1 + 0x14);
-    uVar9 = *(unsigned int *)((int)param_1 + 0x1c);
-    param_1 = pbVar6 - uVar9;
-    local_c = *piVar1 * 8;
-    local_10 = local_14 + 1;
-    if (0 < (int)local_c) {
-        do {
-            memset(param_1, (unsigned int)*pbVar6, uVar9);
-            memset(local_10, (unsigned int)*local_14, uVar9);
-            local_14 = local_14 + sVar2;
-            param_1 = param_1 + sVar2;
-            local_10 = local_10 + sVar2;
-            pbVar6 = pbVar6 + sVar2;
-            local_c = local_c + -1;
-        } while (local_c != 0);
+    src1 = frame + layout->mYOffset;
+    src2 = src1 + layout->mBlocksWide * 8 - 1;
+    dst1 = src1 - border;
+    dst2 = src2 + 1;
+    for (i = 0; i < height; i++) {
+        memset(dst1, src1[0], border);
+        memset(dst2, src2[0], border);
+        src1 += stride;
+        src2 += stride;
+        dst1 += stride;
+        dst2 += stride;
     }
-    pvVar7 = (void *)(sVar2 * uVar9 + (int)param_2);
-    pvVar5 = (void *)((piVar4[4] * 8 + -1) * sVar2 + (int)pvVar7);
-    param_1 = (unsigned char *)param_2;
-    if (0 < (int)uVar9) {
-        local_c = uVar9;
-        do {
-            memcpy(param_1, pvVar7, sVar2);
-            memcpy((void *)((int)pvVar5 + (sVar2 - (int)param_2) + (int)param_1), pvVar5, sVar2);
-            param_1 = param_1 + sVar2;
-            local_c = local_c - 1;
-        } while (local_c != 0);
+    src1 = frame + stride * border;
+    src2 = src1 + (layout->mBlocksHigh * 8 - 1) * stride;
+    dst1 = frame;
+    dst2 = src2 + stride;
+    for (i = 0; i < (int)border; i++) {
+        memcpy(dst1, src1, stride);
+        memcpy(dst2, src2, stride);
+        dst1 += stride;
+        dst2 += stride;
     }
-    sVar2 = piVar4[6];
-    iVar3 = piVar4[4] * 4;
-    pbVar8 = (unsigned char *)(piVar4[1] + (int)param_2);
-    local_14 = pbVar8 + piVar4[3] * 4 + -1;
-    local_10 = local_14 + 1;
-    uVar9 = uVar9 >> 1;
-    pbVar6 = pbVar8 - uVar9;
-    local_8 = iVar3;
-    if (0 < iVar3) {
-        do {
-            memset(pbVar6, (unsigned int)*pbVar8, uVar9);
-            memset(local_10, (unsigned int)*local_14, uVar9);
-            local_14 = local_14 + sVar2;
-            pbVar6 = pbVar6 + sVar2;
-            local_10 = local_10 + sVar2;
-            pbVar8 = pbVar8 + sVar2;
-            local_8 = local_8 + -1;
-        } while (local_8 != 0);
+
+    int uvHeight = layout->mBlocksHigh * 4;
+    stride = layout->mUVStride;
+
+    src1 = frame + layout->mUOffset;
+    src2 = src1 + layout->mBlocksWide * 4 - 1;
+    dst1 = src1 - (border / 2);
+    dst2 = src2 + 1;
+    for (i = 0; i < uvHeight; i++) {
+        memset(dst1, src1[0], (border / 2));
+        memset(dst2, src2[0], (border / 2));
+        src1 += stride;
+        src2 += stride;
+        dst1 += stride;
+        dst2 += stride;
     }
-    pvVar7 = (void *)((piVar4[1] - uVar9) + (int)param_2);
-    pvVar5 = (void *)((piVar4[4] * 4 + -1) * sVar2 + (int)pvVar7);
-    param_1 = (unsigned char *)((int)pvVar7 - uVar9 * sVar2);
-    if (uVar9 != 0) {
-        local_8 = uVar9;
-        do {
-            memcpy(param_1, pvVar7, sVar2);
-            memcpy((void *)((int)pvVar5 + (uVar9 * sVar2 - (int)pvVar7) + sVar2 + (int)param_1), pvVar5, sVar2);
-            param_1 = param_1 + sVar2;
-            local_8 = local_8 + -1;
-        } while (local_8 != 0);
+    src1 = frame + layout->mUOffset - (border / 2);
+    src2 = src1 + (layout->mBlocksHigh * 4 - 1) * stride;
+    dst1 = src1 - (border / 2) * stride;
+    dst2 = src2 + stride;
+    for (i = 0; i < (int)(border / 2); i++) {
+        memcpy(dst1, src1, stride);
+        memcpy(dst2, src2, stride);
+        dst1 += stride;
+        dst2 += stride;
     }
-    pbVar6 = (unsigned char *)(piVar4[2] + (int)param_2);
-    local_14 = pbVar6 + piVar4[3] * 4 + -1;
-    param_1 = pbVar6 - uVar9;
-    local_10 = local_14 + 1;
-    local_8 = iVar3;
-    if (0 < iVar3) {
-        do {
-            memset(param_1, (unsigned int)*pbVar6, uVar9);
-            memset(local_10, (unsigned int)*local_14, uVar9);
-            local_14 = local_14 + sVar2;
-            param_1 = param_1 + sVar2;
-            local_10 = local_10 + sVar2;
-            pbVar6 = pbVar6 + sVar2;
-            local_8 = local_8 + -1;
-        } while (local_8 != 0);
+
+    src1 = frame + layout->mVOffset;
+    src2 = src1 + layout->mBlocksWide * 4 - 1;
+    dst1 = src1 - (border / 2);
+    dst2 = src2 + 1;
+    for (i = 0; i < uvHeight; i++) {
+        memset(dst1, src1[0], (border / 2));
+        memset(dst2, src2[0], (border / 2));
+        src1 += stride;
+        src2 += stride;
+        dst1 += stride;
+        dst2 += stride;
     }
-    _Src = (void *)((piVar4[2] - uVar9) + (int)param_2);
-    pvVar5 = (void *)((int)_Src - uVar9 * sVar2);
-    pvVar7 = (void *)((piVar4[4] * 4 + -1) * sVar2 + (int)_Src);
-    if (uVar9 != 0) {
-        param_2 = (void *)uVar9;
-        do {
-            memcpy(pvVar5, _Src, sVar2);
-            memcpy((void *)((int)pvVar7 + (uVar9 * sVar2 - (int)_Src) + sVar2 + (int)pvVar5), pvVar7, sVar2);
-            pvVar5 = (void *)((int)pvVar5 + sVar2);
-            param_2 = (void *)((int)param_2 - 1);
-        } while (param_2 != (void *)0x0);
+    src1 = frame + layout->mVOffset - (border / 2);
+    src2 = src1 + (layout->mBlocksHigh * 4 - 1) * stride;
+    dst1 = src1 - (border / 2) * stride;
+    dst2 = src2 + stride;
+    for (i = 0; i < (int)(border / 2); i++) {
+        memcpy(dst1, src1, stride);
+        memcpy(dst2, src2, stride);
+        dst1 += stride;
+        dst2 += stride;
     }
-    return;
 }
 
 // ---------------------------------------------------------------- 0x00fd2d00
@@ -1192,150 +1176,73 @@ void FUN_00fd30a0(Vp6HuffState_s00fd30a0* st)
     }
 }
 
+// Reads an unsigned value of count bits, the highest bit first.
+static __forceinline unsigned int ReadModelBits(BitState* bits, int count)
+{
+    unsigned int value = 0;
+    for (int bit = count - 1; bit >= 0; --bit)
+        value |= DecodeBitProb(bits) << bit;
+    return value;
+}
+// Reads one 7-bit model probability: doubled, and never zero.
+static __forceinline unsigned char ReadProb(BitState* bits)
+{
+    int value = ReadModelBits(bits, 7);
+    return (unsigned char)(value * 2) + ((unsigned char)(value * 2) == 0);
+}
+#pragma intrinsic(memset)
+
 // @ 0x00fd3210
 void FUN_00fd3210(int param_1, char param_2)
 {
-    char cVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    unsigned int uVar5;
-    unsigned int uVar6;
-    unsigned int uVar7;
-    unsigned char *puVar10;
-    int local_1c;
-    int local_18;
-    int local_10;
-    char local_c[12];
-
-    local_c[0] = -0x80;
-    local_c[1] = -0x80;
-    local_c[2] = -0x80;
-    local_c[3] = -0x80;
-    local_c[4] = -0x80;
-    local_c[5] = -0x80;
-    local_c[6] = -0x80;
-    local_c[7] = -0x80;
-    local_c[8] = -0x80;
-    local_c[9] = -0x80;
-    local_c[10] = -0x80;
-
-    iVar4 = param_1 + 0x10c;
-    local_1c = 0;
-    do {
-        uVar7 = 0;
-        do {
-            iVar2 = FUN_00fcf130(iVar4, DAT_01493640[uVar7 + local_1c]);
-            if (iVar2 == 0) {
-                if (param_2 == 0) {
-                    *(char *)(local_1c + uVar7 + 0x39a2 + param_1) = local_c[uVar7];
-                }
-            } else {
-                uVar5 = 0;
-                iVar2 = 6;
-                do {
-                    iVar3 = FUN_00fcef80(iVar4);
-                    uVar5 = uVar5 | iVar3 << iVar2;
-                    iVar2 = iVar2 + -1;
-                } while (-1 < iVar2);
-                cVar1 = (char)uVar5 * 2;
-                cVar1 = (cVar1 == 0) + cVar1;
-                local_c[uVar7] = cVar1;
-                *(char *)(local_1c + uVar7 + 0x39a2 + param_1) = cVar1;
+    Vp6HuffState_s00fd30a0* state = (Vp6HuffState_s00fd30a0*)param_1;
+    unsigned char last[11];
+    memset(last, 0x80, sizeof(last));
+    BitState* bits = (BitState*)(param_1 + 0x10c);
+    unsigned int plane, node;
+    for (plane = 0; plane < 2; plane++) {
+        for (node = 0; node < 11; node++) {
+            if (FUN_00fcf130(bits, (int)DAT_01493640[plane * 11 + node])) {
+                last[node] = ReadProb(bits); state->mDcProbs[plane][node] = last[node];
             }
-            uVar7 = uVar7 + 1;
-        } while (uVar7 < 0xb);
-        local_1c = local_1c + 0xb;
-    } while (local_1c < 0x16);
-    if (param_2 == 0) {
-        unsigned int *puVar8 = (unsigned int *)DAT_014936b4;
-        unsigned int *puVar9 = (unsigned int *)(param_1 + 0x334);
-        for (iVar2 = 7; iVar2 != 0; iVar2 = iVar2 + -1) {
-            *puVar9 = *puVar8;
-            puVar8 = puVar8 + 1;
-            puVar9 = puVar9 + 1;
+            else if (param_2 == 0)
+                state->mDcProbs[plane][node] = last[node];
         }
     }
-    iVar2 = FUN_00fcf130(iVar4, 0x80);
-    if (iVar2 != 0) {
-        uVar7 = 1;
-        do {
-            iVar2 = FUN_00fcf130(iVar4, DAT_01493658[uVar7]);
-            if (iVar2 != 0) {
-                uVar5 = 0;
-                iVar2 = 3;
-                do {
-                    iVar3 = FUN_00fcef80(iVar4);
-                    uVar5 = uVar5 | iVar3 << iVar2;
-                    iVar2 = iVar2 + -1;
-                } while (-1 < iVar2);
-                *(char *)(uVar7 + 0x2a8 + param_1) = (char)uVar5;
-            }
-            uVar7 = uVar7 + 1;
-        } while (uVar7 < 0x40);
+    if (param_2 == 0)
+        memcpy(state->mZrlProbs, DAT_014936b4, sizeof(state->mZrlProbs));
+    if (FUN_00fcf130(bits, 0x80)) {
+        for (node = 1; node < 64; node++) {
+            if (FUN_00fcf130(bits, (int)DAT_01493658[node]))
+                *(unsigned char*)(param_1 + 0x2a8 + node) = (unsigned char)ReadModelBits(bits, 4);
+        }
         FUN_00fd2d60(param_1, param_1 + 0x2a8);
     }
-    local_1c = 0;
-    do {
-        uVar7 = 0;
-        do {
-            iVar2 = FUN_00fcf130(iVar4, DAT_01493698[uVar7 + local_1c]);
-            if (iVar2 != 0) {
-                uVar5 = 0;
-                iVar2 = 6;
-                do {
-                    iVar3 = FUN_00fcef80(iVar4);
-                    uVar5 = uVar5 | iVar3 << iVar2;
-                    iVar2 = iVar2 + -1;
-                } while (-1 < iVar2);
-                cVar1 = (char)uVar5 * 2;
-                *(char *)(local_1c + uVar7 + 0x334 + param_1) = (cVar1 == 0) + cVar1;
+    for (plane = 0; plane < 2; plane++) {
+        for (node = 0; node < 14; node++) {
+            if (FUN_00fcf130(bits, (int)DAT_01493698[plane * 14 + node])) {
+                state->mZrlProbs[plane][node] = ReadProb(bits);
             }
-            uVar7 = uVar7 + 1;
-        } while (uVar7 < 0xe);
-        local_1c = local_1c + 0xe;
-    } while (local_1c < 0x1c);
-    local_18 = 0;
-    puVar10 = DAT_014936d0;
-    do {
-        local_1c = local_18;
-        local_10 = 2;
-        do {
-            unsigned int jj = 0;
-            do {
-                unsigned int kk = 0;
-                do {
-                    iVar4 = FUN_00fcf130(param_1 + 0x10c, puVar10[kk]);
-                    if (iVar4 == 0) {
-                        if (param_2 == 0) {
-                            *(char *)((local_1c + jj) * 0xb + kk + 0x39b8 + param_1) = local_c[kk];
-                        }
-                    } else {
-                        uVar6 = 0;
-                        iVar4 = 6;
-                        do {
-                            iVar2 = FUN_00fcef80(param_1 + 0x10c);
-                            uVar6 = uVar6 | iVar2 << iVar4;
-                            iVar4 = iVar4 + -1;
-                        } while (-1 < iVar4);
-                        cVar1 = (char)uVar6 * 2;
-                        cVar1 = (cVar1 == 0) + cVar1;
-                        local_c[kk] = cVar1;
-                        *(char *)((local_1c + jj) * 0xb + kk + 0x39b8 + param_1) = cVar1;
+        }
+    }
+    int type;
+    unsigned int band;
+    for (type = 0; type < 3; type++) {
+        for (plane = 0; plane < 2; plane++) {
+            for (band = 0; band < 6; band++) {
+                for (node = 0; node < 11; node++) {
+                    if (FUN_00fcf130((BitState*)(param_1 + 0x10c), (int)DAT_014936d0[((type * 2 + plane) * 6 + band) * 11 + node])) {
+                        last[node] = ReadProb((BitState*)(param_1 + 0x10c)); state->mAcProbs[plane][type][band][node] = last[node];
                     }
-                    kk = kk + 1;
-                } while (kk < 0xb);
-                jj = jj + 1;
-                puVar10 = puVar10 + 0xb;
-            } while (jj < 6);
-            local_1c = local_1c + 0x12;
-            local_10 = local_10 + -1;
-        } while (local_10 != 0);
-        local_18 = local_18 + 6;
-    } while ((int)puVar10 < 0x149385c);
+                    else if (param_2 == 0)
+                        state->mAcProbs[plane][type][band][node] = last[node];
+                }
+            }
+        }
+    }
     vp6_dequant_rows((Vp6Ctx_s00fd6220*)param_1);
-    return;
 }
+#pragma function(memset)
 
 // @ 0x00fd34c0
 void FUN_00fd34c0(int param_1)
@@ -2286,95 +2193,73 @@ int FUN_00fd4ad0(int* p)
     return 1;
 }
 
+struct cHuffmanEntry {
+    unsigned int mIsLeaf : 1;
+    unsigned int mValue : 7;
+};
+struct cHuffmanNode {
+    cHuffmanEntry mLeft;
+    cHuffmanEntry mRight;
+    unsigned char mProbability;
+};
+struct cHuffmanSortNode {
+    int mNext;
+    int mFrequency;
+    cHuffmanEntry mEntry;
+};
+static __forceinline void InsertSorted(cHuffmanSortNode* nodes, int node, int* head)
+{
+    int i = *head;
+    int prev = i;
+    while (i != -1 && nodes[node].mFrequency > nodes[i].mFrequency) {
+        prev = i;
+        i = nodes[i].mNext;
+    }
+    if (i == *head) {
+        *head = node;
+        nodes[node].mNext = i;
+    }
+    else {
+        nodes[prev].mNext = node;
+        nodes[node].mNext = i;
+    }
+}
+
 // @ 0x00fd4cb0
 void FUN_00fd4cb0(void* param_1, int* param_2, int param_3)
 {
-    int t[192];
-    int local_308 = param_3 - 1;
-    int local_304 = 0;
-    int local_30c;
-    int i, iv8, iv3, iv6, iv7, iv2;
-    int* pi;
-    unsigned char* pu;
-
-    if (param_3 > 0) {
-        for (i = 0; i < param_3; i++) {
-            t[i * 3 + 2] = ((i * 2 ^ t[i * 3 + 2]) & 0xfe ^ t[i * 3 + 2]) | 1;
-            if (param_2[i] == 0)
-                param_2[i] = 1;
-            t[i * 3 + 1] = param_2[i];
-            t[i * 3 + 0] = -1;
-        }
+    cHuffmanNode* tree = (cHuffmanNode*)param_1;
+    cHuffmanSortNode nodes[64];
+    int count;
+    int head = 0;
+    int treeIndex = param_3 - 1;
+    int i;
+    for (i = 0; i < param_3; i++) {
+        nodes[i].mEntry.mValue = i;
+        nodes[i].mEntry.mIsLeaf = 1;
+        if (param_2[i] == 0)
+            param_2[i] = 1;
+        nodes[i].mFrequency = param_2[i];
+        nodes[i].mNext = -1;
     }
-
-    iv8 = 1;
-    local_30c = param_3;
-    i = 0;
-    if (param_3 > 1) {
-        pi = t;
-        do {
-            pi += 3;
-            i = local_304;
-            iv3 = iv8;
-            if (local_304 != -1) {
-                iv6 = local_304;
-                do {
-                    iv7 = i;
-                    i = iv7;
-                    if (pi[1] <= t[iv7 * 3 + 1])
-                        break;
-                    i = t[iv7 * 3];
-                    iv6 = iv7;
-                } while (i != -1);
-                if (i != local_304) {
-                    t[iv6 * 3] = iv8;
-                    iv3 = local_304;
-                }
-            }
-            local_304 = iv3;
-            *pi = i;
-            iv8++;
-            i = local_304;
-        } while (iv8 < param_3);
-    }
-
-    if (t[i * 3] != -1) {
-        pi = t + param_3 * 3;
-        pu = (unsigned char*)param_1 + 8 + local_308 * 0xc;
-        do {
-            iv8 = t[i * 3];
-            iv3 = t[i * 3 + 1];
-            iv7 = t[iv8 * 3 + 1] + iv3;
-            *(int*)(pu - 0x14) = t[i * 3 + 2];
-            *(int*)(pu - 0x10) = t[iv8 * 3 + 2];
-            local_308--;
-            pi[1] = iv7;
-            *pi = -1;
-            pu[-0xc] = (unsigned char)((iv3 << 8) / iv7);
-            pi[2] = ((local_308 & 0x7f) * 2) | (pi[2] & 0xffffff00);
-            iv8 = t[iv8 * 3];
-            iv3 = iv8;
-            i = local_30c;
-            iv6 = iv8;
-            if (iv8 != -1) {
-                do {
-                    iv2 = iv3;
-                    iv3 = iv2;
-                    if (iv7 <= t[iv2 * 3 + 1])
-                        break;
-                    iv3 = t[iv2 * 3];
-                    iv6 = iv2;
-                } while (iv3 != -1);
-                if (iv3 != iv8) {
-                    t[iv6 * 3] = local_30c;
-                    i = iv8;
-                }
-            }
-            local_30c++;
-            *pi = iv3;
-            pi += 3;
-            pu -= 0xc;
-        } while (t[i * 3] != -1);
+    count = param_3;
+    for (i = 1; i < param_3; i++)
+        InsertSorted(nodes, i, &head);
+    while (nodes[head].mNext != -1) {
+        int first = head;
+        int second = nodes[first].mNext;
+        int sum = nodes[first].mFrequency + nodes[second].mFrequency;
+        --treeIndex;
+        tree[treeIndex].mLeft = nodes[first].mEntry;
+        tree[treeIndex].mRight = nodes[second].mEntry;
+        tree[treeIndex].mProbability = (unsigned char)((nodes[first].mFrequency << 8) / sum);
+        nodes[count].mFrequency = sum;
+        nodes[count].mNext = -1;
+        nodes[count].mEntry.mValue = treeIndex;
+        nodes[count].mEntry.mIsLeaf = 0;
+        head = nodes[second].mNext;
+        InsertSorted(nodes, count, &head);
+        count++;
     }
 }
 

@@ -2809,7 +2809,7 @@ static __forceinline bool ReachInside_b17810(float fLength, float fInner, float 
 
 // Whether a tool's shape touches the wall of the city next to it, and where.
 // @ 0x00b17810
-char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
+char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
 {
     const cSPVector3& position = *(const cSPVector3*)t;
     const float fHeight = *(float*)((char*)FUN_00bcebc0() + 8);
@@ -2877,7 +2877,7 @@ char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
 }
 
 // @ 0x00b17c10
-char __cdecl FUN_00b17c10_s00b172b0(ToolShape* t, HitReport_b172b0* out)
+char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out)
 {
   float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
   cPlanetModel* pm = PlanetModel();

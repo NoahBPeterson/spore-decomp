@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007da9f0 509 cMouseCameraController::Update; the viewer setters (SetNearFarClipPlane/SetClipPlane1/SetClipPlane2/ApplyTransformToScene) are __thiscall members of the passed viewer, now called through a cViewerArg cast, so `ed` lands in ecx instead of on the stack; large float lerp/wrap schedule differs [equiv: PASS 520/600 valid 96.2% cov, flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast]

@@ -1119,17 +1119,49 @@ __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID c
     }
 }
 
+namespace rw {
+namespace math {
+namespace vpu {
+
+// the fourth lane repeats x
+__forceinline void Vector3::Set(float x, float y, float z) { mV = _mm_set_ps(x, z, y, x); }
+
+__forceinline Matrix44Affine::Matrix44Affine(float xx, float xy, float xz, float yx, float yy, float yz,
+                                             float zx, float zy, float zz, float wx, float wy, float wz)
+{
+    xAxis.Set(xx, xy, xz);
+    yAxis.Set(yx, yy, yz);
+    zAxis.Set(zx, zy, zz);
+    wAxis.Set(wx, wy, wz);
+}
+
+__forceinline Matrix44Affine& Matrix44Affine::operator=(const Matrix44Affine& m)
+{
+    const __m128 x = m.xAxis.mV;
+    const __m128 y = m.yAxis.mV;
+    const __m128 z = m.zAxis.mV;
+    const __m128 w = m.wAxis.mV;
+    xAxis.mV = x;
+    yAxis.mV = y;
+    zAxis.mV = z;
+    wAxis.mV = w;
+    return *this;
+}
+
+}  // namespace vpu
+}  // namespace math
+}  // namespace rw
+
 // @ 0x007c4c40
 __declspec(noinline) void SP::cViewer::SetTransform(cSPMatrix4 const & transform)
 {
-    const float* m = &transform.xAxis.x;
-    float* c2w = &mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) c2w[i] = m[i];
-    float* d = (float*)&mCamera->m_transform;
-    d[0] = -m[0]; d[1] = -m[1]; d[2] = -m[2]; d[3] = -m[0];
-    d[4] =  m[8]; d[5] =  m[9]; d[6] =  m[10]; d[7] =  m[8];
-    d[8] =  m[4]; d[9] =  m[5]; d[10] = m[6]; d[11] = m[4];
-    d[12] = m[12]; d[13] = m[13]; d[14] = m[14]; d[15] = m[12];
+    mCameraToWorldTransform = transform;
+    // the RenderWare camera has x negated and the y and z axes swapped
+    mCamera->m_transform = rw::math::vpu::Matrix44Affine(
+        -transform.xAxis.x, -transform.xAxis.y, -transform.xAxis.z,
+        transform.zAxis.x, transform.zAxis.y, transform.zAxis.z,
+        transform.yAxis.x, transform.yAxis.y, transform.yAxis.z,
+        transform.wAxis.x, transform.wAxis.y, transform.wAxis.z);
     UpdateTransformsInternal();
 }
 

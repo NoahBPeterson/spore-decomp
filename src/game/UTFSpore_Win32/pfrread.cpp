@@ -1022,6 +1022,148 @@ void tsi_DeletePFRClass(PFRClass* p)
     tsi_DeAllocMem(p->mem, p);
 }
 
+// One character of the font: its code, and the size and place of its glyph program.
+struct PFRCharRecord {
+    uint16 charCode;   // +0x00
+    uint16 gpsSize;    // +0x02
+    int32  gpsOffset;  // +0x04
+};
+struct PFRHmtx_s008b15b0 {
+    uint8   reserved_00[0x10];
+    uint16* aw;        // +0x10
+};
+extern "C" struct hmtxClass* New_hmtxEmptyClass(tsiMemObject* mem, int32 n, int32 n2);   // 0x008cda00
+
+static __forceinline uint16 ReadWord_s008b15b0(uint8*& s)
+{
+    s += 2;
+    return (uint16)((uint16)s[-2] * 256 + s[-1]);
+}
+static __forceinline int32 ReadInt16_s008b15b0(uint8*& s)
+{
+    s += 2;
+    return (s[-2] << 8) + s[-1];
+}
+static __forceinline int32 ReadInt24_s008b15b0(uint8*& s)
+{
+    s += 3;
+    return (((s[-3] << 8) + s[-2]) << 8) + s[-1];
+}
+
+// Reads the font's character records: each character's code, advance width, and the size and offset of its glyph program.
+// @ 0x008b15b0
+static void BuildPFRCMAP(PFRClass* p, uint8** cursor, uint8 flags, int16 standardAdvance)
+{
+    uint8* s = *cursor;
+    int32 nextCode, advance;
+    p->charMap = tsi_AllocMem(p->mem, p->NumCharStrings * sizeof(PFRCharRecord));
+    for (int i = 0; i < p->NumCharStrings; i++) {
+        static_cast<PFRCharRecord*>(p->charMap)[i].charCode = 0xffff;
+        static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = 0;
+        static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = 0;
+    }
+    p->firstCharCode = 0xffff;
+    p->lastCharCode = 0;
+    p->hmtx = New_hmtxEmptyClass(p->mem, p->NumCharStrings, p->NumCharStrings);
+    p->noDelete_hmtx = p->hmtx;
+
+    advance = nextCode = 0;
+    int nextOffset = 0;
+    for (int i = 0; i < p->NumCharStrings; i++) {
+        if (p->pfrType > 0) {
+            uint8 format = *s++;
+            switch (format & 3) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)nextCode;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)(*s++ + nextCode);
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)(ReadWord_s008b15b0(s) + nextCode);
+                break;
+            }
+            nextCode = (uint16)(static_cast<PFRCharRecord*>(p->charMap)[i].charCode + 1);
+            switch ((format >> 2) & 3) {
+            case 0:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = advance;
+                break;
+            case 1:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)(*s++ + advance);
+                break;
+            case 2:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)(advance - *s++);
+                break;
+            case 3:
+                static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = ReadWord_s008b15b0(s);
+                break;
+            }
+            advance = static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i];
+            switch ((format >> 4) & 3) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = *s++;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)(*s++ + 0x100);
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)(*s++ + 0x200);
+                break;
+            case 3:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = ReadWord_s008b15b0(s);
+                break;
+            }
+            switch (format >> 6) {
+            case 0:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = nextOffset;
+                break;
+            case 1:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = *s++ + nextOffset;
+                break;
+            case 2:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = ReadInt16_s008b15b0(s);
+                break;
+            case 3:
+                static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = ReadInt24_s008b15b0(s);
+                break;
+            }
+            nextOffset = static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize + static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset;
+        } else {
+            int32 value;
+            if (flags & 2)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = *s++;
+            static_cast<PFRCharRecord*>(p->charMap)[i].charCode = (uint16)value;
+            if (flags & 4)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = standardAdvance;
+            static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i] = (uint16)value;
+            advance = static_cast<PFRHmtx_s008b15b0*>(p->hmtx)->aw[i];
+            if (flags & 8)
+                s++;
+            if (flags & 0x10)
+                value = ReadInt16_s008b15b0(s);
+            else
+                value = *s++;
+            static_cast<PFRCharRecord*>(p->charMap)[i].gpsSize = (uint16)value;
+            if (flags & 0x20)
+                value = ReadInt24_s008b15b0(s);
+            else
+                value = ReadWord_s008b15b0(s);
+            static_cast<PFRCharRecord*>(p->charMap)[i].gpsOffset = value;
+        }
+        if ((int16)advance > p->advanceWidthMax)
+            p->advanceWidthMax = (int16)advance;
+        if (static_cast<PFRCharRecord*>(p->charMap)[i].charCode < p->firstCharCode)
+            p->firstCharCode = static_cast<PFRCharRecord*>(p->charMap)[i].charCode;
+        if (static_cast<PFRCharRecord*>(p->charMap)[i].charCode > p->lastCharCode)
+            p->lastCharCode = static_cast<PFRCharRecord*>(p->charMap)[i].charCode;
+    }
+    *cursor = s;
+}
+
 // @ 0x008b1980
 char* GetPFRNameProperty(PFRClass* p)
 {
@@ -2642,7 +2784,6 @@ static __declspec(noinline) void BuildPFRMetricsEtc(PFRClass* o)
 // Declarations used by tsi_NewPFRClass (0x008b5190).
 struct PFRKern_s008b5190;
 extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
-void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
 
 struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
 struct KernTable_s008b5190 {
@@ -3004,7 +3145,7 @@ PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex)
             pfr->StdHW = xv;
             pfr->NumCharStrings = (uint16)be16_s008b5190(blk + 6);
             uint8* c2 = rest;
-            FUN_008b15b0(pfr, &c2, flags, extra);
+            BuildPFRCMAP(pfr, &c2, (uint8)flags, (int16)extra);
         }
 
         for (int k = 0; k < (int)pfr->nBmapStrikes; k++) {

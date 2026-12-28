@@ -87,13 +87,33 @@ virtual void v3();
     virtual void v8();
 
     int m_numUsedChunks;                          // +0x04 (the sticky "out of memory" flag)
+    int m_criticalMemoryLimit;                    // +0x08
+    int m_pad0c[2];                               // +0x0c
+    int m_sysAllocsSize;                          // +0x14
+    int m_pad18[4];                               // +0x18
+    int m_pageMemoryUsed;                         // +0x28
+    __forceinline int getAvailableMemory() const
+    {
+        const int used = m_sysAllocsSize + m_pageMemoryUsed;
+        return (m_criticalMemoryLimit <= used) ? 0 : m_criticalMemoryLimit - used;
+    }
     static hkMemory* s_instance;                  // 0x016E4178
 };
 extern unsigned long g_hkThreadMemoryTlsIndex;    // 0x016E4174
+struct hkThreadStack_s010a_32c0
+{
+    char* m_current;                              // +0x00
+    char* m_prev;                                 // +0x04
+    char* m_base;                                 // +0x08
+    char* m_end;                                  // +0x0c
+    __forceinline int getBytesLeft() const { return (int)(m_end - m_current) - 0x10; }
+};
 class hkThreadMemory
 { public:
     struct Elem { Elem* m_next; };
-    uint32_t m_pad0[0xe];
+    uint32_t m_pad0[8];
+    hkThreadStack_s010a_32c0 m_stack;             // +0x20
+    uint32_t m_pad30[2];
     Elem*    m_freeListHead[17];                  // +0x38
     int      m_freeListCount[17];                 // +0x7c
 
@@ -572,7 +592,23 @@ class hkMatrix3_s010a_32c0 {  // mul at 0x01081bb0
     public: hkVector4_s010a_32c0 m_col0, m_col1, m_col2;
     inline void mul(hkReal v);
 };
-class hkStepInfo_s010a_32c0 { public: hkReal m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
+class hkStepInfo_s010a_32c0
+{
+public:
+    hkStepInfo_s010a_32c0() {}
+    __forceinline hkStepInfo_s010a_32c0(hkReal startTime, hkReal endTime) { set(startTime, endTime); }
+    __forceinline void set(hkReal startTime, hkReal endTime)
+    {
+        m_startTime = startTime;
+        m_endTime = endTime;
+        m_deltaTime = endTime - startTime;
+        m_invDeltaTime = (m_deltaTime == 0.0f) ? 0.0f : 1.0f / m_deltaTime;
+    }
+    hkReal m_startTime;       // +0x00
+    hkReal m_endTime;         // +0x04
+    hkReal m_deltaTime;       // +0x08
+    hkReal m_invDeltaTime;    // +0x0c
+};
 class hkMath { public: static float atan2fApproximation(float y, float x); };   // 0x0120adb0
 class hkMemory_s010a_32c0
 {
@@ -642,6 +678,15 @@ public:
     }
 };
 class hkWorld_s010a_32c0;
+class hkWorldMaintenanceMgr
+{
+public:
+    virtual void mv0();
+    virtual void mv1();
+    virtual void mv2();
+    virtual void performMaintenance(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo);   // vtable +0x0c
+};
+extern "C" const char g_hkTimerEndTag1[];   // 0x0149cc34 "Et" (end of a plain timer)
 class hkSimulation_s010a_32c0 : public hkReferencedObject_s010a_32c0          // 0xc
 {
 public:
@@ -651,7 +696,7 @@ public:
     virtual void step(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo, hkReal invDeltaTime) = 0;
     void stepIntegrate(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo);   // 0x01099690
     void stepCollide(hkWorld_s010a_32c0* world, const hkStepInfo_s010a_32c0& stepInfo);     // 0x0109a200
-    hkWorld_s010a_32c0* m_world;                       // +0x08
+    hkReal m_frameDeltaTime;                           // +0x08
 };
 class hkWorld_s0109_8e50;
 class hkStepInfo_s0109_8e50;
@@ -676,8 +721,7 @@ class hkHalfstepSimulation : public hkAsynchronousSimulation   // 0x14
 public:
     hkHalfstepSimulation();                 // 0x010a32a0
     virtual hkStepResult stepDeltaTime(hkWorld_s010a_32c0* world, hkReal physicsDeltaTime, hkReal frameDeltaTime);
-    hkReal m_frameDeltaTime;                // +0x10
-    int    m_simulationStep;                // +0x10 (slot reused: frame delta, then the half-step flag)
+    int    m_simulationStep;                // +0x10 (0: integrate next, 1: collide next)
     void restartFromStepFailure(hkWorld_s010a_32c0* world, hkStepInfo_s010a_32c0& stepInfo);   // 0x0109A200
     hkStepResult recoverFromStepFailure(hkWorld_s010a_32c0* world, int result);    // 0x010A31C0
 };
@@ -706,7 +750,7 @@ public:
     uint32_t                          m_activeSimulationIslands[3]; // +0x38
     uint32_t                          m_inactiveSimulationIslands[3];   // +0x44
     uint32_t                          m_dirtySimulationIslands[3];  // +0x50
-    void*                             m_maintenanceMgr;             // +0x5c
+    hkWorldMaintenanceMgr*            m_maintenanceMgr;             // +0x5c
     void*                             m_memoryWatchDog;             // +0x60
     hkBroadPhase*                     m_broadPhase;                 // +0x64
     void*                             m_broadPhaseDispatcher;       // +0x68
@@ -1276,7 +1320,8 @@ hkBodyVelocity_s010a_3ed0 hkSoftContactConstraintData::s_toiVelocityB;
 hkUint8 hkSoftContactConstraintData::s_toiActive;
 struct hkSolveSingleOutput { int m_pad; };
 class hkSimulationIsland_s0109_e8e0;
-struct hkWorldCallbackUtil { static void fireContactPointConfirmed(hkWorld_s00ae_f610* world, hkContactPointConfirmedEvent& e); static void fireIslandDeactivated(hkWorld_s00ae_f610* world, hkSimulationIsland_s0109_e8e0* island); };   // 0x0109F0D0
+struct hkStepInfo_s010f43c0;
+struct hkWorldCallbackUtil { static void firePostSimulationCallback(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo); static void fireContactPointConfirmed(hkWorld_s00ae_f610* world, hkContactPointConfirmedEvent& e); static void fireIslandDeactivated(hkWorld_s00ae_f610* world, hkSimulationIsland_s0109_e8e0* island); };   // 0x0109F0D0
 class hkEntity_s0109_e730;
 void hkEntityFireCollisionConfirmed(hkEntity_s0109_e730* entity, void* event);
 struct hkEntityCallbackUtil { static void fireContactPointConfirmedInternal(hkEntityStub* e, hkContactPointConfirmedEvent& ev); };   // 0x0109E850
@@ -3773,100 +3818,85 @@ hkStepResult hkHalfstepSimulation::recoverFromStepFailure(hkWorld_s010a_32c0* wo
 // @ 0x010a32a0
 hkHalfstepSimulation::hkHalfstepSimulation()
 {
-    // The half-step counter shares the +0x10 slot with the frame delta (which the
-    // retail hkAsynchronousSimulation holds at +0x8); this file's stand-in layout
-    // puts m_simulationStep at +0x14, so reach the shared slot through m_frameDeltaTime.
-    m_frameDeltaTime = 0;
+    m_simulationStep = 0;
 }
 
 // @ 0x010a32c0
 hkStepResult hkHalfstepSimulation::stepDeltaTime(hkWorld_s010a_32c0* world, hkReal physicsDeltaTime, hkReal frameDeltaTime)
 {
-    hkMonitorStream stream;
-    stream.startTimer("TtSimulate");             // 0x014a1f8c
+    hkMonitorStream_startTimer("TtSimulate");
 
     m_frameDeltaTime = frameDeltaTime;
+    frameDeltaTime += frameDeltaTime;            // two half steps make one physics step
     world->m_timeOfNextFrame += physicsDeltaTime;
 
-    const hkReal halfDelta = frameDeltaTime + frameDeltaTime;
-
+    hkStepInfo_s010a_32c0 stepInfo;
     for (;;)
     {
         if (m_synchronizeFrameAndPhysicsTime
-            && fabsf(world->m_timeOfNextFrame - world->m_timeOfNextPsi) < halfDelta * 0.01f
-            && physicsDeltaTime / halfDelta > 0.1f)
+            && fabsf(world->m_timeOfNextFrame - world->m_timeOfNextPsi) < frameDeltaTime * 0.01f
+            && physicsDeltaTime / frameDeltaTime > 0.1f)
         {
             world->m_timeOfNextFrame = world->m_timeOfNextPsi;
         }
 
+        stepInfo.set(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
+
         if (m_simulationStep == 0)
         {
-            if (world->m_timeOfNextFrame > world->m_timeOfNextPsi)
-                break;
+            if (!(world->m_timeOfNextPsi < world->m_timeOfNextFrame))
+                { break; }
 
-            const int islandSizeEstimate = ((hkWorld_s00ae_f610*)world)->calcMaxIslandSizeEstimate();
-            const hkThreadMemory_s010a_32c0* threadMemory = hkThreadMemory_s010a_32c0::getInstance();
-            const int largestFreeChunk = threadMemory->m_freeListCount[0] - (int)threadMemory->m_freeListHead[0];
-            if (largestFreeChunk - 0x10 < islandSizeEstimate)
+            const int sizeEstimate = ((hkWorld_s00ae_f610*)world)->calcMaxIslandSizeEstimate();
+            if (sizeEstimate > hkThreadMemory::getInstance()->m_stack.getBytesLeft())
             {
-                if (islandSizeEstimate > hkMemoryWatchdog_getMaxAllowedMemory() - hkMemoryWatchdog_getUsedMemory())
+                hkMemory* mem = hkMemory::s_instance;
+                if (sizeEstimate > mem->getAvailableMemory())
                 {
-                    hkMemory::s_instance->m_numUsedChunks = 1;
-                    stream.endTimer((const char*)0x0149cc34);
+                    mem->m_numUsedChunks = 1;
+                    hkMonitorStream_endTimer(g_hkTimerEndTag1);
                     return HK_STEP_RESULT_MEMORY_FAILURE;
                 }
             }
 
-            const hkReal newPsi = world->m_timeOfNextPsi + halfDelta;
             world->m_timeOfLastPsi = world->m_timeOfNextPsi;
-            world->m_timeOfNextPsi = newPsi;
+            world->m_timeOfNextPsi = frameDeltaTime + world->m_timeOfNextPsi;
+            stepInfo = hkStepInfo_s010a_32c0(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
 
-            hkStepInfo_s010a_32c0 psiStep;
-            psiStep.m_startTime    = world->m_timeOfLastPsi;
-            psiStep.m_endTime      = world->m_timeOfNextPsi;
-            psiStep.m_deltaTime    = world->m_timeOfNextPsi - world->m_timeOfLastPsi;
-            psiStep.m_invDeltaTime = 1.0f / psiStep.m_deltaTime;
-
-            hkWorld_integrateIslandsAtPsi(world, psiStep, psiStep.m_invDeltaTime);
+            world->m_maintenanceMgr->performMaintenance(world, stepInfo);
             world->m_currentTime = world->m_timeOfLastPsi;
-            ((hkDiscreteSimulation*)this)->hkDiscreteSimulation::stepIntegrate((hkWorld_s0109_8e50*)world, (const hkStepInfo_s0109_8e50&)psiStep);
+            ((hkDiscreteSimulation*)this)->hkDiscreteSimulation::stepIntegrate((hkWorld_s0109_8e50*)world, (const hkStepInfo_s0109_8e50&)stepInfo);
             m_simulationStep = 1;
-            continue;
         }
-
-        if (world->m_timeOfNextFrame <= (world->m_timeOfLastPsi + world->m_timeOfNextPsi) * 0.5f)
-            break;
-
-        hkStepInfo_s010a_32c0 frameStep;
-        frameStep.m_startTime    = world->m_timeOfLastPsi;
-        frameStep.m_endTime      = world->m_timeOfNextPsi;
-        frameStep.m_deltaTime    = world->m_timeOfNextPsi - world->m_timeOfLastPsi;
-        frameStep.m_invDeltaTime = 1.0f / frameStep.m_deltaTime;
-
-        stepCollide(world, frameStep);
-        if (hkMemory::s_instance->m_numUsedChunks == 1)
+        else
         {
-            stream.endTimer((const char*)0x0149cc34);
-            return HK_STEP_RESULT_BUSY;
-        }
+            if ((world->m_timeOfLastPsi + world->m_timeOfNextPsi) * 0.5f < world->m_timeOfNextFrame)
+            {
 
-        m_simulationStep = 0;
-        world->m_currentTime = (world->m_timeOfLastPsi + world->m_timeOfNextPsi) * 0.5f;
+            stepInfo = hkStepInfo_s010a_32c0(world->m_timeOfLastPsi, world->m_timeOfNextPsi);
+            stepCollide(world, stepInfo);
+            if (hkMemory::s_instance->m_numUsedChunks == 1)
+            {
+                hkMonitorStream_endTimer(g_hkTimerEndTag1);
+                return HK_STEP_RESULT_BUSY;
+            }
+            m_simulationStep = 0;
+            world->m_currentTime = (world->m_timeOfLastPsi + world->m_timeOfNextPsi) * 0.5f;
+            }
+            else
+            { break; }
+        }
     }
 
     world->m_currentTime = world->m_timeOfNextFrame;
 
-    stream.startTimer("TtPostSimulateCb");       // 0x014a1f60
-
-    hkStepInfo_s010a_32c0 postStep;
-    postStep.m_startTime    = world->m_timeOfNextFrame - physicsDeltaTime;
-    postStep.m_endTime      = world->m_timeOfNextFrame;
-    postStep.m_deltaTime    = postStep.m_endTime - postStep.m_startTime;
-    postStep.m_invDeltaTime = 1.0f / postStep.m_deltaTime;
-
-    hkWorldCallbackUtil_firePostSimulationCallback(world, postStep.m_startTime, postStep.m_endTime, postStep.m_invDeltaTime);
-    stream.endTimer((const char*)0x0149cc34);
-    stream.endTimer((const char*)0x0149cc34);
+    hkMonitorStream_startTimer("TtPostSimulateCb");
+    {
+        stepInfo.set(world->m_timeOfNextFrame - physicsDeltaTime, world->m_timeOfNextFrame);
+        hkWorldCallbackUtil::firePostSimulationCallback((hkWorld_s00ae_f610*)world, (const hkStepInfo_s010f43c0&)stepInfo);
+    }
+    hkMonitorStream_endTimer(g_hkTimerEndTag1);
+    hkMonitorStream_endTimer(g_hkTimerEndTag1);
     return HK_STEP_RESULT_SUCCESS;
 }
 
@@ -4054,37 +4084,53 @@ void hkConstraintData_s010a_32c0::addInstance(hkConstraintInstance_s010a_32c0* /
         memset(runtime, 0, sizeOfRuntime);
 }
 
+#include "hkVector4.h"
+// The vector operations of calcRelativeAngle: reading through operator() keeps the operand order of retail's x87 code.
+static __forceinline void setAdd4_s010a_3a90(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+    r(0) = a(0) + b(0);
+    r(1) = a(1) + b(1);
+    r(2) = a(2) + b(2);
+    r(3) = a(3) + b(3);
+}
+static __forceinline void mul4_s010a_3a90(hkVector4& r, float s) { for (int i = 0; i < 4; i++) r(i) *= s; }
+static __forceinline void copy4_s010a_3a90(hkVector4& r, const hkVector4& v) { r.x = v.x; r.y = v.y; r.z = v.z; r.w = v.w; }
+static __forceinline float lengthSquared3_s010a_3a90(const hkVector4& v) { float r = v.x * v.x; r += v.y * v.y; r += v.z * v.z; return r; }
+static __forceinline void setCross_s010a_3a90(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+    const float nx = a(1) * b(2) - a(2) * b(1);
+    const float ny = a(2) * b(0) - a(0) * b(2);
+    const float nz = a(0) * b(1) - a(1) * b(0);
+    r.x = nx; r.y = ny; r.z = nz; r.w = 0.0f;
+}
+static __forceinline float dot3_s010a_3a90(const hkVector4& a, const hkVector4& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+
 // @ 0x010a3a90
 extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010a_32c0& axisA, const hkVector4_s010a_32c0& axisB, const hkVector4_s010a_32c0& ref0, const hkVector4_s010a_32c0& ref1, hkVector4_s010a_32c0& axisOut, hkReal& angleOut) throw(...)
 {
-    hkVector4_s010a_32c0 axis;
-    axis.x = axisA.x + axisB.x;
-    axis.y = axisA.y + axisB.y;
-    axis.z = axisA.z + axisB.z;
-    axis.w = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
-    if (axis.w <= 1.0e-16f)
-    {
-        axis = axisB;
-    }
+    __declspec(align(16)) hkVector4 axis;
+    setAdd4_s010a_3a90(axis, (const hkVector4&)axisA, (const hkVector4&)axisB);
+    const hkReal length = sqrtf(lengthSquared3_s010a_3a90(axis));
+    if (length > 1.0e-16f)
+        mul4_s010a_3a90(axis, 1.0f / length);
     else
-    {
-        axis.w = 1.0f / axis.w;
-        axis.x = axis.x * axis.w;
-        axis.y = axis.y * axis.w;
-        axis.z = axis.z * axis.w;
-        axis.w = axis.w * (axisA.w + axisB.w);
-    }
+        copy4_s010a_3a90(axis, (const hkVector4&)axisB);
 
-    const hkReal crossX = axis.y * ref1.z - axis.z * ref1.y;
-    const hkReal crossY = axis.z * ref1.x - axis.x * ref1.z;
-    const hkReal crossZ = axis.x * ref1.y - axis.y * ref1.x;
+    // three columns, of which only the first and the last are used
+    __declspec(align(16)) hkVector4 frame[3];
+    hkVector4& cross = frame[0];
+    hkVector4& perp = frame[2];
+    setCross_s010a_3a90(cross, axis, (const hkVector4&)ref1);
+    const float perpY = cross.z * axis.x - cross.x * axis.z;
+    const float perpZ = cross.x * axis.y - cross.y * axis.x;
+    perp.x = cross.y * axis.z - cross.z * axis.y;
+    perp.y = perpY;
+    perp.z = perpZ;
+    const float sinAngle = dot3_s010a_3a90(cross, (const hkVector4&)ref0);
+    const float cosAngle = perp.x * ref0.x + perp.y * ref0.y + perp.z * ref0.z;
+    angleOut = hkMath::atan2fApproximation(sinAngle, cosAngle);
 
-    angleOut = hkMath::atan2fApproximation(
-        crossX * ref0.x + (crossZ * ref0.z + crossY * ref0.y),
-        (crossX * axis.y - crossY * axis.x) * ref0.z
-            + ((axis.x * crossZ - crossX * axis.z) * ref0.y + (crossY * axis.z - crossZ * axis.y) * ref0.x));
-
-    axisOut = axis;
+    copy4_s010a_3a90((hkVector4&)axisOut, axis);
 }
 
 // @ 0x010a3c10
@@ -4512,20 +4558,33 @@ void hkSoftContactConstraintData::buildJacobian(const hkConstraintQueryIn_s010a_
     hkSimpleContactConstraintData::buildJacobian(local, out);   // non-virtual call to 0x010a3ed0
 }
 
+// The velocities before and after the collision response, blended by the constraint's soft scale.
+struct hkBlendVector4_s010a_46f0
+{
+	float x, y, z, w;
+	// this = scale * current + rest * saved, with rest = 1 - scale
+	__forceinline void setInterpolate4(const hkBlendVector4_s010a_46f0& current, const hkBlendVector4_s010a_46f0& saved, float scale, float rest)
+	{
+		x = (float)(scale * current.x + saved.x * rest);
+		y = (float)(scale * current.y + saved.y * rest);
+		z = (float)(scale * current.z + saved.z * rest);
+		w = (float)(scale * current.w + saved.w * rest);
+	}
+};
+struct hkBlendVelocity_s010a_46f0 { hkBlendVector4_s010a_46f0 m_linear, m_angular; };
+#define HK_BLEND_VELOCITY(v) (*(hkBlendVelocity_s010a_46f0*)&(v))
+
 // @ 0x010a46f0
 void hkSoftContactConstraintData::toiCollisionResponseEndCallback(const hkContactPoint_s010a_3ed0&, float, hkSimpleConstraintInfoInitInput&, hkBodyVelocity_s010a_3ed0& velA, hkSimpleConstraintInfoInitInput&, hkBodyVelocity_s010a_3ed0& velB)
 {
-	float s = m_softScale;
-	// X87-PRECISION: 1.0 - s stays unrounded on the FPU stack, and so do the two products of each blend.
-	hkX87Real u = 1.0f - s;
-	for (int i = 0; i < 4; ++i)
-		velA.m_linear[i] = (float)(s * velA.m_linear[i] + s_toiVelocityA.m_linear[i] * u);
-	for (int i = 0; i < 4; ++i)
-		velA.m_angular[i] = (float)(s * velA.m_angular[i] + s_toiVelocityA.m_angular[i] * u);
-	for (int i = 0; i < 4; ++i)
-		velB.m_linear[i] = (float)(s * velB.m_linear[i] + s_toiVelocityB.m_linear[i] * u);
-	for (int i = 0; i < 4; ++i)
-		velB.m_angular[i] = (float)(s * velB.m_angular[i] + s_toiVelocityB.m_angular[i] * u);
+	const hkSoftness_010a scale = *(const hkSoftness_010a*)&m_softScale;
+	// X87-PRECISION: 1.0 - scale stays unrounded on the FPU stack.
+	const hkX87Real rest = 1.0f - scale.value;
+	HK_BLEND_VELOCITY(velA).m_linear.setInterpolate4(HK_BLEND_VELOCITY(velA).m_linear, HK_BLEND_VELOCITY(s_toiVelocityA).m_linear, scale.value, rest);
+	HK_BLEND_VELOCITY(velA).m_angular.setInterpolate4(HK_BLEND_VELOCITY(velA).m_angular, HK_BLEND_VELOCITY(s_toiVelocityA).m_angular, scale.value, rest);
+	HK_BLEND_VELOCITY(velB).m_linear.setInterpolate4(HK_BLEND_VELOCITY(velB).m_linear, HK_BLEND_VELOCITY(s_toiVelocityB).m_linear, scale.value, rest);
+	const hkBlendVector4_s010a_46f0& saved = HK_BLEND_VELOCITY(s_toiVelocityB).m_angular;
+	HK_BLEND_VELOCITY(velB).m_angular.setInterpolate4(HK_BLEND_VELOCITY(velB).m_angular, saved, scale.value, rest);
 	s_toiActive = 0;
 }
 

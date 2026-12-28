@@ -1,5 +1,8 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_01110000.cpp  ?convertFromUnitCube@hkGeomConvexHullBuilder@@SAXAAUhkArrayVector4@@AAUhkVector4_s0111_5400@@1@Z  01116050  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?FUN_0111db80@MoppCompiler@@QAEXPAUMoppNode@@PAUMoppCell@@PAH2@Z  0111db80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?hkSimplexTable_FindRow@@YA_NPAUhkSimplexTable@@ABUhkSimplexKey@@@Z  01111330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?hkGsk_calcSeparatingVelocity@@YAMPBVhkMotionState@@0MABVhkVector4_s00b6_5b10@@PBV2@11@Z  011120a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?sortByY@@YA?AUhkBool_s0111_5400@@ABUhkVector4_s0111_5400@@0@Z  011159f0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?sortByW@@YA?AUhkBool_s0111_5400@@ABUHullPlane@@0@Z  01115a20  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?Sub_011159c0@@YAXPBUhkVector4_s0111_5400@@0PAU1@@Z  011159c0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

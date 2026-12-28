@@ -10,6 +10,7 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/collision/Volume.h"
+#include "rw/collision/KDTree.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
 #include <stddef.h>   // wchar_t for the headers below under cl 13.10
@@ -563,18 +564,11 @@ static __forceinline float Get0_sv(__m128 v)
     return a.f[0];
 }
 
-// ((x*x' + y*y') + z*z'), splatted into every lane
-static __forceinline __m128 Dot3_sv(__m128 a, __m128 b)
-{
-    __m128 m = _mm_mul_ps(a, b);
-    return SplatX_sv(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 2), _mm_shuffle_ps(m, m, 1))));
-}
-
 // cross(a, b)
 static __forceinline __m128 Cross_sv(__m128 a, __m128 b)
 {
     return _mm_sub_ps(_mm_mul_ps(_mm_shuffle_ps(a, a, 9), _mm_shuffle_ps(b, b, 0x12)),
-                      _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 9)));
+                      _mm_mul_ps(_mm_shuffle_ps(b, b, 9), _mm_shuffle_ps(a, a, 0x12)));
 }
 
 // two Newton-Raphson steps of rsqrt
@@ -702,6 +696,15 @@ SegVolume *SegVolume::Init(int idx)
     return this;
 }
 
+struct VolumeCastResult {
+    const void* mpVolume;           // +0x00
+    uint32_t pad[3];
+    rw::math::vpu::Vector3 mPosition;  // +0x10
+    rw::math::vpu::Vector3 mNormal;    // +0x20
+    rw::math::vpu::Vector3 mFeature;   // +0x30
+    float mFraction;                // +0x40
+};
+
 // Ray/segment vs triangle (P + s*D against triangle V0,A,B).
 //   c1  = cross(D, B - V0),  det = (A - V0).c1
 //   t1  = (P - V0).c1       t2 = D.cross(P - V0, A - V0)     t3 = (B - V0).cross(P - V0, A - V0)
@@ -709,51 +712,43 @@ SegVolume *SegVolume::Init(int idx)
 // out+0x40 receives the raw t3 before its range test.  ^0x30 = {t1,t2,0,t1}/det, ^0x10 = P + D*(t3/det),
 // ^0x40 = t3/det.
 // @ 0x01201a20
-int __cdecl FUN_01201a20(void *out, float *P, float *D, float *V0, float *A, float *B)
+int __cdecl FUN_01201a20(VolumeCastResult* out, const __m128* from, const __m128* dir, const __m128* v0, const __m128* v1, const __m128* v2)
 {
-    char *o = (char *)out;
-    __m128 v0 = _mm_loadu_ps(V0);
-    __m128 dv = _mm_loadu_ps(D);
-    __m128 bv = _mm_sub_ps(_mm_loadu_ps(B), v0);
-    __m128 c1 = Cross_sv(dv, bv);
-    __m128 av = _mm_sub_ps(_mm_loadu_ps(A), v0);
-    float det = Get0_sv(Dot3_sv(av, c1));
-    if (!(det > 9.99999993922529e-09f))
-        return 0;
-
-    float lo = det * -9.999999747378752e-06f;
-    float hi = det - lo;
-
-    __m128 rv = _mm_sub_ps(_mm_loadu_ps(P), v0);
-    float t1 = Get0_sv(Dot3_sv(rv, c1));
-    if (!(t1 >= lo) || !(hi >= t1))
-        return 0;
-
-    __m128 c2 = Cross_sv(rv, av);
-    float t2 = Get0_sv(Dot3_sv(dv, c2));
-    if (!(t2 >= lo) || !(hi >= t2 + t1))
-        return 0;
-
-    float t3 = Get0_sv(Dot3_sv(bv, c2));
-    *(float *)(o + 0x40) = t3;
-    if (!(t3 >= lo) || !(hi >= t3))
-        return 0;
-
-    float r = Get0_sv(Rcp2_sv(_mm_set1_ps(det)));
-    float q = r * t3;
-    *(float *)(o + 0x40) = q;
-    _mm_storeu_ps((float *)(o + 0x10),
-                  _mm_add_ps(_mm_loadu_ps(P), _mm_mul_ps(dv, _mm_set1_ps(q))));
-
-    float a1 = r * t1;
-    float a2 = r * t2;
-    float quad[4];
-    quad[0] = a1;
-    quad[1] = a2;
-    quad[2] = 0.0f;
-    quad[3] = a1;
-    _mm_storeu_ps((float *)(o + 0x30), _mm_loadu_ps(quad));
-    return 1;
+    __m128 edge1 = _mm_sub_ps(*v1, *v0);
+    __m128 edge2 = _mm_sub_ps(*v2, *v0);
+    __m128 c1 = Cross_sv(*dir, edge2);
+    float det = Get0_sv(DotSeg_sv(edge1, c1));
+    if (det > 9.99999993922529e-09f)
+    {
+        float lo = det * -9.999999747378752e-06f;
+        float hi = det - lo;
+        __m128 rel = _mm_sub_ps(*from, *v0);
+        float t1 = Get0_sv(DotSeg_sv(rel, c1));
+        if (t1 >= lo && t1 <= hi)
+        {
+            __m128 c2 = Cross_sv(rel, edge1);
+            float t2 = Get0_sv(DotSeg_sv(*dir, c2));
+            if (t2 >= lo && t1 + t2 <= hi)
+            {
+                float t3 = Get0_sv(DotSeg_sv(edge2, c2));
+                out->mFraction = t3;
+                if (t3 >= lo && t3 <= hi)
+                {
+                    float inv = Get0_sv(Rcp2_sv(Splat_sv(det)));
+                    out->mFraction = inv * t3;
+                    out->mPosition.mV = _mm_add_ps(*from, _mm_mul_ps(*dir, Splat_sv(out->mFraction)));
+                    Vec4Access_sv feature;
+                    feature.f[0] = inv * t1;
+                    feature.f[1] = inv * t2;
+                    feature.f[2] = 0.0f;
+                    feature.f[3] = feature.f[0];
+                    out->mFeature.mV = feature.v;
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 // Closest point on triangle (V0, V1, V2) to point P; returns the Voronoi-region code (0..6) and writes the
@@ -1508,15 +1503,6 @@ struct CastFraction {   // hit parameter as numerator / denominator
 inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(__m128 const& v) { mV = v; return *this; }
 inline rw::math::vpu::Vector3::operator __m128 const&() const { return mV; }
 
-struct VolumeCastResult {
-    const void* mpVolume;           // +0x00
-    uint32_t pad[3];
-    rw::math::vpu::Vector3 mPosition;  // +0x10
-    rw::math::vpu::Vector3 mNormal;    // +0x20
-    rw::math::vpu::Vector3 mFeature;   // +0x30
-    float mFraction;                // +0x40
-};
-
 // ray from+dir*t vs sphere(center, radius); returns <0 on error, else #roots (cdecl)
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir, const __m128* center, float radius);   // 0x01206cd0
 // ray vs capsule around the segment point + s*axis (cdecl)
@@ -1825,7 +1811,7 @@ int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const v
     out->mpVolume = this;
     if (((const Real*)(m + 0x50))->f == 0.0f) {
         __m128 dir = _mm_sub_ps(*to, *from);
-        int hit = FUN_01201a20(out, (float*)from, (float*)&dir, (float*)&v0, (float*)&v1, (float*)&v2);
+        int hit = FUN_01201a20(out, from, &dir, &v0, &v1, &v2);
         if (hit != 0)
             GetWorldNormal(&out->mNormal.mV, xf);
         return hit;
@@ -2026,7 +2012,15 @@ static __forceinline int AsInt(float value)
 static __forceinline float MinBySign(const float& a, const float& b)
 {
     const int mask = AsInt(a - b) >> 31;
-    const int bits = (AsInt(b) & ~mask) | (AsInt(a) & mask);
+    const int bits = (AsInt(a) & mask) | (AsInt(b) & ~mask);
+    return *(const float*)&bits;
+}
+
+// The larger of two floats, picked the same way.
+static __forceinline float MaxBySign(const float& a, const float& b)
+{
+    const int mask = AsInt(a - b) >> 31;
+    const int bits = (AsInt(a) & ~mask) | (AsInt(b) & mask);
     return *(const float*)&bits;
 }
 
@@ -2092,43 +2086,35 @@ static __forceinline float Get(__m128 v, int i)
 }
 
 // @ 0x012041a0
+// Takes the top node of the stack and pushes those children the line passes, the one it reaches first on top last.
 void Tree::m012041a0()
 {
-    char* t = (char*)this;
-    int cur = *(int*)(t + 0x250) - 1;
-    *(int*)(t + 0x250) = cur;
-    int* entry = (int*)(t + (cur + 5) * 0x10);
-    int nodeIdx = entry[1];
-    float lo = *(float*)(entry + 2);
-    float hi = *(float*)(entry + 3);
-    char* node = (char*)(*(int*)*(int*)t + nodeIdx * 0x20);
-    int idx = *(int*)(node + 4);
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    __m128 v2 = *(const __m128*)(t + 0x40);
-    __m128 v3 = *(const __m128*)(t + 0x30);
-    float f = Get(v3, idx);
-    float arr[4];
-    arr[0] = (*(float*)(node + 0x18) + Get(v2, idx) - Get(v1, idx)) * f;
-    arr[1] = (*(float*)(node + 0x1c) - Get(v2, idx) - Get(v1, idx)) * f;
-    arr[2] = Get(v3, 2);
-    arr[3] = Get(v3, 3);
-    int e = f > 0.0f ? 1 : 0;
-    if (hi > arr[e]) {
-        entry[0] = *(int*)(node + 8 + e * 8);
-        entry[1] = *(int*)(node + 0xc + e * 8);
-        int i = *(int*)(t + 0x250);
-        *(float*)(t + i * 0x10 + 0x58) = lo > arr[e] ? lo : arr[e];
-        *(float*)(t + i * 0x10 + 0x5c) = hi;
-        *(int*)(t + 0x250) = i + 1;
+    typedef rw::collision::KDTree KDTree;
+    KDTree::LineQuery& query = *(KDTree::LineQuery*)this;
+    const KDTree::LineQuery::StackElement top = query.m_stack[--query.m_top];
+    const KDTree::BranchNode& node = query.m_kdtree->m_branchNodes[top.m_nodeRef.m_index];
+    const int axis = node.m_axis;
+    const rw::collision::AALineClipper& clipper = query.m_lineClipper;
+    const float origin = Get(clipper.m_origin.mV, axis);
+    const float padding = Get(clipper.m_padding.mV, axis);
+    const float recip = Get(clipper.m_recip.mV, axis);
+    float t[2];
+    t[0] = (node.m_extents[0] + padding - origin) * recip;
+    t[1] = (node.m_extents[1] - padding - origin) * recip;
+
+    const int first = recip > 0.0f ? 1 : 0;
+    if (top.m_pb > t[first]) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[first];
+        query.m_stack[query.m_top].m_pa = MaxBySign(top.m_pa, t[first]);
+        query.m_stack[query.m_top].m_pb = top.m_pb;
+        ++query.m_top;
     }
-    int e2 = e == 0 ? 1 : 0;
-    if (arr[e2] > lo) {
-        int i = *(int*)(t + 0x250);
-        *(int*)(t + (i + 5) * 0x10) = *(int*)(node + 8 + e2 * 8);
-        *(int*)(t + (i + 5) * 0x10 + 4) = *(int*)(node + 0xc + e2 * 8);
-        *(float*)(t + i * 0x10 + 0x58) = lo;
-        *(float*)(t + i * 0x10 + 0x5c) = hi < arr[e2] ? hi : arr[e2];
-        *(int*)(t + 0x250) = i + 1;
+    const int second = first == 0 ? 1 : 0;
+    if (t[second] > top.m_pa) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[second];
+        query.m_stack[query.m_top].m_pa = top.m_pa;
+        query.m_stack[query.m_top].m_pb = MinBySign(top.m_pb, t[second]);
+        ++query.m_top;
     }
 }
 
@@ -2279,25 +2265,16 @@ AABB* AABB::BuildSwept2(const float* a2, const float* a3, const float* a4)
 }
 
 // @ 0x01204a50
-int AABB::GetInterval(float* p2, float* p3, const float* a4)
+// Clips the interval [*tNear, *tFar] of the swept line to one box (two corners); returns whether anything is left.
+int AABB::GetInterval(float* tNear, float* tFar, const float* box)
 {
-    __m128 lo = _mm_sub_ps(_mm_sub_ps(*(const __m128*)a4, ref), mn);
-    __m128 hi = _mm_sub_ps(_mm_add_ps(*(const __m128*)(a4 + 4), ref), mn);
-    __m128 e0 = _mm_mul_ps(rcp, lo);
-    __m128 e1 = _mm_mul_ps(rcp, hi);
-    __m128 lanemin = _mm_min_ps(e0, e1);
-    __m128 lanemax = _mm_max_ps(e0, e1);
-    float a = Get(lanemin, 0);
-    float b = Get(lanemin, 1);
-    float c = Get(lanemin, 2);
-    float tmin = (a < b ? b : a) < c ? c : (a < b ? b : a);
-    float d = Get(lanemax, 0);
-    float e = Get(lanemax, 1);
-    float f = Get(lanemax, 2);
-    float tmax = (d < e ? d : e) < f ? (d < e ? d : e) : f;
-    *p2 = *p2 < tmin ? tmin : *p2;
-    *p3 = *p3 > tmax ? tmax : *p3;
-    if (*p3 > *p2)
+    const __m128 lo = _mm_mul_ps(rcp, _mm_sub_ps(_mm_sub_ps(*(const __m128*)box, ref), mn));
+    const __m128 hi = _mm_mul_ps(rcp, _mm_sub_ps(_mm_add_ps(*(const __m128*)(box + 4), ref), mn));
+    const __m128 enter = _mm_min_ps(lo, hi);
+    const __m128 leave = _mm_max_ps(lo, hi);
+    *tNear = MaxBySign(*tNear, MaxBySign(MaxBySign(LaneX(enter), LaneY(enter)), LaneZ(enter)));
+    *tFar = MinBySign(*tFar, MinBySign(MinBySign(LaneX(leave), LaneY(leave)), LaneZ(leave)));
+    if (*tFar > *tNear)
         return 1;
     return 0;
 }
@@ -2637,6 +2614,41 @@ void CapsuleQueryInterval(float* a, float* b, float* out)
     *out = d - e;
     out[1] = d + e;
 }
+
+// @ 0x01205a30
+// Casts the segment from + dir * t against the cylinder of `radius` around the line through `point` along `axis`, whose squared
+// length is `axisLength2`. The hit parameter is a fraction; -1 when the segment moves away, 0 when it misses.
+extern "C" __declspec(noinline) int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis,
+                                    Real axisLength2, Real radius, int inside, int skipStart)
+{
+    const __m128 d = _mm_sub_ps(*point, *from);
+    const __m128 n = *axis;
+    const __m128 c = Cross(d, n);
+    const float dd = Get(Dot3(c, c), 0);
+    const float r = radius.f;
+    const float rr = axisLength2.f * r * r;
+    if (rr > dd && skipStart == 0) {
+        t->num = 0.0f;
+        t->den = 1.0f;
+        return 1;
+    }
+    const __m128 e = Cross(*dir, n);
+    const float a = Get(Dot3(c, e), 0);
+    if (inside == 0 && 0.0f >= a)
+        return -1;
+    const float b = Get(Dot3(e, e), 0);
+    const float disc = a * a - b * dd + b * rr;
+    if (0.0f > disc)
+        return 0;
+    const float past = a - b;
+    if ((inside == 0 && past >= 0.0f && past * past >= disc) || (inside != 0 && (past >= 0.0f || disc >= past * past)))
+        return 0;
+    const float side = inside != 0 ? -1.0f : 1.0f;
+    t->den = b;
+    t->num = a - sqrtf(disc) * side;
+    return 1;
+}
+
 
 // @ 0x01205c00
 // The splats of a vector in memory: retail reloads the vector for each component.
