@@ -7153,15 +7153,15 @@ struct CitySpeciesRecord_b9a750 {
     CitySpeciesRecord_b9a750(const Global16Key_s00b97280& key, const CitySpecies_b9a750& species) : mKey(key), mSpecies(species) {}
 };
 // SP::ProfileVector (eastl::fixed_vector<cSpeciesProfile*, 5>) with its constructor and destructor inline, as at /O2.
-struct ProfileVector_b9a750 {
+struct MatchingProfiles_b9a750 {
     SP::cSpeciesProfile_s004d_f2d0** mpBegin;
     SP::cSpeciesProfile_s004d_f2d0** mpEnd;
     SP::cSpeciesProfile_s004d_f2d0** mpCapacity;
     unsigned int mAllocator[2];
     unsigned int mHeader;                          // the word before the buffer: 0, so not from the heap
     SP::cSpeciesProfile_s004d_f2d0* mBuffer[5];
-    ProfileVector_b9a750() { mHeader = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mBuffer + 5; }
-    ~ProfileVector_b9a750() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    MatchingProfiles_b9a750() { mHeader = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mBuffer + 5; }
+    ~MatchingProfiles_b9a750() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
     operator SP::ProfileVector&() { return *(SP::ProfileVector*)this; }
 };
 
@@ -7184,8 +7184,8 @@ SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned int city, unsigned int arc
         }
     }
     if (!profile) {
-        ProfileVector_b9a750 profiles;
-        ((SP::ProfileVector&)profiles).SetOverflowCapacity(1);
+        MatchingProfiles_b9a750 profiles;
+        ((eastl::vector_s004c_d1b0<void*>&)profiles).resize(1);
         SP::cSpeciesArchetype_s004d_f2d0* archetype = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetypeId, level);
         if (archetype) {
             int found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(profiles, archetype, 1, like, false);
@@ -7207,7 +7207,7 @@ SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned int city, unsigned int arc
     if (outSecondChoice)
         *outSecondChoice = secondChoice;
     if (profile)
-        SP::ObjectTemplateDB_s004d_f2d0()->Prefetch(profile->mSpeciesKey, true);
+        ((SP::IObjectTemplateDB_s004d_f2d0*)::ObjectTemplateDB_0067cb40())->Prefetch(profile->mSpeciesKey, true);
     return profile;
 }
 
