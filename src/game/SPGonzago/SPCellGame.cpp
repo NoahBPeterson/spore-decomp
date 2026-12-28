@@ -1788,24 +1788,6 @@ struct EaterInfo {
     char pad00[0x10];
     unsigned mState;                // 0x10
 };
-static inline CellInfoList* CellListFor(int handle)
-{
-    cCell* cell = (cCell*)gspCellGame_s00e6_cbd0->mCells.Get(handle);
-    if (cell->mKey.a == 0)
-        return 0;
-    return (CellInfoList*)FindCellInfo(cell->mKey);
-}
-static inline bool CellListHasValue(int handle, int value)
-{
-    CellInfoList* list = CellListFor(handle);
-    if (list == 0)
-        return false;
-    for (int j = 0; j < list->mCount; j++) {
-        if ((int)list->mEntries[j].mType == value)
-            return true;
-    }
-    return false;
-}
 static inline unsigned EaterState(int a2)
 {
     return ((EaterInfo*)FUN_00e52910_00e52910(a2))->mState;
@@ -11730,103 +11712,90 @@ void FUN_00e6cad0(cCellDef* def, Vector3 key, float* outA, float* outB)
     }
 }
 
+static __forceinline bool SpawnHasPart(int handle, int part)
+{
+    cCell* const cell = (cCell*)gspCellGame_s00e6_cbd0->mCells.Get(handle);
+    if (cell->mKey.a == 0)
+        return false;
+    const CellInfoList* const parts = (const CellInfoList*)FindCellInfo(cell->mKey);
+    for (int i = 0; i < parts->mCount; ++i)
+        if ((int)parts->mEntries[i].mType == part)
+            return true;
+    return false;
+}
+// Does what the eater is doing (or, when that says nothing, a part of the target) rule the record out?
+static __forceinline bool SpawnRuledOut(int eater, int handle, unsigned state, int part)
+{
+    if (eater) {
+        const unsigned current = EaterState(eater);
+        if (current != 0 && current != 8) {
+            if (current & state)
+                return true;
+            return false;
+        }
+    }
+    return SpawnHasPart(handle, part);
+}
+
 // @ 0x00e6cbd0
 int FUN_00e6cbd0(int handle, int a2, unsigned a3, char* outA, char* outB)
 {
     float total = 0.0f;
-    const unsigned mismatch = (unsigned)(gspCellGame_s00e6_cbd0->mHandle411c != handle);
+    const int mismatch = gspCellGame_s00e6_cbd0->mHandle411c != handle;
     int picked[131];
     int n = 0;
 
-    // Sweep 1: records whose id matches and whose flag is the mismatch flag (or the literal 2).
-    // A type-1 record is always eligible; every other type must appear in the target cell's own
-    // placed-object list. Types 8/9 additionally consult the target creature's state and the list.
-    for (int i = 0; i < 131; i++) {
-        CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
-        if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2))
+    for (int i = 0; i < 131; ++i) {
+        if (((const CellSpawn*)gCellSpawns)[i].f0 != (int)a3 || (((const CellSpawn*)gCellSpawns)[i].flag != mismatch && ((const CellSpawn*)gCellSpawns)[i].flag != 2))
             continue;
-        if (e.type != 1 && !CellListHasValue(handle, e.type))
+        const int needed = ((const CellSpawn*)gCellSpawns)[i].type;
+        if (needed != 1 && !SpawnHasPart(handle, needed))
             continue;
-
-        if (e.type == 9) {
-            bool hold = false;
-            if (a2 != 0) {
-                const unsigned state = EaterState(a2);
-                if (state != 0 && state != 8) {
-                    if ((state & 4) != 0)
-                        continue;
-                } else {
-                    hold = true;
-                }
-            } else {
-                hold = true;
-            }
-            if (hold && CellListHasValue(handle, 10))
+        const int type = ((const CellSpawn*)gCellSpawns)[i].type;
+        if (type == 10) {
+        } else if (type == 9) {
+            if (SpawnRuledOut(a2, handle, 4, 10))
                 continue;
-        } else if (e.type == 8) {
-            bool stateAllows = false;   // the eater's state alone already admits the record
-            if (a2 != 0) {
-                const unsigned state = EaterState(a2);
-                if (state != 0 && state != 8) {
-                    if ((state & 4) != 0)
-                        continue;
-                    if ((state & 1) != 0)
-                        continue;
-                    stateAllows = true;
-                }
-            }
-            if (!stateAllows) {
-                if (CellListHasValue(handle, 10))
-                    continue;
-                if (a2 != 0) {
-                    // the state is 0 or 8 here; the original re-reads it before the second gate
-                    const unsigned state = EaterState(a2);
-                    if (state != 0 && state != 8) {
-                        if ((state & 1) != 0)
-                            continue;
-                        stateAllows = true;
-                    }
-                }
-                if (!stateAllows && CellListHasValue(handle, 9))
-                    continue;
-            }
+        } else if (type == 8) {
+            if (SpawnRuledOut(a2, handle, 4, 10))
+                continue;
+            if (SpawnRuledOut(a2, handle, 1, 9))
+                continue;
         }
-
-        if (FUN_00e5c460(handle, e.f6) && FUN_00e5c410(handle, e.f7)) {
-            total = total + e.weight;
-            picked[n++] = i;
-        }
+        if (!FUN_00e5c460(handle, ((const CellSpawn*)gCellSpawns)[i].f6))
+            continue;
+        if (!FUN_00e5c410(handle, ((const CellSpawn*)gCellSpawns)[i].f7))
+            continue;
+        picked[n++] = i;
+        total += ((const CellSpawn*)gCellSpawns)[i].weight;
     }
 
-    // Nothing weighed: fall back to the untyped (type 0) records over the whole table.
+    // Nothing weighed: fall back to the untyped (type 0) records.
     if (total == 0.0f) {
-        for (int i = 0; i < 131; i++) {
-            CellSpawn& e = ((CellSpawn*)gCellSpawns)[i];
-            if (e.f0 != (int)a3 || (e.flag != (int)mismatch && e.flag != 2) || e.type != 0)
-                continue;
-            total = total + e.weight;
-            picked[n++] = i;
+        for (int i = 0; i < 131; ++i) {
+            if (((const CellSpawn*)gCellSpawns)[i].f0 == (int)a3 && (((const CellSpawn*)gCellSpawns)[i].flag == mismatch || ((const CellSpawn*)gCellSpawns)[i].flag == 2) && ((const CellSpawn*)gCellSpawns)[i].type == 0) {
+                picked[n++] = i;
+                total += ((const CellSpawn*)gCellSpawns)[i].weight;
+            }
         }
     }
 
-    double draw = SP::sMathRandom.RandomDoubleUniform() * (double)total;
-    if (draw > (double)total)
-        draw = (double)total;
-    if (draw < 0.0)
-        draw = 0.0;
-    float remaining = (float)draw;
-    for (int i = 0; i < n; i++) {
-        const int idx = picked[i];
-        remaining = remaining - ((CellSpawn*)gCellSpawns)[idx].weight;
+    const double range = total;
+    const double draw = SP::sMathRandom.RandomDoubleUniform() * range;
+    float remaining = (float)(draw >= range ? range : (0.0 > draw ? 0.0 : draw));
+    for (int i = 0; i < n; ++i) {
+        const CellSpawn& spawn = ((const CellSpawn*)gCellSpawns)[picked[i]];
+        remaining -= spawn.weight;
         if (remaining <= 0.0f) {
-            *outB = ((CellSpawn*)gCellSpawns)[idx].outB;
-            *outA = ((CellSpawn*)gCellSpawns)[idx].outA;
-            return ((CellSpawn*)gCellSpawns)[idx].f1;
+            *outB = spawn.outB;
+            *outA = spawn.outA;
+            return spawn.f1;
         }
     }
     *outA = 0;
     return 0;
 }
+
 
 // @ 0x00e6d180
 void FUN_00e6d180(cCell* c, int a2, int a3, int* out4, float* out5, int* out6, int* out7)
