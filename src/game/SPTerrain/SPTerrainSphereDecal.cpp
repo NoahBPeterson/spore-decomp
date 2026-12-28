@@ -535,14 +535,8 @@ cTerrainSphereDecal* cTerrainSphereDecal::InitDecal()
     m_14 = kF_16ca630;
     m_18 = 1.0f;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&m_mat)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(kMat_16ca604)));
-    m_40[0] = 1.0f;
-    m_40[1] = 1.0f;
-    m_40[2] = 1.0f;
-    m_40[3] = 1.0f;
-    m_40[4] = 1.0f;
-    m_40[5] = 1.0f;
-    m_40[6] = 1.0f;
-    m_40[7] = 1.0f;
+    for (int i = 0; i < 8; ++i)
+        m_40[i] = 1.0f;
     m_60 = 0.0f;
     m_64 = 0.0f;
     m_68 = 0;
@@ -580,6 +574,7 @@ cTerrainSphereDecal* cTerrainSphereDecal::InitDecal()
     m_118[1] = kF_15b1508;
     m_118[2] = kF_15b150c;
     m_124 = 1.0f;
+    _ReadWriteBarrier();
     m_128 = 0;
     return this;
 }

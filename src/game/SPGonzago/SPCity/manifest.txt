@@ -27,7 +27,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd84e0@@YIIPAUIObj@@PAX@Z  00bd84e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8500@@YIXPAUcCity@@PAXD1@Z  00bd8500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8590@@YIXPAUcCommunity@@PAX1@Z  00bd8590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd85c0@@YIXPAUcCity@@PAXPAMPAH@Z  00bd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?GetAmount@cCity@@QAEXPAMPAH@Z  00bd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8630@@YIHPAUcCity@@PAX@Z  00bd8630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd8960@@YIHPAUcCity@@PAX@Z  00bd8960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd89c0@@YIHPAUcCity@@PAX@Z  00bd89c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -242,4 +242,5 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7760@Sim_s00bd70b0@@QAE_NHPAH@Z  00bd7760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveAttacker@cCulturalTarget_s00bd_a190@@QAE_NPAUcGameData_s00bd_a190@@@Z  00bdad60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?Tick1@cSPPlanetNoun@@QAEXXZ  00be11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?sub_beb1c0@Sim_s00be_a930@@QAEXHH@Z  00beb1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?EmitBubbles@cCommunity_s00bd_fd30@@QAEXXZ  00bdfd30  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

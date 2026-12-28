@@ -2871,7 +2871,7 @@ float gK_13ec480 = 0.2f;         // 0x013ec480  0.2f
 float gK_1473c70 = 10.0f;         // 0x01473c70  10.0f
 namespace SP { extern const float kFlFour; }
 extern "C" void  FUN_00e70e30(int a, int b, float c);                      // 0x00e70e30
-extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float f, int x); // 0x00e6f660
+extern "C" void  FUN_00e6f660(int cell, float* pos, float dt, float speed, float turn, int movement, int last, bool axial); // 0x00e6f660
 extern "C" void  FUN_00e6f800(int cell, int handle, float dt, float f18, float f40, unsigned hash, int mode, unsigned char last); // 0x00e6f800
 extern "C" void  FUN_00e6f940(int cell, int handle, float f, int x);       // 0x00e6f940
 namespace SP { void  sWander(int cell, float f, int x); }                   // 0x00e6ff60
@@ -2922,7 +2922,6 @@ bool FUN_00e79a00(int cmd, float dt);  // 0x00e79a00 (stays in the slice: not th
 extern float const kOne;      // 0x01485720
 static void FUN_00e76a80(int self, int other, float dt);                   // 0x00e76a80
 extern "C" void   FUN_00e71c00(int cell, int other, float dt);             // 0x00e71c00
-namespace SP { void   sUpdatePartsBasedAI(float dt); }                                  // 0x00e71300
 extern "C" void   FUN_00e704b0(int cell, int other, float dt);             // 0x00e704b0
 namespace SP { void   sUpdateCellAIChomp(int cell, int other, float dt); }             // 0x00e702d0
 extern "C" void   FUN_00e6f990(int cell, float dt);                        // 0x00e6f990
@@ -9809,72 +9808,133 @@ __declspec(noinline) cIVisualEffect* FUN_00e66840(int cell, u32 id)
     return d.mpEffect;
 }
 
+// What the cell stage draws: models, effects, lights and the pool of part graphics.
+struct tObject_00e66980 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void Stop(int immediately);       // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void Shutdown();                  // +0x20
+};
+struct tLighting_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c();
+    virtual void RemoveWorld(uint32_t id);    // +0x20
+};
+struct tModels_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void RemoveWorld(uint32_t id);    // +0x18
+};
+struct tEffects_00e66980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void RemoveWorld(uint32_t id);    // +0x50
+};
+struct tRef_00e66980 {
+    tObject_00e66980* mpObject;
+    __forceinline tObject_00e66980* get() const { return mpObject; }
+    __forceinline tObject_00e66980* operator->() const { return get(); }
+    __forceinline void Assign(tObject_00e66980* p)
+    {
+        tObject_00e66980* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+    }
+    __forceinline void Clear() { Assign(0); }
+    // The same, for a slot of the graphics object itself: nothing read before it is reused after it.
+    __forceinline void Reset()
+    {
+        Clear();
+        _ReadWriteBarrier();
+    }
+};
+struct tPlaced_00e66980 { char mPad00[0x70]; tRef_00e66980 mEffect; };
+struct tPlacedList_00e66980 {
+    tPlaced_00e66980* mpBegin;
+    tPlaced_00e66980* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline tPlaced_00e66980& operator[](int i) { return mpBegin[i]; }
+    __forceinline void clear() { ((void (__thiscall*)(void*, void*, void*))FUN_00e65180)(this, mpBegin, mpEnd); }
+};
+struct tCellGfx_00e66980 {
+    char mPad00000[0x3c];
+    tRef_00e66980 m3c;                        // +0x3c
+    char mPad00040[0x5c - 0x40];
+    tRef_00e66980 mCellEffects[64];           // +0x5c
+    char mPad0015c[0x168 - 0x15c];
+    char mPartPool[0x161a0 - 0x168];          // +0x168
+    tRef_00e66980 mLights;                    // +0x161a0
+    tRef_00e66980 m161a4, m161a8, m161ac, m161b0, m161b4, m161b8, m161bc, m161c0, m161c4, m161c8, m161cc, m161d0, m161d4, m161d8;
+    tPlacedList_00e66980 mPlaced;             // +0x161dc
+};
+#define CELL_GFX_00e66980 (*(tCellGfx_00e66980**)&gspCellGfx)
+static __forceinline tCellGfx_00e66980* Gfx_00e66980() { return CELL_GFX_00e66980; }
+static __forceinline void RemoveEffectsWorld_00e66980(uint32_t id) { ((tEffects_00e66980*)SP::EffectsManager())->RemoveWorld(id); }
+static __forceinline void RemoveModelWorld_00e66980(uint32_t id) { ((tModels_00e66980*)SP::ModelManager())->RemoveWorld(id); }
+static __forceinline void Notify_00e66980(const tRef_00e66980& r) { FUN_00e82750((I_00e82750*)r.mpObject); }
+
 // @ 0x00e66980
+// Takes down everything the cell stage draws.
 void FUN_00e66980(void)
 {
     ((SP::cViewer*)gEditorViewer)->Shutdown();
-    char* g = gspCellGfx;
-    int it = ((Pool_s00e6_6980*)(g + 0x168))->Begin();
-    void* o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
-    while (o != 0) {
-        ((SP::cPartGfx*)o)->Clear(true);
-        g = gspCellGfx;
-        o = ((Pool_s00e6_6980*)(g + 0x168))->Next(&it);
+    int position = ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Begin();
+    while (void* const part = ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Next(&position))
+        ((SP::cPartGfx*)part)->Clear(true);
+    ((Pool_s00e6_6980*)CELL_GFX_00e66980->mPartPool)->Reset();
+
+    for (int i = 0; i < Gfx_00e66980()->mPlaced.size(); ++i) {
+        Gfx_00e66980()->mPlaced[i].mEffect->Stop(1);
+        Gfx_00e66980()->mPlaced[i].mEffect.Clear();
     }
-    ((Pool_s00e6_6980*)(g + 0x168))->Reset();
-    g = gspCellGfx;
-    int n = (I(g, 0x161e0) - I(g, 0x161dc)) / 0x74;
-    int objOff = 0;
-    for (int i = 0; i < n; ++i) {
-        void** slot = (void**)(I(g, 0x161dc) + objOff + 0x70);
-        objOff += 0x74;
-        void* p = *slot;
-        VCall_i(p, 0xc, 1);
-        p = *slot;
-        if (p) { *slot = 0; VCall_v(p, 4); }
-    }
-    FUN_00e65180(P(g, 0x161dc), P(g, 0x161e0));
-    for (int off = 0x5c; off < 0x15c; off += 4) {
-        void** slot = (void**)(g + off);
-        if (*slot != 0) {
-            VCall_i(*slot, 0xc, 1);
-            void* p = *slot;
-            if (p) { *slot = 0; VCall_v(p, 4); }
+    Gfx_00e66980()->mPlaced.clear();
+    for (int i = 0; i < 64; ++i) {
+        if (tObject_00e66980* const effect = Gfx_00e66980()->mCellEffects[i].get()) {
+            effect->Stop(1);
+            Gfx_00e66980()->mCellEffects[i].Reset();
         }
     }
-    VCall_i(SP::LightingManager(), 0x20, 0x4a4d97f);
-    ReleaseSlot(g, 0x161a0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010000);
-    ReleaseSlot(g, 0x161b4);
-    NotifyObject(P(g, 0x161b0));
-    ReleaseSlot(g, 0x161b0);
-    VCall_v(P(g, 0x161c4), 0x20);
-    ReleaseSlot(g, 0x161c4);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010011);
-    ReleaseSlot(g, 0x161bc);
-    NotifyObject(P(g, 0x161b8));
-    ReleaseSlot(g, 0x161b8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010010);
-    ReleaseSlot(g, 0x161c0);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010015);
-    ReleaseSlot(g, 0x161a8);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010016);
-    ReleaseSlot(g, 0x161ac);
-    NotifyObject(P(g, 0x161a4));
-    ReleaseSlot(g, 0x161a4);
-    VCall_v(P(g, 0x161d0), 0x20);
-    ReleaseSlot(g, 0x161d0);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010021);
-    ReleaseSlot(g, 0x161c8);
-    VCall_i(SP::ModelManager(), 0x18, 0x1010020);
-    ReleaseSlot(g, 0x161cc);
-    VCall_i(SP::EffectsManager(), 0x50, 0x1010031);
-    ReleaseSlot(g, 0x161d4);
-    NotifyObject(P(g, 0x161d8));
-    ReleaseSlot(g, 0x161d8);
-    if (I(g, 0x3c) != 0) {
-        ((C20Obj*)P(g, 0x3c))->clear();
-        ReleaseSlot(g, 0x3c);
+
+    ((tLighting_00e66980*)SP::LightingManager())->RemoveWorld(0x4a4d97f);
+    Gfx_00e66980()->mLights.Reset();
+    RemoveEffectsWorld_00e66980(0x1010000);
+    Gfx_00e66980()->m161b4.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161b0);
+    Gfx_00e66980()->m161b0.Reset();
+    Gfx_00e66980()->m161c4->Shutdown();
+    Gfx_00e66980()->m161c4.Reset();
+    RemoveEffectsWorld_00e66980(0x1010011);
+    Gfx_00e66980()->m161bc.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161b8);
+    Gfx_00e66980()->m161b8.Reset();
+    RemoveModelWorld_00e66980(0x1010010);
+    Gfx_00e66980()->m161c0.Reset();
+    RemoveModelWorld_00e66980(0x1010015);
+    Gfx_00e66980()->m161a8.Reset();
+    RemoveEffectsWorld_00e66980(0x1010016);
+    Gfx_00e66980()->m161ac.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161a4);
+    Gfx_00e66980()->m161a4.Reset();
+    Gfx_00e66980()->m161d0->Shutdown();
+    Gfx_00e66980()->m161d0.Reset();
+    RemoveEffectsWorld_00e66980(0x1010021);
+    Gfx_00e66980()->m161c8.Reset();
+    RemoveModelWorld_00e66980(0x1010020);
+    Gfx_00e66980()->m161cc.Reset();
+    RemoveEffectsWorld_00e66980(0x1010031);
+    Gfx_00e66980()->m161d4.Reset();
+    Notify_00e66980(Gfx_00e66980()->m161d8);
+    Gfx_00e66980()->m161d8.Reset();
+    if (C20Obj* const last = (C20Obj*)Gfx_00e66980()->m3c.get()) {
+        last->clear();
+        Gfx_00e66980()->m3c.Reset();
     }
 }
 
@@ -13550,27 +13610,37 @@ static __declspec(noinline) void FUN_00e72530(int* cell, int* other, int part, i
     FUN_00e59640(cell[0], other[0], part, kind, (int*)dir);
 }
 
-// @ 0x00e725c0
-int FUN_00e725c0(int* self, int* edi_obj, int kind)
-{
-    if (*(char*)((char*)self + 0x179) != 0) return 1;
-    if (*(char*)((char*)self + 0x17b) != 0) return 0;
-    if (*(char*)((char*)edi_obj + 0x178) != 0) return 0;
-    if (FUN_00e57460_s00e7_2430((int)edi_obj, (int)self)) return 0;
+static __forceinline const float& LargerTime(const float& a, const float& b) { return a < b ? b : a; }
+typedef bool (__cdecl* AttachedAttackFn)(int id, int targetId, int part, float delay, float duration, float startTime);
 
-    void* e = gspCellGame_s00e7_2430->mCells.Get(*edi_obj);
+// Attaches the cell that was hit to the attacker's part and starts the attack.
+// @ 0x00e725c0
+static __declspec(noinline) bool FUN_00e725c0(int* self, int* other, int kind)
+{
+    if (*(char*)((char*)self + 0x179) != 0) return true;
+    if (*(char*)((char*)self + 0x17b) != 0) return false;
+    if (*(char*)((char*)other + 0x178) != 0) return false;
+    if (FUN_00e57460_s00e7_2430((int)other, (int)self)) return false;
+
+    void* e = gspCellGame_s00e7_2430->mCells.Get(*other);
     float f = FUN_00e6d200((cCell*)e, 0, 0xd, *(int*)((char*)e + 0x1b0));
+    const float attackTime = f;
+    f = LargerTime(f, attackTime);
+
+    int otherId = *other;
+    int selfId = *self;
+    int resource = self[0x42];
     int h = gspCellGame_s00e7_2430->mEffects.Alloc();
     EvRec* r = (EvRec*)gspCellGame_s00e7_2430->mEffects.Get(h);
-    r->f2c = *self;
-    r->f28 = *edi_obj;
     r->f1c = f;
     r->f20 = f;
-    r->f3c = self[0x42];
+    r->f28 = otherId;
     r->f24 = 0x14;
+    r->f2c = selfId;
     r->f30 = kind;
     r->f34 = 0;
     r->f38 = 4;
+    r->f3c = resource;
     r->f40 = 0.0f;
     r->f44 = 0.0f;
     r->v48 = gCellWorldCenter;
@@ -13583,18 +13653,18 @@ int FUN_00e725c0(int* self, int* edi_obj, int kind)
     r->f08 = 0;
 
     void* r2 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r2 + 0x10) = f;
+    *(float*)((char*)r2 + 0x10) = attackTime;
+    const float delay = f * 0.125f;
     void* r3 = gspCellGame_s00e7_2430->mEffects.Get(h);
-    *(float*)((char*)r3 + 0xc) = f * g_1486d94;
+    *(float*)((char*)r3 + 0xc) = delay;
 
     cSPTransform_s00e7_2430 local;
     local.copyFrom((int)((char*)self + 0x48));
     InvertTransform(local);
-    ComposeTransform(local, *(cSPTransform_s00e7_2430*)((char*)edi_obj + 0x48));
-    int att = SP::sAttach(*self, -1, *edi_obj, *(const cSPTransform*)&local, false);
-    *(int*)((char*)self + 0x168) = att;
-    FUN_00e59710(*edi_obj, *self, kind, f * g_1486d94, f, 0);
-    return 1;
+    ComposeTransform(local, *(cSPTransform_s00e7_2430*)((char*)other + 0x48));
+    self[0x168 / 4] = SP::sAttach(*self, -1, *other, *(const cSPTransform*)&local, false);
+    ((AttachedAttackFn)(bool (__cdecl*)(int, int, int, int, float))&FUN_00e59710)(*other, *self, kind, delay, f, 0.0f);
+    return true;
 }
 
 // @ 0x00e727e0
@@ -15680,42 +15750,52 @@ void FUN_00e79af0(int* cell, int flag, float f40, float f44)
     cmd2->x04 = (int)FUN_00e79a00;
 }
 
-// @ 0x00e79c30
-void FUN_00e79c30(int cell, int other, float dt)
+// The behaviour settings of a cell's kind at the current level (the body of 0x00e52910).
+static __forceinline const SP::cAIData& LevelAI_00e79c30(int kind)
 {
-    int* pi;
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        pi = (int*)(other + 0x248);
-    } else if (mode == 2) {
-        pi = (int*)(other + 0x194);
-    } else {
-        pi = (int*)(other + 0xe0);
+    const SP::cAIData* level;
+    switch (((CellGameStub*)gCellGame)->m5190->m7c) {
+    case 0:
+        level = (const SP::cAIData*)(kind + 0x248);
+        break;
+    case 1:
+        return *(const SP::cAIData*)(kind + 0xe0);
+    case 2:
+        level = (const SP::cAIData*)(kind + 0x194);
+        break;
+    default:
+        return *(const SP::cAIData*)(kind + 0xe0);
     }
-    if (pi != (int*)(other + 0xe0) && *pi == -1) pi = (int*)(other + 0xe0);
+    if ((int)level->type == -1)
+        return *(const SP::cAIData*)(kind + 0xe0);
+    return *level;
+}
+#define AI_00e79c30(kind) (*(const SP::cAIData*)FUN_00e52910_00e52910(kind))
 
-    float l10 = *(float*)(pi + 7); if (l10 == 0.0f) l10 = *(float*)(pi + 6);
-    float lc  = *(float*)(pi + 8); if (lc  == 0.0f) lc  = *(float*)(pi + 6);
-    float l8  = *(float*)(pi + 9); if (l8  == 0.0f) l8  = *(float*)(pi + 6);
+struct CellSpeeds_00e79c30 {
+    float mSpeed;                                                 // not used here
+    float mChase;
+    float mWander;
+    float mFlee;
+    float m10;                                                    // not used here
+};
 
-    if (*(char*)(gCellGame + 0x51dc) != 0) {
-        char* av = (char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
-        if (av != 0) {
-            float dz = *(float*)(av + 0x54) - *(float*)(cell + 0x54);
-            float dy = *(float*)(av + 0x50) - *(float*)(cell + 0x50);
-            float dx = *(float*)(av + 0x4c) - *(float*)(cell + 0x4c);
-            float inv = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz)
-                                           + (double)kVectorEpsilon);
-            float p[3];
-            p[0] = *(float*)(cell + 0x4c) - (dx * inv) * gK_1473c70;
-            p[1] = *(float*)(cell + 0x50) - (dy * inv) * gK_1473c70;
-            p[2] = *(float*)(cell + 0x54) - (dz * inv) * gK_1473c70;
+// A cell that is looking for food: it flees, digests, eats or chases, and wanders when none of these goes on.
+// @ 0x00e79c30
+void FUN_00e79c30(int cell, int kind, float dt)
+{
+    const SP::cAIData& ai = LevelAI_00e79c30(kind);
+    CellSpeeds_00e79c30 speeds;
+    speeds.mChase = ai.chaseSpeed == 0.0f ? ai.speed : ai.chaseSpeed;
+    speeds.mWander = ai.wanderSpeed == 0.0f ? ai.speed : ai.wanderSpeed;
+    speeds.mFlee = ai.fleeSpeed == 0.0f ? ai.speed : ai.fleeSpeed;
 
-            void* s  = FUN_00e52910_00e52910(other);
-            int   r  = FUN_00e67c40(cell, other);
-            void* s2 = FUN_00e52910_00e52910(r);
-            FUN_00e6f660(cell, p, dt, lc, *(int*)((char*)s2 + 0x40));
-            (void)s;
+    if (*(bool*)(gCellGame + 0x51dc)) {
+        const char* const avatar = (const char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
+        if (avatar) {
+            const cSPVector3 toAvatar(ParticleNormalized(cSPVector3(ParticleDifference((*(const cSPVector3*)(avatar + 0x4c)), (*(const cSPVector3*)(cell + 0x4c))))));
+            cSPVector3 target(ParticleDifference((*(const cSPVector3*)(cell + 0x4c)), ParticleScaled(toAvatar, 10.0f)));
+            FUN_00e6f660(cell, &target.x, dt, speeds.mWander, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), 0, AI_00e79c30(kind).axialMovement);
             return;
         }
     }
@@ -15724,72 +15804,46 @@ void FUN_00e79c30(int cell, int other, float dt)
         *(float*)(cell + 0x224) -= dt;
         return;
     }
-
     if (*(float*)(cell + 0x228) > 0.0f) {
-        float x = *(float*)(cell + 0x228) - dt;
-        *(char*)(cell + 0x178)  = 1;
-        *(float*)(cell + 0x228) = x;
-        if (x > 0.0f) return;
-        void* s = FUN_00e52910_00e52910(other);
-        SP::sDigestionOutput(cell, *(int*)((char*)s + 0x78), dt);
+        *(bool*)(cell + 0x178) = true;
+        *(float*)(cell + 0x228) -= dt;
+        if (*(float*)(cell + 0x228) <= 0.0f)
+            SP::sDigestionOutput(cell, (int)AI_00e79c30(kind).digestionOutput, dt);
         return;
     }
-
     if (*(float*)(cell + 0x21c) > 0.0f) {
-        float x = *(float*)(cell + 0x21c) - dt;
-        *(float*)(cell + 0x21c) = x;
-        void* s = FUN_00e52910_00e52910(other);
-        int r   = FUN_00e67c40(cell, other);
-        void* s2 = FUN_00e52910_00e52910(r);
-        (void)s;
-        FUN_00e6f940(cell, *(int*)(cell + 0x220), l8, *(int*)((char*)s2 + 0x40));
-        if (*(float*)(cell + 0x21c) > 0.0f) return;
-        void* s3 = FUN_00e52910_00e52910(other);
-        *(float*)(cell + 0x224) = *(float*)((char*)s3 + 0x80);
-        *(float*)(cell + 0x238) = 0.0f;
-        return;
-    }
-
-    if (*(float*)(cell + 0x230) > 0.0f) {
-        char* hold = (char*)((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(cell + 0x22c));
-        int ok = hold && FUN_00e57ce0(cell, hold);
-        void* s = FUN_00e52910_00e52910(other);
-        int r   = FUN_00e67c40(cell, other);
-        void* s2 = FUN_00e52910_00e52910(r);
-        (void)s;
-        ((void (*)(int, int, float, float, int))&FUN_00e6f800)(cell, *(int*)(cell + 0x22c), dt, l10, *(int*)((char*)s2 + 0x40));
-        if (*(int*)(cell + 0x22c) == *(int*)(gCellGame + 0x411c))
-            *(char*)(gCellGame + 0x4120) = 1;
-        float x = *(float*)(cell + 0x230) - dt;
-        *(float*)(cell + 0x230) = x;
-        if (x > 0.0f) return;
-        void* s3 = FUN_00e52910_00e52910(other);
-        *(float*)(cell + 0x224) = *(float*)((char*)s3 + 0x88);
-        *(float*)(cell + 0x238) = 0.0f;
-        (void)ok;
-        return;
-    }
-
-    void* s = FUN_00e52910_00e52910(other);
-    if (*(float*)((char*)s + 0x48) > 0.0f) {
-        float x = *(float*)(cell + 0x234) - dt;
-        *(float*)(cell + 0x234) = x;
-        if (x > 0.0f) {
-            void* a = FUN_00e52910_00e52910(other);
-            float f48 = *(float*)((char*)a + 0x4c);
-            void* b = FUN_00e52910_00e52910(other);
-            int   h50 = *(int*)((char*)b + 0x50);
-            FUN_00e79af0((int*)cell, h50, f48, 0.0f);
+        *(float*)(cell + 0x21c) -= dt;
+        FUN_00e6f940((Cell_s00e6f850*)cell, *(uint32_t*)(cell + 0x220), speeds.mFlee, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), AI_00e79c30(kind).axialMovement, dt);
+        if (*(float*)(cell + 0x21c) <= 0.0f) {
+            *(float*)(cell + 0x224) = AI_00e79c30(kind).fleeRestTime;
+            *(float*)(cell + 0x238) = 0.0f;
         }
+        return;
+    }
+    if (*(float*)(cell + 0x230) > 0.0f) {
+        void* const prey = ((cCellPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(cell + 0x22c));
+        int mode = 0;
+        if (FUN_00e57ce0(cell, prey))
+            mode = 1;
+        FUN_00e6f800(cell, *(int*)(cell + 0x22c), dt, speeds.mChase, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), mode, AI_00e79c30(kind).axialMovement);
+        if (*(int*)(cell + 0x22c) == *(int*)(gCellGame + 0x411c))
+            *(bool*)(gCellGame + 0x4120) = true;
+        *(float*)(cell + 0x230) -= dt;
+        if (*(float*)(cell + 0x230) <= 0.0f) {
+            *(float*)(cell + 0x224) = AI_00e79c30(kind).chaseRestTime;
+            *(float*)(cell + 0x238) = 0.0f;
+        }
+        return;
     }
 
-    void* s4 = FUN_00e52910_00e52910(other);
+    if (AI_00e79c30(kind).spawnTime > 0.0f) {
+        *(float*)(cell + 0x234) -= dt;
+        if (*(float*)(cell + 0x234) <= 0.0f)
+            ((void (*)(int, int, float, float, float))FUN_00e79af0)(cell, (int)AI_00e79c30(kind).spawnOutput, AI_00e79c30(kind).spawnTime, AI_00e79c30(kind).spawnRestTime, dt);
+    }
     *(int*)(cell + 0x220) = 0;
     *(int*)(cell + 0x22c) = 0;
-    int r  = FUN_00e67c40(cell, other);
-    void* s5 = FUN_00e52910_00e52910(r);
-    SP::sWander(cell, lc, *(int*)((char*)s5 + 0x40));
-    (void)s4;
+    FUN_00e6ff60((Cell_s00e6f850*)cell, speeds.mWander, AI_00e79c30(kind).turnFactor, FUN_00e67c40(cell, kind), AI_00e79c30(kind).fearsPoison, dt);
 }
 
 // @ 0x00e7a0a0
@@ -15835,6 +15889,56 @@ static void FUN_00e7a0d0(int t1001, float a4)
     t1014 = (int)(*(int*)((char*)(t1001)));
     FUN_00e780a0(t1014, 0, a4, 0);
     return;
+}
+
+extern "C" void FUN_00e70f20(cCell* cell, const CellFilter* filter, float turn, int style, int axial, float dt);   // 0x00e70f20
+// @ 0x00e71300
+// Runs a resting cell's timers, then turns it away from the cell it is held by or lets it look for one.
+static void sUpdatePartsBasedAI(cCell* cell, int definition, float dt)
+{
+    cSPVector3 direction;
+    if (cell->mSleepTimer > 0.0f) {
+        cell->mSleepTimer -= dt;
+        if (cell->mSleepTimer <= 0.0f)
+            cell->mAwakeTimer = ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->awakeTime;
+        cell->mState0 = 0x17;
+        return;
+    }
+    cell->mAwakeTimer -= dt;
+    if (cell->mAwakeTimer <= 0.0f)
+        cell->mSleepTimer = ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->sleepTime;
+
+    if (cell->mFlag17e) {
+        const cCell* const other = gspCellGame->mCellPool.GetCell(cell->mEatenCell);
+        if (!other || *(const int*)cell->pad174)
+            return;
+        cSPVector3 away;
+        away.x = other->mPosition.x - cell->mPosition.x;
+        away.y = other->mPosition.y - cell->mPosition.y;
+        away.z = other->mPosition.z - cell->mPosition.z;
+        direction.x = away.x;
+        direction.y = away.y;
+        direction.z = away.z;
+        float turned[4];
+        const cSPVector3* __restrict const unit = (const cSPVector3*)SP::normalized_safe((Vector3*)turned, (const Vector3*)&direction);
+        direction = *unit;
+        if (!(direction.z * direction.z + direction.y * direction.y + direction.x * direction.x > gMinPos))
+            return;
+        direction.x = -direction.x;
+        direction.y = -direction.y;
+        direction.z = -direction.z;
+        cell->mDesiredOrientation = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)QuaternionFromFacingAndUp_0069b600(turned, &direction.x, gCellAxisZ);
+        CellApplyTurn((Cell_s00e6_e8c0*)cell, 5.0f, dt);
+    } else {
+        CellFilter filter;
+        FUN_00e686c0(cell, (cCell*)definition, &filter.f0, &filter.f4);
+        filter.b9 = 1;
+        filter.bA = 1;
+        filter.bB = 1;
+        filter.b8 = 0;
+        FUN_00e70f20(cell, &filter, ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->turnFactor, FUN_00e67c40((int)cell, definition),
+                     ((const SP::cAIData*)FUN_00e52910_00e52910(definition))->axialMovement, dt);
+    }
 }
 
 // @ 0x00e7a190
@@ -15888,7 +15992,7 @@ void FUN_00e7a190(int* self, int* other, float dt)
 
         void* ent = FUN_00e52910_00e52910((int)other);
         switch (*(int*)ent) {
-        case 0x1001: SP::sUpdatePartsBasedAI(dt); break;
+        case 0x1001: sUpdatePartsBasedAI((cCell*)self, (int)other, dt); break;
         case 0x1003: OrientToAvatar((cCell*)self, dt); return;
         case 0x1004: FUN_00e704b0((int)self, (int)other, dt); return;
         case 0x1005: SP::sUpdateCellAIChomp((int)self, (int)other, dt); return;

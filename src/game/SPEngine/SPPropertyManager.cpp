@@ -3918,6 +3918,9 @@ struct CtorObj_006ab3d0 {
 // @ 0x0120dac0 __unwindfunclet$?GetVariantValueDescription@@YAXPAVProperty@@PAUString8Local@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x006a8610)
 
+// @ 0x0120db60 __unwindfunclet$?Execute@cPropCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z$0
+// Unwind cleanup for cPropCheat::Execute (0x006a9790).
+
 // @ 0x0120dbb0 __unwindfunclet$?Init@cPropertyManager@SP@@UAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x006a9b60)
 

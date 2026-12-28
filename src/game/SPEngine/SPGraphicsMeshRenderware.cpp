@@ -55,6 +55,7 @@ extern void* const vtbl_Init0;                                                  
 extern void* const vtbl_Init1;                                                  // @ 0x013ef094
 extern void* const vtbl_Final0;                                                 // @ 0x0140a660
 extern void* const vtbl_Final1;                                                 // @ 0x0140d178
+extern const uint32_t kIndexMasksBySize[];                                      // @ 0x0140d15c, by element size
 extern const uint32_t kIndexMasks[];                                            // @ 0x0140d160, by element size - 1
 extern const int kRwPrimTypes[];                                                // @ 0x01536f0c
 extern "C" unsigned int g_primitiveType = 0;                                    // @ 0x016f85a8
@@ -218,7 +219,7 @@ struct DataAccessor {
         return *this;
     }
     uint32_t Index(int i) const { return *(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat - 1]; }
-    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasks[mFormat - 1]); }
+    template <typename T> T Index(int i) const { return (T)(*(uint32_t*)(mpData + mStride * i) & kIndexMasksBySize[mFormat]); }
     template <typename T> const T* At(int i) const { return (const T*)(mpData + mStride * i); }
 };
 
@@ -880,9 +881,8 @@ inline const cSPVector3& GetVertex(const cEltArrayRef& a, uint32_t i) {
 // MakeKDTree (0x0072c270, not matched yet) still reaches the masks the old way: from the dword in front of
 // kIndexMasks, indexed by element size. The addresses are the same as kIndexMasks[size - 1]; that spelling changes
 // MakeKDTree's frame, so the switch is left for whoever matches it.
-extern "C" const uint32_t g_140d15c[];
 inline uint32_t GetIndex(const cIndexArrayRef& a, int i) {
-    return *(const uint32_t*)(a.mData + a.mEltStride * i) & g_140d15c[a.mEltSize];
+    return *(const uint32_t*)(a.mData + a.mEltStride * i) & kIndexMasksBySize[a.mEltSize];
 }
 extern const signed char kPrimCountBias[];                      // @ 0x0140cf84
 extern const signed char kPrimCountDivisor[];                   // @ 0x0140cf90

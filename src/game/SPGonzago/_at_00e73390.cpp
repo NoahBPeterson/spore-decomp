@@ -249,6 +249,70 @@ void FUN_00e73bb0(int p1, cCell* cell, cCell* p3, cCell* arg3, cCell* p5)
     }
 }
 
+static __forceinline cSPVector3 RotatedValue(cSPVector3 v, const cSPMatrix3& m)
+{
+    return cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                      v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
+static __forceinline cSPVector3 TransformedValue(const cSPTransform& t, const cSPVector3& p)
+{
+    cSPVector3 v;
+    v.y = v.z = v.x = 0.0f;
+    CopyVector(v, p);
+    if (t.mFlags & cSPTransform::kHasRotation) {
+        const cSPVector3 r(RotatedValue(v, t.mRotation));
+        v.x = r.x;
+        v.y = r.y;
+        v.z = r.z;
+    }
+    return Sum(t.mTranslation, ScaledCopy(v, t.mScale));
+}
+static __forceinline float DotValue(cSPVector3 a, cSPVector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline bool OverlapParts(float radiusA, const cSPVector3& a, float radiusB, cSPVector3 b,
+                                       cSPVector3& contact, cSPVector3& normal, float& depth)
+{
+    const cSPVector3 d(b.x - a.x, b.y - a.y, b.z - a.z);
+    const float distanceSquared = DotValue(d, d);
+    if (distanceSquared < 1.5258789e-05f) { depth = radiusB + radiusA; return true; }
+    const float distance = sqrtf(distanceSquared);
+    depth = radiusB + radiusA - distance;
+    if (depth < 0.0f)
+        return false;
+    CopyValue(normal, ScaledCopy(d, 1.0f / distance));
+    const float k = radiusA - radiusB;
+    CopyVector(contact, ScaledCopy(Sum(Sum(a, b), ScaledCopy(normal, k)), 0.5f));
+    return true;
+}
+
+// @ 0x00e6ad80
+// Both cells have collision parts: every part of one is tested against every part of the other.
+void FUN_00e6ad80(int a0, cCell* cellA, cCell* cellB, cCell* a3, cCell* a4)
+{
+    int ratio = SP::sGetSizeRatio(cellA, cellB);
+    const cPartSet* setA = (const cPartSet*)FUN_00e679e0(cellA->mModelKey);
+    const cPartSet* setB = (const cPartSet*)FUN_00e679e0(cellB->mModelKey);
+    for (int i = 0; i < setA->count; i++) {
+        const cCollPart& partA = setA->parts[i];
+        if (partA.kind == 1)
+            continue;
+        const cSPVector3 worldA(TransformedValue(cellA->mTransform, partA.position));
+        const float radiusA = partA.radius * cellA->mTransform.mScale;
+        for (int j = 0; j < setB->count; j++) {
+            const cCollPart& partB = setB->parts[j];
+            if (partB.kind == 1)
+                continue;
+            const cSPVector3 worldB(TransformedValue(cellB->mTransform, partB.position));
+            const float radiusB = partB.radius * cellB->mTransform.mScale;
+            cSPVector3 contact, normal;
+            float depth;
+            if (OverlapParts(radiusA, worldA, radiusB, worldB, contact, normal, depth))
+                sResolvePartCollision(a0, &contact, &normal, depth, cellA, a3->mFieldB4, partA.kind, i, cellB,
+                                      a4->mFieldB4, a4->mFieldB0, ratio, partB.kind, j);
+        }
+    }
+}
+
 // @ 0x00e73dd0
 void FUN_00e73dd0(int p1, cCell* p2, cCell* p3, cCell* p4, cCell* p5)
 {

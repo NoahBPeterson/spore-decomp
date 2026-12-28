@@ -18524,27 +18524,30 @@ __declspec(noinline) uint32_t GroupMovementPool::CreateObject()
     return id | 0x40000000;
 }
 
+static __forceinline bool SameVector_00dbe520(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+// The callbacks of a movement order: 0x00db4a60 places its targets, 0x00db3e90 compares it with another.
+static __forceinline void* PlaceTargetsCallback_00dbe520()
+{
+    union { void (cSocialActionHost::*mpMethod)(cSocialData*, bool); void* mpAddress; } u;
+    u.mpMethod = &cSocialActionHost::PlaceTargets;
+    return u.mpAddress;
+}
+
+// Starts a creature moving: to its order's target, to the place it was sent, or on with what it was doing.
 // @ 0x00dbe520
 bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsigned flags, MoveResult* res, MoveParams* mp)
 {
     (void)a2; (void)a3; (void)a4;
     if (res) res->mpObject = 0;
     Creature_s00db_e140* const self = a1;
-    Creature_s00db_e140* citizen;
-    if (self) {
-        uint32_t const id = self->GetNounID();
-        citizen = self;
-        if (id != kNounCitizen) citizen = 0;
-    } else {
-        citizen = 0;
-    }
+    Creature_s00db_e140* const citizen = self && self->GetNounID() == kNounCitizen ? self : 0;
     cSPVector3 dest(*(const cSPVector3*)g_169f3b8);
+    SpatialObj* target = 0;
+    int ebp = 0;
     float f18 = 0.0f;
     float f10 = kPartyWalkSpeedA;
     float f14 = kPartyWalkSpeedA;
-    float f1c = kF147c21c;
-    SpatialObj* target = 0;
-    int ebp = 0;
+    float f1c = 1.52587890625e-05f;
 
     bool bHaveTarget = false;
     if (self->GetNounID() == kNounCitizen) {
@@ -18576,7 +18579,6 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
         int t = rec->mType;
         if (t == 4 || t == 0x1c) res->mState = t;
     }
-    bool bCheckDest = true;
     if (tgt) {
         SpatialObj* const old = res->mpObject;
         if (tgt != old) {
@@ -18597,100 +18599,100 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
     } else if (rec && rec->mType == (uint32_t)res->mState && *(uint16_t*)((char*)rec + 0x4b) == 0x31) {
         cSPVector3 tmp(*((Vec3Holder*)((char*)rec + 0x39))->FUN_00cce910());
         dest = tmp;
-    } else {
-        if (dest.x == g_169f3b8[0] && dest.y == g_169f3b8[1] && dest.z == g_169f3b8[2]) {
-            if (!citizen) return false;
-            return FUN_00da6270((Citizen*)citizen, res->mState);
-        }
-        bCheckDest = false;
+    } else if (SameVector_00dbe520(dest, *(const cSPVector3*)g_169f3b8)) {
+        if (!citizen)
+            return false;
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)citizen, res->mState);
     }
-    if (bCheckDest && dest.x == g_169f3b8[0] && dest.y == g_169f3b8[1] && dest.z == g_169f3b8[2]) return false;
-    if (citizen) {
-        CreatureSub* const sub = &citizen->mSub34;
-        if (sub->FUN_00cee330()) {
-            if (citizen->mpAnimMgr->mSub.PlayIdleAnimation(0x1208d40, 0)) {
-                int const a = ((BoundsHelper*)SP::BundleManager())->FUN_00ac79d0();
-                int const b = sub->FUN_00cee330();
-                ((BoundsHelper*)SP::BundleManager())->FUN_00ac7de0(b, a);
+    if (!SameVector_00dbe520(dest, *(const cSPVector3*)g_169f3b8)) {
+        if (citizen) {
+            CreatureSub* const sub = &citizen->mSub34;
+            if (((const ::SP::cGameBundleContainer_s00cee330*)sub)->GetBundle()) {
+                AnimEntry* const carry = citizen->mpAnimMgr->mSub.PlayIdleAnimation(0x1208d40, 0);
+            if (carry) {
+                    ((void (__thiscall*)(void*, int, int))::FUN_00ac7de0)(SP::BundleManager(), (int)((const ::SP::cGameBundleContainer_s00cee330*)sub)->GetBundle(), (int)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+                }
             }
         }
-    }
 
-    MoveStateOwner* const owner = self->mpAnimMgr->mpOwner;
-    int handle;
-    MoveResult* resOut;
-    if (owner) {
-        handle = owner->mMoveHandle;
-        if (handle == 0) {
-            handle = gMovePool.CreateObject();
-            owner->mMoveHandle = handle;
-            MoveState* gm = gMovePool.GetObject(handle);
-            Tribe_s00db_e140* tribe = ((NounMgr*)SP::NounManager())->FUN_00bfc5f0();
-            if (citizen) tribe = citizen->GetTribe();
-            float spd;
-            if (tribe)
-                spd = tribe->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDest.x = dest.x;
-            gm->mDest.y = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDest.z = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mb23c = 0;
+        MoveStateOwner* const owner = self->mpAnimMgr->mpOwner;
+        int handle;
+        MoveResult* resOut;
+        if (owner) {
+            handle = owner->mMoveHandle;
+            if (handle == 0) {
+                handle = gMovePool.CreateObject();
+                owner->mMoveHandle = handle;
+                MoveState* gm = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(handle);
+                Tribe_s00db_e140* tribe = ((NounMgr*)SP::NounManager())->FUN_00bfc5f0();
+                if (citizen) tribe = citizen->GetTribe();
+                float spd;
+                if (tribe)
+                    spd = tribe->mField268 * 0.5f;
+                else
+                    spd = self->mLoco.GetRadius() * 1.6f;
+                gm->mF1b4 = spd + 1.0f;
+                gm->mpFunc = PlaceTargetsCallback_00dbe520();
+                ((P_00c70110*)&gm->mpTarget)->assign((O_00c70110*)tgt);
+                gm->mDest = dest;
+                gm->mF1b8 = f14 + f18;
+                gm->mF1bc = (f14 + f10) + f18;
+                gm->mF1c0 = f1c;
+                gm->mF1c8 = 3.402823466e+38f;
+                gm->mb244 = self->FUN_00c0c160() != -1;
+                gm->mb23c = 0;
+            }
+            MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(handle);
+            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
+            resOut = res;
+        } else {
+            MoveBlock blk;
+            blk.mpCreature = self;
+            blk.mDest = dest;
+            blk.mpTarget = tgt;
+            MoveState* st = (MoveState*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4eb9c78, (bool (*)(void*, void*))(void*)&MatchesMoveOrder, &blk);
+            if (!st) {
+                st = (MoveState*)((::VignetteList*)::GetOrderManager())->Insert((const char*)0x4eb9c78, 0x20, (int)self->GetNounID(), (int)kMoveName);
+                st->mpFunc224 = (void*)&CancelSocialAction;
+                int const h = gMovePool.CreateObject();
+                st->mMoveHandle = h;
+                MoveState* gm = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(h);
+                float spd;
+                if (citizen)
+                    spd = ((Tribe_s00db_e140*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->mField268 * 0.5f;
+                else
+                    spd = self->mLoco.GetRadius();
+                gm->mF1b4 = spd + 1.0f;
+                gm->mpFunc = PlaceTargetsCallback_00dbe520();
+                ((P_00c70110*)&gm->mpTarget)->assign((O_00c70110*)tgt);
+                gm->mDest = dest;
+                gm->mF1b8 = f14 + f18;
+                gm->mF1bc = (f14 + f10) + f18;
+                gm->mF1c0 = f1c;
+                gm->mF1c8 = 3.402823466e+38f;
+                gm->mb244 = self->FUN_00c0c160() != -1;
+                gm->mI248 = 0;
+            }
+            resOut = res;
+            ((::cVarListEditor*)self->mpAnimMgr)->SetSelection((::SelItem*)st, (int)self, (int)resOut, (void*)&MatchesMoveOrder);
+            MoveState* const movement = (MoveState*)gGroupMovementPool_s00db_6e60.GetObject(st->mMoveHandle);
+            movement->FUN_00db6ef0(self ? &self->mLoco : 0);
         }
-        gMovePool.GetObject(handle)->FUN_00db6ef0(&self->mLoco);
-        resOut = res;
-    } else {
-        MoveBlock blk;
-        blk.mpCreature = self;
-        blk.mpTarget = tgt;
-        blk.mDest = dest;
-        MoveState* st = ((MoveFinder*)::GetOrderManager())->FUN_00bca620(0x4eb9c78, (void*)0xdb3e90, &blk);
-        if (!st) {
-            st = ((MoveFinder*)::GetOrderManager())->FUN_00bcb0b0(0x4eb9c78, 0x20, self->GetNounID(), kMoveName);
-            st->mpFunc224 = (void*)0xdb4a20;
-            int const h = gMovePool.CreateObject();
-            st->mMoveHandle = h;
-            MoveState* gm = gMovePool.GetObject(h);
-            float spd;
-            if (citizen)
-                spd = ((Tribe_s00db_e140*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->mField268 * DAT_01471064;
-            else
-                spd = self->mLoco.GetRadius() * kF13eedb8;
-            gm->mF1b4 = spd + kF1485720;
-            gm->mpFunc = (void*)0xdb4a60;
-            ((P_00c70110*)gm)->assign((O_00c70110*)tgt);
-            gm->mF1bc = (f14 + f10) + f18;
-            gm->mDest.x = dest.x;
-            gm->mDest.y = dest.y;
-            gm->mF1c0 = f1c;
-            gm->mF1b8 = f14 + f18;
-            gm->mDest.z = dest.z;
-            gm->mF1c8 = kF147c218;
-            gm->mb244 = self->FUN_00c0c160() != -1;
-            gm->mI248 = 0;
-        }
-        resOut = res;
-        self->mpAnimMgr->FUN_00bcb480(st, self, resOut, (void*)0xdb3e90);
-        gMovePool.GetObject(st->mMoveHandle)->FUN_00db6ef0(&self->mLoco);
-    }
 
-    self->FUN_00c14750(1);
-    resOut->mF4 = FUN_004df2d0(self->mpAux->mField61c ? kStrA : kStrB);
-    resOut->mF8 = 0.0f;
-    resOut->mFC = 0.0f;
-    resOut->mB10 = self->FUN_00c0b700();
-    resOut->mB11 = 0;
-    resOut->mF0 = kF1485720;
-    self->mbB64 = 0;
-    return true;
+        self->FUN_00c14750(1);
+        if (self->mpAux->mField61c)
+            resOut->mF4 = FUN_004df2d0(kStrA);
+        else
+            resOut->mF4 = FUN_004df2d0(kStrB);
+        resOut->mF8 = 0.0f;
+        resOut->mFC = 0.0f;
+        resOut->mB10 = self->FUN_00c0b700();
+        resOut->mB11 = 0;
+        resOut->mF0 = 1.0f;
+        self->mbB64 = 0;
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00e11ab0

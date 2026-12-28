@@ -227,10 +227,10 @@ struct IRef4 {
 };
 struct cSPUILayout_s00ea_4610 {
 };
+struct IWnd;
 struct cWindowPulse : IRef4 {
+    void SetWindow(IWnd* window);                 // 0x00e9fe90
 };
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx_unused, int a4);  // 0x00e9fe90
-typedef void (__thiscall *SetWindowFn)(cWindowPulse* self, IWinNode* window);
 struct cCityMusicNoteEditor_s00ea_4610 {
 };
 struct GroupVec {
@@ -449,7 +449,7 @@ void cCityMusicEditor::UpdatePulseWindows()
 
     s32 pulseCount = (s32)((char*)mPulses.mpEnd - (char*)mPulses.mpBegin) >> 2;
     for (s32 i = 0; i != pulseCount; ++i)
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(i), 0);
+        PulseAt(i)->SetWindow(0);
 
     RecursiveButtonSelect(((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(0x5b9c400, 1)), 0);
 
@@ -459,7 +459,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     wRhythm->v7c(1, rhythmVisible);
     if (rhythmCount > 0) {
         wRhythm->v7c(1, 1);
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(0), wRhythm);
+        PulseAt(0)->SetWindow((IWnd*)wRhythm);
         if (mpRhythmImages) {
             ImageEntry entry = mpRhythmImages[rhythmCount - 1];
             ImageHandle image = 0;
@@ -482,7 +482,7 @@ void cCityMusicEditor::UpdatePulseWindows()
     bool instrumentsVisible = instrCount > 0;
     wInstruments->v7c(1, instrumentsVisible);
     if (instrCount > 0) {
-        ((SetWindowFn)&FUN_00e9fe90)(PulseAt(1), wInstruments);
+        PulseAt(1)->SetWindow((IWnd*)wInstruments);
         if (mpInstrumentImages) {
             ImageEntry entry = mpInstrumentImages[instrCount - 1];
             ImageHandle image = 0;
@@ -511,7 +511,7 @@ void cCityMusicEditor::UpdatePulseWindows()
             IWinNode* wGroup = ((IWinNode*)((cSPUILayout*)mpLayout)->FindWindowByID(id, 1));
             ++id;
             wGroup->v7c(1, 1);
-            ((SetWindowFn)&FUN_00e9fe90)(PulseAt((int)i + 2), wGroup);
+            PulseAt((int)i + 2)->SetWindow((IWnd*)wGroup);
             if (mpGroupImages) {
                 ImageEntry entry = mpGroupImages[value - 1];
                 ImageHandle image = 0;

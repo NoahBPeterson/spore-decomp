@@ -2488,33 +2488,33 @@ extern "C" unsigned char g_015abc58[];
 extern "C" unsigned char g_015abc64[];
 extern "C" unsigned char g_015abc70[];
 extern "C" unsigned char g_015abc7c[];
-extern "C" int __cdecl FUN_00809db0(...);
+extern "C" char __cdecl FUN_00809db0(void* callback, const void* layoutKey) throw(...);   // opens a modal dialog
 extern "C" void __fastcall FUN_00ec4380(char* self, int, int a4, int a8, int a12) {
     int t = (int)self + 16;
     if ((unsigned char)(a4) != 0) {
         if ((unsigned char)(a8) != 0) {
             *(int*)(self + 144) = 1;
             if ((unsigned char)(a12) != 0) {
-                FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc4c);
+                FUN_00809db0((void*)t, g_015abc4c);
                 return;
             }
-            FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc40);
+            FUN_00809db0((void*)t, g_015abc40);
             return;
         }
         *(int*)(self + 144) = 2;
         if ((unsigned char)(a12) != 0) {
-            FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc64);
+            FUN_00809db0((void*)t, g_015abc64);
             return;
         }
-        FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc58);
+        FUN_00809db0((void*)t, g_015abc58);
         return;
     }
     *(int*)(self + 144) = 3;
     if ((unsigned char)(a12) != 0) {
-        FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc7c);
+        FUN_00809db0((void*)t, g_015abc7c);
         return;
     }
-    FUN_00809db0((unsigned int)t, (unsigned int)(int)g_015abc70);
+    FUN_00809db0((void*)t, g_015abc70);
 }
 
 // @ 0x00EC3ED0
@@ -3648,7 +3648,6 @@ struct CScriptOps_s00ec51a0
 __forceinline void* FUN_00ec4430_s00ec5340(void* first, void* last, const void* key);
 struct Vec34_s00ec51a0 { void* mBegin; void* mEnd; };
 __forceinline char FUN_005962b0(Vec34_s00ec51a0* self);
-static __forceinline void UI_CalloutMessageBox_s00ec51a0(void* text, const void* loc) { ((void (__cdecl*)(void*, const void*))FUN_00809db0)(text, loc); }
 struct TestInstance_s00ec51a0
 {
     char IsFlag(int mask);
@@ -3753,7 +3752,7 @@ struct TestScriptMessages_s00ec51a0 : TestScriptHead_s00ec51a0, ITestModalCallba
     int  mMsgState;
     __forceinline void Show(int state, const TestTextKey_s00ec51a0& key) {
         mMsgState = state;
-        ((void (__cdecl*)(ITestModalCallback_s00ec51a0*, const TestTextKey_s00ec51a0*))FUN_00809db0)(this, &key);
+        FUN_00809db0((ITestModalCallback_s00ec51a0*)this, &key);
     }
 };
 struct TickTimer_s00ec51a0 : Stopwatch_s00ec51a0
