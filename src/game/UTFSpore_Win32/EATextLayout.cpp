@@ -530,49 +530,40 @@ int MeasureNextSegment(TextRunIterator* pIterator, Char* pLastChar)
 
     if (pIterator->mnPosition != pIterator->mnEndPosition)
     {
-        Char c = (pIterator->mnPosition < pIterator->mnEndPosition) ? *pIterator->mpCharCurrent : (Char)0xffff;
+        Char cCurrent = pIterator->GetChar();
         ++(*pIterator);
         nLength = 1;
 
-        bool bLineBreak = (c == '\n') || (c == 0x2029);
-        bool bSpace     = (c == ' ')  || (c == '-');
-        Char cCurrent   = c;
+        bool bLineBreak = (cCurrent == '\n') || (cCurrent == 0x2029);
+        bool bSpace     = (cCurrent == ' ')  || (cCurrent == '-');
 
-        if (pIterator->mnPosition != pIterator->mnEndPosition)
+        while (pIterator->mnPosition != pIterator->mnEndPosition)
         {
-            while (cCurrent != 0x0e46)
+            if (cCurrent == 0x0e46)
+                break;
+            const Char c = **pIterator;
+            ++(*pIterator);
+
+            const bool bLineBreakNext = (c == '\n') || (c == 0x2029);
+            const bool bSpaceNext     = (c == ' ')  || (c == '-');
+
+            if (bLineBreak || bLineBreakNext)
             {
-                c = **pIterator;
-                ++(*pIterator);
-
-                const bool bLineBreakNext = (c == '\n') || (c == 0x2029);
-                const bool bSpaceNext     = (c == ' ')  || (c == '-');
-
-                if (bLineBreak || bLineBreakNext)
-                {
-                    ++nLength;
-                    cCurrent = c;
-                    break;
-                }
-
-                if (bSpace && !bSpaceNext)
-                {
-                    pIterator->Decrement();
-                    *pLastChar = cCurrent;
-                    return nLength;
-                }
-
                 ++nLength;
-                bLineBreak = false;
-                cCurrent   = c;
-                bSpace     = bSpaceNext;
-
-                if (pIterator->mnPosition == pIterator->mnEndPosition)
-                {
-                    *pLastChar = cCurrent;
-                    return nLength;
-                }
+                cCurrent = c;
+                break;
             }
+
+            if (bSpace && !bSpaceNext)
+            {
+                pIterator->Decrement();
+                break;
+            }
+
+            ++nLength;
+            cCurrent   = c;
+            bLineBreak = false;
+            bSpace     = bSpaceNext;
         }
 
         *pLastChar = cCurrent;

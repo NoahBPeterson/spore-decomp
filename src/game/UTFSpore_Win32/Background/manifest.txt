@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Background.cpp  ?Fn8e61b0@@YAXPAPAUIRenderer2D@@URectF@@PAXPAU2@@Z  008e61b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Background.cpp  ?Draw@Background@Layout@XHTML@EA@@QAE_NAAVRenderingContext@234@ABV?$RectT_s008e_6340@M@4@1@Z  008e6710  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Background.cpp  ?BltTiled@Layout@XHTML@EA@@YAXAAVRenderingContext@123@V?$RectT_s008e_6340@M@3@PAVIUnknown32_s008e_6340@COM@3@V?$Point2DT@M@3@3W4BackgroundRepeat@Style@23@@Z  008e6340  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

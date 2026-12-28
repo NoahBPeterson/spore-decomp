@@ -129,7 +129,21 @@ struct cSPVector3_s005b_7460 : public rw::math::fpu::Vector3Template_s005b_7460<
   cSPVector3_s005b_7460& operator+=(const base& v) { x += v.x; y += v.y; z += v.z; return *this; }
   float Dot(const cSPVector3_s005b_7460& o) const { return x * o.x + y * o.y + z * o.z; }
 };
-struct cSPMatrix3_s005b_7460 { float m[9]; };
+struct cSPMatrix3_s005b_7460 {
+  typedef rw::math::fpu::Vector3Template_s005b_7460<float, 0> Row;
+  Row xAxis, yAxis, zAxis;
+  cSPMatrix3_s005b_7460() {}
+  cSPMatrix3_s005b_7460(const cSPMatrix3_s005b_7460& m) {
+    xAxis = cSPVector3_s005b_7460(m.xAxis);
+    yAxis = cSPVector3_s005b_7460(m.yAxis);
+    zAxis = cSPVector3_s005b_7460(m.zAxis);
+  }
+};
+inline cSPVector3_s005b_7460 Normalized(const cSPVector3_s005b_7460& v) {
+  const float length = sqrtf(v.Dot(v) + 1e-8f);
+  const float scale = 1.0f / length;
+  return cSPVector3_s005b_7460(scale * v.x, scale * v.y, scale * v.z);
+}
 struct eastl_bitset54 {
   uint32_t mWord[2];
   bool test(unsigned int i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
@@ -1031,21 +1045,24 @@ void cSPEditorManipulationSpineResize::UpdatePlanePoint(float x, float y)
 }
 }  // namespace SP
 
+// Puts every visible child block back onto the skin, looking from the block's centre towards the child.
 // @ 0x005b7cf0
 namespace SP {
 void cSPEditorManipulationSpineResize::RepinSimple()
 {
-  cSPEditorBlock_s004a_c610** end = mBlock->mChildrenEnd;
-  for (cSPEditorBlock_s004a_c610** it = mBlock->mChildrenBegin; it != end; ++it) {
+  struct BlockRange { cSPEditorBlock_s004a_c610** mpBegin; cSPEditorBlock_s004a_c610** mpEnd; };
+  const BlockRange& children = *(const BlockRange*)&mBlock->mChildrenBegin;
+  cSPEditorBlock_s004a_c610** end = children.mpEnd;
+  for (cSPEditorBlock_s004a_c610** it = children.mpBegin; it != end; ++it) {
     EA::AutoRefCount_s005b_7460<cSPEditorBlock_s004a_c610> child(*it);
-    if (!child->mFlags.test(kBlockFlagHidden)) {
-      cSPVector3_s005b_7460 d = child->mPosition - mBlock->mPosition;
-      float invLen = 1.0f / sqrtf(d.Dot(d) + 1e-8f);
+    const bool hidden = child->mFlags.test(kBlockFlagHidden);
+    if (!hidden) {
       cSPVector3_s005b_7460 hitPos, hitNormal;
-      if (mSkinManager->Raycast(0, mBlock->mPosition, d * invLen, &hitPos, &hitNormal, 0, 0)) {
+      if (mSkinManager->Raycast(0, mBlock->mPosition, Normalized(child->mPosition - mBlock->mPosition), &hitPos, &hitNormal, 0, 0)) {
         cSPMatrix3_s005b_7460 orient = GetOrientationFromNormal(child, hitNormal);
         EditorUtils::RepinBlockToTorso(child, hitPos, orient, 0);
-        mSkinManager->GetPinner(0, hitPos)->Pin(child);
+        cSPEditorSkinManager_s005b_7460::Pinner* pinner = mSkinManager->GetPinner(0, hitPos);
+        pinner->Pin(child);
       }
     }
   }

@@ -217,7 +217,7 @@ struct MapInsRes {
 struct PosMap {
     uint32_t mCompare;       // +0x00
     MapNode* mpAnchorSelf;   // +0x04
-    MapNode* mpAnchorParent; // +0x08
+    MapNode* mpAnchorLeft;   // +0x08 (first node)
     MapNode* mpRoot;         // +0x0c
     uint8_t  mColor;         // +0x10
     char     mPad11[3];      // +0x11
@@ -229,7 +229,7 @@ struct PosMap {
     {
         DoNukeSubtree(mpRoot);
         mpAnchorSelf = (MapNode*)&mpAnchorSelf;
-        mpAnchorParent = (MapNode*)&mpAnchorSelf;
+        mpAnchorLeft = (MapNode*)&mpAnchorSelf;
         mpRoot = 0;
         mColor = 0;
         mSize = 0;
@@ -241,7 +241,7 @@ struct PosMap {
 struct NameMap {
     uint32_t  mCompare;       // +0x00
     NameNode* mpAnchorSelf;   // +0x04
-    NameNode* mpAnchorParent; // +0x08
+    NameNode* mpAnchorLeft;   // +0x08 (first node)
     NameNode* mpRoot;         // +0x0c
     uint8_t   mColor;         // +0x10
     char      mPad11[3];      // +0x11
@@ -260,9 +260,37 @@ struct SectionListNode {
     WideStr          mValue;  // +0x08
 };
 
-struct SectionListAnchor {
+struct SectionListNodeBase {
     SectionListNode* mpNext;  // +0x00
     SectionListNode* mpPrev;  // +0x04
+    void insert(SectionListNode* pNext) {
+        mpNext = pNext;
+        mpPrev = pNext->mpPrev;
+        pNext->mpPrev->mpNext = (SectionListNode*)this;
+        pNext->mpPrev = (SectionListNode*)this;
+    }
+};
+struct SectionNameList {
+    SectionListNodeBase mNode;   // +0x00
+    uint32_t mAllocator;         // +0x08
+    SectionNameList() : mNode() { DoInit(); }
+    ~SectionNameList() { ((cStrList*)this)->DoClear(); }
+    void DoInit() { mNode.mpNext = (SectionListNode*)&mNode; mNode.mpPrev = (SectionListNode*)&mNode; }
+    SectionListNode* DoAllocateNode() {
+        return (SectionListNode*)operator new[](sizeof(SectionListNode), "EASTL", 0, 0, g_13ebb38, 0xd1);
+    }
+    SectionListNode* DoCreateNode(const WideStr& value) {
+        SectionListNode* const pNode = DoAllocateNode();
+        ::new (&pNode->mValue) WideStr(value);
+        return pNode;
+    }
+    void DoInsertValue(SectionListNode* pNode, const WideStr& value) {
+        SectionListNode* const pNew = DoCreateNode(value);
+        ((SectionListNodeBase*)pNew)->insert(pNode);
+    }
+    void push_back(const WideStr& value) { DoInsertValue((SectionListNode*)&mNode, value); }
+    SectionListNode* begin() { return mNode.mpNext; }
+    SectionListNode* end() { return (SectionListNode*)&mNode; }
 };
 
 
@@ -1662,62 +1690,26 @@ bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const
 int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
 {
     int result = 0;
-    if (!mbReadEntryCacheReady && !CacheSections(1)) {
-        result = -1;
-    } else {
-        SectionListAnchor anchor;
-        anchor.mpNext = reinterpret_cast<SectionListNode*>(&anchor);
-        anchor.mpPrev = reinterpret_cast<SectionListNode*>(&anchor);
-        MapNode* node = mSectionPositionMap.mpRoot;
-        MapNode* posAnchor = reinterpret_cast<MapNode*>(&mSectionPositionMap.mpAnchorSelf);
-        NameNode* nameAnchor = reinterpret_cast<NameNode*>(mSectionNameMap.end());
-        while (node != posAnchor) {
-            NameIter it = mSectionNameMap.find(node->mKey);
-            NameNode* nameNode = it.p;
-            if (nameNode == nameAnchor) {
-                SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
-                    (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
-                pList->mValue.mpBegin = 0;
-                pList->mValue.mpEnd = 0;
-                pList->mValue.mpCapacity = 0;
-                int len = static_cast<int>(node->mKey.mpEnd - node->mKey.mpBegin);
-                ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
-                memcpy(pList->mValue.mpBegin, node->mKey.mpBegin, len * 2);
-                pList->mValue.mpEnd = pList->mValue.mpBegin + len;
-                *pList->mValue.mpEnd = 0;
-                ++result;
-                pList->mpNext = reinterpret_cast<SectionListNode*>(&anchor);
-                pList->mpPrev = anchor.mpPrev;
-                anchor.mpPrev->mpNext = pList;
-                anchor.mpPrev = pList;
-            } else {
-                SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
-                    (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
-                pList->mValue.mpBegin = 0;
-                pList->mValue.mpEnd = 0;
-                pList->mValue.mpCapacity = 0;
-                int len = static_cast<int>(nameNode->mValue.mpEnd - nameNode->mValue.mpBegin);
-                ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
-                memcpy(pList->mValue.mpBegin, nameNode->mValue.mpBegin, len * 2);
-                pList->mValue.mpEnd = pList->mValue.mpBegin + len;
-                *pList->mValue.mpEnd = 0;
-                ++result;
-                pList->mpNext = reinterpret_cast<SectionListNode*>(&anchor);
-                pList->mpPrev = anchor.mpPrev;
-                anchor.mpPrev->mpNext = pList;
-                anchor.mpPrev = pList;
-            }
-            node = (MapNode *)(RBTreeIncrement((RBNode *)node));
+    if (mbReadEntryCacheReady || CacheSections(1)) {
+        uint32_t reserved = 0;
+        SectionNameList names;
+        MapNode* node = mSectionPositionMap.mpAnchorLeft;
+        while (node != (MapNode*)&mSectionPositionMap.mpAnchorSelf) {
+            NameNode* pName = mSectionNameMap.find(node->mKey).p;
+            if (pName == (NameNode*)mSectionNameMap.end())
+                names.push_back(node->mKey);
+            else
+                names.push_back(pName->mValue);
+            ++result;
+            node = (MapNode*)RBTreeIncrement((RBNode*)node);
         }
-
-        uint32_t local = 0;
-        for (SectionListNode* p = anchor.mpNext; p != reinterpret_cast<SectionListNode*>(&anchor); p = p->mpNext) {
-            if (!callback(p->mValue.mpBegin, &local, param))
+        for (SectionListNode* p = names.begin(); p != names.end(); p = p->mpNext) {
+            const wchar_t* pName = p->mValue.mpBegin;
+            if (!callback(pName, &reserved, param))
                 break;
         }
-        ((cStrList*)&anchor)->DoClear();
-    }
-
+    } else
+        result = -1;
     if (!mbLeaveFileOpen)
         Close();
     return result;
@@ -1820,7 +1812,7 @@ bool IniFileImpl::Close()
         }
         PosMap* pMap = &mSectionPositionMap;
         pMap->DoNukeSubtree(pMap->mpRoot);
-        pMap->mpAnchorParent = reinterpret_cast<MapNode*>(&pMap->mpAnchorSelf);
+        pMap->mpAnchorLeft = reinterpret_cast<MapNode*>(&pMap->mpAnchorSelf);
         pMap->mpRoot = 0;
         pMap->mColor = 0;
         pMap->mSize = 0;

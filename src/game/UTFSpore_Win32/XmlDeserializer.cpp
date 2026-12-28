@@ -377,7 +377,7 @@ struct SerItem {
   PropInfo* FindProp(SerItem*, unsigned int, int*);                               // 0x0095dd00
 };
 struct HandlerItem : SerItem { uint32_t extra; };
-struct INode { INode* next; INode* prev; };              // eastl::intrusive_list_node
+struct INode { INode* next; INode* prev; bool IsLinked() const { return prev != this; } };            // eastl::intrusive_list_node
 struct IList_s0099_afe0 {
   INode anchor;
   IList_s0099_afe0() { anchor.next = &anchor; anchor.prev = &anchor; }
@@ -449,10 +449,21 @@ virtual void v1();
 };
 // 0x008de0c0 is EA::ResourceMan::ReadKey(const wchar_t*, EA::ResourceMan::Key&)
 struct HNode { uint32_t key; void* value; HNode* next; };
-struct HFind {
-  void find(HNode** out, const uint32_t* key);   // 0x00645ed0 (hashtable<uint,pair<uint,int>>::find)
+struct HIter { HNode* node; HNode** bucket; };
+struct HMap {
+  char pad[4];
+  HNode** buckets;                               // +4
+  uint32_t nbuckets;                             // +8 bucket count
+  uint32_t count;                                // +0xc
+  __declspec(noalias) HIter find(const uint32_t& key);               // 0x00645ed0 (hashtable<uint,pair<uint,int>>::find)
+  __forceinline void* Get(uint32_t key) {
+    const HIter it = find(key);
+    if (it.node != buckets[nbuckets])
+      return it.node->value;
+    return 0;
+  }
 };
-struct HMap { char pad[4]; HNode** buckets; uint32_t nbuckets; uint32_t count; };   // +4 buckets, +8 bucket count, +0xc count
+static __forceinline void* FindObject(HMap& map, uint32_t key) { return map.Get(key); }
 void __fastcall SerCollection_RemoveAll(char* self);                        // 0x00999000
 struct SerCollection_s0099_afe0 {
   char pad[0x1c];
@@ -1010,40 +1021,32 @@ bool XmlReaderState::ReadPropertyValueArray(void* param_2)
 // @ 0x0099afe0
 bool XmlReaderState_s0099_afe0::Fixup(IList_s0099_afe0* list)
 {
-  INode* anchor = &list->anchor;
-  for (INode* n = anchor->next; n != anchor; n = n->next) {
-    LazyReference* lr = (LazyReference*)n;
-    if (lr->children.prev != &lr->children)
-      Fixup((IList_s0099_afe0*)&lr->children);
-    if (lr->prop != 0) {
-      uint32_t count = lr->count;
-      if (count != 0) {
-        uint32_t* out = (uint32_t*)lr->value.w[1];
-        uint32_t i = 0;
-        do {
-          uint32_t key = lr->ids[i];
-          void* v = 0;
-          if (key != 0) {
-            HNode* it;
-            ((HFind*)&mObjectMap)->find(&it, &key);
-            if (it == mObjectMap.buckets[mObjectMap.nbuckets]) {
-              HMap* m = &mCollection->idMap;
-              HNode* it2;
-              ((HFind*)m)->find(&it2, &key);
-              if (it2 == m->buckets[m->nbuckets])
-                v = 0;
-              else
-                v = it2->value;
-            } else {
-              v = it->value;
-            }
+  for (LazyReference* ref = (LazyReference*)list->anchor.next;
+       ref != (LazyReference*)&list->anchor;
+       ref = (LazyReference*)ref->node.next) {
+    if (ref->children.IsLinked())
+      Fixup((IList_s0099_afe0*)&ref->children);
+    if (ref->prop != 0) {
+      const uint32_t count = ref->count;
+      if (count > 0) {
+        uint32_t* out = (uint32_t*)ref->value.w[1];
+        for (uint32_t i = 0; i < count; ++i) {
+          // an id names an object of this file or, failing that, one of the collection
+          const uint32_t id = ref->ids[i];
+          uint32_t key = id;
+          void* object = 0;
+          if (id != 0) {
+            HMap& objects = mObjectMap;
+            const HIter it = objects.find(key);
+            if (it.node != objects.buckets[objects.nbuckets])
+              object = it.node->value;
+            else
+              object = FindObject(mCollection->idMap, id);
           }
-          *out = (uint32_t)v;
-          out++;
-          i++;
-        } while (i < count);
+          *out++ = (uint32_t)object;
+        }
       }
-      lr->prop->Commit(&lr->base, (unsigned int*)&lr->value, (int*)this);
+      ref->prop->Commit(&ref->base, (unsigned int*)&ref->value, (int*)this);
     }
   }
   return true;

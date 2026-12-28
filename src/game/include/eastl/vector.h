@@ -32,6 +32,7 @@ class vector : public VectorBase<T, A> {
   // 0x5c2170`).  Declared, not defined: every user calls them.
   ~vector();
   iterator erase(iterator first, iterator last);
+  void DoInsertValue(iterator position, const value_type& value);   // out of line in retail, e.g. 0x00554c30 for string16
   iterator begin() { return this->mpBegin; }
   iterator end() { return this->mpEnd; }
   uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }

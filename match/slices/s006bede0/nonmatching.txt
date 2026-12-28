@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006bfc50 314  complete: PFHoleTable::FUN_006bfc50 — best-fit hole search over the PFHoleTable+0xc rbtree, carve the hole (erase + free node), re-insert any leftover tail via the hint insert, else grow the running total. 314 bytes vs 325. Several registers (best-lo/best-hi tracking) are allocated differently and the erase/free or interning scheduling differs. [equiv: FAIL — invalid read at eip=30000025 (unbound tree-node path)]. Build flags as above.

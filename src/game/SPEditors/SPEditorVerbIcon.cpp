@@ -34,6 +34,12 @@
 #include "SP/Accessor.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern wchar_t gEmptyString16[];
+// The animation constants of this file, in retail's order (0x013f9480).
+static const float kDuration = 0.7f;
+static const float kMinScale = 0.08f;
+static const float kMaxScale = 1.0f;
+static const float kOverShoot = 0.1f;
+static const float kDampen = 0.5f;
 // Definitions in other files that the stand-in declarations below forward to.
 struct UIWindowInterface;
 struct Batch2D;
@@ -318,8 +324,8 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
       mCurrentValue = from;
       mTargetValue = to;
       mOverShoot = overShoot;
-      mDampenPercent = dampen;
       mDuration = duration;
+      mDampenPercent = dampen;
       mElapsedTime = 0.0f;
     }
     bool IsDone() { return mCurrentValue == mTargetValue && mElapsedTime >= mDuration; }
@@ -336,10 +342,10 @@ class cSPEditorVerbIcon_s005e_2470 : public EA::UTFWin::IWinProc_s005e_2470, pub
     float mDuration;
     void Start(float from, float middle, float to, float middleStart, float middleEnd,
                float duration) {
-      mMiddleValue = middle;
-      mMiddleStart = middleStart;
       mInitialValue = from;
       mCurrentValue = from;
+      mMiddleValue = middle;
+      mMiddleStart = middleStart;
       mMiddleEnd = middleEnd;
       mEndValue = to;
       mDuration = duration;
@@ -2317,8 +2323,8 @@ void cSPEditorVerbIcon_s005e_2470::LayoutInit(EA::ResourceMan::Key_s005e_2470 ke
     mWinIcon->AddWinProc(this);
   mWinRoot->AddWinProc(this);
   ((EA::UTFWin::IWindow_s005e_2470*)((cSPUILayoutManager*)(::SPUIHelpers::GetLayoutManager()))->GetWorldMainWindow(0x5b598fa))->AddWinProc(this);
-  mScaleX.Reset(0.08f);
-  mScaleY.Reset(0.08f);
+  mScaleX.Reset(kMinScale);
+  mScaleY.Reset(kMinScale);
   if (mWinHighlight) {
     mBaseTextColor =
         object_cast<EA::UTFWin::IWinText>(mWinHighlight, 0xf15f4bd)->GetTextColor();
@@ -2528,10 +2534,10 @@ void cSPEditorVerbIcon_s005e_2470::SetLevel(float level)
     float current = mLevel.mCurrentValue;
     if (level > current) {
       mState = 4;
-      mLevel.Start(current, level, 0.7f);
+      mLevel.Start(current, level, kDuration);
       if (mIsVisible) {
-        mUpgradeScale.Start(0.9f, 1.0f, 0.7f, 1.7f, 0.75f);
-        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, 0.7f);
+        mUpgradeScale.Start(0.9f, 1.0f, kDuration, 1.7f, 0.75f);
+        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, kDuration);
         if (mWinShortcutText) {
           mWinShortcutText->SetShadeColor(0xff00ff00);
           SPUIHelpers::SetWindowAlpha(mWinShortcutText, 0.0f);
@@ -2540,10 +2546,10 @@ void cSPEditorVerbIcon_s005e_2470::SetLevel(float level)
       }
     } else if (level < current) {
       mState = 5;
-      mLevel.Start(current, level, 0.7f);
+      mLevel.Start(current, level, kDuration);
       if (mIsVisible) {
-        mUpgradeScale.Start(1.1f, 1.0f, 0.7f, 1.7f, 0.75f);
-        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, 0.7f);
+        mUpgradeScale.Start(1.1f, 1.0f, kDuration, 1.7f, 0.75f);
+        mUpgradeHighlightFade.Start(0.0f, 0.75f, 0.0f, 0.4f, 0.6f, kDuration);
         if (mWinShortcutText) {
           mWinShortcutText->SetShadeColor(0xffff0000);
           SPUIHelpers::SetWindowAlpha(mWinShortcutText, 0.0f);
@@ -2802,7 +2808,7 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
   if (mAnimate) {
     bool all = false;
     bool flag = false;
-    if (mScaleX.mTargetValue == 0.08f || mScaleY.mTargetValue == 0.08f) {
+    if (mScaleX.mTargetValue == kMinScale || mScaleY.mTargetValue == kMinScale) {
       flag = true;
       if (mScaleY.IsDone() && mScaleX.IsDone()) {
         all = true;
@@ -2813,18 +2819,18 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
     if (!all) {
       f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
       if (flag)
-        f = 0.7f - f;
+        f = kDuration - f;
     }
     if (!mIsVisible)
       return;
     mWinRoot->SetFlag(1, true);
     if (mDirection == kJustificationRight_s005e_2470 || mDirection == kJustificationLeft_s005e_2470) {
       if (all) {
-        UI::cWindowTransform::SetScale(mWinRoot, 0.08f, 1.0f);
-        mScaleX.mInitialValue = 0.08f;
-        mScaleX.mCurrentValue = 0.08f;
+        UI::cWindowTransform::SetScale(mWinRoot, kMinScale, 1.0f);
+        mScaleX.mInitialValue = kMinScale;
+        mScaleX.mCurrentValue = kMinScale;
         mScaleX.mTargetValue = 1.0f;
-        mScaleX.mDuration = 0.7f;
+        mScaleX.mDuration = kDuration;
         mScaleX.mOverShoot = 0.1f;
         mScaleX.mDampenPercent = 0.5f;
         mScaleX.mElapsedTime = 0.0f;
@@ -2832,17 +2838,17 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
       } else {
         mScaleX.mTargetValue = 1.0f;
         mScaleX.mElapsedTime = f;
-        mScaleX.mInitialValue = 0.08f;
+        mScaleX.mInitialValue = kMinScale;
         mScaleY.Reset(1.0f);
       }
     } else {
       if (all) {
-        UI::cWindowTransform::SetScale(mWinRoot, 1.0f, 0.08f);
+        UI::cWindowTransform::SetScale(mWinRoot, 1.0f, kMinScale);
         mScaleX.Reset(1.0f);
-        mScaleY.mInitialValue = 0.08f;
-        mScaleY.mCurrentValue = 0.08f;
+        mScaleY.mInitialValue = kMinScale;
+        mScaleY.mCurrentValue = kMinScale;
         mScaleY.mTargetValue = 1.0f;
-        mScaleY.mDuration = 0.7f;
+        mScaleY.mDuration = kDuration;
         mScaleY.mOverShoot = 0.1f;
         mScaleY.mDampenPercent = 0.5f;
         mScaleY.mElapsedTime = 0.0f;
@@ -2857,7 +2863,7 @@ void cSPEditorVerbIcon_s005e_2470::FUN_005e3920()
       mIconAlpha.mCurrentValue = g;
       mIconAlpha.mMiddleValue = 1.0f;
       mIconAlpha.mEndValue = 1.0f;
-      mIconAlpha.mDuration = 0.7f;
+      mIconAlpha.mDuration = kDuration;
       mIconAlpha.mMiddleEnd = 0.75f;
       mIconAlpha.mElapsedTime = 0.0f;
     } else {
@@ -2892,15 +2898,14 @@ void cSPEditorVerbIcon_s005e_2470::Disappear()
     bool flag = false;
     if (mScaleX.mTargetValue == 1.0f || mScaleY.mTargetValue == 1.0f) {
       flag = true;
-      if ((mScaleY.mCurrentValue == mScaleY.mTargetValue && mScaleY.mElapsedTime >= mScaleY.mDuration) &&
-          (mScaleX.mCurrentValue == mScaleX.mTargetValue && mScaleX.mElapsedTime >= mScaleX.mDuration))
+      if (mScaleY.IsDone() && mScaleX.IsDone())
         all = flag;
     }
     float f = 0.0f;
     if (!all) {
       f = MaxRef(mScaleX.mElapsedTime, mScaleY.mElapsedTime);
       if (flag)
-        f = 0.7f - f;
+        f = kDuration - f;
     }
     mState = 0;
     if (mIsVisible) {
@@ -2908,75 +2913,40 @@ void cSPEditorVerbIcon_s005e_2470::Disappear()
       float b = mWinRoot ? SPUIHelpers::GetWindowScaleY(mWinRoot) : 1.0f;
       if (mDirection == 0xe816f049 || mDirection == 0x3eb432) {
         if (all) {
-          mScaleX.mInitialValue = a;
-          mScaleX.mCurrentValue = a;
-          mScaleX.mTargetValue = 0.08f;
-          mScaleX.mOverShoot = 0.1f;
-          mScaleX.mDuration = 0.7f;
-          mScaleX.mDampenPercent = 0.5f;
-          mScaleX.mElapsedTime = 0.0f;
+          mScaleX.Start(a, kMinScale, kDuration, kOverShoot, kDampen);
+          mScaleY.Reset(b);
         } else {
-          mScaleX.mTargetValue = 0.08f;
+          mScaleX.mTargetValue = kMinScale;
           mScaleX.mElapsedTime = f;
           mScaleX.mInitialValue = 1.0f;
+          mScaleY.Reset(b);
         }
-        mScaleY.mDampenPercent = 0.0f;
-        mScaleY.mOverShoot = 0.0f;
-        mScaleY.mDuration = 0.0f;
-        mScaleY.mTargetValue = b;
-        mScaleY.mCurrentValue = b;
-        mScaleY.mInitialValue = b;
-        mScaleY.mElapsedTime = 0.0f;
       } else if (all) {
-        mScaleX.mInitialValue = a;
-        mScaleX.mCurrentValue = a;
-        mScaleX.mTargetValue = a;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(a);
         mScaleY.mInitialValue = b;
         mScaleY.mCurrentValue = b;
-        mScaleY.mTargetValue = 0.08f;
-        mScaleY.mOverShoot = 0.1f;
-        mScaleY.mDuration = 0.7f;
-        mScaleY.mDampenPercent = 0.5f;
+        mScaleY.mTargetValue = kMinScale;
+        mScaleY.mOverShoot = kOverShoot;
+        mScaleY.mDuration = kDuration;
+        mScaleY.mDampenPercent = kDampen;
         mScaleY.mElapsedTime = 0.0f;
       } else {
-        mScaleY.mTargetValue = 0.08f;
+        mScaleY.mTargetValue = kMinScale;
         mScaleY.mElapsedTime = f;
-        mScaleX.mInitialValue = a;
-        mScaleX.mCurrentValue = a;
-        mScaleX.mTargetValue = a;
-        mScaleX.mDuration = 0.0f;
-        mScaleX.mOverShoot = 0.0f;
-        mScaleX.mDampenPercent = 0.0f;
-        mScaleX.mElapsedTime = 0.0f;
+        mScaleX.Reset(a);
       }
       float g = GetAlpha(mWinRoot);
       if (all) {
-        mIconAlpha.mInitialValue = g;
-        mIconAlpha.mCurrentValue = g;
-        mIconAlpha.mMiddleValue = 1.0f;
-        mIconAlpha.mMiddleStart = 0.25f;
-        mIconAlpha.mMiddleEnd = 0.25f;
-        mIconAlpha.mEndValue = 0.0f;
-        mIconAlpha.mDuration = 0.7f;
-        mIconAlpha.mElapsedTime = 0.0f;
+        mIconAlpha.Start(g, 1.0f, 0.0f, 0.25f, 0.25f, kDuration);
       } else {
         mIconAlpha.mEndValue = 0.0f;
-        mIconAlpha.mMiddleValue = 1.0f;
+        mIconAlpha.mMiddleValue = kMaxScale;
         mIconAlpha.mElapsedTime = f;
-        mIconAlpha.mInitialValue = 1.0f;
+        mIconAlpha.mInitialValue = kMaxScale;
       }
     }
     if (all) {
-      float t = mLevel.mCurrentValue;
-      mLevel.mInitialValue = t;
-      mLevel.mCurrentValue = t;
-      mLevel.mTargetValue = 0.0f;
-      mLevel.mDuration = 0.7f;
-      mLevel.mElapsedTime = 0.0f;
+      mLevel.Start(mLevel.mCurrentValue, 0.0f, kDuration);
     } else {
       mLevel.mTargetValue = 0.0f;
       mLevel.mElapsedTime = f;
@@ -3030,7 +3000,7 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
   }
   if (mLevelHighlightShown) {
     if (mAnimate) {
-      mLevel.Start(0.0f, mIconData->mLevel, 0.7f);
+      mLevel.Start(0.0f, mIconData->mLevel, kDuration);
       mLevelHighlightShown = true;
     } else {
       mLevel.Start(mIconData->mLevel, mIconData->mLevel, 0.0f);

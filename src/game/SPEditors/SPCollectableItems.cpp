@@ -1165,7 +1165,7 @@ struct SummaryMap {
     SummaryNode* DoAllocateNode(const SummaryValue& value);
     void DoFreeNode(SummaryNode* pNode);
     void DoFreeNodes(SummaryNode** pBucketArray, uint32_t n);
-    SetBitsMap& operator[](const uint32_t& key);
+    __declspec(noalias) SetBitsMap& operator[](const uint32_t& key);
     void find(SummaryNode** result, const uint32_t& key);                                 // 0x00594EE0
     struct insert_return_type { SummaryNode* mpNode; SummaryNode** mpBucket; bool second; };
     // The original passes the tag as a dword whose low byte is zero and whose upper
@@ -1221,7 +1221,7 @@ public:
     uint64_t GetItemCategory(uint64_t id);                    // 0x00595040
     bool UnlockItem(uint64_t id, int cost);                   // 0x00596DA0
     void GetSets(fixed_vector_u64& out, int state, int maxLevel, cItemDataResource* table);   // 0x00596BE0
-    bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);   // 0x00596A30
+    __declspec(noalias) bool CountSetItems(uint64_t setId, int* pUnlocked, int* pAvailable, int maxLevel, bool* pAllAtLevel);   // 0x00596A30
     bool UnlockFirstItemInSet(uint64_t id, int cost);
     bool UnlockItems(fixed_vector_u64& items, int cost);
     bool UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel);
@@ -1235,8 +1235,61 @@ public:
 namespace SP {
 struct FoundItemsMap {
     ItemRowMap mMap;
-    char mStorage[0x7f8 - sizeof(ItemRowMap)];
-    FoundItemsMap(const uint8_t& h, const uint8_t& e);   // 0x00595F20
+    char mBucketBuffer[(65 + 1) * 4];           // +0x34
+    char mNodeBuffer[64 * 24];                  // +0x13c
+    char mOverflow[24 + (65 + 1) * 4];          // +0x73c, never used here
+    // The two constructors are visible to BuildSetSummary as in the original: neither looks at the empty hash and equality
+    // objects, so the compiler gives both temporaries one stack slot.
+    __declspec(noinline) FoundItemsMap(const Empty& hash, const Empty& equal)   // 0x00595f20
+    {
+        {
+            char* const pNodes = mNodeBuffer;
+            FixedPool pool;
+            pool.mpHead = 0;
+            pool.init((unsigned char*)pNodes, 64 * 24, 24, 8, 0);
+            pool.mpBegin = pNodes;
+            pool.mpEnd = pNodes + 64 * 24;
+            pool.mnNodeSize = 24;
+            pool.mpOwner = mBucketBuffer;
+            const int nBucketCount = FixedHash::GetPrevBucketCount(65);
+            BaseConstruct(nBucketCount, hash, Empty1_00598470(), Empty2_00598470(), equal, Empty3_00598470(), pool);
+        }
+        SetRehashPolicy(RehashPolicyInit_00598470(10000.0f));
+    }
+    __declspec(noinline) FoundItemsMap& BaseConstruct(uint32_t nBucketCount, const Empty&, const Empty1_00598470&, const Empty2_00598470&, const Empty&, const Empty3_00598470&, const FixedPool& pool)   // 0x00594600
+    {
+        mMap.mnBucketCount = 0;
+        mMap.mnElementCount = 0;
+        PoolRehashPolicy& policy = (PoolRehashPolicy&)mMap.mRehashPolicy;
+        policy.mfMaxLoadFactor = 1.0f;
+        policy.mfGrowthFactor = 2.0f;
+        policy.mnNextResize = 0;
+        void* const pNodes = pool.mpHead;
+        FixedPool& allocator = (FixedPool&)mMap.mAllocator;
+        allocator.mpHead = 0;
+        allocator.init((unsigned char*)pNodes, 64 * 24, 24, 8, 0);
+        allocator.mpBegin = pNodes;
+        allocator.mpEnd = (char*)pNodes + 64 * 24;
+        allocator.mnNodeSize = 24;
+        allocator.mpOwner = pool.mpOwner;
+        if (nBucketCount < 2) {
+            mMap.mnElementCount = 0;
+            mMap.mRehashPolicy.mnNextResize = 0;
+            mMap.mnBucketCount = 1;
+            mMap.mpBucketArray = (ItemRowMap::node_type**)&::eastl::gpEmptyBucketArray;
+        } else {
+            mMap.mnBucketCount = policy.GetNextBucketCount(nBucketCount);
+            mMap.mpBucketArray = mMap.DoAllocateBuckets(mMap.mnBucketCount);
+        }
+        return *this;
+    }
+    void SetRehashPolicy(const PoolRehashPolicy& policy)
+    {
+        (PoolRehashPolicy&)mMap.mRehashPolicy = policy;
+        const uint32_t nBuckets = ((PoolRehashPolicy*)&policy)->GetBucketCount(mMap.mnElementCount);
+        if (nBuckets > mMap.mnBucketCount)
+            mMap.DoRehash(nBuckets);
+    }
     ~FoundItemsMap() { mMap.reset_buckets(); }
 };
 }
@@ -1760,54 +1813,51 @@ void SummaryMap::DoFreeNodes(SummaryNode** pNodeArray, uint32_t n)
 }
 }  // namespace SP
 
+// Fills `summary` with one bit set per item set: category, page and level come out of the set's id; the four groups of 16
+// bits say that all its items are unlocked, some are, none is, or that the set is listed in the given item table.
 // @ 0x00597f00
 namespace SP {
 __declspec(noinline) void cCollectableItems_s0059_7230::BuildSetSummary(SummaryMap& summary, int maxLevel, const void* resourceKey)
 {
-    uint8_t flag;
-    FoundItemsMap found(flag, flag);
+    FoundItemsMap found((Empty()), (Empty()));
     if (resourceKey) {
         cItemDataResource* table = 0;
         GetItemDataResource(resourceKey, &table);
         if (table) {
-            uint32_t n = (uint32_t)(table->mRowsEnd - table->mRowsBegin);
-            for (uint32_t off = 0; n; off += sizeof(cItemDataRow), --n) {
-                const cItemDataRow& row = *(const cItemDataRow*)((const char*)table->mRowsBegin + off);
-                uint64_t category = ((cFilterTarget*)this)->GetItemCategory(MakeItemIdInline(row.mIdHigh, row.mIdLow));
+            const uint32_t n = (uint32_t)(table->mRowsEnd - table->mRowsBegin);
+            for (uint32_t i = 0; i < n; ++i) {
+                const cItemDataRow& row = table->mRowsBegin[i];
+                const uint64_t category = ((cFilterTarget*)this)->GetItemCategory(MakeItemIdInline(row.mIdHigh, row.mIdLow));
                 found.mMap.index<uint64_t>(category) = 1;
             }
-            if (table)
-                table->Release();
         }
+        if (table)
+            table->Release();
     }
     for (cItemSetEntry* node = (cItemSetEntry*)mItemSets.mAnchor.mpNodeLeft; node != (cItemSetEntry*)&mItemSets.mAnchor; node = RBTreeIncrement(node)) {
         const uint64_t setId = node->mKey;
-        const uint32_t hi = (uint32_t)(setId >> 32);
+        const uint32_t category = (uint32_t)(setId >> 32);
         const uint32_t level = (uint32_t)setId & 0xFFFF;
-        const uint32_t index = (uint32_t)(setId >> 16) & 0xFFFF;
-        SetBitsMap& bitsMap = summary[hi];
-        SetBitsMap::node_type** pBucket;
-        bool isNew = bitsMap.find_node(index, &pBucket) == bitsMap.mpBucketArray[bitsMap.mnBucketCount];
-        SetBitsMap::node_type* pNode = bitsMap.find_node(index, &pBucket);
-        if (pNode == bitsMap.mpBucketArray[bitsMap.mnBucketCount]) {
-            SetBitsMap::node_type value;
-            value.first = index;
-            value.second = 0;
-            pNode = bitsMap.DoInsertValue(value, false).mpNode;
-        }
-        uint64_t& bits = pNode->second;
+        const uint32_t page = (uint32_t)(setId >> 16) & 0xFFFF;
+        PageHT& pages = (PageHT&)summary[category];
+        const bool isNew = pages.find(page) == pages.end();
+        uint64_t& bits = pages[page];
         if (isNew)
             bits = 0;
         if (found.mMap.find(setId) != found.mMap.end())
             bits |= (uint64_t)1 << (level + 0x30);
         bool allAtLevel = true;
-        int available = 0;
         int unlocked = 0;
+        int available = 0;
         CountSetItems(setId, &unlocked, &available, maxLevel, &allAtLevel);
         if (allAtLevel)
             bits |= (uint64_t)1 << level;
-        if (available > 0)
-            bits |= (uint64_t)1 << (unlocked > 0 ? level + 0x10 : level + 0x20);
+        if (available > 0) {
+            if (unlocked > 0)
+                bits |= (uint64_t)1 << (level + 0x10);
+            else
+                bits |= (uint64_t)1 << (level + 0x20);
+        }
     }
 }
 }  // namespace SP

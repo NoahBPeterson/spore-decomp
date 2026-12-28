@@ -8,6 +8,8 @@
 #include <new>
 #include <cstddef>
 #include "EA/Stopwatch.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include <math.h>
 #include <intrin.h>
 struct PredState {  // defined in Spui/_at_007f0000.cpp
@@ -35,10 +37,6 @@ void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, co
 #define VFN(p, off) (*(void***)(p))[((off) >> 2)]
 bool __cdecl PredCheck(void* self, char* p);                                      // 0x007ff8f0
 extern "C" bool __cdecl VisitWindowTreeBreadthFirst(void* root, bool (__cdecl* pred)(void*, char*), void* ctx) throw(...);  // 0x00809700
-struct Vec2 { float x, y; };
-struct Rect4 {
-  float l, t, r, b;
-};
 struct PredVisitCtx { char flag; int arg; };
 class cSPUIBehaviorPredicateWinState { public:
   char pad0[0x14];
@@ -54,83 +52,83 @@ class cSPUIBehaviorPredicateWinState { public:
 // @ 0x007ffc70
 uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
 {
-  void* p = ((void*)((::PredState*)this)->Refresh());
+  EA::UTFWin::IWindow* p = (EA::UTFWin::IWindow*)((::PredState*)this)->Refresh();
   if (!p)
     return 0;
-  void* p3 = (void*)((void* (__thiscall*)(void*))VFN(p, 0x14))(p);
+  EA::UTFWin::IWindowMgr* p3 = p->GetManager();
   uint8_t r = 0;
   switch (mWinStateQuery) {
     case 0:
-      r = (uint8_t)(((uint32_t(__thiscall*)(void*))VFN(p, 0x28))(p) & 1);
+      r = (uint8_t)(p->GetFlags() & 1);
       break;
     case 1:
-      r = (uint8_t)((((uint32_t(__thiscall*)(void*))VFN(p, 0x28))(p) >> 1) & 1);
+      r = (uint8_t)((p->GetFlags() >> 1) & 1);
       break;
     case 2:
       if (p3)
-        r = (uint8_t)(((void* (__thiscall*)(void*, int))VFN(p3, 0x48))(p3, 1) == p);
+        r = (uint8_t)(p3->GetFocus(1) == p);
       break;
     case 3:
       if (p3)
-        r = (uint8_t)(((void* (__thiscall*)(void*, int))VFN(p3, 0x48))(p3, 0) == p);
+        r = (uint8_t)(p3->GetFocus(0) == p);
       break;
     case 4:
-      if (p3) {
-        if (((void* (__thiscall*)(void*, int))VFN(p3, 0x48))(p3, 0) == p ||
-            ((void* (__thiscall*)(void*, int))VFN(p3, 0x48))(p3, 1) == p)
-          r = 1;
-      }
-      break;
-    case 5:
-      r = (uint8_t)((((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) >> 2) & 1);
+      if (p3)
+        r = p3->GetFocus(0) == p ||
+            p3->GetFocus(1) == p;
       break;
     case 6:
-      if (((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) & 1) {
-        if ((((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) & 0x1e) == 0)
-          r = 1;
-      }
+      r = ((uint32_t)p->GetState() & 1) && ((uint32_t)p->GetState() & 0x1e) == 0;
+      break;
+    case 5:
+      r = (uint8_t)(((uint32_t)p->GetState() >> 2) & 1);
       break;
     case 7:
-      r = (uint8_t)((((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) >> 3) & 1);
+      r = (uint8_t)(((uint32_t)p->GetState() >> 3) & 1);
       break;
     case 8:
-      r = (uint8_t)((((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) >> 1) & 1);
+      r = (uint8_t)(((uint32_t)p->GetState() >> 1) & 1);
       break;
     case 9:
-      r = (uint8_t)((((uint32_t(__thiscall*)(void*))VFN(p, 0x2c))(p) >> 4) & 1);
+      r = (uint8_t)(((uint32_t)p->GetState() >> 4) & 1);
       break;
     case 10: {
-      Vec2 pos;
-      ((void (__thiscall*)(void*, Vec2*))VFN(p3, 0x3c))(p3, &pos);
-      Vec2 pt = ((Vec2 (__thiscall*)(void*, Vec2))VFN(p, 0xc4))(p, pos);
-      Rect4 rect = *((Rect4* (__thiscall*)(void*))VFN(p, 0x38))(p);
-      r = (uint8_t)((SP::cSPSwatchPlanner*)&rect)->Contains(&pt.x);
+      EA::Point2DT<float> pos;
+      ((void (__thiscall*)(void*, EA::Point2DT<float>*))VFN(p3, 0x3c))(p3, &pos);
+      pos = p->ScreenToWindow(pos);
+      const EA::RectT<float>& bounds = p->GetPhysicalArea();
+      EA::RectT<float> rect;
+      rect.mLeft = bounds.mLeft;
+      rect.mTop = bounds.mTop;
+      rect.mRight = bounds.mRight;
+      rect.mBottom = bounds.mBottom;
+      r = (uint8_t)((SP::cSPSwatchPlanner*)&rect)->Contains(&pos.x);
       break;
     }
     case 0xb:
       if (mQueryHexParam != 0x7fffffff) {
-        void* r2 = (void*)((void* (__thiscall*)(void*, uint32_t, int))VFN(p, 0xf0))(p, mQueryHexParam, 0);
+        void* r2 = p->GetChild(mQueryHexParam, false);
         r = (uint8_t)(r2 != 0);
       }
       break;
     case 0xc:
       if (mQueryHexParam != 0x7fffffff) {
-        p = (void*)((void* (__thiscall*)(void*))VFN(p, 0x10))(p);
+        p = p->GetParent();
         if (p) {
-          while (!r) {
-            uint32_t id = ((uint32_t(__thiscall*)(void*))VFN(p, 0x1c))(p);
+          while (p && !r) {
+            uint32_t id = p->GetId();
             r = (uint8_t)(id == mQueryHexParam);
           }
         }
       }
       break;
     case 0xd: {
-      uint32_t id = ((uint32_t(__thiscall*)(void*))VFN(p, 0x30))(p);
+      uint32_t id = p->GetShadeColor();
       r = (uint8_t)(mQueryHexParam == id);
       break;
     }
     case 0xe: {
-      uint32_t id = ((uint32_t(__thiscall*)(void*))VFN(p, 0xa4))(p);
+      uint32_t id = p->GetFillColor();
       r = (uint8_t)(mQueryHexParam == id);
       break;
     }
@@ -146,16 +144,15 @@ uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
       void* a = mpQueryWindow ? (void*)((void* (__thiscall*)(void*))VFN(mpQueryWindow, 0x1c))(mpQueryWindow) : 0;
       void* b = mpQueryWindow ? (void*)((void* (__thiscall*)(void*))VFN(mpQueryWindow, 0x58))(mpQueryWindow) : 0;
       if (a && b) {
-        if (mWinStateQuery == 0x10) {
+        const uint32_t query = mWinStateQuery;
+        if (query == 0x10) {
           r = (uint8_t)((uint32_t(__thiscall*)(void*, void*))VFN(b, 0xf8))(b, a);
         } else {
           uint32_t u = ((uint32_t(__thiscall*)(void*, void*))VFN(a, 0xf8))(a, b);
-          if (mWinStateQuery == 0x11) {
+          if (query == 0x11) {
             r = (uint8_t)u;
-          } else if ((uint8_t)u) {
-            r = 1;
-          } else if ((uint8_t)((uint32_t(__thiscall*)(void*, void*))VFN(b, 0xf8))(b, a)) {
-            r = 1;
+          } else {
+            r = (uint8_t)u || (uint8_t)((uint32_t(__thiscall*)(void*, void*))VFN(b, 0xf8))(b, a);
           }
         }
       }
@@ -174,3 +171,4 @@ uint8_t cSPUIBehaviorPredicateWinState::Evaluate()
   }
   return r;
 }
+

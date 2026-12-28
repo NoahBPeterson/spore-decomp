@@ -17,3 +17,4 @@
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DoFindNode@HashA@@QAEPAUHashNode@@PAU2@ABQB_WI@Z  00901f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DuplicateTokenString@XML@EA@@YAPA_WPB_WPAVTokenIOContext@12@@Z  00902380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?DoInsertValue@HashA@@QAE?AUInsertRet@@ABUStrIdPair@@UInsertTag@@@Z  00902140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/XmlTokenReader.cpp  ?WriteToken@XML@EA@@YA_NPAVIStream@IO@2@PAUTokenNode@12@PAVTokenIOContext@12@@Z  00902c20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

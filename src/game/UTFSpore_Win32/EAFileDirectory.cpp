@@ -2,6 +2,7 @@
 // Object file: UTFSpore_Win32/EAFileDirectory.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SP/DequeStandIns.h"
 #include "game/types.h"
 #include "eastl/string.h"
 #include "EA/DateTime/DateTime.h"
@@ -72,6 +73,11 @@ struct WStr6 {
         mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const wchar_t* c_str() const { return mpBegin; }
+    wchar_t& operator[](unsigned n) { return mpBegin[n]; }
+    WStr6& insert(unsigned position, const wchar_t* p);
+    WStr6& insert(unsigned position, unsigned n, wchar_t c) { insert(mpBegin + position, n, c); return *this; }
     void DeallocateSelf() {
         wchar_t* b = mpBegin;
         if ((int)((int)mpCapacity - (int)b & 0xfffffffeU) > 2 && b)
@@ -131,7 +137,31 @@ struct DequeIter {
         mpBegin = *pArrayPtr;
         mpEnd = mpBegin + 4;
     }
+    DequeIter() {}
+    DequeIter(const DequeIter& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    Entry& operator*() const { return *mpCurrent; }
+    DequeIter& operator++() {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIter& x) const { return mpCurrent != x.mpCurrent; }
+    // Written out: ReadRecursive's second loop needs mpCurrent as the only new value here (register priorities).
+    DequeIter operator++(int) {
+        DequeIter t(*this);
+        if (++mpCurrent == mpEnd) {
+            mpCurrent = *++mpCurrentArrayPtr;
+            mpBegin = mpCurrent;
+            mpEnd = mpCurrent + 4;
+        }
+        return t;
+    }
 };
+static inline bool IsFilePathSeparator(int c) { return c == '\\' || c == '/' || c == ':'; }
 struct Deque {
     Entry**   mpPtrArray;      // +0x00
     unsigned  mnPtrArraySize;  // +0x04
@@ -153,10 +183,9 @@ struct Deque {
         mItEnd.mpCurrentArrayPtr = 0;
         mpAllocator = pAllocator;
         mpName = pName;
-        DoInit(0);
+        reinterpret_cast<eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*>(this)->DoInit(0);
     }
     ~Deque();                       // 0x005f96c0
-    void DoInit(unsigned n);        // 0x005f8840
     Entry& back();
     void push_back();
     void DoPushBack(const Entry& value);
@@ -174,6 +203,7 @@ static __forceinline unsigned StrLen16(const wchar_t* s) {
         ++p;
     return (unsigned)(p - s);
 }
+inline WStr6& WStr6::insert(unsigned position, const wchar_t* p) { insert(mpBegin + position, p, p + StrLen16(p)); return *this; }
     void operator delete[](void*); // 0x00f47380
 // ---- items of slice s0092e3d0 end
 
@@ -189,8 +219,8 @@ class DirectoryIterator { public:
 
     unsigned Read(const wchar_t* dir, ::Deque* list, const wchar_t* pattern, unsigned flags,
                   unsigned maxCount, bool wantTimes);  // 0x0092ef40
-    uint32_t ReadRecursive(const unsigned short* pDir, void* pList, const unsigned short* pFilter,
-                           uint32_t flags, char c6, char c7, uint32_t maxDepth, void* p9);
+    uint32_t ReadRecursive(const wchar_t* pDir, ::Deque* pList, const wchar_t* pFilter, uint32_t flags,
+                           bool bIncludeBaseDirectory, bool bFullPaths, uint32_t nMaxCount, bool bReadTimes);
 };  // namespace EA::IO
 }
 }
@@ -669,89 +699,59 @@ unsigned DirectoryIterator::Read(const wchar_t* dir, Deque* list, const wchar_t*
 }
 
 // @ 0x0092f220
-uint32_t DirectoryIterator::ReadRecursive(const unsigned short* pDirU, void* pList, const unsigned short* pFilterU, uint32_t flags, char c6, char c7, uint32_t maxDepth, void* p9)
+uint32_t DirectoryIterator::ReadRecursive(const wchar_t* pDir, ::Deque* pList, const wchar_t* pFilter, uint32_t flags,
+                                          bool bIncludeBaseDirectory, bool bFullPaths, uint32_t nMaxCount, bool bReadTimes)
 {
-    const wchar_t* pDir = reinterpret_cast<const wchar_t*>(pDirU);
-    const wchar_t* pFilter = reinterpret_cast<const wchar_t*>(pFilterU);
-    Deque* list = static_cast<Deque*>(pList);
-    uint32_t oldIndex = mnRecursionIndex;
-    int newIndex = oldIndex + 1;
-    mnRecursionIndex = newIndex;
-    if (oldIndex == 0) {
+    if (mnRecursionIndex++ == 0) {
         mnListSize = 0;
         mpBaseDirectory = (unsigned short*)pDir;
-        const wchar_t* p = pDir;
-        while (*p++) {}
-        uint32_t len = (uint32_t)((char*)p - (char*)(pDir + 1)) >> 1;
-        mBaseDirectoryLength = len;
-        if (len == 0 || (pDir[len - 1] != '\\' && pDir[len - 1] != '/' && pDir[len - 1] != ':')) {
-            mBaseDirectoryLength = len + 1;
-        }
+        mBaseDirectoryLength = wcslen(pDir);
+        if (!mBaseDirectoryLength || !IsFilePathSeparator(pDir[mBaseDirectoryLength - 1]))
+            ++mBaseDirectoryLength;
     }
-    if ((flags & 2) != 0 && (c6 != 0 || newIndex > 1)) {
-        if (mnListSize < maxDepth) {
-            int n = Read(pDir, list, pFilter, 2, maxDepth - mnListSize, p9 != 0);
-            DequeIter it = list->mItEnd;
-            it += -n;
-            while (it.mpCurrent != list->mItEnd.mpCurrent) {
-                mnListSize++;
-                Entry* pEntry = it.mpCurrent;
-                int oldLength = (int)(pEntry->mName.mpEnd - pEntry->mName.mpBegin);
-                const wchar_t* q = pDir;
-                while (*q) ++q;
-                pEntry->mName.insert(pEntry->mName.mpBegin, pDir, q);
-                int added = (int)(pEntry->mName.mpEnd - pEntry->mName.mpBegin) - oldLength;
-                if (added != 0) {
-                    wchar_t last = pEntry->mName.mpBegin[added - 1];
-                    if (last != '\\' && last != '/' && last != ':')
-                        pEntry->mName.insert(pEntry->mName.mpBegin + added, 1, L'\\');
-                }
-                if (c7 == 0)
-                    pEntry->mName.Erase(0, mBaseDirectoryLength);
-                ++it.mpCurrent;
-                if (it.mpCurrent == it.mpEnd) {
-                    it.SetSubarray(it.mpCurrentArrayPtr + 1);
-                    it.mpCurrent = it.mpBegin;
-                }
+    if ((flags & 2) && (bIncludeBaseDirectory || mnRecursionIndex > 1)) {
+        if (mnListSize < nMaxCount) {
+            const int nCount = (int)Read(pDir, pList, pFilter, 2, nMaxCount - mnListSize, bReadTimes);
+            DequeIter it(pList->mItEnd);
+            for (it += -nCount; it != pList->mItEnd; ++it) {
+                ++mnListSize;
+                Entry& entry = *it;
+                const unsigned nLength = entry.mName.size();
+                entry.mName.insert(0, pDir);
+                const unsigned nAdded = entry.mName.size() - nLength;
+                if (nAdded && !IsFilePathSeparator(entry.mName[nAdded - 1]))
+                    entry.mName.insert(nAdded, 1, L'\\');
+                if (!bFullPaths)
+                    entry.mName.Erase(0, mBaseDirectoryLength);
             }
         }
     }
-    if (mnListSize < maxDepth) {
+    if (mnListSize < nMaxCount) {
         // the directories found here, scanned one by one below
-        Deque dirs(list->mpAllocator, list->mpName);
-        Read(pDir, &dirs, 0, 1, 0x100000, p9 != 0);
-        DequeIter it = dirs.mItBegin;
-        wchar_t buf[0x100];
-        while (it.mpCurrent != dirs.mItEnd.mpCurrent) {
-            if (mnListSize >= maxDepth) break;
-            ConcatenatePathComponents((unsigned short*)buf, (unsigned short const*)pDir, (unsigned short const*)it.mpCurrent->mName.mpBegin);
-            if ((flags & 1) != 0 &&
-                (pFilter == 0 || EA::Text::WildcardMatch(it.mpCurrent->mName.mpBegin, pFilter, true))) {
-                mnListSize++;
-                list->push_back();
-                Entry* out = &list->back();
-                out->mType = 1;
-                const wchar_t* q = buf;
-                while (*q) ++q;
-                out->mName.assign(buf, q);
-                out->mTimes[0] = it.mpCurrent->mTimes[0];
-                out->mTimes[1] = it.mpCurrent->mTimes[1];
-                out->mTimes[2] = it.mpCurrent->mTimes[2];
-                out->mTimes[3] = it.mpCurrent->mTimes[3];
-                out->mTimes[4] = it.mpCurrent->mTimes[4];
-                out->mTimes[5] = it.mpCurrent->mTimes[5];
-                if (c7 == 0)
-                    out->mName.Erase(0, mBaseDirectoryLength);
+        Deque dirs(pList->mpAllocator, pList->mpName);
+        Read(pDir, &dirs, 0, 1, 0x100000, bReadTimes);
+        for (DequeIter it(dirs.mItBegin); it != dirs.mItEnd && mnListSize < nMaxCount; it++) {
+            const Entry& entry = *it;
+            wchar_t path[260];
+            ConcatenatePathComponents((unsigned short*)path, (unsigned short const*)pDir, (unsigned short const*)entry.mName.c_str());
+            if ((flags & 1) && (!pFilter || EA::Text::WildcardMatch(entry.mName.c_str(), pFilter, true))) {
+                ++mnListSize;
+                pList->push_back();
+                Entry& out = pList->back();
+                out.mType = 1;
+                out.mName.assign(path, path + StrLen16(path));
+                out.mTimes[0] = entry.mTimes[0];
+                out.mTimes[1] = entry.mTimes[1];
+                out.mTimes[2] = entry.mTimes[2];
+                out.mTimes[3] = entry.mTimes[3];
+                out.mTimes[4] = entry.mTimes[4];
+                out.mTimes[5] = entry.mTimes[5];
+                if (!bFullPaths)
+                    out.mName.Erase(0, mBaseDirectoryLength);
             }
-            ReadRecursive((const unsigned short*)buf, pList, pFilterU, flags, 1, c7, maxDepth, p9);
-            ++it.mpCurrent;
-            if (it.mpCurrent == it.mpEnd) {
-                it.SetSubarray(it.mpCurrentArrayPtr + 1);
-                it.mpCurrent = it.mpBegin;
-            }
+            ReadRecursive(path, pList, pFilter, flags, true, bFullPaths, nMaxCount, bReadTimes);
         }
     }
-    uint32_t r = mnListSize;
-    mnRecursionIndex--;
-    return r;
+    --mnRecursionIndex;
+    return mnListSize;
 }

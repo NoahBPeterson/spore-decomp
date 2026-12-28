@@ -273,7 +273,7 @@ wchar_t* DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx);         
 bool     WriteString(EA::IO::IStream* s, const wchar_t* str, TokenIOContext* ctx);             // 0x902640
 bool     ReadString(EA::IO::IStream* s, BasicString16* out, TokenIOContext* ctx);               // 0x9027b0
 bool     ReadToken(EA::IO::IStream* s, TokenNode** ppOut, TokenIOContext* ctx);                // 0x902950
-int      WriteToken(EA::IO::IStream* s, TokenNode* p, TokenIOContext* ctx);                    // 0x902c20
+bool     WriteToken(EA::IO::IStream* s, TokenNode* p, TokenIOContext* ctx);                    // 0x902c20
 bool     ReadTokenList(EA::IO::IStream* s, TokenNode** ppOut, unsigned flags, TokenIOContext* ctx); // 0x902d40
 bool     WriteTokenList(EA::IO::IStream* s, TokenNode* p, unsigned flags, TokenIOContext* ctx); // 0x902fc0
 
@@ -746,7 +746,7 @@ bool EA::XML::ReadToken(EA::IO::IStream* pStream, TokenNode** ppOut, TokenIOCont
 }
 
 // @ 0x00902c20
-int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* ctx)
+bool EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* ctx)
 {
     unsigned char type = (unsigned char)p->mToken;
     EA::IO::StreamWrite(pStream, &type, 1);
@@ -754,10 +754,15 @@ int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* 
     WriteString(pStream, p->msValue, ctx);
     EA::IO::WriteUint32(pStream, (const uint32_t*)&p->mnDepth, 1, 0);
     switch (p->mToken) {
+    case 0:
+    case 2:
+    case 3:
+    case 5:
+        break;
     case 1: {
         EA::IO::WriteUint32(pStream, (const uint32_t*)&p->mnCount, 1, 0);
-        int n = p->mnCount * 2;
-        for (int i = 0; i < n; ++i)
+        const int count = p->mnCount * 2;
+        for (int i = 0; i < count; ++i)
             WriteString(pStream, p->mpAttrs[i], ctx);
         break;
     }
@@ -769,10 +774,9 @@ int EA::XML::WriteToken(EA::IO::IStream* pStream, TokenNode* p, TokenIOContext* 
         WriteString(pStream, p->msExtra, ctx);
         break;
     default:
-        break;
+        return false;
     }
-    pStream->GetState();
-    return 0;
+    return pStream->GetState() == 0;
 }
 
 namespace EA { namespace IO { class MemoryStreamOps { public: void SetResize(int option, float value); }; } }  // 0x0093bb40
