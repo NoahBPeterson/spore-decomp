@@ -1,10 +1,10 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUISerialization.cpp  ?GetTokenText@cSPUISerializeHelper@@QAEPB_WPAUToken@XML@EA@@@Z  0082abd0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?LookupDataType@cSPUISerializeHelper@@QAEGPB_W@Z  0082afe0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?WriteUint8@cSPUISerializeHelper@@QAEXE@Z  0082b880  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?WriteUint16@cSPUISerializeHelper@@QAEXG@Z  0082b8a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?WriteUint32@cSPUISerializeHelper@@QAEXI@Z  0082b8c0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
-../src/game/Spui/SPUISerialization.cpp  ?WriteUint64@cSPUISerializeHelper@@QAEX_K@Z  0082b8e0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?WriteUint8@cSPUISerializeHelper@@QAE_NE@Z  0082b880  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?WriteUint16@cSPUISerializeHelper@@QAE_NG@Z  0082b8a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?WriteUint32@cSPUISerializeHelper@@QAE_NI@Z  0082b8c0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?WriteUint64@cSPUISerializeHelper@@QAE_N_K@Z  0082b8e0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ??0RLEHitMask@@QAE@XZ  0082c190  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?ParseObject@cSPUISerializeHelper@@QAEPAUObject@1@PAUToken@XML@EA@@@Z  0082d910  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?Allocate@cSPUISerializationAllocator@@UAEPAXII@Z  0082b7f0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
@@ -33,3 +33,5 @@
 ../src/game/Spui/SPUISerialization.cpp  ?SerializeHelperNuke2@@YIXPAVcSPUISerializeHelper@@@Z  0082c5a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?SerializeHelperWrite3@@YIPAVcSPUIDeserializeHelper@@PAV1@HPAVIStream@IO@EA@@PAVSerCollection@UTFWinTools@4@@Z  0082c770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?FindAttr@cSPUISerializeHelper@@QAEPB_WPAUToken@XML@EA@@PB_W@Z  0082ab40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?Index@ObjectBindingMap@@QAEAAHABQAUSerObject@@@Z  0082db80  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?ProcessTokens@cSPUISerializeHelper@@QAE_NXZ  0082dc00  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
