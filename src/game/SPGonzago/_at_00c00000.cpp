@@ -26,8 +26,12 @@
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cTransform.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/ManagerCallees.h"
 #include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 bool FUN_00c0be70(int);  // 0x00c0be70
@@ -151,8 +155,6 @@ extern float sTuning_150c8d4;                            // 0x0150c8d4
 extern "C" float gFollowerScaleBonus;                    // 0x015d992c
 extern "C" float gMassThreshold;                         // 0x015d9930
 extern "C" char g_1654c10[];
-void* g_168d828 = 0;                                 // cached reflection object
-unsigned g_168d82c = 0;                              // its init guard
 void* __cdecl FUN_004df420();                           // 0x4df420
 float __cdecl RandomRange(float a, float b);  // 0x572a10
 namespace SP { float __cdecl GetCreatureScaleForBrainLevel(void*); }                      // 0xc0b440
@@ -210,24 +212,19 @@ typedef int   (__thiscall *FnInt)(void*);
 float __cdecl FUN_00c0c1c0(void*, char);                // 0xc0c1c0 (Speed1)
 bool  __cdecl FUN_00c0c2d0(void*);                      // 0xc0c2d0 (IsDefaultSpecies)
 struct Matrix33T { float m[9]; };
-struct XformMsg_s00c0_45a0 {
+struct XformMsg {                                       // EA::Swarm::cTransform, 0x38 bytes
   unsigned short mFlags;    // +0x0
-  unsigned short mSeq;      // +0x2
-  XformMsg_s00c0_45a0();
-  void SetMatrix(Matrix33T const&);
-  void SetPosition(Vector3 const&);
-  float mPos[3];            // +0x4  (filled after the notify)
-  Matrix33T mMat;           // +0x10
+  unsigned short mModCount; // +0x2
+  float mPos[3];            // +0x4
+  float mScale;             // +0x10
+  Matrix33T mMat;           // +0x14
+  XformMsg();                                           // 0x00434040
+  void SetTranslation(const Vector3& p) { *(Vector3*)mPos = p; mFlags |= 4; ++mModCount; }
+  void SetRotation(const Matrix33T& r) { mMat = r; mFlags |= 2; ++mModCount; }
+  void SetScale(float f) { mScale = f; ++mModCount; }
 };
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 struct Vec3;
-struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
-  rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
-};
-struct PlanetModelStub {
-  void SnapA(Vector3& out, unsigned flags, Vector3 const& in);              // 0xb82b40
-};
-void  __cdecl FUN_013c34a0();                           // 0x13c34a0 (atexit fn)
 // ---- items of slice s00c045a0 end
 
 // ---- items of slice s00c053b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -280,7 +277,6 @@ struct Fn17cc0 { void  __thiscall f(int, int, int, int, int); };  // 0x00c17cc0
 struct Fn201a0 { void  __thiscall f(int, int, int); };    // 0x00c201a0
 struct Fn1d5e0 { int*  __thiscall f(int, int, int); };    // 0x00c1d5e0
 struct Fn434040 { void __thiscall ctor(); };              // 0x00434040 XformMsg::XformMsg
-struct XformMsg { char b[0x30]; };
 struct Fn21090 { void  __thiscall f(); };                 // 0x00c21090
 void* __cdecl GetProfile(void*);                          // 0x004df550
 struct CB {
@@ -2242,68 +2238,78 @@ void __thiscall CreatureBase_s00c0_45a0::Sub4e50(float dt)
     }
 }
 
+struct SwimPoint {
+  float x, y, z;
+  SwimPoint() {}
+  SwimPoint(const SwimPoint& p) : x(p.x), y(p.y), z(p.z) {}
+};
+static __forceinline float LengthSquared(const SwimPoint& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline SwimPoint Subtract(const SwimPoint& a, const SwimPoint& b)
+{
+  SwimPoint d;
+  d.x = a.x - b.x;
+  d.y = a.y - b.y;
+  d.z = a.z - b.z;
+  return d;
+}
+static __forceinline bool HasFlagBit(unsigned flags, int bit) { return (flags >> bit) & 1; }
+struct SwimSpatial {                                    // the spatial object at +0xc0
+  virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
+  virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+  virtual void Slot28();
+  virtual const SwimPoint& GetPosition();               // +0x2c
+  virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40();
+  virtual void Slot44(); virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54();
+  virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64(); virtual void Slot68();
+  virtual void Slot6c(); virtual void Slot70();
+  virtual float GetScale();                             // +0x74
+};
+static __forceinline void PlaceOnGround(XformMsg& transform, const SwimPoint& ground)
+{
+  rw::math::fpu::QuaternionTemplate<float, 0> turn;
+  Matrix33T rotation;
+  transform.SetTranslation((const Vector3&)ground);
+  transform.SetRotation(*(const Matrix33T*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+      *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&turn, (const Vec3*)&ground)));
+}
+
+// Shows one shared effect on the ground below the player's creature while the creature is more than seven units above it.
 // @ 0x00c050b0
 void CreatureBase_s00c0_45a0::Sub50b0()
 {
-  if (*(char*)((char*)this + 0x137) != 0)
-    (*(FnVoid)(*(char**)this + 0x58))(this);
-  if (SP::GetCurrentGameMode() != 0x1654c10)
-    return;
-  if ((((unsigned)mFlags0b58 >> 9) & 1) == 0)
-    return;
-
-  char* loco = (char*)this + 0xc0;
-  Vector3* p = (Vector3*)(*(FnPtr)(*(char**)loco + 0x2c))(loco);
-  Vector3 a;
-  a.x = p->x; a.y = p->y; a.z = p->z;
-  Vector3 b;
-  ((PlanetModelStub*)SP::PlanetModel())->SnapA(b, 0, a);
-  bool far = 49.0f < (a.z - b.z) * (a.z - b.z) + (a.y - b.y) * (a.y - b.y) + (a.x - b.x) * (a.x - b.x);
-
-  if ((g_168d82c & 1) == 0) {
-    g_168d82c |= 1;
-    g_168d828 = 0;
-    atexit(FUN_013c34a0);
-  }
-
-  if (g_168d828 == 0) {
-    if (!far)
-      return;
-    void* em = SP::EffectsManager();
-    if (g_168d828 != 0) {
-      g_168d828 = 0;
-      (*(FnVoid)(*(char**)em + 4))(em);
+  if (*((bool*)this + 0x137))
+    (*(FnVoid*)(*(char**)this + 0x58))(this);
+  if (SP::GetCurrentGameMode() == SP::kCreatureMode && HasFlagBit(mFlags0b58, 9)) {
+    SwimSpatial& spatial = *(SwimSpatial*)((char*)this + 0xc0);
+    SwimPoint position(spatial.GetPosition());
+    SwimPoint ground;
+    ((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapA((Vec3_s00b82470*)&ground, (const Vec3_s00b82470*)&position, 0);
+    const bool high = LengthSquared(Subtract(position, ground)) > 49.0f;
+    static EA::AutoRefCount<EA::Swarm::cIVisualEffect> sEffect;   // 0x0168d828, its guard 0x0168d82c
+    if (sEffect) {
+      if (high) {
+        if (!sEffect->IsRunning())
+          sEffect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+        XformMsg transform;
+        sEffect->GetSourceTransform((EA::Swarm::cTransform*)&transform);
+        PlaceOnGround(transform, ground);
+        sEffect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+      } else {
+        sEffect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+        sEffect.Reset();
+      }
+    } else if (high) {
+      SP::EffectsManager()->CreateVisualEffect(0x7d84378e, 0, sEffect.AsPPTypeParam());
+      if (sEffect) {
+        XformMsg transform;
+        sEffect->GetSourceTransform((EA::Swarm::cTransform*)&transform);
+        PlaceOnGround(transform, ground);
+        transform.SetScale(spatial.GetScale());
+        sEffect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+        sEffect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+      }
     }
-    (*(FnVoid)(*(char**)em + 0x2c))(em);   // Create(...)
-    if (g_168d828 == 0)
-      return;
-    XformMsg_s00c0_45a0 msg;
-    (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
-    Quaternion q;
-    ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const Vec3*)&a);
-    Matrix33T* m = (Matrix33T*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
-    (*(FnVoid)(*(char**)loco + 0x74))(loco);
-    (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
-    (*(FnVoid)(*(char**)g_168d828 + 8))(g_168d828);
-    (void)m;
-    return;
   }
-  if (!far) {
-    (*(FnVoid)(*(char**)g_168d828 + 0xc))(g_168d828);
-    if (g_168d828 != 0) {
-      g_168d828 = 0;
-      (*(FnVoid)(*(char**)g_168d828 + 4))(g_168d828);
-    }
-    return;
-  }
-  if ((*(FnInt)(*(char**)g_168d828 + 0x10))(g_168d828) == 0)
-    (*(FnVoid)(*(char**)g_168d828 + 8))(g_168d828);
-  XformMsg_s00c0_45a0 msg;
-  (*(FnVoid)(*(char**)g_168d828 + 0x20))(g_168d828);
-  Quaternion q;
-  ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&q, (const Vec3*)&a);
-  SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
-  (*(FnVoid)(*(char**)g_168d828 + 0x18))(g_168d828);
 }
 
 typedef rw::math::fpu::Vector3Template<float,0> LookVector;

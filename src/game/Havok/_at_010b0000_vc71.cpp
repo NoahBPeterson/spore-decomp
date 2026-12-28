@@ -136,6 +136,82 @@ static __forceinline void RotateInverseVector(hkVector4& out, const hkMatrix3& m
 	t += x * m.m_col2.x;
 	out.z = t;
 }
+// out = m * v
+static __forceinline void setMul3(hkVector4& out, const hkMatrix3& m, const hkVector4& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	out.x = x * m.m_col0.x + y * m.m_col1.x + z * m.m_col2.x;
+	out.y = x * m.m_col0.y + y * m.m_col1.y + z * m.m_col2.y;
+	out.z = x * m.m_col0.z + y * m.m_col1.z + z * m.m_col2.z;
+	out.w = 0.0f;
+}
+static __forceinline void addMul4(hkVector4& out, float s, const hkVector4& v)
+{
+	out.x += s * v.x;
+	out.y += s * v.y;
+	out.z += s * v.z;
+	out.w += s * v.w;
+}
+static __forceinline void subMul4(hkVector4& out, float s, const hkVector4& v)
+{
+	out.x -= s * v.x;
+	out.y -= s * v.y;
+	out.z -= s * v.z;
+	out.w -= s * v.w;
+}
+// Copies the components that a three-component operation leaves alone.
+static __forceinline void keepW(hkVector4& out, const hkVector4& v)
+{
+	float* const p = &out.x;
+	for (int i = 3; i < 4; ++i)
+		p[i] = v.w;
+}
+static __forceinline void add3(hkVector4& out, const hkVector4& v)
+{
+	keepW(out, out);
+	out.x += v.x;
+	out.y += v.y;
+	out.z += v.z;
+}
+static __forceinline void sub3(hkVector4& out, const hkVector4& v)
+{
+	keepW(out, out);
+	out.x -= v.x;
+	out.y -= v.y;
+	out.z -= v.z;
+}
+
+// Applies an impulse, given in the constraint's own directions, to the velocities of the two bodies: linear part by
+// the inverse mass, angular part by the inverse inertia. Each velocity is the linear vector followed by the angular.
+// @ 0x010bf620
+void hkSimpleConstraintUtil_applyImpulse(const void* infoRaw, const float* impulseRaw, float* velocityA, float* velocityB)
+{
+	const hkSimpleConstraintInfo_s010bee60& info = *(const hkSimpleConstraintInfo_s010bee60*)infoRaw;
+	const hkVector4& impulse = *(const hkVector4*)impulseRaw;
+	hkVector4* const va = (hkVector4*)velocityA;
+	hkVector4* const vb = (hkVector4*)velocityB;
+	{
+		hkFrameVector_s010bf800 linear;
+		setMul3(linear, info.m_directions, impulse);
+		addMul4(va[0], info.m_body[0].m_invMass, linear);
+		subMul4(vb[0], info.m_body[1].m_invMass, linear);
+	}
+	{
+		hkFrameVector_s010bf800 angular;
+		setMul3(angular, info.m_body[0].m_IinvRxR, impulse);
+		add3(va[1], angular);
+	}
+	{
+		hkFrameVector_s010bf800 angular;
+		setMul3(angular, info.m_body[1].m_IinvRxR, impulse);
+		sub3(vb[1], angular);
+	}
+	va[1].w = 0.0f;
+	vb[1].w = 0.0f;
+	va[0].w = 0.0f;
+	vb[0].w = 0.0f;
+}
+
 // hkSimpleConstraintUtil_getPointVelocity
 // out = R * (vA - vB) + ((wA * m_rxR[0]) - (wB * m_rxR[1])) where R is the column block at
 // +0xe0/+0xf0/+0x100, m_rxR[0] is the 3x3 at +0x00 (rows +0x00/+0x10/+0x20) and m_rxR[1] the 3x3 at

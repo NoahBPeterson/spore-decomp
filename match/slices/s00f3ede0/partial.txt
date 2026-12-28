@@ -1,2 +1,0 @@
-# va  verdict  notes
-00f3fa20  UNSUPPORTED  no symbol: a mid-function fragment that reads the caller's eax/esi at entry, so it has no standalone symbol to test  Closer version, lifted by a tool (98% of its instructions): match/slices/s00f3fa20_lift/s00f3fa20_lift.cpp
