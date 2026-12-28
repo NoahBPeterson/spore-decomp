@@ -1571,7 +1571,8 @@ struct cCell {
     Vector3f mVelocity;   // 0x90
     char pad9c[0xac - 0x9c];
     float mScaleSpeedMax;   // 0xac
-    char padb0[0xb8 - 0xb0];
+    char padb0[0xb4 - 0xb0];
+    float mScaleSpeed;   // 0xb4
     float mMass;         // 0xb8
     char padbc[0xfc - 0xbc];
     CellKey mKey;        // 0xfc
@@ -1638,7 +1639,7 @@ struct cCell {
     int mEffect;         // 0x360
     int mObstacle;       // 0x364
     float mStartMoveTimer;   // 0x368
-    char pad36c[0x370 - 0x36c];
+    unsigned int mHolder;   // 0x36c handle of what holds this cell
     int mInteraction;          // 0x370
     float mLeakTimer;    // 0x374
     char pad378[0x390 - 0x378];
@@ -4352,6 +4353,44 @@ bool sBlockIsInRange(const cBlockKey* box) {
     if (o1 > box->mRow || o3 <= box->mRow || o2 > box->mCol || o4 <= box->mCol)
         r = false;
     return r;
+}
+
+struct cCellRangeGame_00e5f8c0 {                                            // the cell game, by the members the range test uses
+    char mPad0000[0x40fc];
+    int mPlayerEffects;                                                     // +0x40fc
+    char mPad4100[0x514c - 0x4100];
+    float mLevelScale;                                                      // +0x514c
+    char mPad5150[0x5190 - 0x5150];
+    struct LevelInfo { char mPad00[0x1c]; int mField1c; }* mpLevelInfo;     // +0x5190
+};
+// Whether a cell has left the grid of active blocks. A cell of a level below the current ones is slowed down instead,
+// and one that another object still holds stays.
+// @ 0x00e5f8c0
+bool sCellIsOutOfRange(cCell* pCell)
+{
+    const int level = pCell->mSourceLevel;
+    if (level == -1)
+        return false;
+    cCellRangeGame_00e5f8c0* const pGame = (cCellRangeGame_00e5f8c0*)gspCellGame;
+    int unused;   // the first argument's register is left as it is
+    if (level + 1 < SP_sGetSourceLevel(unused, pGame->mpLevelInfo->mField1c)) {
+        pCell->mScaleSpeed = 0.0f;
+        pCell->mScaleSpeedMax = 0.0006f;
+        return false;
+    }
+    if (CellsPool().GetSafe((int)pCell->mHolder))
+        return false;
+
+    cBlockRef block;
+    const cCellRangeGame_00e5f8c0* const pNow = (const cCellRangeGame_00e5f8c0*)gspCellGame;
+    block.mFlags = pCell->mEffectGroup != pNow->mPlayerEffects;
+    const int blockLevel = pCell->mSourceLevel;
+    block.mIdx = blockLevel;
+    const float& scale = (kLevelSize[blockLevel] / pNow->mLevelScale) * (sGetBoxSizeMultiplier2(blockLevel, block.mFlags) * 0.85f);
+    const float perBlock = 1.0f / scale;
+    block.mX = SseFloorToInt(pCell->mPosition.x * perBlock);
+    block.mY = SseFloorToInt(pCell->mPosition.y * perBlock);
+    return !sBlockIsInRange((const cBlockKey*)&block);
 }
 
 // @ 0x00e5fa00
