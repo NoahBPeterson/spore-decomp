@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b8eaa0  880  complete: cPropertyList::Serialize(stream) -- deserializes the property list (cVarListSerializer construct/serialize 0x692f90/0x693e10, civ/tribe/commodity/rule stream reads 0xff2e80/0xff0590/0xbfe2d0/0xbc3230, container growth); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED -- only 0/400 inputs valid (380 fault on read), the harness cannot stage a live cPropertyList and stream, so the body is unexercised but complete

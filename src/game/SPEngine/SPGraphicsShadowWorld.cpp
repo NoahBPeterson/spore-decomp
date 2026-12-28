@@ -303,6 +303,12 @@ struct RenderConvolutionShadow : ShadowLayer, EA::RefCountTemplate<int> {   // S
     int      mCounter;               // +0x474
     bool     mDoBlur;                // +0x478
 
+    static __forceinline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return ::operator new[](size, name, flags, debugFlags, file, line);
+    }
+    static __forceinline void operator delete(void* p, const char*, int, unsigned, const char*, int) { f_47410(p, 0); }
+    static __forceinline void operator delete(void* p) { ::operator delete[](p); }
     RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps);   // 0x0077f040
     virtual int AddRef();
     virtual int Release();
@@ -352,93 +358,6 @@ struct BoolFlagHolder {
 extern cPropertyList* g_AppProperties; // 0x015fd918
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }   // 0x0067dd60
 extern "C" void* GraphicsSystem_0067dda0() throw(...);
-
-static void AssignRef(void** slot, void* p);  // 0x00780270
-
-void ShadowWorld::Init(int)
-{
-    int width = 0x200;
-    int height = 0x200;
-    if (g_AppProperties) {
-        void* local = 0;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)g_AppProperties)[9])(g_AppProperties, 0x276ac00, &local)
-            && *(uint16_t*)((char*)local + 0x12) == 9) {
-            width = *Property_GetInt(local);
-            height = width;
-        }
-    }
-    int height2 = 0x200;
-    if (g_AppProperties) {
-        void* local = 0;
-        if (((bool(__thiscall*)(cPropertyList*, uint32_t, void**))((void**)g_AppProperties)[9])(g_AppProperties, 0x33cb1dad, &local)
-            && *(uint16_t*)((char*)local + 0x12) == 9) {
-            height2 = *Property_GetInt(local);
-        }
-    }
-
-    mShadowDB = CreateRaster(width, width, 1, 2, 0x50);
-
-    void* g = GraphicsSystem_0067dda0();
-    int rid[2];
-    ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rid, width, width, 0x15, 0, 0xd24f7, 0);
-    mShadowMapRectIDs[1].a = rid[0];
-    mShadowMapRectIDs[1].b = rid[1];
-    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rid[0], rid[1], "ShadowMap");
-    void* res = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, mShadowMapRectIDs[1].a, mShadowMapRectIDs[1].b);
-    GetImageResource(res);
-
-    bool blur = g_AppProperties->GetDescription(0x5879277);
-    int format = mUnk15 ? 0x72 : 0x15;
-
-    int numMaps = height2;
-    for (int i = 0; i < numMaps; ++i) {
-        int cnt = (i == numMaps - 1) ? 1 : 2;
-        for (int j = 0; j < cnt; ++j) {
-            int rr[2];
-            ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, 0x140e928, 0);
-            if (rr[0] != -1) {
-                ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], "WorldShadowBasisMap");
-                void* obj = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, rr[0], rr[1]);
-                int k = i * 4 + j;
-                AssignRef((void**)&mShadowBasisMaps[0][k], obj);
-                mShadowBasisMapRectIDs[0][k].a = rr[0];
-                mShadowBasisMapRectIDs[0][k].b = rr[1];
-            }
-        }
-        if (blur) {
-            for (int j = 2; j < 4; ++j) {
-                int rr[2];
-                ((void(__thiscall*)(void*, int*, int, int, int, int, uint32_t, int))((void**)(*(void**)g))[4])(g, rr, width, width, format, 0, 0x140e928, 0);
-                if (rr[0] != -1) {
-                    ((void(__thiscall*)(void*, int, int, const char*))((void**)(*(void**)g))[0x12])(g, rr[0], rr[1], "WorldShadowBasisMapBlur");
-                    void* obj = (void*)((void*(__thiscall*)(void*, int, int))((void**)(*(void**)g))[7])(g, rr[0], rr[1]);
-                    int k = i * 4 + j;
-                    AssignRef((void**)&mShadowBasisMaps[0][k], obj);
-                    mShadowBasisMapRectIDs[0][k].a = rr[0];
-                    mShadowBasisMapRectIDs[0][k].b = rr[1];
-                }
-            }
-        }
-    }
-
-    void* s = operator new[](0x47c, "Graphics", 0, 0, 0, 0);
-    if (s)
-        s = FUN_0077f040(this, 0, blur, 0);
-    if (s != mRenderShadow) {
-        void* old = mRenderShadow;
-        if (s)
-            _InterlockedExchangeAdd((volatile long*)((char*)s + 8), 1);
-        mRenderShadow = s;
-        if (old) {
-            volatile long* rc = (volatile long*)((char*)old + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            if (_InterlockedExchangeAdd(rc, 0) < 1)
-                _InterlockedExchangeAdd(rc, 1);
-            else
-                _InterlockedExchangeAdd(rc, 0);
-        }
-    }
-}
 
 struct ShadowViewerWrapper : cViewer {
     void SetTransform(const void* xform);                     // 0x007c4d00
@@ -1460,23 +1379,117 @@ void BoolFlagHolder::SetFlag(bool b)
     }
 }
 
-// @ 0x00780270
-static void AssignRef(void** slot, void* p)
-{
-    void* old = *slot;
-    if (p != old) {
-        if (p)
-            _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1);
-        *slot = p;
-        if (old) {
-            volatile long* rc = (volatile long*)((char*)old + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            if (_InterlockedExchangeAdd(rc, 0) < 1)
-                _InterlockedExchangeAdd(rc, 1);
-            else
-                _InterlockedExchangeAdd(rc, 0);
+struct cAtomicRefObject;
+struct cAtomicRefPtr {                       // defined in SPEditors/SPAppModeEditorBase.cpp
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);   // 0x00576650
+};
+void* SP_CreateRaster(int width, int height, int depth, int flags, int format);   // 0x00761420
+extern "C" void* GraphicsSystem_0067dda0() throw(...);                            // 0x0067dda0
+namespace ShadowWorldInit {
+struct RenderTargetManager {                 // the graphics system's shared render targets
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual RectID CreateRect(int width, int height, int format, int depthFormat, uint32_t id, int flags);   // +0x10
+    virtual void v14(); virtual void v18();
+    virtual Raster* GetRaster(RectID rect);                                                                 // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void SetName(RectID rect, const char* name);                                                    // +0x48
+};
+struct SharedRasterRef {                     // a counted reference to a raster
+    CountedRaster* mpObject;
+    __forceinline void operator=(Raster* raster)
+    {
+        CountedRaster* const old = mpObject;
+        CountedRaster* const added = (CountedRaster*)raster;
+        if (added != old) {
+            if (added)
+                added->AddRef();
+            mpObject = added;
+            if (old)
+                old->Release();
         }
     }
+};
+struct RenderShadowObject { virtual void AddRef(); virtual void Release(); };
+struct RenderShadowRef {
+    void* mpObject;
+    __forceinline void operator=(void* shadow)
+    {
+        void* const old = mpObject;
+        if (shadow != old) {
+            if (shadow)
+                ((RenderShadowObject*)shadow)->AddRef();
+            mpObject = shadow;
+            if (old)
+                ((RenderShadowObject*)old)->Release();
+        }
+    }
+};
+// Reads an int property; value keeps what it had when list has no such property.
+static __forceinline bool ReadIntProperty(const cPropertyList* list, uint32_t id, int& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeInt32) {
+        value = *property->GetInt();
+        return true;
+    }
+    return false;
+}
+}
+static const uint32_t kShadowBasisMapIDs[2][4] = {   // 0x0140e920
+    { 0x7e97d2e6, 0x7e97d2e7, 0xa4fc73f6, 0xed336f45 },
+    { 0xbe95f8cf, 0xbe95f8ce, 0x3a66043d, 0xf2248f4e },
+};
+
+// @ 0x00780270
+// Creates the shadow map, the basis maps of each shadow (with blurred copies for a convolution shadow) and the renderer.
+void ShadowWorld::Init(int numShadowMaps)
+{
+    using namespace ShadowWorldInit;
+    const cPropertyList* const properties = g_AppProperties;
+    int mapSize = 0x200;
+    ReadIntProperty(properties, 0x276ac00, mapSize);
+    int basisMapSize = 0x200;
+    ReadIntProperty(properties, 0x33cb1dad, basisMapSize);
+
+    mShadowDB = (Raster*)SP_CreateRaster(mapSize, mapSize, 1, 2, 0x50);
+
+    RenderTargetManager* const targets = (RenderTargetManager*)GraphicsSystem_0067dda0();
+    mShadowMapRectIDs[0] = targets->CreateRect(mapSize, mapSize, 0x15, 0, 0xd24f7, 0);
+    targets->SetName(mShadowMapRectIDs[0], "ShadowMap");
+    (cAtomicRefPtr&)mShadowMaps[0] = (cAtomicRefObject*)targets->GetRaster(mShadowMapRectIDs[0]);
+
+    const bool convolution = ((const ShadowPropertyList*)g_AppProperties)->GetDescription(0x5879277);
+    int format = 0x15;
+    if (mUnk15)
+        format = 0x72;
+
+    for (int i = 0; i < numShadowMaps; ++i) {
+        int numMaps = 2;
+        if (i == numShadowMaps - 1)
+            numMaps = 1;
+        for (int j = 0; j < numMaps; ++j) {
+            const RectID rect = targets->CreateRect(basisMapSize, basisMapSize, format, 0, kShadowBasisMapIDs[i][j], 0);
+            if (rect.a != -1) {
+                targets->SetName(rect, "WorldShadowBasisMap");
+                (SharedRasterRef&)mShadowBasisMaps[i][j] = targets->GetRaster(rect);
+                mShadowBasisMapRectIDs[i][j] = rect;
+            }
+        }
+        if (convolution) {
+            for (int j = 2; j < 4; ++j) {
+                const RectID rect = targets->CreateRect(basisMapSize, basisMapSize, format, 0, kShadowBasisMapIDs[i][j], 0);
+                if (rect.a != -1) {
+                    targets->SetName(rect, "WorldShadowBasisMapBlur");
+                    (SharedRasterRef&)mShadowBasisMaps[i][j] = targets->GetRaster(rect);
+                    mShadowBasisMapRectIDs[i][j] = rect;
+                }
+            }
+        }
+    }
+
+    (RenderShadowRef&)mRenderShadow = new ("Graphics", 0, 0, 0, 0) RenderConvolutionShadow(this, mapSize, convolution, numShadowMaps);
 }
 
 static __forceinline int GetPropertyListVersion(cPropertyList* props)

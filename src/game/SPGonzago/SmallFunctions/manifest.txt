@@ -517,3 +517,4 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener18@forwarding@@QAEHH@Z  00f258e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener20@forwarding@@QAEHH@Z  00f258f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?forward@SpaceTool4c@forwarding@@QAEHH@Z  01052f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?IsStealthed@cCombatantData_s0b40@@QAE_NXZ  00bfc480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -91,7 +91,11 @@ struct InsResult {
     InsResult(CollNode* n, CollNode** b, bool inserted) : node(n), bucket(b), ok(inserted) {}
 };
 
-struct CollIter;
+struct CollList;
+struct CollIter {
+    CollList* mpNode;
+    CollIter(CollList* p) : mpNode(p) {}
+};
 struct CollList {
     CollList* next;
     CollList* prev;
@@ -100,6 +104,38 @@ struct CollList {
     void Destroy() throw();                                       // 0x620230
     void MergeSort(CollList* other, Atom key);                    // 0xa58a70
     void Sort(Atom key);                                          // 0xa58fa0
+    __forceinline CollIter begin() { return CollIter(next); }
+    __forceinline CollIter end() { return CollIter(this); }
+    // eastl::intrusive_list's splice of a range and of a whole list, inlined
+    __forceinline void Splice(CollIter position, CollIter first, CollIter last)
+    {
+        if (first.mpNode != last.mpNode) {
+            CollList* const pFirst = first.mpNode;
+            CollList* const pLast = last.mpNode->prev;
+            pLast->next->prev = pFirst->prev;
+            pFirst->prev->next = pLast->next;
+            CollList* const pNext = position.mpNode;
+            CollList* const pPrev = pNext->prev;
+            pPrev->next = pFirst;
+            pFirst->prev = pPrev;
+            pLast->next = pNext;
+            pNext->prev = pLast;
+        }
+    }
+    __forceinline void Splice(CollIter position, CollList& other)
+    {
+        if (other.next != &other) {
+            CollList* const pNext = position.mpNode;
+            CollList* const pPrev = pNext->prev;
+            CollList* const pFirst = other.next;
+            CollList* const pLast = other.prev;
+            pPrev->next = pFirst;
+            pFirst->prev = pPrev;
+            pLast->next = pNext;
+            pNext->prev = pLast;
+            other.prev = other.next = &other;
+        }
+    }
 };
 
 struct CollListOwned : CollList {
@@ -344,10 +380,6 @@ t_outlet* outlet_new(t_object* owner, t_symbol s);                              
 extern "C" bool      pd_bind(void* x, t_symbol s) throw(...);  // 0xa67620
 extern "C" void      sys_vgui_00a671b0(void* x, t_symbol s) throw(...);  // 0xa671b0
 void      atom_string(const t_atom* a, char* buf, int bufsize);                 // 0xa469b0
-struct CollIter {
-    CollList* mpNode;
-    CollIter(CollList* p) : mpNode(p) {}
-};
 struct CollObject;
 CollObject* CollWriteNew(unsigned a, unsigned b);                               // 0xa57700
 CollObject* CollReadNew(unsigned a, unsigned b);                                // 0xa576c0
@@ -852,44 +884,43 @@ NOINLINE bool FUN_00a58ec0()
 }
 }}}  // namespace EA::Audio::Eapd
 
-// @ 0x00a58fa0
 namespace EA { namespace Audio { namespace Eapd {
+// The two halves of a list while it is sorted: an eastl::intrusive_list that clears its nodes at the end.
+struct SortList : CollList {
+    __forceinline SortList() { next = prev = this; }
+    __forceinline ~SortList()
+    {
+        CollList* p = next;
+        while (p != this) {
+            CollList* const pNext = p->next;
+            p->prev = 0;
+            p->next = 0;
+            p = pNext;
+        }
+        prev = 0;
+        next = 0;
+    }
+};
+
+// @ 0x00a58fa0
 NOINLINE void CollList::Sort(Atom key)
 {
-    CollList* head = this;
-    if (head->next == head || head->next == head->prev)
-        return;
-    CollList a, b;
-    a.next = a.prev = &a;
-    b.next = b.prev = &b;
-    CollList* i = head->next;
-    CollList* j = head;
-    while (i != j) {
-        j = j->prev;
-        if (i == j)
-            break;
-        CollList* n = i->next;
-        CollList* p = j->prev;
-        p->next = n;
-        n->prev = p;
-        i->next = &b;
-        b.prev = i;
-        j->next = &a;
-        a.prev = j;
-        i = n;
+    if (next != this && next != prev) {
+        SortList left, right;
+        CollIter mid = begin(), tail = end();
+        while (mid.mpNode != tail.mpNode) {
+            mid.mpNode = mid.mpNode->next;
+            if (mid.mpNode == tail.mpNode)
+                break;
+            tail.mpNode = tail.mpNode->prev;
+        }
+        left.Splice(left.begin(), begin(), mid);
+        right.Splice(right.begin(), *this);
+        left.Sort(key);
+        right.Sort(key);
+        Splice(begin(), left);
+        MergeSort(&right, key);
     }
-    CollList* rest = head->next;
-    if (rest != head) {
-        CollList* p = a.prev;
-        p->next = rest;
-        rest->prev = p;
-        head->prev->next = &a;
-        a.prev = head->prev;
-        head->next = head;
-        head->prev = head;
-    }
-    Sort(key);
-    Sort(key);
 }
 }}}  // namespace EA::Audio::Eapd
 
