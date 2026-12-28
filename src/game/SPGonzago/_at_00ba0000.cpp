@@ -8919,33 +8919,61 @@ __forceinline void Planet_MakeBodyID(unsigned id, void** out) { ba5650::FUN_00ba
 __forceinline void FUN_00ba91b0(void* owner, void* state) { ::FUN_00ba91b0(owner, state); }  // 0x00ba91b0
 extern "C" void __cdecl FUN_00c714f0(void* item, void* state);      // 0x00c714f0
 extern "C" void __cdecl FUN_00c71750(void* item, void* state);      // 0x00c71750
-struct BodyTool_e9b0 { char pad0[0xac]; char count; char pad1[0x9f]; int field70; void MakeMoons(PlanetState_baf130* st); };
-// @ 0x00bae9b0
-void BodyTool_e9b0::MakeMoons(PlanetState_baf130* st)
+struct PlanetName_e9b0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    ~PlanetName_e9b0() { if (((char*)mpCapacity - (char*)mpBegin & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+    PlanetName_e9b0& operator=(const PlanetName_e9b0& s) { if (&s != this) ((eastl::basic_string<wchar_t>*)this)->assign(s.mpBegin, s.mpEnd); return *this; }
+};
+struct PlanetNames_e9b0 { PlanetName_e9b0 GetName(unsigned id); };                    // 0x005ecf80
+struct PlanetRecord_e9b0 {
+    virtual void AddRef(); virtual void Release();
+    char pad04[0x18 - 4];
+    PlanetName_e9b0 mName;                      // +0x18
+    int mType, mFlags;                          // +0x28, +0x2c
+    char mOrbit[0x194 - 0x30];                  // +0x30
+    int m194;                                   // +0x194
+};
+struct StarRecord_e9b0 { char pad00[0x70]; unsigned mID; char pad74[0xac - 0x74]; unsigned char mnPlanets; };
+struct PlanetRef_e9b0 {
+    PlanetRecord_e9b0* mpObject;
+    PlanetRef_e9b0() : mpObject(0) {}
+    ~PlanetRef_e9b0() { if (mpObject) mpObject->Release(); }
+    PlanetRecord_e9b0** AsOutParam() { if (mpObject) { PlanetRecord_e9b0* const p = mpObject; mpObject = 0; p->Release(); } return &mpObject; }
+    PlanetRecord_e9b0* operator->() const { return mpObject; }
+    operator PlanetRecord_e9b0*() const { return mpObject; }
+};
+inline const float& MaxOf_e9b0(const float& a, const float& b) { return a < b ? b : a; }
+struct StarTool_e9b0 {
+    void CreatePlanet(StarRecord_e9b0* star, PlanetNames_e9b0* names, PlanetRef_e9b0& planet, float nearest, float farthest);
+    void CreatePlanets(StarRecord_e9b0* star);  // 0x00bae9b0
+};
+// Gives a star that has no planets yet three of them, one in each of its zones.
+__forceinline void StarTool_e9b0::CreatePlanet(StarRecord_e9b0* star, PlanetNames_e9b0* names, PlanetRef_e9b0& planet, float nearest, float farthest)
 {
-    if (st->byte98) return;
-    void* g = NameGenerator();
-    void* h = GameData_AddRef(g);
-    float a = (float)GameData_Float(h, 0);
-    float b = (float)GameData_Float(h, 1);
-    float c = (float)GameData_Float(h, 2);
-    for (int i = 0; i < 3; ++i) {
-        void* body = 0;
-        Planet_MakeBodyID((unsigned)(unsigned char)st->byte98 * 0x1000000 + field70, &body);
-        if (body) {
-            ((IRefCount_s00bae6f0*)body)->v1();
-            *(int*)((char*)body + 0x2c) = 0;
-            *(int*)((char*)body + 0x28) = 2;
-            *(int*)((char*)body + 0x194) = 1;
-            float px = st->pos[0], py = st->pos[1], pz = st->pos[2];
-            if (i == 0) FUN_00ba91b0(this, st);
-            else if (i == 1) FUN_00c714f0(body, st);
-            else FUN_00c71750(body, st);
-            (void)px; (void)py; (void)pz; (void)a; (void)b; (void)c;
-            st->byte98++;
-            ((IRefCount_s00bae6f0*)body)->v1();
-        }
-    }
+    ba5650::FUN_00ba61b0(star->mID + (star->mnPlanets << 24), (int*)planet.AsOutParam());
+    planet->mName = names->GetName(0x7e1310a);
+    planet->mFlags = 0;
+    planet->mType = 2;
+    planet->m194 = 1;
+    ((cStarManager_s00ba_8830*)this)->BuildPlanet(star, planet->mOrbit, nearest, farthest, 0);
+    (((cStarManager*)this)->*(void (cStarManager::*)(void*, void*, int, int, const void*))&cStarManager::UpdateVisibility)(planet, star, 0, 0, 0);
+    ++star->mnPlanets;
+}
+// @ 0x00bae9b0
+void StarTool_e9b0::CreatePlanets(StarRecord_e9b0* star)
+{
+    if (star->mnPlanets)
+        return;
+    PlanetNames_e9b0* const names = (PlanetNames_e9b0*)NameGenerator();
+    PlanetRef_e9b0 planet;
+    const int type = ((C_00801920*)star)->Get();
+    const float inner = FUN_00c84c60(type, 0);
+    const float middle = FUN_00c84c60(type, 1);
+    const float outer = FUN_00c84c60(type, 2);
+    const float farthest = MaxOf_e9b0(400.0f, outer + 100.0f);
+    CreatePlanet(star, names, planet, inner, middle - 1.0f);
+    CreatePlanet(star, names, planet, middle + 1.0f, outer - 1.0f);
+    CreatePlanet(star, names, planet, outer + 1.0f, farthest);
 }
 
 struct cToolKey_ed60 { unsigned mInstance, mType, mGroup; };
