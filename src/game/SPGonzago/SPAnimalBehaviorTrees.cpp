@@ -7525,62 +7525,53 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
     return true;
 }
 
+// The three lists 0x00aee4c0 fills: eastl vectors whose growing insert is out of line.
+struct RelationData_00aee4c0 { uint mValue[4]; };
+struct NameList_00aee4c0 {
+    cString* mpBegin; cString* mpEnd; cString* mpCap;
+    __declspec(noalias) void DoInsertValue(cString* position, const cString& value);                               // 0x00aee150
+};
+struct DataList_00aee4c0 {
+    RelationData_00aee4c0* mpBegin; RelationData_00aee4c0* mpEnd; RelationData_00aee4c0* mpCap;
+    __declspec(noalias) void DoInsertValue(RelationData_00aee4c0* position, const RelationData_00aee4c0& value);   // 0x00c19d10
+};
+namespace mig_s00426430 { class ByteVector { public: __declspec(noalias) void DoInsertValue(char* position, const char* value); }; }   // 0x00426730
+struct FlagList_00aee4c0 {
+    bool* mpBegin; bool* mpEnd; bool* mpCap;
+    __forceinline void DoInsertValue(bool* position, const bool& value) { ((mig_s00426430::ByteVector*)this)->DoInsertValue((char*)position, (const char*)&value); }
+};
+template <class List, class T> static __forceinline void PushBack_00aee4c0(List& list, const T& value)
+{
+    if (list.mpEnd < list.mpCap)
+        ::new ((void*)list.mpEnd++) T(value);
+    else
+        list.DoInsertValue(list.mpEnd, value);
+}
+static __forceinline bool AreSame_00aee4c0(const Bits_s00aed580& a, const Bits_s00aed580& b)
+{
+    for (unsigned i = 0; i < 5; ++i) {
+        if (a.mWord[i] != b.mWord[i])
+            return false;
+    }
+    return true;
+}
+
 // @ 0x00aee4c0
+// Lists every relation the flags allow: its name, its data, and whether all of its conditions are met.
 void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags, void* context)
 {
-    for (OuterEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
-        if (!FUN_00aed580(e, mask))
-            continue;
-
-        cString name;
-        FUN_00aee290(&e->mSubs, mask, 0, 0, &name, 0);
-
-        bool flag = true;
-        if (e->mMaskA[0] != 0 || e->mMaskA[1] != 0 || e->mMaskA[2] != 0 ||
-            e->mMaskA[3] != 0 || e->mMaskA[4] != 0) {
-            uint test[5];
-            test[0] = mask[0] & e->mMaskA[0];
-            test[1] = mask[1] & e->mMaskA[1];
-            test[2] = mask[2] & e->mMaskA[2];
-            test[3] = mask[3] & e->mMaskA[3];
-            test[4] = mask[4] & e->mMaskA[4];
-            for (int i = 0; i < 5; i++) {
-                if (test[i] != e->mMaskA[i]) {
-                    flag = false;
-                    break;
-                }
-            }
+    const Bits_s00aed580& set = *(const Bits_s00aed580*)mask;
+    for (OuterEntry* entry = entries->mpBegin; entry != entries->mpEnd; ++entry) {
+        if (FUN_00aed580(entry, mask)) {
+            cString name;
+            FUN_00aee290(&entry->mSubs, mask, 0, 0, &name, 0);
+            const bool allowed = (!((const Bits_s00aed580*)entry->mMaskA)->any()
+                                  || AreSame_00aee4c0(set & *(const Bits_s00aed580*)entry->mMaskA, *(const Bits_s00aed580*)entry->mMaskA))
+                && !(set & *(const Bits_s00aed580*)entry->mMaskB).any();
+            PushBack_00aee4c0(*(NameList_00aee4c0*)names, name);
+            PushBack_00aee4c0(*(DataList_00aee4c0*)datas, *(const RelationData_00aee4c0*)entry->mData);
+            PushBack_00aee4c0(*(FlagList_00aee4c0*)flags, allowed);
         }
-        if (flag) {
-            uint b[5];
-            b[0] = mask[0] & e->mMaskB[0];
-            b[1] = mask[1] & e->mMaskB[1];
-            b[2] = mask[2] & e->mMaskB[2];
-            b[3] = mask[3] & e->mMaskB[3];
-            b[4] = mask[4] & e->mMaskB[4];
-            for (int i = 0; i < 5; i++) {
-                if (b[i] != 0) {
-                    flag = false;
-                    break;
-                }
-            }
-        }
-
-        if (names->mpEnd < names->mpCap) {
-            *names->mpEnd = name;
-            names->mpEnd++;
-        }
-
-        if (datas->mpEnd + 4 <= datas->mpCap) {
-            datas->mpEnd[0] = e->mData[0];
-            datas->mpEnd[1] = e->mData[1];
-            datas->mpEnd[2] = e->mData[2];
-            datas->mpEnd[3] = e->mData[3];
-            datas->mpEnd += 4;
-        }
-
-        if (flags->mpEnd < flags->mpCap)
-            *flags->mpEnd++ = flag ? 1 : 0;
     }
 }
 
