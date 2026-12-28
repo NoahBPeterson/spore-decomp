@@ -3264,7 +3264,6 @@ struct SceneState {                                         // the checklist sin
     ObjRef2 mField_b0;                                      // +0xb0
 };
 struct Scene {
-    void FUN_00efe8d0(int, int);
     void SetSelectedWindow(void*);
     bool FUN_00efeae0(int);
     void FUN_00efebb0(void*);
@@ -3279,7 +3278,6 @@ void* __cdecl FUN_00ff3f00(void*);
 void* __cdecl FUN_00b13bb0(void*, int);
 void* __cdecl FUN_00b104c0(float);
 void* __cdecl FUN_00b148c0(int, int, int, int);
-extern "C" char  PickUpdate(Obj* obj) throw(...);                                  // 0x00efd970
 int   __cdecl FUN_00efd020();
 void  __cdecl FUN_00ebf5b0();
 bool  __cdecl FUN_00efe5d0(int);
@@ -10584,8 +10582,9 @@ bool __cdecl FUN_00efc530(int* p)
     return false;
 }
 
+// Only FUN_00efe6a0 below calls it, so cl passes the first two arguments in eax and ecx.
 // @ 0x00efc570
-bool __cdecl FUN_00efc570(void* a, void* self2, float f)
+static __declspec(noinline) bool __cdecl FUN_00efc570(void* a, void* self2, float f)
 {
     if (a != 0) {
         char* obj = (char*)a - 8;
@@ -11293,7 +11292,6 @@ void CtlQ::Update()
     ((Sys14*)(*(G2b**)&gpGlobalUI)->f14)->F4e90();
 }
 
-bool RayHitPlane(const Vector3* plane, Vector3* out);              // 0x00efd6e0, in _at_00f00000.cpp
 void ProjectHit(const Vector3* s, Vector3* hit, float* out);       // 0x00efd830, in _at_00f00000.cpp
 
 // Retail passes both arguments in registers: a file-local function. ObjPlaneVec_caller_00efd8e0 only makes
@@ -11320,50 +11318,6 @@ static Vector3* ObjPlaneVec(Obj* obj, Vector3* result)
 Vector3* ObjPlaneVec_caller_00efd8e0(Obj* obj, Vector3* result)
 {
     return ObjPlaneVec(obj, result);
-}
-
-// @ 0x00efd970
-extern "C" char PickUpdate(Obj* obj) throw(...)
-{
-  Vector3 origin, dir;
-  ((SP::cViewer*)((AppObj*)::SP::App())->GetViewer())->GetWorldLineFromCursor((cSPVector3*)&origin, (cSPVector3*)&dir);
-  ThingA* t = (ThingA*)FUN_00b18e00((VObj*)obj);
-  Vector3 q1 = *t->GetPos();
-  Vector4 q2 = *t->GetRot();
-  Vector3 hit;
-  Picker* pk = (Picker*)FUN_00b3d240();
-  bool ok = ((bool (__thiscall*)(void*, Thing*, Vec3*, Vec3*, Vec3*))PickSegment)(pk, (Thing*)t, (Vec3*)&origin, (Vec3*)&dir, (Vec3*)&hit);
-  if (!ok) {
-    if (!RayHitPlane(&q1, &hit))
-      return ok;
-  }
-  float* rc = (float*)GetEnt((XGet*)obj);
-  Vector3 sret, delta, n;
-  if (rc) {
-    float px = AT(float, rc, 0x10), py = AT(float, rc, 0x14), pz = AT(float, rc, 0x18), pw = AT(float, rc, 0x1c);
-    float inv = 1.0f / (((pw * pw + pz * pz) + py * py) + px * px);
-    n.x = -(px * inv);
-    n.y = -(py * inv);
-    n.z = -(pz * inv);
-    delta.x = AT(float, rc, 4) - hit.x;
-    delta.y = AT(float, rc, 8) - hit.y;
-    delta.z = AT(float, rc, 0xc) - hit.z;
-    sret.x = q2.x; sret.y = q2.y; sret.z = q2.z;
-  } else {
-    float inv = 1.0f / ((((q2.z * q2.z + q2.w * q2.w) + q2.y * q2.y) + q2.x * q2.x));
-    n.x = -(q2.x * inv);
-    n.y = -(q2.y * inv);
-    n.z = -(q2.z * inv);
-    delta.x = q1.x - hit.x;
-    delta.y = q1.y - hit.y;
-    delta.z = q1.z - hit.z;
-    sret = q1;
-  }
-  Vector3* r = ((Vector3* (__cdecl *)(Vector3* sret, const Vector3* a, const Vector3* b))&Vector3_Rotate)(&sret, &delta, &n);
-  (*(UICtx**)&g_016c7b88)->v6c.x = r->x;
-  (*(UICtx**)&g_016c7b88)->v6c.y = r->y;
-  (*(UICtx**)&g_016c7b88)->v6c.z = r->z;
-  return ok;
 }
 
 // @ 0x00efde90
@@ -11905,55 +11859,77 @@ bool __cdecl FUN_00efe630(int id, void* p)
     return false;
 }
 
-// @ 0x00efe6a0
-int __cdecl FUN_00efe6a0(int param)
+struct Vec3i;
+Vec3i __cdecl f_00eec3d0(int* marker);                    // 0x00eec3d0 (fills a resource key)
+
+// What the rating reads of a marker, and of the object that stands on it.
+struct RatedMarker {
+    int        mClassIndex;                               // +0x00
+    cSPVector3 mPosition;                                 // +0x04
+};
+struct RatedObjectFlags {
+    uint8_t mHead[0x50];
+    uint8_t mbIsSelected : 1;                             // +0x50
+    uint8_t mbIsRolledOver : 1;
+    uint8_t mbIsInvalid : 1;
+    uint8_t mbPickable : 1;
+    uint8_t mbIsTangible : 1;
+    uint8_t mTail[0x27];
+    bool    mbHiddenInPreview;                            // +0x78 (name guessed from its use here)
+};
+static inline bool HasModelFlag(const SP::cMWModel* model, unsigned flag)
 {
-    int* o = (int*)f_00eeca30((int)((void*)param));
-    float scale = 1.0f;
-    if ((*(uint8_t*)((char*)o + 0x50) & 0x10) == 0)
-        scale = ((float (__thiscall*)(void*))(*(void***)o)[28])(o);
+    return (*reinterpret_cast<const uint32_t*>(model->mFlags) >> flag) & 1;
+}
+static inline float DotOfVectors(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline cSPVector3 VectorBetween(const cSPVector3& from, const cSPVector3& to)
+{
+    cSPVector3 offset;
+    offset.x = to.x - from.x;
+    offset.y = to.y - from.y;
+    offset.z = to.z - from.z;
+    return offset;
+}
 
-    if (g_16c7b8c != 0 && *(uint8_t*)((char*)o + 0x78) != 0)
+// How a scenario marker is shown from the current camera: 0 not at all, 1 normally, 2 outside the view, behind the planet or hidden.
+// @ 0x00efe6a0
+int __cdecl FUN_00efe6a0(int marker)
+{
+    SP::cSpatialObject* const object = static_cast<SP::cSpatialObject*>(f_00eeca30(marker));
+    const RatedObjectFlags* const flags = reinterpret_cast<const RatedObjectFlags*>(object);
+    float radius = 1.0f;
+    if (!flags->mbIsTangible)
+        radius = object->GetRadius();
+    if (g_16c7b8c != 0 && flags->mbHiddenInPreview)
         return 2;
 
-    void* app = SP::App();
-    SP::cViewer* viewer = (SP::cViewer*)((FN0_i)((*(void***)app)[22]))(app);
-    cSPVector3 vecA;
-    cSPVector3 vecB;
-    viewer->GetCameraLocationInfo((cSPVector3*)&vecA, (cSPVector3*)&vecB, 0, 0);
-
-    float* pos = (float*)((FN0_i)((*(void***)o)[11]))(o);
-    float dot = (vecB.z * (pos[2] - vecA.z) + vecB.y * (pos[1] - vecA.y))
-              + vecB.x * (pos[0] - vecA.x);
-    float* pos2 = (float*)((FN0_i)((*(void***)o)[11]))(o);
-    if (((VertexCtx*)&g_16c7c28)->TestClip2(pos2, scale) == 0x40)
+    SP::cViewer* const viewer = reinterpret_cast<AppObj*>(SP::App())->GetViewer();
+    cSPVector3 facing, eye;
+    viewer->GetCameraLocationInfo(&eye, &facing, 0, 0);
+    const float depth = DotOfVectors(facing, VectorBetween(eye, object->GetPosition()));
+    if (reinterpret_cast<VertexCtx*>(g_16c7c28)->TestClip2(&object->GetPosition().x, radius) == 0x40)
         return 2;
 
-    void* e = (void*)((FN0_i)((*(void***)o)[43]))(o);
-    int result;
-    if (e == 0 || ((*(uint32_t*)((char*)e + 4) >> 14) & 1) == 0
-        || ((*(uint32_t*)((char*)e + 4) >> 18) & 1) != 0) {
-        result = 1;
+    SP::cMWModel* const model = object->GetModel();
+    int rating;
+    if (model != 0 && HasModelFlag(model, 14) && !HasModelFlag(model, 18)) {
+        rating = FUN_00efc5f0(reinterpret_cast<void*>(marker), depth);
+        if (rating == 0 && !FUN_00efc570(model, object, depth))
+            rating = 1;
     } else {
-        result = FUN_00efc5f0((void *)param, dot);
-        if (result == 0) {
-            if (FUN_00efc570(e, o, dot) == 0)
-                result = 1;
-        }
+        rating = 1;
     }
 
-    char local[12];
-    FUN_00eec3d0(local, (void*)param);
-    int id = (int)ResourceKeyToIcon((int *)local);
-    if (result == 1) {
-        if (g_16c7b8d == 0 && !FUN_00efe630(id, o))
-            return 0;
-        float* pf = (float*)param;
-        float dot2 = (pf[2] * vecB.y + pf[3] * vecB.z) + pf[1] * vecB.x;
-        if (-dot2 < 0.0f)
-            result = 2;
+    int modelKey[3];                                      // instance, type, group
+    ((void (__cdecl*)(int*, int))f_00eec3d0)(modelKey, marker);
+    const int icon = ResourceKeyToIcon(modelKey);
+    if (rating == 1) {
+        if (g_16c7b8d == 0 && !FUN_00efe630(icon, object))
+            rating = 0;
+        else if (-DotOfVectors(facing, reinterpret_cast<const RatedMarker*>(marker)->mPosition) < 0.0f)
+            rating = 2;
     }
-    return result;
+    return rating;
 }
 
 struct SurfaceKey_s00ef_e870 {
@@ -11980,21 +11956,6 @@ int __cdecl FUN_00efe870(int* key)
             return id;
     }
     return -1;
-}
-
-// @ 0x00efe8d0
-void Scene::FUN_00efe8d0(int a, int b)
-{
-    typedef void (__thiscall *FB)(void*, bool);
-    bool first = (b == 1);
-    ((FB)((*(void***)this)[6]))(this, first);
-    if (b != 2)
-        ((FN1_i)((*(void***)this)[8]))(this, b ? a : 0);
-    if (first) {
-        Obj* p = (*(SceneState**)&g_016c7b88)->mTarget.mpObj;
-        if (p != 0)
-            PickUpdate(p);
-    }
 }
 
 // @ 0x00efe930

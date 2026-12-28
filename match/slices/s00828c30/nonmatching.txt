@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 00829690  9  GetRectLocal: complete; ecx load order
-008297b0  540  Tick: complete; scheduling differs

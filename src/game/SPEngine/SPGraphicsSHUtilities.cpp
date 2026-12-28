@@ -243,86 +243,112 @@ static inline void shAcc2(__m128 c, float* dst, float k, __m128 p, __m128 q)
 }
 // ---- items of slice s00794610 end
 
+// Normalisation constants of the real spherical harmonics, bands 0..4: kNorm_lm, with kNorm_l_m for the negative m.
+// File-local copies of the kSH_Y_* values above: retail initialises them at run time, and the match needs statics.
+static const float kNormPi = kPi;                             // 0x0163411c
+static const float kNorm_00 = sqrt(1.0f / (kNormPi * 4.0f));  // 0x01634100
+static const float kNorm_2_2 = sqrt(15.0f / (kNormPi * 4.0f));// 0x016340a4
+static const float kNorm_2_1 = sqrt(15.0f / (kNormPi * 4.0f));// 0x01634088
+static const float kNorm_20 = sqrt(5.0f / (kNormPi * 16.0f)); // 0x01634058
+static const float kNorm_21 = sqrt(15.0f / (kNormPi * 4.0f)); // 0x01634138
+static const float kNorm_22 = sqrt(15.0f / (kNormPi * 16.0f));// 0x0163406c
+static const float kNorm_3_3 = sqrt(35.0f / (kNormPi * 32.0f));// 0x01634050
+static const float kNorm_3_2 = sqrt(105.0f / (kNormPi * 4.0f));// 0x016340c4
+static const float kNorm_3_1 = sqrt(21.0f / (kNormPi * 32.0f));// 0x016340f4
+static const float kNorm_30 = sqrt(7.0f / (kNormPi * 16.0f)); // 0x01634118
+static const float kNorm_31 = sqrt(21.0f / (kNormPi * 32.0f));// 0x01634060
+static const float kNorm_32 = sqrt(105.0f / (kNormPi * 16.0f));// 0x0163416c
+static const float kNorm_33 = sqrt(35.0f / (kNormPi * 32.0f));// 0x016340f0
+static const float kNorm_4_4 = sqrt(315.0f / (kNormPi * 16.0f));// 0x0163408c
+static const float kNorm_4_3 = sqrt(315.0f / (kNormPi * 32.0f));// 0x01634128
+static const float kNorm_4_2 = sqrt(45.0f / (kNormPi * 16.0f));// 0x016341e4
+static const float kNorm_4_1 = sqrt(45.0f / (kNormPi * 32.0f));// 0x01634070
+static const float kNorm_40 = sqrt(9.0f / (kNormPi * 256.0f));// 0x0163400c
+static const float kNorm_41 = sqrt(45.0f / (kNormPi * 32.0f));// 0x016340b8
+static const float kNorm_42 = sqrt(45.0f / (kNormPi * 64.0f));// 0x016341f0
+static const float kNorm_43 = sqrt(315.0f / (kNormPi * 32.0f));// 0x0163412c
+static const float kNorm_44 = sqrt(315.0f / (kNormPi * 256.0f));// 0x01634110
+static const float kNorm_1 = sqrt(3.0f / (kNormPi * 4.0f));   // 0x0163414c  (shared by the three terms of band 1)
+
+static __forceinline rw::math::vpu::Vector4 Splat(float k) { rw::math::vpu::Vector4 s; s.mV = _mm_set_ps1(k); return s; }
+static __forceinline void ScaleCoeff(rw::math::vpu::Vector4& c, float k) { c = Splat(k) * c; }
+
 // @ 0x00783590
-extern "C" void ApplyNormalizationConstants(int order, float* v) throw(...)
+extern "C" void ApplyNormalizationConstants(int order, rw::math::vpu::Vector4* sh) throw(...)
 {
-#define MUL4(c, o) do { float a=v[(o)+1], b=v[(o)+2], d=v[(o)+3]; v[(o)]=(c)*v[(o)]; v[(o)+1]=(c)*a; v[(o)+2]=(c)*b; v[(o)+3]=(c)*d; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        MUL4(kSH_Y_1, 4);
-        float y1 = kSH_Y_1;
-        v[8] = y1 * v[8]; v[9] = y1 * v[9]; v[0xa] = y1 * v[0xa]; v[0xb] = y1 * v[0xb];
-        v[0xc] = y1 * v[0xc]; v[0xd] = y1 * v[0xd]; v[0xe] = y1 * v[0xe]; v[0xf] = y1 * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    ScaleCoeff(*sh, kNorm_00); ++sh;
+    if (order < 2)
+        return;
+    const float k1 = kNorm_1;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    if (order < 3)
+        return;
+    ScaleCoeff(*sh, kNorm_2_2); ++sh;
+    ScaleCoeff(*sh, kNorm_2_1); ++sh;
+    ScaleCoeff(*sh, kNorm_20); ++sh;
+    ScaleCoeff(*sh, kNorm_21); ++sh;
+    ScaleCoeff(*sh, kNorm_22); ++sh;
+    if (order < 4)
+        return;
+    ScaleCoeff(*sh, kNorm_3_3); ++sh;
+    ScaleCoeff(*sh, kNorm_3_2); ++sh;
+    ScaleCoeff(*sh, kNorm_3_1); ++sh;
+    ScaleCoeff(*sh, kNorm_30); ++sh;
+    ScaleCoeff(*sh, kNorm_31); ++sh;
+    ScaleCoeff(*sh, kNorm_32); ++sh;
+    ScaleCoeff(*sh, kNorm_33); ++sh;
+    if (order < 5)
+        return;
+    ScaleCoeff(*sh, kNorm_4_4); ++sh;
+    ScaleCoeff(*sh, kNorm_4_3); ++sh;
+    ScaleCoeff(*sh, kNorm_4_2); ++sh;
+    ScaleCoeff(*sh, kNorm_4_1); ++sh;
+    ScaleCoeff(*sh, kNorm_40); ++sh;
+    ScaleCoeff(*sh, kNorm_41); ++sh;
+    ScaleCoeff(*sh, kNorm_42); ++sh;
+    ScaleCoeff(sh[0], kNorm_43);
+    ScaleCoeff(sh[1], kNorm_44);
 }
 
 // @ 0x00783830
-extern "C" void RemoveNormalizationConstants(int order, float* v) throw(...)
+extern "C" void RemoveNormalizationConstants(int order, rw::math::vpu::Vector4* sh) throw(...)
 {
-#define MUL4(c, o) do { float a=1.0f/(c); v[(o)]=a*v[(o)]; v[(o)+1]=a*v[(o)+1]; v[(o)+2]=a*v[(o)+2]; v[(o)+3]=a*v[(o)+3]; } while(0)
-    MUL4(kSH_Y_00, 0);
-    if (1 < order) {
-        float a = 1.0f / kSH_Y_1;
-        v[4] = a * v[4]; v[5] = a * v[5]; v[6] = a * v[6]; v[7] = a * v[7];
-        v[8] = a * v[8]; v[9] = a * v[9]; v[0xa] = a * v[0xa]; v[0xb] = a * v[0xb];
-        v[0xc] = a * v[0xc]; v[0xd] = a * v[0xd]; v[0xe] = a * v[0xe]; v[0xf] = a * v[0xf];
-        if (2 < order) {
-            MUL4(kSH_Y_2_2, 0x10);
-            MUL4(kSH_Y_2_1, 0x14);
-            MUL4(kSH_Y_20, 0x18);
-            MUL4(kSH_Y_21, 0x1c);
-            MUL4(kSH_Y_22, 0x20);
-            if (3 < order) {
-                MUL4(kSH_Y_3_3, 0x24);
-                MUL4(kSH_Y_3_2, 0x28);
-                MUL4(kSH_Y_3_1, 0x2c);
-                MUL4(kSH_Y_30, 0x30);
-                MUL4(kSH_Y_31, 0x34);
-                MUL4(kSH_Y_32, 0x38);
-                MUL4(kSH_Y_33, 0x3c);
-                if (4 < order) {
-                    MUL4(kSH_Y_4_4, 0x40);
-                    MUL4(kSH_Y_4_3, 0x44);
-                    MUL4(kSH_Y_4_2, 0x48);
-                    MUL4(kSH_Y_4_1, 0x4c);
-                    MUL4(kSH_Y_40, 0x50);
-                    MUL4(kSH_Y_41, 0x54);
-                    MUL4(kSH_Y_42, 0x58);
-                    MUL4(kSH_Y_43, 0x5c);
-                    MUL4(kSH_Y_44, 0x60);
-                }
-            }
-        }
-    }
-#undef MUL4
+    ScaleCoeff(*sh, 1.0f / kNorm_00); ++sh;
+    if (order < 2)
+        return;
+    const float k1 = 1.0f / kNorm_1;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    ScaleCoeff(*sh, k1); ++sh;
+    if (order < 3)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_2_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_2_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_20); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_21); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_22); ++sh;
+    if (order < 4)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_3); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_3_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_30); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_31); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_32); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_33); ++sh;
+    if (order < 5)
+        return;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_4); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_3); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_2); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_4_1); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_40); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_41); ++sh;
+    ScaleCoeff(*sh, 1.0f / kNorm_42); ++sh;
+    ScaleCoeff(sh[0], 1.0f / kNorm_43);
+    ScaleCoeff(sh[1], 1.0f / kNorm_44);
 }
 
 // Light reflected by a surface that is diffuse and lit: every band is scaled by "diff" plus "lit" times the band's share of a
