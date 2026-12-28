@@ -2026,7 +2026,7 @@ void SP::cTriToRegionMap::AddRegion(int triBegin, int triEnd, int regionId)
 }
 
 // @ 0x0072b630
-void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
+void BuildMeshRenderware(void* pMesh, void* pTextures, void* pMeshes, void* pMaterials, void* pTexturesOut, void* pVertexBuffers, void* pVertexDescs, void* pIndexBuffers, void* pSemanticIndex)
 {
     SourceMesh* mesh = (SourceMesh*)pMesh;
     const SourceMesh* cmesh = (const SourceMesh*)pMesh;
@@ -2074,16 +2074,8 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             }
             if (rwDecl == (uint32_t)-1)
                 continue;
-            if ((uintptr_t)&e & 0x100) {
-                if (declType == (uint32_t)-1)
-                    continue;
-            } else if ((uintptr_t)&e & 0x200) {
-                if (declType == (uint32_t)-1)
-                    continue;
-            } else {
-                if (declType == (uint32_t)-1)
-                    continue;
-            }
+            if (declType == (uint32_t)-1)
+                continue;
             if (e.mStream >= 4)
                 continue;
             rwDecls.push_back(rwDecl);
@@ -2097,10 +2089,8 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         }
 
         VertexDescription* desc = AddOutput_b630(outVertexDescs, (VertexDescription*)VectorDescr(rwDecls.size()));
-        uintptr_t px = (uintptr_t)pMesh;
-        uintptr_t pm1 = px, pm2 = px, pm3 = px, pm4 = px, pm5 = px, pm6 = px;
         desc->lockFlags |= 2;
-        int nDecls = rwDecls.size() + (int)(pm1 - px) + (int)(pm3 - px);
+        int nDecls = rwDecls.size();
         for (int k = 0; k < nDecls; ++k) {
             desc->elements[k].rwDecl = rwDecls[k];
             desc->elements[k].type = (uint8_t)declTypes[k];
@@ -2110,7 +2100,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         VertexBuffer* vb = AddOutput_b630(outVertexBuffers, CreateVertexBuffer(desc, sm.mVertexCount, 0, 0));
         VertexBufferLock lock;
         VertexBuffer* lockedVB = LockVertexBuffer_b630(vb, lock);
-        int nCopy = elementIndices.size() + (int)(pm2 - px) + (int)(pm4 - px);
+        int nCopy = elementIndices.size();
         VertexStream stream;
         stream.mpData = lock.mpData;
         stream.mStride = lock.mpBuffer->mpDesc->stride;
@@ -2142,7 +2132,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
         } while (false);
         lockedVB->Unlock();
 
-        int nPrims = mesh->mPrims.size() + (int)(pm1 - px) + (int)(pm5 - px) + (int)(pm6 - px);
+        int nPrims = mesh->mPrims.size();
         for (int p = 0; p < nPrims; ++p) {
             if (cmesh->mPrims[p].mSubMesh == i) {
             const PrimitiveGroup& prim = cmesh->mPrims[p];
@@ -2178,17 +2168,7 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             RwMesh* rwMesh = CreateMesh(1);
             rwMesh->SetVertexBuffer(0, lockedVB);
             rwMesh->SetIndexBuffer(ib);
-            uint32_t nIdx;
-            if ((uintptr_t)rwMesh & 0x100) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x200) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x400) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x800) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x1000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x2000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x4000) nIdx = ib->mNumIndices;
-            else if ((uintptr_t)rwMesh & 0x8000) nIdx = ib->mNumIndices;
-            else nIdx = ib->mNumIndices;
-            rwMesh->SetIndexCount(nIdx);
+            rwMesh->SetIndexCount(ib->mNumIndices);
             outMeshes->push_back_b630(rwMesh);
             if (outIndexBuffers) outIndexBuffers->push_back_b630(ib);
 
@@ -2199,20 +2179,15 @@ void __declspec(noinline) BuildMeshRenderware(void* pMesh, void* pTextures, void
             }
 
             if (outTextures) {
-                TexturePtrVector* outTex = outTextures;
-                do {
-                    if ((uintptr_t)outTextures & 0x100) { if (!outTex) break; }
-                    else { if (!outTex) break; }
-                    if (textures && textureIds.mpData) {
-                        uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
-                        if (t < (uint32_t)textures->size())
-                            outTex->push_back_b630(*(const TexturePtr_b630*)&(*textures)[t]);
-                        else
-                            outTex->push_back_b630(TexturePtr_b630());
-                    } else {
-                        outTex->push_back_b630(TexturePtr_b630());
-                    }
-                } while (false);
+                if (textures && textureIds.mpData) {
+                    uint32_t t = *textureIds.At<uint32_t>(prim.mMaterial);
+                    if (t < (uint32_t)textures->size())
+                        outTextures->push_back_b630(*(const TexturePtr_b630*)&(*textures)[t]);
+                    else
+                        outTextures->push_back_b630(TexturePtr_b630());
+                } else {
+                    outTextures->push_back_b630(TexturePtr_b630());
+                }
             }
             }
         }
@@ -2792,6 +2767,9 @@ void MergeMeshesIntoModels(int n, GmeBatchItem** items, uint32_t* ids, GmeModelP
         }
     }
 }
+
+// @ 0x01210ea0 __unwindfunclet$_BuildMeshRenderware$0
+// Unwind cleanup for BuildMeshRenderware at 0x0072b630.
 
 // @ 0x01210fa0 __unwindfunclet$?MergeMeshesIntoModels@@YAXHPAPAUGmeBatchItem@@PAIPAUGmeModelPtrVec@@PAX@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0072d6a0)

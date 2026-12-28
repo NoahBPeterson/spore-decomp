@@ -55,8 +55,7 @@ void __cdecl FUN_01210c40() {}
 void __cdecl FUN_01210de0() {}
 // @ 0x01210e60
 void __cdecl FUN_01210e60() {}
-// @ 0x01210ea0
-void __cdecl FUN_01210ea0() {}
+// @ 0x01210ea0 (source in src/game/SPEngine/SPGraphicsMeshRenderware.cpp)
 // @ 0x01210f00
 void __cdecl FUN_01210f00() {}
 // @ 0x01210fa0
