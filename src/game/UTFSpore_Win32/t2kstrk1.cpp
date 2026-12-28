@@ -16,7 +16,6 @@ struct GlyphClass;
 void AllocGlyphPointMemory(GlyphClass*, int);  // 0x008b0230
 struct Glyph;
 struct TPath;
-void glyph_MergePathIntoGlyph(Glyph*, TPath*, int);  // 0x008ca980
 void* tsi_ReAllocMem(int, char*, int);  // 0x008d1330
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_FixMul(int, int);  // 0x008d1590
@@ -130,8 +129,8 @@ struct StrokeState;
 void addPointA(StrokeState* st, short x, short y, short on);                      // 0x008c9b10 (cdecl)
 void addPointB(StrokeState* st, short x, short y, short on);                      // 0x008c9be0 (cdecl)
 // @ 0x008c9b70
-static __declspec(noinline) void FUN_008c9b70(StrokeState_s008c_9e00* st, int x1, int y1, int on1,
-                                              int x2, int y2, int on2)
+static __declspec(noinline) void FUN_008c9b70(StrokeState_s008c_9e00* st, short x1, short y1, short on1,
+                                              short x2, short y2, short on2)
 {
     int n = st->nA;
     st->nA = n + 6;
@@ -258,52 +257,6 @@ struct TPath {
     uint8_t pad14[4];
     short* ptsR;            // +0x18
 };
-static __declspec(noinline) void FUN_008c9b70_s008c_9e00__g7(StrokeState_s008c_9e00__g7* st, int x1, int y1, int on1,
-                                                int x2, int y2, int on2)   // @ 0x008c9b70
-{
-    int n = st->nA;
-    st->nA = n + 6;
-    if (st->nA > st->capA) {
-        st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
-    }
-    short* p = st->ptsA + n;
-    p[0] = (short)x1;
-    p[1] = (short)y1;
-    p[2] = (short)on1;
-    p[3] = (short)x2;
-    p[4] = (short)y2;
-    p[5] = (short)on2;
-}
-static __declspec(noinline) int FUN_008c9c40_s008c_9e00__g7(int dy, int dx)                // @ 0x008c9c40
-{
-    if (dx == 0) {
-        if (dy < 0)
-            dy = -dy;
-        return dy;
-    }
-    if (dy == 0) {
-        if (dx < 0)
-            dx = -dx;
-        return dx;
-    }
-    if (dy < 0)
-        dy = -dy;
-    if (dx < 0)
-        dx = -dx;
-    int est;
-    if (dy > dx)
-        est = (dx >> 1) + dy;
-    else
-        est = (dy >> 1) + dx;
-    int sq = dy * dy + dx * dx;
-    est = (sq / est + est + 1) >> 1;
-    return (sq / est + est + 1) >> 1;
-}
-static void AddTwoPointsA(StrokeState_s008c_9e00__g7* st, int x1, int y1, int on1, int x2, int y2, int on2)
-{
-    FUN_008c9b70_s008c_9e00__g7(st, x1, y1, on1, x2, y2, on2);
-}
 static int OverAbs(int v)
 {
     return v < 0 ? -v : v;
@@ -441,7 +394,6 @@ extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
 extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
                      int outer, int index, int x2, int y2, int w);
-extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...);
 extern "C" void Delete_InputStream(InputStream* in, int* errCode);            // 0x008cc5d0
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
@@ -673,49 +625,49 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
 }
 
 // @ 0x008ca5b0
-extern "C" void EndCap(StrokeState_s008c_9e00__g7* st, int xdir, int ydir, int joinType, int cx, int cy, int w) throw(...)
+static __declspec(noinline) void EndCap(StrokeState_s008c_9e00* st, int xdir, int ydir, int joinType, int cx, int cy, int w)
 {
-    int len = FUN_008c9c40_s008c_9e00__g7(2 * ydir, 2 * xdir);
-    int s = (len == 0) ? 0x10000 : util_FixDiv(2 * w, len);
-    int a = util_FixMul(ydir, s);
-    int b = util_FixMul(xdir, s);
-    int dd = FUN_008c9c40_s008c_9e00__g7(8 * b, 8 * a);
-    if (0 < dd) {
+    int s;
+    int d = FUN_008c9c40(2 * xdir, 2 * ydir);
+    if (d != 0)
+        s = util_FixDiv(w * 2, d);
+    else
+        s = 0x10000;
+    int a = util_FixMul(xdir, s);
+    int b = util_FixMul(ydir, s);
+    int dd = FUN_008c9c40(8 * a, 8 * b);
+    if (dd > 0) {
         int w8 = w * 8;
-        a = ScaleTo(w8, a, dd);
-        b = ScaleTo(w8, b, dd);
+        int half = dd >> 1;
+        if (a >= 0)
+            a = (w8 * a + half) / dd;
+        else
+            a = -((half - w8 * a) / dd);
+        if (b >= 0)
+            b = (w8 * b + half) / dd;
+        else
+            b = -((half - w8 * b) / dd);
     }
-    int py = b + cy;                 // iVar4 = iVar3 + param_5
-    int px = cx + a;                 // iVar6 = param_4 + iVar1
-    int ny = -b;                     // iVar7 = -iVar3
-    int u, v;
+    int px = cx + a;
+    int py = cy + b;
+    int nx = -b;
+    int ny = a;
     if (joinType == 3) {
-        v = py - a;
-        u = px + b;
-        AddTwoPointsA(st, px + ny, a + py, 1, u, v, 1);
-        return;
+        FUN_008c9b70(st, px + nx, py + ny, 1, px - nx, py - ny, 1);
+    } else if (joinType == 0) {
+        FUN_008c9b70(st, cx + nx, cy + ny, 1, cx - nx, cy - ny, 1);
+    } else if (joinType == 1) {
+        px = cx + ((a + 1) >> 1);
+        py = cy + ((b + 1) >> 1);
+        FUN_008c9b70(st, px + nx, py + ny, 1, px - nx, py - ny, 1);
+    } else if (joinType == 4) {
+        px = cx + ((a + 2) >> 2);
+        py = cy + ((b + 2) >> 2);
+        FUN_008c9b70(st, px + nx, py + ny, 1, px - nx, py - ny, 1);
+    } else if (joinType == 2) {
+        FUN_008c9b70(st, cx + nx, cy + ny, 1, px + nx, py + ny, 0);
+        FUN_008c9b70(st, px - nx, py - ny, 0, cx - nx, cy - ny, 1);
     }
-    if (joinType == 0) {
-        AddTwoPointsA(st, cx + ny, a + cy, 1, cx + b, cy - a, 1);
-        return;
-    }
-    if (joinType == 1) {
-        px = (a + 1) >> 1;
-        py = (b + 1) >> 1;
-    } else if (joinType != 4) {
-        if (joinType == 2) {
-            AddTwoPointsA(st, cx + ny, a + cy, 1, px + ny, py + a, 0);
-            AddTwoPointsA(st, px + b, py - a, 0, cx + b, cy - a, 1);
-        }
-        return;
-    } else {
-        px = (a + 2) >> 2;
-        py = (b + 2) >> 2;
-    }
-    px = px + cx;
-    py = py + cy;
-    v = py - a;
-    AddTwoPointsA(st, px + ny, a + py, 1, px + b, v, 1);
 }
 
 // @ 0x008ca760
@@ -761,7 +713,7 @@ static inline int PointDistance(const TPath* p, int i, int j)
 }
 
 // @ 0x008ca820
-static bool IsOverExtended(TPath* p)
+static __declspec(noinline) int IsOverExtended(TPath* p)
 {
     int n = p->n;
     int rounding = n >> 1;
@@ -782,77 +734,77 @@ static bool IsOverExtended(TPath* p)
 }
 
 // @ 0x008ca980
-void glyph_MergePathIntoGlyph(Glyph* g, TPath* p, int reverse)
+static __declspec(noinline) void glyph_MergePathIntoGlyph(Glyph* g, TPath* p, int reverse)
 {
-    short start = g->nPoints;
-    g->nPoints = start + 1;
+    short* cx;
+    short* cy;
+    uint8_t* ct;
+    int i, n, idx;
+    int start = g->nPoints;
+    g->nPoints++;
     g->tp[start] = g->lastIndex;
-    glyph_EnsureSpaceForNPoints(g, (p->n + p->n2) / 3 + g->lastIndex);
-
-    short* cx = g->xcoords;
-    short* cy = g->ycoords;
-    uint8_t* ct = g->tags;
-    int idx = g->tp[start];
-    uint8_t* src = (uint8_t*)p->pts;
-
-    int n = p->n;
-    if (0 < n) {
-        for (int i = 0; i < n; i += 3) {
-            cx[idx] = *(short*)(src + i * 2);
-            cy[idx] = *(short*)(src + i * 2 + 2);
-            ct[idx] = src[(i + 2) * 2];
+    n = p->n2 + p->n;
+    glyph_EnsureSpaceForNPoints(g, n / 3 + g->lastIndex);
+    cx = g->xcoords;
+    cy = g->ycoords;
+    ct = g->tags;
+    idx = g->tp[start];
+    n = p->n;
+    for (i = 0; i < n;) {
+        cx[idx] = p->pts[i++];
+        cy[idx] = p->pts[i++];
+        ct[idx] = (uint8_t)p->pts[i++];
+        idx++;
+    }
+    if (reverse) {
+        for (i = p->n2 - 1; i >= 0;) {
+            ct[idx] = (uint8_t)p->ptsR[i--];
+            cy[idx] = p->ptsR[i--];
+            cx[idx] = p->ptsR[i--];
             idx++;
         }
-    }
-
-    uint8_t* srcR = (uint8_t*)p->ptsR;
-    int n2 = p->n2;
-    if (reverse == 0) {
-        if (!IsOverExtended(p)) {
-            for (int k = n2 - 1; k >= 0; k -= 3) {
-                ct[idx] = srcR[k * 2];
-                cx[idx] = *(short*)(srcR + (k - 1) * 2);
-                cy[idx] = *(short*)(srcR + (k - 2) * 2);
+    } else {
+        int over = IsOverExtended(p);
+        g->contour[start] = (short)(idx - 1);
+        start = g->nPoints;
+        g->nPoints++;
+        g->lastIndex = (short)idx;
+        g->tp[start] = (short)idx;
+        n = p->n2;
+        if (over) {
+            for (i = 0; i < n;) {
+                cx[idx] = p->ptsR[i++];
+                cy[idx] = p->ptsR[i++];
+                ct[idx] = (uint8_t)p->ptsR[i++];
                 idx++;
             }
         } else {
-            for (int k = 0; k < n2; k += 3) {
-                cx[idx] = *(short*)(srcR + k * 2);
-                cy[idx] = *(short*)(srcR + k * 2 + 2);
-                ct[idx] = srcR[(k + 2) * 2];
+            for (i = n - 1; i >= 0;) {
+                ct[idx] = (uint8_t)p->ptsR[i--];
+                cy[idx] = p->ptsR[i--];
+                cx[idx] = p->ptsR[i--];
                 idx++;
             }
         }
-    } else {
-        for (int k = n2 - 1; k >= 0; k -= 3) {
-            ct[idx] = srcR[k * 2];
-            cx[idx] = *(short*)(srcR + (k - 1) * 2);
-            cy[idx] = *(short*)(srcR + (k - 2) * 2);
-            idx++;
-        }
     }
-
-    int last = idx - 1;
-    g->contour[start] = (short)last;
+    g->contour[start] = (short)(idx - 1);
     g->lastIndex = (short)idx;
-    g->contour[start] = (short)last;
+    g->contour[start] = (short)(idx - 1);
 }
 
 // @ 0x008caba0
-void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d, GlyphClass* g)
+static __declspec(noinline) void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int flag, GlyphClass* g)
 {
     tsiMemObject_s008c_aba0* mem = g->mem;
-    int flag = d;
     int closed = 0;
-    StrokeState_s008c_aba0* st;
-    int start, end, count, x0, y0, x1, y1, i;
-    st = (StrokeState_s008c_aba0*)tsi_AllocMem(mem, 0x28);
+    int start, end, count, x0, y0, x1, y1, x2, y2, i;
+    StrokeState_s008c_aba0* st = (StrokeState_s008c_aba0*)tsi_AllocMem(mem, 0x28);
     st->mem = mem;
     st->nA = 0;
     st->capA = 0x100;
     st->nB = 0;
     st->capB = 0x100;
-    st->ptsA = (int16*)tsi_AllocMem(mem, 0x200);
+    st->ptsA = (int16*)tsi_AllocMem(mem, st->capA * 2);
     st->ptsB = (int16*)tsi_AllocMem(mem, st->capB * 2);
     st->lastIndex = -1;
     start = g->sp[contourIndex];
@@ -861,45 +813,41 @@ void FUN_008caba0(int contourIndex, GlyphClass* dst, int a, int b, int c, int d,
     if (count > 1) {
         x0 = g->oox[start];
         y0 = g->ooy[start];
-        if (flag != 0) {
-            int last = start + count - 1;
-            if (x0 == g->oox[last] && y0 == g->ooy[last]) {
-                flag = 0;
-                closed = 1;
-            }
+        if (flag != 0 && x0 == g->oox[start + count - 1] && y0 == g->ooy[start + count - 1]) {
+            flag = 0;
+            closed = 1;
         }
         x1 = g->oox[start + 1];
         y1 = g->ooy[start + 1];
-        i = start + 2;
-        if (flag == 0) {
-            end -= closed;
-            lineJoin(st, b, g->oox[end], g->ooy[end], x0, y0, g->onCurve[start], start, x1, y1, a);
+        i = start;
+        i++;
+        i++;
+        if (flag) {
+            EndCap((StrokeState_s008c_9e00*)st, x0 - x1, y0 - y1, c, x0, y0, a);
         } else {
-            EndCap((StrokeState_s008c_9e00__g7*)st, x0 - x1, y0 - y1, c, x0, y0, a);
+            lineJoin(st, b, g->oox[end - closed], g->ooy[end - closed], x0, y0, g->onCurve[start], start, x1, y1, a);
         }
-        while (i <= g->ep[contourIndex]) {
-            int prevX = x1;
-            int px = g->oox[i];
-            int py = g->ooy[i];
-            lineJoin(st, b, x0, y0, prevX, y1, g->onCurve[i - 1], i - 1, px, py, a);
+        for (; i <= g->ep[contourIndex]; i++) {
+            x2 = g->oox[i];
+            y2 = g->ooy[i];
+            lineJoin(st, b, x0, y0, x1, y1, g->onCurve[i - 1], i - 1, x2, y2, a);
+            x0 = x1;
             y0 = y1;
-            i++;
-            x0 = prevX;
-            y1 = py;
-            x1 = px;
+            x1 = x2;
+            y1 = y2;
         }
-        if (flag == 0) {
-            int e = g->ep[contourIndex];
-            int first = g->sp[contourIndex] + closed;
-            lineJoin(st, b, x0, y0, x1, y1, g->onCurve[e], e, g->oox[first], g->ooy[first], a);
+        if (flag) {
+            EndCap((StrokeState_s008c_9e00*)st, x1 - x0, y1 - y0, c, x1, y1, a);
         } else {
-            EndCap((StrokeState_s008c_9e00__g7*)st, x1 - x0, y1 - y0, c, x1, y1, a);
+            start = g->sp[contourIndex] + closed;
+            end = g->ep[contourIndex];
+            lineJoin(st, b, x0, y0, x1, y1, g->onCurve[end], end, g->oox[start], g->ooy[start], a);
         }
-        glyph_MergePathIntoGlyph((Glyph*)st, (TPath*)dst, flag);
+        glyph_MergePathIntoGlyph((Glyph*)dst, (TPath*)st, flag);
     }
-    tsi_DeAllocMem(mem, st->ptsA);
-    tsi_DeAllocMem(mem, st->ptsB);
-    tsi_DeAllocMem(mem, st);
+    tsi_DeAllocMem(st->mem, st->ptsA);
+    tsi_DeAllocMem(st->mem, st->ptsB);
+    tsi_DeAllocMem(st->mem, st);
 }
 
 // @ 0x008cae30

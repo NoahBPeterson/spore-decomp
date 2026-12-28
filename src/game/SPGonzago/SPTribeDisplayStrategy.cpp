@@ -94,6 +94,11 @@ using EA::COM::IRefCount;
 using SP::cString;
 
 #include "cSPTransform.h"
+#include "sse_helpers.h"
+#include "SP/cSpatialObject.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPIdentity.h"
@@ -775,7 +780,7 @@ struct cTDS {
     void  FUN_00ccb2c0(float dt);                                               // 0x00ccb2c0
     bool  HandleMessage(uint32_t id, void* msg);                                // 0x00ccb420
     void  FUN_00ccbb60(void* key);                                              // 0x00ccbb60
-    void  FUN_00ccbd10(void* a, Vector3f* p, float f, int kind, bool b);         // 0x00ccbd10
+    void  FUN_00ccbd10(void* creature, uint32_t key, const Vector3f* position, float scale, int kind, bool selected);   // 0x00ccbd10
 };
 // ---- items of slice s00ccaff0 end
 
@@ -3542,93 +3547,97 @@ Vertex3D* Vec3D::Insert(Vertex3D* pos, Vertex3D* val)
     return (Vertex3D*)((char*)mpBegin + (idx + idx * 2) * 8);
 }
 
+// ---- helpers of cTDS::ShowEffect
+extern cSPVector3 g169b184;                       // 0x0169b184 the origin
+struct ShownEffect {                              // what the effect cache keeps for one key
+    uint32_t mHash;                               // +0x00
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffect;   // +0x04
+    bool mbUsed;                                  // +0x08
+};
+struct EffectTransform {                          // a cSPTransform whose constructor is inlined
+    uint32_t mWords[sizeof(cSPTransform) / 4];
+    __forceinline cSPTransform& Get() { return *(cSPTransform*)this; }
+    __forceinline EffectTransform()
+    {
+        cSPTransform& t = Get();
+        t.mFlags = 0;
+        t.mModificationCount = 0;
+        t.mTranslation.x = g169b184.x;
+        t.mTranslation.y = g169b184.y;
+        t.mTranslation.z = g169b184.z;
+        t.mScale = g1485720;
+        t.mRotation.Assign(g169b160);
+    }
+    __forceinline void SetTranslation(const Vector3f& v) { (Vector3f&)Get().mTranslation = v; Get().mFlags |= cSPTransform::kHasTranslation; Get().mModificationCount++; }
+    __forceinline void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& m) { (rw::math::fpu::Matrix33Template<float, 0>&)Get().mRotation = m; Get().mFlags |= cSPTransform::kHasRotation; Get().mModificationCount++; }
+    __forceinline void SetScale(float s) { Get().mScale = s; Get().mModificationCount++; }
+};
+float DistanceBetweenBodies(const Vector3f* pA, float fRadiusA, const Vector3f* pB, float fRadiusB, bool bClamp);   // 0x00d99a60
 // @ 0x00ccbd10
-void cTDS::FUN_00ccbd10(void* a, Vector3f* p, float f, int kind, bool b)
+void cTDS::FUN_00ccbd10(void* creature, uint32_t key, const Vector3f* position, float scale, int kind, bool selected)
 {
-    (void)a;
-    bool bVar4 = false;
-    uint8_t bVar5 = 0;
-    if (!(g1582ff0 < f))
-        bVar4 = true;
-    else if (!(g1582ff4 < f))
-        bVar5 = 1;
+    using EA::Swarm::cIVisualEffect;
+    const bool isSmall = scale <= g1582ff0;
+    const bool isMedium = !isSmall && scale <= g1582ff4;
     uint32_t hash;
     switch (kind) {
     case 0:
-        if (!b) {
-            hash = bVar4 ? 0x4ccc8e63u : ((uint32_t)(-(int)bVar5) & 0x60e181dc) + 0x8fbc1ed7;
-            break;
-        }
-        // fall through: a flagged kind 0 uses the kind 3 effect
-    case 3:
-        hash = bVar4 ? 0xb490e2ecu : ((uint32_t)(-(int)bVar5) & 0x2917cb66) + 0x59861ae4;
+        if (selected)
+            hash = isSmall ? 0xb490e2ec : isMedium ? 0x829de64a : 0x59861ae4;
+        else
+            hash = isSmall ? 0x4ccc8e63 : isMedium ? 0xf09da0b3 : 0x8fbc1ed7;
         break;
     case 1:
-        if (!b)
-            hash = bVar4 ? 0xb69dc16au : ((uint32_t)(-(int)bVar5) & 0x879b0692) + 0xae79fece;
+        if (selected)
+            hash = isSmall ? 0xa231da2f : isMedium ? 0x56192017 : 0x7d2bf7a3;
         else
-            hash = bVar4 ? 0xa231da2fu : ((uint32_t)(-(int)bVar5) & 0xd8ed2874) + 0x7d2bf7a3;
+            hash = isSmall ? 0xb69dc16a : isMedium ? 0x36150560 : 0xae79fece;
         break;
     case 2:
-        hash = bVar4 ? 0x3751cceau : ((uint32_t)(-(int)bVar5) & 0x22551592) + 0x2f2e0a4e;
+        hash = isSmall ? 0x3751ccea : isMedium ? 0x51831fe0 : 0x2f2e0a4e;
+        break;
+    case 3:
+        hash = isSmall ? 0xb490e2ec : isMedium ? 0x829de64a : 0x59861ae4;
         break;
     default:
         return;
     }
-    uint8_t* sub = mEffectSlot;
-    Vector3f tmp;
-    (*(Vector3f* (__thiscall*)(void*, Vector3f*, float, int))VF(sub, 0x74))(sub, &tmp, f, 1);
-    void* body = (*(void* (__thiscall*)(void*))VF(sub, 0x2c))(sub);
-    float dist = FUN_00d99a60(body);
-    float weight = (g13ebc5c - dist) * g13ef53c;
-    if (weight <= 0.5f) weight = 0.5f;
-    if (weight >= g1485720) weight = g1485720;
-    HashNode* e = mEffectCache.FUN_00ccbc00((uint32_t*)&tmp);
-    void* h = e->mpValue;
-    *(uint8_t*)((uint8_t*)e + 8) = 1;
-    if (h == 0 || h != (void*)*(uint32_t*)e) {
-        if (h != 0) {
-            (*(void (__thiscall*)(void*, int))VF(h, 0xc))(h, 1);
-            h = 0;
+
+    SP::cSpatialObject& body = *(SP::cSpatialObject*)((char*)creature + 0xc0);
+    SseClamp((g13ebc5c - DistanceBetweenBodies(&body.GetPosition(), body.SpatialSlot29(), position, scale, true)) * g13ef53c, g1471064, g1485720);
+
+    ShownEffect* const entry = (ShownEffect*)mEffectCache.FUN_00ccbc00(&key);
+    cIVisualEffect* __restrict effect = entry->mpEffect;
+    entry->mbUsed = true;
+    if (!effect || hash != entry->mHash) {
+        if (effect) {
+            effect->Stop((cIVisualEffect::tTransitionType)1);
+            effect = 0;
         }
-        void* em = SP::EffectsManager();
-        if (e->mpValue) {
-            void* old = e->mpValue;
-            e->mpValue = 0;
-            (*(void (__thiscall*)(void*))VF(old, 4))(old);
+        if (SP::EffectsManager()->CreateVisualEffect(hash, 0, entry->mpEffect.AsPPTypeParam())) {
+            effect = entry->mpEffect;
+            entry->mHash = hash;
         }
-        void* created = 0;
-        uint8_t ok = (*(uint8_t (__thiscall*)(void*, uint32_t, int, void**))VF(em, 0x2c))(em, hash, 0, &created);
-        if (ok) {
-            h = created;
-            *(uint32_t*)e = hash;
-        } else {
-            h = e->mpValue;
-        }
-        if (h == 0)
+        if (!effect)
             return;
     }
-    uint32_t n8 = 0, n4 = 0;
-    Vector3f pos;
-    pos = *p;
-    n4 = n4 & ~4u;
-    (void)n8;
-    g169b160.Assign(g169b160);
-    Vector3f src = *p;
-    Vector3f normal;
-    void* pm = SP::PlanetModel();
-    ((cPlanetModel*)pm)->GetNormalAt((Vec3*)&normal, (const Vec3*)&src);
-    Vector3f ortho;
-    SP::FindOrthoVector(&ortho, normal);
-    rw::math::fpu::Matrix33Template<float, 0> m;
-    SP::Matrix3FromFacingAndUp(&m, normal, ortho);
-    n4 |= 2;
-    g1471064 = f;
-    (*(void (__thiscall*)(void*, void*))VF(h, 0x18))(h, &n4);
-    uint8_t alive = (*(uint8_t (__thiscall*)(void*))VF(h, 0x10))(h);
-    if (!alive)
-        (*(void (__thiscall*)(void*, int))VF(h, 8))(h, 0);
-    (void)normal; (void)m;
+
+    EffectTransform transform;
+    transform.SetTranslation(*position);
+    {
+    const cSPVector3 place = transform.Get().mTranslation;
+    cSPVector3 normal;
+    ((cPlanetModel*)SP::PlanetModel())->GetNormalAt((Vec3*)&normal, (const Vec3*)&place);
+    cSPVector3 side;
+    SP::FindOrthoVector(&side, normal);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    SP::Matrix3FromFacingAndUp(&rotation, side, normal);
+    transform.SetRotation(rotation);
+    }
+    transform.SetScale(scale);
+    effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&transform);
+    if (!effect->IsRunning())
+        effect->Start((cIVisualEffect::tTransitionType)0);
 }
 
 // 0x00ccc070: map<AutoRefCount<Citizen>, cCitizenUIData>::operator[].  The template bodies are

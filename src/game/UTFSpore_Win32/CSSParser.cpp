@@ -15,6 +15,7 @@
 #include "EA/XHTML/Style/Stylesheet.h"
 #include "EA/XHTML/Layout/Page.h"
 #include "EA/Text/Typesetter.h"
+#include "CSSTokenReader.h"
 extern wchar_t gEmptyString16[];
 namespace EA { namespace XHTML { namespace Style { unsigned int MakeColor(unsigned char, unsigned char, unsigned char, unsigned char); }}}
 void __fastcall Fn8e2ed0(void *);
@@ -175,40 +176,6 @@ struct SymbolEntry {
         int mInt;
         float mFloat;
     };                          // +0x04
-};
-
-static inline void SwapPtr(wchar_t*& a, wchar_t*& b)
-{
-    wchar_t* t = a;
-    a = b;
-    b = t;
-}
-
-struct cWideString : public eastl::basic_string<wchar_t, eastl::allocator> {
-    void trim();                                                              // 0x0057eda0
-
-    void swap(cWideString& x)
-    {
-        SwapPtr(mpBegin, x.mpBegin);
-        SwapPtr(mpEnd, x.mpEnd);
-        SwapPtr(mpCapacity, x.mpCapacity);
-    }
-
-    void swapWithTemp(cWideString& x)
-    {
-        wchar_t* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
-    }
-
-    void Empty()
-    {
-        if (mpBegin != mpEnd) {
-            *mpBegin = 0;
-            mpEnd = mpBegin;
-        }
-    }
 };
 
 struct IErrorListener {
@@ -564,60 +531,6 @@ __declspec(noinline) Property* CreatePropertyFunc_uint(cStackAllocator* a, void*
 __declspec(noinline) Property* CreatePropertyFunc_uint_EdgeIndex(cStackAllocator* a, void* setter, int adj,
                                             int vbase, int vdisp,
                                             unsigned int value, int edge);    // 0x008f3410
-
-struct CSSTokenReader {
-    wchar_t* mpScanPos;         // +0x00
-    wchar_t* mpScanEnd;         // +0x04
-    wchar_t* mpLineBegin;       // +0x08
-    int mCurrentLine;           // +0x0c
-    cWideString mMatchText;     // +0x10
-    int mResult;                // +0x20
-
-    bool    CopyWideLine(const wchar_t* src, wchar_t* dst, unsigned int maxLen); // 0x008f2d10
-    wchar_t NextChar();                                                       // 0x008f2fe0
-    bool    MatchChar(unsigned int c);                                        // 0x008f3000
-    template <class T> bool MatchChar(T c);                                   // 0x008f3000
-    bool    MatchAscii(const char* s);                                        // 0x008f3480
-    template <int> bool MatchAscii(const char* s);                            // 0x008f3480
-    bool    MatchWide(const wchar_t* s);                                      // 0x008f34d0
-    template <class Pred>
-    bool    SkipToSemicolonOrBrace(const Pred& pred);                         // 0x008f35d0
-    bool    SkipUntilWide(const wchar_t* pred);                               // 0x008f3640
-    template <int> bool SkipUntilWide(const wchar_t* pred);                 // 0x008f3640
-    void    SkipLine();                                                       // 0x008f36c0
-
-    bool More() const { return mpScanPos < mpScanEnd; }
-    bool Advance()   // past one character, counting lines; "\r\n" is one line end
-    {
-        if (More() && *mpScanPos == L'\r') {
-            ++mpScanPos;
-            if (More() && *mpScanPos == L'\n')
-                ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (More() && *mpScanPos == L'\n') {
-            ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (More()) {
-            ++mpScanPos;
-        } else {
-            return false;
-        }
-        return true;
-    }
-    __declspec(noinline) bool SkipUntilAscii(const char* pred);               // 0x008f3710
-    char    SkipWhitespace();                                                 // 0x008f3830
-    __declspec(noinline) void* Init(wchar_t* s);                              // 0x008f38b0
-    char    MatchCharPush(int c);                                             // 0x008f39e0
-    char    MatchDigitPush(int);                                              // 0x008f3a10
-    void    MatchDigitsPush(int);                                             // 0x008f3a40
-    char    MatchDigitPushPred(const Once&);                                  // 0x008f3a10
-    void    MatchDigitsPushPred(const Once&);                                 // 0x008f3a40
-    __declspec(noinline) char MatchEscape();                                  // 0x008f3a80
-    char    MatchIdent();                                                     // 0x008f3c40
-    template <class T> char MatchString(T c);                                 // 0x008f3d20
-};
 
 class CSSParser {
  public:
@@ -1412,35 +1325,6 @@ __declspec(noinline) bool CSSTokenReader::SkipToSemicolonOrBrace(const Pred&)
 // @ 0x008f35d0 ??$SkipToSemicolonOrBrace@D@CSSTokenReader@Style@XHTML@EA@@QAE_NABD@Z
 template bool CSSTokenReader::SkipToSemicolonOrBrace<char>(const char&);
 
-// @ 0x008f3640
-bool CSSTokenReader::SkipUntilWide(const wchar_t* pred)
-{
-    bool done = false;
-    do {
-        if (MatchWide(pred))
-            return true;
-        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
-            ++mpScanPos;
-            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
-                ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
-            wchar_t* p = mpScanPos;
-            p = p + 1;
-            ++mCurrentLine;
-            mpScanPos = p;
-            _ReadWriteBarrier();
-            mpLineBegin = p;
-        } else if (mpScanPos < mpScanEnd) {
-            ++mpScanPos;
-        } else {
-            return false;
-        }
-    } while (!done);
-    return false;
-}
-
 static inline bool HasNextCharacter(const wchar_t* p, const wchar_t* end)
 {
     if (p >= end)
@@ -1470,35 +1354,6 @@ void CSSTokenReader::SkipLine()
     }
     ++mCurrentLine;
     mpLineBegin = mpScanPos;
-}
-
-// @ 0x008f3710
-bool CSSTokenReader::SkipUntilAscii(const char* pred)
-{
-    bool done = false;
-    do {
-        if (MatchAscii(pred))
-            return true;
-        if (mpScanPos < mpScanEnd && *mpScanPos == L'\r') {
-            ++mpScanPos;
-            if (mpScanPos < mpScanEnd && *mpScanPos == L'\n')
-                ++mpScanPos;
-            ++mCurrentLine;
-            mpLineBegin = mpScanPos;
-        } else if (mpScanPos < mpScanEnd && *mpScanPos == L'\n') {
-            wchar_t* p = mpScanPos;
-            p = p + 1;
-            ++mCurrentLine;
-            mpScanPos = p;
-            _ReadWriteBarrier();
-            mpLineBegin = p;
-        } else if (mpScanPos < mpScanEnd) {
-            ++mpScanPos;
-        } else {
-            return false;
-        }
-    } while (!done);
-    return false;
 }
 
 // @ 0x008f3790

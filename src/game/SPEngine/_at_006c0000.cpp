@@ -15,6 +15,8 @@ extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSP
 #include "rw/core/arena/Arena.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include "rw/graphics/EmbeddedState.h"
+#include "rw/math/vpu/Matrix44Affine.h"
 #include <intrin.h>
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 extern "C" char vtbl_Resource_PFRecordRead[];
@@ -23,7 +25,7 @@ unsigned int* Median3(unsigned int*, unsigned int*, unsigned int*);  // 0x006c29
 // ---- items of slice s006c0db0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
 typedef unsigned char  u8;
-struct cMultiBlender { void* KeyOf(u32 index); };            // 0x11fd860
+struct cMultiBlender { void* KeyOf(u32 index); u8* FrameAt(u32 index); };            // 0x11fd860
 extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,int,int); // 0x928a30
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
 // ---- items of slice s006c0db0 end
@@ -1476,105 +1478,103 @@ u32 MakeStream(u32* out, u32* in)
     return (u32)out;
 }
 
+// Four rows of a matrix.
+struct BakeMatrix {
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    BakeMatrix() {}
+    __forceinline BakeMatrix(const BakeMatrix& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; }
+    __forceinline BakeMatrix& operator=(const BakeMatrix& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
+};
+
+__forceinline __m128 BakeSplat(float f) { return _mm_set_ps1(f); }
+
+// The rotation of a quaternion and a translation as a matrix.
+__forceinline BakeMatrix BakeFromKey(const __m128* key)
+{
+    BakeMatrix m;
+    const __m128 q = _mm_mul_ps(BakeSplat(1.41421354f), _mm_load_ps((const float*)key));
+    const __m128 d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), q), q), BakeSplat(0.5f));
+    const __m128 a = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 0, 2, 1)), q);
+    const __m128 b = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(3, 3, 3, 3)), _mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 1, 0, 2)));
+    const __m128 sum = _mm_add_ps(b, a);
+    const __m128 dif = _mm_sub_ps(a, b);
+    const __m128 diag = _mm_add_ps(_mm_shuffle_ps(d, d, _MM_SHUFFLE(0, 0, 2, 1)), d);
+    const __m128 x = _mm_shuffle_ps(_mm_shuffle_ps(diag, sum, _MM_SHUFFLE(0, 0, 0, 1)), dif, _MM_SHUFFLE(0, 2, 2, 0));
+    const __m128 y = _mm_shuffle_ps(_mm_shuffle_ps(dif, diag, _MM_SHUFFLE(0, 2, 0, 0)), sum, _MM_SHUFFLE(0, 1, 2, 0));
+    const __m128 z = _mm_shuffle_ps(_mm_shuffle_ps(sum, dif, _MM_SHUFFLE(0, 1, 0, 2)), diag, _MM_SHUFFLE(0, 0, 2, 0));
+    const __m128 w = key[1];
+    m.xAxis = x;
+    m.yAxis = y;
+    m.zAxis = z;
+    m.wAxis = w;
+    return m;
+}
+
+__forceinline __m128 BakeRotate(const __m128& v, const BakeMatrix& m)
+{
+    __m128 r = _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(0, 0, 0, 0)), m.xAxis);
+    r = _mm_add_ps(_mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 1, 1, 1)), m.yAxis), r);
+    return _mm_add_ps(r, _mm_mul_ps(_mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 2, 2, 2)), m.zAxis));
+}
+
+__forceinline BakeMatrix BakeMultiply(const BakeMatrix& a, const BakeMatrix& b)
+{
+    const __m128 x = BakeRotate(a.xAxis, b);
+    const __m128 y = BakeRotate(a.yAxis, b);
+    const __m128 z = BakeRotate(a.zAxis, b);
+    const __m128 w = _mm_add_ps(BakeRotate(a.wAxis, b), _mm_mul_ps(BakeSplat(1.0f), b.wAxis));
+    BakeMatrix r;
+    r.xAxis = x;
+    r.yAxis = y;
+    r.zAxis = z;
+    r.wAxis = w;
+    return r;
+}
+
 // @ 0x006c1cd0
 void AnimationBakeDriver(BakeContext* ctx, BakeFrameCtl* ctl, const float* xf)
 {
-    float inv[256][16];
-    float stack[64][16];
+    BakeMatrix bind[256];
+    BakeMatrix stack[64];
 
+    BakePair* pair = ctx->pairs;
+    u32** const flags = ctx->flagsPtr;
     const u32 count = ctl->frameCount;
-    BakePair* const pairs = ctx->pairs;
-    BakePair* const pairEnd = pairs + count;
-    const u32* const flags = *ctx->flagsPtr;
-    BakePair* curPair = pairs;
+    BakePair* const pairEnd = pair + count;
+    int done = 0;
+    BakeMatrix* top = &stack[1];
+    BakeMatrix cur = *(const BakeMatrix*)xf;
 
-    float cur[16];
-    for (int k = 0; k < 16; ++k)
-        cur[k] = xf[k];
-
-    bool done = false;
-
-    if (count != 0) {
-        // inverse bind-pose matrix for every frame (back to front fills the array)
-        for (u32 n = count; n != 0; --n) {
-            const u32 fi = n - 1;
-            const float* q = (const float*)((BakeFrameAtFn)0x011fda50)(ctl, fi);
-            const float x = q[0] * 1.4142135f;
-            const float y = q[1] * 1.4142135f;
-            const float z = q[2] * 1.4142135f;
-            const float w = q[3] * 1.4142135f;
-            const float xx = (0.0f - x) * x + 0.5f;
-            const float yy = (0.0f - y) * y + 0.5f;
-            const float zz = (0.0f - z) * z + 0.5f;
-            const float t1 = w * z + y * x;
-            const float t2 = y * x - w * z;
-            const float s  = yy + xx;
-            float* m = inv[fi];
-            m[0]  = zz + yy;
-            m[1]  = t1;
-            m[2]  = x * z - w * y;
-            m[3]  = t2;
-            m[4]  = t2;
-            m[5]  = xx + zz;
-            m[6]  = w * x + z * y;
-            m[7]  = t1;
-            m[8]  = w * y + x * z;
-            m[9]  = z * y - w * x;
-            m[10] = s;
-            m[11] = s;
-            m[12] = q[4];
-            m[13] = q[5];
-            m[14] = q[6];
-            m[15] = q[7];
-        }
+    // the matrix of every frame's key, the last one first
+    u32 n = count;
+    while (n != 0) {
+        --n;
+        bind[n] = BakeFromKey((const __m128*)((cMultiBlender*)ctl)->FrameAt(n));
     }
 
-    if (count != 0) {
-        float* sp = &stack[0][0];
-        for (u32 i = 0; i < count; ++i) {
-            if (done)
-                return;
+    for (u32 i = 0; i < count && !done; ++i) {
+        BakeMatrix result;
+        result = BakeMultiply(bind[i], cur);
 
-            const float* m = inv[i];
-            float r[16];
-            for (int col = 0; col < 4; ++col) {
-                r[0 + col]  = m[1] * cur[4 + col] + m[0] * cur[0 + col] + m[2] * cur[8 + col];
-                r[4 + col]  = m[5] * cur[4 + col] + m[4] * cur[0 + col] + m[6] * cur[8 + col];
-                r[8 + col]  = m[9] * cur[4 + col] + m[8] * cur[0 + col] + m[10] * cur[8 + col];
-                r[12 + col] = (m[13] * cur[4 + col] + m[12] * cur[0 + col] + m[14] * cur[8 + col])
-                              + cur[12 + col];
-            }
-
-            while (curPair->frame == i) {
-                if (curPair->state != 0)
-                    ((EmbeddedSetTransformFn)0x011edc10)(curPair->state, r, 3, 1);
-                ++curPair;
-                if (curPair >= pairEnd) {
-                    done = true;
-                    break;
-                }
-            }
-
-            switch (flags[i] & 3) {
-            case 0:
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = r[k];
-                break;
-            case 1:
-                sp -= 16;
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = sp[k];
-                break;
-            case 2:
-                for (int k = 0; k < 16; ++k)
-                    sp[k] = cur[k];
-                sp += 16;
-                for (int k = 0; k < 16; ++k)
-                    cur[k] = r[k];
-                break;
-            default:
+        while (pair->frame == i) {
+            if (pair->state != 0)
+                ((rw::graphics::EmbeddedState*)pair->state)->D3D9SetTransform((const rw::math::vpu::Matrix44Affine*)&result, (rw::math::vpu::MatrixType)3, 1);
+            ++pair;
+            if (pair >= pairEnd) {
+                done = 1;
                 break;
             }
+        }
+
+        switch ((*flags)[i] & 3) {
+        case 2:
+            *top++ = cur;
+        case 0:
+            cur = result;
+            break;
+        case 1:
+            cur = *--top;
+            break;
         }
     }
 }

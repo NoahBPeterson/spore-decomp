@@ -22,8 +22,8 @@ extern u32   DAT_01493d20;
 extern u32   DAT_01493d80;
 extern u32   DAT_01485720;    // 1.0f
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
-extern "C" char  __cdecl  FUN_006ddcc0(int, int, void*, void*) throw(...); // 0x006ddcc0
-void  __cdecl  FUN_006ddd80(int, void*, void*, void*); // 0x006ddd80
+extern "C" bool FUN_006ddcc0(int, int, int, int) throw(...); // 0x006ddcc0
+void __cdecl SubmitBufferDrawQuad(int primType, int state, int arg2, int stats); // 0x006ddd80
 // planar YUV 4:2:0 -> 32-bit RGB blit (0x00fceb30)
 void rw_movie_VideoRenderable_GetDataBufSizes(int w, int h, int format, int flag, unsigned int* out);  // VideoRenderable::GetDataBufSizes
 void* __cdecl  FUN_00d06400();                       // 0x00d06400
@@ -128,17 +128,25 @@ struct Vid {
         RenderPartAllocator* mPartAllocator;
         RasterTarget*        mTarget;
     };
-    u32  mPad0c[8];
+    void* mStats;               // +0x0c
+    void (__cdecl* mFrameCallback)(void* frame, void* data);  // +0x10
+    void* mFrameCallbackData;   // +0x14
+    float mX;                   // +0x18
+    float mY;                   // +0x1c
+    float mZ;                   // +0x20
+    float mScaleX;              // +0x24
+    float mScaleY;              // +0x28
     int  mWidth;                // +0x2c
     int  mHeight;               // +0x30
     int  mPitch;                // +0x34
+    int  mTextureHeight;        // +0x38
     void  f9460(void* p);
     u8    f9480(RenderPartReset* frame);
     void  f9610(RenderPartReset* parts);
     Vid*  f9680();
 void  f96d0();
 void  f9750(int, int, int);
-    void  f97c0(void* param_2);
+    void  f97c0(RenderPartReset* frame);
     void  f9b70(int, int, int, int, u32);
 };
 // ---- items of slice s00fd90c0 end
@@ -298,78 +306,74 @@ void Vid::f9750(int param_2, int param_3, int param_4)
 }
 
 
+// The quad's vertex: position and texture coordinates.
+struct VideoPosition {
+    float x, y, z;
+    VideoPosition() {}
+    VideoPosition(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+struct VideoPoint {
+    float x, y;
+    VideoPoint() {}
+    VideoPoint(float x_, float y_) : x(x_), y(y_) {}
+};
+struct VideoVertex {
+    VideoPosition position;
+    VideoPoint texCoord;
+};
+
+// A corner of the quad in whole pixels, moved by half a texel.
+__forceinline VideoPosition ToScreen(const VideoPoint& p) { return VideoPosition(p.x + g_halfTexelOffsetX, p.y + g_halfTexelOffsetY, 0.0f); }
+
 // @ 0x00fd97c0
-void Vid::f97c0(void* param_2)
+void Vid::f97c0(RenderPartReset* frame)
 {
-    char* s = (char*)this;
-    RenderPartReset* frame = (RenderPartReset*)param_2;
-    char c = (char)f9480(frame);
-    if (*(void**)(s + 0x10)) {
-        ((void(__cdecl*)(void*, void*))*(void**)(s + 0x10))(param_2, *(void**)(s + 0x14));
-    }
-    // FUN_006ddcc0 locks four vertices and overwrites its out-pointer argument (param_2) with the
-    // vertex buffer; the quad is written there, while width/height come from the frame read before.
-    u32 stride;
-    char c3 = FUN_006ddcc0(1, 4, &param_2, &stride);
-    if (c3 == 0) return;
-    float* p = (float*)param_2;
+    const u8 flipped = f9480(frame);
+    if (mFrameCallback)
+        mFrameCallback(frame, mFrameCallbackData);
 
-    float x0 = *(float*)(s + 0x18);
-    float y0 = *(float*)(s + 0x1c);
-    float wi = (float)*(int*)(s + 0x2c);
-    float hi = (float)*(int*)(s + 0x30);
-    float fw = wi * *(float*)(s + 0x24);
-    float fh = hi * *(float*)(s + 0x28);
-    float x1 = fw + x0;
-    float y1 = fh + y0;
-    float fVar4 = (float)(unsigned short)SseTruncToInt(x0);
-    float fVar5 = (float)(unsigned short)SseTruncToInt(y0);
-    float fStack_c = (float)(unsigned short)SseTruncToInt(x1);
-    float fStack_10 = (float)(unsigned short)SseTruncToInt(y1);
-    float fStack_24 = (float)frame->width / (float)*(int*)(s + 0x34);
-    float fStack_28 = (float)frame->height / (float)*(int*)(s + 0x38);
-
-    float fVar6 = fVar5 + g_halfTexelOffsetY;
-    if (c == 0) {
-        p[0] = fVar4 + g_halfTexelOffsetX;
-        p[1] = fVar6;
-        p[2] = 0.0f; p[3] = 0.0f; p[4] = 0.0f;
-        fVar6 = fStack_10 + g_halfTexelOffsetY;
-        p[5] = fVar4 + g_halfTexelOffsetX;
-        p[6] = fVar6;
-        p[7] = 0.0f; p[8] = 0.0f; p[9] = fStack_28;
-        fVar5 = fVar5 + g_halfTexelOffsetY;
-        p[10] = fStack_c + g_halfTexelOffsetX;
-        p[0xb] = fVar5;
-        p[0xc] = 0.0f; p[0xd] = fStack_24; p[0xe] = 0.0f;
-        fStack_c = fStack_c + g_halfTexelOffsetX;
-        float fStack_8 = fStack_10 + g_halfTexelOffsetY;
-        p[0xf] = fStack_c;
-        p[0x10] = fStack_8;
-        p[0x11] = 0.0f;
-        fVar4 = fStack_28;
-    } else {
-        p[0] = fVar4 + g_halfTexelOffsetX;
-        p[1] = fVar6;
-        p[2] = 0.0f; p[3] = 0.0f; p[4] = fStack_28;
-        fVar6 = fStack_10 + g_halfTexelOffsetY;
-        p[5] = fVar4 + g_halfTexelOffsetX;
-        p[6] = fVar6;
-        p[7] = 0.0f; p[8] = 0.0f; p[9] = 0.0f;
-        fVar5 = fVar5 + g_halfTexelOffsetY;
-        p[10] = fStack_c + g_halfTexelOffsetX;
-        p[0xb] = fVar5;
-        p[0xc] = 0.0f; p[0xd] = fStack_24; p[0xe] = fStack_28;
-        fStack_c = fStack_c + g_halfTexelOffsetX;
-        float fStack_8 = fStack_10 + g_halfTexelOffsetY;
-        p[0xf] = fStack_c;
-        p[0x10] = fStack_8;
-        p[0x11] = 0.0f;
-        fVar4 = 0.0f;
+    VideoVertex* vertices;
+    int stride;
+    if (FUN_006ddcc0(1, 4, (int)&vertices, (int)&stride)) {
+        const float x = mX;
+        const float y = mY;
+        const float w = mWidth * mScaleX;
+        const float h = mHeight * mScaleY;
+        const unsigned short left = (unsigned short)x;
+        const unsigned short right = (unsigned short)(w + x);
+        const unsigned short top = (unsigned short)y;
+        const unsigned short bottom = (unsigned short)(h + y);
+        const VideoPoint topLeftCorner(left, top);
+        const VideoPoint bottomLeftCorner(left, bottom);
+        const VideoPoint topRightCorner(right, top);
+        const VideoPoint bottomRightCorner(right, bottom);
+        const float u = (float)frame->width / mPitch;
+        const float v = (float)frame->height / mTextureHeight;
+        const VideoPoint topLeft(0.0f, 0.0f);
+        const VideoPoint bottomLeft(0.0f, v);
+        const VideoPoint topRight(u, 0.0f);
+        const VideoPoint bottomRight(u, v);
+        if (flipped) {
+            vertices[0].position = ToScreen(topLeftCorner);
+            vertices[0].texCoord = bottomLeft;
+            vertices[1].position = ToScreen(bottomLeftCorner);
+            vertices[1].texCoord = topLeft;
+            vertices[2].position = ToScreen(topRightCorner);
+            vertices[2].texCoord = bottomRight;
+            vertices[3].position = ToScreen(bottomRightCorner);
+            vertices[3].texCoord = topRight;
+        } else {
+            vertices[0].position = ToScreen(topLeftCorner);
+            vertices[0].texCoord = topLeft;
+            vertices[1].position = ToScreen(bottomLeftCorner);
+            vertices[1].texCoord = bottomLeft;
+            vertices[2].position = ToScreen(topRightCorner);
+            vertices[2].texCoord = topRight;
+            vertices[3].position = ToScreen(bottomRightCorner);
+            vertices[3].texCoord = bottomRight;
+        }
+        SubmitBufferDrawQuad(4, (int)mManager, (int)mPartAllocator, (int)mStats);
     }
-    p[0x12] = fStack_24;
-    p[0x13] = fVar4;
-    FUN_006ddd80(4, *(void**)(s + 4), *(void**)(s + 8), *(void**)(s + 0xc));
 }
 
 struct VidSizeAlign {

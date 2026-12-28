@@ -143,3 +143,4 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Teardown@cSPEditorSpeciesManager_s004d_c660@SP@@QAEXXZ  004dcaa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Execute@cSpeciesCheat_s004d_b6e0@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z  004db6e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?ReloadTuning@cSPEditorSpeciesManager_s004dd060@SP@s004dd060@@QAEXXZ  004dd060  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Update@cSpeciesProfile@SP@s004d5020@@QAE_NPAUEditorRig@3@@Z  004d5020  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

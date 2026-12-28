@@ -4084,37 +4084,53 @@ void hkConstraintData_s010a_32c0::addInstance(hkConstraintInstance_s010a_32c0* /
         memset(runtime, 0, sizeOfRuntime);
 }
 
+#include "hkVector4.h"
+// The vector operations of calcRelativeAngle: reading through operator() keeps the operand order of retail's x87 code.
+static __forceinline void setAdd4_s010a_3a90(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+    r(0) = a(0) + b(0);
+    r(1) = a(1) + b(1);
+    r(2) = a(2) + b(2);
+    r(3) = a(3) + b(3);
+}
+static __forceinline void mul4_s010a_3a90(hkVector4& r, float s) { for (int i = 0; i < 4; i++) r(i) *= s; }
+static __forceinline void copy4_s010a_3a90(hkVector4& r, const hkVector4& v) { r.x = v.x; r.y = v.y; r.z = v.z; r.w = v.w; }
+static __forceinline float lengthSquared3_s010a_3a90(const hkVector4& v) { float r = v.x * v.x; r += v.y * v.y; r += v.z * v.z; return r; }
+static __forceinline void setCross_s010a_3a90(hkVector4& r, const hkVector4& a, const hkVector4& b)
+{
+    const float nx = a(1) * b(2) - a(2) * b(1);
+    const float ny = a(2) * b(0) - a(0) * b(2);
+    const float nz = a(0) * b(1) - a(1) * b(0);
+    r.x = nx; r.y = ny; r.z = nz; r.w = 0.0f;
+}
+static __forceinline float dot3_s010a_3a90(const hkVector4& a, const hkVector4& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+
 // @ 0x010a3a90
 extern "C" void hkInternalConstraintUtils_calcRelativeAngle(const hkVector4_s010a_32c0& axisA, const hkVector4_s010a_32c0& axisB, const hkVector4_s010a_32c0& ref0, const hkVector4_s010a_32c0& ref1, hkVector4_s010a_32c0& axisOut, hkReal& angleOut) throw(...)
 {
-    hkVector4_s010a_32c0 axis;
-    axis.x = axisA.x + axisB.x;
-    axis.y = axisA.y + axisB.y;
-    axis.z = axisA.z + axisB.z;
-    axis.w = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
-    if (axis.w <= 1.0e-16f)
-    {
-        axis = axisB;
-    }
+    __declspec(align(16)) hkVector4 axis;
+    setAdd4_s010a_3a90(axis, (const hkVector4&)axisA, (const hkVector4&)axisB);
+    const hkReal length = sqrtf(lengthSquared3_s010a_3a90(axis));
+    if (length > 1.0e-16f)
+        mul4_s010a_3a90(axis, 1.0f / length);
     else
-    {
-        axis.w = 1.0f / axis.w;
-        axis.x = axis.x * axis.w;
-        axis.y = axis.y * axis.w;
-        axis.z = axis.z * axis.w;
-        axis.w = axis.w * (axisA.w + axisB.w);
-    }
+        copy4_s010a_3a90(axis, (const hkVector4&)axisB);
 
-    const hkReal crossX = axis.y * ref1.z - axis.z * ref1.y;
-    const hkReal crossY = axis.z * ref1.x - axis.x * ref1.z;
-    const hkReal crossZ = axis.x * ref1.y - axis.y * ref1.x;
+    // three columns, of which only the first and the last are used
+    __declspec(align(16)) hkVector4 frame[3];
+    hkVector4& cross = frame[0];
+    hkVector4& perp = frame[2];
+    setCross_s010a_3a90(cross, axis, (const hkVector4&)ref1);
+    const float perpY = cross.z * axis.x - cross.x * axis.z;
+    const float perpZ = cross.x * axis.y - cross.y * axis.x;
+    perp.x = cross.y * axis.z - cross.z * axis.y;
+    perp.y = perpY;
+    perp.z = perpZ;
+    const float sinAngle = dot3_s010a_3a90(cross, (const hkVector4&)ref0);
+    const float cosAngle = perp.x * ref0.x + perp.y * ref0.y + perp.z * ref0.z;
+    angleOut = hkMath::atan2fApproximation(sinAngle, cosAngle);
 
-    angleOut = hkMath::atan2fApproximation(
-        crossX * ref0.x + (crossZ * ref0.z + crossY * ref0.y),
-        (crossX * axis.y - crossY * axis.x) * ref0.z
-            + ((axis.x * crossZ - crossX * axis.z) * ref0.y + (crossY * axis.z - crossZ * axis.y) * ref0.x));
-
-    axisOut = axis;
+    copy4_s010a_3a90((hkVector4&)axisOut, axis);
 }
 
 // @ 0x010a3c10

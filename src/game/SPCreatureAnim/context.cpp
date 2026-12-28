@@ -129,40 +129,6 @@ static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int
     param_2[3] = puVar4[3];
 }
 
-// @ 0x009add80
-static __declspec(noinline) void __stdcall FUN_009add80(float* a, int* b, float* c, int** eaxv, float* edi, float* esi)
-{
-    int iVar17 = (int)(size_t)*eaxv;
-    float c0 = a[0], c1 = a[1], c2 = a[2], c3 = a[3];
-    float f2 = *(float*)(iVar17 + 0x128);
-    float f3 = *(float*)(iVar17 + 0x134);
-    float f5 = *(float*)(iVar17 + 0x130);
-    float f7 = *(float*)(iVar17 + 0x12c);
-    esi[0] = ((c0 * f3 + f2 * c3) - c2 * f7) + c1 * f5;
-    esi[1] = ((c1 * f3 + c2 * f2) + f7 * c3) - f5 * c0;
-    esi[2] = ((c2 * f3 - c1 * f2) + f7 * c0) + f5 * c3;
-    esi[3] = ((f3 * c3 - c0 * f2) - c1 * f7) - f5 * c2;
-    int iVar18 = *b;
-    float local_28 = *(float*)(iVar18 + 0x70);
-    float local_24 = *(float*)(iVar17 + 0x344) * local_28;
-    float local_20 = *(float*)(iVar17 + 0x348) * local_28;
-    float local_1c = *(float*)(iVar17 + 0x34c) * local_28;
-    float local_30 = *(float*)(iVar17 + 0x350) * local_28;
-    float local_2c = *(float*)(iVar17 + 0x354) * local_28;
-    local_28 = *(float*)(iVar17 + 0x358) * local_28;
-    float local_18[3], local_c[3];
-    float* pfVar19 = (float*)FUN_0099c1a0(local_18, a, &local_30);
-    local_30 = c[0] + pfVar19[0];
-    local_2c = pfVar19[1] + c[1];
-    local_28 = pfVar19[2] + c[2];
-    pfVar19 = (float*)FUN_0099c1a0(local_c, esi, &local_30);
-    float g1 = pfVar19[1];
-    float g2 = pfVar19[2];
-    edi[0] = local_30 - pfVar19[0];
-    edi[1] = local_2c - g1;
-    edi[2] = local_28 - g2;
-}
-
 // @ 0x009adfd0
 static __declspec(noinline) void __stdcall FUN_009adfd0(int b, int st, float* a, float* q)
 {
@@ -236,7 +202,9 @@ static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, 
 
 namespace mig_009afda0 {
 struct NodeData_009afda0 {
-    char pad0[0x1f8];
+    char pad0[0x128];
+    rw::math::fpu::QuaternionTemplate<float, 0> mRestRotation;  // +0x128  relative to the parent
+    char pad138[0x1f8 - 0x138];
     unsigned mBone;            // +0x1f8  index in the animation's bone mask
     char pad1fc[0x204 - 0x1fc];
     unsigned mFirstChild;      // +0x204
@@ -327,6 +295,49 @@ static __forceinline cSPVector3 AttachedPosition(const NodeData_009afda0* data, 
         SetSum(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedParent, parentRotation, &parentOffset), *parentPos);
     }
     return Difference(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedJoint, &rotation, &jointOffset));
+}
+
+// The bone rotations multiply through a class whose copies cl keeps apart.
+struct Rotation : Quaternion {
+    Rotation() {}
+    Rotation(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    Rotation(const Rotation& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+};
+static __forceinline Rotation Multiply(Rotation a, Rotation b)
+{
+    const float x = b.x * a.w + b.w * a.x - b.y * a.z + b.z * a.y;
+    const float y = a.y * b.w + a.z * b.x + b.y * a.w - b.z * a.x;
+    const float z = a.z * b.w - a.y * b.x + b.y * a.x + b.z * a.w;
+    const float w = b.w * a.w - a.x * b.x - a.y * b.y - b.z * a.z;
+    return Rotation(Rotation(x, y, z, w));
+}
+static __forceinline Rotation operator*(const Rotation& a, const Rotation& b) { return Rotation(Multiply(a, b)); }
+static __forceinline void SetRotation(Quaternion& out, const Rotation& q)
+{
+    out.x = q.x;
+    out.y = q.y;
+    out.z = q.z;
+    out.w = q.w;
+}
+
+// where a bone with rotation `rotation` has to be, so that its joint stays on the parent
+static __forceinline cSPVector3 JointedPosition(const NodeData_009afda0* data, float scale, const cSPVector3* parentPos,
+                                                const Quaternion* parentRotation, const Quaternion& rotation)
+{
+    const cSPVector3 jointOffset = Scaled(data->mJointOffset, scale);
+    cSPVector3 joint = Scaled(data->mParentOffset, scale);
+    cSPVector3 rotatedParent, rotatedJoint;
+    SetSum(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedParent, parentRotation, &joint), *parentPos);
+    return Difference(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedJoint, &rotation, &jointOffset));
+}
+
+// @ 0x009add80  poses one bone at its rest rotation, joined to the parent.
+static __declspec(noinline) void __stdcall FUN_009add80(const Quaternion* parentQuat, blend_pose* pose, const cSPVector3* parentPos,
+                                                        Node_009afda0* node, cSPVector3* position, Quaternion* rotation)
+{
+    const NodeData_009afda0* const data = node->mpData;
+    SetRotation(*rotation, (const Rotation&)*parentQuat * (const Rotation&)data->mRestRotation);
+    SetVector(*position, JointedPosition(data, pose->mpRoot->mBodyScale, parentPos, parentQuat, *rotation));
 }
 
 // @ 0x009ae590  poses the bones that hang on `index` again after their parent moved.
@@ -806,7 +817,7 @@ void blend_pose::EvaluateNode(unsigned index, float* parentPos, float* parentQua
     float quat[4];
     bool valid = FUN_009ae450((int*)this, (int*)node, pos, quat);
     if (!valid && node->mpData->mFollowTarget) {
-        FUN_009add80(parentQuat, (int*)this, parentPos, (int**)node, pos, quat);
+        FUN_009add80((const Quaternion*)parentQuat, (mig_009afda0::blend_pose*)this, (const cSPVector3*)parentPos, (mig_009afda0::Node_009afda0*)node, (cSPVector3*)pos, (Quaternion*)quat);
         valid = true;
     }
     if (valid)

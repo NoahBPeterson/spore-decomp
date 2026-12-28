@@ -12,3 +12,4 @@
 ../src/game/SPEngine/SPAppMouseCamera.cpp  ??0cMouseCameraController@@QAE@PAVcPropertyList@SP@@@Z  007d9fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppMouseCamera.cpp  ?BuildTransform@cMouseCameraController_s007d_a2d0@SP@@QAEXPAUcTransform@@@Z  007da5f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppMouseCamera.cpp  ?SetConfigValue@cMouseCameraController@@QAE_NIPBX@Z  007d9c40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppMouseCamera.cpp  ?Update@cMouseCameraController_s007d_a2d0@SP@@QAEXHPAX@Z  007da9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

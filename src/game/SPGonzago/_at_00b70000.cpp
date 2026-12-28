@@ -220,8 +220,13 @@ extern "C" int __cdecl FUN_00898580(int, int, int);              // 0x00898580
 extern "C" unsigned int FUN_00921240() throw(...);                          // 0x00921240
 extern "C" void* FUN_00ae2e40(void* self, unsigned int* triple) throw(...); // 0x00ae2e40
 extern "C" void* FUN_00ae2ed0(void* self, char* triple) throw(...);         // 0x00ae2ed0
+struct EraseIter_d2c9f0 {
+    cListNode* mpNode;
+    cListNode** mpBucket;
+    EraseIter_d2c9f0(const EraseIter_d2c9f0& i) : mpNode(i.mpNode), mpBucket(i.mpBucket) {}
+};
 struct cNodeList {  // defined in SPGonzago/SPCreatureDisplayStrategy.cpp
-    cListIterator* Erase(cListIterator*, cListNode*, cListNode**);  // 0x00d2c9f0
+    EraseIter_d2c9f0 DoErase(EraseIter_d2c9f0 i);  // 0x00d2c9f0
 };
 void operator delete[](void*);  // 0x00f47380
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -1871,16 +1876,6 @@ struct PoolObj {
 struct SgEntry;
 struct SgEntryList {
     SgEntry* FUN_00b2a690(uint32 id, uint32 extra, uint32 index);  // 0x00b2a690 thiscall
-};
-struct UpdatePooledLocals {
-    Mgr*      mgr;
-    PoolList* pool;
-    float     sec;
-    HtIter_s00b7_b070    found;
-    HtIter_s00b7_b070    end;
-    HtNode_s00b7_b070*   endNode;
-    PoolObj*  obj;
-    HtIter_s00b7_b070    erased;
 };
 // ---- items of slice s00b7b070 end
 
@@ -8032,110 +8027,141 @@ void Mgr::Destroy()
     *(int*)t1003 = (int)g_013eb394;
 }
 
-// @ 0x00b7ba50
 #pragma pack(pop)
-void Mgr::UpdatePooled(int a, int b)
+// The table of the effects near the listener, by id. It keeps a reference to each.
+namespace ambience_00b7ba50 {
+struct Node { uint32 first; PoolObj* second; Node* mpNext; };
+struct Iterator {
+    Node* mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Iterator& operator=(const Iterator& x) { mpBucket = x.mpBucket; mpNode = x.mpNode; return *this; }
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct EffectRef {                                    // an intrusive pointer to the effect
+    PoolObj* mpObject;
+    EffectRef& operator=(PoolObj* p)
+    {
+        if (p != mpObject) {
+            PoolObj* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct EffectMap : SpawnTable {
+    EffectMap() : SpawnTable(&EmptyFunctor(), &EmptyFunctor()) {}
+    Node** buckets() const { return (Node**)mHeader.mpBucketArray; }
+    Iterator begin() { Iterator i(buckets()); if (!i.mpNode) i.increment_bucket(); return i; }
+    Iterator end() { return Iterator(buckets() + mHeader.mBucketCount); }
+    Node* DoFindNode(Node* pNode, const uint32& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (key == pNode->first)
+                return pNode;
+        return 0;
+    }
+    Iterator find(const uint32& key)
+    {
+        const uint32 n = key % mHeader.mBucketCount;
+        Node* const pNode = DoFindNode(buckets()[n], key);
+        return pNode ? Iterator(pNode, buckets() + n) : Iterator(buckets() + mHeader.mBucketCount);
+    }
+    Iterator erase(Iterator i) { return (const Iterator&)((cNodeList*)this)->DoErase((const EraseIter_d2c9f0&)i); }
+    EffectRef& operator[](const uint32& key) { return (EffectRef&)((mig_b76e00::ItemMap&)*this)[key]; }
+};
+struct SpawnedEffects : EffectMap {
+    uint8 mTail[0x114];                               // the frame is sized for 0x550 bytes
+    SpawnedEffects() {}
+    void Deallocate(void** p)
+    {
+        if (p != (void**)mAllocator.mpBucketArray) {
+            if ((u8*)p >= mAllocator.mpNodeBegin && (u8*)p < mAllocator.mpNodeEnd) {
+                *p = mAllocator.mpHead;
+                mAllocator.mpHead = p;
+            } else
+                operator delete[](p);
+        }
+    }
+    void FreeBucketArray(void** p, uint32 n) { if (n > 1) Deallocate(p); }
+    ~SpawnedEffects()
+    {
+        ((PHTable*)this)->FreeBuckets((PHNode**)mHeader.mpBucketArray, mHeader.mBucketCount);
+        mHeader.mElementCount = 0;
+        FreeBucketArray((void**)mHeader.mpBucketArray, mHeader.mBucketCount);
+    }
+};
+static __forceinline uint32 PlantType(uint32 kind)
 {
-    char      dummy;
-    UpdatePooledLocals loc;
-    SpawnTable_s00b7_b070 spawn;
-    HtNode_s00b7_b070*   node;
-    HtNode_s00b7_b070**  slot;
-
-    (void)b;
-    loc.sec = (float)(uint32)a * C_13f9428;
-
-    ((SpawnTable*)&spawn)->SpawnTable::SpawnTable(&dummy, &dummy);
-    loc.mgr = (Mgr*)((char*)this - 4);
-    loc.mgr->Update((int)&spawn, loc.sec);
-
-    // Retire every live pool entry that the ambience pass did not claim.
-    loc.pool = &((MgrPoolView*)(void*)this)->mPool;
-    slot = loc.pool->mpBucketArray;
-    node = *slot;
-    if (node == 0) {
-        do {
-            ++slot;
-            node = *slot;
-        } while (node == 0);
+    switch (kind) {
+    case 0: return 0x3a8be428;
+    case 1: return 0x029c388a;
+    case 2: return 0x6d60a1cc;
     }
-    if (node != loc.pool->mpBucketArray[loc.pool->mBucketCount]) {
-        do {
-            loc.end = spawn.End();
-            loc.endNode = loc.end.mpNode;
-            loc.found = spawn.Find(node->mKey);
-            if (loc.found.mpNode == loc.endNode
-                || (loc.obj = (PoolObj*)node->mValue) == 0
-                || VCALLR0(loc.obj, 0x2c) != 0
-                || (loc.mgr->Notify((int)loc.obj, 1.0f, loc.sec),
-                    loc.obj->mScale < kOne)) {
-                node = node->mpNext;
-                if (node == 0) {
-                    do {
-                        ++slot;
-                        node = *slot;
-                    } while (node == 0);
+    return 0;
+}
+}
+
+// @ 0x00b7ba50
+void Mgr::UpdatePooled(int milliseconds, int)
+{
+    using namespace ambience_00b7ba50;
+    const float seconds = (float)(uint32)milliseconds * C_13f9428;
+    SpawnedEffects spawned;
+    Mgr* const manager = (Mgr*)((char*)this - 4);
+    manager->Update((int)&spawned, seconds);
+
+    MgrPoolView* const view = (MgrPoolView*)(void*)this;
+    // Drop the effects that this update did not ask for once they have faded out.
+    for (Iterator it = ((EffectMap&)view->mPool).begin(); it != ((EffectMap&)view->mPool).end();) {
+        const uint32 id = it->first;
+        PoolObj* effect;
+        if (spawned.find(id) == spawned.end() && (effect = it->second) != 0 && !VCALLR0(effect, 0x2c)
+            && (manager->Notify((int)effect, 1.0f, seconds), effect->mScale >= 1.0f)) {
+            manager->FUN_00b74590((int)effect);
+            if (!((SgEntryList*)SP::GamePlantManager())->FUN_00b2a690(PlantType(effect->mKind), effect->mExtra, effect->mIndex)) {
+                effect->mFlags &= ~1u;
+                _ReadWriteBarrier();
+                if (effect->mpModel) {
+                    ((EA::Swarm::cDistributeEffect*)effect->mpModel)->SetSampleAlpha(effect->mIndex, 1.0f);
+                } else if (effect->mpA) {
+                    effect->mpA->mFlags |= 1u;
+                    Shared_s00b7_b070* const shared = effect->mpA;
+                    VCALL2_s00b7_b070(shared->mpOwner, 0x16c, shared, 1);
                 }
-            } else {
-                uint32 id;
-                SgEntry* entry;
-
-                loc.mgr->FUN_00b74590((int)loc.obj);
-                switch (loc.obj->mKind) {
-                case 0:  id = 0x3a8be428; break;
-                case 1:  id = 0x029c388a; break;
-                case 2:  id = 0x6d60a1cc; break;
-                default: id = 0;          break;
-                }
-                entry = ((SgEntryList*)SP::GamePlantManager())->FUN_00b2a690(id, loc.obj->mExtra, loc.obj->mIndex);
-                if (entry == 0) {
-                    loc.obj->mFlags &= ~1u;
-                    if (loc.obj->mpModel != 0) {
-                        ((Ext*)loc.obj->mpModel)->FUN_00a887b0(loc.obj->mIndex, 1.0f);
-                    } else if (loc.obj->mpA != 0) {
-                        loc.obj->mpA->mFlags |= 1u;
-                        VCALL2_s00b7_b070(loc.obj->mpA->mpOwner, 0x16c, loc.obj->mpA, 1);
-                    }
-                }
-                HtIter_s00b7_b070* next = loc.pool->Erase(&loc.erased, node, slot);
-                node = next->mpNode;
-                slot = next->mpBucket;
             }
-        } while (node != loc.pool->mpBucketArray[loc.pool->mBucketCount]);
+            it = ((EffectMap&)view->mPool).erase(it);
+        } else {
+            ++it;
+        }
     }
 
-    // Re-seed the pool from the spawn table built by the ambience pass.
-    slot = spawn.mpBucketArray;
-    node = *slot;
-    if (node == 0) {
-        do {
-            ++slot;
-            node = *slot;
-        } while (node == 0);
+    for (Iterator it = spawned.begin(); it != spawned.end(); ++it) {
+        PoolObj* const effect = it->second;
+        const uint32 id = it->first;
+        ((EffectMap&)view->mPool)[id] = effect;
     }
-    if (node != spawn.mpBucketArray[spawn.mBucketCount]) {
-        do {
-            uint32  key = node->mKey;
-            PoolObj* value = (PoolObj*)node->mValue;
-            uint32* dst = loc.pool->FindOrInsert(&key);
-            uint32  old = *dst;
-
-            if ((uint32)value != old) {
-                if (value != 0) value->AddRef();
-                *dst = (uint32)value;
-                if (old != 0) ((PoolObj*)old)->Release();
-            }
-            node = node->mpNext;
-            if (node == 0) {
-                do {
-                    ++slot;
-                    node = *slot;
-                } while (node == 0);
-            }
-        } while (node != spawn.mpBucketArray[spawn.mBucketCount]);
-    }
-
-    RELEASE(&spawn, FUN_00a24480);
 }
 
 // @ 0x00b7c160

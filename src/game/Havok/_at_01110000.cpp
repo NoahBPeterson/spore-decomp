@@ -584,9 +584,7 @@ static __forceinline void setCross_s0111(hkVector4_s00b6_5b10& o, const hkVector
     o(0) = a(1) * b(2) - a(2) * b(1); o(1) = a(2) * b(0) - a(0) * b(2);
     o(2) = a(0) * b(1) - a(1) * b(0); o(3) = 0.0f;
 }
-extern float __cdecl hkGsk_calcSeparatingVelocity(const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal,
-                                                  const hkVector4_s00b6_5b10& position, const hkMotionState* motionA,
-                                                  const hkMotionState* motionB, hkTime toi);
+static __declspec(noinline) hkReal hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position);
 #define HK_TIMER_BEGIN_LIST(name, sub) do { \
     void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
@@ -1772,33 +1770,64 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
     return result;
 }
 
-// @ 0x011120a0
-static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal t, const hkBytes48& point, const hkReal* pBasis, const hkBytes48& axis)
+#include "hkVector4.h"
+// Vector operations of the separating velocity, with components read by value.
+static __forceinline float at_s011120a0(const hkVector4& v, int i) { return (&v.x)[i]; }
+static __forceinline float dot3_s011120a0(const hkVector4& a, const hkVector4& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+static __forceinline void setNeg4_s011120a0(hkVector4& r, const hkVector4& a) { r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; }
+static __forceinline void setSub4_s011120a0(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void setCross_s011120a0(hkVector4& r, const hkVector4& a, const hkVector4& b)
 {
-    hkReal s = (t - pBody->m_start) * pBody->m_invRange;
-    hkReal inv = HK_REAL_ONE - s;
+    const float nx = at_s011120a0(a, 1) * at_s011120a0(b, 2) - at_s011120a0(a, 2) * at_s011120a0(b, 1);
+    const float ny = at_s011120a0(a, 2) * at_s011120a0(b, 0) - at_s011120a0(a, 0) * at_s011120a0(b, 2);
+    const float nz = at_s011120a0(a, 0) * at_s011120a0(b, 1) - at_s011120a0(a, 1) * at_s011120a0(b, 0);
+    r.x = nx; r.y = ny; r.z = nz; r.w = 0.0f;
+}
 
-    hkBytes48 centre;
-    centre.x = inv * pBody->m_p0[0] + s * pBody->m_p1[0];
-    centre.y = inv * pBody->m_p0[1] + s * pBody->m_p1[1];
-    centre.z = inv * pBody->m_p0[2] + s * pBody->m_p1[2];
-
-    hkBytes48 d;
-    d.x = point.x - centre.x;
-    d.y = point.y - centre.y;
-    d.z = point.z - centre.z;
-
-    hkBytes48 cross;
-    cross.x = d.y * pBasis[2] - d.z * pBasis[1];
-    cross.y = d.z * pBasis[0] - d.x * pBasis[2];
-    cross.z = d.x * pBasis[1] - d.y * pBasis[0];
-
-    hkReal v = cross.x * axis.x + cross.y * axis.y + cross.z * axis.z;
-    if (!(v < HK_REAL_ZERO))
-        v *= gGskPositiveScale;
+// @ 0x011120a0
+static __declspec(noinline) hkReal hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position)
+{
+    __declspec(align(16)) hkVector4 neg;
+    setNeg4_s011120a0(neg, (const hkVector4&)linearTimInfo);
+    hkReal velocity = dot3_s011120a0(neg, (const hkVector4&)normal);
+    {
+        __declspec(align(16)) hkVector4 centre;
+        {
+        const hkReal t = (toi - motionA->m_sweptTransform.m_centerOfMass0.w) * motionA->m_sweptTransform.m_centerOfMass1.w;
+        const hkReal s = 1.0f - t;
+        centre.x = s * motionA->m_sweptTransform.m_centerOfMass0.x + t * motionA->m_sweptTransform.m_centerOfMass1.x;
+        centre.y = s * motionA->m_sweptTransform.m_centerOfMass0.y + t * motionA->m_sweptTransform.m_centerOfMass1.y;
+        centre.z = s * motionA->m_sweptTransform.m_centerOfMass0.z + t * motionA->m_sweptTransform.m_centerOfMass1.z;
+        }
+        __declspec(align(16)) hkVector4 arm;
+        setSub4_s011120a0(arm, (const hkVector4&)position, centre);
+        __declspec(align(16)) hkVector4 v;
+        setCross_s011120a0(v, (const hkVector4&)deltaAngles[0], arm);
+        hkReal projected = dot3_s0111((const hkVector4_s00b6_5b10&)v, normal);
+        if (projected <= 0.0f)
+            projected *= 1.2f;
+        else
+            projected *= 1.0f / 1.2f;
+        velocity += projected;
+    }
+    __declspec(align(16)) hkVector4 centre;
+    {
+        const hkReal t = (toi - motionB->m_sweptTransform.m_centerOfMass0.w) * motionB->m_sweptTransform.m_centerOfMass1.w;
+        const hkReal s = 1.0f - t;
+        centre.x = t * motionB->m_sweptTransform.m_centerOfMass1.x;
+        centre.x += s * motionB->m_sweptTransform.m_centerOfMass0.x;
+        centre.y = s * motionB->m_sweptTransform.m_centerOfMass0.y + t * motionB->m_sweptTransform.m_centerOfMass1.y;
+        centre.z = s * motionB->m_sweptTransform.m_centerOfMass0.z + t * motionB->m_sweptTransform.m_centerOfMass1.z;
+    }
+    __declspec(align(16)) hkVector4 arm;
+    setSub4_s011120a0(arm, (const hkVector4&)position, centre);
+    __declspec(align(16)) hkVector4 v;
+    setCross_s011120a0(v, (const hkVector4&)deltaAngles[1], arm);
+    const hkReal projected = dot3_s011120a0(v, (const hkVector4&)normal);
+    if (projected >= 0.0f)
+        return velocity - projected * 1.2f;
     else
-        v *= gGskNegativeScale;
-    return v;
+        return velocity - projected * (1.0f / 1.2f);
 }
 
 // Vector helpers of the vertex collider, written the way the compiler needs them: .x reads for the copies and
@@ -2002,6 +2031,13 @@ extern "C" void __cdecl hk4dGskCollidePointsWithPlane(const hk4dGskVertexCollide
         tPrev = t;
         t = tNext;
     }
+}
+
+// The separating velocity at the time of impact; bodies that part are reported as standing still.
+static __forceinline hkReal hkGsk_calcToiVelocity(const hkMotionState* motionA, const hkMotionState* motionB, hkTime toi, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10* deltaAngles, const hkContactPoint_s0111_2950& contact)
+{
+    const hkReal velocity = hkGsk_calcSeparatingVelocity(motionA, motionB, toi, linearTimInfo, deltaAngles, contact.m_separatingNormal, contact.m_position);
+    return 0.0f < velocity ? 0.0f : velocity;
 }
 
 // @ 0x01112950
@@ -2376,10 +2412,7 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
                     projVel = slope;
                 else
                 {
-                    projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
-                                                           mA, mB, toi);
-                    if (0.0f < projVel)
-                        projVel = 0.0f;
+                    projVel = hkGsk_calcToiVelocity(mA, mB, toi, input.m_linearTimInfo, vin.m_deltaAngle, cp);
                 }
             }
             const hkReal sepVel = projVel * si.m_invDeltaTime;
