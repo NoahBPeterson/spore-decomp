@@ -1167,18 +1167,17 @@ struct LocalRunVec {
 // @ 0x008978b0
 namespace EA { namespace Text {
 // Mirrors glyphs within left .. right. The advances become negative: each glyph is drawn to the left of its pen position.
+// The spelling (repeated offset, parentheses) decides the operand order of the additions in the unrolled loop.
 __declspec(noinline) void Typesetter::ReverseGlyphs(GlyphLayoutInfo* pGlyph, GlyphLayoutInfo* pEnd, float left, float right)
 {
-    const float sum = left + right;
+    const float sum = (left + right);
     for (; pGlyph < pEnd; ++pGlyph) {
-        const float advance = pGlyph->mfAdvance;
         const float penX = pGlyph->mfPenX;
-        const float newPenX = sum - penX;
-        const float offset = newPenX - penX - advance;
-        pGlyph->mfX1 += offset;
-        pGlyph->mfX2 += offset;
+        const float newPenX = -penX + sum;
+        pGlyph->mfX1 = pGlyph->mfX1 + (newPenX - penX - pGlyph->mfAdvance);
+        pGlyph->mfX2 = pGlyph->mfX2 + (newPenX - penX - pGlyph->mfAdvance);
         pGlyph->mfPenX = newPenX;
-        pGlyph->mfAdvance = -pGlyph->mfAdvance;
+        pGlyph->mfAdvance = (-pGlyph->mfAdvance);
     }
 }
 }} // namespace EA::Text

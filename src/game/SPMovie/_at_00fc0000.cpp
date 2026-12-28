@@ -17,7 +17,7 @@ void ** CopyRefPtrRange(void **, void **, void **);
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
-unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
+static unsigned int ReadCachedBits(BitCache*, int);  // 0x00fcf080
 void NoOp();  // 0x00c2e4e0
 
 // ---- items of slice s00fc8450 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1258,38 +1258,49 @@ extern "C" int DecodeBitProb(BitState* s) throw(...)
     return bit;
 }
 
-// @ 0x00fcf080
-u32 ReadCachedBits(BitCache* s, int count)
+// Refills the bit cache with the next four bytes, most significant first.
+static __forceinline void LoadCacheWord(BitCache* s)
 {
-    s->cache &= g_bitMask_14923e8[s->count];
-    u32 cache = s->cache;
-    int shift = count - s->count;
-    u32 out = 0;
-    if (shift > 0) {
-        out = cache << shift;
-        cache = ((u32)s->p[0] << 24) | ((u32)s->p[1] << 16) | ((u32)s->p[2] << 8) | s->p[3];
-        s->p = s->p + 4;
-        shift -= 0x20;
-    }
-    s->count = -shift;
-    return (cache >> (-shift)) | out;
+    u32 word = s->p[0];
+    word = (word << 8) + s->p[1];
+    word = (word << 8) + s->p[2];
+    word = (word << 8) + s->p[3];
+    s->cache = word;
+    s->p += 4;
 }
 
-// @ 0x00fcf0e0
-u32 ReadCachedBit(BitCache* s)
+static __forceinline u32 ReadCachedBitInline(BitCache* s)
 {
     if (s->count != 0) {
         int n = --s->count;
         return (s->cache >> n) & 1;
     }
-    const u8* p = s->p;
-    u32 word = p[0];
-    word = (word << 8) + p[1];
-    word = (word << 8) + p[2];
-    s->cache = (word << 8) + p[3];
-    s->p = p + 4;
+    LoadCacheWord(s);
     s->count = 0x1f;
     return s->cache >> 31;
+}
+
+// The two bit readers are static, so cl passes the arguments in registers as retail does.
+// @ 0x00fcf080
+static __declspec(noinline) u32 ReadCachedBits(BitCache* s, int count)
+{
+    s->cache &= g_bitMask_14923e8[s->count];
+    u32 out = 0;
+    int shift = count - s->count;
+    if (shift > 0) {
+        out |= s->cache << shift;
+        LoadCacheWord(s);
+        shift -= 32;
+    }
+    s->count = -shift;
+    out |= s->cache >> s->count;
+    return out;
+}
+
+// @ 0x00fcf0e0
+static __declspec(noinline) u32 ReadCachedBit(BitCache* s)
+{
+    return ReadCachedBitInline(s);
 }
 
 // @ 0x00fcf130
@@ -1365,13 +1376,6 @@ struct HuffBranch {
     HuffNode child[2];
     int      pad;
 };
-
-// Refills the bit cache with the next four bytes, most significant first.
-static __forceinline void LoadCacheWord(BitCache* r)
-{
-    r->cache = (((((r->p[0] << 8) + r->p[1]) << 8) + r->p[2]) << 8) + r->p[3];
-    r->p += 4;
-}
 
 // @ 0x00fcf230
 // Decodes one Huffman symbol: a 6-bit table lookup, then bit by bit down the branch table.
