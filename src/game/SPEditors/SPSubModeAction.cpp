@@ -3,6 +3,7 @@
 // Object file: SPEditors/SPSubModeAction.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SPEditors/AnimatedCreatureManagerCallees.h"
 #include "game/types.h"
 #include "SP/cSPPlayModeSubModeAction.h"
 #include "SP/cAnimatingCreature.h"
@@ -39,11 +40,6 @@ namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP {
-struct cSPVector3_s0059_c4c0 {
-    float x, y, z;
-    cSPVector3_s0059_c4c0() {}
-    cSPVector3_s0059_c4c0(const cSPVector3_s0059_c4c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     void SetCreatureIdle(unsigned int);  // 0x0059cbd0
     bool IsAnimationPlaying(unsigned int, unsigned int);  // 0x0059cc40
@@ -1024,7 +1020,7 @@ static __forceinline void Assign(Vector3& v, const Vector3& r) { v.x = r.x; v.y 
 // Rotate with its result's storage passed by the caller: a struct returned by value is passed as a hidden first argument.
 typedef const Vector3& (__cdecl* RotateIntoFn)(Vector3& result, const Vector3& v, const cQuat& q);
 static __forceinline const Vector3& RotateInto(Vector3& result, const Vector3& v, const cQuat& q) { return ((RotateIntoFn)mig59acb0::port59aed0::Rotate)(result, v, q); }
-static __forceinline const SP::cSPVector3_s0059_c4c0& AsPosition(const Vector3& v) { return (const SP::cSPVector3_s0059_c4c0&)v; }
+static __forceinline const ::cSPVector3_s0059_c4c0& AsPosition(const Vector3& v) { return (const ::cSPVector3_s0059_c4c0&)v; }
 typedef SP::cSPEditorAnimatedCreatureManager_s0059_c4c0 cCreatureManager;
 
 // @ 0x00638fd0
@@ -1127,7 +1123,7 @@ void SP::cSPPlayModeSubModeAction::HandleKeyInputMovement()
         const Vector3 step = ahead * 0.25f;
         const Vector3 sideStep = turned * 0.25f;
         Vector3 position;
-        ((cCreatureManager*)self->mAnimCreatureMgr)->GetCreaturePosition(self->mCreatureID, (SP::cSPVector3_s0059_c4c0&)position);
+        ((cCreatureManager*)self->mAnimCreatureMgr)->GetCreaturePosition(self->mCreatureID, (::cSPVector3_s0059_c4c0&)position);
 
         if (self->mKeyInputButtonState[0]) {
             ((cCreatureManager*)self->mAnimCreatureMgr)->SetCreatureTargetPosition(self->mCreatureID, AsPosition(position + step), false, true);
