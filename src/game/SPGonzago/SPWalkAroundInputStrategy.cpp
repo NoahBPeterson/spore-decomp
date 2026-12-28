@@ -6,6 +6,7 @@
 #include <string.h>
 #include "EA/AutoRefCount.h"
 #include "SP/cInputStrategy.h"
+#include "SP/UIStateMachineBuilder.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPMission.h"
@@ -176,76 +177,46 @@ struct cDescTree { void Free(cDescNode* pNode); };     // 0x00e4b990, defined in
 // ---- items of slice s0107c1e0 end
 
 // ---- items of slice s0107c4b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern wchar_t gEmptyString16[1];  // 0x01667bac: shared empty storage, used here by a fixed_vector<bool,1>
-extern char g_BoolVecDefault[];   // 0x013ec47c: default (empty) vector<bool> prototype
-extern char g_ConnName[];      // 0x0149c750
+extern const uint32_t kUIMessages_WalkAround[];      // 0x0149c750
 void __cdecl operator delete[](void*);
-struct BoolVec
+// What the mouse can pick: a noun type, flags and a priority.
+struct Item12 { uint32_t mType; uint32_t mFlags; int mPriority;
+    Item12(uint32_t type) : mType(type), mFlags(0), mPriority(100) {}
+    Item12(const Item12& other) : mType(other.mType), mFlags(other.mFlags), mPriority(other.mPriority) {} };
+struct Vec12 { __declspec(noalias) void Insert(Item12* position, const Item12* value); };  // 0x00b535d0
+struct PickTypes
 {
-    char* b;
-    char* e;
-    char* cap;
-    void CopyCtor(const void* src);   // FUN_0057cc10
-};
-struct StateMachine;
-struct StateBuilder
-{
-    uint32_t pad[4];
-    int* field;
-    StateBuilder(StateMachine* sm);   // 0x00b198d0 (thiscall, ret 4)
-    void AddState(int idx, const char* name);   // FUN_00b1c080
-    void AddTransition(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j,
-                       BoolVec* v, int k);      // FUN_00b1c8d0
-    ~StateBuilder();                  // 0x0083c750 EA::ArgScript::cCommandBase::~cCommandBase
-};
-struct Entry_s0107_c4b0
-{
-    uint32_t id;
-    uint32_t z;
-    uint32_t w;
-};
-struct EntryVec
-{
-    Entry_s0107_c4b0* b;
-    Entry_s0107_c4b0* e;
-    Entry_s0107_c4b0* cap;
-    void DoInsertValue(Entry_s0107_c4b0* pos, const Entry_s0107_c4b0* v);   // FUN_00b535d0
-    void Push(uint32_t id)
+    Item12* mpBegin;
+    Item12* mpEnd;
+    Item12* mpCapacity;
+    uint32_t mAllocator[2];
+    PickTypes() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PickTypes() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    void push_back(const Item12& value)
     {
-        Entry_s0107_c4b0 t = { id, 0, 100 };
-        if (e < cap) { Entry_s0107_c4b0* p = e; e = e + 1; if (p) *p = t; }
-        else DoInsertValue(e, &t);
+        if (mpEnd < mpCapacity)
+        {
+            Item12* const place = mpEnd++;
+            if (place)
+                *place = value;
+        }
+        else
+            ((Vec12*)this)->Insert(mpEnd, &value);
     }
 };
-struct Connector { void Init(EA::Messaging::Server* s, void* h, const char* name, int n); };   // Connector::Init 0x4db620
-struct Dispatcher { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-    virtual void Apply(EntryVec* v, int n); };
-Dispatcher* GetDispatcher();   // FUN_00b3d240
-static inline void MakeA(BoolVec& v)
-{
-    char* p = (char*)gEmptyString16;
-    v.b = p; v.cap = p + 1;
-    memcpy(p, g_BoolVecDefault, (size_t)0);
-    *(v.e = (char*)gEmptyString16) = 0;
-}
-static inline void MakeB(BoolVec& v)
-{
-    v.b = 0; v.e = 0; v.cap = 0;
-    v.CopyCtor(g_BoolVecDefault);
-}
+struct Connector { void Init(void* server, int handler, int ids, unsigned int count); };   // 0x004db620
+struct PickView {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void SetPickTypes(const PickTypes* types, int n);  // +0x2c
+};
 struct cWalkAroundInputStrategy_s0107_c4b0
 {
     char pad0[4];
     StateMachine* sm() { return (StateMachine*)((char*)this + 4); }
     char pad1[0x44];
-    char handler[0xBC];
-    char connector[16];
+    char handler[0xC0];  // +0x48
+    char connector[16];  // +0x108
     void Init();  // 0x0107c4b0 (cWalkAroundInputStrategy::Init)
 };
 // ---- items of slice s0107c4b0 end
@@ -582,66 +553,64 @@ void cWalkAroundInputStrategy::HandleSimulationUpdate(int nDelta)
 // @ 0x0107c4b0
 void cWalkAroundInputStrategy_s0107_c4b0::Init()
 {
-    StateBuilder b(sm());
-    b.AddState(0, "Walk around: neutral");
-    b.AddState(1, "Walk around: mouse moving");
-    b.AddState(2, "Walk around: ban");
-    b.AddState(3, "Walk around: inspect");
-    { BoolVec v; MakeA(v); b.AddTransition(0, 10, 0x3ff, 0x16, 0, 0, 0x19edcf3, 0, 1, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(1, 0xb, 0x3ff, 0x16, -1, 0, 0xd02dcc68, 0, 0, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(0, 0xb, 0x3ff, 0x12345678, -1, 0, 0xd02dcc68, 0, 0, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, 0xd0036e08, 2, 0x1a53705, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, 0x4f176642, 0, 0x1a53705, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, 0x3ed590d, 0, 0x3f3eb2c, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, 0xd0036e08, 1, 0x17dab3f, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, 0x2dd8c33, 0, 0x2df01f2, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x16, -1, 0, 0x1c38e3b, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x16, -1, 0, 0x1c38e3b, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x18, -1, 0, 0x35f7b83, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x18, -1, 0, 0x35f7b83, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 1, 0x3ff, 0x3e9, -1, 0, 0x6493c83, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 3, 0x3ff, 0x3e9, -1, 0, 0x6493c83, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x14, -1, 0, 0x50567351, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 1, -1, 0, 0x27c7119, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 2, -1, 0, 0x27c7119, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 3, -1, 0, 0x27c67ea, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 4, -1, 0, 0x27c67ea, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x10, -1, 0, 0x705673e1, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x10, -1, 0, 0x705673e1, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x11, -1, 0, 0x705673e9, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x11, -1, 0, 0x705673e9, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x13, -1, 0, 0x25db76f, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x13, -1, 0, 0x25db76f, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 10, 0x3ff, 0x12, -1, 0, 0x25db76a, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeA(v); b.AddTransition(-1, 0xb, 0x3ff, 0x12, -1, 0, 0x25db76a, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(-1, 10, 0x3ff, 0x16, -1, 0, 0x2c4bfde, 1, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(-1, 0xb, 0x3ff, 0x16, -1, 0, 0x2c4bfde, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(-1, 10, 0x3ff, 0x15, -1, 0, 0x1c41da1, 0, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(2, 1, 0x3ff, 1000, -1, 0, 0xb332763d, -1, 2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(2, 4, 0x3ff, 0x1b, -1, 0, 0xf3327645, 0, 0, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(2, 6, 0x3ff, -1, -1, 0, 0x639939b, -1, 2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(2, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, 2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(2, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(3, 1, 0x3ff, 1000, -1, 0, 0x62663dc, -1, 3, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(3, 4, 0x3ff, 0x1b, -1, 0, 0x62663dd, 0, 0, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(3, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, 3, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(3, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 3, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
-    { BoolVec v; MakeB(v); b.AddTransition(-1, 10, 0x3ff, -1717986926, -1, 0, 0x274847c, 0x29a, -2, 0, &v, 0); if (v.cap - v.b > 1 && v.b) operator delete[](v.b); }
+    StateBuilder builder(sm());
+    builder.SetStateName(0, "Walk around: neutral");
+    builder.SetStateName(1, "Walk around: mouse moving");
+    builder.SetStateName(2, "Walk around: ban");
+    builder.SetStateName(3, "Walk around: inspect");
+    builder.AddTransition(0, 10, 0x3ff, 0x16, 0, 0, 0x19edcf3, 0, 1, false, Comment(""), false);
+    builder.AddTransition(1, 0xb, 0x3ff, 0x16, -1, 0, 0xd02dcc68, 0, 0, false, Comment(""), false);
+    builder.AddTransition(0, 0xb, 0x3ff, 0x12345678, -1, 0, 0xd02dcc68, 0, 0, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, 0xd0036e08, 2, 0x1a53705, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, 0x4f176642, 0, 0x1a53705, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, 0x3ed590d, 0, 0x3f3eb2c, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, 0xd0036e08, 1, 0x17dab3f, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, 0x2dd8c33, 0, 0x2df01f2, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, -1, 0, 0x1c38e3b, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x16, -1, 0, 0x1c38e3b, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x18, -1, 0, 0x35f7b83, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x18, -1, 0, 0x35f7b83, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 1, 0x3ff, 0x3e9, -1, 0, 0x6493c83, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 3, 0x3ff, 0x3e9, -1, 0, 0x6493c83, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x14, -1, 0, 0x50567351, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 1, -1, 0, 0x27c7119, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 2, -1, 0, 0x27c7119, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 3, -1, 0, 0x27c67ea, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 4, -1, 0, 0x27c67ea, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x10, -1, 0, 0x705673e1, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x10, -1, 0, 0x705673e1, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x11, -1, 0, 0x705673e9, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x11, -1, 0, 0x705673e9, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x13, -1, 0, 0x25db76f, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x13, -1, 0, 0x25db76f, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x12, -1, 0, 0x25db76a, 1, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x12, -1, 0, 0x25db76a, 0, -2, false, Comment(""), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x16, -1, 0, 0x2c4bfde, 1, -2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(-1, 0xb, 0x3ff, 0x16, -1, 0, 0x2c4bfde, 0, -2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(-1, 10, 0x3ff, 0x15, -1, 0, 0x1c41da1, 0, -2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(2, 1, 0x3ff, 1000, -1, 0, 0xb332763d, -1, 2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(2, 4, 0x3ff, 0x1b, -1, 0, 0xf3327645, 0, 0, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(2, 6, 0x3ff, -1, -1, 0, 0x639939b, -1, 2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(2, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, 2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(2, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 2, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(3, 1, 0x3ff, 1000, -1, 0, 0x62663dc, -1, 3, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(3, 4, 0x3ff, 0x1b, -1, 0, 0x62663dd, 0, 0, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(3, 1, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 1, 3, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(3, 3, 0x3ff, 0x3ea, -1, 0, 0x6493c83, 0, 3, false, Comment("", Comment::kDeferred), false);
+    builder.AddTransition(-1, 10, 0x3ff, -1717986926, -1, 0, 0x274847c, 0x29a, -2, false, Comment("", Comment::kDeferred), false);
 
-    EA::Messaging::Server* srv = EA::Messaging::GetServer();
-    Connector* c = (Connector*)((char*)this + 0x108);
-    c->Init(srv, this ? (char*)this + 0x48 : 0, g_ConnName, 0x15);
-    EntryVec vec = { 0, 0, 0 };
-    vec.Push(0x23a6ccd);
-    vec.Push(0x23a7919);
-    vec.Push(0x2dd8c33);
-    vec.Push(0x116d858);
-    vec.Push(0x23a6cc8);
-    GetDispatcher()->Apply(&vec, 1);
-    if (vec.b && ((int*)vec.b)[-1] != 0) operator delete[](vec.b);
-    if (b.field && b.field[-1] != 0) operator delete[](b.field);
+    EA::Messaging::Server* const server = EA::Messaging::GetServer();
+    ((Connector*)connector)->Init(server, (int)(this ? handler : 0), (int)kUIMessages_WalkAround, 0x15);
+
+    PickTypes types;
+    types.push_back(0x23a6ccd);
+    types.push_back(0x23a7919);
+    types.push_back(0x2dd8c33);
+    types.push_back(0x116d858);
+    types.push_back(0x23a6cc8);
+    ((PickView*)SP::GameViewManager())->SetPickTypes(&types, 1);
 }
 
 // @ 0x0107d6a0
@@ -674,5 +643,9 @@ void cWalkAroundInputStrategy_s0107_d6a0::Shutdown()
 }
 
 // globals this file uses, with the values the game starts with
-char g_BoolVecDefault[4];  // 0x013ec47c
-char g_ConnName[248] = { -5, -82, 125, 1, 104, -52, 45, -48, -13, -36, -98, 1, 116, 81, -99, 1, -14, 1, -33, 2, 5, 55, -91, 1, 63, -85, 125, 1, 44, -21, -13, 3, -38, -65, -60, 2, -34, -65, -60, 2, -95, 29, -60, 1, 61, 118, 50, -77, 69, 118, 50, -13, -101, -109, 57, 6, -36, 99, 38, 6, -35, 99, 38, 6, -109, -86, 78, 4, -54, -32, 82, 4, 43, 34, 32, 6, 28, 39, 32, 6, 124, -124, 116, 2, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 105, 110, 115, 112, 101, 99, 116, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 98, 97, 110, 0, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 109, 111, 117, 115, 101, 32, 109, 111, 118, 105, 110, 103, 0, 0, 0, 87, 97, 108, 107, 32, 97, 114, 111, 117, 110, 100, 58, 32, 110, 101, 117, 116, 114, 97, 108, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0, -128, 0, -1, -1, 127, 127, 53, -6, -114, 60, -31, 46, 101, 66, 84, -8, 45, 64, -37, 15, 73, 64, -37, 15, -55, 63, -37, 15, 73, 63, 0, 0, 0, 52, 0, 0, -128, 127, 0, 0, 127, 67, 0, 0, 0, 0, 0, 0, -16, 127, -1, -1, 127, 127, 0, 0, 64, 75 };  // 0x0149c750
+// the messages the walk-around mode listens to
+extern const uint32_t kUIMessages_WalkAround[21] = {  // 0x0149c750
+    0x17daefb, 0xd02dcc68, 0x19edcf3, 0x19d5174, 0x2df01f2, 0x1a53705, 0x17dab3f,
+    0x3f3eb2c, 0x2c4bfda, 0x2c4bfde, 0x1c41da1, 0xb332763d, 0xf3327645, 0x639939b,
+    0x62663dc, 0x62663dd, 0x44eaa93, 0x452e0ca, 0x620222b, 0x620271c, 0x274847c,
+};
