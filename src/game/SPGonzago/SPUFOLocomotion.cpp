@@ -36,6 +36,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/GonzagoSystems.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSolarSystem.h"
+#include "SP/cStar.h"
 namespace SP { void* GetUFOSimulator(); }
 struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
     float GetNoseTiltRate();  // 0x007dbd40
@@ -913,9 +915,6 @@ inline float SquareOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2
 inline float SquareOfCopy2(const RwVector3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
 // The star and its system, as the solar system avoidance reads them. The calls go to the functions other files define.
 struct SimPlanet { int GetPlanetType() const; };                               // 0x00c70880 (SPPlanet.cpp)
-struct cCelestialBody;
-struct cSolarSystem_s00c8_30f0 { cCelestialBody* GetStar(bool primary); };     // 0x00c83c70 (SPSolarSystem.cpp)
-struct cStar_s00c8_5a30 { int GetType(); };                                    // 0x00c8b550 (SmallFunctions.cpp)
 struct SolarStarBody { char mPad00[0xa0]; RwVector3 mPosition; };
 struct SolarPlanet : SpatialObject {
     int GetPlanetType() const { return ((const SimPlanet*)this)->GetPlanetType(); }
@@ -924,7 +923,7 @@ struct SolarSystem {
     char mPad00[0x10];
     SolarPlanet** mpPlanets;                        // +0x10
     SolarPlanet** mpPlanetsEnd;                     // +0x14
-    SolarStarBody* GetStar(bool primary) { return (SolarStarBody*)((cSolarSystem_s00c8_30f0*)this)->GetStar(primary); }
+    SolarStarBody* GetStar(bool primary) { return (SolarStarBody*)((const SP::cSolarSystem*)this)->GetStarBody(primary); }
 };
 struct SolarStar {
     char mPad00[0x34];
@@ -989,7 +988,7 @@ void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* uf
         }
     }
     else {
-        const float radius = GetStarRadius(((cStar_s00c8_5a30*)star)->GetType());
+        const float radius = GetStarRadius(((const SP::cStar*)star)->GetType());
         float hit = 0.0f;
         if (IsInside(position, kOrigin, radius * radiusScale) || HitSphere(position, direction, kOrigin, radius * radiusScale, &hit)) {
             *outPosition = kOrigin;
