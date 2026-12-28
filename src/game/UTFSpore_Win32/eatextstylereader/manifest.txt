@@ -19,6 +19,8 @@
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?EndToken@TextStyleReader_s00895630@@QAEXPBX@Z  00894ca0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?NameStringMapDoFindNode@@YAHPBH0@Z  00894e80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?DoCreateNode@NameStringMap_s00894440@@QAEPAXPAI@Z  00895450  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?DoInsertValue@NameStringMap_s00894440@@QAE?AUInsertResult_s00894440@@HH@Z  008954c0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?DoInsertValue@NameStringMap_s00894440@@QAE?AUInsertResult_s00894440@@ABUNamePair_00896210@@UUniqueKeys_00896210@@@Z  008954c0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?Rehash@?$HashTable@$0P@$0CI@$03@FixedHash@@QAEXI@Z  008950f0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/eatextstylereader.cpp  ?ReadStyles@TextStyleReader_s00896800@@QAE_NXZ  00897350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??0TextStyleReader_s00895630@@QAE@IPBD0@Z  00897530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/eatextstylereader.cpp  ??ANameMap_00897350@@QAEAAIABUName_00897350@@@Z  00896210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
