@@ -104,7 +104,7 @@ struct SimSingleton {              // 0xc4 bytes
     void  RemoveDeadEntries();                        // 0x00ae58c0
     void  ShutdownEntries();                          // 0x00ae5930
     void  RemoveEnabledEntries();                     // 0x00ae59a0
-    void  RemoveInactiveEntries(void* arg);           // 0x00ae4fd0
+    void  PickTurretTargets(void* city);              // 0x00ae4fd0
     void  ResetAll();                                 // 0x00ae5f20
     void  B5B6C0();                                   // 0x00b5b6c0
     void  AE3660(void*, void*, void*);                // 0x00ae3660

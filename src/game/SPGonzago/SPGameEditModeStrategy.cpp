@@ -268,8 +268,8 @@ struct cEditorSvcA_s00d1_cdf0 {
     void FUN_00b2ec80(int a);                     // 0x00b2ec80 (ret 4)
     void FUN_00b2f350(void* p);                   // 0x00b2f350 (ret 4)
 };
-struct cEditorSvcB_s00d1_cdf0 {
-    void HandleGameCommandMessage(SP::eGameMode pMode);   // 0x00b01db0 (ret 4)
+struct PaintMgr {
+    void LoadGameModeProperties(SP::eGameMode mode);      // 0x00b01db0
 };
 struct cObstacleSvc_s00d1_cdf0 {
     void FUN_00b781d0();                          // 0x00b781d0
@@ -1281,7 +1281,7 @@ void cGameEditModeStrategy_s00d1_cdf0::HandleSimulationUpdate(float dtUnused, fl
         void* m = (void*)GetCurrentGameModeAlt();
         ((cEditorSvcA_s00d1_cdf0*)SP::GamePlantManager())->FUN_00b2f350(m);
         SP::eGameMode gm = SP::GetCurrentGameMode();
-        ((cEditorSvcB_s00d1_cdf0*)SP::FruitManager())->HandleGameCommandMessage(gm);
+        ((PaintMgr*)SP::FruitManager())->LoadGameModeProperties(gm);
         ((BeamMgr2*)SP::FruitManager())->Init();
         ((cObstacleManager*)SP::ObstacleManager())->Destroy();
         gLevelEditorActive = 0;
