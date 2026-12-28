@@ -80,3 +80,4 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?AlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@HH@Z  00a7eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?OctantClassify@@YAHUcSPVector3@@@Z  00a7c7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?ClampToShell@@YG_NPAXAAUVector3_s00a7d8a0@@M1@Z  00a7cfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?TryAlignDirection@cSurface_00a7eec0@@QAE_NHPAUVec3_00a7e3b0@@0PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAXH@Z  00a7eba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
