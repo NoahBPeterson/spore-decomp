@@ -1328,9 +1328,11 @@ static __forceinline bool CreateJobInto(JobMgrView* jm, JobRef& r) {
     r.Reset();
     return jm->CreateJob(&r);
 }
-static __forceinline JobLockTable* LockTable(void* self) {
-    return *(JobLockTable**)((char*)*(void**)((char*)self + 0xc) + 8);
-}
+struct FactoryLocks {                 // the lock member of cGraphicsResourceFactory
+    uint32_t mHead[2];
+    struct Ptr { JobLockTable* p; JobLockTable* operator->() const { return p; } } mPrestreamLock;   // +0x08
+    bool TryLock(JobRef* a, JobRef* b) { return mPrestreamLock->TryLockJobs(a, b); }
+};
 
 struct MatNamesVec { uint32_t raw[0x98 / 4]; };
 static void FreeMatNames(MatNamesVec& v) {
@@ -4392,64 +4394,54 @@ struct AsyncConvertRequest {
     bool CanConvert(JobRef* out);             // 0x0076a720
 };
 
+// The job functions of a request: each calls the request's own method of that step.
+void __cdecl ConvertReadJobCallback(int job, void* request);     // 0x00765190
+void __cdecl ConvertWaitJobCallback(int job, void* request);     // 0x00767330
+void __cdecl ConvertFinishJobCallback(int job, void* request);   // 0x00769d70
 // @ 0x00769f20
+// Five steps in a chain: two of the request's own jobs, the factory's lock, the read, the finish, then the unlock.
 __declspec(noinline) bool AsyncConvertRequest::SetupJobChain(JobRef* out)
 {
-    void* self = this;
-    AsyncReqStateView* s = (AsyncReqStateView*)self;
-    s->stateFC = 3;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    ((AsyncReqStateView*)this)->stateFC = 3;
+    JobLockGuard lock(GetJobManager());
     JobRef j1, j2, j3, j4;
-    if (!CreateJobInto(GetJobManager(), j1)) { jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j2)) { j1.Reset(); jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j3)) { j2.Reset(); j1.Reset(); jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j4)) { j3.Reset(); j2.Reset(); j1.Reset(); jm->Unlock(); return false; }
-
-    JobRef l1, l2;
-    if (!LockTable(self)->TryLockJobs(&l1, &l2)) {
-        l2.Reset(); l1.Reset();
-        j4.Reset(); j3.Reset(); j2.Reset(); j1.Reset();
-        jm->Unlock();
+    if (!CreateJobInto(GetJobManager(), j1) || !CreateJobInto(GetJobManager(), j2) ||
+        !CreateJobInto(GetJobManager(), j3) || !CreateJobInto(GetJobManager(), j4))
         return false;
-    }
+    JobRef l1, l2;
+    if (!(*(FactoryLocks**)((char*)this + 0xc))->TryLock(&l1, &l2))
+        return false;
 
-    j1.p->SetCallback((void*)0x767330, self);
+    j1.p->SetCallback((void*)ConvertWaitJobCallback, this);
     j1.p->mFlags = 4;
-    j1.p->SetOwner(self);
+    j1.p->SetOwner(this);
     ((SP::cJob*)j1.p)->Resume();
 
-    j2.p->SetCallback((void*)0x767340, self);
+    j2.p->SetCallback((void*)PreloadJobCallback, this);
     j2.p->mFlags = 0x80000000;
-    j2.p->SetOwner(self);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
     ((SP::cJob*)j2.p)->Resume();
 
     ((SP::cJob*)l1.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)l1.p)->Resume();
 
-    j3.p->SetCallback((void*)0x765190, self);
+    j3.p->SetCallback((void*)ConvertReadJobCallback, this);
     j3.p->mFlags = 4;
-    j3.p->SetOwner(self);
+    j3.p->SetOwner(this);
     ((SP::cJob*)j3.p)->AddDependency((SP::cJob*)l1.p);
     ((SP::cJob*)j3.p)->Resume();
 
-    j4.p->SetCallback((void*)0x769d70, self);
+    j4.p->SetCallback((void*)ConvertFinishJobCallback, this);
     j4.p->mFlags = 1;
-    j4.p->SetOwner(self);
+    j4.p->SetOwner(this);
     ((SP::cJob*)j4.p)->AddDependency((SP::cJob*)j3.p);
     ((SP::cJob*)j4.p)->Resume();
 
     ((SP::cJob*)l2.p)->AddDependency((SP::cJob*)j4.p);
     ((SP::cJob*)l2.p)->Resume();
 
-    out->p = j4.p;
-    j4.p = 0;
-
-    l2.Reset(); l1.Reset();
-    j4.Reset(); j3.Reset(); j2.Reset(); j1.Reset();
-    jm->Unlock();
+    out->p = j4.Detach();
     return true;
 }
 
@@ -4501,63 +4493,46 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 // @ 0x0076a400
 __declspec(noinline) bool AsyncConvertRequest::CreateRequestJob(JobRef* out)
 {
-    void* self = this;
     JobRef job;
-    JobMgrView* mgr = GetJobManager();
-    if (!mgr->CreateJob((JobRef*)job.Out()))
+    if (!CreateJobInto(GetJobManager(), job))
         return false;
-    ((SP::cJob*)job.p)->mpCallback = FUN_0076a3f0;
-    ((SP::cJob*)job.p)->mpCallbackData = self;
-    ((SP::cJob*)job.p)->mThreadAffinity = 1;
-    ((SP::cJob*)job.p)->SetResult(self);
+    job.p->SetCallback((void*)FUN_0076a3f0, this);
+    job.p->mFlags = 1;
+    job.p->SetOwner(this);
     ((SP::cJob*)job.p)->Resume();
-    *(SP::cJob**)out = (SP::cJob*)job.p;
-    job.p = 0;
+    out->p = job.Detach();
     return true;
 }
 
 // @ 0x0076a4d0
 __declspec(noinline) bool AsyncConvertRequest::TryLockChain(JobRef* out)
 {
-    void* self = this;
-    JobMgrView* jm = GetJobManager();
-    jm->Lock();
-
+    JobLockGuard lock(GetJobManager());
     JobRef j1, j2;
-    if (!CreateJobInto(GetJobManager(), j1)) { jm->Unlock(); return false; }
-    if (!CreateJobInto(GetJobManager(), j2)) { j1.Reset(); jm->Unlock(); return false; }
-
-    JobRef a, b;
-    if (!LockTable(self)->TryLockJobs(&a, &b)) {
-        b.Reset(); a.Reset();
-        j2.Reset(); j1.Reset();
-        jm->Unlock();
+    if (!CreateJobInto(GetJobManager(), j1) || !CreateJobInto(GetJobManager(), j2))
         return false;
-    }
+    JobRef a, b;
+    if (!(*(FactoryLocks**)((char*)this + 0xc))->TryLock(&a, &b))
+        return false;
 
     ((SP::cJob*)a.p)->Resume();
 
-    j1.p->SetCallback((void*)0x765190, self);
+    j1.p->SetCallback((void*)ConvertReadJobCallback, this);
     j1.p->mFlags = 4;
-    j1.p->SetOwner(self);
+    j1.p->SetOwner(this);
     ((SP::cJob*)j1.p)->AddDependency((SP::cJob*)a.p);
     ((SP::cJob*)j1.p)->Resume();
 
-    j2.p->SetCallback((void*)0x76a3f0, self);
+    j2.p->SetCallback((void*)FUN_0076a3f0, this);
     j2.p->mFlags = 1;
-    j2.p->SetOwner(self);
+    j2.p->SetOwner(this);
     ((SP::cJob*)j2.p)->AddDependency((SP::cJob*)j1.p);
     ((SP::cJob*)j2.p)->Resume();
 
     ((SP::cJob*)b.p)->AddDependency((SP::cJob*)j2.p);
     ((SP::cJob*)b.p)->Resume();
 
-    out->p = j2.p;
-    j2.p = 0;
-
-    b.Reset(); a.Reset();
-    j2.Reset(); j1.Reset();
-    jm->Unlock();
+    out->p = j2.Detach();
     return true;
 }
 

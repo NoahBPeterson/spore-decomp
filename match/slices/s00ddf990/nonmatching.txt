@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ddf990  158  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) interface state constructor; retail installs three subobject vtables and reference-counts the target object while the model keeps a plain member block; equiv UNSUPPORTED (unresolved interface globals)
-00ddfef0  395  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) fade update; the message server posts and the interpolation helper are unresolved so the message arms collapse to the state tests; equiv UNSUPPORTED (unresolved message services)

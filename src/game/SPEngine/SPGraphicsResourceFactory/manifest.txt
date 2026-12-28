@@ -110,3 +110,6 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceRasterGimex_2_MainThread@cGraphicsResourceFactory@SP@@QAE_NAAVcRasterFromGimexLoadState@12@PAVIStream@IO@EA@@PAVResource@ResourceMan@6@@Z  00763770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourcePCAWeights@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@@Z  00763950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceArena@cGraphicsResourceFactory@SP@@QAE_NPAVResource@ResourceMan@EA@@PAVIStream@IO@5@@Z  00763a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?SetupJobChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  00769f20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?TryLockChain@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a4d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRequestJob@AsyncConvertRequest@@QAE_NPAUJobRef@@@Z  0076a400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

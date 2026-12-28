@@ -338,27 +338,83 @@ struct Pair {
     char  pad[3];
     RCObj* mp8;     // +0x08
 };
-struct Rec {
-    int   f00;                        // +0x00
-    char  pad04[0x18 - 4];
-    int*  p18;                        // +0x18
-    int*  p1c;                        // +0x1c
-    char  pad20[0x2c - 0x20];
-    void** p2c;                       // +0x2c
-    int*  p30;                        // +0x30
-    char  pad34[0x40 - 0x34];
-    int*  p40;                        // +0x40
-    int*  p44;                        // +0x44
-    char  pad48[0x54 - 0x48];
-    int*  p54;                        // +0x54
-    int*  p58;                        // +0x58
-    char  pad5c[0x68 - 0x5c];
-    int   p68;                        // +0x68
+// The casting manager's hash map of cast records.  Each record owns four vectors of nouns.
+struct CastNoun {
+    virtual void AddRef(); virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c(); virtual void Slot30(); virtual void Slot34();
+    virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44(); virtual void Slot48(); virtual void Slot4c();
+    virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64();
+    virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74(); virtual void Slot78(); virtual void Slot7c();
+    virtual void Slot80(); virtual void Slot84(); virtual void Slot88(); virtual void Slot8c(); virtual void Slot90(); virtual void Slot94();
+    virtual void Slot98(); virtual void Slot9c(); virtual void Slota0(); virtual void Slota4(); virtual void Slota8(); virtual void Slotac();
+    virtual void Slotb0(); virtual void Slotb4(); virtual void Slotb8(); virtual void Slotbc(); virtual void Slotc0(); virtual void Slotc4();
+    virtual void Remove(bool bImmediate);                  // +0xc8
 };
+struct CastNounRef {                                       // EA::AutoRefCount
+    CastNoun* mpNoun;
+    ~CastNounRef() { if (mpNoun) mpNoun->Release(); }
+    operator CastNoun*() const { return mpNoun; }
+    CastNoun* operator->() const { return mpNoun; }
+};
+struct CastNounVector {                                    // eastl::vector<CastNounRef>
+    CastNounRef* mpBegin;
+    CastNounRef* mpEnd;
+    CastNounRef* mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    CastNounRef& back() { return *(mpEnd - 1); }
+    CastNounRef& operator[](int i) { return mpBegin[i]; }
+    static __forceinline void DestroyRange(CastNounRef* first, CastNounRef* last) { for (; first < last; ++first) first->~CastNounRef(); }
+    __forceinline void erase(CastNounRef* first, CastNounRef* last)
+    {
+        CastNounRef* const newEnd = CopyRefRange(last, mpEnd, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct CastRecordNode {
+    char mPad00[0x18];
+    CastNounVector mCreatures, mPlants, mObjects, mProps;  // +0x18, +0x2c, +0x40, +0x54
+    CastRecordNode* mpNext;                                // +0x68
+};
+struct CastRecordIterator {                                // eastl::hashtable_iterator
+    CastRecordNode* mpNode;
+    CastRecordNode** mpBucket;
+    CastRecordIterator(CastRecordNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    __forceinline void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    __forceinline void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+};
+struct CastRecordMap {
+    int mReserved00;
+    CastRecordNode** mpBuckets;                            // +0x04
+    int mnBucketCount;                                     // +0x08
+    __forceinline CastRecordIterator begin()
+    {
+        CastRecordIterator i(mpBuckets);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    __forceinline CastRecordIterator end() { return CastRecordIterator(mpBuckets + mnBucketCount); }
+};
+
 struct COwner {
-    char pad0[0xc4];
-    void** mpMap;    // +0xc4
-    int    mIndex;   // +0xc8
+    char pad0[0xc0];
+    CastRecordMap mRecords;   // +0xc0
     void FUN_00acd4a0();
 };
 struct CSysElem {
@@ -3459,54 +3515,29 @@ void VO::FUN_00acd410(CStage* p)
     FUN_00accf80(p);
 }
 
+// Removes every noun the records hold and empties their vectors.
 // @ 0x00acd4a0
 void COwner::FUN_00acd4a0()
 {
-    cGameNounManager* mgr = SP_NounManager_s00ac_f4c0();
-    void** p = mpMap;
-    Rec* rec = (Rec*)*p;
-    if (!rec) {
-        ++p;
-        while (*p == 0) ++p;
-        rec = (Rec*)*p;
-    }
-    Rec* end = (Rec*)mpMap[mIndex];
-    while (rec != end) {
-        int n1 = (rec->p1c - rec->p18) >> 2;
-        int n2 = (rec->p30 - (int*)rec->p2c) >> 2;
-        int n3 = (rec->p44 - rec->p40) >> 2;
-        int n4 = (rec->p58 - rec->p54) >> 2;
-        int i = 0;
-        if (rec->p18 != rec->p1c) {
-            do {
-                if (n1 <= i) break;
-                (*(void (__thiscall*)(void*, int))((char*)*(void**)(rec->p1c - 1) + 0xc8))(*(void**)(rec->p1c - 1), 1);
-                ++i;
-            } while (rec->p18 != rec->p1c);
-        }
-        i = 0;
-        if (n2 > 0) {
-            do {
-                int v = (int)rec->p2c[i];
-                if (v) mgr->RemoveNoun((Plant*)v);
-                ++i;
-            } while (i < n2);
-        }
-        { int* b = (int*)rec->p2c; int* e = rec->p30; CopyRefRange(e, e, b); }
-        { int* q = rec->p30; for (int* it = q; it < rec->p30; ++it) { if (*it) ((RCObj*)*it)->Release(); } }
-        rec->p30 = (int*)((char*)rec->p30 - n2*4);
-        i = 0;
-        if (n3 > 0) { do { mgr->RemoveNoun((Plant*)rec->p40[i]); ++i; } while (i < n3); }
-        CopyRefRange(rec->p44, rec->p44, rec->p40);
-        { int* q = rec->p44; for (; q < rec->p44; ++q) { if (*q) ((RCObj*)*q)->Release(); } }
-        rec->p44 = (int*)((char*)rec->p44 - n3*4);
-        i = 0;
-        if (n4 > 0) { do { mgr->RemoveNoun((Plant*)rec->p54[i]); ++i; } while (i < n4); }
-        CopyRefRange(rec->p58, rec->p58, rec->p54);
-        { int* q = rec->p58; for (; q < rec->p58; ++q) { if (*q) ((RCObj*)*q)->Release(); } }
-        rec->p58 = (int*)((char*)rec->p58 - n4*4);
-        rec = (Rec*)rec->p68;
-        while (!rec) { ++p; rec = (Rec*)*p; }
+    cGameNounManager* manager = SP_NounManager_s00ac_f4c0();
+    for (CastRecordIterator it = mRecords.begin(), end = mRecords.end(); it.mpNode != end.mpNode; it.increment()) {
+        CastRecordNode& record = *it.mpNode;
+        const int creatureCount = record.mCreatures.size();
+        const int plantCount = record.mPlants.size();
+        const int propCount = record.mProps.size();
+        const int objectCount = record.mObjects.size();
+        for (int i = 0; !record.mCreatures.empty() && i < creatureCount; ++i)
+            record.mCreatures.back()->Remove(true);
+        for (int i = 0; i < plantCount; ++i)
+            if (record.mPlants[i])
+                manager->RemoveNoun((Plant*)(CastNoun*)record.mPlants[i]);
+        record.mPlants.clear();
+        for (int i = 0; i < objectCount; ++i)
+            manager->RemoveNoun((Plant*)(CastNoun*)record.mObjects[i]);
+        record.mObjects.clear();
+        for (int i = 0; i < propCount; ++i)
+            manager->RemoveNoun((Plant*)(CastNoun*)record.mProps[i]);
+        record.mProps.clear();
     }
 }
 

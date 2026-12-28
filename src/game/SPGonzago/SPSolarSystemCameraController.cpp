@@ -1592,65 +1592,6 @@ float cSPCameraControllerSolarSystem::FUN_01017410(int a)
     return ((f3 - f2) * r + f2) * g_13ebca0;
 }
 
-// @ 0x010175b0
-f32 __stdcall FUN_010175b0(int mode, f32 value)
-{
-    f32 lo = gSolarMinZoomDistance;
-    f32 hi = gSolarMaxZoomDistance;
-    Table* table;
-    if (mode == 1) {
-        if (!((::Obj48*)MOPS(SP::GetActiveStarID()))->CanHavePlanets()) {
-            f32 t = (value - lo) / (hi - lo);
-            if (t < 0.0f)
-                t = 0.0f;
-            if (t > 1.0f)
-                t = 1.0f;
-            if ((g16dda78 & 1) == 0) {
-                g16dda78 = g16dda78 | 1;
-                g16dda74 = 0.08726646f;
-            }
-            if ((g16dda78 & 2) == 0) {
-                g16dda78 = g16dda78 | 2;
-                g16dda70 = 0.87266463f;
-            }
-            return (g16dda70 - g16dda74) * t + g16dda74;
-        }
-        table = &g16dda14;
-    } else {
-        table = &g16dda28;
-    }
-
-    TableEntry* b = table->begin;
-    int n = (int)(table->end - b);
-    if (n <= 0)
-        return 0.0f;
-
-    f32 v = value;
-    if (v < b[0].key)
-        v = b[0].key;
-    if (v > b[n - 1].key)
-        v = b[n - 1].key;
-
-    TableEntry* lower = 0;
-    TableEntry* upper = 0;
-    for (int i = 0; i < n; i++) {
-        TableEntry* e = &b[i];
-        if (v <= e->key) {
-            if (e->key <= v)
-                return e->value;
-            if (upper == 0 || e->key < upper->key)
-                upper = e;
-        } else {
-            if (lower == 0 || e->key > lower->key)
-                lower = e;
-        }
-    }
-    if (lower != 0 && upper != 0)
-        return lower->value + (upper->value - lower->value) *
-               ((v - lower->key) / (upper->key - lower->key));
-    return 0.0f;
-}
-
 // @ 0x01017790
 f32 cSPSpacePlanetCameraController::GetZoomSpeed(bool accelerated, bool zoomingOut)
 {
@@ -4597,4 +4538,54 @@ float gPlanetCamTuningLerpRate;   // 0x016dd408
 }
 namespace mig_0101ed80 {
 float gOrbitCamZoomRate;   // 0x016dd414
+}
+
+// At the end of the file: cl numbers the guards of static locals in file order, and an earlier place would rename the one
+// in 0x0101d130.
+inline f32 ToRadians(f32 degrees) { return degrees * 0.017453292f; }
+
+// How far the camera looks down at the solar system, for a distance to it.
+// @ 0x010175b0
+f32 __stdcall FUN_010175b0(int context, float distance)
+{
+    const Table* points;
+    if (context == 1) {
+        const float nearest = gSolarMinZoomDistance;
+        const float farthest = gSolarMaxZoomDistance;
+        if (!((::Obj48*)MOPS(SP::GetActiveStarID()))->CanHavePlanets()) {
+            const float t = SseClamp((distance - nearest) / (farthest - nearest), 0.0f, 1.0f);
+            static float minPhi = ToRadians(5.0f);
+            static float maxPhi = ToRadians(50.0f);
+            return (maxPhi - minPhi) * t + minPhi;
+        }
+        points = &g16dda14;
+    } else {
+        points = &g16dda28;
+    }
+    const Table& curve = *points;
+    const int count = (int)(curve.end - curve.begin);
+    if (count > 0) {
+        const float first = curve.begin[0].key;
+        const float last = curve.begin[count - 1].key;
+        const float at = SseClamp(distance, first, last);
+        const TableEntry* before = 0;
+        const TableEntry* after = 0;
+        for (int i = 0; i < count; ++i) {
+            const TableEntry& point = curve.begin[i];
+            const float key = point.key;
+            const float y = point.value;
+            if (at > key) {
+                if (!before || key > before->key)
+                    before = &point;
+            } else if (key > at) {
+                if (!after || after->key > key)
+                    after = &point;
+            } else {
+                return y;
+            }
+        }
+        if (before && after)
+            return (at - before->key) / (after->key - before->key) * (after->value - before->value) + before->value;
+    }
+    return 0.0f;
 }
