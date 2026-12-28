@@ -376,8 +376,8 @@ struct Vec3fPass {
     float x, y, z;
     Vec3fPass(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {}
 };
-Vec3f CubeToSphere(Vec3f v);                                                                         // 0x00a7c860
-Vec3f CubeToSphere_00a7c860(Vec3fPass v);                                                            // 0x00a7c860
+typedef Vec3f (*CubeToSphereFn)(Vec3fPass v);
+cSPVector3 CubeToSphere(cSPVector3 v);                                                               // 0x00a7c860, in SampleUtilities.cpp
 
 namespace EA {
 namespace Messaging {
@@ -3054,7 +3054,7 @@ void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
                     pos = gen.mValue * 2.0f - kVector3One;
                     break;
                 case 5:
-                    pos = CubeToSphere_00a7c860(gen.mValue);
+                    pos = ((CubeToSphereFn)CubeToSphere)(gen.mValue);
                     break;
                 }
                 pos = MakeVec3(mSubdivScale.x * pos.x, (pos.y * mSubdivScale.y), ((pos.z * mSubdivScale.z)));

@@ -1,2 +1,4 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/ealayer30/_at_01150000.cpp  ?Update@Smoother@@QAEXI@Z  011503e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FftFinish@@YAXPAUFftTable_s0115f190@@PAM@Z  0115f190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?FftButterfly@@YAXPAHPAM@Z  0115ffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -58,7 +58,8 @@ bool __cdecl StringEqLit(const string8* s, const char* lit);  // 0x00555020
 struct Elem38 {
   string8 name;                    // +0x00
   int pad0c;                       // +0x0c (not copied by operator=)
-  int f10, f14, f18, f1c, f20;     // +0x10
+  unsigned target;                 // +0x10: the state the transition leads to
+  int f14, f18, f1c, f20;          // +0x14
   char f24;                        // +0x24
   char pad25[3];
   int f28, f2c, f30, f34;          // +0x28
@@ -365,36 +366,64 @@ bool __cdecl FUN_00b198f0(const char* lit, const string8* s) {
   return (n == (unsigned)(s->mpEnd - s->mpBegin)) && (memcmp(lit, s->mpBegin, n) == 0);
 }
 
-// ================================================================== @ 0x00b19b60
-struct cSPEditorPaintTheme {
-  bool __thiscall GetMostFrequentPaintFromMapList();
+// ================================================================== state machine check
+// The user interface's state machine, as the strategies load it: each state's id and the transitions that leave it.
+struct StateTransitions {
+  Elem38* mpBegin;
+  Elem38* mpEnd;
+  Elem38* mpCapacity;
+  __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  __forceinline const Elem38& operator[](unsigned i) const { return mpBegin[i]; }
 };
-bool cSPEditorPaintTheme::GetMostFrequentPaintFromMapList() {
-  char* map = *(char**)((char*)this + 0x10);
-  if (map == 0) return false;
-
-  RBNodeBase* end = (RBNodeBase*)(map + 4);
-  RBNodeBase* n = *(RBNodeBase**)(map + 8);
-  while (n != end) {
-    Elem38* begin = *(Elem38**)((char*)n + 0x14);
-    Elem38* vend = *(Elem38**)((char*)n + 0x18);
-    unsigned count = (unsigned)(vend - begin);
-    for (unsigned i = 0; i < count; i++) {
-      unsigned key = *(unsigned*)((char*)begin + i * 0x38 + 0x10);
-      if (key == 0xfffffffeu || key == 0xfffffffdu) continue;
-
-      RBNodeBase* cur = *(RBNodeBase**)(map + 0xc);
-      RBNodeBase* lb = end;
-      while (cur) {
-        unsigned ck = *(unsigned*)((char*)cur + 0x10);
-        if (ck < key) cur = cur->mpNodeRight;
-        else { lb = cur; cur = cur->mpNodeLeft; }
+struct StateNode : RBNodeBase {
+  unsigned id;                   // +0x10
+  StateTransitions transitions;  // +0x14
+};
+struct StateIterator {
+  StateNode* mpNode;
+  __forceinline explicit StateIterator(StateNode* node) : mpNode(node) {}
+  __forceinline StateIterator& operator++() { mpNode = (StateNode*)RBTreeIncrement(mpNode); return *this; }
+  __forceinline const StateTransitions& Transitions() const { return mpNode->transitions; }
+  __forceinline bool operator==(const StateIterator& other) const { return mpNode == other.mpNode; }
+  __forceinline bool operator!=(const StateIterator& other) const { return mpNode != other.mpNode; }
+};
+struct StateMap {
+  int mCompare;
+  RBNodeBase mAnchor;  // +0x04
+  __forceinline StateIterator begin() { return StateIterator((StateNode*)mAnchor.mpNodeLeft); }
+  __forceinline StateIterator end() { return StateIterator((StateNode*)&mAnchor); }
+  __forceinline StateIterator find(const unsigned& id) {
+    StateNode* node = (StateNode*)mAnchor.mpNodeParent;
+    StateNode* bound = (StateNode*)&mAnchor;
+    while (node) {
+      if (!(node->id < id)) {
+        bound = node;
+        node = (StateNode*)node->mpNodeLeft;
+      } else {
+        node = (StateNode*)node->mpNodeRight;
       }
-      if (lb == end || key < *(unsigned*)((char*)lb + 0x10)) return false;
     }
-    n = RBTreeIncrement(n);
-    map = *(char**)((char*)this + 0x10);
-    end = (RBNodeBase*)(map + 4);
+    if (bound == (StateNode*)&mAnchor || id < bound->id) return end();
+    return StateIterator(bound);
+  }
+};
+struct StateMachineLoader {
+  char mCommand[0x10];
+  StateMap* mpStates;  // +0x10
+  bool AllTargetsExist();
+};
+const unsigned kStateNone = 0xfffffffe;
+const unsigned kStatePrevious = 0xfffffffd;
+
+// Whether every transition leads to a state of the machine, or to one of the two special targets.
+// @ 0x00b19b60
+bool StateMachineLoader::AllTargetsExist() {
+  if (!mpStates) return false;
+  for (StateIterator state = mpStates->begin(); state != mpStates->end(); ++state) {
+    for (unsigned i = 0; i < state.Transitions().size(); ++i) {
+      if (state.Transitions()[i].target == kStateNone || state.Transitions()[i].target == kStatePrevious) continue;
+      if (mpStates->end() == mpStates->find(state.Transitions()[i].target)) return false;
+    }
   }
   return true;
 }
@@ -432,7 +461,7 @@ RBNodeBase** StrTree::LowerBound(RBNodeBase** out, const string8* key) {
 
 // ================================================================== @ 0x00b1a0f0
 Elem38::Elem38(const Elem38& o) : name(o.name.mpBegin, o.name.mpEnd) {
-  f10 = o.f10; f14 = o.f14; f18 = o.f18; f1c = o.f1c; f20 = o.f20;
+  target = o.target; f14 = o.f14; f18 = o.f18; f1c = o.f1c; f20 = o.f20;
   f24 = o.f24;
   f28 = o.f28; f2c = o.f2c; f30 = o.f30; f34 = o.f34;
 }

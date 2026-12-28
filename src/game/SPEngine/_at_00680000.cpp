@@ -1377,7 +1377,6 @@ unsigned __int64 CRC64(unsigned char const* data, int n, unsigned __int64 hash, 
 extern "C" u64 __cdecl CRC64(const void* data, u32 n, u32 lo, u32 hi, u32 x);   // 0x0932df0
 extern "C" u8  gMagicA[];      // 0x14036a0
 extern "C" u8  gMagicB[];      // 0x14036a8
-extern "C" u32 gTailTag = 0xe6f1a35c;       // 0x14036b4
 extern "C" u32 gHNMagic = 0x5e3ce732;       // 0x152ca8c  CRC32 name-hash seed
 namespace EA {
 namespace Thread {
@@ -1432,6 +1431,7 @@ struct Hinter {
     void   Free(Entry* e);                                                   // 0x87cef0
 };
 struct SectionMark { u32 mSize; u32 mMagic; };                            // 8 bytes at each end of a section
+extern const SectionMark gFootMark;                                      // 0x014036b0
 struct Coder_s0068_e670 {
     VecU8 mData;                                                             // +0x00
     u32 f0c;                                                                 // +0x0c
@@ -3590,90 +3590,82 @@ int __cdecl TruncFloat_684be0(float p)
     return (int)p;
 }
 
+// The six faces of a cube, 2 * axis + sign, and rectangles or points of a face that reach over its edge.
+extern const unsigned char kCubeFaceAxes[3][4];  // 0x01402d54
+struct CubeFaceRect {
+    int mFace;
+    int mLeft, mTop, mRight, mBottom;
+};
+
+static __forceinline void TurnLeft(CubeFaceRect* rect, const CubeFaceRect& from, int size)
+{
+    rect->mTop = size - from.mRight;
+    rect->mLeft = from.mTop;
+    rect->mRight = from.mBottom;
+    rect->mBottom = size - from.mLeft;
+}
+static __forceinline void TurnRight(CubeFaceRect* rect, const CubeFaceRect& from, int size)
+{
+    rect->mLeft = size - from.mBottom;
+    rect->mRight = size - from.mTop;
+    rect->mTop = from.mLeft;
+    rect->mBottom = from.mRight;
+}
+static __forceinline void TurnLeftIf(CubeFaceRect* rect, int size, int condition)
+{
+    const CubeFaceRect from = *rect;
+    if (condition)
+        TurnLeft(rect, from, size);
+    else
+        TurnRight(rect, from, size);
+}
+static __forceinline void TurnRightIf(CubeFaceRect* rect, int size, int condition)
+{
+    const CubeFaceRect from = *rect;
+    if (condition)
+        TurnRight(rect, from, size);
+    else
+        TurnLeft(rect, from, size);
+}
+
 // @ 0x00684ee0
-int FUN_00684ee0(int param1, unsigned* param2) {
-  unsigned uVar6 = param2[1];
-  unsigned uVar5 = *param2 & 1;
-  int iVar1 = (int)*param2 >> 1;
-  if ((int)uVar6 < 0) {
-    param2[3] = param2[3] + param1;
-    param2[1] = uVar6 + param1;
-    *param2 = (uVar5 ^ 1) + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[iVar1*4]) * 2;
-    unsigned a = param2[2], b = param2[3], c = param2[1], d = param2[4];
-    if (uVar5 == 0) {
-      param2[1] = param1 - d;
-      param2[3] = param1 - a;
-      param2[2] = c;
-      param2[4] = b;
-    } else {
-      param2[2] = param1 - b;
-      param2[1] = a;
-      param2[3] = d;
-      param2[4] = param1 - c;
+// Moves a rectangle that starts outside its cube face to the face it lies on. Returns the number of edges it crossed.
+int WrapCubeFaceRect(int size, CubeFaceRect* rect)
+{
+    const int odd = rect->mFace & 1;
+    if (rect->mLeft < 0) {
+        rect->mRight += size;
+        rect->mLeft += size;
+        rect->mFace = (odd ^ 1) + 2 * kCubeFaceAxes[rect->mFace >> 1][1];
+        TurnLeftIf(rect, size, odd);
+        if ((rect->mLeft & ~(size - 1)) == 0)
+            return 1;
+        return WrapCubeFaceRect(size, rect) + 1;
     }
-    if ((param2[1] & ~(unsigned)(param1 - 1)) == 0) return 1;
-  } else if ((int)uVar6 < param1) {
-    uVar6 = param2[2];
-    if ((int)uVar6 < 0) {
-      param2[4] = param2[4] + param1;
-      uVar6 += param1;
-      param2[2] = uVar6;
-      *param2 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[iVar1*4]) * 2 + 1;
-      unsigned b = param2[3], c = param2[4], a = param2[1];
-      if (uVar5 != 0) {
-        param2[1] = uVar6;
-        param2[2] = param1 - b;
-        param2[3] = c;
-        param2[4] = param1 - a;
-        return 1;
-      }
-      param2[1] = param1 - c;
-      param2[3] = param1 - uVar6;
-      param2[2] = a;
-      param2[4] = b;
-      return 1;
+    if (rect->mLeft >= size) {
+        rect->mRight -= size;
+        rect->mLeft -= size;
+        rect->mFace = odd + 2 * kCubeFaceAxes[rect->mFace >> 1][1];
+        TurnRightIf(rect, size, odd);
+        if ((rect->mLeft & ~(size - 1)) == 0)
+            return 1;
+        return WrapCubeFaceRect(size, rect) + 1;
     }
-    if ((int)uVar6 >= param1) {
-      param2[4] = param2[4] - param1;
-      uVar6 -= param1;
-      param2[2] = uVar6;
-      *param2 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[iVar1*4]) * 2;
-      unsigned b = param2[3], c = param2[4], a = param2[1];
-      if (uVar5 != 0) {
-        param2[1] = uVar6;
-        param2[2] = param1 - b;
-        param2[3] = c;
-        param2[4] = param1 - a;
+    if (rect->mTop < 0) {
+        rect->mBottom += size;
+        rect->mTop += size;
+        rect->mFace = 2 * kCubeFaceAxes[rect->mFace >> 1][2] + 1;
+        TurnLeftIf(rect, size, odd);
         return 1;
-      }
-      param2[1] = param1 - c;
-      param2[3] = param1 - uVar6;
-      param2[2] = a;
-      param2[4] = b;
-      return 1;
+    }
+    if (rect->mTop >= size) {
+        rect->mBottom -= size;
+        rect->mTop -= size;
+        rect->mFace = 2 * kCubeFaceAxes[rect->mFace >> 1][2];
+        TurnLeftIf(rect, size, odd);
+        return 1;
     }
     return 0;
-  } else {
-    param2[3] = param2[3] - param1;
-    uVar6 -= param1;
-    param2[1] = uVar6;
-    *param2 = uVar5 + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[iVar1*4]) * 2;
-    unsigned b = param2[3], a = param2[2];
-    if (uVar5 == 0) {
-      param2[2] = param1 - b;
-      param2[1] = a;
-      param2[3] = param2[4];
-      param2[4] = param1 - uVar6;
-    } else {
-      param2[1] = param1 - param2[4];
-      param2[3] = param1 - a;
-      param2[2] = uVar6;
-      param2[4] = b;
-    }
-    if ((param2[1] & ~(unsigned)(param1 - 1)) == 0) return 1;
-  }
-  int r = FUN_00684ee0(param1, param2);
-  return r + 1;
 }
 
 // @ 0x006850b0
@@ -3690,25 +3682,25 @@ int FUN_006850b0(int param1, int* param2, int* param3) {
     if (param3[1] != param2[1]) {
       int* q = param3 + n * 5;
       q[0] = param2[0]; q[1] = param2[1]; q[2] = param3[2]; q[3] = 0; q[4] = param3[4];
-      FUN_00684ee0(param1, (unsigned*)q);
+      WrapCubeFaceRect(param1, (CubeFaceRect*)q);
       n = 2;
     }
     if (param3[3] != param2[3]) {
       int* q = param3 + n * 5;
       q[0] = param2[0]; q[1] = param1; q[2] = param3[2]; q[3] = param2[3]; q[4] = param3[4];
-      FUN_00684ee0(param1, (unsigned*)q);
+      WrapCubeFaceRect(param1, (CubeFaceRect*)q);
       ++n;
     }
     if (param3[2] != param2[2]) {
       int* q = param3 + n * 5;
       q[0] = param2[0]; q[1] = param3[1]; q[2] = param2[2]; q[3] = param3[3]; q[4] = 0;
-      FUN_00684ee0(param1, (unsigned*)q);
+      WrapCubeFaceRect(param1, (CubeFaceRect*)q);
       ++n;
     }
     if (param3[4] != param2[4]) {
       int* q = param3 + n * 5;
       q[0] = param2[0]; q[1] = param3[1]; q[2] = param1; q[3] = param3[3]; q[4] = param2[4];
-      FUN_00684ee0(param1, (unsigned*)q);
+      WrapCubeFaceRect(param1, (CubeFaceRect*)q);
       ++n;
     }
   }
@@ -3716,74 +3708,73 @@ int FUN_006850b0(int param1, int* param2, int* param3) {
 }
 
 // @ 0x00685200
-int FUN_00685200(unsigned* param1, float* param2, float* param3, float* param4,
-                 float* param5, int param6) {
-  if (param6 > 1000) return 0;
-  unsigned uVar4 = *param1 & 1;
-  float fVar1 = *param2;
-  float fVar6 = (float)(int)(uVar4 * -2 + 1);
-  float fVar5 = -fVar6;
-  float fVar7 = (float)uVar4;
-  float fVar8 = (float)(uVar4 ^ 1);
-  if (fVar1 >= 0.0f) {
-    if (fVar1 <= 1.0f) {
-      fVar1 = *param3;
-      if (fVar1 >= 0.0f) {
-        if (fVar1 <= 1.0f) return 0;
-        *param3 = fVar1 - 1.0f;
-        float f2 = *param2;
-        *param2 = (fVar1 - 1.0f) * fVar5 + fVar8;
-        *param3 = f2 * fVar6 + fVar7;
-        *param1 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[((int)*param1 >> 1)*4]) * 2;
-        if (param4 != 0) {
-          float f = *param4;
-          *param4 = *param5 * fVar5;
-          *param5 = f * fVar6;
+// The same for a point, with coordinates from 0 to 1, and for a direction (du, dv) if there is one.
+int WrapCubeFacePoint(int* face, float* u, float* v, float* du, float* dv, int depth)
+{
+    if (depth > 1000)
+        return 0;
+    const unsigned odd = *face & 1;
+    const float isOdd = (float)(int)odd;
+    const float isEven = (float)(int)(odd ^ 1);
+    const float sign = (float)(1 - 2 * (int)odd);
+    const float mirror = -sign;
+    if (*u < 0.0f) {
+        *u += 1.0f;
+        const float x = *u;
+        *u = *v * mirror + isEven;
+        *v = x * sign + isOdd;
+        *face = (odd ^ 1) + 2 * kCubeFaceAxes[*face >> 1][1];
+        if (du) {
+            const float x = *du;
+            *du = *dv * mirror;
+            *dv = x * sign;
         }
-      } else {
-        *param3 = fVar1 + 1.0f;
-        float f2 = *param2;
-        *param2 = (fVar1 + 1.0f) * fVar5 + fVar8;
-        *param3 = f2 * fVar6 + fVar7;
-        *param1 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[((int)*param1 >> 1)*4]) * 2 + 1;
-        if (param4 != 0) {
-          float f = *param4;
-          *param4 = *param5 * fVar5;
-          *param5 = f * fVar6;
-          return 1;
+        if (*u >= 0.0f && *u <= 1.0f)
+            return 1;
+        return WrapCubeFacePoint(face, u, v, du, dv, depth + 1) + 1;
+    }
+    if (*u > 1.0f) {
+        *u -= 1.0f;
+        const float x = *u;
+        *u = *v * sign + isOdd;
+        *v = x * mirror + isEven;
+        *face = odd + 2 * kCubeFaceAxes[*face >> 1][1];
+        if (du) {
+            const float x = *du;
+            *du = *dv * sign;
+            *dv = x * mirror;
         }
-      }
-    } else {
-      *param2 = fVar1 - 1.0f;
-      *param2 = *param3 * fVar6 + fVar7;
-      *param3 = (fVar1 - 1.0f) * fVar5 + fVar8;
-      *param1 = uVar4 + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[((int)*param1 >> 1)*4]) * 2;
-      if (param4 != 0) {
-        float f = *param4;
-        *param4 = *param5 * fVar6;
-        *param5 = f * fVar5;
-      }
-      if (*param2 < 0.0f || *param2 > 1.0f) {
-        int r = FUN_00685200(param1, param2, param3, param4, param5, param6 + 1);
-        return r + 1;
-      }
+        if (*u >= 0.0f && *u <= 1.0f)
+            return 1;
+        return WrapCubeFacePoint(face, u, v, du, dv, depth + 1) + 1;
     }
-  } else {
-    *param2 = fVar1 + 1.0f;
-    *param2 = *param3 * fVar5 + fVar8;
-    *param3 = (fVar1 + 1.0f) * fVar6 + fVar7;
-    *param1 = (uVar4 ^ 1) + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[((int)*param1 >> 1)*4]) * 2;
-    if (param4 != 0) {
-      float f = *param4;
-      *param4 = *param5 * fVar5;
-      *param5 = f * fVar6;
+    if (*v < 0.0f) {
+        *v += 1.0f;
+        const float x = *u;
+        *u = *v * mirror + isEven;
+        *v = x * sign + isOdd;
+        *face = 2 * kCubeFaceAxes[*face >> 1][2] + 1;
+        if (du) {
+            const float x = *du;
+            *du = *dv * mirror;
+            *dv = x * sign;
+        }
+        return 1;
     }
-    if (*param2 < 0.0f || *param2 > 1.0f) {
-      int r = FUN_00685200(param1, param2, param3, param4, param5, param6 + 1);
-      return r + 1;
+    if (*v > 1.0f) {
+        *v -= 1.0f;
+        const float x = *u;
+        *u = *v * mirror + isEven;
+        *v = x * sign + isOdd;
+        *face = 2 * kCubeFaceAxes[*face >> 1][2];
+        if (du) {
+            const float x = *du;
+            *du = *dv * mirror;
+            *dv = x * sign;
+        }
+        return 1;
     }
-  }
-  return 1;
+    return 0;
 }
 
 // @ 0x00685450
@@ -4728,48 +4719,62 @@ Coder::Coder()
 }
 
 // @ 0x0068e670
+// Finds the data that Begin() and WriteData() put behind an image. Returns false when there is none.
 char Coder_s0068_e670::ReadHeader(int* out)
 {
-    u32 hdr[2];
-    if (f55 != 0) {
+    if (f55) {
         f56 = 0;
-        if (mState != 1) return 0;
-        if (mData.mpBegin == mData.mpEnd) return 0;
-        const u8* p = mStream.mpBegin;
-        bool a = (memcmp(p, gMagicA, 8) == 0);
-        bool b = (memcmp(p, gMagicB, 8) == 0);
-        u32 n = (u32)(mStream.mpEnd - mStream.mpBegin);
-        if (n < 0x10 || (!a && !b)) { mState = 1; return 0; }
-        f6c = 8;
-        if (out) *out = (int)(n - 0x10);
-        if (b) return 1;
-        u32 m = n - 0x14;
-        if (m == 0) return 0;
-        if (out) *out = (int)m;
-        f56 = 1;
-        return 1;
+        if (mState == 1 && mData.mpBegin != mData.mpEnd) {
+            mState = 3;
+            const bool isPlain = memcmp(mStream.data(), gMagicA, 8) == 0;
+            const bool hasChecksum = memcmp(mStream.data(), gMagicB, 8) == 0;
+            if (mStream.size() >= 0x10 && (isPlain || hasChecksum)) {
+                f6c = 8;
+                if (out)
+                    *out = mStream.size() - 0x10;
+                if (hasChecksum) {
+                    const u32 size = mStream.size() - 0x14;
+                    if (size == 0)
+                        return 0;
+                    if (out)
+                        *out = size;
+                    f56 = 1;
+                }
+                return 1;
+            }
+            mState = 1;
+        }
+        return 0;
     }
-    if (mState != 1) return 0;
-    if (mData.mpBegin == mData.mpEnd) return 0;
-    if ((u32)(mData.mpEnd - mData.mpBegin) != f40) return 0;
-    ((Coder*)this)->MaskInit();
-    f34 = 0xffffffff;
-    mState = 3;
-    if (((Coder*)this)->Read(hdr, 8) == 0) { mState = 1; return 0; }
-    if (hdr[0] != 0x02450d16) {
+    if (mState == 1 && mData.mpBegin != mData.mpEnd && mData.size() == f40) {
+        u32 head[2];
         ((Coder*)this)->MaskInit();
-        f48 = ~f44;
         f34 = 0xffffffff;
         mState = 3;
-        if (((Coder*)this)->Read(hdr, 8) == 0) { mState = 1; return 0; }
-        if (hdr[0] != 0x02450d16) { mState = 1; return 0; }
+        if (((Coder*)this)->Read(head, 8)) {
+            bool found = head[0] == 0x02450d16;
+            if (!found) {
+                // Try again with only the lowest bit masked out.
+                ((Coder*)this)->MaskInit();
+                f48 = ~f44;
+                f34 = 0xffffffff;
+                mState = 3;
+                if (((Coder*)this)->Read(head, 8))
+                    found = head[0] == 0x02450d16;
+            }
+            if (found) {
+                f34 = head[1];
+                f38 = 0;
+                mHashLo = 0xffffffff;
+                mHashHi = 0xffffffff;
+                if (out)
+                    *out = head[1];
+                return 1;
+            }
+        }
+        mState = 1;
     }
-    f34 = hdr[1];
-    f38 = 0;
-    mHashLo = 0xffffffff;
-    mHashHi = 0xffffffff;
-    if (out) *out = (int)hdr[1];
-    return 1;
+    return 0;
 }
 
 // @ 0x0068e8a0
@@ -4908,42 +4913,42 @@ char Coder_s0068_e670::WriteData(const u8* data, u32 n)
     return 0;}
 
 // @ 0x0068ed70
+// Ends the data that Begin() started: the size and checksum behind it, or the size into the header in the pixels.
 char Coder_s0068_e670::Finalize(char flag)
 {
     if (f55) {
-        if (mState != 2) return 0;
-        if ((u32)(mStream.mpEnd - mStream.mpBegin) < 8) return 0;
-        if (f56) {
-            u32 crc = CRC32(mData.mpBegin, (u32)(mData.mpEnd - mData.mpBegin), gHNMagic, 0);
-            crc = CRC32(mStream.mpBegin + 8, (u32)(mStream.mpEnd - mStream.mpBegin) - 8, crc, 1);
-            ((D_004c0410*)&mStream)->FUN_004c0410((u32)(mStream.mpEnd - mStream.mpBegin) + 4);
-            *(u32*)(mStream.mpEnd - 4) = crc;
+        if (mState == 2 && mStream.size() >= 8) {
+            if (f56) {
+                u32 crc = gHNMagic;
+                crc = CRC32(mData.data(), mData.size(), crc, 0);
+                crc = CRC32(mStream.data() + 8, mStream.size() - 8, crc, 1);
+                ((D_004c0410*)&mStream)->FUN_004c0410(mStream.size() + 4);
+                *(u32*)(mStream.data() + mStream.size() - 4) = crc;
+            }
+            SectionMark foot = gFootMark;
+            foot.mSize = mStream.size() - 8;
+            ((D_004c0410*)&mStream)->FUN_004c0410(mStream.size() + sizeof(foot));
+            *(SectionMark*)(mStream.data() + mStream.size() - 8) = foot;
+            mState = 1;
+            return 1;
         }
-        u32 n = (u32)(mStream.mpEnd - mStream.mpBegin);
-        ((D_004c0410*)&mStream)->FUN_004c0410(n + 8);
-        *(u32*)(mStream.mpEnd - 8) = n - 8;
-        *(u32*)(mStream.mpEnd - 4) = gTailTag;
-        mState = 1;
-        return 1;
+        return 0;
     }
-    if (mState != 2) return 0;
-    u32 saved = f34;
-    u32 buf[3];
-    buf[0] = 0x02450d16;
-    buf[1] = mHashLo;
-    buf[2] = mHashHi;
-    char ok = WriteData((u8*)buf, 4);
-    if (ok) ok = WriteData((u8*)&buf[1], 8);
-    if (ok && flag) ((Coder*)this)->Flush();
-    ((Coder*)this)->MaskInit();
-    u32 tail[2];
-    tail[0] = 0x02450d16;
-    tail[1] = saved;
-    if (ok && WriteData((u8*)tail, 8)) {
+    if (mState == 2) {
+        u32 magic = 0x02450d16;
+        u64 hash = *(const u64*)&mHashLo;
+        const u32 size = f34;
+        bool ok = WriteData((const u8*)&magic, 4) && WriteData((const u8*)&hash, 8);
+        if (ok && flag)
+            ((Coder*)this)->Flush();
+        ((Coder*)this)->MaskInit();
+        u32 head[2];
+        head[0] = 0x02450d16;
+        head[1] = size;
+        ok = ok && WriteData((const u8*)head, 8);
         mState = 1;
-        return 1;
+        return ok;
     }
-    mState = 1;
     return 0;
 }
 

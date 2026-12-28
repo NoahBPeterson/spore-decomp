@@ -509,7 +509,10 @@ __forceinline void FinishMesh(Mesh_s006d_bed0* mesh) { s00735350::FUN_00735a90(m
 bool BakeType0(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006dacf0
 bool BakeType1(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006db1d0
 bool BakeType2(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006db6b0
-extern "C" bool FUN_006c3080(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int) throw(...);   // 0x006c3080
+namespace VertexProjection {
+bool ProjectBox(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
+                const Vector2* scale, const TextureInfo* texture);                              // 0x006c3080
+}
 bool BakeType4(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006da9c0
 bool BakeType5(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006dbba0
 bool BakeType6(Vector2*, int, Mesh_s006d_bed0*, BakeVertex*, Descriptor*, const char*, int);   // 0x006da360
@@ -1670,7 +1673,9 @@ extern "C" void BakeMeshTexCoords(Mesh_s006d_bed0* pMesh, int param, uint32_t us
             Vector2* const pOut = buffer->mVertices.mpBegin + base;
             switch (*shaderData)
             {
-                case 3: bBaked = FUN_006c3080(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
+                case 3: bBaked = VertexProjection::ProjectBox((VertexProjection::Vector2*)pOut, nUnique, (const VertexProjection::Mesh*)pMesh,
+                            (const VertexProjection::VertexIndices*)vertices.mpBegin, (const VertexProjection::Stream*)&hPositions,
+                            (const VertexProjection::Vector2*)(shaderData + 4), (const VertexProjection::TextureInfo*)param); break;
                 case 6: bBaked = BakeType6(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
                 case 7: bBaked = BakeType7(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;
                 case 4: bBaked = BakeType4(pOut, nUnique, pMesh, vertices.mpBegin, &hPositions, shaderData + 4, param); break;

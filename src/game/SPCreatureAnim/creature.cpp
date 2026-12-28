@@ -222,6 +222,14 @@ int gExtraBoneCount = 2;      // 0x01550d58
 namespace CA {
 }
 namespace CA {
+// First two words of a vector, all that this file reads of it.
+template <class T> struct PartList {
+  T* mpBegin;
+  T* mpEnd;
+
+  u32 size() const { return (u32)(mpEnd - mpBegin); }
+  T&  operator[](u32 i) { return mpBegin[i]; }
+};
 struct Creature {
   char  pad00[0x04];
   void* m04;                    // +0x04
@@ -233,14 +241,12 @@ struct Creature {
   BoneMesh* mpBonesBegin;       // +0x2e4
   BoneMesh* mpBonesEnd;         // +0x2e8
   char  pad2ec[0x384 - 0x2ec];
-  CreaturePart* mpPartsBegin;   // +0x384
-  CreaturePart* mpPartsEnd;     // +0x388
+  PartList<CreaturePart> mParts;   // +0x384
   char  pad38c[0x3ac - 0x38c];
   u32   m3ac;                   // +0x3ac
   u32   m3b0;                   // +0x3b0
   char  pad3b4[0x3cc - 0x3b4];
-  PartRef* mpRefsBegin;         // +0x3cc
-  PartRef* mpRefsEnd;           // +0x3d0
+  PartList<PartRef> mRefs;         // +0x3cc
   char  pad3d4[0x15b8 - 0x3d4];
   BonePool mPool;               // +0x15b8
   u32   m1640;                  // +0x1640
@@ -254,7 +260,7 @@ struct Creature {
 };
 }
 namespace CA {
-void FUN_009b5ce0(Creature* c);                             // 0x009b5ce0
+void MarkPartRegions(Creature* c);                          // 0x009b5ce0
 }
 namespace CA {
 static void FUN_009b5f90(u32 index, Creature* c);                  // 0x009b5f90
@@ -1571,9 +1577,6 @@ bool CreateWiggle(creature_static_data_s009c_1f60* c, int index, wiggle_static_d
                   int a, int b, int c2, int d, int e, int f);           // 0x009ba4c0
 }
 namespace nSPCreatureAnim {
-void AddWiggle(creature_static_data_s009c_1f60* c, wiggle_static_data* w);         // 0x009ba590
-}
-namespace nSPCreatureAnim {
 }
 namespace nSPCreatureAnim {
 }
@@ -1884,7 +1887,6 @@ namespace nSPCreatureAnim {
 void FUN_009b6b10(float* mn, float* mx, creature_static_data_s009c_4a30* c);   // 0x009b6b10
 }
 namespace nSPCreatureAnim {
-void FUN_009b5ce0(creature_static_data_s009c_4a30* c);                 // 0x009b5ce0
 }
 namespace nSPCreatureAnim {
 void FUN_009bf5c0(void* first, void* last, void* out);      // 0x009bf5c0
@@ -1907,7 +1909,6 @@ void* FUN_011e073e(void* p, int a, int b);                  // 0x011e073e
 }
 struct Anim_s009d_a640 { void A270(); void A640(void* p); };
 namespace nSPCreatureAnim {
-void  FUN_009db6d0(void* self, float v, creature_instance_data* c);  // 0x009db6d0
 }
 namespace nSPCreatureAnim {
 }
@@ -2121,19 +2122,20 @@ struct Bone {                       // stride 0x468; only the used fields are mo
     int mChildFirst;                // +0x204
     int mChildCount;                // +0x208
     unsigned char pad4[0x348 - 0x20c];
-    float mPosX;                    // +0x344
-    float mPosY;                    // +0x348
-    float mPosZ;                    // +0x34c
-    float mAttX;                    // +0x350
-    float mAttY;                    // +0x354
-    float mAttZ;                    // +0x358
+    checkerlib::vector_3 mLocalJointR;        // +0x344
+    checkerlib::vector_3 mParentLocalJointR;  // +0x350
     unsigned char pad6[0x368 - 0x35c];
     float mLen;                     // +0x368
     float mScale;                   // +0x36c
     unsigned char mJiggle;          // +0x370
     unsigned char pad7[0x3];
     float mAvgSegLen;               // +0x374
-    unsigned char mUnmodelled[0x468 - 0x378];
+    unsigned char mUnmodelled[0x430 - 0x378];
+    int mLimbRoot;                  // +0x430
+    unsigned char pad8[0x468 - 0x434];
+
+    checkerlib::vector_3 get_local_joint_r() const { return mLocalJointR; }
+    checkerlib::vector_3 get_parent_local_joint_r() const { return mParentLocalJointR; }
 };
 }
 namespace nSPCreatureAnim {
@@ -2192,7 +2194,6 @@ struct Solver {
     void  ShutdownAnims();
     static void UpdateAvgSegLen(Solver* self);
     void  BuildOrderPairs();
-    float SegmentLengthSum2(Bone* b);
 };
 }
 namespace nSPCreatureAnim {
@@ -2222,7 +2223,6 @@ extern "C" int DAT_01485544;      // 0x01485544  (0.75f)
 extern "C" int gApplyBoneGoals;      // 0x015509e0
 extern "C" int gEnableGoalUpdate;      // 0x015509ec
 void  __fastcall FUN_0099c4a0(int this_, int dummy, int a, int b, float c, float d); // 0x0099c4a0
-void  __fastcall Bone_IntegrateVelocity(int this_, int dummy, float f, float* a, float* b); // 0x009b5ab0
 float __stdcall ComputeBendRatio(float x);                         // 0x009ce700 (def: float __stdcall ComputeBendRatio(float))
 void  __fastcall FUN_009d00a0(int this_, int dummy, void* out, void* param); // 0x009d00a0
 float FUN_009b3970(float distance);                              // 0x009b3970
@@ -2305,13 +2305,24 @@ struct BoneHandle {
 };
 }
 namespace nSPCreatureAnim {
+struct BoneInstBody {                                   // the static data of a bone
+    uint32_t   _00[0x1f8/4];                            // 0x000
+    uint32_t   bidx;                                    // 0x1f8 (body index in the creature)
+};
+struct BoneInstCreature {                               // the creature the bone belongs to
+    uint32_t   _00[0x1b8/4];                            // 0x000
+    uint8_t    body_goal_bits[0x40];                    // 0x1b8 (two bits per body)
+};
 struct BoneInst {                                       // stride 0x2bc
-    uint32_t   _00[0x4c/4];                             // 0x000
+    BoneInstBody*     static_data;                      // 0x000
+    BoneInstCreature* creature;                         // 0x004
+    uint32_t   _08[(0x4c - 0x08)/4];                    // 0x008
     float      f4c;                                     // 0x04c
-    uint32_t   _50[0x50/4];                             // 0x050
+    uint32_t   _50[(0x7c - 0x50)/4];                    // 0x050
+    goal_pos_rot goal_extra;                            // 0x07c
     BoneHandle hA0;                                     // 0x0a0
     uint32_t   tail[0x200/4];                           // 0x0bc..0x2bc
-    void       Bone_IntegrateVelocity(float f, float* a, float* b); // 0x009b5ab0
+    void       AddGoalExtra(float weight, const checkerlib::vector_3& pos, const checkerlib::vector_4& rot); // 0x009b5ab0
 };
 }
 namespace nSPCreatureAnim {
@@ -2511,7 +2522,7 @@ struct creature_instance_data_s009b_b360 : creature_instance_data_s009b_a4c0 {
 }
 namespace nSPCreatureAnim {
 bool CreateWiggle(creature_anim* anim, unsigned index, wiggle_data* out, int a4, int a5, int a6, int a7, int a8, int a9);  // 0x009ba4c0
-void ComputeWiggle(creature_anim* anim, wiggle_data* w);  // 0x009ba590
+void InitWiggleSpatialInfo(creature_anim* anim, wiggle_data* w);  // 0x009ba590
 }
 // ---- items of slice s009bb360 end
 
@@ -2716,7 +2727,7 @@ struct WiggleAnim {
 
     __forceinline void Prep() { ((nSPCreatureAnim::creature_static_data_s009b_3e40*)this)->FUN_009b4ce0(); }                        // -> 0x009b4ce0
     void Recompute();                   // -> 0x009bf860
-    float Weight(WiggleElem* e);        // -> 0x009b5200
+    __forceinline float Weight(WiggleElem* e) { return ((nSPCreatureAnim::Solver*)this)->SegmentLengthSum((nSPCreatureAnim::Bone*)e); }  // -> 0x009b5200
     void Walk();                        // -> 0x009bfa20
 };
 float g_eps = 1e-6f;                    // -> 0x014471fc
@@ -3414,7 +3425,7 @@ char __stdcall FUN_009b3430(int a, int b) {
 
 // @ 0x009b3460
 namespace nSPCreatureAnim {
-__declspec(noinline) int __cdecl FUN_009b3460(int obj)
+int __cdecl FUN_009b3460(int obj)
 {
   if (*(int*)(*(int*)(obj + 0x214) + 0x210) == 0)
     *(int*)(obj + 0x210) = FUN_009b3460(*(int*)(obj + 0x214));
@@ -4381,34 +4392,30 @@ float nSPCreatureAnim::Solver::SqY(float k, int i0, int i1)
     return k * (d * d * k);
 }
 
+static inline float JointLength(const checkerlib::vector_3& v) { return sqrtf(v.GetX() * v.GetX() + v.GetY() * v.GetY() + v.GetZ() * v.GetZ()); }
+static inline const float& LargerOf(const float& a, const float& b) { return b < a ? a : b; }
+
+// The rest length of the limb from a bone up to its limb root: the bone's own joint offset, the distance between the
+// joints of each pair of neighbours, and the root side of the last one. Never less than 0.01.
 // @ 0x009b5200
 float nSPCreatureAnim::Solver::SegmentLengthSum(Bone* bone)
 {
-    Solver* self = this;
-    float accum = 0.0f;
-    float best = 0.01f;
-    if (bone->mPrevIndex != bone->mChildFirst) {
-        float* b0 = (float*)((char*)self->mBones + bone->mPrevIndex * 0x468 + 0x344);
-        accum = sqrtf(fsq(b0[0]) + fsq(b0[1]) + fsq(b0[2]));
-        int prev = bone->mPrevIndex;
-        int cur = bone->mNextIndex;
-        while (cur != bone->mChildFirst) {
-            float* p0 = (float*)((char*)self->mBones + cur * 0x468 + 0x344);
-            float* p1 = (float*)((char*)self->mBones + prev * 0x468 + 0x350);
-            float dx = p0[0] - p1[0];
-            float dy = p0[1] - p1[1];
-            float dz = p0[2] - p1[2];
-            accum = sqrtf(fsq(dx) + fsq(dy) + fsq(dz)) + accum;
-            prev = cur;
-            cur = *(int*)((char*)self->mBones + cur * 0x468 + 0x1fc);
+    const float kMinLength = 0.01f;
+    float length = 0.0f;
+    int current = bone->mPrevIndex;
+    int next = bone->mNextIndex;
+    const int root = bone->mLimbRoot;
+    if (current != root) {
+        length = JointLength(mBones[current].mLocalJointR);
+        while (next != root) {
+            const checkerlib::vector_3 joint = mBones[next].get_local_joint_r();
+            length += JointLength(joint - mBones[current].get_parent_local_joint_r());
+            current = next;
+            next = mBones[next].mNextIndex;
         }
-        float* p1 = (float*)((char*)self->mBones + prev * 0x468 + 0x350);
-        accum = sqrtf(fsq(p1[0]) + fsq(p1[1]) + fsq(p1[2])) + accum;
-        if (0.01f < accum)
-            return accum;
+        length += JointLength(mBones[current].mParentLocalJointR);
     }
-    (void)best;
-    return best;
+    return LargerOf(length, kMinLength);
 }
 
 // @ 0x009b5360
@@ -4422,7 +4429,7 @@ float nSPCreatureAnim::Solver::AverageSegment()
         unsigned int rem = count;
         do {
             if ((b->mFlags154 & 4) != 0) {
-                accum += SegmentLengthSum2(b);
+                accum += SegmentLengthSum(b);
                 ++used;
             }
             ++b;
@@ -4439,17 +4446,17 @@ float* Bone_AddScaledVectors(float* out, Bone* b, float k)
     if ((b->mFlags150 & 8) != 0) {
         cSPVector3 parentOffset(b->mParentOffX * k, b->mParentOffY * k, b->mParentOffZ * k);
         cSPVector3 position;
-        position.x = b->mPosX * k;
-        position.y = b->mPosY * k;
+        position.x = b->mLocalJointR.x * k;
+        position.y = b->mLocalJointR.y * k;
         out[0] = position.x - parentOffset.x;
-        position.z = b->mPosZ * k;
+        position.z = b->mLocalJointR.z * k;
         out[1] = position.y - parentOffset.y;
         out[2] = position.z - parentOffset.z;
         return out;
     }
-    out[0] = b->mPosX * k;
-    out[1] = b->mPosY * k;
-    out[2] = b->mPosZ * k;
+    out[0] = b->mLocalJointR.x * k;
+    out[1] = b->mLocalJointR.y * k;
+    out[2] = b->mLocalJointR.z * k;
     return out;
 }
 
@@ -4743,39 +4750,60 @@ void Bone_ResetState(unsigned int* p)
     p[0x51] = 0;
 }
 
-// @ 0x009b5ab0
-void Bone_IntegrateVelocity(unsigned int* p, float dt, float* accel, float* quat)
+namespace checkerlib {
+inline float vector_4::GetX() const { return x; }
+inline float vector_4::GetY() const { return y; }
+inline float vector_4::GetZ() const { return z; }
+inline float vector_4::GetW() const { return w; }
+inline float Dot(const vector_4& a, const vector_4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+inline vector_4 operator+(const vector_4& a, const vector_4& b) { return vector_4(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ(), a.GetW() + b.GetW()); }
+inline vector_4 operator-(const vector_4& a, const vector_4& b) { return vector_4(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ(), a.GetW() - b.GetW()); }
+inline vector_4 operator*(const float& s, const vector_4& q) { return vector_4(s * q.x, s * q.y, s * q.z, s * q.w); }
+}
+namespace nSPCreatureAnim {
+// Adds a quaternion with the sign that keeps it on the side of the sum so far (q and -q are the same rotation).
+static inline checkerlib::vector_4 AddOnSameSide(const checkerlib::vector_4& sum, const checkerlib::vector_4& q)
 {
-    if (!(0.0f < dt))
-        return;
-    float qx = accel[0];
-    float qz = accel[2];
-    float vy = accel[1];
-    p[0x20] = (unsigned int)(vy * dt + (float)p[0x20]);
-    p[0x21] = (unsigned int)((float)p[0x21] + qz * dt);
-    p[0x1f] = (unsigned int)((float)p[0x1f] + qx * dt);
-    p[0x22] = (unsigned int)(dt + (float)p[0x22]);
-    float ax = (float)p[0x23];
-    float ay = (float)p[0x24];
-    float az = (float)p[0x25];
-    float aw = (float)p[0x26];
-    float bx = quat[0] * dt;
-    float by = quat[1] * dt;
-    float bz = quat[2] * dt;
-    float bw = quat[3] * dt;
-    if (0.0f <= (aw * bw + ax * bx) + ay * by + az * bz) {
-        ax += bx; ay += by; az += bz; aw += bw;
-    } else {
-        ax -= bx; ay -= by; az -= bz; aw -= bw;
+    if (0.0f > checkerlib::Dot(sum, q))
+        return sum - q;
+    else
+        return sum + q;
+}
+static inline void AddTo(checkerlib::vector_3& sum, const checkerlib::vector_3& v)
+{
+    sum.x = sum.GetX() + v.GetX();
+    sum.y = sum.GetY() + v.GetY();
+    sum.z = sum.GetZ() + v.GetZ();
+}
+static inline float& PosWeight(goal_pos_rot& goal) { return goal.pos_weight; }
+static inline void AddPos(goal_pos_rot& goal, const checkerlib::vector_3& pos, const float weight)
+{
+    AddTo(goal.pos, pos * weight);
+    PosWeight(goal) += weight;
+}
+static inline void AddRot(goal_pos_rot& goal, const checkerlib::vector_4& rot, const float weight)
+{
+    const checkerlib::vector_4 weighted = weight * rot;
+    goal.rot = AddOnSameSide(goal.rot, weighted);
+}
+
+// Adds a weighted position and rotation to the bone's extra goal and marks the goal in the creature.
+// @ 0x009b5ab0
+void BoneInst::AddGoalExtra(float weight, const checkerlib::vector_3& pos, const checkerlib::vector_4& rot)
+{
+    if (weight > 0.0f)
+    {
+        AddPos(goal_extra, pos, weight);
+        AddRot(goal_extra, rot, weight);
+
+        const BoneInstBody* const body = static_data;
+        goal_extra.rot_weight += weight;
+        const uint32_t bidx = body->bidx;
+        const uint32_t bit = bidx * 2;
+        const uint32_t byte = bit >> 3;
+        creature->body_goal_bits[byte] |= 2 << (bit & 7);
     }
-    p[0x23] = *(unsigned int*)&ax;
-    p[0x24] = *(unsigned int*)&ay;
-    p[0x25] = *(unsigned int*)&az;
-    p[0x26] = *(unsigned int*)&aw;
-    p[0x27] = (unsigned int)(dt + (float)p[0x27]);
-    unsigned int idx = *(unsigned int*)(((Bone*)p)->pad0 + 0x1f8) & 0x7fffffff;
-    unsigned char* flag = (unsigned char*)(p[1] + 0x1b8 + (idx >> 2));
-    *flag |= (unsigned char)(2 << ((idx * 2) & 7));
+}
 }
 
 extern "C" int __cdecl FUN_009f9ce0(int layout);                    // jiggles.cpp
@@ -4803,134 +4831,86 @@ void nSPCreatureAnim::Solver::UpdateAvgSegLen(Solver* self)
     }
 }
 
-// @ 0x009b5ce0
-void CA::FUN_009b5ce0(CA::Creature* c)
+// Traversal states of a part (CreaturePart::m210).
+enum PartState {
+  kPartUnset   = 0,
+  kPartBranch  = 0x100,
+  kPartSpine   = 0x200,        // on the spine between the first and the last limb
+  kPartFiller  = 0x10000,
+  kPartRoot    = 0x200000,     // on the way from a root part to the spine
+  kPartSpecial = 0x400000,
+};
+
+static inline void MarkChainToSpine(CA::CreaturePart* part)
 {
-  CA::u32 numParts = (CA::u32)(c->mpPartsEnd - c->mpPartsBegin);
-  CA::u32 numRefs  = (CA::u32)(c->mpRefsEnd - c->mpRefsBegin);
-  int firstIdx = -1;
-  int lastIdx  = -1;
-  int bestIdx  = -1;
-  bool viaRefs = true;
+  do {
+    part->m210 = kPartRoot;
+    part = part->m214;
+  } while (part->m210 != kPartSpine);
+}
 
-  if (numRefs != 0) {
-    CA::u32 i = 0;
-    do {
-      CA::CreaturePart* part = c->mpRefsBegin[i].mPart;
-      if (part->m1f8 == 0)
-        bestIdx = (int)i;
-      CA::u32 n = part->m208;
-      if (n > 0) {
-        CA::CreaturePart* child = part->m218;
-        CA::u32 k = 0;
-        do {
-          CA::u32 flags = child->m150;
-          if ((flags & 2) && !(flags & 8)) {
-            if (firstIdx == -1)
-              firstIdx = (int)i;
-            lastIdx = (int)i;
-          }
-          child += 1;
-          ++k;
-        } while (k < n);
+// Marks every part with the region it belongs to: the spine between the first and the last segment that carry
+// a limb, the chains leading to it, and what hangs off them.
+// @ 0x009b5ce0
+void CA::MarkPartRegions(CA::Creature* c)
+{
+  CA::u32 numParts = c->mParts.size();
+  CA::u32 numRefs = c->mRefs.size();
+  int first = -1;
+  int last = -1;
+  int center = -1;
+
+  for (CA::u32 i = 0; i < numRefs; ++i) {
+    const CA::CreaturePart& part = *c->mRefs[i].mPart;
+    if (part.m1f8 == 0)
+      center = i;
+    for (CA::u32 k = 0; k < part.m208; ++k) {
+      if ((part.m218[k].m150 & 2) && !(part.m218[k].m150 & 8)) {
+        if (first == -1)
+          first = i;
+        last = i;
       }
-      ++i;
-    } while (i < numRefs);
-
-    if (firstIdx != -1) {
-      if (firstIdx > bestIdx)
-        firstIdx = bestIdx;
-      else if (lastIdx < bestIdx)
-        lastIdx = bestIdx;
     }
-    if (firstIdx == lastIdx)
-      viaRefs = false;
+  }
+  if (first != -1) {
+    if ((CA::u32)first > (CA::u32)center)
+      first = center;
+    else if ((CA::u32)last < (CA::u32)center)
+      last = center;
   }
 
-  if (viaRefs) {
-    if (lastIdx > firstIdx) {
-      /* nothing to mark */
-    } else {
-      int i = firstIdx;
-      do {
-        c->mpRefsBegin[i].mPart->m210 = 0x200;
-        ++i;
-      } while (i <= lastIdx);
+  if (first == last) {
+    // No limbs, or all on one segment: the segments around the centre form the spine.
+    const CA::u32 extra = CA::gExtraBoneCount;
+    c->mParts[0].m210 = kPartSpine;
+    for (CA::u32 i = 0; i < extra; ++i) {
+      if (center + i < numRefs)
+        c->mRefs[center + i].mPart->m210 = kPartSpine;
+      if (center - i < numRefs)
+        c->mRefs[center - i].mPart->m210 = kPartSpine;
     }
   } else {
-    CA::u32 n = (CA::u32)CA::gExtraBoneCount;
-    c->mpPartsBegin->m210 = 0x200;
-    if (n != 0) {
-      int off = 0;
-      CA::u32 k = 0;
-      do {
-        int fwd = bestIdx + off;
-        if ((CA::u32)fwd < numRefs)
-          ((CA::PartRef*)((char*)c->mpRefsBegin + off * 8))->mPart->m210 = 0x200;
-        int bwd = bestIdx - off;
-        if ((CA::u32)bwd < numRefs)
-          ((CA::PartRef*)((char*)c->mpRefsBegin - off * 8))->mPart->m210 = 0x200;
-        ++off;
-        ++k;
-      } while (k < n);
-    }
+    while ((CA::u32)first <= (CA::u32)last)
+      c->mRefs[first++].mPart->m210 = kPartSpine;
   }
 
-  if (numParts > 0) {
-    CA::u32 off = 0;
-    CA::u32 i = 0;
-    do {
-      CA::CreaturePart* p = (CA::CreaturePart*)((char*)c->mpPartsBegin + off);
-      if (p->m150 & 0x20) {
-        CA::CreaturePart* q = p;
-        for (;;) {
-          CA::CreaturePart* nxt = q->m214;
-          q->m210 = 0x200000;
-          if (nxt->m210 != 0x200)
-            break;
-          q = nxt;
-        }
-      }
-      off += 0x468;
-      ++i;
-    } while (i < numParts);
+  for (CA::u32 i = 0; i < numParts; ++i) {
+    CA::CreaturePart* part = &c->mParts[i];
+    if (part->m150 & 0x20)
+      MarkChainToSpine(part);
   }
-
-  if (numRefs > 0) {
-    CA::u32 i = 0;
-    do {
-      CA::CreaturePart* p = c->mpRefsBegin[i].mPart;
-      if (p->m210 == 0)
-        p->m210 = 0x10000;
-      ++i;
-    } while (i < numRefs);
+  for (CA::u32 i = 0; i < numRefs; ++i) {
+    if (c->mRefs[i].mPart->m210 == kPartUnset)
+      c->mRefs[i].mPart->m210 = kPartFiller;
   }
-
-  if (numParts > 0) {
-    CA::u32 off = 0;
-    CA::u32 i = 0;
-    do {
-      CA::CreaturePart* p = (CA::CreaturePart*)((char*)c->mpPartsBegin + off);
-      if (p->m210 == 0 && (p->m150 & 2))
-        p->m210 = p->m464 ? 0x400000 : 0x100;
-      off += 0x468;
-      ++i;
-    } while (i < numParts);
+  for (CA::u32 i = 0; i < numParts; ++i) {
+    CA::CreaturePart& part = c->mParts[i];
+    if (part.m210 == kPartUnset && (part.m150 & 2))
+      part.m210 = part.m464 ? kPartSpecial : kPartBranch;
   }
-
-  if (numParts > 1) {
-    CA::u32 off = 0x468;
-    CA::u32 i = 1;
-    do {
-      CA::CreaturePart* p = (CA::CreaturePart*)((char*)c->mpPartsBegin + off);
-      if (p->m210 == 0) {
-        CA::CreaturePart* nxt = p->m214;
-        CA::u32 v = nxt->m210;
-        p->m210 = v ? v : nSPCreatureAnim::FUN_009b3460((int)nxt);
-      }
-      off += 0x468;
-      ++i;
-    } while (i < numParts);
+  for (CA::u32 i = 1; i < numParts; ++i) {
+    if (c->mParts[i].m210 == kPartUnset)
+      nSPCreatureAnim::FUN_009b3460((int)&c->mParts[i]);
   }
 }
 
@@ -4938,10 +4918,10 @@ void CA::FUN_009b5ce0(CA::Creature* c)
 static __declspec(noinline) void CA::FUN_009b5f90(CA::u32 index, CA::Creature* c)
 {
   while (index != 0) {
-    CA::CreaturePart& part = c->mpPartsBegin[index];
+    CA::CreaturePart& part = c->mParts.mpBegin[index];
     CA::u32 hits = 0;
     for (CA::u32 i = 0; i < part.m208; ++i) {
-      if (c->mpPartsBegin[part.m204 + i].m154 & 2)
+      if (c->mParts.mpBegin[part.m204 + i].m154 & 2)
         ++hits;
     }
     if (hits > 1)
@@ -5468,9 +5448,8 @@ struct HeldGoal {                        // pose goal of a body, 0x24 bytes
 };
 struct HeldBody {                        // body instance, stride 0x2bc
     uint32_t pad_000[0x48/4];
-    float    f48;                        // 0x048
-    float    f4c;                        // 0x04c
-    uint32_t pad_050[0x2c/4];
+    float    goal_owner_weights[5];      // 0x048  [0] the animation's, [1] the gait's
+    uint32_t pad_05c[0x20/4];
     HeldGoal goal;                       // 0x07c
     uint32_t pad_0a0[0x21c/4];
 };
@@ -5499,37 +5478,43 @@ template <class T> struct HeldRange {
     T& operator[](unsigned i) { return begin[i]; }
 };
 
-// Takes the held share of the step from a body and weakens its goal.
-__forceinline void SlowHeldBody(HeldBody* body, float dt, float held)
+// Takes the gait's share of the weight from the animation of a body and weakens its goal.
+__forceinline void SlowHeldBody(HeldBody* body, const float& weight, const float& held)
 {
     const float w = gGoalBlendWeight;
-    const float t = dt > 1e-6f ? held / dt : 0.0f;
+    const float t = weight > CA::kWorkspaceDirEps ? held / weight : 0.0f;
     const float f = (1.0f - t) * w + (1.0f - w);
-    body->f48 *= f;
-    body->f4c = dt - body->f48;
+    body->goal_owner_weights[0] *= f;
+    body->goal_owner_weights[1] = weight - body->goal_owner_weights[0];
     body->goal.Scale(f);
 }
 }
 
 // @ 0x009b83b0
-void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b83b0(float dt)
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b83b0(float weight)
 {
+    typedef eastl::vector<HeldBody, eastl::sp_vector_allocator> BodyVector;
+    typedef eastl::vector<HeldGroup, eastl::sp_vector_allocator> FootVector;
+    typedef eastl::vector<HeldPair, eastl::sp_vector_allocator> VertebraVector;
+    typedef eastl::vector<HeldPhase, eastl::sp_vector_allocator> GroupVector;
+
     float held = 0.0f;
-    HeldRange<HeldGroup>& groups = *(HeldRange<HeldGroup>*)((SP::cTerrainSphere*)&anim_15b8)->GetConfigPtr();
-    const unsigned count = groups.size();
-    for (unsigned i = 0; i < count; ++i)
-        held += ((HeldBody*)mpBone_2e4)[groups[i].body].f4c;
-    if (count != 0)
-        held /= count;
-    if (held > 1e-6f) {
-        SlowHeldBody((HeldBody*)mpBone_2e4, dt, held);
-        HeldRange<HeldPair>& pairs = *(HeldRange<HeldPair>*)anim_15b8.FUN_00ad2800();
-        const unsigned num_phases = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID()).size();
-        for (unsigned i = 0; i < num_phases; ++i) {
-            const HeldPhase& phase = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID())[i];
-            const unsigned mid = (phase.first + phase.last) >> 1;
-            if (mid != phase.root)
-                SlowHeldBody(pairs[mid].body, dt, held);
+    BodyVector& bodies = *(BodyVector*)&mpBone_2e4;
+    FootVector* feet = (FootVector*)((SP::cTerrainSphere*)&anim_15b8)->GetConfigPtr();
+    const unsigned num_feet = feet->size();
+    for (unsigned i = 0; i < num_feet; ++i)
+        held += bodies[(*feet)[i].body].goal_owner_weights[1];
+    if (num_feet != 0)
+        held /= num_feet;
+    if (held > CA::kWorkspaceDirEps) {
+        SlowHeldBody(&bodies[0], weight, held);
+        VertebraVector* vertebrae = (VertebraVector*)anim_15b8.FUN_00ad2800();
+        const unsigned num_groups = ((GroupVector*)anim_15b8.GetPoliticalID())->size();
+        for (unsigned i = 0; i < num_groups; ++i) {
+            HeldPhase& group = (*(GroupVector*)anim_15b8.GetPoliticalID())[i];
+            const unsigned mid = (group.first + group.last) >> 1;
+            if (mid != group.root)
+                SlowHeldBody((*vertebrae)[mid].body, weight, held);
         }
     }
 }
@@ -5752,7 +5737,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8e40(float para
             vel[0] = ((GaitGroup*)p)->vx * requested_scale;
             vel[1] = ((GaitGroup*)p)->vy * requested_scale;
             vel[2] = ((GaitGroup*)p)->vz * requested_scale;
-            bone->Bone_IntegrateVelocity(fVar1, vel, (float*)(p + 0x24));
+            bone->AddGoalExtra(fVar1, *(const checkerlib::vector_3*)vel, *(const checkerlib::vector_4*)(p + 0x24));
             if (gApplyBoneGoals != 0) {
                 bone->hA0.FUN_0099c4a0(
                     *(int*)(p + 0x44), *(int*)(p + 0x48), *(float*)(p + 0x4c), *(float*)(p + 0x54));
@@ -6191,42 +6176,51 @@ __declspec(noinline) inline bool CreateWiggle(creature_anim* anim, unsigned inde
 }
 }  // namespace nSPCreatureAnim
 
-namespace nSPCreatureAnim {
-__declspec(noalias) cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c1a0
-
-// The inverse of the unit quaternion q.
-__forceinline checkerlib::vector_4 QuatInverse(const checkerlib::vector_4& q)
+// The body of 0x0099c1a0 (animation.cpp) is here as well, as in ik_solver.cpp: retail had it in view, which decides the registers of the caller.
+__declspec(noinline) inline cSPVector3 nSPCreatureAnim::QuatRotate(const cSPQuaternion& q, const cSPVector3& v)
 {
-    return checkerlib::vector_4(-q.x, -q.y, -q.z, q.w);
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float xx = -q.x * q.x;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -q.y * q.y;
+    const float yz = q.y * q.z;
+    const float zz = -q.z * q.z;
+    return cSPVector3(2.0f * ((yy + zz) * v.x + (xy - wz) * v.y + (wy + xz) * v.z) + v.x,
+                      2.0f * ((wz + xy) * v.x + (xx + zz) * v.y + (yz - wx) * v.z) + v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y + (xx + yy) * v.z) + v.z);
 }
 
-// a times b; the caller passes a's w on its own.
-__forceinline checkerlib::vector_4 QuatProduct(float a_w, const checkerlib::vector_4& a, const checkerlib::vector_4& b)
+namespace nSPCreatureAnim {
+// The inverse of the unit quaternion q.
+inline checkerlib::vector_4 QuaternionConjugate(const checkerlib::vector_4& q)
 {
     checkerlib::vector_4 r;
-    r.x = a_w * b.x;
-    r.x += b.w * a.x;
-    r.x -= b.y * a.z;
-    r.x += b.z * a.y;
-    r.y = b.w * a.y;
-    r.y += b.y * a_w;
-    r.y += a.z * b.x;
-    r.y -= b.z * a.x;
-    r.z = b.w * a.z;
-    r.z -= a.y * b.x;
-    r.z += b.z * a_w;
-    r.z += b.y * a.x;
-    r.w = b.w * a_w;
-    r.w -= b.x * a.x;
-    r.w -= b.y * a.y;
-    r.w -= b.z * a.z;
+    r.x = -q.x;
+    r.y = -q.y;
+    r.z = -q.z;
+    r.w = q.w;
+    return r;
+}
+
+// The rotation b, then a.
+inline checkerlib::vector_4 QuaternionHamilton(const checkerlib::vector_4& a, const checkerlib::vector_4& b)
+{
+    checkerlib::vector_4 r;
+    r.x = b.x * a.w + b.w * a.x - a.z * b.y + a.y * b.z;
+    r.y = b.w * a.y + b.y * a.w + a.z * b.x - b.z * a.x;
+    r.z = a.z * b.w - a.y * b.x + b.z * a.w + b.y * a.x;
+    r.w = b.w * a.w - b.x * a.x - a.y * b.y - b.z * a.z;
     return r;
 }
 }
 
 // @ 0x009ba590
+// Rest position and rotation of the wiggle's first body, relative to its second one.
 namespace nSPCreatureAnim {
-void ComputeWiggle(creature_anim* anim, wiggle_data* w)
+void InitWiggleSpatialInfo(creature_anim* anim, wiggle_data* w)
 {
     typedef checkerlib::vector_3 Vec;
     typedef checkerlib::vector_4 Quat;
@@ -6236,14 +6230,11 @@ void ComputeWiggle(creature_anim* anim, wiggle_data* w)
     const anim_body_data& a = anim->anim_bodies_begin[w->body_a];
     const anim_body_data& b = anim->anim_bodies_begin[w->body_b];
     const Quat rotation_b = (const Quat&)b.rest_orientation_q;
-    const Quat inverse_b = QuatInverse(rotation_b);
-    Vec delta;
-    delta.x = a.rest_center__SCALABLE.x - b.rest_center__SCALABLE.x;
-    delta.y = a.rest_center__SCALABLE.y - b.rest_center__SCALABLE.y;
-    delta.z = a.rest_center__SCALABLE.z - b.rest_center__SCALABLE.z;
+    const Quat inverse_b = QuaternionConjugate(rotation_b);
+    const Vec delta = (const Vec&)a.rest_center__SCALABLE - (const Vec&)b.rest_center__SCALABLE;
     const Quat rotation_a = (const Quat&)a.rest_orientation_q;
     (Vec&)w->pos = (const Vec&)QuatRotate((const cSPQuaternion&)inverse_b, (const cSPVector3&)delta);
-    (Quat&)w->rot = QuatProduct(rotation_b.w, inverse_b, rotation_a);
+    (Quat&)w->rot = QuaternionHamilton(inverse_b, rotation_a);
 }
 }  // namespace nSPCreatureAnim
 
@@ -6556,7 +6547,7 @@ void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const checke
     if (!hit_goal.initialized) {
         creature_anim* anim = static_data;
         if (CreateWiggle(anim, bidx, &hit_wiggle, 1, a3, 0, 1, 0, 0)) {
-            ComputeWiggle(static_data, &hit_wiggle);
+            InitWiggleSpatialInfo(static_data, &hit_wiggle);
             GoalStateInit(this, &hit_goal, 0);
             GoalStateInit(this, &root_goal, 0);
             const int n = states_end - states_begin;
@@ -8559,7 +8550,7 @@ bool creature_static_data_s009c_1f60::FilterAndAddWiggle(wiggle_static_data* w, 
             }
         }
     }
-    AddWiggle(this, w);
+    InitWiggleSpatialInfo((creature_anim*)this, (wiggle_data*)w);
     if (found != -1) {
         wiggles.mpBegin[found] = *w;
         return true;
@@ -9225,20 +9216,34 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
 }
 }  // namespace nSPCreatureAnim
 
+namespace nSPCreatureAnim {
+// The box around all body parts. Its two corners must be one object, as in retail's frame.
+struct BodyBounds {
+    checkerlib::vector_3 lo;
+    checkerlib::vector_3 hi;
+};
+}
 // @ 0x009c4a30
 namespace nSPCreatureAnim {
 bool FinalizeCreature(creature_static_data_s009c_4a30* c)
 {
     if (ComputeHierarchy(c, 0)) {
-        checkerlib::vector_3 lo, hi;
-        lo.x = lo.y = lo.z = 0.0f;
-        hi.x = hi.y = hi.z = 0.0f;
-        ::FUN_009b6b10((::Vector3*)&lo, (::Vector3*)&hi, (const cPartOwner*)c);
+        BodyBounds box;
+        box.lo.x = box.lo.y = box.lo.z = 0.0f;
+        box.hi.x = box.hi.y = box.hi.z = 0.0f;
+        ::FUN_009b6b10((::Vector3*)&box.lo, (::Vector3*)&box.hi, (const cPartOwner*)c);
         checkerlib::vector_3& origin = *(checkerlib::vector_3*)((char*)c + 0x358);
         checkerlib::vector_3& extent = *(checkerlib::vector_3*)((char*)c + 0x364);
-        origin = lo;
-        extent = hi - lo;
-        *(float*)((char*)c + 0x370) = sqrtf((extent.GetY() * extent.GetY() + extent.z * extent.z) + extent.GetX() * extent.GetX());
+        origin = box.lo;
+        // Retail keeps the x extent in box.hi.x and sums the squares in the order y, z, x.
+        box.hi.x -= box.lo.x;
+        const float extentY = box.hi.y - box.lo.y;
+        const float extentZ = box.hi.z - box.lo.z;
+        extent = checkerlib::vector_3(box.hi.x, extentY, extentZ);
+        float lengthSq = extentY * extentY;
+        lengthSq += extentZ * extentZ;
+        lengthSq += box.hi.x * box.hi.x;
+        *(float*)((char*)c + 0x370) = sqrtf(lengthSq);
 
         c->FUN_009c1d30();
         c->BuildOrderPairs();
@@ -9249,7 +9254,7 @@ bool FinalizeCreature(creature_static_data_s009c_4a30* c)
         ((WiggleAnim*)c)->Walk();
         c->InitWiggles();
         *(float*)((char*)c + 0x374) = c->AverageSegment();
-        FUN_009b5ce0(c);
+        CA::MarkPartRegions((CA::Creature*)c);
         unsigned n = (unsigned)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
         return n <= 0xff;
     }
@@ -9612,7 +9617,7 @@ bool InitCreatureInstance(creature_static_data_s009c_4a30* c, creature_instance_
     if (inst->mNumFeet > 0) {
         void* gt = (void*)inst->mWalk;
         if (*(int*)(*(char**)((char*)c + 0x3c8)) == 0)
-            FUN_009db6d0(gt, 2.0f, inst);
+            ((nSPCreatureAnim::dynamics_walking*)gt)->InitPseudoGroups(2.0f, inst);
         else
             ((GaitAnim*)gt)->A4d0(2.0f);
         ((Locomotion*)gt)->ComputeRatios();

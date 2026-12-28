@@ -754,6 +754,7 @@ struct cRTTCapture : RefCountV, IHandlerRC {
     char                pad94[8];             // +0x94
     OwnedRefObj*        mEffectsListener;     // +0x9c
     SpVec               mSceneViewJobs;       // +0xa0
+    int                 mSceneViewJobsAllocator; // +0xac
     bool                mResetDone;           // +0xb0
     char                padb1[3];
 
@@ -767,8 +768,8 @@ struct cRTTCapture : RefCountV, IHandlerRC {
                       unsigned p7, unsigned genSH);
     // @ 0x0076c210  Message-driven capture entry (1 arg).
     bool HandleCaptureMessage(void* payload);
-    // @ 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
-    bool HandleMessage(int msgId, void* payload);
+    // 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
+    bool HandleMessage(unsigned int message, void* data);
 };
 void  __fastcall Ctor76b460(void* self, int, void* rect, void* o1, void* o2,
                             void* o3, int res, int scaled, int view, int cube,
@@ -2980,6 +2981,163 @@ void E28Vec::insert(E28_s0076_cc00* position, const E28_s0076_cc00* value)
     *(int*)t1002 = t1049;
     *(int*)((char*)t1002 + 4) = t1066;
     *(int*)((char*)t1002 + 8) = (int)(((int)(t1049 + ((t1071 + (t1071 * 4)) * 8))));
+}
+
+using rw::graphics::Raster;
+// A message's arguments: one per eight bytes, from +0x08.
+struct CaptureMessage {
+    int pad00[2];
+    struct Arg { union { int mInt; unsigned mUint; void* mpVoid; Raster* mpRaster; Raster** mppRaster; }; int pad; } mArgs[11];
+};
+inline const CaptureMessage::Arg& Argument(const void* data, int index) { return ((const CaptureMessage*)data)->mArgs[index]; }
+struct CaptureRefObject { virtual void AddRef(); virtual void Release(); };
+struct CaptureRef {
+    CaptureRefObject* mpObject;
+    void Reset() { if (CaptureRefObject* const old = mpObject) { mpObject = 0; old->Release(); } }
+};
+struct CaptureEffect { virtual void AddRef(); virtual void Release(); virtual void Start(int); virtual void Stop(int); };
+struct CaptureEffectRef {
+    CaptureEffect* mpObject;
+    __forceinline void Reset() { if (CaptureEffect* const old = mpObject) { mpObject = 0; old->Release(); } }
+    CaptureEffect** AsOutParam() { Reset(); return &mpObject; }
+};
+struct CaptureEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool Create(unsigned name, unsigned group, CaptureEffect** effect);                     // +0x2c
+};
+struct CaptureWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void Prepare(int); virtual void Show(int);                                              // +0x44, +0x48
+};
+struct CaptureTargets {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Remove(int page, int alloc);                                                       // +0x14
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void Write(int page, int alloc, void* bits);                                            // +0x30
+};
+// TakeSnapshot with its fifth argument as the caller passes it: a bool, of which only the low byte is set.
+typedef bool (cRTTCapture::*SnapshotFn)(void*, int, int, int, bool, unsigned, unsigned);
+
+// @ 0x0076c7c0
+bool cRTTCapture::HandleMessage(unsigned int message, void* data)
+{
+    if (message == 0x1c7f3db) {
+        void* const view = Argument(data, 0).mpVoid;
+        const int res = Argument(data, 1).mInt;
+        const int res2 = Argument(data, 2).mInt;
+        const int cube = Argument(data, 3).mInt;
+        if (!cube)
+            mResetDone = false;
+        bool flag = false;
+        if (Argument(data, 4).mInt == 1)
+            flag = true;
+        const SnapshotFn takeSnapshot = (SnapshotFn)&cRTTCapture::TakeSnapshot;
+        if (view)
+            (this->*takeSnapshot)(view, res2, res, cube, flag, 0, true);
+        else
+            (this->*takeSnapshot)(0, 0, 0, 0, false, 0, true);
+        return true;
+    }
+    if (message == 0x1c7f90a) {
+        const int resolution = Argument(data, 0).mInt;
+        void* const position = Argument(data, 1).mpVoid;
+        const bool useViewer = Argument(data, 2).mInt == 1;
+        const bool generateSH = Argument(data, 3).mInt == 1;
+        const bool outCoeffs = Argument(data, 4).mInt == 1;
+        void* const coeffFilename = Argument(data, 5).mpVoid;
+        const bool brightenDir = Argument(data, 6).mInt == 1;
+        void* const sunDirection = Argument(data, 7).mpVoid;
+        const bool flip = Argument(data, 8).mInt == 1;
+        const bool unused = Argument(data, 9).mInt == 1;
+        bool last = false;
+        if (Argument(data, 10).mInt == 1)
+            last = true;
+        TakeCubeSnapshot(resolution, (const Vector3*)position, unused, 0, useViewer, generateSH, outCoeffs, (const char*)coeffFilename,
+                         brightenDir, (const Vector3*)sunDirection, flip, last);
+        return true;
+    }
+    if (message == 0x1c91267) {
+        if (!mResetDone) {
+            ((CaptureWindow*)mGraphicsSystem)->Show(0);
+            ResetRefs76bs(mTempSnapZRaster);
+            ((CaptureRef*)&mTempSnapZRaster)->Reset();
+            EA::Messaging::Server* const server = SP::MessageServer();
+            if (mTempSnapResolution && server)
+                ((MsgServer*)server)->Post(mTempSnapResolution, 0, 0);
+            mTempSnapResolution = 0;
+            mResetDone = true;
+        }
+        if (mTempSnapRegistered) {
+            ((CaptureTargets*)GraphicsSystem_0067dda0())->Remove(mTempSnapRectID.mPageID, mTempSnapRectID.mAllocID);
+            mTempSnapRegistered = 0;
+        }
+        if (Argument(data, 0).mInt) {
+            if (((CaptureEffectRef*)&mEffectsListener)->mpObject) {
+                ((CaptureEffectRef*)&mEffectsListener)->mpObject->Stop(0);
+                ((CaptureEffectRef*)&mEffectsListener)->Reset();
+            }
+            if (((CaptureEffects*)::SP::EffectsManager())->Create(0x44ed103, 0, ((CaptureEffectRef*)&mEffectsListener)->AsOutParam()))
+                ((CaptureEffectRef*)&mEffectsListener)->mpObject->Start(0);
+        }
+        return true;
+    }
+    if (message == 0x3ea7e1b) {
+        ((CaptureWindow*)mGraphicsSystem)->Show(0);
+        const uint32_t reply = Argument(data, 0).mUint;
+        ResetRefs76bs(Argument(data, 1).mpVoid);
+        EA::Messaging::Server* const server = SP::MessageServer();
+        if (reply && server)
+            ((MsgServer*)server)->Post(reply, 0, 0);
+        return true;
+    }
+    if (message == 0x1c91276) {
+        const int face = Argument(data, 0).mInt;
+        const int y = Argument(data, 1).mInt;
+        const int x = Argument(data, 2).mInt;
+        ReleaseViewer76b8(Argument(data, 3).mpVoid);
+        mCubemapFaceRectID.mPageID = x;
+        mCubemapFaceRectID.mAllocID = y;
+        if (face == 5) {
+            ((CaptureWindow*)mGraphicsSystem)->Prepare(0);
+            ((cCubeMap_0076b240*)this)->Refresh(face);
+        }
+        return true;
+    }
+    if (message == 0x1c9127b) {
+        const int y = Argument(data, 1).mInt;
+        const int x = Argument(data, 2).mInt;
+        const int face = Argument(data, 0).mInt;
+        ResetRefs76bs(Argument(data, 7).mpVoid);
+        mCubemapFaceRectID.mPageID = x;
+        mCubemapFaceRectID.mAllocID = y;
+        Raster** const raster = Argument(data, 4).mppRaster;
+        if (face == 0) {
+            if (raster && *raster) {
+                FUN_00761110((D0_s7610*)*raster);
+                *raster = 0;
+            }
+            *raster = (Raster*)SP_CreateRaster(mCurrentCubemapRes, mCurrentCubemapRes, 1, 0x1208, 0x15);
+        }
+        (*raster)->m_face = (uint8_t)face;
+        Raster::Locked locked;
+        if ((*raster)->Lock(2, 0, locked)) {
+            ((CaptureTargets*)mRTTMgr)->Write(mCubemapFaceRectID.mPageID, mCubemapFaceRectID.mAllocID, locked.pixelData);
+            (*raster)->Unlock(locked);
+        }
+        ((CaptureTargets*)mRTTMgr)->Remove(mCubemapFaceRectID.mPageID, mCubemapFaceRectID.mAllocID);
+        if (face == 5) {
+            const uint32_t reply = Argument(data, 5).mUint;
+            if (reply) {
+                if (EA::Messaging::Server* const server = SP::MessageServer())
+                    ((MsgServer*)server)->Post(reply, 0, 0);
+            }
+            FUN_00761110((D0_s7610*)Argument(data, 6).mpRaster);
+            mJobInProgress = false;
+        }
+        ((MsgServer*)SP::MessageServer())->Post(0x12d74a2, 0, 0);
+        return true;
+    }
+    return false;
 }
 
 struct cCaptureVec_0076cd30 {
