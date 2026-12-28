@@ -49,6 +49,7 @@
 #include <intrin.h>
 #include "SP/cModifiers.h"
 #include "sse_helpers.h"
+#include "SP/cCivilizationGlobalViews.h"
 #include <float.h>    // FLT_MAX
 #include "SP/cCity.h"
 #include "SP/MathHelpers.h"
@@ -335,8 +336,7 @@ extern void* gRandomState;
 #define nullptr 0
 class cUFOLocomotion : public cILocomotion {
 public:
-    uint32_t* CalculateAvoidanceDestination(uint32_t* pOut, void* pTarget,
-                                            void* pUnused, int nFilter);
+    struct CivilizationTextMask GetTextConditions(struct TextCivilization* target, void* unused, void* city);  // 0x00aee830
     uint8_t mPad18[0x08];                       // 0x18
 };
 class cBehaviorTable {
@@ -394,18 +394,11 @@ public:
 
 void* LookupResource(void* pKey);
 void* LookupResourceRecord(void* pKey);
-int32_t GetCivilizationDistance(void* pA, void* pB, int nFlag);
-uint32_t GetCivilizationLevel(void* pCivilization);
-void* GetPlayerAvatarNouns();
-int32_t GetContinentDistance(int a, void* pCity, int b);
-int32_t GetDistanceToCity(void* pTarget, int nFilter);
-bool IsCivilizationNomadic(void* pCivilization);
 void NotifyAvoidanceUpdated(int a, void* pRecord);
 void ApplyBehaviorRecordFlags(void* pRecord, void* pKey);
 bool MatchesBehaviorFilter(void* pRecord, void* pKey);
 void GatherBehaviorValues(void* pOut, void* pKey, int a, int b, int c);
 void GatherBehaviorVectors(void* pOut, void* pKey, void* pExtra, int a, int b);
-extern uint32_t gAvoidanceFilterTable[0x40];
 struct BehaviorTextMask {
     uint32_t mBits[5];
 };
@@ -6878,38 +6871,12 @@ struct cSPCreatureBase_s00d8_f7a0 {
 
 __forceinline cSpeciesProfile_s00d8_f7a0* SP_GetSpeciesProfile(cSPCreatureBase_s00d8_f7a0* self) { return (cSpeciesProfile_s00d8_f7a0*)((const ::SP::cSPCreatureBase*)self)->GetSpeciesProfile(); }   // 0x00c0bbd0
 __forceinline double SP_GetTime() { return ::SP::cSPCreatureBase::GetTime(); }                                // 0x00c0e480  (static)
-__forceinline float SP_GetPropertyTFloat(void* obj, u32 hash, float def) { return ::SP::GetPropertyFloat((const ::SP::cPropertyList*)obj, hash, def); }
 
 
-cHoldingState_s00d8_f7a0* __stdcall FUN_00b3d4c0_s00d8_f7a0(void* slot, void* a, void* b);   // 0x00b3d4c0
 void* FUN_00c04590(cSPCreatureBase_s00d8_f7a0* self);          // 0x00c04590
-extern "C" cCreatureModeStrategy_s00d8_f7a0* _spInstance_cCreatureModeStrategy = 0;  // 0x0169e294
-extern "C" float  DAT_015d9c6c_s00d8_f7a0 = 0.0f;
 extern "C" u32    DAT_01582f00 = 0;
 extern "C" u32    DAT_01582f04 = 0;
 extern "C" u32    DAT_018c6d19 = 0;
-static Vec3Pod* Spatial_Position(void* spatial) { return ((Fn_v3_v)VTSLOT(spatial, 0x2c))(spatial); }
-static float    Spatial_Radius  (void* spatial) { return ((Fn_f_v )VTSLOT(spatial, 0x74))(spatial); }
-static void SpReleaseVectorBuffer_s00d8_f7a0(void* pBuffer)
-{
-    if (pBuffer != 0 && ((i32*)pBuffer)[-1] == 0)
-        operator delete[](pBuffer);
-}
-static void SP_ReleaseRef(void* p)
-{
-    if (p != 0)
-        ((Fn_void_v)VTSLOT(p, 4))(p);
-}
-static float Property_GetFloat(Property* p)
-{
-    u16 t = p->m_type12;
-    if (t == 0x0d || t == 0x10) {
-        if (p->m_flags10 & 0x30)
-            return *p->mpData;
-        return *(float*)(t != 0 ? (void*)p : 0);
-    }
-    return DAT_015d9c6c_s00d8_f7a0;
-}
 namespace SP {
 struct cRefSlot {                      // an AutoRefCount member
     IRefCount* mpObject;
@@ -6936,24 +6903,25 @@ struct LocatingAction {
 };
 }
 namespace SP {
-struct GrowlTimer {
-    float m_out00;         // +0x00  returned countdown (seconds)
-    float m_wait04;        // +0x04  countdown populated from the property list
-    void* m_pObj08;        // +0x08  tracked object (AutoRefCount slot)
-    u8    m_flag0c;        // +0x0c
-    u8    m_flag0d;        // +0x0d
-    u8    m_flag0e;        // +0x0e
-    u8    m_pad0f;
-    i32   m_target10;      // +0x10
+struct GrowlTracked;
+struct GrowlTimer {                        // the memory of the behaviour that answers a creature's call
+    float mTime;                           // +0x00
+    float mWait;                           // +0x04  from the property list
+    GrowlTracked* mpTracked;               // +0x08  counted
+    bool  mbJoined;                        // +0x0c
+    bool  mbAnswer;                        // +0x0d
+    bool  mbFirst;                         // +0x0e
+    i32   m10;                             // +0x10
+    void Track(GrowlTracked* p);
 };
 }
 namespace SP {
 struct GrowlInput {
-    u8     m_pad00[0x04];
-    void*  m_pA04;         // +0x04
-    void*  m_pB08;         // +0x08
-    u8     m_pad0c[0x18 - 0xc];
-    i32    m_v18;          // +0x18
+    u32 m00;
+    struct GrowlCaster* mpTarget;          // +0x04
+    struct GrowlCaster* mpTracked;         // +0x08
+    u32 m0c[3];
+    i32 mKind;                             // +0x18
 };
 }
 // ---- items of slice s00d8f7a0 end
@@ -7603,151 +7571,121 @@ bool BehaviorTextSelector::SelectRecord(const BehaviorTextRecords* records, cons
     return false;
 }
 
-// @ 0x00aee830
-uint32_t* cUFOLocomotion::CalculateAvoidanceDestination(uint32_t* pOut, void* pTarget, void* pUnused, int nFilter)
+// The conditions of the behavior texts that a civilization can say, one bit each.
+struct CivilizationTextMask {
+    enum { kCount = 154 };
+    uint32_t mBits[5];
+    CivilizationTextMask() { memset(mBits, 0, sizeof(mBits)); }
+    void Set(uint32_t i) { if (i < kCount) mBits[i >> 5] |= 1u << (i & 31); }
+};
+struct TextCivilization {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetPoliticalID();               // +0x4c
+    char pad04[0x94];
+    float mMoney;                               // +0x98
+    char pad9c[0x2ac - 0x9c];
+    int m2ac;
+    char pad2b0[0x20];
+    int m2d0;
+    char pad2d4[0x24];
+    int m2f8;
+    char pad2fc[0x24];
+    bool m320;
+    char pad321[0x27];
+    bool m348;
+    char pad349[0x27];
+    bool m370;
+    char pad371[0x27];
+    bool m398;
+    char pad399[0x27];
+    bool m3c0;
+};
+struct TextCityList { SP::cCity** mpBegin; SP::cCity** mpEnd; };
+int __cdecl FUN_00bef920(int type);                                      // 0x00bef920
+struct CStub; struct CityObj;
+namespace SP { int GetTributeAmount(CStub* civ, CityObj* city); }         // 0x00cfe820
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();             // 0x00cd7d10
+struct Owner; struct Src; struct VObj; struct cLogHolder;
+void FUN_00acdff0(Owner* o, Src* s);                                     // 0x00acdff0
+extern "C" bool FUN_00b1e500(VObj* o, int id);                           // 0x00b1e500
+extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);                   // 0x00d3d420
+
+// @ 0x00aee830  the conditions that hold when the civilization `target` speaks to the player.
+CivilizationTextMask cUFOLocomotion::GetTextConditions(TextCivilization* target, void*, void* city)
 {
-    pOut[0] = 0;
-    pOut[1] = 0;
-    pOut[2] = 0;
-    pOut[3] = 0;
-    pOut[4] = 0;
-
-    SP::cGameNounManager* pNouns = (SP::cGameNounManager*)((void*)::SP::NounManager());
-    uint32_t* pPlayerCiv = (uint32_t*)pNouns->GetPlayerCivilization();
-
-    if (pTarget != nullptr && pPlayerCiv != nullptr && pTarget != pPlayerCiv) {
-        void* pCivA = pPlayerCiv;
-        void* pCivB = pTarget;
-        ((StimulusTarget*)pCivA)->V4();
-        ((StimulusTarget*)pCivB)->V4();
-
-        ((void*)::SP::NounManager());
-        void* pNounsB = GetPlayerAvatarNouns();
-        int nLevel = GetCivilizationLevel(pTarget);
-        if (nLevel < 2)
-            pOut[0] |= 0x40;
-
-        int nRelation = GetCivilizationDistance(pCivB, pCivA, 1);
-        switch (nRelation) {
-        case 0:
-            pOut[1] |= 0x80000000;
-            pOut[2] |= 0x380;
-            break;
-        case 1:
-            pOut[2] |= 0x391;
-            break;
-        case 2:
-            pOut[2] |= 0x332;
-            break;
-        case 3:
-            pOut[2] |= 0x274;
-            break;
-        case 4:
-            pOut[2] |= 0x78;
-            break;
-        default:
-            break;
-        }
-        (void)pNounsB;
-    }
-
-    float fDistance = (float)pPlayerCiv[0x26];
-    if (fDistance < 4000.0f)
-        pOut[2] |= 0x400;
-    if (fDistance < 2000.0f)
-        pOut[2] |= 0x800;
-    if (fDistance < 1000.0f)
-        pOut[2] |= 0x1000;
-    if (31999.998f < fDistance)
-        pOut[2] |= 0x2000;
-    if (23999.998f < fDistance)
-        pOut[2] |= 0x4000;
-    if (15999.999f < fDistance)
-        pOut[2] |= 0x8000;
-    if (7999.999f < fDistance)
-        pOut[2] |= 0x10000;
-    if (3999.999f < fDistance)
-        pOut[2] |= 0x20000;
-
-    if (pTarget == nullptr)
-        return pOut;
-
-    void* pCivilization = ((void*)::SP::NounManager());
-    int nType = GetContinentDistance(0, pCivilization, 1);
-    if (nType == 0)
-        pOut[2] |= 0x200000;
-    else if (nType == 1)
-        pOut[2] |= 0x400000;
-    else if (nType == 2)
-        pOut[2] |= 0x800000;
-
-    cGameDataVector* pCities = (cGameDataVector*)GetPlayerAvatarNouns();
-    uint32_t nCityCount = (uint32_t)(pCities->mpEnd - pCities->mpBegin);
-    if (nCityCount < 4)
-        pOut[2] |= 0x1000000;
-    else if (nCityCount < 7)
-        pOut[2] |= 0x2000000;
-    else if (nCityCount < 10)
-        pOut[2] |= 0x4000000;
-    if (1 < nCityCount)
-        pOut[2] |= 0x8000000;
-    if (9 < nCityCount)
-        pOut[2] |= 0x10000000;
-
-    if (((uint32_t*)pTarget)[0xab] != 0)
-        pOut[2] |= 0x20000000;
-    if (((uint32_t*)pTarget)[0xb4] != 0)
-        pOut[2] |= 0x40000000;
-    if (((uint32_t*)pTarget)[0xbe] != 0)
-        pOut[2] |= 0x80000000;
-    if (((uint8_t*)pTarget)[200] != 0)
-        pOut[3] |= 1;
-    if (((uint8_t*)pTarget)[0xd2] != 0)
-        pOut[3] |= 2;
-    if (((uint8_t*)pTarget)[0xdc] != 0)
-        pOut[3] |= 4;
-    if (((uint8_t*)pTarget)[0xe6] != 0)
-        pOut[3] |= 8;
-    if (((uint8_t*)pTarget)[0xf0] != 0)
-        pOut[3] |= 0x10;
-
-    SP::cGameNounManager* pNouns2 = (SP::cGameNounManager*)((void*)::SP::NounManager());
-    cGameDataVector* pData = (cGameDataVector*)pNouns2->GetGameDataVector(
-        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())&gAvoidanceFilterTable[0], (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))&gAvoidanceFilterTable[1],
-        (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))&gAvoidanceFilterTable[2], (bool (__cdecl*)(SP::cGameData*, unsigned int))&gAvoidanceFilterTable[3],
-        (unsigned int)(&gBehaviorResourceBlock));
-
-    int nCityDataCount = (int)(pData->mpEnd - pData->mpBegin);
-    int nOtherCivs = 0;
-    if (0 < nCityDataCount) {
-        for (int i = 0; i < nCityDataCount; ++i) {
-            cCity* pCity = (cCity*)pData->mpBegin[i];
-            void* pCiv1 = pCity->GetCivilization();
-            if (pCiv1 != pTarget) {
-                void* pCiv2 = pCity->GetCivilization();
-                if (pCiv2 != pPlayerCiv)
-                    ++nOtherCivs;
-            }
+    CivilizationTextMask result;
+    TextCivilization* const player = (TextCivilization*)SP::NounManager()->GetPlayerCivilization();
+    if (target && player && target != player) {
+        const int playerID = player->GetPoliticalID();
+        const int targetID = target->GetPoliticalID();
+        RelBook* const relations = (RelBook*)SP::RelationshipManager();
+        const int empireID = SP::NounManager()->GetPlayerPoliticalID();
+        const int id = target->GetPoliticalID();
+        if (relations->GetRelLevel(id, empireID, 1) <= 1)
+            result.Set(6);
+        switch (relations->GetRelLevel(targetID, playerID, 1)) {
+        case 0: result.Set(63); result.Set(71); result.Set(72); result.Set(73); break;
+        case 1: result.Set(64); result.Set(68); result.Set(71); result.Set(72); result.Set(73); break;
+        case 2: result.Set(65); result.Set(68); result.Set(69); result.Set(72); result.Set(73); break;
+        case 3: result.Set(66); result.Set(68); result.Set(69); result.Set(70); result.Set(73); break;
+        case 4: result.Set(67); result.Set(68); result.Set(69); result.Set(70); break;
         }
     }
-
-    uint32_t nBit = 0x65;
-    do {
-        int nIndex = (int)(nBit - 0x65);
-        if (nIndex < nOtherCivs && nBit < 0x9a)
-            pOut[nBit >> 5] |= 1 << (nBit & 0x1f);
-        ++nBit;
-    } while ((int)(nBit - 100) < 10);
-
-    if (nFilter != 0) {
-        int nCityDistance = GetDistanceToCity((void*)pPlayerCiv, nFilter);
-        if ((float)nCityDistance <= fDistance)
-            pOut[3] |= 0x8000;
+    const float money = player->mMoney;
+    if (money < 4000.0f) result.Set(74);
+    if (money < 2000.0f) result.Set(75);
+    if (money < 1000.0f) result.Set(76);
+    if (money > 31999.998f) result.Set(77);
+    if (money > 23999.999f) result.Set(78);
+    if (money > 15999.999f) result.Set(79);
+    if (money > 7999.999f) result.Set(80);
+    if (money > 3999.999f) result.Set(81);
+    if (target) {
+        switch (FUN_00bef920(((cCivilization*)target)->FUN_00bf0f40())) {
+        case 0: result.Set(85); break;
+        case 1: result.Set(86); break;
+        case 2: result.Set(87); break;
+        }
+        const TextCityList& tribes = *(const TextCityList*)((cCivilization_s00be_f6c0*)target)->GetTribes();
+        const uint32_t cities = (uint32_t)(tribes.mpEnd - tribes.mpBegin);
+        if (cities <= 3) result.Set(88);
+        else if (cities <= 6) result.Set(89);
+        if (cities > 6 && cities <= 9) result.Set(90);
+        if (cities > 1) result.Set(91);
+        if (cities > 9) result.Set(92);
+        if (target->m2ac) result.Set(93);
+        if (target->m2d0) result.Set(94);
+        if (target->m2f8) result.Set(95);
+        if (target->m320) result.Set(96);
+        if (target->m348) result.Set(97);
+        if (target->m370) result.Set(98);
+        if (target->m398) result.Set(99);
+        if (target->m3c0) result.Set(100);
+        int others = 0;
+        SP::cGameNounManager* const nouns = SP::NounManager();
+        const TextCityList& list = *(const TextCityList*)((char*)nouns->GetGameDataVector(
+            (SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420,
+            (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500,
+            0x18c43e8) + 4);
+        const int count = list.mpEnd - list.mpBegin;
+        for (int i = 0; i < count; ++i) {
+            SP::cCity* const other = list.mpBegin[i];
+            if ((TextCivilization*)other->GetCivilization() != target && (TextCivilization*)other->GetCivilization() != player)
+                ++others;
+        }
+        for (uint32_t bit = 101; (int)(bit - 101) < 10; ++bit)
+            if ((int)(bit - 101) < others)
+                result.Set(bit);
+        if (city && SP::GetTributeAmount((CStub*)target, (CityObj*)city) <= money)
+            result.Set(111);
+        if (((cCivilization*)player)->FUN_00bf19c0((cCivilization*)target))
+            result.Set(147);
     }
-
-    if (IsCivilizationNomadic((void*)pPlayerCiv))
-        pOut[4] |= 0x80000;
-    return pOut;
+    return result;
 }
 
 // @ 0x00aeebe0
@@ -19495,130 +19433,152 @@ bool LOCATING_CALL_RESPOND_Activate(cSPCreatureBase_s00d8_f7a0* pCreature, i32, 
 }
 }  // namespace SP
 
-// @ 0x00d8fdf0
 namespace SP {
-i32 GROWL_TIMER_Activate(cSPCreatureBase_s00d8_f7a0* pSelf, i32 a1, i32 a2, i32 a3, GrowlTimer* pTimer, GrowlInput* pInput, float* pfOut)
+#define SLOTS(n) virtual void v##n##0(); virtual void v##n##4(); virtual void v##n##8(); virtual void v##n##c();
+struct GrowlCreature;
+struct GrowlCaster { virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(u32 type);                                     // +0x0c
+    SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void* Cast(u32 type);                                            // +0x5c
+};
+struct GrowlTracked { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) SLOTS(6) SLOTS(7) SLOTS(8) SLOTS(9) SLOTS(a)
+    virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual void AddTracker();                                               // +0xbc
+    virtual void RemoveTracker();                                            // +0xc0
+};
+inline void GrowlTimer::Track(GrowlTracked* p)
 {
-    if (pTimer != 0)
-        pTimer->m_pObj08 = 0;
-
-    // Countdown seed read out of the creature-mode strategy property list.
-    float seed = 10.0f;
-    if (_spInstance_cCreatureModeStrategy != 0 &&
-        _spInstance_cCreatureModeStrategy->m_pPropOwner != 0) {
-        Property* pProp = 0;
-        void* owner = _spInstance_cCreatureModeStrategy->m_pPropOwner;
-        if (((Fn_i_vp)VTSLOT(owner, 0x24))(owner, &pProp, 0x6848e35e))
-            seed = Property_GetFloat(pProp);
+    GrowlTracked* old = mpTracked;
+    if (p != old) {
+        if (p)
+            p->AddTracker();
+        mpTracked = p;
+        if (old)
+            old->RemoveTracker();
     }
+}
+struct GrowlSpatial { SLOTS(0) SLOTS(1) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3Pod& GetPosition();                                    // +0x2c
+    SLOTS(3) SLOTS(4) SLOTS(5) SLOTS(6) virtual void v70();
+    virtual float GetRadius();                                               // +0x74
+    virtual void v78(); virtual void v7c(); SLOTS(8) SLOTS(9) SLOTS(a) SLOTS(b) SLOTS(c) virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void Move(const ::cLocoRequest_s00d8_96f0& request);             // +0xdc
+    u8 mPad04[0x5a8 - 0xc4];
+};
+struct GrowlContact { i32 m00; };
+// A creature: its spatial part is at +0xc0, its contact part a base class at +0x5a8.
+struct GrowlCreatureHead { SLOTS(0) SLOTS(1) SLOTS(2) SLOTS(3) SLOTS(4) SLOTS(5) SLOTS(6) SLOTS(7) virtual void v80();
+    virtual void Notify(GrowlContact* contact, i32 a, i32 b);                // +0x84
+    virtual void v88(); virtual void v8c(); SLOTS(9) SLOTS(a) SLOTS(b)
+    virtual bool CanSee(GrowlCreature* other, float range, float distance);  // +0xc0
+    u8 mPad04[0xbc];
+    GrowlSpatial mSpatial;                                                   // +0xc0
+};
 
-    pTimer->m_wait04   = seed;
-    pTimer->m_flag0c   = 0;
-    pTimer->m_flag0d   = 0;
-    pTimer->m_target10 = 0;
+#undef SLOTS
+// The herd of a creature; its leader and members are a base class at +0x164.
+struct HerdHead { u8 mPad[0x164]; };
+struct HerdMembers { void* mpNext; bool empty() const { return mpNext == this; } };
+struct HerdLink {
+    GrowlCreature* mpLeader;                                                 // +0x164
+    HerdMembers mMembers;                                                    // +0x168
+    bool IsLeader(GrowlCreature* p) const { return p == mpLeader; }
+};
+struct Herd : HerdHead, HerdLink {};
+struct GrowlCreature : GrowlCreatureHead, GrowlContact {};
+// The creatures that answered a locating call, in the memory of the behaviour that makes it.
+struct LocatingCallAnswers {
+    u8           mPad00[0x40];
+    u32          mnMaxAnswers;                                               // +0x40
+    cRefPtrRange mAnswers;                                                   // +0x44
+};
 
-    // Optional target identifiers from the input pair.
-    i32 idA = 0;
-    void* pB = 0;
-    if (pInput != 0) {
-        if (pInput->m_pA04 != 0)
-            idA = ((Fn_i_v)(VTSLOT(pInput->m_pA04, 0x5c)))(pInput->m_pA04);
-        if (pInput->m_pB08 != 0)
-            pB = ((Fn_p_v)(VTSLOT(pInput->m_pB08, 0xc)))  (pInput->m_pB08);
+inline GrowlCreature* CastToCreature(GrowlCaster* p) { return p ? (GrowlCreature*)p->Cast(0xce9f6639) : 0; }
+inline GrowlTracked* CastToTracked(GrowlCaster* p) { return p ? (GrowlTracked*)p->AsInterface(0x1186577) : 0; }
+struct GrowlProperties { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(u32 id, Property*& property);                   // +0x24
+};
+__forceinline const float& FloatOf(Property* p)
+{
+    if (p->m_type12 == 13 || p->m_type12 == 16) {
+        if (p->m_flags10 & 0x30)
+            return *p->mpData;
+        return *(const float*)(p->m_type12 != 0 ? p : 0);
     }
+    return ::gDefaultFloatValue;
+}
+__forceinline float FloatProperty(GrowlProperties* list, u32 id, float value)
+{
+    Property* property;
+    return list && list->GetProperty(id, property) ? FloatOf(property) : value;
+}
+inline float Distance(const Vec3Pod& a, const Vec3Pod& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
+struct GrowlMove : ::cLocoRequest_s00d8_96f0 {
+    GrowlMove(const Vec3Pod& v) : ::cLocoRequest_s00d8_96f0(v.x, v.y, v.z) {}
+    ~GrowlMove() { if (mpBegin && ((u32*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
 
-    // Swap the tracked object.
-    {
-        void* pOld = pTimer->m_pObj08;
-        if (pB != pOld) {
-            if (pB != 0)
-                ((Fn_void_v)VTSLOT(pB, 0xbc))(pB);
-            pTimer->m_pObj08 = pB;
-            if (pOld != 0)
-                ((Fn_void_v)VTSLOT(pOld, 0xc0))(pOld);
+// @ 0x00d8fdf0  starts answering the call of another creature: joins its locating call when it is heard or seen.
+bool GROWL_TIMER_Activate(GrowlCreature* self, i32, i32, i32, u32 nDuration, GrowlTimer* pTimer, GrowlInput* pInput)
+{
+    if (pTimer)
+        pTimer->mpTracked = 0;
+    pTimer->mWait = FloatProperty((GrowlProperties*)((port_00d8f930::GameMode*)::SP::g_CreatureModeStrategy)->mpProperties.mpObject, 0x6848e35e, 10.0f);
+    pTimer->mbJoined = false;
+    pTimer->mbAnswer = false;
+    pTimer->m10 = 0;
+    GrowlCreature* const pTarget = pInput ? CastToCreature(pInput->mpTarget) : 0;
+    pTimer->Track(pInput ? CastToTracked(pInput->mpTracked) : 0);
+    pTimer->mbFirst = pInput ? pInput->mKind == 1 : false;
+    const float hearing = ::FUN_00d38a30(1, (::cSPCreatureBase*)self);
+    const float sight = ::FUN_00d38a30(2, (::cSPCreatureBase*)self);
+    if (!ExtinguishTarget((::cSPCreatureBase*)pTarget))
+        return false;
+    float distance = Distance(pTarget->mSpatial.GetPosition(), self->mSpatial.GetPosition());
+    distance = SseMaxZero(distance - (self->mSpatial.GetRadius() + pTarget->mSpatial.GetRadius()));
+    if (!((cSPCreatureBase_s00d8_f7a0*)self)->Proximity(pTarget, hearing, distance) && !self->CanSee(pTarget, sight, distance))
+        return false;
+    cBehaviorTreeMemory* const pTree = (cBehaviorTreeMemory*)((cSPCreatureBase_s00d8_f7a0*)pTarget)->m_pBehaviorTree;
+    if (pTree && pTree->mnBehavior == 0x2d852ed) {
+        LocatingCallAnswers* const pCall = (LocatingCallAnswers*)pTree->GetMemory();
+        if (pCall->mAnswers.size() >= pCall->mnMaxAnswers)
+            return false;
+        {
+            const cCreatureRef_s00d8_fbe0 ref((cSPCreatureBase_s00d8_f7a0*)self);
+            ((::W00e1c7f0*)&pCall->mAnswers)->FUN_00e1c7f0((const ::P&)ref);
         }
+        pTimer->mbJoined = true;
+        port_00d8f930::PropertyList* const pList = (::SP::g_CreatureModeStrategy
+            ? ((port_00d8f930::GameMode*)::SP::g_CreatureModeStrategy)->mpProperties
+            : (const port_00d8f930::ListPtr&)port_00d8f930::ListPtr()).mpObject;
+        const float chance = ::SP::GetPropertyFloat((const ::SP::cPropertyList*)pList, 0xd5f935bc, 0.0f);
+        if (!((::C_s00c0_bd70*)self)->Flag388() && ::SP::sMathRandom.RandomDoubleUniform() < chance)
+            pTimer->mbAnswer = true;
     }
+    self->Notify(pTarget, 1, 0);
+    ((cSPCreatureBase_s00d8_f7a0*)self)->InterruptAnimationWithTarget(0x2481dfc, &pTarget->mSpatial, -1, -1);
+    self->mSpatial.Move(GrowlMove((const Vec3Pod&)port_00d8f930::gvNone));
 
-    pTimer->m_flag0e = (u8)(pInput != 0 && pInput->m_v18 == 1);
-
-    float f1 = FUN_00d38a30(1, pSelf);
-    float f2 = FUN_00d38a30(2, pSelf);
-    (void)f1; (void)f2;
-
-    if ((i32)ExtinguishTarget((::cSPCreatureBase*)((u32)idA)) == 0)
-        return 0;
-
-    // Distance between the two creatures' positions minus their radii.
-    Vec3Pod* pA = Spatial_Position((void*)&pSelf->m_spatial_vftable);
-    Vec3Pod* pB2 = Spatial_Position((void*)pB);
-    float dx = pB2->x - pA->x;
-    float dy = pB2->y - pA->y;
-    float dz = pB2->z - pA->z;
-    float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-    float range = dist - (Spatial_Radius((void*)&pSelf->m_spatial_vftable) +
-                          Spatial_Radius((void*)pB));
-    if (range < 0.0f)
-        range = 0.0f;
-
-    if (!pSelf->Proximity(pB, f1, range)) {
-        if (!((Fn_i_ff)VTSLOT(pSelf, 0xc0))(pSelf, f2, range))
-            return 0;
-    }
-
-    // Size query on the target's behaviour-tree payload ("tMineState").
-    {
-        u8* inner = (u8*)pSelf->m_pBehaviorTree;
-        if (inner != 0 && *(u32*)(inner + 0x1d8) == 0x2d852ed) {
-            u8* vec = inner + *(i32*)(inner + 0x1dc) * 0xac + 0x160;
-            u32* begin = *(u32**)(vec + 0x44);
-            u32* end   = *(u32**)(vec + 0x48);
-            u32  cap   = *(u32*)(vec + 0x40);
-            if ((u32)(end - begin) >= cap)
-                return 0;
-
-            cRefPtr_s00d8_f7a0 tmp(pSelf);
-            ((cRefPtrVec_s00d8_f7a0*)(vec + 0x44))->push_back(tmp);
-            if (tmp.mp != 0)
-                SP_ReleaseRef(tmp.mp);
-            pTimer->m_flag0c = 1;
-
-            float thresh = SP_GetPropertyTFloat(_spInstance_cCreatureModeStrategy->m_pPropOwner,
-                                                0xd5f935bc, 0.0f);
-            if (!pSelf->CanGrowl() && FUN_00d38a30(2, pSelf) < thresh)
-                pTimer->m_flag0d = 1;
-        }
-    }
-
-    ((Fn_void_iii)VTSLOT(pSelf, 0x84))(pSelf, (i32)((u8*)pSelf + 0x5a8), 1, 0);
-    pSelf->InterruptAnimationWithTarget(0x2481dfc, pB, -1, -1);
-
-    {
-        struct XformArgs { void* mpBuffer; u8 m_pad[0x74 - 4]; } xa;
-        void* spatial = (void*)&pSelf->m_spatial_vftable;
-        ((Fn_void_vp)VTSLOT(spatial, 0xdc))(spatial, &xa);
-        SpReleaseVectorBuffer_s00d8_f7a0(xa.mpBuffer);
-    }
-
-    cSPCreatureBase_s00d8_f7a0* pTarget = pSelf->GetTargetAsCreature();
-    if (pSelf == 0 && pTarget != 0) {
-        if (FUN_00b3d4c0_s00d8_f7a0((u8*)pTarget + 0xb28, pTarget, pSelf)->FUN_00ba3f90() == 5)
-            *pfOut = (float)DAT_01582f04;
+    cSPCreatureBase_s00d8_f7a0* const pVictim = ((cSPCreatureBase_s00d8_f7a0*)self)->GetTargetAsCreature();
+    if (nDuration == 0 && pVictim) {
+        if (((cHoldingState_s00d7_d370*)::SP::SpeciesRelationshipManager())->FUN_00ba3f90((char*)pVictim + 0xb28, pVictim, self) == 5)
+            pTimer->mTime = (float)DAT_01582f04;
         else
-            *pfOut = (float)DAT_01582f00;
-
-        void* gd = FUN_00c04590(pSelf);
-        if (*(i32*)((u8*)gd + 0x164) == 0 && *(void**)((u8*)gd + 0x168) != (void*)((u8*)gd + 0x168) &&
-            !(*pfOut > 1.5258789e-05f)) {
-            if (DAT_01582f00 == 0)
-                *pfOut = 5.0f;
+            pTimer->mTime = (float)DAT_01582f00;
+        if (((Herd*)((::COps_s00c0_4590*)self)->FUN_00c04590())->IsLeader(self) && !((Herd*)((::COps_s00c0_4590*)self)->FUN_00c04590())->mMembers.empty() && pTimer->mTime < 1.5258789e-05f) {
+            if (DAT_01582f00 > 0)
+                pTimer->mTime = (float)DAT_01582f00;
             else
-                *pfOut = (float)DAT_01582f00;
+                pTimer->mTime = 5.0f;
         }
     } else {
-        *pfOut = (float)(i32)pSelf;
+        pTimer->mTime = (float)nDuration;
     }
-
-    return pSelf->GetTargetAsCreature() != 0;
+    return ((cSPCreatureBase_s00d8_f7a0*)self)->GetTargetAsCreature() != 0;
 }
 }  // namespace SP
 

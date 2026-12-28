@@ -1,7 +1,5 @@
 # va  diff-bytes  reason
 00bbd730 921 flags: /O2 /MD /Gy /TP /arch:SSE
-00bbdbf0 776 flags: /O2 /MD /Gy /TP /arch:SSE
-00bbdff0 702 flags: /O2 /MD /Gy /TP /arch:SSE
 00bb80f0  1808  complete cStarManager galaxy pass 4 (start locations + AI empire seeds): same 85 calls / 102 call+vtable-slot+constant items in identical order, size 2649 vs 2586; frame 0xb0 vs 0x9c (stack-slot sharing of the filters/points/neighbour vector differs) and register allocation in the grid loop differ
 00bb0e90 367 schedule: growing-ring star search: original carries the ring state across calls and shares the grow-loop tail; ours re-materialises the criteria/ring values each iteration (489 vs 485); equiv UNSUPPORTED (0/400 valid: fault(write)=253, fault(read)=103, pool-limit=20).  Retail's criteria read is `movss xmm0,[ecx+0x10]; xorps xmm3,xmm3; comiss xmm0,xmm3` then a movaps select; ours spills through [esp+0x18] and re-loads the globals per arm.
 00bb1080 231 GetStarRecords: original lower-bounds the star tree once and walks matching records in place; ours reconstructs the map iteration and call shape differently (363 vs 370); equiv UNSUPPORTED (0/400 valid: import:_decode_pointer=400)

@@ -159,7 +159,7 @@ void FUN_00b9bed0(void*);
 void FUN_00ba0080(SimCtx*);
 namespace ba5650 { struct TelemetryCreature; struct PlanetState_ba5fd0; void* FUN_00ba5e10(TelemetryCreature*, int);
     void FUN_00ba61b0(int, int*); void FUN_00ba5fd0(PlanetState_ba5fd0*); void FUN_00ba6120(int); }
-void FUN_00ba91b0(void*, void*);
+void __fastcall FUN_00ba91b0(void* self, int, void* star);
 void LoadAndRegisterPropertyList(void*, unsigned int);
 namespace ba6750 { int FUN_00ba6b40(int*, int, void*, float); }
 namespace mig_s00b97280 { struct Rec18_s00b97280; Rec18_s00b97280* CopyConstruct18(Rec18_s00b97280*, Rec18_s00b97280*, Rec18_s00b97280*); }
@@ -7250,28 +7250,30 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
     ((Brush*)out)->f8450();
 }
 
-// @ 0x00ba91b0
-void FUN_00ba91b0(void* self, void* star)
+static __forceinline const float& MaxOf_s00ba91b0(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline double RandomRange_s00ba91b0(double lo, double hi)
 {
-    char* p = (char*)star;
-    p[0x98] = 0;
-    void* props = *(void**)((char*)self + 0x1a4);
+    double r = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    return r >= hi ? hi : (lo > r ? lo : r);
+}
+struct tVec3_s00ba91b0 { float x, y, z; };
+struct tStarOrbit_s00ba91b0 { char mPad00[0x98]; bool mb98; tVec3_s00ba91b0 mAxis; float ma8; };
+struct tStarManager_s00ba91b0 { char mPad00[0x1a4]; void* mpProperties; };
+static __forceinline float GetFloat_s00ba91b0(tStarManager_s00ba91b0* m, int id) { void* const list = m->mpProperties; return FUN_010431e0(list, id); }
 
-    float f = FUN_010431e0(props, 0x1960010);
-    float a = f; if (a <= 0.0f) a = 0.0f; if (a >= g_1466024) a = g_1466024;
-
-    float cone[3] = { 0.0f, 0.0f, 0.0f };
-    float* v = (float*)RandomConeDirection(cone, a * g_1465eb0);
-    *(float*)(p + 0x9c) = v[0];
-    *(float*)(p + 0xa0) = v[1];
-    *(float*)(p + 0xa4) = v[2];
-
-    float g = FUN_010431e0(props, 0x1960011);
-    float base = g <= 1.0f ? 1.0f : g;
-    float lo = base * 0.9f;
-    float hi = base * 1.1f;
-    float r = (float)(SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo);
-    *(float*)(p + 0xa8) = r < hi ? (r < lo ? lo : r) : hi;
+// @ 0x00ba91b0
+void __fastcall FUN_00ba91b0(void* self, int, void* star)
+{
+    tStarManager_s00ba91b0* const manager = (tStarManager_s00ba91b0*)self;
+    tStarOrbit_s00ba91b0* const orbit = (tStarOrbit_s00ba91b0*)star;
+    orbit->mb98 = false;
+    const float spread = SseClamp(GetFloat_s00ba91b0(manager, 0x1960010), 0.0f, 89.0f) * 0.0174532925f;
+    {
+        tVec3_s00ba91b0 axis;
+        orbit->mAxis = *(tVec3_s00ba91b0*)RandomConeDirection(&axis.x, spread);
+    }
+    const float base = MaxOf_s00ba91b0(1.0f, GetFloat_s00ba91b0(manager, 0x1960011));
+    orbit->ma8 = (float)RandomRange_s00ba91b0(base * 0.9f, base * 1.1f);
 }
 
 // @ 0x00ba9370
@@ -8172,48 +8174,125 @@ struct IGameObject_s00bad7a0 {
     virtual void* Slot0c(); virtual void* Slot10(); virtual void* Slot14();
     virtual void* Slot18(); virtual void* Slot1c(); virtual void* Slot20();
 };
-struct StarManagerObj_s00bad7a0 { void FUN_00bac3a0(); };  // 0x00bac3a0
-struct EmpireObj_s00bad7a0 { __forceinline int FUN_00c30c60() { return cEmpireFUN_00c30c60(this); } };        // 0x00c30c60
 } namespace SP { cStarManager* __cdecl StarManager(); } namespace migrated_bad7a0 { using ::SP::StarManager;                     // 0x00b3d2a0
 } namespace SP { void *__cdecl PlantSpeciesManager(); } namespace migrated_bad7a0 { using ::SP::PlantSpeciesManager;                     // 0x00b3d420
-bool  __cdecl DoFindNode_s00bad7a0(const char* pKey, const char* pData); // 0x01436318
-void* __cdecl cConcat_s00bad7a0(void* pOut, void* pA, void* pB);          // 0x00618890
-extern "C" char* __cdecl strcpy(char* dst, const char* src);
-extern const char gCheatFlush[];      // 0x01455358
-extern const char gCheatHistory[];    // 0x013f0d64
-extern const char gCheatStar[];       // 0x01455f24
-extern const char gCheatEmpires[];    // 0x01436318
-extern const char gCheatCurrent[];    // 0x01436318
-extern const char gCheatStarsName[];  // 0x01436318
-struct cStarManager_s00bad7a0 { void Cheat(void* pArguments); };
+} // namespace migrated_bad7a0
+#include "eastl/string.h"
+struct BasicString {
+    __declspec(noalias) BasicString* assign(const char* first, const char* last);     // 0x00454cb0
+    __declspec(noalias) BasicString* append(const char* first, const char* last);     // 0x00455d60
+};
+struct cString8 { void RangeInitialize(int n); };                                    // 0x00475ab0
+struct Manager_s00ba_be70 { void FUN_00bac3a0(); };                                  // 0x00bac3a0
+extern "C" const char kEastlAllocFile[];      // 0x013ebb38
+namespace eastl {
+// The body is here, as in EASTL's header (0x00555020 is compiled in UTFSpore_Win32/INetFileCache.cpp): cl then knows
+// that the comparison does not change or keep the string.
+template <class T> __declspec(noinline) bool operator==(const basic_string<T>& a, const T* p)
+{
+    const uint32_t n = (uint32_t)strlen(p);
+    return (a.length() == n) && (memcmp(a.c_str(), p, n) == 0);
+}
+}
+namespace migrated_bad7a0 {
+static __forceinline char* CopyText_00bae130(const char* first, const char* last, char* result)
+{
+    memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first));
+    return result + (last - first);
+}
+struct Text_00bae130 {                                       // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocator;
+    __forceinline Text_00bae130(const char* pText) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pText, pText + strlen(pText)); }
+    __forceinline Text_00bae130(int nReserve) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((cString8*)this)->RangeInitialize(nReserve + 1);
+        *mpEnd = 0;
+    }
+    Text_00bae130(const Text_00bae130& x);                   // never called: the results are built in place
+    __forceinline ~Text_00bae130()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline Text_00bae130& operator=(const Text_00bae130& x)
+    {
+        if (&x != this)
+            ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    __forceinline Text_00bae130& operator=(const char* pText)
+    {
+        ((BasicString*)this)->assign(pText, pText + strlen(pText));
+        return *this;
+    }
+    __forceinline bool operator==(const char* pText) const { return eastl::operator==(*(const eastl::basic_string<char>*)this, pText); }
+    __forceinline void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned int)(pEnd - pBegin) + 1);
+        mpEnd = CopyText_00bae130(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// eastl's operator+ (0x00618890, compiled in SPEditors/SPPollinatorTransactions.cpp), with its body here for the same
+// reason as operator== above.
+__declspec(noinline) inline Text_00bae130 operator+(const Text_00bae130& a, const Text_00bae130& b)
+{
+    Text_00bae130 result((int)((a.mpEnd - a.mpBegin) + (b.mpEnd - b.mpBegin)));
+    ((BasicString*)&result)->append(a.mpBegin, a.mpEnd);
+    ((BasicString*)&result)->append(b.mpBegin, b.mpEnd);
+    return result;
+}
+struct cStarManager_s00bad7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c();
+    virtual void ListEmpires();                              // +0x20
+    void Cheat(void* pArguments);
+};
+struct CheatManager_00bae130 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c();
+    virtual void ExecuteCommand(const char* pCommand);       // +0x20
+};
 // @ 0x00bae130
 void cStarManager_s00bad7a0::Cheat(void* pArguments)
 {
-    int nCount = 0;
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatFlush, &nCount, 0, 0) != 0) {
-        ((StarManagerObj_s00bad7a0*)StarManager())->FUN_00bac3a0();
-    }
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatHistory, &nCount, 0, 0) != 0)
+    EA::ArgScript::cArguments* const pArgs = (EA::ArgScript::cArguments*)pArguments;
+    int nCount;
+    if (pArgs->OptionArguments("flush", &nCount, 0, 0))
+        ((Manager_s00ba_be70*)StarManager())->FUN_00bac3a0();
+    if (pArgs->OptionArguments("history", &nCount, 0, 0))
         StarManager();
-    int* pArgs = (int *)(((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatStar, &nCount, 1, 1));
-    if (pArgs != 0) {
-        const char* pName = (const char*)*pArgs;
-        if (DoFindNode_s00bad7a0(gCheatCurrent, pName)) {
-            ((EmpireObj_s00bad7a0*)SP::GetPlayerEmpire())->FUN_00c30c60();
-        }
-        if (DoFindNode_s00bad7a0(gCheatEmpires, pName)) SP::GetActiveStarID();
-        if (DoFindNode_s00bad7a0(gCheatStarsName, pName)) PlantSpeciesManager();
-        if (DoFindNode_s00bad7a0(gCheatEmpires, pName))
-            ((IGameObject_s00bad7a0*)StarManager())->Slot20();
+    if (const char* const* ppDump = pArgs->OptionArguments("dump", &nCount, 1, 1)) {
+        Text_00bae130 what(ppDump[0]);
+        if (what == "home")
+            cEmpireFUN_00c30c60(SP::GetPlayerEmpire());
+        if (what == "current")
+            SP::GetActiveStarID();
+        if (what == "stars")
+            StarManager();
+        if (what == "empires")
+            ListEmpires();
     }
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatStar, &nCount, 0, 0x7fffffff) != 0) {
-        char* pScript = (char*)operator new[](0x18, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        strcpy(pScript, "tester -run TestScript ");
-        void* pCommand = cConcat_s00bad7a0(0, pScript, " -ea_asserts");
-        ((IGameObject_s00bad7a0*)StarManager())->Slot20();
-        operator delete[](pCommand);
-        operator delete[](pScript);
+    if (const char* const* ppTest = pArgs->OptionArguments("test", &nCount, 0, 0x7fffffff)) {
+        Text_00bae130 script("starmanager_integrity_test.txt");
+        Text_00bae130 command("tester -run TestScript ");
+        if (nCount > 0)
+            script = ppTest[0];
+        command = command + script + " -ea_asserts";
+        ((CheatManager_00bae130*)SP::CheatManager())->ExecuteCommand(command.mpBegin);
     }
 }
 
@@ -8895,7 +8974,7 @@ void StarTool_e6f0::Build()
 __forceinline void* GameData_AddRef(void* g) { return (void*)((C_00801920*)g)->Get(); }             // 0x00801920
 __forceinline double GameData_Float(void* g, int i) { return FUN_00c84c60((int)g, i); }  // 0x00c84c60
 __forceinline void Planet_MakeBodyID(unsigned id, void** out) { ba5650::FUN_00ba61b0(id, (int*)out); }  // 0x00ba61b0
-__forceinline void FUN_00ba91b0(void* owner, void* state) { ::FUN_00ba91b0(owner, state); }  // 0x00ba91b0
+__forceinline void FUN_00ba91b0(void* owner, void* state) { ((void(__thiscall*)(void*, void*))::FUN_00ba91b0)(owner, state); }  // 0x00ba91b0
 extern "C" void __cdecl FUN_00c714f0(void* item, void* state);      // 0x00c714f0
 extern "C" void __cdecl FUN_00c71750(void* item, void* state);      // 0x00c71750
 struct BodyTool_e9b0 { char pad0[0xac]; char count; char pad1[0x9f]; int field70; void MakeMoons(PlanetState_baf130* st); };
@@ -9302,9 +9381,6 @@ float g_156c498 = 300.0f;   // 0x0156c498
 float g_156c49c = 400.0f;   // 0x0156c49c
 }
 namespace migrated_bad7a0 {
-const char gCheatHistory[] = "dump";   // 0x013f0d64
-const char gCheatFlush[] = "flush";   // 0x01455358
-const char gCheatStar[] = "test";   // 0x01455f24
 }
 
 // Globals this file owns

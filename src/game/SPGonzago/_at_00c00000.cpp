@@ -1638,68 +1638,99 @@ bool CreatureBase::Write(void* stream)
   return false;
 }
 
+extern "C" char g_15906f0[];
+extern "C" char g_1590778[];
+extern "C" char g_1590800[];
+extern "C" char gPosseTickKey[];                 // 0x01590888
+extern "C" char g_1590910[];
+extern "C" char g_1590998[];
+extern "C" char g_1590a20[];
+extern "C" char g_1590aa8[];
+extern "C" char g_1590b30[];
+extern "C" char g_15aa9e8[];
+struct tLocomotion_s00c042e0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(int); };
+struct tHerd_s00c042e0 { char mPad00[0x15c]; int mState; };
+struct tProfile_s00c042e0 { char mPad00[0x588]; int m588; int m58c; float m590; };
+struct tBehavior_s00c042e0 {
+  char mPad00[0x5fc];
+  uint32_t mFlags;                          // +0x5fc
+  __forceinline void Use(const void* tree) { ((cVarListEditor*)this)->SetListObject((VarSource*)tree); }
+};
+struct tAnimal_s00c042e0 {
+  virtual void v00();
+  char mPad04[0x58 - 0x04];
+  tLocomotion_s00c042e0 mLocomotion;        // +0x58
+  char mPad5c[0xb20 - 0x5c];
+  tProfile_s00c042e0* mpProfile;            // +0xb20
+  char mPadb24[0xb4c - 0xb24];
+  tBehavior_s00c042e0* mpBehavior;          // +0xb4c
+  char mPadb50[0xb58 - 0xb50];
+  uint32_t mFlags;                          // +0xb58
+  char mPadb5c[0xeac - 0xb5c];
+  int mEac;                                 // +0xeac
+  char mPadeb0[0x1674 - 0xeb0];
+  tHerd_s00c042e0* mpHerd;                  // +0x1674
+};
+
 // @ 0x00c042e0
 void CreatureBase::func42E0()
 {
-  char* sub = (char*)this + 0x58;
-  (*(FnVoidI_s)(*(char**)sub + 0x14))(sub, 1);
-
-  unsigned f = *(unsigned*)((char*)this + 0xb58);
-  char* str = 0;
-  bool skip = false;
-  if (((f >> 9) & 1) != 0) {
-    *(int*)((char*)this + 0xeac) = 2;
-    str = (char*)0x1590800;
-  } else if (((f >> 8) & 1) != 0) {
-    str = (char*)0x1590888;
-  } else {
-    char* herd = *(char**)((char*)this + 0x1674);
-    if (herd != 0 && *(int*)(herd + 0x15c) == 9) {
-      str = (char*)0x1590aa8;
-    } else if ((f & 0x4000) != 0) {
-      ((cVarListEditor*)*(void**)((char*)this + 0xb4c))->SetListObject((VarSource*)0x1590b30);
-      FUN_00c0b370(0x609ea52);
-      skip = true;
-    } else {
-      int st = (herd != 0) ? *(int*)(herd + 0x15c) : 0;
-      if (st == 1)
-        str = (char*)0x1590910;
-      else if (st == 7)
-        str = FUN_00c0b770() ? (char*)0x1590998 : (char*)0x1590a20;
-      else if (st == 0xb)
-        str = (char*)0x15aa9e8;
+  tAnimal_s00c042e0* const self = (tAnimal_s00c042e0*)this;
+  self->mLocomotion.v14(1);
+  if (GetBit(self->mFlags, 9)) {
+    self->mEac = 2;
+    self->mpBehavior->Use(g_1590800);
+  } else if (GetBit(self->mFlags, 8)) {
+    self->mpBehavior->Use(gPosseTickKey);
+  } else if (self->mpHerd && self->mpHerd->mState == 9) {
+    self->mpBehavior->Use(g_1590aa8);
+  } else if (self->mFlags & 0x4000) {
+    self->mpBehavior->Use(g_1590b30);
+    FUN_00c0b370(0x609ea52);
+  } else if (self->mpHerd && self->mpHerd->mState) {
+    switch (self->mpHerd->mState) {
+    case 1:
+      self->mpBehavior->Use(g_1590910);
+      break;
+    case 7:
+      if (FUN_00c0b770())
+        self->mpBehavior->Use(g_1590998);
       else
-        str = FUN_00c0b770() ? (char*)0x15906f0 : (char*)0x1590778;
+        self->mpBehavior->Use(g_1590a20);
+      break;
+    case 11:
+      self->mpBehavior->Use(g_15aa9e8);
+      break;
+    default:
+      if (FUN_00c0b770())
+        self->mpBehavior->Use(g_15906f0);
+      else
+        self->mpBehavior->Use(g_1590778);
+      break;
     }
+  } else {
+    if (FUN_00c0b770())
+      self->mpBehavior->Use(g_15906f0);
+    else
+      self->mpBehavior->Use(g_1590778);
   }
-  if (!skip)
-    ((cVarListEditor*)*(void**)((char*)this + 0xb4c))->SetListObject((VarSource*)str);
-  if (*(int*)((char*)this + 0xb20) != 0) {
-    int gm = SP::GetCurrentGameMode();
-    *(int*)(*(char**)((char*)this + 0xb4c) + 0x5fc) = 0;
-    if (FUN_00c0b780())
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 2;
-    if (FUN_00c0b7a0())
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 4;
-    if (Flag388())
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x80;
-    if (gm == 0x1654c01)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 8;
-    if (gm == 0x1654c02)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x8000000;
-    if (gm == 0x1654c05)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x400;
-    if (gm == 0x1654c04)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x8000;
-    if (*(int*)(*(char**)((char*)this + 0xb20) + 0x588) == 1)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x40;
-    if (*(float*)(*(char**)((char*)this + 0xb20) + 0x590) > 0.0f)
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x800;
-    if (*(char**)((char*)this + 0xb20) == (char*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
-      *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x1000;
+
+  if (self->mpProfile) {
+    const int mode = SP::GetCurrentGameMode();
+    self->mpBehavior->mFlags = 0;
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= FUN_00c0b780() ? 2 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= FUN_00c0b7a0() ? 4 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= Flag388() ? 0x80 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= mode == 0x1654c01 ? 8 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= mode == 0x1654c02 ? 0x8000000 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= mode == 0x1654c05 ? 0x400 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= mode == 0x1654c04 ? 0x8000 : 0; }
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= self->mpProfile->m588 == 1 ? 0x40 : 0; }
+    self->mpBehavior->mFlags |= self->mpProfile->m590 > 0.0f ? 0x800 : 0;
+    { tBehavior_s00c042e0* const behavior = self->mpBehavior; behavior->mFlags |= self->mpProfile == (void*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile() ? 0x1000 : 0; }
   }
   if ((*(FnInt_s)(*(char**)this + 0xd8))(this) > 4)
-    *(unsigned*)(*(char**)((char*)this + 0xb4c) + 0x5fc) |= 0x200;
+    self->mpBehavior->mFlags |= 0x200;
 }
 
 // @ 0x00c045a0

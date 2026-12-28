@@ -374,88 +374,108 @@ bool cMouseCameraController::Begin(int, float anchorX, float anchorY, int)
     return true;
 }
 
+struct tVec_007d9c40 { float x, y, z; };
+struct tQuat_007d9c40 {
+    float x, y, z, w;
+    tQuat_007d9c40(const tQuat_007d9c40& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct tMatrix_007d9c40 {
+    float m[9];
+    tMatrix_007d9c40(const tMatrix_007d9c40& x);
+};
+struct tAngles_007d9c40 {
+    float x, y, z;
+    tAngles_007d9c40(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    tAngles_007d9c40(const tAngles_007d9c40& a) : x(a.x), y(a.y), z(a.z) {}
+};
+// Each setting is a value and the value it moves to.
+struct tCamera_007d9c40 {
+    char mPad00[0x44];
+    float mTheta, mThetaTarget;             // +0x44
+    char mPad4c[8];
+    float mPhi, mPhiTarget;                 // +0x54
+    char mPad5c[8];
+    float mRoll, mRollTarget;               // +0x64
+    char mPad6c[8];
+    tMatrix_007d9c40 mBaseOrientation;      // +0x74
+    tVec_007d9c40 mSubject, mSubjectTarget; // +0x98
+    char mPadb0[8];
+    float mFieldOfView, mFieldOfViewTarget; // +0xb8
+    char mPadc0[8];
+    tVec_007d9c40 mOffset, mOffsetTarget;   // +0xc8
+    char mPade0[0x118 - 0xe0];
+    float m118, m11c;                       // +0x118
+};
+static __forceinline tVec_007d9c40 MakeVec_007d9c40(float x, float y, float z) { tVec_007d9c40 v; v.x = x; v.y = y; v.z = z; return v; }
+typedef tAngles_007d9c40 (__cdecl* ToEulerFn_007d9c40)(const tQuat_007d9c40& q);
+typedef tMatrix_007d9c40 (__cdecl* ToMatrixFn_007d9c40)(const tQuat_007d9c40& q);
+#define TO_EULER_007d9c40 ((ToEulerFn_007d9c40)QuatToMatrix)
+
 // @ 0x007d9c40
 bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
 {
-    const float* p = (const float*)value;
+    tCamera_007d9c40* const self = (tCamera_007d9c40*)this;
     switch (id) {
-    case 0x101b534:
-        mSubjectPosition.mCurrent.z = p[0];
-        mSubjectPosition.mTarget.x = p[1];
-        mSubjectPosition.mTarget.y = p[2];
-        mFieldOfView.mMinChange = 0.0f;
-        mCamOffset.mCurrent.x = 0.0f;
-        mCamOffset.mCurrent.y = mCamOffset.mTarget.y;
-        mCamOffset.mCurrent.z = 0.0f;
-        mCamOffset.mTarget.x = 0.0f;
+    case 0x101b543: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhiTarget = -angles.x;
+        self->mThetaTarget = -angles.z;
+        self->mRollTarget = -angles.y;
         return true;
+    }
     case 0x101b537:
-        mSubjectPosition.mCurrent.z = p[0];
-        mSubjectPosition.mTarget.x = p[1];
-        mSubjectPosition.mTarget.y = p[2];
-        mCameraBaseOrientation.zAxis.z = p[0];
-        mSubjectPosition.mCurrent.x = p[1];
-        mSubjectPosition.mCurrent.y = p[2];
-        mFieldOfView.mMinChange = 0.0f;
-        mCamOffset.mCurrent.x = 0.0f;
-        mCamOffset.mCurrent.y = mCamOffset.mTarget.y;
-        mCamOffset.mCurrent.z = 0.0f;
-        mCamOffset.mTarget.x = 0.0f;
+        self->mSubjectTarget = *(const tVec_007d9c40*)value;
+        self->mSubject = *(const tVec_007d9c40*)value;
+        self->mOffset = self->mOffsetTarget = MakeVec_007d9c40(0.0f, 0.0f, self->mOffsetTarget.z);
         return true;
-    case 0x101b543:
-    case 0x101d576: {
-        float m[9];
-        QuatToMatrix(m, p);
-        mCameraPhi.mCurrent = -m[0];
-        mCameraTheta.mCurrent = -m[2];
-        mCameraRoll.mCurrent = -m[1];
+    case 0x101b534:
+        self->mSubjectTarget = *(const tVec_007d9c40*)value;
+        self->mOffset = self->mOffsetTarget = MakeVec_007d9c40(0.0f, 0.0f, self->mOffsetTarget.z);
         return true;
-    }
     case 0x101d445:
-        mCamOffset.mCurrent.y = p[0];
-        mCamOffset.mTarget.y = p[0];
+        self->mOffsetTarget.z = self->mOffset.z = *(const float*)value;
         return true;
-    case 0x101d4c7:
-        mCamOffset.mTarget.y = p[0];
-        return true;
-    case 0x101d51f: {
-        float m[9];
-        QuatToMatrix(m, p);
-        mCameraThetaPre = -m[2];
-        mCameraTheta.mCurrent = -m[2];
-        mCameraTheta.mMinChange = -m[0];
-        mCameraPhi.mCurrent = -m[0];
-        mCameraPhi.mMinChange = -m[1];
-        mCameraRoll.mCurrent = -m[1];
+    case 0x101d576: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhiTarget = -angles.x;
+        self->mThetaTarget = -angles.z;
+        self->mRollTarget = -angles.y;
         return true;
     }
+    case 0x101d51f: {
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        const tAngles_007d9c40 angles = TO_EULER_007d9c40(q);
+        self->mPhi = self->mPhiTarget = -angles.x;
+        self->mTheta = self->mThetaTarget = -angles.z;
+        self->mRoll = self->mRollTarget = -angles.y;
+        return true;
+    }
+    case 0x101d4c7:
+        self->mOffsetTarget.z = *(const float*)value;
+        return true;
     case 0x109d174:
-        mFieldOfView.mCurrent = p[0];
+        self->mFieldOfViewTarget = *(const float*)value;
+        return true;
+    case 0x109d352:
+        self->mFieldOfView = self->mFieldOfViewTarget = *(const float*)value;
         return true;
     case 0x109d1aa:
     case 0x109d372:
-        mCameraMaxPitch = p[0];
-        return true;
-    case 0x109d1af:
-    case 0x109d375:
-        mNearClip = p[0];
-        return true;
-    case 0x109d352:
-        mFieldOfView.mCurrent = p[0];
-        mSubjectPosition.mMinChange = p[0];
+        self->m118 = *(const float*)value;
         return true;
     case 0x479c05b: {
-        float q[4] = { p[0], p[1], p[2], p[3] };
-        float m[9];
-        Sub_4a9b40(m, q);
-        float* dst = &mCameraRoll.mMinChange;
-        for (int i = 0; i < 9; ++i)
-            dst[i] = m[i];
+        const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
+        self->mBaseOrientation = ((ToMatrixFn_007d9c40)Sub_4a9b40)(q);
         return true;
     }
-    default:
-        return false;
+    case 0x109d1af:
+    case 0x109d375:
+        self->m11c = *(const float*)value;
+        return true;
     }
+    return false;
 }
 
 // @ 0x007d9fb0

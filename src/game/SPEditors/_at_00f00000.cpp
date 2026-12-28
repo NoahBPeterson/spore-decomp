@@ -119,7 +119,7 @@ struct Vec3_s00b82470;
 bool ray_sphere(Vec3_s00b82470 const *, Vec3_s00b82470 const *, Vec3_s00b82470 const *, float, float *);
 void ToolSnapUpdate();
 struct Wnd_s00f07c90;
-bool CanOpenProgressPanel(Wnd_s00f07c90 *);
+static bool CanOpenProgressPanel(Wnd_s00f07c90 *);
 using EA::AutoRefCount;
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag); }  // 0x00809c50
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
@@ -4375,7 +4375,7 @@ extern const wchar_t kPBNewline[];          // 0x148ba08 "\n\r"
 static __forceinline Rec_s00f07c90* GetCounterEntry_s00f07c90(Wnd_s00f07c90* self, int counter, char alt); // 0x00f07f50
 
 // @ 0x00f07e10
-bool CanOpenProgressPanel(Wnd_s00f07c90* o)
+static __declspec(noinline) bool CanOpenProgressPanel(Wnd_s00f07c90* o)
 {
     if (o == 0)
         return true;
@@ -5858,59 +5858,115 @@ uint8_t FUN_00f09fc0(void* owner, float* outT, void** outObj)
     return 0;
 }
 
-extern void* FUN_007f8290_s00f09d70(void*, void*, int, int, int, int);     // 0x007f8290
 struct SPUIAnimator_s00f09d70 {
     void AddAnimation(void* anim, void* win, int id);                      // 0x007f8d10 (ret 12)
     char HasAnimation(void* win, unsigned id);                             // 0x007f62c0 (ret 8)
     void Update();                                                          // 0x007f63b0
 };
 extern "C" char g_16c7f30_s00f09d70[];                                      // 0x016c7f30
-extern float g_ShadeAlpha_s00f09d70;                                        // 0x015ad4e8
+
+extern "C" char g_13f6400[];                        // 0x013f6400 (cSPUIAnimator::cAnimation vtable)
+extern "C" char g_13f63fc[];                        // 0x013f63fc (cSPUIAnimator::cAnimationTimer vtable)
+class IWindowMethods;
+struct WindowShadeAnimData;
+template <class DataT> struct AnimationInstance;
+AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShadeAlpha(
+    AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win,
+    uint32_t target, float duration, float from, int type);   // 0x007f8290
+struct IV_s00b6_94a0;
+void FUN_00b69b30(int handle, IV_s00b6_94a0* widget, int sel);   // 0x00b69b30
+struct Animation_f0a1e0 {                          // an animation of one window, as the animator copies it
+    void* mpVtbl;                                  // +0x00
+    int   mField04;
+    void* mpTargetVtbl;                            // +0x08
+    EA::UTFWin::IWindow* mpWindow;                 // +0x0c
+    char  mData[0x70];
+    __forceinline Animation_f0a1e0(EA::UTFWin::IWindow* pWindow, uint32_t nTarget, float fStart, float fDuration, int nType)
+    {
+        SPUICreateWindowAnimationTargetShadeAlpha((AnimationInstance<WindowShadeAnimData>*)this, (IWindowMethods*)pWindow, nTarget, fStart, fDuration, nType);
+    }
+    ~Animation_f0a1e0() { mpVtbl = g_13f6400; mpTargetVtbl = g_13f63fc; if (mpWindow) mpWindow->Release(); }
+};
+struct Target_f0a1e0 {
+    virtual void s00(), s04(), s08(), s0c(), s10(), s14(), s18(), s1c(), s20(), s24(), s28(), s2c(), s30(), s34(), s38(), s3c(), s40(), s44(), s48(), s4c(), s50(), s54(), s58(), s5c(), s60(), s64(), s68(), s6c(), s70(), s74(), s78(), s7c(), s80(), s84(), s88(), s8c(), s90(), s94(), s98(), s9c(), sa0(), sa4(), sa8(), sac(), sb0(), sb4();
+    virtual int  Cast(uint32_t type);              // +0xb8
+    virtual void AddRef();                         // +0xbc
+    virtual void Release();                        // +0xc0
+};
+struct TargetRef_f0a1e0 {
+    Target_f0a1e0* mpObject;
+    __forceinline void Reset()
+    {
+        if (mpObject) {
+            Target_f0a1e0* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+};
+struct Panel_f0a1e0 {                              // 0x20 bytes, one progress panel
+    cSPUILayout* mpLayout;                         // +0x00
+    TargetRef_f0a1e0 mTarget;                      // +0x04
+    float mfHideTime;                              // +0x08
+    int   mnCounter;                               // +0x0c
+    bool  mbActive;                                // +0x10
+    int   mnDay;                                   // +0x14
+    float mfHeight;                                // +0x18
+    int   mnSelection;                             // +0x1c
+};
+struct HideTime_f0a1e0 { float mfValue; };         // what the table keeps for a target
+struct Selection_f0a1e0 {
+    TargetRef_f0a1e0 mTarget;
+    int mnIndex;
+};
+
+static __forceinline bool IsMissionStarting_f0a1e0()
+{
+    const int nState = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
+    return nState == 1 || nState == 2;
+}
 
 // @ 0x00f0a1e0
-void FUN_00f0a1e0(void* b)
+void FUN_00f0a1e0(void* pTarget)
 {
-    float elapsed = SPUIHelpers::GetElapsedSeconds();
-    char* p = (char*)0x016c7df4;
-    do {
-        if (*(void**)p == 0) {
-            p += 0x20;
+    const float fTime = SPUIHelpers::GetElapsedSeconds();
+    for (int i = 0; i < 10; ++i) {
+        Panel_f0a1e0& panel = ((Panel_f0a1e0*)g_pbEntries)[i];
+        if (!panel.mTarget.mpObject)
             continue;
-        }
-        void* win = ((UILayoutW_s00f09d70*)*(void**)(p - 4))->FindWindowByID(0x73926f8, true);
-        char self = (b != 0 && *(void**)p != b) ? 1 : 0;
-        if ((*(int(__thiscall**)(void*))((char*)*(void**)win + 0x28))(win) & 1) {
-            bool keep = false;
-            if (elapsed <= *(float*)(p + 4) && !self) {
-                if (CanOpenProgressPanel((Wnd_s00f07c90 *)(*(void**)p))) {
-                    int tr = (int)SP::TribeRelationshipManager();
-                    int st = *(int*)(tr + 0x2c);
-                    if (st != 1 && st != 2)
-                        keep = true;
+        EA::UTFWin::IWindow* const pWindow = (EA::UTFWin::IWindow*)panel.mpLayout->FindWindowByID(0x73926f8, true);
+        const bool bOther = pTarget && panel.mTarget.mpObject != pTarget;
+        if (pWindow->GetFlags() & 1) {
+            if (fTime > panel.mfHideTime || bOther || !CanOpenProgressPanel((Wnd_s00f07c90*)panel.mTarget.mpObject) || IsMissionStarting_f0a1e0()) {
+                TargetRef_f0a1e0& selected = ((Selection_f0a1e0*)g_pp7d88)->mTarget;
+                if (panel.mTarget.mpObject == selected.mpObject) {
+                    selected.Reset();
+                    ((Selection_f0a1e0*)g_pp7d88)->mnIndex = 0;
                 }
+                pWindow->SetFlag(1, false);
+                Animation_f0a1e0 animation(pWindow, 0, fTime, g_pbLag, 0);
+                ((SPUIAnimator_s00f09d70*)&g_animator_s08c20)->AddAnimation(&animation, pWindow, 0x73cf0d8);
             }
-            if (!keep) {
-                int* tbl = (int*)g_pp7d88;
-                int* cur = (int*)tbl[0];
-                if (*(int**)p == cur) {
-                    if (cur) {
-                        tbl[0] = 0;
-                        (*(void(__thiscall**)(void*))((char*)*(void**)cur + 0xc0))(cur);
-                    }
-                    tbl[1] = 0;
-                }
-            }
-            (*(void(__thiscall**)(void*, int, int))((char*)*(void**)win + 0x7c))(win, 1, 0);
-            void* raw[8];
-            FUN_007f8290_s00f09d70(raw, win, 0, (int)elapsed | 0, 0, (int)&g_ShadeAlpha_s00f09d70);
-            float dur = *(float*)(p + 4) - elapsed;
-            ((SPUIAnimator_s00f09d70*)g_16c7f30_s00f09d70)->AddAnimation(raw, win, 0x73cf0d8);
         }
-        if (((*(int(__thiscall**)(void*))((char*)*(void**)win + 0x28))(win) & 1) == 0) {
-            (void)((SPUIAnimator_s00f09d70*)g_16c7f30_s00f09d70)->HasAnimation(win, (unsigned)-1);
+        if (!(pWindow->GetFlags() & 1) && !((SPUIAnimator_s00f09d70*)&g_animator_s08c20)->HasAnimation(pWindow, (unsigned)-1)) {
+            float fDelay = g_pbFade;
+            if (bOther && panel.mfHideTime > fTime)
+                fDelay -= panel.mfHideTime - fTime;
+            ((HideTime_f0a1e0*)((StyleHashTbl_s00f08c20*)&g_hash538)->FindOrInsertTextStyle((int*)&panel.mTarget))->mfValue = fDelay + fTime;
+            const EA::RectT<float>& area = pWindow->GetPhysicalArea();
+            pWindow->SetPhysicalSize(area.mRight - area.mLeft, panel.mfHeight);
+            panel.mTarget.Reset();
+            panel.mnSelection = 0;
         }
-        p += 0x20;
-    } while (p < (char*)0x016c7f34);
+    }
+    for (int i = 0; i < 10; ++i) {
+        Panel_f0a1e0& panel = ((Panel_f0a1e0*)g_pbEntries)[i];
+        if (panel.mTarget.mpObject) {
+            void* const pWindow = panel.mpLayout->FindWindowByID(0x73926f8, true);
+            const int nCounter = panel.mnCounter;
+            FUN_00b69b30(panel.mTarget.mpObject ? panel.mTarget.mpObject->Cast(0x17f243b) : 0, (IV_s00b6_94a0*)pWindow, nCounter);
+        }
+    }
 }
 
 // ---- moved from slice s00f09d70 (scenario-tutorial UI, continued) ----

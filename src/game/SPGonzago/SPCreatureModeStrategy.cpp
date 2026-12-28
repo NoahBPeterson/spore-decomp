@@ -7483,7 +7483,8 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
             if (avatar->mpB54 && !GetController_00675250()->IsAwarded(0x58ab9d73)) {
                 if (SseTruncToInt(prof->mfCount) >= required) {
                     Tree64 tree;
-                    IdVec* ids = avatar->mpProfile->GetIds(avatar->mpB54);
+                    HolderB54* const holder = avatar->mpB54;
+                    IdVec* ids = avatar->mpProfile->GetIds(holder);
                     for (uint32_t i = 0; (float)i < prof->mfCount; i++) {
                         Item* item = avatar->mpB54->mpMgr->mpRecords[ids->mpBegin[i]].mpItem;
                         uint64_t key = MakeKey(item->mHi, item->mLo);
