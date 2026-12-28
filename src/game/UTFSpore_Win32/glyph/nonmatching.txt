@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008b0560 1070 New_GlyphClassT2K: behaviour-complete port of the Ghidra decompilation (allocate the 0x78-byte GlyphClass with FastAllocN, reset the header fields, decode the T2K glyph header, handle the composite-blank case). Not byte-exact (ours 1076 vs 950): the allocation/field-init schedule and the header-decode loop branches differ. difftest UNSUPPORTED - 0/400 valid inputs (fault, fault(read/write), import:longjmp on the allocation and stream-error paths). flags: /O2 /MD /Gy /TP

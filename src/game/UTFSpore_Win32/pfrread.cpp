@@ -1036,47 +1036,51 @@ char* GetPFRNameProperty(PFRClass* p)
     return out;
 }
 
-// @ 0x008b19e0
-// Scan the auxiliary key records for `key`.  The original receives the cursor
-// and two of the output pointers in registers; they are passed explicitly here.
-static int ReadKerningEntry(const uint8* p, int count, int16 key,
-                            int16* o1, int16* o2, int16* o3, int16* oeax, int* oedi)
+static __forceinline uint16 ReadWord(const uint8* p) { return (uint16)((uint16)p[0] * 256 + p[1]); }
+
+// Looks for the record of one kind (2 or 7) in the font's extra data and reads the font's vertical measures from it.
+// Returns 0 when it was there.
+// @ 0x008b19e0  (register args: ecx = p, eax = lineGap, edi = isFixedPitch)
+static int ReadKerningEntry(const uint8* p, uint32 size, int16 key, int16* ascent, int16* descent, int16* lineGap,
+                            int16* advance, int* isFixedPitch)
 {
-    int found = 1;
-    if (count <= 0)
-        return found;
-    for (;;) {
-        uint16 len = (uint16)((p[0] << 8) + p[1]);
-        if (len == 0)
-            return found;
-        uint16 kind = (uint16)((p[2] << 8) + p[3]);
-        int eq = (kind == (uint16)key);
-        if (kind == 2) {
-            if (eq) {
-                *o1 = (int16)((p[0xe] << 8) + p[0xf]);
-                *o2 = (int16)((p[0x10] << 8) + p[0x11]);
-                *oeax = (int16)((p[0x16] << 8) + p[0x17]);
-                *o3 = (int16)((p[0x1a] << 8) + p[0x1b]);
-                *oedi = (~(int)(int8)p[0x20]) & 1;
-                found = 0;
-                return found;
+    int result = 1;
+    if (size > 0) {
+        bool found;
+        do {
+            uint16 length = ReadWord(p);
+            if (length == 0)
+                break;
+            uint16 kind = ReadWord(p + 2);
+            found = (kind == (uint16)key);
+            if (kind == 1) {
+            } else if (kind == 2) {
+                if (found) {
+                    *ascent = (int16)ReadWord(p + 0xe);
+                    *descent = (int16)ReadWord(p + 0x10);
+                    *lineGap = (int16)ReadWord(p + 0x16);
+                    *advance = (int16)ReadWord(p + 0x1a);
+                    *isFixedPitch = ~(signed char)p[0x20] & 1;
+                    result = 0;
+                }
+            } else if (kind == 3) {
+            } else if (kind == 4) {
+            } else if (kind == 5) {
+            } else if (kind == 6) {
+            } else if (kind == 7) {
+                if (found) {
+                    *ascent = (int16)ReadWord(p + 4);
+                    *descent = (int16)ReadWord(p + 0xc);
+                    *lineGap = (int16)ReadWord(p + 0xe);
+                    *advance = (int16)ReadWord(p + 6);
+                    *isFixedPitch = p[0x15];
+                    result = 0;
+                }
             }
-        } else if (kind == 7) {
-            if (eq) {
-                *o1 = (int16)((p[4] << 8) + p[5]);
-                *o2 = (int16)((p[0xc] << 8) + p[0xd]);
-                *oeax = (int16)((p[0xe] << 8) + p[0xf]);
-                *o3 = (int16)((p[6] << 8) + p[7]);
-                *oedi = p[0x15];
-                found = 0;
-                return found;
-            }
-        }
-        if (eq)
-            break;
-        p += len;
+            p += length;
+        } while (!found);
     }
-    return found;
+    return result;
 }
 
 // @ 0x008b1b80
@@ -2570,8 +2574,8 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
     o->descent = (int16)0xffff8001;
     o->lineGap = 0x7fff;
 
-    if (o->pAuxData->FetchRecord(o->nAuxBytes, 2, &asc, &desc, &adv) != 0 &&
-        o->pAuxData->FetchRecord(o->nAuxBytes, 7, &asc, &desc, &adv) != 0) {
+    if (ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 2, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0 &&
+        ReadKerningEntry((const uint8*)o->pAuxData, (uint32)o->nAuxBytes, 7, &asc, &desc, &gap, &adv, (int*)&o->isFixedPitch) != 0) {
         // both records fetched: keep the initial values
     } else {
         o->ascent = asc;

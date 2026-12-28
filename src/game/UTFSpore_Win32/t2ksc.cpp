@@ -247,91 +247,74 @@ __declspec(noinline) T2KInterSectType* AllocFreeNodes(tsiScanConv* sc)
     return node;
 }
 
+#define KEEP_LOWER(low, value)      { if ((value) < low) low = (value); }
+#define KEEP_HIGHER(high, value)    { if ((value) > high) high = (value); }
+
+// Finds the box around the outline from its crossings with the rows and the columns, and drops the empty rows and
+// columns at both ends.
 // @ 0x008c79c0
 void ComputeScanBBox(tsiScanConv* t)
 {
-    long lo0 = 0x7fffffff;      // running minimum of the x extent
-    long hi0 = (long)0x80000001; // running maximum of the x extent
-    long lo1 = 0x7fffffff;      // running minimum of the y extent
-    long hi1 = (long)0x80000001; // running maximum of the y extent
-
+    long minX, maxX, minY, maxY;
+    long i;
     long lo = t->minYIndex;
     long hi = t->maxYIndex;
-    T2KInterSectType** head = t->yEdgeHead;
-    for (; lo <= hi && head[lo] == 0; lo++) {}
-    if (lo <= hi) {
-        long v = (lo << 6) + 0x20;
-        if (v < 0x7fffffff)
-            lo1 = v;
-        for (; lo <= hi && head[hi] == 0; hi--) {}
-        v = (hi << 6) + 0x20;
-        if (v > (long)0x80000001)
-            hi1 = v;
-    }
-    if (lo <= hi) {
-        T2KInterSectType** p = t->yEdgeHead + lo;
-        for (long n = hi - lo + 1; n != 0; n--, p++) {
-            T2KInterSectType* node = *p;
-            if (node != 0) {
-                long v = node->coordinate25Dot6_flag1 >> 1;
-                if (v < lo0)
-                    lo0 = v;
-                while (node->next != 0)
-                    node = node->next;
-                v = node->coordinate25Dot6_flag1 >> 1;
-                if (v > hi0)
-                    hi0 = v;
-            }
+    T2KInterSectType* node = 0;
+    minX = minY = 0x7fffffff;
+    maxX = maxY = -0x7fffffff;
+    for (; lo <= hi && (node = t->yEdgeHead[lo]) == 0; lo++)
+        ;
+    if (node)
+        KEEP_LOWER(minY, lo * 64 + 32);
+    while (lo <= hi && (node = t->yEdgeHead[hi]) == 0)
+        hi--;
+    if (node)
+        KEEP_HIGHER(maxY, hi * 64 + 32);
+    for (i = lo; i <= hi; i++) {
+        node = t->yEdgeHead[i];
+        if (node) {
+            KEEP_LOWER(minX, node->coordinate25Dot6_flag1 >> 1);
+            T2KInterSectType* next;
+            while ((next = node->next) != 0)
+                node = next;
+            KEEP_HIGHER(maxX, node->coordinate25Dot6_flag1 >> 1);
         }
     }
     t->minYIndex = lo;
     t->maxYIndex = hi;
 
     if (t->doXEdges) {
-        lo = t->minXIndex;
-        hi = t->maxXIndex;
-        head = t->xEdgeHead;
-        for (; lo <= hi && head[lo] == 0; lo++) {}
-        if (lo <= hi) {
-            long v = (lo << 6) + 0x20;
-            if (v < lo0)
-                lo0 = v;
-            for (; lo <= hi && head[hi] == 0; hi--) {}
-            v = (hi << 6) + 0x20;
-            if (v > hi0)
-                hi0 = v;
-        }
+        long lo = t->minXIndex;
+        long hi = t->maxXIndex;
+        for (; lo <= hi && (node = t->xEdgeHead[lo]) == 0; lo++)
+            ;
+        if (node)
+            KEEP_LOWER(minX, lo * 64 + 32);
+        while (lo <= hi && (node = t->xEdgeHead[hi]) == 0)
+            hi--;
+        if (node)
+            KEEP_HIGHER(maxX, hi * 64 + 32);
         t->minXIndex = lo;
         t->maxXIndex = hi;
-        if (lo <= hi) {
-            T2KInterSectType** p = t->xEdgeHead + lo;
-            for (long n = hi - lo + 1; n != 0; n--, p++) {
-                T2KInterSectType* node = *p;
-                if (node != 0) {
-                    long v = node->coordinate25Dot6_flag1 >> 1;
-                    if (v < lo1)
-                        lo1 = v;
-                    while (node->next != 0)
-                        node = node->next;
-                    v = node->coordinate25Dot6_flag1 >> 1;
-                    if (v > hi1)
-                        hi1 = v;
-                }
+        for (i = lo; i <= hi; i++) {
+            node = t->xEdgeHead[i];
+            if (node) {
+                KEEP_LOWER(minY, node->coordinate25Dot6_flag1 >> 1);
+                T2KInterSectType* next;
+                while ((next = node->next) != 0)
+                    node = next;
+                KEEP_HIGHER(maxY, node->coordinate25Dot6_flag1 >> 1);
             }
         }
     }
-    if (lo0 > hi0) {
-        lo0 = 0;
-        hi0 = 0;
-    }
-    if (lo1 > hi1) {
-        lo1 = 0;
-        hi1 = 0;
-    }
-    t->xminSC = lo0;
-    t->xmaxSC = hi0;
-    t->yminSC = lo1;
-    t->ymaxSC = hi1;
+    if (minX > maxX)
+        minX = maxX = 0;
+    if (minY > maxY)
+        minY = maxY = 0;
+    t->xminSC = minX;
+    t->xmaxSC = maxX;
+    t->yminSC = minY;
+    t->ymaxSC = maxY;
     t->scanBBoxIsComputed = 1;
 }
 
