@@ -1065,12 +1065,6 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
 eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
 {  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
 
-// @ 0x005ab220
-__declspec(noinline) void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
-{
-  ((cCellPinning*)this)->CalculateInflatedMesh();
-}
-
 namespace SP { struct cSPEditorBlock_s004541f0; }
 namespace eastl {
 class BlockVector {
@@ -1080,6 +1074,13 @@ class BlockVector {
   EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);   // 0x00454280
 };
 }
+
+// @ 0x005ab220
+__declspec(noinline) void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
+{
+  ((cCellPinning*)this)->CalculateInflatedMesh();
+}
+
 struct cSPEditorBlock_s004a_7c30;
 struct RefObj_s004a_7c30;
 struct SocketUintVector;

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00832e70  405  cSPUISwarmEffect::PositionSwarm: complete; residual is early-branch push ordering, x87-vs-SSE for a+=b*d and the Matrix33 ctor inlined differently; equiv WEAK (258 valid, 8.6% cov, no mismatch)

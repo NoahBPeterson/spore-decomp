@@ -33,18 +33,38 @@ static inline void* VCALL1P(void* o, int off, uint32_t a) {
 struct S_967300 { void     __thiscall m(float); };
 struct S_967320 { void     __thiscall m(float); };
 struct S_9675c0 { void*    __thiscall m(); };
-struct S_9673b0 { uint32_t __thiscall m(void*, uint8_t*); };
 
 #include "EA/UTFWin/MultiHeapObject.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Message.h"
+#include "EA/UTFWin/WindowIterator.h"
 
 namespace EA {
 namespace UTFWinControls {
+// A position in a window's child list; the list node lies g_1440aec bytes from its window.
+struct CascadeChildIterator {
+    eastl::intrusive_list_node* mpNode;
+    CascadeChildIterator(const EA::UTFWin::WindowIterator& it) : mpNode(it.mpNode) {}
+    CascadeChildIterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+    CascadeChildIterator& operator--() { mpNode = mpNode->mpPrev; return *this; }
+    EA::UTFWin::IWindow* operator*() const { return (EA::UTFWin::IWindow*)((char*)mpNode + g_1440aec); }
+    bool operator==(const EA::UTFWin::WindowIterator& it) const { return mpNode == it.mpNode; }
+};
+// Shows or hides the children of a window one after the other.
 struct CascadeEffect {
     void* m00;
     void* m04;
     void* m08;
     void* m0c;
+    float mDelay;                   // +0x10  seconds before the first child
+    float mInterval;                // +0x14  seconds from child to child
+    EA::Stopwatch mStopwatch;       // +0x18
+    int mDirection;                 // +0x30  1 shows from the first child on, -1 hides from the last one on, 0 is idle
+    CascadeChildIterator mChild;    // +0x34
+    bool mbWaiting;                 // +0x38  mDelay has not passed yet
+    bool mbVisible;                 // +0x39
     CascadeEffect* Destroy(uint8_t flags);
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
 };
 }
 }
@@ -72,89 +92,71 @@ void S_967320::m(float v)
 // @ 0x00967370
 const char* __stdcall FUN_00967370(int) { return "CascadeEffect"; }
 
-// @ 0x009673b0
-uint32_t S_9673b0::m(void* param_2, uint8_t* param_3)
+static inline float GetElapsedTimeFloat(const EA::Stopwatch& stopwatch)
 {
-    void* this_ = this;
-    int msg = *(int*)(param_3 + 8);
+    return (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
+}
+static inline bool operator!=(const EA::UTFWin::WindowIterator& a, const EA::UTFWin::WindowIterator& b) { return a.mpNode != b.mpNode; }
 
-    if (msg == 0xc) {
-        if (F(this_, 0x30) == 0)
-            return 0;
-        long long lo = ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->GetElapsedTimeCycles();
-        float f = ((float)lo * FF(this_, 0x2c)) * gk_13f9428;
-        if (FB(this_, 0x38) == 0) {
-            if (f < FF(this_, 0x14))
-                return 0;
-        } else {
-            if (f < FF(this_, 0x10))
-                return 0;
-            FB(this_, 0x38) = 0;
-        }
-        ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Restart();
-
-        if ((int)F(this_, 0x30) > 0) {
-            void* e = VCALL1P(param_2, 0xd0, 0);
-            uint8_t* cur = *(uint8_t**)((uint8_t*)this_ + 0x34);
-            if (cur == *(uint8_t**)e) {
-                F(this_, 0x30) = 0;
-                ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Stop();
-                VCALL0(param_2, 0xa0);
-                return 0;
+// @ 0x009673b0
+bool EA::UTFWinControls::CascadeEffect::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
+{
+    enum { kWinFlagVisible = 1 };
+    switch (msg.mType) {
+    case EA::UTFWin::Message::kTypeTick:
+        if (mDirection != 0) {
+            const float seconds = GetElapsedTimeFloat(mStopwatch) * 0.001f;
+            if (mbWaiting) {
+                if (seconds < mDelay)
+                    return false;
+                mbWaiting = false;
+            } else if (seconds < mInterval)
+                return false;
+            mStopwatch.Restart();
+            if (mDirection > 0) {
+                if (mChild == pWindow->ChildEnd()) {
+                    mDirection = 0;
+                    mStopwatch.Stop();
+                    pWindow->EndFading();
+                } else {
+                    (*mChild)->SetFlag(kWinFlagVisible, mbVisible);
+                    ++mChild;
+                }
+            } else {
+                if (mChild == pWindow->ChildBegin()) {
+                    mDirection = 0;
+                    mStopwatch.Stop();
+                    pWindow->EndFading();
+                } else {
+                    --mChild;
+                    (*mChild)->SetFlag(kWinFlagVisible, mbVisible);
+                }
             }
-            uint8_t* base = cur + g_1440aec;
-            void** vt = *(void***)base;
-            void (__thiscall* fn)(void*, int, uint32_t) =
-                (void (__thiscall*)(void*, int, uint32_t))vt[0x7c / 4];
-            fn(base, 1, (uint32_t)FB(this_, 0x39));
-            F(this_, 0x34) = *(uint32_t*)cur;
-            return 0;
         }
-        void* e = VCALL1P(param_2, 0xcc, 0);
-        uint8_t* cur = *(uint8_t**)((uint8_t*)this_ + 0x34);
-        if (cur == *(uint8_t**)e) {
-            F(this_, 0x30) = 0;
-            ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Stop();
-            VCALL0(param_2, 0xa0);
-            return 0;
+        break;
+    case EA::UTFWin::Message::kTypeStateChange: {
+        const int changedFlag = *(const int*)msg.mArgs;
+        if (changedFlag == kWinFlagVisible || changedFlag == -1) {
+            const bool bVisible = (pWindow->GetFlags() & kWinFlagVisible) != 0;
+            const int direction = bVisible ? 1 : -1;
+            if (pWindow->ChildBegin() != pWindow->ChildEnd()) {
+                if (mDirection == 0) {
+                    mbWaiting = true;
+                    if (direction > 0)
+                        mChild = pWindow->ChildBegin();
+                    else
+                        mChild = pWindow->ChildEnd();
+                }
+                mDirection = direction;
+                mbVisible = bVisible;
+                mStopwatch.Restart();
+                pWindow->BeginFading();
+            }
         }
-        uint8_t* prev = *(uint8_t**)(cur + 4);
-        F(this_, 0x34) = (uint32_t)prev;
-        {
-            uint8_t* base = prev + g_1440aec;
-            void** vt = *(void***)base;
-            void (__thiscall* fn)(void*, int, uint32_t) =
-                (void (__thiscall*)(void*, int, uint32_t))vt[0x7c / 4];
-            fn(base, 1, (uint32_t)FB(this_, 0x39));
-        }
-        return 0;
+        break;
     }
-
-    if (msg == 0xe) {
-        int d = *(int*)(param_3 + 0xc);
-        if (d != 1 && d != -1)
-            return 0;
-        uint32_t sel = VCALL0R(param_2, 0x28);
-        void* e0 = VCALL1P(param_2, 0xd0, 0);
-        void* e1 = VCALL1P(param_2, 0xcc, 0);
-        if (*(uint32_t*)e1 == *(uint32_t*)e0)
-            return 0;
-        uint32_t t = sel & 1;
-        int sign = (int)t + (int)t - 1;
-        if (F(this_, 0x30) == 0) {
-            FB(this_, 0x38) = 1;
-            void* res = (sign > 0) ? VCALL1P(param_2, 0xcc, 0)
-                                   : VCALL1P(param_2, 0xd0, 0);
-            F(this_, 0x34) = *(uint32_t*)res;
-        }
-        F(this_, 0x30) = (uint32_t)sign;
-        FB(this_, 0x39) = (uint8_t)t;
-        ((EA::Stopwatch*)((uint8_t*)this_ + 0x18))->Restart();
-        VCALL0(param_2, 0x9c);
-        return 0;
     }
-
-    return 0;
+    return false;
 }
 
 struct PlacementTag_009675c0 {};

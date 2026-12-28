@@ -4830,3 +4830,139 @@ extern "C" void __fastcall FUN_008996d0(char* self, int edx_unused, int a4, int 
     *(int*)((char*)(t1003)) = (int)(t1032);
     return;
 }
+
+// ---- Typesetter::SubstituteEllipsis
+// The parts of EASTL's vector::resize that retail inlines there; the fill-inserts are out of line.
+struct GlyphVec_s008931d0 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    void insert(uint16_t* pos, unsigned n, const uint16_t& v);                      // 0x008931d0
+};
+struct WordVector {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);     // 0x00886de0
+};
+static __forceinline void ResizeGlyphIds(GlyphVec_s008931d0& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        uint16_t value = 0;
+        v.insert(v.mpEnd, n - size, value);
+    } else {
+        uint16_t* const first = v.mpBegin + n;
+        uint16_t* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline void ResizeIndices(WordVector& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        unsigned value = 0;
+        v.DoInsertValues(v.mpEnd, n - size, value);
+    } else {
+        unsigned* const first = v.mpBegin + n;
+        unsigned* const last = v.mpEnd;
+        memcpy(first, last, (char*)v.mpEnd - (char*)last);
+        v.mpEnd -= (last - first);
+    }
+}
+static __forceinline GlyphInfo* CopyGlyphInfo(const GlyphInfo* first, const GlyphInfo* last, GlyphInfo* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+static __forceinline void DestroyGlyphInfo(GlyphInfo* first, GlyphInfo* last)
+{
+    for (; first < last; ++first)
+        first->~GlyphInfo();
+}
+static __forceinline void ResizeGlyphInfo(ResizableVec<GlyphInfo>& v, unsigned n)
+{
+    const unsigned size = (unsigned)(v.mpEnd - v.mpBegin);
+    if (n > size) {
+        const unsigned value[2] = { 0, 0 };
+        v.insert(v.mpEnd, n - size, *(const GlyphInfo*)value);
+    } else {
+        GlyphInfo* const first = v.mpBegin + n;
+        GlyphInfo* const last = v.mpEnd;
+        DestroyGlyphInfo(CopyGlyphInfo(last, v.mpEnd, first), v.mpEnd);
+        v.mpEnd -= (last - first);
+    }
+}
+// Typesetter::SetGlyphLayoutInfo (0x00897830) as retail inlines it.
+static __forceinline void PlaceGlyph(GlyphLayoutInfo& info, const float& penX, const EA::Text::GlyphMetrics& metrics,
+                                     const LayoutSettings& settings)
+{
+    info.mfPenX = penX;
+    info.mfPenY = 0.0f;
+    info.mfX1 = penX + metrics.mfHBearingX;
+    info.mfY1 = -(settings.mfYScale * metrics.mfHBearingY);
+    info.mfX2 = (metrics.mfSizeX + metrics.mfHBearingX) + penX;
+    info.mfY2 = -((metrics.mfHBearingY - metrics.mfSizeY) * settings.mfYScale);
+    info.mfAdvance = metrics.mfHAdvanceX;
+}
+
+// Cuts the line off with an ellipsis glyph: it replaces the last cluster start that leaves room for it.
+// @ 0x0089cf80
+void EA::Text::Typesetter::SubstituteEllipsis()
+{
+    if (!mLineLayout.mAnalysisInfoArray.empty()) {
+        const AnalysisInfo* const pAnalysisInfo = mLineLayout.mAnalysisInfoArray.begin();
+        GlyphMetrics metrics;
+        wchar_t ellipsis = 0x2026;
+        uint16_t glyphIds[4];
+        uint32_t glyphIdCount = 0;
+        GlyphLayoutInfo layout;
+        layout.mpFont = pAnalysisInfo->mpFont;
+        GetGlyphsForChar(&ellipsis, 1, pAnalysisInfo, glyphIds, glyphIdCount, L"_", 1);
+
+        layout.mpFont->GetGlyphMetrics(glyphIds[0], metrics);
+        PlaceGlyph(layout, 0.0f, metrics, mLayoutSettings);
+        float penX = layout.mfPenX;
+
+        GlyphInfo info;
+        info.mGJC = kGJCNone;
+        info.mbGlyphIsObject = 0;
+        info.mClusterPosition = 0;
+        info.mClusterSize = 1;
+        info.mClusterBreakable = 0;
+        info.mCharCount = 1;
+        info.mDirection = 0;
+
+        uint32_t index = 0;
+        const float& space = mfLayoutSpace - layout.mfAdvance;
+        for (uint32_t i = mLineLayout.mGlyphLayoutInfoArray.size() - 1, end = mLineLayout.mGlyphLayoutInfoArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphInfoArray[i].mClusterPosition == 0 && mLineLayout.mGlyphLayoutInfoArray[i].mfPenX <= space) {
+                index = i;
+                penX = mLineLayout.mGlyphLayoutInfoArray[i].mfPenX;
+                break;
+            }
+        }
+
+        info.mDirection = mLineLayout.mGlyphInfoArray[index].mDirection;
+        layout.mfPenX = penX;
+        layout.mfX1 += layout.mfPenX;
+        layout.mfX2 += layout.mfPenX;
+        mLineLayout.mGlyphArray[index] = glyphIds[0];
+        mLineLayout.mGlyphInfoArray[index] = info;
+        mLineLayout.mGlyphLayoutInfoArray[index] = layout;
+
+        const uint32_t count = index + 1;
+        ResizeGlyphIds((GlyphVec_s008931d0&)mLineLayout.mGlyphArray, count);
+        ResizeGlyphInfo((ResizableVec<GlyphInfo>&)mLineLayout.mGlyphInfoArray, count);
+        ((ResizeGlyphLayout&)mLineLayout.mGlyphLayoutInfoArray).resize(count);
+        ResizeIndices((WordVector&)mLineLayout.mCharIndexArray, count);
+
+        for (uint32_t i = mLineLayout.mGlyphIndexArray.size() - 1, end = mLineLayout.mGlyphIndexArray.size(); i < end; --i) {
+            if (mLineLayout.mGlyphIndexArray[i] <= index)
+                break;
+            mLineLayout.mGlyphIndexArray[i] = index;
+        }
+    }
+}
