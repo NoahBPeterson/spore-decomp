@@ -1528,115 +1528,97 @@ __declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVec
     qsort(&(*v)[1], v->size() - 1, sizeof(cSPVector2), (int (__cdecl*)(const void*, const void*))FUN_007211e0);
 }
 
+// One side of the box around a chart: the outline's edge that side is resting on.
+struct BoxEdge : cSPVector2 {
+    BoxEdge() {}
+    BoxEdge& operator=(const cSPVector2& o) { x = o.x; y = o.y; return *this; }
+    BoxEdge& operator/=(float f) { f = 1.0f / f; x *= f; y *= f; return *this; }
+    float Length() const { return (float)sqrt((double)(x * x + y * y)); }
+};
+struct NegatedVec2 { float x, y; NegatedVec2(float a, float b) : x(a), y(b) {} };
+static inline NegatedVec2 Negated(const cSPVector2& a) { return NegatedVec2(-a.x, -a.y); }
+static inline void Assign(cSPVector2& r, const NegatedVec2& a) { r.x = a.x; r.y = a.y; }
+static inline cSPVector2 Perpendicular(const cSPVector2& a) { cSPVector2 r; r.x = -a.y; r.y = a.x; return r; }
+static inline cSPVector2 Difference(const cSPVector2& a, const cSPVector2& b) { const float x = a.x - b.x, y = a.y - b.y; return cSPVector2(x, y); }
+static inline float DotProduct(const cSPVector2& a, const cSPVector2& b) { float r = a.x * b.x; r += a.y * b.y; return r; }
+static inline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
+
+// Finds the direction of the smallest rectangle around a convex outline by turning a box around it, one outline edge at a
+// time.  lo and hi hold the indices of the leftmost and lowest, and of the rightmost and highest, points.
 // @ 0x00721340
 __declspec(noinline) void __cdecl SP::FindBestRectAxis(const cSPVector2* pts, int n, cSPVector2* bmin, cSPVector2* bmax, cSPVector2* axis)
 {
-    const float* v = &pts->x;
-    const int* a = (const int*)bmin;
-    const int* b = (const int*)bmax;
-    float* out = &axis->x;
-    out[0] = 1.0f;
-    out[1] = 0.0f;
-    int idx[4];
-    float d[8];
-    idx[0] = a[0];
-    idx[1] = b[0];
-    idx[2] = a[1];
-    idx[3] = b[1];
-    for (int k = 0; k < 4; k++) {
-        int j = (idx[k] + 1) % n;
-        d[k * 2]     = v[j * 2]     - v[idx[k] * 2];
-        d[k * 2 + 1] = v[j * 2 + 1] - v[idx[k] * 2 + 1];
-    }
-    float ax = 0.0f, ay = 1.0f;
-    float bx = 1.0f, by = 0.0f;
-    float best = 3.4028234663852886e+38f;
-    float dy23 = v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1];
-    float dx01 = v[idx[1] * 2]     - v[idx[0] * 2];
-    float maxd = dy23 > dx01 ? dy23 : dx01;
-    for (;;) {
-        if (!(ay > 0.0f)) {
-            int* volatile keep = &idx[0];
-            (void)keep;
-            return;
-        }
+    const int* lo = (const int*)bmin;
+    const int* hi = (const int*)bmax;
+    *axis = cSPVector2(1.0f, 0.0f);
+    cSPVector2 across(1.0f, 0.0f);
+    cSPVector2 up(0.0f, 1.0f);
+    int idx[4] = { lo[0], hi[0], lo[1], hi[1] };
+    BoxEdge d[4];
+    d[0] = pts[(idx[0] + 1) % n] - pts[idx[0]];
+    d[1] = pts[(idx[1] + 1) % n] - pts[idx[1]];
+    d[2] = pts[(idx[2] + 1) % n] - pts[idx[2]];
+    d[3] = pts[(idx[3] + 1) % n] - pts[idx[3]];
+    const float size = Larger(pts[idx[1]].x - pts[idx[0]].x, pts[idx[3]].y - pts[idx[2]].y);
+    float best = FLT_MAX;
+    while (across.x > 0.0f && up.y > 0.0f) {
         int i;
-        for (i = 0; i < 4; i++) {
-            double len = sqrt((double)d[i * 2] * d[i * 2] + (double)d[i * 2 + 1] * d[i * 2 + 1]);
-            if (len <= maxd * 0.0001)
+        for (i = 0; i < 4; ++i) {
+            const float len = d[i].Length();
+            if (!(len > size * 0.0001))
                 break;
-            volatile float flen = (float)len;
-            float finv;
-            _mm_store_ss(&finv, _mm_div_ss(_mm_set_ss(1.0f), _mm_load_ss((const float*)&flen)));
-            float inv = finv;
-            d[i * 2]     *= inv;
-            d[i * 2 + 1] *= inv;
+            d[i] /= len;
         }
         if (i == 4) {
-            float v0 = -(d[0] * ax + d[1] * ay);
-            float v1 =   d[2] * ax + d[3] * ay;
-            float v2 =   d[4] * bx + d[5] * by;
-            float v3 = -(d[6] * bx + d[7] * by);
-            int m;
+            // turn the box to the side whose edge needs the smallest turn
+            const float v0 = -DotProduct(up, d[0]);
+            const float v1 = DotProduct(up, d[1]);
+            const float v2 = DotProduct(d[2], across);
+            const float v3 = -DotProduct(d[3], across);
             if (v0 > v1) {
                 if (v0 > v2)
-                    m = (v0 > v3) ? 0 : 3;
+                    i = v0 > v3 ? 0 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             } else {
                 if (v1 > v2)
-                    m = (v1 > v3) ? 1 : 3;
+                    i = v1 > v3 ? 1 : 3;
                 else
-                    m = (v2 > v3) ? 2 : 3;
+                    i = v2 > v3 ? 2 : 3;
             }
-            switch (m) {
+            switch (i) {
             case 0:
-                ax = -d[0]; ay = -d[1];
-                bx = -d[1]; by =  d[0];
+                Assign(up, Negated(d[0]));
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 1:
-                ax =  d[2]; ay =  d[3];
-                bx =  d[3]; by = -d[2];
+                up = d[1];
+                Assign(across, Negated(Perpendicular(up)));
                 break;
             case 2:
-                ax = -d[5]; ay =  d[4];
-                bx =  d[4]; by =  d[5];
+                across = d[2];
+                up = Perpendicular(across);
                 break;
-            default:
-                ax =  d[7]; ay = -d[6];
-                bx = -d[6]; by = -d[7];
+            case 3:
+                Assign(across, Negated(d[3]));
+                up = Perpendicular(across);
                 break;
             }
-            float p1 = (v[idx[1] * 2] - v[idx[0] * 2]) * bx
-                     + (v[idx[1] * 2 + 1] - v[idx[0] * 2 + 1]) * by;
-            float p2 = (v[idx[3] * 2] - v[idx[2] * 2]) * ax
-                     + (v[idx[3] * 2 + 1] - v[idx[2] * 2 + 1]) * ay;
-            float prod = p1 * p2;
-            if (prod < best) {
-                best = prod;
-                if (p1 < p2) {
-                    out[0] = bx; out[1] = by;
-                } else {
-                    out[0] = ax; out[1] = ay;
-                }
+            const cSPVector2 span = Difference(pts[idx[1]], pts[idx[0]]);
+            const float width = DotProduct(span, across);
+            const float height = DotProduct(up, pts[idx[3]] - pts[idx[2]]);
+            const float area = height * width;
+            if (area < best) {
+                best = area;
+                if (width >= height)
+                    *axis = up;
+                else
+                    *axis = across;
             }
-            i = m;
         }
-        int j = (idx[i] + 1) % n;
-        int j2 = (j + 1) % n;
-        d[i * 2]     = v[j2 * 2]     - v[j * 2];
-        d[i * 2 + 1] = v[j2 * 2 + 1] - v[j * 2 + 1];
-        idx[i] = j;
-        if (!(bx > 0.0f)) {
-            int* volatile keep = &idx[i];
-            (void)keep;
-            return;
-        }
+        idx[i] = (idx[i] + 1) % n;
+        d[i] = pts[(idx[i] + 1) % n] - pts[idx[i]];
     }
-}
-
-inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, EA::COM::IRefCount* rc, bool)
-    : mNumElts(n), mData((unsigned char*)data), mEltSize(size), mEltStride(size), mDataRC(rc) {
 }
 
 // @ 0x007217c0
