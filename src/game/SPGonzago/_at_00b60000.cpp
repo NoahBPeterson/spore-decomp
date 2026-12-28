@@ -5204,91 +5204,179 @@ void __cdecl FUN_00b66aa0(u32 ray, u32 obj, u32 a, u32 b, u32 filter, C103* out)
     MergeHits(out, &hit, out, (float*)ray);
 }
 
-// @ 0x00b66b20
-char __cdecl FUN_00b66b20(u32 id, void* shapeOwner, u32 filterInfo)
-{
-    void* found = FUN_00b53940(id);
-    if (!found)
-        return 0;
-    void* other = *(void**)((char*)found + 0x1c);
-    if (!other)
-        return 0;
-
-    float* box = ((GetAabbFn)(*(void***)shapeOwner)[0x68 / 4])(shapeOwner);
-    float extent = box[3] - box[0];
-    if (box[4] - box[1] > extent)
-        extent = box[4] - box[1];
-    if (box[5] - box[2] > extent)
-        extent = box[5] - box[2];
-    float radius = extent * 0.5f;
-
-    void* gMem = *(void**)0x16e4178;
-    void* mem = ((HkAllocFn)(*(void***)gMem)[0x10 / 4])(gMem, 0x10, 0x24);
-    *(u16*)((char*)mem + 4) = 0x10;
-    void* shape = FUN_010c3770(mem, 0, radius);
-
-    float m[16];
-    ((GetTransformFn)(*(void***)shapeOwner)[0x6c / 4])(shapeOwner, m);
-    XYZW centre;
-    centre.x = (m[3] + m[0]) * 0.5f;
-    centre.y = (m[7] + m[4]) * 0.5f;
-    centre.z = (m[11] + m[8]) * 0.5f;
-
-    float world[16];
-    world[0] = 1.0f;  world[1] = 0.0f;  world[2] = 0.0f;   world[3] = 0.0f;
-    world[4] = 0.0f;  world[5] = 1.0f;  world[6] = 0.0f;   world[7] = 0.0f;
-    world[8] = 0.0f;  world[9] = 0.0f;  world[10] = 1.0f;  world[11] = 0.0f;
-    world[12] = centre.x; world[13] = centre.y; world[14] = centre.z; world[15] = 0.0f;
-
-    char* physics = *(char**)0x167ecd0;
-    void* hkWorld = *(void**)(physics + 0x80);
-
-    int i0 = ((ShapeIndexFn)(*(void***)shape)[2])(shape);
-    int i1 = ((ShapeIndexFn)(*(void***)other)[2])(other);
-    u8 type = *(u8*)((char*)hkWorld + i1 * 0x20 + i0 + 400);
-    void* dispatch = *(void**)((char*)hkWorld + 0x994 + type * 0x14);
-
-    // two collidable/shape-instance records handed to the collision dispatcher
-    char recA[0x20];
-    *(void**)(recA + 0x00) = other;
-    *(int*)(recA + 0x04) = -1;
-    *(void**)(recA + 0x08) = (char*)*(void**)((char*)found + 0x58) + 0x10;
-    *(int*)(recA + 0x0c) = 0;
-    *(int*)(recA + 0x10) = 0;
-    recA[0x14] = 0;
-    recA[0x15] = (char)-0x14;         // self-relative offset of the record
-    *(int*)(recA + 0x18) = 0;
-    *(int*)(recA + 0x1c) = 0;
-
-    char recB[0x2c];
-    *(void**)(recB + 0x00) = shape;
-    *(int*)(recB + 0x04) = -1;
-    *(void**)(recB + 0x08) = world;
-    *(int*)(recB + 0x0c) = 0;
-    *(int*)(recB + 0x10) = 0;
-    recB[0x14] = 0;
-    recB[0x15] = (char)-0x14;
-    *(int*)(recB + 0x18) = 0;
-    *(void**)(recB + 0x24) = hkWorld;
-    void* filter = *(void**)(physics + 0x7c);
-    *(void**)(recB + 0x28) = filter ? (char*)filter + 0xc : 0;
-
-    struct QueryResult { XYZW p; u32 k10; u32 k14; char hit; char pad[3]; u32 k1c; };
-    QueryResult res;
-    res.k10 = 0;
-    res.k14 = 0;
-    res.hit = 0;
-    res.k1c = 0;
-    res.p.x = 0; res.p.y = 0; res.p.z = 0; res.p.w = 0;
-    res.p.w = *(float*)&filterInfo;
-
-    ((void(__cdecl*)(void*, void*, void*, void*))dispatch)(&res.p, recA, recB, &res);
-
-    if (*(u16*)((char*)shape + 4) != 0) {
-        if (--*(u16*)((char*)shape + 6) == 0)
-            ((ShapeDtorFn)(*(void***)shape)[0])(shape, 1);
+// Havok 3.1's penetration query, as far as the sphere test below uses it.
+struct hkMemoryCalls_s00b66b20 {
+    virtual ~hkMemoryCalls_s00b66b20();
+    virtual void* allocate(int nbytes, int cls);
+    virtual void deallocate(void* p);
+    virtual void* allocateRuntimeBlock(int nbytes, int cls);
+    virtual void* allocateChunk(int nbytes, int cls);
+};
+struct hkShape_s00b66b20 {
+    virtual ~hkShape_s00b66b20();
+    virtual void calcStatistics();
+    virtual int getType() const;
+    u16 m_memSizeAndFlags;
+    short m_referenceCount;
+    static void* operator new(size_t nbytes)
+    {
+        hkShape_s00b66b20* const p = (hkShape_s00b66b20*)((hkMemoryCalls_s00b66b20*)hkMemory::s_instance)->allocateChunk((int)nbytes, 0x24);
+        p->m_memSizeAndFlags = (u16)nbytes;
+        return p;
     }
-    return (char)(res.hit + 1);
+    static void operator delete(void*) {}
+    void removeReference()
+    {
+        if (m_memSizeAndFlags != 0) {
+            if (--m_referenceCount == 0)
+                delete this;
+        }
+    }
+};
+struct hkSphereShape_s010c3770 : hkShape_s00b66b20 {
+    u32 m_type;
+    float m_radius;
+    hkSphereShape_s010c3770(float radius);
+};
+struct cVector3_s00b66b20 { float x, y, z; };
+inline const float& LargerFloat(const float& a, const float& b) { return a < b ? b : a; }
+namespace havok_00b66b20 {
+struct hkVector4 { float x, y, z, w; void set(float a, float b, float c, float d = 0.0f) { x = a; y = b; z = c; w = d; } };
+struct __declspec(align(16)) hkTransform {
+    hkVector4 m_col0, m_col1, m_col2, m_translation;
+    void setIdentity() { m_col0.set(1, 0, 0); m_col1.set(0, 1, 0); m_col2.set(0, 0, 1); }
+    hkTransform() {}
+    hkTransform(const cVector3_s00b66b20& translation)
+    {
+        m_col0.set(0, 0, 0); m_col1.set(0, 0, 0); m_col2.set(0, 0, 0);
+        m_col0.x = 1.0f; m_col1.y = 1.0f; m_col2.z = 1.0f;
+        m_translation.set(translation.x, translation.y, translation.z);
+    }
+};
+struct hkCdBody {
+    const hkShape_s00b66b20* m_shape;
+    u32 m_shapeKey;
+    const void* m_motion;
+    const hkCdBody* m_parent;
+    hkCdBody(const hkShape_s00b66b20* shape, const void* motion) { m_motion = motion; m_shape = shape; m_parent = 0; m_shapeKey = 0xffffffff; }
+};
+struct hkBroadPhaseHandle {
+    u32 m_id;
+    signed char m_type;
+    signed char m_ownerOffset;
+    u8 m_objectQualityType;
+    u32 m_collisionFilterInfo;
+    hkBroadPhaseHandle(int type) { m_id = 0; m_type = (signed char)type; m_collisionFilterInfo = 0; m_ownerOffset = 0x7f; }
+    void setOwner(void* owner) { u32 offset = (u32)owner - (u32)this; m_ownerOffset = (signed char)offset; }
+};
+struct hkCollidable : hkCdBody {
+    u32 m_10;
+    hkBroadPhaseHandle m_broadPhaseHandle;
+    u32 m_20;
+    hkCollidable(const hkShape_s00b66b20* shape, const hkTransform* transform) : hkCdBody(shape, transform), m_10(0), m_broadPhaseHandle(0)
+    { m_broadPhaseHandle.setOwner(this); }
+};
+struct hkCollisionFilter;
+struct hkCdBodyPairCollector {
+    virtual void addCdBodyPair(const hkCdBody& a, const hkCdBody& b);
+    bool m_earlyOut;
+    u32 m_pad[4];
+    hkCdBodyPairCollector() : m_earlyOut(false) {}
+};
+struct hkCollisionDispatcher;
+struct hkCollisionInput {
+    const hkCollisionDispatcher* m_dispatcher;
+    const hkCollisionFilter* m_filter;
+    float m_tolerance;
+    u32 m_pad[1];
+};
+typedef void (__cdecl* GetPenetrationsFunc)(const hkCdBody&, const hkCdBody&, const hkCollisionInput&, hkCdBodyPairCollector&);
+struct hkAgentEntry { GetPenetrationsFunc m_getPenetrations; u32 m_04[4]; };
+struct hkCollisionDispatcher {
+    u8 m_000[0x190];
+    u8 m_agentTypes[32][32];
+    u8 m_590[0x994 - 0x590];
+    hkAgentEntry m_agents[1];
+    GetPenetrationsFunc getPenetrationsFunc(int typeA, int typeB) const { return m_agents[m_agentTypes[typeA][typeB]].m_getPenetrations; }
+};
+struct cPhysicsFilter { u8 m_00[0xc]; };
+struct hkCollisionFilter { u32 m_00; };
+struct cWorldFilter : cPhysicsFilter, hkCollisionFilter {};
+struct cPhysicsWorld { u8 m_00[0x7c]; cWorldFilter* mpFilter; hkCollisionDispatcher* mpDispatcher; };
+struct cRigidBody { u8 m_00[0x10]; hkTransform* transform() { return (hkTransform*)(m_00 + 0x10); } };
+struct cPhysicsEntity { u8 m_00[0x1c]; hkShape_s00b66b20* mpShape; u8 m_20[0x58 - 0x20]; char* mpBody; };
+struct cBox { cVector3_s00b66b20 mMin, mMax; };
+struct cBoundedObject {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual const cBox& GetLocalBounds();                           // +0x68
+    virtual cBox GetBounds();                                       // +0x6c
+};
+}
+struct cVector3Value_s00b66b20 : cVector3_s00b66b20 { cVector3Value_s00b66b20(float a, float b, float c) { x = a; y = b; z = c; } };
+inline cVector3Value_s00b66b20 operator+(const cVector3_s00b66b20& a, const cVector3_s00b66b20& b) { return cVector3Value_s00b66b20(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cVector3Value_s00b66b20 operator*(const cVector3_s00b66b20& a, float s) { return cVector3Value_s00b66b20(a.x * s, a.y * s, a.z * s); }
+inline cVector3Value_s00b66b20 Middle(const havok_00b66b20::cBox& b) { return (b.mMax + b.mMin) * 0.5f; }
+extern "C" havok_00b66b20::cPhysicsWorld* g_167ecd0;                 // 0x0167ecd0
+
+// Tests a sphere around the object against the physics shape of another one: 0 when that has none, 1 when they are
+// apart, 2 when they touch.
+// @ 0x00b66b20
+int FUN_00b66b20(void* id, void* pTested, float tolerance)
+{
+    using namespace havok_00b66b20;
+    cBoundedObject* const pObject = (cBoundedObject*)pTested;
+    cPhysicsEntity* const entity = (cPhysicsEntity*)FUN_00b53940((u32)id);
+    if (!entity)
+        return 0;
+    const hkShape_s00b66b20* const shape = entity->mpShape;
+    if (!shape)
+        return 0;
+
+    const cBox& box = pObject->GetLocalBounds();
+    float size = 0.0f;
+    for (int axis = 0; axis < 3; ++axis)
+        size = LargerFloat(size, (&box.mMax.x)[axis] - (&box.mMin.x)[axis]);
+    const float& radius = size * 0.5f;
+    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(radius);
+    const hkTransform transform(Middle(pObject->GetBounds()));
+
+    const hkCollisionDispatcher* const dispatcher = g_167ecd0->mpDispatcher;
+    const GetPenetrationsFunc getPenetrations = dispatcher->getPenetrationsFunc(shape->getType(), sphere->getType());
+    const hkCollidable body(shape, (const hkTransform*)(entity->mpBody + 0x10));
+    const hkCollidable sphereBody(sphere, &transform);
+    hkCollisionInput input;
+    input.m_dispatcher = dispatcher;
+    input.m_filter = g_167ecd0->mpFilter;
+    input.m_tolerance = tolerance;
+    hkCdBodyPairCollector collector;
+    getPenetrations(body, sphereBody, input, collector);
+    sphere->removeReference();
+    return collector.m_earlyOut ? 2 : 1;
 }
 
 extern "C" unsigned char g_0146494c[];

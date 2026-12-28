@@ -8476,7 +8476,7 @@ static inline float VCallFloat(void* obj, int slot)
     typedef float (__thiscall* Fn)(void*);
     return ((Fn)(*(void***)obj)[slot / 4])(obj);
 }
-char FUN_00b66b20(void* id, void* shapeOwner, float filter);           // 0x00B66B20
+int FUN_00b66b20(void* id, void* pTested, float tolerance);           // 0x00B66B20
 __forceinline cSPMatrix3_s00f3c060* Matrix3FromQuaternion(cSPMatrix3_s00f3c060* out, const void* quat) { return (cSPMatrix3_s00f3c060*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float,0>*)out, *(::rw::math::fpu::QuaternionTemplate<float,0> const*)quat); }  // 0x0059C190
 bool __cdecl FUN_0069b910(const float* boxA, const cSPTransform_s00f3c060* shapeA,
                           const float* boxB, const cSPTransform_s00f3c060* shapeB);  // 0x0069B910
@@ -8860,7 +8860,7 @@ bool __stdcall FUN_00f3c870(void* a, void* b, float pad, bool coarse)
 
     if (coarse) {
         // 0 = undecided, 2 = overlapping.
-        int hit = ((int (__cdecl*)(void*, void*, float))&FUN_00b66b20)(objectA, objectB, 0.5f);
+        int hit = FUN_00b66b20(objectA, objectB, 0.5f);
         if (hit)
             return hit == 2;
     }
