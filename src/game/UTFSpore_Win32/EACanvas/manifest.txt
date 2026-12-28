@@ -62,3 +62,4 @@
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?FUN_00848ed0@Canvas_s0084_8210@@QAEXHHHHH@Z  00848ed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?OnSizing@Canvas_s0084_7200@@QAEXPAXHPAURECT@@@Z  00847cc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EACanvas.cpp  ?Tick@Canvas_s0084_8210@@QAEDXZ  00848210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EACanvas.cpp  ?Canvas_FlushInput@@YAHXZ  00849f70  /O2 /MD /Gy /TP /GS- /Isrc/game/include
