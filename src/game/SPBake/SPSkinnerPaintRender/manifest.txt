@@ -50,3 +50,4 @@
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?PushBack@FixedTextureVec@@QAEXABUPreloadTexRef@@@Z  0051d1e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0cSkinPainterJobExtractTexture@Skinner@@QAE@HII_NH00@Z  0051c470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?HandleMessage@Extractor@SkinExtractor@@QAE_NIPAX@Z  0051c6a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?RenderInternal@cPaintRenderJob@nSPSkinner@@QAE_NXZ  00517430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
