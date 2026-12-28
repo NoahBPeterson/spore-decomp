@@ -288,6 +288,7 @@ struct EventSampleKey_00a63900 {
     SymKeyPair  mSym;          // +0x00
     SymKeyPair  mEvent;        // +0x08
 };
+struct ParsedSymbol;
 struct EapdMapBase {
     void*       mpvtable;      // +0x00
     void*       mpAllocVtbl;   // +0x04
@@ -314,6 +315,7 @@ struct EapdMapBase {
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
     void* FindOrInsert18(void** out, uint32_t* key, void* unusedArg);   // 0x00a63a50 (retail pops 3 dwords; the third is never read)
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
+    bool InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* name, ParsedSymbol* record);   // 0x00a634a0
     bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
                           uint32_t* out1, uint32_t* out2); // 0x00a63900
 };
@@ -426,15 +428,6 @@ void  busy_float(XThisInstance* x, float f);                         // 0x00a633
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1,
-                                   struct ParsedSymbol* out2);  // 0x00a634a0
-}
-}
-}
-namespace EA {
-namespace Audio {
-namespace Eapd {
-extern "C" char* strchr_f(const char* s, int c);
 }
 }
 }
@@ -1350,7 +1343,7 @@ struct ParsedSymbol {
     int      mCount;       // +0x08
     char*    mNext;        // +0x0c
 };
-bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, struct ParsedSymbol* out2)
+bool EapdMapBase::InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, ParsedSymbol* out2)
 {
     bool ok = false;
     char buf[0x1a];

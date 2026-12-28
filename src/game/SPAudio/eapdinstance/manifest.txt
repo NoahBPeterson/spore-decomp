@@ -96,3 +96,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  __unwindfunclet$?FUN_00685d40@@YAPAVDatabase@ResourceMan@EA@@ABVKey@23@@Z$0  0120c4e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?findOrInsert@HashTable@@QAE?AUHashInsertResult@@PBIH@Z  00685f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?RearrangeLists@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEXXZ  00a645c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Load@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAE_NPBDIPAUPgSymbol@234@@Z  00a63dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
