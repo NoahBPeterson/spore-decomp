@@ -9244,43 +9244,37 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   return bestKey;
 }
 
+// Makes a colour strong and light enough to tell apart: a nearly grey one first gets a tint of its largest part.
+// the two conversions as retail calls them, with the colour by value
+void FUN_0067ff30(float r, float g, float b, float* pHue, float* pSaturation, float* pLightness);   // 0x0067ff30
+int FUN_0067fe30(float* pColor, float fHue, float fSaturation, float fLightness);                   // 0x0067fe30
+typedef void (__cdecl* ToHSL_b6e4b0)(cSPColorRGB color, float* pHue, float* pSaturation, float* pLightness);
+typedef Vec3 (__cdecl* FromHSL_b6e4b0)(float fHue, float fSaturation, float fLightness);
 // @ 0x00b6e4b0
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB AdjustColor(cSPColorRGB color, float fMinSaturation, float fMinLightness)
 {
-  out->x = r;
-  out->y = g;
-  out->z = b;
-  if (fabs(r - g) < 0.1f && fabs(r - b) < 0.1f && fabs(g - b) < 0.1f) {
-    if (r > g && r > b) {
-      r = (1.0f - r) * 0.1f + r;
-      g = g * 0.9f;
-      b = b * 0.9f;
-    } else if (g > r && g > b) {
-      r = r * 0.9f;
-      g = (1.0f - g) * 0.1f + g;
-      b = b * 0.9f;
+  cSPColorRGB result(color);
+  if (fabsf(color.x - color.y) < 0.1f && fabsf(color.x - color.z) < 0.1f && fabsf(color.y - color.z) < 0.1f) {
+    if (color.x > color.y && color.x > color.z) {
+      color.x += (1.0f - color.x) * 0.1f;
+      color.y *= 0.9f;
+      color.z *= 0.9f;
+    } else if (color.y > color.x && color.y > color.z) {
+      color.x *= 0.9f;
+      color.y += (1.0f - color.y) * 0.1f;
+      color.z *= 0.9f;
     } else {
-      r = r * 0.9f;
-      g = g * 0.9f;
-      b = (1.0f - b) * 0.1f + b;
+      color.x *= 0.9f;
+      color.y *= 0.9f;
+      color.z += (1.0f - color.z) * 0.1f;
     }
   }
-  float h, s, l;
-  Vec3 rgb;
-  rgb.x = r;
-  rgb.y = g;
-  rgb.z = b;
-  RGBToHSL(rgb, &h, &s, &l);
-  if (s <= minS) s = minS;
-  if (1.0f <= s) s = 1.0f;
-  if (l <= minL) l = minL;
-  if (1.0f <= l) l = 1.0f;
-  Vec3 tmp;
-  const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
-  out->x = hsl->x;
-  out->y = hsl->y;
-  out->z = hsl->z;
-  return out;
+  float fHue, fSaturation, fLightness;
+  ((ToHSL_b6e4b0)&FUN_0067ff30)(color, &fHue, &fSaturation, &fLightness);
+  fSaturation = SseClamp(fSaturation, fMinSaturation, 1.0f);
+  fLightness = SseClamp(fLightness, fMinLightness, 1.0f);
+  (Vec3&)result = ((FromHSL_b6e4b0)&FUN_0067fe30)(fHue, fSaturation, fLightness);
+  return result;
 }
 
 // @ 0x00b6e6d0
