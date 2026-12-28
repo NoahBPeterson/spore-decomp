@@ -2187,7 +2187,7 @@ __forceinline void* EAAllocate(unsigned int bytes, const char* name, int a, int 
     float mRotation[9];             // +0x14
     cSPTransform_s00f347e0();
     cSPTransform_s00f347e0(const cSPTransform_s00f347e0& other) throw();      // 0x00538000
-    cSPTransform_s00f347e0& operator=(const cSPTransform_s00f347e0& other);   // 0x00537dc0
+    __declspec(noalias) cSPTransform_s00f347e0& operator=(const cSPTransform_s00f347e0& other);   // 0x00537dc0
     cSPTransform_s00f347e0* Assign(const void* src);                // 0x00537dc0
 }; namespace s00f347e0 { using ::cSPTransform_s00f347e0;
 
@@ -2541,22 +2541,23 @@ struct cNounMgrStub {
     __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }   // 0x00b225d0
 };
 
-struct NounEntry {
-    void* mpNoun;      // +0x00
-    char* mpDef;       // +0x04
-};
-
 struct CLayoutObj {
-    char pad0[0x160];
+    char pad000[0x28];
+    cSPTransform_s00f347e0* mObjectTransforms;   // +0x028
+    char pad02c[0x3c - 0x2c];
+    float* mObjectScales;        // +0x03c
+    char pad040[0xb4 - 0x40];
+    cSPTransform_s00f347e0* mEffectTransforms;   // +0x0b4
+    char pad0b8[0x160 - 0xb8];
     int m160;                    // +0x160
     vecT38 mTransforms;          // +0x164
-    char pad1[0x190 - 0x16c];
+    char pad1[0x190 - 0x174];
     void* mpModel;               // +0x190
+    char pad194[4];
     void* mpCur;                 // +0x198
-    V4* mV4begin;                // +0x19c
-    V4* mV4end;                  // +0x1a0
-    char pad2[0x1b0 - 0x1a4];
-    NounEntry* mpNoun;           // +0x1b0
+    vecV4 mSlots;                // +0x19c
+    char pad2[0x1b0 - 0x1ac];
+    V4* mpNoun;                  // +0x1b0, the slot that is being placed
     unsigned int mIdx;           // +0x1b4
     unsigned char mFlag;         // +0x1b8
     void Rebuild();              // 0x00f34660
@@ -2571,24 +2572,103 @@ __declspec(noinline) void CLayoutObj::Refresh()
     mpCur = 0;
 }
 
+} // namespace s00f347e0
+
+// Where a value lies between the two scale limits of a terrain object, clamped to [0, 1].
+// Only this file calls it, so the compiler passes the object in eax and the value in xmm2.
+struct TerrainRange_s00f31b90 {
+    char pad[0x58];
+    float mMin;                                                     // +0x058
+    float mMax;                                                     // +0x05c
+    float mObjectMin;                                               // +0x060
+    float mObjectMax;                                               // +0x064
+    bool mbHasEffect;                                               // +0x068
+};
+// @ 0x00f31b90
+static __declspec(noinline) float FUN_00f31b90(TerrainRange_s00f31b90* range, float t)
+{
+    const float a = range->mMin;
+    const float b = range->mMax;
+    if (b > a)
+        return SseClamp((t - a) / (b - a), 0.0f, 1.0f);
+    return 0.5f;
+}
+extern void* g_15ad298;
+struct ToolManager_s00f352e0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void SetActive(int);                                    // +0x20
+};
+struct Vector3_s00f352e0 {
+    float x, y, z;
+    Vector3_s00f352e0() {}
+    __forceinline Vector3_s00f352e0(const Vector3_s00f352e0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Matrix33_s00f352e0 { float m[9]; };
+extern const Vector3_s00f352e0 gZeroTranslation_s00f352e0;          // 0x016c852c
+extern const ::rw::math::fpu::Matrix33Template<float,0> gDefaultRotation_s00f352e0;   // 0x016c8538
+struct Transform_s00f352e0 {
+    unsigned short mFlags;                                          // +0x00
+    unsigned short mModificationCount;                              // +0x02
+    Vector3_s00f352e0 mTranslation;                                 // +0x04
+    float mScale;                                                   // +0x10
+    Matrix33_s00f352e0 mRotation;                                   // +0x14
+    __forceinline Transform_s00f352e0()
+        : mFlags(0), mModificationCount(0), mTranslation(gZeroTranslation_s00f352e0), mScale(1.0f)
+    {
+        ((::rw::math::fpu::Matrix33Template<float,0>*)&mRotation)->Assign(gDefaultRotation_s00f352e0);
+    }
+};
+
+namespace s00f347e0 {
+
 // @ 0x00f352e0
 void CLayoutObj::Remove()
 {
     if (!mpNoun)
         return;
     if (mFlag) {
-        ((cNounMgrStub*)NounManager())->RemoveNoun(mpNoun->mpNoun);
-        if ((unsigned char)mpNoun->mpDef[0x68] == 0) {
-            vecV4* pv = (vecV4*)((char*)this + 0x19c);
-            pv->erase(mV4begin + mIdx);
+        IV4Ref* const pRemoved = mpNoun->mpObj;
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)pRemoved);   // 0x00b225d0
+        if (((TerrainRange_s00f31b90*)mpNoun->mA)->mbHasEffect) {
+            --mSlots.mpEnd;
+            V4DestroyOne(mSlots.mpEnd);
         } else {
-            mV4end -= 1;
-            DestroyT10(mV4end, mV4end + 1);
+            mSlots.erase(mSlots.mpBegin + mIdx);
         }
+        ((ToolManager_s00f352e0*)g_15ad298)->SetActive(0);
         return;
     }
-    mV4end -= 1;
-    DestroyT10(mV4end, mV4end + 1);
+    IV4Ref* const noun = mpNoun->mpObj;
+    TerrainRange_s00f31b90* const terrain = (TerrainRange_s00f31b90*)mpNoun->mA;
+    const unsigned int index = mpNoun->mB;
+    Transform_s00f352e0 transform;
+    if (terrain->mbHasEffect) {
+        *(cSPTransform_s00f347e0*)&transform = mEffectTransforms[index];
+    } else {
+        *(cSPTransform_s00f347e0*)&transform = mObjectTransforms[index];
+        mpNoun->mScale = FUN_00f31b90(terrain, mObjectScales[index]);
+    }
+    ::s00f338c0::IWorldObj* const object = (::s00f338c0::IWorldObj*)::FUN_00b18e00((::VObj*)noun);
+    {
+        Vector3_s00f352e0 position = transform.mTranslation;
+        object->SetPosition((const ::s00f338c0::Vector3_s00f338c0*)&position);
+    }
+    {
+        ::s00f338c0::PlaceMat33 m = *(const ::s00f338c0::PlaceMat33*)&transform.mRotation;
+        ::s00f338c0::PlaceQuat quat;
+        quat = ((::s00f338c0::PlaceQuat (__cdecl*)(const ::s00f338c0::PlaceMat33&, float))&::rw::math::fpu::QuaternionFromMatrix33<float,0>)(m, 0.0f);   // 0x00472b80 (by-value view)
+        object->SetRotation((const ::s00f338c0::Quaternion_s00f338c0*)&quat);
+    }
+    float alpha;
+    const float lo = terrain->mObjectMin;
+    const float hi = terrain->mObjectMax;
+    if (hi > lo)
+        alpha = SseClamp((transform.mScale - lo) / (hi - lo), 0.0f, 1.0f);
+    else
+        alpha = 0.5f;
+    object->SetScale(alpha + 3.0f);
+    ((char*)object)[0x6e] = 0;
 }
 
 } // namespace s00f347e0
@@ -11728,13 +11808,6 @@ void SelectPlanetRecord()
     ::port_00b8f030::PropertyList* q = (::port_00b8f030::PropertyList*)g_16c8750;
     if (q) g_16c85a0.AssignCopy(*q);
 }
-
-// The two limits of a range, as held by the object at +0x004.
-struct TerrainRange_s00f31b90 {
-    char pad[0x58];
-    float mMin;                                                     // +0x058
-    float mMax;                                                     // +0x05c
-};
 
 // @ 0x00f31b70
 float TerraformState_s00f32240::blendedRange()
