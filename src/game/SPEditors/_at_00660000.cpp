@@ -40,6 +40,8 @@ struct ThCategory {                                  // SP::cSPUIFeedListCategor
 extern "C" bool  FeedListReserve(void* vec, unsigned key, int* countOut, void** arrayOut); // 0x006a0ae0
 #include <new>
 #include "SP/cPropertyList.h"
+#include "SP/cPollinator.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 typedef EA::AutoRefCount<SP::cSPUIFeedListCategory> CategoryRef;
 struct VecAutoRef {
     void* begin; void* end; void* cap;
@@ -709,18 +711,62 @@ struct LargeView_s0066f980 {
 };
 
 struct MissionMsg_s0066f5c0 { char pad[8]; int type; int code; };   // type +8, code +0xc
+extern "C" void* Pollinator_0067cb30();                                       // 0x0067cb30
+extern "C" char FUN_00809db0(void* window, void const* message) throw(...);   // 0x00809db0
+struct IResourceManager_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, void* ppResource, void* pUserData, void* pDatabase, void* pFactory, void* pRecord); // +0x0c
+};
+struct IMessageServer_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void SendMSG(uint32_t messageID, const void* pMessage, void* pHandler);   // +0x14
+};
+struct ICardWindow_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual uint32_t GetFlags();                      // +0x28
+    virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool value);       // +0x7c
+};
+struct IClipboard_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void Show(uint32_t value, int arg);       // +0x34
+};
+struct IStatusDisplay_0066f5c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual IClipboard_0066f5c0* GetPanel();          // +0x20
+};
+struct CardAsset_0066f5c0 {                           // one of the two assets the card shows
+    char                  mPad00[0x10];
+    unsigned __int64              mAssetID;                   // +0x10
+    EA::ResourceMan::Key  mKey;                       // +0x18
+    uint32_t              mPad24;
+};
 struct MissionCard_s0066f5c0 {
-    char pad[0x18];
-    int mSlotKey[10][2];                                            // +0x18, two 0x28-byte slots
+    char                  mPad00[8];
+    CardAsset_0066f5c0    mAssets[2];                 // +0x08
+    char                  mPad58[0x14];
+    int                   mnChoice;                   // +0x6c
+    int                   mPad70;
+    ICardWindow_0066f5c0* mpWindow;                   // +0x74
     bool FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg);
     void FUN_0066f8e0(char on, int unused, int keyLo, int keyHi);
 };
-struct MissionRegistry_s0066f5c0 {
-    char pad[0x58];
-    Dir_s0066f150* mpAssetDir;                                     // +0x58
-    void FUN_006108a0(int keyLo, int keyHi);                        // 0x006108a0
+#define SERVER_0066f5c0() ((IMessageServer_0066f5c0*)SP::MessageServer())
+struct PollinatorAccess_0066f5c0 : SP::cPollinator {
+    SP::Pollen::PollinatorAssetDirectory* GetAssets() { return (SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory; }
 };
-inline MissionRegistry_s0066f5c0* Registry0066f5c0() { return (MissionRegistry_s0066f5c0*)SP::Telemetry(); }
+#define POLLINATOR_0066f5c0() ((PollinatorAccess_0066f5c0*)Pollinator_0067cb30())
+
+static __forceinline bool IsBitSet_0066f5c0(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 
 struct DirT_s0066f9f0 {
     char FUN_0054e460(unsigned int lo, unsigned int hi, void* key);  // 0x0054e460
@@ -803,90 +849,69 @@ bool __fastcall FUN_0066f1e0(void* self) {
 // @ 0x0066f5c0
 bool MissionCard_s0066f5c0::FUN_0066f5c0(void* unused, MissionMsg_s0066f5c0* msg)
 {
-    (void)unused;
-    char* self = (char*)this;
-    if (msg->type != 0x287259f6) return false;
-    int code = msg->code;
-
-    if (code == 0x7c6d3c0) {
-        void* p = *(void**)(self + 0x74);
-        if (p) {
-            unsigned int v = ((FnIntV)VT(p)[0x28 / 4])(p);
-            if ((v >> 1) & 1) {
-                RecordEvent2(0xceaee5e8, GetRecorderState());
-                void* server = SP::MessageServer();
-                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x245c58b1, 0, 0);
-                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 0);
-            } else {
-                RecordEvent2(0xceaee5e8, GetRecorderState());
-                void* server = SP::MessageServer();
-                ((FnVoidIII)VT(server)[0x14 / 4])(server, 0x9bad1966, 0, 0);
-                ((FnVoidII)VT(*(void**)(self + 0x74))[0x7c / 4])(*(void**)(self + 0x74), 2, 1);
+    switch (msg->type) {
+    case 0x287259f6: {
+        const int control = msg->code;
+        switch (control) {
+        case 0xb014f74c:
+        case 0xe9079479: {
+            const unsigned __int64 assetID = mAssets[control == 0xb014f74c ? 0 : 1].mAssetID;
+            if (assetID != (unsigned __int64)-1) {
+                EA::ResourceMan::Key key;
+                if (POLLINATOR_0066f5c0()->GetAssets()->GetLocalKey(assetID, &key)
+                    && ((IResourceManager_0066f5c0*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0))
+                    SERVER_0066f5c0()->SendMSG(0x7a43c598, &key, 0);
             }
+            break;
         }
-        return true;
-    }
-
-    if (code == 0x7ce7450 || code == 0x7ce7460) {
-        int idx = (code != 0x7ce7460);
-        void* obj = SP::StatusDisplay();
-        void* obj2 = ((FnPtrV)VT(obj)[0x20 / 4])(obj);
-        ((FnVoidII)VT(obj2)[0x34 / 4])(obj2, *(int*)(self + 0x28 + idx * 0x28), 0);
-        UI::CalloutMessageBox(self + 8, g_15282b4);
-        *(int*)(self + 0x6c) = idx + 1;
-        return true;
-    }
-
-    if (code == 0x53d6fe3a) {
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x48, 0);
-        return true;
-    }
-    if (code == 0x53d6fe4a) {
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x6299932, self + 0x20, 0);
-        return true;
-    }
-
-    if (code == 0xe9079479 || code == 0xb014f74c) {
-        int idx = (code != 0xb014f74c);
-        int kLo = *(int*)(self + 0x18 + idx * 0x28);
-        int kHi = *(int*)(self + 0x1c + idx * 0x28);
-        if ((kLo & kHi) == -1) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (!Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) return false;
-        void* mgr = SP::ResourceManager();
-        if (!((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0)) return false;
-        void* server = SP::MessageServer();
-        ((FnMsgSend)VT(server)[0x14 / 4])(server, 0x7a43c598, key, 0);
-        return false;
-    }
-
-    if (code == 0xeebd36a1 || code == 0xe5a99ed4) {
-        int idx = (code != 0xe5a99ed4);
-        int kLo = *(int*)(self + 0x18 + idx * 0x28);
-        int kHi = *(int*)(self + 0x1c + idx * 0x28);
-        if ((kLo & kHi) == -1) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (Registry0066f5c0()->mpAssetDir->GetLocalKey(kLo, kHi, key)) {
-            bool skip = Registry0066f5c0()->mpAssetDir->FUN_0054e740(kLo, kHi) != 0;
-            if (!skip) {
-                void* mgr = SP::ResourceManager();
-                skip = ((FnChrKey)VT(mgr)[0xc / 4])(mgr, key, 0, 0, 0, 0, 0) != 0;
-                if (!skip)
-                    Registry0066f5c0()->mpAssetDir->FUN_0054ed50(kLo, kHi, 1);
+        case 0xe5a99ed4:
+        case 0xeebd36a1: {
+            const unsigned __int64 assetID = mAssets[control == 0xe5a99ed4 ? 0 : 1].mAssetID;
+            if (assetID != (unsigned __int64)-1) {
+                EA::ResourceMan::Key key;
+                if (POLLINATOR_0066f5c0()->GetAssets()->GetLocalKey(assetID, &key)) {
+                    if (POLLINATOR_0066f5c0()->GetAssets()->IsPending(assetID)
+                        || ((IResourceManager_0066f5c0*)SP::ResourceManager())->GetResource(key, 0, 0, 0, 0, 0)) {
+                        FUN_00809db0(0, g_15282cc);
+                        break;
+                    }
+                    POLLINATOR_0066f5c0()->GetAssets()->PurgeAssetById(assetID, true);
+                }
+                POLLINATOR_0066f5c0()->DownloadAsset(assetID);
             }
-            if (skip) {
-                UI::CalloutMessageBox(0, g_15282cc);
-                return false;
-            }
+            break;
         }
-        Registry0066f5c0()->FUN_006108a0(kLo, kHi);
-        return false;
+        case 0x7c6d3c0:
+            if (mpWindow) {
+                if (IsBitSet_0066f5c0(mpWindow->GetFlags(), 1)) {
+                    ::RecordEvent2(0xceaee5e8, GetRecorderState());
+                    SERVER_0066f5c0()->SendMSG(0x245c58b1, 0, 0);
+                    mpWindow->SetFlag(2, false);
+                } else {
+                    ::RecordEvent2(0xceaee5e8, GetRecorderState());
+                    SERVER_0066f5c0()->SendMSG(0x9bad1966, 0, 0);
+                    mpWindow->SetFlag(2, true);
+                }
+            }
+            return true;
+        case 0x7ce7450:
+        case 0x7ce7460: {
+            const int which = control == 0x7ce7460 ? 0 : 1;
+            ((IStatusDisplay_0066f5c0*)SP::StatusDisplay())->GetPanel()->Show(mAssets[which].mKey.mGroup, 0);
+            FUN_00809db0(this ? mAssets : 0, g_15282b4);
+            mnChoice = which != 0 ? 2 : 1;
+            return true;
+        }
+        case 0x53d6fe3a:
+            SERVER_0066f5c0()->SendMSG(0x6299932, &mAssets[1].mKey, 0);
+            return true;
+        case 0x53d6fe4a:
+            SERVER_0066f5c0()->SendMSG(0x6299932, &mAssets[0].mKey, 0);
+            return true;
+        }
+        break;
     }
-
+    }
     return false;
 }
 

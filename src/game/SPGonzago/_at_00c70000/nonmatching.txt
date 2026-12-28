@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast)
 00c7d240 870 UpdateTarget: control flow reconstructed around the model distance/visibility queries, but the call argument staging and the target-cache branch order differ, so the body is not instruction-identical; equiv UNSUPPORTED (0/400 valid) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-  Closer version, lifted by a tool (97% of its instructions): match/slices/s00c7d240/s00c7d240.cpp
-00c7dcb0 644 Update: per-entry update/expiry loop reconstructed against opaque target predicates; branch order and call staging differ throughout the body, so it is not instruction-identical; equiv WEAK (213 valid, 35.3% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-  Closer version, lifted by a tool (97% of its instructions): match/slices/s00c7dcb0/s00c7dcb0.cpp
 00c7d070  0  other: restored from match/slices/s00ec0a40/s00ec0a40.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00c7d080  0  other: restored from match/slices/s00ec0a40/s00ec0a40.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
