@@ -275,11 +275,19 @@ extern "C" void* GetTerraformTuning() throw(...);
 extern "C" void* AppModeSpace() throw(...);
 
 struct cSPPlayerInventory;
-struct Point2F { float x, y; Point2F() {} Point2F(const Point2F& p) : x(p.x), y(p.y) {} };
+struct Point2F {
+    float x, y;
+    Point2F() {}
+    Point2F(float ax, float ay) : x(ax), y(ay) {}
+    Point2F(const Point2F& p) : x(p.x), y(p.y) {}
+    Point2F& operator=(const Point2F& p) { x = p.x; y = p.y; return *this; }
+};
 struct SPUIStdDrawable {
     Point2F GetImageScale(unsigned int index);
     Point2F GetImageOffset(unsigned int index);
+    int GetImageColor(int index);
     EA::UTFWin::Image* GetImageIcon(unsigned int index);
+    int GetImageIconColor(int index);
     float* GetImageIconScale(float* out, unsigned int index);
     float* GetImageIconOffset(float* out, unsigned int index);
 };
@@ -4980,10 +4988,13 @@ template<class T> const T& maxref(const T& a, const T& b)
 {
     return a < b ? b : a;
 }
-struct Image { char pad[0x1c]; int width; int height; };                       // +0x1c / +0x20
-struct RenderContext {
-    uint Begin2D(int flags) { return (uint)((::RenderCtx*)this)->Begin2D((::IRenderMode*)flags); }                                                    // 0x0095bc10 (ret 4)
-    void End2D() { ((::RenderCtx*)this)->End2D(); }                                                               // 0x0095bb20
+struct PixelSize { int x, y; };
+struct Image { char pad[0x1c]; PixelSize mSize; };                             // +0x1c
+struct ButtonArea {                                                             // EA::RectT<float>
+    float l, t, r, b;
+    ButtonArea(float left, float top, float right, float bottom) : l(left), t(top), r(right), b(bottom) {}
+    ButtonArea(const ButtonArea& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    ButtonArea& operator=(const ButtonArea& o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
 };
 struct IObj_s0107_9260 {                                                                   // generic UI object
 virtual void s0();
@@ -5017,9 +5028,9 @@ virtual void s8();
 virtual void s9();
 virtual void s10();
 virtual void s11();
-    virtual uint Get30();                                                       // slot 12 (+0x30)
+    virtual uint GetShadeColor();                                                // slot 12 (+0x30)
     virtual void s13();
-    virtual const float* GetRect();                                             // slot 14 (+0x38)
+    virtual const ButtonArea& GetArea();                                        // slot 14 (+0x38)
 virtual void s15();
 virtual void s16();
 virtual void s17();
@@ -5046,8 +5057,8 @@ virtual void s37();
 virtual void s38();
 virtual void s39();
 virtual void s40();
-    virtual uint GetA4();                                                       // slot 41 (+0xa4)
-    virtual uint GetA8();                                                       // slot 42 (+0xa8)
+    virtual uint GetFillColor();                                                // slot 41 (+0xa4)
+    virtual VObj* GetFill();                                                    // slot 42 (+0xa8)
 virtual void s43();
 virtual void s44();
     virtual IObj_s0107_9260* QueryB4(uint id);                                             // slot 45 (+0xb4)
@@ -5057,29 +5068,27 @@ struct Msg {                                                                    
     int pad4;
     uint type;                                                                  // +8
     char pad[0xc];
-    RenderContext* ctx;                                                         // +0x18
+    ::RenderCtx* ctx;                                                           // +0x18
 };
-struct ImageSource {                                                            // secondary base at +0xc of Painter
+struct ImageSource {                                                            // secondary base at +0xc of ButtonDrawable
 virtual void s0();
 virtual void s1();
 virtual void s2();
 virtual void s3();
     virtual Image* GetImage(int which);                                         // slot 4 (+0x10)
 };
-struct DrawParams { uint a; uint b; uint c; uint d; };
-struct Painter {
+struct DrawParams {                                                             // what a drawable is told about its window
+    uint mFlags, mState, mFillColor, mShadeColor;
+    DrawParams(uint flags, uint state, uint fillColor, uint shadeColor) : mFlags(flags), mState(state), mFillColor(fillColor), mShadeColor(shadeColor) {}
+};
+struct ButtonDrawable {                                                         // SPUIStdDrawable's vtables
 virtual void s0();
 virtual void s1();
 virtual void s2();
 virtual void s3();
-    virtual void Prepare(RenderContext* ctx, const float* rect, const DrawParams* p);   // slot 4 (+0x10)
+    virtual void CreateRenderables(::RenderCtx* ctx, const ButtonArea& area, const DrawParams& params);   // slot 4 (+0x10)
     int pad4[2];
-    ImageSource src;                                                            // +0xc
-    uint   A830c80(int n);                                                      // 0x00830c80 ret 4
-    Image* A830cf0(int n) { return (Image*)((SPUIStdDrawable*)this)->GetImageIcon(n); }                                                      // 0x00830cf0 ret 4
-    float* A830d30(float* tmp, int n) { return ((SPUIStdDrawable*)this)->GetImageIconScale(tmp, n); }                                          // 0x00830d30 ret 8
-    float* A830d60(float* tmp, int n) { return ((SPUIStdDrawable*)this)->GetImageIconOffset(tmp, n); }                                          // 0x00830d60 ret 8
-    uint   A830d10(int n);                                                      // 0x00830d10 ret 4
+    ImageSource mImages;                                                        // +0xc
 };
 struct Item {
     float F1050a60() { return ::FUN_01050a60((::cSPToolManager_s0105_0070*)this); }                                                           // 0x01050a60
@@ -5112,7 +5121,6 @@ __forceinline Comm*    CommManager_s0107_9260() { return (Comm*)::SP::GetCommMan
 __forceinline NounMgr* NounManager_s0107_9260() { return (NounMgr*)::SP::NounManager(); }                       // 0x00b3d300
 __forceinline Marker* F010666a0() { return (Marker*)::FUN_010666a0(); }   // 0x010666a0 (cdecl, no args)
 __forceinline IObj_s0107_9260* F01077b40(IObj_s0107_9260* src) { return (IObj_s0107_9260*)::FUN_01077b40(src); }   // 0x01077b40 (cdecl)
-Painter* F0059ed00(uint v);                   // 0x0059ed00 (cdecl)
 __forceinline IObj_s0107_9260*    GetSystemAT_s0107_9260() { return (IObj_s0107_9260*)::GetSystemAT(); }                       // 0x00a206f0 (returns global)
 int  __cdecl FUN_01077fb0(int dst, int src, int last);   // uninitialised move fwd
 extern "C" void __cdecl FUN_010779a0(int a, int b, int c) throw(...);
@@ -5146,8 +5154,6 @@ struct ISpaceWin : public ISpaceWinBase, public EA::COM::IUnknown32 {
     char  pad10[0x14];
     int   mSel24;                               // +0x24
 };
-void F00805bb0(uint ctxToken, float a, float b, float c, float d, uint e, uint f,
-               float g, float h, Image* img, float i);                          // 0x00805bb0 (cdecl, 11 args)
 struct IRefObj_s0107_9260 {
     virtual void v00();
     virtual void v01();
@@ -15008,120 +15014,134 @@ void UISpace::F1079040(unsigned page)
     }
 }
 
+extern "C" float g_015b9560;                  // 0x015b9560 half of pi
+void DrawSquareWedge(Batch2D*, float, float, float, float, int, int, float, float, void*, float);   // 0x00805bb0
+extern "C" void* FUN_0059ed00(VObj* p) throw(...);   // 0x0059ed00, a window's fill as a standard drawable
+
+// An image's size in pixels, as floats.
+static __forceinline void GetPixelSize(const Image* image, Point2F& size)
+{
+    PixelSize pixels = image->mSize;
+    size.x = (float)pixels.x;
+    size.y = (float)pixels.y;
+}
+
 // @ 0x01079260
+// The buttons of the space tool panel: a click on a tab or a tool, and the drawing of a tool's button, whose image and
+// icon are wedges that show how far the tool has recharged.
 bool UISpace::HandleMessage(IWin* win, Msg* msg)
 {
     bool result = false;
-    if (msg->type == 0xd) {
-        if (mpCurrent != win) {
-            IObj_s0107_9260* a = win ? win->Query(0x8ed27e7a) : 0;
-            IObj_s0107_9260* o2 = win->QueryB4(0x600db9c);
-            IObj_s0107_9260* b = o2 ? o2->Query(0x707459dd) : 0;
-            Inventory* inv = SpaceGameGet_s0107_9260()->GetPlayerInventory();
-            if (a && inv && b) {
-                float f = inv->F00ff3fb0(b)->F1050a60() * 0.95f + 0.05f;
-                uint8_t flag = (uint8_t)(a->GetFlags() >> 2);
-                flag &= 1;
-                RenderContext* ctx = msg->ctx;
-                Painter* p = F0059ed00(win->GetA8());
-                const float* r = win->GetRect();
-                float rect[4];
-                rect[0] = 0.0f; rect[1] = 0.0f;
-                rect[2] = r[2] - r[0]; rect[3] = r[3] - r[1];
-                uint v30 = win->Get30();
-                DrawParams dp;
-                dp.a = 1; dp.b = 0; dp.c = win->GetA4(); dp.d = v30;
-                p->Prepare(ctx, rect, &dp);
-                float u0, u1;
-                if (flag) {
-                    u0 = 1.5707964f;
-                    u1 = 1.5707964f - g_UIGlowScale * f;
-                } else {
-                    u1 = 1.5707964f - g_UIGlowScale;
-                    u0 = 1.5707964f - g_UIGlowScale * f;
-                }
-                float hw = (rect[2] - rect[0]) * 0.5f;
-                float hh = (rect[3] - rect[1]) * 0.5f;
-                ImageSource* is = &p->src;
-                Image* img = is->GetImage(4);
-                if (img) {
-                    float w = (float)img->width;
-                    float h = (float)img->height;
-                    float t0[2], t1[2];
-                    const Point2F& q0 = ((SPUIStdDrawable*)p)->GetImageScale(4);
-                    float x0 = q0.x, y0 = q0.y;
-                    const Point2F& q1 = ((SPUIStdDrawable*)p)->GetImageOffset(4);
-                    float x1 = q1.x, y1 = q1.y;
-                    uint c = p->A830c80(4);
-                    uint tok = ctx->Begin2D(0);
-                    F00805bb0(tok, x1 + hw, y1 + hh, x0 * w, y0 * h, c, c, u1, u0, img, 0.05f);
-                    ctx->End2D();
-                }
-                img = p->A830cf0(0);
-                if (img) {
-                    float w = (float)img->width;
-                    float h = (float)img->height;
-                    float t0[2], t1[2];
-                    float* q0 = p->A830d30(t0, 4);
-                    float x0 = q0[0], y0 = q0[1];
-                    float* q1 = p->A830d60(t1, 4);
-                    float x1 = q1[0], y1 = q1[1];
-                    uint c = p->A830d10(4);
-                    uint tok = ctx->Begin2D(0);
-                    F00805bb0(tok, x1 + hw, y1 + hh, x0 * w, y0 * h, c, c, u1, u0, img, 0.05f);
-                    ctx->End2D();
-                }
-                result = true;
-            }
-        }
-    } else if (msg->type == 0x287259f6) {
-        uint id = msg->src->GetFlags();
+    switch (msg->type) {
+    case 0x287259f6: {
+        const uint id = msg->src->GetFlags();
         switch (id) {
         case 0x5f72d7c:
             F1078ec0();
             RecordEvent2(0xa25c8861, GetRecorderState());
-            return true;
+            result = true;
+            break;
         case 0x5f72d8a: {
             F1078fa0();
-            IObj_s0107_9260* at = GetSystemAT_s0107_9260();
-            RecordEvent2(0xa25c8861, at ? at->GetFlags() : 0);
-            return true;
+            IObj_s0107_9260* const system = (IObj_s0107_9260*)::GetSystemAT();
+            RecordEvent2(0xa25c8861, system ? system->GetFlags() : 0);
+            result = true;
+            break;
         }
         case 0x34ef68d:
         case 0x70648eae: {
-            IObj_s0107_9260* o = F01077b40(msg->src);
-            bool ok = F1077900(o);
-            IObj_s0107_9260* at = GetSystemAT_s0107_9260();
-            uint v = at ? at->GetFlags() : 0;
-            RecordEvent2(ok ? 0xa9c4342u : 0x42f52773u, v);
+            IObj_s0107_9260* const tool = (IObj_s0107_9260*)::FUN_01077b40(msg->src);
+            const u8 selected = ((SP::cSPUISpaceTrading*)this)->FUN_01077900(tool);
+            IObj_s0107_9260* const system = (IObj_s0107_9260*)::GetSystemAT();
+            RecordEvent2(selected ? 0xa9c4342 : 0x42f52773, system ? system->GetFlags() : 0);
             result = true;
-            if (ok && o && o->CheckFlag() && !CommManager_s0107_9260()->F0ae9390()) {
-                Inventory* inv = SpaceGameGet_s0107_9260()->GetPlayerInventory();
-                if (inv) {
-                    Item* it = inv->F00ff3fb0(o);
-                    if (it && !it->F104feb0()) {
-                        TSphere* ts = NounManager_s0107_9260()->GetCurrentTerrainSphere();
-                        if (ts && !ts->F00c772c0(0x65fef10)) {
-                            ts->F00c77bf0(0x65fef10);
-                            F010666a0()->F106dcd0(0x34235299);
+            if (selected && tool && tool->CheckFlag() && !(char)((::Ns00ae8390::Host*)::SP::GetCommManager())->FUN_00ae9390()) {
+                void* const inventory = ((::SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->GetPlayerInventory();
+                if (inventory) {
+                    void* const item = (void*)((unsigned int (__thiscall*)(void*, void*))&::FUN_00ff3fb0)(inventory, tool);
+                    if (item && !::FUN_0104feb0((::CToolObject*)item)) {
+                        void* const sphere = ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+                        if (sphere && !((::cHashTableD*)sphere)->Contains(0x65fef10)) {
+                            ((::SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x65fef10);
+                            ((cSPUISpace_s0106_da70*)::FUN_010666a0())->PushToolWindowId(0x34235299);
                         }
-                        if (it->F0ce6920() > 0.0f && ts && !ts->F00c772c0(0x6788f1c)) {
-                            ts->F00c77bf0(0x6788f1c);
-                            F010666a0()->F106dcd0(0xb396e5bb);
+                        if (((::Item_s00ce_6920*)item)->F0ce6920() > 0.0f && sphere && !((::cHashTableD*)sphere)->Contains(0x6788f1c)) {
+                            ((::SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x6788f1c);
+                            ((cSPUISpace_s0106_da70*)::FUN_010666a0())->PushToolWindowId(0xb396e5bb);
                         }
                     }
                 }
             }
-            return result;
+            break;
         }
         default:
-            if (id - 0x5f72da0u <= 9u) {
-                F1079040(id - 0x5f72da0u);
+            if (id >= 0x5f72da0 && id <= 0x5f72da9) {
+                result = true;
+                F1079040(id - 0x5f72da0);
                 RecordEvent2(0xa25c8861, GetRecorderState());
-                return true;
-            }
-            return false;
+            } else
+                result = false;
+            break;
         }
+        break;
+    }
+    case 0xd:
+        if (mpCurrent != win) {
+            IObj_s0107_9260* const button = win ? win->Query(0x8ed27e7a) : 0;
+            IObj_s0107_9260* const child = win->QueryB4(0x600db9c);
+            IObj_s0107_9260* const tool = child ? child->Query(0x707459dd) : 0;
+            void* const inventory = ((::SP::cSPSimulatorSpaceGame*)::SpaceGameGet())->GetPlayerInventory();
+            if (button && inventory && tool) {
+                const float charge = ::FUN_01050a60((::cSPToolManager_s0105_0070*)((unsigned int (__thiscall*)(void*, void*))&::FUN_00ff3fb0)(inventory, tool)) * 0.95f + 0.05f;
+                const bool selected = (button->GetFlags() >> 2) & 1;
+                ::RenderCtx* const context = msg->ctx;
+                VObj* fill = win->GetFill();
+                ButtonDrawable* const drawable = (ButtonDrawable*)FUN_0059ed00(fill);
+                ButtonArea area = win->GetArea();
+                area = ButtonArea(0.0f, 0.0f, area.r - area.l, area.b - area.t);
+                const DrawParams params(1, 0, win->GetFillColor(), win->GetShadeColor());
+                drawable->CreateRenderables(context, area, params);
+
+                float startAngle;
+                float endAngle;
+                if (selected) {
+                    startAngle = g_015b9560 - g_UIGlowScale * charge;
+                    endAngle = g_015b9560;
+                } else {
+                    startAngle = g_015b9560 - g_UIGlowScale;
+                    endAngle = g_015b9560 - g_UIGlowScale * charge;
+                }
+                const Point2F center((area.r - area.l) * 0.5f, (area.b - area.t) * 0.5f);
+
+                Point2F size, scale, offset;
+                Image* const image = drawable->mImages.GetImage(4);
+                if (image) {
+                    GetPixelSize(image, size);
+                    scale = ((SPUIStdDrawable*)drawable)->GetImageScale(4);
+                    offset = ((SPUIStdDrawable*)drawable)->GetImageOffset(4);
+                    const int color = ((SPUIStdDrawable*)drawable)->GetImageColor(4);
+                    Batch2D* const canvas = context->Begin2D(0);
+                    DrawSquareWedge(canvas, center.x + offset.x, center.y + offset.y, size.x * scale.x, size.y * scale.y,
+                                    color, color, startAngle, endAngle, image, 0.05f);
+                    context->End2D();
+                }
+
+                Image* const icon = (Image*)((SPUIStdDrawable*)drawable)->GetImageIcon(0);
+                if (icon) {
+                    GetPixelSize(icon, size);
+                    Point2F iconScale, iconOffset;
+                    scale = *(Point2F*)((SPUIStdDrawable*)drawable)->GetImageIconScale(&iconScale.x, 4);
+                    offset = *(Point2F*)((SPUIStdDrawable*)drawable)->GetImageIconOffset(&iconOffset.x, 4);
+                    const int color = ((SPUIStdDrawable*)drawable)->GetImageIconColor(4);
+                    Batch2D* const canvas = context->Begin2D(0);
+                    DrawSquareWedge(canvas, center.x + offset.x, center.y + offset.y, size.x * scale.x, size.y * scale.y,
+                                    color, color, startAngle, endAngle, icon, 0.05f);
+                    context->End2D();
+                }
+                result = true;
+            }
+        }
+        break;
     }
     return result;
 }
