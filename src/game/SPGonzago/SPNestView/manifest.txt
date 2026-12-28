@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/SPNestView.cpp  ?CreateAndStartScaledEffect@cEggView_s00e8_e0d0@@QAEXIIMH@Z  00e8e420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNestView.cpp  ?HandleSimulationUpdate@cNestView_s00e8_e0d0@@UAEXPAX0@Z  00e8e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNestView.cpp  ?CreateNestView@@YGPAUcNestView_s00e8_e0d0@@PAUcSimulatorObject@@@Z  00e8e160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNestView.cpp  ?HandleSimulationUpdate@cEggView_s00e8_e0d0@@UAEXPAX0@Z  00e8e5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
