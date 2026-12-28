@@ -1,1 +1,1 @@
-00918a40 530 complete; MSVC tail-duplicates every "return SetPosition(...)" epilogue in ours while the original cross-jumps them into one shared "test al,al / jne true" block and one shared fail block (probe-verified: no cl 15.00.30729.01 source shape reproduces the merge); the extra "if (ok) return true; return false;" exit is what normalizes the result the way the original does; size 652 vs 524; difftest WEAK (193/200 valid, 56.9% coverage, no mismatch)
+

@@ -3,4 +3,3 @@
 # table find/erase shapes, x87 selection under /fp:fast, and register colouring/block ordering of
 # the "single-object compile cannot match" class described in docs/matching.md. Recorded as
 # complete rather than chased; per-VA reasons below.
-00a28120  750  complete; StartSoundFromCommand - register allocation and the inlined EASTL hashtable find/erase differ; the boolean-capture slot reuse in the original relies on register coloring into a dead argument slot and is reproduced semantically only. difftest UNSUPPORTED (0/400 valid inputs; opaque global/pointer state)

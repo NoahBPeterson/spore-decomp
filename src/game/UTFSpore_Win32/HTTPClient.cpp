@@ -797,7 +797,6 @@ public:
     void Pump(StreamSocketProxy* stream);
     bool ReadRawBody(RetailWorkerThreadInfo* wti, char* pBuf);
     int ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, int nMax, char trim);
-    bool DoJobUpdate(int job, unsigned doneLo, unsigned doneHi, unsigned totalLo, int totalHi, unsigned* progress);
     __int64 ReadResponseData(RetailWorkerThreadInfo* wti, unsigned totalLo, unsigned totalHi, char notify);
     __int64 ReadChunkedResponseData(RetailWorkerThreadInfo* wti);
     bool ReadResponseBody(RetailWorkerThreadInfo* wti);
@@ -1084,40 +1083,37 @@ int HTTPClientImpl::ReadResponseLine(RetailWorkerThreadInfo* wti, char* pBuf, in
     return -1;
 }
 
+static const __int64 kUnknownLength = 0x7fffffffffffffffi64;
+
+// Tells the owner how far a transfer is, once per 10 percent. Small bodies are not reported; a body of unknown length counts as half done.
 // @ 0x00942530
-bool HTTPClientImpl::DoJobUpdate(int job, unsigned doneLo, unsigned doneHi, unsigned totalLo, int totalHi, unsigned* progress)
+bool EA::Internet::HTTPClient::DoJobUpdate(Job& job, __int64 bytesTransferred, __int64 bytesTotal, __int64& lastPercentage)
 {
-    NotifyCallback notify = reinterpret_cast<NotifyCallback>(mpNotificationTarget);
-    if (notify == 0)
-        return false;
-    if (totalHi < 0)
-        return false;
-    if (totalHi < 1 && totalLo < 0x801)
-        return false;
+    typedef void (__cdecl *JobUpdateCallback)(void* context, HTTPClient* client, unsigned message, Job* job, JobUpdate* update);
 
-    unsigned __int64 newVal;
-    if (totalLo == 0xffffffffu && totalHi == 0x7fffffff) {
-        newVal = 0;
-    } else if (totalLo == 0 && totalHi == 0) {
-        newVal = 0x32;
-    } else {
-        unsigned __int64 done = static_cast<unsigned __int64>(doneLo) | (static_cast<unsigned __int64>(doneHi) << 32);
-        unsigned __int64 total = static_cast<unsigned __int64>(totalLo) | (static_cast<unsigned __int64>(static_cast<unsigned>(totalHi)) << 32);
-        unsigned __int64 q = (done * 100) / total;
-        newVal = q;
-        if ((q >> 32) != 0 || static_cast<unsigned>(q) > 100)
-            newVal = 100;
+    const JobUpdateCallback notify = reinterpret_cast<JobUpdateCallback>(mpNotificationTarget);
+    if (notify && bytesTotal > 0x800) {
+        JobUpdate update;
+        update.mBytesTransferred = bytesTransferred;
+        if (bytesTotal == kUnknownLength)
+            update.mBytesTotal = 0;
+        else
+            update.mBytesTotal = bytesTotal;
+
+        if (update.mBytesTotal != 0)
+            update.mPercentage = update.mBytesTransferred * 100 / update.mBytesTotal;
+        else
+            update.mPercentage = 50;
+        if (update.mPercentage > 100)
+            update.mPercentage = 100;
+
+        if (update.mPercentage - lastPercentage >= 10) {
+            notify(mpNotificationTargetContext, this, 0x700af300, &job, &update);
+            lastPercentage = update.mPercentage;
+            return true;
+        }
     }
-    unsigned __int64 prev = static_cast<unsigned __int64>(progress[0]) | (static_cast<unsigned __int64>(progress[1]) << 32);
-    unsigned __int64 sub = newVal - prev;
-    if (static_cast<unsigned>(sub >> 32) == 0 && static_cast<unsigned>(sub) < 10)
-        return false;
-
-    (void)job;
-    notify(mpNotificationTargetContext, this, 0x700af300, &doneHi, progress);
-    progress[0] = static_cast<unsigned>(newVal);
-    progress[1] = static_cast<unsigned>(newVal >> 32);
-    return true;
+    return false;
 }
 
 struct Cookie40 {
@@ -1191,7 +1187,7 @@ __int64 HTTPClientImpl::ReadResponseData(RetailWorkerThreadInfo* wti, unsigned t
 {
     int received = 0;
     __int64 downloaded = 0;
-    unsigned __int64 progress = 0;
+    __int64 progress = 0;
     ContentLength_s0094_2b40 total;
     total.part.low = totalLo;
     total.part.high = totalHi;
@@ -1229,9 +1225,7 @@ __int64 HTTPClientImpl::ReadResponseData(RetailWorkerThreadInfo* wti, unsigned t
                         downloaded += received;
                         remaining -= received;
                         if (notify)
-                            DoJobUpdate(reinterpret_cast<int>(wti->mpCurrentJob), static_cast<unsigned>(downloaded),
-                                        static_cast<unsigned>(static_cast<unsigned __int64>(downloaded) >> 32),
-                                        totalLo, totalHi, reinterpret_cast<unsigned*>(&progress));
+                            DoJobUpdate(*reinterpret_cast<EA::Internet::HTTPClient::Job*>(wti->mpCurrentJob), downloaded, total.value, progress);
                     } else {
                         wti->mpCurrentJob->mResult = 0xb;
                         downloaded = -1;

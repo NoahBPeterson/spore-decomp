@@ -119,3 +119,4 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?EntryConstructN@@YAXPAUGaitKeyEntry@@IPBU1@H@Z  009e4170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?GaitRecordLookupOrBuild@?A0xc98f3717@@YIPAXPAUGaitOwner_s9e5070@1@HPBDPAUGaitSource_s9e5070@1@H@Z  009e5b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??0GaitEntryVec@@QAE@IABUGaitKeyEntry@@@Z  009e4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?CreateDefaultGait@@YGPAUGaitStaticTable@@PAVdynamics_phasegroup@nSPCreatureAnim@@H@Z  009e56d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

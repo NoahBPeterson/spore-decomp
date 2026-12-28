@@ -250,8 +250,11 @@ inline void iter_swap(T* a, T* b)
     *b = temp;
 }
 
+// The classes of the iterator tags only matter for their size: the tag is an empty argument.
+struct reverse_tag_base {};
+struct reverse_tag : reverse_tag_base {};
 template <typename T>
-void reverse_impl(T* first, T* last)
+void reverse_impl(T* first, T* last, reverse_tag)
 {
     for (; first < --last; ++first)
         eastl::iter_swap(first, last);
@@ -898,7 +901,7 @@ void ReadItemList(ISerializer_s0059_3840* s, eastl::list_s0059_3840<ItemId>& ite
 }
 
 // @ 0x00595000 ??$reverse_impl@
-template void eastl::reverse_impl<ItemId>(ItemId*, ItemId*);
+template void eastl::reverse_impl<ItemId>(ItemId*, ItemId*, eastl::reverse_tag);
 
 // @ 0x005950c0
 bool cCollectableItems::IsItemVisible(uint64_t id)
@@ -1854,9 +1857,7 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597230
 // @ 0x00597290
 // @ 0x005973a0
-// @ 0x00597410
 // @ 0x00597650
-// @ 0x005976d0
 // @ 0x00597910
 // 0x00597a20
 // @ 0x00597b80

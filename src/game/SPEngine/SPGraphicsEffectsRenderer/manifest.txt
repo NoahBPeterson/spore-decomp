@@ -159,4 +159,5 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddParticleSet@Effects0FB0@@QAE_NHPBUSetDesc@@PAH@Z  006f0fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Render@Effects0B90@@QAEXIPAPAURegion@@H@Z  006f0b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetTextureParticleActive@cEffectsRenderer@@QAEXH_N@Z  006ed2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cEffectsModel@@QAE@HPAH0ABUModelBoundingBox@@@Z  006ed8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Transform@cBoundingBox@Swarm@EA@@QAEXABUcTransform@23@@Z  006e95a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

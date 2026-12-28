@@ -745,24 +745,48 @@ struct ExportedObject {
     int   mType;   // +0x00
     void* mpData;  // +0x04
 };
-class cEffectsModel {
+// eastl::fixed_vector as the effects models use it: the elements start in the object's own buffer.
+template <class T, unsigned N>
+struct FixedModelVector : evec<T> {
+    T*       mpPoolBegin;                            // +0x10
+    unsigned mUnused14;                              // +0x14, never written
+    char     mBuffer[N * sizeof(T)];                 // +0x18
+    FixedModelVector()
+    {
+        mpBegin = mpEnd = mpPoolBegin = (T*)mBuffer;
+        mpCapacity = mpBegin + N;
+    }
+    ~FixedModelVector()
+    {
+        for (T* p = mpBegin; p < mpEnd; ++p)
+            p->~T();
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+static inline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+// An empty box is inside out: the lower corner at +FLT_MAX, the upper one at -FLT_MAX.
+struct ModelBoundingBox {
+    cSPVector3 mMin;                                 // +0x00
+    cSPVector3 mMax;                                 // +0x0c
+    ModelBoundingBox() { MakeEmpty(); }
+    void MakeEmpty()
+    {
+        const float fMax = g1533c74;
+        mMin = cSPVector3(fMax, fMax, fMax);
+        mMax = Negated(cSPVector3(fMax, fMax, fMax));
+    }
+};
+class cEffectsModel : public EA::RefCountTemplate<int> {
 public:
-    void* mpVtable;                                  // +0x00
-    int   mField4;                                   // +0x04
-    evec<DispatchData> mDispatchData;                // +0x08
-    void* mDispatchInlinePtr;                        // +0x18
-    char  mReservedD0[4];                            // +0x1c
-    char  mDispatchBuf[0x30];                        // +0x20 .. +0x50
-    Vector3 mBoxMin;                                 // +0x50
-    Vector3 mBoxMax;                                 // +0x5c
+    FixedModelVector<DispatchData, 4> mDispatchData; // +0x08
+    ModelBoundingBox mBounds;                        // +0x50
     float   mBoundingRadius;                         // +0x68
     AutoRefCount<IRefCounted> mAsyncRequest;         // +0x6c
-    evec<AutoRefCount<IRefCounted> > mResourceRefs;  // +0x70
-    void* mResInlinePtr;                             // +0x80
-    char  mReservedR0[4];                            // +0x84
-    char  mResBuf[0x10];                             // +0x88 .. +0x98
+    FixedModelVector<AutoRefCount<IRefCounted>, 4> mResourceRefs;  // +0x70
 
-    cEffectsModel(unsigned a, unsigned b, unsigned c, const float* box);  // 6ed8d0
+    cEffectsModel(int count, int* meshes, int* materials, const ModelBoundingBox& box);   // 0x006ed8d0
+    virtual ~cEffectsModel();                                             // 0x006ec000
     void AddResourceRef(IRefCounted* p);                                  // 6edaa0
     void Reset();                                                         // 6edb10
     void UpdateFromResource(int* res);                                    // 6edbc0
@@ -816,8 +840,8 @@ struct cEffectsKeyedList {
 };
 void cEffectsModel::ComputeRadius()
 {
-    float bx = mBoxMax.x, by = mBoxMax.y, bz = mBoxMax.z;
-    float nx = -mBoxMin.x, ny = -mBoxMin.y, nz = -mBoxMin.z;
+    float bx = mBounds.mMax.x, by = mBounds.mMax.y, bz = mBounds.mMax.z;
+    float nx = -mBounds.mMin.x, ny = -mBounds.mMin.y, nz = -mBounds.mMin.z;
     float xf = (bx <= nx) ? nx : bx;
     float yf = (by <= ny) ? ny : by;
     float zf = (bz <= nz) ? nz : bz;
@@ -6903,29 +6927,23 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
 }
 }  // namespace port_006ed6f0
 
-// @ 0x006ed8d0
-cEffectsModel::cEffectsModel(unsigned a, unsigned b, unsigned c, const float* box)
+static __forceinline float LargestComponent(const cSPVector3& v) { return MaxComponent(MaxComponent(v.x, v.y), v.z); }
+// How far the box reaches from the origin along any axis.
+static __forceinline float LargestExtent(const ModelBoundingBox& box)
 {
-    mField4 = 0;
-    mpVtable = (void*)0x140afd4;
-    DispatchData* dinl = (DispatchData*)((char*)this + 0x20);
-    mDispatchInlinePtr = dinl;
-    mDispatchData.mpEnd = dinl;
-    mDispatchData.mpBegin = dinl;
-    mDispatchData.mpCapacity = dinl + 4;
-    const float f = 3.402823466e38f;
-    mBoxMin = Vector3(f, f, f);
-    mBoxMax = Vector3(-f, -f, -f);
-    mAsyncRequest.mpObject = 0;
-    AutoRefCount<IRefCounted>* rinl = (AutoRefCount<IRefCounted>*)((char*)this + 0x88);
-    mResInlinePtr = rinl;
-    mResourceRefs.mpEnd = rinl;
-    mResourceRefs.mpBegin = rinl;
-    mResourceRefs.mpCapacity = rinl + 4;
-    ((S8*)this)->me90(a, (int*)b, (int*)c);
-    mBoxMin = Vector3(box[0], box[1], box[2]);
-    mBoxMax = Vector3(box[3], box[4], box[5]);
-    ComputeRadius();
+    const cSPVector3 upper(box.mMax);
+    const cSPVector3 negatedMin(Negated(box.mMin));
+    const cSPVector3 lower(negatedMin);
+    return LargestComponent(cSPVector3(MaxComponent(lower.x, upper.x), MaxComponent(lower.y, upper.y), MaxComponent(lower.z, upper.z)));
+}
+
+// @ 0x006ed8d0
+cEffectsModel::cEffectsModel(int count, int* meshes, int* materials, const ModelBoundingBox& box)
+{
+    ((S8*)this)->me90(count, meshes, materials);
+    mBounds.mMax = box.mMax;
+    mBounds.mMin = box.mMin;
+    mBoundingRadius = LargestExtent(mBounds);
 }
 
 // @ 0x006edaa0
@@ -7015,15 +7033,15 @@ __declspec(noinline) void cEffectsModel::UpdateFromResource(int* res)
                 ((S8*)this)->me30(aa[j], bb[j], cc[j]);
         }
         int* src = (int*)((char*)mat + 0x11c);
-        mBoxMin = Vector3(((float*)src)[0], ((float*)src)[1], ((float*)src)[2]);
-        mBoxMax = Vector3(((float*)src)[3], ((float*)src)[4], ((float*)src)[5]);
+        mBounds.mMin = cSPVector3(((float*)src)[0], ((float*)src)[1], ((float*)src)[2]);
+        mBounds.mMax = cSPVector3(((float*)src)[3], ((float*)src)[4], ((float*)src)[5]);
     } else {
         // arena exported-object path (tag 0x2f4e681b)
         Arena* arena = (Arena*)obj[0x18 / 4];
         int n = arena->GetNumExportedObjects();
         const float f = 3.402823466e38f;
-        mBoxMin = Vector3(f, f, f);
-        mBoxMax = Vector3(-f, -f, -f);
+        mBounds.mMin = cSPVector3(f, f, f);
+        mBounds.mMax = cSPVector3(-f, -f, -f);
         AddResourceRef((IRefCounted*)obj);
         for (int i = 0; i < n; ++i) {
             ExportedObject out;
@@ -7041,18 +7059,18 @@ __declspec(noinline) void cEffectsModel::UpdateFromResource(int* res)
                 mDispatchData.push_back(dd);
             } else if (out.mType == 0x80005) {
                 float* d = (float*)out.mpData;
-                if (mBoxMin.x > d[0]) mBoxMin.x = d[0];
-                if (d[4] > mBoxMax.x) mBoxMax.x = d[4];
-                if (mBoxMin.y > d[1]) mBoxMin.y = d[1];
-                if (d[5] > mBoxMax.y) mBoxMax.y = d[5];
-                if (mBoxMin.z > d[2]) mBoxMin.z = d[2];
-                if (d[6] > mBoxMax.z) mBoxMax.z = d[6];
+                if (mBounds.mMin.x > d[0]) mBounds.mMin.x = d[0];
+                if (d[4] > mBounds.mMax.x) mBounds.mMax.x = d[4];
+                if (mBounds.mMin.y > d[1]) mBounds.mMin.y = d[1];
+                if (d[5] > mBounds.mMax.y) mBounds.mMax.y = d[5];
+                if (mBounds.mMin.z > d[2]) mBounds.mMin.z = d[2];
+                if (d[6] > mBounds.mMax.z) mBounds.mMax.z = d[6];
             }
         }
-        if (mBoxMin.x == f) {
+        if (mBounds.mMin.x == f) {
             float one = g_one;
-            mBoxMin = Vector3(g_arenaBound[0] - one, g_arenaBound[1] - one, g_arenaBound[2] - one);
-            mBoxMax = Vector3(g_arenaBound[0] + one, g_arenaBound[1] + one, g_arenaBound[2] + one);
+            mBounds.mMin = cSPVector3(g_arenaBound[0] - one, g_arenaBound[1] - one, g_arenaBound[2] - one);
+            mBounds.mMax = cSPVector3(g_arenaBound[0] + one, g_arenaBound[1] + one, g_arenaBound[2] + one);
         }
     }
     ComputeRadius();
@@ -7361,7 +7379,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, void** v
             continue;
 
         // the model's bounds carried into world space by the entry's transform
-        ModelBounds bounds = *(const ModelBounds*)&((cEffectsModel*)entry.mModel)->mBoxMin;
+        ModelBounds bounds = *(const ModelBounds*)&((cEffectsModel*)entry.mModel)->mBounds;
         ((EA::Swarm::cBoundingBox*)&bounds)->Transform(*(const EA::Swarm::cTransform*)&entry.mTransform);
         if (((FrustumCull_006eae40*)mFrustumCuller)->FrustumTestAABB(bounds.GetMin(), bounds.GetMax(), 0x200) & cFrustumCull::kOutsideFrustum)
             continue;

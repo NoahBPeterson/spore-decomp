@@ -9283,100 +9283,97 @@ bool EvOwner::Register(uint32_t a1, uint32_t a2, void* a3, double a4)
     return true;
 }
 
+struct SoundIdNode;
+struct SoundIdIterator {
+    SoundIdNode*  mpNode;
+    SoundIdNode** mpBucket;
+    SoundIdIterator() {}
+    explicit SoundIdIterator(SoundIdNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    bool operator!=(const SoundIdIterator& x) const { return mpNode != x.mpNode; }
+};
+struct SoundIdSet {                                            // eastl::hash_set<uint32_t>
+    void* mpPad;
+    SoundIdNode** mpBucketArray;
+    unsigned mnBucketCount;
+    SoundIdIterator FUN_00a23ef0(const uint32_t& key);         // 0x00a23ef0, find
+    SoundIdIterator end() { return SoundIdIterator(mpBucketArray + mnBucketCount); }
+};
+struct SoundIdInserted { void* mpNode; void** mpBucket; bool mbInserted; };
+struct SoundIdTag {};
+template <class T> struct CommandRef {                         // EA::AutoRefCount, filled in by the callee
+    T* mpObject;
+    CommandRef() : mpObject(0) {}
+    ~CommandRef() { if (mpObject) mpObject->Release(); }
+    CommandRef& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    T** AsOutParam()
+    {
+        if (mpObject) {
+            T* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+// Remembers a sound that could not be started.
+__forceinline void InsertSoundId(U32Table& table, const unsigned& key)
+{
+    SoundIdInserted result;
+    (((AudioSystem_s00a2_5c40*)&table)->*(void* (AudioSystem_s00a2_5c40::*)(void*, const uint*, SoundIdTag))&AudioSystem_s00a2_5c40::Insert_26be0)(&result, &key, SoundIdTag());
+}
+
 // @ 0x00a28120
 bool Sys_s00a2_8120::StartSoundFromCommand(Command& cmd, unsigned id)
 {
-    Snd_s00a2_8120* snd = 0;
-    Snd_s00a2_8120* found = 0;
-    {
-        Snd_s00a2_8120* cur = FindSound(id);
-        found = cur;
-        Snd_s00a2_8120* hold = FindSound(id);
-        while (found) {
-            found = hold;
-            Snd_s00a2_8120* nxt = found;
-            if (nxt)
-                nxt->AddRef();
-            if (cur)
-                cur->Release();
-            found = nxt;
-            break;
-        }
-    }
-    if (snd != found)
-        snd = found;
-    if (!snd) {
+    EA::Audio::Command_s00a0_f350& command = *(EA::Audio::Command_s00a0_f350*)&cmd;
+    CommandRef<Snd_s00a2_8120> sound;
+    sound = FindSound(id);
+    if (!sound) {
         unsigned key = 0;
-        cmd.GetUint32(0x3475381, &key);
+        command.GetUint32(0x3475381, &key);
         if (key == 0) {
-            char* name = cmd.GetString8(0x347537e);
-            if (!name)
-                return false;
-            key = SymbolToId(name);
-        }
-        void* last = 0;
-        HIter_s00a2_8120 it2;
-        {
-            void** buckets = mSoundMap.mpBuckets;
-            unsigned n = mSoundMap.mnBuckets;
-            last = buckets[n];
-            T4Find(&mSoundMap, &it2, &key);
-            if (it2.node != last)
+            const char* const name = command.GetString8(0x347537e);
+            if (name)
+                key = SymbolToId(name);
+            else
                 return false;
         }
-        int flag = 0;
-        {
-            unsigned a = 0, b = 0;
-            if (cmd.GetBool(0x3475391, (bool*)&a)) {
-                if (cmd.GetBool(0x3475395, (bool*)&b)) {
-                    flag = 1;
-                    if (!cmd.GetBool(0x3475398, (bool*)&a))
-                        flag = 0;
-                } else {
-                    flag = 0;
-                }
-            } else {
-                flag = 0;
-            }
-        }
-        void* data = 0;
-        cmd.GetVoidPtr(0x347539c, &data);
-        if (snd)
-            snd->Release();
-        snd = 0;
-        Vector3 pos;
-        if (!StartSound(key, id, data, flag ? &pos : 0, &snd)) {
-            ((AudioSystem_s00a2_5c40*)&mSoundMap)->Insert_26be0(&it2, &key, 0);
+        SoundIdSet& missing = *(SoundIdSet*)&mSoundMap;
+        if (missing.FUN_00a23ef0(key) != missing.end())
+            return false;
+        float position[3];
+        const bool placed = command.GetFloat(0x3475391, &position[0]) && command.GetFloat(0x3475395, &position[1]) && command.GetFloat(0x3475398, &position[2]);
+        CommandRef<SndA> data;
+        command.GetVoidPtr(0x347539c, (void**)data.AsOutParam());
+        if (!StartSound(key, id, data, placed ? (Vector3*)position : 0, sound.AsOutParam())) {
+            InsertSoundId(mSoundMap, key);
             StopSound2(id, 1);
-            if (data)
-                ((SndA*)data)->Release();
-            if (snd)
-                snd->Release();
             return false;
         }
-        if (data)
-            ((SndA*)data)->Release();
     }
-    {
-        unsigned int value = 0;
-        unsigned type = 0;
-        unsigned int extra = 0;
-        unsigned id2 = 0;
-        const void* node = cmd.EnumParameter(value, &id2, &type, &extra);
-        while (node) {
-            if (type == 0) {
-                ((SndB*)((char*)snd + 4))->PropF(0, *(float*)&node, 1);
-            } else if (type == 5) {
-                snd->Prop3(5, (unsigned)node, id2);
-            }
-            node = cmd.EnumParameter(value, &id2, &type, &extra);
+    unsigned index = 0, parameter, type, size;
+    for (const void* value = cmd.EnumParameter(index, &parameter, &type, &size); value; value = cmd.EnumParameter(index, &parameter, &type, &size)) {
+        switch (type) {
+        case 0: sound->PropF(parameter, *(const float*)value, 1); break;
+        case 5: sound->Prop3(parameter, (unsigned)value, size); break;
         }
     }
     float gain = 0.0f;
-    cmd.GetBool(0x12c65397, (bool*)&gain);
-    snd->SetGain((double)gain);
-    if (snd)
-        snd->Release();
+    command.GetFloat(0x12c65397, &gain);
+    sound->SetGain(gain);
     return true;
 }
 
