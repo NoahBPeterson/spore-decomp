@@ -6493,65 +6493,78 @@ uchar __cdecl FUN_00b4bd40(char* first, char* second)
     return 1;
 }
 
+struct ShapeType_b4be50 { int mPad[3]; int mType; };
+static __forceinline void SwapShapes_b4be50(char*& a, char*& b) { char* t = a; a = b; b = t; }
+static __forceinline float Length_b4be50(const Vec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+struct ContactResult_b4be50 : Contact {
+    ContactResult_b4be50()
+    {
+        // cleared before it is set: this fixes the order in which its length is summed later
+        m_separation.y = m_separation.z = m_separation.x = 0.0f;
+        m_count = 0;
+        m_separation.x = DAT_0167eb8c;
+        m_separation.y = g_167eb90;
+        m_separation.z = g_167eb94;
+    }
+};
+
 // @ 0x00b4be50
 void __cdecl FUN_00b4be50(char* a, char* b, float f)
 {
-    char* s = b;
-    char* t = a;
-    if (!FUN_00b4bd40(t, s)) return;
+    if (!FUN_00b4bd40(a, b))
+        return;
 
-    if ((uint)t < (uint)s) { char* x = t; t = s; s = x; }
-    if (*(int*)(t + 0xc) < *(int*)(s + 0xc)) { char* x = t; t = s; s = x; }
+    // The pair is always handled in the same order: by address, then by type.
+    if (b < a)
+        SwapShapes_b4be50(a, b);
+    if (((ShapeType_b4be50*)b)->mType < ((ShapeType_b4be50*)a)->mType)
+        SwapShapes_b4be50(a, b);
 
-    float nrm[3];
-    nrm[0] = DAT_0167eb8c;
-    nrm[1] = g_167eb90;
-    nrm[2] = g_167eb94;
-    int count = 0;
-    float contacts[32][3];
+    ContactResult_b4be50 contact;
 
-    switch (*(int*)(t + 0xc)) {
+    switch (((ShapeType_b4be50*)a)->mType) {
     case 0:
-        switch (*(int*)(s + 0xc)) {
-        case 0:  FUN_00b3e3e0(t, s, nrm, f); break;
-        case 1:  FUN_00b43790(t, s, nrm, f); break;
-        case 2:  FUN_00b4b320(t, s, nrm, f); break;
-        case 3:  FUN_00b40a20(t, s, nrm, f); break;
+        switch (((ShapeType_b4be50*)b)->mType) {
+        case 0: FUN_00b3e3e0(a, b, &contact, f); break;
+        case 1: FUN_00b43790(a, b, &contact, f); break;
+        case 2: FUN_00b4b320(a, b, &contact, f); break;
+        case 3: FUN_00b40a20(a, b, &contact, f); break;
         default: return;
         }
         break;
     case 1:
-        switch (*(int*)(s + 0xc)) {
-        case 1:  FUN_00b43990(t, s, (Contact*)nrm, f); break;
-        case 2:  FUN_00b43bc0(t, s, nrm, f); break;
-        case 3:  FUN_00b43d50(t, s, nrm, f); break;
+        switch (((ShapeType_b4be50*)b)->mType) {
+        case 1: FUN_00b43990(a, b, &contact, f); break;
+        case 2: FUN_00b43bc0(a, b, &contact, f); break;
+        case 3: FUN_00b43d50(a, b, &contact, f); break;
         default: return;
         }
         break;
     case 2:
-        switch (*(int*)(s + 0xc)) {
+        switch (((ShapeType_b4be50*)b)->mType) {
         case 2:
-            if (!((B4B060*)0x015696f0)->run(t, s, (float*)(t + 0x1c), (float*)(s + 0x1c), f, f, nrm)) return;
+            if (!g_15696f0.run(a, b, (float*)(a + 0x1c), (float*)(b + 0x1c), f, f, &contact))
+                return;
             break;
-        case 3: {
-            char* x = t; t = s; s = x;
-            FUN_00b4b320(t, s, nrm, f);
+        case 3:
+            SwapShapes_b4be50(a, b);
+            FUN_00b4b320(a, b, &contact, f);
             break;
-        }
         default: return;
         }
         break;
     case 3:
-        FUN_00b3e3e0(t, s, nrm, f);
+        FUN_00b3e3e0(a, b, &contact, f);
         break;
     default:
         return;
     }
 
+    const int count = contact.m_count;
     if (count > 0) {
-        float r = (float)sqrt(nrm[2] * nrm[2] + nrm[1] * nrm[1] + nrm[0] * nrm[0]);
+        const float depth = Length_b4be50(contact.m_separation);
         for (int i = 0; i < count; ++i)
-            FUN_00b4bc20(t, s, contacts[i], (float*)&nrm[2], r, f);
+            FUN_00b4bc20(a, b, &contact.m_pointA[i].x, &contact.m_normal.x, depth, f);
     }
 }
 

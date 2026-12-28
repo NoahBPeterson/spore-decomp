@@ -1,1 +1,0 @@
-00b9a750  307  COMPLETE species-archetype lookup (/O2 /MD /Gy /TP /arch:SSE). 284 vs 376 bytes; keeps the species-manager queries, global 0x168890c map probe, fallback vector query and ObjectTemplateDB notify. Equiv UNSUPPORTED: 0/400 valid, fake key/archetype pointers fault.

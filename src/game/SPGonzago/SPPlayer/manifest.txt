@@ -135,3 +135,4 @@
 ../src/game/SPGonzago/SPPlayer.cpp  ?Run_00ba2d80@W@@SA_NHH@Z  00ba2d80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?Write_00c77890@@YAXPAVISerializerStream_s00c7_7380@@PAV?$cVector_s00c7_7380@UcEntry8@@@@@Z  00c77890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlayer.cpp  ?FUN_00c79b60@cPlayer@@QAEXXZ  00c79b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlayer.cpp  ?ProcessCommand@cPlayerCommand@SP@@QAE_NIPAH@Z  00c77d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

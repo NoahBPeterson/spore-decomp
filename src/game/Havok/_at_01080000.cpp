@@ -7460,12 +7460,14 @@ hkSweptTransform_s0108_78b0& hkSweptTransform_s0108_78b0::operator=(const hkSwep
     return *this;
 }
 
+static inline void ClearVelocity(hkVector4_s0108_78b0& v) { v.x = v.y = v.z = v.w = 0.0f; }
+
 // @ 0x01088500
 hkRigidMotion_s0108_78b0::hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& position, const hkQuaternionOps& rotation)
 {
     m_solverData = 0;
-    m_linearVelocity.x = 0.0f; m_linearVelocity.y = 0.0f; m_linearVelocity.z = 0.0f; m_linearVelocity.w = 0.0f;
-    m_angularVelocity.x = 0.0f; m_angularVelocity.y = 0.0f; m_angularVelocity.z = 0.0f; m_angularVelocity.w = 0.0f;
+    ClearVelocity(m_linearVelocity);
+    ClearVelocity(m_angularVelocity);
     m_motionState.initMotionState_0120ac30(position, rotation);
     m_linearDamping = 0.0f;
     m_angularDamping = 0.0f;

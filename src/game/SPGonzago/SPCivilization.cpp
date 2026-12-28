@@ -54,7 +54,7 @@ struct SpaceTool {  // defined in SPGonzago/_at_00aeb3e0.cpp
     void FUN_00aeb760(int, int, int, int, int, int);  // 0x00aeb760
 };
 struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
-    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+    __declspec(noalias) V_00b93c60* init(unsigned int, int);  // 0x00b93c60
 };
 struct cCity_s00bd_a190 {  // defined in SPGonzago/SPCity.cpp
     bool HasTradePartnerCiv(int);  // 0x00bdb200
@@ -1767,93 +1767,107 @@ cCivilization_s00bf_78d0::cCivilization_s00bf_78d0()
     mSuperTimers.resize(12);
 }
 
+// A counted copy of one of the noun manager's lists: eastl::vector<AutoRefCount<T> > on the "Simulator" heap.
+struct cOwnedNoun_s00bf7d80 {
+    virtual void AddRef();                           // +0x00
+    virtual void Release();                          // +0x04
+};
+struct cOwnedNounRef_s00bf7d80 {
+    cOwnedNoun_s00bf7d80* mpObject;
+    ~cOwnedNounRef_s00bf7d80() { if (mpObject) mpObject->Release(); }
+};
+struct cOwnedNounTag_s00bf7d80 { cOwnedNounTag_s00bf7d80() {} };
+struct cOwnedNounIterator_s00bf7d80 {
+    cOwnedNounRef_s00bf7d80* mpRef;
+    cOwnedNounIterator_s00bf7d80() {}
+    explicit cOwnedNounIterator_s00bf7d80(cOwnedNounRef_s00bf7d80* pRef) : mpRef(pRef) {}
+};
+typedef void (__cdecl* OwnedNounCopyFn_s00bf7d80)(cOwnedNounIterator_s00bf7d80* pResult, cOwnedNounIterator_s00bf7d80 first,
+                                                  cOwnedNounIterator_s00bf7d80 last, cOwnedNounIterator_s00bf7d80 dest, cOwnedNounTag_s00bf7d80 tag);
+struct cOwnedNounBase_s00bf7d80 {
+    cOwnedNounRef_s00bf7d80* mpBegin;
+    cOwnedNounRef_s00bf7d80* mpEnd;
+    cOwnedNounRef_s00bf7d80* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct cOwnedNounVector_s00bf7d80 { void* mpHeader; cOwnedNounBase_s00bf7d80 mNouns; };
+struct cCivilizationListStorage_s00bf7d80 : cOwnedNounBase_s00bf7d80 {
+    cCivilizationListStorage_s00bf7d80(uint32_t count, const uint32_t* pAllocator) { ((::V_00b93c60*)this)->init(count, (int)pAllocator); }
+    ~cCivilizationListStorage_s00bf7d80() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct cCommunityListStorage_s00bf7d80 : cOwnedNounBase_s00bf7d80 {
+    cCommunityListStorage_s00bf7d80(uint32_t count, const uint32_t*)
+    {
+        mpBegin = count ? (cOwnedNounRef_s00bf7d80*)operator new[](count * 4, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+    }
+    ~cCommunityListStorage_s00bf7d80() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+template <typename Storage>
+struct cOwnedNounList_s00bf7d80 : Storage {
+    cOwnedNounList_s00bf7d80(const cOwnedNounBase_s00bf7d80& other) : Storage((uint32_t)other.size(), other.mAllocator)
+    {
+        cOwnedNounIterator_s00bf7d80 end;
+        ((OwnedNounCopyFn_s00bf7d80)&UninitCopyRefs_00829110)(&end, cOwnedNounIterator_s00bf7d80(other.mpBegin),
+            cOwnedNounIterator_s00bf7d80(other.mpEnd), cOwnedNounIterator_s00bf7d80(this->mpBegin), cOwnedNounTag_s00bf7d80());
+        this->mpEnd = end.mpRef;
+    }
+    ~cOwnedNounList_s00bf7d80() { for (cOwnedNounRef_s00bf7d80* p = this->mpBegin; p < this->mpEnd; ++p) p->~cOwnedNounRef_s00bf7d80(); }
+};
+struct cCityAgent_s00bf7d80 : cGameData_s00bf_78d0 { char m_pad[0x5d0 - sizeof(cGameData_s00bf_78d0)]; int mBehavior; };   // +0x5d0
+
+static inline void ClearVec(Vec<void*>& v) { v.erase(v.mpBegin, v.mpEnd); }
+template <class T> static inline bool IsVecEmpty(const Vec<T>& v) { return v.mpBegin == v.mpEnd; }
+template <class T> static inline T& VecBack(Vec<T>& v) { return *(v.mpEnd - 1); }
 // @ 0x00bf7d80
 void cCivilization_s00bf_78d0::RemoveOwner()
 {
-    IMessageListener* listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x1a0219e, 0xffffd8f1);
-    listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x20c089c, 0xffffd8f1);
-    listener = (IMessageListener*)((char*)this + 0x38);
-    ((cMessageServer*)SP::MessageServer())->m2c(listener, 0x6524f8f, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c((IMessageListener*)this, 0x1a0219e, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c((IMessageListener*)this, 0x20c089c, 0xffffd8f1);
+    ((cMessageServer*)SP::MessageServer())->m2c((IMessageListener*)this, 0x6524f8f, 0xffffd8f1);
 
     mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
     mp2AC = 0;
     mF1 = 0;
     mF2 = 0;
-    while (mCities.mpBegin != mCities.mpEnd) {
-        cCity_s00bf_78d0* city = mCities.mpEnd[-1];
-        if (city) city->AddRef();
-        ((cCommunityEditor*)this)->DetachCity((cCity_s00bf_4170*)city, 1);
-        SP::NounManager()->RemoveNoun((SP::cGameData*)city);
-        if (city) city->Release();
+    while (!IsVecEmpty(mCities)) {
+        AutoRefCount<cCity_s00bf_78d0> city(VecBack(mCities));
+        ((cCommunityEditor*)this)->DetachCity((cCity_s00bf_4170*)city.mpObject, 1);
+        SP::NounManager()->RemoveNoun((SP::cGameData*)city.mpObject);
     }
     mp274 = 0;
-    while (mUnits.mpBegin != mUnits.mpEnd) {
-        cGameData_s00bf_78d0* unit = (cGameData_s00bf_78d0*)mUnits.mpEnd[-1];
-        void* behavior = 0;
-        if (unit) {
-            unit->AddRef();
-            behavior = (char*)unit + 0x5d0;
-        }
-        ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(behavior);
-        FUN_00bf3b50(unit);
-        SP::NounManager()->RemoveNoun((SP::cGameData*)unit);
-        if (unit) unit->Release();
+    while (!IsVecEmpty(mUnits)) {
+        AutoRefCount<cCityAgent_s00bf7d80> unit((cCityAgent_s00bf7d80*)VecBack(mUnits));
+        ((BehaviorManager_s00bf_78d0*)SP::BehaviorManager())->b3c(unit.mpObject ? &unit.mpObject->mBehavior : 0);
+        FUN_00bf3b50(unit.mpObject);
+        SP::NounManager()->RemoveNoun((SP::cGameData*)unit.mpObject);
     }
-    mD4Vec.erase(mD4Vec.mpBegin, mD4Vec.mpEnd);
+    ClearVec(mD4Vec);
 
-    void* pNounManager = (NounMgr*)SP::NounManager();
-    int owner = GetPoliticalID();
-    cGameDataVector* v1 = ((cGameNounManager_s00bf_78d0*)pNounManager)->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00bf6d80,
-        (void*)FUN_00b1e500, (void*)0x3d5c325);
-
-    TempVec tmp1;
-    ((::V_00b93c60*)&tmp1)->init((int)(v1->mpEnd - v1->mpBegin), (int)((char*)v1 + 0x10));
-    UninitCopyRefs_00829110(&tmp1, v1->mpBegin, v1->mpEnd, tmp1.mpEnd, tmp1.mpBegin);
-    for (cGameData_s00bf_78d0** it = (cGameData_s00bf_78d0**)tmp1.mpBegin; it != (cGameData_s00bf_78d0**)tmp1.mpEnd; ++it) {
-        if ((*it)->FUN_00bd7c60(owner))
-            ((cSPPlanetNoun*)(*it))->ResetLog();
+    cGameNounManager_s00bf_78d0* const nouns = (cGameNounManager_s00bf_78d0*)SP::NounManager();
+    const int owner = GetPoliticalID();
+    cOwnedNounList_s00bf7d80<cCivilizationListStorage_s00bf7d80> planets(((cOwnedNounVector_s00bf7d80*)nouns->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00bf6d80, (void*)FUN_00b1e500, (void*)0x3d5c325))->mNouns);
+    for (cOwnedNounRef_s00bf7d80* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+        if (((cGameData_s00bf_78d0*)it->mpObject)->FUN_00bd7c60(owner))
+            ((cSPPlanetNoun*)it->mpObject)->ResetLog();
+    }
+    cOwnedNounList_s00bf7d80<cCommunityListStorage_s00bf7d80> communities(((cOwnedNounVector_s00bf7d80*)nouns->GetGameDataVector(
+        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, (void*)0x403df5c))->mNouns);
+    for (cOwnedNounRef_s00bf7d80* it = communities.mpBegin; it != communities.mpEnd; ++it) {
+        if (((cCommunity*)it->mpObject)->GetPoliticalID() == owner)
+            ((CommodityNode*)it->mpObject)->FUN_00bff750();
+        if ((int)((cCommunity*)it->mpObject)->m214 == owner)
+            ((cCommunity_s00bf_d9f0*)it->mpObject)->Deactivate();
     }
 
-    cGameDataVector* v2 = ((cGameNounManager_s00bf_78d0*)pNounManager)->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0,
-        (void*)FUN_00b1e500, (void*)0x403df5c);
-    int n = (int)(v2->mpEnd - v2->mpBegin);
-    cCommunity** arr;
-    if (n == 0) {
-        arr = 0;
-    } else {
-        arr = (cCommunity**)operator new[](n * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-    TempVec tmp2;
-    UninitCopyRefs_00829110(&tmp2, v2->mpBegin, v2->mpEnd, arr, tmp1.mpBegin);
-    for (cCommunity** it = arr; it != (cCommunity**)tmp2.mpBegin; ++it) {
-        cCommunity* item = *it;
-        if (item->GetPoliticalID() == owner)
-            ((CommodityNode*)item)->FUN_00bff750();
-        if ((int)item->m214 == owner)
-            ((cCommunity_s00bf_d9f0*)item)->Deactivate();
-    }
-
-    ((cColorSet*)((char*)this + 0x3c))->clear();
+    ((cColorSet*)static_cast<Base3C*>(this))->clear();
     ((cGameNounManager_s00bf_78d0*)SP::NounManager())->FUN_00b21410(this);
-    mp468 = 0;
-    mp464 = 0;
-
-    for (cCommunity** it = arr; it != (cCommunity**)tmp2.mpBegin; ++it) {
-        if (*it) (*it)->Release();
-    }
-    if (arr != 0 && ((int*)arr)[-1] != 0)
-        operator delete[](arr);
-    for (cGameData_s00bf_78d0** it = (cGameData_s00bf_78d0**)tmp1.mpBegin; it != (cGameData_s00bf_78d0**)tmp1.mpEnd; ++it) {
-        if (*it) (*it)->Release();
-    }
-    if (tmp1.mpBegin != 0 && ((int*)tmp1.mpBegin)[-1] != 0)
-        operator delete[](tmp1.mpBegin);
+    (AutoRefCount<cGameData_s00bf_78d0>&)mp468 = 0;
+    (AutoRefCount<cGameData_s00bf_78d0>&)mp464 = 0;
 }
 
 // @ 0x00bf8140

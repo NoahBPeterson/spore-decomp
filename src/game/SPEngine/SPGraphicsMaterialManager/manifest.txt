@@ -85,3 +85,4 @@
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?clear@FixedClear@@QAEXXZ  00711380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?resize@MatRefVec@@QAEXI@Z  00712280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMaterialManager.cpp  __unwindfunclet$?resize@MatRefVec@@QAEXI@Z$0  0120ff90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMaterialManager.cpp  ?Write@ShaderState@@QAE_NPAVIStream@IO@EA@@@Z  006e6100  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

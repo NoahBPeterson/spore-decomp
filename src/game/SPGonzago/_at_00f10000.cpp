@@ -259,7 +259,7 @@ template <class T> struct AutoRefCount {
 struct cScenarioUnlockItemUI : cSPPaletteItemUI {
     AutoRefCount<cSPUILayout_s00f1_14a0>     mpLayout;    // +0x20
     AutoRefCount<cSPPaletteItem>  mpItem;      // +0x24
-    u32 m28, m2c, m30;                         // +0x28
+    EA::ResourceMan::Key mAssetKey;            // +0x28
 
     void Init(void* a, void* b, void* c, cSPPaletteItem* d);   // 0x00f12140
     void Shutdown();                                            // 0x00f12270
@@ -4737,90 +4737,102 @@ cScenarioUnlockItemUI* cScenarioUnlockItemUI::FUN_00f12b00(unsigned flags)
     return this;
 }
 
+namespace EA { namespace ResourceMan { extern "C" const Key& DefaultKey() throw(...); } }   // 0x006bb640
+void* __fastcall VariantTypeTraits_Key_GetTPTR(EA::Variant*);                              // 0x00454b10
+struct UnlockVariant {                                     // EA::Variant holding a key
+    union {
+        const EA::ResourceMan::Key* mpKey;
+        uint8_t mData[0x10];
+    };
+    uint16_t mFlags;                                       // +0x10
+    uint16_t mType;                                        // +0x12
+    const void* GetValue() const
+    {
+        if (mFlags & 0x30)
+            return mpKey;
+        return mType ? this : 0;
+    }
+    __forceinline const EA::ResourceMan::Key* GetKey() const
+    {
+        if (mType == 0x20 || mType == 0x10)
+            return (const EA::ResourceMan::Key*)GetValue();
+        return &EA::ResourceMan::DefaultKey();
+    }
+};
+struct UnlockProperties {                                  // SP::cPropertyList
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24();
+    virtual UnlockVariant* GetProperty(uint32_t id);       // +0x28
+};
+struct UnlockPropertiesRef {                               // EA::AutoRefCount
+    UnlockProperties* mpObject;
+    UnlockPropertiesRef() : mpObject(0) {}
+    ~UnlockPropertiesRef() { if (mpObject) mpObject->Release(); }
+    UnlockProperties** AsPPTypeParam()
+    {
+        if (mpObject) {
+            UnlockProperties* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    UnlockProperties* operator->() const { return mpObject; }
+    operator UnlockProperties*() const { return mpObject; }
+};
+struct UnlockPropertyManager {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c();
+    virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c();
+    virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, UnlockProperties** ppList);   // +0x2c
+};
+struct UnlockWinProc { virtual void Slot00() = 0; };       // EA::UTFWin::IWinProc
+struct UnlockItemPrimary { virtual void Slot00() = 0; uint32_t mReserved04[2]; };
+struct UnlockItemBases : UnlockItemPrimary, UnlockWinProc {};   // the item's two vtables: +0x00 and +0x0c
+
+// Shows a palette item: its icon, and the key of the asset it unlocks.
 // @ 0x00f12b50
 void cScenarioUnlockItemUI::SetPaletteItem(cSPPaletteItem* item)
 {
     PIB2::SetPaletteItem(item);
-    int local20 = 0;
-    int l18 = 0;
-    int l1c = 0;
-    cStringObj cs;
-    int type = item->mItemType;
-    PropVal* local24 = 0;
-    if (type == (int)0xe03db96) {
-        const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        PropVal* dead = local24;
-        if (dead) {
-            local24 = 0;
-            ((GObjX*)dead)->Release();
+    EA::ResourceMan::Key icon(0, 0, 0);
+    cStringObj name;
+    switch ((uint32_t)item->mItemType) {
+    case 0xa2e50993:
+        icon = item->mThumbnailKey;
+        mAssetKey = item->mItemKey;
+        break;
+    case 0x4d7d9be4: {
+        const EA::ResourceMan::Key& key = mpPaletteItem->mItemKey;
+        UnlockPropertiesRef properties;
+        if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, properties.AsPPTypeParam())) {
+            mAssetKey = *(const EA::ResourceMan::Key*)VariantTypeTraits_Key_GetTPTR((EA::Variant*)properties->GetProperty(0x7e5b81e));
+            UnlockPropertiesRef assetProperties;
+            if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(mAssetKey.mInstance, mAssetKey.mGroup, assetProperties.AsPPTypeParam()))
+                GetPropertyAsKey((UnlockProperties*)assetProperties, 0x54d95162, &icon);
         }
-        if (pm->fn26360(key.mInstance, key.mGroup, &local24)) {
-            PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
-            unsigned* pe = (unsigned*)pv->GetTPTR();
-            m28 = pe[0];
-            m2c = pe[1];
-            m30 = pe[2];
-            PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-            PropVal* dead2 = tmp2;
-            if (dead2) {
-                tmp2 = 0;
-                ((GObjX*)dead2)->Release();
-            }
-            if (pm2->fn26360(m28, m30, &tmp2))
-                GetPropertyAsKey(item, 0xd4d959e2, &local20);
-            PropVal* rel = tmp2;
-            if (rel) {
-                tmp2 = 0;
-                ((GObjX*)rel)->Release();
-            }
-        }
-    } else if (type == (int)0x4d7d9be4) {
-        const Key& key = mpPaletteItem->mItemKey;
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        PropVal* dead = local24;
-        if (dead) {
-            local24 = 0;
-            ((GObjX*)dead)->Release();
-        }
-        if (pm->fn26360(key.mInstance, key.mGroup, &local24)) {
-            PropVal* pv = (PropVal*)local24->M28(0x7e5b81e);
-            unsigned* pe = (unsigned*)pv->GetTPTR();
-            m28 = pe[0];
-            m2c = pe[1];
-            m30 = pe[2];
-            PropVal* tmp2 = 0;
-            PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-            PropVal* dead2 = tmp2;
-            if (dead2) {
-                tmp2 = 0;
-                ((GObjX*)dead2)->Release();
-            }
-            if (pm2->fn26360(m28, m30, &tmp2))
-                GetPropertyAsKey(item, 0x54d95162, &local20);
-            PropVal* rel = tmp2;
-            if (rel) {
-                tmp2 = 0;
-                ((GObjX*)rel)->Release();
-            }
-        }
-    } else if (type == (int)0xa2e50993) {
-        local20 = item->mThumbnailKey.mInstance;
-        l18 = item->mThumbnailKey.mType;
-        l1c = item->mThumbnailKey.mGroup;
-        m28 = item->mItemKey.mInstance;
-        m2c = item->mItemKey.mType;
-        m30 = item->mItemKey.mGroup;
+        break;
     }
-    if (local24)
-        ((GObjX*)local24)->Release();
-    WinObj* w = ((WinObj*)((cSPUILayout*)(mpLayout.mp))->FindWindowByID(
-        mpPaletteItem->mItemType, true));
-    if (w)
-        w->SetVisible(1, 1);
-    SetWindowIconFromResource((UIWindowInterface *)w, (const EA::ResourceMan::Key *)&local20, 0);
-    ((WinObj8*)w)->SetKey(0x7f1fe63, &mpVtbl0c);
+    case 0xe03db96: {
+        const EA::ResourceMan::Key& key = mpPaletteItem->mItemKey;
+        UnlockPropertiesRef properties;
+        if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(key.mInstance, key.mGroup, properties.AsPPTypeParam())) {
+            mAssetKey = *properties->GetProperty(0x7e5b81e)->GetKey();
+            UnlockPropertiesRef assetProperties;
+            if (((UnlockPropertyManager*)SP::PropertyManager())->GetPropertyList(mAssetKey.mInstance, mAssetKey.mGroup, assetProperties.AsPPTypeParam()))
+                GetPropertyAsKey((UnlockProperties*)assetProperties, 0xd4d959e2, &icon);
+        }
+        break;
+    }
+    }
+    const uint32_t windowId = mpPaletteItem->mItemType;
+    WinObj* window = (WinObj*)((cSPUILayout*)mpLayout.mp)->FindWindowByID(windowId, true);
+    if (window)
+        window->SetVisible(1, 1);
+    SetWindowIconFromResource((UIWindowInterface*)window, &icon, 0);
+    ((WinObj8*)window)->SetKey(0x7f1fe63, static_cast<UnlockWinProc*>((UnlockItemBases*)this));
 }
 
 struct PaletteScreen {

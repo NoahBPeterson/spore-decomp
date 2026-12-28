@@ -298,44 +298,58 @@ bool SimMgr::FUN_00ddb0d0(Boid* e, int dtMs)
     return ok != 0;
 }
 
-// ---------------------------------------------------------------------------
+namespace boid_turn {
+struct Quaternion {
+    float x, y, z, w;
+    Quaternion() {}
+    void Copy(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    Quaternion(const Quaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    Quaternion(const struct Quat& q);
+    Quaternion(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+struct Quat { float x, y, z, w; Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {} };
+typedef Quat (__cdecl* SlerpFn)(const Quaternion& a, const Quaternion& b, float t);
+inline Quaternion::Quaternion(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+inline Quaternion operator*(const Quaternion& q, float s) { return Quaternion(q.x * s, q.y * s, q.z * s, q.w * s); }
+struct Timer : EA::Stopwatch {
+    bool IsRunning() const { return mnStartTime != 0; }
+    float GetElapsedTime() { return (float)GetElapsedTimeFloat() * mfCoefficient; }
+};
+// The parts of Boid used here, with the rotations as quaternions.
+struct Turner {
+    char pad00[0x48];
+    Quaternion mOrientation;                     // +0x48
+    char pad58[0x78 - 0x58];
+    Quaternion mTarget;                          // +0x78
+    Quaternion mStart;                           // +0x88
+    char pad98[0xb0 - 0x98];
+    Timer mTimer;                                // +0xb0
+    int mState;                                  // +0xc8
+};
+}  // namespace boid_turn
+
+// Turns an element towards its target rotation over five units of its timer. Returns false once it is there.
 // @ 0x00ddb480
-// Re-orients one element: if the fourth matrix row points away from the
-// accumulated basis (dot < 0) the row is flipped, then the orientation is
-// either snapped to the timed target (past the blend window) or slerped
-// towards it.
-// ---------------------------------------------------------------------------
-extern "C" char __stdcall FUN_00ddb480(Boid* e, int unused)
+extern "C" char __stdcall FUN_00ddb480(boid_turn::Turner* boid, int)
 {
-    char res = 1;
-    float dot = ((e->mM48[3].w * e->mM48[0].w + e->mM48[3].z * e->mM48[0].z)
-              + e->mM48[3].y * e->mM48[0].y)
-              + e->mM48[3].x * e->mM48[0].x;
-    if (dot < 0.0f) {
-        float m = g_13eb1bc;
-        e->mM48[3].x = e->mM48[3].x * m;
-        e->mM48[3].y = e->mM48[3].y * m;
-        e->mM48[3].z = e->mM48[3].z * m;
-        e->mM48[3].w = e->mM48[3].w * m;
-    }
-    if (e->mTimer.mnStartTime != 0) {
-        long long t = e->mTimer.GetElapsedTimeFloat();
-        float f = ((float)t * e->mTimer.mfCoefficient) * g_13ec480;
-        if (f > 1.0f) {
-            ((EA::Stopwatch*)&e->mTimer)->SetBoolProperty();
-            e->mM48[0].x = e->mM48[3].x;
-            e->mM48[0].y = e->mM48[3].y;
-            e->mM48[0].z = e->mM48[3].z;
-            e->mM48[0].w = e->mM48[3].w;
-            e->mC8 = 2;
-            return 0;
+    using namespace boid_turn;
+    bool turning = true;
+    const Quaternion now = boid->mOrientation;
+    Quaternion& target = boid->mTarget;
+    if (now.x * boid->mTarget.x + now.y * target.y + now.z * target.z + now.w * target.w < 0.0f)
+        boid->mTarget.Copy(boid->mTarget * -1.0f);
+    if (boid->mTimer.IsRunning()) {
+        const float t = boid->mTimer.GetElapsedTime() * 0.2f;
+        if (t > 1.0f) {
+            boid->mTimer.SetBoolProperty();
+            boid->mState = 2;
+            boid->mOrientation = boid->mTarget;
+            turning = false;
         } else {
-            Vec4 out;
-            FUN_005b2500(&out, &e->mM48[4], &e->mM48[3], f);
-            e->mM48[0] = out;
+            boid->mOrientation = ((SlerpFn)&FUN_005b2500)(boid->mStart, boid->mTarget, t);
         }
     }
-    return res;
+    return turning;
 }
 
 // Drops one reference on a model object: the object's first field is the owner whose vtable

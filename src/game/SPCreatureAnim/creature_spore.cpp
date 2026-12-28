@@ -126,6 +126,22 @@ __forceinline Vec3f QuaternionVectorTransformInverseInline(const Quat4f& q, cons
   r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - -yw) * v.x) * 2.0f + v.z;
   return r;
 }
+// A vector that is copied component by component.
+struct ComponentVec3 : Vec3f {
+  ComponentVec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+  ComponentVec3(const ComponentVec3& v) { x = v.x; y = v.y; z = v.z; }
+  ComponentVec3& operator=(const ComponentVec3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline ComponentVec3 Difference(const Vec3f& a, const Vec3f& b) { return ComponentVec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+// v rotated by the inverse of q
+__forceinline ComponentVec3 InverseRotated(const Quat4f& q, const Vec3f& v) {
+  const float xw = -(q.x * q.w), yw = -(q.y * q.w), zw = -(q.z * q.w), xx = -(q.x * q.x), yx = q.y * q.x;
+  const float zx = q.z * q.x, yy = -(q.y * q.y), zy = q.z * q.y, zz = -(q.z * q.z);
+  const float x = (((yx - zw) * v.y + (zx + yw) * v.z) + (zz + yy) * v.x) * 2.0f + v.x;
+  const float y = (((zz + xx) * v.y + (zy - xw) * v.z) + (yx + zw) * v.x) * 2.0f + v.y;
+  const float z = (((yy + xx) * v.z + (zy + xw) * v.y) + (zx - yw) * v.x) * 2.0f + v.z;
+  return ComponentVec3(x, y, z);
+}
 
 // Retail constants (SPCreatureAnim/creature_spore)
 extern "C" const float DAT_01485720;             // 0x01485720 (1.0f)
@@ -2020,59 +2036,54 @@ void cNumBlocksCommand::Execute(cArguments& args)
     mState->staticData->Bodies.resize(n);
 }
 
+namespace nSPCreatureAnim {
+inline RetailBodyStaticData& BodyAt(BodyStaticVec& bodies, int i) { return bodies.mpBegin[i]; }
+inline int BodyCount(const BodyStaticVec& bodies) { return bodies.mpEnd - bodies.mpBegin; }
+}  // namespace nSPCreatureAnim
+
 // @ 0x009cb9f0
 namespace nSPCreatureAnim {
 void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* sd)
 {
-    RetailBodyStaticData* base = sd->Bodies.mpBegin;
-    unsigned long sym = base[*idx].symmetric_bidx;
-    long count = sd->Bodies.mpEnd - base;
-    long want = count + (sym != 0xffffffff ? 1 : 0) + 1;
-
-    sd->Bodies.resize(want);
+    const int symmetricIdx = BodyAt(sd->Bodies, *idx).symmetric_bidx;
+    int count = BodyCount(sd->Bodies);
+    int i = count;
+    count += symmetricIdx != -1 ? 2 : 1;
+    sd->Bodies.resize(count);
 
     bool isSecondFoot = false;
-    if (count >= want) {
-        sd->flag_3f5 = 0;
-        return;
-    }
-    do {
-        RetailBodyStaticData* e = &sd->Bodies.mpBegin[count];
+    for (; i < count; ++i) {
+        RetailBodyStaticData* e = &BodyAt(sd->Bodies, i);
         e->Clear();
         Snprintf8(e->name, 0x104, kFormatString, kDefaultFootName);
-        Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, count);
-        e->block_scale = DAT_01485720;
+        Snprintf8(e->submesh_bone_name, 0x104, kFootJointFormat, i);
+        e->block_scale = 1.0f;
         e->group_id = 0x40600000;
         e->instance_id = 0x6b2c0771;
-        e->bidx = count;
+        e->bidx = i;
         e->bone_idx = 0xffffffff;
-        e->block_scale_fraction = DAT_01471064;
-        if (sym == 0xffffffff) {
-            e->symmetric_bidx = -1;
+        e->block_scale_fraction = 0.5f;
+        if (symmetricIdx == -1) {
             e->parent_bidx = *idx;
+            e->symmetric_bidx = 0xffffffff;
         } else {
-            e->parent_bidx = isSecondFoot ? sym : *idx;
-            e->symmetric_bidx = isSecondFoot ? want - 2 : want - 1;
+            e->parent_bidx = isSecondFoot ? symmetricIdx : *idx;
+            e->symmetric_bidx = isSecondFoot ? count - 2 : count - 1;
         }
-        e->rest_center.x = isSecondFoot ? -pos[0] : pos[0];
-        e->rest_center.y = pos[1];
-        e->rest_center.z = pos[2];
-        e->local_half_extents.x = kFloatSmall;
-        e->local_half_extents.y = kFloatSmall;
-        e->local_half_extents.z = kFloatSmall;
+        (ComponentVec3&)e->rest_center = *(const ComponentVec3*)pos;
+        if (isSecondFoot)
+            e->rest_center.x = -pos[0];
+        (ComponentVec3&)e->local_half_extents = ComponentVec3(0.01f, 0.01f, 0.01f);
         e->caps.SetCap(0x746f6f66, true);
         e->workspace_radius = kFloatMax;
 
-        RetailBodyStaticData* par = &sd->Bodies.mpBegin[e->parent_bidx];
-        par->num_children += 1;
+        RetailBodyStaticData* parent = &BodyAt(sd->Bodies, e->parent_bidx);
+        ++parent->num_children;
+        (ComponentVec3&)e->parent_local_joint_r = InverseRotated(parent->rest_orientation, Difference(e->rest_center, parent->rest_center));
 
-        Vec3f delta = Vec3Sub(e->rest_center, par->rest_center);
-        e->parent_local_joint_r = QuaternionVectorTransformInverseInline(par->rest_orientation, delta);
-
-        sd->foot_count += 1;
-        count++;
+        ++sd->foot_count;
         isSecondFoot = true;
-    } while (count < want);
+    }
     sd->flag_3f5 = 0;
 }
 }  // namespace nSPCreatureAnim

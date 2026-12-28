@@ -10229,59 +10229,78 @@ bool __thiscall Lookup_s00ee_c040::Resolve(Cache_s00ee_c040* cache)
     return false;
 }
 
+namespace s00eec0f0 {
+// A ray from the planet's centre through a position.
+struct __declspec(align(16)) SurfaceRay {
+    cSPVector3 mPosition;       // +0x00
+    float      mPositionW;      // +0x0c
+    float      mLength;         // +0x10
+    float      mMaxT;           // +0x14
+    SurfaceRay() : mLength(0.0f), mMaxT(0.0f) {}
+    __forceinline void SetPosition(const cSPVector3& position)
+    {
+        mPosition.x = position.x;
+        mPosition.y = position.y;
+        mPosition.z = position.z;
+        mPositionW = 0.0f;
+    }
+    // The position comes by value: retail copies it first.
+    __forceinline void Set(cSPVector3 position, float length, float maxT)
+    {
+        SetPosition(position);
+        mLength = length;
+        mMaxT = maxT;
+    }
+};
+struct SurfaceHit : RayHitResult {
+    SurfaceHit() { rz[0] = 0; rz[1] = 0; rz[2] = 0; rz[3] = 0; }
+};
+__forceinline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+}
+
+// The distance from the planet's centre to the ground at a position, or to an object above it that a ray from the
+// centre hits. `kind` receives what was hit (2 for the ground).
 // @ 0x00eec0f0
 #pragma float_control(precise, off)
-float __cdecl f_00eec0f0(float* dir, char a2, int* out, char a4)
+float __cdecl f_00eec0f0(const cSPVector3* position, char hitObjects, int* kind, char fromSurface)
 {
-    cPlanetModel_s00b7_ea80* pm = (cPlanetModel_s00b7_ea80*)(SP::PlanetModel());
+    using namespace s00eec0f0;
+    cPlanetModel_s00b7_ea80* const model = (cPlanetModel_s00b7_ea80*)SP::PlanetModel();
+    if (hitObjects) {
+        cSPVector3 surface;
+        model->DirectionToSurfacePosition(&surface.x, (float*)position);
+        const float surfaceSquared = surface.z * surface.z + (surface.x * surface.x + surface.y * surface.y);
+        const float surfaceRadius = sqrtf(surfaceSquared);
 
-    if (a2 == 0) {
-        *out = 2;
-        return pm->GetRadiusAt((unsigned int)dir);
-    }
-
-    Vector3 pos;
-    pm->DirectionToSurfacePosition(&pos.x, dir);
-
-    float dist = 0.0f;
-    float flag = 0.0f;
-    float f1 = pos.z * pos.z + (pos.x * pos.x + pos.y * pos.y);
-    float f2 = (float)sqrt((double)f1);
-
-    Vector3 v;
-    if (a4 == 0) {
-        v.x = dir[0];
-        v.y = dir[1];
-        v.z = dir[2];
-        flag = g_13ec478;
-        dist = f2 - (float)sqrt((double)(v.x * v.x + (dir[1] * dir[1] + dir[2] * dir[2])));
-    } else {
-        v.x = pos.x;
-        v.y = pos.y;
-        v.z = pos.z;
-        float r = pm->FUN_00b7e500();
-        dist = 0.0f;
-        flag = r - f2;
-    }
-
-    RayHitResult res;
-    res.rz[0] = res.rz[1] = res.rz[2] = res.rz[3] = 0;
-    FUN_00b65b10(&v.x, g_0167ecd0, 0, 1, 6, &res);
-    if (res.hit != 0) {
-        float f3 = (res.py * res.py + res.pz * res.pz) + res.px * res.px;
-        if (f1 < f3) {
-            *out = res.hit;
-            return (float)sqrt((double)f3);
+        SurfaceRay ray;
+        if (fromSurface) {
+            ray.SetPosition(surface);
+            ray.mLength = model->FUN_00b7e500() - surfaceRadius;
+            ray.mMaxT = 0.0f;
+        } else {
+            ray.Set(*position, g_13ec478, surfaceRadius - sqrtf(LengthSquared(*position)));
         }
+
+        SurfaceHit hit;
+        FUN_00b65b10(&ray.mPosition.x, g_0167ecd0, 0, 1, 6, &hit);
+        if (hit.hit != 0) {
+            const float hitSquared = LengthSquared((const cSPVector3&)hit.px);
+            if (hitSquared > surfaceSquared) {
+                *kind = hit.hit;
+                return sqrtf(hitSquared);
+            }
+        }
+        *kind = 2;
+        return surfaceRadius;
     }
-    *out = 2;
-    return f2;
+    *kind = 2;
+    return model->GetRadiusAt((unsigned int)position);
 }
 
 // @ 0x00eec2b0
 void __cdecl f_00eec2b0(float* out, float* dir, int a3, int* flag, int a5)
 {
-    float h = f_00eec0f0(dir, (char)a3, flag, (char)a5);
+    float h = f_00eec0f0((const cSPVector3*)dir, (char)a3, flag, (char)a5);
     cPlanetModel_s00b7_ea80* pm = (cPlanetModel_s00b7_ea80*)(SP::PlanetModel());
     float wh = ((SP::cPlanetModel*)pm)->GetWaterHeight();
     float hh;
