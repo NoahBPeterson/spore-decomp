@@ -215,3 +215,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3cf10@cSec3@s00f3cf10@@QAEX_N@Z  00f3cf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?GetMismatchReason@cX@s00f3de30@@QAEHPBH000@Z  00f3ede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?ResetCurrent@cTerrainSphere@s00f338c0@@QAEXXZ  00f33bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a1e0@s00f3a1e0@@YAXPAX0@Z  00f3a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
