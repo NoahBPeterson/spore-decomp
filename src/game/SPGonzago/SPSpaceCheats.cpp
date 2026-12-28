@@ -54,6 +54,7 @@ using SP::cSPGameDataUFO;
 #include "eastl/map.h"
 #include "eastl/wide_string.h"
 #include "SPGonzago/RelationshipManagerCallees.h"
+#include "SPGonzago/ToolCheatCallees.h"
 #include "SP/cPropertyList.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/PropertyHelpers.h"
@@ -2357,13 +2358,11 @@ struct cInvItem {                                                    // SP::cSPS
     uint32_t mPad18[(0x7c - 0x18) / 4];
     int mAmmo;                                                       // +0x7c
 };
-struct cWString { __declspec(noalias) void RangeInitialize(const wchar_t* text); };        // 0x00579a90
 namespace EA { namespace Hash { unsigned int FNV1_String8(const char*, unsigned int, int); } }   // 0x00932e80
 struct ToolInst_s0104_cbc0 { bool HasFlag(); };                      // 0x0104cbc0 (does it use ammunition?)
-struct Key; struct cSPSpaceToolData_s0104_e060;
+struct Key; class cSPSpaceToolData_s0104_e060;
 struct cSPToolManager { bool CreateToolFromToolID(const Key* key, cSPSpaceToolData_s0104_e060** tool); };   // 0x0104e340
 namespace SP { class cSPToolManager; cSPToolManager* ToolManager(); }    // 0x00b3d390
-struct cGameNounManager_s0100_3480 { void Fn3480(); };               // 0x01003480 (puts the active tool away)
 struct cMissionMgr_s00fe_ba80 { void FUN_00feba80(bool); };          // 0x00feba80
 struct EapdInstance_s00ff_5b80 { void* GetInputIface(); };           // 0x00ff5b80 (the inventory's list of items)
 struct cVectorBase { void DtorSharedLibVec(); };                     // 0x005c7f10
