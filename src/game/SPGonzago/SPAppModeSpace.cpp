@@ -50,6 +50,7 @@ using SP::cGameNounManager;
 #include "SP/Audio/cCityMusicNoteEditor.h"
 typedef SP::Audio::cCityMusicNoteEditor::ResKey ResKey;
 #include "SP/cSPUIEventLog.h"
+#include "SPGonzago/PlanetRecordCallees.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #define STANDIN_STARMAP_01044C60
@@ -7458,13 +7459,6 @@ struct T760 { unsigned find(int id); };                                    // 0x
 struct cString8 { void RangeInitialize(int n); };                          // 0x00475ab0
 extern "C" bool TryGetUIntProperty(void* list, u32 id, u32* value) throw(...);    // 0x00410370
 namespace SP { bool FUN_01044360(); }                                      // 0x01044360
-namespace n00bb9950 {
-struct cPlanetRecord_s00bb9950 {
-    int  NeedsBioProtect();                                                // 0x00bba100
-    bool HasPlanetObjectFlag_10();                                         // 0x00bb9d40
-    void SetFlagA();                                                       // 0x00bb9b50
-};
-}
 
 namespace s00fdfbc0 {
 __forceinline char* CopyText(const char* first, const char* last, char* target)
