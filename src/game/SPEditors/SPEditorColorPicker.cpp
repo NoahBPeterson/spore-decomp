@@ -1056,7 +1056,7 @@ void SP::cSPColorSwatch::AddTooltip(unsigned int id)
 }
 
 // @ 0x005a4750
-__declspec(noinline) void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int flag)
+void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int flag)
 {
     float scale = 0.1f;
     if (mColorPickerConfig) {
@@ -1068,14 +1068,14 @@ __declspec(noinline) void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColo
     }
     float step = (mRootWidth / (float)mNumColors) * scale;
     float w = (mRootWidth - (float)(mNumColors - 1) * step) / (float)mNumColors;
-    float ws;
-    if (flag) ws = w + step; else ws = w + step;
+    float ws = w + step;
     float h = mRootHeight;
     float x = (float)index * ws;
+    float right = (float)index * ws + w;
     EA::RectT_s005a_4250* area = (EA::RectT_s005a_4250*)out;
     area->bottom = h;
     area->left = x;
-    area->right = x + w;
+    area->right = right;
     area->top = 0.0f;
 }
 
