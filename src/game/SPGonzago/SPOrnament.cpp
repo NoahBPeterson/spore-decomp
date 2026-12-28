@@ -336,7 +336,7 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     u8    pad_aa[0xd0 - 0xaa];
     OrnModel* mpModel_d0;                                     // +0xd0
     u8    pad_d4[0x110 - 0xd4];
-    i32   mType_110;                                          // +0x110
+    SP::eInteractableObjectType mType;                        // +0x110
     u8    pad_114[0x130 - 0x114];
     void* mVtbl_130;                                          // +0x130
     RelObj* mpRef_134;                                        // +0x134
@@ -1216,15 +1216,15 @@ bool cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32
     }
     FUN_00c3f9a0(*(void**)keyObj);
 
-    switch (mType_110) {
-    case 1:
-    case 3:
+    switch (mType) {
+    case SP::kInteractableObjectFlower:
+    case SP::kInteractableObjectStick:
         mState_88 = 2;
         break;
-    case 2:
+    case SP::kInteractableObjectBone:
         mState_88 = 1;
         break;
-    case 6:
+    case SP::kInteractableObjectSeashell:
         mState_88 = 4;
         break;
     }

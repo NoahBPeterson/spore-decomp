@@ -541,72 +541,93 @@ bio_st* __cdecl BIO_new_file_override(const char* name, const char* mode)
     return 0;
 }
 
+// The control commands file_ctrl answers and the bits of the open command's argument.
+enum FileControl_0094f4d0 {
+    kControlReset = 1, kControlEof = 2, kControlInfo = 3, kControlGetClose = 8, kControlSetClose = 9,
+    kControlFlush = 0xb, kControlDuplicate = 0xc,
+    kControlSetFilePointer = 0x6a, kControlGetFilePointer = 0x6b, kControlSetFileName = 0x6c,
+    kControlSeek = 0x80, kControlTell = 0x85
+};
+enum FileOpenBits_0094f4d0 { kFileClose = 1, kFileRead = 2, kFileWrite = 4, kFileAppend = 8 };
+
 // @ 0x0094f4d0
-unsigned __cdecl file_ctrl(bio_st* bio, int cmd, unsigned arg, void* parg)
+long __cdecl file_ctrl(bio_st* bio, int cmd, long arg, void* parg)
 {
-    EA::IO::IStream* obj = (EA::IO::IStream*)bio->ptr;
+    long result = 1;
+    EA::IO::IStream* stream = (EA::IO::IStream*)bio->ptr;
+    int access, creation;
     switch (cmd) {
-    case 1:
-    case 0x80:
-        return obj->SetPosition((long)arg, EA::IO::kPositionTypeBegin) ? 0u : 0xffffffffu;
-    case 2:
-        return obj->GetAvailable() != 0;
-    case 3:
-    case 0x85:
-        return (unsigned)obj->GetPosition(EA::IO::kPositionTypeBegin);
-    case 8:
-        return (unsigned)bio->shutdown;
-    case 9:
-        bio->shutdown = (int)arg;
-        return 1;
-    case 0xb:
-        obj->Flush();
-        return 1;
-    case 0x6a:
+    case kControlSeek:
+    case kControlReset:
+        result = stream->SetPosition(arg, EA::IO::kPositionTypeBegin) ? 0 : -1;
+        break;
+    case kControlEof:
+        result = stream->GetAvailable() != 0;
+        break;
+    case kControlTell:
+    case kControlInfo:
+        result = stream->GetPosition(EA::IO::kPositionTypeBegin);
+        break;
+    case kControlSetFilePointer:
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        bio->init = 1;
+        bio->shutdown = (int)arg & kFileClose;
         bio->ptr = parg;
-        return 1;
-    case 0x6b:
-        if (parg != 0)
-            *(EA::IO::IStream**)parg = obj;
-        return 1;
-    case 0xc:
-        return 1;
-    case 0x6c: {
+        bio->init = 1;
+        break;
+    case kControlSetFileName:
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        int m1, m2;
-        if ((arg & 8) == 0) {
-            if ((arg & 2) == 0 && (arg & 4) == 0) {
-                ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
-                return 0;
-            }
-            if ((arg & 2) != 0 && (arg & 4) != 0) {
-                m1 = 3; m2 = 3;
-            } else if ((arg & 2) != 0) {
-                m1 = 1; m2 = 3;
+        bio->shutdown = (int)arg & kFileClose;
+        if (arg & kFileAppend) {
+            if (arg & kFileRead) {
+                access = 3;
+                creation = 4;
             } else {
-                m1 = 2; m2 = 2;
+                access = 2;
+                creation = 4;
             }
+        } else if ((arg & kFileRead) && (arg & kFileWrite)) {
+            access = 3;
+            creation = 3;
+        } else if (arg & kFileWrite) {
+            access = 2;
+            creation = 2;
+        } else if (arg & kFileRead) {
+            access = 1;
+            creation = 3;
         } else {
-            m2 = 4;
-            m1 = ((arg & 2) == 0) ? 2 : 3;
+            ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
+            result = 0;
+            break;
         }
-        EA::SSL::FileSystem* fs = g_spSSLManager->mpFileSystem;
-        EA::IO::IStream* st = fs->OpenFile((const char*)parg, m1, m2);
-        if (st != 0) {
-            bio->ptr = st;
+        stream = g_spSSLManager->mpFileSystem->OpenFile((const char*)parg, access, creation);
+        if (stream != 0) {
+            bio->ptr = stream;
             bio->init = 1;
-            return 1;
+        } else {
+            ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
+            result = 0;
         }
-        ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
-        return 0;
-    }
+        break;
+    case kControlGetFilePointer:
+        if (parg != 0)
+            *(EA::IO::IStream**)parg = stream;
+        break;
+    case kControlGetClose:
+        result = bio->shutdown;
+        break;
+    case kControlSetClose:
+        bio->shutdown = (int)arg;
+        break;
+    case kControlFlush:
+        stream->Flush();
+        break;
+    case kControlDuplicate:
+        break;
     default:
-        return 0;
+        result = 0;
+        break;
     }
+    return result;
 }
 
 // @ 0x0094f850
