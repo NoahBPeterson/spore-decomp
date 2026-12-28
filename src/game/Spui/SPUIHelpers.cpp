@@ -1453,7 +1453,8 @@ WindowAreaVec4* ComputeWindowScreenRect(WindowAreaVec4* __restrict out, UIWindow
     out->x = 0; out->y = 0; out->z = 0; out->w = 0;
     if (w == 0) return out;
     EA::UTFWin::IWindow* window = reinterpret_cast<EA::UTFWin::IWindow*>(w);
-    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(window->GetPhysicalArea());
+    const EA::RectT<float>& rect = window->GetPhysicalArea();
+    UIRectangleF area(rect.mLeft, rect.mTop, rect.mRight, rect.mBottom);
     EA::Point2DT<float> size(area.r - area.l, area.b - area.t);
     EA::Point2DT<float> topLeft;
     topLeft = window->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
