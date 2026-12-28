@@ -4355,44 +4355,6 @@ bool sBlockIsInRange(const cBlockKey* box) {
     return r;
 }
 
-struct cCellRangeGame_00e5f8c0 {                                            // the cell game, by the members the range test uses
-    char mPad0000[0x40fc];
-    int mPlayerEffects;                                                     // +0x40fc
-    char mPad4100[0x514c - 0x4100];
-    float mLevelScale;                                                      // +0x514c
-    char mPad5150[0x5190 - 0x5150];
-    struct LevelInfo { char mPad00[0x1c]; int mField1c; }* mpLevelInfo;     // +0x5190
-};
-// Whether a cell has left the grid of active blocks. A cell of a level below the current ones is slowed down instead,
-// and one that another object still holds stays.
-// @ 0x00e5f8c0
-bool sCellIsOutOfRange(cCell* pCell)
-{
-    const int level = pCell->mSourceLevel;
-    if (level == -1)
-        return false;
-    cCellRangeGame_00e5f8c0* const pGame = (cCellRangeGame_00e5f8c0*)gspCellGame;
-    int unused;   // the first argument's register is left as it is
-    if (level + 1 < SP_sGetSourceLevel(unused, pGame->mpLevelInfo->mField1c)) {
-        pCell->mScaleSpeed = 0.0f;
-        pCell->mScaleSpeedMax = 0.0006f;
-        return false;
-    }
-    if (CellsPool().GetSafe((int)pCell->mHolder))
-        return false;
-
-    cBlockRef block;
-    const cCellRangeGame_00e5f8c0* const pNow = (const cCellRangeGame_00e5f8c0*)gspCellGame;
-    block.mFlags = pCell->mEffectGroup != pNow->mPlayerEffects;
-    const int blockLevel = pCell->mSourceLevel;
-    block.mIdx = blockLevel;
-    const float& scale = (kLevelSize[blockLevel] / pNow->mLevelScale) * (sGetBoxSizeMultiplier2(blockLevel, block.mFlags) * 0.85f);
-    const float perBlock = 1.0f / scale;
-    block.mX = SseFloorToInt(pCell->mPosition.x * perBlock);
-    block.mY = SseFloorToInt(pCell->mPosition.y * perBlock);
-    return !sBlockIsInRange((const cBlockKey*)&block);
-}
-
 // @ 0x00e5fa00
 static int sBlockExtentFill(int a, int b, int flags, cBlockRef* out) {
     const int level = a + b;
@@ -12314,6 +12276,46 @@ static void StepCell(Cell_s00e6_e8c0* self, float a1, float a2, float a3, unsign
 
     v = Scaled(v, self->mVelocityScale);
     CellMove(self, &v);
+}
+
+namespace SP {
+struct cCellRangeGame_00e5f8c0 {                                            // the cell game, by the members the range test uses
+    char mPad0000[0x40fc];
+    int mPlayerEffects;                                                     // +0x40fc
+    char mPad4100[0x514c - 0x4100];
+    float mLevelScale;                                                      // +0x514c
+    char mPad5150[0x5190 - 0x5150];
+    struct LevelInfo { char mPad00[0x1c]; int mField1c; }* mpLevelInfo;     // +0x5190
+};
+// Whether a cell has left the grid of active blocks. A cell of a level below the current ones is slowed down instead,
+// and one that another object still holds stays.
+// @ 0x00e5f8c0
+bool sCellIsOutOfRange(cCell* pCell)
+{
+    const int level = pCell->mSourceLevel;
+    if (level == -1)
+        return false;
+    cCellRangeGame_00e5f8c0* const pGame = (cCellRangeGame_00e5f8c0*)gspCellGame;
+    int unused;   // the first argument's register is left as it is
+    if (level + 1 < SP_sGetSourceLevel(unused, pGame->mpLevelInfo->mField1c)) {
+        pCell->mScaleSpeed = 0.0f;
+        pCell->mScaleSpeedMax = 0.0006f;
+        return false;
+    }
+    if (CellsPool().GetSafe((int)pCell->mHolder))
+        return false;
+
+    cBlockRef block;
+    const cCellRangeGame_00e5f8c0* const pNow = (const cCellRangeGame_00e5f8c0*)gspCellGame;
+    block.mFlags = pCell->mEffectGroup != pNow->mPlayerEffects;
+    const int blockLevel = pCell->mSourceLevel;
+    block.mIdx = blockLevel;
+    const float& scale = (kLevelSize[blockLevel] / pNow->mLevelScale) * (sGetBoxSizeMultiplier2(blockLevel, block.mFlags) * 0.85f);
+    const float perBlock = 1.0f / scale;
+    block.mX = SseFloorToInt(pCell->mPosition.x * perBlock);
+    block.mY = SseFloorToInt(pCell->mPosition.y * perBlock);
+    return !sBlockIsInRange((const cBlockKey*)&block);
+}
 }
 
 // ---- per-mode cell steering, 0x00e6f850..0x00e702d0 (from s00e6f850)
