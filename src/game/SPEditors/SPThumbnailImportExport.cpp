@@ -3219,7 +3219,7 @@ class RasterReceiver {
   uint16_t mWidth;                                            // +0x0c
   uint16_t mHeight;                                           // +0x0e
   uint8_t  mBitsPerPixel;                                     // +0x10
-  bool FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
+  int FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
 };
 } }
 namespace ExportThumb {

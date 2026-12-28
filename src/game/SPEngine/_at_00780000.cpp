@@ -370,7 +370,7 @@ extern float g_1633e50, g_1633e58, g_1633e60;
 extern int g_1633e68;
 void  FUN_00782800(int a, int b);
 float FUN_00782bb0(int n);
-float FUN_00782db0(float t, int m, float x);
+float FUN_00782db0(int l, int m, float x);
 float FUN_00782d40(int a, int b);
 // ---- items of slice s00782860 end
 
@@ -785,79 +785,32 @@ float FUN_00782d40(int l, int m)
 }
 
 // @ 0x00782db0
-float FUN_00782db0(float lf, int m, float x)
+float FUN_00782db0(int l, int m, float x)
 {
-    union { float f; int i; } lb;
-    lb.f = lf;
-    int l = lb.i;
-
-    float f13 = 1.0f;
-    volatile float f16 = 1.0f;
-    volatile float acc;
-    float local = 1.0f;
-    if (0 < m) {
-        int i = 1;
-        float f12 = (float)sqrt((double)((1.0f - x) * (x + 1.0f)));
-        if (7 < m) {
-            unsigned n = (unsigned)m >> 3;
-            i = (int)(n * 8 + 1);
-            do {
-                n = n - 1;
-                float cf = f13;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                acc = -cf; acc = acc * f12; acc = acc * f16; f16 = acc;
-                cf = cf + 2.0f;
-                f13 = cf;
-            } while (n != 0);
+    float pmm = 1.0f;
+    if (m > 0)
+    {
+        float somx2 = sqrtf((1.0f - x) * (1.0f + x));
+        float fact = 1.0f;
+        for (int i = 1; i <= m; i++)
+        {
+            pmm *= (-fact) * somx2;
+            fact += 2.0f;
         }
-        if (i <= m) {
-            int k = (m - i) + 1;
-            do {
-                k = k - 1;
-                acc = -f13; acc = acc * f12; acc = acc * f16; f16 = acc;
-                f13 = f13 + 2.0f;
-            } while (k != 0);
-        }
-        local = f16;
     }
     if (l == m)
-        return local;
-    float A0 = (float)(m * 2 + 1);
-    acc = A0 * local; acc = acc * x;
-    float prev1 = acc;
+        return pmm;
+    float pmmp1 = x * (float)(2 * m + 1) * pmm;
     if (l == m + 1)
-        return prev1;
-    float result = 0.0f;
-    int i = m + 2;
-    if (i <= l) {
-        float prev2 = local;
-        while (i <= l) {
-            float A = (float)(i * 2 - 1);
-            acc = A * prev1; acc = acc * x;
-            float B = (float)(i + m - 1);
-            float bp = B * prev2;
-            acc = acc - bp;
-            acc = acc / (float)(i - m);
-            prev2 = prev1;
-            prev1 = acc;
-            result = acc;
-            i = i + 1;
-        }
+        return pmmp1;
+    float pll = 0.0f;
+    for (int ll = m + 2; ll <= l; ++ll)
+    {
+        pll = ((2 * ll - 1) * x * pmmp1 - (ll + m - 1) * pmm) / (ll - m);
+        pmm = pmmp1;
+        pmmp1 = pll;
     }
-    return result;
+    return pll;
 }
 
 // @ 0x00783130
@@ -870,7 +823,7 @@ float FUN_00783130(float theta, unsigned m, float phi, float extra)
     int l = *(int*)&theta;
     int mi = (int)m;
     int mm = abs(mi);
-    float a = ((float(*)(int, int, float))FUN_00782db0)(l, mm, (float)cos((double)phi));
+    float a = FUN_00782db0(l, mm, (float)cos((double)phi));
     float b = FUN_00782d40(l, mm) * a;
     extra = g_153ae10 + extra;
     if (mi != 0) {

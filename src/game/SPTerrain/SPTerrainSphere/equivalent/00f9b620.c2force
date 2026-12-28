@@ -1,0 +1,4 @@
+# 0x00f9b620: c2's choices that make cl 15.00 build retail's bytes from SPTerrainSphere.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00f9b620@cTS142@@QAEXIIIPAM00@Z a ecx
+scratch ?FUN_00f9b620@cTS142@@QAEXIIIPAM00@Z t362 eax

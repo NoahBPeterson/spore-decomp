@@ -30,3 +30,4 @@
 ../src/game/Spui/IMESupport.cpp  ?ScalarDelete@IMEProxyS@@QAEPAXI@Z  007f4200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?IMEProxy_SetupDefaultFonts@@YIXPADH@Z  007f31e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?SetupWindow@IMECandidateList@@QAEXABUIMECandidates@@@Z  007f49b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?UpdateComposition@IMEComposition@@UAEXXZ  007f3750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

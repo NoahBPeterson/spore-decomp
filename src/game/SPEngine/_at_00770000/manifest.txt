@@ -90,3 +90,5 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?DirectionalLightsObjectSpace@@YAXIIH@Z  007793e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?ModelTintWithFade@@YAXIIH@Z  0077cb40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077cd50@@YAXIIH@Z  0077cd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?SkinBones@@YAXIIH@Z  00778ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?Normalization@@YAXIIH@Z  0077e4a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

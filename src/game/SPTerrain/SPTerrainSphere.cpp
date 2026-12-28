@@ -3015,7 +3015,7 @@ extern "C" float __cdecl fabsf(float);
 extern const float g_1471064;                                       // 0x01471064
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
 #pragma intrinsic(sqrtf, fabsf)
-namespace rw { namespace graphics { class RasterReceiver { public: bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); }; } }
+namespace rw { namespace graphics { class RasterReceiver { public: int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); }; } }
 struct Raster_s00f9_df20;
 struct Viewer;
 struct LazyRes {
@@ -8146,43 +8146,41 @@ void cLightSet400::SetPlayerColorIDs(unsigned int terrainID, unsigned int scaleA
     }
 }
 
+struct RampColor { float r, g, b; RampColor(float x, float y, float z) : r(x), g(y), b(z) {} };
+// Unpacks an ARGB pixel into three floats of 0..1.
+static inline void UnpackPixel(uint32_t pixel, float* out)
+{
+    const RampColor color((float)((pixel >> 16) & 0xff) / 255.0f, (float)((pixel >> 8) & 0xff) / 255.0f, (float)(pixel & 0xff) / 255.0f);
+    out[0] = color.r;
+    out[1] = color.g;
+    out[2] = color.b;
+}
+static inline uint32_t SampleRamp(const PixelRamp* ramp, float x)
+{
+    return ramp->mpPixels[SseFloorToInt((float)(uint32_t)(ramp->mSize - 1) * x)];
+}
+static inline uint32_t SampleRamp(const PixelRamp* ramp, float x, uint32_t row)
+{
+    uint32_t index = row;
+    const int width = ramp->mSize;
+    const int column = SseFloorToInt((float)(uint32_t)(width - 1) * x);
+    index *= width;
+    index += column;
+    return ramp->mpPixels[index];
+}
+
 // @ 0x00f9b620
 void cTS142::FUN_00f9b620(uint32_t a, uint32_t b, uint32_t c, float* p5, float* p6, float* p7)
 {
-    if (a < 0x40) {
-        Sub334* s = (Sub334*)((Sub20c*)mp20c)->mp334;
-        uint32_t v = s->mp28[a];
-        p5[0] = (float)((v >> 16) & 0xff) * g_Inv255;
-        p5[1] = (float)((v >> 8) & 0xff) * g_Inv255;
-        p5[2] = (float)(v & 0xff) * g_Inv255;
-    }
-    float scale = ((Sub20c*)mp20c)->mScale;
+    if (a < 0x40)
+        UnpackPixel(((Sub334*)((Sub20c*)mp20c)->mp334)->mp28[a], p5);
+    const float scale = ((Sub20c*)mp20c)->mScale;
     if (b < 0x10) {
-        PixelRamp* i = (PixelRamp*)((Sub20c*)mp20c)->mp20c;
-        int n = i->mSize - 1;
-        float f = (float)(uint32_t)n;
-        f = f * scale;
-        int r = (int)floorf(f);
-        if (f < (float)r)
-            r = r - 1;
-        uint32_t v = i->mpPixels[(i->mPlaneSel >> 1) * i->mSize + r];
-        p6[0] = (float)((v >> 16) & 0xff) * g_Inv255;
-        p6[1] = (float)((v >> 8) & 0xff) * g_Inv255;
-        p6[2] = (float)(v & 0xff) * g_Inv255;
+        const PixelRamp* const ramp = (PixelRamp*)((Sub20c*)mp20c)->mp20c;
+        UnpackPixel(SampleRamp(ramp, scale, ramp->mPlaneSel >> 1), p6);
     }
-    if (c < 0x10) {
-        PixelRamp* i = (PixelRamp*)((Sub20c*)mp20c)->mp1f4;
-        int n = i->mSize - 1;
-        float f = (float)(uint32_t)n;
-        f = f * scale;
-        int r = (int)floorf(f);
-        if (f < (float)r)
-            r = r - 1;
-        uint32_t v = i->mpPixels[r];
-        p7[0] = (float)((v >> 16) & 0xff) * g_Inv255;
-        p7[1] = (float)((v >> 8) & 0xff) * g_Inv255;
-        p7[2] = (float)(v & 0xff) * g_Inv255;
-    }
+    if (c < 0x10)
+        UnpackPixel(SampleRamp((PixelRamp*)((Sub20c*)mp20c)->mp1f4, scale), p7);
 }
 
 struct il2c_vc0_s00f9b7f0 {

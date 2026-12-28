@@ -801,10 +801,59 @@ extern "C" cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVe
   return fromPart + toPart;
 }
 
+namespace ns_f4ef20 { namespace SP {
+struct cChannel {                  // the one-float spring the terrain camera shares with the game camera
+  void Advance(float dt);          // 0x00f4f530
+}; } }
+struct LocalInputState { char pad0[0x2c]; float fa; float fb; void OnMouseWheel(float a0, float a1, float a2); };  // 0x00697b20
+typedef void (LocalInputState::*MouseMoveFn)(float x, float y, int button);
+extern "C" void FUN_00804f10(float x, float y);
+extern const float kSpringStep;    // 0x01567d90, 0.1
+static bool sPitchSettled;         // 0x0167bd5c
+static bool sYawSettled;           // 0x0167bd5d
+static inline SP::Spring1f& PitchSpring(SP::cTerrainCameraController* c) { return (SP::Spring1f&)c->mb120; }
+static inline SP::Spring1f& YawSpring(SP::cTerrainCameraController* c) { return (SP::Spring1f&)c->mb144; }
+static inline void Advance(SP::Spring1f& spring, float dt) { ((ns_f4ef20::SP::cChannel&)spring).Advance(dt); }
+
 // @ 0x00b0fe90
-bool SP::cTerrainCameraController::HandleMouse(float, float, int)
+bool SP::cTerrainCameraController::HandleMouse(float x, float y, int buttons)
 {
-  return false;
+  (((LocalInputState*)mInput)->*reinterpret_cast<MouseMoveFn>(&LocalInputState::OnMouseWheel))(x, y, buttons);
+  if (!mb319 && !mb318) {
+    const float dx = x - m388;
+    const float dy = y - m38c;
+    const float yaw = -(m298 * SseClamp(dx, -20.0f, 20.0f));
+    const float pitch = m29c * SseClamp(dy, -20.0f, 20.0f);
+    if (fabs(yaw) > 0.0f) {
+      m28c = m154 + yaw;
+      sYawSettled = false;
+      YawSpring(this).b0fae0(m28c, false);
+    } else if (!sYawSettled) {
+      sYawSettled = true;
+      Advance(YawSpring(this), kSpringStep);
+    }
+    if (fabs(pitch) > 0.0f) {
+      sPitchSettled = false;
+      m290 = SseClamp(m130 + pitch, m2ac, m2b0);
+      PitchSpring(this).b0fae0(m290, false);
+    } else if (!sPitchSettled) {
+      sPitchSettled = true;
+      Advance(PitchSpring(this), kSpringStep);
+    }
+    if (dx != 0.0f || dy != 0.0f)
+      FUN_00804f10(m388, m38c);
+  } else if (mb319) {
+    if (!sYawSettled) {
+      sYawSettled = true;
+      YawSpring(this).b0fae0(m154, true);
+    }
+    if (!sPitchSettled) {
+      sPitchSettled = true;
+      PitchSpring(this).b0fae0(m130, true);
+    }
+  }
+  mb318 = true;
+  return buttons ? true : false;
 }
 namespace SP { class cTerrainSphere; }
 namespace SP { SP::cTerrainSphere * ActiveTerrainSphere(); }

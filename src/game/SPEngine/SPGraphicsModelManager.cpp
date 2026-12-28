@@ -77,6 +77,7 @@ struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     ::cSkinBinding* SetBoneCallback(int, void*, void*, void*);  // 0x0073b840
     int GetBoneTransforms(struct cMDBoneTransform*);  // 0x00740550
     void ConstructFromGameModelResource(char*);  // 0x00742db0
+    void SetAnimationResource(::cIRefCount*);  // 0x00742cf0
     int GetBoneParents(int*);  // 0x00743030
 }; }
 namespace SP {
@@ -5520,50 +5521,81 @@ LoadingModel_00747270::~LoadingModel_00747270()
 {
 }
 
-// @ 0x00747340
-__declspec(noinline) extern "C" void FUN_00747340(int param_1) throw(...)
+namespace SP { bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values); }   // 0x006a07d0
+// The counted base of cModelAnimData, which this file declares without its bases.
+typedef EA::RefCountTemplate<int> AnimDataBase_00747340;
+typedef EA::AutoRefCount<AnimDataBase_00747340> AnimDataRef_00747340;
+static __forceinline AnimDataRef_00747340& AnimDataAt_00747340(SP::cMWModelInternal* model, int index)
 {
-    unsigned char* b = (unsigned char*)param_1;
-    int count = 0, data = 0;
-    if (SP_GetPropertyAsIntArray(*(void**)(b + 0x98), 0x60cbbef, &count, &data)) {
-        int local[6] = {0, 0, 0, 0, 0, 0};
-        int i = 0;
-        while (true) {
-            if (*(int*)(b + 0x9c + i * 4) != 0 && i < count) {
-                uint32_t idx = *(uint32_t*)(data + i * 4);
-                if (idx < 6) {
-                    int src = *(int*)(b + 0x9c + idx * 4);
-                    if (src == 0) break;
-                    if (local[idx] == 0) {
-                        FUN_007453d0(((AutoRefSlot*)&local[idx])->Release(), (cCookie*)src, *(uint32_t*)(b + 0x138));
-                    }
-                }
-            }
-            ++i;
-            if (i > 5) {
-                char map[8];
-                int k = 0;
-                for (int j = 0; j < 6; ++j) {
-                    if (local[j] == 0) map[j] = -1;
-                    else { map[j] = (char)k; ++k; }
-                }
-                for (int j = 0; j < 6; ++j) {
-                    if (*(int*)(b + 0x9c + j * 4) != 0)
-                        *(char*)(b + 0xcc + j) = map[j];
-                }
-                return;
+    return reinterpret_cast<AnimDataRef_00747340&>(model->mAnimData[index]);
+}
+static __forceinline void SetAnimData_00747340(SP::cMWModelInternal* model, int index, AnimDataBase_00747340* object)
+{
+    reinterpret_cast<CtrlHolder*>(model->mModelInstance[index].get())->SetController(reinterpret_cast<CtrlObj*>(object));
+}
+// Gives the model instances the animation data that the property names: entry i is the instance whose data instance i shares.
+static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
+{
+    int count = 0;
+    int* indices = 0;
+    if (!SP::GetPropertyAsInt32Array(model->mPropertyList, 0x60cbbef, &count, &indices))
+        return false;
+    AnimDataRef_00747340 shared[6];
+    for (int i = 0; i < 6; ++i) {
+        if (model->mModelInstance[i] && i < count) {
+            const int index = indices[i];
+            if (index >= 0 && index < 6) {
+                SP::cModelInstance* const instance = model->mModelInstance[index];
+                if (!instance)
+                    return false;
+                if (!shared[index])
+                    FactoryNew(reinterpret_cast<void**>(reinterpret_cast<AutoRef&>(shared[index]).Release()), instance, model->mCreateFlags);
             }
         }
     }
-    int slotIndex = 0;
+    char slots[8];
+    char used = 0;
     for (int i = 0; i < 6; ++i) {
-        if (*(int*)(b + 0x9c + i * 4) != 0) {
-            *(char*)(b + 0xcc + i) = (char)slotIndex;
-            cCookie* ck = *(cCookie**)(b + 0x9c + i * 4);
-            uint32_t* slot = (uint32_t*)(b + 0xb4 + slotIndex * 4);
-            FUN_007453d0(((AutoRefSlot*)slot)->Release(), ck, *(uint32_t*)(b + 0x138));
-            ((CtrlHolder*)ck)->SetController((CtrlObj*)(*slot));
-            ++slotIndex;
+        if (shared[i]) {
+            AnimDataAt_00747340(model, used) = shared[i];
+            slots[i] = used;
+            ++used;
+        } else
+            slots[i] = -1;
+    }
+    for (int i = 0; i < 6; ++i) {
+        if (model->mModelInstance[i]) {
+            int index;
+            if (i < count && (index = indices[i]) >= 0 && index < 6) {
+                const char slot = slots[index];
+                model->mAnimDataIndex[i] = slot;
+                SetAnimData_00747340(model, i, AnimDataAt_00747340(model, slot));
+            } else {
+                AnimDataRef_00747340 still;
+                still = reinterpret_cast<AnimDataBase_00747340*>(new ("Graphics/ModelManager/StaticAnimations", 0, 0, 0, 0) SP::cModelAnimData());
+                reinterpret_cast<FlagObj*>(still.get())->SetFlags(true, false);
+                reinterpret_cast<SP::cModelAnimData*>(still.get())->SetAnimationResource(0);
+                SetAnimData_00747340(model, i, still);
+                model->mAnimDataIndex[i] = -1;
+            }
+        }
+    }
+    return true;
+}
+// @ 0x00747340
+__declspec(noinline) extern "C" void FUN_00747340(int param_1) throw(...)
+{
+    SP::cMWModelInternal* const model = (SP::cMWModelInternal*)param_1;
+    if (ShareAnimData_00747340(model))
+        return;
+    int used = 0;
+    for (int i = 0; i < 6; ++i) {
+        if (model->mModelInstance[i]) {
+            model->mAnimDataIndex[i] = (char)used;
+            SP::cModelInstance* const instance = model->mModelInstance[i];
+            FactoryNew(reinterpret_cast<void**>(AnimDataAt_00747340(model, used).AsPPTypeParam()), instance, model->mCreateFlags);
+            SetAnimData_00747340(model, i, AnimDataAt_00747340(model, used));
+            ++used;
         }
     }
 }

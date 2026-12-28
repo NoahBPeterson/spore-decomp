@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (flags: /vc71 /O2 /MD /Gy /TP /arch:SSE)
-011549c0 618 complete: Mixer::ProcessInputPlugIns (voice plugin-chain pump: pre-process pass, per-stage process pass, buffer top-up/swap and mix-time bookkeeping). Not byte-exact: /LTCG frame+register schedule differs (ours 664 bytes vs the original 726). difftest PASS (252 valid, 75.2% coverage). flags /vc71 /O2 /MD /Gy /TP /arch:SSE

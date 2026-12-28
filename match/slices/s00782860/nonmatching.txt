@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00782db0  847  complete: associated Legendre P_l^m: int bit-pattern l/m dispatch, 8-way-unrolled rising-factor loop plus remainder, (1-x)(x+1) sqrt, then the (2i-1)x P(i-1) - (i+m-1) P(i-2) over (i-m) recurrence; volatile float intermediates pin retail's SSE single-precision operation order and keep xmm6/xmm7 untouched; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equivalence PASS (277 valid, 100% coverage, no mismatched inputs)

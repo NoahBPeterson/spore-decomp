@@ -96,7 +96,7 @@ struct GifWriter {                        // local object at +0x44
 namespace rw { namespace graphics {
 class RasterReceiver {
 public:
-    bool FillSpriteTexture(void* pBuffer, unsigned int size, unsigned char level);   // 0x011f0440
+    int FillSpriteTexture(void* pBuffer, unsigned int size, unsigned char level);   // 0x011f0440
 };
 } }
 struct BitmapSrc {
