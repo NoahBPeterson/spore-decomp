@@ -924,11 +924,6 @@ struct PlannerGroup_s00ce_3eb0 {
     PlannerStep* mpStepsCap;        // 0x0c
     uint32_t mPad10[0x02];          // 0x10
 };
-struct OrderContext {
-    cTribe_s00ce_3eb0* mpTribe;                // 0x00
-    uint32_t mPad04[0x02];          // 0x04
-    uint32_t mnCount;               // 0x0c
-};
 class cGonzagoSimulator : public IRefCounted {
 public:
     void Update(float fDeltaTime, uint nFlags);
@@ -944,9 +939,6 @@ void* GetActiveContext();
 SP::cGameNounManager* NounManager();
 uint32_t GameTimeFlags();
 uint64_t GameTimeDelta(uint nFlags);
-void GiveCityOrder(int nOrder, float fRadius);
-void ReleaseVariant(Variant_s00ce_3eb0* pVariant);
-float GetTribeRadius(cTribe_s00ce_3eb0* pTribe);
 void CopyPlannerStepRange(PlannerStep* pFirst, PlannerStep* pLast, PlannerStep* pDest);
 bool CopyPlannerGroupsInternal(PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast,
                                PlannerGroup_s00ce_3eb0* pDest, PlannerGroup_s00ce_3eb0* pOwner);
