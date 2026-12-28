@@ -12788,18 +12788,38 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
     return true;
 }
 
+// A bubble as EmitBubbles builds it: copied component by component.
+struct BubbleSource_00bdfd30 {
+    Point3 pos; float w; int id;
+    BubbleSource_00bdfd30() : id(0) {}
+    BubbleSource_00bdfd30(const BubbleSource_00bdfd30& other) : pos(other.pos.x, other.pos.y, other.pos.z), w(other.w), id(other.id) {}
+};
+static inline void PushBack(BubbleVec_s00bd_fd30& bubbles, const BubbleSource_00bdfd30& bubble)
+{
+    if (bubbles.mpEnd < bubbles.mpCap)
+        ::new ((void*)bubbles.mpEnd++) BubbleSource_00bdfd30(bubble);
+    else
+        bubbles.DoInsertValue(bubbles.mpEnd, (const EmptyBubble_s00bd_fd30&)bubble);
+}
+
+// Four bubbles at the host's position and one at the community's own.
 // @ 0x00bdfd30
 void cCommunity_s00bd_fd30::EmitBubbles()
 {
     ((Vec20*)this)->FUN_00c01310();
-    if (!mHost)
+    BobbleHost* const pHost = mHost;
+    if (!pHost)
         return;
-    Point3 p = *mHost->GetPos();
-    mBubbles.push_back(EmptyBubble_s00bd_fd30(p.x, p.y, p.z, 8.0f, 0));
-    mBubbles.push_back(EmptyBubble_s00bd_fd30(p.x, p.y, p.z, 8.0f, 0));
-    mBubbles.push_back(EmptyBubble_s00bd_fd30(p.x, p.y, p.z, 8.0f, 0));
-    mBubbles.push_back(EmptyBubble_s00bd_fd30(p.x, p.y, p.z, 8.0f, 0));
-    mBubbles.push_back(EmptyBubble_s00bd_fd30(m51c, m520, m524, 8.0f, 0));
+    BubbleSource_00bdfd30 bubble;
+    bubble.pos = *pHost->GetPos();
+    bubble.w = 8.0f;
+    PushBack(mBubbles, bubble);
+    PushBack(mBubbles, bubble);
+    PushBack(mBubbles, bubble);
+    PushBack(mBubbles, bubble);
+    bubble.pos = *(const Point3*)&m51c;
+    bubble.w = 8.0f;
+    PushBack(mBubbles, bubble);
 }
 
 __forceinline cSPVector3 Sum_s00be0020(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }

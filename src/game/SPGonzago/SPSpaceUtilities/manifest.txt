@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  _FUN_01043d10  01043d10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01043580@@YAXPAM000@Z  01043580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceUtilities.cpp  ?SetZooMarker@SP@@YAXPAVcZooMarkerMgr@@PBUResourceKey@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAVcSpaceNoun@@@Z  01043fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceUtilities.cpp  ?FUN_01042570@@YAXPAM0MMMM@Z  01042570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
