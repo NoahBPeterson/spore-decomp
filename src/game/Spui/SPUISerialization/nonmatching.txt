@@ -1,0 +1,3 @@
+# va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
+
+0082dae0  12  schedule: two argument stores are placed after a push instead of before it; exact in match/slices/s0082cd30/s0082cd30.cpp; flags: /O2 /MD /Gy /TP
