@@ -12,6 +12,7 @@
 #include <string.h>
 extern const float g_zero;
 extern float const kMinusOne;
+extern float kColourScale;   // 0x013f2100, 255
 struct Vector3_s53e120;
 int GetSetting8();
 float Fract(float, float *);
@@ -703,6 +704,7 @@ int FUN_0053e120(int value, int divisor, int* pQuotient)
 
 // Methods defined in other files (called here on objects this file only knows by offset).
 struct ForceGrid {  // SPBake/_at_004f0000.cpp
+    rw::math::fpu::Vector3Template<float, 0>* GetVec38(rw::math::fpu::Vector3Template<float, 0>* out);   // 0x004f9660
     bool FUN_004f9250(const float* point, float* out);                        // 0x004f9250
     bool GetBounds(rw::math::fpu::Vector3Template<float, 0>* pMin,
                    rw::math::fpu::Vector3Template<float, 0>* pMax);           // 0x004f95e0
@@ -885,7 +887,7 @@ struct VertexBlock {
     float   mX[4];            // +0x00
     float   mY[4];            // +0x10
     float   mZ[4];            // +0x20
-    uint8_t mRest[0x60];      // +0x30
+    uint8_t mRest[0x50];      // +0x30
 };
 typedef void (__thiscall* FnVecResize)(void* self, uint32_t count);
 typedef void (__thiscall* FnVecDestroy)(void* self);
@@ -968,7 +970,7 @@ struct cPaintVarCtx {
     cPaintVarEvalGrid* mpEvalAux; // +0x94
     void        Destroy();                                  // 0x0053e470
     void        Reset();                                    // 0x0053e580
-    char        Generate();                                 // 0x0053e690
+    bool        Generate();                                 // 0x0053e690
     cColor32*   MapColor(cColor32* out, const Vector3_s53e120* p);  // 0x0053eba0
     Vector3_s53e120*    ToLocal(Vector3_s53e120* out, uint32_t color);      // 0x0053eb10
     void        ResetOffset();                              // 0x0053eca0
@@ -1032,77 +1034,95 @@ uint8_t cPaintKey::ApplyMask(uint8_t mask)
     return result;
 }
 
-// @ 0x0053e690
-char cPaintVarCtx::Generate()
+// Dead locals of inlined helpers: they only take room in the /Od frame.
+template <int N> inline void PadSlots() { uint32_t unused[N]; }
+// A paint key colour that is returned and passed by value, as retail's own colour class is.
+struct cKeyColor : cColor32 {
+    cKeyColor() {}
+    cKeyColor(uint8_t b, uint8_t g, uint8_t r, uint8_t a) { mB = b; mG = g; mR = r; mA = a; }
+};
+typedef cKeyColor (__cdecl* FnAddKeys)(const cColor32& a, const cColor32& b);
+struct cPaintVarEvaluator;
+typedef bool (cPaintVarEvaluator::*FnEvaluate)(const cSPVector3& point, float* pDistance);
+struct cPaintVarEvaluator : cPaintVarEvalGrid {
+    uint32_t BlockCount() const { return (mVertexCount + 3) >> 2; }
+    const VertexBlock* Block(uint32_t i) const { return &mpBlocks[i]; }
+};
+// The counted pointer cPaintVarCtx holds its evaluator with.
+struct cPaintVarEvaluatorPtr {
+    cPaintVarEvaluator* mpObject;
+    cPaintVarEvaluator* operator->() const { return mpObject; }
+};
+inline cSPVector3 BlockPoint(const VertexBlock* pBlock, int lane)
 {
-    cPaintVarEvalGrid* ev = mpEval;
-    Vector3_s53e120 center;
-    Vector3_s53e120 color;
-    color = *ev->GetCenter(&center) / mScale;
-    if (color.x <= g_zero || color.x >= 255.0f
-        || color.y <= g_zero || color.y >= 255.0f
-        || color.z <= g_zero || color.z >= 255.0f)
-        return 0;
+    struct { float x, y, z; } p;
+    p.x = pBlock->mX[lane];
+    p.y = pBlock->mY[lane];
+    p.z = pBlock->mZ[lane];
+    return cSPVector3(p.x, p.y, p.z);
+}
 
-    float dist = kMinusOne;
-    uint32_t key = 0;
-    cPaintVarEvalGrid* grid = mpEval;
-    uint32_t blockCount = (grid->mVertexCount + 3) >> 2;
-    bool bFound = false;
-    for (uint32_t block = 0; block < blockCount && !bFound; ++block) {
-        VertexBlock* pBlock = &grid->mpBlocks[block];
+// Looks for a key next to one of the grid's vertices whose point lies outside the surface, then walks inwards along one
+// channel until the distance changes sign, and registers the last key that was still outside.
+// @ 0x0053e690
+bool cPaintVarCtx::Generate()
+{
+#define EVAL ((const cPaintVarEvaluatorPtr&)mpEval)
+    cSPVector3 centre((const rw::math::fpu::Vector3Template<float, 0>&)((const cSPVector3&)*((ForceGrid*)EVAL.operator->())->GetVec38(&(cSPVector3&)cSPVector3()) / mScale));
+    if (centre[0] <= g_zero || centre[0] >= kColourScale
+        || centre[1] <= g_zero || centre[1] >= kColourScale
+        || centre[2] <= g_zero || centre[2] >= kColourScale)
+        return false;
+
+    cKeyColor outsideKey;
+    cSPVector3 outsidePoint;
+    cKeyColor nextKey;
+    cSPVector3 nextPosition;
+    float nextDist;
+    uint32_t iterations;
+    float foundDistance = kMinusOne;
+    const uint32_t vertexBlocks = EVAL->BlockCount();
+    for (uint32_t i = 0; i < vertexBlocks; ++i) {
+        const VertexBlock* pBlock = EVAL->Block(i);
         for (int lane = 0; lane < 4; ++lane) {
-            Vector3_s53e120 pos;
-            pos.x = pBlock->mX[lane];
-            pos.y = pBlock->mY[lane];
-            pos.z = pBlock->mZ[lane];
-            cColor32 packed;
-            MapColor(&packed, &pos);
-            for (uint32_t mod = 0; mod < 8; ++mod) {
-                cColor32 shifted;
-                AddKeys(&shifted, &packed, (const cColor32*)&gPaintVarModNormal[mod * 4]);
-                key = shifted.mBits;
-                Vector3_s53e120 at;
-                ToLocal(&at, key);
-                ((FnCombine)ev->mpCombine)(ev, &at, &dist);
-                if (dist >= 0.0f) { bFound = true; break; }
+            cColor32 vertexKey;
+            MapColor(&vertexKey, &(const cSPVector3&)BlockPoint(pBlock, lane));
+            PadSlots<27>();
+            for (uint32_t corner = 0; corner < 8; ++corner) {
+                outsideKey = ((FnAddKeys)&AddKeys)(vertexKey, ((const cColor32*)gPaintVarModNormal)[corner]);
+                outsidePoint = *ToLocal(&(cSPVector3&)cSPVector3(), outsideKey.mBits);
+                (EVAL.operator->()->*(FnEvaluate&)EVAL->mpCombine)(outsidePoint, &foundDistance);
+                if (foundDistance >= g_zero)
+                    goto found;
             }
-            if (bFound) break;
         }
     }
-    if (dist < 0.0f)
-        return 0;
+found:
+    if (foundDistance < g_zero)
+        return false;
 
-    Vector3_s53e120 best;
-    uint32_t iter = 0;
-    cColor32 step;
-    step.mB = 1;
-    step.mG = 0;
-    step.mR = 0;
-    step.mA = 0;
-    float dist2;
+    iterations = 0;
     do {
-        cColor32 shifted;
-        AddKeys(&shifted, (const cColor32*)&key, &step);
-        uint32_t candidate = shifted.mBits;
-        Vector3_s53e120 at;
-        ToLocal(&at, candidate);
-        ((FnCombine)ev->mpCombine)(ev, &at, &dist2);
-        if (dist2 >= 0.0f) {
-            key = candidate;
-            best = at;
-            dist = dist2;
+        PadSlots<10>();
+        nextKey = ((FnAddKeys)&AddKeys)(outsideKey, cKeyColor(1, 0, 0, 0));
+        nextPosition = *ToLocal(&(cSPVector3&)cSPVector3(), nextKey.mBits);
+        (EVAL.operator->()->*(FnEvaluate&)EVAL->mpCombine)(nextPosition, &nextDist);
+        if (nextDist >= g_zero) {
+            outsideKey = nextKey;
+            outsidePoint = nextPosition;
+            foundDistance = nextDist;
         }
-        ++iter;
-        if (iter > 0x80)
-            return 0;
-    } while (dist2 >= 0.0f);
+        if (++iterations > 128)
+            return false;
+    } while (nextDist >= g_zero);
 
-    RingEntry* pEntry = Register(key, 0);
+    PadSlots<6>();
+    RingEntry* pEntry = Register(outsideKey.mBits, 0);
     pEntry->mRaw[4] = 0;
     pEntry->mRaw[3] = 0;
     pEntry->mRaw[5] = 0;
-    return 1;
+    return true;
+#undef EVAL
 }
 
 #pragma optimize("y", off)
