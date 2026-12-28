@@ -9,6 +9,7 @@ extern "C" char g_13f2150[];
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
+#include "eastl/string_trim_callees.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
 
@@ -1518,11 +1519,6 @@ void PosMap::DoNukeSubtree(MapNode* node)
 extern "C" bool WStr_Equal(const WideStr& a, const WideStr& b);              // 0x0087d9a0
 struct WideStrRange { WideStr& assign(const WideStr& src, unsigned pos, unsigned n); };   // 0x006ab800
 
-namespace eastl {
-struct allocator_s0057_e480;
-template <typename T, typename A> class basic_string_s0057_e480 { public: void trim(); };   // 0x0057eda0
-template <typename T> struct basic_string_s554170 { void ltrim(); void rtrim(); };   // 0x00554170, 0x005541e0
-}
 inline void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n) { reinterpret_cast<WideStrRange*>(s)->assign(src, pos, n); }
 inline void WString_ltrim(WideStr* s) { reinterpret_cast<eastl::basic_string_s554170<wchar_t>*>(s)->ltrim(); }
 inline void WString_trim(WideStr* s) { reinterpret_cast<eastl::basic_string_s0057_e480<wchar_t, eastl::allocator_s0057_e480>*>(s)->trim(); }
