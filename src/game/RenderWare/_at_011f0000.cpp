@@ -3004,112 +3004,120 @@ void __cdecl FUN_011fc470(u32 a, u32 b, int flag)
 extern Mat4  g_1718a20;                 // 0x01718a20 orthonormalised copy of the cached basis
 extern "C" void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
 
-// Broadcast dot(a.xyz, b.xyz): s = a.x*b.x + (a.y*b.y + a.z*b.z), the same association (and the same shuffle
-// order) as the retail kernel.
-static __forceinline __m128 Dot3(__m128 a, __m128 b)
+extern const float DAT_01471064;    // 0.5f
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Permute_s011fc4c0(const Row_s011f3ab0& v)
 {
-    __m128 p = _mm_mul_ps(a, b);
-    __m128 s = _mm_add_ps(_mm_shuffle_ps(p, p, 0x01), _mm_shuffle_ps(p, p, 0x02));
-    return SplatX(_mm_add_ps(p, s));
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, Lanes));
 }
-
-// 1 / sqrt(d) exactly as the retail kernel refines it: rsqrtps, then twice r += (1 - d*r*r) * (0.5*r).
-static __forceinline __m128 RecipSqrt2(__m128 d)
+static __forceinline Row_s011f3ab0 FromLanes_s011fc4c0(const Row_s011f3ab0& x, const Row_s011f3ab0& y, const Row_s011f3ab0& z)
 {
-    const __m128 one  = _mm_set1_ps(1.0f);
-    const __m128 half = _mm_set1_ps(0.5f);
-    __m128 r = _mm_rsqrt_ps(d);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    return r;
+    return Row_s011f3ab0(_mm_shuffle_ps(_mm_shuffle_ps(x.m, y.m, _MM_SHUFFLE(0, 1, 0, 0)), z.m, _MM_SHUFFLE(0, 2, 2, 0)));
 }
-
-// Scales all four lanes by the reciprocal length of the xyz part.  Also returns that length, which the retail
-// code derives as d*r (and masks to zero for a zero-length row).
-static __forceinline __m128 Normalize3(__m128 v, __m128* length)
+static __forceinline Row_s011f3ab0 Dot_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 d = Dot3(v, v);
-    __m128 r = RecipSqrt2(d);
-    __m128 zero = _mm_setzero_ps();
-    *length = _mm_andnot_ps(_mm_cmpeq_ps(d, zero), _mm_mul_ps(d, r));
-    return _mm_mul_ps(v, r);
+    const Row_s011f3ab0 product = a * b;
+    const Row_s011f3ab0 sum = product + (Permute_s011fc4c0<1>(product) + Permute_s011fc4c0<2>(product));
+    return Splat_s011fb310<0>(sum);
 }
-
-// a x b, identical shuffle/pairing to the retail sequence (a1b2-a2b1, a2b0-a0b2, a0b1-a1b0).
-static __forceinline __m128 Cross3(__m128 a, __m128 b)
+static __forceinline Row_s011f3ab0 Cross_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 minuend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
-    __m128 subtrahend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 0x09));
-    return _mm_sub_ps(minuend, subtrahend);
+    // 9 is (y, z, x) and 0x12 is (z, x, y)
+    return Permute_s011fc4c0<9>(a) * Permute_s011fc4c0<0x12>(b) - Permute_s011fc4c0<9>(b) * Permute_s011fc4c0<0x12>(a);
+}
+static __forceinline Row_s011f3ab0 Abs_s011fc4c0(const Row_s011f3ab0& a)
+{
+    return Max_s011fb310(Scalar_s011fb310(kNegOne) * a, a);
+}
+// 1 / sqrt(value): the estimate of the processor, made more exact twice.
+static __forceinline Row_s011f3ab0 ReciprocalRoot_s011fc4c0(const Row_s011f3ab0& value)
+{
+    const Row_s011f3ab0 estimate(_mm_rsqrt_ps(value.m));
+    const Row_s011f3ab0 one = Scalar_s011fb310(kOne);
+    const Row_s011f3ab0 half = Scalar_s011fb310(DAT_01471064);
+    const Row_s011f3ab0 better = estimate + (one - value * (estimate * estimate)) * (estimate * half);
+    return better + (one - value * (better * better)) * (better * half);
+}
+static __forceinline Row_s011f3ab0 Length_s011fc4c0(const Row_s011f3ab0& v)
+{
+    const Row_s011f3ab0 square = Dot_s011fc4c0(v, v);
+    const Row_s011f3ab0 root = square * ReciprocalRoot_s011fc4c0(square);
+    return Row_s011f3ab0(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), square.m), root.m));    // zero stays zero
+}
+static __forceinline Row_s011f3ab0 Normalize_s011fc4c0(const Row_s011f3ab0& v)
+{
+    return v * ReciprocalRoot_s011fc4c0(Dot_s011fc4c0(v, v));
+}
+union Lanes_s011fc4c0
+{
+    __m128 m;
+    float  f[4];
+};
+static __forceinline bool Greater_s011fc4c0(const Row_s011f3ab0& a, int laneA, const Row_s011f3ab0& b, int laneB)
+{
+    Lanes_s011fc4c0 x, y;
+    x.m = a.m;
+    y.m = b.m;
+    return x.f[laneA] > y.f[laneB];
 }
 
 // @ 0x011fc4c0
-// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`.  Row 3 (the
-// translation) is copied through unchanged.  Two of the three normalized rows are replaced by normalized cross
-// products; which two depends on the row lengths (a zero row makes that row the one to keep) and, when all three
-// are valid, on the pairwise |dot| values.  The retail code keeps three row pointers (eax = the row read as-is,
-// ecx = the row the second cross product overwrites, edx = the row the first overwrites) and picks one of three
-// permutations: eax/ecx/edx = n1/n2/n0, n2/n0/n1 or n0/n1/n2.
+// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`. The translation is copied.
+// One axis is kept and the other two are made from cross products. A zero axis is never the one that is kept; when
+// none is zero, the choice goes by which two axes are closest to a right angle.
 void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
 {
-    __m128 l0, l1, l2, unused;
-    __m128 n0 = Normalize3(in->r[0].m, &l0);
-    __m128 n1 = Normalize3(in->r[1].m, &l1);
-    __m128 n2 = Normalize3(in->r[2].m, &l2);
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Row_s011f3ab0 x, y, z;
+    x.m = Normalize_s011fc4c0(from.x).m;
+    y.m = Normalize_s011fc4c0(from.y).m;
+    z.m = Normalize_s011fc4c0(from.z).m;
+    const Row_s011f3ab0 length = FromLanes_s011fc4c0(Length_s011fc4c0(from.x), Length_s011fc4c0(from.y), Length_s011fc4c0(from.z));
 
-    float len0 = _mm_cvtss_f32(l0);
-    float len1 = _mm_cvtss_f32(l1);
-    float len2 = _mm_cvtss_f32(l2);
-
-    __m128* pKeep;    // eax: the row the cross products are built from
-    __m128* pSecond;  // ecx: receives cross(c, keep)
-    __m128* pCross;   // edx: receives cross(keep, second)
-
-    // The retail code tests each length with comiss/jbe, so a zero (or unordered) length takes the branch; only
-    // three positive lengths reach the |dot| selection.
-    if (!(len0 > 0.0f))
+    Row_s011f3ab0* keep;
+    Row_s011f3ab0* second;
+    Row_s011f3ab0* first;
+    if (Greater_s011fc4c0(length, 0, Scalar_s011fb310(kZero), 0))
     {
-        pKeep = &n1; pSecond = &n2; pCross = &n0;
-    }
-    else if (!(len1 > 0.0f))
-    {
-        pKeep = &n2; pSecond = &n0; pCross = &n1;
-    }
-    else if (!(len2 > 0.0f))
-    {
-        pKeep = &n0; pSecond = &n1; pCross = &n2;
-    }
-    else
-    {
-        // the retail kernel uses max(kHitMiss * d, d) with kHitMiss == -1.0f, i.e. |d|
-        __m128 kHitMiss = _mm_set1_ps(-1.0f);
-        __m128 d01 = Dot3(n0, n1);
-        __m128 d20 = Dot3(n2, n0);
-        __m128 d12 = Dot3(n1, n2);
-        float f01 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d01), d01));
-        float f20 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d20), d20));
-        float f12 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d12), d12));
-
-        if (f20 > f12)
+        if (Greater_s011fc4c0(length, 1, Scalar_s011fb310(kZero), 0))
         {
-            if (f01 > f12) { pKeep = &n1; pSecond = &n2; pCross = &n0; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
+            if (Greater_s011fc4c0(length, 2, Scalar_s011fb310(kZero), 0))
+            {
+                const Row_s011f3ab0 cosine = FromLanes_s011fc4c0(Abs_s011fc4c0(Dot_s011fc4c0(y, z)), Abs_s011fc4c0(Dot_s011fc4c0(z, x)),
+                                                                 Abs_s011fc4c0(Dot_s011fc4c0(x, y)));
+                if (Greater_s011fc4c0(cosine, 1, cosine, 0))
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 0))
+                        { keep = &y; second = &z; first = &x; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+                else
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 1))
+                        { keep = &z; second = &x; first = &y; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+            }
+            else
+                { keep = &x; second = &y; first = &z; }
         }
         else
-        {
-            if (f01 > f20) { pKeep = &n2; pSecond = &n0; pCross = &n1; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
-        }
+            { keep = &z; second = &x; first = &y; }
     }
+    else
+        { keep = &y; second = &z; first = &x; }
 
-    __m128 c = Normalize3(Cross3(*pKeep, *pSecond), &unused);
-    *pCross = c;
-    *pSecond = Normalize3(Cross3(c, *pKeep), &unused);
+    first->m = Normalize_s011fc4c0(Cross_s011fc4c0(*keep, *second)).m;
+    second->m = Normalize_s011fc4c0(Cross_s011fc4c0(*first, *keep)).m;
 
-    out->r[0].m = n0;
-    out->r[1].m = n1;
-    out->r[2].m = n2;
-    out->r[3].m = in->r[3].m;
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    const __m128 position = from.w.m;
+    to.x.m = x.m;
+    to.y.m = y.m;
+    to.z.m = z.m;
+    to.w.m = position;
     return out;
 }
 
