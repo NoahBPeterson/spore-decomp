@@ -6042,7 +6042,7 @@ namespace s00b2c980 { __forceinline void PropertyValue::listErase() { reinterpre
 namespace s00b2c980 { __forceinline void PropertyValue::nukeStr(void* a) { reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(reinterpret_cast<::eastl::rbtree_node_base*>(a)); } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline NodeBase* __cdecl RBTreeIncrement(const NodeBase* a) { return reinterpret_cast<NodeBase*>(::RBTreeIncrement((::RBNode*)a)); } } }
 namespace s00b2c980 { namespace port_00b2ca80 { __forceinline void __cdecl RBTreeErase(NodeBase* a, NodeBase* b) { ::eastl::RBTreeErase(reinterpret_cast<::eastl::rbtree_node_base*>(a), reinterpret_cast<::eastl::rbtree_node_base*>(b)); } } }
-namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, reinterpret_cast<int>(b)); } }
+namespace s00b2c980 { __forceinline void NounOwner::ReleaseNoun(void* a, void* b) { reinterpret_cast<::s00b2b8a0::S_b2c830*>(this)->FUN_00b2c830(a, (bool&)b); } }
 namespace s00b2c980 { __forceinline void NounOwner::ResetNouns() { reinterpret_cast<::s00b2c980::SpaceTool*>(this)->FUN_00b2d0f0(); } }
 namespace s00b2f870 { __forceinline void* SpaceTool::FUN_00b18460(void* a) { return reinterpret_cast<cGameData_s00b1_8460*>(this)->AsInterface(reinterpret_cast<unsigned int>(a)); } }
 namespace s00b2f870 { __forceinline void SpaceTool::FUN_00b184c0() { reinterpret_cast<::SP::cGameData_s00b1_81d0*>(this)->DtorBody(); } }
