@@ -1,2 +1,3 @@
-0169e5b8 gPosseSimulatorInstance
+0147b7c8 kStimulusForever
 01687a00 kPosseHungerClamp
+0169e5b8 gPosseSimulatorInstance

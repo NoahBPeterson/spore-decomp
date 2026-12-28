@@ -31,3 +31,6 @@ float keep_alignment()
 
 // Callee in the same source file that has the standard calling convention in the original.
 #pragma comment(linker, "/EXPORT:?sUIShowHealth@SP@@YAXPAUcCell_00e62340@@H@Z")
+
+// 0x00e7ce10 has the standard calling convention in the original.
+#pragma comment(linker, "/EXPORT:?FUN_00e7ce10@@YAXHD@Z")

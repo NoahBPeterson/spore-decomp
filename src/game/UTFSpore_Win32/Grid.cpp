@@ -17,6 +17,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/Window.h"
@@ -2374,17 +2375,28 @@ PV_s0097_1eb0(129);
 }
 namespace EA {
 namespace UTFWinControls {
+struct ScrollBarPtr {                      // EA::AutoRefCount<IWinScrollbar>
+    IWinScrollbar* mpObject;
+    IWinScrollbar* operator->() const { return mpObject; }
+    operator IWinScrollbar*() const { return mpObject; }
+};
 class WinGrid_s0097_1eb0 { public:
     int mUnknown000;                                   // +0x000
     WindowBase mWindow;                                // +0x004  (vptr at +4)
-    char  _pad008[0x214 - 0x008];                      // +0x008
+    char  _pad008[0x88 - 0x008];                       // +0x008
+    EA::RectT<float> mArea;                            // +0x088
+    char  _pad098[0x210 - 0x098];                      // +0x098
+    unsigned mGridFlags;                               // +0x210
     char  mbPendingUpdate;                             // +0x214
-    char  _pad22c[0x22c - 0x215];                      // +0x215
+    char  _pad215[0x21c - 0x215];                      // +0x215
+    EA::RectT<float> mGutter;                          // +0x21c
     float mCellGutterLeft;                             // +0x22c
     float mCellGutterTop;                              // +0x230
     float mCellGutterRight;                            // +0x234
     float mCellGutterBottom;                           // +0x238
-    char  _pad280[0x280 - 0x23c];                      // +0x23c
+    float mColumnHeadingHeight;                        // +0x23c
+    float mRowHeadingWidth;                            // +0x240
+    char  _pad280[0x280 - 0x244];                      // +0x244
     char  mbFlag280;                                   // +0x280
     char  _pad284;                                     // +0x284
     char  mbFlag284;                                   // +0x285
@@ -2395,6 +2407,8 @@ class WinGrid_s0097_1eb0 { public:
     void PlaceCellWindow(int col, int row, ICellWindow* pCellWindow, bool b1, bool b2);  // 0x009720a0 (EA::UTFWinControls::WinGrid::PlaceCellWindow)
     bool RemoveScrollBar(bool bHorizontal, bool bVertical);  // 0x00972600 (EA::UTFWinControls::WinGrid::RemoveScrollBar)
     bool SetScrollBarValues();  // 0x009726c0 (EA::UTFWinControls::WinGrid::SetScrollBarValues)
+    const ScrollBarPtr& VerticalScrollBar() const { return (const ScrollBarPtr&)mpScrollBarA; }
+    const ScrollBarPtr& HorizontalScrollBar() const { return (const ScrollBarPtr&)mpScrollBarB; }
     bool SetScrollBarPositions();  // 0x00972910 (EA::UTFWinControls::WinGrid::SetScrollBarPositions)
 
     // The IWinGrid sub-object: methods taking `this` as the grid view use this.
@@ -6045,38 +6059,104 @@ bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
     return true;
 }
 
+// The size of a scroll bar's place, along the bar and across it.
+struct BarExtent {
+    float mLength;
+    float mThickness;
+};
+// Tells a scroll bar window's manager about its new area.
+static __forceinline void SendBarArea(EA::UTFWin::IWindow* window, EA::RectT<float>* area)
+{
+    EA::UTFWin::Message message(0x16);
+    *(int*)&message.mArgs[0] = 0;
+    *(EA::RectT<float>**)&message.mArgs[0xc] = area;
+    if (window->GetManager())
+        window->GetManager()->SendMsg(window, window, message, false);
+}
+
+// Places both scroll bars along the grid's right and bottom edges, clear of the headings and of each other.
 // @ 0x00972910
 bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarPositions()
 {
-    EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    const float one = 1.0f;
-
-    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
-    if (pVertical) {
-        EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pVertical->GetDrawable();
-        if (pDraw) {
-            EA::UTFWinControls::RectF vert;
-            vert.left = 0.0f;
-            vert.top = 0.0f;
-            vert.right = one;
-            vert.bottom = 0.0f;
-            pDraw->SetRect(&vert);
+    if (VerticalScrollBar()) {
+        {
+            EA::UTFWin::IWindow* const window = VerticalScrollBar()->AsIWindow();
+            EA::RectT<float> size;
+            size.mLeft = 0.0f; size.mTop = 0.0f; size.mRight = 16.0f; size.mBottom = 0.0f;
+            window->SetArea(size);
+            if (VerticalScrollBar()) {
+                EA::UTFWin::IWindow* const bar = (EA::UTFWin::IWindow*)VerticalScrollBar()->AsInterface((EA::COM::InterfaceId)0xeeee8218);
+                if (bar)
+                    SendBarArea(bar, &size);
+            }
         }
-    }
-
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
-    if (pHorizontal) {
-        EA::UTFWinControls::IScrollbarDrawable_s0097_1eb0* pDraw = pHorizontal->GetDrawable();
-        if (pDraw) {
-            EA::UTFWinControls::RectF horiz;
-            horiz.left = 0.0f;
-            horiz.top = 0.0f;
-            horiz.right = 0.0f;
-            horiz.bottom = one;
-            pDraw->SetRect(&horiz);
+        BarExtent extent;
+        extent.mLength = mArea.mBottom - mArea.mTop;
+        const float width = mArea.mRight - mArea.mLeft;
+        const EA::RectT<float>& bounds = VerticalScrollBar()->AsIWindow()->GetPhysicalArea();
+        const float barWidth = bounds.mRight - bounds.mLeft;
+        EA::RectT<float> area;
+        area.mLeft = (mArea.mRight - mArea.mLeft) - barWidth;
+        area.mTop = 0.0f;
+        area.mRight = width;
+        area.mBottom = extent.mLength;
+        if (mGridFlags & 8) {
+            area.mTop = mColumnHeadingHeight + mGutter.mTop;
+            if (mGridFlags & 0x200)
+                area.mTop += 1.0f;
         }
+        if (HorizontalScrollBar()) {
+            const EA::RectT<float>& other = HorizontalScrollBar()->AsIWindow()->GetPhysicalArea();
+            area.mBottom -= other.mBottom - other.mTop;
+        }
+        if (mGridFlags & 0x200) {
+            area.mLeft -= 1.0f;
+            area.mTop += 1.0f;
+            area.mRight -= 1.0f;
+            area.mBottom -= 1.0f;
+        }
+        VerticalScrollBar()->AsIWindow()->SetArea(area);
     }
-    (void)pGrid;
+    if (HorizontalScrollBar()) {
+        {
+            EA::UTFWin::IWindow* const window = HorizontalScrollBar()->AsIWindow();
+            EA::RectT<float> size;
+            size.mLeft = 0.0f; size.mTop = 0.0f; size.mRight = 0.0f; size.mBottom = 16.0f;
+            window->SetArea(size);
+            if (HorizontalScrollBar()) {
+                EA::UTFWin::IWindow* const bar = (EA::UTFWin::IWindow*)HorizontalScrollBar()->AsInterface((EA::COM::InterfaceId)0xeeee8218);
+                if (bar)
+                    SendBarArea(bar, &size);
+            }
+        }
+        const float height = mArea.mBottom - mArea.mTop;
+        BarExtent extent;
+        extent.mLength = mArea.mRight - mArea.mLeft;
+        const EA::RectT<float>& bounds = HorizontalScrollBar()->AsIWindow()->GetPhysicalArea();
+        const float barHeight = bounds.mBottom - bounds.mTop;
+        EA::RectT<float> area;
+        const float top = (mArea.mBottom - mArea.mTop) - barHeight;
+        area.mLeft = 0.0f;
+        area.mTop = top;
+        area.mRight = extent.mLength;
+        area.mBottom = height;
+        if (mGridFlags & 0x10) {
+            area.mLeft = mRowHeadingWidth + mGutter.mLeft + 1.0f;
+            if (mGridFlags & 0x200)
+                area.mLeft += 1.0f;
+        }
+        if (VerticalScrollBar()) {
+            const EA::RectT<float>& other = VerticalScrollBar()->AsIWindow()->GetPhysicalArea();
+            area.mRight -= other.mRight - other.mLeft;
+        }
+        if (mGridFlags & 0x200) {
+            area.mLeft += 1.0f;
+            area.mTop -= 1.0f;
+            area.mRight -= 1.0f;
+            area.mBottom -= 1.0f;
+        }
+        HorizontalScrollBar()->AsIWindow()->SetArea(area);
+    }
     return true;
 }
 
