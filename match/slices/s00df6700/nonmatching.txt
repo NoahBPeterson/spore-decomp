@@ -1,1 +1,0 @@
-00df6980 514 missing Matrix33 ctor call + inlined 9-dword matrix copy and the duplicated GfxPoint field stores; frame 0x30 vs 0x48 (512 vs 691)
