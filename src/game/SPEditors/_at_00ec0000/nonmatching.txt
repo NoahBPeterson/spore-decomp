@@ -10,4 +10,3 @@
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00eca010  0  other: restored from match/slices/s00ec9e20/s00ec9e20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00eccce0 992 info-line Variant getter: kind dispatch 0x7971b38 / 0x64a8a82 / 0x7a02ed0 / 0x7a02ee0, EString temporaries (0xeccbf0) with assign 0x672880 / move 0x672750, Variant fill 0xecc8b0 + operator= 0x542b80, window alloc 0x9512d0 + icon, Variant::Construct 0x93dd80; complete but rebuilt from an inferred frame layout, so register allocation and per-case block order differ; equiv FAIL (5/5 mismatched: fault, invalid read at eip=009289f4 where the original returns); flags: /O2 /MD /Gy /TP /arch:SSE /GS-

@@ -21134,7 +21134,6 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
     return false;
 }
 
-struct Matrix33_s00df6980 { __declspec(noalias) void Assign(const void* src); };   // 0x0041cb40
 struct IMarker_s00df6980 {                // an IVisualEffect
     virtual int AddRef();
     virtual int Release();
@@ -21158,7 +21157,7 @@ static __forceinline tPoint_s00df6980 Rotate_s00df6980(float x, float y, float z
 }
 struct tMatrix_s00df6980 {
     float m[9];
-    tMatrix_s00df6980(const tMatrix_s00df6980& x) { ((Matrix33_s00df6980*)this)->Assign(&x); }
+    tMatrix_s00df6980(const tMatrix_s00df6980& x) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)x); }
 };
 struct tTransform_s00df6980 {             // SP::cSPTransform
     uint16_t          mFlags;             // +0x00, 4: has an offset

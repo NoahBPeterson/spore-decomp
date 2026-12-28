@@ -3422,62 +3422,75 @@ bool __cdecl FUN_00b52230(void* a1, void* a2)
     return *(bool*)((char*)obj + 0x74);
 }
 
+// Havok's inline vector helpers, as the game's module compiled them.
+struct __declspec(align(16)) hkVec_b523e0 {
+    float x, y, z, w;
+    enum { MASK_W = 1, MASK_Z = 2, MASK_Y = 4, MASK_X = 8, MASK_XYZ = MASK_X | MASK_Y | MASK_Z };
+    __forceinline hkVec_b523e0() {}
+    __forceinline hkVec_b523e0(const cSPQuaternion& q) : x(((const float*)&q)[0]), y(((const float*)&q)[1]), z(((const float*)&q)[2]), w(((const float*)&q)[3]) {}
+    __forceinline void setSub4(const hkVec_b523e0& a, const hkVec_b523e0& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setAbs4(const hkVec_b523e0& a) { x = fabsf(a.x); y = fabsf(a.y); z = fabsf(a.z); w = fabsf(a.w); }
+    __forceinline int greaterThan(float limit) const
+    {
+        const int bx = limit < x;
+        const int by = limit < y;
+        const int bz = limit < z;
+        const int bw = limit < w;
+        return (bx * MASK_X) | (by * MASK_Y) | (bz * MASK_Z) | (bw * MASK_W);
+    }
+    __forceinline bool equals3(const hkVec_b523e0& b, float epsilon) const
+    {
+        hkVec_b523e0 difference;
+        difference.setSub4(*this, b);
+        difference.setAbs4(difference);
+        return (difference.greaterThan(epsilon) & MASK_XYZ) == 0;
+    }
+};
+struct tBodyMotion_b523e0 {
+    char mPad00[0x10];
+    char m_transform[0x30];           // +0x10
+    hkVec_b523e0 m_position;          // +0x40
+    char mPad50[0x30];
+    hkVec_b523e0 m_rotation;          // +0x80
+};
+struct tBodyShape_b523e0 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void getAabb(const void* transform, float tolerance, void* out); };
+struct hkBody_b523e0 { char mPad00[0x1c]; tBodyShape_b523e0* m_shape; char mPad20[0x58 - 0x20]; tBodyMotion_b523e0* m_motion; };
+struct hkBox_b523e0 { hkVec_b523e0 m_min, m_max; };
+
 // @ 0x00b523e0
+// Moves and turns an object's rigid body to where the object is, and its phantom with it.
 void __cdecl FUN_00b523e0(void* a1, void* a2)
 {
-    int* ebx = (int*)a1;
-    int* esi = (int*)a2;
-
-    if (esi == 0) {
-        int it[2];
-        void* key = a1;
-        ((cCreaturePart*)0x16801a8)->FUN_00645ed0(it, &key);
-        int base = *(int*)0x16801ac;
-        int count = *(int*)0x16801b0;
-        if (it[0] == *(int*)(base + count * 4))
+    SP::cSpatialObject* const object = (SP::cSpatialObject*)a1;
+    hkBody_b523e0* body = (hkBody_b523e0*)a2;
+    if (!body) {
+        const EIt it = HT_16801a8.find((uint)a1);
+        if (it.node == HT_16801a8.buckets[HT_16801a8.bucketCount])
             return;
-        esi = *(int**)(it[0] + 4);
-        if (esi == 0)
+        body = *(hkBody_b523e0**)((char*)it.node + 4);
+        if (!body)
             return;
     }
 
-    char flag = 0;
-    float v[4];
-    FUN_00b4e0c0((char*)ebx, (char*)esi, v);
-    int p58 = *(int*)((char*)esi + 0x58);
-    float dx = fabsf(v[0] - *(float*)(p58 + 0x40));
-    float dy = fabsf(v[1] - *(float*)(p58 + 0x44));
-    float dz = fabsf(v[2] - *(float*)(p58 + 0x48));
-    if (dx > 0.001f || dy > 0.001f || dz > 0.001f) {
-        ((hkAabbPhantom_d0b0*)esi)->FUN_01087820(v);
-        flag = 1;
+    bool moved = false;
+    hkVec_b523e0 position;
+    FUN_00b4e0c0((char*)object, (char*)body, &position.x);
+    if (!position.equals3(body->m_motion->m_position, 0.001f)) {
+        ((hkAabbPhantom_d0b0*)body)->FUN_01087820(&position);
+        moved = true;
     }
-
-    float q[4];
-    float* r = ((V30*)ebx)->f30();
-    q[0] = r[0];
-    q[1] = r[1];
-    q[2] = r[2];
-    q[3] = r[3];
-    int p58b = *(int*)((char*)esi + 0x58);
-    float ax = fabsf(q[0] - *(float*)(p58b + 0x80));
-    float ay = fabsf(q[1] - *(float*)(p58b + 0x84));
-    float az = fabsf(q[2] - *(float*)(p58b + 0x88));
-    char c = flag;
-    if (ax > 0.001f || ay > 0.001f || az > 0.001f) {
-        ((hkAabbPhantom_d0b0*)esi)->FUN_01087840(q);
-        c = 1;
+    hkVec_b523e0 rotation(object->GetOrientation());
+    if (!rotation.equals3(body->m_motion->m_rotation, 0.001f)) {
+        ((hkAabbPhantom_d0b0*)body)->FUN_01087840(&rotation);
+        moved = true;
     }
-
-    if (*(char*)0x1569ab8 != 0 && c != 0 &&
-        (*(int*)((char*)ebx + 0x50) & 0x2000) != 0) {
-        int iv = FUN_00b521f0(ebx);
-        if (iv != 0) {
-            int obj = *(int*)((char*)esi + 0x1c);
-            float ftmp = *(float*)0x1569ab4;
-            ((VOB*)obj)->f0c((void*)(*(int*)((char*)esi + 0x58) + 0x10), ftmp, v);
-            ((hkAabbPhantom_d0b0*)iv)->setAabb((const hkAabb_d0b0 &)v);
-            FUN_00b54000((CObj*)ebx, iv);
+    if (g_1569ab8 && moved && (*(uint32_t*)((char*)object + 0x50) & 0x2000)) {
+        const int phantom = FUN_00b521f0(object);
+        if (phantom) {
+            hkBox_b523e0 box;
+            body->m_shape->getAabb(body->m_motion->m_transform, g_1569ab4, &box);
+            ((hkAabbPhantom_d0b0*)phantom)->setAabb((const hkAabb_d0b0&)box);
+            FUN_00b54000((CObj*)object, phantom);
         }
     }
 }
