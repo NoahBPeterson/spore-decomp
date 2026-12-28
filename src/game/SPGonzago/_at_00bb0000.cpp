@@ -2435,6 +2435,37 @@ struct StarRequestFilter
           field_14(-1.0f), field_18(0) {}
 };
 
+struct PlanetBits                                             // eastl::bitset<32>
+{
+    struct reference
+    {
+        uint32_t* mpBitWord;
+        uint32_t  mnBitIndex;
+        reference(uint32_t* p, uint32_t i) : mpBitWord(p), mnBitIndex(i & 31) {}
+        reference& operator=(bool value)
+        {
+            if (value) *mpBitWord |= 1u << (mnBitIndex & 31);
+            else       *mpBitWord &= ~(1u << (mnBitIndex & 31));
+            return *this;
+        }
+        operator bool() const { return (*mpBitWord & (1u << (mnBitIndex & 31))) != 0; }
+    };
+    uint32_t mWord;
+    explicit PlanetBits(uint32_t word) : mWord(word) {}
+    reference operator[](uint32_t i) { return reference(&mWord, i); }
+    bool operator[](uint32_t i) const { return reference((uint32_t*)&mWord, i); }
+};
+
+// what a mission or the player's start asks of one planet of a star
+struct PlanetSpec
+{
+    /* 00h */ PlanetBits mPlanetTypes;
+    /* 04h */ PlanetBits mStarTechs;
+    /* 08h */ PlanetBits mTechLevels;
+    /* 0Ch */ uint8_t  pad_0C[3];
+    /* 0Fh */ bool     mbHasTools;
+};
+
 // 0x0067de60 returns this interface; slot 1 generates a key
 class IKeyGenerator
 {
@@ -2465,9 +2496,19 @@ public:
     __forceinline void AddPlanet(cPlanetRecord_s00bb2a50* pPlanet, cStarRecord* pStar, cPlanetRecord_s00bb2a50* pParent);           // 0x00ba64a0
 
     void GenerateSolSystem();
+    void GeneratePlanets(cStarRecord* pStar, const PlanetSpec* pSpec, bool maximum);                        // 0x00bb4100
+    __forceinline void AddSpecItem(cPlanetRecord_s00bb2a50* pPlanet, const PlanetSpec* pSpec);              // 0x00badd10
 
     /* 000h */ uint32_t pad_000[0x148 / 4];
     /* 148h */ eastl::intrusive_ptr<cStarRecord> mSol;
+    /* 14Ch */ uint32_t pad_14C[(0x1a0 - 0x14c) / 4];
+    /* 1A0h */ const ::SP::cPropertyList* mpTuning;
+    /* 1A4h */ uint32_t pad_1A4;
+    /* 1A8h */ uint32_t mTribePlanet;       // the planet type each kind of owner lives on
+    /* 1ACh */ uint32_t mCivPlanet;
+    /* 1B0h */ uint32_t mColonyPlanet;
+    /* 1B4h */ uint32_t mHomePlanet;
+    /* 1B8h */ uint32_t mPlayerPlanet;
 };
 
 // @ 0x00ba61b0 (outside this slice; its real body is given here so cl knows it only writes dst,
@@ -3127,6 +3168,302 @@ cStarRecord* StarMgr::FUN_00bb3c70() {
 #undef PV
 #undef VSLOT
 
+// ---- the random planets of a star (0x00bb4100) -----------------------------
+extern float g_156c490, g_156c494, g_156c498, g_156c49c;                         // the star's orbit zones
+struct cSPNameGenerator_s005e_cf80 { void* GetName(void* out, unsigned int key); };                 // 0x005ecf80
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };                                         // 0x00b8dab0
+struct Trading34 { void addRareCommodity(void* planet); };                                          // 0x0103aa00
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };                         // 0x00b93c60
+extern "C" void FUN_00b96f40(int planet, int techLevel) throw(...);                                 // 0x00b96f40
+extern "C" int __fastcall FUN_00ba6fc0(char* self, int edx_unused, float techLevel, int pLevels);   // 0x00ba6fc0
+void FUN_00ba6a40(unsigned which, unsigned* bits);                                                  // 0x00ba6a40
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);                                 // 0x00bba790
+struct cEmpire;
+extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self) throw(...);                    // 0x00c308b0
+extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);                            // 0x00c30c60
+namespace SP { class cSPSpaceTrading; cSPSpaceTrading* SpaceTrading(); }                            // 0x00b3d3d0
+
+namespace n00bb2a50 { namespace Simulator {
+enum ePlanetKind { kPlanetGasGiant, kPlanetAsteroids, kPlanetT0, kPlanetT1, kPlanetT2, kPlanetT3 };
+enum eStarTech { kTechCreature = 1, kTechTribe = 2, kTechCiv = 4, kTechEmpire = 5 };
+
+struct PlanetIterator {                                       // eastl::generic_iterator
+    eastl::intrusive_ptr<cPlanetRecord_s00bb2a50>* mpIterator;
+    explicit PlanetIterator(eastl::intrusive_ptr<cPlanetRecord_s00bb2a50>* p) : mpIterator(p) {}
+};
+struct TrivialTag {};
+struct CompareTag {};
+extern "C" PlanetIterator UninitCopyRefs_00829110(PlanetIterator first, PlanetIterator last, PlanetIterator dest, TrivialTag) throw(...);   // 0x00829110
+void FUN_00babaf0(eastl::intrusive_ptr<cPlanetRecord_s00bb2a50>* first, eastl::intrusive_ptr<cPlanetRecord_s00bb2a50>* last, CompareTag compare);   // 0x00babaf0 eastl::sort
+
+struct PlanetRecords {                                        // eastl::vector<intrusive_ptr<cPlanetRecord>, sp_vector_allocator>
+    typedef eastl::intrusive_ptr<cPlanetRecord_s00bb2a50> value_type;
+    value_type* mpBegin;
+    value_type* mpEnd;
+    value_type* mpCapacity;
+    int         mAllocator[2];
+    __forceinline PlanetRecords(const PlanetRecords& x)
+    {
+        ((::V_00b93c60*)this)->init(x.mpEnd - x.mpBegin, (int)&x.mAllocator);
+        TrivialTag tag;
+        const PlanetIterator last(UninitCopyRefs_00829110(PlanetIterator(x.mpBegin), PlanetIterator(x.mpEnd), PlanetIterator(mpBegin), tag));
+        mpEnd = last.mpIterator;
+    }
+    __forceinline ~PlanetRecords()
+    {
+        for (value_type* p = mpBegin; p < mpEnd; ++p)
+            if (p->mpObject)
+                p->mpObject->Release();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+
+// Reads a float property and leaves the value alone when it is missing.
+static __forceinline void ReadPropertyFloat(const ::SP::cPropertyList* pList, unsigned id, float& value)
+{
+    const ::EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == 13)
+        value = *pVariant->GetFloat();
+}
+static __forceinline void ReadPropertyFloatInline(const ::SP::cPropertyList* pList, unsigned id, float& value)
+{
+    const ::EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == 13)
+        value = *((pVariant->mFlags & 0x30) ? *(const float* const*)pVariant : (const float*)pVariant);
+}
+static __forceinline void ReadPropertyInt(const ::SP::cPropertyList* pList, unsigned id, int& value)
+{
+    const ::EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == 9)
+        value = *pVariant->GetInt();
+}
+static __forceinline bool Chance(float probability) { return ::SP::sMathRandom.RandomDoubleUniform() < probability; }
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a < b ? b : a; }
+
+static __forceinline bool IsColony(const ::SP::cPropertyList* pTuning)
+{
+    float chance = 0.3f;
+    ReadPropertyFloat(pTuning, 0x3e99308, chance);
+    return chance > 0.0f && Chance(chance);
+}
+
+// Only a planet of type T0 near the player's own stars, or a better one near the others', may hold life.
+static __forceinline bool CanHoldLife(int planetType, bool isPlayerEmpire)
+{
+    switch (planetType) {
+    case kPlanetGasGiant:
+    case kPlanetAsteroids:
+        return false;
+    case kPlanetT0:
+        return isPlayerEmpire;
+    case kPlanetT1:
+    case kPlanetT2:
+    case kPlanetT3:
+        return !isPlayerEmpire;
+    }
+    return false;
+}
+
+// The first planet of a star with an owner is the owner's home.
+static __forceinline void LimitTo(PlanetBits& types, uint32_t planetType) { ::FUN_00ba6a40(planetType, &types.mWord); }
+static __forceinline bool WantsLife(bool isFirst, bool isSpec, int starTech, const PlanetSpec* pSpec)
+{
+    if (isFirst) {
+        if (starTech <= 1)
+            return false;
+    } else if (!isSpec || pSpec->mTechLevels[1]) {
+        return false;
+    }
+    return true;
+}
+static __forceinline bool WantsMoon(bool hasRoom, float chance, bool maximum)
+{
+    if (hasRoom && chance > 0.0f) {
+        if (maximum)
+            return true;
+        if (Chance(chance))
+            return true;
+    }
+    return false;
+}
+
+struct OrbitRange { float mNearest, mFarthest; };
+
+// Creates the planets and moons of a star at random; pSpec asks for one planet of a certain kind.
+// @ 0x00bb4100
+void cStarManager::GeneratePlanets(cStarRecord* pStar, const PlanetSpec* pSpec, bool maximum)
+{
+    typedef eastl::string16 (::cSPNameGenerator_s005e_cf80::*GetNameFn)(unsigned int);
+
+    int minPlanets;
+    int maxPlanets;
+    ReadPropertyInt(mpTuning, 0x2cdd894, minPlanets);
+    ReadPropertyInt(mpTuning, 0x2cdd8d3, maxPlanets);
+    if (minPlanets < 1 && ((::cStarRecord_s00bb_9af0*)pStar)->TestFlag(0x1000))
+        minPlanets = 1;
+    int count;
+    if (maximum)
+        count = maxPlanets;
+    else
+        count = ::SP::sMathRandom.RandomUint32Uniform(maxPlanets - minPlanets + 1) + minPlanets;
+
+    const int starTech = ((::n00bb1bd0::C_00bb9ae0_s00bb2070*)pStar)->FUN_00bb9ae0();
+    if (pSpec && !pSpec->mStarTechs[starTech])
+        pSpec = 0;
+    const int specIndex = pSpec ? (pSpec->mTechLevels[starTech] ? 0 : 1) : -1;
+
+    ::cSPNameGenerator_s005e_cf80* const nameGenerator = (::cSPNameGenerator_s005e_cf80*)::NameGenerator();
+    const int starType = ((::C_00801920*)pStar)->Get();
+    g_156c490 = ::FUN_00c84c60(starType, 0);
+    g_156c494 = ::FUN_00c84c60(starType, 1);
+    g_156c498 = ::FUN_00c84c60(starType, 2);
+    const float outerEdge = g_156c498;
+    g_156c49c = MaxOf(400.0f, outerEdge + 100.0f);
+    const OrbitRange orbits = { g_156c494, outerEdge };
+    float room = orbits.mFarthest - orbits.mNearest;
+    PlanetBits moonTypes(0x3c);
+    int gasGiantsLeft = 2;
+    int asteroidsLeft = 3;
+    bool isHomeStar = false;
+    bool isPlayerEmpire = false;
+    if (starTech == kTechEmpire) {
+        const int empireID = (int)((::SP::cGameNounManager*)pStar)->GetAvatar();
+        if (empireID != -1) {
+            ::cEmpire* const empire = (::cEmpire*)((::cStarManager_s00ba_8830*)this)->GetEmpireByID(empireID);
+            if (empire) {
+                isHomeStar = (int)pStar == ::cEmpireFUN_00c30c60(empire);
+                isPlayerEmpire = ::cEmpireIsPlayerCurrentStar(empire);
+            }
+        }
+    }
+
+    for (int i = 0; i < count;) {
+        const bool isFirst = i == 0 && starTech > 1;
+        const bool isSpec = i == specIndex;
+        const bool wantsLife = WantsLife(isFirst, isSpec, starTech, pSpec);
+        const bool hasRoom = room > 18.0f;
+        int planetType;
+        {
+            PlanetBits types(0x7f);
+            if (starType == 5 || starType == 7 || starType == 8 || starType == 9)
+                types = PlanetBits(0x4f);
+            if (isSpec)
+                types = pSpec->mPlanetTypes;
+            if (wantsLife) {
+                switch (starTech) {
+                case kTechTribe:
+                    LimitTo(types, mTribePlanet);
+                    break;
+                case kTechCiv:
+                    LimitTo(types, mCivPlanet);
+                    break;
+                case kTechEmpire:
+                    if (!((::cStarRecord_s00bb_9af0*)pStar)->TestFlag(0x100)) {
+                        if (isFirst && isHomeStar)
+                            LimitTo(types, isPlayerEmpire ? mPlayerPlanet : mHomePlanet);
+                        else
+                            LimitTo(types, isPlayerEmpire ? mPlayerPlanet : mColonyPlanet);
+                    } else {
+                        types[kPlanetGasGiant] = false;
+                        types[kPlanetAsteroids] = false;
+                    }
+                    break;
+                }
+            }
+            if (!hasRoom)
+                types[3] = false, types[4] = false, types[5] = false, types[6] = false;
+            if (gasGiantsLeft <= 0 || i == 0)
+                types[kPlanetGasGiant] = false;
+            if (asteroidsLeft <= 0 || i == 0)
+                types[kPlanetAsteroids] = false;
+            planetType = ((n00bb3750::StarMgr*)this)->FUN_00bb3a40(&types.mWord);
+        }
+
+        cPlanetRecord_s00bb2a50* pPlanet = 0;
+        cPlanetRecord_s00bb2a50::Create(NextPlanetID(pStar), pPlanet);
+        pPlanet->mName = (nameGenerator->*(GetNameFn)&::cSPNameGenerator_s005e_cf80::GetName)(0x7e1310a);
+        pPlanet->mType = planetType;
+        pPlanet->mFlags = 0;
+        ++pStar->mPlanetCount;
+        AddPlanet(pPlanet, pStar, 0);
+        if ((pPlanet->mType < 0 || pPlanet->mType > 1) && isSpec && pSpec->mbHasTools)
+            AddSpecItem(pPlanet, pSpec);
+
+        const bool usesRoom = !(pPlanet->mType == kPlanetGasGiant || pPlanet->mType == kPlanetAsteroids || pPlanet->mType == kPlanetT0);
+        if (usesRoom)
+            room -= 18.0f;
+
+        int techLevel = 0;
+        if (isFirst) {
+            techLevel = starTech;
+        } else if (isSpec) {
+            techLevel = ((int (__thiscall*)(void*, int, const PlanetBits*))&::FUN_00ba6fc0)(this, starTech, &pSpec->mTechLevels);
+        } else if (CanHoldLife(pPlanet->mType, isPlayerEmpire)) {
+            techLevel = !((::cStarRecord_s00bb_9af0*)pStar)->TestFlag(0x100) && starTech == kTechEmpire && IsColony(mpTuning) ? kTechEmpire : kTechCreature;
+        } else if (pPlanet->mType == kPlanetT0) {
+            techLevel = kTechCreature;
+        }
+        pPlanet->mTechLevel = techLevel;
+        ((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType();
+
+        float moonChance = 0.0f;
+        float ringChance = 0.0f;
+        switch (pPlanet->mType) {
+        case kPlanetGasGiant:
+            --gasGiantsLeft;
+            ringChance = 0.0f;
+            moonChance = 0.0f;
+            break;
+        case kPlanetAsteroids:
+            ReadPropertyFloatInline(mpTuning, 0x37d3ee5, moonChance);
+            ReadPropertyFloatInline(mpTuning, 0x37d3eee, ringChance);
+            --asteroidsLeft;
+            break;
+        default:
+            ReadPropertyFloatInline(mpTuning, 0x3e99069, moonChance);
+            ReadPropertyFloatInline(mpTuning, 0x37d3ef2, ringChance);
+            ++i;
+            break;
+        }
+
+        const bool hasMoon = WantsMoon(!usesRoom || !(30.0f > room), moonChance, maximum);
+        if (ringChance > 0.0f && Chance(ringChance))
+            pPlanet->mFlags |= 2;
+        if (hasMoon) {
+            if (usesRoom)
+                room -= 30.0f;
+            cPlanetRecord_s00bb2a50* pMoon = 0;
+            cPlanetRecord_s00bb2a50::Create(NextPlanetID(pStar), pMoon);
+            pMoon->mName = (nameGenerator->*(GetNameFn)&::cSPNameGenerator_s005e_cf80::GetName)(0x7e1310a);
+            pMoon->mFlags = 4;
+            pMoon->mType = ((n00bb3750::StarMgr*)this)->FUN_00bb3a40(&moonTypes.mWord);
+            pMoon->mTechLevel = CanHoldLife(pMoon->mType, isPlayerEmpire) && starTech == kTechEmpire && IsColony(mpTuning) ? kTechEmpire : kTechCreature;
+            ++pStar->mPlanetCount;
+            AddPlanet(pMoon, pStar, pPlanet);
+            ++i;
+            pMoon->Release();
+        }
+        if (((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType() > 1)
+            ::FUN_00b96f40((int)pPlanet, ((::SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType());
+        pPlanet->Release();
+    }
+
+    if (((::cStarRecord_s00bb_9af0*)pStar)->TestFlag(0x1000)) {
+        PlanetRecords planets(*(const PlanetRecords*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)pStar));
+        CompareTag compare;
+        FUN_00babaf0(planets.mpBegin, planets.mpEnd, compare);
+        for (PlanetRecords::value_type* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+            cPlanetRecord_s00bb2a50* const pPlanet = *it;
+            if (pPlanet->mType != kPlanetGasGiant && pPlanet->mType != kPlanetAsteroids) {
+                ((::Trading34*)::SP::SpaceTrading())->addRareCommodity(pPlanet);
+                break;
+            }
+        }
+    }
+}
+} }   // namespace n00bb2a50::Simulator
+
 // ---- migrated from slice s00bb4100 ----------------------------------------
 namespace n00bb4100 {
 typedef unsigned int uint32_t;
@@ -3179,7 +3516,6 @@ struct cStarManager {
 
     void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100* pUFO, int param3);
     __forceinline void* FUN_00bb3800(int v);                             // 0x00bb3800
-    __declspec(noinline) void FUN_00bb4100(cSPGameDataUFO_s00bb4100* pUFO, int a, int b); // 0x00bb4100
 };
 
 __forceinline cGameTime* GameTimeManager() { return (cGameTime*)::SP::GameTimeManager(); }                              // 0x00b3d380
@@ -3212,7 +3548,7 @@ void SP::cStarManager::ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100* p
     }
     pUFO->FUN_00bb9b00(1, 0);
     pUFO->FUN_00bba500();
-    FUN_00bb4100(pUFO, param3, 0);
+    ((::n00bb2a50::Simulator::cStarManager*)this)->GeneratePlanets((::n00bb2a50::Simulator::cStarRecord*)pUFO, (const ::n00bb2a50::Simulator::PlanetSpec*)param3, false);
 }
 
 }  // namespace n00bb4100
@@ -9901,6 +10237,7 @@ struct CreateTool_baf130 { void* Create(CreateItem_baf130* item, CreateState_baf
 }
 namespace migrated_baf630 { struct Obj880_s00baf880 { void FUN_00baf880(); }; }
 class cStarManager { public: void EraseFeedback(void* pEvent); void Reset(); void UpdateItem(void* pItem, void* pConfig); };
+namespace n00bb2a50 { namespace Simulator { __forceinline void cStarManager::AddSpecItem(cPlanetRecord_s00bb2a50* pPlanet, const PlanetSpec* pSpec) { ((::cStarManager*)this)->UpdateItem(pPlanet, (void*)pSpec); } } }
 struct PlanetRecord;
 int __stdcall FUN_00bbce40(PlanetRecord* pRecord);
 
