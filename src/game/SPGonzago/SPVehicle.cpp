@@ -17,6 +17,7 @@ struct TM { static bool F_cd44e0(SP::cIObjectDatabaseOStream* stream, void* data
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Trace/ILogReporter.h"
 #include "SP/cVehicle.h"
+#include "SP/eModelType.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
 #include "SP/cInteractionAgent.h"
@@ -3828,12 +3829,23 @@ void cLoco::SetValue(float v, int n)
 // @ 0x00c9ed00
 int WeaponClassFromHash(uint32_t hash)
 {
-    switch (static_cast<int>(hash)) {
-    case 0x7d433fad: case 0x9ad7d4aa: case 0xbc1041e6: case 0xc0b74287: case 0xf670aa43:
+    switch (static_cast<SP::eModelType>(hash)) {
+    case SP::kModelTypeVehicleMilitaryLand:
+    case SP::kModelTypeVehicleCulturalLand:
+    case SP::kModelTypeVehicleColonyLand:
+    case SP::kModelTypeVehicleHarvester:
+    case SP::kModelTypeVehicleEconomicLand:
         return 0;
-    case 0x8f963dcb: case 0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
+    case SP::kModelTypeVehicleMilitaryWater:
+    case SP::kModelTypeVehicleColonyWater:
+    case SP::kModelTypeVehicleCulturalWater:
+    case SP::kModelTypeVehicleEconomicWater:
         return 1;
-    case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b: case 0x449c040f:
+    case SP::kModelTypeVehicleEconomicAir:
+    case SP::kModelTypeVehicleUFO:
+    case SP::kModelTypeVehicleMilitaryAir:
+    case SP::kModelTypeVehicleColonyAir:
+    case SP::kModelTypeVehicleCulturalAir:
         return 2;
     }
     return 0;
