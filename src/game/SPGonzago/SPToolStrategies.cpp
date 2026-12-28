@@ -2717,7 +2717,7 @@ extern cSPVector3 g_effectPosition;            // 0x016e20fc
 extern Matrix3Rows_s0105_54c0__tools gDefaultBasis;             // 0x016e20d8
 class XformMsg_s0105_54c0__tools {
 public:
-    XformMsg_s0105_54c0__tools()
+    __forceinline XformMsg_s0105_54c0__tools()
     {
         mFlags = 0;
         mCount = 0;
@@ -5034,9 +5034,6 @@ bool __stdcall DragInputProjectile_StartTool(cStrategyTool* pTool, const Vector3
     return bResult;
 }
 
-// The point that stands for "no drag": a drag from or to it is not drawn.
-extern const cSPVector3 gNoDragPoint;                                   // 0x016e1b14
-
 static inline bool IsSamePoint(const Vector3& a, const Vector3& b)
 {
     return a.x == b.x && a.y == b.y && a.z == b.z;
@@ -5060,7 +5057,7 @@ void __stdcall DragInputProjectile_UpdateDrag(cStrategyTool* pTool, const Vector
 {
     pTool->mDragEnd = *pTarget;
     if (pTool->mDragEffect) {
-        if (IsSamePoint(pTool->mDragOrigin, gNoDragPoint) || IsSamePoint(pTool->mDragEnd, gNoDragPoint) || IsSamePoint(pTool->mDragOrigin, pTool->mDragEnd))
+        if (IsSamePoint(pTool->mDragOrigin, gZeroVector) || IsSamePoint(pTool->mDragEnd, gZeroVector) || IsSamePoint(pTool->mDragOrigin, pTool->mDragEnd))
             return;
 
         XformMsg transform;
@@ -5314,6 +5311,137 @@ __declspec(noinline) void __cdecl NotifyScannedCreatureSpecies(void* key, i32 fl
             items->Unlock(list.mpBegin[r], 0);
         }
     }
+}
+
+#include "SPGonzago/RepairToolCallees.h"
+
+// A ship as the repair tool sees it: SP::cSPGameDataUFO with retail's offsets.
+class cRepairableShip : public SP::cGameData, public SP::cSpatialObject {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual void* AsInterface(EA::COM::InterfaceId);
+    SP::cCombatant* AsCombatant() { return (SP::cCombatant*)&mCombatant; }
+    void SetFlag(unsigned int flag, bool value) { ((mig_s00c37a90::cSPGameDataUFO_s00c37a90*)this)->SetFlag(flag, value); }   // 0x00c389c0
+
+    uint8_t mPadShip[0x508 - 0x34 - sizeof(SP::cSpatialObject)];
+    void* mCombatant;                                                       // +0x508  the SP::cCombatant base
+};
+struct cSpatialObjects {                                                    // eastl::vector<EA::AutoRefCount<SP::cSpatialObject> >
+    SP::cSpatialObject** mpBegin;
+    SP::cSpatialObject** mpEnd;
+    SP::cSpatialObject** mpCapacity;
+    unsigned int mAllocName, mAllocFlags;
+    cSpatialObjects() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cSpatialObjects()
+    {
+        SP::cSpatialObject** const pEnd = mpEnd;
+        for (SP::cSpatialObject** p = mpBegin; p < pEnd; ++p) {
+            if (*p)
+                (*p)->Release();
+        }
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    SP::cSpatialObject* operator[](int i) const { return mpBegin[i]; }
+};
+struct cNearbyObjects {                                                     // the game view manager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool FindNearbyObjects(const cSPVector3& center, float radius, cSpatialObjects* found, int unused,
+                                   bool (*filter)(void*, void*), void* self);   // +0x48
+};
+enum { kRepairDamageType = 10 };
+
+// A random amount from the least to the most.
+static inline double RandomBetween(double least, double most)
+{
+    const double r = SP::sMathRandom.RandomDoubleUniform() * (most - least) + least;
+    return r >= most ? most : (least > r ? least : r);
+}
+typedef bool (__thiscall* IsAlliedFn)(SP::cRelationshipManager*, unsigned int, unsigned int);
+// What an empire says when the player repairs its ship.
+static __forceinline void ThankForRepair(SP::cEmpire* pEmpire)
+{
+    uint32_t event = 0;
+    switch (pEmpire->mArchetype) {
+        case 0: event = 0x4f837058; break;
+        case 1: event = 0x45534a7b; break;
+        case 2: event = 0xbda4a060; break;
+        case 3: event = 0x826551e1; break;
+        case 4: event = 0x81411ef3; break;
+        case 5: event = 0x4f56cf50; break;
+        case 6: event = 0x677e3a03; break;
+        case 7: event = 0xc45964f3; break;
+        case 8: event = 0xcabe7750; break;
+        default:
+            if (pEmpire == SP::GetPlayerEmpire())
+                event = 0xd8349db6;
+            break;
+    }
+    IAudioSystem* const pAudio = GetSystemAT();
+    RecordEvent2(event, pAudio ? (uint32_t)pAudio->v20() : 0);
+}
+
+class cRepairAOEToolStrategy {                                              // SP::cSPRepairAOEToolStrategy
+public:
+    bool StartTool(cStrategyTool* pTool, const Vector3* pTarget, void* pParam);
+};
+typedef bool (__thiscall* StartToolFn)(cRepairAOEToolStrategy*, cStrategyTool*, const Vector3*, void*);
+
+// Repairs the player's ship and everything of the player's or an ally's within the tool's range.
+// @ 0x01058020
+bool cRepairAOEToolStrategy::StartTool(cStrategyTool* pTool, const Vector3* pTarget, void* pParam)
+{
+    ((StartToolFn)&StartTool_568b0)(this, pTool, pTarget, pParam);   // cSPToolStrategy::StartTool
+    const unsigned int playerID = SP::GetPlayerEmpireID();
+    const float amount = (float)RandomBetween(((Strategy_s00ce_6940*)pTool)->GetRate(), ((SpaceTool_s0104_bdc0*)pTool)->Get0b());
+
+    SP::cSpatialObject* pOwner = pTool->mpToolOwner;
+    cRepairableShip* pShip = pOwner ? (cRepairableShip*)pOwner->AsInterface((EA::COM::InterfaceId)0xb033b403) : 0;
+    if (pShip) {
+        pShip->AsCombatant()->TakeHit(amount, playerID, (SP::cCombatant::eDamageType)kRepairDamageType, (const cSPVector3&)gZeroVector, 0);
+        pShip->SetFlag(2, true);
+    }
+
+    cSpatialObjects found;
+    ((cNearbyObjects*)SP::GameViewManager())->FindNearbyObjects(pShip->GetPosition(), (float)((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->GetMaxRange(), &found, 0, 0, 0);
+    for (int i = 0, count = found.size(); i < count; ++i) {
+        SP::cSpatialObject* pObject = found[i];
+        if (pObject == pTool->mpToolOwner || !pObject)
+            continue;
+        cRepairableShip* pOther = (cRepairableShip*)pObject->AsInterface((EA::COM::InterfaceId)0xb033b403);
+        if (pOther) {
+            SP::cEmpire* pEmpire = (SP::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(pOther->GetPoliticalID());
+            if (pEmpire == SP::GetPlayerEmpire() || ((IsAlliedFn)&FUN_00d01fb0)(SP::RelationshipManager(), pOther->GetPoliticalID(), playerID)) {
+                pOther->AsCombatant()->TakeHit(amount, playerID, (SP::cCombatant::eDamageType)kRepairDamageType, (const cSPVector3&)gZeroVector, 0);
+                pOther->SetFlag(2, true);
+                if (pEmpire)
+                    ThankForRepair(pEmpire);
+            }
+        } else {
+            SP::cCombatant* pCombatant = (SP::cCombatant*)pObject->AsInterface((EA::COM::InterfaceId)0x13f94d4);
+            if (pCombatant) {
+                const unsigned int owner = pCombatant->GetOwner();
+                if (owner == playerID || ((IsAlliedFn)&FUN_00d01fb0)(SP::RelationshipManager(), owner, playerID)) {
+                    pCombatant->TakeHit(amount, playerID, (SP::cCombatant::eDamageType)kRepairDamageType, (const cSPVector3&)gZeroVector, 0);
+                    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+                    SP::EffectsManager()->CreateVisualEffect(0x58451561, 0, effect.AsPPTypeParam());
+                    if (effect) {
+                        XformMsg_s0105_54c0__tools transform;
+                        transform.mPosition = pObject->GetPosition();
+                        transform.mFlags |= 4;
+                        ++transform.mCount;
+                        effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+                        effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                    }
+                }
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x01058660
