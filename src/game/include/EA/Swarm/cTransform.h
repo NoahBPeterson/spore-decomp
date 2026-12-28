@@ -39,7 +39,7 @@ struct cTransform {
   cTransform(EA::Swarm::cTransform const &);                             // dev only
   void PreTransformBy(EA::Swarm::cTransform const &);                    // dev only
   void BackTransformVector(rw::math::fpu::Vector3Template<float, 0> &) const; // dev only
-  void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const; // dev only
+  __declspec(noalias) void BackTransformPoint(rw::math::fpu::Vector3Template<float, 0> &) const; // dev only
   bool HasRotation() const;                                              // dev only
   void PreScaleBy(float);                                                // dev only
   void BackTransformDirection(rw::math::fpu::Vector3Template<float, 0> &) const; // dev only

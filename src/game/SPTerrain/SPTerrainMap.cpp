@@ -2608,7 +2608,8 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3
     float dist = ProbeOps::Len(p);
     if (dist >= 1e-6f) {
         TerrainProbe probe;
-        probe.dir = ProbeOps::Mul(1.0f / dist, p);
+        const float inv = 1.0f / dist;
+        probe.dir = ProbeOps::Mul(inv, p);
         DirToCubeInto(probe.uv, p);
         float h = heightMap->GetFloat(&probe.uv);
         h *= scale;
