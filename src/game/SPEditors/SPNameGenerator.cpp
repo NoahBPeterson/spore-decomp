@@ -576,7 +576,7 @@ void Fixup(WStr* s);                                            // 005e9320
 WStr* WStrCopy(WStr* first, WStr* last, WStr* dest);             // 0084ab40 (eastl::copy)
 struct WStrVec {
     WStr* b; WStr* e; WStr* c;
-    void DoInsertValue(WStr* pos, const WStr* v);               // 00554c30
+    __declspec(noalias) void DoInsertValue(WStr* pos, const WStr* v);               // 00554c30
     void DoDestroyValues(WStr* first, WStr* last);              // 0084aad0
     void erase(WStr* first, WStr* last)
     {
@@ -693,7 +693,8 @@ struct StrVec {  // eastl::vector<wstring, sp_vector_allocator>
     DoDestroyValues(p, e);
     e -= (last - first);
   }
-  void Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last, int tag);  // @ 0x005ea200
+  void clear() { erase(b, e); }
+  void Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last);  // @ 0x005ea200
 };
 struct StrSet {  // eastl::set<wstring>, anchor at +4, size at +0x14
   uint32_t cmp;
@@ -785,9 +786,17 @@ bool GetPropertyAsString16Array(PropList* l, uint32_t id, int* count, WStr_s0042
 struct TreeIter { RetailRBNodeBase* node; TreeIter() {} TreeIter(const TreeIter& o) : node(o.node) {} };
 struct PairIterBool { NodeBase* node; bool second; PairIterBool() {} PairIterBool(const PairIterBool& o) : node(o.node), second(o.second) {} };
 struct U16Set_s005e_c030 : WorldMapStorage {
+  void Clear() {
+    DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpNodeParent);
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+  }
   uint32_t alloc;                              // +0x18 (cmp/anchor/size are the base's)
   __declspec(noalias) TreeIter find(const uint32_t& k);          // @ 0x005e90a0
-  PairIterBool DoInsertValue(const uint16_t& value, bool tag);   // @ 0x005e9890
+  PairIterBool DoInsertValue(const uint16_t& value, UniqueKeys tag);   // @ 0x005e9890
 };
 struct WStrSetT {
   uint32_t cmp; NodeBase anchor; uint32_t size, alloc;
@@ -1094,7 +1103,7 @@ struct wstring { void push_back(wchar_t c); };  // defined in SPBake/SPEditorVal
 struct WString_s00849f70;
 class WStringVector {  // defined in SPGonzago/SPCinematicManager.cpp
  public:
-  void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);  // 0x0084aad0
+  __declspec(noalias) void DestroyValues(WString_s00849f70* first, WString_s00849f70* last);  // 0x0084aad0
 };
 RetailWString* CopyWStrings(const RetailWString* first, const RetailWString* last, RetailWString* dst);  // 0x0084ab40
 // every 16-byte wide-string stand-in in this file is the retail eastl::wstring
@@ -1131,9 +1140,10 @@ void RandomizeDigits(eastl::wstring_s005e_8470& s);  // 0x005e9320
 inline void Fixup(WStr* s) { RandomizeDigits(reinterpret_cast<eastl::wstring_s005e_8470&>(*s)); }
 inline void Normalize(WStr_s0042_92a0* s) { RandomizeDigits(reinterpret_cast<eastl::wstring_s005e_8470&>(*s)); }
 inline void SpVecW::DoInsertValue(wchar_t* pos, const wchar_t& v) { reinterpret_cast<eastl::vector_s005e_9440<wchar_t>*>(this)->DoInsertValue(pos, v); }
-inline void StrVec::Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last, int) {
+inline void StrVec::Insert(WStr_s0042_92a0* pos, WStr_s0042_92a0* first, WStr_s0042_92a0* last) {
+  eastl::iterator_tag tag;
   reinterpret_cast<eastl::vector_s005e_9440<eastl::wstring>*>(this)->DoInsertFromIterator(
-      reinterpret_cast<eastl::wstring*>(pos), reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last), eastl::iterator_tag());
+      reinterpret_cast<eastl::wstring*>(pos), reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last), tag);
 }
 inline void StrSet::insert(WStr_s0042_92a0* first, WStr_s0042_92a0* last) {
   reinterpret_cast<WStringTree*>(this)->insert(reinterpret_cast<eastl::wstring*>(first), reinterpret_cast<eastl::wstring*>(last));
@@ -2272,16 +2282,49 @@ void* cSPNameGenerator_s005e_cf80::PickName(void* outRaw, void* a, void* b, void
   str.Free();
   return out;}
 
+// The property list this function holds a reference to.
+struct PropListRef {
+  PropList* mpObject;
+  PropListRef() : mpObject(0) {}
+  ~PropListRef() { if (mpObject) mpObject->Release(); }
+  PropList** AsPPTypeParam() { if (mpObject) { PropList* const old = mpObject; mpObject = 0; old->Release(); } return &mpObject; }
+  operator PropList*() const { return mpObject; }
+};
+struct LocalString : WStr_s0042_92a0 {
+  LocalString() { b = gEmptyString16; e = gEmptyString16; c = gEmptyString16 + 1; }
+  ~LocalString() { Free(); }
+};
+struct LocalStringVector : StrVec {
+  uint32_t mAllocator, mFlags;   // eastl::sp_vector_allocator
+  LocalStringVector() { b = 0; e = 0; c = 0; }
+
+};
+static __forceinline bool ReadInt(PropList* list, uint32_t id, int* value) {
+  EA::Variant const* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == 9) { *value = *property->GetInt(); return true; }
+  return false;
+}
+static __forceinline bool ReadBool(PropList* list, uint32_t id, uint8_t* value) {   // retail stores the raw byte
+  EA::Variant const* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == 1) {
+    *value = *(property->mFlags & 0x30 ? *(uint8_t* const*)property : (const uint8_t*)property);
+    return true;
+  }
+  return false;
+}
+static __forceinline const int& MaxOf(const int& a, const int& b) { return a < b ? b : a; }
+static __forceinline const int& MinOf(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x005ec7c0
+// Reads the lists of names, builds a chain of letters from each and reads what names may not be.
 void cSPNameGenerator_s005e_c030::Init()
 {
   // the loaders belong to cSPNameGenerator, whose stand-in layout starts at another offset
   cSPNameGenerator* const base = (cSPNameGenerator*)this;
-  PropList* list = 0;
-  SP::cIPropertyManager* pm = SP::PropertyManager();
-  AutoRefAssignNull(list);
-  pm->GetPropertyList(0x0fd9c1e3, 0x0461227d, (SP::cPropertyList**)&list);
-  if (!list) return;
+  PropListRef list;
+  SP::PropertyManager()->GetPropertyList(0x0fd9c1e3, 0x0461227d, (SP::cPropertyList**)list.AsPPTypeParam());
+  if (!list)
+    return;
   mHasList[0] = base->LoadProperty(list, 0x026efc90, &mLists[0].v, false);
   mHasList[1] = base->LoadProperty(list, 0x026efc89, &mLists[1].v, false);
   mHasList[2] = base->LoadProperty(list, 0x026efc92, &mLists[2].v, false);
@@ -2290,56 +2333,70 @@ void cSPNameGenerator_s005e_c030::Init()
   mHasList[5] = base->LoadProperty(list, 0x042c9065, &mLists[5].v, false);
   mHasList[6] = base->LoadProperty(list, 0x05527d05, &mLists[6].v, false);
   mHasList[7] = base->LoadProperty(list, 0x05527d06, &mLists[7].v, false);
-  int lo = 0;
-  EA::Variant const* prop;
-  if (list && list->GetProperty(0x0553c23a, &prop) && prop->mTypeId == 9) lo = *prop->GetInt();
-  int hi = 100;
-  if (list && list->GetProperty(0x0553c24b, &prop) && prop->mTypeId == 9) hi = *prop->GetInt();
-  // mExactlyOneOf set: clear, then refill from the property string
-  U16Set_s005e_c030* exact = &mExactlyOneOf;
-  exact->DoNukeSubtree((eastl::rbtree_node_base*)exact->mAnchor.mpNodeParent);
-  exact->mAnchor.mpNodeRight = &exact->mAnchor;
-  exact->mAnchor.mpNodeLeft = &exact->mAnchor;
-  exact->mAnchor.mpNodeParent = 0;
-  exact->mAnchor.mColor = 0;
-  exact->mnSize = 0;
-  WStr_s0042_92a0 exStr;
-  exStr.b = gEmptyString16; exStr.e = gEmptyString16; exStr.c = gEmptyString16 + 1;
-  if (SP::GetPropertyAsString16(list, 0x059346d9, &exStr)) {
-    int n = exStr.e - exStr.b;
-    for (int i = 0; i < n; i++) {
-      uint16_t c = exStr.b[i];
-      exact->DoInsertValue(c, false);
-    }
+
+  int shortest = 0;
+  ReadInt(list, 0x0553c23a, &shortest);
+  int longest = 100;
+  ReadInt(list, 0x0553c24b, &longest);
+
+  mExactlyOneOf.Clear();
+  LocalString letters;
+  if (SP::GetPropertyAsString16(list, 0x059346d9, &letters)) {
+    const int count = letters.e - letters.b;
+    for (int i = 0; i < count; ++i)
+      mExactlyOneOf.DoInsertValue(letters.b[i], UniqueKeys());
   }
-  // mDuplicateSuffixes: clear, then refill from the property array
-  StrVec* dup = &mDuplicateSuffixes;
-  dup->erase(dup->b, dup->e);
-  int cnt = 0;
-  WStr_s0042_92a0* arr = 0;
-  if (GetPropertyAsString16Array(list, 0x05944e2e, &cnt, &arr)) {
-    int tag;
-    dup->Insert(dup->b, arr, arr + cnt, tag);
+
+  mDuplicateSuffixes.clear();
+  WStr_s0042_92a0* suffixes = 0;
+  int numSuffixes = 0;
+  if (GetPropertyAsString16Array(list, 0x05944e2e, &numSuffixes, &suffixes)) {
+    mDuplicateSuffixes.Insert(mDuplicateSuffixes.b, suffixes, suffixes + numSuffixes);
   }
+
   mEnabled = 1;
-  mEnabled = PropBool(list, 0x0302842a, 1);
+  ReadBool(list, 0x0302842a, &mEnabled);
   if (mEnabled) {
-#define NG_CLAMP_VEC(list, chain)                                           \
-    if (mHasList[list]) {                                                   \
-      NameGenData* d = &mChains[chain];                                     \
-      FUN_005ec130((StrVec*)&mLists[list], d);                              \
-      d->minLen = (lo < d->minLen) ? d->minLen : lo;                        \
-      d->maxLen = (d->maxLen < hi) ? d->maxLen : hi;                        \
+    if (mHasList[0]) {
+      FUN_005ec130((StrVec*)&mLists[0], &mChains[1]);
+      mChains[1].minLen = MaxOf(shortest, mChains[1].minLen);
+      mChains[1].maxLen = MinOf(longest, mChains[1].maxLen);
     }
-    NG_CLAMP_VEC(0, 1)
-    NG_CLAMP_VEC(1, 0)
-    NG_CLAMP_VEC(2, 2)
-    NG_CLAMP_VEC(3, 3)
-    NG_CLAMP_VEC(4, 4)
-    NG_CLAMP_VEC(5, 5)
-    NG_CLAMP_VEC(6, 6)
-    NG_CLAMP_VEC(7, 7)
-#undef NG_CLAMP_VEC
+    if (mHasList[1]) {
+      FUN_005ec130((StrVec*)&mLists[1], &mChains[0]);
+      mChains[0].minLen = MaxOf(shortest, mChains[0].minLen);
+      mChains[0].maxLen = MinOf(longest, mChains[0].maxLen);
+    }
+    if (mHasList[2]) {
+      FUN_005ec130((StrVec*)&mLists[2], &mChains[2]);
+      mChains[2].minLen = MaxOf(shortest, mChains[2].minLen);
+      mChains[2].maxLen = MinOf(longest, mChains[2].maxLen);
+    }
+    if (mHasList[3]) {
+      FUN_005ec130((StrVec*)&mLists[3], &mChains[3]);
+      mChains[3].minLen = MaxOf(shortest, mChains[3].minLen);
+      mChains[3].maxLen = MinOf(longest, mChains[3].maxLen);
+    }
+    if (mHasList[4]) {
+      FUN_005ec130((StrVec*)&mLists[4], &mChains[4]);
+      mChains[4].minLen = MaxOf(shortest, mChains[4].minLen);
+      mChains[4].maxLen = MinOf(longest, mChains[4].maxLen);
+    }
+    if (mHasList[5]) {
+      FUN_005ec130((StrVec*)&mLists[5], &mChains[5]);
+      mChains[5].minLen = MaxOf(shortest, mChains[5].minLen);
+      mChains[5].maxLen = MinOf(longest, mChains[5].maxLen);
+    }
+    if (mHasList[6]) {
+      FUN_005ec130((StrVec*)&mLists[6], &mChains[6]);
+      mChains[6].minLen = MaxOf(shortest, mChains[6].minLen);
+      mChains[6].maxLen = MinOf(longest, mChains[6].maxLen);
+    }
+    if (mHasList[7]) {
+      FUN_005ec130((StrVec*)&mLists[7], &mChains[7]);
+      mChains[7].minLen = MaxOf(shortest, mChains[7].minLen);
+      mChains[7].maxLen = MinOf(longest, mChains[7].maxLen);
+    }
     base->LoadPropertyKey(list, 0x046a3e66, &mLists[0].v);
     base->LoadPropertyKey(list, 0x046a3e56, &mLists[1].v);
     base->LoadPropertyKey(list, 0x046a4abf, &mLists[3].v);
@@ -2347,12 +2404,11 @@ void cSPNameGenerator_s005e_c030::Init()
     base->LoadPropertyKey(list, 0x046a3e84, &mLists[5].v);
     base->LoadPropertyKey(list, 0x05529c6a, &mLists[6].v);
     base->LoadPropertyKey(list, 0x05529c6b, &mLists[7].v);
-    StrVec ex;
-    ex.b = 0; ex.e = 0; ex.c = 0;
-    base->LoadProperty(list, 0x03028839, (WStrVec*)&ex, true);
-    WStr_s0042_92a0* eb = ex.b;
-    WStr_s0042_92a0* ee = ex.e;
-    mExcluded.insert(eb, ee);
+    LocalStringVector excluded;
+    base->LoadProperty(list, 0x03028839, (WStrVec*)&excluded, true);
+    WStr_s0042_92a0* const first = excluded.b;
+    WStr_s0042_92a0* const last = excluded.e;
+    mExcluded.insert(first, last);
     base->LoadProperty(list, 0x03028846, &mSuffixes.v, true);
     if (!mHasList[0]) base->LoadAll(&mChains[1], list, 0x046a3e6a, 0x046a3e6d, 0x046a3e71, mParts[0], 0x5f848353);
     if (!mHasList[1]) base->LoadAll(&mChains[0], list, 0x04691528, 0x0469152e, 0x04691532, mParts[1], 0x21055651);
@@ -2361,11 +2417,9 @@ void cSPNameGenerator_s005e_c030::Init()
     if (!mHasList[3]) base->LoadAll(&mChains[3], list, 0x046a4ab3, 0x046a4ab7, 0x046a4abb, mParts[4], 0x9ea3031a);
     if (!mHasList[6]) base->LoadAll(&mChains[6], list, 0x05529f2c, 0x05529f2d, 0x05529f2e, mParts[5], 0x78bddf27);
     if (!mHasList[7]) base->LoadAll(&mChains[7], list, 0x05529f3c, 0x05529f3d, 0x05529f3e, mParts[6], 0xc710b6e9);
-    ex.DoDestroyValues(eb, ee);
-    SpFree(eb);
+    excluded.DoDestroyValues(first, last);
+    SpFree(first);
   }
-  exStr.Free();
-  if (list) list->Release();
 }
 
 // @ 0x005ecf80
