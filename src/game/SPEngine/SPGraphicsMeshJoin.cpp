@@ -1621,6 +1621,10 @@ __declspec(noinline) void __cdecl SP::FindBestRectAxis(const cSPVector2* pts, in
     }
 }
 
+inline SP::cEltArrayRef::cEltArrayRef(int n, void* data, int size, EA::COM::IRefCount* rc, bool)
+    : mNumElts(n), mData((unsigned char*)data), mEltSize(size), mEltStride(size), mDataRC(rc) {
+}
+
 // @ 0x007217c0
 template <typename T>
 SP::cEltArrayRefT<T> SP::cEltArrayT<T>::AsRef()

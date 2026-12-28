@@ -2616,7 +2616,7 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3
         float radius = ((const cProbeBlock*)pBlock)->mRadius + base + h;
         p = ProbeOps::Mul(radius, probe.dir);
         Vec4f packed;
-        normalMap->GetVector4(&packed, &probe.uv);
+        normalMap->GetVector4(&packed.x, &probe.uv);
         ProbeVector3 n = TerrainProbeOps::MinusOnes(ProbeOps::Mul(2.0f, TerrainProbeOps::Xyz(packed)));
         probe.dir = n;
         xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
