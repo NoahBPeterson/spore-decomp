@@ -792,7 +792,7 @@ public:
 
     void FUN_00c7f060();                 // 0x00c7f060
     void FUN_00c82870();                 // 0x00c82870
-    void FUN_00c7fab0(int arg);          // 0x00c7fab0
+    void FUN_00c7fab0(uint32_t dt);      // 0x00c7fab0
 
     void UpdateTerraforming(int arg);  // 0x00c830f0 (SP::cSimPlanetLowLOD::UpdateTerraforming)
 };  // namespace SP
@@ -1615,83 +1615,57 @@ void* __fastcall FUN_00c7f5b0(void* self, void* dummy, void* out, void* planet, 
   return out;
 }
 
+// The planet's place on the terraforming bullseye (cPlanetRecord), as the bounce uses it.
+struct BullseyeRecord_00c7fab0 {
+  uint32_t mUnk00[0xb0 / 4];
+  float mAtmosphere;               // +0xb0
+  float mTemperature;              // +0xb4
+  float mWater;                    // +0xb8
+};
+struct BullseyeVector_00c7fab0 { float mTemperature, mAtmosphere; };
+// Retail gives both of these results a 16-byte place on the stack, of which it uses the first half.
+struct BullseyeResult_00c7fab0 : BullseyeVector_00c7fab0 { float mUnused[2]; };
+typedef void* (__thiscall *TerraformForces_00c7fab0)(void* self, BullseyeVector_00c7fab0* force, BullseyeRecord_00c7fab0* record, const BullseyeVector_00c7fab0& position);
+
 // @ 0x00c7fab0
-void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(int dt)
+// Rolls the planet's marble over the terraforming bullseye for dt milliseconds.
+void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
 {
-  void* self = this;
-  void* target = *(void**)((char*)self + 0x4c);
-  void* tune = SP::GetTerraformTuning();
-  void* obj = *(void**)((char*)target + 0x13c);
-  float timeScale = ((TuneC*)tune)->GetBullseyeTimeScale();
-  float dtf = (float)dt;
-  float t = (dtf * timeScale) * *(float*)0x13f9428;
-  float mass = ((TuneC*)tune)->GetBullseyeMarbleMass();
-  float coords[2];
-  coords[0] = *(float*)((char*)obj + 0xb4);
-  coords[1] = *(float*)((char*)obj + 0xb0);
-  float fx, fy;
-  FUN_00c7f5b0(self, 0, &fx, obj, coords);
-  float invMass = 1.0f / mass;
-  float nvx = (fx * invMass) * t + *(float*)((char*)self + 0x1fd8);
-  float nvy = (fy * invMass) * t + *(float*)((char*)self + 0x1fd4);
-  *(float*)((char*)self + 0x1fd8) = nvx;
-  *(float*)((char*)self + 0x1fd4) = nvy;
-  if (*(float*)((char*)obj + 0xb4) >= *(float*)0x1486cd8 && nvx > 0.0f) {
-    *(float*)((char*)self + 0x1fd8) = 0.0f;
-  }
-  if (*(float*)((char*)obj + 0xb4) <= *(float*)0x13f9428 && nvx <= 0.0f && nvx != 0.0f) {
-    *(float*)((char*)self + 0x1fd8) = 0.0f;
-  }
-  if (*(float*)((char*)obj + 0xb0) >= *(float*)0x1486cd8 && nvy > 0.0f) {
-    *(float*)((char*)self + 0x1fd4) = 0.0f;
-  }
-  if (*(float*)((char*)obj + 0xb0) <= *(float*)0x13f9428 && nvy <= 0.0f && nvy != 0.0f) {
-    *(float*)((char*)self + 0x1fd4) = 0.0f;
-  }
+  BullseyeRecord_00c7fab0* const record = *(BullseyeRecord_00c7fab0**)((char*)mpPlanet + 0x13c);
+  TuneC* const tuning = (TuneC*)SP::GetTerraformTuning();
+  const float t = tuning->GetBullseyeTimeScale() * dt * 0.001f;
+  const float inverseMass = 1.0f / tuning->GetBullseyeMarbleMass();
+
+  BullseyeResult_00c7fab0 force;
   {
-    float cur = *(float*)((char*)self + 0x1fd4);
-    float absCur = cur < 0 ? -cur : cur;
-    float drag = ((TuneC*)tune)->GetBullseyeMarbleDragCoeff();
-    *(float*)((char*)self + 0x1fd4) = cur - ((drag * cur) * absCur) * t;
+    const BullseyeVector_00c7fab0 position = { record->mTemperature, record->mAtmosphere };
+    ((TerraformForces_00c7fab0)&FUN_00c7f5b0)(this, &force, record, position);
   }
-  {
-    float cur = *(float*)((char*)self + 0x1fd8);
-    float absCur = cur < 0 ? -cur : cur;
-    float drag = ((TuneC*)tune)->GetBullseyeMarbleDragCoeff();
-    *(float*)((char*)self + 0x1fd8) = cur - ((drag * cur) * absCur) * t;
-  }
-  *(float*)((char*)obj + 0xb0) = t * *(float*)((char*)self + 0x1fd4) + *(float*)((char*)obj + 0xb0);
-  *(float*)((char*)obj + 0xb4) = *(float*)((char*)self + 0x1fd8) * t + *(float*)((char*)obj + 0xb4);
-  {
-    float base = 1.0f - ((TuneC*)tune)->GetBullseyeMarbleDamping();
-    float p = FUN_011e08f0(base, t);
-    *(float*)((char*)self + 0x1fd4) *= p;
-  }
-  {
-    float base = 1.0f - ((TuneC*)tune)->GetBullseyeMarbleDamping();
-    float p = FUN_011e08f0(base, t);
-    *(float*)((char*)self + 0x1fd8) *= p;
-  }
-  {
-    float v = *(float*)((char*)obj + 0xb0);
-    if (v <= 0.0f) v = 0.0f;
-    if (v >= 1.0f) v = 1.0f;
-    *(float*)((char*)obj + 0xb0) = v;
-  }
-  {
-    float v = *(float*)((char*)obj + 0xb4);
-    if (v <= 0.0f) v = 0.0f;
-    if (v >= 1.0f) v = 1.0f;
-    *(float*)((char*)obj + 0xb4) = v;
-  }
-  if (*(float*)((char*)obj + 0xb8) >= 0.0f) {
-    float out[2];
-    out[0] = *(float*)((char*)obj + 0xb4);
-    TerraBlend(out, *(float*)((char*)obj + 0xb0), out[0]);
-    float cur = *(float*)((char*)obj + 0xb8);
-    if (out[0] >= cur) cur = out[0];
-    if (out[1] <= cur) cur = out[1];
-    *(float*)((char*)obj + 0xb8) = cur;
+  mF1fd8 += force.mTemperature * inverseMass * t;
+  mF1fd4 += force.mAtmosphere * inverseMass * t;
+
+  if (record->mTemperature >= 0.999f && mF1fd8 > 0.0f)
+    mF1fd8 = 0.0f;
+  if (record->mTemperature <= 0.001f && mF1fd8 < 0.0f)
+    mF1fd8 = 0.0f;
+  if (record->mAtmosphere >= 0.999f && mF1fd4 > 0.0f)
+    mF1fd4 = 0.0f;
+  if (record->mAtmosphere <= 0.001f && mF1fd4 < 0.0f)
+    mF1fd4 = 0.0f;
+
+  mF1fd4 -= tuning->GetBullseyeMarbleDragCoeff() * mF1fd4 * fabsf(mF1fd4) * t;
+  mF1fd8 -= tuning->GetBullseyeMarbleDragCoeff() * mF1fd8 * fabsf(mF1fd8) * t;
+  record->mAtmosphere += mF1fd4 * t;
+  record->mTemperature += mF1fd8 * t;
+  mF1fd4 *= powf(1.0f - tuning->GetBullseyeMarbleDamping(), t);
+  mF1fd8 *= powf(1.0f - tuning->GetBullseyeMarbleDamping(), t);
+
+  record->mAtmosphere = SseClamp(record->mAtmosphere, 0.0f, 1.0f);
+  record->mTemperature = SseClamp(record->mTemperature, 0.0f, 1.0f);
+  if (record->mWater >= 0.0f) {
+    BullseyeResult_00c7fab0 range;
+    TerraBlend(&range.mTemperature, record->mAtmosphere, record->mTemperature);
+    record->mWater = SseClamp(record->mWater, range.mTemperature, range.mAtmosphere);
   }
 }
 
