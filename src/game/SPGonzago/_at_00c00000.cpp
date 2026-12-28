@@ -745,11 +745,13 @@ void CreatureBase::FUN_00c02c20(int arg)
 }
 
 
+struct cCreatureBase_s00c1_2640 {        // SPGonzago/SPCreatureBase.cpp
+    void UpdateAbilities(float deltaTime);   // 0x00c15310
+};
 // @ 0x00c02c80
-void CreatureBase_s00c02600::FUN_00c02c80(float f)
+void CreatureBase_s00c02600::FUN_00c02c80(float deltaTime)
 {
-    typedef void (cSPCreatureBase_s00c1_5310::*Fn)(float);
-    (((cSPCreatureBase_s00c1_5310*)this)->*reinterpret_cast<Fn>(&cSPCreatureBase_s00c1_5310::func64h))(f);
+    ((cCreatureBase_s00c1_2640*)this)->UpdateAbilities(deltaTime);
 }
 
 // @ 0x00c02c90

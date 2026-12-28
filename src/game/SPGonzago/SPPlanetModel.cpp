@@ -1607,7 +1607,7 @@ static __forceinline cPlanetModel_s00b8_32d0* PlanetModel_s00b8_32d0() { return 
 struct cSPQuaternion;
 namespace SP { cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }   // 0x698180
 static __forceinline void QuaternionFromDirections(float* out, const float* a, const float* b) { ((void (*)(float*, const float*, const float*))SP::QuaternionFromDirections)(out, a, b); }
-void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
+__declspec(noalias) void __cdecl FUN_00ac1510(uint32_t face, int x, int y, float* out);   // 0x00ac1510
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { EA::Messaging::Server* MessageServer(); }   // 0x0067dcc0
 extern const Vec3POD kQuatRef;                  // 0x01688278
@@ -3329,45 +3329,57 @@ float cPlanetModel_s00b8_32d0::FUN_00b83620(int a, float b)
     return (float)iVar3 * 0.01f;
 }
 
-// @ 0x00b836b0
-float FUN_00b836b0(uint param_1, uint param_2)
+// A cell of the 128 x 128 x 6 terrain grid, packed into one word.
+struct PackedTerrainCell {
+    unsigned x : 8;
+    unsigned y : 8;
+    unsigned unused : 1;
+    unsigned face : 15;
+};
+
+static __forceinline unsigned TerrainCellIndex(const PackedTerrainCell& cell)
 {
-    cPlanetModel_s00b8_32d0* iVar2 = PlanetModel_s00b8_32d0();
-    int iVar4 = *(int*)((char*)iVar2 + 0x4c);
-    cTerrainMapSet_s00b8_32d0* iVar3 = iVar2->mpISphere->s3();
-    float fVar5 = iVar3->f34;
-    uint uVar1 = *(uint*)(iVar4 + (((param_2 >> 8 & 0xff) + (param_2 >> 0x11) * 0x80) * 0x80 +
-                                   (param_2 & 0xff)) * 4);
-    float fVar6 = iVar3->f38;
-    float fVar7;
-    if (iVar2->mpISphere == 0) {
-        fVar7 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar7 = p->f3c * p->f38 + p->f34;
+    return (cell.face * 0x80 + cell.y) * 0x80 + cell.x;
+}
+
+static __forceinline float AbsoluteWaterHeight(const cPlanetModel_s00b8_32d0* planet)
+{
+    if (cITerrainSphere* sphere = planet->mpISphere) {
+        const cTerrainMapSet_s00b8_32d0* maps = sphere->s3();
+        return maps->f3c * maps->f38 + maps->f34;
     }
-    fVar5 = ((float)(int)((uVar1 & 0xffff) - 0x8000) * fVar6) * TE::kHeightUnit + fVar5;
-    if (fVar7 <= fVar5)
+    return 0.0f;
+}
+
+static __forceinline float DirectionLength(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Cost callback of the "water" curve: a step onto dry land is impossible, one onto deep water is cheap.
+// @ 0x00b836b0
+float FUN_00b836b0(PackedTerrainCell from, PackedTerrainCell to)
+{
+    cPlanetModel_s00b8_32d0* planet = PlanetModel_s00b8_32d0();
+    const uint* cells = (const uint*)planet->mpContinentMap;
+    const cTerrainMapSet_s00b8_32d0* maps = planet->mpISphere->s3();
+    const float radius = maps->f34;
+    const uint cell = cells[TerrainCellIndex(to)];
+    const float maxHeight = maps->f38;
+
+    const float water = AbsoluteWaterHeight(planet);
+    const float height = (float)((unsigned short)cell - 0x8000) * maxHeight * (1.0f / 32767.0f) + radius;
+    if (height >= water)
         return kNoTerrain;
-    fVar5 = (fVar7 - fVar5) * 0.06666667f;
-    float fStack_10 = 0.0f;
-    if (0.0f <= fVar5)
-        fStack_10 = fVar5;
-    if (1.0f <= fStack_10)
-        fStack_10 = 1.0f;
-    float fVar5b = fStack_10 * 9.0f;
-    Vec3POD A, B;
-    FUN_00ac1510(param_1 >> 0x11, param_1 & 0xff, param_1 >> 8 & 0xff, (float*)&A);
-    FUN_00ac1510(param_2 >> 0x11, param_2 & 0xff, param_2 >> 8 & 0xff, (float*)&B);
-    float dz = B.z - A.z;
-    if (iVar2->mpISphere == 0) {
-        fVar6 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b8_32d0* p = iVar2->mpISphere->s3();
-        fVar6 = p->f3c * p->f38 + p->f34;
-    }
-    return fVar6 * (float)sqrtf(((B.y - A.y) * (B.y - A.y) + (B.x - A.x) * (B.x - A.x)) + dz * dz) *
-           (10.0f - fVar5b);
+
+    const float depth = SseClamp01((water - height) * 0.06666667f);
+    const float costPerUnit = 10.0f - depth * 9.0f;
+    cSPVector3 start, end;
+    FUN_00ac1510(from.face, from.x, from.y, &start.x);
+    FUN_00ac1510(to.face, to.x, to.y, &end.x);
+    const cSPVector3 step(end.x - start.x, end.y - start.y, end.z - start.z);
+    const float distance = DirectionLength(step);
+    return costPerUnit * (distance * AbsoluteWaterHeight(planet));
 }
 
 
