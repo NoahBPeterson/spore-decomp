@@ -136,17 +136,20 @@ static int WriteScan(FILE* f, const TgaHeader* d, const u8* row)
 
 static const char kImageFooter[0x1a] = "\0\0\0\0\0\0\0\0TRUEVISION-XFILE.";   // 0x0141040c
 
+static __forceinline bool WriteWord(FILE* f, u16 value)
+{
+    return fwrite(&value, 2, 1, f) == 1;
+}
+
 // @ 0x007c5b90
 u32 WriteImage(FILE* f, const TgaHeader* d) {
-    u16 word;
-    FILE* const stream = f;
-    if (fwrite(&d->b0, 1, 1, stream) != 1) return 3;
+    if (fwrite(&d->b0, 1, 1, f) != 1) return 3;
     if (d->b1 != 0 && d->b1 != 1) return 4;
-    if (fwrite(&d->b1, 1, 1, stream) != 1) return 3;
+    if (fwrite(&d->b1, 1, 1, f) != 1) return 3;
     if (d->b2 == 0) return 6;
     if (d->b2 != 1 && d->b2 != 2 && d->b2 != 3 && d->b2 != 9 && d->b2 != 10 && d->b2 != 11)
         return 5;
-    if (fwrite(&d->b2, 1, 1, stream) != 1) return 3;
+    if (fwrite(&d->b2, 1, 1, f) != 1) return 3;
 
     if (IsType1Or9((int)d) && d->b1 == 0) return 7;
     if (!IsType1Or9((int)d) && d->b1 == 1) return 8;
@@ -154,42 +157,36 @@ u32 WriteImage(FILE* f, const TgaHeader* d) {
         if (d->w6 == 0) return 9;
         if (d->b8 != 16 && d->b8 != 24 && d->b8 != 32) return 10;
     }
-    word = d->w4;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
-    word = d->w6;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
-    if (fwrite(&d->b8, 1, 1, stream) != 1) return 3;
-    word = d->wa;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
-    word = d->wc;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
+    if (!WriteWord(f, d->w4)) return 3;
+    if (!WriteWord(f, d->w6)) return 3;
+    if (fwrite(&d->b8, 1, 1, f) != 1) return 3;
+    if (!WriteWord(f, d->wa)) return 3;
+    if (!WriteWord(f, d->wc)) return 3;
 
     if (d->we == 0 || d->w10 == 0) return 11;
-    word = d->we;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
-    word = d->w10;
-    if (fwrite(&word, 2, 1, stream) != 1) return 3;
+    if (!WriteWord(f, d->we)) return 3;
+    if (!WriteWord(f, d->w10)) return 3;
 
     if (d->b12 != 8 && d->b12 != 16 && d->b12 != 24 && d->b12 != 32) return 12;
     if (d->b12 != 8 && IsType1Or9((int)d)) return 12;
-    if (fwrite(&d->b12, 1, 1, stream) != 1) return 3;
-    if (fwrite(&d->b13, 1, 1, stream) != 1) return 3;
+    if (fwrite(&d->b12, 1, 1, f) != 1) return 3;
+    if (fwrite(&d->b13, 1, 1, f) != 1) return 3;
     if (d->b0 > 0) {
-        if (fwrite(&d->d14, d->b0, 1, stream) != 1) return 3;
+        if (fwrite(&d->d14, d->b0, 1, f) != 1) return 3;
     }
     if (d->b1 == 1) {
-        if (fwrite((const u8*)d->d18 + d->w4 * d->b8 / 8, d->w6 * d->b8 / 8, 1, stream) != 1) return 3;
+        if (fwrite((const u8*)d->d18 + d->w4 * d->b8 / 8, d->w6 * d->b8 / 8, 1, f) != 1) return 3;
     }
 
     if (IsType9to11((int)d)) {
         for (u16 i = 0; i < d->w10; ++i) {
-            const int result = WriteScan(stream, d, (const u8*)d->d1c + d->we * i * d->b12 / 8);
+            const int result = WriteScan(f, d, (const u8*)d->d1c + d->we * i * d->b12 / 8);
             if (result != 0) return result;
         }
     } else {
-        if (fwrite(d->d1c, d->w10 * d->we * d->b12 / 8, 1, stream) != 1) return 3;
+        if (fwrite(d->d1c, d->w10 * d->we * d->b12 / 8, 1, f) != 1) return 3;
     }
-    if (fwrite(kImageFooter, sizeof(kImageFooter), 1, stream) != 1) return 3;
+    if (fwrite(kImageFooter, sizeof(kImageFooter), 1, f) != 1) return 3;
     return 0;
 }
 
