@@ -5933,6 +5933,175 @@ void __stdcall FUN_00b56010(CellUpdateArg* arg)
     }
 }
 
+// ---- the two bodies of a contact, 0x00b56fe0 ----
+struct __declspec(align(16)) ContactVector {
+    float x, y, z, w;
+    ContactVector() {}
+    void Set(const ContactVector& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+};
+struct ContactMotion {
+    char pad00[0x40];
+    ContactVector mPosition;       // +0x40
+    char pad50[0xd0 - 0x50];
+    ContactVector mVelocity;       // +0xd0
+};
+struct ContactProperty { int mValue; int mPad; };
+struct ContactBody {
+    char pad00[0xc];
+    char* mpOwner;                 // +0x0c
+    char pad10[0x58 - 0x10];
+    ContactMotion* mpMotion;       // +0x58
+    float GetMass() const { return ((hkRigidMotion_s0108_7b00*)mpMotion)->getMass(); }
+    ContactProperty* GetProperty(ContactProperty* out, int key) { return (ContactProperty*)((D961*)this)->Find((int*)out, key); }
+};
+struct ContactPair { ContactBody* mpA; ContactBody* mpB; };
+struct ContactPoint { ContactVector mPlace; ContactVector mNormal; ContactVector mRest; };   // 0x30 bytes
+struct ContactMaterial { char pad00[0xe]; uint8_t mRestitution; };
+struct ContactSource {
+    char pad00[0xc];
+    ContactPoint* mpPoints;        // +0x0c  the first one holds the end of the list
+    ContactMaterial* mpMaterial;   // +0x10
+};
+// What the two bodies were doing when they met.
+struct ContactInfo {
+    ContactVector mNormal;         // +0x00
+    ContactVector mPlace;          // +0x10
+    ContactVector mVelocityA;      // +0x20
+    ContactVector mVelocityB;      // +0x30
+    ContactVector mPositionA;      // +0x40
+    ContactVector mPositionB;      // +0x50
+    float mMassA;                  // +0x60
+    float mMassB;                  // +0x64
+    float mRestitution;            // +0x68
+    bool mbHasPropertyA;           // +0x6c
+    bool mbHasPropertyB;           // +0x6d
+    float mImpulse;                // +0x70
+    ContactVector mImpulseA;       // +0x80
+    ContactVector mImpulseB;       // +0x90
+    float mSpeed;                  // +0xa0
+};
+extern const float kContactRestitutionScale;  // 0x0146150c
+// They only read or fill what they are given (noalias): the caller's other locals keep their values across the calls.
+__declspec(noalias) float __cdecl FUN_00b4d670(float* n, float t, float* d, float s, float* out);                    // 0x00b4d670
+namespace ns00b4d220 { __declspec(noalias) unsigned int __cdecl FUN_00b4da40(float* p); }                            // 0x00b4da40
+__declspec(noalias) void __cdecl FUN_00b4e820(char* a1, char a2, char a3, float* a4);                                // 0x00b4e820
+__declspec(noalias) void __cdecl FUN_00b4e980(char* a1, unsigned int a2, unsigned int a3, char a4, char a5, float* a6);   // 0x00b4e980
+__declspec(noalias) void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4);                               // 0x00b4ead0
+
+static __forceinline float ContactSpeed(const ContactVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+static __forceinline void Reverse(ContactVector& r, const ContactVector& v)
+{
+    r.x = v.x * -1.0f;
+    r.y = v.y * -1.0f;
+    r.z = v.z * -1.0f;
+    r.w = v.w * -1.0f;
+}
+
+// Two bodies touched. Body property 0 says what kind each one is; at least one has to be of kind 3 for its owner to be
+// told. With a contact point it also works out the impulse and the speed of the movable body.
+// @ 0x00b56fe0
+void __stdcall FUN_00b56fe0(ContactPair* pair, bool hasPoint, ContactSource* source)
+{
+    ContactBody* b = pair->mpB;
+    ContactBody* a = pair->mpA;
+    if (!a || !b)
+        return;
+    ContactInfo info;
+    info.mRestitution = 1.0f;
+    info.mImpulse = 0.0f;
+    const ContactMotion* motionA = a->mpMotion;
+    const ContactVector& velocityB = b->mpMotion->mVelocity;
+    info.mVelocityA.Set(motionA->mVelocity);
+    info.mVelocityB.Set(velocityB);
+    info.mMassA = ((const hkRigidMotion_s0108_7b00*)motionA)->getMass();
+    info.mMassB = b->GetMass();
+    info.mPositionA.Set(a->mpMotion->mPosition);
+    const ContactVector& positionB = b->mpMotion->mPosition;
+    info.mPositionB.Set(positionB);
+    ContactProperty found;
+    info.mbHasPropertyA = a->GetProperty(&found, 9)->mValue != 0;
+    info.mbHasPropertyB = b->GetProperty(&found, 9)->mValue != 0;
+    if (hasPoint && source) {
+        ContactPoint* points = source->mpPoints;
+        if (*(ContactPoint**)points - (points + 1) > 0) {
+            info.mNormal.Set(points[1].mNormal);
+            info.mPlace.Set(points[1].mPlace);
+            info.mRestitution = source->mpMaterial->mRestitution * kContactRestitutionScale;
+        } else {
+            hasPoint = false;
+        }
+    }
+    int kindA, kindB;
+    {
+        ContactProperty kindOfB;
+        const ContactProperty* pKindA = a->GetProperty(&found, 0);
+        const ContactProperty* pKindB = b->GetProperty(&kindOfB, 0);
+        kindB = pKindB->mValue;
+        kindA = pKindA->mValue;
+    }
+    switch (kindA) {
+    case 1:
+        if (kindB == 3) {
+            if (hasPoint) {
+                ContactVector back;
+                Reverse(back, info.mNormal);
+                info.mImpulse = FUN_00b4d670(&back.x, info.mRestitution, &info.mVelocityB.x, info.mMassB, &info.mImpulseB.x);
+                info.mSpeed = ContactSpeed(info.mVelocityB);
+            }
+            FUN_00b4e820(b->mpOwner, 0, hasPoint, &info.mNormal.x);
+        }
+        break;
+    case 2:
+        if (kindB == 3) {
+            if (hasPoint) {
+                ContactVector back;
+                Reverse(back, info.mNormal);
+                info.mImpulse = FUN_00b4d670(&back.x, info.mRestitution, &info.mVelocityB.x, info.mMassB, &info.mImpulseB.x);
+                info.mSpeed = ContactSpeed(info.mVelocityB);
+            }
+            FUN_00b4e980(b->mpOwner, (unsigned int)a->mpOwner, a->GetProperty(&found, 5)->mValue, 0, hasPoint, &info.mNormal.x);
+        }
+        break;
+    case 3:
+        switch (kindB) {
+        case 1:
+            if (hasPoint) {
+                info.mImpulse = FUN_00b4d670(&info.mNormal.x, info.mRestitution, &info.mVelocityA.x, info.mMassA, &info.mImpulseA.x);
+                info.mSpeed = ContactSpeed(info.mVelocityA);
+            }
+            FUN_00b4e820(a->mpOwner, 1, hasPoint, &info.mNormal.x);
+            break;
+        case 2: {
+            if (hasPoint) {
+                info.mImpulse = FUN_00b4d670(&info.mNormal.x, info.mRestitution, &info.mVelocityA.x, info.mMassA, &info.mImpulseA.x);
+                info.mSpeed = ContactSpeed(info.mVelocityA);
+            }
+            ContactProperty found;
+            FUN_00b4e980(a->mpOwner, (unsigned int)b->mpOwner, b->GetProperty(&found, 5)->mValue, 1, hasPoint, &info.mNormal.x);
+            break;
+        }
+        case 3:
+            if (hasPoint) {
+                if (info.mMassB == 0.0f) {
+                    info.mImpulse = FUN_00b4d670(&info.mNormal.x, info.mRestitution, &info.mVelocityA.x, info.mMassA, &info.mImpulseA.x);
+                    info.mSpeed = ContactSpeed(info.mVelocityA);
+                } else if (info.mMassA == 0.0f) {
+                    ContactVector back;
+                    Reverse(back, info.mNormal);
+                    info.mImpulse = FUN_00b4d670(&back.x, info.mRestitution, &info.mVelocityB.x, info.mMassB, &info.mImpulseB.x);
+                    info.mSpeed = ContactSpeed(info.mVelocityB);
+                } else {
+                    ns00b4d220::FUN_00b4da40(&info.mNormal.x);
+                }
+            }
+            FUN_00b4ead0(a->mpOwner, b->mpOwner, hasPoint, &info.mNormal.x);
+            break;
+        }
+        break;
+    }
+}
+
 // @ 0x00b57680
 void HkPtrConverter::Convert(HkPtrPair* pair)
 {
