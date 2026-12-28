@@ -1916,11 +1916,12 @@ bool Sim::IsNextCityDue()
                         ::SP::cSPTimer* const timer = (::SP::cSPTimer*)&mTimer58;
                         if (!timer->IsRunning())
                             timer->Start();
-                        int delay = ::g_CityPacing.GetSecondsToNextCity(founded) * 1000;
+                        const int normalDelay = ::g_CityPacing.GetSecondsToNextCity(founded) * 1000;
+                        int delay = normalDelay;
                         switch (GetDifficulty()) {
-                            case kEasy:   delay *= 3; break;
-                            case kNormal: delay *= 1; break;
-                            case kHard:   delay /= 3; break;
+                            case kEasy:   delay = normalDelay * 3; break;
+                            case kNormal: delay = normalDelay; break;
+                            case kHard:   delay = normalDelay / 3; break;
                         }
                         if (founded > mCurB0) {
                             delay = delay * 3 / 2;
