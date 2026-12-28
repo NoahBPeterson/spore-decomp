@@ -60,10 +60,14 @@ struct CellAccessor {
     int  fc;   // +0x0c
     int Get(int* out);
 };
-// Owning vector of SpCellRecord: `data` holds `count` elements of `sizeof(SpCellRecord)` bytes each.
-struct CellArray {
+struct CellArrayBase {
     void*         vt;      // +0x00
-    int           f04;     // +0x04
+    int           f04;     // +0x04  reference count
+    CellArrayBase() : f04(0) {}
+    ~CellArrayBase();
+};
+// Owning vector of SpCellRecord: `data` holds `count` elements of `sizeof(SpCellRecord)` bytes each.
+struct CellArray : CellArrayBase {
     SpCellRecord* data;    // +0x08
     unsigned      count;   // +0x0c
     CellArray(const SpCellRecord* src, unsigned n);
@@ -125,7 +129,7 @@ struct cCellList {
     float          f134;
     IObject*       f138;
     IObject*       f13c;
-    cCellList* Construct();
+    cCellList();
     void Clear();
 };
 struct Vec4b {
@@ -156,26 +160,15 @@ int CellAccessor::Get(int* out)
 // The real constructor: a ref-counted base (count +0x04 = 0, destructor: EH state 0 right away), the
 // element block from an array new of 0xa0-byte PODs (cl's seto overflow guard), zero-filled, then each
 // record copy-constructed in place.
-struct CellBase_s007003a0 {
-    void* vt;
-    int   f04;
-    CellBase_s007003a0() : f04(0) {}
-    ~CellBase_s007003a0();
-};
-struct CellPod_s007003a0 { char b[0xa0]; };
+struct CellPod { char b[0xa0]; };
 void* operator new[](size_t size, size_t align, size_t alignOffset, const char* name, int flags,
                      unsigned debugFlags, const char* file, int line);     // 0x00f473d0
-struct CellArrayT_s007003a0 : CellBase_s007003a0 {
-    SpCellRecord* data;    // +0x08
-    unsigned      count;   // +0x0c
-    CellArrayT_s007003a0(const SpCellRecord* src, unsigned n);
-};
 
 // @ 0x007003a0
-CellArrayT_s007003a0::CellArrayT_s007003a0(const SpCellRecord* src, unsigned n)
+CellArray::CellArray(const SpCellRecord* src, unsigned n)
 {
     vt = (void*)g_140c460;
-    data = (SpCellRecord*)new (0x10, 0, "Graphics", 0, 0, 0, 0) CellPod_s007003a0[n];
+    data = (SpCellRecord*)new (0x10, 0, "Graphics", 0, 0, 0, 0) CellPod[n];
     count = n;
     memset(data, 0, n * 0xa0);
     for (int i = 0; i < (int)n; i++)
@@ -197,7 +190,7 @@ void* CellArray::Destroy(unsigned flags)
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 // @ 0x007004d0
-cCellList* cCellList::Construct()
+cCellList::cCellList()
 {
     vt = (void*)g_13ebcdc;
     _InterlockedExchange(&f004, 0);
@@ -230,7 +223,6 @@ cCellList* cCellList::Construct()
     weight = 1.0f;
     f138 = 0;
     f13c = 0;
-    return this;
 }
 
 // @ 0x00700640
@@ -529,15 +521,15 @@ __declspec(noinline) bool __cdecl Image_WriteV0(void* stream, ImageData* d)
 }
 
 // @ 0x007046e0
-void FUN_007046e0(void* a, void* b)
+__declspec(noinline) bool __cdecl Image_WriteV3(void* stream, ImageData* d)
 {
-    Image_Write(a, (ImageData*)b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 4);
+    return Image_Write(stream, d, (unsigned)(d->mHeight * d->mWidth * 4));
 }
 
 // @ 0x00704700
-void FUN_00704700(void* a, void* b)
+__declspec(noinline) bool __cdecl Image_WriteV4(void* stream, ImageData* d)
 {
-    Image_Write(a, (ImageData*)b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 6);
+    return Image_Write(stream, d, (unsigned)(d->mHeight * d->mWidth * 6));
 }
 
 // @ 0x00704730
@@ -615,42 +607,46 @@ bool __stdcall FUN_00704890(int a, int b)
     }
 }
 
-// @ 0x00704950
-bool  sub_7045d0(void*, void*);
-bool  sub_704400(void*, void*);
-void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
-struct Res4950 {
-    virtual void r0();
-    virtual void r1();   // +0x04  AddRef
-    virtual void r2();   // +0x08  Release
-};
-struct Factory4950 {
-    virtual void f0(); virtual void f1(); virtual void f2();
-    virtual void f3(); virtual void f4(); virtual void f5();
-    virtual Res4950* Create();   // +0x18
-};
-struct ResRef4950 {
-    Res4950* p;
-    ResRef4950(Res4950* r) : p(r) { if (p) p->r1(); }
-    ~ResRef4950() { if (p) p->r2(); }
-};
-bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int param_4)
+// Same code as Image_WriteV4: retail's linker kept one body for both, at 0x00704700.
+__declspec(noinline) bool __cdecl Image_WriteV5(void* stream, ImageData* d)
 {
-    (void)param_3;
-    ResRef4950 ref(param_2->Create());
-    if (ref.p == 0)
+    return Image_Write(stream, d, (unsigned)(d->mHeight * d->mWidth * 6));
+}
+
+struct IImageResource {
+    virtual void Slot0();
+    virtual void AddRef();       // +0x04
+    virtual void Release();      // +0x08
+};
+struct IImageRecord {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual void Slot3(); virtual void Slot4(); virtual void Slot5();
+    virtual IImageResource* GetStream();   // +0x18
+};
+struct ImageStreamRef {
+    IImageResource* mpObject;
+    ImageStreamRef(IImageResource* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ImageStreamRef() { if (mpObject) mpObject->Release(); }
+};
+struct ImageResource : ImageData { int GetType() const { return *(const int*)(pad0 + 0xc); } };
+// Writes an image in the format its record type asks for. Returns false when the type is unknown or not the one wanted.
+// @ 0x00704950
+bool __stdcall FUN_00704950(ImageResource* image, IImageRecord* record, int, int type)
+{
+    ImageStreamRef stream(record->GetStream());
+    if (!stream.mpObject)
         return false;
-    if (*(int*)(param_1 + 0xc) != param_4)
+    if (image->GetType() != type)
         return false;
-    switch (*(int*)(param_1 + 0xc)) {
-    case 0x3e421e9: return ((int(__cdecl*)(void*, void*))&Image_WriteV1)(ref.p, (void*)param_1) != 0;
-    case 0x3e421ea: return ((int(__cdecl*)(void*, void*))&Image_WriteV2)(ref.p, (void*)param_1) != 0;
-    case 0x3e421eb: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
-    case 0x3e421ec: return ((int(__cdecl*)(void*, void*))&Image_WriteV0)(ref.p, (void*)param_1) != 0;
-    case 0x3e421ed: return ((int(__cdecl*)(void*, void*))&FUN_007046e0)(ref.p, (void*)param_1) != 0;
-    case 0x3e421ef: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
-    default: return false;
+    switch (image->GetType()) {
+    case 0x3e421e9: return Image_WriteV1(stream.mpObject, image);
+    case 0x3e421ea: return Image_WriteV2(stream.mpObject, image);
+    case 0x3e421ec: return Image_WriteV0(stream.mpObject, image);
+    case 0x3e421eb: return Image_WriteV4(stream.mpObject, image);
+    case 0x3e421ed: return Image_WriteV3(stream.mpObject, image);
+    case 0x3e421ef: return Image_WriteV5(stream.mpObject, image);
     }
+    return false;
 }
 
 struct Base0 {

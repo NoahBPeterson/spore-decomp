@@ -10,7 +10,3 @@
 00684890 202 complete: MapC::InsertHint; same uninitialised stack-flag callee-arg noise as 00684330  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: FAIL (eax, uninitialised flag)]
 00684980 184 complete: MapC::Idx (operator[]); traversal + insert condition verified correct, node/alloc codegen differs; _EASTL_dealloc unresolved as an external  flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-  [equiv: UNSUPPORTED (1 unresolved ref)]
 0068c590 182 FreeQueue::Flush: inline vector DoInsertValue schedule flags: /O2 /MD /Gy /EHsc /TP
-0068e670 435 complete: range-coder/graphic-header parse; both branches + magic compare + InitMask/Read calls present; memcmp loop register/pointer allocation and frame-slot order differ [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
-0068ed70 271 complete: finish/flush coder (passthrough tail write vs magic+hash+Flush+InitMask+tail); dead 0x14036b0 load and local layout differ [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
-00684ee0 n/a Hilbert-curve coordinate remap; complete, /O2 register/scheduling differs (difftest PASS).
-00685200 n/a recursive space-fill walk; complete, SSE scheduling/register choice differs (difftest PASS).

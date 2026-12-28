@@ -612,87 +612,84 @@ bool Parser::ReadSpecial(uint64_t id, int64_t* out)
     return false;
 }
 
+// Moves over the value of one attribute; the cases are the DWARF 2 forms.
 // @ 0x00918a40
 bool Parser::Skip(uint64_t id)
 {
-    unsigned short s;
-    unsigned int   i;
-    uint64_t       q;
-    unsigned char  c;
-    bool           ok;
+    unsigned char byteValue;
+    unsigned short shortValue;
+    unsigned int intValue;
+    uint64_t value;
 
     switch (id) {
-    case 1:
-    case 0x10:
-        ok = SetPosition(((unsigned char*)&mDoc->mData.f2dc)[2], 1);
+    case 0x01:  // addr
+        if (!SetPosition(((unsigned char*)&mDoc->mData.f2dc)[2], 1)) return false;
         break;
-    case 3:
-        if (Read(&s, 2) != 2)
-            return false;
-        ok = SetPosition(s, 1);
+    case 0x09:  // block
+        if (!ReadVarU64(&value)) return false;
+        if (!SetPosition((unsigned int)value, 1)) return false;
         break;
-    case 4:
-        if (Read(&i, 4) != 4)
-            return false;
-        ok = SetPosition(i, 1);
+    case 0x0a:  // block1
+        if (Read(&byteValue, 1) != 1) return false;
+        if (!SetPosition(byteValue, 1)) return false;
         break;
-    case 5:
-        ok = SetPosition(2, 1);
+    case 0x03:  // block2
+        if (Read(&shortValue, 2) != 2) return false;
+        if (!SetPosition(shortValue, 1)) return false;
         break;
-    case 6:
-        ok = SetPosition(4, 1);
+    case 0x04:  // block4
+        if (Read(&intValue, 4) != 4) return false;
+        if (!SetPosition(intValue, 1)) return false;
         break;
-    case 7:
-        ok = SetPosition(8, 1);
+    case 0x0b:  // data1
+    case 0x0c:  // flag
+        if (!SetPosition(1, 1)) return false;
         break;
-    case 8:
+    case 0x05:  // data2
+        if (!SetPosition(2, 1)) return false;
+        break;
+    case 0x06:  // data4
+        if (!SetPosition(4, 1)) return false;
+        break;
+    case 0x07:  // data8
+        if (!SetPosition(8, 1)) return false;
+        break;
+    case 0x0d:  // sdata
+        if (!ReadVarS64((int64_t*)&value)) return false;
+        break;
+    case 0x0f:  // udata
+        if (!ReadVarU64(&value)) return false;
+        break;
+    case 0x0e:  // strp
+        if (!SetPosition(4, 1)) return false;
+        break;
+    case 0x08:  // string
         do {
-            if (Read(&c, 1) != 1)
-                return false;
-        } while (c != 0);
-        return true;
-    case 9:
-        if (!ReadVarU64(&q))
-            return false;
-        ok = SetPosition((unsigned int)q, 1);
+            if (Read(&byteValue, 1) != 1) return false;
+        } while (byteValue);
         break;
-    case 10:
-        if (Read(&c, 1) != 1)
-            return false;
-        ok = SetPosition(c, 1);
+    case 0x10:  // ref_addr
+        if (!SetPosition(((unsigned char*)&mDoc->mData.f2dc)[2], 1)) return false;
         break;
-    case 0xb:
-    case 0xc:
-        ok = SetPosition(1, 1);
+    case 0x11:  // ref1
+        if (!SetPosition(1, 1)) return false;
         break;
-    case 0xd:
-        ok = ReadVarS64((int64_t*)&q);
+    case 0x12:  // ref2
+        if (!SetPosition(2, 1)) return false;
         break;
-    case 0xe:
-    case 0x13:
-        ok = SetPosition(4, 1);
+    case 0x13:  // ref4
+        if (!SetPosition(4, 1)) return false;
         break;
-    case 0xf:
-        ok = ReadVarU64(&q);
+    case 0x14:  // ref8
+        if (!SetPosition(8, 1)) return false;
         break;
-    case 0x11:
-        ok = SetPosition(1, 1);
-        break;
-    case 0x12:
-        ok = SetPosition(2, 1);
-        break;
-    case 0x14:
-        ok = SetPosition(8, 1);
-        break;
-    case 0x15:
-        ok = ReadVarU64(&q);
+    case 0x15:  // ref_udata
+        if (!ReadVarU64(&value)) return false;
         break;
     default:
         return false;
     }
-    if (ok)
-        return true;
-    return false;
+    return true;
 }
 
 // @ 0x00918c50
