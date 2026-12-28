@@ -95,3 +95,4 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Expand@Range@@QAEXPAM@Z  00509da0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FindSlot@HashTable@@QAEIII@Z  0050e850  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Cast@MeshRaycast@@QAE_NPBX0_NPAIPAMPAX44@Z  0050bd90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?AddTextures@TextureSetOwner@@QAEXPBIPAM1IIH@Z  00506760  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

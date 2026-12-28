@@ -40,3 +40,4 @@
 ../src/game/UTFSpore_Win32/truetype.cpp  _FF_SLOC_MapIndexToOffset  008cdec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?New_cmapClass@s008cfd50@@YAPAUCMap2@1@PAUtsiMemObject@1@PAUInputStream@1@GG@Z  008cfd50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?GetTTNameProperty@s008ce020@@YAXPAUTTFont@1@FFPAPAD1@Z  008cec20  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetGlyphByIndex@s008cef90@@YAPAUGlyphClass@1@PAUsfntClass@1@HIPAG1@Z  008cefe0  /O2 /MD /Gy /TP /Isrc/game/include

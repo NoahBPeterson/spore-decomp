@@ -201,63 +201,66 @@ extern "C" int ConcatenatePathComponents(unsigned short* dst, const unsigned sho
     return static_cast<int>(p - dst);
 }
 
+// Cuts `path` before the given component and returns the length that is left.
+//   0x01            nothing is cut: returns the length up to the first separator
+//   0x02 .. 0x10    the last name; for 0x02 and 0x04 a separator at the very end does not count
+//   0x20            the extension of the last name
+//   anything else   nothing is cut: returns the whole length
 // @ 0x0092fee0
 int StripPathComponent(unsigned short* path, int component)
 {
-    unsigned short* p = path;
     switch (component) {
-    case 1: {
-        unsigned short* last = path;
+    case 0x02:
+    case 0x04:
+    case 0x08:
+    case 0x10: {
+        unsigned short* previousSeparator = path - 1;
+        unsigned short* p = path;
+        unsigned short* lastSeparator = previousSeparator;
+        for (; *p; ++p) {
+            if (IsSepChar(*p)) {
+                previousSeparator = lastSeparator;
+                lastSeparator = p;
+            }
+        }
+        if (component < 8 && lastSeparator + 1 == p)
+            lastSeparator = previousSeparator;
+        ++lastSeparator;
+        *lastSeparator = 0;
+        return (int)(lastSeparator - path);
+    }
+    case 0x20: {
+        unsigned short* p = path;
+        unsigned short* lastSeparator = path - 1;
+        unsigned short* dot = path - 1;
+        for (; *p; ++p) {
+            if (IsSepChar(*p))
+                lastSeparator = p;
+            else if (*p == '.')
+                dot = p;
+        }
+        if (dot > lastSeparator) {
+            *dot = 0;
+            return (int)(dot - path);
+        }
+        return (int)(p - path);
+    }
+    case 0x01: {
+        unsigned short* p = path;
         while (*p) {
-            if (*p == '\\' || *p == '/' || *p == ':') {
-                if (*p == ':' && (p[1] == 0 || ((p[1] == '\\' || p[1] == '/' || p[1] == ':') && p[2] == 0))) {
-                    *path = 0;
-                    return 0;
-                }
+            if (IsSepChar(*p))
+                break;
+            // never true, a colon is a separator
+            if (*p == ':' && (p[1] == 0 || (IsSepChar(p[1]) && p[2] == 0))) {
+                *path = 0;
+                return 0;
             }
             ++p;
         }
-        (void)last;
         return (int)(p - path);
     }
-    case 2: case 4: case 8: case 0x10: {
-        unsigned short* prev = path - 1;
-        unsigned short* cur = path;
-        unsigned short* cut = prev;
-        while (*cur) {
-            unsigned short c = *cur;
-            if (c == '\\' || c == '/' || c == ':') {
-                cut = cur;
-            }
-            prev = cur;
-            ++cur;
-        }
-        if (component < 8 && prev + 1 == cur) cut = prev;
-        cut[1] = 0;
-        return (int)(cut + 1 - path);
     }
-    case 0x20: {
-        unsigned short* prev = path - 1;
-        unsigned short* cur = path;
-        unsigned short* cut = prev;
-        while (*cur) {
-            if (*cur == '\\' || *cur == '/' || *cur == ':') {
-                cur++;
-                continue;
-            }
-            if (*cur == '.') cut = cur;
-            prev = cur;
-            ++cur;
-        }
-        if (prev < cut) { *cut = 0; prev = cut; }
-        return (int)(prev - path);
-    }
-    default: {
-        unsigned short* start = path + 1;
-        while (*path++) {}
-        return (int)(path - start);
-    }
-    }
+    return (int)wcslen((const wchar_t*)path);
 }
 
 // @ 0x00930070

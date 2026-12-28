@@ -2074,60 +2074,64 @@ float StackingContext::ClampWidth(float w)
     return *(const volatile float*)pf;
 }
 
+static inline float RectWidth(const EA::RectT<float>& rect) { return rect.mRight - rect.mLeft; }
+
 // @ 0x008f0280
+// Places the float beside the ones already there: drops the floats that end above the current line, takes the
+// free width next to the last float of the same side and the floats of the other side, and moves down if it is too small.
 void EA::XHTML::Layout::StackingContext::RegisterFloat(Block* pFloat)
 {
-    int kind = pFloat->mFloat;
-    float cur = mYPos;
-    float lo = cur;
-    float hi = cur;
-    float zero = 0.0f;
-    float width = mContextRect.mRight - mContextRect.mLeft;
-    Block* p;
-    Block* match = 0;
-    float best = hi;
+    const int side = pFloat->mFloat;
+    // the free area: it starts at top, or at bottom when the float does not fit beside the others
+    struct { float left, top, bottom, right; } area;
+    area.top = mYPos;
+    area.bottom = mYPos;
+    area.left = 0.0f;
+    area.right = mContextRect.mRight - mContextRect.mLeft;
 
-    for (p = mpFloatsHead; p != 0; p = p->mpNextFloat) {
-        if (p->mFloat == kind) {
-            best = (p->mOuterRect.mBottom <= best) ? best : p->mOuterRect.mBottom;
-            hi = best;
-            match = p;
-        }
-    }
-    if (match != 0) {
-        lo = (match->mOuterRect.mTop <= cur) ? cur : match->mOuterRect.mTop;
-        cur = lo;
-        if (kind == 1)
-            zero = match->mOuterRect.mRight;
+    Block** pp = &mpFloatsHead;
+    while (*pp) {
+        if (mYPos >= (*pp)->mOuterRect.mBottom)
+            *pp = (*pp)->mpNextFloat;
         else
-            width = match->mOuterRect.mLeft;
+            pp = &(*pp)->mpNextFloat;
     }
-    for (p = mpFloatsHead; p != 0; p = p->mpNextFloat) {
-        if (p->mFloat != kind && lo < p->mOuterRect.mBottom) {
-            if (kind == 2) {
-                zero = (p->mOuterRect.mRight <= zero) ? zero : p->mOuterRect.mRight;
-            } else {
-                width = (width < p->mOuterRect.mLeft || width == p->mOuterRect.mLeft) ? width : p->mOuterRect.mLeft;
-            }
+
+    Block* last = 0;
+    for (Block* p = mpFloatsHead; p; p = p->mpNextFloat) {
+        if (p->mFloat == side) {
+            last = p;
+            area.bottom = Larger_008f01b0(p->mOuterRect.mBottom, area.bottom);
         }
     }
-    {
-        float b = lo;
-        if (kind == 1) {
-            float c = zero;
-            if (width - zero < pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft) {
-                c = 0.0f;
-                b = hi;
-            }
-            pFloat->MoveTo(c, b);
-        } else {
-            if (width - zero < pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft) {
-                width = mContextRect.mRight - mContextRect.mLeft;
-                b = hi;
-            }
-            pFloat->MoveTo(width - (pFloat->mOuterRect.mRight - pFloat->mOuterRect.mLeft), b);
+    if (last) {
+        area.top = Larger_008f01b0(last->mOuterRect.mTop, area.top);
+        if (side == 1)
+            area.left = last->mOuterRect.mRight;
+        else
+            area.right = last->mOuterRect.mLeft;
+    }
+    for (Block* p = mpFloatsHead; p; p = p->mpNextFloat) {
+        if (p->mFloat != side && p->mOuterRect.mBottom > area.top) {
+            if (side == 2)
+                area.left = Larger_008f01b0(p->mOuterRect.mRight, area.left);
+            else
+                area.right = Smaller_008f01b0(area.right, p->mOuterRect.mLeft);
         }
     }
+
+    if (side == 1) {
+        if (area.right - area.left >= RectWidth(pFloat->mOuterRect))
+            pFloat->MoveTo(area.left, area.top);
+        else
+            pFloat->MoveTo(0.0f, area.bottom);
+    } else {
+        if (area.right - area.left >= RectWidth(pFloat->mOuterRect))
+            pFloat->MoveTo(area.right - RectWidth(pFloat->mOuterRect), area.top);
+        else
+            pFloat->MoveTo((mContextRect.mRight - mContextRect.mLeft) - RectWidth(pFloat->mOuterRect), area.bottom);
+    }
+
     pFloat->mpNextFloat = 0;
     if (mpFloatsHead == 0)
         mpFloatsHead = pFloat;

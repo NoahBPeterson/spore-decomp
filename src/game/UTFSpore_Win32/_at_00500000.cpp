@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include "SP/StrWriter.h"
+#include "SP/cITextureManager.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPTransform.h"
 #include "SPGonzago/VectorOperators.h"
@@ -1949,32 +1950,7 @@ void __fastcall cCreatureAbility_Cleanup(cCreatureAbility_s00505850* self)
     }
 }
 
-struct TextureRegistry_s00506760 { void Find(unsigned int, unsigned int, int*, unsigned int, unsigned int, unsigned int); };
-struct TextureSink_s00506760 { void Add(const void*, const void*, int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" void* __cdecl GetTextureRegistry_s00506760();
-extern "C" void* __cdecl ResourceManager_s00506760();
 namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }
-extern "C" const char* const gSuffixes_s00506760[3];
-extern "C" void* __cdecl MapInsert_s00506760(void*, void*);
-extern "C" void __fastcall HasResource_s00506760(void*, unsigned int, unsigned int);
-
-// @ 0x00506760
-extern "C" void __fastcall AddTextures_s00506760(char* self, const unsigned int* key, unsigned int name,
-                                                 unsigned int a, unsigned int b, unsigned int c, int index)
-{
-    TextureRegistry_s00506760* registry = (TextureRegistry_s00506760*)GetTextureRegistry_s00506760();
-    if (index == -1)
-        registry->Find(name, 0, &index, 0, 0, 0);
-    char* node = (char*)MapInsert_s00506760(self + 0x3c, (void*)key[0]);
-    char* textures = node + 4;
-    void* rm = ResourceManager_s00506760();
-    for (int i = 0; i < 3; ++i) {
-        unsigned int tid = EA::Hash::FNV1_String8(gSuffixes_s00506760[i], key[0], 0);
-        unsigned int typeID = (0x21u << 8) | (0x6au << 16) | 1u;
-        HasResource_s00506760(rm, tid, typeID);
-    }
-    ((TextureSink_s00506760*)*(void**)(self + 8))->Add(key, textures, index, name, a, b, c);
-}
 
 // @ 0x00506a40
 extern "C" void __fastcall TextureSetData_dtor_s00506a40(void* self)
@@ -2973,24 +2949,7 @@ extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, floa
     if (span > *(float*)(self + 0x5c)) *(float*)(self + 0x5c) = span;
 }
 
-extern "C" void __fastcall Query_s0050bd90(void*, float);
-extern "C" void __fastcall RayWalk_s0050bd90(void*);
-extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);
-extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);
 
-
-extern "C" void __fastcall BBoxWalk_s0050bff0(void*, void*);
-extern "C" void* __cdecl BBoxQuery_s0050bff0(void*, float, void*);
-
-// @ 0x0050bff0
-extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
-{
-    ((VectorU32*)*(void**)(self + 0x58))->empty();
-    void* p = BBoxQuery_s0050bff0(*(void**)(self + 0x164), 0.0f, self);
-    if (p) *out = (float)fabs((double)*(float*)p);
-    InterpA_s0050bd90(self, p, 0);
-    InterpB_s0050bd90(self, p, 0);
-}
 
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
@@ -3002,6 +2961,7 @@ struct MeshBVH {
     float* BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2);   // 0x0050c230
     float* InterpA(float* out, int tri, float u, float v);   // 0x0050c490
     float* InterpB(float* out, int tri, float u, float v);   // 0x0050c5a0
+    void FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal);   // 0x0050bff0
 };
 struct Vector3_s0041ddb0;
 Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);   // 0x0041de40
@@ -3097,6 +3057,41 @@ bool MeshRaycast::Cast(const void* pOrigin, const void* pDirection, bool twoSide
         return true;
     }
     return false;
+}
+
+void FindClosestTriangle(const char* pVertices, int stride, const unsigned int* pIndices, unsigned int numTriangles,
+                         const rw::math::fpu::Vector3Template<float, 0>& point, float* pDistance, unsigned int* pTriangle,
+                         rw::math::fpu::Vector2Template<float, 0>* pUV, rw::math::fpu::Vector3Template<float, 0>* pNearest);   // 0x004f7e70
+
+float sqrtf_s0050bff0(float x);   // 0x011e0738, the C library's square root
+
+// Finds the mesh's point nearest to pPoint, with the search tree if there is one, else by trying every triangle.
+// Each result is optional.
+// @ 0x0050bff0
+void MeshBVH::FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal)
+{
+    using namespace TriangleQuery;
+    Hit point(0xffffffff, gNoCoordinates);
+    if (((Mesh*)this)->mpTree) {
+        float nearest[3];
+        float distanceSquared;
+        ((MeshBVH*)((Mesh*)this)->mpTree)->BBoxInterp(nearest, (int)pPoint, &distanceSquared, &point.mTriangle, (int*)&point.mCoordinates);
+        if (pDistance)
+            *pDistance = sqrtf_s0050bff0(distanceSquared);
+    } else {
+        uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
+        FindClosestTriangle((const char*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles,
+                            *(const VectorArgument*)pPoint, pDistance, &point.mTriangle,
+                            (rw::math::fpu::Vector2Template<float, 0>*)&point.mCoordinates, 0);
+    }
+    if (pTriangle)
+        *pTriangle = point.mTriangle;
+    if (pUV)
+        *(Coordinates*)pUV = point.mCoordinates;
+    if (pPosition)
+        *(Offset*)pPosition = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpA))(point);
+    if (pNormal)
+        *(Offset*)pNormal = (((MeshBVH*)this)->*reinterpret_cast<AtHit>(&MeshBVH::InterpB))(point);
 }
 
 // @ 0x0050c230
@@ -3377,7 +3372,11 @@ struct pair {
     T1 first;
     T2 second;
     pair(const T1& x, const T2& y) : first(x), second(y) {}
+    template <typename U, typename V>
+    pair(const pair<U, V>& p) : first(p.first), second(p.second) {}
 };
+template <typename T1, typename T2>
+inline pair<T1, T2> make_pair(T1 a, T2 b) { return pair<T1, T2>(a, b); }
 
 struct prime_rehash_policy_s00506760 {
     float mfMaxLoadFactor;
@@ -3631,6 +3630,68 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
     set_max_load_factor(10000.f);
 }
 } // namespace eastl
+
+// ---- the owner of the texture set map ----
+int GetSetting8();                                               // 0x00401080
+namespace SP { class cTextureManager; cTextureManager* TextureManager(); }              // 0x0067dd60
+extern "C" const char* const kTextureSuffixes[3];                // 0x013f1870
+struct ModelMeshOwner { uint32_t pad[4]; MeshBVH* mpMesh; };   // +0x10
+inline MeshBVH* GetModelMesh()
+{
+    ModelMeshOwner* pOwner = (ModelMeshOwner*)GetSetting8();
+    MeshBVH* pRegistry = pOwner->mpMesh;
+    return pRegistry;
+}
+// type ID of a texture resource: flags 1, type and group byte
+inline uint32_t MakeResourceTypeID(uint32_t type, uint32_t group)
+{
+    struct { uint32_t mLow : 8; uint32_t mGroup : 8; uint32_t mType : 8; uint32_t mPad : 6; uint32_t mFlags : 2; } id;
+    *(uint32_t*)&id = 0;
+    id.mFlags = 1;
+    id.mType = type;
+    id.mGroup = group;
+    return *(uint32_t*)&id;
+}
+struct RenderCfg;
+struct RenderJobSink {   // SPGonzago/SPStarManager.cpp
+    void InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color, uint32_t a6, uint32_t a7);   // 0x00512400
+};
+typedef eastl::pair<const uint32_t, TextureSetData> TextureSetPair;
+struct TextureSetMap : eastl::fixed_hash_map {
+    eastl::insert_return_type insert(const TextureSetPair& value) { return DoInsertValue(*(const eastl::value_type*)&value, eastl::true_type()); }
+};
+struct TextureSetOwner {
+    uint32_t pad0[2];
+    RenderJobSink* mpSink;                  // +8
+    uint32_t pad1[(0x3c - 0xc) / 4];
+    TextureSetMap mTextureSets;             // +0x3c
+
+    void AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle);
+};
+
+// Adds a decal with a material's textures (one per suffix), loading them the first time its key is seen. Without a triangle
+// the one nearest to the position is used.
+// @ 0x00506760
+void TextureSetOwner::AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle)
+{
+    MeshBVH* const pRegistry = GetModelMesh();
+    if (triangle == -1)
+        pRegistry->FindNearestPoint(pPosition, 0, &triangle, 0, 0, 0);
+    const uint32_t textureSetID = pKey[0];
+    eastl::insert_return_type inserted;
+    inserted = mTextureSets.insert(eastl::make_pair(textureSetID, TextureSetData()));
+    TextureSetData* const pTextures = &inserted.mpNode->mValue.second;
+    if (inserted.second == true) {
+        SP::cITextureManager* const pResourceManager = (SP::cITextureManager*)SP::TextureManager();
+        for (int i = 0; i < 3; i++) {
+            const uint32_t textureID = EA::Hash::FNV1_String8(kTextureSuffixes[i], textureSetID, 0);
+            const uint32_t nType = MakeResourceTypeID(0x6a, 0x21);
+            if (pResourceManager->HasTexture(textureID, nType))
+                pTextures->mTextures[i] = (AtomicRefCounted*)pResourceManager->GetTexture(textureID, nType, (SP::cITextureManager::tUseFlags)4);
+        }
+    }
+    mpSink->InitRenderJob((RenderCfg*)pKey, (uint32_t*)pTextures, triangle, pPosition, pColor, b, c);
+}
 
 #pragma optimize("y", off)
 extern "C" unsigned char g_013ef094[];

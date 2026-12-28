@@ -9,7 +9,7 @@ struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
-extern "C" const unsigned char g_base64DecodeTable[256];   // 0x143EE70
+extern "C" const unsigned char g_base64DecodeTable[128];   // 0x143EE70
 
 // ---- items of slice s009413d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
@@ -21,7 +21,7 @@ struct EAString {
     void FUN_005306C0(char c);                                    // 0x005306C0 push_back
     void FUN_00455D60(const char* first, const char* last);       // 0x00455D60 append
 };
-extern "C" const unsigned char g_base64DecodeTable[256];   // 0x143EE70
+extern "C" const unsigned char g_base64DecodeTable[128];   // 0x143EE70
 // ---- items of slice s009413d0 end
 
 // @ 0x009415f0
@@ -73,72 +73,79 @@ bool EncodeBase64(char const * data, unsigned int size, char * text, unsigned in
 }
 }  // namespace EA::Internet
 
+// Whether a source character is one of the 64 of the alphabet. The table covers ASCII only; 0xff marks the rest.
+static __forceinline bool IsBase64Char(uint32_t c)
+{
+    return c < 0x80 && g_base64DecodeTable[c] != 0xff;
+}
+
+// Reads groups of four characters and writes the one to three bytes of each. '=' pads the last group; line breaks,
+// blanks and tabs are skipped, any other character makes the result false but does not stop the decoding.
 // @ 0x00941790
 bool DecodeBase64Core(const uint8_t* src, int len, char* dst, int* outLen)
 {
-    unsigned n = len;
-    int needed = ((n + 3) >> 2) * 3;
-    if ((unsigned)*outLen < (unsigned)needed)
+    const uint32_t size = len;
+    if ((uint32_t)*outLen < (size + 3) / 4 * 3)
         return false;
-    unsigned i = 0;
-    unsigned out = 0;
+
     bool invalid = false;
     bool padding = false;
-    if (n > 0) {
-        for (;;) {
-            uint32_t group[4] = { 0, 0, 0, 0 };
-            unsigned m = 4;
-            uint32_t* p = group;
-            do {
-                while (i < n) {
-                    unsigned c = src[i++];
-                    *p = c;
-                    if (c < 0x80 && g_base64DecodeTable[c] != 0xff)
-                        break;
-                    if (c == '=') {
-                        padding = true;
-                        break;
-                    }
-                    if (c != '\r' && c != '\n' && c != ' ' && c != '\t')
-                        invalid = true;
-                }
-                p++;
-            } while (--m);
-
-            unsigned c0 = group[0], c1 = group[1], c2 = group[2], c3 = group[3];
-            if (c0 < 0x80 && g_base64DecodeTable[c0] != 0xff &&
-                c1 < 0x80 && g_base64DecodeTable[c1] != 0xff &&
-                c2 < 0x80 && g_base64DecodeTable[c2] != 0xff &&
-                c3 < 0x80 && g_base64DecodeTable[c3] != 0xff) {
-                unsigned a0 = g_base64DecodeTable[c0], a1 = g_base64DecodeTable[c1];
-                unsigned a2 = g_base64DecodeTable[c2], a3 = g_base64DecodeTable[c3];
-                dst[out]     = (char)(((a0 & 0x3f) << 2) | ((a1 >> 4) & 3));
-                dst[out + 1] = (char)(((a1 & 0xf) << 4) | ((a2 >> 2) & 0xf));
-                dst[out + 2] = (char)(((a2 & 3) << 6) | (a3 & 0x3f));
-                out += 3;
-                if (padding || i >= n)
+    uint32_t in = 0;
+    uint32_t out = 0;
+    while (in < size) {
+        uint32_t group[4];
+        group[0] = group[1] = group[2] = group[3] = 0;
+        for (int i = 0; i < 4; ++i) {
+            while (in < size) {
+                group[i] = src[in++];
+                const uint32_t c = group[i];
+                if (IsBase64Char(c))
                     break;
-                continue;
+                if (c == '=') {
+                    padding = true;
+                    break;
+                }
+                if (c != '\r' && c != '\n' && c != ' ' && c != '\t')
+                    invalid = true;
             }
-            if (c0 < 0x80 && g_base64DecodeTable[c0] != 0xff &&
-                c1 < 0x80 && g_base64DecodeTable[c1] != 0xff &&
-                c2 < 0x80 && g_base64DecodeTable[c2] != 0xff &&
-                c3 == '=') {
-                unsigned a0 = g_base64DecodeTable[c0], a1 = g_base64DecodeTable[c1];
-                unsigned a2 = g_base64DecodeTable[c2];
-                dst[out]     = (char)(((a0 & 0x3f) << 2) | ((a1 >> 4) & 3));
-                dst[out + 1] = (char)(((a1 & 0xf) << 4) | ((a2 >> 2) & 0xf));
-                out += 2;
+        }
+
+        if (IsBase64Char(group[0]) && IsBase64Char(group[1]) && IsBase64Char(group[2]) && IsBase64Char(group[3])) {
+            int sextet[4];
+            sextet[0] = sextet[1] = sextet[2] = sextet[3] = 0;
+            sextet[0] = g_base64DecodeTable[group[0]];
+            sextet[1] = g_base64DecodeTable[group[1]];
+            sextet[2] = g_base64DecodeTable[group[2]];
+            sextet[3] = g_base64DecodeTable[group[3]];
+            int octet[3];
+            octet[0] = ((sextet[0] & 0x3f) << 2) | ((sextet[1] >> 4) & 3);
+            octet[1] = ((sextet[1] & 0xf) << 4) | ((sextet[2] >> 2) & 0xf);
+            octet[2] = ((sextet[2] & 3) << 6) | (sextet[3] & 0x3f);
+            dst[out++] = (char)octet[0];
+            dst[out++] = (char)octet[1];
+            dst[out++] = (char)octet[2];
+            if (padding)
                 break;
-            }
-            if (c0 < 0x80 && g_base64DecodeTable[c0] != 0xff &&
-                c1 < 0x80 && g_base64DecodeTable[c1] != 0xff &&
-                c2 == '=' && c3 == '=') {
-                unsigned a0 = g_base64DecodeTable[c0], a1 = g_base64DecodeTable[c1];
-                dst[out] = (char)(((a0 & 0x3f) << 2) | ((a1 >> 4) & 3));
-                out += 1;
-                break;
-            }
+        } else if (IsBase64Char(group[0]) && IsBase64Char(group[1]) && IsBase64Char(group[2]) && group[3] == '=') {
+            int sextet[3];
+            sextet[0] = sextet[1] = sextet[2] = 0;
+            sextet[0] = g_base64DecodeTable[group[0]];
+            sextet[1] = g_base64DecodeTable[group[1]];
+            sextet[2] = g_base64DecodeTable[group[2]];
+            int octet[2];
+            octet[0] = ((sextet[0] & 0x3f) << 2) | ((sextet[1] >> 4) & 3);
+            octet[1] = ((sextet[1] & 0xf) << 4) | ((sextet[2] >> 2) & 0xf);
+            dst[out++] = (char)octet[0];
+            dst[out++] = (char)octet[1];
+            break;
+        } else if (IsBase64Char(group[0]) && IsBase64Char(group[1]) && group[2] == '=' && group[3] == '=') {
+            int sextet[2];
+            sextet[0] = sextet[1] = 0;
+            sextet[0] = g_base64DecodeTable[group[0]];
+            sextet[1] = g_base64DecodeTable[group[1]];
+            dst[out++] = (char)(((sextet[0] & 0x3f) << 2) | ((sextet[1] >> 4) & 3));
+            break;
+        } else {
             break;
         }
     }

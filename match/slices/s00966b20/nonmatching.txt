@@ -18,7 +18,6 @@
           (thiscall bases at +0x280/+0x7b0/+0x860 modelled correctly now).
           value, d+0xc secondary subobject to slot 0x60), but VC8 lays the
           merged `return 0` block out inline instead of at 0x96727c.
-009673b0  CascadeEffect::DoMessage; same algorithm, VC8 keeps the elapsed-time
           float in x87 instead of spilling it to a stack slot for SSE compares.
           original keeps the inc/dec pair and tail-merges the two zero exits.
           original marshals the two float args through x87 stack slots.
