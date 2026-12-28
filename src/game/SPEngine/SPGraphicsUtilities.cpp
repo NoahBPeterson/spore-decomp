@@ -262,6 +262,13 @@ struct DXT3Block {
     DXT1Block color;
 };
 
+struct DXT5Block {
+    uint8_t  alpha0;
+    uint8_t  alpha1;
+    uint16_t alphaBits[3];
+    DXT1Block color;
+};
+
 template <class T>
 inline void StepPointer(T*& p, int bytes)
 {
@@ -391,73 +398,83 @@ void ConvertDXT5ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 {
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
-    if (bw == 0 || bh == 0) return;
-    int rowBytes = bw * 16;
-    uint8_t* d = dst;
-    const uint8_t* s = src;
-    do {
-        int n = bw;
+    if (bw != 0 && bh != 0) {
+        const DXT5Block* pSrc = (const DXT5Block*)src;
+        uint32_t* pDst = (uint32_t*)dst;
+        int srcStep = srcStride - bw * sizeof(DXT5Block);
+        int dstStep = dstStride * 4 - bw * 16;
         do {
-            uint32_t col[4];
-            uint32_t al[8];
-            col[0] = DXT_Expand565(*(const uint16_t*)(s + 8));
-            col[1] = DXT_Expand565(*(const uint16_t*)(s + 10));
-            uint32_t a1 = (col[1] >> 8) & 0xff00ff;
-            uint32_t a0 = (col[0] >> 8) & 0xff00ff;
-            int t = a0 * 0xab + a1 * 0x55;
-            uint32_t idx = *(const uint32_t*)(s + 12);
-            col[2] = ((((col[0] & 0xff00ff) * 0xab + 0x800080 + (col[1] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-            t = a1 * 0xab + a0 * 0x55;
-            col[3] = ((((col[1] & 0xff00ff) * 0xab + 0x800080 + (col[0] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-
-            uint16_t w0 = *(const uint16_t*)(s + 2);
-            uint16_t w1 = *(const uint16_t*)(s + 4);
-            uint16_t w2 = *(const uint16_t*)(s + 6);
-            uint32_t d32 = *(const uint32_t*)(s + 2);
-            uint32_t e0 = s[0] * 0x1000000u + 0x800000;
-            uint32_t e1 = s[1] * 0x1000000u + 0x800000;
-            al[0] = s[0] * 0x1000000u;
-            al[1] = s[1] * 0x1000000u;
-            if (e1 < e0) {
-                uint32_t step = (e0 - e1) / 7;
-                uint32_t v = e0 - step;
-                al[2] = v & 0xff000000;
-                v -= step; al[3] = v & 0xff000000;
-                v -= step; al[4] = v & 0xff000000;
-                v -= step; al[5] = v & 0xff000000;
-                v -= step; al[6] = v & 0xff000000;
-                v -= step; al[7] = v & 0xff000000;
-            } else {
-                uint32_t step = (e1 - e0) / 5;
-                uint32_t v = e0 + step;
-                al[2] = v & 0xff000000;
-                v += step; al[3] = v & 0xff000000;
-                v += step; al[4] = v & 0xff000000;
-                v += step; al[5] = v & 0xff000000;
-                al[6] = 0;
-                al[7] = 0xff000000;
-            }
-            ((uint32_t*)d)[0] = al[w0 & 7] + col[idx & 3];
-            ((uint32_t*)d)[1] = al[(w0 & 0x38) >> 3] + col[(idx >> 2) & 3];
-            ((uint32_t*)d)[2] = al[(w0 & 0x1c0) >> 6] + col[(idx >> 4) & 3];
-            ((uint32_t*)d)[3] = al[(w0 & 0xe00) >> 9] + col[(idx >> 6) & 3];
-            ((uint32_t*)(d + dstStride))[0] = al[(w0 & 0x7000) >> 12] + col[(idx >> 8) & 3];
-            ((uint32_t*)(d + dstStride))[1] = al[(d32 >> 15) & 7] + col[(idx >> 10) & 3];
-            ((uint32_t*)(d + dstStride))[2] = al[(w1 & 0x1c) >> 2] + col[(idx >> 12) & 3];
-            ((uint32_t*)(d + dstStride))[3] = al[(w1 & 0xe0) >> 5] + col[(idx >> 14) & 3];
-            ((uint32_t*)(d + dstStride * 2))[0] = al[(w1 & 0x700) >> 8] + col[(idx >> 16) & 3];
-            ((uint32_t*)(d + dstStride * 2))[1] = al[(w1 & 0x3800) >> 11] + col[(idx >> 18) & 3];
-            ((uint32_t*)(d + dstStride * 2))[2] = al[((w1 >> 14) + w2 * -4) & 7] + col[(idx >> 20) & 3];
-            ((uint32_t*)(d + dstStride * 2))[3] = al[(w2 >> 1) & 7] + col[(idx >> 22) & 3];
-            ((uint32_t*)(d + dstStride * 3))[0] = al[(w2 >> 4) & 7] + col[(idx >> 24) & 3];
-            ((uint32_t*)(d + dstStride * 3))[1] = al[(w2 >> 7) & 7] + col[(idx >> 26) & 3];
-            ((uint32_t*)(d + dstStride * 3))[2] = al[(w2 >> 10) & 7] + col[(idx >> 28) & 3];
-            ((uint32_t*)(d + dstStride * 3))[3] = al[w2 >> 13] + col[idx >> 30];
-            d += 16; s += 16;
-        } while (--n);
-        d += dstStride * 4 - rowBytes;
-        s += srcStride - rowBytes;
-    } while (--bh);
+            int x = bw;
+            do {
+                uint32_t cols[4];
+                uint32_t alpha[8];
+                uint32_t idx = pSrc->color.indices;
+                cols[0] = convert_565to888(pSrc->color.color0);
+                cols[1] = convert_565to888(pSrc->color.color1);
+                cols[2] = onethird_8888(cols[1], cols[0]);
+                cols[3] = onethird_8888(cols[0], cols[1]);
+                uint32_t a0 = (pSrc->alpha0 << 24) + 0x800000;
+                uint32_t a1 = (pSrc->alpha1 << 24) + 0x800000;
+                uint32_t bits = pSrc->alphaBits[0] + (pSrc->alphaBits[1] << 16);
+                uint16_t bits2 = pSrc->alphaBits[2];
+                alpha[0] = a0 & 0xff000000;
+                alpha[1] = a1 & 0xff000000;
+                if (a0 > a1) {
+                    uint32_t step = (a0 - a1) / 7;
+                    uint32_t v = a0;
+                    v -= step;
+                    alpha[2] = v & 0xff000000;
+                    v -= step;
+                    alpha[3] = v & 0xff000000;
+                    v -= step;
+                    alpha[4] = v & 0xff000000;
+                    v -= step;
+                    alpha[5] = v & 0xff000000;
+                    v -= step;
+                    alpha[6] = v & 0xff000000;
+                    v -= step;
+                    alpha[7] = v & 0xff000000;
+                } else {
+                    uint32_t step = (a1 - a0) / 5;
+                    uint32_t v = a0;
+                    v += step;
+                    alpha[2] = v & 0xff000000;
+                    v += step;
+                    alpha[3] = v & 0xff000000;
+                    v += step;
+                    alpha[4] = v & 0xff000000;
+                    v += step;
+                    alpha[5] = v & 0xff000000;
+                    alpha[6] = 0;
+                    alpha[7] = 0xff000000;
+                }
+                uint32_t* p = pDst;
+                p[0] = alpha[bits & 7] + cols[idx & 3];
+                p[1] = alpha[(bits >> 3) & 7] + cols[(idx >> 2) & 3];
+                p[2] = alpha[(bits >> 6) & 7] + cols[(idx >> 4) & 3];
+                p[3] = alpha[(bits >> 9) & 7] + cols[(idx >> 6) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits >> 12) & 7] + cols[(idx >> 8) & 3];
+                p[1] = alpha[(bits >> 15) & 7] + cols[(idx >> 10) & 3];
+                p[2] = alpha[(bits >> 18) & 7] + cols[(idx >> 12) & 3];
+                p[3] = alpha[(bits >> 21) & 7] + cols[(idx >> 14) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits >> 24) & 7] + cols[(idx >> 16) & 3];
+                p[1] = alpha[(bits >> 27) & 7] + cols[(idx >> 18) & 3];
+                p[2] = alpha[((bits >> 30) - (bits2 << 2)) & 7] + cols[(idx >> 20) & 3];
+                p[3] = alpha[(bits2 >> 1) & 7] + cols[(idx >> 22) & 3];
+                StepPointer(p, dstStride);
+                p[0] = alpha[(bits2 >> 4) & 7] + cols[(idx >> 24) & 3];
+                p[1] = alpha[(bits2 >> 7) & 7] + cols[(idx >> 26) & 3];
+                p[2] = alpha[(bits2 >> 10) & 7] + cols[(idx >> 28) & 3];
+                p[3] = alpha[bits2 >> 13] + cols[idx >> 30];
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
+    }
 }
 
 // @ 0x007c3410

@@ -183,10 +183,9 @@ extern "C" void* tsi_AllocMem(void* mem, unsigned size);          // 0x008d1260
 struct tsiMemObject;
 struct GlyphClass;
 extern "C" void  tsi_DeAllocMem(tsiMemObject* mem, void* p);        // 0x008d1440
-extern "C" void  DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array,
-                            int* hint_pix, int flag);               // 0x008a8180
+static void DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
 void FlipContourDirection(GlyphClass* g, short dir);                // 0x008a77b0
-void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
+static void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb);
 static void InterpolateAxis(FFT1HintClass* h, int start, short* markers, short* nInt, hints_t* hints,
                             const short* src, int* dst, int plainScale)
 {
@@ -714,14 +713,38 @@ void SetInterpolation(FFT1HintClass* h)
 }
 
 // @ 0x008a8180
-void DoVStrokes(void)
+static __declspec(noinline) void DoVStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
 {
-    // PARTIAL: vertical-stroke fitting inner loop; the original takes its first value and
-    // its hint-class pointer in registers (EAX/EDI), a non-C register ABI.
+    for (int i = first; i < count; i += 2) {
+        short lo = hint_array[i];
+        short hi = hint_array[i + 1];
+        int w = util_FixMul(hi - lo, h->xScale);
+        for (int k = 0; k < h->numSnapVZones; k++) {
+            if (w < h->pSnapV[k].minPix) break;
+            if (w <= h->pSnapV[k].maxPix) { w = h->pSnapV[k].refPix; break; }
+        }
+        int width = h->onepix;
+        if (w >= width)
+            width = (h->pixrnd + w) & h->pixfix;
+
+        short mid;
+        int   off;
+        if (nb >= 0) {
+            mid = (short)((lo - hint_array[nb + 1] - hint_array[nb] + hi) >> 1);
+            off = (hint_pix[nb + 1] - width + hint_pix[nb]) >> 1;
+        } else {
+            mid = (short)((lo + hi + 1) >> 1);
+            off = -width >> 1;
+        }
+        int left = util_FixMul(mid, h->xScale) + h->pixrnd;
+        left = (left + off) & h->pixfix;
+        hint_pix[i] = left;
+        hint_pix[i + 1] = left + width;
+    }
 }
 
 // @ 0x008a8280
-void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
+static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
 {
     int  zone = 0;                   // bottom-zone cursor
     int  edgeLo = 0;                 // fitted bottom edge (snapped to a blue zone)
@@ -834,84 +857,84 @@ void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* 
 }
 
 // @ 0x008a8590
-void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* xhint, int* xpix, short* nyh, short* yhint, int* ypix, short* nxs, short* xs, short* nys, short* ys)
+static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* nxs, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xs, short* ys, short* nys)
 {
-    bool   second = false;
-    short* cnt   = nxh;
-    short* arr   = xhint;
-    int*   pix   = xpix;
-    short* ecnt  = nxs;
-    short* earr  = xs;
+    int second = 0;
+    short* cnt = nxh;
+    short* arr = xhint;
+    int* pix = xpix;
+    short* ecnt = nxs;
+    short* earr = xs;
+    int cur;
     for (;;) {
-        int n = *cnt;                 // hint count before appending
-        int cur = n;                  // running count
-        int pos = 0;                  // cursor into the existing pairs
-        if (*ecnt > 0) {
-            for (int k = 0; k < *ecnt; k += 2) {
-                short lo = earr[k];
-                short hi = earr[k + 1];
-                arr[cur] = lo;
-                arr[cur + 1] = hi;
-                if (pos < n) {
-                    const short* p = &arr[pos + 1];
-                    do {
-                        if (lo <= *p) break;
-                        pos += 2;
-                        p += 2;
-                    } while (pos < n);
-                }
-                int nb;
-                if (n <= pos || (nb = pos, hi <= arr[pos]))
-                    nb = 0;
-                if (second)
-                    DoHStrokes(h, cur, cur + 2, arr, pix, nb);
-                else
-                    DoVStrokes(h, cur, cur + 2, arr, pix, nb);
-                cur += 2;
-            }
+        cur = *cnt;
+        int n = cur;
+        int pos = 0;
+        for (int k = 0; k < *ecnt; k += 2) {
+            arr[cur] = earr[k];
+            arr[cur + 1] = earr[k + 1];
+            while (pos < n && arr[cur] > arr[pos + 1])
+                pos += 2;
+            if (!second)
+                DoVStrokes(h, cur, cur + 2, arr, pix, (pos < n && arr[cur + 1] > arr[pos]) ? pos : 0);
+            else
+                DoHStrokes(h, cur, cur + 2, arr, pix, (pos < n && arr[cur + 1] > arr[pos]) ? pos : 0);
+            cur += 2;
         }
-        if (second) {
-            *cnt = (short)cur;
-            return;
-        }
+        if (second)
+            break;
         *cnt = (short)cur;
-        second = true;
-        cnt = nyh; arr = yhint; pix = ypix; ecnt = nys; earr = ys;
+        second = 1;
+        cnt = nyh;
+        arr = yhint;
+        pix = ypix;
+        ecnt = nys;
+        earr = ys;
     }
+    *cnt = (short)cur;
 }
 
 // @ 0x008a8700
-void DoExtraEdges(FFT1HintClass* h, short* nxh, short* xhint, int* xpix, short* nyh, short* yhint, int* ypix, short* xEdgeDelta, short* yEdgeDelta, short* xEdgeIndex, short* yEdgeIndex, short* xEdgeThresh, short* yEdgeThresh, short* nxEdges, short* nyEdges)
+static __declspec(noinline) void DoExtraEdges(FFT1HintClass* h, short* nxh, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xDelta, short* yDelta, short* xIndex, short* yIndex, short* xThresh, short* yThresh, short* nxEdges, short* nyEdges)
 {
-    bool   second = false;
-    short* cnt    = nxh;
-    short* arr    = xhint;
-    int*   pix    = xpix;
-    short* delta  = xEdgeDelta;
-    short* index  = xEdgeIndex;
-    short* thresh = xEdgeThresh;
+    short* arr = xhint;
+    int* pix = xpix;
+    short* cnt = nxh;
     short* nEdges = nxEdges;
+    short* thresh = xThresh;
+    short* delta = xDelta;
+    short* index = xIndex;
+    int second = 0;
     int n;
     for (;;) {
         n = *cnt;
         for (int k = 0; k < *nEdges; k++) {
             arr[n] = (short)(arr[index[k]] + delta[k]);
-            int scale = second ? h->yScale : h->xScale;
-            int v = util_FixMul(delta[k], scale);
-            int t = thresh[k];
-            int fix;
-            if (v < t * 4 && -(t * 4) < v)
-                fix = 0;
+            int d = delta[k];
+            int v;
+            if (!second)
+                v = util_FixMul(d, h->xScale);
             else
-                fix = (h->pixrnd + v) & h->pixfix;
-            pix[n] = pix[index[k]] + fix;
+                v = util_FixMul(d, h->yScale);
+            int limit = thresh[k] * 4;
+            if (v < limit && v > -limit)
+                v = 0;
+            else
+                v = (h->pixrnd + v) & h->pixfix;
+            pix[n] = pix[index[k]] + v;
             n++;
         }
-        if (second) break;
+        if (second)
+            break;
         *cnt = (short)n;
-        second = true;
-        cnt = nyh; arr = yhint; pix = ypix;
-        delta = yEdgeDelta; index = yEdgeIndex; thresh = yEdgeThresh; nEdges = nyEdges;
+        second = 1;
+        arr = yhint;
+        pix = ypix;
+        cnt = nyh;
+        nEdges = nyEdges;
+        thresh = yThresh;
+        delta = yDelta;
+        index = yIndex;
     }
     *cnt = (short)n;
 }
@@ -1226,9 +1249,9 @@ void SetupInput(FFT1HintClass* h)
             xh = &h->x_hints[i];
             yh = &h->y_hints[i];
             DoExtraStrokes(h,
-                           &xh->num_hints, xh->hint_array, xh->hint_pix,
-                           &yh->num_hints, yh->hint_array, yh->hint_pix,
-                           &xs->num_hints, xs->hint_array, &ys->num_hints, ys->hint_array);
+                           &xh->num_hints, &xs->num_hints, &yh->num_hints,
+                           xh->hint_array, yh->hint_array, xh->hint_pix, yh->hint_pix,
+                           xs->hint_array, ys->hint_array, &ys->num_hints);
         }
 
         short nxe = h->x_edges[i].numEdges;
@@ -1244,8 +1267,9 @@ void SetupInput(FFT1HintClass* h)
             xh = &h->x_hints[i];
             yh = &h->y_hints[i];
             DoExtraEdges(h,
-                         &xh->num_hints, xh->hint_array, xh->hint_pix,
-                         &yh->num_hints, yh->hint_array, yh->hint_pix,
+                         &xh->num_hints, &yh->num_hints,
+                         xh->hint_array, yh->hint_array,
+                         xh->hint_pix, yh->hint_pix,
                          xe->EdgeDelta, ye->EdgeDelta, xe->EdgeIndex, ye->EdgeIndex,
                          xe->EdgeThresh, ye->EdgeThresh, &xe->numEdges, &ye->numEdges);
         }

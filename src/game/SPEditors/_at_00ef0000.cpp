@@ -107,7 +107,7 @@ namespace s00f05ee0_ns { struct cSPPlayModeSubModeMovie_s00f0_6ce0 { void Regist
 struct Bar { void Init(); };
 namespace mrc_s00f0f8f0 { struct cSPUISpace { void Shutdown(); }; }
 struct Panel_s00ed_57e0 { bool SyncState(); };
-namespace s00f3de30 { struct cX { void F3E3B0(int a); void F3E6B0(void* a); void* FUN_00f3e900(int*); }; }
+namespace s00f3de30 { struct cX { void F3E3B0(int a); void F3E6B0(void* a); void* FUN_00f3e900(int*); void* FUN_00f3e8a0(int); }; }
 namespace s00f338c0 { struct cTerrainSphere { void ResetCurrent(); }; }
 namespace s00f347e0 { struct CLayoutObj { void Remove(); }; }
 namespace s00f373a0 { struct SPObj { void f38150(void* a); void f37b20(); void f37a40(void*, char); void f37f20(int); }; }
@@ -2460,6 +2460,13 @@ struct StepIterator {
     StepNode** mpBucket;
     StepIterator(StepNode* n, StepNode** b) : mpNode(n), mpBucket(b) {}
     explicit StepIterator(StepNode** b) : mpNode(*b), mpBucket(b) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
     bool operator==(const StepIterator& x) const { return mpNode == x.mpNode; }
 };
 struct StepInsertResult {
@@ -2490,6 +2497,7 @@ struct StepSet {
         DoInsertValue(&result, key, tag);
         return result;
     }
+    void insert(StepIterator first, StepIterator last);                   // 0x00ef9a20
 
     void set_max_load_factor(float f)
     {
@@ -2499,7 +2507,19 @@ struct StepSet {
         if (nBuckets > mnBucketCount)
             ((CHash*)this)->DoRehash(nBuckets);
     }
-    StepIterator end() { return StepIterator(mpBucketArray + mnBucketCount); }
+    StepIterator begin() const
+    {
+        StepIterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    StepIterator end() const { return StepIterator(mpBucketArray + mnBucketCount); }
+    void clear()
+    {
+        ((EaTable*)this)->FreeProfBuckets((node_0068fb70**)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
     static StepNode* DoFindNode(StepNode* pNode, const int& k, uint32_t)
     {
         for (; pNode; pNode = pNode->mpNext)
@@ -2540,9 +2560,10 @@ struct StepSetBig : StepSet {                // 0x33c bytes: 0x34 table + 0x108 
     StepSetBig(const HashFn& h = HashFn(), const EqFn& e = EqFn());                                        // 0x00ef9880
     ~StepSetBig() {}
 };
-struct StepSetSmall : StepSet {              // 0xfc bytes: 0x34 table + 0x48 buckets + 0x80 nodes
+struct StepSetSmall : StepSet {              // 0x14c bytes: 0x34 table + 0x48 buckets + 0x80 nodes + 0x50 unknown
     StepNode* mBuckets[0x48 / 4];
     char mNodes[0x80];
+    char mUnknown[0x50];
     StepSetSmall* Construct(uint32_t n, const HashFn& h, const ModRangeHashing& h2, const RangedHash& rh, const EqFn& e, const UseSelf& ek,
                    const eastl::fixed_hashtable_allocator& a);                  // 0x00ef8770
     void HashSetCtor(uint32_t n, const HashFn& h, const EqFn& p, const eastl::fixed_hashtable_allocator& a)
@@ -2551,6 +2572,14 @@ struct StepSetSmall : StepSet {              // 0xfc bytes: 0x34 table + 0x48 bu
     }
     StepSetSmall(const HashFn& h = HashFn(), const EqFn& e = EqFn());                                      // 0x00ef9950
     ~StepSetSmall() {}
+    StepSetSmall& operator=(const StepSetSmall& x)
+    {
+        if (this != &x) {
+            clear();
+            insert(x.begin(), x.end());
+        }
+        return *this;
+    }
 };
 struct StepInfo {
     int lo;        // first step id of the group
@@ -2619,8 +2648,8 @@ virtual void s1c();
 ILocalizerHost* FUN_0067de40_s00ef_8dc0();                                           // 0x0067de40
 class cScenarioTutorials;
 struct cTutorialPage;
-struct StepGroup : StepSetSmall {   // 0x14c bytes: the set plus 0x50 bytes of unknown state
-    char mUnknown[0x50];
+struct StepGroup : StepSetSmall {
+    using StepSetSmall::operator=;
 };
 class S_00ed4b50;
 struct TutorialRoot {
@@ -2767,79 +2796,11 @@ struct FixedHashtableAllocator {
     FixedPool mPool;          // +0
     void* mpBucketBuffer;     // +14
 };
-struct StepIterator_s00ef_9e40 {
-    StepNode* mpNode;
-    StepNode** mpBucket;
-    StepIterator_s00ef_9e40(StepNode* node, StepNode** bucket) : mpNode(node), mpBucket(bucket) {}
-};
-struct StepInsertResult_s00ef_9e40 {
-    StepNode* mpNode;
-    StepNode** mpBucket;
-    bool second;
-};
-struct HashFn_s00ef_9e40 {};
-struct EqFn_s00ef_9e40 {};
-struct true_type_s00ef_9e40 {};
-struct StepSetSmall_s00ef_9e40 {
-    uint32_t mHashCodeBase;                 // +00
-    StepNode** mpBucketArray;               // +04
-    uint32_t mnBucketCount;                 // +08
-    uint32_t mnElementCount;                // +0c
-    PrimeRehashPolicyData mRehashPolicy;    // +10
-    FixedHashtableAllocator mAllocator;     // +1c
-    StepNode* mBuckets[0x48 / 4];           // +34
-    char mNodes[0x80];                      // +7c
-
-    StepSetSmall_s00ef_9e40(const HashFn_s00ef_9e40& h = HashFn_s00ef_9e40(), const EqFn_s00ef_9e40& e = EqFn_s00ef_9e40()); // 0x00ef9950
-
-    void DoInsertRange(StepNode* first, StepNode** firstBucket,
-                       StepNode* last, StepNode** lastBucket);         // 0x00ef9a20
-    StepInsertResult_s00ef_9e40 DoInsertValue(const int& key, true_type_s00ef_9e40);         // 0x00ef8cc0
-
-    StepIterator_s00ef_9e40 begin() const
-    {
-        StepNode** bucket = mpBucketArray;
-        StepNode* node = *bucket;
-        while (node == 0)
-            node = *++bucket;
-        return StepIterator_s00ef_9e40(node, bucket);
-    }
-    StepIterator_s00ef_9e40 end() const
-    {
-        StepNode** bucket = mpBucketArray + mnBucketCount;
-        return StepIterator_s00ef_9e40(*bucket, bucket);
-    }
-    void DoFreeBuckets(StepNode** buckets, uint32_t count)
-    {
-        if (count > 1 && buckets != mAllocator.mpBucketBuffer)
-            mAllocator.mPool.deallocate(buckets);
-    }
-    StepSetSmall_s00ef_9e40& operator=(const StepSetSmall_s00ef_9e40& other)
-    {
-        if (this != &other) {
-            ((EaTable*)this)->FreeProfBuckets((node_0068fb70**)mpBucketArray, mnBucketCount);
-            mnElementCount = 0;
-            StepIterator_s00ef_9e40 first = other.begin();
-            StepIterator_s00ef_9e40 last = other.end();
-            DoInsertRange(first.mpNode, first.mpBucket, last.mpNode, last.mpBucket);
-        }
-        return *this;
-    }
-    ~StepSetSmall_s00ef_9e40()
-    {
-        ((EaTable*)this)->FreeProfBuckets((node_0068fb70**)mpBucketArray, mnBucketCount);
-        mnElementCount = 0;
-        DoFreeBuckets(mpBucketArray, mnBucketCount);
-    }
-};
-struct StepGroup_s00ef_9e40 {
-    StepSetSmall_s00ef_9e40 mSet;         // +000
-    uint32_t mUnknown[0x50 / 4]; // +0fc
-};
 struct EA_Variant {
     char mValue[0x10];         // +00
     uint16_t mFlags;           // +10
     uint16_t mTypeId;          // +12
+    const int* GetInt32() const { return (mFlags & 0x30) ? *(const int* const*)mValue : (const int*)mValue; }
 };
 struct IPropertyList_s00ef_9e40 {
 virtual void v00();
@@ -2853,25 +2814,6 @@ virtual void v1c();
     virtual void v20();
     virtual bool GetProperty(uint32_t id, EA_Variant** out); // +0x24
 };
-struct MessageServer {
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-    virtual void v20();
-    virtual void Register(void* owner, uint32_t name); // +0x24
-};
-struct MessageHandlerRef_s00ef_9e40 {
-    void* mpServer;            // +00
-    void* mpOwner;             // +04
-    uint32_t* mpNames;         // +08
-    int mnCount;               // +0c
-    int mField10;              // +10
-};
 struct cScenarioTutorials_s00ef_9e40 {
     char pad0[0x10];
     char mTimer[0x20];         // +10
@@ -2882,9 +2824,9 @@ struct cScenarioTutorials_s00ef_9e40 {
     char pad3c[4];             // +3c
     uint8_t mFlag40;           // +40
     char pad41[7];             // +41
-    MessageHandlerRef_s00ef_9e40 mHandler; // +48
+    EA::Messaging::AutoHandler mHandler; // +48
     char mSeenSteps[0x4a8 - 0x5c];
-    StepGroup_s00ef_9e40 mGroups[2];      // +4a8, +5f4
+    StepGroup mGroups[2];      // +4a8, +5f4
 
     char* self() { return (char*)this; }
     void Reset();                              // 0x00ef9e40
@@ -9947,59 +9889,30 @@ cScenarioTutorials::cScenarioTutorials()
 // @ 0x00ef9e40
 void cScenarioTutorials_s00ef_9e40::Reset()
 {
-    *(uint16_t*)&mCurrentBits[0] = 0;
-    mCurrentBits[2] = 0;
+    memset(mCurrentBits, 0, 3);
+    for (int i = 0; i < 2; ++i)
+        mGroups[i] = StepSetSmall();
 
-    StepGroup_s00ef_9e40* group = mGroups;
-    int n = 2;
-    do {
-        StepGroup_s00ef_9e40 temp;
-        group->mSet = temp.mSet;
-        group = (StepGroup_s00ef_9e40*)((char*)group + 0x14c);
-    } while (--n != 0);
-
-    void* ms = ::SP::MessageServer();
-    mHandler.mpServer = ms;
-    mHandler.mpOwner = this;
-    mHandler.mpNames = g_msgNames;
-    mHandler.mnCount = 0xb;
-    mHandler.mField10 = 0;
-    if (ms != 0 && this != 0) {
-        for (uint32_t i = 0; i < 0xb; ++i)
-            ((MessageServer*)ms)->Register(this, g_msgNames[i]);
-    }
+    mHandler.AddHandler(::SP::MessageServer(), (EA::Messaging::IHandler*)this, g_msgNames, 11);
 
     int counts[2] = { 0, 0 };
     IPropertyList_s00ef_9e40* prefs = (IPropertyList_s00ef_9e40*)gpAppPreferences;
     if (prefs != 0) {
         EA_Variant* value;
-        if (prefs->GetProperty(0x7abf095, &value) && value->mTypeId == 10) {
-            if (value->mFlags & 0x30)
-                value = *(EA_Variant**)value;
-            counts[0] = *(int*)value;
-        }
-        if (prefs->GetProperty(0x7abf09d, &value) && value->mTypeId == 10) {
-            if (value->mFlags & 0x30)
-                value = *(EA_Variant**)value;
-            counts[1] = *(int*)value;
-        }
+        if (prefs->GetProperty(0x7abf095, &value) && value->mTypeId == 10)
+            counts[0] = *value->GetInt32();
+        if (prefs->GetProperty(0x7abf09d, &value) && value->mTypeId == 10)
+            counts[1] = *value->GetInt32();
     }
 
-    group = mGroups;
-    int i = 0;
-    do {
-        int count = counts[i];
-        g_16c7b50[i] = (count != 0);
-        if (count > 0) {
-            int k = 0;
-            do {
-                group->mSet.DoInsertValue(k, true_type_s00ef_9e40());
-                k += 1;
-            } while (k < count);
+    for (int i = 0; i < 2; ++i) {
+        const int count = counts[i];
+        g_16c7b50[i] = count != 0;
+        for (int k = 0; k < count; ++k) {
+            const int step = k;
+            mGroups[i].DoInsertValue(step, eastl::true_type());
         }
-        i += 1;
-        group = (StepGroup_s00ef_9e40*)((char*)group + 0x14c);
-    } while (i < 2);
+    }
 }
 
 // @ 0x00efa040
@@ -10958,22 +10871,28 @@ extern "C" void __cdecl FUN_00efcae0(void)
 }
 
 // @ 0x00efcb40
-float __cdecl FUN_00efcb40(void* self)
+// Static in retail: it takes the object in ESI.
+static __declspec(noinline) float FUN_00efcb40(void* self)
 {
-    float base = g_1441a88;
-    void* eax = FUN_00f3e8a0((*(CEditor**)&gpGlobalUI)->mpField74, 0, *(int*)self);
-    if (eax != 0) {
-        int k = *(int*)((char*)eax + 4);
-        if (k == 0x2399be55)      base = g_1477fc0;
-        else if (k == 0x24682294) base = g_13ec4d0;
+    s00f3de30::cX* catalog = (s00f3de30::cX*)(*(CEditor**)&gpGlobalUI)->mpField74;
+    void* entry = catalog->FUN_00f3e8a0(*(int*)self);
+    float base = 48.0f;
+    if (entry != 0) {
+        switch (*(int*)((char*)entry + 4)) {
+        case 0x2399be55: base = 300.0f; break;
+        case 0x24682294: base = 100.0f; break;
+        }
     }
-    float soft;
     void* v = f_00eeca30((int)self);
-    if (v != 0)
-        soft = ((PF_t)((*(void***)v)[0x1c]))(v);
-    else
-        soft = g_1485720;
-    return (g_15ad340 * soft > base) ? (g_15ad340 * soft) : base;
+    float soft = v != 0 ? ((PF_t)((*(void***)v)[0x1c]))(v) : 1.0f;
+    if (g_15ad340 * soft > base)
+        base = g_15ad340 * soft;
+    return base;
+}
+// Stands for no retail function: it only keeps the static function above in the object file.
+float Keep_00efcb40(void* self)
+{
+    return FUN_00efcb40(self);
 }
 
 // @ 0x00efcbe0

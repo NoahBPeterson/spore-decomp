@@ -2680,29 +2680,43 @@ __declspec(noinline) void hkQuaternionOps::normalize()
     m_vec[3] = inverseLength * m_vec[3];
 }
 
+static __forceinline void hkSetCross_01082210(hkMatrixFpu::Vector& out, const float* a, const float* b)
+{
+    const float nx = a[1] * b[2] - a[2] * b[1];
+    const float ny = a[2] * b[0] - a[0] * b[2];
+    const float nz = a[0] * b[1] - a[1] * b[0];
+    out(0) = nx;
+    out(1) = ny;
+    out(2) = nz;
+    out(3) = 0.0f;
+}
+static __forceinline void hkAddMul4_01082210(hkMatrixFpu::Vector& out, float s, const float* a)
+{
+    out(0) += s * a[0];
+    out(1) += s * a[1];
+    out(2) += s * a[2];
+    out(3) += s * a[3];
+}
+static __forceinline float hkDot3_01082210(const float* a, const float* b)
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
 // @ 0x01082210
 void hkQuaternionOps::setMul(const hkQuaternionOps& a, const hkQuaternionOps& b)
 {
-    // X87-PRECISION: the x/y cross terms (X1, Y1) and the z sum stay on the x87 stack. The original is not
-    // alias-safe: it stores m_vec[2]/m_vec[3] before it re-reads a/b for w, which the store order below keeps.
-    hkX87Real X1 = (hkX87Real)b.m_vec[2] * a.m_vec[1] - (hkX87Real)a.m_vec[2] * b.m_vec[1];
-    hkX87Real Y1 = (hkX87Real)a.m_vec[2] * b.m_vec[0] - (hkX87Real)b.m_vec[2] * a.m_vec[0];
-    volatile float Z1 = (float)((hkX87Real)b.m_vec[1] * a.m_vec[0] - (hkX87Real)b.m_vec[0] * a.m_vec[1]);   // [esp+0x18]
-    float aw = a.m_vec[3];
-    volatile float tx = (float)((hkX87Real)aw * b.m_vec[0] + X1);       // [esp+0x10]
-    volatile float ty = (float)((hkX87Real)aw * b.m_vec[1] + Y1);       // [esp+0x14]
-    volatile hkX87Real tz = (hkX87Real)aw * b.m_vec[2] + Z1;
-    float bw = b.m_vec[3];
-    float rx = (float)((hkX87Real)bw * a.m_vec[0] + tx);
-    float ry = (float)((hkX87Real)bw * a.m_vec[1] + ty);
-    float rz = (float)((hkX87Real)bw * a.m_vec[2] + tz);
-    m_vec[2] = rz;
-    m_vec[3] = (float)((hkX87Real)bw * a.m_vec[3] + (hkX87Real)aw * b.m_vec[3]);
-    m_vec[0] = rx;
-    m_vec[1] = ry;
-    volatile float rw = (float)((hkX87Real)a.m_vec[3] * b.m_vec[3]
-                       - (((hkX87Real)a.m_vec[0] * b.m_vec[0] + (hkX87Real)b.m_vec[1] * a.m_vec[1]) + (hkX87Real)a.m_vec[2] * b.m_vec[2]));
-    m_vec[3] = rw;
+    // imaginary part: a x b + a.w * b + b.w * a
+    hkMatrixFpu::Vector imag;
+    hkSetCross_01082210(imag, a.m_vec, b.m_vec);
+    hkAddMul4_01082210(imag, a.m_vec[3], b.m_vec);
+    hkAddMul4_01082210(imag, b.m_vec[3], a.m_vec);
+
+    const float real = a.m_vec[3] * b.m_vec[3] - hkDot3_01082210(a.m_vec, b.m_vec);
+    m_vec[0] = imag.x;
+    m_vec[1] = imag.y;
+    m_vec[2] = imag.z;
+    m_vec[3] = imag.w;
+    ((hkVector4_s00b6_5b10&)m_vec)(3) = real;
 }
 
 // @ 0x01082310
@@ -7597,19 +7611,14 @@ struct hkCollisionDispatcher_c140 {
     unsigned char m_agent2TypesPredictive[32][32];               // +0x590
     hkAgentFunc_c140 m_agent2Func[1];                            // +0x990
 };
-struct hkProcessCollisionInput_c140 {
-    hkCollisionDispatcher_c140* m_dispatcher;    // +0
-    void* m_filter;                              // +4
-    float m_tolerance;                           // +8
-    int m_createPredictiveAgents;                // +0xc
+inline hkBool::hkBool() {}
+struct hkProcessCollisionInput_c140 : hkCollisionInput {
     char m_stepInfo[0x10];                       // +0x10
     void* m_config;                              // +0x20
     void* m_dynamicsInfo;                        // +0x24
     void* m_collisionQualityInfo;                // +0x28
 };
-struct hkLinearCastCollisionInput_c140 {
-    hkCollisionDispatcher_c140* m_dispatcher; void* m_filter; float m_tolerance;   // +0, +4, +8
-    int m_createPredictiveAgents;                // +0xc
+struct hkLinearCastCollisionInput_c140 : hkCollisionInput {
     hkVector4_c140 m_path;                       // +0x10
     float m_maxExtraPenetration;                 // +0x20
     float m_cachedPathLength;                    // +0x24
@@ -7685,7 +7694,7 @@ void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& p
 void hkSimpleShapePhantom_c140::getClosestPoints(hkCdPointCollector_c140& collector)
 {
     hkProcessCollisionInput_c140* input = m_world->m_collisionInput;
-    hkCollisionDispatcher_c140* dispatcher = input->m_dispatcher;
+    hkCollisionDispatcher_c140* dispatcher = (hkCollisionDispatcher_c140*)input->m_dispatcher;
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
         hkCollisionDetail_c140& detail = m_collisionDetails.m_data[i];
@@ -7700,7 +7709,7 @@ void hkSimpleShapePhantom_c140::getClosestPoints(hkCdPointCollector_c140& collec
 void hkSimpleShapePhantom_c140::getPenetrations(hkCdBodyPairCollector_c140& collector)
 {
     hkProcessCollisionInput_c140* input = m_world->m_collisionInput;
-    hkCollisionDispatcher_c140* dispatcher = input->m_dispatcher;
+    hkCollisionDispatcher_c140* dispatcher = (hkCollisionDispatcher_c140*)input->m_dispatcher;
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
         const hkCollidable_c140* const& other = m_collisionDetails.m_data[i].m_collidable;

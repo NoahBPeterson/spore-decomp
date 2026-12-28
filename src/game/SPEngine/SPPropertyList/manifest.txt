@@ -77,3 +77,5 @@
 ../src/game/SPEngine/SPPropertyList.cpp  ??_GcPropertyBag@mig_00613240@@UAEPAXI@Z  00613580  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?Read@cPropertyReader@@QAE_NPAVIStream@IO@EA@@PAUcPropertyBag@@@Z  00613e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyList.cpp  ?Read@cPropertyList@SP@@UAE_NPAVIStream@IO@EA@@@Z  006a2f60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?PairsUninitMoveStart@@YA?AUPropPairIt@@U1@00@Z  006a1a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyList.cpp  ?PairsFillN@@YAXUPropPairIt@@IABU?$pair@IUVariant@EA@@@eastl@@@Z  006a1b00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

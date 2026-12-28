@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/cmn/seektable.cpp  ?Next@BitStreamReader@core@audio@rw@@QAEHXZ  0114c3e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/cmn/seektable.cpp  ?ScanPacked@SampleRegions@core@audio@rw@@QAE_NPBEI@Z  0114c470  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

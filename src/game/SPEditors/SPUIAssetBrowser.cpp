@@ -1148,22 +1148,6 @@ static inline void FreeStr(WString& s) {
 // ---- items of slice s0064acd0 end
 
 // ---- items of slice s0064bc50 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct LaunchParams {
-    uint32_t f00;
-    uint32_t f04, f08, f0c;
-    uint8_t  f10, f11, f12, f13, f14;
-    uint8_t  pad15[3];
-    uint32_t f18, f1c, f20;
-    uint8_t  f24;
-    uint8_t  pad25[3];
-    uint32_t f28;
-    uint8_t  f2c;
-    uint8_t  pad2d[3];
-    uint32_t f30;
-    uint32_t f34;
-    uint32_t f38;
-    uint32_t f3c, f40, f44;
-};
 struct AssetEntry {
     char pad[0x10];
     void* mpObject;
@@ -5949,32 +5933,32 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
 }
 
 // @ 0x0064bc50
-void __cdecl Launch(uint32_t a, uint32_t b, uint32_t c)
+void __cdecl Launch(uint32_t configID, uint32_t owner, uint32_t callback)
 {
-    LaunchParams p;
-    p.f04 = 0;
-    p.f08 = 0;
-    p.f0c = 0;
-    p.f10 = 0;
-    p.f11 = 0;
-    p.f12 = 0;
-    p.f14 = 0;
-    p.f18 = 0;
-    p.f1c = 0;
-    p.f20 = 0;
-    p.f28 = 0;
-    p.f2c = 0;
-    p.f3c = 0;
-    p.f40 = 0;
-    p.f44 = 0;
-    p.f00 = a;
-    const uint32_t one = 1;
-    p.f13 = (uint8_t)one;
-    p.f24 = (uint8_t)one;
-    p.f34 = one;
-    p.f38 = b;
-    p.f30 = c;
-    FUN_0064a990((cSPUIAssetBrowserLaunch*)&p);
+    cSPUIAssetBrowserLaunch launch;
+    launch.mField04 = 0;
+    launch.mField08 = 0;
+    launch.mField0C = 0;
+    launch.mField10 = 0;
+    launch.mField11 = 0;
+    launch.mField12 = 0;
+    launch.mField13 = 1;
+    launch.mField14 = 0;
+    launch.mField18 = 0;
+    launch.mField1C = 0;
+    launch.mField20 = 0;
+    launch.mField24 = 1;
+    launch.mField28 = 0;
+    launch.mField2C = 0;
+    launch.mField34 = 1;
+    launch.mField3C = 0;
+    launch.mField40 = 0;
+    launch.mField44 = 0;
+
+    launch.mField00 = configID;
+    launch.mField38 = owner;
+    launch.mField30 = callback;
+    FUN_0064a990(&launch);
 }
 
 // @ 0x0064bcd0

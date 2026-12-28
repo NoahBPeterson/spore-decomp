@@ -27,6 +27,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "rw/graphics/Mesh.h"
 #include "rw/graphics/IndexBuffer.h"
 #include "SP/cMaterial.h"
+#include "SP/cStaticBuffer.h"
 #include "RwRGBARealTag.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -621,15 +622,12 @@ struct EffectSink {
 // ---- items of slice s006ea030 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void   f6e6ee0(void*, int, float, int);
 extern void   f6ddef0(int);
-extern void   f7a3e60(int, int);
 static float g1533c74 = 3.402823466e+38f;
-extern float  g1471064;
 extern float  g_1470f1c;     // 0x01470f1c
 extern float  g1533c98;
 extern float  g1533c9c;
 extern float  g1533ca0;
 extern float  g1533ca4;
-extern void   f700120();        // 0x700120 cFrustumCull::FrustumTestSphere (thiscall, 3 args)
 extern "C" int    g140afc4;         // 0x140afc4 identity/default quad state
 struct E6 {
     ushort mFlags;            // +0x00
@@ -685,7 +683,10 @@ struct evec {
     T* mpCapacity;
     char mAllocator[4];
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
     T& operator[](unsigned n) { return *(mpBegin + n); }
+    T& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
     void push_back(const T& v);
     void erase(T* first, T* last);
     void DoInsertValue(T* pos, const T& v);   // 0x4558a0
@@ -707,6 +708,9 @@ struct UIntVecInl {
 };
 struct UIntVecOut {
     unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
     void push_back(const unsigned& v);                      // 0x00454860
     void DoInsertValue(unsigned* pos, const unsigned& v);   // 0x004558A0
 };
@@ -772,7 +776,7 @@ struct cEffectsRenderer;
 class cEffectsRenderer {
 public:
     char mReserved0[0x40];
-    cEffectsResources* mpResources;      // +0x40
+    AutoRefCount<cEffectsResources> mpResources;   // +0x40
     char mReserved44[0x174 - 0x44];
     evec<cTextureParticleSet> mTextureParticleSets;    // +0x174
     char mReserved1[4];                                 // +0x184
@@ -871,17 +875,11 @@ struct cERSDtor { void Shutdown(); __forceinline ~cERSDtor(); static void operat
 // ---- items of slice s006f0890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned g_softStateDirty;     // 0x016f9528
 extern "C" void* __cdecl MoveShorts(void* dst, const void* src, unsigned n);  // 0x011e0744
-unsigned g_samplerA = 0;           // 0x016f9530
-unsigned g_samplerB = 0;           // 0x016f9534
+unsigned int g_samplerDirty[17];            // 0x016f9530
+extern unsigned int g_samplerState[1024];   // 0x016f9fc8, 14 states per stage
 extern "C" unsigned g_16fa38c;        // 0x016fa38c
 extern unsigned g_renderDirty2;       // 0x016fa39c
 extern "C" int g_16f9218;  // 0x016f9218
-int g_s0 = 0;  // 0x016f9fe0
-    int g_s1 = 0; // 0x016f9fdc
-    int g_s2 = 0; // 0x016f9fe4
-    int g_s3 = 0; // 0x016fa018
-    int g_s4 = 0; // 0x016fa014
-    int g_s5 = 0; // 0x016fa01c
 extern unsigned int DAT_016f9238;  // 0x016f9238
 int g_fogType = 0;                 // 0x016f9f7c
 extern int g_r250, g_r410;            // 0x016f9250, 0x016f9410
@@ -895,13 +893,11 @@ struct RcObj {
     long rc;
     __forceinline void Release()
     {
-        long* p = &rc;
-        _InterlockedExchangeAdd(p, -1);
-        long n = _InterlockedExchangeAdd(p, 0);
-        if (n < 1)
-            _InterlockedExchangeAdd(p, 1);
+        _InterlockedDecrement(&rc);
+        if (_InterlockedExchangeAdd(&rc, 0) < 1)
+            _InterlockedIncrement(&rc);
         else
-            _InterlockedExchangeAdd(p, 0);
+            _InterlockedExchangeAdd(&rc, 0);
     }
 };
 static __forceinline RcObj** DefaultImage() { return (RcObj**)g_pEffectsRendererSystem; }
@@ -909,8 +905,22 @@ struct ImageRef {
     RcObj* p;
     ImageRef() : p(0) {}
     ~ImageRef() { if (p) p->Release(); }
-    void Assign(RcObj* o);  // 0x00576650
+    ImageRef& Assign(RcObj* object);  // 0x00576650
 };
+// The body has to be visible here: AddParticleSet relies on knowing that the pointer's address does not escape.
+// @ 0x00576650 ?Assign@ImageRef@@QAEAAU1@PAURcObj@@@Z  (a visible copy, not verified against retail; its row is with another file)
+__declspec(noinline) inline ImageRef& ImageRef::Assign(RcObj* object)
+{
+    RcObj* old = p;
+    if (object != old) {
+        if (object)
+            _InterlockedIncrement(&object->rc);
+        p = object;
+        if (old)
+            old->Release();
+    }
+    return *this;
+}
 struct IMessageServer {
 virtual void v0();
 virtual void v1();
@@ -1237,7 +1247,9 @@ struct Effects0B90 {
     short* m60;
     char mReserved64[0x104 - 0x64];
     V8 mLayerVecs[4];              // +0x104
-    char mReserved154[0x174 - 0x154];
+    char mReserved154[0x168 - 0x154];
+    int mPrimitive;                // +0x168
+    char mBufferTarget[0x174 - 0x16c];   // +0x16c
     ModelSlot* m174;
     char mReserved178[0x188 - 0x178];
     short* m188;
@@ -1292,17 +1304,22 @@ struct MatCache {
     RcObj* GetImg(int lo, int hi);   // 0x006e65e0
 };
 struct SetDesc {
-    int lo, hi;
+    union {
+        struct { int lo, hi; };
+        unsigned __int64 id;      // resource id; -1 means none
+    };
     char mByte8;
     unsigned char kind;   // +9
     unsigned char fl;     // +0xa
     char mReservedb[0x18 - 0xb];
-    int lo2, hi2;
-    char rest[0x20 - 0x20];
+    union {
+        struct { int lo2, hi2; };
+        unsigned __int64 id2;
+    };
 };
 struct Effects0FB0 {
     char mReserved0[0x40];
-    MatCache* m40;
+    AutoRefCount<MatCache> m40;
     char mReserved44[4];
     E70* mSetsBegin;        // +0x48
     E70* mSetsEnd;          // +0x4c
@@ -1542,6 +1559,7 @@ struct cSingleModel {
     void* mpOverride;                    // +0x60
     int mObjID;                          // +0x64
     cSingleModel();                      // 0x006e9cc0
+    ~cSingleModel() { ((Host3*)this)->~Host3(); }   // 0x006e7f30
 };
 struct ViewerStateFields {
     char mReserved00[0x20];
@@ -1598,8 +1616,6 @@ struct S5 {
     // 0x6e9a30
     void m9a30();
     // 0x6e9b00
-    // 0x6e9bf0
-    S5* m9bf0();
     // 0x6e9d50
     void m9d50(void* out);
 };
@@ -1674,16 +1690,6 @@ struct UnitBox {
     float centreZ;               // +0x0c
     float scale;                 // +0x10
     float absMatrix[9];          // +0x14  f6e6e90 copies |m| of the 3x3 here
-};
-struct FrameTail {
-    float viewport[3];           // +0x98  copy of the block's own +0x80 viewport origin (float bits)
-    float dirX;                  // +0xa4
-    float dirY;                  // +0xa8
-    float dirZ;                  // +0xac
-    uchar hasDir;                // +0xb0
-    uchar mAlignB1[3];           // +0xb1
-    int   frame;                 // +0xb4
-    int   frameTag;              // +0xb8
 };
 struct RefT {
     void* p;
@@ -2542,7 +2548,7 @@ struct Model98 {
     void LoadFrom(RefObj* res);          // 0x006e7410
 };
 struct RefCountedModel;
-struct HKey { unsigned lo, hi; };
+struct HKey { unsigned lo, hi; HKey() {} HKey(unsigned a, unsigned b) : lo(a), hi(b) {} };
 struct HIter {
     void*  mpNode;
     void** mpBucket;
@@ -2554,10 +2560,11 @@ struct HashMapBase {
     void**   mpBuckets;       // +4
     unsigned mBucketCount;    // +8
     HIter find(const HKey& k);   // 0x00a7bf40
+    HIter end() const { HIter it; it.mpBucket = mpBuckets + mBucketCount; it.mpNode = *it.mpBucket; return it; }
 };
 struct IModelEntry {   // value in the model hash: slot 2 fills the override object and its id
-    virtual void v0();
-    virtual void v1();
+    virtual int AddRef();
+    virtual int Release();
     virtual bool Lookup(unsigned lo, unsigned hi, int* outId, float f);   // +0x08
 };
 struct cEffectsResources {
@@ -4578,44 +4585,49 @@ cTextureParticleSet006e9b::cTextureParticleSet006e9b()
 {
 }
 
-// @ 0x006e9bf0
-S5* S5::m9bf0()
+template <> inline int EA::RefCountTemplate<int>::AddRef() { return ++mRefCount; }
+template <> inline int EA::RefCountTemplate<int>::Release()
 {
-    ModelParticleSetFields* p = &mModelSet;
-    TextureParticleSetFields* t = &mTextureSet;
-    p->mStreamer = 0;
-    t->mSortOffset = 0.0f;
-    float C = g1533c74;
-    t->mFormat = 0;
-    t->mDrawMode = 0;
-    t->mDrawFlags = 0;
-    t->mBuffer = 0;
-    t->mResourceIDLow = -1;
-    t->mResourceIDHigh = -1;
-    t->mResourceID2Low = -1;
-    t->mResourceID2High = -1;
-    t->mLayer = 0;
-    p->mModel = 0;
-    p->mBoundsMin[0] = C;
-    p->mBoundsMin[1] = C;
-    p->mBoundsMin[2] = C;
-    float N = -C;
-    p->mBoundsMax[0] = N;
-    p->mBoundsMax[1] = N;
-    p->mBoundsMax[2] = N;
-    float one = 1.0f;
-    p->mMaxScale = one;
-    p->mActive = 0;
-    p->mInActiveList = 0;
-    p->mColor[0] = one;
-    p->mColor[1] = one;
-    p->mColor[2] = one;
-    p->mAlpha = one;
-    p->mMaterial = 0;
-    p->mMaterialInfo = 0;
-    p->mLightingInfo = 0;
-    p->mInstanceDispatchVDesc = 0;
-    return this;
+    int count = mRefCount - 1;
+    mRefCount = mRefCount - 1;
+    if (count != 0)
+        return count;
+    mRefCount = 1;
+    delete this;
+    return 0;
+}
+struct cDrawInfo006e9b {
+    unsigned __int64 mResource;
+    uchar mFormat, mDrawMode, mDrawFlags, mBuffer;
+    ushort mLayer;
+    float mSortOffset;
+    unsigned __int64 mResource2;               // +0x18
+    cDrawInfo006e9b()
+        : mResource((unsigned __int64)-1), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f),
+          mResource2((unsigned __int64)-1) {}
+};
+struct cModelParticleSet006e9b {
+    uint mStreamer;
+    cDrawInfo006e9b mDrawInfo;                 // +0x08
+    AutoRefCount<EA::RefCountTemplate<int> > mModel;   // +0x28
+    cTexBox006e9b mBounds;                     // +0x2c
+    float mMaxScale;                           // +0x44
+    uchar mActive, mInActiveList;
+    cTexColor006e9b mColor;                    // +0x4c
+    float mAlpha;
+    int mMaterial, mMaterialInfo, mLightingInfo, mInstanceDispatchVDesc;
+    cModelParticleSet006e9b();
+    cModelParticleSet006e9b& operator=(const cModelParticleSet006e9b& o)
+    {
+        return *(cModelParticleSet006e9b*)((cTextureParticleSet*)this)->mabc0(*(const cTextureParticleSet*)&o);
+    }
+};
+// @ 0x006e9bf0 ??0cModelParticleSet006e9b@@QAE@XZ
+cModelParticleSet006e9b::cModelParticleSet006e9b()
+    : mStreamer(0), mModel(0), mBounds(), mMaxScale(1.0f), mActive(0), mInActiveList(0),
+      mColor(1.0f, 1.0f, 1.0f), mAlpha(1.0f),
+      mMaterial(0), mMaterialInfo(0), mLightingInfo(0), mInstanceDispatchVDesc(0)
+{
 }
 
 inline cModelTransform::cModelTransform()
@@ -4640,67 +4652,74 @@ cSingleModel::cSingleModel()
 {
 }
 
+struct ViewerBlock_006e9d50 {
+    char mReserved00[0x1c];
+    cSPMatrix4 mWorldToClip;             // +0x1c
+    cSPVector3 mAxisX, mAxisY, mAxisZ;   // +0x5c
+    cSPVector3 mPosition;                // +0x80
+    cSPVector3 mDirection;               // +0x8c
+    cSPVector3 mRayOrigin;               // +0x98
+    cSPVector3 mRayDirection;            // +0xa4
+    bool mbHasRay;                       // +0xb0
+    int mFrame;                          // +0xb4
+    int mFrameTag;                       // +0xb8
+};
+struct ViewerRows_006e9d50 {             // the camera-to-world matrix at the start of the viewer
+    cSPVector3 mAxisX; float mPad0;
+    cSPVector3 mAxisY; float mPad1;
+    cSPVector3 mAxisZ; float mPad2;
+    cSPVector3 mPosition; float mPad3;
+};
+struct Point_006e9d50 {
+    float x, y, z, w;
+    Point_006e9d50(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+// clip-space point (fx, fy, 1, 1) through the clip-to-world matrix
+static inline Point_006e9d50 Project_006e9d50(const ProjMatrix& pm, float fx, float fy)
+{
+    return Point_006e9d50(((pm.m10 * fy + pm.m00 * fx) + pm.m30) + pm.m20,
+                          ((pm.m11 * fy + pm.m01 * fx) + pm.m31) + pm.m21,
+                          ((pm.m12 * fy + pm.m02 * fx) + pm.m32) + pm.m22,
+                          ((pm.m13 * fy + pm.m03 * fx) + pm.m33) + pm.m23);
+}
+
 // @ 0x006e9d50
 void S5::m9d50(void* out)
 {
-    char* o = (char*)out;
-    E5* src = mViewerState.mpViewer;
-    if (!src)
+    ViewerBlock_006e9d50* block = (ViewerBlock_006e9d50*)out;
+    if (!mViewerState.mpViewer)
         return;
-    *(int*)(o + 0x5c) = src->mRow0[0];
-    *(int*)(o + 0x60) = src->mRow0[1];
-    *(int*)(o + 0x64) = src->mRow0[2];
-    *(int*)(o + 0x68) = src->mRow1[0];
-    *(int*)(o + 0x6c) = src->mRow1[1];
-    *(int*)(o + 0x70) = src->mRow1[2];
-    *(int*)(o + 0x74) = src->mRow2[0];
-    *(int*)(o + 0x78) = src->mRow2[1];
-    *(int*)(o + 0x7c) = src->mRow2[2];
-    *(int*)(o + 0x80) = src->mRow3[0];
-    *(int*)(o + 0x84) = src->mRow3[1];
-    *(int*)(o + 0x88) = src->mRow3[2];
-    if (mViewerState.mbUseOverrideDirection == 0) {
-        *(int*)(o + 0x8c) = src->mRow3[0];
-        *(int*)(o + 0x90) = src->mRow3[1];
-        *(int*)(o + 0x94) = src->mRow3[2];
-    } else {
-        *(int*)(o + 0x8c) = mViewerState.mOverrideDirection[0];
-        *(int*)(o + 0x90) = mViewerState.mOverrideDirection[1];
-        *(int*)(o + 0x94) = mViewerState.mOverrideDirection[2];
-    }
-    const int* s = mViewerState.mpViewer->mBlock;
-    int* d = (int*)(o + 0x1c);
-    for (int i = 0; i < 0x10; i++)
-        d[i] = s[i];
-    if (mViewerState.mbCursorRayPending == 0) {
-        *(char*)(o + 0xb0) = 0;
-        mViewerState.mOutputAddress = out;
-        mViewerState.mbCursorRayPending = 0;
-        return;
-    }
-    const EA::RectT<int> view = ((SP::cViewer*)mViewerState.mpViewer)->GetViewport();
-    const int* rect = (const int*)&view;
-    int v1 = mViewerState.mCursorX;
-    int v2 = mViewerState.mCursorY;
-    *(int*)(o + 0x98) = *(int*)(o + 0x80);
-    *(int*)(o + 0x9c) = *(int*)(o + 0x84);
-    *(int*)(o + 0xa0) = *(int*)(o + 0x88);
-    const ProjMatrix* pm = &mViewerState.mpViewer->mProj;
-    FrameTail* frame = (FrameTail*)(o + 0x98);
-    // screen -> clip: x and y go through their own denominators (the caller's rect, not the neighbour edge)
-    float fy = (float)((rect[1] - v2) * 2) / (float)(rect[3] - rect[1]) + 1.0f;
-    float fx = (float)((v1 - rect[0]) * 2) / (float)(rect[2] - rect[0]) - 1.0f;
-    float iw = 1.0f / (((pm->m13 * fy + pm->m03 * fx) + pm->m33) + pm->m23);
-    float pz = (((pm->m12 * fy + pm->m02 * fx) + pm->m32) + pm->m22) * iw - frame->viewport[2];
-    float py = (((pm->m11 * fy + pm->m01 * fx) + pm->m31) + pm->m21) * iw - frame->viewport[1];
-    float px = (((pm->m10 * fy + pm->m00 * fx) + pm->m30) + pm->m20) * iw - frame->viewport[0];
-    frame->hasDir = 1;
-    float n = 1.0f / (float)sqrt((double)(((py * py + px * px) + pz * pz) + 1e-08f));
-    frame->dirX = n * px;
-    frame->dirY = py * n;
-    frame->dirZ = pz * n;
-    frame->frameTag = frame->frame ^ mViewerState.mFrame;
-    frame->frame = mViewerState.mFrame;
+    const ViewerRows_006e9d50* camera = (const ViewerRows_006e9d50*)mViewerState.mpViewer;
+    block->mAxisX = camera->mAxisX;
+    block->mAxisY = camera->mAxisY;
+    block->mAxisZ = camera->mAxisZ;
+    block->mPosition = camera->mPosition;
+    if (mViewerState.mbUseOverrideDirection)
+        block->mDirection = *(const cSPVector3*)mViewerState.mOverrideDirection;
+    else
+        block->mDirection = camera->mPosition;
+    block->mWorldToClip = *(const cSPMatrix4*)mViewerState.mpViewer->mBlock;
+    if (mViewerState.mbCursorRayPending) {
+        const EA::RectT<int> view = ((SP::cViewer*)mViewerState.mpViewer)->GetViewport();
+        const int* rect = (const int*)&view;
+        float fx = (float)((mViewerState.mCursorX - rect[0]) * 2) / (float)(rect[2] - rect[0]) - 1.0f;
+        float fy = (float)((rect[1] - mViewerState.mCursorY) * 2) / (float)(rect[3] - rect[1]) + 1.0f;
+        block->mRayOrigin = block->mPosition;
+        const ProjMatrix& pm = mViewerState.mpViewer->mProj;
+        Point_006e9d50 world = Project_006e9d50(pm, fx, fy);
+        float iw = 1.0f / world.w;
+        cSPVector3 dir(world.x * iw - block->mRayOrigin.x, world.y * iw - block->mRayOrigin.y, world.z * iw - block->mRayOrigin.z);
+        const float x = dir.x;
+        float n = 1.0f / sqrtf(x * x + dir.y * dir.y + dir.z * dir.z + 1e-08f);
+        dir.x = x * n;
+        dir.y *= n;
+        dir.z *= n;
+        block->mRayDirection = dir;
+        block->mbHasRay = true;
+        block->mFrameTag = block->mFrame ^ mViewerState.mFrame;
+        block->mFrame = mViewerState.mFrame;
+    } else
+        block->mbHasRay = false;
     mViewerState.mOutputAddress = out;
     mViewerState.mbCursorRayPending = 0;
 }
@@ -4772,156 +4791,175 @@ __declspec(noinline) void S6::m030(int a, int b, int c)
     ViewerAt(b)->EndUpdate();
 }
 
+struct DrawStats;
+struct cSetColor_006ea470 {
+    float r, g, b, a;
+    cSetColor_006ea470(const cSetColor_006ea470& c) { r = c.r; g = c.g; b = c.b; a = c.a; }
+};
+struct ShaderData;
+struct cSetBuffer_006ea470 {   // the static buffer a particle set keeps between frames
+    virtual int QueryInterface();
+    virtual int AddRef();
+    virtual int Release();   // +0x08
+    void Draw(int stats) { ((SP::cStaticBuffer*)this)->Dispatch((SP::cRenderStats*)stats, 0); }   // 0x007a3e60
+};
+struct cBufferSource_006ea470 {
+    cSetBuffer_006ea470* mpCurrent;
+    void Detach(cSetBuffer_006ea470** out)
+    {
+        ((cStaticBuffer*)mpCurrent)->Flush();
+        *out = mpCurrent;
+        mpCurrent = 0;
+    }
+};
+struct cParticleStreamer_006ea470 {
+    virtual void Submit(void* target);
+};
+struct cTexture_006ea470 { rw::graphics::Raster* mpRaster; };
+struct cLighting_006ea470 { void* mpParams; };
+struct cParticleSet_006ea470 {
+    cParticleStreamer_006ea470* mpStreamer;    // +0x00
+    char mReserved04[0x10 - 0x04];
+    uchar mPrimitive;                          // +0x10
+    uchar mDrawMode;                           // +0x11
+    uchar mDrawFlags;                          // +0x12
+    char mReserved13[0x28 - 0x13];
+    cTexture_006ea470* mpTexture1;             // +0x28
+    cTexture_006ea470* mpTexture2;             // +0x2c
+    cSPVector3 mBoundsMin;                     // +0x30
+    cSPVector3 mBoundsMax;                     // +0x3c
+    char mReserved48[4];
+    cSetColor_006ea470 mColor;                       // +0x4c
+    SP::cMaterial* mpMaterial;                 // +0x5c
+    ShaderDataVec* mpMaterialInfo;             // +0x60
+    void* mpCodeSetParams;                     // +0x64
+    cLighting_006ea470* mpLighting;            // +0x68
+    AutoRefCount<cSetBuffer_006ea470> mBuffer; // +0x6c
+
+    cSPVector3 GetCenter() const
+    {
+        return cSPVector3((mBoundsMax.x + mBoundsMin.x) * 0.5f, (mBoundsMax.y + mBoundsMin.y) * 0.5f, (mBoundsMax.z + mBoundsMin.z) * 0.5f);
+    }
+    cSPVector3 GetMin() const { return mBoundsMin; }
+    cSPVector3 GetMax() const { return mBoundsMax; }
+    cSetColor_006ea470 GetColor() const { return mColor; }
+};
 // @ 0x006ea470
 void S6::m470(int a, uint flags, int c, void* viewer)
 {
-    char* self = (char*)this;
-    *(int*)(self + 0x168) = -1;
-
-    uchar mask = 0;
-    if (flags & 0x20000) mask = 8;
-    if (flags & 0x40000) mask |= 0x40;
-
+    Effects0B90* const renderer = (Effects0B90*)this;
+    uchar pushed = 0;
+    cTexture_006ea470* texture1 = 0;
+    cTexture_006ea470* texture2 = 0;
+    cLighting_006ea470* lighting = 0;
+    SP::cMaterial* material = 0;
+    ShaderDataVec* materialInfo = 0;
+    bool wasBuffered = false;
+    uint wanted = 0;
+    renderer->mPrimitive = -1;
+    if (flags & 0x20000)
+        wanted = 8;
+    if (flags & 0x40000)
+        wanted |= 0x40;
     if (!((const SP::cViewer*)viewer)->BeginUpdate())
         return;
 
     pushShaderDataNull();
     SetPrimitive(3, 2);
 
-    int* rec = *(int**)(self + 0x104 + a * 0x14);
-    int** endp = (int**)(self + 0x108 + a * 0x14);
-    float mid[3];
-    mid[0] = mid[1] = mid[2] = 0.0f;
+    float center[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    void* const target = (char*)this + 4;
+    for (P8* entry = renderer->mLayerVecs[a].mpBegin; entry != renderer->mLayerVecs[a].mpEnd; ++entry) {
+        cParticleSet_006ea470* set = (cParticleSet_006ea470*)entry->b;
+        const bool match = (set->mDrawFlags & wanted) == wanted;
+        bool visible = true;
+        if (!(set->mDrawFlags & 0x10)) {
+            if (!match)
+                visible = false;
+            else if (renderer->m260.FrustumTestSphere((const float*)&(const cSPVector3&)set->GetMin(), (const float*)&(const cSPVector3&)set->GetMax(), 0x200) & 0x40)
+                visible = false;
+        } else
+            visible = match;
+        if (!visible || set->mpStreamer == 0)
+            continue;
 
-    uchar changed = 0;    // local_5e: a shader-data push is live
-    uchar lastBit2 = 0;   // local_5d: previous entity's batched-draw bit
-    int shader68 = 0, shader5c = 0, shader60 = 0, tex28 = 0, tex2c = 0;
-
-    while (rec != *endp) {
-        int* e = (int*)rec[1];
-        uchar ef = *(uchar*)((char*)e + 0x12);
-        bool pass = (ef & mask) == mask;
-        bool skip = false;
-
-        if ((ef & 0x10) == 0) {
-            if (!pass) {
-                skip = true;
-            } else {
-                float b1[3], b2[3];
-                b1[0] = *(float*)((char*)e + 0x3c);
-                b1[1] = *(float*)((char*)e + 0x40);
-                b1[2] = *(float*)((char*)e + 0x44);
-                b2[0] = *(float*)((char*)e + 0x30);
-                b2[1] = *(float*)((char*)e + 0x34);
-                b2[2] = *(float*)((char*)e + 0x38);
-                uint r = ((uint(__thiscall*)(void*, float*, float*, uint))f700120)(self + 0x260, b2, b1, 0x200);
-                if ((r & 0x40) != 0)
-                    skip = true;
-            }
-        } else if (!pass) {
-            skip = true;
-        }
-
-        if (!skip && e[0] != 0) {
-            uchar bit2 = (uchar)((ef >> 2) & 1);
-            if (changed
-                || shader5c != e[0x17] || shader60 != e[0x18]
-                || tex28 != e[10] || tex2c != e[0xb]
-                || *(uint*)(self + 0x168) != (uint)*(uchar*)((char*)e + 0x10)
-                || shader68 != e[0x1a] || lastBit2 != bit2) {
-                f6ddef0(c);
-                if (changed)
-                    FUN_00777c10();
+        bool buffered = (set->mDrawFlags & 4) != 0;
+        bool opaque = (set->mDrawFlags & 3) == 0;
+        if (pushed || material != set->mpMaterial || materialInfo != set->mpMaterialInfo
+            || texture1 != set->mpTexture1 || texture2 != set->mpTexture2
+            || renderer->mPrimitive != set->mPrimitive || lighting != set->mpLighting || wasBuffered != buffered) {
+            f6ddef0(c);
+            if (pushed)
                 FUN_00777c10();
-                *(uint*)(self + 0x168) = (uint)*(uchar*)((char*)e + 0x10);
-                shader68 = e[0x1a];
-                shader5c = e[0x17];
-                shader60 = e[0x18];
-                tex28 = e[10];
-                tex2c = e[0xb];
-                pushShaderDataNull();
-                SP::SetShaderData(*(EmbeddedState**)(shader5c + 4));
-                if ((ef & 3) != 0)
-                    FUN_00777ae0(0x223, 0, 1);
-                (*(rw::graphics::CompiledState**)(shader5c + 4))->Dispatch();
-                if (e[10] != 0) {
-                    rw::graphics::ActiveState::SetTexture(0, *(const rw::graphics::Raster**)e[10]);
-                    g_rasterDelta |= 1;
-                }
-                if (e[0xb] != 0) {
-                    rw::graphics::ActiveState::SetTexture(1, *(const rw::graphics::Raster**)e[0xb]);
-                    g_rasterDelta |= 2;
-                }
-                if (e[0x18] != 0)
-                    ((ShaderDataVec*)e[0x18])->Push();
-                int outA, outB;
-                GetPair((char)e[4], &outA, &outB);
-                SetPrimitive(outA, outB);
-                lastBit2 = bit2;
-            }
+            FUN_00777c10();
+            renderer->mPrimitive = set->mPrimitive;
+            lighting = set->mpLighting;
+            material = set->mpMaterial;
+            materialInfo = set->mpMaterialInfo;
+            texture1 = set->mpTexture1;
+            texture2 = set->mpTexture2;
+            wasBuffered = buffered;
             pushShaderDataNull();
-            if (e[0x1a] != 0)
-                FUN_00777ae0(0x219, *(void**)e[0x1a], 0);
-            if (e[0x19] != 0)
-                FUN_00777ae0(0x206, (void*)e[0x19], 0);
-            if ((ef & 3) != 3) {
-                mid[0] = ((float)e[0x0f] + (float)e[0x0c]) * g1471064;
-                mid[1] = ((float)e[0x10] + (float)e[0x0d]) * g1471064;
-                mid[2] = ((float)e[0x11] + (float)e[0x0e]) * g1471064;
-                FUN_00777ae0(0x226, mid, 1);
+            SP::SetShaderData((EmbeddedState*)material->mStates[0]);
+            if (!opaque)
+                FUN_00777ae0(0x223, 0, 1);
+            material->mStates[0]->Dispatch();
+            if (set->mpTexture1) {
+                rw::graphics::ActiveState::SetTexture(0, set->mpTexture1->mpRaster);
+                g_rasterDelta |= 1;
             }
-            if (bit2 == 0) {
-                void* obj = (void*)e[0];
-                ((void(__thiscall*)(void*, void*))VFN(obj, 0))(obj, self + 4);
-            } else {
-                if (e[0x1b] == 0) {
-                    ((CCreature*)(self + 0x16c))->m8e40(0, *(int*)(self + 0x168));
-                    void* obj = (void*)e[0];
-                    ((void(__thiscall*)(void*, void*))VFN(obj, 0))(obj, self + 0x16c);
-                    int* q = (int*)e[0x1b];
-                    if (q != 0) {
-                        e[0x1b] = 0;
-                        ((void(__thiscall*)(void*))VFN(q, 8))(q);
-                    }
-                    void** slot = (void**)gStaticBufferDraw;
-                    ((cStaticBuffer*)slot[0])->Flush();
-                    e[0x1b] = (int)slot[0];
-                    slot[0] = 0;
-                }
-                if (e[0x1b] != 0) {
-                    int quad[4];
-                    quad[0] = e[0x13]; quad[1] = e[0x14];
-                    quad[2] = e[0x15]; quad[3] = e[0x16];
-                    SetActiveColor((const float*)quad);
-                    g_softStateUpdated |= 0x10;
-                    ((void(__thiscall*)(void*, int, int))f7a3e60)
-                        ((void*)e[0x1b], c, 0);
-                    uchar* pb = (uchar*)e[0x17];
-                    if (pb != 0 && pb[0] > 1) {
-                        int i = 1;
-                        do {
-                            (*(rw::graphics::CompiledState**)(pb + i * 4 + 4))->Dispatch();
-                            ((void(__thiscall*)(void*, int, int))f7a3e60)
-                                ((void*)e[0x1b], c, 0);
-                            pb = (uchar*)e[0x17];
-                            i++;
-                        } while (i < (int)pb[0]);
-                    }
-                    SetActiveColor((const float*)&g140afc4);
-                    g_softStateUpdated |= 0x10;
-                }
+            if (set->mpTexture2) {
+                rw::graphics::ActiveState::SetTexture(1, set->mpTexture2->mpRaster);
+                g_rasterDelta |= 2;
             }
-            changed = (uchar)shaderDataStackNotEmpty();
-            if (!changed)
-                FUN_00777c10();
-            *(int*)(self + 0x370) += 1;
-            endp = (int**)(self + 0x108 + a * 0x14);
+            if (set->mpMaterialInfo)
+                set->mpMaterialInfo->Push();
+            int primitive, count;
+            GetPair(set->mPrimitive, &primitive, &count);
+            SetPrimitive(primitive, count);
         }
-        rec += 2;
+        pushShaderDataNull();
+        if (set->mpLighting)
+            FUN_00777ae0(0x219, set->mpLighting->mpParams, 0);
+        if (set->mpCodeSetParams)
+            FUN_00777ae0(0x206, set->mpCodeSetParams, 0);
+        if ((set->mDrawFlags & 3) != 3) {
+            const cSPVector3 middle = set->GetCenter();
+            center[0] = middle.x;
+            center[1] = middle.y;
+            center[2] = middle.z;
+            FUN_00777ae0(0x226, center, 1);
+        }
+        if (buffered) {
+            if (!set->mBuffer) {
+                CCreature* bufferTarget = (CCreature*)renderer->mBufferTarget;
+                bufferTarget->m8e40(0, renderer->mPrimitive);
+                set->mpStreamer->Submit(bufferTarget);
+                ((cBufferSource_006ea470*)gStaticBufferDraw)->Detach(set->mBuffer.AsPPTypeParam());
+            }
+            if (set->mBuffer) {
+                SetActiveColor((const float*)&(const cSetColor_006ea470&)set->GetColor());
+                g_softStateUpdated |= 0x10;
+                set->mBuffer->Draw(c);
+                if (set->mpMaterial) {
+                    for (int i = 1; i < set->mpMaterial->mNumPasses; ++i) {
+                        set->mpMaterial->mStates[i]->Dispatch();
+                        set->mBuffer->Draw(c);
+                    }
+                }
+                SetActiveColor((const float*)&g140afc4);
+                g_softStateUpdated |= 0x10;
+            }
+        } else
+            set->mpStreamer->Submit(target);
+        pushed = (uchar)shaderDataStackNotEmpty();
+        if (!pushed)
+            FUN_00777c10();
+        ++renderer->m370;
     }
 
     f6ddef0(c);
-    if (changed)
+    if (pushed)
         FUN_00777c10();
     FUN_00777c10();
     ((const SP::cViewer*)viewer)->EndUpdate();
@@ -7737,144 +7775,137 @@ static inline void RefModelRelease(void* p)
     }
 }
 
+// The particle set list as the add path sees it: elements with a constructor, push_back inlined.
+struct ModelSetVector : vectorCTex {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    cModelParticleSet006e9b& operator[](unsigned n) { return *(cModelParticleSet006e9b*)(mpBegin + n); }
+    void push_back(const cModelParticleSet006e9b& v)
+    {
+        cTextureParticleSet* e = mpEnd;
+        if (e < mpCapacity) {
+            mpEnd = e + 1;
+            if (e)
+                ((S5*)e)->m9330((void*)&v);
+        } else
+            DoInsertValue(e, *(const cTextureParticleSet*)&v);
+    }
+};
+
 // @ 0x006f0320
 bool cEffectsRenderer::AddTextureParticleSet(int id, const SetDesc* d, int* outIndex)
 {
-    RefCountedModel* model = 0;
-    int mat1 = 0;
-    int mat2 = 0;
-    unsigned lo = d->lo;
-    unsigned hi = d->hi;
-    if ((lo & hi) != 0xffffffffu) {
-        if (lo == 0x7f000000 && hi == 0)
-            model = (RefCountedModel*)g_pEffectsRendererSystem->mDebugModel.mpObject;
-        else
-            mpResources->CreateResource(lo, hi, (Model98**)&model);
+    EA::RefCountTemplate<int>* model = 0;
+    MatPair material = { 0, 0 };
+    if ((d->lo & d->hi) != 0xffffffff) {
+        if (d->lo == 0x7f000000 && d->hi == 0)
+            model = (EA::RefCountTemplate<int>*)g_pEffectsRendererSystem->mDebugModel.mpObject;
+        else {
+            // through a pointer: retail's CreateResource lives in another object file, so cl must not look into it here
+            bool (cEffectsResources::*create)(unsigned, unsigned, Model98**) = &cEffectsResources::CreateResource;
+            (mpResources.operator->()->*create)(d->lo, d->hi, (Model98**)&model);
+        }
     }
     if (model == 0) {
-        if (!mUseDefaultModel)
+        if (mUseDefaultModel)
+            model = (EA::RefCountTemplate<int>*)g_pEffectsRendererSystem->mDebugModel.mpObject;
+        else
             return false;
-        model = (RefCountedModel*)g_pEffectsRendererSystem->mDebugModel.mpObject;
     }
     if (d->kind == 0xf) {
-        MatPair* mp = (MatPair*)mpResources->FindEntry(d->lo2, d->hi2);
-        if (mp) {
-            mat1 = mp->a;
-            mat2 = mp->b;
-        } else
-            mat1 = ((IMatMgr*)SP::MaterialManager())->Find(d->lo2);
+        const MatPair* entry = (const MatPair*)mpResources->FindEntry(d->lo2, d->hi2);
+        if (entry)
+            material = *entry;
+        else {
+            IMatMgr* manager = (IMatMgr*)SP::MaterialManager();
+            int key = d->lo2;
+            material.a = manager->Find(key);
+        }
     }
-    cTextureParticleSet* set;
-    if (mTextureFreeIDs.mpBegin == mTextureFreeIDs.mpEnd) {
-        *outIndex = (int)(mTextureParticleSets.mpEnd - mTextureParticleSets.mpBegin);
-        S5 tmp;
-        tmp.m9bf0();
-        vectorCTex* v = (vectorCTex*)&mTextureParticleSets;
-        cTextureParticleSet* e = v->mpEnd;
-        if (e < v->mpCapacity) {
-            v->mpEnd = e + 1;
-            if (e)
-                ((S5*)e)->m9330(&tmp);
-        } else
-            v->DoInsertValue(e, *(cTextureParticleSet*)&tmp);
-        RefModelRelease(tmp.mModelSet.mModel);
+    if (mTextureFreeIDs.empty()) {
+        *outIndex = (int)((ModelSetVector&)mTextureParticleSets).size();
+        ((ModelSetVector&)mTextureParticleSets).push_back(cModelParticleSet006e9b());
     } else {
-        *outIndex = mTextureFreeIDs.mpEnd[-1];
-        mTextureFreeIDs.mpEnd -= 1;
+        *outIndex = mTextureFreeIDs.back();
+        mTextureFreeIDs.pop_back();
     }
-    set = mTextureParticleSets.mpBegin + *outIndex;
-    ModelParticleSetFields* f = (ModelParticleSetFields*)set;
-    unsigned char keep = f->mInActiveList;
-    {
-        S5 tmp;
-        tmp.m9bf0();
-        set->mabc0(*(cTextureParticleSet*)&tmp);
-        RefModelRelease(tmp.mModelSet.mModel);
-    }
-    f->mStreamer = (unsigned)id;
-    memcpy(f->mDrawInfo, d, 32);
-    RefCountedModel* old = f->mModel;
-    if (model != old) {
-        RefModelAdd(model);
-        f->mModel = model;
-        RefModelRelease(old);
-    }
-    f->mMaterial = (unsigned)mat1;
-    f->mMaterialInfo = (unsigned)mat2;
-    f->mInActiveList = keep;
-    ((Host3*)this)->Method7ac0(set);
+    cModelParticleSet006e9b& set = ((ModelSetVector&)mTextureParticleSets)[*outIndex];
+    uchar inActiveList = set.mInActiveList;
+    set = cModelParticleSet006e9b();
+    set.mStreamer = (uint)id;
+    set.mDrawInfo = *(const cDrawInfo006e9b*)d;
+    set.mModel = model;
+    set.mMaterial = material.a;
+    set.mMaterialInfo = material.b;
+    set.mInActiveList = inActiveList;
+    ((Host3*)this)->Method7ac0(&set);
     return true;
+}
+
+// The two references of a cSingleModel as smart pointers.
+struct SingleModelRefs {
+    AutoRefCount<EA::RefCountTemplate<int> > mModel;
+    char mReserved04[0x60 - 0x04];
+    AutoRefCount<IModelEntry> mOverride;    // +0x60
+};
+struct SingleModelVector : vectorCMod {
+    unsigned size() const { return (unsigned)((cSingleModel*)mpEnd - (cSingleModel*)mpBegin); }
+    cSingleModel& operator[](unsigned n) { return *((cSingleModel*)mpBegin + n); }
+    void push_back(const cSingleModel& v) { FUN_006eeae0(*(const cModelParticleSet*)&v); }
+};
+static inline IModelEntry* FindModelEntry(cEffectsResources* resources, unsigned lo, unsigned hi)
+{
+    HIter it = resources->mModelHash.find(HKey(lo, hi));
+    if (it.mpNode != resources->mModelHash.end().mpNode)
+        return *(IModelEntry**)((char*)it.mpNode + 8);
+    return 0;
+}
+// Puts the model for (lo, hi) into *out; false if there is none.
+static inline bool LookupModel(cEffectsResources* resources, unsigned lo, unsigned hi, EA::RefCountTemplate<int>** out)
+{
+    if (lo == 0x7f000000 && hi == 0)
+        *out = (EA::RefCountTemplate<int>*)g_pEffectsRendererSystem->mDebugModel.mpObject;
+    else {
+        // through a pointer, as in AddTextureParticleSet
+        bool (cEffectsResources::*create)(unsigned, unsigned, Model98**) = &cEffectsResources::CreateResource;
+        (resources->*create)(lo, hi, (Model98**)out);
+    }
+    return *out != 0;
 }
 
 // @ 0x006f05a0
 bool cEffectsRenderer::AddModelParticleSet(unsigned lo, unsigned hi, int* outIndex, float initialSize)
 {
-    RefCountedModel* model = 0;
-    IModelEntry* entry;
-    int extra = 0;
-    HKey key;
-    key.lo = lo;
-    key.hi = hi;
-    vectorCMod* mv = (vectorCMod*)&mModelBegin;
+    EA::RefCountTemplate<int>* model = 0;
     cEffectsResources* resources = mpResources;
-    HashMapBase* hm = &resources->mModelHash;
-    HIter it = hm->find(key);
-    if (it.mpNode != hm->mpBuckets[hm->mBucketCount])
-        entry = *(IModelEntry**)((char*)it.mpNode + 8);
-    else
-        entry = 0;
+    IModelEntry* entry = FindModelEntry(resources, lo, hi);
+    int objID = 0;
     if (entry) {
-        if (!entry->Lookup(lo, hi, &extra, initialSize))
+        if (!entry->Lookup(lo, hi, &objID, initialSize))
             return false;
     } else {
-        if ((lo & hi) != 0xffffffffu) {
-            if (lo == 0x7f000000 && hi == 0)
-                model = (RefCountedModel*)g_pEffectsRendererSystem->mDebugModel.mpObject;
-            else
-                resources->CreateResource(lo, hi, (Model98**)&model);
-        }
-        if (model == 0) {
+        if ((lo & hi) == 0xffffffff || !LookupModel(resources, lo, hi, &model)) {
             if (!mUseDefaultModel)
                 return false;
-            model = (RefCountedModel*)g_pEffectsRendererSystem->mDebugModel.mpObject;
+            model = (EA::RefCountTemplate<int>*)g_pEffectsRendererSystem->mDebugModel.mpObject;
         }
     }
-    unsigned index;
-    if (mFreeIDs.mpBegin == mFreeIDs.mpEnd) {
-        cSingleModel tmp;
-        mv->FUN_006eeae0(*(cModelParticleSet*)&tmp);
-        if (tmp.mpOverride)
-            ((VObj*)tmp.mpOverride)->v1();
-        *outIndex = (int)(mv->mpEnd - mv->mpBegin) - 1;
+    if (mFreeIDs.empty()) {
+        ((SingleModelVector&)mModelBegin).push_back(cSingleModel());
+        *outIndex = (int)((SingleModelVector&)mModelBegin).size() - 1;
     } else {
-        index = mFreeIDs.mpEnd[-1];
-        mFreeIDs.mpEnd -= 1;
-        cSingleModel tmp;
-        (mModelBegin + index)->m6eac80(&tmp);
-        if (tmp.mpOverride)
-            ((VObj*)tmp.mpOverride)->v1();
-        *outIndex = (int)index;
+        int index = mFreeIDs.back();
+        mFreeIDs.pop_back();
+        ((cModelParticleSet&)((SingleModelVector&)mModelBegin)[index]).m6eac80((void*)&(const cSingleModel&)cSingleModel());
+        *outIndex = index;
     }
-    cSingleModel* e = (cSingleModel*)(mModelBegin + *outIndex);
-    RefCountedModel* old = (RefCountedModel*)e->mModel;
-    if (model != old) {
-        RefModelAdd(model);
-        e->mModel = (uint)model;
-        RefModelRelease(old);
-    }
-    e->mInitialSize = initialSize;
-    e->mMaterial = 0;
-    e->mMaterialInfo = 0;
-    e->mCullNode = 0;
-    void* prev = e->mpOverride;
-    if ((void*)entry != prev) {
-        if (entry)
-            entry->v0();
-        e->mpOverride = entry;
-        if (prev)
-            ((IModelEntry*)prev)->v1();
-    }
-    e->mObjID = extra;
+    cSingleModel& set = ((SingleModelVector&)mModelBegin)[*outIndex];
+    ((SingleModelRefs&)set).mModel = model;
+    set.mInitialSize = initialSize;
+    set.mMaterial = 0;
+    set.mMaterialInfo = 0;
+    set.mCullNode = 0;
+    ((SingleModelRefs&)set).mOverride = entry;
+    set.mObjID = objID;
     return true;
 }
 
@@ -7970,30 +8001,53 @@ bool Effects890::Shutdown()
     return true;
 }
 
+struct StageStateBits {   // one bit per sampler state: changed since the last flush
+    unsigned mAddress : 4;
+    unsigned mMagFilter : 1;
+    unsigned mMinFilter : 1;
+    unsigned mMipFilter : 1;
+};
+static inline const float& FloatValue(const Prop* property)
+{
+    return (property->flags & 0x30) ? **(const float* const*)property : *(const float*)property;
+}
+static inline bool GetFloatProperty(PropList* list, unsigned key, float& out)
+{
+    if (list) {
+        Prop* property;
+        if (list->Get(key, &property) && property->type == 0xd) {
+            out = FloatValue(property);
+            return true;
+        }
+    }
+    return false;
+}
 // @ 0x006f0b90
 __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int arg)
 {
-    if (m1e0)
-        m1e0->SetView(*(int*)pr);
+    ViewIface* view = m1e0;
+    if (view)
+        view->SetView(*(int*)pr);
     TextureManager_0067ddc0()->SetTarget(m1e0);
     unsigned skip = flags & 0x10000;
     if (skip == 0) {
-        g_samplerA |= 0x20;
+        StageStateBits* stageDirty = (StageStateBits*)g_samplerDirty;
+        stageDirty[0].mMinFilter = 1;
+        g_samplerState[6] = 2;
+        stageDirty[0].mMagFilter = 1;
+        g_samplerState[5] = 2;
+        stageDirty[0].mMipFilter = 1;
+        g_samplerState[7] = 2;
+        stageDirty[1].mMinFilter = 1;
+        g_samplerState[14 + 6] = 2;
+        stageDirty[1].mMagFilter = 1;
+        g_samplerState[14 + 5] = 2;
+        stageDirty[1].mMipFilter = 1;
+        g_samplerState[14 + 7] = 2;
         g_16fa38c |= 0x8000;
-        g_samplerA |= 0x10;
-        g_samplerA |= 0x40;
-        g_samplerB |= 0x20;
-        g_samplerB |= 0x10;
-        g_samplerB |= 0x40;
-        gSoftStateDirty = (gSoftStateDirty & 0xfff1ffff) | 0x10000;
-        g_s0 = 2;
-        g_s1 = 2;
-        g_s2 = 2;
-        g_s3 = 2;
-        g_s4 = 2;
-        g_s5 = 2;
         DAT_016f9238 = 2;
         g_fogType = 0;
+        gSoftStateDirty = (gSoftStateDirty & 0xfff1ffff) | 0x10000;
         D3DCaps* caps = GetD3DCAPS9();
         if (caps->c4 <= 0xfffe0000 || caps->cc <= 0xffff0000) {
             g_16fa38c |= 0x200000;
@@ -8013,26 +8067,11 @@ __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int a
         g_b240 = 0;
     }
     ((SP::FrustumBuilder*)&m260)->Build((char*)*(int*)pr + 0xc0);
-    if (::SP::sAppProperties) {
-        // cl homes the out-pointer of this first Get in the live-range-dead `flags`
-        // argument slot, so a Get that returns true without writing *out leaves flags there
-        Prop* p = (Prop*)(unsigned)flags;
-        if (((PropList*)::SP::sAppProperties)->Get(0x13d7382, &p) && p->type == 0xd) {
-            float* f = (float*)p;
-            if (p->flags & 0x30)
-                f = *(float**)p;
-            m260.SetA(*f);
-        }
-    }
-    if (::SP::sAppProperties) {
-        Prop* p;
-        if (((PropList*)::SP::sAppProperties)->Get(0x63b0756, &p) && p->type == 0xd) {
-            float* f = (float*)p;
-            if (p->flags & 0x30)
-                f = *(float**)p;
-            m260.SetA(*f);
-        }
-    }
+    float nearDistance;
+    if (GetFloatProperty((PropList*)::SP::sAppProperties, 0x13d7382, nearDistance))
+        m260.SetA(nearDistance);
+    if (GetFloatProperty((PropList*)::SP::sAppProperties, 0x63b0756, nearDistance))
+        m260.SetA(nearDistance);
     if (flags & 4)
         DispatchWithAdditionalMaterial(flags, pr, arg);
     if ((flags & 2) && m188 != m18c)
@@ -8049,8 +8088,6 @@ __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int a
             g_b240 = 0;
         }
         unsigned hi = flags & 0x4000000;
-        Region* use;
-        Region tmp;
         if (hi || (flags & 0x2000000)) {
             float f = ::SP::sAppProperties->GetFloatProperty(0x637fee8);
             m250->Copy(*(int*)pr, 0, 0);
@@ -8058,15 +8095,15 @@ __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int a
                 m250->SetA(m250->GetA() + f);
             else if (flags & 0x2000000)
                 m250->SetB(m250->GetB() - f);
-            Region* src = *pr;
-            tmp.a = (int)m250;
-            tmp.b = src->b;
-            tmp.c = src->c;
-            tmp.d = src->d;
-            use = &tmp;
+            const Region* source = (const Region*)pr;
+            Region region;
+            region.a = (int)m250;
+            region.b = source->b;
+            region.c = source->c;
+            region.d = source->d;
+            RenderTextureParticles(flags, &region, arg);
         } else
-            use = (Region*)pr;
-        RenderTextureParticles(flags, use, arg);
+            RenderTextureParticles(flags, (Region*)pr, arg);
     }
     if (flags & 0x40)
         ((Host3*)this)->Method78b0((void*)flags, pr, arg);
@@ -8079,7 +8116,7 @@ __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int a
         g_b21c = 0;
         DAT_016f9244 = 8;
     }
-    if ((char)flags < 0 && m44->m110)
+    if ((flags & 0x80) && m44->m110)
         ((S6*)this)->m030((int)flags, (int)pr, arg);
     if (skip == 0) {
         g_16fa38c |= 0x8000;
@@ -8090,79 +8127,86 @@ __declspec(noinline) void Effects0B90::Render(unsigned flags, Region** pr, int a
 // @ 0x006f0fb0
 bool Effects0FB0::AddParticleSet(int id, const SetDesc* d, int* outIndex)
 {
-    ImageRef img1;
-    int mat1 = 0;
-    ImageRef img2;
-    int mat2 = 0;
-    // inline: resource lookup
+    int materialInfo = 0;
+    ImageRef texture1;
+    ImageRef texture2;
+    int material;
+
     if (d->kind == 0xf) {
-        MatPair* p = m40->Find(d->lo, d->hi);
-        if (p) {
-            mat1 = p->a;
-            mat2 = p->b;
-        } else
-            mat1 = ((IMatMgr*)SP::MaterialManager())->Find(d->lo);
-        if (mat1 == 0)
+        const MatPair* entry = m40->Find(d->lo, d->hi);
+        if (entry) {
+            material = entry->a;
+            materialInfo = entry->b;
+        } else {
+            IMatMgr* manager = (IMatMgr*)SP::MaterialManager();
+            int key = d->lo;
+            material = manager->Find(key);
+        }
+        if (material == 0)
             return false;
-        if ((d->lo2 & d->hi2) != -1) {
-            if (d->lo2 == 0x7f000000 && d->hi2 == 0) {
-                img1.Assign(*DefaultImage());
-            } else {
-                img1.Assign(m40->GetImg(d->lo2, d->hi2));
-                if (img1.p) {
-                    unsigned hi = (unsigned)d->hi2;
-                    if ((hi & 0xc0000000) == 0x40000000 && (hi & 0xff00) == 0x2800) {
-                        hi = (hi & 0xffff2cff) | 0x2c00;
-                        img1.Assign(((IResMgr*)SP::TextureManager())->Get(d->lo2, hi, 0));
+        unsigned __int64 imageId = d->id2;
+        if (imageId != (unsigned __int64)-1) {
+            if (imageId == 0x7f000000)
+                texture1.Assign(*DefaultImage());
+            else {
+                texture1.Assign(m40->GetImg((int)imageId, (int)(imageId >> 32)));
+                if (texture1.p) {
+                    unsigned group = (unsigned)(d->id2 >> 32);
+                    if ((group & 0xc0000000) == 0x40000000 && (group & 0xff00) == 0x2800) {
+                        IResMgr* manager = (IResMgr*)SP::TextureManager();
+                        int low = d->lo2;
+                        unsigned mapGroup = (group & 0xffff00ff) | 0x2c00;
+                        texture2.Assign(manager->Get(low, mapGroup, 0));
                     }
                 }
             }
         }
     } else {
         if (d->fl & 3)
-            mat1 = mMat84[d->kind];
+            material = mMat84[d->kind];
         else
-            mat1 = mMatC4[d->kind];
-        if ((d->lo & d->hi) != -1) {
-            if (d->lo == 0x7f000000 && d->hi == 0)
-                img1.Assign(*DefaultImage());
-            else
-                img1.Assign(((IResMgr*)SP::TextureManager())->Get(d->lo, d->hi, 0));
+            material = mMatC4[d->kind];
+        if (d->id != (unsigned __int64)-1) {
+            if (d->id == 0x7f000000)
+                texture1.Assign(*DefaultImage());
+            else {
+                int low = d->lo;
+                int high = d->hi;
+                texture1.Assign(((IResMgr*)SP::TextureManager())->Get(low, high, 0));
+            }
         }
-        if ((d->lo2 & d->hi2) != -1) {
-            if (d->lo2 == 0x7f000000 && d->hi2 == 0)
-                img2.Assign(*DefaultImage());
-            else
-                img2.Assign(((IResMgr*)SP::TextureManager())->Get(d->lo2, d->hi2, 0));
+        if (d->id2 != (unsigned __int64)-1) {
+            if (d->id2 == 0x7f000000)
+                texture2.Assign(*DefaultImage());
+            else {
+                int low = d->lo2;
+                int high = d->hi2;
+                texture2.Assign(((IResMgr*)SP::TextureManager())->Get(low, high, 0));
+            }
         }
-        if (mat1 == 0)
-            return false;
-        if (!m1e4 && img1.p == 0)
+        if (material == 0 || (!m1e4 && texture1.p == 0))
             return false;
     }
 
     if (mFreeBegin == mFreeEnd) {
-        *outIndex = (int)(mSetsEnd - mSetsBegin);
-        E70 tmp;
-        ((V_006f0810*)&mSetsBegin)->push((int)&tmp);
+        V_006f0810& sets = (V_006f0810&)mSetsBegin;
+        *outIndex = (int)(sets.e - (E70*)sets.b);
+        sets.push((int)&(const E70&)E70());
     } else {
-        *outIndex = mFreeEnd[-1];
-        mFreeEnd -= 1;
+        evec<int>& freeList = (evec<int>&)mFreeBegin;
+        *outIndex = freeList.back();
+        freeList.pop_back();
     }
-    E70* s = mSetsBegin + *outIndex;
-    unsigned char keep = ((unsigned char*)s)[0x49];
-    {
-        E70 tmp;
-        s->Assign(&tmp);
-    }
-    *(int*)s = id;
-    for (int i = 0; i < 8; ++i)
-        ((int*)s)[2 + i] = ((const int*)d)[i];
-    ((ImageRef*)((char*)s + 0x28))->Assign(img1.p);
-    ((ImageRef*)((char*)s + 0x2c))->Assign(img2.p);
-    *(int*)((char*)s + 0x5c) = mat1;
-    *(int*)((char*)s + 0x60) = mat2;
-    ((unsigned char*)s)[0x49] = keep;
+    E70& set = mSetsBegin[*outIndex];
+    unsigned char inActiveList = ((TextureParticleSetFields&)set).mInActiveList;
+    set.Assign(&(const E70&)E70());
+    ((TextureParticleSetFields&)set).mStreamer = (uint)id;
+    *(SetDesc*)&((TextureParticleSetFields&)set).mResourceIDLow = *d;
+    ((ImageRef&)((TextureParticleSetFields&)set).mTexture1).Assign(texture1.p);
+    ((ImageRef&)((TextureParticleSetFields&)set).mTexture2).Assign(texture2.p);
+    ((TextureParticleSetFields&)set).mMaterial = material;
+    ((TextureParticleSetFields&)set).mMaterialInfo = materialInfo;
+    ((TextureParticleSetFields&)set).mInActiveList = inActiveList;
     return true;
 }
 

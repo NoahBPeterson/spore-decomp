@@ -539,14 +539,6 @@ void Unwind_01214970(Frame fp)
     eh_vector_destructor_iterator((char*)fp + 0x1100, 4, 0x400, 0);   // 0x007a9610
 }
 
-// @ 0x01214c50
-void Unwind_01214c50(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x50), g_013eb8a4);
-    ((T_7a9610*)((char*)fp - 0x54))->d();
-    ((T_933960*)((char*)fp - 0x1c))->d();
-}
-
 // @ 0x01214c90 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01214cc0

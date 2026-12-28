@@ -132,8 +132,9 @@ void f011f8bc0(int* param_1, uint param_2)
 {
     D3D9Enum* d3d = (D3D9Enum*)param_1;
     rw::graphics::DeviceInfo* info = (rw::graphics::DeviceInfo*)param_2;
+    uint& numDisplayModes = info->numDisplayModes;
     uint count = 0;
-    info->numDisplayModes = 0;
+    numDisplayModes = 0;
     for (uint f = 0; f < 6 * 4; f += 4) {
         uint format = *(uint*)(g_14f7d94 + f);
         int modes = d3d->GetAdapterModeCount(info->adapterNum, format);
@@ -163,7 +164,7 @@ void f011f8bc0(int* param_1, uint param_2)
             }
         }
     }
-    info->numDisplayModes = count;
+    numDisplayModes = count;
 }
 
 // ---------------------------------------------------------------- 0x011f8d60

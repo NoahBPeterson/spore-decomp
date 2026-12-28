@@ -2314,12 +2314,24 @@ void SP::cDirectPropertyList::SetFloatProperty(unsigned int index, float value)
   SetProperty(index, *(const EA::Variant*)&VariantCtor_s006a17e0(value));
 }
 
+// How vector::DoInsertValue builds an element: the copy constructor of its value type.
+struct PropPairElement {
+  unsigned int first;
+  EA::Variant  second;
+  PropPairElement(const PropPair& x) : first(x.first), second(SecondOf(x)) {}
+  static const EA::Variant& SecondOf(const PropPair& x)
+  {
+    const EA::Variant* const pSecond = &x.second;
+    return *pSecond;
+  }
+};
+
 // @ 0x006a1a70
 PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest)
 {
   PropPairIt result(dest);
   for (; first != last; ++first, ++result)
-    ::new (&*result) PropPair(*first);
+    ::new (&*result) PropPairElement(*first);
   return result;
 }
 
@@ -2328,7 +2340,7 @@ void PairsFillN(PropPairIt first, unsigned int n, const PropPair& value)
 {
   PropPairIt cur(first);
   for (; 0 < n; --n, ++cur)
-    ::new (&*cur) PropPair(value);
+    ::new (&*cur) PropPairElement(value);
 }
 
 // @ 0x006a1b90
@@ -2525,18 +2537,6 @@ void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const Pr
     mpCapacity = pNewData + nNewSize;
   }
 }
-
-// How vector::DoInsertValue builds an element: the copy constructor of its value type.
-struct PropPairElement {
-  unsigned int first;
-  EA::Variant  second;
-  PropPairElement(const PropPair& x) : first(x.first), second(SecondOf(x)) {}
-  static const EA::Variant& SecondOf(const PropPair& x)
-  {
-    const EA::Variant* const pSecond = &x.second;
-    return *pSecond;
-  }
-};
 
 static inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest)
 {

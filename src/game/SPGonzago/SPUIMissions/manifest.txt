@@ -124,3 +124,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?HandleEvent@CardLayout@@QAE_NPAXPAUCardEvent@@@Z  00e14360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Init@cUICard@@QAE_N_N@Z  00e15060  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?ResizeToContent@cUICard_s00e1_3b50@@QAEX_NH@Z  00e13b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?InitCard@cUICardMissionCard@@QAE_N_N@Z  00e15780  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

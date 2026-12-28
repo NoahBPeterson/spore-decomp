@@ -8353,7 +8353,7 @@ bool __fastcall FUN_00c0bab0(CB* self)
 }
 
 // @ 0x00c0bb20
-__declspec(noinline) float __fastcall FUN_00c0bb20(CB* self)
+float __fastcall FUN_00c0bb20(CB* self)
 {
   float value;
   if (self->mp_e84 != 0)
@@ -8362,7 +8362,7 @@ __declspec(noinline) float __fastcall FUN_00c0bb20(CB* self)
     value = *(float*)((char*)self->mpSpecies + 0x570);
   if (self->m_b34 != 1) {
     value = kOffStateFactor * value;
-  } else if (self->mGeneralFlags & 1) {
+  } else if (0 != (self->mGeneralFlags & 1u)) {
     value = kFlaggedStateFactor * value;
   }
   return value;
@@ -10997,10 +10997,23 @@ void* __cdecl FUN_00c0ffc0(int srcBegin, int srcEnd, int* destEnd)
     return destEnd;
 }
 
+// The slot list handed to the animation context: the key of a combatant slot and its running number.
+struct AnimSlotArg {
+    uint32_t mKey;
+    uint32_t mNumber;
+};
+// Arguments of the order that stops an animation; the order reads only the first three words here.
+struct AnimStopOrder {
+    uint32_t mSlotIndex;
+    int      mAnimId;
+    int      m08;
+    uint32_t mUnused0c[5];
+};
+extern "C" const f32 _BigFloat;         // 0x0146a32c
+
 // @ 0x00c10050
 void __cdecl FUN_00c10050(uint32_t packedSlots, int packedStopSlots, int animTable, int animId, char skipStop)
 {
-    if (animTable == 0) return;
     AnimFbcObj* a = (AnimFbcObj*)((AnimParamObj*)animTable)->sub;
     if (a == 0) return;
     Anim2c0Obj* b = (Anim2c0Obj*)a->sub;
@@ -11008,68 +11021,58 @@ void __cdecl FUN_00c10050(uint32_t packedSlots, int packedStopSlots, int animTab
     Anim08Obj* c = (Anim08Obj*)b->sub;
     if (c == 0) return;
     void* finder = c->finder;
-    CAN* ctx;
-    if (finder == 0) ctx = 0;
-    else ctx = (CAN*)((int (__thiscall *)(void*, int))(*(int**)finder)[0xc / 4])(finder, 0xce9f6639);
+    CAN* ctx = finder ? (CAN*)((int (__thiscall *)(void*, int))(*(int**)finder)[0xc / 4])(finder, 0xce9f6639) : 0;
 
-    uint32_t slotArgs[16];
-    slotArgs[0] = 0; slotArgs[1] = 1;
-    slotArgs[2] = 0; slotArgs[3] = 2;
-    slotArgs[4] = 0; slotArgs[5] = 3;
-    slotArgs[6] = 0; slotArgs[7] = 4;
+    // Up to four slot keys, one byte each; 0xff ends the list.
+    AnimSlotArg slots[4] = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 } };
     uint32_t slotCount = 0;
     if (packedSlots != 0xffffffff) {
         uint32_t remaining = packedSlots;
         do {
-            slotArgs[slotCount * 2] = remaining & 0xff;
+            slots[slotCount].mKey = (uint8_t)remaining;
             ++slotCount;
-            if (slotCount >= 4) break;
-            uint32_t t = remaining >> 8;
-            remaining = remaining >> 8;
-            if ((char)t == -1) break;
-        } while (1);
+            remaining >>= 8;
+        } while (slotCount < 4 && (uint8_t)remaining != 0xff);
     }
+
     uint32_t slotIndex = 0;
-    int* animEntry = (int*)FUN_009ff6f0((void*)animTable, (void*)animId);
-    if (animEntry != 0 && *animEntry != 0) {
-        int animInfo = *(int*)(*animEntry + 8);
+    int* goal = (int*)FindGoalByHandle((QueuedBlender*)animTable, animId);
+    if (goal != 0 && *goal != 0) {
+        int animInfo = *(int*)(*goal + 8);
         if (animInfo != 0 && slotCount != 0) {
-            if (*(uint32_t*)(animInfo + 0x18) < 2) {
-                if (*(int*)(animInfo + 0x14) == 2) {
-                    CANCtx* cc = (CANCtx*)ctx->animCtx;
-                    int remap = (int)cc->remapTable;
-                    int arr = *(int*)(remap + 0x2e4);
-                    AnimSlotSrc* elem = (AnimSlotSrc*)*(void**)(arr + slotArgs[0] * 700);
-                    if (0.0f < elem->weight) slotIndex = 1;
-                } else {
-                    slotIndex = 0;
-                }
+            if (*(uint32_t*)(animInfo + 0x18) > 1) {
+                void* animCtx = ctx->animCtx;
+                uint32_t extra[2];
+                uint32_t picked = ((uint32_t (__thiscall *)(void*, int, AnimSlotArg*, uint32_t, void*))
+                                   (*(int**)animCtx)[0x68 / 4])(animCtx, animId, slots, slotCount, extra);
+                if (picked < *(uint32_t*)(*(int*)(*goal + 8) + 0x14)) slotIndex = picked;
+            } else if (*(int*)(animInfo + 0x14) == 2) {
+                const int remap = (int)((CANCtx*)ctx->animCtx)->remapTable;
+                AnimSlotSrc* source = *(AnimSlotSrc**)(*(int*)(remap + 0x2e4) + slots[0].mKey * 700);
+                if (!(source->weight <= 0.0f)) slotIndex = 1;
             } else {
-                void* c2 = ctx->animCtx;
-                char* extra = 0;
-                uint32_t rr = ((uint32_t (__thiscall *)(void*, int, uint32_t*, uint32_t, void*))
-                               (*(int**)c2)[0x68 / 4])(c2, animId, slotArgs, slotCount, &extra);
-                if (rr < *(uint32_t*)(*(int*)(*animEntry + 8) + 0x14)) slotIndex = rr;
+                slotIndex = 0;
             }
         }
     }
-    void* c3 = ctx->animCtx;
-    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)c3)[0x3c / 4])(c3, animId, slotIndex);
+    ((void (__thiscall *)(void*, int, uint32_t))(*(int**)ctx->animCtx)[0x3c / 4])(ctx->animCtx, animId, slotIndex);
+
     if (skipStop == 0 && packedStopSlots != -1) {
-        uint32_t val = (uint32_t)packedStopSlots;
-        for (int i = 0; i < 4; ++i) {
-            uint32_t local = 0;
-            char* e = ((F_f9b0*)ctx)->f((int)(val & 0xff), &local);
-            if (e != 0 && *(int*)(e + 4) != 0) {
-                slotArgs[6] = local;
-                slotArgs[7] = (uint32_t)animId;
-                slotArgs[8] = 0;
-                ((cAgentOrderManager*)ctx->playCtx)->Activate(5, 0, (IRefCount_s00bc_a040*)ctx, GF(0x146a32c), &slotArgs[6], 0);
+        uint32_t remaining = packedStopSlots;
+        uint32_t i = 0;
+        do {
+            uint32_t index;
+            cCombatantSlot* slot = ((Simulator_cCreatureBase*)ctx)->FindSlotByKey((uint8_t)remaining, &index);
+            if (slot != 0 && slot->mSecondaryKey != 0) {
+                AnimStopOrder order;
+                order.mSlotIndex = index;
+                order.mAnimId = animId;
+                order.m08 = 0;
+                ((cAgentOrderManager*)ctx->playCtx)->Activate(5, 0, (IRefCount_s00bc_a040*)ctx, _BigFloat, &order, 0);
             }
-            uint32_t t = val >> 8;
-            val = val >> 8;
-            if ((char)t == -1) break;
-        }
+            ++i;
+            remaining >>= 8;
+        } while (i < 4 && (uint8_t)remaining != 0xff);
     }
 }
 

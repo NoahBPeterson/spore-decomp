@@ -1,3 +1,2 @@
 # Complete ports whose machine code differs (equivalence-checked with tools/difftest/equiv.py).
 # Format: <va>  <differing-bytes>  <reason>
-0114c470  387  SampleRegions::ScanPacked: the same four 0x10-byte BitStreamReader locals and four Next() calls per block, but the scanner state and published region values live in a different stack-slot order, so the whole body's offsets differ (419 bytes vs 388); equiv PASS 396/400, 100% coverage, inline-call trace tolerated. flags /O2 /MD /Gy /EHsc /TP /GS-

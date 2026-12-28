@@ -12,4 +12,4 @@
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?FUN_007a41c0@@YAXPAX@Z  007a41c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ??1cStaticBuffer@@QAE@XZ  007a4220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?GetVertexBuffer@cStaticBuffer@@QAEIIPAI0@Z  007a47c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?Dispatch@cStaticBuffer_s007a_3260@@QAEXPAUDrawStats@@PAUShaderData@@@Z  007a3e60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsStaticBufferDraw.cpp  ?Dispatch@cStaticBuffer@SP@@QAEXPAUcRenderStats@2@PAVCompiledState@graphics@rw@@@Z  007a3e60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
