@@ -1012,96 +1012,151 @@ bool FUN_00d9a9c0(void* a1, void* a2)
     return true;
 }
 
-// @ 0x00d9aa20
-void FUN_00d9aa20(void* self)
+// eastl::fixed_vector of 64 pointers; the word in front of the buffer says whether it came from the heap.
+template <class T> struct FixedVector_d9aa20 {
+    T*  mpBegin;
+    T*  mpEnd;
+    T*  mpCapacity;
+    int mAllocator[2];
+    int mnHeapCount;                                         // +0x14
+    int mBuffer[64];                                         // +0x18
+    __forceinline FixedVector_d9aa20()
+    {
+        mnHeapCount = 0;
+        mpBegin = (T*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 64;
+    }
+    __forceinline ~FixedVector_d9aa20()
+    {
+        for (T *it = mpBegin, *const itEnd = mpEnd; it < itEnd; ++it)
+            it->~T();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct Obstacle_d9aa20 {
+    char       mPad00[0x38];
+    cSPVector3 mPos;                                         // +0x38
+    float      mRadius;                                      // +0x44
+};
+struct ObstaclePtr_d9aa20 { Obstacle_d9aa20* mpObject; };
+struct SpatialObject_d9aa20 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const cSPVector3& GetPosition();                 // +0x2c
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+    virtual float GetRadius();                               // +0x74
+    virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4();
+    virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+    virtual int Release();                                   // +0xc0
+    char mPad04[0x73];
+    bool mbOnSurface;                                        // +0x77
+};
+struct SpatialObjectRef_d9aa20 {
+    SpatialObject_d9aa20* mpObject;
+    __forceinline ~SpatialObjectRef_d9aa20() { if (mpObject) mpObject->Release(); }
+};
+static __forceinline cSPVector3 Subtract_d9aa20(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float LengthSquared_d9aa20(const cSPVector3& v)
 {
-    char*  s      = (char*)self;
-    float  tag    = *(float*)(s + 0x0c);
-    float  radius = *(float*)(s + 0x10);
-    Vec3*  centre = (Vec3*)(s + 0x14);
-    bool   torus  = *(uint8_t*)(s + 0x28) != 0;
+    float r = 0.0f;
+    r += v.x * v.x;
+    r += v.z * v.z;
+    r += v.y * v.y;
+    return r;
+}
+static __forceinline bool Within_d9aa20(const cSPVector3& a, float ra, const cSPVector3& b, float rb)
+{
+    return LengthSquared_d9aa20(Subtract_d9aa20(a, b)) < (ra + rb) * (ra + rb);
+}
+struct GameViewManager_d9aa20 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void FindObjects(const cSPVector3& center, float radius, FixedVector_d9aa20<SpatialObjectRef_d9aa20>* pResult,
+                             int, bool (*pFilter)(Obj_s00d9a960*, int), int);   // +0x48
+};
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector_d9aa20;
+static __forceinline RwVector_d9aa20 Add_d9aa20(const RwVector_d9aa20& a, const RwVector_d9aa20& b)
+{
+    RwVector_d9aa20 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline RwVector_d9aa20 Rotate_d9aa20(const float* m, const RwVector_d9aa20& v)
+{
+    RwVector_d9aa20 r;
+    float x = 0.0f;
+    x += m[6] * v.z;
+    x += m[3] * v.y;
+    x += m[0] * v.x;
+    r.x = x;
+    float y = 0.0f;
+    y += m[7] * v.z;
+    y += m[4] * v.y;
+    y += m[1] * v.x;
+    r.y = y;
+    float z = 0.0f;
+    z += m[5] * v.y;
+    z += m[8] * v.z;
+    z += m[2] * v.x;
+    r.z = z;
+    return r;
+}
+static __forceinline const float& Max_d9aa20(const float& a, const float& b) { return a < b ? b : a; }
 
-    // Nearby-object list produced by the scan context, and the sorted candidate
-    // vector produced by the query helper.  Both are EASTL vectors in the original.
-    PointerVec nearList;
-    nearList.begin = 0;
-    nearList.end   = 0;
-    nearList.cap   = 0;
-    void*  candStore[64];
-    void** candBegin = candStore;
-    void** candEnd   = candStore;
+// @ 0x00d9aa20
+// Marks the slots of an action circle that are under water, or taken up by an obstacle or by another object.
+void FUN_00d9aa20(SP::cActionCircle* pCircle)
+{
+    const float radius = pCircle->mRadius;
+    const float slotRadius = pCircle->mSlotRadius;
 
-    // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
+    const cSPVector3& center = pCircle->mCenter;
+    FixedVector_d9aa20<ObstaclePtr_d9aa20> obstacles;
+    SP::ObstacleManager()->Query((ObstaclePoint*)&center, (PointerVec*)&obstacles, 0x1f, radius, 0, 0);
+    FixedVector_d9aa20<SpatialObjectRef_d9aa20> objects;
+    ((GameViewManager_d9aa20*)SP::GameViewManager())->FindObjects(center, radius, &objects, 0, Func_00d9a960, 0);
 
-    void* sorter = SP::GameViewManager();
-    // The query fills the sorted candidate vector using the interaction predicate
-    // as its acceptance callback.
-    ((PFN_Sort)(*(void***)sorter)[0x48 / 4])(sorter, 0, centre, tag,
-                                             &candBegin, 0, scanVisitor, 0);
+    float m[9];
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&pCircle->mOrientation);
+    SP::cPlanetModel* const pPlanet = SP::PlanetModel();
+    const float waterHeight = pPlanet->GetWaterHeight();
+    const float waterHeightSq = waterHeight * waterHeight;
 
-    float m[16];
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)(s + 0x2c));
-    SP::cPlanetModel* pm = SP::PlanetModel();
-    float water = pm->GetWaterHeight();
-    float waterSq = water * water;
-
-    int n = 0;
-    for (char* rec = (char*)FUN_00af9ff0(s, 0, 0); rec != 0;
-         rec = (char*)FUN_00af9ff0(s, 0, n)) {
-        n++;
-        if (rec[0] != 0) continue;
-
-        ScanRec* r = (ScanRec*)rec;
-        float px = r->mX, py = r->mY, pz = r->mZ;
-
-        if (torus) {
-            // rotate the local offset by the quaternion matrix and add the origin
-            float tx = centre->x + (m[6] * pz + m[3] * py + m[0] * px);
-            float ty = centre->y + (m[7] * pz + m[4] * py + m[1] * px);
-            float tz = centre->z + (m[8] * pz + m[5] * py + m[2] * px);
-            Vec3  tmp;
-            float* q = (float*)FUN_00b815a0(pm, 0, &tmp, &tx);
-            px = q[0]; py = q[1]; pz = q[2];
+    unsigned int index = 0;
+    for (SP::cActionCircle::tSlot* pSlot = pCircle->GetSlot(index); pSlot; pSlot = pCircle->GetSlot(index)) {
+        ++index;
+        if (pSlot->mOccupied)
+            continue;
+        cSPVector3 pos = pSlot->mPos;
+        if (pCircle->mbRelative) {
+            pos = pPlanet->DirectionToSurfacePosition(Add_d9aa20(pCircle->mCenter, Rotate_d9aa20(m, pos)));
         }
-
-        if (!(waterSq < px * px + py * py + pz * pz)) {
-            FUN_00afa070(rec, 0, 1);
+        if (waterHeightSq >= pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) {
+            pSlot->Reserve(1);
             continue;
         }
-
-        // first pass: nearby objects (bounds position + radius)
-        for (int* it = nearList.begin; it != nearList.end; ++it) {
-            ScanObj* o = (ScanObj*)*it;
-            float rad = o->mRadius + radius;
-            float dx = px - o->mX, dy = py - o->mY, dz = pz - o->mZ;
-            if (dx * dx + dy * dy + dz * dz < rad * rad)
-                FUN_00afa070(rec, 0, 1);
+        for (ObstaclePtr_d9aa20 *it = obstacles.mpBegin, *const itEnd = obstacles.mpEnd; it != itEnd; ++it) {
+            const Obstacle_d9aa20* const pObstacle = it->mpObject;
+            if (Within_d9aa20(pos, slotRadius, pObstacle->mPos, pObstacle->mRadius))
+                pSlot->Reserve(1);
         }
-
-        // second pass: verb entries from the sorted list, with their own radius
-        for (void** it = candBegin; it != candEnd; ++it) {
-            ScanObj* o = (ScanObj*)*it;
-            float v = ((PFN_Radius)(*(void***)o)[0x74 / 4])(o);
-            float lim = v - radius;
-            if (!(0.1f <= lim)) lim = 0.1f;
-            float* q;
-            if (o->mLocal) q = ((PFN_Point)(*(void***)o)[0x2c / 4])(o);
-            else {
-                Vec3 tmp;
-                q = (float*)FUN_00b81630(pm, 0, &tmp,
-                                         ((PFN_Point)(*(void***)o)[0x2c / 4])(o));
-            }
-            float dx = px - q[0], dy = py - q[1], dz = pz - q[2];
-            if (dx * dx + dy * dy + dz * dz < (lim + radius) * (lim + radius))
-                FUN_00afa070(rec, 0, 2);
+        for (SpatialObjectRef_d9aa20 *it = objects.mpBegin, *const itEnd = objects.mpEnd; it != itEnd; ++it) {
+            SpatialObject_d9aa20* const pObject = it->mpObject;
+            const float objectRadius = Max_d9aa20(pObject->GetRadius() - slotRadius, 0.1f);
+            const cSPVector3* const pPosition = pObject->mbOnSurface
+                ? &pObject->GetPosition()
+                : &(const cSPVector3&)pPlanet->DirectionToSurfaceOrWaterPosition(pObject->GetPosition());
+            if (Within_d9aa20(pos, slotRadius, *pPosition, objectRadius))
+                pSlot->Reserve(2);
         }
-    }
-
-    // release the sorted candidates
-    for (void** it = candBegin; it != candEnd; ++it) {
-        void* o = *it;
-        if (o != 0) ((PFN_Release)(*(void***)o)[0xc0 / 4])(o);
     }
 }
 
