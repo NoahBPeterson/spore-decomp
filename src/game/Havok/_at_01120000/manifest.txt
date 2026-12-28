@@ -1,6 +1,7 @@
 ../src/game/Havok/_at_01120000.cpp  ?initializePolytopeExpansion@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@AAV?$hkArray@PAVTriangle@hkWingedEdge@s01122d50@@@2@HPAUTriVertex@12@AAPAUVertex@12@@Z  01122d50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?applyAction@hkDashpotAction@s01129d50@@UAEXABVhkStepInfo_s01129d50@2@@Z  01129fc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?compile@MoppCompiler@s0111ffc0@@QAEPAUMoppChainNode@2@PAUMoppInterface@2@HPAUMoppContainerA@2@PAXPAI@Z  011202d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applyAction@hkAngularDashpotAction@s01129d50@@UAEXABVhkStepInfo_s01129d50@2@@Z  0112a610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?costDirect@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120460  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?costRange@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  01120470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?costSpanA@hkMoppCompilerSettingsBlock@s0111ffc0@@QAEMPAUMoppChainLeaf@2@@Z  011204d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

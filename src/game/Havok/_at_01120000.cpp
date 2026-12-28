@@ -4702,6 +4702,7 @@ hkObjectList3006d0::~hkObjectList3006d0()
 // ===================================================================================================
 // slice s01129d50 (collision filters, dashpot actions, packfile reader)
 // ===================================================================================================
+#include "hkVector4.h"
 namespace s01129d50 {
 
 typedef float  hkReal;
@@ -5562,74 +5563,60 @@ __declspec(noinline) hkAngularDashpotAction* hkAngularDashpotAction::construct(h
     return this;
 }
 
+// The vector and quaternion operations of hkAngularDashpotAction::applyAction.
+static __forceinline void setZero4_s0112a610(hkVector4& r) { r.x = r.y = r.z = r.w = 0.0f; }
+static __forceinline void setAdd4_s0112a610(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; r.w = a.w + b.w; }
+static __forceinline void setSub4_s0112a610(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+static __forceinline void setNeg4_s0112a610(hkVector4& r, const hkVector4& a) { r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; }
+static __forceinline void mul4_s0112a610(hkVector4& r, float s) { r.x *= s; r.y *= s; r.z *= s; r.w *= s; }
+static __forceinline void setInverse_s0112a610(hkQuaternion_s01129d50& r, const hkQuaternion_s01129d50& q) { r.x = -q.x; r.y = -q.y; r.z = -q.z; r.w = q.w; }
+static __forceinline float acosClamped_s0112a610(float r)
+{
+    if ((float)fabs(r) >= 1.0f)
+        return r > 0.0f ? 0.0f : 3.14159274f;
+    return (float)::acos((double)r);
+}
+static __forceinline float getAngle_s0112a610(const hkQuaternion_s01129d50& q) { return 2.0f * acosClamped_s0112a610((float)fabs(q.w)); }
+// axis times angle, from the imaginary part
+static __forceinline void getScaled_s0112a610(const hkQuaternion_s01129d50& q, float s, hkVector4& out) { out.x = q.x * s; out.y = q.y * s; out.z = q.z * s; out.w = q.w * s; }
+
 // @ 0x0112a610
 void hkAngularDashpotAction::applyAction(const hkStepInfo_s01129d50& stepInfo)
 {
-    float dt = stepInfo.m_deltaTime * 200.0f;
-    hkEntity_s01129d50* entityB = m_entityB;
+    const float dt = stepInfo.m_deltaTime * 200.0f;
     hkEntity_s01129d50* entityA = m_entityA;
+    hkEntity_s01129d50* entityB = m_entityB;
     hkMotion_s01129d50* motionB = entityB->m_motion;
 
-    hkQuaternion_s01129d50 q;
-    q.setMul(motionB->m_rotation, m_rotation);
+    // the rotation between the two bodies, relative to the rest rotation
+    __declspec(align(16)) hkQuaternion_s01129d50 rotation;
+    rotation.setMul(motionB->m_rotation, m_rotation);
     hkMotion_s01129d50* motionA = entityA->m_motion;
-    hkQuaternion_s01129d50 conj;
-    conj.x = -q.x; conj.y = -q.y; conj.z = -q.z; conj.w = q.w;
-    q.setMul(motionA->m_rotation, conj);
-
-    float wx = motionA->m_angularVelocity.x - motionB->m_angularVelocity.x;
-    float wy = motionA->m_angularVelocity.y - motionB->m_angularVelocity.y;
-    float wz = motionA->m_angularVelocity.z - motionB->m_angularVelocity.z;
-    float ww = motionA->m_angularVelocity.w - motionB->m_angularVelocity.w;
-
-    float absW = (float)fabs((double)q.w);
-    hkX87Real angle;
-    if (!(absW >= 1.0f))
-        angle = acos((double)absW);
-    else if (!(absW > 0.0f))
-        angle = 3.1415927f;
-    else
-        angle = 0.0f;
-    float angle2 = (float)(angle + angle);
-
-    hkX87Real ax = 0.0;
-    float ay = 0.0f, az = 0.0f, aw = 0.0f;
-    if ((float)fabs((double)angle2) > 0.001f)
     {
-        ax = (hkX87Real)q.x * angle2;
-        ay = q.y * angle2;
-        az = q.z * angle2;
-        aw = q.w * angle2;
+        __declspec(align(16)) hkQuaternion_s01129d50 inverse;
+        setInverse_s0112a610(inverse, rotation);
+        rotation.setMul(motionA->m_rotation, inverse);
     }
 
-    hkX87Real k1reg = (hkX87Real)dt * m_strength;
-    float k1 = (float)k1reg;
-    hkX87Real axk = ax * k1reg;
-    hkX87Real ayk = (hkX87Real)ay * k1;
-    az = az * k1;
-    aw = aw * k1;
+    __declspec(align(16)) hkVector4 relativeVelocity;
+    setSub4_s0112a610(relativeVelocity, (const hkVector4&)motionA->m_angularVelocity, (const hkVector4&)motionB->m_angularVelocity);
 
-    hkX87Real k2 = (hkX87Real)dt * m_damping;
-    hkX87Real wxk2 = (hkX87Real)wx * k2;
-    float wyk2 = (float)((hkX87Real)wy * k2);
-    float wzk2 = (float)((hkX87Real)wz * k2);
-    float wwk2 = (float)((hkX87Real)ww * k2);
+    const float angle = getAngle_s0112a610(rotation);
+    __declspec(align(16)) hkVector4 angularOffset;
+    setZero4_s0112a610(angularOffset);
+    if ((float)fabs(angle) > 0.001f)
+        getScaled_s0112a610(rotation, angle, angularOffset);
 
-    hkVector4_s01129d50 impulse;
-    impulse.x = (float)(axk + wxk2);
-    impulse.y = (float)(ayk + wyk2);
-    impulse.z = az + wzk2;
-    impulse.w = aw + wwk2;
+    mul4_s0112a610(angularOffset, dt * m_strength);
+    mul4_s0112a610(relativeVelocity, dt * m_damping);
+    __declspec(align(16)) hkVector4 impulse;
+    setAdd4_s0112a610(impulse, angularOffset, relativeVelocity);
 
     entityB->activate();
-    entityB->m_motion->applyAngularImpulse(impulse);
-
-    impulse.x = -impulse.x;
-    impulse.y = -impulse.y;
-    impulse.z = -impulse.z;
-    impulse.w = -impulse.w;
+    entityB->m_motion->applyAngularImpulse((const hkVector4_s01129d50&)impulse);
+    setNeg4_s0112a610(impulse, impulse);
     entityA->activate();
-    entityA->m_motion->applyAngularImpulse(impulse);
+    entityA->m_motion->applyAngularImpulse((const hkVector4_s01129d50&)impulse);
 }
 
 struct il2c_vc0_s0112a890 {

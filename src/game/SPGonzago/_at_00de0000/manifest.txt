@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/_at_00de0000.cpp  ?FUN_00de63e0@@YIXPAX@Z  00de63e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00de0000.cpp  ?Update@cInterfaceSequence@@QAEXII@Z  00de00e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00de0000.cpp  ?Update@cInterfaceBeginSequence@@QAEXII@Z  00de0450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00de0000.cpp  ?FUN_00de8760@@YIXPAUGalaxyEntry@@HMM@Z  00de8760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

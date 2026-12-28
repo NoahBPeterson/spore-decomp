@@ -487,60 +487,58 @@ static __declspec(noinline) void drawLine(tsiScanConv* sc, long x0, long y0, lon
 }
 
 // @ 0x008c8220
-void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, long y2)
+static __declspec(noinline) void drawParabola(tsiScanConv* sc, long x0, long y0, long x1, long y1, long x2, long y2)
 {
-    long frame[112];
-    long* fp;
-    long devX;
-    long devY;
+    long stack[112];
+    long* sp = stack;
     long level;
+    long maxDev;
+    long dev;
 
-    devX = (x0 + x2 - 2 * x1) >> 2;
-    if (devX < 0) {
-        devX = -devX;
-    }
-    devY = (y0 + y2 - 2 * y1) >> 2;
-    if (devY < 0) {
-        devY = -devY;
-    }
-    if (devX < devY) {
-        devX = devY;
-    }
+    dev = (x0 - 2 * x1 + x2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    maxDev = dev;
+    dev = (y0 - 2 * y1 + y2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    if (dev > maxDev)
+        maxDev = dev;
+
     level = 0;
-    while (sc->maxError < devX) {
+    while (maxDev > sc->maxError) {
+        maxDev >>= 2;
         level++;
-        devX >>= 2;
     }
-    fp = frame;
     for (;;) {
-        while (level > 0) {
+        if (level > 0) {
+            // Push the half next to the end point, go on with the half next to the start point.
+            long midX = (x0 + 2 * x1 + x2 + 2) >> 2;
+            long midY = (y0 + 2 * y1 + y2 + 2) >> 2;
             level--;
-            long midX = (x2 + 2 + x1 * 2 + x0) >> 2;
-            long midY = (y2 + 2 + y1 * 2 + y0) >> 2;
-            fp[0] = midX;
-            fp[1] = midY;
-            fp[2] = (x0 + 1 + x1) >> 1;
-            fp[3] = (y0 + 1 + y1) >> 1;
-            fp[4] = x0;
-            fp[5] = y0;
-            fp[6] = level;
-            fp += 7;
-            x1 = (x2 + 1 + x1) >> 1;
-            y1 = (y2 + 1 + y1) >> 1;
-            x0 = midX;
-            y0 = midY;
+            *sp++ = midX;
+            *sp++ = midY;
+            *sp++ = (x1 + x2 + 1) >> 1;
+            *sp++ = (y1 + y2 + 1) >> 1;
+            *sp++ = x2;
+            *sp++ = y2;
+            *sp++ = level;
+            x1 = (x0 + x1 + 1) >> 1;
+            y1 = (y0 + y1 + 1) >> 1;
+            x2 = midX;
+            y2 = midY;
+        } else {
+            drawLine(sc, x0, y0, x2, y2);
+            if (sp <= stack)
+                break;
+            level = *--sp;
+            y2 = *--sp;
+            x2 = *--sp;
+            y1 = *--sp;
+            x1 = *--sp;
+            y0 = *--sp;
+            x0 = *--sp;
         }
-        drawLine(sc, x2, y2, x0, y0);
-        if (fp <= frame)
-            break;
-        level = fp[-1];
-        y0 = fp[-2];
-        x0 = fp[-3];
-        y1 = fp[-4];
-        x1 = fp[-5];
-        y2 = fp[-6];
-        fp -= 7;
-        x2 = fp[0];
     }
 }
 
@@ -844,7 +842,7 @@ void Make2ndDegreeEdgeList(tsiScanConv* t)
                 y1 = yArr[idx];
                 if (onCurve[idx] != 0) {
                     // On-curve end point: one quadratic from the last point through ctrl.
-                    drawParabola(t, x1, y1, ctrlX, ctrlY, lastX, lastY);
+                    drawParabola(t, lastX, lastY, ctrlX, ctrlY, x1, y1);
                     lastX = x1;
                     lastY = y1;
                     last = idx;
@@ -858,7 +856,7 @@ void Make2ndDegreeEdgeList(tsiScanConv* t)
                 // keep subdividing the quadratic.
                 long midX = (x1 + ctrlX + 1) >> 1;
                 long midY = (y1 + ctrlY + 1) >> 1;
-                drawParabola(t, midX, midY, ctrlX, ctrlY, lastX, lastY);
+                drawParabola(t, lastX, lastY, ctrlX, ctrlY, midX, midY);
                 if (idx == start) {
                     contourDone = true;
                 } else {

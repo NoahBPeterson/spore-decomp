@@ -4843,61 +4843,70 @@ void SPObj::f37b60() {
     }
 }
 
+template <class T> static __forceinline void DestroyNouns(T* first, T* last) { for (; first < last; ++first) first->~T(); }
+template <class T> static __forceinline unsigned int NounCount(const NounVector<T>& v) { return (unsigned int)(v.mpEnd - v.mpBegin); }
+template <class T> static __forceinline T* CopyNounRange(T* first, T* last, T* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+// eastl::vector::erase(first, last) of the lists
+template <class T> static __forceinline void EraseNouns(NounVector<T>& v, T* first, T* last)
+{
+    DestroyNouns(CopyNounRange(last, v.mpEnd, first), v.mpEnd);
+    v.mpEnd -= (last - first);
+}
+struct NounRange { int* first; int* last; NounRange(int* a, int* b) : first(a), last(b) {} };
+static __forceinline void CopyNounInts(NounRange r, int* result) { memcpy(result, r.first, (char*)r.last - (char*)r.first); }
+static __forceinline void EraseNouns(NounVector<int>& v, int* first, int* last)
+{
+    CopyNounInts(NounRange(last, v.mpEnd), first);
+    v.mpEnd -= (last - first);
+}
+static __forceinline void EraseNouns(NounVector<NounBlock>& v, NounBlock* first, NounBlock* last)
+{
+    NounBlock* const end = v.mpEnd;
+    void* const newEnd = CopyStrings(last, end, first);
+    E(&v)->FUN_006a4950(newEnd, v.mpEnd);
+    v.mpEnd -= (last - first);
+}
+
 // @ 0x00f37be0
 char SPObj::f37be0() {
-    char local = 0;
-
-    int* v14 = (int*)(raw + 0x14);
-    for (int i = 0; i < (v14[1] - v14[0]) / 12; ++i) {
-        if (FUN_00ecc100(*(u32_s00f373a0*)((char*)v14[0] + i * 12)) != 0) {
-            ((::Vec12*)v14)->erase((::T12*)(v14[0] + i * 12), (::T12*)v14[1]);
-            int* v28 = (int*)(raw + 0x28);
-            v28[1] -= ((v28[1] - (v28[0] + i * 0x38)) / 0x38) * 0x38;
-            int j = i * 4;
-            int* v50 = (int*)(raw + 0x50);
-            memcpy((void*)(v50[0] + j), (void*)v50[1], (size_t)0);
-            v50[1] -= v50[1] - (v50[0] + j);
-            int* v64 = (int*)(raw + 0x64);
-            if (v64[0] != v64[1]) {
-                memcpy((void*)(v64[0] + j), (void*)v64[1], (size_t)0);
-                v64[1] -= v64[1] - (v64[0] + j);
-            }
-            int* v3c = (int*)(raw + 0x3c);
-            memcpy((void*)(v3c[0] + j), (void*)v3c[1], (size_t)0);
-            v3c[1] -= v3c[1] - (v3c[0] + j);
-            int* v78 = (int*)(raw + 0x78);
-            if (v78[0] != v78[1]) {
-                void* ne = CopyStrings((void*)v78[1], (void*)v78[1], (void*)(v78[0] + i * 16));
-                E(v78)->FUN_006a4950(ne, (void*)v78[1]);
-                v78[1] -= ((v78[1] - (v78[0] + i * 16)) / 16) * 16;
-            }
-            int* v8c = (int*)(raw + 0x8c);
-            memcpy((void*)(v8c[0] + j), (void*)v8c[1], (size_t)0);
-            v8c[1] -= v8c[1] - (v8c[0] + j);
-            local = 1;
+    bool removed = false;
+    for (unsigned int i = 0; i < NounCount(mKeys); i++) {
+        const NounKey& key = mKeys.mpBegin[i];
+        if (FUN_00ecc100(key.a)) {
+            ((::Vec12*)&mKeys)->erase((::T12*)(mKeys.mpBegin + i), (::T12*)mKeys.mpEnd);
+            EraseNouns(mTransforms, mTransforms.mpBegin + i, mTransforms.mpEnd);
+            EraseNouns(mList50, mList50.mpBegin + i, mList50.mpEnd);
+            if (!mList64.empty())
+                EraseNouns(mList64, mList64.mpBegin + i, mList64.mpEnd);
+            EraseNouns(mList3c, mList3c.mpBegin + i, mList3c.mpEnd);
+            if (!mList78.empty())
+                EraseNouns(mList78, mList78.mpBegin + i, mList78.mpEnd);
+            EraseNouns(mList8c, mList8c.mpBegin + i, mList8c.mpEnd);
+            removed = true;
             break;
         }
     }
-
-    int* vA0 = (int*)(raw + 0xa0);
-    for (int i = 0; i < (vA0[1] - vA0[0]) / 12; ++i) {
-        if (FUN_00ecc100(*(u32_s00f373a0*)((char*)vA0[0] + i * 12)) != 0) {
-            vA0[1] -= ((vA0[1] - (vA0[0] + i * 12)) / 12) * 12;
-            int* vB4 = (int*)(raw + 0xb4);
-            int* vB8 = (int*)(raw + 0xb8);
-            vB8[0] -= ((vB8[0] - (vB4[0] + i * 0x38)) / 0x38) * 0x38;
-            local = 1;
+    for (unsigned int i = 0; i < NounCount(mSeparateKeys); i++) {
+        const NounKey& key = mSeparateKeys.mpBegin[i];
+        if (FUN_00ecc100(key.a)) {
+            EraseNouns(mSeparateKeys, mSeparateKeys.mpBegin + i, mSeparateKeys.mpEnd);
+            EraseNouns(mSeparateTransforms, mSeparateTransforms.mpBegin + i, mSeparateTransforms.mpEnd);
+            removed = true;
             break;
         }
     }
-
-    if (local) {
+    if (removed) {
         E(this)->FUN_00f35f70();
         E(this)->FUN_00f32d10();
-        *(u8_s00f373a0*)(raw + 0x1ba) = 1;
+        mbNounsChanged = true;
         f37b60();
     }
-    return local;
+    return removed;
 }
 
 struct il2c37f_vc1 {

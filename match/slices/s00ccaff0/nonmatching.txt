@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 
-00ccbd10  720  cTDS::FUN_00ccbd10 (/O2 /MD /Gy /EHsc /TP): body largely mis-modelled (640 vs 860, extra /GS cookie) and one 4-byte stack arg missing; equiv FAIL (arity: esp after return orig +0x1c vs ours +0x18; 6.5% coverage)

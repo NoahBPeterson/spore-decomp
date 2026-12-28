@@ -4302,65 +4302,94 @@ void __cdecl BlendStream(float* out, BlendCounts outCounts, const float* a, Blen
 }
 
 // 0x011fed20 -- per-quat slerp (below cos(limit)) or normalised lerp, then a plain float lerp.
-// @ 0x011fed20
-void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCounts counts,
-                            float t)
+#include <math.h>
+#include <xmmintrin.h>
+// Scalar and lane helpers for four floats held in one SSE register (every lane carries the same value for scalars).
+union Access { __m128 v; float f[4]; };
+static __forceinline float Lane0(__m128 v) { Access a; a.v = v; return a.f[0]; }
+static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
+#define LANE(v, i) _mm_shuffle_ps((v), (v), (i) * 0x55)
+static __forceinline __m128 Sin4(const __m128& v) { return Splat((float)sin((double)Lane0(v))); }
+static __forceinline __m128 Cos4(const __m128& v) { return Splat((float)cos((double)Lane0(v))); }
+static __forceinline __m128 ACos4(const __m128& v) { return Splat((float)acos((double)Lane0(v))); }
+static __forceinline bool Greater(const __m128& a, const __m128& b) { return Lane0(a) > Lane0(b); }
+static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
 {
-    u32 n = counts.m_quats;
-    for (u32 i = 0; i < n; ++i)
+    return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(LANE(a, 0), LANE(b, 0)), _mm_mul_ps(LANE(a, 1), LANE(b, 1))),
+                                 _mm_mul_ps(LANE(a, 2), LANE(b, 2))), _mm_mul_ps(LANE(a, 3), LANE(b, 3)));
+}
+// v / |v|: rsqrt estimate with two Newton-Raphson steps
+static __forceinline __m128 Normalize4(__m128 v)
+{
+    __m128 sq = _mm_mul_ps(v, v);
+    __m128 s = _mm_add_ps(sq, _mm_shuffle_ps(sq, sq, 0x0e));
+    s = _mm_add_ps(s, _mm_shuffle_ps(s, s, 0x01));
+    s = _mm_shuffle_ps(s, s, 0x00);
+    const __m128 one = Splat(1.0f);
+    const __m128 half = Splat(0.5f);
+    __m128 r = _mm_rsqrt_ps(s);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(s, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return _mm_mul_ps(v, r);
+}
+// Shortest-path slerp; a normalised lerp when the quaternions are closer than the limit.
+static __forceinline void Slerp4(__m128& result, const __m128& qa, const __m128& q1, const __m128& t, const __m128& cosLimit)
+{
+    __m128 q0 = qa;
+    __m128 dot = Dot4(q0, q1);
+    if (Greater(Splat(0.0f), dot))
     {
-        Quad av = *(const Quad*)a;
-        Quad bv = *(const Quad*)b;
-        float dot = av.m_x * bv.m_x + av.m_y * bv.m_y + av.m_z * bv.m_z + av.m_w * bv.m_w;
-        if (dot < 0.0f)
-        {
-            av.m_x = -av.m_x;
-            av.m_y = -av.m_y;
-            av.m_z = -av.m_z;
-            av.m_w = -av.m_w;
-            dot = 0.0f - dot;
-        }
-        Quad r;
-        if (dot <= g_nlerpCosLimit)
-        {
-            float angle = _CIacos(dot);
-            float inv = 1.0f / sinf(angle);
-            float wa = sinf((1.0f - t) * angle) * inv;
-            float wb = sinf(t * angle) * inv;
-            r.m_x = av.m_x * wa + bv.m_x * wb;
-            r.m_y = av.m_y * wa + bv.m_y * wb;
-            r.m_z = av.m_z * wa + bv.m_z * wb;
-            r.m_w = av.m_w * wa + bv.m_w * wb;
-        }
-        else
-        {
-            // a + (b - a) * t, or a - (a + b) * t when the pair points the other way, normalised
-            float k = (dot > 0.0f) ? t : 0.0f - t;
-            r.m_x = av.m_x + (bv.m_x - av.m_x) * k;
-            r.m_y = av.m_y + (bv.m_y - av.m_y) * k;
-            r.m_z = av.m_z + (bv.m_z - av.m_z) * k;
-            r.m_w = av.m_w + (bv.m_w - av.m_w) * k;
-            float len2 = r.m_x * r.m_x + r.m_y * r.m_y + r.m_z * r.m_z + r.m_w * r.m_w;
-            float inv = 1.0f / sqrtf(len2);
-            r.m_x *= inv;
-            r.m_y *= inv;
-            r.m_z *= inv;
-            r.m_w *= inv;
-        }
-        *(Quad*)out = r;
-        out += 4;
-        a += 4;
-        b += 4;
+        q0 = _mm_mul_ps(q0, Splat(-1.0f));
+        dot = _mm_sub_ps(_mm_setzero_ps(), dot);
     }
-
-    u32 nf = counts.m_floats;
-    while (nf != 0)
+    if (Greater(dot, cosLimit))
     {
-        *out = (*b - *a) * t + *a;
-        ++out;
-        ++a;
-        ++b;
-        --nf;
+        __m128 d;
+        if (Greater(Dot4(q0, q1), Splat(0.0f)))
+            d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q1, q0), t), q0);
+        else
+            d = _mm_add_ps(_mm_mul_ps(_mm_add_ps(q1, q0), _mm_sub_ps(_mm_setzero_ps(), t)), q0);
+        result = Normalize4(d);
+        return;
+    }
+    const __m128 angle = ACos4(dot);
+    const __m128& p0 = _mm_mul_ps(q0, _mm_div_ps(Sin4(_mm_mul_ps(_mm_sub_ps(Splat(1.0f), t), angle)), Sin4(angle)));
+    const __m128& p1 = _mm_mul_ps(q1, _mm_div_ps(Sin4(_mm_mul_ps(t, angle)), Sin4(angle)));
+    result = _mm_add_ps(p0, p1);
+}
+
+// @ 0x011fed20
+void __cdecl BlendSlerpLerp(float* out, const float* a, const float* b, BlendCounts counts, float t)
+{
+    __m128* qo = (__m128*)out;
+    const __m128* qa = (const __m128*)a;
+    const __m128* qb = (const __m128*)b;
+    const u32 quats = counts.m_quats;
+    if (quats != 0)
+    {
+        const __m128 tv = Splat(t);
+        const __m128 cosLimit = Cos4(Splat(g_nlerpCosLimit));
+        for (u32 i = quats; i != 0; --i)
+        {
+            __m128 q;
+            Slerp4(q, *qa, *qb, tv, cosLimit);
+            *qo = q;
+            ++qo;
+            ++qa;
+            ++qb;
+        }
+    }
+    const float* from = (const float*)qa;
+    const float* to = (const float*)qb;
+    float* dst = (float*)qo;
+    u32 floats = counts.m_floats;
+    while (floats != 0)
+    {
+        *dst = (*to - *from) * t + *from;
+        ++dst;
+        ++from;
+        ++to;
+        --floats;
     }
 }
 
