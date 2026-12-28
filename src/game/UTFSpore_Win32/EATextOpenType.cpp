@@ -1265,14 +1265,13 @@ __declspec(noinline) bool EA::Text::OTF::ReadGdef()
 
     for (uint32_t i = 0; i < mGdef.mAttachList.mGlyphCount; ++i)
     {
-      mpStream->SetPosition((long)((uint32_t)mGdef.mOffsetAttachList + mGdefTableOffset
-                                 + attachGlyphs.mpBegin[i]),
+      mpStream->SetPosition(mGdefTableOffset + (attachGlyphs.mpBegin[i] + mGdef.mOffsetAttachList),
                             EA::IO::kPositionTypeBegin);
       EA::IO::ReadUint16(mpStream, &mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
                          1, EA::IO::kEndianBig);
 
       mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray =
-          EA::Allocator::create_array<uint16_t>(
+          EA::Text::create_array_s0089fd50<uint16_t>(
               &mStackAllocator, mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount);
       EA::IO::ReadUint16(mpStream, mGdef.mAttachList.mpAttachPointArray[i].mpPointIndexArray,
                          mGdef.mAttachList.mpAttachPointArray[i].mPointIndexCount,
@@ -1289,10 +1288,7 @@ __declspec(noinline) bool EA::Text::OTF::ReadGdef()
 
   if (mGdef.mOffsetLigCaretList != 0)
   {
-    mGdef.mLigCaretList.mCleared[0] = 0;
-    mGdef.mLigCaretList.mCleared[1] = 0;
-    mGdef.mLigCaretList.mCleared[2] = 0;
-    mGdef.mLigCaretList.mCleared[3] = 0;
+    memset(&mGdef.mLigCaretList, 0, sizeof(mGdef.mLigCaretList));
   }
 
   if (mGdef.mOffsetMarkAttachClassDef != 0)

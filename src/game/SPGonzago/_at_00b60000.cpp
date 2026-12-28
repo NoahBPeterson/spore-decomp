@@ -280,8 +280,11 @@ template <typename T> class hkArray { public:
     __forceinline ~hkArray() { releaseMemory(); }
     __forceinline void releaseMemory()
     {
-        if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0)
-            hkThreadMemory::getInstance().deallocateChunk(m_data, getCapacity() * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+        if ((m_capacityAndFlags & DONT_DEALLOCATE_FLAG) == 0) {
+            const int capacity = getCapacity();
+            hkThreadMemory& memory = hkThreadMemory::getInstance();
+            memory.deallocateChunk(m_data, capacity * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+        }
     }
     int getSize() const { return m_size; }
     T* begin() { return m_data; }
@@ -4651,12 +4654,17 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
     return false;
 }
 
-extern const ::rw::math::fpu::Matrix33Template<float, 0> g_16872f8;       // 0x016872f8  the identity rotation
 extern int gMaxLayerTriangles;                                            // 0x0156ae40
 
 template <> __declspec(noalias) ::rw::math::fpu::Matrix33Template<float, 0>& ::rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m);
-inline cSPMatrix3::cSPMatrix3(const ::rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); }
-inline cSPTransform::cSPTransform() : mFlags(0), mModificationCount(0), mRotation(g_16872f8) {}
+extern const cSPMatrix3 g_16872f8;                                        // 0x016872f8  identity
+
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mRotation.Assign(g_16872f8);
+}
 
 inline cSPVector3 Negated(cSPVector3 v) { return cSPVector3(-v.x, -v.y, -v.z); }
 
@@ -4687,86 +4695,72 @@ hkMoppBvTreeShape_s00b63eb0* __cdecl FUN_00b65250(Sec* model, int layer, float s
     return 0;
 }
 
+// An array that starts empty.
+template <typename T> struct hkEmptyArray : hkArray<T> {
+    hkEmptyArray()
+    {
+        this->m_data = 0;
+        this->m_size = 0;
+        this->m_capacityAndFlags = (int)hkArray<T>::DONT_DEALLOCATE_FLAG;
+    }
+};
+struct hkStridedVertices {
+    const Vec16* m_vertices;
+    int m_numVertices;
+    int m_striding;
+};
+struct hkGeometry {
+    hkEmptyArray<Vec16> m_vertices;
+    hkEmptyArray<Tri> m_triangles;
+    __forceinline hkGeometry() {}
+    ~hkGeometry();                                                        // 0x00453460
+};
+void __cdecl FUN_010edf70(const hkStridedVertices& vertices, hkGeometry& geometry, hkArray<Vec16>& planes, bool useThickness);   // 0x010edf70
+struct hkConvexVerticesShape_s010c19a0 {                                  // defined in Havok/_at_010c0000.cpp
+    void* mVtbl;                          // +0x00
+    unsigned short m_memSizeAndFlags;     // +0x04
+    unsigned short m_referenceCount;      // +0x06
+    char pad08[0x50 - 0x08];
+    hkConvexVerticesShape_s010c19a0(hkStridedVertices vertices, const hkArray<Vec16>& planes, float radius);   // 0x010c1fe0
+    void* operator new(size_t nbytes) throw(...)
+    {
+        hkConvexVerticesShape_s010c19a0* shape = (hkConvexVerticesShape_s010c19a0*)AllocateChunk((int)nbytes, 0x24);
+        shape->m_memSizeAndFlags = (unsigned short)nbytes;
+        return shape;
+    }
+    void operator delete(void*) {}
+};
+
+// Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
-struct M3_s00b653d0 { void FUN_0041cb40(void*); };                       // Matrix3::Assign (ecx=dest), 0x0041cb40
-struct HkConvexShapeOps_s00b653d0 { u32 FUN_010c1fe0(u32,u32,u32,float*,float); };  // hkConvexVerticesShape ctor, 0x010c1fe0
-struct Dtor_s00b653d0 { void FUN_00453460(); };                           // 0x00453460
-struct Matrix3f_s00b653d0 { float m[9]; };
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b653d0(Sec* object, int layer, float scale, const cSPVector3& offset)
+{
+    cSPTransform transform;
+    cSPVector3 translation(offset);
+    translation = cSPVector3(-translation.x, -translation.y, -translation.z);
+    transform.SetTranslation(translation);
+    transform.SetScale(scale);
+
+    hkEmptyArray<Vec16> vertices;
+    if (CollectLayerGeometry(object, layer, false, 0, (const cSPTransform_s00b6_4470&)transform, &vertices, 0)) {
+        hkStridedVertices strided;
+        strided.m_vertices = vertices.begin();
+        strided.m_numVertices = vertices.getSize();
+        strided.m_striding = sizeof(Vec16);
+        hkGeometry geometry;
+        hkEmptyArray<Vec16> planes;
+        FUN_010edf70(strided, geometry, planes, true);
+        return new hkConvexVerticesShape_s010c19a0(strided, planes, g_15ba104);
+    }
+    return 0;
+}
+
 struct Obj103_s00b653d0 {
     int* FUN_00496140(void*, int);                                        // 0x00496140
     void FUN_00aef570(void*);                                             // 0x00aef570
     void FUN_01088ae0();                                                  // 0x01088ae0
 };
 struct Obj103b_s00b653d0 { float* FUN_00aef400(); };                     // 0x00aef400
-void __cdecl FUN_010edf70(void*,void*,void*,u32);                         // 0x010edf70
-extern float g_15ba104;                                                   // 0x015ba104
-
-u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
-{
-    u32 local_74, local_70, local_6c, local_68, local_64, local_60;
-    u32 local_5c, local_58, local_54;
-    u32 local_50, local_4c, local_48, local_44, local_40, local_3c;
-    u16 local_38; short local_36;
-    u32 local_34, local_30, local_2c, local_28;
-    Matrix3f_s00b653d0 local_24;
-
-    local_36 = 0;
-    local_38 = 0;
-    ((M3_s00b653d0*)&local_24)->FUN_0041cb40((void*)&g_16872f8);
-    local_38 |= 4;
-    local_58 = *(u32*)&p4[1] ^ 0x80000000u;
-    local_5c = *(u32*)&p4[0] ^ 0x80000000u;
-    local_36 = local_36 + 2;
-    local_54 = *(u32*)&p4[2] ^ 0x80000000u;
-    local_28 = p3;
-    local_74 = 0;
-    local_70 = 0;
-    local_6c = 0x80000000u;
-    local_34 = local_5c;
-    local_30 = local_58;
-    local_2c = local_54;
-
-    char c = ((char(__cdecl*)(u32,u32,u32,u32,void*,void*,u32))CollectLayerGeometry)(p1, p2, 0, 0, &local_38, &local_74, 0);
-    u32 u = local_6c;
-    if (c != 0) {
-        local_68 = local_74;
-        local_64 = local_70;
-        local_60 = 0x10;
-        local_50 = 0; local_4c = 0; local_48 = 0x80000000u;
-        local_44 = 0; local_40 = 0; local_3c = 0x80000000u;
-        local_5c = 0; local_58 = 0; local_54 = 0x80000000u;
-        FUN_010edf70(&local_68, &local_50, &local_5c, 1);
-
-        void* mem = ((hkMemoryAllocator*)hkMemory::s_instance)->alloc(0x50, 0x24);
-        *(u16*)((char*)mem + 4) = 0x50;
-
-        float ftmp = g_15ba104;
-        float vec[3];
-        vec[0] = *(float*)&local_64;
-        vec[1] = *(float*)((char*)&local_64 + 4);
-        vec[2] = *(float*)((char*)&local_64 + 8);
-        u32 shape = ((HkConvexShapeOps_s00b653d0*)mem)->FUN_010c1fe0(local_70, local_6c, local_68, vec, ftmp);
-        u32 eax = shape;
-        u = local_5c;
-
-        if ((local_5c & 0x80000000u) == 0) {
-            void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
-            ((hkThreadMemory*)tls)->deallocateChunk((void*)local_64, (int)(u << 4), 0x14);
-        }
-        ((Dtor_s00b653d0*)&local_34)->FUN_00453460();
-        u = local_74;
-        if ((local_74 & 0x80000000u) == 0) {
-            void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
-            ((hkThreadMemory*)tls)->deallocateChunk((void*)local_74, (int)(u << 4), 0x14);
-        }
-        return eax;
-    }
-    if ((local_6c & 0x80000000u) == 0) {
-        void* tls = TlsGetValue_s00b6_4470(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)tls)->deallocateChunk((void*)local_74, (int)(u << 4), 0x14);
-    }
-    return 0;
-}
 
 // @ 0x00b655f0
 void C103::m655f0(C103* src)

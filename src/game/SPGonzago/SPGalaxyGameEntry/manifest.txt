@@ -403,6 +403,7 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?CheckFileName@GalaxyUI@SP@@QAE_NAAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00def050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de2180@SG@@QAEXMMH@Z  00de2180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_dffda0@cEditorModeUI_s00df_f790@@QAEXXZ  00dffda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6980@WinB@@QAEXXZ  00df6980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df6140@cDownloadDialog@@QAE_NPAUObj@@MM@Z  00df6140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AddCopy@cEditableTerrains@@QAEXABVKey@ResourceMan@EA@@@Z  00de9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1e50@SG@@QAEXMMH@Z  00de1e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

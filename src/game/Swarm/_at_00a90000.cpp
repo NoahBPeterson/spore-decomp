@@ -5096,65 +5096,91 @@ bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
     return true;
 }
 
+struct cPathSettings_00a9ca50 { float mScale; };
+
+static __forceinline float Dotd_00a9ca50(const cSPVector3& a, const cSPVector3& b)
+{
+    double sum = (double)b.z * a.z;
+    sum += (double)b.y * a.y;
+    sum += (double)a.x * b.x;
+    return (float)sum;
+}
+
 // @ 0x00a9ca50
+// Takes one command for the emitter; a command it does not know goes to the children.
 bool SwarmEmitter::SetParameter(int command, float* data, int count)
 {
     switch (command) {
-    case 0:
-        m_param13c = data[0];
+    case 0: {
+        const float value = data[0];
+        m_param13c = value;
         return true;
-    case 1:
-        m_param148 = data[0];
+    }
+    case 1: {
+        const float value = data[0];
+        m_param148 = value;
         return true;
-    case 2:
-        m_param144 = data[0];
+    }
+    case 2: {
+        const float value = data[0];
+        m_param144 = value;
         return true;
-    case 3:
-        m_param140 = data[0];
+    }
+    case 3: {
+        const float value = data[0];
+        m_param140 = value;
         return true;
-    case 4:
-        m_param14c = data[0];
+    }
+    case 4: {
+        const float value = data[0];
+        m_param14c = value;
         return true;
+    }
     case 5:
-        m_param150.x = data[0];
-        m_param150.y = data[1];
-        m_param150.z = data[2];
+        m_param150 = cSPVector3(data[0], data[1], data[2]);
         return true;
-    case 7:
-        UpdateBasis(data);
-        return true;
-    case 9:
-        m_surfacePoint.x = data[0];
-        m_surfacePoint.y = data[1];
-        m_surfacePoint.z = data[2];
-        m_xfB.InvTransform(&m_surfacePoint);
-        return true;
-    case 0xa:
-        m_surfaceSign = data[0];
-        return true;
-    case 0xb: {
-        float numer = (m_planePoint.x - data[0]) * data[3];
-        numer = numer + (m_planePoint.y - data[1]) * data[4];
-        numer = numer + (m_planePoint.z - data[2]) * data[5];
-        float len2 = FUN_0053c480(data + 3, data + 3);
-        float t = numer / len2;
-        m_surfacePoint.x = data[0] + data[3] * t;
-        m_surfacePoint.y = data[1] + data[4] * t;
-        m_surfacePoint.z = data[2] + data[5] * t;
-        m_surfaceSign = (t >= 0.0f) ? 1.0f : 0.0f;
-        m_xfB.InvTransform(&m_surfacePoint);
-        return true;
-    }
-    case 0xd: {
-        uint32_t buf[14];
-        void* out = CopyElem38(buf, &m_xfA, &m_xfB);
-        EA::Swarm::CreatePathPoints(count / 3, data, m_desc->m_44, out, &m_params);
-        return true;
-    }
     case 0x10:
         m_minHeight = data[0];
         m_maxHeight = data[1];
         return true;
+    case 7:
+        UpdateBasis(data);
+        return true;
+    case 9: {
+        const cSPVector3& point = *(const cSPVector3*)data;
+        m_surfacePoint = point;
+        m_xfB.InvTransform(&m_surfacePoint);
+        return true;
+    }
+    case 0xa: {
+        const float sign = data[0];
+        m_surfaceSign = sign;
+        return true;
+    }
+    case 0xb: {
+        cSPVector3 step;
+        step.x = step.y = step.z = 0.0f;
+        float x, y, z;
+        cSPVector3 offset;
+        offset.x = m_planePoint.x - (x = data[0]);
+        offset.y = m_planePoint.y - (y = data[1]);
+        offset.z = m_planePoint.z - (z = data[2]);
+        const cSPVector3& direction = *(const cSPVector3*)(data + 3);
+        const float t = Dotd_00a9ca50(offset, *(const cSPVector3*)(data + 3)) / FUN_0053c480(&direction.x, &direction.x);
+        step.x = direction.x * t;
+        step.y = direction.y * t;
+        step.z = direction.z * t;
+        m_surfacePoint = cSPVector3(x + step.x, y + step.y, z + step.z);
+        m_surfaceSign = (float)(t >= 0.0f);
+        m_xfB.InvTransform(&m_surfacePoint);
+        return true;
+    }
+    case 0xd: {
+        uint32_t transform[14];
+        const cPathSettings_00a9ca50* settings = (const cPathSettings_00a9ca50*)&m_desc->m_44;
+        EA::Swarm::CreatePathPoints(count / 3, data, settings->mScale, CopyElem38(transform, &m_xfA, &m_xfB), &m_params);
+        return true;
+    }
     case 0x101:
         m_basis0 = data[0];
         m_basis2 = data[1];
@@ -5163,19 +5189,13 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
         m_basis3 = data[4];
         m_basis5 = data[5];
         return true;
-    default:
-        break;
     }
 
-    SwarmChild* head = (SwarmChild*)&m_children;
     bool result = false;
-    for (SwarmChild* n = head->m_next; n != head; n = n->m_next) {
-        SwarmProcessor* proc = (SwarmProcessor*)n->m_processor;
-        if (proc != 0) {
-            bool r = proc->Command(command, data, count);
-            if (r || result)
-                result = true;
-        }
+    for (SwarmChild* child = m_children; child != (SwarmChild*)&m_children; child = child->m_next) {
+        SwarmProcessor* const processor = (SwarmProcessor*)child->m_processor;
+        if (processor)
+            result = processor->Command(command, data, count) || result;
     }
     return result;
 }
