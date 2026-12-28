@@ -101,3 +101,4 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b12dd0@cTerrainCameraController_b12890@@QAEXPAMH_N@Z  00b12dd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?InitTransition@PaintSystemHost@@QAEXXZ  00b1dc60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?DoCopySubtree@IntStringMap@@QAEPAUIntStringNode@@PBU2@PAU2@@Z  00b1aa50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b17810_s00b172b0@@YADPAUToolShape@@PAUHitResult_b172b0@@@Z  00b17810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

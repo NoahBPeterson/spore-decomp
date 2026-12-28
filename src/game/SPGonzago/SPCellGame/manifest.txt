@@ -526,3 +526,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sHatchFromEgg_Start@@YAXPAUcCell@@@Z  00e6eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7ba30@@YA_NPAUcCellInteraction@SP@@M@Z  00e7ba30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?EndOpeningMovie@@YAXPAUOpeningMovie@@DD@Z  00e7cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sCreateCellAttachment@@YAHPAXDPAMHHH@Z  00e76d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e70f20@@YAXPAUcCell@@PAMMIHM@Z  00e70f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

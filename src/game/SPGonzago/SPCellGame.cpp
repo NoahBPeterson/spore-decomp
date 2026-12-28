@@ -15198,83 +15198,104 @@ extern "C" __declspec(noinline) int sCreateLeakAttachment(void* obj, float* pos,
     return created;
 }
 
+struct AttachVector_e76d70 {
+    float x, y, z;
+    AttachVector_e76d70() {}
+    AttachVector_e76d70(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    AttachVector_e76d70 operator+(const AttachVector_e76d70& v) const { return AttachVector_e76d70(x + v.x, y + v.y, z + v.z); }
+    AttachVector_e76d70 operator*(float f) const { return AttachVector_e76d70(x * f, y * f, z * f); }
+    float Dot(const AttachVector_e76d70& v) const { return x * v.x + z * v.z + y * v.y; }
+    AttachVector_e76d70 Cross(const AttachVector_e76d70& v) const { return AttachVector_e76d70(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x); }
+};
+static __forceinline float AttachLengthSquared(const cSPVector3& v)
+{
+    float fSum = v.x * v.x;
+    fSum += v.z * v.z;
+    fSum += v.y * v.y;
+    return fSum;
+}
+static __forceinline cSPVector3 AttachNormalized(cSPVector3 v)
+{
+    const float fScale = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y);
+    v.x *= fScale;
+    v.y *= fScale;
+    v.z *= fScale;
+    return v;
+}
+static __forceinline cSPVector3 AttachDifference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* pMatrix, const rw::math::fpu::QuaternionTemplate<float, 0>& rotation); }   // 0x0059c190
+struct AttachRotation_e76d70 {
+    float x, y, z, w;
+    AttachRotation_e76d70() {}
+    __forceinline void operator=(const AttachRotation_e76d70& r) { x = r.x; y = r.y; z = r.z; w = r.w; }
+    AttachRotation_e76d70(float fX, float fY, float fZ, float fW) : x(fX), y(fY), z(fZ), w(fW) {}
+    AttachRotation_e76d70(const AttachVector_e76d70& v, float fW) : x(v.x), y(v.y), z(v.z), w(fW) {}
+    __forceinline AttachRotation_e76d70 operator*(const AttachRotation_e76d70& r) const
+    {
+        const AttachVector_e76d70 a(x, y, z);
+        const AttachVector_e76d70 b(r.x, r.y, r.z);
+        return AttachRotation_e76d70(b * w + a * r.w + a.Cross(b), w * r.w - a.Dot(b));
+    }
+};
+struct AttachMatrix_e76d70 { float m[9]; };
+typedef AttachMatrix_e76d70 (__cdecl* MakeMatrix_e76d70)(const AttachRotation_e76d70& rotation);   // as retail calls it
+static __forceinline AttachRotation_e76d70 AttachTurn_e76d70(const AttachVector_e76d70& axis, float fAngle)
+{
+    const float fHalf = fAngle * 0.5f;
+    const float fSin = sinf(fHalf);
+    const float fCos = cosf(fHalf);
+    return AttachRotation_e76d70(axis.x * fSin, axis.y * fSin, axis.z * fSin, fCos);
+}
+typedef int (__cdecl* CreateCell_e76d70)(int nGroup, const Vector3* pPosition, float fElevation, int nDefinition, int nLevel, float fSizeScale,
+                                         float fSize, int bFlag, const Quat* pOrientation, int nFilter);   // retail passes a whole word for the flag
+struct AttachTransform_e76d70 : cSPTransform_s00e7_6880 {
+    __forceinline AttachTransform_e76d70() { mFlags = 0; mModCount = 0; Matrix33_ctor(mRotation, &gMatrix_016b3dac); }
+    __forceinline AttachTransform_e76d70(const cSPTransform_s00e7_6880& t)
+    {
+        mFlags = t.mFlags;
+        mModCount = t.mModCount;
+        mTranslation[0] = t.mTranslation[0];
+        mTranslation[1] = t.mTranslation[1];
+        mTranslation[2] = t.mTranslation[2];
+        mScale = t.mScale;
+        Matrix33_ctor(mRotation, t.mRotation);
+    }
+};
+
 // @ 0x00e76d70
+// Makes a cell and hangs it on another one, looking away from the point it was made at.
 __declspec(noinline) int sCreateCellAttachment(void* obj, char flag, float* pos, int a4, int a5, int a6)
 {
-    float facing[3];
-    facing[0] = gOrientUp[0];
-    facing[1] = gOrientUp[1];
-    facing[2] = gOrientUp[2];
-
-    float dx = F(obj, 0x4c) - pos[0];
-    float dy = F(obj, 0x50) - pos[1];
-    float dz = F(obj, 0x54) - pos[2];
-    if (gMinPos < dx * dx + dy * dy + dz * dz) {
-        float inv = (float)(1.0 / sqrt((double)(dx * dx + dy * dy + dz * dz)));
-        facing[0] = inv * dx;
-        facing[1] = dy * inv;
-        facing[2] = dz * inv;
+    cSPVector3 facing(*(const cSPVector3*)gOrientUp);
+    const cSPTransform_s00e7_6880& place = *(const cSPTransform_s00e7_6880*)((const char*)obj + 0x48);
+    const cSPVector3 from(*(const cSPVector3*)place.mTranslation);
+    const cSPVector3& to = *(const cSPVector3*)pos;
+    if (AttachLengthSquared(AttachDifference(from, to)) > gMinPos) {
+        const cSPVector3 away(AttachDifference(from, to));
+        const cSPVector3 direction(away);
+        facing = AttachNormalized(direction);
     }
 
-    float q[4];
-    QuaternionFromFacingAndUp_0069b600(q, facing, gUp_015a7c40);
+    AttachRotation_e76d70 rotation;
+    QuaternionFromFacingAndUp_0069b600(&rotation.x, &facing.x, gUp_015a7c40);
+    if (flag)
+        rotation = rotation * AttachTurn_e76d70(*(const AttachVector_e76d70*)gUp_015a7c40, kQuarterPi * 2.0f);
 
-    if (flag != 0) {
-        double ang = (double)(gUp_015a7c40[0] * 0.0f) + (double)GF(0x015a7c1c);
-        float sn = (float)sin(ang);
-        float cs = (float)cos(ang);
-        float v0 = sn * gUp_015a7c40[0];
-        float v1 = sn * gUp_015a7c40[1];
-        float v2 = sn * gUp_015a7c40[2];
-        float q0 = q[0], q1 = q[1], q2 = q[2], q3 = q[3];
-        float r0 = q1 * v2 - q2 * v1;
-        float r1 = q2 * v0 - v2 * q0;
-        float r2 = v1 * q0 - q1 * v0;
-        float c1 = q2 * v2;
-        float r3 = q3 * v0 + cs * q0;
-        float r4 = q3 * v1 + q1 * cs;
-        float r5 = q3 * v2 + q2 * cs;
-        q2 = r5 + r2;
-        q1 = q3 * cs - ((q0 * v0 + c1) + q1 * v1);
-        q0 = r3 + r0;
-        q3 = r4 + r1;
+    const int nCell = ((CreateCell_e76d70)&CreateCell)(I(obj, 0x35c), (const Vector3*)pos, F(obj, 0x80), a5, a4, 1.0f, 0.0f, 1, (const Quat*)&rotation, a6);
+    const char* const __restrict pCell = (const char*)gspCellGame->mCellPool.Get(nCell);
+
+    AttachTransform_e76d70 local;
+    ((cSPTransform&)local).SetTranslation(*(const cSPVector3*)pos);
+    ((cSPTransform&)local).SetRotation((const cSPMatrix3&)((MakeMatrix_e76d70)&SP::Matrix3FromQuaternion)(rotation));
+    ((cSPTransform&)local).SetScale(F(pCell, 0x58));
+
+    {
+        AttachTransform_e76d70 parent(place);
+        parent.Invert();
+        parent.Accumulate(local);
+        SP::sAttach(I(obj, 0), -1, nCell, *(const cSPTransform*)&parent, true);
     }
-
-    int created = FUN_00e74a20(I(obj, 0x35c), pos, I(obj, 0x80), a5, a4, 1.0f, 0.0f, 1.0f,
-                               q, a6);
-    int inst = (int)gspCellGame->mCellPool.Get(created);
-
-    cSPTransform_s00e7_6880 xf;
-    xf.mFlags = 0;
-    xf.mModCount = 0;
-    Matrix33_ctor(xf.mRotation, &gMatrix_016b3dac);
-    xf.mTranslation[0] = pos[0];
-    xf.mTranslation[1] = pos[1];
-    xf.mTranslation[2] = pos[2];
-    xf.mFlags |= 4;
-    xf.mModCount += 1;
-
-    float mat[9];
-    Matrix3FromQuaternion(mat, q);
-    xf.mScale = F(inst, 0x58);
-    for (int i = 0; i < 9; i++)
-        xf.mRotation[i] = mat[i];
-
-    cSPTransform_s00e7_6880 parent;
-    parent.mFlags = *(uint16*)((char*)obj + 0x48);
-    parent.mModCount = *(uint16*)((char*)obj + 0x4a);
-    xf.mFlags |= 2;
-    parent.mTranslation[0] = F(obj, 0x4c);
-    parent.mTranslation[1] = F(obj, 0x50);
-    parent.mTranslation[2] = F(obj, 0x54);
-    parent.mScale = F(obj, 0x58);
-    Matrix33_ctor(parent.mRotation, (char*)obj + 0x5c);
-
-    parent.Invert();
-    parent.Accumulate(xf);
-
-    SP::sAttach(I(obj, 0), -1, created, *(const cSPTransform*)&parent, true);
-    return created;
+    return nCell;
 }
 
 // @ 0x00e771d0
@@ -22184,6 +22205,110 @@ extern "C" void __cdecl FUN_00e70bc0(int a4, int a8)
         *(int*)((char*)(t1043) + 396) = (int)((int)22);
     }
     return;
+}
+
+// What a cell is after, as the function below reads it.
+struct CellGoals_00e70f20 {
+    char  mPad000[0x18c];
+    int   mBehavior;          // +0x18c
+    char  mPad190[0x208 - 0x190];
+    int   mCurrentCell;       // +0x208
+    int   mFleeCell;          // +0x20c
+    int   mAttackCell;        // +0x210
+    int   mFollowCell;        // +0x214
+    float mSearchTimer;       // +0x218
+    float mFleeTimer;         // +0x21c
+    char  mPad220[0x230 - 0x220];
+    float mAlertTimer;        // +0x230
+};
+struct CellSpeeds_00e70f20 { float mUnknown, mAttack, mFollow, mFlee, mPad; };
+static __forceinline double SearchDelay_00e70f20()
+{
+    const double fDelay = SP::sMathRandom.RandomDoubleUniform() * 0.0625;
+    return fDelay >= 0.0625 ? 0.0625 : fDelay < 0.0 ? 0.0 : fDelay;
+}
+
+// Picks the cell that a cell runs from, attacks or follows, and moves it accordingly.
+// @ 0x00e70f20
+void FUN_00e70f20(cCell* pCell, float* pSenses, float fTurn, uint32_t nHash, int bLast, float fSeconds)
+{
+    CellGoals_00e70f20* const pGoals = (CellGoals_00e70f20*)pCell;
+    pGoals->mSearchTimer -= fSeconds;
+    if (pGoals->mSearchTimer < 0.0f) {
+        FUN_00e68990(pCell, pSenses, &pGoals->mFleeCell, &pGoals->mFollowCell, 0);
+        pGoals->mSearchTimer = (float)SearchDelay_00e70f20() + 0.25f;
+    } else if ((pGoals->mFleeCell && !CellsPool().GetSafe(pGoals->mFleeCell)) || (pGoals->mFollowCell && !CellsPool().GetSafe(pGoals->mFollowCell))
+               || (pGoals->mAttackCell && !CellsPool().GetSafe(pGoals->mAttackCell))) {
+        int nFound;
+        pGoals->mFleeCell = 0;
+        pGoals->mFollowCell = 0;
+        pGoals->mAttackCell = 0;
+        FUN_00e68990(pCell, pSenses, &pGoals->mFleeCell, &nFound, 0);
+        if (CellObject_00e52960* const pFound = (CellObject_00e52960*)CellsPool().GetSafe(nFound)) {
+            if (WantsCellStage(pFound))
+                pGoals->mAttackCell = nFound;
+            else
+                pGoals->mFollowCell = nFound;
+        }
+    }
+
+    CellSpeeds_00e70f20 speeds;
+    FUN_00e67cb0((int)pCell, &speeds.mUnknown);
+
+    if (pGoals->mFleeCell) {
+        if (pGoals->mFleeCell != pGoals->mCurrentCell) {
+            pGoals->mCurrentCell = pGoals->mFleeCell;
+            FUN_00e70950(pCell, pGoals->mFleeCell);
+            pGoals->mAlertTimer = 5.0f;
+            return;
+        }
+        if (pGoals->mBehavior == 0)
+            pGoals->mBehavior = 0x13;
+        if (CellsPool().GetSafe(pGoals->mFleeCell)) {
+            FUN_00e6f940((Cell_s00e6f850*)pCell, pGoals->mFleeCell, speeds.mFlee, fTurn, nHash, bLast, fSeconds);
+            pGoals->mFleeTimer -= fSeconds;
+            if (pGoals->mFleeTimer < 0.0f)
+                pGoals->mFleeCell = 0;
+            return;
+        }
+        pGoals->mFleeCell = 0;
+        pGoals->mFleeTimer = 0.0f;
+    }
+
+    if (pGoals->mAttackCell) {
+        void* const pCurrent = gspCellGame->mCellPool.GetSafe(pGoals->mCurrentCell);
+        int nMode = 0;
+        if (pCurrent && FUN_00e57ce0((int)pCell, pCurrent)) {
+            if (pGoals->mAttackCell != pGoals->mCurrentCell) {
+                pGoals->mCurrentCell = pGoals->mAttackCell;
+                FUN_00e70bc0((int)pCell, pGoals->mAttackCell);
+                return;
+            }
+            if (pGoals->mBehavior == 0)
+                pGoals->mBehavior = 0x14;
+            nMode = 1;
+        }
+        if (gspCellGame->mCellPool.GetSafe(pGoals->mAttackCell)) {
+            FUN_00e6f800((int)pCell, pGoals->mAttackCell, fSeconds, speeds.mAttack, fTurn, nHash, nMode, (unsigned char&)bLast);
+            return;
+        }
+        pGoals->mAttackCell = 0;
+    }
+
+    if (pGoals->mFollowCell) {
+        if (pGoals->mFollowCell != pGoals->mCurrentCell) {
+            pGoals->mCurrentCell = pGoals->mFollowCell;
+            FUN_00e6f800((int)pCell, pGoals->mFollowCell, fSeconds, speeds.mFollow, fTurn, nHash, 0, (unsigned char&)bLast);
+            return;
+        }
+        if (CellsPool().GetSafe(pGoals->mFollowCell)) {
+            FUN_00e6f800((int)pCell, pGoals->mFollowCell, fSeconds, speeds.mFollow, fTurn, nHash, 0, (unsigned char&)bLast);
+            return;
+        }
+        pGoals->mFollowCell = 0;
+    }
+
+    FUN_00e6ff60((Cell_s00e6f850*)pCell, speeds.mFollow, fTurn, nHash, ((const unsigned char*)pSenses)[13], fSeconds);
 }
 
 // 0x00e76480: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.

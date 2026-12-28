@@ -3,6 +3,7 @@
 // Object file: SPGonzago/_at_00b40000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "SPGonzago/PhantomSyncCallees.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/vector_map_search.h"
@@ -2362,20 +2363,6 @@ struct HkObj_s00b4_e1d0 {
 };
 typedef float* (__thiscall *FnGetVec)(void* self, int a);
 typedef char*  (__thiscall *FnGetByName)(void* self, char* name);
-struct hkBool_s00b4_e1d0 {
-    u8 b;
-    hkBool_s00b4_e1d0();
-    hkBool_s00b4_e1d0(const hkBool_s00b4_e1d0&);
-    hkBool_s00b4_e1d0& operator=(const hkBool_s00b4_e1d0&);
-};
-struct hkMatrix3_s00b4_e1d0 {
-    hkBool_s00b4_e1d0 isApproximatelyEqual(const hkMatrix3_s00b4_e1d0& other, float eps) const;   // 0x010815a0
-};
-struct hkShapePhantom {
-    void setTransform(const void* xf);                // 0x0108db50
-    void setPosition(const float* v, float w);        // 0x0108dbb0
-};
-struct hkTransform_s00b4_e1d0 { float rot[12]; float tr[4]; };   // column-major hkRotation + hkVector4
 struct C101 { void* M_d8c0(); };                                       // 0x00b3d8c0
 struct cCollisionInfo {
     u32   collisionType;      // +0x00
@@ -3395,6 +3382,11 @@ __declspec(noinline) KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const
     return begin;
 }
 
+// A creature's name sits in its second base class: the cast is what keeps retail's pointer to the creature alive.
+struct NamedBody_b41ee0 { char mPad000[0x130]; };
+struct NameHolder_b41ee0 { uint32_t mName; };                     // +0x130
+struct NamedCreature_b41ee0 : NamedBody_b41ee0, NameHolder_b41ee0 {};
+
 // @ 0x00b41ee0
 uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 {
@@ -3448,7 +3440,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
         cCreatureBase* p = (self->GetMessageId() == 0x3a2511e) ? self : 0;
         if (p->mPtr134) {
             pContext = (cMessageContext*)((cPropertyRegistry*)SP::GonzagoPhysics())->GetMessageSource(0x18c88e4);
-            key = HashName(&p->mName130);
+            key = HashName(static_cast<NameHolder_b41ee0*>((NamedCreature_b41ee0*)p));
         } else {
             key = p->GetValue114();
             if (key == 0) {
@@ -8046,52 +8038,73 @@ void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
     out[1] = y;
 }
 
-// @ 0x00b4e1d0
-void __cdecl FUN_00b4e1d0(char* a1, char* a2)
-{
-    i32 key;
-    i32* found = ((HkObj_s00b4_e1d0*)a2)->find961(&key, 6);
-    u8 flag = (found[0] != 0);
-
-    float* pp = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x2c)))(a1, 0);
-    float pos[4];
-    pos[0] = pp[0];
-    pos[1] = pp[1];
-    pos[2] = pp[2];
-    pos[3] = 0.0f;
-    FUN_00b4dee0(a1, flag, pos);
-
-    float* q = ((FnGetVec)(*(void**)(*(u32*)a1 + 0x30)))(a1, 0);
-    float x = q[0], y = q[1], z = q[2], w = q[3];
-
-    hkTransform_s00b4_e1d0 xf;
-    xf.rot[0]  = 1.0f - (z * z + y * y) * g_f1470f1c;
-    xf.rot[1]  = (w * z + y * x) * g_f1470f1c;
-    xf.rot[2]  = (z * x - w * y) * g_f1470f1c;
-    xf.rot[3]  = 0.0f;
-    xf.rot[4]  = (y * x - w * z) * g_f1470f1c;
-    xf.rot[5]  = 1.0f - (z * z + x * x) * g_f1470f1c;
-    xf.rot[6]  = (w * x + z * y) * g_f1470f1c;
-    xf.rot[7]  = 0.0f;
-    xf.rot[8]  = (w * y + z * x) * g_f1470f1c;
-    xf.rot[9]  = (z * y - w * x) * g_f1470f1c;
-    xf.rot[10] = 1.0f - (y * y + x * x) * g_f1470f1c;
-    xf.rot[11] = 0.0f;
-    xf.tr[0] = pos[0];
-    xf.tr[1] = pos[1];
-    xf.tr[2] = pos[2];
-    xf.tr[3] = pos[3];
-
-    char* tr = *(char**)(a2 + 0x24);
-    if (((hkMatrix3_s00b4_e1d0*)tr)->isApproximatelyEqual(*(hkMatrix3_s00b4_e1d0*)xf.rot, 0.001f).b == 0) {
-        ((hkShapePhantom*)a2)->setTransform(&xf);
-        return;
+struct SpatialObject_b4e1d0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const float* GetPosition();      // +0x2c
+    virtual const float* GetOrientation();   // +0x30
+};
+// the three columns of the rotation a quaternion (x, y, z, w) stands for
+struct Rotation_b4e1d0 {
+    float m[9];
+    __forceinline explicit Rotation_b4e1d0(const float* pQuaternion)
+    {
+        const float x = pQuaternion[0];
+        const float y = pQuaternion[1];
+        const float z = pQuaternion[2];
+        const float& w = pQuaternion[3];
+        const float xx = x * x;
+        const float yy = y * y;
+        const float zz = z * z;
+        const float xy = y * x;
+        const float xz = z * x;
+        const float yz = z * y;
+        const float wx = w * x;
+        const float wy = w * y;
+        const float wz = w * z;
+        m[0] = 1.0f - (zz + yy) * 2.0f;
+        m[1] = (wz + xy) * 2.0f;
+        m[2] = (xz - wy) * 2.0f;
+        m[3] = (xy - wz) * 2.0f;
+        m[4] = 1.0f - (zz + xx) * 2.0f;
+        m[5] = (wx + yz) * 2.0f;
+        m[6] = (wy + xz) * 2.0f;
+        m[7] = (yz - wx) * 2.0f;
+        m[8] = 1.0f - (yy + xx) * 2.0f;
     }
-    float* cur = (float*)(tr + 0x30);
-    if (fabsf(pos[0] - cur[0]) > 0.001f ||
-        fabsf(pos[1] - cur[1]) > 0.001f ||
-        fabsf(pos[2] - cur[2]) > 0.001f) {
-        ((hkShapePhantom*)a2)->setPosition(pos, 0.0f);
+};
+
+static __forceinline bool HasProperty_b4e1d0(const void* pObject, int nKey)
+{
+    int value[2];   // room for an hkPropertyValue
+    return ((HkObj_s00b4_e1d0*)pObject)->find961(value, nKey)[0] != 0;
+}
+
+// @ 0x00b4e1d0
+// Moves an object's phantom to where the object is, unless it is there already.
+void __cdecl FUN_00b4e1d0(char* pObject, char* pPhantomObject)
+{
+    hkShapePhantom_d0b0* const pPhantom = (hkShapePhantom_d0b0*)pPhantomObject;
+    const bool bOnGround = HasProperty_b4e1d0(pPhantom, 6);
+
+    const float* const pPosition = ((SpatialObject_b4e1d0*)pObject)->GetPosition();
+    hkVector4_d0b0 position(pPosition[0], pPosition[1], pPosition[2]);
+    FUN_00b4dee0(pObject, bOnGround, &position.x);
+
+    const Rotation_b4e1d0 r(((SpatialObject_b4e1d0*)pObject)->GetOrientation());
+    hkInertiaMatrix rotation;
+    rotation.m_col0.set(r.m[0], r.m[1], r.m[2]);
+    rotation.m_col1.set(r.m[3], r.m[4], r.m[5]);
+    rotation.m_col2.set(r.m[6], r.m[7], r.m[8]);
+    if (!pPhantom->getTransform().m_rotation.isApproximatelyEqual(rotation, 0.001f).m_bool) {
+        pPhantom->setTransform(hkTransform_d0b0(rotation, position));
+    } else {
+        const hkVector4_d0b0 current(pPhantom->getTransform().m_translation);
+        hkVector4_d0b0 distance;
+        distance.setSub4(position, current);
+        distance.setAbs4(distance);
+        if (distance.compareGreaterThan4(0.001f) & 0xe)
+            pPhantom->setPosition(position, 0.0f);
     }
 }
 
