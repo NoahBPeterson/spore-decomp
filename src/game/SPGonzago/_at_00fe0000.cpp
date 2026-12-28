@@ -149,7 +149,7 @@ extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...);    // 0
 struct tStarManager_s00ba_6430 {
     tU32Tree* GetBadgeTree();                 // 0x00ba6430
 };
-extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0
 extern "C" void __fastcall FUN_00ae8ea0(char* self, int edx_unused);                  // 0x00ae8ea0
 class tBadgeVec {
 public:
@@ -1659,13 +1659,13 @@ void FUN_00fefec0(void** vec)
 #include "EA/Random/RandomLinearCongruential.h"
 struct Owner;
 struct Src;
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };       // 0x00b93c60
 struct VO { void FUN_00acd2d0(void* object); };                                                    // 0x00acd2d0
 struct IVM02_s00c0_3170 { void FUN_00c03170(int tool); };                                          // 0x00c03170
 class cVObj;
 class cSPCreatureBase_s00c1_c9f0 { public: cVObj* FUN_00c1d430(unsigned int behavior); };          // 0x00c1d430
 struct VecAutoRef { __declspec(noalias) VecAutoRef* assign(const VecAutoRef& other); };                                // 0x01011cc0
 struct TribeRef_00feff80;
-struct TribeInsert_00feff80 { __declspec(noalias) void FUN_00aea5d0(TribeRef_00feff80* position, const TribeRef_00feff80& value); };   // 0x00aea5d0                 // 0x00aea5d0
 extern "C" SP::cCitizen* __cdecl FUN_00c099e0(const SP::Vec3* position, uint32_t profile, int age, SP::cRefTarget* herd, bool isAvatar, bool useVignette);   // 0x00c099e0
 extern "C" void __cdecl Fn_00d3d420() throw(...);                                                  // 0x00d3d420
 void FUN_00accc30(Owner*, Src*);                                                                   // 0x00accc30
@@ -1682,7 +1682,7 @@ struct TribeIterator_00feff80 {
     SP::cRefTarget** mIterator;
     explicit TribeIterator_00feff80(SP::cRefTarget** p) : mIterator(p) {}
 };
-__declspec(noalias) TribeIterator_00feff80 __cdecl FUN_00829110(TribeIterator_00feff80 first, TribeIterator_00feff80 last, TribeIterator_00feff80 dest, TribeCopyTag_00feff80 tag);   // 0x00829110
+extern "C" TribeIterator_00feff80 __cdecl UninitCopyRefs_00829110(TribeIterator_00feff80 first, TribeIterator_00feff80 last, TribeIterator_00feff80 dest, TribeCopyTag_00feff80 tag);   // 0x00829110
 struct TribeRef_00feff80 {                                                                         // EA::AutoRefCount
     SP::cRefTarget* mpObject;
     TribeRef_00feff80(SP::cRefTarget* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
@@ -1705,14 +1705,14 @@ struct TribeVectorBase_00feff80 {
     TribeRef_00feff80* mpEnd;                                                                      // +0x04
     TribeRef_00feff80* mpCapacity;                                                                 // +0x08
     TribeAllocator_00feff80 mAllocator;                                                            // +0x0c
-    __declspec(noalias) TribeVectorBase_00feff80(u32 count, const TribeAllocator_00feff80& allocator);   // 0x00b93c60
+    TribeVectorBase_00feff80(u32 count, const TribeAllocator_00feff80& allocator) { ((V_00b93c60*)this)->init(count, (int)&allocator); }
 };
 struct TribeVector_00feff80 : TribeVectorBase_00feff80 {
     TribeVector_00feff80(const TribeVector_00feff80& other)
         : TribeVectorBase_00feff80((u32)(other.mpEnd - other.mpBegin), other.mAllocator)
     {
         TribeCopyTag_00feff80 tag;
-        const TribeIterator_00feff80 copied(FUN_00829110(TribeIterator_00feff80((SP::cRefTarget**)other.mpBegin), TribeIterator_00feff80((SP::cRefTarget**)other.mpEnd),
+        const TribeIterator_00feff80 copied(UninitCopyRefs_00829110(TribeIterator_00feff80((SP::cRefTarget**)other.mpBegin), TribeIterator_00feff80((SP::cRefTarget**)other.mpEnd),
                                                                 TribeIterator_00feff80((SP::cRefTarget**)mpBegin), tag));
         mpEnd = (TribeRef_00feff80*)copied.mIterator;
     }
@@ -1739,15 +1739,16 @@ struct TribeVector_00feff80 : TribeVectorBase_00feff80 {
             if (slot)
                 ::new (slot) TribeRef_00feff80(value.mpObject);
         } else {
-            ((TribeInsert_00feff80*)this)->FUN_00aea5d0(mpEnd, value);
+            ((void (__thiscall*)(void*, TribeRef_00feff80*, const TribeRef_00feff80&))&FUN_00aea5d0)(this, mpEnd, value);
         }
     }
 };
 struct TribeList_00feff80 { u32 mField00; TribeVector_00feff80 mVector; };
-struct TribeNouns_00feff80 { TribeList_00feff80* FUN_00b21340(void* create, void* destroy, void* filter, void* match, u32 type); };   // 0x00b21340
+struct TribeNouns_00feff80;
+extern "C" int __fastcall FUN_00b21340(char* self, int, int create, int destroy, int filter, int match, int type);   // 0x00b21340
 static __forceinline TribeVector_00feff80& Tribes_00feff80(TribeNouns_00feff80* nouns)
 {
-    return nouns->FUN_00b21340((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00accc30, (void*)&IsGameDataType, 0x1be418e)->mVector;
+    return ((TribeList_00feff80* (__thiscall*)(TribeNouns_00feff80*, void*, void*, void*, void*, u32))&FUN_00b21340)(nouns, (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00accc30, (void*)&IsGameDataType, 0x1be418e)->mVector;
 }
 template <class T> static inline const T& Min_00feff80(const T& a, const T& b) { return a < b ? a : b; }
 
