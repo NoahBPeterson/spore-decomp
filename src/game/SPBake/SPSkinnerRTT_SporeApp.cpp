@@ -246,44 +246,69 @@ inline void SetSrcBlendState(bool alpha)
 }
 inline void SetRasterDeltaState(int mode)
 {
-    ((uint32_t*)g_16fa38c)[0] |= 0x100;
-    gSkinnerRasterDelta = (mode != 8) ? 1 : 0;
+    if (mode != 8) {
+        ((uint32_t*)g_16fa38c)[0] |= 0x100;
+        gSkinnerRasterDelta = 1;
+    } else {
+        ((uint32_t*)g_16fa38c)[0] |= 0x100;
+        gSkinnerRasterDelta = 0;
+    }
 }
 
+struct Camera_s011f3f20 { int Check(); };                 // 0x011f3f20, RenderWare/_at_011f0000.cpp
+struct RwDevice_00528e90 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void SetRenderTarget(cRenderTargetRectID id, RwCamera* camera, int clear);   // +0x34
+};
+inline void SetState_00528e90(uint32_t& state, uint32_t dirty, uint32_t value)
+{
+    *(uint32_t*)g_16fa38c |= dirty;
+    state = value;
+}
+struct Vector4_00528e90 {
+    __m128 v;
+    Vector4_00528e90(__m128 value) { v = value; }
+    Vector4_00528e90(const Vector4_00528e90& other) { v = other.v; }
+};
+inline __m128 VecSet_00528e90(float x, float y, float z, float w) { return _mm_set_ps(w, z, y, x); }
+inline __m128 VecZero_00528e90() { return _mm_setzero_ps(); }
+inline __m128 VecAxis_00528e90(float x, float y, float z) { return VecSet_00528e90(x, y, z, 0.0f); }
+inline __m128 VecOrigin_00528e90() { return VecZero_00528e90(); }
+inline Vector4_00528e90 XAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(1.0f, 0.0f, 0.0f)); }
+inline Vector4_00528e90 YAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(0.0f, 1.0f, 0.0f)); }
+inline Vector4_00528e90 ZAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(0.0f, 0.0f, 1.0f)); }
+inline Vector4_00528e90 Zero_00528e90() { return Vector4_00528e90(VecOrigin_00528e90()); }
+struct Matrix44_00528e90 {
+    Vector4_00528e90 mRow0, mRow1, mRow2, mRow3;
+    Matrix44_00528e90(const Vector4_00528e90& a, const Vector4_00528e90& b, const Vector4_00528e90& c, const Vector4_00528e90& d) : mRow0(a), mRow1(b), mRow2(c), mRow3(d) {}
+};
+
 // @ 0x00528e90
-// Binds the buffer's render target and camera, saves the render states it changes and draws the models'
-// effects pass with an axis-swapping matrix.
+// Binds the buffer's render target and camera, keeps the render states it changes and starts drawing with an
+// identity transform.
 namespace nSPSkinner {
 bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 {
-    RwDevice* dev = GraphicsSystem_0067dda0();
-    dev->v13(mRTTRect.mPageID, mRTTRect.mAllocID, mCamera, 1);
-    if (!mCamera->Check())
+    RwDevice_00528e90* device = (RwDevice_00528e90*)GraphicsSystem_0067dda0();
+    device->SetRenderTarget(mRTTRect, mCamera, 1);
+    if (!((Camera_s011f3f20*)mCamera)->Check())
         return false;
     material = 0;
     maxparam = 0;
     maxtexture = 0;
     DAT_015dea64 = DAT_016f9238;
-    DAT_015dea5c = (DAT_016f923c == 4) ? 1 : 0;
+    DAT_015dea5c = DAT_016f923c == 4;
     DAT_015dea58 = DAT_016f9218;
-    uint32_t stateA8 = GetRenderStateWord(0xa8);
-    DAT_015dea68 = stateA8;
+    DAT_015dea68 = GetRenderStateWord(0xa8);
     DAT_015dea60 = DAT_016f9244;
-    ((uint32_t*)g_16fa38c)[0] |= 0x8000;
-    DAT_016f9238 = 1;
+    SetState_00528e90(DAT_016f9238, 0x8000, 1);
     SetSrcBlendState(false);
-    ((uint32_t*)g_16fa38c)[0] |= 0x80;
-    DAT_016f9218 = 0;
+    SetState_00528e90(DAT_016f9218, 0x80, 0);
     SetRasterDeltaState(8);
-    ((uint32_t*)g_16fa38c)[0] |= 0x40000;
-    DAT_016f9244 = 8;
-    Matrix44f mat;
-    for (int i = 0; i < 16; ++i)
-        mat.m[i] = 0.0f;
-    mat.m[0] = 1.0f;
-    mat.m[5] = 1.0f;
-    mat.m[10] = 1.0f;
-    EffectsDispatch(&mat, 4);
+    SetState_00528e90(DAT_016f9244, 0x40000, 8);
+    Matrix44_00528e90 transform(XAxis_00528e90(), YAxis_00528e90(), ZAxis_00528e90(), Zero_00528e90());
+    EffectsDispatch((Matrix44f*)&transform, 4);
     return true;
 }
 }  // namespace nSPSkinner
