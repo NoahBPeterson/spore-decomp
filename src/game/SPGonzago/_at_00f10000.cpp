@@ -5153,66 +5153,87 @@ bool RewardUI::FUN_00f133d0(uint32_t, int* msg)
 }
 
 extern "C" void __cdecl FUN_00b5f950();                  // 0x00b5f950 AutoRefCount<IWinText>::operator=
-static void ReleaseRef_f135b0(void* p)
+// The asset's metadata and the two objects this function asks for.
+struct AuthManager_00f135b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool IsOffline();                                               // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual int64_t GetUserID();                                            // +0x40
+};
+struct MetadataKey_00f135b0 {
+    uint32_t mInstance, mType, mGroup;
+    MetadataKey_00f135b0(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct ResourceManager_00f135b0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool GetResource(const void* key, EA::ResourceMan::Resource** resource, int, int, int, int);   // +0x0c
+};
+typedef SP::Pollen::PollinatorAssetMetadata Metadata_00f135b0;
+// EA::AutoRefCount of the metadata. Retail keeps its assignment out of line, folded with the others into 0x00b5f950.
+struct MetadataRef_00f135b0 {
+    Metadata_00f135b0* mpObject;
+    MetadataRef_00f135b0() : mpObject(0) {}
+    ~MetadataRef_00f135b0() { if (mpObject) mpObject->Release(); }
+    __declspec(noinline) MetadataRef_00f135b0& operator=(Metadata_00f135b0* p)   // 0x00b5f950
+    {
+        if (p != mpObject) {
+            Metadata_00f135b0* const previous = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (previous)
+                previous->Release();
+        }
+        return *this;
+    }
+};
+struct Scenario_00f135b0 { char pad00[8]; EA::ResourceMan::Key mKey; };
+static __forceinline Scenario_00f135b0* GetScenario_00f135b0()
 {
-    if (p)
-        ((FnV)(*(void***)p)[4 / 4])(p);
+    return *(Scenario_00f135b0**)(*(char**)(GlobalUIAs<char>() + 0x74) + 0x10);
 }
-// @ 0x00f135b0
-__declspec(noinline) bool cSPUIProgress::FUN_00f135b0(int bFlag)
+static __forceinline const EA::ResourceMan::Key& GetScenarioKey_00f135b0()
 {
-    void** am = (void**)SP::Pollen::AuthManager();
-    if ((char)(int)((FnP)(*(void***)am)[0x24 / 4])(am))
+    return GetScenario_00f135b0()->mKey;
+}
+// Whether the player has already rated the scenario that is open.
+static __forceinline bool IsRated_00f135b0()
+{
+    struct { int a; int b; int c; } rating = { -1, 0x7fffffff, 0x7fffffff };
+    bool rated = false;
+    if (f00eed9c0((int)&GetScenario_00f135b0()->mKey, (int)&rating) && rating.c != 0x7fffffff)
+        rated = true;
+    return rated;
+}
+
+// @ 0x00f135b0
+bool cSPUIProgress::FUN_00f135b0(int bFlag)
+{
+    if (((AuthManager_00f135b0*)SP::Pollen::AuthManager())->IsOffline())
         return false;
     if (!*(uint32_t*)(GlobalUIAs<char>() + 0xd0))
         return false;
 
-    char* t = *(char**)(*(char**)(GlobalUIAs<char>() + 0x74) + 0x10);
-    struct { uint32_t k0; uint32_t k1; uint32_t k2; } key;
-    key.k0 = *(uint32_t*)(t + 8);
-    key.k1 = 0x30bdee3;
-    key.k2 = *(uint32_t*)(t + 0x10);
-    void* pMeta = 0;
-    void* pHolder = 0;
-
-    void** mgr = (void**)SP::ResourceManager();
-    typedef bool (__thiscall* FnLookup)(void*, void*, void*, int, int, int, int);
-    if (((FnLookup)(*(void***)mgr)[0xc / 4])(mgr, &key, &pHolder, 0, 0, 0, 0)) {
-        void* q = pHolder ? ((FnPI)(*(void***)pHolder)[0xc / 4])(pHolder, 0x30bdee3) : 0;
-        ((void (__thiscall*)(void*, void*))FUN_00b5f950)(&pMeta, q);
-    }
-    if (!pMeta) {
-        ReleaseRef_f135b0(pHolder);
+    MetadataRef_00f135b0 metadata;
+    const EA::ResourceMan::Key& key = GetScenarioKey_00f135b0();
+    MetadataKey_00f135b0 metadataKey(key.mInstance, 0x30bdee3, key.mGroup);
+    EA::AutoRefCount<EA::ResourceMan::Resource> resource;
+    if (((ResourceManager_00f135b0*)SP::ResourceManager())->GetResource(&metadataKey, resource.AsPPTypeParam(), 0, 0, 0, 0))
+        metadata = (Metadata_00f135b0*)(resource.mpObject ? ((FnPI)(*(void***)resource.mpObject)[0xc / 4])(resource.mpObject, 0x30bdee3) : 0);
+    if (!metadata.mpObject)
         return false;
-    }
 
-    uint64_t id = *(uint64_t*)((void* (__thiscall*)(void*))FUN_005507a0)(pMeta);
-    if (id == ~0ull || id < 0xffffffffull) {
-        ReleaseRef_f135b0(pHolder);
-        ReleaseRef_f135b0(pMeta);
+    const uint64_t id = metadata.mpObject->GetServerID();
+    if (id == ~0ull)
         return false;
-    }
-
-    void** am2 = (void**)SP::Pollen::AuthManager();
-    int64_t myId = ((int64_t (__thiscall*)(void*))(*(void***)am2)[0x40 / 4])(am2);
-    if (((SP::Pollen::PollinatorAssetMetadata*)pMeta)->GetAuthorServerID() == myId) {
-        ReleaseRef_f135b0(pHolder);
-        ReleaseRef_f135b0(pMeta);
+    if (id < 0xffffffffull)
         return false;
-    }
-
-    bool bResult = true;
-    if ((char)bFlag) {
-        uint32_t srv[3];
-        srv[0] = 0xffffffffu;
-        srv[1] = 0x7fffffffu;
-        srv[2] = 0x7fffffffu;
-        bool bFound = f00eed9c0((int)(*(char**)(*(char**)(GlobalUIAs<char>() + 0x74) + 0x10) + 8), (int)srv) != 0;
-        bResult = !(bFound && srv[2] != 0x7fffffffu);
-    }
-    ReleaseRef_f135b0(pHolder);
-    ReleaseRef_f135b0(pMeta);
-    return bResult;
+    if (metadata.mpObject->GetAuthorServerID() == ((AuthManager_00f135b0*)SP::Pollen::AuthManager())->GetUserID())
+        return false;
+    if ((char)bFlag)
+        return !IsRated_00f135b0();
+    return true;
 }
 
 extern "C" unsigned char g_013ec458[];
