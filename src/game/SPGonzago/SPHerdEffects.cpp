@@ -75,7 +75,7 @@ struct cCityMusicNoteEditor {
     void SetTempo(u32 tempo);                            // 0x00ea2f40
     void SetSoundProperty(bool up);                      // 0x00ea3040
     void SetActiveNoteId(u32 id);                        // 0x00ea3390
-    void RedrawMelody(s32 flag);                         // 0x00ea3420
+    void RedrawMelody(bool flag);                        // 0x00ea3420
     void LoopMelody();                                   // 0x00ea3120
 };
 // ---- items of slice s00ea28f0 end
