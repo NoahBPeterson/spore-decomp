@@ -6,6 +6,10 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_147adf8[];
+extern "C" char g_147abec[];
+extern "C" char g_147abcc[];
+extern "C" char g_147ab44[];
+extern "C" char g_147abac[];
 
 #include "game/types.h"
 #include "EA/AutoRefCount.h"
@@ -78,6 +82,8 @@ using SP::cStaticBuffer;
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Messaging/Server.h"
+#include "SP/cDirectPropertyList.h"
 #include "EA/Stopwatch.h"
 #include "EA/Variant.h"
 #include "Spui/cSPUICursorManager.h"
@@ -3009,7 +3015,6 @@ extern "C" void        FUN_00d2a600() throw(...);                     // 0x00d2a
 __forceinline void* operator_new(u32 size, const char* tag, i32 a, i32 b, i32 c, i32 d) { return operator new[](size, tag, a, b, (const char*)c, d); }  // 0x00f473a0
 struct cCreatureModeStrategy_s00d4_7630 {
     u8   pad_00[0x200];                         // layout opaque in this slice
-    u32 Init();                                                         // 0x00d47960
     bool UnlockItem(cItemSource_s00d4_7630* items, const void* key, f32 newSetChance, f32 rareChance,
                     void* unlocked, int set, int unused);                // 0x00d47ea0
     u64_s00d4_7630 FUN_00d3bfa0(cItemMap_s00d4_7630& summary, bool listedOnly, int kind, int level);   // 0x00d3bfa0
@@ -8940,6 +8945,17 @@ struct cAutoHandler   // EA::Messaging Connector
 {
     uint32_t pad[5];
     void Init(IMessageServer* server, void* handler, const uint32_t* ids, int count);   // 0x004db620
+    __forceinline void Register(EA::Messaging::Server* server, void* handler, const uint32_t* ids, uint32_t count)
+    {
+        pad[0] = (uint32_t)server;
+        pad[1] = (uint32_t)handler;
+        pad[2] = (uint32_t)ids;
+        pad[3] = count;
+        pad[4] = 0;
+        if (server && handler)
+            for (uint32_t i = 0; i < count; ++i)
+                server->AddHandler((EA::Messaging::IHandler*)handler, ids[i]);
+    }
 };
 extern const uint32_t kCreatureModeMessages[12];   // 0x0147aa64
 
@@ -9466,6 +9482,7 @@ namespace SP
 {
 struct cAvatarEvent { void* mpAvatar; void* mpOther; int mValue; };
 
+struct ScenarioVector;
 class cCreatureModeStrategy
 {
 public:
@@ -9502,6 +9519,8 @@ public:
     bool     mbShowTutorial;                       // +0xe4
     bool     mbTutorialFromIntro;                  // +0xe5
 
+    __forceinline ScenarioVector& Scenarios() { return *(ScenarioVector*)&mScenariosBegin; }
+    bool Init(const char* pName);                  // 0x00d47960
     void ContinueLoading(IHandlerRC_s00d43e30* handler);
     __forceinline void SwitchToMode(int mode) { ((::cCreatureModeStrategy_s00d3_a830*)this)->SwitchToMode(mode); }  // 0x00d3af00
     __forceinline void SignalCreatureEvent(uint32_t id) { ((::SP::cCreatureModeStrategy_s00d3_c970*)this)->SignalCreatureEvent(id); }  // 0x00d3cdc0
@@ -13153,35 +13172,152 @@ bool cCreatureTriggerSystem::EvaluateEvent(u32 eventID, cTriggerEvent* ev)
     return false;
 }
 
-// @ 0x00d47960
-u32 cCreatureModeStrategy_s00d4_7630::Init()
-{
-    // The original is dominated by inlined eastl template bodies
-    // (sp_vector<AutoRefCount<cCreatureModeScenario>>::push_back plus its slow
-    // path 0x00f14270, the 0x00d46610 fixed_hash_map constructor, AutoRefCount
-    // add/release) and by six cCreatureModeScenario allocations.  Only the
-    // outer operations are modelled here.
-    cAppInterface* app = (cAppInterface*)((cAppObj*)::SP::App())->V_50();
-    app->Reg_20(0x2a7ecd6, (void*)&FUN_00d2a600);
+namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015fd918
+namespace port_00d43e30 {
+struct cScenarioCameraManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void RegisterControllerType(u32 type, void* factory);              // +0x20
+};
+struct cScenarioCameraApp {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual cScenarioCameraManager* CameraManager();                           // +0x50
+};
+namespace SP {
+// The scenarios of the creature game, as Init creates them.  Each constructor names its retail vtable.
+class __declspec(novtable) cCreatureScenarioBase {
+public:
+    virtual void Scenario_00();
+    virtual int AddRef();                       // +0x04
+    virtual int Release();                      // +0x08
+    int mnRefCount;                             // +0x04
+    __forceinline cCreatureScenarioBase(const void* table) : mnRefCount(0) { *(const void**)this = table; }
+};
+class __declspec(novtable) cLevelUpScenarioObject : public cCreatureScenarioBase {
+public:
+    struct NounVector {                         // eastl::fixed_vector<cGameData*, 4, true>
+        void** mpBegin;                         // +0x00
+        void** mpEnd;                           // +0x04
+        void** mpCapacity;                      // +0x08
+        u32    mAllocator[2];                   // +0x0c
+        void*  mpPoolBegin;                     // +0x14
+        void*  mBuffer[4];                      // +0x18
+        NounVector() : mpBegin((void**)mBuffer), mpEnd((void**)mBuffer), mpPoolBegin(0) { mpCapacity = mpBegin + 4; }
+    };
+    NounVector mNouns;                          // +0x08
+    bool mbActive;                              // +0x30
+    f32  mTime;                                 // +0x34
+    cLevelUpScenarioObject() : cCreatureScenarioBase(g_147abec), mbActive(false), mTime(-1.0f) {}
+};
+class __declspec(novtable) cCollectableItemsScenarioObject : public cCreatureScenarioBase {
+public:
+    cCollectableItemsScenarioObject() : cCreatureScenarioBase(g_147abcc) {}
+};
+struct ScenarioTriggerMap {                     // eastl::fixed_hash_map<u32, cTriggersInfo, 64, 64>
+    u32 mWords[(0x65cc - 8) / 4];
+    struct Hash { Hash() {} };
+    struct Equal { Equal() {} };
+    __forceinline ScenarioTriggerMap(const Hash& hash = Hash(), const Equal& equal = Equal())
+    {
+        ((void* (__thiscall*)(void*, const void*, const void*))&::fixed_hash_map)(this, &hash, &equal);
+    }
+};
+class __declspec(novtable) cTriggerSystemObject : public cCreatureScenarioBase {
+public:
+    ScenarioTriggerMap mTriggers;               // +0x08
+    cTriggerSystemObject() : cCreatureScenarioBase(g_147adf8) {}
+};
+class __declspec(novtable) cAvatarDeathScenarioObject : public cCreatureScenarioBase {
+public:
+    u32 mTarget;                                // +0x08
+    f32 mTime;                                  // +0x0c
+    u32 mCount;                                 // +0x10
+    u32 mState;                                 // +0x14
+    cAvatarDeathScenarioObject() : cCreatureScenarioBase(g_147ab44), mTarget(0), mTime(0.0f), mCount(0), mState(0) {}
+};
+class __declspec(novtable) cCreatureTelemetryObject : public cCreatureScenarioBase {
+public:
+    cCreatureTelemetryObject() : cCreatureScenarioBase(g_147abac) {}
+};
+typedef EA::AutoRefCount<cCreatureScenarioBase> ScenarioPtr;
 
-    // message registration against EA::Messaging::GetServer()
-    (void)GetMessagingServer();
-
-    // six possible scenarios pushed into mPossibleScenarios (sizes and vtables)
-    operator_new(0x38,   "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
-    operator_new(0x65cc, "Simulator", 0, 0, 0, 0);
-    operator_new(0x18,   "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
-    operator_new(8,      "Simulator", 0, 0, 0, 0);
-
-    // AppProperties (0x015fd918) slot 0x24 with property 0x64a44a8, followed by
-    // cProperty::GetBool (0x0041e920) and GetPropertyAsKeyArray().
-    // Finally the global 8-byte (key, value) filter list at 0x01583298 is seeded
-    // with (0x887c91bb,0x32) (0x9d62e363,0x32) (0x91ca5e8c,0x32)
-    // (0x228d8f36,0x32) (0xde8f240b,0x32) (0x7f466450,0x19) (0xa0325a4f,0x19).
-    return 1;
+struct ScenarioVector {
+    ScenarioPtr* mpBegin;
+    ScenarioPtr* mpEnd;
+    ScenarioPtr* mpCapacity;
+    __declspec(noalias) void DoInsertValue(ScenarioPtr* position, const ScenarioPtr& value);       // 0x00f14270
+    __forceinline void push_back(const ScenarioPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) ScenarioPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+// Which kind of body part a level unlocks, with its weight.
+struct PartWeight {
+    u32 mCategory;                              // +0x00
+    i32 mWeight;                                // +0x04
+    PartWeight(u32 category, i32 weight) : mCategory(category), mWeight(weight) {}
+};
+struct PartWeightVector {
+    PartWeight* mpBegin;
+    PartWeight* mpEnd;
+    PartWeight* mpCapacity;
+    __declspec(noalias) void DoInsertValue(PartWeight* position, const PartWeight& value);         // 0x00b534c0
+    __forceinline void push_back(const PartWeight& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) PartWeight(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
 }
+extern "C" SP::PartWeightVector gCreaturePartWeights;       // 0x01583298
+
+// Reads a bool property; result keeps its value when list has no such property.
+static __forceinline bool ReadBoolProperty(const ::SP::cPropertyList* list, u32 id, bool& result)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeBool) {
+        result = *property->GetBool();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00d47960
+bool SP::cCreatureModeStrategy::Init(const char* pName)
+{
+    ((cScenarioCameraApp*)::SP::App())->CameraManager()->RegisterControllerType(0x2a7ecd6, (void*)&FUN_00d2a600);
+
+    ::EA::Messaging::Server* const server = ::EA::Messaging::GetServer();
+    mMessageRegistration.Register(server, this ? mHandler : 0, kCreatureModeMessages, 12);
+    mbRegisteredForMessages = true;
+
+    Scenarios().push_back(ScenarioPtr(new ("Simulator", 0, 0, 0, 0) cLevelUpScenarioObject));
+    Scenarios().push_back(ScenarioPtr(new ("Simulator", 0, 0, 0, 0) cCollectableItemsScenarioObject));
+    Scenarios().push_back(ScenarioPtr(new ("Simulator", 0, 0, 0, 0) cTriggerSystemObject));
+    Scenarios().push_back(ScenarioPtr(new ("Simulator", 0, 0, 0, 0) cAvatarDeathScenarioObject));
+    Scenarios().push_back(ScenarioPtr(new ("Simulator", 0, 0, 0, 0) cCreatureTelemetryObject));
+
+    ReadBoolProperty(::SP::sAppProperties, 0x64a44a8, mbShowTutorial);
+
+    gCreaturePartWeights.push_back(PartWeight(0x887c91bb, 50));
+    gCreaturePartWeights.push_back(PartWeight(0x9d62e363, 50));
+    gCreaturePartWeights.push_back(PartWeight(0x91ca5e8c, 50));
+    gCreaturePartWeights.push_back(PartWeight(0x228d8f36, 50));
+    gCreaturePartWeights.push_back(PartWeight(0xde8f240b, 50));
+    gCreaturePartWeights.push_back(PartWeight(0x7f466450, 25));
+    gCreaturePartWeights.push_back(PartWeight(0xa0325a4f, 25));
+    return true;
+}
+
+}  // namespace port_00d43e30
 
 // @ 0x00d47ea0
 bool cCreatureModeStrategy_s00d4_7630::UnlockItem(cItemSource_s00d4_7630* items, const void* key, f32 newSetChance,
