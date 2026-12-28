@@ -191,47 +191,23 @@ extern const float kHalf;      // 0x01471064 = 0.5f
 extern const float kMilli;     // 0x013f9428 = 0.001f
 extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 extern const Vector3  kZeroVec;   // 0x0167ecf4 = {0,0,0}
-struct TerrainMapU16 {
-    float GetFloat(FaceUV* uv);                        // 0x00f8d620
+// An end point of a swept sphere: 16-byte aligned, copied by component.
+struct __declspec(align(16)) SweptPoint {
+    float x, y, z, w;
+    SweptPoint() {}
+    SweptPoint(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
-struct PlanetModel {
-    Vector3* __thiscall FUN_00b82060(const Vector3* b, const Vector3* a, const Vector3* dir);     // 0x00b82060
-    Vector3* __thiscall FUN_00b82110(const FaceUV* uv, const Vector3* a, const Vector3* dir);  // 0x00b82110
+// What the ray hit, as the collector takes it.
+struct RayHit {
+    SweptPoint mNormal;      // +0x00
+    int        mUnknown10;   // +0x10, never set here
+    float      mFraction;    // +0x14
 };
-static __forceinline void DirToCubeInto(FaceUV& r, const Vector3& v)
-{
-    float ax = fabsf(v.x);
-    float ay = fabsf(v.y);
-    float az = fabsf(v.z);
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            r.u = (v.y / v.x + kOne) * kHalf;
-            r.v = (v.z / ax + kOne) * kHalf;
-            if (v.x < 0.0f) r.face = 3; else r.face = 2;
-        } else {
-            r.u = (v.z / v.y + kOne) * kHalf;
-            r.v = (v.x / ay + kOne) * kHalf;
-            if (v.y < 0.0f) r.face = 5; else r.face = 4;
-        }
-    } else {
-        r.u = (v.x / v.z + kOne) * kHalf;
-        r.v = (v.y / az + kOne) * kHalf;
-        if (v.z < 0.0f) r.face = 1; else r.face = 0;
-    }
-}
-struct RayHitSink {
-    virtual void Hit(unsigned id, const Vec4* normal);   // +0x00
-    float mMaxT;                                         // +0x04
-};
-struct Obj501D0 {
-    char pad00[0x34];
-    PlanetModel*    mPlanet;   // +0x34
-    char pad38[4];
-    TerrainMapU16*  mMap;      // +0x3c
-    char pad40[0x0c];
-    float           mBase;     // +0x4c
-    float           mScale;    // +0x50
-    void F(const Vec4* seg, unsigned id, char checkHeight, float margin, RayHitSink* sink);
+struct RayHitCollector {
+    virtual void AddHit(unsigned id, const RayHit& hit);   // +0x00
+    float mMaxFraction;                                    // +0x04
 };
 struct SVec { float a, b, c, d; int e; float f; };
 struct Obj50780 {
@@ -259,13 +235,6 @@ struct InvokeFlagResult {
 };
 extern "C" char g_14613c0[];
 struct Obj507D0 { InvokeFlagResult F(unsigned key, Obj507D0Src* src); }; // 0x00b507d0
-// An end point of a swept sphere: 16-byte aligned, copied by component.
-struct __declspec(align(16)) SweptPoint {
-    float x, y, z, w;
-    SweptPoint() {}
-    SweptPoint(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
-    SweptPoint& operator=(const SweptPoint& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-};
 struct SweptSegment {
     SweptPoint mStart;   // +0x00
     SweptPoint mEnd;     // +0x10
@@ -338,6 +307,8 @@ struct TerrainSampler {
     float bias;                                                 // 0x4c
     float scale;                                                // 0x50
 
+    __forceinline float GetGroundRadius(const cSPVector3& direction);
+    void CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector);   // 0xb501d0
     void ProjectPlanes(PlaneList* in, Plane* out);              // 0xb509b0
 };
 extern "C" Vector3 g_normalBias;                                       // 0x1569b1c
@@ -2382,73 +2353,109 @@ S24& __thiscall Obj501A0::operator=(const S24& src)
     return *(S24*)this;
 }
 
-// @ 0x00b501d0
-void __thiscall Obj501D0::F(const Vec4* seg, unsigned id, char checkHeight, float margin, RayHitSink* sink)
+// Cube face and position on it, 0 to 1, that a direction points at.
+static __forceinline void DirectionToUV(const cSPVector3& dir, UV& uv)
 {
-    Vector3 a;
-    a.x = seg[0].x;
-    a.y = seg[0].y;
-    a.z = seg[0].z;
-    Vector3 b;
-    b.x = seg[1].x;
-    b.y = seg[1].y;
-    b.z = seg[1].z;
-    Vector3 delta;
-    delta.x = b.x - a.x;
-    delta.y = b.y - a.y;
-    delta.z = b.z - a.z;
-
-    FaceUV uv;
-    DirToCubeInto(uv, a);
-    float terrainA = (float)((double)mMap->GetFloat(&uv) * (double)mScale + (double)mBase);
-    DirToCubeInto(uv, b);
-    mMap->GetFloat(&uv);
-
-    Vector3 hit;
-    hit = kZeroVec;
-    float lenA = sqrtf(a.z * a.z + (a.y * a.y + a.x * a.x));
-    float t;
-    if (checkHeight != 0 && terrainA > lenA) {
-        if (lenA - margin < sqrtf(b.y * b.y + (b.z * b.z + b.x * b.x))) return;
-        t = 0.0f;
-        hit = a;
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    if (az >= ax && az >= ay) {
+        uv.u = (dir.x / dir.z + 1.0f) * 0.5f;
+        uv.v = (dir.y / az + 1.0f) * 0.5f;
+        uv.face = dir.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        uv.u = (dir.z / dir.y + 1.0f) * 0.5f;
+        uv.v = (dir.x / ay + 1.0f) * 0.5f;
+        uv.face = dir.y >= 0.0f ? 4 : 5;
     } else {
-        float lenD = sqrtf(delta.y * delta.y + (delta.z * delta.z + delta.x * delta.x));
-        float dist;
-        if (lenD <= kMilli) {
-            hit = b;
-            dist = sqrtf(delta.z * delta.z + delta.y * delta.y + delta.x * delta.x);
-        } else {
-            float inv = kOne / lenD;
-            delta.x *= inv;
-            delta.y *= inv;
-            delta.z *= inv;
-            Vector3* r;
-            if (*(char*)((char*)mPlanet + 0xf0) == 0)
-                r = mPlanet->FUN_00b82060(&b, &a, &delta);
-            else
-                r = mPlanet->FUN_00b82110(&uv, &a, &delta);
-            hit = *r;
-            if (hit.x == kZeroVec.x && hit.y == kZeroVec.y && hit.z == kZeroVec.z) return;
-            float hx = hit.x - a.x;
-            float hy = hit.y - a.y;
-            float hz = hit.z - a.z;
-            dist = sqrtf(hz * hz + hy * hy + hx * hx);
-        }
-        if (lenD < dist) return;
-        t = dist / lenD;
-        if (t == kFloatMax) return;
-        if ((*(const unsigned*)&t & 0x7fffffffu) > 0x7f800000u) return;  // NaN: original's jbe takes
+        uv.u = (dir.y / dir.x + 1.0f) * 0.5f;
+        uv.v = (dir.z / ax + 1.0f) * 0.5f;
+        uv.face = dir.x >= 0.0f ? 2 : 3;
     }
-    if (t < sink->mMaxT) {
-        Vector3 normal;
-        ((::cPlanetModel*)mPlanet)->GetNormalAt((Vec3*)&normal, (const Vec3*)&hit);
-        Vec4 n;
-        n.x = normal.x;
-        n.y = normal.y;
-        n.z = normal.z;
-        n.w = 0.0f;
-        sink->Hit(id, &n);
+}
+
+__forceinline float TerrainSampler::GetGroundRadius(const cSPVector3& direction)
+{
+    UV uv;
+    DirectionToUV(direction, uv);
+    return heights->GetFloat(&uv) * scale + bias;
+}
+
+// The order each sum is written in is the order retail adds the squares in.
+static __forceinline float LengthXYZ(const cSPVector3& v)
+{
+    float square = v.x * v.x;
+    square += v.y * v.y;
+    square += v.z * v.z;
+    return sqrtf(square);
+}
+static __forceinline float LengthXZY(const cSPVector3& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    return sqrtf(square);
+}
+static __forceinline float LengthZYX(const cSPVector3& v)
+{
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    return sqrtf(square);
+}
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+// Not a cSPVector3: the product goes through a temporary of another type before it is copied.
+struct ScaledVector : rw::math::fpu::Vector3Template<float, 0> {
+    ScaledVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static __forceinline ScaledVector Scaled(const cSPVector3& v, float s) { return ScaledVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline bool IsSamePoint(const cSPVector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
+// @ 0x00b501d0
+// Finds where the segment meets the ground and reports the hit when it is nearer than the collector's best one.
+void TerrainSampler::CastRay(const Vec4* segment, unsigned id, bool testStart, float margin, RayHitCollector* collector)
+{
+    const cSPVector3 start(segment[0].x, segment[0].y, segment[0].z);
+    const cSPVector3 end(segment[1].x, segment[1].y, segment[1].z);
+    const cSPVector3 offset(end.x - start.x, end.y - start.y, end.z - start.z);
+    const float groundRadius = GetGroundRadius(start);
+    GetGroundRadius(end);
+    cSPVector3 hit(kZeroVec);
+    const float startRadius = LengthXYZ(start);
+    float fraction;
+    if (testStart && groundRadius > startRadius) {
+        // The start is under the ground already.
+        if (LengthXZY(end) > startRadius - margin)
+            return;
+        hit = start;
+        fraction = 0.0f;
+    } else {
+        float distance;
+        if (LengthXZY(offset) > 0.001f) {
+            const cSPVector3 direction(Scaled(offset, 1.0f / LengthXZY(offset)));
+            const SP::cPlanetModel* const surface = (const SP::cPlanetModel*)planet;
+            hit = planet->hasWater ? surface->WorldRayToSurfaceOrWaterPosition(start, direction) : surface->WorldRayToSurfacePosition(start, direction);
+            if (IsSamePoint(hit, kZeroVec))
+                return;
+            distance = LengthZYX(Difference(hit, start));
+        } else {
+            hit = end;
+            distance = LengthZYX(Difference(end, start));
+        }
+        const float length = LengthXZY(offset);
+        if (!(length >= distance))
+            return;
+        fraction = distance / length;
+        if (fraction == 3.402823466e+38f)
+            return;
+    }
+    if (collector->mMaxFraction > fraction) {
+        RayHit result;
+        result.mFraction = fraction;
+        cSPVector3 buffer;
+        const cSPVector3& normal = *(cSPVector3*)((::cPlanetModel*)planet)->GetNormalAt((Vec3*)&buffer, (const Vec3*)&hit);
+        result.mNormal = SweptPoint(normal.x, normal.y, normal.z, 0.0f);
+        collector->AddHit(id, result);
     }
 }
 
