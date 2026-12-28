@@ -2567,71 +2567,88 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 }
 
 
+// The hull's points and vectors as FindConvexHull sees them, with the eastl members inlined.
+struct HullPoint {
+    float x, y;
+    HullPoint() {}
+    HullPoint(const HullPoint& v) { x = v.x; y = v.y; }
+};
+template <class T> static __forceinline T* CopyDown(T* first, T* last, T* dest)
+{
+    for (; first != last; ++dest, ++first) *dest = *first;
+    return dest;
+}
+template <class T> static __forceinline void DestroyTail(T* first, T* last)
+{
+    for (; first < last; ++first) first->~T();
+}
+struct HullVector {
+    HullPoint* mpBegin; HullPoint* mpEnd; HullPoint* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    HullPoint& operator[](unsigned i) { return mpBegin[i]; }
+    HullPoint& back() { return *(mpEnd - 1); }
+    HullPoint* data() { return mpBegin; }
+    void pop_back() { --mpEnd; }
+    __forceinline void push_back(const HullPoint& value)
+    {
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) HullPoint(value);
+        else                    ((VecAppend8*)this)->Append(mpEnd, (void*)&value);
+    }
+    __forceinline HullPoint* erase(HullPoint* first, HullPoint* last)
+    {
+        HullPoint* const end = CopyDown(last, mpEnd, first);
+        DestroyTail(end, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void resize(unsigned n)
+    {
+        if (n > size()) ((Pt2Vec*)this)->DoInsertValues((Pt2*)mpEnd, n - size(), (const Pt2&)HullPoint());
+        else            erase(mpBegin + n, mpEnd);
+    }
+};
+struct FixedHull : HullVector {
+    int mAllocator; HullPoint* mpPoolBegin; int mUnknown14;
+    char mBuffer[64 * sizeof(HullPoint)];
+    FixedHull() { mpPoolBegin = (HullPoint*)mBuffer; mpBegin = mpPoolBegin; mpEnd = mpPoolBegin; mpCapacity = mpPoolBegin + 64; }
+    ~FixedHull() { if (mpBegin && mpBegin != mpPoolBegin) EASTL_allocator_deallocate(mpBegin); }
+};
+struct HullEdge { float x, y; HullEdge(float a, float b) : x(a), y(b) {} };
+static __forceinline HullEdge operator-(const HullPoint& a, const HullPoint& b) { return HullEdge(a.x - b.x, a.y - b.y); }
+
 // @ 0x007247c0
 __declspec(noinline) void __cdecl SP::FindConvexHull(const cSPVector2* points, int n, eastl::vector<cSPVector2, eastl::sp_vector_allocator>* result)
 {
-    const Pt2* pts = (const Pt2*)points;
-    Pt2Vec* out = (Pt2Vec*)result;
-    Pt2 seed = pts[0];                 // fill value used by the assign growth path
+    const HullPoint* const pts = (const HullPoint*)points;
+    HullVector& out = *(HullVector*)result;
+    FixedHull hull;
 
+    // the walk starts at the leftmost point
     int start = 0;
-    float minx = pts[0].x;
-    for (int i = 1; i < n; ++i) {
-        if (pts[i].x < minx) {
-            minx = pts[i].x;
+    HullPoint best; best = pts[0];
+    for (int i = 1; n > i; ++i) {
+        if (pts[i].x < best.x) {
+            best.x = pts[i].x;
             start = i;
         }
     }
 
-    Pt2 inlineBuf[64];
-    Pt2Vec hull;
-    hull.mpBegin = inlineBuf;
-    hull.mpEnd = inlineBuf;
-    hull.mpCap = inlineBuf + 64;
-    Pt2* owner = inlineBuf;            // inline storage; a heap buffer differs from it
-
-    hull.mpEnd[0] = pts[start];
-    ++hull.mpEnd;
-
-    int i = (start + 1) % n;
-    if (i != start) {
+    hull.push_back(pts[start]);
+    int next = (start + 1) % n;
+    while (next != start) {
+        hull.push_back(pts[next]);
+        next = (next + 1) % n;
         do {
-            const Pt2* pAppend = &pts[i];
-            if (hull.mpEnd < hull.mpCap) {
-                if (hull.mpEnd != 0)
-                    hull.mpEnd[0] = *pAppend;
-                ++hull.mpEnd;
-            } else {
-                ((VecAppend8*)&hull)->Append(hull.mpEnd, (void*)pAppend);
-            }
-            i = (i + 1) % n;
-
-            int size = (int)(hull.mpEnd - hull.mpBegin);
-            while (size > 1) {
-                const Pt2& back = hull.mpBegin[size - 1];
-                const Pt2& prev = hull.mpBegin[size - 2];
-                const Pt2& cand = pts[i];
-                float cross = (back.x - prev.x) * (cand.y - back.y)
-                            - (back.y - prev.y) * (cand.x - back.x);
-                if (cross >= 0.0f)
-                    break;
-                --hull.mpEnd;
-                --size;
-            }
-        } while (i != start);
+            const HullEdge last = hull.back() - hull[hull.size() - 2];
+            const HullEdge turn = pts[next] - hull.back();
+            if (!(last.x * turn.y - turn.x * last.y < 0.0f))
+                break;
+            hull.pop_back();
+        } while (hull.size() > 1);
     }
 
-    // out->assign(hull.begin(), hull.end())
-    int count = (int)(hull.mpEnd - hull.mpBegin);
-    int cur = (int)(out->mpEnd - out->mpBegin);
-    if (cur < count)
-        out->DoInsertValues(out->mpEnd, count - cur, seed);
-    else
-        out->mpEnd -= cur - count;
-    memcpy(out->mpBegin, hull.mpBegin, (size_t)count * sizeof(Pt2));
-
-    if (hull.mpBegin != 0 && hull.mpBegin != owner)
-        EASTL_allocator_deallocate(hull.mpBegin);
+    out.resize(hull.size());
+    memcpy(out.data(), hull.data(), hull.size() * sizeof(HullPoint));
 }
 
 // @ 0x007249f0
@@ -9881,15 +9898,6 @@ void PartRebuild(ModelOuter* self)
 }
 
 // ---------------------------------------------------------------------------
-template <class T> static __forceinline T* CopyDown(T* first, T* last, T* dest)
-{
-    for (; first != last; ++dest, ++first) *dest = *first;
-    return dest;
-}
-template <class T> static __forceinline void DestroyTail(T* first, T* last)
-{
-    for (; first < last; ++first) first->~T();
-}
 // The index and part vectors as PartInit sees them: eastl::vector, with resize and erase inlined.
 template <class T> struct InlineVec {
     T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
