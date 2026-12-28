@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-01036940 296 codegen mismatch (384 vs 420)
 01035000  2151  complete cSpaceRenderLayer::DrawLayer (index 5/4/6/0xd paths, context 0/1, all 4 viewer copies, debug-flag draws, render-group save/restore); 66 call/tail-jmp sites vs 64+2, 2447 vs 23

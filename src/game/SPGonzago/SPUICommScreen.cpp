@@ -1405,118 +1405,75 @@ uint32_t __stdcall FUN_00dd1e30(tBanState* pState, int unused)
 }
 }  // namespace SP
 
+// Property list of the background effect the comm screen shows for an empire (by its archetype)
+// or, without an empire, for a civilization.
 // @ 0x00dd1f70
 namespace SP {
-struct cCivilization_s00dd_1f70 {
-};
-void __stdcall FUN_00dd1f70(tUiKey* pOut, tBanState* pState, cCivilization_s00dd_1f70* pCivilization)
+EA::ResourceMan::Key __stdcall GetCommBackgroundKey(cEmpire* pEmpire, ::cCivilization* pCivilization)
 {
-    if (pState) {
-        switch (pState->mState) {
+    if (pEmpire) {
+        switch (pEmpire->mArchetype) {
         case 0:
-        case 9:
-            pOut->mName = 0;
-            pOut->mId = 0xf0329031;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xf0329031, 0xb1b104, 0);
         case 1:
-        case 10:
-            pOut->mName = 0;
-            pOut->mId = 0x128b5d9;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0x128b5d9, 0xb1b104, 0);
         case 2:
-        case 11:
-            pOut->mName = 0;
-            pOut->mId = 0x210a32f5;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0x210a32f5, 0xb1b104, 0);
         case 3:
-        case 12:
-            pOut->mName = 0;
-            pOut->mId = 0x78c9bfc3;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0x78c9bfc3, 0xb1b104, 0);
         case 4:
-        case 13:
-            pOut->mName = 0;
-            pOut->mId = 0xcea2087c;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xcea2087c, 0xb1b104, 0);
         case 5:
-        case 14:
-            pOut->mName = 0;
-            pOut->mId = 0xd7768f78;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xd7768f78, 0xb1b104, 0);
         case 6:
-        case 15:
-            pOut->mName = 0;
-            pOut->mId = 0xfbd4828b;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xfbd4828b, 0xb1b104, 0);
         case 7:
-        case 16:
-            pOut->mName = 0;
-            pOut->mId = 0x9a1d6482;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0x9a1d6482, 0xb1b104, 0);
         case 8:
-            pOut->mName = 0;
-            pOut->mId = 0xba12eed9;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xba12eed9, 0xb1b104, 0);
+        case 9:
+            return EA::ResourceMan::Key(0xf0329031, 0xb1b104, 0);
+        case 10:
+            return EA::ResourceMan::Key(0x128b5d9, 0xb1b104, 0);
+        case 11:
+            return EA::ResourceMan::Key(0x210a32f5, 0xb1b104, 0);
+        case 12:
+            return EA::ResourceMan::Key(0x78c9bfc3, 0xb1b104, 0);
+        case 13:
+            return EA::ResourceMan::Key(0xcea2087c, 0xb1b104, 0);
+        case 14:
+            return EA::ResourceMan::Key(0xd7768f78, 0xb1b104, 0);
+        case 15:
+            return EA::ResourceMan::Key(0xfbd4828b, 0xb1b104, 0);
+        case 16:
+            return EA::ResourceMan::Key(0x9a1d6482, 0xb1b104, 0);
         case 18:
-            pOut->mName = 0;
-            pOut->mId = 0x83d35c0e;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0x83d35c0e, 0xb1b104, 0);
         default:
-            pOut->mName = 0;
-            pOut->mId = 0xea286137;
-            pOut->mGroup = 0xb1b104;
-            return;
+            return EA::ResourceMan::Key(0xea286137, 0xb1b104, 0);
         }
     }
-
-    int value = ::FUN_00bef920(((::cCivilization*)pCivilization)->FUN_00bf0f40());
-    if (value == 0) {
-        int sub = ((cCivilization_s00bf_1ba0*)pCivilization)->FUN_00bf1e20();
-        if (sub == 1) {
-            pOut->mName = 0;
-            pOut->mId = 0xf0329031;
-            pOut->mGroup = 0xb1b104;
-            return;
+    switch (::FUN_00bef920(pCivilization->FUN_00bf0f40())) {
+    case 0:
+        switch (((cCivilization_s00bf_1ba0*)pCivilization)->FUN_00bf1e20()) {
+        case 1:
+            return EA::ResourceMan::Key(0xf0329031, 0xb1b104, 0);
+        case 2:
+            return EA::ResourceMan::Key(0x83d35c0e, 0xb1b104, 0);
+        default:
+            return EA::ResourceMan::Key(0x626123cc, 0xb1b104, 0);
         }
-        pOut->mGroup = 0xb1b104;
-        pOut->mName = 0;
-        if (sub != 2) {
-            pOut->mId = 0x626123cc;
-            return;
+    case 1:
+        switch (((cCivilization_s00bf_1ba0*)pCivilization)->FUN_00bf1e20()) {
+        case 1:
+            return EA::ResourceMan::Key(0xd7768f78, 0xb1b104, 0);
+        case 2:
+            return EA::ResourceMan::Key(0xcea2087c, 0xb1b104, 0);
+        default:
+            return EA::ResourceMan::Key(0x432ef40a, 0xb1b104, 0);
         }
-        pOut->mId = 0x83d35c0e;
-        return;
     }
-    if (value != 1) {
-        pOut->mName = 0;
-        pOut->mId = 0x958c8d5e;
-        pOut->mGroup = 0xb1b104;
-        return;
-    }
-    int sub = ((cCivilization_s00bf_1ba0*)pCivilization)->FUN_00bf1e20();
-    if (sub != 1) {
-        pOut->mGroup = 0xb1b104;
-        pOut->mName = 0;
-        if (sub != 2) {
-            pOut->mId = 0x432ef40a;
-            return;
-        }
-        pOut->mId = 0xcea2087c;
-        return;
-    }
-    pOut->mName = 0;
-    pOut->mId = 0xd7768f78;
-    pOut->mGroup = 0xb1b104;
+    return EA::ResourceMan::Key(0x958c8d5e, 0xb1b104, 0);
 }
 }  // namespace SP
 

@@ -387,8 +387,8 @@ bool FUN_00af1a90(float* pos, float* end, float* outPt, float side, float margin
 bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin);       // 0x00af5b40
 bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir,
                         Vector3* tvec, float scale, float radius, u8 flag, const Block* blk);           // 0x00af17f0
-extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vector3* start, const Vector3* arg4, const Vector3* dir,
-                                   f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11);
+bool __cdecl SweepSegmentVsBox(SPShape* obj, int kind, const Vector3* start, const Vector3* center, const Vector3* dir,
+                               f32* distance, f32 scale, const SPBox* box, const cSPBoundingBox* bounds, int flag, int orient);  // 0x00af5060
 extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind, const Vector3* p3, const Vector3* p4, const Vector3* p5,
                                     const Vector3* p6, f32* p7, f32 p8, cSPTransform* xform, const Vector3* p10, f32 p11,
                                     const Vector3* poly, int npoly, f32 p14, int p15, const Orientation* p16);
@@ -411,8 +411,8 @@ static __forceinline bool SweepSphere(Hit* hit, int id, const Vector3* pos, cons
 static __forceinline bool SweepBox(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* dir,
                                    float* len, float margin, const void* xform, const void* box, int flag, Hit* hit2)
 {
-    return FUN_00af5060((SPShape*)hit, id, pos, center, dir, len, margin, (const SPBox*)xform,
-                        (const cSPBoundingBox*)box, flag, (int)hit2) != 0;
+    return SweepSegmentVsBox((SPShape*)hit, id, pos, center, dir, len, margin, (const SPBox*)xform,
+                             (const cSPBoundingBox*)box, flag, (int)hit2);
 }
 static __forceinline bool SweepMesh(Hit* hit, int id, const Vector3* pos, const Vector3* center, const Vector3* end,
                                     const Vector3* dir, float* len, float margin, const void* xform,
@@ -567,8 +567,9 @@ static __forceinline bool SweepSphereVsMesh(cSweepResult_s00af_7c60* result, voi
                         meshCenter, meshRadius, tris, numVerts, radius, flags, (const Orientation*)result2) != 0;
 }
 struct cGameDataTransform {
-    void** mpVtbl;                             // +0x00
-    const Vector3* GetPosition();              // vtable slot 0x2c/4
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPosition();      // +0x2c
 };
 struct cGameDataObject {
     uint32_t pad00[0x34 / 4];
@@ -580,16 +581,18 @@ struct cNounGameData {
     uint32_t pad00[0x324 / 4];
     cGameDataObject* mpObject;                 // +0x324
 };
-struct cGameDataArray {
-    uint32_t mCount;                           // +0x00
-    void*    mpBegin;                          // +0x04
-};
 namespace SP { cGameNounManager* NounManager(); }                           // 0x00b3d300
-extern "C" cNounGameData* FUN_00ac9310(void* list, const Vector3* pos, int flag);           // 0x00ac9310
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();                                                   // 0x00cd7d10
+extern "C" void __cdecl Fn_00d3d420(SP::cGameNounManager::tGameDataVector* objects);                           // 0x00d3d420
+extern "C" void __cdecl FUN_00acdff0(SP::cGameNounManager::tGameDataVector* objects, SP::cGameData* object);   // 0x00acdff0
+extern "C" bool __cdecl FUN_00b1e500(SP::cGameData* object, unsigned int id);                                  // 0x00b1e500
+struct NearestObjectTag { bool mUnused; NearestObjectTag() : mUnused(false) {} };
+extern "C" cNounGameData* FUN_00ac9310(void* list, const Vector3* pos, NearestObjectTag tag);           // 0x00ac9310
 // ---- items of slice s00af7c60 end
 
 // @ 0x00af1570
-__declspec(noinline) void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, float a5, u8 a6, const Block* blk)
+void __cdecl InitWorld(World* dst, u32 a2, const Vector3* a3, const Vector3* a4, float a5, u8 a6, const Block* blk)
 {
     dst->f20 = a2;
     dst->f24 = 0;
@@ -641,6 +644,14 @@ static inline Vector3 operator*(const Vector3& v, const float& s)
     r.z = v.z * s;
     return r;
 }
+static inline Vector3 operator-(const Vector3& a, const Vector3& b)
+{
+    Vector3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
 static inline Vector3 operator+(const Vector3& a, const Vector3& b)
 {
     Vector3 r;
@@ -651,7 +662,7 @@ static inline Vector3 operator+(const Vector3& a, const Vector3& b)
 }
 
 // @ 0x00af17f0
-__declspec(noinline) bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir, Vector3* tvec, float scale, float radius, u8 flag, const Block* blk)
+bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir, Vector3* tvec, float scale, float radius, u8 flag, const Block* blk)
 {
     cSPVector3 sweep(*dir * tvec->x);
     float hit;
@@ -1542,72 +1553,47 @@ extern "C" void __cdecl FUN_00af4f70(SPShape* self, int kind, const Vec3_s00af_4
     memset(&self->orient, 0, sizeof(self->orient));
 }
 
-// @ 0x00af5060
-__declspec(noinline) extern "C" u8 __cdecl FUN_00af5060(SPShape* obj, int kind, const Vec3_s00af_4da0* start, const Vec3_s00af_4da0* arg4, const Vec3_s00af_4da0* dir, f32* out, f32 radius, const SPBox* box, const cSPBoundingBox* boxF, int p10, int p11)
+// v * r, r's rows being the axes
+static inline float Dot3(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline Vector3& operator-=(Vector3& a, const Vector3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static inline Vector3& operator*=(Vector3& a, const float& s) { a.x *= s; a.y *= s; a.z *= s; return a; }
+static inline cSPVector3 RotateToAxes(const cSPMatrix3& r, const Vector3& v)
 {
-    f32 invScale;
-    Vec3_s00af_4da0 p0, p1;
+    return cSPVector3(Dot3(r.xAxis, v), Dot3(r.yAxis, v), Dot3(r.zAxis, v));
+}
+// cSPTransform::BackTransformPoint, inlined in retail
+static __forceinline void ToBoxSpace(const cSPTransform& transform, Vector3& v)
+{
+    v -= transform.mTranslation;
+    if (transform.mScale != 1.0f)
+        v *= 1.0f / transform.mScale;
+    if (transform.mFlags & cSPTransform::kHasRotation)
+        v = RotateToAxes(transform.mRotation, v);
+}
+static __forceinline cSPVector3 Normalized(const Vector3& v)
+{
+    return cSPVector3(v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)));
+}
+
+// @ 0x00af5060
+// Sweeps the segment start..start + dir * *distance against an oriented box; `distance` is shortened to the hit.
+bool __cdecl SweepSegmentVsBox(SPShape* obj, int kind, const Vector3* start, const Vector3* center, const Vector3* dir,
+                               f32* distance, f32 scale, const SPBox* box, const cSPBoundingBox* bounds, int flag, int orient)
+{
+    const cSPTransform& transform = *(const cSPTransform*)box;
+    cSPVector3 localStart(start->x, start->y, start->z);
+    cSPVector3 localEnd(*start + *dir * *distance);
+    ToBoxSpace(transform, localStart);
+    ToBoxSpace(transform, localEnd);
+
     f32 t;
-
-    f32 s = *out;
-    f32 dx = dir->x * s;
-    f32 dy = dir->y * s;
-    f32 dz = dir->z * s;
-
-    f32 sw = box->scale;
-    f32 ex, ey, ez;
-    f32 px = start->x - box->center.x;
-    f32 py = start->y - box->center.y;
-    f32 pz = start->z - box->center.z;
-    if (sw != 1.0f) {
-        invScale = 1.0f / sw;
-        px *= invScale;
-        py *= invScale;
-        pz *= invScale;
+    if (SP::LineIntersectsBox(localStart, localEnd, *bounds, &t)) {
+        *distance = *distance * t * scale;
+        cSPVector3 contact(localStart + Normalized(localEnd - localStart) * *distance);
+        FUN_00af4ea0(obj, kind, center, &contact, box, bounds, (u8)flag, (const Orientation*)orient);
+        return true;
     }
-    ex = start->x + dx;
-    ey = start->y + dy;
-    ez = start->z + dz;
-
-    p0.x = px; p0.y = py; p0.z = pz;
-    if ((box->flags & 2) != 0) {
-        p0.x = box->basis.m[2] * pz + box->basis.m[1] * py + box->basis.m[0] * px;
-        p0.y = box->basis.m[5] * pz + box->basis.m[4] * py + box->basis.m[3] * px;
-        p0.z = box->basis.m[8] * pz + box->basis.m[7] * py + box->basis.m[6] * px;
-    }
-
-    f32 qx = ex - box->center.x;
-    f32 qy = ey - box->center.y;
-    f32 qz = ez - box->center.z;
-    if (sw != 1.0f) {
-        invScale = 1.0f / sw;
-        qx *= invScale;
-        qy *= invScale;
-        qz *= invScale;
-    }
-    p1.x = qx; p1.y = qy; p1.z = qz;
-    if ((box->flags & 2) != 0) {
-        p1.x = box->basis.m[2] * qz + box->basis.m[1] * qy + box->basis.m[0] * qx;
-        p1.y = box->basis.m[5] * qz + box->basis.m[4] * qy + box->basis.m[3] * qx;
-        p1.z = box->basis.m[8] * qz + box->basis.m[7] * qy + box->basis.m[6] * qx;
-    }
-
-    if (!SP::LineIntersectsBox(p0, p1, *boxF, &t))
-        return 0;
-
-    f32 vz = p1.z - p0.z;
-    f32 vy = p1.y - p0.y;
-    f32 vx = p1.x - p0.x;
-    f32 dist = (*out * t) * radius;
-    *out = dist;
-    f32 sum = vx * vx + (vy * vy + vz * vz);
-    f32 invlen = 1.0f / (f32)sqrt((double)sum);
-    Vec3_s00af_4da0 contact;
-    contact.x = dist * (vx * invlen) + p0.x;
-    contact.y = dist * (vy * invlen) + p0.y;
-    contact.z = dist * (vz * invlen) + p0.z;
-    FUN_00af4ea0(obj, kind, arg4, &contact, box, boxF, (u8)p10, (const Orientation*)p11);
-    return 1;
+    return false;
 }
 
 // @ 0x00af5400
@@ -2502,55 +2488,24 @@ bool SweepSphereVsTerrain(const Vector3* pos, const Vector3* dir, float radius, 
 }
 
 // @ 0x00af82e0
+// Sweeps a sphere from `pos` along `dir` against the bounding sphere of the nearest noun; `dist` is shortened to the hit.
 bool SweepSphereVsNoun(const Vector3* pos, const Vector3* dir, float scale, cSweepResult_s00af_7c60* result, float* dist)
 {
     if (*dist < 1.5258789e-05f)
         return false;
 
     bool bHit = false;
-    SP::cGameNounManager* mgr = SP::NounManager();
-    cGameDataArray* vec = (cGameDataArray*)mgr->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
-                                                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00acdff0, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500,
-                                                0x018c43e8);
-    int flag = 0;
-    cNounGameData* data = FUN_00ac9310(&vec->mpBegin, pos, flag);
+    SP::cGameNounManager* const manager = SP::NounManager();
+    SP::cGameNounManager::tGameDataVector* const nouns = manager->GetGameDataVector(
+        (SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, Fn_00d3d420, FUN_00acdff0, FUN_00b1e500, 0x018c43e8);
+    cNounGameData* data = FUN_00ac9310(&nouns->mObjects, pos, NearestObjectTag());
     if (data != 0)
     {
         cGameDataObject* obj = data->mpObject;
-        cGameDataTransform* xf = &obj->mTransform;
-        const Vector3* center =
-            ((const Vector3* (__thiscall*)(cGameDataTransform*))xf->mpVtbl[0x2c / 4])(xf);
-        float radius = obj->mRadius;
-
-        Vector3 dirScaled;
-        dirScaled.x = dir->x * *dist;
-        dirScaled.y = dir->y * *dist;
-        dirScaled.z = dir->z * *dist;
-
-        float t;
-        if (RaySphere(pos, &dirScaled, *dist * *dist, center, radius, &t) && t != 0.0f)
-        {
-            *dist = (*dist * t) * scale;
-
-            result->mHitCenter = *center;
-            result->mpHitObject = obj;
-            result->pad24 = 0;
-            result->mbFlag = false;
-            result->mHitPos.x = pos->x + dir->x * *dist;
-            result->mHitPos.y = pos->y + dir->y * *dist;
-            result->mHitPos.z = pos->z + dir->z * *dist;
-            result->mRadius = radius;
-            result->mHitNormal = gInvalidVec;
-            result->mNounID = 0;
-            result->mpObject = 0;
-            result->mSpeedFactor = 0;
-            result->mbHeadOn = 0;
-            result->pad10[0] = 0;
-            result->pad10[1] = 0;
-            result->pad10[2] = 0;
-            result->pad10[3] = 0;
-            bHit = true;
-        }
+        const Vector3* const center = obj->mTransform.GetPosition();
+        // the copy of the center is a temporary made after the radius is read
+        bHit = SweepWorld((World*)result, (u32)obj, pos, &static_cast<const Vector3&>(cSPVector3(*center)), dir, (Vector3*)dist,
+                          scale, obj->mRadius, 0, 0);
     }
     return bHit;
 }

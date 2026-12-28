@@ -32,7 +32,13 @@ extern "C" char g_146ad60[];
 #include "SP/cVarListSerializer.h"
 #include "SP/cCommunity.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cHitSphere.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cRelationshipManager.h"
+#include "SP/cTelemetryItem.h"
+#include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Messaging/Server.h"
+#include "SP/SlotMessage.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSpatialObject.h"
@@ -55,8 +61,8 @@ using SP::cVarListSerializer;
 #include "rw/math/fpu/VectorTemplates.h"
 #define STANDIN_ONLY
 #define STANDIN_AGENT_ORDER
-#define STANDIN_PLANET_ORIENT
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/CitizenCallees.h"
 namespace SP { void * TribeModeStrategy(); }
 using SP::cGameNounManager;
 struct VObj;
@@ -94,22 +100,16 @@ namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+#include "SP/SpeciesManagerTypes.h"
 struct IRefCount_s00bc_a040;
 struct VarSource;
 struct cAgentOrder;
 struct cGoalData;
 class cVObj;
 struct Quaternion;
-struct Stimulus;
-struct StimulusTarget;
+#include "nSPBehaviorTree/Stimuli.h"
 struct Vector3Ops;
 struct cCombatantSlot;
-struct Stimuli {  // defined in SPGonzago/SPCreatureBase.cpp
-    void* Find(unsigned int, unsigned int);  // 0x00bc96a0
-    Stimulus* Add(unsigned int, unsigned int, float, StimulusTarget*);  // 0x00bc97f0
-    unsigned int* UpdateStimuli(float);  // 0x00bc9980
-    void ClearAll(unsigned int, unsigned int);  // 0x00bc98f0
-};
 struct Reg {  // defined in SPGonzago/_at_00bc0000.cpp
     unsigned int findValue(int);  // 0x00bc3db0
     unsigned char isDisabled(int);  // 0x00bc3df0
@@ -181,6 +181,9 @@ struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c22240();  // 0x00c22240
+    void FUN_00c21090();  // 0x00c21090
+    void FUN_00c222f0(class cSpeciesProfile_s00c2_2010*);  // 0x00c222f0
+    bool PostDataLoad(unsigned int);  // 0x00c22470
 };
 struct cGameBundle {  // defined in SPGonzago/_at_00c30000.cpp
     unsigned int ComputeState();  // 0x00c35b60
@@ -690,29 +693,15 @@ struct Citizen_s00db_10d0 {
     void* FUN_00c0ee60();                       // 0x00c0ee60
     uint32_t GetCreatureToolInteraction();      // 0x00c23750
 };
-class cTimerOwner {
-public:
-    uint8_t mPad00[0x18];                       // 0x00
-    cSPTimer mSocialTimer;                      // 0x18
-    uint8_t mPad30[0x28];                       // 0x30
-    Vec3 mTargetPosition;                       // 0x58
-};
 void* PlanetModelGet();
 void* GetCreatureRoot();
 float GetRandomFloat(float fMin, float fMax);
 void PreserveAnimation(uint32_t nAnimationGuid, uint32_t nFlags);
 void PlayCreatureSocialAnimation(int a, int b, void* pCreature, float fSpeed, void* pParams, int c);
 void* GetCreatureBehaviour(int nMode);
-uint64_t cSPTimerGetElapsedTime(cSPTimer* pTimer);
-void* GetCreatureToolSlot(int a, int b, int c, int d);
 void QueueCreatureInteraction(int a, int b, int c);
-void* CreateInteractionEffect(int nFlags, int a, float fValue, void* pOwner);
-void* GetCreatureSocialTarget(void* pCreature);
 void ReportInteraction(uint32_t nType, void* pEffect);
-bool IsToolUsable(void* pTool, float fA, float fB);
-int CompareCreatureTraits(void* pA, void* pB, int nMode);
 void* FindToolInventoryItem(int nKey, void** ppParams);
-int GetCreatureActionState(void* pCreature);
 int GetCreatureType(void* pCreature);
 float GetCreatorScaleModifier(Mover_s00ce6960* pProfile);
 float ApplyCreatureScale(int nCharacterLevel, float fScale);
@@ -722,7 +711,6 @@ uint32_t GetLeaderOfCommunity();
 int GetCreatureSocialRelation(void* pA, void* pB, int nMode);
 void* GetCreatureToolByKey(uint32_t nKey);
 bool IsCreatureVisibleInUI(void* pCreature);
-bool IsCreatureLeader(void* pCreature);
 char ApplyAttackEffect(void* pTarget, void* pAttack, void* pContext);
 void* GetCreatureChain(void* pCreature);
 void RunCreatureAttackEffect(void* pCreature);
@@ -756,9 +744,7 @@ extern f32   g_13f4fd0;                        // 0x013f4fd0
 extern "C" f32   DAT_01485720;                        // 0x01485720  (_HK_REAL_ONE)
 extern f32   kOffStateFactor;                        // 0x0150c888
 f32 gF_0158121c;                        // 0x0158121c
-u32 gU_0168dbb0 = 0;                        // 0x0168dbb0
-u32 gU_0168dbb4 = 0;                        // 0x0168dbb4
-u32 gU_0168dbb8 = 0;                        // 0x0168dbb8
+cSPVector3 gZeroVector;                     // 0x0168dbb0 (a namespace-scope object, so zero)
 extern "C" void  __cdecl FindGoalByID(u32 a1, u32 a2, void* a3) throw(...);  // 0x009ff7c0 (ret 0, caller-clean; a3 ignored)
 void  __cdecl FUN_00bca810(u32 a1, u32 a2, void* a3, f32 a4, void* a5, u32 a6); // 0x00bca810
 void  __cdecl FUN_00bca040(u32 a1);                  // 0x00bca040
@@ -941,6 +927,7 @@ public:
     cOrderPlay mPlay_08;                    // +0x08
     public: void DeactivateSlot(int);  // 0x00bca040
     cAgentOrder *FirstPending();  // 0x00bca2c0
+    unsigned int FindSlot(int nState, int nKind, int nAction, int nFlags);  // 0x00bca0c0
     public: unsigned int Activate(int, int, IRefCount_s00bc_a040*, float, void*, IRefCount_s00bc_a040*);  // 0x00bca810
     public: cAgentOrder* PushBack(void*, IRefCount_s00bc_a040*, char);  // 0x00bcaf70
 };
@@ -1015,9 +1002,6 @@ public:
     f32          mf_14;                     // +0x14
 };
 extern const float g_zero;
-f32 DAT_0168dbb0;                    // 0x0168dbb0
-f32 DAT_0168dbb4;                    // 0x0168dbb4
-f32 DAT_0168dbb8;                    // 0x0168dbb8
 extern f32 DAT_0146aa40;                    // 0x0146aa40 (FLT_MAX)
 u32 DAT_0169ef30 = 0;                    // 0x0169ef30
 u32 DAT_0169f028 = 0;                    // 0x0169f028
@@ -1166,16 +1150,12 @@ public:
 };
 class cCreatureCitizen {
 public:
-    void TakeToolHit(int32_t nToolIndex, int32_t nSource, int32_t nFlags, int32_t nUnused,
-                     void* pInfo);
     void CreateLocomotionStrategy();
     void ApplyToolOrder(uint32_t nToolMask, void* pOrder);
     void UpdateSelectionFlags();
     cCreatureCitizen* Construct();
     void Destroy();
-    void UpdateFrame(void* pTransform, int32_t nMode, int32_t nFlags, void* pContext);
     void* GiveOrder(void* pOrderInfo, void* pTarget, void* pParams);
-    int32_t SelectSpeciesProfile(void* pSpeciesKey);
     void SetCreatureName(const char* pName);
     int32_t GetToolEffect(int32_t nTool);
     void ApplyOrder(int32_t nTool, void* pOrder);
@@ -1233,7 +1213,6 @@ class cCreatureBase_s00c2_67e0 {
 public:
     void ConstructBase();
     void DestroyBase();                         // 0x00c1bbd0
-    void OnTakeHit(int32_t nSource, int32_t nFlags, int32_t nUnused, void* pInfo);
 };
 class cSimulatorService {
 public:
@@ -1267,10 +1246,6 @@ public:
 class cCreatureOps {
 public:
 };
-class cHitSphereOwner {
-public:
-    void SetSphere(void* pPosition, float fRadius);   // 0x00c3f160 (ret 8)
-};
 class cCitizenQueue {
 public:
     int32_t mnFlagsA;
@@ -1282,13 +1257,10 @@ extern "C" void __fastcall FUN_00c0ba10(Simulator::cCreatureBase*) throw(...);  
 __forceinline void COps::FUN_00c0ba10() { ::FUN_00c0ba10((Simulator::cCreatureBase*)this); }
 static __forceinline void ForceOrdersUpdate(cCreatureCitizen* pCitizen);   // 0x00c26450
 void __stdcall RebuildCitizenOrderList(int32_t nIndex);   // 0x00c26310
-void PlayCitizenEffect(int32_t nEffect, int32_t nFlags, float fScale, void* pTarget);
-void OnCitizenFlagChanged(int32_t nId, int32_t nValue);
 extern "C" void Grid_HasValidIndex(void* pData) throw(...);
 void* FUN_00b6f0c0(void* pData);
 void FUN_00c21090();
 static __forceinline void FUN_00c24110(cCreatureCitizen* pCitizen);
-void* CreateCitizenNoun(int32_t nNounId);
 void CopyStarRecordRange(cStarRecordVector*& rpCursor, void* pBegin, void* pEnd, void* pBuffer,
                          cStarRecordVector* pSource);   // 0x00c266c0
 class cGonzagoTempText {
@@ -2619,110 +2591,6 @@ uint32_t Citizen_s00db_10d0::GetCreatureToolInteraction()
     }
 }
 
-// @ 0x00c238b0
-void UpdateCreatureToolInteractions(void* pManager)
-{
-    uint32_t* pState = (uint32_t*)pManager;
-    uint8_t bCasted = 0;
-    (void)bCasted;
-
-    uint8_t* pOwner = (uint8_t*)*(uint32_t*)((uint8_t*)pState + 0xc0);
-    uint8_t bOwnerFlag = (**(uint8_t (__stdcall***)(void))(pOwner + 0x58))();
-
-    uint32_t* pBegin = *(uint32_t**)((uint8_t*)pState + 0x338);
-    uint32_t* pEnd = *(uint32_t**)((uint8_t*)pState + 0x33c);
-    void* pSelf = GetCreatureToolSlot(0, 0, 0, 0);
-    (void)pSelf;
-
-    for (; pBegin != pEnd; ++pBegin) {
-        uint8_t* pEntry = (uint8_t*)*pBegin;
-        if (pEntry == nullptr)
-            continue;
-
-        uint8_t* pTool = (uint8_t*)(**(intptr_t (__stdcall***)(uint32_t))(*(uint8_t**)pEntry + 0xb8))(0x17f243b);
-        if (*(uint8_t*)(pEntry + 0x75) == 0)
-            continue;
-
-        int nToolKind = (**(int (__stdcall***)(void))(pTool + 0x2c))();
-        if (nToolKind != 0)
-            continue;
-
-        intptr_t nKind = (**(intptr_t (__stdcall***)(void))(pTool + 0x20))();
-        if (nKind == 1) {
-            if (*(uint8_t*)((uint8_t*)pTool + 0xb5e) != 1)
-                continue;
-            void* pEffect = CreateInteractionEffect(0x400000, 0, 10.0f, pTool);
-            if (pEffect == nullptr)
-                continue;
-            Vec3* pPosition = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)((uint8_t*)pTool + 0xc0))->GetPosition();
-            *(float*)((uint8_t*)pEffect + 0x0c) = pPosition->mX;
-            *(float*)((uint8_t*)pEffect + 0x10) = pPosition->mY;
-            *(float*)((uint8_t*)pEffect + 0x14) = pPosition->mZ;
-            continue;
-        }
-
-        if (nKind != 2)
-            continue;
-
-        if (*(uint8_t*)((uint8_t*)pTool + 0xb5e) != 0) {
-            void* pTarget = GetCreatureSocialTarget(*(void**)((uint8_t*)pState + 0x1014));
-            Vec3* pToolPos = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)(pTool + 0x30))->GetPosition();
-            Vec3* pTargetPos = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)((uint8_t*)pTarget + 0x34))->GetPosition();
-            float fToolRange = (**(float (__stdcall***)(void))(*(uint8_t**)(pTool + 0x30) + 0x74))();
-            float fTargetRange = (**(float (__stdcall***)(void))(*(uint8_t**)((uint8_t*)pTarget + 0x34) + 0x74))();
-            float fRange = fToolRange + fTargetRange;
-            float fDx = pTargetPos->mX - pToolPos->mX;
-            float fDy = pTargetPos->mY - pToolPos->mY;
-            float fDz = pTargetPos->mZ - pToolPos->mZ;
-            if (fRange * fRange <= fDz * fDz + (fDx * fDx + fDy * fDy)) {
-                void* pEffect = CreateInteractionEffect(0x400000, 0, 10.0f, pTool);
-                if (pEffect != nullptr) {
-                    Vec3* pPosition = (Vec3*)(intptr_t)((cSpatialObject*)*(void**)(pTool + 0x30))->GetPosition();
-                    *(float*)((uint8_t*)pEffect + 0x0c) = pPosition->mX;
-                    *(float*)((uint8_t*)pEffect + 0x10) = pPosition->mY;
-                    *(float*)((uint8_t*)pEffect + 0x14) = pPosition->mZ;
-                }
-            }
-            continue;
-        }
-
-        if (bOwnerFlag != 0)
-            continue;
-        if (IsCreatureLeader(pTool))
-            continue;
-        void* pToolOwner = pTool;
-        ((IRefCounted_s00c2_2fc0*)pToolOwner)->v10();
-        if ((int)(intptr_t)pToolOwner == (int)(intptr_t)pSelf)
-            continue;
-        int nRelation = CompareCreatureTraits(pSelf, pTool, 1);
-        if (nRelation == -1)
-            continue;
-        cTimerOwner* pOwner2 = (cTimerOwner*)((uint8_t*)pState + 0xc0);
-        float fDistance = (float)GetCreatureActionState(pOwner2);
-        bool bUsable = IsToolUsable(pTool, 1.0f, fDistance);
-        if (!bUsable)
-            bUsable = IsToolUsable(pState, 1.0f, fDistance);
-        if (!bUsable)
-            continue;
-        (void)nRelation;
-        if (nRelation < 2) {
-            uint64_t nElapsed = cSPTimerGetElapsedTime(&pOwner2->mSocialTimer);
-            if ((int)(nElapsed >> 32) != 0 || (uint32_t)nElapsed > 20000)
-                CreateInteractionEffect(0, 0x1000, 10.0f, pTool);
-            int nSlot = (int)(intptr_t)GetCreatureToolSlot(0, 2, 0, 0);
-            if (nSlot == -1) {
-                nSlot = (int)(intptr_t)GetCreatureToolSlot(1, 2, 0, 0);
-                if (nSlot == -1)
-                    CreateInteractionEffect(0, 0x2000, 10.0f, pTool);
-            }
-        } else if (nRelation < 5) {
-            uint64_t nElapsed = cSPTimerGetElapsedTime(&pOwner2->mSocialTimer);
-            if ((int)(nElapsed >> 32) != 0 || (uint32_t)nElapsed > 20000)
-                CreateInteractionEffect(0, 0x1000, 10.0f, pTool);
-        }
-    }
-}
-
 // @ 0x00c23cf0
 float cCreatureBase::CalculateScale(int nUnused)
 {
@@ -2818,7 +2686,10 @@ struct cAttacker_00c23e90 {
     bool ApplyAttackEffect(void* pTarget, void* pAttack, void* pContext);   // 0x00c20230
 };
 extern "C" char* __fastcall FUN_00c0bc00(Simulator::cCreatureBase*) throw(...);   // 0x00c0bc00
-void __cdecl FUN_00e398e0(unsigned id, void* pSource, void* pTarget, Vector3_00c23e90* pOffset, int a, int b, int c);   // 0x00e398e0
+struct IVec;
+typedef rw::math::fpu::Vector3Template<float, 0> TimelineKey;   // two of these are species keys, the third is a vector
+IVec* FUN_00e398e0(unsigned int nEvent, TimelineKey* pActor, TimelineKey* pTarget, TimelineKey* pOffset, unsigned int nActorOwner,
+                   unsigned int nTargetOwner, unsigned int nFlags);   // 0x00e398e0
 // @ 0x00c23e90
 char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
 {
@@ -2830,7 +2701,8 @@ char cCreatureBase::ApplyAttack(void* pTarget, void* pAttack, void* pContext)
         if (pVictim != 0 && pVictim->Flag388()) {
             int nOwner = (*(cAttackOwner_00c23e90**)((char*)this + 0x1014))->mnField234;
             Vector3_00c23e90 offset;
-            FUN_00e398e0(0x7ae0330d, FUN_00c0bc00((Simulator::cCreatureBase*)this), FUN_00c0bc00((Simulator::cCreatureBase*)pVictim), &offset, nOwner, 0, 0);
+            FUN_00e398e0(0x7ae0330d, (TimelineKey*)FUN_00c0bc00((Simulator::cCreatureBase*)this),
+                         (TimelineKey*)FUN_00c0bc00((Simulator::cCreatureBase*)pVictim), (TimelineKey*)&offset, nOwner, 0, 0);
         }
     }
     return bApplied;
@@ -3013,9 +2885,9 @@ void CitizenCall::FUN_00c242b0(u32 param_2)
     mFieldffc = 0;
     mField1000 = 0;
     mField1002 = 1;
-    mField1004 = gU_0168dbb0;
-    mField1008 = gU_0168dbb4;
-    mField100c = gU_0168dbb8;
+    mField1004 = *(u32*)&gZeroVector.x;
+    mField1008 = *(u32*)&gZeroVector.y;
+    mField100c = *(u32*)&gZeroVector.z;
     ((SP::cSPTimer*)MOPS((u8*)this + 0xfd0))->Stop();
     u32 noun = *(u32*)((u8*)this + 0x1030);
     if (noun)
@@ -3843,9 +3715,9 @@ bool cSPCreatureCitizen_s00c2_5a50::FUN_00c25a50(void* pTree)
             return (r & 0xffffff00) != 0;
         }
         if ((char)WaitForAnimEventOrEnd(0xbfa50b5a, &pTree, 0x2796b30, 0, 1)) {
-            mf_1004 = DAT_0168dbb0;
-            mf_1008 = DAT_0168dbb4;
-            mf_100c = DAT_0168dbb8;
+            mf_1004 = gZeroVector.x;
+            mf_1008 = gZeroVector.y;
+            mf_100c = gZeroVector.z;
             mb_1002 = 1;
             ((cSPCreatureBase_s00c2_2fc0*)this)->PerformSocialAction((i32_s00c2_5a50)(intptr_t)FUN_00cee330(&mSub_034), 0xffffffff);
         }
@@ -4229,50 +4101,6 @@ cOrderData* cOrderData::FUN_00c26730(const cOrderData* pSrc)
     return this;
 }
 
-// @ 0x00c267e0
-void cCreatureCitizen::TakeToolHit(int32_t nToolIndex, int32_t nSource, int32_t nFlags, int32_t nUnused, void* pInfo)
-{
-    float fOldDurability = mfToolDurability;
-    ((cCreatureBase_s00c2_67e0*)this)->OnTakeHit(nSource, nFlags, nUnused, pInfo);
-
-    if (mfToolDurability >= 0.000015258789f) {
-        if (mpOwnerTribe != nullptr) {
-            if (nToolIndex != -1) {
-                void* pTool = ((cDispatchObject_s00c2_67e0*)this)->Call(0x4c);
-                PlayCitizenEffect(0, nToolIndex, 1.0f, pTool);
-            }
-            if (pInfo != nullptr) {
-                void* pEffect = ((cDispatchObject_s00c2_67e0*)pInfo)->Call(0x08);
-                void* pTarget = ((cDispatchObject_s00c2_67e0*)pInfo)->Call(0x0c);
-                int32_t nAmount = ((cDispatchObject_s00c2_67e0*)pEffect)->CallInt(0x74);
-                ((cDispatchObject_s00c2_67e0*)pTarget)->Call(0x2c);
-                OnCitizenFlagChanged((int32_t)0xb9d14c31u, nAmount);
-            }
-        }
-    }
-    else if (mpOwnerTribe != nullptr && fOldDurability > 0.000015258789f) {
-        if (((cDispatchObject_s00c2_67e0*)this)->CallInt(0x58) == 0) {
-            if (((cDispatchObject_s00c2_67e0*)this)->CallInt(0x58) == 0 && mpOwnerTribe != nullptr) {
-                if (pInfo != nullptr)
-                    ((cDispatchObject_s00c2_67e0*)pInfo)->Call(0x0c);
-                OnCitizenFlagChanged(0x7c5b1068, 0);
-            }
-        }
-        else {
-            if (pInfo != nullptr)
-                ((cDispatchObject_s00c2_67e0*)pInfo)->CallVoid(0x20);
-            OnCitizenFlagChanged((int32_t)0xb9d14c31u, 2);
-        }
-    }
-
-    if (mpOwnerTribe != nullptr && pInfo != nullptr)
-        OnCitizenFlagChanged((int32_t)0xd0036e08u, 0);
-    else if (pInfo != nullptr && ((cDispatchObject_s00c2_67e0*)pInfo)->CallInt(0x5c) != 0)
-        PlayCitizenEffect(0, 0x80, 5.0f, nullptr);
-
-    ((SP::cSPCreatureBase*)this)->IsAdult();
-}
-
 // @ 0x00c26c10
 void cCreatureCitizen::CreateLocomotionStrategy()
 {
@@ -4375,9 +4203,9 @@ cCreatureCitizen* cCreatureCitizen::Construct()
     mTimer.mnField30 = 0;
     mTimer.mbField34 = 0;
     mTimer.mbField36 = 1;
-    mTimer.mafOffset[0] = DAT_0168dbb0;
-    mTimer.mafOffset[1] = DAT_0168dbb4;
-    mTimer.mafOffset[2] = DAT_0168dbb8;
+    mTimer.mafOffset[0] = gZeroVector.x;
+    mTimer.mafOffset[1] = gZeroVector.y;
+    mTimer.mafOffset[2] = gZeroVector.z;
     mpOwnerCity = nullptr;
     mpOwnerTribe = nullptr;
     mStarRecords.mpBegin = nullptr;
@@ -4427,55 +4255,6 @@ void cCreatureCitizen::Destroy()
         mpOwnerCity->Release();
     mTimer.Destroy();
     ((cSPCreatureBase_s00c1_bad0*)this)->FUN_00c1bbd0();
-}
-
-// @ 0x00c271d0
-void cCreatureCitizen::UpdateFrame(void* pTransform, int32_t nMode, int32_t nFlags, void* pContext)
-{
-    ((cDispatchObject_s00c2_67e0*)&mLocomotion)->CallVoid(0x38);
-    ((cDispatchObject_s00c2_67e0*)this)->CallVoid(0x3c);
-    ((CCB*)this)->cf50();
-    ((SP::cSPCreatureBase*)this)->IsAdult();
-
-    int32_t nHidden = mLocomotion.IsHidden();
-    if (nHidden == 0) {
-        if (mpOwnerTribe == nullptr) {
-            if (mpOwnerCity != nullptr)
-                ((cCity_s00bd_91e0*)mpOwnerCity)->GetCivilizationData();
-        }
-        else {
-            SP::cSPIdentity::GetIDColor((u32)mpListBegin);
-        }
-    }
-    ((CCB_s00c0_ce80*)this)->d950(nHidden == 0);
-
-    if (mpOwnerTribe != nullptr)
-        FUN_00c21090();
-    FUN_00c24110(this);
-    UpdateSelectionFlags();
-
-    if (mpListEnd == nullptr) {
-        void* pNoun = CreateCitizenNoun(0x2e72cae);
-        if (pNoun != nullptr)
-            pNoun = ((cDispatchObject_s00c2_67e0*)pNoun)->Call(0x0c);
-        cRefCounted* pOld = mpRequest;
-        if (pNoun != (void*)pOld) {
-            if (pNoun != nullptr)
-                ((cRefCounted*)pNoun)->AddRef();
-            mpRequest = (cRefCounted*)pNoun;
-            if (pOld != nullptr)
-                pOld->Release();
-        }
-        void* pPosition = ((cDispatchObject_s00c2_67e0*)&mLocomotion)->Call(0x2c);
-        ((cHitSphereOwner*)mpRequest)->SetSphere(pPosition, 2.0f);
-        ((IObj_s00c3_f2d0*)mpRequest)->DoF3d2((RefObj3*)this);
-    }
-
-    mbFieldB5E = mpOwnerTribe != nullptr ? 1 : 0;
-    (void)pTransform;
-    (void)nMode;
-    (void)nFlags;
-    (void)pContext;
 }
 
 extern "C" void __cdecl FUN_01186577(...);
@@ -4536,28 +4315,431 @@ void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams
     return (void*)t1022;
 }
 
-// @ 0x00c276d0
-int32_t cCreatureCitizen::SelectSpeciesProfile(void* pSpeciesKey)
+struct CreatureBodyParts {
+    struct Part { char mData[0x24]; };
+    char mPad000[0xe40];
+    eastl::vector<Part> mParts;                              // +0xe40
+};
+template <int N> struct CitizenSlots : CitizenSlots<N - 1> { virtual void Slot(CitizenSlots<N>*); };
+template <> struct CitizenSlots<0> {};
+struct CitizenLocomotionReset : CitizenSlots<21> { virtual void RevertToDefaultLocomotion(); };   // +0x54
+struct CitizenReset : CitizenSlots<51> { virtual void ResetCreature(bool bFull); };               // +0xcc
+struct CCreature;
+void __fastcall FUN_00c13eb0(CCreature*, void*);   // 0x00c13eb0
+
+struct CommunityPolitics : CitizenSlots<19> { virtual unsigned int GetPoliticalID(); };           // +0x4c
+struct CommunityPlace : CitizenSlots<25> { virtual const cSPVector3& GetLocation(); };            // +0x64
+struct CitizenPolitics : CitizenSlots<18> { virtual void SetPoliticalID(unsigned int nID); };     // +0x48
+struct CitizenScale : CitizenSlots<32> { virtual float CheckDesiredScale(bool bForce); };         // +0x80
+struct CitizenColor : CitizenSlots<57> { virtual void SetIdentityColor(const cSPColorRGB& color); };   // +0xe4
+struct NounInterface : CitizenSlots<3> { virtual void* AsInterface(unsigned int nID); };          // +0x0c
+struct IRef;
+struct TribeNounPart {
+    char mPad000[0x120];
+    void* mSpatial;                    // +0x120, the vtable pointer of the SP::cSpatialObject base
+    char mPad124[0x230 - 0x124];
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+};
+struct BehaviorTreeStimuli { char mPad000[8]; Stimuli mStimuli; };                                // SP::cBehaviorTreeData, stimuli at +0x08
+struct TribeIdentity {                                                                            // SP::cSPIdentity, a base of the retail tribe
+    unsigned int mnFlags;
+    unsigned int mnColorID;
+    unsigned int GetColorID() const { return mnColorID; }
+};
+struct cTribePolitics : TribeNounPart /* +0x0 */, TribeIdentity /* +0x230 */ {};
+struct BundleObj_s00cee2c0;
+struct S_00c8e820 { unsigned int get(int) const; };                                               // 0x00c8e820
+struct City { void FUN_00bd9e40(); };                                                             // 0x00bd9e40, leaves the city's species profile in eax
+void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*);                                          // 0x00c0bbe0
+void __fastcall FUN_00c0b710(Simulator::cCreatureBase*);                                          // 0x00c0b710
+void __fastcall FUN_00cee2c0(BundleObj_s00cee2c0*, void*, void*, unsigned int, float, float, unsigned int);  // 0x00cee2c0
+extern float g_Zero15812d0;                                                                       // 0x015812d0
+extern "C" unsigned char g_01572074[];                                                            // 0x01572074, a white cSPColorRGB
+
+inline bool SamePoint(const cSPVector3& a, const cSPVector3& b)
 {
-    void* pKey = mSpeciesKey;
-    int32_t nManager = ((int32_t (*)(void* pKey))&SP::GetSpeciesManagerInstance)(pKey);
-    if (nManager < 0)
-        return 0;
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+template <class T> inline T* CreateNoun(SP::cGameNounManager* pManager, unsigned int nClass, unsigned int nInterface)
+{
+    SP::cGameData* pNoun = pManager->CreateNoun((EA::COM::ClassId)nClass);
+    return pNoun ? (T*)((NounInterface*)pNoun)->AsInterface(nInterface) : 0;
+}
 
-    void* pProfile = ((cSpeciesManager*)nManager)->GetProfile(*(ResourceKey*)pKey);
-    if (OnProfileSelected(pSpeciesKey) == 0)
-        return 0;
+struct NounKind : CitizenSlots<8> { virtual unsigned int GetNounID(); };                          // +0x20
+struct COps_s00c0_4590 { void* FUN_00c04590(); };                                                 // 0x00c04590, the creature's home
+typedef unsigned int (cHierGrid_s00bc_8400::*NewHit)(unsigned int nKey, const cSPVector3* pPosition, float radius, float weight,
+                                                     SP::cGameData* pAttacker, SP::cGameData* pTarget);   // NewEntry with its real types
+cHierGrid_s00bc_8400* GetHitGrid();                                                               // 0x00bc8000, the hierarchical grid of recent hits
+extern "C" void* FUN_00ac80d0_00ac80d0(void* pNoun, unsigned int nNounID) throw(...);             // 0x00ac80d0, the noun if it is of that kind
+extern "C" void* GetController_00675250() throw(...);                                             // 0x00675250
+void* __stdcall FUN_00cd52e0(void* a, cSPVector3 position);                                       // 0x00cd52e0
+namespace SP { class cAchievementsController { public: void AutoTest(unsigned int nID, int n); }; }        // 0x00676e90
+namespace SP { EA::Messaging::Server* MessageServer(); }                                          // 0x0067dcc0
 
-    if (mpProfile != nullptr && mpOwnerTribe != nullptr) {
-        if (pProfile != mpProfile)
-            return 0;
-        int32_t nCount = (int32_t)(((uint8_t*)mpListEnd - (uint8_t*)mpListBegin) / 0x48);
-        if ((float)nCount >= mfToolDurability)
-            return 1;
+struct MessageBase {                   // UI::BehaviorMessage: the reference-counted part of a message
+    virtual void v0();
+    volatile long mRefCount;
+    MessageBase() { _InterlockedExchange(&mRefCount, 0); }
+};
+struct MessageData {                   // EA::Messaging::MessageBasic<5>
+    uint64_t mData[5];
+    uint32_t mId;
+    MessageData(uint32_t id) : mId(id) {}
+};
+struct TribeMessage : MessageData, MessageBase {   // SP::MessageBasicRC<5>; the part with the vtable comes first in memory
+    uint32_t mRCFlags;                 // +0x38
+    __forceinline TribeMessage(uint32_t id) : MessageData(id), mRCFlags(0) {}
+    virtual void v0();
+    void SetObject(int index, void* object)
+    {
+        ((SP::MessageBasicRC<5>*)(MessageBase*)this)->SetIRefCount(index, (EA::COM::IRefCount*)object);
+    }
+};
+__forceinline void* NounOfKind(SP::cGameData* pNoun, unsigned int nNounID)
+{
+    return pNoun && ((NounKind*)pNoun)->GetNounID() == nNounID ? pNoun : 0;
+}
+
+struct CitizenNounPart : CommunityPolitics {
+    char mPad004[0xc0 - 0x4];
+    void* mSpatial;                    // +0xc0, the vtable pointer of the SP::cSpatialObject base
+    char mPad0c4[0x5a8 - 0xc4];
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; }
+};
+// The creature with its bases at their retail offsets (the generated SP::cSPCreatureBase puts SP::cCombatant at 0x4d0, retail at 0x5a8).
+class cCreatureCombatant : public CitizenNounPart /* +0x0 */, public SP::cCombatant /* +0x5a8 */ {
+public:
+    virtual void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                         SP::cCombatant* attacker);                                               // 0x00c1a3c0, SPGonzago/SPCreatureBase.cpp
+    char mPad5a8[0xb4c - 0x5a8 - sizeof(SP::cCombatant)];
+    void* mpBehaviorTreeData;          // +0xb4c
+    char mPadB50[0x1010 - 0xb50];
+};
+class CitizenCombatant : public cCreatureCombatant {
+public:
+    void* mpOwnerCity;                 // +0x1010
+    ::cTribe* mpOwnerTribe;            // +0x1014
+    virtual void TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                         SP::cCombatant* attacker);
+};
+
+struct NearbyObject : CitizenSlots<46> {                                                          // an SP::cSpatialObject at its retail layout
+    virtual void* AsInterface(unsigned int nID);                                                  // +0xb8
+    char mPad004[0x75 - 0x4];
+    bool mbEnabled;                    // +0x75
+};
+struct NearbyNoun : CitizenSlots<11> { virtual bool IsUnavailable(); };                           // +0x2c
+struct NearbyCreature : CitizenNounPart {
+    char mPad5a8[0xb48 - 0x5a8];
+    cAgentOrderManager* mpOrders;      // +0xb48
+    void* mpBehaviorTreeData;          // +0xb4c
+    char mPadB50[0xb5e - 0xb50];
+    bool mbDead;                       // +0xb5e
+    const cSPVector3& GetPosition() { return AsSpatial()->GetPosition(); }
+};
+struct CitizenAwareness {
+    char mPad000[0x338];
+    NearbyObject** mpNearbyBegin;      // +0x338, the objects around the citizen
+    NearbyObject** mpNearbyEnd;        // +0x33c
+};
+struct CitizenSenses : CitizenSlots<48> { virtual bool CanSeeCreature(const void* pOther, float scale, float distance); };   // +0xc0
+struct TribeHutPart { char mPad000[0x34]; void* mSpatial; SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)&mSpatial; } };
+struct TribeCenter : CitizenSlots<43> { virtual TribeHutPart* GetHut(); };                        // +0xac
+float ComputeBodyDistance(class cSpatialObject* pA, class cSpatialObject* pB, unsigned int nFlags);   // 0x00d99ac0
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+inline NearbyCreature* CastNoun(void* pNoun, unsigned int nNounID)
+{
+    return (NearbyCreature*)(((NounKind*)pNoun)->GetNounID() == nNounID ? pNoun : 0);
+}
+
+// @ 0x00c238b0
+// Looks at the objects around the citizen: enemies and strangers it hears or sees and bodies on the ground each give it a stimulus. (The name
+// is one of the class's methods without a known address; the behaviour fits it.)
+void SP::cSPCreatureCitizen::CheckAwareness()
+{
+    const bool isPlayerOwned = GetIsPlayerOwned();
+    NearbyObject** it = ((CitizenAwareness*)this)->mpNearbyBegin;
+    NearbyObject** const end = ((CitizenAwareness*)this)->mpNearbyEnd;
+    RelBook* const relationships = (RelBook*)SP::RelationshipManager();
+    const unsigned int politicalID = ((CommunityPolitics*)this)->GetPoliticalID();
+
+    for (; it != end; ++it) {
+        NearbyObject* const object = *it;
+        void* const noun = object ? object->AsInterface(0x17f243b) : 0;
+        if (!object->mbEnabled || ((NearbyNoun*)noun)->IsUnavailable())
+            continue;
+
+        switch (((NounKind*)noun)->GetNounID()) {
+        case 0x18eb4b7: {
+            NearbyCreature* const citizen = CastNoun(noun, 0x18eb4b7);
+            if (!citizen->mbDead) {
+                if (isPlayerOwned || !((cSPCreatureBase*)citizen)->IsAdult() || citizen->GetPoliticalID() == politicalID)
+                    continue;
+                const unsigned int otherID = citizen->GetPoliticalID();
+                const int level = relationships->GetRelLevel(politicalID, otherID, 1);
+                if (level == -1)
+                    continue;
+                cSpatialObject* const body = citizen->AsSpatial();
+                const float distance = ComputeBodyDistance((::cSpatialObject*)(cSpatialObject*)this, (::cSpatialObject*)body, 1);
+                if (!CanHear((cSPCreatureBase*)citizen, 1.0f, distance) && !((CitizenSenses*)this)->CanSeeCreature(citizen, 1.0f, distance))
+                    continue;
+                switch (level) {
+                case 0:
+                case 1:
+                    if (mWaveTimer.GetElapsedTime() > 20000)
+                        ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0, 0x1000, 10.0f, (StimulusTarget*)citizen);
+                    if (citizen->mpOrders->FindSlot(0, 2, 0, 0) == -1 && citizen->mpOrders->FindSlot(1, 2, 0, 0) == -1) {
+                        ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0, 0x2000, 10.0f, (StimulusTarget*)citizen);
+                        if (body->GetIsPlayerOwned())
+                            return;
+                    }
+                    break;
+                case 2:
+                case 3:
+                case 4:
+                    if (mWaveTimer.GetElapsedTime() > 20000) {
+                        ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0, 0x1000, 10.0f, (StimulusTarget*)citizen);
+                        if (body->GetIsPlayerOwned())
+                            return;
+                    }
+                    break;
+                }
+            } else {
+                const cSPVector3 offset = Difference(((TribeCenter*)mpOwnerTribe.get())->GetHut()->AsSpatial()->GetPosition(), citizen->GetPosition());
+                const float hutRadius = ((TribeCenter*)mpOwnerTribe.get())->GetHut()->AsSpatial()->SpatialSlot29();
+                const float radius = hutRadius + citizen->AsSpatial()->SpatialSlot29();
+                float distance = offset.z * offset.z;
+                distance += offset.y * offset.y;
+                distance += offset.x * offset.x;
+                if (!(distance < radius * radius)) {
+                    Stimulus* const stimulus =
+                        ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0x400000, 0, 10.0f, (StimulusTarget*)citizen);
+                    if (stimulus)
+                        *(cSPVector3*)&stimulus->x = citizen->AsSpatial()->GetPosition();
+                }
+            }
+            break;
+        }
+        case 0x18eb45e: {
+            NearbyCreature* const animal = CastNoun(noun, 0x18eb45e);
+            if (animal->mbDead == true) {
+                Stimulus* const stimulus =
+                    ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0x400000, 0, 10.0f, (StimulusTarget*)animal);
+                if (stimulus) {
+                    cSpatialObject* const body = animal->AsSpatial();
+                    *(cSPVector3*)&stimulus->x = body->GetPosition();
+                }
+            }
+            break;
+        }
+        }
+    }
+}
+
+// @ 0x00c267e0
+// A hit on a citizen: a tribe member that dies is reported (telemetry, timeline, the last of the player's tribe), one that
+// lives remembers the attacker and reacts to it.
+void CitizenCombatant::TakeHit(float damage, unsigned int attackerId, SP::cCombatant::eDamageType type, const cSPVector3& direction,
+                               SP::cCombatant* attacker)
+{
+    const bool wasAlive = mHealthPoints > 1.5258789e-05f;
+    cCreatureCombatant::TakeHit(damage, attackerId, type, direction, attacker);
+
+    if (mHealthPoints < 1.5258789e-05f) {
+        if (mpOwnerTribe && wasAlive) {
+            if (AsSpatial()->GetIsPlayerOwned()) {
+                NounOfKind(attacker ? attacker->AsGameData() : 0, 0x18eb4b7);
+                SP::cTelemetryItem* const item = (SP::cTelemetryItem*)((void* (__thiscall*)(void*, int, cSPVector3))&FUN_00cd52e0)(
+                    SP::TribeModeStrategy(), 2, AsSpatial()->GetPosition());
+                if (item) {
+                    item->SetDataSize(8);
+                    item->mData[7].mInt = type;
+                }
+                FUN_00e398e0(0xaf9432ab, (TimelineKey*)(((S_00c8e820*)SP::NounManager()->GetPlayerTribe())->get(0) + 0x504), (TimelineKey*)FUN_00c0bc00((Simulator::cCreatureBase*)this),
+                                 (TimelineKey*)&Vector3_00c23e90(), ((cTribePolitics*)SP::NounManager()->GetPlayerTribe())->GetColorID(),
+                                 ((cTribePolitics*)SP::NounManager()->GetPlayerTribe())->GetColorID(), 0);
+                ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xb598f829, 1);
+                if ((unsigned int)mpOwnerTribe->GetAdultPopulation() < 2) {
+                    cTribe* attackerTribe = 0;
+                    void* attackerHome = 0;
+                    SP::cSPCreatureCitizen* const citizen =
+                        (SP::cSPCreatureCitizen*)FUN_00ac80d0_00ac80d0(attacker ? attacker->AsGameData() : 0, 0x18eb4b7);
+                    if (citizen) {
+                        attackerTribe = (cTribe*)citizen->mpOwnerTribe.get();
+                    } else {
+                        void* const creature = FUN_00ac80d0_00ac80d0(attacker ? attacker->AsGameData() : 0, 0x18eb45e);
+                        if (creature)
+                            attackerHome = ((COps_s00c0_4590*)creature)->FUN_00c04590();
+                    }
+                    TribeMessage message(0);
+                    message.SetObject(0, (SP::cGameData*)this);
+                    message.SetObject(1, attackerTribe);
+                    message.SetObject(2, attackerHome);
+                    SP::MessageServer()->MessageSend(0x5c80207, (MessageBase*)&message, 0);
+                    ((SlotMessage*)(MessageBase*)&message)->Destruct();
+                }
+            } else if (!AsSpatial()->GetIsPlayerOwned() && mpOwnerTribe) {
+                cTribe* attackerTribe = 0;
+                SP::cSPCreatureCitizen* const citizen =
+                    (SP::cSPCreatureCitizen*)FUN_00ac80d0_00ac80d0(attacker ? attacker->AsGameData() : 0, 0x18eb4b7);
+                if (citizen)
+                    attackerTribe = (cTribe*)citizen->mpOwnerTribe.get();
+                if (mpOwnerTribe && attackerTribe && ((cTribePolitics*)attackerTribe)->AsSpatial()->GetIsPlayerOwned()) {
+                    FUN_00e398e0(0x7c5b1068, (TimelineKey*)(((S_00c8e820*)attackerTribe)->get(0) + 0x504), (TimelineKey*)(((S_00c8e820*)mpOwnerTribe)->get(0) + 0x504), (TimelineKey*)&Vector3_00c23e90(),
+                                     ((cTribePolitics*)attackerTribe)->GetColorID(),
+                                     ((cTribePolitics*)mpOwnerTribe)->GetColorID(), 0);
+                }
+            }
+        }
+    } else if (mpOwnerTribe) {
+        if (attackerId != -1) {
+            SP::RelationshipManager()->RecordEvent(GetPoliticalID(), attackerId,
+                                                   (SP::eRelationshipEvents)0x530cf00, 1.0f);
+        }
+        if (attacker) {
+            SP::cSpatialObject* spatial = 0;
+            SP::cSpatialObject* const attackerBody = attacker->AsSpatialObject();
+            spatial = AsSpatial();
+            (GetHitGrid()->*(NewHit)&cHierGrid_s00bc_8400::NewEntry)(
+                0xb9d14c31, &spatial->GetPosition(), attackerBody->SpatialSlot29() + spatial->SpatialSlot29(), 5.0f,
+                attacker->AsGameData(), (SP::cGameData*)this);
+        }
     }
 
-    mpProfile = pProfile;
-    return 1;
+    ((SP::cSPCreatureBase*)this)->SetStealthed(false, false);
+    if (attacker && (mpOwnerTribe || attacker->AsInterface((EA::COM::InterfaceId)0xd0036e08))) {
+        StimulusTarget* const stimulus = (StimulusTarget*)attacker->AsInterface((EA::COM::InterfaceId)0xee3f516e);
+        ((BehaviorTreeStimuli*)mpBehaviorTreeData)->mStimuli.Add(0, 0x80, 5.0f, stimulus);
+    }
+}
+
+typedef cSPVector3* (cPlanetModel_s00b8_4270__g8::*FindPlace)(cSPVector3* pOut);   // FindSurfacePosition with its real types: returns pOut
+
+// @ 0x00c271d0
+// Makes the citizen a member of a city or a tribe: takes over its species, colour and scale, puts it at the given place (or,
+// without one, somewhere around the community) and gives a baby its hit sphere.
+void SP::cSPCreatureCitizen::Init(cCity* pCity, cTribe* pTribe, CreatureEffects::eCreatureAge age, const cSPVector3& location)
+{
+    mpOwnerCity = pCity;
+    mpOwnerTribe = pTribe;
+    void* const pCommunity = mpOwnerCity ? (void*)mpOwnerCity.get() : (void*)mpOwnerTribe.get();
+    mAge = age;
+
+    if (pCity) {
+        ((CitizenPolitics*)this)->SetPoliticalID(((CommunityPolitics*)pCity)->GetPoliticalID());
+        typedef cSpeciesProfile_s00c2_2010* (::City::*GetProfile)();
+        ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0((((::City*)pCity)->*(GetProfile)&::City::FUN_00bd9e40)());
+    } else if (pTribe) {
+        ((CitizenPolitics*)this)->SetPoliticalID(((CommunityPolitics*)pTribe)->GetPoliticalID());
+        ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0((cSpeciesProfile_s00c2_2010*)((S_00c8e820*)pTribe)->get(0));
+    } else {
+        ((CitizenPolitics*)this)->SetPoliticalID((unsigned int)-1);
+        ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c222f0(0);
+    }
+
+    cSpatialObject* const pSpatial = this;
+    pSpatial->SetScale(((CitizenScale*)this)->CheckDesiredScale(false));
+    FUN_00c0bbe0((Simulator::cCreatureBase*)this);
+    ((cGameData_s00b1_81d0*)this)->SetOwner((::IRef*)pCommunity);
+    ((void (__thiscall*)(void*, void*, unsigned int, float, float, unsigned int))&FUN_00cee2c0)(
+        (char*)this + 0x34, pCommunity, 1, g_Zero15812d0, 0.0f, 1);
+
+    cSPVector3 position;
+    if (!SamePoint(location, gZeroVector)) {
+        position = location;
+    } else if (pCommunity) {
+        position = ((CommunityPlace*)pCommunity)->GetLocation();
+        float minRadius, maxRadius;
+        if (mpOwnerTribe) {
+            minRadius = 10.0f;
+            maxRadius = 15.0f;
+        } else {
+            minRadius = 5.0f;
+            maxRadius = 60.0f;
+        }
+        cSPVector3 surface;
+        position = SP::PlanetModel()->MakeRandomWorldPosition(
+            *((cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &position),
+            minRadius, maxRadius);
+    } else {
+        cSPVector3 surface;
+        position = *(((cPlanetModel_s00b8_4270__g8*)SP::PlanetModel())->*(FindPlace)&cPlanetModel_s00b8_4270__g8::FindSurfacePosition)(&surface);
+    }
+    pSpatial->SetPosition(position);
+    {
+        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+        pSpatial->SetOrientation(*(const cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())
+                                      ->BuildSurfaceOrientation(&orientation, (const Vec3*)&position));
+    }
+    ((CCB*)this)->cf50();
+    FUN_00c0b710((Simulator::cCreatureBase*)this);
+
+    if (pSpatial->GetIsPlayerOwned()) {
+        ((CitizenColor*)this)->SetIdentityColor(*(const cSPColorRGB*)g_01572074);
+        ((CCB_s00c0_ce80*)this)->d950(0);
+    } else {
+        if (mpOwnerTribe) {
+            const cSPColorRGB& color = cSPIdentity::GetIDColor(((cTribePolitics*)mpOwnerTribe.get())->mnColorID);
+            ((CitizenColor*)this)->SetIdentityColor(color);
+        } else if (mpOwnerCity) {
+            ((CitizenColor*)this)->SetIdentityColor(
+                *(const cSPColorRGB*)((cCity_s00bd_91e0*)mpOwnerCity.get())->GetCivilizationData());
+        }
+        ((CCB_s00c0_ce80*)this)->d950(1);
+    }
+
+    ((cSPCreatureBase_s00c1_c9f0*)this)->ResetCreature(0);
+    ((CitizenLocomotionReset*)this)->RevertToDefaultLocomotion();
+    if (mpOwnerTribe)
+        ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c21090();
+    FUN_00c24110((CitizenCall*)this);
+    ((cCreatureCitizen*)this)->UpdateSelectionFlags();
+
+    if (mAge == CreatureEffects::kBaby) {
+        mpHitSphere = CreateNoun<cHitSphere>(SP::NounManager(), 0x2e72cae, 0x2e71a5a);
+        ((::cHitSphere*)mpHitSphere.get())->SetSphere(pSpatial->GetPosition(), 2.0f);
+        ((IObj_s00c3_f2d0*)mpHitSphere.get())->DoF3d2((RefObj3*)this);
+    }
+    mbDeferredRemove = mpOwnerTribe != 0;
+}
+
+// @ 0x00c276d0
+bool SP::cSPCreatureCitizen::PostDataLoad(unsigned int nID)
+{
+    const void* pOldProfile = ((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetProfile(mSpeciesKey);
+    bool bLoaded = ((cSPCreatureBase_s00c2_2010*)this)->PostDataLoad(nID);
+    if (bLoaded) {
+        if (mProfile != 0) {
+            bool bPickEffect;
+            if (mpOwnerTribe != 0) {
+                if (pOldProfile == mProfile
+                    && (mProfile->num_graspers == (float)((CreatureBodyParts*)this)->mParts.size()
+                        || mProfile->num_mouths == (float)((CreatureBodyParts*)this)->mParts.size())) {
+                    ((void (__fastcall*)(CCreature*))&::FUN_00c13eb0)((CCreature*)this);
+                    bPickEffect = false;
+                } else {
+                    ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c21090();
+                    bPickEffect = true;
+                }
+            } else {
+                bPickEffect = pOldProfile != mProfile;
+            }
+            if (bPickEffect)
+                FUN_00c24110((CitizenCall*)this);
+        }
+        ((CitizenReset*)this)->ResetCreature(true);
+        ((CitizenLocomotionReset*)this)->RevertToDefaultLocomotion();
+        ((cCreatureCitizen*)this)->UpdateSelectionFlags();
+    }
+    return bLoaded;
 }
 
 // @ 0x00c277f0

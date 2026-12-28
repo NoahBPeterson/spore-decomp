@@ -19,3 +19,5 @@
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?Badge@cCommandCheat@nSpaceCheats@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z  010249f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandMission@nSpaceCheats@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  01023fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?Rename@cCommandCheat@nSpaceCheats@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z  01024630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandAri@nSpaceCheats@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  01023be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandRaidCheat@@QAEXPAVcArguments@ArgScript@EA@@@Z  010251e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

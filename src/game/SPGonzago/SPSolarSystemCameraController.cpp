@@ -221,9 +221,6 @@ extern u32 DAT_016dd444;
 extern u32 DAT_016dd448;
 extern u32 DAT_016dd44c;
 extern f32 g15b6d8c;
-extern u32 g15b6ddc;
-extern u32 g15b6de0;
-extern u32 g15b6de4;
 class COps {
 public:
     bool FUN_00c8b800();
@@ -255,64 +252,47 @@ public:
     f32 m60;                         // +0x60
     u8 pad64[0x68 - 0x64];
     union { f32 f; u8 b; } m68;      // +0x68
-    f32 kPlanetFarZoomHeight;        // +0x6c
-    f32 m70;                         // +0x70
-    f32 m74;                         // +0x74  planet radius
-    f32 m78;                         // +0x78
-    f32 m7C;                         // +0x7c
-    f32 m80;                         // +0x80
-    f32 m84;                         // +0x84
+    f32 mDistance;                   // +0x6c
+    f32 mFOV;                        // +0x70
+    f32 mSurfaceDistance;            // +0x74  planet radius
+    f32 mZoom;                       // +0x78
+    f32 mMaxZoom;                    // +0x7c
+    f32 mLookAtHeight;               // +0x80
+    f32 mPitch;                      // +0x84
     u8 pad88[0x8c - 0x88];
-    f32 m8C;                         // +0x8c
-    f32 m90;                         // +0x90
-    u32 m94;                         // +0x94
-    u32 m98;                         // +0x98
-    u32 m9C;                         // +0x9c
-    u32 mA0;                         // +0xa0
-    u32 mA4;                         // +0xa4
-    u32 mA8;                         // +0xa8
+    f32 mPullOutRight;               // +0x8c
+    f32 mPullOutUp;                  // +0x90
+    Vector3 mEyeDirection;           // +0x94
+    u32 mUFOAnchor[3];               // +0xa0
     f32 mAC;                         // +0xac
     f32 mB0;                         // +0xb0
-    u32 mB4;                         // +0xb4
-    u32 mB8;                         // +0xb8
-    u32 mBC;                         // +0xbc
-    u32 mC0;                         // +0xc0
-    u32 mC4;                         // +0xc4
-    u32 mC8;                         // +0xc8
+    u32 mEye[3];                     // +0xb4
+    u32 mLookAt[3];                  // +0xc0
     u8 padCC[0xd0 - 0xcc];
-    f32 mD0;                         // +0xd0
-    u32 mD4;                         // +0xd4
-    u32 mD8;                         // +0xd8
-    u32 mDC;                         // +0xdc
-    u32 mE0;                         // +0xe0
-    u32 mE4;                         // +0xe4
-    u32 mE8;                         // +0xe8
-    f32 mEC;                         // +0xec
-    f32 mF0;                         // +0xf0
-    f32 mF4;                         // +0xf4
+    f32 mTuningBlend;                // +0xd0
+    Vector3 mPrevEye;                // +0xd4
+    Quaternion mPrevOrientation;     // +0xe0
+    f32 mBlendIn;                    // +0xf0
+    f32 mBlendInTime;                // +0xf4
     u8 padF8[0x138 - 0xf8];
-    u32 m138;                        // +0x138
-    u8 m13C;                         // +0x13c
-    u8 m13D;                         // +0x13d
-    u8 m13E;                         // +0x13e
-    u8 m13F;                         // +0x13f
-    u8 m140;                         // +0x140
+    u32 mMode;                       // +0x138
+    bool m13C;                       // +0x13c
+    bool mRotateLeft;                // +0x13d
+    bool mRotateRight;               // +0x13e
+    bool mApproachStart;             // +0x13f
+    bool mApproaching;               // +0x140
     u8 pad141[0x144 - 0x141];
-    u32 m144;                        // +0x144
-    u32 m148;                        // +0x148
-    u32 m14C;                        // +0x14c
-    u8 pad150[0x15c - 0x150];
-    u32 m15C;                        // +0x15c
-    u32 m160;                        // +0x160
-    u32 m164;                        // +0x164
+    u32 mApproachFrom[3];            // +0x144
+    u8 mApproachTo[0x15c - 0x150];   // +0x150
+    u32 m15C[3];                     // +0x15c
     u8 pad168[0x194 - 0x168];
     u8 m194;                         // +0x194
     u8 pad195[0x198 - 0x195];
     u32 m198;                        // +0x198
     u8 pad19C[0x228 - 0x1A0];
 
-    f32 FUN_01017790(bool a, bool b);
-    void FUN_01017910();
+    f32 GetZoomSpeed(bool accelerated, bool zoomingOut);
+    void Reset();
     void* FUN_01017b70();
     f32 FUN_01017bb0();
     f32 FUN_01017d30();
@@ -924,7 +904,6 @@ struct Ext_s0101_aea0 {
     void* FUN_00a1ad60();                    // GetPlayerInventory
     void FUN_00c3daa0(float);                // 0x00c3daa0
     void FUN_01017fe0();                     // 0x01017fe0
-    float FUN_01017790(int, int);            // 0x01017790
     __forceinline float FUN_01017d30() { return reinterpret_cast<cSPSpacePlanetCameraController*>(this)->FUN_01017d30(); }  // 0x01017d30
     float FUN_00c37120();                    // 0x00c37120
     char FUN_00c37170();                     // 0x00c37170
@@ -1001,7 +980,7 @@ struct UFO {
     void  b0f0();
     void  b160(float, float);
     void  b4c0(float);
-    void  b530(char);
+    void  SnapToNextZoomStep(bool outward);   // 0x0101b530
     void  b670(float);
     void  b9e0();
     void  ba10(char);
@@ -1274,7 +1253,7 @@ virtual void v58();
     __forceinline void FUN_0101b160(float a, float b) { AsUFO()->b160(a, b); }
     void FUN_01017390();
     void FUN_0101a330(int ms, int zero);        // ret 8
-    __forceinline float FUN_01017790(bool a, bool b) { return reinterpret_cast<::cSPSpacePlanetCameraController*>(this)->FUN_01017790(a, b); }
+    __forceinline float GetZoomSpeed(bool a, bool b) { return reinterpret_cast<::cSPSpacePlanetCameraController*>(this)->GetZoomSpeed(a, b); }
     void FUN_010180e0(Vector3* out, Vector3 pos, Vector3 dir, int zero);   // ret 0x20
 
     uint32_t pad04[(0x60 - 4) / 4];
@@ -1673,47 +1652,36 @@ f32 __stdcall FUN_010175b0(int mode, f32 value)
 }
 
 // @ 0x01017790
-f32 cSPSpacePlanetCameraController::FUN_01017790(bool a, bool b)
+f32 cSPSpacePlanetCameraController::GetZoomSpeed(bool accelerated, bool zoomingOut)
 {
-    u32 ctx = MOPS(this)->FUN_01021080();
-    f32 high;
-    f32 low;
-    if (ctx == 1) {
-        if (!a) {
-            high = g_016dd3a8;
-            low = g_016dd3a4;
-        } else if (!b) {
-            high = g_016dd398;
-            low = g_016dd394;
+    int context = GetUniverseContext();
+    f32 speedFar;
+    f32 speedNear;
+    if (context == 1) {
+        if (accelerated) {
+            if (zoomingOut) {
+                speedNear = g_016dd3a0;
+                speedFar = g_016dd39c;
+            } else {
+                speedNear = g_016dd398;
+                speedFar = g_016dd394;
+            }
         } else {
-            high = g_016dd3a0;
-            low = g_016dd39c;
+            speedNear = g_016dd3a8;
+            speedFar = g_016dd3a4;
         }
+    } else if (accelerated) {
+        speedNear = g_016dd360;
+        speedFar = g_016dd35c;
     } else {
-        if (!a) {
-            high = g_016dd368;
-            low = g_016dd364;
-        } else {
-            high = g_016dd360;
-            low = g_016dd35c;
-        }
+        speedNear = g_016dd368;
+        speedFar = g_016dd364;
     }
 
-    f32 lo = 0.0f;
-    if (ctx == 1)
-        lo = gSolarMinZoomDistance;
-    else if (ctx == 2)
-        lo = gGalaxyMinZoomDistance;
-    f32 hi = 0.0f;
-    if (ctx == 1)
-        hi = gSolarMaxZoomDistance;
-    else if (ctx == 2)
-        hi = gGalaxyMaxZoomDistance;
-
-    f32 t = (this->m68.f - lo) / (hi - lo);
-    t = t < lo ? lo : t;
-    t = t > hi ? hi : t;
-    return high + (low - high) * t;
+    f32 nearest = FUN_01017030(context);
+    f32 farthest = FUN_01017070(context);
+    f32 amount = SseClamp((this->m68.f - nearest) / (farthest - nearest), 0.0f, 1.0f);
+    return speedNear + (speedFar - speedNear) * amount;
 }
 
 static __forceinline void ReleaseSlot1(void* o) { ((void (__thiscall*)(void*))VT(o)[4 / 4])(o); }
@@ -1728,69 +1696,58 @@ cSPVector3_s0101_75b0* __stdcall FUN_010178e0(cSPVector3_s0101_75b0* out)
     return out;
 }
 
-// @ 0x01017910
-void cSPSpacePlanetCameraController::FUN_01017910()
-{
-    this->mD4 = 0;
-    this->mD8 = 0;
-    this->mE0 = 0;
-    this->mDC = 0;
-    this->mE4 = 0;
-    this->mF0 = 1.0f;
-    this->mF4 = 1.0f;
-    this->mE8 = 0;
-    this->mEC = 1.0f;
+inline Vector3 MakeVector3(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
+inline Quaternion MakeQuaternion(float x, float y, float z, float w) { Quaternion q; q.x = x; q.y = y; q.z = z; q.w = w; return q; }
+extern const Vector3 kDefaultEyeDirection;   // 0x015b6ddc
 
-    this->m68.b = 1;
-    this->kPlanetFarZoomHeight = 50.0f;
-    this->m70 = SP::gCamK434;
-    this->m74 = ((SP::cPlanetModel*)MOPS(::SP::PlanetModel()))->GetMinAltitude();
-    this->m7C = 0.2617994f;
-    this->m78 = 0.0f;
-    this->m90 = 0.0f;
-    this->m94 = g15b6ddc;
-    this->m98 = g15b6de0;
-    this->m9C = g15b6de4;
-    this->mA0 = DAT_016dd444;
-    this->mA4 = DAT_016dd448;
-    this->mA8 = DAT_016dd44c;
+// @ 0x01017910
+// Puts the camera back to its default state: no roll, default distance and field of view, no approach under way.
+void cSPSpacePlanetCameraController::Reset()
+{
+    this->mPrevEye = MakeVector3(0.0f, 0.0f, 0.0f);
+    this->mPrevOrientation = MakeQuaternion(0.0f, 0.0f, 0.0f, 1.0f);
+    this->mBlendIn = 1.0f;
+    this->mBlendInTime = 1.0f;
+
+    this->m68.b = true;
+    this->mDistance = 50.0f;
+    this->mFOV = SP::gCamK434;
+    this->mSurfaceDistance = ((SP::cPlanetModel*)::SP::PlanetModel())->GetMinAltitude();
+    this->mMaxZoom = 0.2617994f;
+    this->mZoom = 0.0f;
+    this->mPullOutUp = 0.0f;
+    this->mEyeDirection = kDefaultEyeDirection;
+    this->mUFOAnchor[0] = DAT_016dd444;
+    this->mUFOAnchor[1] = DAT_016dd448;
+    this->mUFOAnchor[2] = DAT_016dd44c;
     this->mAC = 0.0f;
     this->mB0 = 0.0f;
     this->m198 = 0;
-    this->m138 = 0;
-    this->mB4 = DAT_016dd444;
-    this->mB8 = DAT_016dd448;
-    this->mBC = DAT_016dd44c;
-    this->mC0 = DAT_016dd444;
-    this->mC4 = DAT_016dd448;
-    this->mC8 = DAT_016dd44c;
-    this->mD0 = 0.0f;
-    this->m13F = 1;
-    this->m140 = 0;
-    this->m144 = DAT_016dd444;
-    this->m148 = DAT_016dd448;
-    this->m14C = DAT_016dd44c;
-    this->m15C = DAT_016dd444;
-    this->m160 = DAT_016dd448;
-    this->m164 = DAT_016dd44c;
-    this->m13C = 1;
-    this->m8C = 0.0f;
-    this->m80 = 0.0f;
-    this->m84 = 0.2617994f;
-    this->m13E = 0;
+    this->mMode = 0;
+    this->mEye[0] = DAT_016dd444;
+    this->mEye[1] = DAT_016dd448;
+    this->mEye[2] = DAT_016dd44c;
+    this->mLookAt[0] = DAT_016dd444;
+    this->mLookAt[1] = DAT_016dd448;
+    this->mLookAt[2] = DAT_016dd44c;
+    this->mTuningBlend = 0.0f;
+    this->mApproachStart = true;
+    this->mApproaching = false;
+    this->mApproachFrom[0] = DAT_016dd444;
+    this->mApproachFrom[1] = DAT_016dd448;
+    this->mApproachFrom[2] = DAT_016dd44c;
+    this->m15C[0] = DAT_016dd444;
+    this->m15C[1] = DAT_016dd448;
+    this->m15C[2] = DAT_016dd44c;
+    this->m13C = true;
+    this->mPullOutRight = 0.0f;
+    this->mLookAtHeight = 0.0f;
+    this->mPitch = 0.2617994f;
+    this->mRotateRight = false;
 
-    void** slot = (void**)((u8*)::SP::SpaceGfx() + 0xc4);
-    if (*slot != 0) {
-        void* obj = *(void**)((u8*)::SP::SpaceGfx() + 0xc4);
-        ((void (__thiscall*)(void*, u32))VT(obj)[0xc / 4])(obj, 1);
-
-        void** slot2 = (void**)((u8*)::SP::SpaceGfx() + 0xc4);
-        void* q = *slot2;
-        if (q != 0) {
-            *slot2 = 0;
-            ReleaseSlot1(q);
-            return;
-        }
+    if (((SP::IStage*)::SP::SpaceGfx())->mC4) {
+        ((SP::IStage*)::SP::SpaceGfx())->mC4->v0c(1);
+        ((SP::IStage*)::SP::SpaceGfx())->mC4.reset();
     }
 }
 
@@ -1812,7 +1769,7 @@ template <class T> inline const T& Max_01017bb0(const T& a, const T& b) { return
 f32 cSPSpacePlanetCameraController::FUN_01017bb0()
 {
     f32 l18 = ((::hkCylinderShape_s00a0_ab60*)MOPS(SP::GetUFOKinestheticsTuning()))->getCylinderRadius();
-    f32 l1c = this->m74;
+    f32 l1c = this->mSurfaceDistance;
 
     cPlayerInventory* invA = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
     cPlayerInventory* invB = (cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)MOPS(FUN_00ffbe50()))->GetPlayerInventory();
@@ -1854,7 +1811,7 @@ void __stdcall FUN_01017ce0(u32 unused, cSPVector3_s0101_75b0* out)
 f32 cSPSpacePlanetCameraController::FUN_01017d30()
 {
     f32 res = this->m60;
-    if (this->m140 != 0 && g_016dd3fc == 0) {
+    if (this->mApproaching != 0 && g_016dd3fc == 0) {
         f32 a = ((SP::cPlanetModel*)MOPS(::SP::PlanetModel()))->GetMinAltitude() + g16dd3e8;
         f32 b = ((::hkCylinderShape_s00a0_ab60*)MOPS(SP::GetUFOKinestheticsTuning()))->getCylinderRadius();
         f32 c = ((SP::cPlanetModel*)MOPS(::SP::PlanetModel()))->GetMinAltitude();
@@ -1902,9 +1859,9 @@ f32 cSPSpacePlanetCameraController::FUN_01017e80()
     f32 b = a + g16dd3e8;
     f32 r;
     if (flag) {
-        if (this->m13D != 0) {
+        if (this->mRotateLeft != 0) {
             r = b + 1.0f;
-        } else if (this->m13E != 0 && this->FUN_01017d30() < 0.0f) {
+        } else if (this->mRotateRight != 0 && this->FUN_01017d30() < 0.0f) {
             r = b;
         } else {
             r = c;
@@ -1921,7 +1878,7 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
     if (mig_0101d130::gPlanetCamApproachEnable != 0)
         return true;
 
-    if (this->m13D != 0) {
+    if (this->mRotateLeft != 0) {
         f32 h = ((SP::cPlanetModel*)MOPS(::SP::PlanetModel()))->GetMinAltitude() + g16dd3e8;
         f32 v = ((f32 (__thiscall*)(void*))VT(this)[0x60 / 4])(this);
         if (h > v)
@@ -1930,7 +1887,7 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
 
     f32 ref = this->FUN_01017bb0();
     u32 arg;
-    switch (this->m138) {
+    switch (this->mMode) {
     case 3:
         arg = 0x6046db4;
         break;
@@ -1945,7 +1902,7 @@ bool cSPSpacePlanetCameraController::FUN_01017f20()
     f32 v1 = FUN_010433e0(this->mPathSource, arg, ref, 0);
     void* src = this->mPathSource;
     f32 v2 = FUN_01043310(src, arg, v1, 1);
-    return v2 - this->kPlanetFarZoomHeight < g15b6d8c;
+    return v2 - this->mDistance < g15b6d8c;
 }
 
 // @ 0x01017fe0
@@ -2612,7 +2569,7 @@ void UFO::b160(float p2, float p3)
     mZoomingIn = cKeep && near && mTargetZoom == nearT && 0.0f > speed;
 
     if (mSnapped == 0) {
-        float v = reinterpret_cast<cSPSpacePlanetCameraController*>(this)->FUN_01017790(false, f > mTargetZoom) * speed + f;
+        float v = reinterpret_cast<cSPSpacePlanetCameraController*>(this)->GetZoomSpeed(false, f > mTargetZoom) * speed + f;
         mTargetZoom = SseClamp(v, clampLo, clampHi);
     }
 }
@@ -2636,39 +2593,49 @@ void UFO::b4c0(float f)
 }
 
 // @ 0x0101b530
-void UFO::b530(char param)
+// Moves the target zoom to the next entry of the zoom step table, or to the end of the range when there is none.
+void UFO::SnapToNextZoomStep(bool outward)
 {
-    char* s = (char*)raw;
-    int ctx = GetUniverseContext();
-    float local_c = 0.0f, local_8 = 0.0f;
-    if (ctx == 1) local_c = gSolarMaxZoomDistance;
-    else if (ctx == 2) local_c = gGalaxyMaxZoomDistance;
-    if (ctx == 1) local_8 = gSolarMinZoomDistance;
-    else if (ctx == 2) local_8 = gGalaxyMinZoomDistance;
-    float fv = ((float(__thiscall*)(void*))VTP(this)[0x5c / 4])(this);
-    *(u8*)(s + 0xd7) = 1;
-    *(u8*)(s + 0xd8) = 1;
+    int context = GetUniverseContext();
+    float farthest = FUN_01017070(context);
+    float nearest = FUN_01017030(context);
+    float zoom = reinterpret_cast<SP::cSPCameraControllerSolarSystem_s0101_bd10*>(this)->GetZoom();
+    mSnapped = true;
+    mResetPending = true;
     b0f0();
-    int stepCount = gGalaxyZoomStepCount;
-    float* steps = gGalaxyZoomSteps;
-    if (ctx == 1) { stepCount = gSolarZoomStepCount; steps = gSolarZoomSteps; }
-    if (param == 0) {
-        *(float*)(s + 0xb4) = local_8;
-        if (!steps || stepCount < 1) return;
-        int i = stepCount - 1;
-        if (i < 0) return;
-        while (!(fv > steps[i])) {
-            if (--i < 0) return;
-        }
-        *(float*)(s + 0xb4) = steps[i];
+
+    const float* steps;
+    int stepCount;
+    if (context == 1) {
+        steps = gSolarZoomSteps;
+        stepCount = gSolarZoomStepCount;
     } else {
-        *(float*)(s + 0xb4) = local_c;
-        if (!steps || stepCount < 1) return;
-        int i = 0;
-        while (!(steps[i] > fv)) {
-            if (++i >= stepCount) return;
+        steps = gGalaxyZoomSteps;
+        stepCount = gGalaxyZoomStepCount;
+    }
+
+    if (outward) {
+        mTargetZoom = farthest;
+        if (steps && stepCount > 0) {
+            for (int i = 0; i < stepCount; i++) {
+                float step = steps[i];
+                if (step > zoom) {
+                    mTargetZoom = step;
+                    break;
+                }
+            }
         }
-        *(float*)(s + 0xb4) = steps[i];
+    } else {
+        mTargetZoom = nearest;
+        if (steps && stepCount > 0) {
+            for (int i = stepCount - 1; i >= 0; i--) {
+                float step = steps[i];
+                if (zoom > step) {
+                    mTargetZoom = step;
+                    break;
+                }
+            }
+        }
     }
 }
 
@@ -3065,7 +3032,7 @@ void SP::cSPCameraControllerSolarSystem_s0101_bd10::Update(int ms, SP::cViewer_s
     }
 
     SP::UpdateFocus(&mFocus, &mFocusVel, &P, SP::gCamC1, SP::gCamC1 * 0.001f, dtms);
-    float v = FUN_01017790(mSnapped, *pZoom > mTargetZoom) * 0.001f;
+    float v = GetZoomSpeed(mSnapped, *pZoom > mTargetZoom) * 0.001f;
     SP::UpdateZoom(pZoom, mZoomVel, mTargetZoom, v, SP::gCamC2 * v, dtms);
 
     if (!mSnapped) {

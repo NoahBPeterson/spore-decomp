@@ -73,7 +73,6 @@ struct RBNode;
 using SP::cMWModel;
 
 // unnamed retail callees and globals (address in the comment)
-static const float kColorScale = 255.0f;       // 0x013eecd4  1/255
 extern const float kGalaxyOffsetA; // 0x016df3a8
 extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
@@ -174,13 +173,7 @@ public:
     virtual ~cSPSpaceGfx();                            // 0x01037030
 
     void SetEffectEnabled(char enable);                // 0x01036830
-    void UpdateSpaceColor(float x, float y, float z);
-    struct ColorPos {
-        float x, y, z;
-        ColorPos(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-        ColorPos(const ColorPos& v) : x(v.x), y(v.y), z(v.z) {}
-    };
-    void FUN_01036940(ColorPos position);  // 0x01036940
+    void UpdateSpaceColor(cSPVector3 position);        // 0x01036940
     void SetEffectTransform(const Vector3& position);           // 0x01036d30
     void ShutdownForGame();                            // 0x010372b0
     void AllianceGraphCreate();                        // 0x01037700
@@ -250,23 +243,23 @@ extern const float kGalaxyOffsetB; // 0x016df3ac
 extern const float kGalaxyOffsetC; // 0x016df3b0
 // 0x014998fc  144.0f
 // 0x01465544  500.0f
-struct ResourceManKey {
-    uint32_t mId;        // +0x00
-    uint32_t mType;      // +0x04
-    uint32_t mOwner;     // +0x08
-};
 struct ResourceManager {
 virtual void _v00();
 virtual void _v04();
 virtual void _v08();
-    virtual bool Find(ResourceManKey* pKey, void** ppOut,
+    virtual bool Find(EA::ResourceMan::Key* pKey, void** ppOut,
                       uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // +0x0c
 };
-struct ColorResource {
-    uint8_t pad00[0x1c];
+struct cSpaceColorMap {  // raster resource
+    struct Pixel { uint8_t mBlue, mGreen, mRed, mAlpha; };
+
+    virtual int AddRef();
+    virtual int Release();
+    uint8_t pad04[0x1c - 4];
     int   mWidth;        // +0x1c
     int   mHeight;       // +0x20
-    uint8_t* mpData;     // +0x28
+    int   mFormat;       // +0x24
+    const Pixel* mpPixels;  // +0x28
 };
 struct cEffectByName {                                  // slots 0x10 / 0x18 / 0x40
     virtual void _v00();
@@ -1797,48 +1790,34 @@ void cSPSpaceGfx::SetEffectEnabled(char enable)
 }
 
 // @ 0x01036940
-void cSPSpaceGfx::UpdateSpaceColor(float x, float y, float z)
+// Takes the background tint for a position in the galaxy from the space color map (a 2000 by 2000 unit square around the
+// origin) and hands it to the running planet effect.
+void cSPSpaceGfx::UpdateSpaceColor(cSPVector3 position)
 {
-    if (mpPlanetBackgroundDustEffect == 0 && mpMeaningOfLifeEffect == 0)
-        return;
+    if (mpPlanetBackgroundDustEffect != 0 || mpMeaningOfLifeEffect != 0) {
+        EA::ResourceMan::Key key(0xafa8deb9, 0x3e421ed, 0);
+        EA::AutoRefCount<cSpaceColorMap> map;
+        if (((ResourceManager*)SP::ResourceManager())->Find(&key, (void**)map.AsPPTypeParam(), 0, 0, 0, 0)) {
+            mPrevColor = mSpaceColor;
 
-    ResourceManKey key;
-    key.mId = 0xafa8deb9;
-    key.mType = 0x3e421ed;
-    key.mOwner = 0;
-    void* pRes = 0;
-    ResourceManager* pMgr = (ResourceManager*)SP::ResourceManager();
-    if (pRes != 0) {
-        pRes = 0;
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)0)->Release();
+            int width = map->mWidth;
+            int height = map->mHeight;
+            const cSpaceColorMap::Pixel* pixels = map->mpPixels;
+            int column = SseRoundToInt((position.x + 1000.0f) * width / 2000.0f);
+            int row = SseRoundToInt((position.y + 1000.0f) * height / 2000.0f);
+            const cSpaceColorMap::Pixel* line = pixels + row * width;
+            Vector3 tint;
+            tint.x = line[column].mRed / 255.0f;
+            tint.y = line[column].mGreen / 255.0f;
+            tint.z = line[column].mBlue / 255.0f;
+            mSpaceColor = tint;
+            Vector3& color = mSpaceColor;
+            mn128 = 0;
+
+            if (mpMeaningOfLifeEffect != 0 && ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->_v10b())
+                ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->Apply(5, &color, 3);
+        }
     }
-    if (!pMgr->Find(&key, &pRes, 0, 0, 0, 0)) {
-        if (pRes != 0)
-            ((EA::Swarm::cIVisualEffect_s0103_6830*)pRes)->Release();
-        return;
-    }
-
-    ColorResource* pColor = (ColorResource*)pRes;
-    mPrevColor = mSpaceColor;
-
-    int width  = pColor->mWidth;      // +0x1c
-    int height = pColor->mHeight;     // +0x20
-    uint8_t* pData = pColor->mpData;  // +0x28
-    int xi = (int)((x + 1000.0f) * (float)width  * 0.0005f);
-    int yi = (int)((z + 1000.0f) * (float)height * 0.0005f);
-    uint8_t* pPixel = pData + (yi * width + xi) * 4;
-    mSpaceColor.x = (float)pPixel[2] * kColorScale;
-    mSpaceColor.y = (float)pPixel[1] * kColorScale;
-    mSpaceColor.z = (float)pPixel[0] * kColorScale;
-    mn128 = 0;
-
-    if (mpMeaningOfLifeEffect != 0) {
-        if (((cIVisualEffectBig*)mpMeaningOfLifeEffect)->_v10b())
-            ((cIVisualEffectBig*)mpMeaningOfLifeEffect)->Apply(5, &mSpaceColor, 3);
-    }
-
-    if (pRes != 0)
-        ((EA::Swarm::cIVisualEffect_s0103_6830*)pRes)->Release();
 }
 
 inline EA::Swarm::cTransform::cTransform()
@@ -1916,7 +1895,7 @@ void cSPSpaceGfx::SetEffectTransform(const Vector3& position)
 
     if (!pEffect->_v10b()) {
         ((cEffectByName*)mpPlanetBackgroundDustEffect)->_v08start(0);
-        FUN_01036940(position);
+        UpdateSpaceColor(position);
     }
 
     Transform xform;

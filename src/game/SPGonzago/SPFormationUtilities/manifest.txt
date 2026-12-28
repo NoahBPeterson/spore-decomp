@@ -45,3 +45,6 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afc2a0@@YAXPAH00UDistCmp@@@Z  00afc2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FUN_00afa510@@YA?AUcSPVector3@@ABU1@M@Z  00afa510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ??1Formation@SP@@QAE@XZ  00afbde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlotWeighted@cActionCircle_s00af_9aa0@SP@@QAEHPBUcSPVector3_s00af_9aa0@2@0M@Z  00afa7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlot@cActionCircle_s00af_9aa0@SP@@QAEHPBUcSPVector3_s00af_9aa0@2@@Z  00afa5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetFanSlots@cActionCircle_s00af_d1c0@SP@@QAEXMMH@Z  00afdc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

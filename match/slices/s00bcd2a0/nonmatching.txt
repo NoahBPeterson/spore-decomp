@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00bcd690  435  complete body; cOwnerT::GetNextWanderNode - game-mode gate (0x01654c02), 0x18-stride wander-node scan with the three distance comparisons and vslot 0x6c callbacks, then the model-key write. Control flow is reconstructed but MSVC orders the callback/compare blocks differently (435 bytes differ). equiv UNSUPPORTED: 0/400 valid (fake-arity=209, fault(read)=189, fault=1) - the harness cannot build the live node graph whose callbacks carry the arity.
