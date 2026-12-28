@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00e0a4c0   85  scroll-frame attach: control flow, both window releases, CreateWindow and the vD8/v6C/v70 virtual calls agree, but the allocator gives the window/&mWin8/temp roles different registers (original ebp/edi/ebx, ours edi/ebx/ebp) and precomputes the v6C slot before the v38 call (213 vs 216 B) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#7 target]
-00e0a870  238  key copy + even/odd sum + vector reset + selection assign: the interleaved sum loop, mPages erase and mSel inline memcpy erase are reconstructed, but the original's ebx/ebp/esi/edi plan and its inline DoAssign tail differ (243 vs 211 B); equiv UNSUPPORTED (0 valid inputs)
 00e0b2c0  108  camera-facing sprite basis: atan2/sqrt/sin/cos formula and the three output lanes match; x87 operand scheduling and one float/double promotion differ (127 vs 137 B); equiv PASS

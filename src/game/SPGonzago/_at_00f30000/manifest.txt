@@ -217,3 +217,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?ResetCurrent@cTerrainSphere@s00f338c0@@QAEXXZ  00f33bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a1e0@s00f3a1e0@@YAXPAX0@Z  00f3a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?Simulator_OnEvent@@YAXPAUCollision@ScenarioCollisions@@@Z  00f31220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3b800@s00f3b0c0@@YGXPAUCPlacement@1@HH@Z  00f3b800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

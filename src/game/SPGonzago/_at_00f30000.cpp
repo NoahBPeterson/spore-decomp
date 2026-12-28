@@ -7911,11 +7911,32 @@ struct CPosse {
     void AddPosseMember(cPosseAnimal_s00f3b0c0* animal);                                   // 0x00d54330
     void GetPossePosition(cPosseAnimal_s00f3b0c0* animal, Vector3_s00f3b0c0* position);         // 0x00d53b50
 };
+// A vector whose copies go float by float; Normalized() has no epsilon in this function.
+struct PlacementVector {
+    float x, y, z;
+    PlacementVector() {}
+    PlacementVector(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    PlacementVector(const PlacementVector& v) : x(v.x), y(v.y), z(v.z) {}
+    PlacementVector& operator=(const PlacementVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    PlacementVector operator*(float s) const { return PlacementVector(x * s, y * s, z * s); }
+    PlacementVector operator+(const PlacementVector& v) const { return PlacementVector(x + v.x, y + v.y, z + v.z); }
+    PlacementVector Normalized() const {
+        const float inverse = 1.0f / (float)sqrt(x * x + y * y + z * z);
+        return PlacementVector(x * inverse, y * inverse, z * inverse);
+    }
+};
+// What 0x00eed720 fills in (SpinOut in SPEditors/EditorHelpers.h).
+struct PlacementSpin {
+    unsigned mFlags;            // +0x00
+    int      mField04;          // +0x04
+    int      mState;            // +0x08
+    float    mValue;            // +0x0c
+    unsigned mFlags2;           // +0x10
+    PlacementSpin() { mField04 = 0; mState = 1; mValue = 0.0f; mFlags2 = 0; mFlags = 2; }
+};
 struct CPlacement {
     int   unk0;         // +0x00
-    float x;            // +0x04
-    float y;            // +0x08
-    float z;            // +0x0c
+    PlacementVector mPosition; // +0x04
     char  pad0[0x209 - 0x10];
     unsigned char f209; // +0x209
     char  pad1[0x220 - 0x20a];
@@ -7924,6 +7945,7 @@ struct CPlacement {
 cPosseAnimal_s00f3b0c0* FUN_00c099e0(const Vector3_s00f3b0c0& position, void* profile, int count, int id, int flags, int unk);
 double        FUN_00f3b590(float a, float b);
 void          f00eed720(CPlacement* p, int a1, int* cfg);
+typedef PlacementVector* (__cdecl* SurfacePositionFn)(PlacementVector* out, const PlacementVector* position, bool onSurface, int* region, int a5);
 __forceinline float* f_00eec2b0(void* out, float* pos, unsigned flag, void* one, bool a2) { return ((float* (__cdecl*)(void*, float*, unsigned, void*, bool))&::f_00eec2b0)(out, pos, flag, one, a2); }
 extern "C" unsigned char g_015acb40;
 } void f_00eec8e0(int *p, char *a, char *b); namespace s00f3b0c0 { using ::f_00eec8e0;
@@ -8213,26 +8235,23 @@ static __declspec(noinline) float FUN_00f3b520(CardLayout* self)
 void KeepFUN_00f3b520(CardLayout* self, float* out) { *out = FUN_00f3b520(self); }
 
 // @ 0x00f3b800
-void __stdcall FUN_00f3b800(CPlacement* p, int a1, int a2)
+void __stdcall FUN_00f3b800(CPlacement* p, int owner, int a2)
 {
-    int cfg[4] = { 2, 0, 1, 0 };
-    unsigned flag = 0;
-    f00eed720(p, a1, cfg);
+    PlacementSpin spin;
+    f00eed720(p, owner, (int*)&spin);
 
-    float x = p->x, y = p->y, z = p->z;
-    float scale = p->f220;
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-    float nx = x * inv;
-    float ny = y * inv;
-    float nz = z * inv;
-
-    int one = 1;
-    float out[3];
-    float* r = f_00eec2b0(out, &p->x, (flag >> 4) & 1, &one, a2);
-
-    p->x = nx * scale + r[0];
-    p->y = r[1] + ny * scale;
-    p->z = r[2] + nz * scale;
+    const float scale = p->f220;
+    // The arms are equal and merge without a trace: the block boundary they leave during optimization is what makes cl
+    // multiply 1/length by y and z from memory, as retail does, instead of loading z early.
+    int region;
+    if (a2 & 0x100)
+        region = 1;
+    else
+        region = 1;
+    PlacementVector surface;
+    const bool onSurface = (spin.mFlags2 >> 4) & 1;
+    p->mPosition = p->mPosition.Normalized() * scale
+                 + *((SurfacePositionFn)&::f_00eec2b0)(&surface, &p->mPosition, onSurface, &region, a2);
     p->f209 = 1;
 }
 
@@ -8259,7 +8278,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge)
     if (edge) {
         char flagA, flagB;
         f_00eec8e0((int *)p, &flagA, &flagB);
-        float* v = &p->x;
+        float* v = &p->mPosition.x;
         float out[3];
         f_00eec2b0(out, v, 0, &r2, g_015acb40 == 0);
         if (flagA == 0) {
