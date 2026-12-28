@@ -38,6 +38,7 @@ extern "C" char g_15661a8[];
 #include "SP/cGameTimeManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
@@ -2402,51 +2403,113 @@ float __cdecl FUN_00ac3540(uint32_t cellA, uint32_t cellB) {
   return dist;
 }
 
-// @ 0x00ac38d0
-float __cdecl FUN_00ac38d0(const float* pos, uint32_t cell) {
-  SP_s3110::cPlanetModel* pm = SP_s3110::PlanetModel();
-  SphereInfo_s3110* info = pm->mpISphere->GetInfo();
-  uint32_t* cells = pm->mpCubeCells;
-  uint32_t cw = cells[(((cell >> 8 & 0xff) + (cell >> 17) * 0x80) * 0x80) + (cell & 0xff)];
-  bool bFlag = false;
-  if ((cw & 0x18000000) != 0) {
-    int u, v;
-    int face = CubeCell_s3110<64>(pos, &u, &v);
-    if ((cells[((face * 0x80 + v) * 0x80) + u] & 0x18000000) == 0) return g_FltMax;
-    bFlag = true;
+// Retail keeps these three as named constants beside the axis table and reads them from memory at each use;
+// written as literals, cl loads them into registers early.
+static const float kClimbFactor = 16.0f;   // 0x01459e24
+static const float kDepthLimit = 10.0f;             // 0x01459e28
+static const float kCellFraction = 0.0078125f;      // 0x01459e14, 1/128
+
+struct FaceImage_00ac38d0 { char mPad00[8]; int mWidth; char mPad0c[4]; const uint8_t* mpPixels; };
+struct CellTexel_00ac38d0 { int x, y, face; };
+
+// Vector results without a user-written copy constructor (cSPVector3 has one), which 0x00ac38d0 needs.
+struct Direction_00ac38d0 : rw::math::fpu::Vector3Template<float, 0> {
+  Direction_00ac38d0() {}
+  Direction_00ac38d0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> RwVec3_00ac38d0;
+static __forceinline Direction_00ac38d0 operator-(const RwVec3_00ac38d0& a, const RwVec3_00ac38d0& b) { return Direction_00ac38d0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Direction_00ac38d0 operator*(const RwVec3_00ac38d0& a, float s) { return Direction_00ac38d0(a.x * s, a.y * s, a.z * s); }
+static __forceinline float VectorLength(const RwVec3_00ac38d0& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline Direction_00ac38d0 UnitVector(const RwVec3_00ac38d0& v)
+{
+  const float x = v.x, y = v.y, z = v.z;
+  const float inverse = 1.0f / VectorLength(v);
+  return Direction_00ac38d0(x * inverse, y * inverse, z * inverse);
+}
+
+// The cell of a cube face a direction points at.
+static __forceinline CellTexel_00ac38d0 DirectionToTexel(const RwVec3_00ac38d0& dir, int size, float half)
+{
+  const float ax = fabsf(dir.x);
+  const float ay = fabsf(dir.y);
+  const float az = fabsf(dir.z);
+  CellTexel_00ac38d0 texel;
+  if (az >= ax && az >= ay) {
+    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+    texel.face = (dir.z >= 0.0f) ? 0 : 1;
+  } else if (ay >= ax) {
+    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+    texel.face = (dir.y >= 0.0f) ? 4 : 5;
+  } else {
+    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+    texel.face = (dir.x >= 0.0f) ? 2 : 3;
   }
-  float height = (float)(int)((cw & 0xffff) - 0x8000) * info->innerRadius * TE::kHeightUnit + info->outerRadius;
-  float fh = (float)pm->SampleTerrainHeight(pos);
-  float inv = 1.0f / (float)sqrt((double)((pos[2] * pos[2] + pos[1] * pos[1]) + pos[0] * pos[0]));
-  float p0 = pos[0] * inv * fh, p1 = pos[1] * inv * fh, p2 = pos[2] * inv * fh;
-  float d[3];
-  FUN_00ac1510(cell >> 17, cell & 0xff, (cell >> 8) & 0xff, d);
-  float ex = d[0] * height - p0, ey = d[1] * height - p1, ez = d[2] * height - p2;
-  float dist = (float)sqrt((double)(ex * ex + (ey * ey + ez * ez)));
-  if (fh < height) {
-    dist = (height - fh) * kSixteen_s3110 + dist;
-    float base = info->pad3c * info->innerRadius + info->outerRadius;
-    float depth = height - base;
-    if (depth > kTen_s3110) {
-      void* fp = info->mpFaceNodes;
-      int n = *(int*)((char*)fp + 8);
-      int u = (int)((float)n * kOneOver128_s3110);
-      const uint8_t* px = *(const uint8_t**)((char*)fp + 0x10);
-      float land = (float)px[3 + (((cell >> 17) * n + ((cell >> 8) & 0xff) * u) * n + (cell & 0xff) * u) * 4] * kInv255_s3110;
-      if (land > kHalf) dist = (depth - kTen_s3110) * kThousand + dist;
+  if (texel.x == size) texel.x = size - 1;
+  if (texel.y == size) texel.y = size - 1;
+  return texel;
+}
+
+// @ 0x00ac38d0
+// Cost of going from a position to a planet cell: the distance over the terrain, raised for a climb, for ground far
+// above the water and for the cell flags 0x04000000 and 0x18000000 (the flag meanings are not known).
+float __cdecl FUN_00ac38d0(const RwVec3_00ac38d0& position, PlanetCellCode cell) {
+  SP_s3110::cPlanetModel* const model = SP_s3110::PlanetModel();
+  const SphereInfo_s3110* const info = model->mpISphere->GetInfo();
+  const uint32_t* const cells = model->mpCubeCells;
+  bool marked = false;
+  const uint32_t word = cells[cell.Index()];
+  if (word & 0x18000000) {
+    const CellTexel_00ac38d0 texel = DirectionToTexel(position, 128, 64.0f);
+    if (!(cells[(texel.face * 128 + texel.y) * 128 + texel.x] & 0x18000000))
+      return g_FltMax;
+    marked = true;
+  }
+  const float height = (float)((int)(uint16_t)word - 0x8000) * info->innerRadius * (1.0f / 32767.0f) + info->outerRadius;
+  const float ground = model->SampleTerrainHeight(&position.x);
+  float distance;
+  {
+    Direction_00ac38d0 point = UnitVector(position) * ground;
+    RwVec3_00ac38d0 direction;
+    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+    direction = direction * height - point;
+    distance = VectorLength(direction);
+  }
+  if (height > ground) {
+    const float water = info->pad3c * info->innerRadius + info->outerRadius;
+    distance += (height - ground) * kClimbFactor;
+    const float depth = height - water;
+    if (depth > kDepthLimit) {
+      const FaceImage_00ac38d0* const image = (const FaceImage_00ac38d0*)info->mpFaceNodes;
+      const int width = image->mWidth;
+      const uint8_t* const pixels = image->mpPixels;
+      const int scale = SseTruncToInt((float)width * kCellFraction);
+      CellTexel_00ac38d0 texel;
+      texel.x = cell.Column() * scale;
+      texel.y = cell.Row() * scale;
+      texel.face = cell.Face();
+      const float alpha = (float)pixels[((texel.face * width + texel.y) * width + texel.x) * 4 + 3] * (1.0f / 255.0f);
+      if (alpha > 0.5f)
+        distance += (depth - kDepthLimit) * 1000.0f;
     }
   }
-  if ((cw & 0x4000000) != 0) dist = dist * kTen_s3110;
-  if (bFlag) dist = dist * kSixteen_s3110;
-  if (dist != g_FltMax) {
-    float d2[3];
-    FUN_00ac1510(cell >> 17, cell & 0xff, (cell >> 8) & 0xff, d2);
-    float proj[3];
-    pm->Project(proj, d2);
-    float r = FUN_00ac1b30(pos, proj);
-    if (r != 0.0f) return r;
+  if (word & 0x4000000)
+    distance *= kDepthLimit;
+  if (marked)
+    distance *= kClimbFactor;
+  if (distance != g_FltMax) {
+    RwVec3_00ac38d0 direction;
+    RwVec3_00ac38d0 surface;
+    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+    SP_s3110::PlanetModel()->Project(&surface.x, &direction.x);
+    const float travel = FUN_00ac1b30(&position.x, &surface.x);
+    if (travel != 0.0f)
+      return travel;
   }
-  return dist;
+  return distance;
 }
 
 // @ 0x00ac3db0
@@ -2480,7 +2543,7 @@ static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3
 // Distance between the direction of a position and the direction of a planet cell, on the unit sphere.
 float __cdecl FUN_00ac3e30(const float* pos, PlanetCellCode cell) {
   cSPVector3 direction;
-  FUN_00ac1510(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+  SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
   return Length(Difference(Normalized(*(const cSPVector3*)pos), direction));
 }
 

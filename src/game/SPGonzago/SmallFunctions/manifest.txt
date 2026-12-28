@@ -310,7 +310,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPosition@Rec1021230@@QAEXXZ  00c8b360  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?Active@EditObj@@QAEXXZ  00c8b370  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetName@Obj48@@QAEXXZ  00c8b540  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions.cpp  ?GetType@cStar_s00c8_5a30@@QAEXXZ  00c8b550  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?GetType@cStar@SP@@QBE?AW4eStarType@2@XZ  00c8b550  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?f@FnC8E7C0_s00c8_e7c0@@QAE_NXZ  00c8e7c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetParty@cTribe_s00c8_e7d0@@QAEX_N@Z  00c8e7d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?AsReference@CObjC8e7e0_s00c8_e7e0@@QAEPAXXZ  00c8e7e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
