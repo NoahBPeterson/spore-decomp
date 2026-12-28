@@ -540,6 +540,7 @@ int g_1465a0c[10] = { 1, 2, 3, 4, 6, 5, 7, 8, 9, 10 };                          
 float g_1465968 = 32.0f;                                  // 0x1465968  20.0f
 extern "C" void* __cdecl FUN_00c93160(void*, int, int, int, int, int);   // 0xc93160
 void  __cdecl operator_delete_(void*);                   // 0xf47380
+struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10, SPGonzago/SPStarManager.cpp
 namespace mig_s00b90480 { bool FUN_00b90cb0(float* pos, float r); }
 using mig_s00b90480::FUN_00b90cb0;                                      // 0xb90cb0
 struct cSPTransformOps {
@@ -2640,50 +2641,85 @@ void Obj90480_s00b90480::F()
     }
 }
 
+// A vector<cSpeciesProfile*> with room for 256 inside it, as retail's fixed_vector lays it out.
+struct ProfileList_s00b90480 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    int  mPoolFlag;
+    int  mPool[256];
+    __forceinline explicit ProfileList_s00b90480(unsigned n, const int& value = 0)
+    {
+        mPoolFlag = 0;
+        mpBegin = mPool;
+        mpEnd = mPool;
+        mpCapacity = mPool + 256;
+        resize(n, value);
+    }
+    ~ProfileList_s00b90480()
+    {
+        if (mpBegin != 0 && mpBegin[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __forceinline void resize(unsigned n, const int& value)
+    {
+        if (n > (unsigned)(mpEnd - mpBegin)) {
+            ((::vp_e770::VectorPtr*)this)->DoInsertValues((void**)mpEnd, n - (unsigned)(mpEnd - mpBegin), *(void* const*)&value);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
+    __forceinline void erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+    int operator[](int i) const { return mpBegin[i]; }
+};
+struct KeyList_s00b90480 {
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    __forceinline void push_back(const EA::ResourceMan::Key& key)
+    {
+        if (mpEnd < mpCapacity) {
+            EA::ResourceMan::Key* p = mpEnd++;
+            if (p)
+                *p = key;
+        } else {
+            ((::KeyVector*)this)->DoInsertValue(mpEnd, key);
+        }
+    }
+};
+
+struct SpeciesProfileKey_s00b90480 {
+    char mUnused000[0x504];
+    EA::ResourceMan::Key mKey;                                                // +0x504
+};
+
+// Appends the resource keys of up to nMax plants of one size class to a list.
 // @ 0x00b90560
-void FUN_00b90560(int param_1, int param_2, int param_3)
+void FUN_00b90560(int nEffectKind, int pKeys, int nMax)
 {
-    unsigned uVar5 = 0xffffffff;
-    if (param_1 == 0x29c388a)
-        uVar5 = 0xb8669ec9;
-    else if (param_1 == 0x3a8be428)
-        uVar5 = 0x37148141;
-    else if (param_1 == 0x6d60a1cc)
-        uVar5 = 0xbcd73e89;
-    void* pcVar3 = ::SP::GetSpeciesManagerInstance();
-    char local_400[1024];
-    void* zeroValue = 0;
-    VecInsert_s00b90480 vec;
-    vec.begin = local_400;
-    vec.end = local_400;
-    vec.cap = local_400 + sizeof(local_400);
-    if (param_3 == 0) {
-        VectorBoolDoInsert(local_400, local_400, 0);
-        vec.end = (char*)vec.end + ((int)(local_400 + -(int)local_400) >> 2) * -4;
-    } else {
-        ((::vp_e770::VectorPtr*)&vec)->DoInsertValues((void**)local_400, param_3, zeroValue);
+    unsigned plantType = 0xffffffff;
+    switch (nEffectKind) {
+    case 0x6d60a1cc:
+        plantType = 0xbcd73e89;
+        break;
+    case 0x3a8be428:
+        plantType = 0x37148141;
+        break;
+    case 0x29c388a:
+        plantType = 0xb8669ec9;
+        break;
     }
-    int iVar4 = ((SpeciesMgr_s00b90480*)pcVar3)->GetMatchingPlantProfiles(&vec, param_3, uVar5);
-    int iVar6 = 0;
-    if (0 < iVar4) {
-        do {
-            int iVar1 = *(int*)((char*)vec.begin + iVar6 * 4);
-            int* puVar2 = *(int**)(param_2 + 4);
-            if (puVar2 < *(int**)(param_2 + 8)) {
-                *(int**)(param_2 + 4) = puVar2 + 3;
-                if (puVar2 != 0) {
-                    puVar2[0] = *(int*)(iVar1 + 0x504);
-                    puVar2[1] = *(int*)(iVar1 + 0x508);
-                    puVar2[2] = *(int*)(iVar1 + 0x50c);
-                }
-            } else {
-                VectorKeyDoInsert(puVar2, (const void*)(iVar1 + 0x504));
-            }
-            iVar6 = iVar6 + 1;
-        } while (iVar6 < iVar4);
-    }
-    if ((vec.begin != 0) && (*(int*)((char*)vec.begin - 4) != 0))
-        operator delete[](vec.begin);
+    SpeciesMgr_s00b90480* pManager = (SpeciesMgr_s00b90480*)SP::GetSpeciesManagerInstance();
+    ProfileList_s00b90480 profiles(nMax);
+    const int nProfiles = pManager->GetMatchingPlantProfiles(&profiles, nMax, plantType);
+    KeyList_s00b90480& keys = *(KeyList_s00b90480*)pKeys;
+    for (int i = 0; i < nProfiles; ++i)
+        keys.push_back(((SpeciesProfileKey_s00b90480*)profiles[i])->mKey);
 }
 
 // @ 0x00b906a0
@@ -6588,11 +6624,58 @@ struct CityDesc_s00b99070 {
     void Func_ae42f0(int arg);  // 0x00ae42f0
 };
 
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // the local thunk, 0x011e0744
+// eastl::fixed_vector<cCity*, 32>
+struct CityVector {
+    NounData** mpBegin;       // +0x00
+    NounData** mpEnd;         // +0x04
+    NounData** mpEndCap;      // +0x08
+    u32        mField0c;      // +0x0c
+    u32        mField10;      // +0x10
+    u32        mBufferSize;   // +0x14, zero in front of the inline buffer: not from the heap
+    NounData*  mBuffer[32];   // +0x18
+
+    CityVector()
+    {
+        mBufferSize = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpEndCap = mBuffer + 32;
+    }
+    ~CityVector() { FreeBuffer((u32*)mpBegin); }
+    void DoInsertValue(NounData** pos, NounData* const& value) { ((::S96600*)this)->fn((undefined4*)pos, (undefined4*)&value); }   // 0x00b96600
+    void push_back(NounData* const& value)
+    {
+        if (mpEnd < mpEndCap) {
+            NounData** slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    void erase(NounData** first, NounData** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+};
+
+// eastl::remove_if with the "not on this continent" test
+inline NounData** RemoveOffContinent(NounData** first, NounData** last, u32 continent)
+{
+    first = (NounData**)FUN_00b90960((u32*)first, (u32*)last, continent);
+    if (first != last) {
+        NounData** next = first;
+        return (NounData**)FUN_00b909a0((u32*)++next, (u32*)last, (u32*)first, continent);
+    }
+    return first;
+}
+
 // @ 0x00b99070
 __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
 {
-    cGameNounManager_s00b99070* pMgr = GetNounManager();
-    cNearNoun* pNear = (cNearNoun*)pMgr->FUN_00989360();
+    cNearNoun* pNear = (cNearNoun*)GetNounManager()->FUN_00989360();
     if (pNear) {
         *pOut = *pNear->GetPosition();
         if (pFlag)
@@ -6601,59 +6684,34 @@ __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
     }
 
     cPlanetModel* pPlanet = GetPlanetModel();
-    SPVectorU v;
-    v.mpBegin = v.mBuffer;
-    v.mpEnd = v.mBuffer;
-    v.mpEndCap = v.mBuffer + 32;
     u32 continent = 0xffffffff;
+    CityVector cities;
 
-    GameDataVec* pData = pMgr->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
-                                                 &FUN_00ace070, &FUN_00b1e500, 0x36be27e);
-    GameDataVectorCore* pVec = &pData->mVec;
-    void** p = pVec->mpBegin;
-    void** pEnd = pVec->mpEnd;
-    for (; p != pEnd; ++p) {
-        NounData* pObj = (NounData*)*p;
-        u32 value = (u32)pObj;
-        if (pObj->mType108 == 0x91fe517b) {
-            if (pObj->mSubtype110 == 0xd8c67022) {
-                continent = pPlanet->GetContinent(pObj->mSub34.GetPosition());
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
-            } else if (pObj->mSubtype110 == 0xaed08dd4) {
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
+    GameDataVectorCore& nouns = GetNounManager()->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
+                                                                    &FUN_00ace070, &FUN_00b1e500, 0x36be27e)->mVec;
+    for (void **it = nouns.mpBegin, **end = nouns.mpEnd; it != end; ++it) {
+        NounData* pCity = (NounData*)*it;
+        if (pCity->mType108 == 0x91fe517b) {
+            if (pCity->mSubtype110 == 0xd8c67022) {
+                continent = pPlanet->GetContinent(pCity->mSub34.GetPosition());
+                cities.push_back(pCity);
+            } else if (pCity->mSubtype110 == 0xaed08dd4) {
+                cities.push_back(pCity);
             }
         }
     }
 
-    u32* pMatch = FUN_00b90960(v.mpBegin, v.mpEnd, continent);
-    if (pMatch != v.mpEnd)
-        pMatch = FUN_00b909a0(pMatch + 1, v.mpEnd, pMatch, continent);
-    v.mpEnd = pMatch;
+    cities.erase(RemoveOffContinent(cities.mpBegin, cities.mpEnd, continent), cities.mpEnd);
 
-    if (v.mpBegin == v.mpEnd) {
-        FreeBuffer(v.mpBegin);
-        return false;
+    if (cities.mpBegin != cities.mpEnd) {
+        int index = SP::sAppProperties->GetIntProperty(0x508662a);
+        if (index < 0 || index >= cities.mpEnd - cities.mpBegin)
+            index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)(cities.mpEnd - cities.mpBegin));
+        FUN_00d1bef0(index);
+        *pOut = *cities.mpBegin[index]->mSub34.GetPosition();
+        return true;
     }
-
-    int index = SP::sAppProperties->GetIntProperty(0x508662a);
-    int count = (int)(v.mpEnd - v.mpBegin);
-    if (index < 0 || count <= index)
-        index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)count);
-    FUN_00d1bef0(index);
-    NounData* pCity = (NounData*)v.mpBegin[index];
-    *pOut = *pCity->mSub34.GetPosition();
-    FreeBuffer(v.mpBegin);
-    return true;
+    return false;
 }
 
 // eastl::vector<AutoRefCount<cCommunityPlaceholder>, sp_vector_allocator>, copied out of the noun manager's list

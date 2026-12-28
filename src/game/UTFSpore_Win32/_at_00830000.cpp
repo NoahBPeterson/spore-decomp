@@ -84,8 +84,12 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 
 struct BasicString16 { void resize(unsigned int n); };      // 0x004c1c80
 struct WFixed { WFixed* Append(const wchar_t* text); };      // 0x006863e0
-class Btn { public: int GetEventMask(); };                   // 0x009634c0
-int __fastcall FUN_00963780(void* self, int, void* wnd, void* msg);
+namespace EA { namespace UTFWin { class IWindow; } }
+struct EffectMessage;
+struct Btn {   // defined in UTFSpore_Win32/BiStateEffect.cpp
+    int GetEventMask();                                                               // 0x009634c0
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EffectMessage& message);       // 0x00963780
+};
 
 // ---------------------------------------------------------------- s00830020 stand-ins
 struct ShaderProxy;
@@ -1030,7 +1034,7 @@ void cSPUISwarmEffect::DoMessage(int event, void* msg)
     } else if (code == 0x10 || code == 0x15 || code == 0x10002) {
         PositionSwarm((void*)event);
     }
-    ((void (__thiscall*)(void*, int, void*))&FUN_00963780)(this, event, msg);
+    ((Btn*)this)->DoMessage((EA::UTFWin::IWindow*)event, *(const EffectMessage*)msg);
 }
 namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }

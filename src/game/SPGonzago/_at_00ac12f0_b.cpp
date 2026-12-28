@@ -260,5 +260,47 @@ struct HeapEnt { uint32_t key, val; };
 
 // @ 0x00ac2130   uninitialized_copy of 0x3c-byte records
 
-// @ 0x00ac2200   penalty for a direction being outside [lo, hi] of the distance to a cell center
+#include "cSPVector3.h"
+void __cdecl FUN_00ac1510(uint32_t face, int x, int y, float* out);   // 0x00ac1510, SPGonzago/_at_00ac0000.cpp
+struct PenaltyTerrain {
+  char mPad00[0x34];
+  float mOuterRadius, mInnerRadius;         // +0x34, +0x38: only their difference is used
+};
+struct PenaltySphereHost {
+  virtual void v00(); virtual void v04(); virtual void v08();
+  virtual PenaltyTerrain* GetTerrain();     // +0x0c
+};
+// A packed terrain cell word, as CellWord above.
+struct PenaltyCell { uint32_t mWord; };
+static __forceinline Vector3 PenaltyTimes(const Vector3& a, float s)
+{
+  Vector3 r;
+  r.x = a.x * s;
+  r.y = a.y * s;
+  r.z = a.z * s;
+  return r;
+}
+static __forceinline float PenaltyLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 PenaltyMinus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 PenaltyUnit(const cSPVector3& v)
+{
+  const float scale = 1.0f / PenaltyLength(v);
+  return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+
+// Twice the amount by which the distance between a direction and a terrain cell's center lies outside [lo, hi].
+// @ 0x00ac2200
+float __cdecl FUN_00ac2200(PenaltyCell cell, const cSPVector3* direction, float lo, float hi)
+{
+  SP::cPlanetModel* planet = SP::PlanetModel();
+  PenaltyTerrain* terrain = ((PenaltySphereHost*)planet->mpISphere)->GetTerrain();
+  cSPVector3 center;
+  FUN_00ac1510(cell.mWord >> 17, (int)(cell.mWord & 0xff), (int)(cell.mWord >> 8 & 0xff), &center.x);
+  float distance = PenaltyLength(PenaltyMinus(PenaltyUnit(*direction), center)) * (terrain->mOuterRadius - terrain->mInnerRadius);
+  if (distance < lo)
+    return (lo - distance) * 2.0f;
+  if (distance > hi)
+    return (distance - hi) * 2.0f;
+  return 0.0f;
+}
 

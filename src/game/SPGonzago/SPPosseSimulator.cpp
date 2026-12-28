@@ -15,6 +15,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/cVarListSerializer.h"
 #include "EA/IO/StreamAdapter.h"
 #include <math.h>
+#include <float.h>
 #include "SP/GameMode.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -465,12 +466,186 @@ void __fastcall F52e40(void* self, int, int arg)
     }
 }
 
-// @ 0x00d52e90
-struct cPosseSimulator {  // defined in SPGonzago/SPCreatureBase.cpp
-    void OnEvent(int type, int arg);
+// ---- items for cPosseSimulator::OnEvent (0x00d52e90)
+class cCombatant;
+class cSPCreatureBase;
+class cCreatureBase;
+struct cStimulusContext;
+class Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+public:
+    void* ApplyCombatTarget();           // 0x00c0ee90, the avatar's target when it is an animal
+    uint32_t FindFirstValid();           // 0x00c0f780, the first filled ability slot
+    cCombatant* GetAt(uint32_t nIndex);  // 0x00c0f8a0
 };
-void cPosseSimulator::OnEvent(int type, int arg)
-{ (void)type; (void)arg; }
+struct CCM_s00c0_ddb0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    char e8d0(int otherAddr, int relationKind);  // 0x00c0e8d0
+};
+struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void C0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, char k);  // 0x00c0bf10
+};
+struct SpeciesDB {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    uint32_t FindField8(int id);  // 0x004d46d0
+};
+cSPCreatureBase* WatchMemoryBlock(cStimulusContext* pContext);     // 0x00d999d0, the animal of a stimulus
+cSPCreatureBase* GetStimulusCreature(cStimulusContext* pContext);  // 0x00d99a10, the combatant of a stimulus
+bool FUN_00d7d160(cCreatureBase* pCreature);                       // 0x00d7d160, the creature may join a fight
+
+typedef eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator> PosseMemberVector;
+enum { kPosseScenarioMode = 0x1654c10 };
+
+struct PosseAbility {
+    int mUnused00[2];
+    int mnAbilityID;                                      // +0x08
+};
+struct PosseActor {                                       // the primary vtable of a creature or combatant's owner
+#define V4(a, b, c, d) virtual void a(); virtual void b(); virtual void c(); virtual void d();
+    V4(v00, v01, v02, v03) V4(v04, v05, v06, v07) V4(v08, v09, v10, v11) V4(v12, v13, v14, v15)
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual uint32_t GetPoliticalID();                    // +0x4c
+    V4(v20, v21, v22, v23) V4(v24, v25, v26, v27) V4(v28, v29, v30, v31) V4(v32, v33, v34, v35)
+    V4(v36, v37, v38, v39) V4(v40, v41, v42, v43)
+    virtual void v44();
+    virtual PosseAbility* GetAbility(int nIndex);         // +0xb4
+    virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51();
+    virtual bool IsUnavailable();                         // +0xd0
+};
+struct PosseTarget {                                      // the vtable of SP::cCombatant
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual PosseActor* GetOwner();                       // +0x0c
+};
+struct PosseSlotNoun {
+    V4(v00, v01, v02, v03) V4(v04, v05, v06, v07)
+    virtual uint32_t GetNounID();                         // +0x20
+};
+struct PosseSlotObject {
+    V4(v00, v01, v02, v03) V4(v04, v05, v06, v07) V4(v08, v09, v10, v11) V4(v12, v13, v14, v15)
+    V4(v16, v17, v18, v19) V4(v20, v21, v22, v23) V4(v24, v25, v26, v27) V4(v28, v29, v30, v31)
+    V4(v32, v33, v34, v35) V4(v36, v37, v38, v39) V4(v40, v41, v42, v43)
+    virtual void v44(); virtual void v45();
+    virtual PosseSlotNoun* QueryInterface(uint32_t nID);      // +0xb8
+#undef V4
+};
+
+struct PosseBehaviorData {                                 // SP::cBehaviorTreeData as retail lays it out
+    void* mpBehaviorTree;                                 // +0x000
+    int mUnused004;
+    Stimuli mStimuli;                                     // +0x008
+    int mUnused1d0[2];
+    uint32_t mnBehaviorID;                                // +0x1d8
+};
+
+// What the avatar did, as the bit its behavior tree raises.
+const uint64_t kStimulusCalled = 0x1;
+const uint64_t kStimulusFight = 0x10;
+const uint64_t kStimulusAttacked = 0x400;
+const uint64_t kStimulusSocialize = 0x10000;
+const uint64_t kStimulusTakeObject = 0x20000;
+const uint64_t kStimulusSummoned = 0x40000;
+const uint64_t kStimulusUseAbility = 0x1000000000;
+const uint64_t kStimulusUseSlot = 0x4000000000000;
+const uint64_t kStimulusFollowAvatar = 0x20000000;
+
+extern const float kStimulusForever;                      // 0x0147b7c8, a stimulus that never times out
+
+struct PosseMemberActor : SP::cSPCreatureAnimal {
+    __forceinline Stimulus* AddStimulus(uint64_t nStimulus, float fDuration, int nParam, int nParam2, void* pTarget)
+    {
+        typedef Stimulus* (C_s00c0_bd70::*Add)(int, int, int, int, float, int, int, int, int, int, char);
+        return (((C_s00c0_bd70*)this)->*reinterpret_cast<Add>(&C_s00c0_bd70::C0bf10))((int)nStimulus,
+            (int)(nStimulus >> 32), 0x20030030, 0x40040000, fDuration, 0x100000, 0, nParam, nParam2, (int)pTarget, 0);
+    }
+    __forceinline bool IsFriendlyTowards(void* pOther) { return ((CCM_s00c0_ddb0*)this)->e8d0((int)pOther, 6) != 0; }
+    __forceinline Stimulus* FindStimulus(uint64_t nStimulus)
+    {
+        return (Stimulus*)((PosseBehaviorData*)mpBehaviorTreeData)->mStimuli.Find((uint32_t)nStimulus, (uint32_t)(nStimulus >> 32));
+    }
+    __forceinline bool CanFight() { return FUN_00d7d160((cCreatureBase*)this); }
+    __forceinline PosseBehaviorData* GetBehavior() { return (PosseBehaviorData*)mpBehaviorTreeData; }
+    __forceinline PosseActor* AsActor() { return (PosseActor*)this; }
+};
+// Sends a posse member after the avatar's enemy, unless both obey the same side.
+static __forceinline void AttackCombatant(PosseMemberActor* pMember, PosseMemberActor* pAvatar, SP::cCombatant* pCombatant)
+{
+    if (pCombatant != 0 && pCombatant->GetDamageState() != 2
+        && ((PosseTarget*)pCombatant)->GetOwner()->GetPoliticalID() != pAvatar->AsActor()->GetPoliticalID()
+        && pMember->CanFight())
+        ((C_s00c0_bd70*)pMember)->C0bf10((int)kStimulusFight, 0, 0x20030030, 0x40040000, kStimulusForever, 0x100000, 0, 0, 0,
+            (int)((PosseTarget*)pCombatant)->GetOwner(), 0);
+}
+
+struct cPosseSimulator {
+    void OnEvent(uint64_t nStimulus);
+};
+
+// @ 0x00d52e90
+void cPosseSimulator::OnEvent(uint64_t nStimulus)
+{
+    PosseMemberActor* pAvatar = (PosseMemberActor*)SP::NounManager()->GetAvatar();
+    void* pAnimal = ((Simulator_cCreatureBase*)pAvatar)->ApplyCombatTarget();
+    Stimulus* pStimulus = pAvatar->FindStimulus(nStimulus);
+    const PosseMemberVector& members = *(const PosseMemberVector*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+    const EA::AutoRefCount<SP::cSPCreatureAnimal>* it = members.mpBegin;
+    const EA::AutoRefCount<SP::cSPCreatureAnimal>* const end = members.mpEnd;
+    for (; it != end; ++it) {
+        PosseMemberActor* pMember = (PosseMemberActor*)it->mpObject;
+        switch (nStimulus) {
+        case kStimulusFight:
+            if (SP::GetCurrentGameMode() == kPosseScenarioMode) {
+                AttackCombatant(pMember, pAvatar, pAvatar->GetTargetObject());
+            } else {
+                if (pAnimal != 0 && !pMember->IsFriendlyTowards(pAnimal) && pMember->CanFight())
+                    pMember->AddStimulus(kStimulusFight, kStimulusForever, 0, 0, pAnimal);
+            }
+            break;
+        case kStimulusAttacked:
+            if (SP::GetCurrentGameMode() == kPosseScenarioMode) {
+                AttackCombatant(pMember, pAvatar, (SP::cCombatant*)GetStimulusCreature((cStimulusContext*)pStimulus));
+            } else {
+                SP::cSPCreatureBase* pAttacker = (SP::cSPCreatureBase*)WatchMemoryBlock((cStimulusContext*)pStimulus);
+                if (pAttacker != 0 && !pAttacker->mbDead && !pMember->IsFriendlyTowards(pAttacker) && pMember->CanFight())
+                    pMember->AddStimulus(kStimulusFight, kStimulusForever, 0, 0, pAttacker);
+            }
+            break;
+        case kStimulusSocialize:
+            if (pAnimal != 0 && !((PosseActor*)pAnimal)->IsUnavailable() && pAnimal != pMember
+                && pMember->GetBehavior()->mnBehaviorID != 0x941bd4bf)
+                pMember->AddStimulus(kStimulusSocialize, kStimulusForever, 0, 0, pAnimal);
+            break;
+        case kStimulusTakeObject:
+            pMember->AddStimulus(kStimulusTakeObject, kStimulusForever, 0, 0, const_cast<StimulusTarget*&>(pStimulus->object));
+            break;
+        case kStimulusUseSlot: {
+            PosseSlotObject* pObject = (PosseSlotObject*)((Simulator_cCreatureBase*)pMember)->GetAt(
+                ((Simulator_cCreatureBase*)pMember)->FindFirstValid());
+            if (pObject != 0) {
+                PosseSlotNoun* pNoun = pObject->QueryInterface(0x17f243b);
+                if (pNoun != 0 && (pNoun->GetNounID() == 0x2a8fb3f || pNoun->GetNounID() == 0x3a2511e)) {
+                    Stimulus* pAdded = pMember->AddStimulus(kStimulusUseSlot, kStimulusForever, 0, 0, 0);
+                    if (pAdded != 0)
+                        pAdded->pad0c[0] = pStimulus->pad0c[0];
+                }
+            }
+            break;
+        }
+        case kStimulusUseAbility: {
+            int nAbility = pStimulus->pad0c[0];
+            if (nAbility != -1) {
+                int nIndex = ((SpeciesDB*)pMember->mProfile)->FindField8(pAvatar->AsActor()->GetAbility(nAbility)->mnAbilityID);
+                if (nIndex != -1)
+                    pMember->AddStimulus(kStimulusUseAbility, kStimulusForever, nIndex, 0, 0);
+            } else {
+                pMember->AddStimulus(kStimulusUseAbility, kStimulusForever, -1, 0, 0);
+            }
+            break;
+        }
+        case kStimulusCalled:
+        case kStimulusSummoned:
+            pMember->AddStimulus(kStimulusFollowAvatar, 10.0f, 0, 0, 0);
+            break;
+        }
+    }
+}
+extern const float kStimulusForever = FLT_MAX;
 
 // @ 0x00d53330
 void PosseSim::removeSlot(RefObj* p)
@@ -560,8 +735,6 @@ struct PosseSpaceGame {
     int mMode;                                            // +0xcc
 };
 extern "C" PosseSpaceGame* g_16c7aa4;
-typedef eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator> PosseMemberVector;
-enum { kPosseScenarioMode = 0x1654c10 };
 
 // @ 0x00d53490
 void PosseSim::RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, bool bKeepCargo)
