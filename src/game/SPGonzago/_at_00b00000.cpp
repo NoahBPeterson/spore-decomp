@@ -168,7 +168,7 @@ struct cKeySlot
     cKeySlot& operator=(const cKeySlot& rhs);
 };
 // cKeySlotList: the union of s00b0c190 (NextRun/mSlots) and s00b0d2a0 (slot management) layouts.
-// KeySlot is declared below with the d2a0 layout (mBits/mpObj); the c190 helpers use cKeySlot instead.
+// KeySlot is declared below with the d2a0 layout (mBits/mpObj); the standalone range helpers use cKeySlot.
 struct KeySlot;
 class cKeySlotList
 {
@@ -177,7 +177,7 @@ class cKeySlotList
     void ReleaseSlot(u32 idx);                              // 0x00b0d2a0
     u32  GetActiveValue();                                  // 0x00b0d350
     KeySlot** RemoveRangeTo(KeySlot** out, KeySlot* pos);   // 0x00b0d500
-    KeySlot* mpSlots;       // +0x00 (also the c190 'mSlots' view, cast in NextRun)
+    KeySlot* mpSlots;       // +0x00
     u8       mPad04[0x08];
     void**   mpBlocks;      // +0x0c
     u32      mf10;          // +0x10
@@ -434,21 +434,6 @@ bool cObjectIdSet::ContainsId(u32 id) const
     while (p != pEnd && *p != id)
         ++p;
     return p != pEnd;
-}
-// @ 0x00b0ceb0
-__declspec(noinline) int cKeySlotList::NextRun(u32 i) const
-{
-    const cKeySlot* p = &((const cKeySlot*)mpSlots)[i];
-    for (;;) {
-        bool bLast = ((p->mFlags >> 30) & 1) != 0;
-        if (bLast)
-            return 0x3fffffff;
-        u32 uFlags = (++p)->mFlags;
-        bool bEmpty = ((uFlags >> 31) & 1) != 0;
-        ++i;
-        if (!bEmpty)
-            return (int)i;
-    }
 }
 struct cKeySlotIter {
     cKeySlot* mpSlot;
@@ -890,6 +875,23 @@ extern "C" void  __fastcall AutoRefAssign(void** dst, void* val);
 #define ALLOCATOR           ((void*)0x13ebb38)
 #define STR_SIMULATOR       ((const char*)0x13f09b4)
 #define STR_STOPWATCH       ((const char*)0x145cc8c)
+
+// @ 0x00b0ceb0
+int cKeySlotList::NextRun(u32 i) const
+{
+    if ((bool)((mpSlots[i].mBits >> 30) & 1))
+        return 0x3fffffff;
+    const KeySlot* p = mpSlots + i;
+    u32 value;
+    do {
+        ++p;
+        value = p->mBits;
+        ++i;
+        if (!(bool)((value >> 31) & 1))
+            return i;
+    } while (!(bool)((value >> 30) & 1));
+    return 0x3fffffff;
+}
 
 // @ 0x00b0d2a0
 __declspec(noinline) void cKeySlotList::ReleaseSlot(u32 idx)
