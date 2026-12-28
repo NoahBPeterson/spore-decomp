@@ -478,6 +478,8 @@ struct cSPVector3_s005b_c0f0 {
   cSPVector3_s005b_c0f0() {}
   cSPVector3_s005b_c0f0(float a, float b, float c) : x(a), y(b), z(c) {}
   cSPVector3_s005b_c0f0(const cSPVector3_s005b_c0f0& v) : x(v.x), y(v.y), z(v.z) {}
+  cSPVector3_s005b_c0f0& operator+=(const cSPVector3_s005b_c0f0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+  cSPVector3_s005b_c0f0 operator-(const cSPVector3_s005b_c0f0& v) const { return cSPVector3_s005b_c0f0(x - v.x, y - v.y, z - v.z); }
 };
 namespace EA {
 template <typename T>
@@ -590,6 +592,12 @@ class cIVisualEffect_s005b_c0f0 {
 }
 }
 namespace SP {
+// A counted pointer as these functions read it.
+template <class T> struct PointerView {
+  T* mpObject;
+  operator T*() const { return mpObject; }
+  T* operator->() const { return mpObject; }
+};
 class EditorPart {
  public:
   virtual void v0();
@@ -597,7 +605,7 @@ class EditorPart {
   virtual int Release();
 
   char pad04[0x28 - 4];
-  cSPEditorModel_s005b_c0f0* mpModel;                      // +0x28
+  PointerView<cSPEditorModel_s005b_c0f0> mpModel;                      // +0x28
   char pad2c[0x48 - 0x2c];
   cSPVector3_s005b_c0f0 mPosition;                         // +0x48
   char pad54[0x60 - 0x54];
@@ -619,6 +627,8 @@ class EditorPart {
   }
   __forceinline void SetIsOnGround(bool onGround) { ((::Y9c0*)this)->Set(onGround); }  // 0x0049c0f0
   bool IsPinnedOrLocked(int a);                                   // 0x0043bbc0
+  bool HasSymmetricState() const { return (mFlagsA >> 15) & 1; }
+  void SetOnFloor() { mbOnFloor = 1; if (mpSymmetric) mpSymmetric->mbOnFloor = 1; }
   bool NeedPostUpdate();                                  // 0x00435c80
 };
 }
@@ -645,7 +655,7 @@ namespace SP {
 class cSPEditorManipulationStacking : public cSPEditorManipulationObject_s005b_c0f0, public EA::RefCountVTemplate_s005b_c0f0<int> {
  public:
   char pad1c[0x24 - 0x1c];
-  EditorPart* mpBlock;                      // +0x24
+  PointerView<EditorPart> mpBlock;                      // +0x24
   BlockRefVector mPileList;                     // +0x28
   cSPVector3_s005b_c0f0 mMouseOffset;                      // +0x3c
   cSPVector3_s005b_c0f0 mStartPos;                         // +0x48
@@ -2345,101 +2355,88 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
 // @ 0x005bc0f0
 namespace SP {
+// Adds in place, storing once all three sums are there.
+static __forceinline void Shift(cSPVector3_s005b_c0f0& to, const cSPVector3_s005b_c0f0& v) { const float x = to.x + v.x, y = to.y + v.y, z = to.z + v.z; to.x = x; to.y = y; to.z = z; }
 bool cSPEditorManipulationStacking::DoOnMouseMove(float x, float y, int flags)
 {
-  EditorPart* block = mpBlock;
-  if (!block)
-    return false;
+  if (mpBlock) {
 
-  if ((mLastX != x || mLastY != y) && !mChangedObject)
-    mChangedObject = true;
-  mLastX = x;
-  mLastY = y;
-  mLastFlags = flags;
+    if ((mLastX != x || mLastY != y) && !mChangedObject)
+      mChangedObject = true;
+    mLastX = x;
+    mLastY = y;
+    mLastFlags = flags;
 
-  cSPVector3_s005b_c0f0 startPos = block->mPosition;
-  cSPEditorModel_s005b_c0f0* model = block->mpModel;
+    cSPEditorModel_s005b_c0f0* model = mpBlock->mpModel;
+    cSPVector3_s005b_c0f0 startPos = mpBlock->mPosition;
 
-  cSPVector3_s005b_c0f0 origin, dir;
-  ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
+    cSPVector3_s005b_c0f0 origin, dir;
+    ((cAppSystem*)App())->GetViewer()->GetWorldRayFromScreenCoords(x, y, (::cSPVector3*)&origin, (::cSPVector3*)&dir);
+    Shift(origin, mMouseOffset);
 
-  origin.x = origin.x + mMouseOffset.x;
-  origin.y = origin.y + mMouseOffset.y;
-  origin.z = origin.z + mMouseOffset.z;
+    cSPVector3_s005b_c0f0 snapped;
+    EditorPart* hit = FUN_004a3dc0(mpBlock, &mPileList, origin, dir, &snapped);
+    if (!hit) {
+      const bool orients = (mpBlock->mFlagsA >> 12) & 1;
+      if (orients)
+        FUN_004a1070(mpBlock);
 
-  cSPVector3_s005b_c0f0 snapped;
-  EditorPart* hit = FUN_004a3dc0(block, &mPileList, origin, dir, &snapped);
-  if (hit) {
-    if (hit == block->mpParent)
-      return true;
-
-    mPosition = snapped;
-    cSPVector3_s005b_c0f0 delta;
-    delta.x = startPos.x - snapped.x;
-    delta.y = startPos.y - snapped.y;
-    delta.z = startPos.z - snapped.z;
-
-    SnapBlockToSocket(block, &mPileList, hit);
-
-    mMouseOffset.x = mMouseOffset.x + delta.x;
-    mMouseOffset.y = mMouseOffset.y + delta.y;
-    mMouseOffset.z = mMouseOffset.z + delta.z;
-
-    SetSymmetricBlocksUIState(block, &mPileList, 0);
-    FUN_004a6d20(block, &mPileList, 1, 0, 0, 0, 1, 1);
-  } else {
-    if ((block->mFlagsA >> 12) & 1)
-      FUN_004a1070(block);
-
-    int socket = MoveBlockStacking(block, &mPileList, origin, dir);
-    if (model) {
-      if (socket == 0 || model->GetPhysicsWorld()->mpFloorBody != (void*)socket) {
-        block->SetIsOnGround(false);
-      } else {
-        block->mbOnFloor = 1;
-        if (block->mpSymmetric)
-          block->mpSymmetric->mbOnFloor = 1;
-      }
-    }
-
-    float scale = g_defaultBlockScale;
-    if (block->mpModel)
-      scale = block->mpModel->GetScale() * g_stackScaleFactor;
-    bool positioned = FUN_004982b0(block, 0, scale, 1);
-
-    mPosition = block->mPosition;
-
-    if (!positioned) {
-      bool flagC = block->IsPinnedOrLocked(0);
-      cSPMatrix3 outRot;
-      float score = GetAlignmentPosition(block, &mPileList, startPos, block->mBaseOrientation,
-                                        &mPosition, &outRot, &flagC, 1, block->mBaseOrientation);
-      if (score == g_minusOne) {
-        if (mAlignmentState) {
-          KillSeti(g_killSetAlignmentOff);
-          mAlignmentState = false;
+      int socket = MoveBlockStacking(mpBlock, &mPileList, origin, dir);
+      if (model) {
+        if (socket && model->GetPhysicsWorld()->mpFloorBody != (void*)socket) {
+          mpBlock->SetIsOnGround(false);
+        } else {
+          mpBlock->SetOnFloor();
         }
-      } else if (!mAlignmentState) {
-        KillSeti(g_killSetAlignmentOn);
-        mAlignmentState = true;
       }
 
-      if (score == g_minusOne || score <= g_alignmentEpsilon) {
-        block->SetPosition(startPos, true);
-      } else {
-        block->SetPosition(mPosition, true);
-        block->SetIsOnGround(flagC);
-      }
+      float scale = g_defaultBlockScale;
+      if (mpBlock->mpModel)
+        scale = mpBlock->mpModel->GetScale() * g_stackScaleFactor;
+      bool positioned = FUN_004982b0(mpBlock, 0, scale, 1);
+      mPosition = mpBlock->mPosition;
+      do {
+        if (!positioned) {
+          bool onGround = mpBlock->IsPinnedOrLocked(0);
+          cSPMatrix3 orientation;
+          float score = GetAlignmentPosition(mpBlock, &mPileList, startPos, mpBlock->mBaseOrientation,
+                                            &mPosition, &orientation, &onGround, 1, mpBlock->mBaseOrientation);
+          if (score != g_minusOne) {
+            if (!mAlignmentState) {
+              KillSeti(g_killSetAlignmentOn);
+              mAlignmentState = true;
+            }
+          } else if (mAlignmentState) {
+            KillSeti(g_killSetAlignmentOff);
+            mAlignmentState = false;
+          }
+
+          if (score != g_minusOne && score > g_alignmentEpsilon) {
+            mpBlock->SetPosition(mPosition, true);
+            mpBlock->SetIsOnGround(onGround);
+          } else {
+            mpBlock->SetPosition(startPos, true);
+            break;
+          }
+        }
+
+        FUN_00496300(mpBlock, &mPileList, origin, dir, startPos, 0);
+        SetSymmetricBlocksUIState(mpBlock, &mPileList, 0);
+        FUN_004a6d20(mpBlock, &mPileList, 1, 0, 0, 0, 1, 1);
+      } while (0);
+      if (mpBlock->HasSymmetricState())
+        SetSymmetricBlocksUIState(mpBlock, &mPileList, 0);
+    } else if (hit != mpBlock->mpParent) {
+      mPosition = snapped;
+      cSPVector3_s005b_c0f0 delta = startPos - snapped;
+      SnapBlockToSocket(mpBlock, &mPileList, hit);
+      mMouseOffset += delta;
+      SetSymmetricBlocksUIState(mpBlock, &mPileList, 0);
+      FUN_004a6d20(mpBlock, &mPileList, 1, 0, 0, 0, 1, 1);
     }
-
-    FUN_00496300(block, &mPileList, origin, dir, startPos, 0);
-    SetSymmetricBlocksUIState(block, &mPileList, 0);
-    FUN_004a6d20(block, &mPileList, 1, 0, 0, 0, 1, 1);
-
-    if ((block->mFlagsA >> 15) & 1)
-      SetSymmetricBlocksUIState(block, &mPileList, 0);
+    return true;
   }
-  return true;
+  return false;
 }
 }  // namespace SP
 
