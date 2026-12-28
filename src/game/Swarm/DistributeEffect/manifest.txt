@@ -60,4 +60,5 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?Shutdown@cDistributeEffect_s00a91860@migrated_00a91860@@QAEXXZ  00a921c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?PostTransformBy@cTransform@Swarm@EA@@QAEXABU123@@Z  00a8a140  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateRenderSet@cDistributeEffect@Swarm@EA@@QAEXXZ  00a91bc0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?StreamModelParticles@cDistributeEffect@Swarm@EA@@UAEXPAVcIModelParticleRenderer@23@@Z  00a8c0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?StreamQuads_V3F_C4B_T2F@Swarm@EA@@YAXPAVcDistributeEffect@12@PAVcITextureParticleRenderer@12@PAE@Z  00a8a8b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

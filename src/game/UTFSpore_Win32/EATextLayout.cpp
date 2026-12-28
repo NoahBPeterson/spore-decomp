@@ -265,16 +265,19 @@ struct ClusterArray {
     const char* mpName;
     int32_t     mFlags;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-};
-
-struct GlyphAdvanceSlot {
-    float    mfValue;
-    uint32_t mPad[9];
+    __declspec(noalias) void DoInsertValue(Cluster* pPosition, const Cluster& value); // 0x0092a100
+    __forceinline void insert(Cluster* pPosition, const Cluster& value) {
+        if (pPosition == mpEnd && mpEnd != mpCapacity) {
+            Cluster* const pNew = mpEnd++;
+            if (pNew)
+                *pNew = value;
+        } else
+            DoInsertValue(pPosition, value);
+    }
 };
 
 extern int32_t          g_glyphIndex[];      // 0x016519cc
 extern "C" GlyphAttributes  g_glyphAttributes[]; // 0x016539d0
-extern "C" GlyphAdvanceSlot g_glyphAdvance[];    // 0x016539c4
 extern int32_t          g_glyphClusters[];   // 0x016529d0
 RunInfoArray g_runInfoLine;       // 0x01667a18
 extern ClusterArray     g_runInfoPara;       // 0x01667a04
@@ -313,9 +316,9 @@ public:
     void SetLayoutFontsInline(const TextStyle* pTextStyle, Layout* pLayout,
                               FontServer* pFontServer); // the body of SetLayoutFonts
     unsigned int LayoutText(const TextRun* pRuns, int nRuns, unsigned int nStart,
-                            unsigned int nEnd, const int32_t* pGlyphIndex,
-                            ClusterArray* pClusters, GlyphAdvanceSlot* pAdvances,
-                            int32_t* pGlyphClusters, float fLineWidth,
+                            unsigned int nCount, const int32_t* pGlyphIndex,
+                            ClusterArray* pClusters, const GlyphAttributes* pGlyphAttributes,
+                            const int32_t* pCharIndex, float fLineWidth,
                             unsigned int* pLineEnds, unsigned int nMaxLines,
                             float* pLineWidths); // 0x00890010
     int   AnalyzeText(const TextAnalysisInfo* pInfo, int nCount,
@@ -371,33 +374,28 @@ struct SegCursor_s008880e0 {
     unsigned       mTotal;    // 0x14
     unsigned       mRemain;   // 0x18
 
-    void Seek(unsigned offset);
+    SegCursor_s008880e0& Seek(unsigned offset);
 };
 
 // @ 0x008880e0
-void SegCursor_s008880e0::Seek(unsigned offset)
+SegCursor_s008880e0& SegCursor_s008880e0::Seek(unsigned offset)
 {
-    Seg_s008880e0* end = mpEnd;
-    unsigned base = mBase;
-    unsigned pos = offset + base;
-    mpCur = mpBegin;
-    while (mpCur < end) {
-        unsigned n = mpCur->mCount;
-        if (pos < n) {
-            unsigned remain = pos - base;
-            if (remain < mTotal - base) {
+    unsigned pos = offset + mBase;
+    for (mpCur = mpBegin; mpCur < mpEnd; ++mpCur) {
+        if (pos < mpCur->mCount) {
+            if (pos - mBase < mTotal - mBase) {
                 mpPtr = mpCur->mpData + pos;
-                mRemain = remain;
-                return;
+                mRemain = pos - mBase;
+                return *this;
             }
             break;
         }
-        mpCur++;
-        pos -= n;
+        pos -= mpCur->mCount;
     }
-    mpCur = end - 1;
+    mpCur = mpEnd - 1;
     mpPtr = mpCur->mpData + mpCur->mCount;
-    mRemain = mTotal - base;
+    mRemain = mTotal - mBase;
+    return *this;
 }
 
 struct Segment_s00888160 {
@@ -421,31 +419,22 @@ struct SegIter_s00888160 {
 // @ 0x00888160
 SegIter_s00888160& SegIter_s00888160::Advance()
 {
-    unsigned limit = mLimit;
-    unsigned index = mIndex;
-    if (index < limit) {
-        mpCur += 1;
-        Segment_s00888160* seg = mpSeg;
-        unsigned short* cur = mpCur;
-        if (cur >= seg->End()) {
-            Segment_s00888160* segEnd = mpSegEnd;
-            seg += 1;
-            mpSeg = seg;
-            for (Segment_s00888160* it = seg; it < segEnd && it->mCount == 0;) {
-                it += 1;
-                mpSeg = it;
-            }
-            if (mpSeg < segEnd) {
+    if (mIndex < mLimit) {
+        ++mpCur;
+        if (mpCur >= mpSeg->End()) {
+            ++mpSeg;
+            while (mpSeg < mpSegEnd && mpSeg->mCount == 0)
+                ++mpSeg;
+            if (mpSeg < mpSegEnd) {
                 mpCur = mpSeg->mpBegin;
             } else {
-                mIndex = limit - mBias;
-                seg = segEnd - 1;
-                mpSeg = seg;
-                mpCur = seg->End();
+                mpSeg = mpSegEnd - 1;
+                mpCur = mpSeg->End();
+                mIndex = mLimit - mBias;
                 return *this;
             }
         }
-        mIndex = index + 1;
+        ++mIndex;
     }
     return *this;
 }
@@ -959,146 +948,128 @@ void Layout::SetLayoutFonts(const TextStyle* pTextStyle, Layout* pLayout, FontSe
 }
 
 // @ 0x00890010
-unsigned int Layout::LayoutText(const TextRun* pRuns, int nRuns, unsigned int nStart, unsigned int nEnd, const int32_t* pGlyphIndex, ClusterArray* pClusters, GlyphAdvanceSlot* pAdvances, int32_t* pGlyphClusters, float fLineWidth, unsigned int* pLineEnds, unsigned int nMaxLines, float* pLineWidths)
+// Breaks the text into lines no wider than fLineWidth and writes the end and the width of each line.
+// Runs that cross a line end are split there. Returns the number of lines.
+unsigned int Layout::LayoutText(const TextRun* pRuns, int nRuns, unsigned int nStart, unsigned int nCount, const int32_t* pGlyphIndex, ClusterArray* pClusters, const GlyphAttributes* pGlyphAttributes, const int32_t* pCharIndex, float fLineWidth, unsigned int* pLineEnds, unsigned int nMaxLines, float* pLineWidths)
 {
+    unsigned int nLineCount = 0;
+    unsigned int i = nStart;
     TextRunIterator it;
-    unsigned int nLine = 0;
-    unsigned int nLineBegin = nStart;
-    unsigned int nCurEnd = nEnd;
-    float fLineWidthMax = fLineWidth;
+    it.SetTextRunArray(pRuns, (unsigned int)nRuns, nStart, 0, 0xffffffff);
+    TextRunIterator itPrevious;
+    itPrevious.Restore(it);
 
-    it.SetTextRunArray(pRuns, (unsigned int)nRuns, nStart, nStart, 0xffffffff, nEnd);
-
-    if (fLineWidth < 0.1f)
+    if (0.1f > fLineWidth)
         fLineWidth = 0.1f;
 
-    unsigned int nLimit = nStart + nEnd;
-    if (nLimit <= nStart)
-        return 0;
+    nCount += nStart; // from here on the end of the text
 
-    float fLineHeight = 0.0f;
-
-    for (;;)
+    while (i < nCount && nLineCount < nMaxLines)
     {
-        if (nLine >= nMaxLines)
-            return nLine;
+        float        fWidth = 0.0f;
+        float        fNewWidth = 0.0f;
+        Char         c = 0;
+        unsigned int iNext = 0;
 
-        unsigned int nChar = nLineBegin;
-        float fLinePos = 0.0f;
-        float fLineFirst = 0.0f;
-        int bBreakChar = 0;
-        unsigned int nPos = nChar;
-
-        if (nChar < nLimit)
+        // Take whole segments as long as they fit.
+        while (i < nCount && fWidth <= fLineWidth && c != '\n' && c != 0x2029)
         {
+            itPrevious.Restore(it);
+            iNext = MeasureNextSegment(&it, &c) + i;
+            fNewWidth = fWidth;
+
+            const unsigned int nGlyphEnd = pGlyphIndex[iNext];
+            unsigned int nGlyph = pGlyphIndex[i];
             bool bOverflow = false;
-            do
+            for (; nGlyph < nGlyphEnd; ++nGlyph)
             {
-                if (fLineWidth < fLineFirst || bBreakChar != 0)
-                    break;
-
-                ++it;
-                nPos = nChar + 1;
-
-                unsigned int nGlyph = (unsigned int)pGlyphIndex[nPos];
-                unsigned int nGlyphFirst = (unsigned int)pGlyphIndex[nChar];
-                if (nGlyphFirst < nGlyph)
+                const float fAdvance = pGlyphAttributes[nGlyph].mfAdvance;
+                if (fAdvance > 0.0f)
                 {
-                    GlyphAdvanceSlot* pAdv = &pAdvances[nGlyphFirst];
-                    do
+                    fNewWidth += fAdvance;
+                    if (fNewWidth > fLineWidth)
                     {
-                        fLineFirst = fLinePos;
-                        if (pAdv->mfValue > 0.0f)
-                        {
-                            fLinePos += pAdv->mfValue;
-                            if (fLineWidth < fLinePos)
-                            {
-                                bOverflow = true;
-                                break;
-                            }
-                        }
-                        ++pAdv;
-                        ++nGlyphFirst;
-                    } while (nGlyphFirst < nGlyph);
+                        bOverflow = true;
+                        break;
+                    }
                 }
-                if (bOverflow)
-                    break;
-                nLineBegin = nPos;
-                fLinePos = fLineFirst;
-            } while (nPos < nLimit);
+            }
+            if (bOverflow)
+                break;
+            fWidth = fNewWidth;
+            i = iNext;
         }
 
-        fLineHeight = 0.0f;
-        if (nLineBegin == nCurEnd)
+        if (i == nStart)
         {
-            if (mLayoutSettings.mTextStyleDefault.mOrientation == EA::Text::kOrientationVertical - 4)
+            // Not even the first segment fits.
+            if (mLayoutSettings.mTextStyleDefault.mTextWrap != EA::Text::kTWEmergency)
             {
-                int nGlyph = pGlyphIndex[nLineBegin];
-                fLinePos = 0.0f;
-                if (nLineBegin < nLimit)
-                {
-                    int32_t* pCluster = &pGlyphClusters[nGlyph];
-                    GlyphAdvanceSlot* pAdv = &pAdvances[nGlyph];
-                    do
-                    {
-                        if (fLineWidth <= fLineHeight)
-                            break;
-                        if (pAdv->mfValue > 0.0f)
-                        {
-                            fLinePos += pAdv->mfValue;
-                            fLineHeight = fLinePos;
-                            if (fLinePos < fLineWidth && nLineBegin <= (unsigned int)*pCluster)
-                            {
-                                unsigned int nSkip = (unsigned int)(*pCluster - nLineBegin) + 1;
-                                nLineBegin += nSkip;
-                                do
-                                {
-                                    ++it;
-                                } while (--nSkip != 0);
-                            }
-                        }
-                        ++pAdv;
-                        ++pCluster;
-                    } while (nLineBegin < nLimit);
-                }
+                fWidth += fNewWidth;
+                i = iNext;
             }
             else
             {
-                fLinePos += fLinePos;
-                nLineBegin = nChar;
-                fLineHeight = fLinePos;
+                it.Restore(itPrevious);
+                fWidth = 0.0f;
+                for (unsigned int nGlyph = pGlyphIndex[i]; i < nCount && fLineWidth > fWidth; ++nGlyph)
+                {
+                    const float fAdvance = pGlyphAttributes[nGlyph].mfAdvance;
+                    if (fAdvance > 0.0f)
+                    {
+                        fWidth += fAdvance;
+                        if (fLineWidth > fWidth)
+                        {
+                            for (const unsigned int nChar = pCharIndex[nGlyph]; i <= nChar; ++i)
+                                ++it;
+                        }
+                    }
+                }
             }
         }
-        else if (nLineBegin < nLimit)
+        else if (i < nCount && (fNewWidth > fLineWidth || (c != '\n' && c != 0x2029)))
+            it.Restore(itPrevious);
+
+        const Char cNext = it.GetChar();
+        if (cNext == ' ' && c != cNext && i < nCount)
         {
-            if (fLineWidth < fLineWidthMax || (bBreakChar == 0 && fLinePos == 0.0f))
-                it.Restore(it);
+            ++it;
+            ++i;
         }
 
-        if (it.mnPosition < it.mnEndPosition && *it.mpCharCurrent == L' ')
+        if (0.1f > fWidth)
+            fWidth = 0.1f;
+
+        if (i <= nStart)
+            break;
+
+        if (pLineWidths)
+            pLineWidths[nLineCount] = fWidth;
+        pLineEnds[nLineCount] = i;
+        nStart = i;
+        ++nLineCount;
+
+        if (pClusters)
         {
-            if (bBreakChar != L' ' && nLineBegin < nLimit)
+            for (Cluster* pCluster = pClusters->mpBegin; pCluster != pClusters->mpEnd; ++pCluster)
             {
-                ++it;
-                ++nLineBegin;
-                fLineHeight = fLinePos;
+                if (i >= pCluster->mnCharBegin && i < pCluster->mnCharBegin + pCluster->mnCharCount)
+                {
+                    if (i > pCluster->mnCharBegin)
+                    {
+                        Cluster cluster;
+                        cluster = *pCluster;
+                        cluster.mnCharCount = i - pCluster->mnCharBegin;
+                        pCluster->mnCharCount -= cluster.mnCharCount;
+                        pCluster->mnCharBegin = i;
+                        pClusters->insert(pCluster, cluster);
+                    }
+                    break;
+                }
             }
         }
-
-        if (fLineHeight < 0.1f)
-            fLineHeight = 0.1f;
-
-        if (nLineBegin <= nCurEnd)
-            return nLine;
-
-        if (pLineWidths != 0)
-            pLineWidths[nLine] = fLineHeight;
-
-        ++nLine;
-        *pLineEnds = nLineBegin;
-        ++pLineEnds;
-        nCurEnd = nLineBegin;
     }
+    return nLineCount;
 }
 
 // @ 0x00890500
@@ -1260,7 +1231,7 @@ int Layout::LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2,
             float fScaled = fLineAdvance * mLayoutSettings.mfYScale;
             nLines = LayoutText(reinterpret_cast<const TextRun*>(&info), 1, 0, (unsigned int)a3,
                                 &g_glyphIndex[1], &g_runInfoPara,
-                                g_glyphAdvance, g_glyphClusters, fX2 - fX1,
+                                g_glyphAttributes, g_glyphClusters, fX2 - fX1,
                                 aLineEnds, 0x100, aLineWidths);
 
             if (pCurStyle->mVAlignment == EA::Text::kVACenter)

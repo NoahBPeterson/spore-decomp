@@ -405,88 +405,140 @@ void cAddressRepLookupSet::AutoDatabaseAdd()
     if (EA::IO::File::Exists(aPath)) AddDatabaseFile(aPath, 0, 0, 1);
 }
 
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, size_t n);
+struct Str16 {  // defined in SPEditors/MoreSmallFunctions.cpp
+    Str16& f(const wchar_t* pBegin, const wchar_t* pEnd);               // 0x00672750 append
+};
+// A path that starts out in its own 96-character buffer.
+struct FixedPath96 {
+    wchar_t* mpBegin;                   // +0x00
+    wchar_t* mpEnd;                     // +0x04
+    wchar_t* mpCapacity;                // +0x08
+    uint32_t mAllocator;                // +0x0c
+    wchar_t* mpPoolBegin;               // +0x10
+    wchar_t mBuffer[96];                // +0x14
+    FixedPath96(const wchar_t* pText)
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mpPoolBegin;
+        mpBegin = mpEnd;
+        mpCapacity = mpBegin + 96;
+        *mpBegin = 0;
+        ((Str16*)this)->f(pText, pText + TextLength(pText));
+    }
+    static int TextLength(const wchar_t* pText)
+    {
+        const wchar_t* p = pText;
+        while (*p != 0)
+            p++;
+        return (int)(p - pText);
+    }
+    const wchar_t* c_str() const { return mpBegin; }
+    ~FixedPath96()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+    }
+};
+// eastl::string(n, c): the text of a source file.
+struct FileText {
+    char* mpBegin;                      // +0x00
+    char* mpEnd;                        // +0x04
+    char* mpCapacity;                   // +0x08
+    uint32_t mAllocator;                // +0x0c
+    FileText(uint32_t n, char c)
+    {
+        AllocateSelf(n + 1);
+        memset(mpBegin, c, n);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    ~FileText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin);
+    }
+};
+inline void AppendText(FixedString2048& s, const char* pBegin, const char* pEnd)
+{
+    ((eastl::String8*)&s)->assignRange(pBegin, pEnd);
+}
+inline void AppendText(FixedString2048& s, const char* pText)
+{
+    AppendText(s, pText, pText + strlen(pText));
+}
+#pragma intrinsic(strlen, wcslen)
+
+// Reads the source lines around *pLine of the file named by the first representation into the third one.
 // @ 0x0091a970
 int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLine)
 {
+    FixedString2048* const pReps = (FixedString2048*)pEntry;
     int nResult = 0;
-    if (mnSourceCodeFailureCount >= 0x40) {
-        mnSourceCodeFailureCount++;
-        return 0;
-    }
-    cStrStub* pOut = (cStrStub*)((char*)pEntry + 0x228);
-
-    wchar_t aPath[0x104];
-    EA::Text::GetCharacterAsUTF16(aPath, 0x104, *(const char**)pEntry, -1);
-    aPath[0x103] = 0;
-    bool bFound = EA::IO::File::Exists(aPath) != 0;
-    if (!bFound) {
-        const wchar_t* pEnd = aPath;
-        while (*pEnd) ++pEnd;
-        wchar_t aTemp[0x108];
-        cStrNode* pDir = mSourceDirList.mpListNext;
-        do {
-            if (pDir == (cStrNode*)&mSourceDirList) break;
-            const wchar_t* pCur = aPath;
-            while (pCur != pEnd) {
-                aTemp[0] = 0;
-                FUN_00921150(aTemp, pCur, gWideTokenTable);
-                NormalizeSeparators((Range*)aTemp);
-                if (EA::IO::File::Exists(aTemp)) {
-                    bFound = true;
-                    wcscpy(aPath, aTemp);
-                    aPath[0x103] = 0;
-                    break;
+    if ((int)mnSourceCodeFailureCount < 0x40) {
+        wchar_t aPath[0x104];
+        EA::Text::GetCharacterAsUTF16(aPath, 0x104, pReps[0].c_str(), -1);
+        aPath[0x103] = 0;
+        bool bFound = EA::IO::File::Exists(aPath);
+        if (!bFound) {
+            const size_t nLen = wcslen(aPath);
+            for (cStrNode* pDir = mSourceDirList.mpListNext; !bFound && pDir != (cStrNode*)&mSourceDirList; pDir = pDir->mpNext) {
+                const wchar_t* const pEnd = &aPath[nLen];
+                for (const wchar_t* p = aPath; p != pEnd; p = SkipComponent((wchar_t*)p, (wchar_t*)gWideTokenTable)) {
+                    FixedPath96 sPath((const wchar_t*)pDir->mString.mpBegin);
+                    FUN_00921150((const wchar_t*)&sPath, p, gWideTokenTable);
+                    NormalizeSeparators((Range*)&sPath);
+                    if (EA::IO::File::Exists(sPath.c_str())) {
+                        bFound = true;
+                        wcsncpy(aPath, sPath.c_str(), 0x104);
+                        aPath[0x103] = 0;
+                        break;
+                    }
                 }
-                pCur = (const wchar_t*)SkipComponent((wchar_t*)pCur, (wchar_t*)gWideTokenTable);
             }
-            pDir = pDir->mpNext;
-        } while (!bFound);
-    }
-
-    EA::IO::FileStream stream(aPath);
-    if (stream.Open(1, 6, 1, 0)) {
-        int nSize = stream.GetSize();
-        char* pText;
-        char* pTextEnd;
-        if ((uint32_t)(nSize + 1) > 1) {
-            pText = (char*)operator new[](nSize + 1, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
-            pTextEnd = pText + nSize + 1;
-        } else {
-            pText = (char*)gEmptyString16;
-            pTextEnd = (char*)gEmptyString16 + 1;
         }
-        memset(pText, 0, nSize);
-        pText[nSize] = 0;
-        stream.Read(pText, nSize);
-        stream.Close();
+        if (bFound) {
+            EA::IO::FileStream stream(aPath);
+            if (stream.Open(1, 6, 1, 0)) {
+                const uint32_t nSize = stream.GetSize();
+                FileText sText(nSize, 0);
+                stream.Read(sText.mpBegin, nSize);
+                stream.Close();
 
-        int nLine = *pLine;
-        int nHalf = (int)(mnSourceContextLineCount >> 1);
-        int nFirst = nLine - nHalf;
-        int nLast = nLine + nHalf;
-        char* pCur = pText;
-        for (int nIndex = 1; pCur < pTextEnd && nIndex <= nLast; nIndex++) {
-            char* pNext;
-            char* pLineStart = (char*)EA::Text::GetTextLine((char const*)pCur, (char const*)pTextEnd, (char const**)&pNext);
-            if (nIndex >= nFirst) {
-                *pLineStart = 0;
-                if (nIndex == nLine)
-                    ((eastl::String8*)pOut)->assignRange("> => ", "> => " + 5);
-                else
-                    ((eastl::String8*)pOut)->assignRange(">    ", ">    " + 5);
-                ((eastl::String8*)pOut)->assignRange(pCur, pNext);
-                ((eastl::String8*)pOut)->assignRange("\r\n", "\r\n" + 2);
-                nResult = 4;
-                nFirst = nLine - nHalf;
+                const char* pNext = sText.mpBegin;
+                const int nLine = *pLine;
+                const int nHalf = (int)(mnSourceContextLineCount >> 1);
+                const int nFirst = nLine - nHalf;
+                const int nLast = nLine + nHalf;
+                for (int i = 1; pNext < sText.mpEnd && i <= nLast; ++i) {
+                    const char* const pText = pNext;
+                    char* const pTextEnd = (char*)EA::Text::GetTextLine(pText, sText.mpEnd, &pNext);
+                    if (i >= nFirst) {
+                        *pTextEnd = 0;
+                        if (i == nLine)
+                            AppendText(pReps[2], "> => ");
+                        else
+                            AppendText(pReps[2], ">    ");
+                        AppendText(pReps[2], pText);
+                        AppendText(pReps[2], "\r\n");
+                        nResult |= 4;
+                    }
+                }
             }
-            pCur = pNext;
         }
-        if (pTextEnd - pText > 1 && pText) operator delete[](pText);
     }
-    if (nResult == 0) {
-        mnSourceCodeFailureCount++;
-        return 0;
-    }
+    if (nResult == 0)
+        ++mnSourceCodeFailureCount;
     return nResult;
 }
 

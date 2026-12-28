@@ -1164,6 +1164,36 @@ __declspec(noinline) void SP::cViewer::SetCameraToWorldFromBasis(float* p)
     SetTransform(m);
 }
 
+// The camera's transform as cViewer::Init writes it: four rows, copied one by one.
+struct TransformRow {
+    __m128 v;
+    __forceinline TransformRow() {}
+    __forceinline TransformRow(const TransformRow& other) : v(other.v) {}
+    __forceinline TransformRow(float x, float y, float z, float w) : v(_mm_set_ps(w, z, y, x)) {}
+    __forceinline TransformRow& operator=(const TransformRow& other) { v = other.v; return *this; }
+};
+__forceinline TransformRow ZeroRow() { TransformRow row; row.v = _mm_setzero_ps(); return row; }
+struct TransformRows {
+    TransformRow right, up, at, position;
+    __forceinline TransformRows(const TransformRow& rightRow, const TransformRow& upRow, const TransformRow& atRow, const TransformRow& positionRow)
+        : right(rightRow), up(upRow), at(atRow), position(positionRow) {}
+    __forceinline TransformRows& operator=(const TransformRows& other)
+    {
+        for (int i = 0; i < 4; ++i) (&right)[i] = (&other.right)[i];
+        return *this;
+    }
+};
+struct ViewerMatrix { float m[16]; };
+__forceinline void SetCameraViewport(Camera* camera, uint16_t x, uint16_t y, uint16_t width, uint16_t height)
+{
+    camera->m_viewport.X = x;
+    camera->m_viewport.Y = y;
+    camera->m_viewport.Width = width;
+    camera->m_viewport.Height = height;
+    camera->m_viewport.MinZ = 0.0f;
+    camera->m_viewport.MaxZ = 1.0f;
+}
+
 // @ 0x007c4dd0
 __declspec(noinline) bool SP::cViewer::Init(bool windowed)
 {
@@ -1176,46 +1206,35 @@ __declspec(noinline) bool SP::cViewer::Init(bool windowed)
         mShaderDataRT->mVariantType = 0xff;
     }
 
-    Camera* cam = mCamera;
-    cam->m_nearPlane = 1.0f;
-    cam->m_farPlane = 1000.0f;
+    rw::graphics::Raster* const zbuffer = (rw::graphics::Raster*)g_defaultZBufferRaster;
+    rw::graphics::Raster* const raster = (rw::graphics::Raster*)g_defaultCameraRaster;
+    const uint16_t* const rasterSize = (const uint16_t*)raster + 6;  // width, height
+    mCamera->m_nearPlane = 1.0f;
+    mCamera->m_farPlane = 1000.0f;
+    SetCameraViewport(mCamera, 0, 0, rasterSize[0], rasterSize[1]);
+    *(TransformRows*)&mCamera->m_transform = TransformRows(TransformRow(1.0f, 0.0f, 0.0f, 0.0f), TransformRow(0.0f, 1.0f, 0.0f, 0.0f),
+                                                           TransformRow(0.0f, 0.0f, 1.0f, 0.0f), ZeroRow());
+    *(ViewerMatrix*)&mCameraToWorldTransform = *(const ViewerMatrix*)gViewerIdentityMatrix;
+    mCamera->m_raster[0] = raster;
+    mCamera->m_zbuffer = zbuffer;
 
-    uint16_t* def = (uint16_t*)g_defaultCameraRaster;
-    uint16_t w = def[6];
-    uint16_t h = def[7];
-    cam->m_viewport.X = 0;
-    cam->m_viewport.Y = 0;
-    cam->m_viewport.Width = w;
-    cam->m_viewport.Height = h;
-    cam->m_viewport.MinZ = 0.0f;
-    cam->m_viewport.MaxZ = 1.0f;
-
-    float* d = (float*)&cam->m_transform;
-    d[0]=1.0f; d[1]=0; d[2]=0; d[3]=0;
-    d[4]=0; d[5]=1.0f; d[6]=0; d[7]=0;
-    d[8]=0; d[9]=0; d[10]=1.0f; d[11]=0;
-    d[12]=0; d[13]=0; d[14]=0; d[15]=0;
-
-    float* c2w = (float*)&mCameraToWorldTransform;
-    for (int i = 0; i < 16; i++) c2w[i] = gViewerIdentityMatrix[i];
-
-    cam->m_raster[0] = (rw::graphics::Raster*)g_defaultCameraRaster;
-    cam->m_zbuffer   = (rw::graphics::Raster*)g_defaultZBufferRaster;
-
-    if (!windowed) {
-        cam->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-        float t = tanf(g_tanScaleA * g_tanScaleB * g_defaultFov);
-        cam->m_viewWindow.y = t;
-        float a = ((float)w / (float)h) * t;
-        cam->m_viewWindow.x = a;
-        cam->m_recipViewWindow.x = 1.0f / a;
-        cam->m_recipViewWindow.y = 1.0f / t;
+    if (windowed) {
+        mCamera->m_projectionType = Camera::PROJECTION_PARALLEL;
+        Camera* const camera = mCamera;
+        camera->m_viewWindow.x = 1.0f;
+        camera->m_viewWindow.y = 1.0f;
+        camera->m_recipViewWindow.x = 1.0f;
+        camera->m_recipViewWindow.y = 1.0f;
     } else {
-        cam->m_projectionType = Camera::PROJECTION_PARALLEL;
-        cam->m_viewWindow.x = 1.0f;
-        cam->m_viewWindow.y = 1.0f;
-        cam->m_recipViewWindow.y = 1.0f;
-        cam->m_recipViewWindow.x = 1.0f;
+        const float radiansPerUnit = g_tanScaleA * g_tanScaleB;
+        mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
+        const float halfHeight = (float)tan(radiansPerUnit * g_defaultFov);
+        const float aspect = (float)rasterSize[0] / (float)rasterSize[1];
+        Camera* const camera = mCamera;
+        camera->m_viewWindow.y = halfHeight;
+        camera->m_viewWindow.x = aspect * halfHeight;
+        camera->m_recipViewWindow.x = 1.0f / camera->m_viewWindow.x;
+        camera->m_recipViewWindow.y = 1.0f / halfHeight;
     }
     UpdateTransformsInternal();
     return true;

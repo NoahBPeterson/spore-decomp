@@ -6396,6 +6396,8 @@ struct RKey_s55cff0 { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID;
 struct Entry12_s55cff0 { uint32_t mValue; uint32_t mType; uint32_t mKey; };
 typedef bool (__thiscall *GetAt58Fn_s55cff0)(void* self, void* key);
 uint32_t EditorEntityToResourceType(uint32_t code, uint8_t useSpecial);   // 0x004bbd20
+namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(rbtree_node_base const*); }   // 0x009215c0
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int insertionSide);   // 0x009216a0
 namespace SP {
 // The two parameter tables as 0x0055d230 sees them: eastl's map and vector_set, with the parts it expands.
 namespace otdb_55d230 {
@@ -6530,6 +6532,80 @@ char cSPObjectTemplateDB_s0055_ce80::FUN_0055d230(int index, void* pList)
     }
     return added;
 }
+
+// Retail's linker merged the helpers below with other instantiations of the same code (the addresses are at their
+// declarations); here they are functions of their own, so they need bodies.
+namespace otdb_55d230 {
+uint32_t* LowerBound(uint32_t* first, uint32_t* last, const uint32_t& value, Less compare)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        uint32_t* middle = first;
+        const int half = count >> 1;
+        middle += half;
+        if (compare(*middle, value)) {
+            first = ++middle;
+            count -= half + 1;
+        } else
+            count = half;
+    }
+    return first;
+}
+template <class V> struct Node {
+    RBAnchor mLinks;
+    V mValue;
+    Node(const V& value) : mValue(value) {}
+};
+template <class K, class T> Tree<K, T>::Tree(const Allocator&) : mCompare(0), mnSize(0), mAllocator(0)
+{
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+}
+template <class K, class T> void Tree<K, T>::DoNukeSubtree(void* pNode)
+{
+    Node<value_type>* node = (Node<value_type>*)pNode;
+    while (node) {
+        DoNukeSubtree(node->mLinks.mpNodeRight);
+        Node<value_type>* const left = (Node<value_type>*)node->mLinks.mpNodeLeft;
+        node->~Node<value_type>();
+        operator delete[](node);
+        node = left;
+    }
+}
+template <class K, class T> InsertResult<Pair<const K, T> > Tree<K, T>::DoInsertValue(const value_type& value, UniqueKeysTag)
+{
+    typedef Node<value_type> NodeType;
+    NodeType* current = (NodeType*)mAnchor.mpNodeParent;
+    void* parent = &mAnchor;
+    bool isLess = true;
+    while (current) {
+        isLess = value.first < current->mValue.first;
+        parent = current;
+        current = (NodeType*)(isLess ? current->mLinks.mpNodeLeft : current->mLinks.mpNodeRight);
+    }
+    InsertResult<value_type> result;
+    // The only node that can hold the key is the last one not greater than it.
+    if (!isLess || parent != mAnchor.mpNodeLeft) {
+        void* candidate = isLess ? eastl::RBTreeDecrement((eastl::rbtree_node_base*)parent) : parent;
+        if (!(((NodeType*)candidate)->mValue.first < value.first)) {
+            result.first.mpNode = candidate;
+            result.second = false;
+            return result;
+        }
+    }
+    void* const node = EASTL_Allocate(&mAllocator, sizeof(NodeType), 4, 0);
+    if (node)
+        new (node) NodeType(value);
+    const bool atLeft = parent == &mAnchor || value.first < ((NodeType*)parent)->mValue.first;
+    RBTreeInsert_009216a0(node, parent, &mAnchor, atLeft ? 0 : 1);
+    ++mnSize;
+    result.first.mpNode = node;
+    result.second = true;
+    return result;
+}
+}  // namespace otdb_55d230
 }  // namespace SP
 
 namespace SP {

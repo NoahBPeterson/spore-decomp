@@ -1,1 +1,2 @@
 ../src/game/Havok/hkCollisionDispatcher.cpp  ?init@hkCollisionDispatcher_s010cca60@@QAEPAV1@P6AXXZPAVhkpContactMgrFactory@@@Z  010cd700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkCollisionDispatcher.cpp  ?internalRegisterCollisionAgent@hkCollisionDispatcher_s010cca60@@QAEXPAY0CA@EHHHHHPAY1CA@CA@UDebugEntry@@H@Z  010ccd60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -740,8 +740,9 @@ bool Parser::Scan(uint64_t id, Info* info)
         if (!SetPosition(1, 1))
             return false;
 
-        if (id == code) {
+        if (id == code)
             found = true;
+        if (found) {
             if (!ReadVarU64(&a))
                 return false;
             if (!ReadVarU64(&b))

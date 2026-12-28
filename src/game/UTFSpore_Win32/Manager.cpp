@@ -16,6 +16,8 @@ extern "C" char g_1436ab8[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/ResourceMan/Resource.h"
 #include "EA/Thread/Mutex.h"
+#include "eastl/set.h"
+#include "SP/SPUILayoutHelpers.h"
 
 #include <intrin.h>
 #include <new>
@@ -23,6 +25,7 @@ extern "C" char g_1436ab8[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+#include "SP/SPUILayoutHelpers.h"   // WorldMapStorage
 struct AutoRefObj;
 AutoRefObj * Fn8def80(AutoRefObj *, AutoRefObj *, AutoRefObj *);
 bool LanguageEquals(void const *, wchar_t const *);
@@ -333,7 +336,7 @@ struct HashTable {
     void** findKey(void** ppOut, const void* pKey);         // 0x008DB3D0
     void*  insertNode20(void* pOut, void* pKey, void* p3);  // 0x008E0390 (out-param spelling)
     HashInsert18Result insertNode20(void* pKey, void* p3);  // 0x008E0390 (sret spelling)
-    void*  insertNode3(void* pOut, void* pKey, void* p3);   // 0x008DFCD0
+    void*  insertNode3(void* pOut, void* pKey, HashTag1_s008e0e10 unique);   // 0x008DFCD0
     void** endIterator() { return mpBucketArray + mnBucketCount; }
     void   DoRehash(uint32 n);                              // 0x008DE740
 
@@ -580,6 +583,8 @@ struct ManagerCacheEntryObj {
     virtual void OnRemoved();
     volatile long mRef;                             // +0x04
 
+    int GetRefCount() const { return _InterlockedExchangeAdd(const_cast<volatile long*>(&mRef), 0); }
+    bool IsLastReference() const { return GetRefCount() == 1; }
     int AddRef() { return _InterlockedIncrement(&mRef); }
     void Release()
     {
@@ -642,6 +647,14 @@ struct ManagerCacheEntryVec {
             CoreFreeRaw(mAlloc.mpAlloc, mpBegin, (mpCap - mpBegin) * sizeof(ManagerCacheEntry));
     }
 
+    ManagerCacheEntry* erase(ManagerCacheEntry* first, ManagerCacheEntry* last)
+    {
+        AutoRefObj* const p = Fn8defe0(reinterpret_cast<AutoRefObj*>(last), reinterpret_cast<AutoRefObj*>(mpEnd), reinterpret_cast<AutoRefObj*>(first));
+        DestroyRange(reinterpret_cast<ManagerCacheEntry*>(p), mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
     void DestroyRange(ManagerCacheEntry* first, ManagerCacheEntry* last);     // 0x8dede0
 };
 
@@ -721,6 +734,7 @@ struct ManagerImpl : ZBase1 {
     int  GetDatabaseList(AllocList_s008e00b0* pList, int nFilter); // 0x008e00b0
     int  Fn8e0140(CNode_s008e00b0* pList);                 // 0x008e0140
     void GetNameFromKey(EA::ResourceMan::Key* pKey, void* pOut); // 0x008e01c0
+    bool Shutdown();                                       // 0x008e1700
     bool RegisterChangeNotification(bool bAdd, void* pListener, EA::ResourceMan::Key key); // 0x008e04a0
 
     // type-mapping / factory collectors moved from match/slices/s008dff30
@@ -898,7 +912,6 @@ class Manager_s008e_0eb0 { public:
     bool     ForgetKeyName(Key_s008e_0eb0* pKey);                           // 0x008E14E0
     bool     SetTypename(uint32 nType, const wchar_t* pName);    // 0x008E1560
     bool     ResetTypename(uint32 nType);                        // 0x008E1610
-    int      Shutdown();                                         // 0x008E1700
     void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
 };
 }
@@ -1074,21 +1087,24 @@ struct KeyVec_s008e08c0 {
     __forceinline void DoInsertValue(EA::ResourceMan::Key* pPos, const EA::ResourceMan::Key* pSrc) { ((KeyVector*)this)->DoInsertValue(pPos, *pSrc); }
 };
 
+struct DecalCell;
+struct DecalCellVector { __declspec(noalias) void DoInsertValue(DecalCell** pos, DecalCell** value); };   // 0x00a80dd0 the insert all pointer vectors share
 // eastl::vector<void*> (the DoInsertValue instantiation used by Fn8e0a30).
 struct PtrVec_s008e0a30 {
     void** mpBegin;   // +0x00
     void** mpEnd;     // +0x04
     void** mpCap;     // +0x08
-    void DoInsertValue(void** pPos, void* const* pSrc);   // 0x00a80dd0
+    void push_back(void* const& value)
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) (void*)(value);
+        else
+            reinterpret_cast<DecalCellVector*>(this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&value);
+    }
 };
 
 struct HashTag1_s008e0e10 { uint8 v; };
 struct MapPairProxy_s008e0e10 { __forceinline void* makePair(uint32 nKey, EA::ResourceMan::WString* pStr) { return ::new (this) PairUW((const unsigned*)nKey, *(const WStr*)pStr); } }; // 0x00688760
-
-struct FactorySlot_s008e1700 {
-    void* mpFactory;   // +0x00
-    int   mValue;      // +0x04
-};
 
 struct AutoRef;
 AutoRef* FUN_007e1b00(AutoRef* first, AutoRef* last, AutoRef* dst);   // 0x007e1b00, SPEngine/SPAppStateManager.cpp
@@ -2736,7 +2752,7 @@ extern "C" unsigned char g_013ebb38[];
 extern "C" unsigned char g_013f2150[];
 struct C_008de740_s008dfcd0 { void FUN_008de740(unsigned int); };
 // @ 0x008dfcd0
-void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
+void* HashTable::insertNode3(void* pOut, void* pKey, HashTag1_s008e0e10 unique)
 {
     int v_l8[2];
     int t1006 = *(int*)((char*)pKey + 8);
@@ -3379,73 +3395,101 @@ int ManagerImpl::Fn8e0950(KeyVec_s008e08c0* pOut, uint32 nKey)
     return nCount;
 }
 
+// The set of keys that Fn8e0a30 has already reported: eastl::hash_set<EA::ResourceMan::Key>.
+struct KeySetNode { EA::ResourceMan::Key mValue; KeySetNode* mpNext; };
+struct KeySetIterator {
+    KeySetNode*  mpNode;
+    KeySetNode** mpBucket;
+    KeySetIterator(KeySetNode* pNode, KeySetNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit KeySetIterator(KeySetNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+struct KeySet {
+    int          mUnk0;           // +0x00
+    KeySetNode** mpBucketArray;   // +0x04
+    uint32       mnBucketCount;   // +0x08
+    uint32       mnElementCount;  // +0x0c
+    float        mfMaxLoadFactor; // +0x10
+    float        mfGrowthFactor;  // +0x14
+    uint32       mnNextResize;    // +0x18
+    int          mAllocator;      // +0x1c
+
+    KeySet() : mpBucketArray(0), mnBucketCount(0), mnElementCount(0), mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0)
+    {
+        reset();
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = reinterpret_cast<KeySetNode**>(eastl::gpEmptyBucketArray);
+        mnElementCount = 0;
+        mnNextResize = 0;
+    }
+    ~KeySet()
+    {
+        reinterpret_cast<HashTable*>(this)->vecRelease(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
+    }
+    // The body is visible on purpose: the caller's register choice depends on it.
+    __declspec(noinline) KeySetIterator find(const EA::ResourceMan::Key& key)   // 0x00c77680
+    {
+        const uint32 nHash = key.mInstance ^ key.mGroup;
+        KeySetNode** const pBucket = mpBucketArray + nHash % mnBucketCount;
+        for (KeySetNode* pNode = *pBucket; pNode; pNode = pNode->mpNext)
+            if (key.mInstance == pNode->mValue.mInstance && key.mType == pNode->mValue.mType && key.mGroup == pNode->mValue.mGroup)
+                return KeySetIterator(pNode, pBucket);
+        return KeySetIterator(mpBucketArray + mnBucketCount);
+    }
+    KeySetIterator end() { return KeySetIterator(mpBucketArray + mnBucketCount); }
+    void insert(EA::ResourceMan::Key& key)
+    {
+        void* result[3];
+        reinterpret_cast<HashTable*>(this)->insertNode3(result, &key, HashTag1_s008e0e10());
+    }
+};
+
+// eastl::vector<EA::ResourceMan::Key> as a local variable.
+struct KeyList : KeyVec_s008e08c0 {
+    int mAllocator[2];   // +0x0c
+    KeyList() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    ~KeyList()
+    {
+        for (uint32 i = 0; i < size(); ++i)
+            mpBegin[i].~Key();
+        if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    uint32 size() const { return (uint32)(mpEnd - mpBegin); }
+    void clear() { EA::ResourceMan::Key* const pFirst = mpBegin; EA::ResourceMan::Key* const pLast = mpEnd; mpEnd -= (pLast - pFirst); }
+};
+
 // @ 0x008e0a30
-int ManagerImpl::Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30* pFactories)
+int ManagerImpl::Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pFilter, PtrVec_s008e0a30* pDatabases)
 {
-    // This table is a stack-local POD: the store/erase helpers use the global allocator,
-    // so the HashTable destructor must not run over it at scope exit.
-    char tblBuf[sizeof(HashTable)];
-    HashTable* const pTbl = reinterpret_cast<HashTable*>(tblBuf);
-    pTbl->mpBucketArray = eastl::gpEmptyBucketArray;
-    pTbl->mnBucketCount = 1;
-    pTbl->mnElementCount = 0;
-    reinterpret_cast<float*>(reinterpret_cast<char*>(pTbl) + 0x10)[0] = 1.0f;
-    reinterpret_cast<float*>(reinterpret_cast<char*>(pTbl) + 0x14)[0] = 2.0f;
-    *reinterpret_cast<uint32*>(reinterpret_cast<char*>(pTbl) + 0x18) = 0;
-
-    KeyVec_s008e08c0 local;
-    local.mpBegin = local.mpEnd = local.mpCap = 0;
-    int nCount = 0;
-
-    for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.mpNext;
-         pNode; pNode = pNode->mpNext) {
-        void* pDB = pNode->mpValue;
-        typedef void (__thiscall* FnVf30)(void*, KeyVec_s008e08c0*, void*);
-        reinterpret_cast<FnVf30>((*reinterpret_cast<void***>(pDB))[0x30 / 4])(pDB, &local, pArg);
-
-        int nElems = static_cast<int>((local.mpEnd - local.mpBegin) / 3);
-        for (int i = 0; i < nElems; ++i) {
-            EA::ResourceMan::Key* pElem = &local.mpBegin[i];
-            void* it[2];
-            pTbl->find3(it, pElem);
-            if (it[0] != pTbl->mpBucketArray[pTbl->mnBucketCount]) {
-                if (pKeys) {
-                    EA::ResourceMan::Key* pEnd = pKeys->mpEnd;
-                    if (pEnd < pKeys->mpCap) {
-                        pKeys->mpEnd = pEnd + 1;
-                        if (pEnd) {
-                            pEnd->mInstance = pElem->mInstance;
-                            pEnd->mType    = pElem->mType;
-                            pEnd->mGroup   = pElem->mGroup;
-                        }
-                    } else {
-                        pKeys->DoInsertValue(pEnd, pElem);
-                    }
-                }
-                if (pFactories) {
-                    void** pEnd = pFactories->mpEnd;
-                    if (pEnd < pFactories->mpCap) {
-                        pFactories->mpEnd = pEnd + 1;
-                        if (pEnd) *pEnd = pDB;
-                    } else {
-                        void* pVal = pDB;
-                        pFactories->DoInsertValue(pEnd, &pVal);
-                        pDB = pVal;
-                    }
-                }
-                void* out[3];
-                pTbl->insertNode3(out, pElem, 0);  // the retail tag byte is zero
+    typedef EA::ResourceMan::DatabaseListImpl::DbListNode Node;
+    typedef uint32 (__thiscall* GetKeyListFunction)(void*, KeyVec_s008e08c0*, void*);
+    uint32 nCount = 0;
+    KeySet found;
+    KeyList keys;
+    for (Node* pNode = mpDatabaseList->mAnchor.Next(); pNode; pNode = pNode->Next()) {
+        void* const pDatabase = pNode->mpValue;
+        reinterpret_cast<GetKeyListFunction>((*reinterpret_cast<void***>(pDatabase))[0x30 / 4])(pDatabase, &keys, pFilter);
+        const int nKeys = (int)keys.size();
+        for (int i = 0; i < nKeys; ++i) {
+            const EA::ResourceMan::Key& key = keys.mpBegin[i];
+            KeySetIterator it(found.find(key));
+            if (it.mpNode == found.end().mpNode) {
+                if (pKeys)
+                    static_cast<KeySink_s008e0950*>(pKeys)->push_back(key);
+                if (pDatabases)
+                    pDatabases->push_back(pDatabase);
+                found.insert(keys.mpBegin[i]);
                 ++nCount;
             }
         }
-        local.mpEnd = local.mpBegin;
+        keys.clear();
     }
-    if (local.mpBegin && *reinterpret_cast<int*>(reinterpret_cast<char*>(local.mpBegin) - 4) != 0)
-        operator delete(local.mpBegin);
-    pTbl->vecRelease(pTbl->mpBucketArray, pTbl->mnBucketCount);
-    pTbl->mnElementCount = 0;
-    if (pTbl->mnBucketCount > 1)
-        operator delete(pTbl->mpBucketArray);
     return nCount;
 }
 
@@ -3800,61 +3844,94 @@ AutoRefObj* AutoRefVec::pushBack(AutoRefObj* pPos, const AutoRefObj* pSrc)
     return mpBegin + index;
 }
 
-static void ClearFactoryMap_s008e1700(EA::ResourceMan::HashTable_s008e_0eb0* pMap)
+static inline void FactoryMapClear(HashTable& map)
 {
-    for (void** pBucket = pMap->mpBucketArray; pBucket != pMap->endIterator(); ++pBucket) {
-        for (uint8* pNode = reinterpret_cast<uint8*>(*pBucket); pNode != 0;
-             pNode = *reinterpret_cast<uint8**>(pNode + 0x18)) {
-            FactorySlot_s008e1700* pSlots = *reinterpret_cast<FactorySlot_s008e1700**>(pNode + 4);
-            FactorySlot_s008e1700* pEnd   = *reinterpret_cast<FactorySlot_s008e1700**>(pNode + 8);
-            for (; pSlots != pEnd; ++pSlots) {
-                if (pSlots->mpFactory != 0)
-                    reinterpret_cast<void (__thiscall*)(void*)>(
-                        (*reinterpret_cast<void***>(pSlots->mpFactory))[0x08 / 4])(pSlots->mpFactory);
-            }
+    reinterpret_cast<AutoRefVec*>(&map)->ClearRange(reinterpret_cast<HashNode**>(map.mpBucketArray), map.mnBucketCount);
+    map.mnElementCount = 0;
+}
+
+// The factories to shut down, each one once however many resource types it is registered for.
+struct FactorySet : eastl::set<EA::ResourceMan::Factory*> {
+    typedef eastl::set<EA::ResourceMan::Factory*> base_type;
+    struct UniqueTag {};
+    struct InsertResult {
+        iterator mPosition;
+        bool     mbInserted;
+        InsertResult();
+    };
+
+    FactorySet() { memset(&mAnchor, 0, sizeof(mAnchor)); reset(); }
+    ~FactorySet() { DoNukeTree(mAnchor.mpNodeParent); }
+
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeTree(eastl::rbtree_node_base* pNode)
+    {
+        while (pNode) {
+            reinterpret_cast<WorldMapStorage*>(this)->DoNukeSubtree(pNode->mpNodeRight);
+            eastl::rbtree_node_base* const pLeft = pNode->mpNodeLeft;
+            operator delete[](pNode);
+            pNode = pLeft;
         }
     }
-}
-
-static void FreeChangeList_s008e1700(void* pHead)
-{
-    for (uint8* p = reinterpret_cast<uint8*>(pHead); p != 0; p = *reinterpret_cast<uint8**>(p)) {
-        uint8* pObj = *reinterpret_cast<uint8**>(p + 4);
-        int bLive = reinterpret_cast<int (__thiscall*)(uint8*)>(
-            (*reinterpret_cast<void***>(pObj))[0x10 / 4])(pObj);
-        if (bLive != 0)
-            reinterpret_cast<void (__thiscall*)(uint8*)>(
-                (*reinterpret_cast<void***>(pObj))[0x08 / 4])(pObj);
+    void clear()
+    {
+        eastl::rbtree_node_base* const pRoot = mAnchor.mpNodeParent;
+        DoNukeTree(pRoot);
+        reset();
     }
-}
+    InsertResult DoInsertValue(EA::ResourceMan::Factory* const& value, UniqueTag tag); // 0x00a17a70
+    InsertResult insert(EA::ResourceMan::Factory* const& value) { return DoInsertValue(value, UniqueTag()); }
 
+    static iterator Next(iterator it)
+    {
+        return iterator(reinterpret_cast<eastl::rbtree_node_base*>(RBTreeIncrement(reinterpret_cast<RBNode*>(it.mpNode))));
+    }
+};
+
+// Drops the resource factories, shuts down every registered factory and database, and empties the lists.
 // @ 0x008e1700
-int EA::ResourceMan::Manager_s008e_0eb0::Shutdown()
+bool ManagerImpl::Shutdown()
 {
-    if (mbInitialized == 0)
-        return 1;
+    if (mbInitialized) {
+        mbInitialized = false;
 
-    Compressor* pFirst = mpCompressorBegin;
-    Compressor* pLast  = mpCompressorEnd;
-    mbInitialized = 0;
+        for (ManagerCacheEntry *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            if (it->mp->IsLastReference())
+                it->mp->OnRemoved();
+        }
+        mFactories.clear();
 
-    for (Compressor* p = pFirst; p != pLast; ++p) {
-        int* pRefCount = reinterpret_cast<int*>(reinterpret_cast<uint8*>(p->vftable) + 4);
-        if (*pRefCount == 1)
-            reinterpret_cast<void (__thiscall*)(void*)>(
-                *reinterpret_cast<void**>(reinterpret_cast<uint8*>(*p->vftable) + 8))(p);
+        {
+            FactorySet factories;
+            for (FactoryMapIterator it = FactoryMapBegin(mTypeToFactoryMap), itEnd = FactoryMapEnd(mTypeToFactoryMap); it.mpNode != itEnd.mpNode; ++it) {
+                for (AutoRefObj *p = it->mpBegin, *pEnd = it->mpEnd; p != pEnd; ++p) {
+                    EA::ResourceMan::Factory* const pFactory = static_cast<EA::ResourceMan::Factory*>(p->mpObject);
+                    factories.insert(pFactory);
+                }
+            }
+            for (FactorySet::iterator it = factories.begin(); it != factories.end(); it = FactorySet::Next(it)) {
+                EA::ResourceMan::Factory* const pFactory = *it;
+                if (pFactory->GetRefCount())
+                    pFactory->Shutdown();
+            }
+            factories.clear();
+            FactoryMapClear(mTypeToFactoryMap);
+        }
+
+        for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.Next(); pNode; pNode = pNode->Next()) {
+            if (static_cast<EA::ResourceMan::Database*>(pNode->mpValue)->GetRefCount())
+                static_cast<EA::ResourceMan::Database*>(pNode->mpValue)->Shutdown();
+        }
+        mpDatabaseList->Flush();
     }
-
-    Fn8dede0(Fn8de890(reinterpret_cast<AutoRefObj*>(pFirst), reinterpret_cast<AutoRefObj*>(pLast), 0),
-             reinterpret_cast<AutoRefObj*>(mpCompressorEnd));
-    mpCompressorEnd = pFirst;
-
-    ClearFactoryMap_s008e1700(&mTypeToFactoriesMap);
-    reinterpret_cast<AutoRefVec*>(&mTypeToFactoriesMap)->ClearRange(reinterpret_cast<HashNode**>(mTypeToFactoriesMap.mpBucketArray),
-                    mTypeToFactoriesMap.mnBucketCount);
-
-    FreeChangeList_s008e1700(mDatabaseListHead);
-    return 1;
+    return true;
 }
 
 // @ 0x008e1930

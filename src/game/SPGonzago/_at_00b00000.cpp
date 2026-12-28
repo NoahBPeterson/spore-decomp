@@ -27,6 +27,7 @@ extern "C" char g_1567428[];
 #include "SP/cPropertyList.h"
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
+#include "SPGonzago/InteractionCallees.h"
 inline void* operator new(unsigned, cGonzagoSubsystem* p) { return p; }
 namespace SP { void* GetActivePlanet(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -168,7 +169,7 @@ struct cKeySlot
     cKeySlot& operator=(const cKeySlot& rhs);
 };
 // cKeySlotList: the union of s00b0c190 (NextRun/mSlots) and s00b0d2a0 (slot management) layouts.
-// KeySlot is declared below with the d2a0 layout (mBits/mpObj); the c190 helpers use cKeySlot instead.
+// KeySlot is declared below with the d2a0 layout (mBits/mpObj); the standalone range helpers use cKeySlot.
 struct KeySlot;
 class cKeySlotList
 {
@@ -177,7 +178,7 @@ class cKeySlotList
     void ReleaseSlot(u32 idx);                              // 0x00b0d2a0
     u32  GetActiveValue();                                  // 0x00b0d350
     KeySlot** RemoveRangeTo(KeySlot** out, KeySlot* pos);   // 0x00b0d500
-    KeySlot* mpSlots;       // +0x00 (also the c190 'mSlots' view, cast in NextRun)
+    KeySlot* mpSlots;       // +0x00
     u8       mPad04[0x08];
     void**   mpBlocks;      // +0x0c
     u32      mf10;          // +0x10
@@ -434,21 +435,6 @@ bool cObjectIdSet::ContainsId(u32 id) const
     while (p != pEnd && *p != id)
         ++p;
     return p != pEnd;
-}
-// @ 0x00b0ceb0
-__declspec(noinline) int cKeySlotList::NextRun(u32 i) const
-{
-    const cKeySlot* p = &((const cKeySlot*)mpSlots)[i];
-    for (;;) {
-        bool bLast = ((p->mFlags >> 30) & 1) != 0;
-        if (bLast)
-            return 0x3fffffff;
-        u32 uFlags = (++p)->mFlags;
-        bool bEmpty = ((uFlags >> 31) & 1) != 0;
-        ++i;
-        if (!bEmpty)
-            return (int)i;
-    }
 }
 struct cKeySlotIter {
     cKeySlot* mpSlot;
@@ -890,6 +876,26 @@ extern "C" void  __fastcall AutoRefAssign(void** dst, void* val);
 #define ALLOCATOR           ((void*)0x13ebb38)
 #define STR_SIMULATOR       ((const char*)0x13f09b4)
 #define STR_STOPWATCH       ((const char*)0x145cc8c)
+
+// @ 0x00b0ceb0
+int cKeySlotList::NextRun(u32 i) const
+{
+    bool last = ((mpSlots[i].mBits >> 30) & 1) != 0;
+    if (last)
+        return 0x3fffffff;
+    const KeySlot* p = mpSlots + i;
+    u32 value;
+    do {
+        ++p;
+        value = p->mBits;
+        ++i;
+        bool empty = ((value >> 31) & 1) != 0;
+        if (!empty)
+            return i;
+        last = ((value >> 30) & 1) != 0;
+    } while (!last);
+    return 0x3fffffff;
+}
 
 // @ 0x00b0d2a0
 __declspec(noinline) void cKeySlotList::ReleaseSlot(u32 idx)
@@ -1477,6 +1483,8 @@ struct cRenderQueue
     cRenderQueue* FUN_00b0e780(int);          // 0x00b0e780
     int  FUN_00b0e920();                      // 0x00b0e920
     void FUN_00b0ea30();                      // 0x00b0ea30
+    void FUN_00b0eae0(int, u32 elapsed);      // 0x00b0eae0
+    int  FUN_00b0ee10(int start);             // 0x00b0ee10
 };
 struct SlotVec_s00b0e610
 {
@@ -1934,6 +1942,326 @@ void cRenderQueue::FUN_00b0ea30()
     }
     sentinel->mpNext = sentinel;
     sentinel->mpPrev = sentinel;
+}
+
+extern "C" void* SP_GetGameTerrainCursor() throw(...);   // 0x00b30d70
+namespace n00b0ee10 {
+struct Tag { Tag() {} };
+// The interfaces a listed object is asked for; only the used slots have names.
+struct Selectable {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void Select(bool selected);   // +0x54
+    virtual bool IsSelected();            // +0x58
+};
+struct Object { virtual void AddRef(); virtual void Release(); virtual Selectable* AsInterface(u32 id); };
+struct TerrainCursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60();
+    virtual void Begin();                 // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void End();                   // +0x74
+};
+struct TargetRef { Object* mpObject; };
+struct TargetSlot { u32 mBits; TargetRef mValue; };
+struct TargetSlots;
+struct TargetIterator {
+    TargetSlots* mpOwner;
+    u32 mIndex;
+    TargetIterator() {}
+    TargetIterator(const TargetSlots* owner, u32 index) : mpOwner((TargetSlots*)owner), mIndex(index) {}
+    // The same code as SlotIter::increment (0x00abe9b0, Interaction.cpp), for this file's slot type. The body has to be
+    // visible: what the compiler then knows about the call decides the registers of the loop below.
+    __declspec(noinline) TargetIterator& Increment();
+    __forceinline TargetIterator& operator++() { Increment(); return *this; }
+    __forceinline TargetRef& operator*() const;
+    bool operator!=(const TargetIterator& other) const { return (u32)mpOwner + mIndex != (u32)other.mpOwner + other.mIndex; }
+};
+struct TargetSlots {                      // slot vector with blocks of 0x80 slots
+    TargetSlot** mpBegin;                 // +0x00
+    TargetSlot** mpEnd;                   // +0x04
+    TargetSlot** mpCapacity;              // +0x08
+    u32 mAllocator[2];                    // +0x0c
+    u32 mnTail;                           // +0x14
+    u32 mnActive;                         // +0x18
+    u32 mnFree;                           // +0x1c
+    TargetSlots() : mpBegin(0), mpEnd(0), mpCapacity(0), mnTail(0x7f), mnActive(0x3fffffff), mnFree(0x3fffffff) {}
+    __forceinline ~TargetSlots() { DestroyAll(); if (mpBegin) operator delete[](mpBegin); }
+    __forceinline void DestroyAll() { (((SlotVector*)this)->*(void (SlotVector::*)(Tag))&SlotVector::destroyAgents)(Tag()); }
+    __forceinline void clear() { DestroyAll(); mnActive = 0x3fffffff; mnFree = 0x3fffffff; }
+    __forceinline TargetSlots& operator=(const TargetSlots& other)
+    {
+        ((cRenderQueue*)this)->FUN_00b0e780((int)&other);
+        mnActive = other.mnActive;
+        mnFree = other.mnFree;
+        return *this;
+    }
+    __forceinline bool empty() const { return mnActive == 0x3fffffff; }
+    u32 EndIndex() const { return (u32)((mpEnd - mpBegin) * 128) + mnTail - 0x7f; }
+    TargetIterator At(u32 index) const { return TargetIterator(this, index); }
+    TargetIterator end() const { return At(EndIndex()); }
+    TargetIterator begin() const { TargetIterator it; if (mnActive < 0x3fffffff) it = At(mnActive); else it = end(); return it; }
+    __forceinline TargetRef& operator[](u32 index) { return mpBegin[index >> 7][index & 0x7f].mValue; }
+    __forceinline TargetRef& front() { return (*this)[mnActive]; }
+};
+__declspec(noinline) TargetIterator& TargetIterator::Increment()
+{
+    bool isFree;
+    do {
+        const u32 current = mIndex++;
+        const bool isLast = ((mpOwner->mpBegin[current >> 7][current & 0x7f].mBits >> 30) & 1) != 0;
+        if (isLast)
+            return *this;
+        isFree = ((mpOwner->mpBegin[mIndex >> 7][mIndex & 0x7f].mBits >> 31) & 1) != 0;
+    } while (isFree);
+    return *this;
+}
+TargetRef& TargetIterator::operator*() const { return (*mpOwner)[mIndex]; }
+struct AgentEntry { char mPad00[0x2c]; TargetSlots mTargets; };
+struct AgentSlot { u32 mNext : 30; u32 mbLast : 1; u32 mbFree : 1; AgentEntry* mpAgent; };
+struct AgentIterator {
+    AgentSlot* mpSlot;
+    AgentIterator(AgentSlot* slot) : mpSlot(slot) {}
+    AgentIterator(const AgentIterator& other) : mpSlot(other.mpSlot) {}
+    __forceinline bool operator!=(const AgentIterator& other) const { return mpSlot != other.mpSlot; }
+    __forceinline AgentIterator& operator++()
+    {
+        bool more = true;
+        do {
+            AgentSlot* const previous = mpSlot;
+            ++mpSlot;
+            if ((bool)previous->mbLast)
+                break;
+            more = mpSlot->mbFree;
+        } while (more);
+        return *this;
+    }
+};
+struct AgentSlots {
+    AgentSlot* mpBegin; AgentSlot* mpEnd; AgentSlot* mpCapacity; u32 mAllocator[2]; u32 mnFirst; u32 mnFree;
+    __forceinline AgentSlot* begin() { return mnFirst < 0x3fffffffu ? mpBegin + mnFirst : mpEnd; }
+    __forceinline AgentSlot* end() { return mpEnd; }
+    __forceinline int size() { return ((int (__cdecl*)(AgentSlot*, AgentSlot*, Tag))&CountSlots)(begin(), end(), Tag()); }
+};
+static __forceinline Selectable* AsSelectable(const TargetRef& ref) { return ref.mpObject ? ref.mpObject->AsInterface(0x1186577) : 0; }
+}
+
+struct tVariable;
+namespace MapIndex { template <class K, class T> struct Map { T& operator[](const K& key); }; }   // <unsigned, tVariable>: 0x00ac0010
+namespace SP { class cGameBehaviorManager; cGameBehaviorManager* BehaviorManager(); }              // 0x00b3d260
+namespace n00b0eae0 {
+using n00b0ee10::TargetSlots;
+using n00b0ee10::TargetIterator;
+struct Timer { int mState; u32 mRemaining; };
+struct TimerNode { TimerNode* mpRight; TimerNode* mpLeft; TimerNode* mpParent; char mColor; u32 mKey; Timer mValue; };
+struct TimerIterator {
+    TimerNode* mpNode;
+    TimerIterator(TimerNode* node) : mpNode(node) {}
+    TimerIterator(const TimerIterator& other) : mpNode(other.mpNode) {}
+    TimerNode* operator->() const { return mpNode; }
+    bool operator!=(const TimerIterator& other) const { return mpNode != other.mpNode; }
+    bool operator==(const TimerIterator& other) const { return mpNode == other.mpNode; }
+};
+struct TimerMap {                         // eastl::map<unsigned, Timer>
+    u32 mCompare; TimerNode* mpRight; TimerNode* mpLeft; TimerNode* mpRoot; u32 mColor; u32 mnSize; u32 mAllocator;
+    __forceinline TimerIterator end() { return TimerIterator((TimerNode*)&mpRight); }
+    __forceinline TimerIterator find(const u32& key)
+    {
+        TimerNode* current = mpRoot;
+        TimerNode* rangeEnd = (TimerNode*)&mpRight;
+        while (current) {
+            if (!(current->mKey < key)) {
+                rangeEnd = current;
+                current = current->mpLeft;
+            } else {
+                current = current->mpRight;
+            }
+        }
+        if (rangeEnd == (TimerNode*)&mpRight || key < rangeEnd->mKey)
+            rangeEnd = (TimerNode*)&mpRight;
+        return rangeEnd;
+    }
+    __forceinline Timer& operator[](const u32& key) { return (Timer&)(*(MapIndex::Map<unsigned int, tVariable>*)this)[key]; }
+};
+static __forceinline const u32& Min(const u32& a, const u32& b) { return b < a ? b : a; }   // eastl::min
+struct AgentRange {
+    TargetIterator mBegin, mEnd;
+    u32 mFilter[2];
+    __forceinline bool empty() const { return !(mBegin != mEnd); }
+};
+struct Interaction;
+struct InteractingAgent {
+    virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual int GetNextState();           // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void StepRange(AgentRange range);   // +0x44
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual int GetBehavior();            // +0x58
+    char mPad04[0x28];
+    TargetSlots mTargets;                 // +0x2c
+    TimerMap mTimers;                     // +0x4c, by target
+    char mPad68[0x70 - 0x68];
+    int mState;                           // +0x70
+    __forceinline int GetTimerState(const u32& key)
+    {
+        TimerIterator it = mTimers.find(key);
+        if (it == mTimers.end())
+            return 0;
+        return it->mValue.mState;
+    }
+    __forceinline int GetRemaining(const u32& key)
+    {
+        TimerIterator it = mTimers.find(key);
+        if (it != mTimers.end())
+            return it->mValue.mRemaining;
+        return 0;
+    }
+    __forceinline void SetRemaining(u32 key, u32 remaining) { mTimers[key].mRemaining = remaining; }
+};
+struct Interaction {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool IsActive();              // +0x1c
+    virtual InteractingAgent* GetAgent(); // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58();
+    virtual void Release();               // +0x5c
+    virtual void AddRef();                // +0x60
+};
+template <class T> struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    __forceinline Ref& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct BehaviorManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void Start(InteractingAgent* agent);   // +0x18
+};
+struct Ticked {                           // the queue as seen from its second base, at +4
+    char mPad00[0x20];
+    Interaction** mpBegin;                // +0x20
+    Interaction** mpEnd;                  // +0x24
+    char mPad28[0x40 - 0x28];
+    n00b0ee10::AgentSlots mAgents;        // +0x40
+    char mPad5c[0x98 - 0x5c];
+    int mElapsed;                         // +0x98
+    bool mbPaused;                        // +0x9c
+};
+}
+
+// @ 0x00b0eae0
+// One tick: runs down the timers of every agent in state 1, then hands each active interaction to its idle agent.
+// An override of the second base: `this` points 4 bytes into the queue.
+void cRenderQueue::FUN_00b0eae0(int, u32 elapsed)
+{
+    using namespace n00b0eae0;
+    typedef n00b0ee10::AgentIterator AgentIterator;
+    cRenderQueue* const queue = (cRenderQueue*)((char*)this - 4);
+    Ticked* const self = (Ticked*)this;
+    ((cSkinner*)queue)->ResetSlots();
+    queue->FUN_00b0e920();
+    if (elapsed == 0 || self->mbPaused)
+        return;
+    self->mElapsed = elapsed;
+    for (AgentIterator it(self->mAgents.begin()); AgentIterator(self->mAgents.end()) != it; ++it) {
+        InteractingAgent* const agent = (InteractingAgent*)it.mpSlot->mpAgent;
+        if (agent)
+            agent->AddRef();
+        if (agent->mState == 1) {
+            TargetIterator target;
+            target = agent->mTargets.begin();
+            TargetIterator end = agent->mTargets.end();
+            for (; end != target; ++target) {
+                const u32 key = (u32)(*target).mpObject;
+                if (agent->GetTimerState(key) == 0) {
+                    const u32 remaining = agent->GetRemaining(key);
+                    agent->SetRemaining(key, remaining - Min(remaining, elapsed));
+                }
+            }
+            agent->mState = agent->GetNextState();
+        }
+        if (agent->GetBehavior() == 0)
+            ((BehaviorManager*)SP::BehaviorManager())->Start(agent);
+        agent->Release();
+    }
+    Ref<Interaction> interaction;
+    Ref<InteractingAgent> owner;
+    for (Interaction** p = self->mpBegin, **pEnd = self->mpEnd; p != pEnd; ++p) {
+        interaction = *p;
+        if (interaction.mpObject->IsActive()) {
+            InteractingAgent* const candidate = interaction.mpObject->GetAgent();
+            if (candidate->mState != 0)
+                continue;
+            owner = interaction.mpObject->GetAgent();
+            AgentRange range;
+            ((cInteraction_s00ab_f0b0*)owner.mpObject)->FindAgent((AgentFilterRange_s00ab_f0b0*)&range, (cInteractionAgent_s00ab_f0b0*)interaction.mpObject);
+            if (!range.empty())
+                owner.mpObject->StepRange(range);
+        }
+    }
+    ((void (__thiscall*)(void*))FUN_00b0e890)(queue);
+}
+
+// @ 0x00b0ee10
+// Selects the targets of the next selected agent after `start` in the +0x44 list. Returns its position, or -1 when there is none.
+int cRenderQueue::FUN_00b0ee10(int start)
+{
+    using namespace n00b0ee10;
+    AgentSlots& agents = *(AgentSlots*)((char*)this + 0x44);
+    int remaining;
+    if (start != -1 && start + 1 < agents.size())
+        remaining = start + 1;
+    else
+        remaining = 0;
+    volatile int result;
+    {
+        TargetSlots targets;
+        result = remaining;
+        for (AgentIterator it(agents.begin()); AgentIterator(agents.end()) != it; ++it) {
+            AgentEntry* agent = it.mpSlot->mpAgent;
+            targets = agent->mTargets;
+            if (!targets.empty()) {
+                Selectable* selectable = AsSelectable(targets.front());
+                if (selectable && selectable->IsSelected()) {
+                    if (remaining == 0)
+                        break;
+                    --remaining;
+                }
+                targets.clear();
+            }
+        }
+        if (remaining == 0 && !targets.empty()) {
+            ((TerrainCursor*)SP_GetGameTerrainCursor())->Begin();
+            TargetIterator it;
+            for (it = targets.begin(); targets.end() != it; ++it) {
+                Selectable* selectable = AsSelectable(*it);
+                if (selectable && selectable->IsSelected())
+                    selectable->Select(true);
+            }
+        } else {
+            result = -1;
+        }
+        ((TerrainCursor*)SP_GetGameTerrainCursor())->End();
+    }
+    return result;
 }
 
 // Globals this file owns

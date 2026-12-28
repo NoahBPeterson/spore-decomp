@@ -2318,6 +2318,170 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return false;
 }
+extern const char hkTtrcMultiSphere[] = "TtrcMultiSpher";          // 0x014a3ed8
+
+// A group of up to eight spheres in one shape; w is a sphere's radius.
+struct hkMultiSphereShape_s010c_3860
+{
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    uint32_t m_flags;                        // +0x04
+    uint32_t m_userData;                     // +0x08
+};
+struct hkMultiSphereShapeData_s010c_3860 : hkMultiSphereShape_s010c_3860
+{
+    virtual hkBool_s010c_3860 castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const;
+    void getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const;
+    int m_numSpheres;                        // +0x0c
+    hkVector4_s010c_3860 m_spheres[1];       // +0x10
+};
+
+static __forceinline void subtract4_s010c76a0(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    self.x -= a.x;
+    self.y -= a.y;
+    self.z -= a.z;
+    self.w -= a.w;
+}
+static __forceinline float& component_s010c76a0(hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void mul4_s010c76a0(hkVector4_s010c_3860& self, float s)
+{
+    component_s010c76a0(self, 0) *= s;
+    component_s010c76a0(self, 1) *= s;
+    component_s010c76a0(self, 2) *= s;
+    component_s010c76a0(self, 3) *= s;
+}
+
+// The closest hit of the ray on any of the spheres: |from + t * dir| = radius for each, around its own centre.
+// @ 0x010c76a0
+hkBool_s010c_3860 hkMultiSphereShapeData_s010c_3860::castRay(const hkShapeRayCastInput_s010c_3860& input, hkShapeRayCastOutput_s010c_3860& output) const
+{
+    hkTimerCommand_s010c_3860(hkTtrcMultiSphere);
+
+    hkBool_s010c_3860 hit = false;
+    for (int i = 0; i < m_numSpheres; ++i)
+    {
+        hkVector4_s010c_3860 from;
+        hkVector4_s010c_3860 to = input.m_to;
+        subtract4_s010c76a0(to, m_spheres[i]);
+        from = input.m_from;
+        subtract4_s010c76a0(from, m_spheres[i]);
+        hkVector4_s010c_3860 dir;
+        hkFpu::setSub4(dir, to, from);
+
+        float projected = 2.0f * hkFpu::dot3(from, dir);
+        if (projected >= 0.0f) continue;     // moving away from the sphere
+        const float length2 = hkFpu::dot3(dir, dir);
+        const float outside = hkFpu::dot3(from, from) - m_spheres[i].w * m_spheres[i].w;
+        const float discriminant = projected * projected - outside * length2 * 4.0f;
+        if (discriminant <= 0.0f) continue;
+        float distance = (-projected - (float)sqrt(discriminant)) / 2.0f;
+        if (distance >= length2) continue;
+        if (distance < 0.0f) continue;
+
+        const float hitFraction = distance / length2;
+        if (hitFraction < output.m_hitFraction)
+        {
+            output.m_hitFraction = hitFraction;
+            hit = true;
+            setInterpolate4_s010c3880(output.m_normal, from, to, hitFraction);
+            const float inverseRadius = 1.0f / m_spheres[i].w;
+            output.m_shapeKey = i;
+            mul4_s010c76a0(output.m_normal, inverseRadius);
+        }
+    }
+
+    hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
+    return hit;
+}
+// ---- the boxes around a group of spheres and around a group of rays
+static __forceinline const float& component_s010c76a0(const hkVector4_s010c_3860& v, int i) { return (&v.x)[i]; }
+static __forceinline void setAll_s010c7100(hkVector4_s010c_3860& self, float s) { self.x = s; self.y = s; self.z = s; self.w = s; }
+static __forceinline void setMin4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x < a.x)) self.x = a.x;
+    if (!(self.y < a.y)) self.y = a.y;
+    if (!(self.z < a.z)) self.z = a.z;
+    if (!(self.w < a.w)) self.w = a.w;
+}
+static __forceinline void setMax4_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    if (!(self.x > a.x)) self.x = a.x;
+    if (!(self.y > a.y)) self.y = a.y;
+    if (!(self.z > a.z)) self.z = a.z;
+    if (!(self.w > a.w)) self.w = a.w;
+}
+static __forceinline void copy3_s010c7100(hkVector4_s010c_3860& self, const hkVector4_s010c_3860& a)
+{
+    component_s010c76a0(self, 0) = component_s010c76a0(a, 0);
+    component_s010c76a0(self, 1) = component_s010c76a0(a, 1);
+    component_s010c76a0(self, 2) = component_s010c76a0(a, 2);
+}
+// Moves count points by a transform; the transform is copied first, so in and out may not alias it.
+static __forceinline void transformPoints_s010c7100(const HkTransform& transform, const hkVector4_s010c_3860* in, int count, hkVector4_s010c_3860* out)
+{
+    HkTransform t;
+    copy3_s010c7100(t.m_col0, transform.m_col0);
+    copy3_s010c7100(t.m_col1, transform.m_col1);
+    copy3_s010c7100(t.m_col2, transform.m_col2);
+    copy3_s010c7100(t.m_translation, transform.m_translation);
+    for (int i = 0; i < count; i++)
+    {
+        const hkVector4_s010c_3860& s = in[i];
+        hkVector4_s010c_3860& d = out[i];
+        float x = s.x;
+        float y = s.y;
+        float z = s.z;
+        component_s010c76a0(d, 0) = t.m_col0.x * x + t.m_col1.x * y + t.m_col2.x * z + t.m_translation.x;
+        component_s010c76a0(d, 1) = t.m_col0.y * x + t.m_col1.y * y + t.m_col2.y * z + t.m_translation.y;
+        component_s010c76a0(d, 2) = t.m_col0.z * x + t.m_col1.z * y + t.m_col2.z * z + t.m_translation.z;
+        component_s010c76a0(d, 3) = 0.0f;
+    }
+}
+#define HK_REAL_MAX_s010c7100 3.402820018375656e+38f
+
+// @ 0x010c7100
+void hkMultiSphereShapeData_s010c_3860::getAabb(const HkTransform& t, float tolerance, hkAabb_s010c_3860& aabb) const
+{
+    hkVector4_s010c_3860 centres[8];
+    transformPoints_s010c7100(t, m_spheres, m_numSpheres, centres);
+
+    hkVector4_s010c_3860 lowest, highest;
+    setAll_s010c7100(lowest, HK_REAL_MAX_s010c7100);
+    setAll_s010c7100(highest, -HK_REAL_MAX_s010c7100);
+    for (int i = 0; i < m_numSpheres; i++)
+    {
+        const float radius = m_spheres[i].w;
+        const hkVector4_s010c_3860& centre = centres[i];
+        hkVector4_s010c_3860 low;
+        low.x = centre.x - radius;
+        low.y = centre.y - radius;
+        low.z = centre.z - radius;
+        low.w = centre.w - radius;
+        hkVector4_s010c_3860 high;
+        high.x = centre.x + radius;
+        high.y = centre.y + radius;
+        high.z = centre.z + radius;
+        high.w = centre.w + radius;
+        setMin4_s010c7100(lowest, low);
+        setMax4_s010c7100(highest, high);
+    }
+
+    hkVector4_s010c_3860 margin;
+    setAll_s010c7100(margin, tolerance);
+    aabb.m_min.x = lowest.x - margin.x;
+    aabb.m_min.y = lowest.y - margin.y;
+    aabb.m_min.z = lowest.z - margin.z;
+    aabb.m_min.w = lowest.w - margin.w;
+    aabb.m_max.x = highest.x + margin.x;
+    aabb.m_max.y = highest.y + margin.y;
+    aabb.m_max.z = highest.z + margin.z;
+    aabb.m_max.w = highest.w + margin.w;
+}
 namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
 namespace mig_s010fc700 { class hkStatisticsCollector; }
 namespace mig_s010fc700 { void hkAgentNnMachine_CalcStatistics(mig_s010fc700::hkAgentNnTrack_s010fc700 const *, mig_s010fc700::hkStatisticsCollector *); }

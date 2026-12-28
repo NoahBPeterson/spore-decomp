@@ -20,6 +20,7 @@ using EA::ResourceMan::Key;
 
 // ---- items of slice s005ca070 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
+void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 #define PV(n) virtual void pv##n();
 namespace EA {
 namespace UTFWin {
@@ -35,6 +36,9 @@ namespace UTFWin {
 struct Rect {  // EA::RectT<float>: user copy ctor (movss) and operator= (fld/fstp), as in the original
   float mLeft, mTop, mRight, mBottom;
   Rect() {}
+  Rect(float l, float t, float r, float b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+  float Width() const { return mRight - mLeft; }
+  float Height() const { return mBottom - mTop; }
   Rect(const Rect& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
   Rect& operator=(const Rect& r) {
     mLeft = r.mLeft;
@@ -136,6 +140,42 @@ class sp_vec {  // vector<T, sp_vector_allocator>: begin/end/capacity + 2-word a
   }
 };  // namespace eastl
 }
+// The insert has its body here, as in the original template: cl then knows that it does not keep the address of the
+// value. This copy is not checked against retail's (0x00630b30, 0x00455660, 0x005c9f20).
+namespace eastl {
+template <typename T>
+__declspec(noinline) void sp_vec<T>::DoInsertValue(T* position, const T& value) {
+  if (mpEnd != mpCapacity) {
+    const T* source = &value;
+    if (source >= position && source < mpEnd)
+      ++source;
+    ::new (mpEnd) T(*(mpEnd - 1));
+    for (T* p = mpEnd - 1; p > position; --p)
+      *p = *(p - 1);
+    *position = *source;
+    ++mpEnd;
+  } else {
+    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int newSize = oldSize > 0 ? 2 * oldSize : 1;
+    T* const newData = (T*)operator new[](newSize * sizeof(T), "Editor", 0, 0, 0, 0);
+    T* newEnd = newData;
+    T* p;
+    for (p = mpBegin; p != position; ++p, ++newEnd)
+      ::new (newEnd) T(*p);
+    ::new (newEnd) T(value);
+    ++newEnd;
+    for (; p != mpEnd; ++p, ++newEnd)
+      ::new (newEnd) T(*p);
+    for (p = mpBegin; p != mpEnd; ++p)
+      p->~T();
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator delete[](mpBegin);
+    mpBegin = newData;
+    mpEnd = newEnd;
+    mpCapacity = newData + newSize;
+  }
+}
+}
 template <typename T>
 class ARC {
  public:
@@ -172,12 +212,14 @@ namespace SP { class PaletteHolder {
   virtual int pvIHandler1();
   virtual int AddRef();   // +8
   virtual int Release();  // +0xc
+  char pad04[0xfc - 4];
   PaletteHolder();                                                   // 0x005c3e00
   void Init(cSPPaletteCategory* data, IWindow_s005c_a070* parent, unsigned int arg3);  // 0x005c53c0
   void SetVisibility(bool visible);                                         // 0x005c2960
 }; } using ::SP::PaletteHolder;
 class cString {
  public:
+  char pad00[0x14];
   const wchar_t* GetText();  // 0x006b55c0
 };
 class cSPPaletteCategory {  // retail layout (RefCountVTemplate + IUnknown32 bases)
@@ -186,7 +228,7 @@ class cSPPaletteCategory {  // retail layout (RefCountVTemplate + IUnknown32 bas
   eastl::sp_vec<cSPPaletteCategory*> mSubCategories;  // +0x34 (really AutoRefCount elements)
   char pad48[0x5c - 0x48];
   cString mCategoryName;                              // +0x5c
-  char pad6c[0x7c - 0x5c - 0x14];
+  char pad70[0x7c - 0x5c - 0x14];
   Key mButtonImageKey;                                // +0x7c
 };
 class cSPPaletteSubCategoryUI : public IWinProc_s005c_a070 {
@@ -215,6 +257,16 @@ bool cUIMissionCardDoMessageStub(int param_2, void* message)
   return false;
 }
 
+extern "C" unsigned int g_1516838[24];  // 0x01516838  the palette icon keys; the first one is the arrow's
+// CreateImageWindow takes the position as two floats in its own file; here the original passes one two-float value.
+typedef UIWindowInterface* (*CreateImageWindowFunc)(const Key* image, Vector2 position, UIWindowInterface* parent);
+#define CreateImageWindowAt ((CreateImageWindowFunc)CreateImageWindow)
+
+// PaletteCtrl::GetCategoryUI returns the pointer as an int in its own file.
+#define CategoryAt(data, index) ((cSPPaletteCategory*)((::PaletteCtrl*)(data))->GetCategoryUI(index))
+
+// Fills the panel: for each sub category a button, a window with its own palette, a caption, an arrow and, when it has
+// one, an icon.
 // @ 0x005ca070
 void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategory* data, unsigned int arg3)
 {
@@ -242,24 +294,23 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
         bd->SetImageIndex(2);
     }
     if (i == 0) {
-      const Rect& r = btnWin->GetArea();
-      mButtonHeight = r.mBottom - r.mTop;
-      mSubCategoryHeight = (mRootArea.mBottom - mRootArea.mTop) - float(count) * mButtonHeight;
+      mButtonHeight = btnWin->GetArea().Height();
+      mSubCategoryHeight = mRootArea.Height() - float(count) * mButtonHeight;
       btn->SetButtonStateFlag(4, true);
     }
     btn->SetButtonGroupID((unsigned int)&mWinRoot);
     Rect cell;
     cell.mLeft = 0.0f;
-    cell.mTop = 0.0f;
     cell.mRight = mRootArea.mRight - mRootArea.mLeft;
+    cell.mTop = 0.0f;
     cell.mBottom = mButtonHeight;
     btnWin->SetArea(cell);
-    float y;
+    Vector2 position(0.0f, 0.0f);
     if (i > mCurrentOpenCategory)
-      y = (mRootArea.mBottom - mRootArea.mTop) - float(mButtons.size() - i) * mButtonHeight;
+      position.y = (mRootArea.mBottom - mRootArea.mTop) - float(mButtons.size() - i) * mButtonHeight;
     else
-      y = (float)i * mButtonHeight;
-    btnWin->SetLocation(0.0f, y);
+      position.y = (float)i * mButtonHeight;
+    btnWin->SetLocation(position.x, position.y);
     mButtons.push_back(btn);
 
     IWindow_s005c_a070* subWin = CreateChildImageWindow(mWinRoot);
@@ -273,25 +324,26 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     mTargetAlphas.push_back(alpha);
 
     ARC<PaletteHolder> cat(new ("Editor", 0, 0, 0, 0) PaletteHolder());
-    cat->Init(((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i)), subWin, arg3);
+    cat->Init(CategoryAt(data, i), subWin, arg3);
     cat->SetVisibility(true);
     mCategoryUIs.push_back(cat);
 
     IWindow_s005c_a070* label = (IWindow_s005c_a070*)CreateDefaultTextWindow((UIWindowInterface*)btnWin);
     if (label) {
       label->SetTextFontID(0x535e94ca);
-      const wchar_t* caption = ((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mCategoryName.GetText();
+      cSPPaletteCategory* const sub = CategoryAt(data, i);
+      const wchar_t* caption = sub->mCategoryName.GetText();
       label->SetCaption(caption);
       label->SetFlag(2, false);
       label->SetFlag(0x10, true);
       label->Invalidate();
     }
 
-    IWindow_s005c_a070* arrow = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow((Key*)0x1516838, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
+    IWindow_s005c_a070* arrow = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt((const Key*)g_1516838, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
     if (arrow) {
-      Rect a = arrow->GetArea();
-      arrow->SetSize(a.mRight - a.mLeft, a.mBottom - a.mTop);
       Rect b = arrow->GetArea();
+      arrow->SetSize(b.Width(), b.Height());
+      b = arrow->GetArea();
       float inset = (mButtonHeight - (b.mBottom - b.mTop)) * 0.5f;
       b.mTop = b.mTop + inset;
       b.mBottom = b.mBottom + inset;
@@ -308,13 +360,12 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       arrow->SetArea(c);
     }
 
-    if (((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mButtonImageKey.mInstance != 0) {
-      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindow(&((cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(i))->mButtonImageKey, 0.0f, 0.0f, reinterpret_cast<UIWindowInterface*>(btnWin)));
+    if (CategoryAt(data, i)->mButtonImageKey.mInstance != 0) {
+      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt(&CategoryAt(data, i)->mButtonImageKey, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
       if (icon) {
-        const Rect& ir = icon->GetArea();
-        float h = ir.mBottom - ir.mTop;
-        float scale = mButtonHeight / h;
-        icon->SetSize((ir.mRight - ir.mLeft) * scale, h * scale);
+        Rect ir = icon->GetArea();
+        const float h = ir.Height();
+        icon->SetSize(ir.Width() * (mButtonHeight / h), h * (mButtonHeight / h));
         icon->SetFlag(2, false);
         icon->SetFlag(0x10, true);
       }

@@ -250,3 +250,5 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dbe520@@YA_NPAUCreature_s00db_e140@@HHHIPAUMoveResult@@PAUMoveParams@@@Z  00dbe520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_ATTACK_BUILDINGS_Tick@@YA_NPAUcAttacker@nTribeAttack@@HHHHPAUcAttackState@2@HM@Z  00dbab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?StartSocialPower@@YA_NPAUcSocialCitizen_s00db4140@@PAX111PAUcActionResult_s00db4140@@@Z  00db4140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SWARM_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUSwarmMemory@@@Z  00d9d1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MatchesMoveOrder@@YA_NPAUMoveOrder@@PBUMoveBlock@@@Z  00db3e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

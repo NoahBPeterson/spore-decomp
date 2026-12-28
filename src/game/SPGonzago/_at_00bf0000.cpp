@@ -1794,12 +1794,18 @@ inline cSPVector3 Scale_bfd610(const cSPVector3& v, float s) { return cSPVector3
 struct GameData_s00bf_cc80 {
     virtual void v00(); virtual void v04();
     virtual SP::cSpatialObject* AsSpatialObject();                // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void* Cast(unsigned int typeId);                    // +0x5c
     uint32_t pad04[0x15];                                       // +0x04..+0x58
     SpVec3   mDefs;                                             // +0x58 definition-id vector
     unsigned char mFlag6c;                                      // +0x6c
 
     void SetDefinitionID();                                     // 0x00BFD800
     cSPVector3 SetGameDataOwner(int index);                     // 0x00BFD840
+    cSPVector3 GetRandomStrikeOffset();                         // 0x00BFD9F0
     void Cleanup();                                             // 0x00BFD610
 };
 extern float g_defPoint[3];                                     // 0x168cb6c
@@ -1937,7 +1943,6 @@ struct cCommunity_s00bf_d9f0 : public RCObject {
   void  Teardown();                                     // 0x00bfea10
   void  InitScenery();                                  // 0x00bfeb00
   void* Front();                                        // 0x00bfec10
-  void  GetNounID(float* out);                          // 0x00bfd9f0
 };
 __forceinline Civ* Entity::GetCivOf() { return (Civ*)((cCommunity_s00bf_d9f0*)this)->GetNoun(); }
 __forceinline void* Community::GetNoun() { return ((cCommunity_s00bf_d9f0*)this)->GetNoun(); }
@@ -7483,16 +7488,19 @@ inline void EA::Swarm::cTransform::SetScale(float scale)
 {
     mScale = scale;
 }
+static inline rw::math::fpu::Vector3Template<float, 0> Rotate_bfd840(const rw::math::fpu::Vector3Template<float, 0>& v, const rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+    return cSPVector3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                      v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
 inline void EA::Swarm::cTransform::TransformPoint(rw::math::fpu::Vector3Template<float, 0>& point) const
 {
     if (mFlags & kHasRotation) {
-        const float x = point.x * mRotation.xAxis.x + point.y * mRotation.yAxis.x + point.z * mRotation.zAxis.x;
-        const float y = point.x * mRotation.xAxis.y + point.y * mRotation.yAxis.y + point.z * mRotation.zAxis.y;
-        const float z = point.x * mRotation.xAxis.z + point.y * mRotation.yAxis.z + point.z * mRotation.zAxis.z;
-        _ReadWriteBarrier();
-        point.x = x;
-        point.y = y;
-        point.z = z;
+        const rw::math::fpu::Vector3Template<float, 0> rotated = Rotate_bfd840(point, mRotation);
+        point.x = rotated.x;
+        point.y = rotated.y;
+        point.z = rotated.z;
     }
     point.x *= mScale; point.y *= mScale; point.z *= mScale;
     point.x += mTranslation.x; point.y += mTranslation.y; point.z += mTranslation.z;
@@ -7513,60 +7521,26 @@ cSPVector3 GameData_s00bf_cc80::SetGameDataOwner(int index)
     return point;
 }
 
-// @ 0x00bfd9f0
-void cCommunity_s00bf_d9f0::GetNounID(float* out)
+static inline rw::math::fpu::Vector3Template<float, 0> Difference_bfd840(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
 {
-  char* s = (char*)this;
-  if (s != 0) {
-    unsigned char ok = ((unsigned char(__thiscall*)(void*, int))(((void**)*(void**)s)[0x5c / 4]))(s, 0x116dd1b);
-    if (ok) {
-      out[0] = g_defPoint[0];
-      out[1] = g_defPoint[1];
-      out[2] = g_defPoint[2];
-      return;
-    }
-  }
-  if (*(int*)(s + 0x58) == *(int*)(s + 0x5c) || *(char*)(s + 0x6c) != 0) FUN_00bfd610();
-  {
-    int n = (*(int*)(s + 0x5c) - *(int*)(s + 0x58)) / 0xc;
-    unsigned idx = (unsigned)(size_t)RandomUint32Uniform(&SP::sMathRandom, n);
-    float* e = (float*)(*(int*)(s + 0x58) + idx * 0xc);
-    float ax = e[0], ay = e[1], az = e[2];
-    float bx = g_defPoint[0], by = g_defPoint[1], bz = g_defPoint[2];
-    char m[0x28];
-    memset(m, 0, 0x28);
-    *(float*)(m + 0x14) = bx;
-    *(float*)(m + 0x18) = by;
-    *(float*)(m + 0x1c) = bz;
-    Matrix3_Assign(m + 0x18, &g_168d12c);
-    {
-      void* o = ((void*(__thiscall*)(void*, void*))(((void**)*(void**)s)[8 / 4]))(s, m);
-      ((C_THISCALL*)o)->FUN_00c897e0();
-    }
-    {
-      void* o = ((void*(__thiscall*)(void*))(((void**)*(void**)s)[8 / 4]))(s);
-      float f = ((float(__thiscall*)(void*))(((void**)*(void**)o)[0x34 / 4]))(o);
-      *(float*)(m + 0x20) = f;
-    }
-    if (*(unsigned char*)(m + 0x10) & 2) {
-      float px = *(float*)(m + 0x30) * ax + *(float*)(m + 0x24) * ay + *(float*)(m + 0x3c) * az;
-      float py = *(float*)(m + 0x34) * ay + *(float*)(m + 0x28) * ax + *(float*)(m + 0x40) * az;
-      float pz = *(float*)(m + 0x38) * ay + *(float*)(m + 0x2c) * ax + *(float*)(m + 0x44) * az;
-      ax = px; ay = py; az = pz;
-    }
-    float q = *(float*)(m + 0x20);
-    q = q * ax + *(float*)(m + 0x14);
-    float q1 = *(float*)(m + 0x18) + q;
-    float q2 = *(float*)(m + 0x1c);
-    (void)q1; (void)q2;
-    {
-      void* o = ((void*(__thiscall*)(void*))(((void**)*(void**)s)[8 / 4]))(s);
-      float* p = (float*)((void*(__thiscall*)(void*))(((void**)*(void**)o)[0x2c / 4]))(o);
-      out[0] = ax - p[0];
-      out[1] = ay - p[1];
-      out[2] = az - p[2];
-    }
-  }
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// A random strike point of the object, as an offset from its position; none for the type asked for here.
+// @ 0x00bfd9f0
+cSPVector3 GameData_s00bf_cc80::GetRandomStrikeOffset()
+{
+    if (this && Cast(0x116dd1b))
+        return *(const cSPVector3*)g_defPoint;
+    if (mDefs.empty() || mFlag6c != 0)
+        Cleanup();
+    cSPVector3 point(mDefs.mpBegin[SP::sMathRandom.RandomUint32Uniform(CountOf_bfd840(mDefs))]);
+    EA::Swarm::cTransform transform;
+    ((SpatialObjS_s00b308f0*)AsSpatialObject())->LocalToWorldTransform((Transform*)&transform);
+    transform.SetScale(AsSpatialObject()->GetScale());
+    ++transform.mModificationCount;
+    transform.TransformPoint(point);
+    return Difference_bfd840(point, AsSpatialObject()->GetPosition());
 }
 
 extern "C" unsigned char g_013ebb38[];

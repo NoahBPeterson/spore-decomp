@@ -1,3 +1,2 @@
 # va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00a8c0e0  600  complete cDistributeEffect::StreamModelParticles(IVertexStream*): flag bit (this+0x14>>0xe&1) tail-calls 0x00a8a450, else streams a scaled rotation/translation block (offset mOffA) and a scaled colour V4F (offset mOffB) per sample; emitted 600 bytes vs 862 as cl shares the transform copy; equiv FAIL (faults at a generated pointer)
 # Gate: .venv/bin/python tools/difftest/equiv.py s00a8b940 --inputs 400

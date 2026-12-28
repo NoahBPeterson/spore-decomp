@@ -4702,65 +4702,72 @@ __declspec(noinline) void RemoveVehicles()
 }
 }  // namespace SP
 
-// @ 0x00dc6a70
-bool DefendCityOrder_Tick(cVehicle* self, int, int, int, int, float* timer, cCity* defended, float delta)
+extern const float g_13f1f04;                                      // 0x013f1f04
+// The city a defend order names, as far as the order reads it.
+struct DefendedCity_s00dc6a70 {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
+    virtual bool IsDestroyed();                                    // +0x2c
+    PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12)
+    virtual uint32_t GetPoliticalID();                             // +0x4c
+    uint32_t mUnk04[(0x120 - 4) / 4];
+    cCitySpatial mSpatial;                                         // +0x120
+};
+
+static __forceinline bool SamePolity(cVehicle* vehicle, DefendedCity_s00dc6a70* city)
 {
-    float t = *timer + delta;
-    *timer = t;
-    if (t <= 3.0f)
-        return true;
-    *timer = 0.0f;
-    Info* info = self->FUN_00ca71d0();
-    void* ord = 0;
-    bool cityAlive = false;
-    if (info->mpObject) {
-        cGameDataObj* obj = info->mpObject;
-        ord = obj->Cast(0xee9b2232);
-        if (ord && !(*(bool(__thiscall**)(void*))VFn(ord, 0x2c))(ord) &&
-            ((cInteractable*)ord)->GetPoliticalID() == ((cInteractable*)self)->GetPoliticalID())
-            cityAlive = true;
-    }
-    if (!cityAlive) {
-        ((StringOwner*)self)->FUN_00ca7250((char*)("(44) DC: defended city destroyed"));
-        self->FUN_00caa900();
-        return false;
-    }
-    void* list = FUN_00bd81a0(ord);
-    void* v = FUN_00cb45b0((VObj*)(((cSpatialObject*)((::CStub*)self)->GetChaseTarget())));
-    void* best = 0;
-    if (v && IsValidFireTarget(&self->mGameData, (cGameData*)v) && ContainsInt(list, &v))
-        best = v;
-    const Vector3& mp = self->mLoco.GetPosition();
-    float bestDist = 3.402823466e+38F;
-    void** p = *(void***)list;
-    void** end = ((void***)list)[1];
-    for (; p != end; ++p) {
-        void* cand = *p;
-        if (IsOpportunityTarget(self, (cInteractable*)cand, 0, false, false)) {
-            cSpatialObject* sp = ((cGameData*)cand)->GetSpatial();
-            const Vector3& tp = sp->GetPosition();
-            float d = (mp - tp).Length();
-            if (d < bestDist) {
-                bestDist = d;
-                best = cand;
+    const uint32_t id = vehicle->GetPoliticalID();
+    return city->GetPoliticalID() == id;
+}
+
+// @ 0x00dc6a70
+// Every three seconds: attack whoever threatens the city this vehicle defends, or go back to its spawn point.
+bool DefendCityOrder_Tick(cVehicle* pVehicle, int, int, int, int, float* timer, cCity*, float delta)
+{
+    cVehicle* self = pVehicle;
+    *timer += delta;
+    if (*timer > 3.0f) {
+        *timer = 0.0f;
+        cGameDataObj* target = self->FUN_00ca71d0()->mpObject;
+        DefendedCity_s00dc6a70* city;
+        if (target && (city = (DefendedCity_s00dc6a70*)target->Cast(0xee9b2232)) != 0 && !city->IsDestroyed()
+            && SamePolity(self, city)) {
+            EntityVector* attackers = (EntityVector*)FUN_00bd81a0(city);
+            cGameData* best = (cGameData*)FUN_00cb45b0((VObj*)((::CStub*)self)->GetChaseTarget());
+            {
+                cGameData* current = best;
+                if (best && (!IsValidFireTarget(self ? &self->mGameData : 0, best) || !ContainsInt(attackers, &current)))
+                    best = 0;
             }
+            if (!best) {
+                float bestDistance = 3.402823466e+38F;
+                const Vector3 position = self->mLoco.GetPosition();
+                EntityVector range = *attackers;   // walks a copy of the list's bounds
+                for (; range.mpBegin != range.mpEnd; ++range.mpBegin) {
+                    cGameData* candidate = (cGameData*)*range.mpBegin;
+                    if (IsOpportunityTarget(self, (cInteractable*)candidate, 0, false, false)) {
+                        const float distance = (position - candidate->GetSpatial()->GetPosition()).Length();
+                        if (bestDistance > distance) {
+                            bestDistance = distance;
+                            best = candidate;
+                        }
+                    }
+                }
+            }
+            FUN_00dc4d00(self, best ? best->GetSpatial() : 0);
+            self->mGameData.SetAttackTarget(best);
+            if (((::CStub*)self)->GetChaseTarget() == 0) {
+                const Vector3& cityPosition = city->mSpatial.GetPosition();
+                if ((self->mLoco.GetPosition() - cityPosition).Length() > g_13f1f04) {
+                    const ::SP::eVehicleLocomotion locomotion = (::SP::eVehicleLocomotion)self->mB1c;
+                    self->mLoco.Ve4((const Vector3&)((::SP::cCity*)city)->GetVehicleSpawnPoint(locomotion), 1.0f);
+                }
+            }
+        } else {
+            self->FUN_00ca7250("(44) DC: defended city destroyed");
+            self->FUN_00caa900();
+            return false;
         }
     }
-    FUN_00dc4d00(self, best ? ((cGameData*)best)->GetSpatial() : 0);
-    self->mGameData.SetAttackTarget((cGameData*)best);
-    if (((cSpatialObject*)((::CStub*)self)->GetChaseTarget()) != 0)
-        return true;
-    const Vector3& dp = ((cCitySpatial*)((char*)defended + 0x120))->GetPosition();
-    const Vector3& sp2 = self->mLoco.GetPosition();
-    if ((sp2 - dp).Length() <= *(float*)0x13f1f04)
-        return true;
-    Vector3 tmp;
-    tmp.x = 1.0f;
-    tmp.y = 0.0f;
-    tmp.z = 0.0f;
-    void* r = FUN_00bdca30(&tmp, &self->mLoco, (float)self->mState);
-    ((void(__thiscall*)(cSpatialObject*, void*, float))VFn(&self->mLoco, 0xe4))(
-        &self->mLoco, r, 1.0f);
     return true;
 }
 

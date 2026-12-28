@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00be0020  1305  complete; register allocation (this/n/i), stack-slot layout and x87/SSE op scheduling in the normalize steps differ
-00bdfd30  689   complete; inlined BubbleVec push_back scheduling, host vt[0x8c] call setup and the four/temp bubble aggregate init differ
