@@ -12,7 +12,7 @@ struct SlotRef;
 struct SimGlobals { int GetTutorialRowOffset(SlotRef* slot); };     // 0x00f3f950
 }
 struct H_00c7d070 { void* Beg(); };                                 // 0x00c7d070
-struct C_00bfc480 { bool Get(); };                                  // 0x00bfc480
+struct cContactState { unsigned char IsLatched(); };                           // 0x00bfc480
 // noalias: retail saw the body, so the key's stack slot is free again after the call.
 struct cTargetList { __declspec(noalias) int Has(const unsigned int& id); };   // 0x00c7d6d0
 
@@ -114,7 +114,7 @@ void* cTargetPicker_s00f30cc0::PickNearestTarget(void* pSeeker, float rangeMax, 
         if (combatant->ToNoun()->GetNounID() == 0x70703b3) {
             if (!isWanted && !isAdvanced)
                 continue;
-            if (((C_00bfc480*)combatant)->Get())
+            if (((cContactState*)combatant)->IsLatched())
                 continue;
         }
 
