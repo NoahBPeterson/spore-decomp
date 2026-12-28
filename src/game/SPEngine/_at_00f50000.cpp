@@ -250,6 +250,7 @@ static inline cSPQuaternion_s00f502b0 Normalize(const cSPQuaternion_s00f502b0& q
 
 namespace eastl {
 template <class T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
+template <class T> inline const T& min(const T& a, const T& b) { return (b < a) ? b : a; }
 }
 
 namespace SP {
@@ -260,7 +261,18 @@ cSPQuaternion_s00f502b0 SplineInterpolation(const cSPQuaternion_s00f502b0&, cons
 
 template <class T> class cHermiteSplineInterpolation_s00f502b0
 { public:
-    uint32_t mData[15];   // times / points / slopes vectors (retail size 0x3c)
+    struct PointVector    // eastl::vector<T>
+    {
+        T* mpBegin;
+        T* mpEnd;
+        T* mpCapacity;
+        uint32_t mAllocator[2];
+        int size() const { return mpEnd - mpBegin; }
+        T& operator[](int i) { return mpBegin[i]; }
+    };
+    uint32_t mTimes[5];   // times / points / slopes vectors (retail size 0x3c)
+    PointVector mPoints;  // +0x14
+    uint32_t mSlopes[5];  // +0x28
     T Evaluate(float t);   // 0x0069A5F0 (float); cSPVector3 0x0069A9A0 and cSPQuaternion 0x0069AEE0 resolve by their symbols names
 };
 
@@ -289,6 +301,15 @@ public:
         T target;
         T velocity;
         T targetVelocity;
+
+        // Jumps to a value: no interpolation left to do.
+        __forceinline void SetImmediately(T value)
+        {
+            start = current = end = target = value;
+            targetVelocity = velocity = value * 0.0f;
+            targetChanged = false;
+            targetMoving = false;
+        }
 
         void UpdateTarget(float time)
         {
@@ -727,7 +748,6 @@ struct cGameCameraController {
     cLocalInputState_s00f523a0 m_input;
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
-    void FUN_00f526c0(int ms, SP::cViewer* viewer);   // 0x00f526c0
     void DragUpdate(float dt) { ((::ns_f4ef20::SP::cGameCameraController*)this)->DragUpdate(dt); }   // 0x00f4fb80
     void FUN_00f502b0(float dt) { ((::s00f502b0::SP::cGameCameraController_s00f502b0*)this)->FUN_00f502b0(dt); }   // 0x00f502b0
     void UpdateBrushSize() { ((::ns_f4ef20::SP::cGameCameraController*)this)->UpdateBrushSize(); }   // 0x00f4fb00
@@ -738,7 +758,8 @@ struct Vec3f_s00f523a0 { float x, y, z; };
 struct Matrix33_s00f523a0 { float m[9]; };
 
 extern float DAT_016c91a4, DAT_016c91a8, DAT_016c91ac;
-extern float DAT_016c9170;
+static float kTwoPi_015b0a8c = 6.2831855f;                 // 0x015b0a8c
+static const float kYawFullTurn = kTwoPi_015b0a8c;         // 0x016c9170, copied at start-up by 0x0138f48c
 extern Matrix33_s00f523a0 DAT_016c9174;
 
 // ---- zoom-message support (from the s00f526c0 slice) ----
@@ -747,6 +768,7 @@ struct cTerrainSphere_s00f523a0 {
     virtual void v04();
     virtual void v08();
     virtual ::SP::cTerrainMapSet* GetMapSet();   // vtable +0x0c
+    float GetRadius() { return ((float (__thiscall*)(void*))&::FUN_00f987f0)(this); }
 };
 
 
@@ -755,7 +777,8 @@ static __forceinline void __cdecl ApplyStateFromProperty(int value0, float value
 
 extern float g_13fec70;   // 0x013fec70  zoom message limit
 
-struct SlotMessage_s00f523a0 {
+// SP::SlotMessage as the zoom code builds it on the stack; the base part owns the vtable and the reference count.
+struct BehaviorMessage_s00f523a0 {
     void* vtbl;
     long  mRef;
     float mZoom;            // +0x08
@@ -765,6 +788,18 @@ struct SlotMessage_s00f523a0 {
     unsigned m30;           // +0x30
     unsigned pad34;
     unsigned m38;           // +0x38
+    unsigned pad3c;
+
+    __forceinline BehaviorMessage_s00f523a0()
+    {
+        m30 = 0;
+        vtbl = ::vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRef, 0);
+    }
+};
+struct SlotMessage_s00f523a0 : BehaviorMessage_s00f523a0 {
+    __forceinline SlotMessage_s00f523a0() { vtbl = ::vtbl_SlotMessage; m38 = 0; }
+    __forceinline ~SlotMessage_s00f523a0() { ((::SlotMessage*)this)->Destruct(); }   // 0x00421cf0
 };
 
 typedef rw::math::fpu::Matrix33Template<float, 0> CameraMatrix;
@@ -772,6 +807,13 @@ struct CameraVector : ::rw::math::fpu::Vector3Template<float, 0> {
     CameraVector() {}
     CameraVector(float a, float b, float c) { x = a; y = b; z = c; }
     CameraVector(const CameraVector& o) { x = o.x; y = o.y; z = o.z; }
+};
+// The same three floats without the rw base class: whole-vector copies of the two compile differently.
+struct CameraPosition {
+    float x, y, z;
+    CameraPosition() {}
+    CameraPosition(float a, float b, float c) : x(a), y(b), z(c) {}
+    CameraPosition(const CameraPosition& o) : x(o.x), y(o.y), z(o.z) {}
 };
 // The camera's transform, laid out as EA::Swarm::cTransform, with the operations the camera needs.
 struct CameraTransform {
@@ -793,6 +835,13 @@ struct CameraTransform {
         mTranslation.z = ::s00f502b0::cSPVector3_s00f502b0::ZERO.z;
         mScale = 1.0f;
         Rotation().Assign((const CameraMatrix&)DAT_016c9174);
+    }
+    CameraPosition& Translation() { return (CameraPosition&)mTranslation; }
+    __forceinline void SetTranslation(CameraPosition position)
+    {
+        Translation() = position;
+        mFlags |= 4;
+        mModificationCount++;
     }
     __forceinline void Translate(CameraVector offset)
     {
@@ -825,9 +874,21 @@ struct CameraTransform {
     }
 };
 struct cCameraView : ::s00f502b0::SP::cGameCameraController_s00f502b0 {
-    char pad28c[0x2cc - 0x28c];
-    char mCameraTransform[0x38];        // +0x2cc
+    float mReferenceYaw;                // +0x28c  (name guessed: wrapped together with the current and target yaw)
+    char pad290[0x2b4 - 0x290];
+    float mMinHeightAboveGround;        // +0x2b4  (name guessed)
+    char pad2b8[0x2cc - 0x2b8];
+    CameraTransform mCameraTransform;   // +0x2cc
     bool mCameraTransformChanged;       // +0x304
+    char pad305[0x30c - 0x305];
+    int mHeightStateProperty;           // +0x30c  (name guessed)
+    float mNearClip;                    // +0x310
+    float mFarClip;                     // +0x314
+    char pad318[0x31a - 0x318];
+    bool mBrushSizeChanged;             // +0x31a  (name guessed)
+    char pad31b[0x365 - 0x31b];
+    void FUN_00f526c0(int ms, ::SP::cViewer* viewer);   // 0x00f526c0
+    bool m_365;                         // +0x365  a virtual at +0x58 gets the time step while this is set
 };
 
 // @ 0x00f523a0
@@ -863,129 +924,88 @@ void __fastcall FUN_00f523a0(cCameraView* self)
     self->mCameraTransformChanged = false;
 }
 
-// @ 0x00f526c0
-void cGameCameraController::FUN_00f526c0(int ms, SP::cViewer* viewer)
+__forceinline float Length(CameraPosition v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline CameraPosition operator/(const CameraPosition& a, float s)
 {
-    char* base = (char*)this;
+    const float inverse = 1.0f / s;
+    return CameraPosition(inverse * a.x, a.y * inverse, a.z * inverse);
+}
+__forceinline CameraPosition Scaled(CameraPosition a, float s) { a.x *= s; a.y *= s; a.z *= s; return a; }
 
-    float dt = (float)(unsigned)ms * ::C_13f9428;
-    float cap = g_1488874;
-    const float* sel0 = &dt;
-    if (!(g_1488874 > dt)) sel0 = &cap;
-    dt = *sel0;
+// @ 0x00f526c0
+void cCameraView::FUN_00f526c0(int ms, ::SP::cViewer* viewer)
+{
+    const float dt = ::s00f502b0::eastl::min(0.1f, (unsigned)ms * 0.001f);
+    ((cGameCameraController*)this)->DragUpdate(dt);
 
-    DragUpdate(dt);
-
-    float fVar10 = DAT_016c9170;
-    float* pfVar7 = (float*)(base + 0x154);
-    float* pfVar1 = (float*)(base + 0x28c);
-    float* pfVar4 = (float*)(base + 0x15c);
-    float* pfVar8 = pfVar4;
-    if (*pfVar7 < *pfVar4 || *pfVar7 == *pfVar4) pfVar8 = pfVar7;
-    if (*pfVar1 <= *pfVar8 && *pfVar8 != *pfVar1) pfVar8 = pfVar1;
-    if (*pfVar8 <= DAT_016c9170) {
-        pfVar8 = pfVar4;
-        if (*pfVar4 < *pfVar7 || *pfVar4 == *pfVar7) pfVar8 = pfVar7;
-        if (*pfVar8 <= *pfVar1 && *pfVar1 != *pfVar8) pfVar8 = pfVar1;
-        if (*pfVar8 <= -DAT_016c9170 && -DAT_016c9170 != *pfVar8) {
-            *pfVar7 += DAT_016c9170;
-            *pfVar4 += fVar10;
-            *pfVar1 += fVar10;
-        }
+    // Keep the three yaw angles within one turn of zero, moving them together.
+    if (::s00f502b0::eastl::min(::s00f502b0::eastl::min(mCameraYaw.current, mCameraYaw.target), mReferenceYaw) > kYawFullTurn) {
+        mCameraYaw.current -= kYawFullTurn;
+        mCameraYaw.target -= kYawFullTurn;
+        mReferenceYaw -= kYawFullTurn;
     }
-    else {
-        *pfVar7 -= DAT_016c9170;
-        *pfVar4 -= fVar10;
-        *pfVar1 -= fVar10;
+    else if (::s00f502b0::eastl::max(::s00f502b0::eastl::max(mCameraYaw.current, mCameraYaw.target), mReferenceYaw) < -kYawFullTurn) {
+        mCameraYaw.current += kYawFullTurn;
+        mCameraYaw.target += kYawFullTurn;
+        mReferenceYaw += kYawFullTurn;
     }
 
-    if (::g_zero < dt) FUN_00f502b0(dt);
+    if (dt > 0.0f) FUN_00f502b0(dt);
 
-    cTerrainSphere_s00f523a0* sphere = ((::s00f523a0::cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere());
+    cTerrainSphere_s00f523a0* const sphere = (cTerrainSphere_s00f523a0*)::SP::ActiveTerrainSphere();
     if (sphere != 0) {
-        float a = *(float*)(base + 0x2d0);
-        float b = *(float*)(base + 0x2d4);
-        float c = *(float*)(base + 0x2d8);
-        float len = (float)sqrt((double)(a * a + b * b + c * c));
-        float h = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
-        *(float*)(base + 0x274) = len - h;
-        ApplyStateFromProperty(*(int*)(base + 0x30c), len - h);
+        mCurrentCameraHeightAboveWater = (float)sqrt(mCameraTransform.mTranslation.x * mCameraTransform.mTranslation.x
+                                               + mCameraTransform.mTranslation.y * mCameraTransform.mTranslation.y
+                                               + mCameraTransform.mTranslation.z * mCameraTransform.mTranslation.z)
+                                         - sphere->GetRadius();
+        ApplyStateFromProperty(mHeightStateProperty, mCurrentCameraHeightAboveWater);
     }
 
-    FUN_00f523a0((cCameraView*)this);
+    s00f523a0::FUN_00f523a0(this);
 
-    if (*(char*)(base + 0x365) != 0)
+    if (m_365)
         (**(void (__thiscall**)(void*, float))(*(int*)this + 0x58))(this, dt);
 
-    if (*(char*)(base + 0x31a) != 0) {
-        *(char*)(base + 0x31a) = 0;
-        UpdateBrushSize();
+    if (mBrushSizeChanged) {
+        mBrushSizeChanged = false;
+        ((cGameCameraController*)this)->UpdateBrushSize();
     }
 
+    // Push the camera out when it is too close to the ground or the water below it.
     if (sphere != 0) {
-        float pos[3];
-        pos[0] = *(float*)(base + 0x2d0);
-        pos[1] = *(float*)(base + 0x2d4);
-        pos[2] = *(float*)(base + 0x2d8);
-        float hv = sphere->GetMapSet()->GetHeightAt(*(const ::cSPVector3*)pos);
-        float hz = ::FUN_00f987f0((TerrainSphere*)sphere, (void*)0);
-        float* sel = &hz;
-        if (hz <= hv) sel = &hv;
-        float radius = *(float*)(base + 0x2b4) + *sel;
-        float len = (float)sqrt((double)(pos[0] * pos[0] + (pos[1] * pos[1] + pos[2] * pos[2])));
-        if (len < radius) {
-            *(unsigned short*)(base + 0x2cc) |= 4;
-            *(short*)(base + 0x2ce) += 1;
-            float inv = 1.0f / len;
-            *(float*)(base + 0x2d0) = (inv * pos[0]) * radius;
-            *(float*)(base + 0x2d4) = (pos[1] * inv) * radius;
-            *(float*)(base + 0x2d8) = (pos[2] * inv) * radius;
-            float d = radius - len;
-            if (*(float*)(base + 0x20) <= *(float*)(base + 0x1c)) {
-                d = *(float*)(base + 0x30) + d;
-                *(float*)(base + 0x30) = d;
-                *(float*)(base + 0x2c) = d;
-                *(float*)(base + 0x28) = d;
-                *(float*)(base + 0x24) = d;
-                *(float*)(base + 0x34) = d * ::g_zero;
-                *(float*)(base + 0x38) = d * ::g_zero;
-                *(char*)(base + 0x18) = 0;
-                *(char*)(base + 0x19) = 0;
+        const CameraPosition position = mCameraTransform.Translation();
+        const float ground = sphere->GetMapSet()->GetHeightAt((const ::cSPVector3&)position);
+        const float lowest = mMinHeightAboveGround + ::s00f502b0::eastl::max(ground, sphere->GetRadius());
+        const float length = Length(position);
+        if (length < lowest) {
+            mCameraTransform.SetTranslation(Scaled(position / length, lowest));
+
+            const float delta = lowest - length;
+            if (mCameraAnchorRadius.targetTime > mCameraAnchorRadius.currentTime) {
+                const int count = mDistanceSpline.mPoints.size();
+                // "count > i", not "i < count": cl unrolls the loop for the latter and retail did not.
+                for (int i = 0; count > i; ++i)
+                    mDistanceSpline.mPoints[i] += delta;
+                mCameraAnchorRadius.current += delta;
+                mCameraAnchorRadius.end += delta;
+                mCameraAnchorRadius.target += delta;
+                mCameraAnchorRadius.velocity = ::s00f502b0::eastl::max(0.0f, mCameraAnchorRadius.velocity);
             }
-            else {
-                int n = (*(int*)(base + 0x184) - *(int*)(base + 0x180)) >> 2;
-                for (int i = 0; i < n; ++i) {
-                    float* e = (float*)(*(int*)(base + 0x180) + i * 4);
-                    *e = d + *e;
-                }
-                *(float*)(base + 0x28) = *(float*)(base + 0x28) + d;
-                *(float*)(base + 0x2c) = *(float*)(base + 0x2c) + d;
-                *(float*)(base + 0x30) = *(float*)(base + 0x30) + d;
-                float zero = 0.0f;
-                float* pfD = (float*)(base + 0x34);
-                float* sel2 = pfD;
-                if (*pfD <= 0.0f) sel2 = &zero;
-                *pfD = *sel2;
-            }
+            else
+                mCameraAnchorRadius.SetImmediately(mCameraAnchorRadius.target + delta);
         }
     }
 
-    viewer->SetBasisPtr(base + 0x2cc);
-    viewer->SetNearClip(*(float*)(base + 0x310));
-    viewer->SetFarClip(*(float*)(base + 0x314));
+    viewer->SetBasisPtr(&mCameraTransform);
+    viewer->SetNearClip(mNearClip);
+    viewer->SetFarClip(mFarClip);
 
-    EA::Messaging::Server* server = ::SP::MessageServer();
+    EA::Messaging::Server* const server = ::SP::MessageServer();
     if (server != 0) {
         SlotMessage_s00f523a0 msg;
-        msg.m38 = 0;
-        msg.vtbl = ::vtbl_UI_BehaviorMessage;
-        _InterlockedExchange(&msg.mRef, 0);
-        msg.m30 = 0;
-        msg.mZoom = *(float*)(base + 0x10c);
+        msg.mZoom = mCameraDistance.current;
         msg.mLimit = g_13fec70;
-        msg.vtbl = ::vtbl_SlotMessage;
         server->MessageSend(0x60e4e46e, &msg, 0);
-        ((::SlotMessage*)&msg)->Destruct();   // 0x00421cf0
     }
 }
 
@@ -4366,7 +4386,6 @@ float kYawInterpolationTime = 0.2f;   // 0x015b0a80
 }}
 namespace s00f523a0 {
 float g_13fec70 = 1500.0f;   // 0x013fec70
-float DAT_016c9170;   // 0x016c9170
 Matrix33_s00f523a0 DAT_016c9174;   // 0x016c9174
 }
 namespace s00f5e910_swarm {

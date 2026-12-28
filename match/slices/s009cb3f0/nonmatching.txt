@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-009cb9f0 899 nSPCreatureAnim::FUN_009cb9f0 (__cdecl, void(float* pos, unsigned long* idx, char* instance); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): complete and behaviourally equivalent; rebuilt the quaternion rest-offset math exactly (out350/354/358) and signed the record count to match the original's signed /0x468; the large byte gap is SSE register-allocation/scheduling of that FMA-heavy block; equiv WEAK (170 valid, no mismatch, 93.5% coverage, 2 dwords within 1 ulp accepted under --ulp 1024)
