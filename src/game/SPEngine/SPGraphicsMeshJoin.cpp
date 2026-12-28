@@ -4355,7 +4355,7 @@ template <class A, class B> static __forceinline void BuildGroupIndices(A* self,
 namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }
 static __forceinline void ResetGroupStream(void* self, int n, void* begin) { s00737b40::PartInit((s00737b40::ModelOuter*)self, n, (int*)begin); }  // 0x00738610
 void InitStream15(void* stream);                                     // 0x007200f0
-void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
+extern "C" bool __cdecl SelectStreams(const Model* model, int count, int* out, const int* ids, const int* usageIndex, const int* kinds, const int* types) throw(...); // 0x0071ded0
 extern "C" void ClearStream(void* stream);                                      // 0x007200f0
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
 struct KeyVector;
@@ -4753,7 +4753,7 @@ void NormalizeGroup(void* param_1, void* param_2, void* param_3, GroupIn_s38e90*
 {
     SP::cMeshData* mesh = (SP::cMeshData*)param_4;
     int sel[7];
-    SelectStreams(param_3, 7, sel, g_140d4fc, 0, g_140d518, 0);
+    SelectStreams((const Model*)param_3, 7, sel, g_140d4fc, 0, g_140d518, 0);
 
     eastl::vector<SP::cMDElementArray, eastl::sp_vector_allocator>& arrays = mesh->mEltArrays;
     if (arrays.mpBegin == arrays.mpEnd) {
@@ -5063,57 +5063,59 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
 bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s73a110* buffers)
 {
     int out[5];
-    const int ids[5]   = { 1, 2, 3, 9, 10 };
+    const int ids[5] = { SP::kMDPosition, SP::kMDNormal, SP::kMDTangent, SP::kMDBlendIndices, SP::kMDBlendWeights };
     const int kinds[5] = { 3, 0, 0, 0, 0 };
-    SelectStreams(model, 5, out, ids, 0, kinds, 0);
+    SelectStreams((const Model*)model, 5, out, ids, 0, kinds, 0);
 
     if (out[0] < 0 || out[3] < 0)
         return false;
 
-    StreamSlot_s73a110* modelSlots = model->mpSlots;
-    EltArray_s73a110*   selected0  = (EltArray_s73a110*)(modelSlots[out[0]].mPayload);
+    SP::cEltArrayRef*   sourcePositions  = (SP::cEltArrayRef*)(model->mpSlots[out[0]].mPayload);
 
-    EltArray_s73a110 a = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 b = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 c = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 d = { 0, 0, 0, 0, 0 };
-    EltArray_s73a110 e = { 0, 0, 0, 0, 0 };
-    if (out[1] >= 0)
-        a.Assign(modelSlots[out[1]].mPayload);
-    if (out[2] >= 0)
-        b.Assign(modelSlots[out[2]].mPayload);
+    SP::cEltArrayRef sourceNormals(0, 0, 0, 0, 0, false);
+    SP::cEltArrayRef sourceTangents(0, 0, 0, 0, 0, false);
+    const bool hasNormals = out[1] >= 0;
+    const bool hasTangents = out[2] >= 0;
+    if (hasNormals)
+        ((Handle*)&sourceNormals)->Assign((const Handle*)model->mpSlots[out[1]].mPayload);
+    if (hasTangents)
+        ((Handle*)&sourceTangents)->Assign((const Handle*)model->mpSlots[out[2]].mPayload);
 
     if (buffers->mpSlots == buffers->mpSlotsEnd) {
-        buffers->AssignModel(model);
-        CopySlot15((const uint8_t*)selected0, buffers->mpSlots[out[0]].mPayload);
-        if (out[1] >= 0)
-            CopySlot15((const uint8_t*)&a, buffers->mpSlots[out[1]].mPayload);
-        if (out[2] >= 0)
-            CopySlot15((const uint8_t*)&b, buffers->mpSlots[out[2]].mPayload);
+        *(FourVecs_s738e50*)buffers = *(const FourVecs_s738e50*)model;
+        Obj15_copyAssign((const Obj15*)sourcePositions, (Obj15*)buffers->mpSlots[out[0]].mPayload);
+        if (hasNormals)
+            Obj15_copyAssign((const Obj15*)&sourceNormals, (Obj15*)buffers->mpSlots[out[1]].mPayload);
+        if (hasTangents)
+            Obj15_copyAssign((const Obj15*)&sourceTangents, (Obj15*)buffers->mpSlots[out[2]].mPayload);
     }
 
-    StreamSlot_s73a110* bufferSlots = buffers->mpSlots;
-    EltArray_s73a110* selected3 = (EltArray_s73a110*)(bufferSlots[out[0]].mPayload);
-    if (out[1] >= 0)
-        c.Assign(bufferSlots[out[1]].mPayload);
-    if (out[2] >= 0)
-        d.Assign(bufferSlots[out[2]].mPayload);
+    SP::cEltArrayRef* targetPositions = (SP::cEltArrayRef*)(buffers->mpSlots[out[0]].mPayload);
+    SP::cEltArrayRef targetNormals(0, 0, 0, 0, 0, false);
+    SP::cEltArrayRef targetTangents(0, 0, 0, 0, 0, false);
+    if (hasNormals)
+        ((Handle*)&targetNormals)->Assign((const Handle*)buffers->mpSlots[out[1]].mPayload);
+    if (hasTangents)
+        ((Handle*)&targetTangents)->Assign((const Handle*)buffers->mpSlots[out[2]].mPayload);
 
+    EltArray_s0073_30000* blendIndices = (EltArray_s0073_30000*)model->mpSlots[out[3]].mPayload;
+    SP::cEltArrayRef blendWeights(0, 0, 0, 0, 0, false);
     int selector = 1;
     if (out[4] >= 0) {
-        e.Assign(modelSlots[out[4]].mPayload);
-        int fmt = modelSlots[out[4]].mSelector;
+        ((Handle*)&blendWeights)->Assign((const Handle*)model->mpSlots[out[4]].mPayload);
+        int fmt = model->mpSlots[out[4]].mSelector;
         if ((unsigned)(fmt - 1) <= 3)
             selector = fmt;
         else if (fmt == 10)
             selector = 4;
     }
 
-    FUN_00731e70((uint32_t)selector, modelSlots[out[3]].mSelector,
-                 (EltArray_s0073_30000*)modelSlots[out[3]].mPayload, (EltArray_s0073_30000*)&e,
-                 (EltArray_s0073_30000*)selected0, (EltArray_s0073_30000*)selected3,
-                 (EltArray_s0073_30000*)&a, (EltArray_s0073_30000*)&c,
-                 (EltArray_s0073_30000*)&b, (EltArray_s0073_30000*)&d, verts);
+    const int indexType = model->mpSlots[out[3]].mSelector;
+    FUN_00731e70((uint32_t)selector, indexType,
+                 blendIndices, (EltArray_s0073_30000*)&blendWeights,
+                 (EltArray_s0073_30000*)sourcePositions, (EltArray_s0073_30000*)targetPositions,
+                 (EltArray_s0073_30000*)&sourceNormals, (EltArray_s0073_30000*)&targetNormals,
+                 (EltArray_s0073_30000*)&sourceTangents, (EltArray_s0073_30000*)&targetTangents, verts);
     return true;
 }
 
