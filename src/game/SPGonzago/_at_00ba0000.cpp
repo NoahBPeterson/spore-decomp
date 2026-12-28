@@ -1,3 +1,4 @@
+#include "SPGonzago/ToolEventCallees.h"
 #include "vector_copy.h"
 #include "sse_helpers.h"
 #include "write_typed_value.h"
@@ -5823,7 +5824,7 @@ extern "C" int __fastcall FUN_00ba6fc0(char* self, int edx_unused, float a4, int
 }
 
 // @ 0x00ba7220
-extern "C" void __fastcall FUN_00ba7220(char* self, int edx_unused, int a4)
+extern "C" void __fastcall FUN_00ba7220(char* self, int edx_unused, const void* a4)
 {
     int t1002, t1004, t1006, t1008, t1009, t1010, t1011;
     t1002 = (int)((int)(self));
@@ -8874,37 +8875,135 @@ void BodyTool_e9b0::MakeMoons(PlanetState_baf130* st)
     }
 }
 
-__forceinline void Banner_Event_ed60(void* self, void* data) { ((BannerList*)self)->Match(data); }    // 0x00ba6e00
-extern "C" void __cdecl Star_Event_ed60(void* self, void* data);      // 0x00bad7a0
-struct EventTool_ed60 { char pad0[0x1c]; char Dispatch(unsigned id, void* data); };
-// @ 0x00baed60
-char EventTool_ed60::Dispatch(unsigned id, void* data)
-{
-    char* self = (char*)this - 0x1c;
-    if (id < 0x4b719d5u) {
-        if (id == 0x4b719d4u) {
-            void* args = *(void**)((char*)data + 0x10);
-            void* pmgr = 0;
-            (void)args; (void)pmgr;
-            return 0;
+struct cToolKey_ed60 { unsigned mInstance, mType, mGroup; };
+} // namespace migrated_bae6f0
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { __declspec(noalias) void push_back(Triple_004e19a0 const&); };                                  // 0x004e19a0
+extern "C" bool __cdecl GetPropertyAsKey_006a1250(SP::cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);   // 0x006a1250
+void __stdcall FUN_00685a30(char* first, char* last);                                                      // 0x00685a30
+extern "C" char g_13eb938[];                                                                               // 0x013eb938
+namespace migrated_bae6f0 {
+struct cToolRefCounted_ed60 { virtual int AddRef(); virtual int Release(); };
+template <class T> struct cToolRef_ed60 {
+    T* mpObject;
+    cToolRef_ed60() : mpObject(0) {}
+    cToolRef_ed60(T* object) : mpObject(object) { if (object) object->AddRef(); }
+    ~cToolRef_ed60() { if (mpObject) mpObject->Release(); }
+    T** AsPointer()
+    {
+        if (mpObject) {
+            T* const object = mpObject;
+            mpObject = 0;
+            object->Release();
         }
-        if (id == 0x4249453u) {
-            int v[3];
-            v[0] = *(int*)((char*)data + 0x18);
-            v[1] = *(int*)((char*)data + 0x8);
-            v[2] = *(int*)((char*)data + 0x10);
-            ::ba6750::FUN_00ba7220((char*)self, 0, (int)v);
-            return 0;
-        }
-        if (id == 0x4b33711u) {
-            void* p = *(void**)((char*)data + 0x8);
-            if (p) Star_Event_ed60(self, p);
-            return 1;
-        }
-    } else if (id == 0x5e631c9u) {
-        Banner_Event_ed60(self, 0);
+        return &mpObject;
     }
-    return 0;
+};
+struct cToolPropertyManager_ed60 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(unsigned instance, unsigned group, cToolRefCounted_ed60** out);           // +0x2c
+};
+struct cToolWorld_ed60 : cToolRefCounted_ed60 {
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetProperties(void* list, int);                                                           // +0x18
+};
+struct cToolKeys_ed60 {                                                                                    // eastl::vector<Key>
+    cToolKey_ed60* mpBegin; cToolKey_ed60* mpEnd; cToolKey_ed60* mpCapacity; int mAllocator[2];
+    cToolKeys_ed60() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cToolKeys_ed60() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct cToolKeysVariant_ed60 : EA::Variant {
+    __forceinline cToolKeysVariant_ed60(const cToolKeys_ed60& keys) { ((EA::Variant_s0093_d740*)this)->Construct(0x20, 0x98, keys.mpBegin, sizeof(cToolKey_ed60), keys.size()); }
+};
+struct cToolPropertyList_ed60 {                                                                            // an SP::cPropertyList on the stack
+    void*                 mpVtbl;
+    int                   mPad04[5];
+    char*                 mpFirst;                                                                         // +0x18
+    char*                 mpLast;
+    int                   mPad20[4];
+    cToolRefCounted_ed60* mpParent;                                                                        // +0x30
+    int                   mnModificationCount;
+    __forceinline cToolPropertyList_ed60() { ((SP::cPropertyList*)this)->SP::cPropertyList::cPropertyList(); }
+    __forceinline ~cToolPropertyList_ed60()
+    {
+        if (mpParent)
+            mpParent->Release();
+        ((void (__thiscall*)(void*, char*, char*))&FUN_00685a30)(&mpFirst, mpFirst, mpLast);
+        if (mpFirst)
+            operator delete[](mpFirst);
+        mpVtbl = g_13eb938;
+    }
+};
+struct cToolMessage_ed60 { int m00, m04, m08, m0c; unsigned m10; int m14; unsigned m18; };
+struct cToolOwner_ed60 {
+    void FUN_00bad7a0(int);                                                                                // 0x00bad7a0
+};
+struct EventTool_ed60 {
+    cToolOwner_ed60* Owner() { return (cToolOwner_ed60*)((char*)this - 0x1c); }
+    bool HandleMessage(unsigned id, void* data);
+};
+
+// @ 0x00baed60
+// The message handler, at +0x1c of its owner.
+bool EventTool_ed60::HandleMessage(unsigned id, void* data)
+{
+    cToolMessage_ed60* const message = (cToolMessage_ed60*)data;
+    switch (id) {
+    case 0x4b33711:
+        if (message->m08)
+            Owner()->FUN_00bad7a0(message->m08);
+        return true;
+
+    case 0x4249453: {
+        cToolKey_ed60 key = { message->m18, (unsigned)message->m08, message->m10 };
+        ::ba6750::FUN_00ba7220((char*)Owner(), message->m08, &key);
+        return false;
+    }
+
+    case 0x4b719d4: {                                                                                      // a planet's object is placed: colour it from its properties
+        const unsigned instance = message->m10;
+        cToolRef_ed60<cToolRefCounted_ed60> object;
+        if (((cToolPropertyManager_ed60*)SP::PropertyManager())->GetPropertyList(instance, 0xe38475d9, object.AsPointer())) {
+            cToolKey_ed60 key = { 0, 0x11989b7, 0x4084a100 };
+            SP::GetPropertyAsUint32((const SP::cPropertyList*)object.mpObject, 0x66603a49, &key.mInstance);
+            cToolPropertyManager_ed60* const manager = (cToolPropertyManager_ed60*)SP::PropertyManager();
+            const unsigned group = key.mGroup;
+            const unsigned assetID = key.mInstance;
+            _ReadWriteBarrier();
+            cToolRef_ed60<cToolRefCounted_ed60> asset;
+            if (!manager->GetPropertyList(assetID, group, asset.AsPointer())) {
+                key.mGroup = 0x4184a100;
+                if (!manager->GetPropertyList(assetID, 0x4184a100, asset.AsPointer()))
+                    key.mGroup = 0x4184ac00;
+            }
+            cToolRef_ed60<cToolWorld_ed60> world((cToolWorld_ed60*)SP::GonzagoModelWorld());
+            if (world.mpObject) {
+                cToolKeys_ed60 keys;
+                ((void (__thiscall*)(cToolOwner_ed60*, const cToolKey_ed60*, cToolKeys_ed60*))::FUN_00bad080)(Owner(), &key, &keys);
+                const int count = keys.size();
+                for (int i = 0; i < count; ++i)
+                    keys.mpBegin[i].mType = 0xb1b104;
+                cToolKey_ed60 extra = { 0, 0, 0 };
+                if (GetPropertyAsKey_006a1250((const SP::cPropertyList*)asset.mpObject, 0x463cda3, (EA::ResourceMan::Key*)&extra))
+                    ((TripleVector_004e19a0*)&keys)->push_back(*(const Triple_004e19a0*)&extra);
+                if (GetPropertyAsKey_006a1250((const SP::cPropertyList*)asset.mpObject, 0x463d9ba, (EA::ResourceMan::Key*)&extra))
+                    ((TripleVector_004e19a0*)&keys)->push_back(*(const Triple_004e19a0*)&extra);
+                cToolPropertyList_ed60 list;
+                const cToolKeysVariant_ed60 value(keys);
+                ((SP::cPropertyList*)&list)->SP::cPropertyList::SetProperty(0x49b48ee, value);
+                world.mpObject->SetProperties(&list, 1);
+            }
+        }
+        return false;
+    }
+
+    case 0x5e631c9:
+        ((BannerList*)Owner())->Match(0);
+        return false;
+    }
+    return false;
 }
 } // namespace migrated_bae6f0
 
