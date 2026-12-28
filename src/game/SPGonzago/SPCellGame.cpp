@@ -1700,7 +1700,8 @@ struct cCell {
     float mPursueTimer;  // 0x230
     char pad234[0x238 - 0x234];
     float mQueryTimer;   // 0x238
-    char pad23c[0x248 - 0x23c];
+    char pad23c[0x244 - 0x23c];
+    int mShockTimer;     // 0x244
     int mPoolHandle;     // 0x248
     int mAnimIdx;        // 0x24c
     int mAnimCount;      // 0x250
@@ -13201,99 +13202,99 @@ extern "C" __declspec(noinline) void FUN_00e70e30(int cellAddress, int definitio
     }
 }
 
-// @ 0x00e71520
-void FUN_00e71520(char* cell, int param2, int* param3)
+// Starts an interaction between two cells, with the world's centre and no rotation as its vectors.
+static __forceinline void AddInteraction(float duration, int type, int cell1, int cell2, int cell1Part, int cell2Part,
+                                         int param1, int param2, bool byPlayer)
 {
-    if (*(char*)(cell + 0x17f) == 1) return;
+    SP::cCellInteraction* p = (SP::cCellInteraction*)gspCellGame->mInteractions.Get(gspCellGame->mInteractions.Alloc());
+    p->endTimer = duration;
+    p->durationTotal = duration;
+    p->type = (SP::eInteractionType)type;
+    p->idCell1 = cell1;
+    p->idCell2 = cell2;
+    p->cell1Part = cell1Part;
+    p->cell2Part = cell2Part;
+    p->param1 = param1;
+    p->param2 = param2;
+    p->fparam1 = 0.0f;
+    p->fparam2 = 0.0f;
+    p->vparam1 = *(const cSPVector3*)&gCellWorldCenter;
+    p->vparam2 = *(const cSPVector3*)&gCellWorldCenter;
+    p->qparam1 = *(const cSPQuaternion*)&kQuatIdentity;
+    p->pparam1 = 0;
+    p->bparam1 = byPlayer;
+    p->uparam1 = 0;
+    p->contact = 0;
+    p->contactFired = false;
+}
 
-    char ctx[0x18];
-    ((cLayerCtx*)ctx)->Begin();
-    void* ent = FUN_00e4cc40(*(int*)(cell + 0x108), ctx);
-    float f0 = SP::sGetElectricJumpDistance((cCell*)cell, (cCell*)ent, 1);
-    int list[512];
-    int n = SP::sFindZapTargets(cell, param3, &param2, f0, list);
-    FUN_00e52a00();
+struct ZapLimit {
+    static const int& Min(const int& a, const int& b) { return (b < a) ? b : a; }
+    static const int& Max(const int& a, const int& b) { return (a < b) ? b : a; }
+};
 
-    void* cp = gspCellGame->mCellPool.Get(*(int*)cell);
-    float t = FUN_00e6d200((cCell*)cp, 0, 0x1e, *(int*)((char*)cp + 0x1b0));
+// An electric discharge: strikes the cells in reach one after another, each drawn as struck by the one before.
+// @ 0x00e71520
+void FUN_00e71520(char* cellAddress, int part, int* partner)
+{
+    cCell* cell = (cCell*)cellAddress;
+    if (cell->mFlag17f == 1)
+        return;
 
-    cCellPool* cmdp = &gspCellGame->mInteractions;
-    cCellCmd* cmd = (cCellCmd*)cmdp->Get(cmdp->Alloc());
-    cmd->t1c = t; cmd->t20 = t;
-    cmd->kind24 = 0x11;
-    cmd->src28 = *(int*)cell;
-    cmd->arg2c = *(int*)param3;
-    cmd->arg30 = param2;
-    cmd->arg34 = -1;
-    cmd->arg38 = 0; cmd->arg3c = 0;
-    cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = gCellWorldCenter.x; cmd->from4c = gCellWorldCenter.y; cmd->from50 = gCellWorldCenter.z;
-    cmd->to54   = gCellWorldCenter.x; cmd->to58   = gCellWorldCenter.y; cmd->to5c   = gCellWorldCenter.z;
-    cmd->dir60 = kQuatIdentity.v.x; cmd->dir64 = kQuatIdentity.v.y;
-    cmd->dir68 = kQuatIdentity.v.z; cmd->dir6c = kQuatIdentity.w;
-    cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
-    cmd->x04 = 0; cmd->x08 = 0;
+    int layer[1];
+    ((cLayerCtx*)layer)->Begin();
+    void* ent = FUN_00e4cc40(cell->mType, layer);
+    float reach = SP::sGetElectricJumpDistance(cell, (cCell*)ent, 1);
+    int targets[32];
+    int found = SP::sFindZapTargets(cell, partner, (void*)part, reach, targets);
+    ShuffleCells(found, targets);
 
-    void* s = FUN_00e52910_00e52910((int)ent);
-    int num;
-    if (*(int*)s == 0x1001 || gspCellGame->mAvatarCellIndex == *(int*)cell) {
-        int x = FUN_00e679e0(KeyAt(cell + 0xfc));
-        num = *(int*)(x + 0x126c);
-        if (n <= num) num = n;
-    } else {
-        void* s2 = FUN_00e52910_00e52910((int)ent);
-        num = *(int*)((char*)s2 + 0x5c);
-        if (n <= num) num = n;
-    }
+    cCell* self = (cCell*)gspCellGame->mCellPool.Get(cell->mHandle);
+    float duration = FUN_00e6d200(self, 0, 0x1e, self->mState1);
+    int source = cell->mHandle;
+    int partnerId = *partner;
+    AddInteraction(duration, 0x11, source, partnerId, part, -1, 0, 0, false);
 
-    for (int i = 0; i < num; i++) {
-        int id = list[i];
-        int k = 0xe;
-        int kind = 1;
-        void* a = gspCellGame->mCellPool.Get(id);
-        if (*(int*)((char*)a + 0x108) == SP::StaticResourceHandle(0x16)) { k = 0x3c; kind = 2; }
+    int previous = cell->mHandle;
+    int count;
+    if (*FUN_00e52910_00e52910((int)ent) == 0x1001 || gspCellGame->mAvatarCellIndex == previous)
+        count = ZapLimit::Min(found, *(const int*)(FUN_00e679e0(cell->mKey) + 0x126c));
+    else
+        count = ZapLimit::Min(found, FUN_00e52910_00e52910((int)ent)[0x17]);
 
-        void* b = gspCellGame->mCellPool.Get(id);
-        float t2 = FUN_00e6d200((cCell*)b, 0, k, *(int*)((char*)b + 0x1b0));
-
-        cCellCmd* cmd2 = (cCellCmd*)cmdp->Get(cmdp->Alloc());
-        cmd2->t1c = t2; cmd2->t20 = t2;
-        cmd2->kind24 = 2;
-        cmd2->src28 = id;
-        cmd2->arg2c = param2 - 0;
-        cmd2->arg30 = param2;
-        cmd2->arg34 = -1;
-        cmd2->arg38 = kind;
-        cmd2->arg3c = *(int*)(cell + 0x108);
-        cmd2->f40 = 0.0f; cmd2->f44 = 0.0f;
-        cmd2->from48 = gCellWorldCenter.x; cmd2->from4c = gCellWorldCenter.y; cmd2->from50 = gCellWorldCenter.z;
-        cmd2->to54   = gCellWorldCenter.x; cmd2->to58   = gCellWorldCenter.y; cmd2->to5c   = gCellWorldCenter.z;
-        cmd2->dir60 = kQuatIdentity.v.x; cmd2->dir64 = kQuatIdentity.v.y;
-        cmd2->dir68 = kQuatIdentity.v.z; cmd2->dir6c = kQuatIdentity.w;
-        cmd2->flag70 = 0;
-        cmd2->flag74 = (char)(*(int*)cell == gspCellGame->mAvatarCellIndex);
-        cmd2->flag78 = 0;
-        cmd2->x04 = 0; cmd2->x08 = 0;
-
-        void* c = gspCellGame->mCellPool.Get(id);
-        *(float*)((char*)c + 0x90) = gCellWorldCenter.x;
-        *(float*)((char*)c + 0x94) = gCellWorldCenter.y;
-        *(float*)((char*)c + 0x98) = gCellWorldCenter.z;
-
-        if ((gspCellGame->mAvatarCellIndex == *(int*)cell || gspCellGame->mAvatarCellIndex == *(int*)c)
-            && *(int*)((char*)c + 0x248) != 0) {
-            void* r = SP::sFindOrCreateUI(*(int*)c, (float)*(int*)((char*)c + 0x244) * gCellSixth);
-            if (r != 0) *(float*)((char*)r + 0x24) = gk_1471064;
+    for (int i = 0; i < count; i++) {
+        int id = targets[i];
+        int animation = 0xe;
+        int strength = 1;
+        cCell* target = (cCell*)gspCellGame->mCellPool.Get(id);
+        if (target->mType == SP::StaticResourceHandle(0x16)) {
+            animation = 0x3c;
+            strength = 2;
         }
+        target = (cCell*)gspCellGame->mCellPool.Get(id);
+        float shock = FUN_00e6d200(target, 0, animation, target->mState1);
+        bool byPlayer = cell->mHandle == gspCellGame->mAvatarCellIndex;
+        AddInteraction(shock, 2, id, previous, part, -1, strength,
+                       cell->mType, byPlayer);
+        previous = id;
 
-        int* timer = (int*)((char*)c + 0x244);
-        *timer -= FUN_00e58980((int*)cell, (int*)c);
-        if (*timer < 0) *timer = 0;
-        SP::sOnGetHitAI(*(int*)cell);
+        target = (cCell*)gspCellGame->mCellPool.Get(id);
+        target->mVelocity = *(const Vector3f*)&gCellWorldCenter;
+        if (gspCellGame->mAvatarCellIndex == cell->mHandle || gspCellGame->mAvatarCellIndex == target->mHandle) {
+            int timer = target->mShockTimer;
+            if (target->mPoolHandle != 0) {
+                void* ui = SP::sFindOrCreateUI(target->mHandle, (float)timer * gCellSixth);
+                if (ui != 0)
+                    *(float*)((char*)ui + 0x24) = gk_1471064;
+            }
+        }
+        target->mShockTimer -= FUN_00e58980(cell, target);
+        target->mShockTimer = ZapLimit::Max(target->mShockTimer, 0);
+        SP::sOnGetHitAI(cell->mHandle);
     }
 
-    FUN_00e58890(*(int*)cell, *param3, param2);
-    ((cLayerCtx*)ctx)->End();
+    FUN_00e58890(cell->mHandle, *partner, part);
+    ((cLayerCtx*)layer)->End();
 }
 
 // @ 0x00e71c00

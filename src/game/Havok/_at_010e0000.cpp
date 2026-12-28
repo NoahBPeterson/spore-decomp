@@ -4404,8 +4404,8 @@ struct hkProcessCollisionInput_s010ec0a0
 	void* m_dispatcher;
 	void* m_filter;
 	float m_tolerance;
-	hkUint32_s010ec0a0 m_pad[0x0d - 3];
-	const hkCollisionQualityInfo_s010ec0a0* m_collisionQualityInfo;
+	hkUint32_s010ec0a0 m_pad[0x0a - 3];
+	const hkCollisionQualityInfo_s010ec0a0* m_collisionQualityInfo;   // +0x28
 };
 struct hkProcessCdPoint_s010ec0a0 { hkVector4_s010ec0a0 m_position; hkVector4_s010ec0a0 m_separatingNormal; hkUint16_s010ec0a0 m_id; hkUint16_s010ec0a0 m_pad[7]; };
 class hkContactMgr_s010ec0a0
@@ -4452,19 +4452,59 @@ extern void __cdecl hkGskManifold_verifyAndGetPoints(hkGskManifold_s010ec0a0* ma
 extern unsigned __cdecl hkGskManifold_numRemoved(hkGskManifold_s010ec0a0* manifold, hkGskCache_s010ec0a0* cache);
 extern int __cdecl hkGsk_addPoint(hkGskManifold_s010ec0a0* manifold, const hkCdBody_s010ec0a0* a, const hkCdBody_s010ec0a0* b, const hkProcessCollisionInput_s010ec0a0* in, hkGskCache_s010ec0a0* cache, hkProcessCdPoint_s010ec0a0* cp, hkProcessCdPoint_s010ec0a0* start, hkContactMgr_s010ec0a0* mgr, int flag);
 
+static __forceinline float& elem(hkVector4_s010ec0a0& v, int i) { return (&v.x)[i]; }
+static __forceinline const float& elem(const hkVector4_s010ec0a0& v, int i) { return (&v.x)[i]; }
+static __forceinline hkVector4_s010ec0a0& getColumn(hkTransform_s010ec0a0& t, int i) { return (&t.m_col0)[i]; }
+static __forceinline const hkVector4_s010ec0a0& getColumn(const hkTransform_s010ec0a0& t, int i) { return (&t.m_col0)[i]; }
+static __forceinline const hkConvexShape_s010ec0a0* getShape(const hkCdBody_s010ec0a0& body) { return body.m_shape; }
+static __forceinline const hkTransform_s010ec0a0& getTransform(const hkCdBody_s010ec0a0& body) { return *body.m_motion; }
+
+static __forceinline void set3(hkVector4_s010ec0a0& out, const hkVector4_s010ec0a0& a)
+{
+	out.x = a.x;
+	out.y = a.y;
+	out.z = a.z;
+}
+static __forceinline void set4(hkVector4_s010ec0a0& out, const hkVector4_s010ec0a0& a)
+{
+	elem(out, 0) = elem(a, 0);
+	elem(out, 1) = elem(a, 1);
+	elem(out, 2) = elem(a, 2);
+	elem(out, 3) = elem(a, 3);
+}
+static __forceinline void setUnaliased4(hkVector4_s010ec0a0& out, const hkVector4_s010ec0a0& a)
+{
+	float x = a.x, y = a.y, z = a.z, w = a.w;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+	out.w = w;
+}
+static __forceinline void copyTransform(hkTransform_s010ec0a0& out, const hkTransform_s010ec0a0& t)
+{
+	set3(getColumn(out, 0), getColumn(t, 0));
+	set3(getColumn(out, 1), getColumn(t, 1));
+	set3(getColumn(out, 2), getColumn(t, 2));
+	set3(out.m_translation, t.m_translation);
+}
 static __forceinline void setTransformedPos(hkVector4_s010ec0a0& out, const hkTransform_s010ec0a0& t, const hkVector4_s010ec0a0& b)
 {
-	const float x = b.x, y = b.y, z = b.z;
-	out.x = t.m_col0.x * x + (t.m_col1.x * y + t.m_col2.x * z) + t.m_translation.x;
-	out.y = t.m_col0.y * x + (t.m_col1.y * y + t.m_col2.y * z) + t.m_translation.y;
-	out.z = t.m_col0.z * x + (t.m_col1.z * y + t.m_col2.z * z) + t.m_translation.z;
-	out.w = 0.0f;
+	const float x = elem(b, 0), y = elem(b, 1), z = elem(b, 2);
+	elem(out, 0) = elem(getColumn(t, 0), 0) * x + elem(getColumn(t, 1), 0) * y + elem(getColumn(t, 2), 0) * z + elem(t.m_translation, 0);
+	elem(out, 1) = elem(getColumn(t, 0), 1) * x + elem(getColumn(t, 1), 1) * y + elem(getColumn(t, 2), 1) * z + elem(t.m_translation, 1);
+	elem(out, 2) = elem(getColumn(t, 0), 2) * x + elem(getColumn(t, 1), 2) * y + elem(getColumn(t, 2), 2) * z + elem(t.m_translation, 2);
+	elem(out, 3) = 0.0f;
 }
-static __forceinline void transformPoints(const hkTransform_s010ec0a0& t, hkVector4_s010ec0a0* v, int n)
+static __forceinline void transformPoints(const hkTransform_s010ec0a0& transform, const hkVector4_s010ec0a0* in, int num, hkVector4_s010ec0a0* out)
 {
-	const hkTransform_s010ec0a0 unaliased = t;
-	for (int i = 0; i < n; i++)
-		setTransformedPos(v[i], unaliased, v[i]);
+	hkTransform_s010ec0a0 t;
+	copyTransform(t, transform);
+	for (int i = 0; i < num; i++)
+	{
+		const hkVector4_s010ec0a0& s = in[i];
+		hkVector4_s010ec0a0& d = out[i];
+		setTransformedPos(d, t, s);
+	}
 }
 
 class hkVector4NoAlign_s010ec0a0 { public: float x, y, z, w; };
@@ -4727,111 +4767,131 @@ hkGskfAgent_s010ec0a0* hkGskfAgent_s010ec0a0::createGskfAgent(const hkCdBody_s01
 	return (hkGskfAgent_s010ec0a0*)new (agent) hkGskfAgentBase_s010ec0a0(bodyA, bodyB, 0);
 }
 
+// What the agent works with in one step.
+struct hkAgentStepInput_s010ec0a0
+{
+	const hkCdBody_s010ec0a0* m_bodyA;
+	const hkCdBody_s010ec0a0* m_bodyB;
+	const hkProcessCollisionInput_s010ec0a0* m_input;
+	hkContactMgr_s010ec0a0* m_contactMgr;
+	hkTransform_s010ec0a0 m_aTb;
+	hkVector4_s010ec0a0 m_linearTimInfo;
+	hkVector4_s010ec0a0 m_angularTimInfo;
+};
+
+// Fills in the work area for checking the manifold's old points: the vertices of both shapes in world space.
+static __forceinline void initManifoldWork(const hkCdBody_s010ec0a0& bodyA, const hkCdBody_s010ec0a0& bodyB, const float& keepContact,
+	hkGskManifold_s010ec0a0& manifold, const hkVector4_s010ec0a0& masterNormal, hkGskManifoldWork_s010ec0a0& work)
+{
+	work.m_keepContact = keepContact;
+	const hkConvexShape_s010ec0a0* shapeA = bodyA.m_shape;
+	const hkConvexShape_s010ec0a0* shapeB = bodyB.m_shape;
+	work.m_radiusA = shapeA->m_radius;
+	work.m_radiusB = shapeB->m_radius;
+	const float radiusSum = work.m_radiusB + work.m_radiusA + work.m_keepContact;
+	work.m_radiusSumSqrd = radiusSum * radiusSum;
+	setUnaliased4(work.m_masterNormal, masterNormal);
+	if (manifold.m_numContactPoints)
+	{
+		// the vertex ids follow the contact points
+		const hkUint16_s010ec0a0* ids = (const hkUint16_s010ec0a0*)(manifold.m_contactPoints + manifold.m_numContactPoints);
+		shapeA->convertVertexIdsToVertices(ids, manifold.m_numVertsA, work.m_vertices);
+		transformPoints(getTransform(bodyA), work.m_vertices, manifold.m_numVertsA, work.m_vertices);
+		hkVector4_s010ec0a0* verticesB = &work.m_vertices[manifold.m_numVertsA];
+		shapeB->convertVertexIdsToVertices(ids + manifold.m_numVertsA, manifold.m_numVertsB, verticesB);
+		transformPoints(getTransform(bodyB), verticesB, manifold.m_numVertsB, verticesB);
+	}
+}
+
 // @ 0x010ec700
 void hkGskfAgent_s010ec0a0::processCollisionNoTim(const hkCdBody_s010ec0a0& bodyA, const hkCdBody_s010ec0a0& bodyB,
 	const hkProcessCollisionInput_s010ec0a0& input, hkProcessCollisionOutput_s010ec0a0& result)
 {
-	hkTransform_s010ec0a0 aTb;
-	aTb.setMulInverseMul(*bodyA.m_motion, *bodyB.m_motion);
+	hkAgentStepInput_s010ec0a0 step;
+	step.m_bodyA = &bodyA;
+	step.m_bodyB = &bodyB;
+	step.m_contactMgr = m_contactMgr;
+	step.m_input = &input;
+	step.m_aTb.setMulInverseMul(*bodyA.m_motion, *bodyB.m_motion);
 
-	hkGskInfo_s010ec0a0 info;
-	info.m_aTb = &aTb;
-	info.m_transformA = bodyA.m_motion;
-	info.m_shapeA = bodyA.m_shape;
-	info.m_shapeB = bodyB.m_shape;
-	info.m_tolerance = input.m_tolerance;
+	hkVector4_s010ec0a0& separatingNormal = (hkVector4_s010ec0a0&)m_separatingNormal;
+	hkGskManifold_s010ec0a0& manifold = m_manifold;
+	hkGskCache_s010ec0a0& cache = m_cache;
 
 	hkVector4_s010ec0a0 closest;
-	hkContactMgr_s010ec0a0* const mgr = m_contactMgr;
-	hkGskManifold_s010ec0a0* const manifold = &m_manifold;
-	hkGskCache_s010ec0a0* const cache = &m_cache;
-	hkVector4_s010ec0a0* const sepNormal = (hkVector4_s010ec0a0*)&m_separatingNormal;
-
-	if (hkGsk_closestPoints(&info, cache, sepNormal, &closest) == 1)
+	hkGskInfo_s010ec0a0 info;
+	info.m_shapeA = getShape(*step.m_bodyA);
+	info.m_shapeB = getShape(*step.m_bodyB);
+	info.m_aTb = &step.m_aTb;
+	info.m_transformA = step.m_bodyA->m_motion;
+	info.m_tolerance = step.m_input->m_tolerance;
+	const int ret = hkGsk_closestPoints(&info, &cache, &separatingNormal, &closest);
+	if (ret == 1)
 	{
-		if (manifold->m_numContactPoints)
-			hkGskManifold_cleanup(manifold, mgr);
+		if (manifold.m_numContactPoints)
+			hkGskManifold_cleanup(&manifold, step.m_contactMgr);
 		return;
 	}
 
-	const int numRemoved = (int)(hkGskManifold_numRemoved(manifold, cache) & 0xff);
+	const int numRemoved = (hkUchar_s010ec0a0)hkGskManifold_numRemoved(&manifold, &cache);
 	hkProcessCdPoint_s010ec0a0* const start = result.m_firstFreeContactPoint;
-	if (numRemoved < (int)manifold->m_numContactPoints)
+	if (manifold.m_numContactPoints > numRemoved)
 	{
 		hkGskManifoldWork_s010ec0a0 work;
-		const hkConvexShape_s010ec0a0* shapeA = bodyA.m_shape;
-		const hkConvexShape_s010ec0a0* shapeB = bodyB.m_shape;
-		work.m_keepContact = input.m_tolerance;
-		work.m_radiusA = shapeA->m_radius;
-		work.m_radiusB = shapeB->m_radius;
-		const float radiusSum = work.m_radiusB + work.m_radiusA + work.m_keepContact;
-		work.m_radiusSumSqrd = radiusSum * radiusSum;
-		work.m_masterNormal = *sepNormal;
-		if (manifold->m_numContactPoints)
-		{
-			const hkUint16_s010ec0a0* idsA = (const hkUint16_s010ec0a0*)((const char*)manifold + 4 + manifold->m_numContactPoints * 8);
-			const int numA = manifold->m_numVertsA;
-			shapeA->convertVertexIdsToVertices(idsA, numA, work.m_vertices);
-			transformPoints(*bodyA.m_motion, work.m_vertices, numA);
-			shapeB->convertVertexIdsToVertices(idsA + numA, manifold->m_numVertsB, work.m_vertices + numA);
-			transformPoints(*bodyB.m_motion, work.m_vertices + numA, manifold->m_numVertsB);
-		}
-		hkGskManifold_verifyAndGetPoints(manifold, work.m_vertices, numRemoved, &result, mgr);
+		initManifoldWork(*step.m_bodyA, *step.m_bodyB, step.m_input->m_tolerance, manifold, separatingNormal, work);
+		hkGskManifold_verifyAndGetPoints(&manifold, work.m_vertices, numRemoved, &result, step.m_contactMgr);
 	}
 
 	hkProcessCdPoint_s010ec0a0* cp = result.m_firstFreeContactPoint;
-	cp->m_position = closest;
-	cp->m_separatingNormal = *sepNormal;
+	set4(cp->m_position, closest);
+	set4(cp->m_separatingNormal, separatingNormal);
 
-	if (numRemoved == 0)
+	if (numRemoved)
 	{
-		const hkCollisionQualityInfo_s010ec0a0* q = input.m_collisionQualityInfo;
-		const float thresh = ((int)m_cache.m_dimA + (int)m_cache.m_dimB == 4) ? q->m_create4dContact : q->m_createContact;
-		if (sepNormal->w < thresh)
+		cp->m_id = manifold.m_contactPoints[0].m_id;
+		result.m_firstFreeContactPoint = result.m_firstFreeContactPoint + 1;
+	}
+	else
+	{
+		const hkCollisionQualityInfo_s010ec0a0* quality = step.m_input->m_collisionQualityInfo;
+		const float createDistance = (cache.m_dimA + cache.m_dimB == 4) ? quality->m_create4dContact : quality->m_createContact;
+		if (separatingNormal.w < createDistance)
 		{
-			const int r = hkGsk_addPoint(manifold, &bodyA, &bodyB, &input, cache, cp, start, mgr, 1);
+			const int r = hkGsk_addPoint(&manifold, step.m_bodyA, step.m_bodyB, step.m_input, &cache, cp, start, step.m_contactMgr, 1);
 			if (r == 4)
 			{
-				if (cp->m_id == 0xffff)
+				if (cp->m_id != 0xffff)
+					result.m_firstFreeContactPoint = result.m_firstFreeContactPoint + 1;
+				else
 				{
-					cp->m_id = mgr->addContactPoint(&bodyA, &bodyB, &input, cp);
-					if (cp->m_id == 0xffff)
+					const hkUint16_s010ec0a0 id = step.m_contactMgr->addContactPoint(step.m_bodyA, step.m_bodyB, step.m_input, cp);
+					cp->m_id = id;
+					if (id == 0xffff)
 					{
-						hkGskManifold_removePoint(manifold, 0);
+						hkGskManifold_removePoint(&manifold, 0);
 						cp = start;
 					}
 					else
 					{
-						manifold->m_contactPoints[0].m_id = cp->m_id;
+						manifold.m_contactPoints[0].m_id = id;
 						result.m_firstFreeContactPoint = result.m_firstFreeContactPoint + 1;
 					}
 				}
-				else
-					result.m_firstFreeContactPoint = result.m_firstFreeContactPoint + 1;
 			}
 			else if (r == 5)
 				cp = start;
 			else if (r == 6)
 			{
-				result.m_firstFreeContactPoint = result.m_firstFreeContactPoint - 1;
 				cp = start;
+				result.m_firstFreeContactPoint--;
 			}
 			else
 				cp = start + r;
 		}
 	}
-	else
-	{
-		cp->m_id = manifold->m_contactPoints[0].m_id;
-		result.m_firstFreeContactPoint = result.m_firstFreeContactPoint + 1;
-	}
 
 	if (result.m_potentialContacts && cp < result.m_firstFreeContactPoint)
-	{
-		*result.m_potentialContacts->m_firstFreeRepresentativeContact = cp;
-		result.m_potentialContacts->m_firstFreeRepresentativeContact =
-			result.m_potentialContacts->m_firstFreeRepresentativeContact + 1;
-	}
+		*(result.m_potentialContacts->m_firstFreeRepresentativeContact++) = cp;
 }
 
 } // namespace ns_010ec0a0

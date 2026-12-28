@@ -238,32 +238,38 @@ void FUN_00e5ba90(Vec3* position, const Vec3* target, float speed, float dt)
 }
 
 // ---------------------------------------------------------------- 0x00e5bbc0
-// Pull a point back onto the world extent ellipse: scale (p-centre) by half the extent and
-// keep it if the result is not farther from the centre than p.
+// The vector type of DistanceToBounds (0x00e5acf0).
+struct BoundsVector {
+    float x, y, z;
+    BoundsVector() {}
+    BoundsVector(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+inline BoundsVector operator+(const BoundsVector& a, const BoundsVector& b) { return BoundsVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline BoundsVector operator-(const BoundsVector& a, const BoundsVector& b) { return BoundsVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline BoundsVector operator*(const BoundsVector& a, float s) { return BoundsVector(a.x * s, a.y * s, a.z * s); }
+inline BoundsVector operator/(const BoundsVector& a, float s)
+{
+    const float inverse = 1.0f / s;
+    return BoundsVector(a.x * inverse, a.y * inverse, a.z * inverse);
+}
+inline float Length(const BoundsVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline BoundsVector Normalized(const BoundsVector& v) { return v / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+
+// Pulls a point back onto an ellipse inside the world's extents, unless it is inside already. Returns the point's
+// distance from the centre.
 // @ 0x00e5bbc0
 float FUN_00e5bbc0(float* p)
 {
-    float mx = (gExt_16b3c94 + gExt_16b3c88) * gK_1471064;
-    float my = (gExt_16b3c98 + gExt_16b3c8c) * gK_1471064;
-    float mz = (gExt_16b3c9c + gExt_16b3c90) * gK_1471064;
-
-    float dx = p[0] - mx;
-    float dy = p[1] - my;
-    float dz = p[2] - mz;
-    volatile double ddx = dx, ddy = dy, ddz = dz;
-    double sum = ddx * ddx + (ddy * ddy + ddz * ddz);
-    volatile float inv = 1.0f / (float)sqrt(sum + gK_13ec4b8);
-
-    float nx = ((gExt_16b3c94 - gExt_16b3c88) * (dx * inv)) * gK_13ec434 + mx;
-    float ny = ((gExt_16b3c98 - gExt_16b3c8c) * (dy * inv)) * gK_13ec434 + my;
-    float rx = nx - mx;
-    float ry = ny - my;
-    float rd = (float)(double)sqrt((double)(rx * rx + (ry * ry + 0.0f)));
-    float dist = (float)(double)sqrt(sum);
-    if (rd <= dist) {
-        p[0] = nx; p[1] = ny; p[2] = mz;
-    }
-    return dist;
+    BoundsVector& point = *(BoundsVector*)p;
+    const BoundsVector center = (BoundsVector(gExt_16b3c94, gExt_16b3c98, gExt_16b3c9c)
+                                 + BoundsVector(gExt_16b3c88, gExt_16b3c8c, gExt_16b3c90)) * 0.5f;
+    const float distance = Length(point - center);
+    const BoundsVector direction = Normalized(point - center);
+    const BoundsVector edge(center.x + (gExt_16b3c94 - gExt_16b3c88) * direction.x * 0.4f,
+                            center.y + (gExt_16b3c98 - gExt_16b3c8c) * direction.y * 0.4f, center.z);
+    if (!(Length(edge - center) > distance))
+        point = edge;
+    return distance;
 }
 
 // ---------------------------------------------------------------- 0x00e5c1a0

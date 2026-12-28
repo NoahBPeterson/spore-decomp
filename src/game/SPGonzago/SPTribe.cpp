@@ -10237,30 +10237,51 @@ void HotSpotsShutdown()
 
 namespace SP { struct cTribe_s00c9_a080 { void UpdateModel(); }; }   // 0x00c91a40
 
+static __forceinline float FloatProperty(PropertyList* list, uint32_t id, float fallback)
+{
+    Property_s00c9_a080* property;
+    if (list && list->GetProperty(id, property))
+        return *property->GetValueFloat();
+    return fallback;
+}
+static __forceinline bool SamePoint(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline bool EatsPlants(const cSpecies* s) { if (s == 0) return false; return s->mCount60c > 0; }
+static __forceinline bool EatsMeat(const cSpecies* s) { if (s == 0) return false; return s->mCount608 > 0; }
+static __forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    return cSPVector3(v / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+static __forceinline cSPVector3 Minus(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+// Founds a tribe at a place: puts down its hut and food mat, and gives it members and food.
 // @ 0x00c9a100
 void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmount, bool flag)
 {
     SetOwner(0);
     mIdentity.Init();
     mZoningRadius = g_ZoningRadius;
-    cPlanetModel_s00c9_a080* const pPlanet = ((cPlanetModel_s00c9_a080*)SP::PlanetModel());
-    pPlanet->mpGrid->GetMapSet()->GetHeightAt(pos);
-    cSPVector3 surfPos;
-    surfPos = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->DirectionToSurfacePosition(*pos);
+    cPlanetModel_s00c9_a080* planet = ((cPlanetModel_s00c9_a080*)SP::PlanetModel());
+    ((const SP::cTerrainMapSet*)planet->mpGrid->GetMapSet())->GetHeightAt(*pos);
+    cSPVector3 surfPos = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->DirectionToSurfacePosition(*pos);
     cSpatialPart_s00c9_a080* sp = &mSpatial;
     sp->SetPosition(surfPos);
     Quaternion orient;
     if (sp->IsEditor()) {
-        const cSPVector3* w = (const cSPVector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater();
-        if (w->x == kInvalidPos.x && w->y == kInvalidPos.y && w->z == kInvalidPos.z) {
-            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
-        } else {
-            const cSPVector3& c = sp->GetPosition();
-            cSPVector3 d(w->x - c.x, w->y - c.y, w->z - c.z);
-            float inv = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-            cSPVector3 dir(d.x * inv, d.y * inv, d.z * inv);
-            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, dir);
+        const cSPVector3* water = (const cSPVector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater();
+        if (!SamePoint(*water, kInvalidPos)) {
+            const cSPVector3 toWater = Minus(*water, sp->GetPosition());
+            const cSPVector3 direction = Direction(toWater);
+            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, direction);
             mbCheckedForWater = 0;
+        } else {
+            orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
         }
     } else {
         orient = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos);
@@ -10270,57 +10291,43 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     if (GetPoliticalID() == -1)
         funcA8();
     mpHut = (cTribeHut*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x1e4daae);
-    {
-        cTribeHut* hut = mpHut;
-        hut->mPart.SetModelWorld((cModelWorld*)SP::GonzagoModelWorld());
-        hut->SetTribe(this);
-        hut = mpHut;
-        hut->mPart.SetOrientation(&sp->GetOrientation());
-        hut = mpHut;
-        hut->mPart.SetPosition(&sp->GetPosition());
-        (void)sp->GetPosition();
-    }
+    mpHut->mPart.SetModelWorld((cModelWorld*)SP::GonzagoModelWorld());
+    mpHut->SetTribe(this);
+    mpHut->mPart.SetOrientation(&sp->GetOrientation());
+    mpHut->mPart.SetPosition(&sp->GetPosition());
+    sp->GetPosition();
     PropManager* pm = ((PropManager*)::SP::PropertyManager());
     pm->GetPropertyList(0x535dc193, 0x2be764e2, mpPropList.AsPPTypeParam());
     ((SP::cTribe_s00c9_5980*)this)->SetupChatAreas();
     UpdateToolPositions();
     mFlag6c = 1;
-    float scale = g_Species.GetRadius(mpSpecies[0]);
-    float base;
-    Property_s00c9_a080* prop;
-    if (mpPropList && mpPropList->GetProperty(0x1fb2b4e, prop))
-        base = *prop->GetValueFloat();
-    else
-        base = 1.5f;
-    float r = base * scale * 2.0f;
-    mRSquareSize = r;
-    mRGrid.ComputeGridResolution(r, 0.0f);
+    cSpecies* species = mpSpecies[0];
+    float scale = g_Species.GetRadius(species);
+    float squareSize = FloatProperty(mpPropList.mpObject, 0x1fb2b4e, 1.5f) * scale * 2.0f;
+    mRSquareSize = squareSize;
+    mRGrid.ComputeGridResolution(squareSize, 0.0f);
     mPopulationTimer.Restart();
-    cSPVector3 center = mHutLocations[1];
+    surfPos = cSPVector3(mHutLocations[1].x, mHutLocations[1].y, mHutLocations[1].z);
     {
-        cTribeFoodMat* fm = (cTribeFoodMat*)0;
-        IRefCounted* n = (IRefCounted*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x629bafe);
-        if (n) fm = (cTribeFoodMat*)((cTribeNoun*)n)->Cast(0x629baec);
-        mpFoodMat.Assign(fm);
+        SP::cGameNounManager* nouns = SP::NounManager();
+        cTribeNoun* noun = (cTribeNoun*)nouns->CreateNoun((EA::COM::ClassId)0x629bafe);
+        mpFoodMat.Assign(noun ? (cTribeFoodMat*)noun->Cast(0x629baec) : 0);
     }
     mpFoodMat.p->SetTribe(this);
-    mpFoodMat.p->mPart.SetPosition(&center);
-    {
-        cSPVector3 nd = -mpHut->mPart.GetDirection();
-        Quaternion q = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(center, nd);
-        mpFoodMat.p->mPart.SetOrientation(&q);
-    }
+    mpFoodMat.p->mPart.SetPosition(&surfPos);
+    const Quaternion matOrientation = ((cPlanetModel_s00c9_a080*)SP::PlanetModel())->BuildSurfaceOrientation(surfPos, cSPVector3(Negated(mpHut->mPart.GetDirection())));
+    mpFoodMat.p->mPart.SetOrientation(&matOrientation);
     ((cTribe_s00c9_47d0*)this)->ResetToolLayout();
     ((::cTribe*)this)->ResetDefaultToolPlacement(10);
     if (!sp->IsEditor()) {
-        int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
-        FUN_00ff03b0(FUN_00c00aa0(n));
+        const int population = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
+        FUN_00ff03b0(FUN_00c00aa0(population));
     }
     ((SP::cTribe*)this)->ChooseNewHutModel();
     ((cTribe_s00c9_9140*)this)->ReserveToolsSlots(true);
     if (!sp->IsEditor()) {
-        int n = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
-        FUN_00ff03b0(FUN_00c00aa0(n));
+        const int population = mTribeArchetype ? Tribe_GetMaxPopulation((Tribe*)this) : numMembers;
+        FUN_00ff03b0(FUN_00c00aa0(population));
         ((cTribe_s00c9_0b40*)this)->UpgradeHut();
     }
     ((SP::cTribe_s00c9_a080*)this)->UpdateModel();
@@ -10332,33 +10339,18 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     if (mbRoboTribe) {
         mRoboPopulationCount = numMembers;
     } else {
-        int have = mSelectableMembers.size();
-        if (have < numMembers) {
-            int n = numMembers - have;
-            do {
-                cCitizen_s00c9_a080* c;
-                if (mbRoboTribe && !mbVisualized) {
-                    c = 0;
-                } else {
-                    c = (cCitizen_s00c9_a080*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18eb4b7);
-                    c->Init(0, this, 1, &kInvalidPos);
-                    ((cTimerLike*)((char*)c + 0x5a8))->SetEnabled(1);
-                    ((BehaviorMgr*)SP::BehaviorManager())->Register((char*)c + 0x58);
-                }
-                AddExistingCreatureInternal(c, 0);
-            } while (--n);
-        }
+        for (int i = mSelectableMembers.size(); i < numMembers; ++i)
+            AddExistingCreatureInternal((cCitizen_s00c9_a080*)Tribe_CreateCreature((Tribe*)this, 0, 1), 0);
     }
     if (foodAmount == 0x29a)
         foodAmount = g_Species.GetFood();
-    int mode;
-    cSpecies* spc = mpSpecies[0];
-    if (spc && HasA(spc) && !HasB(spc)) mode = 1;
-    else if (spc && HasB(spc) && !HasA(spc)) mode = 2;
-    else mode = 3;
-    float f = (float)foodAmount;
-    mBundle.Init(this, 8, 1000.0f, f * 0.85f, mode);
-    ((cBundleMgr*)SP::BundleManager())->Add(f * 0.15f, &mBundle, 4);
+    int diet;
+    if (EatsPlants(mpSpecies[0]) && !EatsMeat(mpSpecies[0])) diet = 1;
+    else if (EatsMeat(mpSpecies[0]) && !EatsPlants(mpSpecies[0])) diet = 2;
+    else diet = 3;
+    float food = (float)foodAmount;
+    mBundle.Init(this, 8, 1000.0f, food * 0.85f, diet);
+    ((cBundleMgr*)SP::BundleManager())->Add(food * 0.15f, &mBundle, 4);
     MsgTribe msg(this, 0x1e8c9e0);
     ((IMsgServer*)SP::MessageServer())->Post(msg.mID, &msg, 0);
 }

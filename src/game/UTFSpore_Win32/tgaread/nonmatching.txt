@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0084ebe0 1106 TGAreadline: original uses a non-C register convention (gimex in EAX, dest in ECX); complete faithful C rewrite, ABI not reproducible from C
 0084f440 1099 TGA_info: complete; large function, cl register allocation and frame differ (handle in ebx vs esi)

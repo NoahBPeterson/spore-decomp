@@ -105,7 +105,6 @@ struct VertexDescriptor_s011f21a0 {   // defined in RenderWare/rwgdrvvertexdescr
 };
 struct VertexDescriptor_s011f2bc0;
 void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0* desc);  // 0x011f2bc0
-void f011f9710(int);   // 0x011f9710 (called with the mesh in ecx)
 void FUN_00777c10();  // 0x00777c10
 struct EffectReleaseRecord;
 EffectReleaseRecord* f94a0(EffectReleaseRecord*, EffectReleaseRecord*, EffectReleaseRecord*);  // 0x006e94a0
@@ -3084,7 +3083,7 @@ static inline void DispatchMesh(rw::graphics::Mesh* mesh)
         g_softStateUpdated |= 0x100000;
     g_vertexDescriptor = descriptor;
     GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
-    ((void(__thiscall*)(rw::graphics::Mesh*))f011f9710)(mesh);
+    ((RenderState*)mesh)->Draw();
 }
 
 // @ 0x006e7110
@@ -3118,7 +3117,7 @@ __declspec(noinline) void Host3::Method7110(int arg)
         GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)descriptor);
         if (it->mMatInfo)
             ((ShaderDataVec*)it->mMatInfo)->Push();
-        ((void(__thiscall*)(rw::graphics::Mesh*))f011f9710)(it->mMesh);
+        ((RenderState*)it->mMesh)->Draw();
         if (state->m_softStateDirty & 0x10)
             state->SetMaterialColor(g_140aef8);
         FUN_00777c10();
