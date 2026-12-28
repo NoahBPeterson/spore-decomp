@@ -1,3 +1,2 @@
 # va  reason
 00e4dde0  grid insertion: 20x15 per-cell 8-slot bucket builder not reconstructed (register-convention fn)
-00e4def0  grid splat/normalise: SIMD accumulation loop not reconstructed
