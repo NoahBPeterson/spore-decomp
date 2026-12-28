@@ -119,3 +119,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildRibbon@Mode@@QAEXPBX0HI@Z  00b807e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Submit@Mode@@QAEXXZ  00b80b40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Stamp@StampState@@QAEXPBMMI@Z  00b81020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
