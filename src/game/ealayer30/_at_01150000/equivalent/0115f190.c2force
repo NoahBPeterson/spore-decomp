@@ -1,0 +1,5 @@
+# 0x0115f190: c2's choices that make cl 15.00 build retail's bytes from _at_01150000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FftFinish@@YAXPAUFftTable_s0115f190@@PAM@Z local5 ebx
+reg ?FftFinish@@YAXPAUFftTable_s0115f190@@PAM@Z half ebx
+reg ?FftFinish@@YAXPAUFftTable_s0115f190@@PAM@Z local15 ebp

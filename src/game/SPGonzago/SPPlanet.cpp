@@ -13792,9 +13792,9 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
                 ((cCivilization_s00be_f8f0*)civilization)->SetColor((const V3_&)((SP::cEmpire_s00c3_2980*)empire)->GetColor());
                 ((ICivilization_s00be_bdd0*)civilization)->Fn_00bebdd0(*(const V3_*)((char*)cEmpireFUN_00c30c80((::cEmpire*)empire) + 0x504));
                 ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf1f40(((Empire_s00bc_e4c0*)empire)->FUN_00bce4c0());
+                ((CT*)SP::CastingManager())->FUN_00ac8e90();
             }
         }
-        ((CT*)SP::CastingManager())->FUN_00ac8e90();
 
         const OwnedNouns& cities = GetNouns(&FUN_00acdff0, 0x18c43e8);
         int j = 0;
