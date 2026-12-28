@@ -4822,7 +4822,7 @@ struct cRelationshipManager {
     int GetRelationship(const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* avatar, cCreatureBase_s00c0_7480* creature);   // 0x00ba3f90
     void ApplyEvent(int type, const ResourceKey_s00c0_7480* key, cCreatureBase_s00c0_7480* creature);                   // 0x00ba48b0
 };
-struct cPosseSimulator { void OnEvent(int type, int arg); };   // 0x00d52e90
+struct cPosseSimulator { void OnEvent(uint64_t nStimulus); };   // 0x00d52e90
 struct cCreatureStat { uint32_t pad[0x2c / 4]; int field_2C; int field_30; int field_34; };
 struct cCreatureStatRecord { uint32_t pad[0xc / 4]; cCreatureStat* mpStat; };
 struct cKillInfo { cCreatureBase_s00c0_7480* mpVictim; int field_4; int mDamageType; };
@@ -7195,7 +7195,7 @@ void cCreatureAnimal::TakeDamage(float damage, uint32_t attackerPoliticalID, int
         if (pEvent) {
             pEvent->field_0C = damageType;
             if (bIsAvatar)
-                ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x400, 0);
+                ((cPosseSimulator*)PosseSim_Instance())->OnEvent(0x400);
         }
     }
 

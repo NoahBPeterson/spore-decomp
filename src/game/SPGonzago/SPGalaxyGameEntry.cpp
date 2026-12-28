@@ -2913,7 +2913,7 @@ extern "C" const char kAppZoneName[];   // 0x013ebc58 "App"
 extern "C" int  DAT_013ebc58;      // 0x013ebc58  "App"
 extern "C" int  g_simulatorName_13f09b4;      // 0x013f09b4  "Simulator"
 
-extern "C" int iswctype(int ch, int type);                   // import
+extern "C" __declspec(dllimport) int __cdecl iswctype(int ch, int type);
 typedef unsigned char  byte;
 typedef unsigned short wchar16;
 void  operator delete[](void* p) throw();                                   // 0x00f47380
@@ -3115,7 +3115,7 @@ public:
     void      FUN_00dee9a0(float a, float b);
     void      FUN_00dee770(uint32_t id, void* refObj);
     void      FUN_00dee800(uint32_t id, uint32_t imageId);
-    char      FUN_00def050(void* nameObj);
+    bool      CheckFileName(eastl::basic_string<wchar_t>& fileName);   // 0x00def050
 };
 }
 namespace SP {
@@ -11287,80 +11287,79 @@ void SG::FUN_00de20e0(int nSelectedId)
     }
 }
 
+#include "EA/Point2DT.h"
+struct WindowIDs_00de2180 {                                                 // a group's vector of window ids
+    int* mpBegin;
+    int* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct GroupIterator_00de2180 {                                             // eastl::hashtable_iterator
+    SGGroup* mpNode;
+    SGGroup** mpBucket;
+    GroupIterator_00de2180(SGGroup* pNode, SGGroup** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    explicit GroupIterator_00de2180(SGGroup** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    SGGroup* operator->() const { return mpNode; }
+    WindowIDs_00de2180& WindowIDs() const { return (WindowIDs_00de2180&)mpNode->mpWindowIDsBegin; }
+};
+static inline GroupIterator_00de2180 Begin_00de2180(const HT& groups)
+{
+    GroupIterator_00de2180 it(groups.mpBuckets);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    return it;
+}
+static inline GroupIterator_00de2180 End_00de2180(const HT& groups) { return GroupIterator_00de2180(groups.mpBuckets + groups.mnBuckets); }
+
+// Refreshes the galaxy screen's buttons for the cursor's place: the windows of a group show only while the cursor is
+// in the group's own window.
 // @ 0x00de2180
 void SG::FUN_00de2180(float fScreenX, float fScreenY, int nActiveKey)
 {
-    EA::UTFWin::IWindow* pWindow;
-    unsigned nIndex;
-    int nHoverKey;
-    unsigned nCount;
-    SGGroup** ppBucketCur;
-    SGGroup* pNode;
-    SGGroup** ppBucket;
-    float ptLocal[2];
-
     FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
     FUN_00de20e0(nActiveKey);
-    nActiveKey = 0;
-    if (mpLayout != 0) {
-        SGGroup** ppBuckets = mHoverGroups.mpBuckets;
-        pNode = *ppBuckets;
-        ppBucket = ppBuckets;
-        if (pNode == 0) {
-            ppBucket = ppBuckets + 1;
-            nHoverKey = (int)*ppBucket;
-            while (nHoverKey == 0) {
-                ppBucket = ppBucket + 1;
-                nHoverKey = (int)*ppBucket;
-            }
-            pNode = *ppBucket;
-        }
-        nHoverKey = 0;
-        ppBucketCur = ppBucket;
-        if (pNode != ppBuckets[mHoverGroups.mnBuckets]) {
-            do {
-                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
-                if (pWindow != 0) {
-                    ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bool bInside = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (!bInside) {
-                        nIndex = 0;
-                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                        ppBucketCur = ppBucket;
-                        if (nCount != 0) {
-                            do {
-                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
-                                if (pWindow != 0) {
-                                    pWindow->SetFlag(1, false);
-                                }
-                                nIndex = nIndex + 1;
-                            } while (nIndex < nCount);
-                        }
-                    } else if ((((int)pNode->mpWindowIDsEnd - (int)pNode->mpWindowIDsBegin) >> 2) != 0) {
-                        pWindow = mpLayout->FindWindowByID((int)(size_t)pNode->mpWindowIDsBegin, true);
-                        nIndex = pWindow->GetFlags();
-                        if ((nIndex & 1) != 0) {
-                            nActiveKey = (int)(size_t)pNode->mpWindowIDsBegin;
-                            mnActiveKey = nActiveKey;
-                        }
+    int nShown = 0;
+    if (mpLayout) {
+        for (GroupIterator_00de2180 it = Begin_00de2180(mHoverGroups); it.mpNode != End_00de2180(mHoverGroups).mpNode; it.Increment()) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(it->mKey, true);
+            if (pWindow) {
+                EA::Point2DT<float> local;
+                pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, fScreenY), local);
+                if (!pWindow->IsPointInWindow(local)) {
+                    for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                        EA::UTFWin::IWindow* const pShown = mpLayout->FindWindowByID(it.WindowIDs()[i], true);
+                        if (pShown)
+                            pShown->SetFlag(1, false);
+                    }
+                } else if (it.WindowIDs().size() > 0) {
+                    if (mpLayout->FindWindowByID(it.WindowIDs()[0], true)->GetFlags() & 1) {
+                        mnActiveKey = it.WindowIDs()[0];
+                        nShown = mnActiveKey;
                     }
                 }
-                pNode = pNode->mpNext;
-                while (pNode == 0) {
-                    SGGroup** ppNext = ppBucketCur + 1;
-                    ppBucketCur = ppBucketCur + 1;
-                    ppBucket = ppBucketCur;
-                    pNode = *ppNext;
-                }
-                nHoverKey = nActiveKey;
-            } while (pNode != mHoverGroups.mpBuckets[mHoverGroups.mnBuckets]);
+            }
         }
-        if (mnHoverWindowId != 0 &&
-            (pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true),
-             pWindow != 0)) {
-            pWindow->SetFlag(1, nHoverKey == 0 || nHoverKey == mnHoverWindowId);
+        if (mnHoverWindowId) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true);
+            if (pWindow) {
+                if (nShown == 0 || nShown == mnHoverWindowId)
+                    pWindow->SetFlag(1, true);
+                else
+                    pWindow->SetFlag(1, false);
+            }
         }
     }
 }
@@ -15618,62 +15617,52 @@ void cGalaxyGameEntryUIStateMachine::StartNewGameZoom()
 void cGalaxyGameEntryUIStateMachine::Update(int arg)
 {
     (void)arg;
-    if (!mpGameInfo || gpGGE->mb1f0)
-        return;
-
-    if (mCountdown > 0) {
-        if (mpGameInfo->mbAC) {
-            if (mCountdown == 2) {
-                StopZoomTransition();
-                --mCountdown;
-                return;
+    if (mpGameInfo && !gpGGE->mb1f0) {
+        if (mCountdown > 0) {
+            if (mpGameInfo->mbAC) {
+                if (mCountdown == 2) {
+                    StopZoomTransition();
+                    --mCountdown;
+                    return;
+                }
+            } else {
+                if (mCountdown == 2) {
+                    FUN_00de3be0(mpGameInfo);
+                    --mCountdown;
+                    return;
+                }
             }
-        } else {
-            if (mCountdown == 2) {
-                FUN_00de3be0(mpGameInfo);
-                --mCountdown;
-                return;
+            if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
+                if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
+                    mCountdown = 2;
             }
-        }
-        if (mCountdown == 1 && !gpGGE->mb140 && mpGameInfo->mA8 != 0) {
-            if (!((cSelf_s00e3_6e00*)GetAux410())->FUN_00e36e00())
-                mCountdown = 2;
-        }
-        --mCountdown;
-        return;
-    }
-
-    if (gpGGE->mb140) {
-        gpGGE->NotifyStateChange(2, false);
-        ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
-        return;
-    }
-
-    if (mpGameInfo->mbAC) {
-        SpawnBehaviorMessage(mpGameInfo);
-        bool bOk;
-        WString path(mpGameInfo->mPath.mpBegin, &bOk);
-        path = PathJoin(path, gpSporePathBegin);
-        const wchar_t* text = path.mpBegin;
-        uint32_t a;
-        uint32_t b;
-        cGameMode* const mode = (cGameMode*)::SP::GamePersistenceManager();
-        if (!mode->QualifyName(text, &a, &b) && a == 0 && b == 0)
-            mpGameInfo->m8C = 3;
-        if (mpGameInfo->m8C == 3) {
-            ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
-            CalloutMessageBox(0, &kNotFoundText);
+            --mCountdown;
+        } else if (gpGGE->mb140) {
             gpGGE->NotifyStateChange(2, false);
-            return;
+            ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
+        } else if (mpGameInfo->mbAC) {
+            SpawnBehaviorMessage(mpGameInfo);
+            bool bOk;
+            WString path(mpGameInfo->mPath.mpBegin, &bOk);
+            path = PathJoin(path, gpSporePathBegin);
+            const wchar_t* text = path.mpBegin;
+            uint32_t a;
+            uint32_t b;
+            if (!((cGameMode*)::SP::GamePersistenceManager())->QualifyName(text, &a, &b) && a == 0 && b == 0)
+                mpGameInfo->m8C = 3;
+            if (mpGameInfo->m8C == 3) {
+                ((cLocale*)LocaleManager())->GetCalloutText()->SetText(text, 0);
+                CalloutMessageBox(0, &kNotFoundText);
+                gpGGE->NotifyStateChange(2, false);
+            } else {
+                EnterPlanet(mpGameInfo->mPath);
+            }
+        } else if (mpGameInfo->mA8 != 0) {
+            StartGame();
+        } else {
+            StartNewGameZoom();
         }
-        EnterPlanet(mpGameInfo->mPath);
-        return;
     }
-
-    if (mpGameInfo->mA8 != 0)
-        StartGame();
-    else
-        StartNewGameZoom();
 }
 
 // @ 0x00dec360
@@ -17770,43 +17759,107 @@ void SP::Wrapper::FUN_00def020()
     }
 }
 
-// @ 0x00def050
-char SP::GalaxyUI::FUN_00def050(void* nameObj)
-{
-    // NOTE: approximate reimplementation of the retail in-place wstring sanitation
-    // (strip leading characters that are not alpha-numeric, then runs of separators).
-    wchar16** s     = (wchar16**)nameObj;
-    wchar16*  begin = s[0];
-    wchar16*  end   = s[1];
-    char      changed = 0;
-    while (begin != end && !iswctype(*begin, 0x107)) {
-        for (wchar16* p = begin; p + 1 != end; ++p)
-            *p = p[1];
-        if (end != begin) --end;
-        changed = 1;
+// The rest of eastl::basic_string<wchar_t> that CheckFileName uses in line, on the "Simulator" allocator.
+struct NameString : eastl::basic_string<wchar_t> {
+    enum { npos = 0xffffffff };
+    explicit NameString(const wchar_t* text)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((cWString*)this)->RangeInitialize(text); }
+    NameString(const wchar_t* first, const wchar_t* last)
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(first, last); }
+    explicit NameString(uint32_t n)                                             // empty, with room for n
+    { mpBegin = 0; mpEnd = 0; mpCapacity = 0; AllocateSelf(n + 1); *mpEnd = 0; }
+    ~NameString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (begin != end) {
-        static const wchar16 kBad[] = { '.', ',', '/', '?', ']', '$', '[', '{',
-                                        '\\', '|', ';', ':', '*', '\'', '"', 0 };
-        wchar16* w = begin;
-        while (w != end) {
-            char bad = 0;
-            for (int i = 0; kBad[i] != 0; ++i)
-                if (*w == kBad[i]) { bad = 1; break; }
-            if (bad) {
-                changed = 1;
-                wchar16* q = w;
-                while (q != end && *q == *w) ++q;
-                for (wchar16* p = q; p != end; ++p)
-                    *(w + (p - q)) = *p;
-                end -= (q - w);
-            } else {
-                ++w;
+    NameString& operator=(const NameString& x)
+    {
+        if (&x != this)
+            ((eastl::wide_string*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    static const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+    NameString substr(uint32_t position, uint32_t n) const
+    { return NameString(mpBegin + position, mpBegin + position + Min(n, size() - position)); }
+    uint32_t find_first_of(const NameString& x, uint32_t position = 0) const
+    { return find_first_of(x.mpBegin, position, (uint32_t)(x.mpEnd - x.mpBegin)); }
+    uint32_t find_first_of(const wchar_t* set, uint32_t position, uint32_t n) const
+    {
+        if (position < (uint32_t)(mpEnd - mpBegin)) {
+            const wchar_t* const first = mpBegin + position;
+            const wchar_t* const found = FindFirstOf(first, mpEnd, set, set + n);
+            if (found != mpEnd)
+                return (uint32_t)(found - mpBegin);
+        }
+        return npos;
+    }
+private:
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        const uint32_t n = (uint32_t)(last - first);
+        AllocateSelf(n + 1);
+        mpEnd = Copy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    static wchar_t* Copy(const wchar_t* first, const wchar_t* last, wchar_t* to)
+    {
+        const size_t bytes = (size_t)(last - first) * sizeof(wchar_t);
+        memcpy(to, first, bytes);
+        return (wchar_t*)((char*)to + bytes);
+    }
+    static const wchar_t* FindFirstOf(const wchar_t* p, const wchar_t* pEnd, const wchar_t* set, const wchar_t* setEnd)
+    {
+        for (; p != pEnd; ++p) {
+            for (const wchar_t* s = set; s != setEnd; ++s) {
+                if (*p == *s)
+                    return p;
             }
         }
+        return pEnd;
     }
-    s[0] = begin;
-    s[1] = end;
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            const uint32_t bytes = n * sizeof(wchar_t);
+            mpBegin = (wchar_t*)operator new[](bytes, gSimulatorName, 0, 0, (const char*)g_013ebb38, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = (wchar_t*)((char*)mpBegin + bytes);
+        } else {
+            mpBegin = gEmptyString16;
+            mpEnd = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
+        }
+    }
+};
+inline NameString operator+(const NameString& a, const NameString& b)
+{
+    NameString result(a.size() + b.size());
+    ((eastl::wide_string&)result).append(a.mpBegin, a.mpEnd);
+    ((eastl::wide_string&)result).append(b.mpBegin, b.mpEnd);
+    return result;
+}
+
+// Drops leading characters that are not letters or digits, then every character a file name may not have.
+// Returns whether the name changed.
+// @ 0x00def050
+bool SP::GalaxyUI::CheckFileName(eastl::basic_string<wchar_t>& fileName)
+{
+    NameString& name = (NameString&)fileName;
+    bool changed = false;
+    while (name.size() > 0 && !iswctype(name.mpBegin[0], 0x107)) {
+        changed = true;
+        name = name.substr(1, name.size() - 1);
+    }
+    const NameString invalid(L".,/?]$[{}\\|;:*'\"");
+    for (;;) {
+        const uint32_t position = name.find_first_of(invalid);
+        if (position == NameString::npos)
+            break;
+        changed = true;
+        name = name.substr(0, position) + name.substr(position + 1, name.size());
+    }
     return changed;
 }
 
@@ -17967,7 +18020,7 @@ bool cGalaxyGameEntryUIStateMachine_s00df_3be0::FUN_00def7c0(WStr* str)
         }
     }
     t1013 = (int)(t1006);
-    t1006 = (int)((SP::GalaxyUI*)((t1013)))->FUN_00def050((void*)((unsigned int)((int)(a4))));
+    t1006 = (int)((SP::GalaxyUI*)((t1013)))->CheckFileName(*(eastl::basic_string<wchar_t>*)a4);
     if ((unsigned char)(t1006) != (unsigned char)0 || t1009 != (unsigned char)0) {
         t1009 = true;
     }
