@@ -12,7 +12,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "Spui/SPUIHelpers.h"
 struct PaletteCtrl {  // defined in SPEditors/SmallFunctions.cpp
-    class cSPPaletteCategory* GetCategoryUI(int);  // 0x005cae30
+    int GetCategoryUI(int);  // 0x005cae30
 };
 struct UIWindowInterface;
 UIWindowInterface* CreateDefaultTextWindow(UIWindowInterface*);  // 0x008064c0
@@ -257,10 +257,15 @@ bool cUIMissionCardDoMessageStub(int param_2, void* message)
   return false;
 }
 
-extern const Key g_1516838;  // 0x01516838  the arrow's image
+extern "C" unsigned int g_1516838[24];  // 0x01516838  the palette icon keys; the first one is the arrow's
 // CreateImageWindow takes the position as two floats in its own file; here the original passes one two-float value.
 typedef UIWindowInterface* (*CreateImageWindowFunc)(const Key* image, Vector2 position, UIWindowInterface* parent);
 #define CreateImageWindowAt ((CreateImageWindowFunc)CreateImageWindow)
+
+static __forceinline cSPPaletteCategory* CategoryAt(cSPPaletteCategory* data, int index)
+{
+  return (cSPPaletteCategory*)((::PaletteCtrl*)data)->GetCategoryUI(index);
+}
 
 // Fills the panel: for each sub category a button, a window with its own palette, a caption, an arrow and, when it has
 // one, an icon.
@@ -321,14 +326,14 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
     mTargetAlphas.push_back(alpha);
 
     ARC<PaletteHolder> cat(new ("Editor", 0, 0, 0, 0) PaletteHolder());
-    cat->Init(((::PaletteCtrl*)data)->GetCategoryUI(i), subWin, arg3);
+    cat->Init(CategoryAt(data, i), subWin, arg3);
     cat->SetVisibility(true);
     mCategoryUIs.push_back(cat);
 
     IWindow_s005c_a070* label = (IWindow_s005c_a070*)CreateDefaultTextWindow((UIWindowInterface*)btnWin);
     if (label) {
       label->SetTextFontID(0x535e94ca);
-      cSPPaletteCategory* const sub = ((::PaletteCtrl*)data)->GetCategoryUI(i);
+      cSPPaletteCategory* const sub = CategoryAt(data, i);
       const wchar_t* caption = sub->mCategoryName.GetText();
       label->SetCaption(caption);
       label->SetFlag(2, false);
@@ -336,7 +341,7 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       label->Invalidate();
     }
 
-    IWindow_s005c_a070* arrow = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt(&g_1516838, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
+    IWindow_s005c_a070* arrow = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt((const Key*)g_1516838, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
     if (arrow) {
       Rect b = arrow->GetArea();
       arrow->SetSize(b.Width(), b.Height());
@@ -357,8 +362,8 @@ void cSPPaletteSubCategoryUI::Init(IWindow_s005c_a070* parent, cSPPaletteCategor
       arrow->SetArea(c);
     }
 
-    if (((::PaletteCtrl*)data)->GetCategoryUI(i)->mButtonImageKey.mInstance != 0) {
-      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt(&((::PaletteCtrl*)data)->GetCategoryUI(i)->mButtonImageKey, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
+    if (CategoryAt(data, i)->mButtonImageKey.mInstance != 0) {
+      IWindow_s005c_a070* icon = reinterpret_cast<IWindow_s005c_a070*>(CreateImageWindowAt(&CategoryAt(data, i)->mButtonImageKey, Vector2(0.0f, 0.0f), reinterpret_cast<UIWindowInterface*>(btnWin)));
       if (icon) {
         Rect ir = icon->GetArea();
         const float h = ir.Height();
