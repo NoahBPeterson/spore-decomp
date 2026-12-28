@@ -63,6 +63,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPQuaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -3985,46 +3986,69 @@ bool __stdcall FUN_00bc2c00(void* out)
     return false;
 }
 
+// The quaternion and vector types of 0x00bc2c50. cl's choice between float and integer copies follows from which of
+// them has a user-written copy constructor.
+typedef rw::math::fpu::QuaternionTemplate<float, 0> QuatBase_00bc2c50;
+struct QuatValue_00bc2c50 : QuatBase_00bc2c50 {      // results of the operators
+    QuatValue_00bc2c50(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+};
+__forceinline cSPQuaternion::cSPQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+typedef rw::math::fpu::Vector3Template<float, 0> VecBase_00bc2c50;
+struct VecValue_00bc2c50 : VecBase_00bc2c50 {
+    VecValue_00bc2c50(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct Plane_00bc2c50 {
+    float x, y;
+    Plane_00bc2c50(float ax, float ay) { x = ax; y = ay; }
+};
+struct OrientedPlanet_00bc2c50 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb();
+    virtual const QuatBase_00bc2c50* GetOrientation();              // +0x30
+    virtual void vd(); virtual void ve();
+    virtual void SetOrientation(const QuatBase_00bc2c50& q);        // +0x3c
+};
+static __forceinline float LengthSquared(const Plane_00bc2c50& v) { return v.x * v.x + v.y * v.y; }
+static __forceinline VecValue_00bc2c50 Scale(const VecBase_00bc2c50& v, float s) { return VecValue_00bc2c50(v.x * s, v.y * s, v.z * s); }
+static __forceinline QuatValue_00bc2c50 MakeQuaternion(const VecBase_00bc2c50& v, float w) { return QuatValue_00bc2c50(v.x, v.y, v.z, w); }
+// The rotation by twice `angle` around an axis.
+static __forceinline QuatValue_00bc2c50 HalfAngleRotation(const VecBase_00bc2c50& axis, float angle)
+{
+    return MakeQuaternion(Scale(axis, sinf(angle)), cosf(angle));
+}
+static __forceinline float Length(const QuatBase_00bc2c50& q) { return sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); }
+static __forceinline QuatValue_00bc2c50 Scale(const QuatBase_00bc2c50& q, float s)
+{
+    return MakeQuaternion(VecValue_00bc2c50(q.x * s, q.y * s, q.z * s), q.w * s);
+}
+static __forceinline QuatValue_00bc2c50 Normalized(const QuatBase_00bc2c50& q) { return Scale(q, 1.0f / Length(q)); }
 // @ 0x00bc2c50 — apply a day fraction to the active planet's rotation.
 extern "C" int __cdecl FUN_00bc2c50(float frac, float* dir, void* planet)
 {
-    SimPlanet* p = (SimPlanet*)planet;
-    if (dir[0] * dir[0] + dir[1] * dir[1] < 1.5258789e-05f)
+    SimPlanet* const p = (SimPlanet*)planet;
+    if (LengthSquared(Plane_00bc2c50(dir[0], dir[1])) < 1.5258789e-05f)
         return 1;
     if (FUN_00bc2520(p))
         return 2;
 
-    float* axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
-    bool neg = axis[1] * g_dir[1] + axis[0] * g_dir[0] + axis[2] * g_dir[2] < 0.0f;
-    if (p->IsRotationNull() || neg ||
-        p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20))
-        frac = 1.0f - frac;
+    float* const axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
+    const bool neg = g_dir[2] * axis[2] + (axis[0] * g_dir[0] + axis[1] * g_dir[1]) < 0.0f;
+    const bool flip = p->IsRotationNull() || neg || p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20);
+    const float fraction = flip ? 1.0f - frac : frac;
+    const float target = (fraction - 0.5f) * g_fullCircle;
+    float angle;
+    {
+        float local[3];
+        FUN_00bc2900(local, p);
+        angle = (target - FUN_00bc2570(local, dir, axis)) * 0.5f;
+    }
 
-    float t = (frac - 0.5f) * g_fullCircle;
-
-    float local[3];
-    FUN_00bc2900(local, p);
-    float proj = FUN_00bc2570(local, dir, axis);
-    float ang = (t - proj) * 0.5f;
-
-    Quat_s00bc2570 delta;
-    float sn = sinf(ang);
-    float cs = cosf(ang);
-    delta.x = axis[0] * sn;
-    delta.y = axis[1] * sn;
-    delta.z = axis[2] * sn;
-    delta.w = cs;
-
-    void* cur = (*(void* (__thiscall**)(void*))((char*)*(void**)p + 0x30))(p);
-    Quat_s00bc2570 res;
-    FUN_007dcb00(&res, cur, &delta);
-    float inv = 1.0f / (float)sqrt(res.x * res.x + res.y * res.y + res.z * res.z + res.w * res.w);
-    Quat_s00bc2570 out;
-    out.x = res.x * inv;
-    out.y = res.y * inv;
-    out.z = res.z * inv;
-    out.w = res.w * inv;
-    (*(void (__thiscall**)(void*, void*))((char*)*(void**)p + 0x3c))(p, &out);
+    QuatBase_00bc2c50 product;
+    cSPQuaternion orientation(*(const QuatBase_00bc2c50*)FUN_007dcb00(
+        &product, (void*)((OrientedPlanet_00bc2c50*)p)->GetOrientation(),
+        (void*)&(const QuatBase_00bc2c50&)HalfAngleRotation(*(const VecBase_00bc2c50*)axis, angle)));
+    *(QuatBase_00bc2c50*)&orientation = Normalized(orientation);
+    ((OrientedPlanet_00bc2c50*)p)->SetOrientation(orientation);
     FUN_01021740((int*)p);
     return 0;
 }

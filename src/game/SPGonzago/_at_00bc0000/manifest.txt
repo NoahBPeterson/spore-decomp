@@ -172,3 +172,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Construct@cVarListEditor@@QAEPAU1@XZ  00bcb2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?resetEntry@Reg_s00bc_4730@@QAEXPAUEntry_s00bc_4730@@@Z  00bc4bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FindOrAdd@HashMap@@QAEPAUSubVec@@PAI@Z  00bc7440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  _FUN_00bc2c50  00bc2c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
