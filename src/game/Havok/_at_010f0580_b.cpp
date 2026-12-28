@@ -355,7 +355,104 @@ void hkContinuousSimulation::addToiEvent(hkProcessCollisionInput* input, hkAgent
 	event.m_18 = (int)agent->m_10;
 }
 
-// @ 0x010f0bb0 
+class Dummy;
+template<class KEY> class hkPointerMapBase {                        // defined in Havok/hkPointerMapBase.cpp
+public:
+	KEY* mTable;       // +0x00
+	int  mCount;       // +0x04
+	int  mMask;        // +0x08
+	hkPointerMapBase();                      // 0x0107de00
+	~hkPointerMapBase();                     // 0x0107de50
+	void insert(KEY key, KEY value);         // 0x0107de70
+	Dummy* findKey(KEY key) const;           // 0x0107def0
+	void FUN_0107e5b0(int numElements);      // 0x0107e5b0 (reserve)
+	__forceinline bool isValid(Dummy* it) const { return (int)it <= mMask; }
+};
+class hkWorld_s00ae_f610;
+class hkRigidBody_s00ae_f610;
+struct hkWorldCallbackUtil { static void fireContactPointRemoved(hkWorld_s00ae_f610* world, hkContactPointRemovedEvent& event); };          // 0x0109f160
+struct hkEntityCallbackUtil { static void fireContactPointRemovedInternal(hkRigidBody_s00ae_f610* entity, hkContactPointRemovedEvent& event); };   // 0x0109e8e0
+
+// The time of impact event as the removal copies it: member by member.
+struct hkToiBody
+{
+	char m_pad00[8];
+	hkWorld_s00ae_f610* m_world;        // +0x08
+	char m_pad0c[0xa0 - 0x0c];
+	void* m_extendedListeners;          // +0xa0
+};
+struct hkToiVector4
+{
+	float x, y, z, w;
+	__forceinline hkToiVector4& operator=(const hkToiVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+};
+struct hkToiProperties
+{
+	int m_00, m_04, m_08;
+	__forceinline hkToiProperties& operator=(const hkToiProperties& p) { m_00 = p.m_00; m_04 = p.m_04; m_08 = p.m_08; return *this; }
+};
+__declspec(align(16)) struct hkToiContactPoint { hkToiVector4 m_position; hkToiVector4 m_separatingNormal; };
+struct hkToiEvent
+{
+	float m_time;                       // +0x00
+	hkToiBody* m_entities[2];           // +0x04
+	int m_separatingVelocity;           // +0x0c
+	hkToiProperties m_properties;       // +0x10
+	hkToiContactPoint m_contactPoint;   // +0x20
+	__forceinline hkToiEvent& operator=(const hkToiEvent& event)
+	{
+		m_time = event.m_time;
+		for (int i = 0; i != 2; ++i)
+			m_entities[i] = event.m_entities[i];
+		m_separatingVelocity = event.m_separatingVelocity;
+		m_properties = event.m_properties;
+		m_contactPoint = event.m_contactPoint;
+		return *this;
+	}
+};
+struct hkToiEventArray
+{
+	hkToiEvent* m_data;                 // +0x00
+	int m_size;                         // +0x04
+	__forceinline void removeAt(int i) { m_size--; m_data[i] = m_data[m_size]; }
+};
+
+// Drops the time of impact events that involve one of the entities, after telling the listeners that the contact is gone.
+// @ 0x010f0bb0
+void hkContinuousSimulation::FUN_010f0bb0(void** entities, int numEntities)
+{
+	hkToiEventArray& events = (hkToiEventArray&)m_events;
+	if (events.m_size == 0)
+		return;
+
+	hkPointerMapBase<unsigned long> map;
+	map.FUN_0107e5b0(numEntities);
+	for (int i = 0; i < numEntities; i++)
+		map.insert((unsigned long)entities[i], 0);
+
+	for (int i = 0; i < events.m_size; i++)
+	{
+		hkToiEvent& event = events.m_data[i];
+		Dummy* const itA = map.findKey((unsigned long)event.m_entities[0]);
+		Dummy* const itB = map.findKey((unsigned long)event.m_entities[1]);
+		if (map.isValid(itA) || map.isValid(itB))
+		{
+			hkContactPointRemovedEvent removed;
+			removed.m_00 = 0xffff;
+			removed.m_04 = &event.m_properties;
+			removed.m_08 = event.m_entities[0];
+			removed.m_0c = event.m_entities[1];
+			removed.m_14 = event.m_properties.m_08;
+			hkWorldCallbackUtil::fireContactPointRemoved(event.m_entities[0]->m_world, removed);
+			if (event.m_entities[0]->m_extendedListeners)
+				hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[0], removed);
+			if (event.m_entities[1]->m_extendedListeners)
+				hkEntityCallbackUtil::fireContactPointRemovedInternal((hkRigidBody_s00ae_f610*)event.m_entities[1], removed);
+			events.removeAt(i);
+			i--;
+		}
+	}
+}
 
 struct hkSweptTransformUtil
 {

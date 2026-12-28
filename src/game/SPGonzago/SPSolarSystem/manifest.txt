@@ -2,7 +2,7 @@
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?erase@Elem38Vector@@QAEPAUElem38@@PAU2@0@Z  004238c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ??0ByteBuffer@@QAE@IPBUAllocator@@@Z  00423be0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?AsInterface@cSolarSystem@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00c83b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStar@cSolarSystem_s00c8_30f0@@QAEPAUcCelestialBody@@_N@Z  00c83c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarBody@cSolarSystem@SP@@QBEPBVcCelestialBody@2@_N@Z  00c83c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?ActivateHitSpheres@cSolarSystem_s00c8_30f0@@QAEX_N@Z  00c83fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarRadius@@YAMH@Z  00c84120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystem.cpp  ?GetStarTuning@@YAMH@Z  00c841a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -83,6 +83,7 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReorderBidiRunInfoArray@Typesetter@Text@EA@@QAEXAAV?$fixed_vector@URunInfo@Typesetter@Text@EA@@$03$00Vallocator@eastl@@@eastl@@@Z  0089d3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?OrderGlyphs@Typesetter@Text@EA@@QAEXXZ  0089d610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ShapeText@Typesetter@Text@EA@@QAEXXZ  0089b520  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetScheduleLocationFromCharIndex@Typesetter@Text@EA@@QBEXIAAUScheduleLocation@123@_N@Z  00898230  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?SubstituteEllipsis@Typesetter@Text@EA@@QAEXXZ  0089cf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UpdateLineState@Typesetter@Text@EA@@QAEXXZ  00898820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?ReverseGlyphs@Typesetter@Text@EA@@QAEXPAUGlyphLayoutInfo@23@0MM@Z  008978b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

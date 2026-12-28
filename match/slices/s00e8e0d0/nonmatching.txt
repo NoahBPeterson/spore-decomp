@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e8e5d0  1078  cEggView::HandleSimulationUpdate: same selection-consumed transform rebuild, game-mode gated tooltip branch, tool-data effect teardown and the seven effect-id switch, but retail inlines the whole transform/effect-expansion path (1212 bytes) while ours calls the shared helpers (576). x87 row: flags /O2 /MD /Gy /EHsc /TP, equiv UNSUPPORTED (unresolved Matrix3FromQuaternion/SetTransform)

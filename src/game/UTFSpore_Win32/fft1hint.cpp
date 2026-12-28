@@ -828,105 +828,97 @@ static __declspec(noinline) void DoVStrokes(FFT1HintClass* h, int first, int cou
     }
 }
 
-// @ 0x008a8280
+// Fits the stems of a glyph's vertical direction to whole pixels: edges that lie in one of the font's alignment zones
+// snap to that zone, the others keep the stem's middle where it was, relative to a stem done before when there is one.
+// @ 0x008a8280  (register args: edi = h, ecx = first)
 static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array, int* hint_pix, int nb)
 {
-    int  zone = 0;                   // bottom-zone cursor
-    int  edgeLo = 0;                 // fitted bottom edge (snapped to a blue zone)
-    int  edgeHi = 0;                 // fitted top edge
-    int  numZones = h->numBlueValues >> 1;
-    int  topZone;
-    int  nBottom;
-    if (numZones > 0) { nBottom = 1; topZone = 1; }
-    else              { numZones = 0; nBottom = 0; topZone = 0; }
-
+    int edgeLo = 0;                  // fitted lower edge
+    int edgeHi = 0;                  // fitted upper edge
+    int zone = 0;
+    int half = h->numBlueValues >> 1;
+    int nBottom, numZones, topZone;
+    if (half <= 0) {
+        nBottom = 0;
+        numZones = 0;
+        topZone = 0;
+    } else {
+        nBottom = 1;
+        numZones = half;
+        topZone = 1;
+    }
     for (int i = first; i < count; i += 2) {
         short lo = hint_array[i];
         short hi = hint_array[i + 1];
-        int   hit = 0;               // bit0: bottom edge in zone, bit1: top edge in zone
-        int   width;
-
+        int hit = 0;                 // bit 0: the lower edge is in a zone, bit 1: the upper one
+        int width;
         if (zone < nBottom) {
             int p = util_FixMul(lo, h->yScale);
-            const blueZone_tag* z = &h->pBlueZones[zone];
-            do {
-                if (p <= z->maxPix) {
-                    if (zone < nBottom && h->pBlueZones[zone].minPix <= p) {
-                        hit = 1;
-                        int ov = 0;
-                        if (h->suppressOvershoots == 0)
-                            ov = ((h->pBlueZones[zone].refPix + h->pixrnd) - p) & h->pixfix;
-                        edgeLo = ((h->pBlueZones[zone].refPix + h->pixrnd) & h->pixfix) - ov;
-                    }
+            for (; zone < nBottom; zone++) {
+                if (p <= h->pBlueZones[zone].maxPix)
                     break;
-                }
-                zone++;
-                z++;
-            } while (zone < nBottom);
+            }
+            if (zone < nBottom && p >= h->pBlueZones[zone].minPix) {
+                int over;
+                hit = 1;
+                over = h->suppressOvershoots ? 0 : ((h->pBlueZones[zone].refPix + h->pixrnd) - p) & h->pixfix;
+                edgeLo = ((h->pBlueZones[zone].refPix + h->pixrnd) & h->pixfix) - over;
+            }
         }
         if (topZone < numZones) {
             int p = util_FixMul(hi, h->yScale);
-            const blueZone_tag* z = &h->pBlueZones[topZone];
-            do {
-                if (p <= z->maxPix) {
-                    if (topZone < numZones && h->pBlueZones[topZone].minPix <= p) {
-                        hit |= 2;
-                        int ov;
-                        if (h->suppressOvershoots == 0) {
-                            int d = p - h->pBlueZones[topZone].refPix;
-                            if (d < h->pixrnd && h->BlueShiftPix <= d)
-                                ov = h->onepix;
-                            else
-                                ov = (d + h->pixrnd) & h->pixfix;
-                        } else {
-                            ov = 0;
-                        }
-                        edgeHi = ((h->pBlueZones[topZone].refPix + h->pixrnd) & h->pixfix) + ov;
-                    }
+            for (; topZone < numZones; topZone++) {
+                if (p <= h->pBlueZones[topZone].maxPix)
                     break;
+            }
+            if (topZone < numZones && p >= h->pBlueZones[topZone].minPix) {
+                int over;
+                hit |= 2;
+                if (h->suppressOvershoots) {
+                    over = 0;
+                } else {
+                    p -= h->pBlueZones[topZone].refPix;
+                    if (p < h->pixrnd && p >= h->BlueShiftPix)
+                        over = h->onepix;
+                    else
+                        over = (p + h->pixrnd) & h->pixfix;
                 }
-                topZone++;
-                z++;
-            } while (topZone < numZones);
+                edgeHi = ((h->pBlueZones[topZone].refPix + h->pixrnd) & h->pixfix) + over;
+            }
         }
-
         if (hi == lo) {
             width = 0;
         } else {
-            int w = util_FixMul(hi - lo, h->yScale);
-            int k = 0;
-            if (h->numSnapHZones > 0) {
-                const stemSnap_tag* s = &h->pSnapH[0];
-                do {
-                    if (w < s->minPix) break;
-                    if (w <= s->maxPix) { w = s->refPix; break; }
-                    k++;
-                    s++;
-                } while (k < h->numSnapHZones);
+            width = util_FixMul(hi - lo, h->yScale);
+            for (int k = 0; k < h->numSnapHZones; k++) {
+                if (width < h->pSnapH[k].minPix)
+                    break;
+                if (width <= h->pSnapH[k].maxPix) {
+                    width = h->pSnapH[k].refPix;
+                    break;
+                }
             }
-            width = h->onepix;
-            if (width <= w)
-                width = (h->pixrnd + w) & h->pixfix;
+            width = width < h->onepix ? h->onepix : (width + h->pixrnd) & h->pixfix;
         }
-
         switch (hit) {
         case 0: {
-            int mid, off;
-            if (nb < 0) {
-                mid = hi + 1 + lo;
-                off = 1 - width;
+            short mid;
+            int off;
+            if (nb >= 0) {
+                mid = (short)((lo + hi - hint_array[nb + 1] - hint_array[nb]) >> 1);
+                off = (hint_pix[nb] + hint_pix[nb + 1] - width) >> 1;
             } else {
-                mid = (hi - hint_array[nb + 1]) - hint_array[nb] + lo;
-                off = (hint_pix[nb + 1] - width) + hint_pix[nb];
+                mid = (short)((hi + lo + 1) >> 1);
+                off = (1 - width) >> 1;
             }
-            int m = util_FixMul((short)(mid >> 1), h->yScale);
-            uint32 b = (m + h->pixrnd + (off >> 1)) & h->pixfix;
+            int b = off + util_FixMul(mid, h->yScale) + h->pixrnd;
+            b &= h->pixfix;
             hint_pix[i] = b;
             hint_pix[i + 1] = b + width;
             break;
         }
         case 1:
-            hint_pix[i + 1] = width + edgeLo;
+            hint_pix[i + 1] = edgeLo + width;
             hint_pix[i] = edgeLo;
             break;
         case 2:
@@ -934,8 +926,8 @@ static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int cou
             hint_pix[i + 1] = edgeHi;
             break;
         case 3:
-            hint_pix[i + 1] = edgeHi;
             hint_pix[i] = edgeLo;
+            hint_pix[i + 1] = edgeHi;
             break;
         }
     }

@@ -36,6 +36,8 @@ typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "SP/GonzagoSystems.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSolarSystem.h"
+#include "SP/cStar.h"
 namespace SP { void* GetUFOSimulator(); }
 struct cUFOKinestheticsTuning_s007d_bd40 {  // defined in SPEngine/MoreSmallFunctions.cpp
     float GetNoseTiltRate();  // 0x007dbd40
@@ -85,6 +87,7 @@ struct cUFOKinestheticsTuning_s00c3_ae70 {  // defined in SPGonzago/SPGameDataUF
 };
 struct Obj48 {  // defined in SPGonzago/SPStar.cpp
     bool CanHavePlanets() const;  // 0x00c8b800
+    bool IsBinary() const;        // 0x00c8b7e0
 };
 struct cSPSimPlanetHighLOD_s00ff_5d20 {  // defined in SPGonzago/SPSimulatorPlanet.cpp
     void FUN_00ff6520(void*, float);  // 0x00ff6520
@@ -135,29 +138,7 @@ struct SpatialObject {
     virtual void vf14();
     virtual void SetOrientation(const rw::math::fpu::QuaternionTemplate<float, 0>& q); // +0x3c
 };
-struct BodyRecord {
-    char mPad00[0xa0];
-    Vector3 mPosition;                              // +0xa0
-};
-struct ObstacleKindData {
-    char mPad00[0x28];
-    int mKind;                                      // +0x28
-};
-struct Obstacle : SpatialObject {
-    char mPad04[0x138];
-    ObstacleKindData* mpKindData;                   // +0x13c
-
-    // Retail 0x00c70880: kind stored in the attached kind record, or 2.
-    int GetKind();
-};
-struct PlayerInventory {
-    char mPad00[0x10];
-    Obstacle** mpObstacleBegin;                     // +0x10
-    Obstacle** mpObstacleEnd;                       // +0x14
-    char mPad18[0x20];
-    BodyRecord* mpStarRecord;                       // +0x38
-    BodyRecord* mpPlanetRecord;                     // +0x3c
-};
+struct cSPSimulatorSpaceGame;
 struct UFOState {
     virtual void vf00();
     virtual void vf01();
@@ -192,16 +173,6 @@ struct UFOState {
     uchar mIgnoreAvoidance;                         // +0x74c
     char mPad74d[0x13];
 };
-struct cSPSimulatorSpaceGame {
-    char mPad00[0x34];
-    int mCurrentStarType;                           // +0x34
-    char mPad38[8];
-    PlayerInventory* mpPlayerState;                 // +0x40
-    __declspec(noinline) PlayerInventory* GetPlayerInventory();
-    __declspec(noinline) bool IsGalaxyView();
-    __declspec(noinline) int GetCurrentStarType();
-};
-extern Obstacle* __cdecl GetActivePlanet();
 struct MotionOutput {
     Vector3 mVelocity;                              // +0x00
     float mPad0c;
@@ -223,22 +194,6 @@ public:
     void AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position);
 };  // namespace SP
 }
-inline int __thiscall Obstacle::GetKind()
-{
-    return mpKindData ? mpKindData->mKind : 2;
-}
-inline PlayerInventory* __thiscall cSPSimulatorSpaceGame::GetPlayerInventory()
-{
-    return mpPlayerState;
-}
-inline bool __thiscall cSPSimulatorSpaceGame::IsGalaxyView()
-{
-    return false; // retail 0x00c8b7e0
-}
-inline int __thiscall cSPSimulatorSpaceGame::GetCurrentStarType()
-{
-    return 0; // retail 0x00c8b550
-}
 // ---- items of slice s0105e6d0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -246,7 +201,6 @@ extern bool __cdecl IntersectRaySphere(const Vector3* origin, const Vector3* dir
                                        const Vector3* center, float radius, float* hitTime);
 extern const Vector3 kOrigin;              // 0x016e2114: (0,0,0)
 extern "C" const Vector3 kAvoidOrigin;         // 0x016e2190: (0,0,0)
-extern Obstacle* __cdecl GetActivePlanet();
 
 // ---- items of slice s0105f2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_fSolarZeroX;               // 0x016e2114 (zero-initialised)
@@ -763,98 +717,6 @@ static __forceinline cPlanetCamera* GetPlanetCamera()
 static inline float MinDamageOffsetSq() { return 1.0f / 65536.0f; }
 // ---- items of slice s01060df0 end
 
-// @ 0x0105e6d0
-void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
-{
-    float bestHit = kHitMiss;
-    Vector3* ufoPosition = ufo->mSpatial.GetPosition();
-
-    float dx = target->x - ufoPosition->x;
-    float dy = target->y - ufoPosition->y;
-    float dz = target->z - ufoPosition->z;
-    float invLength = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-    Vector3 dir;
-    dir.x = dx * invLength;
-    dir.y = dy * invLength;
-    dir.z = dz * invLength;
-
-    ::cSPSimulatorSpaceGame* context = ((::cSPSimulatorSpaceGame*)SP::GetUFOSimulator());
-    void* playerState = context->GetPlayerInventory();
-    bool isPlayerUFO = ((void*)ufo == playerState);
-    PlayerInventory* inventory = sim->GetPlayerInventory();
-
-    if (sim->IsGalaxyView()) {
-        BodyRecord* record = inventory->mpStarRecord;
-        Vector3* bodyPosition = &record->mPosition;
-        float radius = GetStarRadius(sim->mCurrentStarType) * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - bodyPosition->x;
-        dy = ufoPosition->y - bodyPosition->y;
-        dz = ufoPosition->z - bodyPosition->z;
-        if (dx * dx + (dy * dy + dz * dz) < radius * radius ||
-            IntersectRaySphere(ufoPosition, &dir, bodyPosition, radius, &hitTime)) {
-            *outPosition = *bodyPosition;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-
-        record = inventory->mpPlanetRecord;
-        bodyPosition = &record->mPosition;
-        radius = GetStarRadius(sim->mCurrentStarType) * radiusScale;
-        hitTime = 0.0f;
-
-        dx = ufoPosition->x - bodyPosition->x;
-        dy = ufoPosition->y - bodyPosition->y;
-        dz = ufoPosition->z - bodyPosition->z;
-        if ((dx * dx + (dy * dy + dz * dz) < radius * radius ||
-             IntersectRaySphere(ufoPosition, &dir, bodyPosition, radius, &hitTime)) &&
-            !(bestHit >= 0.0f && bestHit <= hitTime)) {
-            *outPosition = *bodyPosition;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-    } else {
-        float radius = GetStarRadius(sim->GetCurrentStarType()) * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - kOrigin.x;
-        dy = ufoPosition->y - kOrigin.y;
-        dz = ufoPosition->z - kOrigin.z;
-        if (dx * dx + (dy * dy + dz * dz) < radius * radius ||
-            IntersectRaySphere(ufoPosition, &dir, &kOrigin, radius, &hitTime)) {
-            *outPosition = kOrigin;
-            bestHit = hitTime;
-            *outRadius = radius;
-        }
-    }
-
-    int count = (int)(inventory->mpObstacleEnd - inventory->mpObstacleBegin);
-    for (int i = 0; i < count; ++i) {
-        Obstacle* obstacle = inventory->mpObstacleBegin[i];
-        if (obstacle->GetKind() == 0)
-            continue;
-        if (isPlayerUFO && obstacle == GetActivePlanet())
-            continue;
-
-        Vector3* obstaclePosition = obstacle->GetPosition();
-        int kind = obstacle->GetKind();
-        float baseRadius = (kind == 1) ? kRadiusForKindOne : kRadiusForOtherKinds;
-        float radius = baseRadius * radiusScale;
-        float hitTime = 0.0f;
-
-        dx = ufoPosition->x - obstaclePosition->x;
-        dy = ufoPosition->y - obstaclePosition->y;
-        dz = ufoPosition->z - obstaclePosition->z;
-        if ((dx * dx + (dy * dy + dz * dz) < radius * radius ||
-             IntersectRaySphere(ufoPosition, &dir, obstaclePosition, radius, &hitTime)) &&
-            (bestHit < 0.0f || hitTime < bestHit)) {
-            *outPosition = *obstaclePosition;
-            *outRadius = baseRadius;
-            bestHit = hitTime;
-        }
-    }
-}
 
 // Declarations 0x0105eb90 used in its former object file.
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -1030,7 +892,8 @@ inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vec
 
 namespace SP { cSPVector3 __cdecl ClosestPointOnLine(const Vector3& point, const Vector3& start, const Vector3& end); }  // 0x00698e00
 struct Vec3_s00b82470;                             // a Vector3 in SPEditorManipulationRotationHandle.cpp
-bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
+// noalias: writes only *hitTime. cl needs that to reuse the stack slots of `path` for `direction` in 0x0105e6d0, as retail does.
+__declspec(noalias) bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center,
                                 float radius, float* hitTime);                               // 0x005a9c40
 inline float LengthSquared_0105eeb0(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 inline float Length_0105eeb0(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
@@ -1044,6 +907,112 @@ __forceinline bool IsPathBlocked_0105eeb0(const RwVector3& start, const RwVector
     return (LengthSquared_0105eeb0(Difference(start, center)) < radius * radius ||
             IntersectRaySphere((const Vec3_s00b82470&)start, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, &hit)) &&
            hit < distance;
+}
+
+inline cSPVector3 DirectionTo(const RwVector3& from, const RwVector3& to) { const cSPVector3 path = Difference(to, from); return Quotient_0105eeb0(path, Length_0105eeb0(path)); }
+inline void ScaleBy(RwVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+inline float SquareOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+inline float SquareOfCopy2(const RwVector3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+// The star and its system, as the solar system avoidance reads them. The calls go to the functions other files define.
+struct SimPlanet { int GetPlanetType() const; };                               // 0x00c70880 (SPPlanet.cpp)
+struct SolarStarBody { char mPad00[0xa0]; RwVector3 mPosition; };
+struct SolarPlanet : SpatialObject {
+    int GetPlanetType() const { return ((const SimPlanet*)this)->GetPlanetType(); }
+};
+struct SolarSystem {
+    char mPad00[0x10];
+    SolarPlanet** mpPlanets;                        // +0x10
+    SolarPlanet** mpPlanetsEnd;                     // +0x14
+    SolarStarBody* GetStar(bool primary) { return (SolarStarBody*)((const SP::cSolarSystem*)this)->GetStarBody(primary); }
+};
+struct SolarStar {
+    char mPad00[0x34];
+    int mType;                                      // +0x34
+    // Retail has one body for every getter of the pointer at +0x40.
+    SolarSystem* GetSolarSystem() { return (SolarSystem*)((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }
+    bool IsBinary() { return ((const Obj48*)this)->IsBinary(); }
+};
+namespace SP { void* GetActivePlanet(); }          // 0x01021260
+
+// A copy read through operator[]: cl adds the three squares in another order (as in LengthOfCopy_0105eeb0 below).
+inline float LengthSquaredOfCopy(cSPVector3 v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+__forceinline bool IsInside(const RwVector3& point, const RwVector3& center, float radius)
+{
+    return LengthSquaredOfCopy(Difference(point, center)) < radius * radius;
+}
+// The same test; it also clears the hit distance for the ray test that follows.
+__forceinline bool IsInside(const RwVector3& point, const RwVector3& center, float radius, float& hit)
+{
+    const RwVector3 offset = Difference(point, center);
+    hit = 0.0f;
+    return LengthSquaredOfCopy(offset) < radius * radius;
+}
+inline bool HitSphere(const RwVector3& origin, const RwVector3& direction, const RwVector3& center, float radius, float* hitTime)
+{
+    return IntersectRaySphere((const Vec3_s00b82470&)origin, (const Vec3_s00b82470&)direction, (const Vec3_s00b82470&)center, radius, hitTime);
+}
+
+// @ 0x0105e6d0
+void SP::cUFOLocomotion::FUN_0105e6d0(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* target, float radiusScale, Vector3* outPosition, float* outRadius)
+{
+    float nearest = -1.0f;
+    const RwVector3& position = *((UFOState_0105eb90*)ufo)->GetPosition();
+    const cSPVector3 path = Difference(*target, position);
+    const cSPVector3 direction = Quotient_0105eeb0(path, Length_0105eeb0(path));
+    const bool isPlayer = (void*)ufo == (void*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory();
+    SolarStar* const star = (SolarStar*)sim;
+    SolarSystem* const system = star->GetSolarSystem();
+
+    if (star->IsBinary()) {
+        {
+            const RwVector3& body = system->GetStar(true)->mPosition;
+            const float radius = GetStarRadius(star->mType);
+            float hit = 0.0f;
+            if (IsInside(position, body, radius * radiusScale) || HitSphere(position, direction, body, radius * radiusScale, &hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+        {
+            const RwVector3& body = system->GetStar(false)->mPosition;
+            const float radius = GetStarRadius(star->mType);
+            float hit;
+            if ((IsInside(position, body, radius * radiusScale, hit) ||
+                 HitSphere(position, direction, body, radius * radiusScale, &hit)) &&
+                (nearest < 0.0f || nearest > hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+    }
+    else {
+        const float radius = GetStarRadius(((const SP::cStar*)star)->GetType());
+        float hit = 0.0f;
+        if (IsInside(position, kOrigin, radius * radiusScale) || HitSphere(position, direction, kOrigin, radius * radiusScale, &hit)) {
+            *outPosition = kOrigin;
+            nearest = hit;
+            *outRadius = radius;
+        }
+    }
+
+    const int count = (int)(system->mpPlanetsEnd - system->mpPlanets);
+    for (int i = 0; i < count; ++i) {
+        SolarPlanet* const planet = system->mpPlanets[i];
+        if (planet->GetPlanetType() != 0 && !(isPlayer && SP::GetActivePlanet() == planet)) {
+            const RwVector3& body = *planet->GetPosition();
+            const float radius = planet->GetPlanetType() == 1 ? kRadiusForKindOne : kRadiusForOtherKinds;
+            float hit;
+            if ((IsInside(position, body, radius * radiusScale, hit) ||
+                 HitSphere(position, direction, body, radius * radiusScale, &hit)) &&
+                (nearest < 0.0f || nearest > hit)) {
+                *outPosition = body;
+                nearest = hit;
+                *outRadius = radius;
+            }
+        }
+    }
 }
 
 // @ 0x0105eeb0

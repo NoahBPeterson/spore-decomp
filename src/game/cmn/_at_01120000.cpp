@@ -346,69 +346,74 @@ namespace rw { namespace audio { namespace core {
 void ReChannelGainWrite(float** ppDst, float** ppSrc, float gain,
                         unsigned numDstChannels, unsigned numSrcChannels, int numSamples)
 {
-    switch (numSrcChannels)
-    {
-    case 1u:
-        switch (numDstChannels)
-        {
-        case 1u:
+    if (numSrcChannels == 1) {
+        if (numDstChannels == 1) {
             CopyWithGain(ppDst[0], ppSrc[0], gain, numSamples);
             return;
-        case 2u: ReChannelGainWrite1x2(ppDst, ppSrc, gain, numSamples); return;
-        case 4u: ReChannelGainWrite1x4(ppDst, ppSrc, gain, numSamples); return;
-        case 6u: ReChannelGainWrite1x6(ppDst, ppSrc, gain, numSamples); return;
-        default: break;
+        } else if (numDstChannels == 2) {
+            ReChannelGainWrite1x2(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 4) {
+            ReChannelGainWrite1x4(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 6) {
+            ReChannelGainWrite1x6(ppDst, ppSrc, gain, numSamples);
+            return;
         }
-        break;
-    case 2u:
-        switch (numDstChannels)
-        {
-        case 1u: ReChannelGainWrite2x1(ppDst, ppSrc, gain, numSamples); return;
-        case 2u: ReChannelGainWrite2x2(ppDst, ppSrc, gain, numSamples); return;
-        case 4u: ReChannelGainWrite2x4(ppDst, ppSrc, gain, numSamples); return;
-        case 6u: ReChannelGainWrite2x6(ppDst, ppSrc, gain, numSamples); return;
-        default: break;
+    } else if (numSrcChannels == 2) {
+        if (numDstChannels == 1) {
+            ReChannelGainWrite2x1(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 2) {
+            ReChannelGainWrite2x2(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 4) {
+            ReChannelGainWrite2x4(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 6) {
+            ReChannelGainWrite2x6(ppDst, ppSrc, gain, numSamples);
+            return;
         }
-        break;
-    case 4u:
-        switch (numDstChannels)
-        {
-        case 1u: ReChannelGainWrite4x1(ppDst, ppSrc, gain, numSamples); return;
-        case 2u: ReChannelGainWrite4x2(ppDst, ppSrc, gain, numSamples); return;
-        case 4u: ReChannelGainWrite4x4(ppDst, ppSrc, gain, numSamples); return;
-        case 6u: ReChannelGainWrite4x6(ppDst, ppSrc, gain, numSamples); return;
-        default: break;
+    } else if (numSrcChannels == 4) {
+        if (numDstChannels == 1) {
+            ReChannelGainWrite4x1(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 2) {
+            ReChannelGainWrite4x2(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 4) {
+            ReChannelGainWrite4x4(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 6) {
+            ReChannelGainWrite4x6(ppDst, ppSrc, gain, numSamples);
+            return;
         }
-        break;
-    case 6u:
-        switch (numDstChannels)
-        {
-        case 1u: ReChannelGainWrite6x1(ppDst, ppSrc, gain, numSamples); return;
-        case 2u: ReChannelGainWrite6x2(ppDst, ppSrc, gain, numSamples); return;
-        case 4u: ReChannelGainWrite6x4(ppDst, ppSrc, gain, numSamples); return;
-        case 6u: ReChannelGainWrite6x6(ppDst, ppSrc, gain, numSamples); return;
-        default: break;
+    } else if (numSrcChannels == 6) {
+        if (numDstChannels == 1) {
+            ReChannelGainWrite6x1(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 2) {
+            ReChannelGainWrite6x2(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 4) {
+            ReChannelGainWrite6x4(ppDst, ppSrc, gain, numSamples);
+            return;
+        } else if (numDstChannels == 6) {
+            ReChannelGainWrite6x6(ppDst, ppSrc, gain, numSamples);
+            return;
         }
-        break;
-    default:
-        break;
     }
 
-    // Generic fallback: copy the channels that overlap, zero-fill any surplus destination.
-    if (numSrcChannels < numDstChannels)
-    {
-        unsigned copied = 0;
-        for (; copied < numSrcChannels; ++copied)
-            CopyWithGain(ppDst[copied], ppSrc[copied], gain, numSamples);
-
-        const unsigned bytes = (unsigned)numSamples << 2;
-        for (unsigned ch = copied; ch < numDstChannels; ++ch)
-            rw_memset(ppDst[ch], 0, bytes);
-    }
-    else
-    {
-        for (unsigned ch = 0; ch < numDstChannels; ++ch)
-            CopyWithGain(ppDst[ch], ppSrc[ch], gain, numSamples);
+    // Any other pair: copy the channels that both sides have and silence the rest.
+    if (numSrcChannels < numDstChannels) {
+        unsigned channel;
+        for (channel = 0; channel < numSrcChannels; ++channel)
+            CopyWithGain(ppDst[channel], ppSrc[channel], gain, numSamples);
+        for (; channel < numDstChannels; ++channel)
+            rw_memset(ppDst[channel], 0, numSamples * sizeof(float));
+    } else {
+        for (unsigned channel = 0; channel < numDstChannels; ++channel)
+            CopyWithGain(ppDst[channel], ppSrc[channel], gain, numSamples);
     }
 }
 }}}  // namespace rw::audio::core

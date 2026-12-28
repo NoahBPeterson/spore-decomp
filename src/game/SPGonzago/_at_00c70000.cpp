@@ -22,6 +22,7 @@ extern "C" char g_1473354[];
 #include "SP/cPlayer.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cSPCreatureBase.h"
 #include "SP/cIObjectDatabaseIStream.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/AutoRefCount.h"
@@ -1082,93 +1083,169 @@ extern "C" void __cdecl SortVec(void** a, void** b, Vec3_s00c7_d120 v) throw(...
     SortVecImpl(a, b, v);
 }
 
+// The functions 0x00c7dcb0 calls that keep its locals in registers across the call (noalias) are eastl's.
+struct ITarget_00c7dcb0;
+struct Combatant_00c7dcb0 { bool FUN_00bfc480(); };                                      // 0x00bfc480
+struct PtrList; struct GObj { PtrList* FUN_00c420d0(); };                                // 0x00c420d0
+struct IP_00bab900; struct V_00bab900 { __declspec(noalias) void f(IP_00bab900* position, const IP_00bab900& value); };   // 0x00bab900
+namespace s00547e90 { struct IntVec_5481d0 { __declspec(noalias) void DoInsertValue(int* position, const int& value); }; }   // 0x005481d0
+namespace eastl { template <class T> struct less_s554f20 { bool operator()(const T& a, const T& b) const { return a < b; } }; }
+namespace eastl_s00553_cc0 {
+template <class T1, class T2> struct pair { T1 first; T2 second; };
+template <class T> struct less;
+template <class Key, class Compare> class vector_set { public: __declspec(noalias) pair<Key*, bool> insert(const Key& key); };   // 0x00554020
+}
+struct TargetOwner_00c7dcb0 {
+    virtual void v00();
+    virtual ITarget_00c7dcb0* Cast(u32 id);          // +0x04
+};
+struct cCreature_00c7dcb0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual Combatant_00c7dcb0* Cast(u32 id);        // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetNounID();                         // +0x20
+    char mPad04[0x20];
+    u32  mID;                                        // +0x24
+};
+struct ITarget_00c7dcb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3_s00c7_d120& GetPosition();    // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4();
+    virtual cCreature_00c7dcb0* Cast(u32 id);        // +0xb8
+    virtual void AddRef();                           // +0xbc
+    virtual void Release();                          // +0xc0
+};
+struct TargetRef_00c7dcb0 {
+    ITarget_00c7dcb0* mpObject;
+    __forceinline TargetRef_00c7dcb0(ITarget_00c7dcb0* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline TargetRef_00c7dcb0(const TargetRef_00c7dcb0& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~TargetRef_00c7dcb0() { if (mpObject) mpObject->Release(); }
+};
+struct TargetRefVector_00c7dcb0 {                    // eastl::vector of references
+    TargetRef_00c7dcb0* mpBegin;
+    TargetRef_00c7dcb0* mpEnd;
+    TargetRef_00c7dcb0* mpCapacity;
+    __forceinline void clear() { ((cSpatialVec*)this)->erase((cGameObject**)mpBegin, (cGameObject**)mpEnd); }
+    __forceinline void push_back(const TargetRef_00c7dcb0& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TargetRef_00c7dcb0(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, (const IP_00bab900&)value);
+    }
+};
+struct KeySet_00c7dcb0 {                             // eastl::vector_set<uint32_t>
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    u32  mAllocator[2];
+    eastl::less_s554f20<u32> mCompare;
+    struct Range { u32* first; u32* second; Range(u32* a, u32* b) : first(a), second(b) {} };
+    __forceinline u32* end() { return mpEnd; }
+    __forceinline u32* lower_bound(const u32& key) { return eastl::lower_bound(mpBegin, mpEnd, key, mCompare); }
+    __forceinline u32* erase(u32* first, u32* last)
+    {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void insert(u32* position, const u32& value)
+    {
+        if (position != mpEnd || mpEnd == mpCapacity)
+            ((s00547e90::IntVec_5481d0*)this)->DoInsertValue((int*)position, (int&)value);
+        else
+            ::new (mpEnd++) u32(value);
+    }
+    __forceinline void insert(const u32& key)
+    {
+        u32* const position = lower_bound(key);
+        if (position == mpEnd || key < *position)
+            insert(position, key);
+    }
+    __forceinline Range equal_range(const u32& key)
+    {
+        u32* const position = lower_bound(key);
+        if (position == mpEnd || key < *position)
+            return Range(position, position);
+        return Range(position, position + 1);
+    }
+    __forceinline u32* find(const u32& key)
+    {
+        const Range range(equal_range(key));
+        return range.first != range.second ? range.first : mpEnd;
+    }
+};
+
+#define targetKeys ((KeySet_00c7dcb0&)mTargetKeys)
+#define otherKeys ((KeySet_00c7dcb0&)mOtherKeys)
+#define targets ((TargetRefVector_00c7dcb0&)mTargets)
+#define otherTargets ((TargetRefVector_00c7dcb0&)mOtherTargets)
+static __forceinline void SortTargets_00c7dcb0(void** first, void** last, const Vec3_s00c7_d120& position) { SortVecImpl(first, last, position); }
 // @ 0x00c7dcb0
 void cTargetList::Update()
 {
-    EraseU32Vec((u32**)&mTargetKeys.mpBegin);
-    AutoVec* v1 = (AutoVec*)((char*)this + 0x68);
-    ((cSpatialVec*)v1)->erase((cGameObject**)v1->begin, (cGameObject**)v1->end);
-    AutoVec* v2 = (AutoVec*)((char*)this + 0x280);
-    ((cSpatialVec*)v2)->erase((cGameObject**)v2->begin, (cGameObject**)v2->end);
+    targetKeys.clear();
+    targets.clear();
+    otherTargets.clear();
 
-    void* sel = this ? ((void* (__thiscall*)(void*, void*))
-                        ((*(void***)this)[0x04 / 4]))(this, (void*)0x116dd1b) : 0;
-    void* list = ((void* (__thiscall*)(void*))0x00c420d0)(sel);
-    u32* arr = *(u32**)list;
-    int n = (int)(*(u32**)((char*)list + 4) - arr) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void* o = (void*)arr[i];
-        if (!o)
+    ITarget_00c7dcb0* const owner = this ? ((TargetOwner_00c7dcb0*)this)->Cast(0x116dd1b) : 0;
+    const TargetVector* const nearby = (const TargetVector*)((GObj*)owner)->FUN_00c420d0();
+    const int count = (int)(nearby->mpEnd - nearby->mpBegin);
+    for (int i = 0; i < count; ++i) {
+        ITarget_00c7dcb0* const object = (ITarget_00c7dcb0*)nearby->mpBegin[i];
+        if (!object)
             continue;
-        void* c = RefCast(o, (void*)0x17f243b);
-        if (!c)
+        cCreature_00c7dcb0* const creature = object->Cast(0x17f243b);
+        if (!creature)
             continue;
-        u32 type = ((u32 (__thiscall*)(void*))((*(void***)c)[0x20 / 4]))(c);
-        bool add;
-        if (type == 0x18eb45e) {
-            if (PredC0C130(c))
+        bool check = false;
+        switch (creature->GetNounID()) {
+        case 0x18eb45e:
+            if (((const SP::cSPCreatureBase*)creature)->IsStealthed())
                 continue;
-            add = true;
-        } else if (type == 0x70703b3) {
-            void* cb = RefCast2(c, &g_13f94d4);
-            add = !PredBFC480(cb);
-        } else if (type == 0xf2897537 || type == 0x18c6de8) {
-            add = true;
-        } else {
-            add = false;
+            check = true;
+            break;
+        case 0x70703b3:
+            if (!creature->Cast(0x13f94d4)->FUN_00bfc480())
+                check = true;
+            break;
+        case 0xf2897537:
+        case 0x18c6de8:
+            check = true;
+            break;
         }
-        if (add && !UpdateTarget(o))
+        if (check && !UpdateTarget(object))
             continue;
 
-        u32 key = *(u32*)((char*)c + 0x24);
-        u32* it = (u32*)LowerBoundU32(mTargetKeys.mpBegin, mTargetKeys.mpEnd, &key, m4c);
-        if (it == mTargetKeys.mpEnd || key < *it) {
-            if (mTargetKeys.mpEnd == mTargetKeys.mpCapacity) {
-                ((void (__thiscall*)(void*,void*,const u32*))0x005481d0)(&mTargetKeys.mpBegin, it, &key);
-            } else {
-                *mTargetKeys.mpEnd = key;
-                mTargetKeys.mpEnd = mTargetKeys.mpEnd + 1;
-            }
-            AutoRef tmp(c);
-            if (mTargets.mpEnd == mTargets.mpCapacity)
-                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mTargets.mpBegin, mTargets.mpEnd, &tmp.mp);
-            else {
-                *mTargets.mpEnd = c;
-                RefAddRef(c);
-                mTargets.mpEnd = mTargets.mpEnd + 1;
-            }
-        } else {
-            AutoRef tmp(c);
-            if (mTargets.mpEnd == mTargets.mpCapacity)
-                ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mTargets.mpBegin, mTargets.mpEnd, &tmp.mp);
-            else {
-                *mTargets.mpEnd = c;
-                RefAddRef(c);
-                mTargets.mpEnd = mTargets.mpEnd + 1;
-            }
-        }
-
-        u32* it2 = (u32*)LowerBoundU32(mOtherKeys.mpBegin, mOtherKeys.mpEnd, &key, m64);
-        if (!(it2 == mOtherKeys.mpEnd || key < *it2)) {
-            if (it2 == mOtherKeys.mpEnd) {
-                void* pair[2];
-                ((void (__thiscall*)(void*,void*,const u32*))0x00554020)(&mOtherKeys.mpBegin, pair, &key);
-                AutoRef tmp(c);
-                if (mOtherTargets.mpEnd == mOtherTargets.mpCapacity)
-                    ((void (__thiscall*)(void*,void*,void**))0x00bab900)(&mOtherTargets.mpBegin, mOtherTargets.mpEnd, &tmp.mp);
-                else {
-                    *mOtherTargets.mpEnd = c;
-                    RefAddRef(c);
-                    mOtherTargets.mpEnd = mOtherTargets.mpEnd + 1;
-                }
-            }
+        u32 key = creature->mID;
+        targetKeys.insert(key);
+        targets.push_back(TargetRef_00c7dcb0(object));
+        KeySet_00c7dcb0& others = otherKeys;
+        if (others.find(key) == others.end()) {
+            ((eastl_s00553_cc0::vector_set<u32, eastl_s00553_cc0::less<u32> >&)others).insert(key);
+            otherTargets.push_back(TargetRef_00c7dcb0(object));
         }
     }
 
-    Vec3_s00c7_d120 pos = ((Vec3_s00c7_d120* (__thiscall*)(void*))((*(void***)sel)[0x2c / 4]))(sel)[0];
-    SortVecImpl((void**)mTargets.mpBegin, (void**)mTargets.mpEnd, pos);
-    SortVecImpl((void**)mOtherTargets.mpBegin, (void**)mOtherTargets.mpEnd, pos);
+    const Vec3_s00c7_d120 position = owner->GetPosition();
+    SortTargets_00c7dcb0((void**)targets.mpBegin, (void**)targets.mpEnd, position);
+    SortTargets_00c7dcb0((void**)otherTargets.mpBegin, (void**)otherTargets.mpEnd, position);
 }
+#undef targetKeys
+#undef otherKeys
+#undef targets
+#undef otherTargets
 
 typedef EA::AutoRefCount<SP::cSpatialObject> ObjectRef_s00c7_b670;
 struct tAutoRef;

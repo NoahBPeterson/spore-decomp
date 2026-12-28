@@ -488,7 +488,7 @@ struct cSolarSystem_s00c8_30f0 : cSolarSystemPrimary, cISerializableObject {
     void* mpPtolemaicEnd;                                 // +0x44
     void* mpPtolemaicCapacity;                            // +0x48
 
-    cCelestialBody* GetStar(bool primary);
+    __forceinline cCelestialBody* GetStar(bool primary) { return (cCelestialBody*)((const SP::cSolarSystem*)this)->GetStarBody(primary); }   // 0x00c83c70
     __declspec(noinline) void ActivateHitSpheres(bool activate);  // 0x00c83fd0 (cSolarSystem::ActivateHitSpheres)
 };
 struct cStarEffectHost {
@@ -1443,7 +1443,7 @@ bool cISerializableObject::Write(SP::cIObjectDatabaseOStream& stream)
 }
 
 // @ 0x00c83c70
-cCelestialBody* cSolarSystem_s00c8_30f0::GetStar(bool primary)
+SP::cCelestialBody const* SP::cSolarSystem::GetStarBody(bool primary) const
 {
     if (primary)
         return mStar1;
