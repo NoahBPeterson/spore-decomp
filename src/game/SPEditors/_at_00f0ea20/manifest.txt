@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00f0ea20.cpp  ?DoMessage@cCreatureDisplayStrategy@@QAE_NPAUWindow@s00f0ea20@@PAUMessage@3@@Z  00f0ea20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

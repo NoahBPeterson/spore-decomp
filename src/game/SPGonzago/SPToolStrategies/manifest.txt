@@ -98,3 +98,4 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseTool@cSPPlaceColonyToolStrategy@@QAE_NIIPAI@Z  01058b60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPMindEraseToolStrategy@@UAE_NPAVcSpaceToolData_s0105_b960@@MHH@Z  0105bd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DoToolAction@cSPDefaultBeamTool_s0105_93e0@SP@@QAE_NPAVcSpaceToolData_s0105_93e0@@ABUVector3_s0105_93e0@@HH@Z  0105a050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01058c90  01058c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
