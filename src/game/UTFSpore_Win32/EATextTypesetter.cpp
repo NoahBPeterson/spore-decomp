@@ -2655,10 +2655,12 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
                                                   const TextStyle_lift* style, LineLayoutBase_lift* out, void* arg9)
 {
     EA::Text::Typesetter* const self = (EA::Text::Typesetter*)this;
+    float ratio;                                            // line spacing over font size
+    float total = 0.0f;
+    LineLayoutBase_lift* const pLayout = &mLineLayout;
     float width = x1 - x;
     float height = y1 - y;
     float fontSize = style->mfSize;
-    float total = 0.0f;
     float maxW = 0.0f;
     uint32_t maxLines = 100000;
     if ((int)style->mTextOverflow == 2) {
@@ -2666,13 +2668,12 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         TextStyle_lift tmpStyle(*style);
         tmpStyle.mTextOverflow = (EA::Text::TextOverflow)0;
         LayoutParagraph(text, len, x, y, x1, y1, &tmpStyle, &tmpLayout, 0);
-        float ratio;
         if (tmpStyle.mfLineSpace > 0.0f) ratio = tmpStyle.mfLineSpace / tmpStyle.mfSize;
         else ratio = 1.0f;
         float a0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float a4 = (float)ceil(tmpLayout.mfA4);
-        maxLines = tmpLayout.mLineCount;
         fontSize = (a0 - a4) * ratio;
+        maxLines = tmpLayout.mLineCount;
         float b0 = (float)FloorThunk_011e0906(tmpLayout.mfA0);
         float b4 = (float)ceil(tmpLayout.mfA4);
         total = -(fontSize - (b0 - b4));
@@ -2691,32 +2692,33 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         self->AddParagraphBreak();
     uint32_t state = mLineState;
     uint32_t lineLimit = maxLines;
-    if ((int)style->mTextOverflow == 2) lineLimit = (uint32_t)(int)(height / fontSize);
-    if (lineLimit == 0) lineLimit = 1;
+    if ((int)style->mTextOverflow == 2) {
+        const int lines = (int)(height / fontSize);
+        lineLimit = lines;
+    }
+    if (lineLimit < 1)
+        lineLimit = 1;
     if (state != 2) {
         for (;;) {
-            bool ellipsize;
-            if ((int)mpCurrentTextStyle->mTextOverflow == 2 && (maxLines > lineLimit || maxW > width)) {
-                ellipsize = true;
+            const bool ellipsize = ((int)mpCurrentTextStyle->mTextOverflow == 2 && (maxLines > lineLimit || maxW > width));
+            if (ellipsize)
                 mbEllipsize = true;
-            } else {
-                ellipsize = false;
-            }
             self->FinalizeLine();
-            LineLayoutBase_lift* pLayout = &mLineLayout;
-            pLayout->mfA0 = (float)ceil(pLayout->mfA0);
-            pLayout->mfA4 = (float)FloorThunk_011e0906(pLayout->mfA4);
-            float d = (float)FloorThunk_011e0906(pLayout->mfA0) - (float)ceil(pLayout->mfA4);
-            float scale;
+            const float ascent = (float)ceil(pLayout->mfA0);
+            pLayout->mfA0 = ascent;
+            const float descent = (float)FloorThunk_011e0906(pLayout->mfA4);
+            pLayout->mfA4 = descent;
+            const float bottom = (float)FloorThunk_011e0906(ascent);
+            float d = bottom - (float)ceil(descent);
             if (mpCurrentTextStyle && mpCurrentTextStyle->mfLineSpace > 0.0f)
-                scale = mpCurrentTextStyle->mfLineSpace / mpCurrentTextStyle->mfSize;
+                ratio = mpCurrentTextStyle->mfLineSpace / mpCurrentTextStyle->mfSize;
             else
-                scale = 1.0f;
-            total = (float)FloorThunk_011e0906(d * scale) + total;
+                ratio = 1.0f;
+            total = (float)FloorThunk_011e0906(d * ratio) + total;
             mfLayoutWidth = width;
             mfLayoutX = x;
             mfLayoutY = total * mLayoutSettings.mfYScale;
-            ((EA::Text::LineLayout*)out)->Append(*(const EA::Text::LineLayout*)&mLineLayout, (int)arg9);
+            ((EA::Text::LineLayout*)out)->Append(*(const EA::Text::LineLayout*)pLayout, (int)arg9);
             ++out->mLineCount;
             ((Typesetter_0089c5d0*)this)->BeginLine(false);
             if (ellipsize) break;
@@ -2724,9 +2726,14 @@ int ns0089d3b0::Typesetter_lift::LayoutParagraph(const wchar_t* text, uint32_t l
         }
     }
     float outY = y;
-    int va = (int)style->mVAlignment;
-    if (va == 1) outY = ((height - total) * g_fHalf) * mLayoutSettings.mfYScale + y;
-    else if (va == 2) outY = mLayoutSettings.mfYScale * total + y;
+    switch ((int)style->mVAlignment) {
+    case 1:
+        outY = ((height - total) * g_fHalf) * mLayoutSettings.mfYScale + y;
+        break;
+    case 2:
+        outY = mLayoutSettings.mfYScale * total + y;
+        break;
+    }
     ((EA::Text::LineLayout*)out)->OffsetSegment(0.0f, outY, 0, (out->mGlyphLayoutInfoArray.mpEnd - out->mGlyphLayoutInfoArray.mpBegin) >> 5);
     return (int)(out->mGlyphArray.mpEnd - out->mGlyphArray.mpBegin) >> 1;
 }

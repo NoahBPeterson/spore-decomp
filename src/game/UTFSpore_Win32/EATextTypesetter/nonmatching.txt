@@ -3,4 +3,3 @@
 0089bdb0 22 vector<GlyphLayoutInfo>::resize: complete; zero-init temp register choice (eax vs edx); difftest PASS (body moved into force-inlined ResizableVec::DoResize so this wrapper carries it)
 00899420  0  other: restored from match/slices/s00899420/s00899420.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /GS-
 0089bea0  0  other: restored from match/slices/s0089b520/s0089b520.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-0089dc00 988 LayoutParagraph: complete; /arch:SSE x87 float arg scheduling and EH-less frame differ; flags: /O2 /MD /Gy /TP /arch:SSE /GS-
