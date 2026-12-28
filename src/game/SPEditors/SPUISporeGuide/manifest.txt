@@ -38,3 +38,4 @@
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?Destroy@TVar@@QAEXXZ  00673360  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ?LoadSporeGuidePage@cSPUISporeGuidePage@SP@@QAEXI@Z  00675080  /O2 /MD /Gy /EHsc /EHs- /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUISporeGuide.cpp  ??0cGuideDetokenizer@@QAE@PAUcGuideProperties@@@Z  00673c50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUISporeGuide.cpp  ?TranslateToken@Detokenizer_s0067_4640@@QAE_NPB_WAAUWString@@@Z  00674640  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
