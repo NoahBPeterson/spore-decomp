@@ -2923,10 +2923,10 @@ extern "C" void __fastcall SpanTrackerAdd_s0050bd10(char* self, char* item, floa
     if (span > *(float*)(self + 0x5c)) *(float*)(self + 0x5c) = span;
 }
 
-extern "C" void __fastcall Query_s0050bd90(void*, float);
-extern "C" void __fastcall RayWalk_s0050bd90(void*);
-extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);
-extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);
+extern "C" void __fastcall Query_s0050bd90(void*, float);          // 0x004fe070
+extern "C" void __fastcall RayWalk_s0050bd90(void*);               // 0x004f7c00
+extern "C" void __fastcall InterpA_s0050bd90(void*, void*, int);   // 0x0050c490
+extern "C" void __fastcall InterpB_s0050bd90(void*, void*, int);   // 0x0050c5a0
 
 // @ 0x0050bd90
 extern "C" void __fastcall TriangleQuery_s0050bd90(char* self, char* out)
@@ -2940,19 +2940,6 @@ extern "C" void __fastcall TriangleQuery_s0050bd90(char* self, char* out)
     InterpB_s0050bd90(self, out, 0);
 }
 
-extern "C" void __fastcall BBoxWalk_s0050bff0(void*, void*);
-extern "C" void* __cdecl BBoxQuery_s0050bff0(void*, float, void*);
-
-// @ 0x0050bff0
-extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
-{
-    ((VectorU32*)*(void**)(self + 0x58))->empty();
-    void* p = BBoxQuery_s0050bff0(*(void**)(self + 0x164), 0.0f, self);
-    if (p) *out = (float)fabs((double)*(float*)p);
-    InterpA_s0050bd90(self, p, 0);
-    InterpB_s0050bd90(self, p, 0);
-}
-
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
 struct BVHNode;
@@ -2962,6 +2949,7 @@ struct MeshBVH {
     float* BBoxInterp(float* out, int tri, float* outBox, uint32_t* count, int* out2);   // 0x0050c230
     float* InterpA(float* out, int tri, float u, float v);   // 0x0050c490
     float* InterpB(float* out, int tri, float u, float v);   // 0x0050c5a0
+    void FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal);   // 0x0050bff0
 };
 struct Vector3_s0041ddb0;
 Vector3_s0041ddb0* __cdecl Vector3_Scale(Vector3_s0041ddb0* out, const float* s, const Vector3_s0041ddb0* v);   // 0x0041de40
@@ -2970,6 +2958,52 @@ cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* v);   /
 struct BoundsVec3;
 struct BoundsBox { void Extend(const BoundsVec3& p); };   // 0x0041bd50
 
+
+struct MeshPoint3 { float x, y, z; };
+struct MeshIndices { const unsigned int* mpBegin; const unsigned int* mpEnd; };   // MeshBVH +0x58, three per triangle
+extern const float kNearestUVStart[2];   // 0x015dcfe8
+void FindClosestTriangle(const char* pVertices, int stride, const unsigned int* pIndices, unsigned int numTriangles,
+                         const rw::math::fpu::Vector3Template<float, 0>& point, float* pDistance, unsigned int* pTriangle,
+                         rw::math::fpu::Vector2Template<float, 0>* pUV, rw::math::fpu::Vector3Template<float, 0>* pNearest);   // 0x004f7e70
+
+float sqrtf_s0050bff0(float x);   // 0x011e0738, the C library's square root
+
+// Finds the mesh's point nearest to pPoint, with the search tree (+0x164) if there is one, else by trying every triangle.
+// Each result is optional.
+// @ 0x0050bff0
+void MeshBVH::FindNearestPoint(const float* pPoint, float* pDistance, int* pTriangle, float* pUV, float* pPosition, float* pNormal)
+{
+    char* const self = (char*)this;
+    int triangle = -1;
+    float uv[2] = { kNearestUVStart[0], kNearestUVStart[1] };
+    if (*(MeshBVH**)(self + 0x164)) {
+        float nearest[3];
+        float distanceSquared;
+        (*(MeshBVH**)(self + 0x164))->BBoxInterp(nearest, (int)pPoint, &distanceSquared, (uint32_t*)&triangle, (int*)uv);
+        if (pDistance)
+            *pDistance = sqrtf_s0050bff0(distanceSquared);
+    } else {
+        const MeshIndices& indices = *(const MeshIndices*)(self + 0x58);
+        const unsigned int numTriangles = (unsigned int)(indices.mpEnd - indices.mpBegin) / 3;
+        FindClosestTriangle(*(const char**)(self + 8), 12, &(*(const MeshIndices*)(self + 0x58)).mpBegin[0], numTriangles,
+                            *(const rw::math::fpu::Vector3Template<float, 0>*)pPoint, pDistance, (unsigned int*)&triangle,
+                            (rw::math::fpu::Vector2Template<float, 0>*)uv, 0);
+    }
+    if (pTriangle)
+        *pTriangle = triangle;
+    if (pUV) {
+        pUV[0] = uv[0];
+        pUV[1] = uv[1];
+    }
+    if (pPosition) {
+        MeshPoint3 position;
+        *(MeshPoint3*)pPosition = *(MeshPoint3*)InterpA(&position.x, triangle, uv[0], uv[1]);
+    }
+    if (pNormal) {
+        MeshPoint3 normal;
+        *(MeshPoint3*)pNormal = *(MeshPoint3*)InterpB(&normal.x, triangle, uv[0], uv[1]);
+    }
+}
 
 // @ 0x0050c230
 #pragma optimize("y", off)
@@ -3512,14 +3546,11 @@ fixed_hash_map::fixed_hash_map(const hash<uint32_t>& hashFunction, const equal_t
 int GetSetting8();                                               // 0x00401080
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }              // 0x0067dd60
 extern "C" const char* const kTextureSuffixes[3];                // 0x013f1870
-struct TextureRegistry {
-    void Find(uint32_t name, uint32_t a, int* pIndex, uint32_t b, uint32_t c, uint32_t d);   // 0x0050bff0
-};
-struct TextureRegistryOwner { uint32_t pad[4]; TextureRegistry* mpRegistry; };   // +0x10
-inline TextureRegistry* GetTextureRegistry()
+struct ModelMeshOwner { uint32_t pad[4]; MeshBVH* mpMesh; };   // +0x10
+inline MeshBVH* GetModelMesh()
 {
-    TextureRegistryOwner* pOwner = (TextureRegistryOwner*)GetSetting8();
-    TextureRegistry* pRegistry = pOwner->mpRegistry;
+    ModelMeshOwner* pOwner = (ModelMeshOwner*)GetSetting8();
+    MeshBVH* pRegistry = pOwner->mpMesh;
     return pRegistry;
 }
 // type ID of a texture resource: flags 1, type and group byte
@@ -3532,8 +3563,9 @@ inline uint32_t MakeResourceTypeID(uint32_t type, uint32_t group)
     id.mGroup = group;
     return *(uint32_t*)&id;
 }
-struct TextureSink {
-    void Add(const uint32_t* pKey, TextureSetData* pTextures, int index, uint32_t name, uint32_t a, uint32_t b, uint32_t c);   // 0x00512400
+struct RenderCfg;
+struct RenderJobSink {   // SPGonzago/SPStarManager.cpp
+    void InitRenderJob(RenderCfg* cfg, uint32_t* pBones, uint32_t id, float* pos, float* color, uint32_t a6, uint32_t a7);   // 0x00512400
 };
 typedef eastl::pair<const uint32_t, TextureSetData> TextureSetPair;
 struct TextureSetMap : eastl::fixed_hash_map {
@@ -3541,20 +3573,21 @@ struct TextureSetMap : eastl::fixed_hash_map {
 };
 struct TextureSetOwner {
     uint32_t pad0[2];
-    TextureSink* mpSink;                    // +8
+    RenderJobSink* mpSink;                  // +8
     uint32_t pad1[(0x3c - 0xc) / 4];
     TextureSetMap mTextureSets;             // +0x3c
 
-    void AddTextures(const uint32_t* pKey, uint32_t name, uint32_t a, uint32_t b, uint32_t c, int index);
+    void AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle);
 };
 
-// Adds a material's textures (one per suffix), loading them the first time its key is seen.
+// Adds a decal with a material's textures (one per suffix), loading them the first time its key is seen. Without a triangle
+// the one nearest to the position is used.
 // @ 0x00506760
-void TextureSetOwner::AddTextures(const uint32_t* pKey, uint32_t name, uint32_t a, uint32_t b, uint32_t c, int index)
+void TextureSetOwner::AddTextures(const uint32_t* pKey, float* pPosition, float* pColor, uint32_t b, uint32_t c, int triangle)
 {
-    TextureRegistry* const pRegistry = GetTextureRegistry();
-    if (index == -1)
-        pRegistry->Find(name, 0, &index, 0, 0, 0);
+    MeshBVH* const pRegistry = GetModelMesh();
+    if (triangle == -1)
+        pRegistry->FindNearestPoint(pPosition, 0, &triangle, 0, 0, 0);
     const uint32_t textureSetID = pKey[0];
     eastl::insert_return_type inserted;
     inserted = mTextureSets.insert(eastl::make_pair(textureSetID, TextureSetData()));
@@ -3568,7 +3601,7 @@ void TextureSetOwner::AddTextures(const uint32_t* pKey, uint32_t name, uint32_t 
                 pTextures->mTextures[i] = (AtomicRefCounted*)pResourceManager->GetTexture(textureID, nType, (SP::cITextureManager::tUseFlags)4);
         }
     }
-    mpSink->Add(pKey, pTextures, index, name, a, b, c);
+    mpSink->InitRenderJob((RenderCfg*)pKey, (uint32_t*)pTextures, triangle, pPosition, pColor, b, c);
 }
 
 #pragma optimize("y", off)

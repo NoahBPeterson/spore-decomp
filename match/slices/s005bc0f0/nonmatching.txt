@@ -1,1 +1,0 @@
-005bc0f0 1291  DoOnMouseMove: full flow reconstructed but codegen diverges (1102 diff bytes; 1070 vs 1291). equiv: WEAK (244 valid, 4.4% coverage, no mismatch observed)

@@ -4344,11 +4344,12 @@ struct VoiceContainer_s00a2_af30 : VoiceContainer_s00a2_6e10 {
     __forceinline void Destroy();                                           // 0x00a343e0
 };
 struct OutRes {
-    u32 pad0, pad1;          // +0/+4
-    u32 h0, h1, h2;          // +8/+0xc/+0x10
-    Vec12_s00a2_af30  vecA;             // +0x14  (12-byte elements)
-    u32    pad20[0x194 / 4 - 7];
-    Vec18_s00a2_af30  vecB;             // +0x194 (24-byte elements)
+    struct Key { u32 instance, type, group; };
+    u32   pad0, pad1;                   // +0/+4
+    Key   mKey;                         // +8
+    Vec12 vecA;                         // +0x14  (12-byte elements)
+    u32   pad20[0x194 / 4 - 8];
+    Vec18 vecB;                         // +0x194 (24-byte elements)
 };
 bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int);
 struct Submix_s00a2_af30 {
@@ -10753,93 +10754,102 @@ void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, con
     }
 }
 
+static __forceinline u32 GetNameId_00a2b3e0(void* system, const char* name) { return ((u32(__thiscall*)(void*, const char*))VFN(system, 0xf4))(system, name); }
+
 // @ 0x00a2b3e0
+// A voice template is a text: a line with the version, a line with the names of its plugins (four characters each, a
+// send with the name of its target behind that), then a line "property=plugin:index,parameter,value" for each binding.
 bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int)
 {
-    if (!obj || !out) return false;
-    int stream = ((int(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-    if (!stream) return false;
-    void* sys = g_pSystem;
-    if (!sys) return false;
-
-    u32* hdr = (u32*)((void*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
-    out->h0 = hdr[0];
-    out->h1 = hdr[1];
-    out->h2 = hdr[2];
-
-    char buf[1024];
-    if (!ReadLine((void*)stream, buf, 0x400)) return false;
-    if (atol(buf) != 1) return false;
-    int len = (int)ReadLine((void*)stream, buf, 0x400);
-    if (!len) return false;
-
-    char *tb = 0, *te = 0, *cur = buf;
-    char* end = buf + len;
-    if (EA::Text::GetToken(buf, end, ' ', &tb, &te, &cur)) {
-        do {
-            ((Vec12*)((char*)out + 0x14))->pushEmpty();
-            u8* rec = *(u8**)((char*)out + 0x18) - 0xc;
-            int n = (int)(te - tb);
-            char tmp[1024];
-            strncpy(tmp, tb, n);
-            tmp[n] = 0;
-            *(u32*)(rec + 4) = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
-            u32 k;
-            memcpy(&k, tb, 4);
-            k = BSWAP(k);
-            *(u32*)(rec + 0) = k;
-            *(u32*)(rec + 8) = 0;
-            if (k == 0x53656e30u && (int)(te - tb) > 6) {
-                int n2 = (int)(te - tb) - 6;
-                strncpy(tmp, tb + 5, n2);
-                tmp[n2] = 0;
-                *(u32*)(rec + 8) = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
+    if (!obj || !out)
+        return false;
+    void* const stream = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
+    if (!stream)
+        return false;
+    void* const system = g_pSystem;
+    if (!system)
+        return false;
+    out->mKey = *((const OutRes::Key*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
+    char line[1024];
+    if (!ReadLine(stream, line, sizeof(line)))
+        return false;
+    if (atol(line) != 1)
+        return false;
+    int length = ReadLine(stream, line, sizeof(line));
+    if (!length)
+        return false;
+    char name[100];
+    char* begin = 0;
+    char* end = 0;
+    char* current = line;
+    {
+        char* const lineEnd = line + length;
+        while (EA::Text::GetToken(current, lineEnd, ' ', &begin, &end, &current)) {
+            out->vecA.pushEmpty();
+            E12& plugin = out->vecA.mpEnd[-1];
+            const int nameLength = end - begin;
+            strncpy(name, begin, nameLength);
+            name[nameLength] = 0;
+            plugin.b = GetNameId_00a2b3e0(system, name);
+            plugin.a = _byteswap_ulong(*(u32*)begin);
+            plugin.c = 0;
+            if (plugin.a == 'Sen0' && end - begin > 6) {
+                const int targetLength = end - begin - 6;
+                strncpy(name, begin + 5, targetLength);
+                name[targetLength] = 0;
+                plugin.c = GetNameId_00a2b3e0(system, name);
             }
-        } while (EA::Text::GetToken(cur, end, ' ', &tb, &te, &cur));
+        }
     }
-
-    len = (int)ReadLine((void*)stream, buf, 0x400);
-    while (len > 0) {
-        char* e2 = buf + len;
-        if (!EA::Text::GetToken(buf, e2, '=', &tb, &te, &cur)) return true;
-        u32 hash;
+    while ((length = ReadLine(stream, line, sizeof(line))) > 0) {
+        char* const lineEnd = line + length;
+        begin = 0;
+        end = 0;
+        current = line;
+        if (!EA::Text::GetToken(current, lineEnd, '=', &begin, &end, &current))
+            break;
+        u32 property;
         {
-            u8 c = (u8)*te; *te = 0;
-            hash = EA::Hash::FNV1_String8(tb, 0x811c9dc5u, 1);
-            *te = (char)c;
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            property = EA::Hash::FNV1_String8(begin, 0x811c9dc5u, 1);
+            *tokenEnd = saved;
         }
-        cur += 1;
-        if (!EA::Text::GetToken(cur, e2, ':', &tb, &te, &cur)) return true;
-        char tmp[1024];
-        int n = (int)(te - tb);
-        strncpy(tmp, tb, n);
-        tmp[n] = 0;
-        u32 id = (u32)((int(__thiscall*)(void*, char*))VFN(sys, 0xf4))(sys, tmp);
-        u32 key;
-        memcpy(&key, tmp, 4);
-        key = BSWAP(key);
-        cur += 1;
-        if (!EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) return true;
-        u32 num;
+        ++current;
+        if (!EA::Text::GetToken(current, lineEnd, ':', &begin, &end, &current))
+            break;
+        const int nameLength = end - begin;
+        strncpy(name, begin, nameLength);
+        name[nameLength] = 0;
+        const u32 pluginId = GetNameId_00a2b3e0(system, name);
+        const u32 pluginType = _byteswap_ulong(*(u32*)name);
+        ++current;
+        if (!EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current))
+            break;
+        int index;
         {
-            u8 c = (u8)*te; *te = 0;
-            num = (u32)atol(tb);
-            *te = (char)c;
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            index = atol(begin);
+            *tokenEnd = saved;
         }
-        ((Vec18*)((char*)out + 0x194))->pushEmpty();
-        u8* rec = *(u8**)((char*)out + 0x198) - 0x18;
-        *(u32*)(rec + 0x00) = hash;
-        *(u32*)(rec + 0x04) = num;
-        *(u32*)(rec + 0x08) = key;
-        *(u32*)(rec + 0x0c) = id;
-        cur += 1;
-        if (EA::Text::GetToken(cur, e2, ',', &tb, &te, &cur)) {
-            u8 c = (u8)*te; *te = 0;
-            *(float*)(rec + 0x10) = ParseFloat8(tb);
-            *(u32*)(rec + 0x14) |= 1;
-            *te = (char)c;
+        out->vecB.pushEmpty();
+        E18& binding = out->vecB.mpEnd[-1];
+        binding.a = property;
+        binding.b = index;
+        binding.c = pluginId;
+        binding.d = pluginType;
+        ++current;
+        if (EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current)) {
+            char* const tokenEnd = end;
+            const char saved = *tokenEnd;
+            *tokenEnd = 0;
+            binding.f = ParseFloat8(begin);
+            binding.e |= 1;
+            *tokenEnd = saved;
         }
-        len = (int)ReadLine((void*)stream, buf, 0x400);
     }
     return true;
 }

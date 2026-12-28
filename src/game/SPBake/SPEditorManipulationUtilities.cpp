@@ -416,7 +416,7 @@ Vec3N g_v492b24;                                // 0x015d6324 dummy third argume
 Vec3N* Cross(Vec3N* out, const Vec3N* a, const Vec3N* b);            // 0x0044e460
 Vec3N* ProjPerp(Vec3N* out, const Vec3N* a, const Vec3N* b);         // 0x004909d0
 void UpdateModel(void* obj);                    // 0x004ae250
-Matrix3_s0049_28d0* BuildFrame(Matrix3_s0049_28d0* out, Vec3N v0, Vec3N v1, Vec3N v2, Vec3N v3, Vec3N v4);  // 0x004906e0
+typedef Matrix3_s0049_28d0* (*RotateOrientationFn)(Matrix3_s0049_28d0* out, Vec3N right, Vec3N up, Vec3N forward, Vec3N from, Vec3N to);  // RotateOrientation as its caller passes it
 struct cSPEditorModel934 : public SP::cSPEditorModel {
     void SetUsingSymmetry(bool v);    // 0x004adc20 (ret 4)
 };
@@ -10440,7 +10440,7 @@ void FUN_004928d0(Blk_s0044_e800* p, Vec3W pos, Matrix3_s0049_28d0 rot, Vec3W* o
         }
         Vec3N l3; l3.x = l2.x; l3.y = l2.y; l3.z = snapped.z;
         Matrix3_s0049_28d0 built;
-        BuildFrame(&built, *(Vec3N*)&pos, *(Vec3N*)&rel, *(Vec3N*)&snapped, l3, *(Vec3N*)&l2);
+        SameFunction<RotateOrientationFn>(&SP::EditorUtils::RotateOrientation)(&built, *(Vec3N*)&pos, *(Vec3N*)&rel, *(Vec3N*)&snapped, l3, *(Vec3N*)&l2);
         *outRot = built;
         UpdateModel(0);
     }
@@ -17340,7 +17340,6 @@ namespace SP { __forceinline void cSPEditorLimbStructure_s0048_8600::SortPileLis
 // noinline: inlining them changes the code of the callers.
 template <class T> __forceinline T& Bits449(const void* p) { return *static_cast<T*>(const_cast<void*>(p)); }
 __declspec(noinline) float GetLowAngleOffset(cSPEditorBlock_s0049_0a70* self, EdList* list, Vec3* out, float k) { return F_48e590(ViewAs449<Block_s0048_e590>(self), ViewAs449<BlockList_s0048_e590>(list), ViewAs449<Vector3_s0048_e590>(out), k); }
-__declspec(noinline) Matrix3_s0049_28d0* BuildFrame(Matrix3_s0049_28d0* out, Vec3N a, Vec3N b, Vec3N c, Vec3N d, Vec3N e) { *out = (const Matrix3_s0049_28d0&)SP::EditorUtils::RotateOrientation((const cSPMatrix3_s0049_42b0&)a, (const cSPVector3_s0049_42b0&)d, (const cSPVector3_s0049_42b0&)e); return out; }
 __declspec(noinline) Vec3N* ProjPerp(Vec3N* out, const Vec3N* a, const Vec3N* b) { return &Bits449<Vec3N>(FUN_004909d0(&Bits449<Vector3>(out), &Bits449<Vector3>(a), &Bits449<Vector3>(b))); }
 __declspec(noinline) int CountSnapBlocks(SP::cSPEditorBlock_s0044_8380* self, int mode) { return CountPileWeight(ViewAs449<cSPEditorBlock_s0049_0a70>(self), mode); }
 __declspec(noinline) void MatrixApply(const Transform_s0043_6d80* t, Matrix3_s0043_6d80* m) { FUN_49ef80(ViewAs449<cSomeTracker>(const_cast<Transform_s0043_6d80*>(t)), ViewAs449<cSPVector3>(m)); }

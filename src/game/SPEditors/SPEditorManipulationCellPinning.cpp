@@ -14,6 +14,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include <math.h>
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
+#include "SP/PickVector.h"
 #define STANDIN_EDITORBLOCK_00449420
 #include "SPGonzago/StandInCallees.h"
 #include <intrin.h>
@@ -1078,10 +1079,6 @@ class BlockVector {
 struct cRefCounted;
 struct RefPtrVec { void DoInsertValue(cRefCounted** position, cRefCounted** value); };   // 0x00454ee0
 struct PickVec;
-struct Vec3_s004a_3dc0 {
-  float x, y, z;
-  __forceinline Vec3_s004a_3dc0(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
-};
 void* PickBlocks(PickVec* blocks, Vec3_s004a_3dc0 origin, Vec3_s004a_3dc0 dir, int hitPosition, int hitNormal, int hitIndex, bool* hitModel, int* pickState);   // 0x004a4840
 struct Matrix3;
 extern "C" rw::math::fpu::Matrix33Template<float, 0>* __cdecl Matrix3_Transposed(rw::math::fpu::Matrix33Template<float, 0>* out, const Matrix3* m) throw(...);   // 0x0041ded0

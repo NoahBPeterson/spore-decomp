@@ -1355,50 +1355,57 @@ void DrawRadialWedge(Batch2D* canvas, float cx, float cy, float rad, int colorOu
     }
 }
 
+template <class T> static __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+// The sine and cosine of an angle, scaled out from the unit circle to the unit square.
+static __forceinline void SquareDirection(float angle, float& s, float& c)
+{
+    s = sinf(angle);
+    c = cosf(angle);
+    const float scale = 1.0f / LargerOf(fabsf(s), fabsf(c));
+    s *= scale;
+    c *= scale;
+}
+// A square slice from angle a0 to a1, drawn as a fan of triangles around (cx, cy), one for each step.
 // @ 0x00805bb0
 void DrawSquareWedge(Batch2D* canvas, float cx, float cy, float w, float h, int colorOuter, int colorCenter,
                      float a0, float a1, void* tex, float step)
 {
-    float prevEnd = a1;
-    float hw = w * 0.5f;
-    float hh = h * 0.5f;
-    if (a1 < a0) { a1 = a0; a0 = prevEnd; }
-    float sa = sinf(a0);
-    float ca = cosf(a0);
-    float aa = ca < 0 ? -ca : ca;
-    float ab = sa < 0 ? -sa : sa;
-    float denom = aa;
-    if (aa <= ab) denom = ab;
-    float nx = (1.0f / denom) * sa;
-    float ny = (1.0f / denom) * ca;
-    float py0 = cy - nx * hh;
-    float px0 = ny * hw + cx;
-    int curColor = colorOuter;
-    int centerColor = colorCenter;
-    float centerX = cx, centerY = cy, prevX = px0, prevY = py0;
-    for (;;) {
-        float triCenter[2] = { centerX, centerY };
-        float triPrev[2] = { prevX, prevY };
-        if (!(a0 < a1)) break;
+    const float halfWidth = w * 0.5f;
+    const float halfHeight = h * 0.5f;
+    ArcVertex verts[3] = {
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+        ArcVertex(cx, cy, colorOuter, 0.5f, 0.5f),
+        ArcVertex(0.0f, 0.0f, colorCenter, 0.0f, 0.0f),
+    };
+    if (a0 > a1) {
+        const float t = a1;
+        a1 = a0;
+        a0 = t;
+    }
+    float s, c;
+    SquareDirection(a0, s, c);
+    verts[0].y = cy - s * halfHeight;
+    verts[0].x = c * halfWidth + cx;
+    verts[0].u = (c + 1.0f) * 0.5f;
+    verts[0].v = (1.0f - s) * 0.5f;
+    while (a1 > a0) {
         float d = step;
-        if (a1 - a0 < step) d = a1 - a0;
-        float ang = d + a0;
-        float s2 = sinf(ang);
-        float c2 = cosf(ang);
-        float ba = c2 < 0 ? -c2 : c2;
-        float bb = s2 < 0 ? -s2 : s2;
-        float dn = ba;
-        if (ba <= bb) dn = bb;
-        float nnx = (1.0f / dn) * s2;
-        float nny = (1.0f / dn) * c2;
-        float triNext[2] = { nny * hw + cx, cy - nnx * hh };
-        if (tex == 0) {
-            canvas->DrawTriColor(triPrev, centerColor, triCenter, curColor, triNext, centerColor);
+        if (step > a1 - a0)
+            d = a1 - a0;
+        SquareDirection(a0 + d, s, c);
+        verts[2].y = cy - s * halfHeight;
+        verts[2].x = c * halfWidth + cx;
+        verts[2].u = (c + 1.0f) * 0.5f;
+        verts[2].v = (1.0f - s) * 0.5f;
+        if (tex) {
+            canvas->DrawTriTex(&verts[0].x, 1, tex);
         } else {
-            canvas->DrawTriTex(triPrev, 1, tex);
+            canvas->DrawTriColor(ArcPoint(verts[0].x, verts[0].y), verts[0].color,
+                                 ArcPoint(verts[1].x, verts[1].y), verts[1].color,
+                                 ArcPoint(verts[2].x, verts[2].y), verts[2].color);
         }
-        if (a1 <= a0) break;
-        a0 = ang;
+        verts[0] = verts[2];
+        a0 = a0 + d;
     }
 }
 

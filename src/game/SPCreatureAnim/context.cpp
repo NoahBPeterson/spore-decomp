@@ -13,7 +13,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <xmmintrin.h>
-void AddUnique(int *, unsigned int *, int);
 
 // ---- items of slice s009afda0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace nSPCreatureAnim {
@@ -928,10 +927,16 @@ namespace nSPCreatureAnim {
 // stand-ins from slice s009b1d80 (no canonical header defines these)
 struct Elem_s009b1d80;
 
+struct BoneVector_s009b1d80 {
+    Elem_s009b1d80* mpBegin;
+    Elem_s009b1d80* mpEnd;
+    int size() const;
+    Elem_s009b1d80& operator[](int i) const;
+};
+
 struct Mgr_s009b1d80 {
     uint8_t pad000[0x384];
-    char* base384;
-    char* end388;
+    BoneVector_s009b1d80 bones;    // +0x384
 };
 
 struct Msg_s009b1d80 {
@@ -963,206 +968,162 @@ struct Elem_s009b1d80 {
 struct creature_bone_node_s009b05b0;
 void __cdecl FUN_009b05b0(creature_bone_node_s009b05b0* node, uint32_t* out, uint32_t* count);
 
-static __inline void push_unique(int* arr, uint32_t* count, int value)
+// Adds a bone to the list, unless the list has it already (0x009b0320, which retail's compiler also expanded in the loops).
+static void AddUnique(int* list, uint32_t* count, int bone)
 {
-    uint32_t c = *count;
-    uint32_t k = 0;
-    if (c != 0) {
-        do {
-            if (arr[k] == value) return;
-            k++;
-        } while (k < c);
+    const uint32_t n = *count;
+    for (uint32_t i = 0; i < n; ++i) {
+        if (list[i] == bone)
+            return;
     }
-    arr[c] = value;
+    list[n] = bone;
     ++*count;
 }
 
-// @ 0x009b1d80
-void FUN_009b1d80(int* param_1, uint32_t* param_2, Mgr_s009b1d80* param_3, Elem_s009b1d80* param_4, Msg_s009b1d80* param_5)
-{
-    Elem_s009b1d80* elem = param_4;
-    int* out = param_1;
-    uint32_t* count = param_2;
-    int n = (int)((param_3->end388 - param_3->base384) / 0x468);
-    int first = elem->f1f8;
+__forceinline int BoneVector_s009b1d80::size() const { return (int)(mpEnd - mpBegin); }
+__forceinline Elem_s009b1d80& BoneVector_s009b1d80::operator[](int i) const { return mpBegin[i]; }
+static __forceinline bool HasCap(Elem_s009b1d80& bone, const Msg_s009b1d80* target) { return ((Arr_s009b1d80*)&bone.pad150)->FUN_009b30e0(target->handle); }
 
-    switch (param_5->code & 0x801c00) {
-    case 0x800: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
-            --*count;
-            int a = i; int b = i; int c = 0;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                b = a; a = i; i = e->f1fc; c++;
-            } while (i >= 0);
-            if (c >= 3) AddUnique(out, count, b);
-            else AddUnique(out, count, a);
-        }
-        return;
-    }
+// @ 0x009b1d80
+// The bones that a context target means, seen from one bone: a bone further along the chain of parents, the whole chain,
+// or the bones of the group that can do what the target asks for.  The bone itself, last in the list, is taken out first.
+void FUN_009b1d80(int* list, uint32_t* count, Mgr_s009b1d80* data, Elem_s009b1d80* bone, Msg_s009b1d80* target)
+{
+    const int numBones = data->bones.size();
+    int first = bone->f1f8;
+    switch (target->code & 0x801c00) {
     case 0x400: {
-        int i = first;
-        if (i >= 0 && i < n) {
+        int i = bone->f1f8;
+        if (i >= 0 && i < numBones) {
+            int steps = 0;
             --*count;
-            int a = i; int b = i; int c = 0;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                if (c % 2 != 0) {
-                    b = a;
-                    a = ((Elem_s009b1d80*)(param_3->base384 + a * 0x468))->f1fc;
+            int before = i, middle = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                if (steps % 2 != 0) {
+                    before = middle;
+                    middle = data->bones[middle].f1fc;
                 }
-                i = e->f1fc; c++;
-            } while (i >= 0);
-            if (c % 2 == 0) a = b;
-            AddUnique(out, count, a);
+                i = data->bones[i].f1fc;
+                ++steps;
+            }
+            if (steps % 2 == 0)
+                AddUnique(list, count, before);
+            else
+                AddUnique(list, count, middle);
         }
-        return;
+        break;
+    }
+    case 0x800: {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
+            int steps = 0;
+            --*count;
+            int last = i, before = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                before = last;
+                last = i;
+                i = data->bones[i].f1fc;
+                ++steps;
+            }
+            if (steps >= 3)
+                AddUnique(list, count, before);
+            else
+                AddUnique(list, count, last);
+        }
+        break;
     }
     case 0xc00: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
             --*count;
-            int a = i;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                a = i; i = e->f1fc;
-            } while (i >= 0);
-            AddUnique(out, count, a);
+            int last = i;
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+                last = i;
+                i = data->bones[i].f1fc;
+            }
+            AddUnique(list, count, last);
         }
-        return;
+        break;
     }
     case 0x1000: {
-        int i = elem->f1fc;
-        if (i >= 0 && i < n) {
+        int i = bone->f1fc;
+        if (i >= 0 && i < numBones) {
             --*count;
-            do {
-                if (i >= n) break;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) break;
-                i = e->f1fc;
-            } while (i >= 0);
-            AddUnique(out, count, i);
+            while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8))
+                i = data->bones[i].f1fc;
+            AddUnique(list, count, i);
         }
-        return;
+        break;
     }
     case 0x1400: {
-        int i = elem->f1fc;
-        if (i >= 0) {
-            for (;;) {
-                if (i >= n) return;
-                Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-                if (e->flags154 & 8) return;
-                uint32_t c = *count;
-                uint32_t k = 0;
-                bool found = false;
-                if (c != 0) {
-                    do {
-                        if (out[k] == i) { found = true; break; }
-                        k++;
-                    } while (k < c);
-                }
-                if (!found) {
-                    out[c] = i;
-                    ++*count;
-                }
-                i = e->f1fc;
-                if (i < 0) return;
-            }
+        int i = bone->f1fc;
+        while (i >= 0 && i < numBones && !(data->bones[i].flags154 & 8)) {
+            AddUnique(list, count, i);
+            i = data->bones[i].f1fc;
         }
-        return;
+        break;
     }
     case 0x1800: {
         --*count;
-        Elem_s009b1d80* t = elem;
-        Elem_s009b1d80* p = elem->f214;
-        if (p != 0 && p->f210 == elem->f210) {
-            t = p;
-        } else if (((Arr_s009b1d80*)((char*)elem + 0x150))->FUN_009b30e0(param_5->handle)) {
-            AddUnique(out, count, elem->f1f8);
+        Elem_s009b1d80* group = bone;
+        Elem_s009b1d80* const owner = bone->f214;
+        if (owner && owner->f210 == bone->f210)
+            group = owner;
+        else if (HasCap(*bone, target))
+            AddUnique(list, count, first);
+        int i = group->f204;
+        const int end = group->f20c + i;
+        for (; i != end; ++i) {
+            if (HasCap(data->bones[i], target))
+                AddUnique(list, count, i);
         }
-        int i = t->f204;
-        int end = t->f20c + i;
-        if (i == end) return;
-        int off = i * 0x468;
-        do {
-            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + off);
-            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
-                push_unique(out, count, i);
-            }
-            i++; off += 0x468;
-        } while (i != end);
-        return;
+        break;
     }
-    case 0x800000: {
+    case 0x800000:
         --*count;
-        Elem_s009b1d80* t = elem;
-        Elem_s009b1d80* p = elem->f214;
-        if (p != 0 && p->f210 == elem->f210) t = p;
-        FUN_009b05b0(reinterpret_cast<creature_bone_node_s009b05b0*>(t), reinterpret_cast<uint32_t*>(out), count);
-        return;
-    }
+        if (bone->f214 && bone->f214->f210 == bone->f210)
+            bone = bone->f214;
+        FUN_009b05b0(reinterpret_cast<creature_bone_node_s009b05b0*>(bone), reinterpret_cast<uint32_t*>(list), count);
+        break;
     case 0x1c00:
     case 0x800400: {
         --*count;
-        Elem_s009b1d80* p = elem->f214;
-        if (p == 0) return;
-        Elem_s009b1d80* g = p->f214;
-        if (g == 0) return;
-        int next = g->f1f8;
-        int prev = elem->f1fc;
-        bool deep = ((param_5->code & 0x801c00) == 0x800400);
-        if (next == -1) return;
-        for (;;) {
-            int i = next;
-            Elem_s009b1d80* e = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-            if (((Arr_s009b1d80*)((char*)e + 0x150))->FUN_009b30e0(param_5->handle)) {
-                push_unique(out, count, i);
-            }
-            int r0 = e->f204;
-            int r1 = e->f208 + r0;
-            int cur = r0;
-            if (r0 != r1) {
-                int off = r0 * 0x468;
-                do {
-                    if (cur != prev) {
-                        Elem_s009b1d80* f = (Elem_s009b1d80*)(param_3->base384 + off);
-                        if (((Arr_s009b1d80*)((char*)f + 0x150))->FUN_009b30e0(param_5->handle)) {
-                            push_unique(out, count, cur);
-                        }
-                        if (deep) {
-                            int s0 = f->f204;
-                            int s1 = f->f20c + s0;
-                            int j = s0;
-                            if (s0 != s1) {
-                                int off2 = s0 * 0x468;
-                                do {
-                                    Elem_s009b1d80* h = (Elem_s009b1d80*)(param_3->base384 + off2);
-                                    if (((Arr_s009b1d80*)((char*)h + 0x150))->FUN_009b30e0(param_5->handle)) {
-                                        push_unique(out, count, j);
-                                    }
-                                    j++; off2 += 0x468;
-                                } while (j != s1);
-                            }
+        Elem_s009b1d80* const owner = bone->f214;
+        if (!owner)
+            break;
+        Elem_s009b1d80* const root = owner->f214;
+        if (!root)
+            break;
+        int previous = bone->f1fc;
+        int next = root->f1f8;
+        const bool withGroups = (target->code & 0x801c00) == 0x800400;
+        while (next != -1) {
+            const int k = next;
+            Elem_s009b1d80& link = data->bones[k];
+            if (HasCap(link, target))
+                AddUnique(list, count, k);
+            int i = link.f204;
+            const int end = link.f208 + i;
+            for (; i != end; ++i) {
+                if (i != previous) {
+                    Elem_s009b1d80& child = data->bones[i];
+                    if (HasCap(child, target))
+                        AddUnique(list, count, i);
+                    if (withGroups) {
+                        int j = child.f204;
+                        const int groupEnd = child.f20c + j;
+                        for (; j != groupEnd; ++j) {
+                            if (HasCap(data->bones[j], target))
+                                AddUnique(list, count, j);
                         }
                     }
-                    cur++; off += 0x468;
-                } while (cur != r1);
+                }
             }
-            Elem_s009b1d80* link = (Elem_s009b1d80*)(param_3->base384 + i * 0x468);
-            prev = i;
-            next = link->f1fc;
-            if (next == -1) return;
+            previous = next;
+            next = link.f1fc;
         }
+        break;
     }
-    default:
-        return;
     }
 }
 

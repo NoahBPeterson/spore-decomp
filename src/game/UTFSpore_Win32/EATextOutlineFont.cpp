@@ -1191,8 +1191,6 @@ bool Panel_s00892030::Attach(Doc_s00892030* src, int mode)
                 ok = true;
                 if (mFlag164 != 0) {
                     ((OtfView_s00892030*)mView168)->Load(mDoc);
-                    LeaveCriticalSection(mCs);
-                    return ok;
                 }
             }
         }
