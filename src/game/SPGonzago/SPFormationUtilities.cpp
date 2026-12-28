@@ -1832,7 +1832,8 @@ void SP::cActionCircle_s00af_d1c0::SetSpiralSlots(float radius, int count)
 	const cSPVector3 side = CrossProduct(axis, mFacing);
 	const cSPVector3 origin = mbRelative ? *(const cSPVector3*)g_defCenter : *(const cSPVector3*)&mCenter;
 
-	// The step to the next row leads off at 75 degrees from the facing direction; back along the row is one width.
+	// The step to the next row leads back at 150 degrees from the facing direction (g_PI holds two pi);
+	// the slots of a row are one width apart.
 	const float angle = g_PI * kSpiralStep;
 	const float s = sin(angle);
 	const float c = cos(angle);
