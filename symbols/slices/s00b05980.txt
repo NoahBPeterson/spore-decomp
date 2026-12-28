@@ -3,7 +3,7 @@
 00b05b40  RefVec::F05b40(void** pos, void** value) -> void**  # vector<AutoRef>::insert: fast in-place branch or insertSlow @0xaea5d0
 00b05c60 ?F05c60@EffectVec@@QAEPAU1@PAU1@@Z  # EffectVec::F05c60 migrated from s00b05980 (verbatim, slice spelling)
 00b05d50  EffectVec::F05d50(EffectRec* pos) -> EffectRec*  # erase one 0x20-byte element: copy_impl tail shift, shrink, destruct last
-00b05d80 ?Erase@RefVec@@QAEPAXPAX@Z  # RefVec::Erase migrated from s00b05980 (verbatim, slice spelling)
+00b05d80 ?F05d80@RefVec@@QAEPAXPAX@Z  # RefVec::F05d80 migrated from s00b05980 (verbatim, slice spelling)
 00b05fa0 ?FUN_00b05fa0@@YAXPAH0@Z  # FUN_00b05fa0 migrated from s00b05980 (verbatim, slice spelling)
 00b06190 ?F06190@EffectVec@@QAEXPAUEffectRec@@0@Z  # EffectVec::F06190 migrated from s00b05980 (verbatim, slice spelling)
 00b06500  FUN_00b06500(GlyphElem* first, GlyphElem* last, GlyphElem* dst) -> GlyphElem*  # cdecl forward copy of 0x24-byte records (byte + vector<GlyphInfo>::operator= @0xac44a0 + two dwords)
