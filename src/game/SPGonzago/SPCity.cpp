@@ -242,7 +242,6 @@ struct cCity; struct IObj; struct cAutoRef12; struct Vec3; struct SVector3; stru
 void __fastcall FUN_00bd7d90(char*);
 void __fastcall FUN_00bd8000(int);
 void* FUN_00bd8480(void*, void*, void*);
-void __fastcall FUN_00bd85c0(cCity*, void*, float*, int*);
 IObj* __fastcall FUN_00bd8660(cCity*, void*);
 int __fastcall FUN_00bd8960(cCity*, void*);
 int __fastcall FUN_00bd8a00(cCity*, void*);
@@ -5519,7 +5518,6 @@ public:
     char  pad2[0x762 - 0x218];
     char  f762;                                 // +0x762
 
-    __forceinline unsigned int FUN_00bd85c0(float* a0, int* a1) { return ((unsigned int (__thiscall*)(void*, float*, int*))&::FUN_00bd85c0)(this, a0, a1); }    // 0x00bd85c0
 };
 struct Elem { int type; int _4; unsigned __int64 time; float f; int _14; int v; int _1c; };
 struct Slot80 {
@@ -7726,13 +7724,13 @@ void __fastcall FUN_00bd8590(cCommunity* ecx_this, void* edx, void* a)
 }
 
 // @ 0x00bd85c0
-void __fastcall FUN_00bd85c0(cCity* ecx_this, void* edx, float* out, int* count)
+void cCity::GetAmount(float* out, int* count)
 {
-    int n = (int)(ecx_this->mEnd1f8 - ecx_this->mBeg1f4);
+    int n = (int)(mEnd1f8 - mBeg1f4);
     int i = 0;
     *count = n;
     if (n > 0) {
-        cElem1f4** p = ecx_this->mBeg1f4;
+        cElem1f4** p = mBeg1f4;
         do {
             *out += ((*p++)->f0c50 + 0.5f) * 0.6666667f;
             ++i;
@@ -17935,102 +17933,142 @@ void Sim_s00be_a930::sub_beabb0()
     }
 }
 
+// What a city keeps about each entry of mVehicles (+0x618, 0x80 bytes each), and what the function below calls through.
+struct tCrowdUnit_00beb1c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void* Cast(uint32_t type);              // +0xb8
+};
+struct tCombat_00beb1c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(float amount, void* from, int, const void*, int);   // +0x18
+};
+struct tCrowdVehicle_00beb1c0 { char mPad000[0x508]; tCombat_00beb1c0 mCombat; };   // +0x508
+struct tCityHall_00beb1c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void* v4c();                            // +0x4c
+};
+struct tCrowd_00beb1c0 {
+    int mLimit;                                     // +0x00
+    int m04;
+    int mCount;                                     // +0x08
+    int mOut;                                       // +0x0c
+    int mLastTaken;                                 // +0x10
+    int mLastReturned;                              // +0x14
+    int mAdded;                                     // +0x18
+    int mTaken;                                     // +0x1c
+    int m20;
+    float mShareA;                                  // +0x24
+    float mShareB;                                  // +0x28
+    float mShareRest;                               // +0x2c
+    SP::cSPTimer mTimer30;                          // +0x30
+    SP::cSPTimer mTimer50;                          // +0x50
+    tCrowdUnit_00beb1c0* mpUnit;                    // +0x70
+    char mPad74[0x80 - 0x74];
+};
+
 // @ 0x00beb1c0
+// One step of the angry crowd at entry idx: how many people join, leave and come back, how the crowd is split, and, when a
+// vehicle is attacked, what the crowd does to it.
 void Sim_s00be_a930::sub_beb1c0(int idx, int p)
 {
-    Veh*    veh = this->mVehicles[idx];
-    int     u   = veh->f1dc;
-    Slot80* sl  = (Slot80*)(this->arr618 + idx * 0x80);
+    Veh* const vehicle = mVehicles[idx];
+    const int id = vehicle->f1dc;
+    int key = id;
+    tCrowd_00beb1c0* const crowd = (tCrowd_00beb1c0*)arr618 + idx;
+    ((Noun590*)p590)->FUN_00bef890();
+    FUN00c00b00(1, id);
 
-    ((Noun590*)this->p590)->FUN_00bef890();
-    this->FUN00c00b00(1, u);
-
-    int   slot;
-    int   n     = 0;
-    int*  it    = this->map1.Find(&slot, &u);
-    if (*it != (int)((char*)this + 0x5a4))
-        n = this->map1[u];
-
-    float g = 0.0f;
-    int   h = 0;
-    veh->FUN_00bd85c0(&g, &h);
-    float A = 0.0f;
-    ((InteractCtx*)0x0169c255)->FUN_00cee8e0(g, h, &A);
-    float B = 0.0f;
-    ((InteractCtx*)0x0169c255)->FUN_00cee920(this, n, A, p, &B);
-
-    int span = sl->w[0] - sl->w[2];
-    int fi   = 0;
-    if (0 < span) {
-        float frac = 0.0f;
-        ((InteractCtx*)0x0169c255)->FUN_00cee9c0(B, A, &frac);
-        frac = __max(frac, 0.0f);
-        frac = __min(frac, 1.0f);
-        fi = (int)((float)this->f64c * frac * 0.25f);
-        if (span < fi) fi = span;
+    int known = 0;
+    {
+        int it;
+        if (*map1.Find(&it, &key) != (int)&map1.mAnchor)
+            known = map1[key];
     }
 
-    float l30 = 0.0f;
-    float q   = 0.0f;
-    ((InteractCtx*)0x0169c255)->FUN_00ceea20(B, &q, &l30);
-    q = __max(q, 0.0f);
-    q = __min(q, 1.0f);
-    l30 = __max(l30, 0.0f);
-    l30 = __min(l30, 1.0f);
-    if (1.0f < q + l30) { l30 *= 0.5f; q *= 0.5f; }
-    sl->f24 = q;
-    sl->f28 = l30;
-    sl->f2c = 1.0f - (q + l30);
-    veh->f20c = l30;
-    veh->f210 = q;
+    InteractCtx* const rules = (InteractCtx*)&g_169c255;
+    float appeal;
+    {
+        int count = 0;
+        float score = 0.0f;
+        appeal = 0.0f;
+        ((cCity*)vehicle)->GetAmount(&score, &count);
+        rules->FUN_00cee8e0(score, count, &appeal);
+    }
+    float mood = 0.0f;
+    rules->FUN_00cee920(this, known, appeal, p, &mood);
 
-    int l2c = 0;
-    if (!((SP::cSPTimer*)&sl->t30)->IsRunning()) {
-        ((SP::cSPTimer*)&sl->t30)->Start();
+    const int room = crowd->mLimit - crowd->mCount;
+    int added = 0;
+    if (room > 0) {
+        float part = 0.0f;
+        rules->FUN_00cee9c0(mood, appeal, &part);
+        const int people = f64c;
+        added = SseRoundToInt((float)people * SseClamp01(part) * 0.25f);
+        if (added > room)
+            added = room;
+    }
+
+    float shareA = 0.0f;
+    float shareB = 0.0f;
+    rules->FUN_00ceea20(mood, &shareA, &shareB);
+    shareA = SseClamp01(shareA);
+    shareB = SseClamp01(shareB);
+    if (shareB + shareA > 1.0f) {
+        shareA *= 0.5f;
+        shareB *= 0.5f;
+    }
+    const float rest = 1.0f - (shareB + shareA);
+    crowd->mShareA = shareA;
+    crowd->mShareB = shareB;
+    crowd->mShareRest = rest;
+    vehicle->f20c = shareB;
+    vehicle->f210 = shareA;
+
+    int taken = 0;
+    if (crowd->mTimer30.IsRunning()) {
+        if (crowd->mTimer30.GetElapsedTime() > 1000) {
+            rules->FUN_00ceedb0(mood, &taken);
+            crowd->mTimer30.Restart();
+        }
     } else {
-        unsigned __int64 t = ((SP::cSPTimer*)&sl->t30)->GetElapsedTime();
-        if ((int)(t >> 32) != 0 || 1000 < (unsigned int)t) {
-            ((InteractCtx*)0x0169c255)->FUN_00ceedb0(B, &l2c);
-            ((SP::cSPTimer*)&sl->t30)->Restart();
-        }
+        crowd->mTimer30.Start();
     }
 
-    int extra = (l2c - sl->w[2]) - fi;
-    if (0 < extra) l2c -= extra;
-    int flag = 0;
-    if (sl->w[3] == 0) {
-        if (l2c >= 1)
-            ((SP::cSPTimer*)&sl->t50)->Restart();
-    } else {
-        unsigned __int64 t2 = ((SP::cSPTimer*)&sl->t50)->GetElapsedTime();
-        if (t2 > (unsigned __int64)(long long)DAT_0169cbe0) {
-            flag = 1;
-            ((SP::cSPTimer*)&sl->t50)->Restart();
-        }
+    const int extra = taken - crowd->mCount - added;
+    if (extra > 0)
+        taken -= extra;
+    int returned = 0;
+    if (crowd->mOut == 0) {
+        if (taken > 0)
+            crowd->mTimer50.Restart();
+    } else if (crowd->mTimer50.GetElapsedTime() > (unsigned __int64)(__int64)DAT_0169cbe0) {
+        returned = 1;
+        crowd->mTimer50.Restart();
     }
-    sl->w[6]   = fi;
-    sl->w[7]   = l2c;
-    sl->w[3]  += l2c - flag;
-    sl->w[2]  += fi - l2c;
-    sl->w[4]   = l2c;
-    sl->w[5]   = flag;
-    if (0 < l2c)
-        ((Sim*)this)->sub_beb090(u, l2c);
+    crowd->mAdded = added;
+    crowd->mTaken = taken;
+    crowd->mLastTaken = taken;
+    crowd->mLastReturned = returned;
+    crowd->mOut += crowd->mTaken - crowd->mLastReturned;
+    crowd->mCount += crowd->mAdded - crowd->mLastTaken;
+    if (taken > 0)
+        ((Sim*)this)->sub_beb090(key, taken);
 
-    if (sl->obj70 != 0) {
-        float pf = 0.0f;
-        ((InteractCtx*)0x0169c255)->FUN_00ceea90(B, &pf);
-        Veh* obj = 0;
-        if (sl->obj70 != 0)
-            obj = (Veh*)((void*(__thiscall*)(void*, int))VCALL((void*)sl->obj70, 0xb8))
-                      ((void*)sl->obj70, 0x137e8e0);
-        if (0.0f < pf) {
-            void* inner = (void*)((char*)obj + 0x508);
-            void* r = ((void*(__thiscall*)(void*, int, void*, int))VCALL(this->p590, 0x4c))
-                          (this->p590, 1, &DAT_0168c398, 0);
-            ((void(__thiscall*)(void*, float, void*))VCALL(inner, 0x18))(inner, pf, r);
-        }
-        ((Simulator::cVehicle_s00ca_75e0*)obj)->ContinueAngryCrowdAttack(0);
+    if (crowd->mpUnit) {
+        float damage = 0.0f;
+        rules->FUN_00ceea90(mood, &damage);
+        tCrowdVehicle_00beb1c0* const unit = crowd->mpUnit ? (tCrowdVehicle_00beb1c0*)crowd->mpUnit->Cast(0x137e8e0) : 0;
+        if (damage > 0.0f)
+            unit->mCombat.v18(damage, ((tCityHall_00beb1c0*)p590)->v4c(), 1, &DAT_0168c398, 0);
+        ((Simulator::cVehicle_s00ca_75e0*)unit)->ContinueAngryCrowdAttack(0);
     }
 }
 
