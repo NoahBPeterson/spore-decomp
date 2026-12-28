@@ -1293,141 +1293,166 @@ float __cdecl FUN_00e837c0(uint32_t propertyId, float time)
 }
 }  // namespace SP
 
-// @ 0x00e83910
-extern "C" void FUN_00e83910(u32 arg1, u32 arg2, u32 arg3) throw(...)
+extern "C" void WriteTextureAsyncFallback(void* pRecord, void* pArea, int, const void* pKey) throw(...);   // 0x006b4b60
+void* SP_GetSaveArea(unsigned int nArea);                    // 0x006b1f90
+struct cSPMemPool { void* LockedAlloc(unsigned int nSize, int, int, int, int, int); };   // 0x009289f0
+namespace SP {
+struct cFilterTarget { bool Rejects(unsigned __int64 id); };   // 0x00595110
+struct COps { void EnsureBaseUnlocksForEditor(unsigned int id); };   // 0x00598540
+}
+struct ResourceKey_e83910 {
+    u32 mnInstance, mnType, mnGroup;
+    __forceinline ResourceKey_e83910() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct Record_e83910 {
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void s08();
+    virtual void* Cast(u32 nType);                           // +0x0c
+};
+struct SavedRecord_e83910 {                                  // a resource object: its key follows the reference count
+    virtual int  AddRef();
+    virtual int  Release();
+    int                mnRefCount;                           // +0x04
+    ResourceKey_e83910 mKey;                                 // +0x08
+};
+template <class T> struct Ref_e83910 {                       // EA::AutoRefCount
+    T* mpObject;
+    __forceinline Ref_e83910() : mpObject(0) {}
+    __forceinline ~Ref_e83910() { if (mpObject) mpObject->Release(); }
+    __forceinline T** AsPPTypeParam()
+    {
+        if (mpObject) {
+            T* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+struct RecordInfo_e83910 { u32 mnOffset; u32 mnSize; u32 mnFlags; u32 mnReserved; };
+struct RecordStore_e83910 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30();
+    virtual bool OpenRecord(const ResourceKey_e83910& rKey, int, int, int, int, RecordInfo_e83910* pInfo);   // +0x34
+};
+struct ResourceManager_e83910 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual bool GetResource(const ResourceKey_e83910& rKey, void* ppResource, int, int, int, int);          // +0x0c
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual bool WriteResource(void* pResource, int, void* pArea, int, int);                                 // +0x20
+    virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38();
+    virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50();
+    virtual void s54();
+    virtual RecordStore_e83910* FindDatabase(const ResourceKey_e83910& rKey);                                   // +0x58
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68();
+    virtual void Cache(void* pResource, int);                                                                // +0x6c
+};
+struct IDGenerator_e83910 {
+    virtual void s00();
+    virtual void MakeKey(ResourceKey_e83910* pKey, u32 nType, u32 nGroup, int, u32 nMask, int);              // +0x04
+};
+struct AssetName_e83910 {                                    // an eastl wide string
+    u16 *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator;
+    __forceinline AssetName_e83910() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(g_1667bae) {}
+    __forceinline ~AssetName_e83910() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+// Copies a record from one database into another; sets the flag when all of it was copied.
+static __forceinline void CopyRecord_e83910(RecordStore_e83910* pFrom, const ResourceKey_e83910& rFrom, void* pTo, const ResourceKey_e83910& rTo, u8& rbCopied)
 {
-    cTerrainSphere* ed = (cTerrainSphere*)((SP::cTerrainEditor*)MOPS(SP::NounManager()))->GetCurrentTerrainSphere();
-    ed->mKeyA = arg2;
-    ed->mKeyB = arg3;
-
-    cResKey local_40;
-    local_40.v0 = 0;
-    local_40.v1 = 0;
-    local_40.v2 = 0;
-
-    void* idgen = IDGenerator_0067de60();
-    ((void (__thiscall*)(void*, void*, u32, u32, u32, u32, u32))VT(idgen)[0x04 / 4])(
-        idgen, &local_40, 0x2b978c46, 0x62, 0, 0x62, 0);
-
-    void* guard = 0;
-    void* mgr = SP::ResourceManager();
-    if (guard) Release(guard);
-
-    void* obj = 0;
-    u8 ok = ((u8 (__thiscall*)(void*, u32, void**, u32, u32, u32, u32))VT(mgr)[0x0c / 4])(
-                mgr, arg1, &obj, 0, 0, 0, 0);
-    if (ok)
-    {
-        MOPS(ed)->FUN_00c7a1f0(*(u32*)&obj);
-        if (ed->mpCollectables)
-        {
-            MOPS(ed->mpCollectables)->FUN_00598540(0x465c50ba);
-            u32* p = gVerbTable;
-            do
-            {
-                u64 a = SP::MakeItemId(gVerbBaseA, p[-1]);
-                u64 b = SP::MakeItemId(gVerbBaseB, p[0]);
-                MOPS(ed->mpCollectables)->AddStaticItemInfo(
-                    (i32)b, (i32)(b >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
-                ((SP::cCollectableItems*)ed->mpCollectables)->LockItem(b);
-                if (guard && MOPS(ed->mpCollectables)->FUN_00595110((void*)a, (i32)(a >> 32)))
-                    MOPS(ed->mpCollectables)->FUN_00596da0((i32)b, (i32)(b >> 32), 0);
-                p += 2;
-            } while ((u32)p < 0x148610c);
-            ((SP::cCollectableItems*)ed->mpCollectables)->ClearNewFlags();
-        }
-        void* blk = 0;
-        MOPS(obj)->FUN_004ba150(&blk);
-        *((u32*)blk + 2) = local_40.v0;
-        *((u32*)blk + 3) = local_40.v1;
-        *((u32*)blk + 4) = local_40.v2;
-        FUN_006ad010((char*)blk);
-        cResKey key2;
-        key2.v0 = local_40.v0;
-        key2.v1 = local_40.v1;
-        key2.v2 = 0x1a99b06b;
-        void* dbg = EA::ResourceMan::GetManager();
-        ((void (__thiscall*)(void*, void*, u32))VT(dbg)[0x6c / 4])(dbg, blk, 1);
-        void* sa = FUN_006b1f90(0x11ac199, 0, &key2);
-        FUN_006b4b60(blk, sa);
-        SP::cSPEditorSpeciesManager* spm = SP::GetSpeciesManagerInstance();
-        ((SP::cSPEditorSpeciesManager_s004d_f2d0*)MOPS(spm))->SetAvatarSpecies((*(EA::ResourceMan::Key const*)(&local_40)));
-        Release(blk);
+    RecordInfo_e83910 info;
+    if (pFrom->OpenRecord(rFrom, 0, 1, 6, 0, &info) && info.mnSize != 0xffffffff) {
+        void* const pData = ((cSPMemPool*)gMemPool)->LockedAlloc(info.mnSize, 0, 0, 0, 0, 0);
+        void* const pRead = FUN_008ddb00(pFrom, (void*)&rFrom, pData, (void*)info.mnSize, 1, 0);
+        if (pRead == (void*)info.mnSize)
+            rbCopied = FUN_008ddb90(pTo, (void*)&rTo, pData, pRead, 1);
+        if (pData)
+            ((::MemPool*)gMemPool)->Release((int)pData);
     }
+}
 
-    cResKey keyA;
-    keyA.v0 = *(u32*)&local_40.v0;
-    keyA.v1 = 0x2f7d0004;
-    keyA.v2 = local_40.v2;
-    void* resmgr = SP::ResourceManager();
-    void* res = ((void* (__thiscall*)(void*, void*))VT(resmgr)[0x58 / 4])(resmgr, &keyA);
-    void* sa2 = FUN_006b1f90(0x11ac199, 0, 0);
-    u8 flag = 0;
+// @ 0x00e83910
+// Gives the planet a creature of the player's own: a copy of the species under a new key, with its pictures and its metadata.
+extern "C" void FUN_00e83910(const ResourceKey_e83910& rKey, u32 nKeyA, u32 nKeyB, SP::cFilterTarget* pUnlocked) throw(...)
+{
+    cTerrainSphere* const pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    pSphere->mKeyA = nKeyA;
+    pSphere->mKeyB = nKeyB;
 
-    if (res && sa2)
-    {
-        u8 c1 = ((u8 (__thiscall*)(void*, void*, u32, u32, u32, u32, void*))VT(res)[0x34 / 4])(
-                    res, &keyA, 0, 1, 6, 0, &keyA.v2);
-        if (c1 && keyA.v2 != 0xffffffff)
-        {
-            void* p = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
-            void* r2 = FUN_008ddb00(res, &keyA, p, (void*)keyA.v2, 1, 0);
-            if (r2 == (void*)keyA.v2)
-                flag = FUN_008ddb90(sa2, &keyA, p, r2, 1);
-            if (p) ((::MemPool*)MOPS(gMemPool))->Release((int)(p));
-            if (flag)
-            {
-                keyA.v1 = (keyA.v1 & 0xffffff01) | 1;
-                u8 c2 = ((u8 (__thiscall*)(void*, void*, u32, u32, u32, u32, void*))VT(res)[0x34 / 4])(
-                            res, &keyA, 0, 1, 6, 0, &keyA.v2);
-                if (c2 && keyA.v2 != 0xffffffff)
-                {
-                    void* q = MOPS(gMemPool)->FUN_009289f0(keyA.v2, 0, 0, 0, 0, 0);
-                    void* r3 = FUN_008ddb00(res, &keyA, q, (void*)keyA.v2, 1, 0);
-                    if (r3 == (void*)keyA.v2)
-                        flag = FUN_008ddb90(sa2, &keyA, q, r3, 1);
-                    if (q) ((::MemPool*)MOPS(gMemPool))->Release((int)(q));
-                }
+    ResourceKey_e83910 newKey;
+    ((IDGenerator_e83910*)IDGenerator_0067de60())->MakeKey(&newKey, 0x2b978c46, 0x62, 0, 0x62, 0);
+
+    Ref_e83910<Record_e83910> pSpecies;
+    ResourceManager_e83910* const pManager = (ResourceManager_e83910*)SP::ResourceManager();
+    if (pManager->GetResource(rKey, pSpecies.AsPPTypeParam(), 0, 0, 0, 0)) {
+        Record_e83910* const pProfile = pSpecies.mpObject;
+        MOPS(pSphere)->FUN_00c7a1f0((u32)pProfile);
+        if (pSphere->mpCollectables) {
+            ((SP::COps*)pSphere->mpCollectables)->EnsureBaseUnlocksForEditor(0x465c50ba);
+            for (int i = 0; i < 24; i += 2) {
+                const u64 idEditor = SP::MakeItemId(gVerbBaseA, gVerbTable[i - 1]);
+                const u64 idCell = SP::MakeItemId(gVerbBaseB, gVerbTable[i]);
+                MOPS(pSphere->mpCollectables)->AddStaticItemInfo((i32)idCell, (i32)(idCell >> 32), 0, 0, 0, 0, 0, 0.0f, 0);
+                ((SP::cCollectableItems*)pSphere->mpCollectables)->LockItem(idCell);
+                if (pUnlocked && pUnlocked->Rejects(idEditor))
+                    ((SP::cCollectableItems*)pSphere->mpCollectables)->UnlockItem(idCell, 0);
             }
+            ((SP::cCollectableItems*)pSphere->mpCollectables)->ClearNewFlags();
+        }
+
+        Ref_e83910<SavedRecord_e83910> pCopy;
+        MOPS(pProfile)->FUN_004ba150((void**)&pCopy.mpObject);
+        pCopy.mpObject->mKey = newKey;
+        FUN_006ad010((char*)pCopy.mpObject);
+        ResourceKey_e83910 textureKey = newKey;
+        textureKey.mnType = 0x1a99b06b;
+        ((ResourceManager_e83910*)EA::ResourceMan::GetManager())->Cache(pCopy.mpObject, 1);
+        SavedRecord_e83910* const pSaved = pCopy.mpObject;
+        WriteTextureAsyncFallback(pSaved, SP_GetSaveArea(0x11ac199), 0, &textureKey);
+        SP::cSPEditorSpeciesManager_s004d_f2d0* const pSpeciesManager = (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
+        pSpeciesManager->SetAvatarSpecies((const EA::ResourceMan::Key&)newKey);
+    }
+
+    ResourceKey_e83910 fromKey = rKey;
+    fromKey.mnType = 0x2f7d0004;
+    RecordStore_e83910* const pFrom = ((ResourceManager_e83910*)SP::ResourceManager())->FindDatabase(fromKey);
+    ResourceKey_e83910 toKey = newKey;
+    toKey.mnType = 0x2f7d0004;
+    void* const pArea = SP_GetSaveArea(0x11ac199);
+    u8 bCopied = 0;
+    if (pFrom && pArea) {
+        CopyRecord_e83910(pFrom, fromKey, pArea, toKey, bCopied);
+        if (bCopied) {
+            fromKey.mnGroup = (fromKey.mnGroup & 0xffffff01) | 1;
+            toKey.mnGroup = (toKey.mnGroup & 0xffffff01) | 1;
+            CopyRecord_e83910(pFrom, fromKey, pArea, toKey, bCopied);
         }
     }
 
-    cResKey keyB;
-    keyB.v0 = ((u32*)&keyA.v0)[0];
-    keyB.v1 = 0x30bdee3;
-    keyB.v2 = ((u32*)&keyA.v0)[2];
-    void* guard2 = 0;
-    if (flag)
-    {
-        void* mgr2 = SP::ResourceManager();
-        if (guard2) { void* g = guard2; guard2 = 0; Release(g); }
-        if (((u8 (__thiscall*)(void*, void*, void**, u32, u32, u32, u32))VT(mgr2)[0x0c / 4])(
-                mgr2, &keyB, &guard2, 0, 0, 0, 0))
-        {
-            void* meta = guard2
-                ? ((void* (__thiscall*)(void*, u32))VT(guard2)[0x0c / 4])(guard2, 0x30bdee3)
-                : 0;
-            void* aobj = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
-            void* newMeta = aobj ? MOPS(aobj)->FUN_00550450() : 0;
-            if (newMeta)
-                ((void (__thiscall*)(void*))VT(newMeta)[0])(newMeta);   // AddRef
-            u16* ws0 = gEmptyString16;
-            u16* ws1 = gEmptyString16;
-            u16* ws2 = g_1667bae;
-            ((::D_00550cf0*)MOPS(meta))->FUN_00550cf0((int)(&ws0));
-            void* mid = ((void*)((::AssetMetadataSummary*)MOPS(meta))->GetSummary());
-            void* nm = ((void*)((::EditorObject*)MOPS(meta))->GetField78());
-            MOPS(newMeta)->FUN_00551240(&keyB, nm, mid, (u32)ws0, arg1, 0);
-            void* mgr3 = SP::ResourceManager();
-            ((void (__thiscall*)(void*, void*, u32, u32, u32, u32))VT(mgr3)[0x20 / 4])(
-                mgr3, newMeta, 0, arg2, 0, 0);
-            if (((u32)ws2 - (u32)ws0 & 0xfffffffe) > 2 && ws0)
-                operator delete[](ws0);
-            Release(newMeta);
+    ResourceKey_e83910 metadataKey = rKey;
+    metadataKey.mnType = 0x30bdee3;
+    Ref_e83910<Record_e83910> pResource;
+    if (bCopied) {
+        ResourceManager_e83910* const pResources = (ResourceManager_e83910*)SP::ResourceManager();
+        if (pResources->GetResource(metadataKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+            void* const pMetadata = pResource.mpObject ? pResource.mpObject->Cast(0x30bdee3) : 0;
+            void* const pMemory = operator new[](0xd8, "Pollinator", 0, 0, 0, 0);
+            Record_e83910* const pNew = pMemory ? (Record_e83910*)MOPS(pMemory)->FUN_00550450() : 0;
+            if (pNew)
+                pNew->AddRef();
+            {
+                AssetName_e83910 name;
+                ((::D_00550cf0*)pMetadata)->FUN_00550cf0((int)&name);
+                MOPS(pNew)->FUN_00551240(&newKey, (const void*)((::EditorObject*)pMetadata)->GetField78(),
+                    (const void*)((::AssetMetadataSummary*)pMetadata)->GetSummary(), (u32)name.mpBegin, (u32)&rKey, 0);
+                ((ResourceManager_e83910*)SP::ResourceManager())->WriteResource(pNew, 0, pArea, 0, 0);
+            }
+            if (pNew)
+                pNew->Release();
         }
-        Release(guard2);
     }
-    Release(obj);
 }
 
 // @ 0x00e83e30
