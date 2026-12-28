@@ -2927,17 +2927,6 @@ extern "C" unsigned g_d44;                           // 0x015daa44
 extern "C" unsigned g_d48;                           // 0x015daa48
 extern "C" unsigned g_d4c;                           // 0x015daa4c
 #define F(T, off) (*(T**)((char*)this + (off)))
-#define REL(off, slot) { V* p_ = F(V, off); if (p_) p_->s##slot(); }
-#define ARRDEL(off) { void* a_ = F(void, off); if (a_ && ((int*)a_)[-1]) operator delete[](a_); }
-#define RCDEC(off) { RcObj* p_ = F(RcObj, off); if (p_) { int n_ = p_->rc - 1; p_->rc = n_; if (n_ == 0) { p_->rc = 1; p_->Destroy(1); } } }
-#define RCDEC8(off) { char* b_ = F(char, off); if (b_) { RcObj* q_ = (RcObj*)(b_ + 4); int n_ = ((int*)q_)[1] - 1; ((int*)q_)[1] = n_; if (n_ == 0) { ((int*)q_)[1] = 1; q_->Destroy(1); } } }
-#define TAGDEC(off) { TagObj* t_ = F(TagObj, off); if (t_) { if (t_->cnt < 2) t_->mgr->Free(t_, (t_->f4 >> 31) & 1); else t_->cnt--; } }
-#define ATOMDEC(off) { char* b_ = F(char, off); if (b_) { volatile long* r_ = (volatile long*)(b_ + 8); \
-    _InterlockedExchangeAdd(r_, -1); long v_ = _InterlockedExchangeAdd(r_, 0); \
-    if (v_ < 1) _InterlockedExchangeAdd(r_, 1); else _InterlockedExchangeAdd(r_, 0); } }
-#define STRDEL(boff, eoff) { char* b_ = F(char, boff); int d_ = (int)((char*)F(char, eoff) - b_) & ~1; if (d_ > 2 && b_) operator delete[](b_); }
-#define HANDLER(off) { int h_ = *(int*)((char*)this + (off)); if (h_) { int a_ = *(int*)((char*)this + (off) + 4); int b_ = *(int*)((char*)this + (off) + 8); \
-    int c_ = *(int*)((char*)this + (off) + 12); int d_ = *(int*)((char*)this + (off) + 16); *(int*)((char*)this + (off)) = 0; RemoveHandler(h_, a_, b_, c_, d_); } }
 struct __declspec(novtable) CheatBase2 {   // RefObj base at +4
     virtual void f0();
     unsigned f8;
@@ -13603,106 +13592,172 @@ void CheatCmd::Execute(EA::ArgScript::cArguments* args)
     Output_s0057_9d40(mParser, "The freedom cheat can only be run from within the non-game editors.\n");
 }
 
-// @ 0x00579e20
-SP::cAppModeEditorBase::~cAppModeEditorBase()
+// What the editor mode's destructor releases, member by member.
+namespace EditorMembers {
+template <int Slot> struct InterfaceRef;                               // EA::AutoRefCount of an interface, by the slot of Release
+template <> struct InterfaceRef<1> { V* mp; ~InterfaceRef() { if (mp) mp->s1(); } };
+template <> struct InterfaceRef<2> { V* mp; ~InterfaceRef() { if (mp) mp->s2(); } };
+template <> struct InterfaceRef<3> { V* mp; ~InterfaceRef() { if (mp) mp->s3(); } };
+struct PhysicsWorldRef { EA::RefCountTemplate_s0057_6140* mp; ~PhysicsWorldRef() { if (mp) mp->Release(); } };
+struct ModelRef { char* mp; ~ModelRef() { if (mp) ((EA::RefCountTemplate_s0057_6140*)(mp + 4))->Release(); } };
+struct ModelInstanceRef { cOwnedObject* mp; ~ModelInstanceRef() { if (mp) mp->RemoveReference(); } };
+struct TextureRef { ::cAtomicRefObject* mp; ~TextureRef() { if (mp) mp->Release(); } };
+struct UIRef { char* mp; ~UIRef() { if (mp) ((V*)(mp + 4))->s1(); } };
+struct SpVector
 {
-    *(void**)((char*)this + 0x00) = vtbl_cAppModeEditorBase;
-    *(void**)((char*)this + 0x04) = vtbl_13f57e4;
-    *(void**)((char*)this + 0x08) = vtbl_13f57e0;
-    *(void**)((char*)this + 0x0c) = vtbl_13f57c8;
-    *(void**)((char*)this + 0x10) = vtbl_13f57b8;
-    *(void**)((char*)this + 0x14) = vtbl_13f57a8;
-    *(void**)((char*)this + 0x1c) = vtbl_13f57a4;
+    void* mpBegin; void* mpEnd; void* mpCapacity; int mAllocator[2];
+    ~SpVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct WideString
+{
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAllocator;
+    ~WideString() { if ((((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin) operator delete[](mpBegin); }
+};
+struct ConfigMap
+{
+    int mCompare; void* mpRight; void* mpLeft; void* mpRoot; int mColor; int mnSize; int mAllocator;
+    ~ConfigMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mpRoot); }
+};
+struct ResourceVector { int mData[5]; ~ResourceVector() { ((C_00ae6970*)this)->Run(); } };                 // 0x00ae6970
+struct StateVector { int mData[5]; ~StateVector() { ((cVectorBase*)this)->DtorSharedLibVec(); } };         // 0x005c7f10
+struct MessageHandlerRef
+{
+    int mServer, mArguments[4];
+    ~MessageHandlerRef()
+    {
+        if (mServer) {
+            const int server = mServer;
+            mServer = 0;
+            RemoveHandler(server, mArguments[0], mArguments[1], mArguments[2], mArguments[3]);
+        }
+    }
+};
+struct Bases
+{
+    void* mpVtables[8];
+    ~Bases()
+    {
+        mpVtables[5] = g_13ec458;
+        mpVtables[4] = g_13eb394;
+        mpVtables[1] = vtbl_cEditorResource;
+        mpVtables[0] = vtbl_cEditorResource;
+    }
+};
+}
+struct cAppModeEditorBaseMembers : EditorMembers::Bases                // SP::cAppModeEditorBase
+{
+    char pad020[0x4];
+    EditorMembers::InterfaceRef<1> mCurrentConfigProperties;   // +0x024
+    char pad028[0x50];
+    EditorMembers::UIRef mUI;   // +0x078
+    EditorMembers::InterfaceRef<2> mPlayMode;   // +0x07c
+    EditorMembers::InterfaceRef<1> mDevUI;   // +0x080
+    EditorMembers::InterfaceRef<1> mLightingWorld;   // +0x084
+    EditorMembers::InterfaceRef<1> mSaveModelWorld;   // +0x088
+    EditorMembers::InterfaceRef<1> mBackgroundModelWorld;   // +0x08c
+    EditorMembers::PhysicsWorldRef mPhysicsWorld;   // +0x090
+    EditorMembers::InterfaceRef<1> mEffectsWorld;   // +0x094
+    EditorMembers::ModelRef mEditorSaveModel;   // +0x098
+    EditorMembers::ModelRef mEditorModel;   // +0x09c
+    EditorMembers::ModelInstanceRef mPedestalModel;   // +0x0a0
+    EditorMembers::ModelInstanceRef m0a4;   // +0x0a4
+    EditorMembers::ModelInstanceRef mTestEnvironmentModel;   // +0x0a8
+    EditorMembers::ModelInstanceRef mBackgroundModel;   // +0x0ac
+    EditorMembers::WideString mOriginalTag;   // +0x0b0
+    char pad0c0[0xc];
+    EditorMembers::InterfaceRef<2> mRolloverBlock;   // +0x0cc
+    EditorMembers::InterfaceRef<2> mManipulatedBlock;   // +0x0d0
+    EditorMembers::InterfaceRef<2> mSelectedBlock;   // +0x0d4
+    EditorMembers::InterfaceRef<2> mPreviousSelectedBlock;   // +0x0d8
+    EditorMembers::InterfaceRef<2> mToBeSelectedBlock;   // +0x0dc
+    char pad0e0[0x4];
+    EditorMembers::InterfaceRef<1> mRolloverHandle;   // +0x0e4
+    char pad0e8[0x8];
+    EditorMembers::ModelInstanceRef mTorsoEffectsMaskObject;   // +0x0f0
+    char pad0f4[0x54];
+    EditorMembers::InterfaceRef<1> m148;   // +0x148
+    EditorMembers::InterfaceRef<2> m14c;   // +0x14c
+    EditorMembers::InterfaceRef<1> mSkinManager;   // +0x150
+    EditorMembers::InterfaceRef<1> mPainter;   // +0x154
+    EditorMembers::InterfaceRef<2> m158;   // +0x158
+    EditorMembers::InterfaceRef<2> m15c;   // +0x15c
+    EditorMembers::StateVector m160;   // +0x160
+    EditorMembers::ResourceVector m174;   // +0x174
+    char pad188[0x24];
+    EditorMembers::InterfaceRef<1> m1ac;   // +0x1ac
+    EditorMembers::ConfigMap mResourceToConfigMap;   // +0x1b0
+    EditorMembers::InterfaceRef<2> mLaunchData;   // +0x1cc
+    char pad1d0[0xc];
+    EditorMembers::WideString m1dc;   // +0x1dc
+    char pad1ec[0xa0];
+    EditorMembers::TextureRef m28c;   // +0x28c
+    EditorMembers::TextureRef m290;   // +0x290
+    EditorMembers::InterfaceRef<1> m294;   // +0x294
+    char pad298[0x4];
+    EditorMembers::InterfaceRef<1> m29c;   // +0x29c
+    EditorMembers::InterfaceRef<1> m2a0;   // +0x2a0
+    EditorMembers::InterfaceRef<1> m2a4;   // +0x2a4
+    char pad2a8[0x60];
+    EditorMembers::InterfaceRef<1> m308;   // +0x308
+    EditorMembers::InterfaceRef<1> m30c;   // +0x30c
+    char pad310[0x10];
+    EditorMembers::SpVector m320;   // +0x320
+    EditorMembers::SpVector m334;   // +0x334
+    char pad348[0x8];
+    EditorMembers::InterfaceRef<3> m350;   // +0x350
+    EditorMembers::InterfaceRef<1> m354;   // +0x354
+    EditorMembers::InterfaceRef<1> m358;   // +0x358
+    EditorMembers::InterfaceRef<1> m35c;   // +0x35c
+    EditorMembers::PhysicsWorldRef m360;   // +0x360
+    char pad364[0x8];
+    EditorMembers::SpVector m36c;   // +0x36c
+    EditorMembers::InterfaceRef<2> m380;   // +0x380
+    char pad384[0x18];
+    EditorMembers::SpVector m39c;   // +0x39c
+    char pad3b0[0x8];
+    EditorMembers::InterfaceRef<2> m3b8;   // +0x3b8
+    EditorMembers::InterfaceRef<1> m3bc;   // +0x3bc
+    EditorMembers::InterfaceRef<2> m3c0;   // +0x3c0
+    EditorMembers::InterfaceRef<1> m3c4;   // +0x3c4
+    char pad3c8[0x40];
+    EditorMembers::SpVector m408;   // +0x408
+    EditorMembers::SpVector m41c;   // +0x41c
+    char pad430[0x4];
+    EditorMembers::PhysicsWorldRef m434;   // +0x434
+    char pad438[0x1c];
+    EditorMembers::ConfigMap m454;   // +0x454
+    char pad470[0x24];
+    EditorMembers::InterfaceRef<1> m494;   // +0x494
+    EditorMembers::InterfaceRef<1> m498;   // +0x498
+    EditorMembers::InterfaceRef<1> m49c;   // +0x49c
+    EditorMembers::InterfaceRef<1> m4a0;   // +0x4a0
+    EditorMembers::InterfaceRef<1> m4a4;   // +0x4a4
+    char pad4a8[0x14];
+    EditorMembers::InterfaceRef<2> m4bc;   // +0x4bc
+    char pad4c0[0x18];
+    EditorMembers::SpVector m4d8;   // +0x4d8
+    char pad4ec[0x1c];
+    EditorMembers::SpVector m508[6];   // +0x508
+    char pad580[0x8];
+    EditorMembers::SpVector m588;   // +0x588
+    char pad59c[0x24];
+    EditorMembers::MessageHandlerRef m5c0;   // +0x5c0
+    EditorMembers::MessageHandlerRef m5d4;   // +0x5d4
+    EditorMembers::MessageHandlerRef m5e8;   // +0x5e8
+    ~cAppModeEditorBaseMembers();
+};
+
+// @ 0x00579e20
+cAppModeEditorBaseMembers::~cAppModeEditorBaseMembers()
+{
+    mpVtables[0] = vtbl_cAppModeEditorBase;
+    mpVtables[1] = vtbl_13f57e4;
+    mpVtables[2] = vtbl_13f57e0;
+    mpVtables[3] = vtbl_13f57c8;
+    mpVtables[4] = vtbl_13f57b8;
+    mpVtables[5] = vtbl_13f57a8;
+    mpVtables[7] = vtbl_13f57a4;
     g_015e4ef0 = 0;
-    HANDLER(0x5e8)
-    HANDLER(0x5d4)
-    HANDLER(0x5c0)
-    ARRDEL(0x588)
-    {
-        char* e = (char*)this + 0x580;
-        int i = 5;
-        do {
-            void* a = *(void**)(e - 0x14);
-            e -= 0x14;
-            if (a && ((int*)a)[-1]) operator delete[](a);
-            i--;
-        } while (i >= 0);
-    }
-    ARRDEL(0x4d8)
-    REL(0x4bc, 2)
-    REL(0x4a4, 1)
-    REL(0x4a0, 1)
-    REL(0x49c, 1)
-    REL(0x498, 1)
-    REL(0x494, 1)
-    ((WorldMapStorage*)((char*)this + 0x454))->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)((char*)this + 0x460)));
-    RCDEC(0x434)
-    ARRDEL(0x41c)
-    ARRDEL(0x408)
-    REL(0x3c4, 1)
-    REL(0x3c0, 2)
-    REL(0x3bc, 1)
-    REL(0x3b8, 2)
-    ARRDEL(0x39c)
-    REL(0x380, 2)
-    ARRDEL(0x36c)
-    RCDEC(0x360)
-    REL(0x35c, 1)
-    REL(0x358, 1)
-    REL(0x354, 1)
-    REL(0x350, 3)
-    ARRDEL(0x334)
-    ARRDEL(0x320)
-    REL(0x30c, 1)
-    REL(0x308, 1)
-    REL(0x2a4, 1)
-    REL(0x2a0, 1)
-    REL(0x29c, 1)
-    REL(0x294, 1)
-    ATOMDEC(0x290)
-    ATOMDEC(0x28c)
-    STRDEL(0x1dc, 0x1e4)
-    REL(0x1cc, 2)
-    ((WorldMapStorage*)((char*)this + 0x1b0))->DoNukeSubtree((eastl::rbtree_node_base*)(*(void**)((char*)this + 0x1bc)));
-    REL(0x1ac, 1)
-    ((C_00ae6970*)((char*)this + 0x174))->Run();
-    ((cVectorBase*)((char*)this + 0x160))->DtorSharedLibVec();
-    REL(0x15c, 2)
-    REL(0x158, 2)
-    REL(0x154, 1)
-    REL(0x150, 1)
-    REL(0x14c, 2)
-    REL(0x148, 1)
-    TAGDEC(0xf0)
-    REL(0xe4, 1)
-    REL(0xdc, 2)
-    REL(0xd8, 2)
-    REL(0xd4, 2)
-    REL(0xd0, 2)
-    REL(0xcc, 2)
-    STRDEL(0xb0, 0xb8)
-    TAGDEC(0xac)
-    TAGDEC(0xa8)
-    TAGDEC(0xa4)
-    TAGDEC(0xa0)
-    RCDEC8(0x9c)
-    RCDEC8(0x98)
-    REL(0x94, 1)
-    RCDEC(0x90)
-    REL(0x8c, 1)
-    REL(0x88, 1)
-    REL(0x84, 1)
-    REL(0x80, 1)
-    REL(0x7c, 2)
-    {
-        char* p = F(char, 0x78);
-        if (p) ((V*)(p + 4))->s1();
-    }
-    REL(0x24, 1)
-    *(void**)((char*)this + 0x14) = g_13ec458;
-    *(void**)((char*)this + 0x10) = g_13eb394;
-    *(void**)((char*)this + 0x04) = vtbl_cEditorResource;
-    *(void**)((char*)this + 0x00) = vtbl_cEditorResource;
 }
 
 // @ 0x0057a610
