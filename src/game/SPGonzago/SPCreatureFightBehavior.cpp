@@ -200,6 +200,13 @@ namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d3
 namespace SP {
 struct Vec3 { float x, y, z; };
 }
+struct SlotPayload {
+    uint32_t mNounID;    // +0x00
+    uint32_t mType;      // +0x04
+    uint32_t mToken;     // +0x08
+    uint32_t mTimerBits; // +0x0c  (float timer stored as its bit pattern)
+    uint32_t mCount;     // +0x10
+};
 namespace SP {
 struct SlotBody {
     uint32_t mBitmap;     // +0x00  bitmap of used sub-slots
@@ -221,7 +228,11 @@ struct cTribeFightSlots {
         };
         uint32_t mFlags;             // +0x00  the whole flag word
     };
-    SlotBody mBody;                  // +0x04
+    // Lookup and allocation use different names for the same five payload fields.
+    union {
+        SlotBody mBody;              // +0x04
+        SlotPayload mPayload;
+    };
 };
 }
 namespace SP {
@@ -669,18 +680,7 @@ struct VT {
     virtual bool  q62();                  // +0xf8
     virtual void  q63();
 };
-struct SlotPayload {
-    U32   mNounID;    // +0x00
-    U32   mType;      // +0x04
-    U32   mToken;     // +0x08
-    U32   mTimerBits; // +0x0c  (float timer stored as its bit pattern)
-    U32   mCount;     // +0x10
-};
-struct Slot {
-    U32         mFlags;     // +0x00
-    SlotPayload mPayload;   // +0x04
-    // sizeof == 0x18
-};
+typedef SP::cTribeFightSlots Slot;
 struct SlotPool {
     Slot* mpBegin;          // +0x00
     Slot* mpEnd;            // +0x04
@@ -2629,7 +2629,7 @@ void SlotPool::reserve(U32 newCapacity)
             e = mpEnd;
             b = mpBegin;
         }
-        SP::CopyFightSlots((SP::cTribeFightSlots*)b, (SP::cTribeFightSlots*)e, (SP::cTribeFightSlots*)newBuffer);
+        SP::CopyFightSlots(b, e, newBuffer);
         if (mpBegin != 0) {
             operator delete[](mpBegin);
         }
@@ -2651,7 +2651,7 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
             ((Variant*)mpEnd)->CopyFrom((const int*)(mpEnd - 1));
         }
         FUN_00d66210((S_00d66210*)position, (S_00d66210*)(mpEnd - 1), (S_00d66210*)mpEnd);
-        *reinterpret_cast<SP::cTribeFightSlots*>(position) = *reinterpret_cast<const SP::cTribeFightSlots*>(value);
+        *position = *value;
         mpEnd = mpEnd + 1;
         return;
     }
@@ -2669,15 +2669,15 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1);
     }
-    void* newEnd = SP::CopyFightSlots((SP::cTribeFightSlots*)mpBegin, (SP::cTribeFightSlots*)position, (SP::cTribeFightSlots*)newBuffer);
+    Slot* newEnd = SP::CopyFightSlots(mpBegin, position, newBuffer);
     if (newEnd != 0) {
         ((Variant*)newEnd)->CopyFrom((const int*)value);
     }
-    newEnd = SP::CopyFightSlots((SP::cTribeFightSlots*)position, (SP::cTribeFightSlots*)mpEnd, (SP::cTribeFightSlots*)((char*)newEnd + 0x18));
+    newEnd = SP::CopyFightSlots(position, mpEnd, newEnd + 1);
     if (mpBegin != 0) {
         operator delete[](mpBegin);
     }
-    mpEnd      = (Slot*)newEnd;
+    mpEnd      = newEnd;
     mpBegin    = newBuffer;
     mpCapacity = newBuffer + newCapacity;
 }
