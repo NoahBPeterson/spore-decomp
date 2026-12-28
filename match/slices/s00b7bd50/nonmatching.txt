@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00b7c480  552  create-from-model: kind==4 delegation, the 3-dword-key lower_bound walk, the node-value radius compare, the factory create, copy-insert, erase-on-failure and the refcounted release sequence all reproduced; body length differs because the inlined hashtable temporaries are laid out differently [equiv WEAK, 107 inputs, 8.5% coverage, no mismatch]

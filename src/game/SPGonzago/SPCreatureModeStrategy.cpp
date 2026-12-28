@@ -701,7 +701,8 @@ struct cCurveParams {         // 20 bytes, copied from a static default
     void* mpC;
 };
 extern cCurveParams g_WaterCurveParams;               // 0x1565b2c ("water", ...)
-float __cdecl FUN_00b836b0(unsigned int, unsigned int);   // curve callback stored into the params
+struct PackedTerrainCell;
+float __cdecl FUN_00b836b0(PackedTerrainCell, PackedTerrainCell);   // curve callback stored into the params
 struct cCurveBuilder {
     void Build(const cCurveParams& params, const Vector3& a, const Vector3& b,
                CurveVector& out, float t0, float t1);  // 0xac6960
@@ -2222,7 +2223,6 @@ extern "C" void        __cdecl FUN_00ba5e10(void*, int); // 0x00ba5e10
 struct cCombatantStub { __forceinline void FUN_00f924e0(float hp) { ((::SP::cCombatant*)this)->SetHealthPoints(hp); } };   // 0x00f924e0 SetHealthPoints (this in ecx, pops 4)
 struct cSpeciesKeyStub { __forceinline void* FUN_00c0bc00() { return ::FUN_00c0bc00((::CB*)this); } };         // 0x00c0bc00 GetSpeciesKey (this in ecx, no arguments)
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0>& mat, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x004a9b40
-extern "C" float       __cdecl FUN_011e08c2(float);     // 0x011e08c2 float helper
 extern "C" float       __cdecl FUN_00c0b440(int);       // 0x00c0b440 (float result in st0)
 extern "C" float       __cdecl GetCurrentDNA() throw(...);          // 0x00d2e350
 double GetTierHeight(int tier);  // 0x00d2e380
@@ -2361,7 +2361,7 @@ struct Scenario {
     __forceinline void StartDeathCutScreen(int tag) { ((CStateNode*)this)->FUN_00d38e60(tag); }  // 0x00d38e60
     void FUN_00d3fcf0();                                 // 0x00d3fcf0 (level-up cinematic; ignores this)
     bool EvaluateEvent(uint32_t eventID, ScenarioEvent* ev);   // 0x00d400e0
-    int  __thiscall EvaluateEvent(float dt);             // 0x00d40230
+    bool __thiscall EvaluateEvent(float dt);             // 0x00d40230
     bool Finish();                                       // 0x00d40640
 };
 // ---- items of slice s00d3f9e0 end
@@ -8232,127 +8232,174 @@ bool Scenario::EvaluateEvent(uint32_t eventID, ScenarioEvent* ev)
     return false;
 }
 
-// @ 0x00d40230
-int Scenario::EvaluateEvent(float dt)
+// What the creature stage's death scenario works with: the avatar, the nest nearest to it and the effect that points there.
+struct tSpatial_00d40230 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();                                             // +0x2c
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();         // +0x30
+};
+struct tAvatar_00d40230 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0();
+    virtual int GetBrainLevel();                    // +0xa4
+    char mPad004[0xc0 - 4];
+    tSpatial_00d40230 mSpatial;                     // +0x0c0
+    char mPad0c4[0x110 - 0xc4];
+    unsigned mFlags110;                             // +0x110
+    char mPad114[0xb20 - 0x114];
+    char* mpProfile;                                // +0xb20
+    char mPadb24[0xb4c - 0xb24];
+    char* mpBehavior;                               // +0xb4c
+};
+struct tNest_00d40230 {
+    char mPad00[0x34];
+    tSpatial_00d40230 mSpatial;                     // +0x34
+    char mPad38[0xa9 - 0x38];
+    bool mbA9;                                      // +0xa9
+};
+struct tNests_00d40230 { tNest_00d40230** mpBegin; tNest_00d40230** mpEnd; };
+struct cNounManager_00d40230 { tNests_00d40230* FUN_00bc0710(); };                    // 0x00bc0710
+struct tEffect_00d40230 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int);                        // +0x08
+    virtual void Stop(int);                         // +0x0c
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(const void*);   // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParameters(int, const void*, int);         // +0x44
+};
+struct tEffects_00d40230 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool CreateEffect(uint64_t key, tEffect_00d40230**);   // +0x2c
+};
+struct tScenario_00d40230 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Finish();                          // +0x14
+    int miUnk4;
+    int miState;
+    float mfTimer;
+    EA::AutoRefCount<tEffect_00d40230> mpEffect;
+    int miTag;
+};
+struct tPlacement_00d40230 {                        // EA::Swarm::cTransform, built out of line
+    unsigned short mFlags, mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;
+    tPlacement_00d40230();                          // 0x00434040
+    __forceinline void SetTranslation(const cSPVector3& p) { mTranslation = p; mFlags |= 4; ++mModificationCount; }
+    __forceinline void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& r) { mRotation = r; mFlags |= 2; ++mModificationCount; }
+};
+class cStrategy_00d40230 { public: cSPVector3 CalcVisiblePosition(const cSPVector3& position, float distance); };   // 0x00d3b0c0
+static __forceinline const float& Larger_00d40230(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline float DistanceSquared_00d40230(const cSPVector3& a, const cSPVector3& b)
 {
-    void* av = SP_NounManager()->GetAvatar();
-    if (av == 0) {
-        ((TFnV)VT(this, 0x14))(this);
-        return 0;
-    }
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
 
-    if (this->miState == 1) {
-        if ((*(unsigned*)((char*)av + 0x110) & 0x100) == 0 &&
-            *(int*)(*(int*)((char*)av + 0xb4c) + 0x1d8) != 0x03845d9d) {
-            this->StartDeathCutScreen(this->miTag);
+// @ 0x00d40230
+// Runs the scenario for one frame. After a death: the cut scene, the lost DNA and the clock wound back; while the avatar is
+// at brain level 4 or 5, an effect every five seconds that points to the nearest nest.
+bool Scenario::EvaluateEvent(float dt)
+{
+    tScenario_00d40230* const self = (tScenario_00d40230*)this;
+    tAvatar_00d40230* const avatar = (tAvatar_00d40230*)SP_NounManager()->GetAvatar();
+    if (avatar) {
 
-            SP_NounManager()->GetAvatar();
-            float prop = 1.0f;
-            ::SP::GetFloatProperty((const SP::cPropertyList*)*(void**)(0x0169e294 + 0xb4), 0x57ae947d, *(float*)&prop);
-            float t = GetCurrentDNA() * prop;
-            SetClampedValue(t);
+        switch (miState) {
+        case 1:
+            if (!(avatar->mFlags110 & 0x100) && *(int*)(avatar->mpBehavior + 0x1d8) != 0x03845d9d) {
+                StartDeathCutScreen(miTag);
+                SP_NounManager()->GetAvatar();
+                float value = 1.0f;
+                ::SP::GetFloatProperty((const SP::cPropertyList*)spInstance_cCreatureModeStrategy->mpCreaturePropList, 0x57ae947d, value);
+                SetClampedValue(GetCurrentDNA() * value);
 
-            void* sphere = SP_NounManager()->GetCurrentTerrainSphere();
-            float one = *(float*)0x01485720;               // 1.0f
-            ::SP::GetFloatProperty((const SP::cPropertyList*)*(void**)(0x0169e294 + 0xb4), 0x98c83c48, *(float*)&one);
-            float cur = *(float*)((char*)sphere + 0x10f0);
-            float d = FUN_011e08c2(one);
-            *(float*)((char*)sphere + 0x10f0) = cur - d;
+                char* const sphere = (char*)SP_NounManager()->GetCurrentTerrainSphere();
+                value = 1.0f;                                          // no store above can change the list
+                cPropertyList_s00d3_a830* const* __restrict const properties = &spInstance_cCreatureModeStrategy->mpCreaturePropList;
+                ::SP::GetFloatProperty((const SP::cPropertyList*)*properties, 0x98c83c48, value);
+                const float larger = Larger_00d40230(value, 1.0f);
+                _ReadWriteBarrier();                                   // the step is read before the time
+                float& time = *(float*)(sphere + 0x10f0);
+                time -= fmodf(time, larger);
+            }
+            break;
+        case 2:
+            if (SP_GetTriggerMgr()->miState == 2)
+                miState = 3;
+            break;
+        case 3: {
+            const int state = SP_GetTriggerMgr()->miState;
+            if (state != 1 && state != 2)
+                self->Finish();
+            break;
         }
-    } else if (this->miState == 2) {
-        TriggerMgr* tm = SP_GetTriggerMgr();
-        if (tm->miState == 2)
-            this->miState = 3;
-    } else if (this->miState == 3) {
-        TriggerMgr* tm = SP_GetTriggerMgr();
-        if (tm->miState != 1 && tm->miState != 2)
-            ((TFnV)VT(this, 0x14))(this);
-    }
+        }
 
-    int st = ((TFnI)VT(av, 0xa4))(av);
-    if ((unsigned)(st - 4) <= 1) {
-        float old = this->mfTimer;
-        this->mfTimer = old - dt;
-        if (old - dt < 0.0f) {
-            this->mfTimer = *(float*)0x01486110;           // 5.0f
-
-            V3* from = (V3*)((TFnPU)VT((char*)av + 0xc0, 0x2c))((char*)av + 0xc0);
-            float best = *(float*)0x0147aaa8;              // FLT_MAX
-            float bestObj = 0.0f;
-            void* setting = ::SP::GetSpeciesManagerInstance();
-            ((TC_V)0x004df420)(setting);
-            NounVec_s00d3_f9e0* vec = (NounVec_s00d3_f9e0*)((TC_P)0x00bc0710)(SP_NounManager());
-            void** it = vec->mpBegin;
-            void** end = vec->mpEnd;
-            if (it != end) {
-                do {
-                    char* n = (char*)*it;
-                    if (n[0xa9] != 0) {
-                        V3* p = (V3*)((TFnPU)VT(n + 0x34, 0x2c))(n + 0x34);
-                        float dx = from->x - p->x;
-                        float dy = from->y - p->y;
-                        float dz = from->z - p->z;
-                        float d2 = (dz * dz + dy * dy) + dx * dx;
-                        if (d2 < best && ((TC_I)0x00c6aa50)(n) != 0) {
-                            best = d2;
-                            bestObj = (float)(size_t)n;
+        switch (avatar->GetBrainLevel()) {
+        case 4:
+        case 5: {
+            mfTimer -= dt;
+            if (mfTimer < 0.0f) {
+                mfTimer = 5.0f;
+                tNest_00d40230* nearest = 0;
+                const cSPVector3& position = avatar->mSpatial.GetPosition();
+                float best = 3.402823466e+38F;
+                ((SP::cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+                tNests_00d40230* const nests = ((cNounManager_00d40230*)SP_NounManager())->FUN_00bc0710();
+                for (tNest_00d40230** it = nests->mpBegin, ** const end = nests->mpEnd; it != end; ++it) {
+                    tNest_00d40230* const nest = *it;
+                    if (nest->mbA9) {
+                        const float distance = DistanceSquared_00d40230(position, nest->mSpatial.GetPosition());
+                        if (distance < best && ((cObjectTarget*)nest)->IsAudible()) {
+                            best = distance;
+                            nearest = nest;
                         }
                     }
-                    ++it;
-                } while (it != end);
-
-                if (bestObj != 0.0f) {
-                    char* target = (char*)(size_t)bestObj;
-                    TransformMsg msg;
-                    ((TC_V)0x00434040)(&msg);
-
-                    V3* tpos = (V3*)((TFnPU)VT(target + 0x34, 0x2c))(target + 0x34);
-                    ((TC_VPP)0x00d3b0c0)((void*)0x0169e294, &msg.mTranslation, tpos);
-
-                    msg.mFlags0 |= 4;
-                    msg.mCount0 += 1;
-
-                    void* rot = ((TFnPU)VT(target + 0x34, 0x30))(target + 0x34);
-                    void* m = ((TC_PP)0x0059c190)(&msg.mRotation, rot);
-                    for (int k = 0; k < 9; ++k)
-                        msg.mRotation.m[k] = ((float*)m)[k];
-
-                    msg.mFlags1 |= 2;
-                    msg.mCount1 += 1;
-
-                    if (this->mpEffect != 0) {
-                        ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
-                        return 1;
+                }
+                if (nearest) {
+                    tPlacement_00d40230 transform;
+                    cSPVector3 seen;
+                    cCreatureModeStrategy_s00d3_a830* const strategy = spInstance_cCreatureModeStrategy;
+                    strategy->CalcVisiblePosition((Vec3*)&seen, (const Vec3*)&nearest->mSpatial.GetPosition(), 30.0f);
+                    transform.SetTranslation(seen);
+                    rw::math::fpu::Matrix33Template<float, 0> rotation;
+                    transform.SetRotation(*::SP::Matrix3FromQuaternion(&rotation, nearest->mSpatial.GetOrientation()));
+                    if (self->mpEffect) {
+                        self->mpEffect->SetTransform(&transform);
+                        break;
                     }
-
-                    int flag = *(int*)(*(int*)((char*)av + 0xb20) + 0x618);
-                    void* fx = ::SP::EffectsManager();
-                    if (this->mpEffect != 0) {
-                        void* oldFx = this->mpEffect;
-                        this->mpEffect = 0;
-                        ((TFnV)VT(oldFx, 4))(oldFx);
-                    }
-                    int effectId = (-(int)(flag == 0) & 0x8c9af24f) + 0xbed2ad51;
-                    int ok = ((TFnIIP)VT(fx, 0x2c))(fx, effectId, 0, &this->mpEffect);
-                    if (ok != 0) {
-                        ((TFnVIP)VT(this->mpEffect, 0x44))(this->mpEffect, 5,
-                                                           (char*)av + 0xb20 + 0x4ec, 3);
-                        ((TFnVP)VT(this->mpEffect, 0x18))(this->mpEffect, &msg);
-                        ((TFnVI)VT(this->mpEffect, 8))(this->mpEffect, 0);
-                        return 1;
+                    const bool first = *(int*)(avatar->mpProfile + 0x618) == 0;
+                    if (((tEffects_00d40230*)::SP::EffectsManager())->CreateEffect(first ? 0x4b6d9fa0u : 0xbed2ad51u, self->mpEffect.AsPPTypeParam())) {
+                        self->mpEffect->SetParameters(5, avatar->mpProfile + 0x4ec, 3);
+                        self->mpEffect->SetTransform(&transform);
+                        self->mpEffect->Start(0);
                     }
                 }
             }
+            break;
         }
-    } else if (this->mpEffect != 0) {
-        void* oldFx = this->mpEffect;
-        ((TFnVI)VT(oldFx, 0xc))(oldFx, 1);
-        if (this->mpEffect != 0) {
-            this->mpEffect = 0;
-            ((TFnV)VT(oldFx, 4))(oldFx);
+        default:
+            if (self->mpEffect) {
+                self->mpEffect->Stop(1);
+                self->mpEffect.Reset();
+            }
+            break;
         }
+        return true;
     }
-    return 1;
+    self->Finish();
+    return false;
 }
 
 extern const rw::math::fpu::Matrix33Template<float, 0> g_169e3c0;                  // 0x0169e3c0, the identity

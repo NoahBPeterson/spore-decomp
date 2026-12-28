@@ -2397,68 +2397,115 @@ void cGameTerrainCursor_s00b308f0::func5Ch_(int coll)
     }
 }
 
-// @ 0x00b31030  cGameTerrainCursor::func7Ch_
-int cGameTerrainCursor_s00b308f0::func7Ch_(bool b, bool c)
+struct ObjVec_s00ad_92d0 { void Destroy(); };                       // 0x00ad92d0
+struct S_s00bf_c5e0 { void FUN_00bfc5e0(bool highlight); };        // 0x00bfc5e0
+namespace s00b31030 {
+template <typename T> __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <typename T> __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+struct Vector {
+    float x, y, z;
+    Vector() {}
+    Vector(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector(const Vector& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector operator-(const Vector& v) const { return Vector(x - v.x, y - v.y, z - v.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct Selectable {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); 
+    virtual const Vector& GetPosition();                          // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); 
+    virtual void* Cast(uint32_t type);                            // +0xb8
+};
+struct SelectableVector {
+    Selectable** mpBegin;
+    Selectable** mpEnd;
+    Selectable** mpCapacity;
+    uint32_t     mAllocator[2];
+    SelectableVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SelectableVector() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+    void push_back(Selectable* const& object) { ((cPtrVec*)this)->PushBack((void**)&object); }
+};
+struct CursorManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); 
+    virtual void GetPosition(int* x, int* y);                     // +0x34
+};
+struct Application {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); 
+    virtual SP::cViewer* MainViewer();                            // +0x58
+};
+struct ViewManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); 
+    virtual void SetEffectPosition(uint32_t id, const Vector& position, const void* key);   // +0x60
+};
+struct AudioSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); 
+    virtual unsigned GetHandle();                                 // +0x20
+};
+struct Cursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); 
+    virtual void ClearSelection();                                // +0x64
+    virtual void v68(); virtual void v6c();
+    virtual int  GetSelectedCount();                              // +0x70
+    virtual void OnSelectionChanged();                            // +0x74
+    virtual void v78(); virtual void v7c();
+    virtual void Select(SelectableVector& objects, bool toggle);  // +0x80
+    virtual void v84();
+    virtual const Vector& GetAnchor();                            // +0x88
+};
+}
+
+static __forceinline bool IsInRectangle(void* object, float left, float top, float right, float bottom) { return FUN_00b308f0(object, left, top, right, bottom); }
+// Finds the objects inside the rectangle between the anchor and the mouse: highlights them, or selects them.
+// @ 0x00b31030
+int cGameTerrainCursor_s00b308f0::func7Ch_(bool select, bool highlight)
 {
-    if (!mpSelectableObjectVector || !mAnchorValid) return 0;
-    Vector3_s00b2f870 anchor = *((VT88_s00b308f0*)this)->f88();
-    int camX = 0, camY = 0;
-    void* inst = FUN_0067cab0();
-    ((VT34_s00b308f0*)inst)->f34(&camX, &camY);
-    Vector3_s00b2f870 cam;
-    ((SP::cViewer*)((VT58_s00b308f0*)SP::App())->f58())->GetCameraLocationInfo((cSPVector3*)&cam, 0, 0, 0);
-    float minX = (anchor.x > (float)camX) ? (float)camX : anchor.x;
-    float maxX = ((float)camX > anchor.x) ? (float)camX : anchor.x;
-    float minY = (anchor.y > (float)camY) ? (float)camY : anchor.y;
-    float maxY = ((float)camY > anchor.y) ? (float)camY : anchor.y;
-    PtrVec_s00b308f0 local;
-    local.mpBegin = 0; local.mpEnd = 0; local.mpCapacity = 0;
-    bool any = false;
-    PtrVec_s00b308f0* v = mpSelectableObjectVector;
-    void** begin = (void**)v->mpBegin;
-    void** end   = (void**)v->mpEnd;
-    if (begin != end) {
-        for (; begin != end; ++begin) {
-            void* e = *begin;
-            bool allowKill = false;
-            Vector3_s00b2f870 p = *((VT2C_s00b308f0*)e)->f2C();
-            float dz = anchor.z - p.z;
-            float dy = anchor.y - p.y;
-            float dx = anchor.x - p.x;
-            if (dz * dz + dy * dy + dx * dx < 700000.0f
-                && FUN_00b308f0(e, minX, minY, maxX, maxY)) {
-                if (!b) {
-                    if (c) allowKill = true;
-                } else {
-                    local.PushBack(begin);
-                    any = true;
-                    void* msgr = SP::GameViewManager();
-                    void* arg = ((VT2CA_s00b308f0*)e)->f2CA(gCursorHoverMessage);
-                    ((VT60_s00b308f0*)msgr)->f60(0x903427bfu, arg);
+    using namespace s00b31030;
+    if (mpSelectableObjectVector && mAnchorValid) {
+        bool found = false;
+        const Vector anchor = ((Cursor*)this)->GetAnchor();
+        int x, y;
+        ((CursorManager*)FUN_0067cab0())->GetPosition(&x, &y);
+        Vector camera;
+        ((Application*)SP::App())->MainViewer()->GetCameraLocationInfo((cSPVector3*)&camera, 0, 0, 0);
+        const float left = Smaller(anchor.x, (float)x);
+        const float right = Larger(anchor.x, (float)x);
+        const float top = Smaller(anchor.y, (float)y);
+        const float bottom = Larger(anchor.y, (float)y);
+
+        SelectableVector selected;
+        SelectableVector& objects = *(SelectableVector*)mpSelectableObjectVector;
+        for (Selectable **it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
+            bool inside = false;
+            if ((camera - (*it)->GetPosition()).LengthSquared() < 700000.0f && IsInRectangle(*it, left, top, right, bottom)) {
+                if (select) {
+                    selected.push_back(*it);
+                    found = true;
+                    Selectable* const object = *it;
+                    ((ViewManager*)SP::GameViewManager())->SetEffectPosition(0x903427bf, object->GetPosition(), gCursorHoverMessage);
+                } else if (highlight) {
+                    inside = true;
                 }
             }
-            if (e) {
-                CursorEffect_s00b308f0* x = ((VTB8E_s00b308f0*)e)->fB8E((void*)0x013f94d4);
-                if (x) {
-                    if (allowKill && !x->FUN_00bfc5d0()) {
-                        void* sys = EA::Audio::GetSystemAT();
-                        void* arg = 0;
-                        if (sys) arg = ((VT20_s00b308f0*)sys)->f20();
-                        RecordEvent2(0x6a153fbfu, (unsigned)arg);
+            if (*it) {
+                void* const combatant = (*it)->Cast(0x13f94d4);
+                if (combatant) {
+                    if (inside && !((SP::cCombatant*)combatant)->GetIsHighlighting()) {
+                        AudioSystem* const audio = (AudioSystem*)EA::Audio::GetSystemAT();
+                        RecordEvent2(0x6a153fbf, audio ? audio->GetHandle() : 0);
                     }
-                    x->FUN_00bfc5e0(allowKill ? 1 : 0);
+                    ((S_s00bf_c5e0*)combatant)->FUN_00bfc5e0(inside);
                 }
             }
         }
-        if (any) {
-            if (mSelectionMode == 0) ((VT64_s00b308f0*)this)->f64();
-            ((VT80_s00b308f0*)this)->f80(&local, mSelectionMode == 2);
-            ((VT74_s00b308f0*)this)->f74();
+        if (found) {
+            if (mSelectionMode == 0)
+                ((Cursor*)this)->ClearSelection();
+            ((Cursor*)this)->Select(selected, mSelectionMode == 2);
+            ((Cursor*)this)->OnSelectionChanged();
         }
+        return ((Cursor*)this)->GetSelectedCount();
     }
-    int count = ((VT70_s00b308f0*)this)->f70();
-    local.Destroy();
-    return count;
+    return 0;
 }
 
 // @ 0x00b31330  cGameTerrainCursor::Assign

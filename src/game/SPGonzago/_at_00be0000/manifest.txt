@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/_at_00be0000.cpp  ?Init@cVehicleLike@@QAEXPAUcCity_s00be_eb70@@H@Z  00beeb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?LoadModelWalls@Spatial@@QAE_NH@Z  00bee450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00be0000.cpp  ?FUN_00bed920@SP@@YAXII@Z  00bed920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00be0000.cpp  ?PreloadCityWallModels@SP@@YAXXZ  00bed460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
