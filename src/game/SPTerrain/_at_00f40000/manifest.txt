@@ -71,3 +71,4 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f44a40@ScenarioObj8@ns_f447f0@@QAEHH@Z  00f44a40  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?F43010@ns_f447f0@@YAPAUV3u@1@PIAU21@@Z  00f43010  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?CreateAction@W@ns_f43a10@@QAEPAXHPAX0M@Z  00f44370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f41bb0@ns_f41cf0@@YAXPAX00@Z  00f41bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
