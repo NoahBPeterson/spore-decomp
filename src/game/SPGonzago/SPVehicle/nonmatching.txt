@@ -17,3 +17,4 @@
 00cb2770  1554  complete: creature path-ahead update (trace + waypoint reconcile); /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; register allocation/frame differ
 00cae280  4240  (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast) complete locomotive steering update (all 4 goal modes + path-circle branch, turn limiting, planet orientation, accel/speed clamp); not byte-exact: frame 0xe4 vs 0xc4, stack-slot assignment and SetOrientation tail-dup differ
 00c9f130  0  other: restored from match/slices/s00c9ef20/s00c9ef20.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00cb2f70 frame: c2force-equivalent (three stack slots, one instruction order). The length sum is y, z, x in the source; retail adds x, z, y. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

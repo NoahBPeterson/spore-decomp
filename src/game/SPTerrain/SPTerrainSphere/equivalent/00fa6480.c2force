@@ -1,0 +1,6 @@
+# 0x00fa6480: c2's choices that make cl 15.00 build retail's bytes from SPTerrainSphere.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z 7 5 < 7 < 8 < 9 < 10 < 11 < 12 < 13 < 14 < 16 < 20 < 15 < 17 < 18 < 19 < 21 < 22 < 23
+swap ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z 242
+swap ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z 246
+swap ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z 248

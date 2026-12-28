@@ -12046,13 +12046,6 @@ static __forceinline PathSlot* Trace_00cb2f70(SimWorld* vehicle) { return ((Path
 static __forceinline Point_00cb2f70 Minus_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return Point_00cb2f70(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline Point_00cb2f70 Scaled_00cb2f70(const Point_00cb2f70& v, float s) { return Point_00cb2f70(v.x * s, v.y * s, v.z * s); }
 static __forceinline float Dot_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-static __forceinline float LengthOf_00cb2f70(const Point_00cb2f70& v)
-{
-    float sum = v.x * v.x;
-    sum += v.z * v.z;
-    sum += v.y * v.y;
-    return sqrtf(sum);
-}
 static __forceinline const float& Larger_00cb2f70(const float& a, const float& b) { return a < b ? b : a; }
 
 // @ 0x00cb2f70
@@ -12115,7 +12108,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
                 path->mCurrent = *path->mpBegin;
                 ((void (__thiscall*)(void*, void*))::FUN_00b47520)(path, path->mpBegin);
                 const Point_00cb2f70 left = Minus_00cb2f70(*(const Point_00cb2f70*)path->mCurrent.mPoint, position);
-                distance = LengthOf_00cb2f70(left);
+                distance = sqrtf(left.y * left.y + left.z * left.z + left.x * left.x);
             }
         }
     }
