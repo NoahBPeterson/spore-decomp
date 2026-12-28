@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007b87f0  714  complete bounding-sphere over scene elements (fixed vector, bbox union); scheduling/regalloc differs
 007b8b30  132  complete ctor of two-vtable resource (raw vtable stores; original has EH frame from base ctor inlining)

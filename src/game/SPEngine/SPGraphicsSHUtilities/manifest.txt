@@ -9,5 +9,7 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?ApplyDiffuseReflection@@YAXHABVVector4@vpu@math@rw@@0PAV1234@@Z  00783b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_MultiplySH@@YAXHPBX0PAXPBUSHTriple@@@Z  00783cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _AddSphereLighting  007961d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_AddColourSample@@YAXPAMH00@Z  007948d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _FindSHCoeffsFromHDRCubeMap  00795ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _RemoveNormalizationConstants  00783830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _ApplyNormalizationConstants  00783590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
