@@ -60,27 +60,34 @@ inline cSPVector3 operator*(const Vector3& v, const Matrix33& m)
                       v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
 }
 
+struct CellPlane {                     // the points p with Dot(mNormal, p) + mOffset == 0
+    Vector3 mNormal;
+    float   mOffset;
+    CellPlane(const Vector3& normal, const Vector3& point) : mNormal(normal), mOffset(-Dot(normal, point)) {}
+};
+
 inline LookAtCell* CellFromHandle(LookAtCellGame* game, unsigned int handle)
 {
     cObjectPool* cells = &game->mCells;
     return (LookAtCell*)cells->Get(handle);
 }
 
-// 0x00e5aae0: where the ray under the mouse meets the plane the cells swim in.
+// @ 0x00e5aae0  where the ray under the mouse meets the plane the cells swim in.
 static __declspec(noinline) bool FUN_00e5aae0(cSPVector3& out)
 {
+    LookAtViewer* viewer = FUN_0067dd10()->GetViewer();
     cSPVector3 start, direction;
-    FUN_0067dd10()->GetViewer()->FUN_007c4900(start, direction);
-    float offset = -Dot(gCellWorldCenter, gCellAxisZ);
-    float slope = Dot(direction, gCellAxisZ);
-    if (slope != 0.0f) {
-        float t = -((Dot(start, gCellAxisZ) + offset) / slope);
-        if (t >= 0.0f) {
-            out = start + direction * t;
-            return true;
-        }
-    }
-    return false;
+    viewer->FUN_007c4900(start, direction);
+
+    const CellPlane plane(gCellAxisZ, gCellWorldCenter);
+    const float slope = Dot(plane.mNormal, direction);
+    if (slope == 0.0f)
+        return false;
+    const float t = -((Dot(plane.mNormal, start) + plane.mOffset) / slope);
+    if (!(t >= 0.0f))
+        return false;
+    out = start + direction * t;
+    return true;
 }
 
 // @ 0x00e5fc90  resolve a cell's lookat/target position from a mode selector
