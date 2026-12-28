@@ -3013,6 +3013,7 @@ struct cEmitter {
     void SpawnB(float dt);        // 0x00a97290
     void SpawnC(float dt);        // 0x00a975e0
     bool EmitNode(cParticleNode_s00a9_6cb0* node, float dt);   // inline part of SpawnC
+    bool EmitMovedNode(cParticleNode_s00a9_6cb0* node, float dt);   // inline part of SpawnA
     void Update(float dt);        // 0x00a97830
 };
 // ---- items of slice s00a96cb0 end
@@ -3046,152 +3047,6 @@ static __forceinline cParticleNode_s00a9_6cb0* PopNode_s00a9_6cb0()
         node->mpNext = 0;
     }
     return node;
-}
-
-// @ 0x00a96cb0
-void cEmitter::SpawnA(float dt)
-{
-    float total = dt;
-    if (!(dt > 0.0f))
-        return;
-    u32 flags = mDesc->mFlags;
-    float rateScale = mRateScale;
-    if ((flags >> 4) & 1) {
-        rateScale = mScale * rateScale;
-    } else if ((flags >> 5) & 1) {
-        rateScale = mScale * mScale * rateScale;
-    } else if ((flags >> 6) & 1) {
-        rateScale = mScale * mScale * mScale * rateScale;
-    }
-    float dx = mOriginX - mField104;
-    float dy = mOriginY - mField108;
-    float dz = mOriginZ - mField10c;
-    float spread = mDesc->mField7c;
-    if (spread > 0.0f) {
-        float dist = sqrtf(dz * dz + (dy * dy + dx * dx));
-        rateScale = (dist / dt * spread + 1.0f) * rateScale;
-    }
-    bool repeat = false;
-    do {
-        float step = (dt > (1.0f / 15.0f)) ? (1.0f / 15.0f) : dt;
-        int stepIdx = mStep + 1;
-        double next = (double)step * mSpawnRate + mAccum;
-        mAccum = next;
-        if ((double)stepIdx < next) {
-            mStep = stepIdx;
-            if ((mDesc->mFlags >> 9) & 1)
-                ((ListOps_s00a9_6cb0*)this)->Clear();
-            cEmitterDesc* d = mDesc;
-            if (d->mLoopCount == 0 || mStep != (int)d->mLoopCount) {
-                if (d->mField20 >= 0.0f) {
-                    repeat = true;
-                    step = (float)((double)step - (mAccum - (double)mStep) * d->mField74);
-                    mAccum = (double)mStep;
-                }
-            } else {
-                if (((d->mFlags >> 2) & 1) == 0) {
-                    if ((d->mFlags >> 0xa) & 1)
-                        return;
-                    ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
-                    return;
-                }
-                mStep = (int)d->mLoopCount - 1;
-                mAccum = (double)((float)d->mLoopCount - 1e-06f);
-            }
-        }
-        cEmitterDesc* d = mDesc;
-        unsigned int span = (d->mCurveEnd - d->mpCurve) - 1;
-        float sample;
-        if (span == 0) {
-            sample = d->mpCurve[0];
-        } else {
-            float u = (float)((mAccum - (double)mStep) * (double)span);
-            int i = (int)u;
-            float f = u - (float)i;
-            if (f <= 0.0f) {
-                sample = d->mpCurve[i];
-            } else {
-                float a = d->mpCurve[i];
-                sample = (d->mpCurve[i + 1] - a) * f + a;
-            }
-        }
-        float carry = (sample * step) * rateScale + mCarry;
-        mCarry = carry;
-        int count = SseFloorToInt(carry);
-        mCarry = mCarry - (float)count;
-        float remain = dt;
-        int i = 0;
-        if (0 < count) {
-            float per = step / (float)count;
-            do {
-                cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-                ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-                float frac = remain / total;
-                node->mPosX -= dx * frac;
-                node->mPosY -= dy * frac;
-                node->mPosZ -= dz * frac;
-                float age = node->mAge + remain;
-                node->mAge = age;
-                if (node->mLife <= age) {
-                    node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                    gParticleFreeList_s00a9_6cb0 = (int*)node;
-                } else {
-                    float oldVx = node->mVelX;
-                    float oldVy = node->mVelY;
-                    float oldVz = node->mVelZ;
-                    float nx = oldVx + mVelX * remain;
-                    float ny = oldVy + mVelY * remain;
-                    float nz = oldVz + mVelZ * remain;
-                    float damp = 1.0f - mDesc->mField108 * remain;
-                    nx *= damp;
-                    ny *= damp;
-                    nz *= damp;
-                    node->mVelX = nx;
-                    node->mVelY = ny;
-                    node->mVelZ = nz;
-                    float half = remain * 0.5f;
-                    node->mPosX += (nx + oldVx) * half;
-                    node->mPosY += (ny + oldVy) * half;
-                    node->mPosZ += (nz + oldVz) * half;
-                    cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                    node->mpPrev = oldTail;
-                    node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                    mpListTail = node;
-                    oldTail->mpNext = node;
-                    ++mListCount;
-                    if (node->mPosX < mMinX) mMinX = node->mPosX;
-                    if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                    if (node->mPosY < mMinY) mMinY = node->mPosY;
-                    if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                    if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                    if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-                }
-                remain = remain - per;
-                ++i;
-            } while (i < count);
-            remain = dt;
-        }
-        dt = dt - step;
-        if (repeat) {
-            double lo = mDesc->mField20;
-            double hi = mDesc->mField24;
-            double r = gRandomGlobal.RandomDouble();
-            double v = r * (hi - lo) + lo;
-            if (v < hi) {
-                if (v < lo)
-                    v = lo;
-            } else {
-                v = hi;
-            }
-            dt = (float)((double)dt - v);
-            if (dt < 0.0f) {
-                mInitialDelay = -dt;
-                return;
-            }
-        }
-        if (!(dt > 0.0f))
-            return;
-    } while (true);
 }
 
 // @ 0x00a97290
@@ -3391,6 +3246,158 @@ void cEmitter::SpawnC(float dt)
         if (!EmitNode(node, dt))
             ReleaseNode(node);
     }
+}
+
+// ---- helpers of cEmitter::SpawnA
+static const float kLongestStep = 1.0f / 15.0f;
+struct FloatList {
+    const float* mpBegin;
+    const float* mpEnd;
+    u32 size() const { return (u32)(mpEnd - mpBegin); }
+    const float& operator[](u32 i) const { return mpBegin[i]; }
+};
+struct CurvePlace { float v; CurvePlace(float a) { v = a; } };
+static __forceinline bool HasBit(u32 flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline float Square(float v) { return v * v; }
+static __forceinline float Cube(const float& v) { return Square(v) * v; }
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float CurveAt(const FloatList& curve, CurvePlace t)
+{
+    const u32 last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    const float place = last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - index;
+    if (fraction > 0.0f)
+        return Between(curve[index], curve[index + 1], fraction);
+    return curve[index];
+}
+static __forceinline float Half(float v) { return v * 0.5f; }
+static __forceinline float SumOfSquares(const Vector3& v)
+{
+    const float* c = &v.x;
+    float sum = 0.0f;
+    for (int i = 0; i < 3; ++i)
+        sum += c[i] * c[i];
+    return sum;
+}
+static __forceinline cSpawnVector Times(const Vector3& a, const float& s) { return cSpawnVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline cSpawnVector Sum(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x + b.x, y = a.y + b.y, z = a.z + b.z;
+    return cSpawnVector(x, y, z);
+}
+static __forceinline void AccumulateScaled(Vector3& a, const Vector3& b, const float& s)
+{
+    a.x += b.x * s;
+    a.y += b.y * s;
+    a.z += b.z * s;
+}
+static __forceinline void TakeFrom(Vector3& v, const Vector3& o)
+{
+    const float x = v.x - o.x, y = v.y - o.y, z = v.z - o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// IntegrateNode's step, with SpawnA's vector helpers
+static __forceinline void IntegrateSpawned(cParticleNode_s00a9_6cb0* node, const Vector3& force, const cEmitter& emitter, float dt)
+{
+    Vector3& velocity = (Vector3&)node->mVelX;
+    const cSpawnVector old(velocity.x, velocity.y, velocity.z);
+    AddTo(velocity, Times(force, dt));
+    const float damping = 1.0f - emitter.mDesc->mField108 * dt;
+    ScaleBy(velocity, damping);
+    AccumulateScaled((Vector3&)node->mPosX, Sum(velocity, old), Half(dt));
+}
+__forceinline bool cEmitter::EmitMovedNode(cParticleNode_s00a9_6cb0* node, float dt)
+{
+    const float life = node->mLife;
+    const float& nodeAge = node->mAge;
+    const float age = nodeAge + dt;
+    node->mAge = age;
+    if (age >= life)
+        return false;
+    IntegrateSpawned(node, (const Vector3&)mVelX, *this, dt);
+    NodeAnchor& list = *(NodeAnchor*)&mpListHead;
+    node->mpPrev = list.mpPrev;
+    node->mpNext = (cParticleNode_s00a9_6cb0*)&list;
+    node->mpNext->mpPrev = node;
+    node->mpPrev->mpNext = node;
+    ++mListCount;
+    ExtendBounds(*(EA::Swarm::cBoundingBox*)&mMinX, (Vector3&)node->mPosX);
+    return true;
+}
+// Emits by rate: runs the time that has passed in steps of at most a fifteenth of a second, takes the rate for each from
+// the curve over the emitter's life, and spreads the new particles over the way the emitter has moved.
+// @ 0x00a96cb0
+void cEmitter::SpawnA(float dt)
+{
+    if (dt <= 0.0f)
+        return;
+    float rate = mRateScale;
+    const u32 flags = mDesc->mFlags;
+    if (HasBit(flags, 4)) {
+        const float scale = mScale;
+        rate = scale * rate;
+    } else if (HasBit(flags, 5)) {
+        rate *= mScale * mScale;
+    } else if (HasBit(flags, 6)) {
+        rate *= Cube(mScale);
+    }
+    const cSpawnVector move = Difference(*(const Vector3*)&mOriginX, *(const Vector3*)&mField104);
+    const float stretch = mDesc->mField7c;
+    if (stretch > 0.0f)
+        rate *= sqrtf(SumOfSquares(move)) / dt * stretch + 1.0f;
+    bool wait = false;
+    const float total = dt;
+    do {
+        float step = Smaller(dt, kLongestStep);
+        const int next = mStep + 1;
+        mAccum += step * mSpawnRate;
+        if (mAccum > next) {   // a life of the emitter has ended
+            ++mStep;
+            if (HasBit(mDesc->mFlags, 9))
+                ((SwarmEffectBase*)this)->ClearParticles();
+            if (mDesc->mLoopCount > 0 && mStep == mDesc->mLoopCount) {
+                if (!HasBit(mDesc->mFlags, 2)) {
+                    if (!HasBit(mDesc->mFlags, 10))
+                        ((void (__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
+                    return;
+                }
+                mStep = mDesc->mLoopCount - 1;
+                mAccum = mDesc->mLoopCount - 1e-6f;
+            } else if (mDesc->mField20 >= 0.0f) {
+                wait = true;
+                step -= (mAccum - mStep) * mDesc->mField74;
+                mAccum = mStep;
+            }
+        }
+        const float value = CurveAt(*(const FloatList*)&mDesc->mpCurve, (float)(mAccum - mStep));
+        mCarry += value * step * rate;
+        const int count = SseFloorToInt(mCarry);
+        mCarry -= count;
+        float age = dt;
+        const float gap = step / count;
+        for (int i = 0; i < count; ++i) {
+            cParticleNode_s00a9_6cb0* node = AllocateNode();
+            ((cEffectSpawner*)this)->ResetParticle((cParticle*)node);
+            TakeFrom((Vector3&)node->mPosX, Times(move, age / total));
+            if (!EmitMovedNode(node, age))
+                ReleaseNode(node);
+            age -= gap;
+        }
+        dt -= step;
+        if (wait) {
+            dt -= RandomInRange(*(const FloatRange*)&mDesc->mField20);
+            if (dt < 0.0f) {
+                mInitialDelay = -dt;
+                return;
+            }
+        }
+    } while (dt > 0.0f);
 }
 
 // @ 0x00a97830

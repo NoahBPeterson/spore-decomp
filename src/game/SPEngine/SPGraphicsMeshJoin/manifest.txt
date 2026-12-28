@@ -133,3 +133,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?ScatterGroup@@YAXPAUGroupOuter_s389c0@@H@Z  007389c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?RemoveUnusedEltArrays@@YAXPAUEltMesh@@@Z  007383a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00734d00@@YAXPBUcSPTransform_s00b6_4470@@PAUMeshGroup@@@Z  00734d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindBestRectAxis@SP@@YAXPBUcSPVector2@@HPAU2@11@Z  00721340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
