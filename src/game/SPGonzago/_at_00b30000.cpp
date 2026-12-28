@@ -3952,7 +3952,7 @@ float Planet_PlaceDistance(void* entry, void* model, float* pos, void* out, int 
 // @ 0x00b36bb0
 void HashHolder::Drive(unsigned int id)
 {
-    struct Iterator { void* volatile item; void* bucket; } it;
+    struct Iterator { void* item; void* bucket; } it;
     HashOps* h = (HashOps*)((char*)this + 0x8c);
     h->Find(&it, &id);
     void* node = it.item;
