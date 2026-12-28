@@ -2721,6 +2721,7 @@ struct cGamePlantManager {
                                         int nSample, const EA::ResourceMan::Key& modelKey);
     cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
                             const EA::Swarm::cTransform* pTransform);
+    void UpdatePlantsNearby();                              // 0x00b2dac0, SPGonzago/_at_00b2dac0.cpp
 };
 
 namespace port_00b2b090 {
@@ -5724,7 +5725,6 @@ struct cSPTransform_s00e7_2430 {
 
 class cCityDisplayStrategy_s00b2dac0 {
 public:
-    void DrawLayer(); // 0x00b2dac0
     void FUN_00b2e830(); // 0x00b2e830
     __forceinline ObstacleMgr* GetObstacleMgr(); // 0x00b3d3c0
     cSPVector3* FUN_00b2a790(cSPVector3* out); // 0x00b2a790
@@ -5740,7 +5740,7 @@ public:
     CityMap_s00b2dac0 mMap;
 };
 
-// 0x00b2dac0 cCityDisplayStrategy_s00b2dac0::DrawLayer: SPGonzago/_at_00b2dac0.cpp
+// 0x00b2dac0 s00b2a8d0::cGamePlantManager::UpdatePlantsNearby: SPGonzago/_at_00b2dac0.cpp
 
 namespace port_00b2e830 {
 struct Object { virtual int AddRef(); virtual int Release(); };
@@ -5986,7 +5986,7 @@ namespace s00b2dac0 { __forceinline cNoun_s00b2_30b0* cGameNounManager_s00b2_30b
 __forceinline void PairTreeOps::EqualRange(s00b2dac0::NodeRange_s00b2dac0* out, const unsigned __int64* key) { Find(out, reinterpret_cast<const unsigned int*>(key)); }
 namespace s00b2a8d0 { __forceinline int RBTreeHead::FindRaw(unsigned int node, unsigned int key) { return reinterpret_cast<int>(reinterpret_cast< ::RBTreeHead*>(this)->FindRaw(reinterpret_cast<void**>(node), reinterpret_cast<unsigned int*>(key))); } }
 namespace s00b2e940 { __forceinline void SpaceTool::FUN_00b2d7c0(unsigned a, unsigned b, void* param) { ::s00b2c980::NounKey key = { a, b }; reinterpret_cast< ::s00b2c980::NounOwner*>(this)->EraseNouns(key, param); } }
-namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2dac0::cCityDisplayStrategy_s00b2dac0*>(this)->DrawLayer(); } }
+namespace s00b2e940 { __forceinline void Xdac0::FUN_00b2dac0() { reinterpret_cast< ::s00b2a8d0::cGamePlantManager*>(this)->UpdatePlantsNearby(); } }
 namespace s00b2dac0 { __forceinline void cCityDisplayStrategy_s00b2dac0::FUN_00b2e830() { reinterpret_cast<port_00b2e830::CityDisplay*>(this)->Clear(); } }
 namespace s00b2a8d0 { __forceinline void* __cdecl FUN_00b2a3b0(void* a, void* b, void* c) { typedef ::s00b29820::SgElement24 Element; return ::s00b29820::FUN_00b2a3b0(static_cast<Element*>(a), static_cast<Element*>(b), static_cast<Element*>(c)); } }
 struct il2c_R;

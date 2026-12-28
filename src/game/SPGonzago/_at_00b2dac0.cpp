@@ -1,9 +1,14 @@
 // 0x00b2dac0: the plants shown around the player.  In a file of its own, with the callees under the names their
 // definitions have; SPGonzago/_at_00b20000.cpp has its neighbours.
+#include "EA/Variant.h"
+#include "SP/SpeciesManagerTypes.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cObstacle.h"
+#include "SP/cObstacleManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cViewer.h"
 #include "SP/eGameMode.h"
+#include "SPGonzago/StandInCallees.h"
 
 typedef unsigned int u32;
 typedef unsigned __int64 u64;
@@ -16,7 +21,6 @@ struct PointerVec;
 
 // ---- callees ----
 namespace EA {
-class Variant { public: float* GetFloat() const; };                                                  // 0x0041ea70
 namespace ResourceMan { class Key; }
 namespace Swarm { struct cTransform; }
 }
@@ -32,17 +36,14 @@ class cPlanetModel_s00b8_15a0__match { public: cSPVector3* DirectionToSurfacePos
 class cSPEditorSpeciesManager;
 cSPEditorSpeciesManager* GetSpeciesManagerInstance();                                                // 0x00401090
 struct cSpeciesProfile;
-struct cSpeciesProfile_s004d_f2d0;
-class cSPEditorSpeciesManager_s004d_f2d0 { public: cSpeciesProfile_s004d_f2d0* GetPlantProfile(const EA::ResourceMan::Key& key); };   // 0x004df440
-class cObstacleManager { public: void Query(ObstaclePoint* position, PointerVec* found, unsigned int kinds, float range, char, ObstaclePoint*); };   // 0x00b79c30
+class cObstacleManager;
 cObstacleManager* ObstacleManager();                                                                 // 0x00b3d3c0
 }
 struct IPropertyMap;
 extern "C" bool TryGetUIntProperty(IPropertyMap* properties, unsigned int id, unsigned int* value);  // 0x00410370
 cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);                                 // 0x00436ce0
 struct ObstacleMgr { int FindById(unsigned int* key, int b, int c); };                               // 0x00b74e90
-int __fastcall GetTransform(void* obstacle, int);                                                    // 0x00b73e70
-struct cSPTransform_s00e7_2430 { int copyFrom(int transform); };                                     // 0x0040ce80
+void* __fastcall GetTransform(int obstacle);                                                          // 0x00b73e70
 struct cGameModeManager { unsigned int GetScriptId(); };                                             // 0x00b72320
 unsigned __int64 __stdcall Fn_00b72410(unsigned int a, unsigned int b);                              // 0x00b72410
 struct Simulator_cObstacle { void FUN_00b73f30(float scale, int entry); };                           // 0x00b73f30
@@ -63,14 +64,6 @@ struct SgEntry {
 void __stdcall FUN_00b2a6f0(SgEntry* entry);                                                         // 0x00b2a6f0
 }
 namespace s00b2c980 { struct SpaceTool { void* FUN_00b2d160(void* entry); }; }                       // 0x00b2d160
-namespace s00b2a8d0 {
-struct cGamePlant;
-struct cGamePlantManager {
-    cGamePlant* CreatePlant(cSPVector3 position, int kind, const SP::cSpeciesProfile* profile, const EA::ResourceMan::Key& key,
-                            const EA::Swarm::cTransform* transform);                                 // 0x00b2b430
-};
-}
-
 namespace s00b2dac0 {
 extern const cSPVector3 g_167e0a0;                                                                   // 0x0167e0a0, a zero vector
 
@@ -125,13 +118,13 @@ struct Application {
 };
 __forceinline SP::cViewer* GetViewer() { return ((Application*)SP::App())->GetGameViewer()->GetViewer(); }
 
-struct Transform_ {
+struct PlantTransform {
     short mFlags;
     short mRevision;
     char mPad04[0xc];
     float mScale;                                                                                    // +0x10
     char mPad14[0x24];
-    Transform_(int transform) { ((cSPTransform_s00e7_2430*)this)->copyFrom(transform); }
+    PlantTransform(int transform) { ((cSPTransform_s00e7_2430*)this)->copyFrom(transform); }
     void SetScale(float scale) { mScale = scale; ++mRevision; }
 };
 struct Obstacle {
@@ -147,7 +140,6 @@ struct Obstacle {
     char mPad6c[0x7c - 0x6c];
     char mKey[12];                                                                                   // +0x7c
     int mState;                                                                                      // +0x88
-    void SetShown(int shown);                                                                        // 0x00b73de0
 };
 struct ObstacleVector {                                                                              // eastl::fixed_vector<Obstacle*, 256>
     Obstacle** mpBegin;
@@ -227,29 +219,33 @@ __forceinline const int& Min(const int& a, const int& b) { return b < a ? b : a;
 
 typedef Point (SP::cPlanetModel_s00b8_15a0__match::*SurfaceFn)(const Point& direction) const;
 typedef void (SP::cObstacleManager::*QueryFn)(const Point& position, ObstacleVector& found, int kinds, float range, int, int);
-typedef s00b2a8d0::cGamePlant* (s00b2a8d0::cGamePlantManager::*CreatePlantFn)(
-    Point position, int kind, const SP::cSpeciesProfile* profile, const EA::ResourceMan::Key& key, const EA::Swarm::cTransform* transform);
 }  // namespace
+}  // namespace s00b2dac0
 
-class cCityDisplayStrategy_s00b2dac0 {
-public:
-    void DrawLayer();                                                                                // 0x00b2dac0
+namespace s00b2a8d0 {
+struct cGamePlant;
+struct cGamePlantManager {
+    cGamePlant* CreatePlant(cSPVector3 position, int kind, const SP::cSpeciesProfile* profile, const EA::ResourceMan::Key& key,
+                            const EA::Swarm::cTransform* transform);                                 // 0x00b2b430
+    void UpdatePlantsNearby();                                                                       // 0x00b2dac0
 
-private:
     char mPad00[0x20];
     u32 mFlags;                                                                                      // +0x20
     char mPad24[0x154 - 0x24];
     int mMaxPlants;                                                                                  // +0x154
     int mPad158;
-    PlantVector mPlants;                                                                             // +0x15c
-    PlantList mPlantsKept;                                                                           // +0x170
+    s00b2dac0::PlantVector mPlants;                                                                  // +0x15c
+    s00b2dac0::PlantList mPlantsKept;                                                                // +0x170
 };
+typedef cGamePlant* (cGamePlantManager::*CreatePlantFn)(
+    s00b2dac0::Point position, int kind, const SP::cSpeciesProfile* profile, const EA::ResourceMan::Key& key, const EA::Swarm::cTransform* transform);
 
 // Shows a plant for each obstacle near the player, up to a number the application's properties give, and drops the
 // plants whose obstacle is no longer near.
 // @ 0x00b2dac0
-void cCityDisplayStrategy_s00b2dac0::DrawLayer()
+void cGamePlantManager::UpdatePlantsNearby()
 {
+    using namespace s00b2dac0;
     const u32 flags = mFlags;
     const bool isActive = flags & 1;
     if (!isActive)
@@ -312,14 +308,14 @@ void cCityDisplayStrategy_s00b2dac0::DrawLayer()
                 break;
             Obstacle* obstacle = obstacles.mpBegin[i];
             if (obstacle && obstacle->mState <= 2) {
-                Transform_ transform(((int (__thiscall*)(Obstacle*))&::GetTransform)(obstacle));
+                PlantTransform transform((int)::GetTransform((int)obstacle));
                 if (obstacle->mFlags & 4)
                     transform.SetScale(1.0f);
                 const EA::ResourceMan::Key& key = (const EA::ResourceMan::Key&)obstacle->mKey;
                 const SP::cSpeciesProfile* profile =
                     (const SP::cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetPlantProfile(key);
                 if (profile) {
-                    s00b2a8d0::cGamePlant* plant = (((s00b2a8d0::cGamePlantManager*)this)->*(CreatePlantFn)&s00b2a8d0::cGamePlantManager::CreatePlant)(
+                    cGamePlant* plant = (this->*(CreatePlantFn)&cGamePlantManager::CreatePlant)(
                         obstacle->mPosition, 8, profile, key, (const EA::Swarm::cTransform*)&transform);
                     if (plant) {
                         PlantEntry entry(obstacle->mID,
@@ -327,7 +323,7 @@ void cCityDisplayStrategy_s00b2dac0::DrawLayer()
                                              SP::ObstacleManager(), ((cGameModeManager*)obstacle)->GetScriptId(), obstacle->mIndex),
                                          (s00b29820::SgRefObj*)plant);
                         mPlants.push_back(entry);
-                        obstacle->SetShown(1);
+                        ((cObstacle*)obstacle)->SetFlag(true);
                         ((Simulator_cObstacle*)obstacle)->FUN_00b73f30(obstacle->mScale, (int)&entry);
                     }
                 }
@@ -335,4 +331,4 @@ void cCityDisplayStrategy_s00b2dac0::DrawLayer()
         }
     }
 }
-}  // namespace s00b2dac0
+}  // namespace s00b2a8d0
