@@ -60,3 +60,4 @@
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e82770@@YAHH@Z  00e82770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e84510@@YA_NPAIPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00e84510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellSlowCompile.cpp  ?GetPollinatedCell@@YAHHHPAUConstraintNode@FunctionalMatch@SP@@H0@Z  00e84f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellSlowCompile.cpp  ?FUN_00e84150@@YAXPAEHPAG@Z  00e84150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

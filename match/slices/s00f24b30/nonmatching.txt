@@ -1,3 +1,2 @@
 # va        diff-bytes  reason
 00f24b30  406  complete; /O2 scheduler + register allocation and a dead refcount block differ (442 vs 498 bytes); flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK 165/400 valid (8.3% coverage), no mismatch
-00f24dc0  419  complete; frame size/register allocation + x87 fadd vs addss differ (587 vs 596 bytes); difftest UNSUPPORTED 0/400 (original faults: read/write faults, VirtualFree import) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

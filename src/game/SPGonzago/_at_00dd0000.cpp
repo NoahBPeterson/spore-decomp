@@ -2904,27 +2904,59 @@ char __stdcall FUN_00ddab10(CObj* p, float dt)
     return 1;
 }
 
-// @ 0x00ddada0
-int __stdcall FUN_00ddada0(CObj* p, float dt)
+// ---- quaternion product: (a.w * bv + b.w * av + av x bv, a.w * b.w - av . bv), av / bv the vector parts
+typedef rw::math::fpu::Vector3Template<float, 0> SwarmVector3;
+struct CopiedVector3 : public SwarmVector3 {
+    CopiedVector3(const SwarmVector3& v) { x = v.x; (*this)[1] = v.y; z = v.z; }
+};
+struct SwarmQuaternion : public rw::math::fpu::QuaternionTemplate<float, 0> {
+    SwarmQuaternion() {}
+    SwarmQuaternion(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    SwarmQuaternion& operator=(const SwarmQuaternion& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
+static __forceinline cSPVector3 ScaleVector(const SwarmVector3& v, const float& s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 AddVectors(const SwarmVector3& a, const SwarmVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 CrossVectors(CopiedVector3 a, CopiedVector3 b)
 {
-    float f1 = p->f4c;
-    float f2 = p->f48;
-    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
-    float s = sin(ang);
-    float c = cos(ang);
-    float a = p->ec * s;
-    float d = p->f0 * s;
-    float f3 = p->f50;
-    float b = s * p->e8;
-    float f4 = p->f54;
-    p->f48 = f4 * b + f2 * c + (f1 * d - f3 * a);
-    p->f4c = f4 * a + f1 * c + (f3 * b - f2 * d);
-    p->f50 = f4 * d + f3 * c + (f2 * a - f1 * b);
-    p->f54 = p->f54 * c - (f3 * d + f1 * a + f2 * b);
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline float DotVectors(SwarmVector3 a, SwarmVector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline void MultiplyQuaternions(SwarmQuaternion& result, const SwarmQuaternion& a, const SwarmQuaternion& b)
+{
+    const cSPVector3 bv(b.x, b.y, b.z);
+    const cSPVector3 av(a.x, a.y, a.z);
+    const cSPVector3 v = AddVectors(AddVectors(ScaleVector(bv, a.w), ScaleVector(av, b.w)), CrossVectors(av, bv));
+    const float w = a.w * b.w - DotVectors(av, bv);
+    result.x = v.x;
+    result.y = v.y;
+    result.z = v.z;
+    result.w = w;
+}
+static __forceinline SwarmQuaternion QuaternionProduct(const SwarmQuaternion& a, const SwarmQuaternion& b)
+{
+    SwarmQuaternion result;
+    MultiplyQuaternions(result, a, b);
+    return result;
+}
+static __forceinline SwarmQuaternion QuaternionFromAxis(const cSPVector3& axis, float halfAngle)
+{
+    const float s = sinf(halfAngle);
+    return SwarmQuaternion(axis.x * s, axis.y * s, axis.z * s, cosf(halfAngle));
+}
 
-    if (p->e0 <= p->f14 && p->f14 != p->e0)
+// Turns the object about its spin axis for one step; it is hit when it is past its limit.
+// @ 0x00ddada0
+bool __stdcall FUN_00ddada0(CObj* p, float dt)
+{
+    const float angle = p->dc * DAT_016a0b58 * dt;
+    const float halfAngle = angle * 0.5f;
+    const SwarmQuaternion rotation = QuaternionFromAxis((const cSPVector3&)p->e8, halfAngle);
+    const SwarmQuaternion turned = QuaternionProduct((SwarmQuaternion&)p->f48, rotation);
+    (SwarmQuaternion&)p->f48 = turned;
+
+    if (p->f14 > p->e0)
         FUN_00dda6d0((Boid_s00dd_be40*)p);
-    return 1;
+    return true;
 }
 
 // @ 0x00ddaf70

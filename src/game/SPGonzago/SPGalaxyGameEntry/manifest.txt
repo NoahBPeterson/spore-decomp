@@ -410,3 +410,5 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?sub_e002b0@cEditorModeUI_s00df_f790@@QAE_NHPAH@Z  00e002b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@GgeLayout@@QAEXXZ  00dfc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cGalaxyGameEntryUIStateMachine@@QAEXH@Z  00dec170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?AddCopy@cEditableTerrains@@QAEXABVKey@ResourceMan@EA@@@Z  00de9600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00de1e50@SG@@QAEXMMH@Z  00de1e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

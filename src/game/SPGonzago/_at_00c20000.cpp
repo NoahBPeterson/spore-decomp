@@ -1955,65 +1955,77 @@ int __cdecl FUN_00c29b00(uint key)
     return g_1572460.remove(&key);
 }
 
-// @ 0x00c29b10
-extern "C" __declspec(noinline) float __cdecl FUN_00c29b10(cOrientation* obj, float* dir, int param3, float param4, float param5, float param6, char param7) throw(...)
+struct TurnVector : Vec3_s00c289b0 {
+    TurnVector() {}
+    TurnVector(const Vec3_s00c289b0& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct TurnRotation : Vec4_s00c289b0 {
+    TurnRotation() {}
+    explicit TurnRotation(const Vec4_s00c289b0& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+static __forceinline TurnVector Forward(const TurnRotation& q)
 {
-    uchar* sub = obj ? (uchar*)obj + 0xc0 : 0;
+    Vec3_s00c289b0 result;
+    return TurnVector(*(const Vec3_s00c289b0*)FUN_0059aed0(&result, &g_168de1c, (void*)&q));
+}
+static __forceinline TurnRotation Between(const cSPQuaternion& from, const TurnRotation& to, float t)
+{
+    Vec4_s00c289b0 result;
+    return TurnRotation(*(const Vec4_s00c289b0*)Slerp_005b2500(&result, (void*)&from, (void*)&to, t));
+}
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline const float& Greater(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline float TurnDot(const TurnVector& a, const TurnVector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline bool IsNotFinite(float f)
+{
+    const uint bits = *(const uint*)&f;
+    return (bits & 0x7fffffff) != 0 && ((bits - 0x800000) & 0x7f800000) >= 0x7f000000;
+}
 
-    int local[4];                                   // 16-byte working object
-    f_00c293f0((Vec4_s00c289b0*)local, sub, (Vec3_s00c289b0 const*)param3);
+// @ 0x00c29b10
+// Turns the creature towards `target` by at most turnSpeed * elapsed (twice that for small angles or when `snap` is set) and
+// returns its speed scaled by how far it already faces `heading`.  At a low level of detail it may turn at once.
+extern "C" __declspec(noinline) float __cdecl FUN_00c29b10(cOrientation* obj, float* heading, int target, float turnSpeed, float speed, float elapsed, char snap) throw(...)
+{
+    TurnRotation rotation;
+    f_00c293f0(&rotation, obj ? &obj->m_sub : 0, (const Vec3_s00c289b0*)target);
 
-    cOrientSub* s = (cOrientSub*)((uchar*)obj + 0xc0);
-    void* vt = s->vtbl;
-
-    bool b = ((bool (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x48)))(s);
-    if (!b && (uint)obj->GetSubCount() < 2) {
-        ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, local);
-        return param5;
+    SP::cSpatialObject& body = *(SP::cSpatialObject*)&obj->m_sub;
+    if (!((bool (__thiscall*)(void*))(*(void***)&body)[18])(&body) && (uint)obj->GetSubCount() <= 1) {
+        body.SetOrientation(*(const cSPQuaternion*)&rotation);
+        return speed;
     }
 
-    float ref[4];
-    float* pf = FUN_0059aed0(ref, &g_168de1c, local);
+    const TurnVector& direction = *(const TurnVector*)heading;
+    const TurnVector forward(Forward(rotation));
+    float dot = TurnDot(direction, forward);
+    dot = Greater(-1.0f, Smaller(1.0f, dot));
+    const float& ahead = Greater(0.0f, dot);
+    const float forwardSpeed = speed * ahead;
 
-    float dot = (dir[2] * pf[2] + dir[1] * pf[1]) + dir[0] * pf[0];
-    float d = dot;
-    if (d > DAT_01485720) d = DAT_01485720;      // 1.0f
-    if (d < g_13eb1bc) d = g_13eb1bc;      // -1.0f
-
-    float zero = 0.0f;
-    float* chosen = &zero;
-    if (d > zero)
-        chosen = &d;
-    float rate = param5 * *chosen;
-
-    float a = (float)acos(d);                        // arg passed in st0 (_CIacos)
-
-    uint bits = *(uint*)&a;
-    if ((bits & 0x7fffffff) != 0 && 0x7effffff < ((bits - 0x800000u) & 0x7f800000))
-        return rate;
-
-    if (zero < a) {
-        float speed;
-        if ((g_1572480 != 0 && param7 != 0) || a <= g_1471064) {
-            speed = (param4 * param6) * g_1470f1c;
-        } else {
-            speed = (param4 * param6) / a;
+    const float angle = (float)acos(dot);
+    if (!IsNotFinite(angle) && !(0.0f >= angle)) {
+        // Every arm clamps for itself: that is in the bytes.
+        float t;
+        if (g_1572480 && snap) {
+            t = turnSpeed * elapsed * 2.0f;
+            t = Smaller(1.0f, t);
         }
-        if (speed > DAT_01485720)
-            speed = DAT_01485720;
-
-        void* q = ((void* (__thiscall*)(void*))(*(void**)((uchar*)vt + 0x30)))(s);
-        float* r = Slerp_005b2500(&ref, q, local, speed);
-        float quat[4];
-        quat[0] = r[0];
-        quat[1] = r[1];
-        quat[2] = r[2];
-        quat[3] = r[3];
-
-        if (FUN_00b3d550(quat))
-            ((void (__thiscall*)(void*, void*))(*(void**)((uchar*)vt + 0x3c)))(s, quat);
+        else if (angle <= 0.5f) {
+            t = turnSpeed * elapsed * 2.0f;
+            t = Smaller(1.0f, t);
+        }
+        else {
+            t = turnSpeed * elapsed;
+            t /= angle;
+            t = Smaller(1.0f, t);
+        }
+        const cSPQuaternion& from = body.GetOrientation();
+        rotation = Between(from, rotation, t);
+        if ((char)FUN_00b3d550(&rotation.x))
+            body.SetOrientation(*(const cSPQuaternion*)&rotation);
     }
-    return rate;
+    return forwardSpeed;
 }
 
 // @ 0x00c29d80
