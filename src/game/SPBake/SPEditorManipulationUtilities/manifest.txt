@@ -306,3 +306,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a25f0@@YA?AUrwMat3@@U1@H@Z  004a25f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RotateOrientation@EditorUtils@SP@@YA?AUcSPMatrix3_s0049_42b0@@U3@UcSPVector3_s0049_42b0@@1@Z  004906e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickOffset@Handle@SP@@QAEXM@Z  004809c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetSnapPoint@EditorUtils@SP@@YAPAUcSPEditorBlock_s004a_3dc0@@PAU3@PAUBlockVec_s004a_3dc0@@UVec3_s004a_3dc0@@2PAU5@@Z  004a3dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
