@@ -7111,25 +7111,6 @@ void GgeEntry::Dtor() {
 }
 struct GgeRect { int left, top, right, bottom; };
 static __forceinline void* Vfn(void* p, int slot) { return (*(void***)p)[slot / 4]; }
-static __forceinline void AddPanelEntry(void* self, u32 i, const wchar_t* name) {
-    char* s = (char*)self;
-    GgeEntry e2;
-    e2.f0 = 0x7bfb2a0 + i;
-    e2.f4 = 0x5384d05 + i;
-    e2.f8 = 0x5933fe0 + i;
-    e2.mpStrBegin = e2.mpStrEnd = e2.mpStrCap = 0;
-    ((void (__fastcall*)(void*, int, const wchar_t*))0x579a90)(&e2.mpStrBegin, 0, name);
-    e2.fC = 1;
-    e2.f20 = i + 1;
-    GgeEntry* end = *(GgeEntry**)(s + 0x10);
-    if ((void*)end < *(void**)(s + 0x14)) {
-        *(void**)(s + 0x10) = (char*)end + 0x24;
-        if (end) ((void (__fastcall*)(void*, int, GgeEntry*))0xdfb130)(end, 0, &e2);
-    } else {
-        ((void (__fastcall*)(void*, int, void*, GgeEntry*))0xdfc000)(s + 0x0c, 0, end, &e2);
-    }
-    e2.Dtor();
-}
 struct Huge_s00df_c5b0 {
     u8    m00, m01, m02;     // +0x00
     u8    pad03;
@@ -25182,33 +25163,82 @@ __declspec(noinline) void EffectVec::EraseRange(u32 first, u32 last)
     } while (first < last);
 }
 
+struct WideText_dfc6f0 {                // eastl::basic_string16
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mnAllocator;
+    __forceinline WideText_dfc6f0(const wchar_t* pText) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(pText); }   // 0x00579a90
+    __forceinline ~WideText_dfc6f0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct Area_dfc6f0 {
+    float left, top, right, bottom;
+    __forceinline Area_dfc6f0(const EA::RectT<float>& r) : left(r.mLeft), top(r.mTop), right(r.mRight), bottom(r.mBottom) {}
+    float Width() const { return right - left; }
+    float Height() const { return bottom - top; }
+};
+struct Panel_dfc6f0 {                   // 0x24 bytes, one page of the new-scenario screen
+    uint32_t mnWindowID;                // +0x00
+    uint32_t mnButtonID;                // +0x04
+    uint32_t mnTextID;                  // +0x08
+    bool     mbEnabled;                 // +0x0c
+    WideText_dfc6f0 mName;              // +0x10
+    int      mnNext;                    // +0x20
+    __forceinline Panel_dfc6f0(uint32_t nWindowID, uint32_t nButtonID, uint32_t nTextID, const wchar_t* pName, int nNext)
+        : mnWindowID(nWindowID), mnButtonID(nButtonID), mnTextID(nTextID), mName(pName)
+    {
+        mnNext = nNext;
+        mbEnabled = true;
+    }
+};
+struct PanelVector_dfc6f0 {
+    Panel_dfc6f0* mpBegin;
+    Panel_dfc6f0* mpEnd;
+    Panel_dfc6f0* mpCapacity;
+    __forceinline void push_back(const Panel_dfc6f0& panel)
+    {
+        if (mpEnd < mpCapacity) {
+            Panel_dfc6f0* const pEnd = mpEnd++;
+            if (pEnd)
+                ((TypeA_s00df_a5c0*)pEnd)->CopyCtor((const TypeA_s00df_a5c0*)&panel);   // 0x00dfb130
+        } else {
+            ((VecA*)this)->Insert((TypeA*)mpEnd, (const TypeA*)&panel);                   // 0x00dfc000
+        }
+    }
+};
+static __forceinline void AssignText_dfc6f0(void* pString, const wchar_t* pText)
+{
+    const wchar_t* pEnd = pText;
+    while (*pEnd)
+        ++pEnd;
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)pString)->assign(pText, pText + (pEnd - pText));   // 0x00423650
+}
+
 // @ 0x00dfc6f0
 void GgeLayout::Init()
 {
-    char* self = (char*)this;
-    const wchar_t* base = (const wchar_t*)0x147ef18;      // L"GGENewScenariov3"
-    const wchar_t* e = base;
-    do { ++e; } while (*e);
-    FUN_00423650(self + 0x38, 0, (void*)base, (void*)e);
-    FUN_00812160(self + 0x48, 0, *(void**)(self + 0x38), 0x40464100u, 1, 0x5b598fau);
-    FUN_0093a1a0(self + 0x60, 0, 5);
-    GgeRect client;    void* app = FUN_0067dd10();
-    void* mainWin = ((void* (__fastcall*)(void*, int))Vfn(app, 0x58))(app, 0);
-    FUN_007c4010(mainWin, 0, (int*)&client);
-    float cx = (float)((client.right - client.left) / 2);
-    float cy = (float)((client.bottom - client.top) / 2);
-    void* win = FUN_008105b0(self + 0x48, 0, 0x733ebd5u, 1);
-    if (win) {
-        float* a = ((float* (__fastcall*)(void*, int))Vfn(win, 0x38))(win, 0);
-        const float k = *(float*)0x1471064;
-        ((void (__fastcall*)(void*, int, float, float))Vfn(win, 0x64))(
-            win, 0, cx - (a[2] - a[0]) * k, cy - (a[3] - a[1]) * k);
-        ((void (__fastcall*)(void*, int, int, int))Vfn(win, 0x7c))(win, 0, 1, 0);
+    AssignText_dfc6f0(pad_38, L"GGENewScenariov3");
+    AsLayout(mWin48)->Init(*(const wchar_t**)pad_38, 0x40464100, true, 0x5b598fa);
+    AsStopwatch(mStop60)->SetUnits(5);
+
+    const EA::RectT<int> viewport = ((AppWithViewer*)SP::App())->MainViewer()->GetViewport();
+    const float x = (float)((viewport.mRight - viewport.mLeft) / 2);
+    const float y = (float)((viewport.mBottom - viewport.mTop) / 2);
+    EA::UTFWin::IWindow* const pWindow = (EA::UTFWin::IWindow*)AsLayout(mWin48)->FindWindowByID(0x733ebd5, true);
+    if (pWindow) {
+        const Area_dfc6f0 area = pWindow->GetPhysicalArea();
+        pWindow->SetPosition(x - area.Width() * 0.5f, y - area.Height() * 0.5f);
+        pWindow->SetFlag(1, false);
     }
-    AddPanelEntry(self, 0, (const wchar_t*)0x147eef4);     // "choose adventure"
-    AddPanelEntry(self, 1, (const wchar_t*)0x147eecc);     // "choose captain name"
-    AddPanelEntry(self, 2, (const wchar_t*)0x147eecc);     // "choose captain name"
-    AddPanelEntry(self, 3, (const wchar_t*)0x147eeb0);     // "choose posse"
+
+    ((PanelVector_dfc6f0*)&mpVecBegin)->push_back(Panel_dfc6f0(0x7bfb2a0, 0x5384d05, 0x5933fe0, L"choose adventure", 1));
+    ((PanelVector_dfc6f0*)&mpVecBegin)->push_back(Panel_dfc6f0(0x7bfb2a1, 0x5384d06, 0x5933fe1, L"choose captain name", 2));
+    ((PanelVector_dfc6f0*)&mpVecBegin)->push_back(Panel_dfc6f0(0x7bfb2a2, 0x5384d07, 0x5933fe2, L"choose captain name", 3));
+    ((PanelVector_dfc6f0*)&mpVecBegin)->push_back(Panel_dfc6f0(0x7bfb2a3, 0x5384d08, 0x5933fe3, L"choose posse", 4));
 }
 
 // @ 0x00dfca50
