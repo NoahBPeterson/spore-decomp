@@ -154,7 +154,8 @@ struct DrawableVptrs {
     void *vptrC;
 };
 
-struct RenderCtx { EA::UTFWin::Draw2D *Begin2D(IRenderMode *mode); };   // 0x0095bc10
+struct Batch2D;
+struct RenderCtx { Batch2D *Begin2D(IRenderMode *mode); };   // 0x0095bc10; the batch is the EA::UTFWin::Draw2D
 
 struct StdDrawParams {
     uint32_t mFlags;
@@ -968,7 +969,7 @@ static inline float RectHeight(const RectT<float> &rect) { return rect.mBottom -
 // @ 0x00831810
 void SPUIStdDrawable::Draw(RenderCtx *context, const RectT<float> *area, const StdDrawParams *params)
 {
-    EA::UTFWin::Draw2D *draw = context->Begin2D(0);
+    EA::UTFWin::Draw2D *draw = reinterpret_cast<EA::UTFWin::Draw2D *>(context->Begin2D(0));
     draw->SetColor(0xffffffff);
     mDrawParams = *params;
 
