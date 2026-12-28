@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 010463b0 1727  complete; property pump (colour/vertex variant) rebuilt as a vector<float> vertex push + handle assign; reconstruction is larger than retail (1654 vs 1335) because the inlined float pushes and the refactor differ; equiv FAIL call #1 (GetPlayerInventory arg differs)
-010468f0 1199  complete; two-phase property pump rebuilt (candidate scan + request-driven phase) with the property-assign block shared through a Bind() helper member, so it is emitted once instead of twice (748 vs 1359); equiv UNSUPPORTED (inputs need _decode_pointer)

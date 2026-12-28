@@ -406,6 +406,11 @@ extern "C" int __stdcall WU_read(WuContext* ctx, const CRAPIImageDesc* desc, voi
     return 1;
 }
 
+struct WuColor { unsigned char b, g, r, a; };
+
+// Reduces the picture that was read to at most nColors colours, the way Xiaolin Wu's quantiser does it: cuts the box of
+// all colours again and again where the variance is largest, then takes the mean of every box.  Returns the palette, and
+// in outPal a table from colours to palette entries when the caller wants one.  Frees the context.
 // @ 0x006e1db0
 extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outPal, int* outCount) throw(...)
 {
@@ -414,112 +419,75 @@ extern "C" void* __stdcall WU_close(WuContext* ctx, int nColors, WuInvPal** outP
     float* scores = (float*)galloc(nColors * sizeof(float));
     MomentPass(data->wt, data->mr, data->mg, data->mb, (float*)data->weights);
 
-    int nextBox = 0;
-    int count = 1;
-    boxes[0].r0 = 0;
-    boxes[0].g0 = 0;
-    boxes[0].b0 = 0;
+    int next = 0;
+    boxes[0].r0 = boxes[0].g0 = boxes[0].b0 = 0;
     boxes[0].r1 = 0x40;
     boxes[0].g1 = 0x40;
     boxes[0].b1 = 0x40;
-
-    int finalCount = nColors;
-    if (1 < nColors) {
-        float temp = 0.0f;
-        WuBox* curBox = boxes;
-        do {
-            WuBox* newBox = curBox + 1;
-            WuBox* splitBox = &boxes[nextBox];
-            if (!CutBox(data, splitBox, newBox)) {
-                count -= 1;
-                scores[nextBox] = temp;
-                newBox = curBox;
-            } else {
-                float saved = temp;
-                if (1 < splitBox->vol)
-                    temp = (float)BoxVariance(data, splitBox);
-                scores[nextBox] = temp;
-                if (newBox->vol < 2) {
-                    scores[count] = saved;
-                } else {
-                    scores[count] = (float)BoxVariance(data, newBox);
-                }
-                temp = saved;
+    int count = nColors;
+    for (int i = 1; i < nColors; ++i) {
+        if (CutBox(data, &boxes[next], &boxes[i])) {
+            scores[next] = boxes[next].vol > 1 ? (float)BoxVariance(data, &boxes[next]) : 0.0f;
+            scores[i] = boxes[i].vol > 1 ? (float)BoxVariance(data, &boxes[i]) : 0.0f;
+        } else {
+            scores[next] = 0.0f;   // this box can't be cut
+            --i;
+        }
+        float best = scores[0];
+        next = 0;
+        for (int k = 1; k <= i; ++k) {
+            if (scores[k] > best) {
+                best = scores[k];
+                next = k;
             }
-            float bestScore = scores[0];
-            nextBox = 0;
-            int idx = 1;
-            if (3 < count) {
-                float* p = scores + 3;
-                do {
-                    if (bestScore < p[-2]) { nextBox = idx;     bestScore = p[-2]; }
-                    if (bestScore < p[-1]) { nextBox = idx + 1; bestScore = p[-1]; }
-                    if (bestScore < *p)    { nextBox = idx + 2; bestScore = *p; }
-                    if (bestScore < p[1])  { nextBox = idx + 3; bestScore = p[1]; }
-                    idx += 4;
-                    p += 4;
-                } while (idx <= count - 3);
-            }
-            for (; idx <= count; ++idx) {
-                if (bestScore < scores[idx]) {
-                    nextBox = idx;
-                    bestScore = scores[idx];
-                }
-            }
-            count += 1;
-            finalCount = count;
-            if (temp >= bestScore || count >= nColors)
-                break;
-            finalCount = nColors;
-            curBox = newBox;
-        } while (true);
-    }
-
-    gfree(data->weights);
-    unsigned int total = nColors * 4 + 4;
-    data->weights = 0;
-    void* dst = galloc(total);
-    if (outPal != 0) {
-        WuInvPal* pal = (WuInvPal*)galloc(sizeof(WuInvPal));
-        *outPal = pal;
-        pal->tag = 0x494e5657;
-        pal->size = sizeof(WuInvPal);
-        pal->bits[0] = 0;
-        pal->bits[1] = 6;
-        pal->bits[2] = 6;
-        pal->bits[3] = 6;
-    }
-    if (dst != 0) {
-        memset(dst, 0, (size_t)total);
-        if (outPal != 0 && *outPal != 0)
-            memset((*outPal)->data, 0, (size_t)0x40000);
-        unsigned char* out = (unsigned char*)dst + 2;
-        for (int idx = 0; idx < finalCount; ++idx) {
-            WuBox* box = &boxes[idx];
-            if (outPal != 0 && *outPal != 0)
-                FillRegion((int*)box, (unsigned char)idx, (int)*outPal);
-            int w = BoxMoments(box, data->wt);
-            if (w != 0) {
-                out[1] = 0xff;
-                *out = (unsigned char)(BoxMoments(box, data->mr) / w);
-                out[-1] = (unsigned char)(BoxMoments(box, data->mg) / w);
-                out[-2] = (unsigned char)(BoxMoments(box, data->mb) / w);
-            }
-            out += 4;
+        }
+        if (best <= 0.0f) {
+            count = i + 1;
+            break;
         }
     }
-    gfree(boxes);
-    if (scores != 0)
+    gfree(data->weights);
+    data->weights = 0;
+
+    WuColor* colors = (WuColor*)galloc(nColors * 4 + 4);
+    if (outPal) {
+        *outPal = (WuInvPal*)galloc(sizeof(WuInvPal));
+        (*outPal)->tag = 0x494e5657;
+        (*outPal)->size = sizeof(WuInvPal);
+        (*outPal)->bits[0] = 0;
+        (*outPal)->bits[1] = 6;
+        (*outPal)->bits[2] = 6;
+        (*outPal)->bits[3] = 6;
+    }
+    if (colors) {
+        memset(colors, 0, nColors * 4 + 4);
+        if (outPal && *outPal)
+            memset((*outPal)->data, 0, 0x40000);
+        for (int i = 0; i < count; ++i) {
+            if (outPal && *outPal)
+                FillRegion((int*)&boxes[i], i, (int)*outPal);
+            int weight = BoxMoments(&boxes[i], data->wt);
+            if (weight) {
+                colors[i].a = 0xff;
+                colors[i].r = (unsigned char)(BoxMoments(&boxes[i], data->mr) / weight);
+                colors[i].g = (unsigned char)(BoxMoments(&boxes[i], data->mg) / weight);
+                colors[i].b = (unsigned char)(BoxMoments(&boxes[i], data->mb) / weight);
+            }
+        }
+    }
+    if (boxes)
+        gfree(boxes);
+    if (scores)
         gfree(scores);
-    if (data->big != 0)
+    if (data->big)
         gfree(data->big);
-    if (data->weights != 0)
+    if (data->weights)
         gfree(data->weights);
     gfree(data);
     gfree(ctx);
-    if (outCount != 0)
-        *outCount = finalCount;
-    return dst;
+    if (outCount)
+        *outCount = count;
+    return colors;
 }
 
 // @ 0x006e20f0

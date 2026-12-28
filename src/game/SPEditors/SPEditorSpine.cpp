@@ -1262,6 +1262,7 @@ struct cSPEditorHandleSpine {
   virtual void AddRef();   // +0
   virtual void Release();  // +4
   cSPEditorHandleSpine();  // @ 0x005a8ad0
+  uint32_t mPad04[0x1f];    // +0x04 .. +0x7f
   void Init(cSPEditorBlock* blk, const float* offset, const float* basis);  // @ 0x005a8970, ret 0xc
 };
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // @ 0x00f473a0
@@ -1282,7 +1283,7 @@ struct VMap_s005d_36e0 : EntryMap {
   VNodeBase anchor;  // +4 (this+0xd0 in the spine)
   uint32_t size, alloc;
   VInfo* Index(const unsigned& key);
-  VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
+  __declspec(noalias) VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
 };
 void* RBTreeIncrement(void* n);  // @ 0x00921580
 struct cBlockList {
@@ -4312,63 +4313,91 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
   BuildHandles();
 }
 
+// eastl's and EA's smart pointer steps, as this function has them inline.
+static __forceinline void DropBlock(cSPEditorBlock*& slot) { if (slot) { cSPEditorBlock* const old = slot; slot = 0; old->Release(); } }
+template <class T> static __forceinline void KeepObject(T*& slot, T* object)
+{
+  T* const old = slot;
+  if (object != old) {
+    if (object)
+      object->AddRef();
+    slot = object;
+    if (old)
+      old->Release();
+  }
+}
+static __forceinline bool HasFlag(const cSPEditorBlock* block, int flag) { return (AT(const uint32_t, block, 0xdc8) >> flag) & 1; }
+
 // @ 0x005d3f10
+// Makes the spine again from the blocks of a model: a body for each vertebra, the two ends, and a handle at each end.
 void cSPEditorSpine::FUN_005d3f10(cBlockList* blocks, cSPEditorBlock* sceneBlk)
 {
-  if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
-  if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
+  DropBlock(firstBlock);
+  DropBlock(lastBlock);
   FUN_005d31b0();
-  uint32_t n = blocks->Count();
-  for (uint32_t i = 0; i < n; i++) {
-    cSPEditorBlock* blk = blocks->At(i);
-    if (((AT(uint32_t, blk, 0xdc8)) >> 7) & 1) {
-      float scale = blk->scale;
-      hkTransform_s005d_36e0 T;
-      T.rot[0] = 1.0f; T.rot[1] = 0.0f; T.rot[2] = 0.0f; T.rot[3] = 0.0f;
-      T.rot[4] = 0.0f; T.rot[5] = 1.0f; T.rot[6] = 0.0f; T.rot[7] = 0.0f;
-      T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
-      T.trans[0] = blk->pos[0]; T.trans[1] = blk->pos[1]; T.trans[2] = blk->pos[2]; T.trans[3] = 0.0f;
-      GetHavokRotationFromMatrix(blk->xform, &T);
-      AlignRotationAlongAxis(*(hkRotation*)&T, 0);
-      hkRigidBody_s005d_36e0* rb = CreateVertebraBody(scale, &T);
-      world->addEntity(rb, 1);
-      rb->removeReference();
-      rb->addCollisionListener(listener);
-      *(uint16_t*)((char*)rb + 0x96) = 0;
-      VInfo* info = vertebrae.subscript(blk);
-      info->body = rb; info->a = 0; info->b = 0; info->c = 0;
-      if (AT(uint32_t, blk, 0x33c) == 0) {
-        cSPEditorBlock* old = firstBlock;
-        if (blk != old) {
-          blk->AddRef();
-          firstBlock = blk;
-          if (old) old->Release();
-        }
-      }
+
+  uint32_t i = 0;
+  __declspec(align(16)) hkTransform transform;
+  const uint32_t numBlocks = blocks->Count();
+  for (; i < numBlocks; ++i) {
+    cSPEditorBlock* const block = blocks->At(i);
+    cSPEditorBlock* key = block;
+    if (HasFlag(block, 7)) {
+      const float scale = block->scale;
+      SetIdentity(transform);
+      const cSPVector3 position(block->pos[0], block->pos[1], block->pos[2]);
+      transform.m_translation.set(position.x, position.y, position.z, 0.0f);
+      GetHavokRotationFromMatrix(block->xform, &transform);
+      AlignRotationAlongAxis(transform.m_rotation, 0);
+      hkRigidBody_s005d_36e0* const body = CreateVertebraBody(scale, (hkTransform_s005d_36e0*)&transform);
+      world->addEntity(body, 1);
+      body->removeReference();
+      body->addCollisionListener(listener);
+      *(uint16_t*)((char*)body + 0x96) = 0;
+      VInfo* const info = vertebrae.subscript(key);
+      info->body = body;
+      info->a = 0;
+      info->b = 0;
+      info->c = 0;
+      if (AT(uint32_t, block, 0x33c) == 0)
+        KeepObject(firstBlock, block);
     }
   }
-  cSPEditorBlock* p = firstBlock;
-  while (p && !lastBlock) {
-    cSPEditorBlock* nx = (cSPEditorBlock*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)p);
-    if (nx) {
-      p = nx;
-    } else {
-      cSPEditorBlock* old = lastBlock;
-      if (p != old) {
-        if (p) p->AddRef();
-        lastBlock = p;
-        if (old) old->Release();
-      }
-    }
+
+  for (cSPEditorBlock* block = firstBlock; block && !lastBlock;) {
+    cSPEditorBlock* const next = (cSPEditorBlock*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)block);
+    if (next)
+      block = next;
+    else
+      KeepObject(lastBlock, block);
   }
+
   if (firstBlock && lastBlock) {
     sceneBlock = sceneBlk;
     FUN_005d2790();
-    BuildHandles();
-    return;
+
+    const Tuning* const tuning = (const Tuning*)SP::EditorTuning();
+    KeepObject(firstHandle, new ("Editor", 0, 0, 0, 0) cSPEditorHandleSpine);
+    {
+      const cSPVector3 offset(0.0f, -tuning->f1c, 0.0f);
+      firstHandle->Init(firstBlock, &offset.x, g_BasisMat.m);
+    }
+    const rw::math::fpu::Matrix33Template<float, 0>& identity = *(const rw::math::fpu::Matrix33Template<float, 0>*)&g_BasisMat;
+    rw::math::fpu::Matrix33Template<float, 0> turned;
+    turned.xAxis = cSPVector3(identity.xAxis);
+    turned.yAxis = cSPVector3(identity.yAxis);
+    turned.zAxis = cSPVector3(identity.zAxis);
+    turned.yAxis.y = -1.0f;
+    turned.zAxis.z = -1.0f;
+    KeepObject(lastHandle, new ("Editor", 0, 0, 0, 0) cSPEditorHandleSpine);
+    {
+      const cSPVector3 offset(0.0f, tuning->f1c, 0.0f);
+      lastHandle->Init(lastBlock, &offset.x, &turned.xAxis.x);
+    }
+  } else {
+    DropBlock(firstBlock);
+    DropBlock(lastBlock);
   }
-  if (firstBlock) { cSPEditorBlock* p2 = firstBlock; firstBlock = 0; p2->Release(); }
-  if (lastBlock) { cSPEditorBlock* p2 = lastBlock; lastBlock = 0; p2->Release(); }
 }
 
 // @ 0x005d43d0

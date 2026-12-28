@@ -7525,62 +7525,53 @@ bool RelationBuilder::FUN_00aee290(SubEntryVec* entries, uint* mask, void* arg3,
     return true;
 }
 
+// The three lists 0x00aee4c0 fills: eastl vectors whose growing insert is out of line.
+struct RelationData_00aee4c0 { uint mValue[4]; };
+struct NameList_00aee4c0 {
+    cString* mpBegin; cString* mpEnd; cString* mpCap;
+    __declspec(noalias) void DoInsertValue(cString* position, const cString& value);                               // 0x00aee150
+};
+struct DataList_00aee4c0 {
+    RelationData_00aee4c0* mpBegin; RelationData_00aee4c0* mpEnd; RelationData_00aee4c0* mpCap;
+    __declspec(noalias) void DoInsertValue(RelationData_00aee4c0* position, const RelationData_00aee4c0& value);   // 0x00c19d10
+};
+namespace mig_s00426430 { class ByteVector { public: __declspec(noalias) void DoInsertValue(char* position, const char* value); }; }   // 0x00426730
+struct FlagList_00aee4c0 {
+    bool* mpBegin; bool* mpEnd; bool* mpCap;
+    __forceinline void DoInsertValue(bool* position, const bool& value) { ((mig_s00426430::ByteVector*)this)->DoInsertValue((char*)position, (const char*)&value); }
+};
+template <class List, class T> static __forceinline void PushBack_00aee4c0(List& list, const T& value)
+{
+    if (list.mpEnd < list.mpCap)
+        ::new ((void*)list.mpEnd++) T(value);
+    else
+        list.DoInsertValue(list.mpEnd, value);
+}
+static __forceinline bool AreSame_00aee4c0(const Bits_s00aed580& a, const Bits_s00aed580& b)
+{
+    for (unsigned i = 0; i < 5; ++i) {
+        if (a.mWord[i] != b.mWord[i])
+            return false;
+    }
+    return true;
+}
+
 // @ 0x00aee4c0
+// Lists every relation the flags allow: its name, its data, and whether all of its conditions are met.
 void RelationBuilder::FUN_00aee4c0(OuterEntryVec* entries, uint* mask, CStringVec* names, Dword4Vec* datas, ByteVec* flags, void* context)
 {
-    for (OuterEntry* e = entries->mpBegin; e != entries->mpEnd; e++) {
-        if (!FUN_00aed580(e, mask))
-            continue;
-
-        cString name;
-        FUN_00aee290(&e->mSubs, mask, 0, 0, &name, 0);
-
-        bool flag = true;
-        if (e->mMaskA[0] != 0 || e->mMaskA[1] != 0 || e->mMaskA[2] != 0 ||
-            e->mMaskA[3] != 0 || e->mMaskA[4] != 0) {
-            uint test[5];
-            test[0] = mask[0] & e->mMaskA[0];
-            test[1] = mask[1] & e->mMaskA[1];
-            test[2] = mask[2] & e->mMaskA[2];
-            test[3] = mask[3] & e->mMaskA[3];
-            test[4] = mask[4] & e->mMaskA[4];
-            for (int i = 0; i < 5; i++) {
-                if (test[i] != e->mMaskA[i]) {
-                    flag = false;
-                    break;
-                }
-            }
+    const Bits_s00aed580& set = *(const Bits_s00aed580*)mask;
+    for (OuterEntry* entry = entries->mpBegin; entry != entries->mpEnd; ++entry) {
+        if (FUN_00aed580(entry, mask)) {
+            cString name;
+            FUN_00aee290(&entry->mSubs, mask, 0, 0, &name, 0);
+            const bool allowed = (!((const Bits_s00aed580*)entry->mMaskA)->any()
+                                  || AreSame_00aee4c0(set & *(const Bits_s00aed580*)entry->mMaskA, *(const Bits_s00aed580*)entry->mMaskA))
+                && !(set & *(const Bits_s00aed580*)entry->mMaskB).any();
+            PushBack_00aee4c0(*(NameList_00aee4c0*)names, name);
+            PushBack_00aee4c0(*(DataList_00aee4c0*)datas, *(const RelationData_00aee4c0*)entry->mData);
+            PushBack_00aee4c0(*(FlagList_00aee4c0*)flags, allowed);
         }
-        if (flag) {
-            uint b[5];
-            b[0] = mask[0] & e->mMaskB[0];
-            b[1] = mask[1] & e->mMaskB[1];
-            b[2] = mask[2] & e->mMaskB[2];
-            b[3] = mask[3] & e->mMaskB[3];
-            b[4] = mask[4] & e->mMaskB[4];
-            for (int i = 0; i < 5; i++) {
-                if (b[i] != 0) {
-                    flag = false;
-                    break;
-                }
-            }
-        }
-
-        if (names->mpEnd < names->mpCap) {
-            *names->mpEnd = name;
-            names->mpEnd++;
-        }
-
-        if (datas->mpEnd + 4 <= datas->mpCap) {
-            datas->mpEnd[0] = e->mData[0];
-            datas->mpEnd[1] = e->mData[1];
-            datas->mpEnd[2] = e->mData[2];
-            datas->mpEnd[3] = e->mData[3];
-            datas->mpEnd += 4;
-        }
-
-        if (flags->mpEnd < flags->mpCap)
-            *flags->mpEnd++ = flag ? 1 : 0;
     }
 }
 
@@ -12131,95 +12122,75 @@ bool __cdecl FUN_00d81940(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, DRI
   return true;
 }
 
+// What a creature's body tells about its place (cLocomotiveObject's spatial interface).
+template <int N, class Base> struct SpatialPad : SpatialPad<N - 1, Base> { virtual void Pad(SpatialPad<N, Base>*); };
+template <class Base> struct SpatialPad<0, Base> : Base {};
+struct SpatialRoot {};
+struct SpatialPosition : SpatialPad<11, SpatialRoot> { virtual const cSPVector3& GetPosition() const; };   // +0x2c
+struct SpatialFacing : SpatialPad<11, SpatialPosition> { virtual cSPVector3 GetFacing() const; };          // +0x5c
+struct CreatureSpatial : SpatialPad<5, SpatialFacing> { virtual float GetRadius() const; };                // +0x74
+#define BODY_OF(creature) ((const CreatureSpatial*)&(creature)->mLoco)
+typedef rw::math::fpu::Vector3Template<float, 0> PlainVector;
+static __forceinline PlainVector SumOf(const PlainVector& a, PlainVector b) { PlainVector r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline PlainVector ScaledBy(const PlainVector& v, float f) { PlainVector r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+
 // @ 0x00d81b60
-bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* c, u32, u32, u32 flags, u32, DRINK_Mem* mem, u32, float dt)
+// Walks up to the water, bends down, drinks for a while and gets up again.
+bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* owner, u32, u32, u32 flags, u32, DRINK_Mem* mem, u32, float dt)
 {
-  if (!::CreateLayoutManager()->LookupA((::SP::cSPCreatureBase*)c, 0, 0))
+  cSPCreatureBase_s00d8_1940* const creature = owner;
+  if (!::CreateLayoutManager()->LookupA((::SP::cSPCreatureBase*)creature, 0, 0))
     return false;
 
   switch (mem->mState) {
-  case 0:
-    if (c->mLoco.IsNearGoal()) {
+  case 0:   // on its way
+    if (creature->mLoco.IsNearGoal()) {
       mem->mState = 1;
-      c->MoveToPointAtSpeed(2, &mem->mTarget, 1.0f, 2.0f);
-      return true;
+      creature->MoveToPointAtSpeed(2, &mem->mTarget, 1.0f, 2.0f);
     }
     break;
 
-  case 1:
-    if (c->mLoco.IsNearGoal()) {
+  case 1:   // at the water
+    if (creature->mLoco.IsNearGoal()) {
       mem->mState = 3;
-      if (c->mDrinkFlag_f90 == 0 && (flags & 0x180000) == 0) {
+      if (creature->mDrinkFlag_f90 == 0 && (flags & 0x180000) == 0)
         mem->mState = 2;
-        return true;
+      else {
+        creature->mFlags_b58 |= 0x400;
+        const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+        creature->FUN_00c14990(0x27079bb, (const Vec3Pod*)&point, -1);
+        creature->PlayAnimationWithTarget(0x27079c1, (const Vec3Pod*)&point, -1);
       }
-      c->mFlags_b58 |= 0x400;
-      float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-      Vec3Pod dir;
-      VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-      Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-      Vec3Pod target;
-      target.x = pos->x + dir.x * radius;
-      target.y = pos->y + dir.y * radius;
-      target.z = pos->z + dir.z * radius;
-      Vec3Pod surf;
-      ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-      c->FUN_00c14990(0x27079bb, &surf, -1);
-      c->PlayAnimationWithTarget(0x27079c1, &surf, -1);
-      return true;
     }
     break;
 
-  case 2:
-    if (c->mDrinkFlag_f90 == 0) {
-      if ((flags & 0x180000) == 0)
-        return true;
-    }
-    mem->mState = 1;
+  case 2:   // waiting for the player to look
+    if (creature->mDrinkFlag_f90 != 0 || (flags & 0x180000) != 0)
+      mem->mState = 1;
     break;
 
-  case 3:
-    if (c->AnimationFinished(0x27079bb)) {
+  case 3:   // bending down
+    if (creature->AnimationFinished(0x27079bb)) {
       mem->mState = 4;
-      mem->mTimer = RandomRange(3.0f, 10.0f);
-      if (c->FUN_00c0e0c0(0x27079c1) == 0) {
-        float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-        Vec3Pod dir;
-        VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-        Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-        Vec3Pod target;
-        target.x = pos->x + dir.x * radius;
-        target.y = pos->y + dir.y * radius;
-        target.z = pos->z + dir.z * radius;
-        Vec3Pod surf;
-        ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-        c->PlayAnimationWithTarget(0x27079c1, &surf, -1);
-        return true;
+      mem->mTimer = RandomRange(5.0f, 10.0f);
+      if (!creature->FUN_00c0e0c0(0x27079c1)) {
+        const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+        creature->PlayAnimationWithTarget(0x27079c1, (const Vec3Pod*)&point, -1);
       }
     }
     break;
 
-  case 4:
+  case 4:   // drinking
     mem->mTimer -= dt;
     if (mem->mTimer < 0.0f) {
       mem->mState = 5;
-      float radius = VSLOT(FloatSlot, &c->mLoco, 0x74)(&c->mLoco);
-      Vec3Pod dir;
-      VSLOT(Vec3OutSlot, &c->mLoco, 0x5c)(&c->mLoco, &dir);
-      Vec3Pod* pos = VSLOT(Vec3Slot, &c->mLoco, 0x2c)(&c->mLoco);
-      Vec3Pod target;
-      target.x = pos->x + dir.x * radius;
-      target.y = pos->y + dir.y * radius;
-      target.z = pos->z + dir.z * radius;
-      Vec3Pod surf;
-      ((cPlanetModel_s00d8_1940*)::SP::PlanetModel())->FUN_00b81630(&surf, &target);
-      c->PlayAnimationWithTarget(0x27079c3, &surf, -1);
-      return true;
+      const cSPVector3 point = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->DirectionToSurfaceOrWaterPosition(SumOf(BODY_OF(creature)->GetPosition(), ScaledBy(BODY_OF(creature)->GetFacing(), BODY_OF(creature)->GetRadius())));
+      creature->PlayAnimationWithTarget(0x27079c3, (const Vec3Pod*)&point, -1);
     }
     break;
 
-  case 5:
-    if (c->AnimationFinished(0x27079c3))
+  case 5:   // getting up
+    if (creature->AnimationFinished(0x27079c3))
       mem->mState = 1;
     break;
   }

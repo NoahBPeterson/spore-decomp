@@ -1327,6 +1327,78 @@ __forceinline SoundEntry* SoundMap::find(const int& key)
     }
     return range.first != range.second ? range.first : mpEnd;
 }
+int  FUN_00e59d90(int id);                                                // 0x00e59d90, a cell's sound material
+namespace SP { struct cVec3; }
+int  FUN_00e82620(int, SP::cVec3*);                                       // 0x00e82620 SP::PatchSoundStart
+void FUN_00e82700(int sound, float* position);                            // 0x00e82700
+struct CollisionSoundPair { int impactSound, pad04, dragSound, pad0c[3]; };   // the sounds of two materials
+extern char g_15a8434[];                                                  // 0x015a8434, their triangular table
+
+static __forceinline unsigned int TriangularNumber(unsigned int n) { return ((n + 1) * n) / 2; }
+static __forceinline void SwapMaterials(int& a, int& b) { int t = b; b = a; a = t; }
+static __forceinline const CollisionSoundPair& FindCollisionSounds(int& a, int& b)
+{
+    if (a < b)
+        SwapMaterials(a, b);
+    return ((const CollisionSoundPair*)g_15a8434)[TriangularNumber(a - 1) + b];
+}
+template <class T> static __forceinline void StopSound(T& sound)
+{
+    if (sound) {
+        FUN_00e826e0(sound);
+        sound = (T)0;
+    }
+}
+struct SoundEntryWords { int mWords[sizeof(SoundEntry) / 4]; };
+// eastl's vector erase of one entry
+static __forceinline SoundEntry* EraseSound(SoundMap& sounds, SoundEntry* position)
+{
+    if (position + 1 < sounds.mpEnd) {
+        SoundEntry* const last = sounds.mpEnd;
+        SoundEntry* result = position;
+        for (SoundEntry* first = position + 1; first != last; ++result, ++first)
+            *(SoundEntryWords*)result = *(const SoundEntryWords*)first;
+    }
+    --sounds.mpEnd;
+    return position;
+}
+
+// Starts the sounds of this tick's collisions, moves the running ones and drops those that ended five ticks ago.
+// @ 0x00e64e10
+void FUN_00e64e10()
+{
+#define COLLISION_SOUNDS (*(SoundMap*)(gspCellGfx + 0x184))
+    for (SoundEntry* it = COLLISION_SOUNDS.mpBegin; it != COLLISION_SOUNDS.mpEnd; ) {
+        SP::cCollisionSound& sound = it->second;
+        cSPVector3& position = it->second.pos;
+        const int tick = *(int*)(*(char**)(gCellGame + 0x5190) + 0x74);
+        if (sound.startTimestamp == tick) {
+            if (sound.impact == true) {
+                int a = FUN_00e59d90(sound.idSource);
+                int b = FUN_00e59d90(sound.idTarget);
+                const int handle = FUN_00e82620(FindCollisionSounds(a, b).impactSound, (SP::cVec3*)&position);
+                FUN_00e82700(handle, (float*)&position);
+                sound.impactSound = (SP::eCellSoundID)handle;
+            } else {
+                int a = FUN_00e59d90(sound.idSource);
+                int b = FUN_00e59d90(sound.idTarget);
+                const int handle = FUN_00e82620(FindCollisionSounds(a, b).dragSound, (SP::cVec3*)&position);
+                FUN_00e82700(handle, (float*)&position);
+                sound.dragSound = (SP::eCellSoundID)handle;
+            }
+            ++it;
+        } else if (sound.lastTimestamp < tick - 5) {
+            FUN_00e826e0(sound.dragSound);
+            StopSound(sound.dragSound);
+            StopSound(sound.impactSound);
+            it = EraseSound(COLLISION_SOUNDS, it);
+        } else {
+            FUN_00e82700(sound.dragSound, (float*)&position);
+            ++it;
+        }
+    }
+#undef COLLISION_SOUNDS
+}
 void __fastcall FUN_00e82130(int* it);                                    // 0x00e82130
 extern "C" void  FUN_00e65480(u32 a, u32 b);                      // 0x00e65480 map erase pair
 void FUN_00e671c0(void* cell);                                    // SP::sBomb_Start
@@ -2946,7 +3018,7 @@ bool        FUN_00e69a90(int a, int b, int c, int d, float e, float f);         
 bool        FUN_00e69c10(int a, int b, int c, float d, float t);                // 0x00e69c10
 bool         FUN_00e69e00(int a, int b, int c, float d, float t);                // 0x00e69e00
 bool        FUN_00e6a090(int a, int b, int c, float d, float t);                // 0x00e6a090
-void        FUN_00e75c30(float t);                                              // 0x00e75c30
+bool        FUN_00e75c30(float t);                                              // 0x00e75c30
 void        FUN_00e76360(void* a, int b, int c, int d, void* e, void* f, void* g,
                          int h, float i, int j, int k, float l);                // 0x00e76360
 
@@ -14170,15 +14242,20 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
 
 // ---- cell generation and mating helpers (0x00e75900 to 0x00e76360)
 // Retail offsets of the fields these read; SP/cSPCell.h, SP/cCellGame.h and SP/cCellUI.h place them elsewhere.
+struct Point_s00e75900 { float x, y, z; };
 struct Cell_s00e75900 {
-    char  mPad000[0xa0];
+    int   mHandle;                // +0x00
+    char  mPad004[0x4c - 0x04];
+    Point_s00e75900 mPosition;          // +0x4c
+    char  mPad058[0xa0 - 0x58];
     float mAlpha;                 // +0xa0
     char  mPad0a4[0x112 - 0xa4];
     bool  f_112;                  // +0x112
     bool  f_113;                  // +0x113
     char  mPad114[0x16c - 0x114];
     bool  f_16c;                  // +0x16c
-    char  mPad16d[0x178 - 0x16d];
+    int   mPartner;               // +0x170, a cell handle
+    char  mPad174[0x178 - 0x174];
     bool  f_178;                  // +0x178
     char  mPad179;
     bool  f_17a;                  // +0x17a
@@ -14189,7 +14266,9 @@ struct Cell_s00e75900 {
     bool  f_17f;                  // +0x17f
     char  mPad180[0x188 - 0x180];
     bool  f_188;                  // +0x188
-    char  mPad189[0x1b0 - 0x189];
+    bool  f_189;                  // +0x189
+    int   f_18c;                  // +0x18c
+    char  mPad190[0x1b0 - 0x190];
     int   f_1b0;                  // +0x1b0
     char  mPad1b4[0x1c4 - 0x1b4];
     float f_1c4[3];               // +0x1c4
@@ -14227,11 +14306,17 @@ struct CellGame_s00e75900 {
     float           f_51cc;       // +0x51cc
     char            mPad51d0[4];
     int             mMateCellIndex; // +0x51d4
+    char            mPad51d8[4];
+    bool            f_51dc;       // +0x51dc
 };
 struct CellUI_s00e75900 {
     char         mPad000[0x90];
     cSPUILayout* mpLayout;        // +0x90
-    char         mPad094[0x936 - 0x94];
+    char         mPad094[0xe4 - 0x94];
+    bool         f_e4;            // +0xe4
+    Point_s00e75900 f_e8;         // +0xe8
+    float        f_f4;            // +0xf4
+    char         mPad0f8[0x936 - 0xf8];
     bool         f_936;           // +0x936
 };
 #define gspCellGame_s00e75900 (*(CellGame_s00e75900**)&gCellGame)
@@ -14355,6 +14440,78 @@ bool FUN_00e75c20()
 {
     FUN_00e75b80();
     return false;
+}
+
+static __forceinline Point_s00e75900 Difference_s00e75900(const Point_s00e75900& a, const Point_s00e75900& b)
+{
+    Point_s00e75900 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Point_s00e75900 Sum_s00e75900(const Point_s00e75900& a, const Point_s00e75900& b)
+{
+    Point_s00e75900 r;
+    r.x = a.x + b.x;
+    r.z = a.z + b.z;
+    r.y = a.y + b.y;
+    return r;
+}
+static __forceinline Point_s00e75900 Times_s00e75900(const Point_s00e75900& v, float f)
+{
+    Point_s00e75900 r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline float Length_s00e75900(const Point_s00e75900& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+static __forceinline Cell_s00e75900* GetCell_s00e75900(cObjectPool& cells, unsigned int handle) { return (Cell_s00e75900*)cells.Get(handle); }
+static __forceinline void StartMating(Cell_s00e75900* cell, const Cell_s00e75900* partner)
+{
+    cell->f_17c = true;
+    cell->f_17b = true;
+    cell->f_17f = true;
+    cell->f_178 = true;
+    cell->f_17a = true;
+    cell->f_17e = true;
+    cell->f_188 = true;
+    cell->f_16c = true;
+    cell->f_189 = true;
+    cell->mPartner = partner->mHandle;
+}
+
+// Moves the player's cell and its mate towards each other, with the camera on the point between them.
+// @ 0x00e75c30
+bool FUN_00e75c30(float time)
+{
+    Cell_s00e75900* const mate = GetCell_s00e75900(gspCellGame_s00e75900->mCells, gspCellGame_s00e75900->mMateCellIndex);
+    Cell_s00e75900* const avatar = GetCell_s00e75900(gspCellGame_s00e75900->mCells, gspCellGame_s00e75900->mAvatarCellIndex);
+    if (!mate || !avatar)
+        return false;
+
+    FUN_00e82690(0x1e08f6a, 1.0f);
+    StartMating(mate, avatar);
+    StartMating(avatar, mate);
+    ((void (__cdecl*)(int, float))&FUN_00e68170)((int)mate, time);
+    CellApplyTurn((Cell_s00e6_e8c0*)mate, 1.0f, time);
+    ((void (__cdecl*)(int, float))&FUN_00e68170)((int)avatar, time);
+    CellApplyTurn((Cell_s00e6_e8c0*)avatar, 1.0f, time);
+    if (Length_s00e75900(Difference_s00e75900(avatar->mPosition, mate->mPosition)) > 4.0f) {
+        FUN_00e6f800((int)avatar, mate->mHandle, time, 1.0f, 1.0f, 8, 0, 0);
+        FUN_00e6f800((int)mate, avatar->mHandle, time, 1.0f, 1.0f, 8, 0, 0);
+    }
+    mate->f_18c = 0x41;
+    avatar->f_18c = 0x42;
+
+    gspCellUI_s00e75900->f_e4 = true;
+    const Point_s00e75900& start = mate->mPosition;
+    const Point_s00e75900& end = avatar->mPosition;
+    gspCellUI_s00e75900->f_e8 = Sum_s00e75900(start, Times_s00e75900(Difference_s00e75900(end, start), 0.5f));
+    gspCellUI_s00e75900->f_f4 = 3.0f;
+    gspCellGame_s00e75900->f_51dc = true;
+    return true;
 }
 
 // @ 0x00e75ea0
@@ -21918,6 +22075,56 @@ extern "C" void __cdecl FUN_00e7c3f0(int a4, int a8, int a12, int a16, int a20, 
         FUN_00e75900((unsigned int)(t1004), (unsigned int)((int)(a8)), *(float*)(rp_a4 + 12), *(float*)(rp_a4 + 16), (float)::FUN_00e5a9c0((SP::cMarker *)(a4), (int)(a20), (int)(a16)), (unsigned int)(t1041), (unsigned int)((int)(a20)), (unsigned int)((int)(a12)), (unsigned int)((int)(a24)));
     }
     return;
+}
+
+struct PlacementSource;
+void __cdecl FUN_00e5aa20(unsigned int* pOut, const float* pPosition, const PlacementSource* pSource);   // 0x00e5aa20
+struct MarkerList_00e7c500 {
+    int                mLevel;                   // +0x00
+    int                mField04;
+    int                mCount;                   // +0x08
+    const SP::cMarker* mpMarkers;                // +0x0c
+};
+struct MarkerListRef_00e7c500 : EngineRefPtr {
+    __forceinline ~MarkerListRef_00e7c500() { FUN_00e82130((int*)this); }
+};
+
+// Scatters the markers of a list over a part of the level: `count` tries, the last one with the fraction left as its
+// chance. An encounter places its own list, on the five levels up to this one.
+// @ 0x00e7c500
+void FUN_00e7c500(float count, int flags, int level, int a4, const cExtents_s00e5fb50* bounds, int key, int a7)
+{
+    for (float left = count; left > 0.0f; left -= 1.0f) {
+        if (!(SP::sMathRandom.RandomDoubleUniform() > left)) {
+            MarkerListRef_00e7c500 ref;
+            const MarkerList_00e7c500* const list = (const MarkerList_00e7c500*)FUN_00e4cc40(key, &ref);
+            cExtents_s00e5fb50 extents;
+            FUN_00e5aa20((unsigned int*)&extents, (const float*)bounds, (const PlacementSource*)list);
+            for (int i = 0; i < list->mCount; ++i) {
+                const SP::cMarker* const marker = &list->mpMarkers[i];
+                switch (marker->distributeType) {
+                case SP::DIST_ENCOUNTER:
+                    if (marker->size == level) {
+                        ((void (__cdecl*)(cExtents_s00e5fb50*, const cExtents_s00e5fb50&, float))&sRandomExtents)(
+                            &extents, *bounds, marker->extentsScaleFactor);
+                        for (int j = -4; j <= 0; ++j) {
+                            const float scale = sGetBoxSizeMultiplier2(level, flags) * 0.85f;
+                            FUN_00e7c500((scale * scale * 2.25f) * HeightBlend(marker->count, marker->count_easy,
+                                                                               marker->count_med, marker->count_hard),
+                                         flags, level + j, a4, &extents, (int)marker->keyCellEncounter, a7);
+                        }
+                    }
+                    break;
+                case SP::DIST_DISTRIBUTE:
+                case SP::DIST_CLUSTER:
+                case SP::DIST_PLANT:
+                    if (marker->size == level)
+                        FUN_00e7c3f0((int)marker, (int)bounds, (int)&extents, flags, level, a7);
+                    break;
+                }
+            }
+        }
+    }
 }
 
 // (Kept at the end of the file: placed in address order it changes the /LTCG build of 0x00e7e130.)

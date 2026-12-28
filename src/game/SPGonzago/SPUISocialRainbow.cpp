@@ -1265,136 +1265,108 @@ Rainbow_00e330c0::Rainbow_00e330c0() :
     mLayout.AddRef();
 }
 
+// A held renderable, as eastl's intrusive pointers and EA's AutoRefCount treat it.
+template <class T> static __forceinline void DropRenderable(T*& slot) { if (slot) { T* const old = slot; slot = 0; old->Release(); } }
+template <class T> static __forceinline cWrap** ReceiveRenderable(T*& slot) { DropRenderable(slot); return (cWrap**)&slot; }
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };   // 0x00a16f40 (releases the held object, returns the slot)
+static __forceinline void* BeginBatch(RenderCtx* context, IWindow* window, cWrap** slot) { return BeginRender((EA::UTFWin::RenderContext*)context, (IProv*)window, slot); }
+
 // @ 0x00e33270
+// Moves the bars on every update and draws the rainbow: its background, the two bars, or the full bar, and the notches.
 bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRaw)
 {
-    Message* pMessage = (Message*)pMessageRaw;
-
-    if (pMessage->mMessageID == 0x0c) {                    // kMsgUpdate
-        mAnimator.Update();
-
-        bool bFull = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize
-                         >= mArcAngleTo - mArcAngleFrom
-                  && mSideInfos[1].mRounds.mpBegin != mSideInfos[1].mRounds.mpEnd
-                  && mSideInfos[0].mRounds.mpBegin != mSideInfos[0].mRounds.mpEnd;
-
-        if (!mbFull) {
-            if (bFull)
-                ((cSPUISocialRainbow_s00e3_2580*)this)->set_full();
-            if (!mbFull) {
-                for (int nSide = 0; nSide < 2; ++nSide) {
-                    if (mSideInfos[nSide].mbStopBarAnimation) {
-                        mSideInfos[nSide].mbStopBarAnimation = false;
-                        Stop(nSide);
-                    }
-                }
-            }
-        }
-        if (mSideInfos[1].mbBarDone && mSideInfos[1].mArcSize == mSideInfos[1].mArcSizeTarget)
-            mSideInfos[1].mbBarDone = false;
-        if (mSideInfos[0].mbBarDone && mSideInfos[0].mArcSize == mSideInfos[0].mArcSizeTarget)
-            mSideInfos[0].mbBarDone = false;
-
-        if (mbRebuild) {
-            IWindow* pBar = ((cSPUILayout*)&mLayout)->FindWindowByID(0x562bd40, true);
-            pBar->Invalidate();
-        }
-    } else if (pMessage->mMessageID == 0x0d) {              // kMsgRender
-        if (pWindow->GetId() != 0x562bd40)
+    switch (((const Message*)pMessageRaw)->mMessageID) {
+    case 0x0d: {   // kMsgRender
+        // volatile: the window is read from its argument here, and again where the drawing starts, as in the original
+        if (((IWindow* const volatile&)pWindow)->GetId() != 0x562bd40)
             return false;
-
-        RenderCtx* pCtx = pMessage->mpRenderContext;
+        RenderCtx* const context = ((const Message*)pMessageRaw)->mpRenderContext;
 
         if (!mpArcRenderable) {
-            mpArcRenderable = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpArcRenderable));
-            sBltTileCircular(*(EA::UTFWin::Draw2D*)mpArcRenderable, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                         mArcAngleFrom, mArcAngleTo, mpImageBarBackground, 0.1f);
-            EndRender(pCtx, mpArcRenderable);
+            void* const batch = BeginBatch(context, pWindow, ReceiveRenderable(mpArcRenderable));
+            sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                             mpImageBarBackground, 0.1f);
+            EndRender(context, mpArcRenderable);
         }
-        pCtx->AddRenderable(mpArcRenderable);
+        context->AddRenderable(mpArcRenderable);
 
-        if (mbFull) {
-            if (!mpFullBarRenderable) {
-                IRenderable* pBatch =
-                    (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpFullBarRenderable));
-                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBarHighlight, 0.1f);
-                sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                             mArcAngleFrom, mArcAngleTo, mpImageBar, 0.1f);
-                EndRender(pCtx, mpFullBarRenderable);
-            }
-            pCtx->AddRenderable(mpFullBarRenderable);
-            return true;
-        }
-
-        ArcSegment segments[2];
-        segments[0].mSide = 1;
-        segments[0].mAngleEnd = mArcAngleTo;
-        segments[0].mAngleStart = mArcAngleTo - mSideInfos[1].mArcSize;
-        segments[0].mpImage = mpImageLeftBarEndNotch;
-        segments[1].mSide = 0;
-        segments[1].mAngleEnd = mArcAngleFrom;
-        segments[1].mAngleStart = mArcAngleFrom + mSideInfos[0].mArcSize;
-        segments[1].mpImage = mpImageRightBarEndNotch;
-
-        for (int nSegment = 0; nSegment < 2; ++nSegment) {
-            ArcSegment& segment = segments[nSegment];
-            cSideInfo& side = mSideInfos[segment.mSide];
-            bool bArcChanged = side.mArcSize != side.mArcSizeTarget;
-            if (side.mRounds.mpBegin != side.mRounds.mpEnd) {
-                if (!bArcChanged || side.mpDraw == 0) {
-                    if (side.mpDraw) {
-                        IViewEffect* pOld = side.mpDraw;
-                        side.mpDraw = 0;
-                        pOld->Release();
+        if (!mbFull) {
+            ArcSegment segments[2] = {
+                { 1, mArcAngleTo, mArcAngleTo - mSideInfos[1].mArcSize, mpImageLeftBarEndNotch },
+                { 0, mArcAngleFrom, mArcAngleFrom + mSideInfos[0].mArcSize, mpImageRightBarEndNotch },
+            };
+            for (int i = 0; i < 2; ++i) {
+                const ArcSegment& segment = segments[i];
+                const bool finished = mSideInfos[segment.mSide].mArcSize == mSideInfos[segment.mSide].mArcSizeTarget;
+                if (mSideInfos[segment.mSide].mRounds.mpBegin != mSideInfos[segment.mSide].mRounds.mpEnd) {
+                    if (!finished || !mSideInfos[segment.mSide].mpDraw) {
+                        DropRenderable(mSideInfos[segment.mSide].mpDraw);
+                        void* const batch = finished ? BeginBatch(context, pWindow, ReceiveRenderable(mSideInfos[segment.mSide].mpDraw)) : context->Begin2D(0);
+                        const float edge = segment.mAngleStart;
+                        sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, segment.mAngleEnd, edge,
+                                         mpImageBar, 0.1f);
+                        FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, edge, segment.mpImage);
+                        EndRender(context, mSideInfos[segment.mSide].mpDraw);
                     }
-                    void* pBatch;
-                    if (bArcChanged) {
-                        pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&side.mpDraw));
-                    } else {
-                        pBatch = pCtx->Begin2D(0);
-                    }
-                    sBltTileCircular(*(EA::UTFWin::Draw2D*)pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                                 segment.mAngleEnd, segment.mAngleStart, mpImageBar,
-                                 0.1f);
-                    FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1,
-                                 segment.mAngleStart, segment.mpImage);
-                    EndRender(pCtx, side.mpDraw);
+                    if (mSideInfos[segment.mSide].mpDraw)
+                        context->AddRenderable((IRenderable*)mSideInfos[segment.mSide].mpDraw);
                 }
-                if (side.mpDraw)
-                    pCtx->AddRenderable((IRenderable*)side.mpDraw);
             }
+
+            if ((uint)mSegmentCount > 0) {
+                void* const batch = BeginBatch(context, pWindow, ReceiveRenderable(mpSegmentsRenderable));
+                const uint numNotches = mSegmentCount * 2 + 1;
+                float first = mArcAngleFrom;
+                if (first > mArcAngleTo)
+                    first = mArcAngleTo;
+                const float step = (mArcAngleTo - mArcAngleFrom) / (float)(numNotches - 1);
+                float i;
+                for (i = 0.0f; i < (float)(numNotches - 1); i += 1.0f)
+                    FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000, i * step + first, mpImageBarNotch);
+                FUN_00e32b20(batch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000, i * step + first - 0.01f, mpImageBarNotch);
+                EndRender(context, mpSegmentsRenderable);
+            }
+            context->AddRenderable(mpSegmentsRenderable);
+        } else {
+            if (!mpFullBarRenderable) {
+                void* const batch = BeginBatch(context, pWindow, (cWrap**)((AutoRefCount*)&mpFullBarRenderable)->AsPPTypeParam());
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                                 mpImageBarHighlight, 0.1f);
+                sBltTileCircular(*(EA::UTFWin::Draw2D*)batch, mArcCenter.x, mArcCenter.y, mArcRadius, -1, -1, mArcAngleFrom, mArcAngleTo,
+                                 mpImageBar, 0.1f);
+                EndRender(context, mpFullBarRenderable);
+            }
+            context->AddRenderable(mpFullBarRenderable);
         }
-
-        if ((uint)mSegmentCount > 0) {
-            if (mpSegmentsRenderable) {
-                IRenderable* pOld = mpSegmentsRenderable;
-                mpSegmentsRenderable = 0;
-                pOld->Release();
-            }
-            void* pBatch = (IRenderable*)BeginRender((EA::UTFWin::RenderContext*)pCtx, (IProv*)pWindow, (cWrap**)((void**)&mpSegmentsRenderable));
-
-            float fLow = mArcAngleFrom < mArcAngleTo ? mArcAngleFrom : mArcAngleTo;
-            float fCount = (float)(mSegmentCount * 2);
-            float fStep = (mArcAngleTo - mArcAngleFrom) / fCount;
-
-            float fNext = 0.0f;
-            if (0.0f < fCount) {
-                do {
-                    FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000,
-                                 0x8f000000, fNext * fStep + fLow, mpImageBarNotch);
-                    fNext = fNext + 1.0f;
-                } while (fNext < fCount);
-            }
-            FUN_00e32b20(pBatch, mArcCenter.x, mArcCenter.y, mArcRadius, 0x8f000000, 0x8f000000,
-                         (fNext * fStep + fLow) - 0.01f, mpImageBarNotch);
-            EndRender(pCtx, mpSegmentsRenderable);
-        }
-        pCtx->AddRenderable(mpSegmentsRenderable);
         return true;
     }
-    // IWinProc::DoMessage (0x00950ef0): the base message handler.
-    return IWinProc::DoMessage(pWindow, pMessageRaw);
+    case 0x0c: {   // kMsgUpdate
+        mAnimator.Update();
+        const bool full = mSideInfos[1].mArcSize + mSideInfos[0].mArcSize >= mArcAngleTo - mArcAngleFrom
+                          && mSideInfos[1].mRounds.mpBegin != mSideInfos[1].mRounds.mpEnd
+                          && mSideInfos[0].mRounds.mpBegin != mSideInfos[0].mRounds.mpEnd;
+        if (!mbFull) {
+            if (full)
+                ((cSPUISocialRainbow_s00e3_2580*)this)->set_full();
+            if (!mbFull) {
+                for (int side = 0; side < 2; ++side) {
+                    if (mSideInfos[side].mbStopBarAnimation) {
+                        mSideInfos[side].mbStopBarAnimation = false;
+                        Stop(side);
+                    }
+                }
+            }
+        }
+        if (mSideInfos[0].mbBarDone && mSideInfos[0].mArcSize == mSideInfos[0].mArcSizeTarget)
+            mSideInfos[0].mbBarDone = false;
+        if (mSideInfos[1].mbBarDone && mSideInfos[1].mArcSize == mSideInfos[1].mArcSizeTarget)
+            mSideInfos[1].mbBarDone = false;
+        if (mbRebuild)
+            ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(0x562bd40, true))->Invalidate();
+        break;
+    }
+    }
+    return IWinProc::DoMessage(pWindow, pMessageRaw);   // 0x00950ef0
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 

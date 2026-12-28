@@ -5,7 +5,7 @@
 #include "SP/GameMode.h"
 struct cCreatureBase;
 void SP_UseAbility(cCreatureBase*, int);  // 0x00d1e930
-void F_d1fe00(unsigned int);  // 0x00d1fe00
+namespace SP { void ActivateAbilityTarget(unsigned int); }  // 0x00d1fe00
 void* FUN_00d1e610();  // 0x00d1e610
 
 // Local stand-ins for classes that have no canonical header yet. Each one names the retail address it describes.
@@ -151,5 +151,5 @@ void SelectAbility(int index)
         return;
     }
     if (SP::GetCurrentGameMode() == SP::kTribeMode)
-        F_d1fe00(index - count);
+        SP::ActivateAbilityTarget(index - count);
 }

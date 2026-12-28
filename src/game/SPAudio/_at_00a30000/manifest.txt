@@ -39,3 +39,4 @@
 ../src/game/SPAudio/_at_00a30000.cpp  ?DoRealloc_00a3d520@@YGPAUV3_00a3d520@@IPBU1@0@Z  00a3d520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  ?SetSoundGain@@YAXPAXM@Z  00a37240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a30000.cpp  ?SetLocation@SoundEffect@@QAEXPAX0@Z  00a376f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a30000.cpp  ?Rebuild@cEventModifierPrimitiveMouthType_s00a3_af80@Audio@SP@@QAEXIH@Z  00a3b720  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
