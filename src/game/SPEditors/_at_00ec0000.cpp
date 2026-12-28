@@ -2646,7 +2646,7 @@ static inline bool equal_rec_s00ec40b0(const Rec_s00ec40b0& a, const Rec_s00ec40
 }
 
 // @ 0x00ec4430
-Rec_s00ec40b0* FUN_00ec4430(Rec_s00ec40b0* first, Rec_s00ec40b0* last, const Rec_s00ec40b0* val)
+__declspec(noinline) Rec_s00ec40b0* FUN_00ec4430(Rec_s00ec40b0* first, Rec_s00ec40b0* last, const Rec_s00ec40b0* val)
 {
     if (first != last)
     {
@@ -3270,7 +3270,7 @@ struct Vec_s00ec4e50 {
     char* mpEnd;
     void* FUN(char* pos);
 };
-void* Vec_s00ec4e50::FUN(char* pos)
+__declspec(noinline) void* Vec_s00ec4e50::FUN(char* pos)
 {
     char* end = mpEnd;
     char* src = pos + 8;
@@ -3653,7 +3653,7 @@ struct cTestScript_s00ec51a0 : CScriptOps_s00ec51a0
     void HandlerTeardown();
     void Tick();
     char HandleMessage(char replay);
-    char ProcessMessage(int* msg, void* payload);
+    char ProcessMessage(unsigned int messageID, void* message);
     char Start(void* instance, char a, char b);
     char RequestAsset(void* key, void* a, void* b);
     void DebugDraw();
@@ -3936,168 +3936,149 @@ char cTestScript_s00ec51a0::HandleMessage(char replay)
     }
 }
 
+// A finished request of the online asset server, by kind.
+struct TestRequestItem_s00ec56b0 { char m_pad00[0x10]; unsigned __int64 mId; char m_pad18[0x118 - 0x18]; };
+struct TestRequestList_s00ec56b0 {
+    char m_pad00[0x60];
+    struct Items {
+        TestRequestItem_s00ec56b0* mpBegin;
+        TestRequestItem_s00ec56b0* mpEnd;
+        __forceinline bool empty() const { return mpBegin == mpEnd; }
+        __forceinline TestRequestItem_s00ec56b0& operator[](int i) { return mpBegin[i]; }
+    } mItems;                                    // +0x60
+};
+struct TestRequest_s00ec56b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual unsigned int GetType();              // +0x10
+};
+struct TestDeleteRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04;
+    TestRequestList_s00ec56b0* mpList;           // +0x08
+    int mKind;                                   // +0x0c
+    int m_pad10[3];
+    const char* mpArgument;                      // +0x1c
+};
+struct TestUploadRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04;
+    TestRequestList_s00ec56b0* mpList;           // +0x08
+    int mIndex;                                  // +0x0c
+};
+struct TestUpdateRequest_s00ec56b0 : TestRequest_s00ec56b0 {
+    int m_pad04[2];
+    TestRequestList_s00ec56b0* mpList;           // +0x0c
+    int mIndex;                                  // +0x10
+};
+struct TestRequestResult_s00ec56b0 {
+    int mStatus;                                 // +0x00, 1 when it worked
+    TestRequest_s00ec56b0* mpRequest;            // +0x04
+};
+
+// The last step: assets that arrive leave the list of pending ones, and a failed request ends the script.
+struct TestRequests_s00ec56b0 : cTestScript_s00ec51a0 {
+    __forceinline void OnRequestDone(unsigned int messageID, void* message)
+    {
+        switch (messageID) {
+        case 0x9421c619: {
+            TestIdVector_s00ec51a0& ids = (TestIdVector_s00ec51a0&)mVec34begin;
+            if (!ids.empty()) {
+                const TestTextKey_s00ec51a0 key = *(const TestTextKey_s00ec51a0*)message;
+                unsigned __int64 id;
+                if (TestDirectory_s00ec51a0()->FUN_0054e530(&key, &id, false)) {
+                    unsigned __int64* const end = (unsigned __int64*)mVec34end;
+                    unsigned __int64* const position = (unsigned __int64*)FUN_00ec4430((Rec_s00ec40b0*)ids.mpBegin, (Rec_s00ec40b0*)end, (const Rec_s00ec40b0*)&id);
+                    if (position != end) {
+                        ((Vec_s00ec4e50&)ids).FUN((char*)position);
+                        if (ids.empty())
+                            Op5100();
+                        else
+                            mTimer.Restart();
+                    }
+                }
+            }
+            break;
+        }
+        case 0x1dd7bda9: {
+            TestRequestResult_s00ec56b0* const result = (TestRequestResult_s00ec56b0*)message;
+            const bool worked = result->mStatus == 1;
+            TestRequest_s00ec56b0* const first = result->mpRequest;
+            if (!first)
+                return;
+            unsigned __int64 id;
+            if (first->GetType() == 0x3053c62) {
+                TestDeleteRequest_s00ec56b0* const request = (TestDeleteRequest_s00ec56b0*)result->mpRequest;
+                if (request->mKind != 3)
+                    return;
+                unsigned __int64 number;
+                const char* const argument = request->mpArgument;
+                if (sscanf(argument, "%I64u", &number) == 0)
+                    return;
+                if (!worked) {
+                    id = number;
+                } else {
+                    if (!request->mpList->mItems.empty())
+                        return;
+                    id = number;
+                }
+            } else if (result->mpRequest->GetType() == 0x30d6f6b) {
+                if (worked)
+                    return;
+                TestUploadRequest_s00ec56b0* const request = (TestUploadRequest_s00ec56b0*)result->mpRequest;
+                id = request->mpList->mItems[request->mIndex].mId;
+            } else if (result->mpRequest->GetType() == 0x30d7c0b) {
+                if (worked)
+                    return;
+                TestUpdateRequest_s00ec56b0* const request = (TestUpdateRequest_s00ec56b0*)result->mpRequest;
+                id = request->mpList->mItems[request->mIndex].mId;
+            } else {
+                return;
+            }
+            void* const end = mVec34end;
+            if (FUN_00ec4430((Rec_s00ec40b0*)mVec34begin, (Rec_s00ec40b0*)end, (const Rec_s00ec40b0*)&id) != end) {
+                if (mFlag30) {
+                    Op4c80();
+                    ((TestScriptMessages_s00ec51a0*)this)->Show(7, DAT_015abc10);
+                } else {
+                    Op4c80();
+                    ((TestScriptMessages_s00ec51a0*)this)->Show(8, DAT_015abc04);
+                }
+            }
+            break;
+        }
+        }
+    }
+};
 // @ 0x00ec56b0
-char cTestScript_s00ec51a0::ProcessMessage(int* msg, void* payload)
+char cTestScript_s00ec51a0::ProcessMessage(unsigned int messageID, void* message)
 {
-    int mstate = mMsgState;
-    if (mstate == 7 || mstate == 8)
+    if (mMsgState == 7 || mMsgState == 8)
         return 0;
 
-    char* pl = (char*)payload;
-    unsigned int k0 = 0, k1 = 0;
-    int step = mStep;
-    if (step == 1)
-    {
-        unsigned int id = (unsigned int)msg;
-        if (id < 0x5b98f53)
-        {
-            if (id == 0x5b98f52) { OpReset(1, 0); return 0; }
-            if (id == 0x44db12e)
-            {
-                if (payload == NULL)
-                    return 0;
+    if (mStep == 1) {
+        switch (messageID) {
+        case 0x44db12e:
+            if (message) {
                 mStep = 2;
-                (void)HandleMessage(0);
-                return 0;
+                HandleMessage(0);
             }
-            if (id != 0x5b96086)
-                return 0;
+            break;
+        case 0x5b96086:
+        case 0x5b98f52:
+        case 0x5c5594a:
+        case 0x5dd52c7:
+            OpReset(1, 0);
+            break;
         }
-        else
-        {
-            if (id != 0x5c5594a && id != 0x5dd52c7)
-                return 0;
-        }
-        OpReset(1, 0);
-        return 0;
-    }
-    else if (step == 4)
-    {
-        if ((unsigned int)msg == 0x1dd7bda9 && payload != NULL)
-        {
-            char* p1 = *(char**)(pl + 4);
-            if (p1 != NULL)
-            {
-                int type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x226182d1)
-                {
-                    mStep++;
-                    (void)HandleMessage(0);
-                    mTimer.Restart();
-                    return 0;
-                }
+    } else if (mStep == 4) {
+        if (messageID == 0x1dd7bda9 && message) {
+            TestRequest_s00ec56b0* const request = ((TestRequestResult_s00ec56b0*)message)->mpRequest;
+            if (request && request->GetType() == 0x226182d1) {
+                ++mStep;
+                HandleMessage(0);
+                mTimer.Restart();
             }
         }
-        return 0;
-    }
-    else if (step == 5)
-    {
-        if ((unsigned int)msg == 0x1dd7bda9)
-        {
-            int isOne = *pl == 1;
-            char* p1 = *(char**)(pl + 4);
-            if (p1 != NULL)
-            {
-                int type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x3053c62)
-                {
-                    if (isOne)
-                        return 0;
-                    int obj = *(int*)(pl + 4);
-                    if (*(int*)(obj + 0xc) != 3)
-                        return 0;
-                    unsigned long long number = 0;
-                    if (sscanf(*(const char**)(obj + 0x1c), "%I64u", &number) == 0)
-                        return 0;
-                    k0 = (unsigned int)number;
-                    k1 = (unsigned int)(number >> 32);
-                    void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, &k0);
-                    if (found != mVec34end)
-                    {
-                        if (mFlag30 == 0)
-                        {
-                            Op4c80();
-                            mMsgState = 8;
-                            UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc04);
-                        }
-                        else
-                        {
-                            Op4c80();
-                            mMsgState = 7;
-                            UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc10);
-                        }
-                    }
-                    return 0;
-                }
-                type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                if (type == 0x30d6f6b)
-                {
-                    if (isOne)
-                        return 0;
-                    int a = *(int*)(p1 + 0xc);
-                    int b = *(int*)(p1 + 8);
-                    int base = *(int*)(a + 0x60);
-                    k0 = *(unsigned int*)(b * 0x118 + base + 0x10);
-                    k1 = *(unsigned int*)(b * 0x118 + base + 0x14);
-                }
-                else
-                {
-                    type = (int)(**(int(__thiscall**)(char*))(*(int*)p1 + 0x10))(p1);
-                    if (type != 0x30d7c0b || isOne)
-                        return 0;
-                    int a = *(int*)(p1 + 0x10);
-                    int b = *(int*)(p1 + 0xc);
-                    int base = *(int*)(b + 0x60);
-                    k0 = *(unsigned int*)(a * 0x118 + base + 0x10);
-                    k1 = *(unsigned int*)(a * 0x118 + base + 0x14);
-                }
-                void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, &k0);
-                if (found != mVec34end)
-                {
-                    if (mFlag30 == 0)
-                    {
-                        Op4c80();
-                        mMsgState = 8;
-                        UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc04);
-                    }
-                    else
-                    {
-                        Op4c80();
-                        mMsgState = 7;
-                        UI_CalloutMessageBox_s00ec51a0(&mTestName0, (const void*)0x015abc10);
-                    }
-                }
-            }
-            return 0;
-        }
-        else if ((unsigned int)msg == 0x9421c619)
-        {
-            if (mVec34begin != mVec34end)
-            {
-                unsigned int key[3];
-                key[0] = (unsigned int)((int*)pl)[0];
-                key[1] = (unsigned int)((int*)pl)[1];
-                key[2] = (unsigned int)((int*)pl)[2];
-                Pollinator_s00ec51a0* poll = FUN_0067cb30_s00ec51a0();
-                char ok = FUN_0054e530(POLL_ASSETDIR_51a0(poll), key, 0, false);
-                if (ok != 0)
-                {
-                    void* found = FUN_00ec4430_s00ec5340(mVec34begin, mVec34end, 0);
-                    if (found != mVec34end)
-                    {
-                        Op4e50(found);
-                        if (mVec34begin != mVec34end)
-                        {
-                            mTimer.Restart();
-                            return 0;
-                        }
-                        Op5100();
-                        return 0;
-                    }
-                }
-            }
-            return 0;
-        }
+    } else if (mStep == 5) {
+        ((TestRequests_s00ec56b0*)this)->OnRequestDone(messageID, message);
     }
     return 0;
 }
@@ -10338,7 +10319,7 @@ __forceinline void cTestScript::OnReset()
 __forceinline char cTestScript::StepMessage(char replay)
 { return ((cTestScript_s00ec51a0*)this)->HandleMessage(replay); }
 __forceinline void cTestScript::OnTick(int msg, void* args)
-{ ((cTestScript_s00ec51a0*)this)->ProcessMessage((int*)msg, args); }
+{ ((cTestScript_s00ec51a0*)this)->ProcessMessage(msg, args); }
 __forceinline void cTestScript::M_00ec5b10()
 { ((cTestScript_s00ec51a0*)this)->DebugDraw(); }
 __forceinline void cTestScript::M_00ec5c70()
