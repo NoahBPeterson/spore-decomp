@@ -1542,7 +1542,7 @@ struct HELPER_CEALayer3DecF_s01148050 {  // defined in cmn/_at_01140000.cpp
     void ResetDecoders();                                                       // 0x01148e30
 };
 struct Layer3DecObj_s01135a30 {  // defined in plugins/_at_01130000.cpp
-    int FUN_01136460(int arg);                                                  // 0x01136460
+    int FUN_01136460(float* out);                                               // 0x01136460
     int FUN_01136980(int arg, int arg2);                                        // 0x01136980
 };
 namespace rw { namespace audio { namespace core {
@@ -1627,7 +1627,7 @@ uint32_t __cdecl FUN_011369e0(int instance, int output)
     else
         ((CMpegBase_s01148050*)self->mDecoder)->SetBuffer((unsigned char*)self->mData);
 
-    if (((Layer3DecObj_s01135a30*)self)->FUN_01136460((int)self->mGranule) < 0)
+    if (((Layer3DecObj_s01135a30*)self)->FUN_01136460((float*)self->mGranule) < 0)
         return 0;
 
     for (uint32_t channel = 0; channel < self->mNumChannels; ++channel)
