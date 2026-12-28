@@ -1609,9 +1609,6 @@ __forceinline void FUN_00ba85c0(void* pBegin, void* pMiddle, void* pPred) { Elem
 void FUN_00829110(void* pOut, const int* pFirst, const int* pLast, int* pDest,
                   const void* pSource);                                 // 0x00829110
 __forceinline void RBTreeErase(void* pNode, void* pHead) { eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pHead); }  // 0x00921880
-int FUN_00bb9ae0(void* pObject);                                        // 0x00bb9ae0
-int GetAvatar(void* pNoun);                                             // 0x00b1fdb0
-const cSortTriple* GetUFOKey(void* pEmpire);                            // 0x00c326b0
 struct cWideString {
     wchar_t16* mpBegin;                                                 // +0x00
     wchar_t16* mpEnd;                                                   // +0x04
@@ -1697,12 +1694,15 @@ struct FixedMemoryStream {
 };
 FixedMemoryStream* ConstructMemoryStream(uint32_t nSize);                    // 0x0093ba40
 IPackedDatabase* ConstructDatabasePackedFile(int a, int b);              // 0x008d9f80
-struct cStarPickState {
+struct cStarPickVector {
+    void** mpBegin;                                                     // +0x00
+    void** mpEnd;                                                       // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void*& operator[](uint32_t n) { return *(mpBegin + n); }
+};
+struct cStarPickState {                                                 // the star manager
     uint8_t mPad000[0xf0];                                              // +0x000
-    void** mpObjects;                                                   // +0x0f0
-    void** mpObjectsEnd;                                                // +0x0f4
-    uint8_t mPad0F8[0x150 - 0xf8];                                      // +0x0f8
-    cFeedbackTree mEmpiresByKey;                                        // +0x150
+    cStarPickVector mStars;                                             // +0x0f0
     bool HasKey(const cSortTriple* pKey);                               // 0x00ba9f80
 };
 __forceinline void FreeWideString(cWideString& str)
@@ -7778,32 +7778,39 @@ bool LoadDatabaseFromSave(IGameSave* pSave, uint32_t nVerbose)
     return true;
 }
 
+struct C_00bb9ae0_s00ba6bb0 { int FUN_00bb9ae0(); };
+extern "C" void* __fastcall FUN_00c326b0(void*, void*);
+__forceinline bool IsSameKey_00ba9f80(const cSortTriple& a, const cSortTriple& b)
+{
+    return *(const uint32_t*)&a.mX == *(const uint32_t*)&b.mX && *(const uint32_t*)&a.mY == *(const uint32_t*)&b.mY && a.mZ == b.mZ;
+}
+__forceinline bool IsEmpireID_00ba9f80(uint32_t id) { return (id >> 31) & 1; }
 // @ 0x00ba9f80
+// Is the key used by one of the stars, or by the empire that owns one or its captains?
 bool cStarPickState::HasKey(const cSortTriple* pKey)
 {
-    uint32_t nCount = (uint32_t)((char*)mpObjectsEnd - (char*)mpObjects) >> 2;
-    for (uint32_t i = 0; i < nCount; i++) {
-        void* pObject = mpObjects[i];
-        const cSortTriple* pObjectKey = (const cSortTriple*)((MC_s00bb_9b80*)pObject)->f_00bb9b80();
-        if (pKey->mX == pObjectKey->mX && pKey->mY == pObjectKey->mY &&
-            pKey->mZ == pObjectKey->mZ) {
-            return true;
+    bool found = false;
+    for (uint32_t i = 0; i < mStars.size(); i++) {
+        void*& star = mStars[i];
+        if (IsSameKey_00ba9f80(*pKey, *(const cSortTriple*)((MC_s00bb_9b80*)star)->f_00bb9b80())) {
+            found = true;
+            break;
         }
-        if (FUN_00bb9ae0(pObject) != 5) continue;
-        uint32_t nAvatarKey = (uint32_t)GetAvatar(pObject);
-        if ((int)nAvatarKey >= 0) continue;
-        if (nAvatarKey == 0xffffffff) continue;
-        mEmpiresByKey.Find(&nAvatarKey, nAvatarKey);
-        cFeedbackNode* pNode = (cFeedbackNode*)nAvatarKey;
-        if (pNode == (cFeedbackNode*)&mEmpiresByKey.mHead) continue;
-        void* pEmpire = pNode->mpValue;
-        if (!pEmpire) continue;
-        const cSortTriple* pUFOKey = GetUFOKey(pEmpire);
-        if (pKey->mX == pUFOKey->mX && pKey->mY == pUFOKey->mY && pKey->mZ == pUFOKey->mZ)
-            return true;
-        if (((SP::cEmpire_s00c3_2980*)pEmpire)->HasCaptainKeyAncestor(*(const Key*)pKey)) return true;
+        if (((C_00bb9ae0_s00ba6bb0*)star)->FUN_00bb9ae0() != 5) continue;
+        const uint32_t empireID = (uint32_t)((SP::cGameNounManager*)star)->GetAvatar();
+        if (!IsEmpireID_00ba9f80(empireID)) continue;
+        void* const empire = (void*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(empireID);
+        if (!empire) continue;
+        if (IsSameKey_00ba9f80(*pKey, *(const cSortTriple*)((void* (__fastcall*)(void*))FUN_00c326b0)(empire))) {
+            found = true;
+            break;
+        }
+        if (((SP::cEmpire_s00c3_2980*)empire)->HasCaptainKeyAncestor(*(const Key*)pKey)) {
+            found = true;
+            break;
+        }
     }
-    return false;
+    return found;
 }
 
 // @ 0x00baa110
