@@ -62,22 +62,19 @@ private:
     int   m_remap[16];
     unsigned char m_transparent;
 };
-struct ColorRows
-{
-    unsigned char* mpRows[3];        // +0x00 red/green/blue byte rows
-};
+// squish's table for a colour of one value: for each target value, the best end points for each index.
+struct SourceBlock { unsigned char start, end, error; };
+struct SingleColourLookup { SourceBlock sources[4]; };
 class AxisFit
 {
 public:
-    void Select(int count, ColorRows const* rows);   // 0x008A5700
+    void Select(int count, SingleColourLookup const* const* lookups);   // 0x008A5700
 private:
     int   m_pad0[3];                 // +0x00
-    unsigned char m_axis0;           // +0x0c
-    unsigned char m_axis1;           // +0x0d
-    unsigned char m_axis2;           // +0x0e
+    unsigned char m_colour[3];       // +0x0c
     unsigned char m_pad0f;
-    Vec3_s008a_5700  m_color0;                  // +0x10
-    Vec3_s008a_5700  m_color1;                  // +0x1c
+    Vec3_s008a_5700  m_start;        // +0x10
+    Vec3_s008a_5700  m_end;          // +0x1c
     unsigned char m_index;           // +0x28
     unsigned char m_pad29[3];
     int   m_error;                   // +0x2c
@@ -296,27 +293,25 @@ extern "C" void WeightedCovariance(float* cov, int n, const Vector3* pts, const 
     }
 }
 
+// squish's SingleColourFit::ComputeEndPoints, with a count of indices to try.
 // @ 0x008a5700
-void AxisFit::Select(int count, ColorRows const* rows)
+void AxisFit::Select(int count, SingleColourLookup const* const* lookups)
 {
     m_error = 0x7fffffff;
-    if (count <= 0)
-        return;
-
-    for (int i = 0; i < count; ++i) {
-        unsigned char* p0 = rows->mpRows[0] + (i + m_axis0 * 4) * 3;
-        unsigned char* p1 = rows->mpRows[1] + (i + m_axis1 * 4) * 3;
-        unsigned char* p2 = rows->mpRows[2] + (i + m_axis2 * 4) * 3;
-
-        int error = p0[2] * p0[2] + p1[2] * p1[2] + p2[2] * p2[2];
+    for (int index = 0; index < count; ++index) {
+        SourceBlock const* sources[3];
+        int error = 0;
+        for (int channel = 0; channel < 3; ++channel) {
+            SingleColourLookup const* lookup = lookups[channel];
+            int target = m_colour[channel];
+            sources[channel] = lookup[target].sources + index;
+            int diff = sources[channel]->error;
+            error += diff * diff;
+        }
         if (error < m_error) {
-            m_color0 = Vec3_s008a_5700((float)p0[0] * 0.032258064f,
-                            (float)p1[0] * 0.015873017f,
-                            (float)p2[0] * 0.032258064f);
-            m_color1 = Vec3_s008a_5700((float)p0[1] * 0.032258064f,
-                            (float)p1[1] * 0.015873017f,
-                            (float)p2[1] * 0.032258064f);
-            m_index = (unsigned char)i;
+            m_start = Vec3_s008a_5700((float)sources[0]->start / 31.0f, (float)sources[1]->start / 63.0f, (float)sources[2]->start / 31.0f);
+            m_end = Vec3_s008a_5700((float)sources[0]->end / 31.0f, (float)sources[1]->end / 63.0f, (float)sources[2]->end / 31.0f);
+            m_index = (unsigned char)index;
             m_error = error;
         }
     }
