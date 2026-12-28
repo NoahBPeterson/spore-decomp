@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact here)
-00f33bf0  307  regalloc: (2026-12-19) typed property list tried, registers differ throughout. Earlier: complete: cTerrainSphere::ResetCurrent reporter/property-list setup (0x40 reporter + 0x38 property list, global list); equiv UNSUPPORTED (0/400 valid inputs, fault traps)
 00f347e0  -  complete source; CLayoutObj::Refresh, NOT byte-exact (86 vs 1219 bytes; body beyond vector clear not reconstructed); equiv FAIL (memory mismatch) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00f34dd0  0  other: moved from match/slices/s00f347e0/s00f347e0.cpp (no status in the slice).
 00f352e0  -  complete source; CLayoutObj::Remove, NOT byte-exact (596 vs 627 bytes; noun-vtable reload shape); equiv FAIL (write fault at 00b225d6) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
