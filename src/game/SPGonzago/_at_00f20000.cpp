@@ -6064,103 +6064,103 @@ bool WriteAssetReference(ContainerWriter::Writer* writer, const char* name, cons
     return true;
 }
 
-extern int FUN_00ec6e70(int);                             // 0x00ec6e70
-struct Rec_s2a490 { int d[8]; };                          // 0x20
-struct RecVec_s2a490 {
-    Rec_s2a490* mpBegin; Rec_s2a490* mpEnd; Rec_s2a490* mpCap;
-    void erase(Rec_s2a490* first, Rec_s2a490* last);      // 0x00899420
-    void push_back(const Rec_s2a490& v);                  // 0x00c072b0
-    Rec_s2a490* insert(Rec_s2a490* pos, const Rec_s2a490* v); // 0x00c06c30
+unsigned char FUN_00ec6e70(int i);                        // SPEditors/_at_00ec0000.cpp
+namespace EA { namespace Text { struct GlyphLayoutInfo; } }
+template<class T> struct ResizableVec { T* erase(T* first, T* last); };   // UTFSpore_Win32/EATextTypesetter.cpp
+struct E32;
+struct V32  { void insert(E32* pos, E32* val); };         // SPGonzago/SPCreatureBase.cpp
+struct V32B { void push_back(E32* val); };                // SPGonzago/SPCreatureBase.cpp
+// One entry of a level's command list. A pair is (kind of thing, which one); -1 means unused.
+struct TutCommand {
+    int mStage, mTarget, mParam, mKind;
+    int mSubject, mSubjectId;
+    int mObject, mObjectId;
 };
-inline void push8_s2a490(RecVec_s2a490* v, Rec_s2a490* rec)
-{
-    if (v->mpEnd < v->mpCap) {
-        Rec_s2a490* q = v->mpEnd;
-        v->mpEnd = q + 1;
-        if (q) *q = *rec;
-    } else {
-        v->insert(v->mpEnd, rec);
+struct TutCommandList {
+    TutCommand* mpBegin; TutCommand* mpEnd; TutCommand* mpCapacity;
+    __forceinline void erase(TutCommand* first, TutCommand* last)
+    {
+        typedef EA::Text::GlyphLayoutInfo Elem;   // the linker folded this erase with the text one: both elements are 0x20 bytes
+        ((ResizableVec<Elem>*)this)->erase((Elem*)first, (Elem*)last);
     }
-}
-struct TutCmds_s2a490 { void Build_00f2a6a0(); TutCmds_s2a490* Build_00f2aac0(); };
+    __forceinline void push_back(TutCommand& value) { ((V32B*)this)->push_back((E32*)&value); }
+    __forceinline void PushInline(TutCommand& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TutCommand(value);
+        else
+            ((V32*)this)->insert((E32*)mpEnd, (E32*)&value);
+    }
+};
+struct TutCmds_s2a490 {                                    // 0x4e0, one per level
+    char pad0[0x4a8];
+    int mTribe;                                            // +0x4a8
+    int mMode;                                             // +0x4ac
+    int mSecondGoal;                                       // +0x4b0
+    int mThirdGoal;                                        // +0x4b4
+    int mFinalGoal;                                        // +0x4b8
+    int mSubjectId, mObjectId, mFinalSubjectId;            // +0x4bc
+    int pad4c8;
+    TutCommandList mCommands;                              // +0x4cc
+    int pad4d8[2];
+    void Build_00f2a6a0(); TutCmds_s2a490* Build_00f2aac0();
+};
 
 // @ 0x00f2a6a0
+// Fill the list of commands that one level of the tutorial goes through.
 void TutCmds_s2a490::Build_00f2a6a0()
 {
-    char* self = (char*)this;
-    RecVec_s2a490* v = (RecVec_s2a490*)(self + 0x4cc);
-    Rec_s2a490 rec;
-    v->erase(v->mpBegin, v->mpEnd);
-    bool flag = *(int*)(self + 0x4b8) == 1;
-    int mode = *(int*)(self + 0x4ac);
-    rec.d[6] = -1; rec.d[7] = -1;
-    if (mode == 1) {
-        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 9;
-        rec.d[4] = -1; rec.d[5] = -1;
-        v->push_back(rec);
-    } else if (mode == 2 || mode == 4 || mode == 5) {
-        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 0;
-        rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
-        push8_s2a490(v, &rec);
-        if (mode != 2) {
-            rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1; rec.d[3] = 0;
-            if (flag) rec.d[3] = 5;
-            if (mode == 4) rec.d[3] = 8;
-            int kind = *(int*)(self + 0x4a8);
-            if (kind != 1 && kind != 0) {
-                for (unsigned i = 1; i < 5; ++i) {
-                    if (i != (unsigned)(kind - 1) && FUN_00ec6e70(i)) {
-                        rec.d[4] = 1; rec.d[5] = i;
-                        v->push_back(rec);
-                    }
-                }
-                rec.d[4] = 0; rec.d[5] = -1;
-                v->push_back(rec);
-            } else {
-                rec.d[4] = 0; rec.d[5] = -1;
-                v->push_back(rec);
-            }
+    mCommands.erase(mCommands.mpBegin, mCommands.mpEnd);
+    bool flag = mFinalGoal == 1;
+    TutCommand rec;
+    rec.mObject = -1; rec.mObjectId = -1;
+    switch (mMode) {
+    case 2: case 4: case 5:
+        rec.mStage = 2; rec.mTarget = 0; rec.mParam = -1; rec.mKind = 0; rec.mSubject = 0; rec.mSubjectId = -1; rec.mObject = -1; rec.mObjectId = -1;
+        mCommands.PushInline(rec);
+        if (mMode != 2) {
+            rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 0;
+            if (flag) rec.mKind = 5;
+            if (mMode == 4) rec.mKind = 8;
+            if (mTribe != 1 && mTribe != 0) {
+                const unsigned skip = mTribe - 1;
+                for (unsigned i = 1; i <= 4; ++i)
+                    if (i != skip && FUN_00ec6e70(i)) { rec.mSubject = 1; rec.mSubjectId = i; mCommands.push_back(rec); }
+                rec.mSubject = 0; rec.mSubjectId = -1; mCommands.push_back(rec);
+            } else { rec.mSubject = 0; rec.mSubjectId = -1; mCommands.push_back(rec); }
         }
+        break;
+    case 1:
+        rec.mStage = 2; rec.mTarget = 0; rec.mParam = -1; rec.mKind = 9; rec.mSubject = -1; rec.mSubjectId = -1;
+        mCommands.push_back(rec);
+        break;
     }
-    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
-    if (mode == 2 || mode == 1) {
-        rec.d[3] = 0xb; rec.d[4] = -1; rec.d[5] = -1;
-        push8_s2a490(v, &rec);
+    rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1;
+    if (mMode == 2 || mMode == 1) { rec.mKind = 11; rec.mSubject = -1; rec.mSubjectId = -1; mCommands.PushInline(rec); }
+    rec.mKind = 12; rec.mSubject = 0; rec.mSubjectId = -1; mCommands.PushInline(rec);
+    if (mSecondGoal == 2) {
+        rec.mSubject = -1; rec.mSubjectId = -1;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
+    } else if (mSecondGoal == 3) {
+        rec.mSubject = 2; rec.mSubjectId = this->mSubjectId;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
     }
-    rec.d[3] = 0xc; rec.d[4] = 0; rec.d[5] = -1;
-    push8_s2a490(v, &rec);
-    if (*(int*)(self + 0x4b0) == 2) {
-        rec.d[4] = -1; rec.d[5] = -1;
-        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
-    } else if (*(int*)(self + 0x4b0) == 3) {
-        rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
-        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
+    if (mThirdGoal == 2) {
+        rec.mSubject = 0; rec.mSubjectId = -1; rec.mObject = 0; rec.mObjectId = -1;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 4; mCommands.PushInline(rec);
+    } else if (mSecondGoal == 3) {
+        rec.mSubject = 2; rec.mSubjectId = this->mSubjectId; rec.mObject = 2; rec.mObjectId = this->mObjectId;
+        rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1; rec.mKind = 3; mCommands.PushInline(rec);
     }
-    bool needsTarget = true;
-    if (*(int*)(self + 0x4b4) == 2) {
-        rec.d[3] = 4; rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = 0; rec.d[7] = -1;
-    } else if (*(int*)(self + 0x4b0) == 3) {
-        rec.d[3] = 3; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
-        rec.d[6] = 2; rec.d[7] = *(int*)(self + 0x4c0);
-    } else {
-        needsTarget = false;
+    rec.mSubject = -1; rec.mSubjectId = -1; rec.mObject = -1; rec.mObjectId = -1; rec.mStage = 0; rec.mTarget = -1; rec.mParam = -1;
+    switch (mFinalGoal) {
+    case 1: rec.mKind = 1; break;
+    case 4: rec.mKind = 2; break;
+    case 6: rec.mKind = 10; break;
+    case 5: rec.mKind = 7; rec.mSubject = 2; rec.mSubjectId = mFinalSubjectId; break;
+    default: rec.mKind = 6; rec.mSubject = -1; rec.mSubjectId = -1; break;
     }
-    if (needsTarget) {
-        rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
-        push8_s2a490(v, &rec);
-    }
-    rec.d[4] = -1; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
-    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
-    switch (*(int*)(self + 0x4b8)) {
-    case 1:  rec.d[3] = 1; break;
-    case 4:  rec.d[3] = 2; break;
-    case 5:  rec.d[3] = 7; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4c4); break;
-    case 6:  rec.d[3] = 10; break;
-    default: rec.d[3] = 6; rec.d[4] = -1; rec.d[5] = -1; break;
-    }
-    push8_s2a490(v, &rec);
+    mCommands.PushInline(rec);
 }
 
 extern const float g_16c8418_s2a490;   // 0x016c8418
