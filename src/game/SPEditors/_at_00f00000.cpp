@@ -1239,38 +1239,43 @@ void __stdcall FUN_00f00380(int key)
     reinterpret_cast<cTerrainCameraController_b148c0*>(cam)->FUN_00b16270();
 }
 
+void __stdcall FUN_00f3bbd0(int param, char flag);                                        // SPGonzago/_at_00f30000.cpp
+namespace ns_f3fd90 { float __cdecl FUN_00f409a0(int*, int, float, int, float*); }   // SPTerrain/_at_00f40000.cpp
+extern "C" double __cdecl exp(double);
+#pragma intrinsic(exp)
+
 // @ 0x00f00610
+// Grows or shrinks an object of the adventure by the mouse's movement, and shows the change.
 void UI::SyncPlacement(int handle, float dt)
 {
-    if (handle == 0) return;
-    Mgr* m = (Mgr*)g_mgr;
-    if (reinterpret_cast<uint8_t&>(g_015acb40) != 0 && m->begin8c != m->end90) {
-        ((Simulator*)gpGlobalUI)->p74->F3BBD0((int)m->mp4, 0);
+    if (!handle)
+        return;
+    if (g_015acb40 && ((Mgr*)g_mgr)->begin8c != ((Mgr*)g_mgr)->end90) {
+        ((Simulator*)gpGlobalUI)->p74->F3BBD0((int)((Mgr*)g_mgr)->mp4, 0);
         return;
     }
-    if (b5 == 0) {
+    if (!b5) {
         g_016c7b34obj.Enable();
         b5 = 1;
         ((::cSphere*)pGame)->f45970();
     }
     Node* n = (Node*)(intptr_t)f_00eebf80((XGet*)handle);
-    Key key;
+    struct { uint32_t instance, type, group; } key;
     ((void(__cdecl*)(void*, void*))f_00eec3d0)(&key, n);
-    float cur = n->f20;
-    float scaled = s_exp(g_015ad360 * dt) * cur;
-    int gt = scaled > cur;
-    float res = FUN_00f409a0(n, &key, scaled, gt, &n->f24);
-    n->f20 = res;
-    if (res != cur) {
-        if (key.b == 0x2b978c46) {
+    float scale = n->f20;
+    const float oldScale = scale;
+    scale *= (float)exp(g_015ad360 * dt);
+    scale = n->f20 = ((float (__cdecl*)(void*, void*, float, bool, void*))ns_f3fd90::FUN_00f409a0)(n, &key, scale, scale > oldScale, &n->f24);
+    if (scale != oldScale) {
+        if (key.type == 0x2b978c46)
             ((cChecklist*)((Simulator*)gpGlobalUI)->pD4)->f_efbbe0(0x23, 0x24);
-        } else if (ResourceKeyToIcon((int*)(&key)) == 0xe137ff08) {
+        else if (ResourceKeyToIcon((int*)&key) == 0xe137ff08)
             ((cChecklist*)((Simulator*)gpGlobalUI)->pD4)->f_efbbe0(0x37, 0x38);
-        }
     }
     pGame->F3DA90(n, 0);
-    char chk = reinterpret_cast<STut&>(gScenarioTutorials).CheckObject((void*)handle);
-    ((Simulator*)gpGlobalUI)->p74->F3BBD0(handle, chk == 0);
+    Obj74* const world = ((Simulator*)gpGlobalUI)->p74;
+    const bool bShown = ((Scene*)&gScenarioTutorials)->FUN_00efeae0(handle);
+    ((void (__thiscall*)(Obj74*, int, char))FUN_00f3bbd0)(world, handle, !bShown);
 }
 namespace SP { class cGameInputManager; }
 namespace SP { SP::cGameInputManager * GameInputManager(); }
