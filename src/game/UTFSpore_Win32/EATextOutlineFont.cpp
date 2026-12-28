@@ -977,7 +977,7 @@ struct T2KGlyph_s00891e10 {
     int   mWidth;                               // +0x10c
     int   mHeight;                              // +0x110
 };
-extern "C" void T2K_RenderGlyph(T2KGlyph_s00891e10* t, int code, int xFracPenDelta, int yFracPenDelta, uint8_t greyScaleLevel,
+extern "C" void T2K_RenderGlyph(T2KGlyph_s00891e10* t, int code, int8_t xFracPenDelta, int8_t yFracPenDelta, uint8_t greyScaleLevel,
                                 uint16_t cmd, int* pError);             // 0x008c1c30
 
 struct AutoCriticalSection_s00891e10 {
@@ -1049,6 +1049,91 @@ bool OutlineFont_s00891e10::GetGlyphMetrics(uint16_t glyphId, EA::Text::GlyphMet
         mGlyphMetricsMap.DoInsertValue(GlyphMetricsPair_s00891e10(glyphId, glyphMetrics), FalseType_s00891e10());
         T2K_PurgeMemory((T2K*)mpT2K, 1, &mnError);
         return true;
+    }
+    return false;
+}
+
+// ---- 0x008921c0: renders a glyph of an outline font ----
+// What T2K leaves behind after rendering: the T2KGlyph_s00891e10 members and the row size and the two bitmaps.
+struct T2KBitmap_s008921c0 : T2KGlyph_s00891e10 {
+    int   mRowBytes;                            // +0x114
+    void* mpBaseAddr8;                          // +0x118  one byte (or bit) for each pixel
+    void* mpBaseAddr32;                         // +0x11c  ARGB, written when an effect is on
+};
+struct GlyphMetricsHashMap_s008921c0 {
+    EA::Text::GlyphMetrics& operator[](const uint16_t& glyphId);     // 0x00886d40
+};
+struct OutlineFont_s008921c0 {
+    char  pad_000[0x28];
+    int   mMutex[6];                            // +0x028  CRITICAL_SECTION
+    char  pad_040[0xa0 - 0x40];
+    int   mSmooth;                              // +0x0a0
+    int   mEffect;                              // +0x0a4
+    char  pad_0a8[0x100 - 0xa8];
+    GlyphMetricsMap_s00891e10 mGlyphMetricsMap; // +0x100
+    char  pad_10c[0x124 - 0x10c];
+    EA::Text::Font::GlyphBitmap mGlyphBitmap;         // +0x124
+    int   mnRenderCount;                        // +0x14c
+    char  pad_150[0x15c - 0x150];
+    T2KBitmap_s008921c0* mpT2K;                 // +0x15c
+    int   mnError;                              // +0x160
+
+    bool RenderGlyphBitmap(const EA::Text::Font::GlyphBitmap** ppGlyphBitmap, uint16_t glyphId, uint32_t renderFlags, float fx, float fy);
+};
+
+// Glyph 0xfffe is an empty bitmap that only carries its metrics.
+// @ 0x008921c0
+bool OutlineFont_s008921c0::RenderGlyphBitmap(const EA::Text::Font::GlyphBitmap** ppGlyphBitmap, uint16_t glyphId, uint32_t renderFlags, float fx, float fy)
+{
+    AutoCriticalSection_s00891e10 lock(mMutex);
+
+    if (mpT2K) {
+        if (glyphId == 0xfffe) {
+            mGlyphBitmap.mBitmapFormat = (mSmooth == 1) ? EA::Text::Font::kBFGrayscale : EA::Text::Font::kBFMonochrome;
+            mGlyphBitmap.mnWidth       = 0;
+            mGlyphBitmap.mnHeight      = 0;
+            mGlyphBitmap.mnStride      = 0;
+            mGlyphBitmap.mpData        = 0;
+            mGlyphBitmap.mGlyphMetrics = ((GlyphMetricsHashMap_s008921c0&)mGlyphMetricsMap)[0xfffe];
+            *ppGlyphBitmap = &mGlyphBitmap;
+            return true;
+        }
+
+        const int8_t xFraction = (fx != 0.0f) ? (int8_t)(fx * 64.0f) : 0;
+        const int8_t yFraction = (fy != 0.0f) ? (int8_t)(fy * 64.0f) : 0;
+        const uint8_t greyScaleLevel = (mSmooth == 1 || mEffect != 0) ? 3 : 0;
+        uint16_t cmd = 0x83;
+        if (!(renderFlags & 1))
+            cmd = 0x8b;
+        T2K_RenderGlyph(mpT2K, glyphId, xFraction, yFraction, greyScaleLevel, cmd, &mnError);
+        if (mEffect)
+            ((OutlineFont_s00890fc0*)this)->AddTextEffects();
+        mnRenderCount++;
+
+        if (mnError == 0) {
+            mGlyphBitmap.mnWidth  = mpT2K->mWidth;
+            mGlyphBitmap.mnHeight = mpT2K->mHeight;
+            mGlyphBitmap.mnStride = mpT2K->mRowBytes;
+            if (mEffect == 0) {
+                mGlyphBitmap.mBitmapFormat = (mSmooth == 1) ? EA::Text::Font::kBFGrayscale : EA::Text::Font::kBFMonochrome;
+                mGlyphBitmap.mpData        = mpT2K->mpBaseAddr8;
+            } else {
+                mGlyphBitmap.mBitmapFormat = EA::Text::Font::kBFARGB;
+                mGlyphBitmap.mpData        = mpT2K->mpBaseAddr32;
+            }
+            EA::Text::GlyphMetrics& glyphMetrics = mGlyphBitmap.mGlyphMetrics;
+            glyphMetrics.mfSizeX     = (float)mpT2K->mWidth;
+            glyphMetrics.mfSizeY     = (float)mpT2K->mHeight;
+            glyphMetrics.mfHBearingX = mpT2K->mLeft * (1 / 64.f);
+            glyphMetrics.mfHBearingY = mpT2K->mTop * (1 / 64.f);
+            glyphMetrics.mfHAdvanceX = mpT2K->mAdvanceX * (1 / 65536.f);
+            if (mGlyphMetricsMap.find(glyphId).mpNode == mGlyphMetricsMap.end().mpNode) {
+                const GlyphMetricsPair_s00891e10 value(&glyphId, glyphMetrics);
+                mGlyphMetricsMap.DoInsertValue(value, FalseType_s00891e10());
+            }
+            *ppGlyphBitmap = &mGlyphBitmap;
+            return true;
+        }
     }
     return false;
 }

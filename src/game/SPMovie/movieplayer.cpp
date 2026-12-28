@@ -553,7 +553,7 @@ struct AVIStreamHeader              // 0x38 bytes
     uint32_t dwSuggestedBufferSize; // +0x24
     uint32_t dwQuality;             // +0x28
     uint32_t dwSampleSize;          // +0x2c
-    int16_t  rcFrame[4];            // +0x30
+    struct { int16_t left, top, right, bottom; } rcFrame;   // +0x30
 };
 }
 }
@@ -577,6 +577,11 @@ struct AVIBitmapInfoHeader          // 0x28 bytes
 }
 namespace rw {
 namespace movie {
+struct AVIChunkHeader_00fcb210       // 8 bytes
+{
+    uint32_t fcc;                   // +0x00
+    uint32_t size;                  // +0x04
+};
 struct AVIPCMWaveFormat             // 0x10 bytes
 {
     uint16_t wFormatTag;            // +0x00
@@ -615,7 +620,7 @@ extern "C" char FUN_00fc81b0(int* cursor, int* remaining, void* out) throw(...);
 }
 namespace rw {
 namespace movie {
-extern uint32_t g_fcc_hdrl;   // 0x015b17c0
+extern uint32_t g_fcc_movi;   // 0x015b17c0
 }
 }
 namespace rw {
@@ -1141,107 +1146,85 @@ void rw::movie::MoviePlayer::SetVideoScaleY(float v)
     }
 }
 
+extern "C" unsigned char g_01491d7c[4];   // 0x01491d7c, how long to sleep between two polls
+
+// Reads the headers of the AVI file up to the list with the movie data.
 // @ 0x00fcb210
 bool rw::movie::MoviePlayer_s00fc_b210::ParseAVIHeaders(int flag)
 {
-    int chunk = (int)mVideoStream->GetChunk();
+    rw::core::filesys::StreamChunk* chunk = (rw::core::filesys::StreamChunk*)mVideoStream->GetChunk();
     while (chunk == 0)
     {
-        EA::Thread::ThreadSleep(*(const unsigned int*)((void*)0x01491d7c));
-        int st = mVideoStream->Poll();
-        if (st == 2)
-        {
-            mVideoStream = 0;
-            return true;
-        }
-        if ((char)flag == 0)
+        EA::Thread::ThreadSleep(*(const unsigned int*)g_01491d7c);
+        if (mVideoStream->Poll() == 2)
+            break;
+        if (!(char)flag)
             return false;
-        chunk = (int)mVideoStream->GetChunk();
+        chunk = (rw::core::filesys::StreamChunk*)mVideoStream->GetChunk();
     }
-
-    int local_48 = *(int*)(chunk + 8);
-    int local_44 = 0;
-    int remaining = *(int*)(chunk + 4);
-    uint32_t local_38[14];
-    uint32_t local_40 = 0;
-    local_38[0] = 0;
-
-    if (rw::movie::g_fcc_hdrl != 0)
+    if (chunk != 0)
     {
-        do
+        uint32_t listType = 0;
+        int data = (int)chunk->mData;
+        int remaining = chunk->mSize;
+        AVIStreamHeader streamHeader;
+        streamHeader.fccType = 0;
+        while (listType != rw::movie::g_fcc_movi)
         {
-            char ok = rw::movie::FUN_00fc80f0(&local_48, &remaining, &local_40);
-            if (ok == 0)
+            AVIChunkHeader_00fcb210 header;
+            if (!rw::movie::FUN_00fc80f0(&data, &remaining, (uint32_t*)&header))
                 return false;
 
-            if (local_40 == rw::movie::FCC_RIFF || local_40 == rw::movie::g_fcc_LIST)
+            if (header.fcc == rw::movie::FCC_RIFF || header.fcc == rw::movie::g_fcc_LIST)
             {
-                ok = rw::movie::FUN_00fc8120(&local_48, &remaining, (uint32_t*)&local_44);
-                if (ok == 0)
+                if (!rw::movie::FUN_00fc8120(&data, &remaining, &listType))
                     return false;
             }
-            else if (local_40 == rw::movie::g_fcc_avih)
+            else if (header.fcc == rw::movie::g_fcc_avih)
             {
-                ok = rw::movie::FUN_00fc8150(&local_48, &remaining, &mAVIHeader);
-                if (ok == 0)
+                if (!rw::movie::FUN_00fc8150(&data, &remaining, &mAVIHeader))
                     return false;
             }
-            else if (local_40 == rw::movie::g_fcc_strh)
+            else if (header.fcc == rw::movie::g_fcc_strh)
             {
-                ok = rw::movie::FUN_00fc8150(&local_48, &remaining, local_38);
-                if (ok == 0)
+                if (!rw::movie::FUN_00fc8150(&data, &remaining, &streamHeader))
                     return false;
-                if (local_38[0] == rw::movie::g_fcc_vids)
-                {
-                    uint32_t* src = local_38;
-                    uint32_t* dst = (uint32_t*)&mAVIVidsStreamHeader;
-                    for (int i = 14; i != 0; --i)
-                        *dst++ = *src++;
-                }
-                else if (local_38[0] == rw::movie::g_fcc_auds)
-                {
-                    uint32_t* src = local_38;
-                    uint32_t* dst = (uint32_t*)&mAVIAudsStreamHeader;
-                    for (int i = 14; i != 0; --i)
-                        *dst++ = *src++;
-                }
+                if (streamHeader.fccType == rw::movie::g_fcc_vids)
+                    mAVIVidsStreamHeader = streamHeader;
+                else if (streamHeader.fccType == rw::movie::g_fcc_auds)
+                    mAVIAudsStreamHeader = streamHeader;
             }
-            else if (local_40 == rw::movie::g_fcc_strf)
+            else if (header.fcc == rw::movie::g_fcc_strf)
             {
-                if (local_38[0] == rw::movie::g_fcc_vids)
-                    ok = rw::movie::FUN_00fc8180(&local_48, &remaining, &mAVIBitmapInfoHeader);
-                else if (local_38[0] == rw::movie::g_fcc_auds)
-                    ok = rw::movie::FUN_00fc81b0(&local_48, &remaining, &mAVIPCMWaveFormat);
-                else
+                if (streamHeader.fccType == rw::movie::g_fcc_vids)
                 {
-                    local_48 += 0;
-                    remaining -= 0;
-                    continue;
+                    if (!rw::movie::FUN_00fc8180(&data, &remaining, &mAVIBitmapInfoHeader))
+                        return false;
                 }
-                if (ok == 0)
-                    return false;
+                else if (streamHeader.fccType == rw::movie::g_fcc_auds)
+                {
+                    if (!rw::movie::FUN_00fc81b0(&data, &remaining, &mAVIPCMWaveFormat))
+                        return false;
+                }
             }
             else
             {
-                local_48  += 0;
-                remaining -= 0;
+                data += header.size;
+                remaining -= header.size;
             }
-        } while (local_44 != (int)rw::movie::g_fcc_hdrl);
+        }
+
+        mVideoStream->ReleaseChunk(chunk);
+
+        mWidth       = mAVIHeader.width;
+        mHeight      = mAVIHeader.height;
+        mTotalFrames = mAVIHeader.totalFrames;
+        mPlaybackFps = (float)mAVIVidsStreamHeader.rate / (float)mAVIVidsStreamHeader.scale;
     }
-
-    mVideoStream->ReleaseChunk((void*)chunk);
-
-    mWidth       = mAVIHeader.width;
-    mHeight      = mAVIHeader.height;
-    mTotalFrames = mAVIHeader.totalFrames;
-
-    float fNum = (float)(int)mAVIVidsStreamHeader.rate;
-    if ((int)mAVIVidsStreamHeader.rate < 0)
-        fNum += 4294967296.0f;
-    float fDen = (float)(int)mAVIVidsStreamHeader.scale;
-    if ((int)mAVIVidsStreamHeader.scale < 0)
-        fDen += 4294967296.0f;
-    mPlaybackFps = fNum / fDen;
+    else
+    {
+        mVideoStream = 0;
+    }
     return true;
 }
 
@@ -1883,7 +1866,7 @@ void rw::movie::MovieRenderer_s00fc_b210::Stop()
 // globals this file uses, with the values the game starts with
 extern "C" char g_1491d80[204] = { -1, -1, -1, -1, 77, 111, 118, 105, 101, 84, 105, 109, 101, 114, 32, 111, 98, 106, 101, 99, 116, 0, 0, 0, 77, 111, 118, 105, 101, 82, 101, 110, 100, 101, 114, 101, 114, 32, 111, 98, 106, 101, 99, 116, 0, 0, 0, 0, 77, 111, 118, 105, 101, 68, 101, 99, 111, 100, 101, 114, 32, 111, 98, 106, 101, 99, 116, 0, 83, 117, 98, 116, 105, 116, 108, 101, 32, 80, 114, 101, 108, 111, 97, 100, 32, 66, 117, 102, 102, 101, 114, 0, 83, 117, 98, 116, 105, 116, 108, 101, 32, 83, 116, 114, 101, 97, 109, 32, 66, 117, 102, 102, 101, 114, 0, 0, 86, 105, 100, 101, 111, 32, 80, 114, 101, 108, 111, 97, 100, 32, 66, 117, 102, 102, 101, 114, 0, 0, 0, 0, 86, 105, 100, 101, 111, 32, 83, 116, 114, 101, 97, 109, 32, 66, 117, 102, 102, 101, 114, 0, 65, 117, 100, 105, 111, 32, 80, 114, 101, 108, 111, 97, 100, 32, 66, 117, 102, 102, 101, 114, 0, 0, 0, 0, 65, 117, 100, 105, 111, 32, 83, 116, 114, 101, 97, 109, 32, 66, 117, 102, 102, 101, 114, 0 };  // 0x01491d80
 namespace rw { namespace movie { uint32_t g_fcc_LIST = 0x5453494cu; } }  // 0x015b17a4
-namespace rw { namespace movie { uint32_t g_fcc_hdrl = 0x69766f6du; } }  // 0x015b17c0
+namespace rw { namespace movie { uint32_t g_fcc_movi = 0x69766f6du; } }  // 0x015b17c0
 
 // Globals this file owns
 extern "C" unsigned char g_01491d7c[4] = {0};   // 0x01491d7c

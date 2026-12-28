@@ -18,6 +18,7 @@ extern "C" double __cdecl fabs(double);
 #include <string.h>
 #include <new>
 #include <xmmintrin.h>
+#include "sse_helpers.h"
 #include "SP/cSPEditorBlock.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPBoundingBox.h"
@@ -416,7 +417,7 @@ Vec3N g_v492b24;                                // 0x015d6324 dummy third argume
 Vec3N* Cross(Vec3N* out, const Vec3N* a, const Vec3N* b);            // 0x0044e460
 Vec3N* ProjPerp(Vec3N* out, const Vec3N* a, const Vec3N* b);         // 0x004909d0
 void UpdateModel(void* obj);                    // 0x004ae250
-Matrix3_s0049_28d0* BuildFrame(Matrix3_s0049_28d0* out, Vec3N v0, Vec3N v1, Vec3N v2, Vec3N v3, Vec3N v4);  // 0x004906e0
+typedef Matrix3_s0049_28d0* (*RotateOrientationFn)(Matrix3_s0049_28d0* out, Vec3N right, Vec3N up, Vec3N forward, Vec3N from, Vec3N to);  // RotateOrientation as its caller passes it
 struct cSPEditorModel934 : public SP::cSPEditorModel {
     void SetUsingSymmetry(bool v);    // 0x004adc20 (ret 4)
 };
@@ -9264,47 +9265,44 @@ void FUN_004905d0(cSPEditorBlock* self, void** vec, PtrBag* bag)
     }
 }
 
-static inline Vector3& RowOf(Vector3* base, int i) { return base[i]; }
+typedef cSPVector3_s0049_42b0 (*OrientationVectorsFn)(const cSPVector3_s0049_42b0&, const cSPVector3_s0049_42b0&);
+typedef void* (*OrientationNormalizeFn)(cSPVector3_s0049_42b0*, const cSPVector3_s0049_42b0&);
+static inline float OrientationDot(const cSPVector3_s0049_42b0& a, const cSPVector3_s0049_42b0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float OrientationAbs(float x) { float r = (float)fabs(x); return r; }
+
+namespace SP {
+namespace EditorUtils {
 // @ 0x004906e0
-Matrix3_s0048_fde0* FUN_004906e0(Matrix3_s0048_fde0* out, Vector3 v0, Vector3 v1, Vector3 v2, Vector3 v3, Vector3 v4)
+// Makes the orientation's right axis perpendicular to both normals; when it lies in their plane already, turns the
+// orientation around its second axis instead.
+cSPMatrix3_s0049_42b0 RotateOrientation(cSPMatrix3_s0049_42b0 m, cSPVector3_s0049_42b0 from, cSPVector3_s0049_42b0 to)
 {
-    Vector3 n;
-    Cross(&n, &v3, &v4);
-    Vector3_Normalize(&n, &n);
-    float d = RowOf(&v0, 0).x * n.x + RowOf(&v0, 0).y * n.y + RowOf(&v0, 0).z * n.z;
-    float ad = d < 0 ? -d : d;
-    if (ad > 1.5258789e-05f) {
-        Vector3 u, w, x;
-        FUN_004909d0(&u, &n, &RowOf(&v0, 1));
-        Vector3_Normalize(&u, &u);
-        FUN_004909d0(&w, &n, &RowOf(&v0, 2));
-        Vector3_Normalize(&w, &w);
-        Cross(&x, &u, &w);
-        Vector3_Normalize(&x, &x);
-        RowOf(&v0, 0) = x;
-        RowOf(&v0, 1) = u;
-        RowOf(&v0, 2) = w;
-        out->Assign(&v0);
-    } else {
-        Vector3 p;
-        FUN_004909d0(&p, &n, &RowOf(&v0, 1));
-        Vector3_Normalize(&p, &p);
-        float c = p.x * RowOf(&v0, 0).x + p.y * RowOf(&v0, 0).y + p.z * RowOf(&v0, 0).z;
-        if (c < 0.0f)
-            c = 0.0f;
-        if (c > 1.0f)
-            c = 1.0f;
-        float ang = Acos(c);
-        XFormLocal tf;
-        tf.mRot[0] = RowOf(&v0, 0);
-        tf.mRot[1] = RowOf(&v0, 1);
-        tf.mRot[2] = RowOf(&v0, 2);
-        tf.mFlags |= 2;
-        tf.mVersion += 1;
-        tf.SetAngleAxis(&RowOf(&v0, 1), ang);
-        out->Assign(&tf.mRot[0]);
+    cSPVector3_s0049_42b0 rotationAxis;
+    SameFunction<OrientationNormalizeFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(&rotationAxis, SameFunction<OrientationVectorsFn>(static_cast<Vec3CrossFn>(&::Cross))(from, to));
+    ScratchSlots<5>();
+    if (OrientationAbs(OrientationDot(m[0], rotationAxis)) <= 1.5258789e-05f) {
+        cSPVector3_s0049_42b0 inPlane;
+        SameFunction<OrientationNormalizeFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(&inPlane, SameFunction<OrientationVectorsFn>(&::FUN_004909d0)(rotationAxis, m[1]));
+        ScratchSlots<12>();
+        float angle = (float)acos(SseClamp(OrientationDot(inPlane, m[0]), -1.0f, 1.0f));
+        cSPTransform transform;
+        transform.SetRotation((const cSPMatrix3&)m);
+        ((XForm2&)transform).SetA((int)&m[1], angle);   // cSPTransform::PreRotateAxis
+        ScratchSlots<14>();
+        return (const cSPMatrix3_s0049_42b0&)transform.mRotation;
     }
-    return out;
+    cSPVector3_s0049_42b0 up;
+    SameFunction<OrientationNormalizeFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(&up, SameFunction<OrientationVectorsFn>(&::FUN_004909d0)(m[1], rotationAxis));
+    cSPVector3_s0049_42b0 forwardAxis;
+    SameFunction<OrientationNormalizeFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(&forwardAxis, SameFunction<OrientationVectorsFn>(&::FUN_004909d0)(m[2], rotationAxis));
+    cSPVector3_s0049_42b0 rightAxis;
+    SameFunction<OrientationNormalizeFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(&rightAxis, SameFunction<OrientationVectorsFn>(static_cast<Vec3CrossFn>(&::Cross))(up, forwardAxis));
+    m[0] = rightAxis;
+    m[1] = up;
+    m[2] = forwardAxis;
+    return m;
+}
+}
 }
 
 // @ 0x004909d0
@@ -10443,7 +10441,7 @@ void FUN_004928d0(Blk_s0044_e800* p, Vec3W pos, Matrix3_s0049_28d0 rot, Vec3W* o
         }
         Vec3N l3; l3.x = l2.x; l3.y = l2.y; l3.z = snapped.z;
         Matrix3_s0049_28d0 built;
-        BuildFrame(&built, *(Vec3N*)&pos, *(Vec3N*)&rel, *(Vec3N*)&snapped, l3, *(Vec3N*)&l2);
+        SameFunction<RotateOrientationFn>(&SP::EditorUtils::RotateOrientation)(&built, *(Vec3N*)&pos, *(Vec3N*)&rel, *(Vec3N*)&snapped, l3, *(Vec3N*)&l2);
         *outRot = built;
         UpdateModel(0);
     }
@@ -17330,7 +17328,6 @@ namespace SP { __forceinline void cSPEditorLimbStructure_s0048_8600::SortPileLis
 // noinline: inlining them changes the code of the callers.
 template <class T> __forceinline T& Bits449(const void* p) { return *static_cast<T*>(const_cast<void*>(p)); }
 __declspec(noinline) float GetLowAngleOffset(cSPEditorBlock_s0049_0a70* self, EdList* list, Vec3* out, float k) { return F_48e590(ViewAs449<Block_s0048_e590>(self), ViewAs449<BlockList_s0048_e590>(list), ViewAs449<Vector3_s0048_e590>(out), k); }
-__declspec(noinline) Matrix3_s0049_28d0* BuildFrame(Matrix3_s0049_28d0* out, Vec3N a, Vec3N b, Vec3N c, Vec3N d, Vec3N e) { FUN_004906e0(&Bits449<Matrix3_s0048_fde0>(out), Bits449<Vector3>(&a), Bits449<Vector3>(&b), Bits449<Vector3>(&c), Bits449<Vector3>(&d), Bits449<Vector3>(&e)); return out; }
 __declspec(noinline) Vec3N* ProjPerp(Vec3N* out, const Vec3N* a, const Vec3N* b) { return &Bits449<Vec3N>(FUN_004909d0(&Bits449<Vector3>(out), &Bits449<Vector3>(a), &Bits449<Vector3>(b))); }
 __declspec(noinline) int CountSnapBlocks(SP::cSPEditorBlock_s0044_8380* self, int mode) { return CountPileWeight(ViewAs449<cSPEditorBlock_s0049_0a70>(self), mode); }
 __declspec(noinline) void MatrixApply(const Transform_s0043_6d80* t, Matrix3_s0043_6d80* m) { FUN_49ef80(ViewAs449<cSomeTracker>(const_cast<Transform_s0043_6d80*>(t)), ViewAs449<cSPVector3>(m)); }

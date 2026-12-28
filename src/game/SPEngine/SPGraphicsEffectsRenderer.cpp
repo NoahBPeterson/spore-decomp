@@ -122,7 +122,7 @@ int shaderDataStackNotEmpty();                                 // 0x00777c90
 void SetPrimitive(int, int);                                   // 0x006ddde0
 void SetActiveColor(const float*);                             // 0x006e6500
 void GetPair(int, int*, int*);                                 // 0x006e6710
-void AbsArray9(const float*, float*);                          // 0x006e6e90
+inline void AbsArray9(const float*, float*);                   // 0x006e6e90
 extern "C" int  FUN_006dde90(int, int, int, int);  // 0x006dde90
 struct RenderSet { __forceinline char FUN_006f4170() { return (char)((const cRenderInstanceSet*)this)->IsRangeEmpty(); } };  // 0x006f4170
 extern "C" char FUN_006ddcc0(int, int, void*, void*);  // 0x006ddcc0
@@ -1630,8 +1630,6 @@ struct S5 {
     // 0x6e94a0 (free, but declared here for convenience) -- not used
     // 0x6e9530 -- returns this (original: mov eax, ecx)
     S5* m9530();
-    // 0x6e95a0
-    void m95a0(unsigned char* p);
     // 0x6e9910
     void m9910(float d);
     // 0x6e9990
@@ -1704,15 +1702,6 @@ struct C9230 {
     int d5c, d60, d64, d68;
     RawRef r6c;
     C9230(const C9230& o);
-};
-struct UnitBox {
-    uchar flags;                 // +0x00  bit 1 selects the matrix path
-    uchar mAlign00[3];
-    float centreX;               // +0x04
-    float centreY;               // +0x08
-    float centreZ;               // +0x0c
-    float scale;                 // +0x10
-    float absMatrix[9];          // +0x14  f6e6e90 copies |m| of the 3x3 here
 };
 struct RefT {
     void* p;
@@ -2992,7 +2981,7 @@ extern "C" void MaxVector3(float* out, const float* a, const float* b) throw(...
 }
 
 // @ 0x006e6e90
-__declspec(noinline) void AbsArray9(const float* in, float* out)
+inline __declspec(noinline) void AbsArray9(const float* in, float* out)   // inline: callers do not rely on its registers
 {
     for (int i = 0; i < 9; ++i) {
         out[i] = fabsf(in[i]);
@@ -4486,46 +4475,94 @@ S5* S5::m9530()
     return this;
 }
 
-// @ 0x006e95a0
-__declspec(noinline) void S5::m95a0(unsigned char* p)
+typedef rw::math::fpu::Vector3Template<float, 0> SwarmVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> SwarmMatrix33;
+inline SwarmVector3 MakeCorner(float x, float y, float z) { return cSPVector3(x, y, z); }
+inline SwarmVector3 LowCorner(const SwarmVector3& center, const SwarmVector3& extent)
 {
-    const UnitBox* box = (const UnitBox*)p;
-    // 0x1533c74 is FLT_MAX (the "uninitialised bounds" sentinel), 0x13eb8b0 the sign mask of its negative
-    if (mBounds[0].x == g1533c74 || mBounds[0].x == -g1533c74)
+    return MakeCorner(center.x - extent.x, center.y - extent.y, center.z - extent.z);
+}
+inline SwarmVector3 HighCorner(const SwarmVector3& center, const SwarmVector3& extent)
+{
+    return MakeCorner(center.x + extent.x, center.y + extent.y, center.z + extent.z);
+}
+inline cSPVector3 CornerDifference(const SwarmVector3& a, const SwarmVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+inline cSPVector3 CornerSum(const SwarmVector3& a, const SwarmVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+inline void ScaleBy(SwarmVector3& v, float scale) { v.x *= scale; v.y *= scale; v.z *= scale; }
+inline void MoveBy(SwarmVector3& v, const SwarmVector3& offset) { v.x += offset.x; v.y += offset.y; v.z += offset.z; }
+// MoveBy for a corner of the box: stored back only when all three components are known.
+inline void MoveCorner(SwarmVector3& v, const SwarmVector3& offset)
+{
+    const float x = v.x + offset.x, y = v.y + offset.y, z = v.z + offset.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// v times the matrix whose rows are the axes; the first one is used with the matrix of absolute values
+inline SwarmVector3 RotateExtent(const SwarmVector3& v, const SwarmMatrix33& m)
+{
+    SwarmVector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+inline SwarmVector3 Rotate(const SwarmVector3& v, const SwarmMatrix33& m)
+{
+    const SwarmVector3 r = { v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
+                             v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                             v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z };
+    return r;
+}
+// An empty or infinite box is +/- FLT_MAX and stays as it is.
+inline bool EA::Swarm::cBoundingBox::IsMutable() const { return mMin[0] != g1533c74 && mMin[0] != -g1533c74; }
+inline SwarmVector3 EA::Swarm::cBoundingBox::Width() const { return CornerDifference(mMax, mMin); }
+inline bool EA::Swarm::cTransform::HasRotation() const { return (mFlags >> 1) & 1; }   // the bit of kHasRotation
+
+// @ 0x006e95a0
+// Replaces the box by the box around the transformed one. The half size goes through the matrix of absolute values,
+// the center through the matrix itself.
+void EA::Swarm::cBoundingBox::Transform(const EA::Swarm::cTransform& transform)
+{
+    if (!IsMutable())
         return;
-    if ((box->flags >> 1 & 1) != 0) {
-        float m[9];
-        AbsArray9(box->absMatrix, m);       // |m| of the 3x3, nine floats
-        float h = box->scale * 0.5f;
-        // half/half sums of the box (centre*2 and size*2) scaled by h
-        float ea2 = (mBounds[1].z + mBounds[0].z) * h;
-        float ea1 = (mBounds[1].y + mBounds[0].y) * h;
-        float ea0 = (mBounds[1].x + mBounds[0].x) * h;
-        float ed2 = (mBounds[1].z - mBounds[0].z) * h;
-        float ed1 = (mBounds[1].y - mBounds[0].y) * h;
-        float ed0 = (mBounds[1].x - mBounds[0].x) * h;
-        float ax = (m[6] * ed2 + m[3] * ed1) + m[0] * ed0;   // extent along x
-        float ay = (m[7] * ed2 + m[4] * ed1) + m[1] * ed0;   // extent along y
-        float az = (m[8] * ed2 + m[5] * ed1) + m[2] * ed0;   // extent along z
-        // the centre offset uses the signed matrix, the half extents the f6e6e90 copy of |m|
-        float cx = box->centreX + ((box->absMatrix[6] * ea2 + box->absMatrix[3] * ea1) + ea0 * box->absMatrix[0]);
-        float cy = box->centreY + ((box->absMatrix[7] * ea2 + box->absMatrix[4] * ea1) + box->absMatrix[1] * ea0);
-        float cz = box->centreZ + ((box->absMatrix[8] * ea2 + box->absMatrix[5] * ea1) + box->absMatrix[2] * ea0);
-        mBounds[0].x = cx - ax;
-        mBounds[0].y = cy - ay;
-        mBounds[0].z = cz - az;
-        mBounds[1].x = cx + ax;
-        mBounds[1].y = cy + ay;
-        mBounds[1].z = cz + az;
-        return;
+    if (transform.HasRotation()) {
+        cSPVector3 halfSize = Width();
+        cSPVector3 center = CornerSum(mMax, mMin);
+        const float& half = transform.mScale * 0.5f;
+        SwarmMatrix33 absolute;
+        AbsArray9(&transform.mRotation.xAxis.x, &absolute.xAxis.x);
+        ScaleBy(halfSize, half);
+        (SwarmVector3&)halfSize = RotateExtent(halfSize, absolute);
+        const SwarmVector3& extent = halfSize;
+        ScaleBy(center, half);
+        (SwarmVector3&)center = Rotate(center, transform.mRotation);
+        MoveBy(center, transform.mTranslation);
+        mMin = LowCorner(center, extent);
+        mMax = HighCorner(center, extent);
+    } else {
+        {
+            const float scale = transform.mScale;
+            mMin.x *= scale;
+            mMin.y *= scale;
+            mMin.z *= scale;
+        }
+        MoveCorner(mMin, transform.mTranslation);
+        {
+            const float scale = transform.mScale;
+            SwarmVector3& high = mMax;
+            high.x *= scale;
+            high.y *= scale;
+            high.z *= scale;
+        }
+        MoveCorner(mMax, transform.mTranslation);
     }
-    float k = box->scale;
-    mBounds[0].x = mBounds[0].x * k + box->centreX;
-    mBounds[0].y = box->centreY + mBounds[0].y * k;
-    mBounds[0].z = box->centreZ + mBounds[0].z * k;
-    mBounds[1].x = mBounds[1].x * k + box->centreX;
-    mBounds[1].y = box->centreY + mBounds[1].y * k;
-    mBounds[1].z = box->centreZ + mBounds[1].z * k;
 }
 
 // @ 0x006e9910
@@ -4806,7 +4843,7 @@ __declspec(noinline) void S6::m030(int a, int b, int c)
             int v = *(int*)e;
             box[0] = *(float*)(v + 0x50); box[1] = *(float*)(v + 0x54); box[2] = *(float*)(v + 0x58);
             box[3] = *(float*)(v + 0x5c); box[4] = *(float*)(v + 0x60); box[5] = *(float*)(v + 0x64);
-            ((S5*)box)->m95a0((unsigned char*)(e + 0x18));
+            ((EA::Swarm::cBoundingBox*)box)->Transform(*(const EA::Swarm::cTransform*)(e + 0x18));
             f6e6ee0(box, debugMat, g1533ca4, c);
         }
     }
@@ -7342,7 +7379,7 @@ void cEffectsRendererMain::DispatchWithAdditionalMaterial(void* unused, void** v
 
         // the model's bounds carried into world space by the entry's transform
         ModelBounds bounds = *(const ModelBounds*)&((cEffectsModel*)entry.mModel)->mBounds;
-        ((S5*)&bounds)->m95a0((unsigned char*)&entry.mTransform);
+        ((EA::Swarm::cBoundingBox*)&bounds)->Transform(*(const EA::Swarm::cTransform*)&entry.mTransform);
         if (((FrustumCull_006eae40*)mFrustumCuller)->FrustumTestAABB(bounds.GetMin(), bounds.GetMax(), 0x200) & cFrustumCull::kOutsideFrustum)
             continue;
 
