@@ -878,7 +878,8 @@ extern "C" int __cdecl GetLocaleInfoString_s00880910(int type, int index, wchar_
                                                      const eastl::FixedString16& locale);  // 0x00880910
 bool EA_Locale_Init_s00883730();                                   // 0x00883730
 void FUN_0067e070(unsigned int stringManager);                     // 0x0067e070, stores the global string manager
-bool ReadRegistryString(const wchar_t* path, eastl::basic_string<wchar_t>* value);  // 0x006aba80
+struct WStr6;
+bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WStr6* out);  // 0x006aba80; despite its name it reads a string from the registry
 extern const eastl::FixedString16 kDefaultLocale;                  // 0x0152d97c, empty
 // A wide string that starts empty and frees its buffer.
 struct LocaleValue : eastl::basic_string<wchar_t> {
@@ -966,7 +967,8 @@ bool cLocaleManager::Init(void* pCommandLine, void* pUnknown)
         ApplyLocaleName(value.c_str());
     } else if (commandLine->FindSwitch(L"l", false, &value, 0) != -1) {
         mbInit = SetFromMatch(reinterpret_cast<const eastl::WStr&>(value));
-    } else if (ReadRegistryString(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\Locale", &value)) {
+    } else if (D3D9ShaderGeneric3DMorphingInitialize(L"HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\SPORE\\Locale",
+                                                     reinterpret_cast<WStr6*>(&value))) {
         ApplyLocaleName(value.c_str());
     }
     if (!mbInit && SetLocale_s00882b30(kDefaultLocale, false, false)) {
