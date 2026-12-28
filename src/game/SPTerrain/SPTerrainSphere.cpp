@@ -2431,8 +2431,8 @@ struct cViewer2 {
     void Reset();               // 0x007c3c10
 };
 struct IMaterialMgr {
-    virtual void v0();          // +0x00
-    uint8_t pad[0x28 - 4];
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual void* Get(uint32_t id);   // +0x28
 };
 __forceinline IMaterialMgr* MaterialManager() { return (IMaterialMgr*)SP::MaterialManager(); }   // 0x0067dd70
@@ -2442,7 +2442,7 @@ struct cSPTransform_s00f9_a610 {
     uint8_t pad[0x178];
     __forceinline void BackTransformPoint(float3* p) { ((const cSPTransform*)this)->BackTransformPoint(*(cSPVector3*)p); }   // 0x004ff6d0 (ret 4)
 };
-uint32_t __cdecl ColorRGBAToU32(float* rgba);             // 0x????????
+__declspec(noalias) uint32_t __cdecl ColorRGBAToU32(const float* rgba);   // 0x004580c0
 struct cTerrainSphereDecal_s00f9_a610 {
     __forceinline bool GetBBoxForFace(uint32_t face, float* out);       // 0x???????? 0x00fad140
 };
@@ -7648,86 +7648,95 @@ __declspec(noinline) void cTerrainSphere141::FUN_00f9a760(int key, float v)
     } while (i < n);
 }
 
+struct LightVector_f9a7c0 {
+    float x, y, z;
+    LightVector_f9a7c0() {}
+    LightVector_f9a7c0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    __forceinline LightVector_f9a7c0& operator+=(const LightVector_f9a7c0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+struct LightVertex_f9a7c0 {
+    LightVector_f9a7c0 mPosition;    // +0x00
+    uint32_t           mColor;       // +0x0c
+    LightVector_f9a7c0 mTexCoord;    // +0x10
+};
+struct LightColor_f9a7c0 {
+    float r, g, b, a;
+    LightColor_f9a7c0(float fR, float fG, float fB, float fA = 1.0f) : r(fR), g(fG), b(fB), a(fA) {}
+    LightColor_f9a7c0() {}
+};
+
 // @ 0x00f9a7c0
+// Draws the lights of a region into its own picture, each as a square of its colour.
 __declspec(noinline) void cTerrainSphere141::RenderLightingRegion(void* a, void* b)
 {
-    // 'this' is unused; `a` is the lighting-region object, `b` is passed through unchanged.
-    SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)a;
-    cViewer2* viewer = (cViewer2*)&region->mViewer;
-
-    region->mDirty = false;
-    int n = (int)region->mLights.size();
-    if (n == 0) {
-        if (viewer->Update()) {
-            viewer->Clear(7);
-            viewer->Reset();
-            return;
+    SP::cTerrainSphereLightingRegion* const pRegion = (SP::cTerrainSphereLightingRegion*)a;
+    pRegion->mDirty = false;
+    const int nLights = (int)pRegion->mLights.size();
+    if (nLights == 0) {
+        cViewer2* const pViewer = (cViewer2*)&pRegion->mViewer;
+        if (pViewer->Update()) {
+            pViewer->Clear(7);
+            pViewer->Reset();
         }
         return;
     }
-    if (!viewer->Update())
-        return;
-    viewer->Clear(7);
-    IMaterialMgr* mm = MaterialManager();
-    void* mat = mm->Get(0x44558011);
-    void* buf = 0;
-    void* extra = 0;
-    if (!FUN_006ddcc0(3, n * 4, &buf, &extra)) {
-        viewer->Reset();
-        return;
-    }
-    MemZero(buf, 0, 0x70);
-    if (n > 0) {
-        float3 nrm[4];
-        nrm[0].x = 0.0f; nrm[0].y = 0.0f; nrm[0].z = 0.0f;
-        nrm[1].x = 1.0f; nrm[1].y = 0.0f; nrm[1].z = 0.0f;
-        nrm[2].x = 1.0f; nrm[2].y = 1.0f; nrm[2].z = 0.0f;
-        nrm[3].x = 0.0f; nrm[3].y = 1.0f; nrm[3].z = 0.0f;
-        int off = 0;
-        for (int i = 0; i < n; i++) {
-            SP::cTerrainSphereLight* e = region->mLights.mpBegin[i];
-            float3 p;
-            p.x = e->mPosition.x;
-            p.y = e->mPosition.y;
-            p.z = e->mPosition.z;
-            ((cSPTransform_s00f9_a610*)&region->mDecalTrans)->BackTransformPoint(&p);
-            float u = p.x * kTwo - kOne;
-            float w = p.y * kTwo - kOne;
-            uint8_t* v = (uint8_t*)buf + off;
-            *(float*)(v + 0x00) = u; *(float*)(v + 0x04) = w; *(float*)(v + 0x08) = 0.0f;
-            *(float*)(v + 0x1c) = u; *(float*)(v + 0x20) = w; *(float*)(v + 0x24) = 0.0f;
-            *(float*)(v + 0x38) = u; *(float*)(v + 0x3c) = w; *(float*)(v + 0x40) = 0.0f;
-            *(float*)(v + 0x54) = u; *(float*)(v + 0x58) = w; *(float*)(v + 0x5c) = 0.0f;
+    cViewer2* const pViewer = (cViewer2*)&pRegion->mViewer;
+    if (pViewer->Update()) {
+        pViewer->Clear(7);
+        void* const pMaterial = MaterialManager()->Get(0x44558011);
+        LightVertex_f9a7c0* pVertices;
+        void* pIndices;
+        if (FUN_006ddcc0(3, nLights * 4, (void**)&pVertices, &pIndices)) {
+            MemZero(pVertices, 0, 0x70);
+            int i = 0;
+            if (i < nLights) {
+                const LightVector_f9a7c0 corner0(0.0f, 0.0f, 0.0f);
+                const LightVector_f9a7c0 corner1(1.0f, 0.0f, 0.0f);
+                const LightVector_f9a7c0 corner2(1.0f, 1.0f, 0.0f);
+                const LightVector_f9a7c0 corner3(0.0f, 1.0f, 0.0f);
+                LightColor_f9a7c0 color;
+                color.a = 1.0f;
+                for (; i < nLights; ++i) {
+                    const SP::cTerrainSphereLight* const pLight = pRegion->mLights.mpBegin[i];
+                    float3 place;
+                    place.x = pLight->mPosition.x;
+                    place.y = pLight->mPosition.y;
+                    place.z = pLight->mPosition.z;
+                    ((cSPTransform_s00f9_a610*)&pRegion->mDecalTrans)->BackTransformPoint(&place);
 
-            float h = (e->mRadius / region->mDecalTrans.mScale) * kTwo;
-            *(float*)(v + 0x00) += -h;
-            *(float*)(v + 0x04) +=  h;
-            *(float*)(v + 0x1c) +=  h;
-            *(float*)(v + 0x20) +=  h;
-            *(float*)(v + 0x38) +=  h;
-            *(float*)(v + 0x3c) += -h;
-            *(float*)(v + 0x54) += -h;
-            *(float*)(v + 0x58) += -h;
+                    const float fTwo = 2.0f, fOne = 1.0f;
+                    const LightVector_f9a7c0 center(place.x * fTwo - fOne, place.y * fTwo - fOne, 0.0f);
+                    pVertices[i * 4 + 0].mPosition = center;
+                    pVertices[i * 4 + 1].mPosition = center;
+                    pVertices[i * 4 + 2].mPosition = center;
+                    pVertices[i * 4 + 3].mPosition = center;
 
-            *(float3*)(v + 0x10) = nrm[0];
-            *(float3*)(v + 0x2c) = nrm[1];
-            *(float3*)(v + 0x48) = nrm[2];
-            *(float3*)(v + 0x64) = nrm[3];
+                    const float fScale = pRegion->mDecalTrans.mScale;
+                    const float fRadius = pLight->mRadius / fScale * 2.0f;
+                    const float fMinus = -fRadius;
+                    pVertices[i * 4 + 0].mPosition += LightVector_f9a7c0(fMinus, fRadius, 0.0f);
+                    pVertices[i * 4 + 1].mPosition += LightVector_f9a7c0(fRadius, fRadius, 0.0f);
+                    pVertices[i * 4 + 2].mPosition += LightVector_f9a7c0(fRadius, fMinus, 0.0f);
+                    pVertices[i * 4 + 3].mPosition += LightVector_f9a7c0(fMinus, fMinus, 0.0f);
 
-            float rgba[3];
-            rgba[0] = e->mColor.x;
-            rgba[1] = e->mColor.y;
-            rgba[2] = e->mColor.z;
-            uint32_t c = ColorRGBAToU32(rgba);
-            *(uint32_t*)(v + 0x0c) = c;
-            *(uint32_t*)(v + 0x28) = c;
-            *(uint32_t*)(v + 0x44) = c;
-            *(uint32_t*)(v + 0x60) = c;
-            off += 0x70;
+                    pVertices[i * 4 + 0].mTexCoord = corner0;
+                    pVertices[i * 4 + 1].mTexCoord = corner1;
+                    pVertices[i * 4 + 2].mTexCoord = corner2;
+                    pVertices[i * 4 + 3].mTexCoord = corner3;
+
+                    color.r = pLight->mColor.x;
+                    color.g = pLight->mColor.y;
+                    color.b = pLight->mColor.z;
+                    pVertices[i * 4 + 0].mColor = ColorRGBAToU32(&color.r);
+                    pVertices[i * 4 + 1].mColor = pVertices[i * 4 + 0].mColor;
+                    pVertices[i * 4 + 2].mColor = pVertices[i * 4 + 0].mColor;
+                    pVertices[i * 4 + 3].mColor = pVertices[i * 4 + 0].mColor;
+                }
+            }
+            FUN_006ddd80(3, pMaterial, mF308, b);
         }
+        pViewer->Reset();
     }
-    FUN_006ddd80(3, mat, mF308, b);
-    viewer->Reset();
 }
 
 struct DecalLayer_s00f9_abc0 {               // vector of decals, 0x14-byte stride
