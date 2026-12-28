@@ -1025,19 +1025,35 @@ struct CloudAdvance { float a, b; char* data; };
 struct CmdSink3;
 struct CmdSink2;
 
+// What to draw: the resource, its level of detail and its kind (0x20 bytes, at +0x108 of the description).
+struct cCloudResourceKey {
+    int64_t mId;                    // 0x00
+    uint8_t mLod;                   // 0x08
+    uint8_t mKind;                  // 0x09  15: the level of detail is looked up from the id
+    uint16_t mUnk0a;
+    uint32_t mUnk0c[3];             // 0x0c
+    int64_t mTextureId;             // 0x18  (name guessed)
+};
+struct cCloudDescription_s00f58240 {
+    char    mPad00[0x108];
+    cCloudResourceKey mKey;         // 0x108
+    char    mPad128;
+    uint8_t mParamIndex;            // 0x129
+};
+
 struct CmdSink {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-    virtual void v4(unsigned char a, void* b);              // +0x10
+    virtual void v4(int lod, void* b);                      // +0x10
     virtual CmdSink3* v5();                                 // +0x14
-    virtual char v6(void* a, void* b, void* c);             // +0x18
+    virtual bool v6(void* a, const cCloudResourceKey& key, int* handle);    // +0x18
     virtual void v7(int a);                                 // +0x1c
     virtual void v8();                                      // +0x20
-    virtual void v9(int a, int b);                          // +0x24
+    virtual void v9(int handle, bool enable);                          // +0x24
     virtual void v10();                                     // +0x28
-    virtual char v11(void* a, void* b, void* c);            // +0x2c
+    virtual bool v11(void* a, const cCloudResourceKey& key, int* handle);   // +0x2c
     virtual void v12(int a);                                // +0x30
     virtual void v13();                                     // +0x34
-    virtual void v14(int a, int b);                         // +0x38
+    virtual void v14(int handle, bool enable);                         // +0x38
 };
 
 struct CmdSink2 {
@@ -1048,7 +1064,7 @@ struct CmdSink2 {
 struct CmdSink3 {
     virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
     virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7(); virtual void r8();
-    virtual char r9(int a, int b, int c);                   // +0x24
+    virtual unsigned char r9(int64_t id, int lod);          // +0x24
 };
 
 struct CmdOwner {
@@ -1065,7 +1081,7 @@ struct cCloudCmdState {
     char     pad0d;
     uint8_t  b0e;                   // +0x0e
     char     pad0f[0x1c - 0x0f];
-    char*    p1c;                   // +0x1c
+    cCloudDescription_s00f58240* mDesc;   // +0x1c
     char     pad20[0x28 - 0x20];
     CmdOwner* mOwner;               // +0x28
     char     pad2c[0xcc - 0x2c];
@@ -1075,15 +1091,14 @@ struct cCloudCmdState {
     char     pad144[0x180 - 0x144];
     int      i180;                  // +0x180
     char     pad184[0x1d8 - 0x184];
-    int      i1d8;                  // +0x1d8
-    int      i1dc;                  // +0x1dc
+    int64_t  mId;                   // +0x1d8
     char     pad1e0[0x230 - 0x1e0];
     int      i230;                  // +0x230
     int      i234;                  // +0x234
     char     b238[4];               // +0x238
     uint8_t  b23c;                  // +0x23c
 
-    bool Process(int mode, int* args, int argc);    // 0x00f58240
+    bool Process(int param, int* args, int argc);    // 0x00f58240
     void SetEnabled(char e);
 };
 
@@ -1120,87 +1135,73 @@ __declspec(noinline) bool __cdecl AdvanceCloud(CloudAdvance_s00f58120* o, float 
     return 1;
 }
 
+// Sets a parameter of the running effect: 0 and 1 replace the resource it draws with (for the two kinds of handle; args[1],
+// if given, must name this effect's parameter), 2 stores args[0].  `this` is the effect's third base (object + 8).
 // @ 0x00f58240
-bool cCloudCmdState::Process(int mode, int* args, int argc)
+bool cCloudCmdState::Process(int param, int* args, int argc)
 {
-    if (mode == 0) {
-        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
-            return 1;
-        int v = args[0];
-        if (i1d8 == v && i1dc == (v >> 31))
-            return 1;
-        i1d8 = v;
-        i1dc = v >> 31;
+    switch (param) {
+    case 0: {
+        if (argc >= 2 && args[1] != mDesc->mParamIndex)
+            break;
+        const int64_t id = args[0];
+        if (mId == id)
+            break;
+        mId = id;
         if (i230 < 0)
-            return 1;
+            break;
 
-        CmdSink* p = mOwner->o8();
-        p->v12(i230);
-
-        uint32_t local[8];
-        memcpy(local, p1c + 0x108, 0x20);
-        ((uint8_t*)local)[8] = 9;
-        if (((uint8_t*)local)[9] == 0x0f) {
-            CmdSink2* q = mOwner->o12();
-            CmdSink3* r = q->q5();
-            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[6], (int)local[7], 9);
+        CmdSink* const sink = mOwner->o8();
+        sink->v12(i230);
+        cCloudResourceKey key(mDesc->mKey);
+        key.mId = mId;
+        key.mLod = 9;
+        if (key.mKind == 15)
+            key.mLod = mOwner->o12()->q5()->r9(key.mTextureId, key.mLod);
+        if (sink->v11(((char*)this - 8) ? ((char*)this - 4) : 0, key, &i230)) {
+            b23c = key.mLod;
+            sink->v4(b23c, b238);
+            if (b0c && b0e)
+                sink->v14(i230, true);
+        } else {
+            i230 = -1;
         }
-
-        char* arg = ((char*)this - 8) ? ((char*)this - 4) : 0;
-        if (p->v11(arg, local, &i230)) {
-            b23c = ((uint8_t*)local)[8];
-            p->v4(b23c, b238);
-            if (!b0c)
-                return 1;
-            if (!b0e)
-                return 1;
-            p->v14(i230, 1);
-            return 1;
-        }
-        i230 = -1;
-        return 1;
+        break;
     }
-    if (mode == 1) {
-        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
-            return 1;
-        int v = args[0];
-        if (i1d8 == v && i1dc == (v >> 31))
-            return 1;
-        i1d8 = v;
-        i1dc = v >> 31;
+    case 1: {
+        if (argc >= 2 && args[1] != mDesc->mParamIndex)
+            break;
+        const int64_t id = args[0];
+        if (mId == id)
+            break;
+        mId = id;
         if (i234 < 0)
-            return 1;
+            break;
 
-        CmdSink* p = mOwner->o8();
-        p->v7(i234);
-
-        uint32_t local[8];
-        memcpy(local, p1c + 0x108, 0x20);
-        ((uint8_t*)local)[8] = 0;
-        if (((uint8_t*)local)[9] == 0x0f) {
-            CmdSink2* q = mOwner->o12();
-            CmdSink3* r = q->q5();
-            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[0], (int)local[1], 0);
+        CmdSink* const sink = mOwner->o8();
+        sink->v7(i234);
+        cCloudResourceKey key(mDesc->mKey);
+        key.mId = mId;
+        key.mLod = 0;
+        if (key.mKind == 15)
+            key.mLod = mOwner->o12()->q5()->r9(key.mId, key.mLod);
+        if (sink->v6((char*)this - 8, key, &i234)) {
+            b23c = key.mLod;
+            sink->v4(b23c, b238);
+            if (b0c && b0e)
+                sink->v9(i234, true);
+        } else {
+            i234 = -1;
         }
-
-        if (p->v6((char*)this - 8, local, &i234)) {
-            b23c = ((uint8_t*)local)[8];
-            p->v4(b23c, b238);
-            if (!b0c)
-                return 1;
-            if (!b0e)
-                return 1;
-            p->v9(i234, 1);
-            return 1;
-        }
-        i234 = -1;
-        return 1;
+        break;
     }
-    if (mode == 2) {
+    case 2:
         i180 = args[0];
-        return 1;
+        break;
+    default:
+        return false;
     }
-    return 0;
+    return true;
 }
 
 struct CmdSink3_s00f58520;
@@ -1421,7 +1422,7 @@ struct cSwarmField {
     void Release();
     void Reset(int arg);
     void SetObject(void* obj);
-    void Update(void* p, void* arg);
+    bool Update(void* p, void* arg);
     void SetPoint(float* p);
     __forceinline void WorldToSwarm(SwarmVec3_s00f585b0* point) const { mTransform.ToLocal(point); }
     __forceinline void WorldToField(SwarmVec3_s00f585b0* point) const { WorldToSwarm(point); }
@@ -1670,12 +1671,12 @@ struct cSwarmParams_s00f585b0 {
 };
 // A member read through a null-checked accessor: the value is loaded into a register of its own.
 static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
-extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+extern "C" bool __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
                                      float a5, void* a6, void* a7, void* a8,
                                      bool a9, void* a10, int a11);
 
 // @ 0x00f58a60
-void cSwarmField::Update(void* p, void* arg)
+bool cSwarmField::Update(void* p, void* arg)
 {
     const cSwarmFieldInfo_s00f585b0* info = (const cSwarmFieldInfo_s00f585b0*)m_owner;
     const cSwarmParams_s00f585b0* q = (const cSwarmParams_s00f585b0*)p;
@@ -1683,7 +1684,7 @@ void cSwarmField::Update(void* p, void* arg)
     if (!info->mCurve.empty())
         v = v * SampleFloatCurve(info->mCurve, FloatValue_s00f585b0(q->mTime / q->mDuration));
     const FloatValue_s00f585b0 scale(mTransform.mScale);
-    FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
+    return FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
                  (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
                  &mTransform, 0);
 }
@@ -1821,8 +1822,18 @@ namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0
 
 namespace s00f59370 {
 
-struct Vec3 { float x, y, z; Vec3() {} Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {} Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {} };
-struct cTransform_s00f59370 { Vec3 mTranslation; float mScale; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+    const float& operator[](int i) const { return (&x)[i]; }
+    Vec3 operator-(const Vec3& v) const { return Vec3(x - v.x, y - v.y, z - v.z); }
+    Vec3& operator+=(const Vec3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+};
+// The largest float.  Retail reads it from the datum at 0x015b0c34, which this file must own: only for a file-static
+// float does cl move the load in front of the stores to the object.
+static float sMaxFloat = 3.402823466e+38f;
 struct cSPTransformOps_s00f59370 {
     unsigned short mFlags;                  // 0x00, bit 1: has rotation
     unsigned short mPad;                    // 0x02
@@ -1837,82 +1848,68 @@ struct cSPTransformOps_s00f59370 {
                     (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
                     (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
     }
-    __forceinline void TransformPoint(Vec3& v) const
-    {
-        if (mFlags & 2)
-            v = RotateVector(v);
-        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
-        v.x = mTranslation.x + scaled.x;
-        v.y = mTranslation.y + scaled.y;
-        v.z = mTranslation.z + scaled.z;
-    }
     void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
     void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
+    void TransformPoint(Vec3& v) const
+    {
+        if (mFlags & 2) {
+            const float (&R)[3][3] = mRotation;
+            v = Vec3(R[0][0] * v.x + R[1][0] * v.y + R[2][0] * v.z, R[0][1] * v.x + R[1][1] * v.y + R[2][1] * v.z,
+                     R[0][2] * v.x + R[1][2] * v.y + R[2][2] * v.z);
+        }
+        {
+            const float x = v.x * mScale, y = v.y * mScale, z = v.z * mScale;
+            v.x = x; v.y = y; v.z = z;
+        }
+        {
+            const float x = v.x + mTranslation.x, y = v.y + mTranslation.y, z = v.z + mTranslation.z;
+            v.x = x; v.y = y; v.z = z;
+        }
+    }
 };
+inline void MoveBy(Vec3& point, const Vec3 offset) { point.x += offset.x; point.y += offset.y; point.z += offset.z; }
+struct cBounds_s00f59370 {
+    Vec3 mMin;                              // 0x00  +/- FLT_MAX: infinite / empty
+    Vec3 mMax;                              // 0x0c
+    void Translate(Vec3 offset)
+    {
+        if (mMin[0] != sMaxFloat && mMin[0] != -sMaxFloat) {
+            MoveBy(mMin, offset);
+            mMax += offset;
+        }
+    }
+};
+// The effect object seen from its second base (cSwarmField + 8).
 struct cParticlesForceStep_s00f59370 {
     char mPad00[0xa0];
-    float mAccA0X;                  // 0xa0
-    float mAccA0Y;                  // 0xa4
-    float mAccA0Z;                  // 0xa8
-    float mAccAcX;                  // 0xac
-    float mAccAcY;                  // 0xb0
-    float mAccAcZ;                  // 0xb4
-    Vec3 mVelocity;                 // 0xb8
-    cSPTransformOps_s00f59370 mXformA;      // 0xc4
-    cSPTransformOps_s00f59370 mXformB;      // 0xfc
+    cBounds_s00f59370 mBounds;              // 0xa0
+    char mPadb8[0xbc - 0xb8];
+    Vec3 mPosition;                         // 0xbc
+    cSPTransformOps_s00f59370 mXformA;      // 0xc8
+    cSPTransformOps_s00f59370 mXformB;      // 0x100
     char mPad138[0x1e0 - 0x138];
-    void* mPtr1e0;
+    float* mPtr1e0;                         // 0x1e0
     char mPad1e4[0x1f8 - 0x1e4];
-    unsigned char mFlag1f8;         // 0x1f8
+    unsigned char mFlag1f8;                 // 0x1f8
     void FUN_00f59370(const void* a, const void* b);       // 0x00f59370
 };
-extern "C" const float g_noDirection;       // 0x015b0c34
 
+// Takes over the source transform `a` and the rigid transform `b`, recomputes the effect's position from them and moves
+// the bounding box by the same distance.
 // @ 0x00f59370
 void cParticlesForceStep_s00f59370::FUN_00f59370(const void* a, const void* b)
 {
     mXformA.Assign(a);
     mXformB.Assign(b);
     if (mPtr1e0)
-        ((::s00f585b0::cSwarmField*)((char*)this - 8))->SetPoint((float*)mPtr1e0);
+        ((::s00f585b0::cSwarmField*)((char*)this - 8))->SetPoint(mPtr1e0);
     mFlag1f8 = 0;
 
-    Vec3 prev = mVelocity;
-    mVelocity = mXformA.mTranslation;
-
-    if (mXformB.mFlags & 2)
-    {
-        float x = mVelocity.x;
-        float y = mVelocity.y;
-        float z = mVelocity.z;
-        const float (&R)[3][3] = mXformB.mRotation;
-        mVelocity.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-        mVelocity.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-        mVelocity.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-    }
-
-    float s = mXformB.mScale;
-    mVelocity.z = mVelocity.z * s;
-    mVelocity.y = s * mVelocity.y;
-    mVelocity.x = s * mVelocity.x;
-    mVelocity.x = mXformB.mTranslation.x + mVelocity.x;
-    mVelocity.y = mXformB.mTranslation.y + mVelocity.y;
-    mVelocity.z = mXformB.mTranslation.z + mVelocity.z;
-
-    float noDir = g_noDirection;
-    if (mAccA0X == noDir)
-        return;
-    float dx = mVelocity.x - prev.x;
-    float dy = mVelocity.y - prev.y;
-    float dz = mVelocity.z - prev.z;
-    if (mAccA0X == noDir || mAccA0X == -noDir)
-        return;
-    mAccA0X = mAccA0X + dx;
-    mAccA0Y = dy + mAccA0Y;
-    mAccA0Z = dz + mAccA0Z;
-    mAccAcX = mAccAcX + dx;
-    mAccAcY = dy + mAccAcY;
-    mAccAcZ = dz + mAccAcZ;
+    const Vec3 oldPosition(mPosition);
+    mPosition = mXformA.mTranslation;
+    mXformB.TransformPoint(mPosition);
+    if (mBounds.mMin.x != sMaxFloat)
+        mBounds.Translate(mPosition - oldPosition);
 }
 
 struct cRigidTransform_s00f59370 {
@@ -3477,17 +3474,11 @@ void WriteParticleQuadsHeight(EmitterContextLocal_s00f5dbb0* ctx, VertexWriter_s
 // ---------------------------------------------------------------------------------------------
 // slice s00f5e910 -- particle initialisation / motion
 // ---------------------------------------------------------------------------------------------
-// Support types for 0x00f5e910. They use the exact names and scope of the slice's EA::Swarm types so
-// the compiler emits the same call relocations. Vector3 is only forward declared: its real definition
-// lives in a generated header under src/game/include, which we must not copy.
 namespace EA { namespace Swarm {
 
-struct Vector3;
-
-struct cParticleBase_s00f5e910_local { float mAge, mLife; float mPosition[3], mVelocity[3]; };
 struct cParticle {
     void* mpNext; void* mpPrev;
-    cParticleBase_s00f5e910_local mBase;
+    cParticleBase mBase;                                       // 0x08
     float mSize, mAspectRatio, mRotation, mAlpha;
     float mColor[3];
     uint8_t mFrame; uint8_t mUnused[3];
@@ -3495,97 +3486,68 @@ struct cParticle {
 struct cParticlesDescription {
     uint32_t mPad0[2]; uint32_t mFlags;
     uint8_t mPad0c[0x158 - 0x0c];
-    float mField158;
+    float mField158;                                           // 0x158 drag
     uint8_t mPad15c[0x238 - 0x15c];
-    void* mImpulseTable;
+    cAttractor mAttractor;                                     // 0x238
+    bool TestFlag(int bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cParticleUpdateParams {
     uint8_t mPad00[0x6c];
-    float mImpulse[3];
+    rw::math::fpu::Vector3Template<float, 0> mImpulse;         // 0x6c
     uint8_t mPad78[0x1c];
-    float mTarget[3];
-    float mFieldA0;
+    rw::math::fpu::Vector3Template<float, 0> mTarget;          // 0x94
+    float mFieldA0;                                            // 0xa0
     uint8_t mPadA4[0x114];
-    uint32_t mField1b8;
+    uint32_t mField1b8;                                        // 0x1b8 the force map
 };
-
-__forceinline bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out) {   // 0x00a79500
-    return ApplyAttractor(*(const cAttractor*)table, *(const rw::math::fpu::Vector3Template<float, 0>*)direction, scale, (rw::math::fpu::Vector3Template<float, 0>*)out);
-}
-bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition);                            // 0x00f58a60
-bool ApplyForceMap(cParticle* particle, float dt);                                                  // 0x00f595e0
 
 }} // namespace EA::Swarm
 
 using namespace EA::Swarm;
 
 namespace s00f5e910 {
-
-struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
-struct cParticlesEffect {
-    void* mpDescription;
-    void InitParticleQuadTables(bool b);
-    void Emit(cParticleStub* p, float t);
-    void Kill(cParticleStub* p);
-};
-
+static inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; return a; }
+static inline cSPVector3& operator*=(cSPVector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static inline const float& MinRef(const float& a, const float& b) { return b < a ? b : a; }
 } // namespace s00f5e910
+extern "C" const float g_148f074;   // 0x0148f074  0.06666667f, the longest time step
 
+// Moves one particle by dt in steps of at most 1/15 s; false when it has expired or was killed.
 // @ 0x00f5e910
 bool UpdateParticleMotion(cParticle* particle, float dt,
                           cParticlesDescription* desc, cParticleUpdateParams* params)
 {
-    float age = particle->mBase.mAge + dt;
-    particle->mBase.mAge = age;
-    if (particle->mBase.mLife <= age)
+    using namespace s00f5e910;
+    particle->mBase.mAge += dt;
+    if (particle->mBase.mAge >= particle->mBase.mLife)
         return false;
 
-    for (;;) {
-        float step;
-        if (dt > 0.06666667f)
-            step = 0.06666667f;
-        else
-            step = dt;
+    cSPVector3& position = (cSPVector3&)particle->mBase.mPosition;
+    cSPVector3& velocity = (cSPVector3&)particle->mBase.mVelocity;
+    do {
+        const float step = MinRef(dt, g_148f074);
+        const cSPVector3 oldPosition(position);
+        position += velocity * step;
 
-    float oldPosition[3];
-    oldPosition[0] = particle->mBase.mPosition[0];
-    oldPosition[1] = particle->mBase.mPosition[1];
-    oldPosition[2] = particle->mBase.mPosition[2];
-    particle->mBase.mPosition[0] = oldPosition[0] + particle->mBase.mVelocity[0] * step;
-    particle->mBase.mPosition[1] = oldPosition[1] + particle->mBase.mVelocity[1] * step;
-    particle->mBase.mPosition[2] = oldPosition[2] + particle->mBase.mVelocity[2] * step;
-
-        float impulse[3];
-        impulse[0] = params->mImpulse[0];
-        impulse[1] = params->mImpulse[1];
-        impulse[2] = params->mImpulse[2];
-        if (((desc->mFlags >> 23) & 1) != 0) {
-            float direction[3];
-            direction[0] = params->mTarget[0] - particle->mBase.mPosition[0];
-            direction[1] = params->mTarget[1] - particle->mBase.mPosition[1];
-            direction[2] = params->mTarget[2] - particle->mBase.mPosition[2];
-            if (!ApplyDirectedImpulse(desc->mImpulseTable, (const Vector3*)direction,
-                                      params->mFieldA0, (Vector3*)impulse))
+        rw::math::fpu::Vector3Template<float, 0> impulse = params->mImpulse;
+        if (desc->TestFlag(23)) {
+            const cSPVector3 direction = (const cSPVector3&)params->mTarget - position;
+            if (!ApplyAttractor(desc->mAttractor, direction, params->mFieldA0, &impulse))
                 return false;
         }
+        velocity += (const cSPVector3&)impulse * step;
+        velocity *= 1.0f - desc->mField158 * step;
 
-        particle->mBase.mVelocity[0] += impulse[0] * step;
-        particle->mBase.mVelocity[1] += impulse[1] * step;
-        particle->mBase.mVelocity[2] += impulse[2] * step;
-        float damping = 1.0f - desc->mField158 * step;
-        particle->mBase.mVelocity[0] *= damping;
-        particle->mBase.mVelocity[1] *= damping;
-        particle->mBase.mVelocity[2] *= damping;
-
-        if (((desc->mFlags >> 12) & 1) != 0 && !FUN_00f58a60(particle, (const Vector3*)oldPosition))
+        if (desc->TestFlag(12) && !((::s00f585b0::cSwarmField*)params)->Update(particle, (void*)&oldPosition))
             return false;
-        if (params->mField1b8 != 0 && !ApplyForceMap(particle, step))
+        if (params->mField1b8 != 0 && !((::s00f59370::cParticlesEffect_s00f59370*)params)->ApplyForceMap((::s00f59370::cParticle_s00f59370*)particle, step))
             return false;
 
         dt -= step;
-        if (dt <= 0.0f)
-            return true;
-    }
+    } while (dt > 0.0f);
+    return true;
 }
 
 // ---------------------------------------------------------------------------------------------

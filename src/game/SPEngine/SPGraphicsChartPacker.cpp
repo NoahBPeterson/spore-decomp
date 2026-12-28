@@ -653,50 +653,43 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
     FUN_006de580(first, top, hole, value, compare);
 }
 
-// The make-heap push of a 0x34-byte record calls the heap adjuster at 0x006dea60 with its raw five-argument shape.
-typedef void (__cdecl* AdjustHeapRecordFn)(int first, int top, int size, int pos, Rec13 record);              // 0x006dea60
-
 // @ 0x006deb70
-void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006deb70
+void PopHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, ClusterAreaLess compare)
 {
-    uint32_t* old = (uint32_t*)(param_2 - 0x34);
-    Rec13 record;
-    uint32_t* rd = (uint32_t*)&record;
-    for (int i = 0xd; i != 0; --i)
-        *rd++ = *old++;
-    old = (uint32_t*)(param_2 - 0x34);
-    uint32_t* pu15 = param_1;
-    uint32_t* pu16 = old;
-    for (int i = 0xd; i != 0; --i)
-        *pu16++ = *pu15++;
-    ((AdjustHeapRecordFn)AdjustHeapCR_Body)((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
-    (void)param_3;
+    const SP::cClusterRect_s006d_eee0 bottom(*(last - 1));
+    *(last - 1) = *first;
+    AdjustHeapCR_Body(first, 0, (int)(last - first) - 1, 0, bottom, compare);
 }
+
+static inline void MultiplyBy(float& value, const float& factor) { value *= factor; }
 
 // @ 0x006dec60
 void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 {
-    if (cluster->mExcluded == '\0')
+    if (!cluster->mExcluded)
     {
-        float linearScale = BakeSqrtSS(factor);
+        const float linearScale = sqrtf(factor);
         // the cluster's UVs in its mesh's vertex stream
         VertexStreamDesc& stream = ((VertexStreamDesc*)mpVecBegin)[cluster->mMeshIndex];
         for (int v = cluster->mStartIndex; v < cluster->mEndIndex; ++v)
         {
-            float* uv = (float*)(stream.mpVertices + stream.mStride * v);
-            uv[0] = uv[0] * linearScale;
-            uv[1] = uv[1] * linearScale;
+            Vector2& uv = *(Vector2*)(stream.mpVertices + stream.mStride * v);
+            uv.x *= linearScale;
+            uv.y *= linearScale;
         }
         // and its outline
         int vertCount = (int)(cluster->mVertEnd - cluster->mVertBegin);
         for (int i = 0; i < vertCount; ++i)
         {
-            cluster->mVertBegin[i].x *= linearScale;
-            cluster->mVertBegin[i].y *= linearScale;
+            Vector2& point = cluster->mVertBegin[i];
+            MultiplyBy(point.x, linearScale);
+            MultiplyBy(point.y, linearScale);
         }
-        cluster->mWidth *= linearScale;
-        cluster->mHeight *= linearScale;
-        cluster->mAreaWeight *= factor;
+        const float width = cluster->mWidth;
+        cluster->mWidth = width * linearScale;
+        const float& heightScale = linearScale;
+        cluster->mHeight *= heightScale;
+        MultiplyBy(cluster->mAreaWeight, factor);
     }
 }
 

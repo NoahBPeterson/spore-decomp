@@ -1109,21 +1109,13 @@ struct Vector3_s00f74fe0 {
     Vector3_s00f74fe0(const Vector3_s00f74fe0& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3_s00f74fe0& operator+=(const Vector3_s00f74fe0& v) { x += v.x; y += v.y; z += v.z; return *this; }
     Vector3_s00f74fe0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-    void Set(float _x, float _y, float _z) { x = _x; y = _y; z = _z; }
+    float& operator[](int i) { return (&x)[i]; }
 };
 typedef Vector3_s00f74fe0 Vector3;
 struct cBoundingBox_s00f74fe0 {
     Vector3 mMin;    // +0x00
     Vector3 mMax;    // +0x0c
-
-    bool Empty() const { return mMin.x == kFXMaxFloat; }
-    void Translate(const Vector3& v)
-    {
-        if (kFXMaxFloat != mMin.x && -kFXMaxFloat != mMin.x) {
-            mMin += v;
-            mMax += v;
-        }
-    }
+    void Translate(const Vector3& offset);   // leaves an empty or infinite box alone
 };
 typedef cBoundingBox_s00f74fe0 cBoundingBox;
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -1149,18 +1141,25 @@ struct cTransform_s00f74fe0 {           // 0x38 bytes (== cSPTransform)
                        mRotation[0][1] * v.x + mRotation[1][1] * v.y + mRotation[2][1] * v.z,
                        mRotation[0][2] * v.x + mRotation[1][2] * v.y + mRotation[2][2] * v.z);
     }
+    // Moves the point in place: rotate, scale, translate.
+    void MovePoint(Vector3& v) const
+    {
+        if (mFlags & kHasRotation) {
+            const float (&m)[3][3] = mRotation;
+            v = Vector3(m[0][0] * v.x + m[1][0] * v.y + m[2][0] * v.z,
+                        m[0][1] * v.x + m[1][1] * v.y + m[2][1] * v.z,
+                        m[0][2] * v.x + m[1][2] * v.y + m[2][2] * v.z);
+        }
+        const float scaledX = mScale * v.x, scaledY = mScale * v.y, scaledZ = mScale * v.z;
+        v.x = scaledX; v.y = scaledY; v.z = scaledZ;
+        const float movedX = mTranslation.x + v.x, movedY = mTranslation.y + v.y, movedZ = mTranslation.z + v.z;
+        v.x = movedX; v.y = movedY; v.z = movedZ;
+    }
     Vector3 RotateVector(const Vector3& v) const
     {
         return Vector3((mRotation[1][0] * v.y + mRotation[2][0] * v.z) + mRotation[0][0] * v.x,
                        (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
                        (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
-    }
-    __forceinline void TransformInPlace(Vector3& v) const
-    {
-        if (mFlags & kHasRotation)
-            v = Rotate(v);
-        v.Set(v.x * mScale, v.y * mScale, v.z * mScale);
-        v.Set(v.x + mTranslation.x, v.y + mTranslation.y, v.z + mTranslation.z);
     }
     Vector3 TransformPoint(const Vector3& v) const
     {
@@ -2627,19 +2626,32 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
 }
 }}  // namespace EA::Swarm
 
+// The largest float (retail datum 0x015b0edc).  Only for a file-static float does cl move the load in front of the stores.
+static float sBoxMaxFloat = 3.402823466e+38f;
+inline void cBoundingBox_s00f74fe0::Translate(const Vector3& offset)
+{
+    if (mMin.x != sBoxMaxFloat && mMin.x != -sBoxMaxFloat) {
+        mMin[0] += offset.x; mMin.y += offset.y; mMin.z += offset.z;
+        mMax.x += offset.x; mMax.y += offset.y; mMax.z += offset.z;
+    }
+}
+
+// Takes over the source and the rigid transform, recomputes the position from them and moves the bounding box along.
 // @ 0x00f75990
 void cDistributeEffectOld::SetTransforms(const void* pSource, const void* pRigid)
 {
     mSourceTransform.Assign(pSource);
     mRigidTransform.Assign(pRigid);
+    mTransformDirty = 0;
 
     mTransformDirty = 0;
     const Vector3 oldPosition = mPosition;
     mPosition = mSourceTransform.mTranslation;
-    mRigidTransform.TransformInPlace(mPosition);
-
-    if (!mBounds.Empty())
-        mBounds.Translate(mPosition - oldPosition);
+    mRigidTransform.MovePoint(mPosition);
+    if (mBounds.mMin.x != sBoxMaxFloat) {
+        Vector3 delta = mPosition - oldPosition;
+        mBounds.Translate(delta);
+    }
 }
 
 // @ 0x00f75c10
@@ -6000,39 +6012,29 @@ template <> void cTerrainMap<float>::Convolve(int face, int x, int y, float* dst
     dst[centre] = sum;
 }
 
+// Fills this map from a finer one: each texel is the mean of the ratio x ratio block it covers.
 // @ 0x00f87ea0
 template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src)
 {
-    int dstSize = static_cast<int>(mFaceSize);
-    int srcSize = static_cast<int>(src.mFaceSize);
-    int ratio = srcSize / dstSize;
-    if (ratio <= 1 || srcSize % dstSize != 0)
+    const int dstSize = static_cast<int>(mFaceSize);
+    const int srcSize = static_cast<int>(src.mFaceSize);
+    const int ratio = srcSize / dstSize;
+    const int rest = srcSize % dstSize;
+    if (ratio <= 1 || rest != 0)
         return;
     for (int face = 0; face < 6; ++face)
     {
-        const float* sp = src.mMapData.mpBegin + srcSize * srcSize * face;
-        float* dp = mMapData.mpBegin + dstSize * dstSize * face;
-        float inv = 1.0f / static_cast<float>(ratio * ratio);
+        const float* const texels = src.mMapData.mpBegin + src.mFaceSize * src.mFaceSize * face;
+        const int faceStart = face * dstSize * dstSize;
         for (int y = 0; y < dstSize; ++y)
         {
             for (int x = 0; x < dstSize; ++x)
             {
                 float total = 0.0f;
-                for (int j = 0; j < ratio; ++j)
-                {
-                    const float* row = sp + (y * ratio + j) * srcSize + x * ratio;
-                    float evens = 0.0f, odds = 0.0f;
-                    int i = 0;
-                    for (; i + 1 < ratio; i += 2)
-                    {
-                        evens += row[i];
-                        odds += row[i + 1];
-                    }
-                    if (i < ratio)
-                        total += row[i];
-                    total = (evens + odds) + total;
-                }
-                *dp++ = inv * total;
+                for (int j = y * ratio; j < (y + 1) * ratio; ++j)
+                    for (int i = x * ratio; i < (x + 1) * ratio; ++i)
+                        total += texels[j * srcSize + i];
+                mMapData[faceStart + (y * dstSize + x)] = total * (1.0f / static_cast<float>(ratio * ratio));
             }
         }
     }

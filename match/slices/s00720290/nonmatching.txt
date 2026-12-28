@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /fp:fast)
-00720290  462  MeshAdj::AddTri: param mapping fixed (f4=arg2, f5=arg3, loops arg2 times); complete, /O2 scheduling/register diff remains. difftest WEAK (208 valid, 26.1% coverage)
 00720c90  115  UninitCopyFace28: complete; original skips mArea in the copy, register allocation differs

@@ -4,6 +4,7 @@
 #define GAME_NSPCREATUREANIM_BAKEDANIMATIONSTANDINS_H
 
 namespace nSPCreatureAnim {
+struct creature_instance_data;
 struct baked_animation_data_s009ac530 {
     char     pad_00[0xc];
     uint32_t mChannels;   // +0x0c
@@ -21,6 +22,7 @@ struct baked_animation_s009ac530 {
     void Create(uint32_t numFrames, uint32_t numChannels,
                 const uint32_t* src, float scale);
     void GetFrameRange(float t, int* outStart, int* outEnd);
+    void EvaluateBodyState(float time, creature_instance_data* instance, bool blendIn, float keep, float weight);   // 0x009afe90
 };
 }  // namespace nSPCreatureAnim
 

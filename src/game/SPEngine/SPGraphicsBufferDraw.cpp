@@ -573,54 +573,65 @@ void FUN_006ddf80(void)
   }
 }
 
+extern uint32_t g_renderStateDirty;                                           // 0x016fa38c
+static __forceinline void SetDepthFunction(int function)
+{
+  g_renderStateDirty |= 2;
+  DAT_016f9200 = function;
+}
+
+struct QuadPosition {
+  float x, y, z;
+  QuadPosition(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct QuadTexCoord {
+  float u, v;
+  QuadTexCoord(float pu, float pv) : u(pu), v(pv) {}
+};
+struct QuadVertex {
+  QuadPosition mPosition;
+  QuadTexCoord mTexCoord;                                                     // +0x0c
+};
+static __forceinline int LockQuad(int count, QuadVertex*& vertices)
+{
+  uint32_t stride;
+  return g_bufferDraw->Lock(count, (void**)&vertices, &stride, 0);
+}
+
+// Draws a quad over the whole target, shifted by half a pixel where the application property asks for it.
 // @ 0x006de020
 extern "C" void DrawFullscreenQuad(int compiledState, int arg2, int stats) throw(...)
 {
-  int prevMode = DAT_016f9200;
-  DAT_016f9200 = 3;
+  const int previous = DAT_016f9200;
+  SetDepthFunction(3);
   float offsetX = 0.0f;
   float offsetY = 0.0f;
   if (((AppPropertiesState*)SP::sAppProperties)->mpFlags[0x110 / 4] != 0) {
-    BufferDrawTargetContext* ctx = GetRenderContext();
-    offsetX = -1.0f / (float)ctx->mpTargetDesc->mWidth;
-    ctx = GetRenderContext();
-    offsetY = 1.0f / (float)ctx->mpTargetDesc->mHeight;
+    offsetX = -1.0f / (float)GetRenderContext()->mpTargetDesc->mWidth;
+    offsetY = 1.0f / (float)GetRenderContext()->mpTargetDesc->mHeight;
   }
 
   g_bufferDraw->mActiveSlot = 1;
-  float* verts = 0;
-  uint32_t stride = 0;
-  int lockedCount = g_bufferDraw->Lock(4, (void**)&verts, &stride, 0);
-  if (lockedCount != 4) {
+  QuadVertex* locked;
+  if (LockQuad(4, locked) != 4) {
     g_bufferDraw->Unlock();
-    DAT_016f9200 = prevMode;
+    SetDepthFunction(previous);
     return;
   }
 
-  verts[0] = offsetX - 1.0f;
-  verts[1] = offsetY - 1.0f;
-  verts[2] = 0.0f;
-  verts[3] = 0.0f;
-  verts[4] = 1.0f;
-  verts[5] = offsetX + 1.0f;
-  verts[6] = offsetY - 1.0f;
-  verts[7] = 0.0f;
-  verts[8] = 1.0f;
-  verts[9] = 1.0f;
-  verts[10] = offsetX + 1.0f;
-  verts[11] = offsetY + 1.0f;
-  verts[12] = 0.0f;
-  verts[13] = 1.0f;
-  verts[14] = 0.0f;
-  verts[15] = offsetX - 1.0f;
-  verts[16] = offsetY + 1.0f;
-  verts[17] = 0.0f;
-  verts[18] = 0.0f;
-  verts[19] = 0.0f;
+  QuadVertex* const vertices = locked;
+  vertices[0].mPosition = QuadPosition(offsetX - 1.0f, offsetY - 1.0f, 0.0f);
+  vertices[0].mTexCoord = QuadTexCoord(0.0f, 1.0f);
+  vertices[1].mPosition = QuadPosition(offsetX + 1.0f, offsetY - 1.0f, 0.0f);
+  vertices[1].mTexCoord = QuadTexCoord(1.0f, 1.0f);
+  vertices[2].mPosition = QuadPosition(offsetX + 1.0f, offsetY + 1.0f, 0.0f);
+  vertices[2].mTexCoord = QuadTexCoord(1.0f, 0.0f);
+  vertices[3].mPosition = QuadPosition(offsetX - 1.0f, offsetY + 1.0f, 0.0f);
+  vertices[3].mTexCoord = QuadTexCoord(0.0f, 0.0f);
 
   if (arg2 != 0) {
     SubmitBufferDrawQuad(5, compiledState, arg2, stats);
-    DAT_016f9200 = prevMode;
+    SetDepthFunction(previous);
     return;
   }
 
@@ -629,7 +640,7 @@ extern "C" void DrawFullscreenQuad(int compiledState, int arg2, int stats) throw
   GlobalState_D3D9Sync();
   g_bufferDraw->mPrimitiveType = 5;
   g_bufferDraw->IssueDraw((DrawStats*)stats);
-  DAT_016f9200 = prevMode;
+  SetDepthFunction(previous);
 }
 
 struct RwMesh;

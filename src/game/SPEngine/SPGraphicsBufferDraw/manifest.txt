@@ -21,3 +21,4 @@
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?SubmitBufferDrawQuad@@YAXHHHH@Z  006ddd80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006ddef0@@YAXPAX@Z  006ddef0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsBufferDraw.cpp  ?FUN_006de2a0@@YAXXZ  006de2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsBufferDraw.cpp  _DrawFullscreenQuad  006de020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

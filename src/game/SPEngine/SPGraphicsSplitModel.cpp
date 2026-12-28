@@ -1135,8 +1135,9 @@ struct SplitInstance_s007993a0 {
 };
 
 namespace port_00799320 {
+// inline: the compiler does not use the registers this leaves alone in its callers
 // @ 0x00799320
-__declspec(noinline) float* __cdecl FUN_00799320(float* out, float* in) {
+inline __declspec(noinline) float* __cdecl FUN_00799320(float* out, float* in) {
   float inv = 1.0f / sqrtf(in[0] * in[0] + in[1] * in[1] + in[2] * in[2] + in[3] * in[3]);
   float r[4];
   r[0] = in[0] * inv;
@@ -1210,32 +1211,46 @@ void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Ve
     }
 }
 
+static inline Vector4 ScaleVector(const Vector4& v, float s)
+{
+    const Vector4 r = { v.x * s, v.y * s, v.z * s, v.w * s };
+    return r;
+}
+static inline Vector4 AddVectors(const Vector4& a, const Vector4& b)
+{
+    const Vector4 r = { a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w };
+    return r;
+}
+
 // @ 0x00799640
 void FUN_00799640(int mode, float weight, const Vector4* srcA, const Vector4* srcB, Vector4* dst)
 {
     switch (mode) {
     case 1: {
-        float invWeight = 1.0f - weight;
-        dst->x = srcB->x * weight + srcA->x * invWeight;
-        dst->y = srcB->y * weight + srcA->y * invWeight;
-        dst->z = srcB->z * weight + srcA->z * invWeight;
-        dst->w = srcB->w * weight + srcA->w * invWeight;
+        const Vector4 sum = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
+        dst->x = sum.x;
+        dst->y = sum.y;
+        dst->z = sum.z;
+        dst->w = sum.w;
         return;
     }
     case 2: {
-        float invWeight = 1.0f - weight;
+        const Vector4 sum = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
         Vector4 blended;
-        blended.x = srcB->x * weight + srcA->x * invWeight;
-        blended.y = srcB->y * weight + srcA->y * invWeight;
-        blended.z = srcB->z * weight + srcA->z * invWeight;
-        blended.w = srcB->w * weight + srcA->w * invWeight;
+        blended.x = sum.x;
+        blended.y = sum.y;
+        blended.z = sum.z;
+        blended.w = sum.w;
         Vector4 normalized;
-        port_00799320::FUN_00799320(&normalized.x, &blended.x);
-        *dst = normalized;
+        *dst = *(const Vector4*)port_00799320::FUN_00799320(&normalized.x, &blended.x);
         return;
     }
     case 3:
-        *dst = (0.5f < weight) ? *srcB : *srcA;
+        if (weight > 0.5f) {
+            *dst = *srcB;
+            return;
+        }
+        *dst = *srcA;
         return;
     case 4:
         *dst = *srcA;

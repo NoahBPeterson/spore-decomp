@@ -429,7 +429,7 @@ struct cShadowWorld_s0078_19d0 {
 // ---- items of slice s007819d0 end
 
 // ---- items of slice s00782860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
+unsigned int gFactorials[13] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 39916800, 479001600};
 float g_13f4fd0 = 4.2949673e+09f;
 extern float g_14853e0;
 float g_153ae10 = 3.14159274f;
@@ -753,35 +753,15 @@ extern "C" void __fastcall FUN_00782b00(char* self, int edx_unused)
 }
 
 // @ 0x00782bb0
+// n! as a float: a table up to 12!, multiplied up from there.
 float FUN_00782bb0(int n)
 {
-    float f;
-    if (n < 0xd) {
-        int v = gFactorials[n];
-        double d = (double)v;                 // x87 fild keeps the extended result the original returns
-        if (v < 0)
-            d += (double)g_13f4fd0;
-        return (float)d;
-    }
-    f = (float)gFactorials[12];
-    if (gFactorials[12] < 0)
-        f = f + g_13f4fd0;
-    if (7 < n - 0xc) {
-        int i = n - 2;
-        do {
-            int a = i + 1, b = i, c = i - 1, d = i - 2, e = i - 3, gg = i - 4, h = i - 5;
-            f = (float)n * f;
-            n -= 8;
-            i -= 8;
-            f = f * (float)a; f = f * (float)b; f = f * (float)c; f = f * (float)d;
-            f = f * (float)e; f = f * (float)gg; f = f * (float)h;
-        } while (0x13 < n);
-    }
-    while (0xc < n) {
-        f = (float)n * f;
-        n -= 1;
-    }
-    return f;
+    if (n < 13)
+        return (float)gFactorials[n];
+    float result = (float)gFactorials[12];
+    for (; n >= 13; n--)
+        result *= (float)n;
+    return result;
 }
 
 // @ 0x00782c90

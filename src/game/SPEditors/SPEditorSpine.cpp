@@ -33,6 +33,7 @@
 #include "hkVector4.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
+#include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
@@ -45,8 +46,10 @@ namespace SP { struct EditorBlock; }
 namespace SP { class cSPEditorBlock_s0048_8600; }
 class hkRotation;
 void AlignRotationAlongAxis(hkRotation &, int);
-struct Vec2f_s0069b650;
-void SegmentClosestPoint2D(Vec2f_s0069b650 *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *, Vec2f_s0069b650 const *);
+namespace SP {
+cSPVector2 ClosestPointOnLine(const rw::math::fpu::Vector2Template<float, 0>& point, const rw::math::fpu::Vector2Template<float, 0>& lineStart,
+                              const rw::math::fpu::Vector2Template<float, 0>& lineEnd);  // 0x0069b650
+}
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
@@ -2582,6 +2585,9 @@ int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px
   }
 }
 
+// SP::ClosestPointOnLine with the address of its return value spelled out, which is how it is called.
+typedef void (*ClosestPointInto)(SP::Vec2* out, const SP::Vec2* point, const SP::Vec2* lineStart, const SP::Vec2* lineEnd);
+
 // @ 0x005cf110
 SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
 {
@@ -2601,7 +2607,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   do {
     c1->Eval(&A, t);
     c2->Eval(&B, t);
-    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
+    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d < bestD) {
       bestT = t;
@@ -2617,7 +2623,7 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   for (;;) {
     c1->Eval(&A, mid);
     c2->Eval(&B, mid);
-    SegmentClosestPoint2D((Vec2f_s0069b650 *)&Q, (const Vec2f_s0069b650 *)&P, (const Vec2f_s0069b650 *)&A, (const Vec2f_s0069b650 *)&B);
+    ((ClosestPointInto)SP::ClosestPointOnLine)(&Q, &P, &A, &B);
     float d = sqrtf((Q.y - P.y) * (Q.y - P.y) + (Q.x - P.x) * (Q.x - P.x));
     if (d <= 0.001f) break;
     if (CrossSideCcw(&P.x, &B.x, &A.x)) lo = mid;

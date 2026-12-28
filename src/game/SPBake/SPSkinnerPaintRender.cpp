@@ -954,23 +954,18 @@ public:
     int AddRef(); int Release(); void v2(); void v3(); void Initialize(); bool Execute();
 };
 
-struct IUnmanagedMessageListener { virtual void m0(); };
-struct IMessageRefBase { virtual void n0(); };
+struct IUnmanagedMessageListener { IUnmanagedMessageListener() {} virtual void m0(); };
+struct IMessageRefBase { IMessageRefBase() {} virtual void n0(); };
+struct MessageAutoHandler {                                          // EA::Messaging::AutoHandler
+    MessageAutoHandler() : mServer(0), mHandler(0), mIds(0), mIdCount(0), mPriority(0) {}
+    uint32_t mServer, mHandler, mIds, mIdCount, mPriority;
+};
 
 class cSkinPainterJobExtractTexture
-    : public IUnmanagedMessageListener, public IMessageRefBase, public cSkinPainterJob {
+    : public IUnmanagedMessageListener, public IMessageRefBase, public ::cJobBase {
 public:
-    // 0x0051c470. The real ctor is defined inline in the header but cl /Ob1 declines to inline it;
-    // its reserved frame leaves a 6-dword hole in ExecutePipeline's /Od frame (blocks 11 and 13).
     cSkinPainterJobExtractTexture(int mode, uint32_t instanceID, uint32_t groupID, bool writeProg, int quality,
-                                  bool dropMip, bool save)
-        : mInstanceID(instanceID), mGroupID(groupID), mSourceRaster(0), mDXTQuality(quality),
-          mDropMipLevel(dropMip), mSave(save), mWriteProgressive(writeProg),
-          mDXTJobsComplete(0), mMips(0)
-    {
-        uint32_t frame[6];
-        frame[0] = mode;
-    }
+                                  bool dropMip, bool save);
     uint32_t mInstanceID;                                            // +0x18
     uint32_t mGroupID;                                               // +0x1c
     Raster* mSourceRaster;                                           // +0x20
@@ -979,9 +974,9 @@ public:
     bool mSave;                                                      // +0x29
     bool mWriteProgressive;                                          // +0x2a
     int mDXTJobsComplete;                                            // +0x2c
-    SP::cImageDataVectorRC* mMips;                                   // +0x30
-    uint32_t mMessageListenerData[5];                                // +0x34 (EA::Messaging::AutoHandler)
-    int AddRef(); int Release(); void v2(); void v3(); void Initialize(); bool Execute();
+    EA::AutoRefCount<SP::cImageDataVectorRC> mMips;                  // +0x30
+    MessageAutoHandler mAutoMsg;                                     // +0x34
+    void Run(int, int, int, int); void v04(); void v08(); void v0c(); void v10(); bool Step();
 };
 
 struct PipelineTextureVec : eastl::fixed_vector<EA::AutoRefCount<SP::cTextureInstance>, 192, 1> {
@@ -1032,6 +1027,9 @@ public:
     bool mWriteProgressive;                                          // +0x34d (retail-only)
     bool mSkipDilate;                                                // +0x34e (retail-only)
 };
+
+// cl /Ob1 declines to inline the ExtractTexture constructor but keeps seven words of its frame at the call.
+inline void DeclinedInlineRoom() { ScratchSlots<7>(); }
 
 #define RUN_JOB(NEWJOB)                                         \
     do {                                                        \
@@ -3579,8 +3577,8 @@ void cSkinPainterPipeline::ExecutePipeline()
         mCurrentStage = 11;
     case 11:
         if (mTextureGroupID)
-            RUN_JOB(new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
-                0, mTextureInstanceID, mTextureGroupID, mWriteProgressive, mDXTQuality, false, mWriteToDisk));
+            RUN_JOB((DeclinedInlineRoom(), (cSkinPainterJob*)(::cJobBase*)new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
+                0, mTextureInstanceID, mTextureGroupID, mWriteProgressive, mDXTQuality, false, mWriteToDisk)));
         mCurrentStage = 12;
     case 12:
         if (mNormSpecGroupID)
@@ -3588,8 +3586,8 @@ void cSkinPainterPipeline::ExecutePipeline()
         mCurrentStage = 13;
     case 13:
         if (mNormSpecGroupID)
-            RUN_JOB(new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
-                2, mTextureInstanceID, mNormSpecGroupID, mWriteProgressive, -1, mDownresNMap, mWriteToDisk));
+            RUN_JOB((DeclinedInlineRoom(), (cSkinPainterJob*)(::cJobBase*)new("Skinner", 0, 0, 0, 0) cSkinPainterJobExtractTexture(
+                2, mTextureInstanceID, mNormSpecGroupID, mWriteProgressive, -1, mDownresNMap, mWriteToDisk)));
         mCurrentStage = 14;
     default:
         if (mCurrentStage != -1)
@@ -3599,31 +3597,18 @@ void cSkinPainterPipeline::ExecutePipeline()
 }  // namespace Skinner
 
 // @ 0x0051c470
-cSkinpaintTextureExtractor::cSkinpaintTextureExtractor(int kind, unsigned int instance, unsigned int group,
-                                                       bool progressive, int dxtQuality, bool dropMip, bool save)
-    : mInstance(instance)
-    , mGroup(group)
-    , mSourceRaster(0)
-    , mDXTQuality(dxtQuality)
-    , mDropMipLevel(dropMip)
-    , mSave(save)
-    , mProgressive(progressive)
-    , mDXTJobsComplete(0)
+namespace Skinner {
+cSkinPainterJobExtractTexture::cSkinPainterJobExtractTexture(int mode, uint32_t instanceID, uint32_t groupID,
+                                                                    bool writeProg, int quality, bool dropMip, bool save)
+    : mInstanceID((ScratchSlots<2>() /* the job base constructor's frame */, instanceID)), mGroupID(groupID), mSourceRaster(0), mDXTQuality(quality),
+      mDropMipLevel(dropMip), mSave(save), mWriteProgressive(writeProg), mDXTJobsComplete(0)
 {
-    mMips.mpObject = 0;
-    nSPSkinner::cPaintMaterial* mat = GetPaintSystem()->mpMaterial.get();
-    SP::cImageDataVectorRC* mips = new ("Skinner", 0, 0, 0, 0) SP::cImageDataVectorRC();
-    if (mips != mMips.mpObject) {
-        SP::cImageDataVectorRC* old = mMips.mpObject;
-        if (mips != 0)
-            mips->AddRef();
-        mMips.mpObject = mips;
-        if (old != 0)
-            old->Release();
-    }
-    if (mat != 0 && mat->mComponents[kind] != 0)
-        mSourceRaster = mat->mComponents[kind]->mTexture;
+    nSPSkinner::cPaintMaterial* mat = GetPaintMaterial();
+    mMips = new ("Skinner", 0, 0, 0, 0) SP::cImageDataVectorRC();
+    if (mat != 0 && mat->mComponents[mode] != 0)
+        mSourceRaster = mat->mComponents[mode]->mTexture;
 }
+}  // namespace Skinner
 
 // @ 0x0051c620
 int TextureExtractorMsgRef::AddRef()

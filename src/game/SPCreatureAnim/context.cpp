@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 #include "nSPCreatureAnim/context_target.h"
 #include "nSPCreatureAnim/BakedAnimationStandIns.h"
 #include "sse_helpers.h"
@@ -21,7 +23,6 @@ void MirrorSagittalContextTarget(uint32_t* src, uint32_t* dst);
 
 // ---- bone evaluation of a baked animation (0x009adb30 .. 0x009afe90).  Its static helpers take no argument in ebx, which
 // cl 15 does only in a file with a 16-byte aligned local; the one function near it that has one is 0x009b2340 below.
-struct cSPVector3;
 struct cSPQuaternion;
 struct V3;
 namespace checkerlib { class vector_4; vector_4 __cdecl Normalize(const vector_4&, float*); }
@@ -34,16 +35,67 @@ float* NormalizeVec3(float*, const float*, float*);
 void QuatFromVectors(V3* out, const V3* a, const V3* b, const V3* fallback);   // 0x009AC7A0
 extern "C" void  FUN_009ac300(int a, ...);          // 0x009ac300
 extern "C" void  FUN_009ac460(int a, void* b);      // 0x009ac460
-void __fastcall FUN_009ae4b0(int* this_, int edx_dummy, int param_2, int param_3);
+struct Pack4b0 { void Pack(int index, int offset); };   // 0x009ae4b0
+namespace CA { struct Vec3; }
 extern int g_15509f0;
 extern uint32_t g_bakedAnimIdCounter;      // 0x0166C0C8
 #define FUN_0099cae0 ((void*(__cdecl*)(void*, const void*, int))&checkerlib::Normalize)
 #define FUN_0099c1a0 ((void*(__cdecl*)(void*, void*, void*))&nSPCreatureAnim::QuatRotate)
 
 static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, float* param_2, float* param_3);
+extern const float g_one;     // 0x01485720  1.0f
+
+// @ 0x009AC690
+__declspec(noinline) void nSPCreatureAnim::baked_animation_s009ac530::GetFrameRange(float time, int* outStart, int* outEnd) {
+    float t = time / mpData->mScale;
+    if (t > 0.0f) {
+        if (t > g_one)
+            t = g_one;
+    } else {
+        t = 0.0f;
+    }
+    int last = (int)mpData->mFrames - 1;
+    float f = (float)(uint32_t)last * t;
+    int lo = (int)f;
+    int hi = lo;
+    if ((float)lo != f)
+        hi = lo + 1;
+
+    int start = lo;
+    if (lo > 0) {
+        int stride = (int)(mpData->mChannels * 8 + 0x54);
+        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * lo;
+        do {
+            if (*p & 1)
+                break;
+            --start;
+            p -= stride;
+        } while (start > 0);
+    }
+
+    int end = hi;
+    if (hi < last) {
+        int stride = (int)(mpData->mChannels * 8 + 0x54);
+        uint8_t* p = (uint8_t*)mpData + 0x38 + stride * hi;
+        do {
+            if (*p & 1)
+                break;
+            ++end;
+            p += stride;
+        } while (end < last);
+    }
+
+    if (end < (int)mpData->mFrames) {
+        *outStart = start;
+        *outEnd = end;
+    } else {
+        *outStart = start;
+        *outEnd = last;
+    }
+}
 
 // @ 0x009adb30
-static __declspec(noinline) void __stdcall FUN_009adb30(float* out, int* st, int param_1, float* param_2)
+static __declspec(noinline) void __stdcall FUN_009adb30(int* st, float* out, int param_1, float* param_2)
 {
     int* volatile force_stack = &param_1;
     int off = (*force_stack) * 8;
@@ -196,7 +248,7 @@ static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, 
     if (uVar1 < 0xff) {
         const BoneMask_009ae450* mask = *(const BoneMask_009ae450**)(*(int*)((int)this_ + 4));
         if (mask->Test(uVar1)) {
-            FUN_009adb30(param_2, this_, *(int*)((int)this_ + 0x30), param_3);
+            FUN_009adb30(this_, param_2, *(int*)((int)this_ + 0x30), param_3);
             *(int*)((int)this_ + 0x30) = *(int*)((int)this_ + 0x30) + 1;
             return true;
         }
@@ -204,60 +256,130 @@ static __declspec(noinline) bool __fastcall FUN_009ae450(int* this_, int* eaxv, 
     return false;
 }
 
-// @ 0x009ae590
-void __fastcall FUN_009ae590(int* param_1, int edx_dummy, uint32_t param_2, uint32_t param_3, float* param_4, int param_5)
+namespace mig_009afda0 {
+struct NodeData_009afda0 {
+    char pad0[0x204];
+    unsigned mFirstChild;      // +0x204
+    unsigned mChildCount;      // +0x208
+    char pad20c[0x344 - 0x20c];
+    cSPVector3 mJointOffset;   // +0x344  from the bone to its joint, unscaled
+    cSPVector3 mParentOffset;  // +0x350  from the parent to the same joint
+    char pad35c[0x440 - 0x35c];
+    int      mLimbLink;        // +0x440  -3: hangs on a bone that was posed separately
+    unsigned mTarget;          // +0x444
+    char pad448[0x464 - 0x448];
+    bool mFollowTarget;        // +0x464
+};
+struct Node_009afda0 {
+    NodeData_009afda0* mpData;
+    char pad4[700 - 4];
+};
+struct NodeVector_009afda0 {
+    Node_009afda0* mpBegin;
+    Node_009afda0* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Node_009afda0& operator[](unsigned i) { return *(mpBegin + i); }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+struct Creature_009afda0 {
+    char pad0[0x18];
+    CA::Vec3* Position() { return (CA::Vec3*)((char*)this + 0x18); }
+    char pad18[0x3c - 0x18];
+    Quaternion mOrientation;    // +0x3c
+    char pad4c[0x70 - 0x4c];
+    float mBodyScale;           // +0x70
+    char pad74[0x10c - 0x74];
+    float mScale;               // +0x10c
+    char pad110[0x2e4 - 0x110];
+    NodeVector_009afda0 mNodes; // +0x2e4
+};
+struct BakedFrame_009afda0 {
+    unsigned mFlags;    // +0x00
+    float    mTime;     // +0x04
+};
+
+struct blend_pose {
+    Creature_009afda0* mpRoot; // +0x00
+    void*    mpSelf;    // +0x04  the baked animation
+    const BakedFrame_009afda0* mpFrame;     // +0x08
+    const BakedFrame_009afda0* mpNextFrame; // +0x0c
+    float    mBlend;    // +0x10  position between the two frames, 0..1
+    float    mKeep;     // +0x14  weight of the pose already in the bodies
+    float    mWeight;   // +0x18  weight of this one
+    bool     mBlendIn;  // +0x1c
+    Vector3  mOrigin;   // +0x20
+    float    mScale;    // +0x2c
+    unsigned mChannel;  // +0x30  next bone channel of the frame
+
+    void EvaluateNode(unsigned index, float* parentPos, float* parentQuat);   // 0x009afda0
+    void EvaluateDependents(unsigned index, unsigned skip, const cSPVector3* parentPos, const Quaternion* parentQuat);  // 0x009ae590
+};
+
+typedef const cSPVector3* (__cdecl* RotateFn)(cSPVector3*, const Quaternion*, const cSPVector3*);
+
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
 {
-    (void)edx_dummy;
-    if (param_2 == param_3) return;
-    float local_40[3], local_38[3];
-    float local_28[3], local_1c[3], local_10[3];
-    int* piVar11 = (int*)(param_2 * 700 + *(int*)(*param_1 + 0x2e4));
-    if (*(int*)(*piVar11 + 0x440) == -3) {
-        bool cVar8 = FUN_009ae450(param_1, piVar11, local_40, local_38);
-        if (cVar8 != '\0') {
-            int iVar7 = *piVar11;
-            float local_50 = *(float*)(*param_1 + 0x70);
-            float local_4c = *(float*)(iVar7 + 0x344) * local_50;
-            float local_48 = *(float*)(iVar7 + 0x348) * local_50;
-            float local_44 = *(float*)(iVar7 + 0x34c) * local_50;
-            float local_58 = *(float*)(iVar7 + 0x350) * local_50;
-            float local_54 = *(float*)(iVar7 + 0x354) * local_50;
-            local_50 = *(float*)(iVar7 + 0x358) * local_50;
-            float* pfVar9 = (float*)FUN_0099c1a0(local_28, (void*)param_5, &local_58);
-            float fVar1 = pfVar9[0], fVar2 = param_4[0];
-            float fVar3 = pfVar9[1], fVar4 = param_4[1];
-            float fVar5 = pfVar9[2], fVar6 = param_4[2];
-            pfVar9 = (float*)FUN_0099c1a0(local_1c, local_10, &local_4c);
-            local_58 = (fVar1 + fVar2) - pfVar9[0];
-            local_54 = (fVar3 + fVar4) - pfVar9[1];
-            local_50 = (fVar5 + fVar6) - pfVar9[2];
-            local_4c = local_58; local_48 = local_54; local_44 = local_50;
-            FUN_009adfd0(0, (int)piVar11, &local_58, &local_4c);
-            local_38[0] = local_58 - local_40[0];
-            local_38[1] = local_54 - local_40[1];
-            local_38[2] = local_50 - local_40[2];
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline void SetSum(cSPVector3& out, const cSPVector3& a, const cSPVector3& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+}
+static __forceinline void SetVector(cSPVector3& out, const cSPVector3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// where a bone with rotation `rotation` has to be, so that its joint stays on the parent
+static __forceinline cSPVector3 AttachedPosition(const NodeData_009afda0* data, float scale, const cSPVector3* parentPos,
+                                                 const Quaternion* parentRotation, const Quaternion& rotation)
+{
+    const cSPVector3 jointOffset = Scaled(data->mJointOffset, scale);
+    cSPVector3 rotatedParent, rotatedJoint, joint;
+    {
+        const cSPVector3 parentOffset = Scaled(data->mParentOffset, scale);
+        SetSum(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedParent, parentRotation, &parentOffset), *parentPos);
+    }
+    return Difference(joint, *((RotateFn)&nSPCreatureAnim::QuatRotate)(&rotatedJoint, &rotation, &jointOffset));
+}
+
+// @ 0x009ae590  poses the bones that hang on `index` again after their parent moved.
+void blend_pose::EvaluateDependents(unsigned index, unsigned skip, const cSPVector3* parentPos, const Quaternion* parentQuat)
+{
+    if (index == skip)
+        return;
+    Node_009afda0* const node = &mpRoot->mNodes[index];
+    if (node->mpData->mLimbLink == -3) {
+        cSPVector3 sampled;
+        Quaternion rotation;
+        cSPVector3 moved;   // left unset when the animation has no channel for the bone, as in retail
+        if (FUN_009ae450((int*)this, (int*)node, &sampled.x, &rotation.x)) {
+            const cSPVector3 attached =
+                AttachedPosition(node->mpData, mpRoot->mBodyScale, parentPos, parentQuat, rotation);
+            cSPVector3 position(attached);
+            FUN_009adfd0((int)this, (int)node, &position.x, &rotation.x);
+            SetVector(moved, Difference(attached, sampled));
         }
-        uint32_t uVar10 = *(uint32_t*)(*piVar11 + 0x204);
-        uint32_t uVar12 = *(int*)(*piVar11 + 0x208) + uVar10;
-        if (uVar10 < uVar12) {
-            do {
-                FUN_009ae4b0(param_1, 0, uVar10, (int)local_38);
-                uVar10 = uVar10 + 1;
-            } while (uVar10 < uVar12);
-            return;
-        }
+        const NodeData_009afda0* data = node->mpData;
+        for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+            ((Pack4b0*)this)->Pack(i, (int)&moved);
     } else {
-        if ((param_2 < 0xff) &&
-            ((*(uint32_t*)(*(int*)param_1[1] + 0x18 + (param_2 >> 5) * 4) & (1u << ((uint8_t)param_2 & 0x1f))) != 0)) {
-            param_1[0xc] = param_1[0xc] + 1;
-        }
-        uint32_t uVar10 = *(uint32_t*)(*piVar11 + 0x204);
-        uint32_t uVar12 = *(int*)(*piVar11 + 0x208) + uVar10;
-        for (; uVar10 < uVar12; uVar10 = uVar10 + 1) {
-            FUN_009ae590(param_1, 0, uVar10, param_3, local_1c, (int)local_10);
-        }
+        cSPVector3 position;    // both are passed on unset, as in retail
+        Quaternion rotation;
+        if ((*(const BoneMask_009ae450* const*)mpSelf)->Test(index))
+            ++mChannel;
+        const NodeData_009afda0* data = node->mpData;
+        for (unsigned i = data->mFirstChild, last = i + data->mChildCount; i < last; ++i)
+            EvaluateDependents(i, skip, &position, &rotation);
     }
 }
+}  // namespace mig_009afda0
 
 extern "C" bool Keep_009ae450(int* this_, int* eaxv, float* p2, float* p3)
 {
@@ -634,7 +756,7 @@ static __declspec(noinline) void __stdcall FUN_009ae7e0(int* ectx, int* param_1,
         uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
         if (uVar10 < uVar7) {
             do {
-                ::FUN_009ae590(ectx, 0, uVar10, (int)local_18u, &local_6c, (int)&local_90);
+                ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, (int)local_18u, (cSPVector3*)&local_6c, (mig_009afda0::Quaternion*)&local_90);
                 uVar10 = uVar10 + 1;
             } while (uVar10 < uVar7);
             return;
@@ -646,12 +768,12 @@ static __declspec(noinline) void __stdcall FUN_009ae7e0(int* ectx, int* param_1,
         uVar10 = *(unsigned*)(*param_1 + 0x204);
         uVar7 = *(int*)(*param_1 + 0x208) + uVar10;
         for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
-            ::FUN_009ae590(ectx, 0, uVar10, local_2c, &local_6c, (int)&local_90);
+            ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, local_2c, (cSPVector3*)&local_6c, (mig_009afda0::Quaternion*)&local_90);
         }
         uVar10 = *(unsigned*)(*piVar6 + 0x204);
         uVar7 = *(int*)(*piVar6 + 0x208) + uVar10;
         for (; uVar10 < uVar7; uVar10 = uVar10 + 1) {
-            ::FUN_009ae590(ectx, 0, uVar10, (int)local_18u, &local_ac, (int)&local_48);
+            ((mig_009afda0::blend_pose*)ectx)->EvaluateDependents(uVar10, (int)local_18u, (cSPVector3*)&local_ac, (mig_009afda0::Quaternion*)&local_48);
         }
     }
     return;
@@ -672,48 +794,6 @@ namespace mig_009afda0 {
 extern int DAT_01550aa0;
 
 #define FUN_0099c310 ((void(__cdecl*)(void*, const void*, const void*))&nSPCreatureAnim::QuatRotateInverse)
-
-struct NodeData_009afda0 {
-    char pad0[0x204];
-    unsigned mFirstChild;      // +0x204
-    unsigned mChildCount;      // +0x208
-    char pad20c[0x444 - 0x20c];
-    unsigned mTarget;          // +0x444
-    char pad448[0x464 - 0x448];
-    bool mFollowTarget;        // +0x464
-};
-struct Node_009afda0 {
-    NodeData_009afda0* mpData;
-    char pad4[700 - 4];
-};
-struct NodeVector_009afda0 {
-    Node_009afda0* mpBegin;
-    Node_009afda0* mpEnd;
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    Node_009afda0& operator[](unsigned i) { return *(mpBegin + i); }
-};
-struct Creature_009afda0 {
-    char pad0[0x2e4];
-    NodeVector_009afda0 mNodes; // +0x2e4
-};
-
-struct blend_pose {
-    Creature_009afda0* mpRoot; // +0x00
-    int*     mpSelf;    // +0x04
-    void*    mpFrame;   // +0x08
-    float    mBlend;    // +0x0c
-    unsigned mArg5;     // +0x10
-    unsigned mArg6;     // +0x14
-    unsigned char mArg4;// +0x18
-    char     pad19[3];
-    float    mQx;       // +0x1c
-    float    mQy;       // +0x20
-    float    mQz;       // +0x24
-    unsigned mFlags;    // +0x28
-    unsigned mZero;     // +0x2c
-
-    void EvaluateNode(unsigned index, float* parentPos, float* parentQuat);   // 0x009afda0
-};
 
 // @ 0x009AFDA0  poses one bone and its children
 void blend_pose::EvaluateNode(unsigned index, float* parentPos, float* parentQuat)
@@ -737,89 +817,82 @@ void blend_pose::EvaluateNode(unsigned index, float* parentPos, float* parentQua
         EvaluateNode(i, pos, quat);
 }
 
-// @ 0x009AFE90  build the interpolation record and run the context-target pass.
-struct pose_root {
-    char pad[0x2e4];
-    int nodesBegin;   // +0x2e4
-    int nodesEnd;     // +0x2e8
-};
-struct context_anim {
-    char pad0[0xc];
-    int frameCount;   // +0x0c
-    char pad10[4];
-    float duration;   // +0x14
-    char pad18[0x20];
-    char frames[1];   // +0x38
-};
-void __fastcall FUN_009afe90(void* selfPtr, int, float p2, void* animRoot,
-                             int p4, unsigned p5, unsigned p6)
+// the frame `index` of a baked animation: 0x54 bytes and 8 for each channel
+static __forceinline const BakedFrame_009afda0* Frame_009afda0(const nSPCreatureAnim::baked_animation_s009ac530* animation, int index)
 {
-    int* self = (int*)selfPtr;
-    context_anim* anim = (context_anim*)*self;
-    blend_pose frame;
-    float pos[3];
-    float quat[4];
-    int frameIndex;
-    int nextFrame;
+    return (const BakedFrame_009afda0*)((const char*)animation->mpData + 0x38 + (animation->mpData->mChannels * 8 + 0x54) * index);
+}
+}  // namespace mig_009afda0
 
-    self[2] = g_bakedAnimIdCounter++;
-    int iVar2 = (((pose_root*)animRoot)->nodesEnd - ((pose_root*)animRoot)->nodesBegin) / 700;
-
-    if (*self == 0)
+// @ 0x009AFE90  poses the bodies of a creature from the two frames around `time`.
+void nSPCreatureAnim::baked_animation_s009ac530::EvaluateBodyState(float time, creature_instance_data* instance, bool blendIn,
+                                                                   float keep, float weight)
+{
+    using namespace mig_009afda0;
+    Creature_009afda0* const creature = (Creature_009afda0*)instance;
+    mID = g_bakedAnimIdCounter++;
+    const unsigned count = creature->mNodes.size();
+    if (mpData == 0)
         return;
 
-    float maxTime = anim->duration;
-    if (p2 <= 0.0f)
-        p2 = 0.0f;
-    if (maxTime < p2)
-        p2 = maxTime;
+    const float duration = mpData->mScale;
+    const float positive = time > 0.0f ? time : 0.0f;
+    time = positive > duration ? duration : positive;
 
-    void* qsrc = ((CA::Creature*)animRoot)->workspace_origin_for((CA::Vec3*)quat, (const CA::Vec3*)((char*)animRoot + 0x18));
-    FUN_0099c310(pos, (char*)animRoot + 0x3c, qsrc);
-
-    unsigned flags = *(unsigned*)((char*)animRoot + 0x10c);
-    ((nSPCreatureAnim::baked_animation_s009ac530*)self)->GetFrameRange(p2, &frameIndex, &nextFrame);
-
-    int* owner = (int*)*self;
-    int stride = owner[3] * 8 + 0x54;
-    char* f = (char*)owner + 0x38 + stride * frameIndex;
-    char* next = f;
-    float blend = 0.0f;
-    if (frameIndex != nextFrame) {
-        char* n = (char*)owner + 0x38 + stride * nextFrame;
-        blend = (p2 - *(float*)(f + 4)) / (*(float*)(n + 0x3c) - *(float*)(f + 4));
-        next = n;
+    blend_pose pose;
+    {
+        Vector3 origin;
+        {
+            Vector3 up;
+            FUN_0099c310(&origin, &creature->mOrientation,
+                         ((CA::Creature*)creature)->workspace_origin_for((CA::Vec3*)&up, creature->Position()));
+        }
+        const float scale = creature->mScale;
+        float blend = 0.0f;
+        int first, next;
+        GetFrameRange(time, &first, &next);
+        const BakedFrame_009afda0* frame = Frame_009afda0(this, first);
+        const BakedFrame_009afda0* nextFrame = frame;
+        if (first != next) {
+            nextFrame = Frame_009afda0(this, next);
+            blend = (time - frame->mTime) / (nextFrame->mTime - frame->mTime);
+        }
+        pose.mpRoot = creature;
+        pose.mpSelf = this;
+        pose.mpFrame = frame;
+        pose.mpNextFrame = nextFrame;
+        pose.mBlend = blend;
+        pose.mKeep = keep;
+        pose.mWeight = weight;
+        pose.mBlendIn = blendIn;
+        pose.mOrigin.x = origin.x;
+        pose.mOrigin.y = origin.y;
+        pose.mOrigin.z = origin.z;
+        pose.mScale = scale;
+        pose.mChannel = 0;
     }
-
-    frame.mpRoot = (Creature_009afda0*)animRoot;
-    frame.mpSelf = self;
-    frame.mpFrame = next;
-    frame.mBlend = blend;
-    frame.mArg5 = p5;
-    frame.mArg6 = p6;
-    frame.mArg4 = (unsigned char)p4;
-    frame.mQx = pos[0];
-    frame.mQy = pos[1];
-    frame.mQz = pos[2];
-    frame.mFlags = flags;
-    frame.mZero = 0;
 
     if (DAT_01550aa0 != 0) {
-        quat[3] = 1.0f;
-        pos[0] = pos[1] = pos[2] = 0.0f;
-        quat[0] = quat[1] = quat[2] = 0.0f;
-        frame.EvaluateNode(0, pos, quat);
+        Quaternion rotation;
+        rotation.x = 0.0f;
+        rotation.y = 0.0f;
+        rotation.z = 0.0f;
+        rotation.w = 1.0f;
+        Vector3 position;
+        position.x = position.y = position.z = 0.0f;
+        pose.EvaluateNode(0, &position.x, &rotation.x);
         return;
     }
-    for (int i = 0; i < iVar2; ++i) {
-        int node = ((pose_root*)animRoot)->nodesBegin + i * 700;
-        FUN_009adb30(pos, (int*)&frame, 0, quat);
-        FUN_009adfd0((int)&frame, node, pos, quat);
+    for (unsigned i = 0; i < count; ++i) {
+        Node_009afda0* node = &creature->mNodes[i];
+        Vector3 position;
+        Quaternion rotation;
+        FUN_009adb30((int*)&pose, &position.x, 0, &rotation.x);
+        FUN_009adfd0((int)&pose, (int)node, &position.x, &rotation.x);
     }
 }
 
 #undef FUN_0099c310
-}  // namespace mig_009afda0
 #pragma inline_depth()
 
 namespace mig_009ae7e0 {

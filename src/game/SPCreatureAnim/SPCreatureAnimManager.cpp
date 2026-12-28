@@ -1806,7 +1806,7 @@ struct IMaterialMgr {
     virtual void* GetMaterial(u32 id);                           // +0x28
 };
 struct IRefObj {
-    virtual void v0();
+    virtual void AddRef();
     virtual void Release();                                      // +4
 };
 struct IPropData {               // property value
@@ -1844,7 +1844,8 @@ struct PtrVec {
     u32** mBegin;
     u32** mEnd;
     u32** mCap;
-    void DoInsertValue(u32** pos, u32* const& v);   // 0x4558a0
+    // noalias: retail knew this body, and that it keeps no pointer to the value
+    __declspec(noalias) void DoInsertValue(u32** pos, u32* const& v);   // 0x4558a0
     void push_back(u32* const& v) {
         if (mEnd < mCap) { u32** p = mEnd++; if (p) *p = v; }
         else DoInsertValue(mEnd, v);
@@ -1853,6 +1854,7 @@ struct PtrVec {
 struct AnimRefHolder {           // object at [mgr+0x84], vector at +8
     u8 pad[8];
     PtrVec mVec;
+    __forceinline void Add(u32* v) { mVec.push_back(v); }
 };
 struct RefA {
     RefA();                                            // 0x77d1d0
@@ -1877,6 +1879,7 @@ struct CmdBase {
 };
 struct BlocksModeCmd : CmdBase {
     AnimMgr* mMgr;
+    BlocksModeCmd(AnimMgr* pMgr) : mMgr(pMgr) {}
     virtual void Run() {}
 };
 struct AutoHandlerRec {
@@ -1895,9 +1898,30 @@ int           FUN_009a37a0(int key);
 struct RefSlot {
     void Assign(void* p);                              // 0x41d8b0
 };
+// EA::AutoRefCount<PropertyList>; releasing the held list is an assignment of 0.
+struct PropListRef {
+    IPropList* mpObject;
+    PropListRef& operator=(IPropList* pObject)
+    {
+        if (pObject != mpObject) {
+            IPropList* const pTemp = mpObject;
+            if (pObject)
+                ((IRefObj*)pObject)->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                ((IRefObj*)pTemp)->Release();
+        }
+        return *this;
+    }
+    IRefObj** AsPPTypeParam()
+    {
+        *this = 0;
+        return (IRefObj**)&mpObject;
+    }
+};
 struct AnimMgr {
     u8     pad0[0x4c];
-    IPropList* mPropertyList;    // +0x50
+    PropListRef mPropertyList;   // +0x50
     AutoHandlerRec mAuto;        // +0x54
     u8     pad1[0x80 - 0x68];
     void*  mMaterial;            // +0x80? see Init
@@ -2599,17 +2623,11 @@ struct OutRec {                         // feedback output record (3 dwords)
 struct Rng {
 };
 Rng g_rng;                       // 0x0166cd30
-bool  __cdecl LookupA(void* data, uint key, void** pOut);           // 0x009a38f0
-void* __cdecl LookupB(void* a, uint key, void* c);                  // 0x009a4430
-uint  __cdecl LookupC(void* data, void* o);                         // 0x009a4550
-struct XC_s00a0_5c20 {                             // object helpers (Prepare / Release)
-    void  Release();                                            // 0x0099d060
+extern "C" int __fastcall FUN_0099d060(unsigned int* self);          // 0x0099d060 (drops a reference)
+struct XC_s00a0_5c20 {                             // animation data
     uint32_t pad[0x11c / 4];
     float f11c;                                                 // +0x11c
     float f120;                                                 // +0x120
-};
-struct FbHandle {                       // object looked up into `p`
-    void Release();                                             // 0x0099f0b0
 };
 struct PropHolder {                     // property bag at mManager + 0x50
 virtual void v0();
@@ -3868,42 +3886,35 @@ extern "C" __declspec(noinline) bool __cdecl FindGoalByID(QueuedBlender* b, int 
     return false;
 }
 
-static inline const float& clampMax(const float& a, const float& b) { return a < b ? b : a; }
-static inline const float& clampMin(const float& a, const float& b) { return a < b ? a : b; }
+static inline const float& MaxRef(const float& a, const float& b) { if (a > b) return a; return b; }
+static inline const float& MinRef(const float& a, const float& b) { if (a < b) return a; return b; }
+static inline float DivideOrZero(float a, float b) { return b > 1e-05f ? a / b : 0.0f; }
 
+// Moves a goal's blend state on to the duration of `src`.
 // @ 0x009ff880
-#pragma optimize("gt", off)
-extern "C" void __cdecl UpdateGoalWeight(int src, AnimGoal* g) throw(...)
+extern "C" void __cdecl UpdateGoalWeight(const AnimGoal* src, AnimGoal* g) throw(...)
 {
-    int state = g->field_c0;
-    if (state == 0)
+    if (g->field_c0 == 0)
         return;
-    if (state == 1) {
-        float t = (g->field_88 > 1e-05f) ? g->field_c4 / g->field_88 : 0.0f;
+    if (g->field_c0 == 1) {
+        float t = DivideOrZero(g->field_c4, g->field_88);
         float lo = 0.0f, hi = 1.0f;
-        const float& c = clampMin(clampMax(lo, t), hi);
-        if (c < 0.99999f)
-            g->field_78 = *(float*)(src + 0x88) / (1.0f - c);
-        else
-            g->field_78 = 0.0f;
-    } else if (state == 3) {
-        float t = (g->field_78 > 1e-05f) ? g->field_c4 / g->field_78 : 0.0f;
-        float hi = 1.0f, lo = 0.0f;
-        const float& c = clampMin(clampMax(lo, t), hi);
-        if (c > 1e-05f)
-            g->field_78 = *(float*)(src + 0x88) / c;
-        else
-            g->field_78 = 0.0f;
+        float c = MinRef(MaxRef(t, lo), hi);
+        g->field_78 = c < 0.99999f ? src->field_88 / (1.0f - c) : 0.0f;
+    } else if (g->field_c0 == 3) {
+        float t = DivideOrZero(g->field_c4, g->field_78);
+        float lo = 0.0f, hi = 1.0f;
+        float c = MinRef(MaxRef(t, lo), hi);
+        g->field_78 = c > 1e-05f ? src->field_88 / c : 0.0f;
     } else {
-        g->field_78 = *(float*)(src + 0x88);
+        g->field_78 = src->field_88;
     }
-    g->field_c4 = *(float*)(src + 0x88);
+    g->field_c4 = src->field_88;
     if (g->field_78 != 0.0f)
         g->field_c0 = 3;
     else
         g->field_c0 = 0;
 }
-#pragma optimize("", on)
 
 // @ 0x009ffa00
 extern "C" __declspec(noinline) bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g) throw(...)
@@ -5057,52 +5068,60 @@ bool anim_qb::Bar(int param)
     return true;
 }
 
+static inline float DotProduct(const Vector3& a, const Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+// Intersects the ray origin + t * direction with an oriented box of size (sizeX, sizeY, sizeZ) around `center`.
+// Stores where the ray enters the box and the normal of the face it enters through; returns whether it hits.
 // @ 0x00a02530
-extern "C" int __cdecl RaySlab(float* p, float* d, float* o, float* m, float ex, float ey, float ez, float* tMax, float* nrm)
+extern "C" int __cdecl RaySlab(const Vector3& origin, const Vector3& direction, const Vector3& center,
+                               const rw::math::fpu::Matrix33Template<float, 0>& orientation,
+                               float sizeX, float sizeY, float sizeZ, float* tEnter, Vector3* normal)
 {
     float half[3];
-    half[0] = ex * 0.5f;
-    half[1] = ey * 0.5f;
-    half[2] = ez * 0.5f;
-    float tFar = -3.402823466e+38F;
-    float tNear = 3.402823466e+38F;
-    for (unsigned int j = 0; j < 6; ++j) {
-        unsigned int ax = j >> 1;
-        float sgn = (j & 1) ? 1.0f : -1.0f;
-        float m0 = m[ax] * sgn;
-        float m1 = m[3 + ax] * sgn;
-        float m2 = m[6 + ax] * sgn;
-        float denom = d[2] * m2 + d[1] * m1 + d[0] * m0;
+    half[0] = sizeX * 0.5f;
+    half[1] = sizeY * 0.5f;
+    half[2] = sizeZ * 0.5f;
+    float tFar = 3.402823466e+38F;
+    float tNear = -3.402823466e+38F;
+    unsigned int face = 0;
+    do {
+        unsigned int axis = face >> 1;
+        float sign = (float)((face & 1) ? 1 : -1);
+        Vector3 n;
+        n.x = orientation.xAxis[axis];
+        n.y = orientation.yAxis[axis];
+        n.z = orientation.zAxis[axis];
+        n.z *= sign;
+        n.x *= sign;
+        n.y *= sign;
+        float denom = DotProduct(direction, n);
         float t;
-        if (denom >= -1e-06f && denom <= 1e-06f) {
+        if (fabsf(denom) > 1e-06f)
+            t = (half[axis] - DotProduct(center, n) + DotProduct(origin, n)) * (-1.0f / denom);
+        else
             t = 3.402823466e+38F;
-        } else {
-            float dotO = o[2] * m2;
-            dotO = dotO + o[1] * m1;
-            dotO = dotO + o[0] * m0;
-            t = half[ax] - dotO;
-            t = t + p[2] * m2;
-            t = t + p[1] * m1;
-            t = t + p[0] * m0;
-            t = t * (-1.0f / denom);
-        }
         if (denom < 0.0f) {
-            if (t < tNear)
-                tNear = t;
-        } else {
-            if (tFar < t) {
+            if (t < tFar)
                 tFar = t;
-                if (nrm) {
-                    nrm[0] = -m0;
-                    nrm[1] = -m1;
-                    nrm[2] = -m2;
-                }
+        } else if (t > tNear) {
+            if (normal) {
+                n.x = -n.x;
+                n.y = -n.y;
+                n.z = -n.z;
+                normal->x = n.x;
+                normal->y = n.y;
+                normal->z = n.z;
             }
+            tNear = t;
         }
-    }
-    if (tMax)
-        *tMax = tFar;
-    return (tNear - tFar) > 1e-06f;
+        ++face;
+    } while (face < 6);
+    if (tEnter)
+        *tEnter = tNear;
+    return tFar - tNear > 1e-06f;
 }
 
 // @ 0x00a02710
@@ -6730,59 +6749,62 @@ uint __cdecl GetFeedbackRecords(uint key, uint unused, OutRec* out, uint maxCoun
     return num;
 }
 
+// Holds a reference that a lookup function handed out, and drops it on scope exit.
+struct RefBlockHolder {
+    nSPCreatureAnim::RefBlock* mpObject;
+    RefBlockHolder() : mpObject(0) {}
+    ~RefBlockHolder() { if (mpObject) mpObject->Release(); }
+};
+struct AnimHolder {
+    XC_s00a0_5c20* mpObject;
+    AnimHolder(XC_s00a0_5c20* anim) : mpObject(anim) { if (mpObject) ((S_0099c660*)mpObject)->f(); }
+    ~AnimHolder() { if (mpObject) FUN_0099d060((unsigned int*)mpObject); }
+    XC_s00a0_5c20* operator->() const { return mpObject; }
+};
+static inline bool FindInstanceAnim(void* data, uint animID, nSPCreatureAnim::RefBlock** ppAnim)
+{
+    return FUN_009a38f0((int)data, (int)animID, (int*)ppAnim);
+}
+static inline XC_s00a0_5c20* LoadAnim(uint animID)
+{
+    return (XC_s00a0_5c20*)nSPCreatureAnim::FUN_009a4430(0, (int)animID, 0);
+}
+static inline int HasAnim(void* data, XC_s00a0_5c20* anim)
+{
+    return nSPCreatureAnim::FUN_009a4550((nSPCreatureAnim::CreatureStatic_s009a3c80*)data, (nSPCreatureAnim::AnimRecord_s009a3c80*)anim);
+}
+
+// Length of the first animation of the feedback event `key` that this creature can play (0 when there is none).
 // @ 0x00a060a0
 float anim_creature_s00a0_5c20::GetFeedbackValue(uint key)
 {
     FeedbackNode* it;
-    ((FeedbackTree*)&gEntryMap)->find(&it, &key);
-
-    if (it == (FeedbackNode*)&gEntryMap.anchor)
-        return 0.0f;
-
-    uint n = (uint)(it->end - it->begin);
-    if (n != 1)
-        return 0.0f;
-
-    FeedbackEvent* e = it->begin;
-    uint cnt = (uint)(e->end - e->begin);
-    if (cnt == 0)
-        return 0.0f;
-
-    for (uint i = 0; i < cnt; ++i) {
-        FeedbackRecord* rec = e->begin + i;
-        FbHandle* p = 0;
-        bool ok = LookupA(*(void**)instance, rec->f8, (void**)&p);
-        if (!ok) {
-            XC_s00a0_5c20* o = (XC_s00a0_5c20*)LookupB(0, rec->f8, 0);
-            if (o != 0) {
-                ((S_0099c660*)o)->f();
-                if (LookupC(*(void**)instance, o) != 0) {
-                    o->Release();
-                    if (p != 0) ((nSPCreatureAnim::RefBlock*)p)->Release();
-                } else {
-                    o->Release();
-                    if (p != 0) ((nSPCreatureAnim::RefBlock*)p)->Release();
-                    continue;
-                }
+    ((JobTreeNoAlias*)&gEntryMap)->find((void**)&it, &key);
+    if (it != (FeedbackNode*)&gEntryMap.anchor && it->end - it->begin == 1) {
+        FeedbackEvent& event = *it->begin;
+        uint i = 0;
+        uint count = (uint)(event.end - event.begin);
+        for (; i < count; ++i) {
+            uint animID = event.begin[i].f8;
+            RefBlockHolder found;
+            if (FindInstanceAnim(instance->field0, animID, &found.mpObject)) {
+                if (found.mpObject)
+                    break;
             } else {
-                if (p != 0) ((nSPCreatureAnim::RefBlock*)p)->Release();
-                continue;
+                AnimHolder anim(LoadAnim(animID));
+                if (anim.mpObject && HasAnim(instance->field0, anim.mpObject))
+                    break;
             }
-        } else {
-            if (p != 0) ((nSPCreatureAnim::RefBlock*)p)->Release();
         }
-
-        float level = rec->f4;
-        if (level >= g_zero)
-            return rec->f0 * level;
-
-        XC_s00a0_5c20* o2 = (XC_s00a0_5c20*)LookupB(0, rec->f8, 0);
-        if (o2 == 0)
-            return 0.0f;
-        ((S_0099c660*)o2)->f();
-        float v = (o2->f120 - g_one_s00a0_5c20) * o2->f11c * rec->f0;
-        o2->Release();
-        return v;
+        if (i < count) {
+            const FeedbackRecord& record = event.begin[i];
+            float duration = record.f4;
+            if (duration >= g_zero)
+                return record.f0 * duration;
+            AnimHolder anim(LoadAnim(record.f8));
+            if (anim.mpObject)
+                return (anim->f120 - g_one_s00a0_5c20) * anim->f11c * record.f0;
+        }
     }
     return 0.0f;
 }
@@ -11764,11 +11786,11 @@ bool AnimMgr::Init(bool flag)
     if (!((SomeObj*)&g_x166c058)->Prep())
         return false;
     ReadAnimList(1);
+
     if (!mMaterial && (IMaterialMgr*)SP::MaterialManager())
         mMaterial = ((IMaterialMgr*)SP::MaterialManager())->GetMaterial(0xb660f636);
     if (!mHolder && SP::TextureManager()) {
-        RefA* a = new("Anim", 0, 0, 0, 0) RefA();
-        ((ThreadedRef*)&mHolder)->Assign((BlobShadowThreadedObject*)a);
+        ((ThreadedRef*)&mHolder)->Assign((BlobShadowThreadedObject*)new("Anim", 0, 0, 0, 0) RefA());
         RefB* b = new("Anim", 0, 0, 0, 0) RefB();
         b->InsertResource(0, ((IResMgr*)SP::TextureManager())->GetResource(0xbd77bb98, 0, 0));
         RefC* c = new("Anim", 0, 0, 0, 0) RefC();
@@ -11777,54 +11799,41 @@ bool AnimMgr::Init(bool flag)
         c->mB = 0.0f;
         c->mC = 1.0f;
         c->mD = 0.0f;
-        u32* tv = (u32*)b;
-        mHolder->mVec.push_back(tv);
-        tv = (u32*)c;
-        mHolder->mVec.push_back(tv);
+        mHolder->Add((u32*)b);
+        mHolder->Add((u32*)c);
     }
-    IPropMgr* pm = (IPropMgr*)SP::PropertyManager();
-    if (mPropertyList) {
-        IPropList* old = mPropertyList;
-        mPropertyList = 0;
-        ((IRefObj*)old)->Release();
-    }
-    pm->GetPropertyList(0x1347ba4d, 0, (IRefObj**)&mPropertyList);
-    IServer* srv = (IServer*)SP::MessageServer();
-    u32 off = 0;
-    if (srv) {
-        void* handler = (u8*)this + 4;
-        mAuto.mServer = srv;
+
+    ((IPropMgr*)SP::PropertyManager())->GetPropertyList(0x1347ba4d, 0, mPropertyList.AsPPTypeParam());
+
+    IServer* const server = (IServer*)SP::MessageServer();
+    if (server) {
+        u8* const handler = (u8*)this + 4;
+        mAuto.mServer = server;
         mAuto.mHandler = handler;
         mAuto.mIds = g_animMsgIds;
         mAuto.mCount = 2;
         mAuto.mFlag = 0;
         if (handler) {
-            do {
-                srv->AddHandler(handler, *(u32*)((u8*)g_animMsgIds + off));
-                off += 4;
-            } while (off < 8);
+            for (u32 i = 0; i < 2; ++i)
+                server->AddHandler(handler, g_animMsgIds[i]);
         }
     }
     if (flag)
         SP::DoAnimationPreload((SP::cSPCreatureAnimManager*)this);
-    IPropData* pd = mPropertyList->GetProperty(0x213eb74f);
-    u16 type = pd->mType;
+
+    IPropData* const pd = mPropertyList.mpObject->GetProperty(0x213eb74f);
+    const u16 type = pd->mType;
     const u32* v;
-    if (type == 10 || type == 16) {
-        if (pd->mFlags & 0x30)
-            v = pd->mData;
-        else
-            v = (u32*)(-(u32)(type != 0) & (u32)pd);
-    } else {
+    if (type == 10 || type == 16)
+        v = (const u32*)GetData_00a0a930(pd, type);
+    else
         v = &kDefaultUInt32Value;
-    }
-    SetAppMode(*v);
+    const u32 mode = *v;
+    SetAppMode(mode);
+
     ICheatMgr* cm = (ICheatMgr*)SP::CheatManager();
-    if (cm) {
-        BlocksModeCmd* cmd = new("Anim", 0, 0, 0, 0) BlocksModeCmd();
-        if (cmd) cmd->mMgr = this;
-        cm->AddCommand("blocksmode", cmd, 0);
-    }
+    if (cm)
+        cm->AddCommand("blocksmode", new("Anim", 0, 0, 0, 0) BlocksModeCmd(this), 0);
     return true;
 }
 

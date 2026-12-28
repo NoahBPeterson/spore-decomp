@@ -5,6 +5,8 @@
 #include "sse_helpers.h"
 #include "rw/graphics/CompiledState.h"
 #include "SP/cTerrainMapSet.h"
+#include "SP/cImageData32.h"
+#include "SP/cTerrainSphereDecal.h"
 #include "eastl/memory.h"
 #include "EA/Variant.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -14,13 +16,14 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 // @ 0x00fb1c10
 // @ 0x00fb2400
 // @ 0x00fb2550
+// @ 0x00fb2a40
 // @ 0x00fb3040
+// @ 0x00fb3320
+// @ 0x00fb3880
 // @ 0x00fb4a50
 // @ 0x00fb4e10
 // @ 0x00fb50d0
 // @ 0x00fb6850
-// @ 0x00fb75b0
-// @ 0x00fb77b0
 // @ 0x00fb78f0
 
 #include "types.h"
@@ -28,6 +31,74 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 extern int DAT_016d664c;                           // 0x016d664c
 
 __declspec(noinline) double __fastcall FUN_00fb9aa0(int self);   // 0x00fb9aa0
+
+// ---- the terrain quad, shared by the functions below ----
+struct QuadDecal;
+namespace s00fb1c10 { namespace SP {
+class cTerrainSphere;
+struct FaceUV {
+    float u, v;
+    FaceUV() {}
+    FaceUV(float au, float av) : u(au), v(av) {}
+    FaceUV(const FaceUV& o) : u(o.u), v(o.v) {}
+    float& operator[](int i) { return (&u)[i]; }
+};
+inline FaceUV operator+(const FaceUV& a, const FaceUV& b) { return FaceUV(a.u + b.u, a.v + b.v); }
+// The factor is read back through the subscript: it stays the left operand of both products, as in retail.
+inline FaceUV operator*(float s, const FaceUV& a)
+{
+    FaceUV factor;
+    factor[0] = s;
+    return FaceUV(factor[0] * a.u, factor[0] * a.v);
+}
+
+struct Point_s00fb_2290 {
+    float v[3];
+    Point_s00fb_2290() {}
+    Point_s00fb_2290(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+    Point_s00fb_2290(const Point_s00fb_2290& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
+};
+
+struct MorphedPoint {
+    Point_s00fb_2290 first;         // on the parent's coarser grid
+    Point_s00fb_2290 second;        // on this quad's grid
+    MorphedPoint(const Point_s00fb_2290& a, const Point_s00fb_2290& b) : first(a), second(b) {}
+};
+} }
+namespace SP {
+class cTerrainSphereQuad_s00fb_39b0 { public:
+    s00fb1c10::SP::cTerrainSphere* mSphere;     // +0x00
+    cTerrainSphereQuad_s00fb_39b0* mParent;     // +0x04
+    cTerrainSphereQuad_s00fb_39b0* mChildren[4]; // +0x08
+    int   mChunkRes;                // +0x18
+    int   mFace;                    // +0x1c
+    s00fb1c10::SP::FaceUV mFaceMin; // +0x20
+    s00fb1c10::SP::FaceUV mFaceMax; // +0x28
+    float mFaceScale;               // +0x30
+    unsigned pad34[3];
+    int   mAxisX;                   // +0x40
+    int   mAxisY;                   // +0x44
+    int   mAxisZ;                   // +0x48
+    float mScaleX;                  // +0x4c
+    float mScaleY;                  // +0x50
+    float mScaleZ;                  // +0x54
+    float mUVOffX;                  // +0x58
+    float mUVOffY;                  // +0x5c
+    float mUVScale;                 // +0x60
+    unsigned pad64[2];
+    bool  mAtmosphereQuad;          // +0x6c
+
+    void  ExpandBounds(float scaleX, float scaleY);                 // 0x00fb0730
+    void  UpdateBoundsAndDraw(int mode);                            // 0x00fb0bd0
+    void  TraverseSubdivided(int id, float* rect);                  // 0x00fb0d20
+    void  ApplyFaceAxes();                                          // 0x00fb1b80
+    s00fb1c10::SP::Point_s00fb_2290 SamplePosition(s00fb1c10::SP::FaceUV uv);   // 0x00fb1c10
+    s00fb1c10::SP::Point_s00fb_2290 QuadPos(int ix, int iy);        // 0x00fb2290
+    s00fb1c10::SP::MorphedPoint CalcMorphedPoint(int ix, int iy);   // 0x00fb2400
+    __declspec(noalias) void BuildSpanMask(QuadDecal* pQuadDecal);  // 0x00fb2550
+    unsigned char RebuildDecalIndices(unsigned int* pQuadDecal);    // 0x00fb3f10 (SPTerrainSphereQuad.cpp)
+};
+}
 
 namespace SP {
 struct Rec30;                      // 0x30-byte record
@@ -129,41 +200,6 @@ extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, int pa
 extern "C" void FUN_006ddee0();
 
 // --------------------------------------------------------------- quad object
-struct cTerrainSphereQuad_s00fb0100 {
-    QuadScene*           mScene;       // +0x00
-    uint32               mUnk04;       // +0x04
-    cTerrainSphereQuad_s00fb0100*  mChild0;      // +0x08
-    cTerrainSphereQuad_s00fb0100*  mChild1;      // +0x0c
-    cTerrainSphereQuad_s00fb0100*  mChild2;      // +0x10
-    cTerrainSphereQuad_s00fb0100*  mNext;        // +0x14
-    uint32               mUnk18;       // +0x18
-    int                  mId;          // +0x1c
-    float                mMinX;        // +0x20
-    float                mMinY;        // +0x24
-    float                mMaxX;        // +0x28
-    float                mMaxY;        // +0x2c
-    uint8                mUnk30[0x64 - 0x30];
-    float                mRibbonT;     // +0x64  edge interpolation factor
-    uint8                mUnk68[0x6c - 0x68];
-    bool                 mSubdivided;  // +0x6c
-    uint8                mUnk6d[0x70 - 0x6d];
-    float                mBoundMinX;   // +0x70
-    float                mBoundMinY;   // +0x74
-    float                mBoundMinZ;   // +0x78
-    float                mBoundMaxX;   // +0x7c
-    float                mBoundMaxY;   // +0x80
-    float                mBoundMaxZ;   // +0x84
-    float                mExpandX;     // +0x88
-    float                mExpandY;     // +0x8c
-    uint8                mUnk90[0x1a0 - 0x90];
-    RibbonSrc*           mRibbonBegin; // +0x1a0
-    RibbonSrc*           mRibbonEnd;   // +0x1a4
-
-    void  BufferDrawRibbonGeometry(int param);            // 00fb0100
-    void  ExpandBounds(float scaleX, float scaleY);       // 00fb0730
-    void  UpdateBoundsAndDraw(int mode);                  // 00fb0bd0
-    void  TraverseSubdivided(int id, float* rect);        // 00fb0d20
-};
 
 
 
@@ -210,66 +246,66 @@ struct QuadPoint
 __forceinline QuadPoint operator+(const QuadPoint& a, const QuadPoint& b) { return QuadPoint(a.x + b.x, a.y + b.y); }
 __forceinline QuadPoint operator*(const QuadPoint& a, float s) { return QuadPoint(a.x * s, a.y * s); }
 
+} // namespace s00fb0100
 // @ 0x00fb0bd0
-void cTerrainSphereQuad_s00fb0100::UpdateBoundsAndDraw(int mode)
+void SP::cTerrainSphereQuad_s00fb_39b0::UpdateBoundsAndDraw(int mode)
 {
-    SP::cTerrainMapSet* mapSet = mScene->GetMapSet();
-    int                 draw   = mScene->GetDrawState();
+    using namespace s00fb0100;
+    SP::cTerrainMapSet* mapSet = ((QuadScene*)mSphere)->GetMapSet();
+    int                 draw   = ((QuadScene*)mSphere)->GetDrawState();
 
     float radius    = mapSet->mRadius;
     float maxHeight = mapSet->mMaxHeight;
 
-    if (mSubdivided) {
+    if (mAtmosphereQuad) {
         float scale = (float)(FUN_00fb9aa0(draw) * maxHeight + radius);
         ExpandBounds(scale, scale);
         return;
     }
 
-    float invWidth = 1.0f / (mMaxX - mMinX);
+    float invWidth = 1.0f / (mFaceMax.u - mFaceMin.u);
     int   n  = SseRoundToInt(invWidth);
-    int   x  = SseRoundToInt(mMinX * invWidth);
-    int   y  = SseRoundToInt(mMinY * invWidth);
+    int   x  = SseRoundToInt(mFaceMin.u * invWidth);
+    int   y  = SseRoundToInt(mFaceMin.v * invWidth);
     int   level = 0;
     for (; n > 1; n /= 2)
         ++level;
 
     float minHeight, height;
-    mapSet->GetHeightRange(level, mId, x, y, &minHeight, &height);
+    mapSet->GetHeightRange(level, mFace, x, y, &minHeight, &height);
 
     if (mapSet->mWaterHeight > height)
         height = mapSet->mWaterHeight;
 
     ExpandBounds(minHeight * maxHeight + radius, height * maxHeight + radius);
 }
-
 // @ 0x00fb0d20
-void cTerrainSphereQuad_s00fb0100::TraverseSubdivided(int id, float* rect)
+void SP::cTerrainSphereQuad_s00fb_39b0::TraverseSubdivided(int id, float* rect)
 {
-    cTerrainSphereQuad_s00fb0100* node = this;
-    if (id != node->mId)
+    using namespace s00fb0100;
+    ::SP::cTerrainSphereQuad_s00fb_39b0* node = this;
+    if (id != node->mFace)
         return;
     do
     {
         node->UpdateBoundsAndDraw(1);
-        const QuadPoint center = (*(const QuadPoint*)&node->mMinX + *(const QuadPoint*)&node->mMaxX) * 0.5f;
+        const QuadPoint center = (*(const QuadPoint*)&node->mFaceMin + *(const QuadPoint*)&node->mFaceMax) * 0.5f;
         if (center.x > rect[0])
         {
-            if (center.y > rect[1] && node->mChild0)
-                node->mChild0->TraverseSubdivided(id, rect);
-            if (center.y <= rect[3] && node->mChild2)
-                node->mChild2->TraverseSubdivided(id, rect);
+            if (center.y > rect[1] && node->mChildren[0])
+                node->mChildren[0]->TraverseSubdivided(id, rect);
+            if (center.y <= rect[3] && node->mChildren[2])
+                node->mChildren[2]->TraverseSubdivided(id, rect);
         }
         if (!(center.x <= rect[2]))
             return;
-        if (center.y > rect[1] && node->mChild1)
-            node->mChild1->TraverseSubdivided(id, rect);
+        if (center.y > rect[1] && node->mChildren[1])
+            node->mChildren[1]->TraverseSubdivided(id, rect);
         if (!(center.y <= rect[3]))
             return;
-        node = node->mNext;
-    } while (node && id == node->mId);
+        node = node->mChildren[3];
+    } while (node && id == node->mFace);
 }
-
-} // namespace s00fb0100
 
 // ---- migrated from match/slices/s00fb1c10/s00fb1c10.cpp ----
 namespace SP { struct cCubeMapCoord; template <class T> class cTerrainMap { public: float GetFloat(cCubeMapCoord const*); }; }   // SPTerrain/SPTerrainMap.cpp
@@ -303,37 +339,6 @@ class cTerrainSphere { public:
 // cube face -> axis permutation, 3 bytes per entry padded to 4, indexed by face >> 1
 extern const unsigned char g_cubeAxes[][4];     // @ 0x01491094
 
-class cTerrainSphereQuad_s00fb1c10 { public:
-    cTerrainSphere* mSphere;        // +0x00
-    cTerrainSphereQuad_s00fb1c10* mpMorph;    // +0x04
-    unsigned pad08[4];
-    int   mChunkRes;                // +0x18
-    int   mFace;                    // +0x1c
-    float mOriginX;                 // +0x20
-    float mOriginY;                 // +0x24
-    unsigned pad28[2];
-    float mFaceScale;               // +0x30
-    unsigned pad34[3];
-    int   mAxisX;                   // +0x40
-    int   mAxisY;                   // +0x44
-    int   mAxisZ;                   // +0x48
-    float mScaleX;                  // +0x4c
-    float mScaleY;                  // +0x50
-    float mScaleZ;                  // +0x54
-    float mUVOffX;                  // +0x58
-    float mUVOffY;                  // +0x5c
-    float mUVScale;                 // +0x60
-
-    void ApplyFaceAxes();                                           // 0x00fb1b80
-    void QuadPos(float* out, int ix, int iy);                       // 0x00fb2290
-};
-
-struct Point_s00fb_2290 {
-    float v[3];
-    Point_s00fb_2290() {}
-    Point_s00fb_2290(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
-    Point_s00fb_2290(const Point_s00fb_2290& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
-};
 static __forceinline Point_s00fb_2290 operator*(const Point_s00fb_2290& a, float s) { return Point_s00fb_2290(a.v[0] * s, a.v[1] * s, a.v[2] * s); }
 __forceinline void CubeToSphere_s00fb_2290(float* out, int face, float qu, float qv, float h)
 {
@@ -356,9 +361,11 @@ extern "C" const float g_013eb1bc;                  // 0x013eb1bc (-1.0f)
 // Axis order per cube face (face >> 1): permutations of 0/1/2, three bytes per 4-byte entry.
 extern "C" const unsigned char g_014910a0[][4];     // 0x014910a0
 
+} }
 // @ 0x00fb1b80  derive the axis permutation and signs from the face id, refresh the uv transform
-void cTerrainSphereQuad_s00fb1c10::ApplyFaceAxes()
+void SP::cTerrainSphereQuad_s00fb_39b0::ApplyFaceAxes()
 {
+    using namespace s00fb1c10::SP;
     int idx = mFace;
     const unsigned char* p = g_014910a0[idx >> 1];
     float one = g_01485720;
@@ -370,14 +377,91 @@ void cTerrainSphereQuad_s00fb1c10::ApplyFaceAxes()
     mScaleX = f[p[0]];
     mScaleY = f[p[1]];
     mScaleZ = f[p[2]];
-    mUVOffX = mOriginX;
-    mUVOffY = mOriginY;
+    mUVOffX = mFaceMin.u;
+    mUVOffY = mFaceMin.v;
     mUVScale = mFaceScale;
 }
+namespace s00fb1c10 { namespace SP {
 
-// @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
-void cTerrainSphereQuad_s00fb1c10::QuadPos(float* out, int ix, int iy)
+inline const int& MinI(const int& a, const int& b) { return b < a ? b : a; }
+
+// direction on the unit cube face (u, v in [0,1]) projected to the sphere, scaled by h
+__forceinline void CubeToSphere(float* out, int face, float qu, float qv, float h)
 {
+    float a = qu * 2.0f - 1.0f;
+    float b = qv * 2.0f - 1.0f;
+    float inv = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    float s = inv;
+    if (face & 1) s = -inv;
+    const unsigned char* t = g_cubeAxes[face >> 1];
+    float d[3];
+    d[t[0]] = s * a;
+    d[t[1]] = inv * b;
+    d[t[2]] = s;
+    out[0] = d[0] * h;
+    out[1] = d[1] * h;
+    out[2] = d[2] * h;
+}
+
+} }
+// @ 0x00fb1c10
+s00fb1c10::SP::Point_s00fb_2290 SP::cTerrainSphereQuad_s00fb_39b0::SamplePosition(s00fb1c10::SP::FaceUV uv)
+{
+    using namespace s00fb1c10::SP;
+    Point_s00fb_2290 point;
+    float* const out = point.v;
+    float px = uv.u;
+    float py = uv.v;
+    cTerrainMapSet_s00fb1c10* ms = mSphere->GetMapSet();
+    mSphere->GetInfo();
+    float base = ms->mRadius + 0.05f;
+    float range = ms->mMaxHeight;
+    cTerrainMapU16* map = ms->mHeightMap;
+
+    float n = (float)mChunkRes;
+    float inv = 1.0f / mFaceScale;
+    px = ((px - mFaceMin.u) * inv) * n;
+    py = ((py - mFaceMin.v) * inv) * n;
+    int ix = MinI((int)px, mChunkRes - 1);
+    int iy = MinI((int)py, mChunkRes - 1);
+    float tx = px - (float)ix;
+    float ty = py - (float)iy;
+
+    s00fb1c10::cCubeMapCoord_s00fb1c10 q;
+    __declspec(align(16)) float p0[3];
+    float p1[3], p2[3], p3[3];
+    q.face = mFace;
+
+    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
+    q.v = (mFaceScale * (float)iy) / (float)mChunkRes + mFaceMin.v;
+    CubeToSphere(p0, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+
+    q.u = ((float)(ix + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.u;
+    CubeToSphere(p1, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+
+    q.v = ((float)(iy + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.v;
+    CubeToSphere(p2, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+
+    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
+    CubeToSphere(p3, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+
+    if (tx + ty < 1.0f) {
+        out[0] = ((p1[0] - p0[0]) * tx + p0[0]) + (p3[0] - p0[0]) * ty;
+        out[1] = ((p1[1] - p0[1]) * tx + p0[1]) + (p3[1] - p0[1]) * ty;
+        out[2] = ((p1[2] - p0[2]) * tx + p0[2]) + (p3[2] - p0[2]) * ty;
+    } else {
+        float rx = 1.0f - tx;
+        float ry = 1.0f - ty;
+        out[0] = ((p3[0] - p2[0]) * rx + p2[0]) + (p1[0] - p2[0]) * ry;
+        out[1] = ((p3[1] - p2[1]) * rx + p2[1]) + (p1[1] - p2[1]) * ry;
+        out[2] = ((p3[2] - p2[2]) * rx + p2[2]) + (p1[2] - p2[2]) * ry;
+    }
+    return point;
+}
+// @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
+s00fb1c10::SP::Point_s00fb_2290 SP::cTerrainSphereQuad_s00fb_39b0::QuadPos(int ix, int iy)
+{
+    using namespace s00fb1c10::SP;
     cTerrainMapSet_s00fb1c10* ms = mSphere->GetMapSet();
     mSphere->GetInfo();
     float radius = ms->mRadius;
@@ -386,14 +470,36 @@ void cTerrainSphereQuad_s00fb1c10::QuadPos(float* out, int ix, int iy)
 
     float qv = (float)iy;
     float qu = (float)ix;
-    cCubeMapCoord_s00fb1c10 q;
+    s00fb1c10::cCubeMapCoord_s00fb1c10 q;
     q.face = mFace;
-    q.u = (qu * mFaceScale) / (float)mChunkRes + mOriginX;
-    q.v = (qv * mFaceScale) / (float)mChunkRes + mOriginY;
+    q.u = (qu * mFaceScale) / (float)mChunkRes + mFaceMin.u;
+    q.v = (qv * mFaceScale) / (float)mChunkRes + mFaceMin.v;
 
     float h = (radius + 0.05f) + map->GetFloat(&q) * range;
-    CubeToSphere_s00fb_2290(out, q.face, q.u, q.v, h);
+    Point_s00fb_2290 point;
+    CubeToSphere_s00fb_2290(point.v, q.face, q.u, q.v, h);
+    return point;
 }
+// @ 0x00fb2400
+// The two positions a grid vertex morphs between: the parent quad's coarser surface at the same
+// face coordinates, and the quad's own corner. Vertices that both grids share have one position.
+s00fb1c10::SP::MorphedPoint SP::cTerrainSphereQuad_s00fb_39b0::CalcMorphedPoint(int ix, int iy)
+{
+    using namespace s00fb1c10::SP;
+    if (mParent != 0) {
+        if (ix % 2 == 0 && iy % 2 == 0) {
+            const Point_s00fb_2290 point = QuadPos(ix, iy);
+            return MorphedPoint(point, point);
+        }
+        const FaceUV uv = mFaceMin + mFaceScale * ((1.0f / mChunkRes) * FaceUV(ix, iy));
+        return MorphedPoint(mParent->SamplePosition(uv), QuadPos(ix, iy));
+    }
+    {
+        const Point_s00fb_2290 point = QuadPos(ix, iy);
+        return MorphedPoint(point, point);
+    }
+}
+namespace s00fb1c10 { namespace SP {
 
 // 0x30-byte record copied by the two helpers below (9 floats, a pointer-sized word, then 2 floats)
 struct Rec30 {
@@ -1256,7 +1362,6 @@ struct SphQuad {
     void FUN_00fb4c10(unsigned int n);                  // 0x00fb4c10
     void FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
                       int* p5, int* p6, int arg7);      // 0x00fb4e10
-    void FUN_00fb4a50(int* arg);                        // 0x00fb4a50
     bool FUN_00fb3f10(DecalRec* d);                     // 0x00fb3f10 (RebuildDecalIndices)
 };
 
@@ -1296,6 +1401,277 @@ void __fastcall FUN_00fb5090(int* self)
 
 } // namespace s00fb43b0
 
+// One decal on a quad: the decal, its index buffer and the 64 cells of the quad it touches.
+struct QuadDecal {
+    SP::cTerrainSphereDecal* mpDecal;                                  // +0x00
+    void*                    mpIndexBuffer;                            // +0x04
+    unsigned __int64         mCells;                                   // +0x08
+    explicit QuadDecal(SP::cTerrainSphereDecal* pDecal) : mpDecal(pDecal), mpIndexBuffer(0), mCells(0) {}
+};
+struct QuadDecalList {                                                 // eastl::vector<QuadDecal, sp_vector_allocator>
+    QuadDecal* mpBegin;
+    QuadDecal* mpEnd;
+    QuadDecal* mpCapacity;
+    int        mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    QuadDecal* begin() { return mpBegin; }
+    QuadDecal& operator[](int i) { return mpBegin[i]; }
+    __declspec(noalias) void DoInsertValue(QuadDecal* position, const QuadDecal& value);   // 0x00c19d10
+    QuadDecal* insert(QuadDecal* position, const QuadDecal& value)
+    {
+        const int index = position - mpBegin;
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            QuadDecal* slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            DoInsertValue(position, value);
+        }
+        return mpBegin + index;
+    }
+};
+struct FaceBounds {
+    float mMinX, mMinY, mMaxX, mMaxY;
+    FaceBounds(float minX, float minY, float maxX, float maxY) : mMinX(minX), mMinY(minY), mMaxX(maxX), mMaxY(maxY) {}
+    bool Overlaps(const EA::RectT<float>& box) const
+    {
+        return mMaxX > box.mLeft && box.mRight > mMinX && mMaxY > box.mTop && box.mBottom > mMinY;
+    }
+};
+// Index of the decal's record for a cube face when that record overlaps the bounds, else -1.
+static __forceinline int FindFaceRecord(const SP::cTerrainSphereDecal& decal, const int& face, const FaceBounds& bounds)
+{
+    int i = 0;
+    const int count = (int)decal.mFaceArray.size();
+    for (; i < count; ++i) {
+        if (decal.mFaceArray[i].mFace == (unsigned int)face) {
+            const FaceBounds own(bounds.mMinX, bounds.mMinY, bounds.mMaxX, bounds.mMaxY);
+            if (own.Overlaps(decal.mFaceArray[i].mBoundingBoxFace))
+                return i;
+            return -1;
+        }
+    }
+    return -1;
+}
+
+// A quad of the terrain sphere, in the spelling its callers use.
+struct FaceQuad {
+    void*            mpSphere;                                         // +0x00
+    FaceQuad*        mpParent;                                         // +0x04
+    FaceQuad*        mpChildren[4];                                    // +0x08
+    int              mChunkRes;                                        // +0x18
+    int              mFace;                                            // +0x1c
+    FaceBounds       mBounds;                                          // +0x20
+    char             pad30[0x91 - 0x30];
+    bool             mDirtyIndices;                                    // +0x91
+    char             pad92[0x154 - 0x92];
+    QuadDecalList    mDecals;                                          // +0x154
+    unsigned __int64 mDecalCells;                                      // +0x168
+
+    void AddDecal(void* pOwner);                                       // 0x00fb4a50
+};
+
+namespace s00fb1c10 { namespace SP {
+// a cell of the terrain quad tree whose cube-map coordinates are sampled for the span mask
+struct cMaskCell {
+    unsigned char pad00[0x54];
+    float mRadius;                  // +0x54
+    unsigned char pad58[0x94 - 0x58];
+    float mU;                       // +0x94
+    float mV;                       // +0x98
+    int   mFace;                    // +0x9c
+    unsigned char padA0[0x104 - 0xA0];
+    float mA;                       // +0x104
+    unsigned char pad108[0x114 - 0x108];
+    float mB;                       // +0x114
+};
+
+} }
+// @ 0x00fb2550  fill the 8 span-mask bytes (+8 .. +15) of the record from the cell's projected quad row
+void SP::cTerrainSphereQuad_s00fb_39b0::BuildSpanMask(QuadDecal* pQuadDecal)
+{
+    using namespace s00fb1c10::SP;
+    cMaskCell* cell = (cMaskCell*)pQuadDecal->mpDecal;
+    unsigned char* const mask = (unsigned char*)&pQuadDecal->mCells;
+    float s2 = mFaceScale * 2.0f;
+    float ox2 = mFaceMin.u * 2.0f - 1.0f;
+    float oy2 = mFaceMin.v * 2.0f - 1.0f;
+
+    float px, py;
+    if (cell->mFace == mFace) {
+        px = cell->mU * 2.0f - 1.0f;
+        py = cell->mV * 2.0f - 1.0f;
+    } else {
+        float d[3];
+        CubeToSphere(d, cell->mFace, cell->mU, cell->mV, 1.0f);
+        if (mFace == 0 || mFace == 1) {
+            px = d[0] / d[2];
+            py = d[1] / fabsf(d[2]);
+        } else if (mFace == 4 || mFace == 5) {
+            px = d[2] / d[1];
+            py = d[0] / fabsf(d[1]);
+        } else {
+            px = d[1] / d[0];
+            py = d[2] / fabsf(d[0]);
+        }
+    }
+
+    float r = cell->mRadius / sqrtf(cell->mB * cell->mB + cell->mA * cell->mA) * cell->mB * 0.5f;
+    float rr = r * r;
+    float om = 1.0f - rr;
+    float A = px * px * rr - (py * py + 1.0f) * om;
+    float inv = 1.0f / (2.0f * A);
+    float B = 2.0f * px * py;
+    float Q = B * B - 4.0f * A * (py * rr - (px * px + 1.0f) * om);
+    float L = 4.0f * (px * B - 2.0f * py * A);
+    float C = px * px * 4.0f - 4.0f * A * (rr - (py + px * px) * om);
+    float invS2 = 1.0f / s2;
+    float step = s2 * 0.125f;
+
+    int prevX = 0, prevY = 0;
+    for (int i = 0; i <= 8; ++i) {
+        float t = (float)i * step + oy2;
+        float lin = t * B + 2.0f * px;
+        float disc = t * t * Q + t * L + C;
+        if (disc < 0.0f) {
+            prevX = 8;
+            prevY = 0;
+            continue;
+        }
+        float s = sqrtf(disc);
+        int x = (int)ceilf((((s - lin) * inv) - ox2) * invS2 * 8.0f);
+        int y = (int)floorf((((-s - lin) * inv) - ox2) * invS2 * 8.0f);
+        if (i > 0) {
+            int mx = prevX < x ? x : prevX;
+            int my = prevY < y ? y : prevY;
+            if (mx < 0) mx = 0; else if (mx > 8) mx = 8;
+            if (my < 0) my = 0; else if (my > 8) my = 8;
+            mask[i - 1] = (unsigned char)(~((1u << mx) - 1u) & ((1u << my) - 1u));
+        }
+        prevX = x;
+        prevY = y;
+    }
+}
+
+// @ 0x00fb4a50
+// Adds a decal to this quad and its children when the decal covers a part of the quad. The list
+// stays sorted by layer; the cells that the decal touches join the quad's own.
+void FaceQuad::AddDecal(void* pOwner)
+{
+    SP::cTerrainSphereDecal* const decal = (SP::cTerrainSphereDecal*)pOwner;
+    if (FindFaceRecord(*decal, mFace, mBounds) >= 0) {
+        QuadDecal added(decal);
+        if (decal->mType == 9)
+            ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->BuildSpanMask(&added);
+
+        int at = mDecals.size();
+        const int count = mDecals.size();
+        for (int i = 0; i < count; ++i) {
+            if (mDecals[i].mpDecal->mLayer > decal->mLayer) {
+                at = i;
+                break;
+            }
+        }
+        mDecals.insert(mDecals.begin() + at, added);
+
+        if (added.mCells != 0) {
+            mDecalCells |= added.mCells;
+            mDirtyIndices = true;
+        }
+        ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->RebuildDecalIndices((unsigned int*)&mDecals[at]);
+        for (int c = 0; c < 4; ++c) {
+            if (mpChildren[c])
+                mpChildren[c]->AddDecal(pOwner);
+        }
+    }
+}
+
+class cTerrainSphereQuad { public: void FUN_00faf890(); };            // SPTerrain/_at_00fa0000.cpp
+namespace SP { void InitTerrainAtmosphereMesh(); }                     // 0x00faef90
+
+namespace s00fb43b0 {
+// @ 0x00fb4e10
+void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
+                           int* p5, int* p6, int arg7)
+{
+    int* self = (int*)this;
+    int iVar2 = owner[0x75];
+    self[7] = arg4;
+    self[0] = (int)owner;
+    self[1] = arg3;
+    self[8] = p5[0];
+    self[9] = p5[1];
+    self[10] = p6[0];
+    self[0xb] = p6[1];
+    float* fs = (float*)self;
+    float fVar7 = ((fs[9] + fs[0xb]) * 0.5f) * 2.0f - 1.0f;
+    float fVar5 = ((fs[8] + fs[10]) * 0.5f) * 2.0f - 1.0f;
+    const unsigned char* axes = (const unsigned char*)s00fb1c10::SP::g_cubeAxes + ((int)arg4 >> 1) * 4;
+    float fVar6 = 1.0f / sqrtf((fVar5 * fVar5 + fVar7 * fVar7) + 1.0f);
+    float fVar8 = fVar6;
+    if ((arg4 & 1) != 0)
+        fVar8 = -fVar6;
+    float local_c[3];
+    local_c[axes[0]] = fVar8 * fVar5;
+    local_c[axes[1]] = fVar6 * fVar7;
+    local_c[axes[2]] = fVar8;
+    fVar6 = 1.0f / sqrtf((local_c[0] * local_c[0] + (local_c[1] * local_c[1] + local_c[2] * local_c[2])) + 1e-08f);
+    local_c[0] = fVar6 * local_c[0];
+    fs[0xd] = local_c[0];
+    local_c[1] = local_c[1] * fVar6;
+    fs[0xe] = local_c[1];
+    local_c[2] = local_c[2] * fVar6;
+    fs[0xf] = local_c[2];
+    *(unsigned char*)(self + 0x1b) = (unsigned char)(arg7 == 2);
+    self[0x5f] = p5[0];
+    self[0x60] = p5[1];
+    self[0x61] = p6[0];
+    int p6y = p6[1];
+    self[6] = iVar2;
+    self[0x62] = p6y;
+    ((void (__thiscall*)(int*))((int*)*owner)[3])(owner);
+    ((void (__thiscall*)(int))((int*)*self)[4])(*self);
+    if (arg3 == 0)
+        fVar6 = 1.0f;
+    else
+        fVar6 = *(float*)(arg3 + 0x30) * 0.5f;
+    fs[0xc] = fVar6;
+    int* piVar1 = *(int**)(*self + 0xa4c);
+    int iVar2b = *piVar1;
+    int iVar3 = *(int*)(iVar2b + 8);
+    if (iVar3 == piVar1[1]) {
+        iVar2b = 0;
+    } else {
+        *piVar1 = iVar3;
+        *(int*)(iVar3 + 0xc) = 0;
+        *(int*)(iVar2b + 8) = 0;
+        *(int*)(iVar2b + 0xc) = 0;
+        piVar1[2] = piVar1[2] + 1;
+        iVar3 = piVar1[2];
+        if (piVar1[2] < piVar1[3])
+            iVar3 = piVar1[3];
+        piVar1[3] = iVar3;
+    }
+    self[0x25] = iVar2b;
+    ((cTerrainSphereQuad*)this)->FUN_00faf890();
+    ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->ApplyFaceAxes();
+    SP::InitTerrainAtmosphereMesh();
+    ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->UpdateBoundsAndDraw(1);
+    *(unsigned char*)(self + 0x24) = 1;
+    *(unsigned char*)((char*)self + 0x91) = 1;
+    if (arg3 != 0) {
+        int n = (*(int*)(arg3 + 0x158) - *(int*)(arg3 + 0x154)) >> 4;
+        int off = 0;
+        if (n > 0) {
+            do {
+                ((FaceQuad*)this)->AddDecal((void*)*(int*)(off + *(int*)(arg3 + 0x154)));
+                off += 0x10;
+            } while (--n != 0);
+        }
+    }
+}
+} // namespace s00fb43b0
+
 // ---- migrated from match/slices/s00fb6630/s00fb6630.cpp ----
 struct cTerrainSphere_s00f9_77c0 { unsigned int GetQuadKeyA(int); unsigned int GetQuadKeyB(int); };   // SPTerrain/SPTerrainSphere.cpp
 struct cTerrainSphere { int GetKeyD(int); };                                                           // SPTerrain/_at_00f96840_b.cpp
@@ -1308,7 +1684,16 @@ struct ImpostorRecord110;
 namespace eastl { template <> Blob110* copy_backward_impl::do_copy<Blob110>(Blob110* first, Blob110* last, Blob110* destEnd); }   // 0x00fb65f0
 void* __cdecl DestroyImpostorRange(ImpostorRecord110* first, ImpostorRecord110* last, ImpostorRecord110* out);   // 0x00fa1b10
 namespace s00fb6630 {
-struct cSPVector2_s00fb6630 { float x, y; };
+struct cSPVector2_s00fb6630
+{
+    float x, y;
+    cSPVector2_s00fb6630() {}
+    cSPVector2_s00fb6630(float ax, float ay) : x(ax), y(ay) {}
+    cSPVector2_s00fb6630(const cSPVector2_s00fb6630& o) : x(o.x), y(o.y) {}
+    cSPVector2_s00fb6630& operator=(const cSPVector2_s00fb6630& o) { x = o.x; y = o.y; return *this; }
+};
+inline cSPVector2_s00fb6630 operator+(const cSPVector2_s00fb6630& a, const cSPVector2_s00fb6630& b) { return cSPVector2_s00fb6630(a.x + b.x, a.y + b.y); }
+inline cSPVector2_s00fb6630 operator*(const cSPVector2_s00fb6630& a, float s) { return cSPVector2_s00fb6630(a.x * s, a.y * s); }
 
 // ---------------------------------------------------------------------------
 // rw::graphics state objects (external translation units)
@@ -1426,6 +1811,7 @@ struct VertVector
     cRibbonUnmorphedVert_s00fb6630* mpCapacity;
     uint32_t              mAllocator;
 
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
     __forceinline void erase(cRibbonUnmorphedVert_s00fb6630* first, cRibbonUnmorphedVert_s00fb6630* last) {   // 0x9c69f0
         ((::BoneVector*)this)->erase((::Bone*)first, (::Bone*)last);
     }
@@ -1919,6 +2305,45 @@ void __fastcall QuadFree(int* self)
 
 } // namespace s00fb7720
 
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+struct cQuad { void Refine(); };   // the quad as SPTerrainSphere.cpp declares it
+
+static __forceinline void Advance(float& value, const float& step) { value += step; }
+
+// @ 0x00fb77b0
+// Creates the quad's four children, one per quarter of its face rectangle, and hands them the
+// ribbon geometry; if one of them got no vertex buffer, all four are destroyed again.
+void cQuad::Refine()
+{
+    typedef s00fb6630::cSPVector2_s00fb6630 Corner;
+    s00fb6630::cTerrainSphereQuad_s00fb6630* const quad = (s00fb6630::cTerrainSphereQuad_s00fb6630*)this;
+    const Corner center = (quad->mFaceMin + quad->mFaceMax) * 0.5f;
+    int numBuilt = 0;
+    for (int i = 0; i < 4; ++i) {
+        void* memory = ::operator new(0x1b8, "Terrain/SphereQuad/cTerrainSphereQuad", 0, 0, 0, 0);
+        quad->mChildren[i] = memory
+            ? (s00fb6630::cTerrainSphereQuad_s00fb6630*)((QuadInit_s00fb4c90*)memory)->Construct() : 0;
+        Corner childMin = quad->mFaceMin;
+        Corner childMax = center;
+        const Corner size(childMax.x - childMin.x, childMax.y - childMin.y);
+        if (i & 1) {
+            Advance(childMin.x, size.x);
+            Advance(childMax.x, size.x);
+        }
+        if (i & 2) {
+            Advance(childMin.y, size.y);
+            Advance(childMax.y, size.y);
+        }
+        ((s00fb43b0::SphQuad*)quad->mChildren[i])->FUN_00fb4e10((int*)quad->mSphere, (int)quad, quad->mFace,
+                                                                (int*)&childMin, (int*)&childMax, 0);
+        numBuilt += quad->mChildren[i]->mVertexBuffer != 0;
+    }
+    if (numBuilt != 4)
+        s00fb43b0::FUN_00fb5090((int*)quad);
+    else
+        quad->SetRibbonGeometryOnChildren();
+}
+
 typedef unsigned int uint;
 
 // Animation keys and the vectors that hold them.
@@ -1937,7 +2362,18 @@ struct RangeValue
     RangeValue() {}
     RangeValue(float low, float high) : m_low(low), m_high(high) {}
 };
-struct RangeKey { float m_time; RangeValue m_value; };
+inline RangeValue operator+(const RangeValue& a, const RangeValue& b) { return RangeValue(a.m_low + b.m_low, a.m_high + b.m_high); }
+inline RangeValue operator-(const RangeValue& a, const RangeValue& b) { return RangeValue(a.m_low - b.m_low, a.m_high - b.m_high); }
+inline RangeValue operator*(const RangeValue& a, float s) { return RangeValue(a.m_low * s, a.m_high * s); }
+struct RangeKey
+{
+    float m_time;
+    RangeValue m_value;
+    RangeKey() {}
+    RangeKey(float time, float low, float high) : m_time(time), m_value(low, high) {}
+    RangeKey GetKey() const { return RangeKey(m_time, m_value.m_low, m_value.m_high); }
+    RangeValue GetValue() const { return RangeValue(m_value.m_low, m_value.m_high); }
+};
 struct RangeKeys
 {
     RangeKey* m_begin;
@@ -2381,82 +2817,91 @@ void __fastcall FUN_00fb9420(int self, int junk, float param_2, float param_3, f
     }
 }
 
-// Defined here, declared with the whole class in SPTerrainStateMgr.cpp.
+struct ColorTriple { float r, g, b; };
+
+// The planet state object as the functions below use it; the whole class is in SPTerrainStateMgr.cpp.
 struct cPlanetLike {
+    struct RangeCurve : RangeKeys { void* mpCapacity; uint mAllocator[2]; };
+    struct TintColor {
+        float r, g, b, a;
+        void Set(const ColorTriple& color, float alpha) { r = color.r; g = color.g; b = color.b; a = alpha; }
+        void SetBGRA8(const unsigned char* pixel)
+        {
+            b = pixel[0] * (1.0f / 255.0f);
+            g = pixel[1] * (1.0f / 255.0f);
+            r = pixel[2] * (1.0f / 255.0f);
+            a = pixel[3] * (1.0f / 255.0f);
+        }
+    };
+
+    unsigned char pad000[0x30];
+    float mLatitude;                       // +0x030
+    unsigned char pad034[0x158 - 0x34];
+    RangeCurve mLightCurves[4];            // +0x158
+    unsigned char pad1a8[0x1f4 - 0x1a8];
+    SP::cImageData32* mpTintRamp;          // +0x1f4
+    unsigned char pad1f8[0x264 - 0x1f8];
+    bool mFixedTint;                       // +0x264
+    unsigned char pad265[0x280 - 0x265];
+    ColorTriple mDefaultTint;              // +0x280
+    unsigned char pad28c[0x42c - 0x28c];
+    TintColor mTint;                       // +0x42c
+
     void LookupAnimTintColor(int flag);                                  // 0x00fb9500
     float* ComputeSunLight(float* out, float altitude, int a);           // 0x00fb9610
     double GetSunAngleFactor(float altitude);                            // 0x00fb9740
     void BlendPhaseColorRow50c(float* out);                              // 0x00fb9ad0
 };
 
-// @ 0x00fb9500 -- FUN_00fb9500// Picks the colour keyed by the current animation time out of a 4-byte-per-entry
-// table, or falls back to the plain tint when the editor/preview override applies.
-void cPlanetLike::LookupAnimTintColor(int flag) {
-    const int self = reinterpret_cast<int>(this);
-    if (*(char*)(self + 0x264) == 0) {
+// @ 0x00fb9500 -- FUN_00fb9500
+// Picks the tint for the current latitude out of a ramp image (one BGRA pixel per entry), or
+// takes the plain tint when the ramp is off, or in the scenario mode unless the caller asks for it.
+void cPlanetLike::LookupAnimTintColor(int useRamp)
+{
+    if (!mFixedTint) {
         int* app = (int*)SP::App();
-        int r = (*(int(__thiscall**)(int*))(*(int*)app + 0x38))(app);
-        if (r != 0x1654c10 || (char)flag != 0) {
-            int n = *(int*)(*(int*)(self + 500) + 0x1c) - 1;
-            float f = (float)(unsigned)n * *(float*)(self + 0x30);
-            int i = (int)f;
-            if (f < (float)i) i--;
-            unsigned char* p = (unsigned char*)(*(int*)(*(int*)(self + 500) + 0x28) + i * 4);
-            *(float*)(self + 0x434) = (float)p[0] * *(float*)0x13eecd4;
-            *(float*)(self + 0x430) = (float)p[1] * *(float*)0x13eecd4;
-            *(float*)(self + 0x42c) = (float)p[2] * *(float*)0x13eecd4;
-            *(float*)(self + 0x438) = (float)p[3] * *(float*)0x13eecd4;
+        const int mode = (*(int(__thiscall**)(int*))(*app + 0x38))(app);
+        if (mode != 0x1654c10 || (char)useRamp != 0) {
+            const SP::cImageData32* ramp = mpTintRamp;
+            const unsigned int& last = ramp->mWidth - 1;
+            const int index = SseFloorToInt(last * mLatitude);
+            mTint.SetBGRA8(ramp->mData + index * 4);
             return;
         }
     }
-    *(float*)(self + 0x42c) = *(float*)(self + 0x280);
-    *(float*)(self + 0x430) = *(float*)(self + 0x284);
-    *(float*)(self + 0x438) = 1.0f;
-    *(float*)(self + 0x434) = *(float*)(self + 0x288);
+    mTint.Set(mDefaultTint, 1.0f);
 }
 
-// 12-byte animation key: time + two ramp values.
-struct Key3 { float t, a, b; };
-
 // @ 0x00fb9610 -- FUN_00fb9610
-// Samples the key table at (self + 0x158 + param_4 * 0x14) for time param_3,
-// writing the interpolated pair through param_2 and returning it.
-float* cPlanetLike::ComputeSunLight(float* param_2, float param_3, int param_4) {
-    const int self = reinterpret_cast<int>(this);
-    int* vec = (int*)(self + 0x158 + param_4 * 0x14);
-    unsigned n = (vec[1] - vec[0]) / 12;
-    *param_2 = 1.0f;
-    param_2[1] = 1.0f;
-    if (n != 0) {
-        Key3* base = (Key3*)vec[0];
-        Key3* p = base;
-        float f = 0.0f;
-        unsigned i = 0;
-        float t, a, b;
-        for (;;) {
-            t = p->t;
-            a = p->a;
-            b = p->b;
-            if (param_3 <= t) break;
-            if (i == n - 1) {
-                *param_2 = a;
-                param_2[1] = b;
+// Samples one of the light curves at the given time: before the first key its value, past the
+// last key the last value, else the lerp of the bracketing pair.
+float* cPlanetLike::ComputeSunLight(float* out, float time, int curve)
+{
+    float* __restrict result = out;
+    result[0] = 1.0f;
+    result[1] = 1.0f;
+    const uint count = mLightCurves[curve].size();
+    for (uint i = 0; i < count; ++i) {
+        float t = 0.0f;
+        const RangeKey key = mLightCurves[curve][i].GetKey();
+        if (key.m_time >= time) {
+            RangeKey previous;
+            if (i == 0) {
+                previous = key;
+            } else {
+                previous = mLightCurves[curve][i - 1];
+                t = (time - previous.m_time) / (key.m_time - previous.m_time);
             }
-            i++;
-            p++;
-            if (n <= i) return param_2;
+            result[0] = previous.m_value.m_low + (key.m_value.m_low - previous.m_value.m_low) * t;
+            result[1] = previous.m_value.m_high + (key.m_value.m_high - previous.m_value.m_high) * t;
+            break;
         }
-        float la = a;
-        float lb = b;
-        if (i != 0) {
-            f = (param_3 - base[i - 1].t) / (t - base[i - 1].t);
-            la = base[i - 1].a;
-            lb = base[i - 1].b;
+        if (i == count - 1) {
+            result[0] = key.m_value.m_low;
+            result[1] = key.m_value.m_high;
         }
-        *param_2 = (a - la) * f + la;
-        param_2[1] = (b - lb) * f + lb;
     }
-    return param_2;
+    return result;
 }
 
 // @ 0x00fb9740 -- FUN_00fb9740
@@ -2494,47 +2939,39 @@ double cPlanetLike::GetSunAngleFactor(float time)
 }
 
 // @ 0x00fb9950 -- FUN_00fb9950
-// Samples a 12-byte-stride (time, valueA, valueB) key table for time param_3 and
-// writes the interpolated pair through self; clamps to the end keys.
-void __cdecl FUN_00fb9950(float* param_1, int* param_2, float param_3) {
-    float f = 0.0f;
-    float* p = (float*)*param_2;
-    int n = (param_2[1] - (int)p) / 12;
-    float local_8 = 0.0f;
-    float local_4 = 0.0f;
-    float local_10 = 0.0f;
-    float local_c = 0.0f;
-    if (n != 0) {
-        if (param_3 <= p[0]) {
-            *param_1 = p[1];
-            param_1[1] = p[2];
+// Samples a (time, low, high) key table at the given time and writes the interpolated
+// pair; clamps to the end keys.
+void __cdecl FUN_00fb9950(float* out, int* curve, float time)
+{
+    const RangeKeys& table = *(const RangeKeys*)curve;
+    const RangeKey* __restrict const keys = table.m_begin;
+    const int count = table.size();
+    // Retail reads both unset when the table is empty (or no pair brackets the time).
+    RangeValue from, to;
+    float t = 0.0f;
+    if (count != 0) {
+        if (time <= keys[0].m_time) {
+            out[0] = keys[0].m_value.m_low;
+            out[1] = keys[0].m_value.m_high;
             return;
         }
-        if (p[n * 3 - 3] <= param_3) {
-            *param_1 = p[n * 3 - 2];
-            param_1[1] = p[n * 3 - 1];
+        if (time >= keys[count - 1].m_time) {
+            out[0] = keys[count - 1].m_value.m_low;
+            out[1] = keys[count - 1].m_value.m_high;
             return;
         }
-        int i = 0;
-        float* q = p;
-        if (0 < n - 1) {
-            do {
-                if (q[0] <= param_3 && param_3 < q[3]) {
-                    float* r = p + i * 3;
-                    local_8 = r[1];
-                    local_4 = r[2];
-                    local_10 = r[4];
-                    local_c = r[5];
-                    f = (param_3 - r[0]) / (p[i * 3 + 3] - r[0]);
-                    break;
-                }
-                i++;
-                q += 3;
-            } while (i < n - 1);
+        for (int i = 0; i < count - 1; ++i) {
+            if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                from = keys[i].GetValue();
+                to = keys[i + 1].GetValue();
+                t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                break;
+            }
         }
     }
-    *param_1 = (local_10 - local_8) * f + local_8;
-    param_1[1] = (local_c - local_4) * f + local_4;
+    const RangeValue value = from + (to - from) * t;
+    out[0] = value.m_low;
+    out[1] = value.m_high;
 }
 
 // Four-way phase blend of four 4-float colours (stride 0x10) by the phase float at +0x30:
