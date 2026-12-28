@@ -9084,11 +9084,17 @@ void ProcessLabelEvents(float dt)
     }
 }
 
+struct WindowPosition_s00b6_dbd0 {
+    float x, y;
+    WindowPosition_s00b6_dbd0(const WindowPosition_s00b6_dbd0& p) : x(p.x), y(p.y) {}
+};
+template <class T> static __forceinline IWinObj* CastWindow_s00b6_dbd0(T* window, unsigned id) { return window ? (IWinObj*)window->Cast(id) : 0; }
+
 // @ 0x00b6dbd0
 void FUN_00b6dbd0(float dt)
 {
     // retire the contexts whose label died, drop the slots of the ones that cannot be shown any more
-    int cookie = FUN_00e31100();
+    int cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e != 0; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (e->mpObj->IsLabelAlive()) {
             RemoveUICtx(e->mKey);
@@ -9118,7 +9124,7 @@ void FUN_00b6dbd0(float dt)
     FUN_00b69890();
 
     // anchor the label windows of the live records
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     Event* e;
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
@@ -9130,13 +9136,11 @@ void FUN_00b6dbd0(float dt)
                     base = e->mpWin70;
                 if (base != 0)
                     AnchorWindowToWindow(e->mpWin120, base, 0x102, e->mpWin54);
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] - 12.0f);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y - 12.0f);
             }
             if (e->mpLayout != 0) {
-                IWinObj* target = 0;
-                if (e->mpField90 != 0)
-                    target = (IWinObj*)e->mpField90->Cast(0xeeee8218);
+                IWinObj* const target = CastWindow_s00b6_dbd0(e->mpField90, 0xeeee8218);
                 e->mpWinBC->GetHost()->V3A(e->mpWinBC);
                 if (target != 0) {
                     if ((target->V0A() & 1) != 0)
@@ -9158,7 +9162,7 @@ void FUN_00b6dbd0(float dt)
     }
 
     // scroll the visible records so their label windows stay inside the screen
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
             continue;
@@ -9166,21 +9170,22 @@ void FUN_00b6dbd0(float dt)
         if (e->mpLayout != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWinBC, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else if (e->mArmed != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin58, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else {
             if (e->mpWin120 == 0)
                 continue;
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin120, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
-        if (off > 0.0f) {
+        const float distance = off;
+        if (distance > 0.0f) {
             float y = e->mY + off;
             float over = y - e->mLimitY;
             if (over > 0.0f) {
@@ -9189,16 +9194,16 @@ void FUN_00b6dbd0(float dt)
             }
             e->mY = y;
             if (e->mArmed != 0 && e->mpWin54 != 0) {
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y + off);
             }
             if (e->mpLayout != 0 && e->mpWinBC != 0) {
-                float* pos = e->mpWinBC->GetPos();
-                e->mpWinBC->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWinBC->GetPos();
+                e->mpWinBC->SetPos(pos.x, pos.y + off);
             }
             if (e->mpWin120 != 0) {
-                float* pos = e->mpWin120->GetPos();
-                e->mpWin120->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin120->GetPos();
+                e->mpWin120->SetPos(pos.x, pos.y + off);
             }
         }
     }

@@ -136,3 +136,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b653d0@@YAPAUhkConvexVerticesShape_s010c19a0@@PAUSec@@HMABUcSPVector3@@@Z  00b653d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b65250@@YAPAVhkMoppBvTreeShape_s00b63eb0@@PAUSec@@HMABUcSPVector3@@@Z  00b65250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6b1a0@@YAXPAUcConvSelf@@PAUcConvTarget@@@Z  00b6b1a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6dbd0@@YAXM@Z  00b6dbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
