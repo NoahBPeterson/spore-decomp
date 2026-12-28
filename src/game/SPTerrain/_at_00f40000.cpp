@@ -1579,56 +1579,70 @@ void __fastcall FUN_00f41890(void* self, int, int* node)
     }
 }
 
-// @ 0x00f41bb0
-void __fastcall FUN_00f41bb0(void* self, int dummy, int unused, void* arg) {
-    (void)dummy; (void)unused;
-    if (self) {
-        void* w = vc_p1(self, 0x0c, 0x175cdc9);
-        if (w && *(int*)((char*)w + 0x38) == 9) return;
-    }
-    int id = (int)vc_p(self, 0x20);
-    switch (id) {
-    case 0x18eb45e: {
-        void* o = FUN_00ac8960(self);
-        void* p = FUN_004df550(::SP::GetSpeciesManagerInstance(), 0, (int)arg);
-        if (!p) return;
-        FUN_00c222f0(o, 0, p);
-        if (!((*(unsigned*)((char*)o + 0xb58) >> 9) & 1)) return;
-        FUN_004df3e0(::SP::GetSpeciesManagerInstance(), 0, p);
-        return;
-    }
-    case 0x070703b3: {
-        void* o = FUN_00b67720(self);
-        void* sub = (char*)o + 0x34;
-        ((void(__fastcall*)(void*,int,int))(*(void***)sub)[0x94/4])(sub, 0, (int)arg);
-        return;
-    }
-    case 0x018c6de8: {
-        void* o = FUN_00ae6760(self);
-        void* sub = (char*)o + 0x34;
-        ((void(__fastcall*)(void*,int,int))(*(void***)sub)[0x94/4])(sub, 0, (int)arg);
-        return;
-    }
-    case 0x018ebadc: {
-        void* o = FUN_00b67740(self);
-        FUN_00c37180(o, 0, arg, 1);
-        return;
-    }
-    default: break;
-    }
-    FUN_00f41890(arg, 0, (int*)FUN_006c0200(self, 0));
-}
-
 } // namespace ns_f40d00
 
 namespace ns_f41cf0 {
 
 struct cGameNounManager_s00f42580 { void* GetAvatar(); };
-void __cdecl FUN_00f41bb0_impl(void** pSelf, void* avatar, void** pV);
+struct NounPart_00f41bb0 { char mPad00[0x38]; int mKind; };
+struct Noun_00f41bb0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual NounPart_00f41bb0* Cast(uint32_t type);         // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetNounType();                              // +0x20
+};
+struct NounModel_00f41bb0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90();
+    virtual void SetModelKey(void* key);                    // +0x94
+};
+struct ModelOwner_00f41bb0 { char mPad00[0x34]; NounModel_00f41bb0 mModel; };
+struct Creature_00f41bb0 { char mPad00[0xb58]; uint32_t mFlags; };
+static __forceinline bool GetBit_00f41bb0(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
+
+// @ 0x00f41bb0
+// Gives a noun of the scenario the asset with the given key, by the noun's type.
 static __declspec(noinline) void __cdecl FUN_00f41bb0(void* self, void* avatar, void* v)
 {
-    if (avatar)
-        FUN_00f41bb0_impl(&self, *(void**)avatar, &v);
+    Noun_00f41bb0* const noun = (Noun_00f41bb0*)avatar;
+    NounPart_00f41bb0* const part = noun ? noun->Cast(0x175cdc9) : 0;
+    if (part && part->mKind == 9)
+        return;
+    switch (noun->GetNounType()) {
+    case 0x18c6de8:
+        ((ModelOwner_00f41bb0*)::FUN_00ae6760((VObj*)noun))->mModel.SetModelKey(v);
+        break;
+    case 0x18eb45e: {
+        Creature_00f41bb0* const creature = (Creature_00f41bb0*)::FUN_00ac8960((VObj*)noun);
+        void* const profile = ((void*(__thiscall*)(void*, void*))ns_f40d00::FUN_004df550)(::SP::GetSpeciesManagerInstance(), v);
+        if (profile) {
+            ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_00c222f0)(creature, profile);
+            if (GetBit_00f41bb0(creature->mFlags, 9))
+                ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_004df3e0)(::SP::GetSpeciesManagerInstance(), profile);
+        }
+        break;
+    }
+    case 0x18ebadc: {
+        void* const ufo = ::FUN_00b67740((VObj*)noun);
+        ((void(__thiscall*)(void*, void*, int))ns_f40d00::FUN_00c37180)(ufo, v, 1);
+        break;
+    }
+    case 0x70703b3:
+        ((ModelOwner_00f41bb0*)::FUN_00b67720((VObj*)noun))->mModel.SetModelKey(v);
+        break;
+    case 0x18c88e4:
+    case 0x2a8fb3f:
+    case 0x3a2511e:
+    case 0x403df5c:
+    case 0x74e0069:
+    case 0x7b38ba7:
+        ((void(__thiscall*)(void*, void*))ns_f40d00::FUN_00f41890)(self, ((void*(__thiscall*)(void*))ns_f40d00::FUN_006c0200)(noun));
+        break;
+    }
 }
 struct V3 { int a, b, c; };
 

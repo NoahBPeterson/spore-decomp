@@ -10002,124 +10002,129 @@ struct IWindow_s00eccaf0 {
 };
 struct RefPtr_s00ac_8d00 {
     IObject_s00eccaf0* p;
-    RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00* other);          // 0x00ac9480
-};
-struct WindowCtor {
-    void Init();                                                   // 0x00962a10
+    __declspec(noalias) RefPtr_s00ac_8d00* assign(RefPtr_s00ac_8d00* other);   // 0x00ac9480
 };
 namespace EA { namespace UTFWin { __forceinline void* GetDefaultAllocator(); } }
 extern "C" char g_vtblWindowAddRef[];                          // 0x01414b10
 extern "C" char g_vtblWindowIWindow[];                         // 0x014431f8
-extern "C" void* __cdecl FUN_00b199c0(void* value);            // 0x00b199c0
 extern "C" IObject_s00eccaf0** __cdecl FUN_00ecc960(void*, uint32_t, uint32_t); // 0x00ecc960
 extern "C" void* __cdecl FUN_00ecca30(uint32_t, uint32_t);     // 0x00ecca30
-// The migrated EA::Variant header carries dev-only inline members (a Destructing destructor, enum-only
-// helpers) that the slice's plain stand-in does not; use the slice's exact shape here so this body builds
-// the same instructions and stays with retail's constants.
+struct WindowCtor { void Init(); };                            // 0x00962a10
+struct VariantIface_s00eccaf0 { void SetInterface(void* value); };   // 0x00b199c0
+struct StringAppend_s00eccaf0 { StringAppend_s00eccaf0& f(const wchar_t* first, const wchar_t* last); };   // 0x00672750
+
+// EA::Variant with its constructors and destructor in line.
 struct Variant_s00eccaf0 {
     char mData[0x10];                                          // +0x00
     uint16_t mFlags;                                           // +0x10
     uint16_t mTypeId;                                          // +0x12
-    Variant_s00eccaf0() : mFlags(0), mTypeId(0) {}
+    __forceinline Variant_s00eccaf0() : mFlags(0), mTypeId(0) {}
+    __forceinline Variant_s00eccaf0(const wchar_t* text) : mFlags(0), mTypeId(0) { ((VariantFill*)this)->Set((uint32_t)text); }
+    __forceinline Variant_s00eccaf0(const Variant_s00eccaf0& x) : mFlags(0), mTypeId(0) { Assign(x); }
+    __forceinline ~Variant_s00eccaf0() { if (mFlags & 4) Destruct(false); }
+    __forceinline void SetObject(void* object) { if (mFlags & 4) Destruct(true); Construct(0x11, 0x29, object, 4, 1); }
     void Assign(const Variant_s00eccaf0& x);                   // 0x00542b80
     void Destruct(bool bReconstruct);                          // 0x0093db80
     void Construct(unsigned short, unsigned short, const void*, unsigned int, unsigned int); // 0x0093dd80
 };
+// An EString and an object reference as the callees above return them.
+struct ObjectRef_s00eccaf0 {
+    IObject_s00eccaf0* p;
+    __forceinline ObjectRef_s00eccaf0() : p(0) {}
+    __forceinline ObjectRef_s00eccaf0(const ObjectRef_s00eccaf0& x) : p(x.p) { if (p) p->AddRef(); }
+    __forceinline ~ObjectRef_s00eccaf0() { if (p) p->Release(); }
+    __forceinline void Assign(IObject_s00eccaf0* q)
+    {
+        if (q != p) {
+            IObject_s00eccaf0* const old = p;
+            if (q)
+                q->AddRef();
+            p = q;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct LineString_s00eccaf0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    char mPad0c[4];
+    wchar_t* mpStack;                                          // +0x10
+    wchar_t mStack[0x20];                                      // +0x14
+    __forceinline LineString_s00eccaf0() { mpStack = mStack; mpBegin = mpEnd = mStack; mpCapacity = mStack + 0x20; *mpBegin = 0; }
+    LineString_s00eccaf0(const LineString_s00eccaf0&);
+    __forceinline ~LineString_s00eccaf0() { if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpStack) operator delete(mpBegin); }
+    __forceinline void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    __forceinline LineString_s00eccaf0& operator=(const LineString_s00eccaf0& x)
+    {
+        if (this != &x) {
+            clear();
+            ((StringAppend_s00eccaf0*)this)->f(x.mpBegin, x.mpEnd);
+        }
+        return *this;
+    }
+};
+typedef ObjectRef_s00eccaf0 (__cdecl* GetImageFn_s00eccaf0)(uint32_t key, uint32_t index);
+typedef LineString_s00eccaf0 (__cdecl* GetTextFn_s00eccaf0)(uint32_t key, uint32_t index);
 
 // @ 0x00eccce0
+// The value of one part of a cast palette rollover's info line: the stance's icon or name, the team's name or icon.
 EA::Variant* __cdecl FUN_00eccce0(EA::Variant* ret, const PropKey* prop, const uint32_t* args)
 {
-    SP::EString line;
     Variant_s00eccaf0 result;
-    RefPtr_s00ac_8d00 objRef;
-    objRef.p = 0;
-    IObject_s00eccaf0*& obj = objRef.p;
-    IWindow_s00eccaf0* win = 0;
-    bool haveResult = false;
+    LineString_s00eccaf0 line;
+    ObjectRef_s00eccaf0 image;
+    IWindow_s00eccaf0* window = 0;
 
     switch (prop->mKind) {
-    case 0x7971b38: {
-        IObject_s00eccaf0** tmp = FUN_00ecc960(0, 0xcbe904b9, args[0]);
-        objRef.assign((RefPtr_s00ac_8d00*)tmp);
-        (void)FUN_00b199c0(obj ? obj->GetByKey(0xee3f516e) : 0);
+    case 0x7971b38:
+        ((RefPtr_s00ac_8d00*)&image)->assign(&(RefPtr_s00ac_8d00&)((GetImageFn_s00eccaf0)FUN_00ecc960)(0xcbe904b9, args[0]));
+        ((VariantIface_s00eccaf0*)&result)->SetInterface(image.p ? image.p->GetByKey(0xee3f516e) : 0);
         break;
-    }
-    case 0x64a8a82: {
-        SP::EString tmp;
-        line.AssignFrom(FUN_00eccbf0(&tmp, 0x63a708f3, args[0]));
-        tmp.~EString();
-        Variant_s00eccaf0 v;
-        ((VariantFill*)&v)->Set((uint32_t)line.mpBegin);
-        result = v;
-        haveResult = true;
-        if (v.mFlags & 4)
-            v.Destruct(false);
+    case 0x64a8a82:
+        ((EString*)&line)->AssignFrom(&(EString&)((GetTextFn_s00eccaf0)FUN_00eccbf0)(0x63a708f3, args[0]));
+        result.Assign(Variant_s00eccaf0(line.mpBegin));
         break;
-    }
-    case 0x7a02ed0: {
-        SP::EString tmp;
-        SP::EString* src = FUN_00eccbf0(&tmp, 0x34862a2e, args[1]);
-        if (&line != src) {
-            if (line.mpBegin != line.mpEnd) {
-                *line.mpBegin = 0;
-                line.mpEnd = line.mpBegin;
-            }
-            line.AssignFrom(src);
-        }
-        tmp.~EString();
-        Variant_s00eccaf0 v;
-        ((VariantFill*)&v)->Set((uint32_t)line.mpBegin);
-        result = v;
-        haveResult = true;
-        if (v.mFlags & 4)
-            v.Destruct(false);
+    case 0x7a02ed0:
+        line = ((GetTextFn_s00eccaf0)FUN_00eccbf0)(0x34862a2e, args[1]);
+        result.Assign(Variant_s00eccaf0(line.mpBegin));
         break;
-    }
     case 0x7a02ee0: {
-        IObject_s00eccaf0** tmp = FUN_00ecc960(0, 0x60df46a8, args[1]);
-        IObject_s00eccaf0* o = *tmp;
-        if (o) {
-            o->AddRef();
-            obj = o;
+        image.Assign(((GetImageFn_s00eccaf0)FUN_00ecc960)(0x60df46a8, args[1]).p);
+        void* const drawable = FUN_00ecca30(0xdd13cc12, args[1]);
+        WindowCtor* const memory = (WindowCtor*)AllocAligned(0x20c, 4, "CastROTeamIcon", (EA::Allocator::ICoreAllocator*)EA::UTFWin::GetDefaultAllocator());
+        IWindow_s00eccaf0* icon = 0;
+        if (memory) {
+            memory->Init();
+            *(void**)memory = g_vtblWindowAddRef;
+            ((void**)memory)[1] = g_vtblWindowIWindow;
+            icon = (IWindow_s00eccaf0*)((void**)memory + 1);
         }
-        void* icon = FUN_00ecca30(0xdd13cc12, args[1]);
-        WindowCtor* w = (WindowCtor*)AllocAligned(0x20c, 4, "CastROTeamIcon", (EA::Allocator::ICoreAllocator *)EA::UTFWin::GetDefaultAllocator());
-        uint32_t built = 0;
-        if (w) {
-            w->Init();
-            *(void**)w = (void*)&g_vtblWindowAddRef;
-            IWindow_s00eccaf0* iw = (IWindow_s00eccaf0*)((char*)w + 4);
-            *(void**)iw = (void*)&g_vtblWindowIWindow;
-            iw->AddRef();
-            if (obj) {
-                iw->SetRange(0.0f, 0.0f);
-                iw->SetSize((float)((ObjExtent_s00eccaf0*)obj)->mWidth, (float)((ObjExtent_s00eccaf0*)obj)->mHeight);
-                iw->SetImage((uint32_t)icon);
-                SetWindowDrawableImage((UIWindowInterface *)iw, obj, -1);
+        void* object;
+        if (icon) {
+            icon->AddRef();
+            window = icon;
+            if (image.p) {
+                icon->SetRange(0.0f, 0.0f);
+                icon->SetSize((float)((ObjExtent_s00eccaf0*)image.p)->mWidth, (float)((ObjExtent_s00eccaf0*)image.p)->mHeight);
+                icon->SetImage((uint32_t)drawable);
+                SetWindowDrawableImage((UIWindowInterface*)icon, image.p, -1);
             }
-            built = (uint32_t)iw->GetByKey(0xee3f516e);
-            win = iw;
+            object = icon->GetByKey(0xee3f516e);
+        } else {
+            object = 0;
         }
-        if (result.mFlags & 4)
-            result.Destruct(true);
-        result.Construct(0x11, 0x29, (const void*)built, 4, 1);
-        haveResult = true;
+        result.SetObject(object);
         break;
     }
-    default:
-        break;
     }
-    (void)haveResult;
 
     ret->mFlags = 0;
     ret->mTypeId = 0;
     ((Variant_s00eccaf0*)ret)->Assign(result);
-    if (win)
-        win->Release();
-    if (obj)
-        obj->Release();
-    if (result.mFlags & 4)
-        result.Destruct(false);
+    if (window)
+        window->Release();
     return ret;
 }
 

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d78ad0 601 agent-state helper (Creature*, 5 ints, U32* out): the party agent's flags: /nologo /c /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
