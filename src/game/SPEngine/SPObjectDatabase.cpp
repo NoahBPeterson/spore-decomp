@@ -1560,7 +1560,7 @@ struct CS8_0069f1d0 {
     unsigned char loaded;           // +0x44 (real +0x4c)
     char pad1[3];
     void* db;                       // +0x48 (real +0x50) cObjectDatabase
-    struct Database_0069f1d0* Database() const { return (struct Database_0069f1d0*)db; }
+    struct IRecordSource_0069f1d0* Database() const { return (struct IRecordSource_0069f1d0*)db; }
     void AddClass(unsigned classID, IterBool_0069f1d0& result);
     bool LoadClassObjects(void* progress);
 };
@@ -1593,7 +1593,7 @@ struct ResourceObject_0069f1d0 {
     virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
     virtual void Open(void* progress);                      // +0x40
 };
-struct Database_0069f1d0 {
+struct IRecordSource_0069f1d0 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual bool OpenRecord(const ResourceKey_0069f1d0* key, ResourceObject_0069f1d0** out);   // +0x18
     virtual bool CloseRecord(ResourceObject_0069f1d0* resource);   // +0x1c
