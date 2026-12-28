@@ -301,8 +301,12 @@ struct Descriptor_006c1680 {
     unsigned int mnSize;
     unsigned int mnAlign;
     Descriptor_006c1680();    // 0x006c0fa0
-    ~Descriptor_006c1680();   // 0x00c2e4e0
+    __declspec(noinline) ~Descriptor_006c1680();
 };
+// 0x00c2e4e0 (the retail linker folded every empty function into this one)
+Descriptor_006c1680::~Descriptor_006c1680()
+{
+}
 struct DescriptorArray_006c1680 {
     Descriptor_006c1680 mDescriptors[4];
 };
@@ -312,9 +316,9 @@ struct ArenaDescriptor_006c1680 : DescriptorArray_006c1680 {
         (SizeAlign_006c1680&)mDescriptors[0] = SizeAlign_006c1680(0, 1);
     }
 };
-struct TargetResource_006c1680 {
+struct ObjectMemory_006c1680 {
     void* mMemory[4];
-    TargetResource_006c1680()
+    ObjectMemory_006c1680()
     {
         memset(mMemory, 0, sizeof(mMemory));
         mMemory[0] = 0;
@@ -323,7 +327,7 @@ struct TargetResource_006c1680 {
 struct ExportedObject_006c1680 {
     unsigned int mnType;
     void* mpObject;
-    TargetResource_006c1680 mResource;
+    ObjectMemory_006c1680 mResource;
     ArenaDescriptor_006c1680 mDescriptor;
     ExportedObject_006c1680() : mnType(0), mpObject(0) {}
 };
@@ -349,20 +353,20 @@ static inline void InsertValue_006c1680(void* pVector, ExportedObject_006c1680* 
     ((FixedVec38*)pVector)->DoInsertValue((Elem38*)pPosition, (const Elem38&)value);
 }
 // the header of a fixed_vector
-template <typename T> struct VectorBase_006c1680 {
+template <typename T> struct PooledRange_006c1680 {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     int mAllocator;
     T* mpPoolBegin;
     int mPad14;
-    __forceinline ~VectorBase_006c1680()
+    __forceinline ~PooledRange_006c1680()
     {
         if (mpBegin && mpBegin != mpPoolBegin)
             operator delete[]((void*)mpBegin);
     }
 };
-template <typename T, int nCapacity> struct FixedVector_006c1680 : VectorBase_006c1680<T> {
+template <typename T, int nCapacity> struct FixedVector_006c1680 : PooledRange_006c1680<T> {
     char mBuffer[nCapacity * sizeof(T)];   // +0x18
     FixedVector_006c1680()
     {
