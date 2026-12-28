@@ -1049,8 +1049,6 @@ class cSPEditorVerbIcon_s005e_4190 : public EA::UTFWin::IWinProc_s005e_4190, pub
   uint32_t mBaseTextColor;                                 // +0x178
   uint32_t mCollectionID;                                  // +0x17c
   float mAspectRatio;                                      // +0x180
-
-  __declspec(noinline) void UpdateRollover(IWindow_s005e_4190* parent);
 };
 }
 // ---- items of slice s005e4190 end
@@ -3058,38 +3056,40 @@ void cSPEditorVerbIcon_s005e_4190::InitData(cSPEditorVerbIconData_s005e_4190* da
 
 // @ 0x005e4560
 namespace SP {
-void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
+__declspec(noinline) void cSPEditorVerbIcon::UpdateRollover(EA::UTFWin::IWindow* pWindow)
 {
+  cSPEditorVerbIcon_s005e_4190* const icon = (cSPEditorVerbIcon_s005e_4190*)this;  // the icon with its retail offsets
+  IWindow_s005e_4190* const parent = (IWindow_s005e_4190*)pWindow;
   ::SP::cString text;
-  if (mIconData->mShowZeroLevel) {
-    g_p015ee298->mDisplayedLevel = (unsigned int)mIconData->mLevel;
-    ::GetPropertyAsText(mIconData->mpPropList, 0x62d00e8, &text);
+  if (icon->mIconData->mShowZeroLevel) {
+    g_p015ee298->mDisplayedLevel = (unsigned int)icon->mIconData->mLevel;
+    ::GetPropertyAsText(icon->mIconData->mpPropList, 0x62d00e8, &text);
     eastl::wstring levelText(text.c_str());
-    mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
+    icon->mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&levelText), true, false);
   } else {
     static eastl::wstring sNoLevelText;
-    mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&sNoLevelText), true, false);
+    icon->mRollover->SetProperty(0x4d97708, EA::Variant_s005e_4190(&sNoLevelText), true, false);
   }
 
   {
     WStrOut nameText;
-    mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(mIconData->Slot20(&nameText, 0)), true, false);
+    icon->mRollover->SetProperty(0x331cc0e, EA::Variant_s005e_4190(icon->mIconData->Slot20(&nameText, 0)), true, false);
   }
 
   {
     WStrOut descriptionText;
-    mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(mIconData->Slot24(&descriptionText)), true, false);
+    icon->mRollover->SetProperty(0x331cc0f, EA::Variant_s005e_4190(icon->mIconData->Slot24(&descriptionText)), true, false);
   }
 
-  if (mIconData->mHotKeyEnabled && mIconData->mUnknown14 > -2) {
-    mRollover->SetVisibility(0x4d97710, true);
-    mRollover->SetProperty(0x4d97710, EA::Variant_s005e_4190(&mIconData->mHotKeyText), true, false);
+  if (icon->mIconData->mHotKeyEnabled && icon->mIconData->mUnknown14 > -2) {
+    icon->mRollover->SetVisibility(0x4d97710, true);
+    icon->mRollover->SetProperty(0x4d97710, EA::Variant_s005e_4190(&icon->mIconData->mHotKeyText), true, false);
   } else {
-    mRollover->SetVisibility(0x4d97710, false);
+    icon->mRollover->SetVisibility(0x4d97710, false);
   }
 
-  mRollover->Slot8();
-  mRollover->Layout();
+  icon->mRollover->Slot8();
+  icon->mRollover->Layout();
 
   // The rollover is centred on the parent's area and sized from the main window's world area.
   const Math::Rectangle_s005e_4190& area = parent->GetArea();
@@ -3099,14 +3099,14 @@ void cSPEditorVerbIcon_s005e_4190::UpdateRollover(IWindow_s005e_4190* parent)
   float offsetX = realArea.Width() * 0.025f;
   float x = offsetX;
   float offsetY = realArea.Height() * 0.033333335f;
-  IWindow_s005e_4190* pRoot = mRollover->GetRootWindow();
+  IWindow_s005e_4190* pRoot = icon->mRollover->GetRootWindow();
   if (pRoot) {
     const Math::Rectangle_s005e_4190& rootArea = pRoot->GetArea();
     x = -rootArea.Width() - offsetX;
   }
 
-  mRollover->FUN_006052f0();
-  mRollover->SetPositionAndOffset(client.x, client.y, x, offsetY);
+  icon->mRollover->FUN_006052f0();
+  icon->mRollover->SetPositionAndOffset(client.x, client.y, x, offsetY);
 }
 }  // namespace SP
 
@@ -3119,7 +3119,7 @@ bool cSPEditorVerbIcon_s005e_4190::HandleMessage(IWindow_s005e_4190* w, void* ms
     IWindow_s005e_4190* src = m->src;
     if (src && (src == mWinLevel || src == mWinIcon)) {
       if (mUnknown6a && mRollover)
-        UpdateRollover(w);
+        ((cSPEditorVerbIcon*)this)->UpdateRollover((EA::UTFWin::IWindow*)w);
     } else {
       if (mRollover)
         mRollover->FUN_00605300();

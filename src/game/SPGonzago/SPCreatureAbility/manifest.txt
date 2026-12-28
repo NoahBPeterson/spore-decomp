@@ -18,3 +18,5 @@
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?F_d200a0@@YAMH@Z  00d200a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?FUN_00d1f400@@YA_NI@Z  00d1f400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAbility.cpp  ?F_d1fb30@@YAII@Z  00d1fb30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?ActivateAbilityTarget@SP@@YAXI@Z  00d1fe00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAbility.cpp  ?CanUseAbility@SP@@YAIPAUAbilityCreature@@H@Z  00d1f650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

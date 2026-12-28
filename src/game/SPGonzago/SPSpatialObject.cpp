@@ -218,7 +218,7 @@ struct SpatialObjS_s00b308f0 {
     void GetCommunityName(cSPVector3_s00c8_8e30* out);
     void SetLocalExtents(const BBox& extents, float scale);
     bool func9C();
-    void func93F0(float* a, float* b);
+    void ScaleToFit(float* minSize, float* maxSize);        // 0x00c893f0
     SpatialObjS_s00b308f0();
     void LocalToWorldTransform(Transform* out);
     void SetModel(int a1, void* b);
@@ -568,37 +568,42 @@ bool SpatialObjS_s00b308f0::func9C()
     return false;
 }
 
-// @ 0x00c893f0
-void SpatialObjS_s00b308f0::func93F0(float* A, float* B)
+static __forceinline const float& SmallerOf(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline cSPVector3 SizeOf(const BBox& box)
 {
-    float dx = mLocalExtents.mx.x - mLocalExtents.mn.x;
-    float dy = mLocalExtents.mx.y - mLocalExtents.mn.y;
-    float dz = mLocalExtents.mx.z - mLocalExtents.mn.z;
+    return cSPVector3(box.mx.x - box.mn.x, box.mx.y - box.mn.y, box.mx.z - box.mn.z);
+}
 
-    ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, 1.0f);
+// @ 0x00c893f0
+// Scales the object so that its size at scale 1 lies between `minSize` and `maxSize` (x, y, z).  Shrinking to the
+// maximum goes first; an object that is too small only grows when no side then passes the maximum.
+void SpatialObjS_s00b308f0::ScaleToFit(float* minSize, float* maxSize)
+{
+    SP::cSpatialObject* const object = (SP::cSpatialObject*)this;
+    const cSPVector3 size = SizeOf(mLocalExtents);
+    const cSPVector3 extent(size);
+    object->SetScale(1.0f);
 
-    float sLo = 1.0f;
-    float sHi = 1.0f;
-    if (dx > B[0]) { float t = B[0] / dx; if (t < sLo) sLo = t; }
-    if (A[0] > dx) { float t = A[0] / dx; if (t > sHi) sHi = t; }
-    if (dy > B[1]) { float t = B[1] / dy; if (t < sLo) sLo = t; }
-    if (A[1] > dy) { float t = A[1] / dy; if (t > sHi) sHi = t; }
-    if (dz > B[2]) { float t = B[2] / dz; if (t < sLo) sLo = t; }
-    if (A[2] > dz) { float t = A[2] / dz; if (t > sHi) sHi = t; }
+    float shrink = 1.0f;
+    float grow = 1.0f;
+    float shrinkBy, growBy;
+    if (size.x > maxSize[0]) { shrinkBy = maxSize[0] / size.x; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[0] > size.x) { growBy = minSize[0] / size.x; grow = LargerOf(growBy, grow); }
+    if (size.y > maxSize[1]) { shrinkBy = maxSize[1] / size.y; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[1] > size.y) { growBy = minSize[1] / size.y; grow = LargerOf(growBy, grow); }
+    if (size.z > maxSize[2]) { shrinkBy = maxSize[2] / size.z; shrink = SmallerOf(shrinkBy, shrink); }
+    if (minSize[2] > size.z) { growBy = minSize[2] / size.z; grow = LargerOf(growBy, grow); }
 
-    if (sLo != 1.0f) {
-        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sLo);
-        return;
-    }
-    if (sHi != 1.0f) {
+    if (shrink != 1.0f) {
+        object->SetScale(shrink);
+    } else if (grow != 1.0f) {
         for (int i = 0; i < 3; ++i) {
-            float d[3]; d[0] = dx; d[1] = dy; d[2] = dz;
-            if (d[i] * sHi > B[i]) {
-                sHi = 1.0f;
+            if (extent[i] * grow > maxSize[i]) {
+                grow = 1.0f;
                 break;
             }
         }
-        ((void(__thiscall*)(SpatialObjS_s00b308f0*, float))VT(0x40))(this, sHi);
+        object->SetScale(grow);
     }
 }
 

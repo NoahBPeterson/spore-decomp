@@ -136,6 +136,12 @@ struct cCreatureBase {
 };
 namespace SP {
 namespace Audio {
+// What AddNote returns: the values of the note it appended.
+struct NewNote {
+    uint32_t mPitch;
+    float    mDuration;
+    uint32_t mState;                             // 2: rest, 1: not a suggested step, 0: fine
+};
 struct cPlayerCityMusic {
     char         pad000[0x100];
     uint8_t      m100;                           // +0x100  paused flag
@@ -183,6 +189,7 @@ struct cPlayerCityMusic {
     bool        SelectRhythm(uint32_t);          // 0x00eacdb0
     bool        SelectInstrument(uint32_t);      // 0x00eace30
     void        PlayMelody(uint32_t);            // 0x00eaceb0
+    NewNote     AddNote();                       // 0x00eaf510
     void        RemoveNote(uint32_t);            // 0x00eae610
     void        PlayNote(uint32_t);              // 0x00eacf10
     void        FUN_00eacf70(uint8_t);           // 0x00eacf70
@@ -534,7 +541,6 @@ struct PlayerMusic {
     VecU   mVec1cc;               // +0x1cc
     VecU   mVec1e0;               // +0x1e0
 
-    void AddNote(u32 *pOut);           // 0x00eaf510
     void MoveNote(u32 noteIndex, u32 numMoved);  // 0x00eaf8d0
 };
 // ---- items of slice s00eaefa0 end
@@ -1018,7 +1024,6 @@ struct cPlayerCityMusic_s00ea_ffc0 {
 };
 typedef          int   s32;
 void* __cdecl    FUN_00eaf410(void* first, void* last, void* dest);                          // 0xeaf410
-void  __fastcall FUN_00eaf510(void* self, int, void* out);                                   // 0xeaf510 AddNote
 void  __fastcall FUN_00ead1a0(void* self, int, u8 flag);                                     // 0xead1a0 Reset
 void  __fastcall FUN_00eb0230(void* self, int, u32 n);                                       // 0xeb0230
 void  __fastcall FUN_00eb1460(void* self, int, u32 count, void* tmp);                        // 0xeb1460
@@ -1045,6 +1050,33 @@ void  __fastcall FUN_00ead660(void* self);                                      
 void  __fastcall FUN_00eb0d60(void* vec, int, u32 n);
 void  __fastcall FUN_00eb0c30(void* self);
 void  __fastcall FUN_00eb0c70(void* self);
+// eastl::vector<float>, with clear() and push_back() inlined; reserve and the grow-at-end insert are its
+// out-of-line members (0x00eade60, 0x00eae430).
+struct StarRecordVector {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    void reserve(unsigned n);                                   // 0x00eade60
+    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity) {
+            float* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValueEnd(mpEnd, &value);
+        }
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    float& back() { return *(mpEnd - 1); }
+};
 // eastl::vector<unsigned int>: the note degrees, pitches and times of one generated melody
 struct NoteVector
 {
@@ -1060,6 +1092,18 @@ struct NoteVector
     u32 size() const { return (u32)(mpEnd - mpBegin); }
     u32& operator[](u32 i) { return mpBegin[i]; }
     void clear() { erase(mpBegin, mpEnd); }
+    bool empty() const { return mpBegin == mpEnd; }
+    u32& back() { return *(mpEnd - 1); }
+    void push_back(const u32& value)
+    {
+        if (mpEnd < mpCapacity) {
+            u32* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            ((SP::Audio::SoundVector*)this)->VectorInsert(mpEnd, &value);
+        }
+    }
 };
 template <class T> inline const T& MinValue(const T& a, const T& b) { return b < a ? b : a; }
 // eastl::list<unsigned int>: the ambience layers in play
@@ -1086,13 +1130,16 @@ struct CityMusic
     u32    mMinNotes;        // 0x20
     u32    mMaxNotes;        // 0x24
     u32    mWeightHi;        // 0x28
-    u8     pad_02c[0x54 - 0x2c];
-    NoteVector mVec54;       // 0x54
+    float  mStepDuration;    // 0x2c  length of one pattern step
+    u8     pad_030[0x40 - 0x30];
+    NoteVector mPatternLengths;   // 0x40  steps per rhythm pattern
+    u8     pad_04c[0x54 - 0x4c];
+    NoteVector mVec54;       // 0x54  the rhythm patterns (float*: a chance per step)
     u8     pad_060[0x68 - 0x60];
     u32    mDegreeBase;      // 0x68
     u8     pad_06c[0x74 - 0x6c];
     u32*   mDegreeTable;     // 0x74  degree lookup (7 entries)
-    u8     pad_078[0x94 - 0x78];
+    float* mDegreeWeights[7];   // 0x78  weights of the next degree, by the last one
     u32*   mSuggestions[7];  // 0x94  indexed by the previous note's degree
     u8     pad_0b0[0x104 - 0xb0];
     u8     mRng[0xc];        // 0x104 RandomLinearCongruential (0x104..0x10f)
@@ -1104,7 +1151,7 @@ struct CityMusic
     NoteVector mVecB;        // 0x13c
     u8     pad_148[0x150 - 0x148];
     float  mTotalDuration;   // 0x150
-    u32    mSomeValue;       // 0x154
+    u32    mSomeValue;       // 0x154  index of the rhythm pattern in use
     u8     pad_158[0x198 - 0x158];
     u32*   mVecCBegin;       // 0x198
     u32*   mVecCEnd;         // 0x19c
@@ -1114,7 +1161,7 @@ struct CityMusic
     u32    mRandomB;         // 0x1c8
     NoteVector mVecD;        // 0x1cc
     u8     pad_1d8[0x1e0 - 0x1d8];
-    NoteVector mVecE;        // 0x1e0
+    StarRecordVector mVecE;  // 0x1e0
     void GenerateMelody();   // 0x00eb0120
 };
 static void ClearBoolVec(void** pBegin, void** pEnd)
@@ -2121,32 +2168,6 @@ void cPlayerCityMusic_s00ea_d1a0::SelectAmbience(int state, u32* outIndex)
 }
 }}  // namespace SP::Audio
 
-// The float vector 0x00eaea80 fills, with eastl's clear() and push_back() inlined; reserve and the
-// grow-at-end insert are its out-of-line members (0x00eade60, 0x00eae430).
-struct StarRecordVector {
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCapacity;
-    void reserve(unsigned n);                                   // 0x00eade60
-    void DoInsertValueEnd(float* pos, const float* pValue);     // 0x00eae430
-    __forceinline float* erase(float* first, float* last)
-    {
-        memcpy(first, last, (unsigned)((char*)mpEnd - (char*)last));
-        mpEnd -= (last - first);
-        return first;
-    }
-    __forceinline void clear() { erase(mpBegin, mpEnd); }
-    __forceinline void push_back(const float& value)
-    {
-        if (mpEnd < mpCapacity) {
-            float* const p = mpEnd++;
-            if (p) *p = value;
-        } else {
-            DoInsertValueEnd(mpEnd, &value);
-        }
-    }
-};
-
 // @ 0x00eade60
 void StarRecordVector::reserve(unsigned newCap)
 {
@@ -2922,126 +2943,51 @@ extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, Re
     return pDst;
 }
 
-// @ 0x00eaf510
-void PlayerMusic::AddNote(u32 *pOut)
+// 2: a rest, 0: the first note or a step the player suggests, 1: any other step
+static __forceinline u32 GetNoteState_00eaf510(CityMusic* self, u32 note)
 {
-    PlayerMusic *pThis = this;
-    // Step 1: pick a note index (uniform if the degree list is empty, else a
-    // weighted choice keyed by the last degree).
-    u32 degreeCount = (u32)((char *)pThis->mVec13c.mpEnd - (char *)pThis->mVec13c.mpBegin) >> 2;
-    u32 drawn;
-    if (pThis->mVec13c.mpBegin == pThis->mVec13c.mpEnd) {
-        drawn = ((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomUint32Uniform(7);
-    } else {
-        u32 lastKey = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-        u32 weight = ((u32 *)(void *)((char *)pThis + 0x78))[lastKey];
-        drawn = EA::Random::RandomUint32WeightedChoice(*(EA::Random::RandomLinearCongruential*)pThis->mRng, 7, (float*)weight);
-    }
-    // push the drawn degree onto the degree history
-    if (pThis->mVec13c.mpEnd < pThis->mVec13c.mpCap) {
-        float *p = pThis->mVec13c.mpEnd;
-        pThis->mVec13c.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = drawn;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec13c)->VectorInsert((unsigned int*)pThis->mVec13c.mpEnd, (const unsigned int*)&drawn);
-    }
+    if (self->mVecB[note] == (u32)-1)
+        return 2;
+    if (note == 0)
+        return 0;
+    return self->mSuggestions[self->mVecB[note - 1]][self->mVecB[note]] == 0;
+}
+static __forceinline u32 GetRandomDegree_00eaf510(CityMusic* self)
+{
+    EA::Random::RandomLinearCongruential& random = *(EA::Random::RandomLinearCongruential*)self->mRng;
+    if (self->mVecB.empty())
+        return random.RandomUint32Uniform(7);
+    return EA::Random::RandomUint32WeightedChoice(random, 7, self->mDegreeWeights[self->mVecB.back()]);
+}
 
-    // Step 2: absolute pitch for the drawn degree
-    u32 lastKey2 = ((u32 *)pThis->mVec13c.mpEnd)[-1];
-    u32 pitch = pThis->mpVolTable[lastKey2] + (u32)pThis->mTranspose;
-    if (pThis->mVec1cc.mpEnd < pThis->mVec1cc.mpCap) {
-        float *p = pThis->mVec1cc.mpEnd;
-        pThis->mVec1cc.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = pitch;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec1cc)->VectorInsert((unsigned int*)pThis->mVec1cc.mpEnd, (const unsigned int*)&pitch);
-    }
+// @ 0x00eaf510
+// Appends one random note to the tune: a scale degree weighted by the last one, its pitch, its state, and a duration
+// that ends on a step the rhythm pattern lets through. Then tells the audio system about it.
+SP::Audio::NewNote SP::Audio::cPlayerCityMusic::AddNote()
+{
+    CityMusic* const self = (CityMusic*)this;
+    const u32 note = self->mVecB.size();
+    self->mVecB.push_back(GetRandomDegree_00eaf510(self));
+    self->mVecD.push_back(self->mDegreeTable[self->mVecB.back()] + self->mDegreeBase);
+    self->mVecA.push_back(GetNoteState_00eaf510(self, note));
 
-    // Step 3: whether this degree differs from the previous one (rest = 2)
-    u32 noteIndex = degreeCount;
-    u32 diffFlag;
-    u32 cur = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex];
-    if (cur == 0xffffffff)
-        diffFlag = 2;
-    else if (noteIndex == 0)
-        diffFlag = 0;
-    else {
-        u32 prev = ((u32 *)pThis->mVec13c.mpBegin)[noteIndex - 1];
-        u32 *row = (u32 *)(void *)((char *)pThis + 0x94 + prev * 4);
-        diffFlag = (row[cur] == 0) ? 1 : 0;
-    }
-    if (pThis->mVec128.mpEnd < pThis->mVec128.mpCap) {
-        float *p = pThis->mVec128.mpEnd;
-        pThis->mVec128.mpEnd = p + 1;
-        if (p != 0)
-            *(u32 *)p = diffFlag;
-    } else {
-        ((SP::Audio::SoundVector*)&pThis->mVec128)->VectorInsert((unsigned int*)pThis->mVec128.mpEnd, (const unsigned int*)&diffFlag);
-    }
+    const u32 numSteps = self->mPatternLengths[self->mSomeValue];
+    const float* const chances = (const float*)self->mVec54[self->mSomeValue];
+    u32 step = (u32)X87RoundToInt64(self->mTotalDuration / self->mStepDuration);
+    ++step;
+    while (((EA::Random::RandomLinearCongruential*)self->mRng)->RandomDoubleUniform() > chances[step % numSteps])
+        ++step;
+    const float total = (float)step * self->mStepDuration;
+    self->mVecE.push_back(total - self->mTotalDuration);
+    self->mTotalDuration = total;
 
-    // Step 4: compute the next onset time and record the delta.
-    float frac = pThis->mLastTime / pThis->mTempo;
-    u32 notePos = pThis->mNoteIndex;
-    u32 rows = ((u32 *)(void *)((char *)pThis + 0x40))[notePos];
-    float *table = *(float **)((char *)(void *)((char *)pThis + 0x54) + notePos * 4);
+    SetAudioValue_00eae610(0xe7b72656, (float)note);
+    SetAudioValue_00eae610(0xfe31e5d9, (float)self->mVecD.back());
+    SetAudioValue_00eae610(0xc309bcc9, self->mVecE.back());
+    SetAudioValue_00eae610(0xead8248, (float)self->mVecD.size());
 
-    u32 step = (u32)(long long)(frac + 0.5) + 1;
-    float r;
-    do {
-        r = (float)((EA::Random::RandomLinearCongruential*)pThis->mRng)->RandomDoubleUniform();
-        step++;
-    } while (table[(step - 1) % rows] < r);
-
-    float newTime = (float)step * pThis->mTempo;
-    float delta = newTime - pThis->mLastTime;
-    if (pThis->mVec1e0.mpEnd < pThis->mVec1e0.mpCap) {
-        float *p = pThis->mVec1e0.mpEnd;
-        pThis->mVec1e0.mpEnd = p + 1;
-        if (p != 0)
-            *p = delta;
-    } else {
-        ((StarRecordVector*)&pThis->mVec1e0)->DoInsertValueEnd((float*)pThis->mVec1e0.mpEnd, (const float*)&delta);
-    }
-    pThis->mLastTime = newTime;
-
-    // Step 5: emit the debug/trace channel values.
-    void *pSys;
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xe7b72656);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)noteIndex);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xfe31e5d9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)((u32 *)pThis->mVec1cc.mpEnd)[-1]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xc309bcc9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, pThis->mVec1e0.mpEnd[-1]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0x0ead8248);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa,
-                (float)(i32s)((u32)((char *)pThis->mVec1cc.mpEnd - (char *)pThis->mVec1cc.mpBegin) >> 2));
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-
-    // Step 6: return the newly-appended values.
-    pOut[0] = ((u32 *)pThis->mVec1cc.mpEnd)[-1];
-    pOut[1] = ((u32 *)pThis->mVec1e0.mpEnd)[-1];
-    pOut[2] = ((u32 *)pThis->mVec128.mpEnd)[-1];
+    const NewNote added = { self->mVecD.back(), self->mVecE.back(), self->mVecA.back() };
+    return added;
 }
 
 // @ 0x00eaf8d0
@@ -3220,9 +3166,8 @@ void CityMusic::GenerateMelody()
     mVecE.clear();
     mVecA.clear();
     mTotalDuration = 0.0f;
-    u32 note[3];
     for (u32 i = 0; i < numNotes; ++i)
-        ((PlayerMusic*)this)->AddNote(note);
+        ((SP::Audio::cPlayerCityMusic*)this)->AddNote();
 }
 
 template<class T> static __forceinline void SwapValues(T& a, T& b) { T t = a; a = b; b = t; }
@@ -3407,12 +3352,11 @@ void cPlayerCityMusic_s00ea_ffc0::FUN_00eb05a0()
             else
                 state = self->mSuggestions[self->mVecB[i - 1]][self->mVecB[i]] == 0;
             self->mVecA[i] = state;
-            self->mTotalDuration += ((float*)self->mVecE.mpBegin)[i];
+            self->mTotalDuration += self->mVecE.mpBegin[i];
         }
 
-        u32 note[3];
         for (; numNotes < self->mMinNotes; ++numNotes)
-            ((PlayerMusic*)self)->AddNote(note);
+            ((SP::Audio::cPlayerCityMusic*)self)->AddNote();
         while (numNotes > self->mMaxNotes)
             ((SP::Audio::cPlayerCityMusic*)self)->RemoveNote(--numNotes);
     } else {

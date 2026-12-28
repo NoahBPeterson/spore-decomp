@@ -8,7 +8,6 @@
 # references -- the callee stubs are modelled with explicit FUN_/Fn<va> names so
 # the byte comparison masks their relocations), which the gate accepts as done.
 #
-00d78ad0  628  agent-state helper (Creature*, 5 ints, U32* out): the party agent's
 #                per-frame decision routine -- reads the creature's spatial object and
 #                flag block, builds a NavigationGoal on the stack, drives it through
 #                InitToward with two globals and a table of steering weights, tests the

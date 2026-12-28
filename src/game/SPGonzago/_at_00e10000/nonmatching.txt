@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00e1df10 27 regalloc: same size as retail (482); a pure register rename (retail this=ebx, layout=esi, dialog=edi; ours ebp/edi/esi). Fixed: bool return, switch on GetID, the name string from NameGenerator()->GetName(0x51aa76bb), CheckString as a member, the second string freed through a cached begin. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e1eab0 1016 cUIMissionCardPanel notify handler: property-id translation, uint property reads and the palette/feed-list dispatch are ported, but the property/key formula and both large inline branches do not match retail's register/x87 schedule. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv=UNSUPPORTED (0/400 inputs valid; every input faults on reads of the uninitialised panel)
 00e191a0  0  other: restored from match/slices/s00e18d40/s00e18d40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
