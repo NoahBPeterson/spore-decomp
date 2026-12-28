@@ -541,72 +541,87 @@ bio_st* __cdecl BIO_new_file_override(const char* name, const char* mode)
     return 0;
 }
 
+// The control function of the file BIO (OpenSSL's bss_file.c, over an EA::IO stream).
 // @ 0x0094f4d0
 unsigned __cdecl file_ctrl(bio_st* bio, int cmd, unsigned arg, void* parg)
 {
-    EA::IO::IStream* obj = (EA::IO::IStream*)bio->ptr;
+    unsigned ret = 1;
+    EA::IO::IStream* stream = (EA::IO::IStream*)bio->ptr;
     switch (cmd) {
-    case 1:
-    case 0x80:
-        return obj->SetPosition((long)arg, EA::IO::kPositionTypeBegin) ? 0u : 0xffffffffu;
-    case 2:
-        return obj->GetAvailable() != 0;
-    case 3:
-    case 0x85:
-        return (unsigned)obj->GetPosition(EA::IO::kPositionTypeBegin);
-    case 8:
-        return (unsigned)bio->shutdown;
-    case 9:
-        bio->shutdown = (int)arg;
-        return 1;
-    case 0xb:
-        obj->Flush();
-        return 1;
-    case 0x6a:
+    case 0x80:   // BIO_C_FILE_SEEK
+    case 1:      // BIO_CTRL_RESET
+        ret = stream->SetPosition(arg, EA::IO::kPositionTypeBegin) ? 0 : -1;
+        break;
+    case 2:      // BIO_CTRL_EOF
+        ret = stream->GetAvailable() ? 1 : 0;
+        break;
+    case 0x85:   // BIO_C_FILE_TELL
+    case 3:      // BIO_CTRL_INFO
+        ret = stream->GetPosition(EA::IO::kPositionTypeBegin);
+        break;
+    case 0x6a:   // BIO_C_SET_FILE_PTR
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        bio->init = 1;
+        bio->shutdown = (int)arg & 1;
         bio->ptr = parg;
-        return 1;
-    case 0x6b:
-        if (parg != 0)
-            *(EA::IO::IStream**)parg = obj;
-        return 1;
-    case 0xc:
-        return 1;
-    case 0x6c: {
+        bio->init = 1;
+        break;
+    case 0x6c: { // BIO_C_SET_FILENAME
         file_free(bio);
-        bio->shutdown = (int)(arg & 1);
-        int m1, m2;
-        if ((arg & 8) == 0) {
-            if ((arg & 2) == 0 && (arg & 4) == 0) {
-                ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
-                return 0;
-            }
-            if ((arg & 2) != 0 && (arg & 4) != 0) {
-                m1 = 3; m2 = 3;
-            } else if ((arg & 2) != 0) {
-                m1 = 1; m2 = 3;
+        bio->shutdown = (int)arg & 1;
+        int access, creation;
+        if (arg & 8) {
+            if (arg & 2) {
+                access = 3;
+                creation = 4;
             } else {
-                m1 = 2; m2 = 2;
+                access = 2;
+                creation = 4;
             }
+        } else if ((arg & 2) && (arg & 4)) {
+            access = 3;
+            creation = 3;
+        } else if (arg & 4) {
+            access = 2;
+            creation = 2;
+        } else if (arg & 2) {
+            access = 1;
+            creation = 3;
         } else {
-            m2 = 4;
-            m1 = ((arg & 2) == 0) ? 2 : 3;
+            ERR_put_error(0x20, 0x74, 0x65, g_szFileName, 0x36d);
+            ret = 0;
+            break;
         }
-        EA::SSL::FileSystem* fs = g_spSSLManager->mpFileSystem;
-        EA::IO::IStream* st = fs->OpenFile((const char*)parg, m1, m2);
-        if (st != 0) {
-            bio->ptr = st;
+        EA::IO::IStream* file = g_spSSLManager->mpFileSystem->OpenFile((const char*)parg, access, creation);
+        if (file) {
+            bio->ptr = file;
             bio->init = 1;
-            return 1;
+        } else {
+            ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
+            ret = 0;
         }
-        ERR_add_error_data(5, g_szOpenFmt, (void*)parg, g_szComma, g_szEmpty, g_szClose);
-        return 0;
+        break;
     }
+    case 0x6b:   // BIO_C_GET_FILE_PTR
+        if (parg)
+            *(EA::IO::IStream**)parg = stream;
+        break;
+    case 8:      // BIO_CTRL_GET_CLOSE
+        ret = bio->shutdown;
+        break;
+    case 9:      // BIO_CTRL_SET_CLOSE
+        bio->shutdown = (int)arg;
+        break;
+    case 0xb:    // BIO_CTRL_FLUSH
+        stream->Flush();
+        break;
+    case 0xc:    // BIO_CTRL_DUP
+        ret = 1;
+        break;
     default:
-        return 0;
+        ret = 0;
+        break;
     }
+    return ret;
 }
 
 // @ 0x0094f850
