@@ -98,3 +98,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?AnimateIcon@TimelineCards@@QAEXXZ  00e389e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?RandomKey@cBigEditorObject_s00e3_dca0@@QAEXPAUKeyTriple@@@Z  00e3ea70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?PreloadModelBounds@cSPUILayoutManager_s00e3_eca0@@QAEXXZ  00e3f010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?EvalCatmullRom2D@@YA?AUVector2Value@@ABU1@000M@Z  00e3a000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

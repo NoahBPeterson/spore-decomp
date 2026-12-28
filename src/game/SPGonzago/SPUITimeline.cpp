@@ -1167,7 +1167,27 @@ struct cSPHintMgr                                          // object returned by
 };
 void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
-float* FUN_00e3a000(void*, Vector2*, Vector2*, Vector2*, Vector2*, float); // 0x00e3a000
+// A 2D point with constructors, for the curve arithmetic below; Vector2Template itself has none.
+struct Vector2Value : Vector2 {
+    Vector2Value() {}
+    Vector2Value(float px, float py) { x = px; y = py; }
+};
+inline Vector2Value operator*(const Vector2Value& v, float s) { return Vector2Value(v.x * s, v.y * s); }
+inline Vector2Value operator+(const Vector2Value& a, const Vector2Value& b) { return Vector2Value(a.x + b.x, a.y + b.y); }
+inline Vector2Value operator-(const Vector2Value& a, const Vector2Value& b) { return Vector2Value(a.x - b.x, a.y - b.y); }
+inline Vector2Value operator-(const Vector2Value& v) { return Vector2Value(-v.x, -v.y); }
+
+// The point at t on the Catmull-Rom curve that runs from p1 to p2.  It stands ahead of the other
+// functions because cl keeps the sign mask of -p0 in a register when it compiles this one later.
+// @ 0x00e3a000
+Vector2Value EvalCatmullRom2D(const Vector2Value& p0, const Vector2Value& p1, const Vector2Value& p2, const Vector2Value& p3, float t)
+{
+    return (p1 * 2.0f
+            + (-p0 + p2) * t
+            + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * t * t
+            + (-p0 + p1 * 3.0f - p2 * 3.0f + p3) * t * t * t) * 0.5f;
+}
+
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
@@ -4676,17 +4696,6 @@ bool IntPropertyBinding::SetValue(IPropertyList* pList)
     return false;
 }
 
-// @ 0x00e3a000
-void EvalCatmullRom2D(float* pOut, const float* p0, const float* p1, const float* p2, const float* p3, float t)
-{
-    pOut[0] = (2.0f * p1[0] + (p2[0] - p0[0]) * t
-               + (2.0f * p0[0] - 5.0f * p1[0] + 4.0f * p2[0] - p3[0]) * t * t
-               + (p3[0] - p0[0] + 3.0f * p1[0] - 3.0f * p2[0]) * t * t * t) * 0.5f;
-    pOut[1] = (2.0f * p1[1] + (p2[1] - p0[1]) * t
-               + (2.0f * p0[1] - 5.0f * p1[1] + 4.0f * p2[1] - p3[1]) * t * t
-               + (p3[1] - p0[1] + 3.0f * p1[1] - 3.0f * p2[1]) * t * t * t) * 0.5f;
-}
-
 // @ 0x00e3a230
 int cBigEditorObject::GetDrawPriority()
 {    int b = (mFlag36c || (mSub24.mpLayout ? (int)mSub24.mpLayout->IsVisible() : 0)) ? 1 : 0;
@@ -5889,7 +5898,7 @@ float cUIManager::FUN_00e3c100(float x)
 // @ 0x00e3c1a0
 char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, float* p5, unsigned int p6, unsigned int p7, char p8, float p9)
 {
-    Vector2 p2c, p3c, p4c, p5c;
+    Vector2Value p2c, p3c, p4c, p5c;
     p2c.x = ((float*)p2)[0]; p2c.y = ((float*)p2)[1];
     p3c.x = p3[0];           p3c.y = p3[1];
     p4c.x = ((float*)p4)[0]; p4c.y = ((float*)p4)[1];
@@ -5917,11 +5926,9 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
         float local_60 = (float)iVar8;
         do
         {
-            Vector2 obuf;
-            float* pf = FUN_00e3a000(&obuf, &p2c, &p3c, &p4c, &p5c,
-                                     (float)((double)local_8c / (double)local_60));
-            float fVar1 = pf[0];
-            float fVar2 = pf[1];
+            Vector2Value point = EvalCatmullRom2D(p2c, p3c, p4c, p5c, (float)((double)local_8c / (double)local_60));
+            float fVar1 = point.x;
+            float fVar2 = point.y;
             if (MEM(unsigned int, 0x58) != 0 && MEM(unsigned int, 0x5c) != 0)
             {
                 float fVar10;
