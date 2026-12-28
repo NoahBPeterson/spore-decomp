@@ -2189,3 +2189,9 @@ void __fastcall FUN_00782B30(ShadowRequestSource* self)
 {
     self->mRequests.push_back(ShadowRequest(self->mpOwner, self->mCasters, self->mnFirst, self->mbEnabled, self->mnCount));
 }
+
+// @ 0x005725f0 ??1?$RefCountTemplate@H@EA@@UAE@XZ
+// Optimized EA::RefCountTemplate<int> destructor emitted for the reference-counted base.
+
+// @ 0x012138e0 __unwindfunclet$??0RenderConvolutionShadow@@QAE@PAUShadowWorld@@H_NH@Z$0
+// Constructor cleanup for RenderConvolutionShadow (0x0077f040), including the viewer array.

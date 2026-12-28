@@ -4,3 +4,4 @@ slices/s006960f0/s006960f0.cpp  ??0FixedString16@eastl@@QAE@PB_W@Z  006962a0  /O
 slices/s006960f0/s006960f0.cpp  ??4FixedString16@eastl@@QAEAAU01@ABU01@@Z  00696320  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006960f0/s006960f0.cpp  ??0cLocaleChangeMessage@App@@QAE@ABUFixedString16@eastl@@@Z  00696350  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s006960f0/s006960f0.cpp  ?FindMatchingLocale@cLocaleManager@SP@@UAEPB_WXZ  006969b0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s006960f0/s006960f0.cpp  __unwindfunclet$?Init@cLocaleManager@SP@@QAE_NPAX0@Z$0  0120d0e0  /O2 /MD /Gy /EHsc /TP /GS-

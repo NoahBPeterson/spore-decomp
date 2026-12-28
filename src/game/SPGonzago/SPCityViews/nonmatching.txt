@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00e87600 859 UpdateCloudTendril: complete - every path, helper and virtual call of the original reproduced; 1068 vs 1391 B, heavily inlined; equiv FAIL (execution - our code calls FUN_00fc7e50 which the harness cannot map, coverage 4.2%)
 00e87db0 1502 complete (flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast): same vtable slots and callees in order, size 1947 vs 2113; ring-loop SSE/x87 scheduling and register allocation differ
-00e89eb0 76 sound-map entry removal: find/end-node compare, lookup, FUN_00572020 dispatch and erase all reproduce, but the frame is 0x10 instead of 0x08 (the erase return slot is not coalesced with the iterator local) and the node stays on the stack instead of in edi (96 vs 97 B); equiv WEAK (228 valid inputs, 52.8% coverage)
 00e89f80 1104 cCulturalTargetView::HandleSimulationUpdate: state test, sound-map maintenance, crowd-effect creation/teardown, RecordEvent4 pair and the final XformMsg/planet-orientation message all reproduce semantically, but register allocation and basic-block layout differ throughout (1346 vs 1377 B); equiv WEAK (25 valid inputs, 22.3% coverage, no behavioural mismatch)
 00e8a510 3428 complete behaviorally (all paths/calls); 4076 vs 4747 bytes, tribe-link chains and effect-msg blocks collapsed into helpers, raw vtable-slot calls; not byte-exact

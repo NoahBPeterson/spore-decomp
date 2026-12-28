@@ -638,10 +638,11 @@ struct SoundMap {
     SoundMap() { Reset(); }
     void Reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
     MapIter find(const u32& key);       // 0x00645ed0
-    MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
+    // As in FUN_00b43710, find and erase do not retain the returned iterator storage.
+    __declspec(noalias) MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
     u32*    lookup(const u32& key);     // 0x00ad3da0
     MapIter erase(MapIter it);          // 0x01068380
-    MapIter_00e89eb0* erase_00e89eb0(MapIter_00e89eb0* out, MapIter_00e89eb0 it); // 0x01068380
+    __declspec(noalias) MapIter_00e89eb0* erase_00e89eb0(MapIter_00e89eb0* out, MapIter_00e89eb0 it); // 0x01068380
     void    DoFreeNodes(void* p, u32 n);
 };
 struct XformMsg {
