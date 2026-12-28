@@ -82,6 +82,7 @@ public:
     virtual bool      Flush();
     virtual bool      Write(const void* pData, size_t nSize);
 
+    bool FillReadBuffer();
     bool FillWriteBuffer(const char* pData, size_type nSize);
     __declspec(noinline) bool FlushWriteBuffer();
 
@@ -277,85 +278,89 @@ bool StreamBuffer::SetPosition(int distance, int type)
 }
 }}  // namespace EA::IO
 
-// @ 0x0093b140
 namespace EA { namespace IO {
-int StreamBuffer::Read(void* pData, size_t nSize)
-{
-    if (mpStream == 0)
-        return -1;
-    if (nSize == 0)
-        return 0;
-    if (mnWriteBufferUsed != 0)
-        FlushWriteBuffer();
-    if (mnReadBufferSize == 0) {
-        int n = mpStream->Read(pData, nSize);
-        if (n == -1) {
-            size_type pos = mpStream->GetPosition(0);
-            mnPositionInternal = pos;
-            mnPositionExternal = pos;
-            return -1;
-        }
-        mnPositionInternal += nSize;
-        mnPositionExternal = mnPositionInternal;
-        return n;
-    }
+static const size_type kReadError = (size_type)-1;
 
-    char* pDst = (char*)pData;
-    size_t remaining = nSize;
-    bool ok = true;
-    if (mnPositionExternal >= mnReadBufferStartPosition &&
-        mnPositionExternal < mnReadBufferStartPosition + mnReadBufferUsed) {
-        size_type avail = mnReadBufferUsed - (mnPositionExternal - mnReadBufferStartPosition);
-        size_type take = (size_type)nSize;
-        if (avail < take)
-            take = avail;
-        memcpy(pDst, mpReadBuffer + (mnPositionExternal - mnReadBufferStartPosition), take);
-        pDst += take;
-        remaining -= take;
-        mnPositionExternal += take;
-    }
-    while (remaining != 0) {
+static __forceinline size_type MinSize(size_type a, size_type b) { return a < b ? a : b; }
+
+__forceinline bool StreamBuffer::FillReadBuffer()
+{
+    const size_type count = mpStream->Read(mpReadBuffer, mnReadBufferSize);
+    if (count != kReadError) {
+        mnReadBufferStartPosition = mnPositionInternal;
+        mnReadBufferUsed = count;
+        mnPositionInternal += count;
+    } else {
         mnReadBufferStartPosition = 0;
         mnReadBufferUsed = 0;
-        if (mnPositionInternal != mnPositionExternal)
-            ok = mpStream->SetPosition(mnPositionExternal, 0) != 0;
-        if (!ok)
-            break;
-        mnPositionInternal = mnPositionExternal;
-        size_type read;
-        if ((size_type)(mnReadBufferSize * 2) < (size_type)remaining) {
-            read = mpStream->Read(pDst, remaining);
-            if (read != -1) {
-                mnPositionInternal += read;
-                mnPositionExternal += read;
-                remaining -= read;
-            }
-            break;
-        }
-        read = mpStream->Read(mpReadBuffer, mnReadBufferSize);
-        if (read == -1) {
-            mnReadBufferStartPosition = 0;
-            mnReadBufferUsed = 0;
-            ok = false;
-        } else {
-            mnReadBufferStartPosition = mnPositionInternal;
-            mnReadBufferUsed = read;
-            mnPositionInternal += read;
-            ok = true;
-        }
-        if (!ok || mnReadBufferUsed == 0)
-            break;
-        size_type take = (size_type)remaining;
-        if (mnReadBufferUsed < take)
-            take = mnReadBufferUsed;
-        memcpy(pDst, mpReadBuffer, take);
-        mnPositionExternal += take;
-        remaining -= take;
-        pDst += take;
-        if (remaining == 0)
-            return (int)nSize;
     }
-    return (int)(nSize - remaining);
+    return count != kReadError;
+}
+}}  // namespace EA::IO
+
+// @ 0x0093b140
+namespace EA { namespace IO {
+int StreamBuffer::Read(void* data, size_t size)
+{
+    if (mpStream) {
+        if (size) {
+            if (mnWriteBufferUsed)
+                FlushWriteBuffer();
+            if (mnReadBufferSize) {
+                size_type remaining = size;
+                char* out = (char*)data;
+                bool ok = true;
+                if (mnPositionExternal >= mnReadBufferStartPosition && mnPositionExternal < mnReadBufferStartPosition + mnReadBufferUsed) {
+                    const size_type offset = mnPositionExternal - mnReadBufferStartPosition;
+                    size_type count;
+                    if (mnReadBufferUsed - offset < remaining)
+                        count = mnReadBufferUsed - offset;
+                    else
+                        count = remaining;
+                    memcpy(out, mpReadBuffer + offset, count);
+                    out += count;
+                    remaining -= count;
+                    mnPositionExternal += count;
+                }
+                while (remaining) {
+                    mnReadBufferStartPosition = 0;
+                    mnReadBufferUsed = 0;
+                    if (mnPositionInternal != mnPositionExternal)
+                        ok = mpStream->SetPosition(mnPositionExternal, 0);
+                    if (!ok)
+                        break;
+                    mnPositionInternal = mnPositionExternal;
+                    if (remaining > mnReadBufferSize * 2) {
+                        const size_type count = mpStream->Read(out, remaining);
+                        if (count != kReadError) {
+                            mnPositionInternal += count;
+                            mnPositionExternal += count;
+                            remaining -= count;
+                        }
+                        break;
+                    }
+                    ok = FillReadBuffer();
+                    if (!ok || !mnReadBufferUsed)
+                        break;
+                    const size_type count = MinSize(mnReadBufferUsed, remaining);
+                    memcpy(out, mpReadBuffer, count);
+                    mnPositionExternal += count;
+                    remaining -= count;
+                    out += count;
+                }
+                return size - remaining;
+            }
+            const size_type count = mpStream->Read(data, size);
+            if (count != kReadError)
+                mnPositionInternal += size;
+            else
+                mnPositionInternal = mpStream->GetPosition(0);
+            mnPositionExternal = mnPositionInternal;
+            return count;
+        }
+        return 0;
+    }
+    return kReadError;
 }
 }}  // namespace EA::IO
 

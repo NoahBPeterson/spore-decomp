@@ -42,6 +42,7 @@ extern "C" char g_1488828[];
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/UTFWin/CustomWinProc.h"
+#include "EA/UTFWin/IWindow.h"
 #include "rw/math/fpu/VectorTemplates.h"
 // definitions elsewhere that this file's stand-ins forward to
 namespace SP {
@@ -1751,7 +1752,7 @@ struct Obj
 	void __fastcall FillList();
 	void __fastcall Activate();
 	void __fastcall MakeLayout();
-	uint8_t __thiscall Dispatch2(void*, void*);
+	bool HandleMessage(void* window, void* message);
 	void __fastcall ReleaseAll();
 	void __thiscall OnSetTitle(void*);
 	void __thiscall MakeLargeView(void*);
@@ -2623,97 +2624,122 @@ void __fastcall Obj::MakeLayout()
 	FUN_0066ee30(this, f18, 1);
 }
 
-struct Dispatcher { void __thiscall Dispatch(void* a, void* b); };
-// @ 0x00eb8c50
-uint8_t __thiscall Obj::Dispatch2(void* a, void* b)
-{
-	char* ebx = (char*)this;
-	char* esi = (char*)a;
-	void* arg1 = b;
-	uint32_t eax = *(uint32_t*)(esi + 8);
+extern "C" bool __fastcall FUN_00834a00(char* self, int, int);       // 0x00834a00, a text zoom's Activate(unsigned int)
+struct TextZoomName_s00834a00 { void Deactivate(unsigned int); };    // 0x00834c60
+struct Message;
+struct KeyPanel { bool HandleMessage(void* window, Message* message); };   // 0x0066d430
 
-	if (eax >= 0x1b && eax <= 0x1c)
+namespace s00eb8c50 {
+using EA::UTFWin::IWindow;
+using EA::UTFWin::IWinProc;
+struct Point { float x, y; Point(float px, float py) : x(px), y(py) {} };
+// The window procedure that shifts its window (interface 0xef2b293b).
+struct TranslateProc {
+	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+	virtual void SetOffset(const Point& offset);                      // +0x18
+};
+struct SubPanel {                                                         // at +0xd0
+	virtual void s0();
+	virtual void Open(cSPUILayout* layout, unsigned int id);          // +0x04
+};
+struct WindowHolder {                                                     // at +0x5c
+	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+	virtual IWindow* GetWindow();                                     // +0x10
+};
+struct WindowMessage {
+	IWindow*     mpSource;                                            // +0x00
+	unsigned int mPad04;
+	unsigned int mType;                                               // +0x08
+	unsigned int mCommand;                                            // +0x0c
+};
+__forceinline TranslateProc* AsTranslateProc(IWinProc* proc)
+{
+	return proc ? (TranslateProc*)proc->AsInterface((EA::COM::InterfaceId)0xef2b293b) : 0;
+}
+}
+
+// The panel's messages: a command flips between its two views and shows the windows of the current one, another
+// opens a sub panel, and 0x1b / 0x1c over one of three windows start and stop that window's text zoom.
+// @ 0x00eb8c50
+bool Obj::HandleMessage(void* window, void* pMessage)
+{
+	using namespace s00eb8c50;
+	const WindowMessage& message = *(const WindowMessage*)pMessage;
+	bool& flipped = *(bool*)&f11C;
+
+	switch (message.mType)
 	{
-		void* id = ((Wnd*)esi)->GetId();
-		uint32_t idv = (uint32_t)id;
-		void* ctx = 0;
-		if (idv > 0x7fb2ed0)
+	case 0x287259f6:
+		switch (message.mCommand)
 		{
-			if (idv == 0xb456a47a)
-				ctx = fFC;
-		}
-		else if (idv == 0x7fb2ed0 || idv == 0x7fb1c78)
-			ctx = f100;
-		else if (idv == 0x7cce580)
-			ctx = f104;
-		if (ctx != 0)
+		case 0x7cce570:
 		{
-			if (*(uint32_t*)(esi + 8) == 0x1b)
-				((TextZoomName_s00eb8340*)ctx)->Activate(0);
+			flipped = !flipped;
+			if (flipped)
+				RecordEvent2(0x6e649e21u, GetRecorderState());
 			else
-				((TextZoomName_s00eb8340*)ctx)->Deactivate(0);
-		}
-	}
-	else if (eax == 0x287259f6)
-	{
-		uint32_t sub = *(uint32_t*)(esi + 0xc);
-		if (sub == 0x7b69998)
-		{
-			((Wnd*)(ebx + 0xd0))->ShowE(1, (int)(void*)0x7ccce30);
-			return 1;
-		}
-		if (sub == 0x7cce570)
-		{
-			uint8_t al = (*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0;
-			*(uint8_t*)(ebx + 0x11c) = al;
-			if (al)
+				RecordEvent2(0xcc089e57u, GetRecorderState());
+
+			cSPUILayout* const layout = (cSPUILayout*)f18;
+			IWindow* const caption = (IWindow*)layout->FindWindowByID(0x7cd29e8, true);
+			if (caption)
 			{
-				RecordEvent2((void*)0x6e649e21, (void *)GetRecorderState());
-			}
-			else
-			{
-				RecordEvent2((void*)0xcc089e57, (void *)GetRecorderState());
-			}
-			Wnd* win = (Wnd*)((cSPUILayout*)f18)->FindWindowByID(0x7cd29e8, 1);
-			if (win != 0)
-			{
-				void* sub2 = win->GetChild(0);
-				while (sub2 != 0)
+				for (IWinProc* proc = caption->NextProc(0); proc; proc = caption->NextProc(proc))
 				{
-					void* ebp = ((Wnd*)sub2)->QueryId((void*)0xef2b293b);
-					if (ebp != 0)
+					TranslateProc* const translate = AsTranslateProc(proc);
+					if (translate)
 					{
-						void* ea = win->GetSlot0x38();
-						float f0 = *(float*)((char*)ea + 0xc) - *(float*)((char*)ea + 4);
-						float loc[2];
-						loc[0] = 0.0f;
-						loc[1] = -f0;
-						((void (__thiscall*)(void*, float*))((void**)*(void**)ebp)[0x18 / 4])(ebp, loc);
+						const EA::RectT<float>& area = caption->GetPhysicalArea();
+						const float y = -(area.mBottom - area.mTop);
+						translate->SetOffset(Point(0.0f, y));
 						break;
 					}
-					sub2 = win->GetChild(sub2);
 				}
-				win->Show(1, (void*)(uint32_t)*(uint8_t*)(ebx + 0x11c));
+				caption->SetFlag(1, flipped);
 			}
-			{
-				Wnd* w2 = (Wnd*)((cSPUILayout*)f18)->FindWindowByID(0x3fbba82, 1);
-				if (w2 != 0)
-					w2->Show(1, (void*)(uint32_t)((*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0));
-			}
-			{
-				void* o = *(void**)(ebx + 0x5c);
-				if (o != 0)
-				{
-					void* ea = ((Wnd*)o)->GetLayout();
-					((Wnd*)ea)->Show(1, (void*)(uint32_t)((*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0));
-				}
-			}
-			return 1;
-		}
-	}
 
-	((Dispatcher*)this)->Dispatch(arg1, esi);
-	return 1;
+			IWindow* const other = (IWindow*)((cSPUILayout*)f18)->FindWindowByID(0x3fbba82, true);
+			if (other)
+				other->SetFlag(1, !flipped);
+			WindowHolder* const holder = (WindowHolder*)f5c;
+			if (holder)
+				holder->GetWindow()->SetFlag(1, !flipped);
+			return true;
+		}
+		case 0x7b69998:
+			((SubPanel*)&fD0)->Open((cSPUILayout*)f18, 0x7ccce30);
+			return true;
+		}
+		break;
+
+	case 0x1b:
+	case 0x1c:
+	{
+		void* zoom = 0;
+		switch (message.mpSource->GetId())
+		{
+		case 0x7fb1c78:
+		case 0x7fb2ed0:
+			zoom = f100;
+			break;
+		case 0x7cce580:
+			zoom = f104;
+			break;
+		case 0xb456a47a:
+			zoom = fFC;
+			break;
+		}
+		if (zoom)
+		{
+			if (message.mType == 0x1b)
+				((void (__thiscall*)(void*, unsigned int))&FUN_00834a00)(zoom, 0);
+			else
+				((TextZoomName_s00834a00*)zoom)->Deactivate(0);
+		}
+		break;
+	}
+	}
+	return ((KeyPanel*)this)->HandleMessage(window, (Message*)pMessage);
 }
 
 // @ 0x00eb8e70
@@ -3942,52 +3968,51 @@ static __forceinline bool IsBusyState_s00ebb4c0()
 }
 struct TerraformState_s00ebb4c0 { int IsActive(int a); };
 
-// @ 0x00ebb4c0
-void FUN_00ebb4c0(unsigned* p, int a2, int a3)
+static __forceinline float SquaredLengthOf(const Vec3_s00b82470& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+typedef rw::math::fpu::Vector3Template<float, 0> TrackedVector;
+static __forceinline TrackedVector Times(const TrackedVector& v, float f)
 {
-    int mode = (*p & 0x1000) ? 1 : a2;
+    TrackedVector r;
+    r.x = v.x * f;
+    r.y = v.y * f;
+    r.z = v.z * f;
+    return r;
+}
+static __forceinline float InverseLengthOf(const TrackedVector& v) { return 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+static __forceinline TrackedVector UnitOf(const TrackedVector& v) { return Times(v, InverseLengthOf(v)); }
+static __forceinline void SetTo(TrackedVector& out, const TrackedVector& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+// Moves a tracked object one step: steers it, keeps it above the ground and the water, and notes whether it moved.
+// @ 0x00ebb4c0
+void FUN_00ebb4c0(unsigned* p, int mode, int owner)
+{
+    Tracked* const self = (Tracked*)p;
+    if (self->mode & 0x1000)
+        mode = 1;
     switch (mode) {
-    case 1: follow_steering((Tracked*)p); break;
-    case 2: advance_to_surface((Tracked*)p); break;
-    case 3: track_camera_ray((Tracked*)p); break;
+    case 1: follow_steering(self); break;
+    case 2: advance_to_surface(self); break;
+    case 3: track_camera_ray(self); break;
     }
 
-    Vector3_s00ebb4c0 saved;
-    saved.x = *(float*)(p + 0x11);
-    saved.y = *(float*)(p + 0x12);
-    saved.z = *(float*)(p + 0x13);
-
-    float* v = (float*)(p + 0x11);
-    float nx = *(float*)(p + 1);
-    float ny = *(float*)(p + 2);
-    float nz = *(float*)(p + 3);
-    v[0] = nx; v[1] = ny; v[2] = nz;
-
-    if ((*p & 1) != 0) {
-        float sum = nx * nx + ny * ny + nz * nz;
-        float r = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->radiusAt(v);
-        if (sum < r * r) {
-            float s = (float)(1.0 / sqrt((double)((nx * nx + ny * ny) + nz * nz) + 1e-08));
-            v[0] = (v[0] * s) * r;
-            v[1] = (v[1] * s) * r;
-            v[2] = (v[2] * s) * r;
-        }
+    cSPVector3& position = *(cSPVector3*)&self->dir3;
+    const cSPVector3 previous(position);
+    self->dir3 = self->dir;
+    if (self->mode & 1) {
+        const float distance = SquaredLengthOf(self->dir);
+        const float radius = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)&self->dir3);
+        if (distance < radius * radius)
+            SetTo(*(TrackedVector*)&self->dir3, Times(UnitOf(*(TrackedVector*)&self->dir3), radius));
     }
-    if ((*p & 2) != 0) {
-        float sum = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-        float r = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->waterHeight();
-        if (sum < r * r) {
-            float s = (float)(1.0 / sqrt((double)((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]) + 1e-08));
-            v[0] = (v[0] * s) * r;
-            v[1] = (v[1] * s) * r;
-            v[2] = (v[2] * s) * r;
-        }
+    if (self->mode & 2) {
+        const float distance = SquaredLengthOf(self->dir3);
+        const float radius = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->waterHeight();
+        if (distance < radius * radius)
+            SetTo(*(TrackedVector*)&self->dir3, Times(UnitOf(*(TrackedVector*)&self->dir3), radius));
     }
-    if ((*p & 4) != 0) {
-        SetVector(*(cSPVector3*)v, advance_radial(&saved, *(const cSPVector3*)v, *(float*)(p + 0xb)));
-    }
-    *(unsigned char*)(p + 0x10) =
-        FUN_00eba7f0(a3, &saved, (int*)v, *p, *(unsigned char*)(p + 0x10));
+    if (self->mode & 4)
+        self->dir3 = *(const Vec3_s00b82470*)&advance_radial((void*)&previous, position, self->radius);
+    self->flag = advance_dispatch(owner, (const Vec3_s00b82470*)&previous, &self->dir3, self->mode, self->flag);
 }
 
 // @ 0x00ebb720
@@ -4137,28 +4162,30 @@ __declspec(noinline) void __fastcall FUN_00ebbb10(int p)
     cGonzagoTimer_dtor((void*)(iVar1 + 0x28));
 }
 
-// @ 0x00ebbb40
-__declspec(noinline) void FUN_00ebbb40(float* param_1)
+static __forceinline double RandomInRange(double low, double high)
 {
-    float fVar1, fVar2, fVar5;
+    const double value = low + (high - low) * SP::sMathRandom.RandomDoubleUniform();
+    if (value >= high)
+        return high;
+    if (value < low)
+        return low;
+    return value;
+}
+
+// A random unit vector in the plane: points in the square are drawn until one is inside the circle.
+// @ 0x00ebbb40
+__declspec(noinline) void FUN_00ebbb40(float* direction)
+{
+    struct { float x, y; } point;
+    float squaredLength;
     do {
-        double r = SP::sMathRandom.RandomDoubleUniform();
-        double t = (r + r) - 1.0;
-        float f = (float)t;
-        if (f > 1.0f) f = 1.0f;
-        if (f < -1.0f) f = -1.0f;
-        fVar1 = f;
-        r = SP::sMathRandom.RandomDoubleUniform();
-        t = (r + r) - 1.0;
-        f = (float)t;
-        if (f > 1.0f) f = 1.0f;
-        if (f < -1.0f) f = -1.0f;
-        fVar2 = f;
-        fVar5 = fVar2 * fVar2 + fVar1 * fVar1;
-    } while (1.0f < fVar5 || fVar5 < 0.0001f);
-    float inv = (float)(1.0 / sqrt((double)fVar5));
-    *param_1 = inv * fVar1;
-    param_1[1] = inv * fVar2;
+        point.x = (float)RandomInRange(-1.0, 1.0);
+        point.y = (float)RandomInRange(-1.0, 1.0);
+        squaredLength = point.x * point.x + point.y * point.y;
+    } while (squaredLength > 1.0f || squaredLength < 0.0001f);
+    const float length = sqrtf(squaredLength);
+    direction[0] = point.x / length;
+    direction[1] = point.y / length;
 }
 
 // ---- lifted, byte-exact (from s00ebbc10 / s00ebbcd0) -----------------------------------------

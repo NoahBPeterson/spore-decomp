@@ -2249,145 +2249,123 @@ void cSPUIPosse_s00e2_2860::SnapToPosition()
     VT_70_2F(window, offset, ((m2->w - m2->y) - mField1dc) - (v.w - v.y));
 }
 
+struct PosseRect {
+    float l, t, r, b;
+    PosseRect() {}
+    PosseRect(float x, float y, float z, float w) : l(x), t(y), r(z), b(w) {}
+    PosseRect(const PosseRect& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+    float W() const { return r - l; }
+    float H() const { return b - t; }
+};
+struct PosseWindow {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual const PosseRect& GetRect();                                // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void SetRect(const PosseRect&);                            // +0x6c
+    virtual void SetPos(float, float);                                 // +0x70
+    virtual void v74(); virtual void v78();
+    virtual void SetState(int, bool);                                  // +0x7c
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual PosseWindow* FindChild(uint32_t, bool);                    // +0xf0
+};
+struct PosseItem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual float GetGap();                                            // +0xc0
+    char mPad04[0x78];
+    cSPUILayout mLayout;                                                  // +0x7c
+};
+template <class T> struct PosseVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    T operator[](uint32_t index) const { return mpBegin[index]; }
+};
+template <class T> static __forceinline const T& MinOf(const T& a, const T& b) { return a < b ? a : b; }
+template <class T> static __forceinline const T& MaxOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// Lays the posse's items out in columns that fit the screen and sizes the window's parts around them.
 // @ 0x00e22b50
-void cSPUIPosse_s00e2_2860::UpdateLayout(bool bSnap)
+void cSPUIPosse_s00e2_2860::UpdateLayout(bool snap)
 {
-    if (mFlag1d4 == 0)
+    if (!mFlag1d4)
         return;
-    mFlag1d4 = 0;
-
-    cSPUIWindow* pSel = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, 1));
-    cSPUIWindow* pOther = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d982ff, 1));
-
-    if (mpAudioBeginA4 != mpAudioEndA8 || mFlag1e5 != 0) {
-        int nMax = mField1e0;
-        if (nMax < 1)
-            nMax = 10000;
-
-        float fItemHeight = 0.0f;
-        float fItemWidth = 0.0f;
-        float fHeight = 0.0f;
-        if (mpAudioBeginA4 != mpAudioEndA8) {
-            void* pItem = *mpItemBegin0c;
-            cSPUIWindow* pItemWin = ((cSPUIWindow*)((cSPUILayout*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1));
-            fItemHeight = VT_C0_0(pItem);
-            Vector4* pRect = VT_38_0(pItemWin);
-            fItemWidth = pRect->z - pRect->x;
-            pRect = VT_38_0(pItemWin);
-            fHeight = pRect->w - pRect->y;
+    mFlag1d4 = false;
+    PosseWindow* const window = ((PosseWindow*)((const cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d98298, true));
+    PosseWindow* const other = ((PosseWindow*)((const cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3d982ff, true));
+    if (!(*(PosseVector<cAudioEntry>*)&mpAudioBeginA4).empty() || mFlag1e5) {
+        uint32_t maxRows = mField1e0;
+        if ((int)maxRows < 1)
+            maxRows = 10000;
+        float gap = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+        if (!(*(PosseVector<cAudioEntry>*)&mpAudioBeginA4).empty()) {
+            PosseItem* const item = (*(PosseVector<PosseItem*>*)&mpItemBegin0c)[0];
+            PosseWindow* const itemWindow = ((PosseWindow*)item->mLayout.FindWindowByID(0x3d98299, true));
+            gap = item->GetGap();
+            width = itemWindow->GetRect().W();
+            height = itemWindow->GetRect().H();
         }
-
-        float fScale = mField1e8;
-        float fDelta = fScale - 1.0f;
-        float fOffsetX = fDelta * fHeight * 0.5f;
-        float fOffsetY = fDelta * fItemWidth * 0.5f;
-        float fScaledWidth = fScale * fItemWidth;
-        float fScaledHeight = fScale * fHeight;
-
-        cSPUIWindow* pWinA = (cSPUIWindow*)VT_F0_2(pSel, 0x3dae410, 1);
-        Vector4* pRectA = VT_38_0(pWinA);
-        float fHeightA = pRectA->w - pRectA->y;
-
-        cSPUIWindow* pWinB = (cSPUIWindow*)VT_F0_2(pSel, 0x3dae411, 1);
-        Vector4* pRectB = VT_38_0(pWinB);
-        float fHeightB = pRectB->w - pRectB->y;
-
-        int nCount = (int)(mpAudioEndA8 - mpAudioBeginA4);
-        const int& nMin = min_i(nMax, nCount);
-        int nRows = max_i(nMin, 1);
-        float fRows = (float)(u32)nRows;
-        float fBaseY = fRows * fScaledHeight + fHeightB + fHeightA;
-
-        cSPUIWindow* pHandle = ((cSPUIWindow*)((cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, 1));
-        Vector4* pRectH = VT_38_0(pHandle);
-        float fHandleX = pRectH->x;
-        float fHandleY = pRectH->y;
-        float fHandleZ = pRectH->z;
-        float fHandleW = pRectH->w;
-
-        Vector4 mainArea;
-        Vector4* pMain = (Vector4*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&mainArea);
-        float fHandleHeight = fHandleW - fHandleY;
-        float fAvailable = ((pMain->w - pMain->y) - mField1dc) - fHandleHeight;
-
-        if (fBaseY > fAvailable) {
-            while (fRows > 1.0f) {
-                fRows = fRows - 1.0f;
-                fBaseY = fRows * fScaledHeight + fHeightB + fHeightA;
-                if (!(fBaseY > fAvailable))
+        const float offsetX = (mField1e8 - 1.0f) * width * 0.5f;
+        const float offsetY = (mField1e8 - 1.0f) * height * 0.5f;
+        width *= mField1e8;
+        height *= mField1e8;
+        PosseWindow* const top = window->FindChild(0x3dae410, true);
+        const float topHeight = top->GetRect().H();
+        PosseWindow* const bottom = window->FindChild(0x3dae411, true);
+        const float bottomHeight = bottom->GetRect().H();
+        float rows = (float)MaxOf<uint32_t>(MinOf<uint32_t>(maxRows, (*(PosseVector<cAudioEntry>*)&mpAudioBeginA4).size()), 1);
+        float totalHeight = rows * height + bottomHeight + topHeight;
+        PosseWindow* const handle = ((PosseWindow*)((const cSPUILayout*)&mLayout1bc)->FindWindowByID(0x3dae412, true));
+        const PosseRect handleRect = handle->GetRect();
+        const float areaHeight = ((PosseRect (__cdecl*)())SPUIHelpers_GetMainWindowArea)().H();   // returns its rectangle by value
+        const float handleHeight = handleRect.H();
+        const float available = areaHeight - mField1dc - handleHeight;
+        while (totalHeight > available && rows > 1.0f) {
+            rows -= 1.0f;
+            totalHeight = rows * height + bottomHeight + topHeight;
+        }
+        const float columns = (float)floor(((*(PosseVector<cAudioEntry>*)&mpAudioBeginA4).size() + rows - 1.0f) / rows);
+        const float totalWidth = columns * width + gap;
+        other->SetRect(PosseRect(0.0f, 0.0f, totalWidth, totalHeight));
+        window->SetRect(PosseRect(0.0f, 0.0f, totalWidth, totalHeight));
+        top->SetRect(PosseRect(0.0f, 0.0f, totalWidth, topHeight));
+        bottom->SetRect(PosseRect(0.0f, totalHeight - bottomHeight, totalWidth, totalHeight));
+        if (mFlag1ec)
+            handle->SetPos(0.0f, -handleHeight);
+        else
+            handle->SetPos(totalWidth - handleRect.W(), -handleHeight);
+        uint32_t index = 0;
+        bool more = true;
+        for (float column = columns - 1.0f; column >= 0.0f && more; column -= 1.0f) {
+            float x = column;
+            if (mFlag1ec)
+                x = columns - 1.0f - x;
+            for (float row = 0.0f; row < rows; row += 1.0f) {
+                if (index >= (*(PosseVector<PosseItem*>*)&mpItemBegin0c).size()) {
+                    more = false;
                     break;
+                }
+                ((PosseWindow*)(*(PosseVector<PosseItem*>*)&mpItemBegin0c)[index]->mLayout.FindWindowByID(0x3d98299, true))->SetPos(x * width + offsetX, row * height + topHeight + offsetY);
+                ++index;
             }
         }
-
-        nCount = (int)(mpAudioEndA8 - mpAudioBeginA4);
-        float fColumnCount = (float)floor(((double)(u32)nCount + fRows - 1.0f) / fRows);
-        float fRowExtent = fColumnCount * fScaledWidth + fItemHeight;
-
-        Vector4 v;
-        v.z = fRowExtent;
-        v.x = 0.0f;
-        v.y = 0.0f;
-        v.w = fBaseY;
-        VT_6C_1(pOther, &v);
-        v.x = 0.0f;
-        v.y = 0.0f;
-        v.w = fBaseY;
-        VT_6C_1(pSel, &v);
-        v.x = 0.0f;
-        v.y = 0.0f;
-        v.w = fHeightA;
-        VT_6C_1(pWinA, &v);
-        v.x = 0.0f;
-        v.y = fBaseY - fHeightB;
-        v.w = fBaseY;
-        VT_6C_1(pWinB, &v);
-
-        float fClipX;
-        if (mFlag1ec != 0)
-            fClipX = 0.0f;
-        else
-            fClipX = fRowExtent - (fHandleZ - fHandleX);
-        VT_70_2F(pSel, fClipX, -fHandleHeight);
-
-        float fY = fColumnCount - 1.0f;
-        if (fY >= 0.0f) {
-            int nItem = 0;
-            bool bAlive = true;
-            do {
-                float fX;
-                if (mFlag1ec != 0)
-                    fX = (fColumnCount - 1.0f) - fY;
-                else
-                    fX = fY;
-                float fAcc = 0.0f;
-                if (fRows > 0.0f) {
-                    do {
-                        if (nItem >= (int)(mpItemEnd10 - mpItemBegin0c)) {
-                            bAlive = false;
-                            break;
-                        }
-                        void* pItem = mpItemBegin0c[nItem];
-                        cSPUIWindow* pItemWin = ((cSPUIWindow*)((cSPUILayout*)((char*)pItem + 0x7c))->FindWindowByID(0x3d98299, 1));
-                        VT_70_2F(pItemWin, fX * fScaledWidth + fOffsetY, fAcc * fScaledHeight + fHeightA + fOffsetX);
-                        fAcc += 1.0f;
-                        ++nItem;
-                    } while (fAcc < fRows);
-                }
-                fY -= 1.0f;
-            } while (bAlive && fY >= 0.0f);
-        }
     }
-
-    if (bSnap)
-        return;
-
-    SnapToPosition();
-    bool bVisible = false;
-    if (mFlag1e4 != 0) {
-        if (mFlag1e5 != 0 || mpAudioBeginA4 != mpAudioEndA8)
-            bVisible = true;
+    if (!snap) {
+        SnapToPosition();
+        window->SetState(1, mFlag1e4 && (mFlag1e5 || !(*(PosseVector<cAudioEntry>*)&mpAudioBeginA4).empty()));
     }
-    VT_7C_2(pSel, 1, bVisible);
 }
 
 // @ 0x00e23130

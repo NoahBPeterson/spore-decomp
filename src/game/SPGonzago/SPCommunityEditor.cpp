@@ -672,7 +672,7 @@ public:
     uint32_t mSpecificG_294;                              // +0x294
     void*    mpCaptureWindow;                             // +0x298
 
-    void   FUN_00d091c0(uint32_t modelType);                                  // 0x00d091c0
+    void*   FUN_00d091c0(int modelType);                                  // 0x00d091c0
     void   SetKeyForModelType(uint32_t modelType, const ResourceKey* key);    // 0x00d09560
     const ResourceKey* GetKeyForModelType(uint32_t modelType);               // 0x00d09600
     int    GetActivePaletteCategoryIndex();                                                    // 0x00d09670
@@ -5309,41 +5309,36 @@ int Editor8FA0::GetVehicleCost(u32 type)
     return 0x19;
 }
 
+// The city, for placing the model of a type: its size and kind, the civilization's model for it, and whether in the space game.
+struct CityModels { void* FUN_00bddda0(int size, int kind, ResourceKey key, bool inSpace); };   // 0x00bddda0
+
 // @ 0x00d091c0
-void cCommunityEditor_s00d0_91c0::FUN_00d091c0(uint32_t modelType)
+// Puts the model of a type picked in the shopping screen into the city.
+void* cCommunityEditor_s00d0_91c0::FUN_00d091c0(int modelType)
 {
-    if (!mpCommunity) return;
-    cCity_s00d0_91c0* city = AsCity(mpCommunity);
-    if (!city) return;
-
-    bool inSpace = (SP::GetCurrentGameMode() == SP::kSpaceMode);
-
-    if (SP::GetCurrentGameMode() == SP::kCivMode &&
-        (modelType == 0x441cd3e6 || modelType == 0x449c040f || modelType == 0x1a4e0708)) {
-        cTerrainSphere* ts = NounManager()->GetCurrentTerrainSphere();
-        FUN_00c77bf0(ts);
+    cCity_s00d0_91c0* const city = mpCommunity ? AsCity(mpCommunity) : 0;
+    if (city) {
+        const bool inSpace = SP::GetCurrentGameMode() == SP::kSpaceMode;
+        if (SP::GetCurrentGameMode() == SP::kCivMode &&
+            (modelType == 0x441cd3e6 || modelType == 0x449c040f || modelType == 0x1a4e0708))
+            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x5dd433e);
+        switch (modelType) {
+        case 0x7d433fad: return ((CityModels*)city)->FUN_00bddda0(0, 0, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0x9ad7d4aa: return ((CityModels*)city)->FUN_00bddda0(1, 0, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0xbc1041e6: return ((CityModels*)city)->FUN_00bddda0(2, 0, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0x8f963dcb: return ((CityModels*)city)->FUN_00bddda0(0, 1, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x1f2a25b6: return ((CityModels*)city)->FUN_00bddda0(1, 1, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0xc15695da: return ((CityModels*)city)->FUN_00bddda0(2, 1, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x441cd3e6: return ((CityModels*)city)->FUN_00bddda0(0, 2, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x449c040f: return ((CityModels*)city)->FUN_00bddda0(1, 2, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x2090a11b: return ((CityModels*)city)->FUN_00bddda0(2, 2, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0xc0b74287: return ((CityModels*)city)->FUN_00bddda0(2, 0, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x2a5147a9: return ((CityModels*)city)->FUN_00bddda0(2, 1, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case 0x1a4e0708: return ((CityModels*)city)->FUN_00bddda0(2, 2, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        case (int)0xf670aa43: return ((CityModels*)city)->FUN_00bddda0(2, 0, *((cCivilization*)((SP::cCity*)city)->GetCivilization())->GetModelTypeKey(modelType), inSpace);
+        }
     }
-
-    int a = -1, b = -1;
-    switch (modelType) {
-    case 0x1a4e0708: a = 2; b = 1; break;
-    case 0xbc1041e6: a = 2; b = 2; break;
-    case 0x9ad7d4aa: a = 1; b = 0; break;
-    case 0x8f963dcb: a = 0; b = 1; break;
-    case 0xc0b74287: a = 2; b = 2; break;
-    case 0xf670aa43: a = 2; b = 2; break;
-    case 0xc15695da: a = 2; b = 1; break;
-    case 0x2a5147a9: a = 1; b = 1; break;
-    case 0x2090a11b: a = 2; b = 2; break;
-    case 0x1f2a25b6: a = 1; b = 1; break;
-    case 0x441cd3e6: a = 0; b = 2; break;
-    case 0x449c040f: a = 1; b = 2; break;
-    case 0x7d433fad: a = 0; b = 0; break;
-    default: return;
-    }
-    cCivilization* civ = city->GetCivilization();
-    const ResourceKey* key = civ->GetModelTypeKey(modelType);
-    city->FUN_00bddda0(a, b, key->instanceID, key->typeID, key->groupID, inSpace ? 1 : 0);
+    return 0;
 }
 
 // @ 0x00d09560

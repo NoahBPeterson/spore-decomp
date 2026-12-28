@@ -232,7 +232,7 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 
 // @ 0x01134700  Pcm16Big decoder create event
 
-// @ 0x01134740  big-endian 16-bit samples -> float
+// @ 0x01134740  (source in match/slices/s01133a80/s01133a80.cpp)  big-endian 16-bit samples -> float
 
 // @ 0x01134880  unrolled big-endian 16-bit -> float
 

@@ -2104,6 +2104,7 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(float param)
 }
 
 // @ 0x00ffd000
+// Refreshes how large each star is drawn, once the camera has moved.
 void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
 {
     if ((g_vecInit & 1) == 0) {
@@ -2113,50 +2114,28 @@ void SP::cSPSimulatorPlayerUFO_s00ff_c230::GetStarRecordUnderMouse()
         g_vecPrev[2] = g_vecA[2];
     }
 
-    IApp* app = (IApp*)SP::App();
-    float cam[3];
-    IViewer* viewer = app->GetViewer();
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)cam, 0, 0, 0);
+    cSPVector3 camera;
+    ((SP::cViewer*)((IApp*)SP::App())->GetViewer())->GetCameraLocationInfo(&camera, 0, 0, 0);
 
-    float dx = g_vecPrev[0] - cam[0];
-    float dy = g_vecPrev[1] - cam[1];
-    float dz = g_vecPrev[2] - cam[2];
-    if (0.001f <= dx * dx + dy * dy + dz * dz || gForceStarUpdate != 0) {
-        g_vecPrev[0] = cam[0];
-        g_vecPrev[1] = cam[1];
-        g_vecPrev[2] = cam[2];
-        int off = 0;
-        do {
-            StarRecord* sr = mpStars[off / 4];
-            if (((sr->flags >> 15) & 1) == 0)
-                return;
-            float ex = cam[0] - sr->f0c;
-            float ey = cam[1] - sr->f10;
-            float ez = cam[2] - sr->f14;
-            float dist = sqrt(ex * ex + ey * ey + ez * ez);
-            float val;
-            void* found = 0;
-            if (sr->p64 != 0)
-                found = sr->p64->Get(0x3e4353b);
-            if (sr->p64 == 0 || found == 0 || FUN_00801920(found) != 1) {
-                float hi = gUFOTuning.mStarNearScale[0] * dist;
-                float mid = gUFOTuning.mStarNearScale[1] * dist;
-                float lo = gUFOTuning.mStarNearScale[2];
-                if (mid > lo)
-                    lo = mid;
-                val = hi < lo ? hi : lo;
-            } else {
-                float hi = gUFOTuning.mStarFarScale[0] * dist;
-                float mid = gUFOTuning.mStarFarScale[1] * dist;
-                float lo = gUFOTuning.mStarFarScale[2];
-                if (mid > lo)
-                    lo = mid;
-                val = hi < lo ? hi : lo;
-            }
-            sr->counter = sr->counter + 1;
-            off += 4;
-            sr->f18 = val;
-        } while (off < 4000);
+    const cSPVector3 moved(g_vecPrev[0] - camera.x, g_vecPrev[1] - camera.y, g_vecPrev[2] - camera.z);
+    if (moved.x * moved.x + moved.y * moved.y + moved.z * moved.z < 0.001f && !gForceStarUpdate)
+        return;
+    *(cSPVector3*)g_vecPrev = camera;
+    for (int i = 0; i < 1000; ++i) {
+        StarRecord* const star = mpStars[i];
+        if (!(bool)((star->flags >> 15) & 1))
+            break;
+        const cSPVector3 offset(camera.x - star->f0c, camera.y - star->f10, camera.z - star->f14);
+        const float distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        IItemIface* const owner = star->p64;
+        void* found;
+        float size;
+        if (owner && (found = owner->Get(0x3e4353b)) != 0 && FUN_00801920(found) == 1)
+            size = SseClamp(gUFOTuning.mStarNearScale[2], gUFOTuning.mStarNearScale[1] * distance, gUFOTuning.mStarNearScale[0] * distance);
+        else
+            size = SseClamp(gUFOTuning.mStarFarScale[2], gUFOTuning.mStarFarScale[1] * distance, gUFOTuning.mStarFarScale[0] * distance);
+        ++star->counter;
+        star->f18 = size;
     }
 }
 

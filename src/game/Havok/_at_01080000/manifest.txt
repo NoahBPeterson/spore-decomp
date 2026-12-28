@@ -234,3 +234,4 @@
 ../src/game/Havok/_at_01080000.cpp  ??_GhkBallSocketChainData@@UAEPAXI@Z  0108bb40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setLinearMotorW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@AAVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  0108a180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setMul@hkQuaternionOps@@QAEXABV1@0@Z  01082210  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ??0hkRigidMotion_s0108_78b0@@QAE@ABVhkVector4_s0108_78b0@@ABVhkQuaternionOps@@@Z  01088500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

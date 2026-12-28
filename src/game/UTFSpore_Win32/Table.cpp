@@ -2647,6 +2647,131 @@ void TableColumnVector::resize(uint32_t n)
     mpEnd -= (end - newEnd);
 }
 
+namespace EA { namespace XHTML { namespace Layout {
+// The items of a container; the end is the item of the list's anchor.
+struct ChildIter {
+    Item* mpItem;
+    explicit ChildIter(Item* p) : mpItem(p) {}
+    ChildIter(const ChildIter& o) : mpItem(o.mpItem) {}
+    Item* operator->() const { return mpItem; }
+    Item* operator*() const { return mpItem; }
+    bool operator!=(const ChildIter& o) const { return mpItem != o.mpItem; }
+    ChildIter& operator++() { mpItem = static_cast<Item*>(mpItem->mpNext); return *this; }
+};
+struct Children {
+    eastl::intrusive_list_node mAnchor;
+    ChildIter begin() { return ChildIter(static_cast<Item*>(mAnchor.mpNext)); }
+    ChildIter end() { return ChildIter(static_cast<Item*>(&mAnchor)); }
+};
+// A thead, tbody or tfoot: its rows go into the table.
+struct RowGroup : ContainerItem {
+    __forceinline void Build(Table* pTable)
+    {
+        for (ChildIter it = ((Children&)mChildItems).begin(); it != ((Children&)mChildItems).end(); ++it) {
+            if (it->mItemType == 8)
+                static_cast<TableRow*>(*it)->Build(pTable);
+        }
+    }
+};
+// eastl::vector<TableColumn>::erase, with the copy and the loop over the leftover elements written out.
+struct ColumnVector {
+    TableColumn* mpBegin;
+    TableColumn* mpEnd;
+
+    static __forceinline TableColumn* Copy(TableColumn* first, TableColumn* last, TableColumn* to)
+    {
+        for (; first != last; ++to, ++first)
+            *to = *first;
+        return to;
+    }
+    __forceinline TableColumn* erase(TableColumn* first, TableColumn* last)
+    {
+        TableColumn* position = Copy(last, mpEnd, first);
+        for (; position < mpEnd; ++position)
+            position->~TableColumn();
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+// The cells that span down into later rows, with the allocator's two words behind the vector's head.
+struct SpanningCells : public PointerVector<TableCell*> {
+    uint32_t mAllocator[2];
+
+    SpanningCells() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~SpanningCells()
+    {
+        for (TableCell** it = mpBegin; it != mpEnd; ++it) {}  // eastl destroys the elements: nothing to do for pointers
+        if (IsHeapAllocated(mpBegin))
+            operator delete[](mpBegin);
+    }
+    TableCell** erase(TableCell** position)
+    {
+        TableCell** const next = position + 1;
+        if (next < mpEnd)
+            memcpy(position, next, (char*)mpEnd - (char*)next);
+        --mpEnd;
+        return position;
+    }
+};
+} } }
+
+// Collects the rows, also those of row groups, and gives every cell its row and column, past the cells that still span
+// down from earlier rows.
+// @ 0x008f1960
+void Table::Build()
+{
+    using namespace EA::XHTML::Layout;
+    ((PointerVector<TableRow*>&)mRows).clear();
+    for (ChildIter it = ((Children&)mChildItems).begin(); it != ((Children&)mChildItems).end(); ++it) {
+        if (it->mItemType == 8)
+            static_cast<TableRow*>(*it)->Build(this);
+        else if (it->mItemType == 9)
+            static_cast<RowGroup*>(*it)->Build(this);
+    }
+
+    mColCount = 0;
+    mColIndex = 0;
+    mRowIndex = 0;
+    SpanningCells spanning;
+    ((ColumnVector&)mCols).clear();
+
+    for (TableRow** row = mRows.mpBegin; row != mRows.mpEnd; ++row) {
+        for (TableCell** cellIt = (*row)->mCells.mpBegin; cellIt != (*row)->mCells.mpEnd; ++cellIt) {
+            TableCell* pCell = *cellIt;
+            bool bMoved;
+            do {
+                bMoved = false;
+                for (TableCell** span = spanning.mpBegin; span != spanning.mpEnd; ++span) {
+                    TableCell* const pSpan = *span;
+                    if (mColIndex < pSpan->mColSpan + pSpan->mColPos && mColIndex + pCell->mColSpan > pSpan->mColPos) {
+                        mColIndex = pSpan->mColSpan + pSpan->mColPos;
+                        bMoved = true;
+                    }
+                }
+            } while (bMoved);
+
+            pCell->mColPos = mColIndex;
+            pCell->mRowPos = mRowIndex;
+            mColIndex += pCell->mColSpan;
+            if (mColCount < mColIndex) {
+                mColCount = mColIndex;
+                mCols.resize(mColCount);
+            }
+            if (pCell->mRowSpan > 1)
+                spanning.push_back(pCell);
+        }
+        ++mRowIndex;
+        mColIndex = 0;
+        for (TableCell** span = spanning.mpBegin; span != spanning.mpEnd;) {
+            if ((*span)->mRowPos + (*span)->mRowSpan < mRowIndex)
+                span = spanning.erase(span);
+            else
+                ++span;
+        }
+    }
+}
+
 #pragma function(floor)
 
 static inline float MeasureContent_RoundFloat(float f)

@@ -4208,44 +4208,54 @@ static __declspec(noinline) void sResampleNodes(void* tree, unsigned int cellId,
   }
 }
 
+struct cEventVector_00e51ee0 { float x, y, z; };
+struct cEventRotation_00e51ee0 { float x, y, z, w; };
+struct cCellEvent_00e51ee0 {
+    int mId, mNext;                     // +0x00
+    bool mDone;                         // +0x08
+    char mPad09[0x13];
+    float mStart, mTime;                // +0x1c
+    int mType, mSource, mTarget;        // +0x24
+    int mPart, mOtherPart, mKind;       // +0x30
+    int mValue3c;                       // +0x3c
+    float mValue40, mValue44;           // +0x40
+    cEventVector_00e51ee0 mPosition;    // +0x48
+    cEventVector_00e51ee0 mDirection;   // +0x54
+    cEventRotation_00e51ee0 mRotation;  // +0x60
+    int mValue70;                       // +0x70
+    uint8_t mFlag74;                    // +0x74
+    int mValue78;                       // +0x78
+};
 // @ 0x00e51ee0
+// Adds a cell event to the game's list and fills it in; a missing vector or rotation takes the default one.
 int FUN_00e51ee0(int p1, float p2, int p3, int p4, int p5, int p6, int p7, int p8, float p9, float p10, float* p11, float* p12, float* p13, int p14, uint8_t p15, int p16)
 {
-  void* g = (void*)(gCellGame + 0x54);
-  CellList* list = (CellList*)(gCellGame + 0x54);
-  int h = list->Head();
-  char* o = list->Find(h);
-  (void)g;
-  *(int*)(o + 0x28) = p3;
-  *(int*)(o + 0x24) = p1;
-  *(int*)(o + 0x30) = p5;
-  *(int*)(o + 0x2c) = p4;
-  *(float*)(o + 0x1c) = p2;
-  *(float*)(o + 0x20) = p2;
-  *(int*)(o + 0x38) = p7;
-  *(int*)(o + 0x34) = p6;
-  *(int*)(o + 0x40) = p8;
-  *(float*)(o + 0x3c) = p9;
-  *(float*)(o + 0x44) = p10;
-  float* v11 = p11 ? p11 : &gCellWorldCenter.x;
-  *(float*)(o + 0x48) = v11[0];
-  *(float*)(o + 0x4c) = v11[1];
-  *(float*)(o + 0x50) = v11[2];
-  float* v12 = p12 ? p12 : &gCellWorldCenter.x;
-  *(float*)(o + 0x54) = v12[0];
-  *(float*)(o + 0x58) = v12[1];
-  *(float*)(o + 0x5c) = v12[2];
-  float* v13 = p13 ? p13 : &kQuatIdentity.v.x;
-  *(float*)(o + 0x60) = v13[0];
-  *(float*)(o + 0x64) = v13[1];
-  *(float*)(o + 0x68) = v13[2];
-  *(float*)(o + 0x6c) = v13[3];
-  *(int*)(o + 0x70) = p14;
-  *(uint8_t*)(o + 0x74) = p15;
-  *(int*)(o + 0x78) = p16;
-  *(int*)(o + 4) = 0;
-  *(uint8_t*)(o + 8) = 0;
-  return h;
+    CellList* const events = (CellList*)(gCellGame + 0x54);
+    const cEventVector_00e51ee0* const direction = (const cEventVector_00e51ee0*)(float* const volatile&)p12;
+    const cEventRotation_00e51ee0* const rotation = (const cEventRotation_00e51ee0*)(float* const volatile&)p13;
+    const cEventVector_00e51ee0* const position = (const cEventVector_00e51ee0*)(float* const volatile&)p11;
+    const int index = events->Head();
+    cCellEvent_00e51ee0* const event = (cCellEvent_00e51ee0*)((CellList*)(gCellGame + 0x54))->Find(index);
+    event->mType = p1;
+    event->mSource = p3;
+    event->mTarget = p4;
+    event->mPart = p5;
+    event->mStart = p2;
+    event->mTime = p2;
+    event->mOtherPart = p6;
+    event->mKind = p7;
+    event->mValue3c = p8;
+    event->mValue40 = p9;
+    event->mValue44 = p10;
+    event->mPosition = position ? *position : *(const cEventVector_00e51ee0*)&gCellWorldCenter;
+    event->mDirection = direction ? *direction : *(const cEventVector_00e51ee0*)&gCellWorldCenter;
+    event->mRotation = rotation ? *rotation : *(const cEventRotation_00e51ee0*)&kQuatIdentity;
+    event->mValue70 = p14;
+    event->mFlag74 = p15;
+    event->mValue78 = p16;
+    event->mNext = 0;
+    event->mDone = false;
+    return index;
 }
 
 // @ 0x00e51ff0
@@ -8944,7 +8954,8 @@ struct cCellModelWorld_s00e653a0 {
     virtual void v130(); virtual void v134(); virtual void v138(); virtual void v13c();
     virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
     virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
-    virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
+    virtual void v160(); virtual void v164(); virtual void v168();
+    virtual void SetInWorld(cCellModel_s00e653a0* model, bool inWorld);       // +0x16c
     virtual void DestroyModel(cCellModel_s00e653a0* model, bool transient);   // +0x170
 };
 struct cCellModel_s00e653a0 {
@@ -9081,129 +9092,159 @@ int* KeyMap::operatorIndex(KPair* key)
     return (int*)e + 1;
 }
 
+// The graphics of a cell part as its clean-up sees them.
+struct cPartEffect_00e65ad0 {
+    virtual void AddRef();
+    virtual void Release();                                       // +0x04
+    virtual void v08();
+    virtual void Stop(int hard);                                  // +0x0c
+    void End() { Stop(1); Release(); }
+};
+struct cPartEffects_00e65ad0 {
+    cPartEffect_00e65ad0** mpBegin;
+    cPartEffect_00e65ad0** mpEnd;
+    cPartEffect_00e65ad0** mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    cPartEffect_00e65ad0** erase(cPartEffect_00e65ad0** first, cPartEffect_00e65ad0** last)
+    {
+        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);   // memmove, called directly
+        mpEnd -= last - first;
+        return first;
+    }
+};
+struct cPartCreature_00e65ad0;
+struct cPartCreatureWorld_00e65ad0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void DestroyCreature(cPartCreature_00e65ad0* creature);   // +0x3c
+};
+struct cPartCreature_00e65ad0 {
+    char pad00[0x190];
+    cPartCreatureWorld_00e65ad0* mpWorld;                         // +0x190
+};
+struct cPartModelRef_00e65ad0 {
+    cCellModel_s00e653a0* mpObject;
+    cPartModelRef_00e65ad0& operator=(cCellModel_s00e653a0* object)
+    {
+        if (object != mpObject) {
+            cCellModel_s00e653a0* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct cPartGfxView_00e65ad0 {
+    char pad00[0x10];
+    int mSound;                                                   // +0x10
+    int mDefinition;                                              // +0x14
+    char pad18[0x24 - 0x18];
+    cPartCreature_00e65ad0* mpCreature;                           // +0x24
+    cPartModelRef_00e65ad0 mModel;                                // +0x28
+    void* mSlots[10];                                             // +0x2c
+    int mSlotCount;                                               // +0x54
+    char pad58[0x60 - 0x58];
+    cPartEffect_00e65ad0* mEffect60;
+    cPartEffects_00e65ad0 mEffects64;
+    cPartEffects_00e65ad0 mEffects78;
+    cPartEffect_00e65ad0* mEffect8c;
+    cPartEffect_00e65ad0* mEffect90;
+    cPartEffect_00e65ad0* mEffect94;
+    cPartEffect_00e65ad0* mEffect98;
+    cPartEffect_00e65ad0* mEffect9c;
+    cPartEffect_00e65ad0* mEffectA0;
+    cPartEffect_00e65ad0* mEffectA4;
+    cPartEffect_00e65ad0* mEffectA8;
+    cPartEffect_00e65ad0* mEffectAC;
+    cPartEffects_00e65ad0 mEffectsB0;
+};
+struct cPartEntry_00e65ad0 {
+    int m00;
+    int mKind;                                                    // +0x04
+    char pad08[0x28 - 8];
+};
+struct cPartDefinition_00e65ad0 {
+    char pad00[0x14];
+    cPartEntry_00e65ad0* mpEntries;                               // +0x14
+    int mCount;                                                   // +0x18
+};
+// Ends an effect at once, or hands it to the cell graphics to fade out.
+static __forceinline void EndEffect_00e65ad0(cPartEffect_00e65ad0* effect, bool destroy)
+{
+    if (destroy) {
+        if (effect) {
+            effect->End();
+        }
+    } else {
+        FUN_00e65a00((int*)&effect);
+    }
+}
+static __forceinline void EndEffects_00e65ad0(cPartEffects_00e65ad0& effects, bool destroy)
+{
+    for (int i = 0; i < effects.size(); ++i)
+        EndEffect_00e65ad0(effects.mpBegin[i], destroy);
+    effects.clear();
+}
+
+// Releases everything that a cell part shows.
 // @ 0x00e65ad0
 void SP::cPartGfx::Clear(bool destroy)
 {
-    char* this_ = (char*)this;
+    cPartGfxView_00e65ad0* const self = (cPartGfxView_00e65ad0*)this;
+    EndEffects_00e65ad0(self->mEffects78, destroy);
+    EndEffects_00e65ad0(self->mEffects64, destroy);
+    EndEffects_00e65ad0(self->mEffectsB0, destroy);
+    EndEffect_00e65ad0(self->mEffect60, destroy);
+    EndEffect_00e65ad0(self->mEffect90, destroy);
+    EndEffect_00e65ad0(self->mEffect94, destroy);
+    EndEffect_00e65ad0(self->mEffect8c, destroy);
+    EndEffect_00e65ad0(self->mEffect98, destroy);
+    EndEffect_00e65ad0(self->mEffect9c, destroy);
+    EndEffect_00e65ad0(self->mEffectA0, destroy);
+    EndEffect_00e65ad0(self->mEffectA4, destroy);
+    EndEffect_00e65ad0(self->mEffectA8, destroy);
+    EndEffect_00e65ad0(self->mEffectAC, destroy);
 
-    // release one effect handle: route through FUN_00e65a00 when destroying, else vtable-release
-    #define RELS(off) do {                                                       \
-        void* p_ = *(void**)(this_ + (off));                                     \
-        if (destroy == 0) { int loc_ = (int)p_; FUN_00e65a00(&loc_); }           \
-        else if (p_ != 0) {                                                      \
-            ((PFN_i)VT(p_)[0xc / 4])(p_, 1);                                     \
-            ((PFN_v)VT(p_)[4 / 4])(p_);                                          \
-        }                                                                        \
-    } while (0)
-
-    // drain one pointer vector [b,e): release each element, then eastl erase-all
-    #define DRAIN(b, e) do {                                                     \
-        int i_ = 0;                                                              \
-        int n_ = (I(this_, (e)) - I(this_, (b))) >> 2;                           \
-        if (n_ > 0) {                                                            \
-            do {                                                                 \
-                void* p_ = *(void**)((char*)(long)I(this_, (b)) + i_ * 4);       \
-                if (destroy == 0) { int loc_ = (int)p_; FUN_00e65a00(&loc_); }   \
-                else if (p_ != 0) {                                              \
-                    ((PFN_i)VT(p_)[0xc / 4])(p_, 1);                             \
-                    ((PFN_v)VT(p_)[4 / 4])(p_);                                  \
-                }                                                                \
-                ++i_;                                                            \
-                n_ = (I(this_, (e)) - I(this_, (b))) >> 2;                       \
-            } while (i_ < n_);                                                   \
-        }                                                                        \
-        int d_ = I(this_, (e)) - I(this_, (b));                                  \
-        FUN_011e0744(*(void**)(this_ + (b)), *(void**)(this_ + (e)), 0);         \
-        I(this_, (e)) = I(this_, (e)) - d_;                                      \
-    } while (0)
-
-    // ---- pointer vectors 0x78, 0x64, 0xb0 ----
-    DRAIN(0x78, 0x7c);
-    DRAIN(0x64, 0x68);
-    DRAIN(0xb0, 0xb4);
-
-    // ---- ten single effect handles ----
-    RELS(0x60);
-    RELS(0x90);
-    RELS(0x94);
-    RELS(0x8c);
-    RELS(0x98);
-    RELS(0x9c);
-    RELS(0xa0);
-    RELS(0xa4);
-    RELS(0xa8);
-    RELS(0xac);
-
-    #undef RELS
-    #undef DRAIN
-
-    // ---- sound ----
-    if (I(this_, 0x10) != 0)
-        FUN_00e826e0(I(this_, 0x10));
-
-    // ---- creature (+0x24), released through its own interface ----
-    if (I(this_, 0x24) != 0) {
-        void* c = (void*)I(this_, 0x24);
-        void* iface = *(void**)((char*)c + 0x190);
-        ((void(__thiscall*)(void*))VT(iface)[0x3c / 4])(c);
+    if (self->mSound)
+        FUN_00e826e0(self->mSound);
+    if (self->mpCreature)
+        self->mpCreature->mpWorld->DestroyCreature(self->mpCreature);
+    if (self->mModel.mpObject) {
+        self->mModel.mpObject->mpWorld->SetInWorld(self->mModel.mpObject, false);
+        self->mModel = 0;
     }
 
-    // ---- attachment +0x28 ----
-    if (I(this_, 0x28) != 0) {
-        void* a = (void*)I(this_, 0x28);
-        ((PFN_i)VT(a)[0x16c / 4])(a, 0);
-        a = (void*)I(this_, 0x28);
-        if (a != 0) {
-            I(this_, 0x28) = 0;
-            if (I(a, 0x40) > 1) {
-                I(a, 0x40) = I(a, 0x40) - 1;
-            } else {
-                ((PFN_sb)VT(a)[0x170 / 4])(a, (u32)I(a, 4) >> 31);
+    cGfxEntryGuard_s00e4f040 guard;
+    const cPartDefinition_00e65ad0* const definition = (const cPartDefinition_00e65ad0*)FUN_00e4cc40(self->mDefinition, &guard);
+    for (int i = 0; i < definition->mCount; ++i) {
+        const cPartEntry_00e65ad0* const entries = definition->mpEntries;
+        switch (entries[i].mKind) {
+        case 0: {
+            cCellModel_s00e653a0* const model = (cCellModel_s00e653a0*)self->mSlots[i];
+            if (model) {
+                model->mpWorld->SetInWorld(model, false);
+                model->Release();
             }
+            break;
+        }
+        case 1:
+            EndEffect_00e65ad0((cPartEffect_00e65ad0*)self->mSlots[i], destroy);
+            break;
+        case 3: {
+            cPartCreature_00e65ad0* const creature = (cPartCreature_00e65ad0*)self->mSlots[i];
+            if (creature)
+                creature->mpWorld->DestroyCreature(creature);
+            break;
+        }
         }
     }
-
-    // ---- per-attachment slots at +0x2c + i*4 ----
-    {
-        char ref[4];
-        ConstructHandle(ref);
-        char* att = (char*)FUN_00e4cc40(I(this_, 0x14), ref);
-        int n = I(att, 0x18);
-        if (n > 0) {
-            char* base = *(char**)(att + 0x14);
-            char* slot = this_ + 0x2c;
-            for (int i = 0; i < n; ++i, slot += 4, base += 0x28) {
-                int kind = I(base, 4);
-                if (kind == 0) {
-                    void* p = *(void**)slot;
-                    if (p != 0) {
-                        ((PFN_i)VT(p)[0x16c / 4])(p, 0);
-                        if (I(p, 0x40) < 2)
-                            ((PFN_sb)VT(p)[0x170 / 4])(p, (u32)I(p, 4) >> 31);
-                        else
-                            I(p, 0x40) = I(p, 0x40) - 1;
-                    }
-                } else if (kind == 1) {
-                    void* p = *(void**)slot;
-                    if (destroy == 0) {
-                        int loc = (int)p;
-                        FUN_00e65a00(&loc);
-                    } else if (p != 0) {
-                        ((PFN_i)VT(p)[0xc / 4])(p, 1);
-                        ((PFN_v)VT(p)[4 / 4])(p);
-                    }
-                } else if (kind == 3) {
-                    void* p = *(void**)slot;
-                    if (p != 0) {
-                        void* iface = *(void**)((char*)p + 0x190);
-                        ((void(__thiscall*)(void*))VT(iface)[0x3c / 4])(p);
-                    }
-                }
-            }
-        }
-        I(this_, 0x54) = 0;
-        ReleaseHandle(ref);
-    }
+    self->mSlotCount = 0;
 }
 
 // a copy of FUN_00e4f680 (_at_00e4f680.cpp): the call below uses its register convention, so it has to be in this file

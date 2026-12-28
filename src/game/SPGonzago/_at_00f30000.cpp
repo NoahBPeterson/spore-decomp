@@ -164,6 +164,11 @@ struct PairBlock {
     PairRefStorage p1;
     cCollisionInfo payload;
     PairBlock(void* first, void* second, const cCollisionInfo& source);
+    ~PairBlock()
+    {
+        if (p1.value) ((PairReference*)p1.value)->Release();
+        if (p0.value) ((PairReference*)p0.value)->Release();
+    }
 };
 
 // @ 0x00f30210
@@ -233,7 +238,7 @@ struct PairBlock {
     Payload_s00f30800 payload;
 
     PairBlock* Assign(const PairBlock* s);
-    PairBlock* Construct(const PairBlock* s);
+    __declspec(noinline) PairBlock* Construct(const PairBlock* s);
     void dtor();
 };
 
@@ -426,6 +431,99 @@ void __fastcall SimSingleton_dtor(void* self)
     *(char**)self = g_13ec458;
     _ReadWriteBarrier();
     *(char**)((char*)self + 8) = g_13eb938;
+}
+
+// The collisions the scenario game still has to handle: pairs of game objects that touched.
+namespace ScenarioCollisions {
+struct Part { uint32_t mUnknown00; int mType; };                 // what an object is made of, +0x04
+struct GameObject {
+    virtual void AddRef();                                       // +0x00
+    virtual void Release();                                      // +0x04
+    virtual void v08();
+    virtual Part* Cast(uint32_t type);                           // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetNounID();                                     // +0x20
+};
+struct Collision {                                               // a payload, 0x7c bytes
+    int         mKind;                                           // +0x00: 0 ended, 2 started, 3 goes on
+    int         mUnknown04;
+    float       mPosition[6];                                    // +0x08
+    float       mNormalB[3];                                     // +0x20
+    float       mNormalA[3];                                     // +0x2c
+    float       mVelocityB[3];                                   // +0x38
+    float       mVelocityA[3];                                   // +0x44
+    float       mImpulseB[3];                                    // +0x50
+    float       mImpulseA[3];                                    // +0x5c
+    GameObject* mpObjectA;                                       // +0x68
+    GameObject* mpObjectB;                                       // +0x6c
+    float       mSpeedB;                                         // +0x70
+    float       mSpeedA;                                         // +0x74
+    bool        mbHandledA;                                      // +0x78
+    bool        mbHandledB;                                      // +0x79
+};
+struct List : ImpactList {
+    void DoInsertValue(::PairBlock* position, const ::PairBlock& value);   // 0x00f31040
+    void PushBack(const ::PairBlock& value);                               // 0x00f31190
+    __forceinline void push_back(const ::PairBlock& value)
+    {
+        if (mpEnd < mpCapacity) {
+            ::PairBlock* const entry = mpEnd++;
+            if (entry)
+                entry->Construct(&value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <uint32_t Type>
+__forceinline Part* PartOf(GameObject* object) { return object ? object->Cast(Type) : 0; }
+}
+struct IObj;
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* object, int id) throw(...);   // 0x00ac80d0
+void Scenario_TouchDamage(ScenarioCollisions::GameObject* object, IObj* creature, const float* impulse, const float* velocity, const float* normal,
+                          float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);   // 0x00f30290
+void Scenario_Impact(ScenarioCollisions::GameObject* a, ScenarioCollisions::GameObject* b, const float* impulse, const float* velocity, const float* normal,
+                     float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);        // 0x00f305d0
+
+// @ 0x00f31220
+// Notes a collision, and has a new one hurt the creature in it or both objects.
+void Simulator_OnEvent(ScenarioCollisions::Collision* collision)
+{
+    using namespace ScenarioCollisions;
+    List& list = (List&)g_16c84dc;
+    Part* const partA = PartOf<0x8367427>(collision->mpObjectA);
+    Part* const partB = PartOf<0x8367427>(collision->mpObjectB);
+    switch (collision->mKind) {
+    case 3:
+        if (partA || partB)
+            list.push_back((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        return;
+    case 2: {
+        if (partA || partB) {
+            if ((partA && partA->mType == 0xb) || (partB && partB->mType == 0xb))
+                list.PushBack((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+            else if (!collision->mbHandledA && !collision->mbHandledB)
+                list.PushBack((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        }
+        const int creature = 0x18eb45e;
+        const int idA = collision->mpObjectA->GetNounID();
+        const int idB = collision->mpObjectB->GetNounID();
+        if (idA == creature) {
+            if (idB != idA)
+                Scenario_TouchDamage(collision->mpObjectB, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectA, idA), collision->mImpulseB, collision->mVelocityB, collision->mNormalB,
+                                     collision->mSpeedB, collision->mPosition, collision->mImpulseA, collision->mVelocityA, collision->mNormalA, collision->mSpeedA);
+        } else if (idB == creature)
+            Scenario_TouchDamage(collision->mpObjectA, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectB, creature), collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
+                                 collision->mSpeedA, collision->mPosition, collision->mImpulseB, collision->mVelocityB, collision->mNormalB, collision->mSpeedB);
+        else
+            Scenario_Impact(collision->mpObjectA, collision->mpObjectB, collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
+                            collision->mSpeedA, collision->mPosition, collision->mImpulseB, collision->mVelocityB, collision->mNormalB, collision->mSpeedB);
+        return;
+    }
+    case 0:
+        if (partA)
+            list.push_back((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        return;
+    }
 }
 
 // @ 0x00f311c0
@@ -6672,49 +6770,31 @@ struct CPanel {
 
 void m00f3a1e0(void* win, void* host);              // 0x00f3a1e0 (__cdecl)
 
+struct __declspec(align(16)) ScreenInfo_00f3a1e0 { int mWidth, mHeight, mRest[6]; };
+__forceinline const float& Min_00f3a1e0(const float& a, const float& b) { return b < a ? b : a; }
+__forceinline const float& Max_00f3a1e0(const float& a, const float& b) { return a < b ? b : a; }
 // @ 0x00f3a1e0
+// Tells the shader where the window is on screen: its corners in clip space (-1 to 1) and one over its size.
 void m00f3a1e0(void* win, void* host)
 {
-    void* app = f_0067dd50();
-    F8* src = (F8*)((PF_P0)VTOF(app)[0x1c / 4])(app);
-    F8 m = *src;
-    float rc[4];
-    SPUIHelpers_GetBoundingScreenRect_00808d20(rc, win, 0);
+    void* const app = f_0067dd50();
+    const ScreenInfo_00f3a1e0 screen = *(const ScreenInfo_00f3a1e0*)((PF_P0)VTOF(app)[0x1c / 4])(app);
+    float rect[4];
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
-    float invx = 1.0f / (float)m.v[0];
-    float invy = 1.0f / (float)m.v[1];
+    const float x0 = SseClamp((rect[0] / (float)screen.mWidth - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float y0 = -SseClamp((rect[1] / (float)screen.mHeight - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float x1 = SseClamp((rect[2] / (float)screen.mWidth - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float y1 = -SseClamp((rect[3] / (float)screen.mHeight - 0.5f) * 2.0f, -1.0f, 1.0f);
 
-    float xa = (invx * rc[0] - 0.5f) * 2.0f;
-    if (xa < -1.0f) xa = -1.0f;
-    if (xa > 1.0f) xa = 1.0f;
-
-    float ya = (invy * rc[1] - 0.5f) * 2.0f;
-    if (ya < -1.0f) ya = -1.0f;
-    if (ya > 1.0f) ya = 1.0f;
-
-    float y0 = -ya;
-
-    float xb = (invx * rc[2] - 0.5f) * 2.0f;
-    if (xb < -1.0f) xb = -1.0f;
-    if (xb > 1.0f) xb = 1.0f;
-
-    float yb = (invy * rc[3] - 0.5f) * 2.0f;
-    if (yb < -1.0f) yb = -1.0f;
-    if (yb > 1.0f) yb = 1.0f;
-
-    float y1 = -yb;
-
-    void* sink = ((PF_P0)VTOF(host)[0x4c / 4])(host);
-    if (sink)
-        sink = ((PF_P1u)VTOF(sink)[0xc / 4])(sink, 0x5234b49);
-
-    ICoordSink* s = (ICoordSink*)sink;
-    s->Set((xa > xb) ? xb : xa, 0);
-    s->Set((y0 > y1) ? y1 : y0, 1);
-    s->Set((xb > xa) ? xb : xa, 2);
-    s->Set((y1 > y0) ? y1 : y0, 3);
-    s->Set(fabsf(1.0f / (xb - xa)), 4);
-    s->Set(fabsf(1.0f / (y0 - y1)), 5);
+    void* const object = ((PF_P0)VTOF(host)[0x4c / 4])(host);
+    ICoordSink* const sink = object ? (ICoordSink*)((PF_P1u)VTOF(object)[0xc / 4])(object, 0x5234b49) : 0;
+    sink->Set(Min_00f3a1e0(x0, x1), 0);
+    sink->Set(Min_00f3a1e0(y0, y1), 1);
+    sink->Set(Max_00f3a1e0(x0, x1), 2);
+    sink->Set(Max_00f3a1e0(y0, y1), 3);
+    sink->Set(fabsf(1.0f / (x1 - x0)), 4);
+    sink->Set(fabsf(1.0f / (y1 - y0)), 5);
 }
 
 // @ 0x00f3a470
@@ -7831,11 +7911,32 @@ struct CPosse {
     void AddPosseMember(cPosseAnimal_s00f3b0c0* animal);                                   // 0x00d54330
     void GetPossePosition(cPosseAnimal_s00f3b0c0* animal, Vector3_s00f3b0c0* position);         // 0x00d53b50
 };
+// A vector whose copies go float by float; Normalized() has no epsilon in this function.
+struct PlacementVector {
+    float x, y, z;
+    PlacementVector() {}
+    PlacementVector(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    PlacementVector(const PlacementVector& v) : x(v.x), y(v.y), z(v.z) {}
+    PlacementVector& operator=(const PlacementVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    PlacementVector operator*(float s) const { return PlacementVector(x * s, y * s, z * s); }
+    PlacementVector operator+(const PlacementVector& v) const { return PlacementVector(x + v.x, y + v.y, z + v.z); }
+    PlacementVector Normalized() const {
+        const float inverse = 1.0f / (float)sqrt(x * x + y * y + z * z);
+        return PlacementVector(x * inverse, y * inverse, z * inverse);
+    }
+};
+// What 0x00eed720 fills in (SpinOut in SPEditors/EditorHelpers.h).
+struct PlacementSpin {
+    unsigned mFlags;            // +0x00
+    int      mField04;          // +0x04
+    int      mState;            // +0x08
+    float    mValue;            // +0x0c
+    unsigned mFlags2;           // +0x10
+    PlacementSpin() { mField04 = 0; mState = 1; mValue = 0.0f; mFlags2 = 0; mFlags = 2; }
+};
 struct CPlacement {
     int   unk0;         // +0x00
-    float x;            // +0x04
-    float y;            // +0x08
-    float z;            // +0x0c
+    PlacementVector mPosition; // +0x04
     char  pad0[0x209 - 0x10];
     unsigned char f209; // +0x209
     char  pad1[0x220 - 0x20a];
@@ -7844,6 +7945,7 @@ struct CPlacement {
 cPosseAnimal_s00f3b0c0* FUN_00c099e0(const Vector3_s00f3b0c0& position, void* profile, int count, int id, int flags, int unk);
 double        FUN_00f3b590(float a, float b);
 void          f00eed720(CPlacement* p, int a1, int* cfg);
+typedef PlacementVector* (__cdecl* SurfacePositionFn)(PlacementVector* out, const PlacementVector* position, bool onSurface, int* region, int a5);
 __forceinline float* f_00eec2b0(void* out, float* pos, unsigned flag, void* one, bool a2) { return ((float* (__cdecl*)(void*, float*, unsigned, void*, bool))&::f_00eec2b0)(out, pos, flag, one, a2); }
 extern "C" unsigned char g_015acb40;
 } void f_00eec8e0(int *p, char *a, char *b); namespace s00f3b0c0 { using ::f_00eec8e0;
@@ -8133,26 +8235,23 @@ static __declspec(noinline) float FUN_00f3b520(CardLayout* self)
 void KeepFUN_00f3b520(CardLayout* self, float* out) { *out = FUN_00f3b520(self); }
 
 // @ 0x00f3b800
-void __stdcall FUN_00f3b800(CPlacement* p, int a1, int a2)
+void __stdcall FUN_00f3b800(CPlacement* p, int owner, int a2)
 {
-    int cfg[4] = { 2, 0, 1, 0 };
-    unsigned flag = 0;
-    f00eed720(p, a1, cfg);
+    PlacementSpin spin;
+    f00eed720(p, owner, (int*)&spin);
 
-    float x = p->x, y = p->y, z = p->z;
-    float scale = p->f220;
-    float inv = 1.0f / sqrtf(x * x + y * y + z * z);
-    float nx = x * inv;
-    float ny = y * inv;
-    float nz = z * inv;
-
-    int one = 1;
-    float out[3];
-    float* r = f_00eec2b0(out, &p->x, (flag >> 4) & 1, &one, a2);
-
-    p->x = nx * scale + r[0];
-    p->y = r[1] + ny * scale;
-    p->z = r[2] + nz * scale;
+    const float scale = p->f220;
+    // The arms are equal and merge without a trace: the block boundary they leave during optimization is what makes cl
+    // multiply 1/length by y and z from memory, as retail does, instead of loading z early.
+    int region;
+    if (a2 & 0x100)
+        region = 1;
+    else
+        region = 1;
+    PlacementVector surface;
+    const bool onSurface = (spin.mFlags2 >> 4) & 1;
+    p->mPosition = p->mPosition.Normalized() * scale
+                 + *((SurfacePositionFn)&::f_00eec2b0)(&surface, &p->mPosition, onSurface, &region, a2);
     p->f209 = 1;
 }
 
@@ -8179,7 +8278,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge)
     if (edge) {
         char flagA, flagB;
         f_00eec8e0((int *)p, &flagA, &flagB);
-        float* v = &p->x;
+        float* v = &p->mPosition.x;
         float out[3];
         f_00eec2b0(out, v, 0, &r2, g_015acb40 == 0);
         if (flagA == 0) {

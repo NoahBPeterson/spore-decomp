@@ -6055,6 +6055,10 @@ extern "C" void* FUN_00dd1ca0() throw(...);
 extern "C" const cSPVector3 g_167ac44;
 extern "C" const cSPMatrix3 g_1566be0;
 #include "SP/cISPCreatureAnimWorld.h"
+#include "EA/Swarm/cIEffectsWorld.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Hash/HashString.h"
+int GetSetting1();                                                 // 0x00401010
 #include "EA/UTFWin/IWindow.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 namespace Ns00ae8390 {
@@ -6152,10 +6156,11 @@ struct Host {
   char mPad3c[0x7c - 0x3c];
   bool mSlotEnabled[2];                                           // +0x7c
   char mPad7e[2];
-  EA::AutoRefCount<EA::COM::IUnknown32> mp80[2];                  // +0x80
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mStatic[2];         // +0x80, television static
   float m88[2];                                                   // +0x88
-  u8 m90[2];                                                      // +0x90
+  bool m90[2];                                                    // +0x90
   bool m92;                                                       // +0x92, set while the slots are filled
+  u32 mMode;                                                      // +0x94
   static void animRelease(int o) { ((ThAnim2*)(void*)o)->FUN_00a05270(); }
   static void modelsDtor(int o) { ((ThModels2*)(void*)o)->FUN_0080dfc0(); }
   static void modelsRelease(int o) { ((ThModels2*)(void*)o)->FUN_0080df80(); }
@@ -6337,8 +6342,8 @@ void Host::FUN_00ae8390() {
   AsCounted(mRenderers[1]) = 0;
   m88[0] = 0.0f;
   m88[1] = 0.0f;
-  mp80[0] = 0;
-  mp80[1] = 0;
+  mStatic[0] = 0;
+  mStatic[1] = 0;
 }
 // @ 0x00ae8820
 void Host::FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, int lightingState) {
@@ -6456,61 +6461,71 @@ void Host::FUN_00ae8970(int idx) {
   int b3 = (int)GetUiCtl();
   (void)b3;
 }
+template <int N> struct Slots_00ae8510 : Slots_00ae8510<N - 1> { virtual void Slot(Slots_00ae8510<N>*); };
+template <> struct Slots_00ae8510<0> {};
+struct CreatureKey_00ae8510 {                                      // the resource key of the shown creature
+  u32 mInstance, mType, mGroup;
+  __forceinline CreatureKey_00ae8510(u32 instance, u32 type, u32 group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+__forceinline const nSPCreatureAnim::creature_static_data* BodyOf_00ae8510(const CreaturePtr& creature) { return creature->mCreature->static_data.mpObject; }
+struct AssetSource_00ae8510 : Slots_00ae8510<7> { virtual bool IsPending(const CreatureKey_00ae8510& key, int flags); };   // +0x1c
+struct SpaceTexture_00ae8510 { void* mpImage; u8 mFlags; };        // bit 0: loaded
+struct TextureSource_00ae8510 : Slots_00ae8510<8> {
+  virtual SpaceTexture_00ae8510* GetTexture(u32 name, u32 group, int use);      // +0x20
+  virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30();
+  virtual bool Load(SpaceTexture_00ae8510* texture);               // +0x34
+};
+struct EffectStats_00ae8510 {
+  u8 mPad[0x4c];
+  __forceinline EffectStats_00ae8510() { memset(this, 0, sizeof(*this)); }
+};
+__forceinline const float& MinOf_00ae8510(const float& a, const float& b) { return b < a ? b : a; }
 // @ 0x00ae8510
+// Moves both creatures of the screen on, and shows television static while a creature is still being fetched.
 void Host::FUN_00ae8510(int dtMs) {
-  float dt = (float)dtMs * 0.001f;
-  if (dt <= 0.2f) dt = 0.2f;
+  const float dt = MinOf_00ae8510((float)((u32)dtMs * 0.001), 0.2f);
   for (int i = 0; i < 2; ++i) {
-    if (PB(this, 0x7c + i) != 0) {
-      void* anim = *(void**)PP(this, 0x24 + i * 4);
-      u32 v = FUN_0080d610();
-      ((void(__thiscall*)(void*, float, u32))(*(void***)anim)[0x24 / 4])(anim, dt, v);
+    if (mSlotEnabled[i]) {
+      ::SP::cISPCreatureAnimWorld* const world = mAnimWorlds[i];
+      world->Update(dt, (::SP::cViewer*)::GetInnerB((char*)mRenderers[i]));
     }
-    int* slot = (int*)PP(this, 0x80 + i * 4);
-    float* fade = (float*)PS(this, 0x88 + i * 4);
-    if (*slot != 0) {
-      if (PB(this, 0x7c + i) != 0) {
-        if (*fade > 0.0f) {
-          ((void(__thiscall*)(void*, int, float*, int))(*(void***)*slot)[0x44 / 4])((void*)*slot, 4, fade, 1);
-          *fade = *fade - dt * 0.33333334f;
+    if (mStatic[i]) {
+      if (mSlotEnabled[i]) {
+        float& fade = m88[i];
+        if (fade > 0.0f) {
+          mStatic[i]->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)4, &fade, 1);
+          const float seconds = (u32)dtMs * 0.001f;
+          fade -= seconds / 3.0f;
         }
-        if (*fade == 0.0f && PB(this, 0x90 + i) == 0) {
-          void* q = FUN_00401010();
-          int c = PI(this, 0x2c + i * 4);
-          int p = **(int**)PS(c, 0x17c);
-          float tmp[3] = { PF(p, 0x318), PF(p, 0x31c), PF(p, 0x320) };
-          if (((int(__thiscall*)(void*, float*, int))(*(void***)q)[0x1c / 4])(q, tmp, 0) != 0) *fade = 1.0f;
+        if (fade == 0.0f && !m90[i]) {
+          if (((AssetSource_00ae8510*)::GetSetting1())->IsPending(CreatureKey_00ae8510(BodyOf_00ae8510(mCreatures[i])->instance_id, BodyOf_00ae8510(mCreatures[i])->type_id, BodyOf_00ae8510(mCreatures[i])->group_id), 0))
+            m88[i] = 1.0f;
         }
-        if (*fade <= 0.0f && *fade != 0.0f) {
-          ((void(__thiscall*)(void*, int))(*(void***)*slot)[0xc / 4])((void*)*slot, 1);
-          int o = *slot;
-          if (o != 0) { *slot = 0; ((void(__thiscall*)(void*, int))(*(void***)o)[1])((void*)o, 0); }
-          *fade = 0.0f;
+        if (fade < 0.0f) {
+          mStatic[i]->Stop((EA::Swarm::cIVisualEffect::tTransitionType)1);
+          mStatic[i].Reset();
+          fade = 0.0f;
         }
       }
-    } else if (PB(this, 0x7c + i) != 0) {
-      if (PU(this, 0x94) != 0x2ccd1d2 && PB(this, 0x90 + i) == 0) {
-        int skip = 0;
-        void* q = FUN_00401010();
-        int c = PI(this, 0x2c + i * 4);
-        int p = **(int**)PS(c, 0x17c);
-        float tmp[3] = { PF(p, 0x318), PF(p, 0x31c), PF(p, 0x320) };
-        if (((int(__thiscall*)(void*, float*, int))(*(void***)q)[0x1c / 4])(q, tmp, 0) != 0) skip = 1;
-        if (!skip) {
-          void* r = FUN_0080db90();
-          int o = *slot;
-          if (o != 0) { *slot = 0; ((void(__thiscall*)(void*, int))(*(void***)o)[1])((void*)o, 0); }
-          if (((int(__thiscall*)(void*, int, int, int*))(*(void***)r)[8 / 4])(r, 0x78e87b80, 0, slot) != 0) {
-            ((void(__thiscall*)(void*, int))(*(void***)*slot)[8 / 4])((void*)*slot, 1);
-          }
+    } else if (mSlotEnabled[i] && mMode != 0x2ccd1d2) {
+      if (m90[i] || !((AssetSource_00ae8510*)::GetSetting1())->IsPending(CreatureKey_00ae8510(BodyOf_00ae8510(mCreatures[i])->instance_id, BodyOf_00ae8510(mCreatures[0])->type_id, BodyOf_00ae8510(mCreatures[i])->group_id), 0)) {
+        if (mRenderers[i]->GetEffectsWorld()->CreateVisualEffect(0x78e87b80ui64, mStatic[i].AsPPTypeParam())) {
+          mStatic[i]->Start((EA::Swarm::cIVisualEffect::tTransitionType)1);
+          TextureSource_00ae8510* const textures = (TextureSource_00ae8510*)::SP::TextureManager();
+          const u32 name = ::EA::Hash::FNV1_String8("tv_static", 0x811c9dc5, 1);
+          SpaceTexture_00ae8510* const texture = textures->GetTexture(name, 0, 2);
+          if (!(texture->mFlags & 1))
+            ((TextureSource_00ae8510*)::SP::TextureManager())->Load(texture);
         }
-        if (i == 1) PB(this, 0x91) = 0;
+        if (i == 1)
+          m90[i] = false;
       }
     }
-    if (PI(this, 0x1c + i * 4) != 0) {
-      char buf[0x4c];
-      void* r = FUN_0080db90();
-      ((void(__thiscall*)(void*, float, float, void*))(*(void***)r)[0x3c / 4])(r, dt, dt, buf);
+    if (mRenderers[i]) {
+      EffectStats_00ae8510 stats;
+      ::EA::Swarm::cIEffectsWorld* const effects = mRenderers[i]->GetEffectsWorld();
+      const float seconds = (u32)dtMs * 0.001f;
+      effects->ManualUpdate(seconds, seconds, (EA::Swarm::cComponentStats*)&stats);
     }
   }
 }
@@ -7254,8 +7269,8 @@ void Gonzago::InitCommScreen()
     host.m90[1] = 0;
     host.m88[0] = 0.0f;
     host.m88[1] = 0.0f;
-    host.mp80[0] = 0;
-    host.mp80[1] = 0;
+    host.mStatic[0] = 0;
+    host.mStatic[1] = 0;
     (EA::AutoRefCount<Ns00ae8390::CountedModel>&)host.mModels[0] = 0;
     (EA::AutoRefCount<Ns00ae8390::CountedModel>&)host.mModels[1] = 0;
     mObj44.mpMode = 0;
