@@ -364,7 +364,7 @@ template <class V, class T> static __forceinline void InsertVectorValue(V* self,
     } else {
         const unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
         const unsigned capacity = size ? size * 2 : 1;
-        T* const data = (T*)EASTL_Allocate(&self->mAllocator, capacity * sizeof(T), 4, 0);
+        T* const data = (T*)operator new[](capacity * sizeof(T), "Graphics", 0, 0, "allocator.h", 0xd1);
         T* end = data;
         for (T* p = self->mpBegin; p != position; ++p, ++end)
             *end = *p;
@@ -2690,10 +2690,8 @@ struct IndexVector : IndexVectorBase {
 };
 
 // @ 0x00717bd0
-void __cdecl FUN_00717bd0(int* map, int* dstRaw)
+void __cdecl FUN_00717bd0(const IndexVector& order, IndexVector& values)
 {
-    const IndexVector& order = *(const IndexVector*)map;
-    IndexVector& values = *(IndexVector*)dstRaw;
     IndexVector remapped(order.size());
     for (unsigned i = 0; i < order.size(); ++i)
         remapped[i] = values[order[i]];
@@ -2707,66 +2705,91 @@ void AppEditor::insertRange(int count, char* first, volatile int index)
     e->v.v.insert(e->v.v.mpEnd, first, first + count * 8, index);
 }
 
+// The index lists of one usage record.
+struct IndexRecord_00717ce0 {
+    unsigned mnFlags;
+    int mnCount;                 // +0x04
+    int mPositions[5];           // +0x08
+    int mNormals[5];             // +0x1c
+    char mPad30[0x78];
+    int mMaterials[5];           // +0xa8
+    int mRemap[5];               // +0xbc
+    static __forceinline IndexVector& List(int* p) { return *(IndexVector*)p; }
+};
+struct GroupVector_00717ce0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    GroupVector_00717ce0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~GroupVector_00717ce0() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) int(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue((unsigned*)mpEnd, *(const unsigned*)&value);
+    }
+};
+struct FilledVector_00717ce0 : IndexVectorBase {
+    __forceinline FilledVector_00717ce0(unsigned n, const int& value) : IndexVectorBase(n)
+    {
+        FillIndices(mpBegin, n, value);
+        mpEnd = mpBegin + n;
+    }
+    int& operator[](int i) { return mpBegin[i]; }
+};
+static __forceinline bool IsEmpty_00717ce0(const IndexVector& v) { return v.mpBegin == v.mpEnd; }
+static __forceinline bool Differs_00717ce0(const IndexVector& v, int a, int b) { return v.mpBegin[a] != v.mpBegin[b]; }
+static __forceinline void SortBy_00717ce0(IndexVector& order, int* list)
+{
+    if (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(list)))
+        FUN_00715e50(order.mpBegin, order.mpEnd, FUN_00921240(list));
+}
+static __forceinline void Remap_00717ce0(GroupVector_00717ce0& groups, int* list)
+{
+    if (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(list)))
+        FUN_00717bd0(*(const IndexVector*)&groups, *(IndexVector*)list);
+}
+
 // @ 0x00717ce0
+// Merges the entries of each record whose indices are the same in every list.
 void __fastcall FUN_00717ce0(SelEditor* self)
 {
-    int recs = (int)(self->recEnd - self->recBegin);
-    for (int i = 0; i < recs; ++i) {
-        SelRecD0* r = self->recBegin + i;
-        int count = r->count;
-        int* order = (int*)gfxCountArray(count);
-        for (int k = 0; k < count; ++k)
-            order[k] = k;
-        IntVec ov = { order, order + count, order + count };
-        if (r->view2Begin != r->view2End)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->view2Begin));
-        if (r->view1Begin != r->view1End)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->view1Begin));
-        if (r->idxBegin != r->idxEnd)
-            FUN_00715e50(order, order + count, FUN_00921240((int*)&r->idxBegin));
-        int* gids = 0;
-        if (count != 0) {
-            gids = (int*)operator new[]((unsigned)(count * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
-            for (int k = 0; k < count; ++k)
-                gids[k] = -1;
+    const int nRecords = (int)((IndexRecord_00717ce0*)self->recEnd - (IndexRecord_00717ce0*)self->recBegin);
+    for (int i = 0; i < nRecords; ++i) {
+        IndexRecord_00717ce0& record = ((IndexRecord_00717ce0*)self->recBegin)[i];
+        IndexVector order(record.mnCount);
+        const int nCount = order.size();
+        for (int j = 0; j < nCount; ++j)
+            order[j] = j;
+        SortBy_00717ce0(order, record.mMaterials);
+        SortBy_00717ce0(order, record.mNormals);
+        SortBy_00717ce0(order, record.mPositions);
+
+        GroupVector_00717ce0 groups;
+        FilledVector_00717ce0 groupOf(nCount, -1);
+        int last = order[0];
+        groups.push_back(last);
+        groupOf[last] = 0;
+        for (int j = 1; j < nCount; ++j) {
+            if (Differs_00717ce0(IndexRecord_00717ce0::List(record.mPositions), last, order[j])
+                || (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(record.mNormals)) && Differs_00717ce0(IndexRecord_00717ce0::List(record.mNormals), last, order[j]))
+                || (!IsEmpty_00717ce0(IndexRecord_00717ce0::List(record.mMaterials)) && Differs_00717ce0(IndexRecord_00717ce0::List(record.mMaterials), last, order[j]))) {
+                groups.push_back(order[j]);
+                last = order[j];
+            }
+            groupOf[order[j]] = groups.size() - 1;
         }
-        IntVec groups = { 0, 0, 0 };
-        int cur = *ov.begin;
-        PushU32(&groups, cur);
-        gids[cur] = 0;
-        int remaining = count - 1;
-        if (remaining > 0) {
-            int* it = ov.begin;
-            do {
-                ++it;
-                int idx = *it;
-                if (r->idxBegin[cur] != r->idxBegin[idx] ||
-                    (r->view1Begin != r->view1End && r->view1Begin[cur] != r->view1Begin[idx]) ||
-                    (r->view2Begin != r->view2End && r->view2Begin[cur] != r->view2Begin[idx])) {
-                    PushU32(&groups, idx);
-                    idx = *it;
-                    cur = idx;
-                }
-                --remaining;
-                gids[idx] = (int)(groups.end - groups.begin) - 1;
-            } while (remaining != 0);
-        }
-        int nremap = (int)(r->remap.end - r->remap.begin);
-        for (int k = 0; k < nremap; ++k)
-            r->remap.begin[k] = gids[r->remap.begin[k]];
-        if (r->idxBegin != r->idxEnd)
-            FUN_00717bd0((int*)&groups, (int*)&r->idxBegin);
-        if (r->view1Begin != r->view1End)
-            FUN_00717bd0((int*)&groups, (int*)&r->view1Begin);
-        if (r->view2Begin != r->view2End)
-            FUN_00717bd0((int*)&groups, (int*)&r->view2Begin);
-        r->count = (int)(groups.end - groups.begin);
-        if (gids != 0 && ((int*)gids)[-1] != 0)
-            operator delete[](gids);
-        if (groups.begin != 0 && ((int*)groups.begin)[-1] != 0)
-            operator delete[](groups.begin);
-        if (order != 0 && ((int*)order)[-1] != 0)
-            operator delete[](order);
+        IndexVector& remap = IndexRecord_00717ce0::List(record.mRemap);
+        const int nRemap = remap.size();
+        for (int j = 0; j < nRemap; ++j)
+            remap[j] = groupOf[remap[j]];
+        Remap_00717ce0(groups, record.mPositions);
+        Remap_00717ce0(groups, record.mNormals);
+        Remap_00717ce0(groups, record.mMaterials);
+        record.mnCount = groups.size();
     }
 }
 
