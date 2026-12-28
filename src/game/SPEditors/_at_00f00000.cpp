@@ -5603,7 +5603,7 @@ struct IndexVector_s00f09d70 {
     {
         for (; first < last; ++first) (*first).~uint32_t();
     }
-    void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
+    __declspec(noinline) void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
     void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity)
@@ -5649,6 +5649,34 @@ int __fastcall FUN_00f09e00(void* p)
     if (chosen == -1)
         return 0;
     return (key + 1) * 1000 + chosen;
+}
+
+// Retail's linker merged this with the identical code of another vector (0x0060a600, defined in SPCookie.cpp).
+void IndexVector_s00f09d70::DoInsertValue(uint32_t* position, const uint32_t& value)
+{
+    if (mpEnd != mpCapacity) {
+        const uint32_t* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new((void*)mpEnd) uint32_t(*(mpEnd - 1));
+        for (uint32_t* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = size();
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nBefore = (uint32_t)(position - mpBegin);
+        uint32_t* const pNewData = (uint32_t*)operator new[](nNewSize * sizeof(uint32_t), "Editor", 0, 0, (const char*)kEastlAllocFile, 0xd1);
+        memcpy(pNewData, mpBegin, nBefore * sizeof(uint32_t));
+        pNewData[nBefore] = value;
+        memcpy(pNewData + nBefore + 1, position, (nPrevSize - nBefore) * sizeof(uint32_t));
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize + 1;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 extern float FUN_00f08350_s00f09d70(void*, void*);           // 0x00f08350
