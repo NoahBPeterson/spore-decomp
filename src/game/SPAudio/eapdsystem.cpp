@@ -282,7 +282,7 @@ public:
     VectorOfSymbol mSamples;                      // +0x00
     EA::Audio::Eapd::t_symbol         mLocation;                     // +0x18
 
-    NOINLINE bool Init(void* assetId, void* assetContext, int nAtoms, void* argv); // 0x00a52ff0
+    bool Init(PgSymbol name, int argc, t_atom* argv);                // 0x00a52ff0
 };
 
 class AssetLoader {
@@ -290,11 +290,10 @@ public:
     virtual void v0();
     virtual void v1();
     virtual void v2();
-    virtual bool Load(EA::Audio::Eapd::t_symbol* location, void* a, void* b, void* c, int* outCount, void* e);
-    virtual void Destroy(void* a);
+    virtual bool Load(PgSymbol location, PgSymbol name, PgSymbol type, void** data, uint32_t* size);   // +0x0c
+    virtual void Release(void* data);                                                                // +0x10
 };
 
-EA::Audio::Eapd::t_symbol*      atom_gensym(EA::Audio::Eapd::t_symbol* out, void* atom);
 EA::Audio::Eapd::t_symbol*      gensym(EA::Audio::Eapd::t_symbol* out, const char* s);
 extern "C" AssetLoader* FUN_00a67d20() throw(...);                                    // 0x00a67d20
 extern "C" NOINLINE void artists_play_setname(t_play* x, unsigned hash, const char* name) throw(...); // 0x00a53310
@@ -872,53 +871,58 @@ void __thiscall PairVec::Resize(unsigned n)
     reinterpret_cast<EraseFn>(&Fd018d0)(this, begin + n, cur);
 }
 
-// @ 0x00a52ff0
+struct Sym2;
+struct Atom;
+Sym2* __cdecl atom_gensym(Sym2* out, Atom* atom);    // 0x00a467c0, SPAudio
+extern EA::Audio::Eapd::PgSymbol gGrpSymbol;         // 0x01675884, the asset type "grp"
+
 namespace EA { namespace Audio { namespace Eapd {
-NOINLINE bool Group::Init(void* assetId, void* assetContext, int nAtoms, void* argv)
+// The symbol getters return a symbol by value: the callers below see them that way, so a result is copied from its
+// temporary.
+struct SymbolValue {
+    uint32_t    mHash;
+    const char* mpName;
+    SymbolValue() {}
+};
+inline SymbolValue& SampleAt(VectorOfSymbol& samples, uint32_t i) { return ((SymbolValue*)samples.mpBegin)[i]; }
+typedef SymbolValue (__cdecl* GroupSymbolFn)();
+typedef SymbolValue (__cdecl* AtomSymbolFn)(const t_atom* atom);
+typedef SymbolValue (__cdecl* NameSymbolFn)(const char* name);
+
+// Fills the group with the symbols listed as arguments, or without any, with the names in the group's asset file.
+// @ 0x00a52ff0
+bool Group::Init(PgSymbol name, int argc, t_atom* argv)
 {
-    if (nAtoms > 0) {
-        EA::Audio::Eapd::t_symbol loc;
-        EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
-        mLocation = loc;
-        ((PairVec*)&mSamples)->Resize(nAtoms);
-        for (int i = 0; i < nAtoms; ++i) {
-            mSamples.mpBegin[i] = *atom_gensym(&loc, argv);
-            argv = (char*)argv + 0xc;
+    bool ok = false;
+    if (argc > 0) {
+        (SymbolValue&)mLocation = ((GroupSymbolFn)&GetGroupSymbol)();
+        ((PairVec*)&mSamples)->Resize(argc);
+        for (int i = 0; i < argc; ++i)
+            SampleAt(mSamples, i) = ((AtomSymbolFn)&atom_gensym)(argv + i);
+        ok = true;
+    } else {
+        AssetLoader* const loader = FUN_00a67d20();
+        PgSymbol location;
+        GetGroupSymbol(&location);
+        void* data;
+        uint32_t size;
+        if (loader->Load(location, name, gGrpSymbol, &data, &size)) {
+            if (size > 4) {
+                (SymbolValue&)mLocation = ((GroupSymbolFn)&GetGroupSymbol)();
+                const uint32_t count = *(const uint32_t*)data;
+                ((PairVec*)&mSamples)->Resize(count);
+                const char* text = (const char*)data + 4;
+                const char* const end = (const char*)data + size;
+                uint32_t i = 0;
+                for (; i < count && text < end; ++i) {
+                    SampleAt(mSamples, i) = ((NameSymbolFn)&gensym)(text);
+                    text += strlen(text) + 1;
+                }
+                ok = i == count;
+            }
+            loader->Release(data);
         }
-        return true;
     }
-
-    int count;
-    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)((EA::Audio::Eapd::t_symbol*)&count));
-    AssetLoader* sys = FUN_00a67d20();
-    if (!sys->Load((EA::Audio::Eapd::t_symbol*)&count, assetContext, assetId, assetContext, &count, 0))
-        return false;
-
-    if (count <= 4) {
-        sys->Destroy(&count);
-        return false;
-    }
-
-    EA::Audio::Eapd::t_symbol loc;
-    EA::Audio::Eapd::GetGroupSymbol((EA::Audio::Eapd::PgSymbol*)&loc);
-    mLocation = loc;
-    unsigned n = *(unsigned*)argv;
-    ((PairVec*)&mSamples)->Resize(n);
-
-    char* p = (char*)argv + 4;
-    char* end = (char*)argv + count;
-    unsigned i = 0;
-    while (i < n) {
-        if (p >= end)
-            break;
-        mSamples.mpBegin[i] = *gensym(&loc, p);
-        while (*p)
-            ++p;
-        ++p;
-        ++i;
-    }
-    bool ok = (i == n);
-    sys->Destroy(&count);
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
