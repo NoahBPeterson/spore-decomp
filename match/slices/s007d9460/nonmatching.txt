@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast)
-007d9c40  790  SP::cMouseCameraController::SetConfigValue (big id switch); complete (all cases incl. quaternion paths and 9-float base-orientation copy); quaternion input is copied to a stack temp and the matrix copies land at the retail field offsets; equiv: WEAK 600 valid, 23.1% coverage

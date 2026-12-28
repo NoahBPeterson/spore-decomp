@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0084e0d0  638  PNG_read complete; flags /O2 /MD /Gy /EHsc /TP /arch:IA32 /fp:fast /GS-; equiv PASS (447 valid, 91.3% cov). The dpi conversion is x87 in the original (fild/fadd/fmul/fstp) and must not be compiled to SSE, whose cvtsi2ss/movss would zero xmm0; switch/jump-table prologue, grayscale ramp and BGRA palette loops differ in register allocation only.
 0084e7e0  723  PNG_write complete; equiv WEAK (316 valid inputs but 6% coverage - the setjmp error path dominates; no mismatch observed). Identical structure/logic; register/scheduling allocation differs.
