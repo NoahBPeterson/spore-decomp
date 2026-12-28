@@ -7673,6 +7673,7 @@ extern "C" void __fastcall FUN_00f3b990(char* self, int edx_unused)
 // ------------------------------------------------------------------ s00f3b0c0
 void FUN_00f21850(unsigned int*, float*, float*, float*, float*, float*);
 struct ResourceKey;
+uint32_t __cdecl f_00eed010(const ResourceKey* key);   // 0x00eed010
 bool PropertyPairRead(const ResourceKey*, float*, float*);
 extern "C" void FUN_00c099e0() throw(...);
 namespace s00f3b0c0 {
@@ -10534,6 +10535,14 @@ struct cB2 { virtual ~cB2() {} virtual void b2() = 0; };
 extern char g_disabledFlag;       // 0x16c89a8
 extern uint32_t g_stats[12];      // 0x16c87bc
 
+// Why an entity cannot take the place of one that needs another kind (names descriptive: the kinds and part types are hashes).
+enum EntityKind {
+    kKindCreature = (int)0xe34e8a60,
+    kKindBuilding = (int)0xd37c1045,
+    kKindVehicle  = 0x5b3d1d0d,
+    kKindGameplay = 0x6031c03a
+};
+
 struct cX : cB0, cB1, cB2 {
     uint32_t  pad0c;
     OwnerRef  mpOwner;            // +0x10
@@ -10562,6 +10571,7 @@ struct cX : cB0, cB1, cB2 {
     __declspec(noinline) float GetComplexity();
     void  FUN_00f3ecb0(cEntity_s00f3de30* key, cGameData_s00b1_81d0* obj, uint32_t* out);
     void  F3E6B0(void* p);
+    int GetMismatchReason(const int* needed, const int* icon, const int* neededId, const int* id);   // 0x00f3ede0
     void* FUN_00f3e900(int* p);
     int   HasComplexityLeft(int arg);
 
@@ -11028,6 +11038,89 @@ void cX::FUN_00f3ecb0(cEntity_s00f3de30* key, cGameData_s00b1_81d0* obj, uint32_
         icon.m_image = 0x6031c03a;
         icon.m_frame = 0x0b7e477a;
     }
+}
+
+// @ 0x00f3ede0
+// ---------------------------------------------------------------------------
+int cX::GetMismatchReason(const int* needed, const int* icon, const int* neededId, const int* id)
+{
+    volatile int reason = 0;
+    uint32_t neededPart = 0;
+    uint32_t part = 0;
+    if (*needed == kKindGameplay) {
+        const ResourceKey* const key = (const ResourceKey*)FUN_00f3e8a0(*neededId);
+        if (key)
+            neededPart = f_00eed010(key);
+    }
+    if (*icon == kKindGameplay) {
+        const ResourceKey* const key = (const ResourceKey*)FUN_00f3e8a0(*id);
+        if (key)
+            part = f_00eed010(key);
+    }
+    switch (*needed) {
+    case kKindCreature:
+        switch (part) {
+        case 0x27100213: reason = 5; break;
+        case 0xe782b1b7: reason = 4; break;
+        case 0x015677bf:
+        case 0x28c176eb:
+        case 0xdb5cad8b: reason = 6; break;
+        }
+        break;
+    case kKindVehicle:
+    case kKindBuilding:
+        switch (part) {
+        case 0x27100213: reason = 0x10; break;
+        case 0xe782b1b7: reason = 0xe; break;
+        case 0x015677bf:
+        case 0x28c176eb:
+        case 0xdb5cad8b: reason = 0x11; break;
+        case 0xa20b0db0: reason = 0xf; break;
+        }
+        break;
+    case kKindGameplay:
+        switch (neededPart) {
+        case 0x27100213:
+            switch (*icon) {
+            case kKindGameplay:
+                switch (part) {
+                case 0xa20b0db0: reason = 0x1a; break;
+                case 0x27100213: reason = 0x1b; break;
+                }
+                break;
+            case kKindCreature: reason = 0x19; break;
+            case kKindVehicle: reason = 0x18; break;
+            }
+            break;
+        case 0xe782b1b7:
+            switch (*icon) {
+            case kKindVehicle: reason = 0x13; break;
+            case kKindCreature: reason = 0x14; break;
+            }
+            break;
+        case 0x015677bf:
+        case 0x28c176eb:
+        case 0xdb5cad8b:
+            switch (*icon) {
+            case kKindVehicle: reason = 0x1d; break;
+            case kKindCreature: reason = 0x1c; break;
+            }
+            break;
+        case 0xa20b0db0:
+            switch (*icon) {
+            case kKindGameplay:
+                switch (part) {
+                case 0xa20b0db0: reason = 0x16; break;
+                case 0x27100213: reason = 0x17; break;
+                }
+                break;
+            case kKindVehicle: reason = 0x15; break;
+            }
+            break;
+        }
+        break;
+    }
+    return reason;
 }
 
 } // namespace s00f3de30
