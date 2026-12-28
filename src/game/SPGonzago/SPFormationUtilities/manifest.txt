@@ -49,3 +49,4 @@
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?FindClosestFreeSlot@cActionCircle_s00af_9aa0@SP@@QAEHPBUcSPVector3_s00af_9aa0@2@@Z  00afa5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetFanSlots@cActionCircle_s00af_d1c0@SP@@QAEXMMH@Z  00afdc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetSpiralSlots@cActionCircle_s00af_d1c0@SP@@QAEXMH@Z  00afd1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPFormationUtilities.cpp  ?SetRingSlots@cActionCircle_s00af_d1c0@SP@@QAEXMMH@Z  00afd6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
