@@ -11,8 +11,6 @@
 // ---------------------------------------------------------------------------
 // s0115ffe0: FFT / FIR / Butterworth coefficient helpers
 // ---------------------------------------------------------------------------
-extern float  g_15c412c[];                                                          // 0x015c412c  T1 table
-extern float  g_15c3f4c[];                                                          // 0x015c3f4c  T2[-1] base
 extern void   __cdecl FUN_011342c0(void* dst, void* src, float start, int count);     // 0x011342c0
 extern void   __cdecl FUN_01134260(float* dst, float* src, float gain, uint32_t count); // 0x01134260
 extern double __cdecl FUN_011e08f0(double base, double exp);                          // 0x011e08f0  x87 pow
@@ -33,6 +31,9 @@ struct ButterworthObj
     void FUN_01160790(void* ctx, void* coeffs);                 // 0x01160790
     void FUN_01160910(float cutoff, int order, float sr, int type); // 0x01160910
     void FUN_01160dc0(void);                                    // 0x01160dc0
+
+    float mB[5];                                                // +0x00
+    float mA[5];                                                // +0x14
 };
 
 // ---------------------------------------------------------------------------
@@ -654,56 +655,55 @@ void ButterworthObj::FUN_01160790(void* ctx, void* coeffs)
     *(void**)((uint8_t*)ctx + 0x3000c) = tmp;
 }
 
+extern "C" float g_15c3f60[4][5];                                                  // 0x015c3f60  binomial rows by order
+extern "C" float g_15c3fb0[4][5][5];                                               // 0x015c3fb0  expansion of each power, by order
+extern "C" float g_15c4140[4][5];                                                  // 0x015c4140  numerators by order
+#pragma intrinsic(memset)
+// A Butterworth filter's coefficients: the bilinear transform of the prototype of this order (type 0 low-pass, 1 high-pass).
 // @ 0x01160910
 void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
 {
-    float* self = (float*)this;
-    float  f[5];
-
-    for (int j = 0; j < 10; j++) self[j] = 0.0f;
-    f[0] = 1.0f; f[1] = 0.0f; f[2] = 0.0f; f[3] = 0.0f; f[4] = 0.0f;
+    memset(this, 0, sizeof(*this));
+    float f[5] = { 0.0f };
+    f[0] = 1.0f;
 
     if (type == 0)
-        f[1] = 1.0f / tanf(cutoff * 6.2831855f / sr * 0.5f);
+        f[1] = 1.0f / tanf(((cutoff * 6.2831855f) / sr) * 0.5f);
     else if (type == 1)
-        f[1] = tanf(cutoff * 6.2831855f / sr * 0.5f);
+        f[1] = tanf(((cutoff * 6.2831855f) / sr) * 0.5f);
+    f[2] = (float)pow((double)f[1], 2.0);
+    f[3] = (float)pow((double)f[1], 3.0);
+    f[4] = (float)pow((double)f[1], 4.0);
 
-    f[2] = (float)FUN_011e08f0(f[1], 2.0);
-    f[3] = (float)FUN_011e08f0(f[1], 3.0);
-    f[4] = (float)FUN_011e08f0(f[1], 4.0);
-
-    for (int m = 0; m <= order; m++)
-    {
-        float sgn = (type == 0 || (m & 1) == 0) ? 1.0f : -1.0f;
-        self[m] = g_15c412c[order * 5 + m] * sgn;
-
-        float acc = 0.0f;
-        for (int k = 0; k <= order; k++)
-            acc += f[k] * g_15c3f4c[order * 25 + 5 * m + k]
-                       * g_15c3f4c[order * 5 + k] * sgn;
-        self[5 + m] = acc;
+    for (unsigned m = 0; m <= order; m++) {
+        const float sgn = (type == 0 || (m & 1) == 0) ? 1.0f : -1.0f;
+        mB[m] = g_15c4140[order - 1][m] * sgn;
+        mA[m] = 0.0f;
+        for (unsigned k = 0; k <= order; k++)
+            mA[m] += ((f[k] * g_15c3fb0[order - 1][m][k]) * g_15c3f60[order - 1][k]) * sgn;
     }
 
-    float inv = 1.0f / self[5];
-    for (int j = 0; j <= order; j++)
-    {
-        self[j]     *= inv;
-        self[5 + j] *= inv;
+    float inv = 1.0f / mA[0];
+    for (int j = order; j >= 0; j--) {
+        mB[j] *= inv;
+        mA[j] *= inv;
     }
 
     float g = 0.0f;
     float h = 0.0f;
-    for (int j = 0; j <= order; j++)
-    {
-        float sgn = (type == 0 || (j & 1) == 0) ? 1.0f : -1.0f;
-        g += sgn * self[5 + j];
-        h += sgn * self[j];
+    for (unsigned j = 0; j <= order; j++) {
+        const float sgn = (type == 0 || (j & 1) == 0) ? 1.0f : -1.0f;
+        g += mA[j] * sgn;
+        h += mB[j] * sgn;
     }
 
     float ratio = g / h;
-    for (int j = 0; j <= order; j++)
-        self[j] *= ratio;
+    for (unsigned j = 0; j <= order; j++) {
+        float& value = mB[j];
+        value *= ratio;
+    }
 }
+#pragma function(memset)
 
 
 // @ 0x01160e00
