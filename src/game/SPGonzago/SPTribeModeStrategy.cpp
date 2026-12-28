@@ -591,7 +591,7 @@ void* interface_cast_0xd1c610(void* p, int a);       // 0x00d1c610
 extern "C" void* SpeciesArchetypes() throw(...);      // 0x00d1e660
 __forceinline void* FUN_00d1e660() { return SpeciesArchetypes(); }
 namespace SP { float GetPropertyFloat(const cPropertyList* props, unsigned int hash, float def); }  // 0x004e1c70
-void* FUN_0059aed0(float* out, const void* a, const void* b); // 0x0059aed0
+__declspec(noalias) void* FUN_0059aed0(float* out, const void* a, const void* b); // 0x0059aed0
 struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helper (returns this)
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
 struct cTribeDisplayStrategy { void Activate(); void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
@@ -6355,50 +6355,56 @@ __declspec(noinline) ElemRef* CopyBackwardRange(ElemRef* first, ElemRef* last, E
     return dst;
 }
 
+struct Rotation_00cd5b80 {
+    float x, y, z, w;
+    Rotation_00cd5b80(const Rotation_00cd5b80& r) : x(r.x), y(r.y), z(r.z), w(r.w) {}
+};
+struct HolderRef_00cd5b80 { Holder* mp; };
+struct SysObj_00cd5b80 { unsigned char mPad00[0x24]; HolderRef_00cd5b80 mpSettings; };
+static __forceinline const SP::cPropertyList* PropertiesOf_00cd5b80(const Holder* holder) { const SP::cPropertyList* const p = (const SP::cPropertyList*)holder->mp130; return p; }
+static __forceinline void SetSum_00cd5b80(cSPVector3& out, const cSPVector3& a, const cSPVector3& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+}
+
 // @ 0x00cd5b80
+// Drops food around the player tribe's chieftain, at points of a fixed pattern that starts at a random place.
 void FUN_00cd5b80()
 {
-    void* tribe = ((cGameNounManager*)SP::NounManager())->GetPlayerTribe();
-    void* leader = ((cCommunity*)tribe)->GetLeader();
+    LeaderObj* const leader = (LeaderObj*)((cCommunity*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetLeader();
     if (!leader)
         return;
-    LeaderSub* leaderSub = &((LeaderObj*)leader)->mSub;
-    RwVector3 pos = *leaderSub->GetPos();
-    float* qp = leaderSub->GetQuat();
-    float q[4];
-    q[0] = qp[0]; q[1] = qp[1]; q[2] = qp[2]; q[3] = qp[3];
-    unsigned char* sys = (unsigned char*)FUN_00d1e660();
-    void* holder = ((SysObj*)sys)->mp24;
-    void* props = ((Holder*)holder)->mp130;
-    float cnt = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0xb2aa8e19, kFlagellaTurnSpeed);
-    float scale = SP::GetPropertyFloat((const SP::cPropertyList*)props, 0xed219018, g_flt_1486110);
-    int icnt = (int)cnt;
-    uint32_t r = ((RandLCG*)g_rand_1601760)->Uniform((uint32_t)(0x400 - icnt));
-    float v1[3], v2[3];
-    FUN_0059aed0(v1, &g_v3_169b360, q);
-    FUN_0059aed0(v2, &g_v3_169b36c, q);
-    if (cnt > 0.0f) {
-        float* tbl = &g_1559bdc[r * 2];      // g_1559bdc + r*8 bytes (stride 2 floats)
-        int i = 0;                           // loop index (doubles each pass: i = 2i+1)
-        do {
-            
-            FxObj* obj = (FxObj*)((COrder*)SP::BundleManager())->FUN_00ac7ab0(g_flt_15812dc,
-                (COrder*)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer(), 3);
-            if (obj) {
-                float ox = tbl[-1];
-                float oy = tbl[0];
-                RwVector3 v;
-                v.x = oy * (v2[0] * scale) + (ox * (v1[0] * scale) + pos.x);
-                v.y = oy * (v2[1] * scale) + (ox * (v1[1] * scale) + pos.y);
-                v.z = oy * (v2[2] * scale) + (ox * (v1[2] * scale) + pos.z);
-                obj->mSub34.Apply(&v);
-                ((void(__thiscall*)(void*, FxObj*)) (*(void***)obj->mp128)[0x30 / 4])(obj->mp128, obj);
-                obj->m130 = (uint32_t)(i + 1);
-                obj->mb124 = (unsigned char)(i + 1);
-            }
-            i += i + 1;
-            tbl += 2;
-        } while ((float)i < cnt);
+    const cSPVector3 position((const RwVector3&)*leader->mSub.GetPos());
+    const Rotation_00cd5b80 orientation(*(const Rotation_00cd5b80*)leader->mSub.GetQuat());
+    const HolderRef_00cd5b80& settings = ((SysObj_00cd5b80*)FUN_00d1e660())->mpSettings;
+    const Holder* const holder = settings.mp;
+    const float count = SP::GetPropertyFloat(PropertiesOf_00cd5b80(holder), 0xb2aa8e19, 10.0f);
+    const float radius = SP::GetPropertyFloat(PropertiesOf_00cd5b80(holder), 0xed219018, 5.0f);
+    const uint32_t start = ((RandLCG*)g_rand_1601760)->Uniform(0x400 - (uint32_t)count);
+    cSPVector3 rotated;
+    const cSPVector3 right(*(const RwVector3*)FUN_0059aed0(&rotated.x, &g_v3_169b360, &orientation));
+    const cSPVector3 ahead(*(const RwVector3*)FUN_0059aed0(&rotated.x, &g_v3_169b36c, &orientation));
+    for (int i = 0; count > (float)i; ++i) {
+        const float* const point = &g_1559bdc[(start + i) * 2];
+        FxObj* const food = (FxObj*)((COrder*)SP::BundleManager())->FUN_00ac7ab0(g_flt_15812dc,
+            (COrder*)((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer(), 3);
+        if (food) {
+            const float& x = point[-1];
+            const cSPVector3 rightAxis(right.x * radius, right.y * radius, right.z * radius);
+            const cSPVector3 rightStep(rightAxis.x * x, rightAxis.y * x, rightAxis.z * x);
+            cSPVector3 target;
+            SetSum_00cd5b80(target, position, rightStep);
+            const float& y = point[0];
+            const cSPVector3 aheadAxis(ahead.x * radius, ahead.y * radius, ahead.z * radius);
+            const cSPVector3 aheadStep(y * aheadAxis.x, y * aheadAxis.y, y * aheadAxis.z);
+            SetSum_00cd5b80(target, aheadStep, target);
+            food->mSub34.Apply((RwVector3*)&target);
+            ((void (__thiscall*)(void*, FxObj*))(*(void***)food->mp128)[0x30 / 4])(food->mp128, food);
+            food->m130 = 1;
+            food->mb124 = 1;
+        }
     }
 }
 
