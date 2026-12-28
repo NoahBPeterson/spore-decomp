@@ -30,6 +30,19 @@ int FUN_0112e380(rw::audio::core::PoolCommand* cmd);                            
 namespace rw { namespace audio { namespace core {
 
 class ListDNode { public: ListDNode* pnext; ListDNode* pprev; };
+} } }
+#include "rw/audio/core/ListDStack.h"
+#include "rw/audio/core/VoiceListNode.h"
+namespace rw { namespace audio { namespace core {
+inline void PushFront(ListDStack& stack, ListDNode* node)
+{
+    node->pnext = stack.phead;
+    node->pprev = 0;
+    if (stack.phead)
+        stack.phead->pprev = node;
+    stack.phead = node;
+}
+struct VoiceCommand { void* mpHandler; Voice* mpVoice; };   // queued in the system's command buffer
 
 class System;
 class StreamPool;
@@ -110,7 +123,7 @@ class System
     void*  mpStackAllocator;     // +0x0
     void*  mpAssertImplementation;// +0x4
     double mSystemTime;          // +0x8
-    void*  mExpelledVoiceList;   // +0x10
+    ListDStack mExpelledVoiceList;// +0x10
     void*  mpAllocator;          // +0x14
     void*  mpPhysicalAlloc;      // +0x18
     void*  mpPhysicalFree;       // +0x1c
@@ -128,7 +141,7 @@ class System
     void*  mpMutex;              // +0x4c
     void*  mpLockThreadId;       // +0x50
     void*  mpRwAudioCoreThreadId;// +0x54
-    void*  mpVoiceListNodes;     // +0x58
+    VoiceListNode* mpVoiceListNodes; // +0x58
     u8     mTimerList[4];        // +0x5c
     u8     mTimerManager[0x48];  // +0x60
     void*  mpAssertHandler;      // +0xa8
@@ -150,7 +163,7 @@ class System
     u16    mNumActiveVoices;     // +0xf0
     u16    mMaxActiveVoices;     // +0xf2
 
-    void* Alloc(int size, const char* name, int align, int a5); // 0x0112c820
+    void* Alloc(unsigned int size, const char* name, unsigned int align, EA::Allocator::ICoreAllocator* allocator); // 0x0112c820
     void  Free(void* p, EA::Allocator::ICoreAllocator* allocator); // 0x0112c850
     void  FUN_0112c590();                                       // 0x0112c590
 };
@@ -281,7 +294,36 @@ void __fastcall Voice_StartDecay(int p)
 }
 
 // @ 0x0112e470 -- System::AddActiveVoice (insert voice sorted by processing stage).
-int FUN_0112e470(int param_1);
+int FUN_0112e470(int param_1)
+{
+    Voice* const voice = ((VoiceCommand*)param_1)->mpVoice;
+    if (voice->mpSystem->mNumActiveVoices >= voice->mpSystem->mMaxActiveVoices) {
+        const int grown = voice->mpSystem->mMaxActiveVoices + 0x20;
+        const int bytes = voice->mpSystem->mMaxActiveVoices * sizeof(VoiceListNode);
+        VoiceListNode* const nodes = (VoiceListNode*)voice->mpSystem->Alloc(grown * sizeof(VoiceListNode), "rw::audio::core::System::mpVoiceListNodes", 0x10, 0);
+        if (nodes) {
+            memcpy(nodes, voice->mpSystem->mpVoiceListNodes, bytes);
+            voice->mpSystem->Free(voice->mpSystem->mpVoiceListNodes, 0);
+            voice->mpSystem->mpVoiceListNodes = nodes;
+            voice->mpSystem->mMaxActiveVoices = (uint16_t)grown;
+        } else {
+            voice->mState = 2;
+            voice->mExpelReason = 1;
+            PushFront(voice->mpSystem->mExpelledVoiceList, &voice->mExpelNode);
+            return sizeof(VoiceCommand);
+        }
+    }
+    int i;
+    for (i = 0; i < voice->mpSystem->mNumActiveVoices; ++i) {
+        if (voice->mProcessingStage <= voice->mpSystem->mpVoiceListNodes[i].pVoice->mProcessingStage)
+            break;
+    }
+    memmove(&voice->mpSystem->mpVoiceListNodes[i + 1], &voice->mpSystem->mpVoiceListNodes[i], (voice->mpSystem->mNumActiveVoices - i) * sizeof(VoiceListNode));
+    voice->mpSystem->mpVoiceListNodes[i].pVoice = voice;
+    voice->mpSystem->mpVoiceListNodes[i].size = voice->mSize;
+    ++voice->mpSystem->mNumActiveVoices;
+    return sizeof(VoiceCommand);
+}
 
 // 0x0112e5a0 
 
@@ -332,13 +374,93 @@ int FUN_0112e700(int param)
     return 8;
 }
 
-extern float g_014a7d0c;   // 0x014a7d0c  100.0f
-extern float g_014a7d10;   // 0x014a7d10  1.0f
-extern float g_014a7d14;   // 0x014a7d14  averager seed 17066.667f
 
-// @ 0x0112e720 -- Voice::Voice (constructor).
-void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** outPlugIns,
-                 System* system);
+} } }
+#include "rw/audio/core/CpuCycleAverager.h"
+#include "rw/audio/core/PlugInConfig.h"
+#include "rw/audio/core/PlugInDescRunTime.h"
+struct Factory;    // the run-time description of a plug-in
+struct InitData;   // its configuration
+u8* audio_createObject(u8* obj, u32 a2, Factory* factory, const InitData* init, u8 flag);   // 0x0112cc10
+namespace rw { namespace audio { namespace core {
+
+// Where a voice finds a plug-in's processing functions.
+struct PlugInLocationDesc { void (*pPreProcess)(); void (*pProcess)(); u16 mSize; u16 pad; };
+typedef int (*PlugInSizeFn)(const PlugInConfig*);
+
+inline void OverRide(CpuCycleAverager& averager, float average)
+{
+    averager.mAverage = average;
+    for (int i = 0; i < 2; ++i)
+        averager.mHistory[i] = average;
+}
+
+// @ 0x0112e720 -- System::CreateVoice: one block holds the voice, its plug-ins' descriptions and the plug-ins.
+Voice* Voice_ctor(u8 processingStage, int numPlugIns, PlugInConfig* configs, PlugIn*** outPlugIns, System* system)
+{
+    int size = ((sizeof(Voice) - sizeof(PlugIn*) + numPlugIns * sizeof(PlugIn*) + 7) & ~7) + numPlugIns * sizeof(PlugInLocationDesc);
+    for (int i = 0; i < numPlugIns; ++i) {
+        const PlugInSizeFn getSize = (PlugInSizeFn)configs[i].plugInHandle->GetSize;
+        size = ((size + 15) & ~15) + getSize(&configs[i]);
+    }
+    Voice* const voice = (Voice*)system->Alloc(size ? size : sizeof(Voice), 0, 16, 0);
+    if (!voice)
+        return 0;
+    ((CpuCycleAverager*)voice->mAverager)->mSlotSwitcher = 0;
+    voice->mSize = size;
+    for (int i = 0; i < numPlugIns; ++i)
+        voice->mpPlugIns[i] = 0;
+    voice->mPitch = 1.0f;
+    voice->mpName = (char*)"Unknown";
+    voice->mpSystem = system;
+    voice->mProcessingStage = processingStage;
+    voice->mDecaySamples = 0.0f;
+    voice->mDecayEatenSamples = 0.0f;
+    voice->mExpelAfterDecaySamples = 0.0f;
+    voice->mNumPlugIns = (u8)numPlugIns;
+    voice->mState = 0;
+    voice->mExpelReason = 0;
+    voice->mCreationTimeStamp = system->mCommandTimeStamp;
+    voice->mPriority = 100.0f;
+    voice->mDiscontinuityPlugIn = 0;
+    voice->pad0[0] = 0;
+    voice->mCpuTicks = 0;
+    OverRide(*(CpuCycleAverager*)voice->mAverager, 17066.667f);
+    voice->mpPlugInLocationDescs = (PlugInLocationDesc*)(((u32)&voice->mpPlugIns[numPlugIns] + 7) & ~7);
+    char* memory = (char*)&voice->mpPlugInLocationDescs[numPlugIns];
+    int inputChannels = 0;
+    voice->mInputPlugInStartPoint = 0xff;
+    for (int i = 0; i < numPlugIns; ++i) {
+        PlugInConfig* const config = &configs[i];
+        PlugInDescRunTime* const desc = config->plugInHandle;
+        PlugInLocationDesc* const location = &voice->mpPlugInLocationDescs[i];
+        if (desc->plugInType <= 3)
+            voice->mInputPlugInStartPoint = (u8)i;
+        location->mSize = (u16)((PlugInSizeFn)desc->GetSize)(config);
+        char* const block = (char*)(((u32)memory + 15) & ~15);
+        memory = block + location->mSize;
+        voice->mpPlugIns[i] = (PlugIn*)audio_createObject((u8*)block, (u32)voice, (Factory*)desc, (const InitData*)config, (u8)inputChannels);
+        if (!voice->mpPlugIns[i]) {
+            for (int j = 0; j < voice->mNumPlugIns; ++j) {
+                if (voice->mpPlugIns[j]) {
+                    voice->mpPlugIns[j]->ReleaseEvent();
+                    voice->mpPlugIns[j]->~PlugIn();
+                }
+            }
+            voice->mpSystem->Free(voice, 0);
+            return 0;
+        }
+        location->pProcess = desc->pProcess;
+        location->pPreProcess = desc->pPreProcess;
+        inputChannels = config->outputChannels;
+    }
+    *outPlugIns = voice->mpPlugIns;
+    void** const command = (void**)(system->mpCommandBuffer + system->mCommandIndex);
+    system->mCommandIndex += 8;
+    command[0] = (void*)&FUN_0112e470;
+    command[1] = voice;
+    return voice;
+}
 
 // @ 0x0112e950 
 

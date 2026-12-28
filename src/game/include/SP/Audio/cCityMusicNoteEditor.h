@@ -195,7 +195,7 @@ struct cCityMusicNoteEditor {
   bool Init(cUILayout* layout, bool editMode);               // 0x00ea4250
   bool DoMessage(s32 eventId, Msg* msg);              // 0x00ea34f0
   void SetMusic(cPlayerCityMusic* p);                        // 0x00ea2d50
-  void RedrawMelody(s32 flag);                               // 0x00ea3420
+  void RedrawMelody(bool flag);                              // 0x00ea3420
   void SetSoundProperty(u32 value);                          // 0x00ea3040
   void LoopMelody();                                         // 0x00ea3120
   void SetTempo(u32 tempo);                                  // 0x00ea2f40

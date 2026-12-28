@@ -1,1 +1,0 @@
-00e66980 174 complete: cell-gfx teardown; ABI/loop-shape differences - FUN_007c3ba0 is a bare ecx ctor call, the pool-drain loop calls cPartGfx::Clear directly (not virtually), and the managed-slot vcalls / inlined manager lookups schedule differently (ours 926 vs orig 1100 bytes)

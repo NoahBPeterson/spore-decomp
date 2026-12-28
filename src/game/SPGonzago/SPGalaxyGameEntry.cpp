@@ -2178,7 +2178,7 @@ struct WString {
     wchar_t* mpCapacity;    // +0x08
     uint32_t mAllocator;    // +0x0c
 };
-WString __cdecl PathJoin(const WString& name, const wchar_t* pBase);  // 0x0057cba0
+__declspec(noalias) WString __cdecl PathJoin(const WString& name, const wchar_t* pBase);  // 0x0057cba0
 // @ 0x00688f00
 __declspec(noinline) inline WString __cdecl PathPick(const WString& a, const WString& b)   // operator+
 {
@@ -6214,7 +6214,7 @@ struct WStr {
     wchar_t* mpBegin;   // +0x00
     wchar_t* mpEnd;     // +0x04
     wchar_t* mpCap;     // +0x08
-    WStr(const wchar_t* s, int tag);        // 0x0041df50
+    __declspec(noalias) WStr(const wchar_t* s, int tag);        // 0x0041df50
     ~WStr();                                     // 0x00933960
     WStr& operator=(const WStr& o);              // 0x0057cb60
     WStr& operator=(const wchar_t* s);           // 0x005c3d90
@@ -15599,7 +15599,6 @@ void cGalaxyGameEntryUIStateMachine::Update(int arg)
             WString path(mpGameInfo->mPath.mpBegin, &bOk);
             path = PathJoin(path, gpSporePathBegin);
             const wchar_t* text = path.mpBegin;
-            _ReadWriteBarrier();
             uint32_t a;
             uint32_t b;
             if (!((cGameMode*)::SP::GamePersistenceManager())->QualifyName(text, &a, &b) && a == 0 && b == 0)

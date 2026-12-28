@@ -14,6 +14,7 @@ uint32_t gListBase1440aec = 0xfffffffc; // 0x01440aec
 #include <math.h>
 #include "SP/cGameNounManager.h"
 #include "EA/AutoRefCount.h"
+#include "sse_helpers.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -131,8 +132,10 @@ struct AudioSystem {
 };
 struct cWindowPulse {
     uint8_t pad00[0x0c];
-    IWnd*   mpWindow;                             // +0x0c
+    EA::AutoRefCount<IWnd> mpWindow;              // +0x0c
     float   mValue;                               // +0x10
+
+    void SetWindow(IWnd* window);                 // 0x00e9fe90
 };
 class cPlayerCityMusic {
 public:
@@ -190,29 +193,10 @@ struct Thiscall_s00ea_d820 { bool FUN_00ead820(); };            // 0x00ead820 (S
 struct cQuery840 { bool FUN_00ead840(); };                      // 0x00ead840 (SPAudioPlayerCityMusic.cpp)
 void __fastcall FUN_00e9ffb0(cCityMusicEditor* self, void* edx, void* music);
 extern "C" void __cdecl    RecursiveButtonSelect(void* wnd, void* ctx) throw(...);
-#define VU_BLOCK(WINID, COMP)                                                    \
-    do {                                                                         \
-        IWnd* wv = (IWnd*)self->mpLayout->FindWindowByID(WINID, 1);              \
-        IThumb* th = wv ? (IThumb*)wv->GetChild(0xf00a8a0) : (IThumb*)0;         \
-        float fv = self->mpMusic->mpVuLevel->COMP;                               \
-        int hi = th->Slot30();                                                   \
-        int lo = th->Slot28();                                                   \
-        int res;                                                                 \
-        if (lo < 0 && hi == 0) {                                                 \
-            if (fv != 0.0f)                                                      \
-                res = (int)(logf(fv) / logf((float)gConst140ebb0) * 20.0f);                     \
-            else                                                                 \
-                res = lo;                                                        \
-        } else {                                                                 \
-            res = (int)(sqrtf(fv) * (float)(hi - lo)) + lo;                      \
-        }                                                                        \
-        th->Slot1c(res, 0);                                                      \
-    } while (0)
 // ---- items of slice s00e9fca0 end
 
 // ---- items of slice s00ea0910 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHandler(Server*, IHandler*, unsigned int const*, unsigned int, int); } }  // 0x00571db0
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx, void* wnd);   // 0x00e9fe90 (SP::Audio::cWindowPulse::SetWindow)
 extern "C" char  CreateImageFromResource2(void* a, void** b, char c, int d, int e) throw(...); // 0x00806230
 extern char vtbl_CityMusicEditor_00[];   // 0x014871f8
 extern char vtbl_CityMusicEditor_04[];   // 0x014871f0
@@ -496,352 +480,19 @@ bool __fastcall FUN_00e9fe40(void* self, void* edx, uint param_2, uint param_3)
     return ok;
 }
 
-// stand-in vtables used by the byte-exact lift of 0x00e9fe90 (cWindowPulse::SetWindow)
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65();
-    virtual void s66(int);
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual int s38();
-};
-struct il2c_vc2 {
-    virtual int s0();
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual int s1();
-};
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58();
-    virtual void s59();
-    virtual void s60();
-    virtual void s61();
-    virtual void s62();
-    virtual void s63();
-    virtual void s64();
-    virtual void s65(int);
-};
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-};
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual int s4();
-};
-struct il2c_vc7 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual void s14();
-    virtual void s15();
-    virtual void s16();
-    virtual void s17();
-    virtual void s18();
-    virtual void s19();
-    virtual void s20();
-    virtual void s21();
-    virtual void s22();
-    virtual void s23();
-    virtual void s24();
-    virtual void s25();
-    virtual void s26();
-    virtual void s27();
-    virtual void s28();
-    virtual void s29();
-    virtual void s30();
-    virtual void s31();
-    virtual void s32();
-    virtual void s33();
-    virtual void s34();
-    virtual void s35();
-    virtual void s36();
-    virtual void s37();
-    virtual void s38();
-    virtual void s39();
-    virtual void s40();
-    virtual void s41();
-    virtual void s42();
-    virtual void s43();
-    virtual void s44();
-    virtual void s45();
-    virtual void s46();
-    virtual void s47();
-    virtual void s48();
-    virtual void s49();
-    virtual void s50();
-    virtual void s51();
-    virtual void s52();
-    virtual void s53();
-    virtual void s54();
-    virtual void s55();
-    virtual void s56();
-    virtual void s57();
-    virtual void s58(int);
-};
-
 // @ 0x00e9fe90
-extern "C" void __fastcall FUN_00e9fe90(char* self, int edx_unused, void* a4)
+void cWindowPulse::SetWindow(IWnd* window)
 {
-    int t1002;
-    int t1003;
-    int t1009;
-    int t1016;
-    int t1018;
-    int t1021;
-    int t1026;
-    int t1029;
-    int t1037;
-    int t1043;
-    int t1048;
-    int t1049;
-    int t1052;
-    t1002 = (int)((int)(self));
-    t1003 = (int)(*(int*)((char*)(t1002) + 12));
-    if (t1003 != (int)0) {
-        ((il2c_vc0*)(t1003))->s66((int)(t1002));
-        t1009 = (int)(*(int*)((char*)(t1002) + 12));
-        ((il2c_vc1*)(t1009))->s38();
+    if (mpWindow) {
+        mpWindow->Slot108(this);
+        mpWindow->Slot98();
     }
-    t1016 = (int)(*(int*)((char*)(t1002) + 12));
-    t1018 = (int)((int)(a4));
-    if (t1018 != t1016) {
-        if (t1018 != (int)0) {
-            t1021 = (int)(t1018);
-            ((il2c_vc2*)(t1021))->s0();
-        }
-        *(int*)((char*)(t1002) + 12) = (int)(t1018);
-        if (t1016 != (int)0) {
-            t1026 = (int)(t1016);
-            ((il2c_vc3*)(t1026))->s1();
-        }
+    mpWindow = window;
+    if (mpWindow) {
+        mpWindow->Slot104(this);
+        mpWindow->Slot98();
+        mpWindow->Slot10()->SlotE8(mpWindow);
     }
-    t1029 = (int)(*(int*)((char*)(t1002) + 12));
-    if (t1029 != (int)0) {
-        ((il2c_vc4*)(t1029))->s65((int)(t1002));
-        t1037 = (int)(*(int*)((char*)(t1002) + 12));
-        ((il2c_vc5*)(t1037))->s38();
-        t1043 = (int)(*(int*)((char*)(t1002) + 12));
-        t1048 = (int)((il2c_vc6*)(t1043))->s4();
-        t1049 = (int)(*(int*)((char*)(t1002) + 12));
-        *(int*)&(a4) = (int)(t1049);
-        t1052 = (int)(t1048);
-        ((il2c_vc7*)(t1052))->s58((int)((int)(a4)));
-        return;
-    }
-    return;
 }
 
 // @ 0x00e9ff20
@@ -1049,82 +700,74 @@ extern "C" void __cdecl RecursiveButtonSelect(void* wnd, void* ctx) throw(...)
         child->Slot28(4, (int)(uintptr_t)ctx);
 }
 
+// The position of a volume slider for a level from 0 to 1.
+static __forceinline int SliderPosition_00ea0460(IThumb* slider, float level)
+{
+    const int high = slider->Slot30();
+    const int low = slider->Slot28();
+    if (low < 0 && high == 0) {
+        if (level == 0.0f)
+            return low;
+        return SseTruncToInt((float)(log(level) / log(10.0)) * 20.0f);
+    }
+    return SseTruncToInt((float)(sqrt(level) * (high - low))) + low;
+}
+static __forceinline IThumb* Slider_00ea0460(cSPUILayout* layout, uint id)
+{
+    IWnd* const window = (IWnd*)layout->FindWindowByID(id, 1);
+    return window ? (IThumb*)window->GetChild(0xf00a8a0) : 0;
+}
+static __forceinline void SetSlider_00ea0460(IThumb* slider, float level) { slider->Slot1c(SliderPosition_00ea0460(slider, level), 0); }
+static __forceinline IWnd* ButtonOf_00ea0460(IWnd* window) { return window ? (IWnd*)window->GetChild(0x8ed27e7a) : 0; }
+
 // @ 0x00ea0460
+// Lets go of the old windows, moves the three volume sliders, and marks the chosen ambiences, rhythm and instrument.
 void cCityMusicEditor_s00ea_0910::Redraw()
 {
-    cCityMusicEditor* self = (cCityMusicEditor*)this;
-    cWindowPulse** p = self->mpPulsesBegin;
-    cWindowPulse** pend = self->mpPulsesEnd;
-    uint n = (uint)(pend - p);
-    for (uint i = 0; i < n; ++i) {
-        cWindowPulse* e = p[i];
-        IWnd* w = e->mpWindow;
-        if (w) {
-            w->Slot108(e);
-            w->Slot98();
-        }
-        w = e->mpWindow;
-        if (w) {
-            e->mpWindow = 0;
-            w->Release();
-        }
-        w = e->mpWindow;
-        if (w) {
-            w->Slot104(e);
-            w->Slot98();
-            IWnd* r = w->Slot10();
-            r->SlotE8(w);
+    cCityMusicEditor* const self = (cCityMusicEditor*)this;
+    for (int i = 0, n = self->mpPulsesEnd - self->mpPulsesBegin; i != n; ++i)
+        self->mpPulsesBegin[i]->SetWindow(0);
+    RecursiveButtonSelect((IWnd*)self->mpLayout->FindWindowByID(0x45958e0, 1), 0);
+
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fc8), self->mpMusic->mpVuLevel->x);
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fb8), self->mpMusic->mpVuLevel->y);
+    SetSlider_00ea0460(Slider_00ea0460(self->mpLayout, 0x4d82fc0), self->mpMusic->mpVuLevel->z);
+
+    IWnd* const ambiences = (IWnd*)self->mpLayout->FindWindowByID(0x41914e9, 1);
+    const uint count = ((const eastl::vector<uint>*)&self->mpMusic->mpIds)->size();
+    for (uint i = 0; i < count; ++i) {
+        const uint id = self->mpMusic->mpIds[i];
+        if (id > 0) {
+            IWnd* const window = (IWnd*)ambiences->SlotF0(id, 0);
+            ButtonOf_00ea0460(window)->Slot28(4, 1);
+            self->mpPulsesBegin[i + 2]->SetWindow(window);
         }
     }
 
-    IWnd* root = (IWnd*)self->mpLayout->FindWindowByID(0x45958e0, 1);
-    RecursiveButtonSelect(root, 0);
-
-    VU_BLOCK(0x4d82fc8, x);
-    VU_BLOCK(0x4d82fb8, y);
-    VU_BLOCK(0x4d82fc0, z);
-
-    cPlayerCityMusic* music = self->mpMusic;
-    IWnd* wE9 = (IWnd*)self->mpLayout->FindWindowByID(0x41914e9, 1);
-    uint cnt = (uint)((char*)music->mpIdsEnd - (char*)music->mpIds) >> 2;
-    uint i = 0;
-    if (cnt != 0) {
-        do {
-            uint id = (uint)music->mpIds[i];
-            if (id > 0) {
-                IWnd* c = (IWnd*)wE9->SlotF0(id, 0);
-                IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-                child->Slot28(4, 1);
-                FUN_00e9fe90((char*)self->mpPulsesBegin[i + 2], 0, c);
-            }
-            ++i;
-        } while (i < cnt);
+    IWnd* const rhythms = (IWnd*)self->mpLayout->FindWindowByID(0x41914f0, 1);
+    const uint rhythm = self->mpMusic->mSel1c4;
+    if (rhythm > 0) {
+        IWnd* const window = (IWnd*)rhythms->SlotF0(rhythm, 0);
+        ButtonOf_00ea0460(window)->Slot28(4, 1);
+        self->mpPulsesBegin[0]->SetWindow(window);
     }
 
-    IWnd* wF0 = (IWnd*)self->mpLayout->FindWindowByID(0x41914f0, 1);
-    if (music->mSel1c4 != 0) {
-        IWnd* c = (IWnd*)wF0->SlotF0((uint)music->mSel1c4, 0);
-        IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-        child->Slot28(4, 1);
-        FUN_00e9fe90((char*)self->mpPulsesBegin[0], 0, c);
+    IWnd* const instruments = (IWnd*)self->mpLayout->FindWindowByID(0x41914f3, 1);
+    const uint instrument = self->mpMusic->mFlag1c8;
+    if (instrument > 0) {
+        IWnd* const window = (IWnd*)instruments->SlotF0(instrument, 0);
+        ButtonOf_00ea0460(window)->Slot28(4, 1);
+        self->mpPulsesBegin[1]->SetWindow(window);
     }
 
-    IWnd* wF3 = (IWnd*)self->mpLayout->FindWindowByID(0x41914f3, 1);
-    if (music->mFlag1c8 != 0) {
-        IWnd* c = (IWnd*)wF3->SlotF0((uint)music->mFlag1c8, 0);
-        IWnd* child = c ? (IWnd*)c->GetChild(0x8ed27e7a) : 0;
-        child->Slot28(4, 1);
-        FUN_00e9fe90((char*)self->mpPulsesBegin[1], 0, c);
-    }
-
-    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(music->mFlag1c8 != 0);
+    ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->RedrawMelody(self->mpMusic->mFlag1c8 != 0);
     ((SP::Audio::cCityMusicNoteEditor*)(void*)self->mpNoteEditor)->LoopMelody();
 }
 
 struct cPlayerCityMusic_s00ea_e0f0 { void DeselectAmbience(unsigned int index, unsigned int* layer, unsigned int* replaced); };   // 0x00eae0f0
 struct cMusicNotes { char pad000[0x1cc]; void** mpBegin; void** mpEnd; };    // the melody of cPlayerCityMusic
 static __forceinline unsigned int LastNote(const void* player) { return (unsigned int)(((const cMusicNotes*)player)->mpEnd - ((const cMusicNotes*)player)->mpBegin) - 1; }
-static __forceinline void SetPulseWindow(cWindowPulse_s00ea_0910* pulse, IObject* window) { ((void(__thiscall*)(void*, void*))&FUN_00e9fe90)(pulse, window); }
+static __forceinline void SetPulseWindow(cWindowPulse_s00ea_0910* pulse, IObject* window) { ((cWindowPulse*)pulse)->SetWindow((IWnd*)window); }
 typedef SP::Audio::cCityMusicNoteEditor NoteEditor;
 static __forceinline void RedrawNotes(void* editor, bool isChanged) { (((NoteEditor*)editor)->*(void (NoteEditor::*)(bool))&NoteEditor::RedrawMelody)(isChanged); }
 
