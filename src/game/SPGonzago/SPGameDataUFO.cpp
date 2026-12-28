@@ -1379,10 +1379,6 @@ struct FnC43fe0 { void* __thiscall f(void*); };                // 0x00c43fe0
 struct Fn3be70 { __forceinline void f(void*); };                  // 0x00c3be70
 struct Fn37e60 { __forceinline void f() { ((cSPGameDataUFO*)this)->PopToDestination(); } };                       // 0x00c37e60 PopToDestination
 struct Fn3bfe0 { __forceinline void f(void* p) { ((cSPGameDataUFO*)this)->SetDestination((const Vector3*)p); } };                  // 0x00c3bfe0 SetDestination
-struct Fn3f160 { void __thiscall f(float); };                  // 0x00c3f160
-struct Fn3f1b0 { void __thiscall f(float, float); };           // 0x00c3f1b0
-struct Fn3f2d0 { void __thiscall f(void*); };                  // 0x00c3f2d0
-struct Fn3dba0 { void __thiscall f(int, float); };             // 0x00c3dba0 InitNPC
 struct UFO {
     char  pad0[0x34];
     void* mpSpatial;          // +0x34   cSpatialObject
@@ -1412,10 +1408,6 @@ struct UFO {
     void func3e010(void* s);       // 0x00c3e010
 };
 struct Str { };
-float gF_13f7670 = 35.0f;   // 0x013f7670  35.0f
-float gF_13eecd8 = 20.0f;   // 0x013eecd8  RandomRange bound
-float gF_1473c70 = 10.0f;   // 0x01473c70  RandomRange bound
-float gF_142eae0 = 700.0f;   // 0x0142eae0  float constant
 // ---- items of slice s00c3daa0 end
 
 // ---- items of slice s00c3a180 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5643,141 +5635,178 @@ __declspec(noinline) void UFO::func3db50(void* a, void* b)
     ((void(__thiscall*)(void*, unsigned int, unsigned int))&::FUN_00c3c810)((void*)t1006, t1006, (unsigned int)&v_l16);
 }
 
-// @ 0x00c3dba0
-void SP::cSPGameDataUFO::InitNPC(SP::cEmpire * param_2, int param_3)
+struct cHitSphere { void SetSphere(const cSPVector3& center, float radius); };               // 0x00c3f160
+struct HitSphere_s00ca6630 { void SetRange(float minExtent, float maxDistance); };           // 0x00c3f1b0
+struct IObj_s00c3_f2d0 { void DoF3d2(RefObj3* owner); };                                     // 0x00c3f2d0
+struct cSPSpaceToolData_s0104_e060;
+class cSPToolManager {
+public:
+    bool CreateToolFromToolID(const struct Key& toolID, cSPSpaceToolData_s0104_e060** tool);  // 0x0104e340
+};
+extern const Key kTradeToolID_00c3dba0;                    // 0x0168e0a4, the pirate's tool
+extern const Key kUberTurretToolID_00c3dba0;               // 0x0168e230
+
+namespace s00c3dba0 {
+struct HitSphere {
+    virtual int AddRef();                                   // +0x00
+    virtual int Release();                                  // +0x04
+    __forceinline void SetSphere(const cSPVector3& center, float radius) { ((::cHitSphere*)this)->SetSphere(center, radius); }
+    __forceinline void SetRange(float minExtent, float maxDistance)
+    {
+        ((::HitSphere_s00ca6630*)this)->SetRange(minExtent, maxDistance);
+    }
+    __forceinline void SetOwner(void* owner) { ((::IObj_s00c3_f2d0*)this)->DoF3d2((RefObj3*)owner); }
+};
+struct HitSphereRef {
+    HitSphere* mpObject;
+    __forceinline HitSphere* operator->() const { return mpObject; }
+    __forceinline void operator=(HitSphere* object)
+    {
+        if (object != mpObject) {
+            HitSphere* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
+struct Noun {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int id);             // +0x0c
+};
+struct SpatialPart {                                       // the spatial object at +0x34
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual float GetScale();                               // +0x34
+};
+// The members InitNPC sets up.
+struct UFOView {
+    char          mPad000[0x34];
+    SpatialPart   mSpatial;                                 // +0x034
+    char          mPad038[0x534 - 0x38];
+    float         mHealth;                                  // +0x534
+    char          mPad538[0x540 - 0x538];
+    float         mMaxHealth;                               // +0x540
+    char          mPad544[0x690 - 0x544];
+    bool          mFlag690;                                 // +0x690
+    char          mPad691[0x714 - 0x691];
+    int           mUFOType;                                 // +0x714 (SP::eUFOType)
+    char          mPad718[0x750 - 0x718];
+    cSPVector3    mDestination;                             // +0x750
+    char          mPad75c[0x768 - 0x75c];
+    float         mZoomAltitude;                            // +0x768
+    int           mWarpMode;                                // +0x76c
+    char          mPad770[0x794 - 0x770];
+    void*         mNPCGroundWeapon;                         // +0x794
+    void*         mNPCAirWeapon;                            // +0x798
+    void*         mNPCAbductWeapon;                         // +0x79c
+    void*         mNPCTool7a0;                              // +0x7a0
+    void*         mNPCTool7a4;                              // +0x7a4
+    char          mPad7a8[0x7d8 - 0x7a8];
+    HitSphereRef  mHitSphere;                               // +0x7d8
+    char          mPad7dc[0x7fc - 0x7dc];
+    int           mWeaponLevel;                             // +0x7fc
+
+    __forceinline void SetZoomAltitude(float altitude)
+    {
+        mZoomAltitude = altitude;
+        ((Fn3be70*)this)->f(&mDestination);
+    }
+};
+static __forceinline HitSphere* AsHitSphere(void* noun)
 {
-    int param_2_v = (int)param_2;
-    char* self = (char*)this;
-    char* ctx = (char*)GetUniverseContext();
-    char bUniv0 = (ctx == 0) ? 1 : 0;
+    return noun ? (HitSphere*)((Noun*)noun)->AsInterface(0x2e71a5a) : 0;
+}
+static __forceinline void EnableWeapon(int toolID, int weaponLevel, void*& slot)
+{
+    ::enableWeapon(toolID, weaponLevel, (::IRefObject_s00c3_a180**)&slot);
+}
+static __forceinline void CreateTool(const Key& toolID, void*& slot)
+{
+    ((::cSPToolManager*)SP::ToolManager())
+        ->CreateToolFromToolID(toolID, (cSPSpaceToolData_s0104_e060**)ReleaseRefMember(&slot));
+}
+}
 
-    void* nm = (NounMgr*)SP::NounManager();
-    void* noun = ((SP::cGameNounManager*)nm)->CreateNoun((EA::COM::ClassId)0x2e72cae);
-    char* npc;
-    if (noun != 0) {
-        typedef void* (__thiscall* M)(void*, int);
-        npc = (char*)((M)(*(void**)(*(char**)noun + 0xc)))(noun, 0x2e71a5a);
-    } else {
-        npc = 0;
+// Sets up a UFO the computer flies: its hit sphere, health, destination and, by its type, altitude and weapons.
+// @ 0x00c3dba0
+void SP::cSPGameDataUFO::InitNPC(SP::cEmpire* empire, int weaponLevel)
+{
+    s00c3dba0::UFOView& ufo = *(s00c3dba0::UFOView*)this;
+    const int context = GetUniverseContext();
+    const bool onPlanet = context == kUniverseContextPlanet;
+
+    cGameNounManager* const nouns = SP::NounManager();
+    ufo.mHitSphere = s00c3dba0::AsHitSphere(nouns->CreateNoun((EA::COM::ClassId)0x2e72cae));
+    const float radius = ufo.mUFOType != kUFOAlliedNPC ? gUFOKinestheticsTuning->mHitSphereRadius
+                                                       : gUFOKinestheticsTuning->mHitSphereActiveDistance;
+    const float minExtent = gUFOKinestheticsTuning->mMinExtent;
+    ufo.mHitSphere->SetSphere((const cSPVector3&)g_vZero, ufo.mSpatial.GetScale() * radius);
+    ufo.mHitSphere->SetRange(minExtent, 3.402823466e+38F);
+    ufo.mHitSphere->SetOwner(this);
+
+    const float minAltitude = onPlanet ? SP::PlanetModel()->GetMinAltitude() : 0.0f;
+
+    ::cSPSpaceCombatTuning_s0102_97e0* const tuning = (::cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning();
+    if (weaponLevel == -1) {
+        if (empire)
+            weaponLevel = cEmpireGetWeaponryLevel(empire);
+        else if (GetSpaceCombatTuning() && FUN_01021240())
+            weaponLevel = ::mig_s00c3a180::WeaponLevelAt_s00c3a2b0((void*)FUN_01021240());
+        else
+            weaponLevel = 0;
     }
-    void* old = *(void**)(self + 0x7d8);
-    if (npc != old) {
-        if (npc != 0) {
-            typedef void(__thiscall* A)(void*);
-            ((A)(*(void**)(*(char**)npc + 0)))(npc);
-        }
-        *(char**)(self + 0x7d8) = npc;
-        if (old != 0) {
-            typedef void(__thiscall* R)(void*);
-            ((R)(*(void**)(*(char**)old + 4)))(old);
-        }
-    }
+    const float health = tuning->GetUFOHealth(ufo.mUFOType, weaponLevel);
+    ufo.mHealth = health;
+    ufo.mMaxHealth = health;
+    ufo.mWeaponLevel = weaponLevel;
+    ((::mig_s00c37a90::cSPGameDataUFO_s00c37a90*)this)->SetupAI();
+    ((::UFO*)this)->func3dae0((float*)&cSPVector3(0.0f, 0.0f, 700.0f));
 
-    cUFOKinestheticsTuning* kinesthetics = gUFOKinestheticsTuning;
-    float fA;
-    if (*(int*)(self + 0x714) == 3) fA = kinesthetics->mHitSphereActiveDistance;
-    else                          fA = kinesthetics->mHitSphereRadius;
-    float fB = kinesthetics->mMinExtent;
-
-    char* sp34 = self + 0x34;
-    void* sub = *(void**)sp34;
-    typedef float(__thiscall* G)(void*);
-    float rr = ((G)(*(void**)((char*)sub + 0x34)))(sp34);
-
-    ((Fn3f160*)(*(void**)(self + 0x7d8)))->f(rr * fA);
-    ((Fn3f1b0*)(*(void**)(self + 0x7d8)))->f(fB, 3.402823466e+38F);
-    ((Fn3f2d0*)(*(void**)(self + 0x7d8)))->f(self);
-
-    float radius;
-    if (bUniv0) radius = 0.0f;
-    else        radius = ((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude();
-
-    void* tune = GetSpaceCombatTuning();
-    int level = param_2_v;
-    if (level == -1) {
-        void* empire = ctx;
-        if (empire != 0) {
-            level = cEmpireGetWeaponryLevel(empire);
-        } else {
-            if (GetSpaceCombatTuning() != 0 && FUN_01021240() != 0) {
-                void* cities = (void*)(int)FUN_01021240();
-                float* c = FUN_005c65e0(cities);
-                float v0 = c[0], v1 = c[1], v2 = c[2];
-                level = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetWeaponLevel(v0, v1, v2);
-            } else {
-                level = 0;
-            }
-        }
-    }
-
-    float hp = ((cSPSpaceCombatTuning_s0102_97e0*)tune)->GetUFOHealth(param_3, level);
-    *(float*)(self + 0x534) = hp;
-    *(float*)(self + 0x540) = hp;
-    *(int*)(self + 0x7fc) = level;
-    ((::mig_s00c37a90::cSPGameDataUFO_s00c37a90*)self)->SetupAI();
-
-    float v[4];
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = gF_142eae0;
-    v[3] = 0.0f;
-    ((::UFO*)self)->func3dae0((float*)v);
-
-    int t = *(int*)(self + 0x714) - 1;
-    switch (t) {
-    case 0:  // 0x00c3dd6e
-        *(float*)(self + 0x768) = radius + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        enableWeapon(0x6170e8b, param_3, (IRefObject_s00c3_a180**)(self + 0x7a0));
-        enableWeapon(0x6170e8d, param_3, (IRefObject_s00c3_a180**)(self + 0x794));
-        *(uint8_t*)(self + 0x690) = 1;
-        return;
-    case 1:  // 0x00c3ddca
-        *(float*)(self + 0x768) = (float)(RandomRange(gF_13eecd8) + (double)radius) + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        enableWeapon(0x578e8f0, param_3, (IRefObject_s00c3_a180**)(self + 0x798));
-        enableWeapon(0x616df37, param_3, (IRefObject_s00c3_a180**)(self + 0x79c));
-        enableWeapon(0x616df39, param_3, (IRefObject_s00c3_a180**)(self + 0x7a0));
-        enableWeapon(0x578ec56, param_3, (IRefObject_s00c3_a180**)(self + 0x794));
-        return;
-    case 2:  // 0x00c3de4f
-        *(float*)(self + 0x768) = (float)(RandomRange(gF_1473c70) + (double)radius) + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        {
-            void* tool = ReleaseRefMember((void**)(self + 0x7a4));
-            (void)SP::ToolManager();
-        }
-        return;
-    case 3:  // 0x00c3dea6
-        *(float*)(self + 0x768) = radius + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        enableWeapon(0x578f417, param_3, (IRefObject_s00c3_a180**)(self + 0x798));
-        enableWeapon(0x6170e66, param_3, (IRefObject_s00c3_a180**)(self + 0x79c));
-        enableWeapon(0x6170e68, param_3, (IRefObject_s00c3_a180**)(self + 0x7a0));
-        enableWeapon(0x6171707, param_3, (IRefObject_s00c3_a180**)(self + 0x794));
-        return;
-    case 4:  // 0x00c3df1f
-        *(float*)(self + 0x768) = radius + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        ((::mig_s00c3a180::cSPGameDataUFO_s00c3a180*)self)->OnContextChange((int)ctx);
-        return;
-    case 5:  // 0x00c3df59
-        {
-            void* tool = ReleaseRefMember((void**)(self + 0x798));
-            (void)SP::ToolManager();
-        }
-        return;
-    case 6:  // 0x00c3df80
-        if ((int)ctx == 2) *(int*)(self + 0x76c) = 2;
-        ((::mig_s00c3a180::cSPGameDataUFO_s00c3a180*)self)->OnContextChange((int)ctx);
-        return;
-    case 7:  // 0x00c3dfa1
-        enableWeapon(0x578e8f0, param_3, (IRefObject_s00c3_a180**)(self + 0x798));
-        *(float*)(self + 0x768) = radius + gF_13f7670;
-        ((Fn3be70*)self)->f(self + 0x750);
-        return;
-    default:
-        return;
+    switch (ufo.mUFOType) {
+    case kUFORaidBomber:
+        ufo.SetZoomAltitude(minAltitude + 35.0f);
+        s00c3dba0::EnableWeapon(0x6170e8b, weaponLevel, ufo.mNPCTool7a0);
+        s00c3dba0::EnableWeapon(0x6170e8d, weaponLevel, ufo.mNPCGroundWeapon);
+        ufo.mFlag690 = true;
+        break;
+    case kUFORaidFighter:
+        ufo.SetZoomAltitude((float)RandomRange(20.0f) + minAltitude + 35.0f);
+        s00c3dba0::EnableWeapon(0x578e8f0, weaponLevel, ufo.mNPCAirWeapon);
+        s00c3dba0::EnableWeapon(0x616df37, weaponLevel, ufo.mNPCAbductWeapon);
+        s00c3dba0::EnableWeapon(0x616df39, weaponLevel, ufo.mNPCTool7a0);
+        s00c3dba0::EnableWeapon(0x578ec56, weaponLevel, ufo.mNPCGroundWeapon);
+        break;
+    case kUFORaidPirate:
+        ufo.SetZoomAltitude((float)RandomRange(10.0f) + minAltitude + 35.0f);
+        s00c3dba0::CreateTool(kTradeToolID_00c3dba0, ufo.mNPCTool7a4);
+        break;
+    case kUFOPassiveNPC:
+        ufo.SetZoomAltitude(minAltitude + 35.0f);
+        s00c3dba0::EnableWeapon(0x578f417, weaponLevel, ufo.mNPCAirWeapon);
+        s00c3dba0::EnableWeapon(0x6170e66, weaponLevel, ufo.mNPCAbductWeapon);
+        s00c3dba0::EnableWeapon(0x6170e68, weaponLevel, ufo.mNPCTool7a0);
+        s00c3dba0::EnableWeapon(0x6171707, weaponLevel, ufo.mNPCGroundWeapon);
+        break;
+    case kUFOAlliedNPC:
+        ufo.SetZoomAltitude(minAltitude + 35.0f);
+        ((::mig_s00c3a180::cSPGameDataUFO_s00c3a180*)this)->OnContextChange(context);
+        break;
+    case kUFOUberTurret:
+        s00c3dba0::CreateTool(kUberTurretToolID_00c3dba0, ufo.mNPCAirWeapon);
+        break;
+    case kUFOInterceptor:
+        if (context == kUniverseContextGalaxy)
+            ufo.mWarpMode = kPreWarp;
+        ((::mig_s00c3a180::cSPGameDataUFO_s00c3a180*)this)->OnContextChange(context);
+        break;
+    case kUFOStory201NPC:
+        s00c3dba0::EnableWeapon(0x578e8f0, weaponLevel, ufo.mNPCAirWeapon);
+        ufo.SetZoomAltitude(minAltitude + 35.0f);
+        break;
     }
 }
 
