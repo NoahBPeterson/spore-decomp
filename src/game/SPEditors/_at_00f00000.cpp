@@ -6453,7 +6453,7 @@ extern "C" void __cdecl FUN_00f0ab50(int a4)
     return;
 }
 
-// ---- moved from slice s00f0ac40 (nonmatching: collect avatar's tribe objects) ----
+// ---- 0x00f0ac40: shows the task markers of the objects around the avatar ----
 typedef unsigned int uint_s00f0ac40;
 struct IWin_s00f0ac40 {
     virtual void pad0(), pad1(), pad2();
@@ -6461,7 +6461,7 @@ struct IWin_s00f0ac40 {
     virtual IWin_s00f0ac40* GetParent();
     virtual void pad5(), pad6(), pad7(), pad8(), pad9();
     virtual void SetState(int a, int b);
-    virtual void* Query(float Method, void* out, int a, int b, int c);
+    virtual void* GetPosition();
     virtual void pad12(); virtual float* GetArea(); virtual void pad14(), pad15(), pad16(), pad17(), pad18(), pad19(), pad20(), pad21(), pad22();
     virtual void SetFlags(int v); virtual void SetText(const void* s, int b); virtual void SetPos(float x, float y); virtual void SetFontStyle(int v);
     virtual void pad27(), pad28(), pad29(), pad30();
@@ -6471,140 +6471,138 @@ struct IWin_s00f0ac40 {
     virtual void pad49(), pad50(), pad51(), pad52(), pad53(), pad54(), pad55(), pad56(), pad57(), pad58(), pad59();
     virtual IWin_s00f0ac40* FindChild(uint_s00f0ac40 id, int recurse);
 };
-struct Avatar_s00f0ac40;
+struct Obj_s00f0ac40 : IWin_s00f0ac40 { uint_s00f0ac40 GameData(); };
+struct Avatar_s00f0ac40 { char mUnknown0[0xc0]; Obj_s00f0ac40 mObject; };
 struct NounMgr_s00f0ac40 { Avatar_s00f0ac40* GetAvatar(); };
 extern NounMgr_s00f0ac40* NounManager_s00f0ac40();
 struct ObjMgr_s00f0ac40 {
     virtual void p0(), p1(), p2(), p3(), p4(), p5(), p6(), p7(), p8(), p9();
     virtual void p10(), p11(), p12(), p13(), p14(), p15(), p16(), p17();
-    virtual void Add(void* q);
+    virtual void GetObjectsInRadius(void* position, float radius, void* objects, int a, int b, int c);
 };
-struct Obj_s00f0ac40 : IWin_s00f0ac40 { uint_s00f0ac40 GameData(); };
+struct TaskGoal_s00f0ac40 { int mKind; int mnFirstId; int mnSecondId; int mUnknownC; bool mbShown; };
+struct Task_s00f0ac40 { char mUnknown0[0x24]; TaskGoal_s00f0ac40 mGoal; char mUnknown38[0x1ac - 0x38]; };
+struct TaskList_s00f0ac40 {
+    Task_s00f0ac40* mpBegin; Task_s00f0ac40* mpEnd;
+    __forceinline Task_s00f0ac40& operator[](uint_s00f0ac40 i) { return mpBegin[i]; }
+};
 struct Sys78_s00f0ac40 {
     char pad[0xb8];
-    uint_s00f0ac40 cookie;
-    char** GetRecs();
+    int cookie;
+    TaskList_s00f0ac40* GetRecs();
     uint_s00f0ac40 Count();
-    char IsSkipped(uint_s00f0ac40 i);
+    bool IsSkipped(uint_s00f0ac40 i);
 };
-struct Mgr74_s00f0ac40 { char Validate(Obj_s00f0ac40* o, void* key, uint_s00f0ac40 cookie, void* rec); };
+struct Mgr74_s00f0ac40 { bool Validate(Obj_s00f0ac40* o, TaskGoal_s00f0ac40* goal, int cookie, Task_s00f0ac40* task); };
 struct Global7aa4_s00f0ac40 { char pad[0x74]; Mgr74_s00f0ac40* mgr74; Sys78_s00f0ac40* sys78; };
+struct TaskOrder_s00f0ac40 {};
 extern uint_s00f0ac40* __fastcall FUN_006c0200_s00f0ac40(IWin_s00f0ac40* q);
 extern "C" void FUN_00cd0550_s00f0ac40(void* vec, void** pos, void** val);
-extern "C" void FUN_00f09cf0_s00f0ac40(void** b, void** e, char flag);
+extern "C" void FUN_00f09cf0_s00f0ac40(Task_s00f0ac40** first, Task_s00f0ac40** last, TaskOrder_s00f0ac40 order);
 struct HNode_s00f0ac40 { uint_s00f0ac40 key; HNode_s00f0ac40* next; };
-struct UIntSet_s00f0ac40 {
+struct HIter_s00f0ac40 {
+    HNode_s00f0ac40* mpNode; HNode_s00f0ac40** mpBucket;
+    __forceinline HIter_s00f0ac40(HNode_s00f0ac40* node, HNode_s00f0ac40** bucket) : mpNode(node), mpBucket(bucket) {}
+    __forceinline explicit HIter_s00f0ac40(HNode_s00f0ac40** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+};
+__forceinline bool operator==(const HIter_s00f0ac40& a, const HIter_s00f0ac40& b) { return a.mpNode == b.mpNode; }
+struct UIntSet_s00f0ac40 {                             // eastl::hash_set<uint32_t>
+    int mUnknown0;
     HNode_s00f0ac40** buckets; uint_s00f0ac40 nBuckets; uint_s00f0ac40 nElem; float load; float growth; uint_s00f0ac40 nextResize;
-    bool contains(uint_s00f0ac40 key) const {
-        HNode_s00f0ac40* n = buckets[key % nBuckets];
-        while (n) {
-            if (key == n->key) return true;
-            n = n->next;
-        }
-        return false;
+    char mAllocator;
+    __forceinline UIntSet_s00f0ac40() : nBuckets(0), nElem(0), load(1.0f), growth(2.0f), nextResize(0) { Reset(); }
+    __forceinline ~UIntSet_s00f0ac40() { DoFreeNodes(buckets, nBuckets); nElem = 0; if (nBuckets > 1) operator delete[](buckets); }
+    __forceinline void Reset() { nBuckets = 1; buckets = (HNode_s00f0ac40**)::eastl::gpEmptyBucketArray; nElem = 0; nextResize = 0; }
+    __forceinline HIter_s00f0ac40 end() { return HIter_s00f0ac40(buckets + nBuckets); }
+    __forceinline HNode_s00f0ac40* DoFindNode(HNode_s00f0ac40* node, uint_s00f0ac40 key) const {
+        for (; node; node = node->next)
+            if (key == node->key) return node;
+        return 0;
     }
+    __forceinline HIter_s00f0ac40 find(uint_s00f0ac40 key) {
+        const uint_s00f0ac40 code = key; const uint_s00f0ac40 n = code % nBuckets;
+        HNode_s00f0ac40* const node = DoFindNode(buckets[n], key);
+        return node ? HIter_s00f0ac40(node, buckets + n) : HIter_s00f0ac40(buckets + nBuckets);
+    }
+    __forceinline bool contains(uint_s00f0ac40 key) { return !(find(key) == end()); }
     void DoFreeNodes(HNode_s00f0ac40** b, uint_s00f0ac40 n);
 };
-struct PtrVec_s00f0ac40 { void** mpBegin; void** mpEnd; void** mpCap; uint_s00f0ac40 pad; void* buf[50]; };
-struct PtrVec16_s00f0ac40 { void** mpBegin; void** mpEnd; void** mpCap; void* buf[16]; };
+struct ObjectList_s00f0ac40 {                          // eastl::fixed_vector of 50 counted pointers
+    Obj_s00f0ac40** mpBegin; Obj_s00f0ac40** mpEnd; Obj_s00f0ac40** mpCap; int mUnknownC; int mUnknown10; int mHeap; Obj_s00f0ac40* buf[50];
+    __forceinline ObjectList_s00f0ac40() { mHeap = 0; mpBegin = buf; mpEnd = buf; mpCap = buf + 50; }
+    __forceinline void ReleaseAll() { Obj_s00f0ac40** const last = mpEnd; for (Obj_s00f0ac40** p = mpBegin; p < last; ++p) if (*p) (*p)->Release(); }
+    __forceinline ~ObjectList_s00f0ac40() { ReleaseAll(); if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct TaskSelection_s00f0ac40 {                       // eastl::fixed_vector of 16 tasks
+    Task_s00f0ac40** mpBegin; Task_s00f0ac40** mpEnd; Task_s00f0ac40** mpCap; int mUnknownC; Task_s00f0ac40** mpPool; int mUnknown14; Task_s00f0ac40* buf[16];
+    __forceinline TaskSelection_s00f0ac40() { mpBegin = mpEnd = mpPool = buf; mpCap = buf + 16; }
+    __forceinline void push_back(Task_s00f0ac40* const& task) {
+        if (mpEnd < mpCap) { Task_s00f0ac40** p = mpEnd++; if (p) *p = task; }
+        else FUN_00cd0550_s00f0ac40(this, (void**)mpEnd, (void**)&task);
+    }
+    __forceinline ~TaskSelection_s00f0ac40() { if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin); }
+};
+struct ObjectRef_s00f0ac40 {
+    Obj_s00f0ac40* mpObject;
+    __forceinline ObjectRef_s00f0ac40(Obj_s00f0ac40* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~ObjectRef_s00f0ac40() { mpObject->Release(); }
+};
+static __forceinline bool HasId_s00f0ac40(Obj_s00f0ac40* object, int id)
+{
+    const uint_s00f0ac40* found = FUN_006c0200_s00f0ac40(object->QueryInterface(0x17f243b));
+    return found && *found == (uint_s00f0ac40)id;
+}
+// The object under the cursor, if it is what the task asks for.
+static __forceinline Obj_s00f0ac40* PickedObject_s00f0ac40(Task_s00f0ac40* task, int id, int cookie)
+{
+    Mgr74_s00f0ac40* manager = reinterpret_cast<Global7aa4_s00f0ac40*&>(gpGlobalUI)->mgr74;
+    Obj_s00f0ac40* object = (Obj_s00f0ac40*)FindWindow(4);
+    if (object && !(HasId_s00f0ac40(object, id) && object->GameData() && manager->Validate(object, &task->mGoal, cookie, task)))
+        return 0;
+    return object;
+}
 
 // @ 0x00f0ac40
 void CollectTribeObjects_s00f0ac40()
 {
     UIntSet_s00f0ac40 seen;
-    seen.buckets = (HNode_s00f0ac40**)((HNode_s00f0ac40**)::eastl::gpEmptyBucketArray);
-    seen.nBuckets = 1;
-    seen.nElem = 0;
-    seen.load = 1.0f;
-    seen.growth = 2.0f;
-    seen.nextResize = 0;
-
-    Avatar_s00f0ac40* av = NounManager_s00f0ac40()->GetAvatar();
-    Obj_s00f0ac40* avObj = av ? (Obj_s00f0ac40*)((char*)av + 0xc0) : 0;
-    if (avObj)
-        avObj->AddRef();
-
-    PtrVec_s00f0ac40 held;
-    held.mpBegin = held.buf;
-    held.mpEnd = held.buf;
-    held.mpCap = held.buf + 50;
-    held.pad = 0;
-    ObjMgr_s00f0ac40* mgr = (ObjMgr_s00f0ac40 *)SP::GameViewManager();
-    mgr->Add(avObj->Query(30.0f, &held, 0, 0, 0));
+    Avatar_s00f0ac40* avatar = NounManager_s00f0ac40()->GetAvatar();
+    ObjectRef_s00f0ac40 avatarObject(avatar ? &avatar->mObject : 0);
+    ObjectList_s00f0ac40 nearby;
+    ((ObjMgr_s00f0ac40*)SP::GameViewManager())->GetObjectsInRadius(avatarObject.mpObject->GetPosition(), 30.0f, &nearby, 0, 0, 0);
 
     Sys78_s00f0ac40* sys = reinterpret_cast<Global7aa4_s00f0ac40*&>(gpGlobalUI)->sys78;
-    uint_s00f0ac40 cookie = sys->cookie;
-    char** recs = sys->GetRecs();
-    uint_s00f0ac40 count = sys->Count();
+    const int cookie = sys->cookie;
+    TaskList_s00f0ac40* tasks = sys->GetRecs();
+    const uint_s00f0ac40 count = sys->Count();
 
-    PtrVec16_s00f0ac40 sel;
-    sel.mpBegin = sel.buf;
-    sel.mpEnd = sel.buf;
-    sel.mpCap = sel.buf + 16;
-    void** selBuf = sel.buf;
-    uint_s00f0ac40 off = 0;
-    for (uint_s00f0ac40 i = 0; i < count; i++, off += 0x1ac) {
-        char* rec = *recs + off;
-        if (!sys->IsSkipped(i) && rec[0x34] != 0) {
-            void* p = *recs + off;
-            if (sel.mpEnd < sel.mpCap) {
-                void** s = sel.mpEnd++;
-                if (s)
-                    *s = p;
-            } else {
-                FUN_00cd0550_s00f0ac40(&sel.mpBegin, sel.mpEnd, &p);
-            }
-        }
+    TaskSelection_s00f0ac40 selection;
+    for (uint_s00f0ac40 i = 0; i < count; ++i) {
+        Task_s00f0ac40& task = (*tasks)[i];
+        const TaskGoal_s00f0ac40& goal = task.mGoal;
+        if (!sys->IsSkipped(i) && goal.mbShown)
+            selection.push_back(&(*tasks)[i]);
     }
-    FUN_00f09cf0_s00f0ac40(sel.mpBegin, sel.mpEnd, 0);
-    uint_s00f0ac40 nSel = (uint_s00f0ac40)(sel.mpEnd - sel.mpBegin);
+    FUN_00f09cf0_s00f0ac40(selection.mpBegin, selection.mpEnd, TaskOrder_s00f0ac40());
 
-    for (uint_s00f0ac40 j = 0; j < nSel; j++) {
-        char* rec = (char*)sel.mpBegin[j];
+    const uint_s00f0ac40 selected = selection.mpEnd - selection.mpBegin;
+    for (uint_s00f0ac40 j = 0; j < selected; ++j) {
+        Task_s00f0ac40* task = selection.mpBegin[j];
         int ids[2];
-        ids[0] = *(int*)(rec + 0x28);
-        ids[1] = *(int*)(rec + 0x2c);
-        for (uint_s00f0ac40 k = 0; k < 2; k++) {
-            int id = ids[k];
-            if (id == -1)
-                continue;
-            Mgr74_s00f0ac40* m74 = reinterpret_cast<Global7aa4_s00f0ac40*&>(gpGlobalUI)->mgr74;
-            Obj_s00f0ac40* o = (Obj_s00f0ac40 *)(FindWindow(4));
-            if (o != 0) {
-                uint_s00f0ac40* q = FUN_006c0200_s00f0ac40(o->QueryInterface(0x17f243b));
-                if (q && *q == (uint_s00f0ac40)id && o->GameData() != 0 &&
-                    m74->Validate(o, rec + 0x24, cookie, rec)) {
-                } else {
-                    o = 0;
-                }
-            }
-            if (o) {
-                uint_s00f0ac40 key = o->GameData();
-                if (!seen.contains(key))
-                    TaskHudAction((int)o, (int)rec, (unsigned int)&seen, 1);
-            }
-            Obj_s00f0ac40* r = (Obj_s00f0ac40 *)(FindBestEntry((Rec_s00f07c90 *)rec, ids[k], (void *)cookie, &held, avObj));
-            if (r && r != o) {
-                uint_s00f0ac40 key = r->GameData();
-                if (!seen.contains(key))
-                    TaskHudAction((int)r, (int)rec, (unsigned int)&seen, 0);
+        ids[0] = task->mGoal.mnFirstId;
+        ids[1] = task->mGoal.mnSecondId;
+        for (uint_s00f0ac40 k = 0; k < 2; ++k) {
+            const int id = ids[k];
+            if (id != -1) {
+                Obj_s00f0ac40* picked = PickedObject_s00f0ac40(task, id, cookie);
+                if (picked && !seen.contains(picked->GameData()))
+                    TaskHudAction((int)picked, (int)task, (unsigned int)&seen, 1);
+                Obj_s00f0ac40* best = (Obj_s00f0ac40*)FindBestEntry((Rec_s00f07c90*)task, ids[k], (void*)cookie, &nearby, avatarObject.mpObject);
+                if (best && best != picked && !seen.contains(best->GameData()))
+                    TaskHudAction((int)best, (int)task, (unsigned int)&seen, 0);
             }
         }
     }
-
-    if (sel.mpBegin && sel.mpBegin != selBuf)
-        operator delete[](sel.mpBegin);
-    for (void** p = held.mpBegin; p < held.mpEnd; ++p) {
-        if (*p)
-            ((Obj_s00f0ac40*)*p)->Release();
-    }
-    if (held.mpBegin && ((int*)held.mpBegin)[-1])
-        operator delete[](held.mpBegin);
-    avObj->Release();
-    seen.DoFreeNodes(seen.buckets, seen.nBuckets);
-    seen.nextResize = 0;
-    if (seen.nBuckets > 1)
-        operator delete[](seen.buckets);
 }
 
 // ---- moved from slice s00f0ac40 (Simulator/creator UI list helpers) ----
