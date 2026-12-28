@@ -11652,38 +11652,41 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
 // @ 0x00eee530
 void __cdecl FUN_00eee530(float* p1, float* p2, float* p3, float* p4, float* out5, float* out6)
 {
-    float nq[4];
-    float d[3];
-    float aux[3];
-    float* r;
-    nq[0] = -p2[0];
-    nq[1] = -p2[1];
-    nq[2] = -p2[2];
-    nq[3] = p2[3];
-    d[0] = p3[0] - p1[0];
-    d[1] = p3[1] - p1[1];
-    d[2] = p3[2] - p1[2];
-    r = RotateVector(aux, d, nq);
+    struct V3 {
+        float x, y, z;
+        V3() {}
+        V3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+        V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        V3 operator-(const V3& o) const { return V3(x - o.x, y - o.y, z - o.z); }
+        V3 operator*(const float& s) const { return V3(x * s, y * s, z * s); }
+        static V3 Cross(V3 a, V3 b) { return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+        static float Dot(const V3& a, const V3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    };
+    struct Q4 {
+        float x, y, z, w;
+        Q4() {}
+        Q4(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+        Q4& operator=(const Q4& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+        Q4 Conjugate() const { return Q4(-x, -y, -z, w); }
+        static Q4 Multiply(const Q4& a, const Q4& b) {
+            V3 av(a.x, a.y, a.z);
+            V3 bv(b.x, b.y, b.z);
+            V3 c = V3::Cross(av, bv);
+            V3 v = bv * a.w + av * b.w + c;
+            return Q4(v.x, v.y, v.z, a.w * b.w - V3::Dot(av, bv));
+        }
+        Q4 operator*(const Q4& b) const { return Multiply(*this, b); }
+    };
+    // the point p3 in the frame of (p1, p2), then the rotation p4 in that frame
+    Q4 inverse = ((const Q4*)p2)->Conjugate();
+    V3 offset = *(const V3*)p3 - *(const V3*)p1;
+    V3 aux;
+    const float* r = RotateVector(&aux.x, &offset.x, &inverse.x);
     out5[0] = r[0];
     out5[1] = r[1];
     out5[2] = r[2];
-    {
-        float a0 = p4[0];
-        float a1 = p4[1];
-        float a2 = p4[2];
-        float a3 = p4[3];
-        float b0 = nq[0];
-        float b1 = nq[1];
-        float b2 = nq[2];
-        float b3 = nq[3];
-        float t0 = a2 * b1 - a1 * b2;
-        float t1 = b2 * a0 - a2 * b0;
-        float t2 = a1 * b0 - a0 * b1;
-        out6[0] = (b3 * a0 + a3 * b0) + t0;
-        out6[1] = (a1 * b3 + a3 * b1) + t1;
-        out6[2] = (a2 * b3 + a3 * b2) + t2;
-        out6[3] = a3 * b3 - ((a2 * b2 + a1 * b1) + a0 * b0);
-    }
+    *(Q4*)out6 = ((const Q4*)p2)->Conjugate() * *(const Q4*)p4;
 }
 
 // @ 0x00eee760

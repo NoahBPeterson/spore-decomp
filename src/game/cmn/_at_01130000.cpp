@@ -511,6 +511,55 @@ struct SndPlayPacket_s01130f40 {
 void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self);
 void Mp3Player_fill(Mp3Player* self);
 
+struct PacketHeader_s01130e50 {
+    uint32_t mSize : 31;
+    uint32_t mFirst : 1;
+};
+struct FramePacket_s01130e50 {
+    int      mSample;
+    PacketHeader_s01130e50 mHeader;
+    int      mOffset;
+    void*    mpChannel[6];
+};
+// @ 0x01130e50
+void Mp3Player_processFrame(void* data, Mp3Player* self)
+{
+    FramePacket_s01130e50 pkt = {};
+    PacketHeader_s01130e50 header = pkt.mHeader;
+    Mp3Player_parseHeader((unsigned char*)data, self);
+    self->mBytes += self->mField1c;
+    const int position = self->mPosition;
+    if (position < self->mTotal) {
+        unsigned char* frame = (unsigned char*)(self->mpBase + position);
+        int size = Mp3Player_parseHeader(frame, self);
+        header.mSize = self->mField1c;
+        pkt.mHeader = header;
+        if (size > 0) {
+            header.mFirst = 1;
+            pkt.mHeader = header;
+            pkt.mpChannel[0] = frame;
+            SNDPKTPLAY_submit_0113f5c0(self->mHandle, (int)&pkt);
+            self->mPosition += size;
+            return;
+        }
+        if (size == 0) {
+            frame = (unsigned char*)Mp3Player_findSync(frame, (self->mpBase - (int)frame) + self->mTotal);
+            if (frame != 0) {
+                size = Mp3Player_parseHeader(frame, self);
+                if (size > 0) {
+                    header.mFirst = 1;
+                    pkt.mHeader = header;
+                    pkt.mpChannel[0] = frame;
+                    SNDPKTPLAY_submit_0113f5c0(self->mHandle, (int)&pkt);
+                    self->mPosition += size;
+                    return;
+                }
+            }
+        }
+    }
+    self->mState = 3;
+}
+
 // @ 0x01130f40
 void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
 {

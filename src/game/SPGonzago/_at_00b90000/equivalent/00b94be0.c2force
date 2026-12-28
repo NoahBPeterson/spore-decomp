@@ -1,0 +1,5 @@
+# 0x00b94be0: c2's choices that make cl 15.00 build retail's bytes from _at_00b90000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?funcBE0@CA@@QAEXABUcSPTransform@@AAU2@1@Z 74
+swap ?funcBE0@CA@@QAEXABUcSPTransform@@AAU2@1@Z 76
+order ?funcBE0@CA@@QAEXABUcSPTransform@@AAU2@1@Z 9 1 < 4 < 3 < 5 < 2 < 7 < 6 < 8 < 9 < 10 < 11 < 12 < 13 < 14 < 15 < 16 < 18 < 19 < 20 < 21 < 22 < 23 < 17 < 24 < 26 < 27 < 28 < 29 < 30 < 31 < 35 < 42 < 38 < 36 < 37 < 39 < 40 < 41 < 45 < 48 < 43 < 44 < 46 < 47 < 49 < 57 < 56 < 32 < 50 < 51 < 33 < 52 < 53 < 34 < 54 < 55 < 61 < 25 < 62 < 58 < 59 < 60 < 63 < 64 < 65

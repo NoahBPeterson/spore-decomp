@@ -550,6 +550,128 @@ void FUN_0112eb70(int id, int p)
 }
 }}}  // namespace rw::audio::core
 
+int F_0113f1c0(int);  // 0x0113f1c0
+extern "C" int F_0113f1d0(int, int, int, int*, int) throw(...);     // 0x0113f1d0
+extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) throw(...);  // 0x0113f250
+extern "C" int F_0113fba0(int, unsigned) throw(...);   // 0x0113fba0
+int __cdecl FUN_01132fe0(uint8_t* p);                  // 0x01132fe0
+int F_0113fca0(void* o);                               // 0x0113fca0
+extern "C" void FUN_011402c0() throw(...);             // 0x011402c0  operator new, jumps to the allocator hook
+extern const uint8_t g_014cafd2[];                     // 0x014cafd2  channel gain table
+struct SoundParams_s0112ebf0 {                    // sound format block of a player
+    float mVolume;                     // +0x00
+    float mPitch;                      // +0x04
+    float mPan;                        // +0x08
+    float* mpLevels;                   // +0x0c
+    float mField10;                    // +0x10
+    float mField14;                    // +0x14
+};
+struct VoiceParams_s0112ebf0 {                    // initialised by FUN_01132fe0
+    uint8_t mVolume, mField01, mField02, mPan, mLevel, mField05;
+    uint16_t mField06, mPitch, mField0a, mField0c, mField0e;
+};
+struct VoiceHeader_s0112ebf0 {                    // initialised by F_0113fca0
+    uint16_t mField00;
+    uint8_t mField02, mField03, mField04, mPriority, mField06;
+    uint16_t mGains[6];                // +0x08
+    uint32_t mField14[20];
+};
+struct DecoderBase_s0112ebf0 {
+    void* operator new(size_t size) { return ((void* (__cdecl*)(size_t))FUN_011402c0)(size); }
+    virtual void Feed(int data, unsigned size, unsigned frames);
+    virtual void Decode(char** outputs, unsigned frames);
+    virtual void Init(void* format);
+    virtual void Release(int flag);
+    int mFields[5];
+};
+struct C_0113fb00 : DecoderBase_s0112ebf0 { C_0113fb00(); };   // 0x0113fb00
+struct C_0113fa50 : DecoderBase_s0112ebf0 { C_0113fa50(); };   // 0x0113fa50
+struct WavePlayer_s0112ebf0 {
+    int mPad00[3];
+    int mnState;                       // +0x0c
+    int mPad10;
+    SoundParams_s0112ebf0* mpParams;    // +0x14
+    VoiceParams_s0112ebf0 mVoice;       // +0x18
+    VoiceHeader_s0112ebf0 mHeader;      // +0x28
+    uint16_t mnRate;                   // +0x8c
+    uint8_t mnVoiceChannels;           // +0x8e
+    uint8_t mnBits;                    // +0x8f
+    int mnRemaining;                   // +0x90
+    void* mpStream;                    // +0x94
+    unsigned mnTotalBytes;             // +0x98
+    unsigned mnBytesUsed;              // +0x9c
+    int mnPlayer;                      // +0xa0
+    int mnVoice;                       // +0xa4
+    unsigned mnBlockSize;              // +0xa8
+    DecoderBase_s0112ebf0* mpDecoder;   // +0xac
+    int mPadB0[3];
+    uint16_t mnSampleRate;             // +0xbc
+    uint16_t mPadBE;
+    short mnChannels;                  // +0xc0
+    short mnFrameBytes;                // +0xc2
+    int mnQueued;                      // +0xc4
+    char* mpBuffers[4];                // +0xc8
+    int mChunks[4];                    // +0xd8
+    int mbQueued[4];                   // +0xe8
+    int mEvent[1];                     // +0xf8
+};
+
+// @ 0x0112ebf0
+namespace rw { namespace audio { namespace core {
+void FUN_0112ebf0(char* p)
+{
+    WavePlayer_s0112ebf0* const player = (WavePlayer_s0112ebf0*)p;
+    const int size = F_0113f1c0(0xc);
+    FUN_01132fe0((uint8_t*)&player->mVoice);
+    F_0113fca0(&player->mHeader);
+
+    int i;
+    player->mpBuffers[0] = (char*)rw::audio::core::gSystem->Alloc(0x4000, "Wave Player decode buffers", 0x10, 0);
+    for (i = 0; i < 4; ++i) {
+        player->mpBuffers[i] = player->mpBuffers[0] + i * 0x1000;
+        player->mbQueued[i] = 0;
+        player->mChunks[i] = 0;
+    }
+
+    player->mnPlayer = F_0113f1d0((int)&FUN_0112eb70, 0, (int)player, player->mEvent, size);
+    player->mnBits = 8;
+    player->mnFrameBytes = player->mnFrameBytes / player->mnChannels;
+    player->mnRate = player->mnSampleRate;
+    player->mHeader.mPriority = 0x7f;
+    player->mnVoiceChannels = (uint8_t)player->mnChannels;
+    player->mVoice.mVolume = (uint8_t)SseRoundToInt(player->mpParams->mVolume * 127.0f);
+    player->mVoice.mPitch = (uint16_t)SseRoundToInt(player->mpParams->mPitch * 4096.0f);
+    player->mVoice.mPan = (uint8_t)SseRoundToInt(player->mpParams->mPan * 127.0f);
+    player->mVoice.mField0c = (uint16_t)SseRoundToInt(player->mpParams->mField10);
+    player->mVoice.mField0e = (uint16_t)SseRoundToInt(player->mpParams->mField14);
+    player->mVoice.mLevel = (uint8_t)SseRoundToInt(player->mpParams->mpLevels[0] * 127.0f);
+
+    const uint8_t* const gains = g_014cafd2 + player->mnVoiceChannels * 6;
+    for (i = 0; i < player->mnVoiceChannels; ++i)
+        player->mHeader.mGains[i] = (uint16_t)(gains[i] << 8);
+
+    player->mnVoice = F_0113f250(player->mnPlayer, (int*)&player->mnRate, (short*)&player->mHeader, (char*)&player->mVoice);
+    if (player->mnState == 1)
+        F_0113fba0(player->mnVoice, 0);
+
+    if (player->mnFrameBytes != 1) {
+        if (player->mnFrameBytes == 2)
+            player->mpDecoder = new C_0113fb00;
+        else if (player->mnFrameBytes == 3)
+            player->mpDecoder = new C_0113fa50;
+    }
+    player->mpDecoder->Init(&player->mnChannels);
+    unsigned offset;
+    for (i = 0, offset = 0; i < 4; ++i) {
+        if (player->mnTotalBytes - offset <= player->mnBlockSize)
+            break;
+        FUN_0112eab0((int)player);
+        player->mnBytesUsed += player->mnBlockSize;
+        offset += player->mnBlockSize;
+    }
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x0112f080
 extern "C" int __cdecl FUN_0112f080(int a4, int a8, int a12)
 {
@@ -819,6 +941,130 @@ extern "C" void __cdecl FUN_0112fc10(int a4, int a8)
     FUN_0112fb50((unsigned int)((int)(a8)));
     return;
 }
+
+int F_0113f1c0(int);  // 0x0113f1c0
+extern "C" int F_0113f1d0(int, int, int, int*, int) throw(...);     // 0x0113f1d0
+extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) throw(...);  // 0x0113f250
+extern "C" int F_0113fba0(int, unsigned) throw(...);   // 0x0113fba0
+int __cdecl FUN_01132fe0(uint8_t* p);                  // 0x01132fe0
+int F_0113fca0(void* o);                               // 0x0113fca0
+extern "C" void FUN_011402c0() throw(...);             // 0x011402c0  operator new, jumps to the allocator hook
+extern const uint8_t g_014cafd2[];                     // 0x014cafd2  channel gain table
+struct SoundParams_s0112fc90 {                    // sound format block of a player
+    float mVolume;                     // +0x00
+    float mPitch;                      // +0x04
+    float mPan;                        // +0x08
+    float* mpLevels;                   // +0x0c
+    float mField10;                    // +0x10
+    float mField14;                    // +0x14
+};
+struct VoiceParams_s0112fc90 {                    // initialised by FUN_01132fe0
+    uint8_t mVolume, mField01, mField02, mPan, mLevel, mField05;
+    uint16_t mField06, mPitch, mField0a, mField0c, mField0e;
+};
+struct VoiceHeader_s0112fc90 {                    // initialised by F_0113fca0
+    uint16_t mField00;
+    uint8_t mField02, mField03, mField04, mPriority, mField06;
+    uint16_t mGains[6];                // +0x08
+    uint32_t mField14[20];
+};
+struct DecoderBase_s0112fc90 {
+    void* operator new(size_t size) { return ((void* (__cdecl*)(size_t))FUN_011402c0)(size); }
+    virtual void Feed(int data, unsigned size, unsigned frames);
+    virtual void Decode(char** outputs, unsigned frames);
+    virtual void Init(void* format);
+    virtual void Release(int flag);
+    int mFields[5];
+};
+struct C_01140440 : DecoderBase_s0112fc90 { C_01140440(); };   // 0x01140440
+struct C_01140390 : DecoderBase_s0112fc90 { C_01140390(); };   // 0x01140390
+struct AiffPlayer_s0112fc90 {
+    int mPad00[3];
+    int mnState;                       // +0x0c
+    int mbStarted;                     // +0x10
+    SoundParams_s0112fc90* mpParams;    // +0x14
+    VoiceParams_s0112fc90 mVoice;       // +0x18
+    VoiceHeader_s0112fc90 mHeader;      // +0x28
+    uint16_t mnRate;                   // +0x8c
+    uint8_t mnVoiceChannels;           // +0x8e
+    uint8_t mnBits;                    // +0x8f
+    int mnRemaining;                   // +0x90
+    void* mpStream;                    // +0x94
+    int mbHoldingChunk;                // +0x98
+    unsigned mnTotalBytes;             // +0x9c
+    unsigned mnBytesUsed;              // +0xa0
+    int mnPlayer;                      // +0xa4
+    int mnVoice;                       // +0xa8
+    DecoderBase_s0112fc90* mpDecoder;   // +0xac
+    int mPadB0;
+    float mfSampleRate;                // +0xb4
+    short mnChannels;                  // +0xb8
+    short mnFrameBytes;                // +0xba
+    int mnQueued;                      // +0xbc
+    unsigned mnBlockSize;              // +0xc0
+    void* mpHeldChunk;                 // +0xc4
+    char* mpBuffers[4];                // +0xc8
+    int mChunks[4];                    // +0xd8
+    int mbQueued[4];                   // +0xe8
+    int mEvent[1];                     // +0xf8
+};
+
+// @ 0x0112fc90
+namespace rw { namespace audio { namespace core {
+struct AiffPlayer;
+void AiffPlayer_reset(AiffPlayer* self)
+{
+    AiffPlayer_s0112fc90* const player = (AiffPlayer_s0112fc90*)self;
+    FUN_01132fe0((uint8_t*)&player->mVoice);
+    F_0113fca0(&player->mHeader);
+
+    int i;
+    player->mpBuffers[0] = (char*)rw::audio::core::gSystem->Alloc(0x4000, "Aiff Player decode buffers", 0x10, 0);
+    for (i = 0; i < 4; ++i) {
+        player->mpBuffers[i] = player->mpBuffers[0] + i * 0x1000;
+        player->mbQueued[i] = 0;
+        player->mChunks[i] = 0;
+    }
+
+    player->mnPlayer = F_0113f1d0((int)&FUN_0112fc10, 0, (int)player, player->mEvent, F_0113f1c0(0xc));
+    player->mnBits = 8;
+    player->mnRate = (uint16_t)(int)player->mfSampleRate;
+    player->mnVoiceChannels = (uint8_t)player->mnChannels;
+    player->mHeader.mPriority = 0x7f;
+    player->mVoice.mVolume = (uint8_t)SseRoundToInt(player->mpParams->mVolume * 127.0f);
+    player->mVoice.mPitch = (uint16_t)SseRoundToInt(player->mpParams->mPitch * 4096.0f);
+    player->mVoice.mPan = (uint8_t)SseRoundToInt(player->mpParams->mPan * 127.0f);
+    player->mVoice.mField0c = (uint16_t)SseRoundToInt(player->mpParams->mField10);
+    player->mVoice.mField0e = (uint16_t)SseRoundToInt(player->mpParams->mField14);
+    player->mVoice.mLevel = (uint8_t)SseRoundToInt(player->mpParams->mpLevels[0] * 127.0f);
+
+    const uint8_t* const gains = g_014cafd2 + player->mnVoiceChannels * 6;
+    for (i = 0; i < player->mnVoiceChannels; ++i)
+        player->mHeader.mGains[i] = (uint16_t)(gains[i] << 8);
+
+    player->mnVoice = F_0113f250(player->mnPlayer, (int*)&player->mnRate, (short*)&player->mHeader, (char*)&player->mVoice);
+    if (player->mnState == 1)
+        F_0113fba0(player->mnVoice, 0);
+
+    if (player->mnFrameBytes != 1) {
+        if (player->mnFrameBytes == 2)
+            player->mpDecoder = new C_01140440;
+        else if (player->mnFrameBytes == 3)
+            player->mpDecoder = new C_01140390;
+    }
+    player->mpDecoder->Init(&player->mnChannels);
+    player->mbStarted = 1;
+    unsigned offset;
+    for (i = 0, offset = 0; i < 4; ++i) {
+        if (player->mnTotalBytes - offset <= player->mnBlockSize)
+            break;
+        FUN_0112fb50((int)player);
+        player->mnBytesUsed += player->mnBlockSize;
+        offset += player->mnBlockSize;
+    }
+    player->mnState = 0;
+}
+}}}  // namespace rw::audio::core
 
 // @ 0x0112ff40
 struct Decoder_s0112ff40 {

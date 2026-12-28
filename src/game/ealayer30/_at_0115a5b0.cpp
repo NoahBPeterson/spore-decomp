@@ -273,98 +273,90 @@ static __declspec(noinline) void FlushScratch2(cMixRamp* self, int count, float*
 }
 
 // Retail takes the decoder as its first stack argument (cdecl), not in ecx.
-// @ 0x011592c0
-int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int param_2, const void* param_3, void* param_4)
-{
-    int take = self->mField38;
-    if (param_2 <= self->mField38)
-        take = param_2;
-    memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, take * 4);
-    param_4 = (char*)param_4 + take * 4;
-    self->mField3c += take;
-    self->mField38 -= take;
-    int iVar4 = param_2 - take;
-    if (iVar4 == 0)
-        return take;
+inline float Magnitude(float v) { return v < 0.0f ? -v : v; }
+inline int Lesser(int a, int b) { return a > b ? b : a; }
 
-    int param_1 = 0;
-    int total = take;
-    if (0 < iVar4) {
-        do {
-            int iVar3 = self->mBlockSize;
-            if (self->mBitsLeft < iVar3)
-                break;
-            if (self->mBitsLeft < iVar3 * 2) {
-                param_1 = 0;
-            } else {
-                u8* pbVar5 = (u8*)self->mpQuantTable;
-                float fVar9 = self->mScaleA;
-                float fVar8 = self->mScaleB;
-                param_1 = iVar3 / 2 + (int)*pbVar5;
-                float fVar7 = (float)iVar3;
-                bool bSkipInc = false;
-                if (1.0f <= fVar9) {
-                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
-                    fVar8 = ((float)(param_1 + iVar3) + fVar8) - fVar7 * fVar9;
-                    fVar9 = fVar6;
-                    if (fVar6 < 0.0f)
-                        fVar9 = -fVar6;
-                    fVar7 = fVar8;
-                    if (fVar8 < 0.0f)
-                        fVar7 = -fVar8;
-                    if (fVar7 <= fVar9) {
-                        self->mScaleB = fVar8;
-                    } else {
-                        self->mScaleB = fVar6;
-                        param_1 = 0;
-                    }
+// @ 0x011592c0
+int __cdecl cMixRamp::FUN_011592c0(cMixRamp* self, int n, const void* a, void* b)
+{
+    // first what the last block left over
+    const float* pending = (const float*)((const char*)self + 0x838) + self->mField3c;
+    int count = Lesser(n, self->mField38);
+    memcpy(b, pending, count * sizeof(float));
+    n -= count;
+    b = (float*)b + count;
+    self->mField3c += count;
+    self->mField38 -= count;
+    int total = count;
+    if (n == 0)
+        return total;
+
+    int offset = 0;
+    while (n > 0) {
+        if (self->mBitsLeft < self->mBlockSize)
+            break;
+        const int block = self->mBlockSize;
+        if (self->mBitsLeft < (block << 1)) {
+            offset = 0;
+        } else {
+            const u8* table = self->mpQuantTable;
+            const float rate = self->mScaleA;
+            const int shift = block / 2 + *table;
+            if (rate < 1.0f) {
+                const float size = (float)block;
+                float plain = self->mScaleB + size;
+                const float step = size * rate;
+                plain -= step;
+                const float shifted = (float)(block * 2 - shift) + self->mScaleB - step * 2.0f;
+                const float plainError = Magnitude(plain);
+                const float shiftedError = Magnitude(shifted);
+                if (shiftedError > plainError) {
+                    self->mScaleB = plain;
+                    offset = 0;
+                    ++table;
                 } else {
-                    float fVar6 = (fVar8 + fVar7) - fVar7 * fVar9;
-                    fVar8 = ((float)(iVar3 * 2 - param_1) + fVar8) - (fVar7 * fVar9) * 2.0f;
-                    fVar9 = fVar6;
-                    if (fVar6 < 0.0f)
-                        fVar9 = -fVar6;
-                    fVar7 = fVar8;
-                    if (fVar8 < 0.0f)
-                        fVar7 = -fVar8;
-                    if (fVar9 < fVar7) {
-                        self->mScaleB = fVar6;
-                        param_1 = 0;
-                    } else {
-                        pbVar5 += 2;
-                        param_1 = -param_1;
-                        self->mScaleB = fVar8;
-                        bSkipInc = true;
-                    }
+                    table += 2;
+                    self->mScaleB = shifted;
+                    offset = -shift;
                 }
-                if (!bSkipInc)
-                    ++pbVar5;
-                self->mpQuantTable = pbVar5;
+            } else {
+                const float size = (float)block;
+                float plain = self->mScaleB + size;
+                plain -= size * rate;
+                const float shifted = (float)(shift + block) + self->mScaleB - size * rate;
+                const float plainError = Magnitude(plain);
+                const float shiftedError = Magnitude(shifted);
+                if (shiftedError > plainError) {
+                    self->mScaleB = plain;
+                    offset = 0;
+                } else {
+                    self->mScaleB = shifted;
+                    offset = shift;
+                }
+                ++table;
             }
-            FlushScratch2(self, param_1, (float**)&param_3);
-            int iVar3b = self->mField38;
-            if (iVar4 <= self->mField38)
-                iVar3b = iVar4;
-            memcpy(param_4, (char*)self + 0x838 + self->mField3c * 4, iVar3b * 4);
-            self->mField3c += iVar3b;
-            self->mField38 -= iVar3b;
-            total += iVar3b;
-            param_4 = (char*)param_4 + iVar3b * 4;
-            iVar4 -= iVar3b;
-        } while (0 < iVar4);
-        const void* pvVar2 = param_3;
-        if (0 < param_1) {
-            memcpy((char*)self + 0x40, param_3, self->mBlockSize * 4);
-            self->mBitCount = self->mBlockSize;
-            pvVar2 = (const char*)pvVar2 + self->mBlockSize * 4;
+            self->mpQuantTable = table;
         }
-        if (0 < iVar4) {
-            if (self->mBitsLeft < iVar4)
-                iVar4 = self->mBitsLeft;
-            memcpy(param_4, pvVar2, iVar4 * 4);
-            self->mBitsLeft -= iVar4;
-            total += iVar4;
-        }
+        FlushScratch2(self, offset, (float**)&a);
+        const float* ready = (const float*)((const char*)self + 0x838) + self->mField3c;
+        int copied = Lesser(n, self->mField38);
+        memcpy(b, ready, copied * sizeof(float));
+        self->mField3c += copied;
+        self->mField38 -= copied;
+        total += copied;
+        b = (float*)b + copied;
+        n -= copied;
+    }
+    if (offset > 0) {
+        memcpy((char*)self + 0x40, a, self->mBlockSize * sizeof(float));
+        self->mBitCount = self->mBlockSize;
+        a = (const float*)a + self->mBlockSize;
+    }
+    if (n > 0) {
+        count = Lesser(n, self->mBitsLeft);
+        memcpy(b, a, count * sizeof(float));
+        self->mBitsLeft -= count;
+        total += count;
     }
     return total;
 }

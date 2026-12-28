@@ -932,52 +932,42 @@ struct State_s011eec00 {
 
 inline u32 dw(const State_s011eec00* s, int i) { return ((const u32*)s)[i]; }
 
-// rw::ResourceDescriptor_s011eec00: a size/alignment pair followed by four sub-resource
-// descriptors (each a size/alignment pair).  0x20 bytes total.
-struct ResourceDescriptor_s011eec00 {
-    u32 size;            // +0x00
-    u32 alignment;       // +0x04
-    u32 mem[6];          // +0x08 .. +0x1c
-};
+#include "rw/graphics/CompiledStateDescriptor.h"
 
 // ---------------------------------------------------------------------------
 // 0x011eec00  rw::graphics::CompiledState::D3D9GetResourceDescriptor
 // ---------------------------------------------------------------------------
 // @ 0x011eec00
-u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011eec00* s, const State_s011eec00* base)
+ResourceDescriptor_s011eec00 __cdecl CompiledState_D3D9GetResourceDescriptor(const State_s011eec00* s, const State_s011eec00* base)
 {
-    ResourceDescriptor_s011eec00* d = (ResourceDescriptor_s011eec00*)out;
     u32 size = 0x20;
+    u32 i;
 
     if (s->softStateDirty != 0) {
+        // The transform: a pointer, or the matrix itself.
         if (s->softStateDirty & 1) {
-            // A transform replaces the base descriptor size: a pointer when the
-            // previous state already carried one, otherwise the full matrix.
-            if (s->softStateDirty & 2)
+            if (0 == (~(s->softStateDirty >> 1) & 1))
                 size = 0x24;
             else
                 size = 0x60;
         }
-        if (s->HasBlock()) {
-            VD* o = s->GetBlock();
-            size += (o->count + 2) * 12;
-        }
+        if (s->HasBlock())
+            size += (s->GetBlock()->count + 2) * 12;
         if (s->softStateDirty & 8) {
             u32 any = 0;
-            for (u32 i = 0; i < s->maxShaderData; ++i) {
-                const StateRec_s011eec00* r = &s->shaderData[i];
-                if (r->id == 0)
-                    continue;
-                size += 8;
-                if (r->behaviour == 3 || r->behaviour == 4) {
-                    size += 4;
-                } else {
-                    u32 alignment = r->align;
-                    if (alignment > 4)
-                        size = (size + alignment - 1) & ~(alignment - 1);
-                    size += r->size;
+            for (i = 0; i < s->maxShaderData; ++i) {
+                const StateRec_s011eec00& r = s->shaderData[i];
+                if (r.id != 0) {
+                    size += 8;
+                    if (r.behaviour == 3 || r.behaviour == 4) {
+                        size += 4;
+                    } else {
+                        if (r.align > 4)
+                            size = (size + r.align - 1) & ~(r.align - 1);
+                        size += r.size;
+                    }
+                    any = 1;
                 }
-                any = 1;
             }
             if (any)
                 size += 8;
@@ -986,10 +976,12 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
             size += 0x10;
         if (s->softStateDirty & 0x20)
             size += 0xc;
-        if (s->softStateDirty & 0x3fc0) {
-            for (u32 bit = 6; bit < 14; ++bit)
-                if (s->softStateDirty & (1u << bit))
+        u32 lights = s->softStateDirty & 0x3fc0;
+        if (lights) {
+            for (i = 0; i < 8 && (u32)(1 << (i + 6)) <= lights; ++i) {
+                if (s->softStateDirty & (1 << (i + 6)))
                     size += 4;
+            }
         }
         if (s->softStateDirty & 0x8000)
             size += 0x11;
@@ -1007,90 +999,91 @@ u32* __cdecl CompiledState_D3D9GetResourceDescriptor(void* out, const State_s011
         }
     }
 
-    // State_s011eec00 that differs from the base state must be re-emitted.
+    // What the base state changed must be emitted again.
     if (s != base) {
-        u32 extra = 0;
-        for (u32 i = 0; i < 7; ++i) {
+        u32 delta = 0;
+        for (i = 0; i < 7; ++i) {
             if (base->renderStateDirty[i] != 0) {
-                extra = 0x20000;
+                delta = 0x20000;
                 break;
             }
         }
-        extra |= base->rasterDirty;
+        delta |= base->rasterDirty;
         if (base->paletteDirty != 0)
-            extra |= 0x100000;
-        for (u32 i = 0; i < 17; ++i) {
+            delta |= 0x100000;
+        for (i = 0; i < 17; ++i) {
             if (i < FUN_011f8400(0xffff0000) && base->texStageDirty[i] != 0) {
-                extra |= 0x40000;
+                delta |= 0x40000;
                 break;
             }
         }
-        for (u32 i = 0; i < 17; ++i) {
+        for (i = 0; i < 17; ++i) {
             if (base->samplerStateDirty[i] != 0) {
-                extra |= 0x80000;
+                delta |= 0x80000;
                 break;
             }
         }
-        if (extra & 0x20000)
-            size += 0x1c;
-        if (extra & 0x40000)
-            size += 0x44;
-        if (extra & 0x80000)
-            size += 0x44;
+        if (delta & 0xe0000) {
+            if (delta & 0x20000)
+                size += 0x1c;
+            if (delta & 0x40000)
+                size += 0x44;
+            if (delta & 0x80000)
+                size += 0x44;
+        }
     }
 
-    // Render-state bitmasks: one header word per non-empty mask, one word per set bit.
+    // Render states: a header word for each non-empty mask, a state and its value for each bit.
     u32 anyState = 0;
-    for (u32 i = 0; i < 7; ++i) {
-        u32 v = s->renderStateDirty[i];
-        if (v == 0)
-            continue;
-        anyState = 1;
-        size += 4;
-        for (; v != 0; v >>= 1)
-            if (v & 1)
-                size += 8;
-        size += 4;
+    for (i = 0; i < 7; ++i) {
+        u32 mask = s->renderStateDirty[i];
+        if (mask != 0) {
+            anyState = 1;
+            size += 4;
+            do {
+                if (mask & 1)
+                    size += 8;
+                mask >>= 1;
+            } while (mask != 0);
+            size += 4;
+        }
     }
     if (anyState)
         size += 4;
     size += 4;
 
-    // Per-texture-stage state: raster, texture-stage and sampler blocks.
-    for (u32 i = 0; i < 17; ++i) {
-        if (!(s->rasterDirty & (1u << i)) &&
-            !(i < FUN_011f8400(0xffff0000) && s->texStageDirty[i] != 0) &&
-            s->samplerStateDirty[i] == 0)
-            continue;
-        size += 0xc;
-        if (i < FUN_011f8400(0xffff0000) && s->texStageDirty[i] != 0) {
-            for (u32 v = s->texStageDirty[i]; v != 0; v >>= 1)
-                if (v & 1)
-                    size += 8;
+    // Per stage: the raster, texture-stage states and sampler states.
+    for (i = 0; i < 17; ++i) {
+        if ((s->rasterDirty & (1 << i)) || (i < FUN_011f8400(0xffff0000) && s->texStageDirty[i] != 0) ||
+            s->samplerStateDirty[i] != 0) {
+            u32 mask;
+            size += 0xc;
+            if (i < FUN_011f8400(0xffff0000)) {
+                mask = s->texStageDirty[i];
+                if (mask != 0) {
+                    do {
+                        if (mask & 1)
+                            size += 8;
+                        mask >>= 1;
+                    } while (mask != 0);
+                    size += 4;
+                }
+            }
             size += 4;
-        }
-        u32 sampler = s->samplerStateDirty[i];
-        size += 4;
-        if (sampler != 0) {
-            for (; sampler != 0; sampler >>= 1)
-                if (sampler & 1)
-                    size += 8;
-            size += 4;
+            mask = s->samplerStateDirty[i];
+            if (mask != 0) {
+                do {
+                    if (mask & 1)
+                        size += 8;
+                    mask >>= 1;
+                } while (mask != 0);
+                size += 4;
+            }
         }
     }
     size += 4;
 
-    d->size = 0;
-    d->mem[0] = 0;
-    d->alignment = 1;
-    d->mem[1] = 1;
-    d->mem[2] = 0;
-    d->mem[3] = 1;
-    d->mem[4] = 0;
-    d->mem[5] = 1;
-    d->size = size;
-    d->alignment = 0x10;
-    return (u32*)d;
+    return ResourceDescriptor_s011eec00(size, 0x10);
 }
 
 // ---------------------------------------------------------------------------
@@ -1126,10 +1119,7 @@ rw::graphics::CompiledState* __cdecl CompiledState_D3D9Initialize(rw::graphics::
     rw::graphics::GlobalState::D3D9InitializeBitShiftTable();
     rw::graphics::CompiledState* cs = *pcs;
     u32 i;
-    {
-        ResourceDescriptor_s011eec00 descriptor;
-        cs->m_instancedSize = *CompiledState_D3D9GetResourceDescriptor(&descriptor, s, base);
-    }
+    cs->m_instancedSize = CompiledState_D3D9GetResourceDescriptor(s, base).baseDescriptors[0].size;
     cs->m_primitiveType = (rw::graphics::PrimitiveType)s->GetPrimitiveType();
     cs->m_softStateDirty = s->flags;
     cs->m_softStateDelta = base->flags & 0xffffd;

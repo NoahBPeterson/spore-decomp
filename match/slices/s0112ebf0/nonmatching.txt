@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0112ebf0  636  WAVE decode-buffer/timer setup: complete; object kept as char* (its +0xa0 decoder id, +0xac decoder and +0xc8 buffer are dereferenced); six float->int conversions use the round-to-nearest cvtss2si helper (retail never truncates); vtable slot +8 called as a thiscall member (retail has no `add $0x4,%esp` after it); decoder ctors are thiscall members; channel-order loop re-reads the count at +0x8e each iteration like retail; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (154 valid < 200; 87.8% cov)
 0112f550  669  WAVE player Create: complete; object-heavy; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv UNSUPPORTED (0/400 valid)

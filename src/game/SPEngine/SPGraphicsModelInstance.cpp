@@ -2507,16 +2507,27 @@ static __forceinline void TransformPoint_s0073c780(const SP::cModelInstanceRetai
     v.z = tz;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3T;
+static __forceinline cSPVector3 Rotate(const cSPVector3& v, const cSPMatrix3& m) { return cSPVector3(v.x * m.xAxis.x + (v.y * m.yAxis.x + v.z * m.zAxis.x), v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y, v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z); }
+static __forceinline void Scale(cSPVector3& v, const float& o) { float x = v.x * o; float y = v.y * o; float z = v.z * o; v.x = x; v.y = y; v.z = z; }
+static __forceinline void Add(cSPVector3& v, const cSPVector3& o) { float x = v.x + o.x; float y = v.y + o.y; float z = v.z + o.z; v.x = x; v.y = y; v.z = z; }
+static __forceinline void TransformP(const SP::cModelInstanceRetail* owner, cSPVector3& p)
+{
+    if (((const cSPTransform&)owner->mTransform).mFlags & 2)
+        { const RwVector3T q = Rotate(p, ((const cSPTransform&)owner->mTransform).mRotation); p.x = q.x; p.y = q.y; p.z = q.z; }
+    Scale(p, ((const cSPTransform&)owner->mTransform).mScale);
+    Add(p, ((const cSPTransform&)owner->mTransform).mTranslation);
+}
+
 // @ 0x0073c780
 bool cModelAnim::AnimCollect(float* out)
 {
     typedef bool (__thiscall* AnimVfn)(void*, float*);
     if (((AnimVfn)mVftable[3])(this, out)) {
         const SP::cModelInstanceRetail* owner = mpOwner;
-        cVec3* points = (cVec3*)out;
-        TransformPoint_s0073c780(owner, points[0]);
-        TransformPoint_s0073c780(owner, points[1]);
-        TransformPoint_s0073c780(owner, points[2]);
+        cSPVector3* points = (cSPVector3*)out;
+        for (int i = 0; i < 3; i++)
+            TransformP(owner, points[i]);
         return true;
     }
     return false;

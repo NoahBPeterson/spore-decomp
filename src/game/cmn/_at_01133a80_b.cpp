@@ -217,6 +217,128 @@ extern "C" void* __cdecl FUN_01133f80_01133f80(rw::audio::core::System* sys) thr
 	return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+
+struct RequestDesc_011343b0
+{
+	const uint8_t* mpData;       // +0x00
+	int mnField04;
+	int mnField08;
+	int mnNumSamples;            // +0x0c
+	uint8_t mbContinued;         // +0x10
+	uint8_t mPad11[3];
+};
+
+struct SampleBuffer_011343b0
+{
+	int mnField00;
+	float* mpSamples;            // +0x04
+	int mnField08;
+	uint16_t mnField0c;
+	uint16_t mnStride;           // +0x0e  floats from one channel to the next
+};
+
+struct Xas1Decoder_011343b0
+{
+	uint8_t mPad00[0x24];
+	uint32_t mRequestDescOffset; // +0x24
+	uint8_t mPad28[6];
+	uint8_t mNumChannels;        // +0x2e
+	uint8_t mFeedSlot;           // +0x2f
+	uint8_t mPrepareSlot;        // +0x30
+	uint8_t mDecodeSlot;         // +0x31
+	uint8_t mMaxSlots;           // +0x32
+	uint8_t mIsBlockBased;       // +0x33
+	const uint8_t* mpSource;     // +0x34
+	int mSamplesRemaining;       // +0x38
+
+	RequestDesc_011343b0* NextRequest()
+	{
+		RequestDesc_011343b0* desc = (RequestDesc_011343b0*)((char*)this + mRequestDescOffset) + mPrepareSlot;
+		if (desc->mnNumSamples == 0)
+			return 0;
+		_ReadWriteBarrier();
+		mPrepareSlot++;
+		if (mPrepareSlot >= mMaxSlots)
+			mPrepareSlot = 0;
+		return desc;
+	}
+};
+
+struct Predictor_011343b0
+{
+	float mfPrevious;
+	float mfBeforePrevious;
+};
+extern const Predictor_011343b0 g_14a7e88[];  // 0x014a7e88  predictor pairs
+extern const float g_14a7ea8[];               // 0x014a7ea8  step of each shift
+
+// @ 0x011343b0  Xas1 decode block
+int __cdecl FUN_011343b0(Xas1Decoder_011343b0* decoder, SampleBuffer_011343b0* buffer)
+{
+	if (decoder->mSamplesRemaining <= 0)
+	{
+		RequestDesc_011343b0* desc = decoder->NextRequest();
+		if (!desc->mbContinued)
+		{
+			decoder->mSamplesRemaining = 0;
+			decoder->mpSource = 0;
+		}
+		decoder->mpSource = desc->mpData;
+		decoder->mSamplesRemaining = desc->mnNumSamples;
+	}
+
+	const unsigned numChannels = decoder->mNumChannels;
+	for (unsigned channel = 0; channel < numChannels; channel++)
+	{
+		float* out = buffer->mpSamples + buffer->mnStride * channel;
+		const uint8_t* in = decoder->mpSource;
+
+		// the first two samples are stored whole, with the predictor and the step in their low nibbles
+		unsigned value = in[channel * 2];
+		const unsigned index = value & 0xf;
+		const float c1 = g_14a7e88[index].mfPrevious;
+		const float c2 = g_14a7e88[index].mfBeforePrevious;
+		int sample = ((int8_t)in[channel * 2 + 1] << 8) + (value & 0xf0);
+		*out++ = sample * (1.0f / 32768.0f);
+		in += numChannels * 2;
+
+		value = in[channel * 2];
+		const float scale = g_14a7ea8[value & 0xf];
+		sample = ((int8_t)in[channel * 2 + 1] << 8) + (value & 0xf0);
+		*out++ = sample * (1.0f / 32768.0f);
+		in += numChannels * 2 + channel;
+
+		// then 15 bytes of two samples each, high nibble first
+		for (int i = 0; i < 15; i++)
+		{
+			value = *in;
+			int high = value >> 4;
+			high <<= 28;
+			const int low = value << 28;
+			float delta[2];
+			delta[1] = scale;
+			delta[1] *= low;
+			delta[0] = scale;
+			delta[0] *= high;
+
+			float next = delta[0];
+			next += out[-2] * c2;
+			next += out[-1] * c1;
+			*out++ = next;
+			next = out[-2] * c2;
+			next += out[-1] * c1;
+			next += delta[1];
+			*out++ = next;
+			in += numChannels;
+		}
+	}
+	decoder->mSamplesRemaining -= 32;
+	decoder->mpSource += numChannels * 19;
+	return 32;
+}
+
 // @ 0x01133fc0  (source in src/game/cmn/decoderregistry.cpp) rw::audio::core::DecoderRegistry::DecoderFactory
 void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core::System* param_4);
 
@@ -227,8 +349,6 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 // @ 0x011342c0  dst[i] += src[i] * scale
 
 // @ 0x01134380  Xas1 decoder create event
-
-// @ 0x011343b0  Xas1 decode block
 
 // @ 0x01134700  Pcm16Big decoder create event
 

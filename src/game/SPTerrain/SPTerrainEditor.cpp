@@ -963,7 +963,7 @@ struct IDirect3DIndexBuffer9_ {
     IDirect3DIndexBuffer9Vtbl_* lpVtbl;
 };
 struct SpriteRaster {
-    bool FillSpriteTexture(void* dst, unsigned rowHint, unsigned char level);  // 0x011f0440
+    int FillSpriteTexture(void* dst, unsigned rowHint, unsigned char level);  // 0x011f0440
 };
 // IDirect3DDevice9, C form: only what TerrainDraw::Draw uses
 struct DrawDevice;
