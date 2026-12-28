@@ -23906,7 +23906,57 @@ struct cSPGridScratch {
 typedef void (__fastcall *GetAabbFn_s005b_94b0)(void* self, void* edx, void* transform, float tol, void* out);
 }
 
+// Havok's axis aligned box, 0x20 bytes.
+__declspec(align(16)) struct cProbeBox_005b9840 {
+  float mMin[4];
+  float mMax[4];   // +0x10
+};
+struct cProbe_005b9840 {
+  virtual void v00(); virtual void v04(); virtual void v08();
+  virtual void GetBox(void* transform, float tolerance, cProbeBox_005b9840* out);   // +0x0c
+};
+struct cProbeBody_005b9840 {
+  char pad00[0x1c];
+  cProbe_005b9840* mShape;   // +0x1c
+  char pad20[0x58 - 0x20];
+  char* mMotion;             // +0x58
+};
+struct cProbeObject_005b9840 {
+  char pad00[0xc];
+  cProbeBody_005b9840* mBody;   // +0x0c
+};
+
+static __forceinline float Dot_005b9840(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Scaled_005b9840(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Unit_005b9840(const cSPVector3& v)
+{
+  const float inverse = (float)(1.0 / sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z));
+  cSPVector3 result;
+  result.z = v.z * inverse;
+  result.y = v.y * inverse;
+  result.x = v.x * inverse;
+  return result;
+}
+
+struct cPlane_005b9840 {
+  cSPVector3 mNormal;
+  float mDistance;
+  __forceinline cPlane_005b9840(const cSPVector3& normal, const cSPVector3& point) : mNormal(normal) { mDistance = -Dot_005b9840(normal, point); }
+};
+static __forceinline bool Hit_005b9840(const cPlane_005b9840& plane, const cSPVector3& origin, const cSPVector3 direction, float& t)
+{
+  const float along = Dot_005b9840(plane.mNormal, direction);
+  if (along == 0.0f) return false;
+  t = (Dot_005b9840(plane.mNormal, origin) + plane.mDistance) * (-1.0f / along);
+  return t >= 0.0f;
+}
+
+static __forceinline cSPVector3 Negated_005b9840(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+
+static __forceinline void Set_005b9840(cSPVector3& v, cSPVector3 from) { v.x = from.x; v.y = from.y; v.z = from.z; }
+
 // @ 0x005b9840
+// Takes the block to drag and works out where the drag starts: a direction facing the camera and the plane the block moves in.
 void SP::cSPEditorManipulation56::SetBlock(cSPEditorBlock_s005b_94b0* block, cSPVector3 offset, bool b) {
   cSPEditorBlock_s005b_94b0* old = mBlock;
   if (block != old) {
@@ -23918,51 +23968,37 @@ void SP::cSPEditorManipulation56::SetBlock(cSPEditorBlock_s005b_94b0* block, cSP
   m89 = b;
   if (!mBlock) return;
 
-  cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)mBlock->mEditorModel;
   m1c = mBlock->mpParent;
   m20 = mBlock->mpParent;
   mV48 = mBlock->mPosition3;
 
   cSPVector3 blockPos = mBlock->mPosition3;
+  cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)mBlock->mEditorModel;
 
   cSPVector3 camPos, camDir;
-  App_s005b_94b0()->GetViewer()->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
+  ((const SP::cViewer*)App_s005b_94b0()->GetViewer())->GetCameraLocationInfo(&camPos, &camDir, 0, 0);
 
-  mV78.x = -camDir.x;
-  mV78.y = -camDir.y;
+  Set_005b9840(mV78, Negated_005b9840(camDir));
   mV78.z = 0.0f;
+  mV78 = Unit_005b9840(mV78);
 
-  float len = sqrtf(mV78.x * mV78.x + mV78.y * mV78.y + mV78.z * mV78.z);
-  float inv = 1.0f / len;
-  mV78.x *= inv;
-  mV78.y *= inv;
-  mV78.z *= inv;
+  const float half = model->GetGridSize() * g_fHalf;
+  const cSPVector3 away = Scaled_005b9840(Scaled_005b9840(mV78, g_01486e98_s005b_94b0), half);
+  mV6c.x = away.x;
+  mV6c.y = away.y;
+  mV6c.z = away.z;
 
-  float scale = model->GetGridSize() * g_fHalf;
-  mV6c.x = mV78.x * g_01486e98_s005b_94b0 * scale;
-  mV6c.y = mV78.y * g_01486e98_s005b_94b0 * scale;
-  mV6c.z = mV78.z * g_01486e98_s005b_94b0 * scale;
-
-  if (F493640_s005b_94b0(&blockPos, model->GetGridSize(), model->GetMinHeight(), model->GetMaxHeight(), 0) == 3) {
-    float dotN6 = mV78.x * mV6c.x + mV78.y * mV6c.y + mV78.z * mV6c.z;
-    float dotNC = mV78.x * camPos.x + mV78.y * camPos.y + mV78.z * camPos.z;
-    if (dotNC != 0.0f) {
-      float t = (mV78.x * blockPos.x + mV78.y * blockPos.y + mV78.z * blockPos.z + (-dotN6)) / (-dotNC);
-      if (t >= 0.0f) mV6c = blockPos;
-    }
+  if (::ClassifyAgainstSymmetryPlane((::V3*)&blockPos, model->GetGridSize(), model->GetMinHeight(), model->GetMaxHeight(), 0) == 3) {
+    float t;
+    if (Hit_005b9840(cPlane_005b9840(mV78, mV6c), blockPos, camDir, t))
+      mV6c = blockPos;
   }
 
-  cSPEditorPhysicsWorld_s005b_94b0* phys = model->GetPhysicsWorld();
-  void* obj = (void*)*(int*)((char*)phys + 0xc);
-  cSPPhysicsProbe* probe = (cSPPhysicsProbe*)*(void**)((char*)obj + 0x1c);
-  cSPEditorPhysicsWorld_s005b_94b0* phys2 = model->GetPhysicsWorld();
-  int e2 = *(int*)((char*)phys2 + 0xc);
-  void* arg0 = (char*)*(void**)((char*)e2 + 0x58) + 0x10;
-  cSPGridScratch scratch;
-  void** vt = *(void***)probe;
-  ProbeFn_s005b_94b0 fn = (ProbeFn_s005b_94b0)vt[3];
-  fn(probe, 0, arg0, 0.0f, &scratch.v0);
-  g_015ea5a8_s005b_94b0 = scratch.f18;
+  cProbe_005b9840* shape = ((cProbeObject_005b9840*)model->GetPhysicsWorld())->mBody->mShape;
+  cProbeObject_005b9840* object = ((cProbeObject_005b9840*)model->GetPhysicsWorld());
+  cProbeBox_005b9840 box;
+  shape->GetBox(object->mBody->mMotion + 0x10, 0.0f, &box);
+  g_015ea5a8_s005b_94b0 = box.mMax[2];
 }
 
 // @ 0x005ba060
