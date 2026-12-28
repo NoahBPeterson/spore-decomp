@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
-00feed30 738 cSPMissionManager::FUN_00feed30(empire,planet): candidate-mission selection driver over the empire/planet pair (npc/colony weight vectors, per-candidate gate, CreateMissionFromID, uuid-vector writes) returning the chosen mission id or 0xffffffff: COMPLETE; size 988 vs 1026 - large layout/register divergence over the whole 1KB body. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast  [equiv UNSUPPORTED: 0/400 valid (discards fault(read)=400) - the outer calls cannot be replayed]
