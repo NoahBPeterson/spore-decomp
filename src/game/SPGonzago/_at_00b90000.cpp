@@ -2632,8 +2632,6 @@ void Obj90480_s00b90480::F()
     }
 }
 
-extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);   // memmove through its import thunk
-
 // A vector<cSpeciesProfile*> with room for 256 inside it, as retail's fixed_vector lays it out.
 struct ProfileList_s00b90480 {
     int* mpBegin;
@@ -2665,7 +2663,7 @@ struct ProfileList_s00b90480 {
     }
     __forceinline void erase(int* first, int* last)
     {
-        FUN_011e0744(first, last, (char*)mpEnd - (char*)last);
+        memcpy(first, last, (char*)mpEnd - (char*)last);
         mpEnd -= last - first;
     }
     int operator[](int i) const { return mpBegin[i]; }
