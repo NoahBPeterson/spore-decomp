@@ -9,3 +9,6 @@ void keep_alive_00e53460(int* state)
 
 // The original returns this callee's float on the x87 stack: exporting it keeps the standard convention.
 #pragma comment(linker, "/EXPORT:_FUN_00e52b70")
+
+// 0x00e7ce10 has the standard calling convention in the original.
+#pragma comment(linker, "/EXPORT:?FUN_00e7ce10@@YAXHD@Z")

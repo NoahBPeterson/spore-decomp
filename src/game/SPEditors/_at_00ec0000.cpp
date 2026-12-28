@@ -352,77 +352,134 @@ extern "C" bool __cdecl FUN_00ec0c90(void* a4, void* a8)
 }
 
 // ---------------------------------------------------------------- s00ec0a40 continued
+// ---- items for FUN_00ec0d00: a condition on a creature
+#define SLOTS4(a, b, c, d) virtual void a(); virtual void b(); virtual void c(); virtual void d();
+struct ConditionNoun {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsUnavailable();                         // +0x2c
+};
+struct ConditionTarget {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual ConditionNoun* GetNoun();                     // +0x0c
+};
+struct ConditionObject {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) SLOTS4(v20, v24, v28, v2c) SLOTS4(v30, v34, v38, v3c)
+    SLOTS4(v40, v44, v48, v4c) SLOTS4(v50, v54, v58, v5c) SLOTS4(v60, v64, v68, v6c) SLOTS4(v70, v74, v78, v7c)
+    SLOTS4(v80, v84, v88, v8c) SLOTS4(v90, v94, v98, v9c) SLOTS4(va0, va4, va8, vac)
+    virtual void vb0(); virtual void vb4();
+    virtual ConditionNoun* QueryInterface(uint32_t nID);  // +0xb8
+};
+struct ConditionCombatant {
+    SLOTS4(v00, v04, v08, v0c) SLOTS4(v10, v14, v18, v1c) SLOTS4(v20, v24, v28, v2c) SLOTS4(v30, v34, v38, v3c)
+    SLOTS4(v40, v44, v48, v4c) virtual void v50(); virtual void v54();
+    virtual float GetMaxHealthPoints() const;             // +0x58
+    char  mUnused04[0x34];
+    float mHealthPoints;                                  // +0x38
+};
+#undef SLOTS4
+struct ConditionObjectList { ConditionObject** mpBegin; ConditionObject** mpEnd; };
+struct ConditionBehavior {
+    char     mUnused000[0x1c8];
+    uint64_t mActiveStimuli;                              // +0x1c8
+};
+struct ConditionCreature {
+    char               mUnused000[0x5a8];
+    ConditionCombatant mCombatant;                        // +0x5a8
+    char               mUnused5e4[0x670 - 0x5e4];
+    int                mNearbyObjects;                    // +0x670, two lists read through 0x00c7d070 and 0x00c7d080
+    char               mUnused674[0xb4c - 0x674];
+    ConditionBehavior* mpBehavior;                        // +0xb4c
+    char               mUnusedb50[0xe58 - 0xb50];
+    float              mHunger;                           // +0xe58
+    float              mMaxHunger;                        // +0xe5c
+    char               mUnusede60[0xe8c - 0xe60];
+    int                mnCarrierID;                       // +0xe8c
+
+    // Health in percent, full health exactly.
+    __forceinline int GetHealthPercent() const
+    {
+        const float fHealth = mCombatant.mHealthPoints;
+        if (fHealth == mCombatant.GetMaxHealthPoints())
+            return 100;
+        const float fPoints = mCombatant.mHealthPoints;
+        return SseRoundToInt(fPoints / mCombatant.GetMaxHealthPoints() * 100.0f);
+    }
+    __forceinline int GetHungerPercent() const
+    {
+        if (mHunger == mMaxHunger)
+            return 100;
+        return SseRoundToInt(mHunger / mMaxHunger * 100.0f);
+    }
+};
+struct CreatureCondition {
+    int mnType;                                           // +0x00
+    int mnOperator;                                       // +0x04, or the start of the noun a condition describes
+    int mnValue;                                          // +0x08
+
+    int* GetNoun() { return &mnOperator; }
+};
+// Whether one of the listed objects is an available noun of the described kind.
+static __forceinline bool HasMatchingNoun(const ConditionObjectList* pList, CreatureCondition* pCondition)
+{
+    for (ConditionObject **it = pList->mpBegin, **end = pList->mpEnd; it != end; ++it) {
+        ConditionObject* pObject = *it;
+        if (pObject) {
+            ConditionNoun* pNoun = pObject->QueryInterface(0x17f243b);
+            if (pNoun && !pNoun->IsUnavailable() && FUN_00c7d090(pNoun, pCondition->GetNoun()))
+                return true;
+        }
+    }
+    return false;
+}
+
 // @ 0x00ec0d00
-u8 __cdecl FUN_00ec0d00(void* self_, void* entry_) {
-    char* s = (char*)self_;
-    uint* e = (uint*)entry_;
-    switch (*e) {
+bool __cdecl FUN_00ec0d00(ConditionCreature* pCreature, void* pDescription)
+{
+    CreatureCondition* pCondition = (CreatureCondition*)pDescription;
+    int nPercent;
+    switch (pCondition->mnType) {
     case 0:
     case 4:
     case 6:
-        return 1;
-    case 1: {
-        void* v = ((H_00c7d070*)(s + 0x670))->Beg();
-        char** it = *(char***)v;
-        char** end = *(char***)((char*)v + 4);
-        for (; it != end; ++it) {
-            char* p = *it;
-            if (p == 0) continue;
-            void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-            if (g == 0) continue;
-            if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
+        return true;
+    case 1:
+        if (HasMatchingNoun((const ConditionObjectList*)((H_00c7d070*)&pCreature->mNearbyObjects)->Beg(), pCondition))
+            return true;
+        return false;
+    case 2:
+        if (pCreature->mpBehavior->mActiveStimuli & 0x400) {
+            ConditionTarget* pTarget = (ConditionTarget*)FUN_00ec0110(pCreature);
+            if (pTarget && FUN_00c7d090(pTarget->GetNoun(), pCondition->GetNoun()))
+                return true;
+            return false;
         }
-        return 0;
-    }
-    case 2: {
-        if ((*(uint*)(*(char**)(s + 0xb4c) + 0x1c8) & 0x400) == 0) return 0;
-        void* p = FUN_00ec0110(s);
-        if (p == 0) return 0;
-        void* g = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)p + 0xc))(p, e + 1);
-        if (FUN_00c7d090(e + 1, (int*)g)) return 1;
-        return 0;
-    }
+        break;
     case 3:
-        return FUN_00ec0c90(s, e + 1);
-    case 5: {
-        void* v = ((H_00c7d080*)(s + 0x670))->Beg();
-        char** it = *(char***)v;
-        char** end = *(char***)((char*)v + 4);
-        for (; it != end; ++it) {
-            char* p = *it;
-            if (p == 0) continue;
-            void* g = (*(void*(__thiscall**)(char*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-            if (g == 0) continue;
-            if ((*(u8(__thiscall**)(void*))((char*)*(void**)g + 0x2c))(g)) continue;
-            if (FUN_00c7d090(e + 1, (int*)g)) return 1;
+        return FUN_00ec0c90(pCreature, pCondition->GetNoun());
+    case 7:
+        nPercent = pCreature->GetHealthPercent();
+        if (pCondition->mnOperator == 5)
+            return nPercent > pCondition->mnValue;
+        if (pCondition->mnOperator == 6)
+            return nPercent < pCondition->mnValue;
+        break;
+    case 8:
+        if (pCreature->mnCarrierID == -1) {
+            nPercent = pCreature->GetHungerPercent();
+            if (pCondition->mnOperator == 5)
+                return nPercent > pCondition->mnValue;
+            if (pCondition->mnOperator == 6)
+                return nPercent < pCondition->mnValue;
         }
-        return 0;
-    }
-    case 7: {
-        float a = *(float*)(s + 0x5e0);
-        float b = (*(float(__thiscall**)(char*))((char*)*(void**)(s + 0x5a8) + 0x58))(s + 0x5a8);
-        int pct;
-        if (a == b) pct = 100;
-        else pct = (int)((a / b) * 100.0f);
-        if (e[1] == 5) return (u8)(pct > (int)e[2]);
-        if (e[1] != 6) return 0;
-        return (u8)(pct < (int)e[2]);
-    }
-    case 8: {
-        if (*(int*)(s + 0xe8c) != -1) return 0;
-        float a = *(float*)(s + 0xe58);
-        float b = *(float*)(s + 0xe5c);
-        int pct;
-        if (a == b) pct = 100;
-        else pct = (int)((a / b) * 100.0f);
-        if (e[1] == 5) return (u8)(pct > (int)e[2]);
-        if (e[1] != 6) return 0;
-        return (u8)(pct < (int)e[2]);
-    }
+        break;
+    case 5:
+        if (HasMatchingNoun((const ConditionObjectList*)((H_00c7d080*)&pCreature->mNearbyObjects)->Beg(), pCondition))
+            return true;
+        return false;
     default:
-        return 1;
+        return true;
     }
+    return false;
 }
 
 // @ 0x00ec0f50
@@ -760,7 +817,7 @@ double __cdecl FUN_00ec1320(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec14c0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     double res = 1.0;
     *(Rec*)(s + 0x688) = *(Rec*)p;
     return res;
@@ -770,7 +827,7 @@ double __cdecl FUN_00ec14c0(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     Key2 lk; lk.a = p[1]; lk.b = p[2];
     if (p[0] == 2) {
         char* o = (char*)FUN_00ec0110(s);
@@ -792,7 +849,7 @@ double __cdecl FUN_00ec1500(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec15b0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     void* r = ((Stimuli*)((char*)*(void**)(s + 0xb4c) + 8))->Find(0, 0x40000);
     if (r == 0 || *(int*)((char*)r + 0xc) != 7) return 0.0;
     double res = 1.0;
@@ -804,7 +861,7 @@ double __cdecl FUN_00ec15b0(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec1610(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (FUN_00ec0d00(s, p)) {
+    if (FUN_00ec0d00((ConditionCreature*)s, p)) {
         void* mgr = g_16c7aa4;
         int limit = *(int*)(*(char**)((char*)mgr + 0x78) + 0xb8);
         int v = *(int*)(s + 0x1648);
@@ -835,7 +892,7 @@ extern char g_tag_17f243b[];
 double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     uint* key = p + 1;
     uint kind = *key;
     if (kind != 0 && kind != 1 && kind != 2 && kind != 8) {
@@ -868,7 +925,7 @@ double __cdecl FUN_00ec1670(void* self_, void* a2, void* a3, void* a5, void* sti
 double __cdecl FUN_00ec17a0(void* self_, void* a2, void* a3, void* a5, void* stimuli, u8* out, int evt) {
     char* s = (char*)self_;
     uint* p = (uint*)(*(ushort*)((char*)evt + 0x12) * 0x20 + *(uint*)(s + 0x674));
-    if (!FUN_00ec0d00(s, p)) return 0.0;
+    if (!FUN_00ec0d00((ConditionCreature*)s, p)) return 0.0;
     if (!FUN_00ec0c90(s, p + 4)) return 0.0;
     double res = 1.0;
     *(Rec*)(s + 0x688) = *(Rec*)p;
@@ -881,7 +938,7 @@ double __cdecl FUN_00ec17f0(void* self) {
     int* p = (int*)(s + 0x688);
     int v = *p;
     if (v == 1 || (uint)(v - 7) <= 1) {
-        if (!FUN_00ec0d00(s, p)) {
+        if (!FUN_00ec0d00((ConditionCreature*)s, p)) {
             double r = 1.0;
             *p = 0;
             return r;
@@ -1891,7 +1948,7 @@ void __cdecl FUN_00ec3580(int, int, int, int, int, void** pp) {
 // @ 0x00EC37F0
 float __cdecl FUN_00ec37f0(CCreature_s00ec30e0* c, int, int, int, int, int, void* desc) {
     char* entry = c->entries + *(unsigned short*)((char*)desc + 0x12) * 0x20;
-    if (!FUN_00ec0d00(c, entry))
+    if (!FUN_00ec0d00((ConditionCreature*)c, entry))
         return 0.0f;
     Vec8_s00ec30e0 saved = *(Vec8_s00ec30e0*)c->state688;
     *(Vec8_s00ec30e0*)c->state688 = *(Vec8_s00ec30e0*)entry;
