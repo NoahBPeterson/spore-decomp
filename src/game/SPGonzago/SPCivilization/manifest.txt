@@ -37,3 +37,4 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?Write@cCivilization@@QBE_NPAX@Z  00bf0e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1cf0@cCivilization_s00bf_1ba0@@SAXPAXPAUIntVec@@@Z  00bf1cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf14b0@cCivilization@@QAEXXZ  00bf14b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?RemoveOwner@cCivilization_s00bf_78d0@@UAEXXZ  00bf7d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

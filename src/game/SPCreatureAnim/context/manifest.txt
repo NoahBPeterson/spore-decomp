@@ -5,3 +5,4 @@
 ../src/game/SPCreatureAnim/context.cpp  ?EvaluateBodyState@baked_animation_s009ac530@nSPCreatureAnim@@QAEXMPAUcreature_instance_data@2@_NMM@Z  009afe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/context.cpp  ?EvaluateDependents@blend_pose@mig_009afda0@@QAEXIIPBUcSPVector3@@PBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@@Z  009ae590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/context.cpp  ?GetFrameRange@baked_animation_s009ac530@nSPCreatureAnim@@QAEXMPAH0@Z  009ac690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/context.cpp  ?FUN_009b1d80@nSPCreatureAnim@@YAXPAHPAIPAUMgr_s009b1d80@1@PAUElem_s009b1d80@1@PAUMsg_s009b1d80@1@@Z  009b1d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

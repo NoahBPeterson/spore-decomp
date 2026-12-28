@@ -1546,6 +1546,7 @@ struct cSPCreatureBase_s00c1_7350
     __forceinline void  FUN_00c24040(void*);                        // 0x00c24040
     bool  DetachBodyEffectById(void*, void*);         // 0x00c15150
     void  CreateBodyEffectChecked2(int, void*, int, void*, int); // 0x00c17d60
+    unsigned int CreateBodyEffectChecked2(bool isShown, unsigned int index, unsigned int model, unsigned int effectId, unsigned int count);
     __forceinline void* FUN_00c0dfb0(void* key) { return ((CCM_s00c0_ddb0*)this)->dfb0((int)key); }                        // 0x00c0dfb0
     void  FUN_00c0de60(void*, void*);                 // 0x00c0de60
     __forceinline void* FUN_00c23f80(int, int, int, void*);         // 0x00c23f80
@@ -3415,168 +3416,134 @@ void __fastcall FUN_00c24e80(void* self_, int, float param_3)
     ((C_s00c0_bd70*)self_)->C0bf10(0, 0x10000, 0, 0x10000, param_3, 0, 0x10, 0, 0, 0, 0);
 }
 
-// @ 0x00c24f40
-__declspec(noinline) void cSPCreatureCitizen_s00c2_5a50::SetCurrentToolEffect(i32_s00c2_5a50 nTool, u32 pTree)
+extern "C" unsigned char g_01581334[];   // 0x01581334, effect size per unit of a citizen's height
+extern "C" unsigned char g_01581338[];   // 0x01581338, size of the effects that do not depend on it
+struct XformMsg { char mData[0x38]; XformMsg(); };           // 0x00434040, a cSPTransform
+extern "C" void __fastcall FUN_00c15150(void* creature, int, unsigned int effectId, int count);   // 0x00c15150, DestroyBodyEffect
+struct ToolAbility {
+    char pad00[0x30];
+    uint32_t mAnimationKey;                                  // +0x30
+};
+static __forceinline uint32_t ToolAnimationKey(int ability) { return ((const ToolAbility*)FUN_00c9cec0(ability))->mAnimationKey; }
+struct ToolEffect {                                          // nSPCreatureAnim::creature_effect
+    char  pad00[0x08];
+    int   mPart;                                             // +0x08
+    char  pad0c[0x0c];
+    float mRotation[4];                                      // +0x18
+    char  pad28[0x8c - 0x28];
+    EA::Swarm::cIVisualEffect* mpVisual;                     // +0x8c
+    __forceinline void SetRotation(float x, float y, float z, float w) { mRotation[0] = x; mRotation[1] = y; mRotation[2] = z; mRotation[3] = w; }
+};
+struct ToolLocomotion { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual const cSPBoundingBox* GetBounds(); };
+struct ToolIdentity { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual const float* GetColor(); };
+struct ToolCommunity { SP::cSPCreatureCitizen* FUN_00c00650(); };
+static __forceinline bool LeadsCommunity(cSPCreatureBase_s00c1_7350* citizen)
 {
-    u32 param_2 = nTool;
-    void* param_3 = (void*)pTree;
-    void* self_ = this;
-    cSPCreatureBase_s00c1_7350* self = (cSPCreatureBase_s00c1_7350*)self_;
-    void* bt = param_3;
-    if ((int)param_3 == -1)
-        bt = self->mpBehaviorTreeData;
+    Community48* community = (Community48*)citizen->mField1010;
+    if (!community)
+        community = (Community48*)citizen->mField1014;
+    if (community)
+        return community->FUN_00c00650() == citizen;
+    return false;
+}
+static __forceinline bool HasRole(const cSPCreatureBase_s00c1_7350* citizen, uint32_t role) { return citizen->mField102C == role; }
+static __forceinline bool IsChief(cSPCreatureBase_s00c1_7350* citizen) { if (LeadsCommunity(citizen)) return true; return HasRole(citizen, 8); }
 
-    self->FUN_00c24040(bt);
+// @ 0x00c24f40
+// Shows the effect of the tool a citizen holds: takes the old one away, picks the new one for the tool (the leader's differs),
+// and sets it up at the part of the body that holds it.
+__declspec(noinline) void cSPCreatureCitizen_s00c2_5a50::SetCurrentToolEffect(i32_s00c2_5a50 nTool, u32 nIndex)
+{
+    cSPCreatureBase_s00c1_7350* const self = (cSPCreatureBase_s00c1_7350*)this;
+    if (nIndex == 0xffffffff)
+        nIndex = (u32)self->mpBehaviorTreeData;
+    ((CitizenCall*)this)->FUN_00c24040(nIndex);
 
-    char* effect = (char*)bt + 0x2735300;             // local_3c
-    self->DetachBodyEffectById(effect, (void*)1);
+    const u32 effectId = nIndex + 0x2735300;
+    ((void(__thiscall*)(void*, u32, int))&::FUN_00c15150)(this, effectId, 1);
+    if (nIndex == (u32)self->mpBehaviorTreeData)
+        self->mFoodValue = nTool;
 
-    if (bt == self->mpBehaviorTreeData)
-        self->mFoodValue = param_2;
-
-    void* r = ((FnPtrThis)((void**)self->mSubC0Vtbl)[0x68 / 4])((char*)self_ + 0xc0);
-    float dist = (*(float*)((char*)r + 0x14) - *(float*)((char*)r + 8)) * G1581334;
-
-    int  iVar7   = 0;
-    bool bVar2   = false;
-    void* local58 = 0;
-
-    switch (param_2)
-    {
-    case 1:
-        bVar2 = true;  iVar7 = (int)0xdbfd6844;
-        local58 = *(void**)((char*)FUN_00c9cec0(1) + 0x30);   break;
-    case 2:
-        bVar2 = true;  iVar7 = (int)0xdbfd6847;
-        local58 = *(void**)((char*)FUN_00c9cec0(2) + 0x30);   break;
-    case 3:
-        bVar2 = true;  iVar7 = (int)0xdbfd6846;
-        local58 = *(void**)((char*)FUN_00c9cec0(3) + 0x30);   break;
+    u32 model = 0;
+    u32 animation = 0;
+    const cSPBoundingBox* const bounds = ((ToolLocomotion*)&self->mSubC0Vtbl)->GetBounds();
+    float scale = (bounds->mMax.z - bounds->mMin.z) * *(const float*)g_01581334;
+    bool useColor = false;
+    switch (nTool) {
     case 4:
-    {
-        void* cm = self->mField1010 ? self->mField1010 : self->mField1014;
-        if ((cm != 0 && ((Community48*)cm)->FUN_00c00650() == self_) || self->mField102C == 8)
-        {
-            bVar2 = true;
-            iVar7 = (((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0x694b4df0 : 0) + 0x1cf84d57;
-            local58 = *(void**)((char*)FUN_00c9cec0(8) + 0x30);
+        if (IsChief(self)) {
+            useColor = true;
+            model = ((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0x86439b47 : 0x1cf84d57;
+            animation = ToolAnimationKey(8);
         }
         break;
-    }
     case 5:
-    {
-        void* cm = self->mField1010 ? self->mField1010 : self->mField1014;
-        if ((cm == 0 || ((Community48*)cm)->FUN_00c00650() != self_) && self->mField102C != 8)
-        {
-            bVar2 = false; iVar7 = (int)0x3a887470;
-        }
-        else
-        {
-            bVar2 = true;
-            iVar7 = (((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0x48e62a90 : 0) + 0xce7cd1c8;
+        if (IsChief(self)) {
+            useColor = true;
+            model = ((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0x1762fc58 : 0xce7cd1c8;
+        } else {
+            useColor = false;
+            model = 0x3a887470;
         }
         break;
-    }
     case 6:
-    {
-        void* cm = self->mField1010 ? self->mField1010 : self->mField1014;
-        if ((cm == 0 || ((Community48*)cm)->FUN_00c00650() != self_) && self->mField102C != 8)
-        {
-            bVar2 = false; iVar7 = (int)0x1192b368;
-        }
-        else
-        {
-            bVar2 = true;
-            iVar7 = (((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0x7e324150 : 0) + 0x51fe9fb0;
+        if (IsChief(self)) {
+            useColor = true;
+            model = ((SP::cSPCreatureCitizen*)self)->IsLeader() ? 0xd030e100 : 0x51fe9fb0;
+        } else {
+            useColor = false;
+            model = 0x1192b368;
         }
         break;
-    }
-    case 7:  iVar7 = (int)0xae024c94; dist = G1581338; break;
-    case 8:  iVar7 = (self->FUN_00c0b780() ? 0x28f5c108 : 0) + 0x1192b368;
-             dist = G1581338; break;
-    case 9:  iVar7 = (int)0xdc87ff23; dist = G1581338; break;
-    case 10: iVar7 = (int)0x1192b368; dist = G1581338; break;
-    case 11: iVar7 = (int)0xb4dd0222; break;
-    case 12: bVar2 = true; iVar7 = (int)0x5223cf1e; break;
-    case 13:
-        bVar2 = true;  iVar7 = (int)0xb9319ac6;
-        local58 = *(void**)((char*)FUN_00c9cec0(5) + 0x30);   break;
-    case 14:
-        bVar2 = true;  iVar7 = (int)0x59867820;
-        local58 = *(void**)((char*)FUN_00c9cec0(4) + 0x30);   break;
-    case 15:
-        bVar2 = true;  iVar7 = (int)0xf8122731;
-        local58 = *(void**)((char*)FUN_00c9cec0(6) + 0x30);   break;
-    case 16:
-        bVar2 = true;  iVar7 = (int)0x759b0e13;
-        local58 = *(void**)((char*)FUN_00c9cec0(7) + 0x30);   break;
-    case 17:
-        bVar2 = true;  iVar7 = (int)0x86439b47;
-        local58 = *(void**)((char*)FUN_00c9cec0(0xb) + 0x30); break;
-    case 18:
-        bVar2 = true;  iVar7 = (int)0x792e9926;
-        local58 = *(void**)((char*)FUN_00c9cec0(9) + 0x30);   break;
-    case 19: iVar7 = (int)0xd72f5830; break;
-    case 20: iVar7 = (int)0xc4717433; break;
-    case 21: iVar7 = (int)0xa8f747ae; break;
-    case 22: iVar7 = (int)0x2b4d0331; break;
-    case 23: iVar7 = (int)0x541b4a0d; dist = G1581338; break;
+    case 1: useColor = true; model = 0xdbfd6844; animation = ToolAnimationKey(1); break;
+    case 2: useColor = true; model = 0xdbfd6847; animation = ToolAnimationKey(2); break;
+    case 3: useColor = true; model = 0xdbfd6846; animation = ToolAnimationKey(3); break;
+    case 7: model = 0xae024c94; scale = *(const float*)g_01581338; break;
+    case 8: model = ::FUN_00c0b780((Simulator::cCreatureBase*)this) ? 0x3a887470 : 0x1192b368; scale = *(const float*)g_01581338; break;
+    case 10: model = 0x1192b368; scale = *(const float*)g_01581338; break;
+    case 9: model = 0xdc87ff23; scale = *(const float*)g_01581338; break;
+    case 23: model = 0x541b4a0d; scale = *(const float*)g_01581338; break;
+    case 11: model = 0xb4dd0222; break;
+    case 12: useColor = true; model = 0x5223cf1e; break;
+    case 13: useColor = true; model = 0xb9319ac6; animation = ToolAnimationKey(5); break;
+    case 14: useColor = true; model = 0x59867820; animation = ToolAnimationKey(4); break;
+    case 15: useColor = true; model = 0xf8122731; animation = ToolAnimationKey(6); break;
+    case 16: useColor = true; model = 0x759b0e13; animation = ToolAnimationKey(7); break;
+    case 17: useColor = true; model = 0x86439b47; animation = ToolAnimationKey(11); break;
+    case 18: useColor = true; model = 0x792e9926; animation = ToolAnimationKey(9); break;
+    case 19: model = 0xd72f5830; break;
+    case 20: model = 0xc4717433; break;
+    case 21: model = 0xa8f747ae; break;
+    case 22: model = 0x2b4d0331; break;
     }
 
-    self->CreateBodyEffectChecked2(iVar7 != 0, bt, iVar7, effect, 1);
+    self->CreateBodyEffectChecked2(model != 0, nIndex, model, effectId, 1);
+    ToolEffect* const effect = (ToolEffect*)((CCM_s00c0_ddb0*)this)->dfb0(effectId);
+    if (effect && self->mField1014) {
+        char* const parts = *(char**)(*(char**)((char*)self->mFieldB54 + 0x17c) + 0x2e4);
+        const nSPCreatureAnim::creature_body_static_data* const body = *(nSPCreatureAnim::creature_body_static_data**)(parts + effect->mPart * 0x2bc);
+        ((SP::cSPCreatureCitizen*)this)->SetGraspedEffectOffsets(body, (nSPCreatureAnim::creature_effect*)effect);
 
-    void* found = self->FUN_00c0dfb0(effect);
-    if (found == 0)
-        return;
-    if (self->mField1014 == 0)
-        return;
-
-    int   a   = *(int*)((char*)found + 8);
-    char* t   = (char*)self->mFieldB54;
-    char* u   = *(char**)(t + 0x17c);
-    char* v   = *(char**)(u + 0x2e4);
-    void* val = *(void**)(v + a * 0x2bc);
-    ((SP::cSPCreatureCitizen*)self)->SetGraspedEffectOffsets((nSPCreatureAnim::creature_body_static_data const*)val, (nSPCreatureAnim::creature_effect*)found);
-
-    void* rr = self->FUN_00c23f80((int)param_2, iVar7, a, local58);
-    if (param_2 == 0x14 && rr != 0)
-    {
-        char* e = (char*)found;
-        if (*(u8*)((char*)rr + 0x18) == 0 && ((creature_part_caps_holder*)(effect + 0x150))->GetCapCreature(0x70737267, 0) != 0)
-        {
-            *(float*)(e + 0x18) = 0.0f;
-            *(float*)(e + 0x1c) = 0.0f;
-            *(float*)(e + 0x20) = 0.0f;
-            *(float*)(e + 0x24) = 1.0f;              // 0x1485720 (_HK_REAL_ONE)
+        const char* const holder = (const char*)((CitizenCall*)this)->FUN_00c23f80(nTool, model, effect->mPart, animation);
+        if (nTool == 20 && holder) {
+            if (!holder[0x18] && ((const creature_part_caps_holder*)((const char*)body + 0x150))->GetCapCreature(0x70737267, false))
+                effect->SetRotation(0.0f, 0.0f, 0.0f, 1.0f);
+            else if (((const creature_part_caps_holder*)((const char*)body + 0x150))->GetCapCreature(0x74756f6d, false))
+                effect->SetRotation(-0.866025388f, 0.0f, 0.0f, 0.5f);
         }
-        else if (((creature_part_caps_holder*)(effect + 0x150))->GetCapCreature(0x74756f6d, 0) != 0)
-        {
-            *(float*)(e + 0x18) = -0.866025388f;     // 0x146aaf4
-            *(float*)(e + 0x1c) = 0.0f;
-            *(float*)(e + 0x20) = 0.0f;
-            *(float*)(e + 0x24) = 0.5f;              // 0x1471064
+
+        EA::Swarm::cIVisualEffect* const visual = effect->mpVisual;
+        if (visual) {
+            if (useColor) {
+                const float* const color = ((ToolIdentity*)this)->GetColor();
+                visual->SetFloatParams(EA::Swarm::cIVisualEffect::kParamColor, color, 3);
+            }
+            XformMsg transform;
+            effect->mpVisual->GetSourceTransform((EA::Swarm::cTransform*)&transform);
+            ((cSPTransform&)transform).SetScale(scale);
+            effect->mpVisual->SetSourceTransform((const EA::Swarm::cTransform&)transform);
         }
     }
-
-    void* obj8c = *(void**)((char*)found + 0x8c);
-    if (obj8c == 0)
-        return;
-
-    if (bVar2)
-    {
-        void* res = ((FnPtrThis)((void**)self->mVtbl)[0xe0 / 4])(self_);
-        ((Fn3This)((void**)obj8c)[0x44 / 4])(obj8c, 5, res, 3);
-    }
-
-    XformMsg48 msg;
-    msg.FUN_00434040();
-    void* obj8c2 = *(void**)((char*)found + 0x8c);
-    ((FnMsgThis)((void**)obj8c2)[0x20 / 4])(obj8c2, &msg);
-
-    void* obj8c3 = *(void**)((char*)found + 0x8c);
-    msg.mField02 += 1;
-    msg.mField10 = dist;
-    ((FnMsgThis)((void**)obj8c3)[0x18 / 4])(obj8c3, &msg);
 }
 
 struct C_00c123f0_s00c25480 { bool FUN_00c123f0(unsigned int); };

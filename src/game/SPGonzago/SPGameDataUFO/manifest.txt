@@ -86,3 +86,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ??0cSPGameDataUFO@@QAE@XZ  00c3c870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_0105c3d0  0105c3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_0105c5d0  0105c5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitNPC@cSPGameDataUFO@SP@@QAEXPAVcEmpire@2@H@Z  00c3dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -13,3 +13,4 @@
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?MomentPass@@YAXPAH000PAM@Z  006e1260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?CRAPI_getcolour@@YAHUCRAPIColor@@HPBEI@Z  006e22d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?CRAPI_diffuseerror@@YAXPAEPBEHHHHHPBUCRAPIDitherMap@@@Z  006e20f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCRAPI.cpp  _WU_close@16  006e1db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

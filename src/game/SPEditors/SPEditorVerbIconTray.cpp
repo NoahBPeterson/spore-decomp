@@ -58,6 +58,9 @@ class cVerbIconRollover {  // defined in SPEditors/SPVerbIconRollover.cpp
     char mData[0x78];
     cVerbIconRollover();                 // 0x006051d0
     explicit cVerbIconRollover(unsigned int layoutID);  // 0x00605220
+    void SetVisibility(unsigned int windowID, unsigned int visible);  // 0x006052c0
+    void FUN_006052f0();                 // 0x006052f0
+    void Layout();                       // 0x006053a0
 };
 struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
@@ -1173,10 +1176,97 @@ eastl::wstring cSPEditorVerbIconTray_s005e_5d40::GetTrayDescription()
 }
 }  // namespace SP
 
+namespace EA { namespace UTFWin { class IWindowMgr; } }
+namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }          // 0x0067caa0
+#include "SPEditors/VerbIconTrayCallees.h"
+// EA::Variant that refers to a string
+struct TrayText_005e6b40 {
+  char mData[0x10];
+  unsigned short mFlags;                                      // +0x10
+  unsigned short mTypeId;                                     // +0x12
+  TrayText_005e6b40(const eastl::wstring& text) : mFlags(0), mTypeId(0) { ((EA::Variant_s0093_d740*)this)->Construct(0x13, 9, &text, 0x10, 1); }
+  ~TrayText_005e6b40() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(false); }
+};
+struct TrayPoint_005e6b40 {
+  float x, y;
+  TrayPoint_005e6b40(float x_, float y_) : x(x_), y(y_) {}
+  TrayPoint_005e6b40(const TrayPoint_005e6b40& p) : x(p.x), y(p.y) {}
+};
+struct TrayArea_005e6b40 {
+  float left, top, right, bottom;
+  TrayArea_005e6b40(const TrayArea_005e6b40& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
+};
+struct TrayWindow_005e6b40 {                                  // a window or the window manager, by the slots used here
+  PV(0)
+  virtual TrayWindow_005e6b40* GetMainWindow();               // +0x04, of the window manager
+  PV(2) PV(3)
+  virtual TrayWindow_005e6b40* GetParent();                   // +0x10
+  PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
+  virtual const TrayArea_005e6b40& GetArea();                 // +0x34
+  virtual const TrayArea_005e6b40& GetRealArea();             // +0x38
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30) PV(31)
+  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
+  virtual TrayPoint_005e6b40 LocalToGlobal(TrayPoint_005e6b40 point);   // +0xc0
+};
+struct TrayRollover_005e6b40 {                                // the rollover, by the slot and functions used here
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
+  virtual void Update();                                      // +0x20
+  void SetText(unsigned int id, const TrayText_005e6b40& text) { ((cEntryMap*)this)->Set(id, (const Variant_s0082_8c30*)&text, 1, 0); }
+};
+namespace SP {
+struct TrayLevel_005e6b40 {                                   // the override data's levels
+  char pad00[0x18];
+  float mScaledLevel;                                         // +0x18
+  char pad1c[4];
+  float mBaseLevel;                                           // +0x20
+  char pad24[0xc0 - 0x24];
+  EA::AutoRefCount_s005e_5d40<cPropertyList_s005e_5d40> mpProperties;   // +0xc0
+  bool HasProperties() const { return mpProperties.mpObject != 0; }
+  cPropertyList_s005e_5d40* GetProperties() const { return mpProperties; }
+};
+}
+
+static inline void SetLevelNumber_005e6b40(unsigned level) { *(unsigned*)(g_pTranslator + 0x58) = (unsigned)level; }
+
+// Fills the tray's rollover with its name, level and description, and shows it above the tray's icon.
 // @ 0x005e6b40
 namespace SP {
-// DoMessage: not written here yet (the complete draft is in match/slices/s005e6b40). Do not put an empty body here:
-// the compiler would inline it into DoMessage's caller (0x005e6fb0) and drop the call that retail makes.
+void cSPEditorVerbIconTray_s005e_6b40::DoMessage(IWindow_s005e_6b40* w)
+{
+  cSPEditorVerbIconTray_s005e_5d40* const tray = (cSPEditorVerbIconTray_s005e_5d40*)this;
+  ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->SetText(0x331cc0e, TrayText_005e6b40(tray->GetTrayName(0)));
+
+  SP::cString text;
+  if (tray->pad91) {
+    if (tray->mShowLevelBar && ((TrayLevel_005e6b40*)tray->mOverrideData.mpObject))
+      SetLevelNumber_005e6b40((unsigned)((TrayLevel_005e6b40*)tray->mOverrideData.mpObject)->mBaseLevel);
+    else if (tray->mShowLevelText && ((TrayLevel_005e6b40*)tray->mOverrideData.mpObject))
+      SetLevelNumber_005e6b40((unsigned)((TrayLevel_005e6b40*)tray->mOverrideData.mpObject)->mScaledLevel);
+    else
+      SetLevelNumber_005e6b40((unsigned)tray->mLevelTotal);
+
+    if (tray->mVerbTrayProperties->HasProperty(0x62d00e8))
+      GetPropertyAsText(tray->mVerbTrayProperties, 0x62d00e8, &text);
+    else if (((TrayLevel_005e6b40*)tray->mOverrideData.mpObject) && ((TrayLevel_005e6b40*)tray->mOverrideData.mpObject)->HasProperties())
+      GetPropertyAsText(((TrayLevel_005e6b40*)tray->mOverrideData.mpObject)->GetProperties(), 0x62d00e8, &text);
+    ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->SetText(0x4d97708, TrayText_005e6b40(eastl::wstring(text.c_str())));
+  } else {
+    static const eastl::wstring sNoLevel;
+    ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->SetText(0x4d97708, TrayText_005e6b40(sNoLevel));
+  }
+  if (tray->mVerbTrayProperties->HasProperty(0x4acedf9))
+    ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->SetText(0x331cc0f, TrayText_005e6b40(tray->GetTrayDescription()));
+
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->SetVisibility(0x4d97710, 0);
+  ((TrayRollover_005e6b40*)tray->mRollover.mpObject)->Update();
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->Layout();
+
+  const TrayArea_005e6b40& area = ((TrayWindow_005e6b40*)tray->mWinIcon.mpObject)->GetRealArea();
+  const TrayPoint_005e6b40 position = ((TrayWindow_005e6b40*)tray->mWinIcon.mpObject)->GetParent()->LocalToGlobal(TrayPoint_005e6b40((area.right + area.left) * 0.5f, (area.bottom + area.top) * 0.5f));
+  const TrayArea_005e6b40 screen = ((TrayWindow_005e6b40*)SP::WindowManager())->GetMainWindow()->GetArea();
+  ((cVerbIconRollover*)tray->mRollover.mpObject)->FUN_006052f0();
+  ((cSPUIPropertyLayout*)((TrayRollover_005e6b40*)tray->mRollover.mpObject))->SetPositionAndOffset(position.x, position.y, (screen.right - screen.left) * 0.025f, (screen.bottom - screen.top) * (1.0f / 30.0f));
+}
 }  // namespace SP
 
 // @ 0x005e6fb0

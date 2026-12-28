@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?GetEventMask@cSPUIFeedEditAssetView@SP@@UBEIXZ  0065c6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIFeedEdit.cpp  ?FindChar@@YAXPB_W00@Z  0065c730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FindChar@@YAPB_WPB_W0AB_W@Z  0065c730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cae0@cSPUIFeedEdit@@QAEXXZ  0065cae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?UpdateStrings@cSPUIFeedEdit@@QAEXXZ  0065cb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cc50@cSPUIFeedEdit@@QAEXXZ  0065cc50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -106,3 +106,4 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cf30@cSPUIFeedEditAssetView@@QAE_NHHHPAH@Z  0065cf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Construct@FeedEdit@@QAEPAU1@XZ  0065daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoInsertValue@AssetVec@@QAEXPAUAssetInfo_s0065_df30@@0@Z  0065df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@SubA@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  0065ea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

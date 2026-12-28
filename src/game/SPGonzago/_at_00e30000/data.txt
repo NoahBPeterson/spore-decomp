@@ -3,3 +3,4 @@
 016ac604 gImpostorModelRotationRate
 016ac614 gRingEffectRotationRate
 016ac624 gRingEffectID
+016ac5c4 gCardRotationAngle

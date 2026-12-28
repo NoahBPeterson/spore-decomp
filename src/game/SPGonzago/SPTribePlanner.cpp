@@ -924,11 +924,6 @@ struct PlannerGroup_s00ce_3eb0 {
     PlannerStep* mpStepsCap;        // 0x0c
     uint32_t mPad10[0x02];          // 0x10
 };
-struct OrderContext {
-    cTribe_s00ce_3eb0* mpTribe;                // 0x00
-    uint32_t mPad04[0x02];          // 0x04
-    uint32_t mnCount;               // 0x0c
-};
 class cGonzagoSimulator : public IRefCounted {
 public:
     void Update(float fDeltaTime, uint nFlags);
@@ -944,9 +939,6 @@ void* GetActiveContext();
 SP::cGameNounManager* NounManager();
 uint32_t GameTimeFlags();
 uint64_t GameTimeDelta(uint nFlags);
-void GiveCityOrder(int nOrder, float fRadius);
-void ReleaseVariant(Variant_s00ce_3eb0* pVariant);
-float GetTribeRadius(cTribe_s00ce_3eb0* pTribe);
 void CopyPlannerStepRange(PlannerStep* pFirst, PlannerStep* pLast, PlannerStep* pDest);
 bool CopyPlannerGroupsInternal(PlannerGroup_s00ce_3eb0* pFirst, PlannerGroup_s00ce_3eb0* pLast,
                                PlannerGroup_s00ce_3eb0* pDest, PlannerGroup_s00ce_3eb0* pOwner);
@@ -3433,82 +3425,6 @@ void __cdecl DeactivatePlanThunk0(void* plan, int a, int b, int c, int d, SP::Pl
     DeactivatePlan((cTribePlannerContext_s00ce_2330*)plan, (uint32_t)ctx->mpPlan, (uint32_t)ctx->mpContext, 0);
 }
 
-// @ 0x00ce3eb0
-bool OrderNearbyCitizensToAttack(OrderContext* pContext, float fRange, float fStep)
-{
-    cTribe_s00ce_3eb0* pTribe = pContext->mpTribe;
-    void* pWorld = GetSimulatorContext();
-    if (pWorld == nullptr || pContext->mnCount == 0)
-        return false;
-
-    cTribePlanConfiguration_s00ce_3eb0* pPlan = (cTribePlanConfiguration_s00ce_3eb0*)SP::GetTribePlanConfiguration(pTribe->mTribeId);
-    if (pPlan == nullptr)
-        return false;
-
-    fRange -= fStep;
-    if (fRange < 0.0f) {
-        fRange = 2.0f;
-        uint32_t nCount = pContext->mnCount;
-        if (nCount > pPlan->mMaxWorkers)
-            nCount = pPlan->mMaxWorkers;
-
-        void* pTool = ((cTribe*)pTribe)->GetToolOfType(10);
-        Vec3_s00ce_3eb0* pCenter = pTribe->GetPosition();
-        float fRadius = GetTribeRadius(pTribe);
-        float fLimit = fRadius * fRadius;
-        float fSetting = fRadius * 0.75f;
-
-        void* pCitizens = pTribe->GetCitizenList();
-        for (int pass = 0; pass < 2 && nCount != 0; ++pass) {
-            cSPCreatureCitizen** pBegin = (cSPCreatureCitizen**)*(void**)pCitizens;
-            cSPCreatureCitizen** pEnd = (cSPCreatureCitizen**)*((void**)pCitizens + 1);
-            for (cSPCreatureCitizen** ppCitizen = pBegin; ppCitizen != pEnd; ++ppCitizen) {
-                if (nCount == 0)
-                    break;
-                cSPCreatureCitizen* pCitizen = *ppCitizen;
-                if (!pCitizen->IsAvailable())
-                    continue;
-                if (!((SP::cSPCreatureCitizen*)pCitizen)->IsLeader() && pPlan->mMaxWorkers == 0)
-                    continue;
-                Vec3_s00ce_3eb0* pPosition = pCitizen->GetPosition();
-                float fDx = pPosition->mX - pCenter->mX;
-                float fDy = pPosition->mY - pCenter->mY;
-                float fDz = pPosition->mZ - pCenter->mZ;
-                float fDistance = fDx * fDx + fDy * fDy + fDz * fDz;
-                if (pass == 0 ? fDistance < fLimit : fDistance > fLimit) {
-                    if (GetSimulatorContext() != nullptr) {
-                        --nCount;
-                        Variant_s00ce_3eb0 param;
-                        GiveCityOrder(4, fSetting);
-                        pCitizen->GiveOrder(4, 10, &param);
-                        ReleaseVariant(&param);
-                    }
-                }
-            }
-        }
-
-        if (nCount != 0 && pPlan->mMaxWorkers != 0) {
-            cSPCreatureCitizen* pChieftain = ((cSPCreatureCitizen*)((SP::cTribe_s00c8_fbb0*)pTribe)->GetChieftain());
-            if (pChieftain != nullptr && pChieftain->IsAvailable()) {
-                Vec3_s00ce_3eb0* pPosition = pChieftain->GetPosition();
-                float fDx = pPosition->mX - pCenter->mX;
-                float fDy = pPosition->mY - pCenter->mY;
-                float fDz = pPosition->mZ - pCenter->mZ;
-                if (fDx * fDx + fDy * fDy + fDz * fDz > fLimit) {
-                    Variant_s00ce_3eb0 param;
-                    GiveCityOrder(4, fSetting);
-                    pChieftain->GiveOrder(4, 10, &param);
-                    ReleaseVariant(&param);
-                } else {
-                    return false;
-                }
-            }
-        }
-        (void)pTool;
-    }
-    return true;
-}
-
 // A tribe and its tools as the plans below see them.
 struct IRaidedTribe {
     VSLOTS_0_23 VSLOTS_24_27 VSLOTS_28_31 VSLOTS_32_35
@@ -3556,6 +3472,87 @@ static __forceinline float ChieftainDistanceSquared(cCreature* chieftain, const 
     const Vector3* position = ((IGetPos*)((char*)chieftain + 0xc0))->GetPosition();
     float dx = position->x - centre->x, dy = position->y - centre->y, dz = position->z - centre->z;
     return dx * dx + dy * dy + dz * dz;
+}
+
+struct FloatVariant : EA::Variant { FloatVariant(const float& value); };   // 0x007c7e80
+static __forceinline float NearDistanceSquared(cCreature* worker, const Vector3* centre)
+{
+    const Vector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
+    const cSPVector3 v(position->x - centre->x, position->y - centre->y, position->z - centre->z);
+    return v.x * v.x + v.z * v.z + v.y * v.y;
+}
+static __forceinline float CentreDistanceSquared(cCreature* worker, const Vector3* centre)
+{
+    const Vector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
+    const cSPVector3 v(position->x - centre->x, position->y - centre->y, position->z - centre->z);
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+// Keeps the workers a plan needs close to the tribe: those already near it stay, others are called back.
+// @ 0x00ce3eb0
+bool PLANNER_EQUIP_WORKERS_Tick(cTribePlannerContext* ctx, int, int, int, int, float* timer, WorkerFilter*, float dt)
+{
+    float* const checkTimer = timer;
+    cTribe* const tribe = ctx->mpTribe;
+    cAgentOrder* order = ctx->mpTribePlanner->mpOrderManager->FirstPending();
+    if (order && (uint32_t)ctx->mNumAdults > 0) {
+        const int orderType = order->mType;
+        cTribePlanData_s00ce_2330* plan = (cTribePlanData_s00ce_2330*)ctx->mpTribePlanner->GetPlanData(
+            orderType, *order->mParam.GetUInt());
+        const cTribePlanConfiguration_s00ce_2330* const config = plan->GetConfiguration();
+        *checkTimer -= dt;
+        if (0.0f > *checkTimer) {
+            *checkTimer = 2.0f;
+            uint32_t wanted = SmallerCount(config->mNumDesiredAdults, *(const uint32_t*)&ctx->mNumAdults);
+            void* const tool = tribe->GetToolOfType(10);
+            const Vector3* const centre = ((IGetPos*)((char*)tribe + 0x120))->GetPosition();
+            const float radius = tribe->GetRadius();
+            const float radiusSquared = radius * radius;
+            const float distance = radius * 0.75f;
+            PtrList* const members = ((IRaidedTribe*)tribe)->GetMembers();
+
+            for (void** it = members->mpBegin, **end = members->mpEnd; it != end && wanted > 0; ++it) {
+                cCreature* worker = (cCreature*)*it;
+                if (worker->FUN_00c0b770() && CanBeEquipped(worker)
+                    && !(((SP::cSPCreatureCitizen*)worker)->IsLeader() && config->mbExcludeChieftain)
+                    && radiusSquared > NearDistanceSquared(worker, centre)) {
+                    cAgentOrder* current = worker->mpOrderManager->FirstPending();
+                    --wanted;
+                    if (current && current->mType != 4)
+                        worker->GiveOrder(4, tool, (Variant_s00ce_1390*)&FloatVariant(distance));
+                }
+            }
+            if (wanted == 0)
+                return false;
+
+            for (void** it = members->mpBegin, **end = members->mpEnd; it != end && wanted > 0; ++it) {
+                cCreature* worker = (cCreature*)*it;
+                if (worker->FUN_00c0b770() && CanBeEquipped(worker)
+                    && !(((SP::cSPCreatureCitizen*)worker)->IsLeader() && config->mbExcludeChieftain)
+                    && CentreDistanceSquared(worker, centre) > radiusSquared) {
+                    cAgentOrder* current = worker->mpOrderManager->FirstPending();
+                    --wanted;
+                    if (!current || current->mType != 4)
+                        worker->GiveOrder(4, tool, (Variant_s00ce_1390*)&FloatVariant(distance));
+                }
+            }
+
+            if (wanted != 0 && config->mbExcludeChieftain) {
+                cCreature* chieftain = (cCreature*)((SP::cTribe_s00c8_fbb0*)tribe)->GetChieftain();
+                if (CanBeEquipped(chieftain)) {
+                    if (CentreDistanceSquared(chieftain, centre) > radiusSquared) {
+                        cAgentOrder* current = chieftain->mpOrderManager->FirstPending();
+                        if (!current || current->mType != 4)
+                            chieftain->GiveOrder(4, tool, (Variant_s00ce_1390*)&FloatVariant(distance));
+                    } else {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+    return false;
 }
 
 // Gathers the workers of the pending plan from the adults near the tribe and hands each of them a tool.

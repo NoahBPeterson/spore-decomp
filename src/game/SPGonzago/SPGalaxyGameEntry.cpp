@@ -19649,77 +19649,147 @@ void Impl::TestEditorToGame(int* p)
     }
 }
 
+struct NameString_df2ea0 {                                   // an eastl wide string
+    wchar_t *mpBegin, *mpEnd, *mpCapacity;
+    __forceinline void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+};
+struct AssetKey_df2ea0 {
+    int mnInstance, mnType, mnGroup;
+    __forceinline AssetKey_df2ea0(int nInstance, int nType, int nGroup) : mnInstance(nInstance), mnType(nType), mnGroup(nGroup) {}
+};
+struct GameInfo_df2ea0 {
+    char            mPad00[0x20];
+    NameString_df2ea0 msName;                                // +0x20
+    char            mPad2c[0x20];
+    AssetKey_df2ea0 mCreature;                               // +0x4c
+    char            mPad58[0x0c];
+    AssetKey_df2ea0 mVehicle;                                // +0x64
+    AssetKey_df2ea0 mBuilding;                               // +0x70
+    char            mPad7c[0x28];
+    int             mnLevel;                                 // +0xa4
+    int             mnFlow;                                  // +0xa8
+};
+struct HashNode_df2ea0 { unsigned mKey; int mValue; HashNode_df2ea0* mpNext; };
+struct HashIterator_df2ea0 {
+    HashNode_df2ea0*  mpNode;
+    HashNode_df2ea0** mpBucket;
+    __forceinline HashIterator_df2ea0() {}
+    __forceinline HashIterator_df2ea0(HashNode_df2ea0* pNode, HashNode_df2ea0** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+struct HashMap_df2ea0 {
+    unsigned          mHash;
+    HashNode_df2ea0** mpBucketArray;                         // +0x04
+    unsigned          mnBucketCount;                         // +0x08
+    unsigned          mPad0c[4];
+    __forceinline HashNode_df2ea0* DoFindNode(HashNode_df2ea0* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext)
+            if (key == pNode->mKey)
+                return pNode;
+        return 0;
+    }
+    __forceinline HashIterator_df2ea0 end() const { return HashIterator_df2ea0(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __forceinline HashIterator_df2ea0 find(const unsigned& key) const
+    {
+        const unsigned nCount = mnBucketCount;
+        const unsigned n = key % nCount;
+        HashNode_df2ea0** const pBuckets = mpBucketArray;
+        HashNode_df2ea0* const pNode = DoFindNode(pBuckets[n], key);
+        return pNode ? HashIterator_df2ea0(pNode, pBuckets + n) : HashIterator_df2ea0(pBuckets[nCount], pBuckets + nCount);
+    }
+};
+struct HashFinder_df2ea0 { __declspec(noinline) HashIterator_df2ea0 find(const unsigned& key) const { return ((const HashMap_df2ea0*)this)->find(key); } };   // 0x00645ed0
+struct NewGameFlow_df2ea0 {
+    char                    mPad00[0x20];
+    HashMap_df2ea0          mAssetSlots;                     // +0x20
+    char                    mPad3c[0x24];
+    eastl::vector<unsigned> mTexts;                          // +0x60, window and text id in turn
+    char                    mPad74[0x14];
+    unsigned                mnStates;                        // +0x88
+    char                    mPad8c[0x34];
+};
+struct StateMachine_df2ea0 {
+    char               mPad00[0x28];
+    SPUILayout         mLayout;                              // +0x28
+    char               mPad40[0x44];
+    NewGameFlow_df2ea0 maFlows[6];                           // +0x84
+    char               mPad504[0x124];
+    GameInfo_df2ea0*   mpGameInfo;                           // +0x628
+    __forceinline IWindow_s00df_2d80* FindWindow(const unsigned& id) { return (IWindow_s00df_2d80*)((cSPUILayout*)&mLayout)->FindWindowByID(id, 1); }
+};
+
 // @ 0x00df2ea0
+// Sets the screen up for the level a new game starts at.
 void StateMachine::SetLevel(int level)
 {
-    GameEntry_s00df_2d80* p = this->mEntry;
-    if (p != 0) {
-        p->mA8 = level;
-        p->mA4 = level;
-        if (p->m20 != p->m24) {
-            *p->m20 = 0;
-            p->m24 = p->m20;
-        }
-        p->m70.a = 0;
-        p->m70.b = 0;
-        p->m70.c = 0;
-        p->m4c = p->m70;
-        p->m64 = p->m4c;
-        this->SelectTheme(0);
+    StateMachine_df2ea0* const self = (StateMachine_df2ea0*)this;
+    if (self->mpGameInfo) {
+        self->mpGameInfo->mnFlow = level;
+        self->mpGameInfo->mnLevel = level;
+        self->mpGameInfo->msName.clear();
+        self->mpGameInfo->mBuilding = AssetKey_df2ea0(0, 0, 0);
+        self->mpGameInfo->mCreature = self->mpGameInfo->mBuilding;
+        self->mpGameInfo->mVehicle = self->mpGameInfo->mCreature;
+        ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SelectTheme(0);
     }
 
-    unsigned ids[5];
-    ids[0] = 0x5a72f76;
-    ids[1] = 0x6149c87;
-    ids[2] = 0x5a72f77;
-    ids[3] = 0x5a72f78;
-    ids[4] = 0x5a72f79;
-    for (int i = 0; i < 5; i++)
-        ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(ids[i], 1))->Slot7C(1, 0);
-
-    IWindow_s00df_2d80* w = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(0x62f1f94, 1));
-    if (w != 0)
-        w->Slot7C(1, 0);
+    const unsigned hidden[] = { 0x5a72f76, 0x6149c87, 0x5a72f77, 0x5a72f78, 0x5a72f79 };
+    for (unsigned i = 0; i < 5; ++i)
+        self->FindWindow(hidden[i])->Slot7C(1, 0);
+    if (IWindow_s00df_2d80* const pWindow = self->FindWindow(0x62f1f94))
+        pWindow->Slot7C(1, 0);
 
     cString summary;
+    NewGameFlow_df2ea0& flow = self->maFlows[level];
+    {
+        const HashIterator_df2ea0 a = flow.mAssetSlots.find(8);
+        if (a.mpNode == flow.mAssetSlots.end().mpNode) {
+            const HashIterator_df2ea0 b = ((HashFinder_df2ea0*)&flow.mAssetSlots)->find(3);
+            if (b.mpNode == flow.mAssetSlots.end().mpNode)
+                ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomCreature();
 
-    tNewGameFlow* flow = &this->mFlow[level];
-    if (!HashHasKey(&flow->mMap20, 8) && !HashHasKey(&flow->mMap20, 3))
-        ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomCreature();
-
-    switch (level) {
-    case 0: summary = cString(0x2b7a0311, 0x5b08702, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d1); break;
-    case 1: summary = cString(0x2b7a0311, 0x5b08703, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218c9); break;
-    case 2: summary = cString(0x2b7a0311, 0x5b08704, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5adf8e2); break;
-    case 4: summary = cString(0x2b7a0311, 0x5b08705, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b8a143); break;
-    case 5: summary = cString(0x2b7a0311, 0x5b08706, 0); ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d9); break;
+        }
     }
-
-    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, (wchar_t const*)((summary.c_str())));
+    switch (level) {
+    case 0:
+        summary = cString(0x2b7a0311, 0x5b08702, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d1);
+        break;
+    case 1:
+        summary = cString(0x2b7a0311, 0x5b08703, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218c9);
+        break;
+    case 2:
+        summary = cString(0x2b7a0311, 0x5b08704, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5adf8e2);
+        break;
+    case 4:
+        summary = cString(0x2b7a0311, 0x5b08705, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b8a143);
+        break;
+    case 5:
+        summary = cString(0x2b7a0311, 0x5b08706, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->ShowSkin(0x5b218d9);
+        break;
+    }
+    ((SP::cGalaxyGameEntryUIStateMachine_s00de_f400*)this)->SetStateSummaryText(1, 0x5b08739, summary.c_str());
     ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectNextState();
 
-    ((cSPUILayout*)&this->mLayout)->FindWindowByID(0x5af2b91, 1);
-
-    for (unsigned i = 0; i < 5; i++) {
-        IWindow_s00df_2d80* flagW = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(kUIFlagIds[i], 1));
-        if (flagW != 0)
-            flagW->Slot7C(1, i < flow->m88);
-        IWindow_s00df_2d80* btnW = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(kUIPanelButtonIds[i], 1));
-        if (btnW != 0)
-            btnW->Slot7C(1, i < flow->m88);
+    self->FindWindow(0x5af2b91);
+    for (unsigned i = 0; i < 5; ++i) {
+        if (IWindow_s00df_2d80* const pFlag = self->FindWindow(kUIFlagIds[i]))
+            if (i >= flow.mnStates) pFlag->Slot7C(1, 0); else pFlag->Slot7C(1, 1);
+        if (IWindow_s00df_2d80* const pButton = self->FindWindow(kUIPanelButtonIds[i]))
+            if (i >= flow.mnStates) pButton->Slot7C(1, 0); else pButton->Slot7C(1, 1);
     }
 
-    unsigned* begin = flow->m60;
-    unsigned count = (unsigned)(flow->m64 - flow->m60) >> 2;
-    for (unsigned i = 0; i < count; i += 2) {
-        unsigned* e = begin + i;
-        IWindow_s00df_2d80* lw = ((IWindow_s00df_2d80*)((cSPUILayout*)&this->mLayout)->FindWindowByID(e[0], 1));
-        cString text(0x2b7a0311, e[1], 0);
-        if (lw != 0)
-            lw->Slot80(text.c_str());
+    for (unsigned i = 0; i < flow.mTexts.size(); i += 2) {
+        IWindow_s00df_2d80* const pWindow = self->FindWindow(flow.mTexts[i]);
+        cString text(0x2b7a0311, flow.mTexts[i + 1], 0);
+        if (pWindow)
+            pWindow->Slot80(text.c_str());
     }
-
-    ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetAssetButtons(1, 1, 1);
+    ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->ResetAssetButtons(true, true, true);
 }
 
 // @ 0x00df32d0
@@ -20851,37 +20921,49 @@ void cDownloadDialog::FUN_00df6040()
         DAT_016a16a4 = b;
 }
 
+struct LabelRect_df6140 {
+    float l, t, r, b;
+    LabelRect_df6140() {}
+    LabelRect_df6140(const LabelRect_df6140& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
+};
+struct LabelWindow_df6140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual const LabelRect_df6140& GetLocation();                        // +0x34
+    virtual const LabelRect_df6140& GetArea();                            // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void SetLocation(float x, float y);                           // +0x64
+};
+struct LabelEntry_df6140 { char mPad00[0xac]; bool mKeepOnScreen; char mPadAd[0xb8 - 0xad]; cSPUILayout* mpLayout; };
+template <class T> static __forceinline const T& MinOf_df6140(const T& a, const T& b) { return a < b ? a : b; }
+template <class T> static __forceinline const T& MaxOf_df6140(const T& a, const T& b) { return a < b ? b : a; }
+
+// Centres an entry's label on a point, inside the screen's margins, and moves it only when it is off by more than four pixels.
 // @ 0x00df6140
-bool cDownloadDialog::FUN_00df6140(Obj* a, float x, float y)
+bool cDownloadDialog::FUN_00df6140(Obj* object, float x, float y)
 {
-    if (*(void**)((char*)a + 0xb8) == 0)
-        return false;
-    cSPUILayout_s00df_5670* lay = *(cSPUILayout_s00df_5670**)((char*)a + 0xb8);
-    IWinNode* w = (IWinNode*)((cSPUILayout*)lay)->FindWindowByID(0x2e5a4a8, 0);
-    if (w) {
-        Vector4 area;
-        SPUIHelpers_GetMainWindowArea_s00df_5670(&area);
-        Vector4* r1 = w->v38();
-        float a0 = r1->x, a1 = r1->y, a2 = r1->z, a3 = r1->w;
-        Vector4* r2 = w->v34();
-        float p0 = r2->x, p1 = r2->y;
-        x = x - (a2 - a0) * DAT_01471064;
-        y = y - (a3 - a1) * DAT_01471064;
-        if (*(char*)((char*)a + 0xac) != 0) {
-            float ty = (area.z - area.x) - gSavedGameBottomMargin;
-            float tx = (area.w - area.y) - gSavedGameRightMargin;
-            float limx = gSavedGameLeftMargin;
-            float limy = gSavedGameTopMargin;
-            if (y <= ty) { /* keep y */ } else y = ty;
-            if (limy <= y) y = limy;
-            if (x <= tx) { /* keep x */ } else x = tx;
-            if (limx <= x) x = limx;
+    const LabelEntry_df6140* const entry = (const LabelEntry_df6140*)object;
+    LabelWindow_df6140* const window = entry->mpLayout ? (LabelWindow_df6140*)entry->mpLayout->FindWindowByID(0x2e5a4a8, false) : 0;
+    if (window) {
+        LabelRect_df6140 area;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+        const LabelRect_df6140 rect = window->GetArea();
+        const LabelRect_df6140 position = window->GetLocation();
+        float left = x - (rect.r - rect.l) * 0.5f;
+        float top = y - (rect.b - rect.t) * 0.5f;
+        if (entry->mKeepOnScreen) {
+            const float minX = gSavedGameLeftMargin;
+            const float maxX = area.r - area.l - gSavedGameRightMargin;
+            const float minY = gSavedGameTopMargin;
+            const float maxY = area.b - area.t - gSavedGameBottomMargin;
+            top = MaxOf_df6140(MinOf_df6140(maxY, top), minY);
+            left = MaxOf_df6140(MinOf_df6140(maxX, left), minX);
         }
-        if (fabsf(p0 - x) > DAT_014853e0 || fabsf(p1 - y) > DAT_014853e0) {
-            w->v64(x, y);
-        }
+        if (fabsf(position.l - left) > 4.0f || fabsf(position.t - top) > 4.0f)
+            window->SetLocation(left, top);
     }
-    return w != 0;
+    return window != 0;
 }
 
 struct DD_df6330 {
@@ -21187,49 +21269,80 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
     return false;
 }
 
+struct IMarker_s00df6980 {                // an IVisualEffect
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Start(int);              // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void SetTransform(const void* transform);   // +0x18
+};
+struct tPoint_s00df6980 {
+    float x, y, z;
+    __forceinline tPoint_s00df6980(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline tPoint_s00df6980(const tPoint_s00df6980& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline tPoint_s00df6980& operator=(const tPoint_s00df6980& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline tPoint_s00df6980 Rotate_s00df6980(float x, float y, float z)
+{
+    return tPoint_s00df6980(g_galaxyRotation.m[0][0] * x + g_galaxyRotation.m[1][0] * y + g_galaxyRotation.m[2][0] * z + g_galaxyOffset.x,
+                             g_galaxyRotation.m[0][1] * x + g_galaxyRotation.m[1][1] * y + g_galaxyRotation.m[2][1] * z + g_galaxyOffset.y,
+                             g_galaxyRotation.m[0][2] * x + g_galaxyRotation.m[1][2] * y + g_galaxyRotation.m[2][2] * z + g_galaxyOffset.z);
+}
+struct tMatrix_s00df6980 {
+    float m[9];
+    tMatrix_s00df6980(const tMatrix_s00df6980& x) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)x); }
+};
+struct tTransform_s00df6980 {             // SP::cSPTransform
+    uint16_t          mFlags;             // +0x00, 4: has an offset
+    uint16_t          mCount;             // +0x02
+    cSPVector3        mOffset;            // +0x04
+    float             mScale;             // +0x10
+    tMatrix_s00df6980 mRotation;          // +0x14
+    tTransform_s00df6980(const tMatrix_s00df6980& rotation, const cSPVector3& offset)
+        : mFlags(0), mCount(0), mOffset(offset), mScale(1.0f), mRotation(rotation) {}
+    __forceinline void SetOffset(const tPoint_s00df6980& offset) { (tPoint_s00df6980&)mOffset = offset; mFlags = 4; mCount = 1; }
+};
+
 // @ 0x00df6980
 void WinB::FUN_00df6980()
 {
-    if (sw20.mStart != 0) return;
+    if (sw20.mStart != 0)
+        return;
 
-    int count = (int)(mpEnd - mpBegin);
-    if (count != 0) {
-        int i = 0;
-        do {
-            Rec* r = &mpBegin[i];
-            if (r->bAD != 0) {
-                RetVt* obj = 0;
-                if (r->bAC == 0)
-                    ((PanelMgr*)g_p16a1344)->mp15c->p08(0x37cf81e6, 0, (void**)&obj);
-                else
-                    ((PanelMgr*)g_p16a1344)->mp15c->p08(0xa77c6b11, 0, (void**)&obj);
-                if (obj != 0) {
-                    GfxPoint p;
-                    p.m04 = (g_mat00 * r->mPosition.x + g_mat01 * r->mPosition.y) + g_mat02 * r->mPosition.z + g_posX;
-                    p.m08 = (g_mat10 * r->mPosition.x + g_mat11 * r->mPosition.y) + g_mat12 * r->mPosition.z + g_posY;
-                    p.m0c = (g_mat20 * r->mPosition.x + g_mat21 * r->mPosition.y) + g_mat22 * r->mPosition.z + g_posZ;
-                    p.m00 = 4;
-                    p.m02 = 1;
-                    p.m10 = kOne;
-                    obj->q18(&p);
-                    obj->q08(0);
-                    if (obj != 0) obj->q04();
-                }
-            }
-            ++i;
-        } while (i < count);
+    for (uint32_t i = 0; i < (uint32_t)(mpEnd - mpBegin); ++i) {
+        const Rec* const __restrict rec = &mpBegin[i];
+        if (!rec->bAD)
+            continue;
+        EA::AutoRefCount<IMarker_s00df6980> effect;
+        if (rec->bAC)
+            ((PanelMgr*)g_p16a1344)->mp15c->p08(0xa77c6b11, 0, (void**)&effect);
+        else
+            ((PanelMgr*)g_p16a1344)->mp15c->p08(0x37cf81e6, 0, (void**)&effect);
+        if (!effect)
+            continue;
+        const tMatrix_s00df6980& rotation = *(const tMatrix_s00df6980*)&g_galaxyRotation;
+        const cSPVector3& offset = *(const cSPVector3*)&g_galaxyOffset;
+        tTransform_s00df6980 transform(rotation, offset);
+        transform.mRotation = rotation;
+        transform.mScale = 1.0f;
+        transform.mOffset = offset;
+        const cSPVector3 at = rec->mPosition;
+        const tPoint_s00df6980 world = Rotate_s00df6980(at.x, at.y, at.z);
+        transform.SetOffset(world);
+        effect->SetTransform(&transform);
+        effect->Start(0);
     }
 
     if (sw20.mUnits == 1) {
-        uint64_t t = __rdtsc();
-        sw20.mElapsed = 0;
-        sw20.mStart = t;
-        return;
+        sw20.mStart = __rdtsc();
+    } else {
+        uint64_t now;
+        QueryPerformanceCounter((LARGE_INTEGER*)&now);
+        sw20.mStart = now;
     }
-    uint64_t t;
-    QueryPerformanceCounter((LARGE_INTEGER*)&t);
     sw20.mElapsed = 0;
-    sw20.mStart = t;
 }
 
 // @ 0x00df6c40

@@ -72,6 +72,16 @@ virtual void w0c();
     virtual void SetField08(void* pValue);                      // 0x014
     virtual EA::IO::IStream* GetStream();                       // 0x018
 };
+class cReader {
+public:
+virtual void r00();
+virtual void r04();
+virtual void r08();
+virtual void r0c();
+    virtual const uint32_t* GetKey();                           // 0x010
+virtual void r14();
+    virtual EA::IO::IStream* GetStream();                       // 0x018
+};
 class cFactoryCityMusic {
 public:
 virtual void f00();
@@ -88,13 +98,14 @@ virtual void f1c();
 
     bool WriteResource(cResourceCityMusic* pResource, cWriter* pWriter,
                        void* pUnusedA, void* pUnusedB);         // 0x00eb1c10
+    bool ReadResource(cReader* pReader, cResourceCityMusic* pResource,
+                      void* pUnusedA, void* pUnusedB);          // 0x00eb20d0
     bool CreateResource(void* pArg1, void** ppOut, uint32_t nArg3,
                         uint32_t nArg4);                        // 0x00eb1dc0
 };
 // ---- items of slice s00eb0ea0 end
 
 // ---- items of slice s00eb1e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void  __fastcall FUN_00530670(void* self, int dummy);                    // 0x00530670 ~string
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);
 extern "C" void* __cdecl memcpy(void* d, const void* s, unsigned n);
 namespace SP {
@@ -110,7 +121,6 @@ class cGameCinematicsAppMode { public:
     cGameCinematicsAppMode* CtorBody();                 // 0x00eb28e0
     bool Activate();                                    // 0x00eb2990
     void Deactivate();                                  // 0x00eb2c70
-    bool ReadResource(void* a1, void* a2, int a3, int a4); // 0x00eb20d0
 };
 }
 extern "C" char g_13f09b4[];  // "Simulator" allocator name
@@ -127,6 +137,16 @@ struct VectorI {
     }
 };
 struct Str8 { char* mpBegin; char* mpEnd; char* mpCap; void resize(unsigned n); };  // resize 0x00478930
+extern char gEmptyString[];                                    // 0x01667bac
+struct MapStr {                                                // eastl::string
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32_t mAllocator;
+    MapStr() : mpBegin(gEmptyString), mpEnd(gEmptyString), mpCapacity(gEmptyString + 1) {}
+    ~MapStr();                                                 // 0x00530670
+    void resize(unsigned n) { ((Str8*)this)->resize(n); }
+};
 struct V_00eb0230 { unsigned* b; unsigned* e; unsigned* c; void FUN_00eb0230(unsigned n); };  // 0x00eb0230
 typedef void*  (__thiscall *FP0)(void*);
 typedef void*  (__thiscall *FP1)(void*, int);
@@ -143,6 +163,21 @@ static __forceinline bool WriteValue(EA::IO::IStream* pStream, uint32_t nValue)
 static __forceinline bool WriteArray(EA::IO::IStream* pStream, const uint32_t* pData, uint32_t nCount)
 {
     return EA::IO::WriteUint32(pStream, pData, nCount, 0);
+}
+
+// The counterparts of WriteArray for a vector's storage: resize, then read into it.
+static __forceinline bool ReadIndexArray(EA::IO::IStream* pStream, uint32_t** pVector, const int32_t& nCount)
+{
+    ((V_00eb0230*)pVector)->FUN_00eb0230(nCount);
+    uint32_t* const pData = *pVector;
+    return EA::IO::ReadInt32(pStream, (int32_t*)pData, nCount, 0);
+}
+
+static __forceinline bool ReadFloatArray(EA::IO::IStream* pStream, uint32_t** pVector, const int32_t& nCount)
+{
+    ((VectorI*)pVector)->resize(nCount);
+    uint32_t* const pData = *pVector;
+    return EA::IO::ReadInt32(pStream, (int32_t*)pData, nCount, 0);
 }
 
 // @ 0x00eb1c10
@@ -276,70 +311,63 @@ void VectorI::resize(unsigned n)
     erase(begin + n, e);
 }
 
+// Reads the 'PMC ' chunk that WriteResource writes.  Version 0 also holds three names and a 64-bit id, which are skipped.
 // @ 0x00eb20d0
-namespace SP {
-bool cGameCinematicsAppMode::ReadResource(void* a1, void* a2, int a3, int a4)
+bool cFactoryCityMusic::ReadResource(cReader* pReader, cResourceCityMusic* pResource, void* pUnusedA, void* pUnusedB)
 {
-    (void)a3; (void)a4;
-    int* obj = (int*)a2;
-    int* p = (int*)((FP0)VT(a1)[0x10 / 4])(a1);
-    obj[2] = p[0];
-    obj[3] = p[1];
-    obj[4] = p[2];
+    const uint32_t* const pKey = pReader->GetKey();
+    pResource->mnField08 = pKey[0];
+    pResource->mnField0C = pKey[1];
+    pResource->mnField10 = pKey[2];
 
-    int* chunk = (int*)((FP1)VT(obj)[0xc / 4])(obj, 0x4f67fb5);
-    if (chunk == 0) return false;
-    bool ok = true;
-
-    EA::IO::IStream* stream = (EA::IO::IStream*)((FP0)VT(a1)[0x18 / 4])(a1);
-    int hdr = 0, ver = 0, cnt = 0;
-    ok = ok && EA::IO::ReadInt32(stream, &hdr, 1, 0);
-    ok = ok && EA::IO::ReadInt32(stream, &ver, 1, 0);
-    if (!ok || hdr != 0x20434d50 || (unsigned)ver > 1u) return false;
-
-    ok = ok && EA::IO::ReadInt32(stream, &chunk[5], 1, 0);
-    ok = ok && EA::IO::ReadInt32(stream, &chunk[6], 1, 0);
-    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-    if (ok) {
-        ((V_00eb0230*)((char*)chunk + 0x1c))->FUN_00eb0230(cnt);
-        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x1c), cnt, 0);
-        ((VectorI*)((char*)chunk + 0x30))->resize((unsigned)cnt);
-        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x30), cnt, 0);
-    }
-    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-    if (ok) {
-        ((V_00eb0230*)((char*)chunk + 0x44))->FUN_00eb0230(cnt);
-        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x44), cnt, 0);
-    }
-    ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-    if (ok) {
-        ((VectorI*)((char*)chunk + 0x58))->resize((unsigned)cnt);
-        ok = ok && EA::IO::ReadInt32(stream, (int32_t*)*(void**)((char*)chunk + 0x58), cnt, 0);
-    }
-    if (ok && ver == 0) {
-        Str8 str;
-        str.mpBegin = (char*)0x1667bac;
-        str.mpEnd   = (char*)0x1667bac;
-        str.mpCap   = (char*)0x1667bad;
-        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-        if (ok) {
-            str.resize(cnt);
-            ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
+    cResourceCityMusic* const pData = (cResourceCityMusic*)pResource->GetProperty(0x04f67fb5);
+    bool bOk = (pData != nullptr);
+    if (bOk) {
+        EA::IO::IStream* const pStream = pReader->GetStream();
+        int32_t nMagic, nVersion;
+        bOk &= EA::IO::ReadInt32(pStream, &nMagic, 1, 0);
+        bOk &= EA::IO::ReadInt32(pStream, &nVersion, 1, 0);
+        if (bOk && nMagic == 0x20434d50 && (uint32_t)nVersion <= 1) {
+            int32_t nCount;
+            bOk &= EA::IO::ReadInt32(pStream, (int32_t*)&pData->mnField14, 1, 0);
+            bOk &= EA::IO::ReadInt32(pStream, (int32_t*)&pData->mnField18, 1, 0);
+            bOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+            if (bOk) {
+                bOk &= ReadIndexArray(pStream, &pData->mpData1CBegin, nCount);
+                bOk &= ReadFloatArray(pStream, &pData->mpData30Begin, nCount);
+            }
+            bOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+            if (bOk)
+                bOk &= ReadIndexArray(pStream, &pData->mpData44Begin, nCount);
+            bOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+            if (bOk) {
+                bOk &= ReadFloatArray(pStream, &pData->mpData58Begin, nCount);
+                if (bOk && nVersion == 0) {
+                    MapStr name;
+                    bool bNamesOk;   // never set in the original either: its first read is `&=`
+                    bNamesOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+                    if (bNamesOk) {
+                        name.resize(nCount);
+                        const uint32_t nSize = nCount + 1;   // with the terminator
+                        bNamesOk &= EA::IO::ReadBytes(pStream, name.mpBegin, nSize);
+                    }
+                    bNamesOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+                    if (bNamesOk) {
+                        name.resize(nCount);
+                        const uint32_t nSize = nCount + 1;   // with the terminator
+                        bNamesOk &= EA::IO::ReadBytes(pStream, name.mpBegin, nSize);
+                    }
+                    bNamesOk &= EA::IO::ReadInt32(pStream, &nCount, 1, 0);
+                    if (bNamesOk) {
+                        name.resize(nCount);
+                        const uint32_t nSize = nCount + 1;   // with the terminator
+                        bNamesOk &= EA::IO::ReadBytes(pStream, name.mpBegin, nSize);
+                    }
+                    uint64_t nId;
+                    bNamesOk &= EA::IO::ReadUint64(pStream, &nId, 1, 0);
+                }
+            }
         }
-        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-        if (ok) {
-            str.resize(cnt);
-            ok = ok && EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
-        }
-        ok = ok && EA::IO::ReadInt32(stream, &cnt, 1, 0);
-        if (ok) {
-            str.resize(cnt);
-            EA::IO::ReadBytes(stream, str.mpBegin, cnt + 1);
-        }
-        uint64_t tmp = 0;
-        EA::IO::ReadUint64(stream, &tmp, 1, 0);
-        FUN_00530670(&str, 0);
     }
-    return ok;
+    return bOk;
 }
-}  // namespace SP
