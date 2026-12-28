@@ -363,6 +363,7 @@ struct RBTreeHead {
     __declspec(noinline) void DoInsertValueImpl(void* out, RowNode* parent, const RowValue* v, int side); // @ 0x005982e0
     struct TrueType {};
     __declspec(noinline) void DoInsertUnique(void* out, const RowValue* v, TrueType tag);      // 0x00598340
+    __declspec(noalias) void* FindLower(void** outNode, uint32_t* key);          // 0x00a05730, only reads the key and the tree
     RowIter find(const uint64_t& key) {                                         // 0x00a05730
         RowNode* pCurrent = mAnchor.mpNodeParent;
         RowNode* pRangeEnd = (RowNode*)&mAnchor;
@@ -922,6 +923,19 @@ inline T* copy_backward(const T* first, const T* last, T* resultEnd)
 }
 namespace eastl {
 template <typename T>
+inline T* copy(const T* first, const T* last, T* result)
+{
+    return (T*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+// The classes of the iterator tags only matter for their size: the tag is an empty argument.
+struct reverse_tag_base {};
+struct reverse_tag : reverse_tag_base {};
+template <typename T> void reverse_impl(T* first, T* last, reverse_tag);   // 0x00595000, in _at_00590000.cpp
+template <typename T>
+inline void reverse(T* first, T* last) { eastl::reverse_impl(first, last, reverse_tag()); }
+}
+namespace eastl {
+template <typename T>
 struct fixed_vector_base {
     T* mpBegin;
     T* mpEnd;
@@ -933,6 +947,21 @@ struct fixed_vector_base {
     size_t GetNewCapacity(size_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
     void DoInsertValue(T* position, const T& value);
     void clear() { erase(mpBegin, mpEnd); }
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    T* erase(T* position)
+    {
+        if ((position + 1) < mpEnd)
+            eastl::copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
     T* erase(T* first, T* last)
     {
         T* const position = (T*)memcpy(first, last, (size_t)((char*)mpEnd - (char*)last)) ;
@@ -1728,7 +1757,7 @@ struct StaticInfoMap_s00595d40 {
     uint32_t                        mHashCodeBase;                      // +0x00
     StaticInfoNode_s00595d40**      mpBucketArray;                      // +0x04
     uint32_t                        mnBucketCount;                      // +0x08
-    StaticInfoIter_s00595d40 find(const uint64_t& key);                                                         // 0x005949d0
+    __declspec(noalias) StaticInfoIter_s00595d40 find(const uint64_t& key);                                                    // 0x005949d0
     StaticInfoIter_s00595d40 end() { return StaticInfoIter_s00595d40(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     StaticInfoInsertResult_s00595d40 DoInsertValue(const StaticInfoPair_s00595d40& value, true_type_s00595d40); // 0x00594a40
     StaticInfoInsertResult_s00595d40 insert(const StaticInfoPair_s00595d40& value) { return DoInsertValue(value, true_type_s00595d40()); }
@@ -1744,6 +1773,76 @@ __declspec(noinline) cStaticItemInfo_s0059_7230* StaticInfoMap_s00595d40::index(
             return &it.mpNode->mValue;
     }
     return &insert(StaticInfoPair_s00595d40(key, cStaticItemInfo_s0059_7230())).first.mpNode->mValue;
+}
+
+// Unlocks every item of the list, each at the given cost; true when all of them were newly unlocked.
+// @ 0x00597410
+bool cCollectableItems_s0059_7230::UnlockItems(fixed_vector_u64& items, int cost)
+{
+    bool result = false;
+    const uint32_t count = (uint32_t)(items.mpEnd - items.mpBegin);
+    if (count > 0) {
+        for (int i = 0; i < (int)count; ++i) {
+            const uint64_t item = items.mpBegin[i];
+            bool ok = false;
+            if (!((cFilterTarget*)this)->Rejects(item)) {
+                const int points = mUnlockPoints - cost;
+                if (!cost || points >= 0) {
+                    mUnlockPoints = points;
+                    mItemStatusInfos.index<uint8_t>(item) |= 3;
+                    mNewItems.push_back(*(const ItemId*)&item);
+                    ok = true;
+                }
+            }
+            result = ok && (result || i == 0);
+        }
+    }
+    return result;
+}
+
+// Unlocks the items of a set that are still locked and below maxLevel (-1: any level). When they all have the same level,
+// only maxLevel of them are taken (a random one for 1).
+// @ 0x005976d0
+bool cCollectableItems_s0059_7230::UnlockItemsFromSet(fixed_vector_u64& out, uint64_t setId, int maxLevel)
+{
+    bool result = false;
+    cItemSetTreeNode* set;
+    ((::RBTreeHead*)&mItemSets)->FindLower((void**)&set, (uint32_t*)&setId);
+    if (set != (cItemSetTreeNode*)&mItemSets.mAnchor) {
+        bool sameLevel = true;
+        int lastLevel = -1;
+        const int count = (int)(set->mValue.second.mpEnd - set->mValue.second.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            const uint64_t item = set->mValue.second.mpBegin[i];
+            const cStaticItemInfo_s0059_7230& info = *((StaticInfoMap_s00595d40*)&mStaticItemInfos)->index(item);
+            if (!((cFilterTarget*)this)->Rejects(item) && (maxLevel == -1 || info.mRowIndex < maxLevel)) {
+                sameLevel &= (lastLevel == -1 || lastLevel == info.mRowIndex);
+                lastLevel = info.mRowIndex;
+                out.push_back(item);
+            }
+        }
+        if ((int)out.size() > 1) {
+            if (sameLevel && maxLevel == 1) {
+                const uint32_t pick = ::SP::sMathRandom.RandomUint32Uniform(out.size());
+                const uint64_t chosen = out.mpBegin[pick];
+                out.clear();
+                out.push_back(chosen);
+            } else if (sameLevel) {
+                int n = 0;
+                uint64_t* p = out.mpBegin;
+                while (p != out.mpEnd) {
+                    if (n++ < maxLevel)
+                        ++p;
+                    else
+                        p = out.erase(p);
+                }
+            } else {
+                eastl::reverse((ItemId*)out.mpBegin, (ItemId*)out.mpEnd);
+            }
+        }
+        result = UnlockItems(out, 0);
+    }
+    return result;
 }
 }  // namespace SP
 // ---- items of slice s00595d40 end

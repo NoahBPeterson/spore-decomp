@@ -34,7 +34,7 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
-void FUN_006b8f40(void*);  // 0x006b8f40
+void LocaleStringToLower(void*);  // 0x006b8f40
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -1419,7 +1419,7 @@ bool SP::Pollen::PollinatorAssetMetadata::ParseTagString(const wchar_t* tagText)
                     PollenString16 tag(cursor, comma);
                     tag.TrimLeadingWhitespace();
                     tag.TrimTrailingWhitespace();
-                    FUN_006b8f40(&tag);
+                    LocaleStringToLower(&tag);
                     if (!tag.empty())
                         mTagList.push_back(tag);
                     ScratchSlots<10>();

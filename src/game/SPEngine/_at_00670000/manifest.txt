@@ -67,3 +67,6 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?Handle@MsgHandler@mig_006708d0@@QAE_NIPAH@Z  00671440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670370@mig_0066f9f0@@YIDPAX0IIPAUFeedRow@1@@Z  00670370  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670610@mig_0066f9f0@@YIIPAX@Z  00670610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?Reset@Owner@mig_0066f9f0@@QAEXXZ  00670200  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?StartCalloutAnimation@mig_006783c0@@YAXPAUHud@1@@Z  00678670  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?PositionWindow@Hud@mig_006783c0@@QAEXPAUHudParams@2@@Z  006783c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

@@ -69,10 +69,6 @@ struct BakeFrameCtl {
 // ---- items of slice s006c1cd0 end
 
 // ---- items of slice s006c2cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-static __forceinline float MulSS(float a, float b) {
-  return _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(a), _mm_set_ss(b)));
-}
-
 // Vertex skinning. BoneVector and BoneMatrix are inferred: a matrix of four rows that is scaled by a bone weight, summed
 // over the bones and applied to row vectors. 0x006c2740 and 0x006c2cd0 are the inlines that cl kept as functions.
 struct BoneVector {
@@ -149,12 +145,6 @@ struct RefCounted {
   virtual void AddRef();   // vtable[0]
   virtual void Release();  // vtable[1]
 };
-struct Range {
-  char pad0[4];
-  int base;        // +4
-  char pad1[2];
-  uint16_t stride; // +0xa
-};
 struct Descriptor;
 struct UVBuffer {
   virtual void AddRef();   // vtable[0]
@@ -194,11 +184,6 @@ struct RBTree {
   int count;       // +0x14
   RBNode** insert(RBNode** out, RBNode* hint, const int* key, bool flag);
 };
-static float SignF(float v) {
-  if (v > 0.0f) return 1.0f;
-  if (v < 0.0f) return -1.0f;
-  return 0.0f;
-}
 struct BaseA {
 virtual void a0() = 0;
 virtual void a1() = 0;
@@ -1730,141 +1715,82 @@ void PopHeap(SortElem* first, SortElem* last)
   AdjustHeap(first, 0, (int)(last - first) - 1, 0, value);
 }
 
+namespace VertexProjection {
+
+static __forceinline float Sign(float value) { return value > 0.0f ? 1.0f : value < 0.0f ? -1.0f : 0.0f; }
+static __forceinline float Step(float edge, float value) { return value >= edge ? 1.0f : 0.0f; }
+static __forceinline Vector3 Abs(const Vector3& v) { return Vector3(fabsf(v.x), fabsf(v.y), fabsf(v.z)); }
+static __forceinline Vector3 Multiply(const Vector3& a, const Vector3& b) { return Vector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
 // @ 0x006c2ea0
-float* FUN_006c2ea0(float* out, const float* axis, const float* n, const float* scale, const void* obj)
+// Projects the texture onto the sides of a box. The largest component of the normal selects the side, without a branch
+// (on a tie two sides count), and its sign mirrors the texture.
+__declspec(noalias) Vector2* MapBox(Vector2* out, const Vector3& point, const Vector3& normal, const Vector2& scale,
+                                    const TextureInfo& texture)
 {
-  float n0 = n[0], n1 = n[1], n2 = n[2];
-  float a0 = fabsf(n0), a1 = fabsf(n1), a2 = fabsf(n2);
-  float g0 = (a2 < a0) ? 0.0f : 1.0f;
-  float g1 = (a1 < a2) ? 0.0f : 1.0f;
-  float g2 = (a0 < a1) ? 0.0f : 1.0f;
-  float g3 = (a2 < a1) ? 0.0f : 1.0f;
-  float g4 = (a1 < a0) ? 0.0f : 1.0f;
-  float g5 = (a0 < a2) ? 0.0f : 1.0f;
-  float sign2 = SignF(n2);
-  float sign1 = SignF(n1);
-  float sign0 = SignF(n0);
+    const Vector3 size = Abs(normal);
+    const Vector3 first(Step(size.y, size.x), Step(size.z, size.y), Step(size.x, size.z));
+    const Vector3 second(Step(size.z, size.x), Step(size.x, size.y), Step(size.y, size.z));
+    const Vector3 side(first.x * second.x, first.y * second.y, first.z * second.z);
+    const Vector3 sign(Sign(normal.x), Sign(normal.y), Sign(normal.z));
+    Vector3 weight = Multiply(side, sign);
+    weight.y = -weight.y;
 
-  float t = -(g4 * g1 * sign1);
-  float u = sign0 * (g5 * g2);
-
-  // The original is SSE-scalar: every add/mul rounds to float32. cl15 emits
-  // x87, whose 24-bit precision double-rounds denormal results, so the
-  // multiplies that can produce a denormal go through MulSS (single rounding).
-  volatile float r0 = axis[1] * u;
-  r0 = r0 + axis[0] * (g3 * g0);
-  r0 = r0 + axis[0] * t;
-  volatile float p0 = MulSS(r0, scale[0]);
-
-  volatile float r1 = axis[2] * (sign0 * u);
-  r1 = r1 + axis[1] * ((g3 * g0) * sign2);
-  r1 = r1 + axis[2] * (-sign1 * t);
-  volatile float p1 = -MulSS(r1, scale[1]);
-
-  float k = *(const float*)((const char*)obj + 0x10);
-  out[0] = MulSS(p0, k);
-  out[1] = MulSS(p1, k);
-  return out;
+    Vector2& uv = *out;
+    // u runs along x on the Y and Z sides and along y on the X side, v along z on the X and Y sides and along y on the Z side.
+    uv.x = Dot(Vector3(point.x, point.y, point.x), Vector3(weight.y, weight.x, side.z)) * scale.x;
+    uv.y = -(Dot(Vector3(point.z, point.y, point.z),
+                   Multiply(Vector3(weight.y, side.z, weight.x), Vector3(-sign.y, sign.z, sign.x))) * scale.y);
+    const float textureScale = texture.mScale;
+    uv.x *= textureScale;
+    uv.y *= textureScale;
+    return out;
 }
 
-namespace {
-struct Model;
-
-struct StreamEntry {
-  int id;
-  int stride;
-  void* base;
-  int unk10;
-  char* blockBase;
-  uint16_t blockStride;
-  uint16_t pad1c;
-  RefCounted* rc;
-};
-
-StreamEntry* FindStreamEntry(const Model* model, int usage)
+// A normal stored in three bytes, 127 is zero.
+static __forceinline Vector3 UnpackNormal(unsigned packed)
 {
-  int idx = SP::FindEltArrayIndex((const SP::cMeshData*)model, (SP::tMDSemantic)2, 0,
-                                  (SP::tMDDataType)usage, (SP::tMDElementClass)0xe);
-  if (idx < 0)
-    return 0;
-  int* slots = (int*)model;
-  return (StreamEntry*)(slots[2] + idx * 0x20);
+    return Vector3((float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f, (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f,
+                   (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f);
 }
 
-struct Point3 { float x, y, z; };
-
-struct TmpOut { float a, b; };
-
-union AxisBits {
-  Point3 axis;
-  float f[3];
-};
-
-float* PackUV(TmpOut* out, const AxisBits& axis, float* normal, const float* scale, const void* obj)
+static __forceinline int FindNormals(const Mesh* mesh, int type)
 {
-  return FUN_006c2ea0(&out->a, axis.f, normal, scale, obj);
-}
+    return SP::FindEltArrayIndex((const SP::cMeshData*)mesh, (SP::tMDSemantic)2, 0, (SP::tMDDataType)type, (SP::tMDElementClass)0xe);
 }
 
 // @ 0x006c3080
-
-extern "C" bool FUN_006c3080(float* out, int count, int res, int* data, const Range* vtx, const float* scale, const void* obj) throw(...)
+// Box projection of vertices that no bone moves. The normals are three floats or packed bytes.
+bool ProjectBox(Vector2* out, unsigned count, const Mesh* mesh, const VertexIndices* indices, const Stream* positions,
+                const Vector2* scale, const TextureInfo* texture)
 {
-  StreamEntry* e = FindStreamEntry((const Model*)res, 3);
-  if (e != 0) {
-    RefCounted* rc = e->rc;
-    char* blockBase = e->blockBase;
-    uint16_t blockStride = e->blockStride;
-    if (rc) rc->AddRef();
-    for (int i = 0; i < count; ++i) {
-      const float* col = (const float*)(blockBase + blockStride * data[1]);
-      AxisBits n;
-      n.axis.x = col[0];
-      n.axis.y = col[1];
-      n.axis.z = col[2];
-      const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-      AxisBits ax;
-      ax.axis.x = p[0];
-      ax.axis.y = p[1];
-      ax.axis.z = p[2];
-      TmpOut tmp;
-      PackUV(&tmp, ax, n.f, scale, obj);
-      out[0] = tmp.a;
-      out[1] = tmp.b;
-      data += 6;
-      out += 2;
+    int element = FindNormals(mesh, 3);
+    if (element >= 0) {
+        const Stream normals(mesh->GetStream(element));
+        for (unsigned i = 0; i < count; ++i) {
+            const Vector3 position(*positions->At<Vector3>(indices[i].mPosition));
+            const Vector3 normal(*normals.At<Vector3>(indices[i].mUnknown04));
+            Vector2 uv;
+            out[i] = *MapBox(&uv, position, normal, *scale, *texture);
+        }
+        return true;
     }
-    if (rc) rc->Release();
-    return true;
-  }
-  e = FindStreamEntry((const Model*)res, 7);
-  if (e == 0)
+    element = FindNormals(mesh, 7);
+    if (element >= 0) {
+        const Stream normals(mesh->GetStream(element));
+        for (unsigned i = 0; i < count; ++i) {
+            const Vector3 position(*positions->At<Vector3>(indices[i].mPosition));
+            const Vector3 normal(UnpackNormal(*normals.At<unsigned>(indices[i].mUnknown04)));
+            Vector2 uv;
+            out[i] = *MapBox(&uv, position, normal, *scale, *texture);
+        }
+        return true;
+    }
     return false;
-  RefCounted* rc = e->rc;
-  char* blockBase = e->blockBase;
-  uint16_t blockStride = e->blockStride;
-  if (rc) rc->AddRef();
-  for (int i = 0; i < count; ++i) {
-    const float* p = (const float*)(vtx->base + (int)vtx->stride * data[0]);
-    AxisBits ax;
-    ax.axis.x = p[0];
-    ax.axis.y = p[1];
-    ax.axis.z = p[2];
-    unsigned packed = *(unsigned*)(blockBase + blockStride * data[1]);
-    AxisBits n;
-    n.axis.x = (float)(packed & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n.axis.y = (float)((packed >> 8) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    n.axis.z = (float)((packed >> 16) & 0xff) * (1.0f / 127.0f) - 1.0f;
-    TmpOut tmp;
-    PackUV(&tmp, ax, n.f, scale, obj);
-    out[0] = tmp.a;
-    out[1] = tmp.b;
-    data += 6;
-    out += 2;
-  }
-  if (rc) rc->Release();
-  return true;
 }
+
+}  // namespace VertexProjection
 
 // @ 0x006c32f0
 Descriptor UVBuffer::MakeDescriptor()

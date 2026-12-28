@@ -268,14 +268,43 @@ struct WString {                                                  // eastl::basi
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    const wchar_t* data() const { return mpBegin; }
+    int length() const { return (int)(mpEnd - mpBegin); }
 };
-namespace SP { template <class T> struct SPVector { void insert(T* pos, uint32_t n, const T& value); }; }
-struct WVector {                                                  // eastl::vector<wchar_t>
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void insert(wchar_t* pos, uint32_t n, const wchar_t& value) { ((SP::SPVector<uint16_t>*)this)->insert((uint16_t*)pos, n, (const uint16_t&)value); }   // 0x006b6f80
+namespace SP {
+// The vector of SPStringManager.cpp, which defines the out-of-line members.
+template <class T> struct SPVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+
+    SPVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SPVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __declspec(noalias) void insert(T* pos, uint32_t n, const T& value);   // 0x006b6f80 for uint16_t
+    void erase(T* first, T* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        const uint32_t size = mpEnd - mpBegin;
+        const T zero = 0;
+        if (n > size)
+            insert(mpEnd, n - size, zero);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
 };
+}  // namespace SP
+static inline uint32_t CharStrlen(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end)
+        ++end;
+    return (uint32_t)(end - text);
+}
 struct MatX {
     uint16_t flags;
     uint16_t count;
@@ -758,35 +787,19 @@ int __cdecl FUN_006b8f00(const char* src, int* dst)
 }
 
 // @ 0x006b8f40
-void __cdecl FUN_006b8f40(void* str)
+// Lower-cases the string in place, by the rules of the user's locale.
+void __cdecl LocaleStringToLower(void* str)
 {
     WString& dst = *(WString*)str;
-    __try {
-        LCID locale = 0x400;
-        LCID local[2];
-        if (FindLocale_s0087da90(local, &DAT_015311fc)) locale = local[0];
+    SP::SPVector<uint16_t> buffer;
+    LCID locale = 0x400;                                          // LOCALE_USER_DEFAULT
+    LCID found[2];                                                // unset when the lookup fails; retail passes it on below all the same
+    if (FindLocale_s0087da90(found, &DAT_015311fc)) locale = found[0];
 
-        const wchar_t* src = dst.mpBegin;
-        int cchSrc = (int)(dst.mpEnd - dst.mpBegin);
-        int cchDest = LCMapStringW(locale, 0x100, src, cchSrc, 0, 0);
-
-        // A zero-length result still allocates one element: LCMapStringW reports
-        // failure as 0 and never as -1, so the original's cchDest + 1 == 0 guard
-        // branch (a degenerate copy) is unreachable.
-        WVector tmp = {0, 0, 0};
-        wchar_t zero = 0;
-        tmp.insert(tmp.mpBegin, (uint32_t)(cchDest + 1), zero);
-
-        LCMapStringW(locale, 0x100, src, cchSrc, tmp.mpBegin, cchDest);
-
-        wchar_t* end = tmp.mpBegin;
-        while (*end) ++end;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign(tmp.mpBegin, end);
-
-        if (tmp.mpBegin != 0 && *(int*)((char*)tmp.mpBegin - 4) != 0)
-            operator delete[](tmp.mpBegin);
-    } __except (1) {
-    }
+    const int length = LCMapStringW(locale, 0x100, dst.data(), dst.length(), 0, 0);
+    buffer.resize(length + 1);
+    LCMapStringW(found[0], 0x100, dst.data(), dst.length(), (wchar_t*)buffer.mpBegin, length);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&dst)->assign((wchar_t*)buffer.mpBegin, (wchar_t*)buffer.mpBegin + CharStrlen((wchar_t*)buffer.mpBegin));
 }
 
 // A cSPVector3 by value, with the operators the original inlines into the row rotations.

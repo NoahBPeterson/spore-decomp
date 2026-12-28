@@ -156,3 +156,6 @@
 ../src/game/SPEditors/_at_00f00000.cpp  ?CreateMarkerTextDialogs@@YAXXZ  00f08ef0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?m00f0dc10@CPlaceableUpdate@mrc_s00f0db40@@QAEXXZ  00f0dc10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00f00000.cpp  ?f02700@PL@@QAEXXZ  00f02700  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?FindNearestScenarioMarker@@YAPAXHPBUcSPVector3@@@Z  00f001b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?PickUpdate@@YA_NPAUObj@@@Z  00efd970  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00f00000.cpp  ?FUN_00efe8d0@Scene@@QAEXHH@Z  00efe8d0  /O2 /MD /Gy /TP /Isrc/game/include

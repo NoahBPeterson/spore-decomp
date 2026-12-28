@@ -14,14 +14,14 @@
 
 struct cSPVector2 { float x, y; };
 // wraps a cube-face coordinate that left [0,1] onto the neighbouring face
-int __cdecl FUN_00685200(unsigned* face, float* u, float* v, float* a, float* b, int depth);   // 0x00685200
+int __cdecl WrapCubeFacePoint(int* face, float* u, float* v, float* du, float* dv, int depth);   // 0x00685200
 struct cCubeMapCoord {
     float u, v;
     int   face;
     void Wrap()
     {
         if (u < 0.0f || v < 0.0f || u > 1.0f || v > 1.0f)
-            FUN_00685200((unsigned*)&face, &u, &v, 0, 0, 0);
+            WrapCubeFacePoint(&face, &u, &v, 0, 0, 0);
     }
 };
 
