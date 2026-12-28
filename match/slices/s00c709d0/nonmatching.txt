@@ -1,1 +1,0 @@
-00c70e20 318  cPlanet::DistanceToAvatar: complete (3 sqrt modes + release). x87 codegen: the original uses fld/fmul/fsqrt, so this function must be built without /arch:SSE2. flags /O2 /MD /Gy /EHsc /TP /arch:IA32 /fp:fast. Byte diff 318 with IA32. difftest WEAK 376 valid / 59.3% coverage (clean under IA32; the SSE2 build instead clobbers xmm0).
