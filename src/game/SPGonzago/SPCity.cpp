@@ -1248,7 +1248,6 @@ struct cCity_s00bd_91e0 {
     void ShowTransitionWarning();                           // 0x00bd91e0
     bool HasTradePartner(uint32_t nEmpireID);               // 0x00bd9260
     cCity_s00bd_91e0* FindNearestCity(int32_t nReason);                // 0x00bd92d0
-    float PrintBuildingCount(float fValue);                 // 0x00bd9440
     float GetCityRadius();                                  // 0x00bd9470
     Vector3* GetWallsCenter(Vector3* pOut);                 // 0x00bd9480
     void UpdateTurretLayout(void* pOwner);                  // 0x00bd94a0
@@ -8443,9 +8442,13 @@ cCity_s00bd_91e0* cCity_s00bd_91e0::FindNearestCity(int32_t nReason)
 struct cScoreTable_s00bd9440 { __forceinline float Score(int32_t nBuildings, int32_t nPopulation, float fValue) { return ((float (__thiscall*)(void*, int32_t, int32_t, float))&::FUN_00ceeb20)(this, nBuildings, nPopulation, fValue); } }; // 0x00ceeb20
 struct cScoreTable; extern cScoreTable g_ScoreTable;              // 0x0169c254
 
+struct cCityTradeValue_s00bd9440 : cCity_s00bd_91e0 {
+    float ScaleTradeValue(float fValue);                    // 0x00bd9440
+};
+
 // @ 0x00bd9440
 // returns the score table's value for this city's size (at least 1.0)
-float cCity_s00bd_91e0::PrintBuildingCount(float fValue)
+float cCityTradeValue_s00bd9440::ScaleTradeValue(float fValue)
 {
     return ((cScoreTable_s00bd9440&)g_ScoreTable).Score(mBuildings.mpEnd - mBuildings.mpBegin, mRoboPopulation, fValue);
 }
