@@ -5012,7 +5012,7 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
             mSubdivOffset = *reinterpret_cast<const Vec3f*>(data);
             float s = mDesc->mScale;
             mSubdivScale = MakeVec3(s, s, s);
-            MulVec3_00705290(&mSubdivScale, reinterpret_cast<const Vec3f*>(data + 3));
+            MulVec3(&mSubdivScale, reinterpret_cast<const Vec3f*>(data + 3));
             return true;
         }
         case 0x10: {
