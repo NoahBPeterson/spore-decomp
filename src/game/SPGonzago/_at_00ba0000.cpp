@@ -8182,48 +8182,125 @@ struct IGameObject_s00bad7a0 {
     virtual void* Slot0c(); virtual void* Slot10(); virtual void* Slot14();
     virtual void* Slot18(); virtual void* Slot1c(); virtual void* Slot20();
 };
-struct StarManagerObj_s00bad7a0 { void FUN_00bac3a0(); };  // 0x00bac3a0
-struct EmpireObj_s00bad7a0 { __forceinline int FUN_00c30c60() { return cEmpireFUN_00c30c60(this); } };        // 0x00c30c60
 } namespace SP { cStarManager* __cdecl StarManager(); } namespace migrated_bad7a0 { using ::SP::StarManager;                     // 0x00b3d2a0
 } namespace SP { void *__cdecl PlantSpeciesManager(); } namespace migrated_bad7a0 { using ::SP::PlantSpeciesManager;                     // 0x00b3d420
-bool  __cdecl DoFindNode_s00bad7a0(const char* pKey, const char* pData); // 0x01436318
-void* __cdecl cConcat_s00bad7a0(void* pOut, void* pA, void* pB);          // 0x00618890
-extern "C" char* __cdecl strcpy(char* dst, const char* src);
-extern const char gCheatFlush[];      // 0x01455358
-extern const char gCheatHistory[];    // 0x013f0d64
-extern const char gCheatStar[];       // 0x01455f24
-extern const char gCheatEmpires[];    // 0x01436318
-extern const char gCheatCurrent[];    // 0x01436318
-extern const char gCheatStarsName[];  // 0x01436318
-struct cStarManager_s00bad7a0 { void Cheat(void* pArguments); };
+} // namespace migrated_bad7a0
+#include "eastl/string.h"
+struct BasicString {
+    __declspec(noalias) BasicString* assign(const char* first, const char* last);     // 0x00454cb0
+    __declspec(noalias) BasicString* append(const char* first, const char* last);     // 0x00455d60
+};
+struct cString8 { void RangeInitialize(int n); };                                    // 0x00475ab0
+struct Manager_s00ba_be70 { void FUN_00bac3a0(); };                                  // 0x00bac3a0
+extern "C" const char kEastlAllocFile[];      // 0x013ebb38
+namespace eastl {
+// The body is here, as in EASTL's header (0x00555020 is compiled in UTFSpore_Win32/INetFileCache.cpp): cl then knows
+// that the comparison does not change or keep the string.
+template <class T> __declspec(noinline) bool operator==(const basic_string<T>& a, const T* p)
+{
+    const uint32_t n = (uint32_t)strlen(p);
+    return (a.length() == n) && (memcmp(a.c_str(), p, n) == 0);
+}
+}
+namespace migrated_bad7a0 {
+static __forceinline char* CopyText_00bae130(const char* first, const char* last, char* result)
+{
+    memcpy(result, first, (size_t)((uintptr_t)last - (uintptr_t)first));
+    return result + (last - first);
+}
+struct Text_00bae130 {                                       // eastl::string8
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mnAllocator;
+    __forceinline Text_00bae130(const char* pText) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(pText, pText + strlen(pText)); }
+    __forceinline Text_00bae130(int nReserve) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        ((cString8*)this)->RangeInitialize(nReserve + 1);
+        *mpEnd = 0;
+    }
+    Text_00bae130(const Text_00bae130& x);                   // never called: the results are built in place
+    __forceinline ~Text_00bae130()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline Text_00bae130& operator=(const Text_00bae130& x)
+    {
+        if (&x != this)
+            ((BasicString*)this)->assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    __forceinline Text_00bae130& operator=(const char* pText)
+    {
+        ((BasicString*)this)->assign(pText, pText + strlen(pText));
+        return *this;
+    }
+    __forceinline bool operator==(const char* pText) const { return eastl::operator==(*(const eastl::basic_string<char>*)this, pText); }
+    __forceinline void AllocateSelf(unsigned int n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kEastlAllocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        AllocateSelf((unsigned int)(pEnd - pBegin) + 1);
+        mpEnd = CopyText_00bae130(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+// eastl's operator+ (0x00618890, compiled in SPEditors/SPPollinatorTransactions.cpp), with its body here for the same
+// reason as operator== above.
+__declspec(noinline) inline Text_00bae130 operator+(const Text_00bae130& a, const Text_00bae130& b)
+{
+    Text_00bae130 result((int)((a.mpEnd - a.mpBegin) + (b.mpEnd - b.mpBegin)));
+    ((BasicString*)&result)->append(a.mpBegin, a.mpEnd);
+    ((BasicString*)&result)->append(b.mpBegin, b.mpEnd);
+    return result;
+}
+struct cStarManager_s00bad7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c();
+    virtual void ListEmpires();                              // +0x20
+    void Cheat(void* pArguments);
+};
+struct CheatManager_00bae130 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c();
+    virtual void ExecuteCommand(const char* pCommand);       // +0x20
+};
 // @ 0x00bae130
 void cStarManager_s00bad7a0::Cheat(void* pArguments)
 {
-    int nCount = 0;
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatFlush, &nCount, 0, 0) != 0) {
-        ((StarManagerObj_s00bad7a0*)StarManager())->FUN_00bac3a0();
-    }
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatHistory, &nCount, 0, 0) != 0)
+    EA::ArgScript::cArguments* const pArgs = (EA::ArgScript::cArguments*)pArguments;
+    int nCount;
+    if (pArgs->OptionArguments("flush", &nCount, 0, 0))
+        ((Manager_s00ba_be70*)StarManager())->FUN_00bac3a0();
+    if (pArgs->OptionArguments("history", &nCount, 0, 0))
         StarManager();
-    int* pArgs = (int *)(((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatStar, &nCount, 1, 1));
-    if (pArgs != 0) {
-        const char* pName = (const char*)*pArgs;
-        if (DoFindNode_s00bad7a0(gCheatCurrent, pName)) {
-            ((EmpireObj_s00bad7a0*)SP::GetPlayerEmpire())->FUN_00c30c60();
-        }
-        if (DoFindNode_s00bad7a0(gCheatEmpires, pName)) SP::GetActiveStarID();
-        if (DoFindNode_s00bad7a0(gCheatStarsName, pName)) PlantSpeciesManager();
-        if (DoFindNode_s00bad7a0(gCheatEmpires, pName))
-            ((IGameObject_s00bad7a0*)StarManager())->Slot20();
+    if (const char* const* ppDump = pArgs->OptionArguments("dump", &nCount, 1, 1)) {
+        Text_00bae130 what(ppDump[0]);
+        if (what == "home")
+            cEmpireFUN_00c30c60(SP::GetPlayerEmpire());
+        if (what == "current")
+            SP::GetActiveStarID();
+        if (what == "stars")
+            StarManager();
+        if (what == "empires")
+            ListEmpires();
     }
-    if (((EA::ArgScript::cArguments*)pArguments)->OptionArguments(gCheatStar, &nCount, 0, 0x7fffffff) != 0) {
-        char* pScript = (char*)operator new[](0x18, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        strcpy(pScript, "tester -run TestScript ");
-        void* pCommand = cConcat_s00bad7a0(0, pScript, " -ea_asserts");
-        ((IGameObject_s00bad7a0*)StarManager())->Slot20();
-        operator delete[](pCommand);
-        operator delete[](pScript);
+    if (const char* const* ppTest = pArgs->OptionArguments("test", &nCount, 0, 0x7fffffff)) {
+        Text_00bae130 script("starmanager_integrity_test.txt");
+        Text_00bae130 command("tester -run TestScript ");
+        if (nCount > 0)
+            script = ppTest[0];
+        command = command + script + " -ea_asserts";
+        ((CheatManager_00bae130*)SP::CheatManager())->ExecuteCommand(command.mpBegin);
     }
 }
 
@@ -9244,9 +9321,6 @@ float g_156c498 = 300.0f;   // 0x0156c498
 float g_156c49c = 400.0f;   // 0x0156c49c
 }
 namespace migrated_bad7a0 {
-const char gCheatHistory[] = "dump";   // 0x013f0d64
-const char gCheatFlush[] = "flush";   // 0x01455358
-const char gCheatStar[] = "test";   // 0x01455f24
 }
 
 // Globals this file owns
