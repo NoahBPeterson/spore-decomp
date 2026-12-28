@@ -1260,52 +1260,22 @@ int GameModeSave::FUN_00b28070() {
 
 // @ 0x00b282e0
 uint8_t GameModeSave::FUN_00b282e0() {
-    WStr path;
-    GetPath(&path);
-    WStr oldDir;
-    {
-        WStr base;
-        TrimTrailingSep(base, path);
-        PathJoin(&oldDir, &base, L".old\\");
-    }
-    EA_IO_Dir_Remove(oldDir.mpBegin, 1);
-    EA_IO_Dir_Create(oldDir.mpBegin);
-    bool ok;
-    {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetRecords.pkp")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetRecords.pkp")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"planetscripts.pld")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"planetscripts.pld")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"stars.db")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"stars.db")->mpBegin, true);
-    }
-    if (ok) {
-        WStr dst; WStr src;
-        ok = EA_IO_File_Copy(PathJoin(&src, &path, L"GGEUserData.dat")->mpBegin,
-                             PathJoin(&dst, &oldDir, L"GGEUserData.dat")->mpBegin, true);
-    }
-    void* find = EA_IO_EntryFindFirst(path.mpBegin, L"*.spo", 0, 0);
-    const wchar_t* entry = (const wchar_t*)find;
-    while (entry != 0) {
-        if (ok) {
-            WStr dst; WStr src;
-            ok = EA_IO_File_Copy(PathJoin(&src, &path, entry)->mpBegin,
-                                 PathJoin(&dst, &oldDir, entry)->mpBegin, true);
-        }
-        entry = (const wchar_t*)EA_IO_EntryFindNext(find, 0);
-    }
-    EA_IO_EntryFindFinish(find);
-    if (ok) {
-        WStr marker;
-        ok = EA_IO_File_Touch(PathJoin(&marker, &oldDir, L"valid")->mpBegin, 1) != 0;
-    }
+    using port_00688f00::operator+;
+    SavePathStr path;
+    GetSavePath(this, &path);
+    const uint32_t last = path.size() - 1;
+    const WString oldDir = TrimAt(path, last) + L".old\\";
+    EA_IO_Dir_Remove(oldDir.c_str(), 1);
+    EA_IO_Dir_Create(oldDir.c_str());
+    bool ok = EA_IO_File_Copy((path + L"planetRecords.pkp").c_str(), (oldDir + L"planetRecords.pkp").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"planetscripts.pld").c_str(), (oldDir + L"planetscripts.pld").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"stars.db").c_str(), (oldDir + L"stars.db").c_str(), true);
+    ok = ok && EA_IO_File_Copy((path + L"GGEUserData.dat").c_str(), (oldDir + L"GGEUserData.dat").c_str(), true);
+    void* const first = EA_IO_EntryFindFirst(path.c_str(), L"*.spo", 0, 0);
+    for (void* entry = first; entry != 0; entry = EA_IO_EntryFindNext(first, 0))
+        ok = ok && EA_IO_File_Copy((path + (const wchar_t*)entry).c_str(), (oldDir + (const wchar_t*)entry).c_str(), true);
+    EA_IO_EntryFindFinish(first);
+    ok = ok && ::File::Create((oldDir + L"valid").c_str(), true);
     return ok;
 }
 
