@@ -153,19 +153,6 @@ extern "C" void WString_RangeInitialize(WideStr*, const wchar_t*);
 extern "C" int  WString_makeLower(WideStr*);
 extern "C" void WString_AssignRange(WideStr*, const wchar_t*, const wchar_t*);
 
-// A template instance this file has as well (0x0041df50): with its body in view the compiler knows that the
-// allocator's address is not kept.
-__declspec(noinline) WideStr::WideStr(const wchar_t* p, const Alloc&)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    const wchar_t* pEnd = p;
-    while (*pEnd)
-        ++pEnd;
-    RangeInitialize(p, pEnd);
-}
-
 struct PairPos {
     WideStr first;
     long    second;
@@ -1517,12 +1504,30 @@ void PosMap::DoNukeSubtree(MapNode* node)
 
 // Helpers for IniFileImpl::WriteEntry (EA::IO wide-string helpers, 0x0041e050 etc.).
 extern "C" bool WStr_Equal(const WideStr& a, const WideStr& b);              // 0x0087d9a0
-struct WideStrRange { WideStr& assign(const WideStr& src, unsigned pos, unsigned n); };   // 0x006ab800
+struct WideStrRange { void FUN_006ab800(const WideStr& src, unsigned pos, unsigned n); };   // 0x006ab800
 
-inline void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n) { reinterpret_cast<WideStrRange*>(s)->assign(src, pos, n); }
+inline void WString_append(WideStr* s, const WideStr& src, unsigned pos, unsigned n) { reinterpret_cast<WideStrRange*>(s)->FUN_006ab800(src, pos, n); }
 inline void WString_ltrim(WideStr* s) { reinterpret_cast<eastl::basic_string_s554170<wchar_t>*>(s)->ltrim(); }
 inline void WString_trim(WideStr* s) { reinterpret_cast<eastl::basic_string_s0057_e480<wchar_t, eastl::allocator_s0057_e480>*>(s)->trim(); }
 inline void WString_rtrim(WideStr* s) { reinterpret_cast<eastl::basic_string_s554170<wchar_t>*>(s)->rtrim(); }
+// The string's constructor is a template instance this file has as well (0x0041df50): with its body in view the
+// compiler knows that the allocator's address is not kept.
+namespace port_0041df50 {
+struct KeyStr : WideStr {
+    KeyStr(const wchar_t* p, const Alloc& a);
+};
+__declspec(noinline) KeyStr::KeyStr(const wchar_t* p, const Alloc&)
+{
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    const wchar_t* pEnd = p;
+    while (*pEnd)
+        ++pEnd;
+    RangeInitialize(p, pEnd);
+}
+}
+
 // Reads the value of a key in a section, both compared in lower case. Returns its length, or -1 when it is not there.
 // @ 0x00933ef0
 int IniFileImpl::ReadEntryString(const wchar_t* pSection, const wchar_t* pKey, WideStr* pValue)
@@ -1535,9 +1540,9 @@ int IniFileImpl::ReadEntryString(const wchar_t* pSection, const wchar_t* pKey, W
         }
 
         Alloc alloc;
-        WideStr sSection(pSection, alloc);
+        port_0041df50::KeyStr sSection(pSection, alloc);
         sSection.MakeLower();
-        WideStr sKey(pKey, alloc);
+        port_0041df50::KeyStr sKey(pKey, alloc);
         sKey.MakeLower();
 
         MapIter it = mSectionPositionMap.find(sSection);
