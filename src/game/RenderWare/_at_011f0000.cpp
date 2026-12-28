@@ -1907,16 +1907,6 @@ void* __cdecl MeshCompiledStateLinkCreate(void** out, u32 id)
     return obj;
 }
 
-static __forceinline Vector4_s011f9b10 TransformRow(const Vector4_s011f9b10& row, const Matrix44_s011f9b10& m)
-{
-    Vector4_s011f9b10 r;
-    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(0, 0, 0, 0)));
-    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
-    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(row.mV, row.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
-    return r;
-}
-
 // ---- ActiveState constant upload helpers -----------------------------------
 typedef void (__stdcall *PFN_ConstF)(void*, u32, const void*, u32);
 typedef void (__stdcall *PFN_ConstB)(void*, u32, const void*, u32);
@@ -2095,6 +2085,18 @@ void __cdecl ActiveStateSetTransformConstantB(u32 reg, u32 count, i32 vertexShad
         SetPSFloatConst(g_d3dDevice, reg, &m, count);
 }
 
+// x * m.xAxis + y * m.yAxis + z * m.zAxis + w * m.wAxis, where x, y, z and w are the lanes of the four vectors.
+static __forceinline Vector4_s011f9b10 CombineRows_s011fa6d0(const Vector4_s011f9b10& x, const Vector4_s011f9b10& y, const Vector4_s011f9b10& z, const Vector4_s011f9b10& w,
+                                                          const Matrix44_s011f9b10& m)
+{
+    Vector4_s011f9b10 r;
+    r.mV = _mm_mul_ps(m.xAxis.mV, _mm_shuffle_ps(x.mV, x.mV, _MM_SHUFFLE(0, 0, 0, 0)));
+    r.mV = _mm_add_ps(_mm_mul_ps(m.yAxis.mV, _mm_shuffle_ps(y.mV, y.mV, _MM_SHUFFLE(1, 1, 1, 1))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.zAxis.mV, _mm_shuffle_ps(z.mV, z.mV, _MM_SHUFFLE(2, 2, 2, 2))), r.mV);
+    r.mV = _mm_add_ps(_mm_mul_ps(m.wAxis.mV, _mm_shuffle_ps(w.mV, w.mV, _MM_SHUFFLE(3, 3, 3, 3))), r.mV);
+    return r;
+}
+
 // 011fa6d0 -- upload the product of the live transform and the first cached matrix.
 // @ 0x011fa6d0
 void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShader)
@@ -2102,15 +2104,15 @@ void __cdecl ActiveStateSetTransformConstantC(u32 reg, u32 count, i32 vertexShad
     if (g_transformType != 4)
     {
         Matrix44_s011f9b10 m;
-        const Matrix44_s011f9b10& a = *(const Matrix44_s011f9b10*)g_transform;
-        Vector4_s011f9b10 x = TransformRow(a.xAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 y = TransformRow(a.yAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 z = TransformRow(a.zAxis, (*(const Matrix44_s011f9b10*)g_view));
-        Vector4_s011f9b10 w = TransformRow(a.wAxis, (*(const Matrix44_s011f9b10*)g_view));
-        m.xAxis.mV = x.mV;
-        m.yAxis.mV = y.mV;
-        m.zAxis.mV = z.mV;
-        m.wAxis.mV = w.mV;
+        const Matrix44_s011f9b10& transform = *(const Matrix44_s011f9b10*)g_transform;
+        const Matrix44_s011f9b10& view = *(const Matrix44_s011f9b10*)g_view;
+        // The row is named once for each of its lanes: the original loads it again for each.
+        Matrix44_s011f9b10 product;
+        product.xAxis.mV = CombineRows_s011fa6d0(transform.xAxis, transform.xAxis, transform.xAxis, transform.xAxis, view).mV;
+        product.yAxis.mV = CombineRows_s011fa6d0(transform.yAxis, transform.yAxis, transform.yAxis, transform.yAxis, view).mV;
+        product.zAxis.mV = CombineRows_s011fa6d0(transform.zAxis, transform.zAxis, transform.zAxis, transform.zAxis, view).mV;
+        product.wAxis.mV = CombineRows_s011fa6d0(transform.wAxis, transform.wAxis, transform.wAxis, transform.wAxis, view).mV;
+        m.CopyRows(product);
         if (vertexShader != 0)
             SetVSFloatConst(g_d3dDevice, reg, &m, count);
         else
@@ -2598,39 +2600,102 @@ static inline __m128 SplatX(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
 static inline __m128 SplatY(__m128 v) { return _mm_shuffle_ps(v, v, 0x55); }
 static inline __m128 SplatZ(__m128 v) { return _mm_shuffle_ps(v, v, 0xaa); }
 
-// @ 0x011fb310  (inverse of an affine 4x4 matrix: 3x3 cofactors, epsilon-guarded 1/det, translation)
-// Written on 4-lane vectors like the original: every scalar is a splatted vector, each result is
-// inserted into a row whose w lane is never set (uninitialised, as in the original); row 0 is
-// scaled by 1/det as a whole vector, the other rows' lanes are scaled before insertion.
+// Four-lane arithmetic. A scalar is a vector with the same value in every lane, as in rw::math::vpu.
+template <int Lane>
+static __forceinline Row_s011f3ab0 Splat_s011fb310(const Row_s011f3ab0& v)
+{
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, _MM_SHUFFLE(Lane, Lane, Lane, Lane)));
+}
+static __forceinline Row_s011f3ab0 operator*(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_mul_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator+(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_add_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator-(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_sub_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 operator/(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_div_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Max_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return Row_s011f3ab0(_mm_max_ps(a.m, b.m));
+}
+static __forceinline Row_s011f3ab0 Scalar_s011fb310(const float& value)
+{
+    return Row_s011f3ab0(_mm_set_ps1(value));
+}
+static __forceinline Row_s011f3ab0 Zero_s011fb310()
+{
+    return Row_s011f3ab0(_mm_setzero_ps());
+}
+static __forceinline bool LessEqual_s011fb310(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
+{
+    return _mm_movemask_ps(_mm_cmple_ps(a.m, b.m)) == 15;
+}
+struct Matrix_s011fb310
+{
+    Row_s011f3ab0 x, y, z, w;
+};
+
+// The inverse of an affine matrix: the cofactors over the determinant, then the position moved back. A determinant
+// that is almost zero counts as one. The w lanes of the result are never set.
+// @ 0x011fb310
 Mat4* __cdecl Matrix44Invert(Mat4* out, const Mat4* in)
 {
-    __m128 A = in->r[0].m, B = in->r[1].m, C = in->r[2].m, D = in->r[3].m;
-    __m128 zero = _mm_setzero_ps();
-    Mat4 r;
-    r.r[0].x = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatY(C))));
-    r.r[0].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatY(C)))));
-    r.r[0].z = _mm_cvtss_f32(_mm_sub_ps(_mm_mul_ps(SplatY(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatY(B))));
-    __m128 R0 = r.r[0].m;
-    __m128 det = _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(R0), SplatX(A)), _mm_mul_ps(SplatY(R0), SplatX(B))),
-                            _mm_mul_ps(SplatZ(R0), SplatX(C)));
-    __m128 small = _mm_cmple_ps(_mm_max_ps(_mm_mul_ps(_mm_set_ps1(kNegOne), det), det), _mm_set_ps1(kEpsilon));
-    __m128 inv = _mm_set_ps1(kOne);
-    if (_mm_movemask_ps(small) != 15) inv = _mm_div_ps(inv, det);
-    R0 = _mm_mul_ps(R0, inv);
-    r.r[1].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(B), SplatZ(C)), _mm_mul_ps(SplatZ(B), SplatX(C)))), inv));
-    r.r[1].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(C)), _mm_mul_ps(SplatZ(A), SplatX(C))), inv));
-    r.r[1].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatZ(B)), _mm_mul_ps(SplatZ(A), SplatX(B)))), inv));
-    r.r[2].x = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(B), SplatY(C)), _mm_mul_ps(SplatY(B), SplatX(C))), inv));
-    r.r[2].y = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(C)), _mm_mul_ps(SplatY(A), SplatX(C)))), inv));
-    r.r[2].z = _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(_mm_mul_ps(SplatX(A), SplatY(B)), _mm_mul_ps(SplatY(A), SplatX(B))), inv));
-    __m128 R1 = r.r[1].m, R2 = r.r[2].m;
-    r.r[3].x = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R0)), _mm_mul_ps(SplatY(D), SplatY(R0))), _mm_mul_ps(SplatZ(D), SplatZ(R0)))));
-    r.r[3].y = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R1)), _mm_mul_ps(SplatY(D), SplatY(R1))), _mm_mul_ps(SplatZ(D), SplatZ(R1)))));
-    r.r[3].z = _mm_cvtss_f32(_mm_sub_ps(zero, _mm_add_ps(_mm_add_ps(_mm_mul_ps(SplatX(D), SplatX(R2)), _mm_mul_ps(SplatY(D), SplatY(R2))), _mm_mul_ps(SplatZ(D), SplatZ(R2)))));
-    out->r[0].m = R0;
-    out->r[1].m = R1;
-    out->r[2].m = R2;
-    out->r[3].m = r.r[3].m;
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Matrix_s011fb310 inverse;
+
+    SetX_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<1>(from.z));
+    SetY_s011f3ab0<0>(inverse.x, Zero_s011fb310() - (Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.z)));
+    SetZ_s011f3ab0<0>(inverse.x, Splat_s011fb310<1>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<1>(from.y));
+
+    const Row_s011f3ab0 determinant = Splat_s011fb310<0>(inverse.x) * Splat_s011fb310<0>(from.x)
+        + Splat_s011fb310<1>(inverse.x) * Splat_s011fb310<0>(from.y)
+        + Splat_s011fb310<2>(inverse.x) * Splat_s011fb310<0>(from.z);
+    Row_s011f3ab0 scale;
+    if (LessEqual_s011fb310(Max_s011fb310(Scalar_s011fb310(kNegOne) * determinant, determinant), Scalar_s011fb310(kEpsilon)))
+        scale = Scalar_s011fb310(kOne);
+    else
+        scale = Scalar_s011fb310(kOne) / determinant;
+
+    inverse.x = inverse.x * scale;
+    SetX_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.y) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.y) * Splat_s011fb310<0>(from.z))) * scale);
+    SetY_s011f3ab0<0>(inverse.y, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.z)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.z)) * scale);
+    SetZ_s011f3ab0<0>(inverse.y, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<2>(from.y)
+        - Splat_s011fb310<2>(from.x) * Splat_s011fb310<0>(from.y))) * scale);
+    SetX_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.y) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.y) * Splat_s011fb310<0>(from.z)) * scale);
+    SetY_s011f3ab0<0>(inverse.z, (Zero_s011fb310() - (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.z)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.z))) * scale);
+    SetZ_s011f3ab0<0>(inverse.z, (Splat_s011fb310<0>(from.x) * Splat_s011fb310<1>(from.y)
+        - Splat_s011fb310<1>(from.x) * Splat_s011fb310<0>(from.y)) * scale);
+
+    SetX_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.x)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.x)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.x)));
+    SetY_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.y)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.y)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.y)));
+    SetZ_s011f3ab0<0>(inverse.w, Zero_s011fb310() - (Splat_s011fb310<0>(from.w) * Splat_s011fb310<0>(inverse.z)
+        + Splat_s011fb310<1>(from.w) * Splat_s011fb310<1>(inverse.z)
+        + Splat_s011fb310<2>(from.w) * Splat_s011fb310<2>(inverse.z)));
+
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    to.x.m = inverse.x.m;
+    to.y.m = inverse.y.m;
+    to.z.m = inverse.z.m;
+    to.w.m = inverse.w.m;
     return out;
 }
 
@@ -2939,112 +3004,120 @@ void __cdecl FUN_011fc470(u32 a, u32 b, int flag)
 extern Mat4  g_1718a20;                 // 0x01718a20 orthonormalised copy of the cached basis
 extern "C" void __stdcall D3DXVec3TransformNormal(float* out, const float* in, const Mat4* m); // 0x120bb62
 
-// Broadcast dot(a.xyz, b.xyz): s = a.x*b.x + (a.y*b.y + a.z*b.z), the same association (and the same shuffle
-// order) as the retail kernel.
-static __forceinline __m128 Dot3(__m128 a, __m128 b)
+extern const float DAT_01471064;    // 0.5f
+template <int Lanes>
+static __forceinline Row_s011f3ab0 Permute_s011fc4c0(const Row_s011f3ab0& v)
 {
-    __m128 p = _mm_mul_ps(a, b);
-    __m128 s = _mm_add_ps(_mm_shuffle_ps(p, p, 0x01), _mm_shuffle_ps(p, p, 0x02));
-    return SplatX(_mm_add_ps(p, s));
+    return Row_s011f3ab0(_mm_shuffle_ps(v.m, v.m, Lanes));
 }
-
-// 1 / sqrt(d) exactly as the retail kernel refines it: rsqrtps, then twice r += (1 - d*r*r) * (0.5*r).
-static __forceinline __m128 RecipSqrt2(__m128 d)
+static __forceinline Row_s011f3ab0 FromLanes_s011fc4c0(const Row_s011f3ab0& x, const Row_s011f3ab0& y, const Row_s011f3ab0& z)
 {
-    const __m128 one  = _mm_set1_ps(1.0f);
-    const __m128 half = _mm_set1_ps(0.5f);
-    __m128 r = _mm_rsqrt_ps(d);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(d, _mm_mul_ps(r, r))), _mm_mul_ps(half, r)));
-    return r;
+    return Row_s011f3ab0(_mm_shuffle_ps(_mm_shuffle_ps(x.m, y.m, _MM_SHUFFLE(0, 1, 0, 0)), z.m, _MM_SHUFFLE(0, 2, 2, 0)));
 }
-
-// Scales all four lanes by the reciprocal length of the xyz part.  Also returns that length, which the retail
-// code derives as d*r (and masks to zero for a zero-length row).
-static __forceinline __m128 Normalize3(__m128 v, __m128* length)
+static __forceinline Row_s011f3ab0 Dot_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 d = Dot3(v, v);
-    __m128 r = RecipSqrt2(d);
-    __m128 zero = _mm_setzero_ps();
-    *length = _mm_andnot_ps(_mm_cmpeq_ps(d, zero), _mm_mul_ps(d, r));
-    return _mm_mul_ps(v, r);
+    const Row_s011f3ab0 product = a * b;
+    const Row_s011f3ab0 sum = product + (Permute_s011fc4c0<1>(product) + Permute_s011fc4c0<2>(product));
+    return Splat_s011fb310<0>(sum);
 }
-
-// a x b, identical shuffle/pairing to the retail sequence (a1b2-a2b1, a2b0-a0b2, a0b1-a1b0).
-static __forceinline __m128 Cross3(__m128 a, __m128 b)
+static __forceinline Row_s011f3ab0 Cross_s011fc4c0(const Row_s011f3ab0& a, const Row_s011f3ab0& b)
 {
-    __m128 minuend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
-    __m128 subtrahend = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 0x09));
-    return _mm_sub_ps(minuend, subtrahend);
+    // 9 is (y, z, x) and 0x12 is (z, x, y)
+    return Permute_s011fc4c0<9>(a) * Permute_s011fc4c0<0x12>(b) - Permute_s011fc4c0<9>(b) * Permute_s011fc4c0<0x12>(a);
+}
+static __forceinline Row_s011f3ab0 Abs_s011fc4c0(const Row_s011f3ab0& a)
+{
+    return Max_s011fb310(Scalar_s011fb310(kNegOne) * a, a);
+}
+// 1 / sqrt(value): the estimate of the processor, made more exact twice.
+static __forceinline Row_s011f3ab0 ReciprocalRoot_s011fc4c0(const Row_s011f3ab0& value)
+{
+    const Row_s011f3ab0 estimate(_mm_rsqrt_ps(value.m));
+    const Row_s011f3ab0 one = Scalar_s011fb310(kOne);
+    const Row_s011f3ab0 half = Scalar_s011fb310(DAT_01471064);
+    const Row_s011f3ab0 better = estimate + (one - value * (estimate * estimate)) * (estimate * half);
+    return better + (one - value * (better * better)) * (better * half);
+}
+static __forceinline Row_s011f3ab0 Length_s011fc4c0(const Row_s011f3ab0& v)
+{
+    const Row_s011f3ab0 square = Dot_s011fc4c0(v, v);
+    const Row_s011f3ab0 root = square * ReciprocalRoot_s011fc4c0(square);
+    return Row_s011f3ab0(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), square.m), root.m));    // zero stays zero
+}
+static __forceinline Row_s011f3ab0 Normalize_s011fc4c0(const Row_s011f3ab0& v)
+{
+    return v * ReciprocalRoot_s011fc4c0(Dot_s011fc4c0(v, v));
+}
+union Lanes_s011fc4c0
+{
+    __m128 m;
+    float  f[4];
+};
+static __forceinline bool Greater_s011fc4c0(const Row_s011f3ab0& a, int laneA, const Row_s011f3ab0& b, int laneB)
+{
+    Lanes_s011fc4c0 x, y;
+    x.m = a.m;
+    y.m = b.m;
+    return x.f[laneA] > y.f[laneB];
 }
 
 // @ 0x011fc4c0
-// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`.  Row 3 (the
-// translation) is copied through unchanged.  Two of the three normalized rows are replaced by normalized cross
-// products; which two depends on the row lengths (a zero row makes that row the one to keep) and, when all three
-// are valid, on the pairwise |dot| values.  The retail code keeps three row pointers (eax = the row read as-is,
-// ecx = the row the second cross product overwrites, edx = the row the first overwrites) and picks one of three
-// permutations: eax/ecx/edx = n1/n2/n0, n2/n0/n1 or n0/n1/n2.
+// Rebuilds the rotation part of `in` as a right-handed orthonormal basis and returns `out`. The translation is copied.
+// One axis is kept and the other two are made from cross products. A zero axis is never the one that is kept; when
+// none is zero, the choice goes by which two axes are closest to a right angle.
 void* __cdecl FUN_011fc4c0(Mat4* out, const Mat4* in)
 {
-    __m128 l0, l1, l2, unused;
-    __m128 n0 = Normalize3(in->r[0].m, &l0);
-    __m128 n1 = Normalize3(in->r[1].m, &l1);
-    __m128 n2 = Normalize3(in->r[2].m, &l2);
+    const Matrix_s011fb310& from = *(const Matrix_s011fb310*)in;
+    Row_s011f3ab0 x, y, z;
+    x.m = Normalize_s011fc4c0(from.x).m;
+    y.m = Normalize_s011fc4c0(from.y).m;
+    z.m = Normalize_s011fc4c0(from.z).m;
+    const Row_s011f3ab0 length = FromLanes_s011fc4c0(Length_s011fc4c0(from.x), Length_s011fc4c0(from.y), Length_s011fc4c0(from.z));
 
-    float len0 = _mm_cvtss_f32(l0);
-    float len1 = _mm_cvtss_f32(l1);
-    float len2 = _mm_cvtss_f32(l2);
-
-    __m128* pKeep;    // eax: the row the cross products are built from
-    __m128* pSecond;  // ecx: receives cross(c, keep)
-    __m128* pCross;   // edx: receives cross(keep, second)
-
-    // The retail code tests each length with comiss/jbe, so a zero (or unordered) length takes the branch; only
-    // three positive lengths reach the |dot| selection.
-    if (!(len0 > 0.0f))
+    Row_s011f3ab0* keep;
+    Row_s011f3ab0* second;
+    Row_s011f3ab0* first;
+    if (Greater_s011fc4c0(length, 0, Scalar_s011fb310(kZero), 0))
     {
-        pKeep = &n1; pSecond = &n2; pCross = &n0;
-    }
-    else if (!(len1 > 0.0f))
-    {
-        pKeep = &n2; pSecond = &n0; pCross = &n1;
-    }
-    else if (!(len2 > 0.0f))
-    {
-        pKeep = &n0; pSecond = &n1; pCross = &n2;
-    }
-    else
-    {
-        // the retail kernel uses max(kHitMiss * d, d) with kHitMiss == -1.0f, i.e. |d|
-        __m128 kHitMiss = _mm_set1_ps(-1.0f);
-        __m128 d01 = Dot3(n0, n1);
-        __m128 d20 = Dot3(n2, n0);
-        __m128 d12 = Dot3(n1, n2);
-        float f01 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d01), d01));
-        float f20 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d20), d20));
-        float f12 = _mm_cvtss_f32(_mm_max_ps(_mm_mul_ps(kHitMiss, d12), d12));
-
-        if (f20 > f12)
+        if (Greater_s011fc4c0(length, 1, Scalar_s011fb310(kZero), 0))
         {
-            if (f01 > f12) { pKeep = &n1; pSecond = &n2; pCross = &n0; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
+            if (Greater_s011fc4c0(length, 2, Scalar_s011fb310(kZero), 0))
+            {
+                const Row_s011f3ab0 cosine = FromLanes_s011fc4c0(Abs_s011fc4c0(Dot_s011fc4c0(y, z)), Abs_s011fc4c0(Dot_s011fc4c0(z, x)),
+                                                                 Abs_s011fc4c0(Dot_s011fc4c0(x, y)));
+                if (Greater_s011fc4c0(cosine, 1, cosine, 0))
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 0))
+                        { keep = &y; second = &z; first = &x; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+                else
+                {
+                    if (Greater_s011fc4c0(cosine, 2, cosine, 1))
+                        { keep = &z; second = &x; first = &y; }
+                    else
+                        { keep = &x; second = &y; first = &z; }
+                }
+            }
+            else
+                { keep = &x; second = &y; first = &z; }
         }
         else
-        {
-            if (f01 > f20) { pKeep = &n2; pSecond = &n0; pCross = &n1; }
-            else           { pKeep = &n0; pSecond = &n1; pCross = &n2; }
-        }
+            { keep = &z; second = &x; first = &y; }
     }
+    else
+        { keep = &y; second = &z; first = &x; }
 
-    __m128 c = Normalize3(Cross3(*pKeep, *pSecond), &unused);
-    *pCross = c;
-    *pSecond = Normalize3(Cross3(c, *pKeep), &unused);
+    first->m = Normalize_s011fc4c0(Cross_s011fc4c0(*keep, *second)).m;
+    second->m = Normalize_s011fc4c0(Cross_s011fc4c0(*first, *keep)).m;
 
-    out->r[0].m = n0;
-    out->r[1].m = n1;
-    out->r[2].m = n2;
-    out->r[3].m = in->r[3].m;
+    Matrix_s011fb310& to = *(Matrix_s011fb310*)out;
+    const __m128 position = from.w.m;
+    to.x.m = x.m;
+    to.y.m = y.m;
+    to.z.m = z.m;
+    to.w.m = position;
     return out;
 }
 
