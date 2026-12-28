@@ -213,6 +213,7 @@ using SP::sMathRandom;
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#define GAME_STANDIN_TRIBE
 #include "SPGonzago/StandInCallees.h"
 #include "EA/Stopwatch.h"
 #include <float.h>
@@ -5034,7 +5035,6 @@ void __cdecl FUN_00ad0710(void* stream, TribeVec* vec)
     reader->Finish();
 }
 
-namespace SP { struct cTribe_s00c8_fbb0 { void FUN_00c8fc50(bool flag); }; }   // 0x00c8fc50
 struct StagedNoun_ad08f0 {
     virtual void s00(); virtual void s04(); virtual void s08();
     virtual void* Cast(unsigned type);                  // +0x0c

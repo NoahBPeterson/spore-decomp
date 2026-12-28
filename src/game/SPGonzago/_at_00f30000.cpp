@@ -2599,21 +2599,21 @@ struct ToolManager_s00f352e0 {
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
     virtual void SetActive(int);                                    // +0x20
 };
-struct Vector3_s00f352e0 {
+struct Position_s00f352e0 {
     float x, y, z;
-    Vector3_s00f352e0() {}
-    __forceinline Vector3_s00f352e0(const Vector3_s00f352e0& v) : x(v.x), y(v.y), z(v.z) {}
+    Position_s00f352e0() {}
+    __forceinline Position_s00f352e0(const Position_s00f352e0& v) : x(v.x), y(v.y), z(v.z) {}
 };
-struct Matrix33_s00f352e0 { float m[9]; };
-extern const Vector3_s00f352e0 gZeroTranslation_s00f352e0;          // 0x016c852c
+struct Rotation_s00f352e0 { float m[9]; };
+extern const Position_s00f352e0 gZeroTranslation_s00f352e0;          // 0x016c852c
 extern const ::rw::math::fpu::Matrix33Template<float,0> gDefaultRotation_s00f352e0;   // 0x016c8538
-struct Transform_s00f352e0 {
+struct Placement_s00f352e0 {
     unsigned short mFlags;                                          // +0x00
     unsigned short mModificationCount;                              // +0x02
-    Vector3_s00f352e0 mTranslation;                                 // +0x04
+    Position_s00f352e0 mTranslation;                                 // +0x04
     float mScale;                                                   // +0x10
-    Matrix33_s00f352e0 mRotation;                                   // +0x14
-    __forceinline Transform_s00f352e0()
+    Rotation_s00f352e0 mRotation;                                   // +0x14
+    __forceinline Placement_s00f352e0()
         : mFlags(0), mModificationCount(0), mTranslation(gZeroTranslation_s00f352e0), mScale(1.0f)
     {
         ((::rw::math::fpu::Matrix33Template<float,0>*)&mRotation)->Assign(gDefaultRotation_s00f352e0);
@@ -2642,7 +2642,7 @@ void CLayoutObj::Remove()
     IV4Ref* const noun = mpNoun->mpObj;
     TerrainRange_s00f31b90* const terrain = (TerrainRange_s00f31b90*)mpNoun->mA;
     const unsigned int index = mpNoun->mB;
-    Transform_s00f352e0 transform;
+    Placement_s00f352e0 transform;
     if (terrain->mbHasEffect) {
         *(cSPTransform_s00f347e0*)&transform = mEffectTransforms[index];
     } else {
@@ -2651,7 +2651,7 @@ void CLayoutObj::Remove()
     }
     ::s00f338c0::IWorldObj* const object = (::s00f338c0::IWorldObj*)::FUN_00b18e00((::VObj*)noun);
     {
-        Vector3_s00f352e0 position = transform.mTranslation;
+        Position_s00f352e0 position = transform.mTranslation;
         object->SetPosition((const ::s00f338c0::Vector3_s00f338c0*)&position);
     }
     {

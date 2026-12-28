@@ -646,6 +646,7 @@ public:
 namespace SP {
 class cTribe_s00c8_fbb0 {                // SPGonzago/SPTribe.cpp
 public:
+    void FUN_00c8fc50(bool flag);            // 0x00c8fc50
     bool FUN_00c905a0();                 // 0x00c905a0
 };
 }
