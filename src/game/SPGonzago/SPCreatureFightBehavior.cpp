@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 
 #include <string.h>
+#include <new>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "eastl/bitset.h"
@@ -162,7 +163,6 @@ struct Variant {
   int mField[6];
 
   Variant* CopyFrom(const int* src);
-  Variant* AssignFrom(const int* src);
 };
 struct RecordArray {
   uint32_t* mpData;           // +0x00
@@ -211,11 +211,13 @@ struct SlotBody {
 }
 namespace SP {
 struct cTribeFightSlots {
+    bool IsEmpty() const { return mEmpty != 0; }
+    cTribeFightSlots& operator=(const cTribeFightSlots& source);
     union {
         struct {
             uint32_t mIndex  : 30;   // +0x00  bits 0..29: slot index of the owner
             uint32_t mFlag30 : 1;    // +0x00  bit 30
-            uint32_t mUsed   : 1;    // +0x00  bit 31: set while the slot is taken
+            uint32_t mEmpty  : 1;    // +0x00  bit 31: set while the slot is empty
         };
         uint32_t mFlags;             // +0x00  the whole flag word
     };
@@ -2117,30 +2119,18 @@ __declspec(noinline) Variant* Variant::CopyFrom(const int* src)
 }
 
 // @ 0x00d66120
-__declspec(noinline) Variant* Variant::AssignFrom(const int* src)
+SP::cTribeFightSlots& SP::cTribeFightSlots::operator=(const cTribeFightSlots& source)
 {
-  if ((((uint32_t)src[0] >> 31) & 1) == 0) {
-    if ((((uint32_t)mField[0] >> 31) & 1) != 0) {
-      int* d = &mField[1];
-      if (d != 0) {
-        d[0] = src[1];
-        d[1] = src[2];
-        d[2] = src[3];
-        d[3] = src[4];
-        d[4] = src[5];
-        mField[0] = src[0];
-        return this;
-      }
-    } else {
-      mField[1] = src[1];
-      mField[2] = src[2];
-      mField[3] = src[3];
-      mField[4] = src[4];
-      mField[5] = src[5];
+    if (source.IsEmpty() && !IsEmpty()) {
+        mBody.~SlotBody();
+    } else if (!source.IsEmpty()) {
+        if (IsEmpty())
+            new (&mBody) SlotBody(source.mBody);
+        else
+            mBody = source.mBody;
     }
-  }
-  mField[0] = src[0];
-  return this;
+    mFlags = source.mFlags;
+    return *this;
 }
 
 // @ 0x00d661a0
@@ -2150,8 +2140,8 @@ extern "C" __declspec(noinline) cTribeFightSlots* CopyFightSlots(cTribeFightSlot
     for (; first != last; ++first, ++dst) {
         if (dst) {
             dst->mFlags = first->mFlags;
-            bool used = first->mUsed;
-            if (!used && &dst->mBody)
+            bool empty = first->mEmpty;
+            if (!empty && &dst->mBody)
                 CopySlotBody(&dst->mBody, &first->mBody);
         }
     }
@@ -2198,8 +2188,8 @@ SlotBody* GetFightSlotBody(uint32_t id)
     id &= 0xbfffffff;
     uint32_t idCopy = id;
     if (idCopy < count) {
-        bool used = TribeFightSlotsPool().mpData[idCopy].mUsed;
-        if (!used)
+        bool empty = TribeFightSlotsPool().mpData[idCopy].mEmpty;
+        if (!empty)
             return &TribeFightSlotsPool().mpData[idCopy].mBody;
     }
     return 0;
@@ -2661,7 +2651,7 @@ void SlotPool::insert_impl(Slot* position, Slot* value)
             ((Variant*)mpEnd)->CopyFrom((const int*)(mpEnd - 1));
         }
         FUN_00d66210((S_00d66210*)position, (S_00d66210*)(mpEnd - 1), (S_00d66210*)mpEnd);
-        ((Variant*)position)->AssignFrom((const int*)value);
+        *reinterpret_cast<SP::cTribeFightSlots*>(position) = *reinterpret_cast<const SP::cTribeFightSlots*>(value);
         mpEnd = mpEnd + 1;
         return;
     }
