@@ -178,6 +178,7 @@ struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
 };
 struct cEmpire;
 void __fastcall cEmpireFUN_00c30bb0(cEmpire* empire);                  // 0x00c30bb0
+bool __fastcall cEmpireHasDemandForTributeExpired(cEmpire*);        // 0x00c30b40
 void __fastcall cEmpireWarnPlayer(cEmpire* empire);                    // 0x00c314a0
 void __fastcall cEmpireWelcomePlayer(cEmpire* empire);                 // 0x00c31550
 namespace SP { class cPlanet; }
@@ -644,10 +645,10 @@ struct cEmpire {
   u32 mId_84;                            // 0x84
   u32 GetId() const { return mId_84; }
   __forceinline u32 GetHomePlanet() { return ((u32(__fastcall*)(cEmpire*))cEmpireGetHomePlanet)(this); }  // SP::cEmpire::GetHomePlanet
-  s32 HasDemandForTributeExpired();      // SP::cEmpire::HasDemandForTributeExpired
-  __forceinline s32 FUN_00c31bf0(u32 empire) { return ((s32(__thiscall*)(void*, u32))::FUN_00c31bf0)(this, empire); }  // 0x00c31bf0
+  __forceinline bool HasDemandForTributeExpired() { return cEmpireHasDemandForTributeExpired(this); }  // 0x00c30b40
+  __forceinline bool FUN_00c31bf0(u32 empire) { return ((bool(__thiscall*)(void*, u32))::FUN_00c31bf0)(this, empire); }  // 0x00c31bf0
   __forceinline void FUN_00c30bb0() { cEmpireFUN_00c30bb0(this); }  // 0x00c30bb0
-  s32 FUN_00c30b30();                    // 0x00c30b30
+  bool FUN_00c30b30();                   // 0x00c30b30
   s32 FUN_00c32610();                    // 0x00c32610
   void FUN_00c322f0(int);                // 0x00c322f0
   bool HasMetPlayer();                   // 0x00c30970
@@ -809,7 +810,7 @@ struct SimUniverse {
   void AdjustAwareness(u32 empireID, float adjustmentValue);  // 0x01013a70, the signature its callers use
   void AdjustAwareness(u32 empireID, eAwarenessAdjustment adjustment);  // 0x01014a80
   void OnTick(u64 elapsedTimeMs);                         // 0x01014e30
-  void UpdateAwareness(u32 elapsedLo, u32 elapsedHi);     // 0x01013ba0
+  void UpdateAwareness(u64 elapsed);     // 0x01013ba0
   bool StartEvent(u32 eventID);                                // 0x01013d20
   __forceinline void UpdateEmpireAlliancesAndWars(cEmpire* empire, float dt) { ((cSimulatorUniverse*)this)->UpdateEmpireAlliancesAndWars(empire, dt); }  // 0x010134d0
 };
@@ -3025,21 +3026,19 @@ void SimUniverse::AdjustAwareness(u32 empireID, float adjustmentValue)
 }
 
 // @ 0x01013ba0
-void SimUniverse::UpdateAwareness(u32 elapsedLo, u32 elapsedHi)
+void SimUniverse::UpdateAwareness(u64 elapsed)
 {
-  u64 elapsed = ((u64)elapsedHi << 32) | elapsedLo;
-  float dt = (float)elapsed * 0.001f;
-
   s32 id = ((C_00885c90*)SP::StarManager())->Get();
   u32 playerEmpire = SP::GetPlayerEmpireID();
-  float rate = mPlayerRate_154;
+  const float dt = (float)elapsed * 0.001f;
+  const float playerChange = -(dt * mPlayerRate_154);
 
   ((cRewardTierOwner*)this)->GetRewardTier((u32)id);
-  AdjustAwareness((u32)id, -(dt * rate));
+  AdjustAwareness((u32)id, playerChange);
 
   s32 state = ((cRewardTierOwner*)this)->GetRewardTier((u32)id);
-  if (state == 2 || state == 3)
-    mAwareness_158 += elapsedLo;
+  if (state == 3 || state == 2)
+    mAwareness_158 += (u32)elapsed;
   else
     mAwareness_158 = 0;
 
@@ -3786,7 +3785,7 @@ void SimUniverse::OnTick(u64 elapsedTimeMs)
     return;
   UpdateEmpires(elapsedTimeMs);
   ((SP::cSimulatorUniverse_s0101_46c0*)this)->UpdateGrobShock((s32)elapsedTimeMs, (s32)(elapsedTimeMs >> 32));
-  UpdateAwareness((u32)elapsedTimeMs, (u32)(elapsedTimeMs >> 32));
+  UpdateAwareness(elapsedTimeMs);
   if (mTimeLeft_114 > 0) {
     mTimeLeft_114 = std::max(0u, (u32)(mTimeLeft_114 - elapsedTimeMs));
     if (mTimeLeft_114 == 0)
