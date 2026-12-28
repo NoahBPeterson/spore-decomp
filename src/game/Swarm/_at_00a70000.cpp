@@ -2933,11 +2933,11 @@ public:
     bool TryAlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags);
     bool AlignDirection(int unused1, Vec3_00a7e3b0* point, Vec3_00a7e3b0* direction, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, int unused5, int unused6);
 };
-static __forceinline Vec3_00a7e3b0 Cross_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
-static __forceinline float Dot_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
-static __forceinline Vec3_00a7e3b0 Mul_00a7eec0(const Vec3_00a7e3b0& v, float s) { return Vec3_00a7e3b0(v.x * s, v.y * s, v.z * s); }
-static __forceinline Vec3_00a7e3b0 Add_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
-static __forceinline float Length_00a7eec0(const Vec3_00a7e3b0& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+static inline Vec3_00a7e3b0 Cross_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]); }
+static inline float Dot_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static inline Vec3_00a7e3b0 Mul_00a7eec0(const Vec3_00a7e3b0& v, float s) { return Vec3_00a7e3b0(v.x * s, v.y * s, v.z * s); }
+static inline Vec3_00a7e3b0 Add_00a7eec0(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline float Length_00a7eec0(const Vec3_00a7e3b0& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 
 // @ 0x00a7eba0
 // Forward the surface query parameters and leave the direction alone if it fails.
