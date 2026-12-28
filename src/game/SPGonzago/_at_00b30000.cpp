@@ -7985,42 +7985,53 @@ void cSpatialProxy::GetTransform(cSPTransform_s00b3_ef30* out)
     }
 }
 
+// An empty box: its corners are turned inside out, so that the first point added sets both.
+static inline void MakeEmpty_00b3f730(cSPBoundingBox_s00b3_ef30* box)
+{
+    (cSPVector3&)box->mMin = cSPVector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    (cSPVector3&)box->mMax = cSPVector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+}
+
 // @ 0x00b3f730
 cSPBoundingBox_s00b3_ef30* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out)
 {
-    out->mMin.x = kEmptyBoundsMin;
-    out->mMin.y = kEmptyBoundsMin;
-    out->mMin.z = kEmptyBoundsMin;
-    out->mMax.x = DAT_013f51ac;
-    out->mMax.y = DAT_013f51ac;
-    out->mMax.z = DAT_013f51ac;
+    MakeEmpty_00b3f730(out);
+    float fromFixed[6];
+    float fromMoving[6];
 
-    int state = mState;
-    if (state == 0 || state == 1)
+    switch (mState)
     {
-        Obj40* obj = mpBody;
-        // Retail calls slot 27 (+0x6c) with no out argument and gets the box's two corners back; the
-        // declared Obj40::GetScaledBoundingBox(float*) takes a buffer, so the raw call keeps the retail signature.
-        cSPBoundingBox_s00b3_ef30* b = (*(cSPBoundingBox_s00b3_ef30* (__thiscall**)(void*))(*(char**)obj + 0x6c))(obj);
-        out->mMax = b->mMax;
-        out->mMin = b->mMin;
+    case 0:
+    {
+        const cSPBoundingBox_s00b3_ef30* box = (const cSPBoundingBox_s00b3_ef30*)mpBody->GetScaledBoundingBox(fromFixed);
+        out->mMax = box->mMax;
+        out->mMin = box->mMin;
+        break;
     }
-    else if (state == 2)
+    case 1:
+    {
+        const cSPBoundingBox_s00b3_ef30* box = (const cSPBoundingBox_s00b3_ef30*)mpBody->GetScaledBoundingBox(fromMoving);
+        out->mMax = box->mMax;
+        out->mMin = box->mMin;
+        break;
+    }
+    case 2:
     {
         GetBoundingBox(out);
-        cSPTransform_s00b3_ef30 local;
-        local.mFlags = 0;
-        local.mModCount = 0;
-        local.mPos.x = DAT_0167eb8c;
-        local.mPos.y = DAT_0167eb90;
-        local.mPos.z = DAT_0167eb94;
-        local.mScale = DAT_01485720;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&local.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
-        GetTransform(&local);
-        ((::BoundingBox*)out)->TransformBy((*(Transform const*)(&local)));
+        cSPTransform_s00b3_ef30 transform;
+        transform.mFlags = 0;
+        transform.mModCount = 0;
+        transform.mPos.x = DAT_0167eb8c;
+        transform.mPos.y = DAT_0167eb90;
+        transform.mPos.z = DAT_0167eb94;
+        transform.mScale = DAT_01485720;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&transform.mRot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(*(Matrix33*)&DAT_0167ec08)));
+        GetTransform(&transform);
+        ((::BoundingBox*)out)->TransformBy(*(Transform const*)&transform);
         return out;
     }
-    ScaleBox(out, mBoundsScale);
+    }
+    ScaleBox_00b3f420(out, mBoundsScale);
     return out;
 }
 
