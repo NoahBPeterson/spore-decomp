@@ -8886,7 +8886,8 @@ void StarTool_e6f0::Build()
     typedef void (cStarManager_s00ba_8830::*GenerateOrbitFn)(StarArgument_bae6f0, void*, float, float, void*);
     (((cStarManager_s00ba_8830*)this)->*(GenerateOrbitFn)&cStarManager_s00ba_8830::BuildPlanet)(
         *(const StarArgument_bae6f0*)&mStar, planet->mOrbit, nearLimit, farLimit - 1.0f, 0);
-    ((cStarManager*)this)->UpdateVisibility(planet, mStar, 0, 0, 0);
+    // the planet and its star, with integer zeros for both limits
+    (((cStarManager*)this)->*(void (cStarManager::*)(void*, void*, int, int, const void*))&cStarManager::UpdateVisibility)(planet, mStar, 0, 0, 0);
     mStar->mPlanetCount++;
     planet->Release();
 }

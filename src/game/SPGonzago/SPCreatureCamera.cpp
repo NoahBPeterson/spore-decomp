@@ -309,9 +309,6 @@ public:
     void UpdateCamera_Free();                                // 0x00d21d90
     void FUN_00d21b10(float x, float y, float z);            // 0x00d21b10
     void FUN_00d21bc0(float x, float y, float z);            // 0x00d21bc0
-    void FUN_00d239a0();                                     // 0x00d239a0
-    void FUN_00d24070();                                     // 0x00d24070
-    void FUN_00d24550();                                     // 0x00d24550
 
     bool mbEnableInput;                       // +0x10
     bool mbSkipInit;                          // +0x11
@@ -2207,53 +2204,6 @@ void cCreatureCamera_s00d2_2f30::FUN_00d23840()
     } else {
         ((tCamCtrl*)this)->FUN_00d20880(position, *(const tVec4*)&m154);
         ((cCreatureCamera*)this)->FUN_00d21bc0(0.0f, 0.0f, distance);
-    }
-}
-
-extern "C" bool IsMouseButtonDown(unsigned int code) throw(...);   // 0x008d2fb0
-inline Vector3 CrossOf(const Vector3& a, const Vector3& b)
-{
-    Vector3 r;
-    r.x = a.z * b.y - a.y * b.z;
-    r.y = a.x * b.z - a.z * b.x;
-    r.z = a.y * b.x - a.x * b.y;
-    return r;
-}
-
-// A mouse button ends the current camera move.  Otherwise the camera is brought to the heading of the avatar (state 1 of
-// mI1EC): the angle between the camera's level heading and the reference heading becomes the camera's yaw.
-// @ 0x00d24550
-void cCreatureCamera::FUN_00d24550()
-{
-    if (IsMouseButtonDown(0x3ea) || IsMouseButtonDown(0x3e9)) {
-        mI1EC = 0;
-        mI1F0 = 0;
-    }
-    if (mI1EC == 0 && mI1F0 == 1) {
-        const unsigned char controllable = FUN_00d20970();
-        if (SP::NounManager()->GetAvatar() && controllable) {
-            if (mb1F4)
-                FUN_00d239a0();
-            else
-                FUN_00d24070();
-            return;
-        }
-        mI1EC = 1;
-    } else if (mI1EC == 1 && mI1F0 == 0) {
-        const unsigned char controllable = FUN_00d20970();
-        if (SP::NounManager()->GetAvatar() && controllable) {
-            Vector3 storage;
-            cSPVector3 heading(*RotateByQuat(&storage, &gCameraForwardAxis, &mQ60));
-            const Vector3& up = *SP::normalized_safe(&storage, &mV48);
-            const Vector3 level = Minus(heading, Times(up, DotProduct(up, heading)));
-            SP::normalized_safe(&heading, &level);
-            float yaw = acosf(SseClamp(DotProduct(mReferenceHeading, heading), -1.0f, 1.0f));
-            if (DotProduct(CrossOf(*SP::normalized_safe(&storage, &mV114), mReferenceHeading), heading) > 0.0f)
-                yaw *= -1.0f;
-            mF174 = yaw;
-            mFieldF8 = yaw;
-            mI1EC = 0;
-        }
     }
 }
 

@@ -1477,6 +1477,7 @@ struct cRenderQueue
     cRenderQueue* FUN_00b0e780(int);          // 0x00b0e780
     int  FUN_00b0e920();                      // 0x00b0e920
     void FUN_00b0ea30();                      // 0x00b0ea30
+    int  FUN_00b0ee10(int start);             // 0x00b0ee10
 };
 struct SlotVec_s00b0e610
 {
@@ -1934,6 +1935,157 @@ void cRenderQueue::FUN_00b0ea30()
     }
     sentinel->mpNext = sentinel;
     sentinel->mpPrev = sentinel;
+}
+
+extern "C" void* SP_GetGameTerrainCursor() throw(...);   // 0x00b30d70
+namespace n00b0ee10 {
+struct Tag { Tag() {} };
+// The interfaces a listed object is asked for; only the used slots have names.
+struct Selectable {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void Select(bool selected);   // +0x54
+    virtual bool IsSelected();            // +0x58
+};
+struct Object { virtual void AddRef(); virtual void Release(); virtual Selectable* AsInterface(u32 id); };
+struct TerrainCursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60();
+    virtual void Begin();                 // +0x64
+    virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void End();                   // +0x74
+};
+struct TargetRef { Object* mpObject; };
+struct TargetSlot { u32 mBits; TargetRef mValue; };
+struct TargetSlots;
+struct TargetIterator {
+    TargetSlots* mpOwner;
+    u32 mIndex;
+    TargetIterator() {}
+    TargetIterator(const TargetSlots* owner, u32 index) : mpOwner((TargetSlots*)owner), mIndex(index) {}
+    // The same code as SlotIter::increment (0x00abe9b0, Interaction.cpp), for this file's slot type. The body has to be
+    // visible: what the compiler then knows about the call decides the registers of the loop below.
+    __declspec(noinline) TargetIterator& Increment();
+    __forceinline TargetIterator& operator++() { Increment(); return *this; }
+    __forceinline TargetRef& operator*() const;
+    bool operator!=(const TargetIterator& other) const { return (u32)mpOwner + mIndex != (u32)other.mpOwner + other.mIndex; }
+};
+struct TargetSlots {                      // slot vector with blocks of 0x80 slots
+    TargetSlot** mpBegin;                 // +0x00
+    TargetSlot** mpEnd;                   // +0x04
+    TargetSlot** mpCapacity;              // +0x08
+    u32 mAllocator[2];                    // +0x0c
+    u32 mnTail;                           // +0x14
+    u32 mnActive;                         // +0x18
+    u32 mnFree;                           // +0x1c
+    TargetSlots() : mpBegin(0), mpEnd(0), mpCapacity(0), mnTail(0x7f), mnActive(0x3fffffff), mnFree(0x3fffffff) {}
+    __forceinline ~TargetSlots() { DestroyAll(); if (mpBegin) operator delete[](mpBegin); }
+    __forceinline void DestroyAll() { (((SlotVector*)this)->*(void (SlotVector::*)(Tag))&SlotVector::destroyAgents)(Tag()); }
+    __forceinline void clear() { DestroyAll(); mnActive = 0x3fffffff; mnFree = 0x3fffffff; }
+    __forceinline TargetSlots& operator=(const TargetSlots& other)
+    {
+        ((cRenderQueue*)this)->FUN_00b0e780((int)&other);
+        mnActive = other.mnActive;
+        mnFree = other.mnFree;
+        return *this;
+    }
+    __forceinline bool empty() const { return mnActive == 0x3fffffff; }
+    u32 EndIndex() const { return (u32)((mpEnd - mpBegin) * 128) + mnTail - 0x7f; }
+    TargetIterator At(u32 index) const { return TargetIterator(this, index); }
+    TargetIterator end() const { return At(EndIndex()); }
+    TargetIterator begin() const { TargetIterator it; if (mnActive < 0x3fffffff) it = At(mnActive); else it = end(); return it; }
+    __forceinline TargetRef& operator[](u32 index) { return mpBegin[index >> 7][index & 0x7f].mValue; }
+    __forceinline TargetRef& front() { return (*this)[mnActive]; }
+};
+__declspec(noinline) TargetIterator& TargetIterator::Increment()
+{
+    bool isFree;
+    do {
+        const u32 current = mIndex++;
+        const bool isLast = ((mpOwner->mpBegin[current >> 7][current & 0x7f].mBits >> 30) & 1) != 0;
+        if (isLast)
+            return *this;
+        isFree = ((mpOwner->mpBegin[mIndex >> 7][mIndex & 0x7f].mBits >> 31) & 1) != 0;
+    } while (isFree);
+    return *this;
+}
+TargetRef& TargetIterator::operator*() const { return (*mpOwner)[mIndex]; }
+struct AgentEntry { char mPad00[0x2c]; TargetSlots mTargets; };
+struct AgentSlot { u32 mNext : 30; u32 mbLast : 1; u32 mbFree : 1; AgentEntry* mpAgent; };
+struct AgentIterator {
+    AgentSlot* mpSlot;
+    AgentIterator(AgentSlot* slot) : mpSlot(slot) {}
+    AgentIterator(const AgentIterator& other) : mpSlot(other.mpSlot) {}
+    __forceinline bool operator!=(const AgentIterator& other) const { return mpSlot != other.mpSlot; }
+    __forceinline AgentIterator& operator++()
+    {
+        bool more = true;
+        do {
+            AgentSlot* const previous = mpSlot;
+            ++mpSlot;
+            if ((bool)previous->mbLast)
+                break;
+            more = mpSlot->mbFree;
+        } while (more);
+        return *this;
+    }
+};
+struct AgentSlots {
+    AgentSlot* mpBegin; AgentSlot* mpEnd; AgentSlot* mpCapacity; u32 mAllocator[2]; u32 mnFirst; u32 mnFree;
+    __forceinline AgentSlot* begin() { return mnFirst < 0x3fffffffu ? mpBegin + mnFirst : mpEnd; }
+    __forceinline AgentSlot* end() { return mpEnd; }
+    __forceinline int size() { return ((int (__cdecl*)(AgentSlot*, AgentSlot*, Tag))&CountSlots)(begin(), end(), Tag()); }
+};
+static __forceinline Selectable* AsSelectable(const TargetRef& ref) { return ref.mpObject ? ref.mpObject->AsInterface(0x1186577) : 0; }
+}
+
+// @ 0x00b0ee10
+// Selects the targets of the next selected agent after `start` in the +0x44 list. Returns its position, or -1 when there is none.
+int cRenderQueue::FUN_00b0ee10(int start)
+{
+    using namespace n00b0ee10;
+    AgentSlots& agents = *(AgentSlots*)((char*)this + 0x44);
+    int remaining;
+    if (start != -1 && start + 1 < agents.size())
+        remaining = start + 1;
+    else
+        remaining = 0;
+    volatile int result;
+    {
+        TargetSlots targets;
+        result = remaining;
+        for (AgentIterator it(agents.begin()); AgentIterator(agents.end()) != it; ++it) {
+            AgentEntry* agent = it.mpSlot->mpAgent;
+            targets = agent->mTargets;
+            if (!targets.empty()) {
+                Selectable* selectable = AsSelectable(targets.front());
+                if (selectable && selectable->IsSelected()) {
+                    if (remaining == 0)
+                        break;
+                    --remaining;
+                }
+                targets.clear();
+            }
+        }
+        if (remaining == 0 && !targets.empty()) {
+            ((TerrainCursor*)SP_GetGameTerrainCursor())->Begin();
+            TargetIterator it;
+            for (it = targets.begin(); targets.end() != it; ++it) {
+                Selectable* selectable = AsSelectable(*it);
+                if (selectable && selectable->IsSelected())
+                    selectable->Select(true);
+            }
+        } else {
+            result = -1;
+        }
+        ((TerrainCursor*)SP_GetGameTerrainCursor())->End();
+    }
+    return result;
 }
 
 // Globals this file owns

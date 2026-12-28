@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 00b0eae0  766  interaction-agent tick fully rebuilt; inlined EASTL map lower_bound/insert schedule differs
-00b0ee10  537  next-live-job selection rebuilt; slot-iterator walk and slot_vector index arithmetic schedule differ
