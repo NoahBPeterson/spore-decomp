@@ -4213,104 +4213,140 @@ void SP::cPlayer_s00c7_7380::LatchCheatDetected()
     }
 }
 
+struct IVisualEffect_00c77d30 {
+    virtual void AddRef();
+    virtual void Release();                                               // +0x04
+    virtual void Start(int transition);                                   // +0x08
+};
+// EA::AutoRefCount<EA::Swarm::cIVisualEffect>
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };                   // 0x00a16f40
+struct cEffectPtr_00c77d30 {
+    IVisualEffect_00c77d30* mpObject;
+    cEffectPtr_00c77d30() : mpObject(0) {}
+    ~cEffectPtr_00c77d30() { if (mpObject) mpObject->Release(); }
+    IVisualEffect_00c77d30* operator->() const { return mpObject; }
+    IVisualEffect_00c77d30** AsParam()
+    {
+        if (mpObject) {
+            IVisualEffect_00c77d30* const previous = mpObject;
+            mpObject = 0;
+            previous->Release();
+        }
+        return &mpObject;
+    }
+};
+struct IEffectsManager_00c77d30 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual bool CreateVisualEffect(uint32_t id, uint32_t group, IVisualEffect_00c77d30** ppEffect);   // +0x2c
+};
+struct IMessageServer_00c77d30 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
+    virtual void MessageSend(uint32_t id, void* pMessage, void* pHandler);   // +0x14
+};
+struct ISpaceEffects_00c77d30 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual void SetVisible(bool visible);                                // +0x0c
+};
+struct cSpaceEffectsPtr_00c77d30 {
+    ISpaceEffects_00c77d30* mpObject;
+};
+struct cSpaceGfx_00c77d30 {                                               // SP::cSPSpaceGfx, by the members used here
+    char mPad00[0x6c];
+    cSpaceEffectsPtr_00c77d30 mpEffects6c;                                // +0x6c
+    char mPad70[0x7c - 0x70];
+    cSpaceEffectsPtr_00c77d30 mpEffects7c;                                // +0x7c
+    cSpaceEffectsPtr_00c77d30 mpEffects80;                                // +0x80
+};
+static __forceinline cSpaceGfx_00c77d30* SpaceGfx_00c77d30() { return (cSpaceGfx_00c77d30*)SP::SpaceGfx(); }
+struct cSolarSystem_s00c8_6aa0 { void ActivateGraphics(bool activate); }; // 0x00c86c70
+struct cSPVector3_00c77d30 { float x, y, z; cSPVector3_00c77d30(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {} };
+namespace rw { namespace math { namespace fpu { template <class T, int N> class Vector3Template; } } }
+class cSPGameDataUFO { public: void SetDestination(const rw::math::fpu::Vector3Template<float, 0>* pDestination); };   // 0x00c3bfe0
+struct ResourceKey;
+namespace SP {
+class cSPSpaceTrading_s0103_eff0 { public: void FUN_0103fba0(const ResourceKey* key, int value); };                    // 0x0103fba0
+class cSPUIEventLog { public: uint32_t PostFeedbackEvent(uint32_t instanceID, uint32_t groupID, const float* pPosition, bool bAlways, int unused, void* userData); };   // 0x00dd8640
+cSPUIEventLog* EventLog();                                                // 0x00b3d3e0
+class cSpaceInventory { public: bool FUN_00599440(int a, int b, int c); };
+}
+
+static __forceinline void Show_00c77d30(cSpaceEffectsPtr_00c77d30* p) { p->mpObject->SetVisible(true); }
+
+static __forceinline void MoveUFO_00c77d30(const cSPVector3_00c77d30& destination)
+{
+    ((cSPGameDataUFO*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->SetDestination((const rw::math::fpu::Vector3Template<float, 0>*)&destination);
+}
+
+// The player's cheats and test commands.
 // @ 0x00c77d30
 bool SP::cPlayerCommand::ProcessCommand(uint32_t nCommand, int32_t* pArg)
 {
-    SP::cPlayer_s00c7_7380* pPlayer = (SP::cPlayer_s00c7_7380*)((uint8_t*)this - 0x34);
-
     if (nCommand == 0x04bef1e3) {
-        pPlayer->LatchCheatDetected();
+        ((SP::cPlayer_s00c7_7380*)((uint8_t*)this - 0x34))->LatchCheatDetected();
         return true;
     }
-
     if (nCommand == 0x06524498) {
-        void* pEffect = 0;
-        void* pMgr = SP::EffectsManager();
-        if (pEffect != 0) {
-            pEffect = 0;
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pEffect + 0x04))(pEffect, 0);
-        }
-        void* pOut = 0;
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, void**))(*(uint8_t**)pMgr + 0x2c))(
-            pMgr, 0xc04acc27, 0, &pOut);
-        if (pOut != 0) {
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x08))(pOut, 0);
-            ActivateSolarSystemGraphics(GetSolarSystem(GetActiveStar()));
-            void* pAspect = SP::SpaceGfx();
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x7c) + 0x0c))(
-                *(void**)((uint8_t*)pAspect + 0x7c), 1);
-            pAspect = SP::SpaceGfx();
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x6c) + 0x0c))(
-                *(void**)((uint8_t*)pAspect + 0x6c), 1);
-            pAspect = SP::SpaceGfx();
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)*(void**)((uint8_t*)pAspect + 0x80) + 0x0c))(
-                *(void**)((uint8_t*)pAspect + 0x80), 1);
-            if (pOut != 0)
-                (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x04))(pOut, 0);
+        cEffectPtr_00c77d30 effect;
+        ((IEffectsManager_00c77d30*)SP::EffectsManager())->CreateVisualEffect(0xc04acc27, 0, effect.AsParam());
+        if (effect.mpObject) {
+            effect->Start(0);
+            ((cSolarSystem_s00c8_6aa0*)((S_00c8b770*)SP::GetActiveStarID())->Get())->ActivateGraphics(false);
+            Show_00c77d30(&SpaceGfx_00c77d30()->mpEffects7c);
+            Show_00c77d30(&SpaceGfx_00c77d30()->mpEffects6c);
+            Show_00c77d30(&SpaceGfx_00c77d30()->mpEffects80);
         }
         return true;
     }
-
     if (nCommand == 0x05e902d3) {
-        void* pServer = SP::MessageServer();
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, uint32_t))(*(uint8_t**)pServer + 0x14))(
-            pServer, 0x0445f729, 0, 0);
+        ((IMessageServer_00c77d30*)SP::MessageServer())->MessageSend(0x0445f729, 0, 0);
         return true;
     }
-
-    if (nCommand == 0x06667038 || nCommand == 0x06666683) {
-        float fSpeed = (nCommand == 0x06667038) ? g_fUFOSpeedSlow : g_fUFOSpeedFast;
-        struct { float x, y, z; } vec;
-        vec.x = fSpeed;
-        vec.y = 0.0f;
-        vec.z = 0.0f;
-        SetUFODestination(((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory(), &vec);
+    if (nCommand == 0x06667038) {
+        MoveUFO_00c77d30(cSPVector3_00c77d30(500.0f, 0.0f, 0.0f));
         return true;
     }
-
+    if (nCommand == 0x06666683) {
+        MoveUFO_00c77d30(cSPVector3_00c77d30(100.0f, 0.0f, 0.0f));
+        return true;
+    }
     if (nCommand == 0x06526395) {
-        if (pPlayer->HasCheatFlagEx(&g_nCheatFlagKey))
-            return true;
-
-        ResetInventoryFlags(((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
-        if ((g_bCheatWarningLatch & 1) == 0) {
-            g_bCheatWarningLatch |= 1;
-            g_cheatEventKey = 0xa9e151e4;
-            g_cheatEventA = 0;
-            g_cheatEventB = 0;
+        SP::cPlayer_s00c7_7380* const pPlayer = (SP::cPlayer_s00c7_7380*)((uint8_t*)this - 0x34);
+        if (!((cHashTableD*)pPlayer)->Contains(0x61f1454)) {
+            FUN_00ff3df0(((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
+            if ((g_bCheatWarningLatch & 1) == 0) {
+                g_bCheatWarningLatch |= 1;
+                g_cheatEventKey = 0xa9e151e4;
+                g_cheatEventA = 0;
+                g_cheatEventB = 0;
+            }
+            ((SP::cSPSpaceTrading_s0103_eff0*)SP::SpaceTrading())->FUN_0103fba0((const ResourceKey*)&g_cheatEventKey, 1);
+            SP::EventLog()->PostFeedbackEvent(0xde5edde2, 0x131a9f54, 0, false, 1, 0);
+            pPlayer->HasFlagOrInsert(0x61f1454);
         }
-        RecordRelationshipEntry(GetRelationshipTable(&g_cheatEventKey), 1);
-        PostFeedbackEvent(EventLog(0xde5edde2, 0x131a9f54, 0, 0, 1, 0),
-                          0xde5edde2, 0x131a9f54, 0, 0, 1, 0);
-        pPlayer->HasFlagOrInsert(g_nCheatFlagKey);
         return true;
     }
-
     if (nCommand == 0x06527231) {
-        void* pOut = 0;
-        void* pMgr = SP::EffectsManager();
-        (*(void(__thiscall**)(void*, uint32_t, uint32_t, void**))(*(uint8_t**)pMgr + 0x2c))(
-            pMgr, 0xaf4031ad, 0, &pOut);
-        if (pOut != 0) {
-            (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x08))(pOut, 0);
-            ActivateSolarSystemGraphics(GetSolarSystem(GetActiveStar()));
-            if (pOut != 0)
-                (*(void(__thiscall**)(void*, uint32_t))(*(uint8_t**)pOut + 0x04))(pOut, 0);
+        cEffectPtr_00c77d30 effect;
+        ((IEffectsManager_00c77d30*)SP::EffectsManager())->CreateVisualEffect(0xaf4031ad, 0, (IVisualEffect_00c77d30**)((AutoRefCount*)&effect)->AsPPTypeParam());
+        if (effect.mpObject) {
+            effect->Start(0);
+            ((cSolarSystem_s00c8_6aa0*)((S_00c8b770*)SP::GetActiveStarID())->Get())->ActivateGraphics(false);
         }
         return true;
     }
-
     if (nCommand == 0x06527eaf) {
-        FinishUFOCheat(StartUFOCheat());
+        ((SP::cAppModeSpace*)AppModeSpace())->FUN_00fda5e0();
         return true;
     }
-
     if (nCommand == 0x01a0219e) {
-        if (pArg[2] == 5 && pPlayer->mpBlock10b4 != 0)
-            ConfigureInventory(0xad56080c, 0x4a5c4493, g_nUFOInventoryArg);
+        if (pArg[2] == 5) {
+            SP::cSpaceInventory* const pItems = *(SP::cSpaceInventory**)((uint8_t*)this + 0x10b4);
+            if (pItems)
+                pItems->FUN_00599440(0xad56080c, 0x4a5c4493, g_nUFOInventoryArg);
+        }
         return true;
     }
-
     return false;
 }
 
@@ -7182,11 +7218,6 @@ struct il2c_vc3_s00c7c6d0 {
 };
 extern "C" unsigned char g_01472dac[];                // 0x01472dac
 struct C_00597e00 { int FUN_00597e00(); };
-namespace SP {
-class cSpaceInventory {  // defined in SPEditors/SPCollectableItems.cpp
-public:
-    bool FUN_00599440(int a, int b, int c);                               // 0x00599440
-}; }
 extern "C" void __cdecl FUN_0091ff50(...);            // 0x0091ff50
 struct C_00c751e0 { void FUN_00c751e0(); };
 // ---- items of slice s00c7c6d0 end
