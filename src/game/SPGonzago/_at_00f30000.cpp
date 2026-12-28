@@ -6698,49 +6698,31 @@ struct CPanel {
 
 void m00f3a1e0(void* win, void* host);              // 0x00f3a1e0 (__cdecl)
 
+struct __declspec(align(16)) ScreenInfo_00f3a1e0 { int mWidth, mHeight, mRest[6]; };
+__forceinline const float& Min_00f3a1e0(const float& a, const float& b) { return b < a ? b : a; }
+__forceinline const float& Max_00f3a1e0(const float& a, const float& b) { return a < b ? b : a; }
 // @ 0x00f3a1e0
+// Tells the shader where the window is on screen: its corners in clip space (-1 to 1) and one over its size.
 void m00f3a1e0(void* win, void* host)
 {
-    void* app = f_0067dd50();
-    F8* src = (F8*)((PF_P0)VTOF(app)[0x1c / 4])(app);
-    F8 m = *src;
-    float rc[4];
-    SPUIHelpers_GetBoundingScreenRect_00808d20(rc, win, 0);
+    void* const app = f_0067dd50();
+    const ScreenInfo_00f3a1e0 screen = *(const ScreenInfo_00f3a1e0*)((PF_P0)VTOF(app)[0x1c / 4])(app);
+    float rect[4];
+    SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
-    float invx = 1.0f / (float)m.v[0];
-    float invy = 1.0f / (float)m.v[1];
+    const float x0 = SseClamp((rect[0] / (float)screen.mWidth - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float y0 = -SseClamp((rect[1] / (float)screen.mHeight - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float x1 = SseClamp((rect[2] / (float)screen.mWidth - 0.5f) * 2.0f, -1.0f, 1.0f);
+    const float y1 = -SseClamp((rect[3] / (float)screen.mHeight - 0.5f) * 2.0f, -1.0f, 1.0f);
 
-    float xa = (invx * rc[0] - 0.5f) * 2.0f;
-    if (xa < -1.0f) xa = -1.0f;
-    if (xa > 1.0f) xa = 1.0f;
-
-    float ya = (invy * rc[1] - 0.5f) * 2.0f;
-    if (ya < -1.0f) ya = -1.0f;
-    if (ya > 1.0f) ya = 1.0f;
-
-    float y0 = -ya;
-
-    float xb = (invx * rc[2] - 0.5f) * 2.0f;
-    if (xb < -1.0f) xb = -1.0f;
-    if (xb > 1.0f) xb = 1.0f;
-
-    float yb = (invy * rc[3] - 0.5f) * 2.0f;
-    if (yb < -1.0f) yb = -1.0f;
-    if (yb > 1.0f) yb = 1.0f;
-
-    float y1 = -yb;
-
-    void* sink = ((PF_P0)VTOF(host)[0x4c / 4])(host);
-    if (sink)
-        sink = ((PF_P1u)VTOF(sink)[0xc / 4])(sink, 0x5234b49);
-
-    ICoordSink* s = (ICoordSink*)sink;
-    s->Set((xa > xb) ? xb : xa, 0);
-    s->Set((y0 > y1) ? y1 : y0, 1);
-    s->Set((xb > xa) ? xb : xa, 2);
-    s->Set((y1 > y0) ? y1 : y0, 3);
-    s->Set(fabsf(1.0f / (xb - xa)), 4);
-    s->Set(fabsf(1.0f / (y0 - y1)), 5);
+    void* const object = ((PF_P0)VTOF(host)[0x4c / 4])(host);
+    ICoordSink* const sink = object ? (ICoordSink*)((PF_P1u)VTOF(object)[0xc / 4])(object, 0x5234b49) : 0;
+    sink->Set(Min_00f3a1e0(x0, x1), 0);
+    sink->Set(Min_00f3a1e0(y0, y1), 1);
+    sink->Set(Max_00f3a1e0(x0, x1), 2);
+    sink->Set(Max_00f3a1e0(y0, y1), 3);
+    sink->Set(fabsf(1.0f / (x1 - x0)), 4);
+    sink->Set(fabsf(1.0f / (y1 - y0)), 5);
 }
 
 // @ 0x00f3a470
