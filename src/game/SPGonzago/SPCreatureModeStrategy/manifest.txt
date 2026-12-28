@@ -136,3 +136,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bf30@@YI_NH@Z  00d3bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RecomputeZoom@@YAHXZ  00d2e720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d40e70@@YAXXZ  00d40e70  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Finish@Scenario@@QAE_NXZ  00d40640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
