@@ -524,7 +524,7 @@ struct ICreatureNoun : VPad<6, IRefCount> {              // slots 0x08..0x1c
 struct ICreatureVerb : VPad<24, ICreatureNoun> {         // slots 0x24..0x80
     virtual void* FUN_84(void* p, int a, int b);         // +0x84 (slot 33)
 };
-struct ICreatureCombat : VPad<11, ICreatureVerb> {       // slots 0x88..0xb0
+struct ICreatureCombat : VPad<10, ICreatureVerb> {       // slots 0x88..0xb0
     virtual void* FUN_b4(int slot);                      // +0xb4 (slot 45)
 };
 struct ICreatureMisc : VPad<7, ICreatureCombat> {        // slots 0xb8..0xd0
@@ -549,6 +549,7 @@ struct cLocoGoal {                                       // object returned by F
 struct behavior_stimuli {
     void* Play(int a, int b) { return ((::Stimuli*)this)->Find(a, b); }
     void  ClearAll(int a, int b) { ((::Stimuli*)this)->ClearAll(a, b); }
+    ::Stimulus* Add(int a, int b, float duration, ::StimulusTarget* source) { return ((::Stimuli*)this)->Add(a, b, duration, source); }
     behavior_stimuli& GetAny();                          // 0x00d997e0
 };
 struct cMemoryBlockSlot {                                // stride 0xc
@@ -590,6 +591,9 @@ public:
     u8                  padb5c[0xfc8 - 0xb5c];
     u32                 mStealthTime_fc8;                // +0xfc8
 
+    bool                   IsAvatar() const { return (mFlags_b58 >> 8) & 1; }
+    bool                   IsInAvatarsPack() const { return (mFlags_b58 >> 9) & 1; }
+    bool                   IsTargeting(cSPCreatureBase* target) { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature() == target; }
     void*                  ApplyCombatTarget();          // 0x00c0ee90
     cSPCreatureBase*       GetTargetAsCreature();        // 0x00c0ee70
     void*                  GetSocialGoal();              // 0x00c0e6a0
@@ -624,7 +628,16 @@ struct cAbility {                                        // TuningObj-ish, only 
 
     int   GetAt(int i);                                  // 0x004d3cd0
 };
+struct SocialStimulus {                                  // what a creature is doing to another one
+    u8    pad00[0x0c];
+    int   mKind;                                         // +0x0c, 0 to be answered, 1 the partner's, 2 done
+    int   mSocial;                                       // +0x10
+    int   mResponse;                                     // +0x14, the social that answers it
+    float mGroupContribution;                            // +0x18
+    void* mAnimHandle;                                   // +0x1c
+};
 struct SOCIAL_RESPOND_memory_block {
+    cSPCreatureBase* Target() const { return mpTarget; }
     int              mState;                             // +0x00
     cSPCreatureBase* mpTarget;                           // +0x04
     void*            mAnimHandle;                        // +0x08
@@ -3176,111 +3189,103 @@ float SOCIAL_RESPOND_memory_block::FUN_00d9c100(cSPCreatureBase* c, cAbility* ab
 }
 
 // @ 0x00d9c1a0
-bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* c, int, int, int, int, SOCIAL_RESPOND_memory_block* b, int, float dt)
+// Answers another creature's social: walk to it, wait for its turn, play the social it expects.
+bool __cdecl SOCIAL_RESPOND_Tick(cSPCreatureBase* owner, int, int, int, int, SOCIAL_RESPOND_memory_block* memory, int, float dt)
 {
-    if (((::Simulator_cCreatureBase*)c)->GetTargetAsCreature() != b->mpTarget || ExtinguishTarget((cSPCreatureBase*)b->mpTarget) == 0)
+    cSPCreatureBase* const creature = owner;
+    if (!creature->IsTargeting(memory->Target()) || !ExtinguishTarget(memory->Target()))
         return false;
-    if ((c->mFlags_b58 >> 8) & 1) {
-        cSPCreatureBase* av = ((cSPCreatureBase*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
-        if (((::Simulator_cCreatureBase*)av)->GetTargetAsCreature() != b->mpTarget)
+    if (creature->IsAvatar()) {
+        cSPCreatureBase* avatar = (cSPCreatureBase*)SP::NounManager()->GetAvatar();
+        if (!avatar->IsTargeting(memory->Target()))
             return false;
     }
-    switch (b->mState) {
-    case 0: {                                       // kToTarget
-        float t = b->mCountdown - dt;
-        b->mCountdown = t;
+    switch (memory->mState) {
+    case 0: {   // walking to the other creature
         bool arrived = false;
-        if (t < 0.0f) {
-            b->mCountdown = g_1471064;
-            b->CalculateGroupContribution(c);
+        memory->mCountdown -= dt;
+        if (memory->mCountdown < 0.0f) {
+            memory->mCountdown = g_1471064;
+            memory->CalculateGroupContribution(creature);
             arrived = true;
         }
-        cSPCreatureBase* tg = b->mpTarget;
-        void* tl = tg ? (void*)&tg->mLoco_c0 : 0;
-        float d = ComputeBodyDistance((cSpatialObject*)&c->mLoco_c0, (cSpatialObject*)tl, 1);
-        if (d < kArrivalDistance || (arrived && c->mLoco_c0.IsNearGoal())) {
-            c->mLoco_c0.FUN_ec();
-            if ((c->mFlags_b58 >> 9) & 1) {
+        if (ComputeBodyDistance((cSpatialObject*)&creature->mLoco_c0, memory->Target() ? (cSpatialObject*)&memory->Target()->mLoco_c0 : 0, 1) < kArrivalDistance
+            || (arrived && creature->mLoco_c0.IsNearGoal())) {
+            creature->mLoco_c0.FUN_ec();
+            if (creature->IsInAvatarsPack()) {
                 if (SP::GetCurrentGameMode() == 0x1654c10)
-                    b->mAnimHandle = c->PlayAnimation(0x7a3d058, 1, -1);
+                    memory->mAnimHandle = creature->PlayAnimation(0x7a3d058, 1, -1);
                 else
-                    b->mAnimHandle = c->PlayAnimation(0xb4212a07, 1, -1);
-                b->mState = 1;
+                    memory->mAnimHandle = creature->PlayAnimation(0xb4212a07, 1, -1);
+                memory->mState = 1;
+            } else
+                memory->mState = 2;
+        }
+        break;
+    }
+    case 1:   // greeting it
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            memory->mAnimHandle = 0;
+            memory->Target()->mpTree_b4c->mStimuli_08.Add(0x10000, 0, 5.0f, (StimulusTarget*)creature);
+            SocialStimulus* stimulus = (SocialStimulus*)((::Stimuli*)&memory->Target()->mpTree_b4c->mStimuli_08)->Find(0x10000, 0);
+            stimulus->mKind = 1;
+            if (!memory->Target()->FUN_d4() || ((::CCM_s00c0_ddb0*)memory->Target())->e6a0()) {
+                memory->mState = 2;
                 return true;
             }
-            b->mState = 2;
-            return true;
+            return false;
         }
         break;
-    }
-    case 1:                                         // kInitiating
-        if (c->AnimationFinished(b->mAnimHandle)) {
-            b->mAnimHandle = 0;
-            cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-            ((Stimuli*)&tt->mStimuli_08)->Add(0x10000, 0, g_1486110, (StimulusTarget*)((StimulusTarget*)((StimulusTarget*)c)));
-            void* p = ((::Stimuli*)&tt->mStimuli_08)->Find(0x10000, 0);
-            *(int*)((u8*)p + 0xc) = 1;
-            if (b->mpTarget->FUN_d4() && ((::CCM_s00c0_ddb0*)b->mpTarget)->e6a0() == 0)
-                return false;
-            b->mState = 2;
-            return true;
-        }
-        break;
-    case 2: {                                       // kWatching
-        void* p = ((::Stimuli*)&c->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
-        if (p == 0 || *(int*)((u8*)p + 0xc) != 0)
-            break;
-        u32 social = *(u32*)((u8*)p + 0x10);
-        b->mSocialIdx = (int)social;
-        if (social == 0xffffffff) {
-            ((::Stimuli*)&c->mpTree_b4c->mStimuli_08)->ClearAll(0x10000000, 0);
-            return true;
-        }
-        cAbility* ab = (cAbility*)c->FUN_b4((int)social);
-        b->mAnimHandle = c->PlayAnimation(((::TuningObj*)ab)->GetAt(0), 1, -1);
-        b->mAbilityType = ab->mField_08;
-        b->mExpectedAbilityType = (int)ab->mField_10;
-        b->mState = 3;
-        if ((c->mFlags_b58 >> 9) & 1) {
-            ((cSPCreatureBase_s00c1_5310*)c)->ApplyWave(ab->mFloat_104);
-            cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-            ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, kBehaviorFloatMax, 0);
-            void* np = ((::Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
-            *(int*)((u8*)np + 0xc) = 1;
-            *(int*)((u8*)np + 0x10) = ab->mField_08;
-            *(int*)((u8*)np + 0x14) = (int)ab->mField_10;
-            *(float*)((u8*)np + 0x18) = b->FUN_00d9c100(c, ab);
-            *(void**)((u8*)np + 0x1c) = b->mAnimHandle;
-            void* v = ((cNounManager*)SP::NounManager())->GetItemID();
-            cListItem** it = *(cListItem***)v;
-            cListItem** end = *(cListItem***)((u8*)v + 4);
-            for (; it != end; ++it) {
-                cListItem* e = *it;
-                int f = ((SpeciesDB*)e->mpDB_b20)->FindField10(ab->mField_10);
-                if (f != -1) {
-                    ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, g_1470f1c, 0);
-                    void* np2 = ((::Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
-                    *(int*)((u8*)np2 + 0xc) = 0;
-                    *(int*)((u8*)np2 + 0x10) = f;
+    case 2: {   // watching for its social
+        SocialStimulus* stimulus = (SocialStimulus*)((::Stimuli*)&creature->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
+        if (stimulus && stimulus->mKind == 0) {
+            memory->mSocialIdx = stimulus->mSocial;
+            if (memory->mSocialIdx != -1) {
+                cAbility* ability = (cAbility*)creature->FUN_b4(memory->mSocialIdx);
+                memory->mAnimHandle = creature->PlayAnimation(((::TuningObj*)ability)->GetAt(0), 1, -1);
+                memory->mAbilityType = ability->mField_08;
+                memory->mExpectedAbilityType = ability->mField_10;
+                memory->mState = 3;
+                if (creature->IsInAvatarsPack()) {
+                    ((cSPCreatureBase_s00c1_5310*)creature)->ApplyWave(ability->mFloat_104);
+                    memory->Target()->mpTree_b4c->mStimuli_08.Add(0x10000000, 0, 3.402823466e+38f, 0);
+                    SocialStimulus* response = (SocialStimulus*)((::Stimuli*)&memory->Target()->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
+                    response->mKind = 1;
+                    response->mSocial = ability->mField_08;
+                    response->mResponse = ability->mField_10;
+                    response->mGroupContribution = memory->FUN_00d9c100(creature, ability);
+                    response->mAnimHandle = memory->mAnimHandle;
+                    // the rest of the pack joins in
+                    cSPCreatureBase*** pack = (cSPCreatureBase***)((cNounManager*)SP::NounManager())->GetItemID();
+                    for (cSPCreatureBase **it = pack[0], **end = pack[1]; it != end; ++it) {
+                        cSPCreatureBase* member = *it;
+                        int social = ((SpeciesDB*)((cListItem*)member)->mpDB_b20)->FindField10(ability->mField_10);
+                        if (social != -1) {
+                            member->mpTree_b4c->mStimuli_08.Add(0x10000000, 0, 2.0f, 0);
+                            SocialStimulus* order = (SocialStimulus*)((::Stimuli*)&member->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
+                            order->mKind = 0;
+                            order->mSocial = social;
+                        }
+                    }
                 }
             }
+            creature->mpTree_b4c->mStimuli_08.ClearAll(0x10000000, 0);
+            return true;
         }
-        ((::Stimuli*)&c->mpTree_b4c->mStimuli_08)->ClearAll(0x10000000, 0);
-        return true;
+        break;
     }
-    case 3:                                         // kResponding
-        if (c->AnimationFinished(b->mAnimHandle)) {
-            if ((c->mFlags_b58 >> 9) & 1) {
-                cBehaviorTree* tt = b->mpTarget->mpTree_b4c;
-                ((Stimuli*)&tt->mStimuli_08)->Add(0x10000000, 0, kBehaviorFloatMax, 0);
-                void* np = ((::Stimuli*)&tt->mStimuli_08)->Find(0x10000000, 0);
-                *(int*)((u8*)np + 0xc) = 2;
-                *(int*)((u8*)np + 0x10) = b->mAbilityType;
-                *(int*)((u8*)np + 0x14) = b->mExpectedAbilityType;
+    case 3:   // answering
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            if (creature->IsInAvatarsPack()) {
+                memory->Target()->mpTree_b4c->mStimuli_08.Add(0x10000000, 0, 3.402823466e+38f, 0);
+                SocialStimulus* response = (SocialStimulus*)((::Stimuli*)&memory->Target()->mpTree_b4c->mStimuli_08)->Find(0x10000000, 0);
+                response->mKind = 2;
+                response->mSocial = memory->mAbilityType;
+                response->mResponse = memory->mExpectedAbilityType;
             }
-            b->mSocialIdx = 0;
-            b->mState = 2;
-            b->mAnimHandle = 0;
+            memory->mSocialIdx = 0;
+            memory->mState = 2;
+            memory->mAnimHandle = 0;
         }
         break;
     }

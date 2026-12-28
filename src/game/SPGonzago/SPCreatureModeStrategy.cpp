@@ -243,6 +243,7 @@ struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
 };
 namespace Simulator {
 struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    void ClampHunger(float);  // 0x00c0b9d0
     bool CheckTargetD(void*);  // 0x00c0b8a0
 }; }
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -401,7 +402,7 @@ bool FUN_00b98f00(rw::math::fpu::Vector3Template<float, 0>*, NounObject**);
 namespace mig_s00b99070 { void FUN_00b99530(unsigned char, unsigned int*, unsigned int); }
 namespace G7 { void StageChangeHandler(unsigned int); }  // 0x00ba1c60
 struct cTimeOfDay { void FUN_00bc2f00(float, void*); };  // 0x00bc2f00
-struct CreatureBase { void FUN_00c02c20(int); void func42E0(); };
+struct CreatureBase { void FUN_00c02c20(int); void func42E0(); unsigned int FUN_00c03190(unsigned __int64, float, int, int, int, int); };
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int, int*, int, int, int, int);
 extern "C" bool __fastcall FUN_00c0b780(CB*) throw(...);
@@ -8011,92 +8012,163 @@ void Vec18Vec::InsertN(Vec18* pos, unsigned n, const Vec18* val)
                                   *(const port_00d3fa90::Element*)val);
 }
 
+// The views of the avatar, its posse and the creature strategy that the brain upgrade uses.
+template <int N> struct BrainSlots_00d3fcf0 : BrainSlots_00d3fcf0<N - 1> { virtual void Slot(char (*)[N]); };
+template <> struct BrainSlots_00d3fcf0<0> {};
+struct BrainScalable_00d3fcf0 : BrainSlots_00d3fcf0<13> {
+    virtual float GetScale();                                    // +0x34
+    virtual void v38();
+    virtual void v3c();
+    virtual void SetScale(float scale);                          // +0x40
+};
+struct BrainCombatant_00d3fcf0 : BrainSlots_00d3fcf0<22> {
+    virtual float GetMaxHealthPoints();                          // +0x58
+};
+struct BrainNestRef_00d3fcf0 {
+    char* mpObject;
+    char* get() const { return mpObject; }
+};
+struct BrainHerd_00d3fcf0 {
+    char pad00[0x160];
+    BrainNestRef_00d3fcf0 mNest;                                 // +0x160
+};
+struct BrainCreature_00d3fcf0 : BrainSlots_00d3fcf0<32> {
+    virtual float GetDefaultScale(int age);                      // +0x80
+    virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
+    virtual void vcc(); virtual void vd0(); virtual void vd4();
+    virtual int GetBrainLevel();                                 // +0xd8
+    virtual void SetTier(int tier);                              // +0xdc
+    char pad004[0xc0 - 4];
+    BrainScalable_00d3fcf0 mScalable;                            // +0xc0
+    char pad0c4[0x135 - 0xc4];
+    bool mbInPosse;                                              // +0x135
+    char pad136[0x5a8 - 0x136];
+    BrainCombatant_00d3fcf0 mCombatant;                          // +0x5a8
+    char pad5ac[0xb20 - 0x5ac];
+    int mSpeciesIndex;                                           // +0xb20
+    BrainHerd_00d3fcf0* GetHerd() { return (BrainHerd_00d3fcf0*)((COps_s00c0_4590*)this)->FUN_00c04590(); }
+    void RestoreHealth() { ((SP::cCombatant*)&mCombatant)->SetHealthPoints(mCombatant.GetMaxHealthPoints()); }
+};
+struct BrainEvent_00d3fcf0 {
+    BrainCreature_00d3fcf0* mpCreature;
+    int m04;
+    int m08;
+    int m0c[3];                                                  // not set here
+    BrainEvent_00d3fcf0(BrainCreature_00d3fcf0* creature) : mpCreature(creature), m04(0), m08(0) {}
+};
+struct BrainListener_00d3fcf0 : BrainSlots_00d3fcf0<6> {
+    virtual void OnEvent(uint32_t id, const BrainEvent_00d3fcf0* event);   // +0x18
+};
+struct BrainStrategy_00d3fcf0 {
+    char pad00[0x68];
+    cCreatureDisplayStrategyA_s00d2aec0* mpDisplay;              // +0x68
+    char pad6c[0xbc - 0x6c];
+    BrainListener_00d3fcf0** mpListenersBegin;                   // +0xbc
+    BrainListener_00d3fcf0** mpListenersEnd;                     // +0xc0
+    __forceinline void Broadcast(uint32_t id, const BrainEvent_00d3fcf0& event)
+    {
+        for (BrainListener_00d3fcf0 **it = mpListenersBegin, **end = mpListenersEnd; it != end; ++it)
+            (*it)->OnEvent(id, &event);
+    }
+    __forceinline void OnBrainUpgrade(BrainCreature_00d3fcf0* avatar)
+    {
+        Broadcast(0x49b56d7, BrainEvent_00d3fcf0(avatar));
+        if (mpDisplay) {
+            mpDisplay->SetPosseWindowState(0x6455b55, false);
+            mpDisplay->SetPosseWindowState(0x652a628, false);
+        }
+    }
+};
+struct BrainCreatures_00d3fcf0 {
+    BrainCreature_00d3fcf0** mpBegin;
+    BrainCreature_00d3fcf0** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    BrainCreature_00d3fcf0* operator[](uint32_t n) const { return mpBegin[n]; }
+};
+struct BrainPosse_00d3fcf0 {
+    char pad00[0x18];
+    uint32_t mBrainLevel;                                        // +0x18
+};
+struct BrainMessageServer_00d3fcf0 : BrainSlots_00d3fcf0<5> {
+    virtual void Post(uint32_t id, uint32_t message, int options);   // +0x14
+};
+// The same choice as 0x00d38800, which retail keeps out of line elsewhere.
+static __forceinline const char* UpgradeCinematic_00d3fcf0(int tier)
+{
+    const char* name = 0;
+    switch (tier) {
+    case 1: name = "CRG_BrainUpgrade1"; break;
+    case 2: name = "CRG_BrainUpgrade2"; break;
+    case 3: name = "CRG_BrainUpgrade3"; break;
+    case 4: name = "CRG_BrainUpgrade4"; break;
+    }
+    return name;
+}
+static __forceinline const uint32_t& Larger_00d3fcf0(const uint32_t& a, const uint32_t& b) { return a < b ? b : a; }
+
+extern "C" float g_01687a00;                                    // 0x01687a00
+
+// The avatar's brain has grown: a new tier of the planet opens, everyone of its kind grows and heals, and the upgrade
+// cinematic plays (or, at the last level, the one in which the species migrates).
 // @ 0x00d3fcf0
 void Scenario::FUN_00d3fcf0()
 {
-    SP_NounManager()->GetCurrentTerrainSphere();
-    void* av = SP_NounManager()->GetAvatar();
+    ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    BrainCreature_00d3fcf0* const avatar = (BrainCreature_00d3fcf0*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     GetTierHeight(-1);
+    const int level = avatar->GetBrainLevel();
+    const int tier = GetTierForTerrain();
+    avatar->SetTier(tier);
+    const bool isLastLevel = level == 4;
+    ((BrainMessageServer_00d3fcf0*)SP_MessageServer())->Post(0x6579712, 0x24947c07, 0);
+    BrainStrategy_00d3fcf0* const strategy = (BrainStrategy_00d3fcf0*)SP::g_CreatureModeStrategy;
+    BrainPosse_00d3fcf0* const posse = (BrainPosse_00d3fcf0*)PosseSim_Instance();
+    if (posse)
+        posse->mBrainLevel = Larger_00d3fcf0(posse->mBrainLevel, avatar->GetBrainLevel());
 
-    int level = ((TFnI)VT(av, 0xd8))(av);
-    int mode = GetTierForTerrain();
-    ((TFnVI)VT(av, 0xdc))(av, mode);
-
-    void* ms = SP_MessageServer();
-    ((TFnVIII)VT(ms, 0x14))(ms, 0x6579712, 0x24947c07, 0);
-
-    void* ps = PosseSim_Instance();
-    if (ps != 0) {
-        unsigned l = (unsigned)((TFnI)VT(av, 0xd8))(av);
-        int* slot = (int*)((char*)ps + 0x18);
-        if (l > *(unsigned*)slot)
-            *slot = (int)l;
-    }
-
-    float fa = FUN_00c0b440(mode);
-    float fb = FUN_00c0b440(level);
-    float fc = (float)GetRecomputedZoom(0);
+    float scale = FUN_00c0b440(tier) / FUN_00c0b440(level);
+    const float oldZoom = (float)GetRecomputedZoom(0);
     RecomputeZoom();
-    float fd = (float)GetRecomputedZoom(0);
-    float scale = (fa / fb) / fc * fd;
+    scale = scale / oldZoom * (float)GetRecomputedZoom(0);
 
-    NounVec_s00d3_f9e0* vec = SP_NounManager()->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00ace0f0,
-                                                       0x00b1e500, 0x018eb45e);
-    unsigned num = (unsigned)(vec->mpEnd - vec->mpBegin);
-    for (unsigned i = 0; i < num; ++i) {
-        char* n = (char*)vec->mpBegin[i];
-        if (n == 0 || n[0x135] == 0)
-            continue;
-        if (*(int*)(n + 0xb20) != *(int*)((char*)av + 0xb20))
-            continue;
-        if (n == (char*)av)
-            continue;
-        float f = ((TFnF)VT(n + 0x5a8, 0x58))(n + 0x5a8);
-        ((cCombatantStub*)(n + 0x5a8))->FUN_00f924e0(f);
-        char* obj = n + 0xc0;
-        float a = ((TFnF)VT(obj, 0x34))(obj);
-        ((TFnVI)VT(obj, 0x40))(obj, a * scale);
-        ((TC_V)0x00c0bbe0)(n);
-    }
-
-    char* body = (char*)av + 0x5a8;
-    float f0 = ((TFnF)VT(body, 0x58))(body);
-    ((cCombatantStub*)body)->FUN_00f924e0(f0);
-    ((TC_VF)0x00c0b9d0)(av, *(float*)0x01687a00);
-
-    ((TC_VIFIIII)0x00c03190)(av, 0x1000, *(float*)0x0147aaa8, level, 0, 0, 0);
-
-    char* obj = (char*)av + 0xc0;
-    float f1 = ((TFnFI)VT(av, 0x80))(av, 0);
-    ((TFnVI)VT(obj, 0x40))(obj, f1);
-    ((TC_V)0x00c0bbe0)(av);
-
-    if (mode != 0) {
-        void** it = *(void***)(mode + 0xbc);
-        void** end = *(void***)(mode + 0xc0);
-        for (; it != end; ++it)
-            ((TFnVI)VT(*it, 0x18))(*it, 0x49b56d7);
-        if (*(int*)(mode + 0x68) != 0) {
-            FUN_00d2b6e0(0x6455b55, 0);
-            FUN_00d2b6e0(0x652a628, 0);
+    const BrainCreatures_00d3fcf0& creatures = *(const BrainCreatures_00d3fcf0*)&SP_NounManager()->GetGameDataVector(
+        (int)&::CreateGameDataVector, (int)&::Fn_00d3d420, (int)&::FUN_00ace0f0, (int)&::FUN_00b1e500, 0x18eb45e)->mpBegin;
+    for (uint32_t i = 0, count = creatures.size(); i < count; ++i) {
+        BrainCreature_00d3fcf0* const creature = creatures.mpBegin[i];
+        if (creature && creature->mbInPosse && creature->mSpeciesIndex == avatar->mSpeciesIndex && creature != avatar) {
+            creature->RestoreHealth();
+            creature->mScalable.SetScale(creature->mScalable.GetScale() * scale);
+            ::FUN_00c0bbe0((Simulator::cCreatureBase*)creature);
         }
     }
 
-    FUN_00ba5e10(av, 7);
+    avatar->RestoreHealth();
+    ((Simulator::cCreatureBase*)avatar)->ClampHunger(g_01687a00);
+    ((CreatureBase*)avatar)->FUN_00c03190(0x100000000000ui64, 3.402823466e+38f, level, 0, 0, 0);
+    BrainScalable_00d3fcf0& scalable = avatar->mScalable;
+    scalable.SetScale(avatar->GetDefaultScale(0));
+    ::FUN_00c0bbe0((Simulator::cCreatureBase*)avatar);
 
-    struct { int a, b, c; } m1 = { 0, 0, 0 };
-    struct { int a, b, c; } m2 = { 0, 0, 0 };
-    struct { int a, b, c; } m3 = { 0, 0, 0 };
-    FUN_00e39710(0xf00048a9, ((cSpeciesKeyStub*)av)->FUN_00c0bc00(), &m3, &m2, &m1);
+    if (strategy)
+        strategy->OnBrainUpgrade(avatar);
 
-    const char* trigger = 0;
-    switch (level) {
-    case 1: trigger = (const char*)0x0147ab14; break;   // "CRG_BrainUpgrade1"
-    case 2: trigger = (const char*)0x0147ab00; break;   // "CRG_BrainUpgrade2"
-    case 3: trigger = (const char*)0x0147aaec; break;   // "CRG_BrainUpgrade3"
-    case 4: trigger = (const char*)0x0147aad8; break;   // "CRG_BrainUpgrade4"
+    if (isLastLevel) {
+        ((SP::cHerd*)avatar->GetHerd())->SetupEggs(0);
+        ((cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->ConsumeDramaEvents(8);
+        ((cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->ConsumeDramaEvents(3);
+        const BrainNestRef_00d3fcf0& ref = avatar->GetHerd()->mNest;
+        char* const nest = ref.get();
+        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x6049a108, (int)&cActionTarget(nest ? nest + 0x34 : 0), 0);
+        ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CRG2TRG", 1, 0, 0, 0, 0);
+        ((SP::cCinematicManager*)SP::TribeRelationshipManager())->SetEnabled(false);
+    } else {
+        FUN_00ba5e10(avatar, 7);
+        FUN_00e39710(0xf00048a9, (RwVector3*)::FUN_00c0bc00((::CB*)avatar), (RwVector3*)&EA::ResourceMan::Key(),
+                     (RwVector3*)&EA::ResourceMan::Key(), (RwVector3*)&EA::ResourceMan::Key());
+        ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)UpgradeCinematic_00d3fcf0(tier), 1, 1, 0, 0, 0);
     }
-    ((TC_VIPIIII)0x00ae0930)(SP_GetTriggerMgr(), trigger, 1, 1, 0, 0, 0);
 }
 
 static __forceinline bool IsMaxBrainLevel(cSporeCreature* creature)

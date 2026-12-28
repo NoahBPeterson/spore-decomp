@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-007c5a90  5  WriteScan; byte-exact with this same source in a file without <xmmintrin.h> (cl then passes the row in ebx); here the row stays on the stack
-007c5b90  13  WriteImage; every check and write as in retail; ebx/ebp swapped, follows WriteScan's register convention
