@@ -110,3 +110,10 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned3@@YAIIIPBUFormatDesc@@@Z  011fffb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned@@YAIIIPBUFormatDesc@@@Z  011ffb00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?Initialize@D3D9AdapterInfo@graphics@rw@@SAPAV123@ABVResource@3@I@Z  011f88c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Clear@Camera_s011f3f20@@QAEHPBMI@Z  011f3d40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Check@Camera_s011f3f20@@QAEHXZ  011f3f20  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?GetViewMatrix@Camera_s011f3f20@@QBEXPAM@Z  011f3ab0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?ActiveStateSetTransformConstantC@@YAXIIH@Z  011fa6d0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Matrix44Invert@@YAPAUMat4@@PAU1@PBU1@@Z  011fb310  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?FUN_011fc4c0@@YAPAXPAUMat4@@PBU1@@Z  011fc4c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Initialize@ActiveState_s011f0840@graphics@rw@@SAHXZ  011f0840  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
