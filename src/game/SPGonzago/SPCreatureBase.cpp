@@ -19122,6 +19122,7 @@ void cSPCreatureBase::FUN_00c213d0(int nElapsed)
 // @ 0x00c21260  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c213d0  (source: match/slices/s00c21090/s00c21090.cpp)
 // @ 0x00c214a0  (source: match/slices/s00c21090/s00c21090.cpp)
+// @ 0x00c21bf0  (source: match/slices/s00c21090/s00c21090.cpp)
 
 // @ 0x00c19e30
 struct il2c_vc0_s00c19e30 {

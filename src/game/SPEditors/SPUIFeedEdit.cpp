@@ -59,6 +59,7 @@ extern void* g_vt_13fff2c;
 #include "cSPUILayoutManager.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SPEditors/FeedEditCallees.h"
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char vtbl_cEditorResource[];
@@ -4267,12 +4268,6 @@ void __cdecl FUN_0065e9e0(SP::cSPUIFeedEdit* pEdit, int unused, bool bLoad)
         pEdit->LoadLayout();
 }
 
-namespace SP {
-struct cPollinator_s0060_f910 {                              // SP::cPollinator, as the file that defines it names it
-    void CreateMyFeed(void* title, void* description, int newAssets);                                 // 0x006104f0
-    void UpdateMyFeed(void* feedId, void* description, void* newAssets, void* deletedAssets);         // 0x006105d0
-};
-}
 struct FeedText_65ea00 {                                     // the text interface of a window
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
     virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
