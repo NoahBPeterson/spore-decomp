@@ -1431,42 +1431,101 @@ void TerrainBrush::FillWeightMap(int tileIndex, float* dst)
     }
 }
 
+// Puts the lines of short blocks back in frequency order, the three windows side by side (ISO 11172-3 reorder).
 // @ 0x01165820
 void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
 {
+    const float* in = src;
+    float* output = dst;
     SubbandEntry* entry = &mEntries[ch + 2 * gr];
-    if (!(entry->windowSwitchingFlag && entry->blockType == 2))
+    if (!entry->windowSwitchingFlag || entry->blockType != 2)
         return;
-
     if (entry->mixedBlockFlag) {
-        for (int i = 0; i < 36; i++)
-            dst[i] = src[i];
-
-        const uint8_t* sfb = g_sfBandIndex_14d6fd0[samplingFrequency].cols;
-        for (int b = 3; b < 13; b++) {
-            int start = sfb[b];
-            int width = sfb[b + 1] - start;
-            int base = 3 * start;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
+        int sfb;
+        int start;
+        int lines;
+        int index;
+        int srcLine;
+        unsigned count;
+        unsigned out;
+        unsigned from;
+        unsigned to;
+        for (index = 0; index < 36; index++)
+            dst[index] = src[index];
+        for (sfb = 3, start = g_sfBandIndex_14d6fd0[samplingFrequency].cols[3], lines = g_sfBandIndex_14d6fd0[samplingFrequency].cols[4] - start; sfb < 13;
+             sfb++, start = g_sfBandIndex_14d6fd0[samplingFrequency].cols[sfb], lines = g_sfBandIndex_14d6fd0[samplingFrequency].cols[sfb + 1] - start) {
+            srcLine = start * 3;
+            for (count = 0, out = 0; count < lines; count++, out += 3) {
+                from = srcLine + count;
+                to = srcLine + out;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+                from += lines;
+                to++;
+                output[to] = in[from];
+            }
         }
     } else {
-        for (int b = 0; b < 3; b++)
-            for (int j = 0; j < 4; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[12 * b + 3 * j + win] = src[12 * b + 4 * win + j];
-
-        int base = 36;
+        int sfb;
+        int lines;
+        int freq;
+        int srcLine;
+        int dstLine;
         const uint8_t* widths = g_reorderWidths + samplingFrequency * 10;
-        for (int s = 0; s < 10; s++) {
-            int width = widths[s];
-            if (width <= 0)
-                continue;
-            for (int j = 0; j < width; j++)
-                for (int win = 0; win < 3; win++)
-                    dst[base + 3 * j + win] = src[base + win * width + j];
-            base += 3 * width;
+        dst[0] = src[0];
+        dst[1] = src[4];
+        dst[2] = src[8];
+        dst[3] = src[1];
+        dst[4] = src[5];
+        dst[5] = src[9];
+        dst[6] = src[2];
+        dst[7] = src[6];
+        dst[8] = src[10];
+        dst[9] = src[3];
+        dst[10] = src[7];
+        dst[11] = src[11];
+        dst[12] = src[12];
+        dst[13] = src[16];
+        dst[14] = src[20];
+        dst[15] = src[13];
+        dst[16] = src[17];
+        dst[17] = src[21];
+        dst[18] = src[14];
+        dst[19] = src[18];
+        dst[20] = src[22];
+        dst[21] = src[15];
+        dst[22] = src[19];
+        dst[23] = src[23];
+        dst[24] = src[24];
+        dst[25] = src[28];
+        dst[26] = src[32];
+        dst[27] = src[25];
+        dst[28] = src[29];
+        dst[29] = src[33];
+        dst[30] = src[26];
+        dst[31] = src[30];
+        dst[32] = src[34];
+        dst[33] = src[27];
+        dst[34] = src[31];
+        dst[35] = src[35];
+        for (sfb = 0, srcLine = 36, dstLine = 36; sfb < 10; sfb++) {
+            lines = widths[sfb];
+            const int twice = lines * 2;
+            for (freq = 0; freq < lines; freq += 2) {
+                const float* a = src + srcLine;
+                float* b = dst + dstLine;
+                b[0] = a[0];
+                b[1] = a[lines];
+                b[2] = a[twice];
+                b[3] = a[1];
+                b[4] = a[lines + 1];
+                b[5] = a[twice + 1];
+                srcLine += 2;
+                dstLine += 6;
+            }
+            srcLine += twice;
         }
     }
 }
