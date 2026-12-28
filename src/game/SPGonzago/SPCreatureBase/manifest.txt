@@ -286,3 +286,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1b020@cSPCreatureBase@@QAEXH@Z  00c1b020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?ChooseAbility@Creature@@QAEIPAUAbilityMask@@PAU1@M_N@Z  00c1de20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ??0cSPCreatureBase_s00c1_f580@@QAE@XZ  00c1f8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10050@@YAXIHHHD@Z  00c10050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

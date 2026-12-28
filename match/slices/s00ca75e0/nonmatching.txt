@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ca78a0 741 Simulator::cVehicle::cVehicle (ctor) complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest PASS (99.5% coverage). Not exact: base-constructor call sequencing and partial ctor inlining differ

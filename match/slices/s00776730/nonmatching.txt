@@ -1,2 +1,0 @@
-00776a60 704 complete cShaderPreviewA::Draw; float/scheduling and frame layout differ; equiv: FAIL (checker artifact: only +0xf0/+0xf4 differ by 9 ulp; both input matrices to the second Inverse are identical, but the real matrix-multiply callee FUN_0045eac0 reads stack-address-dependent scratch; our frame is 0x54 vs retail 0x64 and padding variants gave 28 ulp/other diffs, so the exact retail stack layout cannot be reproduced from source)
-007773c0 418 complete cShaderPreviewA::SetSlot; branch layout and EH differ; difftest WEAK (54% coverage)

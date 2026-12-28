@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e15780  341  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) mission-card init; text-zoom construction and the text-control lookup go through unresolved helpers, so the inlined refcount sequences differ; equiv UNSUPPORTED (unresolved FindGameData / placement operator new)

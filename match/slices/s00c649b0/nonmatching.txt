@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00c650d0 777 nonmatching: arrow placement/stopwatch solve; body stubbed (`FUN_00c650d0` returns a). difftest UNSUPPORTED (symbol name not matched). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

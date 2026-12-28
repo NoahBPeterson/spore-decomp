@@ -136,3 +136,4 @@
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?enterMode@Sim@s00adf840@@QAEHHEEEH@Z  00adfd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?UpdateMoveAction@s00ad33d0@@YAHPAUcAction@1@_N@Z  00ad33d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ad0000.cpp  ?FUN_00adad70@s00adaad0@@YIXPAXH@Z  00adad70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ad0000.cpp  ?UpdateTarget@Placer@s00adbca0@@QAEHXZ  00adc490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
