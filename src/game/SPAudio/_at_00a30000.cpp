@@ -10,6 +10,7 @@ extern "C" char kMapDescriptionVtable[];
 #include <intrin.h>
 #include "game/types.h"
 #include <string.h>
+#include "SP/SPUILayoutHelpers.h"
 #include <math.h>
 #include "EA/Audio/IPrimitive.h"
 #include "EA/Audio/Eapd/t_symbol.h"
@@ -1533,8 +1534,6 @@ struct RBKeyNode_s00a3_af80 {
 struct RBNode;
 extern RBNode* RBTreeIncrement(RBNode* pNode);   // 0x00921580
 // eastl::set<uint32>; its nodes are freed one subtree at a time by 0x009a9600.
-namespace eastl { struct rbtree_node_base; }
-struct WorldMapStorage { void DoNukeSubtree(eastl::rbtree_node_base* pNode); };   // 0x009a9600
 struct KeyTreeAnchor_s00a3_af80 {
     RBKeyNode_s00a3_af80* mpRight;
     RBKeyNode_s00a3_af80* mpLeft;

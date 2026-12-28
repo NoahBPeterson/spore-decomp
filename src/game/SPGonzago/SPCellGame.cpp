@@ -21789,6 +21789,56 @@ extern "C" void __cdecl FUN_00e7c3f0(int a4, int a8, int a12, int a16, int a20, 
     return;
 }
 
+struct PlacementSource;
+void __cdecl FUN_00e5aa20(unsigned int* pOut, const float* pPosition, const PlacementSource* pSource);   // 0x00e5aa20
+struct MarkerList_00e7c500 {
+    int                mLevel;                   // +0x00
+    int                mField04;
+    int                mCount;                   // +0x08
+    const SP::cMarker* mpMarkers;                // +0x0c
+};
+struct MarkerListRef_00e7c500 : EngineRefPtr {
+    __forceinline ~MarkerListRef_00e7c500() { FUN_00e82130((int*)this); }
+};
+
+// Scatters the markers of a list over a part of the level: `count` tries, the last one with the fraction left as its
+// chance. An encounter places its own list, on the five levels up to this one.
+// @ 0x00e7c500
+void FUN_00e7c500(float count, int flags, int level, int a4, const cExtents_s00e5fb50* bounds, int key, int a7)
+{
+    for (float left = count; left > 0.0f; left -= 1.0f) {
+        if (!(SP::sMathRandom.RandomDoubleUniform() > left)) {
+            MarkerListRef_00e7c500 ref;
+            const MarkerList_00e7c500* const list = (const MarkerList_00e7c500*)FUN_00e4cc40(key, &ref);
+            cExtents_s00e5fb50 extents;
+            FUN_00e5aa20((unsigned int*)&extents, (const float*)bounds, (const PlacementSource*)list);
+            for (int i = 0; i < list->mCount; ++i) {
+                const SP::cMarker* const marker = &list->mpMarkers[i];
+                switch (marker->distributeType) {
+                case SP::DIST_ENCOUNTER:
+                    if (marker->size == level) {
+                        ((void (__cdecl*)(cExtents_s00e5fb50*, const cExtents_s00e5fb50&, float))&sRandomExtents)(
+                            &extents, *bounds, marker->extentsScaleFactor);
+                        for (int j = -4; j <= 0; ++j) {
+                            const float scale = sGetBoxSizeMultiplier2(level, flags) * 0.85f;
+                            FUN_00e7c500((scale * scale * 2.25f) * HeightBlend(marker->count, marker->count_easy,
+                                                                               marker->count_med, marker->count_hard),
+                                         flags, level + j, a4, &extents, (int)marker->keyCellEncounter, a7);
+                        }
+                    }
+                    break;
+                case SP::DIST_DISTRIBUTE:
+                case SP::DIST_CLUSTER:
+                case SP::DIST_PLANT:
+                    if (marker->size == level)
+                        FUN_00e7c3f0((int)marker, (int)bounds, (int)&extents, flags, level, a7);
+                    break;
+                }
+            }
+        }
+    }
+}
+
 // (Kept at the end of the file: placed in address order it changes the /LTCG build of 0x00e7e130.)
 // Cell-mesh view of SP::cSPCell from 0x248: retail keeps the level at 0x24c, the node count at 0x250 and
 // the node indices at 0x254 (cSPCell.h places the last two 4 bytes lower).

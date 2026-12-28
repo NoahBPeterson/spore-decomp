@@ -34,6 +34,7 @@ struct cFragmentShader {
     int Release();                                              // 0x006fd300
     cFragmentShader();                                          // 0x006fd280
     bool Write(EA::IO::IStream* io);                            // 0x006fcf90
+    char mReserved[0x2c8];
 };
 }
 struct TextureRefPtr;
@@ -201,24 +202,6 @@ extern "C" {
 extern "C" void ReadShaderCache(void* stream) throw(...);
 }
 
-// thiscall stand-ins for the callees of ReadMaterials1184 (ecx = the object, callee pops its arguments)
-struct ShaderStateRaw {
-    int AddRef();                                               // 0x006e54c0
-    int Release();                                              // 0x006e57a0
-    bool Read(void* io, uint32_t a, uint32_t version);          // 0x006e5d50
-};
-struct FragShaderRaw {
-    int AddRef() { return ((S_006e54c0*)this)->f(); }           // 0x006e54c0
-    int Release() { return ((cFragmentShader*)this)->Release(); }   // 0x006fd300
-};
-struct PtrVecRaw {
-    void Shrink(void* first, void* last);                       // 0x0070fa60
-    void ResizeA(uint32_t n);                                   // 0x00711070
-    void ResizeB(uint32_t n);                                   // 0x007110f0
-};
-struct StrRaw {
-};
-
 void** AssignCopyA(void** first, void** last, void** dst);
 void** AssignCopyB(void** first, void** last, void** dst);
 void __cdecl CopyBackwardRef(void* first, void* last, void* resultEnd);
@@ -236,8 +219,6 @@ void __fastcall DestroyRange0(void* self, int, void* first, void* last);
 void __fastcall HashtableFind10(void* self, int, void* out, const uint32_t* key);
 void __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);  // 0x0070f5a0
 
-typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const int32_t* key);
-typedef void* (__thiscall *MapIndexFn)(void* map, const int32_t* key);
 
 // ============================================================================
 // Clean helper structs & views
@@ -350,9 +331,6 @@ struct ShaderState {
     bool __thiscall BaseRead(Stream* s, int a, int b);
     bool Read(Stream* s, int a, int b);
 };
-__forceinline int ShaderStateRaw::AddRef() { return ((S_006e54c0*)this)->f(); }
-__forceinline int ShaderStateRaw::Release() { return ShaderState_Release((ShaderState*)this); }
-__forceinline bool ShaderStateRaw::Read(void* io, uint32_t a, uint32_t version) { return ((ShaderState*)this)->Read((Stream*)io, a, version); }
 int SP_DirectShaderDispatchCallback();
 
 static __forceinline Dev* D3DDevice() { return (Dev*)g_d3dDevice; }
@@ -607,9 +585,6 @@ struct VecResizeB {
     void insert(R7110f0::ObjectRef* position, unsigned n, const R7110f0::ObjectRef& value) { DoInsertValues(position, n, value); }
     void resize(uint32_t n);
 };
-__forceinline void PtrVecRaw::Shrink(void* first, void* last) { ((VecA*)this)->Shrink((void**)first, (void**)last); }
-__forceinline void PtrVecRaw::ResizeA(uint32_t n) { ((VecResizeA*)this)->resize(n); }
-__forceinline void PtrVecRaw::ResizeB(uint32_t n) { ((VecResizeB*)this)->resize(n); }
 struct VecIns {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator[2];
     void DoInsertValues(void* position, uint32_t n, const void* value);
@@ -951,7 +926,7 @@ struct MaterialManagerCore {
     unsigned mAllocator[2];
     MutexView mMutex;
 
-    uint8_t ReadMaterials1184(void* stream);
+    bool ReadCompiledShaders(EA::ResourceMan::Database* database);   // 0x00711de0
     bool Shutdown();
     bool Update2670();
     void Update();
@@ -3284,141 +3259,124 @@ void MaterialManagerBig::RemoveAllRegisteredMaterials()
     }
 }
 
-// @ 0x00711de0
-uint8_t MaterialManagerCore::ReadMaterials1184(void* stream)
+namespace s00711de0 {
+__forceinline void Release(ShaderState* shader) { ShaderState_Release(shader); }
+__forceinline void Release(cFragmentShader* shader) { shader->Release(); }
+template <class Ref, class T> __forceinline void Assign(Ref& ref, T* object)
 {
-    char* const self = (char*)this;
-    MutexLock lock(mMutex, kMutexTimeout);
-
-    uint8_t ok = 1;
-
-    // Ask the stream to resolve { mCount, serTag, 0x1535F6C } and hand back the reader object.
-    uint32_t key[3];
-    key[0] = *(uint32_t*)(self + 0x200);
-    key[1] = 0x0469a3f7u;
-    key[2] = g_1535f6c;
-    void* reader = 0;
-    uint32_t tag = 0;
-    if (!((bool (__thiscall*)(void*, uint32_t*, void**, int, int, int, int))
-              *(void**)(*(char**)stream + 0x34))(stream, key, &reader, 1, 6, 1, 0))
-        return 0;
-
-    // vtable+0x18 opens the IO channel; all reads go through 0x93A780(obj, &dst, 1, 0)
-    EA::IO::IStream* io = ((EA::IO::IStream* (__thiscall*)(void*))*(void**)(*(char**)stream + 0x18))(stream);
-    int32_t version = 0;
-    EA::IO::ReadInt32(io, &version, 1, 0);
-    if (version - 6 > 1u) {
-        if (stream) ((void (__thiscall*)(void*))*(void**)(*(char**)stream + 8))(stream);
-        return 0;
+    if (object != (T*)ref.mpObject) {
+        T* const old = (T*)ref.mpObject;
+        if (object)
+            ((S_006e54c0*)object)->f();
+        *(T**)&ref.mpObject = object;
+        if (old)
+            Release(old);
     }
+}
 
-    // ---- type table ----
-    char* typeVec = self + 0x98;
-    char* typeMap = self + 0xcc;
-    ((PtrVecRaw*)typeVec)->Shrink(*(void**)(self + 0x98), *(void**)(self + 0x9c));
-    int32_t nTypes = 0;
-    EA::IO::ReadInt32(io, &nTypes, 1, 0);
-    ((PtrVecRaw*)typeVec)->ResizeA(nTypes);
-    int typeCount = (int)((*(uint32_t*)(self + 0x9c) - *(uint32_t*)(self + 0x98)) >> 2);
-    for (int i = 0; i < typeCount; ++i) {
-        int32_t id = 0;
-        EA::IO::ReadInt32(io, &id, 1, 0);
-        void* it[2];
-        ((HashFindFn)0x00645ed0)(typeMap, it, &id);
-        ShaderStateRaw* obj;
-        if (it[0] == *(void**)(*(char**)(typeMap + 4) + *(int*)(typeMap + 8) * 4)) {
-            obj = (ShaderStateRaw*)operator new[](0x348, "Graphics", 0, 0, 0, 0);
-            obj = obj ? (ShaderStateRaw*)new (obj) ShaderState : 0;
-            if (id < 0x70000000u || (int)id < 0) {
-                void** slot = (void**)((MapIndexFn)0x007101f0)(typeMap, &id);
-                ShaderStateRaw* prev = (ShaderStateRaw*)*slot;
-                if (obj != prev) {
-                    if (obj) obj->AddRef();
-                    *slot = obj;
-                    if (prev) prev->Release();
-                }
+extern "C" __declspec(dllimport) void* __cdecl ImportedMemmove(void* dest, const void* src, unsigned int n);   // memmove
+// eastl::basic_string<char>
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    __forceinline const char* c_str() const { return mpBegin; }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline void erase(char* first, char* last)
+    {
+        if (first != last) {
+            ImportedMemmove(first, last, (size_t)(mpEnd - last) + 1);
+            mpEnd -= (last - first);
+        }
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        const uint32_t length = (uint32_t)(mpEnd - mpBegin);
+        if (n < length)
+            erase(mpBegin + n, mpEnd);
+        else if (n > length)
+            ((D_0047bf30*)this)->FUN_0047bf30(n - length, 0);
+    }
+};
+// Shader ids from 0x70000000 to 0x7fffffff are not kept in the maps.
+__forceinline bool IsMapped(uint32_t id) { return id < 0x70000000u || (id & 0x80000000u); }
+}
+
+static const int kCompiledShadersVersionMin = 6;
+static const int kCompiledShadersVersionMax = 7;
+// Reads what cMaterialManager_WriteShaders (0x0070f0d0) writes. False if a shader could not be read.
+// @ 0x00711de0
+bool MaterialManagerCore::ReadCompiledShaders(EA::ResourceMan::Database* database)
+{
+    ShaderManagerView& self = *(ShaderManagerView*)this;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, g_1535f6c);
+    ShaderRecordRef record;
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 1, 6, 1, 0))
+        return false;
+    EA::IO::IStream* const stream = record->GetStream();
+    bool result = true;
+    int32_t version;
+    EA::IO::ReadInt32(stream, &version, 1, 0);
+    if (version >= kCompiledShadersVersionMin && version <= kCompiledShadersVersionMax) {
+        VecResizeA& directShaders = (VecResizeA&)self.mDirectShaders;
+        ((VecA&)directShaders).Shrink((void**)directShaders.mpBegin, (void**)directShaders.mpEnd);
+        int32_t size;
+        EA::IO::ReadInt32(stream, &size, 1, 0);
+        directShaders.resize(size);
+        for (int i = 0, count = self.mDirectShaders.size(); i < count; ++i) {
+            MapA& shadersByID = *(MapA*)((char*)this + 0xcc);
+            uint32_t id;
+            EA::IO::ReadInt32(stream, (int32_t*)&id, 1, 0);
+            ShaderState* shader;
+            const A7101f0::Iterator it = shadersByID.find(id);
+            if (it != shadersByID.end()) {
+                shader = (ShaderState*)it->second.mpObject;
+                shader->Reset();
+            } else {
+                shader = new ("Graphics", 0, 0, 0, 0) ShaderState;
+                if (s00711de0::IsMapped(id))
+                    s00711de0::Assign(shadersByID[id], shader);
             }
-        } else {
-            obj = *(ShaderStateRaw**)((char*)it[0] + 4);
-            ((ShaderState*)obj)->Reset();
+            if (!shader->Read((Stream*)stream, id, version))
+                result = false;
+            s00711de0::Assign(self.mDirectShaders[i], shader);
+            s00711de0::Release(shader);
         }
-        if (!obj->Read(io, key[1], version))
-            ok = 0;
-        ShaderStateRaw** arr = *(ShaderStateRaw***)typeVec;
-        ShaderStateRaw* old = arr[i];
-        if (obj != old) {
-            if (obj) obj->AddRef();
-            arr[i] = obj;
-            if (old) old->Release();
-        }
-        obj->Release();
-    }
 
-    // ---- instance table ----
-    char* instVec = self + 0xec;
-    char* instMap = self + 0x100;
-    int32_t nInst = 0;
-    EA::IO::ReadInt32(io, &nInst, 1, 0);
-    ((PtrVecRaw*)instVec)->ResizeB(nInst);
-    int instCount = (int)((*(uint32_t*)(self + 0xf0) - *(uint32_t*)(self + 0xec)) >> 2);
-    for (int i = 0; i < instCount; ++i) {
-        int32_t id = 0;
-        EA::IO::ReadInt32(io, &id, 1, 0);
-        void* it[2];
-        ((HashFindFn)0x00645ed0)(instMap, it, &id);
-        FragShaderRaw* obj;
-        if (it[0] == *(void**)(*(char**)(instMap + 4) + *(int*)(instMap + 8) * 4)) {
-            obj = (FragShaderRaw*)operator new[](0x2c8, "Graphics", 0, 0, 0, 0);
-            obj = obj ? (FragShaderRaw*)new (obj) cFragmentShader : 0;
-            if (id < 0x70000000u || (int)id < 0) {
-                void** slot = (void**)((MapIndexFn)0x007102b0)(instMap, &id);
-                FragShaderRaw* prev = (FragShaderRaw*)*slot;
-                if (obj != prev) {
-                    if (obj) obj->AddRef();
-                    *slot = obj;
-                    if (prev) prev->Release();
-                }
+        EA::IO::ReadInt32(stream, &size, 1, 0);
+        ((VecResizeB&)self.mFragmentShaders).resize(size);
+        for (int i = 0, count = self.mFragmentShaders.size(); i < count; ++i) {
+            MapB& shadersByID = *(MapB*)((char*)this + 0x100);
+            uint32_t id;
+            EA::IO::ReadInt32(stream, (int32_t*)&id, 1, 0);
+            cFragmentShader* shader;
+            const A7102b0::Iterator it = shadersByID.find(id);
+            if (it != shadersByID.end()) {
+                shader = (cFragmentShader*)it->second.mpObject;
+            } else {
+                shader = new ("Graphics", 0, 0, 0, 0) cFragmentShader;
+                if (s00711de0::IsMapped(id))
+                    s00711de0::Assign(shadersByID[id], shader);
             }
-        } else {
-            obj = *(FragShaderRaw**)((char*)it[0] + 4);
+            if (!((StreamCtx*)shader)->ReadDecls(stream, id, (void*)version))
+                result = false;
+            s00711de0::Assign(self.mFragmentShaders[i], shader);
+            s00711de0::Release(shader);
         }
-        if (!((::StreamCtx*)obj)->ReadDecls(io, key[1], (void*)(version)))
-            ok = 0;
-        FragShaderRaw** arr = *(FragShaderRaw***)instVec;
-        FragShaderRaw* old = arr[i];
-        if (obj != old) {
-            if (obj) obj->AddRef();
-            arr[i] = obj;
-            if (old) old->Release();
+
+        ReadVSFragments(stream);
+        ReadShaderCache(stream);
+        if ((uint32_t)version > 3) {
+            int32_t length;
+            EA::IO::ReadInt32(stream, &length, 1, 0);
+            s00711de0::String& data = *(s00711de0::String*)&self.mpDataBegin;
+            data.resize(length);
+            EA::IO::ReadBytes(stream, (void*)data.c_str(), data.size());
         }
-        obj->Release();
+        record->Close();
+        return result;
     }
-
-    ReadVSFragments(stream);
-    ReadShaderCache(stream);
-
-    // ---- trailing shader-cache blob (version > 3) ----
-    if (version > 3) {
-        int32_t len = 0;
-        EA::IO::ReadInt32(io, &len, 1, 0);
-        char** str = (char**)(self + 0x120);
-        char* end = str[1];
-        uint32_t cur = (uint32_t)(end - str[0]);
-        if (len < cur) {
-            char* dst = str[0] + len;
-            if (dst != end) {
-                memmove(dst, end, (size_t)((end - end) + 1));
-                str[1] += dst - end;
-            }
-        } else if (len > cur) {
-            ((D_0047bf30*)str)->FUN_0047bf30(len - cur, 0);
-        }
-        EA::IO::ReadBytes(io, str[0], (uint32_t)(str[1] - str[0]));
-    }
-
-    if (stream)
-        ((void (__thiscall*)(void*))*(void**)(*(char**)stream + 0x24))(stream);
-    return ok;
+    return false;
 }
 
 // @ 0x00712320
