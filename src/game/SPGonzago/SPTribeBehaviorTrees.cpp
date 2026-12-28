@@ -56,6 +56,9 @@ using EA::Messaging::IHandlerRC;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
@@ -2559,8 +2562,6 @@ extern "C" void  TCAL SP__FUN_00c9cf90(void *pThis, int d, int a);
 extern "C" void  TCAL SP__FUN_00c9bef0(void *pThis, int d, int a);
 extern "C" void *TCAL SP__FUN_00c986d0(void *pThis, int d, void *pOut, void *pB);
 extern "C" void *TCAL SP__FUN_00bca2c0(void *pThis, int d);
-// FUN_00bca2c0 is the /Ob1 clone of FUN_00b02b90 (same code, first arg = the 0 that FUN_00b02b90's clone keeps)
-extern "C" void *TCAL SP__FUN_00b02b90(void *pThis, int d, int a);
 static inline void *PlayIdleAnimation(void *p, u32 a, u32 b) { return ((::Stimuli*)p)->Find(a, b); }
 static inline void  InterruptAnimation(void *p, u32 a, u32 b, u32 c) { SP__InterruptAnimation(p, 0, a, b, c); }
 static inline void  PlayAnimation(void *p, u32 a, u32 b, u32 c) { ((::CreatureBase*)p)->PlayAnimation(a, b != 0, c); }
@@ -2581,28 +2582,6 @@ static inline void *FUN_00c986d0_s00db_2060(void *p, void *q, void *r) { return 
 static inline void  FindSpot(void *p, int a, int b) { ((::SP::cTribe_s00c9_82a0*)p)->FindSpot(a, b); }
 static inline void  FUN_00f924e0(void *p, float f) { ((SP::cCombatant*)p)->SetHealthPoints(f); }
 static inline void *FUN_00bca2c0(void *p) { return SP__FUN_00bca2c0(p, 0); }
-static inline void *FUN_00b02b90(void *p, int a) { return SP__FUN_00b02b90(p, 0, a); }
-struct EffectBlock {
-    u32   mPad00[9];   // +0x00
-    float mMat0;       // +0x24
-    float mMat1;       // +0x28
-    float mMat2;       // +0x2c
-    float mMat3;       // +0x30
-    float mMat4;       // +0x34
-    float mMat5;       // +0x38
-    float mMat6;       // +0x3c
-    float mMat7;       // +0x40
-    float mMat8;       // +0x44
-    float mMat9;       // +0x48
-    u32   mPad4c;      // +0x4c
-    u16   mFlags;      // +0x50
-    u16   mCount;      // +0x52
-    float mPosX;       // +0x54
-    float mPosY;       // +0x58
-    float mPosZ;       // +0x5c
-    float mOne;        // +0x60
-    u32   mBody[9];    // +0x64
-};
 // ---- items of slice s00db2060 end
 
 // ---- items of slice s00db2fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -14702,21 +14681,40 @@ char SP__TRIBE_REPAIR_Tick(void *pCreature, TaskCtx *pCtx, float dt)
     return 1;
 }
 
-struct EffectSourceList {
-    char  mPad00[0x14];
-    void** mpBegin;                                              // +0x14
-    void** mpEnd;                                                // +0x18
+struct cFruitGroupSlots {                                        // a fruit tree, defined in SPGonzago/SPPlanet.cpp
+    u32          mPad00[3];
+    cSPTransform mTransform;                                     // +0x0c
+    u32          mPad44[5];
+    u32          mSizeBracket;                                   // +0x58
+    void GetFruitPos(float* out, int index);                     // 0x00b02b90
 };
-struct EffectSource {
-    char  mPad00[0x10];
-    float mX;                                                    // +0x10
-    float mY;                                                    // +0x14
-    float mZ;                                                    // +0x18
-    char  mPad1c[0x04];
-    u32   mBody[9];                                              // +0x20
-    char  mPad44[0x58 - 0x44];
-    u32   mKey;                                                  // +0x58
+struct TreeEffectState {                                         // the state of a behavior that marks trees
+    char               mPad00[0x14];
+    cFruitGroupSlots** mpTreesBegin;                             // +0x14
+    cFruitGroupSlots** mpTreesEnd;                               // +0x18
 };
+extern const cSPVector3 kIdentityAxisX;                          // 0x0169f414
+extern const cSPVector3 kIdentityAxisY;                          // 0x0169f420
+extern const cSPVector3 kIdentityAxisZ;                          // 0x0169f42c
+extern const cSPVector3 kTreeEffectOrigin;                       // 0x0169f438  zero
+extern u32 gMediumTreeEffect;                                     // 0x0159d564
+extern u32 gSmallTreeEffect;                                    // 0x0159d568
+extern u32 gLargeTreeEffect;                                     // 0x0159d56c
+
+inline cSPMatrix3::cSPMatrix3() {}
+__forceinline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(kTreeEffectOrigin), mScale(1.0f)
+{
+    mRotation.xAxis = cSPVector3(kIdentityAxisX);
+    mRotation.yAxis = cSPVector3(kIdentityAxisY);
+    mRotation.zAxis = cSPVector3(kIdentityAxisZ);
+}
+static __forceinline cSPVector3 SumOf(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 DifferenceOf(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 ScaledBy(const Vector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquaredOf(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float LengthOf(const Vector3& v) { return (float)sqrt(LengthSquaredOf(v)); }
+static __forceinline cSPVector3 NormalizedOf(const Vector3& v) { return ScaledBy(v, 1.0f / (float)sqrt(LengthSquaredOf(v) + 1e-8f)); }
 
 // ---- declarations for functions moved in from src/game/SPGonzago/_at_00db0000.cpp ----
 extern "C" void _ReadWriteBarrier(void);
@@ -14763,81 +14761,37 @@ bool __cdecl FUN_00db2ba0(Creature_s00db2ba0* pCreature, int, int, int, int, int
     return false;
 }
 
+// Starts an effect at each tree, as far above the tree's origin as its first fruit is.
 // @ 0x00db2c00
-void FUN_00db2c00(void *pThis)
+void FUN_00db2c00(void* behaviorState)
 {
-    void **pIt = ((EffectSourceList *)pThis)->mpBegin;
-    void **pEnd = ((EffectSourceList *)pThis)->mpEnd;
-    if (pIt == pEnd)
-        return;
-
-    do {
-        EffectSource *pObj = (EffectSource *)*pIt;
-        u32 key = pObj->mKey;
+    TreeEffectState* const state = (TreeEffectState*)behaviorState;
+    for (cFruitGroupSlots** it = state->mpTreesBegin; it != state->mpTreesEnd; ++it) {
+        cFruitGroupSlots* const tree = *it;
         u32 effectId = 0;
-        if (key == 0x29c388a)
-            effectId = *(u32 *)0x0159d564;
-        else if (key == 0x3a8be428)
-            effectId = *(u32 *)0x0159d568;
-        else if (key == 0x6d60a1cc)
-            effectId = *(u32 *)0x0159d56c;
-
-        void *pRef = 0;
-        void *pMgr = SP::EffectsManager();
-        char ok = ((char (__thiscall *)(void *, u32, int, void **))VS(pMgr, 0x2c))(pMgr, effectId, 0, &pRef);
-        if (ok) {
-            EffectBlock blk;
-            blk.mPosX = *(float *)0x0169f438;
-            blk.mPosY = *(float *)0x0169f43c;
-            blk.mPosZ = *(float *)0x0169f440;
-            blk.mOne = 1.0f;
-            blk.mMat0 = *(float *)0x0169f414;
-            blk.mMat1 = *(float *)0x0169f418;
-            blk.mMat2 = *(float *)0x0169f41c;
-            blk.mMat3 = *(float *)0x0169f420;
-            blk.mMat4 = *(float *)0x0169f424;
-            blk.mMat5 = *(float *)0x0169f428;
-            blk.mMat6 = *(float *)0x0169f42c;
-            blk.mMat7 = *(float *)0x0169f430;
-            blk.mMat8 = *(float *)0x0169f434;
-            blk.mCount = 0;
-            blk.mFlags = 0;
-            blk.mMat9 = *(float *)0x0169f438;
-            blk.mPad4c = *(u32 *)0x0169f43c;
-
-            float base[3];
-            FUN_00b02b90(base, 0);
-
-            float px = pObj->mX;
-            float py = pObj->mY;
-            float pz = pObj->mZ;
-            float dx = px - base[0];
-            float dy = py - base[1];
-            float dz = pz - base[2];
-            float dist = sqrtf(dz * dz + dy * dy + dx * dx);
-            float invLen = 1.0f / sqrtf(px * px + py * py + pz * pz + 1e-08f);
-            float fx = px + (px * invLen) * dist;
-            float fy = py + (py * invLen) * dist;
-            float fz = pz + (pz * invLen) * dist;
-
-            blk.mPosX = fx;
-            blk.mPosY = fy;
-            blk.mPosZ = fz;
-            for (int k = 0; k < 9; k++)
-                blk.mBody[k] = pObj->mBody[k];
-            blk.mCount += 2;
-            blk.mFlags |= 4;
-            blk.mFlags |= 2;
-            blk.mPosX = fx;
-            blk.mPosY = fy;
-            blk.mPosZ = fz;
-            ((F1p)VS(pRef, 0x18))(pRef, &blk.mFlags);
-            ((F1u)VS(pRef, 8))(pRef, 0);
+        switch (tree->mSizeBracket) {
+        case 0x6d60a1cc: effectId = gLargeTreeEffect; break;
+        case 0x3a8be428: effectId = gSmallTreeEffect; break;
+        case 0x029c388a: effectId = gMediumTreeEffect; break;
         }
-        if (pRef != 0)
-            vc_v(pRef, 4);
-        pIt++;
-    } while (pIt != *(void ***)((char *)pThis + 0x18));
+
+        EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(effectId, 0, effect.AsPPTypeParam())) {
+            cSPTransform transform;
+            const Vector3& origin = tree->mTransform.mTranslation;
+            cSPVector3 position;
+            tree->GetFruitPos(&position.x, 0);
+            const float fruitDistance = LengthOf(DifferenceOf(origin, position));
+            const cSPVector3 raised = SumOf(origin, ScaledBy(NormalizedOf(origin), fruitDistance));
+            position.x = raised.x;
+            position.y = raised.y;
+            position.z = raised.z;
+            transform.SetTranslation(position);
+            transform.SetRotation(tree->mTransform.mRotation);
+            effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+            effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+    }
 }
 
 struct OrderSource { __forceinline void* GetOrder() { return ((::cAgentOrderManager*)this)->FirstPending(); } }; // 0x00bca2c0
