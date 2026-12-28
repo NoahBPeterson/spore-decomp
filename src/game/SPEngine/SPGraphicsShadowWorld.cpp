@@ -1411,7 +1411,7 @@ struct SharedRasterRef {                     // a counted reference to a raster
         }
     }
 };
-struct RefCounted { virtual void AddRef(); virtual void Release(); };
+struct RenderShadowObject { virtual void AddRef(); virtual void Release(); };
 struct RenderShadowRef {
     void* mpObject;
     __forceinline void operator=(void* shadow)
@@ -1419,10 +1419,10 @@ struct RenderShadowRef {
         void* const old = mpObject;
         if (shadow != old) {
             if (shadow)
-                ((RefCounted*)shadow)->AddRef();
+                ((RenderShadowObject*)shadow)->AddRef();
             mpObject = shadow;
             if (old)
-                ((RefCounted*)old)->Release();
+                ((RenderShadowObject*)old)->Release();
         }
     }
 };

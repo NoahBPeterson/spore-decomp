@@ -808,7 +808,7 @@ char __fastcall FUN_00c4dce0(void* ecx_this, void* edx)
     return 1;
 }
 
-struct UIntVecOut { __declspec(noalias) void push_back(unsigned int const&); };   // 0x00454860, UTFSpore_Win32/instantiate.cpp
+#include "SPGonzago/MissionVisitedList.h"
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };    // 0x00ce6950
 void* GetPlayerHomePlanet();                                     // 0x01021370
 extern "C" int __fastcall FUN_00c4a6b0(void* self, void* edx, unsigned int message, void* data);   // 0x00c4a6b0

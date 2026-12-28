@@ -772,9 +772,7 @@ bool cMissionMultiStep::Init()
 }
 
 namespace EA { namespace Trace { class ILogReporter; } }
-struct cSPMission_s00c4_98e0 { void FUN_00c49f90(); };                     // 0x00c49f90, the base mission's Shutdown
-struct cSPMission_s00fe_d430;
-struct cSPMissionManager_s00fe_d430 { bool RemoveMission(cSPMission_s00fe_d430* mission); };   // 0x00fedca0
+#include "SPGonzago/MissionCallees.h"
 namespace MultiStepParts {
 template <typename T>
 __forceinline T* CopyDown(T* first, T* last, T* result)
