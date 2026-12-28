@@ -694,7 +694,7 @@ void GatherSpawnCandidates(cRefVector* pOut, cGameNounManager_s00fe_ff80* pNouns
 namespace SP {
 void ShuffleSpawnCandidates(cRefVector* pCandidates);         // 0x00fefec0
 }
-void FUN_00fefec0(void** vec);
+__declspec(noalias) void FUN_00fefec0(void** vec);
 inline void SP::ShuffleSpawnCandidates(SP::cRefVector* pCandidates) { FUN_00fefec0((void**)pCandidates); }
 namespace SP {
 cCitizen* CreateCitizen(const Vec3* pPosition, uint32_t nOwner, bool bAdult, void* pParent,
@@ -1656,83 +1656,157 @@ void FUN_00fefec0(void** vec)
     }
 }
 
+#include "EA/Random/RandomLinearCongruential.h"
+struct Owner;
+struct Src;
+struct VO { void FUN_00acd2d0(void* object); };                                                    // 0x00acd2d0
+struct IVM02_s00c0_3170 { void FUN_00c03170(int tool); };                                          // 0x00c03170
+class cVObj;
+class cSPCreatureBase_s00c1_c9f0 { public: cVObj* FUN_00c1d430(unsigned int behavior); };          // 0x00c1d430
+struct VecAutoRef { __declspec(noalias) VecAutoRef* assign(const VecAutoRef& other); };                                // 0x01011cc0
+struct TribeRef_00feff80;
+struct TribeInsert_00feff80 { __declspec(noalias) void FUN_00aea5d0(TribeRef_00feff80* position, const TribeRef_00feff80& value); };   // 0x00aea5d0                 // 0x00aea5d0
+extern "C" SP::cCitizen* __cdecl FUN_00c099e0(const SP::Vec3* position, uint32_t profile, int age, SP::cRefTarget* herd, bool isAvatar, bool useVignette);   // 0x00c099e0
+extern "C" void __cdecl Fn_00d3d420() throw(...);                                                  // 0x00d3d420
+void FUN_00accc30(Owner*, Src*);                                                                   // 0x00accc30
+namespace SP { class cGameData; class cGameBehaviorManager; cGameBehaviorManager* BehaviorManager(); }
+bool IsGameDataType(SP::cGameData* pData, unsigned int nType);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* CreateGameDataVector();
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }                          // 0x01601760
+
+// eastl::vector<EA::AutoRefCount<cTribe> >, copied out of the noun manager's list
+struct TribeAllocator_00feff80 { u32 mWords[2]; };
+struct TribeCopyTag_00feff80 {};
+struct TribeIterator_00feff80 {
+    SP::cRefTarget** mIterator;
+    explicit TribeIterator_00feff80(SP::cRefTarget** p) : mIterator(p) {}
+};
+__declspec(noalias) TribeIterator_00feff80 __cdecl FUN_00829110(TribeIterator_00feff80 first, TribeIterator_00feff80 last, TribeIterator_00feff80 dest, TribeCopyTag_00feff80 tag);   // 0x00829110
+struct TribeRef_00feff80 {                                                                         // EA::AutoRefCount
+    SP::cRefTarget* mpObject;
+    TribeRef_00feff80(SP::cRefTarget* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~TribeRef_00feff80() { if (mpObject) mpObject->Release(); }
+    TribeRef_00feff80& operator=(SP::cRefTarget* object)
+    {
+        if (object != mpObject) {
+            SP::cRefTarget* const previous = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (previous)
+                previous->Release();
+        }
+        return *this;
+    }
+};
+struct TribeVectorBase_00feff80 {
+    TribeRef_00feff80* mpBegin;                                                                    // +0x00
+    TribeRef_00feff80* mpEnd;                                                                      // +0x04
+    TribeRef_00feff80* mpCapacity;                                                                 // +0x08
+    TribeAllocator_00feff80 mAllocator;                                                            // +0x0c
+    __declspec(noalias) TribeVectorBase_00feff80(u32 count, const TribeAllocator_00feff80& allocator);   // 0x00b93c60
+};
+struct TribeVector_00feff80 : TribeVectorBase_00feff80 {
+    TribeVector_00feff80(const TribeVector_00feff80& other)
+        : TribeVectorBase_00feff80((u32)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        TribeCopyTag_00feff80 tag;
+        const TribeIterator_00feff80 copied(FUN_00829110(TribeIterator_00feff80((SP::cRefTarget**)other.mpBegin), TribeIterator_00feff80((SP::cRefTarget**)other.mpEnd),
+                                                                TribeIterator_00feff80((SP::cRefTarget**)mpBegin), tag));
+        mpEnd = (TribeRef_00feff80*)copied.mIterator;
+    }
+    ~TribeVector_00feff80()
+    {
+        TribeRef_00feff80* const last = mpEnd;
+        for (TribeRef_00feff80* p = mpBegin; p < last; ++p)
+            p->~TribeRef_00feff80();
+        if (mpBegin && ((u32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    TribeRef_00feff80& back() { return *(mpEnd - 1); }
+    void pop_back()
+    {
+        --mpEnd;
+        mpEnd->~TribeRef_00feff80();
+    }
+    void push_back(const TribeRef_00feff80& value)
+    {
+        if (mpEnd < mpCapacity) {
+            TribeRef_00feff80* const slot = mpEnd++;
+            if (slot)
+                ::new (slot) TribeRef_00feff80(value.mpObject);
+        } else {
+            ((TribeInsert_00feff80*)this)->FUN_00aea5d0(mpEnd, value);
+        }
+    }
+};
+struct TribeList_00feff80 { u32 mField00; TribeVector_00feff80 mVector; };
+struct TribeNouns_00feff80 { TribeList_00feff80* FUN_00b21340(void* create, void* destroy, void* filter, void* match, u32 type); };   // 0x00b21340
+static __forceinline TribeVector_00feff80& Tribes_00feff80(TribeNouns_00feff80* nouns)
+{
+    return nouns->FUN_00b21340((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00accc30, (void*)&IsGameDataType, 0x1be418e)->mVector;
+}
+template <class T> static inline const T& Min_00feff80(const T& a, const T& b) { return a < b ? a : b; }
+
+// Spawns members of random tribes until there are enough of them, some at each tribe, and lists the tribes used.
 // @ 0x00feff80
 namespace SP {
 void sSpawnTribesmen(uint32_t nOwner, int nCount, int nMinSlot, int nMaxSlot, uint32_t nToolId, uint32_t nBehaviorId, cRefVector* pTargets)
 {
     SP::PlanetModel();
-    cGameNounManager_s00fe_ff80* pNouns = (cGameNounManager_s00fe_ff80*)SP::NounManager();
-    void* pTuning = CastingManager();
-    int32_t nSpawned = 0;
+    TribeNouns_00feff80* const nouns = (TribeNouns_00feff80*)SP::NounManager();
+    VO* const casting = (VO*)CastingManager();
+    int spawned = 0;
+    TribeVector_00feff80 tribes(Tribes_00feff80(nouns));
+    FUN_00fefec0((void**)&tribes);
 
-    cRefVector candidates;
-    GatherSpawnCandidates(&candidates, pNouns, pTuning);
-    ShuffleSpawnCandidates(&candidates);
-
-    while (candidates.mpBegin != candidates.mpEnd && nSpawned < nCount) {
-        int32_t nWant = (int32_t)RandomUint32Uniform((uint32_t)((nMaxSlot - nMinSlot) + 1)) + nMinSlot;
-        int32_t nLeft = nCount - nSpawned;
-        int32_t nPicks = nWant < nLeft ? nWant : nLeft;
-        cRefTarget* pPick = 0;
-
-        // drop candidates off the back of the list until the drawn one may stay
-        while (candidates.mpBegin != candidates.mpEnd) {
-            if (pPick != 0 && !IsParkedAtCityCentre((cNearNoun*)pPick))
-                break;
-            cRefTarget* pTail = *--candidates.mpEnd;
-            int32_t nSlots = (int32_t)(candidates.mpEnd - candidates.mpBegin);
-            int32_t nSlot = (int32_t)RandomUint32Uniform((uint32_t)nSlots);
-            cRefTarget* pOld = candidates.mpBegin[nSlot];
-            pPick = pTail;
-            if (pTail != pOld) {
-                if (pTail != 0)
-                    pTail->AddRef();
-                candidates.mpBegin[nSlot] = pTail;
-                if (pOld != 0)
-                    pOld->Release();
+    if (!tribes.empty()) {
+        while (spawned < nCount) {
+            int members = sMathRandom.RandomUint32Uniform(nMaxSlot - nMinSlot + 1) + nMinSlot;
+            const int left = nCount - spawned;
+            members = Min_00feff80(members, left);
+            cRefTarget* tribe = 0;
+            // Tribes that stand at the origin are not on the planet: draw another.
+            while (!tribes.empty() && (!tribe || IsParkedAtCityCentre((cNearNoun*)tribe))) {
+                const int index = sMathRandom.RandomUint32Uniform(tribes.size());
+                tribe = tribes.mpBegin[index].mpObject;
+                tribes.mpBegin[index] = tribes.back().mpObject;
+                tribes.pop_back();
             }
-            cRefTarget* pDropped = *candidates.mpEnd;
-            if (pDropped != 0)
-                pDropped->Release();
-        }
-        if (pPick == 0) {
-            GatherSpawnCandidates(&candidates, pNouns, pTuning);
-            ShuffleSpawnCandidates(&candidates);
-            continue;
-        }
-
-        // hand the pick over to the target list
-        pPick->AddRef();
-        pTargets->PushBack(pPick);
-        pPick->Release();
-
-        for (int32_t i = 0; i < nPicks; ++i) {
-            Vec3 position = *((cNearNoun*)pPick)->GetPosition();
-            bool bAdult = RandomUint32Uniform(10) >= 2;
-            cCitizen* pCitizen = CreateCitizen(&position, nOwner, bAdult, pPick, 0, 1);
-            if (pCitizen != 0) {
-                InitCitizenTool(pCitizen, nToolId);
-                RegisterCitizen(pCitizen);
-                pCitizen->mFieldB62 = 1;
-                BindCitizenHome(pCitizen, nBehaviorId);
-                ++nSpawned;
-                ((cBehaviorManager*)SP::BehaviorManager())->RegisterBehavior(pCitizen->GetBehavior(0x11c0ba3));
-                cCitizenMind* pMind = (cCitizenMind*)pCitizen->GetBehavior(0x116dd1b);
-                if (pMind != 0) {
-                    pMind->mField71 = 0;
-                    pMind->mField75 = 1;
+            if (!tribe) {
+                ((VecAutoRef*)&tribes)->assign((const VecAutoRef&)Tribes_00feff80(nouns));
+                FUN_00fefec0((void**)&tribes);
+                if (tribes.empty())
+                    return;
+            } else {
+                ((TribeVector_00feff80*)pTargets)->push_back(TribeRef_00feff80(tribe));
+                for (int i = 0; i < members; ++i) {
+                    const cSPVector3 position(*(const cSPVector3*)((cNearNoun*)tribe)->GetPosition());
+                    const int draw = sMathRandom.RandomUint32Uniform(10);
+                    cCitizen* const citizen = FUN_00c099e0((const Vec3*)&position, nOwner, draw >= 2, tribe, false, true);
+                    if (citizen) {
+                        ((IVM02_s00c0_3170*)citizen)->FUN_00c03170(nToolId);
+                        casting->FUN_00acd2d0(citizen);
+                        ((bool*)citizen)[0xb62] = true;
+                        ((cSPCreatureBase_s00c1_c9f0*)citizen)->FUN_00c1d430(nBehaviorId);
+                        ++spawned;
+                        cBehaviorManager* const behaviors = (cBehaviorManager*)SP::BehaviorManager();
+                        cBehavior* const behavior = citizen->GetBehavior(0x11c0ba3);
+                        behaviors->RegisterBehavior(behavior);
+                        cCitizenMind* const mind = (cCitizenMind*)citizen->GetBehavior(0x116dd1b);
+                        if (mind) {
+                            mind->mField71 = 0;
+                            mind->mField75 = 1;
+                        }
+                        citizen->Activate();
+                    }
                 }
-                pCitizen->Activate();
             }
         }
     }
-
-    for (cRefTarget** ppRef = candidates.mpBegin; ppRef != candidates.mpEnd; ++ppRef) {
-        if (*ppRef != 0)
-            (*ppRef)->Release();
-    }
-    if (candidates.mpBegin != 0)
-        operator delete[](candidates.mpBegin);
 }
 }  // namespace SP
 
