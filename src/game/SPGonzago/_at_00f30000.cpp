@@ -139,7 +139,7 @@ __declspec(noinline) float __cdecl AreaRect(float a, float b)
     return 0.0f;
 }
 
-namespace SP { cSPVector3 normalized_safe(const cSPVector3& v); }                    // 0x00449c20
+namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); }   // 0x00449c20
 
 namespace s00f305d0 {
 // The colliding object seen as an interactable object (interface 0x0398420d).
@@ -196,13 +196,19 @@ void __cdecl ApplyCollisionDamage(SP::cGameData* a, SP::cGameData* b, const cSPV
         SP::cCombatant* const combatantB = InterfaceOf<SP::cCombatant>(b, 0x013f94d4);
         if (DealsDamage(objectA) && combatantB) {
             const float damage = AreaRect(speedB, massB);
-            if (damage > 0.0f)
-                combatantB->TakeHit(damage, 0, SP::cCombatant::kCollision, SP::normalized_safe(afterA), combatantA);
+            if (damage > 0.0f) {
+                cSPVector3 direction;
+                combatantB->TakeHit(damage, 0, SP::cCombatant::kCollision,
+                                    *(const cSPVector3*)SP::normalized_safe(&direction, &afterA), combatantA);
+            }
         }
         if (DealsDamage(objectB) && massA > g_15b00c4 && combatantA) {
             const float damage = AreaRect(speedA, massA);
-            if (damage > 0.0f)
-                combatantA->TakeHit(damage, 0, SP::cCombatant::kCollision, SP::normalized_safe(afterB), combatantB);
+            if (damage > 0.0f) {
+                cSPVector3 direction;
+                combatantA->TakeHit(damage, 0, SP::cCombatant::kCollision,
+                                    *(const cSPVector3*)SP::normalized_safe(&direction, &afterB), combatantB);
+            }
         }
     }
 }
