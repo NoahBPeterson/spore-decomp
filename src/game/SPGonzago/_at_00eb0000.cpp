@@ -42,6 +42,7 @@ extern "C" char g_1488828[];
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/UTFWin/CustomWinProc.h"
+#include "EA/UTFWin/IWindow.h"
 #include "rw/math/fpu/VectorTemplates.h"
 // definitions elsewhere that this file's stand-ins forward to
 namespace SP {
@@ -1751,7 +1752,7 @@ struct Obj
 	void __fastcall FillList();
 	void __fastcall Activate();
 	void __fastcall MakeLayout();
-	uint8_t __thiscall Dispatch2(void*, void*);
+	bool HandleMessage(void* window, void* message);
 	void __fastcall ReleaseAll();
 	void __thiscall OnSetTitle(void*);
 	void __thiscall MakeLargeView(void*);
@@ -2623,97 +2624,122 @@ void __fastcall Obj::MakeLayout()
 	FUN_0066ee30(this, f18, 1);
 }
 
-struct Dispatcher { void __thiscall Dispatch(void* a, void* b); };
-// @ 0x00eb8c50
-uint8_t __thiscall Obj::Dispatch2(void* a, void* b)
-{
-	char* ebx = (char*)this;
-	char* esi = (char*)a;
-	void* arg1 = b;
-	uint32_t eax = *(uint32_t*)(esi + 8);
+extern "C" bool __fastcall FUN_00834a00(char* self, int, int);       // 0x00834a00, a text zoom's Activate(unsigned int)
+struct TextZoomName_s00834a00 { void Deactivate(unsigned int); };    // 0x00834c60
+struct Message;
+struct KeyPanel { bool HandleMessage(void* window, Message* message); };   // 0x0066d430
 
-	if (eax >= 0x1b && eax <= 0x1c)
+namespace s00eb8c50 {
+using EA::UTFWin::IWindow;
+using EA::UTFWin::IWinProc;
+struct Point { float x, y; Point(float px, float py) : x(px), y(py) {} };
+// The window procedure that shifts its window (interface 0xef2b293b).
+struct TranslateProc {
+	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+	virtual void SetOffset(const Point& offset);                      // +0x18
+};
+struct SubPanel {                                                         // at +0xd0
+	virtual void s0();
+	virtual void Open(cSPUILayout* layout, unsigned int id);          // +0x04
+};
+struct WindowHolder {                                                     // at +0x5c
+	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+	virtual IWindow* GetWindow();                                     // +0x10
+};
+struct WindowMessage {
+	IWindow*     mpSource;                                            // +0x00
+	unsigned int mPad04;
+	unsigned int mType;                                               // +0x08
+	unsigned int mCommand;                                            // +0x0c
+};
+__forceinline TranslateProc* AsTranslateProc(IWinProc* proc)
+{
+	return proc ? (TranslateProc*)proc->AsInterface((EA::COM::InterfaceId)0xef2b293b) : 0;
+}
+}
+
+// The panel's messages: a command flips between its two views and shows the windows of the current one, another
+// opens a sub panel, and 0x1b / 0x1c over one of three windows start and stop that window's text zoom.
+// @ 0x00eb8c50
+bool Obj::HandleMessage(void* window, void* pMessage)
+{
+	using namespace s00eb8c50;
+	const WindowMessage& message = *(const WindowMessage*)pMessage;
+	bool& flipped = *(bool*)&f11C;
+
+	switch (message.mType)
 	{
-		void* id = ((Wnd*)esi)->GetId();
-		uint32_t idv = (uint32_t)id;
-		void* ctx = 0;
-		if (idv > 0x7fb2ed0)
+	case 0x287259f6:
+		switch (message.mCommand)
 		{
-			if (idv == 0xb456a47a)
-				ctx = fFC;
-		}
-		else if (idv == 0x7fb2ed0 || idv == 0x7fb1c78)
-			ctx = f100;
-		else if (idv == 0x7cce580)
-			ctx = f104;
-		if (ctx != 0)
+		case 0x7cce570:
 		{
-			if (*(uint32_t*)(esi + 8) == 0x1b)
-				((TextZoomName_s00eb8340*)ctx)->Activate(0);
+			flipped = !flipped;
+			if (flipped)
+				RecordEvent2(0x6e649e21u, GetRecorderState());
 			else
-				((TextZoomName_s00eb8340*)ctx)->Deactivate(0);
-		}
-	}
-	else if (eax == 0x287259f6)
-	{
-		uint32_t sub = *(uint32_t*)(esi + 0xc);
-		if (sub == 0x7b69998)
-		{
-			((Wnd*)(ebx + 0xd0))->ShowE(1, (int)(void*)0x7ccce30);
-			return 1;
-		}
-		if (sub == 0x7cce570)
-		{
-			uint8_t al = (*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0;
-			*(uint8_t*)(ebx + 0x11c) = al;
-			if (al)
+				RecordEvent2(0xcc089e57u, GetRecorderState());
+
+			cSPUILayout* const layout = (cSPUILayout*)f18;
+			IWindow* const caption = (IWindow*)layout->FindWindowByID(0x7cd29e8, true);
+			if (caption)
 			{
-				RecordEvent2((void*)0x6e649e21, (void *)GetRecorderState());
-			}
-			else
-			{
-				RecordEvent2((void*)0xcc089e57, (void *)GetRecorderState());
-			}
-			Wnd* win = (Wnd*)((cSPUILayout*)f18)->FindWindowByID(0x7cd29e8, 1);
-			if (win != 0)
-			{
-				void* sub2 = win->GetChild(0);
-				while (sub2 != 0)
+				for (IWinProc* proc = caption->NextProc(0); proc; proc = caption->NextProc(proc))
 				{
-					void* ebp = ((Wnd*)sub2)->QueryId((void*)0xef2b293b);
-					if (ebp != 0)
+					TranslateProc* const translate = AsTranslateProc(proc);
+					if (translate)
 					{
-						void* ea = win->GetSlot0x38();
-						float f0 = *(float*)((char*)ea + 0xc) - *(float*)((char*)ea + 4);
-						float loc[2];
-						loc[0] = 0.0f;
-						loc[1] = -f0;
-						((void (__thiscall*)(void*, float*))((void**)*(void**)ebp)[0x18 / 4])(ebp, loc);
+						const EA::RectT<float>& area = caption->GetPhysicalArea();
+						const float y = -(area.mBottom - area.mTop);
+						translate->SetOffset(Point(0.0f, y));
 						break;
 					}
-					sub2 = win->GetChild(sub2);
 				}
-				win->Show(1, (void*)(uint32_t)*(uint8_t*)(ebx + 0x11c));
+				caption->SetFlag(1, flipped);
 			}
-			{
-				Wnd* w2 = (Wnd*)((cSPUILayout*)f18)->FindWindowByID(0x3fbba82, 1);
-				if (w2 != 0)
-					w2->Show(1, (void*)(uint32_t)((*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0));
-			}
-			{
-				void* o = *(void**)(ebx + 0x5c);
-				if (o != 0)
-				{
-					void* ea = ((Wnd*)o)->GetLayout();
-					((Wnd*)ea)->Show(1, (void*)(uint32_t)((*(uint8_t*)(ebx + 0x11c) == 0) ? 1 : 0));
-				}
-			}
-			return 1;
-		}
-	}
 
-	((Dispatcher*)this)->Dispatch(arg1, esi);
-	return 1;
+			IWindow* const other = (IWindow*)((cSPUILayout*)f18)->FindWindowByID(0x3fbba82, true);
+			if (other)
+				other->SetFlag(1, !flipped);
+			WindowHolder* const holder = (WindowHolder*)f5c;
+			if (holder)
+				holder->GetWindow()->SetFlag(1, !flipped);
+			return true;
+		}
+		case 0x7b69998:
+			((SubPanel*)&fD0)->Open((cSPUILayout*)f18, 0x7ccce30);
+			return true;
+		}
+		break;
+
+	case 0x1b:
+	case 0x1c:
+	{
+		void* zoom = 0;
+		switch (message.mpSource->GetId())
+		{
+		case 0x7fb1c78:
+		case 0x7fb2ed0:
+			zoom = f100;
+			break;
+		case 0x7cce580:
+			zoom = f104;
+			break;
+		case 0xb456a47a:
+			zoom = fFC;
+			break;
+		}
+		if (zoom)
+		{
+			if (message.mType == 0x1b)
+				((void (__thiscall*)(void*, unsigned int))&FUN_00834a00)(zoom, 0);
+			else
+				((TextZoomName_s00834a00*)zoom)->Deactivate(0);
+		}
+		break;
+	}
+	}
+	return ((KeyPanel*)this)->HandleMessage(window, (Message*)pMessage);
 }
 
 // @ 0x00eb8e70

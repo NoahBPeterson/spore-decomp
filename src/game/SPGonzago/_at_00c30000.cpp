@@ -1463,73 +1463,128 @@ bool cGameBundleGroundContainer::AddToProfile(ProfileParent* parent)
     return true;
 }
 
-// @ 0x00c36ae0
-void __fastcall FUN_00c36ae0(Ufo* self, void* dummy, float dt)
-{
-  (void)dummy;
-  self->f58 -= dt;
-  if (self->f58 > 0.0f) return;
-  self->f58 = GetPropFloat(gPropertyManager, 0x5aac320eu, 1.0f);
-
-  u32 count = FUN_00cee370();
-  if (count == 0) return;
-
-  u32 a = FUN_00ac8fa0((int*)gPropertyManager, 0xfccc22aeu, 5);
-  float radius = GetPropFloat(gPropertyManager, 0x1d3a528u, 50.0f);
-  u32 b = FUN_00ac8fa0((int*)gPropertyManager, 0xfd23371du, 5);
-  u32 limit = (b < 0x11) ? b : 16u;
-
-  if (count <= self->idx5c) self->idx5c = 0;
-  u32 n = (count <= a) ? count : a;
-
-  for (u32 k = n; k != 0; --k) {
-    u32 obj = self->p38[self->idx5c];
-    bool slow = (g_b168df34 == 0);
-    self->idx5c = (self->idx5c + 1) % count;
-    if (slow) {
-      float r2 = radius * radius;
-      u32 found = 0;
-      NounMgr* nm = (NounMgr*)SP::NounManager();
-      GDVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                         (void*)&FUN_00ace0f0, (void*)&IsGameDataType,
-                                         (void*)&g_b168df34);
-      for (u32* it = vec->mBegin; it != vec->mEnd; ++it) {
-        if (found >= limit) break;
-        Cand* cand = (Cand*)*it;
-        if (cand->b135 != 0 && cand->b5e == 0 && ((C_s00c0_bd70*)cand)->Flag388() == 0 && ((Simulator::cCreatureBase*)cand)->CheckTargetA((void*)obj)) {
-          float* pa = ((TFfp0)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco);
-          float* pb = ((TFfp0)((void**)cand->vtbl)[0x2c / 4])(cand);
-          float dx = pb[0] - pa[0];
-          float dy = pb[1] - pa[1];
-          float dz = pb[2] - pa[2];
-          if (dx * dx + dy * dy + dz * dz < r2) {
-            Stimulus* e = ((Stimuli*)obj)->Add(0, 0x100, 3.4028234e+38f, (StimulusTarget*)obj);
-            if (e != 0) { e->x = 10.0f; e->y = 60.0f; }
-            ++found;
-          }
-        }
-      }
-    } else {
-      u32 buf[16];
-      PtrVec vec;
-      vec.mBegin = buf;
-      vec.mEnd = buf;
-      void** mgr = (void**)SP::GameViewManager();
-      void* h = ((TFmix)((void**)self->loco.vtbl)[0x2c / 4])(&self->loco, radius, &vec,
-                                                             0, (void*)&FUN_00c36870, (void*)obj);
-      ((TFv1)((void**)*mgr)[0x48 / 4])(mgr, (u32)h);
-      u32 c = 0;
-      for (u32* it = vec.mBegin; it != vec.mEnd && c < limit; ++it, ++c) {
-        Stimulus* e = ((Stimuli*)obj)->Add(0, 0x100, 3.4028234e+38f, (StimulusTarget*)obj);
-        if (e != 0) { e->x = 10.0f; e->y = 60.0f; }
-      }
-      for (u32* it = vec.mBegin; it != vec.mEnd; ++it) {
-        void* p = (void*)*it;
-        if (p != 0) ((TFv0)(*(void***)p)[0x0c0 / 4])(p);
-      }
-      if (vec.mBegin != 0 && buf[-1] != 0) operator delete[](vec.mBegin);
+struct Vec3_00c36ae0 { float x, y, z; };
+struct FoundObject_00c36ae0 {                                             // a spatial object, by the slots used here
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual const Vec3_00c36ae0* GetPosition();                           // +0x2c
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44(); virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64(); virtual void Slot68(); virtual void Slot6c(); virtual void Slot70(); virtual void Slot74(); virtual void Slot78(); virtual void Slot7c(); virtual void Slot80(); virtual void Slot84(); virtual void Slot88(); virtual void Slot8c(); virtual void Slot90(); virtual void Slot94(); virtual void Slot98(); virtual void Slot9c(); virtual void Slota0(); virtual void Slota4(); virtual void Slota8(); virtual void Slotac(); virtual void Slotb0(); virtual void Slotb4(); virtual void Slotb8(); virtual void Slotbc();
+    virtual void Release();                                               // +0xc0
+};
+struct cAlarmedCreature_00c36ae0 {                                        // the creature whose neighbours are told
+    char mPad000[0x34];
+    FoundObject_00c36ae0 mSpatial;                                     // +0x034
+};
+struct cCreatureBrain_00c36ae0 { char mPad00[8]; Stimuli mStimuli; };
+struct cCreaturePrimary_00c36ae0 { virtual void Slot00(); char mPad004[0xc0 - 4]; };
+struct cNeighbour_00c36ae0 : cCreaturePrimary_00c36ae0, FoundObject_00c36ae0 {   // Simulator::cCreatureBase; spatial object at +0x0c0
+    char mPad0c4[0x135 - 0xc4];
+    bool mb135;                                                           // +0x135
+    char mPad136[0xb4c - 0x136];
+    cCreatureBrain_00c36ae0* mpBrain;                                     // +0xb4c
+    char mPadb50[0xb5e - 0xb50];
+    bool mbb5e;                                                           // +0xb5e
+};
+// eastl::fixed_vector<AutoRefCount<cSpatialObject>, 16>
+struct FoundObjects_00c36ae0 {
+    FoundObject_00c36ae0** mpBegin;                                    // +0x00
+    FoundObject_00c36ae0** mpEnd;                                      // +0x04
+    FoundObject_00c36ae0** mpCapacity;                                 // +0x08
+    u32 mAllocator[2];                                                    // +0x0c
+    u32 mBufferSize;                                                      // +0x14, zero in front of the inline buffer: not from the heap
+    FoundObject_00c36ae0* mBuffer[16];                                 // +0x18
+    FoundObjects_00c36ae0()
+    {
+        mBufferSize = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 16;
     }
-  }
+    ~FoundObjects_00c36ae0()
+    {
+        FoundObject_00c36ae0** const last = mpEnd;
+        for (FoundObject_00c36ae0** it = mpBegin; it < last; ++it) {
+            if (*it)
+                (*it)->Release();
+        }
+        if (mpBegin && ((u32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct ObjectSearch_00c36ae0 {                                            // the game view manager, by the slot used here
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c(); virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40(); virtual void Slot44();
+    virtual void FindObjects(const Vec3_00c36ae0* centre, float radius, FoundObjects_00c36ae0* objects, int flags,
+                             bool (__cdecl* filter)(cGameObj64*, void*), void* argument);   // +0x48
+};
+struct NeighbourList_00c36ae0 { cNeighbour_00c36ae0** mpBegin; cNeighbour_00c36ae0** mpEnd; };
+struct StimulusValues_00c36ae0 { int mPad00[3]; float mDuration; float mRange; };                // +0x0c, +0x10
+struct S_00cee370 { int Count() const; };                                 // 0x00cee370
+template <class T> static inline const T& Min_00c36ae0(const T& a, const T& b) { return b < a ? b : a; }
+static const u32 kMaxNeighbours_00c36ae0 = 16;
+
+static __forceinline void Alarm_00c36ae0(cNeighbour_00c36ae0* neighbour, cAlarmedCreature_00c36ae0* creature)
+{
+    StimulusValues_00c36ae0* const stimulus = (StimulusValues_00c36ae0*)neighbour->mpBrain->mStimuli.Add(0, 0x100, 3.402823466e+38f, (StimulusTarget*)creature);
+    if (stimulus) {
+        stimulus->mDuration = 10.0f;
+        stimulus->mRange = 60.0f;
+    }
+}
+
+// Every so often, tells the creatures around the next few members of the group about them.
+// @ 0x00c36ae0
+void __fastcall FUN_00c36ae0(Ufo* __restrict self, void*, float dt)
+{
+    self->f58 -= dt;
+    if (!(0.0f >= self->f58))
+        return;
+    self->f58 = GetPropFloat(gPropertyManager, 0x5aac320e, 1.0f);
+    const u32 count = ((S_00cee370*)&self->loco)->Count();
+    if (count == 0)
+        return;
+
+    const u32 perStep = FUN_00ac8fa0((int*)gPropertyManager, 0xfccc22ae, 5);
+    const float radius = GetPropFloat(gPropertyManager, 0x1d3a528, 50.0f);
+    u32 limit = FUN_00ac8fa0((int*)gPropertyManager, 0xfd23371d, 5);
+    limit = Min_00c36ae0(limit, kMaxNeighbours_00c36ae0);
+    if (self->idx5c >= count)
+        self->idx5c = 0;
+
+    const u32 steps = Min_00c36ae0(count, perStep);
+    for (u32 step = 0; step < steps; ++step) {
+        cAlarmedCreature_00c36ae0* const creature = ((cAlarmedCreature_00c36ae0**)self->p38)[self->idx5c];
+        self->idx5c = (self->idx5c + 1) % count;
+        if (g_b168df34) {
+            FoundObjects_00c36ae0 objects;
+            ((ObjectSearch_00c36ae0*)SP::GameViewManager())->FindObjects(creature->mSpatial.GetPosition(), radius, &objects, 0, &FUN_00c36870, creature);
+            u32 found = 0;
+            for (FoundObject_00c36ae0 **it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it, ++found) {
+                if (found >= limit)
+                    break;
+                Alarm_00c36ae0(static_cast<cNeighbour_00c36ae0*>(*it), creature);
+            }
+        } else {
+            const float radiusSquared = radius * radius;
+            u32 found = 0;
+            NounMgr* const nouns = (NounMgr*)SP::NounManager();
+            NeighbourList_00c36ae0& creatures = (NeighbourList_00c36ae0&)nouns->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
+                                                                               (void*)&FUN_00ace0f0, (void*)&IsGameDataType, (void*)0x18eb45e)->mBegin;
+            for (cNeighbour_00c36ae0** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
+                if (found >= limit)
+                    break;
+                cNeighbour_00c36ae0* const neighbour = *it;
+                if (neighbour->mb135 && !neighbour->mbb5e && !((C_s00c0_bd70*)neighbour)->Flag388() &&
+                    ((Simulator::cCreatureBase*)neighbour)->CheckTargetA(creature)) {
+                    const Vec3_00c36ae0* const from = creature->mSpatial.GetPosition();
+                    const Vec3_00c36ae0* const to = neighbour->GetPosition();
+                    const float x = to->x - from->x, y = to->y - from->y, z = to->z - from->z;
+                    if (x * x + y * y + z * z < radiusSquared) {
+                        Alarm_00c36ae0(neighbour, creature);
+                        ++found;
+                    }
+                }
+            }
+        }
+    }
 }
 
 extern "C" unsigned char g_013f94d4[];
