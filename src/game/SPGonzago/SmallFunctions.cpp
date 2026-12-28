@@ -3,6 +3,7 @@
 #include <string.h>
 #include "SP/cPlanet.h"
 #include "SP/cSPTimer.h"
+#include "SP/cStar.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cVarListSerializer.h"
@@ -3424,9 +3425,8 @@ struct Obj48 { char pad[72]; M_00c8b540_00bb9de0* p; void GetName(); };
 void Obj48::GetName() { p->FUN_00bb9de0(); }
 
 // @ 0x00c8b550
-struct M_00c8b550_00801920 { __forceinline void FUN_00801920() { ((C_00801920*)this)->Get(); } };
-struct cStar_s00c8_5a30 { char pad[72]; M_00c8b550_00801920* p; void GetType(); };
-void cStar_s00c8_5a30::GetType() { p->FUN_00801920(); }
+struct M_00c8b550_00801920 { __forceinline int FUN_00801920() { return ((C_00801920*)this)->Get(); } };
+SP::eStarType SP::cStar::GetType() const { return (SP::eStarType)(*(M_00c8b550_00801920**)((char*)this + 0x48))->FUN_00801920(); }   // +0x48: the star record
 
 // @ 0x00c8e7c0
 struct FnC8E7C0_s00c8_e7c0 { char pad[0x554]; bool field; bool f(); };

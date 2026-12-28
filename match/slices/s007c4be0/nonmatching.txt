@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 007c4c40  173  SIMD 3x3 transpose with sign flip; scalar C++ does not reproduce unpcklps schedule [equiv: PASS 913 valid, 100% cov]
-007c4dd0  390  cViewer::Init; identity-matrix SIMD + x87 fov block not reproduced [equiv: UNSUPPORTED unresolved _tanf (original inlines fptan, ours calls tanf)]

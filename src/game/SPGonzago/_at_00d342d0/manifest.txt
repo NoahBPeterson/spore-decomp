@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00d342d0.cpp  ?UpdateCreaturePickBoxes@cCreatureModeInputStrategy@SP@@QAEXXZ  00d342d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
