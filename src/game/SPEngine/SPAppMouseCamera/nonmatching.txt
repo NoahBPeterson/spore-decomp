@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007d9c40 722 SP::cMouseCameraController::SetConfigValue (big id switch); complete (all cases incl. quaternion paths and 9-float base-orientation copy); quaternion input is copied to a stack temp and the matrix copies land at the retail field offsets; equiv: WEAK 600 valid, 23.1% coverage flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 007da9f0 509 cMouseCameraController::Update; the viewer setters (SetNearFarClipPlane/SetClipPlane1/SetClipPlane2/ApplyTransformToScene) are __thiscall members of the passed viewer, now called through a cViewerArg cast, so `ed` lands in ecx instead of on the stack; large float lerp/wrap schedule differs [equiv: PASS 520/600 valid 96.2% cov, flags /O2 /MD /Gy /TP /arch:SSE2 /fp:fast]
