@@ -68,7 +68,6 @@ extern int g_rdata1490158;
 
 namespace SP { void* __cdecl CreateTerrainSphere() throw(...); }                    // 0x00fa23a0
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
-extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
 namespace SP { extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, unsigned int id, int* count, float** values) throw(...); } // 0x006a0990
 extern "C" bool  __cdecl PropertyList_GetKeyArray(const cPropertyList*, unsigned int, int* count, Key** keys); // 0x006a0ae0
 extern "C" void* __cdecl Vec12_SetSize(void*, int);        // 0x004548d0
@@ -189,6 +188,7 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     int   GetCount(int);                                   // 0x00f933f0
     bool  GetPlanet(void*, bool, int, int, float);         // 0x00f93490
     cPropertyList* Get(const Key& key);                    // 0x00f93560
+    bool  SavePlanetDefinitions(const wchar_t* name);     // 0x00f94820
     bool  ClearVectors();                                  // 0x00f93c00
     void  ApplyScriptSets(unsigned int scriptId, cPropertyList* definition);     // 0x00f93dd0
     cPropertyList* CreatePlanetDefinitionFromScript(const Key& key, unsigned int scriptId, unsigned int scriptGroup);   // 0x00f94480
@@ -963,7 +963,7 @@ cPropertyList* cTerrainResourceManager::CreatePlanetDefinitionFromScript(const K
     return definition;
 }
 
-struct D_004c0410 { void FUN_004c0410(int size); };   // 0x004c0410  resize of a vector of bytes
+struct D_004c0410 { __declspec(noalias) void FUN_004c0410(int size); };   // 0x004c0410  resize of a vector of bytes
 struct ByteBuffer : SpVector<char> {
     char* data() { return mpBegin; }
     void resize(int size) { reinterpret_cast<D_004c0410*>(this)->FUN_004c0410(size); }
@@ -1030,87 +1030,84 @@ bool SP_CopyDatabaseRecord(const Key& key, EA::ResourceMan::Database* source, EA
     return copied;
 }
 
+struct WideString : eastl::basic_string<wchar_t, eastl::allocator> {   // eastl::wstring, built and destroyed in place
+    __forceinline WideString() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    __forceinline ~WideString() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+};
+template <class T> struct LocalVector : SpVector<T> {
+    __forceinline LocalVector() { this->mpBegin = 0; this->mpEnd = 0; this->mpCapacity = 0; }
+    __forceinline ~LocalVector() { if (this->mpBegin && ((int*)this->mpBegin)[-1]) operator delete[](this->mpBegin); }
+};
+struct LocalBuffer : ByteBuffer {
+    __forceinline LocalBuffer() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    __forceinline ~LocalBuffer() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct PlanetKeyFilter {
+    const void* mpVtable;
+    __forceinline PlanetKeyFilter() { mpVtable = g_01490124; }
+    __forceinline ~PlanetKeyFilter() { mpVtable = g_013eb394; }
+};
+static __forceinline const wchar_t* CStr(const WideString& s) { return s.mpBegin; }
+struct FileRef {
+    EA::ResourceMan::Database* mpDatabase;
+    __forceinline FileRef(EA::ResourceMan::Database* p) : mpDatabase(p) { if (mpDatabase) ((cRefCountedObj*)((char*)mpDatabase + 4))->AddRef(); }
+    __forceinline ~FileRef() { if (mpDatabase) ((cRefCountedObj*)((char*)mpDatabase + 4))->Release(); }
+    EA::ResourceMan::Database* operator->() const { return mpDatabase; }
+    operator EA::ResourceMan::Database*() const { return mpDatabase; }
+};
+
+// Writes the loaded planet definitions to <name>.pld in the save area: into a temporary file first, and the file it
+// replaces is kept as lastSave.pld.
 // @ 0x00f94820
-extern "C" unsigned char __fastcall cTerrainResourceManager_SaveDatabase(cTerrainResourceManager* self, int, void*)
+bool cTerrainResourceManager::SavePlanetDefinitions(const wchar_t* name)
 {
     FUN_006b4840v();
-    void* mgr = SP::ResourceManager();
-    void* saveArea = SP_GetSaveArea(0x4729a47);
-    void* stream = ((VCallP0)(*(void***)saveArea)[0x28 / 4])(saveArea);
-
-    void* vecA[3] = { 0, 0, 0 };
-    void* vecB[3] = { 0, 0, 0 };
-    ((VCallP1)(*(void***)mgr)[0x38 / 4])(mgr, (int)vecB);
-
-    void* strA[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
-    WStr_Format(strA, (const wchar_t*)0x1490258, stream); // L"%lstemp.pld"
-
-    void* dbf = EA::Allocator::ZoneObject::operator new(0x388, "Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0);
-    DatabasePackedFile* db = 0;
-    if (dbf) {
-        db = DatabasePackedFile_ctor(dbf, 0, 0);
-        if (db)
-            ((VCallV0)(*(void***)*(void**)((char*)db + 4))[0])(db);
-    }
-
-    db->Init();
-    db->SetLocation((const wchar_t*)strA[0]);
-    db->Open(2, 2, 0);
-
-    int n = ((VCallI4)(*(void***)mgr)[0x48 / 4])(mgr, 0xb1b104, -1, 0, 0);
+    EA::ResourceMan::Manager* manager = SP::ResourceManager();
+    const wchar_t* path = ((EA::ResourceMan::Database*)SP_GetSaveArea(0x4729a47))->GetLocation();
+    LocalVector<Key> keys;
+    LocalVector<EA::ResourceMan::Database*> databases;
+    PlanetKeyFilter filter;
+    const int count = manager->slot_14((eastl::vector<EA::ResourceMan::Key, eastl::sp_vector_allocator>*)&keys, (EA::ResourceMan::KeyFilter*)&filter, &databases);
+    WideString temp;
+    temp.sprintf(L"%lstemp.pld", path);
+    FileRef file(new ("Terrain/ResourceManager/DatabasePackedFile", 0, 0, 0, 0) DatabasePackedFile(0, 0));
+    file->Init();
+    file->SetLocation(CStr(temp));
+    file->Open(2, 2, 0);
+    LocalBuffer buffer;
+    EA::ResourceMan::Factory* factory = manager->FindFactory(0xb1b104, 0xffffffff);
     int failed = 0;
-    for (int i = 0; i < n; ++i) {
-        int res = (int)((VCallP1)(*(void***)db)[0xc / 4])(db, *(int*)((char*)vecB[0] + i * 4));
-        int cmp = (int)((VCallP1)(*(void***)db)[0xc / 4])(db, i);
-        if (!SP_CopyDatabaseRecord(*(const Key*)res, db, (EA::ResourceMan::Database*)cmp, 0, *(ByteBuffer*)vecA))
+    for (int i = 0; i < count; ++i) {
+        EA::ResourceMan::Database* source = databases.mpBegin[i];
+        EA::ResourceMan::Factory* used = 0;                // records of the same kind of database are copied as bytes
+        if (source->GetDatabaseType() != file->GetDatabaseType())
+            used = factory;
+        const Key& key = keys.mpBegin[i];
+        if (!SP_CopyDatabaseRecord(key, source, file, used, buffer))
             ++failed;
     }
-    db->Close();
-    ((VCallV0)(*(void***)db)[8 / 4])(db);
-
-    if (failed != 0) {
-        if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-            operator delete[](vecA[0]);
-        ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
-        if (vecB[0])
-            operator delete[](vecB[0]);
-        if (strA[0])
-            operator delete[](strA[0]);
-        return 0;
-    }
-
-    void* strB[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
-    WStr_Format(strB, (const wchar_t*)0x1490238, (void*)0); // L"%lslastSave.pld"
-    void* strC[3] = { reinterpret_cast<wchar_t*&>(gEmptyString16), reinterpret_cast<wchar_t*&>(gEmptyString16), (void*)0x1667bae };
-    WStr_Format(strC, (const wchar_t*)0x14901e4, strB[0], vecA[2]); // L"%ls%ls.pld"
-
-    DatabasePackedFile* curDb = self->mpDatabase;
-    if (curDb) {
-        const wchar_t* loc = curDb->GetLocation();
-        if (_wcsicmp(loc, reinterpret_cast<wchar_t*&>(gEmptyString16)) == 0) {
-            ((VCallI3)(*(void***)db)[0x50 / 4])(db, 0, (int)curDb, 0);
-            curDb->Close();
-            ((VCallV0)(*(void***)curDb)[8 / 4])(curDb);
-            self->mpDatabase = 0;
-            ((VCallV0)(*(void***)((char*)curDb + 4))[4 / 4])((char*)curDb + 4);
+    file->Close();
+    file->Shutdown();
+    if (failed)
+        return false;
+    WideString lastSave;
+    lastSave.sprintf(L"%lslastSave.pld", path);
+    WideString final;
+    final.sprintf(L"%ls%ls.pld", path, name);
+    if (mpDatabase && _wcsicmp(mpDatabase->GetLocation(), final.mpBegin) == 0) {
+        manager->RegisterDatabase(false, mpDatabase, 0);
+        mpDatabase->Close();
+        mpDatabase->Shutdown();
+        if (mpDatabase) {
+            cRefCountedObj* const old = (cRefCountedObj*)((char*)mpDatabase + 4);
+            mpDatabase = 0;
+            old->Release();
         }
     }
-    EA::IO::File::Remove((const wchar_t*)strB[0]);
-    EA::IO::File::Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
-    unsigned char moved = (unsigned char)EA::IO::File::Move((const wchar_t*)strB[0], (const wchar_t*)vecA[2], 1);
-    if (!self->mpDatabase)
-        ((VCallV1)(*(void***)self)[0x1c / 4])(self, (int)vecA[2]);
-
-    if (strA[0] && strA[0] != (void*)0x1667bac)
-        operator delete[](strA[0]);
-    if (strB[0] && strB[0] != (void*)0x1667bac)
-        operator delete[](strB[0]);
-    if (strC[0])
-        operator delete[](strC[0]);
-    if (vecA[0] && *(unsigned int*)((char*)vecA[0] - 4))
-        operator delete[](vecA[0]);
-    ((VCallV0)(*(void***)*(void**)((char*)db + 4))[4 / 4])(db);
-    if (vecB[0])
-        operator delete[](vecB[0]);
-    return moved;
+    EA::IO::File::Remove(lastSave.mpBegin);
+    EA::IO::File::Move(final.mpBegin, lastSave.mpBegin, true);
+    const bool saved = EA::IO::File::Move(temp.mpBegin, final.mpBegin, true);
+    if (!mpDatabase)
+        ((void (__thiscall*)(void*, const wchar_t*))(*(void***)this)[7])(this, name);
+    return saved;
 }
