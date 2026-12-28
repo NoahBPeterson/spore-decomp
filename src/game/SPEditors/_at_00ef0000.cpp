@@ -6200,30 +6200,11 @@ namespace SP { namespace Pollen { extern bool __cdecl GetAssetMetadata(EA::Resou
 struct cThumbnail { unsigned char get(); };                                     // 0x00550970
 struct Obj4e30 { int f(); };                                                   // SPEditors/SPUIFeedEdit.cpp
 // 0x00ed4e30: Obj4e30::f                  // 0x00ed4e30
+#include "SPEditors/TemplateConstraintCallees.h"
 namespace SP { void* ObjectTemplateDB(); }
 struct MatchObj_s2a490 { bool any(void*); };                    // 0x00f2b270
 // 0x00ef1ca0: cSim::FUN_00ef1ca0         // 0x00ef1ca0
 struct TerraformState_s00f32240 { void setRampEnabled(int enabled); };          // 0x00f31c20
-namespace mig_s004e2f20 {
-namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
-namespace eastl {
-struct CVec {
-    void DoInsertValue(SP::FunctionalMatch::Constraint_s0061_2270* position, const SP::FunctionalMatch::Constraint_s0061_2270& value);   // 0x004e39d0
-    void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last);           // 0x004e39a0
-};
-}
-}
-namespace SP { namespace FunctionalMatch {
-enum EqualConstraint_s0055_80e0;
-enum NotEqualConstraint;
-struct Constraint_s0055_80e0 {
-    char data[0x24];
-    Constraint_s0055_80e0(unsigned int param, EqualConstraint_s0055_80e0, int value);      // 0x00558960
-    Constraint_s0055_80e0(unsigned int param, NotEqualConstraint, int value);              // 0x00558a20
-    __forceinline ~Constraint_s0055_80e0() { ((ConstraintNode*)this)->~ConstraintNode(); }
-};
-} }
-
 namespace s00ef3370 {
 struct AssetKey { unsigned int mInstance, mType, mGroup; };
 typedef SP::FunctionalMatch::Constraint_s0055_80e0 Constraint;
@@ -6235,14 +6216,14 @@ __forceinline void FreeElements(void* elements)
     if (elements && ((int*)elements)[-1])
         operator delete[](elements);
 }
-struct ConstraintVector {
+struct TemplateConstraints {
     Constraint* mpBegin;
     Constraint* mpEnd;
     Constraint* mpCapacity;
     int         mAllocator[2];
 
-    __forceinline ConstraintVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __forceinline ~ConstraintVector()
+    __forceinline TemplateConstraints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~TemplateConstraints()
     {
         typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 Element;
         ((mig_s004e2f20::eastl::CVec*)this)->DoDestroyValues((Element*)mpBegin, (Element*)mpEnd);
@@ -6274,7 +6255,7 @@ struct RefCounted {
     virtual void v2();
     virtual void* AsInterface(unsigned int id);                          // +0x0c
 };
-struct MessageQueue {
+struct MessagePoster {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void PostMessage(unsigned int id, void* data, int, int);     // +0x18
 };
@@ -6286,7 +6267,7 @@ struct TemplateDatabase {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
     virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
     virtual void v12(); virtual void v13();
-    virtual void FindKeys(KeyVector* keys, const ConstraintVector& constraints);              // +0x38
+    virtual void FindKeys(KeyVector* keys, const TemplateConstraints& constraints);              // +0x38
     virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
     virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
     virtual void v27();
@@ -6356,7 +6337,7 @@ bool s00ef3370::ScenarioEditor::HandleMessage(unsigned int id, const Message* me
                     found = true;
             }
             if (found && !mbCleanupPosted) {
-                ((MessageQueue*)SP::MessageServer())->PostMessage(0x07fb11b4, 0, 0, 0);
+                ((MessagePoster*)SP::MessageServer())->PostMessage(0x07fb11b4, 0, 0, 0);
                 mbCleanupPosted = true;
             }
         }
@@ -6411,7 +6392,7 @@ bool s00ef3370::ScenarioEditor::HandleMessage(unsigned int id, const Message* me
 
     case 0x07fb11b4: {
         TemplateDatabase* const database = (TemplateDatabase*)SP::ObjectTemplateDB();
-        ConstraintVector constraints;
+        TemplateConstraints constraints;
         constraints.push_back(Constraint(0x02dd90af, (SP::FunctionalMatch::EqualConstraint_s0055_80e0)0, 0x366a930d));
         constraints.push_back(Constraint(0x54a32960, (SP::FunctionalMatch::EqualConstraint_s0055_80e0)0, 1));
         constraints.push_back(Constraint(0x03cc89b1, (SP::FunctionalMatch::NotEqualConstraint)0, 0x913b23be));
