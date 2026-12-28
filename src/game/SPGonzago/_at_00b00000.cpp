@@ -21,6 +21,12 @@ extern "C" char g_1567428[];
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/Accessor.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
+#include "SP/cPlanetModel.h"
+#include "SP/GonzagoSystems.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
 inline void* operator new(unsigned, cGonzagoSubsystem* p) { return p; }
 namespace SP { void* GetActivePlanet(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -87,7 +93,6 @@ class cNoun_s00b0c190;
 class cNounManager_s00b0c190;
 class cHierGrid_s00b0c190;
 class cWorld;
-class cPlanetModel;
 
 extern cPlanetRecord_s00b0c190* LowerBoundRecords(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd,
                                                   const u32* pKey, bool bSorted);   // 0x00b02750
@@ -96,42 +101,16 @@ extern void DestroyRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s0
 extern void CollapseRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd);
 extern void ShutdownSelection(cPlanetManager* pOwner);                          // 0x00b09b00
 extern void RemoveHandler(int nHandler, u32 nKey0, u32 nKey1, u32 nKey2, u32 nKey3);
-extern cPlanetModel* PlanetModel();                                            // 0x00b3d350
 extern cNounManager_s00b0c190* GetNounManager();                                // 0x00b3d300
-namespace SP { extern void* FruitManager(); } using ::SP::FruitManager;                                         // 0x00b3d440
+using ::SP::FruitManager;                                         // 0x00b3d440
 
-struct cPlanetKey
-{
-    const void* mBegin;    // +0x00
-    char mPad[4];          // +0x04
-    const void* mEnd;      // +0x08
-};
-class cPropertyRef
-{
- public:
-    ~cPropertyRef();
-    virtual void v00();
-};
-class cPropertyManager_s00b0c190
-{
- public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28();
-    virtual void FindProperty(const void* pBegin, const void* pEnd, cPropertyRef* pProperty);
-};
-extern cPlanetKey GetPlanetKey(const cPlanetModel* pPlanet);                   // 0x00b7e380
-extern bool GetPropertyAsUInt(const cPropertyRef& property, u32 nPropertyId, u32* pValue);
+extern "C" bool TryGetUIntProperty(SP::cPropertyList* list, unsigned int id, unsigned int* value);   // 0x00410370
+void FUN_00b057b0(int* list);                                          // 0x00b057b0 (SPPlanet.cpp): releases what the list holds
 extern float RandomRange();                                           // 0x00b00000
-extern const float kPlanetObjectScale;                                         // 0x015673a0
+extern float gElementTimerBase;                                         // 0x015673a0
 extern const cObjectKey sNullKey;                                              // 0x01654c08
 
-class cPlanetModel
-{
- public:
-    void DirectionToSurfacePosition(float* pPosition, const float* pDirection); // 0x00b815a0
-    void PlaceObject(const float* pPosition, float nHeight, u32 nFlags, int nArg);// 0x00b83c40
-};
+struct cPlanetModel_s00b8_32d0 { void FUN_00b83c40(const float*, float, unsigned int, char (*)(float*)); };  // SPGonzago/SPPlanetModel.cpp
 
 class IStreamAccess
 {
@@ -267,6 +246,19 @@ class cPlanetRecordTable
     cPlanetRecord* Insert(cPlanetRecord* pPos, const u32* pKey);   // 0x00b0c570
     cPlanetRecord_s00b0c190* InsertRecord(cPlanetRecord_s00b0c190* pPos, const u32* pKey);   // 0x00b0c110
     cPlanetObjectData* FindOrCreate(const u32* pKey);
+    const cPlanetRecord_s00b0c190* End() const { return mEnd; }
+    // The record of a key, or End(); nId is the key's value.
+    const cPlanetRecord_s00b0c190* Find(const u32& key, u32 nId) const
+    {
+        const cPlanetRecord_s00b0c190* const pEnd = mEnd;
+        const cPlanetRecord_s00b0c190* const pLower =
+            (cPlanetRecord_s00b0c190*)LowerBoundRecords((unsigned char*)mBegin, (unsigned char*)pEnd, &key, mbSorted);
+        const cPlanetRecord_s00b0c190* pFirst = pLower;
+        const cPlanetRecord_s00b0c190* pLast = pLower;
+        if (pLower != pEnd && nId >= pLower->mKey)
+            ++pLast;
+        return pFirst != pLast ? pFirst : pEnd;
+    }
     void ReleaseAll();
     cPlanetRecord_s00b0c190* mBegin;           // +0x0000
     cPlanetRecord_s00b0c190* mEnd;             // +0x0004
@@ -401,18 +393,18 @@ class cPlanetManager
 struct cPlanetObjectSpawn
 {
     u32 mUnknown00;                  // +0x00
-    float mDirection[3];             // +0x04
+    cSPVector3 mDirection;           // +0x04
     float mHeight;                   // +0x10
     char mRest[0x4c - 0x14];         // +0x14
 };
 class cPlanetObjectMessage
 {
  public:
-    cPlanetObjectSpawn* mpSpawns;    // +0x00
+    u32 mnSpawns;                    // +0x00
     char mPad04[4];                  // +0x04
-    u32 mnSpawns;                   // +0x08
+    cPlanetObjectSpawn* mpSpawns;    // +0x08
     char mPad0c[0x14];               // +0x0c
-    u32 mBaseIndex;                  // +0x20
+    u32 mTileIndex;                  // +0x20
 };
 class cMessageHandler
 {
@@ -691,51 +683,53 @@ void LoadPlanetRecords(IObjectPipe* pPipe, cPlanetRecordTable* pTable)
     }
     pPipe->BeginRecord();
 }
+// Creates the records of a tile's spawned objects that have none yet, and makes room for each on the planet.
+static __forceinline void CreateSpawnRecords(u32 nTileIndex, u32 nCount, const cPlanetObjectSpawn* pSpawns)
+{
+    if (pSpawns == 0)
+        return;
+    void* const pActivePlanet = SP::GetActivePlanet();
+    SP::cPlanetModel* const pPlanet = SP::PlanetModel();
+    if (pActivePlanet == 0 || pPlanet == 0)
+        return;
+    cPlanetRecordTable& records = ((cPlanetManager*)FruitManager())->mRecords;
+    for (u32 i = 0; i < nCount; ++i) {
+        const u32 nId = nTileIndex * 3 + i;
+        const u32 nKey = nId;
+        const cPlanetRecord_s00b0c190* const pEnd = records.End();
+        if (records.Find(nKey, nId) == pEnd) {
+            EA::AutoRefCount<SP::cPropertyList> properties;
+            const EA::ResourceMan::Key& planetKey = pPlanet->GetPlanetKey();
+            SP::PropertyManager()->GetPropertyList(planetKey.mInstance, planetKey.mGroup, properties.AsPPTypeParam());
+            const cPlanetObjectSpawn& spawn = pSpawns[i];
+            const cSPVector3 direction(spawn.mDirection);
+            const cSPVector3 position(pPlanet->DirectionToSurfacePosition(direction));
+            const float fHeight = spawn.mHeight;
+            cPlanetObjectData* const pData = records.FindOrCreate(&nKey);
+            *(cSPVector3*)pData->mPosition = position;
+            pData->mHeight = fHeight;
+            pData->mObjectKey = nId;
+            pData->mValue14 = 0;
+            TryGetUIntProperty(properties, 0x35494e9, &pData->mValue14);
+            pData->mValue18 = 0;
+            TryGetUIntProperty(properties, 0x35494e6, &pData->mValue18);
+            pData->mValue1c = 0;
+            TryGetUIntProperty(properties, 0x35494e3, &pData->mValue1c);
+            FUN_00b057b0((int*)&pData->mSubA);
+            FUN_00b057b0((int*)&pData->mSubB);
+            FUN_00b057b0((int*)&pData->mSubC);
+            pData->mScaledHeight = RandomRange();
+            pData->mScale = gElementTimerBase;
+            ((cPlanetModel_s00b8_32d0*)pPlanet)->FUN_00b83c40(&position.x, fHeight, 0x4000000, 0);
+        }
+    }
+}
 // @ 0x00b0cbb0
 bool cKeyChangeNotifier::DoMessage(u32 nMessageId, cPlanetObjectMessage* pMessage)
 {
-    bool bHandled = cMessageHandler::DoMessage(nMessageId, pMessage);
-    if (nMessageId == (u32)mHandlerId && pMessage->mpSpawns != 0 && pMessage->mnSpawns != 0) {
-        void* pActivePlanet = SP::GetActivePlanet();
-        cPlanetModel* pPlanet = PlanetModel();
-        if (pActivePlanet != 0 && pPlanet != 0) {
-            cPlanetRecordTable* pTable = &((cPlanetManager*)FruitManager())->mRecords;
-            u32 nKey = pMessage->mBaseIndex * 3;
-            cPlanetObjectSpawn* pSpawn = pMessage->mpSpawns;
-            for (u32 i = pMessage->mnSpawns; i > 0; --i, ++nKey) {
-                cPlanetRecord_s00b0c190* pEnd = pTable->mEnd;
-                cPlanetRecord_s00b0c190* pFound =
-                    LowerBoundRecords(pTable->mBegin, pEnd, &nKey, pTable->mbSorted);
-                if (pFound != pEnd && nKey >= pFound->mKey)
-                    continue;
-                cPlanetKey planetKey = GetPlanetKey(pPlanet);
-                cPropertyManager_s00b0c190* pProperties = (cPropertyManager_s00b0c190 *)SP::PropertyManager();
-                cPropertyRef property;
-                pProperties->FindProperty(planetKey.mBegin, planetKey.mEnd, &property);
-                float position[3];
-                pPlanet->DirectionToSurfacePosition(position, pSpawn->mDirection);
-                cPlanetObjectData* pData = pTable->FindOrCreate(&nKey);
-                pData->mPosition[0] = position[0];
-                pData->mPosition[1] = position[1];
-                pData->mPosition[2] = position[2];
-                pData->mHeight = pSpawn->mHeight;
-                pData->mObjectKey = nKey;
-                pData->mValue14 = 0;
-                GetPropertyAsUInt(property, 0x35494e9, &pData->mValue14);
-                pData->mValue18 = 0;
-                GetPropertyAsUInt(property, 0x35494e6, &pData->mValue18);
-                pData->mValue1c = 0;
-                GetPropertyAsUInt(property, 0x35494e3, &pData->mValue1c);
-                pData->mSubA.~cRecordSubObject();
-                pData->mSubB.~cRecordSubObject();
-                pData->mSubC.~cRecordSubObject();
-                pData->mScaledHeight = RandomRange();
-                pData->mScale = kPlanetObjectScale;
-                pPlanet->PlaceObject(position, pSpawn->mHeight, 0x4000000, 0);
-                pSpawn = (cPlanetObjectSpawn*)((char*)pSpawn + 0x4c);
-            }
-        }
-    }
+    const bool bHandled = cMessageHandler::DoMessage(nMessageId, pMessage);
+    if (nMessageId == (u32)mHandlerId)
+        CreateSpawnRecords(pMessage->mTileIndex, pMessage->mnSpawns, pMessage->mpSpawns);
     return bHandled;
 }
 
