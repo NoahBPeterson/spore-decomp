@@ -559,12 +559,7 @@ struct MorphDrawOwner {
   void* New70();          // 0x0075a620
 };
 
-struct MorphObj70 {
-  MorphObj70(void* owner);  // 0x00759c80
-  char d[0x70];
-  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);    // 0x00f473a0
-  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
-};
+struct MorphObj70;
 
 // ---- External callees ----
 
@@ -1418,69 +1413,118 @@ void Elem50Vec_s00759540::ResizeN(unsigned n)
     EraseN((Elem50_s00759540*)t1003, (Elem50_s00759540*)t1007);
 }
 
-// the 0x70-byte mesh-cache object built by the 0x00759c80 constructor
-struct VecP_s00759c80 { void** mBegin; void** mEnd; void** mCap; int x, y; };
-struct RefVec_s00759c80 { void** mBegin; void** mEnd; void** mCap; };
-struct Elem14Vec_s00759c80 { Elem14* mBegin; Elem14* mEnd; Elem14* mCap; int x, y; };
-struct Elem50Vec_s00759c80 { Elem50* mBegin; Elem50* mEnd; Elem50* mCap; int x, y; void ResizeN(unsigned n);  // 0x00759ba0
+// The model a morph works on: its meshes are the source's, its blended meshes are new, one for each.
+namespace MorphedModel {
+struct __declspec(novtable) Interface { virtual void v00(); };
+struct Counted {
+  virtual ~Counted() {}
+  int mRefCount;                             // +0x04
+  Counted() : mRefCount(0) {}
 };
-struct VecI_s00759c80 { int* mBegin; int* mEnd; int* mCap; int x, y; };
-struct Node58_s00759c80 { void* vt; long refcount; Elem14 s[4]; };  // stride 0x58
-struct C59e80_s00759c80 {
-  void* vt;                    // +0x00
-  void* vt2;                   // +0x04
-  void* p08;                   // +0x08
-  VecP_s00759c80 v0c;          // +0x0c
-  RefVec_s00759c80 m20;        // +0x20
-  int mX20, mY20;              // +0x2c, +0x30
-  Elem14Vec_s00759c80 v34;     // +0x34
-  Elem50Vec_s00759c80 v48;     // +0x48
-  VecI_s00759c80 v5c;          // +0x5c
+struct AtomicCounted {
+  virtual ~AtomicCounted() {}
+  volatile long mRefCount;                   // +0x04
+  AtomicCounted() { _InterlockedExchange(&mRefCount, 0); }
+  void AddRef() { _InterlockedIncrement(&mRefCount); }
+  void Release()
+  {
+    const long count = _InterlockedDecrement(&mRefCount);
+    if (count == 0) {
+      _InterlockedExchange(&mRefCount, 1);
+      delete this;
+    }
+  }
 };
-extern char g_vtbl_s00759c80_0140dab0[];  // 0x0140dab0
-extern char g_vtbl_s00759c80_0140daac[];  // 0x0140daac
-extern char g_vtbl_s00759c80_013eb8d0[];  // 0x013eb8d0
+struct VectorFields {
+  int size() const { return (int)(mpEnd - mpBegin); }
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCapacity;
+  uint32_t mAllocator[2];
+};
+struct EmptyVector : VectorFields {
+  EmptyVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+};
+struct PodVector : EmptyVector {
+  ~PodVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct MeshData : AtomicCounted {            // 0x58 bytes
+  PodVector mStreams;                        // +0x08
+  PodVector mSections;                       // +0x1c
+  PodVector mPrimitives;                     // +0x30
+  PodVector mAttachments;                    // +0x44
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line) { return ::operator new[](n, pName, flags, debugFlags, pFile, line); }
+  static void operator delete(void* p, const char*, int, int, const char*, int) { ::operator delete[](p); }
+  static void operator delete(void* p) { ::operator delete[](p); }
+  MeshData() {}
+  virtual ~MeshData();
+};
+struct MeshRef {
+  MeshData* mpObject;
+  __forceinline MeshRef& operator=(MeshData* mesh)
+  {
+    MeshData* const old = mpObject;
+    if (mesh != old) {
+      if (mesh)
+        mesh->AddRef();
+      mpObject = mesh;
+      if (old)
+        old->Release();
+    }
+    return *this;
+  }
+};
+struct MeshVector : VectorFields {
+  MeshVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+  __forceinline MeshVector(const MeshVector& other)
+  {
+    const int count = other.size();
+    ((Elem14*)this)->Init(count, (void*)other.mAllocator);
+    const AtomicRefIt last(uninitialized_copy_impl<AtomicRef>(AtomicRefIt((AtomicRef*)other.mpBegin), AtomicRefIt((AtomicRef*)other.mpEnd),
+                                                              AtomicRefIt((AtomicRef*)mpBegin), false_type()));
+    mpEnd = (void**)last.mIterator;
+  }
+  ~MeshVector() { ((RefVector*)this)->~RefVector(); }                  // 0x0041eb80
+  MeshRef& operator[](int i) { return ((MeshRef*)mpBegin)[i]; }
+  void resize(unsigned n) { ((RefVector*)this)->resize(n); }           // 0x0041ee90
+};
+struct IndexVectors : EmptyVector {
+  ~IndexVectors();
+  void resize(unsigned n) { ((Elem14Vector_s007597d0*)this)->Resize(n); }   // 0x007597d0
+};
+struct BoundsVector : EmptyVector {
+  ~BoundsVector();
+  void resize(unsigned n) { ((Elem50Vec_s00759540*)this)->ResizeN(n); }   // 0x00759ba0
+};
+struct PointerVector : PodVector {
+  void resize(unsigned n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }   // 0x004cd3c0
+};
+}
+
+struct MorphObj70 : MorphedModel::Interface, MorphedModel::Counted {
+  MorphedModel::MeshVector    mSourceMeshes; // +0x0c
+  MorphedModel::MeshVector    mMeshes;       // +0x20
+  MorphedModel::IndexVectors  mIndices;      // +0x34
+  MorphedModel::BoundsVector  mBounds;       // +0x48
+  MorphedModel::PointerVector mMaterials;    // +0x5c
+  MorphObj70(const MorphedModel::MeshVector& meshes);  // 0x00759c80
+  static void* operator new(size_t n, const char* pName, int flags, int debugFlags, const char* pFile, int line);    // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+};
 
 // @ 0x00759c80
-MorphObj70::MorphObj70(void* srcArg)
+MorphObj70::MorphObj70(const MorphedModel::MeshVector& meshes) : mSourceMeshes(meshes)
 {
-  C59e80_s00759c80* p = (C59e80_s00759c80*)this;
-  int* src = (int*)srcArg;
-  p->vt2 = g_vtbl_cCreatureAbility;
-  p->p08 = 0;
-  p->vt = g_vtbl_s00759c80_0140dab0;
-  p->vt2 = g_vtbl_s00759c80_0140daac;
-  int n = (src[1] - src[0]) >> 2;
-  ((Elem14*)&p->v0c)->Init(n, src + 3);
-  p->v0c.mEnd = (void**)uninitialized_copy_impl<AtomicRef>(AtomicRefIt((AtomicRef*)src[0]), AtomicRefIt((AtomicRef*)src[1]),
-                                                         AtomicRefIt((AtomicRef*)p->v0c.mBegin), false_type()).mIterator;
-  p->m20.mBegin = 0; p->m20.mEnd = 0; p->m20.mCap = 0;
-  p->v34.mBegin = 0; p->v34.mEnd = 0; p->v34.mCap = 0;
-  p->v48.mBegin = 0; p->v48.mEnd = 0; p->v48.mCap = 0;
-  p->v5c.mBegin = 0; p->v5c.mEnd = 0; p->v5c.mCap = 0;
-  ((RefVector*)&p->m20)->resize(n);
-  ((Elem14Vector_s007597d0*)&p->v34)->Resize(n);
-  ((Elem50Vec_s00759540*)&p->v48)->ResizeN(n);
-  ((eastl::vector_s004c_d1b0<void*>*)&p->v5c)->resize(n);
-  for (int i = 0; i < n; ++i) {
-    Node58_s00759c80* node = (Node58_s00759c80*)operator new[](0x58, g_GraphicsTag, 0, 0, 0, 0);
-    if (node) {
-      node->vt = g_vtbl_cCreatureAbility;
-      node->refcount = 0;
-      node->vt = g_vtbl_s00759c80_013eb8d0;
-      node->s[0].begin = 0; node->s[0].end = 0; node->s[0].cap = 0;
-      node->s[1].begin = 0; node->s[1].end = 0; node->s[1].cap = 0;
-      node->s[2].begin = 0; node->s[2].end = 0; node->s[2].cap = 0;
-      node->s[3].begin = 0; node->s[3].end = 0; node->s[3].cap = 0;
-    }
-    Node58_s00759c80* old = (Node58_s00759c80*)p->v0c.mBegin[i];
-    if (node != old) {
-      if (node) RCAddRef((RCObj*)node);
-      p->v0c.mBegin[i] = node;
-      if (old) RCRelease((RCObj*)old);
-    }
-    NormalizeGroup(0, 0, (void *)((int)p->v0c.mBegin[i]), (GroupIn_s38e90 *)((int)p->m20.mBegin[i]));
-    p->v5c.mBegin[i] = 0;
+  using namespace MorphedModel;
+  const int count = mSourceMeshes.size();
+  mMeshes.resize(count);
+  mIndices.resize(count);
+  mBounds.resize(count);
+  mMaterials.resize(count);
+  for (int i = 0; i < count; ++i) {
+    mMeshes[i] = new (g_GraphicsTag, 0, 0, 0, 0) MeshData;
+    NormalizeGroup(0, 0, mSourceMeshes[i].mpObject, (GroupIn_s38e90*)mMeshes[i].mpObject);
+    mMaterials.mpBegin[i] = 0;
   }
 }
 
@@ -1797,7 +1841,7 @@ ClassXDtorView_s0075a550::~ClassXDtorView_s0075a550()
 // @ 0x0075a620
 void* MorphDrawOwner::New70()
 {
-  return new (g_GraphicsTag, 0, 0, 0, 0) MorphObj70(&vec0);
+  return new (g_GraphicsTag, 0, 0, 0, 0) MorphObj70((const MorphedModel::MeshVector&)vec0);
 }
 
 // globals this file uses, with the values the game starts with

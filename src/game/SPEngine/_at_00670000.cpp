@@ -4118,35 +4118,25 @@ extern "C" void __cdecl FUN_0067d260(void* opaque, void* p)
   ((::LightMemPool*)g_16c8b44)->Release((int)(p));
 }
 
+// The color for a hue in degrees, a saturation and a value. Red, green and blue are the three channels.
 // @ 0x0067fe30
-int FUN_0067fe30(float* out, float h, float s, float l)
+int FUN_0067fe30(float* color, float hue, float saturation, float value)
 {
-  float hp = h + 60.0f;
-  double d = ValidateDouble((double)(hp * 0.0027777778f));
-  float f = hp - (float)d * 360.0f;
-  float ff = f * 0.008333334f;
-  // Retail floors via cvtss2si + cmovb; SseFloorToInt is the vetted copy of that sequence.
-  int n = SseFloorToInt(ff);
-  f = (f - (float)(n * 0x78)) * 0.016666668f;
-  if (n == 3) n = 2;
-  out[n] = l;
-  // The retail tail is SSE scalar (mulss/subss), so mirror it with intrinsics;
-  // plain C float arithmetic here is x87 on this compiler and rounds differently
-  // for denormal results.
-  __m128 vf = _mm_set_ss(f);
-  float p;
-  if (_mm_comile_ss(vf, _mm_set_ss(1.0f))) {
-    p = _mm_cvtss_f32(_mm_mul_ss(vf, _mm_set_ss(s)));
-  } else {
-    p = s;
-    float tmf = 2.0f - f;   // exact on x87; rounded to float by _mm_set_ss (== subss)
-    s = _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(tmf), _mm_set_ss(s)));
-  }
-  float oms = _mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(1.0f), _mm_set_ss(s)));
-  float omp = _mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(1.0f), _mm_set_ss(p)));
-  out[(n + 1) % 3] = _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(oms), _mm_set_ss(l)));
-  out[(n + 2) % 3] = _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(omp), _mm_set_ss(l)));
-  return (int)out;
+    hue += 60.0f;
+    const float angle = hue - (float)ValidateDouble(hue / 360.0f) * 360.0f;
+    int channel = SseFloorToInt(angle / 120.0f);
+    const float position = (angle - channel * 120) / 60.0f;
+    if (channel == 3)
+        channel = 2;
+    color[channel] = value;
+    if (position > 1.0f) {
+        color[(channel + 1) % 3] = (1.0f - (2.0f - position) * saturation) * value;
+        color[(channel + 2) % 3] = (1.0f - saturation) * value;
+    } else {
+        color[(channel + 1) % 3] = (1.0f - saturation) * value;
+        color[(channel + 2) % 3] = (1.0f - position * saturation) * value;
+    }
+    return (int)color;
 }
 
 inline const float& MinRef_0067ff30(const float& a, const float& b) { return b < a ? b : a; }

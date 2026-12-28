@@ -794,7 +794,6 @@ __forceinline IRenderable_s0095_4a00* Renderable2DBuilder_s0095_4a00::Flush() { 
 }
 namespace EA {
 namespace UTFWin {
-uint32_t roundUp8(uint32_t n) { return (n + 7u) & ~7u; }
 }
 }
 struct SpanSource {
@@ -828,6 +827,7 @@ struct Vec0C {
   Elem0C* mpEnd;
   Elem0C* mpCapacity;
   Elem0C* erase(Elem0C* first, Elem0C* last);  // 0x009e0480
+  __forceinline void clear() { erase(mpBegin, mpEnd); }
 };
 struct ResourceHolder {
   uint32_t mMutex[10];     // +0x0 (EA::Thread::Mutex storage)
@@ -2148,41 +2148,69 @@ __declspec(noinline) void Renderable2DBuilder_s0095_2390::BeginPart(int primType
 }
 }}  // namespace EA::UTFWin
 
+// The buffer's parts start on multiples of eight.
+static __forceinline void alignTo8(uint32_t& size) { size += (0 - size) & 7; }
+
+// eastl's uninitialized_copy and vector::clear, as the builder uses them. The tag is eastl's has_trivial_relocate.
+struct TrivialTag {};
+static __forceinline Elem0C* copyElements(const Elem0C* first, const Elem0C* last, Elem0C* dest)
+{
+  return FUN_00952750(first, last, dest);
+}
+static __forceinline void* copyElements20(const void* first, const void* last, void* dest)
+{
+  TrivialTag tag;
+  return ((void*(__cdecl*)(const void*, const void*, void*, TrivialTag))&uninitialized_copy_Rec20)(first, last, dest, tag);
+}
+template <class Vector>
+static __forceinline uint32_t elementCount(const Vector& v) { return (uint32_t)(v.mpEnd - v.mpBegin); }
+struct E20Size { uint32_t words[5]; };
+template <class Vector>
+static __forceinline Vector& eraseElements20(Vector& v, void* first, void* last)
+{
+  copy_Rec20(last, v.mpEnd, first);
+  v.mpEnd -= ((E20Size*)last - (E20Size*)first);
+  return v;
+}
+template <class Vector>
+static __forceinline void clearElements20(Vector& v) { eraseElements20(v, v.mpBegin, v.mpEnd); }
+
 // @ 0x00953220
 namespace EA { namespace UTFWin {
 __declspec(noinline) Renderable2D* Renderable2DBuilder_s0095_2390::Build()
 {
-  uint32_t offVerts = roundUp8((uint32_t)(mParts.mpEnd - mParts.mpBegin) * 0xc);
-  uint32_t offSpans = roundUp8(offVerts + (uint32_t)(mVerts.mpEnd - mVerts.mpBegin) * 0x14);
-  uint32_t offGlyphs = roundUp8(offSpans + (uint32_t)(mTextSpans.mpEnd - mTextSpans.mpBegin) * 0x14);
-  uint32_t total = offGlyphs + (uint32_t)(mGlyphInfos.mpEnd - mGlyphInfos.mpBegin) * 0xc;
+  uint32_t total = elementCount(mParts) * 0xc;
+  alignTo8(total);
+  const uint32_t offVerts = total;
+  total += elementCount(mVerts) * 0x14;
+  alignTo8(total);
+  const uint32_t offSpans = total;
+  total += elementCount(mTextSpans) * 0x14;
+  alignTo8(total);
+  const uint32_t offGlyphs = total;
+  total += elementCount(mGlyphInfos) * 0xc;
 
   Renderable2D* p = ((Renderable2DPool*)::g_pR2DPool)->AcquireRenderable();
   char* pBuf = (char*)((MemPool*)::g_pR2DMemoryManager)->Alloc(total);
 
   p->mpPartsBegin = (Renderable2DPart_s0095_2390*)pBuf;
-  p->mpPartsEnd = (Renderable2DPart_s0095_2390*)FUN_00952750((const Elem0C*)mParts.mpBegin,
-                                                  (const Elem0C*)mParts.mpEnd, (Elem0C*)pBuf);
+  p->mpPartsEnd = (Renderable2DPart_s0095_2390*)copyElements((const Elem0C*)mParts.mpBegin, (const Elem0C*)mParts.mpEnd,
+                                                             (Elem0C*)p->mpPartsBegin);
   p->mpVertsBegin = (Vertex2D*)(pBuf + offVerts);
-  p->mpVertsEnd = (Vertex2D*)uninitialized_copy_Rec20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
+  p->mpVertsEnd = (Vertex2D*)copyElements20(mVerts.mpBegin, mVerts.mpEnd, p->mpVertsBegin);
   p->mpSpansBegin = (Renderable2DTextSpan_s0095_2390*)(pBuf + offSpans);
   p->mpSpansEnd =
-      (Renderable2DTextSpan_s0095_2390*)uninitialized_copy_Rec20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
+      (Renderable2DTextSpan_s0095_2390*)copyElements20(mTextSpans.mpBegin, mTextSpans.mpEnd, p->mpSpansBegin);
   p->mpGlyphsBegin = (Renderable2DTextGlyphInfo_s0095_2390*)(pBuf + offGlyphs);
-  p->mpGlyphsEnd = (Renderable2DTextGlyphInfo_s0095_2390*)FUN_00952750((const Elem0C*)mGlyphInfos.mpBegin,
-                                                            (const Elem0C*)mGlyphInfos.mpEnd,
-                                                            (Elem0C*)p->mpGlyphsBegin);
+  p->mpGlyphsEnd = (Renderable2DTextGlyphInfo_s0095_2390*)copyElements(
+      (const Elem0C*)mGlyphInfos.mpBegin, (const Elem0C*)mGlyphInfos.mpEnd, (Elem0C*)p->mpGlyphsBegin);
   p->mpMemoryBuffer = pBuf;
 
   // the copies own the images and fonts now: only the elements go, nothing is released
-  ((Vec0C*)&mParts)->erase((Elem0C*)mParts.mpBegin, (Elem0C*)mParts.mpEnd);
-  mVerts.clear();
-  {
-    const ptrdiff_t n = mTextSpans.mpEnd - mTextSpans.mpBegin;
-    copy_Rec20(mTextSpans.mpEnd, mTextSpans.mpEnd, mTextSpans.mpBegin);
-    mTextSpans.mpEnd = (Renderable2DTextSpan_s0095_2390*)((char*)mTextSpans.mpEnd + n * (ptrdiff_t)0x14);
-  }
-  ((Vec0C*)&mGlyphInfos)->erase((Elem0C*)mGlyphInfos.mpBegin, (Elem0C*)mGlyphInfos.mpEnd);
+  ((Vec0C*)&mParts)->clear();
+  clearElements20(mVerts);
+  clearElements20(mTextSpans);
+  ((Vec0C*)&mGlyphInfos)->clear();
   return p;
 }
 }}  // namespace EA::UTFWin

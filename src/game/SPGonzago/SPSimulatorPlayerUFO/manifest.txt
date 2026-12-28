@@ -49,3 +49,5 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?CanReach@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAE_NPAUICiv@@@Z  00ffc8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffe3d0@cSPSimulatorPlayerUFO_s00ff_e130@SP@@QAEXM_N@Z  00ffe3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_01001700@CReg_s01001700@@QAEXIE@Z  01001700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  @FUN_00ffc5b0@4  00ffc5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?GetStarRecordUnderMouse@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEXXZ  00ffd000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

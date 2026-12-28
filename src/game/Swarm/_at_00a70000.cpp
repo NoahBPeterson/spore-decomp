@@ -205,7 +205,7 @@ struct cMapInfo_s00a7_5dd0 {
 }
 namespace EA {
 namespace Swarm {
-int __cdecl ClassifyOrientation(const float* n, int* cls, float* u, float* v);
+void __cdecl ClassifyOrientation(const float* n, int* cls, float* u, float* v);
 }
 }
 namespace EA {
@@ -821,7 +821,7 @@ extern const float DAT_01485378;   // 0.0f
 extern const float DAT_01485720;   // 1.0f
 
 namespace EA { namespace Swarm {
-int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv);  // moved to Maps.cpp
+void __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv);  // moved to Maps.cpp
 }}  // namespace EA::Swarm
 
 namespace EA { namespace Swarm {

@@ -160,9 +160,10 @@ extern const float g_13f1cac;                     // 0x013f1cac
 extern "C" const cSPVector3 g_1629858;                // 0x01629858
 extern const cSPColorRGB g_1629884;               // 0x01629884
 extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
-extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
 extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
 extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
+// cl need not expect an exception from it: its body, in SPGonzago/SPBlobShadow.cpp, calls nothing.
+template <> __declspec(nothrow) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);   // 0x0041cb40
 extern const float g_13f11c8;                              // 0x013f11c8 1e-6f, defined in SPGonzago/SPClassGetters.cpp
 extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
 extern const float g_14853e0;                     // 0x014853e0 4.0f
@@ -1444,8 +1445,6 @@ struct ConfigVec {
 };
 struct cLightingWorld_s0070_ced0 {
     unsigned char _b[0x670];
-    cLightingWorld_s0070_ced0(char* debugName);  // 0x0070d2c0 (cLightingWorld::cLightingWorld_s0070_ced0)
-    ~cLightingWorld_s0070_ced0();  // 0x0070d2c0 (cLightingWorld::cLightingWorld_s0070_ced0)
 };
 struct VObj_s0070_ced0 { virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
 virtual void f4();
@@ -1472,6 +1471,7 @@ template <typename T> struct LWVectorView {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
+    LWVectorView() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     bool empty() const { return mpBegin == mpEnd; }
     int size() const { return (int)(mpEnd - mpBegin); }
     T& back() { return *(mpEnd - 1); }
@@ -1486,6 +1486,7 @@ template <typename T> struct LWVectorView {
 };
 struct LWMapRef {
     EA::Swarm::cIMap* mp;
+    LWMapRef() : mp(0) {}
     ~LWMapRef() { if (mp) mp->Release(); }
 };
 // Retail view of the decal manager this world draws its point-light decals through. Slot 4 takes
@@ -1501,10 +1502,12 @@ struct LWDecalManagerView {
 };
 struct LWDecalRef {
     LWDecalManagerView* mp;
+    LWDecalRef() : mp(0) {}
     // Release is slot +0x0c; the generated interface has not named it yet.
     ~LWDecalRef() { if (mp) mp->Release(); }
 };
 struct LWLocalLights : SlotDequeCore<SP::cLocalLightInfo> {
+    LWLocalLights() { InitEmpty(); }
     unsigned Create(const SP::cLocalLightInfo& init);   // 0x0070cce0
     void destroy(unsigned idx) { ((SlotVecC4*)this)->DestroyEntry(idx); }   // 0x00707ed0
     ~LWLocalLights() { ((HDeque*)this)->Dtor(); }
@@ -1529,11 +1532,15 @@ struct LWLightingInfoIterator : ConfigDequeIterator {   // the same iterator, wi
 };
 struct LWLightingInfoEntries : CfgPool {
     unsigned mAlloc;   // +0x28
-    void InitEmpty() {
-        begin = 0; cap = 0; mItBegin.mpCurrent = 0; mItBegin.mpBegin = 0; mItBegin.mpEnd = 0; mItBegin.mpCurrentArrayPtr = 0;
+    LWLightingInfoEntries()
+    {
+        begin = 0;
+        cap = 0;
+        Clear(mItBegin);
+        Clear(mItEnd);
         Init(0);
-        mItEnd.mpCurrent = 0; mItEnd.mpBegin = 0; mItEnd.mpEnd = 0; mItEnd.mpCurrentArrayPtr = 0;
     }
+    static __forceinline void Clear(ConfigDequeIterator& it) { it.mpCurrent = 0; it.mpBegin = 0; it.mpEnd = 0; it.mpCurrentArrayPtr = 0; }
     void push_back(const SP::cLightingInfoInternal& info) {
         if (mItEnd.mpCurrent + 1 != mItEnd.mpEnd)
             ::new (mItEnd.mpCurrent++) SP::cLightingInfoInternal(info);
@@ -1558,7 +1565,12 @@ struct LWFreeLightingInfoEntries {
     bool empty() const { return mpBegin == mpEnd; }
     SP::cLightingInfoInternal*& back() { return mpEnd[-1]; }
     void pop_back() { --mpEnd; }
-    void InitEmpty() { mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 64; mpPoolBegin = mBuffer; }
+    LWFreeLightingInfoEntries()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (SP::cLightingInfoInternal**)mpPoolBegin;
+        mpCapacity = mpBegin + 64;
+    }
     ~LWFreeLightingInfoEntries() {
         if (mpBegin != 0 && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
@@ -1566,11 +1578,13 @@ struct LWFreeLightingInfoEntries {
 };
 template <typename Entry> struct LWLightingCache;
 template <> struct LWLightingCache<SP::cEnvLightingCacheEntry> : SlotVecEnv {
+    LWLightingCache() { InitEmpty(); }
     SP::cEnvLightingCacheEntry* Get(unsigned idx) { return (SP::cEnvLightingCacheEntry*)((W6870*)this)->get(idx); }   // 0x00706870
     void destroy(unsigned idx) { ((SlotVec28*)this)->Release(idx); }   // 0x00707540
     ~LWLightingCache() { ((H608*)this)->Free(); }
 };
 template <> struct LWLightingCache<SP::cLocalLightingCacheEntry> : SlotVecCell {
+    LWLightingCache() { InitEmpty(); }
     void destroy(unsigned idx) { ((SlotVec28*)this)->ReleaseDestroy(idx); }   // 0x00707590
     ~LWLightingCache() { ((H608*)this)->Free(); }
 };
@@ -1593,7 +1607,7 @@ static __forceinline void RemoveSample(SP::cLightingInfoInternal& x)
 }
 struct LWGlobalSamples {   // eastl::intrusive_list<SP::cLightingInfoInternal>
     eastl::intrusive_list_node mAnchor;
-    void InitEmpty() { mAnchor.mpNext = &mAnchor; mAnchor.mpPrev = &mAnchor; }
+    LWGlobalSamples() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
     __forceinline void push_back(SP::cLightingInfoInternal& info) { PushBackSample(mAnchor, info); }
     struct iterator {
         SP::cLightingInfoInternal* mpNode;
@@ -1689,6 +1703,7 @@ struct LightCfgCopy {   // retail cLocalLightCell: the cell's light lists, then 
     __forceinline ~LightCfgCopy() {}
 };
 struct LWLocalLightCells : SlotDequeCore<LightCfgCopy> {
+    LWLocalLightCells() { InitEmpty(); }
     unsigned Create(const LightCfgCopy& init);   // 0x0070c5e0
     LightCfgCopy* Get(unsigned idx) { return (LightCfgCopy*)((W6890*)this)->get(idx); }   // 0x00706890
     ~LWLocalLightCells() { ((H63c*)this)->Free(); }
@@ -1723,18 +1738,18 @@ struct LWGlobalLights {   // retail SP::cLocalLightList: the world has one, and 
     LWSphereLights mLightArray;
     LWLightIDs mIDs;
     unsigned mModCount;
-    void InitEmpty() {
-        mLightArray.mpBegin = 0; mLightArray.mpEnd = 0; mLightArray.mpCapacity = 0;
-        mIDs.mpBegin = 0; mIDs.mpEnd = 0; mIDs.mpCapacity = 0;
-        mModCount = 0;
-    }
+    LWGlobalLights() : mModCount(0) {}
+};
+struct LWMatrix : rw::math::fpu::Matrix33Template<float, 0> {
+    LWMatrix(const rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); }
 };
 struct LWTransform {
     unsigned short flags0;
     unsigned short flags2;
     cSPVector3 pos;
     float scale;
-    rw::math::fpu::Matrix33Template<float, 0> mat;
+    LWMatrix mat;
+    LWTransform() : flags0(0), flags2(0), pos(g_1629858), scale(DAT_01485720), mat(g_16299ac) {}
 };
 struct LWRefCountInterface {
     virtual int AddRef() = 0;
@@ -1760,6 +1775,7 @@ struct __declspec(novtable) LWLightingWorldInterface : LWRefCountInterface {
     virtual const char* DebugName() = 0;
 };
 struct LWRefCountBase {
+    LWRefCountBase() : mRefCount(0) {}
     virtual ~LWRefCountBase() {}
     virtual int AddRef();
     virtual int Release();
@@ -1789,12 +1805,8 @@ struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWR
     LightCfg* mLightingState;                   // +0x010
     unsigned mLightingStateID;                  // +0x014
     int mMode;                                  // +0x018
-    float mField1c;                             // +0x01c
-    float mField20;                             // +0x020
-    int mField24;                               // +0x024
-    float mField28;                             // +0x028
-    float mField2c;                             // +0x02c
-    float mField30;                             // +0x030
+    cSPVector3 mBoundsMin;                      // +0x01c
+    cSPVector3 mBoundsMax;                      // +0x028
     int mNumSHBands;                            // +0x034
     int mNumSHCoeffs;                           // +0x038
     int mBudget;                                // +0x03c
@@ -1848,7 +1860,24 @@ struct __declspec(novtable) cRetailLightingWorld : LWLightingWorldInterface, LWR
     void ReleaseLocalLightSample(SP::cLightingInfoInternal* info);   // 0x00707740
     void CreateLocalLightSample(SP::cLightingInfoInternal* info);   // 0x0070c410
     bool ConfigFromProperties();   // 0x0070a2a0
+    virtual void DestroyLightingInfo(SP::cLightingInfo* info);
+    virtual void ApplyGlobalState(const SP::cViewer* viewer);
+    virtual void SetTransform(const cSPTransform& transform);
+    virtual void GetTransform(cSPTransform* transform);
+    virtual void SetLightingState(unsigned stateID);
+    virtual unsigned GetLightingState();
+    virtual SP::cPropertyList* GetLightingStateConfig();
+    virtual void SetLightDecalManager(EA::Swarm::cIDecalManager* manager);
+    virtual const char* DebugName();
+    explicit cRetailLightingWorld(const char* debugName);   // 0x0070d2c0
     ~cRetailLightingWorld();
+    // The class is declared without a vtable of its own, so the constructor stores retail's.
+    __forceinline const char* SetVtables(const char* debugName)
+    {
+        *(void**)static_cast<LWLightingWorldInterface*>(this) = g_140c760;
+        *(void**)static_cast<LWRefCountBase*>(this) = g_140c74c;
+        return debugName;
+    }
 };
 typedef cRetailLightingWorld LWDtorView;
 typedef char LWVectorSizeCheck[sizeof(LWVectorView<int>) == 0x14 ? 1 : -1];
@@ -4669,7 +4698,7 @@ __forceinline int cRetailLightingWorld::LocalGridIndex(const cSPVector3& p, floa
 {
     switch (mMode) {
     case 1:
-        return FUN_00705660((float*)&p, &mField1c, fade);
+        return FUN_00705660((float*)&p, &mBoundsMin.x, fade);
     case 2:
         return FUN_00705470((float*)&p, fade);
     }
@@ -4864,79 +4893,33 @@ void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLig
 }
 
 // @ 0x0070d2c0
-cLightingWorld_s0070_ced0::cLightingWorld_s0070_ced0(char* debugName)
+cRetailLightingWorld::cRetailLightingWorld(const char* debugName)
+    : mDebugName(SetVtables(debugName)),
+      mLightingState(0),
+      mLightingStateID(0),
+      mMode(0),
+      mBoundsMin(-100.0f, -100.0f, 0.0f),
+      mBoundsMax(100.0f, 100.0f, 50.0f),
+      mNumSHBands(4),
+      mNumSHCoeffs(16),
+      mBudget(200),
+      mAmbientColor(g_1629884),
+      mRWPointLight(0),
+      mViewerWorldPosition(g_1629858),
+      mAtmosphereModelChanged(false),
+      mSunDir(g_1629858),
+      mEffectValue(0),
+      mGlobalLightingInfo(),
+      mAtmosphereLightingEnabled(false),
+      mLightingCacheEnabled(false),
+      mLastUpdatedEnvSample(-1),
+      mEnvLightingUpdateNeeded(false),
+      mNumLocalLights(0),
+      mLastUpdatedLocalSample(-1),
+      mLocalLightingUpdateNeeded(false)
 {
-    cRetailLightingWorld* self = reinterpret_cast<cRetailLightingWorld*>(this);
-    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = static_cast<void*>(g_13ec458);
-    self->mRefCount = 0;
-    *reinterpret_cast<void**>(self) = static_cast<void*>(g_140c760);
-    *reinterpret_cast<void**>(static_cast<LWRefCountBase*>(self)) = static_cast<void*>(g_140c74c);
-    self->mDebugName = debugName;
-    self->mLightingState = 0;
-    self->mLightingStateID = 0;
-    self->mMode = 0;
-    self->mField1c = g_13f9c6c;
-    self->mField20 = g_13f9c6c;
-    self->mField24 = 0;
-    self->mField28 = g_13ec4d0;
-    self->mField2c = g_13ec4d0;
-    self->mField30 = g_13f1cac;
-    self->mNumSHBands = 4;
-    self->mNumSHCoeffs = 0x10;
-    self->mBudget = 0xc8;
-    self->mAmbientColor = g_1629884;
-    self->mRWDirLights.mpBegin = 0;
-    self->mRWDirLights.mpEnd = 0;
-    self->mRWDirLights.mpCapacity = 0;
-    self->mRWPointLight = 0;
-    self->mTransform.flags0 = 0;
-    self->mTransform.flags2 = 0;
-    self->mTransform.pos = g_1629858;
-    self->mTransform.scale = DAT_01485720;
-    self->mTransform.mat.Assign(g_16299ac);
-    self->mInvTransform.flags0 = 0;
-    self->mInvTransform.flags2 = 0;
-    self->mInvTransform.pos = g_1629858;
-    self->mInvTransform.scale = DAT_01485720;
-    self->mInvTransform.mat.Assign(g_16299ac);
-    self->mViewerWorldPosition = g_1629858;
-    self->mAtmosphereModelChanged = false;
-    self->mSunDir = g_1629858;
-    self->mGroundMap.mp = 0;
-    self->mEffectValue = 0;
-    self->mGlobalShaderDataLightingInfo.mType = 0;
-    self->mGlobalShaderDataLightingInfo.mNumCoeffs = 0;
-    self->mGlobalShaderDataLightingInfo.mDummy = 0;
-    self->mGlobalShaderDataLightingInfo.mSunDir.x = 0.0f;
-    self->mGlobalShaderDataLightingInfo.mSunDir.y = 0.0f;
-    self->mGlobalShaderDataLightingInfo.mSunDir.z = 0.0f;
-    self->mGlobalShaderDataLightingInfo.mCelStrength = 0.0f;
-    self->mGlobalShaderDataLightingInfo.mBaseLight = _mm_setzero_ps();
-    self->mGlobalLightingInfo.mShaderData = 0;
-    self->mAtmosphereLightingEnabled = false;
-    self->mLocalLights.InitEmpty();
-    self->mDecalManager.mp = 0;
-    self->mLightingInfoEntries.InitEmpty();
-    self->mFreeLightingInfoEntries.InitEmpty();
-    self->mLightingCacheEnabled = false;
-    self->mEnvLightingCache.InitEmpty();
-    self->mEnvGridMap.mpBegin = 0;
-    self->mEnvGridMap.mpEnd = 0;
-    self->mEnvGridMap.mpCapacity = 0;
-    self->mLastUpdatedEnvSample = -1;
-    self->mEnvLightingUpdateNeeded = false;
-    self->mNumLocalLights = 0;
-    self->mGlobalLights.InitEmpty();
-    self->mGlobalSamples.InitEmpty();
-    self->mLocalLightingCache.InitEmpty();
-    self->mLocalLightGrid.mpBegin = 0;
-    self->mLocalLightGrid.mpEnd = 0;
-    self->mLocalLightGrid.mpCapacity = 0;
-    self->mLocalLightCells.InitEmpty();
-    self->mLastUpdatedLocalSample = -1;
-    self->mLocalLightingUpdateNeeded = false;
-    self->mGlobalLightingInfo.mShaderData = 0;
-    InitAtmBuffer(self->mAtmZHCoeffs, 0, sizeof(self->mAtmZHCoeffs));
+    mGlobalLightingInfo.mShaderData = 0;
+    memset(mAtmZHCoeffs, 0, sizeof(mAtmZHCoeffs));
 }
 
 // @ 0x0070d6d0
@@ -5024,7 +5007,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
 // @ 0x0070dc90
 cLightingWorld_s0070_ced0* cLightingManager::MakeWorld(int owner, int a3, void* arg4)
 {
-    cLightingWorld_s0070_ced0* world = new (0x10, 0, "Graphics", 0, 0, 0, 0) cLightingWorld_s0070_ced0((char*)this);
+    cLightingWorld_s0070_ced0* world = (cLightingWorld_s0070_ced0*)new (0x10, 0, "Graphics", 0, 0, 0, 0) cRetailLightingWorld((char*)this);
     ((cRetailLightingWorld*)world)->ConfigFromProperties();
     if (arg4 != 0)
         ((VObj_s0070_ced0*)world)->f12(arg4);

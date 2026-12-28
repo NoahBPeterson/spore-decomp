@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 
+#include "SPEditors/AnimatedCreatureManagerCallees.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cAnimatingCreature.h"
@@ -482,11 +483,6 @@ SP::cSPVector3 Normalize(const SP::cSPVector3& v);                              
 // ---- items of slice s0059c4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kIdentityQuat[4] = { 0.0f, 0.0f, 0.0f, 1.0f }; // 0x0150E1C8
 void  operator delete[](void* p);
-struct cSPVector3_s0059_c4c0 {
-    float x, y, z;
-    cSPVector3_s0059_c4c0() {}
-    cSPVector3_s0059_c4c0(const cSPVector3_s0059_c4c0& o) : x(o.x), y(o.y), z(o.z) {}
-};
 extern "C" const cSPVector3_s0059_c4c0 kZeroVector_15e5b8c;      // 0x015E5B8C
 namespace EA {
 template <typename T>

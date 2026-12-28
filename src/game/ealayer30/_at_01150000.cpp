@@ -4296,123 +4296,124 @@ int DelayBuffer_0113cbf0::FUN_0115d8e0(int param_2, int param_3, int param_4, in
     return param_3;
 }
 
-// @ 0x0115d990
-void DelayBuffer_0113cbf0::FUN_0115d990(int param_2, int param_3, int param_4, int param_5)
-{
-    int self = (int)this;
-    struct Desc {
-        int p0;
-        int p1;
-        int p2;
-        float* p3;
-        int p4;
-        int p5;
-    } desc;
-    int ptrs[4];
-    int iVar1;
-    int iVar2;
-    int iVar3;
-    int iVar4;
-    float fVar5;
-    int row;
-    int ramp;
-    float local_200[128];
+// The channel cursors one filter call reads and writes. Names in this block describe the use; none are recorded.
+struct DelayStreams {
+    float* mpOut;
+    float* mpDelayed;
+    float* mpFadeSource;
+    float* mpFadeGain;
+    float* mpWork;
+    float* mpIn;
 
-    if (*(char*)(self + 0x38) != 0) {
-        fVar5 = 0.9921875f;
-        iVar2 = 0;
-        do {
-            local_200[iVar2] = fVar5;
-            iVar2 = iVar2 + 1;
-            fVar5 = fVar5 - 0.0078125f;
-        } while (iVar2 < 0x80);
+    __forceinline void Advance(int count)
+    {
+        const int bytes = count * sizeof(float);
+        mpOut = (float*)((char*)mpOut + bytes);
+        mpDelayed = (float*)((char*)mpDelayed + bytes);
+        mpFadeSource = (float*)((char*)mpFadeSource + bytes);
+        mpFadeGain = (float*)((char*)mpFadeGain + bytes);
+        mpWork = (float*)((char*)mpWork + bytes);
     }
-    row = 0;
-    if (*(int*)(self + 0x30) > 0) {
-        do {
-            iVar2 = 0;
-            desc.p0 = *(int*)(param_3 + 4) + (unsigned)*(unsigned short*)(param_3 + 0xe) * row * 4;
-            desc.p5 = *(int*)(param_4 + 4) + (unsigned)*(unsigned short*)(param_4 + 0xe) * row * 4;
-            desc.p2 = 0;
-            desc.p3 = 0;
-            ramp = 0;
-            if (*(char*)(self + 0x38) != 0) {
-                desc.p3 = local_200;
-                ramp = 0x80;
+};
+
+struct DelayFilter {
+    void (__cdecl* mpProcess)(DelayFilter* filter, int count, int context, int channel, DelayStreams* streams);
+};
+
+// The retail fields of the delay line that FUN_0115d990 uses.
+struct DelayLineFields {
+    uint32_t mUnk00;
+    DelayFilter* mpFilter;       // +0x04
+    uint32_t mUnk08[3];
+    int mCapacity;               // +0x14
+    int mMinimumCursor;          // +0x18
+    uint32_t mUnk1c;
+    int mFilled;                 // +0x20
+    int mValid;                  // +0x24
+    uint32_t mUnk28[2];
+    int mChannelCount;           // +0x30
+    int mCursor;                 // +0x34
+    bool mCrossFade;             // +0x38
+};
+
+struct SampleBufferView {
+    uint32_t mUnk00;
+    float* mpSamples;            // +0x04
+    uint32_t mUnk08;
+    unsigned short mUnk0c;
+    unsigned short mStride;      // +0x0e, samples per channel
+
+    float* GetChannel(int channel) const { return mpSamples + mStride * channel; }
+};
+
+struct ChannelRange { float* mpBegin; float* mpEnd; uint32_t mUnk08[2]; };
+
+// A macro, not an inline function: retail evaluates the operands again for the result.
+#define DELAY_MIN(a, b) ((a) < (b) ? (a) : (b))
+
+// @ 0x0115d990
+void DelayBuffer_0113cbf0::FUN_0115d990(int count, int out, int in, int context)
+{
+    enum { kFadeLength = 128 };
+    DelayLineFields* line = (DelayLineFields*)this;
+    float fadeGain[kFadeLength];
+
+    if (line->mCrossFade) {
+        float gain = 127.0f / 128.0f;
+        for (int i = 0; i < kFadeLength; i++) {
+            fadeGain[i] = gain;
+            gain -= 1.0f / 128.0f;
+        }
+    }
+    for (int channel = 0; channel < line->mChannelCount; channel++) {
+        DelayStreams streams;
+        streams.mpOut = ((const SampleBufferView*)out)->GetChannel(channel);
+        streams.mpFadeSource = 0;
+        streams.mpFadeGain = 0;
+        streams.mpIn = ((const SampleBufferView*)in)->GetChannel(channel);
+        int fadeLeft = 0;
+        if (line->mCrossFade) {
+            fadeLeft = kFadeLength;
+            streams.mpFadeGain = fadeGain;
+        }
+        int done = 0;
+        while (done < count) {
+            int run = FUN_0115d8e0(channel, count, done, (int)&streams);
+            int left = run;
+            if (fadeLeft != 0) {
+                int faded = DELAY_MIN(fadeLeft, run);
+                streams.mpFadeGain = fadeGain + kFadeLength - fadeLeft;
+                line->mpFilter->mpProcess(line->mpFilter, faded, context, channel, &streams);
+                fadeLeft -= faded;
+                streams.Advance(faded);
+                done += faded;
+                left = run - faded;
+                streams.mpIn += faded;
             }
-            if (param_2 > 0) {
-                do {
-                    iVar3 = FUN_0115d8e0(row, param_2, iVar2, (int)&desc);
-                    if (ramp != 0) {
-                        iVar4 = ramp;
-                        if (iVar3 <= ramp) {
-                            iVar4 = iVar3;
-                        }
-                        desc.p3 = local_200 + (0x80 - ramp);
-                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar4, param_5, row, (int)&desc);
-                        ramp = ramp - iVar4;
-                        iVar1 = iVar4 * 4;
-                        desc.p0 = desc.p0 + iVar1;
-                        desc.p1 = desc.p1 + iVar1;
-                        desc.p2 = desc.p2 + iVar1;
-                        desc.p3 = (float*)((int)desc.p3 + iVar1);
-                        desc.p4 = desc.p4 + iVar1;
-                        iVar2 = iVar2 + iVar4;
-                        iVar3 = iVar3 - iVar4;
-                        desc.p5 = desc.p5 + iVar1;
-                    }
-                    if (iVar3 != 0) {
-                        desc.p2 = 0;
-                        desc.p3 = 0;
-                        (**(void(__cdecl***)(int, int, int, int, int))(self + 4))
-                            (*(int*)(self + 4), iVar3, param_5, row, (int)&desc);
-                        iVar1 = iVar3 * 4;
-                        desc.p0 = desc.p0 + iVar1;
-                        desc.p1 = desc.p1 + iVar1;
-                        desc.p2 = desc.p2 + iVar1;
-                        desc.p3 = (float*)((int)desc.p3 + iVar1);
-                        desc.p4 = desc.p4 + iVar1;
-                        iVar2 = iVar2 + iVar3;
-                        desc.p5 = desc.p5 + iVar1;
-                    }
-                    CalcChannelPointers((rw::audio::core::ChannelPointers *)ptrs, row, 0);
-                    int src = desc.p4 + iVar2 * -4;
-                    void* dst = WrapCursor((const rw::audio::core::ChannelPointers *)ptrs, 0);
-                    if (iVar2 < (ptrs[1] - ptrs[0]) >> 2) {
-                        iVar3 = (ptrs[1] - (int)dst) >> 2;
-                        iVar4 = iVar2;
-                        if (iVar3 <= iVar2) {
-                            iVar4 = iVar3;
-                        }
-                        memcpy(dst, (void*)src, iVar4 * 4);
-                        memcpy((void*)ptrs[0], (void*)(iVar4 * 4 + src), (iVar2 - iVar4) * 4);
-                    }
-                } while (iVar2 < param_2);
+            if (left != 0) {
+                streams.mpFadeSource = 0;
+                streams.mpFadeGain = 0;
+                line->mpFilter->mpProcess(line->mpFilter, left, context, channel, &streams);
+                streams.Advance(left);
+                done += left;
+                streams.mpIn += left;
             }
-            row = row + 1;
-        } while (row < *(int*)(self + 0x30));
+            ChannelRange range;
+            CalcChannelPointers((rw::audio::core::ChannelPointers*)&range, channel, 0);
+            float* written = streams.mpWork - done;
+            float* cursor = WrapCursor((const rw::audio::core::ChannelPointers*)&range, 0);
+            if (done < range.mpEnd - range.mpBegin) {
+                int head = DELAY_MIN(done, range.mpEnd - cursor);
+                memcpy(cursor, written, head * sizeof(float));
+                memcpy(range.mpBegin, written + head, (done - head) * sizeof(float));
+            }
+        }
     }
-    iVar2 = *(int*)(self + 0x14);
-    iVar3 = (*(int*)(self + 0x34) + param_2) % iVar2;
-    *(int*)(self + 0x34) = iVar3;
-    iVar4 = *(int*)(self + 0x18);
-    if (*(int*)(self + 0x18) < iVar3) {
-        iVar4 = iVar3;
-    }
-    *(int*)(self + 0x34) = iVar4;
-    iVar4 = *(int*)(self + 0x24) + param_2;
-    if (iVar2 <= iVar4) {
-        iVar4 = iVar2;
-    }
-    *(int*)(self + 0x24) = iVar4;
-    param_2 = param_2 + *(int*)(self + 0x20);
-    *(char*)(self + 0x38) = 0;
-    if (iVar2 <= param_2) {
-        *(int*)(self + 0x20) = iVar2;
-        return;
-    }
-    *(int*)(self + 0x20) = param_2;
+    line->mCursor = (line->mCursor + count) % line->mCapacity;
+    line->mCursor = line->mCursor > line->mMinimumCursor ? line->mCursor : line->mMinimumCursor;
+    line->mValid = DELAY_MIN(line->mValid + count, line->mCapacity);
+    line->mFilled = DELAY_MIN(count + line->mFilled, line->mCapacity);
+    line->mCrossFade = false;
 }
 
 // @ 0x0115dc10

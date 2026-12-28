@@ -5665,58 +5665,123 @@ Elem44_s00f09d70* FUN_00f09db0(Elem44_s00f09d70* first, Elem44_s00f09d70* last, 
 // ---- 0x00f09e00 / 0x00f09fc0 / 0x00f0a1e0 support ----
 struct UILayoutW_s00f09d70 { void* FindWindowByID(unsigned id, bool recursive); }; // 0x008105b0
 struct ElemSub_s00f09d70 { int __thiscall IsValid(); };                            // 0x00f26380
-extern uint32_t g_Random_s00f09d70;               // 0x016c7f50
-extern int      g_Mode_s00f09d70;                 // 0x015ad4f8
+extern uint32_t gNextScenarioPick;                // 0x016c7f50
+
+struct EntryVector_s00f09d70 {   // eastl::vector
+    Elem44_s00f09d70* mpBegin;
+    Elem44_s00f09d70* mpEnd;
+    Elem44_s00f09d70* mpCapacity;
+    uint32_t mAllocator;
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Elem44_s00f09d70& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+// A scenario slot (0x4e0 bytes).
+struct ScenarioSlot_s00f09d70 {
+    int mUnk00;
+    EntryVector_s00f09d70 mEntries;  // +0x04
+    uint32_t mUnk14[0x133];
+};
+struct ScenarioRecord_s00f09d70 {
+    uint32_t mUnk00[0x1c];
+    ScenarioSlot_s00f09d70* mpSlots;  // +0x70
+};
+
+// eastl::fixed_vector<uint32_t, 5>: indices of the entries that can be picked.
+struct IndexVector_s00f09d70 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t* mpPoolBegin;
+    uint32_t mUnk14;
+    uint32_t mBuffer[5];
+
+    IndexVector_s00f09d70() : mpPoolBegin(mBuffer) { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 5; }
+    ~IndexVector_s00f09d70()
+    {
+        Destruct(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    static void Destruct(uint32_t* first, uint32_t* last)
+    {
+        for (; first < last; ++first) (*first).~uint32_t();
+    }
+    __declspec(noinline) void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t& operator[](uint32_t i) { return *(mpBegin + i); }
+};
 
 // @ 0x00f09e00
+// Picks one of the current scenario slot's valid entries: at random in mode 1, the next in turn in mode 2.
 int __fastcall FUN_00f09e00(void* p)
 {
     int key = GD78_s00f09d70()->mFieldB8;
     int chosen = -1;
-    void* obj = 0;
-    if (p)
-        obj = (void*)(*(int(__thiscall**)(void*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b);
-    int rec = ((CGameDataFns_s00f09d70*)obj)->GetRec();
-    if (rec == 0)
+    CGameDataFns_s00f09d70* data = p ? (CGameDataFns_s00f09d70*)(*(void*(__thiscall**)(void*, int))((char*)*(void**)p + 0xb8))(p, 0x17f243b) : 0;
+    ScenarioRecord_s00f09d70* record = (ScenarioRecord_s00f09d70*)data->GetRec();
+    if (!record)
         return 0;
-    char* scen = (char*)(key * 0x4e0 + *(int*)(rec + 0x70));
-    char* base = *(char**)(scen + 4);
-    if (g_Mode_s00f09d70 == 1) {
-        int* buf[256];
-        int** first = buf;
-        int** last  = buf;
-        int** end   = buf + 256;
-        int total = (int)(*(int*)(scen + 8) - *(int*)(scen + 4)) / 0x44;
-        for (int i = 0; i < total; ++i) {
-            char* elem = base + i * 0x44;
-            if (((ElemSub_s00f09d70*)(elem + 4))->IsValid() != 0) {
-                if (last < end)
-                    *last++ = (int*)i;
+    ScenarioSlot_s00f09d70& slot = record->mpSlots[key];
+    if (g_pbMode == 1) {
+        IndexVector_s00f09d70 candidates;
+        for (uint32_t i = 0; i < slot.mEntries.size(); i++) {
+            Elem44_s00f09d70& entry = slot.mEntries[i];
+            if (((ElemSub_s00f09d70*)entry.sub)->IsValid()) {
+                uint32_t index = i;
+                candidates.push_back(index);
             }
         }
-        if (first != last) {
-            uint32_t r = ::SP::sMathRandom.RandomUint32Uniform((uint32_t)(last - first));
-            chosen = (int)first[r];
-        }
-        if (first != buf && first)
-            operator delete[](first);
-    } else if (g_Mode_s00f09d70 == 2) {
-        int total = (int)(*(int*)(scen + 8) - *(int*)(scen + 4)) / 0x44;
-        if (total == 0)
-            return 0;
-        for (int i = 0; i < total; ++i) {
-            chosen = (int)(g_Random_s00f09d70 % (uint32_t)total);
-            ++g_Random_s00f09d70;
-            char* elem = base + chosen * 0x44;
-            if (((ElemSub_s00f09d70*)(elem + 4))->IsValid() != 0)
+        if (!candidates.empty())
+            chosen = candidates[::SP::sMathRandom.RandomUint32Uniform(candidates.size())];
+    } else if (g_pbMode == 2) {
+        for (uint32_t i = 0, count = slot.mEntries.size(); i < count; i++) {
+            chosen = gNextScenarioPick++ % count;
+            Elem44_s00f09d70& entry = slot.mEntries[chosen];
+            if (((ElemSub_s00f09d70*)entry.sub)->IsValid())
                 break;
         }
-    } else {
-        return 0;
     }
     if (chosen == -1)
         return 0;
     return (key + 1) * 1000 + chosen;
+}
+
+// Retail's linker merged this with the identical code of another vector (0x0060a600, defined in SPCookie.cpp).
+void IndexVector_s00f09d70::DoInsertValue(uint32_t* position, const uint32_t& value)
+{
+    if (mpEnd != mpCapacity) {
+        const uint32_t* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new((void*)mpEnd) uint32_t(*(mpEnd - 1));
+        for (uint32_t* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = size();
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nBefore = (uint32_t)(position - mpBegin);
+        uint32_t* const pNewData = (uint32_t*)operator new[](nNewSize * sizeof(uint32_t), "Editor", 0, 0, (const char*)kEastlAllocFile, 0xd1);
+        memcpy(pNewData, mpBegin, nBefore * sizeof(uint32_t));
+        pNewData[nBefore] = value;
+        memcpy(pNewData + nBefore + 1, position, (nPrevSize - nBefore) * sizeof(uint32_t));
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize + 1;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 extern float FUN_00f08350_s00f09d70(void*, void*);           // 0x00f08350
@@ -10043,7 +10108,7 @@ char* g_pTable;   // 0x016c7d90
 UIState_s00f07c90* g_16c7d90b;   // 0x016c7d94
 UIState_s00f08c20* g_16c7d98_s08c20;   // 0x016c7d98
 char g_animator_s08c20;   // 0x016c7f30
-uint32_t g_Random_s00f09d70;   // 0x016c7f50
+uint32_t gNextScenarioPick;   // 0x016c7f50
 float g_16c7f54;   // 0x016c7f54
 cSPVector3 g_16c7fa8;   // 0x016c7fa8
 cSPVector3 g_16c7fb4;   // 0x016c7fb4
