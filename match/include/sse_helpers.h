@@ -138,7 +138,7 @@ __forceinline __int64 X87RoundToInt64(float f)
 }
 
 // round to nearest into 64 bits on the x87 stack from a double (fld; fistp qword)
-__forceinline __int64 X87RoundToInt64(double f)
+__forceinline __int64 X87RoundToInt64FromDouble(double f)
 {
     __declspec(align(8)) __int64 r;
     __asm {

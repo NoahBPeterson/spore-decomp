@@ -141,7 +141,7 @@ void EA::LimitStopwatch::SetTimeLimit(unsigned int ms, bool start)
     int64_t now;
     QueryPerformanceCounter(&now);
     // retail rounds with fld/fistp (round to nearest), as the helper does
-    int64_t ticks = X87RoundToInt64((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient);
+    int64_t ticks = X87RoundToInt64FromDouble((double)ms / (double)mfStopwatchCyclesToUnitsCoefficient);
     mnEndTime = ticks + now;
     if (start && mnStartTime == 0) {
         if (mnUnits == 1) {
@@ -162,7 +162,7 @@ __int64 EA::LimitStopwatch::GetTimeRemaining()
         QueryPerformanceCounter(&now);
         remaining = mnEndTime - now;
     }
-    return X87RoundToInt64((double)remaining * mfStopwatchCyclesToUnitsCoefficient);
+    return X87RoundToInt64FromDouble((double)remaining * mfStopwatchCyclesToUnitsCoefficient);
 }
 
 // @ 0x0093a560
