@@ -235,20 +235,6 @@ inline void SetRamp(Smoother* self, float* target, float* delta, const float* pr
 	self->mub8 = 8;
 }
 
-static __forceinline void SetArcInline(Arc4* v, float a, float b)
-{
-	v->x = a;
-	v->y = b;
-	float sum = a * a + b * b;
-	v->len2 = sum;
-	if (sum > _HK_REAL_ONE) {
-		v->len2 = _HK_REAL_ONE;
-		double inv = 1.0 / sqrt((double)sum);
-		v->x = (float)(inv * (double)a);
-		v->y = (float)((double)b * inv);
-	}
-}
-
 // @ 0x01150100
 void cLightFilter::F100(float param_1, float param_2, float* param_3)
 {
@@ -606,27 +592,21 @@ void Smoother::UpdateArcs()
 {
 	const float DEG2RAD = -0.017453292f;
 	float a = mf28 * DEG2RAD;
-	float f14 = sub.mf40 * DEG2RAD;
-	float f13 = mf38;
 	float r = mf30;
+	float f13 = mf38;
 	float ca = cos(a) * r;
 	float sa = sin(a) * r;
+	float f14 = sub.mf40 * DEG2RAD;
 
-	uint32_t mode = mmodeCC;
-	if (mode - 1 > 4)
-		return;
-
-	switch (mode) {
-	case 1: {
+	switch (mmodeCC) {
+	case 1:
 		mArcs[0].Set(ca, sa);
-		float ang = a;
 		if (!(r > 0.0f))
-			ang = a + 3.1415927f;
-		mArcs[0].angle = ang;
+			a += 3.1415927f;
+		mArcs[0].angle = a;
 		break;
-	}
 	case 2: {
-		double ang = (f14 + a) + 1.5707964f;
+		float ang = f14 + a + 1.5707964f;
 		float dx = cos(ang) * f13;
 		float dy = sin(ang) * f13;
 		Arc4* p0 = &mArcs[0];
@@ -637,39 +617,94 @@ void Smoother::UpdateArcs()
 		p1->angle = atan2(p1->y, p1->x);
 		break;
 	}
-	case 3:
-		break;
 	case 5: {
-		double ang = f14 + a;
+		float ang = f14 + a;
 		Arc4* p1 = &mArcs[1];
-		p1->Set(ca + cos(ang) * f13, sa + sin(ang) * f13);
+		p1->Set(cos(ang) * f13 + ca, sin(ang) * f13 + sa);
 		p1->angle = atan2(p1->y, p1->x);
 	}
 	/* fall through */
 	case 4: {
+		float ang, dy, dx, sum, inv;
 		int i0, i1, i2;
-		if (mode == 4) {
+		if (mmodeCC == 4) {
 			i0 = 1; i1 = 2; i2 = 3;
 		} else {
 			i0 = 2; i1 = 3; i2 = 4;
 		}
-		double ang;
 
 		ang = (mf7c + f14) + a;
-		SetArcInline(&mArcs[0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[0].angle = atan2(mArcs[0].y, mArcs[0].x);
+		{
+			Arc4* arc = &mArcs[0];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
-		ang = (f14 + a) - mf7c;
-		SetArcInline(&mArcs[i0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i0].angle = atan2(mArcs[i0].y, mArcs[i0].x);
+		const float base = f14 + a;
+		ang = base - mf7c;
+		{
+			Arc4* arc = &mArcs[i0];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
 		ang = (mf80 + f14) + a;
-		SetArcInline(&mArcs[i1], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i1].angle = atan2(mArcs[i1].y, mArcs[i1].x);
+		{
+			Arc4* arc = &mArcs[i1];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
-		ang = (f14 + a) - mf80;
-		SetArcInline(&mArcs[i2], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i2].angle = atan2(mArcs[i2].y, mArcs[i2].x);
+		ang = base - mf80;
+		{
+			Arc4* arc = &mArcs[i2];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 		break;
 	}
 	}
