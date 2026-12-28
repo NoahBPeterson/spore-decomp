@@ -845,7 +845,7 @@ __forceinline u32 KeyStride(BlendCounts shape)
     u32 align = 4;
     if (shape.m_quats != 0)
         align = 0x10;
-    return (bytes + (align - 1)) & ~(align - 1);
+    return AlignSize(bytes, align);
 }
 
 // 011fe550 -- the resource descriptor of a keyframe block: {size, alignment} pairs.
@@ -853,8 +853,9 @@ __forceinline u32 KeyStride(BlendCounts shape)
 MemoryDescriptor Interpolator_s011fe2c0::GetResourceDescriptor(u32 size, BlendCounts desc, int hasData)
 {
     const u32 align = desc.m_quats != 0 ? 0x10 : 4;
-    const u32 stride = KeyStride(desc) * size;
+    const u32 key = KeyStride(desc);
     u32 extra = 0;
+    const u32 stride = key * size;
     if (hasData != 0)
         extra = size * 4 + 0xc;
     u32 total = extra + size * 8 + 0x38;
