@@ -2593,102 +2593,86 @@ done:
     }
 }
 
+// ---- the callees of 0x010468f0
+namespace SP {
+struct cEmpire_s00c7_5d70;
+class cPlayer_s00c7_b120 { public: bool GetWarFlag2(unsigned int empireID); };                       // 0x00c7a710, SPGonzago/SPPlayer.cpp
+class cPersonalityUnlockTable { public: bool TryGet(cEmpire_s00c7_5d70* empire, int* value); };      // 0x00c75d70, there too
+}
+struct C_00fec590_s01012910 { unsigned int FUN_00fecbf0(); };                 // 0x00fecbf0, SPGonzago/SPMissionManager.cpp
+struct cSPMissionManager_s00fe_e3d0 { char FUN_00fee3d0(void* empire, void* planet); };   // 0x00fee3d0, there too
+struct RelBook { bool A1f20(unsigned int empireA, unsigned int empireB); };   // 0x00d01f20, SPGonzago/SPRelationshipSimulator.cpp
+struct EmpireNode_010468f0 {                                                  // a node of the empires' map
+  EmpireNode_010468f0* mpRight; EmpireNode_010468f0* mpLeft; EmpireNode_010468f0* mpParent;
+  int mColor;
+  uint32_t mEmpireID;                                                         // +0x10
+};
+struct EmpireMap_010468f0 {
+  int mCompare;
+  EmpireNode_010468f0* mpAnchorRight;                                         // +0x04, the anchor
+  EmpireNode_010468f0* mpAnchorLeft;
+  EmpireNode_010468f0* begin() { return mpAnchorLeft; }
+  EmpireNode_010468f0* end() { return (EmpireNode_010468f0*)&mpAnchorRight; }
+};
+struct Empires_010468f0 { char mPad00[0x90]; EmpireMap_010468f0 mMap; };      // +0x90
+struct SpaceGame_010468f0 { char mPad00[0x30]; Empires_010468f0* mpEmpires; };   // +0x30
+struct Star_010468f0 { char mPad00[0xac]; bool mbHasPlanets; };               // +0xac
+template <class T> struct Pointers_010468f0 { T** mpBegin; T** mpEnd; };
+
+// Marks the star of the nearest planet in each empire that has a mission for the player, then every star within the
+// ship's range that has active planets.
 // @ 0x010468f0
-void cPropView::Pump_010468f0(uint32_t key)
+void cPropView::Pump_010468f0(uint32_t filter)
 {
-    // ---- phase 1: scan the game-data view list for the best renderable ----
-    void* a = SP::GetMissionManager();
-    if (((bool(__thiscall*)(void*))FUN_00fecbf0)(a)) {
-        void* ctx = SP::RelationshipManager();
-        void* e1  = ((void*(__thiscall*)(void*))FUN_00f67d90)(SP::NounManager());
-        void* e2  = (void*)SP::GetPlayerEmpireID();
-        void* clr = ((void*(__thiscall*)(void*))FUN_005c65e0)
-                        (((void*(__cdecl*)())FUN_01021240)());
-
-        cGameRoot* root = (cGameRoot*)FUN_01002bd0();
-        cViewList* list = (cViewList*)root->mpField30;
-        void** it  = (void**)list->mpCur;
-        void** end = &list->mpEnd;
-
-        while (it != end) {
-            cListNode* node = (cListNode*)it;
-            void* item = node->mpField10;
-            if (item != e2
-                && ((bool(__thiscall*)(void*, void*))FUN_00c7a710)(e1, item)
-                && !((bool(__thiscall*)(void*, void*, void*))FUN_00d01f20)(ctx, item, e2)) {
-                void* o = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)item);
-                if (o != 0
-                    && ((bool(__thiscall*)(void*, void*, void*))FUN_00c75d70)(e1, o, 0)) {
-                    void*        tag = SP::GetMissionManager();
-                    cContainer*  cnt = (cContainer*)&((const SP::cEmpire*)o)->GetStars();
-                    float        best = g_1499dac;
-                    void*        bestObj = 0;
-
-                    for (void** p = cnt->mFirst; p != cnt->mLast; ++p) {
-                        cMatItem* cand = (cMatItem*)*p;
-                        if (cand->mFieldAc == 0)
-                            continue;
-                        cContainer* lst = (cContainer*)((void*(__thiscall*)(void*))FUN_00bba790)(cand);
-                        for (void** k = lst->mFirst; k != lst->mLast; ++k) {
-                            void* sub = *k;
-                            if (((SimCivObject_c7_s00b8_dab0*)sub)->GetRecordType() == 5
-                                && ((bool(__thiscall*)(void*, void*, void*))FUN_00fee3d0)(tag, o, sub)) {
-                                float f = ((float(__thiscall*)(void*, void*))FUN_010434c0)
-                                              (((void*(__thiscall*)(void*))FUN_005c65e0)(cand), clr);
-                                if (f > best) {
-                                    best    = f;
-                                    bestObj = cand;
+    if ((bool)(char)((C_00fec590_s01012910*)SP::GetMissionManager())->FUN_00fecbf0()) {
+        RelBook* relations = (RelBook*)SP::RelationshipManager();
+        void* player = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();   // the player: the same code
+        const uint32_t playerEmpireID = SP::GetPlayerEmpireID();
+        int* const position = ((C_005c65e0*)FUN_01021240())->Get();
+        EmpireMap_010468f0& empires = ((SpaceGame_010468f0*)SP::SpaceGameGet())->mpEmpires->mMap;
+        for (EmpireNode_010468f0* it = empires.begin(); it != empires.end(); it = (EmpireNode_010468f0*)::RBTreeIncrement((RBNode*)it)) {
+            const uint32_t empireID = it->mEmpireID;
+            if (empireID != playerEmpireID && ((SP::cPlayer_s00c7_b120*)player)->GetWarFlag2(empireID) && !relations->A1f20(empireID, playerEmpireID)) {
+                void* empire = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireID);
+                int value;
+                if (empire && ((SP::cPersonalityUnlockTable*)player)->TryGet((SP::cEmpire_s00c7_5d70*)empire, &value)) {
+                    cSPMissionManager_s00fe_e3d0* missions = (cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager();
+                    Pointers_010468f0<Star_010468f0>& stars = (Pointers_010468f0<Star_010468f0>&)((const SP::cEmpire*)empire)->GetStars();
+                    float nearest = 3.4028234663852886e+38f;
+                    Star_010468f0* nearestStar = 0;
+                    for (Star_010468f0** s = stars.mpBegin; s != stars.mpEnd; ++s) {
+                        Star_010468f0* star = *s;
+                        if (star->mbHasPlanets) {
+                            Pointers_010468f0<void>& planets = *(Pointers_010468f0<void>*)((int (__thiscall*)(void*))&FUN_00bba790)(star);
+                            for (void** p = planets.mpBegin; p != planets.mpEnd; ++p) {
+                                void* planet = *p;
+                                if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5 && missions->FUN_00fee3d0(empire, planet)) {
+                                    const float distance = (float)FUN_010434c0((float*)((C_005c65e0*)star)->Get(), (float*)position);
+                                    if (distance < nearest) {
+                                        nearest = distance;
+                                        nearestStar = star;
+                                    }
                                 }
                             }
                         }
                     }
-
-                    if (bestObj != 0)
-                        Bind(bestObj, key, 0x57dfe741u);
+                    if (nearestStar)
+                        ((VisualMaker_01046160*)this)->CreateStarVisual((cStarRecord*)nearestStar, filter, 0x7a10d0cd);
                 }
             }
-            it = (void**)RBTreeIncrement((void*)it);
         }
     }
 
-    // ---- phase 2: build the colour/vertex request and bind every renderable ----
-    VecPtr  vec;                                       // esp+0x7c
-    PropReq req;                                       // esp+0x90
-    vec.mFirst = 0;
-    vec.mLast  = 0;
-    vec.mEnd   = 0;
-    req.mField04 = 0x3f;
-    req.mField08 = 0;
-    req.mField10 = g_13eb1bc;
-    req.mField14 = g_13eb1bc;
-    req.mField18 = 0;
-    req.mField00 = 0x1ff1;
-    req.mField0c = g_13eb1bc;
-    req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
-
-    void* r = ((void*(__cdecl*)(void*, void*))FUN_01021240)(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = ((void*(__cdecl*)(void*))SP::StarManager)(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
-
-    for (void** it = vec.mFirst; it != vec.mLast; ++it) {
-        void* obj = *it;
-        if (((n00bb9950::cStarRecord*)obj)->HasActivePlanets(true))
-            Bind(obj, key, 0x7a10d0cdu);
-    }
-
-    // ---- cleanup ----
-    {
-        void** b = vec.mFirst;
-        void** e = vec.mLast;
-        while (b < e) {
-            void* p = *b;
-            if (p != 0)
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            ++b;
-        }
-        if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            operator delete[](vec.mFirst);
+    StarVector_01046160 stars;
+    StarCriteria_01046160 criteria;
+    criteria.mStarTypes = 0x1ff1;
+    criteria.mMinDistance = -1.0f;
+    criteria.mMaxDistance = ((C_00ffbfd0*)FUN_00ffbe50())->Get();
+    ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)((C_005c65e0*)FUN_01021240())->Get(), &criteria, (EAVec*)&stars);
+    for (StarRef_01046160* it = stars.mpBegin; it != stars.mpEnd; ++it) {
+        cStarRecord* star = it->mpObject;
+        if (((n00bb9950::cStarRecord*)star)->HasActivePlanets(true))
+            ((VisualMaker_01046160*)this)->CreateStarVisual(star, filter, 0x57dfe741);
     }
 }
 
