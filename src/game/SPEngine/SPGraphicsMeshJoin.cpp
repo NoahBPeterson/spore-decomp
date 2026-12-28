@@ -4094,21 +4094,39 @@ struct ResDesc {
 };
 }
 namespace resfac {
-struct PartHolder : IRefObj {
-    uint32_t mData[21];                      // +0x04  opaque holder state (0x58 total)
+struct PartHolder {
+    virtual ~PartHolder();                   // deleted through slot 0
+    volatile long mnRefCount;                // +0x04
+    uint32_t mData[20];                      // +0x08  opaque holder state (0x58 total)
     PartHolder(const palette::Mesh* part);   // 0x0040f070, thiscall ret 4
+    void AddRef() { volatile long* count = &mnRefCount; _InterlockedExchangeAdd(count, 1); }
+    int Release()
+    {
+        __assume(this != 0);
+        const int count = _InterlockedDecrement(&mnRefCount);
+        if (count == 0) {
+            _InterlockedExchange(&mnRefCount, 1);
+            delete this;
+            return 0;
+        }
+        return count;
+    }
 };
+}
+namespace mig_s00424010 {   // the vector of counted references of SPGonzago/_at_00420000.cpp
+struct Ref;
+struct RefVec { __declspec(noalias) void DoInsertValue(Ref* pos, const Ref& v); };   // 0x00424430
 }
 namespace resfac {
 template<class T> struct RV {
     T* mpBegin; T* mpEnd; T* mpCapacity; u32_s0072_f830 mAlloc[2];
-    void DoInsertValue(T* pos, const T& value);   // 0x00424430, thiscall ret 8
+    T& operator[](int i) { return mpBegin[i]; }
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) T(value);
         else
-            DoInsertValue(mpEnd, value);
+            ((mig_s00424010::RefVec*)this)->DoInsertValue((mig_s00424010::Ref*)mpEnd, (const mig_s00424010::Ref&)value);
     }
 };
 }
@@ -4223,27 +4241,24 @@ __declspec(noinline) void FUN_0072f9b0(palette::RWResource* resource, palette::v
 }
 
 // @ 0x0072fff0
-extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::intrusive_ptr<resfac::PartHolder> >* out) throw(...)
+extern "C" void __cdecl FUN_0072fff0(EA::ResourceMan::Resource* desc, resfac::RV<resfac::RefPtr<resfac::PartHolder> >* out) throw(...)
 {
     using namespace resfac;
 
-    Key64 key((unsigned __int64)desc->mInstance, 0x1c135da, desc->mGroup);
+    EA::ResourceMan::Key key(desc->mKey);
+    key.mType = 0x1c135da;
     EA::AutoRefCount<CEditorRes> resource;
 
-    if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam())) {
+    if (!((ResourceManager*)SP::ResourceManager())->GetResource((const Key64&)key, resource.AsPPTypeParam())) {
         resource = new("Graphics", 0, 0, 0, 0) CEditorRes();
         FUN_0072f9b0((palette::RWResource*)desc, (palette::vector<palette::intrusive_ptr<palette::Mesh> >*)&resource->mParts);
-        desc->mInstance = key.mInstance;
-        desc->mType     = key.mType;
-        desc->mGroup    = key.mGroup;
-        SP::RegisterResource((EA::ResourceMan::Key*)&key, (EA::ResourceMan::Resource*)desc);
-        SetCachingType(4, desc);
+        ((EA::ResourceMan::Resource*)resource.get())->mKey = key;
+        SP::RegisterResource(&key, (EA::ResourceMan::Resource*)resource.get());
+        SetCachingType(4, resource.get());
     }
 
-    int count = (int)(resource->mParts.mpEnd - resource->mParts.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        PartHolder* holder = new("Graphics", 0, 0, 0, 0) PartHolder(resource->mParts.mpBegin[i].get());
-        out->push_back(palette::intrusive_ptr<PartHolder>(holder));
+    for (int i = 0, count = (int)(resource->mParts.mpEnd - resource->mParts.mpBegin); i < count; ++i) {
+        out->push_back(RefPtr<PartHolder>(new("Graphics", 0, 0, 0, 0) PartHolder(resource->mParts[i].get())));
     }
 }
 

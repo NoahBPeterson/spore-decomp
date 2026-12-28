@@ -1,1 +1,0 @@
-00f0e6e0 820 complete codegen differs: large HUD craft/avatar panel update; generated-pointer call sequence, Img build and float/ceil paths differ throughout (ours 616-byte diff); /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (219 valid, 19.3% coverage, fault(read) on randomized pointers)

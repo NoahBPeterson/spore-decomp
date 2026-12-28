@@ -49,6 +49,7 @@ void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int,
 // The text engine pointer used by the Draw2D text path is an EA::Text::Typesetter.
 // Declare its real methods here so calls use the definer's decorated names.
 #include "EA/Text/Typesetter.h"
+#include "EA/Text/Font.h"
 #include "rw/math/fpu/VectorTemplates.h"
 int SetupGrad(float const *, float const *, int, float *, int);
 
@@ -427,21 +428,39 @@ void __cdecl FUN_00956870(EA::SP::CellData_s0095_59a0*);  // 0x00956870 (defined
 void __cdecl FUN_00952f30();
 struct C_0095f990 { int AddRef(); };  // defined in UTFSpore_Win32/SmallFunctions.cpp
 void __fastcall FUN_00957530(int*);                        // 0x957530 (defined below)
-struct SysInfo { char pad0[0x34]; int f34; char pad38[0x10]; int f48; };
-struct I2DSystem {
+struct SysInfo {                  // a texture of the glyph cache
+    char pad0[0x34];
+    int f34;
+    char pad38[8];
+    float mfSizeInverse;          // +0x40
+    int f44;
+    int f48;
+    uint32_t mnGeneration;        // +0x4c
+};
+struct GlyphTextureInfo {
+    SysInfo* mpTexture;           // +0x00
+    float mfX1, mfY1, mfX2, mfY2; // +0x04
+};
+struct I2DSystem {                // the glyph cache
     virtual void v0();
     virtual void v1();
     virtual void Init(int, int);                 // +8
     virtual void Shutdown();                     // +0xc
 virtual void v4();
-virtual void v5();
+    virtual bool GetGlyphTextureInfo(EA::Text::Font* pFont, uint16_t glyphId, GlyphTextureInfo& info);  // +0x14
 virtual void v6();
-virtual void v7();
+    virtual bool AddGlyphTexture(EA::Text::Font* pFont, uint16_t glyphId, const void* pData, uint32_t width, uint32_t height,
+                                 uint32_t stride, uint32_t format, GlyphTextureInfo& info);              // +0x1c
 virtual void v8();
 virtual void v9();
-virtual void v10();
+    virtual SysInfo* GetTextureInfo(uint32_t index);  // +0x28
 virtual void v11();
     virtual SysInfo* GetInfo(int, int);          // +0x30
+    virtual bool ClearTexture(SysInfo* pTexture);    // +0x34
+virtual void v14();
+virtual void v15();
+    virtual bool BeginUpdate(SysInfo* pTexture);     // +0x40
+    virtual bool EndUpdate(SysInfo* pTexture);       // +0x44
 };
 struct IFontObj {
 virtual void v0();
@@ -858,17 +877,19 @@ struct cPrimitive {
   EA::UTFWin::Image_s0095_2390* mpImage;    // +0x10
 };
 struct cPrimitiveIterator {
-  int m0;            // +0x0
-  SkinPart* mpPartsCur;  // +0x4
-  SkinPart* mpPartsEnd;  // +0x8
-  int mC;            // +0xc
-  uint8_t* mpVertsCur;   // +0x10
-  uint8_t* mpSaved14;    // +0x14
-  int m18;           // +0x18
-  uint8_t* mpVertsEnd;   // +0x1c
-  bool BuildSkinVertices(int arg);  // 0x00951e10 (thiscall, ret 4)
+  EA::UTFWin::Renderable2D* mpRenderable;       // +0x0
+  SkinPart* mpPartsCur;                         // +0x4
+  SkinPart* mpPartsEnd;                         // +0x8
+  EA::UTFWin::Vertex2D* mpVertsBegin;           // +0xc
+  EA::UTFWin::Vertex2D* mpVertsCur;             // +0x10
+  EA::UTFWin::Renderable2DTextSpan* mpSpansCur; // +0x14
+  EA::UTFWin::Renderable2DTextSpan* mpSpansEnd; // +0x18
+  EA::UTFWin::Vertex2D* mpSpanVerts;            // +0x1c (null: no span left)
 
-  bool GetNext(cPrimitive* out, int arg);  // 0x009528d0
+  bool UpdateSpanGlyphs(EA::UTFWin::Renderable2DTextSpan* pSpan, EA::UTFWin::Vertex2D* pSpanVerts, SysInfo* pTexture,
+                        bool& bUpdating, bool bCachedOnly);
+  bool BuildSkinVertices(bool bCachedOnly);     // 0x00951e10
+  bool GetNext(cPrimitive& out, bool bCachedOnly);  // 0x009528d0
 };
 struct Rec40_s0095_2390 {
   uint32_t m[10];  // 0x28
@@ -1613,11 +1634,86 @@ IterCopy* IterCopy::Set(int* src)
     return this;
 }
 
-// @ 0x00951e10
-bool BuildSkinVertices(int* self, int)
+// Puts the texture coordinates of a span's glyphs into its vertices and adds the glyphs that the cache lacks. When the
+// cache's texture is full, it is cleared and the span starts over. False: a glyph is not cached and may not be added.
+__forceinline bool cPrimitiveIterator::UpdateSpanGlyphs(EA::UTFWin::Renderable2DTextSpan* pSpan, EA::UTFWin::Vertex2D* pSpanVerts,
+                                                        SysInfo* pTexture, bool& bUpdating, bool bCachedOnly)
 {
-    (void)self;
-    return true;
+  EA::Text::Font* const pFont = pSpan->mpFont;
+  for (;;) {
+    EA::UTFWin::Vertex2D* pVerts = pSpanVerts;
+    const EA::UTFWin::Renderable2DTextGlyphInfo_s0095_2390* pGlyph = mpRenderable->mpGlyphsBegin + pSpan->mGlyphStart;
+    for (uint32_t i = 0;; ++i) {
+      if (i >= pSpan->mGlyphCount)
+        return true;
+      const EA::UTFWin::Renderable2DTextGlyphInfo_s0095_2390& glyph = *pGlyph++;
+      const uint32_t glyphId = glyph.mGlyphId;
+      GlyphTextureInfo info;
+      float u, v;
+      if (!g_pI2DSystem->GetGlyphTextureInfo(pFont, glyphId, info)) {
+        if (bCachedOnly)
+          return false;
+        const EA::Text::Font::GlyphBitmap* pBitmap;
+        if (!pFont->RenderGlyphBitmap(&pBitmap, glyphId, 0, 0.0f, 0.0f)) {
+          u = v = 0.0f;
+        } else {
+          if (!bUpdating) {
+            bUpdating = g_pI2DSystem->BeginUpdate(g_pI2DSystem->GetTextureInfo(0));
+            if (!bUpdating)
+              return true;
+          }
+          const bool bAdded = g_pI2DSystem->AddGlyphTexture(pFont, glyphId, pBitmap->mpData, pBitmap->mnWidth, pBitmap->mnHeight,
+                                                            pBitmap->mnStride, pBitmap->mBitmapFormat, info);
+          pFont->DoneGlyphBitmap(pBitmap);
+          if (!bAdded) {
+            g_pI2DSystem->ClearTexture(g_pI2DSystem->GetTextureInfo(0));
+            break;
+          }
+          u = info.mfX1;
+          v = info.mfY1;
+        }
+      } else {
+        u = info.mfX1;
+        v = info.mfY1;
+      }
+      const float scale = pTexture->mfSizeInverse;
+      const float u1 = glyph.mU * scale + u;
+      const float v1 = glyph.mV * scale + v;
+      const float u2 = (pVerts[2].x - pVerts[0].x) * scale + u1;
+      const float v2 = (pVerts[2].y - pVerts[0].y) * scale + v1;
+      pVerts[0].u = u1;
+      pVerts[0].v = v1;
+      pVerts[1].u = u2;
+      pVerts[1].v = v1;
+      pVerts[2].u = u2;
+      pVerts[2].v = v2;
+      pVerts[3].u = u1;
+      pVerts[3].v = v2;
+      pVerts += 4;
+    }
+  }
+}
+
+// @ 0x00951e10
+bool cPrimitiveIterator::BuildSkinVertices(bool bCachedOnly)
+{
+  EA::UTFWin::Renderable2DTextSpan* pSpan = mpSpansCur;
+  EA::UTFWin::Vertex2D* pSpanVerts = mpSpanVerts;
+  SysInfo* const pTexture = g_pI2DSystem->GetTextureInfo(0);
+  const uint32_t generation = pTexture->mnGeneration;
+  if (pSpan->mCacheGen != generation) {
+    bool bUpdating = false;
+    if (!UpdateSpanGlyphs(pSpan, pSpanVerts, pTexture, bUpdating, bCachedOnly))
+      return false;
+    if (bUpdating)
+      g_pI2DSystem->EndUpdate(g_pI2DSystem->GetTextureInfo(0));
+    pSpan->mCacheGen = generation;
+  }
+  ++mpSpansCur;
+  mpSpanVerts = 0;
+  if (mpSpansCur != mpSpansEnd)
+    mpSpanVerts = mpVertsBegin + mpSpansCur->mVertStart;
+  return true;
 }
 
 // Draw2D's constructor writes the primary interface and its clipping state.
@@ -1868,34 +1964,34 @@ Renderable2D* Renderable2DPool::AcquireRenderable()
 inline R2DMemoryManager::~R2DMemoryManager() { ((ResourceHolder*)this)->Destroy(); }
 
 // @ 0x009528d0
-bool cPrimitiveIterator::GetNext(cPrimitive* out, int arg)
+bool cPrimitiveIterator::GetNext(cPrimitive& out, bool bCachedOnly)
 {
   SkinPart* pPart = mpPartsCur;
   if (pPart == mpPartsEnd) return false;
 
   EA::UTFWin::Image_s0095_2390* pImage = pPart->mpImage;
-  out->mFlags = 0;
+  out.mFlags = 0;
   if (pImage) {
-    uint8_t* pSavedEnd = mpVertsEnd;
-    uint8_t* pSaved14 = mpSaved14;
-    while (mpVertsEnd != 0 && mpVertsEnd < mpVertsCur + pPart->mCount * 0x14) {
-      if (!BuildSkinVertices(arg)) {
-        mpVertsEnd = pSavedEnd;
-        mpSaved14 = pSaved14;
+    EA::UTFWin::Vertex2D* pSavedVerts = mpSpanVerts;
+    EA::UTFWin::Renderable2DTextSpan* pSavedSpan = mpSpansCur;
+    while (mpSpanVerts != 0 && mpSpanVerts < mpVertsCur + pPart->mCount) {
+      if (!BuildSkinVertices(bCachedOnly)) {
+        mpSpanVerts = pSavedVerts;
+        mpSpansCur = pSavedSpan;
         return false;
       }
-      out->mFlags |= 0x1000;
+      out.mFlags |= 0x1000;
     }
     uint32_t flags = ((ImageData*)pImage)->mFlags;
-    if (flags & 2) out->mFlags |= 2;
-    if (!(flags & 4)) out->mFlags |= 1;
+    if (flags & 2) out.mFlags |= 2;
+    if (!(flags & 4)) out.mFlags |= 1;
   }
-  out->mPrimType = pPart->mPrimType;
-  out->mpImage = pImage;
-  out->mpVerts = mpVertsCur;
-  out->mCount = pPart->mCount;
+  out.mPrimType = pPart->mPrimType;
+  out.mpImage = pImage;
+  out.mpVerts = mpVertsCur;
+  out.mCount = pPart->mCount;
   mpPartsCur += 1;
-  mpVertsCur += pPart->mCount * 0x14;
+  mpVertsCur += pPart->mCount;
   return true;
 }
 

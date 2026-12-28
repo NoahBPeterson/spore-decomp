@@ -86,106 +86,91 @@ __declspec(noinline) int Mixer::HandleBufferStatusUnavailable(Voice* voice, Plug
     return 1;
 }
 
+// The retail build folds this profiler's cycle source to a constant.
+static __forceinline u32 GetCpuCycle() { return 1; }
+
 // @ 0x011549c0
 int Mixer::ProcessInputPlugIns(VoiceStageData* stages, void* node, Voice* voice)
 {
-    (void)node;
-    u32 accum = 0;        // local_1c
-    u32 savedChans = 0;   // local_14
-    f32 savedRate = 0.0f; // local_4
-    s32 pass = 0;         // local_c
-    s32 status = 0;       // local_18
-    s32 chunk = 0;        // iVar5
-    bool filled = false;  // the output buffer is already full (skip the tail padding)
+    typedef s32 (__cdecl* PreProcessFn)(PlugIn* plugIn, Mixer* mixer, bool discontinuity, s32 samples);
+    typedef s32 (__cdecl* ProcessFn)(PlugIn* plugIn, Mixer* mixer, bool discontinuity);
 
-    for (;;) {
-        mTotalPitch = kOne;
-        u32 stage = voice->mInputPlugInStartPoint;
-        VoiceStageData* pStage = stages + stage;
-        PlugIn** ppPlug = (PlugIn**)((u8*)voice + 0x4C) + stage;
-        s32 avail = 0x100 - (s32)accum;
-        do {
-            chunk = avail;
-            PlugIn* p = *ppPlug;
-            typedef s32 (__cdecl* PreProcProc)(PlugIn*, Mixer*, s32, s32);
-            PreProcProc proc = (PreProcProc)pStage->mpPreProcess;
-            avail = proc(p, this, (s32)((s32)voice->mDiscontinuityPlugIn < (s32)stage), chunk);
-            if (avail > 0xFF)
-                avail = 0x100;
+    u32 accum = 0;     // samples already in mpSampleBuffer[2]
+    u32 channels = 0;
+    f32 rate = 0.0f;
+    s32 status = 0;
+    s32 pass = 0;
+    do {
+        mTotalPitch = 1.0f;
+        s32 need = 0x100 - accum;
+        s32 requested = 0;
+        for (s32 stage = voice->mInputPlugInStartPoint; stage >= 0; --stage) {
+            PlugIn* plugIn = voice->mpPlugIns[stage];
+            requested = need;
+            const u32 start = GetCpuCycle();
+            PreProcessFn const preProcess = (PreProcessFn)stages[stage].mpPreProcess;
+            need = preProcess(plugIn, this, stage > voice->mDiscontinuityPlugIn, need);
+            if (need >= 0x100)
+                need = 0x100;
             if (pass == 0)
-                p->mCpuTicks = 0;
-            --ppPlug;
-            pStage -= 1;
-            --stage;
-            p->mCpuTicks = p->mCpuTicks;
-        } while ((s32)stage >= 0);
-
+                plugIn->mCpuTicks = 0;
+            plugIn->mCpuTicks += GetCpuCycle() - start;
+        }
         ++pass;
-        s32 i = 0;
-        do {
-            PlugIn* p = *(PlugIn**)((u8*)voice + 0x4C + i * 4);
-            typedef s32 (__cdecl* ProcessProc)(PlugIn*, Mixer*, s32);
-            ProcessProc proc = (ProcessProc)stages[i].mpProcess;
-            status = proc(p, this, (s32)((s32)voice->mDiscontinuityPlugIn < i));
+        for (s32 i = 0; i <= voice->mInputPlugInStartPoint; ++i) {
+            PlugIn* plugIn = voice->mpPlugIns[i];
+            const u32 start = GetCpuCycle();
+            ProcessFn const process = (ProcessFn)stages[i].mpProcess;
+            status = process(plugIn, this, i > voice->mDiscontinuityPlugIn);
             if (status == 0) {
                 if (i == 0)
-                    status = HandleBufferStatusUnavailable(voice, p, chunk);
+                    status = HandleBufferStatusUnavailable(voice, plugIn, requested);
                 if (status == 0) {
-                    p->mCpuTicks = p->mCpuTicks;
+                    plugIn->mCpuTicks += GetCpuCycle() - start;
                     break;
                 }
             } else if (i == 0) {
                 voice->mDecayEatenSamples = 0.0f;
             }
-            p->mCpuTicks = p->mCpuTicks;
-            ++i;
-        } while (i <= (s32)voice->mInputPlugInStartPoint);
-        if (status != 1)
-            break;
-
-        u32 chans = mSrcNumChannels;
-        s32 samples = (s32)mSrcNumSamples;
-        if (samples != 0) {
-            SampleBuffer* pDst = (SampleBuffer*)mpSampleBuffer[2];
-            if (accum == 0) {
-                mpSampleBuffer[2] = mpSampleBuffer[0];
-                mpSampleBuffer[0] = pDst;
-            } else {
-                SampleBuffer* pSrc = (SampleBuffer*)mpSampleBuffer[0];
-                for (u32 c = 0; c < chans; ++c)
-                    memcpy(
-                        pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum,
-                        pSrc->mpStorage + (u32)pSrc->mMaxSamples * c,
-                        (size_t)((u32)samples * 4));
+            plugIn->mCpuTicks += GetCpuCycle() - start;
+        }
+        if (status != 1) {
+            // the input ended early: fill the block up with silence
+            if (accum != 0) {
+                SampleBuffer* out = (SampleBuffer*)mpSampleBuffer[2];
+                for (u32 c = 0; c < channels; ++c)
+                    memset((float*)out->mpStorage + (out->mMaxSamples * c + accum), 0, (0x100 - accum) * sizeof(float));
+                mSrcNumChannels = (u8)channels;
+                mSrcSampleRate = rate;
+                status = 1;
             }
-            savedRate = mSrcSampleRate;
-            mCurrentMixTime = (f64)samples /
-                              (f64)mpMixerExecuteParams->mfOutputSampleRate +
-                              mCurrentMixTime;
-            savedChans = chans;
-        }
-        accum += (u32)samples;
-        if (accum > 0xFF) {
-            filled = true;
             break;
         }
-    }
-    if (!filled && accum != 0) {
-        SampleBuffer* pDst = (SampleBuffer*)mpSampleBuffer[2];
-        for (u32 c = 0; c < savedChans; ++c)
-            memset(pDst->mpStorage + (u32)pDst->mMaxSamples * c + accum, 0,
-                             (0x100 - accum) * 4);
-        mSrcNumChannels = (u8)savedChans;
-        mSrcSampleRate = savedRate;
-        status = 1;
-    }
-    {
-        void* t = mpSampleBuffer[0];
-        mpSampleBuffer[0] = mpSampleBuffer[2];
-        mpSampleBuffer[2] = t;
-        mSrcNumSamples = 0x100;
-        return status;
-    }
+        u32 chans = mSrcNumChannels;
+        s32 samples = mSrcNumSamples;
+        if (samples != 0) {
+            if (accum == 0) {
+                void* const front = mpSampleBuffer[2];
+                mpSampleBuffer[2] = mpSampleBuffer[0];
+                mpSampleBuffer[0] = front;
+            } else {
+                SampleBuffer* in = (SampleBuffer*)mpSampleBuffer[0];
+                SampleBuffer* out = (SampleBuffer*)mpSampleBuffer[2];
+                for (u32 c = 0; c < chans; ++c)
+                    memcpy((float*)out->mpStorage + (out->mMaxSamples * c + accum),
+                           (float*)in->mpStorage + in->mMaxSamples * c, samples * sizeof(float));
+            }
+            channels = chans;
+            rate = mSrcSampleRate;
+            mCurrentMixTime += (f64)samples / mpMixerExecuteParams->mfOutputSampleRate;
+        }
+        accum += samples;
+    } while (accum < 0x100);
+    void* const mixed = mpSampleBuffer[2];
+    mpSampleBuffer[2] = mpSampleBuffer[0];
+    mpSampleBuffer[0] = mixed;
+    mSrcNumSamples = 0x100;
+    return status;
 }
 
 char gBufferNames_01154ca0[3][0x114];             // 0x016eb300

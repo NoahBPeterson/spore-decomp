@@ -18,7 +18,6 @@
                reloads the saved-shader global after the call (mov eax,[g]; mov [g],eax), so
                no esi mirror is needed, and loads the device before the je. difftest WEAK
                (400/400 valid, no mismatch).
-011f69a0  668  rwg_D3D9GeneratePixelShader (builds the HLSL source, picks ps_x_y, calls
                D3DXCompileShader and installs the shader): complete; the effect-def table
                walk and 10-arg compile call schedule differ. difftest UNSUPPORTED
                (image pointer reads fault + D3DXCompileShader/sprintf imports, 0/400 valid).

@@ -3,4 +3,3 @@
 00a756a0  0  other: moved from match/slices/s00a75000/s00a75000.cpp
 00a75a30 155 SampleBicubic: stub (returns zeros); original is a full 4x4 bicubic sampler. [equiv FAIL 5/5 (memory pool)]
 00a75d00 97 NormalizeVec: instruction set identical but the 0x1c frame vs 0x18 shifts every stack offset; register allocation differs. [equiv UNSUPPORTED 0/400 (fault(write))]
-00a765f0 727 SampleNormal: complete; the 12 BIT() taps and both central-difference gradients follow the original's expression tree, but cl allocates a 0x1c frame vs the original's 0x2c, hoists the r0/r1/r2 clamp chain differently and reassociates which tap stays in a register, so the SSE schedule diverges from 0x2a onward (the inlined x87 1/sqrt tail matches); 813 vs 894 bytes. difftest PASS (239 valid, 100.0% coverage 270/270 insns). flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

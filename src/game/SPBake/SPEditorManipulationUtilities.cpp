@@ -4301,12 +4301,8 @@ struct Tracker_s0043_7b00 {
 // ---- items of slice s00480320 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3Copyable : cSPVector3 {
     Vector3Copyable(const cSPVector3& o);                          // 0x004098a0
-    cSPVector3& Vec();                                             // opaque view, keeps the reload
-    const cSPVector3& Vec() const;                                 // opaque view, keeps the reload
 };
 Vector3Copyable::Vector3Copyable(const cSPVector3& o) { x = o.x; y = o.y; z = o.z; }
-cSPVector3& Vector3Copyable::Vec() { return *this; }
-const cSPVector3& Vector3Copyable::Vec() const { return *this; }
 cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b);          // 0x0041db10
 cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b);          // 0x0041dc10
 cSPVector3 operator*(const cSPVector3& a, const float& s);            // 0x0041dca0
@@ -4328,6 +4324,14 @@ struct cSPTransform_s0048_0320 {
     float mScale;                                               // +0x10
     cSPMatrix3_s0048_0320 mRotation;                                       // +0x14
     cSPTransform_s0048_0320();                                             // 0x00409930
+    void SetIdentity()
+    {
+        mRotation = kIdentityMatrix;                            // 0x015d4ea8
+        mScale = 1.0f;
+        mTranslation = kZeroVector_s0048_0320;                  // 0x015d4fd8
+        mFlags = 0;
+        mModificationCount = 0;
+    }
 };
 struct BoundingBoxF {
     cSPVector3 mMin;                                               // +0
@@ -6759,46 +6763,46 @@ cSPVector3 operator/(const cSPVector3& v, const float& s)
     return r;
 }
 
+float Dot3_s00455cc0(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
+// Retail expands the first dot product of SetPickOffset and calls the second.
+__forceinline float InlineDot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// Vector3_Normalize for an argument that is converted to a copied vector on the way in.
+typedef cSPVector3* (*NormalizeCopyableFn)(cSPVector3*, const Vector3Copyable&);
+
+// Turns the pick direction a little: by an axis from the pick origin to the block's center, which is first tipped sideways
+// when it is almost parallel to the pick direction.
 // @ 0x004809c0
 void SP::Handle::SetPickOffset(float offset)
 {
     BoundingBoxF bounds = mBlock->GetBBox(1, false, false);   // 0x0044ae00
-
-    cSPTransform_s0048_0320 transform;                                     // 0x00409930
-    transform.mRotation = kIdentityMatrix;                      // 0x015d4ea8
-    transform.mScale = 1.0f;
-    transform.mTranslation = kZeroVector_s0048_0320;                       // 0x015d4fd8
-    transform.mFlags = 0;
-    transform.mModificationCount = 0;
+    cSPTransform_s0048_0320 transform;                          // 0x00409930
+    transform.SetIdentity();
     bounds.TransformBy(transform);                              // 0x00409dd0
+    ScratchSlots<44>();      // locals of the inline functions above that retail calls out of line
 
     cSPVector3 center;
     bounds.GetCenter(center);                                   // 0x00409b90
 
-    cSPVector3 target = center - mPickOrigin;                      // 0x0041db10
-    cSPVector3 dir = Normalize(target);                            // 0x00436ce0
+    cSPVector3 axis;
+    Vector3_Normalize(&axis, &cSPVector3(rw::math::fpu::operator-(center, mPickOrigin)));
+    ScratchSlots<5>();       // Vector3_Normalize, the same
 
-    cSPVector3 scaled;
-    // The first alignment test is an inline dot the original folds into the compare; the
-    // second goes through the shared Dot3 helper.
-    if (AbsF(mPickDirection.x * dir.x + mPickDirection.y * dir.y + mPickDirection.z * dir.z) > 0.999f) {
-        Vector3Copyable adjusted(dir);                          // 0x004098a0
+    cSPVector3 bend;
+    if (AbsF(InlineDot(mPickDirection, axis)) > 0.999f) {
+        Vec3_s00cb2770 adjusted((const Vec3_s00cb2770&)axis);
         adjusted[0] += offset * 5.0f;
-        adjusted.Vec() = Normalize(adjusted.Vec());
-        if (AbsF(Dot3(mPickDirection, adjusted)) > 0.999f) {    // 0x00455cc0
-            adjusted.Vec() = dir;
+        (cSPVector3&)adjusted = *Vector3_Normalize(&cSPVector3(), &(const cSPVector3&)adjusted);
+        if (AbsF(Dot3_s00455cc0(&(const Vec3_s00cb2770&)mPickDirection, &adjusted)) > 0.999f) {
+            (cSPVector3&)adjusted = axis;
             adjusted[1] += offset * 5.0f;
-            adjusted.Vec() = Normalize(adjusted.Vec());
+            (cSPVector3&)adjusted = *Vector3_Normalize(&cSPVector3(), &(const cSPVector3&)adjusted);
         }
-        Vector3Copyable s1(adjusted * offset);                  // 0x0041dca0, 0x004098a0
-        scaled = s1;
+        (Vec3_s00cb2770&)bend = adjusted * offset;
     } else {
-        Vector3Copyable s2(dir * offset);                       // 0x0041dca0, 0x004098a0
-        scaled = s2;
+        (Vec3_s00cb2770&)bend = (const Vec3_s00cb2770&)axis * offset;
     }
-
-    Vector3Copyable sum(mPickDirection + scaled);               // 0x0041dc10, 0x004098a0
-    mPickDirection = Normalize(sum);
+    mPickDirection = *SameFunction<NormalizeCopyableFn>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))(
+        &cSPVector3(), *(const cSPVector3*)&rw::math::fpu::operator+(mPickDirection, bend));
 }
 
 // The vector types as SetPickData uses them: the operators return the base type, a vector copies from it
