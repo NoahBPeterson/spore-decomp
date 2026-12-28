@@ -164,6 +164,11 @@ struct PairBlock {
     PairRefStorage p1;
     cCollisionInfo payload;
     PairBlock(void* first, void* second, const cCollisionInfo& source);
+    ~PairBlock()
+    {
+        if (p1.value) ((PairReference*)p1.value)->Release();
+        if (p0.value) ((PairReference*)p0.value)->Release();
+    }
 };
 
 // @ 0x00f30210
@@ -233,7 +238,7 @@ struct PairBlock {
     Payload_s00f30800 payload;
 
     PairBlock* Assign(const PairBlock* s);
-    PairBlock* Construct(const PairBlock* s);
+    __declspec(noinline) PairBlock* Construct(const PairBlock* s);
     void dtor();
 };
 
@@ -426,6 +431,99 @@ void __fastcall SimSingleton_dtor(void* self)
     *(char**)self = g_13ec458;
     _ReadWriteBarrier();
     *(char**)((char*)self + 8) = g_13eb938;
+}
+
+// The collisions the scenario game still has to handle: pairs of game objects that touched.
+namespace ScenarioCollisions {
+struct Part { uint32_t mUnknown00; int mType; };                 // what an object is made of, +0x04
+struct GameObject {
+    virtual void AddRef();                                       // +0x00
+    virtual void Release();                                      // +0x04
+    virtual void v08();
+    virtual Part* Cast(uint32_t type);                           // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetNounID();                                     // +0x20
+};
+struct Collision {                                               // a payload, 0x7c bytes
+    int         mKind;                                           // +0x00: 0 ended, 2 started, 3 goes on
+    int         mUnknown04;
+    float       mPosition[6];                                    // +0x08
+    float       mNormalB[3];                                     // +0x20
+    float       mNormalA[3];                                     // +0x2c
+    float       mVelocityB[3];                                   // +0x38
+    float       mVelocityA[3];                                   // +0x44
+    float       mImpulseB[3];                                    // +0x50
+    float       mImpulseA[3];                                    // +0x5c
+    GameObject* mpObjectA;                                       // +0x68
+    GameObject* mpObjectB;                                       // +0x6c
+    float       mSpeedB;                                         // +0x70
+    float       mSpeedA;                                         // +0x74
+    bool        mbHandledA;                                      // +0x78
+    bool        mbHandledB;                                      // +0x79
+};
+struct List : ImpactList {
+    void DoInsertValue(::PairBlock* position, const ::PairBlock& value);   // 0x00f31040
+    void PushBack(const ::PairBlock& value);                               // 0x00f31190
+    __forceinline void push_back(const ::PairBlock& value)
+    {
+        if (mpEnd < mpCapacity) {
+            ::PairBlock* const entry = mpEnd++;
+            if (entry)
+                entry->Construct(&value);
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <uint32_t Type>
+__forceinline Part* PartOf(GameObject* object) { return object ? object->Cast(Type) : 0; }
+}
+struct IObj;
+extern "C" IObj* FUN_00ac80d0_00ac80d0(IObj* object, int id) throw(...);   // 0x00ac80d0
+void Scenario_TouchDamage(ScenarioCollisions::GameObject* object, IObj* creature, const float* impulse, const float* velocity, const float* normal,
+                          float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);   // 0x00f30290
+void Scenario_Impact(ScenarioCollisions::GameObject* a, ScenarioCollisions::GameObject* b, const float* impulse, const float* velocity, const float* normal,
+                     float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);        // 0x00f305d0
+
+// @ 0x00f31220
+// Notes a collision, and has a new one hurt the creature in it or both objects.
+void Simulator_OnEvent(ScenarioCollisions::Collision* collision)
+{
+    using namespace ScenarioCollisions;
+    List& list = (List&)g_16c84dc;
+    Part* const partA = PartOf<0x8367427>(collision->mpObjectA);
+    Part* const partB = PartOf<0x8367427>(collision->mpObjectB);
+    switch (collision->mKind) {
+    case 3:
+        if (partA || partB)
+            list.push_back((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        return;
+    case 2: {
+        if (partA || partB) {
+            if ((partA && partA->mType == 0xb) || (partB && partB->mType == 0xb))
+                list.PushBack((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+            else if (!collision->mbHandledA && !collision->mbHandledB)
+                list.PushBack((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        }
+        const int creature = 0x18eb45e;
+        const int idA = collision->mpObjectA->GetNounID();
+        const int idB = collision->mpObjectB->GetNounID();
+        if (idA == creature) {
+            if (idB != idA)
+                Scenario_TouchDamage(collision->mpObjectB, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectA, idA), collision->mImpulseB, collision->mVelocityB, collision->mNormalB,
+                                     collision->mSpeedB, collision->mPosition, collision->mImpulseA, collision->mVelocityA, collision->mNormalA, collision->mSpeedA);
+        } else if (idB == creature)
+            Scenario_TouchDamage(collision->mpObjectA, FUN_00ac80d0_00ac80d0((IObj*)collision->mpObjectB, creature), collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
+                                 collision->mSpeedA, collision->mPosition, collision->mImpulseB, collision->mVelocityB, collision->mNormalB, collision->mSpeedB);
+        else
+            Scenario_Impact(collision->mpObjectA, collision->mpObjectB, collision->mImpulseA, collision->mVelocityA, collision->mNormalA,
+                            collision->mSpeedA, collision->mPosition, collision->mImpulseB, collision->mVelocityB, collision->mNormalB, collision->mSpeedB);
+        return;
+    }
+    case 0:
+        if (partA)
+            list.push_back((const ::PairBlock&)s00f2f830::PairBlock(collision->mpObjectA, collision->mpObjectB, (const s00f2f830::cCollisionInfo&)*collision));
+        return;
+    }
 }
 
 // @ 0x00f311c0
