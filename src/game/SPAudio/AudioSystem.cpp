@@ -4324,8 +4324,6 @@ struct CString8_af30 {
 };
 void  __fastcall Disconnect(void* p);                         // 0x00a21590 (arg in ecx)
 struct EraseVecT { void erase(void* first, void* last); };    // 0x009e0480 (vector::erase)
-struct Vec12_s00a2_af30 { void pushEmpty(); };                           // 0x00a2ab40
-struct Vec18_s00a2_af30 { void pushEmpty(); };                           // 0x00a2ab80
 struct ZoneVec_s00a2_af30 { void push_back(const void* z); };            // 0x00a2abe0
 struct SimpleVec { void DoInsertValue(void** pos, void** value); }; // 0x00a80dd0
 struct PHTable_s00a2_af30 { void FreeBuckets(void** buckets, u32 n); };  // 0x00a24480
@@ -10754,11 +10752,36 @@ void ARVector::assign(const AR_s00a2_af30* first, const AR_s00a2_af30* last, con
     }
 }
 
-static __forceinline u32 GetNameId_00a2b3e0(void* system, const char* name) { return ((u32(__thiscall*)(void*, const char*))VFN(system, 0xf4))(system, name); }
+namespace SubmixInit_00a2b7d0 {
+struct SubmixSystem {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
+    virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
+    virtual void Slot0C(); virtual void Slot0D(); virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+    virtual void Slot18(); virtual void Slot19(); virtual void Slot1A(); virtual void Slot1B();
+    virtual void AddTickable(void* tickable);          // +0x70
+    virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F(); virtual void Slot20(); virtual void Slot21(); virtual void Slot22();
+    virtual void Slot23(); virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28();
+    virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B(); virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E();
+    virtual int GetDefaultVoiceType();                 // +0xbc
+    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
+    virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot3A(); virtual void Slot3B();
+    virtual u32 GetSubmixId(const wchar_t* name);      // +0xf0
+    virtual u32 GetNameId(const char* name);           // +0xf4
+    virtual void Slot3E(); virtual void Slot3F(); virtual void Slot40(); virtual void Slot41(); virtual void Slot42(); virtual void Slot43();
+    virtual void Slot44(); virtual void Slot45(); virtual void Slot46(); virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
+    virtual void Slot4A(); virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D(); virtual void Slot4E(); virtual void Slot4F();
+    virtual void Slot50(); virtual void Slot51(); virtual void Slot52(); virtual void Slot53(); virtual void Slot54(); virtual void Slot55();
+    virtual void Slot56(); virtual void Slot57(); virtual void Slot58(); virtual void Slot59(); virtual void Slot5A(); virtual void Slot5B();
+    virtual void Slot5C(); virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
+    virtual void GetPlugins(int kind, void** first, void** second);   // +0x184
+};
+}
 
 // @ 0x00a2b3e0
-// A voice template is a text: a line with the version, a line with the names of its plugins (four characters each, a
-// send with the name of its target behind that), then a line "property=plugin:index,parameter,value" for each binding.
+// A voice template is a text: a line with the version, a line with the plugins (four characters each; "Sen0" can have
+// the name of its target behind that, with one character on either side), then a line "property=plugin:index,value" for
+// each binding, where the value can be missing.
 bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, int)
 {
     if (!obj || !out)
@@ -10766,7 +10789,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
     void* const stream = ((void*(__thiscall*)(void*))VFN(obj, 0x18))(obj);
     if (!stream)
         return false;
-    void* const system = g_pSystem;
+    SubmixInit_00a2b7d0::SubmixSystem* const system = (SubmixInit_00a2b7d0::SubmixSystem*)g_pSystem;
     if (!system)
         return false;
     out->mKey = *((const OutRes::Key*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
@@ -10780,8 +10803,8 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         return false;
     char name[100];
     char* begin = 0;
-    char* end = 0;
     char* current = line;
+    char* end = 0;
     {
         char* const lineEnd = line + length;
         while (EA::Text::GetToken(current, lineEnd, ' ', &begin, &end, &current)) {
@@ -10790,22 +10813,22 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
             const int nameLength = end - begin;
             strncpy(name, begin, nameLength);
             name[nameLength] = 0;
-            plugin.b = GetNameId_00a2b3e0(system, name);
+            plugin.b = system->GetNameId(name);
             plugin.a = _byteswap_ulong(*(u32*)begin);
             plugin.c = 0;
             if (plugin.a == 'Sen0' && end - begin > 6) {
                 const int targetLength = end - begin - 6;
                 strncpy(name, begin + 5, targetLength);
                 name[targetLength] = 0;
-                plugin.c = GetNameId_00a2b3e0(system, name);
+                plugin.c = system->GetNameId(name);
             }
         }
     }
     while ((length = ReadLine(stream, line, sizeof(line))) > 0) {
+        current = line;
         char* const lineEnd = line + length;
         begin = 0;
         end = 0;
-        current = line;
         if (!EA::Text::GetToken(current, lineEnd, '=', &begin, &end, &current))
             break;
         u32 property;
@@ -10822,7 +10845,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         const int nameLength = end - begin;
         strncpy(name, begin, nameLength);
         name[nameLength] = 0;
-        const u32 pluginId = GetNameId_00a2b3e0(system, name);
+        const u32 pluginId = system->GetNameId(name);
         const u32 pluginType = _byteswap_ulong(*(u32*)name);
         ++current;
         if (!EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current))
@@ -10838,8 +10861,8 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
         out->vecB.pushEmpty();
         E18& binding = out->vecB.mpEnd[-1];
         binding.a = property;
-        binding.b = index;
         binding.c = pluginId;
+        binding.b = index;
         binding.d = pluginType;
         ++current;
         if (EA::Text::GetToken(current, lineEnd, ',', &begin, &end, &current)) {
@@ -10871,29 +10894,6 @@ struct Properties {
     virtual const wchar_t* GetString(u32 id);          // +0x3c
 };
 struct Configuration { char pad00[0x14]; Properties mProperties; };
-struct SubmixSystem {
-    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03(); virtual void Slot04(); virtual void Slot05();
-    virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09(); virtual void Slot0A(); virtual void Slot0B();
-    virtual void Slot0C(); virtual void Slot0D(); virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
-    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
-    virtual void Slot18(); virtual void Slot19(); virtual void Slot1A(); virtual void Slot1B();
-    virtual void AddTickable(void* tickable);          // +0x70
-    virtual void Slot1D(); virtual void Slot1E(); virtual void Slot1F(); virtual void Slot20(); virtual void Slot21(); virtual void Slot22();
-    virtual void Slot23(); virtual void Slot24(); virtual void Slot25(); virtual void Slot26(); virtual void Slot27(); virtual void Slot28();
-    virtual void Slot29(); virtual void Slot2A(); virtual void Slot2B(); virtual void Slot2C(); virtual void Slot2D(); virtual void Slot2E();
-    virtual int GetDefaultVoiceType();                 // +0xbc
-    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33(); virtual void Slot34(); virtual void Slot35();
-    virtual void Slot36(); virtual void Slot37(); virtual void Slot38(); virtual void Slot39(); virtual void Slot3A(); virtual void Slot3B();
-    virtual u32 GetSubmixId(const wchar_t* name);      // +0xf0
-    virtual u32 GetNameId(const char* name);           // +0xf4
-    virtual void Slot3E(); virtual void Slot3F(); virtual void Slot40(); virtual void Slot41(); virtual void Slot42(); virtual void Slot43();
-    virtual void Slot44(); virtual void Slot45(); virtual void Slot46(); virtual void Slot47(); virtual void Slot48(); virtual void Slot49();
-    virtual void Slot4A(); virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D(); virtual void Slot4E(); virtual void Slot4F();
-    virtual void Slot50(); virtual void Slot51(); virtual void Slot52(); virtual void Slot53(); virtual void Slot54(); virtual void Slot55();
-    virtual void Slot56(); virtual void Slot57(); virtual void Slot58(); virtual void Slot59(); virtual void Slot5A(); virtual void Slot5B();
-    virtual void Slot5C(); virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
-    virtual void GetPlugins(int kind, void** first, void** second);   // +0x184
-};
 typedef EA::Audio::ResourceVoiceTemplate Template;
 struct ResourceManager {
     virtual void Slot00(); virtual void Slot01(); virtual void Slot02();
