@@ -207,3 +207,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DrawLayer@EditorLayer@@QAEXHHPAUDrawCtx@@H@Z  005816f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandlePaletteItemTriggerMessage@cAppModeEditorBase_s0059_1fa0@SP@@QAE_NPAXI@Z  00591690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cAppModeEditorBase@SP@@UAE_NII@Z  0058ac10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetBlock@cSPEditorManipulation56@SP@@QAEXPAVcSPEditorBlock_s005b_94b0@2@UcSPVector3@@_N@Z  005b9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
