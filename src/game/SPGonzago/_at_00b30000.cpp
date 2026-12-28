@@ -7463,85 +7463,54 @@ void S_s00b3e980::FUN_00b3e980(const cSPVector3& p1, const cSPVector3& p2, const
     FUN_00b3e860(Add_00b3e980(p1, Scale_00b3e980(d1, t)), p3, p4, out1, out2);
 }
 
-// @ 0x00b3eb90
-int __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* pts, int n, Vector3_s00b3dfa0* out, int* outCount,
-                           const Vector3_s00b3dfa0* plane, float offset)
+struct ClipVec_00b3eb90 : Vector3_s00b3dfa0 { ClipVec_00b3eb90(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
+static inline ClipVec_00b3eb90 Subtract_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return ClipVec_00b3eb90(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline ClipVec_00b3eb90 Add_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return ClipVec_00b3eb90(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline ClipVec_00b3eb90 Scale_00b3eb90(const Vector3_s00b3dfa0& v, float s) { return ClipVec_00b3eb90(v.x * s, v.y * s, v.z * s); }
+static inline float Dot_00b3eb90(const Vector3_s00b3dfa0& a, const Vector3_s00b3dfa0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline void Set_00b3eb90(Vector3_s00b3dfa0& out, const Vector3_s00b3dfa0& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+// @ 0x00b3eb90  keeps the part of a polygon (at most 32 corners) that is below a plane; false when nothing is left.
+bool __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* points, int count, Vector3_s00b3dfa0* clipped, int* clippedCount, const Vector3_s00b3dfa0* plane, float offset)
 {
-    char sign[32];
-    bool anyIn = false;
-    bool anyOut = false;
-    int i = 0;
-
-    if (n > 3) {
-        float nx = plane->x, ny = plane->y, nz = plane->z;
-        do {
-            bool b0 = (pts[i].x * nx + pts[i].y * ny + pts[i].z * nz) - offset < 0.0f;
-            bool b1 = (pts[i + 1].x * nx + pts[i + 1].y * ny + pts[i + 1].z * nz) - offset < 0.0f;
-            bool b2 = (pts[i + 2].x * nx + pts[i + 2].y * ny + pts[i + 2].z * nz) - offset < 0.0f;
-            bool b3 = (pts[i + 3].x * nx + pts[i + 3].y * ny + pts[i + 3].z * nz) - offset < 0.0f;
-            sign[i] = b0;
-            sign[i + 1] = b1;
-            sign[i + 2] = b2;
-            sign[i + 3] = b3;
-            anyIn = anyIn | b0 | b1 | b2 | b3;
-            anyOut = anyOut | !b0 | !b1 | !b2 | !b3;
-            i += 4;
-        } while (i < n - 3);
+    const Vector3_s00b3dfa0& normal = *plane;
+    bool inside[32];
+    bool anyInside = false, anyOutside = false;
+    for (int i = 0; i < count; ++i) {
+        const bool below = Dot_00b3eb90(points[i], normal) - offset < 0.0f;
+        inside[i] = below;
+        anyInside |= below;
+        anyOutside |= !below;
     }
-
-    if (i < n) {
-        float nx = plane->x, ny = plane->y, nz = plane->z;
-        do {
-            bool b = (pts[i].x * nx + pts[i].y * ny + pts[i].z * nz) - offset < 0.0f;
-            sign[i] = b;
-            anyIn = anyIn | b;
-            anyOut = anyOut | !b;
-            i++;
-        } while (i < n);
+    if (!anyInside) {
+        *clippedCount = 0;
+        return false;
     }
-
-    if (!anyIn) {
-        *outCount = 0;
-        return 0;
+    if (!anyOutside) {
+        *clippedCount = count;
+        for (int i = 0; i < count; ++i)
+            clipped[i] = points[i];
+        return true;
     }
-
-    if (!anyOut) {
-        *outCount = n;
-        for (int k = 0; k < n; k++)
-            out[k] = pts[k];
-        return 1;
-    }
-
-    *outCount = 0;
-    int limit = (n > 2) ? n : 1;
-    int prev = n - 1;
-    char prevSign = sign[prev];
-    for (int j = 0; j < limit; j++) {
-        if (prevSign) {
-            if (*outCount >= 0x20)
-                return 1;
-            out[*outCount] = pts[prev];
-            (*outCount)++;
+    *clippedCount = 0;
+    int previous = count - 1;
+    const int edges = count > 2 ? count : 1;
+    for (int i = 0; i < edges; previous = i++) {
+        if (inside[previous]) {
+            if (*clippedCount >= 32)
+                return true;
+            clipped[*clippedCount] = points[previous];
+            ++*clippedCount;
         }
-        if (sign[j] != prevSign) {
-            if (*outCount >= 0x20)
-                return 1;
-            float nx = plane->x, ny = plane->y, nz = plane->z;
-            float e0 = pts[j].x - pts[prev].x;
-            float e1 = pts[j].y - pts[prev].y;
-            float e2 = pts[j].z - pts[prev].z;
-            float t = (offset - ((pts[prev].y * ny + pts[prev].z * nz) + pts[prev].x * nx))
-                    / ((ny * e1 + nz * e2) + nx * e0);
-            Vector3_s00b3dfa0* dst = &out[*outCount];
-            dst->x = e0 * t + pts[prev].x;
-            dst->y = pts[prev].y + e1 * t;
-            dst->z = pts[prev].z + e2 * t;
-            (*outCount)++;
+        if (inside[i] ^ inside[previous]) {
+            if (*clippedCount >= 32)
+                return true;
+            const ClipVec_00b3eb90 edge = Subtract_00b3eb90(points[i], points[previous]);
+            const float t = (offset - Dot_00b3eb90(points[previous], normal)) / Dot_00b3eb90(edge, normal);
+            Set_00b3eb90(clipped[(*clippedCount)++], Add_00b3eb90(Scale_00b3eb90(edge, t), points[previous]));
         }
-        prev = j;
-        prevSign = sign[j];
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00b3d9c0
