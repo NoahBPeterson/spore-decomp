@@ -8175,71 +8175,125 @@ void cTimelinePageHost::Update(uint32_t arg0, uint32_t)
     page->Update(arg0);
 }
 
+// The timeline as Reset() sees it: the same object as cUITimelineSubsystem, with its containers typed.
+template <class T> struct TimelineRef {                  // EA::AutoRefCount
+    T* mpObject;
+    TimelineRef() : mpObject(0) {}
+    ~TimelineRef() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    __forceinline void Reset()
+    {
+        T* pOld = mpObject;
+        if (pOld) {
+            mpObject = 0;
+            pOld->Release();
+        }
+    }
+};
+typedef TimelineRef<RefObject> TimelineSlot;
+struct TimelineResetSlots {                              // eastl::fixed_vector of six references
+    TimelineSlot* mpBegin;
+    TimelineSlot* mpEnd;
+    TimelineSlot* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mPad14;
+    TimelineSlot mBuffer[6];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    static __forceinline void ReleaseRange(TimelineSlot* first, TimelineSlot* last)
+    {
+        for (; first < last; ++first)
+            first->~TimelineSlot();
+    }
+    __forceinline void erase(TimelineSlot* first, TimelineSlot* last)
+    {
+        TimelineSlot* const pNewEnd = (TimelineSlot*)DoCopyRefPtrs((RefObject**)last, (RefObject**)mpEnd, (RefObject**)first);
+        ReleaseRange(pNewEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline bool grow(uint32_t n)
+    {
+        RefObject* value = 0;
+        if (size() < n) {
+            ((RefPtrFixedVector6*)this)->DoInsertValues((RefObject**)mpEnd, n - size(), value);
+            return true;
+        }
+        return false;
+    }
+    __forceinline void resize(uint32_t n)
+    {
+        if (!grow(n))
+            erase(mpBegin + n, mpEnd);
+    }
+};
+struct TimelineResetState {
+    char mPad000[0x30];
+    int m030;                                            // +0x030
+    char mPad034[0x5c - 0x34];
+    TimelineHintSink* mpHintSink;                        // +0x05c
+    char mPad060[0xa8 - 0x60];
+    TimelineRef<cTimelineTrack_s00e4_3270> mpHover;      // +0x0a8
+    char mPad0ac[0x184 - 0xac];
+    TraceVector mTracks;                                 // +0x184
+    uint32_t mTrackAllocator[2];
+    TimelineResetSlots mSlots;                           // +0x198
+    TimelineRef<cTimelineTrack_s00e4_3270> mpRootTrack;  // +0x1c8
+    char mPad1cc[0x284 - 0x1cc];
+    int m284, m288;                                      // +0x284
+    float mScroll, mScrollSpeed;                         // +0x28c
+    int m294, m298;                                      // +0x294
+    TimelineEntry mEntries[6];                           // +0x29c
+    char mPad2e4[0x300 - 0x2e4];
+    int m300, m304, m308, m30c, m310, m314, m318, m31c, m320, m324, m328, m32c;   // +0x300
+};
+
 // @ 0x00e43280
 void cUITimelineSubsystem::Reset()
 {
-    m284 = 0;
-    m28c = 0.0f;
-    m290 = 0.0f;
-    m294 = 0;
-
-    if (m0a8 != 0) {
-        cTimelineTrack_s00e4_3270* pOld = (cTimelineTrack_s00e4_3270*)(void*)m0a8;
-        m0a8 = 0;
-        pOld->Release();
-    }
-    if (m1c8 != 0)
-        ((cTimelineTrack_s00e4_3270*)(void*)m1c8)->Flush();
-    if (m1c8 != 0) {
-        cTimelineTrack_s00e4_3270* pOld = (cTimelineTrack_s00e4_3270*)(void*)m1c8;
-        m1c8 = 0;
-        pOld->Release();
+    TimelineResetState* const state = (TimelineResetState*)this;
+    state->m284 = 0;
+    state->mScroll = 0.0f;
+    state->mScrollSpeed = 0.0f;
+    state->m294 = 0;
+    state->mpHover.Reset();
+    if (state->mpRootTrack) {
+        state->mpRootTrack->Flush();
+        state->mpRootTrack.Reset();
     }
 
-    TraceVector* tracks = (TraceVector*)&m184;
-    int nTracks = tracks->size();
-    for (int i = 0; i < nTracks; ++i)
-        tracks->mpBegin[i]->Flush();
-    tracks->erase(tracks->mpBegin, tracks->mpEnd);
-
-    TimelineEntry* entries = (TimelineEntry*)&m29c;
-    for (int i = 0; i < 6; ++i) {
-        entries[i].m00 = 0;
-        entries[i].m04 = 0;
-        entries[i].m08 = 0;
-    }
+    TraceVector& tracks = state->mTracks;
+    const int trackCount = tracks.size();
+    for (int i = 0; i < trackCount; ++i)
+        tracks.mpBegin[i]->Flush();
+    tracks.erase(tracks.mpBegin, tracks.mpEnd);
 
     for (int i = 0; i < 6; ++i) {
-        RefObject* pSlot = mRefVec198.mpBegin[i];
-        if (pSlot != 0)
-            pSlot->Slot24();
+        TimelineEntry empty = { 0, 0, 0 };
+        state->mEntries[i] = empty;
     }
-
-    // fixed_vector::clear() followed by fixed_vector::resize(6), both inlined.
-    mRefVec198.clear();
-    if (mRefVec198.size() < 6) {
-        RefObject* value = 0;
-        mRefVec198.DoInsertValues(mRefVec198.mpEnd, 6 - mRefVec198.size(), value);
-    } else {
-        mRefVec198.erase(mRefVec198.mpBegin + 6, mRefVec198.mpEnd);
+    for (int i = 0; i < 6; ++i) {
+        if (state->mSlots.mpBegin[i])
+            state->mSlots.mpBegin[i]->Slot24();
     }
+    state->mSlots.clear();
+    state->mSlots.resize(6);
 
-    if (m05c != 0)
-        ((TimelineHintSink*)(void*)m05c)->Notify(2, 0);
-
-    if (m030 != 0) {
-        m300 = -1;
-        m304 = -1;
-        m308 = 0;
-        m30c = 0;
-        m310 = 0;
-        m314 = 0;
-        m318 = 0;
-        m31c = 0;
-        m320 = 0;
-        m324 = 0;
-        m328 = 0;
-        m32c = -1;
+    if (state->mpHintSink)
+        state->mpHintSink->Notify(2, 0);
+    if (state->m030) {
+        state->m300 = -1;
+        state->m304 = -1;
+        state->m308 = 0;
+        state->m30c = 0;
+        state->m310 = 0;
+        state->m314 = 0;
+        state->m318 = 0;
+        state->m31c = 0;
+        state->m320 = 0;
+        state->m324 = 0;
+        state->m328 = 0;
+        state->m32c = -1;
     }
 }
 
