@@ -60,7 +60,6 @@ typedef void* (__stdcall *TlsGetValueFn)(u32);
 
 struct C103 {
     void m655f0(C103* src);
-    void FUN_00b659f0(int* param_2, int* g1, float* pt);
 };
 
 // ===========================================================================
@@ -325,45 +324,4 @@ void __cdecl FUN_00b65950(float* out, int param_2)
     out[1] = *(float*)(iVar1 + 0xe4);
     out[2] = *(float*)(iVar1 + 0xe8);
     out[3] = *(float*)(iVar1 + 0xec);
-}
-
-static float mag2(int* p)
-{
-    float x = *(float*)((char*)p + 0x10);
-    float y = *(float*)((char*)p + 0x14);
-    float z = *(float*)((char*)p + 0x18);
-    return (x * x + y * y) + z * z;
-}
-
-// ===========================================================================
-// @ 0x00B659F0
-// ===========================================================================
-void C103::FUN_00b659f0(int* param_2, int* g1, float* pt)
-{
-    if (*param_2 == 0) {
-        if (*(int*)g1 != 0) {
-            this->m655f0((C103*)g1);
-            return;
-        }
-    } else if (*(int*)g1 != 0) {
-        if (mag2(param_2) <= mag2(g1)) {
-            this->m655f0((C103*)g1);
-            return;
-        }
-        this->m655f0((C103*)param_2);
-        return;
-    }
-    if (*param_2 != 0) {
-        float dz = *(float*)((char*)param_2 + 0x18) - pt[2];
-        float dx = *(float*)((char*)param_2 + 0x10) - pt[0];
-        float dy = *(float*)((char*)param_2 + 0x14) - pt[1];
-        __declspec(align(16)) float n[4];
-        FUN_00b65710(n, pt);
-        float dot = (n[0] * dx + n[1] * dy) + n[2] * dz;
-        if (pt[4] >= dot && dot >= pt[5]) {
-            this->m655f0((C103*)param_2);
-            return;
-        }
-    }
-    *(int*)this = 0;
 }

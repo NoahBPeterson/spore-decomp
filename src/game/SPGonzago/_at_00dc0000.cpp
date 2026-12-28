@@ -1469,63 +1469,58 @@ bool __cdecl FUN_00dc1060(void* p1)
     return true;
 }
 
+inline float Length_dc1190(const ShipVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// A sum in a class with a copy constructor.
+struct ShipSum_dc1190 : ShipVector3 {
+    ShipSum_dc1190() {}
+    ShipSum_dc1190(const ShipSum_dc1190& o) { x = o.x; y = o.y; z = o.z; }
+};
+inline ShipSum_dc1190 Sum_dc1190(const ShipVector3& a, const ShipVector3& b) { ShipSum_dc1190 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+
 // @ 0x00dc1190
 bool __cdecl FUN_00dc1190(void* p1, int a2, int a3, int a4, int a5, int a6,
                                int a7, float p8)
 {
     char* s = (char*)p1;
-    int pi4 = (int)((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
-    if (pi4 != 0)
-    {
-        int p = (*(int(__thiscall*)(int, int))(VTOBJ(pi4)[0xc / 4]))(pi4, 0xee9b2232);
-        if (p != 0)
-        {
-            if (!(*(bool(__thiscall*)(int))(VTOBJ(p)[0x2c / 4]))(p))
+    void* target = ((Behaviour_s00c3_8b00*)s)->GetTargetComponent();
+    if (target != 0) {
+        char* p = (char*)(*(int(__thiscall*)(void*, int))(VTOBJ(target)[0xc / 4]))(target, 0xee9b2232);
+        if (p != 0 && !(*(bool(__thiscall*)(void*))(VTOBJ(p)[0x2c / 4]))(p)
+            && (((cSPGameDataUFO_s00c3a180*)p)->FUN_00c004c0(0) || !(*(float*)(p + 0x220) <= 0.0f))) {
+            // turn the offset about the axis from the planet's centre through the target
+            Spatial_dc1060* spatial = (Spatial_dc1060*)(p + 0x120);
+            const ShipVector3* pos = spatial->GetPosition();
+            const float* const v = &pos->x;
+            const float x = v[0];
+            const float inv = 1.0f / Length_dc1190(*pos);
+            const float axisX = x * inv;
+            const ShipVector3 axis(axisX, inv * v[1], inv * v[2]);
+            const float& axisY = axis.y;
+            const float& axisZ = axis.z;
+            ShipVector3& offset = *(ShipVector3*)(s + 0x6a0);
+            const float half = p8 * 0.5f;
+            const float sn = (float)sin((double)half);
+            const float cs = (float)cos((double)half);
+            float q[4];
+            *(ShipVector3*)q = ShipVector3(axisX * sn, axisY * sn, axisZ * sn);
+            q[3] = cs;
             {
-                if (((cSPGameDataUFO_s00c3a180*)p)->FUN_00c004c0(0) || 0.0f < *(float*)(p + 0x220))
-                {
-                    float* pf5 = (float*)(*(int(__thiscall*)(int))(VTOBJ(p + 0x120)[0x2c / 4]))(p + 0x120);
-                    float f8 = pf5[0];
-                    float* pf1 = (float*)(s + 0x6a0);
-                    float f7 = 1.0f / sqrtf(f8 * f8 + pf5[1] * pf5[1] + pf5[2] * pf5[2]);
-                    float sn = (float)sin((double)(p8 * 0.5f));
-                    float cs = (float)cos((double)(p8 * 0.5f));
-                    float quat[4];
-                    quat[0] = sn * (f8 * f7);
-                    quat[1] = (f7 * pf5[1]) * sn;
-                    quat[2] = (f7 * pf5[2]) * sn;
-                    quat[3] = cs;
-                    float out[3];
-                    float* pf5b = (float*)RotateVector(out, pf1, quat);
-                    pf1[0] = pf5b[0];
-                    pf1[1] = pf5b[1];
-                    pf1[2] = pf5b[2];
-                    float* pf5c = (float*)(*(int(__thiscall*)(int))(VTOBJ(p + 0x120)[0x2c / 4]))(p + 0x120);
-                    float fv2 = pf5c[2] + pf1[2];
-                    float fv1 = pf5c[1] + pf1[1];
-                    float fv0 = pf1[0] + pf5c[0];
-                    float tmp[3];
-                    tmp[0] = fv0;
-                    tmp[1] = fv1;
-                    tmp[2] = fv2;
-                    ((UFO*)s)->func3daa0((float)sqrtf(fv0 * fv0 + (fv1 * fv1 + fv2 * fv2)));
-                    UfoData(s)->SetHeading((const cSPVector3*)(tmp));
-                    (*(void(__thiscall*)(void*, int))(VTOBJ(s + 0x508)[0x50 / 4]))(s + 0x508, 0);
-                    *(uint8_t*)(s + 0x624) = 1;
-                    float df0 = *(float*)(s + 0x718) - fv0;
-                    float df1 = *(float*)(s + 0x71c) - fv1;
-                    float df2 = *(float*)(s + 0x720) - fv2;
-                    if (sqrtf(df0 * df0 + (df1 * df1 + df2 * df2)) < *(float*)0x1473c70)
-                    {
-                        *(float*)(s + 0x6b4) = *(float*)0x1485720;
-                        *(float*)(s + 0x6b8) = *(float*)0x1485720;
-                    }
-                    return 1;
-                }
+                ShipVector3 rotated;
+                offset = *(const ShipVector3*)RotateVector(&rotated.x, &offset.x, q);
             }
+            const ShipVector3 heading = Sum_dc1190(offset, *spatial->GetPosition());
+            ((UFO*)s)->func3daa0(Length_dc1190(heading));
+            UfoData(s)->SetHeading((const cSPVector3*)&heading);
+            *(uint8_t*)(s + 0x624) = 1;
+            ((Locomotion_dc1060*)(s + 0x508))->SetTarget(0);
+            if (Length_dc1190(*(const ShipVector3*)(s + 0x718) - heading) < 10.0f) {
+                *(float*)(s + 0x6b4) = 1.0f;
+                *(float*)(s + 0x6b8) = 1.0f;
+            }
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 struct il2c_vc0_s00dc13d0 {

@@ -313,7 +313,7 @@ struct IValue {
     virtual void  v14();
     virtual bool  Test(float* p);                             // +0x18
     virtual bool  Empty();                                    // +0x1c
-    virtual float Scale(float x);                             // +0x20
+    virtual float Scale(float* p);                            // +0x20
     virtual cSPVector3 EvalVec3(int id);                      // +0x24
     virtual cSPVector3 EvalVec4(int id);                      // +0x28
     virtual cSPVector4 EvalVec4b(int id);                     // +0x2c
@@ -366,7 +366,7 @@ struct __declspec(novtable) MapInfo : SwarmRef {
     void GetRect(float* out);                                         // 0x00a76fb0
     bool ContainsPoint(float* p);                                     // 0x00a77020
     bool IsEmpty();                                                   // 0x00a770a0
-    float Eval(float x);                                              // 0x00a77100
+    float Eval(float* p);                                             // 0x00a77100
     float* EvalVec3(float* out, int id);                              // 0x00a77250
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
@@ -1400,27 +1400,27 @@ bool MapInfo::IsEmpty()
         && ((v = mp74) == 0 || v->Empty())
         && ((v = mp78) == 0 || v->Empty());}
 
+inline const float& Min_00a77100(const float& a, const float& b) { return a > b ? b : a; }
+inline const float& Max_00a77100(const float& a, const float& b) { return b > a ? b : a; }
+
 // @ 0x00a77100
-float MapInfo::Eval(float x)
+float MapInfo::Eval(float* p)
 {
     float a, b, c;
-    if (mp70) a = (float)mp70->Scale(x);
-    else       a = m40;
-    if (mp74) b = (float)mp74->Scale(x);
-    else       b = m50;
-    if (mp78) c = (float)mp78->Scale(x);
-    else       c = m60;
+    if (IValue* v = mp70) a = v->Scale(p); else a = m40;
+    if (IValue* v = mp74) b = v->Scale(p); else b = m50;
+    if (IValue* v = mp78) c = v->Scale(p); else c = m60;
 
     switch (m14) {
     case 0: return a;
-    case 1: return b + a;
-    case 2: return b * a;
+    case 1: return a + b;
+    case 2: return a * b;
     case 3: return a - b;
-    case 4: return a > b ? b : a;
-    case 5: return b > a ? b : a;
-    case 6: return c + b * a;
-    default: return 0.0f;
+    case 4: return Min_00a77100(a, b);
+    case 5: return Max_00a77100(a, b);
+    case 6: return a * b + c;
     }
+    return 0.0f;
 }
 
 // One direction input of an operation map: the value of the connected map, or the constant when none is connected.

@@ -344,86 +344,23 @@ void ReplicateRows(uint8_t* dst, int col)
 }
 
 // ===========================================================================
+struct QuadTilePixel { uint8_t c[4]; };
+
 // @ 0x00fb8100  build the full quad tile set (large)
 // ===========================================================================
 void BuildQuadTiles(uint8_t* dst, int a, int b, int c)
 {
-    // Faithful port of the retail lerp/unroll loop (param_1 = base buffer,
-    // param_2 = row base index).  The retail body is hand-unrolled by 4.
-    uint8_t* base = dst;
-    int row = a;
-    (void)b; (void)c;
-
-    int local_8 = 0;
-    int local_c = 0xfe00;
-    unsigned uVar2 = 1;
-    int iVar3;
-    do {
-        // --- (uVar2 - 1) ---
-        iVar3 = 0x40 - ((int)(uVar2 - 1) >> 2);
-        int iVar5 = 4 - (int)((uVar2 - 1) & 3);
-        int iVar4 = (iVar3 - local_8) + row;
-        uint8_t* pb = (uint8_t*)(base + 0x400 + (local_c + iVar3 + row) * 4);
-        int t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3fbfc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3fc01 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3fbfd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3fc01 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3fc02 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3fbfe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2) ---
-        iVar3 = 0x40 - ((int)uVar2 >> 2);
-        iVar5 = 4 - (int)(uVar2 & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        pb = (uint8_t*)(base + (local_c + iVar3 + row) * 4);
-        t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f7fc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f801 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3f7fd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3f801 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f802 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f7fe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2 + 1) ---
-        iVar3 = 0x40 - ((int)(uVar2 + 1) >> 2);
-        iVar5 = 4 - (int)((uVar2 + 1) & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        pb = (uint8_t*)(base - 0x400 + (local_c + iVar3 + row) * 4);
-        t = 4 - iVar5;
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f3fc + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f401 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3f3fd + iVar4 * 4) * iVar5 +
-             (unsigned)*(uint8_t*)(base + 0x3f401 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f402 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3f3fe + iVar4 * 4) * iVar5 +
-                         (unsigned)*pb * t) >> 2);
-
-        // --- (uVar2 + 2) ---
-        iVar3 = 0x40 - ((int)(uVar2 + 2) >> 2);
-        int iVar6 = 4 - (int)((uVar2 - 2) & 3);
-        iVar4 = (iVar3 - local_8) + row;
-        t = 4 - iVar6;
-        pb = (uint8_t*)(base - 0x800 + (local_c + iVar3 + row) * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3effc + iVar4 * 4) * iVar6 +
-                         (unsigned)*pb * t) >> 2);
-        *(uint8_t*)(base + 0x3f001 + iVar4 * 4) = (uint8_t)(
-            ((unsigned)*(uint8_t*)(base + 0x3effd + iVar4 * 4) * iVar6 +
-             (unsigned)*(uint8_t*)(base + 0x3f001 + iVar4 * 4) * t) >> 2);
-        pb = (uint8_t*)(base + 0x3f002 + iVar4 * 4);
-        *pb = (uint8_t)(((unsigned)*(uint8_t*)(base + 0x3effe + iVar4 * 4) * iVar6 +
-                         (unsigned)*pb * t) >> 2);
-
-        local_c = local_c - 0x400;
-        local_8 = local_8 + 0x400;
-        iVar3 = (int)(uVar2 + 3);
-        uVar2 = uVar2 + 4;
-    } while (iVar3 < 0x100);
+    // Blends one pixel per row with its left neighbour, bottom row first: the column moves left by one every four
+    // rows, and the weights take the quarter steps in between.
+    for (int i = 0; i < 256; ++i) {
+        QuadTilePixel (*const tile)[256] = (QuadTilePixel (*)[256])dst;
+        const int x = 64 - (i >> 2);
+        const int left = 4 - (i & 3);
+        const int right = 4 - left;
+        tile[255 - i][x + a].c[0] = (uint8_t)((tile[255 - i][x + a - 1].c[0] * left + tile[255 - i][x + a].c[0] * right) >> 2);
+        tile[255 - i][x + a].c[1] = (uint8_t)((tile[255 - i][x + a - 1].c[1] * left + tile[255 - i][x + a].c[1] * right) >> 2);
+        tile[255 - i][x + a].c[2] = (uint8_t)((tile[255 - i][x + a - 1].c[2] * left + tile[255 - i][x + a].c[2] * right) >> 2);
+    }
 }
 
 // ===========================================================================

@@ -609,11 +609,38 @@ extern "C" void FUN_0048c790(int, int, int);
 namespace SP { namespace EditorUtils { void RecordBlockAndPileHistory(cSPEditorBlock*, eastl::vector<cSPEditorBlock*>&); } }
 void *MatMul(void *out, void *a, void *b);             // 0x0041de20
 extern "C" int FUN_004b2220(void** pOutEnd, void** first, void** last, void** dest, void* owner);  // 0x004b2220
-Vector3C MulVecMat_s005b_5110(const Vector3C& v, const Matrix3_s005b_5110& m)
+// The vector that the maths helpers return: it copies component by component.
+struct MathVector_s005b_5470 : Vector3C {
+    MathVector_s005b_5470() {}
+    MathVector_s005b_5470(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    MathVector_s005b_5470(const Vector3C& v) { x = v.x; y = v.y; z = v.z; }
+    MathVector_s005b_5470(const MathVector_s005b_5470& v) { x = v.x; y = v.y; z = v.z; }
+    MathVector_s005b_5470& operator+=(const Vector3C& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    MathVector_s005b_5470& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+inline float Dot(const Vector3C& a, const Vector3C& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float Length(const Vector3C& v) { return sqrtf(Dot(v, v)); }
+inline void Assign(Vector3C& out, const Vector3C& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+inline Vector3C Scaled(const Vector3C& v, float s) { return Vector3C(v.x * s, v.y * s, v.z * s); }
+inline MathVector_s005b_5470 Normalized(const Vector3C& v) { return Scaled(v, 1.0f / Length(v)); }
+inline MathVector_s005b_5470 MulVecMat_s005b_5110(const Vector3C& v, const Matrix3_s005b_5110& m)
 {
-    return Vector3C(v.x * m.row[0].x + v.z * m.row[2].x + v.y * m.row[1].x,
-                   v.x * m.row[0].y + v.z * m.row[2].y + v.y * m.row[1].y,
-                   v.x * m.row[0].z + v.z * m.row[2].z + v.y * m.row[1].z);
+    return MathVector_s005b_5470(v.y * m.row[1].x + v.z * m.row[2].x + v.x * m.row[0].x,
+                                 v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y,
+                                 v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z);
+}
+struct Plane_s005b_5470 {           // n.p + d = 0
+    MathVector_s005b_5470 n;
+    float d;
+    Plane_s005b_5470(const Vector3C& normal, const Vector3C& point) : n(normal), d(-Dot(point, normal)) {}
+};
+inline bool IntersectRayPlaneInline(const Vector3C* origin, const Vector3C* dir, const Plane_s005b_5470* plane, float* t)
+{
+    float denom = Dot(plane->n, *dir);
+    if (denom == 0.0f)
+        return false;
+    *t = -(Dot(*origin, plane->n) + plane->d) / denom;
+    return *t >= 0.0f;
 }
 namespace SP { class EditorBlock; } using ::SP::EditorBlock;
 struct PileList_s005b_5110 {
@@ -703,7 +730,9 @@ virtual void v50();
 virtual void v54();
     virtual cViewer* GetViewer();                   // 0x58
 };
-struct RotationHandle_s005b_5110 {
+// What a press on the handle records: the block, its history and the plane of the drag. The base class and its name
+// are inferred: no symbol names them.
+struct RotationHandleDrag_s005b_5110 {
     void*      vtbl0;                    // +0x00
     uint8_t    bFlag04;                  // +0x04
     uint8_t    pad05[7];
@@ -726,6 +755,8 @@ struct RotationHandle_s005b_5110 {
     Vector3C    mPlaneNormal;             // +0xd8
     Matrix3_s005b_5110    mParentOrientation;       // +0xe4
     Matrix3_s005b_5110    mGeometryOrientation;     // +0x108
+};
+struct RotationHandle_s005b_5110 : RotationHandleDrag_s005b_5110 {
     float      mTimeSpentSnapped;        // +0x12c
     uint8_t    mOutsideInitialSnapRange; // +0x130
     uint8_t    pad131[3];
@@ -1163,44 +1194,31 @@ void RotationHandle_s005b_5110::Update(float x, float y)
     mTargetRoll = 0.0f;
     mActualRoll = 0.0f;
 
-    EditorBlock* b = mBlock.mpObject;
-    const Matrix3_s005b_5110* pParent;
-    if (b->mParentBlock != 0)
-        pParent = &b->mParentBlock->mOrientation;
-    else
-        pParent = &kIdentityMatrix_s005b_5110;
-    mParentOrientation = *pParent;
-
-    mInitialUserOrientation = b->mHistoryUserOrientation;
-    mBaseOrientation = b->mHistoryBaseOrientation;
+    mParentOrientation = mBlock->mParentBlock ? mBlock->mParentBlock->mOrientation : kIdentityMatrix_s005b_5110;
+    mInitialUserOrientation = mBlock->mHistoryUserOrientation;
+    mBaseOrientation = mBlock->mHistoryBaseOrientation;
     mRotationModifier = kIdentityMatrix_s005b_5110;
 
-    Vector3C origin, dir;
+    MathVector_s005b_5470 origin, dir;
     ((SP::cViewer*)((cApp_s005b_5110* (*)())&SP::App)()->GetViewer())->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
 
-    if (mRotationHandle->GetType() != 0x50a2ed2)
-        return;
+    if (mRotationHandle->GetType() == 0x50a2ed2) {
+        RetailRotationRing* ring = mRotationHandle.mpObject ? (RetailRotationRing*)mRotationHandle.mpObject->Cast(0x50a2ed2) : 0;
 
-    RetailRotationRing* ring = mRotationHandle.mpObject ? (RetailRotationRing*)mRotationHandle.mpObject->Cast(0x50a2ed2) : 0;
+        Assign(mBlockHistoryForward, MulVecMat_s005b_5110(ring->GetForwardVector(false), mBlock->mHistoryOrientation));
+        Assign(mRotationAxis, MulVecMat_s005b_5110(ring->GetRotationAxis(false), mInitialUserOrientation));
 
-    Vector3C fwd = ring->GetForwardVector(false);
-    mBlockHistoryForward = MulVecMat_s005b_5110(fwd, b->mHistoryOrientation);
-    mRotationAxis = MulVecMat_s005b_5110(ring->GetRotationAxis(false), mInitialUserOrientation);
+        Matrix3_s005b_5110 local;
+        mPlaneNormal = Normalized(MulVecMat_s005b_5110(ring->GetRotationAxis(false),
+            *(const Matrix3_s005b_5110*)MatMul(&local, &mBlock->mHistoryUserOrientation, &mBlock->mHistoryBaseOrientation)));
 
-    Matrix3_s005b_5110 local;
-    MatMul(&local, &b->mHistoryUserOrientation, &b->mHistoryBaseOrientation);
-
-    Vector3C v = MulVecMat_s005b_5110(ring->GetRotationAxis(false), local);
-
-    float inv = (float)(1.0 / sqrt((double)v.x * (double)v.x + (double)v.y * (double)v.y + (double)v.z * (double)v.z));
-    mPlaneNormal = v * inv;
-
-    float planeD = -(mPlaneNormal.x * b->mHistoryPosition.x + mPlaneNormal.y * b->mHistoryPosition.y + mPlaneNormal.z * b->mHistoryPosition.z);
-    float denom = mPlaneNormal.x * dir.x + mPlaneNormal.y * dir.y + mPlaneNormal.z * dir.z;
-    if (denom != 0.0f) {
-        float t = -((origin.x * mPlaneNormal.x + origin.y * mPlaneNormal.y + origin.z * mPlaneNormal.z) + planeD) / denom;
-        if (t >= 0.0f)
-            mInitialClickPosition = origin + dir * t;
+        Plane_s005b_5470 plane(mPlaneNormal, mBlock->mHistoryPosition);
+        float t;
+        if (IntersectRayPlaneInline(&origin, &dir, &plane, &t)) {
+            dir *= t;
+            origin += dir;
+            Assign(mInitialClickPosition, origin);
+        }
     }
 }
 

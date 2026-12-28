@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EATextStyle.cpp  ?ComputeStyleHash@Text@EA@@YGIPBX@Z  00894440  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0FontStyle@Text@EA@@QAE@XZ  00894030  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ??8Text@EA@@YA_NABUFontStyle@01@0@Z  008940b0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextStyle.cpp  ??0TextStyle@Text@EA@@QAE@XZ  008941d0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Isrc/game/include

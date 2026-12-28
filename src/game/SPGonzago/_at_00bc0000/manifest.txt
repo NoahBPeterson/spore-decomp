@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00bc0000.cpp  ?update@C@@QAEXM@Z  00bc3700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?sort_heap_step@@YAXPAUHeapElem_s00bc0740@@0UHeapCompare_s00bc0740@@@Z  00bc0840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?AdvanceCommunities@@YIXPAUCommunityUpdater@@HHH@Z  00bc1690  /O2 /MD /Gy /TP /arch:IA32 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Activate@CityDisplayOwner@@QAEXPAX0@Z  00bc2070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
