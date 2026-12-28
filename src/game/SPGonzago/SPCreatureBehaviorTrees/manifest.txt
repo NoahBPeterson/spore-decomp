@@ -73,3 +73,4 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9fe20@@YAPAUGlyphLayoutInfo@Text@EA@@PAU123@0U123@P6A_NABU123@2@Z@Z  00d9fe20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?MoveToTarget@SOCIAL_RESPOND_memory_block@@SAIPAVcSPCreatureBase@@IPAH1@Z  00d9bee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?OnMessage@SocialBand@@QAE_NIPAUMsg@@@Z  00da1fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?SOCIAL_RESPOND_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUSOCIAL_RESPOND_memory_block@@HM@Z  00d9c1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

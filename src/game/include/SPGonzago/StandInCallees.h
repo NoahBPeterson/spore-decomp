@@ -775,6 +775,13 @@ namespace SP { struct cStarMap_s0104_4360 { unsigned int FindEntryByLongId(unsig
 namespace n00bb59b0 { struct cPlanet; struct cPlanetRecord_s00bb59b0; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // SPGonzago/_at_00bb0000.cpp, 0x00bb59b0
 #endif
 
+#ifdef STANDIN_BACKGROUND_010225d0       // callees of 0x010225d0 (SPGonzago/_at_01020000.cpp)
+struct cPlanet_s00c7_0c00 { bool FUN_00c70c00(); };   // SPGonzago/SmallFunctions.cpp, 0x00c70c00
+struct CPlanet { void UpdatePlanetSpiceProduction(float fSeconds); };   // SPGonzago/SPPlanet.cpp, 0x00c72190
+namespace SP { class cPlanet_s00c8_29e0; class cSimPlanetLowLOD_s00c8_29e0 { public: void FUN_00c83050(cPlanet_s00c8_29e0*, cPlanet_s00c8_29e0*, bool); }; }   // SPGonzago/SPSimPlanetLowLOD.cpp, 0x00c83050
+namespace n00bb59b0 { struct cPlanet; struct cPlanetRecord_s00bb59b0; struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPlanet** out); }; }   // SPGonzago/_at_00bb0000.cpp, 0x00bb59b0
+#endif
+
 #ifdef STANDIN_PLANETORIENT             // the game noun manager's one call into the planet model's stand-in
 struct cPlanetModel_s00b7_ea80 {         // SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* a);   // 0x00b7f190

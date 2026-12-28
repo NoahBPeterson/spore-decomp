@@ -7215,9 +7215,87 @@ bool SP::cSpeciesSummarizer::ExtractParameters(EA::ResourceMan::Key const & desc
     return false;
 }
 
+#include "SPBake/SpeciesTeardownCallees.h"
+namespace SpeciesTeardown {
+struct Profile {
+    ~Profile();
+    void operator delete(void* p) { ::operator delete[](p); }
+};
+inline Profile::~Profile() { ((D_004d44e0*)this)->FUN_004d44e0(); }
+struct Node {
+    uint32_t mKey[3];
+    Profile* mpProfile;            // +0x0c
+    Node* mpNext;                  // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    Node** mpBucket;
+    Iterator() : mpNode(0), mpBucket(0) {}
+    Iterator(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+    Node* operator->() const { return mpNode; }
+    void Advance() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+};
+inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct TableEnd : Iterator { explicit TableEnd(Node** bucket) : Iterator(*bucket, bucket) {} };
+struct ProfileTable {
+    int mPad;
+    Node** mpBuckets;
+    uint32_t mnBucketCount;
+    uint32_t mnCount;
+    int mRest[4];
+    TableEnd end() { return TableEnd(mpBuckets + mnBucketCount); }
+    void clear() { ((ProfileTableBase*)this)->DoFreeNodes((ProfileTableNode**)mpBuckets, mnBucketCount); mnCount = 0; }
+};
+struct ArchetypeTable {
+    int mPad;
+    Node** mpBuckets;
+    uint32_t mnBucketCount;
+    uint32_t mnCount;
+    int mRest[4];
+    void clear() { ((ArchetypeTableBase*)this)->DoFreeNodes((ArchetypeTableNode**)mpBuckets, mnBucketCount); mnCount = 0; }
+};
+struct Manager {
+    void* mpVTable;
+    ProfileTable mAnimals;         // +0x04
+    ProfileTable mTable24;         // +0x24
+    ProfileTable mPlants;          // +0x44
+    ProfileTable mTable64;         // +0x64
+    ProfileTable mReplacements;    // +0x84
+    int mPadA4[3];
+    ArchetypeTable mArchetypes;    // +0xb0
+    PendingBatch mHandler;         // +0xd0
+};
+}
+
+// Stops listening, deletes every species profile, empties the manager's tables and takes its cheat away.
 // @ 0x004dcaa0
 void SP::cSPEditorSpeciesManager_s004d_c660::Teardown()
 {
+    using namespace SpeciesTeardown;
+#define SELF ((Manager*)this)
+    SELF->mHandler.RemoveHandler();
+    Iterator it;
+    ScratchSlots<6>();
+    for (it = (const Iterator&)((IntTable*)&SELF->mAnimals)->begin(); it != SELF->mAnimals.end(); ((BrushCacheIterator*)&it)->Increment())
+        delete it->mpProfile;
+    SELF->mAnimals.clear();
+    ScratchSlots<4>();
+    for (it = (const Iterator&)((IntTable*)&SELF->mPlants)->begin(); it != SELF->mPlants.end(); ((BrushCacheIterator*)&it)->Increment())
+        delete it->mpProfile;
+    SELF->mPlants.clear();
+    ScratchSlots<4>();
+    for (it = (const Iterator&)((IntTable*)&SELF->mReplacements)->begin(); it != SELF->mReplacements.end(); it.Advance())
+        delete it->mpProfile;
+    SELF->mReplacements.clear();
+    SELF->mTable24.clear();
+    SELF->mTable64.clear();
+    SELF->mArchetypes.clear();
+    ScratchSlots<15>();
+    gSpeciesList.erase(gSpeciesList.mpBegin, gSpeciesList.mpEnd);
+    Cheats* pCheats = (Cheats*)CheatManager();
+    if (pCheats)
+        pCheats->RemoveCheat(gSpeciesCheatName);
+#undef SELF
 }
 
 // The value array of a message, as HandleMessage reads it.

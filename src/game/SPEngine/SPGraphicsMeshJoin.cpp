@@ -91,7 +91,7 @@ extern uint32_t gTypeMask[];          // 0x0140d0ac
 namespace EA {
 namespace Thread {
 typedef unsigned int ThreadTime;
-void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
+__declspec(noalias) void ThreadSleep(const ThreadTime& timeRelative);   // 0x00921df0
 __forceinline void ThreadSleep(const int& relativeTime) { ThreadSleep(reinterpret_cast<const ThreadTime&>(relativeTime)); }
 }
 }
@@ -4334,7 +4334,7 @@ void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);  
 template <class A, class B> static __forceinline void BuildGroupIndices(A* self, B* vec, int a, int b, int c) { CollectVertexIndices(&(const Mesh20&)*self, &(VecInt&)*vec, a, b, c); }
 namespace s00737b40 { struct ModelOuter; void PartInit(ModelOuter* self, int count, int* indices); }
 static __forceinline void ResetGroupStream(void* self, int n, void* begin) { s00737b40::PartInit((s00737b40::ModelOuter*)self, n, (int*)begin); }  // 0x00738610
-extern "C" void InitStream15(void* stream);                                     // 0x007200f0
+void InitStream15(void* stream);                                     // 0x007200f0
 void SelectStreams(void* model, int count, int* out, const int* ids, int, const int* kinds, int); // 0x0071ded0
 extern "C" void ClearStream(void* stream);                                      // 0x007200f0
 extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int type, void* a, void* b); // 0x00732410
@@ -4396,11 +4396,31 @@ void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArra
                   EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts);  // 0x00731e70
 
 // ScatterGroup / NormalizeGroup stand-ins (Slice s007389c0).
-struct GroupStream_s389c0 { int count; float* data; short span; unsigned short stride; void* ref; };
+struct StreamBuffer_s389c0 { virtual void AddRef(); virtual void Release(); };
+struct GroupStream_s389c0 {
+    int count;
+    char* data;
+    short span;
+    unsigned short stride;
+    StreamBuffer_s389c0* ref;
+    GroupStream_s389c0(const GroupStream_s389c0& o) : count(o.count), data(o.data), span(o.span), stride(o.stride), ref(o.ref)
+    {
+        if (ref) ref->AddRef();
+    }
+    ~GroupStream_s389c0() { if (ref) ref->Release(); }
+    float* Row(int i) const { return (float*)(data + i * stride); }
+};
 struct GroupEntry_s389c0 { int pad00, pad04, total, pad0c; GroupStream_s389c0 stream; };
 struct GroupOuter_s389c0 { char pad00[8]; GroupEntry_s389c0* entries; };
-struct IntVec_s389c0 { int* begin; int* end; int* capacity; void release(); };
-inline void IntVec_s389c0::release() { if (begin != 0 && begin[-1] != 0) EA_dealloc(begin); }
+struct IntVec_s389c0 {
+    int* begin;
+    int* end;
+    int* capacity;
+    int allocator[2];
+    IntVec_s389c0() : begin(0), end(0), capacity(0) {}
+    ~IntVec_s389c0() { if (begin && begin[-1]) EA_dealloc(begin); }
+    int size() const { return (int)(end - begin); }
+};
 struct IndexList_s38e90 { char pad00[0x14]; int* begin; int* end; };
 struct GroupIn_s38e90 {
     char pad00[8]; void* begin08; void* end0c; char pad10[0x0c];
@@ -4555,59 +4575,41 @@ void AddAnimGroupsB(ModelOuter_s7387f0* self)
     PartInitAnim(self, (int)(v.end - v.begin), v.begin);
 }
 
+// Lowers a vertex group to at most `count` weights per vertex: the weights past the last kept column are added to it.
 // @ 0x007389C0
 void ScatterGroup(GroupOuter_s389c0* self, int count)
 {
     IntVec_s389c0 idx;
-    idx.begin = 0;
-    idx.end = 0;
-    idx.capacity = 0;
-
     BuildGroupIndices(self, &idx, 10, 0, 0xe);
 
-    if (count < 2) {
-        ResetGroupStream(self, (int)(idx.end - idx.begin), idx.begin);
-        idx.release();
+    if (count <= 1) {
+        ResetGroupStream(self, idx.size(), idx.begin);
         return;
     }
 
-    const int nIdx = (int)(idx.end - idx.begin);
-    for (int gi = 0; gi < nIdx; ++gi) {
-        GroupEntry_s389c0* entry = (GroupEntry_s389c0*)((char*)self->entries + idx.begin[gi] * 0x20);
-        const int total = entry->total;
-        GroupStream_s389c0* st = &entry->stream;
-
-        if ((unsigned)(total - 1) >= 4 || count >= total)
+    for (int gi = 0, nIdx = idx.size(); gi < nIdx; ++gi) {
+        const int which = idx.begin[gi];
+        GroupEntry_s389c0& entry = self->entries[which];
+        const int total = entry.total;
+        if (total < 1 || total > 4 || total <= count)
             continue;
 
-        void* ref = st->ref;
-        if (ref != 0)
-            (*(void (__thiscall**)(void*))*(void**)ref)(ref);
+        GroupStream_s389c0& stream = entry.stream;
+        const int last = count - 1;
+        GroupStream_s389c0 old(stream);
+        stream.span = (short)((last + 1) * 4);
+        InitStream15(&stream);
 
-        st->span = (short)(count * 4);
-        InitStream15(st);
-
-        const int rows = st->count;
+        const int rows = stream.count;
         for (int r = 0; r < rows; ++r) {
-            if (count >= total)
-                continue;
-
-            const unsigned short stride = st->stride;
-            float* src = (float*)((char*)st->data + r * stride);
-            int k = count;
-            for (; k < total; ++k) {
-                float* dst = (float*)((char*)st->data + r * stride + k * 4);
-                dst[-1] += src[k - count];
+            for (int k = count; k < total; ++k)
+            {
+                const float* moved = old.Row(r) + k;
+                stream.Row(r)[count - 1] = stream.Row(r)[count - 1] + *moved;
             }
         }
-
-        entry->total = total + (count - total);
-
-        if (ref != 0)
-            (*(void (__thiscall**)(void*, int))(*(void***)ref)[1])(ref, 1);
+        self->entries[which].total += count - total;
     }
-
-    idx.release();
 }
 
 // ---- moved from match/slices/s007389c0: eastl::vector<0x8c-byte element>::operator= ----
@@ -8557,7 +8559,7 @@ __declspec(noinline) void Vec::fill(uint32_t n, int* pValue)
 }  // namespace s00735350
 
 struct IntVec { void DoPushBackAux(uint32_t* pos, const uint32_t& value); };   // SPGonzago/_at_00420000.cpp
-struct FixedVec4 { void DoInsertValue(unsigned int* pos, const unsigned int& value); };   // SPEngine/SPGraphicsAnimationBaker.cpp
+struct FixedVec4 { __declspec(noalias) void DoInsertValue(unsigned int* pos, const unsigned int& value); };   // SPEngine/SPGraphicsAnimationBaker.cpp
 
 // global views of the s00735350 definitions
 __forceinline int* Vec::insertL(int* a, int* b) { return ((s00735350::Vec*)this)->insertL(a, b); }  // 0x00735350
@@ -9235,6 +9237,7 @@ bool __cdecl GenerateMeshTangents(Mesh* mesh) {
 }
 }  // namespace s00736b00
 
+namespace mig_s0042bfa0 { struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); }; }                         // 0x0042bfa0
 void* AllocEltBuffer(int n);                                                // 0x00720010
 namespace s00737b40 {
 // Small shared types
@@ -9642,86 +9645,143 @@ struct InlineBuf : InlineVectorStorage40 {
     InlineBuf(unsigned count, int value);
 };
 
-// ---------------------------------------------------------------------------
-// @ 0x00737EF0 — large skin/geometry pass over the groups (partial reconstruction).
-//
-// Each group's strided small-int array is rewritten to dense 0..n-1 ids (first occurrence order),
-// its materials are expanded to n elements in that same order, and the distinct-key table used for
-// the expansion is kept in `grp->n10`/`grp->mat*` for later passes.
-// ---------------------------------------------------------------------------
+// A counted array of 1, 2 or 4-byte elements whose block other arrays may share.
+struct StreamRef_00737ef0 {
+    RefBlock_s00737b40* mpObject;
+    StreamRef_00737ef0() : mpObject(0) {}
+    StreamRef_00737ef0(const StreamRef_00737ef0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StreamRef_00737ef0() { if (mpObject) mpObject->Release(); }
+    __forceinline StreamRef_00737ef0& operator=(const StreamRef_00737ef0& x)
+    {
+        RefBlock_s00737b40* const pNew = x.mpObject;
+        RefBlock_s00737b40* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Stream_00737ef0 {            // 0x10 bytes
+    int mnCount;                    // +0x00
+    char* mpData;                   // +0x04
+    unsigned short mnSize;          // +0x08
+    unsigned short mnStride;        // +0x0a
+    StreamRef_00737ef0 mBlock;      // +0x0c
+    Stream_00737ef0() : mnCount(0), mpData(0), mnSize(0), mnStride(0) {}
+    __forceinline int Offset(int i) const { return mnStride * i; }
+    __forceinline unsigned Get(int i) const { return *(const unsigned*)(mpData + Offset(i)) & ::g_d4e0[mnSize]; }
+    __forceinline void Set(int i, int value)
+    {
+        switch (mnSize) {
+        case 1: *(char*)(mpData + mnStride * i) = (char)value; break;
+        case 2: *(short*)(mpData + mnStride * i) = (short)value; break;
+        case 4: *(int*)(mpData + mnStride * i) = value; break;
+        }
+    }
+};
+// eastl::fixed_vector<int, 256>
+struct ScratchVectorBase_00737ef0 {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator;
+    int* mpPoolBegin;
+    int  mPad14;
+    __forceinline ~ScratchVectorBase_00737ef0()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct ScratchVector_00737ef0 : ScratchVectorBase_00737ef0 {
+    int  mBuffer[256];
+    ScratchVector_00737ef0()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 256;
+    }
+    ScratchVector_00737ef0(int n, int value)
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 256;
+        Assign(n, value + 0);
+    }
+    __forceinline ~ScratchVector_00737ef0() {}
+    __forceinline void Assign(int n, const int& value) { ((mig_s0042bfa0::D_0042bfa0*)this)->FUN_0042bfa0(n, (int)&value); }
+    int& operator[](int i) { return mpBegin[i]; }
+    void push_back(const int& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) int(value);
+        else
+            ((FixedVec4*)this)->DoInsertValue((unsigned*)mpEnd, *(const unsigned*)&value);
+    }
+};
+struct VectorView_00737ef0 {
+    Stream_00737ef0* mpBegin;
+    Stream_00737ef0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct StreamGroup_00737ef0 {       // 0x8c bytes
+    Stream_00737ef0 mIndices;       // +0x00
+    int mnVertices;                 // +0x10
+    char mPad14[0x30];
+    Stream_00737ef0* mpBegin;       // +0x44
+    Stream_00737ef0* mpEnd;         // +0x48
+    char mPad4c[0x40];
+};
+
+static __forceinline void Allocate_00737ef0(const int& count, int size, Stream_00737ef0& out) { ::Obj15_ctor(count, size, (Obj15*)&out); }
+// @ 0x00737ef0
+// Gives each group vertex numbers without gaps, in the order its indices first name them, and copies the elements of
+// its streams into that order.
 void GroupRemapB(ModelOuter* self)
 {
     SkinBuild(self);
-
-    int nGroups = (int)(self->grpEnd - self->grpBegin);
-    for (int gi = 0; gi < nGroups; ++gi) {
-        Group_s00737b40* g = self->grpBegin + gi;
-        if (g->p4 == 0)
-            continue;
-
-        Desc* gd = (Desc*)g;
-        KeyVec keys;
-        keys.Init();
-
-        Desc nd = { 0, 0, 0, 0, 0 };
-        DescClone(gd, &nd);                     // count/element class from the group
-
-        unsigned count = (unsigned)g->n0;
-        int distinct = 0;
-        uint32_t gmask = ElemMask(gd->elemClass);
-        for (unsigned i = 0; i < count; ++i) {
-            uint32_t key = ReadElem((const char*)gd->data, gd->stride * (int)i, gmask);
-            int id = keys.Find((int)key);
-            if (id < 0) {
-                id = distinct++;
-                keys.Push((int)key);
+    const int nGroups = (int)((StreamGroup_00737ef0*)self->grpEnd - (StreamGroup_00737ef0*)self->grpBegin);
+    for (int i = 0; i < nGroups; ++i) {
+        StreamGroup_00737ef0& group = ((StreamGroup_00737ef0*)self->grpBegin)[i];
+        int nVertices = 0;
+        if (group.mIndices.mpData) {
+            ScratchVector_00737ef0 numbers(group.mnVertices, -1);
+            ScratchVector_00737ef0 vertices;
+            Stream_00737ef0 indices;
+            Obj15_copy((const Obj15*)&group.mIndices, (Obj15*)&indices);
+            const int nIndices = group.mIndices.mnCount;
+            for (int j = 0; j < nIndices; ++j) {
+                const int vertex = group.mIndices.Get(j);
+                const int number = numbers[vertex];
+                if (number < 0) {
+                    indices.Set(j, nVertices);
+                    numbers[vertex] = nVertices;
+                    ++nVertices;
+                    vertices.push_back(vertex);
+                } else {
+                    indices.Set(j, number);
+                }
             }
-            WriteElem((char*)nd.data, nd.stride * (int)i, (uint32_t)id, nd.elemClass);
-        }
-
-        gd->data      = nd.data;
-        gd->elemClass = nd.elemClass;
-        gd->stride    = nd.stride;
-        if (nd.owner != gd->owner) {
-            if (nd.owner) nd.owner->AddRef();
-            RefBlock_s00737b40* old = gd->owner;
-            gd->owner = nd.owner;
-            if (old) old->Release();
-        }
-        g->n10 = distinct;
-
-        for (GroupMat* m = g->matBegin; m != g->matEnd; ++m) {
-            Desc* md = (Desc*)m;
-            int mcls    = md->elemClass;
-            int mstride = md->stride;
-            void* mdata = md->data;
-            RefBlock_s00737b40* mold = md->owner;
-            if (mold) mold->AddRef();
-
-            Desc nd2 = { 0, 0, 0, 0, 0 };
-            DescMake(&nd2, distinct, mcls);
-
-            uint32_t mmask = ElemMask(mcls);
-            for (int i = 0; i < distinct; ++i) {
-                uint32_t v = ReadElem((const char*)mdata, mstride * keys[i], mmask);
-                WriteElem((char*)nd2.data, nd2.stride * i, v, nd2.elemClass);
+            group.mIndices = indices;
+            group.mnVertices = nVertices;
+            const int nStreams = ((VectorView_00737ef0&)group.mpBegin).size();
+            for (int j = 0; j < nStreams; ++j) {
+                const Stream_00737ef0 source(group.mpBegin[j]);
+                Stream_00737ef0 target;
+                Allocate_00737ef0(group.mnVertices, source.mnSize, target);
+                for (int k = 0; k < group.mnVertices; ++k) {
+                    const int vertex = vertices[k];
+                    target.Set(k, source.Get(vertex));
+                }
+                group.mpBegin[j] = target;
             }
-
-            md->data      = nd2.data;
-            md->elemClass = nd2.elemClass;
-            md->stride    = nd2.stride;
-            if (nd2.owner != md->owner) {
-                if (nd2.owner) nd2.owner->AddRef();
-                RefBlock_s00737b40* old = md->owner;
-                md->owner = nd2.owner;
-                if (old) old->Release();
-            }
-            if (nd2.owner) nd2.owner->Release();
-            if (mold) mold->Release();
         }
-
-        keys.Destroy();
-        ThreadSleep(0);
+        const EA::Thread::ThreadTime time = 0;
+        EA::Thread::ThreadSleep(time);
     }
 }
 

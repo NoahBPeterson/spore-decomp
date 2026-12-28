@@ -2212,147 +2212,6 @@ struct CleanupHolder {
 
     void FUN_00b9a630();                          // 0x00b9a630
 };
-struct SpeciesArch {
-    char pad0[0x14];
-    int m_field14;                                // +0x14
-};
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int a, int b);                  // 0x00401090
-__declspec(noinline) SpeciesArch* FUN_004e0050(int* key);              // 0x004e0050
-__declspec(noinline) int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c);
-__declspec(noinline) int FUN_004dfff0(int* out, int* arch, int a, int b, int c); // 0x004dfff0
-__declspec(noinline) int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c); // 0x00b96220
-__declspec(noinline) void FUN_00b98230(int* out, int* key);            // 0x00b98230
-__declspec(noinline) void FUN_004cd3c0(int value);                     // 0x004cd3c0
-struct cObjectTemplateDB2
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-virtual void v0e();
-virtual void v0f();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v1a();
-virtual void v1b();
-virtual void v1c();
-virtual void v1d();
-virtual void v1e();
-virtual void v1f();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v2a();
-virtual void v2b();
-virtual void v2c();
-virtual void v2d();
-virtual void v2e();
-virtual void v2f();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-virtual void v35();
-virtual void v36();
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v3a();
-virtual void v3b();
-virtual void v3c();
-virtual void v3d();
-virtual void v3e();
-virtual void v3f();
-virtual void v40();
-virtual void v41();
-virtual void v42();
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-virtual void v48();
-virtual void v49();
-virtual void v4a();
-virtual void v4b();
-virtual void v4c();
-virtual void v4d();
-virtual void v4e();
-virtual void v4f();
-virtual void v50();
-virtual void v51();
-virtual void v52();
-virtual void v53();
-virtual void v54();
-virtual void v55();
-virtual void v56();
-virtual void v57();
-    virtual void Notify(void* value, int count);  // +0x58
-};
-__forceinline cObjectTemplateDB2* ObjectTemplateDB2() { return (cObjectTemplateDB2*)::ObjectTemplateDB_0067cb40(); }   // 0x0067cb40
-int* FUN_00401090_s00b9_9ed0(int a, int b)
-{
-    static int key[2];
-    key[0] = a;
-    key[1] = b;
-    return key;
-}
-SpeciesArch* FUN_004e0050(int* key)
-{
-    static SpeciesArch arch;
-    arch.m_field14 = key ? key[0] : 0;
-    return &arch;
-}
-int* FUN_00401090_s00b9_9ed0(int* out, int* arch, int a, int b, int c)
-{
-    (void)arch; (void)a; (void)b; (void)c;
-    return out;
-}
-int FUN_004dfff0(int* out, int* arch, int a, int b, int c)
-{
-    (void)out; (void)arch; (void)a; (void)b; (void)c;
-    return 0;
-}
-int FUN_00b96220_s00b9_9ed0(int* out, int a, int b, int* key, unsigned char c)
-{
-    (void)a; (void)b; (void)key; (void)c;
-    out[0] = 0;
-    return 0;
-}
-void FUN_00b98230(int* out, int* key)
-{
-    (void)out; (void)key;
-}
-void FUN_004cd3c0(int value)
-{
-    (void)value;
-}
 void IntVec8::FUN_00b98ea0(int value)
 {
     (void)value;
@@ -7340,65 +7199,74 @@ void CleanupHolder::FUN_00b9a630()
     m_flag4 = (unsigned char)((unsigned char)t1022);
 }
 
+// ---- the species a city uses, cached in the table at 0x0168890c by city and archetype ----
+struct CitySpecies_b9a750 {
+    SP::cSpeciesProfile_s004d_f2d0* mpProfile;
+    bool mbSecondChoice;    // found by the second query
+    CitySpecies_b9a750(SP::cSpeciesProfile_s004d_f2d0* profile, bool secondChoice) : mpProfile(profile), mbSecondChoice(secondChoice) {}
+};
+struct CitySpeciesRecord_b9a750 {
+    Global16Key_s00b97280 mKey;
+    CitySpecies_b9a750 mSpecies;
+    CitySpeciesRecord_b9a750(const Global16Key_s00b97280& key, const CitySpecies_b9a750& species) : mKey(key), mSpecies(species) {}
+};
+// SP::ProfileVector (eastl::fixed_vector<cSpeciesProfile*, 5>) with its constructor and destructor inline, as at /O2.
+struct MatchingProfiles_b9a750 {
+    SP::cSpeciesProfile_s004d_f2d0** mpBegin;
+    SP::cSpeciesProfile_s004d_f2d0** mpEnd;
+    SP::cSpeciesProfile_s004d_f2d0** mpCapacity;
+    unsigned int mAllocator[2];
+    unsigned int mHeader;                          // the word before the buffer: 0, so not from the heap
+    SP::cSpeciesProfile_s004d_f2d0* mBuffer[5];
+    MatchingProfiles_b9a750() { mHeader = 0; mpBegin = mBuffer; mpEnd = mpBegin; mpCapacity = mBuffer + 5; }
+    ~MatchingProfiles_b9a750() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    operator SP::ProfileVector&() { return *(SP::ProfileVector*)this; }
+};
+
 // @ 0x00b9a750
-extern "C" int FUN_00b9a750(int arg1, int arg2, int arg3, int arg4, unsigned char* outFlag) throw(...)
+SP::cSpeciesProfile_s004d_f2d0* FUN_00b9a750(unsigned int city, unsigned int archetypeId, unsigned int level, int like, bool* outSecondChoice)
 {
-    int chosen = 0;
-    unsigned char flag = 0;
-
-    int* key = FUN_00401090_s00b9_9ed0(arg2, arg3);
-    SpeciesArch* arch = FUN_004e0050(key);
-    int archField = arch->m_field14;
-
-    if (arg1 != 0) {
-        int node[4];
-        int lookupKey = arg1;
-        if (FUN_00b96220_s00b9_9ed0(node, (int)g_SpawnTable.mpBegin, (int)g_SpawnTable.mpEnd, &lookupKey, g_1688920) &&
-            node[0] != 0) {
-            chosen = *(int*)((char*)node[0] + 8);
-            flag = *(unsigned char*)((char*)node[0] + 0xc);
+    SP::cSpeciesProfile_s004d_f2d0* profile = 0;
+    bool secondChoice = false;
+    // __restrict: retail reads mArchetype before it stores the key's first word.
+    const SP::cSpeciesArchetype_s004d_f2d0* __restrict cityArchetype = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetypeId, level);
+    Global16Key_s00b97280 key;
+    key.m0 = city;
+    key.m4 = cityArchetype->mArchetype;
+    if (city) {
+        mig_s00b97280::Global16Table& records = *(mig_s00b97280::Global16Table*)&g_SpawnTable;
+        const CitySpeciesRecord_b9a750* record = (const CitySpeciesRecord_b9a750*)records.Find(key);
+        if (record != (const CitySpeciesRecord_b9a750*)records.mpEnd) {
+            profile = record->mSpecies.mpProfile;
+            secondChoice = record->mSpecies.mbSecondChoice;
         }
     }
-
-    if (chosen == 0) {
-        int storage = 0;
-        int* vec = 0;
-        int key2[2];
-        key2[0] = 0;
-        key2[1] = 0;
-        FUN_004cd3c0(1);
-        int* archKey = FUN_00401090_s00b9_9ed0(arg2, arg3);
-        SpeciesArch* arch2 = FUN_004e0050(archKey);
-        if (arch2 != 0) {
-            int* begin = (int*)&storage;
-            int* end = begin;
-            if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 0) &&
-                FUN_004dfff0(begin, (int*)arch2, 1, arg4, 0) > 0) {
-                chosen = *begin;
-            } else {
-                if (FUN_00401090_s00b9_9ed0(begin, (int*)arch2, 1, arg4, 1) &&
-                    FUN_004dfff0(begin, (int*)arch2, 1, arg4, 1) > 0) {
-                    flag = 1;
-                    chosen = *begin;
+    if (!profile) {
+        MatchingProfiles_b9a750 profiles;
+        ((eastl::vector_s004c_d1b0<void*>&)profiles).resize(1);
+        SP::cSpeciesArchetype_s004d_f2d0* archetype = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(archetypeId, level);
+        if (archetype) {
+            int found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(profiles, archetype, 1, like, false);
+            if (found <= 0) {
+                found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(profiles, archetype, 1, like, true);
+                if (found > 0)
+                    secondChoice = true;
+            }
+            if (found > 0) {
+                profile = profiles.mpBegin[0];
+                if (profile) {
+                    InsertResult inserted;
+                    const CitySpeciesRecord_b9a750 newRecord(key, CitySpecies_b9a750(profile, secondChoice));
+                    g_SpawnTable.Insert(&inserted, (const Entry*)&newRecord);
                 }
             }
-            if (chosen != 0) {
-                key2[0] = arg1;
-                key2[1] = archField;
-                int out[2];
-                out[0] = chosen;
-                out[1] = flag;
-                FUN_00b98230(out, key2);
-            }
         }
-        (void)vec;
     }
-
-    if (outFlag != 0)
-        *outFlag = flag;
-    if (chosen != 0)
-        ObjectTemplateDB2()->Notify((void*)(chosen + 0x504), 1);
-    return chosen;
+    if (outSecondChoice)
+        *outSecondChoice = secondChoice;
+    if (profile)
+        ((SP::IObjectTemplateDB_s004d_f2d0*)::ObjectTemplateDB_0067cb40())->Prefetch(profile->mSpeciesKey, true);
+    return profile;
 }
 
 struct il2c_gm0_s00b9a8d0 { int m(); };

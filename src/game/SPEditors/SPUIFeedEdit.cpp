@@ -59,6 +59,7 @@ extern void* g_vt_13fff2c;
 #include "cSPUILayoutManager.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SPEditors/FeedEditCallees.h"
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char vtbl_cEditorResource[];
@@ -818,7 +819,7 @@ struct SubA {
     char  mbTransactionActive;         // 0x149
     char  mbNameSet;                   // 0x14a
 
-    void DoMessage(int msg, void* data);  // 0x0065ea00 (cSPUIFeedEdit::DoMessage)
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& rMessage);  // 0x0065ea00 (cSPUIFeedEdit::DoMessage)
     void UnloadLayout();  // 0x0065e0a0 (cSPUIFeedEdit::UnloadLayout)
     bool Populate();  // 0x0065e110 (cSPUIFeedEdit::Populate)
     void Init(void* parent);  // 0x0065f700 (cSPUIFeedEdit::Init)
@@ -2393,19 +2394,20 @@ unsigned int SP::cSPUIFeedEditAssetView::GetEventMask() const
 }
 
 // @ 0x0065c730
-__declspec(noinline) void FindChar(const wchar_t* p1, const wchar_t* p2, const wchar_t* c)
+__declspec(noinline) const wchar_t* FindChar(const wchar_t* p1, const wchar_t* p2, const wchar_t& c)
 {
   if (p1 != p2) {
     do {
-      if (*p1 == *c)
-        return;
+      if (*p1 == c)
+        return p1;
       ++p1;
     } while (p1 != p2);
   }
+  return p1;
 }
 
 // @ 0x0065c790
-CtorObj* CtorObj::FUN_0065c790(void* a, void* b, void* c)
+__declspec(noinline) CtorObj* CtorObj::FUN_0065c790(void* a, void* b, void* c)
 {
   *(void** volatile*)&this->vt4 = &reinterpret_cast<void*&>(g_13ec458);
   *(int volatile*)&this->m08 = 0;
@@ -4266,80 +4268,170 @@ void __cdecl FUN_0065e9e0(SP::cSPUIFeedEdit* pEdit, int unused, bool bLoad)
         pEdit->LoadLayout();
 }
 
-// @ 0x0065ea00
-void SubA::DoMessage(int msg, void* data)
+struct FeedText_65ea00 {                                     // the text interface of a window
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50();
+    virtual const wchar_t* GetText();                        // +0x54
+};
+struct VObj;
+extern "C" void* FUN_005febd0(VObj* p) throw(...);           // 0x005febd0
+struct UrlString_s0059_9bb0 { void AppendString(const wchar_t* p); };   // 0x00599bb0
+extern "C" __declspec(dllimport) int __cdecl wcsncmp(const wchar_t* a, const wchar_t* b, size_t n);
+extern const wchar_t* gAssetScheme;                          // 0x01526950, what a link to an asset starts with
+extern size_t gAssetSchemeLength;                            // 0x015fa52c
+extern const char gFeedHelpId[];                             // 0x01526ce4
+struct FeedLink_65ea00 { const wchar_t* mpUri; const wchar_t* mpFrame; };
+struct FeedMessage_65ea00 {
+    EA::UTFWin::IWindow* mpSource;                           // +0x00
+    EA::UTFWin::IWindow* mpTarget;                           // +0x04
+    unsigned int         mnType;                             // +0x08
+    unsigned int         mnControl;                          // +0x0c
+    unsigned int         mnValue;                            // +0x10
+    unsigned int         mnState;                            // +0x14
+    void*                mpData;                             // +0x18
+};
+struct FeedEditView_65ea00 {                                 // SP::cSPUIFeedEdit from its window procedure base on
+    char                             mPad00[0x10];
+    EA::UTFWinExtras::cXHTMLFrameSet mFrameSet;              // +0x10
+    char                             mPad74[0x78 - 0x10 - sizeof(EA::UTFWinExtras::cXHTMLFrameSet)];
+    EA::UTFWin::IWindow*             mpRootWin;              // +0x78
+    char                             mPad7c[8];
+    int                              mMode;                  // +0x84
+    char                             mPad88[0x14];
+    unsigned int                     mnCurPage;              // +0x9c
+    unsigned int                     mnNumPages;             // +0xa0
+    unsigned int                     mnSelectedAsset;        // +0xa4
+    eastl::vector<SP::cSPUIFeedEditAssetView*> mViews;       // +0xa8
+    char                             mPadbc[0xf0 - 0xa8 - sizeof(eastl::vector<SP::cSPUIFeedEditAssetView*>)];
+    char                             mNewAssets[0x20];       // +0xf0
+    char                             mDeletedAssets[0x20];   // +0x110
+    const wchar_t*                   mpFeedId;               // +0x130, the feed's id, a string
+    char                             mPad134[0x0c];
+    bool                             mbTransactionActive;    // +0x140
+    bool                             mbNameSet;              // +0x141
+    bool                             mbDescriptionSet;       // +0x142
+    __forceinline cSPUIFeedEdit_s0065_d050* Edit() { return (cSPUIFeedEdit_s0065_d050*)((char*)this - 8); }
+};
+static __forceinline void Select_65ea00(SP::cSPUIFeedEditAssetView* pView)     // SetMode(kModeSelected)
 {
-    (void)msg;
-    int* p = (int*)data;
-    char* s = (char*)this;
-    if (p && p[2] == 0x17) {
-        if (p[3] == 0x590cb98 && (uint32_t)p[4] < ((*(int*)(s + 0xc8) - *(int*)(s + 0xc4)) >> 2)) {
-            cSPUIFeedEditAssetView_s0065_ea00* v = *(cSPUIFeedEditAssetView_s0065_ea00**)(*(int*)(s + 0xc4) + p[4] * 4);
-            if (v->mnMode > 0) {
-                if (v->mnMode < 3) {
-                    v->mfBlinkStart = 0.0f;
-                    (*(FnP2)Vslot(v->mpAssetWin, 0x7c))(v->mpAssetWin, 1, 1);
-                    (*(FnP2)Vslot(v->mpBackdropWin, 0x7c))(v->mpBackdropWin, 1, 1);
-                    (*(FnP2)Vslot(v->mpGlowWin, 0x7c))(v->mpGlowWin, 1, 1);
-                    (*(FnP2)Vslot(v->mpEmptyWin, 0x7c))(v->mpEmptyWin, 1, 0);
-                    (*(FnP2)Vslot(v->mpButtonWin, 0x7c))(v->mpButtonWin, 1, 1);
-                    (*(FnP)Vslot(v->mpRootWin, 0x90))(v->mpRootWin);
-                    uint32_t hi = (uint32_t)(v->mnAssetID >> 32);
-                    v->mnMode = 3;
-                    *(int*)(s + 0xac) = GetAssetIndex2((int)v->mnAssetID, (int)hi);
-                    ((cSPUIFeedEdit_s0065_d050*)this)->UpdateGrid();
-                    return;
+    pView->mfBlinkStart = 0.0f;
+    pView->mpAssetWin->SetFlag(1, true);
+    pView->mpBackdropWin->SetFlag(1, true);
+    pView->mpGlowWin->SetFlag(1, true);
+    pView->mpEmptyWin->SetFlag(1, false);
+    pView->mpButtonWin->SetFlag(1, true);
+    pView->mpRootWin->Invalidate();
+    pView->mnMode = SP::cSPUIFeedEditAssetView::kModeSelected;
+}
+// Asks for the asset a link names, by its id and its version, which a dot separates.
+static __forceinline void RequestAsset_65ea00(const FeedLink_65ea00* pLink)
+{
+    WUrl_0065dd30 url;
+    GetURL(0x55192fa, (String8*)&url);
+    const wchar_t* const pUri = pLink->mpUri;
+    const size_t nLength = wcslen(pUri);
+    const unsigned int nDot = (unsigned int)(FindChar(pUri + gAssetSchemeLength, pUri + nLength, L'.') - pUri);
+    for (unsigned int i = gAssetSchemeLength; nDot - i > 3; i += 3) {
+        const wchar_t* const pPart = pLink->mpUri + i;
+        url.Add(pPart, pPart + 3);
+        ((UrlString_s0059_9bb0*)&url)->AppendString(L"/");
+    }
+    const wchar_t* const pId = pLink->mpUri + gAssetSchemeLength;
+    url.Add(pId, pId + (nDot - gAssetSchemeLength));
+    ((UrlString_s0059_9bb0*)&url)->AppendString(g_0152694c);
+    const unsigned long long nId = StrtoU6416(pUri + gAssetSchemeLength, 0, 10);
+    const unsigned long nVersion = wcstoul(pUri + nDot + 1, 0, 10);
+    void* const pMemory = operator new[](sizeof(ReqObj), "Sporepedia", 0, 0, 0, 0);
+    CtorObj* const pRequest = pMemory ? ((CtorObj*)pMemory)->FUN_0065c790((void*)(unsigned int)nId, (void*)(unsigned int)(nId >> 32), (void*)nVersion) : 0;
+    (*(FnP)Vslot(pRequest, 4))(pRequest);
+    ResProvider* const pProvider = (ResProvider*)GetResourceProvider();
+    char result[4];
+    (*(void(__thiscall*)(void*, void*, const wchar_t*, void*, void*, int, int))Vslot(pProvider, 4))(
+        pProvider, result, url.b, (void*)&AssetRequestCallBack, pRequest, 0, 0);
+}
+
+// @ 0x0065ea00
+// The feed editor's window messages: picking and removing assets, its fields and buttons, and the links in its page.
+bool SubA::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& rMessage)
+{
+    FeedEditView_65ea00* const self = (FeedEditView_65ea00*)this;
+    const FeedMessage_65ea00& message = (const FeedMessage_65ea00&)rMessage;
+    if (message.mnType == 0x17) {
+        if (message.mnControl == 0x590cb98 && message.mnValue < self->mViews.size()) {
+            SP::cSPUIFeedEditAssetView* const pView = self->mViews[message.mnValue];
+            switch (pView->mnMode) {
+            case SP::cSPUIFeedEditAssetView::kModeNormal:
+            case SP::cSPUIFeedEditAssetView::kModeFlash:
+                Select_65ea00(pView);
+                self->mnSelectedAsset = ((cSPUIFeedEdit*)self->Edit())->GetAssetIndex(pView->mnAssetID);
+                self->Edit()->UpdateGrid();
+                break;
+            case SP::cSPUIFeedEditAssetView::kModeSelected:
+                pView->SetMode(SP::cSPUIFeedEditAssetView::kModeNormal);
+                self->mnSelectedAsset = (unsigned int)-1;
+                self->Edit()->UpdateGrid();
+                break;
+            }
+        }
+    } else if (message.mnType == 0x18) {
+        if (message.mnValue == 0x58b5d5b) {
+            self->mbNameSet = message.mnState != 0;
+            ((cSPUIFeedEdit*)self->Edit())->FUN_0065cae0();
+        } else if (message.mnValue == 0x58b5d76) {
+            self->mbDescriptionSet = true;
+            ((cSPUIFeedEdit*)self->Edit())->FUN_0065cae0();
+        }
+    } else if (message.mnType == 0x287259f6) {
+        const unsigned int nId = message.mpSource->GetId();
+        if (message.mpSource->GetCommandId() == 0x590cb98) {
+            if (nId < self->mViews.size()) {
+                const SP::cSPUIFeedEditAssetView* const pView = self->mViews[nId];
+                ((cSPUIFeedEdit_s0065_df30*)self->Edit())->RemoveAsset(((const int*)&pView->mnAssetID)[0], ((const int*)&pView->mnAssetID)[1]);
+            }
+        } else {
+            switch (nId) {
+            case 0x58b5d7e:
+                self->Edit()->SetPage(self->mnCurPage - 1);
+                break;
+            case 0x58b5d84:
+                self->Edit()->SetPage(self->mnCurPage + 1);
+                break;
+            case 0x5937900: {
+                FeedText_65ea00* const pTitle = (FeedText_65ea00*)FUN_005febd0((VObj*)self->mpRootWin->GetChild(0x58b5d5b, true));
+                FeedText_65ea00* const pDescription = (FeedText_65ea00*)FUN_005febd0((VObj*)self->mpRootWin->GetChild(0x58b5d76, true));
+                switch (self->mMode) {
+                case 0:
+                    ((SP::cPollinator_s0060_f910*)Pollinator_0067cb30())->CreateMyFeed(
+                        (void*)pTitle->GetText(), (void*)pDescription->GetText(), (int)self->mNewAssets);
+                    break;
+                case 1: {
+                    const wchar_t* const pFeedId = self->mpFeedId;
+                    ((SP::cPollinator_s0060_f910*)Pollinator_0067cb30())->UpdateMyFeed(
+                        (void*)pFeedId, (void*)pDescription->GetText(), self->mNewAssets, self->mDeletedAssets);
+                    break;
                 }
-                if (v->mnMode == 3) {
-                    v->SetMode(1);
-                    *(int*)(s + 0xac) = -1;
-                    ((cSPUIFeedEdit_s0065_d050*)this)->UpdateGrid();
-                    return;
                 }
+                self->mbTransactionActive = true;
+                break;
+            }
             }
         }
+    } else if (message.mnType == 0x3326e8a) {
+        const FeedLink_65ea00* const pLink = (const FeedLink_65ea00*)message.mpData;
+        if (pLink->mpUri && wcsncmp(pLink->mpUri, gAssetScheme, gAssetSchemeLength) == 0)
+            RequestAsset_65ea00(pLink);
+        else
+            return self->mFrameSet.HandleLocationChange(message.mpSource, pLink->mpUri, pLink->mpFrame, false);
+    } else if (message.mnType == 0x3326e8b) {
+        EA::XHTML::DOM::Form* const pForm = (EA::XHTML::DOM::Form*)message.mpData;
+        return self->mFrameSet.HandleFormSubmit(message.mpSource, pForm);
+    } else if (message.mnType == 0x43b0aee) {
+        FUN_00809db0(0, gFeedHelpId);
+        return true;
     }
-    else if (p && p[2] == 0x18) {
-        if (p[4] == 0x58b5d5b) { *(bool*)(s + 0x139) = (p[5] != 0); ((cSPUIFeedEdit*)this)->FUN_0065cae0(); return; }
-        if (p[4] == 0x58b5d76) { *(char*)(s + 0x13a) = 1; ((cSPUIFeedEdit*)this)->FUN_0065cae0(); return; }
-    }
-    else if (p && p[2] == 0x287259f6) {
-        int* o = (int*)*p;
-        uint32_t controlId = (*(uint32_t(__thiscall*)(void*))Vslot(o, 0x1c))(o);
-        int k = (*(int(__thiscall*)(void*))Vslot(o, 0x20))(o);
-        if (k == 0x590cb98) {
-            if (controlId < ((*(int*)(s + 0xc8) - *(int*)(s + 0xc4)) >> 2)) {
-                cSPUIFeedEditAssetView_s0065_ea00* v = *(cSPUIFeedEditAssetView_s0065_ea00**)(*(int*)(s + 0xc4) + controlId * 4);
-                ((cSPUIFeedEdit_s0065_df30*)this)->RemoveAsset((int)v->mnAssetID, (int)(v->mnAssetID >> 32));
-                return;
-            }
-        }
-        else {
-            if (controlId == 0x58b5d7e) { ((cSPUIFeedEdit_s0065_d050*)this)->SetPage(*(uint32_t*)(s + 0xac)); return; }
-            if (controlId == 0x58b5d84) { ((cSPUIFeedEdit_s0065_d050*)this)->SetPage(*(uint32_t*)(s + 0xa8)); return; }
-            if (controlId == 0x5937900) {
-                void* a = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(mpLayout, 0xf0))(mpLayout, 0x58b5d5b, 1);
-                void* b = (*(void*(__thiscall*)(void*, uint32_t, int))Vslot(mpLayout, 0xf0))(mpLayout, 0x58b5d76, 1);
-                (void)a; (void)b;
-                if (mnAssetRowCount == 0) { *(char*)(s + 0x139) = 0; }
-                else if (mnAssetRowCount == 1) { *(char*)(s + 0x139) = 1; }
-                *(char*)(s + 0x139) = 1;
-                return;
-            }
-        }
-    }
-    else if (p && p[2] == 0x3326e8a) {
-        *(char*)(s + 0x139) = 1;
-        return;
-    }
-    else if (p && p[2] == 0x3326e8b) {
-        *(char*)(s + 0x13a) = 1;
-        return;
-    }
-    else if (p && p[2] == 0x43b0aee) {
-        FUN_00809db0(0, (void*)0x1526ce4);
-        return;
-    }
+    return false;
 }
 
 // @ 0x0065ef10

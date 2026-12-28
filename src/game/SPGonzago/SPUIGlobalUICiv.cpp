@@ -164,7 +164,6 @@ struct SerReaderVT {
 #include "SP/cTerrainEditor.h"
 #define STANDIN_CPLANET_00C707E0
 #include "SPGonzago/StandInCallees.h"
-#include "SPGonzago/StarSystemCallees.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"

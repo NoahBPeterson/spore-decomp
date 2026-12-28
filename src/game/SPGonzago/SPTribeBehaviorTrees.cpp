@@ -2880,7 +2880,6 @@ struct cSocialData {
 class cSocialActionHost {
 public:
     void ReleaseTarget(cActionState* pState);
-    int Start(cActionState* pState);
     int Update(cActionState* pState);
     static float TryTribeTool(cSocialActionHost* self, uint32_t nA, uint32_t nB, uint32_t nFlags,
                               cBehaviorStimuli_s00db_3e90* pStimuli, uint8_t* pbFlag);
@@ -15491,71 +15490,139 @@ void ReleaseSocialTargetState(void*, void*, void*, void*, void*, cSocialTargetSt
     }
 }
 
+// What the tribe's social action uses of a citizen.
+struct cSocialBlock_s00db4140 {
+    uint32_t mTarget;                            // +0x00, +0x1a4 of the vignette
+    uint32_t mAnimation;                         // +0x04
+    bool     mbPlaced;                           // +0x08
+    cSocialBlock_s00db4140() : mAnimation(0) {}
+};
+struct cSocialVignette_s00db4140 {
+    char m_pad00[0x1a4];
+    char mBlock[0x224 - 0x1a4];                  // +0x1a4
+    bool (__cdecl* mpfnDestroyBlock)(Obj_s00db3c10*);   // +0x224
+};
+struct cToolTuning_s00db4140 {
+    char  m_pad00[8];
+    int   mKind;                                 // +0x08
+    char  m_pad0c[0xa8 - 0x0c];
+    float mfRadius;                              // +0xa8
+};
+struct cSocialBrain_s00db4140 {
+    char    m_pad00[8];
+    Stimuli mStimuli;                            // +0x08
+};
+struct cSocialLoco_s00db4140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPosition();        // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual bool GetIsPlayerOwned();             // +0x58
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88();
+    virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0();
+    virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0();
+    virtual void vd4(); virtual void vd8(); virtual void vdc(); virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void StopMovement();                 // +0xec
+};
+struct cSocialCitizen_s00db4140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void SetTarget(void* target, bool a, bool b);          // +0x84
+    virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0();
+    virtual cToolTuning_s00db4140* GetToolTuning(uint32_t tool);   // +0xb4
+
+    char m_pad04[0xc0 - 4];
+    cSocialLoco_s00db4140 mLoco;                 // +0xc0
+    char m_padc4[0x5a8 - 0xc4];
+    int  mTarget;                                // +0x5a8
+    char m_pad5ac[0xb4c - 0x5ac];
+    cSocialBrain_s00db4140* mpBrain;             // +0xb4c
+};
+struct cSocialNoun_s00db4140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void* AsInterface(uint32_t id);      // +0xb8
+};
+struct cSocialGameView_s00db4140 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void FindObjects(const Vector3* position, float radius, void* list, int zero, bool (*filter)(void*, void*), void* context);   // +0x48
+};
+struct cNounList_s00db4140 {
+    cSocialNoun_s00db4140** mpBegin;
+    cSocialNoun_s00db4140** mpEnd;
+    cSocialNoun_s00db4140** mpCapacity;
+    uint32_t mAllocator[2];
+    cNounList_s00db4140() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct cActionResult_s00db4140 { int mState; int mPhase; };
+
 // @ 0x00db4140
-int cSocialActionHost::Start(cActionState* pState)
+// Starts the social power: the leader plays its vignette and calls the citizens around, the others face the leader.
+bool StartSocialPower(cSocialCitizen_s00db4140* self, void*, void*, void*, void*, cActionResult_s00db4140* result)
 {
-    void* pAnimation = nullptr;
-    (void)pAnimation;
+    ::cAgentOrder* vignette = ((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x74eab7f8, 0, self);
+    if (((SP::cSPCreatureCitizen*)self)->IsLeader() && self->mLoco.GetIsPlayerOwned()) {
+        cSocialVignette_s00db4140* const created = (cSocialVignette_s00db4140*)((::VignetteList*)::GetOrderManager())->Insert(
+            (const char*)0x74eab7f8, 0x20, 0x18eb4b7, (int)"SocialPower");
+        vignette = (::cAgentOrder*)created;
+        cSocialBlock_s00db4140* const block = (cSocialBlock_s00db4140*)created->mBlock;
+        new (block) cSocialBlock_s00db4140;
+        block->mTarget = 0;
+        block->mbPlaced = false;
+        created->mpfnDestroyBlock = &FUN_00db3c10;
 
-    ConfigureSocialQuery(this, nullptr, nullptr);
-    BeginAnimation((cObject*)this, 0, 0);
+        const int* const order = (const int*)((::cAgentOrderManager*)self->mpBrain)->FirstPending();
+        if (order && *order == 0x16) {
+            const uint32_t tool = *(const uint32_t*)((::Property_s0057_27b0*)((char*)order + 0x39))->GetUInt32Value();
+            cToolTuning_s00db4140* const tuning = self->GetToolTuning(tool);
+            if (tuning && tuning->mKind == 0x38) {
+                ((::cSPCreatureBase_s00c1_8b40*)self)->FUN_00c196a0(tool, true, false);
+                FUN_00da61e0((cSPCreatureCitizen_s00da_5900*)self, 0x16);
 
-    if (((const SP::cSPCreatureCitizen*)this)->IsLeader() && ((cObject*)this)->CallChar(0x58) != 0) {
-        void* pBuffer = nullptr;
-        (void)pBuffer;
-        ConfigureSocialQuery(this, (uint8_t*)0x20, "SocialPower");
-        int nQuery = StartAnimation(this, 0x10000000);
-
-        *(uint32_t*)((uint8_t*)(intptr_t)nQuery + 0x1a8) = 0;
-        *(uint32_t*)((uint8_t*)(intptr_t)nQuery + 0x1a4) = 0;
-        *(uint8_t*)((uint8_t*)(intptr_t)nQuery + 0x1ac) = 0;
-        *(void**)((uint8_t*)(intptr_t)nQuery + 0x224) = (void*)&PlaceTargetsEntry;
-
-        cObject* pManager = (cObject*)GetSocialQueryManager();
-        if (pManager != nullptr && *(uint32_t*)pManager == 0x16) {
-            cObject* pQuery = (cObject*)GetCurrentActionTarget(this, 0);
-            void* pFound = *(void**)((uint8_t*)pQuery + 0xb4);
-            if (pFound != nullptr && *(int*)((uint8_t*)pFound + 8) == 0x38) {
-                PressBehaviourButton(0, 1, 0.0f, 0);
-                FinishAction((cSocialActionHost*)this, 0x16);
-
-                void* pListA = nullptr;
-                void* pListB = nullptr;
-                (void)FindNearbyObjects(this, *(float*)((uint8_t*)pFound + 0xa8), 0,
-                                        (void*)0, 0);
-                for (; pListA != pListB; pListA = (uint8_t*)pListA + 4) {
-                    cObject* pEntry = *(cObject**)pListA;
-                    if (pEntry == nullptr)
+                cNounList_s00db4140 nouns;
+                ((cSocialGameView_s00db4140*)SP::GameViewManager())->FindObjects(self->mLoco.GetPosition(), tuning->mfRadius, &nouns, 0,
+                                                                                &FUN_00d9a9c0, 0);
+                for (cSocialNoun_s00db4140 **it = nouns.mpBegin, **end = nouns.mpEnd; it != end; ++it) {
+                    if (!*it)
                         continue;
-                    cObject* pComp = (cObject*)pEntry->Call(0xb8, 0x4f176642);
-                    if (pComp == nullptr)
+                    cSocialCitizen_s00db4140* const citizen = (cSocialCitizen_s00db4140*)(*it)->AsInterface(0x4f176642);
+                    if (!citizen || !FireTarget((cSPCreatureBase*)citizen) || citizen == self)
                         continue;
-                    if (GetCombatantDamageState(pComp) == 0)
-                        continue;
-                    if (pComp == (cObject*)this)
-                        continue;
-                    void* pAnim = (void*)(intptr_t)PressBehaviourButton(0, 0x10000000,
-                                                                       10.0f, 0);
-                    if (pAnim == nullptr)
-                        continue;
-                    *(uint32_t*)((uint8_t*)pAnim + 0x0c) = 1;
+                    int* const stimulus = (int*)citizen->mpBrain->mStimuli.Add(0, 0x10000000, 5.0f, (StimulusTarget*)self);
+                    if (stimulus)
+                        stimulus[3] = 1;
                 }
+                ((::ObjVec_s00ad_92d0*)&nouns)->Destroy();
             }
         }
     } else {
-        int nAnim = PlayIdleAnimation((cObject*)this, 0, 0x10000000);
-        if (nAnim != 0) {
-            void* pBlock = WatchMemoryBlock((void*)(intptr_t)nAnim);
-            intptr_t nOffset = pBlock == nullptr ? 0 : (intptr_t)pBlock + 0x5a8;
-            ((cObject*)this)->Call(0x84, (void*)nOffset, (void*)(intptr_t)1);
+        void* const stimulus = self->mpBrain->mStimuli.Find(0, 0x10000000);
+        if (stimulus) {
+            cSocialCitizen_s00db4140* const leader = (cSocialCitizen_s00db4140*)WatchMemoryBlock((cStimulusContext*)stimulus);
+            self->SetTarget(leader ? &leader->mTarget : 0, true, false);
         }
     }
-
-    ResetGroupMovement(0);
-    ((cObject*)this)->Call(0xec);
-    pState->mpTarget = nullptr;
-    pState->mnState = 0;
-    return 1;
+    ((::cVarListEditor*)self->mpBrain)->SetSelection((::SelItem*)vignette, (int)self, 0, 0);
+    self->mLoco.StopMovement();
+    result->mState = 0;
+    result->mPhase = 0;
+    return true;
 }
 
 // @ 0x00db4370

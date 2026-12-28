@@ -20,6 +20,7 @@ extern "C" char g_14613b8[];
 #include <intrin.h>
 #include <xmmintrin.h>
 #include "cSPUILayout.h"
+#include "cSPTransform.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cPlanet.h"
 #include "SP/cPropertyManager.h"
@@ -337,7 +338,7 @@ template <typename T> struct hkLocalArray : hkArray<T> {
 struct __declspec(align(16)) Vec16 { float x, y, z, w; };
 struct Tri { int a, b, c; };
 struct cSPTransform_s00b6_4470 { uint8_t d[0x38]; };
-void* translateTransform(void* out, void* in, void* delta);   // 0x006271a0
+__declspec(noalias) void* translateTransform(void* out, void* in, void* delta);   // 0x006271a0
 struct Property {
     uint8_t pad[0x12];
     short type;                 // +0x12 (9 = int)
@@ -4650,6 +4651,42 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
     return false;
 }
 
+extern const ::rw::math::fpu::Matrix33Template<float, 0> g_16872f8;       // 0x016872f8  the identity rotation
+extern int gMaxLayerTriangles;                                            // 0x0156ae40
+
+template <> __declspec(noalias) ::rw::math::fpu::Matrix33Template<float, 0>& ::rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m);
+inline cSPMatrix3::cSPMatrix3(const ::rw::math::fpu::Matrix33Template<float, 0>& m) { Assign(m); }
+inline cSPTransform::cSPTransform() : mFlags(0), mModificationCount(0), mRotation(g_16872f8) {}
+
+inline cSPVector3 Negated(cSPVector3 v) { return cSPVector3(-v.x, -v.y, -v.z); }
+
+// @ 0x00b65250
+// Builds the collision shape of one level of detail: the layer's vertices and triangles, moved by -offset and scaled,
+// in a mesh shape, wrapped with its MOPP code in a new hkMoppBvTreeShape.  0 if the layer has no geometry.
+hkMoppBvTreeShape_s00b63eb0* __cdecl FUN_00b65250(Sec* model, int layer, float scale, const cSPVector3& offset)
+{
+    hkSimpleMeshShape_s010c6490* mesh;
+    bool found;
+    {
+    cSPTransform transform;
+    transform.SetTranslation(Negated(offset));
+    transform.SetScale(scale);
+    mesh = new hkSimpleMeshShape_s010c6490(g_15ba104);
+    found = CollectLayerGeometry(model, layer, true, gMaxLayerTriangles, (const cSPTransform_s00b6_4470&)transform,
+                             (hkArray<Vec16>*)&mesh->m_vertices, &mesh->m_triangles);
+    }
+    if (found) {
+    hkShapeCollection_s00b63eb0* collection = (hkShapeCollection_s00b63eb0*)mesh;
+    hkMoppFitToleranceRequirements_s00b63eb0 requirements;
+    hkMoppCode_s00b63eb0* code = hkMoppUtility_s00b63eb0::buildCode(collection, requirements);
+    hkMoppBvTreeShape_s00b63eb0* shape = new hkMoppBvTreeShape_s00b63eb0(collection, code);
+    collection->removeReference();
+    code->removeReference();
+    return shape;
+    }
+    return 0;
+}
+
 // @ 0x00b653d0
 struct M3_s00b653d0 { void FUN_0041cb40(void*); };                       // Matrix3::Assign (ecx=dest), 0x0041cb40
 struct HkConvexShapeOps_s00b653d0 { u32 FUN_010c1fe0(u32,u32,u32,float*,float); };  // hkConvexVerticesShape ctor, 0x010c1fe0
@@ -4662,7 +4699,6 @@ struct Obj103_s00b653d0 {
 };
 struct Obj103b_s00b653d0 { float* FUN_00aef400(); };                     // 0x00aef400
 void __cdecl FUN_010edf70(void*,void*,void*,u32);                         // 0x010edf70
-extern "C" char g_16872f8[];                                              // 0x016872f8
 extern float g_15ba104;                                                   // 0x015ba104
 
 u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
@@ -4676,7 +4712,7 @@ u32 __cdecl FUN_00b653d0(u32 p1, u32 p2, u32 p3, float* p4, u32 p5)
 
     local_36 = 0;
     local_38 = 0;
-    ((M3_s00b653d0*)&local_24)->FUN_0041cb40((void*)g_16872f8);
+    ((M3_s00b653d0*)&local_24)->FUN_0041cb40((void*)&g_16872f8);
     local_38 |= 4;
     local_58 = *(u32*)&p4[1] ^ 0x80000000u;
     local_5c = *(u32*)&p4[0] ^ 0x80000000u;

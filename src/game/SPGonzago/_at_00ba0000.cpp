@@ -48,6 +48,7 @@ using eastl::rbtree_node_base;
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSpeciesArchetype.h"
 #include "SP/cGameNounManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -70,8 +71,9 @@ using eastl::rbtree_node_base;
 #include "SP/cGonzagoTimer.h"
 #include "SP/cPlayerViews.h"
 #define STANDIN_PLAYER_INNER_00bb9bb0
+#define STANDIN_GAMEDATA
 #include "SPGonzago/StandInCallees.h"
-#include "SPGonzago/StarSystemCallees.h"
+#include "SPGonzago/GlobalUICivCallees.h"
 #include "SPGonzago/CityDataCallees.h"
 #include "SP/cPropertyList.h"
 namespace SP { class cGameViewManager; }
@@ -1012,6 +1014,7 @@ struct Eh {
     uint     bucketCount;                                   // +0x08
     uint     size;                                          // +0x0c
     char     pad10[0x10];
+    HtNode* End() const { return bucket[bucketCount]; }
     void Find(HIter* it, const void* key);                  // 0x00645ed0
     void Insert2(HIter* it, const void* key, uint tag);     // 0x00ba3250
     void* GetOrAdd2(const void* key);                       // 0x00ba3a80
@@ -1378,17 +1381,11 @@ uint32_t g_initA = 0;            // 0x1689e0c
 uint32_t g_initB = 0;            // 0x1689e20
 extern "C" int __cdecl atexit(void (__cdecl*)(void));
 
-__forceinline void FUN_00ba61b0(uint32_t key, void** out) { ba5650::FUN_00ba61b0(key, (int*)out); }  // 0xba61b0
-extern "C" void* __fastcall FUN_005ecf80(void* self, int, void* out, int hash);          // 0x5ecf80
 
 
 
-extern "C" void* __fastcall FUN_00ba8010(void* self, int, void* out, int x);              // 0xba8010
-extern "C" void  __fastcall FUN_00b8dde0(void* self, int, void* x, int y); // 0xb8dde0
 
-extern "C" void* __fastcall FUN_00b8d8e0(void* self, int, void* out);  // 0xb8d8e0
 
-extern "C" void  __fastcall FUN_0103ca40(void* self, int);             // 0x103ca40
 extern "C" float __cdecl FUN_010431e0(void* props, int id);            // 0x10431e0
 
 extern "C" void  __fastcall FUN_00fe8450(void* out, int);              // 0xfe8450
@@ -1447,29 +1444,55 @@ struct WStr {
 };
 extern WStr    g_WStrA;             // 0x1689dfc
 extern WStr    g_WStrB;             // 0x1689e10
-extern WStr    g_CachedName;        // 0x156c63c
-struct StarSystem {
+struct StarSystem {                             // SP::cStarRecord
     char     pad_0000[0x70];
-    uint32_t mnBaseKey;                       // +0x70
+    uint32_t mKey;                            // +0x70
     char     pad_0074[0xac - 0x74];
-    uint8_t  mnBodyIndex;                     // +0xac
+    uint8_t  mPlanetCount;                    // +0xac
 };
-struct StarBody {
-    char     pad_0000[0x18];
-    WStr     mName;                           // +0x18
-    char     pad_0024[0x28 - 0x24];
-    int      mnKind;                          // +0x28
-    int      mnSubKind;                       // +0x2c
-    char     pad_0030[0x4c - 0x30];
-    uint8_t  mb4c;                            // +0x4c
-    char     pad_004d[0xb0 - 0x4d];
-    float    mfB0;                            // +0xb0
-    float    mfB4;                            // +0xb4
-    char     pad_00b8[0x130 - 0xb8];
-    uint8_t  mb130;                           // +0x130
+namespace SP {
+class cPlanetRef_s00b8_dae0;
+class cSPSpaceTrading_s0103_c3a0 { public: void ChooseNPCSpices(cPlanetRef_s00b8_dae0* pPlanet, bool); };   // 0x0103ca40
+}
+// The planets' names: eastl::basic_string<wchar_t> with the library's inlined copy assignment and destructor.
+struct PlanetName_s00ba8830 : eastl::string16 {
+    PlanetName_s00ba8830& operator=(const PlanetName_s00ba8830& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    ~PlanetName_s00ba8830()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct cPlanetNameGenerator_s00ba8830 { PlanetName_s00ba8830 GetName(uint32_t type); };   // 0x005ecf80 cSPNameGenerator::GetName
+extern const PlanetName_s00ba8830 gHomeWorldName;   // 0x0156c63c  the name the player gave the home world, or empty
+const uint32_t kPlanetNames = 0x7e1310a;            // cSPNameGenerator's planet names
+struct TerrainKey_s00ba8830 { uint32_t mInstance, mType, mGroup; };
+struct ModelLibrary_s00ba8830 { TerrainKey_s00ba8830 GetModelKey(uint32_t planetID); };   // 0x00ba8010
+struct StarBody {                               // SP::cPlanetRecord
+    virtual int AddRef();
+    virtual int Release();
+    char     pad_0004[0x18 - 0x04];
+    PlanetName_s00ba8830 mName;               // +0x18
+    int      mType;                           // +0x28  SP::ePlanetType
+    int      mFlags;                          // +0x2c
+    char     pad_0030[0x130 - 0x30];
+    bool     mbHomeWorld;                     // +0x130
     char     pad_0131[0x194 - 0x131];
-    int      mn194;                           // +0x194
+    int      mTechLevel;                      // +0x194
 };
+static __forceinline void ReleaseBody(StarBody*& body)
+{
+    if (body) {
+        StarBody* const old = body;
+        body = 0;
+        old->Release();
+    }
+}
 typedef WStr* (__cdecl* GetWStrFn)(void*);
 namespace SP {
 }
@@ -1482,39 +1505,6 @@ extern float g_13ec4d0;                         // 0x13ec4d0: 100.0, star densit
 extern float g_1473c70;                         // 0x1473c70: 10.0, planet density default
 extern float g_13f11c8;                         // 0x13f11c8: 1e-6, star volume scale
 extern float g_1485378;                         // 0x1485378: 0.0
-typedef void (__thiscall* VCall1)(void*);
-static inline void StarBody_Release(void* o)
-{
-    (*(void (__thiscall**)(void*))((char*)*(void**)o + 4))(o);
-}
-static void* MakeStarBody(cStarManager_s00ba_8830* self, StarSystem* star, void* nameGen,
-                          int kind, int subKind, int flag194, bool useCached)
-{
-    void* obj = 0;
-    FUN_00ba61b0((uint32_t)star->mnBodyIndex * 0x1000000u + star->mnBaseKey, &obj);
-
-    WStr  tmp = { 0, 0, 0 };
-    WStr* name;
-    bool  usedTemp = false;
-    if (useCached && g_CachedName.mpBegin != g_CachedName.mpEnd) {
-        name = &g_CachedName;
-    } else {
-        name = (WStr*)FUN_005ecf80(nameGen, 0, &tmp, 0x7e1310a);
-        usedTemp = true;
-    }
-
-    StarBody* body = (StarBody*)obj;
-    if (name != &body->mName)
-        body->mName.Assign(name->mpBegin, name->mpEnd);
-    if (usedTemp && (((char*)tmp.mpCapacity - (char*)tmp.mpBegin) & 0xfffffffe) > 2 &&
-        tmp.mpBegin != 0)
-        operator delete[](tmp.mpBegin);
-
-    body->mnKind   = kind;      // +0x28
-    body->mnSubKind = subKind;  // +0x2c
-    body->mn194    = flag194;   // +0x194
-    return obj;
-}
 struct PropertyObject {
     char     pad_0000[0x12];
     uint16_t mnType;   // +0x12  (0xd == float)
@@ -3808,97 +3798,90 @@ void* __fastcall FUN_00ba3ef0(void* self_)
     return s;
 }
 
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950, shared by every AutoRefCount
+namespace s00f3c060 { int GetThing(); }                     // 0x00f3c0e0
+// The vtable slots of a creature that the relationship lookup calls.
+struct RelationCreature {
+    virtual int AddRef(); virtual int Release();
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsDestroyed();                             // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v2a(); virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
+    virtual bool IsAvatar();                                // +0xd0
+
+    const SP::cSPCreatureBase* Base() const { return (const SP::cSPCreatureBase*)this; }
+    bool TestFlag(int bit) const { return (Base()->mGeneralFlags >> bit) & 1; }
+    const port_00ba39f0::RelationKey& SpeciesKey() const { return (const port_00ba39f0::RelationKey&)Base()->mSpeciesKey; }
+};
+struct CreatureNode { RelationCreature* mpCreature; int mRelation; };   // a node of Goal::map2
+struct CreatureIterator { CreatureNode* mpNode; CreatureNode** mpBucket; };
+extern "C" char* gpGlobalUI;                                // 0x016c7aa4
+
 // @ 0x00ba3f90
 int Goal::Resolve(const void* key, void* a_, void* b_)
 {
-    Goal* self = this;
-    char* a = (char*)a_;
-    char* b = (char*)b_;
-    const uint* k = (const uint*)key;
-    void* mode = SP_GetCurrentGameMode();
-    if (mode == &g_1654c10) {
-        if ((a == 0 || ((*(uint*)(a + 0xb58) >> 9) & 1)) &&
-            (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)))
+    RelationCreature* a = (RelationCreature*)a_;
+    RelationCreature* b = (RelationCreature*)b_;
+    if (SP_GetCurrentGameMode() == &g_1654c10) {
+        if ((!a || a->TestFlag(9)) && (!b || b->TestFlag(9)))
             return 6;
-        a = 0;
-        if (b == 0 || ((*(uint*)(b + 0xb58) >> 9) & 1)) {
-            if (a_ == 0) return 0;
-            a = (char*)a_;
-            if ((*(uint*)(a + 0xb58) >> 9) & 1) return 0;
-        }
-        if (a == 0) return 0;
-        char ok = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0x2c))(a);
-        if (ok == 0 && *(char*)(a + 0xb5e) == 0) {
-            HIter it;
-            self->map2.Find(&it, &a);
-            if (it.node == self->map2.bucket[self->map2.bucketCount]) {
-                void* mgr = *(void**)0x016c7aa4;    // cThingManager singleton
-                void* thing = (*(void*(__thiscall**)(void*))((char*)*(void**)mgr + 0x74))(mgr);
-                int val;
-                if (((*(uint*)(a + 0xb58) >> 8) & 1) == 0) {
-                    void* gd = ((GameData_s00ba_3860*(*)(char*, void*))0x00b18530)(a, thing);
-                    val = ((int(__cdecl*)(void*, int, void*))0x00ba28a0)(gd, 0, a);
-                } else {
-                    val = 6;
+        RelationCreature* held = 0;
+        EA::AutoRefCount<EA::UTFWinControls::IWinText>& reference = (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)held;
+        if (b && !b->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)b;
+        else if (a && !a->TestFlag(9))
+            reference = (EA::UTFWinControls::IWinText*)a;
+        if (held) {
+            RelationCreature* creature = held;
+            _ReadWriteBarrier();
+            if (!creature->IsDestroyed() && !creature->Base()->mbDead) {
+                CreatureIterator it;
+                map2.Find((HIter*)&it, &held);
+                if (it.mpNode != (CreatureNode*)map2.End()) {
+                    const int relation = it.mpNode->mRelation;
+                    creature->Release();
+                    return relation;
                 }
-                void* slot = self->map2.GetOrAdd2(&a);
-                *(int*)slot = val;
-                (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-                return val;
+                const int playerThing = ((int (__thiscall*)(void*))&s00f3c060::GetThing)(*(void**)(gpGlobalUI + 0x74));
+                const int relation = creature->TestFlag(8) ? 6
+                    : FUN_00ba28a0((void*)((SP::cGameData_s00b1_81d0*)creature)->GetDefinition(), playerThing, creature);
+                *(int*)map2.GetOrAdd2(&held) = relation;
+                const int stored = *(int*)map2.GetOrAdd2(&held);
+                creature->Release();
+                return stored;
             }
-            int r = *(int*)((char*)it.node + 4);
-            (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
-            return r;
+            creature->Release();
         }
-        (*(void(__thiscall**)(char*))((char*)*(void**)a + 4))(a);
         return 0;
     }
-    if (a != 0) {
-        if (b != 0) {
-            char c1 = (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a);
-            if (c1 == 0) {
-                char c2 = (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b);
-                if (c2 == 0) goto lab_424d;
-            }
+    if (!a || !b || a->IsAvatar() || b->IsAvatar()) {
+        if (a && a->IsAvatar() && (!b || b->IsAvatar()))
+            return 6;
+        port_00ba39f0::RelationKey species = *(const port_00ba39f0::RelationKey*)key;
+        if (a && !a->IsAvatar())
+            species = a->SpeciesKey();
+        else if (b && !b->IsAvatar())
+            species = b->SpeciesKey();
+        port_00ba39f0::RelationMap& speciesRelations = (port_00ba39f0::RelationMap&)map1;
+        const port_00ba39f0::Iterator it = speciesRelations.find(species);
+        if (it.mpNode != speciesRelations.mpBucketArray[speciesRelations.mnBucketCount] && it->second.mnA)
+            return it->second.mnA;
+        if (a && !a->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = a->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
-        if ((*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b == 0) return 6;
-            if ((*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) != 0) return 6;
-        }
-    }
-    {
-        uint local[3];
-        local[0] = k[0]; local[1] = k[1]; local[2] = k[2];
-        if (a == 0 || (*(char(__thiscall**)(char*))((char*)*(void**)a + 0xd0))(a) != 0) {
-            if (b != 0 && (*(char(__thiscall**)(char*))((char*)*(void**)b + 0xd0))(b) == 0) {
-                local[0] = *(uint*)(b + 0xb28);
-                local[1] = *(uint*)(b + 0xb2c);
-                local[2] = *(uint*)(b + 0xb30);
-            }
-        } else {
-            local[0] = *(uint*)(a + 0xb28);
-            local[1] = *(uint*)(a + 0xb2c);
-            local[2] = *(uint*)(a + 0xb30);
-        }
-        HIter it;
-        self->map1.Find(&it, local);
-        if (it.node != self->map1.bucket[self->map1.bucketCount] &&
-            *(int*)((char*)it.node + 0xc) != 0)
-            return *(int*)((char*)it.node + 0xc);
-    }
-    {
-        if (a != 0 && ((*(uint*)(a + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)a)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
-        }
-        if (b != 0 && ((*(uint*)(b + 0xb58) >> 9) & 1) == 0) {
-            const void* c = ((SP::cSPCreatureBase*)b)->GetArchetype();
-            if (c) return *(int*)((char*)c + 0x390);
+        if (b && !b->TestFlag(9)) {
+            const SP::cSpeciesArchetype* archetype = b->Base()->GetArchetype();
+            if (archetype)
+                return archetype->initialAvatarRelationship;
         }
     }
-lab_424d:
-    if (a != 0 && b != 0)
-        return ((int(__cdecl*)(char*, char*))0x00ba27b0)(a, b);
+    if (a && b)
+        return ((int (__thiscall*)(Goal*, void*, void*))&FUN_00ba27b0)(this, a, b);
     return 0;
 }
 
@@ -7114,74 +7097,69 @@ float* RandomConeDirection(float* out, float spread)
 }
 
 // @ 0x00ba8830
+// Gives the player's star its five planets: the home world, with the terrain, scores and spice of the starter world, a
+// barren one, a terrestrial one generated from a fixed id, another barren one and a gas giant.
 void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
 {
-    StarSystem* star = (StarSystem*)starPtr;
+    StarSystem* const star = (StarSystem*)starPtr;
     if (((cStarRecord_s00bb_9af0*)star)->TestFlag(0x8000))
-        star->mnBodyIndex = 0;
-    if (star->mnBodyIndex != 0)
+        star->mPlanetCount = 0;
+    if (star->mPlanetCount != 0)
         return;
 
     ((n00bb9950::cStarRecord*)star)->SetFlags(0x100, false);
+    cPlanetNameGenerator_s00ba8830* const names = (cPlanetNameGenerator_s00ba8830*)NameGenerator();
+    StarBody* planet = 0;
 
-    void* nameGen = NameGenerator();
+    ba5650::FUN_00ba61b0((star->mPlanetCount << 24) + star->mKey, (int*)&planet);
+    planet->mName = gHomeWorldName.empty() ? names->GetName(kPlanetNames) : gHomeWorldName;
+    planet->mFlags = 2;
+    planet->mType = SP::kSPTerrestrial3;
+    planet->mTechLevel = 1;
+    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8dde0(
+        (cKey3*)&((ModelLibrary_s00ba8830*)this)->GetModelKey(((SP::cStarRecord*)star)->GetStarterWorldID()), 0);
+    planet->mbHomeWorld = true;
+    ba5650::FUN_00ba5f80((int)planet);
+    ((SP::cSPSpaceTrading_s0103_c3a0*)SP::SpaceTrading())->ChooseNPCSpices((SP::cPlanetRef_s00b8_dae0*)planet, true);
+    ++star->mPlanetCount;
+    ReleaseBody(planet);
 
-    // Body 0: kind 2/5/1 plus the orbit / spin / size setup.
-    {
-        void* obj = MakeStarBody(this, star, nameGen, 5, 2, 1, true);
-        StarBody* body = (StarBody*)obj;
+    ba5650::FUN_00ba61b0((star->mPlanetCount << 24) + star->mKey, (int*)&planet);
+    planet->mName = names->GetName(kPlanetNames);
+    planet->mFlags = 4;
+    planet->mType = SP::kSPBarren;
+    planet->mTechLevel = 1;
+    ((ba5650::cStarManager*)this)->InitTerraforming((int)planet, (int)star, 0);
+    ++star->mPlanetCount;
+    ReleaseBody(planet);
 
-        void* dummy = 0;
-        void* m = FUN_00ba8010(this, 0, &dummy, ((SP::cStarRecord*)star)->GetStarterWorldID());
-        FUN_00b8dde0(body, 0, m, 0);
-        body->mb130 = 1;
+    ba5650::FUN_00ba61b0((star->mPlanetCount << 24) + star->mKey, (int*)&planet);
+    planet->mName = names->GetName(kPlanetNames);
+    planet->mFlags = 0;
+    planet->mType = SP::kSPTerrestrial1;
+    planet->mTechLevel = 1;
+    ((ba5650::cStarManager*)this)->InitTerraforming((int)planet, (int)star, 0);
+    ((void (__thiscall*)(void*, int, int, unsigned int))&ba5650::FUN_00ba6310)(this, (int)planet, 0x6334d0ad, 0xaf);
+    ++star->mPlanetCount;
+    ReleaseBody(planet);
 
-        void* g = PlanetGenerator();
-        float orbit[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        void* v = FUN_00b8d8e0(body, 0, orbit);
-        (*(void (__thiscall**)(void*, void*))((char*)*(void**)g + 8))(g, v);
-        body->mfB0 = orbit[3];   // +0xb0
-        body->mfB4 = orbit[2];   // +0xb4
+    ba5650::FUN_00ba61b0((star->mPlanetCount << 24) + star->mKey, (int*)&planet);
+    planet->mName = names->GetName(kPlanetNames);
+    planet->mFlags = 0;
+    planet->mType = SP::kSPBarren;
+    planet->mTechLevel = 1;
+    ((ba5650::cStarManager*)this)->InitTerraforming((int)planet, (int)star, 0);
+    ++star->mPlanetCount;
+    ReleaseBody(planet);
 
-        void* r = ((void*(__cdecl*)(void*, int))SP::SpaceTrading)(body, 1);
-        FUN_0103ca40(r, 0);
-
-        star->mnBodyIndex++;
-        StarBody_Release(obj);
-    }
-
-    // Body 1: kind 2/4/1.
-    {
-        void* obj = MakeStarBody(this, star, nameGen, 2, 4, 1, false);
-        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
-        star->mnBodyIndex++;
-        StarBody_Release(obj);
-    }
-
-    // Body 2: kind 3/0/1 plus the special satellite descriptor.
-    {
-        void* obj = MakeStarBody(this, star, nameGen, 3, 0, 1, false);
-        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
-        ((void(__fastcall*)(void*, int, void*, int, int))ba5650::FUN_00ba6310)(this, 0, obj, 0x6334d0ad, 0xaf);
-        star->mnBodyIndex++;
-        StarBody_Release(obj);
-    }
-
-    // Body 3: kind 2/0/1.
-    {
-        void* obj = MakeStarBody(this, star, nameGen, 2, 0, 1, false);
-        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
-        star->mnBodyIndex++;
-        StarBody_Release(obj);
-    }
-
-    // Body 4: kind 1/2/0.
-    {
-        void* obj = MakeStarBody(this, star, nameGen, 1, 2, 0, false);
-        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
-        star->mnBodyIndex++;
-        StarBody_Release(obj);
-    }
+    ba5650::FUN_00ba61b0((star->mPlanetCount << 24) + star->mKey, (int*)&planet);
+    planet->mName = names->GetName(kPlanetNames);
+    planet->mFlags = 2;
+    planet->mType = SP::kSPGasGiant;
+    planet->mTechLevel = 0;
+    ((ba5650::cStarManager*)this)->InitTerraforming((int)planet, (int)star, 0);
+    ++star->mPlanetCount;
+    ReleaseBody(planet);
 }
 
 // @ 0x00ba8c40

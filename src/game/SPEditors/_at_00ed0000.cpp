@@ -2312,7 +2312,6 @@ struct StateSync_s00ed9150 {
     void* mPathEnds[3];     // +0x1c
     void __thiscall Set(bool bShowEffects);     // 0x00ed9990
 };
-void* __fastcall FUN_006c0200_s00ed9150(void*, int);    // 0x6c0200
 
 // Places the markers of the current level: its three effects, or the paths of the steps of a level that is a tutorial.
 // @ 0x00ed9990
@@ -2326,7 +2325,7 @@ void StateSync_s00ed9150::Set(bool bShowEffects)
     Step95d0* steps[3] = { 0, 0, 0 };
     Mission_s00ed9150* const pMission = (Mission_s00ed9150*)FUN_00efe5a0();
     if (pMission) {
-        const int* const pKind = ((const int* (__thiscall*)(void*))&FUN_006c0200_s00ed9150)(pMission);
+        const int* const pKind = (const int*)((SP::cCivData*)pMission)->GetColorID();   // the getter of +0x18, folded
         if (pKind) {
             position = ((Placed_s00ed9150*)pMission->AsInterface(0x1186577))->GetPosition();
             if (*pKind == -2) {
