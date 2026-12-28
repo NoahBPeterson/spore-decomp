@@ -255,7 +255,7 @@ inline void SetRasterDeltaState(int mode)
     }
 }
 
-struct Camera_s011f3f20 { int Check(); };                 // 0x011f3f20, RenderWare/_at_011f0000.cpp
+#include "nSPSkinner/CameraCheck.h"
 struct RwDevice_00528e90 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
     virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12();
@@ -266,22 +266,22 @@ inline void SetState_00528e90(uint32_t& state, uint32_t dirty, uint32_t value)
     *(uint32_t*)g_16fa38c |= dirty;
     state = value;
 }
-struct Vector4_00528e90 {
+struct SimdRow_00528e90 {
     __m128 v;
-    Vector4_00528e90(__m128 value) { v = value; }
-    Vector4_00528e90(const Vector4_00528e90& other) { v = other.v; }
+    SimdRow_00528e90(__m128 value) { v = value; }
+    SimdRow_00528e90(const SimdRow_00528e90& other) { v = other.v; }
 };
 inline __m128 VecSet_00528e90(float x, float y, float z, float w) { return _mm_set_ps(w, z, y, x); }
 inline __m128 VecZero_00528e90() { return _mm_setzero_ps(); }
 inline __m128 VecAxis_00528e90(float x, float y, float z) { return VecSet_00528e90(x, y, z, 0.0f); }
 inline __m128 VecOrigin_00528e90() { return VecZero_00528e90(); }
-inline Vector4_00528e90 XAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(1.0f, 0.0f, 0.0f)); }
-inline Vector4_00528e90 YAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(0.0f, 1.0f, 0.0f)); }
-inline Vector4_00528e90 ZAxis_00528e90() { return Vector4_00528e90(VecAxis_00528e90(0.0f, 0.0f, 1.0f)); }
-inline Vector4_00528e90 Zero_00528e90() { return Vector4_00528e90(VecOrigin_00528e90()); }
-struct Matrix44_00528e90 {
-    Vector4_00528e90 mRow0, mRow1, mRow2, mRow3;
-    Matrix44_00528e90(const Vector4_00528e90& a, const Vector4_00528e90& b, const Vector4_00528e90& c, const Vector4_00528e90& d) : mRow0(a), mRow1(b), mRow2(c), mRow3(d) {}
+inline SimdRow_00528e90 XAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(1.0f, 0.0f, 0.0f)); }
+inline SimdRow_00528e90 YAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(0.0f, 1.0f, 0.0f)); }
+inline SimdRow_00528e90 ZAxis_00528e90() { return SimdRow_00528e90(VecAxis_00528e90(0.0f, 0.0f, 1.0f)); }
+inline SimdRow_00528e90 Zero_00528e90() { return SimdRow_00528e90(VecOrigin_00528e90()); }
+struct SimdTransform_00528e90 {
+    SimdRow_00528e90 mRow0, mRow1, mRow2, mRow3;
+    SimdTransform_00528e90(const SimdRow_00528e90& a, const SimdRow_00528e90& b, const SimdRow_00528e90& c, const SimdRow_00528e90& d) : mRow0(a), mRow1(b), mRow2(c), mRow3(d) {}
 };
 
 // @ 0x00528e90
@@ -307,7 +307,7 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
     SetState_00528e90(DAT_016f9218, 0x80, 0);
     SetRasterDeltaState(8);
     SetState_00528e90(DAT_016f9244, 0x40000, 8);
-    Matrix44_00528e90 transform(XAxis_00528e90(), YAxis_00528e90(), ZAxis_00528e90(), Zero_00528e90());
+    SimdTransform_00528e90 transform(XAxis_00528e90(), YAxis_00528e90(), ZAxis_00528e90(), Zero_00528e90());
     EffectsDispatch((Matrix44f*)&transform, 4);
     return true;
 }
