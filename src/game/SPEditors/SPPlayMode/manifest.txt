@@ -77,3 +77,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?OnKeyUp@cSPPlayMode@SP@@UAE_NII@Z  006285c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?ToggleBaby@cSPPlayMode@SP@@QAEXH@Z  0062c990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?CheckBabySpawnPosition@cSPPlayMode@SP@@QAEXPAUcSPVector3@@IIMU3@@Z  0062ad70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?GetMouthPartIdx@cSPPlayMode_s0062_7d50@SP@@QAEHXZ  00628a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

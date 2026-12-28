@@ -8353,7 +8353,7 @@ bool __fastcall FUN_00c0bab0(CB* self)
 }
 
 // @ 0x00c0bb20
-__declspec(noinline) float __fastcall FUN_00c0bb20(CB* self)
+float __fastcall FUN_00c0bb20(CB* self)
 {
   float value;
   if (self->mp_e84 != 0)
@@ -8362,7 +8362,7 @@ __declspec(noinline) float __fastcall FUN_00c0bb20(CB* self)
     value = *(float*)((char*)self->mpSpecies + 0x570);
   if (self->m_b34 != 1) {
     value = kOffStateFactor * value;
-  } else if (self->mGeneralFlags & 1) {
+  } else if (0 != (self->mGeneralFlags & 1u)) {
     value = kFlaggedStateFactor * value;
   }
   return value;
