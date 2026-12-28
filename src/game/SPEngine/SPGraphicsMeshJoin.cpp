@@ -414,6 +414,7 @@ struct VecInt {
     int mPad;
     void Alloc(uint32_t n, const void* tag);  // 0x004aa350
     __forceinline void Fill(uint32_t n, int val) { ((IntVector*)this)->IntVector::IntVector(n, val); }  // 0x00722ca0
+    void DoInsertValues(int* position, unsigned n, const int* value);   // 0x0071e870
     void resize(unsigned n);                  // 0x0071ef50
 };
 struct Vec8Buf {
@@ -9903,8 +9904,7 @@ template <class T> struct InlineVec {
     int count() const { return (int)(mpEnd - mpBegin); }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     __forceinline T& operator[](unsigned i) { return mpBegin[i]; }
-    void DoInsertValues(T* pos, unsigned n, const T& value);   // 0x0071e870 for the index pairs
-    __forceinline void insert(T* pos, unsigned n, const T& value) { DoInsertValues(pos, n, value); }
+    __forceinline void insert(T* pos, unsigned n, const T& value) { ((::VecInt*)this)->DoInsertValues((int*)pos, n, (const int*)&value); }   // 4-byte elements: 0x0071e870
     __forceinline T* erase(T* first, T* last)
     {
         T* const end = CopyDown(last, mpEnd, first);
