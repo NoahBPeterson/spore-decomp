@@ -9216,20 +9216,34 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
 }
 }  // namespace nSPCreatureAnim
 
+namespace nSPCreatureAnim {
+// The box around all body parts. Its two corners must be one object, as in retail's frame.
+struct BodyBounds {
+    checkerlib::vector_3 lo;
+    checkerlib::vector_3 hi;
+};
+}
 // @ 0x009c4a30
 namespace nSPCreatureAnim {
 bool FinalizeCreature(creature_static_data_s009c_4a30* c)
 {
     if (ComputeHierarchy(c, 0)) {
-        checkerlib::vector_3 lo, hi;
-        lo.x = lo.y = lo.z = 0.0f;
-        hi.x = hi.y = hi.z = 0.0f;
-        ::FUN_009b6b10((::Vector3*)&lo, (::Vector3*)&hi, (const cPartOwner*)c);
+        BodyBounds box;
+        box.lo.x = box.lo.y = box.lo.z = 0.0f;
+        box.hi.x = box.hi.y = box.hi.z = 0.0f;
+        ::FUN_009b6b10((::Vector3*)&box.lo, (::Vector3*)&box.hi, (const cPartOwner*)c);
         checkerlib::vector_3& origin = *(checkerlib::vector_3*)((char*)c + 0x358);
         checkerlib::vector_3& extent = *(checkerlib::vector_3*)((char*)c + 0x364);
-        origin = lo;
-        extent = hi - lo;
-        *(float*)((char*)c + 0x370) = sqrtf((extent.GetY() * extent.GetY() + extent.z * extent.z) + extent.GetX() * extent.GetX());
+        origin = box.lo;
+        // Retail keeps the x extent in box.hi.x and sums the squares in the order y, z, x.
+        box.hi.x -= box.lo.x;
+        const float extentY = box.hi.y - box.lo.y;
+        const float extentZ = box.hi.z - box.lo.z;
+        extent = checkerlib::vector_3(box.hi.x, extentY, extentZ);
+        float lengthSq = extentY * extentY;
+        lengthSq += extentZ * extentZ;
+        lengthSq += box.hi.x * box.hi.x;
+        *(float*)((char*)c + 0x370) = sqrtf(lengthSq);
 
         c->FUN_009c1d30();
         c->BuildOrderPairs();
