@@ -22,6 +22,7 @@
 #include "SP/cSPMission.h"
 #include "SP/cTypeDef.h"
 #include <intrin.h>
+#include <new>
 #include <string.h>
 #include "eastl/string.h"
 #include "SP/EditorBaseHelpers.h"
@@ -1321,6 +1322,7 @@ struct LayoutKeys {
         end -= last - first;
     }
 };
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
 struct C;
 struct C {
     uint8_t   pad00[0x0c];                                       // +0x00
@@ -1362,7 +1364,7 @@ struct C {
     void LayoutChildren(void* v2, int a, int b, float f);        // 0xe48fa0
     void Close();                                                // 0xe492d0
     void SetX(void* p);                                          // 0xe49360
-    void RefreshBig(int a, int b, int c);                        // 0xe493c0
+    void RefreshBig(ResourceKey key);                            // 0xe493c0
     void LoadParams();                                           // 0xe496d0
     void RefreshUI();                                            // 0xe47930
     void SetVisibleRecursive(u8 vis);                            // 0xe46020
@@ -3899,8 +3901,8 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
     for (int i = 0; i < count; ++i) {
         C* ch = mpChildBegin[i];
         float off = 0.0f;
-        void* owner = *(void**)((char*)ch + 0xa8);
-        if (*(u32_s00e4_8bb0*)((char*)ch + 0x68) != 0x6701aff5 && owner) {
+        void* owner;
+        if (*(u32_s00e4_8bb0*)((char*)ch + 0x68) != 0x6701aff5 && (owner = *(void**)((char*)ch + 0xa8)) != 0) {
             Key3_s00e4_8bb0 kk = { 0, 0, 0 };
             FUN_00e39420(owner, 0x10, (rw::math::fpu::Vector3Template<float, 0>*)&kk);
 
@@ -3924,7 +3926,8 @@ void C::LayoutChildren(void* v2, int a, int b, float f)
                 pos = f - (float)used2 * s;
             }
         }
-        vec.begin[i] = off;
+        float& slot = vec.begin[i];
+        slot = off;
     }
 
     float delta = 0.0f;
@@ -3994,81 +3997,102 @@ void C::SetX(void* p)
     *(u8*)((char*)this + 0xc) = 0;
 }
 
-// @ 0x00e493c0
-void C::RefreshBig(int p2, int p3, int p4)
+// The rollover window as RefreshBig sees it: its windows, the ability layout and the two areas it fits together.
+struct UIWindowInterface;
+struct UI_Image {                                                         // 0x14 bytes, SPEngine/SPGraphicsTextureManager.cpp
+    int mUnknown[5];
+    UI_Image(void* pTexture);                                             // 0x008333b0
+};
+struct UIImage {                                                          // 0x2c bytes, UTFSpore_Win32/_at_00950000.cpp
+    virtual int AddRef();                                                 // +0x00
+    virtual int Release();                                                // +0x04
+    UIImage* Image(void* pSource, int nWidth, int nHeight, float fLeft, float fTop, float fRight, float fBottom, int nFlags);   // 0x009579f0
+};
+char SetWindowDrawableImage(UIWindowInterface* pWindow, void* pImage, int nState);   // 0x008068d0
+namespace SP {
+class cSPEditorVehicleAbilities { public: void SetVehicle(ResourceKey vehicleKey, uint32_t modelType); };   // 0x0059ece0
+}
+static __forceinline float Width_s00e493c0(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float Height_s00e493c0(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+struct RolloverView_s00e493c0 {
+    uint8_t              pad00[0x14];
+    void*                mpField14;                                       // +0x14, the ability provider
+    uint8_t              pad18[4];
+    EA::AutoRefCount<EA::COM::IUnknown32> mpField1c;                      // +0x1c, what the image is made from
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow20; // +0x20
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow24; // +0x24
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow28; // +0x28
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow2c; // +0x2c
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow30; // +0x30
+    EA::AutoRefCount<EA::UTFWin::IWindow> mpWindow34; // +0x34
+    uint8_t              pad38[0x64 - 0x38];
+    EA::RectT<float>     mArea64;                                         // +0x64
+    EA::RectT<float>     mArea74;                                         // +0x74
+    float                mField84;                                        // +0x84
+    uint8_t              pad88[0xa0 - 0x88];
+    uint32_t             mFieldA0;                                        // +0xa0
+};
+static __forceinline bool GetPropertyAsInt_s00e493c0(const SP::cPropertyList* pList, uint32_t id, int& value)
 {
-    void* mem = operator new[](0x14, (const char*)0x13f6b3c, 0, 0, 0, 0);
-    ImageBase* base = mem ? ((ImageBase*)mem)->Construct(mpParentWin) : 0;
+    const EA::Variant* pVariant;
+    if (pList && pList->GetProperty(id, &pVariant) && pVariant->mTypeId == 9) {
+        value = *pVariant->GetInt();
+        return true;
+    }
+    return false;
+}
 
+// @ 0x00e493c0
+void C::RefreshBig(ResourceKey key)
+{
+    RolloverView_s00e493c0* view = (RolloverView_s00e493c0*)this;
+
+    void* mem = operator new[](sizeof(UI_Image), "UI", 0, 0, 0, 0);
+    UI_Image* base = mem ? new (mem) UI_Image(view->mpField1c.get()) : 0;
     mem = operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
-    ImageObj* img = 0;
-    if (mem) {
-        int h = ((RefHolder*)base)->GetE();
-        int w = ((RefHolder*)base)->GetC();
-        img = (ImageObj*)((ImageObj*)mem)->Construct(base, w, h, 0.0f, 0.0f, 1.0f, 1.0f, 0);
-        if (img)
-            CALL0(img, 0);
-    }
-    SetImageOnWin(*(void**)((char*)this + 0x2c), img, -1);
+    EA::AutoRefCount<UIImage> img(mem ? ((UIImage*)mem)->Image(base, ((RefHolder*)base)->GetC(), ((RefHolder*)base)->GetE(), 0.0f, 0.0f, 1.0f, 1.0f, 0) : 0);
+    SetWindowDrawableImage((UIWindowInterface*)view->mpWindow2c.mpObject, img, -1);
 
-    void* props = 0;
-    void* pm = SP::PropertyManager();
-    if (props) { props = 0; CALL0(props, 1); }
-    CALLG3(pm, 11, p2, p4, &props);
-
+    EA::AutoRefCount<SP::cPropertyList> props;
+    SP::PropertyManager()->GetPropertyList(key.instanceID, key.groupID, props.AsPPTypeParam());
     if (props) {
-        if (*(void**)((char*)this + 0x24)) {
-            CString_s00e4_8bb0 s;
-            s.ctor();
-            GetPropertyAsText(props, 0x8f6fc401, &s);
-            void* w = *(void**)((char*)this + 0x24);
-            CALL1(w, 0x20, s.Str()->c_str());
-            s.Str()->~cString();
+        if (view->mpWindow24) {
+            SP::cString text;
+            GetPropertyAsText(props, 0x8f6fc401, &text);
+            view->mpWindow24->SetText(text.c_str());
         }
-        if (*(void**)((char*)this + 0x28)) {
-            int n = 0;
-            void* pr = 0;
-            if (CALLG2(props, 9, 0x2166464, &pr) &&
-                *(short*)((char*)pr + 0x12) == 9) {
-                n = *((EA::Variant*)pr)->GetInt();
+        if (view->mpWindow28) {
+            int price = 0;
+            GetPropertyAsInt_s00e493c0(props, 0x2166464, price);
+            wchar_t buf[40];
+            buf[0] = 0;
+            if (price != 0) {
+                const wchar_t symbol[2] = { 0x268b, 0 };
+                SetMoneyString_008822e0(price, buf, 40, L"%-F%-p", (int)symbol);
             }
-            wchar_t buf[0x30];
-            *(short*)buf = 0;
-            if (n != 0)
-                SetMoneyString_008822e0((double)n, buf, 0x28, L"%-F%-p", 0x268b);
-            CALL1(*(void**)((char*)this + 0x28), 0x20, buf);
+            view->mpWindow28->SetText(buf);
         }
-        CALL1(*(void**)((char*)this + 0x30), 0x1b, (char*)this + 0x64);
+        const EA::RectT<float>& area64 = view->mArea64;
+        view->mpWindow30->SetPhysicalArea(area64);
 
-        Key3_s00e4_8bb0 k;
-        k.a = (u32_s00e4_8bb0)p2;
-        k.b = (u32_s00e4_8bb0)p3;
-        k.c = (u32_s00e4_8bb0)p4;
-        ((AbilHost*)*(void**)((char*)this + 0x14))->SetVehicle(k);
+        ((SP::cSPEditorVehicleAbilities*)view->mpField14)->SetVehicle(key, 0);
+        uint32_t count = 0;
+        ((AbilHost*)view->mpField14)->LayoutAbilitiesCompact(view->mpWindow30.mpObject, false, &count);
+        view->mpWindow34->SetFlag(1, count > view->mFieldA0);
 
-        u32_s00e4_8bb0 out = 0;
-        ((AbilHost*)*(void**)((char*)this + 0x14))->LayoutAbilitiesCompact(
-            *(void**)((char*)this + 0x30), 0, &out);
-
-        bool flag = *(u32_s00e4_8bb0*)((char*)this + 0xa0) < out;
-        CALL2(*(void**)((char*)this + 0x34), 0x1f, 1, flag);
-
-        float* r = CALLR0(*(void**)((char*)this + 0x30), 14);
-        float y0 = *(float*)((char*)this + 0x78);
-        float x0 = *(float*)((char*)this + 0x74);
-        float y1 = *(float*)((char*)this + 0x7c);
-        float rx = (r[2] - r[0]) + *(float*)((char*)this + 0x84);
-        if (y1 - x0 < rx)
-            y1 = rx + x0;
-        float ry = ((r[3] - r[1]) -
-                    (*(float*)((char*)this + 0x70) - *(float*)((char*)this + 0x68))) +
-                   (*(float*)((char*)this + 0x80) - *(float*)((char*)this + 0x78)) + y0;
-        float box[4] = { x0, y0, y1, ry };
-        if (*(void**)((char*)this + 0x20))
-            CALL1(*(void**)((char*)this + 0x20), 0x1b, &box[0]);
+        const EA::RectT<float>& used = view->mpWindow30->GetPhysicalArea();
+        EA::RectT<float> area;
+        area.mLeft = view->mArea74.mLeft;
+        area.mTop = view->mArea74.mTop;
+        area.mRight = view->mArea74.mRight;
+        area.mBottom = view->mArea74.mBottom;
+        const float width = Width_s00e493c0(used) + view->mField84;
+        if (width > Width_s00e493c0(view->mArea74))
+            area.mRight = width + area.mLeft;
+        area.mBottom = (Height_s00e493c0(used) - Height_s00e493c0(area64)) + Height_s00e493c0(view->mArea74) + area.mTop;
+        if (view->mpWindow20)
+            view->mpWindow20->SetPhysicalArea(area);
     }
-    if (img)
-        CALL0(img, 1);
 }
 
 // @ 0x00e496d0

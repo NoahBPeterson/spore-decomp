@@ -79,6 +79,8 @@ using SP::cPropertyList;
 #include "SP/cViewer.h"
 #include "SP/cInteractionAgent.h"
 #include "EA/Stopwatch.h"
+#include "EA/LimitStopwatch.h"
+#include "eastl/vector.h"
 #include <new>
 #include "eastl/fixed_vector.h"
 #include "EA/AutoRefCount.h"
@@ -114,6 +116,7 @@ using SP::cGameData;
 #define PV32 PV16 PV16
 class cSPMission;
 class cSPMissionTerraform;
+struct cEmpire;
 struct cPlanet;
 struct cGameNoun;
 struct cProperty;
@@ -247,6 +250,7 @@ public:
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
     void FUN_00c44b80();                                // 0x00c44b80
     void FUN_00c44bd0();                                // 0x00c44bd0
+    ::cEmpire* GetEmpire();                             // 0x00c452a0
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
 class cSPMissionTerraform : public cSPMission {
@@ -2129,68 +2133,105 @@ void* __fastcall cMissionWar_ctor(void* self, int _e)
   return self;
 }
 
-// @ 0x00c637b0
-void __fastcall M_C637b0(void* self, int _e, int msg, void* data)
+// What cSPMissionWar asks of the mission base, the empire's cities and the space game.
+struct cString8_s00c637b0 { char* mpBegin; char* mpEnd; char* mpCapacity; };
+struct cUnkEd80 { void* Init(void* pText, void* pAllocator); };           // 0x0057ed80, SPEditors/SPAppModeEditorBase.cpp
+struct StringAllocator_s00c637b0 { StringAllocator_s00c637b0() {} };
+struct Str3 : cString8_s00c637b0 {
+    void* mpAllocator;                                                    // +0x0c
+    __forceinline Str3(const char* pText)
+    {
+        StringAllocator_s00c637b0 allocator;
+        ((cUnkEd80*)this)->Init((void*)pText, (void*)&allocator);
+    }
+};
+struct CSporeSim { bool AddMission(Str3 name, int nEvent, int bForce); };   // 0x0100a7c0, SPGonzago/SPSimulatorSpaceGame.cpp
+extern "C" int FUN_00ace2c0() throw(...);                                 // 0x00ace2c0, the cities of the loaded planet
+void __fastcall M_FailureCityDestroyed(void* self, int _e);               // 0x00c63130, SPGonzago/SPMissionWar.cpp
+namespace WarMission { struct Mission { int GetNumCities(); void ReturnForRewards(); }; }   // 0x00c635c0, 0x00c631b0
+struct CityList_s00c637b0 { SP::cGameData** mpBegin; SP::cGameData** mpEnd; };
+struct WarMessage_s00c637b0 {
+    int            mUnknown[2];
+    SP::cGameData* mpObject;                                              // +0x08
+    int            mUnknown0c;
+    void*          mpPlanet;                                              // +0x10
+};
+// The war mission on the canonical base: HandleMessage sits in the handler vtable of the second base, so it is entered
+// with `this` 0x34 bytes into the mission.
+class cSPMissionWar_s00c637b0 : public SP::cSPMission {
+public:
+    int  mWarMissionState;                                                // +0x1f0
+    int  mNumCitiesDestroyed;                                             // +0x1f4
+    int  mInitialNumCities;                                               // +0x1f8
+    bool mbTurretsOnly;                                                   // +0x1fc
+
+    __forceinline SP::cEmpire* GetEmpire() { return (SP::cEmpire*)((::cSPMission*)this)->GetEmpire(); }
+    __forceinline bool IsTargetPlanet(void* planet) { return planet == (void*)GetTargetPlanet(); }
+    __forceinline void UpdateUI() { ((::cSPMission*)(SP::cSPMission*)this)->TriggerUIUpdate(); }
+    __forceinline int  CountCities() { return ((WarMission::Mission*)this)->GetNumCities(); }
+    __forceinline void Win() { ((WarMission::Mission*)this)->ReturnForRewards(); }
+    __forceinline void Lose() { ((void(__thiscall*)(void*))M_FailureCityDestroyed)(this); }
+    virtual bool HandleMessage(unsigned int msg, void* arg);
+};
+static __forceinline bool IsPoliticalID_s00c637b0(unsigned int id, SP::cGameData* city) { return city->GetPoliticalID() == id; }
+static __forceinline CityList_s00c637b0* GetCities_s00c637b0(SP::cGameNounManager* pNouns)
 {
-  MissionWar* w = (MissionWar*)((char*)self - 0x34);
-  MsgData* d = (MsgData*)data;
+    return ((CityList_s00c637b0*(__thiscall*)(void*))FUN_00ace2c0)(pNouns);
+}
 
-  if (msg == 0x2489766) {
-    ((void(__thiscall*)(void*))0x00c47d80)(w);
-  } else if (msg == 0x248975f) {
-    void* planet = d->mPtr10;
-    if (planet == ((void*(__thiscall*)(void*))0x00970b30)(w)) {
-      if (w->mProgressMax == -1)
-        w->mProgressMax = ((int(__thiscall*)(void*))0x00c635c0)(w);
-      if (!w->mFlag) {
-        char tmp[16] = { 0 };
-        ((void(__thiscall*)(void*, int, void*))0x0057ed80)(tmp, 0x1470d50, data);
-        void* game = ((void*(__cdecl*)())0x01002bd0)();
-        ((void(__thiscall*)(void*, int, int, int, int, int, int))0x0100a7c0)(
-            game, 0x5fa70d2, 1, 0, 0, 0, 0);
-      }
+// @ 0x00c637b0
+bool cSPMissionWar_s00c637b0::HandleMessage(unsigned int msg, void* arg)
+{
+    WarMessage_s00c637b0* data = (WarMessage_s00c637b0*)arg;
+    switch (msg) {
+    case 0x2489760: {
+        if (IsTargetPlanet(data->mpObject))
+            ValidateProgressEvent();
+        UpdateUI();
+        break;
     }
-    ((void(__thiscall*)(void*))0x00c47d80)(w);
-  } else if (msg == 0x2489760) {
-    void* planet = d->mPtr08;
-    if (planet == ((void*(__thiscall*)(void*))0x00970b30)(w))
-      ((void(__thiscall*)(void*))0x00c44f20)(w);
-    ((void(__thiscall*)(void*))0x00c47d80)(w);
-  } else if (msg == 0x3337cbb && w->mState == 0) {
-    void* target = ((void*(__thiscall*)(void*))0x00970b30)(w);
-    if (((void*(__cdecl*)())0x01021260)() == target && d->mPtr08) {
-      void* obj = d->mPtr08;
-      void* v = ((void*(__thiscall*)(void*, int))Vt(obj)[0xc/4])(obj, 0xee9b2232);
-      if (v) {
-        if (w->mFlag) {
-          ((void(__thiscall*)(void*))0x00c63130)(w);
-        } else {
-          void* empire = ((void*(__thiscall*)(void*))0x00c452a0)(w);
-          int empireId = *(int*)((char*)empire + 0x84);
-          if (((int(__thiscall*)(void*))Vt(v)[0x4c/4])(v) == empireId) {
-            w->mProgress++;
-            void* nm = ((void*(__cdecl*)())0x00b3d300)();
-            void* vec = ((void*(__thiscall*)(void*))0x00ace2c0)(nm);
-            void** begin = *(void***)vec;
-            void** end = *(void***)((char*)vec + 4);
-            char other = 0;
-            for (void** p = begin; p != end; p++) {
-              void* o = *p;
-              if (o != v &&
-                  ((int(__thiscall*)(void*))Vt(o)[0x4c/4])(o) == empireId) {
-                other = 1;
-                break;
-              }
-            }
-            if (!other) ((void(__thiscall*)(void*))0x00c631b0)(w);
-            ((void(__thiscall*)(void*))0x00c47d80)(w);
-          }
+    case 0x248975f: {
+        if (IsTargetPlanet(data->mpPlanet)) {
+            if (mInitialNumCities == -1)
+                mInitialNumCities = CountCities();
+            if (!mbTurretsOnly)
+                ((CSporeSim*)FUN_01002bd0())->AddMission("SPG_WarEnteredPlanet", 0x5fa70d2, 1);
         }
-      }
+        UpdateUI();
+        break;
     }
-  }
-
-  ((void(__thiscall*)(void*, int, void*))0x00c4a6b0)(self, msg, data);
+    case 0x2489766:
+        UpdateUI();
+        break;
+    case 0x3337cbb:
+        if (mWarMissionState == 0 && SP::GetActivePlanet() == (void*)GetTargetPlanet()) {
+            SP::cGameData* object = data->mpObject;
+            SP::cGameData* city = object ? (SP::cGameData*)object->AsInterface((EA::COM::InterfaceId)0xee9b2232) : 0;
+            if (city) {
+                if (mbTurretsOnly) {
+                    Lose();
+                } else {
+                    SP::cEmpire* empire = GetEmpire();
+                    if (IsPoliticalID_s00c637b0(empire->mPoliticalID, city)) {
+                        ++mNumCitiesDestroyed;
+                        CityList_s00c637b0* cities = GetCities_s00c637b0(SP::NounManager());
+                        bool cityLeft = false;
+                        for (SP::cGameData **it = cities->mpBegin, **end = cities->mpEnd; it != end; ++it) {
+                            if (*it != city && IsPoliticalID_s00c637b0(empire->mPoliticalID, *it)) {
+                                cityLeft = true;
+                                break;
+                            }
+                        }
+                        if (!cityLeft)
+                            Win();
+                        UpdateUI();
+                    }
+                }
+            }
+        }
+        break;
+    }
+    return SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x00c639a0
@@ -2932,75 +2973,76 @@ void cArrowMorphHandle::Refresh(cTargetObject* target)
 }
 
 // ---- items of slice s00c650d0 (quaternion-rotated plane test) begin
-struct Plane_s00c650d0 { float nx, ny, nz, d; };
+struct Plane_s00c650d0 { cSPVector3 mNormal; float mDistance; };
+struct Quat_s00c650d0 { float x, y, z, w; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
-extern "C" void __stdcall FUN_0093a480(void* p, int flag);
-struct Tester_s00c650d0 {
-    char      pad0[8];
-    bool      mHit;          // +0x08
-    void*     mpOwner;       // +0x0c
-    int       mLim[4];       // +0x10
-    char      pad1[0x08];
-    long long mDeadline;     // +0x28
-    Plane_s00c650d0* mpBegin;// +0x30
-    Plane_s00c650d0* mpEnd;  // +0x34
-    char      pad2[0x0c];
-    float     qx, qy, qz, qw; // +0x44
-
-    Vec3* Test(Vec3* out, const Vec3* in);
-};
-// @ 0x00c650d0
-Vec3* Tester_s00c650d0::Test(Vec3* out, const Vec3* in)
+static __forceinline cSPVector3 Rotate_s00c650d0(const cSPVector3& v, const Quat_s00c650d0& q)
 {
-    int* lim = mLim;
-    out->x = in->x;
-    out->y = in->y;
-    out->z = in->z;
-    if (mLim[0] | mLim[1]) {
+    cSPVector3 r;
+    float xx = q.x * q.x;
+    float yy = q.y * q.y;
+    float zz = q.z * q.z;
+    float xy = q.x * q.y;
+    float zx = q.z * q.x;
+    float yz = q.y * q.z;
+    float wx = q.w * q.x;
+    float wy = q.w * q.y;
+    float wz = q.w * q.z;
+    r.x = (v.z * (wy + zx) + v.y * (xy - wz)) * 2.0f + v.x * (1.0f - (yy + zz) * 2.0f);
+    r.y = (v.x * (wz + xy) + v.z * (yz - wx)) * 2.0f + v.y * (1.0f - (zz + xx) * 2.0f);
+    r.z = (v.x * (zx - wy) + v.y * (wx + yz)) * 2.0f + v.z * (1.0f - (yy + xx) * 2.0f);
+    return r;
+}
+static __forceinline float Dot_s00c650d0(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct Watch_s00c650d0 : EA::LimitStopwatch {
+    bool Running() const { return mnStartTime != 0; }
+    bool TimeUp() const
+    {
         long long now;
         QueryPerformanceCounter(&now);
-        now = mDeadline - now;
-        if (now < 0)
-            return out;
+        return (long long)(mnEndTime - now) < 0;
     }
-    bool found = false;
-    Vec3 r;
-    int n = (int)(mpEnd - mpBegin);
-    if (n > 0) {
-        float a = qx, b = qy, c = qz, d = qw;
-        float ba = b * a, cb = c * b, aa = a * a, bb = b * b, cc = c * c;
-        float ca = c * a, da = d * a, db = d * b, dc = d * c;
-        float m01 = ba - dc, m02 = db + ca, m00 = 1.0f - (cc + bb) * 2.0f;
-        float m10 = cb - da, m12 = da + cb, m22 = 1.0f - (bb + aa) * 2.0f;
-        float m11 = 1.0f - (cc + aa) * 2.0f;
-        float m20 = dc + ba, m21 = ca - db;
-        float inx = in->x, iny = in->y, inz = in->z;
-        const Plane_s00c650d0* p = mpBegin;
-        for (int i = 0; i < n; i++, p++) {
-            float x = p->nx, y = p->ny, z = p->nz;
-            r.x = (z * m02 + y * m01) * 2.0f + x * m00;
-            r.y = (x * m20 + z * m10) * 2.0f + y * m11;
-            r.z = (x * m21 + y * m12) * 2.0f + z * m22;
-            if (inz * r.z + inx * r.x + iny * r.y > p->d) {
-                found = true;
+    void Clear() { mnStartTime = 0; mnTotalElapsedTime = 0; }
+};
+struct Tester_s00c650d0 {
+    char pad0[8];
+    bool mHit;                                 // +0x08
+    unsigned mTimeLimit;                       // +0x0c
+    Watch_s00c650d0 mStopwatch;                // +0x10
+    eastl::vector<Plane_s00c650d0> mPlanes;    // +0x30
+    Quat_s00c650d0 mRotation;                  // +0x44
+
+    cSPVector3 Test(const cSPVector3& in);
+};
+// @ 0x00c650d0
+cSPVector3 Tester_s00c650d0::Test(const cSPVector3& in)
+{
+    cSPVector3 out(in);
+    do {
+        if (mStopwatch.Running() && mStopwatch.TimeUp())
+            break;
+        bool found = false;
+        int n = (int)mPlanes.size();
+        for (int i = 0; i < n; i++) {
+            const Plane_s00c650d0& plane = mPlanes[i];
+            cSPVector3 r = Rotate_s00c650d0(plane.mNormal, mRotation);
+            found = Dot_s00c650d0(r, in) > plane.mDistance;
+            if (found) {
                 if (mHit)
-                    *out = r;
+                    out = r;
                 break;
             }
         }
-    }
-    mHit |= !found;
-    if (out->x == in->x && out->y == in->y && out->z == in->z) {
-        lim[0] = 0;
-        lim[1] = 0;
-        lim[2] = 0;
-        lim[3] = 0;
-        return out;
-    }
-    if (!(lim[0] | lim[1]) && mpOwner)
-        FUN_0093a480(mpOwner, 1);
+        mHit |= !found;
+        if (out.x == in.x && out.y == in.y && out.z == in.z)
+            mStopwatch.Clear();
+        else if (!mStopwatch.Running() && mTimeLimit)
+            mStopwatch.SetTimeLimit(mTimeLimit, true);
+    } while (0);
     return out;
 }
+// Test as its callers see it: with an explicit out pointer.
+typedef cSPVector3* (Tester_s00c650d0::*TestOutFn_s00c650d0)(cSPVector3* out, const cSPVector3* in);
 // ---- items of slice s00c650d0 end
 
 struct R_s00c653e0 {
@@ -3115,7 +3157,7 @@ struct cMover2_s00c65610 {
     void Apply();
 };
 __forceinline V3* ConstrainObj::Apply(V3* out, const V3* in)
-{ return (V3*)((Tester_s00c650d0*)this)->Test((Vec3*)out, (const Vec3*)in); }
+{ return (V3*)(((Tester_s00c650d0*)this)->*(TestOutFn_s00c650d0)&Tester_s00c650d0::Test)((cSPVector3*)out, (const cSPVector3*)in); }
 
 // The moved offset: a vector class whose copies go component by component.
 struct MoverOffset : Vector3 {
@@ -3718,7 +3760,7 @@ void Ctrl::Approach()
     (void)extB;
 
     Vector3 constrained;
-    ((Tester_s00c650d0*)&mConstrain)->Test((Vec3*)&constrained, (const Vec3*)&approachDir);
+    (((Tester_s00c650d0*)&mConstrain)->*(TestOutFn_s00c650d0)&Tester_s00c650d0::Test)((cSPVector3*)&constrained, (const cSPVector3*)&approachDir);
 
     Vector3 ref;
     ((RotateOutFn)mig59acb0::port59aed0::Rotate)(&ref, &gReferenceUp, &mDirRef);

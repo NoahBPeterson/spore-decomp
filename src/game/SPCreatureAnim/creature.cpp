@@ -55,7 +55,7 @@ float gSolverDeepBoneClamp[4] = { 0.5f, 0.05f, 0.2f, 0.25f };  // 0x01550d3c max
 struct AniDynGains {                         // 0x01550d64
     float falloffScale, lateralGain, forwardGain, sideGain, upGain, extentCoupling;
 };
-AniDynGains gAniDynGains = { 1.0f, 0.25f, 50.0f, 50.0f, 10.0f, 0.01f };
+static AniDynGains gAniDynGains = { 1.0f, 0.25f, 50.0f, 50.0f, 10.0f, 0.01f };
 namespace nSPCreatureAnim {
 float gWiggleTimerMax = 0.1f;                // 0x01550ab4
 float gWiggleTickInterval = 1.0f / 60.0f;    // 0x01550c30
@@ -2354,8 +2354,6 @@ struct AniDyn {                                         // receiver of the 0x9d3
 };
 }
 namespace nSPCreatureAnim {
-// A by-value wrapper: retail takes this argument on the stack, where a plain pointer would arrive in a register.
-struct TurnGainsRef_s009b_8720 { const vector_3* mpGains; };
 struct creature_instance_data_s009b_8720 {
     // 0x000..0x058 : requested rot + scale + actual rot block
     uint32_t pad_000[6];                         // 0x000
@@ -2443,8 +2441,6 @@ struct creature_instance_data_s009b_8720 {
     void FUN_009b8f40(float param_2);            // 0x009b8f40
     void FUN_009b8fd0(float* out_a, float* out_b); // 0x009b8fd0
     void FUN_009b9090();                         // 0x009b9090
-    // Turn-rate vector from a planar velocity. Retail passes out in esi and vel in edi (link-time code generation).
-    static float* FUN_009b9250(float* out, const float* vel, TurnGainsRef_s009b_8720 gains);   // 0x009b9250
     void FUN_009b95d0(void* inst, int owner, float scale, float one); // 0x009b95d0
     void FUN_009b9ac0(void* inst, int owner, float scale);            // 0x009b9ac0
 };
@@ -2456,14 +2452,10 @@ using nSPCreatureAnim::SpatialObject;
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;  // 1.0f               0x01485720
-void* __cdecl FUN_009b9250(void* q);                                     // 0x009b9250
-void* __cdecl FUN_009b9340(void* out, int inst, int b, float scale);     // 0x009b9340
 float FUN_009b39e0(float angle);                                          // 0x009b39e0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
-int   __cdecl FUN_009d0460(void* out, float a);                          // 0x009d0460
 int   __cdecl GetPoliticalID(void* g);                                   // 0x0097e850
 __forceinline float GetFootprintRadius(void* o) { return ((C_00c37030*)o)->Get(); }                               // 0x00c37030
-void __cdecl FUN_009b95d0(void* a, int b, int c, float d);
 void __cdecl FUN_009b9ac0(void* a, int b, int c);
 int* __fastcall FUN_0097e850(int this_);                                 // 0x0097e850
 struct Body {
@@ -5857,29 +5849,26 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9090()
 }
 
 // @ 0x009b9250
-float* nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b9250(float* out, const float* vel, TurnGainsRef_s009b_8720 gains)
+// Turn-rate vector from a planar velocity.
+static __declspec(noinline) checkerlib::vector_3 FUN_009b9250(const checkerlib::vector_3& gains, const checkerlib::vector_3& vel)
 {
-    float py = vel[1];
-    float px = vel[0];
-    out[2] = 0.0f;
-    out[1] = 0.0f;
-    out[0] = 0.0f;
-    float len = (float)sqrt(px * px + py * py);
+    checkerlib::vector_3 out;
+    out.x = out.y = out.z = 0.0f;
+    float len = sqrtf(vel.x * vel.x + vel.y * vel.y);
     if (len > CA::kWorkspaceDirEps) {
         float bend = FUN_009b3970(len);
         float s = (float)sin(bend);
         float c = (float)cos(bend);
-        float vy = vel[1];
-        float k = vy < 0.0f ? 1.0f : gAniDynGains.lateralGain;
-        float g = gains.mpGains->z;
+        float k = vel.y < 0.0f ? 1.0f : gAniDynGains.lateralGain;
+        float g = gains.z;
         float inv = 1.0f / len;
-        out[0] = (inv * g) * vel[0] * gAniDynGains.lateralGain * s;
-        out[1] = (g / len * vy) * k * s;
-        out[2] = (c - 1.0f) * g;
+        out.x = (inv * g) * vel.x * gAniDynGains.lateralGain * s;
+        out.y = (g / len) * vel.y * k * s;
+        out.z = (c - 1.0f) * g;
     } else {
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        out[2] = 0.0f;
+        out.x = 0.0f;
+        out.y = 0.0f;
+        out.z = 0.0f;
     }
     return out;
 }
@@ -5933,42 +5922,43 @@ float* nSPCreatureAnim::AniDyn::FUN_009b9340(float* param_1, int** param_2, Spat
     return param_1;
 }
 
+struct HostE { void FUN_009d0460(float* out, float dt); };   // 0x009d0460, defined in gait_dynamics.cpp
+struct root_body_s009b_8720 {
+    const nSPCreatureAnim::creature_body_static_data_s009b_c580* static_data;   // +0x00
+    nSPCreatureAnim::creature_instance_data_s009b_8720* creature;               // +0x04
+    uint32_t pad_08[2];
+    checkerlib::vector_3 center;                       // +0x10
+    uint32_t pad_1c[(0x7c - 0x1c) / 4];
+    checkerlib::vector_3 root_delta;                   // +0x7c
+    float root_weight;                                                // +0x88
+};
+struct root_entry_s009b_8720 {
+    root_body_s009b_8720* body;   // +0x00
+    uint32_t pad_04[8];
+    bool from_phase;              // +0x24
+};
 // @ 0x009b95d0
-void __fastcall UpdateRootPosition(int* inst, int* unused, float dt, int* owner, float scale)
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b95d0(void* inst, int owner, float scale, float one)
 {
-    Body* body = *(Body**)((char*)inst + 0);
-    float vx, vy, vz;
-    if (*(char*)((char*)inst + 0x24) == 0) {
-        float* a = (float*)FUN_009b9250((char*)body + 0x10);
-        float* b = (float*)FUN_009b9340((void*)0, (int)inst, (int)owner, scale);
-        vx = b[0] + a[0];
-        vy = b[1] + a[1];
-        vz = b[2] + a[2];
+    root_entry_s009b_8720* entry = (root_entry_s009b_8720*)inst;
+    root_body_s009b_8720* body = entry->body;
+    checkerlib::vector_3 velocity;
+    if (entry->from_phase)
+        velocity = (((HostE*)entry)->*(checkerlib::vector_3 (HostE::*)(float))&HostE::FUN_009d0460)(((nSPCreatureAnim::dynamics_walking*)&anim_15b8)->GetSpeed());
+    else
+        velocity = (((AniDyn*)this)->*(checkerlib::vector_3 (AniDyn::*)(void*, int, float))&AniDyn::FUN_009b9340)(entry, owner, one) +
+                   ::FUN_009b9250(body->center, *(const checkerlib::vector_3*)&walk_linear_x);
+
+    if (body->root_weight > 1e-06f) {
+        body->root_delta += (body->root_delta * (1.0f / body->root_weight) + velocity) * scale;
+        body->root_weight = body->root_weight + scale;
     } else {
-        double f = ((nSPCreatureAnim::dynamics_walking*)((char*)owner + 0x15b8))->GetSpeed();
-        float* q = (float*)FUN_009d0460((void*)0, (float)f);
-        vx = q[0];
-        vy = q[1];
-        vz = q[2];
+        body->root_delta = ((const checkerlib::vector_3&)body->static_data->center * body->creature->requested_scale + velocity) * scale;
+        body->root_weight = scale;
     }
-    int* b0 = *(int**)((char*)body + 0);
-    if (body->mVelW <= 1e-06f) {
-        float s = *(float*)((char*)body + 4);
-        body->mVelX = (*(float*)((char*)b0 + 0x10c) * s + vx) * dt;
-        body->mVelY = (*(float*)((char*)b0 + 0x110) * s + vy) * dt;
-        body->mVelZ = (*(float*)((char*)b0 + 0x114) * s + vz) * dt;
-        body->mVelW = dt;
-    } else {
-        float inv = 1.0f / body->mVelW;
-        body->mVelX = body->mVelX + (inv * body->mVelX + vx) * dt;
-        body->mVelY = body->mVelY + (inv * body->mVelY + vy) * dt;
-        body->mVelZ = body->mVelZ + (inv * body->mVelZ + vz) * dt;
-        body->mVelW = body->mVelW + dt;
-    }
-    if (0.0f < dt) {
-        unsigned int idx = *(unsigned int*)(b0 + 0x1f8);
-        unsigned char* p = (unsigned char*)(*(int*)((char*)body + 4) + 0x1b8 + ((idx & 0x7fffffff) >> 2));
-        *p = *p | (unsigned char)(2 << ((idx * 2) & 7));
+    if (scale > 0.0f) {
+        unsigned int goal_byte = body->static_data->bidx * 2 >> 3;
+        body->creature->body_goal_bits[goal_byte] |= 2 << (body->static_data->bidx * 2 & 7);
     }
 }
 

@@ -1209,6 +1209,21 @@ __declspec(noinline) void EnforceAltitudes(ik_constraint_s009e_6e10* con, int se
     }
 }
 
+// The same estimate, reading the bits of the argument in place.
+static inline float InvSqrtEstimate(float x)
+{
+    const float half = x * 0.5f;
+    int i = *(int*)&x;
+    i = 0x5f375a86 - (i >> 1);
+    x = *(float*)&i;
+    return x * (1.5f - half * x * x);
+}
+
+inline vector_3_s009e_6e10 operator*(const vector_3_s009e_6e10& a, const float& s)
+{
+    return vector_3_s009e_6e10(a.x * s, a.y * s, a.z * s);
+}
+
 // @ 0x009e7840
 __declspec(noinline) void SolveSoftDistance(ik_constraint_s009e_6e10* con, int seed, float weight)
 {
@@ -3593,32 +3608,60 @@ static __declspec(noinline) void __stdcall AccumulateReference(Body* self, Body*
     *weight += w;
 }
 
+static __forceinline void SetZero(Vec3& v) { v.x = v.y = v.z = 0.0f; }
+
+static __forceinline void SetVec3(Vec3& out, const Vec3& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+static __forceinline float Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// Component reads by value.  A difference built from them makes the compiler sum the rotation of it in retail's order.
+static __forceinline float GetX(const Vec3& v) { return v.x; }
+static __forceinline float GetY(const Vec3& v) { return v.y; }
+static __forceinline float GetZ(const Vec3& v) { return v.z; }
+
+static __forceinline IkDelta Difference(const Vec3& a, const Vec3& b)
+{
+    return IkDelta(GetX(a) - GetX(b), GetY(a) - GetY(b), GetZ(a) - GetZ(b));
+}
+
+// Rotates v by the inverse of the unit quaternion q.
+static __forceinline IkDelta RotateInverse(const Quat& q, const Vec3& v)
+{
+    const float xw = -(q.x * q.w);
+    const float yw = -(q.y * q.w);
+    const float zw = -(q.z * q.w);
+    const float xx = -(q.x * q.x);
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yy = -(q.y * q.y);
+    const float yz = q.y * q.z;
+    const float zz = -(q.z * q.z);
+    return IkDelta(2.0f * ((yy + zz) * v.x + (xy - zw) * v.y + (yw + xz) * v.z) + v.x,
+                   2.0f * ((zw + xy) * v.x + (xx + zz) * v.y + (yz - xw) * v.z) + v.y,
+                   2.0f * ((xz - yw) * v.x + (xw + yz) * v.y + (xx + yy) * v.z) + v.z);
+}
+
 // @ 0x009ed560
-IKContext* BuildIKContext(IKContext* ctx, Creature* world, Quat* rootQuat)
+static __declspec(noinline) IKContext* __stdcall BuildIKContext(IKContext* ctx, Creature* world, Quat* rootQuat)
 {
     ctx->creature = world;
     ctx->rootQuat = rootQuat;
-
-    ctx->planeNormal.x = 0.0f;
-    ctx->planeNormal.y = 0.0f;
-    ctx->planeNormal.z = 0.0f;
-    ctx->planePoint.x = 0.0f;
-    ctx->planePoint.y = 0.0f;
-    ctx->planePoint.z = 0.0f;
+    SetZero(ctx->planeNormal);
+    SetZero(ctx->planePoint);
 
     // Plane normal: the world up direction in the creature's frame.
-    ctx->planeNormal = RotateByInverse(world->orientation, world->up);
+    SetVec3(ctx->planeNormal, RotateInverse(ctx->creature->orientation, ctx->creature->up));
 
     // Plane point: where the creature's frame sits, in the same frame.
-    Vec3 delta;
-    delta.x = world->position.x - world->offset.x;
-    delta.y = world->position.y - world->offset.y;
-    delta.z = world->position.z - world->offset.z;
-    ctx->planePoint = RotateByInverse(world->orientation, delta);
+    SetVec3(ctx->planePoint, RotateInverse(ctx->creature->orientation,
+                                           Difference(ctx->creature->position, ctx->creature->offset)));
 
-    ctx->d = (ctx->planeNormal.z * ctx->planePoint.z
-              + ctx->planeNormal.y * ctx->planePoint.y)
-             + ctx->planeNormal.x * ctx->planePoint.x;
+    ctx->d = Dot(ctx->planeNormal, ctx->planePoint);
     return ctx;
 }
 
@@ -5173,129 +5216,134 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
     IKWriteParticles(0, creature);
 }
 
+// What ComputeBodyParticles reads of its context: only the creature.
+struct ParticleWorld
+{
+    creature_instance_data_s009f_3390* creature;
+
+    ParticleWorld(creature_instance_data_s009f_3390* c) : creature(c) {}
+    void ComputeBodyParticles(::Body* bodies) { ((::IKContext*)this)->ComputeBodyParticles(bodies); }
+};
+
+template <typename T> inline void swap_s009f_3390(T& a, T& b)
+{
+    T tmp(a);
+    a = b;
+    b = tmp;
+}
+
+inline bool ReachedDebugLimit(int& count)
+{
+    return g_IKDebugConstraintLimit >= 0 && count++ >= g_IKDebugConstraintLimit;
+}
+
+// One pass over the constraints per iteration, then the altitude limits from the last constraint to the first. Stops when
+// the debug limit on the number of solved constraints is reached.
+__forceinline void RelaxConstraints(creature_instance_data_s009f_3390* creature, const int numConstraints)
+{
+    int count = 0;
+    for (int iteration = 0; iteration < g_IKParticleIterations; ++iteration)
+    {
+        int i, last, step;
+        if (g_IKOrderLeavesFirst)
+        {
+            i     = numConstraints - 1;
+            last  = -1;
+            step  = -1;
+        }
+        else
+        {
+            i     = 0;
+            last  = numConstraints;
+            step  = 1;
+        }
+
+        for (; i != last; i += step)
+        {
+            ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+            if ((c.Flags & 0x200) == 0)
+                continue;
+
+            if ((c.b_i->parent->static_data->body_flags & 8) != 0)
+                c.soft_s_min = 0.0f;
+
+            if ((c.Flags & 2) != 0)
+            {
+                const int levels = g_IKSpineSoftMode + 1;
+                for (int level = 0; level < levels; ++level)
+                {
+                    ik_constraint_s009f_3390* chain[255];
+                    ik_constraint_s009f_3390* branch = c.multi_branch_base_start;
+                    int numChain = 0;
+                    int permutations = 1;
+                    do
+                    {
+                        chain[numChain++] = branch;
+                        branch = branch->multi_branch_child_next;
+                        permutations *= numChain;
+                    } while (branch != 0);
+                    if (numChain > 12)
+                        permutations = 0x7fffffff;
+
+                    if (level != 0)
+                    {
+                        int index = ((levels - 1) * iteration + level - 1) % permutations;
+                        for (int k = numChain; k > 0; --k)
+                        {
+                            swap_s009f_3390(chain[k - 1], chain[index % k]);
+                            index /= k;
+                        }
+                    }
+
+                    for (int k = 0; k < numChain; ++k)
+                    {
+                        if (ReachedDebugLimit(count))
+                            return;
+                        IKSolveSoftDistance(chain[k], iteration, 1.0f / (float)(levels - level));
+                    }
+                }
+
+                if (ReachedDebugLimit(count))
+                    return;
+                if ((c.Flags & 4) == 0)
+                    IKSolveSoftDistance(&c, iteration, 1.0f);
+            }
+            else if ((c.Flags & 4) == 0)
+            {
+                if (ReachedDebugLimit(count))
+                    return;
+                IKSolveSoftDistance(&c, iteration, 1.0f);
+            }
+        }
+
+        if (g_IKEnforceAltitudes != 0)
+        {
+            for (int i = numConstraints - 1; i >= 0; --i)
+            {
+                ik_constraint_s009f_3390& c = creature->ik_constraints[i];
+                if ((c.Flags & 0x200) != 0)
+                    IKEnforceAltitudesBody((creature_body_instance_data_s009f_3390*)&c, iteration);
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Particle distance solve: per iteration, relax the soft chains, then enforce
 // the altitude limits from the spine tip down. `creature` is at [esp+4].
 // ---------------------------------------------------------------------------
 // @ 0x009f3af0
-__declspec(noinline) void IKSolveDistances(creature_instance_data_s009f_3390* creature, int unused)
+__declspec(noinline) void IKSolveDistances(creature_instance_data_s009f_3390* creature, ::Quat* rootQuat)
 {
-    const int numBodies = (int)((creature->Bodies.mpEnd - creature->Bodies.mpBegin)
-                                / (int)sizeof(creature_body_instance_data_s009f_3390));
+    const int numConstraints = creature->ik_constraints.mpEnd - creature->ik_constraints.mpBegin;
     creature_body_instance_data_s009f_3390* const bodies = creature->Bodies.mpBegin;
-    int debugCount = 0;
 
-    IKComputeBodyParticles(creature, (int)(intptr_t)creature->Bodies.mpBegin);
+    ParticleWorld(creature).ComputeBodyParticles((::Body*)bodies);
 
-    bool bail = false;
-    for (int iteration = 0; iteration < g_IKParticleIterations; ++iteration)
-    {
-        int first, step, last;
-        if (g_IKOrderLeavesFirst)
-        {
-            step  = -1;
-            first = numBodies - 1;
-            last  = -1;
-        }
-        else
-        {
-            step  = 1;
-            first = 0;
-            last  = numBodies;
-        }
+    RelaxConstraints(creature, numConstraints);
 
-        for (int i = first; i != last; i += step)
-        {
-            creature_body_instance_data_s009f_3390* b = &bodies[i];
-            if ((b->Flags & 0x200) == 0)
-                continue;
-
-            if ((b->static_data->owner->static_data->body_flags & 8) != 0)
-                b->ik_end_spine_constraint = 0;
-
-            if ((b->Flags & 2) == 0)
-            {
-                if ((b->Flags & 4) != 0)
-                    continue;
-                if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                    { bail = true; break; }
-                ++debugCount;
-                IKSolveSoftDistance(0, iteration, 1.0f);
-                continue;
-            }
-
-            const int levels = g_IKSpineSoftMode + 1;
-            int level = 0;
-            while (level < levels)
-            {
-                ik_constraint_s009f_3390* chain[12];
-                int numChain = 0;
-                int capacity = 1;
-                for (ik_constraint_s009f_3390* c = b->ik_own_spine_constraint; c != 0;
-                     c = c->multi_branch_child_next)
-                {
-                    chain[numChain++] = c;
-                    ++capacity;
-                    capacity *= numChain;
-                }
-                if (numChain > 12)
-                    capacity = 0x7fffffff;
-
-                if (level != 0)
-                {
-                    int idx = (g_IKSpineSoftMode * i + level - 1) % capacity;
-                    for (int k = numChain; k > 0; --k)
-                    {
-                        int q = idx / k;
-                        idx = idx % k;
-                        ik_constraint_s009f_3390* tmp = chain[k - 1];
-                        chain[k - 1] = chain[idx];
-                        idx = q;
-                        chain[idx] = tmp;
-                    }
-                }
-
-                for (int k = 0; k < numChain; ++k)
-                {
-                    if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                        { bail = true; break; }
-                    ++debugCount;
-                    IKSolveSoftDistance(chain[k], iteration,
-                                        1.0f / (float)(levels - level));
-                }
-                if (bail)
-                    break;
-                ++level;
-            }
-            if (bail)
-                break;
-
-            if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                { bail = true; break; }
-            ++debugCount;
-            if ((b->Flags & 4) == 0)
-                IKSolveSoftDistance(0, iteration, 1.0f);
-        }
-        if (bail)
-            break;
-
-        if (g_IKEnforceAltitudes != 0)
-        {
-            for (int i = numBodies - 1; i >= 0; --i)
-            {
-                if ((bodies[i].Flags & 0x200) != 0)
-                    IKEnforceAltitudesBody(&bodies[i], iteration);
-                if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                    { bail = true; break; }
-                ++debugCount;
-            }
-            if (bail)
-                break;
-        }
-    }
-
-    IKSolveParticles(IKGetParticleContext((int)(intptr_t)creature->Bodies.mpBegin),
-                     creature->Bodies.mpBegin);
+    ::IKContext context;
+    ::IKSolveParticles(::BuildIKContext(&context, (::Creature*)creature, rootQuat), (::Body*)bodies);
 }
 
 template <typename T> inline const T& max_ref_s009f_3390(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -6976,7 +7024,7 @@ extern "C" void __cdecl FUN_009f9b40(int a4)
     t1039 = (int)((int)&v_l16);
     mig_s009f3390::nSPCreatureAnim::IKSolveSpineAlphas((mig_s009f3390::nSPCreatureAnim::creature_instance_data_s009f_3390*)a4, t1039);
     t1043 = (int)((int)&v_l16);
-    mig_s009f3390::nSPCreatureAnim::IKSolveDistances((mig_s009f3390::nSPCreatureAnim::creature_instance_data_s009f_3390*)a4, t1043);
+    mig_s009f3390::nSPCreatureAnim::IKSolveDistances((mig_s009f3390::nSPCreatureAnim::creature_instance_data_s009f_3390*)a4, (::Quat*)t1043);
     *(int*)((char*)((int)(a4)) + 428) += (int)1;
     return;
 }
