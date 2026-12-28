@@ -593,171 +593,162 @@ struct GlyphCache_s0088a490 {
     HashTable_s0088a490 mTable;
     char pad18[0x168 - 0x18];
     uint32_t mCS[6];
-    void CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, int format,
-                    uint8_t* a7, uint32_t a8, uint32_t a9, uint32_t a10, int a11);
+    void CopyPixels(uint8_t* target, uint32_t x, uint32_t y, uint32_t targetPitch, int format,
+                    const uint8_t* source, uint32_t width, uint32_t height, uint32_t sourcePitch, int sourceDepth);
     void FillBlocks(uint8_t* dst, uint32_t size, uint32_t stride, int format);
     bool Remove(GlyphInfo_s0088a490* info);
 };
 
+// Holds the cache's critical section.
+struct CacheLock_0088a490 {
+    void* mpCS;
+    __forceinline CacheLock_0088a490(void* cs) : mpCS(cs) { EnterCriticalSection(mpCS); }
+    __forceinline ~CacheLock_0088a490() { LeaveCriticalSection(mpCS); }
+};
+// A row of 4x4 blocks of 16 bytes: DXT3 blocks, 8 bytes of alpha and 8 of color.
+struct BlockRow_0088a490 {
+    uint8_t* mpBlocks;
+    uint32_t mPitch;
+    __forceinline BlockRow_0088a490(uint8_t* pixels, uint32_t x, uint32_t y, uint32_t pitch)
+        : mpBlocks(pixels + (y / 4) * pitch + x * 4), mPitch(pitch) {}
+    __forceinline void Next() { mpBlocks += mPitch; }
+};
+static __forceinline const uint32_t& Smaller_0088a490(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+template <class T> static __forceinline T* NextRow_0088a490(T* row, uint32_t pitch) { return (T*)((uint8_t*)row + pitch); }
+
+// Copies a glyph's pixels into a texture. DXT3 textures (format 3) take 32 bits per pixel, compressed here, or only the
+// alpha from 1 or 8 bits per pixel; 32-bit textures take 1, 8 or 32 bits per pixel, the first two as alpha over white.
 // @ 0x0088a490
-void GlyphCache_s0088a490::CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, int format,
-                                      uint8_t* a7, uint32_t a8, uint32_t a9, uint32_t a10, int a11)
+void GlyphCache_s0088a490::CopyPixels(uint8_t* target, uint32_t x, uint32_t y, uint32_t targetPitch, int format,
+                                      const uint8_t* source, uint32_t width, uint32_t height, uint32_t sourcePitch, int sourceDepth)
 {
-    void* cs = mCS;
-    EnterCriticalSection(cs);
+    CacheLock_0088a490 lock(mCS);
 
     if (format == 3) {
-        if (a11 == 0x20) {
-            uint8_t* dst = (uint8_t*)(a2 + (a4 >> 2) * a5 + a3 * 4);
-            for (uint32_t y = 0; y < a9; y += 4) {
-                uint8_t* rowDst = dst;
-                uint32_t remain = a9 - y;
-                int n = (remain > 4) ? 4 : (int)remain;
-                if (a8 != 0) {
-                    uint32_t size = a9 * a10;
-                    uint32_t rowStep = a10 >> 2;
-                    uint32_t blocks = ((a8 - 1) >> 2) + 1;
-                    uint8_t* s = a7 + rowStep * y * 4;
-                    do {
-                        if (n != 0) {
-                            uint8_t* p = s + 0xc;
-                            uint8_t* o = rowDst;
-                            int k = n;
-                            do {
-                                o[0] = (uint8_t)((p[-5] & 0xf0) | (*(uint32_t*)(p - 0xc) >> 0x1c));
-                                o[1] = (uint8_t)((*(uint32_t*)(p - 4) >> 0x1c) | (p[3] & 0xf0));
-                                p += rowStep * 4;
-                                o += 2;
-                            } while (--k != 0);
-                        }
-                        Compress_s0088a490(s, rowDst, a10, size);
-                        rowDst += 0x10;
-                        s += 0x10;
-                    } while (--blocks != 0);
+        if (sourceDepth == 32) {
+            BlockRow_0088a490 row(target, x, y, targetPitch);
+            for (uint32_t j = 0; j < height; j += 4, row.Next()) {
+                uint8_t* block = row.mpBlocks;
+                const uint32_t lines = Smaller_0088a490(height - j, 4);
+                for (uint32_t i = 0; i < width; i += 4) {
+                    const uint32_t* const pixels = (const uint32_t*)source + (sourcePitch / 4) * j + i;
+                    // The block's alpha: four bits per pixel.
+                    const uint32_t* p = pixels;
+                    uint8_t* alpha = block;
+                    for (uint32_t k = 0; k < lines; ++k) {
+                        alpha[0] = (uint8_t)((p[0] >> 28) | ((p[1] >> 24) & 0xf0));
+                        alpha[1] = (uint8_t)((p[2] >> 28) | ((p[3] >> 24) & 0xf0));
+                        p += sourcePitch / 4;
+                        alpha += 2;
+                    }
+                    Compress_s0088a490((const uint8_t*)pixels, block, sourcePitch, height * sourcePitch);
+                    block += 16;
                 }
-                dst += a5;
             }
-            LeaveCriticalSection(cs);
-            return;
-        }
-
-        uint32_t end = a4 + a9;
-        uint8_t* dst = (uint8_t*)(a2 + (a4 >> 2) * a5 + a3 * 4);
-        uint32_t sub = a4 & 3;
-        if ((int)a4 < (int)end) {
-            do {
-                uint16_t* ps = (uint16_t*)(dst + sub * 2);
+        } else {
+            int line = y;
+            const int endLine = y + height;
+            const int blocks = width / 4;
+            const int extraPixels = width & 3;
+            BlockRow_0088a490 row(target, x, y, targetPitch);
+            while (line < endLine) {
+                uint16_t* alpha = (uint16_t*)(row.mpBlocks + (line & 3) * 2);
+                const uint8_t* p = source;
                 uint32_t mask = 0x80;
-                uint32_t groups = a8 >> 2;
-                uint8_t* p = a7;
-                if (a11 == 1) {
-                    for (uint32_t k = groups; k != 0; --k) {
-                        uint8_t byte = *p;
-                        int v = 0;
-                        if (mask & byte) v = 0xf;
-                        mask >>= 1;
-                        if (mask & byte) v += 0xf0;
-                        mask >>= 1;
-                        if (mask & byte) v += 0xf00;
-                        mask >>= 1;
-                        if (mask & byte) v += 0xf000;
-                        mask >>= 1;
-                        if (mask == 0) { ++p; mask = 0x80; }
-                        *ps = (uint16_t)v;
-                        ps += 8;
+                if (sourceDepth == 1) {
+                    for (int i = 0; i < blocks; ++i) {
+                        uint32_t value = 0;
+                        uint32_t opaque = 0xf;
+                        for (int k = 0; k < 4; ++k) {
+                            if (*p & mask)
+                                value += opaque;
+                            opaque <<= 4;
+                            mask >>= 1;
+                        }
+                        if (!mask) {
+                            ++p;
+                            mask = 0x80;
+                        }
+                        *alpha = (uint16_t)value;
+                        alpha += 8;
                     }
                 } else {
-                    for (uint32_t k = groups; k != 0; --k) {
-                        *ps = (uint16_t)(((((p[3] & 0xf0) << 4) + (p[2] & 0xf0)) << 4) +
-                                         (p[1] & 0xf0) + (p[0] >> 4));
-                        ps += 8;
+                    for (int i = 0; i < blocks; ++i) {
+                        uint32_t value = 0;
+                        for (int k = 0; k < 4; ++k) {
+                            const uint32_t high = p[k] & 0xf0;
+                            value += (high << (k * 4)) >> 4;
+                        }
+                        *alpha = (uint16_t)value;
                         p += 4;
+                        alpha += 8;
                     }
                 }
-                uint32_t n = a8 & 3;
-                if (n != 0) {
-                    int v = 0;
-                    if (a11 == 1) {
-                        int step = 0xf;
-                        uint8_t byte = *p;
-                        uint32_t k = n;
-                        do {
-                            if (mask & byte) v += step;
-                            step <<= 4;
+                if (extraPixels) {
+                    uint32_t value = 0;
+                    if (sourceDepth == 1) {
+                        uint32_t opaque = 0xf;
+                        for (int k = 0; k < extraPixels; ++k) {
+                            if (*p & mask)
+                                value += opaque;
+                            opaque <<= 4;
                             mask >>= 1;
-                        } while (--k != 0);
+                        }
                     } else {
-                        int i = (int)n - 1;
-                        while (i >= 0) { v = (v << 4) + (p[i] >> 4); --i; }
+                        for (int k = extraPixels - 1; k >= 0; --k) {
+                            value <<= 4;
+                            value += p[k] >> 4;
+                        }
                     }
-                    *ps = (uint16_t)v;
+                    *alpha = (uint16_t)value;
                 }
-                ++a4;
-                sub = a4 & 3;
-                if (sub == 0) dst += a5;
-                a7 += a10;
-            } while ((int)a4 < (int)end);
-        }
-        LeaveCriticalSection(cs);
-        return;
-    }
-
-    if (format == 0x20) {
-        if (a11 == 8) {
-            uint8_t* dst = (uint8_t*)(a2 + (((a4 * a5) >> 2) + a3) * 4);
-            uint8_t* end = a7 + a9 * a10;
-            for (uint8_t* s = a7; s < end; s += a10) {
-                uint8_t* rowEnd = s + a8;
-                uint8_t* q = dst;
-                for (uint8_t* p = s; p < rowEnd; ++p) {
-                    *(uint32_t*)q = (uint32_t)(*p) * 0x1000000 + 0xffffff;
-                    q += 4;
-                }
-                dst += a5;
+                ++line;
+                if ((line & 3) == 0)
+                    row.Next();
+                source += sourcePitch;
             }
-            LeaveCriticalSection(cs);
-            return;
         }
-        if (a11 == 1) {
-            uint8_t* end = a7 + a9 * a10;
-            uint8_t* dst = (uint8_t*)(a2 + (((a4 * a5) >> 2) + a3) * 4);
-            uint8_t* dstRowEnd = dst + a8 * 4;
-            uint8_t* s = a7;
-            if (s < end) {
+    } else if (format == 32) {
+        if (sourceDepth == 8) {
+            uint32_t* row = (uint32_t*)target + (y * targetPitch) / 4 + x;
+            const uint8_t* const end = source + height * sourcePitch;
+            for (const uint8_t* line = source; line < end; line += sourcePitch, row = NextRow_0088a490(row, targetPitch)) {
+                const uint8_t* p = line;
+                const uint8_t* const lineEnd = line + width;
+                uint32_t* pixel = row;
+                for (; p < lineEnd; ++p, ++pixel)
+                    *pixel = (*p << 24) + 0xffffff;
+            }
+        } else if (sourceDepth == 1) {
+            const uint8_t* const end = source + height * sourcePitch;
+            const uint8_t* line = source;
+            uint32_t* row = (uint32_t*)target + (y * targetPitch) / 4 + x;
+            if (line < end) {
+                uint32_t* rowEnd = row + width;
                 do {
+                    const uint8_t* p = line;
                     uint32_t mask = 0x80;
-                    uint8_t* p = s;
-                    for (uint8_t* q = dst; q < dstRowEnd; q += 4) {
-                        uint8_t bit = (uint8_t)mask;
+                    for (uint32_t* pixel = row; pixel < rowEnd; ++pixel) {
+                        *pixel = ((*p & (uint8_t)mask) ? 0xff000000 : 0) + 0xffffff;
                         mask >>= 1;
-                        *(uint32_t*)q = ((*p & bit) ? 0xff000000u : 0u) + 0xffffff;
-                        if (mask == 0) { ++p; mask = 0x80; }
+                        if (!mask) {
+                            ++p;
+                            mask = 0x80;
+                        }
                     }
-                    s += a10;
-                    dst += a5;
-                    dstRowEnd += a5;
-                } while (s < end);
+                    line += sourcePitch;
+                    row = NextRow_0088a490(row, targetPitch);
+                    rowEnd = NextRow_0088a490(rowEnd, targetPitch);
+                } while (line < end);
             }
-            LeaveCriticalSection(cs);
-            return;
-        }
-        if (a11 == 0x20) {
-            uint8_t* end = a7 + ((a9 * a10) & ~3u);
-            uint8_t* dst = (uint8_t*)(a2 + (((a4 * a5) >> 2) + a3) * 4);
-            if (a7 < end) {
-                uint32_t rowBytes = a8 * 4;
-                uint32_t srcStep = a10 & ~3u;
-                uint32_t dstStep = a5 & ~3u;
-                do {
-                    memcpy(dst, a7, rowBytes);
-                    a7 += srcStep;
-                    dst += dstStep;
-                } while (a7 < end);
-            }
+        } else if (sourceDepth == 32) {
+            const uint32_t* line = (const uint32_t*)source;
+            const uint32_t* const end = line + (height * sourcePitch) / 4;
+            uint32_t* row = (uint32_t*)target + (y * targetPitch) / 4 + x;
+            for (; line < end; line += sourcePitch / 4, row += targetPitch / 4)
+                memcpy(row, line, width * 4);
         }
     }
-
-    LeaveCriticalSection(cs);
 }
 
 struct Block_s0088a950 { uint32_t a, b, c, d; };

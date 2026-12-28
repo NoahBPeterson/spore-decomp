@@ -704,144 +704,135 @@ extern unsigned int      g_16f8bb0;               // 0x016f8bb0
 
 extern "C" __declspec(dllimport) int __stdcall GetClientRect(void* hWnd, RECT* lpRect);   // IAT 0x013cc598
 
+// The D3D9 device and IDirect3D9, as far as D3D9Create calls them.
+struct RasterDevice
+{
+	virtual void __stdcall s00() = 0; virtual void __stdcall s04() = 0; virtual void __stdcall s08() = 0;
+	virtual void __stdcall s0c() = 0; virtual void __stdcall s10() = 0;
+	virtual long __stdcall EvictManagedResources() = 0;  // +0x14
+	virtual void __stdcall s18() = 0; virtual void __stdcall s1c() = 0; virtual void __stdcall s20() = 0;
+	virtual void __stdcall s24() = 0; virtual void __stdcall s28() = 0; virtual void __stdcall s2c() = 0;
+	virtual void __stdcall s30() = 0; virtual void __stdcall s34() = 0; virtual void __stdcall s38() = 0;
+	virtual void __stdcall s3c() = 0; virtual void __stdcall s40() = 0; virtual void __stdcall s44() = 0;
+	virtual void __stdcall s48() = 0; virtual void __stdcall s4c() = 0; virtual void __stdcall s50() = 0;
+	virtual void __stdcall s54() = 0; virtual void __stdcall s58() = 0;
+	virtual long __stdcall CreateTexture(unsigned int width, unsigned int height, unsigned int levels, unsigned int usage,
+	                                     unsigned int format, unsigned int pool, void** texture, void* shared) = 0;  // +0x5c
+	virtual long __stdcall CreateVolumeTexture(unsigned int width, unsigned int height, unsigned int depth, unsigned int levels,
+	                                           unsigned int usage, unsigned int format, unsigned int pool, void** texture, void* shared) = 0;  // +0x60
+	virtual long __stdcall CreateCubeTexture(unsigned int edge, unsigned int levels, unsigned int usage, unsigned int format,
+	                                         unsigned int pool, void** texture, void* shared) = 0;  // +0x64
+	virtual void __stdcall s68() = 0; virtual void __stdcall s6c() = 0; virtual void __stdcall s70() = 0;
+	virtual long __stdcall CreateDepthStencilSurface(unsigned int width, unsigned int height, unsigned int format, unsigned int multiSample,
+	                                                 unsigned int quality, int discard, void** surface, void* shared) = 0;  // +0x74
+};
+struct RasterDirect3D
+{
+	virtual void __stdcall s00() = 0; virtual void __stdcall s04() = 0; virtual void __stdcall s08() = 0;
+	virtual void __stdcall s0c() = 0; virtual void __stdcall s10() = 0; virtual void __stdcall s14() = 0;
+	virtual void __stdcall s18() = 0; virtual void __stdcall s1c() = 0; virtual void __stdcall s20() = 0;
+	virtual void __stdcall s24() = 0;
+	virtual long __stdcall CheckDeviceFormat(unsigned int adapter, unsigned int deviceType, unsigned int adapterFormat,
+	                                         unsigned int usage, unsigned int resourceType, unsigned int format) = 0;  // +0x28
+};
+__forceinline DeviceParameters GetDeviceParameters() { return *(DeviceParameters*)::g_params; }
+
+// Creates the D3D9 object that the low nibble of m_type selects. Objects outside the managed pool are listed, to be
+// created again when the device is lost. 0 when D3D fails.
 // @ 0x011efb60
-// Creates the D3D9 object selected by the low nibble of m_type and registers the raster with
-// the unmanaged list.  The dev PDB labels this address RasterReceiver::D3D9CreateSurface.
 int RasterReceiver::D3D9Create()
 {
-	unsigned int t = (unsigned int)m_type;
-	switch (t & 0xf)
-	{
-	case 1:
-		return (int)this;
+	enum { D3DRTYPE_TEXTURE = 3, D3DRTYPE_VOLUMETEXTURE = 4, D3DRTYPE_CUBETEXTURE = 5 };
+	enum { D3DUSAGE_RENDERTARGET = 1, D3DUSAGE_DEPTHSTENCIL = 2, D3DUSAGE_DYNAMIC = 0x200, D3DUSAGE_AUTOGENMIPMAP = 0x400 };
 
-	case 2:
+	switch (m_type & 0xf)
+	{
+	case 1:   // the camera raster: its swap chain is created elsewhere
+		break;
+
+	case 9:   // render target texture
+		if (m_type & 0x1000)
+		{
+			if (((RasterDevice*)g_d3dDevice)->CreateCubeTexture(m_width, 1, D3DUSAGE_RENDERTARGET, m_format, 0, &m_d3dTexture, 0) < 0)
+				return 0;
+		}
+		else if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, 1, D3DUSAGE_RENDERTARGET, m_format, 0, &m_d3dTexture, 0) < 0)
+			return 0;
+		D3D9AddToUnmanagedList();
+		break;
+
+	case 10:  // depth texture
+		if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, 1, D3DUSAGE_DEPTHSTENCIL, m_format, 0, &m_d3dTexture, 0) < 0)
+			return 0;
+		D3D9AddToUnmanagedList();
+		break;
+
+	case 2:   // depth buffer: the default one when it has the window's size
 	{
 		RECT rect;
 		GetClientRect(::g_window, &rect);
-		RasterReceiver* def = (RasterReceiver*)::g_defaultZBufferRaster;
-		if ((rect.right != (long)m_width || rect.bottom != (long)m_height) && def->m_d3dTexture != 0)
+		RasterReceiver* const defaultZBuffer = (RasterReceiver*)::g_defaultZBufferRaster;
+		if ((rect.right != m_width || rect.bottom != m_height) && defaultZBuffer->m_d3dTexture)
 		{
-			{
-				typedef long (__stdcall *Fn)(void*);
-				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x14))(((void*)g_d3dDevice));   // EvictManagedResources
-			}
-			{
-				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-				                             unsigned int, unsigned int, void*, void**, void*);
-				(*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x74))(((void*)g_d3dDevice), m_width, m_height,
-					::g_present[10], g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
-			}
+			((RasterDevice*)g_d3dDevice)->EvictManagedResources();
+			((RasterDevice*)g_d3dDevice)->CreateDepthStencilSurface(m_width, m_height, ::g_present[10], g_16f8bac, g_16f8bb0, 0, &m_d3dTexture, 0);
 			D3D9AddToUnmanagedList();
-			return (int)this;
 		}
-		if (def == this)
-			return (int)this;
-		m_d3dTexture = def->m_d3dTexture;
-		D3D9AddToUnmanagedList();
-		return (int)this;
+		else if (defaultZBuffer != this)
+		{
+			m_d3dTexture = defaultZBuffer->m_d3dTexture;
+			D3D9AddToUnmanagedList();
+		}
+		break;
 	}
 
-	case 9:
-		if (t & 0x1000)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, 1, 1,
-			                                                       m_format, 0, &m_d3dTexture, 0);
-			if (hr < 0)
-				return 0;
-			D3D9AddToUnmanagedList();
-			return (int)this;
-		}
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, unsigned int, void**, void*);
-			long hr = (*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
-				1, 1, m_format, 0, &m_d3dTexture, 0);
-			if (hr < 0)
-				return 0;
-		}
-		D3D9AddToUnmanagedList();
-		return (int)this;
-
-	case 10:
+	case 8:   // texture
 	{
-		typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-		                             unsigned int, unsigned int, unsigned int, void**, void*);
-		if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height, 1, 2,
-		                                                  m_format, 0, &m_d3dTexture, 0) < 0)
-			return 0;
-		D3D9AddToUnmanagedList();
-		return (int)this;
-	}
-
-	case 8:
-	{
-		unsigned int rtype = (t & 0x1000) ? 5u : ((t & 0x2000) ? 4u : 3u);
-
-		if (t & 0x200)
+		const unsigned int resourceType = (m_type & 0x1000) ? D3DRTYPE_CUBETEXTURE
+		                                : (m_type & 0x2000) ? D3DRTYPE_VOLUMETEXTURE : D3DRTYPE_TEXTURE;
+		if (m_type & 0x200)
 		{
-			if (t & 0x10)
+			if (m_type & 0x10)
 				return 0;
-			if ((DevCapsManager::GetD3DCAPS9()->Caps2 & 0x40000000u) == 0)
+			if (!(DevCapsManager::GetD3DCAPS9()->Caps2 & 0x40000000))
 				return 0;
-			{
-				typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int,
-				                             unsigned int, unsigned int, unsigned int);
-				DeviceParameters p0 = *(DeviceParameters*)::g_params;
-				DeviceParameters p1 = *(DeviceParameters*)::g_params;
-				DeviceParameters p2 = *(DeviceParameters*)::g_params;
-				if ((*(Fn*)(*(unsigned int*)g_16f89c8 + 0x28))(g_16f89c8, p2.v[0],
-				        p1.v[1], p0.v[5], 0x400, rtype, m_format) < 0)
-					return 0;
-			}
+			if (((RasterDirect3D*)g_16f89c8)->CheckDeviceFormat(GetDeviceParameters().v[0], GetDeviceParameters().v[1],
+			        GetDeviceParameters().v[5], D3DUSAGE_AUTOGENMIPMAP, resourceType, m_format) < 0)
+				return 0;
 		}
-
-		unsigned int usage = (t & 0x200) << 1;
-		int pool = 1;
-		if (t & 0x10)
+		unsigned int usage = (m_type & 0x200) ? D3DUSAGE_AUTOGENMIPMAP : 0;
+		unsigned int pool = 1;
+		if (m_type & 0x10)
 		{
 			pool = 0;
-			usage |= 0x200;
+			usage |= D3DUSAGE_DYNAMIC;
 		}
-
-		if (rtype == 3)
+		switch (resourceType)
 		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x5c))(((void*)g_d3dDevice), m_width, m_height,
-			        m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
+		case D3DRTYPE_CUBETEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateCubeTexture(m_width, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else if (rtype == 4)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             unsigned int, unsigned int, int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x60))(((void*)g_d3dDevice), m_width, m_width,
-			        (unsigned int)m_typeParts.m_typeHigh, m_numMipLevels, usage, m_format, pool,
-			        &m_d3dTexture, 0) < 0)
+			break;
+		case D3DRTYPE_VOLUMETEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateVolumeTexture(m_width, m_width, m_typeParts.m_typeHigh, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else if (rtype == 5)
-		{
-			typedef long (__stdcall *Fn)(void*, unsigned int, unsigned int, unsigned int, unsigned int,
-			                             int, void**, void*);
-			if ((*(Fn*)(*(unsigned int*)((void*)g_d3dDevice) + 0x64))(((void*)g_d3dDevice), m_width, m_numMipLevels,
-			        usage, m_format, pool, &m_d3dTexture, 0) < 0)
+			break;
+		case D3DRTYPE_TEXTURE:
+			if (((RasterDevice*)g_d3dDevice)->CreateTexture(m_width, m_height, m_numMipLevels, usage, m_format, pool, &m_d3dTexture, 0) < 0)
 				return 0;
-		}
-		else
+			break;
+		default:
 			return 0;
-
+		}
 		if (pool == 0)
 			D3D9AddToUnmanagedList();
-		return (int)this;
+		break;
 	}
 
 	default:
 		return 0;
 	}
+	return (int)this;
 }
 
 
