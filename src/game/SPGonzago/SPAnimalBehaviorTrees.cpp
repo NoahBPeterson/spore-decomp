@@ -4086,12 +4086,20 @@ struct cNeighbourEntry {
 };
 class cNeighbourFilter_s00d8_cbb0 {
 public:
+    cNeighbourFilter_s00d8_cbb0() {}
     char IsValid(cNeighbourEntry* pEntry);      // 0x00c02600
 };
 class cNeighbourIterator {
 public:
     cNeighbourIterator() {}
-    cNeighbourIterator(void*** pRange, void* pUnused);   // 0x00b41a40 (NearIter::NearIter, reads only *pRange)
+    // 0x00b41a40. Its body is visible here because the caller's stack slot for the filter depends on it not being written.
+    __declspec(noinline) cNeighbourIterator(void*** pRange, const cNeighbourFilter_s00d8_cbb0&)
+    {
+        mpCurrent = pRange[0];
+        mpEnd = pRange[1];
+        if (mpCurrent != mpEnd && !mFilter.IsValid((cNeighbourEntry*)*mpCurrent))
+            Advance();
+    }
     void Advance();                             // 0x00b3d850
 
     void** mpCurrent;                           // 0x00
@@ -17928,8 +17936,7 @@ bool __cdecl CLAIM_NEST_Tick(void* pCreature, u32, u32, u32, u32, ClaimState* pS
                 state->mpTarget->SetLinked(((SP::cSPEditorPaintTheme*)::SP::DramaManagerInstance())->GetPropThemeID());
 
                 {
-                    int filter;   // only its address is taken
-                    for (cNeighbourIterator near((void***)&creature->mpNeighboursBegin, &filter); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
+                    for (cNeighbourIterator near((void***)&creature->mpNeighboursBegin, cNeighbourFilter_s00d8_cbb0()); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
                         cCreature_s00d8_cbb0* other = (cCreature_s00d8_cbb0*)::FUN_00ac80d0_00ac80d0((::IObj*)ClaimObject(near), 0x18eb45e);
                         if (other != 0 && !(bool)((other->mnFlags >> 9) & 1) && other->IsScareable())
                             ((::Stimuli*)&other->mpAnimator->mChannel)->Add(0x200000, 0, 5.0f, (::StimulusTarget*)(ClaimNest*)state->mpTarget);
@@ -18351,9 +18358,10 @@ static __forceinline StepVector SumOf(const StepVector& a, const StepVector& b)
 // @ 0x00d8e190
 namespace SP {
 // The creature has walked up to its nest with an item: drops it there and lets the others of the nest know.
-bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, DecorateNestBlock* st)
+bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, DecorateNestBlock* pMemory)
 {
     DecorateNestCreature* const c = (DecorateNestCreature*)self;
+    DecorateNestBlock* const st = pMemory;
     cCreatureAux* const aux = c->GetAuxObject();
     if (aux->mpNoun != 0 && st->mpObject.mpObject != 0) {
         switch (st->mState) {
@@ -18392,8 +18400,7 @@ bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, De
                     st->mbDroppedItem = true;
                     if (aux->mMoveMode == 3) {
                         void* const item = ::FUN_00ad2670(*(::VObj* const*)&st->mpObject);
-                        int filter;   // only its address is taken
-                        for (::cNeighbourIterator near((void***)&c->GetNeighbours(), &filter); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
+                        for (::cNeighbourIterator near((void***)&c->GetNeighbours(), ::cNeighbourFilter_s00d8_cbb0()); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
                             DecorateNestCreature* const other = (DecorateNestCreature*)::FUN_00ac80d0_00ac80d0((::IObj*)::ClaimObject(near), g_orderNodeType);
                             if (other != 0 && aux == other->GetAuxObject())
                                 other->mpBehavior->mStimuli.SetStimulus(0, 0x100000, 10.0f, item);
@@ -18406,6 +18413,8 @@ bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, De
             break;
         case 2:
         case 3:
+            return false;
+        default:
             return false;
         }
         return true;
