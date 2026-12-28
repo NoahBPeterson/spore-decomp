@@ -9970,9 +9970,11 @@ void __cdecl FUN_00cdc8b0(void)
         const float radius = object->v60();
         ((C_00b83c40*)planet)->FUN_00b83c40(position, radius * scaleA, 0x4000000, 0);
         ((C_00b81020*)planet)->FUN_00b81020(position, radius * scaleB, 0x4000000);
-        if (Part_00cdc8b0* part = object->m260)
+        Part_00cdc8b0* part = object->m260;
+        if (part)
             ((C_00b81020*)planet)->FUN_00b81020(position, part->m34.v74(), 0x4000000);
-        ((C_00b83c40*)planet)->FUN_00b83c40(object->vac()->m34.v2c(), radiusC, 0x10000000, 0);
+        part = object->vac();
+        ((C_00b83c40*)planet)->FUN_00b83c40(part->m34.v2c(), radiusC, 0x10000000, 0);
     }
 }
 }  // namespace ns_00cdc8b0

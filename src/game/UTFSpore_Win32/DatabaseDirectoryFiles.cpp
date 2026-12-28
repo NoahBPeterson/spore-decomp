@@ -71,8 +71,8 @@ namespace EA { namespace Trace { extern "C" void* GetDefaultAllocatorX() throw(.
 
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t* a, const wchar_t* b);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** pEnd, int radix);
-extern "C" unsigned long __cdecl strtoul(const char* pStr, char** ppEnd, int nBase);
-extern "C" wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, size_t n);
+extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char* pStr, char** ppEnd, int nBase);
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, size_t n);
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long* pAddend, long nValue);
 extern "C" long __cdecl _InterlockedExchange(volatile long* pTarget, long nValue);
 extern "C" long __cdecl _InterlockedDecrement(volatile long* pAddend);
@@ -120,6 +120,8 @@ class BufferedFileStream {
 public:
     BufferedFileStream(unsigned int nSize, unsigned int nFlags, FileStream* pStream);    // 0x0093b530
     ~BufferedFileStream();                                                               // 0x0093b5a0
+private:
+    unsigned int mState[0x34 / 4];
 };
 
 unsigned ReadLine(BufferedFileStream* pBuf, char* pLine, unsigned int nSize);            // 0x0093a8b0
@@ -680,7 +682,6 @@ struct ListNode_008d65e0 : ListNodeBase_008d65e0 { ListValue_008d65e0 mValue; };
 struct ListIter_008d65e0 {
     ListNodeBase_008d65e0* mpNode;
     explicit ListIter_008d65e0(ListNodeBase_008d65e0* p) : mpNode(p) {}
-    ListIter_008d65e0(const ListIter_008d65e0& x) : mpNode(x.mpNode) {}
     ListIter_008d65e0& operator++() { mpNode = mpNode->mpNext; return *this; }
     bool operator!=(const ListIter_008d65e0& x) const { return mpNode != x.mpNode; }
     const ListValue_008d65e0& operator*() const { return ((ListNode_008d65e0*)mpNode)->mValue; }
@@ -712,6 +713,15 @@ static __forceinline void ListRefAppend(ListAnchor* pList, ListRefNode* pFirst, 
                              ListIter_008d65e0(reinterpret_cast<ListNodeBase_008d65e0*>(pFirst)),
                              ListIter_008d65e0(reinterpret_cast<ListNodeBase_008d65e0*>(pLast)), bUnused);
 }
+// list<AutoRefCount<T>> as its copy constructor sees it: the insert helper above is a member there and takes an empty tag
+struct FalseType_008d65e0 {};
+struct ListBase_008d65e0 : ListNodeBase_008d65e0 {
+    void DoInsert(ListNodeBase_008d65e0* position, ListIter_008d65e0 first, ListIter_008d65e0 last, FalseType_008d65e0 tag)
+    {
+        typedef void (__thiscall* InsertFn)(ListBase_008d65e0*, ListNodeBase_008d65e0*, ListIter_008d65e0, ListIter_008d65e0, FalseType_008d65e0);
+        ((InsertFn)&ListInsertRange_008d65e0)(this, position, first, last, tag);
+    }
+};
 }}  // namespace EA::ResourceMan
 
 // @ 0x008d6650
@@ -1015,24 +1025,25 @@ DDFRecordListData* DDFRecordListData::Construct(const DDFRecordListData* pSrc)
     mName.mpEnd      = 0;
     mName.mpCapacity = 0;
 
-    ptrdiff_t nChars = pSrc->mName.mpEnd - pSrc->mName.mpBegin;
-    reinterpret_cast<WStr_s0042_92a0*>(&mName)->AllocateSelf(static_cast<unsigned int>(nChars + 1));
-
-    wchar_t* pDst = mName.mpBegin;
-    memcpy(pDst, pSrc->mName.mpBegin, static_cast<size_t>(nChars) * sizeof(wchar_t));
-    pDst[nChars] = 0;
-    mName.mpEnd = pDst + nChars;
+    // eastl string16 copy, as in ExtPair::Construct
+    const wchar_t* const pEnd = pSrc->mName.mpEnd;
+    const wchar_t* const pBegin = pSrc->mName.mpBegin;
+    reinterpret_cast<WStr_s0042_92a0*>(&mName)->AllocateSelf(static_cast<unsigned int>((pEnd - pBegin) + 1));
+    wchar_t* const pDst = mName.mpBegin;
+    memcpy(pDst, pBegin, static_cast<size_t>(pEnd - pBegin) * sizeof(wchar_t));
+    mName.mpEnd = pDst + (pEnd - pBegin);
+    *mName.mpEnd = 0;
 
     mnTimeHigh = pSrc->mnTimeHigh;
     mnTimeLow  = pSrc->mnTimeLow;
 
-    ListAnchor* pList = &mRecords;
+    // list copy: the node is value-initialized, then made an empty ring, then the source's range is inserted
+    ListBase_008d65e0* const pList = reinterpret_cast<ListBase_008d65e0*>(&mRecords);
+    ListBase_008d65e0* const pSrcList = reinterpret_cast<ListBase_008d65e0*>(const_cast<ListAnchor*>(&pSrc->mRecords));
+    static_cast<ListNodeBase_008d65e0&>(*pList) = ListNodeBase_008d65e0();
     pList->mpNext = pList;
     pList->mpPrev = pList;
-    ListRefAppend(pList,
-                  static_cast<ListRefNode*>(const_cast<ListAnchor*>(pSrc->mRecords.mpNext)),
-                  static_cast<ListRefNode*>(const_cast<ListAnchor*>(&pSrc->mRecords)),
-                  false);
+    pList->DoInsert(pList, ListIter_008d65e0(pSrcList->mpNext), ListIter_008d65e0(pSrcList), FalseType_008d65e0());
 
     return this;
 }
@@ -1362,119 +1373,126 @@ RBNodeIter RBTree::DoInsertValueImpl(RBNode* pPosition, const void* pKey, bool b
 }
 }}  // namespace EA::ResourceMan
 
+namespace EA { namespace ResourceMan {
+struct ExtensionMapDatabase_008d6ed0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual bool AddExtensionMapping(const wchar_t* pExtension, uint32_t nValue);   // +0x4c
+};
+struct ExtensionMap_008d6ed0 : RBTree {
+    void clear()
+    {
+        ExtTreeDoNukeSubtree(mAnchor.mpParent);
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpParent = 0;
+        *reinterpret_cast<uint8_t*>(&mAnchor.mnColor) = 0;
+        mnCount = 0;
+    }
+};
+struct String16_008d6ed0 : String16Init {
+    ~String16_008d6ed0() { FreeString16(this); }
+};
+struct AutoMutex_008d6ed0 {
+    EA::Thread::Mutex& mMutex;
+    AutoMutex_008d6ed0(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(kTimeoutNone); }
+    ~AutoMutex_008d6ed0() { mMutex.Unlock(); }
+};
+}}  // namespace EA::ResourceMan
+
 // @ 0x008d6ed0
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::ReadExtensionToTypeMapFile()
 {
-    if (!mbInitialized)
-        return false;
-
-    wchar_t directory[0x104];
-    wcsncpy(directory, msDirectory.mpBegin, 0x104);
-    directory[0x103] = 0;
-
-    wchar_t path[0x104];
-    wchar_t parent[0x104];
-    for (;;)
-    {
-        EA::IO::ConcatenatePathComponents(path, directory, L"DDFMap.txt");
-        if (EA::IO::File::Exists(path))
-            break;
-        StripPathComponent((unsigned short *)path, 8);
-        if (EA::IO::SplitDirectory(path, parent, 2, 4) != 2)
-            return false;
-    }
-
     bool bResult = false;
+
+    if (mbInitialized)
     {
-        EA::IO::FileStream stream(path);
-        if (stream.Open(1, 6, 1, 0))
+        wchar_t components[2][0x104];   // the last two components of a path: [0] the file or folder name, [1] the rest
+        wcsncpy(components[1], msDirectory.mpBegin, 0x104);
+        components[1][0x103] = 0;
+
+        wchar_t path[0x104];
+        do
         {
-            mMutex.Lock(kTimeoutNone);
-            stream.AddRef();
+            EA::IO::ConcatenatePathComponents(path, components[1], L"DDFMap.txt");
+            if (EA::IO::File::Exists(path))
             {
-                EA::IO::BufferedFileStream buffer(0x400, 0, &stream);
-
-                char line[0x100];
-                bool bMapCleared = false;
-                unsigned int nLen = EA::IO::ReadLine(&buffer, line, 0x100);
-
-                for (; nLen < 0xfffffffe; nLen = EA::IO::ReadLine(&buffer, line, 0x100))
+                EA::IO::FileStream stream(path);
+                if (stream.Open(1, 6, 1, 0))
                 {
-                    if (nLen >= 0xc && line[0] == '0' && (line[1] == 'x' || line[1] == 'X'))
+                    AutoMutex_008d6ed0 lock(mMutex);
+                    bool bMapCleared = false;
+                    stream.AddRef();
+                    EA::IO::BufferedFileStream buffer(0x400, 0, &stream);
+                    char line[0x100];
+                    unsigned int nLen;
+
+                    while ((nLen = EA::IO::ReadLine(&buffer, line, 0x100)) < 0xfffffffe)
                     {
-                        line[0x16] = 0;
-                        uint32_t nTypeId = static_cast<uint32_t>(strtoul(&line[6], 0, 16));
-
-                        wchar_t ext[0x20];
-                        unsigned int i = 0;
-                        for (; i < 0x1f; ++i)
+                        if (nLen >= 12 && line[0] == '0' && (line[1] == 'x' || line[1] == 'X'))
                         {
-                            char c = line[0xb + i];
-                            if (c == 0 || c <= ' ')
-                                break;
-                            ext[i] = static_cast<wchar_t>(c);
-                        }
-                        ext[i] = 0;
+                            line[10] = 0;
+                            const uint32_t nTypeId = static_cast<uint32_t>(strtoul(&line[2], 0, 16));
 
-                        if (!bMapCleared)
-                        {
-                            mExtensionToTypeMap.ExtTreeDoNukeSubtree(mExtensionToTypeMap.mAnchor.mpParent);
-                            RBNode* pAnchor = &mExtensionToTypeMap.mAnchor;
-                            pAnchor->mpLeft = pAnchor;
-                            pAnchor->mpRight = pAnchor;
-                            pAnchor->mpParent = 0;
-                            pAnchor->mnColor = 0;
-                            mExtensionToTypeMap.mnCount = 0;
-                            bMapCleared = true;
-                        }
-
-                        AddExtensionMapping(ext, nTypeId);
-                    }
-                    else if (nLen >= 5 && line[0] == 'g')
-                    {
-                        if (line[2] == '0' && (line[3] == 'x' || line[3] == 'X'))
-                        {
-                            mDefaultGroupId = static_cast<uint32_t>(strtoul(&line[8], 0, 16));
-                        }
-                        else
-                        {
-                            char* p = &line[2];
-                            while (*p != 0 && *p != ' ' && *p != '\t' && *p != '/' && *p != '#')
-                                ++p;
-                            *p = 0;
-
-                            eastl::string16 name;
-                            name.mpBegin    = const_cast<wchar_t*>(L"");
-                            name.mpEnd      = const_cast<wchar_t*>(L"");
-                            name.mpCapacity = const_cast<wchar_t*>(L"" + 2);
-                            name.sprintf(L"%hs!", &line[2]);
-
-                            RecordOpenResult result;
-                            result.mStatus = 0;
-                            result.mHandle = 0;
-                            result.mGroupId = 0;
-                            if (mpFileNameToKeyConverter != 0)
+                            wchar_t ext[0x20];
+                            unsigned int i;
+                            for (i = 0; i < 0x1f; ++i)
                             {
-                                mpFileNameToKeyConverter(name.mpBegin, 0, name.mpBegin, &result);
+                                const char c = line[0xb + i];
+                                if (c == 0 || c <= ' ')
+                                    break;
+                                ext[i] = c;
+                            }
+                            ext[i] = 0;
+
+                            if (!bMapCleared)
+                            {
+                                static_cast<ExtensionMap_008d6ed0*>(&mExtensionToTypeMap)->clear();
+                                bMapCleared = true;
+                            }
+                            reinterpret_cast<ExtensionMapDatabase_008d6ed0*>(this)->AddExtensionMapping(ext, nTypeId);
+                        }
+                        else if (nLen >= 5 && line[0] == 'g')
+                        {
+                            if (line[2] == '0' && (line[3] == 'x' || line[3] == 'X'))
+                            {
+                                mDefaultGroupId = static_cast<uint32_t>(strtoul(&line[4], 0, 16));
                             }
                             else
                             {
-                                gpDefaultFileNameToKeyConverter(&result, name.mpBegin, 0, 0, 0, 0);
-                            }
+                                char* p;
+                                for (p = &line[2]; p < &line[0xff]; ++p)
+                                {
+                                    if (*p == 0 || *p == ' ' || *p == '\t' || *p == '/' || *p == '#')
+                                        break;
+                                }
+                                *p = 0;
 
-                            mDefaultGroupId = result.mStatus;
-                            FreeString16(&name);
+                                String16_008d6ed0 name;
+                                name.sprintf(L"%hs!", &line[2]);
+
+                                RecordOpenResult result;
+                                result.mStatus = 0;
+                                result.mHandle = 0;
+                                result.mGroupId = 0;
+                                if (mpFileNameToKeyConverter != 0)
+                                    mpFileNameToKeyConverter(name.mpBegin, 0, name.mpBegin, &result);
+                                else
+                                    gpDefaultFileNameToKeyConverter(&result, name.mpBegin, 0, 0, 0, 0);
+                                mDefaultGroupId = result.mGroupId;
+                            }
                         }
                     }
+                    bResult = true;
                 }
-
-                bResult = true;
-            }  // ~BufferedFileStream
-            mMutex.Unlock();
-        }
-    }  // ~FileStream
-
+                break;
+            }
+            StripPathComponent((unsigned short *)path, 8);
+        } while (EA::IO::SplitDirectory(path, components[0], 2, 4) == 2);
+    }
     return bResult;
 }
 }}  // namespace EA::ResourceMan
