@@ -3745,75 +3745,70 @@ void Swarm_s00dd_be40::SpawnOne()
     }
 }
 
+// Starts a stopped stopwatch at the current time: EA::Stopwatch::Start, inline in retail.
+static __forceinline void StartStopwatch(EA::Stopwatch& watch)
+{
+    if (watch.mnStartTime == 0) {
+        if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+            watch.mnStartTime = __rdtsc();
+        else {
+            unsigned __int64 nNow;
+            QueryPerformanceCounter((LARGE_INTEGER*)&nNow);
+            watch.mnStartTime = nNow;
+        }
+    }
+}
+
+extern const float kNewElementScale;   // 0x0147d24c, 5: GlobalConstants.cpp
+
+// Adds one element with a random model to the swarm; null when no model loads in 100 tries.
 // @ 0x00ddc4a0
 Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
 {
-    uint32_t i;
-    Resource* res;
-    for (i = 0; i < 100; ++i)
-    {
+    Resource* pModel = 0;
+    uint32_t nTry = 0;
+    for (; nTry < 100; ++nTry) {
         ResourceKey key = FUN_00ddaf70(0x98e03c0d);
-        res = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
-        if (res != 0)
+        pModel = mpMgr2->Create(key.mInstanceID, key.mGroupID, 0);
+        if (pModel)
             break;
     }
-    if (i == 100)
+    if (nTry >= 100)
         return 0;
+    pModel->mRef++;
 
-    res->mRef++;
-
-    IEff* eff = 0;
-    if (g_effectName.mpBegin != g_effectName.mpEnd)
-    {
-        EffectsMgr* em = (EffectsMgr*)SP::EffectsManager();
-        em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
-        if (eff)
-        {
-            eff->Slot0();
-            eff->Slot2(0);
+    IEff* pEffect = 0;
+    if (g_effectName.mpBegin != g_effectName.mpEnd) {
+        EffectsMgr* pEffects = (EffectsMgr*)SP::EffectsManager();
+        const uint nName = EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1);
+        pEffects->Find(nName, 0, &pEffect);
+        if (pEffect) {
+            pEffect->Slot0();
+            pEffect->Slot2(0);
         }
     }
 
-    Boid_s00dd_be40* boid = new("Simulator", 0, 0, 0, 0) Boid_s00dd_be40();
-    ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
-    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
-    {
-        if (boid->mWatch.mUnits == 1)
-        {
-            unsigned __int64 t = __rdtsc();
-            boid->mWatch.mStartLo = (uint32_t)t;
-            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
-        }
-        else
-        {
-            long long ctr;
-            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
-            boid->mWatch.mStartLo = (uint32_t)ctr;
-            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
-        }
-    }
-
-    boid->mC8 = 0;
-    boid->mD5 = 0;
-    boid->mResB = 0;
-    boid->mCC = 0;
-    boid->mpF8 = 0;
-    boid->mEffect = eff;
-
-    IAudioAT_s00dd_fbe0* audio = GetSystemAT();
-    boid->mD0 = audio ? (int)vc0_ret(audio, 0x20) : 0;
-
-    boid->mV18 = g_v0b0c;
-    boid->mV24 = g_v0b0c;
-    boid->mV30 = g_v0b0c;
-    boid->mPos = g_v0b0c;
-
-    boid->m98 = 5.0f;
-    boid->mD4 = 0;
-    boid->mResA = res;
-
-    push_back(boid);
-    return boid;
+    Boid_s00dd_be40* pBoid = (Boid_s00dd_be40*)new("Simulator", 0, 0, 0, 0) Boid();
+    EA::Stopwatch& watch = (EA::Stopwatch&)pBoid->mWatch;
+    watch.SetUnits(EA::Stopwatch::kUnitsSeconds);
+    StartStopwatch(watch);
+    pBoid->mC8 = 0;
+    pBoid->mD5 = 0;
+    pBoid->mResB = 0;
+    pBoid->mCC = 0;
+    pBoid->mpF8 = 0;
+    pBoid->mEffect = pEffect;
+    IAudioAT_s00dd_fbe0* pAudio = GetSystemAT();
+    pBoid->mD0 = pAudio ? (int)vc0_ret(pAudio, 0x20) : 0;
+    pBoid->mV18 = g_v0b0c;
+    pBoid->mV24 = g_v0b0c;
+    pBoid->mV30 = g_v0b0c;
+    pBoid->mPos = g_v0b0c;
+    pBoid->m98 = kNewElementScale;
+    pBoid->mD4 = 0;
+    pBoid->mResA = pModel;
+    ((SPVec4<Boid_s00dd_be40*>*)this)->push_back(pBoid);
+    return pBoid;
 }
 
 // @ 0x00ddc6d0
