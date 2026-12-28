@@ -1,2 +1,1 @@
-00d557f0 1866 complete; scheduling/spill differences in the inlined x87/SSE quaternion rotation (size 2208 vs 2176)
 00d56070 1025 complete (choose a randomized fire pattern and emit its points); size 969 vs 1179, diff 1025; EQUIV WEAK 122/400 valid, 81.8% coverage; x87 vs SSE expression scheduling, stack-slot reuse and the 12-dword argument marshalling differ

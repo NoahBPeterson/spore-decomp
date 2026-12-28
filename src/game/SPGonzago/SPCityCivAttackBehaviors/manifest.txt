@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?Init@cBehaviorSpaceTurret_s00d5_6630@@QAEXXZ  00d56630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ??1cBehaviorSpaceTurret@@QAE@XZ  00d54e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?StopDefense@cBehaviorSpaceTurret_s00d5_6630@@QAEXXZ  00d56870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityCivAttackBehaviors.cpp  ?SetStarPattern@@YAXHAAU?$SpVector@UcSPVector3@@@@UcSPVector3@@1M@Z  00d557f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
