@@ -666,7 +666,7 @@ struct cCamView {
     u8      mGap20[0x14];
     float   mF34;              // +0x034
     Vector3    mF38;              // +0x038
-    u8      mGap44[0x04];
+    float   mF44;              // +0x044  seconds left, counted down each frame
     Vector3    mA48;              // +0x048
     u8      mGap54[0x0c];
     Vector4    mB60;              // +0x060
@@ -674,7 +674,14 @@ struct cCamView {
     Vector3    mD7c;              // +0x07c
     Vector3    mE88;              // +0x088
     Vector3    mF94;              // +0x094
-    u8      mGapA0[0x58];
+    Vector3    mFa0;              // +0x0a0  the point the camera looks at
+    Vector3    mFac;              // +0x0ac  the avatar's velocity
+    Vector3    mFb8;              // +0x0b8
+    Vector3    mFc4;              // +0x0c4  the avatar's up direction
+    Vector3    mFd0;              // +0x0d0  the avatar's bounds in the world: lowest corner
+    Vector3    mFdc;              // +0x0dc  and highest corner
+    u8      mBe8;              // +0x0e8  the avatar is under water
+    u8      mGapE9[0x0f];
     float   mFf8;              // +0x0f8
     float   mFfc;              // +0x0fc
     float   mF100;             // +0x100
@@ -739,6 +746,7 @@ struct cCamView {
     Vector3 GetCurrentCameraPosition();
     Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
+    void ReadAvatar();
     void AimTowardsTarget(bool smooth);
 };
 // ---- items of slice s00d26790 end
@@ -2983,6 +2991,113 @@ void cCamView::FUN_00d272e0()
         SELF(this)->FUN_00d263d0(0);
     else
         SELF(this)->FUN_00d263d0(2);
+}
+
+// ---- supporting types for 0x00d27300 ----
+struct Loco_s00d2_0610 { int* GetVelocity(); };     // 0x00d20610, defined in SPGonzago/SmallFunctions.cpp
+extern float gCameraTimer;                          // 0x0169de88
+struct AvatarBounds {
+    Vector3 low, high;
+    __forceinline AvatarBounds& operator=(const AvatarBounds& other) { high = other.high; low = other.low; return *this; }
+};
+// The avatar's spatial object, as far as the camera reads it.
+struct ViewedSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3& GetPosition();                       // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual Vector3 GetVector5c();                              // +0x5c
+    virtual void v60(); virtual void v64();
+    virtual const AvatarBounds& GetLocalBounds();               // +0x68
+    virtual AvatarBounds* GetWorldBounds(AvatarBounds* out);    // +0x6c
+    __forceinline const AvatarBounds& WorldBounds() { AvatarBounds bounds; return *GetWorldBounds(&bounds); }
+    __forceinline const Vector3& GetVelocity() { return *(const Vector3*)((Loco_s00d2_0610*)this)->GetVelocity(); }
+};
+struct ViewedAvatar { u8 mPad00[0xc0]; ViewedSpatial mSpatial; };
+static __forceinline cSPVector3 CameraScaled(const Vector3& v, float s) 
+{
+    const float x = v.x, y = v.y, z = v.z;
+    return cSPVector3(x * s, y * s, z * s);
+}
+static __forceinline cSPVector3 CameraDifference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3 CameraProduct(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline cSPVector3 CameraBlend(const Vector3& from, const Vector3& to, float share)
+{
+    const Vector3 step = CameraProduct(CameraDifference(to, from), share);
+    Vector3 r;
+    r.x = step.x + from.x;
+    r.y = step.y + from.y;
+    r.z = step.z + from.z;
+    return r;
+}
+static __forceinline void SetRotated(Vector3& to, const Vector3& axis, const Vector4& orientation)
+{
+    Vector3 result;
+    const Vector3& turned = *RotateByQuat(&result, &axis, (const Quaternion*)&orientation);
+    to.x = turned.x;
+    to.y = turned.y;
+    to.z = turned.z;
+}
+
+// @ 0x00d27300
+// Reads what the camera needs from the player's creature: where to look, how it moves, whether it is under water.
+void cCamView::ReadAvatar()
+{
+    SetRotated(mC70, gCameraForwardAxis, mB60);
+    SetRotated(mD7c, gCameraRightAxis, mB60);
+    SetRotated(mE88, *(const Vector3*)&gRotAxisX, mB60);
+    mF94 = UnitVector(mA48);
+
+    SP::cSPCreatureAnimal* const animal = SP::NounManager()->GetAvatar();
+    if (!animal)
+        return;
+    ViewedSpatial& spatial = ((ViewedAvatar*)animal)->mSpatial;
+    mFc4 = UnitVector(spatial.GetPosition());
+    GetCurrentCameraPosition();
+    GetCurrentCameraFacing();
+
+    // Between a point near the creature's top and a higher one, by how far the camera is.
+    const float ageScale = ((SP::cSPCreatureBase*)animal)->IsAdult() ? 1.0f : g_15827bc;
+    const Vector3& top = spatial.GetLocalBounds().high;
+    const float height = top.z * g_15827fc;
+    const cSPVector3 near_ = Plus(CameraScaled(mFc4, height), spatial.GetPosition());
+    const cSPVector3 far_ = Plus(CameraScaled(mFc4, height * ageScale + g_15827b8), spatial.GetPosition());
+    mFa0 = CameraBlend(far_, near_, SseClamp(mF100 / mF210 - g_15827c0, 0.0f, 1.0f));
+
+    float bodyHeight;
+    {
+        const AvatarBounds& bounds = spatial.GetLocalBounds();
+        bodyHeight = bounds.high.z - bounds.low.z;
+    }
+    const float waterHeight = SP::PlanetModel()->GetWaterHeight();
+    const Vector3& position = spatial.GetPosition();
+    const float distanceSquared = position.x * position.x + position.y * position.y + position.z * position.z;
+    float depth;
+    if (waterHeight * waterHeight > distanceSquared)
+        depth = waterHeight - sqrtf(distanceSquared);
+    else
+        depth = 0.0f;
+    mBe8 = depth > bodyHeight ? 1 : 0;
+
+    mFac = spatial.GetVelocity();
+    mFb8 = spatial.GetVector5c();
+    (AvatarBounds&)mFd0 = spatial.WorldBounds();
+
+    const float elapsed = mF1c;
+    mF44 -= elapsed;
+    if (mF44 < 0.0f)
+        mF44 = 0.0f;
+    gCameraTimer -= elapsed;
+    if (gCameraTimer < 0.0f)
+        gCameraTimer = 0.0f;
 }
 
 // ---- supporting types for 0x00d27810 ----
