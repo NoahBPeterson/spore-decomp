@@ -451,7 +451,6 @@ struct MapWK {  // 0x005f9470
   void Rehash(unsigned n);  // 0x005f85c0
   void Insert(IterBool* out, const ValueWK& v, bool b);  // 0x005f9470
 };
-<<<<<<< HEAD
 namespace eastl {
 struct false_type {};
 }
@@ -460,13 +459,8 @@ struct KeyIterator {
   NodeKW** mpBucket;
   KeyIterator(NodeKW* pNode, NodeKW** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
 };
-struct MapKW {  // 0x005f95a0
-||||||| 5105bec837
-struct MapKW {  // 0x005f95a0
-=======
 namespace eastl { struct true_type; }
-struct MapKW {
->>>>>>> refs/tri/n2255
+struct MapKW {  // 0x005f95a0
   int pad0;
   NodeKW** mBuckets;
   unsigned mBucketCount;
@@ -474,11 +468,7 @@ struct MapKW {
   RehashPolicyB mPolicy;
   int pad1c;
   void Rehash(unsigned n);  // 0x005f7ad0
-<<<<<<< HEAD
   KeyIterator Insert(const ValueKW& v, eastl::false_type);  // 0x005f95a0
-||||||| 5105bec837
-  void Insert(IterBool* out, const ValueKW& v, bool b);  // 0x005f95a0
-=======
   struct iterator {
     NodeKW* mpNode;
     NodeKW** mpBucket;
@@ -490,7 +480,6 @@ struct MapKW {
     typedef void (MapKW::*InsertFn)(IterBool*, const ValueKW&, bool);
     (this->*(InsertFn)&MapKW::DoInsertValue)(out, v, b);
   }
->>>>>>> refs/tri/n2255
 };
 struct MapKK {  // 0x005f8170
   char d[0x20];
@@ -2872,13 +2861,7 @@ static __forceinline NodeKW* FindNode_5f95a0(NodeKW* pNode, const ValueKW& v)
   return 0;
 }
 // @ 0x005f95a0
-<<<<<<< HEAD
 KeyIterator MapKW::Insert(const ValueKW& v, eastl::false_type)
-||||||| 5105bec837
-void MapKW::Insert(IterBool* out, const ValueKW& v, bool)
-=======
-MapKW::iterator MapKW::DoInsertValue(const ValueKW& v, eastl::true_type)
->>>>>>> refs/tri/n2255
 {
   RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
   if (r.first)
@@ -2897,15 +2880,30 @@ MapKW::iterator MapKW::DoInsertValue(const ValueKW& v, eastl::true_type)
     pNodePrev->next = node;
   }
   ++mCount;
-<<<<<<< HEAD
   return KeyIterator(node, mBuckets + idx);
-||||||| 5105bec837
-  IterBool* __restrict const pOut = out;
-  pOut->it[0] = (int)node;
-  pOut->it[1] = (int)(mBuckets + idx);
-=======
+}
+
+// @ 0x005f95a0
+MapKW::iterator MapKW::DoInsertValue(const ValueKW& v, eastl::true_type)
+{
+  RehashPolicyB::Result r = mPolicy.GetRehashRequired(mBucketCount, mCount, 1);
+  if (r.first)
+    Rehash(r.second);
+  unsigned idx = (v.k.a ^ v.k.c) % mBucketCount;
+  NodeKW* node = (NodeKW*)operator new[](0x20, kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+  if (node)
+    new (node) ValueKW(*(const PairKW*)&v);
+  node->next = 0;
+  NodeKW* const pNodePrev = FindNode_5f95a0(mBuckets[idx], v);
+  if (pNodePrev == 0) {
+    node->next = mBuckets[idx];
+    mBuckets[idx] = node;
+  } else {
+    node->next = pNodePrev->next;
+    pNodePrev->next = node;
+  }
+  ++mCount;
   return iterator(node, mBuckets + idx);
->>>>>>> refs/tri/n2255
 }
 
 // @ 0x005f9680
