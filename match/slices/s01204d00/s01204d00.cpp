@@ -61,7 +61,8 @@ static inline float fabsf_(float v)
 {
     unsigned int b = *(unsigned int*)&v;
     b &= 0x7fffffffu;
-    return *(float*)&b;
+    float f = *(float*)&b;
+    return f;
 }
 
 // Packed form: the retail code materialises the products with mulps and does the
@@ -77,7 +78,8 @@ static inline float vdot(const float* a, const float* b)
     s1 = _mm_add_ps(s2, s1);
     p = _mm_add_ps(p, s1);
     __m128 r = _mm_shuffle_ps(p, p, 0);
-    return ((float*)&r)[0];
+    union { __m128 v; float f; } u; u.v = r;
+    return u.f;
 }
 // cross(a, b) exactly as the retail kernel builds it:
 //   shuffle(a,9)*shuffle(b,0x12) - shuffle(b,9)*shuffle(a,0x12)
@@ -372,18 +374,19 @@ int SweepCtx2::GeneratePre(int workArg, float* xf)
 // @ 0x012058e0
 void FUN_012058e0(float* a, int b, int count, float* out)
 {
-    if (count != 0) {
-        int delta = b - (int)out;
+    if ((unsigned)count > 0) {
+        float* p = (float*)b;
+        float* o = out;
         do {
-            float* p = (float*)(delta + (int)out);
             float d = vdot(a, p);
-            out[1] = d;
-            *out = d;
-            p = (float*)(delta + (int)out);
-            float e = a[0x1c] * fabsf_(vdot(a + 0x10, p));
-            *out = d - e;
-            out[1] = d + e;
-            out = out + 4;
+            o[1] = d;
+            *o = d;
+            float absV = fabsf_(vdot(p, a + 0x10));
+            float e = absV * a[0x1c];
+            *o = d - e;
+            o[1] = d + e;
+            o = o + 4;
+            p = p + 4;
             count = count - 1;
         } while (count != 0);
     }

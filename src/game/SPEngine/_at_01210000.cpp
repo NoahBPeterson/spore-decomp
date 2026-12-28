@@ -1018,23 +1018,7 @@ void Unwind_01217330_handler()
     Handler_FuncInfo(0x015050ac);
 }
 
-// @ 0x01217470  (twelve destructor thunks and one two-pointer free, FuncInfo 0x0150524c)
-void Unwind_01217470(Frame fp)
-{
-    Clean<T_530670>(fp, -0xdc);
-    Clean<T_530670>(fp, -0xcc);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_76e1e0>(fp, -0xb8);
-    Clean<T_530670>(fp, -0x3c);
-    Clean<T_429480>(fp, -0x84);
-    Clean<T_530670>(fp, -0x1c);
-    Clean<T_530670>(fp, -0x4c);
-    Clean<T_5477e0>(fp, -0xb8);
-    ((void (__cdecl*)(void*, void*))NoOp)(Slot(fp, -0xe0), Slot(fp, -0xbc));
-    Clean<T_530670>(fp, -0x2c);
-    Clean<T_530670>(fp, -0x94);
-}
-
+// @ 0x01217470 (source in src/game/UTFSpore_Win32/ArgumentSpec.cpp)
 // @ 0x01217570 (source in src/game/UTFSpore_Win32/FileParser.cpp)
 // @ 0x01217850 (source in src/game/UTFSpore_Win32/Parser.cpp)
 // @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)

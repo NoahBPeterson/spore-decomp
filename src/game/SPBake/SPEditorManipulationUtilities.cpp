@@ -95,6 +95,7 @@ typedef rw::math::fpu::Vector3Value (*Vec3BinaryFn)(const rw::math::fpu::Vector3
 struct Vector3T_s0049_74e0;
 struct Vec3_s00cb2770 {
     float v[3];
+    Vec3_s00cb2770() {}
     Vec3_s00cb2770(const Vec3_s00cb2770& o); // 0x004098a0
     Vec3_s00cb2770& operator=(const Vector3T_s0049_74e0& o);   // 0x004098a0 (the copy constructor's code, folded)
     float& operator[](int i) { return v[i]; }
@@ -14264,81 +14265,68 @@ extern rwVec3 sPosX;                          // 0x015d60cc
 extern rwVec3 sNegX2;                         // 0x015d60c0
 unsigned int sAxisGuard = 0;               // 0x015d60e4
 
+// ---- 0x004a25f0: the vector operations as this function uses them
+struct Triple_004a25f0 : Vec3_s00cb2770 {
+    Triple_004a25f0(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+};
+typedef Vector3Value_s0049_74e0 (*CrossFn_004a25f0)(const Vec3_s00cb2770&, const Vec3_s00cb2770&);
+typedef Vector3Value_s0049_74e0 (*NegateFn_004a25f0)(const Vec3_s00cb2770&);
+typedef Vec3_s00cb2770 (*NormalizeFn_004a25f0)(const Vec3_s00cb2770&);
+typedef Vec3_s00cb2770 (*BlendFn_004a25f0)(const Vec3_s00cb2770&, const Vec3_s00cb2770&, float);
+#define Cross_004a25f0 SameFunction<CrossFn_004a25f0>(static_cast<rwVec3* (*)(rwVec3*, const rwVec3*, const rwVec3*)>(&Vec3Cross))
+#define Negated_004a25f0 SameFunction<NegateFn_004a25f0>(static_cast<Vec3NegFn>(&rw::math::fpu::operator-))
+#define Normalized_004a25f0 SameFunction<NormalizeFn_004a25f0>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))
+#define Blend_004a25f0 SameFunction<BlendFn_004a25f0>(static_cast<rwVec3* (*)(rwVec3*, const rwVec3*, const rwVec3*, float)>(&ComputeVector))
+#define Up_004a25f0 (*(const Vec3_s00cb2770*)&g_UpAxis_s0049_b340)
+#define Ahead_004a25f0 (*(const Vec3_s00cb2770*)&kZAxis)
+#define Row_004a25f0(m, i) (*(Vec3_s00cb2770*)&(m)[i])
+inline float Dot_004a25f0(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b) { return a.v[0] * b.v[0] + a.v[1] * b.v[1] + a.v[2] * b.v[2]; }
+inline float Abs_004a25f0(float x) { return (float)fabs(x); }
+
 // @ 0x004a25f0
+// Builds the orientation that keeps a block's up axis and turns it to face backwards (mode 0), or to one side or the other.
 rwMat3 FUN_4a25f0(rwMat3 m, int mode)
 {
-    rwMat3 result;
-    rwVec3 up(m[1]);
-    // The original computes the dot in xmm0/xmm1 (no xmm2) and applies an
-    // inline x87 fabs; spell it as accumulations plus an SSE-sign compare so
-    // the CRT fabs call and the extra xmm2 accumulator disappear.
-    float dot = up.x * kUpAxis.x;
-    dot = dot + up.y * kUpAxis.y;
-    dot = dot + up.z * kUpAxis.z;
-    if (dot < 0.0f)
-        dot = -dot;
-    float a = dot;
-    rwVec3 dir;
-    dir.x = 0.0f;
-    dir.y = 0.0f;
-    dir.z = 0.0f;
+    rwMat3 basis;
+    Vec3_s00cb2770 upright(Row_004a25f0(m, 1));
+    float dot = Abs_004a25f0(Dot_004a25f0(upright, Up_004a25f0));
+    Triple_004a25f0 heading(0.0f, 0.0f, 0.0f);
     if (mode == 0) {
         if ((sAxisGuard & 1) == 0) {
             sAxisGuard = sAxisGuard | 1;
-            rwVec3 t;
-            t.x = -1.0f;
-            t.y = 0.0f;
-            t.z = 0.0f;
-            Vec3Normalize(&sNegX, &t);
+            ::Vector3_Normalize((cSPVector3*)&sNegX, (const cSPVector3*)&(const Vec3_s00cb2770&)Triple_004a25f0(-1.0f, 0.0f, 0.0f));
         }
-        dir = sNegX;
+        (Vec3_s00cb2770&)heading = (const Vec3_s00cb2770&)sNegX;
     } else {
         if ((sAxisGuard & 2) == 0) {
             sAxisGuard = sAxisGuard | 2;
-            rwVec3 t;
-            t.x = 1.0f;
-            t.y = 0.0f;
-            t.z = 0.2f;
-            Vec3Normalize(&sPosX, &t);
+            ::Vector3_Normalize((cSPVector3*)&sPosX, (const cSPVector3*)&(const Vec3_s00cb2770&)Triple_004a25f0(1.0f, 0.0f, 0.2f));
         }
         if ((sAxisGuard & 4) == 0) {
             sAxisGuard = sAxisGuard | 4;
-            rwVec3 t;
-            t.x = -1.0f;
-            t.y = 0.0f;
-            t.z = 0.2f;
-            Vec3Normalize(&sNegX2, &t);
+            ::Vector3_Normalize((cSPVector3*)&sNegX2, (const cSPVector3*)&(const Vec3_s00cb2770&)Triple_004a25f0(-1.0f, 0.0f, 0.2f));
         }
-        rwVec3* p = (mode == 1) ? &sPosX : &sNegX2;
-        rwVec3 base(*p);
-        rwVec3 tmp;
-        rwVec3* l = ComputeVector(&tmp, &base, &kBlendAxis, a);
-        dir = *l;
+        Vec3_s00cb2770 side((const Vec3_s00cb2770&)(mode == 1 ? sPosX : sNegX2));
+        (Vec3_s00cb2770&)heading = Blend_004a25f0(side, Ahead_004a25f0, dot);
     }
-    rwVec3 crossTmp;
-    rwVec3 x(*Vec3Cross(&crossTmp, &up, &dir));
-    rwVec3 z;
-    if (Vec3Length(&x) < kDegenerateEps) {
-        rwVec3 t3;
-        new (&x) rwVec3(*Vec3Negate(&t3, &kUpAxis));
-        rwVec3 t4;
-        new (&z) rwVec3(*Vec3Cross(&t4, &x, &up));
-        rwVec3 t5;
-        z = *Vec3Normalize(&t5, &z);
-        rwVec3 t6;
-        new (&up) rwVec3(*Vec3Cross(&t6, &z, &x));
+    Vec3_s00cb2770 across;
+    across = Cross_004a25f0(upright, heading);
+    Vec3_s00cb2770 forward;
+    if (Vec3Length((const rwVec3*)&across) < kDegenerateEps) {
+        across = Negated_004a25f0(Up_004a25f0);
+        forward = Cross_004a25f0(across, upright);
+        forward = Normalized_004a25f0(forward);
+        upright = Cross_004a25f0(forward, across);
     } else {
-        rwVec3 t7;
-        new (&z) rwVec3(*Vec3Cross(&t7, &x, &up));
-        rwVec3 t8;
-        z = *Vec3Normalize(&t8, &z);
+        forward = Cross_004a25f0(across, upright);
+        forward = Normalized_004a25f0(forward);
     }
-    rwVec3 t9;
-    x = *Vec3Normalize(&t9, &x);
-    result[0] = x;
-    result[1] = up;
-    result[2] = z;
-    return result;
+    across = Normalized_004a25f0(across);
+    ScratchSlots<24>();
+    Row_004a25f0(basis, 0) = across;
+    Row_004a25f0(basis, 1) = upright;
+    Row_004a25f0(basis, 2) = forward;
+    return basis;
 }
 
 // @ 0x004a29a0
