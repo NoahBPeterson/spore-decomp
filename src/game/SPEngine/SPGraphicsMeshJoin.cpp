@@ -38,6 +38,7 @@
 #include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
@@ -6342,36 +6343,31 @@ bool FUN_00732220(Caller220* self, int* vec, int val)
 
 namespace SP { void OrthonormalizeMatrix(rw::math::fpu::Matrix33Template<float, 0>& m); }  // 0x00698650
 static __forceinline void FUN_00698650(float* m) { SP::OrthonormalizeMatrix((rw::math::fpu::Matrix33Template<float, 0>&)*m); }
-// @ 0x00732270  (vertex writer: normalised 3x3 matrix into a packed stream)
+static __forceinline float VectorLength(const cSPVector3& v)
+{
+    return static_cast<float>(sqrt(static_cast<double>(v.x * v.x + v.y * v.y + v.z * v.z)));
+}
+
+// @ 0x00732270
+// Splits a 4x4 matrix into scale, rotation and translation.
 void FUN_00732270(float* pm, uint16_t* out)
 {
-    float tmp[9];
-    tmp[0] = pm[0];
-    tmp[1] = pm[4];
-    tmp[2] = pm[8];
-    tmp[3] = pm[1];
-    tmp[4] = pm[5];
-    tmp[5] = pm[9];
-    tmp[6] = pm[2];
-    tmp[7] = pm[6];
-    tmp[8] = pm[10];
+    cSPTransform* const transform = (cSPTransform*)out;
+    cSPVector3 rotation[3];
+    rotation[0].x = pm[0];
+    rotation[0].y = pm[4];
+    rotation[0].z = pm[8];
+    rotation[1].x = pm[1];
+    rotation[1].y = pm[5];
+    rotation[1].z = pm[9];
+    rotation[2].x = pm[2];
+    rotation[2].y = pm[6];
+    rotation[2].z = pm[10];
 
-    out[1] = (uint16_t)(out[1] + 1);
-    // retail takes this root on the x87 stack (SqrtSq3X87); a float sqrt is used here,
-    // which is why this function is not byte-exact.
-    *(float*)((uint8_t*)out + 0x10) =
-        sqrtf(pm[9] * pm[9] + pm[5] * pm[5] + pm[1] * pm[1]);
-    FUN_00698650(tmp);
-    *(uint16_t*)out |= 2;
-    out[1] = (uint16_t)(out[1] + 1);
-    float* dst = (float*)((uint8_t*)out + 0x14);
-    for (int i = 0; i < 9; ++i)
-        dst[i] = tmp[i];
-    *(float*)((uint8_t*)out + 4)  = pm[3];
-    *(float*)((uint8_t*)out + 8)  = pm[7];
-    *(float*)((uint8_t*)out + 0xc) = pm[0xb];
-    *(uint16_t*)out |= 4;
-    out[1] = (uint16_t)(out[1] + 1);
+    transform->SetScale(VectorLength(rotation[1]));
+    FUN_00698650(&rotation[0].x);
+    transform->SetRotation(*(const cSPMatrix3*)rotation);
+    transform->SetTranslation(cSPVector3(pm[3], pm[7], pm[11]));
 }
 
 struct R_s00732360 {
