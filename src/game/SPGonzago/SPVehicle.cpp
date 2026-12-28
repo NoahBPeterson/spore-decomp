@@ -1347,7 +1347,7 @@ void Transform_Ctor(void* transform);                           // 0x00409930
 __forceinline void AssignTransformOps(void* transform, const void* src) { *(cSPTransform*)transform = *(const cSPTransform*)src; }   // 0x00537dc0
 struct Transform;
 struct SpatialObjS_s00b308f0 {
-    void func93F0(float* a, float* b);              // 0x00c893f0
+    void ScaleToFit(float* minSize, float* maxSize);  // 0x00c893f0
     void LocalToWorldTransform(Transform* out);     // 0x00c897e0
 };
 void LocalToWorldTransform(const void* self, void* out);        // 0x00c897e0
@@ -9024,7 +9024,7 @@ inline char CallC8a550_s00cab360(void* self, int t) {
     return ((char (__thiscall*)(void*, int))LoadModel)(self, t);
 }
 inline void CallC893f0_s00cab360(void* self, Vec3_s00cab360* a, Vec3_s00cab360* b) {
-    ((SpatialObjS_s00b308f0*)self)->func93F0((float*)a, (float*)b);
+    ((SpatialObjS_s00b308f0*)self)->ScaleToFit((float*)a, (float*)b);
 }
 struct cVehicleScaleView_s00cab360 { Vec3_s00cab360 GetModelScale(); };  // 0x00c9f650
 

@@ -366,6 +366,7 @@ extern "C" char const kEastlAllocFile[];
 #include "SP/cGameTimeManager.h"
 #include "SP/cGameNounManager.h"
 #include "cSPUIModelsAndEffectsRenderer.h"
+#include "eastl/vector.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
 namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }
@@ -1662,16 +1663,21 @@ void TribeCtl::Feedback(cCity_s00ae_00d0* city, unsigned int ms, int x)
 
 // ---- slice s00ae2e20 ----
 #include "SP/cSPTimer.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cPlayerViews.h"
 #include "SP/cSPIdentity.h"
 #include "cSPColorRGB.h"
 int FUN_00bef920(int type);
-int __stdcall FUN_00ceec50(void* unused);
+struct cCityPacing { int GetSecondsToNextCity(int cityCount); };   // 0x00ceec50
+extern cCityPacing g_CityPacing;                                   // 0x0169c252
 namespace mig_s00b9f9b0 { struct SimCtx_f9b0; void FUN_00b9f9b0(SimCtx_f9b0* p); }
 namespace mig_s00b99070 { void* FindPlaceholder(unsigned int id); }
 namespace SP { class cIPropertyManager; }
 namespace SP { SP::cIPropertyManager * PropertyManager(); }
 namespace SP { class cTerraformingManager; }
 namespace SP { SP::cTerraformingManager * TerraformingManager(); }
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(SP::cPropertyList const * list, unsigned int key, EA::ResourceMan::Key * out); }  // 0x006a1250
+unsigned int GetClassId(int, int);   // 0x00bebc90
 namespace SP { class cTextureManager; }
 namespace SP { SP::cTextureManager * TextureManager(); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0> & QuaternionToMatrix(rw::math::fpu::Matrix33Template<float, 0> &, rw::math::fpu::QuaternionTemplate<float, 0> const &); }
@@ -1688,9 +1694,11 @@ namespace Ns00ae9490 { Ns00ae9490::E12 * move_assign(Ns00ae9490::E12 *, Ns00ae94
 struct cAtomicRefPtr;
 struct cAtomicRefObject;
 struct cAtomicRefPtr { cAtomicRefPtr & operator=(cAtomicRefObject *); };
-struct RelBook { int GetRelLevel(unsigned int a, unsigned int b, int flag); };
+struct RelBook { int GetRelLevel(unsigned int a, unsigned int b, int flag); bool AreHostile(unsigned int a, unsigned int b); };
 struct S_00bf0c50 { int Count() const; };
-struct AI { int FUN_00bf7150(); };
+struct AI { int FUN_00bf7150(); float FUN_00bf6fa0(unsigned char); };
+struct S_00bf01e0 { int Count() const; };
+#include "SPGonzago/CityPacingCallees.h"
 struct SimSelf_s00bb_f630 { int FUN_00bbf730(const int* src, float f); };
 namespace Ns00ae2e20 {
 
@@ -1702,10 +1710,6 @@ typedef unsigned char  uint8;
 typedef unsigned short uint16;
 typedef unsigned long long uint64;
 
-struct RelBookCmp {
-    int  GetRelLevel(int a, int b, int flag);
-    bool HandWrittenCompare(int a, int b);
-};
 static __forceinline bool WriteTriple_WriteUint32(void* io, const uint32_t* p, int n, int endian) { return EA::IO::WriteUint32((EA::IO::IStream*)io, p, n, endian); }
 static __forceinline bool ReadTriple_ReadInt32(void* io, void* p, int n, int endian) { return EA::IO::ReadInt32((EA::IO::IStream*)io, (int32_t*)p, n, endian); }
 extern "C" void* __cdecl EAAllocate(uint size, const char* tag, int a, int b, const char* file, int line);
@@ -1733,7 +1737,6 @@ struct TribeCtl {
 extern "C" void* __cdecl GetPlayerCivilization(void* mgr);
 extern "C" long  _InterlockedExchangeAdd(volatile long* addend, long value);
 extern "C" void  __cdecl GetTerrainSphereOut(void* mgr, void* out);
-extern "C" int   __cdecl GetCurrentTerrainSphere(void* mgr);
 __forceinline void* PropertyManager() { return ::SP::PropertyManager(); }
 __forceinline void* ConfigManager() { return ::SP::ConfigManager(); }
 struct TriggerMgrObj {
@@ -1745,24 +1748,11 @@ struct TerraformMgr {
 };
 static __forceinline TerraformMgr* TerraformingManager() { return (TerraformMgr*)(void*)::SP::TerraformingManager(); }
 static __forceinline void* GameTimeManager() { return ::SP::GameTimeManager(); }
-struct cSPTimer_s00ae2e20 {
-    void Start();
-    uint64 GetElapsedTime();
-    bool IsRunning();
-};
-struct TerrainSphere {
-    bool HasEntryInSet(const uint* key);
-    int  GetTier();
-};
 struct CivStat {
-    int   Count();
-    float FUN_00bf2ae0();
-    float FUN_00bf6fa0(char flag);
     void* FUN_00bef6c0();
 };
 struct NounMgrObj {
     CivStat*       GetPlayerCivilization();
-    TerrainSphere* GetCurrentTerrainSphere();
 };
 struct SpatialObj {
     void Construct();
@@ -1791,7 +1781,7 @@ struct Rec {
     int    mTimer28;
     int    mDead2c;
     uint8  mDone30;
-    uint8  pad31;
+    uint8  mAlternate31;
     uint8  pad32[2];
     int    mHandle34;
     int    mHandle38;
@@ -1818,7 +1808,8 @@ struct Sim {
     uint8  mFlagb4;
     char   padb5[0x13];
 
-    bool   Gating();
+    __forceinline const eastl::vector<Rec>& Records() const { return *(const eastl::vector<Rec>*)&mpBegin; }  // mpBegin, mpEnd, pad1c
+    bool   IsNextCityDue();
     void   SetTimer(char on);
     void   StopTimer();
     void   ReseedTimers(float* pos);
@@ -1828,22 +1819,19 @@ struct Sim {
     bool   Select(char flag, void* key);
     bool   HasId(int id);
     void   TerraformPass();
+    bool   GetVehicleAssets(bool current, uint32_t* effectID, EA::ResourceMan::Key* modelKey);   // 0x00ae3ed0
 };
 
-bool RelBookCmp::HandWrittenCompare(int a, int b)
+}  // namespace Ns00ae2e20
+
+// @ 0x00ae2e20
+// True when the two political entities are on the two worst relation levels.
+bool RelBook::AreHostile(unsigned int a, unsigned int b)
 {
     return GetRelLevel(a, b, 1) <= 1;
 }
 
-
-// @ 0x00ae2e20
-extern "C" bool __fastcall FUN_00ae2e20_mig(char* self, int edx_unused, int a4, int a8)
-{
-    int t1003;
-    t1003 = (int)((::RelBook*)(self))->GetRelLevel((unsigned int)(a4), (unsigned int)(a8), 1);
-    return ((((int)(t1003) <= 1)));
-}
-
+namespace Ns00ae2e20 {
 struct IHolder_ae2e40 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14();
@@ -1877,72 +1865,79 @@ void* FUN_00ae2ed0(void* self, char* triple)
     return self;
 }
 
-// @ 0x00ae2f70
-bool Sim::Gating()
+enum { kEasy, kNormal, kHard };
+
+__forceinline int GetDifficulty()
 {
-    if (mFlagb4 != 0)
-        return false;
-    int span;
-    CivStat* civ = ((NounMgrObj*)::SP::NounManager())->GetPlayerCivilization();
-    if (civ == 0)
-        return false;
-    span = mDeclAc - mCurB0;
-    if (span > 1) {
-        int c = civ->Count();
-        if (span == 2) {
-            if (c >= span)
-                return true;
-        } else {
-            if (c >= span - 1)
-                return true;
-            if (civ->Count() > span / 2)
-                return true;
+    return ((::cTerrainSphere_s00c7_5420*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
+}
+
+// @ 0x00ae2f70
+// True when the next city of the civilization stage should be founded: the player has caught up with the
+// cities founded so far, or is rich or strong enough and the delay since the last one has passed.
+bool Sim::IsNextCityDue()
+{
+    if (!mFlagb4) {
+        ::SP::cCivilization* const player = ::SP::NounManager()->GetPlayerCivilization();
+        if (player) {
+            const int founded = mDeclAc - mCurB0;
+            if (founded > 1) {
+                if (founded == 2) {
+                    if (((const ::S_00bf01e0*)player)->Count() >= founded)
+                        return true;
+                } else {
+                    if (((const ::S_00bf01e0*)player)->Count() >= founded - 1 ||
+                        ((const ::S_00bf01e0*)player)->Count() > founded / 2)
+                        return true;
+                }
+            }
+            const EA::ResourceMan::Key key(0x0521f703, 0, 0xaa9a8ed7);
+            void* const planet = ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            if (planet && ((::SP::cPlayer_s00c7_7380*)planet)->HasEntryInSet((const uint32_t*)&key)) {
+                int minWealth = 0;
+                float minStrength = 0.0f;
+                switch (GetDifficulty()) {
+                    case kEasy:   minWealth = 9000; minStrength = DAT_0145b9bc; break;
+                    case kNormal: minWealth = 7000; minStrength = DAT_0145b9c0; break;
+                    case kHard:   minWealth = 0; minStrength = 0.0f; break;
+                }
+                if (((::cSPSimulatorSpaceGame*)player)->FUN_00bf2ae0() > minWealth ||
+                    ((::AI*)player)->FUN_00bf6fa0(0) > minStrength) {
+                    int handicap = 0;
+                    switch (GetDifficulty()) {
+                        case kNormal: handicap = -1; break;
+                        case kHard:   handicap = -2; break;
+                    }
+                    if (GetDifficulty() >= kHard || ((const ::S_00bf01e0*)player)->Count() > 1 ||
+                        ((::cSPSimulatorSpaceGame*)player)->FUN_00bf2ae0() > (handicap + 4) * 3000 ||
+                        ((::AI*)player)->FUN_00bf6fa0(0) > handicap * 800 + 2800 ||
+                        ((::AI*)player)->FUN_00bf7150() > handicap + 3 ||
+                        ((::AI*)player)->FUN_00bf7150() >= handicap + founded) {
+                        ::SP::cSPTimer* const timer = (::SP::cSPTimer*)&mTimer58;
+                        if (!timer->IsRunning())
+                            timer->Start();
+                        int delay = ::g_CityPacing.GetSecondsToNextCity(founded) * 1000;
+                        switch (GetDifficulty()) {
+                            case kEasy:   delay *= 3; break;
+                            case kNormal: delay *= 1; break;
+                            case kHard:   delay /= 3; break;
+                        }
+                        if (founded > mCurB0) {
+                            delay = delay * 3 / 2;
+                        } else {
+                            if (founded == 1)
+                                delay /= 2;
+                            if (GetDifficulty() >= kHard)
+                                delay /= 8;
+                        }
+                        if (timer->GetElapsedTime() > delay)
+                            return true;
+                    }
+                }
+            }
         }
     }
-    uint key[3] = { 0x0521f703, 0, 0xaa9a8ed7 };
-    TerrainSphere* sphere = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere();
-    if (sphere == 0)
-        return false;
-    if (!sphere->HasEntryInSet(key))
-        return false;
-    int   limit = 0;
-    float bound = 0.0f;
-    int   tier = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere()->GetTier();
-    switch (tier) {
-    case 0: bound = DAT_0145b9bc; limit = 9000; break;
-    case 1: bound = DAT_0145b9c0; limit = 7000; break;
-    case 2: bound = 0.0f; limit = 0; break;
-    }
-    if (!(civ->FUN_00bf2ae0() > (float)limit) && !(civ->FUN_00bf6fa0(0) > bound))
-        return false;
-    int sel = 0;
-    int t3 = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere()->GetTier();
-    if (t3 == 1) sel = -1;
-    else if (t3 == 2) sel = -2;
-    int t4 = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere()->GetTier();
-    if (t4 < 2 && civ->Count() <= 1
-        && !(civ->FUN_00bf2ae0() > (float)((sel + 4) * 3000))
-        && !(civ->FUN_00bf6fa0(0) > (float)(sel * 800 + 0xaf0))
-        && ((::AI*)civ)->FUN_00bf7150() <= sel + 3
-        && ((::AI*)civ)->FUN_00bf7150() < sel + span)
-        return false;
-    cSPTimer_s00ae2e20* timer = (cSPTimer_s00ae2e20*)&mTimer58;
-    if (!timer->IsRunning())
-        timer->Start();
-    int base = ::FUN_00ceec50((void*)span) * 1000;
-    int t5 = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere()->GetTier();
-    if (t5 == 0) base = base * 3;
-    else if (t5 == 2) base = base / 3;
-    int target;
-    if (span > mCurB0)
-        target = (base * 3) / 2;
-    else {
-        target = base;
-        if (span == 1) target = base / 2;
-        int t6 = ((NounMgrObj*)::SP::NounManager())->GetCurrentTerrainSphere()->GetTier();
-        if (t6 >= 2) target = target / 8;
-    }
-    return (uint64)target < ((const ::SP::cSPTimer*)timer)->GetElapsedTime();
+    return false;
 }
 
 // @ 0x00ae3230
@@ -2350,7 +2345,7 @@ void Sim::TerraformPass()
 }
 
 // ---- slice s00ae3ed0: gameplay marker helpers (nonmatching + byte-exact in slice) ----
-extern const float kDefaultOrigin_167a680[3];
+extern const rw::math::fpu::Vector3Template<float, 0> kDefaultOrigin_167a680;
 extern const rw::math::fpu::Matrix33Template<float, 0> kIdentity33_167a65c;
 namespace SP {
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(
@@ -2359,16 +2354,25 @@ rw::math::fpu::Matrix33Template<float, 0>& QuaternionToMatrix(
     rw::math::fpu::Matrix33Template<float, 0>& matrix, const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x004a9b40
 }
 
-// EA::Swarm::cTransform's inline members, as the game's code expands them.
-inline EA::Swarm::cTransform::cTransform()
-    : mFlags(0), mModificationCount(0)
-{
-    mTranslation.x = kDefaultOrigin_167a680[0];
-    mTranslation.y = kDefaultOrigin_167a680[1];
-    mTranslation.z = kDefaultOrigin_167a680[2];
-    mScale = 1.0f;
-    mRotation.Assign(kIdentity33_167a65c);
-}
+// EA::Swarm::cTransform's inline members, as the game's code expands them. Every module has its own copy of the
+// default origin and rotation, so the types below name the copy that their functions read.
+inline EA::Swarm::cTransform::cTransform() {}
+struct cTransformWithDefaults : EA::Swarm::cTransform {
+    __forceinline cTransformWithDefaults(const rw::math::fpu::Vector3Template<float, 0>& origin,
+                                         const rw::math::fpu::Matrix33Template<float, 0>& identity)
+    {
+        mFlags = 0;
+        mModificationCount = 0;
+        mTranslation.x = origin.x;
+        mTranslation.y = origin.y;
+        mTranslation.z = origin.z;
+        mScale = 1.0f;
+        mRotation.Assign(identity);
+    }
+};
+struct cMarkerTransform : cTransformWithDefaults {
+    __forceinline cMarkerTransform() : cTransformWithDefaults(kDefaultOrigin_167a680, kIdentity33_167a65c) {}
+};
 
 inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
 {
@@ -2425,7 +2429,6 @@ struct cGameplayMarkerView_s00ae3ed0 {
                                 void* pStyle, float* pQuat, bool bSilent);
     tMarker_s00ae3ed0* AddMarkerSimple(int a0, unsigned int id, float* position, int q0,
                                       int q1, int q2, int q3, void* pStyle);
-    bool HandleSimulationUpdate(unsigned int a1, unsigned int a2, unsigned int a3);
 };
 struct Quaternion_s00ae3ed0 { float x, y, z, w; };
 struct Matrix33T_s00ae3ed0 { float m[9]; void Assign(const void* src);  // 0x0041cb40
@@ -2442,11 +2445,6 @@ struct IEffect_s00ae3ed0 {
     virtual void f34(); virtual void f38(); virtual void f3c(); virtual void f40();
     virtual void SetParam(int, float*, int);    // +0x44
 };
-struct IImageSource_s00ae3ed0 {
-    virtual void f0(); virtual void f4(); virtual void f8(); virtual void fc();
-    virtual void f10(); virtual void f14(); virtual void f18();
-    virtual void* GetImage(unsigned int a, unsigned int b, unsigned int c, int d);
-};
 struct IManager_s00ae3ed0 {
     virtual void f0(); virtual void f4(); virtual void f8(); virtual void fc();
     virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
@@ -2460,9 +2458,7 @@ struct PlanetModel {
 static __forceinline void* EAAllocate_s00ae3ed0(unsigned int size, const char* tag, int a, int b, const char* file, int line) { return ::operator new[](size, tag, a, b, file, line); }
 __forceinline IManager_s00ae3ed0* PropertyManager() { return (IManager_s00ae3ed0*)::SP::PropertyManager(); }
 __forceinline IManager_s00ae3ed0* EffectsManager() { return (IManager_s00ae3ed0*)::SP::EffectsManager(); }
-__forceinline IImageSource_s00ae3ed0* GetImageSrc() { return (IImageSource_s00ae3ed0*)::SP::TextureManager(); }
 PlanetModel* PlanetModel();    // 0x00b3d350
-void* CombineImages(void* a, void* b);    // 0x00bebc90
 __forceinline float* QuaternionToMatrixSP(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q) { return (float*)&::SP::QuaternionToMatrix(*(::RwMatrix33*)dst, *(const ::rw::math::fpu::QuaternionTemplate<float, 0>*)q); }
 // The style object a marker keeps at +0x30: a flag at +0x40, a colour id at +0x44.
 struct tMarkerStyle_s00ae3ed0 {
@@ -2470,19 +2466,6 @@ struct tMarkerStyle_s00ae3ed0 {
     bool mNoEffect;                // +0x40
     unsigned char mPad41[3];
     unsigned int mColorId;         // +0x44
-};
-// A property value: type word at +0x12; GetUInt returns a pointer to the value.
-struct PropValue_s00ae3ed0 {
-    unsigned char mPad0[0x12];
-    unsigned short mType;          // +0x12
-    __forceinline unsigned int* GetUInt() { return ((::EA::Variant*)this)->GetUint32(); }
-};
-struct IPropList_s00ae3ed0 {
-    virtual void f0();
-    virtual void Release();
-    virtual void f8(); virtual void fc(); virtual void f10(); virtual void f14();
-    virtual void f18(); virtual void f1c(); virtual void f20();
-    virtual bool GetProperty(unsigned int key, PropValue_s00ae3ed0** out);  // +0x24
 };
 void* Fun00bd8750(void* dst, void* src);   // 0x00bd8750
 __forceinline int GetRecorderState() { return ::GetRecorderState(); }
@@ -2702,7 +2685,7 @@ void cGameplayMarkerView_s00ae3ed0::UpdateMarkerTransform(unsigned int id, const
         tMarkerNode_s00ae3ed0& marker = *reinterpret_cast<tMarkerNode_s00ae3ed0*>(node + 1);
         if (marker.mId == (int)id) {
             if (marker.mUnk10 != 0) {
-                EA::Swarm::cTransform transform;
+                cMarkerTransform transform;
                 reinterpret_cast<IEffect_s00ae3ed0*>(marker.mUnk10)->SetPosition(&transform);
                 transform.SetTranslation(position);
                 rw::math::fpu::Matrix33Template<float, 0> rotation;
@@ -2720,7 +2703,7 @@ void __stdcall StartEffect(const rw::math::fpu::Vector3Template<float, 0>& posit
 {
     EA::AutoRefCount<IEffect_s00ae3ed0> effect;
     if (EffectsManager()->GetEntry(0x8e31aec8, 0, effect.AsPPTypeParam())) {
-        EA::Swarm::cTransform transform;
+        cMarkerTransform transform;
         transform.SetTranslation(position);
         rw::math::fpu::Matrix33Template<float, 0> rotation;
         transform.SetRotation(::SP::QuaternionToMatrix(rotation, orientation));
@@ -2966,62 +2949,108 @@ tMarker_s00ae3ed0* cGameplayMarkerView_s00ae3ed0::AddMarker(int a1, unsigned int
 }
 
 
-// @ 0x00ae3ed0
-bool cGameplayMarkerView_s00ae3ed0::HandleSimulationUpdate(unsigned int arg1, unsigned int, unsigned int) {
-    int count = (int)(((char*)mpArrayEnd - (char*)mpArrayBegin) / 0x64);
-    bool found = false;
-    int best = 0x7fffffff;
-    int bestIdx = 0x7fffffff;
-    int sel = 0;
-    int lastFlag = 0;
-    bool early = false;
-    if (count > 0) {
-        tMarkerNode_s00ae3ed0* rec = mpArrayBegin;
-        int i = 0;
-        do {
-            if (!rec->mFlag24) {
-                if (rec->mFlag30 == false && rec->mUnk2c < best) {
-                    found = true; best = rec->mUnk2c; bestIdx = i;
-                }
-            } else {
-                lastFlag = i;
-                if (arg1 != 0) { sel = lastFlag; early = true; break; }
-            }
-            i++; rec++;
-        } while (i < count);
+}  // namespace Ns00ae3ed0
+
+namespace Ns00ae2e20 {
+// Which of the four asset sets of a vehicle a record asks for.
+enum VehicleAssetSet { kActiveSet, kInactiveSet, kActiveAlternateSet, kInactiveAlternateSet };
+
+__forceinline int AssetSetOf(const Rec& rec)
+{
+    if (rec.mActive25) {
+        if (rec.mAlternate31)
+            return kActiveAlternateSet;
+        return kActiveSet;
     }
-    if (!early) {
-        sel = lastFlag;
-        if (arg1 == 0) {
-            if (!found) return false;
-            if (bestIdx != 0x7fffffff) sel = bestIdx;
-        }
-    }
-    tMarkerNode_s00ae3ed0* rec = mpArrayBegin + sel;
-    void* imgA = (void*)::FUN_00bef920((int)rec->mUnk28);
-    void* imgB = CombineImages(imgA, (void*)rec->mUnk34);
-    bool flag25 = rec->mFlag25;
-    bool flag31 = rec->mFlag31;
-    unsigned int sel2 = flag25 ? (flag31 ? 2u : 0u) : (flag31 ? 3u : 1u);
-    const void* key = 0;
-    switch (sel2) {
-        case 0: key = (const void*)0x4fe5f63; break;
-        case 1: key = (const void*)0x4fe5f6a; break;
-        case 2: key = (const void*)0x4fe5f70; break;
-        case 3: key = (const void*)0x4fe5f75; break;
-    }
-    IManager_s00ae3ed0* pm = PropertyManager();
-    void* prop = 0;
-    if (pm->GetEntry(0x2e4b4cc, (int)imgB, &prop)) {
-        if (key != 0 && prop != 0) {
-            void* out = 0;
-            pm->GetEntry(0x40828100, (int)prop, &out);
-        }
-    }
-    return true;
+    if (rec.mAlternate31)
+        return kInactiveAlternateSet;
+    return kInactiveSet;
 }
 
-}  // namespace Ns00ae3ed0
+__forceinline bool ReadUint32Property(const ::SP::cPropertyList* list, uint32_t id, uint32_t* result)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeUint32) {
+        *result = *(const uint32_t*)((property->mFlags & 0x30) ? property->mPointer.mpData : property);
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00ae3ed0
+// Gives the effect and the model of the current vehicle (current), or of the unfinished one that is due next.
+// False when there is no such vehicle or one of its properties is missing.
+bool Sim::GetVehicleAssets(bool current, uint32_t* effectID, EA::ResourceMan::Key* modelKey)
+{
+    int index = 0;
+    const int count = Records().size();
+    bool complete = true;
+    int bestIndex = 0x7fffffff;
+    int best = 0x7fffffff;
+    bool found = false;
+    for (int i = 0; i < count; ++i) {
+        if (Records()[i].mKind21) {
+            index = i;
+            if (current)
+                break;
+        } else if (!Records()[i].mDone30 && Records()[i].mDead2c < best) {
+            found = true;
+            best = Records()[i].mDead2c;
+            bestIndex = i;
+        }
+    }
+    if (!current) {
+        if (!found)
+            return false;
+        if (bestIndex != 0x7fffffff)
+            index = bestIndex;
+    }
+
+    const Rec& rec = Records()[index];
+    uint32_t effectProperty = 0;
+    const int archetype = rec.mTimer28;
+    const int specialty = ::FUN_00bef920(archetype);
+    const int vehicleType = rec.mHandle34;
+    const uint32_t vehicleID = ::GetClassId(specialty, vehicleType);
+    const int assetSet = AssetSetOf(rec);
+    switch (assetSet) {
+        case kActiveSet:            effectProperty = 0x4fe5f63; break;
+        case kInactiveSet:          effectProperty = 0x4fe5f6a; break;
+        case kActiveAlternateSet:   effectProperty = 0x4fe5f70; break;
+        case kInactiveAlternateSet: effectProperty = 0x4fe5f75; break;
+    }
+
+    EA::AutoRefCount< ::SP::cPropertyList> vehicle;
+    if (effectProperty != 0 && ::SP::PropertyManager()->GetPropertyList(vehicleID, 0x2e4b4cc, vehicle.AsPPTypeParam())) {
+        uint32_t effect;
+        if (ReadUint32Property(vehicle, effectProperty, &effect))
+            *effectID = effect;
+        else
+            complete = false;
+
+        EA::ResourceMan::Key modelList(0, 0, 0);
+        switch (assetSet) {
+            case kActiveSet:            ::SP::GetPropertyAsKey_006a1250(vehicle, 0x44449ba, &modelList); break;
+            case kInactiveSet:          ::SP::GetPropertyAsKey_006a1250(vehicle, 0x44449bb, &modelList); break;
+            case kActiveAlternateSet:   ::SP::GetPropertyAsKey_006a1250(vehicle, 0x44449bc, &modelList); break;
+            case kInactiveAlternateSet: ::SP::GetPropertyAsKey_006a1250(vehicle, 0x44449bd, &modelList); break;
+        }
+        EA::AutoRefCount< ::SP::cPropertyList> model;
+        if (::SP::PropertyManager()->GetPropertyList(modelList.mInstance, 0x40828100, model.AsPPTypeParam())) {
+            EA::ResourceMan::Key key(0, 0, 0);
+            if (::SP::GetPropertyAsKey_006a1250(model, 0x2a907b5, &key))
+                *modelKey = key;
+            else
+                complete = false;
+        } else {
+            complete = false;
+        }
+    } else {
+        complete = false;
+    }
+    return complete;
+}
+}  // namespace Ns00ae2e20
 
 // Declarations the functions below use (from s00ae3ed0.cpp).
 namespace SP {
@@ -3135,8 +3164,6 @@ class cGameplayMarkerView {
                      tMarkerStyle* pStyle, float* pQuat, bool bSilent);   // 0x00ae49d0
   tMarker* AddMarkerSimple(int a0, unsigned int id, const rw::math::fpu::Vector3Template<float, 0>& position,
                            rw::math::fpu::QuaternionTemplate<float, 0> surface, tMarkerStyle* pStyle);  // 0x00ae4d10
-  bool HandleSimulationUpdate(unsigned int a1, unsigned int a2,
-                              unsigned int a3);                 // 0x00ae3ed0
 };
 }
 
@@ -3246,7 +3273,7 @@ tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
       old->Release();
     }
     if (mgr->GetEntry(0xa19b0182, 0, slot)) {
-      ::EA::Swarm::cTransform msg;
+      cMarkerTransform msg;
       msg.SetTranslation(position);
       rw::math::fpu::Matrix33Template<float, 0> rotation;
       msg.SetRotation(::SP::QuaternionToMatrix(rotation, rec->mSurface));
@@ -3263,43 +3290,41 @@ struct SimSingleton;
 extern SimSingleton* g_SimSingleton;  // 0x0167a60c
 
 #include "SP/cCombatant.h"
+#include "SP/cCity.h"
+#include "SP/cSpatialObject.h"
+#include "eastl/fixed_vector.h"
+#include "SP/eVehiclePurpose.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cGonzagoTimer.h"
 struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };
 namespace ns00be2070 { struct C2X { void FUN_00be2110(); }; }
 struct ILaneObject { void UpdateZone(bool force); };
 struct C_s00c0_bd70 { bool Flag388(); };
+struct PtrList;
+struct GObj { PtrList* FUN_00c420d0(); };   // 0x00c420d0, the objects near a spatial object
+namespace S00be4c00 { struct cRaidBeh; struct cSlotVec; void __fastcall FUN_00be5700(cRaidBeh* self, void* dummy, cSlotVec* v); }   // 0x00be5700, SP::cCity::GetTurrets
 namespace Ns00ae4fd0 {
 extern "C" char g_13ec458[];
 extern "C" char vtbl_cEditorResource[];
 
 void* __cdecl SporeMemcpy_s00ae4fd0(void*, const void*, unsigned);
 void* __cdecl FUN_00ae4590_s00ae4fd0(void*, void*, void*);
-void* __cdecl FUN_00b3d2c0_s00ae4fd0(int, int);
 static __forceinline void* SP_GetCurrentGameMode_s00ae4fd0() { return (void*)::SP::GetCurrentGameMode(); }
 static __forceinline void* SP_GetActivePlanetRecord_s00ae4fd0() { return ::SP::GetActivePlanetRecord(); }
-int   __cdecl FUN_00ae33b0_s00ae4fd0(void*);
-void* __cdecl FUN_00c420d0_s00ae4fd0();
 void  __cdecl EA_ReadInt32_s00ae4fd0(void*, void*, unsigned, unsigned);
-int   __cdecl FUN_00ae3390_s00ae4fd0(void*);
 extern "C" void FUN_00b5b6f0(int);
 extern "C" void FUN_00b5b690(int);   // 0x00b5b690
 void* __cdecl SP_NounManager_s00ae4fd0();
 extern "C" float g_fCombatRange_s00ae4fd0;
 extern "C" float g_f167a614_s00ae4fd0;
 extern "C" float g_f167a618_s00ae4fd0;
-extern char vtbl_13f94d4_s00ae4fd0;
 
 static inline void* VSlot_s00ae4fd0(void* o, unsigned off)
 {
     return *(void**)((char*)(*(void**)o) + off);
 }
-typedef void* (__thiscall *PFn0p_s00ae4fd0)(void*);
 typedef void  (__thiscall *PFn0v_s00ae4fd0)(void*);
-typedef int   (__thiscall *PFn0i_s00ae4fd0)(void*);
 typedef char  (__thiscall *PFn0c_s00ae4fd0)(void*);
-typedef void* (__thiscall *PFn1p_s00ae4fd0)(void*, void*);
-typedef void  (__thiscall *PFn1v_s00ae4fd0)(void*, void*);
 struct VtObj_s00ae4fd0 { float NodeValue(); };
 struct Slot64_s00ae4fd0 {
     char mRaw[0x64];
@@ -3329,7 +3354,6 @@ struct OpaqueObj_s00ae4fd0 {
     void F_00bdc8a0(void*, void*); void F_00be3ad0();  void F_00be3de0();
 };
 struct TC_s00ae4fd0 {
-    void* GetCivilization(); void F_00be5700(void*); 
      __forceinline void F_00b225d0(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }
     void F_00b63890();   // 0x00b638b0
 };
@@ -3343,7 +3367,7 @@ struct SimSingleton_s00ae4fd0 {
     int miB8; int miBC; int miC0;
     void Destroy();
     void SetIsEnabled(OpaqueObj_s00ae4fd0* p1, void* p2, void* p3);
-    void RemoveInactiveEntries(void* arg);
+    void UpdateTurretTargets(void* city);
     void RemoveDeadEntries();
     void ResetAll();
     void B5B6C0();
@@ -3389,7 +3413,7 @@ void SimSingleton_s00ae4fd0::SetIsEnabled(OpaqueObj_s00ae4fd0* p1, void* p2, voi
     p1->F_00beb5c0();
     if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)0x01654c04 /* game mode id */ ||
         ((::SimCivObject_c7_s00b8_dab0*)SP_GetActivePlanetRecord_s00ae4fd0())->GetRecordType() != 5)
-        RemoveInactiveEntries(p1);
+        UpdateTurretTargets(p1);
     ((::ILaneObject*)p1)->UpdateZone(false);
     p1->F_00bdc8a0(p2, p3);
     p1->F_00be3ad0();
@@ -3639,36 +3663,9 @@ void __cdecl ReadMarkers(IMarkerStream* pStream, MarkerVector* pMarkers)
 
 // Declarations the functions below use (from s00ae4fd0.cpp).
 
-extern char vtbl_13f94d4;
-
-void* __cdecl FUN_00b3d2c0(int, int);
-
 struct VObj;
-void* __cdecl FUN_00ae3390(VObj*);
-
-extern "C" void* FUN_00ae33b0(VObj*) throw(...);
-
-void* __cdecl FUN_00c420d0(void);
-
-struct VtObj {  };
-
-// generic vtable-slot invoker: emits `mov eax,[ecx]; mov edx,[eax+off]; call edx`
-static inline void* VSlot(void* o, unsigned off)
-{
-    return *(void**)((char*)(*(void**)o) + off);
-}
-
-typedef void* (__thiscall *PFn0p)(void*);
-
-typedef void  (__thiscall *PFn0v)(void*);
-
-typedef int   (__thiscall *PFn0i)(void*);
-
-typedef char  (__thiscall *PFn0c)(void*);
-
-typedef void* (__thiscall *PFn1p)(void*, void*);
-
-typedef void  (__thiscall *PFn1v)(void*, void*);
+void* __cdecl FUN_00ae3390(VObj*);                       // a cCreatureCitizen or null
+extern "C" void* FUN_00ae33b0(VObj*) throw(...);         // a cCreatureAnimal or null
 
 struct PtrVec {                    // vector header at +0x14
     char* b;                       // +0x00
@@ -3711,21 +3708,6 @@ struct OpaqueObj {                 // p1 receiver of SetIsEnabled
     void F_00be3de0();             // 0x00be3de0
 };
 
-struct TC {                        // out-of-slice thiscall callees (ecx receiver)
-    void* GetCivilization();       // 0x00bd9bf0  SP::cCity_s00ae_00d0::GetCivilization
-    void  F_00be5700(void*);       // 0x00be5700
-                // 0x00bfc600
-    int   F_008e7f80();            // 0x008e7f80
-                // 0x00c0c0e0
-             // 0x00bfcc40
-    void  F_00ae2e20();            // 0x00ae2e20
-                // 0x00b8dab0
-    void  F_00b225d0(void*);       // 0x00b225d0  cGameNounManager::RemoveNoun
-    void  F_00b63890();            // 0x00b63890  cGonzagoTimer ctor
-                // 0x00b638b0  cGonzagoTimer dtor
-                // 0x00bc30f0  SP::cSPTimer::Start
-};
-
 struct SimSingleton {              // 0xc4 bytes
     void*    mpVtblA;              // +0x00
     void*    mx04;                 // +0x04
@@ -3761,7 +3743,7 @@ struct SimSingleton {              // 0xc4 bytes
     void  RemoveDeadEntries();                        // 0x00ae58c0
     void  ShutdownEntries();                          // 0x00ae5930
     void  RemoveEnabledEntries();                     // 0x00ae59a0
-    void  RemoveInactiveEntries(void* arg);           // 0x00ae4fd0
+    void  PickTurretTargets(void* city);              // 0x00ae4fd0
     void  ResetAll();                                 // 0x00ae5f20
     void  B5B6C0();                                   // 0x00b5b6c0
     void  AE3660(void*, void*, void*);                // 0x00ae3660
@@ -3769,116 +3751,128 @@ struct SimSingleton {              // 0xc4 bytes
 
 // ===========================================================================
 // 0x00ae4fd0
-// @ 0x00ae4fd0
-void SimSingleton::RemoveInactiveEntries(void* arg)
+// What the city simulator asks of a game object. SP/cGameData.h has GetIsDestroyed one slot early.
+struct ICityNoun {
+    virtual int   AddRef();
+    virtual int   Release();
+    virtual void  Slot08();
+    virtual void* AsInterface(unsigned int iid);
+    virtual void  Slot10(); virtual void Slot14(); virtual void Slot18(); virtual void Slot1C();
+    virtual void  Slot20(); virtual void Slot24(); virtual void Slot28();
+    virtual bool  GetIsDestroyed();
+    virtual void  Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3C();
+    virtual void  Slot40(); virtual void Slot44(); virtual void Slot48();
+    virtual unsigned int GetPoliticalID();
+};
+struct cCityTurret : ICityNoun {                                  // SP::cTurret
+    __forceinline ::SP::cSpatialObject* AsSpatial() { return (::SP::cSpatialObject*)((char*)this + 0x34); }
+    __forceinline ::SP::cCombatant* AsCombatant() { return (::SP::cCombatant*)((char*)this + 0x588); }
+    __forceinline int GetFreezeCount() const { return *(const int*)((const char*)this + 0x684); }
+};
+struct cTargetVehicle : ICityNoun {                                 // SP::cVehicle
+    __forceinline ::SP::cCombatant* AsCombatant() { return (::SP::cCombatant*)((char*)this + 0x508); }
+    __forceinline int GetPurpose() const { return *(const int*)((const char*)this + 0xb20); }
+};
+struct cCityTurretList : eastl::fixed_vector<EA::AutoRefCount<ICityNoun>, 32> {
+    __forceinline cCityTurretList()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = GetBuffer();
+        mpCapacity = mpBegin + 32;
+    }
+    __forceinline ~cCityTurretList()
+    {
+        T* const last = mpEnd;
+        for (T* it = mpBegin; it < last; ++it)
+            it->~T();
+        if (mpBegin && (void*)mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+__forceinline float TargetDistance(const cSPVector3& a, const cSPVector3& b)
 {
-    void* civ = ((TC*)this)->GetCivilization();
-    int id = ((PFn0i)VSlot(civ, 0x4c))(civ);
-    void* current = 0;
-    void* arr[32];
-    struct { void** b; void** e; } range;
-    range.b = arr;
-    range.e = arr;
-    ((TC*)this)->F_00be5700(&range);
-    for (void** it = range.b; it != range.e; ++it) {
-        void* cand;
-        if (*it == 0)
-            cand = 0;
-        else
-            cand = ((PFn1p)VSlot(*it, 0x0c))(*it, (void*)0x0436f315);
-        if (cand != current) {
-            if (cand != 0)
-                ((PFn0v)VSlot(cand, 0x00))(cand);
-            if (current != 0)
-                ((PFn0v)VSlot(current, 0x04))(current);
-            current = cand;
-        }
-        void* chosen = 0;
-        if (*(int*)((char*)current + 0x684) < 1) {
-            if (((::SP::cCombatant*)current)->IsStunned() == 0 && FUN_00ae33b0(0) != 0) {
-            void* objs = FUN_00c420d0();
-            {
-                char best = 0;
-                for (void** p = *(void***)objs; p != *(void***)((char*)objs + 4); ++p) {
-                    void* c;
-                    void* w1;
-                    float* pf;
-                    float* qf;
-                    char b;
-                    if (*p == 0)
-                        continue;
-                    c = ((PFn1p)VSlot(*p, 0xb8))(*p, &vtbl_13f94d4);
-                    if (c == 0)
-                        continue;
-                    if ((int)FUN_00ae3390((VObj*)c) == 2)
-                        continue;
-                    w1 = ((PFn0p)VSlot(c, 0x0c))(c);
-                    if (((PFn0c)VSlot(w1, 0x2c))(w1) != 0)
-                        continue;
-                    if (((PFn0i)VSlot(c, 0x10))(c) == id)
-                        continue;
-                    w1 = ((PFn0p)VSlot(c, 0x08))(c);
-                    pf = (float*)((PFn0p)VSlot(current, 0x2c))(current);
-                    qf = (float*)((PFn0p)VSlot(w1, 0x2c))(w1);
-                    {
-                        float dx = qf[0] - pf[0];
-                        float dy = qf[1] - pf[1];
-                        float dz = qf[2] - pf[2];
-                        if (dx * dx + dy * dy + dz * dz > ((::SP::cCombatant*)((char*)current + 0x588))->GetWeaponRange())
-                            continue;
-                    }
-                    b = 0;
-                    {
-                        void* r = ((PFn1p)VSlot(c, 0x5c))(c, (void*)0x0137e8e0);
-                        if (r != 0) {
-                            if (((::SimCivObject_c7_s00b8_dab0*)r)->GetRecordType() == 2)
-                                continue;
-                            FUN_00b3d2c0(id, (int)r);
-                            if ((int)FUN_00ae3390((VObj*)id) != 0 ||
-                                ((::SP::cCombatant*)c)->IsHostileTo(id) != 0) {
-                                int t = *(int*)((char*)r + 0xb20);
-                                b = t == 0 ? 4 : (char)((t == 1) * 2 + 1);
-                            }
-                        } else {
-                            void* r2 = ((PFn1p)VSlot(c, 0x5c))(c, (void*)0xb033b403);
-                            if (r2 == 0) {
-                                if ((int)FUN_00ae3390((VObj*)c) == 0) {
-                                    if (FUN_00ae33b0((VObj*)c) != 0 &&
-                                        ((::C_s00c0_bd70*)c)->Flag388() != 0)
-                                        b = 2;
-                                } else {
-                                    if (((::SP::cCombatant*)c)->IsHostileTo(id) != 0)
-                                        b = 1;
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
+
+// @ 0x00ae4fd0
+// Every working turret of the city aims at the most important enemy in its range: UFOs first, then military,
+// missionary and other vehicles; a frozen, stunned or damaged turret holds its fire.
+void SimSingleton::PickTurretTargets(void* cityNoun)
+{
+    enum { kTurretID = 0x436f315, kCombatantID = 0x13f94d4, kVehicleID = 0x137e8e0, kUFOID = 0xb033b403 };
+    ::SP::cCity* const city = (::SP::cCity*)cityNoun;
+    const unsigned int owner = ((ICityNoun*)city->GetCivilization())->GetPoliticalID();
+    EA::AutoRefCount<cCityTurret> turret;
+    cCityTurretList turrets;
+    ((void (__thiscall*)(::SP::cCity*, cCityTurretList*))::S00be4c00::FUN_00be5700)(city, &turrets);
+    for (EA::AutoRefCount<ICityNoun>* it = turrets.mpBegin; it != turrets.mpEnd; ++it) {
+        turret = it->mpObject ? (cCityTurret*)it->mpObject->AsInterface(kTurretID) : 0;
+        // IsStunned is declared int; retail tests only its low byte here.
+        if (turret->GetFreezeCount() <= 0 && !(uint8_t)turret->AsCombatant()->IsStunned()) {
+            if (turret->AsCombatant()->GetDamageState() == ::SP::cCombatant::kUndamaged) {
+                const eastl::vector< ::SP::cSpatialObject*>& nearby =
+                    *(const eastl::vector< ::SP::cSpatialObject*>*)((GObj*)turret->AsSpatial())->FUN_00c420d0();
+                ::SP::cCombatant* best = 0;
+                int bestPriority = 0;
+                for (::SP::cSpatialObject* const* object = nearby.mpBegin; object != nearby.mpEnd; ++object) {
+                    ::SP::cCombatant* const target =
+                        *object ? (::SP::cCombatant*)(*object)->AsInterface((EA::COM::InterfaceId)kCombatantID) : 0;
+                    if (target && target->GetDamageState() != ::SP::cCombatant::kIncapacitated &&
+                        !((ICityNoun*)target->AsGameData())->GetIsDestroyed()) {
+                        const unsigned int other = target->GetOwner();
+                        if (other != owner) {
+                            ::SP::cSpatialObject* const body = target->AsSpatialObject();
+                            const cSPVector3& from = turret->AsSpatial()->GetPosition();
+                            const cSPVector3& to = body->GetPosition();
+                            const float distance = TargetDistance(to, from);
+                            if (!(distance > turret->AsCombatant()->GetWeaponRange())) {
+                                int priority = 0;
+                                if (cTargetVehicle* const vehicle = (cTargetVehicle*)target->AsInterface((EA::COM::InterfaceId)kVehicleID)) {
+                                    if (vehicle->AsCombatant()->GetDamageState() == ::SP::cCombatant::kIncapacitated)
+                                        continue;
+                                    if (((::RelBook*)::SP::RelationshipManager())->AreHostile(owner, other) ||
+                                        vehicle->AsCombatant()->IsHostileTo(owner)) {
+                                        const int purpose = vehicle->GetPurpose();
+                                        if (purpose == ::SP::kVehicleMilitary)
+                                            priority = 4;
+                                        else if (purpose == ::SP::kVehicleMissionary)
+                                            priority = 3;
+                                        else
+                                            priority = 1;
+                                    }
+                                } else if (ICityNoun* const ufo = (ICityNoun*)target->AsInterface((EA::COM::InterfaceId)kUFOID)) {
+                                    if (ufo->GetPoliticalID() == -1 ||
+                                        ((::RelBook*)::SP::RelationshipManager())->AreHostile(owner, other))
+                                        priority = 5;
+                                } else if (void* const citizen = ::FUN_00ae3390((::VObj*)target)) {
+                                    if (((::SP::cCombatant*)((char*)citizen + 0x5a8))->IsHostileTo(owner))
+                                        priority = 1;
+                                } else if (void* const animal = ::FUN_00ae33b0((::VObj*)target)) {
+                                    if (((::C_s00c0_bd70*)animal)->Flag388())
+                                        priority = 2;
                                 }
-                            } else {
-                                int t;
-                                if (((PFn0i)VSlot(r2, 0x4c))(r2) != -1) {
-                                    FUN_00b3d2c0(id, (int)r2);
-                                    if ((int)FUN_00ae3390((VObj*)id) == 0)
-                                        break;
+                                if (priority > bestPriority) {
+                                    best = target;
+                                    bestPriority = priority;
                                 }
-                                t = 0;
-                                b = 5;
                             }
                         }
                     }
-                    if (best < b) {
-                        chosen = c;
-                        best = b;
-                    }
                 }
+                if (best)
+                    turret->AsCombatant()->FireAtTarget(best);
+                else
+                    turret->AsCombatant()->FireAtTarget(0);
+            } else {
+                turret->AsCombatant()->FireAtTarget(0);
             }
-            }
+        } else {
+            turret->AsCombatant()->FireAtTarget(0);
         }
-        if (current != 0)
-            ((PFn1v)VSlot((char*)current + 0x588, 0x50))((char*)current + 0x588, chosen);
     }
-    for (void** it = range.b; it != range.e; ++it) {
-        if (*it != 0)
-            ((PFn0v)VSlot(*it, 0x04))(*it);
-    }
-    if (range.b != 0 && range.b != arr)
-        ::operator delete[](range.b);
 }
 
 // @ 0x00ae5360 ??$WriteTypedValue@U?$ValueType@$$BY03M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY03$$CBMPB_W@Z
@@ -4242,8 +4236,6 @@ SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f61
 const char* __stdcall FUN_00ae6650(int) { return "C"; }
 
 // ---- slice s00ae9040 ----
-#include "SP/cTerrainEditor.h"
-#include "SP/cPlayerViews.h"
 namespace SP { void* GetMissionManager(); class cSPUIEventLog; cSPUIEventLog* EventLog(); }
 struct BannerList { int FUN_00ba6dc0(unsigned int id); };
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };
@@ -4601,7 +4593,7 @@ void cCitySimulator::Update(int a, int b)
             for (int i = 0; i < civCount; ++i)
                 ((::Civ_s00bf_bbf0*)civs[i])->Update();
             ((::SP::cSPTimer*)&mSimClock)->RollBack(elapsed / 1000 * 1000);
-            if (mPrevCityCount > 0 && ((::Ns00ae2e20::Sim*)this)->Gating() == true) {
+            if (mPrevCityCount > 0 && ((::Ns00ae2e20::Sim*)this)->IsNextCityDue() == true) {
                 if (mCityCount - mPrevCityCount < 2 && ::SP::ConfigManager()->GetOption(0x4ea96cb))
                     ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)str_trigger_new_city, 1, 0, 0, 0, 0);
                 else
@@ -4933,7 +4925,6 @@ struct Host {
   void FUN_00ae8390();
   void FUN_00ae8820(u32* a2, int a3, int a4, int a5, int slot, int a6);  // 0x00ae8820 (ret 0x18)
   void FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer);  // 0x00ae8d00 (ret 0x18)
-  void FUN_00ae8970(int idx);
   void FUN_00ae8510(int dtMs);
 };
 
@@ -4972,7 +4963,6 @@ namespace SP { extern "C" void* GetSpaceRelationshipTuning(); }
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace eastl { struct sp_vector_allocator; template <> EA::AutoRefCount<EA::Trace::ILogReporter>* vector<EA::AutoRefCount<EA::Trace::ILogReporter>, sp_vector_allocator>::erase(EA::AutoRefCount<EA::Trace::ILogReporter>*, EA::AutoRefCount<EA::Trace::ILogReporter>*); }
 struct IUnknown32;
-#include "SP/cCity.h"
 extern "C" void* FUN_00dd1ca0() throw(...);
 struct FeedbackMgr { void* GetFeedback(unsigned id); };                       // 0x00b20750
 void RecordEvent2(unsigned id, unsigned value);                                 // 0x00435ed0
@@ -5771,7 +5761,14 @@ struct CommAction {                                              // what choosin
     int mValue;
     int mFlags;
     int mData;
-    CommAction() { mType = 0; mValue = 0; mFlags = 0; }
+    CommAction() { mValue = 0; mFlags = 0; mData = 0; }
+    __forceinline void Set(const int& type, const int& value, const int& flags, const int& data)
+    {
+        mType = type;
+        mValue = value;
+        mFlags = flags;
+        mData = data;
+    }
     CommAction& operator=(const CommAction& other)
     {
         mType = other.mType;
@@ -5797,23 +5794,19 @@ struct CommEvent {                                                // the event t
     char  pad38[8];
     void* mpTarget;                                             // +0x40
     char  pad44[0x0c];
-    CommReply* mpReplies;                                       // +0x50
-    char  pad54[0x10];
-    CommAction* mpActions;                                      // +0x64
-    CommAction* mpActionsEnd;                                   // +0x68
-    char  pad6c[0x0c];
-    CommAction* mpReplyActions;                                 // +0x78
+    eastl::vector<CommReply> mReplies;                          // +0x50
+    eastl::vector<CommAction> mActions;                         // +0x64
+    eastl::vector<CommAction> mReplyActions;                    // +0x78
     // The action behind a line: the event's own lines come first, then the replies.
     __forceinline void GetAction(int index, CommAction& action, void*& target) const
     {
-        const int count = (int)(mpActionsEnd - mpActions);
+        const int count = mActions.size();
         if (index < count) {
-            action = mpActions[index];
+            action.Set(mActions[index].mType, mActions[index].mValue, mActions[index].mFlags, mActions[index].mData);
             target = mpTarget;
         } else {
-            index -= count;
-            action = mpReplyActions[index];
-            target = mpReplies[index].mpTarget;
+            action = mReplyActions[index - count];
+            target = mReplies[index - count].mpTarget;
         }
     }
     __forceinline void* GetCivilization() const
@@ -6051,7 +6044,18 @@ extern "C" void* FUN_00dd1ca0() throw(...);
 #include "SP/cILightingManager.h"
 #include "SP/cILightingWorld.h"
 #include "SP/cMWModel.h"
+#include "nSPCreatureAnim/context_target.h"
 #include "nSPCreatureAnim/creature_static_data.h"
+namespace nSPCreatureAnim {
+struct creature_static_data_s009b2340;                           // creature_static_data, as SPCreatureAnim/context.cpp names it
+unsigned long __cdecl EvaluateContextTargetQuery(unsigned long* pResult, unsigned long nMaxResults,
+                                                 const creature_static_data_s009b2340& data, const context_target& target_in,
+                                                 unsigned long bMirror, bool bNoRecurse);  // 0x009b2340
+inline context_target::context_target(unsigned long typeAndFlags, unsigned long query)
+    : TypeAndFlags(typeAndFlags), Query(query), Reserved(0) {}
+}
+extern "C" const cSPVector3 g_1566bd4;                            // the z axis
+extern "C" const cSPMatrix3 g_167ac88;                            // identity
 extern "C" const cSPVector3 g_167ac44;
 extern "C" const cSPMatrix3 g_1566be0;
 #include "SP/cISPCreatureAnimWorld.h"
@@ -6070,19 +6074,14 @@ typedef unsigned short u16;
 #define PP(p, off) ((void**)((char*)(p) + (off)))
 #define PS(p, off) ((char*)(p) + (off))
 
-void* FUN_0080d5f0(u32 x);
 u32   FUN_0080d610();
-__forceinline void* __fastcall FUN_0080d5f0(void* ecx) { return ::GetInnerB((char*)ecx); }
 __forceinline u32 __fastcall FUN_0080d610(void* ecx) { return (u32)::GetInnerBase((char*)ecx); }
 __forceinline void* __fastcall FUN_0080db70(void* ecx) { return ((::cSPUIModelsAndEffectsRenderer*)ecx)->GetModelWorld(); }
 void* FUN_0080db70();
 void* FUN_0080db90();
 void* FUN_00401010();
 void  FUN_00478db0(u32 x);
-void  FUN_007c53d0(u32 x);
-void  FUN_007c4d00(void* x);
 void  FUN_007c4b50(float x);
-int   FUN_009b2340(void* out, int b, u32 p, void* c, int d, int e);
 int   FUN_00a04c80(int x);
 void  FUN_00a02b00(int x);
 void  FUN_00a02c30();
@@ -6090,8 +6089,6 @@ __forceinline int FUN_00aed4d0() { return (int)::GetService_s00ae_d4d0(); }
 u32   FUN_00b3d2a0(u32 a);
 __forceinline void* FUN_00a206f0() { return ::EA::Audio::GetSystemAT(); }
 static __forceinline void* SP_LightingManager() { return ::SP::LightingManager(); }
-__forceinline void* FUN_0069b440(void* out, const float* dir, const void* up) { return ::SP::Matrix3FromFacingAndUp((::RwMatrix33*)out, *(const ::RwVector3*)dir, *(const ::RwVector3*)up); }
-__forceinline void FUN_0041cb40(void* m, const void* src) { ((::RwMatrix33*)m)->Assign(*(const ::RwMatrix33*)src); }
 void  FUN_00692f90_ctor(void* obj, void* p1, void* p2, u32 p3);
 int   FUN_00692900(void* obj, void* stream);
 __forceinline int FUN_0093aa70(void* s, const u32* p, int n, int flags) { return ::EA::IO::WriteUint32((::EA::IO::IStream*)s, p, n, flags); }
@@ -6149,13 +6146,17 @@ struct Host {
   ::SP::cISPCreatureAnimWorld* mAnimWorlds[2];                    // +0x24
   CreaturePtr mCreatures[2];                                      // +0x2c
   EA::AutoRefCount< ::SP::cMWModel> mModels[2];                   // +0x34
-  char mPad3c[0x7c - 0x3c];
+  char mPad3c[0x4c - 0x3c];
+  cSPVector3 mCameraPosition[2];                                  // +0x4c
+  cSPVector3 mCameraTarget[2];                                    // +0x64
   bool mSlotEnabled[2];                                           // +0x7c
   char mPad7e[2];
   EA::AutoRefCount<EA::COM::IUnknown32> mp80[2];                  // +0x80
   float m88[2];                                                   // +0x88
   u8 m90[2];                                                      // +0x90
   bool m92;                                                       // +0x92, set while the slots are filled
+  char mPad93;
+  u32 mGameModeID;                                                // +0x94
   static void animRelease(int o) { ((ThAnim2*)(void*)o)->FUN_00a05270(); }
   static void modelsDtor(int o) { ((ThModels2*)(void*)o)->FUN_0080dfc0(); }
   static void modelsRelease(int o) { ((ThModels2*)(void*)o)->FUN_0080df80(); }
@@ -6171,7 +6172,7 @@ struct Host {
   void FUN_00ae8390();
   void FUN_00ae8820(const CommScreenKey* pKey, cSPColorRGB color, int slot, int lightingState);
   void FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer);
-  void FUN_00ae8970(int idx);
+  void PlaceCamera(int slot);
   void FUN_00ae8510(int dtMs);
 };
 
@@ -6390,71 +6391,83 @@ void Host::FUN_00ae8d00(int* a2, int a3, int* vec, int a5, int slot, int* viewer
   mCreatures[slot]->mUseColor = true;
   if (mCreatures[slot].mpObject != 0)
     mCreatures[slot]->PlayAnimation(0x2481de5, 0);
-  FUN_00ae8970(slot);
+  PlaceCamera(slot);
 }
+template <class T> __forceinline const T& Larger(const T& a, const T& b) { return a > b ? a : b; }
+struct CameraOffset : cSPVector3 {
+  __forceinline CameraOffset(const cSPVector3& v) : cSPVector3(v) {}
+  __forceinline CameraOffset& operator-=(const cSPVector3& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+};
+__forceinline cSPVector3 OffsetBetween(const cSPVector3& to, const cSPVector3& from) { return CameraOffset(to) -= from; }
+__forceinline const cSPVector3& GetCameraPosition(int slot) { return ((Host*)::GetUiCtl())->mCameraPosition[slot]; }
+__forceinline const cSPVector3& GetCameraTarget(int slot) { return ((Host*)::GetUiCtl())->mCameraTarget[slot]; }
+__forceinline void SetViewerAngle(::cSPUIModelsAndEffectsRenderer* renderer, float angle) {
+  ((::SP::cViewer*)::GetInnerB((char*)renderer))->SetViewAngleY(angle);
+}
+__forceinline void SetViewerBasis(::cSPUIModelsAndEffectsRenderer* renderer, EA::Swarm::cTransform* basis) {
+  ((::SP::cViewer*)::GetInnerB((char*)renderer))->SetBasisPtr(basis);
+}
+
 // @ 0x00ae8970
-void Host::FUN_00ae8970(int idx) {
-  int i = idx;
-  bool space = (PU(this, 0x94) == 0x2ccd1d2);
-  int c0 = **(int**)PS(PI(this, 0x2c + i * 4), 0x17c);
-  float A = PF(c0, 0x368);
-  float B = PF(c0, 0x36c);
-  float lo = (A <= 1.2f) ? 0.8f : A;
-  float hi = (lo <= B) ? B : lo;
-  float scale = hi * 3.0f;
-  float lim = (B * 0.7f <= 0.8f) ? 0.8f : B * 0.7f;
-  FUN_0080d5f0(0x41500000);
-  FUN_007c53d0(0x41500000);
-  int stride = i * 0xc;
-  PI(this, 100 + stride) = 0;
-  PI(this, 0x68 + stride) = 0;
-  float* pf = (float*)PS(this, (i * 3 + 0x1b) * 4);
-  float* q = (float*)PS(this, (i * 3 + 0x15) * 4);
-  if (space) {
-    *pf = B * 0.5f;
-    PF(this, 0x4c + stride) = scale;
-    PF(this, 0x50 + stride) = -scale;
-    *q = scale;
+// Places the camera of one portrait: in front of the creature's mouth, or in space mode at three quarters of the
+// whole creature. The distance follows the creature's size, and the second portrait looks from the other side.
+void Host::PlaceCamera(int slot) {
+  float viewAngle;
+  bool lookAtHead;
+  bool front;
+  if (mGameModeID != 0x2ccd1d2) {
+    viewAngle = 18.0f;
+    lookAtHead = true;
+    front = true;
   } else {
-    PF(this, 0x4c + stride) = -0.1f;
-    *pf = lim;
-    PF(this, 0x50 + stride) = -scale;
-    *q = lim;
-    if (i == 1) PU(this, 0x58) = PU(this, 0x58) ^ 0x80000000;
+    viewAngle = 13.0f;
+    lookAtHead = false;
+    front = false;
   }
-  if (!space) {
-    float dir[3] = { 0.0f, 0.0f, 0.0f };
-    float out[3] = { 0.0f, 0.0f, 0.0f };
-    int hit = FUN_009b2340(out, 1, **(u32**)PS(PI(this, 0x2c + i * 4), 0x17c), dir, 0, 0);
-    if (hit != 0) {
-      int g = (int)out[0] * 700 + PI(**(int**)PS(PI(this, 0x2c + i * 4), 0x17c), 0x2e4);
-      if (g != 0) {
-        float h = PF(g, 0x18);
-        *pf = h * 0.8f;
-        float v = (h <= 2.0f) ? 2.0f : h;
-        *q = v * 0.8f;
+  const nSPCreatureAnim::creature_static_data& creature = *mCreatures[slot]->mCreature->static_data;
+  float distance = creature.local_aabb_extent__SCALABLE.z;
+  const float size = creature.aabb_size__SCALABLE;
+  distance = Larger(distance, 1.2f);
+  distance = Larger(distance, size) * 3.0f;
+  const float shoulder = size * 0.7f;
+  const float height = Larger(shoulder, 0.8f);
+  SetViewerAngle(mRenderers[slot], viewAngle);
+  mCameraTarget[slot].x = 0.0f;
+  mCameraTarget[slot].y = 0.0f;
+  if (front) {
+    mCameraTarget[slot].z = height;
+    mCameraPosition[slot].x = -0.1f;
+    mCameraPosition[slot].y = -distance;
+    mCameraPosition[slot].z = height;
+    if (slot == 1)
+      mCameraPosition[1].x = -mCameraPosition[1].x;
+  } else {
+    mCameraTarget[slot].z = size * 0.5f;
+    mCameraPosition[slot].x = distance;
+    mCameraPosition[slot].y = -distance;
+    mCameraPosition[slot].z = distance;
+  }
+  if (lookAtHead) {
+    const nSPCreatureAnim::context_target mouth(nSPCreatureAnim::context_target::TYPE_CAPS_QUERY, 0x74756f6d);  // 'mout'
+    unsigned long index;
+    if (nSPCreatureAnim::EvaluateContextTargetQuery(
+            &index, 1, (const nSPCreatureAnim::creature_static_data_s009b2340&)*mCreatures[slot]->mCreature->static_data,
+            mouth, 0, false)) {
+      const nSPCreatureAnim::creature_instance_data& instance = *mCreatures[slot]->mCreature;
+      if (const nSPCreatureAnim::creature_body_instance_data* const body = &instance.Bodies[index]) {
+        const float bodyHeight = body->center.z;
+        mCameraTarget[slot].z = bodyHeight * 0.8f;
+        mCameraPosition[slot].z = Larger(bodyHeight, 2.0f) * 0.8f;
       }
     }
   }
-  float hdr[4];
-  hdr[0] = 0.0f; hdr[1] = 0.0f; hdr[2] = 0.0f; hdr[3] = 1.0f;
-  char mat[0x24];
-  FUN_0041cb40(mat, (const void*)0x0167ac88);
-  int a = (int)GetUiCtl();
-  float* base = (float*)PS(a, 0x4c + stride);
-  int b = (int)GetUiCtl();
-  float d[3];
-  d[0] = PF(b, 100 + stride) - base[0];
-  d[1] = PF(b, 0x68 + stride) - base[1];
-  d[2] = PF(b, 0x6c + stride) - base[2];
-  float* m = (float*)FUN_0069b440(d, d, (const void*)0x01566bd4);
-  for (int k = 0; k < 9; ++k) ((float*)mat)[k] = m[k];
-  int b2 = (int)GetUiCtl();
-  hdr[0] = PF(b2, 0x4c + stride);
-  hdr[1] = PF(b2, 0x50 + stride);
-  hdr[2] = PF(b2, 0x54 + stride);
-  int b3 = (int)GetUiCtl();
-  (void)b3;
+  cTransformWithDefaults basis(g_167ac44, g_167ac88);
+  rw::math::fpu::Matrix33Template<float, 0> rotation;
+  basis.SetRotation(*(const rw::math::fpu::Matrix33Template<float, 0>*)::SP::Matrix3FromFacingAndUp(
+      (::RwMatrix33*)&rotation, (const ::RwVector3&)OffsetBetween(GetCameraTarget(slot), GetCameraPosition(slot)),
+      (const ::RwVector3&)g_1566bd4));
+  basis.SetTranslation(GetCameraPosition(slot));
+  SetViewerBasis(mRenderers[slot], &basis);
 }
 // @ 0x00ae8510
 void Host::FUN_00ae8510(int dtMs) {
@@ -6629,7 +6642,7 @@ struct SpaceTool {
     void FUN_00aebb30();
     bool FUN_00aebc10(int msgId, int arg);
     int FUN_00aeb3e0(int a0, int a1, int a2, int a3, int a4, int a5, int a6, bool a7);
-    void FUN_00aebcd0(int index);
+    void ChooseAction(int index);                                // 0x00aebcd0
     void* FUN_00aebde0();
     __forceinline void FUN_00ae9000(void* p) { ((::Ns00ae8390::Host*)this)->FUN_00ae9000((int)p); }
     __forceinline void FUN_00ae9330(void* p) { ((::Ns00ae8390::Host*)this)->FUN_00ae9330((int)p); }
@@ -6972,19 +6985,21 @@ bool SpaceTool::FUN_00aebc10(int msgId, int arg)
 }
 
 // @ 0x00aebcd0
-void SpaceTool::FUN_00aebcd0(int index)
+// The player picked line `index` of the comm screen: do what the line stands for, then drop the event.
+void SpaceTool::ChooseAction(int index)
 {
-    if (!mp20)
+    ::Ns00ae9490::CommEvent* const shown = (::Ns00ae9490::CommEvent*)mp20;
+    if (!shown)
         return;
 
     ::Ns00ae9490::CommAction action;
     void* target;
-    ((::Ns00ae9490::CommEvent*)mp20)->GetAction(index, action, target);
+    shown->GetAction(index, action, target);
 
     ::Ns00ae9490::CommEvent* const event = (::Ns00ae9490::CommEvent*)mp20;
-    switch (event->mKind) {
+    switch (((::Ns00ae9490::CommEvent*)mp20)->mKind) {
     case 0:
-        FUN_00aeb7b0((int*)&action, event->mFeedback, event->m34, (int)target);
+        FUN_00aeb7b0((int*)&action, ((::Ns00ae9490::CommEvent*)mp20)->mFeedback, ((::Ns00ae9490::CommEvent*)mp20)->m34, (int)target);
         break;
     case 1: {
         void* const data = event->m24;
@@ -8082,7 +8097,7 @@ __forceinline void* Ns00aeb3e0::SpaceTool::FUN_00aeb240(int a1, int a2, int a3, 
     return ((::Ns00aea5d0::SpaceTool*)this)->CreateEntry((void*)a1, (void*)a2, a3, a4, a5, a6);
 }
 __forceinline u8 Ns00ae9490::SpaceTool::FUN_00ae9390() { return ((::Ns00ae8390::Host*)this)->FUN_00ae9390(); }
-__forceinline void Ns00ae4fd0::SimSingleton_s00ae4fd0::RemoveInactiveEntries(void* arg)
+__forceinline void Ns00ae4fd0::SimSingleton_s00ae4fd0::UpdateTurretTargets(void* city)
 {
-    ((::SimSingleton*)this)->RemoveInactiveEntries(arg);
+    ((::SimSingleton*)this)->PickTurretTargets(city);
 }

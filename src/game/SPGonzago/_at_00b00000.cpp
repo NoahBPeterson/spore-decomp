@@ -94,7 +94,6 @@ extern cPlanetRecord_s00b0c190* LowerBoundRecords(cPlanetRecord_s00b0c190* pBegi
 unsigned char* LowerBoundRecords(unsigned char* pBegin, unsigned char* pEnd, const u32* pKey, unsigned char bSorted);   // 0x00b02750
 extern void DestroyRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd);
 extern void CollapseRecordRange(cPlanetRecord_s00b0c190* pBegin, cPlanetRecord_s00b0c190* pEnd);
-extern void __stdcall SetSelectedKey(const cObjectKey* pKey);                   // 0x00b01db0
 extern void ShutdownSelection(cPlanetManager* pOwner);                          // 0x00b09b00
 extern void RemoveHandler(int nHandler, u32 nKey0, u32 nKey1, u32 nKey2, u32 nKey3);
 extern cPlanetModel* PlanetModel();                                            // 0x00b3d350

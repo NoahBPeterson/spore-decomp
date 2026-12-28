@@ -91,8 +91,6 @@ class cGameplayMarkerView {
                      tMarkerStyle* pStyle, float* pQuat, bool bSilent);   // 0x00ae49d0
   tMarker* AddMarkerSimple(int a0, unsigned int id, float* position, int q0,
                            int q1, int q2, int q3, tMarkerStyle* pStyle);  // 0x00ae4d10
-  bool HandleSimulationUpdate(unsigned int a1, unsigned int a2,
-                              unsigned int a3);                 // 0x00ae3ed0
 };
 
 class cCityDisplayStrategy {
