@@ -20,6 +20,9 @@
 #include "SP/Accessor.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include <string.h>
+#include <math.h>
+#include <intrin.h>
+#include "SP/SlotMessage.h"
 #include "eastl/string.h"
 #include "cSPUILayout.h"
 #include "Spui/cUIHints.h"
@@ -173,10 +176,6 @@ struct cGalaxyGameEntryScreen_s00df_8730 {  // defined in SPGonzago/SPGalaxyGame
 };
 
 // unnamed retail callees and globals (address in the comment)
-extern float gInterfaceBlend;
-extern float gInterfaceAlpha;
-extern float gInterfaceStep;
-extern float gInterfaceSpeed;
 
 // ---- items of slice s00ddf990 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP { class cHintManager; cHintManager* HintManager(); }
@@ -202,50 +201,43 @@ struct cDispatchObject {
         return ((void* (*)(void*, void*, int))mpMethods->mSlots[nSlot >> 2])(this, pArg1, nArg2);
     }
 };
+// The two camera moves of the galaxy screen: a timer, the current value with its two ends, and the angle and distance
+// that go with it.  gpInterfaceSequence (0x016a10c8) points at the move that is running.
 class cInterfaceState {
 public:
-    cInterfaceState(cDispatchObject* pTarget);
-    ~cInterfaceState();
-    bool ResetDefaults();
-    void PushMatrix(uint32_t nKey);
-    void UpdateTransition(unsigned int nElapsed, uint32_t nFlags);
-    void UpdateFade(float fDelta);
-    void UpdateSequence(int nDelta);
-    void UpdateAlpha(int nDelta);
-    void BeginSequence(uint8_t bFirst, uint8_t bSecond);
-    void ResetSequence();
-    void NotifySequence();
-    bool IsIdle();
-
     uint32_t mpVftable;                         // 0x00
-    int mnTimer;                                // 0x04
-    uint8_t mPad08[0x18];                       // 0x08
-    float mfValue20;                            // 0x20
-    float mfValue24;                            // 0x24
-    float mfValue28;                            // 0x28
-    float mfValue2c;                            // 0x2c
-    float mfValue30;                            // 0x30
-    float mfTolerance;                          // 0x34
-    float mfStart38;                            // 0x38
-    float mfStart3c;                            // 0x3c
-    uint8_t mbFlag40;                           // 0x40
-    uint8_t mPad41[0x03];                       // 0x41
-    float mfTo44;                               // 0x44
-    float mfTo48;                               // 0x48
-    float mfTo4c;                               // 0x4c
-    float mfFrom50;                             // 0x50
-    float mfFrom54;                             // 0x54
+    uint32_t mnTimer;                           // 0x04  milliseconds
+    float mfValue;                              // 0x08
+    float mfFromValue;                          // 0x0c
+    float mfToValue;                            // 0x10
+    float mfAngle;                              // 0x14
+    float mfFromAngle;                          // 0x18
+    float mfDistance;                           // 0x1c
+    float mfFromDistance;                       // 0x20
 };
-extern float gInterfaceBlend;
-extern float gInterfaceAlpha;
-extern float gInterfaceStep;
-extern float gInterfaceSpeed;
-extern uint8_t gInterfaceStarted;
-void PostInterfaceMessage(uint32_t nId, int nValue);
+enum eInterfaceMove { kInterfaceMoveIn = 0, kInterfaceMoveDone = 1, kInterfaceMoveOut = 2 };
+class cInterfaceSequence : public cInterfaceState {   // object 0x015a3134, vtable 0x0147daa8
+public:
+    void Update(uint32_t nElapsed, uint32_t nUnused);
+    int mnMove;                                 // 0x24
+};
+class cInterfaceBeginSequence : public cInterfaceState {   // object 0x015a315c, vtable 0x0147dab0
+public:
+    void Update(uint32_t nElapsed, uint32_t nUnused);
+    float mfToDistance;                         // 0x24
+    int mnMove;                                 // 0x28
+};
+extern float gInterfaceHalfPi;                  // 0x015a303c
+extern float gInterfaceNotifyThreshold;         // 0x015a318c
+extern float gInterfaceAcceleration;            // 0x015a3190
+extern float gInterfaceBeginMoveAcceleration;   // 0x015a3194
+extern uint8_t gInterfaceInNotified;            // 0x016a1104
+extern uint8_t gInterfaceOutNotified;           // 0x016a1105
+extern cInterfaceState gInterfaceIdleState;     // 0x015a30b4
+extern cInterfaceState* gpInterfaceState;       // 0x016a10c8
 // ---- items of slice s00ddf990 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern uint8_t gInterfaceStarted;
 
 // ---- items of slice s00de6170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 unsigned char DAT_016a0e08 = 0;
@@ -1060,114 +1052,142 @@ struct GalaxyEntry
 };
 // ---- items of slice s00de81b0 end
 
-// @ 0x00de00e0
-void cInterfaceState::UpdateSequence(int nDelta)
+extern "C" char vtbl_UI_BehaviorMessage[];     // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];            // 0x013eb844
+
+struct cInterfaceMoveMessage {
+    const void* mpVftable;      // +0x00
+    uint32_t mnRefCount;        // +0x04
+    uint32_t mnParam;           // +0x08
+    uint32_t mUnknown0c[9];     // +0x0c..0x2c
+    uint32_t mnMessageID;       // +0x30
+    uint32_t mUnknown34;        // +0x34
+    uint32_t mnMask;            // +0x38
+    uint32_t mUnknown3c;        // +0x3c
+
+    cInterfaceMoveMessage()
+    {
+        mnMessageID = 0;
+        mpVftable = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange((volatile long*)&mnRefCount, 0);
+        mpVftable = vtbl_SlotMessage;
+        mnMask = 0;
+    }
+    ~cInterfaceMoveMessage() { ((SlotMessage*)this)->Destruct(); }
+};
+
+static __forceinline float MoveMilliseconds(const float& fAcceleration)
 {
-    mnTimer = mnTimer + nDelta;
-    float fElapsed = (float)mnTimer;
-    if (mnTimer < 0)
-        fElapsed = fElapsed + 4294967296.0f;
-    float fDuration = gInterfaceStep + gInterfaceStep;
-    fElapsed = fElapsed / (fDuration * 1000.0f);
+    const float fHalf = sqrtf(1.0f / fAcceleration);
+    return (fHalf + fHalf) * 1000.0f;
+}
 
-    if (mfValue24 == 0.0f && 1.0f < fElapsed) {
-        mfValue24 = 1.0f;
-        PostInterfaceMessage(0x7be7df5, 2);
-        fElapsed = 1.0f;
+// Accelerates over the first half of the move and brakes over the second one (0x00dde7f0 is the same curve).
+static __forceinline double EaseMove(float fTime, float fAcceleration)
+{
+    const float fDouble = fTime * 2.0f;
+    if (1.0f > fDouble) {
+        const float f = sqrtf(1.0f / fAcceleration) * fDouble;
+        return fAcceleration * f * f * 0.5f;
     }
-    if (mfValue24 == 1.0f)
-        fElapsed = 1.0f;
-    if (mfValue24 == 2.0f) {
-        if (1.0f < fElapsed) {
-            PostInterfaceMessage(0x7be7df5, 4);
-            gInterfaceStarted = 0;
-            fElapsed = 1.0f;
+    const float f = sqrtf(1.0f / fAcceleration) * (2.0f - fDouble);
+    return 1.0f - fAcceleration * f * f * 0.5f;
+}
+
+static __forceinline float MoveFraction(uint32_t nTimer, const float& fAcceleration)
+{
+    return (float)nTimer / MoveMilliseconds(fAcceleration);
+}
+
+// @ 0x00de00e0
+void cInterfaceSequence::Update(uint32_t nElapsed, uint32_t nUnused)
+{
+    mnTimer += nElapsed;
+    float fTime = MoveFraction(mnTimer, gInterfaceAcceleration);
+
+    if (mnMove == kInterfaceMoveIn && fTime > 1.0f) {
+        mnMove = kInterfaceMoveDone;
+        cInterfaceMoveMessage msg;
+        msg.mnParam = 2;
+        SP::MessageServer()->MessageSend(0x7be7df5, &msg, 0);
+        fTime = 1.0f;
+    }
+    if (mnMove == kInterfaceMoveDone)
+        fTime = 1.0f;
+    if (mnMove == kInterfaceMoveOut) {
+        if (fTime > 1.0f) {
+            cInterfaceMoveMessage msg;
+            msg.mnParam = 4;
+            SP::MessageServer()->MessageSend(0x7be7df5, &msg, 0);
+            fTime = 1.0f;
+            gpInterfaceState = &gInterfaceIdleState;
         }
-        fElapsed = 1.0f - fElapsed;
+        fTime = 1.0f - fTime;
     }
 
-    float fScaled = fElapsed * 2.0f;
-    float fCurve;
-    if (1.0f <= fScaled) {
-        float fInverse = (2.0f - fScaled) * gInterfaceStep;
-        fCurve = 1.0f - (fInverse * (gInterfaceStep * fInverse)) * 0.5f;
-    } else {
-        float fInverse = gInterfaceStep * fScaled;
-        fCurve = (fInverse * (gInterfaceStep * fInverse)) * 0.5f;
-    }
-
-    if (mfValue24 == 2.0f) {
-        if (gInterfaceBlend <= 1.0f - fCurve) {
-            if (mbFlag40 == 0) {
-                mbFlag40 = 1;
-                PostInterfaceMessage(0x7be7df5, 5);
-            }
-        } else {
-            mbFlag40 = 0;
+    const float fBlend = (float)EaseMove(fTime, gInterfaceAcceleration);
+    if (mnMove == kInterfaceMoveOut) {
+        if (1.0f - fBlend < gInterfaceNotifyThreshold) {
+            gInterfaceOutNotified = 0;
+        } else if (!gInterfaceOutNotified) {
+            gInterfaceOutNotified = 1;
+            cInterfaceMoveMessage msg;
+            msg.mnParam = 5;
+            SP::MessageServer()->MessageSend(0x7be7df5, &msg, 0);
         }
     }
-    if (mfValue24 == 0.0f) {
-        if (gInterfaceBlend <= fCurve) {
-            if (mbFlag40 == 0) {
-                mbFlag40 = 1;
-                PostInterfaceMessage(0x7be7df5, 1);
-            }
-        } else {
-            mbFlag40 = 0;
+    if (mnMove == kInterfaceMoveIn) {
+        if (gInterfaceNotifyThreshold > fBlend) {
+            gInterfaceInNotified = 0;
+        } else if (!gInterfaceInNotified) {
+            gInterfaceInNotified = 1;
+            cInterfaceMoveMessage msg;
+            msg.mnParam = 1;
+            SP::MessageServer()->MessageSend(0x7be7df5, &msg, 0);
         }
     }
-
-    if (mfValue24 != 1.0f) {
-        float fRamp = fCurve * 3.0f;
-        if (fRamp <= 0.0f)
-            fRamp = 0.0f;
-        if (1.0f <= fRamp)
-            fRamp = 1.0f;
-        mfValue20 = (mfValue28 - mfValue24) * fCurve + mfValue24;
-        mfValue30 = (-gInterfaceAlpha - mfTolerance) * fRamp + mfTolerance;
-        mfStart38 = (1.0f - fCurve) * mfValue30;
+    if (mnMove != kInterfaceMoveDone) {
+        const float fAngleBlend = SseClamp(fBlend * 3.0f, 0.0f, 1.0f);
+        mfValue = (mfToValue - mfFromValue) * fBlend + mfFromValue;
+        mfAngle = (-gInterfaceHalfPi - mfFromAngle) * fAngleBlend + mfFromAngle;
+        mfDistance = (1.0f - fBlend) * mfFromDistance;
     }
 }
 
 // @ 0x00de0450
-void cInterfaceState::UpdateAlpha(int nDelta)
+void cInterfaceBeginSequence::Update(uint32_t nElapsed, uint32_t nUnused)
 {
-    mnTimer = mnTimer + nDelta;
-    float fElapsed = (float)mnTimer;
-    if (mnTimer < 0)
-        fElapsed = fElapsed + 4294967296.0f;
-    float fDuration = gInterfaceSpeed + gInterfaceSpeed;
-    fElapsed = fElapsed / (fDuration * 1000.0f);
+    const float fEnd = 1.0f;
+    const float& fAcceleration = gInterfaceBeginMoveAcceleration;
+    mnTimer += nElapsed;
+    float fTime = MoveFraction(mnTimer, fAcceleration);
 
-    if (mfValue24 == 0.0f && 1.0f < fElapsed) {
-        mfValue24 = 1.0f;
-        PostInterfaceMessage(0x7c3cd3d, 2);
-        fElapsed = 1.0f;
+    if (mnMove == kInterfaceMoveIn && fTime > fEnd) {
+        mnMove = kInterfaceMoveDone;
+        cInterfaceMoveMessage msg;
+        msg.mnParam = 2;
+        EA::Messaging::Server* const pServer = SP::MessageServer();
+        pServer->MessageSend(0x7c3cd3d, &msg, 0);
+        fTime = fEnd;
     }
-    if (mfValue24 == 1.0f)
-        fElapsed = 1.0f;
-    if (mfValue24 == 2.0f) {
-        if (1.0f < fElapsed) {
-            PostInterfaceMessage(0x7c3cd3d, 4);
-            gInterfaceStarted = 0;
-            fElapsed = 1.0f;
+    if (mnMove == kInterfaceMoveDone)
+        fTime = fEnd;
+    if (mnMove == kInterfaceMoveOut) {
+        if (fTime > fEnd) {
+            cInterfaceMoveMessage msg;
+            msg.mnParam = 4;
+            EA::Messaging::Server* const pServer = SP::MessageServer();
+            pServer->MessageSend(0x7c3cd3d, &msg, 0);
+            fTime = fEnd;
+            gpInterfaceState = &gInterfaceIdleState;
         }
-        fElapsed = 1.0f - fElapsed;
+        fTime = fEnd - fTime;
     }
 
-    float fScaled = fElapsed * 2.0f;
-    float fCurve;
-    if (1.0f <= fScaled) {
-        float fInverse = (2.0f - fScaled) * gInterfaceSpeed;
-        fCurve = 1.0f - (fInverse * (gInterfaceSpeed * fInverse)) * 0.5f;
-    } else {
-        float fInverse = gInterfaceSpeed * fScaled;
-        fCurve = (fInverse * (gInterfaceSpeed * fInverse)) * 0.5f;
-    }
-
-    mfValue20 = (mfValue28 - mfValue24) * fCurve + mfValue24;
-    mfValue30 = (gInterfaceAlpha - mfTolerance) * fCurve + mfTolerance;
-    mfStart38 = (mfValue2c - mfValue30) * fCurve + mfValue30;
+    const float fBlend = (float)EaseMove(fTime, fAcceleration);
+    mfValue = (mfToValue - mfFromValue) * fBlend + mfFromValue;
+    mfAngle = (gInterfaceHalfPi - mfFromAngle) * fBlend + mfFromAngle;
+    mfDistance = (mfToDistance - mfFromDistance) * fBlend + mfFromDistance;
 }
 
 // @ 0x00de63e0

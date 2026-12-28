@@ -16,6 +16,3 @@
 01565d5c g_CullRadiusX
 01565d60 g_CullRadiusZ
 015d9c68 g_defaultInt
-01459e24 kClimbFactor
-01459e28 kDepthLimit
-01459e14 kCellFraction

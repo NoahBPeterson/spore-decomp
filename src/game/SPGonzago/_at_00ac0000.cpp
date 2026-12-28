@@ -17,6 +17,7 @@ extern "C" char g_15661a8[];
 #include "map_index.h"
 #include "write_typed_value.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "SP/cInteraction.h"
 #include "SP/cInteractionTarget.h"
@@ -38,12 +39,13 @@ extern "C" char g_15661a8[];
 #include "SP/cGameTimeManager.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
-#include "sse_helpers.h"
 #include "cSPTransform.h"
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "SP/cPlanetModel.h"
+#include "SP/cCityWalls.h"
+#include "SP/cToolObjectData.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cAStarClient.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
@@ -840,7 +842,7 @@ struct VO {
     void* FUN_00acb490(int* src); // 00acb490
     void  FUN_00acb680(uchar* pos, uchar* val);
     void* FUN_00acb7c0(void* a2, void* a3);
-    void  FUN_00acb810(uchar* pos, uchar* val);
+    void FUN_00acb810(uchar* pos, uchar* val);
     void  FUN_00acb930(int a2, int a3, int a4);
     void* FUN_00acbaf0(int* src);
     int*  FUN_00acbd90(int* other);
@@ -864,30 +866,49 @@ struct KeyVec {                         // vector header passed to LoadSelector
     void reserve(int n);                // 0x0041e4d0
     void pushSlow(void* end, void* value); // 0x004e3e10
 };
-struct RareEntry {                      // 0x2c record appended to planet+0x134
-    uint          mUnk00;               // +0x00 (not written by sGetClosestRare)
-    Vector3          mPos;                 // +0x04
-    unsigned short mUnk10;              // +0x10 (not written)
-    uchar         mUnk12;               // +0x12 (not written)
-    uchar         mUnk13;               // +0x13
-    uint          mUnk14;               // +0x14 (not written)
-    int           mZero18;              // +0x18
-    Vector3          mOther;               // +0x1c
-    uchar         mKind28;              // +0x28
-    uchar         mPad29[3];
+// Inline members of the planet record's tool objects; an epic creature's entry leaves the other fields unset, as in retail.
+namespace SP {
+inline cToolObjectData::cToolObjectData(eToolObjectFlags type, const EA::ResourceMan::Key& key, const cSPVector3& position)
+    : mFlags((unsigned char)((1 << type) | (1 << kAbductable)))
+{
+    mKey = key;
+    mLootDropTimeS = 0;
+    (Vector3&)mObjectPosition = position;
+}
+inline cToolObjectData::cToolObjectData(const cToolObjectData& other)
+    : mObjectType(other.mObjectType), mObjectPosition(other.mObjectPosition), mAmmo(other.mAmmo),
+      mArtifactType(other.mArtifactType), mHealth(other.mHealth), mLootDropTimeS(other.mLootDropTimeS),
+      mKey(other.mKey), mFlags(other.mFlags) {}
+inline bool cToolObjectData::IsEpic() const { return (mFlags & (1 << kEpic)) != 0; }
+}
+struct ToolObjectVector {
+    SP::cToolObjectData* mpBegin;                       // +0x00
+    SP::cToolObjectData* mpEnd;                         // +0x04
+    SP::cToolObjectData* mpCap;                         // +0x08
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    SP::cToolObjectData& operator[](uint i) { return mpBegin[i]; }
+    SP::cToolObjectData& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    void push_back(const SP::cToolObjectData& value)
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) SP::cToolObjectData(value);
+        else
+            ((VO*)this)->FUN_00acb810((unsigned char*)mpEnd, (unsigned char*)&value);
+    }
 };
-struct Planet {
-    uchar      mPad00[0xd0];            // +0x000
-    Key3*      mpKeyBegin;              // +0x0d0
-    Key3*      mpKeyEnd;                // +0x0d4
-    uchar      mPadD8[0x5c];            // +0x0d8
-    RareEntry* mpRareBegin;             // +0x134
-    RareEntry* mpRareEnd;               // +0x138
-    RareEntry* mpRareCap;               // +0x13c
+struct PlanetRecord_s00acc390 {
+    uchar      mPad00[0x134];           // +0x000
+    ToolObjectVector mToolObjects;      // +0x134
 };
 struct LivingUniverse {
     uchar  mPad00[0x13c];               // +0x000
-    Planet* mpPlanet;                   // +0x13c
+    PlanetRecord_s00acc390* mpPlanet;                   // +0x13c
+};
+struct SpatialObject_s00acc390 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();   // +0x2c
 };
 struct StageRec {                       // 0x0c record in a sorted map node
     int   mPad0;                        // +0x00
@@ -895,18 +916,37 @@ struct StageRec {                       // 0x0c record in a sorted map node
     uchar mPad5[3];
     void* mpStage;                      // +0x08
 };
-struct StageGroup {                     // list of stage objects under one hash node
+struct Creature_s00acc390;
+struct Herd_s00acc390 {
     uchar  mPad00[0x40];                // +0x00
-    void** mpStagesBegin;               // +0x40
-    void** mpStagesEnd;                 // +0x44
+    Creature_s00acc390** mpMembersBegin; // +0x40
+    Creature_s00acc390** mpMembersEnd;  // +0x44
 };
-struct HashNode {                       // 0x6c bucket-chain node at this+0xc4
-    uchar       mPad00[0x54];           // +0x00
-    void**      mpBegin;                // +0x54
-    void**      mpEnd;                  // +0x58
-    void**      mpCap;                  // +0x5c
-    uchar       mPad60[8];              // +0x60
-    HashNode*   mpNext;                 // +0x68
+// eastl::hash_map from a species to its herds; the value holds a vector.
+struct HerdNode {
+    uchar            mPad00[0x54];      // +0x00
+    Herd_s00acc390** mpBegin;           // +0x54
+    Herd_s00acc390** mpEnd;             // +0x58
+    Herd_s00acc390** mpCap;             // +0x5c
+    uchar            mPad60[8];         // +0x60
+    HerdNode*        mpNext;            // +0x68
+};
+struct HerdIterator {
+    HerdNode*  mpNode;
+    HerdNode** mpBucket;
+    HerdIterator(HerdNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    HerdIterator& operator++() { increment(); return *this; }
+    HerdNode* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const HerdIterator& a, const HerdIterator& b) { return a.mpNode != b.mpNode; }
+struct HerdMap {
+    uint       mFunctors;               // +0x00
+    HerdNode** mpBucketArray;           // +0x04
+    uint       mnBucketCount;           // +0x08
+    HerdIterator begin() { HerdIterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    HerdIterator end() { return HerdIterator(mpBucketArray + mnBucketCount); }
 };
 struct StageObject {                    // the vtable slots of a stage object this file uses
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -940,7 +980,6 @@ typedef void  (__thiscall *VoidFn)(void*);
 typedef void* (__thiscall *PtrFn)(void*);
 typedef void  (__thiscall *Void2IntFn)(void*, void*, int);
 static void  objRelease(void* o)              { ((VoidFn)vc(o, 0x04))(o); }
-static void* vcall0p(void* o, int slot)       { return ((PtrFn)vc(o, slot))(o); }
 static void  vcall2i(void* o, int slot, void* a, int b)  { ((Void2IntFn)vc(o, slot))(o, a, b); }
 char* FUN_00ac97f0(char* first, char* last, char* d);
 __forceinline void FUN_00ac97f0(void* a, void* b, void* c) { FUN_00ac97f0((char*)a, (char*)b, (char*)c); }
@@ -966,18 +1005,10 @@ struct CStage {
     uchar mPadB58[0x2fc];             // +0xb58..+0xe53
     uint  mCountE54;                  // +0xe54
 
-    __forceinline char canDo() { return ((C_s00c0_bd70*)this)->Flag388(); }          // 0x00c0c0e0
-    __forceinline void* getFrame() { return FUN_00c0bc00((CB*)this); }               // 0x00c0bc00
     char  hasA();                     // 0x00c232b0
     char  hasB();                     // 0x00c232c0
     void* getHerd();                  // 0x00c04590
     void  setHerd(void* p);           // 0x00c045a0
-};
-struct RareVec {
-    RareEntry* mpBegin;
-    RareEntry* mpEnd;
-    RareEntry* mpCap;
-    __forceinline void grow(RareEntry* end, RareEntry* value) { ((VO*)this)->FUN_00acb810((uchar*)end, (uchar*)value); }   // 0x00acb810
 };
 struct VecAutoRef { VecAutoRef* assign(const VecAutoRef& o); };   // 0x01011cc0
 struct XC_s00ac_c140 {
@@ -1013,9 +1044,8 @@ struct VO_s00ac_c140 {
     uchar  mMapMode;               // +0x9c
     uchar  mPad9d[0x0b];           // +0x9d
     StageListVec mLists;           // +0xa8
-    uchar  mPadB4[0x10];           // +0xb4
-    HashNode** mpBuckets;          // +0xc4
-    uint   mBucketEnd;             // +0xc8
+    uchar  mPadB4[0x0c];           // +0xb4
+    HerdMap mHerds;                // +0xc0
     uchar  mPadCC[0x14];           // +0xcc
     CountMap mCountMap;            // +0xe0
     uint size() const { return (uint)(mVecEnd - mVecBegin); }
@@ -1025,7 +1055,7 @@ struct VO_s00ac_c140 {
     void  FUN_00acc700(void* p, float a, float b);  // 0x00acc700 (VO::FUN_00acc700)
     void  FUN_00acc770();  // 0x00acc770 (VO::FUN_00acc770)
     void  FUN_00acc9b0(uint n);  // 0x00acc9b0 (VO::FUN_00acc9b0)
-    void  FUN_00acc390();  // 0x00acc390 (VO::FUN_00acc390)
+    void  FUN_00acc390();  // 0x00acc390, updates the epic tool objects
     bool  FUN_00accf80(void* p);  // 0x00accf80 (VO::FUN_00accf80)
     void  FUN_00acd210();  // 0x00acd210 (VO::FUN_00acd210)
     void  FUN_00acd2d0(void* p);  // 0x00acd2d0 (VO::FUN_00acd2d0)
@@ -1788,35 +1818,6 @@ float g_CubeTexel = 0.015625f;    // 0x1565be8 (1/64)
 extern uint8_t g_FaceAxes[]; // 0x1459dfc
 extern char g_flag_1565b14;  // 0x1565b14
 
-template <int N>
-static __forceinline int CubeCell_s12f0(const float* p, int* pu, int* pv) {
-  float x = p[0];
-  float ax = (float)fabs(x);
-  float y = p[1];
-  float ay = (float)fabs(y);
-  float z = p[2];
-  float az = (float)fabs(z);
-  int u, v, face;
-  if (az >= ax && az >= ay) {
-    u = (int)((x / z + 1.0f) * (float)N);
-    v = (int)((y / az + 1.0f) * (float)N);
-    if (z < 0.0f) face = 1; else face = 0;
-  } else if (ay < ax) {
-    u = (int)((y / x + 1.0f) * (float)N);
-    v = (int)((z / ax + 1.0f) * (float)N);
-    face = 2;
-    if (x < 0.0f) face = 3;
-  } else {
-    u = (int)((z / y + 1.0f) * (float)N);
-    v = (int)((x / ay + 1.0f) * (float)N);
-    if (y < 0.0f) face = 5; else face = 4;
-  }
-  if (u == 2 * N) u = 2 * N - 1;
-  if (v == 2 * N) v = 2 * N - 1;
-  *pu = u; *pv = v;
-  return face;
-}
-
 // @ 0x00ac1510
 #pragma optimize("", off)
 void __cdecl FUN_00ac1510(uint32_t face, int x, int y, float* out) {
@@ -1882,48 +1883,80 @@ struct PosObj_s12f0 {
   virtual void v18();
   virtual const float* GetPosition();  // vtable +0x64
   virtual void* GetSubObject();        // vtable +0x68
-  virtual void* GetEntity();           // vtable +0x6c
+  virtual void* GetWalls();            // vtable +0x6c
 };
-int __cdecl FUN_00ac1a70(PosObj_s12f0* obj, const float* a, const float* b) {
-  if (5625.0f > (*(const Vec_ac1a70*)obj->GetPosition() - *(const Vec_ac1a70*)a).LengthSquared())
-    return 1;
-  const float* p = obj->GetPosition();
-  const float dx = p[0] - b[0], dy = p[1] - b[1], dz = p[2] - b[2];
-  if (!(5625.0f > dx * dx + dy * dy + dz * dz))
-    return 0;
-  return 1;
+static __forceinline Vec_ac1a70 Difference(const Vec_ac1a70& a, const Vec_ac1a70& b) {
+  Vec_ac1a70 result;
+  result.x = a.x - b.x;
+  result.y = a.y - b.y;
+  result.z = a.z - b.z;
+  return result;
+}
+// True when a or b is within 75 units of the object.
+bool __cdecl FUN_00ac1a70(PosObj_s12f0* obj, const float* a, const float* b) {
+  return 5625.0f > (*(const Vec_ac1a70*)obj->GetPosition() - *(const Vec_ac1a70*)a).LengthSquared() ||
+         5625.0f > Difference(*(const Vec_ac1a70*)obj->GetPosition(), *(const Vec_ac1a70*)b).LengthSquared();
 }
 
-// @ 0x00ac1b30
-struct Entity_s12f0 {
-  bool __thiscall Stands(const float* pos);  // 0xbec0f0
+// Texel coordinates on a cube face, clamped at the face edge.
+struct CubeTexel_s12f0 { int x, y, face; };
+static __forceinline CubeTexel_s12f0 DirectionToCubeTexel(const cSPVector3& dir, int size, float half)
+{
+    const float ax = fabsf(dir.x);
+    const float ay = fabsf(dir.y);
+    const float az = fabsf(dir.z);
+    CubeTexel_s12f0 texel;
+    if (az >= ax && az >= ay) {
+        texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+        texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
+        texel.face = (dir.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+        texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+        texel.face = (dir.y >= 0.0f) ? 4 : 5;
+    } else {
+        texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+        texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+        texel.face = (dir.x >= 0.0f) ? 2 : 3;
+    }
+    if (texel.x == size) texel.x = size - 1;
+    if (texel.y == size) texel.y = size - 1;
+    return texel;
+}
+
+struct FaceNode_s12f0 {
+  uint32_t pad[5];
+  PosObj_s12f0* mpCity;  // +0x14
 };
-#pragma optimize("", off)
+
+// @ 0x00ac1b30
+// Cost of a step from a to b near a city: the land distance, times 32 inside its walls, 4 on the way out and 2 outside.
+// FLT_MAX on the way in, 0 when there is no city within reach.
 float __cdecl FUN_00ac1b30(const float* a, const float* b) {
   SP_s12f0::cPlanetModel* pm = SP_s12f0::PlanetModel();
-  int u, v;
-  int face = CubeCell_s12f0<32>(b, &u, &v);
-  int idx = (int)pm->mpCoarseGrid[((face * 0x40 + v) * 0x40) + u];
-  char* node = pm->mpFaceNodes + idx * 0x18;
-  PosObj_s12f0* obj = *(PosObj_s12f0**)(node + 0x14);
-  if (obj) {
-    if (FUN_00ac1a70(obj, a, b)) {
-      Entity_s12f0* ent = (Entity_s12f0*)obj->GetEntity();
-      bool sa = ent->Stands(a);
-      bool sb = ent->Stands(b);
-      float f = FUN_00ac1970(a, b);
-      if (f == g_FltMax) return f;
-      if (sa) {
-        if (sb) return f * 32.0f;
-        return f * 4.0f;
-      }
-      if (!sb) return f + f;
-      return f;
+  const char* const grid = pm->mpCoarseGrid;
+  const CubeTexel_s12f0 texel = DirectionToCubeTexel(*(const cSPVector3*)b, 64, 32.0f);
+  const int index = grid[(texel.face * 64 + texel.y) * 64 + texel.x];
+  const FaceNode_s12f0& node = ((const FaceNode_s12f0*)pm->mpFaceNodes)[index];
+  PosObj_s12f0* city = node.mpCity;
+  if (node.mpCity && FUN_00ac1a70(city, a, b)) {
+    SP::cCityWalls* walls = (SP::cCityWalls*)city->GetWalls();
+    const bool insideA = walls->PointInsideWall(*(const cSPVector3*)a);  // 0x00bec0f0
+    const bool insideB = walls->PointInsideWall(*(const cSPVector3*)b);
+    const float distance = FUN_00ac1970(a, b);
+    if (distance == g_FltMax)
+      return distance;
+    if (insideA) {
+      if (insideB)
+        return distance * 32.0f;
+      return distance * 4.0f;
     }
+    if (!insideB)
+      return distance * 2.0f;
+    return g_FltMax;
   }
   return 0.0f;
 }
-#pragma optimize("", on)
 
 // @ 0x00ac1fc0
 struct Msg {
@@ -1985,10 +2018,20 @@ Rec3C::Rec3C(const Vec3f& v) {
 
 // ---- migrated from match/slices/s00ac2310/s00ac2310.cpp ----
 struct Vec3Plain_s2310 { float x, y, z; };
+// Colour map of the planet: the six cube faces one below the other, four bytes to a pixel.
+struct FaceMap_s2310 {
+    unsigned char pad0[8];
+    int mSize;                          // 0x08  pixels along a face edge
+    unsigned char padc[4];
+    const unsigned char* mPixels;       // 0x10
+};
 struct cPlanetModel_s2310 {
-    unsigned char pad0[0x34];
+    unsigned char pad0[0xc];
+    const FaceMap_s2310* mpFaceMap;     // 0x0c
+    unsigned char pad10[0x24];
     float mHalf;                        // 0x34
     float mHeightScale;                 // 0x38
+    float mSeaLevel;                    // 0x3c  in units of mHeightScale above mHalf
 };
 struct Vec3_s00b82470;
 struct cPlanetModel_s00b82470 { float SampleTerrainHeight(const Vec3_s00b82470* dir); };   // 0x00b830b0
@@ -2004,7 +2047,6 @@ struct ModelHolder_s2310 {
     {
         return ((cPlanetModel_s00b82470*)this)->SampleTerrainHeight((const Vec3_s00b82470*)v);
     }
-    Vec3Plain_s2310* ProjectPoint(Vec3Plain_s2310* out, const Vec3Plain_s2310* in);   // 0x00b81630
 };
 __forceinline ModelHolder_s2310* PlanetModel_s2310() { return (ModelHolder_s2310*)SP::PlanetModel(); }   // 0x00b3d350
 static inline cPlanetModel_s2310* GetModel_s2310(ModelHolder_s2310* holder)
@@ -2012,106 +2054,11 @@ static inline cPlanetModel_s2310* GetModel_s2310(ModelHolder_s2310* holder)
     void** obj = holder->mModelIfc;
     return (cPlanetModel_s2310*)((GetModelFn_s2310)((void**)obj[0])[3])(obj);
 }
-static inline uint CellIndex_s2310(uint code)
-{
-    uint lo = (code >> 8) & 0xff;
-    uint hi = (code >> 0x11) * 128;
-    return ((lo + hi) << 7) + (code & 0xff);
-}
-static inline int CodeFace_s2310(uint c) { return (int)(c >> 0x11); }
-static inline int CodeU_s2310(uint c)    { return (int)(c & 0xff); }
-static inline int CodeV_s2310(uint c)    { return (int)((c >> 8) & 0xff); }
 extern void __cdecl SampleSurfaceNormal(int face, int u, int v, float* out);   // 0x00ac1510
-extern float __cdecl Distance3(const Vec3Plain_s2310* a, const Vec3Plain_s2310* b);      // 0x00ac1b30
 extern "C" float ModeRadiusScale();                                          // 0x00c9eb60
 namespace TE { extern const float kHeightUnit; }   // 0x0140d4f8
-extern const float kEight_s3110;      // 0x013eeda0  8.0
 extern const float kSixteen_s3110;    // 0x01459e24  16.0
 extern const float kTen_s3110;        // 0x01459e28  10.0
-extern const float kFloatOne;         // 0x01485720  1.0
-extern const float k64;               // 0x0140f334  64.0
-extern const float g_zero;            // 0x01485378  0.0
-
-// @ 0x00ac2310
-float __cdecl SurfaceSampleDistance(uint a, uint b)
-{
-    ModelHolder_s2310* holder = PlanetModel_s2310();
-    cPlanetModel_s2310* model = GetModel_s2310(holder);
-    int* cells = holder->mCells;
-    int cb = cells[CellIndex_s2310(b)];
-    int ca = 0;
-    char taken = 0;
-    if ((cb & 0x98000000) != 0) {
-        ca = cells[CellIndex_s2310(a)];
-        if ((ca & 0x98000000) != 0) taken = 1;
-        else return g_FltMax;
-    }
-    float lo = model->mHalf;
-    float hi = model->mHeightScale;
-    float hb = (float)((short)cb - 0x8000) * hi * TE::kHeightUnit + lo;
-    ca = cells[CellIndex_s2310(a)];
-    float ha = (float)((short)ca - 0x8000) * hi * TE::kHeightUnit + lo;
-    float na[4], nb[4];
-    SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), na);
-    SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), nb);
-    float dx = na[0] * hb - nb[0] * ha;
-    float dy = na[1] * hb - nb[1] * ha;
-    float dz = na[2] * hb - nb[2] * ha;
-    float d = sqrtf(dz * dz + (dy * dy + dx * dx));
-    if (ha < hb) d = (hb - ha) * kEight_s3110 + d;
-    if (taken) d = d * kSixteen_s3110;
-    return d;
-}
-
-// @ 0x00ac2520
-float __cdecl SurfaceDistanceByPos(const Vec3Plain_s2310* v, uint code)
-{
-    ModelHolder_s2310* holder = PlanetModel_s2310();
-    cPlanetModel_s2310* model = GetModel_s2310(holder);
-    int* cells = holder->mCells;
-    int cb = cells[CellIndex_s2310(code)];
-    char taken = 0;
-    if ((cb & 0x98000000) != 0) {
-        float x = v->x, y = v->y, z = v->z;
-        float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
-        int u, w, face;
-        if (az < ax || az < ay) {
-            if (ay < ax) {
-                u = (int)((y / x + kFloatOne) * k64);
-                w = (int)((z / ax + kFloatOne) * k64);
-                face = (x < g_zero) ? 3 : 2;
-            } else {
-                u = (int)((z / y + kFloatOne) * k64);
-                w = (int)((x / ay + kFloatOne) * k64);
-                face = (y < g_zero) ? 5 : 4;
-            }
-        } else {
-            u = (int)((x / z + kFloatOne) * k64);
-            w = (int)((y / az + kFloatOne) * k64);
-            face = (z < g_zero) ? 1 : 0;
-        }
-        if (u == 0x80) u = 0x7f;
-        if (w == 0x80) w = 0x7f;
-        if ((cells[(face * 0x80 + w) * 0x80 + u] & 0x98000000) == 0)
-            return g_FltMax;
-        taken = 1;
-    }
-    float hi = model->mHeightScale;
-    float ha = (float)((short)cb - 0x8000) * hi * TE::kHeightUnit + model->mHalf;
-    float len = holder->VecLength(v);
-    float nx = (v->x / len) * len;
-    float ny = (v->y / len) * len;
-    float nz = (v->z / len) * len;
-    float na[4];
-    SampleSurfaceNormal(CodeFace_s2310(code), CodeU_s2310(code), CodeV_s2310(code), na);
-    float dx = na[0] * ha - nx;
-    float dy = na[1] * ha - ny;
-    float dz = na[2] * ha - nz;
-    float d = sqrtf(dz * dz + (dy * dy + dx * dx));
-    if (len < ha) d = (ha - len) * kEight_s3110 + d;
-    if (taken) d = d * kSixteen_s3110;
-    return d;
-}
 
 // Packed planet cell, passed by value: column in bits 0-7, row in bits 8-15, cube face from bit 17.
 struct PlanetCellCode {
@@ -2121,6 +2068,94 @@ struct PlanetCellCode {
     __forceinline int Row() const    { return (int)((mCode >> 8) & 0xff); }
     __forceinline uint Index() const { return ((Row() + Face() * 128) << 7) + Column(); }
 };
+
+static __forceinline float Length(const cSPVector3& v)
+{
+  return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Reads the components into locals first: retail loads all three before the root.
+static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+{
+  float x = v.x, y = v.y, z = v.z;
+  float inverse = 1.0f / Length(v);
+  return cSPVector3(x * inverse, y * inverse, z * inverse);
+}
+
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, float s)
+{
+  return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+
+// Radius of a cell's ground from its packed height (bits 0-15).
+static __forceinline float CellRadius(uint cell, float base, float scale)
+{
+  return (float)((unsigned short)cell - 0x8000) * scale * TE::kHeightUnit + base;
+}
+
+// Unit direction of a cell's centre.
+static __forceinline cSPVector3 CellDirection(PlanetCellCode cell)
+{
+  cSPVector3 direction;
+  SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+  return direction;
+}
+
+// @ 0x00ac2310
+// Cost of a step over land from cell a to cell b: the distance between the two ground points, more when it goes
+// uphill, sixteen times as much between two blocked cells. FLT_MAX when only b is blocked.
+float __cdecl SurfaceSampleDistance(PlanetCellCode a, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    const uint cellB = cells[b.Index()];
+    bool blocked = false;
+    if ((cellB & 0x98000000) != 0) {
+        if ((cells[a.Index()] & 0x98000000) == 0)
+            return g_FltMax;
+        blocked = true;
+    }
+    const float base = model->mHalf;
+    const float radiusB = CellRadius(cellB, base, model->mHeightScale);
+    const float radiusA = CellRadius(cells[a.Index()], base, model->mHeightScale);
+    float distance = Length(Difference(Scaled(CellDirection(b), radiusB), Scaled(CellDirection(a), radiusA)));
+    if (radiusA < radiusB)
+        distance += (radiusB - radiusA) * 8.0f;
+    if (blocked)
+        distance *= 16.0f;
+    return distance;
+}
+
+// @ 0x00ac2520
+// SurfaceSampleDistance from a position instead of a cell: pos gives both the direction and the ground radius.
+float __cdecl SurfaceDistanceByPos(const cSPVector3* pos, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    const uint cellB = cells[b.Index()];
+    bool blocked = false;
+    if ((cellB & 0x98000000) != 0) {
+        const CubeTexel_s12f0 texel = DirectionToCubeTexel(*pos, 128, 64.0f);
+        if ((cells[(texel.face * 128 + texel.y) * 128 + texel.x] & 0x98000000) == 0)
+            return g_FltMax;
+        blocked = true;
+    }
+    const float radiusB = CellRadius(cellB, model->mHalf, model->mHeightScale);
+    const float radiusA = holder->VecLength((const Vec3Plain_s2310*)pos);
+    float distance = Length(Difference(Scaled(CellDirection(b), radiusB), Scaled(Normalized(*pos), radiusA)));
+    if (radiusA < radiusB)
+        distance += (radiusB - radiusA) * 8.0f;
+    if (blocked)
+        distance *= 16.0f;
+    return distance;
+}
 
 // @ 0x00ac28c0
 float __cdecl DistanceUnderWater(PlanetCellCode a, PlanetCellCode b)
@@ -2220,296 +2255,167 @@ float __cdecl SurfaceGapByPos2(const Vec3Plain_s2310* v, PlanetCellCode cell)
 }
 
 // @ 0x00ac2e20
-float __cdecl SurfaceSampleDistance2(uint a, uint b)
+// SurfaceSampleDistance with other obstacle flags: FLT_MAX when b is under water, ten times as much on a slow cell,
+// and the cost FUN_00ac1b30 gives for the two ground points when it gives one.
+float __cdecl SurfaceSampleDistance2(PlanetCellCode a, PlanetCellCode b)
 {
     ModelHolder_s2310* holder = PlanetModel_s2310();
-    cPlanetModel_s2310* model = GetModel_s2310(holder);
-    int* cells = holder->mCells;
-    int cb = cells[CellIndex_s2310(b)];
-    char taken = 0;
-    if (cb < 0) return g_FltMax;
-    if ((cb & 0x18000000) != 0) {
-        if ((cells[CellIndex_s2310(a)] & 0x18000000) == 0)
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    const uint cellB = cells[b.Index()];
+    bool blocked = false;
+    if ((cellB & 0x80000000) != 0)
+        return g_FltMax;
+    if ((cellB & 0x18000000) != 0) {
+        if ((cells[a.Index()] & 0x18000000) == 0)
             return g_FltMax;
-        taken = 1;
+        blocked = true;
     }
-    float lo = model->mHalf;
-    float hi = model->mHeightScale;
-    float hb = (float)((short)cb - 0x8000) * hi * TE::kHeightUnit + lo;
-    float ha = (float)((short)cells[CellIndex_s2310(a)] - 0x8000) * hi * TE::kHeightUnit + lo;
-    float na[4], nb[4];
-    SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), na);
-    float ax = na[0] * ha, ay = na[1] * ha, az = na[2] * ha;
-    SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), nb);
-    float dx = nb[0] * hb - ax, dy = nb[1] * hb - ay, dz = nb[2] * hb - az;
-    float d = sqrtf(dz * dz + (dy * dy + dx * dx));
-    if (ha < hb) d = (hb - ha) * kEight_s3110 + d;
-    if ((cb & 0x4000000) != 0) d = d * kTen_s3110;
-    if (taken) d = d * kSixteen_s3110;
-    if (d != g_FltMax) {
-        float pa[4], pb[4];
-        SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), pa);
-        PlanetModel_s2310()->ProjectPoint((Vec3Plain_s2310*)pa, (const Vec3Plain_s2310*)pa);
-        SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), pb);
-        PlanetModel_s2310()->ProjectPoint((Vec3Plain_s2310*)pb, (const Vec3Plain_s2310*)pb);
-        float r = Distance3((const Vec3Plain_s2310*)pa, (const Vec3Plain_s2310*)pb);
-        if (r != 0.0f) return r;
+    const float base = model->mHalf;
+    const float radiusB = CellRadius(cellB, base, model->mHeightScale);
+    const float radiusA = CellRadius(cells[a.Index()], base, model->mHeightScale);
+    float distance = Length(Difference(Scaled(CellDirection(b), radiusB), Scaled(CellDirection(a), radiusA)));
+    if (radiusA < radiusB)
+        distance += (radiusB - radiusA) * 8.0f;
+    if ((cellB & 0x4000000) != 0)
+        distance *= 10.0f;
+    if (blocked)
+        distance *= 16.0f;
+    if (distance != g_FltMax) {
+        const cSPVector3 groundA(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(a)));
+        const cSPVector3 groundB(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(b)));
+        const float cost = FUN_00ac1b30(&groundA.x, &groundB.x);
+        if (cost != 0.0f)
+            return cost;
     }
-    return d;
+    return distance;
 }
 
 // ---- migrated from match/slices/s00ac3110/s00ac3110.cpp ----
-struct ISphereHost_s3110;
-namespace SP_s3110 {
-class cPlanetModel {
- public:
-  uint32_t pad00[9];
-  ::ISphereHost_s3110* mpISphere;  // +0x24
-  uint32_t pad28[9];
-  uint32_t* mpCubeCells;     // +0x4c
-  uint32_t pad50[12];
-  char* mpFaceNodes;         // +0x80
-  uint32_t pad84[4];
-  char* mpCoarseGrid;        // +0x94
-  __forceinline float SampleTerrainHeight(const float* dir) { return ((::cPlanetModel_s00b82470*)this)->SampleTerrainHeight((const ::Vec3_s00b82470*)dir); }   // 0xb830b0
-  float* Project(float* out, const float* in);   // 0xb81630
-};
-__forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }   // 0xb3d350
-}  // namespace SP_s3110
-
-struct SphereInfo_s3110 {
-  uint32_t pad0, pad1, pad2;
-  void*    mpFaceNodes;  // +0xc
-  uint32_t pad[9];
-  float outerRadius;  // +0x34
-  float innerRadius;  // +0x38
-  float pad3c;        // +0x3c
-};
-struct ISphereHost_s3110 {
-  virtual void v0(); virtual void v1(); virtual void v2();
-  virtual SphereInfo_s3110* GetInfo();  // vtable +0xc
-};
-
-extern const float kTen_s3110;        // 0x1459e28
-extern const float kSixteen_s3110;    // 0x1459e24
-extern const float kEight_s3110;      // 0x13eeda0
-extern const float kInv255_s3110;     // 0x13eecd4
-extern const float kHalf;             // 0x1471064
-extern const float kThousand;         // 0x13ec5b4
-extern const float kOneOver128_s3110; // 0x1459e14
-
-template <int N>
-static __forceinline int CubeCell_s3110(const float* p, int* pu, int* pv) {
-  float x = p[0]; float ax = (float)fabs(x);
-  float y = p[1]; float ay = (float)fabs(y);
-  float z = p[2]; float az = (float)fabs(z);
-  int u, v, face;
-  if (az >= ax && az >= ay) {
-    u = (int)((x / z + 1.0f) * (float)N); v = (int)((y / az + 1.0f) * (float)N);
-    face = (z < 0.0f) ? 1 : 0;
-  } else if (ay < ax) {
-    u = (int)((y / x + 1.0f) * (float)N); v = (int)((z / ax + 1.0f) * (float)N);
-    face = (x < 0.0f) ? 3 : 2;
-  } else {
-    u = (int)((z / y + 1.0f) * (float)N); v = (int)((x / ay + 1.0f) * (float)N);
-    face = (y < 0.0f) ? 5 : 4;
-  }
-  if (u == 2 * N) u = 2 * N - 1;
-  if (v == 2 * N) v = 2 * N - 1;
-  *pu = u; *pv = v; return face;
+// @ 0x00ac3110
+// SurfaceSampleDistance2 from a position instead of a cell, without the under water test.
+float __cdecl SurfaceDistanceByPos2(const cSPVector3* pos, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    const uint cellB = cells[b.Index()];
+    bool blocked = false;
+    if ((cellB & 0x18000000) != 0) {
+        const CubeTexel_s12f0 texel = DirectionToCubeTexel(*pos, 128, 64.0f);
+        if ((cells[(texel.face * 128 + texel.y) * 128 + texel.x] & 0x18000000) == 0)
+            return g_FltMax;
+        blocked = true;
+    }
+    const float radiusB = CellRadius(cellB, model->mHalf, model->mHeightScale);
+    const float radiusA = holder->VecLength((const Vec3Plain_s2310*)pos);
+    float distance = Length(Difference(Scaled(CellDirection(b), radiusB), Scaled(Normalized(*pos), radiusA)));
+    if (radiusA < radiusB)
+        distance += (radiusB - radiusA) * 8.0f;
+    if ((cellB & 0x4000000) != 0)
+        distance *= 10.0f;
+    if (blocked)
+        distance *= 16.0f;
+    if (distance != g_FltMax) {
+        const cSPVector3 ground(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(b)));
+        const float cost = FUN_00ac1b30(&pos->x, &ground.x);
+        if (cost != 0.0f)
+            return cost;
+    }
+    return distance;
 }
 
-// @ 0x00ac3110
-float __cdecl FUN_00ac3110(const float* pos, uint32_t cell) {
-  SP_s3110::cPlanetModel* pm = SP_s3110::PlanetModel();
-  SphereInfo_s3110* info = pm->mpISphere->GetInfo();
-  uint32_t* cells = pm->mpCubeCells;
-  uint32_t cw = cells[(((cell >> 8 & 0xff) + (cell >> 17) * 0x80) * 0x80) + (cell & 0xff)];
-  bool bFlag = false;
-  if ((cw & 0x18000000) != 0) {
-    int u, v;
-    int face = CubeCell_s3110<64>(pos, &u, &v);
-    if ((cells[((face * 0x80 + v) * 0x80) + u] & 0x18000000) == 0) return g_FltMax;
-    bFlag = true;
-  }
-  float height = (float)(int)((cw & 0xffff) - 0x8000) * info->innerRadius * TE::kHeightUnit + info->outerRadius;
-  float fh = (float)pm->SampleTerrainHeight(pos);
-  float inv = 1.0f / (float)sqrt((double)((pos[2] * pos[2] + pos[1] * pos[1]) + pos[0] * pos[0]));
-  float p0 = pos[0] * inv * fh, p1 = pos[1] * inv * fh, p2 = pos[2] * inv * fh;
-  float d[3];
-  FUN_00ac1510(cell >> 17, cell & 0xff, (cell >> 8) & 0xff, d);
-  float ex = d[0] * height - p0, ey = d[1] * height - p1, ez = d[2] * height - p2;
-  float dist = (float)sqrt((double)(ex * ex + (ey * ey + ez * ez)));
-  if (fh < height) dist = (height - fh) * kEight_s3110 + dist;
-  if ((cw & 0x4000000) != 0) dist = dist * kTen_s3110;
-  if (bFlag) dist = dist * kSixteen_s3110;
-  if (dist != g_FltMax) {
-    float d2[3];
-    FUN_00ac1510(cell >> 17, cell & 0xff, (cell >> 8) & 0xff, d2);
-    float proj[3];
-    pm->Project(proj, d2);
-    float r = FUN_00ac1b30(pos, proj);
-    if (r != 0.0f) return r;
-  }
-  return dist;
+// Alpha of the face map's pixel at a cell's corner, 0 to 1. A face is 128 cells wide.
+static __forceinline float FaceMapAlpha(const FaceMap_s2310* map, const PlanetCellCode& cell)
+{
+    const unsigned char* pixels = map->mPixels;
+    const int size = map->mSize;
+    const int step = SseTruncToInt((float)size * (1.0f / 128.0f));
+    CubeTexel_s12f0 texel;
+    texel.x = cell.Column() * step;
+    texel.y = cell.Row() * step;
+    texel.face = cell.Face();
+    return (float)pixels[((texel.face * size + texel.y) * size + texel.x) * 4 + 3] * (1.0f / 255.0f);
 }
 
 // @ 0x00ac3540
-float __cdecl FUN_00ac3540(uint32_t cellA, uint32_t cellB) {
-  SP_s3110::cPlanetModel* pm = SP_s3110::PlanetModel();
-  SphereInfo_s3110* info = pm->mpISphere->GetInfo();
-  uint32_t* cells = pm->mpCubeCells;
-  uint32_t cwB = cells[(((cellB >> 8 & 0xff) + (cellB >> 17) * 0x80) * 0x80) + (cellB & 0xff)];
-  bool bFlag = false;
-  if ((int)cwB < 0) return g_FltMax;
-  if ((cwB & 0x18000000) != 0) {
-    if ((cells[(((cellA >> 8 & 0xff) + (cellA >> 17) * 0x80) * 0x80) + (cellA & 0xff)] & 0x18000000) == 0)
-      return g_FltMax;
-    bFlag = true;
-  }
-  float hA = (float)(int)((cells[(((cellA >> 8 & 0xff) + (cellA >> 17) * 0x80) * 0x80) + (cellA & 0xff)] & 0xffff) - 0x8000) *
-                  info->innerRadius * TE::kHeightUnit + info->outerRadius;
-  float hB = (float)(int)((cwB & 0xffff) - 0x8000) * info->innerRadius * TE::kHeightUnit + info->outerRadius;
-  float a[3], b[3];
-  FUN_00ac1510(cellA >> 17, cellA & 0xff, (cellA >> 8) & 0xff, a);
-  float ax = a[0] * hA, ay = a[1] * hA, az = a[2] * hA;
-  FUN_00ac1510(cellB >> 17, cellB & 0xff, (cellB >> 8) & 0xff, b);
-  float ex = b[0] * hB - ax, ey = b[1] * hB - ay, ez = b[2] * hB - az;
-  float dist = (float)sqrt((double)(ex * ex + (ey * ey + ez * ez)));
-  if (hA < hB) {
-    dist = (hB - hA) * kSixteen_s3110 + dist;
-    float base = info->pad3c * info->innerRadius + info->outerRadius;
-    float depth = hB - base;
-    if (depth > kTen_s3110) {
-      void* fp = info->mpFaceNodes;
-      int n = *(int*)((char*)fp + 8);
-      int u = (int)((float)n * kOneOver128_s3110);
-      const uint8_t* px = *(const uint8_t**)((char*)fp + 0x10);
-      float land = (float)px[3 + (((cellB >> 17) * n + ((cellB >> 8) & 0xff) * u) * n + (cellB & 0xff) * u) * 4] * kInv255_s3110;
-      if (land > kHalf) dist = (depth - kTen_s3110) * kThousand + dist;
+// SurfaceSampleDistance2 with a steeper charge for going uphill, and a much steeper one more than ten units above
+// the sea where the face map's alpha is over a half.
+float __cdecl SurfaceSampleDistance3(PlanetCellCode a, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    const uint cellB = cells[b.Index()];
+    bool blocked = false;
+    if ((cellB & 0x80000000) != 0)
+        return g_FltMax;
+    if ((cellB & 0x18000000) != 0) {
+        if ((cells[a.Index()] & 0x18000000) == 0)
+            return g_FltMax;
+        blocked = true;
     }
-  }
-  if ((cwB & 0x4000000) != 0) dist = dist * kTen_s3110;
-  if (bFlag) dist = dist * kSixteen_s3110;
-  if (dist != g_FltMax) {
-    float d1[3], d2[3], pa[3], pb[3];
-    FUN_00ac1510(cellB >> 17, cellB & 0xff, (cellB >> 8) & 0xff, d1);
-    pm->Project(pa, d1);
-    FUN_00ac1510(cellA >> 17, cellA & 0xff, (cellA >> 8) & 0xff, d2);
-    pm->Project(pb, d2);
-    float r = FUN_00ac1b30(pa, pb);
-    if (r != 0.0f) return r;
-  }
-  return dist;
-}
-
-// Retail keeps these three as named constants beside the axis table and reads them from memory at each use;
-// written as literals, cl loads them into registers early.
-static const float kClimbFactor = 16.0f;   // 0x01459e24
-static const float kDepthLimit = 10.0f;             // 0x01459e28
-static const float kCellFraction = 0.0078125f;      // 0x01459e14, 1/128
-
-struct FaceImage_00ac38d0 { char mPad00[8]; int mWidth; char mPad0c[4]; const uint8_t* mpPixels; };
-struct CellTexel_00ac38d0 { int x, y, face; };
-
-// Vector results without a user-written copy constructor (cSPVector3 has one), which 0x00ac38d0 needs.
-struct Direction_00ac38d0 : rw::math::fpu::Vector3Template<float, 0> {
-  Direction_00ac38d0() {}
-  Direction_00ac38d0(float px, float py, float pz) { x = px; y = py; z = pz; }
-};
-typedef rw::math::fpu::Vector3Template<float, 0> RwVec3_00ac38d0;
-static __forceinline Direction_00ac38d0 operator-(const RwVec3_00ac38d0& a, const RwVec3_00ac38d0& b) { return Direction_00ac38d0(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline Direction_00ac38d0 operator*(const RwVec3_00ac38d0& a, float s) { return Direction_00ac38d0(a.x * s, a.y * s, a.z * s); }
-static __forceinline float VectorLength(const RwVec3_00ac38d0& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
-static __forceinline Direction_00ac38d0 UnitVector(const RwVec3_00ac38d0& v)
-{
-  const float x = v.x, y = v.y, z = v.z;
-  const float inverse = 1.0f / VectorLength(v);
-  return Direction_00ac38d0(x * inverse, y * inverse, z * inverse);
-}
-
-// The cell of a cube face a direction points at.
-static __forceinline CellTexel_00ac38d0 DirectionToTexel(const RwVec3_00ac38d0& dir, int size, float half)
-{
-  const float ax = fabsf(dir.x);
-  const float ay = fabsf(dir.y);
-  const float az = fabsf(dir.z);
-  CellTexel_00ac38d0 texel;
-  if (az >= ax && az >= ay) {
-    texel.x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.y / az + 1.0f) * half);
-    texel.face = (dir.z >= 0.0f) ? 0 : 1;
-  } else if (ay >= ax) {
-    texel.x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.x / ay + 1.0f) * half);
-    texel.face = (dir.y >= 0.0f) ? 4 : 5;
-  } else {
-    texel.x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
-    texel.y = SseTruncToInt((dir.z / ax + 1.0f) * half);
-    texel.face = (dir.x >= 0.0f) ? 2 : 3;
-  }
-  if (texel.x == size) texel.x = size - 1;
-  if (texel.y == size) texel.y = size - 1;
-  return texel;
+    const float base = model->mHalf;
+    const float radiusB = CellRadius(cellB, base, model->mHeightScale);
+    const float radiusA = CellRadius(cells[a.Index()], base, model->mHeightScale);
+    float distance = Length(Difference(Scaled(CellDirection(b), radiusB), Scaled(CellDirection(a), radiusA)));
+    if (radiusA < radiusB) {
+        distance += (radiusB - radiusA) * kSixteen_s3110;
+        const float height = radiusB - (model->mSeaLevel * model->mHeightScale + model->mHalf);
+        if (height > kTen_s3110 && FaceMapAlpha(model->mpFaceMap, b) > 0.5f)
+            distance += (height - kTen_s3110) * 1000.0f;
+    }
+    if ((cellB & 0x4000000) != 0)
+        distance *= 10.0f;
+    if (blocked)
+        distance *= 16.0f;
+    if (distance != g_FltMax) {
+        const cSPVector3 groundA(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(a)));
+        const cSPVector3 groundB(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(b)));
+        const float cost = FUN_00ac1b30(&groundA.x, &groundB.x);
+        if (cost != 0.0f)
+            return cost;
+    }
+    return distance;
 }
 
 // @ 0x00ac38d0
-// Cost of going from a position to a planet cell: the distance over the terrain, raised for a climb, for ground far
-// above the water and for the cell flags 0x04000000 and 0x18000000 (the flag meanings are not known).
-float __cdecl FUN_00ac38d0(const RwVec3_00ac38d0& position, PlanetCellCode cell) {
-  SP_s3110::cPlanetModel* const model = SP_s3110::PlanetModel();
-  const SphereInfo_s3110* const info = model->mpISphere->GetInfo();
-  const uint32_t* const cells = model->mpCubeCells;
-  bool marked = false;
-  const uint32_t word = cells[cell.Index()];
-  if (word & 0x18000000) {
-    const CellTexel_00ac38d0 texel = DirectionToTexel(position, 128, 64.0f);
-    if (!(cells[(texel.face * 128 + texel.y) * 128 + texel.x] & 0x18000000))
-      return g_FltMax;
-    marked = true;
-  }
-  const float height = (float)((int)(uint16_t)word - 0x8000) * info->innerRadius * (1.0f / 32767.0f) + info->outerRadius;
-  const float ground = model->SampleTerrainHeight(&position.x);
-  float distance;
-  {
-    Direction_00ac38d0 point = UnitVector(position) * ground;
-    RwVec3_00ac38d0 direction;
-    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
-    direction = direction * height - point;
-    distance = VectorLength(direction);
-  }
-  if (height > ground) {
-    const float water = info->pad3c * info->innerRadius + info->outerRadius;
-    distance += (height - ground) * kClimbFactor;
-    const float depth = height - water;
-    if (depth > kDepthLimit) {
-      const FaceImage_00ac38d0* const image = (const FaceImage_00ac38d0*)info->mpFaceNodes;
-      const int width = image->mWidth;
-      const uint8_t* const pixels = image->mpPixels;
-      const int scale = SseTruncToInt((float)width * kCellFraction);
-      CellTexel_00ac38d0 texel;
-      texel.x = cell.Column() * scale;
-      texel.y = cell.Row() * scale;
-      texel.face = cell.Face();
-      const float alpha = (float)pixels[((texel.face * width + texel.y) * width + texel.x) * 4 + 3] * (1.0f / 255.0f);
-      if (alpha > 0.5f)
-        distance += (depth - kDepthLimit) * 1000.0f;
+// SurfaceSampleDistance3 from a position instead of a cell, without the under water test.
+float __cdecl SurfaceDistanceByPos3(const cSPVector3* pos, PlanetCellCode b)
+{
+    ModelHolder_s2310* holder = PlanetModel_s2310();
+    const cPlanetModel_s2310* model = GetModel_s2310(holder);
+    const uint* cells = (const uint*)holder->mCells;
+    bool blocked = false;
+    const uint cellB = cells[b.Index()];
+    if ((cellB & 0x18000000) != 0) {
+        const CubeTexel_s12f0 texel = DirectionToCubeTexel(*pos, 128, 64.0f);
+        if ((cells[(texel.face * 128 + texel.y) * 128 + texel.x] & 0x18000000) == 0)
+            return g_FltMax;
+        blocked = true;
     }
-  }
-  if (word & 0x4000000)
-    distance *= kDepthLimit;
-  if (marked)
-    distance *= kClimbFactor;
-  if (distance != g_FltMax) {
-    RwVec3_00ac38d0 direction;
-    RwVec3_00ac38d0 surface;
-    SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
-    SP_s3110::PlanetModel()->Project(&surface.x, &direction.x);
-    const float travel = FUN_00ac1b30(&position.x, &surface.x);
-    if (travel != 0.0f)
-      return travel;
-  }
-  return distance;
+    const float heightB = (float)((unsigned short)cellB - 0x8000);
+    const float radiusB = heightB * model->mHeightScale * TE::kHeightUnit + model->mHalf;
+    const float radiusA = holder->VecLength((const Vec3Plain_s2310*)pos);
+    const cSPVector3 gap = Difference(Scaled(CellDirection(b), radiusB), Scaled(Normalized(*pos), radiusA));
+    float distance = sqrtf(gap.x * gap.x + (gap.y * gap.y + gap.z * gap.z));
+    if (radiusA < radiusB) {
+        distance += (radiusB - radiusA) * kSixteen_s3110;
+        const float height = radiusB - (model->mSeaLevel * model->mHeightScale + model->mHalf);
+        if (height > kTen_s3110 && FaceMapAlpha(model->mpFaceMap, b) > 0.5f)
+            distance += (height - kTen_s3110) * 1000.0f;
+    }
+    if ((cellB & 0x4000000) != 0)
+        distance *= 10.0f;
+    if (blocked)
+        distance *= 16.0f;
+    if (distance != g_FltMax) {
+        const cSPVector3 ground(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(CellDirection(b)));
+        const float cost = FUN_00ac1b30(&pos->x, &ground.x);
+        if (cost != 0.0f)
+            return cost;
+    }
+    return distance;
 }
 
 // @ 0x00ac3db0
@@ -2521,29 +2427,11 @@ float __cdecl FUN_00ac3db0(uint32_t cellA, uint32_t cellB) {
   return (float)sqrt((double)((dz * dz + dy * dy) + dx * dx));
 }
 
-static __forceinline float Length(const cSPVector3& v)
-{
-  return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-}
-
-// Reads the components into locals first: retail loads all three before the root.
-static __forceinline cSPVector3 Normalized(const cSPVector3& v)
-{
-  float x = v.x, y = v.y, z = v.z;
-  float inverse = 1.0f / Length(v);
-  return cSPVector3(x * inverse, y * inverse, z * inverse);
-}
-
-static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
-{
-  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-
 // @ 0x00ac3e30
 // Distance between the direction of a position and the direction of a planet cell, on the unit sphere.
 float __cdecl FUN_00ac3e30(const float* pos, PlanetCellCode cell) {
   cSPVector3 direction;
-  SampleSurfaceNormal(cell.Face(), cell.Column(), cell.Row(), &direction.x);
+  FUN_00ac1510(cell.Face(), cell.Column(), cell.Row(), &direction.x);
   return Length(Difference(Normalized(*(const cSPVector3*)pos), direction));
 }
 
@@ -3444,7 +3332,6 @@ extern "C" void __fastcall FUN_00ac6e80(char* self, int edx_unused, int a4, int 
 }
 
 // ---- support for the citizen/order helpers (from slice s00ac7ab0) ----
-#include "sse_helpers.h"
 extern "C" void  SP_cGonzagoSubsystem_dtor_s7ab0(void* p);            // 0xb5b9a0
 extern "C" char g_1459fc0[];
 extern "C" char g_1459fc8[];
@@ -4533,7 +4420,6 @@ void ShadowMgr::readProperties(int, int)
 }
 
 // ---- support for the ground/editor-layer path helpers (from slice s00ac6b90) ----
-#include "sse_helpers.h"
 #define EA_ALLOC_S6B90(sz) operator new[]((sz), kAllocTagSimulator, 0, 0, kEastlAllocFile, 0xd1)
 #define EA_FREE_S6B90(p)   operator delete[](p)
 extern "C" void __fastcall cGonzagoSubsystem_dtor_s6b90(void*); // 0x00b5b9a0 (this in ecx)
@@ -7057,62 +6943,38 @@ int* FUN_00acc330(int end, int begin, int* out)
     return (int*)((int)((*(int*)&out)));
 }
 
+struct Creature_s00acc390 {
+    uchar mPad00[0xc0];                 // +0x000
+    SpatialObject_s00acc390 mSpatial;   // +0x0c0
+    bool IsEpic() { return ((C_s00c0_bd70*)this)->Flag388(); }                                                // 0x00c0c0e0
+    const EA::ResourceMan::Key& GetSpeciesKey() { return *(const EA::ResourceMan::Key*)FUN_00c0bc00((CB*)this); }  // 0x00c0bc00
+    const cSPVector3& GetPosition() { return mSpatial.GetPosition(); }
+};
+
 // @ 0x00acc390
+// Replaces the epic entries of the active planet's tool objects by one for every epic creature of the herds.
 void VO_s00ac_c140::FUN_00acc390()
 {
-    LivingUniverse* lu = (LivingUniverse*)FUN_01021260();
-    Planet* planet = lu->mpPlanet;
-
-    // Stable compaction: drop entries whose +0x28 byte has bit 2 set.
-    uint kept = 0;
-    while (kept < (uint)(planet->mpRareEnd - planet->mpRareBegin)) {
-        RareEntry* cur = planet->mpRareBegin + kept;
-        if ((cur->mKind28 & 4) == 0) {
-            kept++;
+    PlanetRecord_s00acc390* planet = ((LivingUniverse*)FUN_01021260())->mpPlanet;
+    ToolObjectVector& objects = planet->mToolObjects;
+    for (uint i = 0; i < objects.size();) {
+        if (objects[i].IsEpic()) {
+            objects[i] = planet->mToolObjects.back();
+            objects.pop_back();
         } else {
-            *cur = *(planet->mpRareEnd - 1);
-            planet->mpRareEnd--;
+            ++i;
         }
     }
 
-    HashNode** slot = mpBuckets;
-    HashNode* node = *slot;
-    if (!node) {
-        do {
-            slot++;
-            node = *slot;
-        } while (!node);
-    }
-    HashNode* stop = mpBuckets[mBucketEnd];
-
-    while (node != stop) {
-        int n = (int)(node->mpEnd - node->mpBegin);
-        for (int i = 0; i < n; i++) {
-            StageGroup* g = (StageGroup*)node->mpBegin[i];
-            for (void** it = g->mpStagesBegin; it != g->mpStagesEnd; it++) {
-                void* stage = *it;
-                if (!stage || !((CStage*)stage)->canDo()) continue;
-
-                Vector3* a = (Vector3*)vcall0p(&((CStage*)stage)->mSubC0, 0x2c);
-                Vector3* b = (Vector3*)((CStage*)stage)->getFrame();
-
-                RareEntry e;
-                e.mPos = *a;
-                e.mZero18 = 0;
-                e.mOther = *b;
-                e.mKind28 = 0x24;
-
-                if (planet->mpRareEnd < planet->mpRareCap)
-                    *planet->mpRareEnd++ = e;
-                else
-                    ((RareVec*)&planet->mpRareBegin)->grow(planet->mpRareEnd, &e);
+    for (HerdIterator it = mHerds.begin(), last = mHerds.end(); it != last; ++it) {
+        const int count = (int)(it->mpEnd - it->mpBegin);
+        for (int i = 0; i < count; ++i) {
+            Herd_s00acc390* herd = it->mpBegin[i];
+            for (Creature_s00acc390 **member = herd->mpMembersBegin, **stop = herd->mpMembersEnd; member != stop; ++member) {
+                Creature_s00acc390* creature = *member;
+                if (creature && creature->IsEpic())
+                    planet->mToolObjects.push_back(SP::cToolObjectData(SP::cToolObjectData::kEpic, creature->GetSpeciesKey(), creature->GetPosition()));
             }
-        }
-
-        node = node->mpNext;
-        while (!node) {
-            slot++;
-            node = *slot;
         }
     }
 }

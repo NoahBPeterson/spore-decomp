@@ -1,8 +1,12 @@
-// Link-time callee facts for FUN_00ac38d0 (0x00ac38d0), built through the /GL + link /LTCG lane.
+// Link-time callee facts for SurfaceDistanceByPos3 (0x00ac38d0), built through the /GL + link /LTCG lane.
 // The original's cell-to-direction routine 0x00ac1510 writes eax, ecx, edx and every scratch SSE register except
-// xmm4, so its caller keeps the direction's x there and the other two components in memory. Only that register set
-// matters: this body is not the original's code (which one is in FUN_00ac1510 of the source file).
+// xmm4, so its caller keeps the position's radius there. The caller also has to assume that the routine keeps the
+// output pointer and writes memory it does not know, so each direction gets its own stack slot and the parameters are
+// read again. Only that register and memory set matters: this body is not the original's code (which one is in
+// FUN_00ac1510 of the source file).
 extern float ltcgstub_f[16];
+extern int* ltcgstub_p;
+extern float* ltcgstub_out;
 
 __declspec(noinline) void __cdecl SampleSurfaceNormal(int face, int u, int v, float* out)   // 0x00ac1510
 {
@@ -31,11 +35,11 @@ __declspec(noinline) void __cdecl SampleSurfaceNormal(int face, int u, int v, fl
     out[10] = a4;
     out[12] = a6;
     out[16] = a0;
-    ((int*)out)[14] = (face / u) << v;
-    // The original touches its own stack frame. A volatile local tells the caller the same, so it works the
-    // arguments out again for the second call instead of keeping them in registers.
-    volatile int frame = face;
-    (void)frame;
+    *ltcgstub_p = (face / u) << v;
+    ltcgstub_out = out;
 }
 
-#pragma comment(linker, "/EXPORT:?FUN_00ac38d0@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@UPlanetCellCode@@@Z")
+#pragma comment(linker, "/EXPORT:?SurfaceDistanceByPos3@@YAMPBUcSPVector3@@UPlanetCellCode@@@Z")
+// Exported, as anything called from outside the program unit: the cost routine 0x00ac1b30 keeps the standard __cdecl
+// convention (arguments on the stack, result in st(0)), which is how the original calls it.
+#pragma comment(linker, "/EXPORT:?FUN_00ac1b30@@YAMPBM0@Z")

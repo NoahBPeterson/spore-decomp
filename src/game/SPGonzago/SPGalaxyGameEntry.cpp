@@ -21269,49 +21269,80 @@ bool WinA::FUN_00df68c0(uint32_t msg, void* pMsgArg)
     return false;
 }
 
+struct IMarker_s00df6980 {                // an IVisualEffect
+    virtual int AddRef();
+    virtual int Release();
+    virtual void Start(int);              // +0x08
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void SetTransform(const void* transform);   // +0x18
+};
+struct tPoint_s00df6980 {
+    float x, y, z;
+    __forceinline tPoint_s00df6980(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline tPoint_s00df6980(const tPoint_s00df6980& v) : x(v.x), y(v.y), z(v.z) {}
+    __forceinline tPoint_s00df6980& operator=(const tPoint_s00df6980& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline tPoint_s00df6980 Rotate_s00df6980(float x, float y, float z)
+{
+    return tPoint_s00df6980(g_galaxyRotation.m[0][0] * x + g_galaxyRotation.m[1][0] * y + g_galaxyRotation.m[2][0] * z + g_galaxyOffset.x,
+                             g_galaxyRotation.m[0][1] * x + g_galaxyRotation.m[1][1] * y + g_galaxyRotation.m[2][1] * z + g_galaxyOffset.y,
+                             g_galaxyRotation.m[0][2] * x + g_galaxyRotation.m[1][2] * y + g_galaxyRotation.m[2][2] * z + g_galaxyOffset.z);
+}
+struct tMatrix_s00df6980 {
+    float m[9];
+    tMatrix_s00df6980(const tMatrix_s00df6980& x) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign((const rw::math::fpu::Matrix33Template<float, 0>&)x); }
+};
+struct tTransform_s00df6980 {             // SP::cSPTransform
+    uint16_t          mFlags;             // +0x00, 4: has an offset
+    uint16_t          mCount;             // +0x02
+    cSPVector3        mOffset;            // +0x04
+    float             mScale;             // +0x10
+    tMatrix_s00df6980 mRotation;          // +0x14
+    tTransform_s00df6980(const tMatrix_s00df6980& rotation, const cSPVector3& offset)
+        : mFlags(0), mCount(0), mOffset(offset), mScale(1.0f), mRotation(rotation) {}
+    __forceinline void SetOffset(const tPoint_s00df6980& offset) { (tPoint_s00df6980&)mOffset = offset; mFlags = 4; mCount = 1; }
+};
+
 // @ 0x00df6980
 void WinB::FUN_00df6980()
 {
-    if (sw20.mStart != 0) return;
+    if (sw20.mStart != 0)
+        return;
 
-    int count = (int)(mpEnd - mpBegin);
-    if (count != 0) {
-        int i = 0;
-        do {
-            Rec* r = &mpBegin[i];
-            if (r->bAD != 0) {
-                RetVt* obj = 0;
-                if (r->bAC == 0)
-                    ((PanelMgr*)g_p16a1344)->mp15c->p08(0x37cf81e6, 0, (void**)&obj);
-                else
-                    ((PanelMgr*)g_p16a1344)->mp15c->p08(0xa77c6b11, 0, (void**)&obj);
-                if (obj != 0) {
-                    GfxPoint p;
-                    p.m04 = (g_mat00 * r->mPosition.x + g_mat01 * r->mPosition.y) + g_mat02 * r->mPosition.z + g_posX;
-                    p.m08 = (g_mat10 * r->mPosition.x + g_mat11 * r->mPosition.y) + g_mat12 * r->mPosition.z + g_posY;
-                    p.m0c = (g_mat20 * r->mPosition.x + g_mat21 * r->mPosition.y) + g_mat22 * r->mPosition.z + g_posZ;
-                    p.m00 = 4;
-                    p.m02 = 1;
-                    p.m10 = kOne;
-                    obj->q18(&p);
-                    obj->q08(0);
-                    if (obj != 0) obj->q04();
-                }
-            }
-            ++i;
-        } while (i < count);
+    for (uint32_t i = 0; i < (uint32_t)(mpEnd - mpBegin); ++i) {
+        const Rec* const __restrict rec = &mpBegin[i];
+        if (!rec->bAD)
+            continue;
+        EA::AutoRefCount<IMarker_s00df6980> effect;
+        if (rec->bAC)
+            ((PanelMgr*)g_p16a1344)->mp15c->p08(0xa77c6b11, 0, (void**)&effect);
+        else
+            ((PanelMgr*)g_p16a1344)->mp15c->p08(0x37cf81e6, 0, (void**)&effect);
+        if (!effect)
+            continue;
+        const tMatrix_s00df6980& rotation = *(const tMatrix_s00df6980*)&g_galaxyRotation;
+        const cSPVector3& offset = *(const cSPVector3*)&g_galaxyOffset;
+        tTransform_s00df6980 transform(rotation, offset);
+        transform.mRotation = rotation;
+        transform.mScale = 1.0f;
+        transform.mOffset = offset;
+        const cSPVector3 at = rec->mPosition;
+        const tPoint_s00df6980 world = Rotate_s00df6980(at.x, at.y, at.z);
+        transform.SetOffset(world);
+        effect->SetTransform(&transform);
+        effect->Start(0);
     }
 
     if (sw20.mUnits == 1) {
-        uint64_t t = __rdtsc();
-        sw20.mElapsed = 0;
-        sw20.mStart = t;
-        return;
+        sw20.mStart = __rdtsc();
+    } else {
+        uint64_t now;
+        QueryPerformanceCounter((LARGE_INTEGER*)&now);
+        sw20.mStart = now;
     }
-    uint64_t t;
-    QueryPerformanceCounter((LARGE_INTEGER*)&t);
     sw20.mElapsed = 0;
-    sw20.mStart = t;
 }
 
 // @ 0x00df6c40

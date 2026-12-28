@@ -1,4 +1,3 @@
 # complete behaviorally-equivalent source, not byte-exact (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
 # difftest verdicts: PASS = equivalence harness verified it; UNSUPPORTED = harness could not run it
 # (unresolved externals / no valid random inputs); none FAILed.
-00b0a0c0  522  Mgr::QueryTrees(float,float*,void**,unsigned,int,float,int,float,unsigned): full gather. Iterates the tree collection and keeps every entry whose fruit bit is set and that lies within the camera-facing cone, checking +0x58 species key, +0x7c skip byte, +0x48 fruit, +0x10/0x14/0x18 position and +0x6c canopy radius, appending survivors to the caller vector. Complete; the cone test's SSE order and the append loop register allocation differ. difftest UNSUPPORTED (unresolved externals).

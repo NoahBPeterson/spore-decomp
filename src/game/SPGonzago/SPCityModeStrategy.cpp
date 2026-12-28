@@ -4187,7 +4187,7 @@ struct SimSingleton_s00cf_9190 {
         const char* tag = "Simulator/SimSingleton", int flags = 0, int debugFlags = 0,
         const char* file = 0, int line = 0)
     { return ::operator new[](size, tag, flags, debugFlags, file, line); }
-    bool GetCounts(int mode, unsigned int* outA, unsigned int* outB);              // 0x00ae3ed0
+    bool GetVehicleAssets(bool current, unsigned int* effectID, unsigned int* modelKey);  // 0x00ae3ed0
     unsigned char mPad00[0xc8];
 };
 SimSingleton_s00cf_9190* gSimSingleton_s00cf_9190;                                // 0x0167a60c
@@ -4208,12 +4208,12 @@ void cStageIDs_s00cf_9190::SeedIDs()
     mpFixedIDs->Add(0x51538f55, 0); mpFixedIDs->Add(0x495700b5, 0);
     mpFixedIDs->Add(0x5da27201, 0); mpFixedIDs->Add(0xd9f9374b, 0);
     mpFixedIDs->Add(0xddf6a600, 0); mpFixedIDs->Add(0x8f732b53, 0);
-    unsigned int counts[4] = { 0, 0, 0, 0 };
+    unsigned int assets[4] = { 0, 0, 0, 0 };  // an effect id and a resource key
     if (!gSimSingleton_s00cf_9190)
         gSimSingleton_s00cf_9190 = new SimSingleton_s00cf_9190();
-    if (gSimSingleton_s00cf_9190->GetCounts(1, &counts[0], &counts[1])) {
-        mpRuntimeIDs->Add(counts[0], 0);
-        mpRuntimeIDs->Add(counts[1], 0);
+    if (gSimSingleton_s00cf_9190->GetVehicleAssets(true, &assets[0], &assets[1])) {
+        mpRuntimeIDs->Add(assets[0], 0);
+        mpRuntimeIDs->Add(assets[1], 0);
     }
 }
 }
@@ -4225,7 +4225,7 @@ struct CivNotification_s00cf_9310 { void Clear(); void Update(int value, int fla
 struct SimSingleton_s00cf_9310 {
     unsigned char pad[0xC8];
     SimSingleton_s00cf_9310();
-    bool Query(int mode, unsigned int* first, unsigned int* second);               // 0x00ae3ed0
+    bool GetVehicleAssets(bool current, unsigned int* effectID, unsigned int* modelKey);  // 0x00ae3ed0
 };
 struct cCivModeStrategy_s00cf_9310 {
     unsigned char mPad00[0x114];
@@ -4237,12 +4237,12 @@ void cCivModeStrategy_s00cf_9310::FUN_00cf9310()
 {
     mpNotification->Clear();
     SimSingleton_s00cf_9310* singleton = (SimSingleton_s00cf_9310*)g_SimSingleton;
-    unsigned int values[4] = { 0, 0, 0, 0 };
+    unsigned int values[4] = { 0, 0, 0, 0 };  // an effect id and a resource key
     if (singleton == 0) {
         singleton = new ((const char*)g_145f924, 0, 0, 0, 0) SimSingleton_s00cf_9310();
         g_SimSingleton = (::SimSingleton*)singleton;
     }
-    if (singleton->Query(0, &values[0], &values[1])) {
+    if (singleton->GetVehicleAssets(false, &values[0], &values[1])) {
         mpNotification->Update(values[0], 0);
         mpNotification->Update(values[1], 0);
     }

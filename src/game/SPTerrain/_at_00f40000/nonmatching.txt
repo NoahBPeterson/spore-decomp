@@ -3,7 +3,6 @@
 00f40500  915  1184-byte 11-way node-state machine: all switch arms and noun-manager calls reconstructed; residual is register allocation (this spilled vs ebx) plus shared-tail inlining/branch layout making ours ~436 bytes shorter
 00f40ae0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
 00f40bb0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
-00f41bb0  247  noun-type dispatch: complete. FAIL-KEPT eax (retail takes the dispatch object in EAX). Not byte-exact: 247 diff (same size 307).
 00f44fe0  1200  frame: complete; long save routine, frame layout and register allocation not tuned; difftest WEAK (no mismatch; low coverage from random inputs; unresolved callees annotated)
 00f455e0  772  remove-scenario-object: complete; register allocation/loop layout differ (436-line diff); difftest WEAK (12% cov; random pool/slot objects rarely survive the real callees)
 00f45c30  777  scenario action-table update: complete; callee 0xf3fa20 is usercall (this in eax), register allocation differs; difftest WEAK (16% cov; usercall callee 0xf3fa20 path unreached) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
