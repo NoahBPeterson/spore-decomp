@@ -27,51 +27,47 @@ extern "C" const unsigned char g_base64DecodeTable[256];   // 0x143EE70
 // @ 0x009415f0
 namespace EA {
 namespace Internet {
-bool EncodeBase64(char const * src, unsigned int len, char * dst, unsigned int & outLen)
+bool EncodeBase64(char const * data, unsigned int size, char * text, unsigned int & outSize)
 {
-    int in = 0;
-    int out = 0;
-    int line = 0;
-    for (int n = len / 3; n != 0; n--) {
-        uint8_t b0 = src[in];
-        uint8_t b1 = src[in + 1];
-        uint8_t b2 = src[in + 2];
-        dst[out] = kBase64Chars[(int)b0 >> 2];
-        dst[out + 1] = kBase64Chars[((int)(unsigned)b1 >> 4) | ((b0 & 3) << 4)];
-        dst[out + 2] = kBase64Chars[((int)(unsigned)b2 >> 6) | ((b1 & 0xf) << 2)];
-        dst[out + 3] = kBase64Chars[b2 & 0x3f];
-        line += 4;
-        in += 3;
-        int next = out + 4;
-        if (line > 0x48) {
-            dst[next] = '\n';
-            next = out + 5;
-            line = 0;
+    const uint8_t* const source = (const uint8_t*)data;
+    char* const out = text;
+    int column = 0;
+    int from = 0;
+    int to = 0;
+    for (uint32_t i = 0; i < size / 3; ++i) {
+        const int a = source[from++];
+        const int b = source[from++];
+        const int c = source[from++];
+        out[to++] = kBase64Chars[(a >> 2) & 0x3f];
+        out[to++] = kBase64Chars[((a & 3) << 4) | ((b >> 4) & 0xf)];
+        out[to++] = kBase64Chars[((b & 0xf) << 2) | ((c >> 6) & 3)];
+        out[to++] = kBase64Chars[c & 0x3f];
+        column += 4;
+        if (column >= 73) {
+            out[to++] = '\n';
+            column = 0;
         }
-        out = next;
     }
-    switch (len % 3) {
-    case 1: {
-        uint8_t b0 = src[in];
-        dst[out] = kBase64Chars[(int)b0 >> 2];
-        dst[out + 1] = kBase64Chars[(b0 & 3) << 4];
-        dst[out + 2] = '=';
-        dst[out + 3] = '=';
-        outLen = out + 4;
-        return true;
-    }
+    switch (size - size / 3 * 3) {
     case 2: {
-        uint8_t b0 = src[in];
-        uint8_t b1 = src[in + 1];
-        dst[out] = kBase64Chars[(int)b0 >> 2];
-        dst[out + 1] = kBase64Chars[((int)(unsigned)b1 >> 4) | ((b0 & 3) << 4)];
-        dst[out + 2] = kBase64Chars[(b1 & 0xf) << 2];
-        dst[out + 3] = '=';
-        outLen = out + 4;
-        return true;
+        const int a = source[from++];
+        const int b = source[from++];
+        out[to++] = kBase64Chars[(a >> 2) & 0x3f];
+        out[to++] = kBase64Chars[((a & 3) << 4) | ((b >> 4) & 0xf)];
+        out[to++] = kBase64Chars[(b & 0xf) << 2];
+        out[to++] = '=';
+        break;
+    }
+    case 1: {
+        const int a = source[from++];
+        out[to++] = kBase64Chars[(a >> 2) & 0x3f];
+        out[to++] = kBase64Chars[(a & 3) << 4];
+        out[to++] = '=';
+        out[to++] = '=';
+        break;
     }
     }
-    outLen = out;
+    outSize = to;
     return true;
 }
 }

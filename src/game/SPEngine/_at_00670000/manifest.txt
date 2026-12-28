@@ -67,3 +67,4 @@
 ../src/game/SPEngine/_at_00670000.cpp  ?Handle@MsgHandler@mig_006708d0@@QAE_NIPAH@Z  00671440  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670370@mig_0066f9f0@@YIDPAX0IIPAUFeedRow@1@@Z  00670370  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00670000.cpp  ?FUN_00670610@mig_0066f9f0@@YIIPAX@Z  00670610  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00670000.cpp  ?FUN_0067fe30@@YAHPAMMMM@Z  0067fe30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
