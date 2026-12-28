@@ -73,18 +73,14 @@ struct tCamCtrl {
     float m5c;                 // +0x5c
     char  pad_60[0x94 - 0x60];
     CamVector mBobAxis;        // +0x94
-    float ma0;                 // +0xa0
-    float ma4;                 // +0xa4
-    float ma8;                 // +0xa8
+    Vector3 mTarget;           // +0xa0
     char  pad_ac[0x100 - 0xac];
     float m100;                // +0x100
     char  pad_104[0x108 - 0x104];
     float m108;                // +0x108
     float m10c;                // +0x10c
     float m110;                // +0x110
-    float m114;                // +0x114
-    float m118;                // +0x118
-    float m11c;                // +0x11c
+    Vector3 mFollowedTarget;   // +0x114
     char  pad_120[0x12c - 0x120];
     float m12c;                // +0x12c
     float m130;                // +0x130
@@ -118,6 +114,7 @@ struct tCamCtrl {
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
     void   FUN_00d20910(float f);                       // 0x00d20910
     void   FUN_00d20950(unsigned n);                    // 0x00d20950
+    void   FUN_00d209b0();                              // 0x00d209b0
     void   FUN_00d20c70();                              // 0x00d20c70
 };
 namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d38840
@@ -1565,9 +1562,42 @@ unsigned char FUN_00d20970(void)
     }
     return r;}
 
+extern bool g_169de86;      // 0x0169de86  the followed point is catching up with the target
+extern float g_169de88;     // 0x0169de88  speed of the blend towards g_169df10, 0 = off
+extern Vector3 g_169df10;   // 0x0169df10
+
+// A vector with a copy constructor, passed and returned by value by the helpers of the blend below.
+struct FollowVector : public Vector3 {
+    FollowVector(float vx, float vy, float vz) { x = vx; y = vy; z = vz; }
+    FollowVector(const FollowVector& v) { x = v.x; y = v.y; z = v.z; }
+};
+static __forceinline FollowVector Subtract(const Vector3& a, const Vector3& b) { return FollowVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline FollowVector Multiply(const Vector3& v, float s) { return FollowVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline FollowVector Add(const Vector3& a, FollowVector b) { b.x += a.x; b.y += a.y; b.z += a.z; return b; }
+static __forceinline FollowVector Lerp(const Vector3& a, const Vector3& b, float t) { return Add(a, Multiply(Subtract(b, a), t)); }
+static __forceinline float FollowDistance(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// Blends the followed point towards a fixed point, or lets it catch up with the target once it is too far behind.
 // @ 0x00d209b0
-void FUN_00d209b0(void)
-{}
+void tCamCtrl::FUN_00d209b0()
+{
+    if (g_169de88 > 0.0f) {
+        const float t = SseClamp(m1c / g_15827d8 * g_169de88, 0.0f, 1.0f);
+        mFollowedTarget = Lerp(mTarget, g_169df10, t);
+        return;
+    }
+    const float stopDistance = g_15827c4 - g_15827c8;
+    const float distance = FollowDistance(Subtract(mTarget, mFollowedTarget));
+    if (distance > g_15827c4)
+        g_169de86 = true;
+    if (g_169de86) {
+        const float t = SseClamp((distance + g_15827c4) / (g_15827cc + g_15827c4), 0.0f, 1.0f);
+        mFollowedTarget = Lerp(mFollowedTarget, mTarget, Lerp_s00d20700(g_15827d0, g_15827d4, t));
+    }
+    if (FollowDistance(Subtract(mTarget, mFollowedTarget)) <= stopDistance)
+        g_169de86 = false;
+    mFollowedTarget = mTarget;
+}
 
 // Moves the camera (or its anchor) up and down with the walk cycle: near the target slowly and a little, far away faster
 // and further.

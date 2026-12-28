@@ -881,49 +881,57 @@ inline void* operator new(size_t, void* p) { return p; }
 struct Vec3f {
     float x, y, z;
     Vec3f() {}
+    Vec3f(float px, float py, float pz) { x = px; y = py; z = pz; }
     Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
 };
 Vec3f g_vec3_01678e1c;     // 0x01678e1c (runtime-initialised constant, copied per word)
 Vec3f g_vec3_01678dd0;     // 0x01678dd0
 struct FloatVec_s00a9_9640 {
     float* mpBegin; float* mpEnd; float* mpCapacity; const char* mpName; int mpExtra;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void DoInsertValue(float* pos, const float& v);     // 0x00455660 (ret 8)
+    FloatVec_s00a9_9640() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void DoInsertValue(float* pos, const float& v);     // 0x00455660 (ret 8)
     void push_back(const float& v)
     {
-        if (mpEnd < mpCapacity) { float* p = mpEnd; mpEnd = p + 1; if (p) *p = v; }
+        if (mpEnd < mpCapacity) { ::new (mpEnd++) float(v); }
         else DoInsertValue(mpEnd, v);
     }
 };
 struct Vec3Vec_s00a9_9640 {
     Vec3f* mpBegin; Vec3f* mpEnd; Vec3f* mpCapacity; const char* mpName; int mpExtra;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    void DoInsertValue(Vec3f* pos, const Vec3f& v);     // 0x007ed1b0 (ret 8)
+    Vec3Vec_s00a9_9640() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __declspec(noalias) void DoInsertValue(Vec3f* pos, const Vec3f& v);     // 0x007ed1b0 (ret 8)
     void push_back(const Vec3f& v)
     {
-        if (mpEnd < mpCapacity) { Vec3f* p = mpEnd; mpEnd = p + 1; if (p) new (p) Vec3f(v); }
+        if (mpEnd < mpCapacity) { ::new (mpEnd++) Vec3f(v); }
         else DoInsertValue(mpEnd, v);
     }
 };
 struct SimpleVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
+    SimpleVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
 };
 struct ClearVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
-    void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
+    ClearVec() : mpBegin(0), mpEnd(0), mpCap(0) {}
     void Clear();                                       // 0x00a87300
 };
+struct EffectRange_00a99b20 { float x, y; EffectRange_00a99b20(float a, float b) { x = a; y = b; } };
 struct cRefBase {
+    void* mVtbl;                        // +0x00
     int   mRefCount;                    // +0x04
-    cRefBase() : mRefCount(0) {}
-    void SetVtbl(void* v) { *(void**)this = v; }   // set the implicit vptr
+    cRefBase(void* vtbl) { mRefCount = 0; mVtbl = vtbl; }
 };
-struct __declspec(novtable) cEffectParams : cRefBase {   // the destructor writes no vtable of its own
-    virtual ~cEffectParams();
+struct Wiggle_00a99b20 {                // 0x34 bytes
+    EffectRange_00a99b20 f0; EffectRange_00a99b20 f8; float f10; float f14; float f18;
+    SimpleVec v1c;                      // +0x1c
+    uint8_t b30;                        // +0x30
+    Wiggle_00a99b20() : f0(5.0f, 5.0f), f8(0.0f, 0.0f), f10(0.25f), f14(0.0f), f18(0.0f), b30(2) {}
+};
+struct cEffectParams : cRefBase {
+    ~cEffectParams();
     int   i08, i0c;
-    float f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40;
-    float f44, f48, f4c, f50, f54, f58, f5c, f60, f64;
+    EffectRange_00a99b20 f10; float f18; EffectRange_00a99b20 f1c; EffectRange_00a99b20 f24; Vec3f f2c; Vec3f f38;
+    EffectRange_00a99b20 f44; Vec3f f4c; Vec3f f58; float f64;
     FloatVec_s00a9_9640 v68;                       // +0x68
     float f7c;
     int   i80;
@@ -938,40 +946,27 @@ struct __declspec(novtable) cEffectParams : cRefBase {   // the destructor write
     FloatVec_s00a9_9640 v110;                      // +0x110
     float f124;
     int   i128, i12c, i130;
-    char  b134;
+    uint8_t b134;
     char  pad135[3];
     Vec3f v138, v144;
     float f150, f154, f158;
     Vec3f v15c;
     float f168, f16c;
     SimpleVec v170;                     // +0x170
-    char  pad17c[8];
-    char  b184, b185, b186, b187;
+    uint8_t b184, b185, b186, b187;
     SimpleVec v188;                     // +0x188
-    char  pad194[8];
     SimpleVec v19c;                     // +0x19c
-    char  pad1a8[8];
     ClearVec  v1b0;                     // +0x1b0
-    char  pad1bc[8];    float f1c4, f1c8, f1cc, f1d0, f1d4, f1d8, f1dc, f1e0, f1e4;
+    float f1c4, f1c8, f1cc, f1d0, f1d4, f1d8, f1dc;
+    EffectRange_00a99b20 f1e0;            // +0x1e0
     int   i1e8, i1ec, i1f0, i1f4, i1f8, i1fc;
-    float f200, f204, f208, f20c, f210, f214, f218;
-    SimpleVec v21c;                     // +0x21c
-    char  pad228[8];
-    char  b230;
-    char  pad231[3];
-    float f234, f238, f23c, f240, f244, f248, f24c;
-    SimpleVec v250;                     // +0x250
-    char  pad25c[8];
-    char  b264;
-    char  pad265[3];
+    Wiggle_00a99b20 mWiggle[2];          // +0x200
     Vec3f v268;
     float f274, f278, f27c;
     Vec3f v280;
     SimpleVec v28c;                     // +0x28c
-    char  pad298[8];
-    float f2a0, f2a4;
+    EffectRange_00a99b20 f2a0;
     SimpleVec v2a8;                     // +0x2a8
-    char  pad2b4[8];
     float f2bc;
 
     cEffectParams();
@@ -1800,7 +1795,7 @@ struct EffectVector_00a93980 {
     T* mpCapacity;
     int mAllocator[2];
     EffectVector_00a93980() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(T* where, const T& value);   // 0x00455660 (float), 0x007ed1b0 (colour)
+    __declspec(noalias) void DoInsertValue(T* where, const T& value);   // 0x00455660 (float), 0x007ed1b0 (colour)
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3049,97 +3044,7 @@ static __forceinline cParticleNode_s00a9_6cb0* PopNode_s00a9_6cb0()
     return node;
 }
 
-// @ 0x00a97290
-void cEmitter::SpawnB(float dt)
-{
-    double acc = (double)dt * mSpawnRate + mAccum;
-    mAccum = acc;
-    if ((double)mStep <= acc) {
-        float want = (float)(mDesc->mpCurve[0] * mRateScale);
-        int per = (int)want;
-        if ((float)per < want)
-            per += 1;
-        if ((double)mStep <= mAccum) {
-            do {
-                if ((mDesc->mFlags >> 9) & 1)
-                    ((ListOps_s00a9_6cb0*)this)->Clear();
-                float frac = ((float)mAccum - (float)mStep) * mDesc->mField74;
-                if (frac < mDesc->mSpawnRate) {
-                    for (int i = 0; i < per; ++i) {
-                        cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-                        ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-                        float age = node->mAge + frac;
-                        node->mAge = age;
-                        if (node->mLife <= age) {
-                            node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                            gParticleFreeList_s00a9_6cb0 = (int*)node;
-                        } else {
-                            float oldVx = node->mVelX;
-                            float oldVy = node->mVelY;
-                            float oldVz = node->mVelZ;
-                            float nx = oldVx + mVelX * frac;
-                            float ny = oldVy + mVelY * frac;
-                            float nz = oldVz + mVelZ * frac;
-                            float damp = 1.0f - mDesc->mField108 * frac;
-                            nx *= damp;
-                            ny *= damp;
-                            nz *= damp;
-                            node->mVelX = nx;
-                            node->mVelY = ny;
-                            node->mVelZ = nz;
-                            float half = frac * 0.5f;
-                            node->mPosX += (nx + oldVx) * half;
-                            node->mPosY += (ny + oldVy) * half;
-                            node->mPosZ += (nz + oldVz) * half;
-                            cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                            node->mpPrev = oldTail;
-                            node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                            mpListTail = node;
-                            oldTail->mpNext = node;
-                            ++mListCount;
-                            if (node->mPosX < mMinX) mMinX = node->mPosX;
-                            if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                            if (node->mPosY < mMinY) mMinY = node->mPosY;
-                            if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                            if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                            if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-                        }
-                    }
-                }
-                ++mStep;
-                cEmitterDesc* d = mDesc;
-                if (d->mLoopCount != 0 && (int)d->mLoopCount <= mStep) {
-                    if ((d->mFlags >> 0xa) & 1)
-                        return;
-                    ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
-                    return;
-                }
-                if (d->mField20 >= 0.0f) {
-                    double lo = d->mField20;
-                    double hi = d->mField24;
-                    double r = gRandomGlobal.RandomDouble();
-                    double v = r * (hi - lo) + lo;
-                    if (v < hi) {
-                        if (v < lo)
-                            v = lo;
-                    } else {
-                        v = hi;
-                    }
-                    mAccum = mAccum - v * mSpawnRate;
-                    if (mAccum < (double)mStep) {
-                        mInitialDelay = (float)(((double)mStep - mAccum) * d->mField74);
-                        mAccum = (double)mStep;
-                        return;
-                    }
-                }
-                if (mAccum < (double)mStep)
-                    return;
-            } while (true);
-        }
-    }
-}
-
-// ---- helpers of cEmitter::SpawnC
+// ---- helpers of cEmitter::SpawnB and SpawnC
 static __forceinline Vector3 SumOf(const Vector3& a, const Vector3& b)
 {
     Vector3 r;
@@ -3233,6 +3138,45 @@ __forceinline bool cEmitter::EmitNode(cParticleNode_s00a9_6cb0* node, float dt)
     ExtendBounds(*(EA::Swarm::cBoundingBox*)&mMinX, (Vector3&)node->mPosX);
     return true;
 }
+static __forceinline bool TestFlag(const cEmitterDesc& desc, int bit) { return (desc.mFlags >> bit) & 1; }
+// @ 0x00a97290
+void cEmitter::SpawnB(float dt)
+{
+    if ((mAccum += dt * mSpawnRate) < mStep)
+        return;
+    const float rate = mDesc->mpCurve[0];
+    const float scale = mRateScale;
+    const int count = SseCeilToInt(rate * scale);
+    while (mAccum >= mStep) {
+        if (TestFlag(*mDesc, 9))
+            ((ListOps_s00a9_6cb0*)this)->Clear();
+        const float age = (float)((mAccum - mStep) * mDesc->mField74);
+        if (age < mDesc->mSpawnRate) {
+            for (int i = 0; i < count; ++i) {
+                cParticleNode_s00a9_6cb0* node = AllocateNode();
+                ((cEffectSpawner*)this)->ResetParticle((cParticle*)node);
+                if (!EmitNode(node, age))
+                    ReleaseNode(node);
+            }
+        }
+        ++mStep;
+        if (mDesc->mLoopCount > 0 && mStep >= mDesc->mLoopCount) {
+            if (!TestFlag(*mDesc, 10))
+                ((void(__thiscall*)(void*, int))((void**)mpVtbl)[3])((char*)this + 4, 0);
+            return;
+        }
+        const cEmitterDesc* desc = mDesc;
+        if (desc->mField20 >= 0.0f) {
+            mAccum -= RandomInRange((const FloatRange&)mDesc->mField20) * mSpawnRate;
+            if (mAccum < mStep) {
+                mInitialDelay = (float)(mStep - mAccum) * mDesc->mField74;
+                mAccum = mStep;
+                return;
+            }
+        }
+    }
+}
+
 // @ 0x00a975e0
 void cEmitter::SpawnC(float dt)
 {
@@ -3976,59 +3920,25 @@ cEffectParams::~cEffectParams()
 extern "C" char g_01458aec[];   // cEffectParams vtable
 // @ 0x00a99b20
 cEffectParams::cEffectParams()
+    : cRefBase(g_01458aec), i08(0), i0c(0),
+      f10(2.0f, 2.0f), f18(0.0f),
+      f1c(-1.0f, -1.0f), f24(-1.0f, -1.0f),
+      f2c(0.0f, 0.0f, 1.0f), f38(0.0f, 0.0f, 1.0f),
+      f44(0.0f, 0.0f), f4c(0.0f, 0.0f, 0.0f), f58(0.0f, 0.0f, 0.0f),
+      f64(-1.0f), f7c(1.0f), i80(0), f98(0.0f),
+      fd8(0.0f), fdc(0.0f), fe0(0.0f), fe4(0.0f), fe8(0.0f), fec(0.0f),
+      v104(g_vec3_01678e1c), f124(0.0f), i128(-1), i12c(0), i130(-1), b134(0),
+      v138(g_vec3_01678e1c), v144(g_vec3_01678e1c), f150(0.0f), f154(0.0f), f158(0.0f),
+      v15c(g_vec3_01678e1c), f168(0.0f), f16c(0.0f),
+      b184(0), b185(0xff), b186(0), b187(0xff),
+      f1c4(1.0f), f1c8(0.0f), f1cc(0.0f), f1d0(0.0f), f1d4(0.0f), f1d8(-1.0e9f), f1dc(0.0f),
+      f1e0(-10000.0f, 10000.0f),
+      i1e8(-1), i1ec(-1), i1f0(-1), i1f4(-1), i1f8(-1), i1fc(-1),
+      v268(g_vec3_01678e1c), f274(0.0f), f278(0.0f), f27c(0.0f), v280(g_vec3_01678e1c),
+      f2a0(1.0f, 0.0f), f2bc(0.0f)
 {
-    *(void**)this = g_01458aec;
-    i08 = 0; i0c = 0;
-    f10 = 2.0f; f14 = 2.0f; f18 = 0.0f;
-    f1c = -1.0f; f20 = -1.0f; f24 = -1.0f; f28 = -1.0f;
-    f2c = 0.0f; f30 = 0.0f; f34 = 1.0f; f38 = 0.0f; f3c = 0.0f; f40 = 1.0f;
-    f44 = 0.0f; f48 = 0.0f; f4c = 0.0f; f50 = 0.0f; f54 = 0.0f; f58 = 0.0f; f5c = 0.0f; f60 = 0.0f;
-    f64 = -1.0f;
-    v68.Init();
-    f7c = 1.0f;
-    i80 = 0;
-    v84.Init();
-    f98 = 0.0f;
-    v9c.Init(); vb0.Init(); vc4.Init();
-    fd8 = 0.0f; fdc = 0.0f; fe0 = 0.0f; fe4 = 0.0f; fe8 = 0.0f; fec = 0.0f;
-    vf0.Init();
-    v104.x = g_vec3_01678e1c.x; v104.y = g_vec3_01678e1c.y; v104.z = g_vec3_01678e1c.z;
-    v110.Init();
-    f124 = 0.0f;
-    i128 = -1; i12c = 0; i130 = -1;
-    b134 = 0;
-    v138.x = g_vec3_01678e1c.x; v138.y = g_vec3_01678e1c.y; v138.z = g_vec3_01678e1c.z;
-    v144.x = g_vec3_01678e1c.x; v144.y = g_vec3_01678e1c.y; v144.z = g_vec3_01678e1c.z;
-    f150 = 0.0f; f154 = 0.0f; f158 = 0.0f;
-    v15c.x = g_vec3_01678e1c.x; v15c.y = g_vec3_01678e1c.y; v15c.z = g_vec3_01678e1c.z;
-    f168 = 0.0f; f16c = 0.0f;
-    v170.mpBegin = 0; v170.mpEnd = 0; v170.mpCap = 0;
-    b184 = 0; b185 = (char)0xff; b186 = 0; b187 = (char)0xff;
-    v188.mpBegin = 0; v188.mpEnd = 0; v188.mpCap = 0;
-    v19c.mpBegin = 0; v19c.mpEnd = 0; v19c.mpCap = 0;
-    v1b0.mpBegin = 0; v1b0.mpEnd = 0; v1b0.mpCap = 0;
-    f1d8 = -1000000000.0f;
-    f1c4 = 1.0f; f1c8 = 0.0f; f1cc = 0.0f; f1d0 = 0.0f; f1d4 = 0.0f;
-    f1dc = 0.0f; f1e0 = -10000.0f; f1e4 = 10000.0f;
-    i1e8 = -1; i1ec = -1; i1f0 = -1; i1f4 = -1; i1f8 = -1; i1fc = -1;
-    f200 = 5.0f; f204 = 5.0f; f208 = 0.0f; f20c = 0.0f; f210 = 0.25f; f214 = 0.0f; f218 = 0.0f;
-    v21c.mpBegin = 0; v21c.mpEnd = 0; v21c.mpCap = 0;
-    f234 = 5.0f; f238 = 5.0f;
-    b230 = 2;
-    f23c = 0.0f; f240 = 0.0f; f244 = 0.25f; f248 = 0.0f; f24c = 0.0f;
-    v250.mpBegin = 0; v250.mpEnd = 0; v250.mpCap = 0;
-    b264 = 2;
-    v268.x = g_vec3_01678e1c.x; v268.y = g_vec3_01678e1c.y; v268.z = g_vec3_01678e1c.z;
-    f274 = 0.0f; f278 = 0.0f; f27c = 0.0f;
-    v280.x = g_vec3_01678e1c.x; v280.y = g_vec3_01678e1c.y; v280.z = g_vec3_01678e1c.z;
-    v28c.mpBegin = 0; v28c.mpEnd = 0; v28c.mpCap = 0;
-    f2a0 = 1.0f; f2a4 = 0.0f;
-    v2a8.mpBegin = 0; v2a8.mpEnd = 0; v2a8.mpCap = 0;
-    f2bc = 0.0f;
-
     v68.push_back(30.0f);
-    Vec3f d = g_vec3_01678dd0;
-    vf0.push_back(d);
+    vf0.push_back(Vec3f(g_vec3_01678dd0.x, g_vec3_01678dd0.y, g_vec3_01678dd0.z));
     v110.push_back(1.0f);
     v84.push_back(1.0f);
     v9c.push_back(0.0f);

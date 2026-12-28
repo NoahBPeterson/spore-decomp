@@ -5538,6 +5538,7 @@ struct Swarm_s00f7_b520 {
     void FUN_00f7ba80(float dt);  // 0x00f7ba80 (Swarm::FUN_00f7ba80)
     void FUN_00f7bd70();  // 0x00f7bd70 (Swarm::FUN_00f7bd70)
     void FUN_00f7bef0(int param_2);  // 0x00f7bef0 (Swarm::FUN_00f7bef0)
+    void FUN_00f7bf90(float dt);  // 0x00f7bf90 (Swarm::FUN_00f7bf90)
 };
 // the parts of the emitter 0x00f7bd70 uses
 struct SwarmNode_00f7bd70
@@ -5750,7 +5751,21 @@ struct Vector {
     Vector operator*(float s) const { return Vector(x * s, y * s, z * s); }
     Vector operator+(const Vector& v) const { return Vector(x + v.x, y + v.y, z + v.z); }
     Vector& operator+=(Vector v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector& operator-=(Vector v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
     Vector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const
+    {
+        float r = y * y;
+        r += x * x;
+        r += z * z;
+        return sqrtf(r);
+    }
+};
+struct FloatCurve {
+    float* mpBegin;                                               // +0x00
+    float* mpEnd;                                                 // +0x04
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const float& operator[](unsigned int i) const { return mpBegin[i]; }
 };
 struct ListNode {
     ListNode* mpNext;                                             // +0x00
@@ -5766,12 +5781,20 @@ struct GrowingParticle : ListNode {
 struct Description {
     char          mPad000[8];
     unsigned int  mFlags;                                         // +0x008
-    char          mPad00c[0x68 - 0x0c];
-    float*        mpRateCurve;                                    // +0x068
-    char          mPad06c[0x130 - 0x6c];
+    char          mPad00c[0x24 - 0x0c];
+    ::rw::math::fpu::Vector2_s00f7_9bb0 mRetrigger;                                     // +0x024
+    char          mPad02c[0x68 - 0x2c];
+    FloatCurve    mRateCurve;                                     // +0x068
+    char          mPad070[0x7c - 0x70];
+    float         mRateLoop;                                      // +0x07c
+    unsigned short mRateCurveCycles;                              // +0x080
+    unsigned short mPad082;
+    float         mRateSpeedScale;                                // +0x084
+    char          mPad088[0x130 - 0x88];
     unsigned char mPhysicsType;                                   // +0x130
     char          mPad131[0x160 - 0x131];
     float         mDrag;                                          // +0x160
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
 };
 struct Component {
     virtual void c00(); virtual void c04(); virtual void c08();
@@ -5791,7 +5814,9 @@ struct BoundingBox {
     }
 };
 struct ParticlesEffect {
-    char         mPad000[0x15];
+    char         mPad000[8];
+    Component    mComponent;                                      // +0x008
+    char         mPad00c[0x15 - 0x0c];
     bool         mDelayedStopActive;                              // +0x015
     char         mPad016[2];
     ListNode     mParticles;                                      // +0x018
@@ -5802,11 +5827,17 @@ struct ParticlesEffect {
     int          mCurrentCycle;                                   // +0x050
     int          mPad054;
     double       mInverseRateCurveTime;                           // +0x058
-    int          mPad060;
+    float        mParticlesToGenerate;                            // +0x060
     Vector       mDirectionalForcesSum;                           // +0x064
-    char         mPad070[0x88 - 0x70];
+    char         mPad070[0x84 - 0x70];
+    float        mRetriggerTime;                                  // +0x084
     BoundingBox  mBoundingBox;                                    // +0x088
-    char         mPad0a0[0x174 - 0xa0];
+    char         mPad0a0[0xb4 - 0xa0];
+    Vector       mSourceTranslation;                              // +0x0b4
+    float        mSourceScale;                                    // +0x0c0
+    char         mPad0c4[0x120 - 0xc4];
+    Vector       mLastEmitLocation;                               // +0x120
+    char         mPad12c[0x174 - 0x12c];
     float        mCurrentEmitRateScale;                           // +0x174
     char         mPad178[0x218 - 0x178];
     ChainSystem* mpChainSystem;                                   // +0x218
@@ -5848,7 +5879,8 @@ static __forceinline char UpdateBallistic(GrowingParticle* p, float dt, Descript
     Vector& position = p->mPosition;
     Vector& velocity = p->mVelocity;
     Vector previous = velocity;
-    velocity += effect->mDirectionalForcesSum * dt;
+    Vector accel = effect->mDirectionalForcesSum * dt;
+    velocity += accel;
     velocity *= 1.0f - desc->mDrag * dt;
     const float half = dt * 0.5f;
     position += (velocity + previous) * half;
@@ -5872,7 +5904,7 @@ void Swarm_s00f7_b520::FUN_00f7ba80(float dt)
     ParticlesEffect* const self = (ParticlesEffect*)this;
     self->mParticleSystemTime += dt * self->mInverseRateCurveTime;
     if (!(self->mCurrentCycle > self->mParticleSystemTime)) {
-        for (int count = SseCeilToInt(*self->mpDesc->mpRateCurve * self->mCurrentEmitRateScale) - self->mParticleCount; count > 0; --count) {
+        for (int count = SseCeilToInt(self->mpDesc->mRateCurve[0] * self->mCurrentEmitRateScale) - self->mParticleCount; count > 0; --count) {
             GrowingParticle* const p = new (AllocateParticle()) GrowingParticle;
             if (((EA::Swarm::cParticlesEffectOld_s00f7_9bb0*)self)->InitParticle((EA::Swarm::cParticle_s00f7_9bb0*)p)) {
                 if (UpdateParticle(p, dt, self->mpDesc, self)) {
@@ -5985,6 +6017,133 @@ void Swarm_s00f7_b520::FUN_00f7bef0(int param_2)
             }
         }
     }
+}
+
+namespace s00f7ba80 {
+static const float kMaxStep = 0.06666667f;                        // 0x0148feb0, 1/15 s
+template <class T> static inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline float Square(float x) { return x * x; }
+static inline float SampleCurve(const FloatCurve& curve, float t)
+{
+    unsigned int n = curve.size() - 1;
+    if (n == 0)
+        return curve[0];
+    t *= n;
+    int i = SseTruncToInt(t);
+    float frac = t - i;
+    if (frac > 0.0f)
+        return curve[i] + (curve[i + 1] - curve[i]) * frac;
+    return curve[i];
+}
+static inline GrowingParticle* TakeParticle()
+{
+    GrowingParticle* p;
+    do {
+        p = (GrowingParticle*)sPool.mpFreeHead;
+        if (p) {
+            sPool.mpFreeHead = (PoolNode*)p->mpNext;
+            p->mpPrev = 0;
+            p->mpNext = 0;
+            return p;
+        }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410*)&sPool)->AddCore(0, 0));
+    return p;
+}
+static __forceinline void DestroyParticle(ParticlesEffect* self, GrowingParticle* p)
+{
+    if (self->mpChainSystem && (p->mAge >= p->mLifeTime || self->mpDesc->Flag(27))) {
+        ((EA::Swarm::SwarmSystem*)self)->InitParticle2((EA::Swarm::cParticle_s00f7_9bb0*)p);
+        ChainSystem* const chain = self->mpChainSystem;
+        if (chain && self->mParticleCount == 0 && self->mDelayedStopActive)
+            chain->mComponent.Stop(0);
+    } else {
+        FreeParticle(p);
+    }
+}
+}
+
+// Emits the particles the rate curve asks for over dt, in steps of at most 1/15 s, spread along the way the source moved.
+// @ 0x00f7bf90
+void Swarm_s00f7_b520::FUN_00f7bf90(float dt)
+{
+    using namespace s00f7ba80;
+    ParticlesEffect* const self = (ParticlesEffect*)this;
+    if (dt <= 0.0f)
+        return;
+
+    float emitRate = self->mCurrentEmitRateScale;
+    if (self->mpDesc->Flag(8))
+        emitRate = self->mSourceScale * emitRate;
+    else if (self->mpDesc->Flag(9))
+        emitRate = Square(self->mSourceScale) * emitRate;
+    else if (self->mpDesc->Flag(10))
+        emitRate = Square(self->mSourceScale) * self->mSourceScale * emitRate;
+
+    Vector delta(self->mSourceTranslation.x - self->mLastEmitLocation.x, self->mSourceTranslation.y - self->mLastEmitLocation.y, self->mSourceTranslation.z - self->mLastEmitLocation.z);
+    if (self->mpDesc->mRateSpeedScale > 0.0f)
+        emitRate *= 1.0f + delta.Length() / dt * self->mpDesc->mRateSpeedScale;
+
+    bool retriggered = false;
+    const float totalDt = dt;
+    do {
+        float step = s00f7ba80::Min(dt, kMaxStep);
+        self->mParticleSystemTime += step * self->mInverseRateCurveTime;
+        if (self->mParticleSystemTime > self->mCurrentCycle + 1) {
+            ++self->mCurrentCycle;
+            if (self->mpDesc->Flag(27))
+                FUN_00f7bd70();
+            if (self->mpDesc->mRateCurveCycles > 0 && self->mCurrentCycle == self->mpDesc->mRateCurveCycles) {
+                if (self->mpDesc->Flag(2)) {
+                    self->mCurrentCycle = self->mpDesc->mRateCurveCycles - 1;
+                    self->mParticleSystemTime = self->mpDesc->mRateCurveCycles - 1e-06f;
+                } else {
+                    if (!self->mpDesc->Flag(28))
+                        self->mComponent.Stop(0);
+                    return;
+                }
+            } else if (self->mpDesc->mRetrigger.x >= 0.0f) {
+                retriggered = true;
+                step -= (self->mParticleSystemTime - self->mCurrentCycle) * self->mpDesc->mRateLoop;
+                self->mParticleSystemTime = self->mCurrentCycle;
+            }
+        }
+
+        self->mParticlesToGenerate += SampleCurve(self->mpDesc->mRateCurve, self->mParticleSystemTime - self->mCurrentCycle) * step * emitRate;
+        int n = SseFloorToInt(self->mParticlesToGenerate);
+        const float count = (float)n;
+        self->mParticlesToGenerate -= count;
+
+        float spawnTime = dt;
+        float spawnStep = step / count;
+        int i = 0;
+        if (n > 0) do {
+            GrowingParticle* p = TakeParticle();
+            if (((EA::Swarm::cParticlesEffectOld_s00f7_9bb0*)self)->InitParticle((EA::Swarm::cParticle_s00f7_9bb0*)p)) {
+                float f = spawnTime / totalDt;
+                p->mPosition -= delta * f;
+                const bool alive = UpdateParticle(p, spawnTime, self->mpDesc, self) != 0;
+                if (alive) {
+                    self->AddParticle(p);
+                    self->mBoundingBox.AddPoint(p->mPosition);
+                } else {
+                    DestroyParticle(self, p);
+                }
+            } else {
+                DestroyParticle(self, p);
+            }
+            spawnTime -= spawnStep;
+            ++i;
+        } while (i < n);
+
+        dt -= step;
+        if (retriggered) {
+            dt -= EA::Swarm::RandomRange(self->mpDesc->mRetrigger);
+            if (dt < 0.0f) {
+                self->mRetriggerTime = -dt;
+                return;
+            }
+        }
+    } while (dt > 0.0f);
 }
 
 // @ 0x00f7d9d0

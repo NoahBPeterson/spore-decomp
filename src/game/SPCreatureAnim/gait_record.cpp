@@ -4147,22 +4147,33 @@ extern void* g_vtbl_c8;  // 0x01447cc8
 
 static inline float SqrtF009dc7a0(float f) { return (float)sqrt((double)f); }
 
+struct Vec2_009dc7a0 { float x, y; };
+static __forceinline float Length_009dc7a0(float x, float y) { return sqrtf(x * x + y * y); }
+static __forceinline float LengthYX_009dc7a0(float x, float y)
+{
+    float sum = y * y;
+    sum += x * x;
+    return sqrtf(sum);
+}
+
 // @ 0x009dc7a0
 float __stdcall FUN_009dc7a0(float* v)
 {
-    float x = v[0];
-    float y = v[1];
-    float len = SqrtF009dc7a0(y * y + x * x);
-    if (len > g_f12) {
-        float l2 = SqrtF009dc7a0(y * y + x * x);
-        if (l2 != 0.0f) {
-            float s = g_f1 / l2;
-            v[0] = x * s;
-            v[1] = y * s;
+    float len = Length_009dc7a0(v[0], v[1]);
+    if (len > 12.0f) {
+        len = 12.0f;
+        const float y = v[1];
+        Vec2_009dc7a0 dir;
+        dir.x = v[0];
+        dir.y = y;
+        const float l = LengthYX_009dc7a0(dir.x, y);
+        if (l != 0.0f) {
+            const float inv = 1.0f / l;
+            dir.x *= inv;
+            dir.y *= inv;
         }
-        v[0] = v[0] * g_f12;
-        v[1] = v[1] * g_f12;
-        len = g_f12;
+        v[0] = dir.x * len;
+        v[1] = dir.y * len;
     }
     return len;
 }

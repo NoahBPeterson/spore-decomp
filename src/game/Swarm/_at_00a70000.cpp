@@ -191,7 +191,7 @@ struct cMapInfo_s00a7_5dd0 {
     void   SampleColor(float* out, const float* p);             // 0x00a76240
     void   Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6);  // 0x00a76420
     float  SampleBit(const float* p);                           // 0x00a764c0
-    void   SampleNormal(float* out, const float* p);            // 0x00a765f0
+    cSPVector3 SampleNormal(const float* p);                    // 0x00a765f0
     float* SampleTangent(float* out, uint32_t a);               // 0x00a76970
     void   SampleScalar4(float* out, uint32_t a);               // 0x00a76990
     void   Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a769b0
@@ -291,7 +291,7 @@ struct MapInfo : SwarmRef {
     void GetRect(float* out);                                         // 0x00a76fb0
     bool ContainsPoint(float* p);                                     // 0x00a77020
     bool IsEmpty();                                                   // 0x00a770a0
-    float Eval(float x);                                              // 0x00a77100
+    float Eval(float* p);                                             // 0x00a77100
     float* EvalVec3(float* out, int id);                              // 0x00a77250
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830

@@ -2274,62 +2274,48 @@ int FUN_00705660(float* a, float* b, float param)
     return (u3 * 16 + u2) * 16 + u1;
 }
 
-// retail's float->int step rounds with cvtss2si and corrects by one (EA's inline ftol);
-// cl's plain cast truncates (cvttss2si), so the rounding comes from the asm helper.
-__forceinline int RoundInt_705740(float f) { __asm cvtss2si eax, f }
-__forceinline int FloorInt_705740(float f)
-{
-    int r = RoundInt_705740(f);
-    if (!(f >= (float)r))       // unordered counts as below, like the original's ucomiss/cmovb
-        --r;
-    return r;
-}
-__forceinline int CeilInt_705740(float f)
-{
-    int r = RoundInt_705740(f);
-    if (!((float)r >= f))
-        ++r;
-    return r;
-}
+int FUN_006850b0(int, int*, int*);             // splits a rectangle that leaves its cube face
 
-int FUN_006850b0(int, int*, int*);             // rectangle splitter (see slice s00684ee0)
+static __forceinline float Length_00705740(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
 
 // @ 0x00705740
+// The cells of an n by n cube map that a ball at `b` covers, as rectangles; returns how many there are.
 int FUN_00705740(int n, float* b, float scale, int out)
 {
     float bx = b[0], by = b[1], bz = b[2];
     float ax = fabsf(bx), ay = fabsf(by), az = fabsf(bz);
-    int   face;
-    float u;
-    if (az >= ax && az >= ay) {                 // dominant axis: z
-        face = (bz >= 0.0f) ? 0 : 1;
-        u = (bx / bz + 1.0f) * 0.5f;
-    } else if (ay >= ax) {                      // dominant axis: y
-        face = (by >= 0.0f) ? 4 : 5;
-        u = (bz / by + 1.0f) * 0.5f;
-    } else {                                    // dominant axis: x
-        face = (bx >= 0.0f) ? 2 : 3;
-        u = (by / bx + 1.0f) * 0.5f;
-    }
-    // retail kept the length and the scaled radius in x87 (double intermediates with
-    // /arch:SSE), rounding to float only at the store; the face blend stays in SSE.
-    float nf = (float)n;
-    double len = sqrt((double)by * by + (double)bz * bz + (double)bx * bx);
-    float radius = (float)(nf / len * (double)scale);
-    // single-precision SSE steps, rounding after every op like the original's addss/mulss chain
-    __m128 tv = _mm_set_ss(u);
-    tv = _mm_add_ss(tv, _mm_set_ss(1.0f));
-    tv = _mm_mul_ss(tv, _mm_set_ss(0.5f));
-    tv = _mm_mul_ss(tv, _mm_set_ss(nf));
-    tv = _mm_sub_ss(tv, _mm_set_ss(radius));
-    volatile float t = _mm_cvtss_f32(tv);
     int rect[5];
+    int face;
+    float u;
+    if (az >= ax && az >= ay) {
+        u = (bx / bz + 1.0f) * 0.5f;
+        if (bz >= 0.0f) face = 0; else face = 1;
+    } else if (ay >= ax) {
+        u = (bz / by + 1.0f) * 0.5f;
+        if (by >= 0.0f) face = 4; else face = 5;
+    } else {
+        u = (by / bx + 1.0f) * 0.5f;
+        if (bx >= 0.0f) face = 2; else face = 3;
+    }
+    u = (u + 1.0f) * 0.5f;
+    u *= n;
+    scale *= n / Length_00705740(*(const cSPVector3*)b);
+
+    // retail takes all four edges from the same coordinate
+    cSPVector4 left, top, right, bottom;
+    left.x = u - scale;
+    right.x = u - scale;
+    top.x = u - scale;
+    bottom.x = u - scale;
     rect[0] = face;
-    rect[1] = FloorInt_705740(t);
-    rect[2] = FloorInt_705740(t);
-    rect[3] = CeilInt_705740(t);
-    rect[4] = CeilInt_705740(t);
-    return FUN_006850b0(n, rect, (int*)out);   // the number of rectangles the cell range splits into
+    rect[1] = SseFloorToInt(left.x);
+    rect[2] = SseFloorToInt(top.x);
+    rect[3] = SseCeilToInt(right.x);
+    rect[4] = SseCeilToInt(bottom.x);
+    return FUN_006850b0(n, rect, (int*)out);
 }
 
 // @ 0x00705920

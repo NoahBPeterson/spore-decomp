@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011f78d0  482  rwg_D3D9GenerateVertexShader (walk effect defs, build VS_IN/VS_CURRENT/VS_OUT HLSL, dump per effect, pick vs_x_y, call D3DXCompileShader and install the shader): complete; the effect-def table walk and 10-arg compile call schedule differ.

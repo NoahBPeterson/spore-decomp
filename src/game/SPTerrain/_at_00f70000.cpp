@@ -483,7 +483,6 @@ struct cParticlesDescription {          // older layout (s00f79bb0), retail offs
 };
 class cParticlesEffectOld {             // older layout (s00f79bb0)
 public:
-    void GenerateNewParticles(float deltaTime);     // 0x00f7bf90
     void GenerateBurstParticles(float deltaTime);   // 0x00f7c660
     void AdvanceParticles(float deltaTime);         // 0x00f7ca60
     char                   mPad00[0x17];            // +0x00
@@ -1828,6 +1827,7 @@ typedef int  (__thiscall *PFN_Slot)(void*, int, int, int, int, int);
 struct Swarm_s00f7_b520 {
     int  FUN_00f7b520(int id, float* p, int n);  // 0x00f7b520 (Swarm::FUN_00f7b520)
     void FUN_00f7ba80(float dt);  // 0x00f7ba80 (Swarm::FUN_00f7ba80)
+    void FUN_00f7bf90(float dt); // 0x00f7bf90 (Swarm::FUN_00f7bf90)
     void FUN_00f7bd70();  // 0x00f7bd70 (Swarm::FUN_00f7bd70)
     void FUN_00f7bef0(int param_2);  // 0x00f7bef0 (Swarm::FUN_00f7bef0)
 };
@@ -3511,5 +3511,5 @@ void cParticlesEffectOld::AdvanceParticles(float dt)
         GenerateBurstParticles(dt);
         return;
     }
-    GenerateNewParticles(dt);
+    ((Swarm_s00f7_b520*)this)->FUN_00f7bf90(dt);
 }

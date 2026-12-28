@@ -3243,44 +3243,32 @@ extern "C" void vp6_filter_block(u8* src, s16* dst, int stride, int* f1, int* f2
     FilterBlock2dBil_SecondPass(g_vp6_scratch, (u16*)dst, 8, 8, 8, 8, f2);
 }
 
+static __forceinline void FilterBlock(const u8* src, s16* dst, int stride, int step, const int* filter)
+{
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 8; x++) {
+            dst[y * 8 + x] = (s16)((src[0] * filter[0] + src[step] * filter[1] + 64) >> 7);
+            src++;
+        }
+        src += stride - 8;
+    }
+}
+
 // @ 0x00fd6ed0
 extern "C" void vp6_filter_row(u8* p1, u8* p2, s16* dst, int stride, int fA, int fB)
 {
-    int diff = (int)p2 - (int)p1;
+    int diff = p2 - p1;
     if (diff < 0) {
-        diff = (int)p1 - (int)p2;
+        u8* first = p1;
         p1 = p2;
+        diff = first - p2;
     }
     if (diff == 1) {
-        int i = 8;
-        do {
-            dst[0] = (s16)((p1[0] * g_vp6_filter[fA][0] + p1[1] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[1] = (s16)((p1[1] * g_vp6_filter[fA][0] + p1[2] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[2] = (s16)((p1[2] * g_vp6_filter[fA][0] + p1[3] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[3] = (s16)((p1[3] * g_vp6_filter[fA][0] + p1[4] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[4] = (s16)((p1[4] * g_vp6_filter[fA][0] + p1[5] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[5] = (s16)((p1[5] * g_vp6_filter[fA][0] + p1[6] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[6] = (s16)((p1[6] * g_vp6_filter[fA][0] + p1[7] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            dst[7] = (s16)((p1[7] * g_vp6_filter[fA][0] + p1[8] * g_vp6_filter[fA][1] + 0x40) >> 7);
-            p1 += stride;
-            dst += 8;
-        } while (--i);
+        FilterBlock(p1, dst, stride, diff, g_vp6_filter[fA]);
         return;
     }
     if (diff == stride) {
-        int i = 8;
-        do {
-            dst[0] = (s16)((p1[stride] * g_vp6_filter[fB][1] + p1[0] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[1] = (s16)((p1[stride+1] * g_vp6_filter[fB][1] + p1[1] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[2] = (s16)((p1[stride+2] * g_vp6_filter[fB][1] + p1[2] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[3] = (s16)((p1[stride+3] * g_vp6_filter[fB][1] + p1[3] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[4] = (s16)((p1[stride+4] * g_vp6_filter[fB][1] + p1[4] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[5] = (s16)((p1[stride+5] * g_vp6_filter[fB][1] + p1[5] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[6] = (s16)((p1[stride+6] * g_vp6_filter[fB][1] + p1[6] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            dst[7] = (s16)((p1[stride+7] * g_vp6_filter[fB][1] + p1[7] * g_vp6_filter[fB][0] + 0x40) >> 7);
-            p1 += stride;
-            dst += 8;
-        } while (--i);
+        FilterBlock(p1, dst, stride, stride, g_vp6_filter[fB]);
         return;
     }
     if (diff == stride - 1) p1--;

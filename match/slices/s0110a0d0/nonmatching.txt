@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0110a600  2466  box-box point/normal solver; equiv: FAIL (5/5 valid inputs mismatched, first xmm0 clobber)

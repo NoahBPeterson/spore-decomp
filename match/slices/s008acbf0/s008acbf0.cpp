@@ -184,62 +184,6 @@ void fnt_SMD(TTExecCtx* c)
     gs->mField60 = gs->mRound(gs, gs->mField88);
 }
 
-// @ 0x008ad190
-void fnt_SetRoundValues(TTExecCtx* c, unsigned int selector, int absolute)
-{
-    TTGraphicsState* gs = c->mGS;
-    unsigned int periodSel = selector & 0xc0;
-
-    if (absolute) {
-        if (periodSel == 0) {
-            gs->mPeriodShort = 0x20;
-            gs->mField74 = -0x20;
-        } else if (periodSel == 0x40) {
-            gs->mPeriodShort = 0x40;
-            gs->mField74 = -0x40;
-        } else if (periodSel == 0x80) {
-            gs->mPeriodShort = 0x80;
-            gs->mField74 = -0x80;
-        } else {
-            gs->mPeriodShort = 999;
-            gs->mField74 = -999;
-        }
-    } else {
-        gs->mPeriod = 0x2d413ccd;
-        if (periodSel == 0)
-            gs->mPeriod = 0x16a09e66;
-        else if (periodSel == 0x80)
-            gs->mPeriod = 0x5a82799a;
-        else if (periodSel != 0x40)
-            gs->mPeriod = 999;
-        gs->mPeriodShort = (short)(char)((unsigned)(gs->mPeriod + 0x800000) >> 24);
-    }
-
-    switch (selector & 0x30) {
-    case 0:
-        gs->mPhase = 0;
-        break;
-    case 0x10: {
-        int v = gs->mPeriodShort + 2;
-        gs->mPhase = (short)(v >> 2);
-        break;
-    }
-    case 0x20:
-        gs->mPhase = (short)((gs->mPeriodShort + 1) >> 1);
-        break;
-    case 0x30: {
-        int v = gs->mPeriodShort * 3 + 2;
-        gs->mPhase = (short)(v >> 2);
-        break;
-    }
-    }
-
-    if ((selector & 0x0f) == 0)
-        gs->mThreshold = (short)(gs->mPeriodShort - 1);
-    else
-        gs->mThreshold = (short)((((int)(selector & 0x0f) - 4) * gs->mPeriodShort + 4) >> 3);
-}
-
 // @ 0x008ad430
 void fnt_MDAP(TTExecCtx* c)
 {

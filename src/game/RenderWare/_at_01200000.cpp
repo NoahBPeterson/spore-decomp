@@ -10,6 +10,7 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/collision/Volume.h"
+#include "rw/collision/KDTree.h"
 #include "hkVector4.h"
 #include "hkRotation.h"
 #include <stddef.h>   // wchar_t for the headers below under cl 13.10
@@ -2026,7 +2027,15 @@ static __forceinline int AsInt(float value)
 static __forceinline float MinBySign(const float& a, const float& b)
 {
     const int mask = AsInt(a - b) >> 31;
-    const int bits = (AsInt(b) & ~mask) | (AsInt(a) & mask);
+    const int bits = (AsInt(a) & mask) | (AsInt(b) & ~mask);
+    return *(const float*)&bits;
+}
+
+// The larger of two floats, picked the same way.
+static __forceinline float MaxBySign(const float& a, const float& b)
+{
+    const int mask = AsInt(a - b) >> 31;
+    const int bits = (AsInt(a) & ~mask) | (AsInt(b) & mask);
     return *(const float*)&bits;
 }
 
@@ -2092,43 +2101,35 @@ static __forceinline float Get(__m128 v, int i)
 }
 
 // @ 0x012041a0
+// Takes the top node of the stack and pushes those children the line passes, the one it reaches first on top last.
 void Tree::m012041a0()
 {
-    char* t = (char*)this;
-    int cur = *(int*)(t + 0x250) - 1;
-    *(int*)(t + 0x250) = cur;
-    int* entry = (int*)(t + (cur + 5) * 0x10);
-    int nodeIdx = entry[1];
-    float lo = *(float*)(entry + 2);
-    float hi = *(float*)(entry + 3);
-    char* node = (char*)(*(int*)*(int*)t + nodeIdx * 0x20);
-    int idx = *(int*)(node + 4);
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    __m128 v2 = *(const __m128*)(t + 0x40);
-    __m128 v3 = *(const __m128*)(t + 0x30);
-    float f = Get(v3, idx);
-    float arr[4];
-    arr[0] = (*(float*)(node + 0x18) + Get(v2, idx) - Get(v1, idx)) * f;
-    arr[1] = (*(float*)(node + 0x1c) - Get(v2, idx) - Get(v1, idx)) * f;
-    arr[2] = Get(v3, 2);
-    arr[3] = Get(v3, 3);
-    int e = f > 0.0f ? 1 : 0;
-    if (hi > arr[e]) {
-        entry[0] = *(int*)(node + 8 + e * 8);
-        entry[1] = *(int*)(node + 0xc + e * 8);
-        int i = *(int*)(t + 0x250);
-        *(float*)(t + i * 0x10 + 0x58) = lo > arr[e] ? lo : arr[e];
-        *(float*)(t + i * 0x10 + 0x5c) = hi;
-        *(int*)(t + 0x250) = i + 1;
+    typedef rw::collision::KDTree KDTree;
+    KDTree::LineQuery& query = *(KDTree::LineQuery*)this;
+    const KDTree::LineQuery::StackElement top = query.m_stack[--query.m_top];
+    const KDTree::BranchNode& node = query.m_kdtree->m_branchNodes[top.m_nodeRef.m_index];
+    const int axis = node.m_axis;
+    const rw::collision::AALineClipper& clipper = query.m_lineClipper;
+    const float origin = Get(clipper.m_origin.mV, axis);
+    const float padding = Get(clipper.m_padding.mV, axis);
+    const float recip = Get(clipper.m_recip.mV, axis);
+    float t[2];
+    t[0] = (node.m_extents[0] + padding - origin) * recip;
+    t[1] = (node.m_extents[1] - padding - origin) * recip;
+
+    const int first = recip > 0.0f ? 1 : 0;
+    if (top.m_pb > t[first]) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[first];
+        query.m_stack[query.m_top].m_pa = MaxBySign(top.m_pa, t[first]);
+        query.m_stack[query.m_top].m_pb = top.m_pb;
+        ++query.m_top;
     }
-    int e2 = e == 0 ? 1 : 0;
-    if (arr[e2] > lo) {
-        int i = *(int*)(t + 0x250);
-        *(int*)(t + (i + 5) * 0x10) = *(int*)(node + 8 + e2 * 8);
-        *(int*)(t + (i + 5) * 0x10 + 4) = *(int*)(node + 0xc + e2 * 8);
-        *(float*)(t + i * 0x10 + 0x58) = lo;
-        *(float*)(t + i * 0x10 + 0x5c) = hi < arr[e2] ? hi : arr[e2];
-        *(int*)(t + 0x250) = i + 1;
+    const int second = first == 0 ? 1 : 0;
+    if (t[second] > top.m_pa) {
+        query.m_stack[query.m_top].m_nodeRef = node.m_childRefs[second];
+        query.m_stack[query.m_top].m_pa = top.m_pa;
+        query.m_stack[query.m_top].m_pb = MinBySign(top.m_pb, t[second]);
+        ++query.m_top;
     }
 }
 
@@ -2279,25 +2280,16 @@ AABB* AABB::BuildSwept2(const float* a2, const float* a3, const float* a4)
 }
 
 // @ 0x01204a50
-int AABB::GetInterval(float* p2, float* p3, const float* a4)
+// Clips the interval [*tNear, *tFar] of the swept line to one box (two corners); returns whether anything is left.
+int AABB::GetInterval(float* tNear, float* tFar, const float* box)
 {
-    __m128 lo = _mm_sub_ps(_mm_sub_ps(*(const __m128*)a4, ref), mn);
-    __m128 hi = _mm_sub_ps(_mm_add_ps(*(const __m128*)(a4 + 4), ref), mn);
-    __m128 e0 = _mm_mul_ps(rcp, lo);
-    __m128 e1 = _mm_mul_ps(rcp, hi);
-    __m128 lanemin = _mm_min_ps(e0, e1);
-    __m128 lanemax = _mm_max_ps(e0, e1);
-    float a = Get(lanemin, 0);
-    float b = Get(lanemin, 1);
-    float c = Get(lanemin, 2);
-    float tmin = (a < b ? b : a) < c ? c : (a < b ? b : a);
-    float d = Get(lanemax, 0);
-    float e = Get(lanemax, 1);
-    float f = Get(lanemax, 2);
-    float tmax = (d < e ? d : e) < f ? (d < e ? d : e) : f;
-    *p2 = *p2 < tmin ? tmin : *p2;
-    *p3 = *p3 > tmax ? tmax : *p3;
-    if (*p3 > *p2)
+    const __m128 lo = _mm_mul_ps(rcp, _mm_sub_ps(_mm_sub_ps(*(const __m128*)box, ref), mn));
+    const __m128 hi = _mm_mul_ps(rcp, _mm_sub_ps(_mm_add_ps(*(const __m128*)(box + 4), ref), mn));
+    const __m128 enter = _mm_min_ps(lo, hi);
+    const __m128 leave = _mm_max_ps(lo, hi);
+    *tNear = MaxBySign(*tNear, MaxBySign(MaxBySign(LaneX(enter), LaneY(enter)), LaneZ(enter)));
+    *tFar = MinBySign(*tFar, MinBySign(MinBySign(LaneX(leave), LaneY(leave)), LaneZ(leave)));
+    if (*tFar > *tNear)
         return 1;
     return 0;
 }
@@ -2637,6 +2629,41 @@ void CapsuleQueryInterval(float* a, float* b, float* out)
     *out = d - e;
     out[1] = d + e;
 }
+
+// @ 0x01205a30
+// Casts the segment from + dir * t against the cylinder of `radius` around the line through `point` along `axis`, whose squared
+// length is `axisLength2`. The hit parameter is a fraction; -1 when the segment moves away, 0 when it misses.
+extern "C" __declspec(noinline) int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis,
+                                    Real axisLength2, Real radius, int inside, int skipStart)
+{
+    const __m128 d = _mm_sub_ps(*point, *from);
+    const __m128 n = *axis;
+    const __m128 c = Cross(d, n);
+    const float dd = Get(Dot3(c, c), 0);
+    const float r = radius.f;
+    const float rr = axisLength2.f * r * r;
+    if (rr > dd && skipStart == 0) {
+        t->num = 0.0f;
+        t->den = 1.0f;
+        return 1;
+    }
+    const __m128 e = Cross(*dir, n);
+    const float a = Get(Dot3(c, e), 0);
+    if (inside == 0 && 0.0f >= a)
+        return -1;
+    const float b = Get(Dot3(e, e), 0);
+    const float disc = a * a - b * dd + b * rr;
+    if (0.0f > disc)
+        return 0;
+    const float past = a - b;
+    if ((inside == 0 && past >= 0.0f && past * past >= disc) || (inside != 0 && (past >= 0.0f || disc >= past * past)))
+        return 0;
+    const float side = inside != 0 ? -1.0f : 1.0f;
+    t->den = b;
+    t->num = a - sqrtf(disc) * side;
+    return 1;
+}
+
 
 // @ 0x01205c00
 // The splats of a vector in memory: retail reloads the vector for each component.
@@ -4568,140 +4595,153 @@ void hkSweptTransformUtil::setCentreOfRotationLocal(const hkVector4& v, hkMotion
     ms.m_swept.m_centerOfMass1.f[2] = r.z + ms.m_swept.m_centerOfMass1.f[2];
 }
 
+namespace hkSweptLerp2
+{
+__forceinline float LerpLengthSquared4(const hkVector4& v) { return v.y * v.y + (v.x * v.x + (v.z * v.z + v.w * v.w)); }
+__forceinline void LerpMulB(hkVector4& v, float s) { v.set(s * v.x, s * v.y, s * v.z, s * v.w); }
+__forceinline void LerpInterpolate4(hkVector4& d, const hkVector4& a, const hkVector4& b, float t) { const float s = 1.0f - t; d.x = s * a.x + t * b.x; d.y = s * a.y + t * b.y; d.z = s * a.z + t * b.z; d.w = s * a.w + t * b.w; }
+__forceinline float LerpLengthInverse4(const hkVector4& v)
+{ const float l2 = LerpLengthSquared4(v); return l2 != 0.0f ? 1.0f / sqrtf(l2) : 0.0f; }
+__forceinline void LerpSub4(hkVector4& v, const hkVector4& a)
+{ v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+__forceinline void LerpRotatedDir(hkVector4& d, const hkRotation_s01209f50& r, const hkVector4& v)
+{
+    const float x = v.x; const float y = v.y; const float z = v.z;
+    d.x = r.f[0] * x + r.f[4] * y + r.f[8] * z; d.y = r.f[1] * x + r.f[5] * y + r.f[9] * z; d.z = r.f[2] * x + r.f[6] * y + r.f[10] * z;
+    d.w = 0.0f;
+}
+__forceinline void MulLaneR(float& v, const float& s) { v = s * v; }
+__forceinline void AddLanes(float& d, const float& a, const float& b, float s, float t) { d = s * a + t * b; }
+
+// Interpolates centre of mass and rotation (normalised by two steps of an inverse square root estimate), then takes the
+// rotated local centre of mass off again.
+__forceinline void Lerp2Swept(const hkSweptTransform& s, float t, hkTransform_s01209f50& out)
+{
+    hkVector4 q0 = (const hkVector4&)s.m_rotation0;
+    hkVector4 q1 = (const hkVector4&)s.m_rotation1;
+    __declspec(align(16)) hkVector4 q;
+    hkVector4& result = q;
+    const hkVector4& from = q0;
+    const hkVector4& to = q1;
+    const float half = 0.5f;
+    result.x = q0.x + q1.x;
+    float sumY = to.y + from.y;
+    result.z = from.z + to.z;
+    result.w = from.w + to.w;
+    const float len2 = sumY * sumY + (result.x * result.x + (result.z * result.z + result.w * result.w));
+    const float estimate = 0.75f - 0.125f * len2;
+    const float scale = (1.5f - 0.5f * estimate * estimate * len2) * estimate;
+    q.x *= scale;
+    q.y = sumY * scale;
+    MulLaneR(q.z, scale);
+    result.w *= scale;
+    if (t < half) {
+        float weight = t + t;
+        const float rest = 1.0f - weight;
+        q(0) = rest * q0(0) + weight * q(0);
+        q.y = rest * from.y + weight * result.y;
+        AddLanes(q.z, q0.z, q.z, rest, weight);
+        AddLanes(q.w, q0.w, q.w, rest, weight);
+    } else {
+        float weight = t + t;
+        weight -= 1.0f;
+        const float rest = 1.0f - weight;
+        q(0) = rest * q(0) + weight * q1(0);
+        q.y = rest * result.y + weight * to.y;
+        AddLanes(q.z, q.z, q1.z, rest, weight);
+        AddLanes(q.w, q.w, q1.w, rest, weight);
+    }
+    LerpMulB(q, LerpLengthInverse4(q));
+    out.m_rotation.set((const hkQuaternionOps&)q);
+    LerpInterpolate4((hkVector4&)out.m_translation, (const hkVector4&)s.m_centerOfMass0, (const hkVector4&)s.m_centerOfMass1, t);
+    hkVector4 shift;
+    LerpRotatedDir(shift, out.m_rotation, (const hkVector4&)s.m_translation);
+    LerpSub4((hkVector4&)out.m_translation, shift);
+}
+}
+
 // @ 0x01209c50
 // hkSweptTransformUtil::lerp2 -- interpolate a swept transform at time t and
 // write out a full hkTransform (fast slerp + centre-of-rotation adjustment).
 void hkSweptTransformUtil::lerp2(const hkSweptTransform& st, float t, hkTransform_s01209f50& out)
 {
-    const float* p = (const float*)&st;
-    float* o = (float*)&out;
+    hkSweptLerp2::Lerp2Swept(st, (t - st.m_centerOfMass0.f[3]) * st.m_centerOfMass1.f[3], out);
+}
 
-    float dt = (t - p[3]) * p[7];
+namespace hkSweptLerp2Ha
+{
+__forceinline float LerpLengthSquared4(const hkVector4& v) { return v.y * v.y + (v.x * v.x + (v.z * v.z + v.w * v.w)); }
+__forceinline void LerpMulB(hkVector4& v, float s) { v.set(s * v.x, s * v.y, s * v.z, s * v.w); }
+__forceinline void LerpInterpolate4(hkVector4& d, const hkVector4& a, const hkVector4& b, float t) { const float s = 1.0f - t; d.x = s * a.x + t * b.x; d.y = s * a.y + t * b.y; d.z = s * a.z + t * b.z; d.w = s * a.w + t * b.w; }
+__forceinline float LerpLengthInverse4(const hkVector4& v)
+{ const float l2 = LerpLengthSquared4(v); return l2 != 0.0f ? 1.0f / sqrtf(l2) : 0.0f; }
+__forceinline void LerpSub4(hkVector4& v, const hkVector4& a)
+{ v.x -= a.x; v.y -= a.y; v.z -= a.z; v.w -= a.w; }
+__forceinline void LerpRotatedDir(hkVector4& d, const hkRotation_s01209f50& r, const hkVector4& v)
+{
+    const float x = v.x; const float y = v.y; const float z = v.z;
+    d.x = r.f[0] * x + r.f[4] * y + r.f[8] * z; d.y = r.f[1] * x + r.f[5] * y + r.f[9] * z; d.z = r.f[2] * x + r.f[6] * y + r.f[10] * z;
+    d.w = 0.0f;
+}
+__forceinline void MulLaneR(float& v, const float& s) { v = s * v; }
+__forceinline void AddLanes(float& d, const float& a, const float& b, float s, float t) { d = s * a + t * b; }
 
-    float q0x = p[8], q0y = p[9], q0z = p[0xa], q0w = p[0xb];
-    float q1x = p[0xc], q1y = p[0xd], q1z = p[0xe], q1w = p[0xf];
-
-    float sx = q1x + q0x;
-    float sy = q0y + q1y;
-    float sz = q1z + q0z;
-    float sw = q1w + q0w;
-
-    float len2 = ((sw * sw + sz * sz) + sx * sx) + sy * sy;
-    float a = 0.75f - len2 * 0.125f;
-    float nrm = (1.5f - ((a * a) * len2) * 0.5f) * a;
-
-    float px = sx * nrm;
-    float py = sy * nrm;
-    float pz = sz * nrm;
-    float pw = sw * nrm;
-
-    float d2 = dt + dt;
-    float rx, ry, rz, rw;
-    if (dt < 0.5f) {
-        float c1 = d2 - 1.0f;
-        float c0 = 1.0f - c1;
-        rx = c0 * px + c1 * q1x;
-        ry = c1 * q1y + c0 * py;
-        rz = c0 * pz + c1 * q1z;
-        rw = c0 * pw + c1 * q1w;
+// Interpolates centre of mass and rotation (normalised by two steps of an inverse square root estimate), then takes the
+// rotated local centre of mass off again.
+__forceinline void Lerp2Swept(const hkSweptTransform& s, float t, hkTransform_s01209f50& out)
+{
+    hkVector4 q0 = (const hkVector4&)s.m_rotation0;
+    hkVector4 q1 = (const hkVector4&)s.m_rotation1;
+    __declspec(align(16)) hkVector4 q;
+    hkVector4& result = q;
+    const hkVector4& from = q0;
+    const hkVector4& to = q1;
+    const float half = 0.5f;
+    const float one = 1.0f;
+    q(0) = from.x + q1.x;
+    float sumY = to.y + from.y;
+    result.z = from.z + to.z;
+    result.w = from.w + to.w;
+    const float len2 = sumY * sumY + (result.x * result.x + (result.z * result.z + result.w * result.w));
+    float scale = 0.75f - len2 * 0.125f;
+    scale = (1.5f - ((scale * scale) * len2) * half) * scale;
+    q.x *= scale;
+    q.y = scale * sumY;
+    MulLaneR(q.z, scale);
+    result.w *= scale;
+    if (t < 0.5f) {
+        float weight = t + t;
+        const float rest = one - weight;
+        q(0) = rest * q0(0) + weight * q(0);
+        q.y = rest * from.y + weight * result.y;
+        AddLanes(q.z, q0.z, q.z, rest, weight);
+        AddLanes(q.w, q0.w, q.w, rest, weight);
     } else {
-        float c0 = 1.0f - d2;
-        rx = d2 * px + c0 * q0x;
-        ry = c0 * q0y + d2 * py;
-        rz = c0 * q0z + d2 * pz;
-        rw = c0 * q0w + d2 * pw;
+        float weight = t + t;
+        weight -= 1.0f;
+        const float rest = one - weight;
+        q(0) = rest * q(0) + weight * q1(0);
+        q.y = rest * result.y + weight * to.y;
+        AddLanes(q.z, q.z, q1.z, rest, weight);
+        AddLanes(q.w, q.w, q1.w, rest, weight);
     }
-
-    float qlen2 = ((rw * rw + rz * rz) + rx * rx) + ry * ry;
-    float inv = (qlen2 == 0.0f) ? 0.0f : (float)(1.0 / sqrt((double)qlen2));
-
-    hkQuaternionOps q;
-    q.f[0] = inv * rx;
-    q.f[1] = ry * inv;
-    q.f[2] = rz * inv;
-    q.f[3] = inv * rw;
-
-    out.m_rotation.set(q);
-
-    float w = 1.0f - dt;
-    o[0xc] = w * p[0] + dt * p[4];
-    o[0xd] = dt * p[5] + w * p[1];
-    o[0xe] = dt * p[6] + w * p[2];
-    o[0xf] = w * p[3] + dt * p[7];
-
-    float t0x = p[0x10], t0y = p[0x11], t0z = p[0x12];
-    float cx = (t0z * o[0x8] + t0y * o[0x4]) + t0x * o[0x0];
-    float cy = (t0z * o[0x9] + t0y * o[0x5]) + t0x * o[0x1];
-    float cz = (t0z * o[0xa] + t0y * o[0x6]) + t0x * o[0x2];
-
-    o[0xc] = o[0xc] - cx;
-    o[0xd] = o[0xd] - cy;
-    o[0xe] = o[0xe] - cz;
+    LerpMulB(q, LerpLengthInverse4(q));
+    out.m_rotation.set((const hkQuaternionOps&)q);
+    const hkVector4& c0 = (const hkVector4&)s.m_centerOfMass0;
+    const hkVector4& c1 = (const hkVector4&)s.m_centerOfMass1;
+    hkVector4& p = (hkVector4&)out.m_translation;
+    LerpInterpolate4(p, c0, c1, t);
+    hkVector4 shift;
+    LerpRotatedDir(shift, out.m_rotation, (const hkVector4&)s.m_translation);
+    LerpSub4((hkVector4&)out.m_translation, shift);
+}
 }
 
 // @ 0x01209f50
 void hkSweptTransformUtil::lerp2Ha(const hkSweptTransform& s, float t0, float t1,
                                    hkTransform_s01209f50& out)
 {
-    float x0 = s.m_rotation0.f[0];
-    float y0 = s.m_rotation0.f[1];
-    float z0 = s.m_rotation0.f[2];
-    float w0 = s.m_rotation0.f[3];
-    float phase = ((t0 - s.m_centerOfMass0.f[3]) + t1) * s.m_centerOfMass1.f[3];
-    float x1 = s.m_rotation1.f[0];
-    float y1 = s.m_rotation1.f[1];
-    float z1 = s.m_rotation1.f[2];
-    float w1 = s.m_rotation1.f[3];
-
-    float sx = x1 + x0;
-    float sy = y1 + y0;
-    float sz = z1 + z0;
-    float sw = w1 + w0;
-    float mag = sy * sy + (sx * sx + (sz * sz + sw * sw));
-    float corr = 0.75f - mag * 0.125f;
-    corr = (1.5f - ((corr * corr) * mag) * 0.5f) * corr;
-
-    float a = phase + phase;
-    float qx, qy, qz, qw, v;
-    if (0.5f <= phase) {
-        a = a - 1.0f;
-        v = 1.0f - a;
-        qx = a * x1 + v * (sx * corr);
-        qy = v * (sy * corr) + y1 * a;
-        qz = z1 * a + (sz * corr) * v;
-        qw = w1 * a + v * (sw * corr);
-    } else {
-        v = 1.0f - a;
-        qx = v * x0 + a * (sx * corr);
-        qy = a * (sy * corr) + y0 * v;
-        qz = z0 * v + (sz * corr) * a;
-        qw = w0 * v + a * (sw * corr);
-    }
-
-    float len = qy * qy + (qx * qx + (qz * qz + qw * qw));
-    float inv = (len == 0.0f) ? 0.0f : 1.0f / sqrtf(len);
-    hkQuaternionOps q;
-    q.f[0] = inv * qx;
-    q.f[1] = qy * inv;
-    q.f[2] = qz * inv;
-    q.f[3] = inv * qw;
-    out.m_rotation.set(q);
-
-    float invp = 1.0f - phase;
-    out.m_translation.f[0] = phase * s.m_centerOfMass1.f[0] + invp * s.m_centerOfMass0.f[0];
-    out.m_translation.f[1] = phase * s.m_centerOfMass1.f[1] + invp * s.m_centerOfMass0.f[1];
-    out.m_translation.f[2] = phase * s.m_centerOfMass1.f[2] + invp * s.m_centerOfMass0.f[2];
-    out.m_translation.f[3] = invp * s.m_centerOfMass0.f[3] + phase * s.m_centerOfMass1.f[3];
-
-    float rx = s.m_translation.f[0];
-    float ry = s.m_translation.f[1];
-    float rz = s.m_translation.f[2];
-    out.m_translation.f[0] = out.m_translation.f[0] -
-        (rx * out.m_rotation.f[0] + (ry * out.m_rotation.f[4] + rz * out.m_rotation.f[8]));
-    out.m_translation.f[1] = out.m_translation.f[1] -
-        (rx * out.m_rotation.f[1] + (ry * out.m_rotation.f[5] + rz * out.m_rotation.f[9]));
-    out.m_translation.f[2] = out.m_translation.f[2] -
-        (rx * out.m_rotation.f[2] + (ry * out.m_rotation.f[6] + rz * out.m_rotation.f[10]));
+    hkSweptLerp2Ha::Lerp2Swept(s, ((t0 - s.m_centerOfMass0.f[3]) + t1) * s.m_centerOfMass1.f[3], out);
 }
 
 // @ 0x0120a260

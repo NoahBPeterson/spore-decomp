@@ -5269,37 +5269,31 @@ extern "C" void __cdecl FUN_00b669b0(RadialRay* r, cPlanetModel* planet, hkWorld
     FUN_00b65660(out, &hit, out);
 }
 
-static __declspec(noinline) void MergeHits(C103* param_2, C103* g1, C103* dest, float* pt)
+// Writes the merged ray hit: the farther of the two from the planet's centre when both are hits, else the one that is.
+// The first hit alone counts only when its height above the ray's origin lies within the ray's range.
+// @ 0x00b659f0
+static __declspec(noinline) void MergeHits(C103* first, C103* second, C103* dest, float* ray)
 {
-    if (param_2->m_status == 0) {
-        if (g1->m_status != 0) {
-            dest->m655f0(g1);
-            return;
-        }
-    } else if (g1->m_status != 0) {
-        float m0 = param_2->m_pos[0] * param_2->m_pos[0] + param_2->m_pos[1] * param_2->m_pos[1] +
-                   param_2->m_pos[2] * param_2->m_pos[2];
-        float m1 = g1->m_pos[0] * g1->m_pos[0] + g1->m_pos[1] * g1->m_pos[1] +
-                   g1->m_pos[2] * g1->m_pos[2];
-        if (m0 <= m1) {
-            dest->m655f0(g1);
-            return;
-        }
-        dest->m655f0(param_2);
-        return;
+    if (first->m_status != 0 && second->m_status != 0) {
+        if (LengthSquared3(first->m_pos) > LengthSquared3(second->m_pos))
+            dest->m655f0(first);
+        else
+            dest->m655f0(second);
+    } else if (second->m_status != 0) {
+        dest->m655f0(second);
+    } else if (first->m_status != 0) {
+        const SurfaceQuaternion offset(first->m_pos[0] - ray[0], first->m_pos[1] - ray[1], first->m_pos[2] - ray[2], first->m_pos[3] - ray[3]);
+        const SurfaceQuaternion up = FUN_00b65710_moved(*(const SurfaceQuaternion*)ray);
+        float height = offset.x * up.x;
+        height += offset.y * up.y;
+        height += offset.z * up.z;
+        if (ray[4] >= height && height >= ray[5])
+            dest->m655f0(first);
+        else
+            dest->m_status = 0;
+    } else {
+        dest->m_status = 0;
     }
-    if (param_2->m_status != 0) {
-        float dz = param_2->m_pos[2] - pt[2];
-        float dx = param_2->m_pos[0] - pt[0];
-        float dy = param_2->m_pos[1] - pt[1];
-        const SurfaceQuaternion n = FUN_00b65710_moved(*(const SurfaceQuaternion*)pt);
-        float dot = (n.x * dx + n.y * dy) + n.z * dz;
-        if (pt[4] >= dot && dot >= pt[5]) {
-            dest->m655f0(param_2);
-            return;
-        }
-    }
-    dest->m_status = 0;
 }
 
 // @ 0x00b66aa0

@@ -29,7 +29,6 @@
                complete; FUN_011f6f20 is called with the table in EDX and no ECX, an LTCG
                register convention a C call cannot reproduce (extra xor ecx,ecx). difftest
                PASS (400/400 valid, no mismatch).
-011f78d0  482  rwg_D3D9GenerateVertexShader (walk effect defs, build VS_IN/VS_CURRENT/
                VS_OUT HLSL, dump per effect, pick vs_x_y, call D3DXCompileShader and
                install the shader): complete; the effect-def table walk and 10-arg compile
                call schedule differ. difftest UNSUPPORTED (image pointer reads fault +

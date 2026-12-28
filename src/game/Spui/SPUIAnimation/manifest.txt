@@ -62,3 +62,4 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?RemoveAnimation@cSPUIAnimator@@QAEXPAVIRefCount@COM@EA@@I@Z  007f6210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?UninitializedCopyAnimationInfo@@YAPAUAnimationInfoStorage@@PBU1@0PAU1@@Z  007f6ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationRotation@@YAPAU?$AnimationInstance@UWindowRotationAnimData@@@@PAU1@PAVIWindowMethods@@UcSPVector4@@PAUAnimationTimerStorage@@@Z  007f7290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?WindowTargetShadeAlphaUpdate@@YA_NPAU?$AnimationInstance@UWindowShadeAnimData@@@@MMH@Z  007f6a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

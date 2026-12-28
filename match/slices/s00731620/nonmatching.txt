@@ -1,2 +1,1 @@
 00731620  3793  COMPLETE translation (float-weight vertex blend, sibling of 0x00730d10); retail SSE build (/O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast) matches behaviour, layout 3062 vs 2113 bytes.
-00732270   415  COMPLETE packed-vertex writer (SqrtSq3X87 normalise helper); x87 sqrt/SSE mix differs (339 vs 240 bytes).

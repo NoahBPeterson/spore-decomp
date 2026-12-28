@@ -20,6 +20,7 @@ extern void* g_vecdtor4E1BF0;   // 0x4E1BF0 element destructor
 #include "eastl/memory.h"
 #include "cSPVector3.h"
 #include "cSPVector4.h"
+#include "SP/cMDPrimitive.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct P;
 struct W007a6ac0 {  // defined in SPEngine/SmallFunctions.cpp
@@ -569,14 +570,12 @@ struct SelRecD0 {                   // 0xd0-byte usage record
     int*     view2Cap;  // +0xb0
     char     padB4[0x08];// +0xb4
     IntVecF  remap;     // +0xbc index remap
+    int      remapAllocator[2];
 };
-struct AttrEnt {                      // 0x14-byte attribute/range entry
-    int tag;     // +0x00 attribute channel (0..9)
-    int rec;     // +0x04 owner record index
-    int begin;   // +0x08 first index into the record remap
-    int end;     // +0x0c last index into the record remap
-    int inner;   // +0x10 inner index
-};
+inline SP::cMDPrimitive::cMDPrimitive()
+    : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
+{
+}
 struct SelEditor {
     char       pad00[0x08];  // +0x00
     float*     sizeBegin;    // +0x08 vertex-size triples
@@ -588,8 +587,8 @@ struct SelEditor {
     SelRecD0*  recBegin;     // +0xd0
     SelRecD0*  recEnd;       // +0xd4
     char       padD8[0x0c];  // +0xd8
-    AttrEnt*   entBegin;     // +0xe4 attribute/range entries
-    AttrEnt*   entEnd;       // +0xe8
+    SP::cMDPrimitive* primBegin;  // +0xe4
+    SP::cMDPrimitive* primEnd;    // +0xe8
     char       padEC[0x0c];  // +0xec
     char*      keyBegin;     // +0xf8 8-byte inner keys
     char*      keyEnd;       // +0xfc
@@ -636,19 +635,8 @@ static void PushU32(IntVec* v, int value)
     v->end = p + cur + 1;
     v->cap = p + ncap;
 }
-struct Span5 {                        // 0x14-byte description span
-    int tag;     // +0x00
-    int rec;     // +0x04
-    int begin;   // +0x08
-    int end;     // +0x0c
-    int inner;   // +0x10
-};
 struct Rec20;
-struct Rec20Vec { void DoInsertValue(Rec20* position, const Rec20& value); };
-struct Span5Vec {
-    Span5* begin; Span5* end; Span5* cap;
-    void DoInsertValue(Span5* pos, const Span5& value) { ((Rec20Vec*)this)->DoInsertValue((Rec20*)pos, *(const Rec20*)&value); }     // 0x00428900
-};
+struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };
 // 0x004aa350: SP::evector<SP::cSPEditorPart*>::evector(unsigned, unsigned const&) — declared here
 // with the definition's exact spelling so the decorated name resolves to the SPBake definition.
 namespace SP {
@@ -2788,58 +2776,68 @@ void __fastcall FUN_00717ce0(SelEditor* self)
     }
 }
 
+// eastl::vector<SP::cMDPrimitive>
+struct PrimitiveVector_00718050 {
+    SP::cMDPrimitive* mpBegin;
+    SP::cMDPrimitive* mpEnd;
+    SP::cMDPrimitive* mpCapacity;
+    int mAllocator[2];
+    PrimitiveVector_00718050() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PrimitiveVector_00718050() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const SP::cMDPrimitive& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cMDPrimitive(value);
+        else
+            ((Rec20Vec*)this)->DoInsertValue((Rec20*)mpEnd, (const Rec20&)value);
+    }
+};
+static __forceinline void AppendIndices_00718050(GroupVector_00717ce0& indices, const int* first, const int* last)
+{
+    Empty_s0042b9e0 category;
+    ((mig_s0042b9e0::IntVecF*)&indices)->DoInsertFromIterator((unsigned int*)indices.mpEnd, (const unsigned int*)first, (const unsigned int*)last, category);
+}
+
 // @ 0x00718050
+// Sorts the primitives of every section by type and subset; triangle lists of one subset become one primitive.
 void __fastcall FUN_00718050(SelEditor* self)
 {
-    IntVecF accum = { 0, 0, 0 };
-    Span5Vec spans = { 0, 0, 0 };
-    int recs = (int)(self->recEnd - self->recBegin);
-    for (int i = 0; i < recs; ++i) {
-        SelRecD0* r = self->recBegin + i;
-        accum.begin = 0;
-        accum.end = 0;
-        accum.cap = 0;
-        for (int tag = 0; tag < 10; ++tag) {
-            for (int j = 0; j < (int)((self->keyEnd - self->keyBegin) >> 3); ++j) {
-                int start = (int)(accum.end - accum.begin);
-                int nEnt = (int)((self->entEnd - self->entBegin) / 0x14);
-                for (int e = 0; e < nEnt; ++e) {
-                    AttrEnt* en = self->entBegin + e;
-                    if (en->rec != i || en->tag != tag || en->inner != j)
-                        continue;
-                    accum.DoInsertFromIterator(accum.end, r->remap.begin + en->begin * 4,
-                                               r->remap.begin + en->end * 4, recs);
-                    int end = (int)(accum.end - accum.begin);
-                    if (tag != 4 && start < end) {
-                        Span5 s = { tag, i, start, end, j };
-                        if (spans.end < spans.cap) {
-                            *spans.end = s;
-                            ++spans.end;
-                        } else {
-                            spans.DoInsertValue(spans.end, s);
+    PrimitiveVector_00718050 primitives;
+    for (int section = 0, numSections = (int)(self->recEnd - self->recBegin); section < numSections; ++section) {
+        GroupVector_00717ce0 indices;
+        SP::cMDPrimitive prim;
+        prim.mSection = section;
+        for (int type = 0; type < SP::kMaxMDPrimTypes; ++type) {
+            bool canMerge = type == SP::kMDTriangleList;
+            for (int subset = 0, numSubsets = (int)((self->keyEnd - self->keyBegin) >> 3); subset < numSubsets; ++subset) {
+                prim.mSubset = subset;
+                prim.mStart = indices.size();
+                for (int i = 0, n = (int)(self->primEnd - self->primBegin); i < n; ++i) {
+                    const int primSection = self->primBegin[i].mSection;
+                    if (primSection == section && self->primBegin[i].mPrimType == type && self->primBegin[i].mSubset == subset) {
+                        const int* remap = self->recBegin[section].remap.begin;
+                        const int end = self->primBegin[i].mEnd;
+                        const int start = self->primBegin[i].mStart;
+                        const int* last = remap + end;
+                        const int* first = remap + start;
+                        AppendIndices_00718050(indices, first, last);
+                        if (!canMerge && prim.mStart < indices.size()) {
+                            prim.mPrimType = (SP::tMDPrimType)type;
+                            prim.mEnd = indices.size();
+                            primitives.push_back(prim);
                         }
                     }
                 }
-                int end = (int)(accum.end - accum.begin);
-                if (tag == 4 && start < end) {
-                    Span5 s = { 4, i, start, end, j };
-                    if (spans.end < spans.cap) {
-                        *spans.end = s;
-                        ++spans.end;
-                    } else {
-                        spans.DoInsertValue(spans.end, s);
-                    }
+                if (canMerge && prim.mStart < indices.size()) {
+                    prim.mPrimType = (SP::tMDPrimType)type;
+                    prim.mEnd = indices.size();
+                    primitives.push_back(prim);
                 }
             }
         }
-        r->remap.assign(accum);
-        if (accum.begin != 0 && ((int*)accum.begin)[-1] != 0)
-            operator delete[](accum.begin);
+        (FloatVec&)self->recBegin[section].remap = (const FloatVec&)indices;
     }
-    Span5* first = spans.begin;
-    ((Vec20*)&self->entBegin)->assign(*(const Vec20*)&spans);
-    if (first != 0 && ((int*)first)[-1] != 0)
-        operator delete[](first);
+    ((Vec20*)&self->primBegin)->assign((const Vec20&)primitives);
 }
 
 // @ 0x00718370
