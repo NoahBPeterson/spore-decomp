@@ -1,2 +1,1 @@
 00f3f110  1892  flags /O2 /MD /Gy /EHsc /TP ; complete. rule-kind switch with the same 16 TryApply / 3 Compute / 5 helper-call sites in decision order; cl merges two identical ctx=10 tails and the flag slot reuse (byte store into arg slot) differs; size 2027 vs 2109
-00f3fa20  162  mid-function fragment: relies on the caller's eax/esi at entry (cmp esi,[eax+0x8c]) so it cannot be compiled as a standalone function  Closer version, lifted by a tool (98% of its instructions): match/slices/s00f3fa20_lift/s00f3fa20_lift.cpp

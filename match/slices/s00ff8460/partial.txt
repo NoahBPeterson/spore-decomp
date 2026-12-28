@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ff8e00  618  "SG_ufo_raider_rally_chargeup" effect spawn (618 B, __thiscall ret 8): behavioural sketch. EffectsManager lookup (0x0067ddd0), FNV hash (0x00932e80, seed 0x811c9dc5), Matrix3::Assign (0x0041cb40) + Matrix3FromFacingAndUp (0x0069b440), the +0x1c0 list insert (0x00dd85c0), and the mpFx18 handle store follow the listing; the 0x88 frame and temp matrix-row copies are sketched (compiles; size 151 vs 618)  Closer version, lifted by a tool (93% of its instructions): match/slices/s00ff8e00/s00ff8e00.cpp

@@ -1,3 +1,5 @@
 016db418 gUnsetArtifactPosition
 01494fb8 kUFOTransitionDistanceOffset
 01601760 SP::sMathRandom
+016db9d8 gIdentityRotation
+016db9fc gDefaultTranslation

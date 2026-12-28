@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateAvatarGoal@cCreatureModeInputStrategy_s00d3_1a70@SP@@QAE_N_N0@Z  00d31a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

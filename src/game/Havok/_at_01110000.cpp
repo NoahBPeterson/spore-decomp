@@ -3051,43 +3051,44 @@ void quickSortVector4(hkVector4_s0111_5400* base, int lo, int hi, hkVector4Less 
     } while (true);
 }
 
+// Two half-edges that leave the same vertex but do not run to the same one.
+static __forceinline hkBool_s0111_5400 leaveSameVertexOnly(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
+{
+    return a != b && a->m_vertex == b->m_vertex && TWIN(a) != TWIN(b);
+}
+
+// False for two half-edges that join the same vertices in the same direction.
+static __forceinline hkBool_s0111_5400 areNotParallel(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
+{
+    return (a != b && a->m_vertex == b->m_vertex) ? int(TWIN(a) != TWIN(b)) : 1;
+}
+
+// False for two half-edges that join the same vertices in opposite directions without being twins.
+static __forceinline hkBool_s0111_5400 areNotOpposite(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
+{
+    return (TWIN(a) == b->m_vertex && TWIN(b) == a->m_vertex) ? int(&edges[a->m_twin] == b) : 1;
+}
+
+// Tests edges a and c against b.
+static __forceinline hkBool_s0111_5400 isPairValid(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* c, const hkGeomEdge* b)
+{
+    return (((areNotParallel(edges, a, b) && !areNotParallel(edges, c, b)) || areNotOpposite(edges, a, b))
+            && TWIN(c) == b->m_vertex && TWIN(b) == c->m_vertex) ? int(&edges[c->m_twin] == b) : 1;
+}
+
 // @ 0x01115730
 hkBool_s0111_5400 sharesEdgePair(const hkGeomEdge* edges, const hkGeomEdge* a0, const hkGeomEdge* b0, const hkGeomEdge* a1, const hkGeomEdge* b1)
 {
-    bool e0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) != TWIN(b0);
-    bool e1 = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) != TWIN(b1);
-    if (!(e0 && e1))
-        return hkBool_s0111_5400(0);
-
-    // Block D: pairing (a0, b1) decides whether the two faces keep the edge.
-    bool aPairOk = a0 == b1 || a0->m_vertex != b1->m_vertex || TWIN(a0) == TWIN(b1);
-    // Block E: pairing (a1, b1).
-    bool ePairAlign = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) == TWIN(b1);
-
-    // Block F/G: fold the (a0, b1) and (a1, b1) twin pairings.
-    bool t0Matches = TWIN(a0) == b1->m_vertex && TWIN(b1) == a0->m_vertex;
-    bool p0AgainstB1 = &edges[a0->m_twin] == b1;
-    bool t1Matches = TWIN(a1) == b1->m_vertex && TWIN(b1) == a1->m_vertex;
-    bool p1AgainstB1 = &edges[a1->m_twin] == b1;
-    bool t1PairOk = t1Matches && p1AgainstB1;
-
-    bool reachedF = !aPairOk || ePairAlign == false;
-    bool z;
-    if (reachedF && t0Matches && !p0AgainstB1)
-        z = true;
-    else
-        z = !t1PairOk;
-
-    // Blocks I/J/K/M: fold the (a0, b0) and (a1, b0) pairings.
-    bool m0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) == TWIN(b0);
-    bool m1 = a1 != b0 && a1->m_vertex == b0->m_vertex && TWIN(a1) == TWIN(b0);
-    bool c0a = &edges[a0->m_twin] == b0 && edges[a0->m_twin].m_vertex == b0->m_vertex
-        && TWIN(b0) == a0->m_vertex;
-    bool t1AgainstB0 = &edges[a1->m_twin] == b0 && TWIN(a1) == b0->m_vertex
-        && TWIN(b0) == a1->m_vertex;
-    bool h = z ? (m0 || !m1 ? !c0a : false) : false;
-
-    return hkBool_s0111_5400(h ? 1 : 0);
+    hkBool_s0111_5400 differ0 = leaveSameVertexOnly(edges, a0, b0);
+    hkBool_s0111_5400 differ1 = leaveSameVertexOnly(edges, a1, b1);
+    hkBool_s0111_5400 result = differ0 && differ1;
+    if (result)
+    {
+        hkBool_s0111_5400 valid1 = isPairValid(edges, a0, a1, b1);
+        hkBool_s0111_5400 valid0 = isPairValid(edges, a0, a1, b0);
+        result = valid1 && valid0;
+    }
+    return result;
 }
 
 // @ 0x01115950

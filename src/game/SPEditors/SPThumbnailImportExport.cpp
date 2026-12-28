@@ -4242,9 +4242,182 @@ bool cImportExportCtor::Init(unsigned char useFirst)
     return true;
 }
 
+struct S_008d3ac0 { int Count() const; };                      // 0x008d3ac0
+struct cConfigMessage { void* GetPath(int index); };           // 0x00688ed0
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { __declspec(noalias) void push_back(const Triple_004e19a0& value); };   // 0x004e19a0
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
+namespace mig_s00426430 { struct ByteVector { __declspec(noalias) void DoInsertValue(char* position, const char* value); }; }      // 0x00426730
+
+namespace ImportFiles {
+struct ImportString {                                         // eastl::string16
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  ImportString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  __forceinline explicit ImportString(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + eastl::CharStrlen(text)); }
+  __forceinline void AllocateSelf() {
+    mpBegin = gEmptyString16;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+  }
+  __forceinline void AllocateSelf(uint32_t n) {
+    if (n > 1) {
+      mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, kEastlAllocFile, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      AllocateSelf();
+    }
+  }
+  __forceinline void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const uint32_t n = (uint32_t)(last - first);
+    AllocateSelf(n + 1);
+    memcpy(mpBegin, first, n * sizeof(wchar_t));
+    mpEnd = mpBegin + n;
+    *mpEnd = 0;
+  }
+  ImportString(const ImportString& x) { ((WStr*)this)->WStr::WStr(*(const WStr*)&x); }
+  ~ImportString() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      operator delete[](mpBegin);
+  }
+};
+struct NamePair {                                             // pair<string16, Key>
+  ImportString mName;
+  Key3 mKey;
+};
+struct NameValue {                                            // pair<const string16, Key>
+  int mData[7];
+  __forceinline NameValue(const NamePair& p) { ((ValueWK*)this)->ValueWK::ValueWK(*(const PairWK*)&p); }
+  __forceinline ~NameValue() { ((ImportString*)this)->~ImportString(); }
+};
+struct KeyNameEntry {                                         // pair<Key, string16>
+  Key3 mKey;
+  ImportString mName;
+};
+struct KeyValue {                                             // pair<const Key, string16>
+  int mData[7];
+  __forceinline KeyValue(const KeyNameEntry& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
+  __forceinline ~KeyValue() { ((ImportString*)(mData + 3))->~ImportString(); }
+};
+struct NameInserted { void* mpNode; void* mpBucket; bool mbInserted; NameInserted(const NameInserted& x) : mpNode(x.mpNode), mpBucket(x.mpBucket), mbInserted(x.mbInserted) {} };   // what the map's insert returns
+struct NameToKeyMap : MapWK {
+  typedef NameInserted (MapWK::*InsertFn)(const NameValue&, eastl::true_type);
+  __forceinline void insert(const NameValue& value) { (this->*(InsertFn)&MapWK::Insert)(value, eastl::true_type()); }
+};
+struct KeyToNameMap : MapKW {
+  __forceinline void insert(const KeyValue& value) { MapKW::Insert((const ValueKW&)value, eastl::false_type()); }
+};
+typedef NamePair (__cdecl* MakeNamePairFn)(ImportString, Key3);
+typedef KeyNameEntry (__cdecl* MakeKeyNameFn)(Key3, ImportString);
+struct KeyList {                                              // eastl::vector<Key, sp_vector_allocator>
+  Key3* mpBegin;
+  Key3* mpEnd;
+  Key3* mpCapacity;
+  void push_back(const Key3& key) {
+    if (mpEnd < mpCapacity) {
+      Key3* const slot = mpEnd++;
+      if (slot)
+        *slot = key;
+    } else {
+      ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, (const EA::ResourceMan::Key&)key);
+    }
+  }
+};
+struct FlagList {                                             // eastl::vector<bool, sp_vector_allocator>
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator[2];
+  FlagList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~FlagList() {
+    if (mpBegin && ((int*)mpBegin)[-1])
+      operator delete[](mpBegin);
+  }
+  void push_back(const char& value) {
+    if (mpEnd < mpCapacity) {
+      char* const slot = mpEnd++;
+      if (slot)
+        *slot = value;
+    } else {
+      ((mig_s00426430::ByteVector*)this)->DoInsertValue(mpEnd, &value);
+    }
+  }
+};
+struct KnownName {                                            // the map's const_iterator
+  const NodeWK_s005f_8fe0* mpNode;
+  NodeWK_s005f_8fe0* const* mpBucket;
+  KnownName(const IterWK_s005f_8fe0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+struct ImportMessageField { const void* mpValue; int mPad; };
+}
+
+// Imports the files dropped on the game.  Collects the key of each creation and whether it is new, and tells the
+// message server what was found.
 // @ 0x005fd260
 __declspec(noinline) void HandlerStub::ImportAssets(void* a, VecHandle* out)
 {
-  (void)a;
-  out->mpBegin = 0;   // placeholder: no imported assets until the import loop is reconstructed
+  using namespace ImportFiles;
+  cImportExportCtor* const self = (cImportExportCtor*)this;
+  KeyList& keys = *(KeyList*)out;
+  const uint32_t count = ((const S_008d3ac0*)a)->Count();
+  FlagList isNew;
+  for (uint32_t i = 0; i < count; ++i) {
+    const wchar_t* const path = (const wchar_t*)((cConfigMessage*)a)->GetPath(i);
+    Key3 key(0, 0, 0);
+    WStrCopy name(path, path + eastl::CharStrlen(path));
+    for (wchar_t* p = name.mpBegin; p < name.mpEnd; ++p) {
+      const wchar_t c = *p;
+      *p = c <= 0xff ? (wchar_t)tolower((unsigned char)c) : c;
+    }
+    for (uint32_t j = 0, length = (uint32_t)(name.mpEnd - name.mpBegin); j < length; ++j)
+      if (name.mpBegin[j] == L'\\')
+        name.mpBegin[j] = L'/';
+
+    MapWK_s005f_8fe0& nameToKey = reinterpret_cast<MapWK_s005f_8fe0&>(self->mNameToKeyMap);
+    const KnownName known(nameToKey.find(reinterpret_cast<const WStr_s005f_8fe0&>(name)));
+    if (known.mpNode == nameToKey.mpBucketArray[nameToKey.mnBucketCount]) {
+      if (self->ImportNewAsset(path, reinterpret_cast<Key_s005f_c330*>(&key))) {
+        Key3 metadataKey = key;
+        metadataKey.b = 0x30bdee3;
+        ExportThumb::Ref<ExportThumb::IResource> metadataResource;
+        if (((ExportThumb::IResourceManager*)SP::ResourceManager())->GetResource(metadataKey, metadataResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+          EditorObject* const metadata = metadataResource.mpObject ? (EditorObject*)metadataResource.mpObject->AsInterface(0x30bdee3) : 0;
+          ImportString exportPath;
+          if (((eastl::StringProps*)this)->FUN_005f97c0((const wchar_t*)metadata->GetField78(), key.b, (WStr_s005f_8fe0*)&exportPath, 0, 0)) {
+            EA::IO::FileStream file(exportPath.mpBegin);
+            file.AddRef();
+            if (file.Open(3, 1, 1, 0)) {
+              self->mEmbed.Serialize(&file, 0);
+              file.Close();
+              FixPath((WStr*)&exportPath);
+              ((NameToKeyMap*)&self->mNameToKeyMap)->insert(((MakeNamePairFn)&FUN_005f9080)(exportPath, key));
+              ((KeyToNameMap*)&self->mKeyToNameMap)->insert(((MakeKeyNameFn)&FUN_005f90c0)(key, exportPath));
+              ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
+              ((TripleVector_004e19a0*)out)->push_back((const Triple_004e19a0&)key);
+              isNew.push_back(true);
+            }
+          }
+        }
+      } else if (key.a != 0xffffffff || key.b != 0xffffffff || key.c != 0xffffffff) {
+        keys.push_back(key);
+        isNew.push_back(false);
+      }
+    } else {
+      keys.push_back(reinterpret_cast<const Key3&>(known.mpNode->mValue.second));
+      isNew.push_back(false);
+    }
+  }
+
+  if (keys.mpBegin != keys.mpEnd) {
+    ImportMessageField message[3];
+    message[2].mpValue = 0;
+    message[0].mpValue = &keys;
+    message[1].mpValue = &isNew;
+    IN::GetMessageServer()->Post(0x5132389, (Key_s005f_c330*)message, 0);
+  } else {
+    IN::GetMessageServer()->Post(0x60b3d03, 0, 0);
+  }
 }

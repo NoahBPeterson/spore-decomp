@@ -1,0 +1,3 @@
+# 0x00e74a20: c2's choices that make cl 15.00 build retail's bytes from SPCellGame.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?CreateCell@@YAHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MHHMMTP8@@PBUQuat@@H@Z 13 18 < 15 < 21 < 22 < 19
