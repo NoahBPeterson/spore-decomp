@@ -1,5 +1,5 @@
-00449ed0 ?FinishClone@Blk_s0044_9ed0@@QAEXXZ  # Blk_s0044_9ed0::FinishClone migrated from s00449ed0 (verbatim, slice spelling)
-0044a070 ?UpdateAfterClone@Blk_s0044_9ed0@@QAEXXZ  # Blk_s0044_9ed0::UpdateAfterClone migrated from s00449ed0 (verbatim, slice spelling)
+00449ed0 ?A49ed0@Blk_s0044_9ed0@@QAEXXZ  # Blk_s0044_9ed0::A49ed0 migrated from s00449ed0 (verbatim, slice spelling)
+0044a070 ?A4a070@Blk_s0044_9ed0@@QAEXXZ  # Blk_s0044_9ed0::A4a070 migrated from s00449ed0 (verbatim, slice spelling)
 0044a0e0 ?A4a0e0@Blk_s0044_9ed0@@QAEXUM3@@_N@Z  # Blk_s0044_9ed0::A4a0e0 migrated from s00449ed0 (verbatim, slice spelling)
 0044a8c0 ?Assign@hkRot@@QAEXABU1@@Z  # hkRot::Assign migrated from s00449ed0 (verbatim, slice spelling)
 0044a9a0 ?A4a9a0@Blk_s0044_9ed0@@QAE_NPAU1@@Z  # Blk_s0044_9ed0::A4a9a0 migrated from s00449ed0 (verbatim, slice spelling)
