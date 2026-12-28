@@ -8,3 +8,4 @@
 ../src/game/SPEngine/SPSystemInfo.cpp  ??0SystemInfoData@@QAE@XZ  006b8460  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPSystemInfo.cpp  ?GetWindowsCPUSpeed@@YAMXZ  006b7b90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPSystemInfo.cpp  _FUN_006b82a0  006b82a0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPSystemInfo.cpp  ?FUN_006b7d50@@YA_NPAI00@Z  006b7d50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
