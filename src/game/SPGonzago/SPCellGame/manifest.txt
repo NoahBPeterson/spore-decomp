@@ -528,3 +528,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?EndOpeningMovie@@YAXPAUOpeningMovie@@DD@Z  00e7cbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sCreateCellAttachment@@YAHPAXDPAMHHH@Z  00e76d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e70f20@@YAXPAUcCell@@PAMMIHM@Z  00e70f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sOnGetHitAI@SP@@YAXPADH@Z  00e576f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

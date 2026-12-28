@@ -226,14 +226,14 @@ struct cInteraction {
   SlotIter* RemoveTarget(SlotIter* out, SlotVector* vec, u32 index);
 };
 struct cInteractionTarget;
-extern "C" SlotIter* __cdecl FUN_00ac03f0(SlotIter* out, SlotVector* a, u32 ai, SlotVector* b, u32 bi, void* value) throw(...);
+extern "C" SlotSearchIter __cdecl FUN_00ac03f0(SlotSearchIter first, SlotSearchIter last, cInteractionTarget* const& target) throw(...);
 // ---- items of slice s00abe110 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern BlockAllocator* g_pAllocator_16c8b44;
 
 // ---- items of slice s00abf0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-__declspec(noinline) bool __cdecl SlotVectorInsert(SlotVector* v, void* value);  // 0x00abece0 slot vector contains
+bool __cdecl SlotVectorInsert(SlotVector* v, void* value);  // 0x00abece0 slot vector contains
 struct AgentFilterRange_s00ab_f0b0;
 const uint32_t kFreeSentinel   = 0x3fffffff;
 const uint32_t kInUseFlag      = 0x40000000;
@@ -695,7 +695,8 @@ NOINLINE SlotIter SlotVector::begin()
 }
 
 // iterator inequality; the two iterators are taken by value
-static inline bool SlotIterNotEqual(SlotIter a, SlotIter b)
+template<class Iterator>
+static inline bool SlotIterNotEqual(Iterator a, Iterator b)
 {
   u32 sa = a.mIndex + (u32)a.mpOwner;
   u32 sb = (u32)b.mpOwner + b.mIndex;
@@ -775,12 +776,13 @@ void SlotVector::destroyAgents(int freeMem)
 // @ 0x00abece0
 bool __cdecl SlotVectorInsert(SlotVector* v, void* value)
 {
-  u32 end = v->endIndex();
-  u32 begin = v->mBeginIndex;
-  if (begin >= kSlotEmpty) begin = end;
-  SlotIter buf;
-  SlotIter* it = FUN_00ac03f0(&buf, v, begin, v, end, value);
-  return (u32)v + end != (u32)it->mpOwner + it->mIndex;
+  const SlotSearchIter last = v->searchEnd();
+  SlotSearchIter first;
+  if (v->mBeginIndex < kSlotEmpty)
+    first = SlotSearchIter(v, v->mBeginIndex);
+  else
+    first = last;
+  return SlotIterNotEqual(FUN_00ac03f0(first, last, *static_cast<cInteractionTarget**>(value)), last);
 }
 
 // @ 0x00abed40
