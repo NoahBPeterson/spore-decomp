@@ -1630,19 +1630,157 @@ void AppCanvas::SetCaption(const wchar_t* cap)
     SetWindowTextW(mhWndParent, cap);
 }
 
+// The keyboard messages taken out of the queue (eastl::vector<tagMSG, sp_vector_allocator>).
+struct MessageVector {
+    tagMSG*  mpBegin;
+    tagMSG*  mpEnd;
+    tagMSG*  mpCapacity;
+    uint32_t mAllocator[2];
+    MessageVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~MessageVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void DoInsertValue(tagMSG* position, const tagMSG& value);
+    int size() const { return (int)(mpEnd - mpBegin); }
+    tagMSG& operator[](int i) { return mpBegin[i]; }
+    __forceinline void push_back(const tagMSG& value)
+    {
+        if (mpEnd < mpCapacity) {
+            tagMSG* const entry = mpEnd++;
+            if (entry)
+                *entry = value;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern "C" void* FUN_00847ff0(void* first, void* last, void* dest);   // 0x00847ff0, copies messages to raw memory
+
 // @ 0x00849e30
-void __cdecl FUN_00849e30()
-{}
+void MessageVector::DoInsertValue(tagMSG* position, const tagMSG& value)
+{
+    if (mpEnd != mpCapacity) {
+        const tagMSG* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        if (mpEnd)
+            *mpEnd = mpEnd[-1];
+        tagMSG* from = mpEnd - 1;
+        tagMSG* to = mpEnd;
+        while (from != position) {
+            --from;
+            --to;
+            *to = *from;
+        }
+        *position = *source;
+        ++mpEnd;
+        return;
+    }
+    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int newSize = oldSize > 0 ? oldSize * 2 : 1;
+    tagMSG* const newBegin = newSize != 0 ? (tagMSG*)operator new[](newSize * sizeof(tagMSG), "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    tagMSG* const oldBegin = mpBegin;
+    tagMSG* newEnd = (tagMSG*)FUN_00847ff0(oldBegin, position, newBegin);
+    if (newEnd)
+        *newEnd = value;
+    tagMSG* const oldEnd = mpEnd;
+    newEnd = (tagMSG*)FUN_00847ff0(position, oldEnd, newEnd + 1);
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+    mpEnd = newEnd;
+    mpBegin = newBegin;
+    mpCapacity = newBegin + newSize;
+}
 
 // @ 0x00849f70
+// Empties the queue of keyboard messages, drops those that are over (a press and its release, characters, all but one mouse
+// move) and posts the rest again. Returns how many it dropped.
 int Canvas_FlushInput()
 {
-    // Drain WM_KEY* messages (up to 0x400) and repost the survivors.
-    tagMSG msg;
-    int count = 0;
-    while (count < 0x400 && PeekMessageA(&msg, 0, 0x100, 0x109, 1)) {
-        ++count;
-        PostMessageA(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+    int numRead = 0;
+    MessageVector messages;
+    tagMSG message;
+    int numRemoved = 0;
+    while (PeekMessageA(&message, 0, 0x100, 0x109, 1)) {
+        if (numRead >= 0x400)
+            break;
+        ++numRead;
+        messages.push_back(message);
     }
-    return 0;
+
+    const int count = messages.size();
+    for (int i = count - 1; i >= 0; --i) {
+        tagMSG& current = messages[i];
+        unsigned int press = 0;
+        if (current.message == 0x202)
+            press = 0x201;
+        else if (current.message == 0x208)
+            press = 0x207;
+        else if (current.message == 0x205)
+            press = 0x204;
+        else if (current.message == 0x20a) {
+            current.message = 0;
+            ++numRemoved;
+        } else if (current.message == 0x200) {
+            current.message = 0;
+            ++numRemoved;
+        }
+        if (!press)
+            continue;
+        int numMoves = 0;
+        for (int j = i - 1; j >= 0; --j) {
+            tagMSG& earlier = messages[j];
+            if (earlier.message == press) {
+                current.message = 0;
+                earlier.message = 0;
+                numRemoved += 2;
+                break;
+            }
+            if (earlier.message == 0x200) {
+                ++numMoves;
+                if (numMoves > 1) {
+                    earlier.message = 0;
+                    ++numRemoved;
+                }
+            }
+        }
+    }
+
+    for (int i = count - 1; i >= 0; --i) {
+        tagMSG& current = messages[i];
+        if (current.message == 0x102 || current.message == 0x106 || current.message == 0x103 || current.message == 0x107) {
+            current.message = 0;
+            ++numRemoved;
+        } else if (current.message == 0x101 || current.message == 0x105) {
+            bool pressed = false;
+            for (int j = i - 1; j >= 0; --j) {
+                if (pressed)
+                    break;
+                tagMSG& earlier = messages[j];
+                if (earlier.message >= 0x100 && earlier.message <= 0x109) {
+                    if (earlier.message == 0x101 || earlier.message == 0x105)
+                        break;
+                    if (earlier.wParam == current.wParam) {
+                        if (earlier.message == 0x100 || earlier.message == 0x104)
+                            pressed = true;
+                        earlier.message = 0;
+                        ++numRemoved;
+                    }
+                }
+            }
+            if (pressed) {
+                current.message = 0;
+                ++numRemoved;
+            }
+        }
+    }
+
+    for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+        const tagMSG& current = messages[i];
+        if (current.message)
+            PostMessageA(current.hwnd, current.message, current.wParam, current.lParam);
+    }
+    return numRemoved;
 }

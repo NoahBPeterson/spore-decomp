@@ -1,0 +1,1 @@
+slices/s00a7e3b0/s00a7e3b0.cpp  ?FUN_00a7e760@Camera@@QAE_NMHPAM0PAUcAnimXformA@@H@Z  00a7e760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

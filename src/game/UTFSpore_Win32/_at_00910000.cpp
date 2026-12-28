@@ -28,6 +28,11 @@ typedef EA::ResourceMan::FactoryBinary::Context Context;
 using EA::Debug::ReportWriter;
 
 // ---- items of slice s00916960 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct SpriteCorner {
+  float x, y;
+  unsigned int color;
+  float u, v;
+};
 struct SpriteList {
   unsigned int *mCur;    // +0x00
   unsigned int mUsed;    // +0x04
@@ -43,6 +48,9 @@ struct SpriteList {
   void AddX(const float *c);                           // 0x009177b0
   void AddY(const float *c);                           // 0x00917ac0
   int  SetColors(const float *colors, int n);          // 0x00917d70
+
+  SpriteCorner& LastColumn() { return *(SpriteCorner*)mCur1; }
+  SpriteCorner& LastRow() { return *(SpriteCorner*)mCur2; }
 };
 // ---- items of slice s00916960 end
 
@@ -307,11 +315,6 @@ extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameA(void
 
 unsigned int LerpColor(unsigned int a, unsigned int b, float t);  // 0x00917600, in _at_00917600.cpp
 
-struct SpriteCorner {
-  float x, y;
-  unsigned int color;
-  float u, v;
-};
 inline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
 
 // @ 0x009176c0
@@ -344,167 +347,76 @@ void SpriteList::Push(const unsigned int *item)
 }
 
 // @ 0x009177b0
+// Clips the edge from the LastColumn() corner to this one against the left and right, and stores what is left.
 void SpriteList::AddX(const float *c)
 {
-  float x = c[0];
-  float lo = mf0c;
-  float hi = mf14;
-  float *cur = mCur1;
-  float *src = (float *)c;
-  if (lo <= x) {
-    float cx = cur[0];
-    if (hi < x) {
-      if (cx < lo) {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-      cx = cur[0];
-      if (cx <= hi) {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-    } else {
-      if (lo <= cx) {
-        if (hi < cx) {
-          float tmp[5];
-          LerpSpriteRect(tmp, cur, src, (cx - hi) / (cx - x));
-          Push((const unsigned int *)tmp);
-        }
-      } else {
-        float tmp[5];
-        LerpSpriteRect(tmp, cur, src, (cx - lo) / (cx - x));
-        Push((const unsigned int *)tmp);
-      }
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = src[0];
-        dst[1] = src[1];
-        dst[2] = src[2];
-        dst[3] = src[3];
-        dst[4] = src[4];
-        mCur += 5;
-      }
+  const SpriteCorner& corner = *(const SpriteCorner*)c;
+  if (mf0c > corner.x) {
+    if (LastColumn().x > mf14) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
+    }
+    if (!(LastColumn().x < mf0c)) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    }
+  } else if (corner.x > mf14) {
+    if (mf0c > LastColumn().x) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    }
+    if (!(LastColumn().x > mf14)) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
     }
   } else {
-    float cx = cur[0];
-    if (hi < cx) {
-      float t = (cx - hi) / (cx - x);
-      float tmp[5];
-      tmp[0] = (x - cur[0]) * t + cur[0];
-      tmp[1] = (src[1] - cur[1]) * t + cur[1];
-      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - cur[3]) * t + cur[3];
-      tmp[4] = (src[4] - cur[4]) * t + cur[4];
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = tmp[0];
-        dst[1] = tmp[1];
-        dst[2] = tmp[2];
-        dst[3] = tmp[3];
-        dst[4] = tmp[4];
-        mCur += 5;
-      }
-      mUsed += 1;
+    if (mf0c > LastColumn().x) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf0c) / (LastColumn().x - corner.x)));
+    } else if (LastColumn().x > mf14) {
+      float cut[5];
+      Push((const unsigned int*)LerpSpriteRect(cut, mCur1, (float*)c, (LastColumn().x - mf14) / (LastColumn().x - corner.x)));
     }
-    cx = cur[0];
-    if (!(cx < lo)) {
-      float t = (cx - lo) / (cx - x);
-      float tmp[5];
-      tmp[0] = (x - cur[0]) * t + cur[0];
-      tmp[1] = (src[1] - cur[1]) * t + cur[1];
-      tmp[2] = (float)LerpColor((unsigned int)cur[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - cur[3]) * t + cur[3];
-      tmp[4] = (src[4] - cur[4]) * t + cur[4];
-      if (mUsed < mMax) {
-        float *dst = (float *)mCur;
-        dst[0] = tmp[0];
-        dst[1] = tmp[1];
-        dst[2] = tmp[2];
-        dst[3] = tmp[3];
-        dst[4] = tmp[4];
-        mCur += 5;
-      }
-      mUsed += 1;
-    }
+    Push((const unsigned int*)c);
   }
-  cur[0] = src[0];
-  cur[1] = src[1];
-  cur[2] = src[2];
-  cur[3] = src[3];
-  cur[4] = src[4];
+  LastColumn() = corner;
 }
 
 // @ 0x00917ac0
+// Clips the edge from the last corner to this one against the top and bottom, and passes what is left on to AddX.
 void SpriteList::AddY(const float *c)
 {
-  float y = c[1];
-  float lo = mf10;
-  float hi = mf18;
-  float *src = (float *)c;
-  if (lo <= y) {
-    float cy = mCur2[1];
-    if (y <= hi) {
-      if (lo <= cy) {
-        if (!(cy <= hi)) {
-          float t = (cy - hi) / (cy - y);
-          LerpSpriteRect(mCur2, mCur2, src, t);
-          AddX(mCur2);
-        }
-      } else {
-        float t = (cy - lo) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-      cy = mCur2[1];
-      if (!(hi < cy)) {
-        float t = (cy - hi) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-    } else {
-      if (cy < lo) {
-        float t = (cy - lo) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
-      cy = mCur2[1];
-      if (!(hi < cy)) {
-        float t = (cy - hi) / (cy - y);
-        LerpSpriteRect(mCur2, mCur2, src, t);
-        AddX(mCur2);
-      }
+  const SpriteCorner& corner = *(const SpriteCorner*)c;
+  const float y = corner.y;   // the first test and the last cut read the corner again
+  if (mf10 > corner.y) {
+    if (LastRow().y > mf18) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - corner.y)));
+    }
+    if (!(LastRow().y < mf10)) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - corner.y)));
+    }
+  } else if (y > mf18) {
+    if (mf10 > LastRow().y) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - y)));
+    }
+    if (!(LastRow().y > mf18)) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - corner.y)));
     }
   } else {
-    float cy = mCur2[1];
-    if (hi < cy) {
-      float t = (cy - hi) / (cy - y);
-      float tmp[5];
-      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
-      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
-      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
-      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
-      AddX(tmp);
+    if (mf10 > LastRow().y) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf10) / (LastRow().y - y)));
+    } else if (LastRow().y > mf18) {
+      float cut[5];
+      AddX(LerpSpriteRect(cut, mCur2, (float*)c, (LastRow().y - mf18) / (LastRow().y - y)));
     }
-    cy = mCur2[1];
-    if (!(cy < lo)) {
-      float t = (cy - lo) / (cy - y);
-      float tmp[5];
-      tmp[0] = (y - mCur2[1]) * t + mCur2[1];
-      tmp[1] = (src[1] - mCur2[1]) * t + mCur2[1];
-      tmp[2] = (float)LerpColor((unsigned int)mCur2[2], (unsigned int)src[2], t);
-      tmp[3] = (src[3] - mCur2[3]) * t + mCur2[3];
-      tmp[4] = (src[4] - mCur2[4]) * t + mCur2[4];
-      AddX(tmp);
-    }
+    AddX(c);
   }
-  mCur2[0] = src[0];
-  mCur2[1] = src[1];
-  mCur2[2] = src[2];
-  mCur2[3] = src[3];
-  mCur2[4] = src[4];
+  LastRow() = corner;
 }
 
 // @ 0x00917d70
