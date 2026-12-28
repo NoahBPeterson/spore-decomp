@@ -110,3 +110,4 @@
 ../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned3@@YAIIIPBUFormatDesc@@@Z  011fffb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?FormatSizeAligned@@YAIIIPBUFormatDesc@@@Z  011ffb00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_011f0000.cpp  ?Initialize@D3D9AdapterInfo@graphics@rw@@SAPAV123@ABVResource@3@I@Z  011f88c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_011f0000.cpp  ?Clear@Camera_s011f3f20@@QAEHPBMI@Z  011f3d40  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

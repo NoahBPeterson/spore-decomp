@@ -470,7 +470,6 @@ void __fastcall FUN_011f39b0(int par)
 }
 
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
-struct VPi { bool FUN_011f3d40(u32, u32); };
 
 // ===================================================================================
 //  FUN_011f3ab0 @ 0x011f3ab0 -- 3x3 transpose + negated translation (dst in EAX, src in ECX)
@@ -545,66 +544,6 @@ void FUN_011f3c40(u32* param_1)
   p[0x25] = 0;
 }
 
-// ===================================================================================
-//  FUN_011f3d40 @ 0x011f3d40 -- push viewport + clear (ECX = device wrapper)
-// @ 0x011f3d40
-// ===================================================================================
-bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
-{
-  u8* p = (u8*)this;
-
-  u8 flags = (param_3 & 1) ? 1 : 0;
-  u32 packed = 0;
-
-  if (param_3 & 1) {
-    const float* col = (const float*)colorPtr;
-    u32 a = (u32)(col[3] * kColourScale) & 0xff;
-    u32 r = (u32)(col[0] * kColourScale) & 0xff;
-    u32 g = (u32)(col[1] * kColourScale) & 0xff;
-    u32 b = (u32)(col[2] * kColourScale) & 0xff;
-    packed = ((a << 8 | r) << 8 | g) << 8 | b;
-  }
-
-  if (*(int*)(p + 0x50) != 0) {
-    if (param_3 & 2)
-      flags |= 2;
-    if ((param_3 & 4) &&
-        ((u8)g_D3D9DepthStencilFormat == 0x4b || (u8)g_D3D9DepthStencilFormat == 0x4f ||
-         (u8)g_D3D9DepthStencilFormat == 0x53 || (u8)g_D3D9DepthStencilFormat == 0x49))
-      flags |= 4;
-  }
-
-  FUN_011f39b0((int)this);
-
-  bool same =
-      g_savedViewport.X == *(i32*)(p + 0x78) &&
-      g_savedViewport.Y == *(i32*)(p + 0x7c) &&
-      g_savedViewport.Width == *(i32*)(p + 0x80) &&
-      g_savedViewport.Height == *(i32*)(p + 0x84) &&
-      ((g_savedViewport.MinZ - *(float*)(p + 0x88)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x88) - g_savedViewport.MinZ) <= 1.1920929e-07f) &&
-      ((g_savedViewport.MaxZ - *(float*)(p + 0x8c)) <= 1.1920929e-07f &&
-       (*(float*)(p + 0x8c) - g_savedViewport.MaxZ) <= 1.1920929e-07f);
-
-  void* dev = g_d3dDevice;
-  if (!same) {
-    g_savedViewport.X = *(i32*)(p + 0x78);
-    g_savedViewport.Y = *(i32*)(p + 0x7c);
-    g_savedViewport.Width = *(i32*)(p + 0x80);
-    g_savedViewport.Height = *(i32*)(p + 0x84);
-    g_savedViewport.MinZ = *(float*)(p + 0x88);
-    g_savedViewport.MaxZ = *(float*)(p + 0x8c);
-    int hr = (*(int(__stdcall**)(void*, void*))(*(u32*)dev + 0xbc))(dev, (void*)(p + 0x78));
-    if (hr < 0)
-      return false;
-  }
-
-  int hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, u32, void*))(*(u32*)dev + 0xac))
-               (dev, 0, 0, flags, packed, 0x3f800000, *(void**)(p + 0x94));
-  return hr > -1;
-}
-
-// ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
 struct Camera_s011f3f20 {
     float  m_transform[16];   // +0x00
     void*  m_raster[4];       // +0x40
@@ -619,8 +558,58 @@ struct Camera_s011f3f20 {
     void*  m_window;          // +0x90
     u32    m_stencilClear;    // +0x94
 
+    int Clear(const float* color, u32 what);   // 0x011f3d40
     int Check();
 };
+extern float g_epsilon;               // 0x14f7514
+
+static __forceinline float Abs_s011f3f20(float x)
+{
+    *(int*)&x &= 0x7fffffff;
+    return x;
+}
+// Clears the camera's raster (1), depth buffer (2) and stencil (4, when the format has one) inside its viewport.
+// @ 0x011f3d40
+int Camera_s011f3f20::Clear(const float* color, u32 what)
+{
+    u32 packed = 0;
+    u32 clear = 0;
+    if (what & 1) {
+        clear = 1;
+        packed = (u32)(int)(color[3] * 255.0f);
+        packed = (packed << 8) | ((int)(color[0] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[1] * 255.0f) & 0xff);
+        packed = (packed << 8) | ((int)(color[2] * 255.0f) & 0xff);
+    }
+    if (m_zbuffer != 0) {
+        if (what & 2)
+            clear |= 2;
+        if (what & 4) {
+            const u32 format = g_D3D9DepthStencilFormat;
+            if (format == 0x4b || format == 0x4f || format == 0x53 || format == 0x49)
+                clear |= 4;
+        }
+    }
+    ((void (__fastcall*)(void*))&FUN_011f39b0)(this);
+    if (g_savedViewport.X != m_viewport.X || g_savedViewport.Y != m_viewport.Y ||
+        g_savedViewport.Width != m_viewport.Width || g_savedViewport.Height != m_viewport.Height ||
+        Abs_s011f3f20(g_savedViewport.MinZ - m_viewport.MinZ) > g_epsilon ||
+        Abs_s011f3f20(g_savedViewport.MaxZ - m_viewport.MaxZ) > g_epsilon) {
+        g_savedViewport.X = m_viewport.X;
+        g_savedViewport.Y = m_viewport.Y;
+        g_savedViewport.Width = m_viewport.Width;
+        g_savedViewport.Height = m_viewport.Height;
+        g_savedViewport.MinZ = m_viewport.MinZ;
+        g_savedViewport.MaxZ = m_viewport.MaxZ;
+        void* const device = g_d3dDevice;
+        if ((*(int(__stdcall**)(void*, const void*))(*(char**)device + 0xbc))(device, &m_viewport) < 0)
+            return 0;
+    }
+    void* const device = g_d3dDevice;
+    return (*(int(__stdcall**)(void*, u32, const void*, u32, u32, float, u32))(*(char**)device + 0xac))(device, 0, 0, clear, packed, 1.0f, m_stencilClear) >= 0;
+}
+
+// ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
 void FUN_011f3ab0(float* dst, float* src);   // 0x011f3ab0: retail takes dst in eax, src (the camera) in ecx
 extern "C" void __stdcall D3DXMatrixMultiply(void* out, const void* a, const void* b); // 0x011e1ff2
 extern "C" void __stdcall D3DXMatrixTranspose(void* out, const void* m);               // 0x011e1fec
@@ -629,7 +618,6 @@ void __cdecl FUN_012057f0();
 
 // ===========================================================================
 // @ 0x011f3f20
-extern float g_epsilon;               // 0x14f7514
 
 typedef void (__stdcall* PFN_SetTransform)(void* self, u32 state, const void* m);
 typedef int  (__stdcall* PFN_SetViewport)(void* self, const void* vp);
