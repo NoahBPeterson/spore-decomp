@@ -1,264 +1,252 @@
-// 0x00c80180: C++ lifted from retail's machine code by c2scope's lift2il + il2c_lift; complete, not byte-exact.
-// Machine-shaped: temporaries, casts and FUN_/g_ names by address. A starting point for hand-written source.
-struct il2c_fr0 {
-    int v_l148;
-    int v_l144[3];
-    float v_l132;
-    float v_l128;
-    int v_l124;
-    int v_l120[6];
-    float v_l96;
-    float v_l92;
-    int v_l88;
-    int v_l84[3];
-    float v_l72;
-    char pad0[4];
-    int v_l64[4];
-    int v_l48[12];
-};
+// Slice s00c80180 -- SPGonzago/SPSimPlanetLowLOD.obj: the cube grid a planet's low-detail simulation runs on.
+// Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include <math.h>
-extern "C" unsigned char g_013ebb38[];
-extern "C" unsigned char g_013f09b4[];
-extern "C" void __cdecl FUN_00705250(...);
-struct C_009a9600 { void FUN_009a9600(unsigned int); };
-struct C_00c19d10 { void FUN_00c19d10(unsigned int, unsigned int); };
-struct C_00c7e1c0 { void FUN_00c7e1c0(unsigned int, unsigned int); };
-struct C_00ebbe70 { void FUN_00ebbe70(unsigned int, unsigned int, unsigned int); };
-extern "C" void __cdecl FUN_00f47380(...);
-extern "C" int __cdecl FUN_00f473a0(...);
+#include <new>
+#include "sse_helpers.h"
+#include "../../../src/game/include/cSPVector3.h"
+#include "../../../src/game/include/SP/cCubeMapIndex.h"
+#include "../../../src/game/include/SP/cCubeSim.h"
+#include "../../../src/game/include/EA/Allocator/GlobalOperators.h"
+#include "../../../src/game/include/eastl/list.h"
+#include "../../../src/game/include/eastl/set.h"
 
-// @ 0x00c80180
-extern "C" void __fastcall FUN_00c80180(char* self, int edx_unused, int a4, int a8)
+const int kCubeSimSize = 4;            // cells along the edge of a cube face
+
+inline SP::cCubeMapIndex::cCubeMapIndex() {}
+inline SP::cCubeMapIndex::cCubeMapIndex(int col, int row, int face) : mCol(col), mRow(row), mFace(face) {}
+
+namespace SP {
+struct cCubeSimIt {                    // a cell and where it sits on the cube
+    cCubeMapIndex mIndex;
+    cCubeSimData* mpData;
+    cCubeSimIt() {}
+    cCubeSimIt(const cCubeMapIndex& index, cCubeSimData* data) : mIndex(index), mpData(data) {}
+};
+}
+
+typedef eastl::vector<SP::cCubeSimIt, eastl::sp_vector_allocator> CubeSimItVector;
+extern "C" SP::cCubeSimIt* copy_705250(const SP::cCubeSimIt* first, const SP::cCubeSimIt* last, SP::cCubeSimIt* result) throw(...);   // 0x00705250
+
+struct CubeSimItVectorOps : CubeSimItVector {
+    void DoInsertValue(SP::cCubeSimIt* position, const SP::cCubeSimIt& value);                       // 0x00c19d10
+    void erase(SP::cCubeSimIt* first, SP::cCubeSimIt* last)
+    {
+        copy_705250(last, mpEnd, first);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const SP::cCubeSimIt& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cCubeSimIt(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+typedef eastl::ListNode<SP::cCubeMapIndex> CellIndexNode;
+struct CellIndexQueue {                // eastl::list<SP::cCubeMapIndex>
+    eastl::ListNodeBase mNode;
+    eastl::allocator    mAllocator;
+    CellIndexQueue() : mNode() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
+    ~CellIndexQueue()
+    {
+        eastl::ListNodeBase* p = mNode.mpNext;
+        while (p != &mNode) {
+            eastl::ListNodeBase* const pTemp = p;
+            p = p->mpNext;
+            operator delete[](pTemp);
+        }
+    }
+    bool empty() const { return mNode.mpNext == &mNode; }
+    SP::cCubeMapIndex& front() { return ((CellIndexNode*)mNode.mpNext)->mValue; }
+    void push_back(const SP::cCubeMapIndex& value)
+    {
+        CellIndexNode* node = (CellIndexNode*)operator new[](sizeof(CellIndexNode), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        ::new (&node->mValue) SP::cCubeMapIndex(value);
+        node->mpNext = &mNode;
+        node->mpPrev = mNode.mpPrev;
+        mNode.mpPrev->mpNext = node;
+        mNode.mpPrev = node;
+    }
+    void pop_front()
+    {
+        eastl::ListNodeBase* node = mNode.mpNext;
+        node->mpPrev->mpNext = node->mpNext;
+        node->mpNext->mpPrev = node->mpPrev;
+        operator delete[](node);
+    }
+};
+
+typedef eastl::rbtree_node<SP::cCubeSimData*> CellNode;
+struct CellInsertResult { CellNode* mpNode; bool mbInserted; };
+struct TrueType { char mUnused; };
+struct CellSet {                       // eastl::set<SP::cCubeSimData*>
+    char                    mCompare;
+    eastl::rbtree_node_base mAnchor;
+    uint32_t                mnSize;
+    eastl::allocator        mAllocator;
+    CellSet() : mAnchor(), mnSize(0) { reset(); }
+    ~CellSet() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeSubtreeRecursive(eastl::rbtree_node_base* node);   // 0x009a9600
+    void DoNukeSubtree(eastl::rbtree_node_base* node)
+    {
+        while (node) {
+            DoNukeSubtreeRecursive(node->mpNodeRight);
+            eastl::rbtree_node_base* const next = node->mpNodeLeft;
+            operator delete[](node);
+            node = next;
+        }
+    }
+    eastl::rbtree_node_base* DoInsertValueImpl(eastl::rbtree_node_base* parent, SP::cCubeSimData* const& value, bool forceToLeft);   // 0x00ebbd70
+    CellInsertResult DoInsertValue(SP::cCubeSimData* const& value, TrueType);   // 0x00ebbe70
+    eastl::rbtree_node_base* end() { return &mAnchor; }
+    eastl::rbtree_node_base* find(SP::cCubeSimData* const& key)
+    {
+        eastl::rbtree_node_base* current = mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* rangeEnd = &mAnchor;
+        while (current) {
+            if (!(((CellNode*)current)->mValue < key)) {
+                rangeEnd = current;
+                current = current->mpNodeLeft;
+            } else
+                current = current->mpNodeRight;
+        }
+        if (rangeEnd != &mAnchor && !(key < ((CellNode*)rangeEnd)->mValue))
+            return rangeEnd;
+        return &mAnchor;
+    }
+    CellInsertResult insert(SP::cCubeSimData* const& value) { return DoInsertValue(value, TrueType()); }
+};
+
+namespace eastl {
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* node);                                                    // 0x009215c0
+void RBTreeInsert(rbtree_node_base* node, rbtree_node_base* parent, rbtree_node_base* anchor, int side);            // 0x009216a0
+}
+
+// The set's insert was visible to retail's compiler: it only reads the value, so the caller keeps its copy in a register.
+__declspec(noinline) eastl::rbtree_node_base* CellSet::DoInsertValueImpl(eastl::rbtree_node_base* parent, SP::cCubeSimData* const& value, bool forceToLeft)
 {
-    int t1004;
-    int t1006;
-    int t1011;
-    int t1014;
-    int t1019;
-    float t4;
-    int t1020;
-    int t1021;
-    float t5;
-    float t1022;
-    float t6;
-    float t1024;
-    float t1027;
-    float t1028;
-    int t1036;
-    int t1039;
-    int t1040;
-    float t1041;
-    float t1044;
-    float t1045;
-    float t1057;
-    float t1058;
-    int t1068;
-    int t1071;
-    int t1075;
-    int t1078;
-    int t1079;
-    int t1080;
-    int t1083;
-    int t1084;
-    int t1088;
-    int t1089;
-    int t1093;
-    int t1094;
-    int t1109;
-    int t1110;
-    int t1113;
-    int t1119;
-    int t1120;
-    int t1121;
-    int t1123;
-    int t1124;
-    int t1133;
-    int t1134;
-    int t1139;
-    int t1145;
-    il2c_fr0 fr0;
-    t1004 = (int)(*(int*)((char*)((int)(a8)) + 4));
-    t1006 = (int)(*(int*)((char*)((int)(a8))));
-    fr0.v_l88 = (int)((int)(self));
-    FUN_00705250((unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)(t1006));
-    t1011 = (int)((int)0);
-    (*(int*)&fr0.v_l120[0]) = (int)(t1011);
-    (*(int*)&fr0.v_l120[1]) = (int)(t1011);
-    (*(int*)&fr0.v_l120[2]) = (int)(t1011);
-    (*(int*)&fr0.v_l120[3]) = (int)(t1011);
-    t1014 = (int)((int)&fr0.v_l120);
-    *(int*)((char*)((int)(a8)) + 4) += ((int)(((int)(-((int)(((int)(t1004 - t1006)) >> (int)4)))) << (int)4));
-    (*(int*)&fr0.v_l120[1]) = (int)(((int)(t1014)));
-    (*(int*)&fr0.v_l120[0]) = (int)(t1014);
-    fr0.v_l128 = *(float*)((char*)((int)(a4)));
-    t1019 = (int)((int)0);
-    t4 = (float)fabs((double)(*(float*)((char*)((int)(a4)))));
-    t1020 = (int)((int)&fr0.v_l144);
-    *(float*)&(fr0.v_l148) = t4;
-    t1021 = (int)((int)0);
-    (*(int*)&fr0.v_l144[0]) = (int)(t1019);
-    fr0.v_l92 = *(float*)((char*)((int)(a4)) + 4);
-    (*(int*)&fr0.v_l144[1]) = (int)(t1019);
-    t5 = (float)fabs((double)(*(float*)((char*)((int)(a4)) + 4)));
-    fr0.v_l72 = t5;
-    t1022 = (float)(fr0.v_l72);
-    fr0.v_l96 = *(float*)((char*)((int)(a4)) + 8);
-    (*(int*)&fr0.v_l120[2]) = (int)(t1021);
-    t6 = (float)fabs((double)(*(float*)((char*)((int)(a4)) + 8)));
-    *(unsigned char*)&fr0.v_l120[3] = (unsigned char)((int)0);
-    fr0.v_l132 = t6;
-    (*(int*)&fr0.v_l120[4]) = (int)(t1021);
-    (*(int*)&fr0.v_l144[0]) = (int)(t1020);
-    (*(int*)&fr0.v_l144[1]) = (int)(((int)(t1020)));
-    if (t6 >= t4 && (t1024 = (float)(fr0.v_l132), t1024 >= t1022)) {
-        t1027 = 1.0f;
-        t1028 = 2.0f;
-        fr0.v_l132 = ((float)((float)(fr0.v_l128) / fr0.v_l96) + t1027) * t1028;
-        t1036 = (int)(((int)(fr0.v_l132)));
-        fr0.v_l132 = (*(float*)((char*)((int)(a4)) + 4) / t1024 + t1027) * t1028;
-        t1039 = (int)(((int)(fr0.v_l132)));
-        if (*(float*)((char*)((int)(a4)) + 8) >= 0.0f) {
-            t1040 = (int)((int)0);
-        } else {
-            t1040 = (int)((int)1);
+    int side;
+    if (forceToLeft || parent == &mAnchor || value < ((CellNode*)parent)->mValue)
+        side = 1;
+    else
+        side = 0;
+    CellNode* const node = (CellNode*)operator new[](sizeof(CellNode), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    ::new (&node->mValue) (SP::cCubeSimData*)(value);
+    eastl::RBTreeInsert(node, parent, &mAnchor, side);
+    ++mnSize;
+    return node;
+}
+
+__declspec(noinline) CellInsertResult CellSet::DoInsertValue(SP::cCubeSimData* const& value, TrueType)
+{
+    CellInsertResult result;
+    eastl::rbtree_node_base* current = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* lowerBound = &mAnchor;
+    bool isLess = true;
+    while (current) {
+        isLess = value < ((CellNode*)current)->mValue;
+        lowerBound = current;
+        current = isLess ? current->mpNodeLeft : current->mpNodeRight;
+    }
+    eastl::rbtree_node_base* const parent = lowerBound;
+    if (isLess) {
+        if (lowerBound == mAnchor.mpNodeLeft) {
+            result.mpNode = (CellNode*)DoInsertValueImpl(lowerBound, value, false);
+            result.mbInserted = true;
+            return result;
         }
+        lowerBound = eastl::RBTreeDecrement(lowerBound);
+    }
+    if (((CellNode*)lowerBound)->mValue < value) {
+        result.mpNode = (CellNode*)DoInsertValueImpl(parent, value, false);
+        result.mbInserted = true;
+        return result;
+    }
+    result.mpNode = (CellNode*)lowerBound;
+    result.mbInserted = false;
+    return result;
+}
+
+// The cell of the cube grid that a direction from the planet's centre passes through.
+__forceinline SP::cCubeMapIndex IndexFromDirection(const cSPVector3& direction)
+{
+    float x = direction.x; float ax = fabsf(x);
+    float y = direction.y; float ay = fabsf(y);
+    float z = direction.z; float az = fabsf(z);
+    int col, row, face;
+    if (az >= ax && az >= ay) {
+        col = SseTruncToInt((x / z + 1.0f) * 2.0f);
+        row = SseTruncToInt((direction.y / az + 1.0f) * 2.0f);
+        face = direction.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        col = SseTruncToInt((z / y + 1.0f) * 2.0f);
+        row = SseTruncToInt((direction.x / ay + 1.0f) * 2.0f);
+        face = direction.y >= 0.0f ? 4 : 5;
     } else {
-        t1041 = (float)((*(float*)&fr0.v_l148));
-        if (t1022 >= t1041) {
-            t1044 = 1.0f;
-            t1045 = 2.0f;
-            *(float*)&(fr0.v_l148) = ((float)((float)(fr0.v_l96) / fr0.v_l92) + t1044) * t1045;
-            t1036 = (int)(((int)((*(float*)&fr0.v_l148))));
-            *(float*)&(fr0.v_l148) = (*(float*)((char*)((int)(a4))) / t1022 + t1044) * t1045;
-            t1039 = (int)(((int)((*(float*)&fr0.v_l148))));
-            if (*(float*)((char*)((int)(a4)) + 4) >= 0.0f) {
-                t1040 = (int)((int)4);
-            } else {
-                t1040 = (int)((int)5);
-            }
-        } else {
-            t1057 = 1.0f;
-            t1058 = 2.0f;
-            *(float*)&(fr0.v_l148) = ((float)((float)(fr0.v_l92) / fr0.v_l128) + t1057) * t1058;
-            t1036 = (int)(((int)((*(float*)&fr0.v_l148))));
-            *(float*)&(fr0.v_l148) = (*(float*)((char*)((int)(a4)) + 8) / t1041 + t1057) * t1058;
-            t1039 = (int)(((int)((*(float*)&fr0.v_l148))));
-            t1040 = (int)((int)2);
-            if (!(*(float*)((char*)((int)(a4))) >= 0.0f)) {
-                t1040 = (int)((int)3);
-            }
+        col = SseTruncToInt((y / x + 1.0f) * 2.0f);
+        row = SseTruncToInt((direction.z / ax + 1.0f) * 2.0f);
+        face = direction.x >= 0.0f ? 2 : 3;
+    }
+    if (col == kCubeSimSize)
+        col = kCubeSimSize - 1;
+    if (row == kCubeSimSize)
+        row = kCubeSimSize - 1;
+    return SP::cCubeMapIndex(col, row, face);
+}
+
+int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
+
+__declspec(noinline) bool SP::cCubeSim::GetNeighbors(const SP::cCubeMapIndex& index, SP::cCubeMapIndex* neighbors)
+{
+    neighbors[0] = index; --neighbors[0].mCol;
+    neighbors[1] = index; ++neighbors[1].mCol;
+    neighbors[2] = index; --neighbors[2].mRow;
+    neighbors[3] = index; ++neighbors[3].mRow;
+    if (index.mCol > 0 && index.mCol < 3 && index.mRow > 0 && index.mRow < 3) return false;
+    int* p = &neighbors[0].mFace;
+    for (int i = 0; i < 4; ++i, p += 3) {
+        int t = *p;
+        SP_WrapCubeFace(4, (unsigned int*)&t, (unsigned int*)(p - 2), p - 1, 0, 0);
+        *p = t;
+    }
+    return true;
+}
+
+// All cells of the cube grid, nearest to the direction first: a flood fill over the neighbouring cells.
+// @ 0x00c80180
+void SP::cCubeSim::GetRadiallySorted(const cSPVector3& direction, CubeSimItVector& result)
+{
+    CubeSimItVectorOps& cells = (CubeSimItVectorOps&)result;
+    cells.clear();
+    CellSet visited;
+    CellIndexQueue queue;
+    queue.push_back(IndexFromDirection(direction));
+    while (!queue.empty()) {
+        SP::cCubeMapIndex index;
+        index = queue.front();
+        queue.pop_front();
+        SP::cCubeSimData* cell = &mData[index.mCol + (index.mRow + index.mFace * kCubeSimSize) * kCubeSimSize];
+        if (visited.find(cell) == visited.end()) {
+            visited.insert(cell);
+            SP::cCubeMapIndex neighbors[4];
+            GetNeighbors(index, neighbors);
+            for (int i = 0; i < 4; ++i)
+                queue.push_back(neighbors[i]);
+            SP::cCubeSimIt entry;
+            entry = SP::cCubeSimIt(index, cell);
+            cells.push_back(entry);
         }
     }
-    if (t1036 == (int)4) {
-        t1036 = (int)((int)3);
-    }
-    if (t1039 == (int)4) {
-        t1039 = (int)((int)3);
-    }
-    t1068 = (int)FUN_00f473a0((unsigned int)((int)20), (unsigned int)((int)g_013f09b4), (unsigned int)(t1021), (unsigned int)(t1021), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
-    t1071 = (int)(t1068 + (int)8);
-    if (t1071 != t1021) {
-        *(int*)((char*)(t1071)) = (int)(t1036);
-        *(int*)((char*)(t1071) + 4) = (int)(t1039);
-        *(int*)((char*)(t1071) + 8) = (int)(t1040);
-    }
-    *(int*)((char*)(t1068)) = (int)(((int)((int)&fr0.v_l144)));
-    *(int*)((char*)(t1068) + 4) = (int)(((int)((*(int*)&fr0.v_l144[1]))));
-    *(int*)((char*)(((int)((*(int*)&fr0.v_l144[1]))))) = (int)(t1068);
-    (*(int*)&fr0.v_l144[1]) = (int)(t1068);
-    t1075 = (int)((*(int*)&fr0.v_l144[0]));
-    if (t1075 != ((int)((int)&fr0.v_l144))) {
-        do {
-            t1078 = (int)(*(int*)((char*)(t1075) + 8));
-            t1079 = (int)(*(int*)((char*)(t1075) + 12));
-            t1080 = (int)(*(int*)((char*)(t1075) + 16));
-            *(int*)((char*)(((int)(*(int*)((char*)(t1075) + 4))))) = (int)(((int)(*(int*)((char*)(t1075)))));
-            t1083 = (int)(*(int*)((char*)(t1075)));
-            t1084 = (int)(*(int*)((char*)(((int)(t1075 + (int)4)))));
-            (*(int*)&fr0.v_l84[0]) = (int)(t1078);
-            (*(int*)&fr0.v_l84[1]) = (int)(t1079);
-            (*(int*)&fr0.v_l84[2]) = (int)(t1080);
-            *(int*)((char*)(t1083) + 4) = (int)(t1084);
-            FUN_00f47380((unsigned int)(t1075));
-            t1088 = (int)(fr0.v_l88);
-            t1089 = (int)((*(int*)&fr0.v_l120[2]));
-            t1093 = (int)(((int)(((int)(t1078 + ((int)(((int)(t1079 + ((int)(t1080 << (int)2)))) << (int)2)))) * (int)84)) + t1088);
-            *(int*)&(fr0.v_l132) = (int)(t1093);
-            t1094 = (int)((int)&fr0.v_l120);
-            do {
-                if (t1089 != (int)0) {
-                    do {
-                        if ((unsigned int)*(int*)((char*)(t1089) + 16) >= (unsigned int)(t1093)) {
-                            t1094 = (int)(t1089);
-                            t1089 = (int)(*(int*)((char*)(t1089) + 4));
-                        } else {
-                            t1089 = (int)(*(int*)((char*)(t1089)));
-                        }
-                    } while (t1089 != (int)0);
-                    if (t1094 != ((int)((int)&fr0.v_l120)) && (unsigned int)(t1093) >= (unsigned int)*(int*)((char*)(t1094) + 16)) {
-                        break;
-                    }
-                }
-                *(unsigned char*)&(fr0.v_l148) = (unsigned char)((int)0);
-                ((C_00ebbe70*)(((int)((int)&fr0.v_l124))))->FUN_00ebbe70((unsigned int)(((int)((int)&fr0.v_l72))), (unsigned int)(((int)((int)&fr0.v_l132))), (unsigned int)(((int)(fr0.v_l148))));
-                ((C_00c7e1c0*)(((int)(t1088))))->FUN_00c7e1c0((unsigned int)(((int)((int)&fr0.v_l84))), (unsigned int)(((int)((int)&fr0.v_l48))));
-                t1109 = (int)((int)&fr0.v_l48);
-                *(int*)&(fr0.v_l128) = (int)((int)4);
-                do {
-                    t1110 = (int)FUN_00f473a0((unsigned int)((int)20), (unsigned int)((int)g_013f09b4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
-                    t1113 = (int)(t1110 + (int)8);
-                    if (t1113 != (int)0) {
-                        *(int*)((char*)(t1113)) = (int)(((int)(*(int*)((char*)(t1109)))));
-                        *(int*)((char*)(t1113) + 4) = (int)(((int)(*(int*)((char*)(t1109) + 4))));
-                        *(int*)((char*)(t1113) + 8) = (int)(((int)(*(int*)((char*)(t1109) + 8))));
-                    }
-                    *(int*)((char*)(t1110)) = (int)(((int)((int)&fr0.v_l144)));
-                    *(int*)((char*)(t1110) + 4) = (int)(((int)((*(int*)&fr0.v_l144[1]))));
-                    t1119 = (int)((*(int*)&fr0.v_l144[1]));
-                    t1109 = (int)(t1109 + (int)12);
-                    *(int*)&(fr0.v_l128) = (int)((*(int*)&fr0.v_l128) - (int)1);
-                    *(int*)((char*)(t1119)) = (int)(t1110);
-                    (*(int*)&fr0.v_l144[1]) = (int)(t1110);
-                } while ((*(int*)&fr0.v_l128) != (int)0);
-                t1120 = (int)((*(int*)&fr0.v_l84[2]));
-                t1121 = (int)(t1079);
-                t1123 = (int)(*(int*)((char*)((int)(a8)) + 4));
-                t1124 = (int)(t1078);
-                (*(int*)&fr0.v_l64[0]) = (int)(t1124);
-                (*(int*)&fr0.v_l64[1]) = (int)(t1121);
-                (*(int*)&fr0.v_l64[2]) = (int)(t1120);
-                (*(int*)&fr0.v_l64[3]) = (int)(t1093);
-                if ((unsigned int)(t1123) < (unsigned int)*(int*)((char*)((int)(a8)) + 8)) {
-                    *(int*)((char*)((int)(a8)) + 4) = (int)(((int)(t1123 + (int)16)));
-                    if (t1123 != (int)0) {
-                        *(int*)((char*)(t1123)) = (int)(t1124);
-                        *(int*)((char*)(t1123) + 4) = (int)(t1121);
-                        *(int*)((char*)(t1123) + 8) = (int)(t1120);
-                        *(int*)((char*)(t1123) + 12) = (int)(t1093);
-                    }
-                } else {
-                    ((C_00c19d10*)(((int)((int)(a8)))))->FUN_00c19d10((unsigned int)(t1123), (unsigned int)(((int)((int)&fr0.v_l64))));
-                }
-            } while (0);
-            t1075 = (int)((*(int*)&fr0.v_l144[0]));
-        } while (t1075 != ((int)((int)&fr0.v_l144)));
-    }
-    t1133 = (int)(t1075);
-    if (t1075 != ((int)((int)&fr0.v_l144))) {
-        do {
-            t1134 = (int)(t1133);
-            t1133 = (int)(*(int*)((char*)(t1133)));
-            FUN_00f47380((unsigned int)(t1134));
-        } while (t1133 != ((int)((int)&fr0.v_l144)));
-    }
-    t1139 = (int)((*(int*)&fr0.v_l120[2]));
-    if (t1139 != (int)0) {
-        do {
-            ((C_009a9600*)(((int)((int)&fr0.v_l124))))->FUN_009a9600((unsigned int)(((int)(*(int*)((char*)(t1139))))));
-            t1145 = (int)(*(int*)((char*)(t1139) + 4));
-            FUN_00f47380((unsigned int)(t1139));
-            t1139 = (int)(t1145);
-        } while (t1145 != (int)0);
-    }
-    return;
 }
