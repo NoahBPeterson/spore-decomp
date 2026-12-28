@@ -6615,11 +6615,58 @@ struct CityDesc_s00b99070 {
     void Func_ae42f0(int arg);  // 0x00ae42f0
 };
 
+extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // the local thunk, 0x011e0744
+// eastl::fixed_vector<cCity*, 32>
+struct CityVector {
+    NounData** mpBegin;       // +0x00
+    NounData** mpEnd;         // +0x04
+    NounData** mpEndCap;      // +0x08
+    u32        mField0c;      // +0x0c
+    u32        mField10;      // +0x10
+    u32        mBufferSize;   // +0x14, zero in front of the inline buffer: not from the heap
+    NounData*  mBuffer[32];   // +0x18
+
+    CityVector()
+    {
+        mBufferSize = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpEndCap = mBuffer + 32;
+    }
+    ~CityVector() { FreeBuffer((u32*)mpBegin); }
+    void DoInsertValue(NounData** pos, NounData* const& value) { ((::S96600*)this)->fn((undefined4*)pos, (undefined4*)&value); }   // 0x00b96600
+    void push_back(NounData* const& value)
+    {
+        if (mpEnd < mpEndCap) {
+            NounData** slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    void erase(NounData** first, NounData** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+};
+
+// eastl::remove_if with the "not on this continent" test
+inline NounData** RemoveOffContinent(NounData** first, NounData** last, u32 continent)
+{
+    first = (NounData**)FUN_00b90960((u32*)first, (u32*)last, continent);
+    if (first != last) {
+        NounData** next = first;
+        return (NounData**)FUN_00b909a0((u32*)++next, (u32*)last, (u32*)first, continent);
+    }
+    return first;
+}
+
 // @ 0x00b99070
 __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
 {
-    cGameNounManager_s00b99070* pMgr = GetNounManager();
-    cNearNoun* pNear = (cNearNoun*)pMgr->FUN_00989360();
+    cNearNoun* pNear = (cNearNoun*)GetNounManager()->FUN_00989360();
     if (pNear) {
         *pOut = *pNear->GetPosition();
         if (pFlag)
@@ -6628,59 +6675,34 @@ __declspec(noinline) bool FUN_00b99070(Vec3* pOut, u8* pFlag)
     }
 
     cPlanetModel* pPlanet = GetPlanetModel();
-    SPVectorU v;
-    v.mpBegin = v.mBuffer;
-    v.mpEnd = v.mBuffer;
-    v.mpEndCap = v.mBuffer + 32;
     u32 continent = 0xffffffff;
+    CityVector cities;
 
-    GameDataVec* pData = pMgr->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
-                                                 &FUN_00ace070, &FUN_00b1e500, 0x36be27e);
-    GameDataVectorCore* pVec = &pData->mVec;
-    void** p = pVec->mpBegin;
-    void** pEnd = pVec->mpEnd;
-    for (; p != pEnd; ++p) {
-        NounData* pObj = (NounData*)*p;
-        u32 value = (u32)pObj;
-        if (pObj->mType108 == 0x91fe517b) {
-            if (pObj->mSubtype110 == 0xd8c67022) {
-                continent = pPlanet->GetContinent(pObj->mSub34.GetPosition());
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
-            } else if (pObj->mSubtype110 == 0xaed08dd4) {
-                if (v.mpEnd < v.mpEndCap) {
-                    *v.mpEnd = value;
-                    ++v.mpEnd;
-                } else {
-                    v.DoInsertKey4(v.mpEnd, &value);
-                }
+    GameDataVectorCore& nouns = GetNounManager()->GetGameDataVector((GameDataFilter)&::CreateGameDataVector, &Fn_00d3d420,
+                                                                    &FUN_00ace070, &FUN_00b1e500, 0x36be27e)->mVec;
+    for (void **it = nouns.mpBegin, **end = nouns.mpEnd; it != end; ++it) {
+        NounData* pCity = (NounData*)*it;
+        if (pCity->mType108 == 0x91fe517b) {
+            if (pCity->mSubtype110 == 0xd8c67022) {
+                continent = pPlanet->GetContinent(pCity->mSub34.GetPosition());
+                cities.push_back(pCity);
+            } else if (pCity->mSubtype110 == 0xaed08dd4) {
+                cities.push_back(pCity);
             }
         }
     }
 
-    u32* pMatch = FUN_00b90960(v.mpBegin, v.mpEnd, continent);
-    if (pMatch != v.mpEnd)
-        pMatch = FUN_00b909a0(pMatch + 1, v.mpEnd, pMatch, continent);
-    v.mpEnd = pMatch;
+    cities.erase(RemoveOffContinent(cities.mpBegin, cities.mpEnd, continent), cities.mpEnd);
 
-    if (v.mpBegin == v.mpEnd) {
-        FreeBuffer(v.mpBegin);
-        return false;
+    if (cities.mpBegin != cities.mpEnd) {
+        int index = SP::sAppProperties->GetIntProperty(0x508662a);
+        if (index < 0 || index >= cities.mpEnd - cities.mpBegin)
+            index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)(cities.mpEnd - cities.mpBegin));
+        FUN_00d1bef0(index);
+        *pOut = *cities.mpBegin[index]->mSub34.GetPosition();
+        return true;
     }
-
-    int index = SP::sAppProperties->GetIntProperty(0x508662a);
-    int count = (int)(v.mpEnd - v.mpBegin);
-    if (index < 0 || count <= index)
-        index = (int)(*(Random*)&gCityRandom).RandomUint32Uniform((u32)count);
-    FUN_00d1bef0(index);
-    NounData* pCity = (NounData*)v.mpBegin[index];
-    *pOut = *pCity->mSub34.GetPosition();
-    FreeBuffer(v.mpBegin);
-    return true;
+    return false;
 }
 
 // eastl::vector<AutoRefCount<cCommunityPlaceholder>, sp_vector_allocator>, copied out of the noun manager's list

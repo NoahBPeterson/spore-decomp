@@ -11287,80 +11287,79 @@ void SG::FUN_00de20e0(int nSelectedId)
     }
 }
 
+#include "EA/Point2DT.h"
+struct WindowIDs_00de2180 {                                                 // a group's vector of window ids
+    int* mpBegin;
+    int* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+};
+struct GroupIterator_00de2180 {                                             // eastl::hashtable_iterator
+    SGGroup* mpNode;
+    SGGroup** mpBucket;
+    GroupIterator_00de2180(SGGroup* pNode, SGGroup** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    explicit GroupIterator_00de2180(SGGroup** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    SGGroup* operator->() const { return mpNode; }
+    WindowIDs_00de2180& WindowIDs() const { return (WindowIDs_00de2180&)mpNode->mpWindowIDsBegin; }
+};
+static inline GroupIterator_00de2180 Begin_00de2180(const HT& groups)
+{
+    GroupIterator_00de2180 it(groups.mpBuckets);
+    if (!it.mpNode)
+        it.IncrementBucket();
+    return it;
+}
+static inline GroupIterator_00de2180 End_00de2180(const HT& groups) { return GroupIterator_00de2180(groups.mpBuckets + groups.mnBuckets); }
+
+// Refreshes the galaxy screen's buttons for the cursor's place: the windows of a group show only while the cursor is
+// in the group's own window.
 // @ 0x00de2180
 void SG::FUN_00de2180(float fScreenX, float fScreenY, int nActiveKey)
 {
-    EA::UTFWin::IWindow* pWindow;
-    unsigned nIndex;
-    int nHoverKey;
-    unsigned nCount;
-    SGGroup** ppBucketCur;
-    SGGroup* pNode;
-    SGGroup** ppBucket;
-    float ptLocal[2];
-
     FUN_00de1e50(fScreenX, fScreenY, nActiveKey);
     FUN_00de20e0(nActiveKey);
-    nActiveKey = 0;
-    if (mpLayout != 0) {
-        SGGroup** ppBuckets = mHoverGroups.mpBuckets;
-        pNode = *ppBuckets;
-        ppBucket = ppBuckets;
-        if (pNode == 0) {
-            ppBucket = ppBuckets + 1;
-            nHoverKey = (int)*ppBucket;
-            while (nHoverKey == 0) {
-                ppBucket = ppBucket + 1;
-                nHoverKey = (int)*ppBucket;
-            }
-            pNode = *ppBucket;
-        }
-        nHoverKey = 0;
-        ppBucketCur = ppBucket;
-        if (pNode != ppBuckets[mHoverGroups.mnBuckets]) {
-            do {
-                pWindow = mpLayout->FindWindowByID(pNode->mKey, true);
-                if (pWindow != 0) {
-                    ((void(__thiscall*)(void*, float, float, float*))(
-                        (void**)(*(int**)pWindow))[200 / 4])(pWindow, fScreenX, fScreenY, ptLocal);
-                    bool bInside = ((char(__thiscall*)(void*, float, float))(
-                        (void**)(*(int**)pWindow))[0xbc / 4])(pWindow, ptLocal[0], ptLocal[1]);
-                    if (!bInside) {
-                        nIndex = 0;
-                        nCount = pNode->mpWindowIDsEnd - pNode->mpWindowIDsBegin;
-                        ppBucketCur = ppBucket;
-                        if (nCount != 0) {
-                            do {
-                                pWindow = mpLayout->FindWindowByID(pNode->mpWindowIDsBegin[nIndex], true);
-                                if (pWindow != 0) {
-                                    pWindow->SetFlag(1, false);
-                                }
-                                nIndex = nIndex + 1;
-                            } while (nIndex < nCount);
-                        }
-                    } else if ((((int)pNode->mpWindowIDsEnd - (int)pNode->mpWindowIDsBegin) >> 2) != 0) {
-                        pWindow = mpLayout->FindWindowByID((int)(size_t)pNode->mpWindowIDsBegin, true);
-                        nIndex = pWindow->GetFlags();
-                        if ((nIndex & 1) != 0) {
-                            nActiveKey = (int)(size_t)pNode->mpWindowIDsBegin;
-                            mnActiveKey = nActiveKey;
-                        }
+    int nShown = 0;
+    if (mpLayout) {
+        for (GroupIterator_00de2180 it = Begin_00de2180(mHoverGroups); it.mpNode != End_00de2180(mHoverGroups).mpNode; it.Increment()) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(it->mKey, true);
+            if (pWindow) {
+                EA::Point2DT<float> local;
+                pWindow->ScreenToWindow(EA::Point2DT<float>(fScreenX, fScreenY), local);
+                if (!pWindow->IsPointInWindow(local)) {
+                    for (unsigned i = 0, nCount = it.WindowIDs().size(); i < nCount; ++i) {
+                        EA::UTFWin::IWindow* const pShown = mpLayout->FindWindowByID(it.WindowIDs()[i], true);
+                        if (pShown)
+                            pShown->SetFlag(1, false);
+                    }
+                } else if (it.WindowIDs().size() > 0) {
+                    if (mpLayout->FindWindowByID(it.WindowIDs()[0], true)->GetFlags() & 1) {
+                        mnActiveKey = it.WindowIDs()[0];
+                        nShown = mnActiveKey;
                     }
                 }
-                pNode = pNode->mpNext;
-                while (pNode == 0) {
-                    SGGroup** ppNext = ppBucketCur + 1;
-                    ppBucketCur = ppBucketCur + 1;
-                    ppBucket = ppBucketCur;
-                    pNode = *ppNext;
-                }
-                nHoverKey = nActiveKey;
-            } while (pNode != mHoverGroups.mpBuckets[mHoverGroups.mnBuckets]);
+            }
         }
-        if (mnHoverWindowId != 0 &&
-            (pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true),
-             pWindow != 0)) {
-            pWindow->SetFlag(1, nHoverKey == 0 || nHoverKey == mnHoverWindowId);
+        if (mnHoverWindowId) {
+            EA::UTFWin::IWindow* const pWindow = mpLayout->FindWindowByID(mnHoverWindowId, true);
+            if (pWindow) {
+                if (nShown == 0 || nShown == mnHoverWindowId)
+                    pWindow->SetFlag(1, true);
+                else
+                    pWindow->SetFlag(1, false);
+            }
         }
     }
 }

@@ -2182,51 +2182,51 @@ bool Swarm::FUN_00dd97a0(Boid* p, int unused)
     return r;
 }
 
+static inline float DistanceBetween_00dd9860(const Vec3& a, const Vec3& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return sqrtf(z * z + y * y + x * x);
+}
+static inline Vec3 Sum_00dd9860(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vec3 Difference_00dd9860(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vec3 Scaled_00dd9860(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+
+static inline void SetVec_00dd9860(Vec3& to, const Vec3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+// Flies a boid from one point of its path to the next: aims it at the middle of the leg, and scales it up as it leaves
+// and down as it arrives.
 // @ 0x00dd9860
 bool Swarm::FUN_00dd9860(Boid* b, int unused)
 {
-    bool r = true;
-    float dx = b->mV30.x - b->mPos.x;
-    float dy = b->mV30.y - b->mPos.y;
-    float dz = b->mV30.z - b->mPos.z;
-    float dist = sqrtf((dz * dz + dy * dy) + dx * dx);
-    if (10.0f > dist) {
+    bool bFlying = true;
+    const float left = DistanceBetween_00dd9860(b->mV30, b->mPos);
+    if (10.0f > left) {
+        bFlying = false;
         b->mC8 = 3;
         ((EA::Stopwatch*)&b->mTimer)->Restart();
-        r = false;
     }
-    float f = 0.5f;
-    if (b->mFC == 0) {
-        f = 0.2f;
-    }
-    b->mV24.x = ((b->mV3C.x + b->mV30.x) * 0.5f - b->mPos.x) * f;
-    b->mV24.y = ((b->mV3C.y + b->mV30.y) * 0.5f - b->mPos.y) * f;
-    b->mV24.z = ((b->mV3C.z + b->mV30.z) * 0.5f - b->mPos.z) * f;
+    const Vec3 middle = Scaled_00dd9860(Sum_00dd9860(b->mV3C, b->mV30), 0.5f);
+    float scale = 0.5f;
+    if (b->mFC == 0)
+        scale = 0.2f;
+    SetVec_00dd9860(b->mV24, Scaled_00dd9860(Difference_00dd9860(middle, b->mPos), scale));
 
-    float ax = b->mV3C.x - b->mV30.x;
-    float ay = b->mV3C.y - b->mV30.y;
-    float az = b->mV3C.z - b->mV30.z;
-    float t = 1.0f - dist / sqrtf((az * az + ay * ay) + ax * ax);
-
-    if (b->mFC != 0) {
-        float f3 = gUFOScaleInterval;
-        if (b->mD6 != b->mD7) {
-            f3 = 0.05f;
-        }
+    float part = 1.0f - left / DistanceBetween_00dd9860(b->mV3C, b->mV30);
+    float interval = gUFOScaleInterval;
+    if (b->mFC) {
+        if (b->mD6 != b->mD7)
+            interval = 0.05f;
         b->m98 = 1.0f;
-        if (f3 > t) {
-            if (b->mD6 != 0) {
-                b->m98 = (t / f3) * 0.8f + 0.2f;
-                b->m98 = b->m98 * 5.0f;
-                return r;
-            }
-        } else if ((1.0f - f3 < t) && b->mD7 != 0) {
-            b->m98 = (1.0f - (t - (1.0f - f3)) / f3) * 0.8f + 0.2f;
+        if (interval > part) {
+            if (b->mD6)
+                b->m98 = part / interval * 0.8f + 0.2f;
+        } else if (part > 1.0f - interval) {
+            if (b->mD7)
+                b->m98 = (1.0f - (part - (1.0f - interval)) / interval) * 0.8f + 0.2f;
         }
-        t = b->m98;
+        part = b->m98;
     }
-    b->m98 = t * 5.0f;
-    return r;
+    b->m98 = part * 5.0f;
+    return bFlying;
 }
 
 // @ 0x00dd9a10
