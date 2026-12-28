@@ -351,8 +351,10 @@ struct Vec3O : rw::math::fpu::Vector3Template<float, 0> {   // out-of-line copy 
     float& operator[](int i) { return (&x)[i]; }
     float operator[](int i) const { return (&x)[i]; }
 };
+struct Vec3W;
 struct Matrix3_s0049_28d0 {
     float m[9];
+    Vec3W& operator[](int i);                    // row i
     Matrix3_s0049_28d0() {}
     Matrix3_s0049_28d0(const Matrix3_s0049_28d0& src) { Assign(&src); }
     __forceinline void Assign(const Matrix3_s0049_28d0* src) { SameObject<Matrix33>(*this).Assign(SameObject<const Matrix33>(*src)); }             // 0x0041cb40
@@ -365,6 +367,7 @@ struct Vec3W : rw::math::fpu::Vector3Template<float, 0> {   // Vector3 with inli
     float& operator[](int i) { return (&x)[i]; }
     float operator[](int i) const { return (&x)[i]; }
 };
+inline Vec3W& Matrix3_s0049_28d0::operator[](int i) { return ((Vec3W*)m)[i]; }
 struct Vec3P { float x, y, z; };                 // plain POD triple (integer-register copies)
 __forceinline Vec3W* Vec_Sub(Vec3W* out, const Vec3W* a, const Vec3W* b) { return SameFunction<Vec3W* (*)(Vec3W*, const Vec3W*, const Vec3W*)>(static_cast<Vec3BinaryFn>(&rw::math::fpu::operator-))(out, a, b); }     // 0x0041db10
 __forceinline Vec3W* Vec_Sub(Vec3W* out, const Vec3O* a, const Vec3W* b) { return SameFunction<Vec3W* (*)(Vec3W*, const Vec3O*, const Vec3W*)>(static_cast<Vec3BinaryFn>(&rw::math::fpu::operator-))(out, a, b); }
@@ -413,11 +416,9 @@ struct Blk_s0044_e800 {
     __forceinline void Corner(Vec3N* out, int a);             // 0x0043d240 (ret 8)
     void GetBounds(Vec3N* out, unsigned index); // 0x0044d8f0 (ret 8)
 };
-Vec3N g_v492b24;                                // 0x015d6324 dummy third argument
 Vec3N* Cross(Vec3N* out, const Vec3N* a, const Vec3N* b);            // 0x0044e460
 Vec3N* ProjPerp(Vec3N* out, const Vec3N* a, const Vec3N* b);         // 0x004909d0
 void UpdateModel(void* obj);                    // 0x004ae250
-typedef Matrix3_s0049_28d0* (*RotateOrientationFn)(Matrix3_s0049_28d0* out, Vec3N right, Vec3N up, Vec3N forward, Vec3N from, Vec3N to);  // RotateOrientation as its caller passes it
 struct cSPEditorModel934 : public SP::cSPEditorModel {
     void SetUsingSymmetry(bool v);    // 0x004adc20 (ret 4)
 };
@@ -428,6 +429,31 @@ struct Blk934 {
     __forceinline void SetPosition934(const Vec3N* p, bool b);   // 0x00448e90 (ret 8)
 };
 Vec3N g_v492d64d8;                    // 0x015d64d8
+struct SnapAxis_s0049_28d0 {                    // SP::cSPEditorSnapVector
+    Vec3W mNormal;
+    Vec3W mOrigin;
+    void* mTriangleInfo;
+    bool mLockToAxis;
+    ~SnapAxis_s0049_28d0();                     // 0x004ae250
+};
+struct SnapBlock_s0049_28d0 {                   // SP::cSPEditorBlock, as the snapping code uses it
+    char pad0[0x48];
+    Vec3W mPosition;                            // +0x48
+    char pad1[0x60 - 0x54];
+    Matrix3_s0049_28d0 mOrientation;            // +0x60
+    BBox2 GetBBox(int type, bool a, bool b);    // 0x0044ae00
+    Vec3W GetPinPosition(bool a);               // 0x0043d240
+    int GetSnapAxisCount();                     // 0x0044e800
+    SnapAxis_s0049_28d0 GetSnapAxis(int index); // 0x0044d8f0
+};
+Matrix3_s0049_28d0 Transposed(const Matrix3_s0049_28d0& m);                                    // 0x0041ded0
+rw::math::fpu::Vector3Value operator*(const rw::math::fpu::Vector3Template<float, 0>& v, const Matrix3_s0049_28d0& m);   // 0x0041daf0
+Vec3W Cross(const Vec3W& a, const Vec3W& b);                                                   // 0x0044e460
+Vec3W ProjectOnto(const Vec3W& v, const Vec3W& axis);                                          // 0x004909d0
+struct MatrixArg_s0049_28d0 : Matrix3_s0049_28d0 {   // passed by value: its constructor leaves nine unused slots at /Od
+    MatrixArg_s0049_28d0(const Matrix3_s0049_28d0& o) : Matrix3_s0049_28d0(o) { ScratchSlots<9>(); }
+};
+typedef Matrix3_s0049_28d0 (*RotateOrientationFn)(MatrixArg_s0049_28d0 m, Vec3W from, Vec3W to);  // RotateOrientation (0x004906e0) as its caller passes it
 __forceinline bool Vector3_NotEqual(const Vec3N* a, const Vec3N* b) { return SameFunction<bool (*)(const Vec3N*, const Vec3N*)>(static_cast<Vec3NeFn>(&rw::math::fpu::operator!=))(a, b); }  // 0x0041dd30
 bool BlockBlocked(Blk_s0044_e800* b);                  // 0x004a7e60
 // ---- items of slice s004928d0 end
@@ -10382,86 +10408,32 @@ DequeHead* DequeHead::BuildLimb(unsigned int n, unsigned int)
 }
 
 // @ 0x004928d0
-void FUN_004928d0(Blk_s0044_e800* p, Vec3W pos, Matrix3_s0049_28d0 rot, Vec3W* outPos, Matrix3_s0049_28d0* outRot, int idx)
+void FUN_004928d0(SnapBlock_s0049_28d0* p, Vec3W pos, Matrix3_s0049_28d0 rot, Vec3W* outPos, Matrix3_s0049_28d0* outRot, int idx)
 {
-    void* bb[6];
-    p->GetBBox(bb, 0, 0, 0);
-    outPos->x = pos.x;
-    outPos->y = pos.y;
-    outPos->z = pos.z;
+    BBox2 bounds = p->GetBBox(0, false, false);
+    *outPos = pos;
     *outRot = rot;
-    int n = p->Count();
-
+    int axisCount = p->GetSnapAxisCount();
     if (idx == -1) {
-        Vec3N corner;
-        p->Corner(&corner, 0);
-        Matrix3_s0049_28d0 inv;
-        Mat_Inverse(&inv, &rot);
-        Vec3W sub;
-        Vec3W* r1 = Vec_Sub(&sub, (const Vec3W*)&p->mPosition, (const Vec3W*)&pos);
-        Vec3W* r2 = Vec_MulMat((Vec3W*)0, r1, &inv);
-        Vec3W term;
-        term.x = corner.x;
-        term.y = corner.y;
-        term.z = r2->x;
-        {
-            Vec3W tgt;
-            tgt.x = r2->x; tgt.y = r2->y; tgt.z = r2->z;
-            tgt.x = corner.x;
-            tgt.y = corner.y;
-            term.x = tgt.x; term.y = tgt.y;
-        }
-        Vec3W* r3 = Vec_Add((Vec3W*)0, &term, (const Vec3W*)&p->mPosition);
-        outPos->x = r3->x;
-        outPos->y = r3->y;
-        outPos->z = r3->z;
-        return;
-    }
-
-    if (idx >= 0 && idx < n) {
-        Matrix3_s0049_28d0 localRot;
-        localRot.Assign(&rot);
-        Vec3W sub;
-        Vec3W* r1 = Vec_Sub(&sub, (const Vec3W*)&pos, (const Vec3W*)&p->mPosition);
-        Vec3W rel; rel.x = r1->x; rel.y = r1->y; rel.z = r1->z;
-        Matrix3_s0049_28d0 inv;
-        Mat_Inverse(&inv, &localRot);
-        Vec3W r2;
-        {
-            Vec3W* p2 = Vec_MulMat(&r2, &rel, &inv);
-            (void)p2;
-        }
-        Vec3W snapped;
-        p->GetBounds((Vec3N*)&snapped, (unsigned)idx);
-        Vec3W rs;
-        Vec3W* rr = Vec_Sub(&rs, &r2, &snapped);
-        Vec3N e2l; e2l.x = rr->x; e2l.y = rr->y; e2l.z = rr->z;
-        Vec3N cross;
-        Cross(&cross, (const Vec3N*)&snapped, &g_v492b24);
-        Vec3N proj;
-        ProjPerp(&proj, &e2l, &cross);
-        Vec3W sr;
-        Vec3W* srr = Vec_Add(&sr, (const Vec3W*)&proj, (const Vec3W*)&snapped);
-        Vec3N term; term.x = srr->x; term.y = srr->y; term.z = srr->z;
-        term.z = snapped.z;
-        Vec3W fr;
-        Vec3W* frr = Vec_Add(&fr, (const Vec3W*)&term, (const Vec3W*)&p->mPosition);
-        outPos->x = frr->x;
-        outPos->y = frr->y;
-        outPos->z = frr->z;
-
-        Vec3W row3;
-        row3.x = localRot.m[6]; row3.y = localRot.m[7]; row3.z = localRot.m[8];
-        Vec3W l2;
-        {
-            Vec3W* pl = Vec_MulMat(&l2, &row3, &localRot);
-            (void)pl;
-        }
-        Vec3N l3; l3.x = l2.x; l3.y = l2.y; l3.z = snapped.z;
-        Matrix3_s0049_28d0 built;
-        SameFunction<RotateOrientationFn>(&SP::EditorUtils::RotateOrientation)(&built, *(Vec3N*)&pos, *(Vec3N*)&rel, *(Vec3N*)&snapped, l3, *(Vec3N*)&l2);
-        *outRot = built;
-        UpdateModel(0);
+        Vec3W origin = p->GetPinPosition(false);
+        Vec3W local((pos - p->mPosition) * Transposed(p->mOrientation));
+        local[0] = origin[0];
+        local[1] = origin[1];
+        *outPos = local * p->mOrientation + p->mPosition;
+    } else if (idx >= 0 && idx < axisCount) {
+        Matrix3_s0049_28d0 orient(p->mOrientation);
+        Vec3W rel(pos - p->mPosition);
+        Vec3W localPos(rel * Transposed(orient));
+        SnapAxis_s0049_28d0 snapVector = p->GetSnapAxis(idx);
+        Vec3W dirFrom(localPos - snapVector.mOrigin);
+        ScratchSlots<7>();
+        Vec3W cross = Cross(snapVector.mNormal, *(const Vec3W*)&kZAxis);
+        Vec3W result(ProjectOnto(dirFrom, cross) + snapVector.mOrigin);
+        result[2] = localPos[2];
+        *outPos = result * orient + p->mPosition;
+        Vec3W upAxis(orient[2]);
+        Vec3W newNormal(snapVector.mNormal * orient);
+        *outRot = SameFunction<RotateOrientationFn>(&SP::EditorUtils::RotateOrientation)(rot, newNormal, upAxis);
     }
 }
 
