@@ -6386,7 +6386,7 @@ inline void DestroyIds_s2b3d0(Id* first, Id* last)
 }
 namespace mig_0066f9f0 { namespace port_006707a0 { struct IdVector {
     Id* b; Id* e; Id* c;
-    void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
+    __declspec(noalias) void DoInsertValue(Id* pos, const Id* v);  // @ 0x4786e0
     __forceinline Id* erase(Id* first, Id* last)
     {
         Id* const position = CopyIds_s2b3d0(last, e, first);
@@ -6435,7 +6435,7 @@ struct PropBaseA22 {
     void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags);
     void GetBufs(IdVector* out, unsigned int flags);
     void FUN_00f2b790();
-    bool FUN_00f2bd50(void* stream, unsigned int b);
+    bool FUN_00f2bd50(void* stream, bool bPretty);
     bool FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out);
     bool FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out);
     char pad[0x78];
@@ -6667,7 +6667,7 @@ char* FUN_00f2bcb0(Big188_s2b3d0* first, Big188_s2b3d0* last, char* out) {
 }
 
 // ---- moved from match/slices/s00f2b3d0/s00f2b3d0.cpp (0x00f2bd50 .. 0x00f2c330)
-struct WAlloc_s2b3d0 { char c; WAlloc_s2b3d0() { c = 0; } };
+struct WAlloc_s2b3d0 { char c; };
 struct WString_s2b3d0 {
     wchar_t* b; wchar_t* e; wchar_t* c; WAlloc_s2b3d0 a;
     WString_s2b3d0(WAlloc_s2b3d0 al, const wchar_t* fmt, ...);           // @ 0x473020
@@ -6679,50 +6679,65 @@ struct XmlTextWriter_s2b3d0 {
     virtual bool EndElement(const wchar_t* name);                        // +0x0c
     virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
     virtual bool WriteText(const wchar_t* text);                         // +0x20
-    XmlTextWriter_s2b3d0(unsigned int stream, int zero);                 // @ 0x901a10
-    ~XmlTextWriter_s2b3d0();                                             // @ 0x901a50
-    bool WriteXmlHeader();                                               // @ 0x901960
 };
 extern const void* PTR_FUN_0148c67c_s2b3d0;
 
-// @ 0x00f2bd50
-bool PropBaseA22::FUN_00f2bd50(void* a, unsigned int b)
-{
-    struct Sink_s2bd50 {
-        const void* vtbl; XmlTextWriter_s2b3d0 w;
-        Sink_s2bd50(unsigned int s) : vtbl(&PTR_FUN_0148c67c_s2b3d0), w(s, 0) {}
-    } sink(b);
-    ((EA::XML::XmlTextWriter*)&sink.w)->SetOutputStream((EA::IO::IStream*)a, b);
-    bool hdr = sink.w.WriteXmlHeader();
-    WString_s2b3d0 typeStr(WAlloc_s2b3d0(), L"0x%08x", mModelType);
-    WString_s2b3d0 verStr(WAlloc_s2b3d0(), L"0x%08x", 0x11);
-    bool ok;
-    if (!hdr) ok = false;
-    else ok = sink.w.StartElement(L"sporemodel")
-           && sink.w.StartElement(L"properties")
-           && sink.w.StartElement(L"modeltype")
-           && sink.w.WriteText(typeStr.b)
-           && sink.w.EndElement(L"modeltype")
-           && sink.w.StartElement(L"version")
-           && sink.w.WriteText(verStr.b)
-           && sink.w.EndElement(L"version")
-           && sink.w.EndElement(L"properties")
-           && sink.w.StartElement(L"assets");
-    IdVector ids; ids.b = 0; ids.e = 0; ids.c = 0;
-    GetBufs(&ids, 0xf00);
-    unsigned int n = (unsigned int)(ids.e - ids.b);
-    for (unsigned int i = 0; i < n; i++) {
-        if (ok) ok = sink.w.StartElement(L"asset"); else ok = false;
-        WString_s2b3d0 idStr(WAlloc_s2b3d0(), L"%I64d", ids.b[i].lo, ids.b[i].hi);
-        if (ok) ok = sink.w.WriteText(idStr.b) && sink.w.EndElement(L"asset"); else ok = false;
+struct ModelXmlSink_00f2bd50 {
+    const void* mpVtbl;
+    EA::XML::XmlTextWriter mWriter;                                     // +0x04
+    ModelXmlSink_00f2bd50(bool bPretty) : mpVtbl(&PTR_FUN_0148c67c_s2b3d0), mWriter(bPretty, EA::XML::XmlTextWriter::kOutputEncodingUTF8) {}
+    ~ModelXmlSink_00f2bd50() { mpVtbl = &PTR_FUN_0148c67c_s2b3d0; }
+};
+struct AssetIdVector_00f2bd50 {
+    Id* mpBegin;
+    Id* mpEnd;
+    Id* mpCapacity;
+    int mnAllocator[2];
+    AssetIdVector_00f2bd50() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AssetIdVector_00f2bd50()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            ::operator delete[](mpBegin);
     }
-    if (ids.b && ((int*)ids.b)[-1] != 0) ::operator delete[](ids.b);
-    bool result = false;
-    if (ok && sink.w.EndElement(L"assets") && Simulator::ToXmlScenarioResource(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
-        result = true;
-    sink.vtbl = &PTR_FUN_0148c67c_s2b3d0;
-    sink.w.~XmlTextWriter_s2b3d0();
-    return result;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    const Id& operator[](unsigned int i) const { return mpBegin[i]; }
+};
+
+// @ 0x00f2bd50
+bool PropBaseA22::FUN_00f2bd50(void* pStream, bool bPretty)
+{
+    ModelXmlSink_00f2bd50 sink(bPretty);
+    sink.mWriter.SetOutputStream((EA::IO::IStream*)pStream, bPretty);
+    bool ok = true;
+    ok = ok && sink.mWriter.WriteXmlHeader();
+    XmlTextWriter_s2b3d0& writer = (XmlTextWriter_s2b3d0&)sink.mWriter;
+    WString_s2b3d0 typeText(WAlloc_s2b3d0(), L"0x%08x", mModelType);
+    WString_s2b3d0 versionText(WAlloc_s2b3d0(), L"0x%08x", 0x11);
+    ok = ok
+        && writer.StartElement(L"sporemodel")
+        && writer.StartElement(L"properties")
+        && writer.StartElement(L"modeltype")
+        && writer.WriteText(typeText.b)
+        && writer.EndElement(L"modeltype")
+        && writer.StartElement(L"version")
+        && writer.WriteText(versionText.b)
+        && writer.EndElement(L"version")
+        && writer.EndElement(L"properties")
+        && writer.StartElement(L"assets");
+    {
+        AssetIdVector_00f2bd50 ids;
+        GetBufs((IdVector*)&ids, 0xf00);
+        for (unsigned int i = 0, n = ids.size(); i < n; ++i) {
+            ok = ok && writer.StartElement(L"asset");
+            WString_s2b3d0 idText(WAlloc_s2b3d0(), L"%I64d", ids[i].lo, ids[i].hi);
+            ok = ok && writer.WriteText(idText.b) && writer.EndElement(L"asset");
+        }
+    }
+    ok = ok
+        && writer.EndElement(L"assets")
+        && Simulator::ToXmlScenarioResource(&sink, 0, this)
+        && writer.EndElement(L"sporemodel");
+    return ok;
 }
 
 // @ 0x00f2c070
@@ -6856,7 +6871,7 @@ struct TypeD_s00df_a5c0 { TypeD_s00df_a5c0& Assign(const TypeD_s00df_a5c0&); };
 static __forceinline void FUN_00dfb3c0_s2c470(void* self, void* src) throw() { ((TypeD_s00df_a5c0*)self)->Assign(*(const TypeD_s00df_a5c0*)src); }
 struct Vec44_dfcb00 { Vec44_dfcb00& operator=(const Vec44_dfcb00&); };
 static __forceinline void FUN_00dfcb00_s2c470(void* self, void* src) throw() { *(Vec44_dfcb00*)self = *(const Vec44_dfcb00*)src; }
-static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b); }
+static __forceinline char FUN_00f2bd50_s2c470(void* self, void* stream, int b) throw() { return ((PropBaseA22*)self)->FUN_00f2bd50(stream, b != 0); }
 struct CStr { CStr* AssignFrom(CStr*); };
 static __forceinline void FUN_00dfae00_s2c470(void* self, void* src) throw() { ((CStr*)self)->AssignFrom((CStr*)src); }
 struct E44_s2d680 { char pad[0x44]; };
