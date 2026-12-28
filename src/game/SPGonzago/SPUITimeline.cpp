@@ -6,6 +6,7 @@
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "SPGonzago/CatmullRom2D.h"
 #include "map_index.h"
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -1167,27 +1168,6 @@ struct cSPHintMgr                                          // object returned by
 };
 void  FUN_00677360(int);                                    // 0x00677360
 void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
-// A 2D point with constructors, for the curve arithmetic below; Vector2Template itself has none.
-struct Vector2Value : Vector2 {
-    Vector2Value() {}
-    Vector2Value(float px, float py) { x = px; y = py; }
-};
-inline Vector2Value operator*(const Vector2Value& v, float s) { return Vector2Value(v.x * s, v.y * s); }
-inline Vector2Value operator+(const Vector2Value& a, const Vector2Value& b) { return Vector2Value(a.x + b.x, a.y + b.y); }
-inline Vector2Value operator-(const Vector2Value& a, const Vector2Value& b) { return Vector2Value(a.x - b.x, a.y - b.y); }
-inline Vector2Value operator-(const Vector2Value& v) { return Vector2Value(-v.x, -v.y); }
-
-// The point at t on the Catmull-Rom curve that runs from p1 to p2.  It stands ahead of the other
-// functions because cl keeps the sign mask of -p0 in a register when it compiles this one later.
-// @ 0x00e3a000
-Vector2Value EvalCatmullRom2D(const Vector2Value& p0, const Vector2Value& p1, const Vector2Value& p2, const Vector2Value& p3, float t)
-{
-    return (p1 * 2.0f
-            + (-p0 + p2) * t
-            + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * t * t
-            + (-p0 + p1 * 3.0f - p2 * 3.0f + p3) * t * t * t) * 0.5f;
-}
-
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
