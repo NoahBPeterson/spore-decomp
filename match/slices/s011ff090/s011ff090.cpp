@@ -3,18 +3,12 @@
 // rw animation format-blend code, plus the registered-state lookup (the registration
 // and format-stride helpers are in src/game/RenderWare/_at_011f0000.cpp).
 //
-// POLICY (symbols/renderware4_core.txt): RenderWare 4 core is equivalence-only -- the
-// functions that make calls cannot reproduce the original single-object bytes, because the
-// original was built with /GL+/LTCG and its register allocation spans call boundaries.  The
-// leaf functions (no calls) below are written to the original shape and may be byte-exact
-// under /vc71; the callers are complete, behaviourally equivalent reconstructions.  See
-// nonmatching.txt.
-//
 // Flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 #include "types.h"
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
+#include <string.h>
 
 typedef uint8_t  u8;
 typedef uint16_t u16;
@@ -78,132 +72,6 @@ static __forceinline float divss(float x, float y)
 // 0x0171e268: array of registered state pointers, 0x0171e2a8: its count.
 extern void* g_stateTable_171e268[16];   // 0x0171e268
 extern int   g_stateCount_171e2a8;       // 0x0171e2a8
-
-// ======================================================================================
-// 0x011ff090: 2D format blend.  The low byte of countA/countC is the number of quaternion
-// (4-float) elements blended with a slerp/lerp path; the high byte is the number of scalar
-// elements lerped.  When the flag pointer's dword is non-zero the blend negates the second
-// source (b) before interpolating.
-// ======================================================================================
-// @ 0x011ff090
-void BlendQuatArray(float* dst, u32 count, float* srcA, u32 countA, float* srcB,
-                    u32 countC, float t, const int* flagPtr)
-{
-    u32 nQuatMin;
-    u32 nQuatRest;
-    int nScalarRest;
-    float* pA;
-
-    if ((u8)countA <= (u8)countC) {
-        nQuatMin = (u8)countA;
-        nQuatRest = (u8)countC - nQuatMin;
-    } else {
-        nQuatMin = (u8)countC;
-        nQuatRest = (u8)countA - nQuatMin;
-    }
-    {
-        u32 c = (u8)count;
-        if (c < nQuatMin) nQuatMin = c;
-        nScalarRest = (int)(c - nQuatMin);
-    }
-
-    while (nQuatMin != 0) {
-        float b0 = srcB[0], b1 = srcB[1], b2 = srcB[2], b3 = srcB[3];
-        float u = fsingle(1.0f - t);
-        float r0 = b0, r1 = b1, r2 = b2, r3 = b3;
-
-        {
-            float a0 = srcA[0], a1 = srcA[1], a2 = srcA[2], a3 = srcA[3];
-            float w0 = t, w1 = t, w2 = t, w3 = t;
-            float u0 = u, u1 = u, u2 = u, u3 = u;
-            float dot;
-            if (*flagPtr == 0) {
-                dot = ((a0 * b0 + a1 * b1) + a2 * b2) + a3 * b3;
-            } else {
-                dot = ((a0 * -b0 + a1 * -b1) + a2 * -b2) + a3 * -b3;
-            }
-            if (dot < 0.999f) {
-                // 011ff090 recomputes the shared 1/sin(theta) once (divps of the packed ones) then
-                // multiplies both sine terms by it.
-                float theta = fsingle((float)acos((double)dot));
-                float s = fsingle(fsin32(theta));
-                float invS = fsingle(1.0f / s);
-                float su = fsingle(fsin32(fsingle(u * theta)) * invS);
-                float st = fsingle(fsin32(fsingle(t * theta)) * invS);
-                u0 = u1 = u2 = u3 = su;
-                w0 = w1 = w2 = w3 = st;
-            }
-            if (*flagPtr == 0) {
-                r0 = a0 * u0 + b0 * w0;
-                r1 = a1 * u1 + b1 * w1;
-                r2 = a2 * u2 + b2 * w2;
-                r3 = a3 * u3 + b3 * w3;
-            } else {
-                // the original negates b with a packed multiply by -1.0; folding that into a
-                // subtraction of the product is exact (and keeps the +0.0/-0.0 signs right).
-                r0 = a0 * u0 - b0 * w0;
-                r1 = a1 * u1 - b1 * w1;
-                r2 = a2 * u2 - b2 * w2;
-                r3 = a3 * u3 - b3 * w3;
-            }
-        }
-
-        dst[0] = r0; dst[1] = r1; dst[2] = r2; dst[3] = r3;
-        dst += 4; srcA += 4; srcB += 4; ++flagPtr;
-        --nQuatMin;
-    }
-
-    // the loop already advanced srcA past the blended quaternions; the surplus copy and the
-    // scalar tail continue from there (the original advances its `local_1d0` the same way).
-    pA = srcA;
-
-    // copy the surplus quaternion elements from the longer source, unblended.  The original writes
-    // through a temporary pointer (pfVar17), so this copy does NOT advance `dst`; `dst` only moves
-    // on by nScalarRest*4 for the scalar (second) dimension below, which then overwrites the tail
-    // of this copied region.
-    if ((u8)countA <= (u8)countC) {
-        int n = (int)nQuatRest * 4;
-        float* w = dst;
-        while (n--) *w++ = *pA++;
-    } else {
-        int n = (int)nQuatRest * 4;
-        float* w = dst;
-        while (n--) *w++ = *srcB++;
-    }
-
-    dst += nScalarRest * 4;
-
-    // second dimension: scalar (single-float) elements, plain lerp.
-    {
-        u32 nMin, nRest;
-        u8 hiA = (u8)(countA >> 8);
-        u8 hiC = (u8)(countC >> 8);
-        if (hiA <= hiC) {
-            nMin = hiA;
-            nRest = hiC - nMin;
-        } else {
-            nMin = hiC;
-            nRest = hiA - nMin;
-        }
-        {
-            u32 c = (count >> 8) & 0xff;
-            if (nMin <= c) c = nMin;
-            nMin = c;
-        }
-        if (nMin != 0) {
-            // the original writes the scalar lerps through a temporary pointer, so `dst` stays at
-            // the start of this region; the tail copy below then overwrites its first nRest words.
-            u32 k = nMin;
-            float* w = dst;
-            do {
-                *w = (*srcB - *pA) * t + *pA;
-                ++pA; ++srcB; ++w;
-            } while (--k);
-        }
-        if (hiA <= hiC) srcB = pA;
-        for (; nRest != 0; --nRest) *dst++ = *srcB++;
-    }
-}
 
 // ======================================================================================
 // One quaternion slerp/nlerp step shared by 0x011ff680 and 0x011ffb60:
@@ -308,6 +176,103 @@ static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
     return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(LANE(a, 0), LANE(b, 0)), _mm_mul_ps(LANE(a, 1), LANE(b, 1))),
                                  _mm_mul_ps(LANE(a, 2), LANE(b, 2))), _mm_mul_ps(LANE(a, 3), LANE(b, 3)));
 }
+
+struct __declspec(align(16)) BlendWeight
+{
+    __m128 value;
+    BlendWeight() {}
+};
+
+static __forceinline void InterpolateQuat(__m128& out, const __m128& a, const __m128& b, float amount)
+{
+    BlendWeight aWeight, bWeight;
+    __m128& wa = aWeight.value;
+    __m128& wb = bWeight.value;
+    const __m128 t = Splat(amount);
+    wb = t;
+    wa = _mm_sub_ps(Splat(1.0f), t);
+    const __m128 dot = Dot4(a, b);
+    if (Greater(Splat(0.999f), dot)) {
+        const __m128 theta = ACos4(dot);
+        const __m128 inv = _mm_div_ps(Splat(1.0f), Sin4(theta));
+        wa = _mm_mul_ps(Sin4(_mm_mul_ps(wa, theta)), inv);
+        wb = _mm_mul_ps(Sin4(_mm_mul_ps(wb, theta)), inv);
+    }
+    const __m128 x = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 0)), _mm_mul_ps(wb, LANE(b, 0)));
+    const __m128 y = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 1)), _mm_mul_ps(wb, LANE(b, 1)));
+    const __m128 z = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 2)), _mm_mul_ps(wb, LANE(b, 2)));
+    const __m128 w = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 3)), _mm_mul_ps(wb, LANE(b, 3)));
+    out = _mm_shuffle_ps(_mm_shuffle_ps(x, y, 0x10), _mm_shuffle_ps(z, w, 0x32), 0x88);
+}
+
+// The flag for each quaternion selects the sign of the second source.
+// @ 0x011ff090
+void BlendQuatArray(float* dst, BlendCounts count, const float* srcA, BlendCounts countA,
+                    const float* srcB, BlendCounts countB, float t, const int* flags)
+{
+    unsigned common, extra;
+    unsigned copyB = countB.m_quats < countA.m_quats;
+    if (copyB) {
+        common = countB.m_quats;
+        extra = countA.m_quats - common;
+    } else {
+        common = countA.m_quats;
+        extra = countB.m_quats - common;
+    }
+    unsigned total = count.m_quats;
+    unsigned matched = common;
+    if (total < matched)
+        matched = total;
+    common = matched;
+    unsigned skip = (total - common) - extra;
+
+    const __m128* a = (const __m128*)srcA;
+    __m128* out = (__m128*)dst;
+    const __m128* b = (const __m128*)srcB;
+    for (; common; --common) {
+        if (*flags)
+            InterpolateQuat(*out, *a, _mm_mul_ps(*b, Splat(-1.0f)), t);
+        else
+            InterpolateQuat(*out, *a, *b, t);
+        ++out;
+        ++a;
+        ++b;
+        ++flags;
+    }
+    if (copyB) {
+        memcpy(out, b, extra * sizeof(*b));
+        b += extra;
+    } else {
+        memcpy(out, a, extra * sizeof(*a));
+        a += extra;
+    }
+    out += extra + skip;
+
+    copyB = countB.m_floats < countA.m_floats;
+    if (copyB) {
+        common = countB.m_floats;
+        extra = countA.m_floats - common;
+    } else {
+        common = countA.m_floats;
+        extra = countB.m_floats - common;
+    }
+    unsigned scalars = count.m_floats < common ? count.m_floats : common;
+    const float* fa = (const float*)a;
+    const float* fb = (const float*)b;
+    float* dest = (float*)out;
+    for (; scalars; --scalars) {
+        *dest = (*fb - *fa) * t + *fa;
+        ++fa;
+        ++fb;
+        ++dest;
+    }
+    // The scalar tail copy starts at the beginning of the scalar output.
+    if (copyB)
+        memcpy(out, fb, extra * sizeof(float));
+    else
+        memcpy(out, fa, extra * sizeof(float));
+}
+
 // v / |v|: rsqrt estimate with two Newton-Raphson steps
 static __forceinline __m128 Normalize4(__m128 v)
 {

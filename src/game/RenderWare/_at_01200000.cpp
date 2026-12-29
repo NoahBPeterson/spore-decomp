@@ -754,142 +754,6 @@ int __cdecl FUN_01201a20(VolumeCastResult* out, const __m128* from, const __m128
 
 extern float gVolumeCastEpsilon;        // 0x0171e520 (.bss, set at runtime)
 
-// Closest point on a triangle and its barycentric weights. The result identifies
-// the nearest vertex (0..2), edge (3..5) or the face interior (6).
-// Internal linkage lets VC71 pass the three vertices in registers.
-// @ 0x01201c70
-static __declspec(noinline) int FUN_01201c70(const __m128* v0, const __m128* v1, const __m128* v2,
-                                           __m128* outVec, float* outS, float* outT, const __m128* point)
-{
-    __m128 edge1 = _mm_sub_ps(*v1, *v0);
-    __m128 edge2 = _mm_sub_ps(*v2, *v0);
-    __m128 delta = _mm_sub_ps(*v0, *point);
-    __m128 edge1Squared = DotSeg_sv(edge1, edge1);
-    float b = Get0_sv(DotSeg_sv(edge1, edge2));
-    float c = Get0_sv(DotSeg_sv(edge2, edge2));
-    float d = Get0_sv(DotSeg_sv(edge1, delta));
-    float e = Get0_sv(DotSeg_sv(edge2, delta));
-
-    float det = c * edge1Squared.m128_f32[0] - b * b;
-    float sdet = e * b - d * c;
-    float tdet = d * b - e * edge1Squared.m128_f32[0];
-
-    // Choose an edge for the constrained solve, or use the interior solution.
-    int code;
-    if (det < gVolumeCastEpsilon)
-    {
-        // For a degenerate triangle, project onto its longest edge.
-        float v = edge1Squared.m128_f32[0] - b * 2.0f + c;
-        if (edge1Squared.m128_f32[0] > c)
-            code = edge1Squared.m128_f32[0] > v ? 0 : 2;
-        else
-            code = c > v ? 1 : 2;
-    }
-    else if (tdet + sdet > det)
-    {
-        if (sdet < 0.0f)
-            code = e + c < d + b ? 1 : 2;
-        else if (tdet < 0.0f)
-            code = d + edge1Squared.m128_f32[0] < e + b ? 0 : 2;
-        else
-            code = 2;
-    }
-    else if (sdet < 0.0f)
-        code = 0.0f - e > 0.0f ? 1 : 0;
-    else if (tdet < 0.0f)
-        code = 0.0f - d > 0.0f ? 0 : 1;
-    else
-        code = 3;
-
-    float s, t;
-    switch (code)
-    {
-    default:
-    {
-        // Refine the reciprocal twice before solving for the two weights.
-        __m128 det4 = Splat_sv(det);
-        __m128 estimate = _mm_rcp_ps(det4);
-        __m128 two = Splat_sv(2.0f);
-        estimate = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(estimate, det4)), estimate);
-        estimate = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(estimate, det4)), estimate);
-        float inv = Get0_sv(estimate);
-        s = inv * sdet;
-        t = inv * tdet;
-        code = 6;
-        break;
-    }
-    case 2:
-    {
-        // On the opposite edge the weights sum to one.
-        float x = e + c - b - d;
-        if (x <= 0.0f)
-        {
-            s = 0.0f;
-            t = 1.0f;
-            code = 2;
-        }
-        else
-        {
-            float v = edge1Squared.m128_f32[0] - b * 2.0f + c;
-            if (x >= v)
-            {
-                s = 1.0f;
-                t = 0.0f;
-                code = 1;
-            }
-            else
-            {
-                s = x / v;
-                t = 1.0f - s;
-                code = 5;
-            }
-        }
-        break;
-    }
-    case 1:
-        s = 0.0f;
-        if (e >= 0.0f)
-        {
-            t = 0.0f;
-            code = 0;
-        }
-        else if (0.0f - e >= c)
-        {
-            t = 1.0f;
-            code = 2;
-        }
-        else
-        {
-            t = 0.0f - e / c;
-            code = 4;
-        }
-        break;
-    case 0:
-        if (d >= 0.0f)
-        {
-            s = 0.0f;
-            code = 0;
-        }
-        else if (0.0f - d >= edge1Squared.m128_f32[0])
-        {
-            s = 1.0f;
-            code = 1;
-        }
-        else
-        {
-            s = 0.0f - d / edge1Squared.m128_f32[0];
-            code = 3;
-        }
-        t = 0.0f;
-        break;
-    }
-
-    *outS = s;
-    *outT = t;
-    *outVec = _mm_add_ps(_mm_add_ps(*v0, _mm_mul_ps(edge1, Splat_sv(s))), _mm_mul_ps(edge2, Splat_sv(t)));
-    return code;
-}
-
 // ---------------------------------------------------------------------------------------------
 // TriangleVolume (0x01202020 .. 0x01202af0), RenderWare 4 core built with the VC .NET 2003 toolset.
 
@@ -980,25 +844,12 @@ struct AABB {
 // The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
 // +0x50 radius, +0x5c flags (bit 1 = normal dirty).
 struct SPMeshFrame;
-struct VolumeCastResult;
-
-// The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
-// +0x50 radius, +0x5c flags (bit 1 = normal dirty).
-class TriangleVolume_s0120_1810 {
-public:
-    unsigned char m[0x60];
-    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
-    void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
-};
-
 class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    void GetWorldNormal(__m128 *normal, const void *xf) const { ((const TriangleVolume_s0120_1810*)this)->GetWorldNormal(normal, xf); }
+    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
     void BuildFrame(SPMeshFrame *o, const void *xf) const;                     // 0x01202ca0
-    int  LinearCast(const __m128 *from, const __m128 *to, const void *xf, VolumeCastResult *out) const;   // 0x01203ee0
     int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
 };
 
@@ -1401,34 +1252,11 @@ uint32_t SegSrc::Build3(uint32_t a1, uint32_t a2, SegBlock* out)
     return 1;
 }
 
-// |x| + |y| + |z| of a vector, summed as (z + y) + x.
-static __forceinline __m128 Splat_s03110(float f) { return _mm_set_ps1(f); }
 static __forceinline float LaneX(__m128 v) { return v.m128_f32[0]; }
 static __forceinline float LaneY(__m128 v) { return v.m128_f32[1]; }
 static __forceinline float LaneZ(__m128 v) { return v.m128_f32[2]; }
 
-// @ 0x012030c0
-static __declspec(noinline) float AbsSum3(const __m128& v)
-{
-    __m128 a = _mm_max_ps(_mm_mul_ps(Splat_s03110(-1.0f), v), v);
-    return LaneX(a) + LaneY(a) + LaneZ(a);
-}
-
 // ---------------------------------------------------------------------------------------------
-// Swept sphere vs triangle (0x01203110), the static helper of TriangleVolume::LinearCast.
-// Moller-Trumbore with the sphere radius as tolerance: reject when the start is more than `radius` behind the
-// plane or the ray misses the triangle grown by radius * |edge cross|_1; cast the plane shifted by the radius
-// for a face hit; else take the closest point to the start (a penetration when the sphere already overlaps) and
-// walk up to 5 steps over the triangle's vertices (ray vs sphere) and edges (ray vs capsule).  Features: 0..2
-// vertices, 3 = v0v1, 4 = v0v2, 5 = v1v2, 6 = face.  out: +0x10 position, +0x20 normal, +0x30 feature
-// coordinates, +0x40 fraction.
-
-
-struct Real {           // float passed by value as a 4-byte struct (integer push)
-    float f;
-};
-static __forceinline Real MakeReal_sl(float x) { Real r; r.f = x; return r; }
-
 struct CastFraction {   // hit parameter as numerator / denominator
     float num, den;
 };
@@ -1436,51 +1264,16 @@ struct CastFraction {   // hit parameter as numerator / denominator
 // rw::math::vpu::Vector3 stores through its vector and reads it back.
 inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(__m128 const& v) { mV = v; return *this; }
 inline rw::math::vpu::Vector3::operator __m128 const&() const { return mV; }
+inline rw::math::vpu::Vector3::Vector3(__m128 const& v) : mV(v) {}
+inline rw::math::vpu::Vector3::Vector3(Vector3 const& v) : mV(v.mV) {}
+inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(Vector3 const& v) { mV = v.mV; return *this; }
 
 // ray from+dir*t vs sphere(center, radius); returns <0 on error, else #roots (cdecl)
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir, const __m128* center, float radius);   // 0x01206cd0
 // ray vs capsule around the segment point + s*axis (cdecl)
-extern "C" int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis, Real axisLength2, Real radius, int a, int b);   // 0x01205a30
+extern "C" int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis, float axisLength2, float radius, int a, int b);   // 0x01205a30
 
 static __forceinline __m128 Splat_sl(float f) { return _mm_set_ps1(f); }
-static __forceinline __m128 SplatX_sl(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
-
-union Vec4Access_sl {
-    __m128 v;
-    float f[4];
-};
-static __forceinline float Get_sl(__m128 v, int i)
-{
-    Vec4Access_sl a;
-    a.v = v;
-    return a.f[i];
-}
-static __forceinline __m128 Vector4_sl(float x, float y, float z, float w)
-{
-    Vec4Access_sl a;
-    a.f[0] = x;
-    a.f[1] = y;
-    a.f[2] = z;
-    a.f[3] = w;
-    return a.v;
-}
-
-// broadcast x*x' + (y*y' + z*z')
-static __forceinline __m128 Dot3_sl(__m128 a, __m128 b)
-{
-    __m128 x2 = _mm_mul_ps(a, b);
-    __m128 r = _mm_add_ps(x2, _mm_add_ps(_mm_shuffle_ps(x2, x2, 1), _mm_shuffle_ps(x2, x2, 2)));
-    return SplatX_sl(r);
-}
-
-// a x b = a.yzx * b.zxy - b.yzx * a.zxy
-static __forceinline __m128 Cross_sl(__m128 a, __m128 b)
-{
-    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
-    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
-    return _mm_sub_ps(c1, c0);
-}
-
 // two Newton-Raphson steps of rcp
 static __forceinline __m128 Reciprocal_sl(float f)
 {
@@ -1490,271 +1283,6 @@ static __forceinline __m128 Reciprocal_sl(float f)
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     return r;
-}
-
-// two Newton-Raphson steps of rsqrt, then d * (1/|d|)
-static __forceinline __m128 Normalize3_sl(__m128 d)
-{
-    const __m128 half = Splat_sl(0.5f);
-    const __m128 one = Splat_sl(1.0f);
-    __m128 len2 = Dot3_sl(d, d);
-    __m128 r = _mm_rsqrt_ps(len2);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    return _mm_mul_ps(d, r);
-}
-
-// |x| + |y| + |z| summed as (|z| + |y|) + |x|
-static __forceinline float AbsSum3Inline_sl(const __m128& v)
-{
-    __m128 a = _mm_max_ps(_mm_mul_ps(Splat_sl(-1.0f), v), v);
-    return Get_sl(a, 0) + Get_sl(a, 1) + Get_sl(a, 2);
-}
-
-// @ 0x01203110
-static int SphereTriangleLinearCast(const __m128& from, VolumeCastResult* out, const __m128& sweep,
-                                    const __m128& v0, const __m128& v1, const __m128& v2, Real radiusArg)
-{
-    const float radius = radiusArg.f;
-    out->mFraction = 0.0f;
-    __m128 e1 = _mm_sub_ps(v1, v0);
-    __m128 e2 = _mm_sub_ps(v2, v0);
-    __m128 start = _mm_sub_ps(from, v0);
-    __m128 dir = sweep;
-
-    // determinant and side of the triangle
-    __m128 p = Cross_sl(dir, e2);
-    float det = Get_sl(Dot3_sl(e1, p), 0);
-    float sign = 1.0f;
-    int iterations = 5;
-    if (0.0f > det) {
-        sign = -1.0f;
-        det = 0.0f - det;
-    }
-
-    // start more than radius behind the plane
-    __m128 normal = out->mNormal;
-    if (0.0f - radius > Get_sl(Dot3_sl(normal, start), 0) * sign)
-        return 0;
-
-    // barycentric bounds grown by the radius
-    float u = Get_sl(Dot3_sl(start, p), 0) * sign;
-    float uTolerance = AbsSum3Inline_sl(p) * radius;
-    if (0.0f - uTolerance > u)
-        return 0;
-    if (u > uTolerance + det)
-        return 0;
-    __m128 q = Cross_sl(e1, dir);
-    float v = Get_sl(Dot3_sl(start, q), 0) * sign;
-    float vTolerance = AbsSum3(q) * radius;
-    if (0.0f - vTolerance > v)
-        return 0;
-    if (v > vTolerance + det)
-        return 0;
-    if (v + u > (uTolerance + vTolerance) + det)
-        return 0;
-
-    // face: the plane moved towards the start by the radius
-    if (det > gVolumeCastEpsilon) {
-        __m128 shifted = _mm_sub_ps(start, _mm_mul_ps(normal, Splat_sl(sign * radius)));
-        __m128 n = Cross_sl(e2, e1);
-        float tNum = 0.0f - Get_sl(Dot3_sl(shifted, n), 0) * sign;
-        if (tNum > det)
-            return 0;
-        if (tNum >= 0.0f) {
-            float invDet = Get_sl(Reciprocal_sl(det), 0);
-            float t = invDet * tNum;
-            out->mFraction = t;
-            float fu = Get_sl(Dot3_sl(shifted, p), 0) * sign;
-            if (fu >= 0.0f && det >= fu) {
-                float fv = Get_sl(Dot3_sl(shifted, q), 0) * sign;
-                if (fv >= 0.0f && det >= fv + fu) {
-                    out->mPosition = _mm_add_ps(from, _mm_mul_ps(dir, Splat_sl(t)));
-                    out->mNormal = _mm_mul_ps(out->mNormal, Splat_sl(sign));
-                    out->mFeature = Vector4_sl(invDet * fu, invDet * fv, 0.0f, invDet * fu);
-                    return 1;
-                }
-            }
-            start = _mm_add_ps(start, _mm_mul_ps(dir, Splat_sl(t)));
-            dir = _mm_mul_ps(dir, Splat_sl(1.0f - t));
-        }
-    }
-
-    // closest feature to the (advanced) start
-    __m128 pos = _mm_add_ps(start, v0);
-    __m128 closest;
-    float cu, cv;
-    int feature = FUN_01201c70(&v0, &v1, &v2, &closest, &cu, &cv, &pos);
-    __m128 d = _mm_sub_ps(pos, closest);
-    float penetration = radius * radius - Get_sl(Dot3_sl(d, d), 0);
-    if (penetration > 0.0f) {
-        out->mPosition = pos;
-        out->mNormal = d;
-        out->mNormal = Normalize3_sl(out->mNormal);
-        out->mFeature = Vector4_sl(cu, cv, penetration, cu);
-        return 1;
-    }
-    if (feature == 6) {
-        out->mPosition = pos;
-        if (0.0f > det)
-            out->mNormal = _mm_mul_ps(out->mNormal, Splat_sl(-1.0f));
-        out->mFeature = Vector4_sl(cu, cv, 0.0f, cu);
-        return 1;
-    }
-
-    // walk vertices and edges
-    CastFraction hit;
-    __m128 edgeAxis;
-    do {
-        iterations--;
-        if (feature <= 2) {
-            int r = rwcSphereLineSegIntersect(&hit, &pos, &dir, &closest, radiusArg.f);
-            if (r < 0)
-                return 0;
-            __m128 base, a, b;
-            if (feature == 0) {
-                base = v0;
-                a = v1;
-                b = v2;
-            } else if (feature == 1) {
-                a = v0;
-                base = v1;
-                b = v2;
-            } else {
-                a = v0;
-                base = v2;
-                b = v1;
-            }
-            a = _mm_sub_ps(a, base);
-            b = _mm_sub_ps(b, base);
-            float dA = Get_sl(Dot3_sl(dir, a), 0);
-            if (dA > gVolumeCastEpsilon) {
-                float sA = Get_sl(Dot3_sl(_mm_sub_ps(closest, pos), a), 0);
-                if (sA > 0.0f && (r == 0 || sA * hit.den <= dA * hit.num)) {
-                    hit.num = sA;
-                    hit.den = dA;
-                    r = (feature + 6) / 2;
-                }
-            }
-            float dB = Get_sl(Dot3_sl(dir, b), 0);
-            if (dB > gVolumeCastEpsilon) {
-                float sB = Get_sl(Dot3_sl(_mm_sub_ps(closest, pos), b), 0);
-                if (sB > 0.0f && (r == 0 || sB * hit.den <= dB * hit.num)) {
-                    hit.den = dB;
-                    hit.num = sB;
-                    r = (feature + 9) / 2;
-                }
-            }
-            if (r == 0)
-                return 0;
-            if (r <= 2) {
-                // hit the vertex sphere
-                float t = hit.num / hit.den;
-                out->mFraction = t + out->mFraction;
-                out->mPosition = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-                out->mNormal = _mm_sub_ps(out->mPosition, closest);
-                out->mNormal = _mm_mul_ps(out->mNormal, Reciprocal_sl(radius));
-                out->mFeature = Vector4_sl((float)(feature == 1), (float)(feature == 2), 0.0f, (float)(feature == 1));
-                return 1;
-            }
-            feature = r;
-        } else {
-            __m128 a, b;
-            if (feature == 3) {
-                a = v0;
-                b = v1;
-            } else if (feature == 4) {
-                a = v0;
-                b = v2;
-            } else {
-                a = v1;
-                b = v2;
-            }
-            closest = a;
-            edgeAxis = _mm_sub_ps(b, a);
-            int r = FUN_01205a30(&hit, &pos, &dir, &closest, &edgeAxis, MakeReal_sl(Get_sl(Dot3_sl(edgeAxis, edgeAxis), 0)), radiusArg, 0, 0);
-            if (r < 0)
-                return 0;
-            bool moved = false;
-            float dA = Get_sl(Dot3_sl(dir, edgeAxis), 0);
-            if (dA > gVolumeCastEpsilon) {
-                __m128 end = _mm_add_ps(closest, edgeAxis);
-                float sB = Get_sl(Dot3_sl(_mm_sub_ps(end, pos), edgeAxis), 0);
-                if (sB > 0.0f && (r == 0 || sB * hit.den <= dA * hit.num)) {
-                    feature = feature / 2;
-                    hit.num = sB;
-                    hit.den = dA;
-                    closest = end;
-                    moved = true;
-                }
-            }
-            if (!moved) {
-                float nA = dA * -1.0f;
-                if (nA > gVolumeCastEpsilon) {
-                    float sA = Get_sl(Dot3_sl(_mm_sub_ps(pos, closest), edgeAxis), 0);
-                    if (sA > 0.0f && (r == 0 || sA * hit.den <= hit.num * nA)) {
-                        feature = (feature - 3) / 2;
-                        hit.num = sA;
-                        hit.den = nA;
-                        moved = true;
-                    }
-                }
-            }
-            if (!moved && r == 0)
-                return 0;
-            if (feature > 2) {
-                // hit the edge capsule
-                float t = hit.num / hit.den;
-                out->mFraction = t + out->mFraction;
-                pos = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-                __m128 inv = Reciprocal_sl(Get_sl(Dot3_sl(edgeAxis, edgeAxis), 0));
-                float s = Get_sl(_mm_mul_ps(Dot3_sl(_mm_sub_ps(pos, closest), edgeAxis), inv), 0);
-                out->mNormal = _mm_sub_ps(pos, _mm_add_ps(closest, _mm_mul_ps(edgeAxis, Splat_sl(s))));
-                out->mNormal = _mm_mul_ps(out->mNormal, Reciprocal_sl(radius));
-                out->mPosition = pos;
-                if (feature == 3) {
-                    out->mFeature = Vector4_sl(s, 0.0f, 0.0f, s);
-                    return 1;
-                }
-                if (feature == 4) {
-                    out->mFeature = Vector4_sl(0.0f, s, 0.0f, 0.0f);
-                    return 1;
-                }
-                out->mFeature = Vector4_sl(1.0f - s, s, 0.0f, 1.0f - s);
-                return 1;
-            }
-        }
-
-        // moved onto a neighbouring feature: advance to the transition point
-        float t = hit.num / hit.den;
-        out->mFraction = (1.0f - out->mFraction) * t + out->mFraction;
-        pos = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-        dir = _mm_mul_ps(dir, Splat_sl(1.0f - t));
-        if (t > 1.0f)
-            return 0;
-    } while (iterations != 0);
-    return 1;
-}
-
-// TriangleVolume::LinearCast: the swept sphere / ray cast entry point.
-// @ 0x01203ee0
-int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const void* xf, VolumeCastResult* out) const
-{
-    __m128 v0, v1, v2;
-    GetWorldVertices(&v0, &v1, &v2, xf);
-    out->mpVolume = this;
-    if (((const Real*)(m + 0x50))->f == 0.0f) {
-        __m128 dir = _mm_sub_ps(*to, *from);
-        int hit = FUN_01201a20(out, from, &dir, &v0, &v1, &v2);
-        if (hit != 0)
-            GetWorldNormal(&out->mNormal.mV, xf);
-        return hit;
-    }
-    else {
-        GetWorldNormal(&out->mNormal.mV, xf);
-        __m128 dir = _mm_sub_ps(*to, *from);
-        return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, *(const Real*)(m + 0x50));
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2553,14 +2081,14 @@ void CapsuleQueryInterval(float* a, float* b, float* out)
 // Casts the segment from + dir * t against the cylinder of `radius` around the line through `point` along `axis`, whose squared
 // length is `axisLength2`. The hit parameter is a fraction; -1 when the segment moves away, 0 when it misses.
 extern "C" __declspec(noinline) int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis,
-                                    Real axisLength2, Real radius, int inside, int skipStart)
+                                    float axisLength2, float radius, int inside, int skipStart)
 {
     const __m128 d = _mm_sub_ps(*point, *from);
     const __m128 n = *axis;
     const __m128 c = Cross(d, n);
     const float dd = Get(Dot3(c, c), 0);
-    const float r = radius.f;
-    const float rr = axisLength2.f * r * r;
+    const float r = radius;
+    const float rr = axisLength2 * r * r;
     if (rr > dd && skipStart == 0) {
         t->num = 0.0f;
         t->den = 1.0f;
@@ -3254,7 +2782,7 @@ static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
 
 
 // ==========================================================================================
-// 0x01202020 -- TriangleVolume_s0120_1810::GetWorldNormal
+// 0x01202020 -- cPickQueryItem_540::GetWorldNormal
 // Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
 // then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
 
@@ -3287,7 +2815,7 @@ static __forceinline __m128 TriRsqrt(__m128 x)
 }
 
 // @ 0x01202020
-inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+inline void cPickQueryItem_540::GetWorldNormal(__m128 *normal, const void *xf) const
 {
     TriFrame *f = (TriFrame *)m;
     if (f->flags & 2)
@@ -3856,7 +3384,7 @@ int BoxVolume::LinearCast(const __m128* from, const __m128* to, const Transform4
             } else {
                 // edge region along `axis`: rounded edge (capsule) or the slabs of the other axes
                 __m128 edgeAxis = Vector3W((float)(axis == 0), (float)(axis == 1), (float)(axis == 2));
-                int m = FUN_01205a30(&hit, &localFrom, &dir, &feature, &edgeAxis, MakeReal_sl(1.0f), MakeReal_sl(mRadius), 0, 0);
+                int m = FUN_01205a30(&hit, &localFrom, &dir, &feature, &edgeAxis, 1.0f, mRadius, 0, 0);
                 int hitAxis = axis;
                 if (m < 0)
                     return 0;
