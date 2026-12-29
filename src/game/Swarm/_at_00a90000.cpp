@@ -391,6 +391,16 @@ static __forceinline cStreamVector RotateStream(cStreamVector v, const Matrix33&
     r.z = v.z * m.m[2][2] + v.y * m.m[1][2] + v.x * m.m[0][2];
     return r;
 }
+// the same through another copy
+static __forceinline cStreamVector RotateThrough(cStreamVector v, const Matrix33& m)
+{
+    const Vector3 w = v;
+    cStreamVector r;
+    r.x = w.x * m.m[0][0] + w.y * m.m[1][0] + w.z * m.m[2][0];
+    r.y = w.x * m.m[0][1] + w.y * m.m[1][1] + w.z * m.m[2][1];
+    r.z = w.x * m.m[0][2] + w.y * m.m[1][2] + w.z * m.m[2][2];
+    return r;
+}
 // the same for a plain vector
 static __forceinline cStreamVector RotateCopy(Vector3 v, const Matrix33& m)
 {
@@ -399,6 +409,10 @@ static __forceinline cStreamVector RotateCopy(Vector3 v, const Matrix33& m)
     r.y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1];
     r.z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2];
     return r;
+}
+static __forceinline cPlainVector Plus(const Vector3& a, const Vector3& b)
+{
+    return cPlainVector(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 static __forceinline void ScaleStream(Vector3& v, const float& s)
 {
@@ -411,115 +425,7 @@ static __forceinline void ScaleStream(Vector3& v, const float& s)
 
 // ---- items of slice s00a95d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_rotr)
-struct Vec3 {
-    float x, y, z;
-    Vec3() {}
-    Vec3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-};
 struct Vec4 { float x, y, z, w; };
-struct FloatCurve {          // eastl::vector<float> (20 bytes in this build)
-    float* mpBegin;
-    float* mpEnd;
-    float* mpCap;
-    int mAlloc;
-    int pad;
-};
-struct Vec3Curve {           // eastl::vector<Vec3>
-    Vec3* mpBegin;
-    Vec3* mpEnd;
-    Vec3* mpCap;
-    int mAlloc;
-    int pad;
-};
-struct EffectDesc {
-    uint32_t pad00[0x20];
-    FloatCurve size;         // +0x80
-    Vec3Curve color;         // +0x94
-    FloatCurve alpha;        // +0xa8
-};
-struct Particle {
-    Particle* next;          // +0x00
-    int pad04;
-    float age;               // +0x08
-    float life;              // +0x0c
-    Vec3 a;                  // +0x10
-    Vec3 b;                  // +0x1c
-    uint16_t uv;             // +0x28
-};
-struct Mat3 {
-    float m[9];
-    Vec3 Mul(const Vec3& v) const
-    {
-        return Vec3((m[6] * v.z + m[3] * v.y) + m[0] * v.x,
-                    (m[7] * v.z + m[4] * v.y) + m[1] * v.x,
-                    (m[8] * v.z + m[5] * v.y) + m[2] * v.x);
-    }
-};
-struct Effect {
-    uint32_t pad00[5];
-    Particle* mpParticles;   // +0x14
-    uint32_t pad18;
-    int mCount;              // +0x1c
-    EffectDesc* mpDesc;      // +0x20
-    uint32_t pad24[0x2a];
-    uint32_t mFlags;         // +0xcc
-    float origin[3];         // +0xd0
-    float scale;             // +0xdc
-    Mat3 mat;                // +0xe0
-    uint32_t pad104[0x13];
-    float sizeScale;         // +0x150
-    float alphaScale;        // +0x154
-    float colorScale[3];     // +0x158
-};
-struct VertexSink {
-    virtual int Fetch(int want, char** base, int* stride);   // slot 0
-    virtual void pv_1();
-    virtual void Flush();                                    // slot 2
-};
-__forceinline float SampleFloat(const FloatCurve& c, unsigned n, float t)
-{
-    if (n == 0)
-        return c.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    if (frac > 0.0f) {
-        float a = c.mpBegin[i];
-        return (c.mpBegin[i + 1] - a) * frac + a;
-    }
-    return c.mpBegin[i];
-}
-__forceinline Vec3 SampleVec3(const Vec3Curve& c, unsigned n, float t)
-{
-    if (n == 0)
-        return c.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    const Vec3* p = c.mpBegin + i;
-    if (frac > 0.0f) {
-        Vec3 r;
-        r.x = p[0].x + (p[1].x - p[0].x) * frac;
-        r.y = p[0].y + (p[1].y - p[0].y) * frac;
-        r.z = p[0].z + (p[1].z - p[0].z) * frac;
-        return r;
-    }
-    return *p;
-}
-inline uint32_t ToByte_s00a9_5d30(float x)
-{
-    __m128 v = _mm_max_ss(_mm_setzero_ps(), _mm_load_ss(&x));
-    v = _mm_mul_ss(v, _mm_load_ss(&k255));
-    v = _mm_min_ss(v, _mm_load_ss(&k255));
-    return (uint8_t)_mm_cvtss_si32(v);
-}
-inline void WriteVertexUV(char* v, const uint8_t* off, const Vec3& p, uint32_t color, const float* uv)
-{
-    *(Vec3*)(v + off[0]) = p;
-    *(uint32_t*)(v + off[1]) = color;
-    *(uint32_t*)(v + off[2]) = ((const uint32_t*)uv)[0];
-    *(uint32_t*)(v + off[2] + 4) = ((const uint32_t*)uv)[1];
-}
 void* __cdecl AllocMem(unsigned n, const char* name, int a, int b, int c, int d);  // 0xf473a0
 void* __cdecl MemZero(void* p, int v, unsigned n);                                 // 0x011e073e
 struct SwarmNode {
@@ -2752,63 +2658,84 @@ void __cdecl WriteParticleQuads(cParticlesEffect* effect, cITextureParticleRende
 }
 
 // @ 0x00a96520
-void __cdecl WriteParticleQuadsUV(Effect* fx, VertexSink* sink, const uint8_t* off)
+void __cdecl WriteParticleQuadsUV(cParticlesEffect* effect, cITextureParticleRenderer* renderer, const u8_s00a9_4b90* offsets)
 {
-    EffectDesc* d = fx->mpDesc;
-    Particle* node = fx->mpParticles;
-    int remaining = fx->mCount;
-    unsigned nColor = (unsigned)(d->color.mpEnd - d->color.mpBegin) - 1;
-    unsigned nAlpha = (unsigned)(d->alpha.mpEnd - d->alpha.mpBegin) - 1;
-    unsigned nSize = (unsigned)(d->size.mpEnd - d->size.mpBegin) - 1;
-
-    (void)nSize;
-
-    // Four corners of the billboard in the order (0,0) (1,0) (1,1) (0,1). This variant's vertex
-    // format is position (3 floats), packed ARGB and a float2 texture coordinate -- there is no
-    // attribute vector, so the particle's second vector (and the size curve) are not consumed.
-    float uv[4][2] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
+    cCurves* desc = effect->mpDesc;
+    cParticle* particle = effect->mpParticlesFirst;
+    int remaining = effect->mParticleCount;
+    const unsigned int lastColor = desc->mColorCurve.size() - 1;
+    const unsigned int lastAlpha = desc->mAlphaCurve.size() - 1;
+    const unsigned int lastSize = desc->mSizeCurve.size() - 1;
 
     while (remaining > 0) {
-        char* base;
+        char* buffer;
         int stride;
-        int n = sink->Fetch(remaining, &base, &stride);
-        if (n == 0)
+        const int count = renderer->GetBuffer(remaining, &buffer, &stride);
+        if (count == 0)
             return;
-        remaining -= n;
-        for (int k = n; k > 0; --k) {
-            float t = node->age / node->life;
+        remaining -= count;
+        if (count > 0) {
+            const Vector2 uv0 = { 0.0f, 0.0f };
+            const Vector2 uv1 = { 1.0f, 0.0f };
+            const Vector2 uv2 = { 1.0f, 1.0f };
+            const Vector2 uv3 = { 0.0f, 1.0f };
+            int left = count;
+            do {
+                const float t = particle->mAge / particle->mLife;
+                // this vertex format has no size, the value goes unused
+                const float width = SampleFloat(desc->mSizeCurve, lastSize, t) * effect->mSizeScale;
+                const cPlainVector sample = SampleColour<false>(desc->mColorCurve, lastColor, t);
+                const Vector3& colour = sample;
+                Vector3 tint;
+                const float blueIn = colour.z;
+                tint.x = colour.x;
+                tint.y = colour.y;
+                tint.x *= effect->mColorScale.x;
+                tint.y *= effect->mColorScale.y;
+                tint.z = blueIn * effect->mColorScale.z;
+                const float r = tint.x, g = tint.y, b = tint.z;
+                const float opacityIn = SampleFloat(desc->mAlphaCurve, lastAlpha, t);
+                const float alpha = opacityIn * effect->mAlphaScale;
 
-            Vec3 col = SampleVec3(d->color, nColor, t);
-            float cr = col.x * fx->colorScale[0];
-            float cg = col.y * fx->colorScale[1];
-            float cb = col.z * fx->colorScale[2];
+                // cleared first, as in Stream_Quad
+                Vector3 pos;
+                pos.y = 0.0f;
+                pos.z = 0.0f;
+                pos.x = particle->mPosition.x;
+                pos.y = particle->mPosition.y;
+                pos.z = particle->mPosition.z;
+                if (effect->mTransform.mFlags & 2)
+                    pos = RotateThrough(pos, effect->mTransform.mRotation);
+                ScaleStream(pos, effect->mTransform.mScale);
+                AddTo(pos, effect->mTransform.mTranslation);
 
-            float al = fx->alphaScale * SampleFloat(d->alpha, nAlpha, t);
+                const u8_s00a9_4b90 red = SseSaturate255ToByte(r);
+                const u8_s00a9_4b90 green = SseSaturate255ToByte(g);
+                const u8_s00a9_4b90 blue = SseSaturate255ToByte(b);
+                const u8_s00a9_4b90 opacity = SseSaturate255ToByteInPlace(alpha);
+                const u32_s00a9_4b90 argb = ((((u32_s00a9_4b90)opacity << 8 | red) << 8 | green) << 8) | blue;
 
-            Vec3 a = node->a;
-            if (fx->mFlags & 2)
-                a = fx->mat.Mul(a);
-            Vec3 pos(fx->origin[0] + a.x * fx->scale,
-                     fx->origin[1] + a.y * fx->scale,
-                     fx->origin[2] + a.z * fx->scale);
-
-            uint32_t r = ToByte_s00a9_5d30(cr);
-            uint32_t g = ToByte_s00a9_5d30(cg);
-            uint32_t b = ToByte_s00a9_5d30(cb);
-            uint32_t aa = ToByte_s00a9_5d30(al);
-            uint32_t color = (((aa << 8 | r) << 8 | g) << 8) | b;
-
-            WriteVertexUV(base, off, pos, color, uv[0]);
-            base += stride;
-            WriteVertexUV(base, off, Vec3(pos.x + 1.0f, pos.y, pos.z), color, uv[1]);
-            base += stride;
-            WriteVertexUV(base, off, Vec3(pos.x + 1.0f, pos.y, pos.z + 1.0f), color, uv[2]);
-            base += stride;
-            WriteVertexUV(base, off, Vec3(pos.x, pos.y, pos.z + 1.0f), color, uv[3]);
-            base += stride;
-            node = node->next;
+                *(Vector3*)(buffer + offsets[0]) = pos;
+                *(u32_s00a9_4b90*)(buffer + offsets[1]) = argb;
+                *(Vector2*)(buffer + offsets[2]) = uv0;
+                buffer += stride;
+                const Vector3 right = Plus(pos, cPlainVector(1.0f, 0.0f, 0.0f));
+                *(Vector3*)(buffer + offsets[0]) = right;
+                *(u32_s00a9_4b90*)(buffer + offsets[1]) = argb;
+                *(Vector2*)(buffer + offsets[2]) = uv1;
+                buffer += stride;
+                *(Vector3*)(buffer + offsets[0]) = Plus(right, cPlainVector(0.0f, 0.0f, 1.0f));
+                *(u32_s00a9_4b90*)(buffer + offsets[1]) = argb;
+                *(Vector2*)(buffer + offsets[2]) = uv2;
+                buffer += stride;
+                *(Vector3*)(buffer + offsets[0]) = Plus(pos, cPlainVector(0.0f, 0.0f, 1.0f));
+                *(u32_s00a9_4b90*)(buffer + offsets[1]) = argb;
+                *(Vector2*)(buffer + offsets[2]) = uv3;
+                buffer += stride;
+                particle = particle->mpNext;
+            } while (--left);
         }
-        sink->Flush();
+        renderer->ReleaseAndDrawBuffer();
     }
 }
 
