@@ -27,6 +27,7 @@ extern "C" char g_147ffc8[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
+#include "SP/cTelemetryItem.h"
 #include "SP/cString.h"
 #include "SP/cCivData.h"
 #include "SP/cSPMissionManager.h"
@@ -272,7 +273,7 @@ public:
 };  // namespace UI
 }
 template <class T>
-struct AutoRefCount {
+struct RefMember {
     T* mpObject;
 
     T* Get() const { return mpObject; }
@@ -308,16 +309,16 @@ public:
     uint8_t mPad12[2];                 // 0x12
     float mOffsetX;                    // 0x14
     float mOffsetY;                    // 0x18
-    AutoRefCount<cSPUILayout> mLayout;         // 0x1c
+    RefMember<cSPUILayout> mLayout;         // 0x1c
     uint32_t mPad20;                   // 0x20
-    AutoRefCount<IWindow> mpMainWin;           // 0x24
+    RefMember<IWindow> mpMainWin;           // 0x24
     cSPUIAnimator_s00e1_4a30* mpAnimator;                 // 0x28
-    AutoRefCount<IWindow> mpDescriptionWin;    // 0x2c
-    AutoRefCount<IWindow> mpBackgroundWin;     // 0x30
-    AutoRefCount<IWindow> mpClipFrameWin;      // 0x34
-    AutoRefCount<IWindow> mpCompletedBackgroundWin;  // 0x38
-    AutoRefCount<IWindow> mpMissionIconWin;    // 0x3c
-    AutoRefCount<IWindow> mpJournalIconWin;    // 0x40
+    RefMember<IWindow> mpDescriptionWin;    // 0x2c
+    RefMember<IWindow> mpBackgroundWin;     // 0x30
+    RefMember<IWindow> mpClipFrameWin;      // 0x34
+    RefMember<IWindow> mpCompletedBackgroundWin;  // 0x38
+    RefMember<IWindow> mpMissionIconWin;    // 0x3c
+    RefMember<IWindow> mpJournalIconWin;    // 0x40
     uint32_t mPad44;
     EA::RectT_s00e1_4a30<float> mIconArea;                // 0x48
     EA::RectT_s00e1_4a30<float> mBackgroundInitialArea;   // 0x58
@@ -325,10 +326,10 @@ public:
     EA::RectT_s00e1_4a30<float> mCompletedBackgroundInitialArea;  // 0x78
     EA::RectT_s00e1_4a30<float> mDescriptionInitialArea;  // 0x88
 };
-typedef AutoRefCount<cUICard> CardRef;
+typedef RefMember<cUICard> CardRef;
 struct cUIMissionCardPanelBase {
     uint8_t mPad00[0x24];
-    AutoRefCount<IWindow> mpMainWin;           // 0x24
+    RefMember<IWindow> mpMainWin;           // 0x24
     __forceinline ~cUIMissionCardPanelBase();             // 0x00e132c0
 };
 namespace SP {
@@ -361,13 +362,13 @@ public:
     CardRef* mpCardsCapacity;
     void* mPad34;
     void* mPad38;
-    AutoRefCount<cUnlockPanel> mUnlockPanel;   // 0x3c
+    RefMember<cUnlockPanel> mUnlockPanel;   // 0x3c
     void* mpMsgHandler;                         // 0x40
     int mHandlerOwner;                          // 0x44
     int mHandlerId;                             // 0x48
     int mHandlerCount;                          // 0x4c
     int mHandlerExtra;                          // 0x50
-    AutoRefCount<cSPUILayout_s00e1_4a30> mPanelLayout;     // 0x54
+    RefMember<cSPUILayout_s00e1_4a30> mPanelLayout;     // 0x54
     float mCardSpacing;                         // 0x58
     float mCardStride;                          // 0x5c
     float mCardStartY;                          // 0x60
@@ -392,7 +393,7 @@ public:
     } mMissionId;                                 // 0x9c
     bool mFlagsA8[3];                             // 0xa8
     uint8_t mPadAB[0x49];
-    AutoRefCount<UI::TextZoomName> mpTextZoom;    // 0xf4
+    RefMember<UI::TextZoomName> mpTextZoom;    // 0xf4
 };
 enum eGameMode {
     eGameModeClg = 0x1654c00,
@@ -6569,18 +6570,17 @@ __declspec(noinline) void PartialSort_e1bae0(Ref_e1bae0* first, Ref_e1bae0* midd
 // ---- what cUIMissionButton::SetTracked (0x00e1bbc0) uses
 struct CursorFields { uint32_t a, b, c; CursorFields() {} CursorFields(uint32_t x, uint32_t y, uint32_t z) : a(x), b(y), c(z) {} };
 struct CursorProvider { char* FindFirst24(unsigned int key, CursorFields fields); };   // 0x00ba54f0
-struct cSPMission_s00c4_5860 { struct MissionKey* GetMessageVector(struct MissionKey* out); };   // 0x00c45ca0
-struct SPObject { void GetRewardsNames(struct MissionWideStringAlloc* out); };   // 0x00c48c20
 struct AssetDiscovery_Data { void* ConstructPlain(); };                      // 0x00dd0da0
 struct AssetView_fa20 { char mData[0x108]; AssetView_fa20(); };                                 // 0x00657f70
 struct RCObj; struct RCRef { RCObj* p; RCRef& Assign(RCObj* q); };           // 0x006428c0
 namespace port_0082a500 { struct ScrollFrame { void UpdateVertical(bool reset); }; }   // 0x0082a500
 extern "C" CursorProvider* OnlineSystem() throw(...);                        // 0x0067de90
 extern "C" bool CreateImageFromResource2(const void* key, void** image, uint32_t group, int width, int height) throw(...);   // 0x00806230
-void* __fastcall cEmpireFUN_00c30c80(struct cEmpire* empire);                // 0x00c30c80
-struct Obj; Obj* __fastcall cEmpireGetHomePlanet(struct cEmpire* empire);    // 0x00c31730
+extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire) throw(...);        // 0x00c30c80
+extern "C" void* __fastcall cEmpireGetHomePlanet(void* empire) throw(...);        // 0x00c31730
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };                      // 0x00a16f40
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };                // 0x00ce6950
-struct Tribe; struct Vec3; bool __fastcall F8eb50(Tribe* pSelf, int, Vec3* pOut);   // 0x00c8eb50
+struct Tribe; struct Vec3; bool __fastcall GetTribeSpeciesKey(Tribe* pSelf, int, Vec3* pOut);   // 0x00c8eb50
 namespace nTracked {
 struct cText {                                      // eastl wide string
     wchar_t *mpBegin, *mpEnd, *mpCapacity;
@@ -6592,14 +6592,13 @@ struct cMissionFlags { uint8_t mPad[0x130]; uint32_t mFlags; };
 inline bool Bit(uint32_t flags, int n) { return (flags >> n) & 1; }
 struct cSpecies { uint8_t mPad[0x504]; CursorFields mKey; };                 // +0x504
 struct cEmpireView { uint8_t mPad00[0x10]; int mPoliticalID; uint8_t mPad14[0x84 - 0x14]; int mName; };   // +0x10, +0x84
-struct cInfo {                                      // a kind and a list of values
-    uint32_t mKind[3];
+struct cInfo {                                      // SP::cTelemetryItem: a time, a type and a list of values
+    uint32_t mTime[2];
+    uint32_t mType;
     int *mpValues, *mpEnd, *mpCapacity;             // +0x0c
     uint32_t mAllocator[2];
-    cInfo() { SetKind(2); mpValues = 0; mpEnd = 0; mpCapacity = 0; }
+    cInfo() { ((::EA::DateTime::DateTime*)this)->Set(::EA::DateTime::kTimeFrameLocal); mpValues = 0; mpEnd = 0; mpCapacity = 0; }
     ~cInfo() { if (mpValues && mpValues[-1]) delete[] mpValues; }
-    void SetKind(int kind);                         // 0x0092e3d0
-    void SetSize(int count);                        // 0x007eb820
 };
 struct cButton {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
@@ -6621,7 +6620,6 @@ template <class T> struct cRef {
     ~cRef() { if (p) p->Release(); }
     cRef& operator=(T* q) { if (q != p) { T* const old = p; if (q) q->AddRef(); p = q; if (old) old->Release(); } return *this; }
     T** Slot() { if (p) { T* const old = p; p = 0; old->Release(); } return &p; }
-    T** AsPPTypeParam();                            // 0x00a16f40, the same out of line
     T* operator->() const { return p; }
     operator T*() const { return p; }
     bool Has() const { return p != 0; }
@@ -6748,7 +6746,7 @@ void SP::cUIMissionButton::SetTracked()
         window->SetFlag(2, true);
         cText rewards(kEmptyString16);
         if (mission)
-            ((SPObject*)mission)->GetRewardsNames((MissionWideStringAlloc*)&rewards);
+            ((SP::cSPMission*)mission)->GetRewardsNames((eastl::basic_string<wchar_t, eastl::allocator>*)&rewards);
         else if (stage && stage->GetStatusFill())
             stage->GetStatusText((string16*)&rewards);
         else if (tribe && ((IMission*)tribe)->GetStatusFill())
@@ -6769,15 +6767,15 @@ void SP::cUIMissionButton::SetTracked()
     if (face) {
         face->SetFlag(1, false);
         if (mission) {
-            ::cEmpire* empire = (::cEmpire*)((SP::cSPMission*)mission)->GetOwnerEmpire();
+            SP::cEmpire* empire = (SP::cEmpire*)((SP::cSPMission*)mission)->GetOwnerEmpire();
             if (empire) {
                 cSpecies* profile = (cSpecies*)cEmpireFUN_00c30c80(empire);
                 if (profile) {
-                    ownInfo.SetSize(12);
+                    ((SP::cTelemetryItem*)&ownInfo)->SetDataSize(12);
                     ownInfo.mpValues[1] = profile->mKey.b;
                     ownInfo.mpValues[2] = profile->mKey.a;
                     ownInfo.mpValues[3] = profile->mKey.c;
-                    Obj* home = cEmpireGetHomePlanet(empire);
+                    void* const home = cEmpireGetHomePlanet(empire);
                     if (home)
                         ownInfo.mpValues[5] = (int)((cStarRecordRef_s00ce_6950*)home)->GetCommContext();
                     ownInfo.mpValues[6] = 5;
@@ -6792,7 +6790,7 @@ void SP::cUIMissionButton::SetTracked()
                 info = (cInfo*)OnlineSystem()->FindFirst24(8, TargetSpecies(species)->mKey);
             else if (tribe && ((cTribeMission*)tribe)->FUN_00c2f680()) {
                 CursorFields key(0, 0, 0);
-                if (((GetTribeKey)&F8eb50)(((cTribeMission*)tribe)->FUN_00c2f680(), &key))
+                if (((GetTribeKey)&GetTribeSpeciesKey)(((cTribeMission*)tribe)->FUN_00c2f680(), &key))
                     info = (cInfo*)OnlineSystem()->FindFirst24(state->mMissionType != 0x1654c02 ? 10 : 9, key);
             }
         }
@@ -6825,10 +6823,10 @@ void SP::cUIMissionButton::SetTracked()
             cRef<cImage> image;
             if (mission) {
                 CursorFields key;
-                ((cSPMission_s00c4_5860*)mission)->GetMessageVector((MissionKey*)&key);
+                ((SP::cSPMission*)mission)->GetMessageVector((::EA::ResourceMan::Key*)&key);
                 CreateImageFromResource2(&key, (void**)image.Slot(), 0, -1, -1);
             } else if (stage)
-                Ptr((cStageMissionB0*)stage)->GetImage((void**)image.AsPPTypeParam());
+                Ptr((cStageMissionB0*)stage)->GetImage((void**)((::AutoRefCount*)&image)->AsPPTypeParam());
             if (image) {
                 if (frame)
                     frame->SetFlag(1, true);
@@ -6855,10 +6853,10 @@ void SP::cUIMissionButton::SetTracked()
                 strip.p->Init(window);
             }
             if (species) {
-                strip.p->FUN_00e2ed70(((SP::cSPCreatureSpeciesMission*)species)->GetRelationship());
+                ((::cSPUIRelationshipStrip*)strip.p)->FUN_00e2ed70(((SP::cSPCreatureSpeciesMission*)species)->GetRelationship());
                 window->SetFlag(1, true);
             } else if (tribe) {
-                strip.p->FUN_00e2ef80(((IMissionValue*)tribe)->FUN_00c2f650());
+                ((::cSPUIRelationshipStrip*)strip.p)->FUN_00e2ef80(((IMissionValue*)tribe)->FUN_00c2f650());
                 window->SetFlag(1, true);
             }
         }
@@ -6874,7 +6872,7 @@ void SP::cUIMissionButton::SetTracked()
                     LayoutPtr& slot = state->mpIcons;
                     if (slot.p) {
                         ((::cSPUILayout*)slot.p)->SetParentWin(0, true, 0x5b598fa);
-                        slot.p->Shutdown(1);
+                        ((::cSPUILayout*)slot.p)->Shutdown(true);
                         ResetLayout(slot);
                     }
                     slot.Set(new (kAllocNameUI, 0, 0, 0, 0) cSPUILayout_s00e1_5c00());
@@ -6886,7 +6884,7 @@ void SP::cUIMissionButton::SetTracked()
                 }
             }
         } else if (state->mpIcons.p) {
-            state->mpIcons.p->Shutdown(1);
+            ((::cSPUILayout*)state->mpIcons.p)->Shutdown(true);
             ResetLayout(state->mpIcons);
         }
         stage->OnDone();

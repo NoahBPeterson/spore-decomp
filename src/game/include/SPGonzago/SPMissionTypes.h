@@ -876,7 +876,6 @@ struct SPObject {
     void GetText(u32 key, MissionWideStringAlloc* out);                        // 0x00c487d0
     void* GetCivData();                                      // 0x00c452a0
     void* GetOwnerEmpire();                                  // 0x00c451e0
-    void  GetRewardsNames(MissionWideStringAlloc* out);                        // 0x00c48c20
     void  FUN_00c48970(int idx, MissionWideStringAlloc* out);                  // 0x00c48970
     void  FUN_00c48a90(MissionWideStringAlloc* out);                           // 0x00c48a90
     void  FUN_00c48ae0(MissionWideStringAlloc* out);                           // 0x00c48ae0
@@ -1932,7 +1931,6 @@ class cSPMission_s00c4_5860 {
     u32   ReadTargetPlanetType();           // 0x00c45b40
     u32   ReadTargetAnimalSpeciesType();    // 0x00c45b60
     u8    ReadPickClosestStar();            // 0x00c45c60
-    MissionKey* GetMessageVector(MissionKey* out);    // 0x00c45ca0
     void  SetOwnerEmpire(cEntity* empire);  // 0x00c45d30
     u32   IsTargetPlanetClue(u32 clue);     // 0x00c45d80
     u32   GetMissionIconEffect();           // 0x00c45db0
