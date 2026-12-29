@@ -209,3 +209,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cAppModeEditorBase@SP@@UAE_NII@Z  0058ac10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetBlock@cSPEditorManipulation56@SP@@QAEXPAVcSPEditorBlock_s005b_94b0@2@UcSPVector3@@_N@Z  005b9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveSomething@cAppModeEditorBase_s0057_7130@SP@@QAEXXZ  00577650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RunSkinPaintOnEditorModel@cAppModeEditorBase_s0058_2fe0@SP@@QAE_NHPAX@Z  00582fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
