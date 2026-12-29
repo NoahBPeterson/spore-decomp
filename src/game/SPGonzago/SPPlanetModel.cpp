@@ -7562,176 +7562,109 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
 }
 
 // ===================== migrated from match/slices/s00b872c0/s00b872c0.cpp =====================
-namespace Ribbon_s00b872c0 {
-struct PathVector { Vec3* mpBegin; Vec3* mpEnd; };
-struct RibbonVertex { Vec3 pos; Vec3 miter; uint32_t color; float u; float v; };
-struct cTerrainMapSet { __forceinline float GetHeightAt(const Vec3* unitDir) { return ((const ::SP::cTerrainMapSet*)this)->GetHeightAt(*(const cSPVector3*)unitDir); } };  // 0x00f927c0
-struct cTerrainSource {
-    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
-    virtual cTerrainMapSet* GetTerrainMapSet();   // +0x0c
-    virtual int Slot4();
-};
-struct cPlanetModel { uint32_t pad[9]; cTerrainSource* mpTerrain; };  // +0x24
-cPlanetModel* PlanetModel();                                         // 0x00b3d350
-struct cStaticBuffer { int GetVertexBuffer(int, RibbonVertex**, int*); void Unlock(); };
-struct cStaticBufferDraw_s00b872c0 { cStaticBuffer* mpBuffer; };
-void __cdecl EASTL_allocator_deallocate_ribbon(void* p);             // 0x00f47380
-struct VertexVector {
-    RibbonVertex* mpBegin;
-    RibbonVertex* mpEnd;
-    RibbonVertex* mpCapacity;
-    uint32_t mAllocatorPad;
-    RibbonVertex* mpPool;
-    void resize(unsigned n);                                         // 0x00b86910
-};
+namespace Ribbon_s00b86500 {
+// Same product as Cross, with each component in its own local as retail keeps them here.
+static __forceinline RwVector3 CrossByParts(const RwVector3& a, const RwVector3& b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    const float z = a.x * b.y - a.y * b.x;
+    RwVector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
 }
-namespace RB2 = Ribbon_s00b872c0;
+static __forceinline RwVector3 NormalizedYZX(const RwVector3& a)
+{
+    const float t = a.y * a.y + a.z * a.z;
+    return Scaled(a, 1.0f / (float)sqrt(t + a.x * a.x));
+}
+}
 
 // @ 0x00b872c0
-void __stdcall BuildPathRibbon(RB2::PathVector* path, unsigned color)
+void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
 {
-    if ((unsigned)(path->mpEnd - path->mpBegin) < 2)
+    if ((unsigned)path->size() < 2u)
         return;
 
-    RB2::cStaticBufferDraw_s00b872c0* draw = (RB2::cStaticBufferDraw_s00b872c0*)::gStaticBufferDraw;
-    uint32_t col = color | 0xff000000;
+    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
+    color |= 0xff000000;
 
-    RB2::cTerrainMapSet* mapSet = RB2::PlanetModel()->mpTerrain->GetTerrainMapSet();
-    RB2::PlanetModel()->mpTerrain->Slot4();
+    // The terrain's slot 3 returns its map set, which GetParams shows as a plain struct.
+    SP::cTerrainMapSet* maps = (SP::cTerrainMapSet*)RB::PlanetModel()->mpTerrain->GetParams();
+    RB::PlanetModel()->mpTerrain->Slot4();
 
-    RB2::RibbonVertex storage[128];
-    RB2::VertexVector verts;
-    verts.mpBegin = storage;
-    verts.mpEnd = storage;
-    verts.mpCapacity = storage + 128;
-    verts.mpPool = storage;
-    verts.resize((unsigned)(path->mpEnd - path->mpBegin) * 4 - 4);
+    RB::VertexVector verts;
+    verts.resize((unsigned)(path->size() * 4 - 4));
 
-    RB2::RibbonVertex* out = verts.mpBegin;
-    Vec3 prevM, prevS;
+    RB::RibbonVertex* out = verts.mpBegin;
     float length = 0.0f;
-    int n = (int)(path->mpEnd - path->mpBegin);
+    cSPVector3 prevPos, prevMiter;
+    const int count = path->size();
 
-    for (int i = 0; i < n; i++) {
-        const Vec3* P = path->mpBegin + i;
-        const Vec3* Q = P;
-        if (i != 0)
-            Q = P - 1;
-        const Vec3* R = P;
-        if (i != n - 1)
-            R = P + 1;
+    for (int i = 0; i < count; ++i) {
+        const cSPVector3* point = path->mpBegin + i;
+        const cSPVector3* prev = i == 0 ? point : point - 1;
+        const cSPVector3* next = i == count - 1 ? point : point + 1;
 
-        float c1x = P->z * Q->y - P->y * Q->z;
-        float c1y = P->x * Q->z - P->z * Q->x;
-        float c1z = P->y * Q->x - P->x * Q->y;
-        float r1 = 1.0f / sqrtf((c1x * c1x + c1z * c1z + c1y * c1y) + 1e-08f);
-        Vec3 m1;
-        m1.x = c1x * r1;
-        m1.y = c1y * r1;
-        m1.z = c1z * r1;
+        const RwVector3 sideIn = RB::UnitNormalXZY(RB::CrossByParts(*prev, *point));
+        const RwVector3 sideOut = RB::UnitNormalXZY(RB::CrossByParts(*point, *next));
 
-        float c2x = P->y * R->z - P->z * R->y;
-        float c2y = P->z * R->x - P->x * R->z;
-        float c2z = P->x * R->y - P->y * R->x;
-        float r2 = 1.0f / sqrtf((c2x * c2x + c2z * c2z + c2y * c2y) + 1e-08f);
-        Vec3 m2;
-        m2.x = c2x * r2;
-        m2.y = c2y * r2;
-        m2.z = c2z * r2;
-
-        float cosv;
-        if (i == 0 || i == n - 1) {
-            cosv = -1.0f;
+        float cosine;
+        if (i != 0 && i != count - 1) {
+            const cSPVector3 toNext = RB::Offset(*next, *point);
+            const cSPVector3 toPrev = RB::Offset(*prev, *point);
+            const float ratio = RB::DotYZX(toNext, toPrev) /
+                (RB::LengthYZX(RB::Offset(*prev, *point)) * RB::LengthYZX(RB::Offset(*next, *point)));
+            cosine = Clamp(ratio, -1.0f, 0.999f);
         } else {
-            float d1x = R->x - P->x;
-            float d1y = R->y - P->y;
-            float d1z = R->z - P->z;
-            float d0x = Q->x - P->x;
-            float d0y = Q->y - P->y;
-            float d0z = Q->z - P->z;
-            float dot = (d0z * d1z + d0y * d1y) + d0x * d1x;
-            float l1 = sqrtf((d1z * d1z + d1y * d1y) + d1x * d1x);
-            float l0 = sqrtf((d0z * d0z + d0y * d0y) + d0x * d0x);
-            cosv = SseClamp(dot / (l1 * l0), -1.0f, 0.999f);
+            cosine = -1.0f;
         }
 
-        float px = P->x;
-        float inv = 1.0f / sqrtf((P->y * P->y + P->z * P->z) + px * px);
-        Vec3 dir;
-        dir.x = px * inv;
-        dir.y = inv * P->y;
-        dir.z = P->z * inv;
-        float h = mapSet->GetHeightAt(&dir) + 4.0f;
-        Vec3 S;
-        S.x = dir.x * h;
-        S.y = dir.y * h;
-        S.z = dir.z * h;
-
-        float sx = m2.x + m1.x;
-        float sy = m2.y + m1.y;
-        float sz = m2.z + m1.z;
-        float scale = sqrtf(2.0f / (1.0f - cosv));
-        float rs = 1.0f / sqrtf((sx * sx + sz * sz) + sy * sy);
-        Vec3 M;
-        M.x = (rs * sx) * scale;
-        M.y = (sy * rs) * scale;
-        M.z = (sz * rs) * scale;
+        const cSPVector3 dir = RB::NormalizedYZX(*point);
+        const float height = maps->GetHeightAt(dir) + 4.0f;
+        const cSPVector3 pos = RB::Multiply(dir, height);
+        const cSPVector3 side = RB::Add(sideIn, sideOut);
+        const float scale = sqrtf(2.0f / (1.0f - cosine));
+        const cSPVector3 miter = RB::Multiply(RB::Normalized(side), scale);
 
         if (i > 0) {
-            out[0].pos.x = prevS.x - prevM.x;
-            out[0].pos.y = prevS.y - prevM.y;
-            out[0].pos.z = prevS.z - prevM.z;
-            out[0].miter = prevM;
-            out[0].color = col;
-            out[0].u = 0.0f;
-            out[0].v = length;
+            RB::Store(out->pos, RB::Subtract(prevPos, prevMiter));
+            out->miter = prevMiter;
+            out->color = color;
+            out->uv = RibbonUV(0.0f, length);
+            ++out;
+            RB::Store(out->pos, RB::Add(prevPos, prevMiter));
+            out->miter = prevMiter;
+            out->color = color;
+            out->uv = RibbonUV(1.0f, length);
+            ++out;
 
-            out[1].pos.x = prevM.x + prevS.x;
-            out[1].pos.y = prevM.y + prevS.y;
-            out[1].pos.z = prevM.z + prevS.z;
-            out[1].miter = prevM;
-            out[1].color = col;
-            out[1].u = 1.0f;
-            out[1].v = length;
+            length += RB::Distance(RB::Subtract(pos, prevPos));
 
-            length = sqrtf(((S.z - prevS.z) * (S.z - prevS.z) + (S.y - prevS.y) * (S.y - prevS.y)) +
-                           (S.x - prevS.x) * (S.x - prevS.x)) + length;
-
-            out[2].pos.x = S.x + M.x;
-            out[2].pos.y = S.y + M.y;
-            out[2].pos.z = S.z + M.z;
-            out[2].miter = M;
-            out[2].color = col;
-            out[2].u = 1.0f;
-            out[2].v = length;
-
-            out[3].pos.x = S.x - M.x;
-            out[3].pos.y = S.y - M.y;
-            out[3].pos.z = S.z - M.z;
-            out[3].miter = M;
-            out[3].color = col;
-            out[3].u = 0.0f;
-            out[3].v = length;
-            out += 4;
+            RB::Store(out->pos, RB::Add(pos, miter));
+            out->miter = miter;
+            out->color = color;
+            out->uv = RibbonUV(1.0f, length);
+            ++out;
+            RB::Store(out->pos, RB::Subtract(pos, miter));
+            out->miter = miter;
+            out->color = color;
+            out->uv = RibbonUV(0.0f, length);
+            ++out;
         }
-        prevM = M;
-        prevS = S;
+        prevPos = pos;
+        prevMiter = miter;
     }
 
-    int total = (int)(verts.mpEnd - verts.mpBegin);
-    int done = 0;
-    while (done < total) {
-        RB2::RibbonVertex* dst;
+    for (int done = 0; done < verts.size();) {
         int extra;
-        int got = draw->mpBuffer->GetVertexBuffer(total - done, &dst, &extra);
-        memcpy(dst, verts.mpBegin + done, got * sizeof(RB2::RibbonVertex));
-        draw->mpBuffer->Unlock();
-        total = (int)(verts.mpEnd - verts.mpBegin);
+        const int got = draw->mpBuffer->GetVertexBuffer(verts.size() - done, (::u32*)&out, (::u32*)&extra);
+        memcpy(out, verts.mpBegin + done, got * sizeof(RB::RibbonVertex));
+        draw->mpBuffer->SnapshotPending();
         done += got;
     }
-
-    if (verts.mpBegin != 0 && verts.mpBegin != verts.mpPool)
-        RB2::EASTL_allocator_deallocate_ribbon(verts.mpBegin);
 }
 
 // ---- 0x00b87bb0: cGraphEditor::Reset (moved from slice s00b872c0) ----
