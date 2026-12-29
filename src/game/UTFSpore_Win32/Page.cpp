@@ -700,11 +700,7 @@ NodeSizeIter* NodeSizeIter::Init(SizeNode* pNode, int a, int b)
     return this;
 }
 
-// @ 0x008eb760
-__declspec(noinline) bool IsSpace(wchar_t c)
-{
-    return c == 0x20 || c == 9 || c == 0x0c || c == 0x0d || c == 0x0a || c == 0x200b;
-}
+bool IsSpace(wchar_t c);  // 0x008eb760, in _at_008e0000.cpp
 
 // @ 0x008eb7a0
 __declspec(noinline) void EA::XHTML::Layout::Page::CancelLoads()
@@ -2082,8 +2078,16 @@ class __declspec(novtable) TableCell_s008ecfa0 : public Block_s008ecfa0 {
 public:
     TableCell_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008EBCA0
     __forceinline explicit TableCell_s008ecfa0(Page_s008ecfa0* pPage)
-        : Block_s008ecfa0(pPage, 0, Item_TableCell_s008ecfa0), mRowSpan(1), mColSpan(1), mRow(0), mCol(0),
-          mMinWidth(0.0f), mMaxWidth(0.0f) { SetVtbl_s008ecfa0(this, g_1437e18); }
+        : Block_s008ecfa0(pPage, 0, Item_TableCell_s008ecfa0)
+    {
+        SetVtbl_s008ecfa0(this, g_1437e18);
+        mRowSpan = 1;
+        mColSpan = 1;
+        mRow = 0;
+        mCol = 0;
+        mMinWidth = 0.0f;
+        mMaxWidth = 0.0f;
+    }
     int mRowSpan;    // +0xc4
     int mColSpan;    // +0xc8
     int mRow;        // +0xcc
@@ -2097,7 +2101,13 @@ class __declspec(novtable) TableRow_s008ecfa0 : public ContainerItem_s008ecfa0 {
 public:
     TableRow_s008ecfa0(Page_s008ecfa0* pPage, DOM_s008ecfa0::Element_s008ecfa0* pElement);  // 0x008EC170
     __forceinline explicit TableRow_s008ecfa0(Page_s008ecfa0* pPage)
-        : ContainerItem_s008ecfa0(pPage, Item_TableRow_s008ecfa0), mpCellsBegin(0), mpCellsEnd(0), mpCellsCapacity(0) { SetVtbl_s008ecfa0(this, g_1437e8c); }
+        : ContainerItem_s008ecfa0(pPage, Item_TableRow_s008ecfa0)
+    {
+        SetVtbl_s008ecfa0(this, g_1437e8c);
+        mpCellsBegin = 0;
+        mpCellsEnd = 0;
+        mpCellsCapacity = 0;
+    }
     uint32_t pad50[(0x5c - 0x50) / 4];
     void* mpCellsBegin;    // +0x5c
     void* mpCellsEnd;      // +0x60
@@ -2111,10 +2121,15 @@ public:
     uint32_t pad50[4];
 };
 
-class __declspec(novtable) AnonymousBox_s008ecfa0 : public Item_s008ecfa0 {
+// The box's own table goes in before its list is built.
+class __declspec(novtable) AnonymousBoxBase_s008ecfa0 : public Item_s008ecfa0 {
 public:
-    __forceinline explicit AnonymousBox_s008ecfa0(Page_s008ecfa0* pPage)
+    __forceinline explicit AnonymousBoxBase_s008ecfa0(Page_s008ecfa0* pPage)
         : Item_s008ecfa0(pPage, Item_AnonymousBox_s008ecfa0) { SetVtbl_s008ecfa0(this, g_1437df8); }
+};
+class __declspec(novtable) AnonymousBox_s008ecfa0 : public AnonymousBoxBase_s008ecfa0 {
+public:
+    __forceinline explicit AnonymousBox_s008ecfa0(Page_s008ecfa0* pPage) : AnonymousBoxBase_s008ecfa0(pPage) {}
     ItemList_s008ecfa0 mChildItems;  // +0x18
     uint32_t pad20[(0x40 - 0x20) / 4];
 };
@@ -2260,7 +2275,8 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
         placement = 2;
         break;
     default:
-        return 0;
+        pItem = 0;
+        break;
     }
 
     if (pItem == 0)
@@ -2289,15 +2305,14 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
     for (eastl_s008ecfa0::intrusive_list_s008ecfa0<DOM_s008ecfa0::Node_s008ecfa0>::iterator itNode = pElement->mChildNodes.begin();
          itNode != pElement->mChildNodes.end(); ++itNode) {
         DOM_s008ecfa0::Node_s008ecfa0* pNode = itNode.mpNode;
+        ContainerItem_s008ecfa0* pNewItem = 0;
         if (pNode->Type() == 1) {
-            ContainerItem_s008ecfa0* pChild = CreateLayoutItems(static_cast<DOM_s008ecfa0::Element_s008ecfa0*>(pNode), state, bCollapseWS);
+            pNewItem = CreateLayoutItems(static_cast<DOM_s008ecfa0::Element_s008ecfa0*>(pNode), state, bCollapseWS);
             bCollapseWS = bCollapse;
-            if (pChild && pChild->mPlacement != 2)
+            if (pNewItem && pNewItem->mPlacement != 2)
                 bCollapseWS = false;
             else
                 TrimLastWhiteSpace();
-            if (pChild)
-                pItem->mChildItems.push_back(*pChild);
         } else if (pNode->Type() == 2) {
             DOM_s008ecfa0::Text_s008ecfa0* pTextNode = static_cast<DOM_s008ecfa0::Text_s008ecfa0*>(pNode);
             const wchar_t* pText = pTextNode->mpText;
@@ -2308,56 +2323,58 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
                     pText++;
                 }
             }
-            if (nLength > 0) {
-                TextItem_s008ecfa0* pTextItem = new (this) TextItem_s008ecfa0(this, pText, nLength);
-                mCursorPos += nLength;
-                if (::IsSpace(pText[nLength - 1])) {
-                    bCollapseWS = bCollapse;
-                    mpLastWS = pTextItem;
-                } else {
-                    mpLastWS = 0;
-                    bCollapseWS = false;
-                }
-                if (pTextItem)
-                    pItem->mChildItems.push_back(*pTextItem);
+            if (nLength <= 0)
+                continue;
+            pNewItem = (ContainerItem_s008ecfa0*)new (this) TextItem_s008ecfa0(this, pText, nLength);
+            mCursorPos += nLength;
+            if (::IsSpace(pText[nLength - 1])) {
+                bCollapseWS = bCollapse;
+                mpLastWS = (TextItem_s008ecfa0*)pNewItem;
+            } else {
+                mpLastWS = 0;
+                bCollapseWS = false;
             }
+        } else {
+            continue;
         }
+        if (pNewItem)
+            pItem->mChildItems.push_back(*pNewItem);
     }
 
     // Tables: wrap runs of non-cell children into anonymous cells ...
     if (state.mDisplay == 6 || state.mDisplay == 7 || state.mDisplay == 8) {
         ItemList_s008ecfa0::iterator it = pItem->mChildItems.begin();
         while (it != pItem->mChildItems.end()) {
-            if (it->mItemType > Item_Table_s008ecfa0) {
+            if (it->mItemType <= Item_Table_s008ecfa0) {
+                ItemList_s008ecfa0::iterator itEnd = it;
+                while (itEnd != pItem->mChildItems.end() && itEnd->mItemType <= Item_Table_s008ecfa0)
+                    ++itEnd;
+                TableCell_s008ecfa0* pCell = new (mAllocator) TableCell_s008ecfa0(this);
+                SetAnonymous_s008ecfa0(pCell);
+                pCell->mChildItems.splice(pCell->mChildItems.end(), pItem->mChildItems, it, itEnd);
+                pItem->mChildItems.insert(itEnd, *pCell);
+                it = itEnd;
+            } else {
                 ++it;
-                continue;
             }
-            ItemList_s008ecfa0::iterator itEnd = it;
-            while (itEnd != pItem->mChildItems.end() && itEnd->mItemType <= Item_Table_s008ecfa0)
-                ++itEnd;
-            TableCell_s008ecfa0* pCell = new (mAllocator) TableCell_s008ecfa0(this);
-            SetAnonymous_s008ecfa0(pCell);
-            pCell->mChildItems.splice(pCell->mChildItems.end(), pItem->mChildItems, it, itEnd);
-            pItem->mChildItems.insert(itEnd, *pCell);
-            it = itEnd;
         }
-    }
-    // ... and runs of cells into anonymous rows.
-    if (state.mDisplay == 6 || state.mDisplay == 7) {
-        ItemList_s008ecfa0::iterator it = pItem->mChildItems.begin();
-        while (it != pItem->mChildItems.end()) {
-            if (it->mItemType != Item_TableCell_s008ecfa0) {
-                ++it;
-                continue;
+        // ... and runs of cells into anonymous rows.
+        if (state.mDisplay == 6 || state.mDisplay == 7) {
+            ItemList_s008ecfa0::iterator it = pItem->mChildItems.begin();
+            while (it != pItem->mChildItems.end()) {
+                if (it->mItemType == Item_TableCell_s008ecfa0) {
+                    ItemList_s008ecfa0::iterator itEnd = it;
+                    while (itEnd != pItem->mChildItems.end() && itEnd->mItemType == Item_TableCell_s008ecfa0)
+                        ++itEnd;
+                    TableRow_s008ecfa0* pRow = new (mAllocator) TableRow_s008ecfa0(this);
+                    SetAnonymous_s008ecfa0(pRow);
+                    pRow->mChildItems.splice(pRow->mChildItems.end(), pItem->mChildItems, it, itEnd);
+                    pItem->mChildItems.insert(itEnd, *pRow);
+                    it = itEnd;
+                } else {
+                    ++it;
+                }
             }
-            ItemList_s008ecfa0::iterator itEnd = it;
-            while (itEnd != pItem->mChildItems.end() && itEnd->mItemType == Item_TableCell_s008ecfa0)
-                ++itEnd;
-            TableRow_s008ecfa0* pRow = new (mAllocator) TableRow_s008ecfa0(this);
-            SetAnonymous_s008ecfa0(pRow);
-            pRow->mChildItems.splice(pRow->mChildItems.end(), pItem->mChildItems, it, itEnd);
-            pItem->mChildItems.insert(itEnd, *pRow);
-            it = itEnd;
         }
     }
 
@@ -2375,23 +2392,23 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
         if (bHasInline && bHasBlock) {
             it = pItem->mChildItems.begin();
             while (it != pItem->mChildItems.end()) {
-                if (it->GetPlacement() != 1) {
-                    ++it;
-                    continue;
-                }
-                ItemList_s008ecfa0::iterator itFirst = it;
-                ItemList_s008ecfa0::iterator itRunEnd = it;
-                while (it != pItem->mChildItems.end() && it->GetPlacement() != 2 && it->GetPlacement() != 5) {
-                    if (it->GetPlacement() == 1) {
-                        ++it;
-                        itRunEnd = it;
-                    } else {
-                        ++it;
+                if (it->GetPlacement() == 1) {
+                    ItemList_s008ecfa0::iterator itFirst = it;
+                    ItemList_s008ecfa0::iterator itRunEnd = it;
+                    while (it != pItem->mChildItems.end() && it->GetPlacement() != 2 && it->GetPlacement() != 5) {
+                        if (it->GetPlacement() == 1) {
+                            ++it;
+                            itRunEnd = it;
+                        } else {
+                            ++it;
+                        }
                     }
+                    AnonymousBox_s008ecfa0* pBox = new (mAllocator) AnonymousBox_s008ecfa0(this);
+                    pBox->mChildItems.splice(pBox->mChildItems.end(), pItem->mChildItems, itFirst, itRunEnd);
+                    pItem->mChildItems.insert(itRunEnd, *pBox);
+                } else {
+                    ++it;
                 }
-                AnonymousBox_s008ecfa0* pBox = new (mAllocator) AnonymousBox_s008ecfa0(this);
-                pBox->mChildItems.splice(pBox->mChildItems.end(), pItem->mChildItems, itFirst, itRunEnd);
-                pItem->mChildItems.insert(itRunEnd, *pBox);
             }
         }
     }
