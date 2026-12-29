@@ -6349,67 +6349,86 @@ void B::Setup()
     f_b9 = 1;
     area.Init(0x80);
     cViewManagerCommand* vmc = new ("App/cViewManagerCommand", 0, 0, 0, 0) cViewManagerCommand();
-    if (vmc)
-        *(void**)vmc = g_1460594;
     SP::CheatManager();
     cSuperHighLODCheat* cheat = new ("App/cSuperHighLODCheat", 0, 0, 0, 0) cSuperHighLODCheat();
-    if (cheat)
-        *(void**)cheat = g_14607dc;
     ((CheatManager*)SP::CheatManager())->AddCheat("highresTextureLevel", cheat, 0);
     MessageServer* ms = ((MessageServer*)SP::MessageServer());
-    Outer* o = (Outer*)((char*)this - 8);
-    ms->AddListener((C0*)o, 0x30c11c7);
-    ms->AddListener((C0*)o, 0x3047cb34);
-    ms->AddListener((C0*)o, 0x1a0219e);
-    ms->AddListener((C0*)o, 0x4b719d4);
-    ms->AddListener((C0*)o, 0x712924f2);
-    ms->AddListener((C0*)o, 0x712924f3);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x30c11c7);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x3047cb34);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x1a0219e);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x4b719d4);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x712924f2);
+    ms->AddListener(((Outer*)((char*)this - 8)) ? (C0*)((char*)this - 4) : 0, 0x712924f3);
     f_b8 = 1;
-    AssignRef(g_Lighting, ((LightingMgr*)SP::LightingManager())->Get(0x4a4dea0, 0, 0));
+    {
+        RefObj* n = ((LightingMgr*)SP::LightingManager())->Get(0x4a4dea0, 0, 0);
+        if (n != g_Lighting) {
+            RefObj* old = g_Lighting;
+            if (n) n->AddRef();
+            g_Lighting = n;
+            if (old) old->Release();
+        }
+    }
     ((Lighting*)g_Lighting)->Apply(0x5f848353);
 
     phys = new ("Simulator", 0, 0, 0, 0) cSPEditorPhysicsWorld_s00b3_ac20();
     ((SP::cViewer*)phys)->Init(0);
     Renderer_0067dd50()->Run();
     RasterInfo* ri = ((RasterInfo*)((::S_007c3cd0*)phys)->get());
-    raster = (int)SP_CreateRaster((u16_s00b3_ac20)ri->w, (u16_s00b3_ac20)ri->w, 1, 2, ri->handle);
+    struct {
+        static __forceinline void* Make(u16_s00b3_ac20 w, u16_s00b3_ac20 h, int d, int fmt, u32_s00b3_ac20 handle) {
+            return SP_CreateRaster(w, h, d, fmt, handle);
+        }
+    } rast;
+    raster = (int)rast.Make(ri->w, ri->w, 1, 2, ri->handle);
 
     ResManager* mm = ((ResManager*)SP::ModelManager());
     World_s00b3_ac20* w = (World_s00b3_ac20*)SP::GonzagoModelWorld();
     if (w) {
         w->AddRef();
     } else {
-        w = mm->Get(0xeb9968, 0, 0);
-        if (w) w->AddRef();
+        World_s00b3_ac20* nw = mm->Get(0xeb9968, 0, 0);
+        if (nw) {
+            nw->AddRef();
+            w = nw;
+        }
         u32_s00b3_ac20 mask   = mm->GetIndex(0x31e5f0f, "Mask");
         u32_s00b3_ac20 post   = mm->GetIndex(0x420b420, "PostEffects");
         u32_s00b3_ac20 back   = mm->GetIndex(0x64ac354, "BackgroundEffects");
         u32_s00b3_ac20 noshad = mm->GetIndex(0x6669387, "NoShadowCast");
         u32_s00b3_ac20 over   = mm->GetIndex(0x7aa969b, "overdraw");
-        Bits64 a, b;
+        Bits64 b, a;
         a.set(mask); a.set(post); a.set(back);
         w->SetMasks(&b, &a, 0);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(mask);
         w->SetMasks(&b, &a, 1);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(post);
         w->SetMasks(&b, &a, 2);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(over);
         w->SetMasks(&b, &a, 7);
         w->ClearMasks(&b, &a, 0);
         a.reset(post);
         a.set(noshad);
         w->SetMasks(&b, &a, 3);
-        a = Bits64(); b = Bits64();
+        b.w[0] = 0; b.w[1] = 0; a.w[0] = 0; a.w[1] = 0;
         b.set(back);
         w->SetMasks(&b, &a, 4);
     }
-    RefObj* r;
-    r = mm->Find(0x317ccba) ? mm->Find(0x317ccba) : mm->Get(0x317ccba, 0, 0);
-    AssignRef(p_dc, r);
-    r = mm->Find(0x5de6030) ? mm->Find(0x5de6030) : mm->Get(0x5de6030, 0, 0);
+    if (mm->Find(0x317ccba)) {
+        RefObj* n = mm->Find(0x317ccba);
+        if (n != p_dc) {
+            RefObj* old = p_dc;
+            if (n) n->AddRef();
+            p_dc = n;
+            if (old) old->Release();
+        }
+    } else {
+        AssignRef(p_dc, mm->Get(0x317ccba, 0, 0));
+    }
+    RefObj* r = mm->Find(0x5de6030) ? mm->Find(0x5de6030) : mm->Get(0x5de6030, 0, 0);
     AssignRef(p_e0, r);
 
     Effect* e1 = ((EffectsManager*)SP::EffectsManager())->Get(0xeb9968, 0);
@@ -6429,110 +6448,110 @@ void B::Setup()
         ((World_s00b3_ac20*)mv)->SetRenderer(g_Lighting, 1, 1);
     }
     ((Outer*)((char*)this - 8))->Prepare();
-    { V& v = m[0x0147e293u]; v.a = 0x3596af86u; v.b = 0; }
-    { V& v = m[0x014fc194u]; v.a = 0x98ff936au; v.b = 0; }
-    { V& v = m[0x01511148u]; v.a = 0xc07ea120u; v.b = 0; }
-    { V& v = m[0x015b6c56u]; v.a = 0x5faed94cu; v.b = 0; }
-    { V& v = m[0x1b559d6u]; v.a = 0xeab8865cu; v.b = 0; }
-    { V& v = m[0x1b559d7u]; v.a = 0x927be8cau; v.b = 0; }
-    { V& v = m[0x4c9bc66u]; v.a = 0x6a934f8eu; v.b = 0; }
-    { V& v = m[0x1b55d9au]; v.a = 0xef8f883fu; v.b = 0; }
-    { V& v = m[0x1b55d9bu]; v.a = 0x882f73b0u; v.b = 0; }
-    { V& v = m[0x33ce1f4u]; v.a = 0xa58cc82du; v.b = 0; }
-    { V& v = m[0x33ce359u]; v.a = 0xf0556401u; v.b = 0; }
-    { V& v = m[0x4fd21bbcu]; v.a = 0x4fd21bbcu; v.b = 0; }
-    { V& v = m[0xd3520187u]; v.a = 0xd3520187u; v.b = 0; }
-    { V& v = m[0x534a52c0u]; v.a = 0x534a52c0u; v.b = 0; }
-    { V& v = m[0xe4141994u]; v.a = 0xe4141994u; v.b = 0; }
-    { V& v = m[0xed8c1210u]; v.a = 0xed8c1210u; v.b = 0; }
-    { V& v = m[0xf7129557u]; v.a = 0xf7129557u; v.b = 0; }
-    { V& v = m[0x1c0ffcfu]; v.a = 0xc07ea120u; v.b = 0; }
-    { V& v = m[0x1d1109fu]; v.a = 0x384e54a4u; v.b = 0; }
-    { V& v = m[0x1d110a0u]; v.a = 0x384e54a4u; v.b = 0; }
-    { V& v = m[0x70f4ed3fu]; v.a = 0x4c216c78u; v.b = 0; }
-    { V& v = m[0x70f4ed48u]; v.a = 0xdd480fccu; v.b = 0; }
-    { V& v = m[0x22941e7u]; v.a = 0x696fc076u; v.b = 0; }
-    { V& v = m[0x110f08c3u]; v.a = 0x3a616feeu; v.b = 0; }
-    { V& v = m[0x2818ee0u]; v.a = 0x2090a5c4u; v.b = 0; }
-    { V& v = m[0x2c4a8c2u]; v.a = 0x13505630u; v.b = 0; }
-    { V& v = m[0x2c4a8cfu]; v.a = 0x2af2f191u; v.b = 0; }
-    { V& v = m[0x2df3696u]; v.a = 0x6f1a1f1cu; v.b = 0; }
-    { V& v = m[0x2e5d3a1u]; v.a = 0xb6f9b664u; v.b = 0; }
-    { V& v = m[0x2df3697u]; v.a = 0xb6f9b679u; v.b = 0; }
-    { V& v = m[0x2e5d3a6u]; v.a = 0x841a4016u; v.b = 0; }
-    { V& v = m[0x30e8e52u]; v.a = 0x557b9e43u; v.b = 0; }
-    { V& v = m[0x3f970d5u]; v.a = 0x6857b824u; v.b = 0; }
-    { V& v = m[0x3704925u]; v.a = 0xf42bc0cau; v.b = 0; }
-    { V& v = m[0x498da10u]; v.a = 0xf3043512u; v.b = 0; }
-    { V& v = m[0x498ef27u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef28u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef29u]; v.a = 0x13714350u; v.b = 0; }
-    { V& v = m[0x498ef2au]; v.a = 0xaa8e5065u; v.b = 0; }
-    { V& v = m[0x498ef2bu]; v.a = 0x35d90ae0u; v.b = 0; }
-    { V& v = m[0x3967564u]; v.a = 0x94f98b88u; v.b = 0; }
-    { V& v = m[0x4288912u]; v.a = 0xd409170au; v.b = 0; }
-    { V& v = m[0x4288913u]; v.a = 0x2e779a5bu; v.b = 0; }
-    { V& v = m[0x4288915u]; v.a = 0x8c556f0fu; v.b = 0; }
-    { V& v = m[0x4288916u]; v.a = 0x75f3c47au; v.b = 0; }
-    { V& v = m[0x42a3491u]; v.a = 0x26a290fbu; v.b = 0; }
-    { V& v = m[0x4aef54cu]; v.a = 0x61247e8au; v.b = 0; }
-    { V& v = m[0x5f2281eu]; v.a = 0x8742f960u; v.b = 0; }
-    { V& v = m[0x5f22835u]; v.a = 0x3600a13cu; v.b = 0; }
-    { V& v = m[0x9d10712au]; v.a = 0x9d10712au; v.b = 0; }
-    { V& v = m[0x631456d0u]; v.a = 0x631456d0u; v.b = 0; }
-    { V& v = m[0x5dfc872u]; v.a = 0x147e73aau; v.b = 0; }
-    { V& v = m[0x5dfc876u]; v.a = 0x8e205c26u; v.b = 0; }
-    { V& v = m[0x5dfc877u]; v.a = 0x9eea0c4du; v.b = 0; }
-    { V& v = m[0x674a629u]; v.a = 0x94e81dau; v.b = 0; }
-    { V& v = m[0x5f4d3ceu]; v.a = 0x6cc01c53u; v.b = 0; }
-    { V& v = m[0x5f4e0a8u]; v.a = 0xea04f48cu; v.b = 0; }
-    { V& v = m[0x5f4e0b2u]; v.a = 0xb8888214u; v.b = 0; }
-    { V& v = m[0x6257fd5u]; v.a = 0x18d072fbu; v.b = 0; }
-    { V& v = m[0x6257fd6u]; v.a = 0x284f0d6du; v.b = 0; }
-    { V& v = m[0x64bf470u]; v.a = 0x8b47348u; v.b = 0; }
-    { V& v = m[0x64d02d1u]; v.a = 0x5b83cc01u; v.b = 0; }
-    { V& v = m[0x64d03a2u]; v.a = 0x3a2ebdf1u; v.b = 0; }
-    { V& v = m[0x65baa81u]; v.a = 0x653a14b2u; v.b = 0; }
-    { V& v = m[0x71d8ae1u]; v.a = 0x86eac279u; v.b = 0; }
-    { V& v = m[0x71d8ae2u]; v.a = 0xc3e33771u; v.b = 0; }
-    { V& v = m[0x7b11813u]; v.a = 0x8b00b61bu; v.b = 0; }
-    { V& v = m[0x303426c3u]; v.a = 0x64b8ee25u; v.b = 0; }
-    { V& v = m[0x903426cdu]; v.a = 0xa4f9b7e1u; v.b = 0; }
-    { V& v = m[0xf03426e2u]; v.a = 0xd2f96c5du; v.b = 0; }
-    { V& v = m[0xf03426ebu]; v.a = 0x59627979u; v.b = 0; }
-    { V& v = m[0x90342700u]; v.a = 0x236675a1u; v.b = 0; }
-    { V& v = m[0x3034270eu]; v.a = 0xda408635u; v.b = 0; }
-    { V& v = m[0x90342759u]; v.a = 0x84bf60c5u; v.b = 0; }
-    { V& v = m[0xf0342787u]; v.a = 0x41fbaff5u; v.b = 0; }
-    { V& v = m[0x70342790u]; v.a = 0x8a3f628fu; v.b = 0; }
-    { V& v = m[0xb034279cu]; v.a = 0x5c53082fu; v.b = 0; }
-    { V& v = m[0xb03427a8u]; v.a = 0x5bbb080eu; v.b = 0; }
-    { V& v = m[0x903427bfu]; v.a = 0x3830077fu; v.b = 0; }
-    { V& v = m[0x703427c9u]; v.a = 0x4717946au; v.b = 0; }
-    { V& v = m[0xd03427ceu]; v.a = 0x7a23d986u; v.b = 0; }
-    { V& v = m[0x903427dau]; v.a = 0xffd97cdau; v.b = 0; }
-    { V& v = m[0x303d8d78u]; v.a = 0xc3a516aau; v.b = 0; }
-    { V& v = m[0xd03d8d89u]; v.a = 0xff9d0821u; v.b = 0; }
-    { V& v = m[0x703d8d99u]; v.a = 0x8618c23au; v.b = 0; }
-    { V& v = m[0x1046f5efu]; v.a = 0x70071e35u; v.b = 0; }
-    { V& v = m[0x37ac469u]; v.a = 0xdd64cccau; v.b = 0; }
-    { V& v = m[0x37ac46au]; v.a = 0x1f7d424bu; v.b = 0; }
-    { V& v = m[0xf046f5fdu]; v.a = 0xfafe30f5u; v.b = 0; }
-    { V& v = m[0xf046f60au]; v.a = 0x81e1fb19u; v.b = 0; }
-    { V& v = m[0x1046f612u]; v.a = 0x118baa1u; v.b = 0; }
-    { V& v = m[0x7046f646u]; v.a = 0x17d5bd7bu; v.b = 0; }
-    { V& v = m[0x7046f656u]; v.a = 0x20f1d4edu; v.b = 0; }
-    { V& v = m[0xb062b167u]; v.a = 0x245cb231u; v.b = 0; }
-    { V& v = m[0xf062b161u]; v.a = 0x68e34bdu; v.b = 0; }
-    { V& v = m[0xd062b171u]; v.a = 0x1939bc61u; v.b = 0; }
-    { V& v = m[0x3062b66bu]; v.a = 0xc273c016u; v.b = 0; }
-    { V& v = m[0x5062b673u]; v.a = 0xa2d7c12du; v.b = 0; }
-    { V& v = m[0x2e63e90u]; v.a = 0x60bad155u; v.b = 0; }
-    { V& v = m[0x2e63e91u]; v.a = 0x63e4b4f4u; v.b = 0; }
-    { V& v = m[0x2e63e92u]; v.a = 0x3d2f6e8eu; v.b = 0; }
-    { V& v = m[0x2e63e93u]; v.a = 0x275cdfceu; v.b = 0; }
-    { V& v = m[0x2e65455u]; v.a = 0x62065c42u; v.b = 0; }
-    { V& v = m[0x11c8ccdfu]; v.a = 0x57ad4e74u; v.b = 0; }
+    { V& v = m[0x0147e293u]; v.a = 0x3596af86u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x014fc194u]; v.a = 0x98ff936au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x01511148u]; v.a = 0xc07ea120u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x015b6c56u]; v.a = 0x5faed94cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b559d6u]; v.a = 0xeab8865cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b559d7u]; v.a = 0x927be8cau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4c9bc66u]; v.a = 0x6a934f8eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b55d9au]; v.a = 0xef8f883fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1b55d9bu]; v.a = 0x882f73b0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x33ce1f4u]; v.a = 0xa58cc82du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x33ce359u]; v.a = 0xf0556401u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4fd21bbcu]; v.a = 0x4fd21bbcu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd3520187u]; v.a = 0xd3520187u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x534a52c0u]; v.a = 0x534a52c0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xe4141994u]; v.a = 0xe4141994u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xed8c1210u]; v.a = 0xed8c1210u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf7129557u]; v.a = 0xf7129557u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1c0ffcfu]; v.a = 0xc07ea120u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1d1109fu]; v.a = 0x384e54a4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1d110a0u]; v.a = 0x384e54a4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70f4ed3fu]; v.a = 0x4c216c78u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70f4ed48u]; v.a = 0xdd480fccu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x22941e7u]; v.a = 0x696fc076u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x110f08c3u]; v.a = 0x3a616feeu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2818ee0u]; v.a = 0x2090a5c4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2c4a8c2u]; v.a = 0x13505630u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2c4a8cfu]; v.a = 0x2af2f191u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2df3696u]; v.a = 0x6f1a1f1cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e5d3a1u]; v.a = 0xb6f9b664u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2df3697u]; v.a = 0xb6f9b679u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e5d3a6u]; v.a = 0x841a4016u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x30e8e52u]; v.a = 0x557b9e43u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3f970d5u]; v.a = 0x6857b824u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3704925u]; v.a = 0xf42bc0cau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498da10u]; v.a = 0xf3043512u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef27u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef28u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef29u]; v.a = 0x13714350u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef2au]; v.a = 0xaa8e5065u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x498ef2bu]; v.a = 0x35d90ae0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3967564u]; v.a = 0x94f98b88u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288912u]; v.a = 0xd409170au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288913u]; v.a = 0x2e779a5bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288915u]; v.a = 0x8c556f0fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4288916u]; v.a = 0x75f3c47au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x42a3491u]; v.a = 0x26a290fbu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x4aef54cu]; v.a = 0x61247e8au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f2281eu]; v.a = 0x8742f960u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f22835u]; v.a = 0x3600a13cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x9d10712au]; v.a = 0x9d10712au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x631456d0u]; v.a = 0x631456d0u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc872u]; v.a = 0x147e73aau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc876u]; v.a = 0x8e205c26u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5dfc877u]; v.a = 0x9eea0c4du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x674a629u]; v.a = 0x94e81dau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4d3ceu]; v.a = 0x6cc01c53u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4e0a8u]; v.a = 0xea04f48cu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5f4e0b2u]; v.a = 0xb8888214u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x6257fd5u]; v.a = 0x18d072fbu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x6257fd6u]; v.a = 0x284f0d6du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64bf470u]; v.a = 0x8b47348u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64d02d1u]; v.a = 0x5b83cc01u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x64d03a2u]; v.a = 0x3a2ebdf1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x65baa81u]; v.a = 0x653a14b2u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x71d8ae1u]; v.a = 0x86eac279u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x71d8ae2u]; v.a = 0xc3e33771u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7b11813u]; v.a = 0x8b00b61bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x303426c3u]; v.a = 0x64b8ee25u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903426cdu]; v.a = 0xa4f9b7e1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf03426e2u]; v.a = 0xd2f96c5du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf03426ebu]; v.a = 0x59627979u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x90342700u]; v.a = 0x236675a1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3034270eu]; v.a = 0xda408635u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x90342759u]; v.a = 0x84bf60c5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf0342787u]; v.a = 0x41fbaff5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x70342790u]; v.a = 0x8a3f628fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb034279cu]; v.a = 0x5c53082fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb03427a8u]; v.a = 0x5bbb080eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903427bfu]; v.a = 0x3830077fu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x703427c9u]; v.a = 0x4717946au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd03427ceu]; v.a = 0x7a23d986u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x903427dau]; v.a = 0xffd97cdau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x303d8d78u]; v.a = 0xc3a516aau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd03d8d89u]; v.a = 0xff9d0821u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x703d8d99u]; v.a = 0x8618c23au; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1046f5efu]; v.a = 0x70071e35u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x37ac469u]; v.a = 0xdd64cccau; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x37ac46au]; v.a = 0x1f7d424bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf046f5fdu]; v.a = 0xfafe30f5u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf046f60au]; v.a = 0x81e1fb19u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x1046f612u]; v.a = 0x118baa1u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7046f646u]; v.a = 0x17d5bd7bu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x7046f656u]; v.a = 0x20f1d4edu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xb062b167u]; v.a = 0x245cb231u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xf062b161u]; v.a = 0x68e34bdu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0xd062b171u]; v.a = 0x1939bc61u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x3062b66bu]; v.a = 0xc273c016u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x5062b673u]; v.a = 0xa2d7c12du; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e90u]; v.a = 0x60bad155u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e91u]; v.a = 0x63e4b4f4u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e92u]; v.a = 0x3d2f6e8eu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e63e93u]; v.a = 0x275cdfceu; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x2e65455u]; v.a = 0x62065c42u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
+    { V& v = m[0x11c8ccdfu]; v.a = 0x57ad4e74u; u32_s00b3_ac20* __restrict pb = &v.b; *pb = 0; }
     if (mv) mv->Release();
     e2->Release();
     e1->Release();

@@ -4368,15 +4368,15 @@ struct hkTime_s0109be00
     }
 };
 
-void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo);   // 0x0109a200
+// stepCollide is hkDiscreteSimulation_s0109a200::stepCollide (0x0109a200)
 
 static inline void stepCollide_s0109be00(hkAsynchronousSimulation* self, hkWorld_s00ae_f610* world, const void* time)
 {
     // retail calls it with the simulation in ecx
     struct Probe {};
     typedef void (Probe::*Member)(hkWorld_s00ae_f610*, const void*);
-    union { void (*f)(hkDiscreteSimulation_s0109a200*, hkWorld_s00ae_f610*, const hkStepInfo_s0109a200&); Member m; } u;
-    u.f = &hkDiscreteSimulation_stepCollide;
+    union { void (hkDiscreteSimulation_s0109a200::*f)(hkWorld_s00ae_f610*, const hkStepInfo_s0109a200&); Member m; } u;
+    u.f = &hkDiscreteSimulation_s0109a200::stepCollide;
     (((Probe*)self)->*u.m)(world, time);
 }
 
@@ -5610,25 +5610,42 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
 }
 
 // @ 0x0109a200
-void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo)
+void hkDiscreteSimulation_s0109a200::stepCollide(hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo)
 {
-    HK_TIMER_BEGIN2_S0109A200("LtSimulate", "Collide");
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorCommand_s0109a200* c_ = (hkMonitorCommand_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_command = "LtSimulate";
+            c_->m_sub = "Collide";
+            READ_CPU_TICKS32(c_->m_time0)
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
 
-    *(hkStepInfo_s0109a200*)((char*)self + 0x170) = stepInfo;
+    *(hkStepInfo_s0109a200*)((char*)world + 0x170) = stepInfo;
     void* p = world->m_simPtr;
     *(hkStepInfo_s0109a200*)((char*)p + 0x10) = stepInfo;
-    *(float*)((char*)self + 0x2a4) = *(float*)((char*)self + 0x2b0) * (float)stepInfo.m_deltaTime;
-    *(float*)((char*)self + 0x2a8) = (float)*(int*)((char*)self + 0x2ac) * (float)stepInfo.m_invDeltaTime;
+    *(float*)((char*)world + 0x2a4) = *(float*)((char*)world + 0x2b0) * (float)stepInfo.m_deltaTime;
+    int i = 0;
+    *(float*)((char*)world + 0x2a8) = (float)*(int*)((char*)world + 0x2ac) * (float)stepInfo.m_invDeltaTime;
+    _ReadWriteBarrier();
     ++world->m_field8c;
 
-    for (int i = 0; i < world->m_numIslands; ++i) {
+    for (; i < world->m_numIslands; ++i) {
         void* island = *(void**)((char*)world->m_islands + i * 4);
         hkDiscreteSimulation_s0109a200::collideEntitiesBroadPhaseDiscrete(
             *(void***)((char*)island + 0x3c), *(int*)((char*)island + 0x40), world);
         if (hkMemory::s_instance->m_outOfMemory == 1) {
             if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
                 world->executePendingOperations();
-            HK_TIMER_END1_S0109A200();
+            void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+            if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                c_->m_command = hkTimerEndTag;
+                READ_CPU_TICKS32(c_->m_time0)
+                TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+            }
             return;
         }
     }
@@ -5640,33 +5657,86 @@ void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWo
     for (int i = 0; i < world->m_numIslands; ++i) {
         void* island = *(void**)((char*)world->m_islands + i * 4);
         void* sim = world->m_simPtr;
-        HK_TIMER_BEGIN1_S0109A200("TtNarrowPhase");
-        *(int*)((char*)sim + 0x28) = *(int*)sim + 0x1a50;
-        *((uint8_t*)sim + 0xc) = 0;
+        {
+            void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+            if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                c_->m_command = "TtNarrowPhase";
+                READ_CPU_TICKS32(c_->m_time0)
+                TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+            }
+        }
+        *(volatile int*)((char*)sim + 0x28) = *(int*)sim + 0x1a50;
+        *(volatile unsigned char*)((char*)sim + 0xc) = 0;
         FUN_010fc700((char*)island + 0x4c, sim);
-        HK_TIMER_END1_S0109A200();
+        {
+            void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+            if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                c_->m_command = "Et";
+                READ_CPU_TICKS32(c_->m_time0)
+                TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+            }
+        }
         if (hkMemory::s_instance->m_outOfMemory == 1) {
             if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
                 world->executePendingOperations();
-            HK_TIMER_END1_S0109A200();
+            void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+            if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                c_->m_command = hkTimerEndTag;
+                READ_CPU_TICKS32(c_->m_time0)
+                TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+            }
             return;
         }
-        if (*(int*)((char*)self + 0x154) != 0) {
-            HK_TIMER_BEGIN1_S0109A200("TtIslandPostCollideCb");
-            hkWorldCallbackUtil::fireIslandPostCollideCallback(reinterpret_cast<hkWorld_s00ae_f610*>(self), reinterpret_cast<hkSimulationIsland_s0109_e8e0*>(island), reinterpret_cast<const hkStepInfo_s010f43c0&>(stepInfo));
-            HK_TIMER_END1_S0109A200();
+        if (*(int*)((char*)world + 0x154) != 0) {
+            {
+                void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+                if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                    hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                    c_->m_command = "TtIslandPostCollideCb";
+                    READ_CPU_TICKS32(c_->m_time0)
+                    TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+                }
+            }
+            hkWorldCallbackUtil::fireIslandPostCollideCallback(reinterpret_cast<hkWorld_s00ae_f610*>(world), reinterpret_cast<hkSimulationIsland_s0109_e8e0*>(island), reinterpret_cast<const hkStepInfo_s010f43c0&>(stepInfo));
+            {
+                void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+                if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                    hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                    c_->m_command = "Et";
+                    READ_CPU_TICKS32(c_->m_time0)
+                    TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+                }
+            }
         }
     }
 
     if (--world->m_field8c == 0 && world->m_field88 != 0 && world->m_field94 == 0)
         world->executePendingOperations();
 
-    if (*(int*)((char*)self + 0x13c) != 0) {
-        HK_TIMER_BEGIN1_S0109A200("StPostCollideCB");
-        hkWorldCallbackUtil::firePostCollideCallback(reinterpret_cast<hkWorld_s00ae_f610*>(self), reinterpret_cast<const hkStepInfo_s010f43c0&>(stepInfo));
-        HK_TIMER_END1_S0109A200();
+    if (*(int*)((char*)world + 0x13c) != 0) {
+        {
+            void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+            if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+                hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+                c_->m_command = "StPostCollideCB";
+                READ_CPU_TICKS32(c_->m_time0)
+                TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+            }
+        }
+        hkWorldCallbackUtil::firePostCollideCallback(reinterpret_cast<hkWorld_s00ae_f610*>(world), reinterpret_cast<const hkStepInfo_s010f43c0&>(stepInfo));
     }
-    HK_TIMER_END1_S0109A200();
+    {
+        void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
+        if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
+            hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+            c_->m_command = hkTimerEndTag;
+            READ_CPU_TICKS32(c_->m_time0)
+            TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
+        }
+    }
 }
 
 // ---- support for hkDiscreteSimulation step / recollide functions (0x0109a800, 0x0109ae00 .. 0x0109b3e0) ----

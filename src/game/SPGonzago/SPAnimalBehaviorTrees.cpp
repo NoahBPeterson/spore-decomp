@@ -7085,28 +7085,24 @@ void* ServiceObj_s00ae_d550::Destroy(int flags)
 // @ 0x00aed700
 uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* planet, cSPMission* mission)
 {
-    out[0] = 0;
-    out[1] = 0;
-    out[2] = 0;
-    out[3] = 0;
-    out[4] = 0;
+    memset(out, 0, 20);
 
-    cSPSimulatorSpaceGameInv* inv = GetUFOSimulator()->GetPlayerInventory();
+    cSPSimulatorSpaceGameInv* inv = ((cSPSimulatorSpaceGameInv*)((::SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
     if (inv) {
         float fCur = inv->mfValue;
         if (fCur < inv->mMeter.Get())
             out[0] |= 0x80;
     }
     if (planet) {
-        if (CountTargets(planet, 0) > 0)
+        if (::SimCivObject_Func705c0((::SimCivObject_c7*)planet, 0) > 0)
             out[0] |= 0x10;
-        int tmp;
-        if (GetMissionManager()->IsPlanetARaidTarget(planet, &tmp))
+        unsigned int tmp;
+        if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->IsPlanetARaidTarget(planet, &tmp))
             out[0] |= 0x100;
         else
             out[0] &= ~0x100u;
     }
-    cEmpire* player = GetPlayerEmpire();
+    cEmpire* player = (cEmpire*)::SP::GetPlayerEmpire();
     if (a) {
         if (b) {
             int n = (AttackRequestPlanets().mpEnd - AttackRequestPlanets().mpBegin);
@@ -7115,8 +7111,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             if (n >= 3) out[4] |= 0x4000;
             if (n >= 4) out[4] |= 0x8000;
             if (AttackRequestPlanets().mpBegin != AttackRequestPlanets().mpEnd && g_targetPlanetIndex != -1) {
-                cPlanetRecord* rec = AttackRequestPlanets().mpBegin[g_targetPlanetIndex];
-                int cost = GetSpaceEconomyTuning()->CalcAttackRequestCost(((cStarManager*)::SP::StarManager())->LookupPlanetRecord(rec));
+                int cost = GetSpaceEconomyTuning()->CalcAttackRequestCost(((cStarManager*)::SP::StarManager())->LookupPlanetRecord(AttackRequestPlanets().mpBegin[g_targetPlanetIndex]));
                 if (cost <= player->GetMoney())
                     out[4] |= 0x10000;
             }
@@ -7129,10 +7124,14 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                         out[0] |= 8;
                 }
             }
-            RelationshipManager* rm = ((RelationshipManager*)::SP::RelationshipManager());
+            ::RelBook* rm = (::RelBook*)::SP::RelationshipManager();
             if (a != b) {
-                if (rm->HasContact(a->mpStar, b->mpStar)) {
-                    switch (rm->GetRelationLevel(a->mpStar, b->mpStar, 1)) {
+                unsigned int starB = (unsigned int)b->mpStar;
+                unsigned int starA = (unsigned int)a->mpStar;
+                if (rm->A1b50(starA, starB)) {
+                    unsigned int sB2 = (unsigned int)b->mpStar;
+                    unsigned int sA2 = (unsigned int)a->mpStar;
+                    switch (rm->GetRelLevel(sA2, sB2, 1)) {
                     case 0:
                         out[1] |= 0x80000000;
                         out[2] |= 0x380;
@@ -7151,12 +7150,12 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                         break;
                     }
                 }
-                if (((RelationshipManager*)::SP::RelationshipManager())->IsAllied(a, b))
+                if (((unsigned char(__thiscall*)(void*, cEmpire*, cEmpire*))&::FUN_00d01f50)(::SP::RelationshipManager(), a, b))
                     out[0] |= 0x40;
-                if (((RelationshipManager*)::SP::RelationshipManager())->IsAtWar(a, b))
+                if (((unsigned char(__thiscall*)(void*, cEmpire*, cEmpire*))&::FUN_00d01ff0)(::SP::RelationshipManager(), a, b))
                     out[0] |= 0x20;
             }
-            cTerrainSphere* sphere = ((cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+            cTerrainSphere* sphere = (cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
             if (sphere->mnA > 0 && sphere->mnA > sphere->mnB)
                 out[3] |= 0x20000;
             if (GetUFOSimulator()->PlayerHasStarOf((cEmpireRef*)a))
@@ -7165,14 +7164,16 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                 out[1] |= 8;
             if (planet) {
                 if (SP::GetCurrentGameMode() == SP::kSpaceMode && gSimUniverse) {
-                    if (((cSimulatorUniverse*)gSimUniverse)->CanSeePlanet(planet, a))
+                    if (((cSimulatorUniverse*)gSimUniverse)->FindEmbassyEntry((cStarRecordRef*)planet, (char*)a))
                         out[1] |= 0x10;
                     else
                         out[1] &= ~0x10u;
                 }
-                if (((cStarManager*)::SP::StarManager())->GetTradeInfo()->CanTradeWith(planet->GetStarRecord(), a->mpStar))
+                StarRef* st1 = a->mpStar;
+                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->CanTradeWith((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st1))
                     out[3] |= 0x40000;
-                float fTrade = ((cStarManager*)::SP::StarManager())->GetTradeInfo()->SystemHasTradeRouteWithPlayer(planet->GetStarRecord(), a->mpStar);
+                StarRef* st2 = a->mpStar;
+                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st2);
                 if (100.0f <= fTrade)
                     out[3] |= 0x80000;
             }
@@ -7191,7 +7192,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                 if (money >= GetSpaceRelationshipTuning()->GetTradeLimit(a)) out[3] |= 0x40000000;
             }
         }
-        if (a != GetPlayerEmpire()) {
+        if (a != (cEmpire*)::SP::GetPlayerEmpire()) {
             switch (a->mArchetype) {
             case 0: case 9: case 18:
                 out[0] |= 0x10200;
@@ -7222,10 +7223,16 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                 break;
             }
         }
-        RelationshipManager* rm2 = ((RelationshipManager*)::SP::RelationshipManager());
+        ::RelBook* rm2 = (::RelBook*)::SP::RelationshipManager();
         if (a->IsMilitaryEmpire()) {
-            if (a == player || 0.0f < rm2->GetRelationValue(a->mpStar, player->mpStar, 0))
+            if (a == player) {
                 out[1] |= 0x20;
+            } else {
+                unsigned int pStar = (unsigned int)player->mpStar;
+                unsigned int aStar = (unsigned int)a->mpStar;
+                if (0.0f < rm2->GetRel(aStar, pStar, 0))
+                    out[1] |= 0x20;
+            }
         }
         switch (a->mTrait) {
         case 1: out[1] |= 0x200; break;
@@ -7243,25 +7250,25 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
             out[4] |= 0x100000;
             break;
         }
-        cTerrainSphere* sphere2 = ((cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+        cTerrainSphere* sphere2 = (cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
         if (a != player && sphere2->HasFlag(0x5f1f0bc) && !sphere2->HasFlag(0x5f1f0ca))
             out[1] |= 0x1000;
         else
             out[1] &= ~0x1000u;
         if (a == player && planet == FUN_01021370()) {
-            if (GetMissionManager()->CountA())
+            if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->FUN_00feebb0())
                 out[4] |= 0x800000;
-            if (GetMissionManager()->CountB())
+            if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->FUN_00feec30())
                 out[4] |= 0x1000000;
-            if (GetMissionManager()->CountC())
+            if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->FUN_00feecb0())
                 out[4] |= 0x2000000;
         }
     }
-    if (((cTerrainEditor*)::SP::NounManager()) && ((cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere()
-        && ((cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere()->HasFlag(0x5f1f0cb))
+    if (((::SP::cTerrainEditor*)::SP::NounManager()) && ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere()
+        && ((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->HasFlag(0x5f1f0cb))
         out[3] |= 0x80000000;
     if (mission) {
-        cEmpire* owner = mission->GetOwnerEmpire();
+        cEmpire* owner = (cEmpire*)((const ::SP::cSPMission*)mission)->GetOwnerEmpire();
         if (owner) {
             switch (owner->mArchetype) {
             case 0: out[0] |= 0x2000000; break;
@@ -7281,7 +7288,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
         case 0: out[1] |= 0x8000; break;
         case 1: out[1] |= 0x4000; break;
         }
-        switch (mission->GetStateB()) {
+        switch ((int)((const ::SP::cSPMission_s00c44f10*)mission)->GetPlanetClueType()) {
         case 0: out[1] |= 0x10000; break;
         case 1: out[1] |= 0x20000; break;
         }
@@ -7311,31 +7318,31 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                 out[4] &= ~0x40000u;
         }
         int limA = mission->mnLimitA;
-        if (limA <= GetPlayerEmpire()->GetMoney())
+        if (limA <= ((cEmpire*)::SP::GetPlayerEmpire())->GetMoney())
             out[1] |= 0x100000;
         else
             out[1] &= ~0x100000u;
         int limB = mission->mnLimitB;
-        if (limB <= GetPlayerEmpire()->GetMoney())
+        if (limB <= ((cEmpire*)::SP::GetPlayerEmpire())->GetMoney())
             out[1] |= 0x200000;
         else
             out[1] &= ~0x200000u;
     }
     if (a && planet) {
-        if (GetMissionManager()->GetActiveMissionForEmpire(a, planet))
+        if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->GetActiveMissionForEmpireAndPlanet(a, planet))
             out[1] |= 0x80000;
         else
             out[1] &= ~0x80000u;
         StarRef* star = a->mpStar;
-        if (GetMissionManager()->HasMissionConversationWith(star, planet->GetCommContext()) > 0)
+        if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->HasMissionConversationWithEmpireAndPlanet(star, (void*)planet->GetCommContext()) > 0)
             out[1] |= 0x40000;
         else
             out[1] &= ~0x40000u;
-        if (GetMissionManager()->HasPendingA(a, planet))
+        if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->FUN_00fee730(a, planet))
             out[1] |= 0x400000;
         else
             out[1] &= ~0x400000u;
-        if (GetMissionManager()->HasPendingB())
+        if (((::cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->FUN_00fee820())
             out[1] |= 0x800000;
         else
             out[1] &= ~0x800000u;
@@ -7346,7 +7353,7 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
         if (money2 >= GetSpaceRelationshipTuning()->mnLimit1) out[1] |= 0x80;
         if (money2 >= GetSpaceRelationshipTuning()->mnLimit2) out[1] |= 0x100;
     }
-    switch (SpaceGameGet()->GetPlayerTribe()->GetKind()) {
+    switch (((cPlayerTribe*)((const ::SP::cGameNounManager*)::SpaceGameGet())->GetPlayerTribe())->GetKind()) {
     case 0:  out[4] |= 1; break;
     case 1:  out[4] |= 2; break;
     case 2:  out[4] |= 4; break;
@@ -7359,10 +7366,9 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
     case 9:  out[4] |= 0x200; break;
     case 10: out[4] |= 0x400; break;
     }
-    if (((cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere()->HasFlag(0x4ed001a))
+    if (((cTerrainSphere*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->HasFlag(0x4ed001a))
         out[4] |= 0x800;
-    return out;
-}
+    return out;}
 
 // ---- items of slice s00aee0e0 begin (byte-exact lifter source) ----
 struct il2c_vc0 {
@@ -17282,7 +17288,8 @@ float FUN_00d8bb70(cCreatureBase_s00d8_b220* pCreature, i32 a1, i32 a2, u32 a3, 
 // @ 0x00d8bd30
 float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
 {
-    void* idle = Stim(c)->PlayIdleAnimation(1, 0);
+{
+    void* idle = ((::Stimuli*)((char*)c->mpBehavior + 8))->Find(1, 0);
     if (idle) {
         cTarget* t = (cTarget*)QueryStimulus((::cStimulusContext*)idle, 0x2c9cc8e);
         if (t) {
@@ -17295,52 +17302,64 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
             }
         }
     }
-    if ((flags & 0x180000) == 0 || (!c->mbF90 && !c->mLoco.IsMovingFast()))
-        return 0.0f;
-
-    // (1) fruit currently held by the creature
-    uint32_t n = c->GetHeldCount();
-    for (uint32_t i = 0; i < n; ++i) {
-        cHeld* h = c->GetHeld(i);
-        if (h) {
-            cTarget* t = h->CastTarget(0x2c9cc8e);
-            if (t && t->mKind == 3 && t->mpHolder == c) {
-                if (i != 0)
-                    c->MoveHeldToFront(i, 0);
-                Stim(c)->Play(1, 0, 15.0f, t);
-                return 1.0f;
-            }
-        }
-    }
-
-    // (2) first list: registered fruit records (filter iterator: the predicate member sits next to the cursor)
-    FilterIter fi;
-    fi.cur = c->mpRecs1Begin;
-    fi.end = c->mpRecs1End;
-    for (fi.SkipToValid(); fi.cur != fi.end; ++fi.cur, fi.SkipToValid()) {
-        cFruitRec1* r = *fi.cur;
-        if (r->mEnabled) {
-            cFruitObj* o = r->mpObj;
-            bool near = true;
-            if ((c->mFlagsB58 >> 8) & 1) {
-                Vec3Pod* p = o->mSpatial.GetPosition();
-                cAvatar* av = ((cGameNounManager_s00d8_bd30*)::SP::NounManager())->GetAvatar();
-                Vec3Pod* a = av->mLoco.GetPosition();
-                float dx = a->x - p->x, dy = a->y - p->y, dz = a->z - p->z;
-                near = kAvatarRange * kAvatarRange > dx * dx + dy * dy + dz * dz;
-            }
-            if (near) {
-                if (o->mpHolder == 0 || o->mpHolder == c) {
-                    Stim(c)->Play(1, 0, 15.0f, o);
+    if ((flags & 0x180000) && (c->mbF90 || c->mLoco.IsMovingFast())) {
+        // (1) fruit currently held by the creature
+        uint32_t i = 0;
+        uint32_t n = c->GetHeldCount();
+        for (; i < n; ++i) {
+            cHeld* h = c->GetHeld(i);
+            if (h) {
+                cTarget* t = h->CastTarget(0x2c9cc8e);
+                if (t && t->mKind == 3 && t->mpHolder == c) {
+                    if (i != 0)
+                        c->MoveHeldToFront(i, 0);
+                    ((::Stimuli*)((char*)c->mpBehavior + 8))->Add(1, 0, 15.0f, (::StimulusTarget*)t);
                     return 1.0f;
                 }
             }
         }
-    }
 
-    // (3) second list: fruit on the planet surface
-    {
-        cPlanetModel_s00d8_bd30* pm = PlanetModel_s00d8_bd30();
+        // (2) first list: registered fruit records
+        FilterIter fi;
+        fi.cur = c->mpRecs1Begin;
+        fi.end = c->mpRecs1End;
+        if (fi.cur != fi.end) {
+            if (!fi.pred.Test(*fi.cur)) {
+                do {
+                    ++fi.cur;
+                } while (fi.cur != fi.end && !fi.pred.Test(*fi.cur));
+            }
+            for (; fi.cur != fi.end; ) {
+            cFruitRec1* r = *fi.cur;
+            cFruitObj* o = r->mpObj;
+            if (r->mEnabled) {
+                bool near = true;
+                if (((uint8_t)(c->mFlagsB58 >> 8)) & 1) {
+                    Vec3Pod* p = o->mSpatial.GetPosition();
+                    cAvatar* av = (cAvatar*)((::SP::cGameNounManager*)::SP::NounManager())->GetAvatar();
+                    Vec3Pod* a = av->mLoco.GetPosition();
+                    float dx = a->x - p->x; float dy = a->y - p->y; float dz = a->z - p->z;
+                    float d2 = dx * dx;
+                    d2 += dy * dy;
+                    d2 += dz * dz;
+                    struct RngH { static __forceinline bool LT(float d2) { return d2 < kAvatarRange * kAvatarRange; } };
+                    near = RngH::LT(d2);
+                }
+                if (near) {
+                    if (o->mpHolder == 0 || o->mpHolder == c) {
+                        ((::Stimuli*)((char*)c->mpBehavior + 8))->Add(1, 0, 15.0f, (::StimulusTarget*)o);
+                        return 1.0f;
+                    }
+                }
+            }
+            do {
+                ++fi.cur;
+            } while (fi.cur != fi.end && !fi.pred.Test(*fi.cur));
+            }
+        }
+
+        // (3) second list: fruit on the planet surface
+        cPlanetModel_s00d8_bd30* pm = (cPlanetModel_s00d8_bd30*)::SP::PlanetModel();
         cFruitRec2** rb = c->mpRecs2Begin;
         cFruitRec2** re = c->mpRecs2End;
         for (; rb != re; ++rb) {
@@ -17348,38 +17367,45 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
             if (!r->mEnabled)
                 continue;
             cFruitObj2* o = r->mpObj;
-            if (o->GetSlotCount() == 0)
+            if (o->GetSlotCount() <= 0)
                 continue;
             if (o->mpHolder != 0 && o->mpHolder != c)
                 continue;
             cGridCell* cell = ((cGrid*)::SP::FruitManager())->GetCell(((uint32_t*)&o->mPos)[0], ((uint32_t*)&o->mPos)[1], ((uint32_t*)&o->mPos)[2]);
+            uint32_t j = 0;
             uint32_t cnt = o->GetPointCount();
-            if (cell == 0)
-                continue;
-            for (uint32_t i = 0; i < cnt; ++i) {
+            if (cell != 0) {
+                for (; cell != 0 && j < cnt; ++j) {
                 Vec3Pod pt;
-                o->GetPoint(&pt, i);
-                uint64_t bit = (uint64_t)1 << i;
-                if ((((uint32_t)bit & cell->mMaskLo) | ((uint32_t)(bit >> 32) & cell->mMaskHi)) == 0)
+                o->GetPoint(&pt, j);
+                uint64_t bit = (uint64_t)1 << j;
+                if ((bit & *(const uint64_t*)&cell->mMaskLo) == 0)
                     continue;
-                if ((c->mFlagsB58 >> 8) & 1) {
-                    cAvatar* av = ((cGameNounManager_s00d8_bd30*)::SP::NounManager())->GetAvatar();
+                if (((uint8_t)(c->mFlagsB58 >> 8)) & 1) {
+                    cAvatar* av = (cAvatar*)((::SP::cGameNounManager*)::SP::NounManager())->GetAvatar();
                     Vec3Pod* a = av->mLoco.GetPosition();
-                    float dz = a->z - pt.z, dy = a->y - pt.y, dx = a->x - pt.x;
-                    if (!(kAvatarRange * kAvatarRange > dz * dz + dy * dy + dx * dx))
+                    float dx = a->x - pt.x, dy = a->y - pt.y, dz = a->z - pt.z;
+                    float d2 = dz * dz + dy * dy + dx * dx;
+                    struct RngH { static __forceinline bool LT(float d2) { return d2 < kAvatarRange * kAvatarRange; } };
+                    if (!RngH::LT(d2))
                         continue;
                 }
                 Vec3Pod surf;
                 pm->DirectionToSurfacePosition(&surf, &pt);
-                float ey = pt.y - surf.y, ex = pt.x - surf.x, ez = pt.z - surf.z;
-                float dist2 = ez * ez + ey * ey + ex * ex;
+                float ex = pt.x - surf.x, ey = pt.y - surf.y, ez = pt.z - surf.z;
+                float dist2 = ez * ez + ex * ex + ey * ey;
                 BBox* bb = c->mLoco.GetBounds();
                 float reach = (bb->maxz - bb->minz) * kHeightScale;
                 float reach2 = reach * reach;
                 cSPTransform_s00d8_bd30 t;
                 t.mScale = 1.0f;
-                Matrix3c ident(kMatrix3Identity);
-                t.mRotation = *(Matrix3*)&ident;
+                struct Row3c { float x, y, z; };
+                Row3c r0 = { kMatrix3Identity.m[0], kMatrix3Identity.m[1], kMatrix3Identity.m[2] };
+                *(Row3c*)(t.mRotation.m)     = r0;
+                Row3c r1 = { kMatrix3Identity.m[3], kMatrix3Identity.m[4], kMatrix3Identity.m[5] };
+                *(Row3c*)(t.mRotation.m + 3) = r1;
+                Row3c r2 = { kMatrix3Identity.m[6], kMatrix3Identity.m[7], kMatrix3Identity.m[8] };
+                *(Row3c*)(t.mRotation.m + 6) = r2;
                 t.mTranslation = surf;
                 t.mFlags = 4;
                 t.mModificationCount = 1;
@@ -17390,21 +17416,23 @@ float __cdecl Decide(cCreature_s00d8_bd30* c, int p2, int p3, uint32_t flags)
                 t.mFlags |= 2;
                 t.mModificationCount++;
                 int part;
-                if (c->mpStatus->mValue == 0.0f)
-                    part = 2;
+                if (c->mpStatus->mValue != 0.0f && c->IsBusyMode())
+                    part = 0xb;
                 else
-                    part = c->IsBusyMode() ? 0xb : 2;
+                    part = 2;
                 if (reach2 >= dist2 || c->CanReachPointWithBodyPart(&t, &pt, part, -1, 0, 0, 0.2f)) {
-                    cStim* st = Stim(c)->Play(1, 0, 5.0f, cell);
+                    cStim* st = (cStim*)((::Stimuli*)((char*)c->mpBehavior + 8))->Add(1, 0, 5.0f, (::StimulusTarget*)cell);
                     if (st) {
-                        st->mIndex = i;
+                        st->mIndex = j;
                         return 1.0f;
                     }
                 }
             }
+            }
         }
     }
     return 0.0f;
+}
 }
 
 // @ 0x00d8c3e0

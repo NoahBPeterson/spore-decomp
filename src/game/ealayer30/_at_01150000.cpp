@@ -4471,14 +4471,15 @@ void DelayBuffer_0113cbf0::FUN_0115dc10(float* param_2, short* param_3, float* p
 __declspec(noinline) void SwapWords(short* data, int param_2)
 {
     __m64* param_1 = (__m64*)data;
-    __m64* puVar1 = (__m64*)((int)param_1 + param_2 * 2);
+    __m64* volatile puVar1 = (__m64*)((int)param_1 + param_2 * 2);
+    __m64* end = puVar1;
     do {
         __m64 uVar2 = param_1[0];
         __m64 uVar3 = param_1[1];
         param_1[0] = _mm_or_si64(_mm_srli_pi16(uVar2, 8), _mm_slli_pi16(uVar2, 8));
         param_1[1] = _mm_or_si64(_mm_srli_pi16(uVar3, 8), _mm_slli_pi16(uVar3, 8));
         param_1 = param_1 + 2;
-    } while (param_1 != puVar1);
+    } while (param_1 != end);
     _mm_empty();
 }
 
@@ -4585,6 +4586,8 @@ static void WriteStamp_s0115de20(unsigned* stamp, int value)
 void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer_s0115de20* out, int unused,
                                   unsigned* stamp)
 {
+    const float* spec = 0;
+    const short* phase = 0;
     int i;
 
     if (!mReady) {
@@ -4595,89 +4598,112 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
         mReady = 1;
     }
 
-    for (i = 0; i < mRowCount; ++i) {
-        memcpy(mIn[mSelB] + mSubBlock * mRowStride + i * mInStride,
-               (const float*)in->samples + i * in->stride,
-               (unsigned)in->stride * 4);
+    for (unsigned u = 0; u < (unsigned)mRowCount; ++u) {
+        memcpy(mIn[mSelB] + mSubBlock * mRowStride + u * mInStride,
+               (const float*)in->samples + u * in->stride,
+               (unsigned)mRowStride * 4);
     }
 
-    int fftCount = mBlocks[mSubBlock].fftCount;
-    if (fftCount > 0) {
+    FftBlock_s0115de20* blocks = mBlocks;
+    if (blocks[mSubBlock].fftCount > 0) {
+        FftTable_s0115de20* table = mTable;
         int sel = (mSelB == 0);
-        int end = mPos0 + fftCount;
-        for (i = mPos0; i < end; ++i) {
+        for (i = mPos0; i < mPos0 + blocks[mSubBlock].fftCount; ++i) {
             float* row = mIn[sel] + i * mInStride;
             memset(row + mBins, 0, (unsigned)(mBinsX2p2 - mBins) * 4);
-            FftFinish((FftTable_s0115f190*)mTable, row);
+            FftFinish((FftTable_s0115f190*)table, row);
             memcpy(mSpectrum + (mRowCount * mPhase + i) * mSpecStride,
                    row, (unsigned)mCopyFloats * 4);
         }
-        mPos0 += fftCount;
-        if (mPos0 == mRowCount) {
-            if (*stamp) {
-                int idx = -ReadStamp_s0115de20(stamp);
-                if (idx == -1 || (idx < mPeriod && idx == mCursor)) {
+        mPos0 += blocks[mSubBlock].fftCount;
+        if (mRowCount == mPos0) {
+            if (*stamp != 0) {
+                int raw = (int)*stamp;
+                unsigned char bytes[4];
+                bytes[0] = (unsigned char)(raw >> 24);
+                bytes[1] = (unsigned char)(raw >> 16);
+                bytes[2] = (unsigned char)(raw >> 8);
+                bytes[3] = (unsigned char)raw;
+                int idx = -(*(int*)bytes);
+                if ((idx < mPeriod && idx == mCursor) || idx == -1) {
                     SwapWords(mPhaseTable + mCursor * mChannels * mWorkCount,
                               mChannels * mWorkCount);
-                    if (idx == -1)
-                        *stamp = 0xffffffff;
+                    if (idx == -1) {
+                        int v = -1;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    }
                 }
                 if (idx != -1) {
-                    if (idx == mPeriod - 1)
-                        *stamp = 0;
-                    else
-                        WriteStamp_s0115de20(stamp, -(idx + 1));
+                    if (idx == mPeriod - 1) {
+                        int v = 0;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    } else {
+                        int next = idx + 1; __assume(next != 0); int v = -next;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    }
                 }
-                ++mCursor;
             }
+            ++mCursor;
         }
     }
 
-    int mixCount = mBlocks[mSubBlock].mixCount;
-    if (mixCount > 0) {
+    if (blocks[mSubBlock].mixCount > 0) {
         for (int band = 0; band < mBandCount; ++band) {
             float* dst = mAnalysis + band * mFftFrames;
             if (mPos1 == 0)
                 memset(dst, 0, (unsigned)mFftFrames * 4);
-            int end = mPos1 + mixCount;
-            if (end > mCursor)
+            int end;
+            if (mPos1 + blocks[mSubBlock].mixCount < mCursor)
+                end = mPos1 + blocks[mSubBlock].mixCount;
+            else
                 end = mCursor;
             for (i = mPos1; i < end; ++i) {
                 int ph = mPhase - i;
                 if (ph < 0)
                     ph += mPeriod;
-                const short* phase;
-                if (mChannels == 1)
-                    phase = mPhaseTable + i * mWorkCount;
-                else
+                if (mChannels == 1) {
+                    if (band == 0)
+                        phase = mPhaseTable + i * mWorkCount;
+                } else {
                     phase = mPhaseTable + (i * mChannels + band) * mWorkCount;
-                const float* spec;
-                if (mRowCount == 1)
-                    spec = mSpectrum + ph * mSpecStride;
-                else
+                }
+                if (mRowCount == 1) {
+                    if (band == 0)
+                        spec = mSpectrum + ph * mSpecStride;
+                } else {
                     spec = mSpectrum + (mRowCount * ph + band) * mSpecStride;
+                }
                 Rotate_s0115de20(spec, phase, dst);
             }
         }
-        mPos1 += mixCount;
+        mPos1 += blocks[mSubBlock].mixCount;
     }
 
-    int finishCount = mBlocks[mSubBlock].finishCount;
-    if (finishCount > 0) {
-        int end = mPos2 + finishCount;
-        for (i = mPos2; i < end; ++i)
-            FftButterfly((int*)mTable, mAnalysis + i * mFftFrames);
-        mPos2 += finishCount;
+    if (blocks[mSubBlock].finishCount > 0) {
+        FftTable_s0115de20* table = mTable;
+        for (i = mPos2; i < mPos2 + blocks[mSubBlock].finishCount; ++i)
+            FftButterfly((int*)table, mAnalysis + i * mFftFrames);
+        mPos2 += blocks[mSubBlock].finishCount;
     }
 
-    if (mSubBlock < mNumPasses - 1) {
-        ++mSubBlock;
-    } else {
+    if (mSubBlock >= mNumPasses - 1) {
         int sel = (mSelA == 0);
-        for (int band = 0; band < mBandCount; ++band) {
-            float* other = mWork[sel] + band * mBins;
-            float* cur = mWork[mSelA] + band * mBins;
-            const float* src = mAnalysis + band * mFftFrames;
+        for (int b = 0; b < mBandCount; ++b) {
+            float* cur = mWork[mSelA] + b * mBins;
+            float* other = mWork[sel] + b * mBins;
+            const float* src = mAnalysis + b * mFftFrames;
             for (int k = 0; k < mBins; ++k) {
                 other[k] += src[k];
                 cur[k] = src[mBins + k];
@@ -4697,11 +4723,13 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
         mPos0 = 0;
         mPos1 = 0;
         mPos2 = 0;
+    } else {
+        ++mSubBlock;
     }
 
-    for (i = 0; i < mBandCount; ++i) {
-        memcpy((float*)((char*)out->samples + i * out->stride * 4),
-               mWork[mSelA] + mSubBlock * mRowStride + i * mBins,
+    for (unsigned u = 0; u < (unsigned)mBandCount; ++u) {
+        memcpy((float*)((char*)out->samples + u * out->stride * 4),
+               mWork[mSelA] + mSubBlock * mRowStride + u * mBins,
                (unsigned)mRowStride * 4);
     }
 }
