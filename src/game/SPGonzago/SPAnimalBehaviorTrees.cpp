@@ -11584,132 +11584,187 @@ bool MOVE_WITHIN_RANGE_Tick(void* pSelf, double, uint32_t flags, uint32_t, behav
 {
     Creature_s00d8_0a50* c = (Creature_s00d8_0a50*)pSelf;
     MemBlock* m = (MemBlock*)pMemory;
-    Loco_s00d8_0a50* loco = &c->mLoco;
+    Vec3Pod target;
 
-    LocoObj* avatarObj = 0;
-    if (Avatar* av = c->GetAvatar()) avatarObj = av->Find(0x1186577);
+    Avatar* av = c->GetAvatar();
+    LocoObj* avatarObj = av ? av->Find(0x1186577) : 0;
 
-    if (!m->t1.p && !m->t2.p && !(avatarObj && avatarObj->mFlag75)) return false;
+    ARC1& t1 = m->t1;
+    if (!t1.p && !m->t2.p && !(avatarObj && avatarObj->mFlag75)) return false;
 
-    if (m->t2.p) {
-        if (m->t2.p->mState == 6) return false;
-        if (m->t2.p->IsDead()) return false;
-    }
-    if (m->t1.p) {
-        if (((1ULL << m->slot) & m->t1.p->mSlotMask) == 0) return false;
-    }
-
-    IdleResult* idle = ((BehaviorTree_s00d8_0a50*)(c->mpBehavior + 8))->PlayIdleAnimation(0x20, 0);
-    if (idle) {
-        TargetObj2* f2 = idle->mFinder ? (TargetObj2*)idle->mFinder->Find(0x2c9cc8e) : 0;
-        bool found = false;
-        if (f2) {
-            if (m->t2.p != f2) m->t2.Assign(f2);
-            found = true;
-        } else if (idle->mFinder) {
-            TargetObj1* f1 = (TargetObj1*)idle->mFinder->Find(0x581147f);
-            if (f1) {
-                if (m->t1.p != f1 || m->slot != idle->mSlot) {
-                    m->t1.Assign(f1);
-                    m->slot = idle->mSlot;
+    ARC2& t2 = m->t2;
+    if ((!t2.p || (t2.p->mState != 6 && !t2.p->IsDead()))
+        && (!t1.p || (((1ULL << m->slot) & t1.p->mSlotMask) != 0))) {
+        IdleResult* idle = (IdleResult*)((::Stimuli*)(c->mpBehavior + 8))->Find(0x20, 0);
+        if (idle) {
+            bool found = false;
+            IdleFinder* f = idle->mFinder;
+            if (f) {
+                TargetObj2* f2 = (TargetObj2*)f->Find(0x2c9cc8e);
+                if (f2) {
+                    if (t2.p != f2) t2.Assign(f2);
+                    found = true;
                 }
-                found = true;
+            }
+            if (!found) {
+                IdleFinder* f_2 = idle->mFinder;
+                if (f_2) {
+                    TargetObj1* f1 = (TargetObj1*)f_2->Find(0x581147f);
+                    if (f1) {
+                        if (t1.p != f1 || m->slot != idle->mSlot) {
+                            t1.Assign(f1);
+                            m->slot = idle->mSlot;
+                        }
+                        found = true;
+                    }
+                }
+            }
+            if (found) c->V84(0, 0, 0);
+        }
+
+        Tuning* tune = c->GetTuning(m->idx);
+
+        float slack = 0.0f;
+        float speed = 0.01f;
+        float minDist = 0.0f;
+        target.x = kDefaultTarget.x;
+        target.y = kDefaultTarget.y;
+        target.z = kDefaultTarget.z;
+        float radius = 0.0f;
+        float dist;
+        Vec3Pod dir;
+
+        struct V3Sub {
+            static __forceinline Vec3Pod Sub(const Vec3Pod& a, const Vec3Pod& b) {
+                Vec3Pod r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
+            }
+        };
+        struct Vector : Vec3Pod {
+            __forceinline Vector(float px, float py, float pz) { x = px; y = py; z = pz; }
+        };
+        if (t2.p) {
+            if (t2.p->mState != 0) {
+                float box[6];
+                const float* r = t2.p->mBox.GetBox(box);
+                const Vec3Pod& lo = *(const Vec3Pod*)r;
+                const Vec3Pod& hi = *(const Vec3Pod*)(r + 3);
+                const Vector sum(lo.x + hi.x, lo.y + hi.y, lo.z + hi.z);
+                const float half = 0.5f;
+                Vec3Pod center = { sum.x * half, sum.y * half, sum.z * half };
+                target = center;
+                radius = t2.p->mBox.GetRadius();
+            }
+            Loco_s00d8_0a50* loco = &c->mLoco;
+            dist = ::DistanceBetweenBodies((const RwVector3*)&target, radius, (const RwVector3*)(loco->GetPosition()), loco->GetFootprintRadius(), true);
+            const Vec3Pod* p = loco->GetPosition();
+            struct V3H {
+                static __forceinline Vec3Pod Norm(const Vec3Pod& v) {
+                    float len2 = (v.z * v.z + v.y * v.y) + v.x * v.x;
+                    float inv = 1.0f / sqrtf(len2 + 1e-8f);
+                    float s = inv;
+                    const Vector unit(s * v.x, v.y * s, v.z * s);
+                    Vec3Pod r = { unit.x, unit.y, unit.z };
+                    return r;
+                }
+            };
+            Vec3Pod dv = V3Sub::Sub(*p, target);
+            dir = V3H::Norm(dv);
+        } else if (t1.p) {
+            t1.p->GetFruitPos(&target, m->slot);
+            {
+                Vec3Pod surface;
+                target = *(const Vec3Pod*)((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surface, (const ::cSPVector3*)&target);
+            }
+            radius = 0.45f;
+            Loco_s00d8_0a50* loco = &c->mLoco;
+            dist = ::DistanceBetweenBodies((const RwVector3*)&target, radius, (const RwVector3*)(loco->GetPosition()), loco->GetFootprintRadius(), true);
+            const Vec3Pod& o1pos = t1.p->mPos;
+            {
+                const Vector offset(target.x - o1pos.x, target.y - o1pos.y, target.z - o1pos.z);
+                Vec3Pod d = { offset.x, offset.y, offset.z };
+                Vec3Pod unit;
+                dir = *normalized_safe(&unit, &d);
+            }
+            speed = loco->GetFootprintRadius() * 0.25f;
+            float dx = target.x - o1pos.x, dy = target.y - o1pos.y, dz = target.z - o1pos.z;
+            float d2 = (dy * dy + dz * dz) + dx * dx;
+            float R = t1.p->mRadius;
+            slack = (R * R > d2) ? R - sqrtf(d2) : 0.0f;
+        } else {
+            float sc = FUN_00d38a30(0, c);
+            Loco_s00d8_0a50* loco = &c->mLoco;
+            typedef float (*BodyDistanceFn)(::cSpatialObject*, ::cSpatialObject*, bool);   // the callee reads its flag as a bool
+            dist = ((BodyDistanceFn)&::ComputeBodyDistance)((::cSpatialObject*)loco, (::cSpatialObject*)avatarObj, tune->mKind != 1);
+            slack = (tune->mF4 + tune->mA8) * sc;
+            bool flag9 = ((c->mFlagsB58 >> 9) & 1) != 0;
+            minDist = ((::TuningObj*)tune)->GetBound(flag9);
+            target = *avatarObj->GetPosition();
+            radius = avatarObj->GetFootprintRadius();
+            const Vec3Pod* p = loco->GetPosition();
+            const Vector offset(p->x - target.x, p->y - target.y, p->z - target.z);
+            Vec3Pod d = { offset.x, offset.y, offset.z };
+            Vec3Pod unit;
+            dir = *normalized_safe(&unit, &d);
+        }
+
+        Loco_s00d8_0a50* loco = &c->mLoco;
+        if (t1.p) {
+            if (m->moving && loco->IsNearGoal()) {
+                loco->StopMoving();
+                if (t2.p) {
+                    c->FUN_00c03190(1, 0, kFltMax, 0, 0, t2.p, 0);
+                } else if (t1.p) {
+                    c->FUN_00c03190(1, 0, kFltMax, m->slot, 0, t1.p, 0);
+                } else if (tune->mKind == 1) {
+                    ((::CreatureBase*)c)->func3C20((int)m->idx);
+                }
+                ((::Stimuli*)(c->mpBehavior + 8))->ClearAll(0x100000, 0);
+                return false;
+            }
+        } else {
+            if (slack + 0.01f >= dist && dist >= minDist - 0.01f) {
+                loco->StopMoving();
+                if (t2.p) {
+                    c->FUN_00c03190(1, 0, kFltMax, 0, 0, t2.p, 0);
+                } else if (t1.p) {
+                    c->FUN_00c03190(1, 0, kFltMax, m->slot, 0, t1.p, 0);
+                } else if (tune->mKind == 1) {
+                    ((::CreatureBase*)c)->func3C20((int)m->idx);
+                }
+                ((::Stimuli*)(c->mpBehavior + 8))->ClearAll(0x100000, 0);
+                return false;
             }
         }
-        if (found) c->V84(0, 0, 0);
-    }
 
-    Tuning* tune = c->GetTuning(m->idx);
-
-    float speed = 0.01f;
-    float slack = 0.0f;
-    float minDist = 0.0f;
-    float radius = 0.0f;
-    float dist;
-    Vec3Pod target = { 0.0f, 0.0f, 0.0f };   // (overwritten from constants below)
-    Vec3Pod dir;
-    Vec3Pod tmp;
-    target = kDefaultTarget;
-
-    if (m->t2.p) {
-        if (m->t2.p->mState != 0) {
-            float box[6];
-            const float* r = m->t2.p->mBox.GetBox(box);
-            target.x = (r[0] + r[3]) * 0.5f;
-            target.y = (r[4] + r[1]) * 0.5f;
-            target.z = (r[5] + r[2]) * 0.5f;
-            radius = m->t2.p->mBox.GetRadius();
-        }
-        dist = ::DistanceBetweenBodies((const RwVector3*)&target, radius, (const RwVector3*)(loco->GetPosition()), loco->GetFootprintRadius(), true);
-        const Vec3Pod* p = loco->GetPosition();
-        float dx = p->x - target.x, dy = p->y - target.y, dz = p->z - target.z;
-        float inv = 1.0f / sqrtf((dx * dx + (dy * dy + dz * dz)) + 1e-8f);
-        dir.x = dx * inv; dir.y = dy * inv; dir.z = dz * inv;
-    } else if (m->t1.p) {
-        m->t1.p->GetFruitPos(&target, m->slot);
-        target = *((PlanetModelT*)::SP::PlanetModel())->DirectionToSurfacePosition(&tmp, &target);
-        radius = 0.45f;
-        dist = ::DistanceBetweenBodies((const RwVector3*)&target, radius, (const RwVector3*)(loco->GetPosition()), loco->GetFootprintRadius(), true);
-        TargetObj1* t1 = m->t1.p;
-        Vec3Pod d = { target.x - t1->mPos.x, target.y - t1->mPos.y, target.z - t1->mPos.z };
-        dir = *normalized_safe(&tmp, &d);
-        speed = loco->GetFootprintRadius() * 0.25f;
-        float dx = target.x - t1->mPos.x, dy = target.y - t1->mPos.y, dz = target.z - t1->mPos.z;
-        float d2 = (dz * dz + dy * dy) + dx * dx;
-        float R = m->t1.p->mRadius;
-        slack = (R * R > d2) ? R - sqrtf(d2) : 0.0f;
-    } else {
-        float sc = FUN_00d38a30(0, c);
-        dist = ::ComputeBodyDistance((::cSpatialObject*)loco, (::cSpatialObject*)avatarObj, tune->mKind != 1);
-        slack = (tune->mF4 + tune->mA8) * sc;
-        minDist = tune->GetBound((c->mFlagsB58 >> 9) & 1);
-        target = *avatarObj->GetPosition();
-        radius = avatarObj->GetFootprintRadius();
-        const Vec3Pod* p = loco->GetPosition();
-        Vec3Pod d = { p->x - target.x, p->y - target.y, p->z - target.z };
-        dir = *normalized_safe(&tmp, &d);
-    }
-
-    bool move;
-    if (m->t1.p) {
-        move = !(m->moving && loco->IsNearGoal());
-    } else {
-        move = (slack + 0.01f < dist) || (dist < minDist - 0.01f);
-    }
-
-    if (move) {
         float f = loco->GetFootprintRadius() + radius + slack;
+        const Vec3Pod& u = dir;
+        float ux = u.x, uy = u.y, uz = u.z;
         if (((PlanetModelT*)::SP::PlanetModel())) {
-            target.x = dir.x * f + target.x;
-            target.y = dir.y * f + target.y;
-            target.z = dir.z * f + target.z;
-            target = *((PlanetModelT*)::SP::PlanetModel())->FUN_00b81630(&tmp, &target);
+            const Vector moved(ux * f + target.x, uy * f + target.y, uz * f + target.z);
+            target.x = moved.x; target.y = moved.y; target.z = moved.z;
+            Vec3Pod ground;
+            target = *((PlanetModelT*)::SP::PlanetModel())->FUN_00b81630(&ground, &target);
         }
-        Vec3Pod face = { -dir.x, -dir.y, -dir.z };
-        c->MoveToPointAndFacingAtSpeed(2, &target, &face, speed, speed + 0.1f);
+        {
+            Vector facing(-ux, -uy, -uz);
+            c->MoveToPointAndFacingAtSpeed(2, &target, &facing, speed, speed + 0.1f);
+        }
         m->moving = true;
         if (m->t1.p) *(float*)(loco->GetNavState() + 0x64) = 0.89f;
-        Avatar* av = c->GetAvatar();
-        if (av) {
-            LocoObj* o = av->Find(0x116dd1b);
+        Avatar* av2 = c->GetAvatar();
+        if (av2) {
+            LocoObj* o = av2->Find(0x116dd1b);
             if (o) {
                 const Vec3Pod* v = o->GetVelocity();
-                if ((v->x * v->x + v->y * v->y) + v->z * v->z > 0.01f)
-                    *(uint32_t*)(loco->GetNavState() + 0x70) |= 1;
+                if (v->x * v->x + v->y * v->y + v->z * v->z > 0.01f) {
+                    struct NavState_ { char pad[0x70]; uint32_t flags; };
+                    NavState_* ns = (NavState_*)loco->GetNavState();
+                    ns->flags |= 1;
+                }
             }
         }
         return true;
     }
-
-    loco->StopMoving();
-    if (m->t2.p) {
-        c->FUN_00c03190(1, 0, kFltMax, 0, 0, m->t2.p, 0);
-    } else if (m->t1.p) {
-        c->FUN_00c03190(1, 0, kFltMax, m->slot, 0, m->t1.p, 0);
-    } else if (tune->mKind == 1) {
-        c->FUN_00c03c20(m->idx);
-    }
-    ((BehaviorTree_s00d8_0a50*)(c->mpBehavior + 8))->ClearAll(0x100000, 0);
     return false;
 }
 

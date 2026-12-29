@@ -11425,27 +11425,105 @@ void cCityVisualizer::AddAnimal(CCitizen* pAnimal)
 // @ 0x00d5fb60
 void Viz::Update(u64 t)
 {
-    City* city = F<City*>(this, 0xaf0);
-    if (!city) return;
+    struct Region
+    {
+        Vector3 mPos;
+        float mRadius;
+        int mId;
+    };
+    struct Regions
+    {
+        Region* mpBegin;
+        Region* mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        Region& operator[](int i) { return mpBegin[i]; }
+        static Region* Copy(Region* first, Region* last, Region* result)
+        {
+            while (first != last) {
+                *result = *first;
+                ++first;
+                ++result;
+            }
+            return result;
+        }
+        static void DestroyRange(Region* first, Region* last)
+        {
+            for (; first < last; ++first)
+                first->~Region();
+        }
+        void erase(Region* first, Region* last)
+        {
+            Region* const newEnd = Copy(last, mpEnd, first);
+            DestroyRange(newEnd, mpEnd);
+            mpEnd -= (last - first);
+        }
+        void clear() { erase(mpBegin, mpEnd); }
+    };
+    struct Local
+    {
+        static __forceinline float Distance(const Vector3& a, const Vector3& b)
+        {
+            float dx = a.x - b.x;
+            float dy = a.y - b.y;
+            float dz = a.z - b.z;
+            float lengthSquared = dx * dx;
+            lengthSquared += dz * dz;
+            lengthSquared += dy * dy;
+            return sqrtf(lengthSquared);
+        }
+        static __forceinline float Length(const Vector3& d)
+        {
+            float lengthSquared = d.x * d.x;
+            lengthSquared += d.z * d.z;
+            lengthSquared += d.y * d.y;
+            return sqrtf(lengthSquared);
+        }
+        static __forceinline float Separation(const cSPVector3& a, const cSPVector3& b)
+        {
+            float x = a.x;
+            float y = a.y;
+            float z = a.z;
+            cSPVector3 d(x - b.x, y - b.y, z - b.z);
+            return Length(d);
+        }
+        static __forceinline void Assign(EA::AutoRefCount<SP::cSpatialObject>& ref, SP::cSpatialObject* object)
+        {
+            if (object) object->AddRef();
+            SP::cSpatialObject* old = ref.mpObject;
+            ref.mpObject = object;
+            if (old) old->Release();
+        }
+        static __forceinline bool NotEqual(const float* a, const Vector3& b) { return a[0] != b.x || a[1] != b.y || a[2] != b.z; }
+    };
+    struct Pair
+    {
+        int mBegin;
+        int mEnd;
+        bool empty() const { return mBegin == mEnd; }
+    };
+    SP::cCityVisualizer* self = (SP::cCityVisualizer*)this;
+    if (!F<City*>(this, 0xaf0)) return;
 
     int n = (F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2;
-    if (n != city->GetCreatureCount()) {
+    if (n != F<City*>(this, 0xaf0)->GetCreatureCount()) {
         FUN_00d5bfa0(0);
         n = (F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2;
     }
-    float dt = (float)t * 0.001f;
+    float ms = (float)t;
+    float dt = ms * 0.001f;
     SimGlobal* g = (SimGlobal*)SP::TribeRelationshipManager();
 
-    if (F<char>(city, 0x192) ||
+    if (F<char>(F<City*>(this, 0xaf0), 0x192) ||
         ((g->mode == 1 || g->mode == 2) && !g->b28 && F<int>(g, 0x160) != 0 && F<int>(g, 0x160) != 2)) {
         if (!F<bool>(this, 0xa10)) {
             ((Stopwatch*)((char*)this + 0x9f8))->Restart();
             F<bool>(this, 0xa10) = true;
         }
         t = ((Stopwatch*)((char*)this + 0x9f8))->GetElapsedTime();
-        dt = (float)t * 0.001f;
+        ms = (float)t;
+        dt = ms * 0.001f;
         ((Stopwatch*)((char*)this + 0x9f8))->Restart();
-        if (t != 0) {
+        if (t > 0) {
             for (u32 i = 0; i < (u32)((F<int>(this, 0xa68) - F<int>(this, 0xa64)) >> 2); i++) {
                 void* cr = F<void**>(this, 0xa64)[i];
                 FUN_00b4b040(cr ? (char*)cr + 0xc0 : 0, (void*)(u32)t, (void*)1);
@@ -11463,8 +11541,8 @@ void Viz::Update(u64 t)
     u32 flags = 0;
     if (g->mode == 1 || g->mode == 2) flags = 0x8000000;
     if (F<bool>(this, 0xaf4)) flags |= 1;
-    if (city->FUN_00bd7df0() && !F<bool>(city, 0x2a0))
-        F<int>(this, 0xa3c) = (F<int>(this, 0xc4) - F<int>(this, 0xc0)) / 12;
+    if (F<City*>(this, 0xaf0)->FUN_00bd7df0() && !F<bool>(F<City*>(this, 0xaf0), 0x2a0))
+        F<int>(this, 0xa3c) = (F<int>(this, 0xc4) - F<int>(this, 0xc0)) / 24;
     else
         F<int>(this, 0xa3c) = 0;
     FUN_00d57e20(F<bool>(this, 0xaf4));
@@ -11473,145 +11551,130 @@ void Viz::Update(u64 t)
     bool b17 = F<int>(this, 0xa4c) != -1;
     FUN_00d5ef80();
     FUN_00d581b0();
-    if (city->FUN_00bd8240()) flags |= 0x400000;
-    if (city->FUN_00bd8280()) flags |= 0x2000000;
-    if (city->FUN_00bd82c0()) flags |= 0x4000000;
+    if (F<City*>(this, 0xaf0)->FUN_00bd8240()) flags |= 0x400000;
+    if (F<City*>(this, 0xaf0)->FUN_00bd8280()) flags |= 0x2000000;
+    if (F<City*>(this, 0xaf0)->FUN_00bd82c0()) flags |= 0x4000000;
     bool b14 = false;
     F<int>(this, 0xa2c) = 0;
     F<int>(this, 0xa34) = n / 2;
-    city->FUN_00bdf7e0((char*)this + 0xb80);
-    bool b15 = F<int>(this, 0xb80) != F<int>(this, 0xb84);
+    Pair& rubbled = F<Pair>(this, 0xb80);
+    F<City*>(this, 0xaf0)->FUN_00bdf7e0(&rubbled);
+    bool b15 = !rubbled.empty();
     FUN_00d58d50();
     if (F<int>(this, 0xa44) != -1) flags |= 0x10000;
     if (F<bool>(this, 0xa48)) flags |= 0x20000;
 
-    u32 mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c04) {
-        city = F<City*>(this, 0xaf0);
-        city->FUN_00bdf880((char*)this + 0xb94);
-        b14 = F<int>(this, 0xb94) != F<int>(this, 0xb98);
+    switch (SP::GetCurrentGameMode()) {
+    case 0x1654c04: {
+        Pair& flattened = F<Pair>(this, 0xb94);
+        F<City*>(this, 0xaf0)->FUN_00bdf880(&flattened);
+        b14 = !flattened.empty();
         AllegianceUpdate();
-    } else if (mode == 0x1654c05) {
+        break;
+    }
+    case 0x1654c05:
         flags |= SpaceOnlyTick();
         F<int>(this, 0xa3c) = 0;
+        break;
     }
 
-    Vector3 pos;
     float speed;
+    int i;
     void* owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
     if (owner) {
-        Vector3* pp = VC0<Vector3*>(owner, 11);
-        pos.x = pp->x; pos.y = pp->y; pos.z = pp->z;
-        owner = F<void*>(F<void*>(this, 0xaf0), 0x298);
-        F<float>(this, 0xa24) = VC0<float>(owner, 29);
-        float d = dt;
-        if (F<float>(this, 0xa14) == gEmptyPoint.x && F<float>(this, 0xa18) == gEmptyPoint.y && F<float>(this, 0xa1c) == gEmptyPoint.z) {
+        cSPVector3 pos(*VC0<Vector3*>(owner, 11));
+        self->mDraggedObjectRadius = VC0<float>(F<void*>(F<void*>(this, 0xaf0), 0x298), 29);
+        float elapsed = ms * 0.001f;
+        if (Local::NotEqual((const float*)&self->mDraggedObjectPosition, gEmptyPoint))
+            speed = Local::Distance(pos, self->mDraggedObjectPosition) / elapsed;
+        else
             speed = 0.0f;
-        } else {
-            float dx = pos.x - F<float>(this, 0xa14);
-            float dy = pos.y - F<float>(this, 0xa18);
-            float dz = pos.z - F<float>(this, 0xa1c);
-            speed = sqrtf(dx * dx + dy * dy + dz * dz) / d;
-        }
+        self->mDraggedObjectPosition = pos;
+        self->mDraggedObjectSpeed = speed;
         flags |= 0x4000;
-        F<float>(this, 0xa14) = pos.x;
-        F<float>(this, 0xa18) = pos.y;
-        F<float>(this, 0xa1c) = pos.z;
     } else {
-        F<float>(this, 0xa14) = gEmptyPoint.x;
-        F<float>(this, 0xa18) = gEmptyPoint.y;
-        F<float>(this, 0xa1c) = gEmptyPoint.z;
-        speed = 0.0f;
-        F<float>(this, 0xa24) = 0.0f;
+        self->mDraggedObjectPosition = (const cSPVector3&)gEmptyPoint;
+        self->mDraggedObjectSpeed = 0.0f;
+        self->mDraggedObjectRadius = 0.0f;
     }
-    F<float>(this, 0xa20) = speed;
 
     float height = (SP::GetCurrentGameMode() == SP::kSpaceMode) ? 15.0f : 3.0f;
 
-    if (dt > 0.0f) {
-        for (int i = 0; i < n; i++) {
+    if (ms > 0.0f) {
+        for (i = 0; i < n; i++) {
             void* cr = F<void**>(this, 0xa64)[i];
             if (!VC0<bool>(cr, 11)) {
-                Stimuli* st = (Stimuli*)(F<char*>(cr, 0xb4c) + 8);
                 if (F<bool>(this, 0xaf6))
-                    st->Add(1, 0, FLT_MAX, 0);
+                    ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(1, 0, FLT_MAX, 0);
                 if (F<int>(this, 0x38c))
-                    st->Add(0x400, 0, 3.0f, 0);
-                void* c1 = F<void*>(this, 0xaf0);
-                int m = (F<int>(c1, 0x2a8) - F<int>(c1, 0x2a4)) / 20;
-                void* sub = (char*)cr + 0xc0;
-                Vector3* sp = VC0<Vector3*>(sub, 11);
-                Vector3 q;
-                q.x = sp->x; q.y = sp->y; q.z = sp->z;
+                    ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(0x400, 0, 3.0f, 0);
+                int m = F<Regions>(F<void*>(this, 0xaf0), 0x2a4).size();
+                cSPVector3 q(*VC0<Vector3*>((char*)cr + 0xc0, 11));
                 for (int j = 0; j < m; j++) {
-                    float* it = (float*)(F<char*>(F<void*>(this, 0xaf0), 0x2a4) + j * 20);
-                    float ix = it[0], iy = it[1], iz = it[2];
-                    float dx = ix - q.x, dz = iz - q.z, dy = iy - q.y;
-                    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                    if (it[3] > dist) {
-                        Stimulus* s = st->Add(4, 0, 15.0f, 0);
+                    Region& region = F<Regions>(F<void*>(this, 0xaf0), 0x2a4)[j];
+                    cSPVector3 p(region.mPos);
+                    if (region.mRadius > DistanceBetween(p, q)) {
+                        Stimulus* s = ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(4, 0, 15.0f, 0);
                         if (s) {
-                            s->x = ix; s->y = iy; s->z = iz;
+                            s->x = p.x; s->y = p.y; s->z = p.z;
                             s->radius = height;
-                            s->targetId = *(int*)(F<char*>(F<void*>(this, 0xaf0), 0x2a4) + j * 20 + 0x10);
+                            s->targetId = F<Regions>(F<void*>(this, 0xaf0), 0x2a4)[j].mId;
                         }
                         break;
                     }
                 }
-                c1 = F<void*>(this, 0xaf0);
-                m = (F<int>(c1, 0x2bc) - F<int>(c1, 0x2b8)) / 20;
+                void* c2 = F<void*>(this, 0xaf0);
+                m = F<Regions>(c2, 0x2b8).size();
                 for (int j = 0; j < m; j++) {
-                    float* it = (float*)(F<char*>(c1, 0x2b8) + j * 20);
-                    float dx = it[0] - q.x, dz = it[2] - q.z, dy = it[1] - q.y;
-                    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-                    if (it[3] > dist) {
-                        st->ClearAll(4, 0);
+                    if (F<Regions>(c2, 0x2b8)[j].mRadius > Local::Separation(cSPVector3(F<Regions>(c2, 0x2b8)[j].mPos), q)) {
+                        ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->ClearAll(4, 0);
                         break;
                     }
                 }
                 if (SP::GetCurrentGameMode() == SP::kSpaceMode && SpaceGameGet() && ((SpaceGame*)SpaceGameGet())->GetAvatar()) {
                     void* head = ((SpaceGame*)SpaceGameGet())->GetAvatar()->FUN_00ff5b80();
                     for (float** node = *(float***)head; node != (float**)head; node = (float**)*node) {
-                        void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-                        Vector3* r = VC0<Vector3*>(rp, 11);
+                        const Vector3* r = &((SP::cSpatialObject*)((char*)F<void*>(this, 0xaf0) + 0x120))->GetPosition();
                         float dx = ((float*)node)[3] - r->x;
-                        float dz = ((float*)node)[5] - r->z;
                         float dy = ((float*)node)[4] - r->y;
-                        if (dy * dy + (dx * dx + dz * dz) < 10000.0f) {
-                            Stimulus* s = st->Add(0x200, 0, 100.0f, 0);
+                        float dz = ((float*)node)[5] - r->z;
+                        float distanceSquared = dx * dx;
+                        distanceSquared += dz * dz;
+                        distanceSquared += dy * dy;
+                        if (10000.0f > distanceSquared) {
+                            Stimulus* s = ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(0x200, 0, 100.0f, 0);
                             if (s) {
                                 s->x = ((float*)node)[3];
                                 s->y = ((float*)node)[4];
                                 s->z = ((float*)node)[5];
                             }
                             float prob = 0.7f;
-                            if (VC0<int>(cr, 38) != 5) prob = 0.1387f;
-                            double v = sMathRandom.RandomDoubleUniform() * 100.0;
-                            if (v < 100.0) {
-                                if (v < 0.0) v = 0.0;
-                            } else {
-                                v = 100.0;
-                            }
-                            if (prob > v) {
-                                Stimulus* s2 = st->Add(4, 0, 100.0f, 0);
+                            if (VC0<int>(cr, 38) != 5) prob = 0.14f;
+                            struct RH {
+                                static __forceinline double Range0_100() {
+                                    double v = sMathRandom.RandomDoubleUniform() * 100.0;
+                                    if (v >= 100.0) return 100.0;
+                                    if (0.0 > v) return 0.0;
+                                    return v;
+                                }
+                            };
+                            if (prob > RH::Range0_100()) {
+                                Stimulus* s2 = ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(4, 0, 100.0f, 0);
                                 if (s2) {
                                     s2->x = ((float*)node)[3];
                                     s2->y = ((float*)node)[4];
-                                    s2->radius = 100.0f;
                                     s2->z = ((float*)node)[5];
+                                    s2->radius = 100.0f;
                                     s2->targetId = SP::GetPlayerEmpireID();
                                 }
                             }
                         }
                     }
                 }
-                c1 = F<void*>(this, 0xaf0);
+                void* c1 = F<void*>(this, 0xaf0);
                 if (F<float>(c1, 0x2d4) != gEmptyPoint.x || F<float>(c1, 0x2d8) != gEmptyPoint.y || F<float>(c1, 0x2dc) != gEmptyPoint.z) {
-                    float dx = F<float>(c1, 0x2d4) - q.x;
-                    float dy = F<float>(c1, 0x2d8) - q.y;
-                    float dz = F<float>(c1, 0x2dc) - q.z;
-                    if (sqrtf(dx * dx + dy * dy + dz * dz) < 10.0f) {
-                        Stimulus* s = st->Add(0x100, 0, 5.0f, 0);
+                    if (Local::Distance(F<Vector3>(c1, 0x2d4), q) < 10.0f) {
+                        Stimulus* s = ((Stimuli*)(F<char*>(cr, 0xb4c) + 8))->Add(0x100, 0, 5.0f, 0);
                         if (s) {
                             s->x = F<float>(F<void*>(this, 0xaf0), 0x2d4);
                             s->y = F<float>(F<void*>(this, 0xaf0), 0x2d8);
@@ -11646,9 +11709,9 @@ void Viz::Update(u64 t)
                 char* sp2 = F<char*>(cr, 0xb4c);
                 if (*(int*)sp2 != 0) {
                     int tt = ((StimSet_s00d5_fb60*)(sp2 + 8))->FUN_00bc9980(dt);
-                    u64 gt = SP_GameTimeManager()->FUN_00b316c0();
+                    float gtd = (float)SP_GameTimeManager()->FUN_00b316c0() * 0.001f;
                     sp2 = F<char*>(cr, 0xb4c);
-                    FUN_00d995f0(dt, (double)gt * 0.001f, (u32)(*(int*)sp2), cr, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)), (u32)fl, (u32)tt);
+                    FUN_00d995f0(dt, gtd, (u32)(*(int*)sp2), cr, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)), (u32)fl, (u32)tt);
                 }
                 void* x = F<void*>(cr, 0xb54);
                 if (x) F<int>(x, 0x14c) = 0;
@@ -11656,83 +11719,83 @@ void Viz::Update(u64 t)
         }
 
         int m2 = (F<int>(this, 0xacc) - F<int>(this, 0xac8)) >> 2;
-        for (int j = 0; j < m2; j++) {
-            void* inst = F<void**>(this, 0xac8)[j];
+        for (i = 0; i < m2; i++) {
+            void* inst = F<void**>(this, 0xac8)[i];
             char* sp2 = F<char*>(inst, 0xb4c);
             if (*(int*)sp2 != 0) {
                 int tt = ((StimSet_s00d5_fb60*)(sp2 + 8))->FUN_00bc9980(dt);
-                u64 gt = SP_GameTimeManager()->FUN_00b316c0();
+                float gtd = (float)SP_GameTimeManager()->FUN_00b316c0() * 0.001f;
                 sp2 = F<char*>(inst, 0xb4c);
-                FUN_00d995f0(dt, (double)gt * 0.001f, (u32)(*(int*)sp2), inst, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)),
+                FUN_00d995f0(dt, gtd, (u32)(*(int*)sp2), inst, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)),
                              (u32)(*(int*)(sp2 + 0x5fc)), (u32)tt);
             }
         }
 
-        void* effMgrOwner = SP::CastingManager();
-        void* profile = F<City*>(this, 0xaf0)->FUN_00bd9e40();
-        void* civ = F<City*>(this, 0xaf0)->GetCivilization();
-        int civv = VC0<int>(civ, 19);
-        if (!profile) profile = ((Profile*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-        float s1 = 1.0f, s2 = 0.2f, s3 = 1.5f;
-        SP::SetUpCitizenBodyScaleRanges((const SP::cSpeciesProfile*)(profile), s1, s2, s3);
-        void* rp = (char*)F<void*>(this, 0xaf0) + 0x120;
-        Vector3* rv = VC0<Vector3*>(rp, 11);
-        Vector3 rpos;
-        rpos.x = rv->x; rpos.y = rv->y; rpos.z = rv->z;
+        {
+            void* effMgrOwner = SP::CastingManager();
+            void* profile = F<City*>(this, 0xaf0)->FUN_00bd9e40();
+            void* civ = F<City*>(this, 0xaf0)->GetCivilization();
+            int civv = VC0<int>(civ, 19);
+            if (!profile) profile = ((Profile*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+            float s3 = 1.5f, s2 = 0.2f, s1 = 1.0f;
+            SP::SetUpCitizenBodyScaleRanges((const SP::cSpeciesProfile*)(profile), s1, s2, s3);
+            cSPVector3 rpos(((SP::cSpatialObject*)((char*)F<void*>(this, 0xaf0) + 0x120))->GetPosition());
 
-        char* gate = (char*)this + 0x39c;
-        char* vecs = (char*)this + 0xa7c;
-        for (int k = 0; k < 4; k++, gate += 0x198, vecs += 0x14) {
-            if (F<int>(gate, -8) < F<int>(gate, -4)) {
-                cSPTimer* tm = (cSPTimer*)(gate + 4);
-                if (tm->IsRunning()) {
-                    u64 el = tm->GetElapsedTime();
-                    if (el <= (u64)F<u32>(gate, 0)) continue;
-                }
-                void* mgr = ((cCastingManager*)effMgrOwner)->UpdateVignettes((void*)0x18eb4b7);
-                if (mgr) {
-                    void* eff = VC1<void*, u32>(mgr, 3, 0x4f176642);
-                    if (eff) {
-                        PlaceCitizen((CCitizen*)(eff), (CTribe*)(this), (int)profile, civv, k, (const Vector3*)(&rpos), s1, s2, s3);
-                        VC0<void>(eff, 0);                    // AddRef (temp AutoRefCount)
-                        void* tmp = eff;
-                        void** endp = F<void**>(vecs, 0);
-                        if (endp < F<void**>(vecs, 4)) {
-                            F<void**>(vecs, 0) = endp + 1;
-                            if (endp) {
-                                *endp = eff;
-                                VC0<void>(eff, 0);            // AddRef
+            for (i = 0; i < 4; i++) {
+                SP::cCityVisualizer::tCultureStage& stage = self->mCultureStage[i];
+                if (stage.mNumReservedGateCitizens < stage.mNumRequestedGateCitizens) {
+                    if (((cSPTimer*)&stage.mNewCitizenTimer)->IsRunning()) {
+                        if (((cSPTimer*)&stage.mNewCitizenTimer)->GetElapsedTime() <= stage.mElapsedTimeForNextCitizen)
+                            continue;
+                    }
+                    void* mgr = ((cCastingManager*)effMgrOwner)->UpdateVignettes((void*)0x18eb4b7);
+                    if (mgr) {
+                        void* eff = VC1<void*, u32>(mgr, 3, 0x4f176642);
+                        if (eff) {
+                            PlaceCitizen((CCitizen*)(eff), (CTribe*)(this), (int)profile, civv, i, (const Vector3*)(&rpos), s1, s2, s3);
+                            {
+                                StimulusTarget* __restrict p = (StimulusTarget*)eff;
+                                StimulusTarget* tmp = p;
+                                p->AddRef();
+                                PtrVec& gateCitizens = (PtrVec&)self->mGateCitizens[i];
+                                void** endp = gateCitizens.mpEnd;
+                                if (endp < gateCitizens.mpCap) {
+                                    gateCitizens.mpEnd = endp + 1;
+                                    if (endp) {
+                                        *endp = eff;
+                                        VC0<void>(eff, 0);            // AddRef
+                                    }
+                                } else {
+                                    gateCitizens.pushSlow(endp, (void**)&tmp);
+                                }
+                                if (tmp) tmp->Release();
                             }
-                        } else {
-                            ((PtrVec*)(vecs - 4))->pushSlow(endp, &tmp);
+                            stage.mElapsedTimeForNextCitizen = 100;
+                            ((cSPTimer*)&stage.mNewCitizenTimer)->Restart();
                         }
-                        if (tmp) VC0<void>(tmp, 1);           // Release temp
-                        F<int>(gate, 0) = 100;
-                        tm->Restart();
                     }
                 }
             }
-        }
 
-        u32 flags2 = flags | 0x8000;
-        char* gate2 = (char*)this + 0x398;
-        char* vecs2 = (char*)this + 0xa7c;
-        for (int k = 0; k < 4; k++, gate2 += 0x198, vecs2 += 0x14) {
-            char* gp = (char*)F<City*>(this, 0xaf0)->FUN_00bd8d60(k);
-            if (F<int>(gp, 0x1d8) == 2 || F<int>(gate2, -8) > 0) {
-                F<int>(gate2, 0) = 10;
-                void** it = F<void**>(vecs2, -4);
-                void** end = F<void**>(vecs2, 0);
-                for (; it != end; it++) {
-                    void* cr = *it;
-                    if (F<bool>(this, 8)) flags2 |= 0x200;
-                    char* sp2 = F<char*>(cr, 0xb4c);
-                    if (*(int*)sp2 != 0) {
-                        int tt = ((StimSet_s00d5_fb60*)(sp2 + 8))->FUN_00bc9980(dt);
-                        u64 gt = SP_GameTimeManager()->FUN_00b316c0();
-                        sp2 = F<char*>(cr, 0xb4c);
-                        FUN_00d995f0(dt, (double)gt * 0.001f, (u32)(*(int*)sp2), cr, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)),
-                                     (u32)flags2, (u32)tt);
+            u32 flags2 = flags | 0x8000;
+            char* vecs2;
+            for (i = 0, vecs2 = (char*)this + 0xa7c; i < 4; i++, vecs2 += 0x14) {
+                char* gp = (char*)F<City*>(this, 0xaf0)->FUN_00bd8d60(i);
+                if (F<int>(gp, 0x1d8) == 2 || self->mCultureStage[i].mNumActiveGateCitizens > 0) {
+                    self->mCultureStage[i].mNumRequestedGateCitizens = 10;
+                    void** it = F<void**>(vecs2, -4);
+                    void** end = F<void**>(vecs2, 0);
+                    for (; it != end; it++) {
+                        void* cr = *it;
+                        if (F<bool>(this, 8)) flags2 |= 0x200;
+                        char* sp2 = F<char*>(cr, 0xb4c);
+                        if (*(int*)sp2 != 0) {
+                            int tt = ((StimSet_s00d5_fb60*)(sp2 + 8))->FUN_00bc9980(dt);
+                            float gtd = (float)SP_GameTimeManager()->FUN_00b316c0() * 0.001f;
+                            sp2 = F<char*>(cr, 0xb4c);
+                            FUN_00d995f0(dt, gtd, (u32)(*(int*)sp2), cr, sp2 + 0x1d0, (u32)(*(int*)(sp2 + 0x5e8)),
+                                         (u32)flags2, (u32)tt);
+                        }
                     }
                 }
             }
@@ -11742,24 +11805,12 @@ void Viz::Update(u64 t)
     FUN_00d58ea0();
     UpdateBackgroundNoise();
     F<bool>(F<void*>(this, 0xaf0), 0x2a0) = false;
-    {
-        char* c = (char*)F<void*>(this, 0xaf0);
-        // eastl::vector<20-byte>::clear(): erase(begin, end) -> end = begin
-        F<int>(c, 0x2a8) += ((F<int>(c, 0x2a4) - F<int>(c, 0x2a8)) / 20) * 20;
-        c = (char*)F<void*>(this, 0xaf0);
-        F<int>(c, 0x2bc) += ((F<int>(c, 0x2b8) - F<int>(c, 0x2bc)) / 20) * 20;
-    }
-    {
-        char* c = (char*)F<void*>(this, 0xaf0);
-        F<float>(c, 0x2d4) = gEmptyPoint.x;
-        F<float>(c, 0x2d8) = gEmptyPoint.y;
-        F<float>(c, 0x2dc) = gEmptyPoint.z;
-    }
+    F<Regions>(F<void*>(this, 0xaf0), 0x2a4).clear();
+    F<Regions>(F<void*>(this, 0xaf0), 0x2b8).clear();
+    *(Vector3*)((char*)F<void*>(this, 0xaf0) + 0x2d4) = gEmptyPoint;
     F<bool>(this, 0xaf4) = false;
     F<bool>(this, 8) = false;
-    void* old = F<void*>(this, 0x38c);
-    F<void*>(this, 0x38c) = 0;
-    if (old) VC0<void>(old, 48);
+    Local::Assign(self->mAdmireObject, 0);
 }
 
 // @ 0x00d60ce0

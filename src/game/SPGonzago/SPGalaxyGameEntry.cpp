@@ -8495,7 +8495,7 @@ template<class T> struct sp_vector_s00df_8730 {
     }
     T* erase(T* first, T* last)
     {
-        memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (unsigned int)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
@@ -22038,39 +22038,52 @@ struct RandomLC_s00df8730 {
 // @ 0x00df8730
 void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
 {
-    if (GalaxyStarLinks()->GetLinkCount(1) < 5
-        && ((RandomLC_s00df8730*)&SP::sMathRandom)->RandomDoubleUniform(g_fLinkChance) <= 1.0)
-    {
-        if (SP::sMathRandom.RandomUint32Uniform(5) < 3) {
-            uint32_t a = SP::sMathRandom.RandomUint32Uniform(mGames.size());
-            uint32_t b;
-            do {
-                b = SP::sMathRandom.RandomUint32Uniform(mGames.size());
-            } while (b == a);
-            Vector3_s00df_8730 posA(mGames[a].mStarLocationAbsolute);
-            Vector3_s00df_8730 posB(mGames[b].mStarLocationAbsolute);
-            if ((posA - posB).Length() > 200.0f)
-                GalaxyStarLinks()->AddLongLink(&posA, &posB);
-            else
-                GalaxyStarLinks()->AddLink(&posA, &posB, true, true);
-        } else {
-            Vector3_s00df_8730 far = (SP::sMathRandom.RandomUint32Uniform(2) == 0
-                ? SP::normalized_safe(g_pGalaxyGameEntryUI->mpCamera->GetTransform().mOffset)
-                : SP::normalized_safe(RandomPointInBox(
-                      BoundingBox(Vector3_s00df_8730(-1.0f, -1.0f, -1.0f), Vector3_s00df_8730(1.0f, 1.0f, 1.0f))))) * 1500.0f;
-            uint32_t i = SP::sMathRandom.RandomUint32Uniform(mGames.size());
-            Vector3_s00df_8730 pos(mGames[i].mStarLocationAbsolute);
-            if (SP::sMathRandom.RandomUint32Uniform(2) == 0)
-                GalaxyStarLinks()->AddLink(&far, &pos, false, true);
-            else
-                GalaxyStarLinks()->AddLink(&pos, &far, true, false);
+    if ((uint32_t)((Swarm*)::SP::GalaxyStarLinks())->GetLinkCount(1) < 5) {
+        if ((float)((RandomLC_s00df8730*)&SP::sMathRandom)->RandomDoubleUniform(g_fLinkChance) <= 1.0f) {
+            sp_vector_s00df_8730<cGameInfo_s00df_8730>& games = mGames;
+            if (SP::sMathRandom.RandomUint32Uniform(5) < 3) {
+                uint32_t a = SP::sMathRandom.RandomUint32Uniform(games.size());
+                uint32_t b;
+                do {
+                    b = SP::sMathRandom.RandomUint32Uniform(games.size());
+                } while (b == a);
+                Vector3_s00df_8730 posA(games[a].mStarLocationAbsolute);
+                Vector3_s00df_8730 posB(games[b].mStarLocationAbsolute);
+                if ((posA - posB).Length() > 200.0f)
+                    ((Swarm_s00dd_be40*)::SP::GalaxyStarLinks())->FUN_00ddcad0((const rw::math::fpu::Vector3Template<float, 0>*)&posA, (const rw::math::fpu::Vector3Template<float, 0>*)&posB);
+                else
+                    ((Swarm_s00dd_be40*)::SP::GalaxyStarLinks())->FUN_00ddc910((const rw::math::fpu::Vector3Template<float, 0>*)&posA, (const rw::math::fpu::Vector3Template<float, 0>*)&posB, true, true);
+            } else {
+                typedef Vector3_s00df_8730 (*NormFn)(const Vector3_s00df_8730&);
+                typedef Vector3_s00df_8730 (__cdecl* PointFn)(const BoundingBox&);
+                NormFn normFn = (NormFn)static_cast<rw::math::fpu::Vector3Template<float, 0>* (*)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*)>(&SP::normalized_safe);
+                Vector3_s00df_8730 far;
+                if (SP::sMathRandom.RandomUint32Uniform(2) == 0) {
+                    const Vector3_s00df_8730 direction(normFn(g_pGalaxyGameEntryUI->mpCamera->GetTransform().mOffset));
+                    far.x = direction.x * 1500.0f;
+                    far.y = direction.y * 1500.0f;
+                    far.z = direction.z * 1500.0f;
+                } else {
+                    const Vector3_s00df_8730 direction(normFn(((PointFn)&FUN_00df5f50)(
+                        BoundingBox(Vector3_s00df_8730(-1.0f, -1.0f, -1.0f), Vector3_s00df_8730(1.0f, 1.0f, 1.0f)))));
+                    far.x = direction.x * 1500.0f;
+                    far.y = direction.y * 1500.0f;
+                    far.z = direction.z * 1500.0f;
+                }
+                uint32_t i = SP::sMathRandom.RandomUint32Uniform(games.size());
+                Vector3_s00df_8730 pos(games[i].mStarLocationAbsolute);
+                if (SP::sMathRandom.RandomUint32Uniform(2) == 0)
+                    ((Swarm_s00dd_be40*)::SP::GalaxyStarLinks())->FUN_00ddc910((const rw::math::fpu::Vector3Template<float, 0>*)&far, (const rw::math::fpu::Vector3Template<float, 0>*)&pos, false, true);
+                else
+                    ((Swarm_s00dd_be40*)::SP::GalaxyStarLinks())->FUN_00ddc910((const rw::math::fpu::Vector3Template<float, 0>*)&pos, (const rw::math::fpu::Vector3Template<float, 0>*)&far, true, false);
+            }
         }
     }
 
-    if (g_pGalaxyGameEntryUI->mb1f0 && GalaxyStarLinks()->GetPulseCount() < 15)
-        GalaxyStarLinks()->AddPulse();
+    if (g_pGalaxyGameEntryUI->mb1f0 && (uint32_t)((Swarm*)::SP::GalaxyStarLinks())->FUN_00dda380() < 15)
+        ((void (__thiscall*)(void*))&::FUN_00ddcdc0)(::SP::GalaxyStarLinks());
 
-    IWindow_s00df_8730* w = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x615a5ff, true);
+    IWindow_s00df_8730* w = (IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x615a5ff, true);
     if (w)
         w->SetFlag(1, g_pGalaxyGameEntryUI->mfc == 0);
     g_pGalaxyGameEntryUI->mpGlobalUI->SetVisibility(g_pGalaxyGameEntryUI->mfc == 0);
@@ -22089,6 +22102,7 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
         g_pGalaxyGameEntryUI->mpCamera->SetMouseActive(true);
     } else
         g_pGalaxyGameEntryUI->mpCamera->SetMouseActive(false);
+    _ReadWriteBarrier();
     if (g_pGalaxyGameEntryUI->mf8)
         UpdateRollover();
 
@@ -22122,9 +22136,28 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
                 cGameInfo_s00df_8730& game = mGames[mHighlightIndex];
                 EffectRef effect;
                 if (g_pGalaxyGameEntryUI->mpEffectsWorld->CreateVisualEffect(0xdaae81f8, 0, effect)) {
-                    Transform t(g_galaxyOffset + g_galaxyRotation * game.mStarLocationAbsolute,
-                                g_galaxyRotation);
-                    effect->SetTransform(t);
+                    struct LocalT {
+                        uint16_t mFlags;
+                        uint16_t mRefCount;
+                        Vector3_s00df_8730 mOffset;
+                        float mfScale;
+                        Matrix3_s00df_8730 mRotation;
+                    };
+                    LocalT t;
+                    t.mRotation = g_galaxyRotation;
+                    t.mfScale = 1.0f;
+                    const Vector3_s00df_8730 v(game.mStarLocationAbsolute);
+                    t.mOffset = g_galaxyOffset;
+                    Vector3_s00df_8730 rotV(
+                        g_galaxyRotation.m[0][0] * v.x + g_galaxyRotation.m[1][0] * v.y + g_galaxyRotation.m[2][0] * v.z,
+                        g_galaxyRotation.m[0][1] * v.x + g_galaxyRotation.m[1][1] * v.y + g_galaxyRotation.m[2][1] * v.z,
+                        g_galaxyRotation.m[0][2] * v.x + g_galaxyRotation.m[1][2] * v.y + g_galaxyRotation.m[2][2] * v.z);
+                    t.mOffset.x = g_galaxyOffset.x + rotV.x;
+                    t.mOffset.y += rotV.y;
+                    t.mOffset.z += rotV.z;
+                    t.mFlags = 4;
+                    t.mRefCount = 1;
+                    effect->SetTransform(*(const Transform*)&t);
                     effect->Start(0);
                     mHighlightEffects.push_back(effect);
                     mHighlightTimer.SetTimeLimit(3000, true);
@@ -22168,7 +22201,7 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
     }
 
     if (mHintTimer.IsRunning() && mHintTimer.GetElapsedTimeFloat() > 1000.0f) {
-        IWindow_s00df_8730* hint = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x806aa00, true);
+        IWindow_s00df_8730* hint = (IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x806aa00, true);
         if (hint)
             hint->SetFlag(1, true);
         mHintTimer.Stop();

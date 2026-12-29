@@ -4526,45 +4526,82 @@ int BuildShapeFromWorld(void* owner, float scale)
 // @ 0x00b64a60
 bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const cSPTransform_s00b6_4470& delta, hkArray<Vec16>* outVerts, hkArray<Tri>* outTris)
 {
-    Base* self = (Base*)((char*)p - 8);
+    struct StreamVec {
+        V16Rec* mpBegin;
+        V16Rec* mpEnd;
+        __forceinline bool empty() const { return mpBegin == mpEnd; }
+        __forceinline V16Rec& operator[](int i) { return *(mpBegin + i); }
+    };
     p->mpOwner->Notify(p);
+    Base* self = (Base*)((char*)p - 8);
     int hash = 0;
-    Property* prop;
     IProps* props = p->mpProps;
-    if (props && props->GetProp(0x7ff150b, &prop) && prop->type == 9)
-        hash = *((EA::Variant*)prop)->GetInt();
+    if (props) {
+        Property* prop;
+        if (props->GetProp(0x7ff150b, &prop) && prop->type == 9)
+            hash = *((EA::Variant*)prop)->GetInt();
+    }
     if (idx >= 0) {
-        Mesh** q = &self->mpMeshes[idx];
-        while (*q == 0) {
+        do {
+            if (self->mpMeshes[idx] != 0)
+                break;
             idx--;
-            q--;
-            if (idx < 0)
-                return false;
-        }
+        } while (idx >= 0);
+        if (idx < 0)
+            return false;
         if (idx >= 0) {
             Mesh* mesh = self->mpMeshes[idx];
             cSPTransform_s00b6_4470 xf;
             translateTransform((void*)&xf, (void*)&self->mXform, (void*)&delta);
-            MGRef refptr;
+            struct CountedGroup : MeshGroup {
+                __forceinline void Release() {
+                    const long count = _InterlockedDecrement(&mRefCount);
+                    if (count == 0) {
+                        _InterlockedExchange(&mRefCount, 1);
+                        Destroy(1);
+                    }
+                }
+            };
+            struct LocalMGRef {
+                MeshGroup* p;
+                LocalMGRef() : p(0) {}
+                __forceinline ~LocalMGRef() {
+                    if (p)
+                        ((CountedGroup*)p)->Release();
+                }
+            } refptr;
             int n1, n2;
             if (BuildMeshGroup(mesh, hash, &xf, (MGRefExt*)&refptr, &n1, &n2) && n1 > 0 && n2 > 0) {
                 if (useParent && n2 <= maxCount) {
                     int pi = FUN_00b63f70((int)self, idx - 1);
                     if (pi >= 0) {
+                        Mesh* parent = self->mpMeshes[pi];
                         MGRefExt tmp;
                         int m1, m2;
-                        if (BuildMeshGroup(self->mpMeshes[pi], hash, &xf, &tmp, &m1, &m2)) {
-                            refptr = tmp;
+                        if (BuildMeshGroup(parent, hash, &xf, &tmp, &m1, &m2)) {
+                            *(MGRef*)&refptr = tmp;
                             n1 = m1;
                             n2 = m2;
                         }
                     }
                 }
-                RefVec3 group;
+                struct MeshVec {
+                    MGRef* mpBegin;
+                    MGRef* mpEnd;
+                    MGRef* mpCap;
+                    int mAlloc[2];
+                    __forceinline ~MeshVec() {
+                        MGRef* const first = mpBegin;
+                        ((mig_s00424010::RefVec*)this)->DestroyRange((mig_s00424010::Ref*)first, (mig_s00424010::Ref*)mpEnd);
+                        if (first && ((int*)first)[-1])
+                            operator delete[](first);
+                    }
+                    __forceinline void push_back(const MGRef& r) { ((RefVector*)this)->push_back(*(const Ref*)&r); }
+                } group;
                 group.mpBegin = 0;
                 group.mpEnd = 0;
                 group.mpCap = 0;
-                group.push_back(refptr);
+                group.push_back(*(const MGRef*)&refptr);
                 int n = (int)(group.mpEnd - group.mpBegin);
                 hkLocalArray<int> offsets(n);
                 offsets.setSize(n);
@@ -4576,10 +4613,10 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                     if (e >= 0) {
                         offsets[i] = outVerts->getSize();
                         VertexRec* vr = &m->mpVert[e];
+                        int stride = (vr->mStrideBits >> 2);
                         const float* src = vr->mpData;
                         int cnt = vr->mCount;
-                        int stride = (vr->mStrideBits >> 2);
-                        for (; cnt > 0; cnt--) {
+                        for (int j = 0; j < cnt; ++j) {
                             Vector3 p3 = *(const Vector3*)src;
                             outVerts->pushBackXYZ0(p3);
                             src += stride;
@@ -4595,52 +4632,54 @@ bool CollectLayerGeometry(Sec* p, int idx, bool useParent, int maxCount, const c
                         int e = FindVertexIndex(m, 1, 0xffffffff, 3, 0xe);
                         if (e < 0)
                             continue;
+                        int sub = 0;
                         int nSub = (int)(m->mpEntryEnd - m->mpEntryBegin);
-                        for (int sub = 0; sub < nSub; sub++) {
+                        for (; sub < nSub; sub++) {
                             Entry8c* ent = &m->mpEntryBegin[sub];
                             int idx2 = FindPairIndex(m, sub, e);
                             if (idx2 < 0)
                                 continue;
-                            IntVec3 prims;
+                            IntVec5 prims;
                             prims.mpBegin = 0;
                             prims.mpEnd = 0;
                             prims.mpCap = 0;
-                            FindPrimitives(m, &prims, sub, 4, -1);
+                            FindPrimitives(m, (IntVec3*)&prims, sub, 4, -1);
+                            int k = 0;
                             int nPrims = (int)(prims.mpEnd - prims.mpBegin);
-                            for (int k = 0; k < nPrims; k++) {
+                            for (; k < nPrims; k++) {
                                 Prim14* pr = &m->mpPrimBegin[prims.mpBegin[k]];
-                                int t = pr->mType;
                                 int cnt;
-                                if (t > 0 && t < 10) {
-                                    if (t == 9)
+                                if (pr->mType > 0 && pr->mType < 10) {
+                                    if (pr->mType == 9)
                                         cnt = 1;
                                     else
-                                        cnt = (kPrimCountBias[t] - pr->mStart + pr->mEnd) / kPrimCountDivisor[t];
+                                        cnt = (kPrimCountBias[pr->mType] - pr->mStart + pr->mEnd) / kPrimCountDivisor[pr->mType];
                                 } else {
                                     cnt = 0;
                                 }
                                 int s = pr->mStart;
-                                if (ent->mpV16Begin == ent->mpV16End) {
-                                    for (; cnt > 0; cnt--) {
-                                        uint32_t mask = g_FormatMask[ent->mFormat];
-                                        Tri tr;
-                                        tr.a = (*(uint32_t*)(ent->mpData + ent->mStride * s) & mask) + base;
-                                        tr.b = (*(uint32_t*)(ent->mpData + ent->mStride * (s + 1)) & mask) + base;
-                                        tr.c = (*(uint32_t*)(ent->mpData + ent->mStride * (s + 2)) & mask) + base;
-                                        s += 3;
-                                        outTris->pushBack(tr);
+                                if (((StreamVec*)&ent->mpV16Begin)->empty()) {
+                                    {
+                                        for (int j = 0; j < cnt; ++j) {
+                                            uint32_t stride1 = ent->mStride;
+                                            Tri tr;
+                                            tr.a = (*(uint32_t*)(ent->mpData + stride1 * s++) & g_FormatMask[ent->mFormat]) + base;
+                                            tr.b = (*(uint32_t*)(ent->mpData + stride1 * s++) & g_FormatMask[ent->mFormat]) + base;
+                                            tr.c = (*(uint32_t*)(ent->mpData + stride1 * s++) & g_FormatMask[ent->mFormat]) + base;
+                                            outTris->pushBack(tr);
+                                        }
                                     }
                                 } else {
-                                    V16Rec* r2 = &ent->mpV16Begin[ent->mpIds[idx2 * 2 + 1]];
-                                    for (; cnt > 0; cnt--) {
-                                        uint32_t m1 = g_FormatMask[ent->mFormat];
-                                        uint32_t m2 = g_FormatMask[r2->mFormat];
-                                        Tri tr;
-                                        tr.a = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + ent->mStride * s) & m1) * r2->mStride) & m2) + base;
-                                        tr.b = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + ent->mStride * (s + 1)) & m1) * r2->mStride) & m2) + base;
-                                        tr.c = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + ent->mStride * (s + 2)) & m1) * r2->mStride) & m2) + base;
-                                        s += 3;
-                                        outTris->pushBack(tr);
+                                    V16Rec* r2 = &(*(StreamVec*)&ent->mpV16Begin)[ent->mpIds[idx2 * 2 + 1]];
+                                    {
+                                        for (int j = 0; j < cnt; ++j) {
+                                            uint32_t eStride = ent->mStride;
+                                            Tri tr;
+                                            tr.a = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + eStride * s++) & g_FormatMask[ent->mFormat]) * r2->mStride) & g_FormatMask[r2->mFormat]) + base;
+                                            tr.b = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + eStride * s++) & g_FormatMask[ent->mFormat]) * r2->mStride) & g_FormatMask[r2->mFormat]) + base;
+                                            tr.c = (*(uint32_t*)(r2->mpData + (*(uint32_t*)(ent->mpData + eStride * s++) & g_FormatMask[ent->mFormat]) * r2->mStride) & g_FormatMask[r2->mFormat]) + base;
+                                            outTris->pushBack(tr);
+                                        }
                                     }
                                 }
                             }
@@ -8093,6 +8132,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
     }
 
     int key = 0;
+    int kind = 0;
     switch (obj->GetVarID())
     {
         case 0xd0036e08:
@@ -8145,7 +8185,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         }
 
         case 0x1a55e4d:
-            key = 9;
+            kind = 3;
             break;
 
         case 0x1b92b27:
@@ -8176,7 +8216,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         }
 
         case 0x436f315:
-            key = 0xa;
+            kind = 1;
             break;
 
         case 0x4e3faaf:
@@ -8191,7 +8231,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         }
 
         case 0xff10521:
-            key = 7;
+            kind = 2;
             break;
 
         case 0xecade42:
@@ -8222,10 +8262,16 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         }
 
         default:
-            break;
+            return cVar(kEmptyString16);
     }
 
-    if (key == 0)
+    if (kind == 1)
+        key = 0xa;
+    else if (kind == 2)
+        key = 7;
+    else if (kind == 3)
+        key = 9;
+    else if (key == 0)
         return cVar(kEmptyString16);
 
     VObj* bld = obj->Cast(0xe9cb8ba);

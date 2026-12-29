@@ -6014,9 +6014,26 @@ void __stdcall GetMaxHeight(cSPGameDataUFO_s0105_c8d0* o)
     pos.z *= ratio;
 }
 
+namespace mig_s0105d790 {
+struct Vector3_s0105d790;
+struct cQueryObject_s0105d790;
+struct cSteered_s0105d790;
+class cSpatialObject_s0105d790;
+class cSpaceToolUFO_s0105d790;
+class cUFOLocomotion_s0105d790 {
+public:
+    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
+    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
+    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
+};
+}
+
 // @ 0x0105c9d0
-void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3* a3, float a4)
+void mig_s0105d790::cUFOLocomotion_s0105d790::ApplyPush(cSteered_s0105d790* pSteered, const Vector3_s0105d790& push, const Vector3_s0105d790& direction, int reason)
 {
+    cSteered* o = (cSteered*)pSteered;
+    const cSPVector3* a2 = (const cSPVector3*)&push;
+    const cSPVector3* a3 = (const cSPVector3*)&direction;
     const cSPVector3* c = o->mAnchor.GetPosition();
     cSPVector3 pos = o->mPos;
     float iu = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
@@ -6100,9 +6117,10 @@ void __stdcall FUN_0105c9d0(cSteered* o, const cSPVector3* a2, const cSPVector3*
     }
     ((SP::cSPTimer*)&o->mTimerB)->Restart();
     float f = o->GetFollowDist();
-    float ia = 1.0f / sqrtf(a2->z * a2->z + (a2->y * a2->y + a2->x * a2->x) + 1e-8f);
-    cSPVector3 np(o->mPos.x - (a2->x * ia) * f, o->mPos.y - (a2->y * ia) * f, o->mPos.z - (a2->z * ia) * f);
-    o->SetFollow(a4, &np);
+    const cSPVector3 offset(*a2);
+    float ia = 1.0f / sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z + 1e-8f);
+    cSPVector3 np(o->mPos.x - (offset.x * ia) * f, o->mPos.y - (offset.y * ia) * f, o->mPos.z - (offset.z * ia) * f);
+    ((UFO*)o)->func3db50((void*)reason, &np);
 }
 
 // @ 0x0105d180
@@ -6325,20 +6343,13 @@ __forceinline Vector3_s0105d790* normalized_safe(Vector3_s0105d790* out, const V
 { return (Vector3_s0105d790*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)v); }
 __forceinline bool RayBoxHit(const Vector3_s0105d790* o, const Vector3_s0105d790* d, const float* box, float* t)   // 0x00698880
 { return ::SP::RayIntersectsBox(*(const ::rw::math::fpu::Vector3Template<float, 0>*)o, *(const ::rw::math::fpu::Vector3Template<float, 0>*)d, *(const cSPBoundingBox*)box, t); }
-extern const float kMinSpeed_s0105d790;                                                                               // 0x015b8df8
+extern const float kMinSpeed_015b8df8;                                                                               // 0x015b8df8
 static __forceinline Vector3_s0105d790 Unit(const Vector3_s0105d790& v)
 {
     const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
     return Vector3_s0105d790(v.x * s, v.y * s, v.z * s);
 }
 inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
-
-class cUFOLocomotion_s0105d790 {
-public:
-    void ApplyPush(cSteered_s0105d790*, const Vector3_s0105d790&, const Vector3_s0105d790&, int); // 0x0105c9d0
-    void CollideWithObject(cSpaceToolUFO_s0105d790*, cQueryObject_s0105d790*);                     // 0x0105dc60
-    void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
-};
 
 static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
 static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -6423,78 +6434,85 @@ void cUFOLocomotion_s0105d790::KeepInsideObject(cSteered_s0105d790* pSteered, cS
 // @ 0x0105dc60
 void cUFOLocomotion_s0105d790::CollideWithObject(cSpaceToolUFO_s0105d790* pUFO, cQueryObject_s0105d790* pObject)
 {
-    const Vector3_s0105d790& pos = pUFO->mPos;
-    Vector3_s0105d790 dir = Unit(pos);
-    Vector3_s0105d790 t = dir;
-    const float ufoRadius = pUFO->GetRadius();
-    const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
-    float halfHeight, halfWidth;
-    {
-        const Vector3_s0105d790 size = pBox->mMax - pBox->mMin;
-        halfHeight = size.z * 0.5f;
-        halfWidth = Larger(size.y, size.x) * 0.5f;
-    }
-    const Vector3_s0105d790& seg = pObject->mSegment;
-    int kind = 1;
-    const float extent = seg.Length() + pObject->mfExtend;
-    const Vector3_s0105d790 end = seg.Normalized() * extent;
-    const Vector3_s0105d790 mid = (seg + end) * 0.5f;
-    const float reachA = pObject->mfRadiusB + ufoRadius;
-    const float dist = PointSegmentDistanceKind(&pos, &mid, &end, &kind);
-    float depth;
-    if (reachA > dist) {
-        if (kind == 2) {
-            if (!(halfHeight > dist)) return;
-            depth = halfHeight - dist;
-            Vector3_s0105d790 offset;
-            offset = pos - end;
-            Vector3_s0105d790 axis;
-            *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &offset);
-        } else {
-            const float reachB = pObject->mfRadiusB + halfWidth;
-            if (!(reachB > dist)) return;
-            const float d = (end.x - pos.x) * dir.x + ((end.y - pos.y) * dir.y + (end.z - pos.z) * dir.z) + halfHeight;
-            if (d > 0.0f && d < reachB - dist) {
-                dir = t;
-                depth = d;
-            } else {
-                depth = reachB - dist;
-                const Vector3_s0105d790 offset = pos - mid;
-                const float k = offset.x * dir.x + offset.z * dir.z + offset.y * dir.y;
-                const Vector3_s0105d790 level = offset - dir * k;
-                Vector3_s0105d790 axis;
-                *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)normalized_safe(&axis, &level);
-            }
-        }
+  typedef cSPVector3 V;
+  struct H {
+    static __forceinline RwVector3 SubR(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Unit(const RwVector3& v) { const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V UnitP(const RwVector3& v) { const float xx = v.x * v.x; const float yy = v.y * v.y; const float zz = v.z * v.z; const float s = 1.0f / sqrtf(xx + yy + zz); return V(v.x * s, v.y * s, v.z * s); }
+    static __forceinline V Add(const RwVector3& a, const RwVector3& b) { return V(a.x + b.x, a.y + b.y, a.z + b.z); }
+    static __forceinline V Sub(const RwVector3& a, const RwVector3& b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+    static __forceinline V Mul(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.z * b.z + a.y * b.y; }
+    static __forceinline float Len(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+    static __forceinline RwVector3 Norm(const RwVector3& v) { return Mul(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+    static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+    static __forceinline V MulV(const RwVector3& a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b, int& k) { return ::SP::DistanceToLine(p, a, b, k); }
+    static __forceinline float Dist(const RwVector3& p, const RwVector3& a, const RwVector3& b) { return ::SP::DistanceToLine(p, a, b); }
+  };
+  V dir(H::UnitP((const V&)pUFO->mPos));
+  const V t(dir);
+  const float ufoRadius = pUFO->GetRadius();
+  const cBoundingBox_s0105d790* const pBox = pUFO->mSpatial.GetBoundingBox();
+  const V size(H::Sub((const V&)pBox->mMax, (const V&)pBox->mMin));
+  const V& pos = (const V&)pUFO->mPos;
+  const float halfHeight = size.z * 0.5f;
+  const float halfWidth = Larger(size.y, size.x) * 0.5f;
+  const float& radiusB = pObject->mfRadiusB;
+  const V& seg = (const V&)pObject->mSegment;
+  int kind = 1;
+  const float extent = H::Len(seg) + pObject->mfExtend;
+  const V end(H::Mul(H::Unit(seg), extent));
+  const V mid(H::Mul(H::Add(seg, end), 0.5f));
+  const float reachA = radiusB + ufoRadius;
+  const float dist = H::Dist(pos, mid, end, kind);
+  float depth;
+  if (reachA > dist) {
+    if (kind == 2) {
+      if (!(halfHeight > dist)) return;
+      depth = halfHeight - dist;
+      const V offset(H::SubR(pos, end));
+      V axis;
+      dir = *(const V*)::SP::normalized_safe(&axis, &offset);
     } else {
-        const float reachC = pObject->mfRadiusA + halfWidth;
-        const float d2 = PointSegmentDistance(&pos, &seg, &mid);
-        if (!(reachC > d2)) return;
-        const Vector3_s0105d790 offset = pos - seg;
-        depth = reachC - d2;
-        const float k = offset.z * dir.z + offset.x * dir.x + offset.y * dir.y;
-        Vector3_s0105d790 w;
-        w.x = offset.x - dir.x * k;
-        w.y = offset.y - dir.y * k;
-        w.z = offset.z - dir.z * k;
-        const float inv = 1.0f / sqrtf(w.x * w.x + (w.y * w.y + w.z * w.z) + 1e-8f);
-        w.x *= inv;
-        w.y *= inv;
-        w.z *= inv;
-        *(RawVec_s0105d790*)&dir = *(const RawVec_s0105d790*)&w;
+      const float reachB = radiusB + halfWidth;
+      if (!(reachB > dist)) return;
+      const float d = halfHeight + H::Dot(H::Sub(end, pos), dir);
+      if (d > 0.0f && d < reachB - dist) {
+        depth = d;
+        dir = t;
+      } else {
+        depth = reachB - dist;
+        V offset(H::Sub(pos, mid));
+        H::Set(offset, H::Sub(offset, H::Mul(dir, H::Dot(offset, dir))));
+        V axis;
+        dir = *(const V*)::SP::normalized_safe(&axis, &offset);
+      }
     }
-    if (pObject->mnPushMode == 0) {
-        if (pUFO->mVel.Length() > kMinSpeed_s0105d790) {
-            const Vector3_s0105d790 push = dir * depth;
-            Vector3_s0105d790 target = push;
-            const Vector3_s0105d790* n = normalized_safe(&dir, &target);
-            target = (push + pos) - *n * ufoRadius;
-            pUFO->QueueMove(2, &target);
-        }
-    } else {
-        const Vector3_s0105d790 push = dir * depth;
-        ApplyPush(pUFO, push, dir, 3);
+  } else {
+    const float reachC = pObject->mfRadiusA + halfWidth;
+    const float d2 = H::Dist(pos, seg, mid);
+    if (!(reachC > d2)) return;
+    depth = reachC - d2;
+    const V offset(H::Sub(pos, seg));
+    dir = V(H::Norm(H::Sub(offset, H::Mul(dir, H::Dot(offset, dir)))));
+  }
+  if (pObject->mnPushMode == 0) {
+    if (pUFO->mVel.Length() > kMinSpeed_015b8df8) {
+      const V push(H::MulV(dir, depth));
+      V moved;
+      {
+        V target(push);
+        V axis;
+        H::Set(moved, H::Sub(H::Add(push, pos), H::MulV(*::SP::normalized_safe(&axis, &target), ufoRadius)));
+      }
+      pUFO->QueueMove(2, (const Vector3_s0105d790*)&moved);
     }
+  } else {
+    V push;
+    H::Set(push, H::MulV(dir, depth));
+    ApplyPush(pUFO, (const Vector3_s0105d790&)push, (const Vector3_s0105d790&)dir, 3);
+  }
 }
 
 } // namespace mig_s0105d790

@@ -2196,17 +2196,45 @@ u8 SP::cSPSpaceToolData_s0104_bcc0::FUN_0104cdb0(cIface* target)
 void cSPSpaceToolData::UpdateTuning()
 {
     BaseUpdateTuning();
+    // The tool flags at +0x174 are a one-word bit set (eastl::bitset shape: reset loops over the words).
+    struct FlagSet {
+        uint32_t mWord[1];
+        __forceinline void reset() {
+            for (int i = 0; i < 1; i++) mWord[i] = 0;
+        }
+        __forceinline void set(uint32_t bit, bool value) {
+            for (int i = 0; i < 1; i++) {
+                if (value) mWord[i] |= 1u << bit;
+                else mWord[i] &= ~(1u << bit);
+            }
+        }
+        static __forceinline bool GetPropertyAsBool(PropertyList* pl, uint32_t id, bool& out) {
+            PropertyValue* p;
+            if (pl && pl->Get(id, &p) && p->type == 1) {
+                out = *p->GetBool();
+                return true;
+            }
+            return false;
+        }
+        __forceinline void Read(PropertyList* pl, uint32_t id, uint32_t bit, bool def) {
+            bool value = def;
+            GetPropertyAsBool(pl, id, value);
+            set(bit, value);
+        }
+    };
+    FlagSet* pFlags = (FlagSet*)&mStrategyClassID;
+
     if (mName.mpLocalString) {
-    mStrategyClassID = 0;
+    pFlags->reset();
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x51191d92, &mWeaponSubtype);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbb0e, &mProjectileType);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x23fbe00, &mProjectileMotion);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x317c936, &mContext);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x10609ee4, &mUpgradeID.instance);
-    UpdateFlag(0xf0609ed3, 0x20, false);
-    UpdateFlag(0x4163a04, 0x40, false);
-    UpdateFlag(0x4163a05, 0x80, false);
-    UpdateFlag(0x4163a06, 0x20000, false);
+    pFlags->Read(mName.mpLocalString, 0xf0609ed3, 5, false);
+    pFlags->Read(mName.mpLocalString, 0x4163a04, 6, false);
+    pFlags->Read(mName.mpLocalString, 0x4163a05, 7, false);
+    pFlags->Read(mName.mpLocalString, 0x4163a06, 17, false);
     ReadInt(0x2afc090, &mMaxAmmoCount);
     ReadInt(0x2b24d49, &mUseCost);
     ReadInt(0x10609edf, &mEnergyCost);
@@ -2225,20 +2253,22 @@ void cSPSpaceToolData::UpdateTuning()
     ReadFloat(0x23fbe01, &mProjectileAcceleration);
     ReadFloat(0x5a5df68, &mProjectileTurnRate);
     ReadFloat(0x4c6efb4, &mRelationshipDelta);
-    UpdateFlag(0x3138c9b1, 0x1, false);
-    UpdateFlag(0x281899e, 0x2, false);
-    UpdateFlag(0x685f767, 0x40000, false);
-    UpdateFlag(0x46e82d7, 0x100, false);
-    UpdateFlag(0x4d4190d, 0x200, true);
-    UpdateFlag(0x5e778e7, 0x400, false);
+    pFlags->Read(mName.mpLocalString, 0x3138c9b1, 0, false);
+    pFlags->Read(mName.mpLocalString, 0x281899e, 1, false);
+    pFlags->Read(mName.mpLocalString, 0x685f767, 18, false);
+    pFlags->Read(mName.mpLocalString, 0x46e82d7, 8, false);
+    pFlags->Read(mName.mpLocalString, 0x4d4190d, 9, true);
+    pFlags->Read(mName.mpLocalString, 0x5e778e7, 10, false);
     uint32_t upgradeType = 0;
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x711d1aee, &upgradeType);
-    mUpgradeID.type = upgradeType;
-    mUpgradeID.group = 0;
-    mAmmoUsedPerShot = 0;
-    UpdateFlag(0x314f32a, 0x4, false);
-    UpdateFlag(0x331dd2a, 0x8, false);
-    UpdateFlag(0x339d3cb, 0x10, false);
+    Key upgradeKey;
+    upgradeKey.instance = upgradeType;
+    upgradeKey.type = 0;
+    upgradeKey.group = 0;
+    *(Key*)&mUpgradeID.type = upgradeKey;  // the key covers +0x190..+0x19b
+    pFlags->Read(mName.mpLocalString, 0x314f32a, 2, false);
+    pFlags->Read(mName.mpLocalString, 0x331dd2a, 3, false);
+    pFlags->Read(mName.mpLocalString, 0x339d3cb, 4, false);
     ReadFloat(0x39a4caf, &mBeamFlags);
     ReadFloat(0x686ef4e, &mPickFlags);
     ReadFloat(0x686f4b2, &mPassFlags);
@@ -2247,10 +2277,11 @@ void cSPSpaceToolData::UpdateTuning()
     ReadInt(0x488bb52, &mMilitaryRewardCount);
     ReadInt(0x488bb57, &mEconomicRewardCount);
     ReadInt(0x4ed2f4f, &mMeaningOfLifeRewardCount);
-    bool hasLob = false;
+    bool hasLob;
     { PropertyValue* p; PropertyList* pl = mName.mpLocalString;
-      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *((EA::Variant*)p)->GetFloat(); hasLob = true; } }
-    if (hasLob) mStrategyClassID |= 0x800; else mStrategyClassID &= ~0x800u;
+      if (pl && pl->Get(0x47f7383, &p) && p->type == 0xd) { mUsesLobAngle = *((EA::Variant*)p)->GetFloat(); hasLob = true; }
+      else { hasLob = false; } }
+    pFlags->set(11, hasLob);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x47f7359, &mLobAngle);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x1138c0b9, &mHitPlayerEffectID);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x3138c0bf, &mBeamEffectID);
@@ -2262,7 +2293,7 @@ void cSPSpaceToolData::UpdateTuning()
     ReadFloat(0x30c073a, &mToolTargetEffectID);
     ReadUInt(0x4d164aa, &mPlacedModelID);
     SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)mName.mpLocalString, 0x4e3eca1, &mToolProjectileExplosionExpansionRate);
-    UpdateFlag(0x4f4c626, 0x1000, false);
+    pFlags->Read(mName.mpLocalString, 0x4f4c626, 12, false);
     ReadUInt(0x521abf7, &mpButtonImageKeys);
     ReadInt(0x535a500, &mDoesActionPostEffect);
     ReadInt(0x535a50b, &mMinimapSlotsToggleEffect);
@@ -2272,11 +2303,11 @@ void cSPSpaceToolData::UpdateTuning()
     ReadFloat(0x5790183, &mProjectileMinAltitude);
     ReadFloat(0x5a82cb4, &mProjectileDetonationDistance);
     ReadFloat(0x5790187, &mProjectileTimeout);
-    UpdateFlag(0x580bc29, 0x2000, false);
-    UpdateFlag(0x580bc3d, 0x4000, false);
-    UpdateFlag(0x5931133, 0x8000, false);
-    UpdateFlag(0x6157363, 0x10000, false);
-    UpdateFlag(0x69423b2, 0x80000, false);
+    pFlags->Read(mName.mpLocalString, 0x580bc29, 13, false);
+    pFlags->Read(mName.mpLocalString, 0x580bc3d, 14, false);
+    pFlags->Read(mName.mpLocalString, 0x5931133, 15, false);
+    pFlags->Read(mName.mpLocalString, 0x6157363, 16, false);
+    pFlags->Read(mName.mpLocalString, 0x69423b2, 19, false);
     UpdateColorTuning(mName.mpLocalString, &mTerrainColorID); // 0x0104c120
     SP::GetPropertyAsText((SP::cPropertyList const*)mName.mpLocalString, 0x5e62e33, (SP::cString*)&mWaterColorID); // 0x006a1360
     ReadFloat(0x30fd84d, &mField26c);
@@ -4380,21 +4411,97 @@ Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut
 // @ 0x01051850
 bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 {
+    // Retail returns these three by value through a hidden result pointer.
+    typedef Quaternion_s01051850 (*QuaternionFromMatrixFn)(const Matrix3&, float);                          // 0x00472b80
+    typedef Matrix3 (*MatrixFromQuaternionFn)(const Quaternion_s01051850&);                                 // 0x0059c190
+    typedef Quaternion_s01051850 (cPlanetModel_s00b7_ea80::*SurfaceOrientationFn)(const Vector3&);          // 0x00b7f190
     ToolMessage* msg = (ToolMessage*)pMessage;
     switch (messageID)
     {
+    case 0x06116922:
+    {
+        cPlanetRecord* record = GetActivePlanetRecord();
+        cPlanet* planet = GetActivePlanet();
+        int level = TerraformingManager()->GetTerraformLevel(record);
+        // fixed_vector<cPlantProfile*, 256>(n): the element constructor argument is the inline default.
+        struct ProfileArray : PlantProfileArray {
+            __forceinline ProfileArray(int n) : PlantProfileArray(n, 0) {}
+        };
+        ProfileArray smallPlants(level);
+        ProfileArray mediumPlants(level);
+        ProfileArray largePlants(level);
+        cSpeciesManager* species = (cSpeciesManager *)SP::GetSpeciesManagerInstance();
+        species->GetMatchingPlantProfiles(smallPlants, level, 0x37148141);
+        species->GetMatchingPlantProfiles(mediumPlants, level, 0xb8669ec9);
+        species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
+
+        PlantSwapData swap;
+        {
+            uint32_t planetID = record->GetID();
+            cTerrainObjectList& objects = NounManager()->GetCurrentTerrainSphere()->mObjects[planetID].mList;
+            objects.Clear();
+        }
+
+        struct Species {
+            static __forceinline EA::ResourceMan::Key& At(sp_vector<EA::ResourceMan::Key>& v, int i) { return v.mpBegin[i]; }
+            static __forceinline int Size(const sp_vector<EA::ResourceMan::Key>& v) { return (int)(v.mpEnd - v.mpBegin); }
+        };
+        int numPlants = Species::Size(record->mPlantSpecies);
+        int iSmall = 0, iMedium = 0, iLarge = 0;
+        {
+            for (int i = 0; i < numPlants; i++) {
+                cPlantProfile* profile = species->GetPlantProfile(Species::At(record->mPlantSpecies, i));
+                swap.mOldPlants.push_back(profile->mKey);
+                switch ((int)profile->mPlantType) {
+                case 0x37148141:
+                    swap.mNewPlants.push_back(smallPlants.mpBegin[iSmall]->mKey);
+                    iSmall++;
+                    break;
+                case 0xbcd73e89:
+                    swap.mNewPlants.push_back(largePlants.mpBegin[iLarge]->mKey);
+                    iLarge++;
+                    break;
+                case 0xb8669ec9:
+                    swap.mNewPlants.push_back(mediumPlants.mpBegin[iMedium]->mKey);
+                    iMedium++;
+                    break;
+                }
+                Species::At(record->mPlantSpecies, i) = swap.mNewPlants.back();
+                planet->ReplaceSpecies(swap.mNewPlants.back(), 1, 0);
+            }
+        }
+
+        int numAnimals = Species::Size(record->mAnimalSpecies);
+        {
+            for (int i = 0; i < numAnimals; i++) {
+                cPlantProfile* profile = species->GetProfile(Species::At(record->mAnimalSpecies, i));
+                swap.mOldAnimals.push_back(profile->mKey);
+                cPlantProfile* replacement = (cPlantProfile *)(((cSpeciesPool*)::SP::AnimalSpeciesManager())->Pick((void *)(((unsigned int)::FUN_01041d30((MinimapSource*)profile)))));
+                swap.mNewAnimals.push_back(replacement->mKey);
+                Species::At(record->mAnimalSpecies, i) = swap.mNewAnimals.back();
+                planet->ReplaceSpecies(swap.mNewAnimals.back(), 1, 0);
+            }
+        }
+
+        cPlanetSim* sim = planet->GetPlanetSim();
+        sim->ApplySwap(swap);
+        return true;
+    }
+
     case 0x05e667a2:
     {
         Transform* xf = msg->mpTransform;
         uint32_t effectID = msg->mID;
-        Vector3 position = xf->GetOffset();
-        cToolEffectHolder* holder = FUN_00b26930()->Add(position, 5.0f);
+        cToolEffectHolder* holder = FUN_00b26930()->Add(xf->GetOffset(), 5.0f);
         Transform transform;
-        transform.SetOffset(xf->GetOffset());
+        transform.mOffset = xf->GetOffset();
+        transform.mFlags |= 4;
+        transform.mnRevision++;
         transform.SetRotation(xf->mRotation);
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
-        if (SP::PropertyManager()->GetPropertyList(effectID, 0x40828100, (SP::cPropertyList **)effect.AsPPTypeParam())) {
+        SP::cIPropertyManager* __restrict properties = SP::PropertyManager();
+        if (properties->GetPropertyList(effectID, 0x40828100, (SP::cPropertyList**)reinterpret_cast<AutoRefCount*>(&effect)->AsPPTypeParam())) {
             int handle = PlanetModel()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
@@ -4414,14 +4521,16 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x044f1189:
     {
         uint32_t value = msg->mValue;
-        if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
-            cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
+        if (value == reinterpret_cast<cGameModeState*>(::SP::TribeRelationshipManager())->GetModeID("SPG_CreatureTribeUplift")) {
+            cOrnament* ornament = reinterpret_cast<cOrnament*>(reinterpret_cast<SP::cGameNounManager*>(SP::NounManager())->CreateNoun(static_cast<EA::COM::ClassId>(0x018c88e4)));
             if (ornament) {
                 ornament->SetModelKey(0x0345bd5d, (void *)-1, 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
-                ornament->mSpatial.SetOrientation(PlanetModel()->BuildSurfaceOrientation(field_290));
+                cSpatialObjectI* __restrict spatial = &ornament->mSpatial;
+                spatial->SetOrientation((((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(SurfaceOrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation)(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
-                GetActivePlanet()->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
+                cPlanet* planet = GetActivePlanet();
+                planet->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
             }
             field_290 = kInvalidPosition;
             return true;
@@ -4430,62 +4539,8 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x0611691f:
-        UFOSimulator()->GetPlayerUFO()->SetToolActive(false);
+        ((void (__thiscall*)(void*, bool))&FUN_00c37130)(UFOSimulator()->GetPlayerUFO(), false);
         return true;
-
-    case 0x06116922:
-    {
-        cPlanetRecord* record = GetActivePlanetRecord();
-        cPlanet* planet = GetActivePlanet();
-        int level = TerraformingManager()->GetTerraformLevel(record);
-        PlantProfileArray smallPlants(level, 0);
-        PlantProfileArray mediumPlants(level, 0);
-        PlantProfileArray largePlants(level, 0);
-        cSpeciesManager* species = (cSpeciesManager *)SP::GetSpeciesManagerInstance();
-        species->GetMatchingPlantProfiles(smallPlants, level, 0x37148141);
-        species->GetMatchingPlantProfiles(mediumPlants, level, 0xb8669ec9);
-        species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
-
-        PlantSwapData swap;
-        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
-
-        int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
-        int iSmall = 0, iMedium = 0, iLarge = 0;
-        {
-            for (int i = 0; i < numPlants; i++) {
-                cPlantProfile* profile = species->GetPlantProfile(record->mPlantSpecies.mpBegin[i]);
-                swap.mOldPlants.push_back(profile->mKey);
-                switch (profile->mPlantType) {
-                case 0xb8669ec9:
-                    swap.mNewPlants.push_back(mediumPlants.mpBegin[iMedium++]->mKey);
-                    break;
-                case 0xbcd73e89:
-                    swap.mNewPlants.push_back(largePlants.mpBegin[iLarge++]->mKey);
-                    break;
-                case 0x37148141:
-                    swap.mNewPlants.push_back(smallPlants.mpBegin[iSmall++]->mKey);
-                    break;
-                }
-                record->mPlantSpecies.mpBegin[i] = swap.mNewPlants.back();
-                planet->ReplaceSpecies(swap.mNewPlants.back(), 1, 0);
-            }
-        }
-
-        int numAnimals = (int)(record->mAnimalSpecies.mpEnd - record->mAnimalSpecies.mpBegin);
-        {
-            for (int i = 0; i < numAnimals; i++) {
-                cPlantProfile* profile = species->GetProfile(record->mAnimalSpecies.mpBegin[i]);
-                swap.mOldAnimals.push_back(profile->mKey);
-                cPlantProfile* replacement = (cPlantProfile *)(((cSpeciesPool*)::SP::AnimalSpeciesManager())->Pick((void *)(((unsigned int)::FUN_01041d30((MinimapSource*)profile)))));
-                swap.mNewAnimals.push_back(replacement->mKey);
-                record->mAnimalSpecies.mpBegin[i] = swap.mNewAnimals.back();
-                planet->ReplaceSpecies(swap.mNewAnimals.back(), 1, 0);
-            }
-        }
-
-        planet->GetPlanetSim()->ApplySwap(swap);
-        return true;
-    }
 
     case 0x06117665:
     {
@@ -4496,12 +4551,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         AppModeSpace()->SetMode(0);
         AppModeSpace()->TransitionFromPlanetToSolar(((cPlanetRecord*)::GetPlayerHomePlanet())->GetStarView(), 1);
         IVisualEffectPtr effect;
-        if (SP::EffectsManager()->CreateVisualEffect(0x719a262a, 0, (EA::Swarm::cIVisualEffect **)effect.AsPPTypeParam())) {
+        EA::Swarm::cIEffectsManager* __restrict effects = SP::EffectsManager();
+        if (effects->CreateVisualEffect(0x719a262a, 0, (EA::Swarm::cIVisualEffect**)reinterpret_cast<AutoRefCount*>(&effect)->AsPPTypeParam())) {
             cUFO* ufo = UFOSimulator()->GetPlayerUFO();
             ufo->PopToDestination();
             EffectTransform transform;
             transform.SetOffset(ufo->mSpatial.GetPosition());
-            transform.SetRotation(Matrix3FromQuaternion(ufo->mSpatial.GetOrientation()));
+            transform.SetRotation(((MatrixFromQuaternionFn)(rw::math::fpu::Matrix33Template<float, 0>* (*)(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&))&SP::Matrix3FromQuaternion)(ufo->mSpatial.GetOrientation()));
             effect->SetTransform(transform);
             effect->Start(0);
         }
@@ -4538,8 +4594,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         Transform* xf = msg->mpTransform;
         cUFO* ufo = UFOSimulator()->GetPlayerUFO();
         uint32_t star = ufo->mDestinationStar;
-        Vector3 destination = xf->GetOffset();
-        ufo->SetDestination(destination);
+        ufo->SetDestination(xf->GetOffset());
         ufo->PopToDestination();
         ufo->SetDestinationStar(star);
         ufo->SetToolActive(true);
@@ -4553,9 +4608,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(
+            ((QuaternionFromMatrixFn)&rw::math::fpu::QuaternionFromMatrix33<float, 0>)(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
-        GameModeState()->Trigger(0x5dce504a, &evt, 0);
+        ((Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x5dce504a, (int)&evt, 0);
         TriggerAdventureEvent("SPG_ZooCreated", 0x05482570, 0);
         return true;
     }
@@ -4564,52 +4620,62 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(
+            ((QuaternionFromMatrixFn)&rw::math::fpu::QuaternionFromMatrix33<float, 0>)(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
-        GameModeState()->Trigger(0x14a7d231, &evt, 0);
+        ((Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x14a7d231, (int)&evt, 0);
         field_290 = position;
-        GameModeState()->Announce((int)("SPG_CreatureTribeUplift"), 1, 0, 0, 0, 0);
+        reinterpret_cast<cTriggerMgr*>(::SP::TribeRelationshipManager())->PostTrigger((int)("SPG_CreatureTribeUplift"), 1, 0, 0, 0, 0);
         cPlanet* planet = GetActivePlanet();
         cPlanetRecord* record = planet->mpPlanetRecord;
         SpaceGame()->OnPlanetUplifted(planet);
         if (planet->GetTechLevel() == 2)
-            GetController_00675250()->AutoTest(0x313be103, 1);
+            reinterpret_cast<SP::cAchievementsController*>(GetController_00675250())->AutoTest(0x313be103, 1);
         if (planet->GetTechLevel() == 1) {
-            cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
+            cCreatureAnimal* closest = 0;
             const CreatureVector& creatures = NounManager()->GetCreatures();
-            for (cCreatureAnimal** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
+            cCreatureAnimal** it = creatures.mpBegin;
+            cCreatureAnimal** itEnd = creatures.mpEnd;
+            for (; it != itEnd; ++it) {
                 cCreatureAnimal* creature = *it;
                 if (creature && creature->mbAlive && !creature->mbIsPlayer && !creature->IsInTribe()) {
                     const Vector3& pos = creature->mSpatial.GetPosition();
-                    float dy = field_290.y - pos.y;
                     float dx = field_290.x - pos.x;
+                    float dy = field_290.y - pos.y;
                     float dz = field_290.z - pos.z;
-                    float dist = dz * dz + dy * dy + dx * dx;
-                    if (closestDist > dist) {
+                    float dist = dx * dx + dy * dy + dz * dz;
+                    if (dist < closestDist) {
                         closest = creature;
                         closestDist = dist;
                     }
                 }
             }
-            record->GetStarView()->SetSpeciesKey(
-                closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0]);
+            const EA::ResourceMan::Key* key;
+            if (closest) {
+                key = &closest->GetSpeciesKey();
+                record->GetStarView()->SetSpeciesKey(*key);
+            } else {
+                key = &record->mAnimalSpecies.mpBegin[0];
+                record->GetStarView()->SetSpeciesKey(*key);
+            }
         }
         return true;
     }
 
     case 0x0653a95b:
     {
-        cMission* mission = ((cMissionManager*)::SP::GetMissionManager())->GetMissionByID(0x398aca5e);
+        cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)::SP::GetMissionManager())->GetMissionByID(0x398aca5e);
         if (!mission)
             return true;
         if (mission->GetTargetPlanet() != GetActivePlanet())
             return true;
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(
+            ((QuaternionFromMatrixFn)&rw::math::fpu::QuaternionFromMatrix33<float, 0>)(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
-        GameModeState()->Trigger(0x5dce504a, &evt, 0);
+        ((Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x5dce504a, (int)&evt, 0);
         TriggerAdventureEvent("SPG_ColonizeMissionComplete", 0x09f3a466, 1);
         return true;
     }

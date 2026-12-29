@@ -1020,6 +1020,8 @@ struct hkWorldOperationQueue_s0109_afe0 {
 // ---- support for hkWorldOperationQueue::executeAllPending (0x0109b490) --------------------------
 enum { HK_MEMORY_CLASS_UNKNOWN4_s0109b490 = 4, HK_MEMORY_CLASS_AABB_s0109b490 = 0x24 };
 typedef int hkBool_s0109_b490;
+class hkBool_s00ae_f610 { public: char m_bool; hkBool_s00ae_f610() {} hkBool_s00ae_f610(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } };
+class hkBool_s0108_69e0 { public: char m_bool; hkBool_s0108_69e0() {} hkBool_s0108_69e0(bool b) : m_bool(b) {} operator bool() const { return m_bool != 0; } };
 enum hkEntityActivation_s0109_b490 { HK_ENTITY_ACTIVATION_DO_NOT_ACTIVATE = 0, HK_ENTITY_ACTIVATION_DO_ACTIVATE = 1 };
 template <typename T> class hkArray_s0109_b490 {
 public:
@@ -1056,6 +1058,7 @@ class hkAabb_d0b0;
 class hkWorld_s010a07c0; class hkEntity_s010a07c0; struct HkRef; class hkRigidBody_s00ae_f610; class hkAction_s0109_b490; class hkConstraintInstance_s0109_b490;
 struct hkShape_s0109_b490 : public hkReferencedObject_s0109_b490 {};
 struct Op_s0109_b490 {
+    Op_s0109_b490() : m_type(0) {}
     uint8_t m_type; uint8_t m_b1, m_b2;
     void* m_a;
     union { void* m_b; uint16_t m_count; struct { uint8_t m_x, m_y, m_z; } m_u; uint32_t m_w8; };
@@ -1131,7 +1134,7 @@ class hkWorld_s010a07c0 : public hkReferencedObject_s0109_b490 {
 public:
     hkSimulation_s0109_b490* m_simulation; char m_pad[0x9c-0xc]; int m_pendingOperationQueueCount;   // count at +0x9c
     __forceinline hkEntity_s010a07c0* addEntity(hkEntity_s010a07c0*, hkEntityActivation_s0109_b490);   // 0x01082ee0
-    hkBool_s0109_b490 removeEntity(hkEntity_s010a07c0*);   // 0x01083110
+    __forceinline hkBool_s00ae_f610 removeEntity(hkEntity_s010a07c0*);   // 0x01083110
     __forceinline HkRef* addPhantom(HkRef*);   // 0x01083320
     __forceinline void removePhantom(HkRef* p);   // 0x01083400
     __forceinline void activateRegion(const hkAabb_d0b0&);   // 0x01083ff0
@@ -1143,7 +1146,7 @@ public:
     void addPhantomBatch(HkRef* const*, int);   // 0x010861c0
     void removePhantomBatch(HkRef* const*, int);   // 0x01086500
     __forceinline hkConstraintInstance_s0109_b490* addConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086da0
-    hkBool_s0109_b490 removeConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086e90
+    __forceinline hkBool_s0108_69e0 removeConstraint(hkConstraintInstance_s0109_b490*);   // 0x01086e90
     __forceinline void removeAction(hkAction_s0109_b490*);   // 0x01086f40
     __forceinline void updateCollisionFilterOnWorld(int,int);   // 0x010869e0
 };
@@ -1205,9 +1208,11 @@ public:
     void executePendingOperations();                            // 0x01082BF0
     int calcMaxIslandSizeEstimate() const;                      // 0x01082ca0
     hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation initialActivationState);   // 0x01082ee0
+    hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* entity);   // 0x01083110
     hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);                         // 0x01083320
     void updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnWorldMode_s0108_69e0 updateMode, hkUpdateCollectionFilterMode_s0108_69e0 updateShapeCollections);   // 0x010869e0
     hkConstraintInstance_s0108_69e0* addConstraint(hkConstraintInstance_s0108_69e0* constraint);   // 0x01086da0
+    hkBool_s0108_69e0 removeConstraint(hkConstraintInstance_s0108_69e0* constraint);   // 0x01086e90
     void removeAction(hkAction_s0108_69e0* action);                                          // 0x01086f40
 };
 __forceinline hkEntity_s010a07c0* hkWorld_s010a07c0::addEntity(hkEntity_s010a07c0* e, hkEntityActivation_s0109_b490 a) { return reinterpret_cast<hkEntity_s010a07c0*>(reinterpret_cast<hkWorld_s00ae_f610*>(this)->addEntity(reinterpret_cast<hkRigidBody_s00ae_f610*>(e), (hkEntityActivation)a)); }
@@ -1216,6 +1221,8 @@ __forceinline void hkWorld_s010a07c0::activateRegion(const hkAabb_d0b0& aabb) { 
 __forceinline void hkWorld_s010a07c0::updateCollisionFilterOnWorld(int mode, int shapeMode) { reinterpret_cast<hkWorld_s00ae_f610*>(this)->updateCollisionFilterOnWorld((hkUpdateCollisionFilterOnWorldMode_s0108_69e0)mode, (hkUpdateCollectionFilterMode_s0108_69e0)shapeMode); }
 __forceinline hkConstraintInstance_s0109_b490* hkWorld_s010a07c0::addConstraint(hkConstraintInstance_s0109_b490* c) { return reinterpret_cast<hkConstraintInstance_s0109_b490*>(reinterpret_cast<hkWorld_s00ae_f610*>(this)->addConstraint(reinterpret_cast<hkConstraintInstance_s0108_69e0*>(c))); }
 __forceinline void hkWorld_s010a07c0::removeAction(hkAction_s0109_b490* a) { reinterpret_cast<hkWorld_s00ae_f610*>(this)->removeAction(reinterpret_cast<hkAction_s0108_69e0*>(a)); }
+__forceinline hkBool_s00ae_f610 hkWorld_s010a07c0::removeEntity(hkEntity_s010a07c0* e) { return reinterpret_cast<hkWorld_s00ae_f610*>(this)->removeEntity(reinterpret_cast<hkRigidBody_s00ae_f610*>(e)); }
+__forceinline hkBool_s0108_69e0 hkWorld_s010a07c0::removeConstraint(hkConstraintInstance_s0109_b490* c) { return reinterpret_cast<hkWorld_s00ae_f610*>(this)->removeConstraint(reinterpret_cast<hkConstraintInstance_s0108_69e0*>(c)); }
 __forceinline void hkWorld_s0109_e8e0::executePendingOperations() { reinterpret_cast<hkWorld_s00ae_f610*>(this)->executePendingOperations(); }
 __forceinline void hkWorld_s0109_f870m::executePendingOperations() { reinterpret_cast<hkWorld_s00ae_f610*>(this)->executePendingOperations(); }
 struct hkDiscreteSimulation_s0109a200 {
@@ -5372,6 +5379,66 @@ void hkWorldOperationQueue_s0109_afe0::push(const hkWorldOperation_s0109_afe0& o
 // @ 0x0109b490
 void hkWorldOperationQueue_s0109_b490::executeAllPending()
 {
+    struct OpArray
+    {
+        Op_s0109_b490* m_data;
+        int m_size;
+        int m_capacityAndFlags;
+        Op_s0109_b490 m_storage[16];
+        __forceinline OpArray() : m_data(m_storage), m_size(0), m_capacityAndFlags(0x80000010) {}
+        __forceinline ~OpArray()
+        {
+            if ((m_capacityAndFlags & 0x80000000) == 0)
+            {
+                hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+                memory->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(Op_s0109_b490), 0x14);
+            }
+        }
+    };
+    struct EntityArray
+    {
+        hkEntity_s010a07c0** m_data;
+        int m_size;
+        int m_capacityAndFlags;
+        __forceinline EntityArray() : m_data(0), m_size(0), m_capacityAndFlags(0x80000000) {}
+        __forceinline ~EntityArray()
+        {
+            if ((m_capacityAndFlags & 0x80000000) == 0)
+            {
+                hkThreadMemory* memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+                memory->deallocateChunk(m_data, (m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkEntity_s010a07c0*), 0x14);
+            }
+        }
+    };
+    struct BodyUtil
+    {
+        static __forceinline void setLinearVelocity(hkEntity_s010a07c0* body, const hkVector4_s0109_b490& v)
+        {
+            body->activate();
+            body->m_motion->setLinearVelocity(v);
+        }
+        static __forceinline void setAngularVelocity(hkEntity_s010a07c0* body, const hkVector4_s0109_b490& v)
+        {
+            body->activate();
+            body->m_motion->setAngularVelocity(v);
+        }
+        static __forceinline void applyLinearImpulse(hkEntity_s010a07c0* body, const hkVector4_s0109_b490& v)
+        {
+            body->activate();
+            body->m_motion->applyLinearImpulse(v);
+        }
+        static __forceinline void applyPointImpulse(hkEntity_s010a07c0* body, const hkVector4_s0109_b490& imp, const hkVector4_s0109_b490& p)
+        {
+            body->activate();
+            body->m_motion->applyPointImpulse(imp, p);
+        }
+        static __forceinline void applyAngularImpulse(hkEntity_s010a07c0* body, const hkVector4_s0109_b490& v)
+        {
+            body->activate();
+            body->m_motion->applyAngularImpulse(v);
+        }
+    };
+
     if (m_criticalPending.m_size != 0)
     {
         if (m_criticalPending.m_size > 1)
@@ -5380,8 +5447,8 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
         m_criticalPending.m_size = 0;
     }
 
-    hkInplaceArray_s0109_b490<Op_s0109_b490, 16> ops;
-    ops.swap(m_pending);
+    OpArray ops;
+    ((hkArray_s0109_b490<Op_s0109_b490>&)ops).swap(m_pending);
     m_world->m_pendingOperationQueueCount++;
 
     for (int i = 0; i < ops.m_size; i++)
@@ -5442,13 +5509,17 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
         case OP_ADD_ACTION:
             if (op->action()->m_world == 0)
             {
-                hkArray_s0109_b490<hkEntity_s010a07c0*> entities(0, 0, 0);
-                op->action()->getEntities(entities);
-                int j = 0;
-                for (; j < entities.m_size; j++)
+                EntityArray entities;
+                // The cast, not action(): the call must read the member itself for retail's register order.
+                ((hkAction_s0109_b490*)op->m_a)->getEntities((hkArray_s0109_b490<hkEntity_s010a07c0*>&)entities);
+                bool ready = true;
+                for (int j = 0; j < entities.m_size; j++)
                     if (entities.m_data[j]->m_world != m_world)
+                    {
+                        ready = false;
                         break;
-                if (j == entities.m_size)
+                    }
+                if (ready)
                     m_world->addAction(op->action());
             }
             op->action()->removeReference();
@@ -5459,12 +5530,15 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
             op->action()->removeReference();
             break;
         case OP_MERGE_ISLANDS:
-            if (op->entity()->m_world == m_world && op->entityB()->m_world == m_world && !op->entity()->m_fixed &&
-                !op->entityB()->m_fixed && op->entity()->m_simulationIsland != op->entityB()->m_simulationIsland)
-                hkWorldOperationUtil::mergeIslands(op->entity()->m_world, op->entity(), op->entityB());
+        {
+            hkEntity_s010a07c0* a = op->entity();
+            if (a->m_world == m_world && op->entityB()->m_world == m_world && !a->m_fixed &&
+                !op->entityB()->m_fixed && a->m_simulationIsland != op->entityB()->m_simulationIsland)
+                hkWorldOperationUtil::mergeIslands(op->entity()->m_world, a, op->entityB());
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             op->entityB()->hkReferencedObject_s0109_b490::removeReference();
             break;
+        }
         case OP_ADD_PHANTOM:
             if (op->phantom()->m_world == 0)
                 m_world->addPhantom(op->phantom());
@@ -5531,42 +5605,40 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
         case OP_SET_LINEAR_VELOCITY:
         {
             hkVector4_s0109_b490 v;
-            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
-            op->entity()->activate();
-            op->entity()->m_motion->setLinearVelocity(v);
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; (float&)v.m_q[3] = 0.0f;
+            BodyUtil::setLinearVelocity(op->entity(), v);
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             break;
         }
         case OP_SET_ANGULAR_VELOCITY:
         {
             hkVector4_s0109_b490 v;
-            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
-            op->entity()->activate();
-            op->entity()->m_motion->setAngularVelocity(v);
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; (float&)v.m_q[3] = 0.0f;
+            BodyUtil::setAngularVelocity(op->entity(), v);
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             break;
         }
         case OP_APPLY_LINEAR_IMPULSE:
         {
             hkVector4_s0109_b490 v;
-            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
-            op->entity()->activate();
-            op->entity()->m_motion->applyLinearImpulse(v);
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; (float&)v.m_q[3] = 0.0f;
+            BodyUtil::applyLinearImpulse(op->entity(), v);
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             break;
         }
         case OP_APPLY_POINT_IMPULSE:
-            op->entity()->activate();
-            op->entity()->m_motion->applyPointImpulse(((hkVector4_s0109_b490*)op->m_b)[1], ((hkVector4_s0109_b490*)op->m_b)[0]);
+        {
+            const hkVector4_s0109_b490& impulse = ((hkVector4_s0109_b490*)op->m_b)[1];
+            BodyUtil::applyPointImpulse(op->entity(), impulse, ((hkVector4_s0109_b490*)op->m_b)[0]);
             freeBlock_s0109b490(op->m_b, 0x20, HK_MEMORY_CLASS_UNKNOWN4_s0109b490);
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             break;
+        }
         case OP_APPLY_ANGULAR_IMPULSE:
         {
             hkVector4_s0109_b490 v;
-            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; v.m_q[3] = 0;
-            op->entity()->activate();
-            op->entity()->m_motion->applyAngularImpulse(v);
+            v.m_q[0] = op->m_w8; v.m_q[1] = op->m_w0c; v.m_q[2] = op->m_w10; (float&)v.m_q[3] = 0.0f;
+            BodyUtil::applyAngularImpulse(op->entity(), v);
             op->entity()->hkReferencedObject_s0109_b490::removeReference();
             break;
         }
@@ -5604,7 +5676,7 @@ void hkWorldOperationQueue_s0109_b490::executeAllPending()
             executeAllPending();
     }
 
-    ops.swap(m_pending);
+    ((hkArray_s0109_b490<Op_s0109_b490>&)ops).swap(m_pending);
     m_pending.m_size = 0;
     m_world->m_pendingOperationQueueCount--;
 }

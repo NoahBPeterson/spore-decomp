@@ -4760,6 +4760,49 @@ void CMinimapWin::Shutdown()
 // @ 0x00e10e30
 void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30& draw)
 {
+    struct Route {
+        static __forceinline void Append(Vector3Vector& dots, const cSPVector3& value)
+        {
+            if (dots.mpEnd < dots.mpCapacity)
+                ::new (dots.mpEnd++) cSPVector3(value.x, value.y, value.z);
+            else
+                dots.DoInsertValue(dots.mpEnd, value);
+        }
+        static __forceinline cSPVector3 NormalizedBy(const cSPVector3& v, float lengthSquared)
+        {
+            const float inv = 1.0f / sqrtf(lengthSquared + 1e-8f);
+            return cSPVector3(v.x * inv, v.y * inv, v.z * inv);
+        }
+        static __forceinline float LengthSquared0(const cSPVector3& v)
+        {
+            const float xx = v.x * v.x;
+            return xx + v.z * v.z + v.y * v.y;
+        }
+        static __forceinline cSPVector3 Normalized0(const cSPVector3& v)
+        {
+            return NormalizedBy(v, LengthSquared0(v));
+        }
+        static __forceinline float DistanceSquared0(cSPVector3 d) { return d.x * d.x + d.y * d.y + d.z * d.z; }
+        static __forceinline float LengthSquared1(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+        static __forceinline cSPVector3 Normalized1(const cSPVector3& v)
+        {
+            return NormalizedBy(v, LengthSquared1(v));
+        }
+        static __forceinline float DistanceSquared1(cSPVector3 d) { return d.x * d.x + d.y * d.y + d.z * d.z; }
+        static __forceinline float LengthSquared2(const cSPVector3& v) { return v.x * v.x + v.z * v.z + v.y * v.y; }
+        static __forceinline cSPVector3 Normalized2(const cSPVector3& v)
+        {
+            return NormalizedBy(v, LengthSquared2(v));
+        }
+        static __forceinline float DistanceSquared2(cSPVector3 d) { return d.y * d.y + d.z * d.z + d.x * d.x; }
+        static __forceinline float Length0(cSPVector3 d) { return sqrtf(d.z * d.z + d.y * d.y + d.x * d.x); }
+        static __forceinline float Length1(cSPVector3 d) { return sqrtf(d.x * d.x + d.z * d.z + d.y * d.y); }
+        static __forceinline Math::Rectangle_s00e1_0e30 Area(const Vector2& center, const cDotStyle& style)
+        {
+            return Math::Rectangle_s00e1_0e30(center.x - style.mHalfWidth, center.y - style.mHalfHeight,
+                                               center.x + style.mHalfWidth, center.y + style.mHalfHeight);
+        }
+    };
     Math::Rectangle_s00e1_0e30 uv(0.0f, 0.0f, 1.0f, 1.0f);
     uint32_t mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c01 && mode != 0x1654c02) {
@@ -4777,36 +4820,27 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
             if (route->mRouteKind == 1)
                 style = &styles[1];
             if (route->NumPoints() > 1) {
-                float halfWidth = style->mHalfWidth;
-                float halfHeight = style->mHalfHeight;
-                float minDistSq = (halfWidth + halfHeight) * style->mSpacing;
+                float minDistSq = (style->mHalfWidth + style->mHalfHeight) * style->mSpacing;
                 cSPVector3 prev = route->mpPointsBegin[0];
                 Vector2 lastXY;
                 WorldXYZToMinimapXY(prev, lastXY, false);
                 draw.SetColor(style->mColor);
-                draw.DrawImage(Math::Rectangle_s00e1_0e30(lastXY.x - halfWidth, lastXY.y - halfHeight,
-                                               lastXY.x + halfWidth, lastXY.y + halfHeight),
-                               mpRoadIconImage, uv);
+                draw.DrawImage(Route::Area(lastXY, *style), mpRoadIconImage, uv);
                 for (uint32_t j = 1; j < route->NumPoints(); ++j) {
-                    cSPVector3 cur = route->mpPointsBegin[j];
-                    float dx = cur.x - prev.x;
-                    float dy = cur.y - prev.y;
-                    float dz = cur.z - prev.z;
-                    float step = 2.0f / sqrtf(dx * dx + dy * dy + dz * dz);
+                    cSPVector3 cur;
+                    cur = route->mpPointsBegin[j];
                     float t = 0.0f;
+                    const float step = 2.0f / Route::Length0(Subtract_s00e0_f2c0(cur, prev));
                     do {
                         t = step + t;
-                        float s = 1.0f - t;
-                        cSPVector3 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t, prev.z * s + cur.z * t);
+                        const cSPVector3 p = Add_s00e0_f2c0(Scale_s00e0_f2c0(prev, 1.0f - t), Scale_s00e0_f2c0(cur, t));
                         Vector2 xy;
                         WorldXYZToMinimapXY(p, xy, false);
                         float ex = xy.x - lastXY.x;
                         float ey = xy.y - lastXY.y;
                         if (ex * ex + ey * ey > minDistSq) {
                             lastXY = xy;
-                            draw.DrawImage(Math::Rectangle_s00e1_0e30(xy.x - halfWidth, xy.y - halfHeight,
-                                                           xy.x + halfWidth, xy.y + halfHeight),
-                                           mpRoadIconImage, uv);
+                            draw.DrawImage(Route::Area(xy, *style), mpRoadIconImage, uv);
                         }
                     } while (t < 1.0f);
                     prev = cur;
@@ -4824,55 +4858,46 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
         mTradeRouteDots.clear();
 
         // Points farther from the camera than the horizon are on the far side.
+        const cSPVector3& camPos = mWorldCameraPos;
         Vector2 range = { 0.0f, 1.0f };
-        cSPVector3 horizon = GetHorizonPoint(planet->GetHorizonSource(), range, mWorldCameraPos,
+        cSPVector3 horizon = GetHorizonPoint(planet->GetHorizonSource(), range, camPos,
                                           mWorldCameraDir, mCameraParam);
-        float inv = 1.0f / sqrtf(horizon.y * horizon.y + horizon.z * horizon.z +
-                                 horizon.x * horizon.x + 1e-8f);
-        float hx = mWorldCameraPos.x - horizon.x * inv;
-        float hy = mWorldCameraPos.y - horizon.y * inv;
-        float hz = mWorldCameraPos.z - horizon.z * inv;
-        float horizonDistSq = hx * hx + hy * hy + hz * hz;
+        const float horizonDistSq = Route::DistanceSquared0(Subtract_s00e0_f2c0(camPos, Route::Normalized0(horizon)));
 
         int count = planet->GetTradeRouteCount();
         for (int i = 0; i < count; ++i) {
             cTradeRoute* route = planet->GetTradeRoute(i);
             if (route && route->NumPoints() > 1) {
+                _ReadWriteBarrier();
                 cSPVector3 prev = route->mpPointsBegin[0].mPosition;
                 Vector2 lastXY;
                 WorldXYZToMinimapXY(prev, lastXY, false);
-                inv = 1.0f / sqrtf(prev.x * prev.x + prev.y * prev.y + prev.z * prev.z + 1e-8f);
-                hx = mWorldCameraPos.x - prev.x * inv;
-                hy = mWorldCameraPos.y - prev.y * inv;
-                hz = mWorldCameraPos.z - prev.z * inv;
-                if (hx * hx + hy * hy + hz * hz < horizonDistSq)
-                    mTradeRouteDots.push_back(cSPVector3(lastXY.x, lastXY.y, route->mpPointsBegin[0].mSize));
+                if (Route::DistanceSquared1(Subtract_s00e0_f2c0(camPos, Route::Normalized1(prev))) < horizonDistSq) {
+                    cSPVector3 dot;
+                    dot.x = lastXY.x;
+                    dot.y = lastXY.y;
+                    dot.z = route->mpPointsBegin[0].mSize;
+                    mTradeRouteDots.push_back(dot);
+                }
 
                 for (uint32_t j = 1; j < route->NumPoints(); ++j) {
                     float size = route->mpPointsBegin[j].mSize;
-                    cSPVector3 cur = route->mpPointsBegin[j].mPosition;
-                    inv = 1.0f / sqrtf(cur.y * cur.y + cur.z * cur.z + cur.x * cur.x + 1e-8f);
-                    hx = mWorldCameraPos.x - cur.x * inv;
-                    hy = mWorldCameraPos.y - cur.y * inv;
-                    hz = mWorldCameraPos.z - cur.z * inv;
-                    if (hx * hx + hy * hy + hz * hz < horizonDistSq) {
-                        float dx = cur.x - prev.x;
-                        float dy = cur.y - prev.y;
-                        float dz = cur.z - prev.z;
-                        float step = 2.0f / sqrtf(dx * dx + dy * dy + dz * dz);
+                    cSPVector3 cur;
+                    cur = route->mpPointsBegin[j].mPosition;
+                    if (Route::DistanceSquared2(Subtract_s00e0_f2c0(camPos, Route::Normalized2(cur))) < horizonDistSq) {
                         float t = 0.0f;
+                        const float step = 2.0f / Route::Length1(Subtract_s00e0_f2c0(cur, prev));
                         do {
                             t = step + t;
-                            float s = 1.0f - t;
-                            cSPVector3 p(prev.x * s + cur.x * t, prev.y * s + cur.y * t,
-                                      prev.z * s + cur.z * t);
+                            const cSPVector3 p = Add_s00e0_f2c0(Scale_s00e0_f2c0(prev, 1.0f - t), Scale_s00e0_f2c0(cur, t));
                             Vector2 xy;
                             WorldXYZToMinimapXY(p, xy, false);
-                            float ex = xy.x - lastXY.x;
                             float ey = xy.y - lastXY.y;
+                            float ex = xy.x - lastXY.x;
                             if (ex * ex + ey * ey > 12.0f) {
                                 lastXY = xy;
-                                mTradeRouteDots.push_back(cSPVector3(xy.x, xy.y, size));
+                                const cSPVector3 dot(xy.x, xy.y, size);
+                                Route::Append(mTradeRouteDots, dot);
                             }
                         } while (t < 1.0f);
                     }
@@ -4884,7 +4909,8 @@ void cSPUIMinimapWin_s00e1_0e30::draw_trade_routes(EA::UTFWin::Draw2D_s00e1_0e30
 
     uint32_t n = mTradeRouteDots.size();
     for (uint32_t k = 0; k < n; ++k) {
-        cSPVector3& dot = mTradeRouteDots[k];
+        cSPVector3 dot;
+        dot = mTradeRouteDots[k];
         float r = dot.z * 1.5f;
         draw.DrawImage(Math::Rectangle_s00e1_0e30(dot.x - r, dot.y - r, dot.x + r, dot.y + r),
                        mpRoadIconImage, uv);

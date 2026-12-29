@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?update_event_ui_state@cSPUIEventLog@SP@@QAEXPAVcFeedbackEvent@@@Z  00dd60c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?HandleUIMessage@EventLogWindowProc@EventLogMessages@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  00dd71e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ??0cFeedbackEvent@@QAE@XZ  00dd5e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?Update@cSPUIEventLog_s00dd_7970@@QAEX_N@Z  00dd7970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

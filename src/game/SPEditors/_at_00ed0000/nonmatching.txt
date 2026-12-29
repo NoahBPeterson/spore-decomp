@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00ed9150 1003 cursor-path polyline builder reconstructed (count/step/endpoint logic and cursor transition present) but MSVC register/SSE scheduling differs; equiv: UNSUPPORTED (fault(read) inputs, 0 valid) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
-00edc0e0 2017  complete tab-strip layout; fp/scheduling and block layout differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv: UNSUPPORTED only 0/400 inputs valid (354 fault(read), 42 fault(w

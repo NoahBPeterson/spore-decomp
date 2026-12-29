@@ -145,7 +145,7 @@ struct VPlanet { bool FUN_00c70b50(); };                             // 0x00c70b
 struct cTerrainSphere_s00c7_5420 { int GetIndex(); };                // 0x00c75420
 struct City_s00c8_e810 { Vec* GetMembers(); };                       // 0x00c8e810
 bool __fastcall FUN_00c8e850(Tribe*);                                // 0x00c8e850
-unsigned int __fastcall F8e9f0(Tribe*);                              // 0x00c8e9f0
+unsigned int __fastcall FUN_00c8e9f0(Tribe*);                              // 0x00c8e9f0
 namespace SP { void* TribeModeStrategy(); }                          // 0x00cd40b0
 class cTribeModeStrategy { public: bool HasObject(unsigned int); bool IsObjectAllowed(unsigned int); }; // 0x00cd6e40, 0x00cd6ef0
 struct HashOwner_s00cd6e90 { void ClearNodeField4(); };              // 0x00cd6e90
@@ -1542,7 +1542,7 @@ template <class T> struct sp_vector_s00d0_e170 {                     // vector<T
     }
     int size() const { return (int)(mpEnd - mpBegin); }
     T& operator[](int i) { return mpBegin[i]; }
-    void DoInsertValue(T* position, const T& value);      // 0x004558a0 (uint32 instance)
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);      // 0x004558a0 (uint32 instance)
     void push_back(const T& value) {                      // 0x00454860 when not inlined
         if (mpEnd < mpCapacity) { T* p = mpEnd++; if (p) *p = value; }
         else DoInsertValue(mpEnd, value);
@@ -1688,16 +1688,19 @@ struct cSetCreationMsg : cMsgBase, cMsgData {
     virtual void Base0();
 };
 enum { kMsgSetCreation = 0x53850baf };
-struct cBehaviorMessage {
-    virtual void Dtor();
-    virtual void AddRef();
-    virtual void Release();
+struct cBehaviorMessageData {                                       // plain base: mMessageID is cleared before the vtable store
     volatile long mnRefCount;
     int      mField8;
     uint32_t pad0c[9];
     uint32_t mMessageID;
     uint32_t pad34;
-    cBehaviorMessage() : mMessageID(0) { _InterlockedExchange(&mnRefCount, 0); }
+    cBehaviorMessageData() : mMessageID(0) {}
+};
+struct cBehaviorMessage : cBehaviorMessageData {
+    virtual void Dtor();
+    virtual void AddRef();
+    virtual void Release();
+    cBehaviorMessage() { _InterlockedExchange(&mnRefCount, 0); }
 };
 struct cActivateBehaviorMessage : cBehaviorMessage {
     int mField38;
@@ -1913,7 +1916,7 @@ enum { TYPE_cCity_s00d0_e170 = 0xee9b2232, TYPE_cTribe_s00d0_e170 = 0x4f396a66 }
 }
 namespace SP {
 class cTribe_s00d0_e170 : public cCommunity_s00d0_e170 { public:
-    __forceinline uint16_t FUN_00c8e9f0() { return (uint16_t)::F8e9f0((::Tribe*)this); } // 0x00c8e9f0
+    __forceinline uint16_t FUN_00c8e9f0() { return (uint16_t)::FUN_00c8e9f0((::Tribe*)this); } // 0x00c8e9f0
     __forceinline bool IsHerbivore() { return ::FUN_00c8e850((::Tribe*)this); } // 0x00c8e850
     cToolTemplate* FUN_00c8e820(int toolType);
     void*    GetToolOfType(int toolType);                 // 0x00c8f6e0
@@ -1934,7 +1937,7 @@ struct cEditorEconomy_s00d0_e170 {                                   // vtbl 0x1
     int mnRefCount;
     cEditorEconomy_s00d0_e170() : mnRefCount(0) {}
     void AddRef() { ++mnRefCount; }
-    void Release() { if (--mnRefCount == 0) { mnRefCount = 1; delete this; } }
+    void Release() { int rc = mnRefCount; mnRefCount = rc - 1; if (rc - 1 == 0) { mnRefCount = 1; delete this; } }
 };
 }
 namespace SP {
@@ -7753,7 +7756,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
 {
     SP::g_pCommunityEditor = this;
     mpWinSwatchRoot = FUN_0067cad0()->FUN_0080dc90();
-    FUN_0067cad0()->FUN_0080dc50(id("SwatchDefault"));
+    ((cSPUILayerManager*)FUN_0067cad0())->SetLightingState(id("SwatchDefault"));
 
     mbEffectsDirty = false;
     if (mActivationMode != 1)
@@ -7764,7 +7767,8 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
     if (mpCommunity) {
         if (mActivationMode != 1) {
             ((SP::cDirectPropertyList_s00d0_e170*)SP::sAppProperties)->SetBoolProperty(0x387d0a8, false);
-            SP::GameTimeManager()->IncPauseGate(0x4bf38a6);
+            SP::cGameTimeManager* gameTime = SP::GameTimeManager();
+            gameTime->IncPauseGate(0x4bf38a6);
         }
 
         // ---- camera ----
@@ -7780,7 +7784,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             mSavedCameraZoomState = camera->mZoomState;
             camera->SetZoomProgram(GetCameraZoomProgramID());
             camera->mb10 = false;
-            camera->SetPreRotate(
+            ((::Cam*)camera)->SetPreRotate(
                 FUN_00bcea30(id("CommunityEditor"), 0, id("CameraPreRotateX"), 0.07f),
                 FUN_00bcea30(id("CommunityEditor"), 0, id("CameraPreRotateZ"), 0.15f));
         }
@@ -7790,13 +7794,13 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         if (((cEffectsManager*)SP::EffectsManager())->GetEffect(0xb2540a24, 0, &effect))
             effect->Stop(0);
 
-        FUN_0067cab0()->SetWindow(0);
+        ((cSPUICursorManager*)FUN_0067cab0())->SetCursorAttachment(0);
         mEditorUI.SetVisibility(true);
         SetManipulatedObject(0);
 
         mpSelectedObject = 0;
         if (mpRotationRing) {
-            SP::NounManager_s00d0_e170()->RemoveNoun(mpRotationRing);
+            SP::NounManager()->RemoveNoun((SP::cGameData*)mpRotationRing);
             mpRotationRing = 0;
         }
         int hintState = FUN_0067cac0()->mState;
@@ -7805,7 +7809,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         FUN_00cf74c0_s00d0_e170()->FUN_00cf7a30();
 
         // ---- community-specific setup ----
-        uint16_t limitType = 0;
+        uint32_t limitType = 0;
         SP::cTribe_s00d0_e170* tribe = SP::object_cast<SP::cTribe_s00d0_e170>(mpCommunity, SP::TYPE_cTribe_s00d0_e170);
         SP::cCity_s00d0_e170*  city  = SP::object_cast<SP::cCity_s00d0_e170>(mpCommunity, SP::TYPE_cCity_s00d0_e170);
         bool inSpace = SP::GetCurrentGameMode() == SP::kGameModeSpace_s00d0_e170;
@@ -7825,7 +7829,8 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                 budgetTitleID = 0x65f79f1;
             } else {
                 mEconomy = new ("Editor", 0, 0, 0, 0) SP::cCivCityEconomy(city);
-                communityName = city->GetCivilization()->mNameable.GetName();
+                SP::cCivilization_s00d0_e170* owner = city->GetCivilization();
+                communityName = owner->mNameable.GetName();
                 budgetTitleID = 0x65f79f0;
                 city->FUN_00bdc4a0(0);
             }
@@ -7839,8 +7844,10 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             int count = mPreExistingNouns.size();
             for (int i = 0; i < count; ++i) {
                 if (mPreExistingNouns[i] && mPreExistingNouns[i]->FUN_00bce470()) {
-                    SP::cSpatialNoun* noun = mPreExistingNouns[i];
-                    noun->FUN_00bce470()->FUN_00c3f160(noun->mSpatial.GetPosition(), 4.0f);
+                    // read through a smart-pointer view: retail loads the element twice
+                    struct NounRef { SP::cSpatialNoun* mp; __forceinline SP::cSpatialNoun* operator->() const { return mp ? mp : 0; } };
+                    NounRef& noun = (NounRef&)mPreExistingNouns[i];
+                    noun->FUN_00bce470()->FUN_00c3f160(mPreExistingNouns[i]->mSpatial.GetPosition(), 4.0f);
                 }
             }
 
@@ -7858,13 +7865,15 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
 
             if (IWindow_s00d0_e170* w = mEditorUI.FindWindowByID(0x34bbede9, true)) {
                 SP::cCivilization_s00d0_e170* civ = SP::NounManager_s00d0_e170()->GetPlayerCivilization();
-                w->SetFlag(kWinFlagVisible, civ && civ->FUN_00bef6c0()->size() > 1);
+                int n = 0;
+                if (civ) n = civ->FUN_00bef6c0()->size();
+                if (n > 1) w->SetFlag(kWinFlagVisible, true); else w->SetFlag(kWinFlagVisible, false);
             }
             city->FUN_00bd7f30();
             SP::FUN_00be2440(city, 0, 0);
             SP::FUN_00b3d3f0()->FUN_00e19010();
             if (SP::FUN_00b3d400())
-                SP::FUN_00b3d400()->FUN_00e14c10(0);
+                ((SP::cUIMissionCardPanel*)SP::Timeline())->SetCardsVisibility(false);
 
             if (!mCityMusicEditor) {
                 mCityMusicEditor = new ("Editor", 0, 0, 0, 0) SP::cCityMusicEditor();
@@ -7894,17 +7903,27 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
 
         // ---- palette ----
         if (mWinPaletteRoot) {
-            ResourceKey_s00d0_e170 paletteKey(0, 0xb1b104, 0x406b6a00);
+            ResourceKey_s00d0_e170 paletteKey;
+            paletteKey.typeID = 0xb1b104;
+            paletteKey.groupID = 0x406b6a00;
+            paletteKey.instanceID = 0;
             if (city) {
                 int specialty = city->GetVehicleSpecialty();
-                if (SP::GetCurrentGameMode() == SP::kGameModeSpace_s00d0_e170)
+                if (SP::GetCurrentGameMode() == SP::kGameModeSpace_s00d0_e170) {
                     paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDColony"), 0x44);
-                else if (specialty == 0)
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityMilitary"), 0x41);
-                else if (specialty == 1)
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityCultural"), 0x42);
-                else if (specialty == 2)
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityEconomic"), 0x43);
+                } else {
+                    switch (specialty) {
+                    case 0:
+                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityMilitary"), 0x41);
+                        break;
+                    case 1:
+                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityCultural"), 0x42);
+                        break;
+                    case 2:
+                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityEconomic"), 0x43);
+                        break;
+                    }
+                }
             } else if (tribe) {
                 if (mPaletteInstance != 0)
                     paletteKey.instanceID = mPaletteInstance;
@@ -7917,6 +7936,17 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             mPaletteData = new ("Editor", 0, 0, 0, 0) SP::cSPPalette_s00d0_e170();
             if (mPaletteData->Init(&paletteKey, -1, 0, 0, 0, 0, 0)) {
                 mCollectableItems = new ("Editor", 0, 0, 0, 0) SP::cCollectableItems_s00d0_e170();
+                struct UnlockItemsLocal {
+                    static __forceinline void Run(AutoRefCount_s00d0_e170<SP::cCollectableItems_s00d0_e170>& items, uint32_t listID, sp_vector_s00d0_e170<uint32_t>& ids)
+                    {
+                        for (int i = 0, n = ids.size(); i < n; ++i) {
+                            unsigned __int64 itemKey = SP::MakeItemId(listID, ids[i]);
+                            SP::cCollectableItems_s00d0_e170::Key k = *(SP::cCollectableItems_s00d0_e170::Key*)&itemKey;
+                            items->AddUnlock(k, 0, 0, 0, 0, 0, 0.0f, 0);
+                            items->Unlock(k);
+                        }
+                    }
+                };
                 mCollectableItems->FUN_00597a20();
                 FUN_00d0aa70();
 
@@ -7930,17 +7960,17 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                         } else if (rw::math::fpu::operator==(*(const rw::math::fpu::Vector3Template<float, 0>*)city->FUN_00fa0e00(), *(const rw::math::fpu::Vector3Template<float, 0>*)&g_Vector3Zero)) {
                             buildings.push_back(0x3e2af274);
                         }
-                        SP::UnlockItems(mCollectableItems, 0xccb453cf, buildings);
+                        UnlockItemsLocal::Run(mCollectableItems, 0xccb453cf, buildings);
 
                         sp_vector_s00d0_e170<uint32_t> buildings2;
                         if (city->GetMode()->FUN_00bec860()) {
-                            buildings2.push_back(id("House"));
-                            buildings2.push_back(0x51fbb249);
-                            buildings2.push_back(0x36f60725);
-                            buildings2.push_back(id("Space_Turret"));
-                            buildings2.push_back(id("Turret"));
+                            { uint32_t _v = id("House"); buildings2.DoInsertValue(0, _v); }
+                            { uint32_t _v = 0x51fbb249; if (buildings2.mpEnd < buildings2.mpCapacity) { uint32_t* _p = buildings2.mpEnd++; if (_p) *_p = _v; } else buildings2.DoInsertValue(buildings2.mpEnd, _v); }
+                            { uint32_t _v = 0x36f60725; if (buildings2.mpEnd < buildings2.mpCapacity) { uint32_t* _p = buildings2.mpEnd++; if (_p) *_p = _v; } else buildings2.DoInsertValue(buildings2.mpEnd, _v); }
+                            { uint32_t _v = id("Space_Turret"); if (buildings2.mpEnd < buildings2.mpCapacity) { uint32_t* _p = buildings2.mpEnd++; if (_p) *_p = _v; } else buildings2.DoInsertValue(buildings2.mpEnd, _v); }
+                            { uint32_t _v = id("Turret"); if (buildings2.mpEnd < buildings2.mpCapacity) { uint32_t* _p = buildings2.mpEnd++; if (_p) *_p = _v; } else buildings2.DoInsertValue(buildings2.mpEnd, _v); }
                         }
-                        SP::UnlockItems(mCollectableItems, 0xb79acba1, buildings2);
+                        UnlockItemsLocal::Run(mCollectableItems, 0xb79acba1, buildings2);
                     } else {
                         sp_vector_s00d0_e170<uint32_t> buildings;
                         int population = city->GetCreatureCount();
@@ -7950,28 +7980,28 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                             buildings.push_back(0x9f6db313);
                         if (population < SP::GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForEntertainment"), 50))
                             buildings.push_back(0x36f60725);
-                        SP::UnlockItems(mCollectableItems, 0xdcc387f5, buildings);
+                        UnlockItemsLocal::Run(mCollectableItems, 0xdcc387f5, buildings);
 
                         sp_vector_s00d0_e170<uint32_t> vehicles;
                         int specialty = city->GetVehicleSpecialty();
                         SP::NounManager_s00d0_e170()->GetCurrentTerrainSphere();
                         if (!city->FUN_00bdb930(specialty, 0)) {
-                            vehicles.push_back(0xdf036863);
-                            vehicles.push_back(0x222ded4);
-                            vehicles.push_back(0x13d90629);
+                            { uint32_t _v = 0xdf036863; vehicles.DoInsertValue(0, _v); }
+                            { uint32_t _v = 0x222ded4; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                            { uint32_t _v = 0x13d90629; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
                         }
                         if (!city->FUN_00bdb930(specialty, 1)) {
-                            vehicles.push_back(0x69529449);
-                            vehicles.push_back(0x63608190);
-                            vehicles.push_back(0xc958c1bf);
+                            { uint32_t _v = 0x69529449; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                            { uint32_t _v = 0x63608190; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                            { uint32_t _v = 0xc958c1bf; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
                         }
                         if (!city->FUN_00bdb930(specialty, 2)) {
-                            vehicles.push_back(0xfa167da8);
-                            vehicles.push_back(0xad76c2cd);
-                            vehicles.push_back(0x85e38d82);
+                            { uint32_t _v = 0xfa167da8; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                            { uint32_t _v = 0xad76c2cd; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                            { uint32_t _v = 0x85e38d82; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
                         }
-                        vehicles.push_back(0x476a98c7);
-                        SP::UnlockItems(mCollectableItems, 0x96beff33, vehicles);
+                        { uint32_t _v = 0x476a98c7; if (vehicles.mpEnd < vehicles.mpCapacity) { uint32_t* _p = vehicles.mpEnd++; if (_p) *_p = _v; } else vehicles.DoInsertValue(vehicles.mpEnd, _v); }
+                        UnlockItemsLocal::Run(mCollectableItems, 0x96beff33, vehicles);
                     }
                 }
 
@@ -7991,8 +8021,8 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             if (mLastShoppingModelType == 0x372e2c04) {
                 if (!mbFromShopping) {
                     ResourceKey_s00d0_e170 a, b;
-                    SP::FUN_00e398e0(0x4e54b73d, &tribe->FUN_00c8e820(0)->mKey, &b, &a,
-                                 SP::TribeChief(tribe), 0, 0);
+                    ::FUN_00e398e0(0x4e54b73d, (Vector3*)&tribe->FUN_00c8e820(0)->mKey, (Vector3*)&b, (Vector3*)&a,
+                                   SP::TribeChief(tribe), 0, 0);
                     SP::FUN_00ba58e0(tribe, 7);
                 }
                 mLastShoppingModelType = 0xffffffff;
@@ -8000,7 +8030,7 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             for (int toolType = 0; toolType < 14; ++toolType) {
                 if (tribe->GetToolOfType(toolType) || toolType == 0) {
                     cSetCreationMsg msg(toolType);
-                    msg.mKey = tribe->FUN_00c8e820(tribe->FUN_00c8e820(toolType) ? toolType : 0)->mKey;
+                    msg.mKey = tribe->FUN_00c8e820(toolType) ? tribe->FUN_00c8e820(toolType)->mKey : tribe->FUN_00c8e820(0)->mKey;
                     ((IMessageServer*)SP::MessageServer())->PostMSG(kMsgSetCreation, &msg, 0);
                 }
             }
@@ -8016,22 +8046,26 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                 last != 0x372e2c04 && last != 0xccc35c46 && last != 0x65672ade && last != 0x4178b8e8)
                 SetKeyForModelType(last, &mRecentlyEditedModelKey);
 
+            struct PoliticalPart { uint32_t pad; int mID; int GetID() const { return mID; } };   // civilization +0x3c; mID is mPoliticalID
             if (!mbFromShopping) {
-                switch (mLastShoppingModelType) {
+                switch ((int)mLastShoppingModelType) {
                 case 0x99e92f05: case 0xbdd15f3d: case 0x47c10953:
                 case 0x4e3f7777: case 0x72c49181:
                     if (SP::GetCurrentGameMode() == SP::kGameModeCiv_s00d0_e170)
-                        SP::FireModelTypeEvent(0xef6d08a3, &mRecentlyEditedModelKey);
+                        SP::FUN_00e3c7c0(0xef6d08a3, &((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950()->mKey, &mRecentlyEditedModelKey,
+                                         &ResourceKey_s00d0_e170(), ((PoliticalPart*)&((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->pad38[4])->GetID(), 0, 0);
                     break;
                 case 0xccc35c46:
-                    SP::FireModelTypeEvent(0xad076d90, &mRecentlyEditedModelKey);
+                    SP::FUN_00e3c7c0(0xad076d90, &((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950()->mKey, &mRecentlyEditedModelKey,
+                                         &ResourceKey_s00d0_e170(), ((PoliticalPart*)&((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->pad38[4])->GetID(), 0, 0);
                     if (civ)
-                        SP::FUN_00ba5a60(SP::NounManager_s00d0_e170()->GetPlayerCivilization(), 7);
+                        ::ba5650::FUN_00ba5a60((::ba5650::TelemetryObject*)SP::NounManager()->GetPlayerCivilization(), 7);
                     break;
                 case 0x1f2a25b6: case 0xc0b74287: case 0x9ad7d4aa: case 0x8f963dcb:
                 case 0xf670aa43: case 0x1a4e0708: case 0x2a5147a9: case 0x441cd3e6:
                 case 0x449c040f: case 0x7d433fad:
-                    SP::FireModelTypeEvent(0x7b27dbd1, &mRecentlyEditedModelKey);
+                    SP::FUN_00e3c7c0(0x7b27dbd1, &((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950()->mKey, &mRecentlyEditedModelKey,
+                                         &ResourceKey_s00d0_e170(), ((PoliticalPart*)&((SP::cCivilization_s00d0_e170*)SP::NounManager()->GetPlayerCivilization())->pad38[4])->GetID(), 0, 0);
                     break;
                 }
             }
@@ -8053,8 +8087,10 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             UpdateSwatchForModelType(0xf670aa43, civ->GetModelTypeKey(0xf670aa43), 0);
             UpdateSwatchForModelType(0x1a4e0708, civ->GetModelTypeKey(0x1a4e0708), 0);
             UpdateSwatchForModelType(0x2a5147a9, civ->GetModelTypeKey(0x2a5147a9), 0);
-            if (inSpace)
-                UpdateSwatchForModelType(0x98e03c0d, SP::GetPlayerEmpire_s00d0_e170()->GetUFOKey(), 0);
+            if (inSpace) {
+                const ResourceKey_s00d0_e170* ufoKey = (const ResourceKey_s00d0_e170*)((void* (__fastcall*)(void*))::FUN_00c326b0)(SP::GetPlayerEmpire());
+                UpdateSwatchForModelType(0x98e03c0d, ufoKey, 0);
+            }
             {
                 const ResourceKey_s00d0_e170* key = city->GetMode()->FUN_00bebe10();
                 UpdateSwatchForModelType(0x737d90f7, key, city->GetMode()->FUN_00bebe20());
@@ -8076,25 +8112,30 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                 } else {
                     pos = &g_Vector3Zero;
                 }
-                Vector3 target = *pos;
+                Vector3 target; target.x = pos->x; target.y = pos->y; target.z = pos->z;
                 if (SP::FUN_00b3d280())
-                    SP::FUN_00b3d280()->FUN_00b13bb0(&target, true);
+                    ((::cTerrainCameraController_b137d0*)SP::ActiveGameCamera())->FUN_00b13bb0((::Quat_b137d0*)&target, true);
                 SP::FUN_00b3d280()->FUN_00b13b50();
                 SetupShoppingUI(mShoppingModelType, *civ->GetModelTypeKey(mShoppingModelType), notFromShopping);
             }
 
-            cSetCreationMsg msg(0);
-            msg.mKey = *((SP::cUnk401090*)SP::GetSpeciesManagerInstance())->FUN_004df400();
-            ((IMessageServer*)SP::MessageServer())->PostMSG(kMsgSetCreation, &msg, 0);
+            {
+                cSetCreationMsg msg(0);
+                msg.mKey = *((SP::cUnk401090*)SP::GetSpeciesManagerInstance())->FUN_004df400();
+                ((IMessageServer*)SP::MessageServer())->PostMSG(kMsgSetCreation, &msg, 0);
+            }
         }
 
         // ---- budget ----
         if (mpWinBudget) {
             mBudget = new ("Editor", 0, 0, 0, 0) SP::cSPEditorBudget_s00d0_e170();
             if (mBudget) {
-                ResourceKey_s00d0_e170 layout(city ? 0x08a14cc8 : 0x734d3ba1, 0x510a95b, 0x40464100);
-                SP::cString title;
+                ResourceKey_s00d0_e170 layout;
+                layout.groupID = 0x40464100;
+                layout.typeID = 0x510a95b;
+                layout.instanceID = city ? 0x08a14cc8 : 0x734d3ba1;
                 const wchar_t* text = 0;
+                SP::cString title;
                 if (budgetTitleID) {
                     title.Load(0xc0152a6d, budgetTitleID, 0);
                     text = title.c_str();
@@ -8107,9 +8148,10 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         if (city) {
             mNaming = new ("Editor", 0, 0, 0, 0) SP::cSPEditorNaming_s00d0_e170();
             mNaming->Init(community ? &community->mNameable : 0,
-                          mEditorUI.FindWindowByID(0x272eb68e, true), 0x81c67b30, true, 0x58f4c251);
+                          (IWindow_s00d0_e170*)((const cSPUILayout*)&mEditorUI)->FindWindowByID(0x272eb68e, true), 0x81c67b30, true, 0x58f4c251);
             SP::cString prompt;
-            if (SP::GetPropertyAsText((const SP::cPropertyList*)mConfigProps, 0x53efdea, &prompt))
+            const SP::cPropertyList* props = (const SP::cPropertyList*)mConfigProps;
+            if (SP::GetPropertyAsText(props, 0x53efdea, &prompt))
                 mNaming->SetPrompt(prompt.c_str());
         }
 
@@ -8118,15 +8160,20 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
         ((IMessageServer*)SP::MessageServer())->PostMSG(0x3e9a620, this, 0);
     }
 
-    UpdateLimitMeter(mPaletteUI->FindCategoryIndex());
+    int categoryIndex = mPaletteUI->FindCategoryIndex();
+    UpdateLimitMeter(categoryIndex);
     mActiveAutoHandler.Register(((IMessageServer*)SP::MessageServer()), this, kCommunityEditorMessageIDs, 26);
 
-    if (mpCommunity && SP::object_cast<SP::cTribe_s00d0_e170>(mpCommunity, SP::TYPE_cTribe_s00d0_e170) && g_bCommunityEditorFirstActivate) {
-        g_bCommunityEditorFirstActivate = false;
-        intrusive_ptr<cActivateBehaviorMessage> msg(new ("App", 0, 0, 0, 0) cActivateBehaviorMessage());
-        msg->mMessageID = 0x63bdfbe;
-        msg->mField8 = -15;
-        ((IMessageServer*)SP::MessageServer())->PostMSG(msg->mMessageID, msg.get(), 0);
+    if (mpCommunity.mpObject) {
+        _ReadWriteBarrier();                              // retail tests the member, then loads it again
+        SP::cTribe_s00d0_e170* activeTribe = SP::object_cast<SP::cTribe_s00d0_e170>(mpCommunity, SP::TYPE_cTribe_s00d0_e170);
+        if (activeTribe && g_bCommunityEditorFirstActivate) {
+            g_bCommunityEditorFirstActivate = false;
+            intrusive_ptr<cActivateBehaviorMessage> msg(new ("App", 0, 0, 0, 0) cActivateBehaviorMessage());
+            msg->mMessageID = 0x63bdfbe;
+            msg->mField8 = -15;
+            ((IMessageServer*)SP::MessageServer())->PostMSG(msg->mMessageID, msg.get(), 0);
+        }
     }
 }
 

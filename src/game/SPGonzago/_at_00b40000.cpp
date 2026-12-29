@@ -3594,19 +3594,39 @@ void CollisionShape::ProjectDirection(const Vector3& dir, float* centerDot, floa
 // @ 0x00b42760
 int CollisionShape_s00b4_2760::GetSupportFeature(const Vector3_s00b4_2760& dir, Vector3_s00b4_2760* out, CollisionShape_s00b4_2760* other)
 {
+    // a vector that is copied member by member, like cSPVector3
+    struct Point : Vector3_s00b4_2760
+    {
+        Point() {}
+        Point(float x_, float y_, float z_) : Vector3_s00b4_2760(x_, y_, z_) {}
+        __forceinline Point(const Point& v) { x = v.x; y = v.y; z = v.z; }
+        __forceinline Point(const Vector3_s00b4_2760& v) : Vector3_s00b4_2760(v.x, v.y, v.z) {}
+        __forceinline Point& operator=(const Vector3_s00b4_2760& v) { x = v.x; y = v.y; z = v.z; return *this; }
+        static __forceinline void Set(Vector3_s00b4_2760& a, const Vector3_s00b4_2760& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+        // from box space to world space, as a new point
+        static __forceinline Point ToWorldPoint(const Vector3_s00b4_2760& center, const Vector3_s00b4_2760* axes, const Vector3_s00b4_2760& v)
+        {
+            return center + axes[0] * v.x + axes[1] * v.y + axes[2] * v.z;
+        }
+        // the same sum as a plain vector
+        static __forceinline Vector3_s00b4_2760 ToWorld(const Vector3_s00b4_2760& center, const Vector3_s00b4_2760* axes, const Vector3_s00b4_2760& v)
+        {
+            return center + axes[0] * v.x + axes[1] * v.y + axes[2] * v.z;
+        }
+    };
+
     if (mShapeType != 0 && mShapeType != 1) {
         const Vector3_s00b4_2760* kCorners = UnitCubeCorners();
-        Vector3_s00b4_2760 center;
+        Point center;
 
-        BoundingBox_s00b4_2760 box;
-        box.lower.x = FLT_MAX;
-        box.lower.y = FLT_MAX;
-        box.lower.z = FLT_MAX;
-        box.upper.x = -FLT_MAX;
-        box.upper.y = -FLT_MAX;
-        box.upper.z = -FLT_MAX;
-        AddToBoundingBox(&box);
-        Vector3_s00b4_2760 ext = (box.upper - box.lower) * 0.5f;
+        Vector3_s00b4_2760 ext;
+        {
+            BoundingBox_s00b4_2760 box;
+            box.lower = Vector3_s00b4_2760(FLT_MAX, FLT_MAX, FLT_MAX);
+            box.upper = Vector3_s00b4_2760(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+            AddToBoundingBox(&box);
+            ext = (box.upper - box.lower) * 0.5f;
+        }
         float halfExt[3];
         halfExt[0] = ext.x;
         halfExt[1] = ext.y;
@@ -3627,9 +3647,12 @@ int CollisionShape_s00b4_2760::GetSupportFeature(const Vector3_s00b4_2760& dir, 
                 else
                     face = i * 2 + 1;
                 for (int k = 0; k < 4; k++) {
-                    const Vector3_s00b4_2760& c = kCorners[kBoxFaceCorners[face][k]];
-                    Vector3_s00b4_2760 v(-(ext.x * c.x), -(ext.y * c.y), -(ext.z * c.z));
-                    out[k] = center + mAxes[0] * v.x + mAxes[1] * v.y + mAxes[2] * v.z;
+                    const Point c = kCorners[kBoxFaceCorners[face][k]];
+                    Point v;
+                    v.z = -(ext.z * c.z);
+                    v.y = -(ext.y * c.y);
+                    v.x = -(ext.x * c.x);
+                    (Point&)out[k] = Point::ToWorld(center, mAxes, v);
                 }
                 return 4;
             }
@@ -3640,35 +3663,38 @@ int CollisionShape_s00b4_2760::GetSupportFeature(const Vector3_s00b4_2760& dir, 
                 // edge along axis i
                 int j = (i + 1) % 3;
                 int k = (i + 2) % 3;
-                float vk = -(halfExt[k] * (0.0f > dots[k] ? -1.0f : 1.0f));
-                float vj = -(halfExt[j] * (0.0f > dots[j] ? -1.0f : 1.0f));
-                Vector3_s00b4_2760 p = center + mAxes[j] * vj + mAxes[k] * vk;
-                Vector3_s00b4_2760 half = mAxes[i] * -halfExt[i];
-                out[0] = p + half;
-                out[1] = p - half;
+                const float sk = 0.0f > dots[k] ? -1.0f : 1.0f;
+                const float vk = -(halfExt[k] * sk);
+                const float sj = 0.0f > dots[j] ? -1.0f : 1.0f;
+                const float vj = -(halfExt[j] * sj);
+                const Point p = center + mAxes[j] * vj + mAxes[k] * vk;
+                Point::Set(out[0], mAxes[i] * -halfExt[i] + p);
+                Point::Set(out[1], p - mAxes[i] * -halfExt[i]);
                 return 2;
             }
         }
 
         // corner
-        float vz = -(ext.z * (0.0f > dots[2] ? -1.0f : 1.0f));
-        float vy = -(ext.y * (0.0f > dots[1] ? -1.0f : 1.0f));
-        float vx = -(ext.x * (0.0f > dots[0] ? -1.0f : 1.0f));
-        *out = center + mAxes[0] * vx + mAxes[1] * vy + mAxes[2] * vz;
+        Point v;
+        const float sz = 0.0f > dots[2] ? -1.0f : 1.0f;
+        v.z = -(ext.z * sz);
+        const float sy = 0.0f > dots[1] ? -1.0f : 1.0f;
+        v.y = -(ext.y * sy);
+        const float sx = 0.0f > dots[0] ? -1.0f : 1.0f;
+        v.x = -(ext.x * sx);
+        *out = Point::ToWorldPoint(center, mAxes, v);
         return 1;
     }
 
     // sphere: the point of this sphere towards the other shape's center
     {
-        Vector3_s00b4_2760 a;
+        Point a;
         GetCenter(&a);
-        Vector3_s00b4_2760 b;
+        Point b;
         other->GetCenter(&b);
-        Vector3_s00b4_2760 d = b - a;
-        float invLen = 1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f);
-        Vector3_s00b4_2760 n(invLen * d.x, d.y * invLen, d.z * invLen);
-        float r = GetRadius();
-        *out = n * r + a;
+        const Point d = b - a;
+        const Point n = d * (1.0f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z + 1e-8f));
+        (Point&)*out = n * GetRadius() + a;
         return 1;
     }
 }
@@ -4215,49 +4241,69 @@ bool cObj452xx::GetFlag(void* p2)
     return false;
 }
 
-typedef Vector3_s00b4_2760 Point_00b45540;
-static __forceinline const Point_00b45540& At_00b45540(const V3f& v) { return *(const Point_00b45540*)&v; }
-static __forceinline void Set_00b45540(Point_00b45540& a, const Point_00b45540& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
-static __forceinline float Dot_00b45540(const Point_00b45540& a, const Point_00b45540& b)
+// 0x00b45540: the vector operators return the plain base type, and copies into the derived type go member by member, like
+// Vector3Template and cSPVector3; those two do not declare these operators.
+namespace PlaneMath_00b45540 {
+typedef Vector3_s00b4_2760 Vector;
+struct Point : Vector
 {
-    float s = a.x * b.x;
-    s += a.y * b.y;
-    s += a.z * b.z;
-    return s;
+    Point() {}
+    Point(float x_, float y_, float z_) : Vector(x_, y_, z_) {}
+    __forceinline Point(const Point& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline Point(const Vector& v) : Vector(v.x, v.y, v.z) {}
+    __forceinline Point& operator=(const Vector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline Point& operator+=(const Vector& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    __forceinline Point& operator-=(const Vector& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+};
+static __forceinline const Point& At(const V3f& v) { return *(const Point*)&v; }
+static __forceinline float Dot(const Point& a, const Vector& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline Vector Cross(const Vector& a, const Vector& b)
+{
+    return Vector(b.y * a.z - b.z * a.y, b.z * a.x - b.x * a.z, b.x * a.y - b.y * a.x);
 }
-static __forceinline Point_00b45540 Cross_00b45540(const Point_00b45540& a, const Point_00b45540& b)
+static __forceinline Vector Normalized(const Vector& v) { return v * (float)(1.0 / sqrt(Dot(v, v))); }
+// the unit normal of the plane through a, b and c
+static __forceinline Vector PlaneNormal(const Vector& a, const Vector& b, Point c)
 {
-    return Point_00b45540(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    Point ab = b;
+    ab -= a;
+    c -= b;
+    const Point normal = Cross(c, ab);
+    const Point unit = Normalized(normal);
+    return unit;
 }
-static __forceinline Point_00b45540 Normalized_00b45540(const Point_00b45540& v)
+static __forceinline Vector Offset(const Vector& p, const Vector& normal, float distance) { return p - normal * distance; }
+// the closest points of a point and a plane: the point itself and its projection
+static __forceinline void SetClosest(const Point& p, const Point& normal, float distance, Point& outPoint, Point& outOnPlane)
 {
-    const float inverse = (float)(1.0 / sqrt(Dot_00b45540(v, v)));
-    return Point_00b45540(v.x * inverse, v.y * inverse, v.z * inverse);
+    outPoint = p;
+    outOnPlane = Offset(p, normal, distance);
 }
-static __forceinline Point_00b45540 PlaneNormal_00b45540(const Point_00b45540& a, const Point_00b45540& b, const Point_00b45540& c)
-{
-    return Normalized_00b45540(Cross_00b45540(b - a, c - b));
-}
-// p moved back by s along n
-static __forceinline Point_00b45540 Lowered_00b45540(const Point_00b45540& p, const Point_00b45540& n, float s)
-{
-    return Point_00b45540(p.x - s * n.x, p.y - s * n.y, p.z - s * n.z);
 }
 
 // @ 0x00b45540
 bool cObj45540::Build(void* p2, void* p3, float* p4, float* p5, cFOut* p6)
 {
-    Point_00b45540 neg;
-    Set_00b45540(neg, -At_00b45540(p6->v184));
+    using namespace PlaneMath_00b45540;
+    const Point& axis = At(p6->v184);
+    const Point& neg = -axis;
 
     mCount1 = ((cObj42760*)p2)->GetVec((V3f*)&neg, &mFirst[0], p3);
     mCount2 = ((cObj42760*)p3)->GetVec(&p6->v184, &mSecond[0], p2);
 
+    const Point& offsetA = *(const Point*)p4;
+    const Point& offsetB = *(const Point*)p5;
     for (int i = 0; i < mCount1; i++)
-        Set_00b45540((Point_00b45540&)mFirst[i], At_00b45540(mFirst[i]) + *(const Point_00b45540*)p4 * p6->v190.x);
+    {
+        const Point shift = offsetA * p6->v190.x;
+        (Point&)mFirst[i] += shift;
+    }
 
     for (int i = 0; i < mCount2; i++)
-        Set_00b45540((Point_00b45540&)mSecond[i], At_00b45540(mSecond[i]) + *(const Point_00b45540*)p5 * p6->v190.x);
+    {
+        const Point shift = offsetB * p6->v190.x;
+        (Point&)mSecond[i] += shift;
+    }
 
     if (mCount1 == 1)
     {
@@ -4275,10 +4321,9 @@ bool cObj45540::Build(void* p2, void* p3, float* p4, float* p5, cFOut* p6)
             return true;
         }
 
-        const Point_00b45540 normal = PlaneNormal_00b45540(At_00b45540(mSecond[0]), At_00b45540(mSecond[1]), At_00b45540(mSecond[2]));
-        const float distance = Dot_00b45540(normal, At_00b45540(mFirst[0])) - Dot_00b45540(normal, At_00b45540(mSecond[0]));
-        p6->v0 = mFirst[0];
-        Set_00b45540((Point_00b45540&)p6->vc0, Lowered_00b45540(At_00b45540(mFirst[0]), normal, distance));
+        const Point& p = At(mFirst[0]);
+        const Point normal = PlaneNormal(At(mSecond[0]), At(mSecond[1]), At(mSecond[2]));
+        SetClosest(p, normal, Dot(normal, p) - Dot(normal, At(mSecond[0])), (Point&)p6->v0, (Point&)p6->vc0);
         p6->mField180.i = 1;
         return true;
     }
@@ -4303,10 +4348,8 @@ bool cObj45540::Build(void* p2, void* p3, float* p4, float* p5, cFOut* p6)
 
     if (mCount2 == 1)
     {
-        const Point_00b45540 normal = PlaneNormal_00b45540(At_00b45540(mFirst[0]), At_00b45540(mFirst[1]), At_00b45540(mFirst[2]));
-        const float distance = Dot_00b45540(At_00b45540(mSecond[0]), normal) - Dot_00b45540(At_00b45540(mFirst[0]), normal);
-        p6->vc0 = mSecond[0];
-        Set_00b45540((Point_00b45540&)p6->v0, Lowered_00b45540(At_00b45540(mSecond[0]), normal, distance));
+        const Point normal = PlaneNormal(At(mFirst[0]), At(mFirst[1]), At(mFirst[2]));
+        SetClosest(At(mSecond[0]), normal, Dot(normal, At(mSecond[0])) - Dot(normal, At(mFirst[0])), (Point&)p6->vc0, (Point&)p6->v0);
         p6->mField180.i = 1;
         return true;
     }

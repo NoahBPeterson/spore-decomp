@@ -58,3 +58,4 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?Setup@ResonanceCore@@QAEXM@Z  01155690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_011526a0@@YAHHHD@Z  011526a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?Read@QueuedBlock@@QAEHPAXH@Z  0115d180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/ealayer30/_at_01150000.cpp  ?HuffmanDecode@HELPER_CMpegLayer3B_s0115c360@@QAEXHHPAMH@Z  0115c360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

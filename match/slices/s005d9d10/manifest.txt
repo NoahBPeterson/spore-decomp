@@ -1,1 +1,2 @@
 # source  symbol  original VA  [cl flags override]
+slices/s005d9d10/s005d9d10.cpp  ?Update@cSPEditorTactilityManager@SP@@QAEXI@Z  005d9d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

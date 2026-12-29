@@ -1273,8 +1273,7 @@ struct Vec3_b137d0 {
     Vec3_b137d0 operator-(const Vec3_b137d0& b) const { return Vec3_b137d0(x - b.x, y - b.y, z - b.z); }
     Vec3_b137d0 operator*(float f) const { return Vec3_b137d0(x * f, y * f, z * f); }
     Vec3_b137d0 Normalized() const {
-        float inv = (float)(1.0f / sqrt(x * x + y * y + z * z + 1e-08f));
-        return Vec3_b137d0(x * inv, y * inv, z * inv);
+        return *this * (float)(1.0f / sqrt(x * x + y * y + z * z + 1e-08f));
     }
 };
 template<class T> struct RefPtr {
@@ -1396,27 +1395,79 @@ struct tGameDataVector {
 };
 struct SpatialPtr {
     cSpatialObject* mp;
-    __forceinline SpatialPtr(cSpatialObject* p) : mp(p) { if (mp) mp->AddRef(); }
+    __forceinline SpatialPtr(cSpatialObject* p) : mp(p) { if (p) p->AddRef(); }
     __forceinline SpatialPtr(const SpatialPtr& x) : mp(x.mp) { if (mp) mp->AddRef(); }
     __forceinline ~SpatialPtr() { if (mp) mp->Release(); }
+    __forceinline SpatialPtr& operator=(const SpatialPtr& x)
+    {
+        cSpatialObject* const pNew = x.mp;
+        cSpatialObject* const pOld = mp;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mp = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
     __forceinline cSpatialObject* operator->() const { return mp; }
 };
+struct S_00ad8220; extern "C" S_00ad8220** FUN_00ad8220(S_00ad8220**, S_00ad8220**, S_00ad8220**) throw();   // eastl::copy_backward, 0x00ad8220
+template <class T> __forceinline void DestructRange_s00b9_caa0(T* first, T* last)   // eastl::destruct
+{
+    for (; first < last; ++first)
+        first->~T();
+}
 struct SpatialPtrVector {
     SpatialPtr* mpBegin;
     SpatialPtr* mpEnd;
     SpatialPtr* mpCapacity;
-    uint32_t    mAllocator;
+    uint32_t    mAllocator[2];
 
     __forceinline SpatialPtrVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~SpatialPtrVector()
     {
-        for (SpatialPtr* p = mpBegin; p < mpEnd; ++p)
-            p->~SpatialPtr();
+        DestructRange_s00b9_caa0(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
     }
     __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void reserve(uint32_t n);                                    // 0x00d01790
-    void DoInsertValue(SpatialPtr* pos, const SpatialPtr& value);  // 0x00bab900
+    __declspec(noinline) void reserve(uint32_t n)                // 0x00d01790
+    {
+        if (n > (uint32_t)(mpCapacity - mpBegin)) {
+            SpatialPtr* const pNewData = Allocate(n);
+            memcpy(pNewData, mpBegin, (char*)mpEnd - (char*)mpBegin);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+            SpatialPtr* const pNewEnd = pNewData + (mpEnd - mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + n;
+        }
+    }
+    __declspec(noinline) void DoInsertValue(SpatialPtr* pos, const SpatialPtr& value)  // 0x00bab900
+    {
+        if (mpEnd != mpCapacity) {
+            const SpatialPtr* pValue = &value;
+            if (pValue >= pos && pValue < mpEnd) ++pValue;
+            if (mpEnd) new(mpEnd) SpatialPtr(*(mpEnd - 1));
+            FUN_00ad8220((S_00ad8220**)pos, (S_00ad8220**)(mpEnd - 1), (S_00ad8220**)mpEnd);
+            *pos = *pValue;
+            ++mpEnd;
+        } else {
+            const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+            const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            SpatialPtr* const pNewData = Allocate(nNewSize);
+            int nBytes = (char*)pos - (char*)mpBegin;
+            SpatialPtr* pNewEnd = (SpatialPtr*)memcpy(pNewData, mpBegin, nBytes) + (nBytes >> 2);
+            if (pNewEnd) new(pNewEnd) SpatialPtr(value);
+            ++pNewEnd;
+            nBytes = (char*)mpEnd - (char*)pos;
+            pNewEnd = (SpatialPtr*)memcpy(pNewEnd, pos, nBytes) + (nBytes >> 2);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    static __forceinline SpatialPtr* Allocate(uint32_t n) { return n ? (SpatialPtr*)operator new[](n * sizeof(SpatialPtr), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1) : 0; }
     __forceinline void PushDefault(const SpatialPtr& value)
     {
         if (mpEnd < mpCapacity) {
@@ -1439,10 +1490,14 @@ struct GridNodeVector {
     GridNode* mpBegin;
     GridNode* mpEnd;
     GridNode* mpCapacity;
-    uint32_t  mAllocator;
+    uint32_t  mAllocator[2];
 
     __forceinline GridNodeVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    __forceinline ~GridNodeVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline ~GridNodeVector()
+    {
+        DestructRange_s00b9_caa0(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    }
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
     GridNode* erase(GridNode* first, GridNode* last);   // 0x00ac4570
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -1596,7 +1651,7 @@ namespace eastl {
 }
 namespace eastl {
 struct fixed_set_uint8 : RbtreeMap {
-    uint32_t mBuffer[0x28];            // +0x2c (8 nodes of 0x14 bytes)
+    uint32_t mBuffer[0x2d];            // +0x2c (8 nodes of 0x14 bytes, and 0x13 bytes to align the first)
     __forceinline fixed_set_uint8() : RbtreeMap(fixed_node_allocator(mBuffer)) {}
 };
 }
@@ -8503,7 +8558,8 @@ void FUN_00b9caa0(void)
     NounManager_s00b9_caa0();
     IPropManager* pm = (IPropManager*)SP::PropertyManager();
     PropertyListPtr list;
-    uint32_t listID = g_TribeSetupLists[((cTerrainInfo*)((SP::cTerrainEditor*)NounManager_s00b9_caa0())->GetCurrentTerrainSphere())->GetIndex() + 3];
+    int listIdx = ((cTerrainInfo*)((SP::cTerrainEditor*)NounManager_s00b9_caa0())->GetCurrentTerrainSphere())->GetIndex() + 3;
+    uint32_t listID = g_TribeSetupLists[listIdx];
     if (GetPropList(pm, listID, 0x0302a1c9, list)) {
     cPlanetModel_s00b9_caa0* planet = PlanetModel_s00b9_caa0();
     Vec3_b137d0 pos;
@@ -8529,7 +8585,8 @@ void FUN_00b9caa0(void)
         pos = planet->FUN_00b81720();
     }
 
-    SP::CreatePlayerTribe(&pos, g_GameModeState.Get17c(), g_GameModeState.Get178(), 0);
+    uint32_t g178 = g_GameModeState.Get178();
+    SP::CreatePlayerTribe(&pos, g_GameModeState.Get17c(), g178, 0);
 
     uint32_t placed = 0;
     uint32_t effects[4] = { 0xe45c5bbb, 0x631674df, 0xf2659f20, 0x99945d8d };
@@ -8560,14 +8617,16 @@ void FUN_00b9caa0(void)
                                                         (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                         0x036be27e)->mData;
         for (cGameData** it = data.mpBegin, **itEnd = data.mpEnd; it != itEnd; ++it) {
-            cGameData* gd = *it;
-            if (gd->mDefinitionID == 0x57f09e5e)
-                sites.PushDefault(SpatialPtr(&gd->mSpatial));
+            if ((*it)->mDefinitionID == 0x57f09e5e) {
+                SpatialPtr sp(&(*it)->mSpatial);
+                sites.PushDefault(sp);
+            }
         }
 
+        DistanceLess less(pos);
         uint32_t numSites = sites.size();
         uint32_t n = eastl::min(numSites, maxPaths);
-        ((void (__cdecl*)(SpatialPtr*, SpatialPtr*, SpatialPtr*, DistanceLess))&::PartialSort_b95fe0)(sites.mpBegin, sites.mpBegin + n, sites.mpEnd, DistanceLess(pos));
+        ((void (__cdecl*)(SpatialPtr*, SpatialPtr*, SpatialPtr*, DistanceLess))&::PartialSort_b95fe0)(sites.mpBegin, sites.mpBegin + n, sites.mpEnd, less);
 
         cTribeModeStrategy* strategy = cTribeModeStrategy::Instance();
         strategy->mPaths.clear();
@@ -8576,20 +8635,28 @@ void FUN_00b9caa0(void)
         GridNodeVector gridPath;
         for (uint32_t i = 0; i < n; i++) {
             const Vec3_b137d0* p = sites.mpBegin[i]->GetPosition();
-            Vec3_b137d0 d = pos - *p;
-            if (!((d.x * d.x + d.z * d.z) + d.y * d.y < rangeSq))
+            float dy = pos.y;
+            float dz = pos.z;
+            float dx = pos.x;
+            dx -= p->x;
+            dy -= p->y;
+            dz -= p->z;
+            if (!((dx * dx + dz * dz) + dy * dy < rangeSq))
                 break;
             gridPath.clear();
-            Vec3_b137d0 off = (*p - pos).Normalized() * step;
-            Vec3_b137d0 start = planet->DirectionToSurfacePosition(pos + off);
-            Vec3_b137d0 end = planet->DirectionToSurfacePosition(*p - off);
+            Vec3_b137d0 dir = (*p - pos).Normalized();
+            Vec3_b137d0 start = planet->DirectionToSurfacePosition(pos + dir * step);
+            Vec3_b137d0 target = *p - dir * step;
+            Vec3_b137d0 end = planet->DirectionToSurfacePosition(Vec3_b137d0(target));
             if (SP::GamePathManager()->findPath(g_1565b18, start, end, &gridPath, 0.0f, 1.0f)) {
                 strategy->mPaths.PushDefault();
                 TribePath& path = strategy->mPaths.back();
                 path.mPoints.reserve(gridPath.size() + 1);
                 path.mPoints.PushDefault(start);
-                for (GridNode* g = gridPath.mpBegin, *gEnd = gridPath.mpEnd; g != gEnd; ++g)
-                    path.mPoints.PushDefault(planet->DirectionToSurfacePosition(g->mPos));
+                for (GridNode* g = gridPath.mpBegin, *gEnd = gridPath.mpEnd; g != gEnd; ++g) {
+                    Vec3_b137d0 gp = planet->DirectionToSurfacePosition(g->mPos);
+                    path.mPoints.PushDefault(gp);
+                }
                 FUN_00b922c0(&path, halfWidth);
             }
         }
@@ -8611,8 +8678,10 @@ void FUN_00b9caa0(void)
     FUN_00b9c830(list.get(), &pos, radiusSq, 0x204e6edd, 0x73cc6df5);
 
     eastl::fixed_set_uint8 continents;
-    uint32_t continent = planet->GetContinent(pos);
-    continents.insert(continent);
+    {
+        uint32_t continent = planet->GetContinent(pos);
+        continents.insert(continent);
+    }
     GameDataPtrVector& sites = NounManager_s00b9_caa0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                 (void*)FUN_00ace070, (void*)FUN_00b1e500,
                                                                 0x036be27e)->mData;
@@ -8621,7 +8690,7 @@ void FUN_00b9caa0(void)
         if (gd->mDefinitionID == 0x91fe517b &&
             (gd->mSubType == 0xaed08dd4 || gd->mSubType == 0xd8c67022)) {
             const Vec3_b137d0* p = gd->mSpatial.GetPosition();
-            continent = planet->GetContinent(*p);
+            uint32_t continent = planet->GetContinent(*p);
             if (continents.find(continent) == continents.end()) {
                 continents.insert(continent);
                 FUN_00b9c830(list.get(), p, 3.402823466e+38F, 0x84f2454a, 0x242811c2);

@@ -41,7 +41,7 @@ extern const float kFlagellaTurnSpeed;          // 0x01473c70
 extern const float g_13ef580;          // 0x013ef580
 extern const float g_1485378;          // 0x01485378 (0.0f)
 bool g_cameraDebug = false;              // 0x016389d0 (debug flag, name coined)
-extern const float kPi;                 // 0x0153efc8 (literal 3.1415927f)
+static float kPi = 3.1415927f;          // 0x0153efc8 (this unit's copy of the shared math constants, in .data)
 extern const float g_kPiOver6; // 0x0153f194 (0.5235988)
 extern const float g_kPiOver4; // 0x0153f198 (0.7853982)
 static const float kLerpFactor = 0.1f;          // literal at 0x01412ad4
@@ -944,6 +944,26 @@ bool cSmoothCameraController::HandleMessage(int msg, void* data)
 // @ 0x007dd070
 void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
 {
+    struct V3 {
+        float x, y, z;
+        __forceinline V3() {}
+        __forceinline V3(float a, float b, float c) : x(a), y(b), z(c) {}
+        __forceinline V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+        __forceinline V3& operator=(const V3& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        __forceinline V3& operator+=(const V3& o) { x += o.x; y += o.y; z += o.z; return *this; }
+        __forceinline V3 operator-(const V3& o) const { return V3(x - o.x, y - o.y, z - o.z); }
+        __forceinline V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+        __forceinline V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+    };
+    struct LV {
+        static __forceinline void Step(SP::tLerpVector3& v)
+        {
+            V3& cur = *(V3*)&v.mCurrent;
+            const V3& tgt = *(const V3*)&v.mTarget;
+            V3 d = tgt - cur;
+            cur += d * kLerpFactor;
+        }
+    };
     if (mbInModalDialogLoop)
     {
         mKeyboardRotation.mTarget = 0.0f;
@@ -963,21 +983,20 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
     if (oldZoom != 0.0f)
         HandleRequest(0x101b527);
 
-    cSPVector3 oldTranslation(mKeyboardTranslation.mCurrent.x, mKeyboardTranslation.mCurrent.y, mKeyboardTranslation.mCurrent.z);
+    V3 oldTranslation(*(const V3*)&mKeyboardTranslation.mCurrent);
     {
-        float dx = mKeyboardTranslation.mTarget.x - mKeyboardTranslation.mCurrent.x;
-        float dy = mKeyboardTranslation.mTarget.y - mKeyboardTranslation.mCurrent.y;
-        float dz = mKeyboardTranslation.mTarget.z - mKeyboardTranslation.mCurrent.z;
-        mKeyboardTranslation.mCurrent.x = mKeyboardTranslation.mCurrent.x + dx * kLerpFactor;
-        mKeyboardTranslation.mCurrent.y = mKeyboardTranslation.mCurrent.y + dy * kLerpFactor;
-        mKeyboardTranslation.mCurrent.z = mKeyboardTranslation.mCurrent.z + dz * kLerpFactor;
+        V3& cur = *(V3*)&mKeyboardTranslation.mCurrent;
+        V3 d = *(const V3*)&mKeyboardTranslation.mTarget - cur;
+        V3 step = d * kLerpFactor;
+        cur.x += step.x;
+        cur.y += step.y;
+        cur.z += step.z;
     }
-    if (VectorLength(oldTranslation) != 0.0f)
+    if (sqrtf(oldTranslation.x * oldTranslation.x + oldTranslation.y * oldTranslation.y + oldTranslation.z * oldTranslation.z) != 0.0f)
         HandleRequest(0x101b540);
 
     UpdateSubjectMotion(deltaTime);
 
-    // wrap the discrete orientation index into [0, count)
     int count = mOrientations.size();
     if (count > 0)
     {
@@ -992,39 +1011,20 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
     mBufferedPitchParam.Step();
     mBufferedDistanceAlongCurve.Step();
 
-    {
-        float dx = mBufferedSubjectPosition.mTarget.x - mBufferedSubjectPosition.mCurrent.x;
-        float dy = mBufferedSubjectPosition.mTarget.y - mBufferedSubjectPosition.mCurrent.y;
-        float dz = mBufferedSubjectPosition.mTarget.z - mBufferedSubjectPosition.mCurrent.z;
-        mBufferedSubjectPosition.mCurrent.x = mBufferedSubjectPosition.mCurrent.x + dx * kLerpFactor;
-        mBufferedSubjectPosition.mCurrent.y = mBufferedSubjectPosition.mCurrent.y + dy * kLerpFactor;
-        mBufferedSubjectPosition.mCurrent.z = mBufferedSubjectPosition.mCurrent.z + dz * kLerpFactor;
-    }
+    LV::Step(mBufferedSubjectPosition);
+    LV::Step(mBufferedLookAtPosition);
 
     {
-        float dx = mBufferedLookAtPosition.mTarget.x - mBufferedLookAtPosition.mCurrent.x;
-        float dy = mBufferedLookAtPosition.mTarget.y - mBufferedLookAtPosition.mCurrent.y;
-        float dz = mBufferedLookAtPosition.mTarget.z - mBufferedLookAtPosition.mCurrent.z;
-        mBufferedLookAtPosition.mCurrent.x = mBufferedLookAtPosition.mCurrent.x + dx * kLerpFactor;
-        mBufferedLookAtPosition.mCurrent.y = mBufferedLookAtPosition.mCurrent.y + dy * kLerpFactor;
-        mBufferedLookAtPosition.mCurrent.z = mBufferedLookAtPosition.mCurrent.z + dz * kLerpFactor;
-    }
-
-    // heading: shortest way around the circle
-    {
-        float cur = mBufferedHeading.mCurrent;
-        float lo = -kPi;
-        float hi = kPi;
-        float range = hi - lo;
-        float diff = mBufferedHeading.mTarget - cur;
-        if (range > 0.0f)
+        float diff = mBufferedHeading.mTarget - mBufferedHeading.mCurrent;
+        float range = kPi - (-kPi);
+        if (!(range <= 0.0f))
         {
-            while (diff < lo)
+            while (diff < -kPi)
                 diff += range;
-            while (diff >= hi)
+            while (diff >= kPi)
                 diff -= range;
         }
-        mBufferedHeading.mCurrent = cur + diff * kLerpFactor;
+        mBufferedHeading.mCurrent += diff * kLerpFactor;
     }
 
     mBufferedNearClip.Step();
@@ -1033,14 +1033,24 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
 
     {
         Quaternion out;
-        Quaternion tmp = *Slerp_005b2500(&out, &mRelativeOrientation.mCurrent, &mRelativeOrientation.mTarget, kLerpFactor);
-        mRelativeOrientation.mCurrent = tmp;
+        SP::tLerpQuaternion* rq = &mRelativeOrientation;
+        Quaternion* p = Slerp_005b2500(&out, &rq->mCurrent, &rq->mTarget, kLerpFactor);
+        Quaternion tmp;
+        tmp.x = p->x;
+        tmp.y = p->y;
+        tmp.z = p->z;
+        tmp.w = p->w;
+        rq->mCurrent = tmp;
     }
 
     if (viewer)
     {
-        cSPVector3 pos(g_kVec3Zero3.x, g_kVec3Zero3.y, g_kVec3Zero3.z);
-        Quaternion rot = g_kQuatIdent;
+        cSPVector3 pos = g_kVec3Zero3;
+        Quaternion rot;
+        rot.x = g_kQuatIdent.x;
+        rot.y = g_kQuatIdent.y;
+        rot.z = g_kQuatIdent.z;
+        rot.w = g_kQuatIdent.w;
         ViewerPositionAndOrientationFromDistanceAlongCurve(&pos, &rot, mBufferedDistanceAlongCurve.mCurrent, true);
 
         Transform t;
@@ -1048,12 +1058,10 @@ void cSmoothCameraController::Update(unsigned int deltaTime, cViewer* viewer)
         if (g_cameraDebug)
             ViewerOrientationFromPositionAndLookAt(pos, mBufferedLookAtPosition.mCurrent, t.mRotation, &rot);
 
-        float nearPlane = mBufferedNearClip.mCurrent;
-        if (viewer->GetNearPlane() != nearPlane)
-            ((SP::cViewer*)viewer)->SetNearClip(nearPlane);
-        float farPlane = mBufferedFarClip.mCurrent;
-        if (viewer->GetFarPlane() != farPlane)
-            ((SP::cViewer*)viewer)->SetFarClip(farPlane);
+        if (viewer->GetNearPlane() != mBufferedNearClip.mCurrent)
+            ((SP::cViewer*)viewer)->SetNearClip(mBufferedNearClip.mCurrent);
+        if (viewer->GetFarPlane() != mBufferedFarClip.mCurrent)
+            ((SP::cViewer*)viewer)->SetFarClip(mBufferedFarClip.mCurrent);
         float angle = mBufferedFOV.mCurrent * kRadToDeg;
         if (((SP::cViewer*)viewer)->GetFovH() != angle)
             ((SP::cViewer*)viewer)->SetViewAngle(mBufferedFOV.mCurrent * kRadToDeg);

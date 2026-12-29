@@ -319,7 +319,7 @@ struct WString_s00e2_9c80 {
 };
 struct Tribe;
 namespace SP { cGameNounManager* NounManager(); }                           // 0x00b3d300
-unsigned int __fastcall F8e9f0(Tribe* tribe);                                  // 0x00c8e9f0
+unsigned int __fastcall FUN_00c8e9f0(Tribe* tribe);                                  // 0x00c8e9f0
 extern "C" void __cdecl SetMoneyString_008822e0(double amount, int out, int capacity, int fmt, int symbol) throw(...);
 static __forceinline void SetMoneyString(double amount, wchar_t* out, int capacity, const wchar_t* fmt, const wchar_t* symbol)
 { SetMoneyString_008822e0(amount, (int)out, capacity, (int)fmt, (int)symbol); }
@@ -792,7 +792,7 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             case 0x1654c02: {
                 SP::cTribe* tribe = SP::NounManager()->GetPlayerTribe();
                 if (tribe)
-                    symbol[0] = F8e9f0((Tribe*)tribe);
+                    symbol[0] = FUN_00c8e9f0((Tribe*)tribe);
                 else
                     symbol[0] = 0x268f;
                 break;
