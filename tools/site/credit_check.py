@@ -110,7 +110,8 @@ def main():
         return
     ours = {"GIT_COMMITTER_NAME": "credit check", "GIT_COMMITTER_EMAIL": "credit-check@invalid",
             "GIT_AUTHOR_NAME": "credit check", "GIT_AUTHOR_EMAIL": "credit-check@invalid"}
-    name, mail = git("log", "-1", "--no-merges", "--format=%an%n%ae", a.head).split("\n")
+    # the pull request's own commits: after main is merged into the branch, its latest commit is somebody else's
+    name, mail = git("log", "-1", "--no-merges", "--format=%an%n%ae", a.base + ".." + a.head).split("\n")
     ways = [("a merge commit", ["-p", a.base, "-p", a.head],
              "Merge pull request #%d from %s/branch" % (a.pr, login), ours)]
     if login != build.MAINTAINER:
