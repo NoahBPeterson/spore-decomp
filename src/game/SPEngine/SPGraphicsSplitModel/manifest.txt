@@ -90,3 +90,4 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?m_0079f8d0@Tc@@QAEXHH@Z  0079f8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_00799640@@YAXHMPBV?$Vector4Template@M$0A@@fpu@math@rw@@0PAV1234@@Z  00799640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?combine@SplitStateCombine@@QAEXABUcSPTransform@@@Z  0079a0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?SplitTriangles@SplitPlane@@QAEXPAUSplitModel@@PAUSplitRange@@PAUUShortVec@@PAUSplitCtx@@@Z  0079b7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

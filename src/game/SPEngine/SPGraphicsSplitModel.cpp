@@ -78,7 +78,16 @@ struct VCtor {
     };
     VCtor *c0(const float *); VCtor *c1(const float *); VCtor *c2(const float *); VCtor *c3(const float *); VCtor *c4(const float *);
 };
-struct PlaneQ { float x, y, z, d; long double IntersectRay(float *pStart, float *pEnd); };
+struct PlaneQ {
+    float x, y, z, d;
+    long double IntersectRay(float *pStart, float *pEnd);
+    int IsAbove(const float* p) const
+    {
+        if (x * p[0] + y * p[1] + z * p[2] > d)
+            return 1;
+        return 0;
+    }
+};
 struct CylinderQ { cSPVector3 o, d; float radiusSq; long double Intersect(float *pStart, float *pEnd); };
 struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart, float *pEnd); };
 extern int V_13ebc60;                       // 0x013ebc60
@@ -197,7 +206,7 @@ struct UShortVecBase {
 
 struct UShortVec : UShortVecBase {
     uint16_t* DoRealloc(int n, const uint16_t* first, const uint16_t* last);   // 0x0079ae60
-    void DoInsertValue(uint16_t* pos, const uint16_t& v);                      // 0x006f5bc0
+    __declspec(noalias) void DoInsertValue(uint16_t* pos, const uint16_t& v);  // 0x006f5bc0
     UShortVec& CopyFrom(const UShortVec& other);                               // 0x0079b360
     void push_back(const uint16_t& v)
     {
@@ -1816,12 +1825,14 @@ struct PtrVec {
     ~PtrVec() { DoFree(mpBegin); }
 };
 extern "C" void __cdecl BuildMeshRenderware(void* model, int, PtrVec* out, int, int, int, int, int, int) throw(...);   // 0x0072b630
+struct RemapSelection { int16_t mUnused; int16_t mTable; };
 struct Remap {                          // 0x10-byte index remap table
     int      pad0;
     char*    mpData;                    // +4
     uint16_t mFormat;                   // +8
     uint16_t mStride;                   // +0xa
     int      pad[1];
+    unsigned Read(unsigned i) const { return *(const unsigned*)(mpData + mStride * i) & g_sizeMask[mFormat]; }
 };
 struct IndexBuf {                       // 0x8c-byte index buffer description
     int      pad0;
@@ -1834,6 +1845,7 @@ struct IndexBuf {                       // 0x8c-byte index buffer description
     Remap*   mpRemapBegin;              // +0x44
     Remap*   mpRemapEnd;                // +0x48
     char     pad4c[0x8c - 0x4c];
+    unsigned Read(int i) const { return *(const unsigned*)(mpData + mStride * i) & g_sizeMask[mFormat]; }
 };
 struct VertStream {                     // 0x20-byte vertex stream description
     int      pad0;
@@ -1841,6 +1853,7 @@ struct VertStream {                     // 0x20-byte vertex stream description
     uint16_t mFormat;                   // +8
     uint16_t mStride;                   // +0xa
     char     pad[0x20 - 0xc];
+    float* At(unsigned i) const { return (float*)(mpData + mStride * i); }
 };
 struct SplitModel {
     char        pad[8];
@@ -1863,7 +1876,7 @@ struct PlaneEq {
 struct SplitPlane {
     int     pad0[2];
     int     mMode;          // +8
-    PlaneEq mEq;            // +0xc
+    PlaneQ  mEq;            // +0xc
     int     mSide;          // +0x1c
     void SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx);   // 0x0079b7b0
 };
@@ -1933,104 +1946,105 @@ void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
     }
 }
 
+static __forceinline const Remap& StreamTable(const IndexBuf* ib, int stream)
+{
+    return ib->mpRemapBegin[((const RemapSelection*)ib->mpRemapSel)[stream].mTable];
+}
+// Reads the three vertex numbers of a triangle, through the stream's own index table when the mesh has several.
+static __forceinline void ReadTriangle(const IndexBuf* ib, int stream, int i, unsigned& a, unsigned& b, unsigned& c)
+{
+    const int j = i + 1;
+    const int k = i + 2;
+    if (ib->mpRemapBegin != ib->mpRemapEnd) {
+        a = StreamTable(ib, stream).Read(ib->Read(i));
+        b = StreamTable(ib, stream).Read(ib->Read(j));
+        c = StreamTable(ib, stream).Read(ib->Read(k));
+    } else {
+        a = ib->Read(i);
+        b = ib->Read(j);
+        c = ib->Read(k);
+    }
+}
+static __forceinline void CopyTriangle(const IndexBuf* ib, int i, UShortVec* out)
+{
+    out->push_back(FetchIndex16(ib, i));
+    out->push_back(FetchIndex16(ib, i + 1));
+    out->push_back(FetchIndex16(ib, i + 2));
+}
+
+// Sorts a range of triangles by the side of the plane they are on; triangles that cross it are left out, taken whole or cut.
 // @ 0x0079b7b0
 __declspec(noinline) void SplitPlane::SplitTriangles(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx)
 {
-    int streamSel = FindStream(model, 1, 0, 3, 0xe);
-    VertStream* vs = (VertStream*)((char*)model->mpStreams + streamSel * 0x20 + 0x10);
-    IndexBuf* ib = model->mpIndexBufs + rng->mSub;
-    int i = rng->mStart;
-    if (i >= rng->mEnd)
-        return;
-    do {
-        uint32_t i0, i1, i2;
-        if (ib->mpRemapBegin == ib->mpRemapEnd) {
-            uint32_t mask = g_sizeMask[ib->mFormat];
-            uint32_t stride = ib->mStride;
-            i0 = *(uint32_t*)(stride * i + ib->mpData) & mask;
-            i1 = *(uint32_t*)(stride * (i + 1) + ib->mpData) & mask;
-            i2 = *(uint32_t*)(stride * (i + 2) + ib->mpData) & mask;
+    const int stream = FindStream(model, 1, 0, 3, 0xe);
+    const VertStream& vertices = *(const VertStream*)((const char*)&model->mpStreams[stream] + 0x10);
+    const IndexBuf* const ib = &model->mpIndexBufs[rng->mSub];
+    for (int i = rng->mStart; i < rng->mEnd; i += 3) {
+        unsigned a, b, c;
+        ReadTriangle(ib, stream, i, a, b, c);
+        float* const v0 = vertices.At(a);
+        float* const v1 = vertices.At(b);
+        float* const v2 = vertices.At(c);
+        const int s0 = mEq.IsAbove(v0) == mSide;
+        const int s1 = mEq.IsAbove(v1) == mSide;
+        const int s2 = mEq.IsAbove(v2) == mSide;
+        const int inside = s0 + s1 + s2;
+        if (inside % 3 == 0) {
+            if (s0)
+                CopyTriangle(ib, i, out);
         } else {
-            uint32_t mask = g_sizeMask[ib->mFormat];
-            const Remap* r = (const Remap*)((char*)ib->mpRemapBegin + *(int16_t*)(ib->mpRemapSel + 2 + streamSel * 4) * 0x10);
-            uint32_t stride = ib->mStride;
-            i0 = *(uint32_t*)((*(uint32_t*)(stride * i + ib->mpData) & mask) * r->mStride + r->mpData) & g_sizeMask[r->mFormat];
-            i1 = *(uint32_t*)((*(uint32_t*)(stride * (i + 1) + ib->mpData) & mask) * r->mStride + r->mpData) & g_sizeMask[r->mFormat];
-            i2 = *(uint32_t*)((*(uint32_t*)(stride * (i + 2) + ib->mpData) & mask) * r->mStride + r->mpData) & g_sizeMask[r->mFormat];
-        }
-        const float* v0 = (const float*)(vs->mStride * i0 + vs->mpData);
-        const float* v1 = (const float*)(vs->mStride * i1 + vs->mpData);
-        const float* v2 = (const float*)(vs->mStride * i2 + vs->mpData);
-        int s0 = ((mEq.z * v0[2] + mEq.y * v0[1] + mEq.x * v0[0]) > mEq.d) == mSide;
-        int s1 = ((mEq.z * v1[2] + mEq.y * v1[1] + mEq.x * v1[0]) > mEq.d) == mSide;
-        int s2 = ((mEq.z * v2[2] + mEq.y * v2[1] + mEq.x * v2[0]) > mEq.d) == mSide;
-        int sum = s1 + s2 + s0;
-        bool emit = false;
-        if (sum % 3 == 0) {
-            emit = s0 != sum % 3;
-        } else switch (mMode) {
-        case 0:
-            emit = true;
-            break;
-        case 2:
-            emit = sum > 1;
-            break;
-        case 3: {
-            int sub = rng->mSub;
-            uint32_t base = (uint32_t)(ctx->mVerts.mpEnd - ctx->mVerts.mpBegin);
-            uint16_t b16 = (uint16_t)base;
-            if (s0 == 0) {
-                if (s1 == 0) {
-                    ctx->AddEdge(sub, i + 2, i, mEq.Intersect(v2, v0));
-                    ctx->AddEdge(sub, i + 2, i + 1, mEq.Intersect(v2, v1));
-                    ctx->AddVertex(sub, i + 2);
-                } else {
-                    ctx->AddEdge(sub, i + 1, i, mEq.Intersect(v1, v0));
-                    ctx->AddVertex(sub, i + 1);
-                    if (s2 == 0) {
-                        ctx->AddEdge(sub, i + 1, i + 2, mEq.Intersect(v1, v2));
+            switch (mMode) {
+            case 3: {
+                const uint16_t base = (uint16_t)(ctx->mVerts.mpEnd - ctx->mVerts.mpBegin);
+                if (s0) {
+                    ctx->AddVertex(rng->mSub, i);
+                    if (s1) {
+                        ctx->AddVertex(rng->mSub, i + 1);
+                        ctx->AddEdge(rng->mSub, i + 1, i + 2, mEq.IntersectRay(v1, v2));
+                        ctx->AddEdge(rng->mSub, i, i + 2, mEq.IntersectRay(v0, v2));
                     } else {
-                        ctx->AddVertex(sub, i + 2);
-                        ctx->AddEdge(sub, i + 2, i, mEq.Intersect(v2, v0));
+                        ctx->AddEdge(rng->mSub, i, i + 1, mEq.IntersectRay(v0, v1));
+                        if (s2) {
+                            ctx->AddEdge(rng->mSub, i + 2, i + 1, mEq.IntersectRay(v2, v1));
+                            ctx->AddVertex(rng->mSub, i + 2);
+                        } else {
+                            ctx->AddEdge(rng->mSub, i, i + 2, mEq.IntersectRay(v0, v2));
+                        }
                     }
-                }
-            } else {
-                ctx->AddVertex(sub, i);
-                if (s1 == 0) {
-                    ctx->AddEdge(sub, i, i + 1, mEq.Intersect(v0, v1));
-                    if (s2 != 0) {
-                        ctx->AddEdge(sub, i + 2, i + 1, mEq.Intersect(v2, v1));
-                        ctx->AddVertex(sub, i + 2);
+                } else if (s1) {
+                    ctx->AddEdge(rng->mSub, i + 1, i, mEq.IntersectRay(v1, v0));
+                    ctx->AddVertex(rng->mSub, i + 1);
+                    if (s2) {
+                        ctx->AddVertex(rng->mSub, i + 2);
+                        ctx->AddEdge(rng->mSub, i + 2, i, mEq.IntersectRay(v2, v0));
                     } else {
-                        ctx->AddEdge(sub, i, i + 2, mEq.Intersect(v0, v2));
+                        ctx->AddEdge(rng->mSub, i + 1, i + 2, mEq.IntersectRay(v1, v2));
                     }
                 } else {
-                    ctx->AddVertex(sub, i + 1);
-                    ctx->AddEdge(sub, i + 1, i + 2, mEq.Intersect(v1, v2));
-                    ctx->AddEdge(sub, i, i + 2, mEq.Intersect(v0, v2));
+                    ctx->AddEdge(rng->mSub, i + 2, i, mEq.IntersectRay(v2, v0));
+                    ctx->AddEdge(rng->mSub, i + 2, i + 1, mEq.IntersectRay(v2, v1));
+                    ctx->AddVertex(rng->mSub, i + 2);
                 }
-            }
-            ctx->AddIndexInline(b16);
-            ctx->AddIndexInline((uint16_t)(base + 1));
-            ctx->AddIndexInline((uint16_t)(base + 2));
-            if (sum > 1) {
-                ctx->AddIndexInline(b16);
+                ctx->AddIndexInline(base);
+                ctx->AddIndexInline((uint16_t)(base + 1));
                 ctx->AddIndexInline((uint16_t)(base + 2));
-                ctx->AddIndexInline((uint16_t)(base + 3));
+                if (inside > 1) {
+                    ctx->AddIndexInline(base);
+                    ctx->AddIndexInline((uint16_t)(base + 2));
+                    ctx->AddIndexInline((uint16_t)(base + 3));
+                }
+                break;
             }
-            break;
+            case 2:
+                if (inside > 1)
+                    CopyTriangle(ib, i, out);
+                break;
+            case 0:
+                CopyTriangle(ib, i, out);
+                break;
+            }
         }
-        default:
-            break;
-        }
-        if (emit) {
-            uint16_t first = FetchIndex16(ib, i);
-            out->push_back(first);
-            out->push_back(FetchIndex16(ib, i + 1));
-            out->push_back(FetchIndex16(ib, i + 2));
-        }
-        i += 3;
-    } while (i < rng->mEnd);
+    }
 }
 
 // ---- more declarations moved from SPEngine/_at_00790000.cpp ----
