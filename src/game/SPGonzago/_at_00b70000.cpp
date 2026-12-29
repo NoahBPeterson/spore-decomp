@@ -7621,15 +7621,17 @@ static __forceinline cSPVector3 SurfacePointOrSame(void* planet, const RwVector3
 {
     return cSPVector3(planet ? ((Ext*)planet)->FUN_00b81630(point) : point);
 }
-struct RelationshipModeView {
+// The two members of cCinematicManager that this file reads; the full definition is in SPGonzago/_at_00ade8b0.cpp.
+// SP::TribeRelationshipManager() returns the cinematic manager, in spite of its name.
+struct CinematicManagerView {
     char mPad00[0x2a];
-    bool mbHideObstacles;       // +0x2a
+    bool mCameraInited;         // +0x2a
     char mPad2b;
-    int  mMode;                 // +0x2c
+    int  mStatus;               // +0x2c
 };
-static __forceinline bool IsRelationshipModeActive()
+static __forceinline bool IsCinematicActive()
 {
-    const int mode = ((RelationshipModeView*)SP::TribeRelationshipManager())->mMode;
+    const int mode = ((CinematicManagerView*)SP::TribeRelationshipManager())->mStatus;
     return mode == 1 || mode == 2;
 }
 struct OcclusionSample {
@@ -7669,7 +7671,7 @@ void Mgr::Sample(float* camPos, float* entry)
         ((cSpawner*)this)->CollectLights(&start.x, &end.x, mAlphaObjectRadiusMultiplier * radius, (IntVector*)&hits, 0);
     }
 
-    const bool hide = IsRelationshipModeActive() && ((RelationshipModeView*)SP::TribeRelationshipManager())->mbHideObstacles;
+    const bool hide = IsCinematicActive() && ((CinematicManagerView*)SP::TribeRelationshipManager())->mCameraInited;
     for (PoolObj** it = hits.begin; it != hits.end; ++it) {
         PoolObj* const obstacle = *it;
         const uint32 kind = obstacle->mKind;
