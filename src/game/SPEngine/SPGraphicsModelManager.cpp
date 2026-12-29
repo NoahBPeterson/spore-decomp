@@ -951,10 +951,6 @@ struct cModelWorld_s0074_8800 {
 // ---- hand-kept items of s00748800 end
 
 // ---- items of slice s00749370 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPTransform_s0074_9370 {
-    unsigned short mFlags; unsigned short mModificationCount;
-    Vector3 mTranslation; float mScale; float mRotation[9];
-};
 __forceinline bool FUN_00700c80(const void* a, const void* b, const float* p, float r, void* out) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)p, r, (float*)out); }
 int   FUN_00744050(const void* a, const void* b, const void* xf, const void* box, void* out);
 static __forceinline int cModelInstance_PickLine(void* inst, const float* pos, float r, const void* xf, bool b)
@@ -977,60 +973,6 @@ struct Xf_s0074_9370 {                                                         /
     Xf_s0074_9370() throw() : mFlags(0), mModCount(0), mScale(g_f1485720), mRotation((*(const Matrix3_s0074_9370*)gIdentity3)) {}
     Xf_s0074_9370& operator=(const Xf_s0074_9370& rhs);                        // 0x00537dc0
 };
-struct CMWInstance_s0074_9370 {
-    char pad[0xcc];
-    void* mpField_cc;                                                         // +0xcc
-    bool Trace(const float* a, const float* b, const Xf_s0074_9370* xf, float* t,
-               float* point, float* dir, int* out1, int* out2);                // 0x0073e410
-};
-#pragma pack(push, 4)
-struct FilterArg64_s0074_9370 {
-    uint64_t   mInclude;     // +0x00
-    uint64_t   mExclude;     // +0x08
-    bool (__cdecl* mCallback)(void*);   // +0x10
-    uint8_t    mLevel;       // +0x14
-    uint8_t    mFlags;       // +0x15
-};
-struct CMWNode_s0074_9370 {
-    CMWNode_s0074_9370* mpNext;   // +0x00
-    uint8_t    pad04[8];
-    uint32_t   mFlags;       // +0x0c
-    Xf_s0074_9370 mWorld;    // +0x10
-    uint8_t    pad48[4];
-    uint64_t   mMask;        // +0x4c
-    uint8_t    pad54[0x11];
-    uint8_t    mLevel;       // +0x65
-    uint8_t    pad66[0xe];
-    float      mRadius;      // +0x74
-    float      mBoxMinX;     // +0x78
-    uint8_t    pad7c[8];
-    float      mBoxMaxX;     // +0x84
-    uint8_t    pad88[0x14];
-    CMWInstance_s0074_9370* mInst1;  // +0x9c
-    uint8_t    pada0[0xc];
-    CMWInstance_s0074_9370* mInst2;  // +0xac
-    uint8_t    padb0[0x34];
-    Xf_s0074_9370 mXform2;   // +0xe4
-};
-#pragma pack(pop)
-struct SpatialIndex_s0074_9370 {
-    __forceinline int Query(const float* a, const float* b, float r, int maxCount, CMWNode_s0074_9370** out) { return ((SP::cHierGrid*)this)->LineQuery(*(const cSPVector3*)a, *(const cSPVector3*)b, r, maxCount, (void**)out); }   // 0x00702860
-};
-__forceinline void* __cdecl translateXform_s0074_9370(void* out, const Xf_s0074_9370* a, const Xf_s0074_9370* b) { return (void*)translateTransform((void*)out, (void*)a, (void*)b); }   // 0x006271a0
-__forceinline bool  __cdecl SegmentSphere_s0074_9370(const float* a, const float* b, const float* center, float radius, float* t) { return SegmentIntersectsSphere(*(const cSPVector3*)a, *(const cSPVector3*)b, *(const cSPVector3*)center, radius, (float*)t); }   // 0x00700c80
-bool  __cdecl SegmentBox_s0074_9370(const float* a, const float* b, const Xf_s0074_9370* xf, const float* box, float* t);  // 0x00744050
-struct cModelWorld_s0074_9370 {
-    uint8_t pad000[0x118];
-    SpatialIndex_s0074_9370 mIndex;    // +0x118
-    uint8_t pad11c[0x20];
-    int     mField13c;       // +0x13c
-    int     mField140;       // +0x140
-    uint8_t pad144[0x58];
-    CMWNode_s0074_9370* mListHead;     // +0x19c
-    CMWNode_s0074_9370* FindClosestModelHit(const float* a, const float* b, float* outT, float* outPoint,
-                                            float* outNormal, FilterArg64_s0074_9370* arg, int* out1, int* out2);
-};
-inline unsigned TestBit_s0074_9370(uint32_t v, int bit) { return (v >> bit) & 1; }
 // ---- items of slice s00749370 end
 
 // ---- hand-kept items of s0074a290 begin (functions of this slice that mig7 skips stay in the TU and need them; rewrite.py drops items only they use)
@@ -6408,110 +6350,146 @@ bool SP::cModelWorld::BoxAgainstModel(const ::cSPBoundingBox& box, SP::cMWModel*
     return true;
 }
 
-__forceinline void ConsiderNode_s0074_9370(float& bestT, CMWNode_s0074_9370*& best, int& bestOut1, int& bestOut2,
-                                            float* bestPoint, float* bestDir, Xf_s0074_9370& local,
-                                            CMWNode_s0074_9370* n, const float* a, const float* b,
-                                            const FilterArg64_s0074_9370* arg, int* out1, int* out2)
+// ---- The first model along a line ----
+typedef Xf_s0074_9370 PickTransform;
+struct PickedInstance {
+    bool PickLine(const float* start, const float* end, const ::cTransformData* transform, float* distance, float* point, float* normal, int* region, int* triangle);   // 0x0073e410
+};
+struct GridList { char mUnused[0x24]; void* mpBegin; void* mpEnd; };
+typedef bool (__cdecl* LineHitsModelBoxFn)(const cSPVector3& start, const cSPVector3& end, const PickTransform& transform, const cSPBoundingBox& box, float* distance);
+
+// A vector whose three components are all worked out before the first one is stored.
+struct PickVector : ::cSPVector3 {
+    __forceinline PickVector(const float& px, const float& py, const float& pz) { x = px; y = py; z = pz; }
+};
+static __forceinline ::cSPVector3 Subtract(const ::cSPVector3& a, const ::cSPVector3& b) { return PickVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline ::cSPVector3 Add(const ::cSPVector3& a, const ::cSPVector3& b) { return PickVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline ::cSPVector3 Scale(const ::cSPVector3& v, const float& s) { return PickVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline ::cSPVector3 PointAlong(const ::cSPVector3& start, const ::cSPVector3& line, float t)
 {
-    if (!(n->mFlags & 1)) return;
-    if (arg->mInclude != 0 && (n->mMask & arg->mInclude) == 0)
-        return;
-    if ((n->mMask & arg->mExclude) != 0)
-        return;
-    if (arg->mCallback != 0 && !arg->mCallback((char*)n + 8))
-        return;
-    unsigned level;
-    if ((arg->mFlags & 1) && TestBit_s0074_9370(n->mFlags, 8))
-        level = n->mLevel;
-    else
-        level = arg->mLevel;
-
-    local = n->mWorld;
-    if (TestBit_s0074_9370(n->mFlags, 7) || (arg->mFlags & 2)) {
-        local.mModCount++;
-        local.mScale = g_f1485720;
-    }
-    Vector3 pos = local.mTranslation;
-    float hitT;
-    if (!SegmentSphere_s0074_9370(a, b, &pos.x, n->mRadius * local.mScale, &hitT))
-        return;
-
-    float point[3], dir[3];
-    char tmp[sizeof(Xf_s0074_9370)];
-    if (level >= 3 && n->mInst1 && n->mInst1->mpField_cc) {
-        translateXform_s0074_9370(tmp, &n->mXform2, &local);
-        if (!n->mInst1->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
-            return;
-    } else if (level >= 2 && n->mInst2 && n->mInst2->mpField_cc) {
-        translateXform_s0074_9370(tmp, &n->mXform2, &local);
-        if (!n->mInst2->Trace(a, b, (const Xf_s0074_9370*)tmp, &hitT, point, dir, out1, out2))
-            return;
+    return PickVector(start.x + line.x * t, start.y + line.y * t, start.z + line.z * t);
+}
+static __forceinline bool HasLoadedInstance(const SP::cMWModelInternal* model, int index)
+{
+    return model->mModelInstance[index].mpObject && *(int*)((char*)model->mModelInstance[index].mpObject + 0xcc);
+}
+// Tests one model against the line, as closely as the pick level asks for: its mesh, or else its bounding box.
+static __forceinline bool PickModel(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, const SP::cMWPickInfo& info,
+                                    PickTransform& transform, float& t, ::cSPVector3& point, ::cSPVector3& normal, int* region, int* triangle)
+{
+    int level;
+    char world[sizeof(::cSPTransform)];
+    if (!GetPickSetup(model, info, level, transform))
+        return false;
+    const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+    const float radius = model->mBoundingRadius * transform.mScale;
+    if (!SegmentIntersectsSphere(start, end, center, radius, &t))
+        return false;
+    if (level >= 3 && HasLoadedInstance(model, 0)) {
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        PickedInstance* const instance = (PickedInstance*)model->mModelInstance[0].mpObject;
+        if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+            return false;
+    } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+        translateTransform(world, (void*)&model->mInternalTransform, &transform);
+        PickedInstance* const instance = (PickedInstance*)model->mModelInstance[4].mpObject;
+        if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+            return false;
     } else {
-        if (level >= 1 && !(n->mBoxMinX > n->mBoxMaxX)) {
-            if (!SegmentBox_s0074_9370(a, b, &local, &n->mBoxMinX, &hitT))
-                return;
-        }
-        dir[0] = b[0] - a[0];
-        dir[1] = b[1] - a[1];
-        dir[2] = b[2] - a[2];
-        point[0] = a[0] + dir[0] * hitT;
-        point[1] = a[1] + dir[1] * hitT;
-        point[2] = a[2] + dir[2] * hitT;
+        if (level >= 1 && !model->mBoundingBox.IsEmpty() && !((LineHitsModelBoxFn)TransformTwo)(start, end, transform, model->mBoundingBox, &t))
+            return false;
+        point = Add(start, Scale(Subtract(end, start), t));
+        normal.x = end.x - start.x;
+        normal.y = end.y - start.y;
+        normal.z = end.z - start.z;
     }
-
-    if (bestT > hitT) {
-        bestPoint[0] = point[0]; bestPoint[1] = point[1]; bestPoint[2] = point[2];
-        bestDir[0] = dir[0]; bestDir[1] = dir[1]; bestDir[2] = dir[2];
-        if (out1) bestOut1 = *out1;
-        bestT = hitT;
-        best = n;
-        if (out2) bestOut2 = *out2;
-    }
+    return true;
 }
 
 // @ 0x00749370
-CMWNode_s0074_9370* cModelWorld_s0074_9370::FindClosestModelHit(const float* a, const float* b, float* outT,
-                                                                  float* outPoint, float* outNormal,
-                                                                  FilterArg64_s0074_9370* arg, int* out1, int* out2)
+SP::cMWModel* SP::cModelWorld::FindFirstModelAlongLine(const ::cSPVector3& start, const ::cSPVector3& end, float* distance, ::cSPVector3* hitPoint,
+                                                       ::cSPVector3* hitNormal, const SP::cMWPickInfo& info, int* region, int* triangle)
 {
     float bestT = FLT_MAX;
-    CMWNode_s0074_9370* best = 0;
-    int bestOut1 = -1;
-    int bestOut2 = -1;
-    float bestPoint[3];
-    float bestDir[3];
-    Xf_s0074_9370 local;
-
-    if (mField13c != mField140 && ((cGlobalA*)SP::sAppProperties)->sub->f2c > 1) {
-        CMWNode_s0074_9370* results[0x400];
-        int count = mIndex.Query(a, b, 0.0f, 0x400, results);
-        if (count <= 0)
-            return 0;
-        for (int i = 0; i < count; ++i)
-            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, results[i], a, b, arg, out1, out2);
+    SP::cMWModelInternal* best = 0;
+    int bestRegion = -1;
+    int bestTriangle = -1;
+    ::cSPVector3 bestPoint, bestNormal;
+    float t;
+    ::cSPVector3 point, normal;
+    PickTransform transform;
+    if (((const GridList&)mHierGrid).mpBegin != ((const GridList&)mHierGrid).mpEnd && ((cGlobalA*)SP::sAppProperties)->sub->f2c > 1) {
+        SP::cMWModelInternal* models[0x400];
+        const int count = mHierGrid.LineQuery(start, end, 0.0f, 0x400, (void**)models);
+        for (int i = 0; i < count; ++i) {
+            SP::cMWModelInternal* const model = models[i];
+            if (PickModel(model, start, end, info, transform, t, point, normal, region, triangle) && t < bestT) {
+                bestT = t;
+                bestPoint = point;
+                bestNormal = normal;
+                if (region)
+                    bestRegion = *region;
+                if (triangle)
+                    bestTriangle = *triangle;
+                best = model;
+            }
+        }
     } else {
-        CMWNode_s0074_9370* anchor = (CMWNode_s0074_9370*)&mListHead;
-        CMWNode_s0074_9370* n = mListHead;
-        if (n == anchor)
-            return 0;
-        do {
-            ConsiderNode_s0074_9370(bestT, best, bestOut1, bestOut2, bestPoint, bestDir, local, n, a, b, arg, out1, out2);
-            n = n->mpNext;
-        } while (n != anchor);
+        // The same test, written out.
+        for (eastl::intrusive_list_node* node = mModelList.mAnchor.mpNext; node != &mModelList.mAnchor; node = node->mpNext) {
+            SP::cMWModelInternal* const model = static_cast<SP::cMWModelInternal*>(node);
+            int level;
+            char world[sizeof(::cSPTransform)];
+            if (!GetPickSetup(model, info, level, transform))
+                continue;
+            const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+            const float radius = model->mBoundingRadius * transform.mScale;
+            if (!SegmentIntersectsSphere(start, end, center, radius, &t))
+                continue;
+            if (level >= 3 && HasLoadedInstance(model, 0)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                PickedInstance* const instance = (PickedInstance*)model->mModelInstance[0].mpObject;
+                if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+                    continue;
+            } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+                translateTransform(world, (void*)&model->mInternalTransform, &transform);
+                PickedInstance* const instance = (PickedInstance*)model->mModelInstance[4].mpObject;
+                if (!instance->PickLine(&start.x, &end.x, (const ::cTransformData*)world, &t, &point.x, &normal.x, region, triangle))
+                    continue;
+            } else {
+                if (level >= 1 && !model->mBoundingBox.IsEmpty() && !((LineHitsModelBoxFn)TransformTwo)(start, end, transform, model->mBoundingBox, &t))
+                    continue;
+                point = PointAlong(start, Subtract(end, start), t);
+                normal.x = end.x - start.x;
+                normal.y = end.y - start.y;
+                normal.z = end.z - start.z;
+            }
+            if (t < bestT) {
+                bestT = t;
+                bestPoint = point;
+                bestNormal = normal;
+                best = model;
+                if (region)
+                    bestRegion = *region;
+                if (triangle)
+                    bestTriangle = *triangle;
+            }
+        }
     }
-
-    if (!best)
-        return 0;
-    if (outT) *outT = bestT;
-    if (outPoint) {
-        outPoint[0] = bestPoint[0]; outPoint[1] = bestPoint[1]; outPoint[2] = bestPoint[2];
+    if (best) {
+        if (distance)
+            *distance = bestT;
+        if (hitPoint)
+            *hitPoint = bestPoint;
+        if (hitNormal)
+            *hitNormal = bestNormal;
+        if (region)
+            *region = bestRegion;
+        if (triangle)
+            *triangle = bestTriangle;
+        return best;
     }
-    if (outNormal) {
-        outNormal[0] = bestDir[0]; outNormal[1] = bestDir[1]; outNormal[2] = bestDir[2];
-    }
-    if (out1) *out1 = bestOut1;
-    if (out2) *out2 = bestOut2;
-    return (CMWNode_s0074_9370*)((char*)best + 8);
+    return 0;
 }
 
 static __forceinline void MakeIdentity_s0074a290(::cSPTransform& xf)
@@ -7981,7 +7959,6 @@ bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrV
 }
 
 // ---- Picking models along a line ----
-typedef Xf_s0074_9370 PickTransform;
 struct PickBounds { ::cSPVector3 mMin, mMax; };
 struct PickBasis { float m[9]; };
 // A model's bounding box as it is passed by value, copied one float at a time.
@@ -8022,10 +7999,6 @@ static __forceinline bool GetLinePickSetup(const SP::cMWModelInternal* model, co
         transform.mScale = 1.0f;
     }
     return true;
-}
-static __forceinline bool HasLoadedInstance(const SP::cMWModelInternal* model, int index)
-{
-    return model->mModelInstance[index].mpObject && *(int*)((char*)model->mModelInstance[index].mpObject + 0xcc);
 }
 static __forceinline bool LineHitsSphere(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, float modelRadius, float lineRadius, float* distance)
 {
