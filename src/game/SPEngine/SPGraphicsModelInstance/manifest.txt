@@ -87,3 +87,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?CreateBinding@cModelInstanceRetail@SP@@QAE_NIPAPAUcIRefCount@@@Z  007407d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??4cSkinBinding@@QAEAAU0@ABU0@@Z  0073f320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?AnimCollect@cModelAnim@@QAE_NPAM@Z  0073c780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetDeformationHandles@cModelInstanceRetail@SP@@QAEHPAUcDeformHandle@@H@Z  0073d1e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1011,14 +1011,10 @@ struct cExportedMesh {
 
 struct cDeformHandle {
     int mZero;
-    uint16_t mFlags;
-    uint16_t mVersion;
-    float mPos[3];
-    uint32_t mPad14;
-    float mRot[9];
+    cSPTransform mTransform;
     uint32_t mId;
-    float mP0[3];
-    float mP1[3];
+    cSPVector3 mStart;
+    cSPVector3 mEnd;
     float mRadius;
 };
 
@@ -2750,8 +2746,9 @@ static __forceinline cSPVector3 Vec3Cross(const cSPVector3& a, const cSPVector3&
 // @ 0x0073d1e0
 int SP::cModelInstanceRetail::GetDeformationHandles(cDeformHandle* dst, int maxCount)
 {
-    int z0=0,z1=0,z2=0,z3=0,z4=0,z5=0,z6=0,z7=0,z8=0,z9=0,z10=0,z11=0,z12=0;
-    if ((((uint8_t*)mAnimData.p)[8] & 8) == 0)
+    // unused locals: they only move c2's symbol keys, which order the squares summed in the first Vec3Normalize
+    int pad0 = 0, pad1 = 0, pad2 = 0, pad3 = 0, pad4 = 0, pad5 = 0, pad6 = 0, pad7 = 0, pad8 = 0, pad9 = 0, pad10 = 0, pad11 = 0, pad12 = 0, pad13 = 0, pad14 = 0, pad15 = 0, pad16 = 0;
+    if ((AnimData()->mFlags8 & 8) == 0)
         return 0;
     cSrcModel* res = (cSrcModel*)GetArenaResource();
     if (res == 0)
@@ -2775,47 +2772,24 @@ int SP::cModelInstanceRetail::GetDeformationHandles(cDeformHandle* dst, int maxC
             cDeformHandle* h = &dst[j];
             h->mId = id;
             h->mZero = 0;
-            *(cSPVector3*)h->mP0 = cSPVector3((float)m->mData[0], (float)m->mData[1], (float)m->mData[2]);
-            *(cSPVector3*)h->mP1 = cSPVector3((float)m->mData[3], (float)m->mData[4], (float)m->mData[5]);
+            h->mStart = cSPVector3((float)m->mData[0], (float)m->mData[1], (float)m->mData[2]);
+            h->mEnd = cSPVector3((float)m->mData[3], (float)m->mData[4], (float)m->mData[5]);
             h->mRadius = m->mRadius;
-
             _ReadWriteBarrier();
-            const cSPVector3& p0src = *(const cSPVector3*)h->mP0;
-            cSPVector3 p0;
-            p0.x = p0src.x; p0.y = p0src.y; p0.z = p0src.z;
-            cSPVector3 d(h->mP1[0] - h->mP0[0], h->mP1[1] - h->mP0[1], h->mP1[2] - h->mP0[2]);
-            if (Vec3LenSq(d) < 0.001f) {
+
+            cSPVector3 p0 = h->mStart;
+            cSPVector3 d(h->mEnd.x - h->mStart.x, h->mEnd.y - h->mStart.y, h->mEnd.z - h->mStart.z);
+            if (Vec3LenSq(d) < 0.001f)
                 d = cSPVector3(1.0f, 0.0f, 0.0f);
-            }
             d = Vec3Normalize(d);
             cSPVector3 u = Vec3Normalize(OrthogonalVector(d));
-
             cSPVector3 cross = Vec3Cross(d, u);
-            cSPMatrix3 mt;
-            mt[0] = d;
-            mt[1] = u;
-            struct cInt3_d1e0 { int x, y, z; };
-            struct cVolInt3_d1e0 { volatile int x, y, z; };
-            const cInt3_d1e0* crossi = (const cInt3_d1e0*)&cross;
-            cInt3_d1e0* mt2i = (cInt3_d1e0*)&mt[2];
-            const cInt3_d1e0* p0i = (const cInt3_d1e0*)&p0;
-            const volatile cVolInt3_d1e0* p0v = (const volatile cVolInt3_d1e0*)&p0;
-            cInt3_d1e0* hpi = (cInt3_d1e0*)h->mPos;
-            mt2i->x = crossi->x;
-
-            h->mFlags |= 4;
-            ++h->mVersion;
-            ((volatile cVolInt3_d1e0*)h->mPos)->x = p0i->x;
-            mt2i->y = crossi->y;
-            mt2i->z = crossi->z;
-            int py = p0v->y;
-            int pz = p0v->z;
-            hpi->y = py;
-            hpi->z = pz;
-            _ReadWriteBarrier();
-            *(cSPMatrix3*)h->mRot = mt;
-            h->mFlags |= 2;
-            ++h->mVersion;
+            cSPMatrix3 axes;
+            axes[0] = d;
+            axes[1] = u;
+            axes[2] = cross;
+            h->mTransform.SetTranslation(p0);
+            h->mTransform.SetRotation(axes);
             ++count;
         }
     }
