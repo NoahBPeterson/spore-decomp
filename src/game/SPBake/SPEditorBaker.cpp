@@ -4919,162 +4919,98 @@ struct Obj_s0041_1b90 {
     Obj_s0041_1b90& operator=(const Obj_s0041_1b90&);
 };
 }
+namespace impostor { struct PropertyOwner; struct ModelWorld; }
+void BakeImpostorSprites(impostor::PropertyOwner* props, impostor::ModelWorld* world, void* notifyTarget);   // 0x00430e70
+uint32_t FUN_004bba50(int type);                                             // 0x004bba50
+bool __cdecl SaveModelResources(uint32_t instance, uint32_t group, EA::ResourceMan::Database* database, char replace);   // 0x00756030
 namespace B {
-struct IRelease { virtual void v0(); virtual void Release(); };
-}
-namespace B {
-struct IProps {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-    virtual void SetValue(uint32_t id, void* v);
+struct Key { uint32_t instance, type, group; Key() { instance = 0; type = 0; group = 0; } };
+struct GroupBits {
+    uint32_t part : 8, kind : 8, tag : 8, region : 5, rest : 3;
+    GroupBits(uint32_t group) { *(uint32_t*)this = group; }
 };
-}
-namespace B {
-struct IResMgr {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual bool Open(uint32_t inst, uint32_t key, uint32_t arg);
+__forceinline uint32_t GroupWithKind(uint32_t group, uint32_t kind) { ((GroupBits&)group).kind = kind; return group; }
+__forceinline uint32_t GroupWithRegion(uint32_t group, uint32_t region) { ((GroupBits&)group).region = region; return group; }
+struct IRefObject { virtual int AddRef(); virtual int Release(); };
+struct IPropertyValues : IRefObject {
+    virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetValue(uint32_t id, const EA::Variant& value);            // +0x14
 };
-}
-namespace B {
-struct IIter {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-    virtual bool Next(void* key, IRelease** out, int, int, int, int);
+struct IPropertyLists {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool Find(uint32_t instance, uint32_t group, IPropertyValues** out);   // +0x2c
 };
-}
-namespace B {
-struct TransformHdr { uint32_t pad; float x, y, pad2, z; };
-}
-namespace B {
-struct ModelEntry { uint32_t pad; uint16_t type; uint16_t pad2; TransformHdr* hdr; };
-}
-namespace B {
-struct ModelList : VectorU32 { uint32_t pad[2]; ModelEntry** items; };
-}
-namespace B {
-struct Inner { uint32_t pad[0x2e]; ModelList* models; };
-}
-namespace B {
-struct Mid { uint32_t pad[2]; Inner* inner; };
-}
-namespace B {
-struct Cam { char pad[0x70]; float x, y, z; };
-}
-namespace B {
-struct Cell_s0041_1b90 { uint32_t pad[2]; Mid* mid; };
-}
-namespace B {
-struct Counter { uint32_t pad[5]; float scale; };
-}
-namespace B {
-struct Obj2;
-}
-namespace B {
-IResMgr* GetResMgr();
-}
-namespace B {
-int64_t __fastcall ReadCounter(Counter*);
-}
-namespace B {
-void __fastcall UpdateCounter(Counter*);
-}
-namespace B {
-IIter* GetIter();
-}
-namespace B {
-bool __cdecl GetBoolProperty_s00dd_85c0(IProps*, uint32_t, bool*);
-}
-namespace B {
-uint32_t __cdecl GetNameId(uint32_t);
-}
-namespace B {
-void* __cdecl AllocBuf(uint32_t);
-}
-namespace B {
-void __cdecl BindKey(uint32_t, uint32_t, void*, int);
-}
-namespace B {
-void __cdecl PutBack(void*, int);
-}
-namespace B {
-void __cdecl ApplyProps(IProps*, uint32_t, int);
-}
-namespace B {
-struct Obj2 {
-    virtual void vf0();
-    virtual void vf1();
-    virtual void vf2();
-    virtual void vf3();
-    virtual void vf4();
-    virtual void vf5();
-    virtual void vf6();
-    virtual void vf7();
-    virtual void vf8();
-    virtual void vf9();
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
-    virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();
-    virtual void vf21();
-    virtual void vf22();
-    virtual void vf23();
-    virtual void vf24();
-    virtual void vf25();
-    virtual void vf26();
-    virtual void vf27();
-    virtual void SetPreBaked(uint32_t* key, bool v, const wchar_t* name);
-    char pad0[0x74 - 4];
-    uint32_t f74;
-    char pad1[0x228 - 0x78];
-    uint32_t keyInst, keyType, keyGroup;   // 0x228
-    uint32_t f234;
-    uint16_t flags;                        // 0x238
-    char pad3[0x240 - 0x23a];
-    Cell_s0041_1b90* cell;                            // 0x240
-    char pad4[0x1114 - 0x244];
-    int cntA;
-    char pad5[0x1120 - 0x1118];
-    int cntB;
-    float sumA;
-    float lastA;
-    char pad6[0x1138 - 0x112c];
-    Counter c1;
-    Counter c2;
-    void ApplyBlend(uint32_t* key, float a, float b);
-    void Tick();
+struct IResources {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual bool Load(const Key& key, IRefObject** out, int, int, int, int);       // +0x0c
 };
-}
-namespace B {
-struct IKeyHolder { virtual void v0(); virtual void Release(); };
-}
-namespace B {
-}
-namespace B {
-struct Str16 {
-    uint32_t pad[4]; uint16_t kind; uint16_t flags;
-    Str16& Assign(const uint32_t& v);          // 0x00422eb0
-    void   Destruct(bool b) { ((EA::Variant*)this)->Destruct(b); }
+template <class T> struct Ref {
+    T* mpObject;
+    Ref() : mpObject(0) {}
+    ~Ref() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    T* get() const { return mpObject; }
+    T** Out() { return (T**)((OwnPtrV1*)this)->Reset(); }                    // 0x0041d870
+    T** Address() {
+        if (mpObject) {
+            T* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct IntValue : EA::Variant {
+    IntValue(const int& value) { mTypeId = 9; mFlags = 2; *(EA::Variant*)this = value; }
+};
+struct Timer : EA::Stopwatch {
+    float Seconds() const { return (float)GetElapsedTimeCycles() * mfStopwatchCyclesToUnitsCoefficient; }
+};
+struct Transform { uint32_t pad; float x, y, pad2, z; };
+struct Part { uint32_t pad; uint16_t type; uint16_t pad2; Transform* transform; };
+struct PartVector : VectorU32 {
+    Part** mpBegin;
+    Part*& operator[](int i) { return mpBegin[i]; }
+};
+struct PartList { uint32_t pad[2]; PartVector parts; };
+struct ModelInfo : IRefObject { uint32_t pad[5]; int modelType; };
+struct Model : IRefObject {
+    uint32_t pad4;
+    Ref<ModelInfo> info;                                                     // 0x08
+    char padC[0xb8 - 0xc];
+    PartList* parts;                                                         // 0xb8
+};
+struct Creature : IRefObject {
+    uint32_t pad4;
+    Ref<Model> model;                                                        // 0x08
+    char padC[0x70 - 0xc];
+    float x, y, z;                                                           // 0x70
+};
+struct Baker {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void SavePreBaked(const Key& key, bool overwrite, const wchar_t* folder);   // +0x70
+    char pad8[0x74 - 8];                                                    // the timers align the members to 8
+    Ref<IRefObject> mWorld;                                                  // 0x74
+    char pad78[0x228 - 0x78];
+    Key mKey;                                                                // 0x228
+    uint32_t pad234;
+    uint16_t mOptions;                                                       // 0x238  2 = do not save, 0x40 = prebaked, 0x80 = overwrite
+    char pad23a[0x240 - 0x23a];
+    Ref<Creature> mpCreature;                                                // 0x240
+    char pad244[0x1114 - 0x244];
+    int mNumFinished;                                                        // 0x1114
+    char pad1118[0x1120 - 0x1118];
+    int mNumBakes;                                                           // 0x1120
+    float mTotalTime;                                                        // 0x1124
+    float mLastTime;                                                         // 0x1128
+    char pad112c[0x1138 - 0x112c];
+    Timer mSetupTimer;                                                       // 0x1138
+    Timer mBakeTimer;                                                        // 0x1150
+    void Finish();
 };
 }
 // ---- items of slice s00411b90 end
@@ -10236,73 +10172,63 @@ __declspec(noinline) Obj_s0041_1b90& Obj_s0041_1b90::operator=(const Obj_s0041_1
 }  // namespace A
 
 // @ 0x00411e50
+// Finishes a bake: moves the first part to the creature's position, stores the model type and impostor sprites in the
+// property list, adds up the time, saves the model resources and sends the selection messages.
+// The names timeWeight (total bake time) and elapsedWeight (time of this bake) come from the /Od slot order.
 namespace B {
-void Obj2::Tick()
+void Baker::Finish()
 {
-    uint32_t keyI = keyInst;
-    uint32_t keyT = keyType;
-    uint32_t keyG = keyGroup;
-    ModelList* list = cell->mid->inner->models;
-    if (list) {
-        if (!list->empty() && (*list->items)->type == 0x210) {
-            TransformHdr* h = (*list->items)->hdr;
-            h->x = ((Cam*)cell)->x;
-            h->y = ((Cam*)cell)->y;
-            h->z = ((Cam*)cell)->z;
-        }
+    Key kKey = mKey;
+    PartList* pList = mpCreature->model->parts;
+    if (pList && !pList->parts.empty() && pList->parts[0]->type == 0x210) {
+        Transform* transform = pList->parts[0]->transform;
+        transform->x = mpCreature->x;
+        transform->y = mpCreature->y;
+        transform->z = mpCreature->z;
     }
-    IProps* props = 0;
-    IResMgr* mgr = GetResMgr();
-    if (mgr->Open(keyI, (keyG & 0xffff00ff) | 0x6200, 0)) {
-        bool flag;
-        if (GetBoolProperty_s00dd_85c0(props, 0x3f32ad2, &flag) && flag) {
-            if (keyT == 0x438f6347) {
-                uint32_t nameId = GetNameId(0);
-                Str16 s;
-                s.kind = 2;
-                s.flags = 9;
-                s.Assign(nameId);
-                props->SetValue(0x4239b99, &s);
-                if (s.kind & 4) s.Destruct(false);
+    Ref<IPropertyValues> pProps;
+    if (((IPropertyLists*)SP::PropertyManager())->Find(kKey.instance, GroupWithKind(kKey.group, 0x62), pProps.Out())) {
+        bool wantsSprites;
+        if (GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)pProps.get(), 0x3f32ad2, wantsSprites) && wantsSprites) {
+            if (kKey.type == 0x438f6347) {
+                ScratchSlots<3>();
+                int modelType = mpCreature->model->info->modelType;
+                pProps->SetValue(0x4239b99, IntValue(FUN_004bba50(modelType)));
             }
-            ApplyProps(props, f74, 0);
+            BakeImpostorSprites((impostor::PropertyOwner*)pProps.mpObject, (impostor::ModelWorld*)mWorld.get(), 0);
         }
     }
-    float a = 0.0f, b = 0.0f;
-    UpdateCounter(&c2);
-    b = (float)ReadCounter(&c2) * c2.scale;
-    a = (float)ReadCounter(&c1) * c1.scale + b;
-    lastA = b;
-    sumA = sumA + b;
-    cntB = cntB + 1;
-    if (flags & 0x40)
-        SetPreBaked(&keyI, (flags & 0x80) != 0, L"PreBaked");
-    cntA = cntA + 1;
-    if (!(flags & 2)) {
-        void* buf = AllocBuf(0x11ac1ac);
-        BindKey(keyInst, keyGroup, buf, 1);
-        uint32_t g2 = (keyGroup & 0xffff00ff) | 0xe300;
-        BindKey(keyInst, g2, buf, 1);
-        if (((keyG >> 16) & 0xff) == 0x62) {
-            IKeyHolder* holder = 0;
-            IResMgr* m2 = GetResMgr();
-            if (holder) { IKeyHolder* t = holder; holder = 0; t->Release(); }
-            if (m2->Open(keyI, (keyG & 0xe0ffffff) | 0x01000000, 0)) {
-                IIter* it = GetIter();
+    float timeWeight = 0.0f;
+    float elapsedWeight = 0.0f;
+    mBakeTimer.Stop();
+    elapsedWeight = mBakeTimer.Seconds();
+    timeWeight = mSetupTimer.Seconds() + elapsedWeight;
+    mLastTime = elapsedWeight;
+    mTotalTime += elapsedWeight;
+    ++mNumBakes;
+    if (mOptions & 0x40)
+        SavePreBaked(kKey, (mOptions & 0x80) != 0, L"PreBaked");
+    ++mNumFinished;
+    if (!(mOptions & 2)) {
+        EA::ResourceMan::Database* saveArea = (EA::ResourceMan::Database*)SP_GetSaveArea(0x11ac1ac);
+        SaveModelResources(mKey.instance, mKey.group, saveArea, true);
+        SaveModelResources(mKey.instance, GroupWithKind(mKey.group, 0xe3), saveArea, true);
+        if (GroupBits(kKey.group).tag == 0x62) {
+            Ref<IPropertyValues> modelProps;
+            if (((IPropertyLists*)SP::PropertyManager())->Find(kKey.instance, GroupWithRegion(kKey.group, 1), modelProps.Address())) {
+                IResources* resources = (IResources*)SP::ResourceManager();
                 for (int i = 0; i < 4; ++i) {
-                    uint32_t k[4] = { 0, 0, 0, 0 };
-                    if (SP::GetPropertyAsKey_006a1250(holder, 0xf9efbb + i, k) && ((k[2] >> 24) & 0x1f) == 1) {
-                        IRelease* out = 0;
-                        if (it->Next(k, &out, 0, 0, 0, 0)) PutBack(out, 1);
-                        if (out) out->Release();
-                    }
+                    Key modelKey;
+                    Ref<IRefObject> resource;
+                    if (SP::GetPropertyAsKey_006a1250(modelProps.get(), 0xf9efbb + i, &modelKey) &&
+                        GroupBits(modelKey.group).region == 1 &&
+                        resources->Load(modelKey, resource.Address(), 0, 0, 0, 0))
+                        SendSel::FreeTarget((SendSel::Target*)resource.mpObject, 1);
                 }
             }
-            if (holder) holder->Release();
         }
     }
-    ApplyBlend(&keyInst, a, b);
-    if (props) ((IRelease*)props)->Release();
+    ((SendSel::Panel_s0041_11e0*)this)->PostSelectionMessages((SendSel::Params*)&mKey, timeWeight, elapsedWeight);
 }
 }  // namespace B
 
