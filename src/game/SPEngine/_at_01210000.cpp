@@ -443,14 +443,6 @@ static void __forceinline release_ref_01214320(void* fp, int off)
     if (p) p->release();
 }
 
-// @ 0x01214320
-void Unwind_01214320(Frame fp)
-{
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    ((T_7a9610*)((char*)fp + 0x0c))->d();
-    cleanup_delete(Slot(fp, 0x10), g_013eb8a4);
-}
-
 // @ 0x01214420
 void Unwind_01214420(Frame fp)
 {
