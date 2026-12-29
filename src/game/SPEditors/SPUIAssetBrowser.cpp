@@ -5781,6 +5781,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
                 made = new("Sporepedia", 0, 0, 0, 0) TimelineSporepediaCardData();
             card.Assign(made);
             Card* c = card.p;
+            _ReadWriteBarrier();
             c->SetKey((Key_s0064_acd0*)&k4);
             CardWrapFn w = ((ConfigTable*)cfgId)->GetWrapper(c->GetTypeID());
             if (w) {
@@ -5812,6 +5813,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
         f1a0 = m->f1c;
         uint32_t t20 = m->f20;
         f1a4 = t20;
+        _ReadWriteBarrier();
         if (f1a0 == 0 && t20 == 0)
             f1a8 = 0;
         else
@@ -5879,7 +5881,8 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     if (show) {
         uint32_t v = m->f10;
         if (!v) {
-            if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x3449565e, &v)) {
+            const SP::cPropertyList* list = (const SP::cPropertyList*)props;
+            if (SP::GetPropertyAsKeyInstance(list, 0x3449565e, &v)) {
                 fm.Init(v);
                 fm.flagB = 1;
             } else {

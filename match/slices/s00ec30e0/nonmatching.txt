@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ec30e0  1356  jump-command update: 8-arg action reconstructed with every branch/call present but the nav/value dispatch is not fully recovered and our body is 1333 vs retail 1078 bytes (extra inlined move/goal blocks). The GetDamageState callee annotation was corrected to 0x008e7f80 (the old 0x0041e0d0 was wrong; GetFileCount was not this function), resolving the equiv symbol conflict. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv: FAIL 5/5 valid (call #0 to 00ec02e0 arg 40020000 vs 40030000)

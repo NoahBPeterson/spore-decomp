@@ -98,13 +98,6 @@ void* __cdecl s01211270_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211360
-void* __cdecl s01211360_cleanup(Frame fp)
-{
-    cleanup_delete(((void**)((char*)fp - 0x54))[0], g_tagUI13eb8a4);
-    return 0;
-}
-
 // ============================================================================================================
 // @ 0x012114d0  ~VectorBase at [ebp-0x20], then the -0x30 sub-object (three funclets)
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0(); }; // 0x004e1bf0
@@ -249,13 +242,6 @@ void* __cdecl s01211c60_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211d00
-void* __cdecl s01211d00_cleanup(Frame fp)
-{
-    eh_vector_destructor_iterator((char*)fp - 0x24, 4, 6, (void (*)(void*))0x0073a820);
-    return 0;
-}
-
 // ============================================================================================================
 // @ 0x01211d60  ~T_7455d0 at -0x28, then placement delete(ptr=[ebp+4], [[ebp-0x2c]+0x18]), then handler record.
 struct Alloc_01211d60;

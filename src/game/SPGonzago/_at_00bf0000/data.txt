@@ -1,1 +1,2 @@
 0169cc08 gPhaseAdvanceRate
+01469284 gStrategyTable
