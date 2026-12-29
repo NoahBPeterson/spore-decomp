@@ -2483,7 +2483,7 @@ struct IFlaggedRelease {
     virtual void Release(int keep);                        // +0x00
 };
 struct IEffectsHandler {
-    virtual void pad00();                                  // +0x00
+    virtual void AddRef();                                 // +0x00
     virtual void Release();                                // +0x04
     virtual void Delete(int unused);                       // +0x08
     virtual void SetEnabled(int enabled);                  // +0x0c
@@ -2526,7 +2526,7 @@ struct IAudioSystem_s00e4_4200 {                                      // EA::Aud
     virtual void* GetListener();                           // +0x20
 };
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }   // 0x00805070
-void SP_KillSetiEffects(uint32_t id, void* system);        // 0x00435ed0
+void RecordEvent2(unsigned int id, unsigned int system);   // 0x00435ed0
 namespace SP { extern "C" void* Renderer_0067dd50(); }       // 0x0067dd50
 extern "C" cUIHints*        FUN_0067cac0();                // 0x0067cac0
 struct cSPUITimeline_s00e4_4200 {
@@ -2589,31 +2589,10 @@ struct cSPUITimeline_s00e4_4200 {
 
     IWindow_s00e4_4200* Self() { return (IWindow_s00e4_4200*)&mSelfWindow; }     // the embedded window at +0x04
 
-    void Show(int show);                                   // 0x00e44200
+    void Show(bool show);                                  // 0x00e44200
     bool HandleTimelineMessage(uint32_t msgID, void* payload); // 0x00e449b0
     void FUN_00e37910() { ((SP::cSPUITimeline*)this)->FUN_00e37910(); }   // 0x00e37910
 };
-static __forceinline void HideLevelWindow(cSPUILayout_s00e4_4200* layout, uint32_t id)
-{
-    if (layout->FindWindowByID(id, 1))
-        layout->FindWindowByID(id, 1)->SetVisible(1, 0);
-}
-static __forceinline void ShowWindowByID(cSPUILayout_s00e4_4200* layout, uint32_t id, int visible)
-{
-    layout->FindWindowByID(id, 1)->SetVisible(1, visible);
-}
-static __forceinline void ClearWindowRect(cSPUILayout_s00e4_4200* layout, uint32_t id)
-{
-    IWindow_s00e4_4200* hidden = layout->FindWindowByID(id, 1);
-    hidden->SetVisible(1, 0);
-    IWindow_s00e4_4200* cleared = layout->FindWindowByID(id, 1);
-    RwVector4 empty = { 0.0f, 0.0f, 0.0f, 0.0f };
-    cleared->SetLayoutData(&empty);
-}
-static __forceinline void TintWindow(cSPUILayout_s00e4_4200* layout, uint32_t id)
-{
-    layout->FindWindowByID(id, 1)->SetShadeColor(0xff4b4b4b);
-}
 // ---- items of slice s00e44200 end
 
 // ---- items of slice s00e3dca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -8390,31 +8369,70 @@ cUITimelineSubsystem::cUITimelineSubsystem()
       m5c8(0), m5cc(0), m5d0(0) {
 }
 
+// ---- inlined helpers of the timeline's Show ----
+struct cTimelineArea : EA::RectT<float> {
+    cTimelineArea(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+};
+static __forceinline EA::UTFWin::IWindow* FindTimelineWindow(cSPUILayout_s00e4_4200* layout, uint32_t id)
+{
+    return ((::cSPUILayout*)layout)->FindWindowByID(id, true);
+}
+static __forceinline void ShowTimelineWindow(cSPUILayout_s00e4_4200* layout, uint32_t id, bool visible)
+{
+    EA::UTFWin::IWindow* const window = FindTimelineWindow(layout, id);
+    if (window)
+        window->SetFlag(1, visible);
+}
+static __forceinline void HideTimelineWindow(cSPUILayout_s00e4_4200* const& layout, uint32_t id)
+{
+    if (((::cSPUILayout*)layout)->FindWindowByID(id, true))
+        ((::cSPUILayout*)layout)->FindWindowByID(id, true)->SetFlag(1, false);
+}
+static __forceinline void EmptyTimelineWindow(cSPUILayout_s00e4_4200* const& layout, uint32_t id)
+{
+    ((::cSPUILayout*)layout)->FindWindowByID(id, true)->SetFlag(1, false);
+    ((::cSPUILayout*)layout)->FindWindowByID(id, true)->SetArea(cTimelineArea(0.0f, 0.0f, 0.0f, 0.0f));
+}
+// The level of the game mode in the timeline's windows; other modes leave it unset.
+static __forceinline int GetTimelineLevel()
+{
+    int level;
+    switch (SP::GetCurrentGameMode()) {
+    case 0x1654c00: level = 0; break;
+    case 0x1654c01: level = 1; break;
+    case 0x1654c02: level = 2; break;
+    case 0x1654c04: level = 3; break;
+    case 0x1654c05: level = 4; break;
+    case 0x1654c10: level = 5; break;
+    }
+    return level;
+}
+
 // @ 0x00e44200
-void cSPUITimeline_s00e4_4200::Show(int show)
+void cSPUITimeline_s00e4_4200::Show(bool show)
 {
     if (!show && !mpLayout->IsVisible())
         return;
 
     if (show != mpLayout->IsVisible()) {
-        cSPUILayoutManager* mgr = SPUIHelpers::GetLayoutManager();
+        cSPUILayoutManager* const layouts = SPUIHelpers::GetLayoutManager();
         if (show) {
-            mgr->SetAllWorldsVisibility(false);
-            mgr->SetWorldVisibility(0x8c509d6c, true);
-            mgr->SetWorldVisibility(0x5b598f6, true);
-            mgr->SetWorldVisibility(0x5b598f7, true);
+            layouts->SetAllWorldsVisibility(false);
+            layouts->SetWorldVisibility(0x8c509d6c, true);
+            layouts->SetWorldVisibility(0x5b598f6, true);
+            layouts->SetWorldVisibility(0x5b598f7, true);
         } else {
-            mgr->SetWorldVisibility(0x8c509d6c, false);
-            mgr->SetWorldVisibility(0x5b598f6, false);
-            mgr->SetWorldVisibility(0x5b598f7, false);
-            mgr->SetAllWorldsVisibility(true);
+            layouts->SetWorldVisibility(0x8c509d6c, false);
+            layouts->SetWorldVisibility(0x5b598f6, false);
+            layouts->SetWorldVisibility(0x5b598f7, false);
+            layouts->SetAllWorldsVisibility(true);
         }
     }
-    mpLayout->SetVisibility(show);
+    ((::cSPUILayout*)mpLayout)->SetVisibility(show);
 
     if (show) {
-        IAudioSystem_s00e4_4200* audio = (IAudioSystem_s00e4_4200*)GetSystemAT();
-        SP_KillSetiEffects(0x6d093bee, audio ? audio->GetListener() : 0);
+        IAudioSystem_s00e4_4200* const audio = (IAudioSystem_s00e4_4200*)GetSystemAT();
+        RecordEvent2(0x6d093bee, audio ? (unsigned int)audio->GetListener() : 0);
         SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)mpModalOwner, 0, false);
         ((IMessageServer*)SP::MessageServer())->BeginModal(0x4a07018, 0, 0);
         mbPanelReady = false;
@@ -8426,103 +8444,64 @@ void cSPUITimeline_s00e4_4200::Show(int show)
             mbCreatureWindowShown = false;
         }
         if (mbTribeWindowShown) {
-            ((cWindowManager*)SP::WindowManager())->ShowWindow(1, mpTribeWindow);
+            ((cWindowManager*)SP::WindowManager())->ShowWindow(1, mpCivWindow);
             mbTribeWindowShown = false;
         }
     }
 
-    FUN_0067cac0()->SetEnabled(show == 0, 1);
+    FUN_0067cac0()->SetEnabled(!show, 1);
 
     if (mpCreatureButton)
-        mpCreatureButton->SetVisible(1, show);
+        ((EA::UTFWin::IWindow*)mpCreatureButton)->SetFlag(1, show);
     if (mpTribeButton)
-        mpTribeButton->SetVisible(1, show);
-
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x4486ae8, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x4486b30, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x54e53d9d, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0xf54a5ddc, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x61388da, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x61388db, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x694d94c, 1))
-        w->SetVisible(1, show);
-    if (IWindow_s00e4_4200* w = mpLayout->FindWindowByID(0x694d94b, 1))
-        w->SetVisible(1, show);
+        ((EA::UTFWin::IWindow*)mpTribeButton)->SetFlag(1, show);
+    ShowTimelineWindow(mpLayout, 0x4486ae8, show);
+    ShowTimelineWindow(mpLayout, 0x4486b30, show);
+    ShowTimelineWindow(mpLayout, 0x54e53d9d, show);
+    ShowTimelineWindow(mpLayout, 0xf54a5ddc, show);
+    ShowTimelineWindow(mpLayout, 0x61388da, show);
+    ShowTimelineWindow(mpLayout, 0x61388db, show);
+    ShowTimelineWindow(mpLayout, 0x694d94c, show);
+    ShowTimelineWindow(mpLayout, 0x694d94b, show);
 
     if (show) {
-        int level;
-        switch (SP::GetCurrentGameMode()) {
-        case 0x1654c00: level = 0; break;
-        case 0x1654c01: level = 1; break;
-        case 0x1654c02: level = 2; break;
-        case 0x1654c04: level = 3; break;
-        case 0x1654c05: level = 4; break;
-        case 0x1654c10: level = 5; break;
-        default:        level = show; break;
-        }
+        HideTimelineWindow(mpLayout, 0x15503770);
+        HideTimelineWindow(mpLayout, 0x15503771);
+        HideTimelineWindow(mpLayout, 0x15503772);
+        HideTimelineWindow(mpLayout, 0x15503773);
+        HideTimelineWindow(mpLayout, 0x15503774);
+        if (((::cSPUILayout*)mpLayout)->FindWindowByID(GetTimelineLevel() + 0x15503770, true))
+            ((::cSPUILayout*)mpLayout)->FindWindowByID(GetTimelineLevel() + 0x15503770, true)->SetFlag(1, true);
 
-        HideLevelWindow(mpLayout, 0x15503770);
-        HideLevelWindow(mpLayout, 0x15503771);
-        HideLevelWindow(mpLayout, 0x15503772);
-        HideLevelWindow(mpLayout, 0x15503773);
-        HideLevelWindow(mpLayout, 0x15503774);
-
-        if (mpLayout->FindWindowByID(0x15503770 + level, 1)) {
-            int shown;
-            switch (SP::GetCurrentGameMode()) {
-            case 0x1654c00: shown = 0; break;
-            case 0x1654c01: shown = 1; break;
-            case 0x1654c02: shown = 2; break;
-            case 0x1654c04: shown = 3; break;
-            case 0x1654c05: shown = 4; break;
-            case 0x1654c10: shown = 5; break;
-            default:        shown = show; break;
-            }
-            ShowWindowByID(mpLayout, 0x15503770 + shown, 1);
-        }
-
-        if (cEffectsManager* effects = (cEffectsManager*)SP::EffectsManager()) {
-            if (IEffectsHandler* old = mpEffectsHandler) {
-                mpEffectsHandler = 0;
-                old->Release();
-            }
-            if (effects->AddMessageHandler(0x4c4ba0a9, 0, &mpEffectsHandler))
+        cEffectsManager* const effects = (cEffectsManager*)SP::EffectsManager();
+        if (effects) {
+            if (effects->AddMessageHandler(0x4c4ba0a9, 0, ((EA::AutoRefCount<IEffectsHandler>*)&mpEffectsHandler)->AsPPTypeParam()))
                 mpEffectsHandler->Delete(0);
         }
-
         ((IMessageServer*)SP::MessageServer())->SendMessage(0x6123dbe, 0, 0, 0);
 
-        ClearWindowRect(mpLayout, 0x74ed2970);
-        ClearWindowRect(mpLayout, 0x74ed2971);
-        ClearWindowRect(mpLayout, 0x74ed2972);
-        ClearWindowRect(mpLayout, 0x74ed2973);
-        ClearWindowRect(mpLayout, 0x74ed2974);
-
-        TintWindow(mpLayout, 0x60be2e0);
-        TintWindow(mpLayout, 0x60be2e1);
-        TintWindow(mpLayout, 0x60be2e2);
-        TintWindow(mpLayout, 0x60be2e3);
-        TintWindow(mpLayout, 0x60be2e4);
+        EmptyTimelineWindow(mpLayout, 0x74ed2970);
+        EmptyTimelineWindow(mpLayout, 0x74ed2971);
+        EmptyTimelineWindow(mpLayout, 0x74ed2972);
+        EmptyTimelineWindow(mpLayout, 0x74ed2973);
+        EmptyTimelineWindow(mpLayout, 0x74ed2974);
+        FindTimelineWindow(mpLayout, 0x60be2e0)->SetShadeColor(0xff4b4b4b);
+        FindTimelineWindow(mpLayout, 0x60be2e1)->SetShadeColor(0xff4b4b4b);
+        FindTimelineWindow(mpLayout, 0x60be2e2)->SetShadeColor(0xff4b4b4b);
+        FindTimelineWindow(mpLayout, 0x60be2e3)->SetShadeColor(0xff4b4b4b);
+        FindTimelineWindow(mpLayout, 0x60be2e4)->SetShadeColor(0xff4b4b4b);
 
         ((cRangePanel*)this)->Update();
         ((cBigEditorObject_s00e3_dca0*)this)->PrepareBuildingMenu();
         FUN_00e37910();
     } else {
-        if (IEffectsHandler* old = mpEffectsHandler) {
-            old->SetEnabled(0);
-            if (IEffectsHandler* released = mpEffectsHandler) {
-                mpEffectsHandler = 0;
-                released->Release();
-            }
+        if (mpEffectsHandler) {
+            mpEffectsHandler->SetEnabled(0);
+            ((EA::AutoRefCount<IEffectsHandler>*)&mpEffectsHandler)->Reset();
         }
         ((cNotifier67dd50*)SP::Renderer_0067dd50())->SetNotificationB(0x16, 2);
         ((cUITimelineSubsystem*)this)->Reset();
         FUN_00e37910();
     }
 }
+
