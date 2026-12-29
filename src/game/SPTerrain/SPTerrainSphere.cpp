@@ -12039,10 +12039,11 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
             cull.SetNear(nearPlane);
     }
 
+    QItem item;
     for (int i = 0; i < 6; i++) {
-        QItem next;
-        next = QItem(faceRoots[i], 0);
-        g_QuadStack.push_back(next);
+        item.quad = faceRoots[i];
+        item.flags = 0;
+        g_QuadStack.push_back(item);
     }
 
     bool cullByDistance = sAppProps5610->GetDescription(0x541a775);
@@ -12080,9 +12081,8 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
                 quad->Refine();
             if (quad->children[0] != 0) {
                 for (int i = 0; i < 4; i++) {
-                    QItem next;
-                    next = QItem(quad->children[i], flags);
-                    g_QuadStack.push_back(next);
+                    item = QItem(quad->children[i], flags);
+                    g_QuadStack.push_back(item);
                 }
             }
             if (quad->children[0] != 0)
@@ -12099,9 +12099,15 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     }
     SortQuads(renderQuads.mpBegin, renderQuads.mpEnd, QuadOrder());
 
+    QContainer root;
+    root.lod = 1.0f;
+    root.key = 0;
+    root.zero = 0;
     for (int i = 0; i < 6; i++) {
-        faceRootArray.push_back(QContainer(faceRoots[i], 1.0f, 0));
-        atmoRootArray.push_back(QContainer(atmoRoots[i], 1.0f, 0));
+        root.quad = faceRoots[i];
+        faceRootArray.push_back(root);
+        root.quad = atmoRoots[i];
+        atmoRootArray.push_back(root);
     }
 }
 

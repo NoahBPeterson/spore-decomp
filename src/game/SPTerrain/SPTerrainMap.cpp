@@ -2942,7 +2942,9 @@ struct CardFrame {
     int columnShift;              // +0x3c
 };
 // EA::Swarm::cTransform, for the one method the cards use.
-struct CardTransform { void RotateVector(CardVector& v); };    // 0x00a7d6b0
+struct CardTransform {
+    void RotateVector(CardVector& v);                          // 0x00a7d6b0
+};
 static __forceinline void Rotate(char* transform, CardVector& v)
 {
     ((CardTransform*)transform)->RotateVector(v);
