@@ -15,18 +15,27 @@
 
 #pragma pack(push, 8)
 
-struct Vector3 { float x, y, z; };
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
 
 namespace Math {
 struct Rectangle {
     float x1, y1, x2, y2;
     Rectangle() {}
     Rectangle(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
+    Rectangle(const Rectangle& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    float GetWidth() const { return x2 - x1; }
+    float GetHeight() const { return y2 - y1; }
     void Union(const Rectangle& a, const Rectangle& b);              // 0x00805530
 };
 struct Point {
     float x, y;
     Point() {}
+    ~Point() {}
+    Point(const Point& p) : x(p.x), y(p.y) {}
     Point(float ax, float ay) : x(ax), y(ay) {}
 };
 struct ColorRGB { float r, g, b; };
@@ -54,10 +63,18 @@ public:
     // operator=(T*) with a null argument, inlined at each site
     __forceinline void Clear()
     {
-        if (mpObject != 0) {
+        Assign(0);
+    }
+    // operator=(T*)
+    __forceinline void Assign(T* pObject)
+    {
+        if (pObject != mpObject) {
             T* const pTemp = mpObject;
-            mpObject = 0;
-            pTemp->Release();
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
         }
     }
 };
@@ -133,7 +150,7 @@ public:
 };
 }
 
-struct Transform;
+struct XformMsg;
 namespace EA { namespace Swarm {
 class cIVisualEffect {
 public:
@@ -142,7 +159,7 @@ public:
     virtual bool Start(int flags);                                   // +0x8
     virtual bool Stop(int flags);                                    // +0xc
     virtual void _v10();
-    virtual void SetTransform(const ::Transform& xform);        // +0x14
+    virtual void SetTransform(const ::XformMsg& xform);           // +0x14
 };
 class IEffectsManager {
 public:
@@ -153,13 +170,13 @@ public:
 };
 } }
 
-struct Transform {
+struct XformMsg {
     uint16_t mFlags;                            // +0x0
     uint16_t mnChangeCount;                     // +0x2
     uint32_t pad04[3];
     float mfScale;                              // +0x10
-    uint32_t pad14[(0x40 - 0x14) / 4];
-    Transform();                                                     // 0x00434040
+    uint32_t pad14[(0x38 - 0x14) / 4];
+    XformMsg();                                                     // 0x00434040
     void SetOffset(const Vector3& offset);                           // 0x00571D40
     void SetScale(float scale) { mfScale = scale; mnChangeCount++; }
 };
@@ -182,6 +199,8 @@ public:
     uint32_t mFlags;                            // +0x50
     uint32_t pad54[(0x84 - 0x54) / 4];
     uint32_t mEmpireID;                         // +0x84
+    uint32_t GetEmpireID() const { return mEmpireID; }
+    bool IsFlag6() const { return ((mFlags >> 6) & 1) != 0; }
     Math::ColorRGB GetColor();                                       // 0x00C32CD0
     int GetWeaponryLevel();                                          // 0x00C317A0
     bool FUN_00c308b0();                                             // 0x00C308B0
@@ -190,23 +209,29 @@ public:
 class cPlanetRecord {
 public:
     bool FUN_00b8d970();                                             // 0x00B8D970
-    void GetTypeID(uint32_t* pOut);                                  // 0x00B8DD60
+    ResourceKey GetTypeKey();                                        // 0x00B8DD60
     const uint32_t* GetPropListID();                                 // 0x00B8DAD0
     bool HasTool(uint32_t toolID);                                   // 0x00B8E040
 };
 
+template <class T> struct VectorBase {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+};
+template <class T> struct vector : public VectorBase<T> {
+    uint32_t size() const { return (uint32_t)(this->mpEnd - this->mpBegin); }
+    T& operator[](uint32_t n) { return *(this->mpBegin + n); }
+    const T& operator[](uint32_t n) const { return *(this->mpBegin + n); }
+};
+typedef vector<void*> cBuildingVector;
+
 struct cCityList {
     uint32_t pad00[0x3c / 4];
-    void** mpBegin;                             // +0x3c
-    void** mpEnd;                               // +0x40
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cBuildingVector mBuildings;                 // +0x3c
 };
 
-struct cCityVector {
-    cCityList** mpBegin;
-    cCityList** mpEnd;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-};
+typedef vector<cCityList*> cCityVector;
 
 class cPlanet {
 public:
@@ -230,6 +255,7 @@ public:
     uint32_t pad04[(0x13c - 0x4) / 4];
     cPlanetRecord* mpPlanetRecord;              // +0x13c
 
+    cPlanetRecord* GetPlanetRecord() const { return mpPlanetRecord; }
     const string16& GetName();                                       // 0x00C707E0
     int FUN_00c70880();                                              // 0x00C70880
     int GetNumCities();                                              // 0x00C70E00
@@ -366,14 +392,27 @@ public:
 
 using namespace SP;
 
-template <class T> static inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
+template <class T> static __forceinline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
-static __forceinline void DetachFromParent(IWindow* pWindow)
+template <class P> static __forceinline void DetachFromParent(const P& pWindow)
 {
     if (pWindow->GetParent())
         pWindow->GetParent()->RemoveWindow(pWindow);
 }
 
+// the point `offset` away from `corner`
+static __forceinline Math::Point OffsetFrom(const Math::Point& corner, const Math::Point& offset)
+{
+    Math::Point position(corner);
+    position.x = offset.x + corner.x;
+    position.y += offset.y;
+    return position;
+}
+
+// the top of a rollover row (the parentheses matter: without them the compiler drops the round trip through double)
+static __forceinline float GetRowTop(int row) { return (float)((double)row) * 25.0f + 26.0f; }
+
+// @ 0x0106ba00
 void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
 {
     bool bShowRollover = false;
@@ -399,23 +438,20 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
         return;
     }
 
-    cPlanetRecord* pRecord = pPlanet ? pPlanet->mpPlanetRecord : 0;
+    cPlanetRecord* pRecord = pPlanet ? pPlanet->GetPlanetRecord() : 0;
     int numCaptureBars = UpdateCaptureBarsVisibility(pRecord);
     bool bTransitioning = FUN_00b3d230()->FUN_00b5ca60();
-    int row;
-
-    if (!bTransitioning)
+    if (!bTransitioning && pPlanet)
     {
-        if (!pPlanet)
-            goto noPlanet;
 
-        gpSpaceTokenTranslator->mpPlanetRecord = pPlanet->mpPlanetRecord;
-        row = 0;
+        gpSpaceTokenTranslator->mpPlanetRecord = pPlanet->GetPlanetRecord();
 
+        int row = 0;
         IWindow* pWindow = mPlanetRolloverRoot->FindWindowByID(0x1c23501, true);
         if (pWindow)
         {
-            bool bHasName = !pPlanet->GetName().empty();
+            const string16& name = pPlanet->GetName();
+            bool bHasName = !name.empty();
             pWindow->SetFlag(1, bHasName);
             if (bHasName)
             {
@@ -429,7 +465,7 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
         {
             bool bSentient;
             if (pPlanet->FUN_00c70880() == 1 || pPlanet->FUN_00c70880() == 0 ||
-                pPlanet->mpPlanetRecord->FUN_00b8d970())
+                pPlanet->GetPlanetRecord()->FUN_00b8d970())
                 bSentient = false;
             else
                 bSentient = true;
@@ -452,13 +488,14 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
         if (pEmpire)
         {
             pSwatch->SetShadeColor(ColorRGBAToU32(Math::ColorRGBA(pEmpire->GetColor(), 1.0f)));
-            if (pWeaponWindow && !((pEmpire->mFlags >> 6) & 1) && !pEmpire->FUN_00c308b0())
+            if (pWeaponWindow && !pEmpire->IsFlag6() && !pEmpire->FUN_00c308b0())
             {
                 pWeaponWindow->SetFlag(1, true);
-                cMeterHolder::cMeter& meter = FUN_00deced0(pWeaponWindow)->mMeter;
-                int maxLevel = meter.GetMaxValue() - 1;
+                cMeterHolder* pMeter = FUN_00deced0(pWeaponWindow);
+                int maxLevel = pMeter->mMeter.GetMaxValue() - 1;
                 int level = pEmpire->GetWeaponryLevel() + 1;
-                meter.SetValue(Min(level, maxLevel));
+                const int value = Min(level, maxLevel);
+                pMeter->mMeter.SetValue(value);
             }
         }
         else
@@ -473,12 +510,12 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
             IWindow* pPlanetImage = mPlanetRolloverRoot->FindWindowByID(0x1c23512, true);
             bool bHasCities = pPlanet->GetNumCities() > 0;
             pPlanetImage->SetFlag(1, bHasCities);
-            if (pPlanet->mpPlanetRecord == cSPLivingUniverse::GetPlayerHomePlanet())
+            if (pPlanet->GetPlanetRecord() == cSPLivingUniverse::GetPlayerHomePlanet())
                 SetImageFromKey(pPlanetImage, g_kHomePlanetImage);
             else if (pPlanet->IsOwnedBy(cSPLivingUniverse::GetPlayerEmpire(), 0))
                 SetImageFromKey(pPlanetImage, g_kOwnedPlanetImage);
             else if (bHasCities)
-                SetImageFromKey(pPlanetImage, GetPlanetImageKey(pPlanet->mpPlanetRecord));
+                SetImageFromKey(pPlanetImage, GetPlanetImageKey(pPlanet->GetPlanetRecord()));
 
             IWindow* pSpeciesImage = mPlanetRolloverRoot->FindWindowByID(0x1c23511, true);
             pSpeciesImage->SetFlag(1, false);
@@ -491,11 +528,11 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
             if (pPlanet->GetNumCities() > 1 && pPlanet->FUN_00c70860() != 0)
             {
                 pCityWindow->SetFlag(1, true);
-                pSpeciesImage->SetFlag(1, true);
                 row = 1;
-                SetImageFromKey(pSpeciesImage, GetDominantSpeciesThumbnailKey(pPlanet->mpPlanetRecord));
+                pSpeciesImage->SetFlag(1, true);
+                SetImageFromKey(pSpeciesImage, GetDominantSpeciesThumbnailKey(pPlanet->GetPlanetRecord()));
                 if (pPlanet->GetNumCities() == 5 && pEmpire != pPlayerEmpire)
-                    SetEmpireIcon(pEmpire->mEmpireID, pEmpireIcon);
+                    SetEmpireIcon(pEmpire->GetEmpireID(), pEmpireIcon);
                 pSpeciesText->SetFlag(1, true);
                 pSpeciesText->SetCaption(mDominantSpecies.GetText());
                 bShowRollover = true;
@@ -505,30 +542,34 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
         IWindow* pSpiceWindow = mPlanetRolloverRoot->FindWindowByID(0x1c23502, true);
         if (pSpiceWindow)
         {
-            uint32_t typeID;
-            pRecord->GetTypeID(&typeID);
+            const ResourceKey typeKey = pRecord->GetTypeKey();
             if (pPlanet->GetNumCities() == 0)
             {
                 pSpiceWindow->SetFlag(1, false);
             }
-            else if (typeID == 0x6334d0ad || typeID == 0x4f3d572f)
+            else if (typeKey.instanceID == 0x6334d0ad || typeKey.instanceID == 0x4f3d572f)
             {
                 pSpiceWindow->SetFlag(1, false);
             }
             else
             {
-                pSpiceWindow->SetLocation(pSpiceWindow->GetArea().x1, (float)row * 25.0f + 26.0f);
+                const float x = pSpiceWindow->GetArea().x1;
+                pSpiceWindow->SetLocation(x, GetRowTop(row));
                 pSpiceWindow->SetFlag(1, true);
                 row++;
 
                 EA::AutoRefCount<App::PropertyList> pPropList;
-                uint32_t color = 0xffffffff;
-                App::IPropertyManager* pPropManager = PropertyManager();
-                pPropManager->GetPropertyList(*pRecord->GetPropListID(), 0x34d97fa, pPropList.AsPPTypeParam());
-                GetPropertyAsUint32(pPropList, 0x58cbb75, &color);
+                uint32_t iconColor;
+                {
+                    uint32_t color = 0xffffffff;
+                    App::IPropertyManager* pPropManager = PropertyManager();
+                    pPropManager->GetPropertyList(*pRecord->GetPropListID(), 0x34d97fa, pPropList.AsPPTypeParam());
+                    GetPropertyAsUint32(pPropList, 0x58cbb75, &color);
+                    iconColor = color | 0xff000000;
+                }
                 IWindow* pIcon = mPlanetRolloverRoot->FindWindowByID(0x63c0918, true);
                 if (pIcon)
-                    pIcon->SetShadeColor(color | 0xff000000);
+                    pIcon->SetShadeColor(iconColor);
 
                 IWindow* pSpiceText = mPlanetRolloverRoot->FindWindowByID(0x1c23503, true);
                 if (pSpiceText)
@@ -537,7 +578,7 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
                     if (pStorage)
                         pStorage->SetFlag(1, false);
 
-                    int numSpice = GetNumSpiceColonies(pPlanet->mpPlanetRecord, 0);
+                    int numSpice = GetNumSpiceColonies(pPlanet->GetPlanetRecord(), 0);
                     if (numSpice == 0 && pEmpire != pPlayerEmpire)
                     {
                         if (pPlanet->GetNumCities() > 1)
@@ -547,7 +588,7 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
                     }
                     else
                     {
-                        wchar_t buffer[32];
+                        wchar_t buffer[40];
                         buffer[0] = 0;
                         EA::Locale::SetNumberString(numSpice, buffer, 0x28);
                         pSpiceText->SetCaption(buffer);
@@ -556,17 +597,16 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
                             uint32_t numBuildings = 0;
                             const cCityVector& cities = pPlanet->GetCities();
                             for (int i = 0; i < (int)cities.size(); i++)
-                                numBuildings += cities.mpBegin[i]->size();
+                                numBuildings += cities[i]->mBuildings.size();
                             if (numBuildings != 0)
                             {
                                 float maxSpice = (float)FUN_01029790()->GetMaxSpicePerColony();
-                                float capacity;
-                                if (pPlanet->mpPlanetRecord->HasTool(k_placespicestorage))
-                                    capacity = FUN_0102f810()->GetSpiceProductionStorageMultiplier() * maxSpice;
-                                else
-                                    capacity = maxSpice;
+                                const float capacity = (pPlanet->GetPlanetRecord()->HasTool(k_placespicestorage)
+                                                            ? FUN_0102f810()->GetSpiceProductionStorageMultiplier() * maxSpice
+                                                            : (double)maxSpice) *
+                                                       (float)numBuildings;
                                 buffer[0] = 0;
-                                EA::Locale::SetNumberString((int64_t)(capacity * (float)numBuildings), buffer, 0x28);
+                                EA::Locale::SetNumberString((int64_t)capacity, buffer, 0x28);
                                 mPlanetRolloverRoot->FindWindowByID(0x67cf148, true)->SetCaption(buffer);
                                 pStorage->SetFlag(1, true);
                             }
@@ -582,11 +622,7 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
             WorldToScreen(pPlanet->GetPosition(), &screenX, &screenY);
             screenY -= 15.0f;
             float screenRadius = GetScreenRadius(pPlanet->GetPosition(), pPlanet->GetRadius());
-            if (mRolloverPlanet == pPlanet)
-            {
-                SPUIHelpers::UpdateRolloverFrame(mPlanetRolloverFrame, screenX, screenY, true, screenRadius);
-            }
-            else
+            if (mRolloverPlanet != pPlanet)
             {
                 if (mPlanetRolloverFrame)
                 {
@@ -596,21 +632,22 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
                     mPlanetRolloverFrame.Clear();
                 }
                 float height = (float)(row + numCaptureBars) * 25.0f + 26.0f;
-                const Math::Rectangle& area = mPlanetRolloverRoot->GetArea();
-                Math::Rectangle rect(area.x1, area.y1, area.x2, area.y1 + height);
+                Math::Rectangle rect = mPlanetRolloverRoot->GetArea();
+                rect.y2 = rect.y1 + height;
                 mPlanetRolloverRoot->SetArea(rect);
                 mPlanetRolloverRoot->SetLocation(0.0f, 0.0f);
                 IWindow* pMission = UpdateMissionRollover(0, pPlanet, rect.x1, rect.y1);
                 if (pMission)
                 {
                     rect.Union(rect, pMission->GetArea());
-                    const Math::Rectangle& missionArea = pMission->GetArea();
-                    mPlanetRolloverRoot->SetLocation(0.0f, missionArea.y2 - missionArea.y1);
+                    mPlanetRolloverRoot->SetLocation(0.0f, pMission->GetArea().GetHeight());
                     pMission->SetLocation(0.0f, 0.0f);
                 }
+                float frameHeight = rect.GetHeight();
+                float frameWidth = rect.GetWidth();
                 EA::AutoRefCount<IWindow> pContainer;
                 mPlanetRolloverFrame = SPUIHelpers::CreateRolloverFrame(
-                    L"RolloverFrameGeneric", screenX, screenY, rect.x2 - rect.x1, rect.y2 - rect.y1,
+                    L"RolloverFrameGeneric", screenX, screenY, frameWidth, frameHeight,
                     pContainer.AsPPTypeParam(), 1, 1, screenRadius, 0xe9f70df9);
                 DetachFromParent(mPlanetRolloverRoot);
                 pContainer->AddWindow(mPlanetRolloverRoot);
@@ -620,37 +657,39 @@ void cSPUISpace::UpdatePlanetRollover(cPlanet* pPlanet)
                     pContainer->AddWindow(pMission);
                 }
             }
+            else
+            {
+                SPUIHelpers::UpdateRolloverFrame(mPlanetRolloverFrame, screenX, screenY, true, screenRadius);
+            }
         }
 
         Math::Rectangle bounds = SPUIHelpers::GetWindowBounds(mPlanetRolloverRoot);
-        FUN_01067720(pRecord, Math::Point(bounds.x1 + 90.0f, bounds.y1 + ((float)row * 25.0f + 26.0f - 4.0f)), true);
+        FUN_01067720(pRecord, OffsetFrom(Math::Point(bounds.x1, bounds.y1), Math::Point(90.0f, (float)row * 25.0f + 26.0f - 4.0f)), true);
     }
 
-    if (pPlanet && !bTransitioning && pPlanet->mpPlanetRecord != cSPLivingUniverse::GetActivePlanetRecord())
+    if (pPlanet && !bTransitioning && pPlanet->GetPlanetRecord() != cSPLivingUniverse::GetActivePlanetRecord())
     {
         if (!mPlanetRolloverEffect)
         {
             EA::Swarm::IEffectsManager* pEffects = EffectsManager();
             if (pEffects->CreateVisualEffect(0xae40751c, 0, mPlanetRolloverEffect.AsPPTypeParam()))
                 mPlanetRolloverEffect->Start(0);
-            if (!mPlanetRolloverEffect)
-                goto done;
         }
-        Transform xform;
-        xform.SetOffset(pPlanet->GetPosition());
-        xform.SetScale(pPlanet->GetRadius());
-        mPlanetRolloverEffect->SetTransform(xform);
-        goto done;
+        if (mPlanetRolloverEffect)
+        {
+            XformMsg xform;
+            xform.SetOffset(pPlanet->GetPosition());
+            xform.SetScale(pPlanet->GetRadius());
+            mPlanetRolloverEffect->SetTransform(xform);
+        }
     }
-
-noPlanet:
-    if (mPlanetRolloverEffect)
+    else if (mPlanetRolloverEffect)
     {
-        mPlanetRolloverEffect->Stop((GameTimeManager()->mFlags >> 1) & 1);
+        cGameTimeManager* const pTime = GameTimeManager();
+        mPlanetRolloverEffect->Stop((pTime->mFlags >> 1) & 1);
         mPlanetRolloverEffect.Clear();
     }
 
-done:
     if (!bShowRollover && mRolloverPlanet && mPlanetRolloverFrame)
     {
         DetachFromParent(mPlanetRolloverRoot);

@@ -12,6 +12,7 @@ extern "C" char g_147f604[];
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/AutoHandler.h"
 #include <intrin.h>
 #include <new>
 #pragma intrinsic(_ReadWriteBarrier)
@@ -20,6 +21,10 @@ extern "C" char g_147f604[];
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/RectT.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 #include "SP/cSpeciesProfile.h"
 #include "cRefObject.h"
 #include "SP/StimulusUtil.h"
@@ -54,6 +59,9 @@ extern wchar_t gEmptyString16[];                             // 0x01667bac  east
 extern "C" char  __cdecl FUN_00807690(void* window, int32_t refresh) throw(...);    // 0x00807690
 extern const float g_FloatOne;                               // 0x01485720  1.0f
 extern wchar_t gEmptyString16[];                             // 0x01667bac  eastl::gEmptyString16
+struct cSPUILayout_s0107_7470;
+unsigned int __stdcall FUN_01077ae0(cSPUILayout_s0107_7470* layout);  // 0x01077ae0
+extern "C" const unsigned int g_147f600[];                    // 0x0147f600  the messages the grid listens to
 struct cGrid;
 struct cGameObject {                                          // the caller's object (slot +0x0c query)
     PV(0) PV(1) PV(2)
@@ -82,49 +90,55 @@ struct cGridMessage {                                        // grid refresh mes
     uint32_t mPad0C;                                          // +0x0c
     uint32_t mType;                                           // +0x10
     uint32_t mPad14;                                          // +0x14
-    void*    mTarget;                                         // +0x18
+    uint32_t mTarget;                                         // +0x18  the changed list's instance ID
 };
-struct cVector18 {                                            // eastl vector living at +0x18
-    void* mBegin;                                             // +0x00
-    void* mEnd;                                               // +0x04
-    void* mCapacity;                                          // +0x08
+struct cCellVector {                                          // eastl::vector of the grid's cells
+    cSPUILayout** mpBegin;                                    // +0x00
+    cSPUILayout** mpEnd;                                      // +0x04
+    cSPUILayout** mpCapacity;                                 // +0x08
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct cCellArea : EA::RectT<float> {                         // a copy of a window's area
+    cCellArea(const EA::RectT<float>& area)
+    {
+        mLeft = area.mLeft;
+        mTop = area.mTop;
+        mRight = area.mRight;
+        mBottom = area.mBottom;
+    }
 };
 struct cGrid {
     void*    mField00;                                        // +0x00
-    void*    mField04;                                        // +0x04
+    EA::UTFWin::IWindow* mWindow;                             // +0x04
     void*    mField08;                                        // +0x08
-    void*    mField0C;                                        // +0x0c
-    uint32_t mField10;                                        // +0x10
-    uint32_t mField14;                                        // +0x14
-    int32_t* mData;                                           // +0x18
-    int32_t* mDataEnd;                                        // +0x1c
-    int32_t* mDataCap;                                        // +0x20
+    EA::ResourceMan::Key mKey;                                // +0x0c  the cells' layout; its instance is the property list
+    cCellVector mCells;                                       // +0x18
     uint32_t mField24;                                        // +0x24
     uint32_t mField28;                                        // +0x28
-    int32_t  mStride;                                         // +0x2c
+    uint32_t mStride;                                         // +0x2c  cells per row
     int32_t* mRowBegin;                                       // +0x30
     int32_t* mRowEnd;                                         // +0x34
     uint32_t mRowCap;                                         // +0x38
     uint32_t mPad3C[2];                                       // +0x3c
-    float    mField44;                                        // +0x44
-    float    mField48;                                        // +0x48
-    float    mField4C;                                        // +0x4c
-    float    mField50;                                        // +0x50
-    float    mField54;                                        // +0x54
-    float    mField58;                                        // +0x58
-    void*    mHandler;                                        // +0x5c
-    void*    mHandlerArg0;                                    // +0x60
-    void*    mHandlerArg1;                                    // +0x64
-    void*    mHandlerArg2;                                    // +0x68
-    void*    mHandlerArg3;                                    // +0x6c
+    float    mMarginX;                                        // +0x44
+    float    mMarginY;                                        // +0x48
+    float    mSpacingX;                                       // +0x4c
+    float    mSpacingY;                                       // +0x50
+    float    mCellWidth;                                      // +0x54
+    float    mCellHeight;                                     // +0x58
+    EA::Messaging::AutoHandler mAutoHandler;                  // +0x5c
 
     void* Init();                                             // 0x00e0a390
     void  Destroy();                                          // 0x00e0a400
     void  LayoutCells();                                      // 0x00e0a270
     bool  HandleMessage(uint32_t id, void* msg);              // 0x00e0a480
     int32_t CellStart(int32_t row, int32_t col);              // 0x00e09ca0
-    void  FUN_00e09d10();                                     // 0x00e09d10
-    void* FUN_01077ae0(int32_t element);                      // 0x01077ae0
+    void  FUN_00e09d10();                                     // 0x00e09d10  reads the layout's metrics
+    // A cell's window. Retail calls 0x01077ae0 as a member that ignores its grid.
+    EA::UTFWin::IWindow* FindCellWindow(cSPUILayout* layout)
+    {
+        return ((EA::UTFWin::IWindow* (__thiscall*)(cGrid*, cSPUILayout*))&::FUN_01077ae0)(this, layout);
+    }
 };
 struct cCell {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
@@ -344,206 +358,28 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetProgress(float value, int mode)
 }
 
 
-// ---- items of slice s00e09d10 begin (lifted by a tool; nonmatching)
-extern "C" void __cdecl FUN_00f62def(...);
-extern "C" unsigned char g_0147f600[];
-struct il2c_vc0 {
-    virtual void s0();
-    virtual void s1();
-};
-struct il2c_vc1 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11(int, int, int);
-};
-struct il2c_vc2 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc3 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc4 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc5 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc6 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc7 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc8 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc9 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc10 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual int s9(int, int);
-};
-struct il2c_vc11 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc12 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc13 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9();
-    virtual void s10();
-    virtual void s11();
-    virtual void s12();
-    virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc14 {
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7();
-    virtual void s8();
-    virtual void s9(int, int);
-};
-struct il2c_vc15 {
-    virtual void s0();
-    virtual int s1();
-};
-extern "C" int __cdecl FUN_0067dcc0(...);
-struct cSPUILayout_s0107_7470;
-unsigned int __stdcall FUN_01077ae0(cSPUILayout_s0107_7470* layout);  // 0x01077ae0
-struct C_01077ae0 { __forceinline int FUN_01077ae0(unsigned int n) { return (int)((unsigned int(__stdcall*)(unsigned int))&::FUN_01077ae0)(n); } };
+// The grid's property reads: the value is left alone when the list is null, the property is missing or has another type.
+static __forceinline void ReadBool(const SP::cPropertyList* list, uint32_t id, bool& result)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeBool)
+        result = *value->GetBool();
+}
+static __forceinline void ReadUint32(const SP::cPropertyList* list, uint32_t id, uint32_t& result)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeUint32)
+        result = *value->GetUint32();
+}
+static __forceinline void ReadFloat(const SP::cPropertyList* list, uint32_t id, float& result)
+{
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeFloat)
+        result = *value->GetFloat();
+}
+static inline float Width(const EA::RectT<float>& area) { return area.mRight - area.mLeft; }
+static inline float Height(const EA::RectT<float>& area) { return area.mBottom - area.mTop; }
+template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 
 // Declarations the functions below use (from s00e094f0.cpp).
 namespace port_00e09ca0 {
@@ -584,502 +420,77 @@ Cell* Grid::GetCell(int nRow, unsigned nColumn)
 }
 }
 
-// ---- items of slice s00e09d10 end
-
 // @ 0x00e09d10
+// Reads the grid's metrics from its property list, fits or centres the cells in the grid's window, and listens for
+// changes to the list.
 void cGrid::FUN_00e09d10()
 {
-    char* self = reinterpret_cast<char*>(this);
-    int t1002;
-    int t1005;
-    int v_l44;
-    int t1006;
-    int t1009;
-    int t1010;
-    int t1017;
-    int t1020;
-    int t1021;
-    int t1022;
-    int t1026;
-    unsigned char v_l49;
-    int t1029;
-    int v_l48;
-    int t1030;
-    int t1033;
-    int t1034;
-    int t1035;
-    unsigned char t1038;
-    unsigned char v_l50;
-    unsigned char v_l51;
-    int t1041;
-    int t1042;
-    int t1045;
-    int t1046;
-    unsigned char t1049;
-    int t1052;
-    int t1053;
-    int t1056;
-    int t1057;
-    unsigned char t1060;
-    unsigned char t1061;
-    int t1064;
-    int t1065;
-    int t1068;
-    int t1069;
-    int t1074;
-    int t1075;
-    int t1078;
-    int t1079;
-    int t1082;
-    float t1084;
-    int t1085;
-    int t1088;
-    int t1089;
-    int t1092;
-    int t1093;
-    int t1098;
-    int t1099;
-    int t1102;
-    int t1103;
-    float t1106;
-    int t1109;
-    int t1110;
-    int t1113;
-    int t1114;
-    int t1117;
-    int t1120;
-    int t1121;
-    int t1124;
-    int t1125;
-    float t1128;
-    int t1129;
-    int v_l24[6];
-    int t1133;
-    int t1134;
-    int t1138;
-    int t1139;
-    int t1140;
-    int t1144;
-    int t1146;
-    float t1149;
-    float t1150;
-    float t1151;
-    float t1152;
-    float t1153;
-    float t1154;
-    int t1155;
-    int t1158;
-    int t1161;
-    float t1162;
-    float t1163;
-    int t1166;
-    float t1169;
-    float t1170;
-    float v_l28;
-    int v_l32;
-    int v_l40[2];
-    int t1173;
-    int t1174;
-    int t1175;
-    int t1176;
-    int t1177;
-    int t1178;
-    int t1179;
-    unsigned int t1182;
-    int t1183;
-    float t1184;
-    float t1185;
-    int t1186;
-    int t1189;
-    int t1191;
-    unsigned int t1192;
-    int t1194;
-    int t1195;
-    unsigned char t1196;
-    int t1197;
-    float t85;
-    float t86;
-    double t90;
-    double t91;
-    int t1198;
-    double t92;
-    double t96;
-    float t1199;
-    int t1200;
-    float t102;
-    double t106;
-    double t107;
-    double t108;
-    double t112;
-    float t1201;
-    float t1202;
-    float t1203;
-    float t1205;
-    int t1207;
-    double t122;
-    int t1208;
-    double t128;
-    double t129;
-    int t1209;
-    double t130;
-    double t134;
-    int t1210;
-    double t141;
-    double t142;
-    int t1211;
-    double t145;
-    double t149;
-    int t1212;
-    int t1213;
-    int t1214;
-    int t1215;
-    int t1216;
-    int t1217;
-    int t1221;
-    int t1225;
-    int t1230;
-    int t1234;
-    int il2c_f1;
-    t1002 = 0;
-    t1005 = (int)((int)(self));
-    v_l44 = t1002;
-    t1006 = (int)SP::PropertyManager();
-    t1009 = (int)(v_l44);
-    t1010 = t1006;
-    if (t1009 != t1002) {
-        v_l44 = t1002;
-        ((il2c_vc0*)(t1009))->s1();
+    EA::AutoRefCount<SP::cPropertyList> list;
+    SP::PropertyManager()->GetPropertyList(mKey.mInstance, 0x68328d6, list.AsPPTypeParam());
+
+    bool center = false;
+    ReadBool(list, 0x663d83f, center);
+    bool fitWidth = false;
+    bool fitHeight = false;
+    ReadBool(list, 0x7b40c75, fitWidth);
+    ReadBool(list, 0x7b40c8f, fitHeight);
+    bool keepAspect = false;
+    ReadBool(list, 0x7b40c90, keepAspect);
+    mStride = 0;
+    ReadUint32(list, 0x663d899, mStride);
+    mMarginX = mMarginY = 0.0f;
+    ReadFloat(list, 0x663d89a, mMarginX);
+    ReadFloat(list, 0x663d89b, mMarginY);
+    mSpacingX = mSpacingY = 0.0f;
+    ReadFloat(list, 0x663d89c, mSpacingX);
+    ReadFloat(list, 0x663d89d, mSpacingY);
+
+    // The size of one cell, from the layout its cells are built from.
+    mCellWidth = mCellHeight = 1.0f;
+    cSPUILayout layout;
+    if (layout.Init(mKey, false, 0x5b598fa)) {
+        const cCellArea area(FindCellWindow(&layout)->GetPhysicalArea());
+        mCellWidth = area.mRight - area.mLeft;
+        mCellHeight = area.mBottom - area.mTop;
     }
-    t1017 = (int)(*(int*)((char*)(t1005) + 12));
-    t1020 = (int)((int)&v_l44);
-    t1021 = (int)(t1005 + (int)12);
-    t1022 = t1010;
-    ((il2c_vc1*)(t1022))->s11(t1017, (int)((int)109258966), t1020);
-    t1026 = (int)(v_l44);
-    v_l49 = (unsigned char)((unsigned char)(t1002));
-    if (t1026 != t1002) {
-        t1029 = (int)((int)&v_l48);
-        t1030 = (int)((il2c_vc2*)(t1026))->s9((int)((int)107206719), t1029);
-        t1033 = (int)((int)1);
-        if ((unsigned char)(t1030) != (unsigned char)0) {
-            t1034 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1034) + 18) == (unsigned short)(t1033)) {
-                t1035 = (int)((EA::PropertyValue*)(t1034))->GetBool();
-                t1038 = (unsigned char)(*(unsigned char*)((char*)(t1035)));
-                v_l49 = (unsigned char)(t1038);
-            }
-        }
-        t1026 = (int)(v_l44);
-    } else {
-        t1033 = (int)((int)1);
+
+    const float width = Width(mWindow->GetPhysicalArea());
+    const float height = Height(mWindow->GetPhysicalArea());
+    if (mStride == 0)
+        mStride = Max((uint32_t)(width / mCellWidth), 1u);
+    const uint32_t rows = mCells.size() / mStride + (mCells.size() % mStride != 0);
+    const float aspect = mCellWidth / mCellHeight;
+    if (fitWidth) {
+        mCellWidth = (width - 2.0f * mMarginX - mSpacingX * (float)(mStride - 1)) / (float)mStride;
+        if (!fitHeight && keepAspect)
+            mCellHeight = mCellWidth / aspect;
     }
-    v_l50 = (unsigned char)((unsigned char)(t1002));
-    v_l51 = (unsigned char)((unsigned char)(t1002));
-    if (t1026 != t1002) {
-        t1041 = (int)((int)&v_l48);
-        t1042 = (int)((il2c_vc3*)(t1026))->s9((int)((int)129240181), t1041);
-        if ((unsigned char)(t1042) != (unsigned char)0) {
-            t1045 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1045) + 18) == (unsigned short)(t1033)) {
-                t1046 = (int)((EA::PropertyValue*)(t1045))->GetBool();
-                t1049 = (unsigned char)(*(unsigned char*)((char*)(t1046)));
-                v_l50 = (unsigned char)(t1049);
-            }
-        }
-        t1026 = (int)(v_l44);
-        if (t1026 != t1002) {
-            t1052 = (int)((int)&v_l48);
-            t1053 = (int)((il2c_vc4*)(t1026))->s9((int)((int)129240207), t1052);
-            if ((unsigned char)(t1053) != (unsigned char)0) {
-                t1056 = (int)(v_l48);
-                if ((unsigned short)*(unsigned short*)((char*)(t1056) + 18) == (unsigned short)(t1033)) {
-                    t1057 = (int)((EA::PropertyValue*)(t1056))->GetBool();
-                    t1060 = (unsigned char)(*(unsigned char*)((char*)(t1057)));
-                    v_l51 = (unsigned char)(t1060);
-                }
-            }
-            t1026 = (int)(v_l44);
-        }
+    if (fitHeight) {
+        mCellHeight = (height - 2.0f * mMarginY - mSpacingY * (float)(rows - 1)) / (float)rows;
+        if (!fitWidth && keepAspect)
+            mCellWidth = mCellHeight * aspect;
     }
-    t1061 = (unsigned char)((int)0);
-    if (t1026 != 0) {
-        t1064 = (int)((int)&v_l48);
-        t1065 = (int)((il2c_vc5*)(t1026))->s9((int)((int)129240208), t1064);
-        if ((unsigned char)(t1065) != (unsigned char)0) {
-            t1068 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1068) + 18) == (unsigned short)(t1033)) {
-                t1069 = (int)((EA::PropertyValue*)(t1068))->GetBool();
-                t1061 = (unsigned char)(*(unsigned char*)((char*)(t1069)));
-            }
-        }
-        t1026 = (int)(v_l44);
+    if (center) {
+        // Without a margin the row is centred; with one, or when unspaced cells overflow, the spacing takes up the slack.
+        if (0.0f == mMarginX && !(0.0f == mSpacingX && (float)mStride * mCellWidth > width))
+            mMarginX = (width - (float)mStride * mCellWidth - mSpacingX * (float)(mStride - 1)) * 0.5f;
+        else
+            mSpacingX = (width - (float)mStride * mCellWidth - 2.0f * mMarginX) / (float)(mStride - 1);
     }
-    *(int*)((char*)(t1005) + 44) = 0;
-    if (t1026 != 0) {
-        t1074 = (int)((int)&v_l48);
-        t1075 = (int)((il2c_vc6*)(t1026))->s9((int)((int)107206809), t1074);
-        if ((unsigned char)(t1075) != (unsigned char)0) {
-            t1078 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1078) + 18) == (unsigned short)10) {
-                t1079 = (int)((EA::Variant*)(t1078))->GetUint32();
-                t1082 = (int)(*(int*)((char*)(t1079)));
-                *(int*)((char*)(t1005) + 44) = t1082;
-            }
-        }
-        t1026 = (int)(v_l44);
+
+    if (mAutoHandler.mpServer) {
+        EA::Messaging::Server* const server = mAutoHandler.mpServer;
+        mAutoHandler.mpServer = 0;
+        EA::Messaging::RemoveHandler(server, mAutoHandler.mpHandler, mAutoHandler.mpIdArray, mAutoHandler.mnIdArrayCount,
+                                     mAutoHandler.mnPriority);
     }
-    t1084 = 0.0f;
-    *(float*)((char*)(t1005) + 72) = (float)(t1084);
-    *(float*)((char*)(t1005) + 68) = (float)(t1084);
-    t1085 = (int)((int)13);
-    if (t1026 != 0) {
-        t1088 = (int)((int)&v_l48);
-        t1089 = (int)((il2c_vc7*)(t1026))->s9((int)((int)107206810), t1088);
-        if ((unsigned char)(t1089) != (unsigned char)0) {
-            t1092 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1092) + 18) == (unsigned short)(t1085)) {
-                t1093 = (int)((EA::Variant*)(t1092))->GetFloat();
-                *(float*)((char*)(t1005) + 68) = (float)(*(float*)((char*)(t1093)));
-            }
-        }
-        t1026 = (int)(v_l44);
-        if (t1026 != 0) {
-            t1098 = (int)((int)&v_l48);
-            t1099 = (int)((il2c_vc8*)(t1026))->s9((int)((int)107206811), t1098);
-            if ((unsigned char)(t1099) != (unsigned char)0) {
-                t1102 = (int)(v_l48);
-                if ((unsigned short)*(unsigned short*)((char*)(t1102) + 18) == (unsigned short)(t1085)) {
-                    t1103 = (int)((EA::Variant*)(t1102))->GetFloat();
-                    *(float*)((char*)(t1005) + 72) = (float)(*(float*)((char*)(t1103)));
-                }
-            }
-            t1026 = (int)(v_l44);
-        }
-    }
-    t1106 = 0.0f;
-    *(float*)((char*)(t1005) + 80) = (float)(t1106);
-    *(float*)((char*)(t1005) + 76) = (float)(t1106);
-    if (t1026 != 0) {
-        t1109 = (int)((int)&v_l48);
-        t1110 = (int)((il2c_vc9*)(t1026))->s9((int)((int)107206812), t1109);
-        if ((unsigned char)(t1110) != (unsigned char)0) {
-            t1113 = (int)(v_l48);
-            if ((unsigned short)*(unsigned short*)((char*)(t1113) + 18) == (unsigned short)(t1085)) {
-                t1114 = (int)((EA::Variant*)(t1113))->GetFloat();
-                *(float*)((char*)(t1005) + 76) = (float)(*(float*)((char*)(t1114)));
-            }
-        }
-        t1117 = (int)(v_l44);
-        if (t1117 != 0) {
-            t1120 = (int)((int)&v_l48);
-            t1121 = (int)((il2c_vc10*)(t1117))->s9((int)((int)107206813), t1120);
-            if ((unsigned char)(t1121) != (unsigned char)0) {
-                t1124 = (int)(v_l48);
-                if ((unsigned short)*(unsigned short*)((char*)(t1124) + 18) == (unsigned short)(t1085)) {
-                    t1125 = (int)((EA::Variant*)(t1124))->GetFloat();
-                    *(float*)((char*)(t1005) + 80) = (float)(*(float*)((char*)(t1125)));
-                }
-            }
-        }
-    }
-    t1128 = (float)((float)(1.0f));
-    t1129 = (int)((int)&v_l24);
-    *(float*)((char*)(t1005) + 88) = (float)(t1128);
-    *(float*)((char*)(t1005) + 84) = (float)(t1128);
-    ((cSPUILayout*)(t1129))->cSPUILayout::cSPUILayout();
-    t1133 = (int)((int)&v_l24);
-    t1134 = (int)((cSPUILayout*)(t1133))->Init(*(const EA::ResourceMan::Key*)(t1021), false, 95787258u);
-    if ((unsigned char)(t1134) != (unsigned char)0) {
-        t1138 = (int)((int)&v_l24);
-        t1139 = t1005;
-        t1140 = (int)((C_01077ae0*)(t1139))->FUN_01077ae0((unsigned int)(t1138));
-        t1144 = t1140;
-        t1146 = (int)((il2c_vc11*)(t1144))->s14();
-        t1149 = (float)(*(float*)((char*)(t1146)));
-        t1150 = (float)(*(float*)((char*)(t1146) + 4));
-        t1151 = (float)(*(float*)((char*)(t1146) + 8));
-        t1152 = (float)(*(float*)((char*)(t1146) + 12));
-        t1153 = (float)(t1151 - t1149);
-        t1154 = (float)(t1152 - t1150);
-        *(float*)((char*)(t1005) + 84) = (float)(t1153);
-        *(float*)((char*)(t1005) + 88) = (float)(t1154);
-    }
-    t1155 = (int)(*(int*)((char*)(t1005) + 4));
-    t1158 = (int)((il2c_vc12*)(t1155))->s14();
-    t1161 = (int)(*(int*)((char*)(t1005) + 4));
-    t1162 = (float)(*(float*)((char*)(t1158) + 8));
-    t1163 = (float)(t1162 - (float)*(float*)((char*)(t1158)));
-    *(float*)&(v_l48) = (float)(t1163);
-    t1166 = (int)((il2c_vc13*)(t1161))->s14();
-    t1169 = (float)(*(float*)((char*)(t1166) + 12));
-    t1170 = (float)(t1169 - (float)*(float*)((char*)(t1166) + 4));
-    v_l28 = (float)(t1170);
-    if ((int)*(int*)((char*)(t1005) + 44) == (int)0) {
-        v_l32 = (int)((int)1);
-        (*(__int64*)&v_l40[0]) = (__int64)(((*(float*)&v_l48) / (float)*(float*)((char*)(t1005) + 84)));
-        t1173 = (int)((int)((*(__int64*)&v_l40[0])));
-        *(int*)&v_l40[0] = t1173;
-        t1174 = (int)((int)&v_l32);
-        if ((unsigned int)(t1173) >= (unsigned int)1) {
-            t1174 = (int)((int)&v_l40);
-        }
-        t1175 = (int)(*(int*)((char*)(t1174)));
-        *(int*)((char*)(t1005) + 44) = t1175;
-    }
-    t1176 = (int)(*(int*)((char*)(t1005) + 28));
-    t1177 = (int)(t1176 - (int)*(int*)((char*)(t1005) + 24));
-    t1178 = (int)(*(volatile int*)((char*)(t1005) + 44));
-    t1179 = (int)(t1177 >> (int)2);
-    t1182 = (unsigned int)((unsigned int)(t1179) % (unsigned int)(t1178));
-    t1183 = (int)(*(int*)((char*)(t1005) + 28));
-    t1184 = (float)(*(float*)((char*)(t1005) + 84));
-    t1185 = (float)(t1184 / (float)*(float*)((char*)(t1005) + 88));
-    t1186 = (int)((int)(t1182));
-    t1189 = (int)(t1183 - (int)*(int*)((char*)(t1005) + 24));
-    t1191 = (int)(t1189 >> (int)2);
-    t1192 = (unsigned int)((unsigned int)(t1191) / (unsigned int)(t1178));
-    t1194 = (unsigned char)(t1186 != 0);
-    t1195 = (int)(t1194 + (int)(t1192));
-    t1196 = (unsigned char)(v_l50);
-    do {
-        if (t1196 != (unsigned char)0) {
-            t1197 = (int)(t1178 + (int)(-1));
-            t85 = (float)((float)*(float*)((char*)(t1005) + 68) * (float)(2.0f));
-            v_l32 = t1197;
-            t86 = (float)((*(float*)&v_l48) - t85);
-            t90 = (double)((v_l32));
-            if (t1197 < (int)0) {
-                t90 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
-            }
-            t91 = (double)(t90 * (double)*(float*)((char*)(t1005) + 76));
-            t1198 = t1178;
-            v_l32 = t1198;
-            t92 = (double)((double)(t86) - t91);
-            t96 = (double)((v_l32));
-            if (t1198 < (int)0) {
-                t96 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
-            }
-            *(float*)&(v_l32) = (float)((t92 / t96));
-            *(float*)((char*)(t1005) + 84) = (float)((t92 / t96));
-            if (v_l51 == (unsigned char)0) {
-                if (t1061 == (unsigned char)0) {
-                    break;
-                }
-                t1199 = (float)((*(float*)&v_l32));
-                t1154 = (float)(t1199 / t1185);
-                *(float*)((char*)(t1005) + 88) = (float)(t1154);
-                break;
-            }
-        } else if (v_l51 == (unsigned char)0) {
-            break;
-        }
-        t1200 = (int)(t1195 + (int)(-1));
-        t102 = (float)(v_l28 - ((float)*(float*)((char*)(t1005) + 72) * (float)(2.0f)));
-        *(int*)&(v_l28) = t1200;
-        t106 = (double)(((*(int*)&v_l28)));
-        if (t1200 < (int)0) {
-            t106 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
-        }
-        t107 = (double)(t106 * (double)*(float*)((char*)(t1005) + 80));
-        *(int*)&(v_l28) = t1195;
-        t108 = (double)((double)(t102) - t107);
-        t112 = (double)(((*(int*)&v_l28)));
-        if (t1195 < (int)0) {
-            t112 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
-        }
-        v_l28 = (float)((t108 / t112));
-        *(float*)((char*)(t1005) + 88) = (float)((t108 / t112));
-        if (t1196 == (unsigned char)0) {
-            if (t1061 != (unsigned char)0) {
-                t1201 = (float)(v_l28);
-                t1154 = (float)(t1201 * t1185);
-                *(float*)((char*)(t1005) + 84) = (float)(t1154);
-            }
-        }
-    } while (0);
-    if (v_l49 != (unsigned char)0) {
-        t1202 = (float)(*(float*)((char*)(t1005) + 68));
-        t1203 = 0.0f;
-        *(float*)&(v_l32) = (float)(t1202);
-        do {
-            if (!(t1203 != t1202)) {
-                t1205 = (float)(*(float*)((char*)(t1005) + 76));
-                v_l28 = (float)(t1205);
-                il2c_f1 = 0;
-                if (!(t1203 != t1205)) {
-                    t1207 = t1178;
-                    *(int*)&v_l40[0] = t1207;
-                    t122 = (double)(((int)((*(__int64*)&v_l40[0]))));
-                    if (t1207 < (int)0) {
-                        t122 = (double)((((int)((*(__int64*)&v_l40[0]))) + (double)((float)(4294967300.0f))));
-                    }
-                    if ((t122 * (double)*(float*)((char*)(t1005) + 84)) > (double)((*(float*)&v_l48))) {
-                        il2c_f1 = 1;
-                    }
-                }
-                if (il2c_f1 == 0) {
-                    t1208 = t1178;
-                    v_l32 = t1208;
-                    t128 = (double)((v_l32));
-                    if (t1208 < (int)0) {
-                        t128 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
-                    }
-                    t129 = (double)(t128 * (double)*(float*)((char*)(t1005) + 84));
-                    t1209 = (int)(t1178 - (int)1);
-                    v_l32 = t1209;
-                    t130 = (double)((double)((*(float*)&v_l48)) - t129);
-                    t134 = (double)((v_l32));
-                    if (t1209 < (int)0) {
-                        t134 = (double)(((v_l32) + (double)((float)(4294967300.0f))));
-                    }
-                    *(float*)((char*)(t1005) + 68) = (float)(((t130 - (t134 * (double)(v_l28))) * (double)((float)(0.5f))));
-                    break;
-                }
-            }
-            t1210 = t1178;
-            *(int*)&(v_l28) = t1210;
-            t141 = (double)(((*(int*)&v_l28)));
-            if (t1210 < (int)0) {
-                t141 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
-            }
-            t142 = (double)(t141 * (double)*(float*)((char*)(t1005) + 84));
-            t1211 = (int)(t1178 - (int)1);
-            *(int*)&(v_l28) = t1211;
-            t145 = (double)(((double)((*(float*)&v_l48)) - t142) - (double)(((float)(2.0f) * (*(float*)&v_l32))));
-            t149 = (double)(((*(int*)&v_l28)));
-            if (t1211 < (int)0) {
-                t149 = (double)((((*(int*)&v_l28)) + (double)((float)(4294967300.0f))));
-            }
-            *(float*)((char*)(t1005) + 76) = (float)((t145 / t149));
-        } while (0);
-    }
-    t1212 = (int)(*(int*)((char*)(t1005) + 92));
-    t1213 = 0;
-    if (t1212 != t1213) {
-        t1214 = (int)(*(int*)((char*)(t1005) + 108));
-        t1215 = (int)(*(int*)((char*)(t1005) + 104));
-        t1216 = (int)(*(int*)((char*)(t1005) + 100));
-        t1217 = (int)(*(int*)((char*)(t1005) + 96));
-        *(int*)((char*)(t1005) + 92) = t1213;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server *)((unsigned int)(t1212)), (EA::Messaging::IHandler *)((unsigned int)(t1217)), (const unsigned int *)((unsigned int)(t1216)), (unsigned int)(t1215), (unsigned int)(t1214));
-    }
-    t1221 = (int)FUN_0067dcc0();
-    *(int*)((char*)(t1005) + 92) = t1221;
-    *(int*)((char*)(t1005) + 96) = t1005;
-    *(int*)((char*)(t1005) + 100) = (int)((int)g_0147f600);
-    *(int*)((char*)(t1005) + 104) = (int)((int)1);
-    *(int*)((char*)(t1005) + 108) = t1213;
-    if (t1221 != t1213) {
-        t1225 = t1221;
-        ((il2c_vc14*)(t1225))->s9(t1005, (int)((int)&FUN_00f62def));
-    }
-    t1230 = (int)((int)&v_l24);
-    ((LayoutHelper*)(t1230))->DestroyLayout();
-    t1234 = (int)(v_l44);
-    if (t1234 != t1213) {
-        ((il2c_vc15*)(t1234))->s1();
-    }
-    return;
+    mAutoHandler.mpServer = SP::MessageServer();
+    mAutoHandler.mpHandler = (EA::Messaging::IHandler*)this;
+    mAutoHandler.mpIdArray = const_cast<unsigned int*>(g_147f600);
+    mAutoHandler.mnIdArrayCount = 1;
+    mAutoHandler.mnPriority = 0;
+    if (mAutoHandler.mpServer)
+        mAutoHandler.mpServer->AddHandler((EA::Messaging::IHandler*)this, 0xf62def);
 }
 
 // @ 0x00e0a270
@@ -1088,20 +499,19 @@ void cGrid::LayoutCells()
     uint32_t col = 0;
     uint32_t row = 0;
     uint32_t rowIdx = 0;
-    int32_t count = (int32_t)(mDataEnd - mData);
+    int32_t count = (int32_t)mCells.size();
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-        float x1 = (float)col * (mField4C + mField54) + mField44;
-        float y1 = (float)row * (mField50 + mField58) + mField48;
+        float x1 = (float)col * (mSpacingX + mCellWidth) + mMarginX;
+        float y1 = (float)row * (mSpacingY + mCellHeight) + mMarginY;
         float rect[4];
         rect[0] = x1;
         rect[1] = y1;
-        rect[2] = x1 + mField54;
-        rect[3] = y1 + mField58;
-        int32_t* pData = mData;
-        int32_t cell = *(pData + i);
-        ((cCell*)FUN_01077ae0(cell))->v27(rect);
+        rect[2] = x1 + mCellWidth;
+        rect[3] = y1 + mCellHeight;
+        cSPUILayout** const cells = mCells.mpBegin;
+        ((cCell*)FindCellWindow(cells[i]))->v27(rect);
         ++col;
-        if (col == (uint32_t)mStride) {
+        if (col == mStride) {
             if (merged) {
                 col = 0;
                 ++row;
@@ -1115,7 +525,7 @@ void cGrid::LayoutCells()
             ++rowIdx;
         }
     }
-    void* p04 = mField04;
+    void* p04 = mWindow;
     if (merged) {
         FUN_00807690(p04, 1);
     } else {
@@ -1127,30 +537,30 @@ void cGrid::LayoutCells()
 void* cGrid::Init()
 {
     mField00 = (void*)g_147f604;
-    mField04 = 0;
+    mWindow = 0;
     mField08 = 0;
-    mField0C = 0;
-    mField10 = 0;
-    mField14 = 0;
-    mData = 0;
-    mDataEnd = 0;
-    mDataCap = 0;
+    mKey.mInstance = 0;
+    mKey.mType = 0;
+    mKey.mGroup = 0;
+    mCells.mpBegin = 0;
+    mCells.mpEnd = 0;
+    mCells.mpCapacity = 0;
     mStride = 1;
     mRowBegin = 0;
     mRowEnd = 0;
     mRowCap = 0;
-    mField44 = 0.0f;
-    mField48 = 0.0f;
-    mField4C = 0.0f;
-    mField50 = 0.0f;
+    mMarginX = 0.0f;
+    mMarginY = 0.0f;
+    mSpacingX = 0.0f;
+    mSpacingY = 0.0f;
     float one = g_FloatOne;
-    mField54 = one;
-    mField58 = one;
-    mHandler = 0;
-    mHandlerArg0 = 0;
-    mHandlerArg1 = 0;
-    mHandlerArg2 = 0;
-    mHandlerArg3 = 0;
+    mCellWidth = one;
+    mCellHeight = one;
+    mAutoHandler.mpServer = 0;
+    mAutoHandler.mpHandler = 0;
+    mAutoHandler.mpIdArray = 0;
+    mAutoHandler.mnIdArrayCount = 0;
+    mAutoHandler.mnPriority = 0;
     return this;
 }
 
@@ -1159,23 +569,21 @@ void cGrid::Destroy()
 {
     mField00 = (void*)g_147f604;
     _ReadWriteBarrier();
-    if (mHandler != 0) {
-        void* handler = mHandler;
-        mHandler = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler,
-                                     (EA::Messaging::IHandler*)mHandlerArg0,
-                                     (const unsigned int*)mHandlerArg1,
-                                     (unsigned int)mHandlerArg2, (int)mHandlerArg3);
+    if (mAutoHandler.mpServer != 0) {
+        EA::Messaging::Server* const server = mAutoHandler.mpServer;
+        mAutoHandler.mpServer = 0;
+        EA::Messaging::RemoveHandler(server, mAutoHandler.mpHandler, mAutoHandler.mpIdArray, mAutoHandler.mnIdArrayCount,
+                                     mAutoHandler.mnPriority);
     }
     if (mRowBegin != 0 && ((int32_t*)mRowBegin)[-1] != 0) {
         operator delete[](mRowBegin);
     }
-    ((cVectorBase*)((char*)this + 0x18))->DtorSharedLibVec();
+    ((cVectorBase*)&mCells)->DtorSharedLibVec();
     if (mField08 != 0) {
         ((cRefObject*)mField08)->Release();
     }
-    if (mField04 != 0) {
-        ((cRefObject*)mField04)->Release();
+    if (mWindow != 0) {
+        mWindow->Release();
     }
     mField00 = (void*)g_13eb394;
 }
@@ -1184,8 +592,8 @@ void cGrid::Destroy()
 bool cGrid::HandleMessage(uint32_t id, void* msgPtr)
 {
     cGridMessage* msg = (cGridMessage*)msgPtr;
-    if (id == 0x00f62def && mData != mDataEnd && msg->mType == 0x068328d6
-        && msg->mTarget == mField0C) {
+    if (id == 0x00f62def && mCells.mpBegin != mCells.mpEnd && msg->mType == 0x068328d6
+        && msg->mTarget == mKey.mInstance) {
         FUN_00e09d10();
         LayoutCells();
     }

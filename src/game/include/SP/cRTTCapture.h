@@ -127,7 +127,7 @@ class cRTTCapture : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::Mes
   void TakeCubeSnapshot(unsigned int, cSPVector3 const *, bool, unsigned int, bool, bool, bool, char const *, bool, cSPVector3 *, bool, bool); // dev only
   bool TakeSnapshot(bool, char const *, unsigned int, int, unsigned int, bool); // dev only
   bool TakeScreenShot(rw::graphics::Raster **, bool, char const *, unsigned int, int, unsigned int); // dev only
-  bool TakeSnapshot();                                                   // dev only
+  bool TakeSnapshot(unsigned int replyMessage);                          // 0x0076c210
   void TakeSceneViews(rw::graphics::Raster **, unsigned int, cSPVector3, float, unsigned int, bool, bool, char *, int); // dev only
   void TakeImpostorMaps(rw::graphics::Raster **, rw::graphics::Raster **, rw::graphics::Raster **, unsigned int, cSPVector3, float, unsigned int, bool, bool, char *, char *, char *); // dev only
 
