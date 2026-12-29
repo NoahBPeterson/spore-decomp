@@ -1624,60 +1624,54 @@ void SetStarPattern(int count, Vec3Vector& out, cSPVector3 center, cSPVector3 di
     }
 }
 
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+__forceinline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+static __forceinline SP::cSpatialObject* GetSpatial(cBehaviorSpaceTurret_s00d5_57f0* turret) { return (SP::cSpatialObject*)((char*)turret + 0x34); }
+static __forceinline char HasFixedFirePosition(const cBehaviorSpaceTurret_s00d5_57f0* turret) { return turret->mF74c; }
+static __forceinline float VectorLength(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 UnitVector(cSPVector3 v)
+{
+    const float length = VectorLength(v);
+    return Scaled(v, 1.0f / length);
+}
+
 // @ 0x00d56070
+// Picks one of the four fire patterns at random and fills it with points around the turret's position. A moving turret
+// fires around a random surface point near it, taken at its own height.
 void UpdateFirePattern(Vec3Vector& out, int count, cBehaviorSpaceTurret_s00d5_57f0* turret)
 {
-    out.clear();
+    ((Vec12*)&out)->erase((T12*)out.mpBegin, (T12*)out.mpEnd);
 
-    cSPVector3 dir;
-    if (turret->mF74c == 0) {
-        cLocomotiveObject* loco = (cLocomotiveObject*)((char*)turret + 0x34);
-        cSPVector3* vel = loco->GetVelocity();
-        float sq = vel->x * vel->x + vel->y * vel->y + vel->z * vel->z;
-        if ((float)sqrt(sq) > 0.0f) {
-            cSPVector3 pos;
-            cSPVector3* dirRaw = GetObjectDirection(loco);
-            cSPVector3* surf = ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&pos, dirRaw);
-            cSPVector3 v = *surf;
-            cSPVector3 rnd = *((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&pos, &v, 0.0f, 20.0f);
-            cSPVector3* pdir = GetObjectDirection(loco);
-            float sqSpeed = pdir->x * pdir->x + pdir->y * pdir->y + pdir->z * pdir->z;
-            float speed = (float)sqrt(sqSpeed);
-            float inv = 1.0f / (float)sqrt(rnd.x * rnd.x + rnd.z * rnd.z + rnd.y * rnd.y);
-            dir.x = (inv * rnd.x) * speed;
-            dir.y = (rnd.y * inv) * speed;
-            dir.z = (rnd.z * inv) * speed;
-        } else {
-            dir = *GetObjectDirection(loco);
-        }
+    cSPVector3 center;
+    if (!HasFixedFirePosition(turret) && VectorLength(*((cLocomotiveObject*)GetSpatial(turret))->GetVelocity()) > 0.0f) {
+        cSPVector3 buffer;
+        center = *((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&buffer, &GetSpatial(turret)->GetPosition());
+        center = *((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&buffer, &center, 0.0f, 20.0f);
+        const float height = VectorLength(GetSpatial(turret)->GetPosition());
+        center = UnitVector(center) * height;
     } else {
-        dir = *GetObjectDirection((cLocomotiveObject*)((char*)turret + 0x34));
+        center = GetSpatial(turret)->GetPosition();
     }
 
-    float inv = 1.0f / (float)sqrt(dir.x * dir.x + dir.z * dir.z + dir.y * dir.y);
-    cSPVector3 d;
-    d.x = inv * dir.x;
-    d.y = dir.y * inv;
-    d.z = dir.z * inv;
-
     Matrix3 m;
-    MatrixFromTwoVectors(&m, &g_169ebe4, &d);
-    cSPVector3 row0(m.m[0], m.m[1], m.m[2]);
-    cSPVector3 row1(m.m[3], m.m[4], m.m[5]);
+    {
+        const cSPVector3 up(UnitVector(center));
+        MatrixFromTwoVectors(&m, &g_169ebe4, &up);
+    }
     cSPVector3 row2(m.m[6], m.m[7], m.m[8]);
+    cSPVector3 row1(m.m[3], m.m[4], m.m[5]);
+    cSPVector3 row0(m.m[0], m.m[1], m.m[2]);
 
     if (count == 0)
         return;
 
-    RandomLinearCongruential* rng = (RandomLinearCongruential*)0x1601760;
     int half = count / 2;
-    int n = rng->RandomUint32Uniform(half) + half;
-    int kind = rng->RandomUint32Uniform(4);
-    switch (kind) {
-    case 0: SpaceTurret_SampleGrid(n, out, dir, row1, row0, 40.0f); break;
-    case 1: SpaceTurret_SampleCorners(n, out, dir, row1, row0, 40.0f); break;
-    case 2: SetStarPattern(n, out, dir, row1, 40.0f); break;
-    default: SpaceTurret_SampleHelix(n, out, dir, row2, row1, 40.0f); break;
+    int n = SP::sMathRandom.RandomUint32Uniform(half) + half;
+    switch (SP::sMathRandom.RandomUint32Uniform(4)) {
+    case 0: SpaceTurret_SampleGrid(n, out, center, row1, row0, 40.0f); break;
+    case 1: SpaceTurret_SampleCorners(n, out, center, row1, row0, 40.0f); break;
+    case 2: SetStarPattern(n, out, center, row1, 40.0f); break;
+    default: SpaceTurret_SampleHelix(n, out, center, row2, row1, 40.0f); break;
     }
 }
 

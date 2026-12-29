@@ -335,7 +335,6 @@ extern "C" extern const Matrix33 DAT_0169f300;    // 0x0169f300
 extern "C" extern float DAT_01471064;    // 0x01471064 (0.5f)
 extern "C" void* gpGlobalUI;              // 0x016c7aa4
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
-typedef ObstaclePoint Vec3;
 namespace s00f3de30 { struct cX {                      // defined in SPGonzago/_at_00f30000.cpp
     void* FUN_00f3e8a0(int nounID);                    // 0x00f3e8a0 (thiscall: self = *(gpGlobalUI+0x74))
 }; }
@@ -367,8 +366,8 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual Vec3* GetPos();      // 0x2c
-    virtual Vec3* GetForward();  // 0x30
+    virtual ObstaclePoint* GetPos();      // 0x2c
+    virtual ObstaclePoint* GetForward();  // 0x30
 };
 struct AvatarObj {
     uint8_t pad000[0xc0];
@@ -446,7 +445,7 @@ struct ScanObj {
     uint8_t  pad48[0x2f];
     uint8_t  mLocal;             // +0x77
 };
-typedef void  (__fastcall *PFN_Sort)(void* self, void* dummy, Vec3* centre, float tag,
+typedef void  (__fastcall *PFN_Sort)(void* self, void* dummy, ObstaclePoint* centre, float tag,
                                       void*** list, void* a5,
                                       bool (__cdecl *cb)(void*, uint), void* a7);
 typedef float (__thiscall *PFN_Radius)(void*);          // vtable +0x74
@@ -882,7 +881,7 @@ static inline RwVec3 Scale(const RwVec3& a, float s) { RwVec3 r; r.x = a.x * s; 
 static inline float DotProduct(const RwVec3& a, const RwVec3& b) { float r = a.z * b.z; r += a.x * b.x; r += a.y * b.y; return r; }
 
 // @ 0x00d9a360
-bool FUN_00d9a360(Vec3* io, Vec3* out)
+bool FUN_00d9a360(ObstaclePoint* io, ObstaclePoint* out)
 {
     AvatarObj* avatar = (AvatarObj*)((NounMgr*)SP_NounManager())->GetAvatar();
     void* app = (void*)SP::App();
@@ -902,85 +901,109 @@ bool FUN_00d9a360(Vec3* io, Vec3* out)
     return true;
 }
 
-// @ 0x00d9a4a0
-Vector3f* FUN_00d9a4a0(Vector3f* out, void* a2, void* obj)
-{
-    // Reference point = half-extent centre of the object's bounds (slot 0x6c).
-    char* o = (char*)obj;
-    Vector3f  c = boundsCentre(o);
-    *out = c;
+bool __stdcall PickSegment(struct Thing* object, struct Vec3* from, struct Vec3* to, struct Vec3* hit);   // 0x00b35bf0
+namespace {
+typedef SP::cSpatialObject SpatialObject;
+// How the callees below are called here: PickSegment as a member of the game view manager (its body does not use `this`),
+// normalized_safe as a function that returns the vector by value.
+typedef bool (__thiscall* PickFunction)(void* manager, void* object, const Vector3* from, const Vector3* to, Vector3* hit);
+typedef cSPVector3 (__cdecl* NormalizeFunction)(const Vector3& v);
+}
+__forceinline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 
-    // Selection/action-circle pass: when the object is not already selected, ask the
-    // action circle (a2+0xc0) whether the point should be pulled to its surface.
-    bool reprojected = false;
-    if ((*(uint8_t*)(o + 0x50) & 0x10) == 0) {
-        char* circle = (char*)a2 + 0xc0;
-        bool ok = ((PFN_Test)(*(void***)circle)[0x58 / 4])(circle);
-        if (!ok) ok = ((PFN_Test)(*(void***)o)[0x48 / 4])(o);
-        if (!ok) ok = ((PFN_Test)(*(void***)circle)[0x48 / 4])(circle);
-        if (ok) {
-            Vector3f  ref;
-            Vector3f* rb = (Vector3f*)((PFN_Bounds)(*(void***)circle)[0x6c / 4])(circle, &ref);
-            ref.x = out->x;
-            ref.y = out->y;
-            ref.z = (rb->z + *(float*)((char*)rb + 8)) * DAT_01471064;
-            c = boundsCentre(o);
-            void* q = ((void* (*)(...))SP::GameViewManager)(o, &ref, &c, out);
-            reprojected = ((Query*)q)->Run();
+// 0x00449c20: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vector3* v)
+{
+    const float inverse = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + 1e-08f);
+    out->x = v->x * inverse;
+    out->y = v->y * inverse;
+    out->z = v->z * inverse;
+    return out;
+}
+
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline BodyVector Moved(const Vector3& point, const Vector3& step) { return BodyVector(point.x + step.x, point.y + step.y, point.z + step.z); }
+static __forceinline Vector3 CenterOf(const cSPBoundingBox& box) { return Scaled(Sum(box.mMax, box.mMin), 0.5f); }
+static __forceinline Vector3 Midpoint(const cSPBoundingBox& box)
+{
+    Vector3 r;
+    r.x = (box.mMax.x + box.mMin.x) * 0.5f;
+    r.y = (box.mMax.y + box.mMin.y) * 0.5f;
+    r.z = (box.mMax.z + box.mMin.z) * 0.5f;
+    return r;
+}
+
+// cSPTransform with its default constructor written inline.
+struct IdentityTransform {
+    unsigned short mFlags, mModificationCount;
+    cSPVector3 mTranslation;
+    float mScale;
+    Matrix33 mRotation;
+    __forceinline IdentityTransform() : mFlags(0), mModificationCount(0), mTranslation(gStimulusDefaultVec), mScale(1.0f) { mRotation.Assign(DAT_0169f300); }
+};
+
+static __forceinline void ToWorld(const cSPTransform& transform, Vector3& p)
+{
+    if (transform.mFlags & cSPTransform::kHasRotation) {
+        const cSPMatrix3& m = transform.mRotation;
+        cSPVector3 r;
+        r.x = p.x * m.xAxis.x + p.y * m.yAxis.x + p.z * m.zAxis.x;
+        r.y = p.x * m.xAxis.y + p.y * m.yAxis.y + p.z * m.zAxis.y;
+        r.z = p.x * m.xAxis.z + p.y * m.yAxis.z + p.z * m.zAxis.z;
+        p.x = r.x;
+        p.y = r.y;
+        p.z = r.z;
+    }
+    p.x = transform.mScale * p.x + transform.mTranslation.x;
+    p.y = transform.mScale * p.y + transform.mTranslation.y;
+    p.z = transform.mScale * p.z + transform.mTranslation.z;
+}
+
+static __forceinline bool HasFlag(SpatialObject* object) { return ((PFN_Test)(*(void***)object)[0x48 / 4])(object); }   // slot 18, 0x00c887e0
+
+// The point of `object` that faces the creature: where the view ray hits it, else where the line to the centre of its bounds
+// enters its box, else its centre moved towards the creature by its footprint radius.
+// @ 0x00d9a4a0
+Vector3f* FUN_00d9a4a0(Vector3f* out, void* creature, void* object)
+{
+    SpatialObject* const target = (SpatialObject*)object;
+    bool isOnSurface = false;
+    *(cSPVector3*)out = CenterOf(target->GetWorldExtents());
+
+    if (!(*((uint8_t*)target + 0x50) & 0x10)) {
+        SpatialObject& body = *(SpatialObject*)((char*)creature + 0xc0);
+        if (body.GetIsPlayerOwned() || HasFlag(target) || HasFlag(&body)) {
+            const cSPVector3 from(Midpoint(body.GetWorldExtents()));
+            const cSPVector3 to(*out);
+            isOnSurface = ((PickFunction)&PickSegment)(SP::GameViewManager(), target, &from, &to, out);
         }
     }
 
-    // Projected path: build the object->world transform, back-transform both the
-    // circle centre and the current point, then clip against the circle plane.
-    if (((PFN_Test)(*(void***)o)[0x48 / 4])(o) && !reprojected) {
-        float xf[0x20];
-        // transform header: rotation rows at +0x18, translation at +0x04,
-        // uniform scale at +0x4c (the original fills these from .rdata).
-        for (int i = 0; i < 0x20; i++) xf[i] = 0.0f;
-        ((float*)xf)[0x04] = 0.0f;
-        ((float*)xf)[0x05] = gStimulusDefaultVec.x;
-        ((float*)xf)[0x06] = gStimulusDefaultVec.y;
-        ((float*)xf)[0x07] = gStimulusDefaultVec.z;
-        ((float*)xf)[0x08] = 1.0f;
-        ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
-        ((SpatialObjS_s00b308f0*)o)->LocalToWorldTransform((Transform*)xf);
-
-        cSPBoundingBox* u = ((PFN_BoundingBox)(*(void***)o)[0x68 / 4])(o);
-        Vector3f  p1 = boundsCentre((char*)a2 + 0xc0);
-        ((const cSPTransform*)xf)->BackTransformPoint(*(cSPVector3*)&p1);
-        ((const cSPTransform*)xf)->BackTransformPoint(*(cSPVector3*)out);
+    if (HasFlag(target) && !isOnSurface) {
+        IdentityTransform transform;
+        ((SpatialObjS_s00b308f0*)target)->LocalToWorldTransform((Transform*)&transform);
+        const cSPBoundingBox& box = target->GetLocalExtents();
+        SpatialObject& body = *(SpatialObject*)((char*)creature + 0xc0);
+        cSPVector3 from(Midpoint(body.GetWorldExtents()));
+        cSPVector3 to(*out);
+        ((cSPTransform&)transform).BackTransformPoint(from);
+        ((cSPTransform&)transform).BackTransformPoint(to);
 
         float t = 0.0f;
-        if (SP::LineIntersectsBox(p1, *out, *u, &t)) {
-            out->x = (out->x - p1.x) * t + p1.x;
-            out->y = (out->y - p1.y) * t + p1.y;
-            out->z = (out->z - p1.z) * t + p1.z;
-            if (((int*)xf)[0] & 2) {
-                float x = out->x, y = out->y, z = out->z;
-                out->x = ((float*)xf)[0x14] * z + ((float*)xf)[0x11] * y + ((float*)xf)[0x0e] * x;
-                out->y = ((float*)xf)[0x15] * z + ((float*)xf)[0x12] * y + ((float*)xf)[0x0f] * x;
-                out->z = ((float*)xf)[0x16] * z + ((float*)xf)[0x13] * y + ((float*)xf)[0x10] * x;
-            }
-            float s = ((float*)xf)[0x13];
-            out->x = s * out->x + ((float*)xf)[0x01];
-            out->y = s * out->y + ((float*)xf)[0x02];
-            out->z = s * out->z + ((float*)xf)[0x03];
+        if (SP::LineIntersectsBox(from, to, box, &t)) {
+            const Vector3& delta = Difference(to, from);
+            out->x = from.x + delta.x * t;
+            out->y = from.y + delta.y * t;
+            out->z = from.z + delta.z * t;
+            ToWorld((cSPTransform&)transform, *out);
             return out;
         }
 
-        // No clipping result: push the point out to the object radius along the
-        // normalized direction from the circle centre.
-        float r = ((PFN_Float)(*(void***)o)[0x74 / 4])(o);
-        Vector3f  centre = boundsCentre((char*)a2 + 0xc0);
-        Vector3f  d;
-        d.x = centre.x - out->x;
-        d.y = centre.y - out->y;
-        d.z = centre.z - out->z;
-        Vector3f  tmp;
-        Vector3f* n = SP::normalized_safe(&tmp, &d);
-        out->x = out->x + n->x * r;
-        out->y = out->y + n->y * r;
-        out->z = out->z + n->z * r;
+        const float radius = target->SpatialSlot29();
+        // One full expression: only then the temporary box and the normalized vector get stack slots of their own.
+        const Vector3& moved = Moved(*out, Times(((NormalizeFunction)&SP::normalized_safe)(
+            (const cSPVector3&)cSPVector3(Difference(CenterOf(body.GetWorldExtents()), *out))), radius));
+        *(cSPVector3*)out = moved;
     }
     return out;
 }
@@ -1018,7 +1041,7 @@ void FUN_00d9aa20(void* self)
     char*  s      = (char*)self;
     float  tag    = *(float*)(s + 0x0c);
     float  radius = *(float*)(s + 0x10);
-    Vec3*  centre = (Vec3*)(s + 0x14);
+    ObstaclePoint*  centre = (ObstaclePoint*)(s + 0x14);
     bool   torus  = *(uint8_t*)(s + 0x28) != 0;
 
     // Nearby-object list produced by the scan context, and the sorted candidate
@@ -1060,7 +1083,7 @@ void FUN_00d9aa20(void* self)
             float tx = centre->x + (m[6] * pz + m[3] * py + m[0] * px);
             float ty = centre->y + (m[7] * pz + m[4] * py + m[1] * px);
             float tz = centre->z + (m[8] * pz + m[5] * py + m[2] * px);
-            Vec3  tmp;
+            ObstaclePoint  tmp;
             float* q = (float*)FUN_00b815a0(pm, 0, &tmp, &tx);
             px = q[0]; py = q[1]; pz = q[2];
         }
@@ -1088,7 +1111,7 @@ void FUN_00d9aa20(void* self)
             float* q;
             if (o->mLocal) q = ((PFN_Point)(*(void***)o)[0x2c / 4])(o);
             else {
-                Vec3 tmp;
+                ObstaclePoint tmp;
                 q = (float*)FUN_00b81630(pm, 0, &tmp,
                                          ((PFN_Point)(*(void***)o)[0x2c / 4])(o));
             }

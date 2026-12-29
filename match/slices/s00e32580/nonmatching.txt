@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00e32580  1223  huge reload callback; transformed image/window/trig math and register/scheduling layout diverge
 00e32b20  320  transform matrix builder; stack array layout and x87/sincos scheduling diverge

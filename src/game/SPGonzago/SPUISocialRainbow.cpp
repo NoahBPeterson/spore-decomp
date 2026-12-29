@@ -14,6 +14,8 @@
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/Drawing/Vertex2D.h"
 #include "EA/Point2DT.h"
+#include "EA/AutoRefCount.h"
+#include "Spui/F4.h"
 #include "sse_helpers.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -855,153 +857,117 @@ void cSPUISocialRainbow::Stop(int i)
         ((FnVoid2)((void**)*(void**)w)[0x7c / 4])(w, 1, 0);
 }
 
+namespace {
+typedef EA::Point2DT<float> ArcPoint;
+
+// Snapshot the bounds before the next window callback.
+struct RainbowArea : EA::RectT<float> {
+    explicit RainbowArea(const EA::RectT<float>& r) {
+        mLeft = r.mLeft;
+        mTop = r.mTop;
+        mRight = r.mRight;
+        mBottom = r.mBottom;
+    }
+};
+
+static __forceinline void SetRainbowImage(Image*& slot, IWindow* window)
+{
+    Image* image = (Image*)sGetWindowImage(window);
+    if (image != slot) {
+        Image* old = slot;
+        if (image) image->AddRef();
+        slot = image;
+        if (old) old->Release();
+    }
+}
+
+static __forceinline float CenterX(const EA::RectT<float>& a) { return (a.mRight + a.mLeft) * 0.5f; }
+static __forceinline float CenterY(const EA::RectT<float>& a) { return (a.mBottom + a.mTop) * 0.5f; }
+static __forceinline float AreaWidth(const EA::RectT<float>& a) { return a.mRight - a.mLeft; }
+static __forceinline float AreaHeight(const EA::RectT<float>& a) { return a.mBottom - a.mTop; }
+
+static __forceinline void RotateWindow(IWindow* w, float angle)
+{
+    F4 r;
+    r.x = 0.0f;
+    r.y = 0.0f;
+    r.z = 1.0f;
+    r.w = angle;
+    SetWindowRotation((UIWindowInterface*)w, &r);
+}
+
+static __forceinline ArcPoint Midpoint(const ArcPoint& a, const ArcPoint& b) { return ArcPoint((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f); }
+static __forceinline ArcPoint AreaCenter(const EA::RectT<float>& a) { return ArcPoint(CenterX(a), CenterY(a)); }
+static __forceinline float Dot(const ArcPoint& a, const ArcPoint& b) { return a.x * b.x + a.y * b.y; }
+}
+
 // @ 0x00e32580
 void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
 {
-    cSPUISocialRainbow_s00e3_2580* self = static_cast<cSPUISocialRainbow_s00e3_2580*>(pSelf);
-    if (self)
-        ((void (__thiscall*)(void*))VT(self)[0])(self);
+    cSPUISocialRainbow* const self = (cSPUISocialRainbow*)pSelf;
+    EA::AutoRefCount<IWinProc> guard((IWinProc*)self);
+    cSPUILayout* const lay = (cSPUILayout*)&self->mLayout;
+    if (reload) {
+        self->mpAnimationObject = (EA::COM::IRefCount*)(IWinProc*)self;
+        lay->FindWindowByID(0x562bd40, true)->AddProc((EA::UTFWin::IWinProc*)self);
+        SetRainbowImage(self->mpImageRightBarEndNotch, lay->FindWindowByID(0x563bb08, true));
+        SetRainbowImage(self->mpImageLeftBarEndNotch, lay->FindWindowByID(0x563bb10, true));
+        IWindow* const winC = lay->FindWindowByID(0x563bb18, true);
+        SetRainbowImage(self->mpImageBarNotch, winC);
+        winC->SetFlag(1, false);
+        SetRainbowImage(self->mpImageBar, lay->FindWindowByID(0x563bb38, true));
+        SetRainbowImage(self->mpImageBarBackground, lay->FindWindowByID(0x564eeb8, true));
+        SetRainbowImage(self->mpImageBarHighlight, lay->FindWindowByID(0x564ee80, true));
 
-    void* winC = 0;
-    if (reload == 0) {
-        void* w = self->mLayout.FindWindowByID(0x562bd40, 1);
-        if (w)
-            ((void (__thiscall*)(void*, void*))VT(w)[0x108 / 4])(w, self);
+        IWindow* const winA = lay->FindWindowByID(0x563bb50, true);
+        const RainbowArea areaA(winA->GetPhysicalArea());
+        winA->AddProc((EA::UTFWin::IWinProc*)self);
+        IWindow* const winB = lay->FindWindowByID(0x562c1a0, true);
+        winB->SetPhysicalPosition(winB->GetPhysicalArea().mLeft, areaA.mTop);
+        const RainbowArea areaB(winB->GetPhysicalArea());
+        winB->AddProc((EA::UTFWin::IWinProc*)self);
+        const EA::RectT<float>& areaC = winC->GetPhysicalArea();
+
+        // Initializing angle here keeps the operand order of the second rotation under /fp:fast.
+        float angle = 0.0f;
+        const ArcPoint a = AreaCenter(areaA);
+        const ArcPoint c = AreaCenter(areaC);
+        const ArcPoint b = AreaCenter(areaB);
+        float dx = AreaCenter(areaA).x;
+        const float mx = Midpoint(b, a).x;
+        const float dy = AreaCenter(areaA).y - c.y;
+        dx -= mx;
+        const float slope = dx / dy;
+        const float inv = -1.0f / slope;
+        ArcPoint center;
+        center.x = Midpoint(b, a).x;
+        angle = atanf(inv);
+        RotateWindow(winA, -angle - g15a5794);
+        RotateWindow(winB, g15a5794 + angle);
+
+        const float width = AreaWidth(areaA);
+        ArcPoint p1(winA->WindowToScreen(ArcPoint(width, 0.0f)));
+        p1 = winA->GetParent()->ScreenToWindow(p1);
+        ArcPoint p2(winB->WindowToScreen(ArcPoint(0.0f, 0.0f)));
+        p2 = winB->GetParent()->ScreenToWindow(p2);
+        ArcPoint p3(winA->WindowToScreen(ArcPoint(width, AreaHeight(areaA))));
+        p3 = winA->GetParent()->ScreenToWindow(p3);
+        center.y = p1.y + (p3.y - p1.y) * (center.x - p1.x) / (p3.x - p1.x);
+        self->mArcCenter.x = center.x;
+        self->mArcCenter.y = center.y;
+
+        const ArcPoint d(p1.x - center.x, p1.y - center.y);
+        self->mArcRadius = sqrtf(d.x * d.x + d.y * d.y);
+        const float half = acosf(Dot(d, ArcPoint(0.0f, -1.0f)) / self->mArcRadius);
+        self->mArcAngleFrom = g15a5794 - half;
+        self->mArcAngleTo = g15a5794 + half;
+        self->mbRebuild = true;
     } else {
-        self->mAnimator.mOwner = self;
-        void* w = self->mLayout.FindWindowByID(0x562bd40, 1);
-        ((void (__thiscall*)(void*, void*))VT(w)[0x104 / 4])(w, self);
-
-        void* img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb08, 1));
-        void* old = self->m6c;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m6c = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-
-        img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb10, 1));
-        old = self->m70;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m70 = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-
-        winC = self->mLayout.FindWindowByID(0x563bb18, 1);
-        img = sGetWindowImage(winC);
-        old = self->m74;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m74 = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-        ((void (__thiscall*)(void*, s32, s32))VT(winC)[0x7c / 4])(winC, 1, 0);
-
-        img = sGetWindowImage(self->mLayout.FindWindowByID(0x563bb38, 1));
-        old = self->m78;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m78 = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-
-        img = sGetWindowImage(self->mLayout.FindWindowByID(0x564eeb8, 1));
-        old = self->m7c;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m7c = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-
-        img = sGetWindowImage(self->mLayout.FindWindowByID(0x564ee80, 1));
-        old = self->m80;
-        if (img != old) {
-            if (img) ((void (__thiscall*)(void*))VT(img)[0])(img);
-            self->m80 = img;
-            if (old) ((void (__thiscall*)(void*))VT(old)[1])(old);
-        }
-
-        void* winA = self->mLayout.FindWindowByID(0x563bb50, 1);
-        f32 apos[4];
-        f32* ap = (f32*)((void* (__thiscall*)(void*))VT(winA)[0x38 / 4])(winA);
-        apos[0] = ap[0];
-        apos[1] = ap[1];
-        apos[2] = ap[2];
-        apos[3] = ap[3];
-        ((void (__thiscall*)(void*, void*))VT(winA)[0x104 / 4])(winA, self);
-
-        void* winB = self->mLayout.FindWindowByID(0x562c1a0, 1);
-        f32 bpos[4];
-        f32* bp = (f32*)((void* (__thiscall*)(void*))VT(winB)[0x38 / 4])(winB);
-        bpos[0] = bp[0];
-        bpos[1] = bp[1];
-        bpos[2] = bp[2];
-        bpos[3] = bp[3];
-        ((void (__thiscall*)(void*, f32, f32))VT(winB)[0x70 / 4])(winB, bpos[0], apos[1]);
-        bp = (f32*)((void* (__thiscall*)(void*))VT(winB)[0x38 / 4])(winB);
-        bpos[0] = bp[0];
-        bpos[2] = bp[2];
-        ((void (__thiscall*)(void*, void*))VT(winB)[0x104 / 4])(winB, self);
-
-        f32* cp = (f32*)((void* (__thiscall*)(void*))VT(winC)[0x38 / 4])(winC);
-        f32 s0 = (apos[2] + apos[0]) * 0.5f;
-        f32 s1 = (bpos[2] + bpos[0]) * 0.5f;
-        f32 s2 = (apos[3] + apos[1]) * 0.5f;
-        f32 s3 = (cp[3] + cp[1]) * 0.5f;
-        f32 num = s2 - s3;
-        f32 den = s0 - (s1 + s0) * 0.5f;
-        f32 q = g13eb1bc / (den / num);
-        f32 ang = (f32)atan2((f64)q, 1.0);
-
-        f32 mat[5];
-        mat[0] = 0.0f;
-        mat[1] = 0.0f;
-        mat[2] = 1.0f;
-        mat[3] = -ang - g15a5794;
-        SetWindowRotation((UIWindowInterface*)winA, (F4 const*)mat);
-        mat[0] = 0.0f;
-        mat[1] = 0.0f;
-        mat[2] = 1.0f;
-        mat[3] = g15a5794 + ang;
-        SetWindowRotation((UIWindowInterface*)winB, (F4 const*)mat);
-
-        f32 out1[2];
-        ((void (__thiscall*)(void*, f32*, f32, f32))VT(winA)[0xc0 / 4])(winA, out1, s0 - s1, 0.0f);
-        void* tr1 = (void*)((void* (__thiscall*)(void*))VT(winA)[0x10 / 4])(winA);
-        f32 out2[2];
-        ((void (__thiscall*)(void*, f32*, f32, f32))VT(tr1)[0xc4 / 4])(tr1, out2, s0, s2);
-
-        f32 out3[2];
-        ((void (__thiscall*)(void*, f32*, s32, s32))VT(winB)[0xc0 / 4])(winB, out3, 0, 0);
-        void* tr2 = (void*)((void* (__thiscall*)(void*))VT(winB)[0x10 / 4])(winB);
-        f32 out4[2];
-        ((void (__thiscall*)(void*, f32*, f32, f32))VT(tr2)[0xc4 / 4])(tr2, out4, out2[0], out2[1]);
-
-        f32 out5[2];
-        ((void (__thiscall*)(void*, f32*, f32, f32))VT(winA)[0xc0 / 4])(winA, out5, s1, s3);
-        void* tr3 = (void*)((void* (__thiscall*)(void*))VT(winA)[0x10 / 4])(winA);
-        f32 out6[2];
-        ((void (__thiscall*)(void*, f32*, f32, f32))VT(tr3)[0xc4 / 4])(tr3, out6, out4[0], out4[1]);
-
-        f32 A = out5[0];
-        f32 B = out6[0];
-        f32 C = s1;
-        f32 D = out5[1];
-        f32 E = out6[1];
-        f32 r = ((E - D) * (C - A)) / (B - A) + D;
-        f32 t = D - r;
-        self->m30 = C;
-        self->m34 = r;
-        self->m38 = (f32)sqrt((f64)(t * t + C * (C - A)));
-        f32 ac = (f32)acos((f64)(t / num));
-        self->m24 = 1;
-        self->m3c = g15a5794 - ac;
-        self->m40 = g15a5794 + ac;
+        IWindow* const w = lay->FindWindowByID(0x562bd40, true);
+        if (w)
+            w->RemoveProc((EA::UTFWin::IWinProc*)self);
     }
-
-    self->m25 = reload;
-    ((void (__thiscall*)(void*))VT(self)[1])(self);
+    self->mbInitialized = reload;
 }
 
 // @ 0x00e32b20
