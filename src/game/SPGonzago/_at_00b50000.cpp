@@ -62,6 +62,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "SP/cGameTimeManager.h"
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cCombatant.h"
 #include "SP/cPlayerViews.h"
 #include "SP/EditorAccessors.h"
@@ -8909,201 +8910,149 @@ bool cGonzagoSubsystemContainer::AddToProfile(ProfileParent* parent)
 }
 
 // ---- migrated 0x00b5e3f0 declarations ----
-struct PropObj_s00b5e3f0 {
-    bool Query(unsigned key, void** out);        // vtable slot +0x24
-};
-struct AppObj_s00b5e3f0 {
-    void SetX100(int v);                         // vtable slot +0x100
-    void SetX108(int v);                         // vtable slot +0x108
-    void SetTime(float a, float b, float c, float d);   // vtable slot +0xf4
-};
 struct C_00b5e3f0_b5f040 { void FUN_00b5e3f0(unsigned int); };
-struct TimeMgr_s00b5e3f0 {                                 // eastl vector<float> at +0x10
-    void* mpBegin;                               // +0x10
-    void* mpEnd;                                 // +0x14
-};
 namespace SP { class cIGraphicsSystem; cIGraphicsSystem* GraphicsSystem(); }   // 0x0067dd40
-struct PropValue_s00b5e3f0 { float* GetFloat(); };                             // 0x0041ea70
-extern "C" void* Instance();                                                  // 0x00bc30b0
-static __forceinline void* TimeOfDay_Instance_s00b5e3f0() { return Instance(); }
-struct cTimeOfDay { void SetDayLength(float len); };                          // 0x00bc2830
-struct C101 { float M_cf00(); };                                              // 0x00b3cf00
-void __cdecl FUN_00777ae0(unsigned short id, void *data, char n);      // 0x00777ae0
-struct SkyOps_s00b5e3f0 { void Sky_Apply(float a, float b, float c); };       // 0x010346b0
+// The slots of the graphics system that the game modes set.
+struct GraphicsSystemModeSlots {
+    VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP4 VP
+    virtual void SetModeDistances(float a, float b, float c, float d);   // 0xf4
+    VP VP
+    virtual void SetInGameMode(bool inGame);                             // 0x100
+    VP
+    virtual void SetInUniverse(bool inUniverse);                         // 0x108
+};
+static __forceinline GraphicsSystemModeSlots* GraphicsModes() { return (GraphicsSystemModeSlots*)SP::GraphicsSystem(); }
+// eastl::vector<float> with the members this file calls.
 struct FloatVec_s00b5e3f0 {
     float* mpBegin;                                                  // +0x00
     float* mpEnd;                                                    // +0x04
     float* mpCap;                                                    // +0x08
     void reserve(unsigned n);                                        // 0x004e0880
     void DoInsertValue(float* pos, const float& v);                  // 0x00455660
+    __forceinline float* erase(float* first, float* last)
+    {
+        memcpy(first, last, (size_t)((char*)mpEnd - (char*)last));
+        mpEnd -= last - first;
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCap)
+            new (mpEnd++) float(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
+extern "C" void* Instance();                                                  // 0x00bc30b0
+struct cTimeOfDay {
+    char               pad00[0x10];
+    FloatVec_s00b5e3f0 mSpeeds;   // +0x10
+    void SetDayLength(float len);                                             // 0x00bc2830
+    __forceinline void SetSpeeds(float* const& values, const int& count)
+    {
+        FloatVec_s00b5e3f0& speeds = mSpeeds;
+        speeds.clear();
+        speeds.reserve(count);
+        for (int i = 0; i < count; ++i)
+            speeds.push_back(values[i]);
+    }
+};
+struct C101 { float M_cf00(); };                                              // 0x00b3cf00
+extern "C" char g_167ea80[];           // the planet's sea level, temperature and atmosphere values
+extern "C" float g_1687110[3];         // the same three, as the shaders read them
+void __cdecl FUN_00777ae0(unsigned short id, void *data, char n);      // 0x00777ae0
+struct SkyOps_s00b5e3f0 { void Sky_Apply(float a, float b, float c); };       // 0x010346b0
+
+// Reads a float property. Retail has the same code with the value's address worked out inline in some calls and
+// through the function 0x0041ea70 in others.
+static __forceinline bool ReadFloatInline(const SP::cPropertyList* list, unsigned id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        value = *((property->mFlags & 0x30) ? *(const float* const*)property : (const float*)property);
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadFloat(const SP::cPropertyList* list, unsigned id, float& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00b5e3f0
+// Sets the length of the day, the speeds of time and the view distances that belong to a game mode.
 void C_00b5e3f0_b5f040::FUN_00b5e3f0(unsigned int mode)
 {
-    TimeMgr_s00b5e3f0* self = (TimeMgr_s00b5e3f0*)this;
-    PropObj_s00b5e3f0* props = 0;
-    void* mgr = SP::PropertyManager();
-    PropObj_s00b5e3f0* p = props;
-    if (props != 0) {
-        props = 0;
-        *(void**)(*(void**)p) ; // vtable available
-    }
-    /* release (slot +4) if any */
-    bool ok = ((PropObj_s00b5e3f0*)mgr)->Query(0x39393837, (void**)&props);
-    if (!ok) return;
-    unsigned aKey;
-    if (mode == 0x01654c01)      aKey = 0x34ee1cb;
-    else if (mode == 0x01654c02) aKey = 0x34ee1d3;
-    else if (mode == 0x01654c04) aKey = 0x34ee1d6;
-    else if (mode == 0x01654c05) aKey = 0x34ee1d9;
-    else                         aKey = 0x22cfea6;
-    int count = 0;
-    float* values;
-    SP::GetPropertyAsFloatArray((const SP::cPropertyList *)props, aKey, &count, &values);
-    void* tm = TimeOfDay_Instance_s00b5e3f0();
-    float* beg = *(float**)((char*)tm + 0x10);
-    float* end = *(float**)((char*)tm + 0x14);
-    memcpy(beg, end, (unsigned)(end - beg));
-    *(int*)((char*)tm + 0x14) += (int)((end - beg) * -4) / 4 * 4 - (end - beg) + (int)(end - beg);
-    FloatVec_s00b5e3f0* vec = (FloatVec_s00b5e3f0*)((char*)tm + 0x10);
-    vec->reserve(count);
-    for (int i = 0; i < count; ++i) {
-        if (vec->mpEnd < vec->mpCap) {
-            *vec->mpEnd = values[i];
-            vec->mpEnd++;
+    EA::AutoRefCount<SP::cPropertyList> properties;
+    if (SP::PropertyManager()->GetPropertyList(0x39393837, properties.AsPPTypeParam())) {
+        int speedCount = 0;
+        float* speeds;
+        if (mode == 0x01654c01)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1cb, &speedCount, &speeds);
+        else if (mode == 0x01654c02)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d3, &speedCount, &speeds);
+        else if (mode == 0x01654c04)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d6, &speedCount, &speeds);
+        else if (mode == 0x01654c05)
+            SP::GetPropertyAsFloatArray(properties, 0x34ee1d9, &speedCount, &speeds);
+        else
+            SP::GetPropertyAsFloatArray(properties, 0x22cfea6, &speedCount, &speeds);
+        ((cTimeOfDay*)Instance())->SetSpeeds(speeds, speedCount);
+
+        float dayLength;
+        ReadFloatInline(properties, 0x33dda25, dayLength);
+        ((cTimeOfDay*)Instance())->SetDayLength(dayLength);
+
+        g_1687110[0] = ModeValue((const float*)g_167ea80);
+        g_1687110[1] = ModeValueAlt((const ModeValues_s00b3bef0*)g_167ea80);
+        g_1687110[2] = ((C101*)g_167ea80)->M_cf00();
+        FUN_00777ae0(0x245, g_1687110, 1);
+
+        if (mode == 0x01654c01 || mode == 0x01654c02 || mode == 0x01654c04 || mode == 0x01654c05 || mode == 0x01654c10) {
+            GraphicsModes()->SetInGameMode(true);
+            if (mode != 0x01654c05)
+                GraphicsModes()->SetInUniverse(false);
+            else if (!GetUniverseContext())
+                GraphicsModes()->SetInUniverse(false);
+            else
+                GraphicsModes()->SetInUniverse(true);
+
+            float nearDistance, farDistance, modeNear, modeFar;
+            ReadFloatInline(properties, 0x62efb36, nearDistance);
+            ReadFloatInline(properties, 0x62efb3d, farDistance);
+            if (mode == 0x01654c01) {
+                ReadFloatInline(properties, 0x6380a32, modeNear);
+                ReadFloatInline(properties, 0x6380a37, modeFar);
+            } else if (mode == 0x01654c02) {
+                ReadFloat(properties, 0x6380a3b, modeNear);
+                ReadFloat(properties, 0x6380a40, modeFar);
+            } else if (mode == 0x01654c04) {
+                ReadFloat(properties, 0x6380a44, modeNear);
+                ReadFloat(properties, 0x6380a54, modeFar);
+            } else if (mode == 0x01654c05 || mode == 0x01654c10) {
+                ReadFloat(properties, 0x6380a5a, modeNear);
+                ReadFloat(properties, 0x6380a61, modeFar);
+            }
+            GraphicsModes()->SetModeDistances(farDistance, nearDistance, modeFar, modeNear);
         } else {
-            vec->DoInsertValue(vec->mpEnd, values[i]);
+            GraphicsModes()->SetInGameMode(false);
         }
-    }
-    float f18 = 0.0f;
-    float f1c = 0.0f;
-    float f20 = 0.0f;
-    unsigned k = 0x0d;
-    unsigned mask = 0x30;
-    if (props != 0) {
-        void* v;
-        if (((PropObj_s00b5e3f0*)props)->Query(0x33dda25, &v) && *(short*)((char*)v + 0x12) == (short)k) {
-            if ((*(unsigned char*)((char*)v + 0x10) & mask) != 0) v = *(void**)v;
-            f20 = *(float*)v;
-        }
-    }
-    {
-        void* v2 = *(void**)&f20;
-        ((cTimeOfDay*)TimeOfDay_Instance_s00b5e3f0())->SetDayLength(*(float*)&v2);
-    }
-    {
-        float v1 = (float)ModeValue((const float *)((void*)0x167ea80)); *(float*)0x1687110 = v1;
-        float v2b = (float)ModeValueAlt((const ModeValues_s00b3bef0 *)((void*)0x167ea80)); *(float*)0x1687114 = v2b;
-        float v3 = ((C101*)0x167ea80)->M_cf00(); *(float*)0x1687118 = v3;
-    }
-    FUN_00777ae0(0x245, (void*)0x1687110, 1);
-    if (mode == 0x01654c01 || mode == 0x01654c02 || mode == 0x01654c04 ||
-        mode == 0x01654c05 || mode == 0x01654c10) {
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX100(1);
-        int flag;
+
         if (mode == 0x01654c05) {
-            flag = (GetUniverseContext() != 0);
-        } else {
-            flag = 0;
+            float first = 50000.0f;
+            float second = 200000.0f;
+            float third = 90.0f;
+            ReadFloatInline(properties, 0x67a058f, first);
+            ReadFloatInline(properties, 0x67a0598, second);
+            ReadFloatInline(properties, 0x67a059f, third);
+            ((SkyOps_s00b5e3f0*)SP::SpaceGfx())->Sky_Apply(first, second, third);
         }
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX108(flag);
-        if (p != 0) {
-            void* v;
-            if (((PropObj_s00b5e3f0*)p)->Query(0x62efb36, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                f18 = *(float*)v;
-            }
-            if (p != 0) {
-                void* v2c;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x62efb3d, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                    f1c = *(float*)v2c;
-                }
-            }
-        }
-        if (mode == 0x01654c01) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a32, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                    f20 = *(float*)v;
-                }
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a37, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                        if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                        f1c = *(float*)v2c;
-                    }
-                }
-            }
-        } else if (mode == 0x01654c02) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a3b, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a40, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        } else if (mode == 0x01654c04) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a44, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a54, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        } else if (mode == 0x01654c05 || mode == 0x01654c10) {
-            if (p != 0) {
-                void* v;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x6380a5a, &v) && *(short*)((char*)v + 0x12) == 0x0d)
-                    f20 = *((PropValue_s00b5e3f0*)v)->GetFloat();
-                if (p != 0) {
-                    void* v2c;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x6380a61, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d)
-                        f1c = *((PropValue_s00b5e3f0*)v2c)->GetFloat();
-                }
-            }
-        }
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetTime(f20, f18, f1c, f20);
-    } else {
-        ((AppObj_s00b5e3f0*)SP::GraphicsSystem())->SetX100(0);
-    }
-    if (mode == 0x01654c05) {
-        float g20 = 3.0517578e-05f;
-        float g18 = 3.0517578e-05f;
-        float g1c = 3.0517578e-05f;
-        if (p != 0) {
-            void* v;
-            if (((PropObj_s00b5e3f0*)p)->Query(0x67a058f, &v) && *(short*)((char*)v + 0x12) == 0x0d) {
-                if ((*(unsigned char*)((char*)v + 0x10) & 0x30) != 0) v = *(void**)v;
-                g20 = *(float*)v;
-            }
-            if (p != 0) {
-                void* v2c;
-                if (((PropObj_s00b5e3f0*)p)->Query(0x67a0598, &v2c) && *(short*)((char*)v2c + 0x12) == 0x0d) {
-                    if ((*(unsigned char*)((char*)v2c + 0x10) & 0x30) != 0) v2c = *(void**)v2c;
-                    g18 = *(float*)v2c;
-                }
-                if (p != 0) {
-                    void* v3;
-                    if (((PropObj_s00b5e3f0*)p)->Query(0x67a059f, &v3) && *(short*)((char*)v3 + 0x12) == 0x0d) {
-                        if ((*(unsigned char*)((char*)v3 + 0x10) & 0x30) != 0) v3 = *(void**)v3;
-                        g1c = *(float*)v3;
-                    }
-                }
-            }
-        }
-        ((SkyOps_s00b5e3f0*)SP::SpaceGfx())->Sky_Apply(g20, g18, g1c);
-    }
-    if (p != 0) {
-        /* release p (vtable slot +4) */
     }
 }
 
