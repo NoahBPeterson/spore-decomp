@@ -1856,39 +1856,48 @@ void FUN_011552a0(float* ptr, float lo, float hi, signed int count)
 void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int count)
 {
     if (format == 6) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        float* c0 = base;
-        float* c1 = base + stride;
-        float* c2 = base + stride * 2;
-        float* c3 = base + stride * 3;
-        float* c4 = base + stride * 4;
-        float* c5 = base + stride * 5;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = c0[i];
-            dst[1] = c1[i];
-            dst[2] = c2[i];
-            dst[3] = c3[i];
-            dst[4] = c4[i];
-            dst[5] = c5[i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch1 = samples + stride * 1;
+        float* ch2 = samples + stride * 2;
+        float* ch4 = samples + stride * 4;
+        float* ch3 = samples + stride * 3;
+        float* ch0 = samples;
+        float* ch5 = samples + stride * 5;
+        const float* end = ch2 + count;
+        while (ch2 < end) {
+            dst[2] = *ch1++;
+            dst[1] = *ch2++;
+            dst[5] = *ch4++;
+            dst[4] = *ch3++;
+            dst[0] = *ch0++;
+            dst[3] = *ch5++;
             dst += 6;
         }
     } else if (format == 4) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
-            dst[2] = base[stride * 2 + i];
-            dst[3] = base[stride * 3 + i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch1 = samples + stride * 1;
+        float* ch3 = samples + stride * 3;
+        float* ch2 = samples + stride * 2;
+        float* ch0 = samples;
+        const float* end = ch1 + count;
+        while (ch1 < end) {
+            dst[1] = *ch1++;
+            dst[3] = *ch3++;
+            dst[2] = *ch2++;
+            dst[0] = *ch0++;
             dst += 4;
         }
     } else if (format == 2) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch0 = samples;
+        float* ch1 = samples + stride * 1;
+        const float* end = ch1 + count;
+        while (ch1 < end) {
+            dst[1] = *ch1++;
+            dst[0] = *ch0++;
             dst += 2;
         }
     } else if (format == 1) {
