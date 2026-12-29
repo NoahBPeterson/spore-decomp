@@ -26,6 +26,7 @@ float __fastcall FUN_00f987f0(TerrainSphere*, void*);
 #include "SP/cTerrainMapSet.h"
 #include "SP/SlotMessage.h"
 #include "cSPTransform.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -4374,9 +4375,8 @@ struct cTransform_s00f5f7e0 {               // 0x38
     cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    // noalias: both write only the transform itself, and retail relies on that
-    __declspec(noalias) void RotateZ(float angle);                                   // 0x007d1ac0
-    __declspec(noalias) void PostTransformBy(const cTransform_s00f5f7e0& parent);    // 0x00a8a140
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00f5f7e0& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
 static __forceinline void SetIdentity(Matrix3& m)
 {

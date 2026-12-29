@@ -19,6 +19,7 @@
 #include "EA/Swarm/cComponentBase.h"
 #include "EA/Swarm/cIModelParticleStreamer.h"
 #include "EA/Swarm/cITextureParticleStreamer.h"
+#include "SP/TransformCallees.h"
 #include "EA/Swarm/cTransform.h"
 #include "cSPVector4.h"
 #include "cSPQuaternion.h"
@@ -5239,9 +5240,6 @@ extern "C" char g_148ff14[];
 extern "C" char g_148fed8[];
 extern "C" char g_148fed4[];
 extern "C" char vtbl_GmeIComponent[];
-#define S00F7_A710_CT cTransform
-namespace SP { struct S00F7_A710_CT { void RotateZ(float); }; }  // defined in SPEngine/SPAppGameModelDescription.cpp, 0x007d1ac0
-#undef S00F7_A710_CT
 extern float g_RadiansScale;      // 0x0167952c
 struct Matrix3 {
     cSPVector3 row[3];
@@ -5260,9 +5258,8 @@ struct cTransform_s00f7_a710 {               // 0x38
     cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    // noalias: both write only the transform itself, and retail relies on that
-    __declspec(noalias) void RotateZ(float angle);                                    // 0x007d1ac0
-    __declspec(noalias) void PostTransformBy(const cTransform_s00f7_a710& parent);    // 0x00a8a140
+    __forceinline void RotateZ(float angle) { ((::SP::cTransform*)this)->RotateZ(angle); }
+    __forceinline void PostTransformBy(const cTransform_s00f7_a710& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }
 };
 static __forceinline void SetIdentity(Matrix3& m)
 {
