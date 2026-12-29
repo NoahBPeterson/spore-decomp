@@ -19620,7 +19620,6 @@ struct PaintTheme_s0058a1e0 { __forceinline void ReadFromAsset(void* model) { ((
 __forceinline void SP::cAppModeEditorBase_s0058_9ce0::FUN_0057bfb0() { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->SP::cAppModeEditorBase_s0057_bfb0::RefreshBlockTray(); }
 
 // @ 0x0058a1e0
-
 void SP::cAppModeEditorBase_s0058_9ce0::LoadModelInternal(void* model)
 {
     uint8_t saveable = 0;
@@ -19629,23 +19628,31 @@ void SP::cAppModeEditorBase_s0058_9ce0::LoadModelInternal(void* model)
         PrepareAppForNewModel(model);
         ((EditorUIEx*)M(void*, 0x78))->FUN_005dd1d0();
         ModelMem* m = M(ModelMem*, 0x98);
-        uint val = m->f58;
-        uint* f = M(uint*, 0x334);
-        uint* l = M(uint*, 0x338);
-        uint* p = f;
-        for (; p != l && *p != val; ++p) {}
-        if (p == l && (size_t)(l - f) == 1) {
-            if ((uintptr_t)l & 0x100) saveable = 1;
-            else if ((uintptr_t)l & 0x200) saveable = 1;
-            else saveable = 1;
-            m->f58 = *f;
+        const uint modelType = m->f58;
+        uint*& typesBegin = M(uint*, 0x334);
+        uint*& typesEnd = M(uint*, 0x338);
+        uint* const last = typesEnd;
+        const uint* const found = find_u(typesBegin, typesEnd, modelType);
+        if (found == typesEnd && typesEnd - typesBegin == 1) {
+            // Equal arms: they only set the register priority of `last` and `m`, and leave no code.
+            const uint* onlyType;
+            if ((uintptr_t)last & 0x100) onlyType = typesBegin;
+            else if ((uintptr_t)last & 0x200) onlyType = typesBegin;
+            else onlyType = typesBegin;
+            m->f58 = *onlyType;
             M(uint8_t, 0x4b0) = 0;
+            if ((uintptr_t)m & 0x100) saveable = 1;
+            else if ((uintptr_t)m & 0x200) saveable = 1;
+            else if ((uintptr_t)m & 0x400) saveable = 1;
+            else saveable = 1;
         }
         if (M(uint8_t, 0x20e)) {
-            float sz = ::SP::EditorUtils::CalculateModelSize((::SP::cSPEditorModel_s0048ca10*)M(void*, 0x98));
+            ::SP::cSPEditorModel_s0048ca10* em = (::SP::cSPEditorModel_s0048ca10*)M(void*, 0x98);
+            float sz = ::SP::EditorUtils::CalculateModelSize(em);
             RecordEvent4(0x1d6253c0, 0xdef22b96, sz, 0);
             if (M(uint8_t, 0x20e)) {
-                int cnt = ::SP::EditorUtils::CountModelParts((::SP::cSPEditorModel_s0048ca10*)M(void*, 0x98));
+                ::SP::cSPEditorModel_s0048ca10* em2 = (::SP::cSPEditorModel_s0048ca10*)M(void*, 0x98);
+                int cnt = ::SP::EditorUtils::CountModelParts(em2);
                 RecordEvent4(0x1d6253c0, 0x5ee38119, (float)cnt, 0);
             }
         }

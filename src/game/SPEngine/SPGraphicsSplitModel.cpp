@@ -2182,63 +2182,6 @@ struct SplitPlane2 {
                         SplitCtx* ctxAbove, SplitCtx* ctxBelow);
 };
 
-struct UShortVec_s0079_dce0 {
-    ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
-    __forceinline void DoInsert(ushort* pos, const ushort* val) { ((cVecU16*)this)->Insert(pos, *val); }  // 0x006f5bc0
-    void push_back(ushort v) {
-        ushort tmp = v;
-        if (mpEnd < mpCap) {
-            ushort* p = mpEnd++;
-            if (p)
-                *p = v;
-        } else {
-            DoInsert(mpEnd, &tmp);
-        }
-    }
-};
-struct Out_s0079_dce0 {                                            // clip output builder
-    char pad0[4];
-    VertRecord* f4;                                     // +4: vertex records begin
-    VertRecord* f8;                                     // +8: vertex records end
-    char pad1[0x18 - 0xc];
-    char* vecs;                                         // +0x18: 0x14-byte ushort vectors
-    char pad2[0x30 - 0x1c];
-    int  cur;                                           // +0x30
-    __forceinline void AddVert(void* src, int idx) { ((SplitCtx*)this)->AddVertex((int)src, idx); }  // 0x0079b4b0
-    __forceinline void AddLerp(void* src, int i, int j, float t) { ((SplitCtx*)this)->AddEdge((int)src, i, j, t); }  // 0x0079b520
-    __forceinline void AddTri(int idx) { ((SplitCtx*)this)->AddIndex((uint16_t)idx); }  // 0x0079b590
-    UShortVec_s0079_dce0* IdxVec() { return (UShortVec_s0079_dce0*)(vecs + cur * 0x14); }
-};
-struct Job_s0079_dce0 {
-    char pad0[4];
-    void* src;                                          // +4
-    int  start;                                         // +8
-    int  end;                                           // +0xc
-};
-struct Cylinder_s0079_dce0 {
-    float cx, cy, cz;                                   // +0x0: a point on the axis
-    float ax, ay, az;                                   // +0xc: unit axis direction
-    float radiusSq;                                     // +0x18
-    float Intersect(const float* a, const float* b);    // 0x7999a0 (x87 return): crossing parameter on a->b
-    bool IsOutside(const float* p) const
-    {
-        float dx = p[0] - cx;
-        float dy = p[1] - cy;
-        float dz = p[2] - cz;
-        float t = (az * dz + ay * dy) + ax * dx;
-        float rx = ax * t - dx;
-        float ry = ay * t - dy;
-        float rz = az * t - dz;
-        return (rz * rz + ry * ry) + rx * rx > radiusSq;
-    }
-};
-struct CylinderSlicer {
-    char pad0[8];
-    int      mode;                                      // +8
-    Cylinder_s0079_dce0 cyl;                                       // +0xc
-    void Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* vecAllOut, UShortVec_s0079_dce0* vecAllIn, Out_s0079_dce0* out6, Out_s0079_dce0* out7);
-};
-
 // @ 0x0079bfa0  keep the triangles on one side of a cylinder, cutting the straddling ones in mode 3
 __declspec(noinline) void CylinderClipper::Run(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx)
 {
@@ -2538,156 +2481,6 @@ __declspec(noinline) void SplitPlane2::SplitTriangles(SplitModel* model, SplitRa
     }
 }
 
-// @ 0x0079dce0
-__declspec(noinline) void CylinderSlicer::Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* vecAllOut, UShortVec_s0079_dce0* vecAllIn, Out_s0079_dce0* out6, Out_s0079_dce0* out7)
-{
-    int sidx = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDPosition, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
-    IndexStream* ib = (IndexStream*)(mesh->indexStreams + *(int*)((char*)job + 4) * 0x8c);
-    Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
-
-    for (int a = job->start; a < job->end; a += 3) {
-        int b = a + 1;
-        int c = a + 2;
-        uint ia, ib_, ic;
-        if (ib->remapBegin != ib->remapEnd) {
-            Stream* rm = (Stream*)((char*)ib->remapBegin + *(short*)(ib->table + sidx * 4 + 2) * 0x10);
-            ia = rm->Read(ib->Read(a));
-            ib_ = rm->Read(ib->Read(b));
-            ic = rm->Read(ib->Read(c));
-        } else {
-            ia = ib->Read(a);
-            ib_ = ib->Read(b);
-            ic = ib->Read(c);
-        }
-        const float* pA = (const float*)(vs->data + vs->stride * ia);
-        const float* pB = (const float*)(vs->data + vs->stride * ib_);
-        const float* pC = (const float*)(vs->data + vs->stride * ic);
-        int fA = cyl.IsOutside(pA) ? 1 : 0;
-        int fB = cyl.IsOutside(pB) ? 1 : 0;
-        int fC = cyl.IsOutside(pC) ? 1 : 0;
-        int sum = fC + fB + fA;
-
-        if (sum == (sum / 3) * 3) {
-            UShortVec_s0079_dce0* v = (fA == sum % 3) ? vecAllIn : vecAllOut;
-            v->push_back(ib->ReadU16(a));
-            v->push_back(ib->ReadU16(b));
-            v->push_back(ib->ReadU16(c));
-        } else {
-            switch (mode) {
-            case 0:
-                vecAllOut->push_back(ib->ReadU16(a));
-                vecAllOut->push_back(ib->ReadU16(b));
-                vecAllOut->push_back(ib->ReadU16(c));
-                break;
-            case 1:
-                vecAllIn->push_back(ib->ReadU16(a));
-                vecAllIn->push_back(ib->ReadU16(b));
-                vecAllIn->push_back(ib->ReadU16(c));
-                break;
-            case 2: {
-                ushort va = ib->ReadU16(a);
-                UShortVec_s0079_dce0* v;
-                if (sum > 1) {
-                    ((::cVecU16*)vecAllOut)->push_back((*(unsigned short const*)(&va)));
-                    v = vecAllOut;
-                } else {
-                    ((::cVecU16*)vecAllIn)->push_back((*(unsigned short const*)(&va)));
-                    v = vecAllIn;
-                }
-                ushort vb = ib->ReadU16(b);
-                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vb)));
-                ushort vcVal = ib->ReadU16(c);
-                ((::cVecU16*)v)->push_back((*(unsigned short const*)(&vcVal)));
-                break;
-            }
-            case 3: {
-                int n6 = out6->f8 - out6->f4;
-                int n7 = out7->f8 - out7->f4;
-                if (fA != 0) {
-                    out6->AddVert(job->src, a);
-                    if (fB != 0) {
-                        float t1 = cyl.Intersect(pB, pC);
-                        float t2 = cyl.Intersect(pA, pC);
-                        out6->AddVert(job->src, b);
-                        out6->AddLerp(job->src, b, c, t1);
-                        out6->AddLerp(job->src, a, c, t2);
-                        out7->AddLerp(job->src, c, a, 1.0f - t2);
-                        out7->AddLerp(job->src, c, b, 1.0f - t1);
-                        out7->AddVert(job->src, c);
-                    } else {
-                        float t = cyl.Intersect(pA, pB);
-                        out6->AddLerp(job->src, a, b, t);
-                        out7->AddLerp(job->src, b, a, 1.0f - t);
-                        out7->AddVert(job->src, b);
-                        if (fC != 0) {
-                            float tt = cyl.Intersect(pC, pB);
-                            out6->AddLerp(job->src, c, b, tt);
-                            out6->AddVert(job->src, c);
-                            out7->AddLerp(job->src, b, c, 1.0f - tt);
-                        } else {
-                            float tt = cyl.Intersect(pA, pC);
-                            out6->AddLerp(job->src, a, c, tt);
-                            out7->AddVert(job->src, c);
-                            out7->AddLerp(job->src, c, a, 1.0f - tt);
-                        }
-                    }
-                } else {
-                    out7->AddVert(job->src, a);
-                    if (fB != 0) {
-                        float u = cyl.Intersect(pB, pA);
-                        out6->AddLerp(job->src, b, a, u);
-                        out6->AddVert(job->src, b);
-                        out7->AddLerp(job->src, a, b, 1.0f - u);
-                        if (fC != 0) {
-                            float w = cyl.Intersect(pC, pA);
-                            out6->AddVert(job->src, c);
-                            out6->AddLerp(job->src, c, a, w);
-                            out7->AddLerp(job->src, a, c, 1.0f - w);
-                        } else {
-                            float z = cyl.Intersect(pB, pC);
-                            out6->AddLerp(job->src, b, c, z);
-                            out7->AddLerp(job->src, c, b, 1.0f - z);
-                            out7->AddVert(job->src, c);
-                        }
-                    } else {
-                        float p = cyl.Intersect(pC, pA);
-                        float q = cyl.Intersect(pC, pB);
-                        out6->AddLerp(job->src, c, a, p);
-                        out6->AddLerp(job->src, c, b, q);
-                        out6->AddVert(job->src, c);
-                        out7->AddVert(job->src, b);
-                        out7->AddLerp(job->src, b, c, 1.0f - q);
-                        out7->AddLerp(job->src, a, c, 1.0f - p);
-                    }
-                }
-                UShortVec_s0079_dce0* i6 = out6->IdxVec();
-                i6->push_back(n6);
-                i6 = out6->IdxVec();
-                i6->push_back(n6 + 1);
-                i6 = out6->IdxVec();
-                i6->push_back(n6 + 2);
-                UShortVec_s0079_dce0* i7 = out7->IdxVec();
-                i7->push_back(n7);
-                i7 = out7->IdxVec();
-                i7->push_back(n7 + 1);
-                i7 = out7->IdxVec();
-                i7->push_back(n7 + 2);
-                Out_s0079_dce0* t = out7;
-                int base = n7;
-                if (sum > 1) {
-                    base = n6;
-                    t = out6;
-                }
-                t->AddTri(base);
-                t->AddTri(base + 2);
-                t->AddTri(base + 3);
-                break;
-            }
-            }
-        }
-    }
-}
-
 // ---- declarations used by the function moved here from SPEngine/_at_00790000.cpp ----
 // (local stand-ins beside that function; none of them is a header class)
 struct Slicer {
@@ -2829,6 +2622,174 @@ __declspec(noinline) void Slicer::Run(SplitModel* model, SplitRange* rng, UShort
     }
 }
 
+struct CylinderSlicer {
+    char     pad0[8];
+    int      mode;                                      // +8: 0 straddlers to the outside, 1 to the inside, 2 by majority, 3 cut
+    Cylinder cyl;                                       // +0xc
+    void Run(SplitModel* model, SplitRange* rng, UShortVec* outside, UShortVec* inside, SplitCtx* ctxOut, SplitCtx* ctxIn);
+};
+static __forceinline const char* IndexAddress(const IndexBuf* ib, int i) { return ib->mStride * i + ib->mpData; }
+static __forceinline uint16_t IndexMask16(const IndexBuf* ib) { return (uint16_t)g_sizeMask[ib->mFormat]; }
+static __forceinline uint16_t ReadIndex16(const IndexBuf* ib, int i) { return *(const uint16_t*)IndexAddress(ib, i); }
+static __forceinline uint16_t MaskedIndex16(const IndexBuf* ib, int i) { return ReadIndex16(ib, i) & IndexMask16(ib); }
+static __forceinline void CopyMaskedTriangle(UShortVec* out, const IndexBuf* ib, int i)
+{
+    out->PushValue(MaskedIndex16(ib, i));
+    out->PushValue(MaskedIndex16(ib, i + 1));
+    out->PushValue(MaskedIndex16(ib, i + 2));
+}
+static __forceinline void AppendMaskedTriangle(UShortVec* out, const IndexBuf* ib, int i)
+{
+    AppendIndex(out, MaskedIndex16(ib, i));
+    AppendIndex(out, MaskedIndex16(ib, i + 1));
+    AppendIndex(out, MaskedIndex16(ib, i + 2));
+}
+static __forceinline bool HasRemap(const IndexBuf* ib) { return ib->mpRemapBegin != ib->mpRemapEnd; }
+// The position-stream index of corner i when the elements have their own index buffers.
+static __forceinline uint32_t RemappedIndex(const IndexBuf* ib, int position, int i)
+{
+    return FetchIndex(ElementRemap(ib, position), FetchIndex(ib, i));
+}
+static __forceinline const ClipVector& VertexPosition(const Remap* vs, uint32_t i)
+{
+    return *(const ClipVector*)(vs->mStride * i + vs->mpData);
+}
+static __forceinline int VertexCount(const SplitCtx* ctx) { return ctx->mVerts.mpEnd - ctx->mVerts.mpBegin; }
+static __forceinline void KeepVertex(SplitCtx* ctx, const SplitRange* rng, int i) { ctx->AddVertex(rng->mSub, i); }
+static __forceinline void CutEdge(SplitCtx* ctx, const SplitRange* rng, int i, int j, float t) { ctx->AddEdge(rng->mSub, i, j, t); }
+// The same cut seen from the other end of the edge.
+static __forceinline void CutEdgeBack(SplitCtx* ctx, const SplitRange* rng, int i, int j, float t) { ctx->AddEdge(rng->mSub, i, j, 1.0f - t); }
+static __forceinline float Crossing(Cylinder& cyl, const ClipVector& a, const ClipVector& b) { return cyl.Intersect(&a.x, &b.x); }
+// A cut triangle leaves a quad on one side; this is its second half.
+static __forceinline void AddSecondHalf(SplitCtx* ctx, int base)
+{
+    ctx->AddIndex(base);
+    ctx->AddIndex(base + 2);
+    ctx->AddIndex(base + 3);
+}
+
+// @ 0x0079dce0  split triangles between the outside and the inside of a cylinder, cutting the straddling ones in mode 3
+__declspec(noinline) void CylinderSlicer::Run(SplitModel* model, SplitRange* rng, UShortVec* outside, UShortVec* inside, SplitCtx* ctxOut, SplitCtx* ctxIn)
+{
+    int position = FindStream(model, 1, 0, 3, 0xe);
+    const IndexBuf* ib = model->mpIndexBufs + rng->mSub;
+    const Remap* vs = &((const MeshElement*)model->mpStreams)[position].mStream;
+    for (int i = rng->mStart; i < rng->mEnd; i += 3) {
+        const int b = i + 1;
+        const int c = i + 2;
+        uint32_t i0, i1, i2;
+        if (HasRemap(ib)) {
+            i0 = RemappedIndex(ib, position, i);
+            i1 = RemappedIndex(ib, position, b);
+            i2 = RemappedIndex(ib, position, c);
+        } else {
+            i0 = FetchIndex(ib, i);
+            i1 = FetchIndex(ib, b);
+            i2 = FetchIndex(ib, c);
+        }
+        const ClipVector& v0 = VertexPosition(vs, i0);
+        const ClipVector& v1 = VertexPosition(vs, i1);
+        const ClipVector& v2 = VertexPosition(vs, i2);
+        int s0 = cyl.Outside(v0);
+        int s1 = cyl.Outside(v1);
+        int s2 = cyl.Outside(v2);
+        int sum = s0 + s1 + s2;
+        if (sum % 3 == 0) {
+            if (s0 == sum % 3)
+                CopyMaskedTriangle(inside, ib, i);
+            else
+                CopyMaskedTriangle(outside, ib, i);
+        } else switch (mode) {
+        case 0:
+            CopyMaskedTriangle(outside, ib, i);
+            break;
+        case 1:
+            CopyMaskedTriangle(inside, ib, i);
+            break;
+        case 2:
+            if (sum > 1)
+                AppendMaskedTriangle(outside, ib, i);
+            else
+                AppendMaskedTriangle(inside, ib, i);
+            break;
+        case 3: {
+            int baseOut = VertexCount(ctxOut);
+            int baseIn = VertexCount(ctxIn);
+            float tFirst, tSecond;              // where the first and the second cut edge cross the cylinder
+            if (s0) {
+                KeepVertex(ctxOut, rng, i);
+                if (s1) {
+                    float t12 = Crossing(cyl, v1, v2);
+                    tSecond = Crossing(cyl, v0, v2);
+                    KeepVertex(ctxOut, rng, b);
+                    CutEdge(ctxOut, rng, b, c, t12);
+                    CutEdge(ctxOut, rng, i, c, tSecond);
+                    CutEdgeBack(ctxIn, rng, c, i, tSecond);
+                    CutEdgeBack(ctxIn, rng, c, b, t12);
+                    KeepVertex(ctxIn, rng, c);
+                } else {
+                    tFirst = Crossing(cyl, v0, v1);
+                    CutEdge(ctxOut, rng, i, b, tFirst);
+                    CutEdgeBack(ctxIn, rng, b, i, tFirst);
+                    KeepVertex(ctxIn, rng, b);
+                    if (s2) {
+                        tSecond = Crossing(cyl, v2, v1);
+                        CutEdge(ctxOut, rng, c, b, tSecond);
+                        KeepVertex(ctxOut, rng, c);
+                        CutEdgeBack(ctxIn, rng, b, c, tSecond);
+                    } else {
+                        tSecond = Crossing(cyl, v0, v2);
+                        CutEdge(ctxOut, rng, i, c, tSecond);
+                        KeepVertex(ctxIn, rng, c);
+                        CutEdgeBack(ctxIn, rng, c, i, tSecond);
+                    }
+                }
+            } else {
+                KeepVertex(ctxIn, rng, i);
+                if (s1) {
+                    tFirst = Crossing(cyl, v1, v0);
+                    CutEdge(ctxOut, rng, b, i, tFirst);
+                    KeepVertex(ctxOut, rng, b);
+                    CutEdgeBack(ctxIn, rng, i, b, tFirst);
+                    if (s2) {
+                        tSecond = Crossing(cyl, v2, v0);
+                        KeepVertex(ctxOut, rng, c);
+                        CutEdge(ctxOut, rng, c, i, tSecond);
+                        CutEdgeBack(ctxIn, rng, i, c, tSecond);
+                    } else {
+                        tSecond = Crossing(cyl, v1, v2);
+                        CutEdge(ctxOut, rng, b, c, tSecond);
+                        CutEdgeBack(ctxIn, rng, c, b, tSecond);
+                        KeepVertex(ctxIn, rng, c);
+                    }
+                } else {
+                    float t20 = Crossing(cyl, v2, v0);
+                    tSecond = Crossing(cyl, v2, v1);
+                    CutEdge(ctxOut, rng, c, i, t20);
+                    CutEdge(ctxOut, rng, c, b, tSecond);
+                    KeepVertex(ctxOut, rng, c);
+                    KeepVertex(ctxIn, rng, b);
+                    CutEdgeBack(ctxIn, rng, b, c, tSecond);
+                    CutEdgeBack(ctxIn, rng, i, c, t20);
+                }
+            }
+            PushIndex(ctxOut, baseOut);
+            PushIndex(ctxOut, baseOut + 1);
+            PushIndex(ctxOut, baseOut + 2);
+            PushIndex(ctxIn, baseIn);
+            PushIndex(ctxIn, baseIn + 1);
+            PushIndex(ctxIn, baseIn + 2);
+            if (sum > 1) {
+                AddSecondHalf(ctxOut, baseOut);
+            } else {
+                AddSecondHalf(ctxIn, baseIn);
+            }
+            break;
+        }
+        }
+    }
+}
+
 // Declarations the functions below use (from _at_00790000.cpp).
 // ---- items of slice s00799cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 const char *const ALLOC_PATH =
@@ -2845,7 +2806,7 @@ __forceinline void Builder::Cb3(A* src, Prim* pr, Vec16* iv, C* c)
 __forceinline void Builder::Cb4(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB)
 { ((SplitPlane2*)this)->SplitTriangles((SplitModel*)src, (SplitRange*)pr, (UShortVec*)ivA, (UShortVec*)ivB, (SplitCtx*)ctxA, (SplitCtx*)ctxB); }
 __forceinline void Builder::Cb5(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB)
-{ ((CylinderSlicer*)this)->Run((Mesh*)src, (Job_s0079_dce0*)pr, (UShortVec_s0079_dce0*)ivA, (UShortVec_s0079_dce0*)ivB, (Out_s0079_dce0*)ctxA, (Out_s0079_dce0*)ctxB); }
+{ ((CylinderSlicer*)this)->Run((SplitModel*)src, (SplitRange*)pr, (UShortVec*)ivA, (UShortVec*)ivB, (SplitCtx*)ctxA, (SplitCtx*)ctxB); }
 __forceinline void Builder::Cb6(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB)
 { ((Slicer*)this)->Run((SplitModel*)src, (SplitRange*)pr, (UShortVec*)ivA, (UShortVec*)ivB, (SplitCtx*)ctxA, (SplitCtx*)ctxB); }
 

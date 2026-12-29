@@ -27,20 +27,6 @@ const char* __stdcall FUN_0097e590(int) { return "InflateEffect"; }
 // ---- items of slice s0097e590 end
 
 // ---- items of slice s0097e1f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Sink33_s0097e5e0 {
-    void Scale(float* v);                       // 0x0095ea30
-};
-struct BiStateEffect_s0097e5e0 {
-    void* mVptr;                                // +0
-    void* mSerVptr;                             // +4
-    int   mRefCount;                            // +8
-    void* mVptr12;                              // +0xc
-    char  pad[0x64 - 0x10];
-    float mValue;                               // +0x64
-    void func88h(int unused, Sink33_s0097e5e0* sink, float t);   // 0x0097e5e0, thiscall ret 0xc
-};
-
-
 struct InflateEffect_s0097e690 {
     void* mVptr;                                // +0
     void* mSerVptr;                             // +4
@@ -63,23 +49,25 @@ struct Sink33 {                                  // 3x4-ish matrix sink at 0x95e
     void Scale(float const *v) { ((Mat4*)this)->Scale(v); }
 };
 
-struct BiStateEffect {                           // UI::InflateEffect / GlideEffect base region
+struct InflateEffect {                           // UI::InflateEffect : FadeEffect
     void* mVptr;                                 // +0
     void* mSerVptr;                              // +4
     int   mRefCount;                             // +8
     void* mVptr12;                               // +0xc
-    char  pad[0x64 - 0x10];
+    char  pad[0x60 - 0x10];
+    void* mVptr60;                               // +0x60
     float mValue;                                // +0x64
-    void func88h(int unused, Sink33* sink, float t);   // 0x0097e5e0, thiscall ret 0xc
+    InflateEffect();                             // 0x0097e690
+    void Scale(int unused, Sink33* sink, float t);     // 0x0097e5e0
 };
 
-// @ 0x0097e5e0  UTFWin::BiStateEffect::func88h  (mix float -> clamped mix)
-void BiStateEffect::func88h(int unused, Sink33* sink, float t)
+// Scales the window by the size reached at time t. Sizes close to 0 stay at 0.03, sizes close to 1 become exactly 1.
+// @ 0x0097e5e0
+void InflateEffect::Scale(int unused, Sink33* sink, float t)
 {
-    float v;
+    float v = (mValue - 1.0f) * t + 1.0f;
     float vec[3];
 
-    v = (mValue - 1.0f) * t + 1.0f;
     if (fabsf(v) < 0.03f) {
         v = 0.03f;
     } else if (fabsf(1.0f - v) < 0.03f) {
@@ -95,18 +83,6 @@ void BiStateEffect::func88h(int unused, Sink33* sink, float t)
 // factory object: CreateInstance is __thiscall(factory, unused, group) -> ret 8
 struct BasicFactory_Inflate_s0097e710 {
     void* CreateInstance(int unused, int grp);  // 0x0097e710
-};
-
-// Declarations the functions below use (from s0097e1f0.cpp).
-struct InflateEffect {                           // UI::InflateEffect : FadeEffect
-    void* mVptr;                                 // +0
-    void* mSerVptr;                              // +4
-    int   mRefCount;                             // +8
-    void* mVptr12;                               // +0xc
-    char  pad[0x60 - 0x10];
-    void* mVptr60;                               // +0x60
-    float mValue;                                // +0x64
-    InflateEffect();                             // 0x0097e690
 };
 
 // @ 0x0097e690  UI::InflateEffect::InflateEffect

@@ -70,7 +70,7 @@ struct RenderCtx {  // defined in UTFSpore_Win32/Render.cpp
     Batch2D* Begin2D(IRenderMode*);  // 0x0095bc10
 };
 struct PartTransform {  // defined in SPBake/SPEditorBaker.cpp
-    void Invert();  // 0x0040efa0
+    __declspec(noalias) void Invert();  // 0x0040efa0 (touches only this object)
 };
 float* FUN_00e0b580(float*, void*, float*, float*, float*, float, void*);  // 0x00e0b580
 struct IV_s00b6_94a0;
@@ -3455,6 +3455,16 @@ bool MinimapWin::FindIcon(unsigned id, const float* dir, bool flag)
     return found;
 }
 
+// SPBlobShadow.cpp's Assign, with its body in view: cl then knows that it keeps neither address.
+template <class T, int Aligned>
+__declspec(noinline) inline rw::math::fpu::Matrix33Template<T, Aligned>& rw::math::fpu::Matrix33Template<T, Aligned>::Assign(const Matrix33Template& m)  // 0x0041cb40
+{
+    xAxis = m.xAxis;
+    yAxis = m.yAxis;
+    zAxis = m.zAxis;
+    return *this;
+}
+
 // @ 0x00e0e0e0
 void __cdecl GetInverseOffset(float* out, IXfObj* o)
 {
@@ -3463,7 +3473,10 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     xf.rev = 0;
     xf.scale = g_1485720;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(g_16a2070)));
-    xf.SetPos(*o->GetPos());
+    const Vector3 position = *o->GetPos();
+    xf.flags |= 4;
+    xf.rev++;
+    xf.pos = position;
     char tmp[0x24];
     const Matrix3* m = (const Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)tmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)o->GetRot());
     xf.SetBasis(*m);

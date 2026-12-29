@@ -214,3 +214,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00589ce0@cAppModeEditorBase_s0058_9ce0@SP@@QAEXPB_W@Z  00589ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetAnimCaptureOn@cAppModeEditorBase_s0058_5d40@SP@@QAEX_N@Z  00583c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?RunSkinPaintOnEditorModel@cAppModeEditorBase_s0058_2fe0@SP@@QAE_NHPAX@Z  00582fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?LoadModelInternal@cAppModeEditorBase_s0058_9ce0@SP@@QAEXPAX@Z  0058a1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

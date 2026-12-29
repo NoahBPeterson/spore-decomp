@@ -1516,16 +1516,13 @@ struct DialogFrame_0096e0c0 {
     virtual void SetFlag(uint32_t flag, int value);   // +0x7c
     __forceinline void WinSetFlag(uint32_t flag, int value) { ((::WindowLayout*)this)->::WindowLayout::SetFlag(flag, value != 0); }
 };
-struct DialogPoint_0096e0c0 {
-    float x, y;
-    DialogPoint_0096e0c0(float a, float b) : x(a), y(b) {}
-};
 struct DialogState_0096e0c0 {
     bool mbRefresh;   // +0x00
     int mnFlags;   // +0x04
     int mnSelected;   // +0x08
-    DialogPoint_0096e0c0 mCursor;
-    DialogState_0096e0c0() : mnFlags(0x3f), mCursor(0.0f, 0.0f)
+    float mCursorOffsetX;   // +0x0c
+    float mCursorOffsetY;   // +0x10
+    DialogState_0096e0c0() : mnFlags(0x3f), mCursorOffsetX(0.0f), mCursorOffsetY(0.0f)
     {
         mbRefresh = false;
         mnSelected = -1;
@@ -1558,9 +1555,9 @@ struct DialogText_0096e0c0 {
 };
 struct WinDialog_0096e0c0 : DialogWindow_0096e0c0, DialogInterface_0096e0c0 {
     DialogState_0096e0c0 mState;   // +0x210
-    void* mpCloseDrawable;   // +0x224
-    void* mpCloseButton;   // +0x228
-    void* mpTitle;   // +0x22c
+    EA::RefPtr<IButtonDrawable> mpCloseButtonDrawable;   // +0x224
+    EA::RefPtr<IWinButton> mpCloseButton;   // +0x228
+    IWinTextRetail* mpTitle;   // +0x22c
     char mPad[0xb0];   // +0x230
     DialogBorder_0096e0c0 mClientBorder;   // +0x2e0
     DialogBorder_0096e0c0 mTitleBorder;   // +0x2f0
@@ -1584,8 +1581,8 @@ struct WinDialog_0096e0c0 : DialogWindow_0096e0c0, DialogInterface_0096e0c0 {
 };
 // @ 0x0096e0c0
 WinDialog_0096e0c0::WinDialog_0096e0c0()
-    : mpCloseDrawable(0),
-      mpCloseButton(0),
+    : mpCloseButtonDrawable(),
+      mpCloseButton(),
       mpTitle(0),
       mClientBorder(3.0f, 3.0f, 3.0f, 3.0f),
       mTitleBorder(3.0f, 0.0f, 0.0f, 0.0f),

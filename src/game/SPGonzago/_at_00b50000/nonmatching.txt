@@ -6,4 +6,3 @@
 00b54c40 608 FUN_00b54c40; shape-build switch over the property record (capsule/box/compound), bulk inertia + hkMatrix3 scaling; several record frames not fully reproduced (737 vs 978); equiv FAIL (execution) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b5a750 2671 complete (84/84 calls; identical multiset of 68 direct targets and vtable slots 0/4/0xc/0x10/0x1c/0x24/0x2c/0xb0, only block order differs); 3554 vs 3553 B; register allocation, frame 0x1704 vs 0x1694, block layout flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00b5dbb0  726  game-state message fan-out; effects v[0x48], message-server v[0x14], telemetry flush filter, FindLocal/Set, strategy v[0x18] notifications, mode-name eastl assign + avatar species; complete. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest UNSUPPORTED (0/400 inputs valid: fault(read)).
-00b5d220  0  other: moved from match/slices/s00b5cfe0/s00b5cfe0.cpp

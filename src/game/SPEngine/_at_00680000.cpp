@@ -1624,8 +1624,11 @@ struct cString14 {
   __forceinline void CopyAssign(const cString14& src) { *(SP::cString*)this = *(const SP::cString*)&src; }   // 0x006b5430
 };
 
+struct SerBits { unsigned w0, w1, w2, w3, w4; };   // bitset<0x9a>
+
 struct Rec48 {
-  unsigned a0, a1, a2, a3, a4, a5, a6, a7, a8, a9;  // +0x00..+0x24
+  SerBits mBits0;                                   // +0x00
+  SerBits mBits1;                                   // +0x14
   cString14 str;                                    // +0x28
   unsigned x, y, z;                                 // +0x3c,0x40,0x44
   Rec48(const Rec48& src);              // 0x006800c0
@@ -1651,9 +1654,7 @@ inline Vec48Base_s0068_0730::~Vec48Base_s0068_0730() { FreeOwned(mpBegin); }
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 static inline void Copy48(Rec48* dst, const Rec48* src) {
-  dst->a0 = src->a0; dst->a1 = src->a1; dst->a2 = src->a2; dst->a3 = src->a3;
-  dst->a4 = src->a4; dst->a5 = src->a5; dst->a6 = src->a6; dst->a7 = src->a7;
-  dst->a8 = src->a8; _ReadWriteBarrier(); dst->a9 = src->a9;
+  dst->mBits0 = src->mBits0; dst->mBits1 = src->mBits1;
   dst->str.CopyAssign(src->str);
   dst->x = src->x; dst->y = src->y; dst->z = src->z;
 }
@@ -1677,7 +1678,6 @@ struct CheatRecordList {
 };
 
 struct SerStr : SP::cString {};   // the 0x14-byte string member
-struct SerBits { unsigned w0, w1, w2, w3, w4; };   // bitset<0x9a>
 struct SerRec48 {
   SerBits  mBits0;             // +0x00
   SerBits  mBits1;             // +0x14

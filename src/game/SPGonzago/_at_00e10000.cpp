@@ -306,16 +306,29 @@ class cGonzagoSubsystem_s00e1_8d40 { public:
 }
 struct cMissionLog;   // fwd
 struct cFeedbackTree {
-    void* m00;          // +0x00  (panel 0x3c)
+    void* mCompare;     // +0x00  (panel 0x3c)
     void* mAnchor;      // +0x04  (panel 0x40) end node (self)
-    void* mRoot;        // +0x08  (panel 0x44) root / begin
-    int   mSize;        // +0x0c  (panel 0x48)
+    void* mRoot;        // +0x08  (panel 0x44) the end node's left link: the first node
+    int   mSize;        // +0x0c  (panel 0x48) the end node's parent link: the root node
     char  mFlag;        // +0x10  (panel 0x4c)
     char  pad11[3];
     int   mSize2;       // +0x14  (panel 0x50)
 
-    void* FUN_00e191a0(void* out, void* key, void* flag);            // 0x00e191a0
     struct iterator { void* mpNode; iterator(void* n) : mpNode(n) {} };
+    struct cNode {                                                   // eastl::rbtree_node<pair<const uint32_t, value> >
+        cNode*   mpRight;                                            // +0x00
+        cNode*   mpLeft;                                             // +0x04
+        cNode*   mpParent;                                           // +0x08
+        uint32_t mColor;                                             // +0x0c
+        uint32_t mKey;                                               // +0x10
+    };
+    struct cInsertResult {                                           // eastl::pair<iterator, bool>
+        iterator first;
+        bool     second;
+        cInsertResult(const iterator& it, const bool& inserted) : first(it), second(inserted) {}
+    };
+    struct cUniqueKeys {};                                           // eastl::true_type
+    cInsertResult DoInsertValue(const uint32_t& value, cUniqueKeys); // 0x00e191a0 (value: the key and its object)
     iterator FUN_00e18d40(void* pos, int* value, char flag); // 0x00e18d40
     void* FUN_00e5c780(void* out, void* key);                        // 0x00e5c780
 };
@@ -1262,35 +1275,34 @@ void cPanel::ShowMissionUI(void* p)
 }
 
 // @ 0x00e191a0
-void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
+cFeedbackTree::cInsertResult cFeedbackTree::DoInsertValue(const uint32_t& value, cUniqueKeys)
 {
-    (void)flag;
-    void* y = &mAnchor;
-    char less = 1;
-    if (m00) {
-        void* x = m00;
-        do {
-            y = x;
-            less = *(unsigned*)key < *(unsigned*)((char*)y + 0x10);
-            x = less ? *(void**)((char*)y + 4) : *(void**)y;
-        } while (x);
+    cNode* current = (cNode*)mSize;
+    cNode* lowerBound = (cNode*)&mAnchor;
+    cNode* parent;
+    bool valueLessThanNode = true;
+    while (current) {
+        valueLessThanNode = value < current->mKey;
+        lowerBound = current;
+        if (valueLessThanNode)
+            current = current->mpLeft;
+        else
+            current = current->mpRight;
     }
-    void* j = y;
-    do {
-        if (less) {
-            if (y == mRoot)
-                break;
-            j = eastl::RBTreeDecrement((const eastl::rbtree_node_base *)((RBNode*)y));
+    parent = lowerBound;
+    if (valueLessThanNode) {
+        if (lowerBound != (cNode*)mRoot)
+            lowerBound = (cNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)lowerBound);
+        else {
+            const iterator result(FUN_00e18d40(lowerBound, (int*)&value, 0));
+            return cInsertResult(result, true);
         }
-        if (*(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
-            *(void**)out = j;
-            *((char*)out + 4) = 0;
-            return out;
-        }
-    } while (0);
-    *(void**)out = FUN_00e18d40(y, (int*)key, 0).mpNode;
-    *((char*)out + 4) = 1;
-    return out;
+    }
+    if (lowerBound->mKey < value) {
+        const iterator result(FUN_00e18d40(parent, (int*)&value, 0));
+        return cInsertResult(result, true);
+    }
+    return cInsertResult(iterator(lowerBound), false);
 }
 
 // @ 0x00e19230
@@ -1462,9 +1474,7 @@ struct C_008105b0_s00e19590 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00e19590
 void cPanel::FUN_00e19590(int id, void* obj)
 {
-    int x8;
     int v_l16[2];
-    int v_l8[2];
     int t1041;
     int t1043;
     int t1046;
@@ -1478,8 +1488,7 @@ void cPanel::FUN_00e19590(int id, void* obj)
     if (t1003 != 0) {
         ((il2c_vc1_s00e19590*)t1003)->s1();
     }
-    *(unsigned char*)&(x8) = 0;
-    ((cFeedbackTree*)(((int)((int)this + 60))))->FUN_00e191a0((void *)(((int)((int)&v_l8))), (void *)(((int)((int)&v_l16))), (void *)x8);
+    mTree.DoInsertValue(*(const uint32_t*)v_l16, cFeedbackTree::cUniqueKeys());
     if (t1003 != 0) {
         ((il2c_vc2_s00e19590*)t1003)->s2();
         ((il2c_vc3_s00e19590*)t1003)->s2();

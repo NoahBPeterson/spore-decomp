@@ -2918,39 +2918,44 @@ PoolNode* AllocPoolNode()
 struct CardVector {
     float x, y, z;
     CardVector() {}
-    CardVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    CardVector(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline CardVector operator+(const CardVector& v) const { return CardVector(v.x + x, v.y + y, v.z + z); }
+    __forceinline CardVector operator*(float s) const { return CardVector(s * x, s * y, s * z); }
+    __forceinline CardVector operator/(float s) const
+    {
+        const float inv = 1.0f / s;
+        return CardVector(inv * x, y * inv, z * inv);
+    }
+    __forceinline CardVector Cross(const CardVector& v) const
+    {
+        return CardVector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x);
+    }
+    __forceinline CardVector CrossLoop(const CardVector& v) const       // the same product, by components
+    {
+        const float* a = &x;
+        const float* b = &v.x;
+        CardVector result;
+        float* c = &result.x;
+        for (int i = 0; i < 3; ++i) {
+            const int j = (i + 1) % 3;
+            const int k = (i + 2) % 3;
+            c[i] = a[j] * b[k] - a[k] * b[j];
+        }
+        return result;
+    }
+    __forceinline float Length() const
+    {
+        const float c = z, b = y, a = x;
+        return (float)sqrt((double)(a * a + b * b + c * c));
+    }
+    __forceinline void NormalizeWithBias(float bias)
+    {
+        const float inv = 1.0f / (Length() + bias);
+        float* component = &x;
+        for (int i = 0; i < 3; ++i)
+            component[i] = component[i] * inv;
+    }
 };
-static __forceinline CardVector Cross(const CardVector& a, const CardVector& b)
-{
-    CardVector r;
-    r.x = b.z * a.y - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - b.x * a.y;
-    return r;
-}
-static __forceinline CardVector Sum(const CardVector& a, const CardVector& b)
-{
-    CardVector r;
-    r.x = a.x + b.x;
-    r.y = a.y + b.y;
-    r.z = a.z + b.z;
-    return r;
-}
-static __forceinline CardVector Scaled(const CardVector& v, float s)
-{
-    CardVector r;
-    r.x = s * v.x;
-    r.y = s * v.y;
-    r.z = s * v.z;
-    return r;
-}
-static __forceinline float Length(const CardVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
-static __forceinline void Normalize(CardVector& v)
-{
-    const float inv = 1.0f / (Length(v) + 0.1f);
-    for (int i = 0; i < 3; i++)
-        (&v.x)[i] *= inv;
-}
 
 // What the effect is drawn from, and the frame and texture layout to draw it with.
 struct CardCamera {
@@ -2976,9 +2981,8 @@ struct CardSource {
     uint8_t columns, rows;        // +0x132
     uint8_t mode;                 // +0x134
     char pad135[0x180 - 0x135];
-    struct TextureOffset {
-        uint8_t scroll, offset;
-    } u, v;                       // +0x180
+    uint8_t scrollU, offsetU;     // +0x180
+    uint8_t scrollV, offsetV;     // +0x182
 };
 struct CardFrame {
     CardVector side;              // +0x00
@@ -2992,36 +2996,37 @@ struct CardFrame {
 };
 static __forceinline void Rotate(char* transform, CardVector& v)
 {
-    cTransform_RotateVector(transform, 0, &v.x);
+    typedef void (__thiscall* RotateVectorFn)(EA::Swarm::cTransform*, CardVector*);
+    ((RotateVectorFn)(void (__fastcall*)(EA::Swarm::cTransform*, int, rw::math::fpu::Vector3Template<float, 0>*))
+         cTransform_RotateVector)((EA::Swarm::cTransform*)transform, &v);
 }
-static __forceinline CardVector Divided(const CardVector& v, float s) { const float inv = 1.0f / s; return Scaled(v, inv); }
 
 // @ 0x00f76000
-extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* frame)
+void StreamerSetup(CardView* view, CardSource* source, CardFrame* frame)
 {
     const CardVector& axis = *(const CardVector*)gReferenceAxis;
+    const CardVector& fallbackSide = *(const CardVector*)gDegenerateFrame;
+    const CardVector& fallbackUp = *(const CardVector*)(gDegenerateFrame + 3);
 
     switch (source->mode) {
     case 1:
     case 5: {
         CardVector normal;
         {
-            CardVector centre(Scaled(Sum(source->upper, source->lower), 0.5f));
+            CardVector centre = (source->lower + source->upper) * 0.5f;
             if (source->mode == 1) {
                 Rotate(view->toModel, centre);
                 Rotate(view->toWorld, centre);
             }
-            normal = Cross(centre, axis);
+            normal = centre.Cross(axis);
         }
-        float length = Length(normal);
+        float length = normal.Length();
         if (length > 0.0001f) {
-            CardVector& up = frame->up;
-            frame->side = Divided(normal, length);
-            up = Cross(axis, frame->side);
+            frame->side = normal / length;
+            frame->up = axis.CrossLoop(frame->side);
         } else {
-            const CardFrame* fallback = (const CardFrame*)gDegenerateFrame;
-            frame->side = fallback->side;
-            frame->up = fallback->up;
+            frame->side = fallbackSide;
+            frame->up = fallbackUp;
         }
         if (source->mode == 5) {
             Rotate(view->toModel, frame->side);
@@ -3035,43 +3040,49 @@ extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* 
         frame->up = axis;
         Rotate(view->toModel, frame->up);
         Rotate(view->toWorld, frame->up);
-        frame->side = view->camera->forward;
         CardVector& side = frame->side;
-        side = Cross(side, frame->up);
-        Normalize(side);
+        side = view->camera->forward;
+        side = side.Cross(frame->up);
+        side.NormalizeWithBias(0.1f);
         break;
     }
     case 7: {
         frame->up = view->camera->position;
-        frame->side = view->camera->forward;
         CardVector& side = frame->side;
-        side = Cross(side, frame->up);
-        Normalize(side);
+        side = view->camera->forward;
+        side = side.Cross(frame->up);
+        side.NormalizeWithBias(0.1f);
         break;
     }
-    default:
+    default: {
         frame->side = view->camera->right;
         frame->up = view->camera->up;
         break;
     }
-
-    if ((source->u.scroll | source->v.scroll) != 0) {
-        frame->offsetU = source->u.offset * 0.003921569f;
-        frame->scrollU = source->u.scroll * (16.0f / 255.0f);
-        frame->offsetV = source->v.offset * 0.003921569f;
-        frame->scrollV = source->v.scroll * (16.0f / 255.0f);
     }
 
-    frame->tiled = !(source->columns <= 1 && source->rows <= 1);
-    frame->tileWidth = 1.0f / source->columns;
-    frame->tileHeight = 1.0f / source->rows;
-    frame->lastColumn = source->columns - 1;
-    frame->lastRow = source->rows - 1;
+    if ((source->scrollU | source->scrollV) != 0) {
+        frame->offsetU = (float)source->offsetU * 0.003921569f;
+        frame->scrollU = (float)source->scrollU * 0.0627451f;
+        frame->offsetV = (float)source->offsetV * 0.003921569f;
+        frame->scrollV = (float)source->scrollV * 0.0627451f;
+    }
+
+    frame->tiled = (source->columns > 1 || source->rows > 1) ? 1 : 0;
+    frame->tileWidth = 1.0f / (float)source->columns;
+    frame->tileHeight = 1.0f / (float)source->rows;
+    frame->lastColumn = (int)source->columns - 1;
+    frame->lastRow = (int)source->rows - 1;
     frame->columnShift = 0;
-    int size = source->columns;
-    while (size > 1) {
-        size >>= 1;
-        frame->columnShift++;
+
+    int columns = source->columns;
+    if (columns > 1) {
+        int shift = 0;
+        do {
+            columns >>= 1;
+            ++shift;
+        } while (columns > 1);
+        frame->columnShift = shift;
     }
 }
 
@@ -3587,7 +3598,6 @@ extern "C" void __cdecl FUN_00a9aff0(float, unsigned int, unsigned int, unsigned
 
 extern "C" void __cdecl FUN_00f74b40(...);
 
-extern "C" void __cdecl FUN_00f76000(...);
 
 // @ 0x00f765a0
 extern "C" void __cdecl FUN_00f765a0(int a4, int a8, int a12)
@@ -4265,7 +4275,7 @@ extern "C" void __cdecl FUN_00f765a0(int a4, int a8, int a12)
     __declspec(align(16)) int il2c_al = 0;
     t1006 = (int)(*(int*)((char*)((int)(a4)) + 36));
     t1007 = (int)(&v_l372);
-    FUN_00f76000((unsigned int)((int)(a4)), (unsigned int)(t1006), (unsigned int)(t1007));
+    StreamerSetup((CardView*)a4, (CardSource*)t1006, (CardFrame*)t1007);
     t1012 = (int)(*(int*)((char*)(t1006) + 216));
     t1013 = (int)(t1012 - (int)*(int*)((char*)(t1006) + 212));
     t1024 = (int)(t1013 / (int)12);

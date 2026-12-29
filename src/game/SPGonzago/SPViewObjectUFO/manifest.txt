@@ -36,3 +36,4 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateShadow@cSPUFOGfx_s00e9_98d0@@QAEXXZ  00e998d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateTrail@cSPUFOGfx@@QAEXXZ  00e99550  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?CreateHitEffects@cSPUFOGfx_s00e9_bb40@SP@@QAEXXZ  00e9bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?HandleMessage@cUfoListener@@QAE_NIPAX@Z  00e9a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

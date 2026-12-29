@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00e51ee0 202 construct an effect spawn descriptor: complete (all field stores + default vectors); parameter/register schedule differs
 00e52060 1325 register-convention (eax=count, esi=this reproduced), remaining diffs are register allocation and stack-slot order; body complete, size 2150 equals original
 00e558c0 631 fluid-sample + reflect force: complete; x87 sqrt/SSE shuffle schedule differs
 00e55c40 569 fluid-sample force (wide): complete; operand/eval order and helper-arg slots differ
@@ -17,5 +16,4 @@
 00e7d370 619 complete: SP::sUpdateActiveBlocks - drop out-of-range blocks and register newly-entered ones; every callee is an ordinary thiscall (Get/Alloc/Free/0xe7c6c0/0xe63d60) or cdecl (0xe5f810/0xe5fa80/0xb41ea0) but the inlined lower_bound scan and the vector erase/insert iterator loop allocate registers differently (ours spills the iterator to the stack; original keeps cur in EBP / list pointer in EBX)
 00e7e6c0 159 SP::sUpdateInteraction: original receives its subject in EAX (custom register ABI) and reads it straight from eax at entry; a lone recompilation must take it as a stack parameter
 00a7d8a0 1617 completeequiv PASS 400 valid, 100% cov; length-squared now accumulated in double (x87 under /arch:SSE) in the original's nz,ny,nx order -- /fp:fast otherwise reassociates the float expression to nx,ny,nz and lands 1 ulp off; original still stores 1/sqrt into the dead arg1 home slot (frame 0xc vs 0x10) and the axis-test branch layout differs; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0x00e51ee0 30 regalloc: complete, c2force-equivalent with one directive: retail keeps the list index in esi and the position pointer in edi, cl swaps them here (priorities 33 and 48).
 00e74a20 c2force-equivalent (equivalent.txt): the source gives every instruction; one `add esp, 4` after the mass call is issued three instructions later than in retail (`order`).
