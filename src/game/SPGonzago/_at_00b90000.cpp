@@ -574,14 +574,6 @@ typedef void  (__thiscall *FnVoidP)(void*, void*);
 static inline FnVoid   VtV(void* o, int off) { return *(FnVoid*)  (*(char**)o + off); }
 static inline FnPtr    VtP(void* o, int off) { return *(FnPtr*)   (*(char**)o + off); }
 static inline FnVoidP  VtVP(void* o, int off){ return *(FnVoidP*) (*(char**)o + off); }
-static double RandomRange(double lo, double hi) {
-  double range = hi - lo;
-  double r = sMathRandom.RandomDoubleUniform();
-  double v = r * range + lo;
-  if (v > hi) v = hi;
-  else if (v < lo) v = lo;
-  return v;
-}
 struct VBaseA {
   virtual ~VBaseA() {}
   int m4;
@@ -591,7 +583,7 @@ struct CA : VBaseA {
   float mLo;              // +0x08
   float mHi;              // +0x0c
   CA(float lo, float hi);
-  void funcAC0(int param2, unsigned short* param3, void* param4);                 // 0xb94ac0
+  void funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94ac0
   void funcBE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94be0
   void funcDE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second); // 0xb94de0
 };
@@ -4389,32 +4381,6 @@ struct Matrix33_s00b94150 { float m[9]; };
 CA::CA(float lo, float hi)
 : mLo(lo), mHi(hi) {}
 
-// @ 0x00b94ac0
-void CA::funcAC0(int param2, unsigned short* param3, void* param4)
-{
-  float f = (float)RandomRange(mLo, mHi);
-  float zero = 0.0f;
-
-  float q[4];
-  float* qp = (float*)rw::math::fpu::QuaternionFromMatrix33((rw::math::fpu::QuaternionTemplate<float, 0>*)q, (const rw::math::fpu::Matrix33Template<float, 0>*)((char*)param2 + 0x14), zero);
-
-  float v[3] = { 0.0f, f, 0.0f };
-  float out[3];
-  float* op = (float*)Rotate(out, v, qp);
-
-  float x = op[0] + *(float*)(param2 + 4);
-  float y = *(float*)(param2 + 8) + op[1];
-  float z = *(float*)(param2 + 0xc) + op[2];
-
-  param3[0] |= 4;
-  param3[1]++;
-  *(float*)(param3 + 2) = x;
-  *(float*)(param3 + 4) = y;
-  *(float*)(param3 + 6) = z;
-
-  *(::cSPTransform*)param4 = *(const ::cSPTransform*)param3;
-}
-
 struct cRadiusQuaternion : rw::math::fpu::QuaternionTemplate<float, 0> {
   cRadiusQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
   cRadiusQuaternion(const cRadiusQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
@@ -4482,6 +4448,17 @@ __forceinline void CopyQ(tEmitterQuaternion& a, const tEmitterQuaternion& b) { a
 static __forceinline cSPVector3 ScaledAxis(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
 static __forceinline cEmitterQuaternion AxisAngle(const cSPVector3& axis, float angle) { const float half = angle * g_fHalf; const cSPVector3 v = ScaledAxis(axis, sinf(half)); cEmitterQuaternion r; r.x = v.x; r.y = v.y; r.z = v.z; r.w = cosf(half); return r; }
 typedef tEmitterVector3* (__cdecl* tRotate)(tEmitterVector3*, const void*, const void*);
+// @ 0x00b94ac0
+void CA::funcAC0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
+{
+  cSPVector3 offset(0.0f, (float)RandomInRange(mLo, mHi), 0.0f);
+  const cSPVector3 rotated = RotateM(offset, source.mRotation);
+  cSPVector3 position;
+  Copy(position, TranslateBy(source.mTranslation, rotated));
+  first.SetTranslation(position);
+  second = first;
+}
+
 // @ 0x00b94de0
 void CA::funcDE0(const ::cSPTransform& source, ::cSPTransform& first, ::cSPTransform& second)
 {

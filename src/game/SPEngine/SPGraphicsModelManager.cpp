@@ -7134,27 +7134,38 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
         return;
     ListNode_s0074_b170_s0074_b170* node = (ListNode_s0074_b170_s0074_b170*)((char*)n - 8);
     ListLink* pLink = &node->mLink;
-    ListLink* prev = pLink->mPrev;
-    ListLink* next = pLink->mNext;
-    next->mPrev = prev;
-    prev->mNext = next;
-    pLink->mPrev = 0;
-    pLink->mNext = 0;
     if (b) {
-        pLink->mNext = mListA.mNext;
-        pLink->mPrev = &mListA;
-        mListA.mNext = pLink;
+        ListLink* next = pLink->mNext;
+        ListLink* prev = pLink->mPrev;
+        next->mPrev = prev;
+        prev->mNext = next;
+        pLink->mPrev = 0;
+        pLink->mNext = 0;
+        ListLink* head = &mListA;
+        pLink->mNext = head->mNext;
+        pLink->mPrev = head;
+        head->mNext = pLink;
         pLink->mNext->mPrev = pLink;
         AddAttachments(node);
-        n->mFlags |= 0x8000;
     } else {
-        pLink->mNext = mListB.mNext;
-        pLink->mPrev = &mListB;
-        mListB.mNext = pLink;
+        ListLink* next = pLink->mNext;
+        ListLink* prev = pLink->mPrev;
+        next->mPrev = prev;
+        prev->mNext = next;
+        pLink->mPrev = 0;
+        pLink->mNext = 0;
+        ListLink* head = &mListB;
+        pLink->mNext = head->mNext;
+        pLink->mPrev = head;
+        head->mNext = pLink;
         pLink->mNext->mPrev = pLink;
         ShutdownModel(node);
-        n->mFlags &= 0xffff7fff;
     }
+    _ReadWriteBarrier();
+    if (b)
+        node->mFlags |= 0x8000;
+    else
+        node->mFlags &= 0xffff7fff;
 }
 
 // @ 0x0074b760

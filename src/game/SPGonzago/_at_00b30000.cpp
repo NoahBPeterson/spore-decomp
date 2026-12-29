@@ -4483,11 +4483,12 @@ struct LayerObject_s00b37210 {
     virtual void* Match(uint id);         // +0x0c
     virtual void v10(); virtual void v14();
     virtual void Notify(bool on);         // +0x18
+    Link_s00b37210 mLink;                 // +0x04
 };
 struct LayerArg_s00b37210 {
     virtual void v00(); virtual void v04(); virtual void v08();
-    virtual bool Match(uint id);          // +0x0c
-    virtual void v10();
+    virtual void* Match(uint id);         // +0x0c
+    virtual void v10(); virtual void v14();
     virtual void Notify(int flag);        // +0x18
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
     virtual void v2c(); virtual void v30(); virtual void v34();
@@ -4522,7 +4523,8 @@ cViewPrototypeMap gViewPrototypes;   // 0x0167ea3c
 #define g_167ea3c Simulator::gViewPrototypes.mpBegin
 #define g_167ea40 Simulator::gViewPrototypes.mpEnd
 #define g_167ea50 Simulator::gViewPrototypes.mCompare
-void* __cdecl mapLowerBound(void* map, void* end, unsigned int* key, unsigned char flag); // 0x00d01260
+// This vector_map passes its comparator as the fourth cdecl argument.
+extern "C" void* __cdecl Fd01260(void* first, void* last, unsigned int* key, unsigned char compare);
 struct RBNode* __cdecl RBTreeIncrement(struct RBNode* node);    // 0x00921580
 
 struct LayerTree_s00b37210 {
@@ -4589,19 +4591,24 @@ struct MapItem_s00b37210 {
     virtual LayerObject_s00b37210* Create(LayerArg_s00b37210* arg);  // +0x08
 };
 
+struct LayerPrototypeEntry {
+    uint mKey;
+    MapItem_s00b37210* mpPrototype;
+};
+
 // @ 0x00b37b70
 void cEditorLayer::AddObject(void* argp)
 {
     LayerArg_s00b37210* arg = (LayerArg_s00b37210*)argp;
     char* base = (char*)this;
-    int ok = *(char*)(base + 0xc1);
+    bool ok = *(bool*)(base + 0xc1);
 
     if (ok) {
         void* sentinel = base + 0xcc;
         void* node = *(void**)(base + 0xd0);
         while (node != sentinel) {
             if (arg->Match(*(uint*)((char*)node + 0x10))) {
-                ok = 0;
+                ok = false;
                 break;
             }
             node = RBTreeIncrement((RBNode*)node);
@@ -4609,23 +4616,30 @@ void cEditorLayer::AddObject(void* argp)
     }
 
     arg->Key();
-    uint key = arg->Key();
-    void* it = mapLowerBound(g_167ea3c, g_167ea40, &key, g_167ea50);
-    if (it == g_167ea40)
-        return;
-    if (key < *(uint*)it)
-        return;
+    LayerPrototypeEntry* it;
+    {
+        const uint key = arg->Key();
+        uint searchKey = key;
+        void* end = g_167ea40;
+        it = static_cast<LayerPrototypeEntry*>(
+            Fd01260(g_167ea3c, end, &searchKey, g_167ea50));
+        LayerPrototypeEntry* last = it;
+        if (it != end && key >= it->mKey)
+            ++last;
+        if (it == last)
+            return;
+    }
 
-    MapItem_s00b37210* item = *(MapItem_s00b37210**)((char*)it + 4);
-    LayerObject_s00b37210* obj = item->Create(arg);
+    LayerObject_s00b37210* obj = it->mpPrototype->Create(arg);
     if (!obj)
         return;
 
-    Link_s00b37210* link = (Link_s00b37210*)((char*)obj + 4);
-    link->mpPrev = *(Link_s00b37210**)(base + 0x28);
-    link->mpNext = (Link_s00b37210*)(base + 0x24);
-    ((Link_s00b37210*)(base + 0x24))->mpPrev = link;
-    link->mpPrev->mpNext = link;
+    Link_s00b37210* head = &((LayerList_s00b37210*)this)->mLayers;
+    obj->mLink.mpPrev = head->mpPrev;
+    Link_s00b37210* link = &obj->mLink;
+    link->mpNext = head;
+    head->mpPrev = link;
+    obj->mLink.mpPrev->mpNext = link;
     arg->mpResult = obj;
     obj->Notify(ok);
 }
