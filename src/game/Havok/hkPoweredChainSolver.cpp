@@ -38,9 +38,10 @@ struct hkAlignedMatrix3 {
 
 __forceinline void hkAlignedVector4::setMul3(const hkAlignedMatrix3& rotation, const hkVector4& v)
 {
-    const hkReal vx = v(0), vy = v(1), vz = v(2);
-    for (int i = 0; i < 3; i++)
-        (*this)(i) = rotation(i, 0) * vx + rotation(i, 1) * vy + rotation(i, 2) * vz;
+    const hkReal v0 = v(0), v1 = v(1), v2 = v(2);
+    (*this)(0) = rotation(0, 0) * v0 + rotation(0, 1) * v1 + rotation(0, 2) * v2;
+    (*this)(1) = rotation(1, 0) * v0 + rotation(1, 1) * v1 + rotation(1, 2) * v2;
+    (*this)(2) = rotation(2, 0) * v0 + rotation(2, 1) * v1 + rotation(2, 2) * v2;
     w = 0.0f;
 }
 
@@ -287,11 +288,11 @@ void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo* in
     velocities[-1].setZero();
     for (int i = 0; i < info->m_numConstraints; i++) {
         const hkVector8& rhs = info->m_rhs[i];
-        const hkPoweredChainConstraintMatrices& matrices = info->m_matrices[i];
         hkVector8 v;
-        v.setMul6(matrices.m_m0, velocities[i - 1]);
+        v.m_lin(1) = 0.0f;   // dead, but it decides the order in which cl adds the y components (retail's needs it)
+        v.setMul6(info->m_matrices[i].m_m0, velocities[i - 1]);
         v.setSub8(rhs, v);
-        velocities[i].setMul6(matrices.m_m1, v);
+        velocities[i].setMul6(info->m_matrices[i].m_m1, v);
     }
 }
 
@@ -310,6 +311,8 @@ extern "C" void _hkPoweredChain_ScanAndDisableMotors(hkPoweredChainSolverInfo* i
     impulse.setZero();
     for (int i = info->m_numConstraints - 1; i >= 0; i--) {
         hkVector8 next;
+        next.m_lin(1) = 0.0f;   // dead, for the order of the sums, as above
+        next.m_lin(2) = 0.0f;
         next.setMul6(info->m_matrices[i].m_m2, impulse);
         impulse.setSub8(velocities[i], next);
         for (int j = 0; j < 3; j++) {

@@ -2,3 +2,4 @@
 ../src/game/Havok/hkPoweredChainSolver.cpp  __hkPoweredChain_ScanAndDisableMotors  010af330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkPoweredChainSolver.cpp  ?_hkPoweredChain_CalculateVelocities@@YAXPBUhkPoweredChainSolverInfo@@PAVhkVector8@@@Z  010adab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/hkPoweredChainSolver.cpp  _hkSolveStiffSpringChain  010b22a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkPoweredChainSolver.cpp  ?_hkPoweredChain_AccumulateConstraintVelocities@@YAXPAUhkPoweredChainSolverInfo@@PAVhkVector8@@@Z  010aef10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

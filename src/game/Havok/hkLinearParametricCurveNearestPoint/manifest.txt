@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkLinearParametricCurveNearestPoint.cpp  ?getNearestPoint@hkLinearParametricCurve@@UBEMMABVhkVector4@@AAV2@@Z  01094f40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
