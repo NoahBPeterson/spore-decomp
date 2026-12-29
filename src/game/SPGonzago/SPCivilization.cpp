@@ -2436,7 +2436,6 @@ void cSPSimulatorSpaceGame_s00bf_1ba0::FUN_00bf9820()
 // items of slice s00bfb020 needed by 0x00bfb020 (moved from _at_00bf0000.cpp)
 struct Vec3 { float x, y, z; };
 extern const float kRadiusScale;              // 0x156f89c
-struct Key_s00bf_b020 { uint32_t a, b, c; };
 struct Pos_s00bf_b020 {
 virtual void s0();
 virtual void s1();
@@ -2474,15 +2473,11 @@ struct VehicleExt_s00cab550 : cCity_s00fa_0e00 {
     void MoveTo(Vec3 p, int z);                // 0x00cac0e0
     float FUN_00bfdea0() { return ((cCommunity_s00bf_d9f0*)this)->GetPhaseRatio(); }
     int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
-    bool FUN_00bdb930(int a, int b) { return ((CStub*)this)->FUN_00bdb930(a, b) != 0; }
-    VehicleExt_s00cab550* FUN_00bddda0(int specialty, int index, Key_s00bf_b020 key, bool spaceStage); // 0x00bddda0 (ret 0x18)
+    bool CanBuildVehicle(int purpose, int locomotion) { return ((CStub*)this)->FUN_00bdb930(purpose, locomotion) != 0; }
 };
 struct Rel { float FUN_00ceee30(VehicleExt_s00cab550* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
 struct cScoreTable;
 extern cScoreTable g_ScoreTable;       // 0x0169c254 (a Rel)
-struct Reg {
-    uint32_t pad[12];
-};
 struct PlanetMdl_s00bf_b020 {
     float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0x00b81470 (ret 8)
     float GetRadius();                               // 0x00b7e4d0
@@ -2494,7 +2489,8 @@ struct PairVec_s00bf_b020 { Game** begin; Game** end; };
 struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
 struct Game {
     char pad00[0x6c];
-    Reg mReg;                          // +0x6c
+    CivHelper_s00bf9300 mHelper;       // +0x6c
+    uint32_t pad88[5];
     VehicleExt_s00cab550** mCitiesBegin;             // +0x9c
     VehicleExt_s00cab550** mCitiesEnd;               // +0xa0
     uint32_t pada4[3];
@@ -2510,15 +2506,18 @@ struct Game {
     void Tick();
     float GetMoney() { return ((SP::cCivilization_s00be_eb70*)this)->GetMoney(); }
     int SpaceTelemetry_Add(int flag) { return ((cSPSimulatorSpaceGame_s00bf_1ba0*)this)->SpaceTelemetry_Add(flag); }
-    float FUN_00bf2170(int specialty, int index) { return ((cCivilization_s00bf_1ba0*)this)->FUN_00bf2170(specialty, index); }
-    __forceinline void Buy(VehicleExt_s00cab550* city, int index, float cost);
+    float GetVehicleCost(int specialty, int index) { return ((cCivilization_s00bf_1ba0*)this)->FUN_00bf2170(specialty, index); }
+    __forceinline void BuyIfAffordable(VehicleExt_s00cab550* city, int index);
 };
-__forceinline void Game::Buy(VehicleExt_s00cab550* city, int index, float cost)
+__forceinline void Game::BuyIfAffordable(VehicleExt_s00cab550* city, int index)
 {
-    int type = RadiusTableValue(2, index);
-    Key_s00bf_b020* pKey = (Key_s00bf_b020*)((CivHelper_s00bf9300*)&mReg)->FUN_00bf9700(type);
-    bool inSpace = SP::GetCurrentGameMode() == 0x1654c05;
-    city->FUN_00bddda0(2, index, *pKey, inSpace);
+    const float cost = GetVehicleCost(SP::kVehicleEnvoy, index);
+    if (!(cost <= mBudget))
+        return;
+    int type = RadiusTableValue(SP::kVehicleEnvoy, index);
+    const Bits3_s00bf9300* key = mHelper.FUN_00bf9700(type);
+    const int inSpace = SP::GetCurrentGameMode() == SP::kSpaceMode;
+    ((cCity_s00bf9820*)city)->FUN_00bddda0(SP::kVehicleEnvoy, index, *key, inSpace);
     mBudget = mBudget - cost;
 }
 
@@ -2569,7 +2568,7 @@ void Game::Tick()
             VehicleExt_s00cab550** cend = mCitiesEnd;
             for (; cit != cend; ++cit) {
                 VehicleExt_s00cab550* city = *cit;
-                if (city->GetVehicleSpecialty() == 2) {
+                if (city->GetVehicleSpecialty() == SP::kVehicleEnvoy) {
                     int score = SP::sMathRandom.RandomUint32Uniform(100);
                     PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
                     Game** e = emp->begin;
@@ -2623,27 +2622,13 @@ void Game::Tick()
                         }
                     }
                 }
-                bool restart = false;
-                if (total > 0 && best->FUN_00bdb930(2, 2)) {
-                    float cost = FUN_00bf2170(2, 2);
-                    if (mBudget < cost)
-                        restart = true;
-                    else
-                        Buy(best, 2, cost);
-                }
-                if (!restart && contin > same && best->FUN_00bdb930(2, 1)) {
-                    float cost = FUN_00bf2170(2, 1);
-                    if (mBudget < cost)
-                        restart = true;
-                    else
-                        Buy(best, 1, cost);
-                }
-                if (!restart && same > 0 && best->FUN_00bdb930(2, 0)) {
-                    float cost = FUN_00bf2170(2, 0);
-                    if (mBudget < cost)
-                        restart = true;
-                    else
-                        Buy(best, 0, cost);
+                // Only the first eligible vehicle is considered, even when it costs too much.
+                if (total > 0 && best->CanBuildVehicle(SP::kVehicleEnvoy, SP::kVehicleAir)) {
+                    BuyIfAffordable(best, SP::kVehicleAir);
+                } else if (contin > same && best->CanBuildVehicle(SP::kVehicleEnvoy, SP::kVehicleWater)) {
+                    BuyIfAffordable(best, SP::kVehicleWater);
+                } else if (same > 0 && best->CanBuildVehicle(SP::kVehicleEnvoy, SP::kVehicleLand)) {
+                    BuyIfAffordable(best, SP::kVehicleLand);
                 }
             }
         }
