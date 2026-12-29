@@ -2372,12 +2372,55 @@ struct KeyFlags {
     uint16_t flags;      // +4: 0x1 = add, 0x20 = skip, 0x100 = extra
     uint16_t index;      // +6
 };
-struct RefCounted;
-// 0x1c-byte container iterator returned by the slot map (420270 / 420120 / find_if).
-struct Iter28_s0040_a170 { uint32_t v[7]; };
-// 0x30-byte keyed record stored in the slot map: v[0..2] key, v[3] info->id,
-// v[4] flags|index<<16, v[5..11] refcounted pointers.
-struct KeyedRecord_s0040_a170 { uint32_t v[12]; };
+template <class T> struct intrusive_ptr_s0040_a170 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    intrusive_ptr_s0040_a170& operator=(T* pObject)
+    {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    T** AsPointer()
+    {
+        if (mpObject) {
+            T* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+// The key modifier the record owns (retail 0x18 bytes).
+struct SlotKeyModifier {
+    int AddRef() { return mnRefCount++ + 1; }
+    int Release();                               // 0x00453540
+    void* mpVTable;
+    int mnRefCount;
+    ResourceKey mKey;
+    bool mbDirty;
+    SlotKeyModifier();                           // 0x00401e40
+    bool SetValue(const ResourceKey& value);     // 0x00401ef0
+};
+// The 0x30-byte keyed record stored in the slot map.
+struct EditorSlotRecord {
+    ResourceKey mKey;                            // +0x00
+    KeyFlags mInfo;                              // +0x0c
+    intrusive_ptr_s0040_a170<SlotKeyModifier> mpModifier;     // +0x14
+    void* mpRef18;
+    void* mpRef1C;
+    void* mpRef20;
+    intrusive_ptr_s0040_a170<SP::cPropertyList> mpProps[3];   // +0x24
+    EditorSlotRecord();                          // 0x004036e0
+    EditorSlotRecord(const EditorSlotRecord& other);   // 0x004063d0
+    ~EditorSlotRecord();                         // 0x00401f20
+};
 extern "C" char vtbl_SlotMessage[];   // 0x013eb844
 // The 0x40-byte slot messages HandleKey posts (SP::MessageBasicRC<5>).
 struct MsgBase_s0040_a590 {
@@ -2398,24 +2441,17 @@ struct SlotMsg_s0040_a590 : MsgBase_s0040_a590 {
 // The container helpers take `this` in ECX and pop their stack arguments themselves (ret N); model
 // that with __fastcall plus an unused EDX filler.
 bool IsOutsideReservedRange(const ResourceKey* key);                         // @ 0x00401d90
-extern void* __fastcall FUN_00401e40(void* self);                                          // 0x18-byte modifier ctor
-extern void  __fastcall FUN_00401ef0(void* self, int, const ResourceKey* key);   // ret 4
-extern void  __fastcall FUN_004036e0(void* self);                                          // KeyedRecord ctor
 extern void  __fastcall FUN_00401f20(void* self);                                          // KeyedRecord dtor
-extern void  __fastcall FUN_004063d0(void* self, int, const KeyedRecord_s0040_a170* src);   // copy ctor (ret 4)
-extern void* __fastcall FUN_005658b0(void* self);                                          // *(void**)self
-struct SlotMap {};           // lives at EditorList+0xc8
-extern void  __fastcall FUN_00420270(void* self, int, Iter28_s0040_a170* out, uint32_t idx);            // upper_bound (ret 8)
-extern void  __fastcall FUN_00420120(void* self, int, Iter28_s0040_a170* out, uint32_t idx);            // lower_bound (ret 8)
-__forceinline void __fastcall FUN_004204f0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx) { ((EditorSlotMap*)self)->SetB(*(const EditorSlotRecord*)rec, idx); } // push front (ret 8)
-__forceinline void __fastcall FUN_004204d0(void* self, int, const KeyedRecord_s0040_a170* rec, uint32_t idx) { ((EditorSlotMap*)self)->SetA(*(const EditorSlotRecord*)rec, idx); } // replace (ret 8)
-extern void  __fastcall FUN_00420390(void* self, int, Iter28_s0040_a170 it, void* out);                 // assign (ret 0x20)
-extern "C" Iter28_s0040_a170* FindIf(Iter28_s0040_a170* out, Iter28_s0040_a170 first,
-                                       Iter28_s0040_a170 last, const KeyFlags* info,
-                                       const ResourceKey* key) throw(...);                          // find_if
+// The predicate FindIf calls: the record whose flags and key equal the given ones.
+struct SlotRecordMatcher {
+    const KeyFlags* mpInfo;
+    const ResourceKey* mpKey;
+    SlotRecordMatcher(const KeyFlags* pInfo, const ResourceKey* pKey) : mpInfo(pInfo), mpKey(pKey) {}
+};
+extern "C" EditorSlotIterator FindIf(EditorSlotIterator first, EditorSlotIterator last, SlotRecordMatcher pred) throw(...);   // 0x00422140
 struct EditorList {
     char pad[0xc4];          // vptr + 0xc4 == slots at +0xc8
-    SlotMap slots;
+    EditorSlotMap slots;
     void ApplyEntry(const ResourceKey* key, const KeyFlags* info);   // @ 0x0040a170
     bool HandleKey(const ResourceKey* key, const KeyFlags* info);    // @ 0x0040a590
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -8515,55 +8551,48 @@ void BoundingBox::SetCenterRadius(const V3u& center, float r)
 // @ 0x0040a170
 void EditorList::ApplyEntry(const ResourceKey* key, const KeyFlags* info)
 {
-    Iter28_s0040_a170 last, first, cur, endIter;
-    void* sm = &slots;
-
-    FUN_00420270(sm, 0, &last, info->index);        // upper_bound(idx)
-    FUN_00420120(sm, 0, &first, info->index);       // lower_bound(idx)
-    FindIf(&cur, first, last, info, key);     // find_if over [first,last)
-    FUN_00420270(sm, 0, &endIter, info->index);     // upper_bound(idx) again (the "end")
-
-    bool exists = (cur.v[0] == endIter.v[0]) &&
-                  (cur.v[0] == cur.v[6] || cur.v[1] == endIter.v[1]);
-    if (exists) {
-        KeyedRecord_s0040_a170 rec;
-        FUN_004036e0(&rec);                         // KeyedRecord ctor (tag, zeroed refs)
-        void* mem = ::operator new[](0x18, "Editor", 0, 0, 0, 0);
-        void* mod = mem ? FUN_00401e40(mem) : 0;
-        if (mod != (void*)rec.v[5]) {               // intrusive-ptr assign into rec.v[5]
-            if (mod) ++*(uint32_t*)((char*)mod + 4);
-            EA::RefCountTemplate<int>* old = (EA::RefCountTemplate<int>*)rec.v[5];
-            rec.v[5] = (uint32_t)mod;
-            if (old) old->Release();
+    union Group {
+        uint32_t value;
+        struct {
+            uint32_t low : 8;
+            uint32_t sub : 8;
+        };
+    };
+    struct H {
+        static __forceinline uint32_t WithSub(uint32_t group, uint8_t sub)
+        {
+            Group g;
+            g.value = group;
+            g.sub = sub;
+            return g.value;
         }
-        FUN_00401ef0(mod, 0, key);                  // modifier takes a copy of the key
-        rec.v[0] = key->instanceID;
-        rec.v[1] = key->typeID;
-        rec.v[2] = key->groupID;
-        rec.v[3] = info->id;
-        rec.v[4] = info->flags | ((uint32_t)info->index << 16);
-        SP::cIPropertyManager* m = SP::PropertyManager();
-        m->GetPropertyList(key->instanceID, (key->groupID & 0xffff00ffu) | (0x62u << 8), (SP::cPropertyList **)((RefCounted**)&rec.v[9]));
-        m = SP::PropertyManager();
-        m->GetPropertyList(key->instanceID, (key->groupID & 0xffff00ffu) | (0x7eu << 8), (SP::cPropertyList **)((RefCounted**)&rec.v[10]));
+    };
+
+    ScratchSlots<1>();   // the frame retail reserves for an inline helper cl left out of line; same for the two below
+    EditorSlotIterator it = FindIf(slots.IterAt(info->index), slots.IterAtEnd(info->index), SlotRecordMatcher(info, key));
+    if (it == slots.IterAtEnd(info->index)) {
+        ScratchSlots<7>();
+        EditorSlotRecord record;
+        record.mpModifier = new ("Editor", 0, 0, 0, 0) SlotKeyModifier();
+        record.mpModifier->SetValue(*key);
+        record.mKey = *key;
+        record.mInfo = *info;
+        SP::PropertyManager()->GetPropertyList(key->instanceID, H::WithSub(key->groupID, 0x62), record.mpProps[0].AsPointer());
+        SP::PropertyManager()->GetPropertyList(key->instanceID, H::WithSub(key->groupID, 0x7e), record.mpProps[1].AsPointer());
         if (info->flags & 1)
-            FUN_004204f0(sm, 0, &rec, info->index);
+            slots.SetB(record, info->index);
         else
-            FUN_004204d0(sm, 0, &rec, info->index);
-        FUN_00401f20(&rec);
+            slots.SetA(record, info->index);
     } else {
         if (info->flags & 0x100) {
-            KeyedRecord_s0040_a170* e = (KeyedRecord_s0040_a170*)FUN_005658b0(&cur.v[1]);
-            *(uint16_t*)&e->v[4] |= 0x100;
+            EditorSlotRecord& record = *it;
+            record.mInfo.flags |= 0x100;
         }
         if (info->flags & 1) {
-            KeyedRecord_s0040_a170* e = (KeyedRecord_s0040_a170*)FUN_005658b0(&cur.v[1]);
-            KeyedRecord_s0040_a170 rec;
-            FUN_004063d0(&rec, 0, e);               // copy the slot's record
-            uint32_t dst;
-            FUN_00420390(sm, 0, cur, &dst);         // assign at the found iterator
-            FUN_004204f0(sm, 0, &rec, info->index);
-            FUN_00401f20(&rec);
+            ScratchSlots<5>();
+            EditorSlotRecord record(*it);
+            slots.Erase(it);
+            slots.SetB(record, record.mInfo.index);
         }
     }
 }

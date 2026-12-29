@@ -169,3 +169,4 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?SetValue@ResourceKeyAbility@@QAE_NABUResourceKeyValue@@@Z  00401ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1SlotTable@@QAE@XZ  0040d100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??_GResourceKeyAbility_s00401e40@@UAEPAXI@Z  00401ea0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?ApplyEntry@EditorList@@QAEXPBUResourceKey@@PBUKeyFlags@@@Z  0040a170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
