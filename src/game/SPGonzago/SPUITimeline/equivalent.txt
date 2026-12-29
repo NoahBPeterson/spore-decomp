@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPUITimeline.cpp  ?Update@cTimelinePanel@@QAEXI@Z  00e423a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
