@@ -753,7 +753,6 @@ extern int g_1440aec;
 template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWinControls::IWinText>&
 EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText*);   // 0x00b5f950
 #pragma intrinsic(memcpy)
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 void* operator new[](unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 namespace eastl {
 }
@@ -780,10 +779,7 @@ template <class T> struct basic_stringForProperties {
     ~basic_stringForProperties() { DeallocateSelf(); }
 
     static unsigned int CharStrlen(const T* p) {
-        const T* pCurrent = p;
-        while (*pCurrent)
-            ++pCurrent;
-        return (unsigned int)(pCurrent - p);
+        return strlen(p);
     }
     void AllocateSelf() {
         mpBegin = (T*)gEmptyString16;
@@ -807,11 +803,13 @@ template <class T> struct basic_stringForProperties {
         if ((mpCapacity - mpBegin) > 1)
             DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
     }
+    static T* UninitializedCopy(const T* pSource, const T* pSourceEnd, T* pDest) {
+        memcpy(pDest, pSource, (unsigned int)(pSourceEnd - pSource) * sizeof(T));
+        return pDest + (pSourceEnd - pSource);
+    }
     void RangeInitialize(const T* pBegin, const T* pEnd) {
-        const unsigned int n = (unsigned int)(pEnd - pBegin);
-        AllocateSelf(n + 1);
-        memcpy(mpBegin, pBegin, n * sizeof(T));
-        mpEnd = mpBegin + n;
+        AllocateSelf((unsigned int)(pEnd - pBegin) + 1);
+        mpEnd = UninitializedCopy(pBegin, pEnd, mpBegin);
         *mpEnd = 0;
     }
     const T* c_str() const { return mpBegin; }
@@ -844,6 +842,7 @@ struct IdVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+    uint32_t mAllocator[2];
     IdVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~IdVector() {
         if (mpBegin && mpBegin[-1] != 0)
@@ -925,8 +924,20 @@ struct Property {
     };
     short mnFlags;     // +0x10
     unsigned short mnType;   // +0x12
-    uint32_t GetItemCount() const { return (mnFlags & 0x30) ? mnItemCount : (mnType != 0); }
-    void* GetValue() { return (mnFlags & 0x30) ? mpData : (mnType ? (void*)this : 0); }
+    uint32_t GetItemCount() const {
+        if (mnFlags & 0x30)
+            return mnItemCount;
+        if (mnType)
+            return 1;
+        return 0;
+    }
+    void* GetValue() {
+        if (mnFlags & 0x30)
+            return mpData;
+        if (mnType)
+            return this;
+        return 0;
+    }
 };
 struct PropertyList {
     virtual int AddRef();
@@ -974,9 +985,10 @@ namespace SP {
 namespace {
 struct cPropertyListNameSort {
     cPropertyListNameSort(uint32_t groupID);   // 0x00d196f0
+    cPropertyListNameSort(const cPropertyListNameSort& x);
     uint32_t mData[10];
 };
-__forceinline uint32_t GetGameplayMarkerClassId(uint32_t typeHash);  // 0x00d15b30
+__declspec(noinline) uint32_t GetGameplayMarkerClassId(uint32_t typeHash);  // 0x00d15b30
 }
 }
 template <class T> struct AutoRefCountForProperties {
@@ -1012,7 +1024,10 @@ template <class T> struct AutoRefCountForProperties {
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
-struct Rectangle { float x1, y1, x2, y2; };
+struct Rectangle {
+    float x1, y1, x2, y2;
+    Rectangle(const Rectangle& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+};
 struct IWindowForProperties {
     virtual int AddRef();                                         // +0x00
     virtual int Release();                                        // +0x04
@@ -1162,7 +1177,7 @@ struct cNounManager {
     Noun* GetNoun(uint32_t classID, uint32_t instanceID);   // 0x00b21000
 };
 namespace SP {
- __forceinline cNounManager* NounManagerView();   // 0x00b3d300
+__declspec(noinline) cNounManager* NounManagerView();   // 0x00b3d300
 }
 struct cCommandGameplayMarker {
     uint32_t pad[0x108 / 4];
@@ -5146,6 +5161,10 @@ template <> void sort<uint32_t*, SP::cPropertyListNameSort>(
     uint32_t*, uint32_t*, SP::cPropertyListNameSort);
 }  // namespace eastl
 namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
+namespace SP {
+// steps to the next child-list node and returns the one it was on
+inline void** NextChildNode(void**& it) { void** pCurrent = it; it = (void**)*pCurrent; return pCurrent; }
+}  // namespace SP
 
 // @ 0x00d1a2b0
 namespace SP {
@@ -5161,9 +5180,7 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
     mGameplayMarkerArea->GetChildrenBegin(&it);
     mGameplayMarkerArea->GetChildrenEnd(&itEnd);
     while (it != itEnd) {
-        void** pNode = it;
-        it = (void**)*pNode;
-        mGameplayMarkerArea->DisposeWindowFamily((IWindowForProperties*)((char*)pNode + g_1440aec));
+        mGameplayMarkerArea->DisposeWindowFamily((IWindowForProperties*)((char*)NextChildNode(it) + g_1440aec));
     }
     mGameplayMarkerRoot->SetFlag(1, true);
 
@@ -5201,11 +5218,15 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         uint32_t classID = GetGameplayMarkerClassId(pMarker->mType);
         pCombo = FindComboBox(0xabc0fff9);
         int selection = 0;
-        int index = 0;
         NounEntryTable& entries = NounManagerView()->mEntries;
-        for (NounEntryIterator itNoun = entries.begin(); itNoun != entries.end(); ++itNoun) {
-            if (itNoun->mClassID == classID) {
-                uint32_t instanceID = itNoun->mInstanceID;
+        NounEntryIterator itNoun(0, 0);
+        itNoun = entries.begin();
+        const NounEntryIterator itNounEnd = entries.end();
+        int index = 0;
+        for (; itNoun != itNounEnd; ++itNoun) {
+            const uint32_t instanceID = itNoun->mInstanceID;
+            const uint32_t nounClassID = itNoun->mClassID;
+            if (nounClassID == classID) {
                 eastl::string16ForProperties name;
                 if (itNoun->mpPropList && itNoun->mpPropList->HasProperty(0x2e9c159)) {
                     eastl::string8ForProperties name8;
@@ -5213,7 +5234,7 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
                     name = EA::ConvertToString16(name8);
                 }
                 if (name.empty()) {
-                    eastl::string8ForProperties className(FUN_00b21490(itNoun->mClassID));
+                    eastl::string8ForProperties className(FUN_00b21490(nounClassID));
                     ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&name)->sprintf(L"%ls 0x%08x", EA::ConvertToString16(className).c_str(), instanceID);
                 }
                 pCombo->AddItem(name.c_str());
@@ -5229,15 +5250,18 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         y = 65.0f;
         Noun* pNoun = NounManagerView()->GetNoun(pMarker->mDefClassID, pMarker->mDefInstanceID);
         if (pNoun && pNoun->mpPropList) {
-            uint32_t triggerCount = 0;
             uint32_t* pTriggers = 0;
+            uint32_t triggerCount = 0;
             if (SP::GetPropertyAsUint32Array((cPropertyList const*)(pNoun->mpPropList), (unsigned int)(0x3d03b03), (unsigned int)(triggerCount), (unsigned int*)(pTriggers))) {
                 IdVector ids;
                 PropertyManagerForProperties()->GetPropertyListIDs(0x3cddc79, ids);
-                eastl::sort(ids.mpBegin, ids.mpEnd, cPropertyListNameSort(0x3cddc79));
+                uint32_t* const pLast = ids.mpEnd;
+                uint32_t* const pFirst = ids.mpBegin;
+                eastl::sort(pFirst, pLast, cPropertyListNameSort(0x3cddc79));
                 eastl::string16ForProperties label;
                 eastl::string16ForProperties fileName;
-                for (int i = 0; i < (int)triggerCount; i++) {
+                const int nTriggers = (int)triggerCount;
+                for (int i = 0; i < nTriggers; i++) {
                     ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&label)->sprintf(L"Trigger %d", i);
                     AddLabel(label.c_str(), x, y);
                     uint32_t controlID = i + 0xabc0fff0;
@@ -5246,14 +5270,16 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
                     uint32_t current = pTriggers[i];
                     int triggerSel = 0;
                     pCombo->AddItem(L"None");
+                    uint32_t* pID = ids.mpBegin;
+                    uint32_t* const pIDEnd = ids.mpEnd;
                     int item = 1;
-                    for (uint32_t* pID = ids.mpBegin; pID != ids.mpEnd; pID++) {
+                    for (; pID != pIDEnd; pID++) {
                         uint32_t listID = *pID;
                         if (listID != 0x2ea8fb98) {
                             fileName.clear();
                             EA::ResourceMan::GetManagerView()->GetFileName(
                                 EA::ResourceMan::KeyForProperties(listID, 0xb1b104, 0x3cddc79), fileName);
-                            wchar_t buffer[256];
+                            wchar_t buffer[260];
                             EA::IO::SplitPath(fileName.c_str(), 0, 0, buffer, 0, 4);
                             pCombo->AddItem(buffer);
                             if (listID == current)
@@ -5284,23 +5310,28 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         if (count <= 0x60) {
             pMarker->mValueCount = count / 3;
             eastl::string16ForProperties* pParam = (eastl::string16ForProperties*)pParams->GetValue();
-            for (uint32_t i = 0; i < count; i += 3, pParam += 3) {
+            for (uint32_t i = 0; i < count; i += 3) {
                 uint32_t index = i / 3;
-                int type = (int)cCommandGameplayMarker::ParseTypeEnum(EA::ConvertToString8(pParam[1]).c_str());
-                AddLabel(pParam[0].c_str(), x, y);
+                const eastl::string16ForProperties& label = pParam[i];
+                const eastl::string16ForProperties& typeName = pParam[i + 1];
+                const eastl::string16ForProperties& defaultValue = pParam[i + 2];
+                int type = (int)cCommandGameplayMarker::ParseTypeEnum(EA::ConvertToString8(typeName).c_str());
+                AddLabel(label.c_str(), x, y);
                 if (bSetDefaults)
-                    SetGameplayMarkerDefaultValue(pMarker, index, type, pParam[2].c_str());
-                if (type == 1 || type == 9 || type == 10 || type == 13 || !pPropList->HasProperty(type)) {
+                    SetGameplayMarkerDefaultValue(pMarker, index, type, defaultValue.c_str());
+                if (type == 1 || type == 9 || type == 10 || type == 13) {
                     AddTextEdit(index | 0xabc00000, type, &pMarker->mValues[index], x, y);
-                } else {
+                } else if (pPropList->HasProperty(type)) {
                     AddComboBox(index | 0xabc00000, x, y);
                     AutoRefCountForProperties<IWinComboBoxForProperties> pCombo(FindComboBox(index | 0xabc00000));
                     Property* pChoices = pPropList->GetProperty(type);
                     uint32_t n = pChoices->GetItemCount();
                     eastl::string16ForProperties* pChoice = (eastl::string16ForProperties*)pChoices->GetValue();
-                    for (; n; n--, pChoice++)
-                        pCombo->AddItem(pChoice->c_str());
+                    for (uint32_t j = 0; j < n; j++)
+                        pCombo->AddItem(pChoice[j].c_str());
                     pCombo->SetSelection(pMarker->mValues[index], false);
+                } else {
+                    AddTextEdit(index | 0xabc00000, type, &pMarker->mValues[index], x, y);
                 }
                 x = 5.0f;
                 y += 30.0f;
@@ -5313,8 +5344,9 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
     area.y2 = y;
     mGameplayMarkerArea->SetArea(area);
     if (mGameplayMarkerScrollbar) {
-        RoundToInt(area.y2);
-        mGameplayMarkerScrollbar->SetMaxValue(RoundToInt(y), true);
+        SseRoundToInt(area.y2);
+        IWinScrollbarForProperties* const pScrollbar = mGameplayMarkerScrollbar;
+        pScrollbar->SetMaxValue(SseRoundToInt(y), true);
         mGameplayMarkerScrollbar->SetValue(0, true);
     }
 }
