@@ -28,6 +28,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 #include "SP/cIThumbnailManager.h"
 #include "EA/ArgScript/cIParser.h"
 #include "SP/cIRTTManager.h"
+#include "SP/MathUtilities.h"
 #include "SP/cRenderer.h"
 #include "SP/cTextureManager.h"
 #include "SP/cILayer.h"
@@ -1196,7 +1197,6 @@ extern const RenderMatrix3 g_identityBasisRender; // 0x01635788
 extern const RenderVec3 g_defaultPos;             // 0x01635648
 inline float DegreesToRadians(float degrees) { return degrees * g_Pi * g_OneOver180; }
 void SphericalFromCartesian(RenderVec3 pos, float* theta, float* phi, float* radius); // 0x007b2600
-RenderVec3 OrthogonalVector(const RenderVec3& v);                          // 0x006985b0
 typedef ::SP::cViewer RenderViewer7ac0;
 struct RenderInfo {
     RenderViewer7ac0* viewer;
@@ -1210,6 +1210,8 @@ struct ThumbSettings {
     uint32_t reserved00[4];
     RenderLayer* mpRenderer;        // +0x10
     int mMode;                      // +0x14
+    // The assumption makes cl read mMode again for each test, as the original does.
+    __forceinline bool IsMode(int mode) const { __assume(this != 0); return mMode == mode; }
 };
 struct IRasterSource {              // 0x0067dd40
     PV8 PV8 PV8 PV8 PV8 PV8 PV
@@ -1228,20 +1230,16 @@ struct IBlitter {                   // 0x0067dda0
     PV8 PV
     virtual void MeasureSomething(int w, int h, int* o0, int* o1, int* o2, int* o3); // +0x24
 };
-struct BehaviorMessage {
-    virtual int slot_0();
-    virtual int AddRef();           // +4
-    virtual int Release();          // +8
-    volatile long mRefCount;        // +4
-    BehaviorMessage() { _InterlockedExchange(&mRefCount, 0); }
-};
-struct ThumbMessage : BehaviorMessage {     // 0x18 bytes
+struct ThumbMessageData {                       // the payload: constructed first, laid out after the interface
     RenderViewer7ac0* mpViewer;     // +8
     int reserved0c;
     int m10;                        // +0x10
     int reserved14;
-    ThumbMessage() { m10 = 0; }
-    virtual int slot_0();
+    ThumbMessageData() { m10 = 0; }
+    void SetViewer(RenderViewer7ac0* viewer) { mpViewer = viewer; }
+};
+struct ThumbMessage : ThumbMessageData, MsgBase {     // 0x18 bytes
+    virtual int mv0();
     virtual int AddRef();
     virtual int Release();
 };
@@ -1260,7 +1258,12 @@ struct RenderProperty {
     uint8_t flags;                  // +0x10
     uint8_t reserved11;
     unsigned short type;            // +0x12
-    float* AsVector();              // 0x006bb610
+    __forceinline const float* Items() const
+    {
+        if (flags & 0x30)
+            return *reinterpret_cast<float* const*>(this);
+        return type ? reinterpret_cast<const float*>(this) : 0;
+    }
 };
 struct RenderPropertyList {
     PV8 PV2
@@ -1270,16 +1273,6 @@ struct RenderPropertyList {
 int RenderPropertyList::GetIntProperty(uint32_t id)
 {
     return ((const ::SP::cDirectPropertyList*)this)->GetIntProperty(id);
-}
-static __forceinline const float* GetVector3Value(RenderProperty* p)
-{
-    unsigned short type = p->type;
-    if (type == 0x34 || type == 0x10) {
-        if (p->flags & 0x30)
-            return *reinterpret_cast<float**>(p);
-        return type ? reinterpret_cast<float*>(p) : 0;
-    }
-    return p->AsVector();
 }
 struct cRenderThumbnailMgr {
     uint32_t reserved00[4];
@@ -5890,15 +5883,54 @@ void FrameCopy_s007b7a20::RunCopy(int a, int b, SP::cViewer** src, int d)
     reinterpret_cast<RtJobB*>(this)->Run();
 }
 
+static __forceinline const float* ColorValue(const RenderProperty* p)
+{
+    if (p->type == 0x34 || p->type == 0x10)
+        return p->Items();
+    return SP::DefaultColor();
+}
+static __forceinline RenderVec3 FromSpherical(float theta, float phi, float radius)
+{
+    RenderVec3 v;
+    v.x = (float)(sin(theta) * cos(phi) * radius);
+    v.y = (float)(sin(theta) * sin(phi) * radius);
+    v.z = (float)(cos(theta) * radius);
+    return v;
+}
+// A vector argument copied from z to x: the order in which the original loads the axis below.
+struct ZFirstVec3 : RenderVec3 {
+    __forceinline ZFirstVec3(const RenderVec3& v) { z = v.z; y = v.y; x = v.x; }
+};
+static __forceinline RenderVec3 Scale(const RenderVec3& v, float s) { return RenderVec3(v.x * s, v.y * s, v.z * s); }
+static __forceinline RenderVec3 Normalize(RenderVec3 v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    const float inverse = 1.0f / length;
+    return Scale(v, inverse);
+}
+static __forceinline RenderVec3 NormalizeAxis(ZFirstVec3 v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    const float inverse = 1.0f / length;
+    return Scale(v, inverse);
+}
+// SphericalFromCartesian (0x007b2600) with the vector argument pushed one coordinate at a time.
+typedef void (*SphericalFromCoordinates)(float x, float y, float z, float* theta, float* phi, float* radius);
+static __forceinline RenderVec3 Cross(const RenderVec3& a, const RenderVec3& b)
+{
+    return RenderVec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline RenderVec3 Negate(const RenderVec3& v) { return RenderVec3(-v.x, -v.y, -v.z); }
+
 // @ 0x007b7ac0
 void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
 {
     uint32_t savedShaderData = g_shaderData223;
     FUN_00777ae0(0x223, 0, 1);
-    ThumbMessage* rawMsg = new ("Graphics", 0, 0, 0, 0) ThumbMessage;
+    ThumbMessage* const rawMsg = new ("Graphics", 0, 0, 0, 0) ThumbMessage;
     SmartP<ThumbMessage> msg(rawMsg);
 
-    if (mpSettings->mMode == 0) {
+    if (mpSettings->IsMode(0)) {
         int target[2];
         target[0] = -1;
         target[1] = -1;
@@ -5909,22 +5941,27 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
         ((ICapture*)::SP::ThumbnailManager())->GetSize(source);
         mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)target, true);
         mpViewer->Clear(7);
-        rawMsg->mpViewer = mpViewer;
+        rawMsg->SetViewer(mpViewer);
         MessageServer()->PostMessage(0x12d74a2, rawMsg, 0);
         RenderInfo info;
         info.viewer = mpViewer;
         info.a = 0;
         info.b = 0;
         info.c = 0;
-        mpSettings->mpRenderer->Render(p1, p2, &info, p4);
+        const ThumbSettings* const settings = mpSettings;
+        settings->mpRenderer->Render(p1, p2, &info, p4);
         ((ICapture*)::SP::ThumbnailManager())->Capture(target, source, p4, 0.0f);
         FinishSingle();
-    } else if (mpSettings->mMode == 1) {
+    } else if (mpSettings->IsMode(1)) {
         int tilesPerRow = ::SP::sAppProperties->GetIntProperty(0x5893ee8);
         int tileSize = ::SP::sAppProperties->GetIntProperty(0x5893ed4);
         unsigned int tileCount = tilesPerRow * tilesPerRow;
-        const float* bg = GetVector3Value((RenderProperty*)&::SP::sAppProperties->GetProperty(0x5d2c54b));
-        cSPVector4 color(bg[0], bg[1], bg[2], 1.0f);
+        const float* bg = ColorValue((const RenderProperty*)&::SP::sAppProperties->GetProperty(0x5d2c54b));
+        cSPVector4 color;
+        color.x = bg[0];
+        color.y = bg[1];
+        color.z = bg[2];
+        color.w = 1.0f;
         int tileRaster[2];
         tileRaster[0] = -1;
         tileRaster[1] = -1;
@@ -5950,7 +5987,7 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             bool b05a3dc9e = ::SP::sAppProperties->BoolProp(0x5a3dc9e);
             ::SP::sAppProperties->SetBoolProperty(0x4f4edc94, false);
 
-            rawMsg->mpViewer = mpViewer;
+            rawMsg->SetViewer(mpViewer);
             MessageServer()->PostMessage(0x12d74a2, rawMsg, 0);
 
             RenderInfo info;
@@ -5963,13 +6000,15 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             ::SP::sAppProperties->SetBoolProperty(0x5016cc22, false);
             ::SP::sAppProperties->SetBoolProperty(0x5dee2437, false);
             ::SP::sAppProperties->SetBoolProperty(0x5a3dc9e, false);
-            mpSettings->mpRenderer->Render(p1, p2, &info, p4);
+            const ThumbSettings* settings = mpSettings;
+            settings->mpRenderer->Render(p1, p2, &info, p4);
             ::SP::sAppProperties->SetBoolProperty(0xddca437d, bddca437d);
             ::SP::sAppProperties->SetBoolProperty(0xab73e4f9, bab73e4f9);
             ::SP::sAppProperties->SetBoolProperty(0x5016cc22, b5016cc22);
             ::SP::sAppProperties->SetBoolProperty(0x5dee2437, b5dee2437);
             ::SP::sAppProperties->SetBoolProperty(0x5a3dc9e, b05a3dc9e);
-            mpSettings->mpRenderer->Render(p1, p2, &info, p4);
+            settings = mpSettings;
+            settings->mpRenderer->Render(p1, p2, &info, p4);
             ::SP::sAppProperties->SetBoolProperty(0x4f4edc94, b4f4edc94);
 
             mpViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)captureRaster, true);
@@ -5988,38 +6027,44 @@ void cRenderThumbnailMgr::Render(int p1, int p2, const RenderInfo* ri, int p4)
             RenderXForm xf;
             xf.flags = 0;
             xf.rev = 0;
-            xf.pos = g_defaultPos;
+            xf.pos.x = g_defaultPos.x;
+            xf.pos.y = g_defaultPos.y;
+            xf.pos.z = g_defaultPos.z;
             xf.scale = 1.0f;
-            xf.m = g_identityBasisRender;
+            xf.m.row0 = RenderVec3(g_identityBasisRender.row0);
+            xf.m.row1 = RenderVec3(g_identityBasisRender.row1);
+            xf.m.row2 = RenderVec3(g_identityBasisRender.row2);
             mpViewer->GetTransform((cSPTransform*)&xf);
 
             float theta, phi, radius;
-            SphericalFromCartesian(xf.pos, &theta, &phi, &radius);
-            xf.flags |= 4;
-            phi = phi + step;
-            xf.rev++;
-            float sinTheta = sinf(theta);
-            RenderVec3 pos(sinTheta * cosf(phi) * radius, sinTheta * sinf(phi) * radius, cosf(theta) * radius);
+            reinterpret_cast<SphericalFromCoordinates>(&SphericalFromCartesian)(xf.pos.x, xf.pos.y, xf.pos.z, &theta, &phi, &radius);
+            phi += step;
+            RenderVec3 pos;
+            pos = FromSpherical(theta, phi, radius);
             xf.pos = pos;
+            xf.flags |= 4;
+            xf.rev++;
             mpViewer->SetBasisPtr(&xf);
 
-            float len = sqrtf(pos.z * pos.z + pos.y * pos.y + pos.x * pos.x + 1e-8f);
-            float inv = 1.0f / len;
-            RenderVec3 dir(inv * pos.x, pos.y * inv, pos.z * inv);
-            RenderVec3 o = OrthogonalVector(dir);
-            float olen = sqrtf(o.x * o.x + o.y * o.y + o.z * o.z + 1e-8f);
-            float oinv = 1.0f / olen;
-            RenderVec3 right(o.x * oinv, o.y * oinv, o.z * oinv);
-            RenderVec3 up = right.Cross(dir);
-            float ulen = sqrtf(up.x * up.x + up.y * up.y + up.z * up.z + 1e-8f);
-            float uinv = 1.0f / ulen;
-
-            RenderRwMatrix m;
-            m.right = right;
-            m.up = RenderVec3(uinv * up.x, uinv * up.y, uinv * up.z);
-            m.at = RenderVec3(-dir.x, -dir.y, -dir.z);
-            m.pos = pos;
-            mpViewer->SetCameraToWorldFromBasis((float*)&m);
+            const RenderVec3& dir = Normalize(pos);
+            rw::math::fpu::Vector3Template<float, 0> axis;
+            const RenderVec3 up = NormalizeAxis((const RenderVec3&)*SP::FindOrthoVector(&axis, (const rw::math::fpu::Vector3Template<float, 0>&)dir));
+            const RenderVec3 side = Normalize(Cross(up, dir));
+            const RenderVec3& back = Negate(dir);
+            RenderRwMatrix camera;
+            camera.right.x = up.x;
+            camera.right.y = up.y;
+            camera.right.z = up.z;
+            camera.up.x = side.x;
+            camera.up.y = side.y;
+            camera.up.z = side.z;
+            camera.at.x = back.x;
+            camera.at.y = back.y;
+            camera.at.z = back.z;
+            camera.pos.x = pos.x;
+            camera.pos.y = pos.y;
+            camera.pos.z = pos.z;
+            mpViewer->SetCameraToWorldFromBasis((float*)&camera);
         }
         FinishTiled(tileSize);
     }
