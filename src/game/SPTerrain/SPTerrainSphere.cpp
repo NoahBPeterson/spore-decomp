@@ -1091,8 +1091,20 @@ struct cQuad {
     void Refine();                 // 0x00fb77b0
     __forceinline void MarkChild();              // 0x00fb5090
 };
-struct QItem { cQuad* quad; uint32_t flags; };
-struct QContainer { cQuad* quad; float lod; uint32_t key; uint32_t zero; };
+struct QItem {
+    cQuad* quad;
+    uint32_t flags;
+    QItem() {}
+    QItem(cQuad* quad_, uint32_t flags_) : quad(quad_), flags(flags_) {}
+};
+struct QContainer {
+    cQuad* quad;
+    float lod;
+    uint32_t key;
+    uint32_t zero;
+    QContainer() {}
+    QContainer(cQuad* quad_, float lod_, uint32_t key_) : quad(quad_), lod(lod_), key(key_), zero(0) {}
+};
 struct QuadStack {                 // global at 0x016ca24c
     QItem* mpBegin;
     QItem* mpEnd;
@@ -1126,10 +1138,10 @@ struct QCVector {                  // eastl::vector<QContainer, sp_vector_alloca
     }
     void clear()
     {
-        QContainer* first = mpBegin;
-        QContainer* last = mpEnd;
+        QContainer* const first = mpBegin;
+        QContainer* const last = mpEnd;
         CopyRange(last, last, first);
-        mpEnd += (first - last);
+        mpEnd -= last - first;
     }
     __forceinline static void* CopyRange(QContainer* a, QContainer* b, QContainer* c) { return real_c::copy_705250(a, b, c); }   // 0x00705250 (cdecl)
 };
@@ -1180,8 +1192,11 @@ struct cViewer_s00fa_5610 : SP::cViewer {  // 0x007c40f0 / 0x007c3c50
     void Clear(unsigned mask);
 };
 struct cTerrainInfo { char pad[0x34]; float radius; };
-bool QuadDetailTest(cQuad* q, void* terrain, float* outDist);    // (stdcall, ret 0xc)
-void SortQuads(QContainer* first, QContainer* last, bool flag);  // 0x00fa2660 (cdecl)
+struct QuadOrder {
+    bool reversed;
+    QuadOrder() : reversed(false) {}
+};
+void SortQuads(QContainer* first, QContainer* last, QuadOrder order);  // 0x00fa2660 (cdecl)
 struct RefObj {
     virtual void AddRef();              // +0x00
     virtual void Release();             // +0x04
@@ -11953,6 +11968,59 @@ bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
   return false;
 }
 
+struct QuadVector {
+    float x, y, z;
+    QuadVector() {}
+    QuadVector(const QuadVector& v) : x(v.x), y(v.y), z(v.z) {}
+    QuadVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static __forceinline QuadVector Scaled(QuadVector v, float s) { return QuadVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline QuadVector Difference(QuadVector a, const QuadVector& b)
+{
+    QuadVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline QuadVector Negated(QuadVector v) { return QuadVector(-v.x, -v.y, -v.z); }
+static __forceinline float Dot(const QuadVector& a, QuadVector b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline float SquaredLength(const QuadVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline QuadVector NormalizeSafe(const QuadVector& v) { return Scaled(v, 1.0f / sqrtf(SquaredLength(v) + 1e-08f)); }
+static __forceinline uint32_t TestSphere(cFrustumCull& cull, const Vec3f& sphere, uint32_t flags) { return cull.FrustumTestSphere(&sphere, (const float*)(&sphere + 1), flags); }
+// The bits of a float, reordered so that they compare as an unsigned integer.
+static __forceinline uint32_t SortKey(const float& f)
+{
+    const int bits = *(const int*)&f;
+    return (bits >> 31) ^ (bits | 0x80000000);
+}
+static __forceinline bool GetFloat(cDirectPropertyList_s00fa_5610* list, uint32_t id, float& value)
+{
+    Property_s00fa_5610* property;
+    if (list && list->GetProperty(id, &property) && property->type == 0xd) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+static __forceinline void PushDrawn(QCVector& quads, QContainer drawn) { quads.push_back(drawn); }
+struct QuadViewTransform {
+    short flags, revision;
+    QuadVector position;            // +0x04
+    float scale;                    // +0x10
+    QuadVector row[3];              // +0x14
+    __forceinline void SetRow(int i, const QuadVector& v) { row[i] = v; }
+    __forceinline QuadViewTransform()
+        : flags(0), revision(0), position(gTerrainZeroVec[0], gTerrainZeroVec[1], gTerrainZeroVec[2]), scale(1.0f)
+    {
+        SetRow(0, QuadVector(g_Ident[0], g_Ident[1], g_Ident[2]));
+        SetRow(1, QuadVector(g_Ident[3], g_Ident[4], g_Ident[5]));
+        SetRow(2, QuadVector(g_Ident[6], g_Ident[7], g_Ident[8]));
+    }
+};
+
+// Collects the quads to draw: walks the quad trees of the six faces, drops what the camera cannot see
+// and refines what is too coarse.
 // @ 0x00fa5610
 void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
 {
@@ -11960,91 +12028,80 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     faceRootArray.clear();
     atmoRootArray.clear();
 
-    cDirectPropertyList_s00fa_5610* props = sAppProps5610;
+    cDirectPropertyList_s00fa_5610* const props = sAppProps5610;
     flagA = props->GetDescription(0x563886c);
-    bool markChildren = props->GetDescription(0x563886d);
+    const bool markChildren = props->GetDescription(0x563886d);
 
     cFrustumCull cull((char*)camera + 0xc0);
-    Property_s00fa_5610* prop;
-    if (props && props->GetProperty(0x13d7382, &prop) && prop->type == 0xd) {
-        float f = *prop->GetFloat();
-        cull.SetNear(f);
+    {
+        float nearPlane;
+        if (GetFloat(props, 0x13d7382, nearPlane))
+            cull.SetNear(nearPlane);
     }
 
-    for (int i = 0; i < 6; ++i) {
-        QItem it = { faceRoots[i], 0 };
-        g_QuadStack.push_back(it);
+    for (int i = 0; i < 6; i++) {
+        QItem next;
+        next = QItem(faceRoots[i], 0);
+        g_QuadStack.push_back(next);
     }
 
-    bool useDistCull = sAppProps5610->GetDescription(0x541a775);
-    float maxCamDist = sAppProps5610->GetFloatProperty(0x62f89dc);
-    float cullDist = sAppProps5610->GetFloatProperty(0x63fe1bc);
-    float facing = sAppProps5610->GetFloatProperty(0x541ac31);
-    float radiusScale = GetInfo()->radius;
+    bool cullByDistance = sAppProps5610->GetDescription(0x541a775);
+    const float maxDistance = sAppProps5610->GetFloatProperty(0x62f89dc);
+    const float cullDistance = sAppProps5610->GetFloatProperty(0x63fe1bc);
+    const float facing = sAppProps5610->GetFloatProperty(0x541ac31);
+    const float radius = GetInfo()->radius;
 
-    SPTransform xf;
-    viewer->GetTransform(&xf);
-    if (maxCamDist < sqrtf(xf.pos.z * xf.pos.z + (xf.pos.y * xf.pos.y + xf.pos.x * xf.pos.x)))
-        useDistCull = false;
+    QuadViewTransform transform;
+    viewer->GetTransform((SPTransform*)&transform);
+    if (sqrtf(SquaredLength(transform.position)) > maxDistance)
+        cullByDistance = false;
 
     while (g_QuadStack.mpBegin != g_QuadStack.mpEnd) {
-        QItem item = g_QuadStack.mpEnd[-1];
+        cQuad* const quad = g_QuadStack.mpEnd[-1].quad;
+        uint32_t flags = g_QuadStack.mpEnd[-1].flags;
         --g_QuadStack.mpEnd;
-        cQuad* q = item.quad;
-        bool test = true;
-        if (useDistCull) {
-            float vz = q->centre.z * radiusScale - xf.pos.z;
-            float vx = q->centre.x * radiusScale - xf.pos.x;
-            float vy = q->centre.y * radiusScale - xf.pos.y;
-            if ((vx * vx + vz * vz) + vy * vy > cullDist * cullDist) {
-                float nx = -vx, nz = -vz, ny = -vy;
-                float inv = 1.0f / sqrtf((nx * nx + nz * nz + ny * ny) + 1e-08f);
-                float dot = ((nz * inv) * q->centre.z + (ny * inv) * q->centre.y) + (inv * nx) * q->centre.x;
-                if (facing > dot)
-                    test = false;
+        if (cullByDistance) {
+            const QuadVector direction = *(const QuadVector*)&quad->centre;
+            const QuadVector centre = Scaled(direction, radius);
+            const QuadVector offset = Difference(centre, transform.position);
+            if (SquaredLength(offset) > cullDistance * cullDistance) {
+                QuadVector toCamera = Negated(offset);
+                toCamera = NormalizeSafe(toCamera);
+                if (facing > Dot(toCamera, direction))
+                    continue;
             }
         }
-        if (!test)
+        flags = TestSphere(cull, quad->sphereCentre, flags);
+        if (flags & 0x40)
             continue;
-        uint32_t fl = cull.FrustumTestSphere(&q->sphereCentre, &q->sphereRadius, item.flags);
-        if (fl & 0x40)
-            continue;
-        float dist;
-        if (!QuadDetailTest(q, decalState, &dist)) {
-            if (q->children[0] == 0)
-                q->Refine();
-            if (q->children[0] != 0) {
-                cQuad** pc = q->children;
-                for (int i = 4; i; --i) {
-                    QItem ci = { *pc, fl };
-                    g_QuadStack.push_back(ci);
-                    ++pc;
+        float distance;
+        if (!((cTerrainSphere_s00f9_77c0*)this)->QuadDetailTest((const ViewFrame*)quad, (const float*)decalState, &distance)) {
+            if (quad->children[0] == 0)
+                quad->Refine();
+            if (quad->children[0] != 0) {
+                for (int i = 0; i < 4; i++) {
+                    QItem next;
+                    next = QItem(quad->children[i], flags);
+                    g_QuadStack.push_back(next);
                 }
             }
-            if (q->children[0] != 0)
+            if (quad->children[0] != 0)
                 continue;
         }
-        float lod = q->lodKey;
-        uint32_t bits;
-        memcpy(&bits, &dist, 4);
-        QContainer c = { q, lod, (uint32_t)((int)bits >> 31) ^ (bits | 0x80000000u), 0 };
-        renderQuads.push_back(c);
-        if (markChildren && q->children[0] != 0) {
-            cQuad** pc = q->children;
-            for (int i = 4; i; --i) {
-                if ((*pc)->children[0] != 0)
-                    (*pc)->MarkChild();
-                ++pc;
+        const QContainer drawn(quad, quad->lodKey, SortKey(distance));
+        PushDrawn(renderQuads, drawn);
+        if (markChildren && quad->children[0] != 0) {
+            for (int i = 0; i < 4; i++) {
+                if (quad->children[i]->children[0] != 0)
+                    quad->children[i]->MarkChild();
             }
         }
     }
-    SortQuads(renderQuads.mpBegin, renderQuads.mpEnd, false);
+    SortQuads(renderQuads.mpBegin, renderQuads.mpEnd, QuadOrder());
 
-    for (int i = 0; i < 6; ++i) {
-        QContainer a = { faceRoots[i], 1.0f, 0, 0 };
-        faceRootArray.push_back(a);
-        QContainer b = { atmoRoots[i], 1.0f, 0, 0 };
-        atmoRootArray.push_back(b);
+    for (int i = 0; i < 6; i++) {
+        faceRootArray.push_back(QContainer(faceRoots[i], 1.0f, 0));
+        atmoRootArray.push_back(QContainer(atmoRoots[i], 1.0f, 0));
     }
 }
 
