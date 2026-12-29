@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0098e9d0  374  RecalculateCursorPosition: complete; float temp/slot layout, x87 vs SSE for caret x, line-break index ordering flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00989e60   0  other: moved from match/slices/s00989870/s00989870.cpp
-0098ec70  876  MoveCursor: complete (all 10 kinds); frame/register allocation differs, owner pointer hoisted; difftest WEAK after fixing CharBreakIterator size (was 0x18, the real EAText iterator is 0x20: SetTextRunArray overwrote the return address) and the explicit zeroing of its +0x1c field before SetPosition

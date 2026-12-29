@@ -111,9 +111,15 @@ struct ListIterator {
     ObjListNode* mpNode;
 };
 
-struct HashIterator {
+struct HashIterator_00a3b2c0 {
     CellNode* mpNode;
     CellNode** mpBucket;
+    HashIterator_00a3b2c0() {}
+    HashIterator_00a3b2c0(CellNode* node, CellNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit HashIterator_00a3b2c0(CellNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+};
+
+struct HashIterator : public HashIterator_00a3b2c0 {
     unsigned char mFlag;
 };
 
@@ -125,26 +131,12 @@ struct CellIter {
     CellIter(const CellIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 
-struct HashIterator_00a3b2c0 {
-    CellNode* mpNode;
-    CellNode** mpBucket;
-};
-
 // EASTL's insert passes a true_type tag (unique keys) by value: an empty object, which retail spills into the dead
 // `key` argument slot of 0x00703360 before pushing it.
 struct UniqueKeys {};
 
 struct CellMap : public CellHashMap {
-    HashIterator* Find(HashIterator* out, const unsigned* key) const;                     // 0x00a3b2c0
-    __declspec(noinline) HashIterator_00a3b2c0* Find_00a3b2c0(HashIterator_00a3b2c0* out, const unsigned* key) const {
-        unsigned b = *key % mnBucketCount;
-        CellNode** buck = mpBucketArray + b;
-        CellNode* n = *buck;
-        while (n && n->mValue.first != *key) n = n->mpNext;
-        out->mpNode = n ? n : mpBucketArray[mnBucketCount];
-        out->mpBucket = buck;
-        return out;
-    } // 0x00a3b2c0
+    __declspec(noinline) HashIterator_00a3b2c0* Find_00a3b2c0(HashIterator_00a3b2c0* out, const unsigned* key) const;   // 0x00a3b2c0
     CellNode* Insert(HashIterator* out, const value_type& value, UniqueKeys unique);       // 0x00702ea0
     __declspec(noinline) CellIter DoErase(CellIter i);                                           // 0x007028e0 (eastl erase(iterator))
     __declspec(noinline) void* CloneEntry(CellNode* src);                                                      // 0x00702980
@@ -153,6 +145,18 @@ struct CellMap : public CellHashMap {
     void SwapWith(CellMap* other);                                                        // 0x00dc8ba0
     void ClearBuckets(CellNode** buckets, unsigned count) throw();                        // 0x00702660
 };
+
+// The body is here so that cl knows the key's address does not escape (needed by 0x00703700).
+// @ 0x00a3b2c0
+inline HashIterator_00a3b2c0* CellMap::Find_00a3b2c0(HashIterator_00a3b2c0* out, const unsigned* key) const
+{
+    const unsigned bucket = *key % mnBucketCount;
+    CellNode* node = mpBucketArray[bucket];
+    while (node && *key != node->mValue.first)
+        node = node->mpNext;
+    *out = node ? HashIterator_00a3b2c0(node, mpBucketArray + bucket) : HashIterator_00a3b2c0(mpBucketArray + mnBucketCount);
+    return out;
+}
 
 inline CellTable_00702a10& AsCellTable(const CellHashMap& map)
 {
@@ -188,6 +192,11 @@ struct GridVector : public eastl::vector<SP::cGrid, eastl::sp_vector_allocator> 
 // callers construct it in place). ListBase's constructor makes the
 // empty anchor and its destructor frees the nodes if the insert throws.
 struct FalseType {};
+struct ObjectIterator {
+    eastl::ListNodeBase* mpNode;
+    explicit ObjectIterator(eastl::ListNodeBase* node) : mpNode(node) {}
+    ObjectIterator(const ObjectIterator& x) : mpNode(x.mpNode) {}
+};
 struct ObjListBase {
     eastl::ListNodeBase mNode;
     ObjListBase() : mNode() { mNode.mpNext = &mNode; mNode.mpPrev = &mNode; }
@@ -200,6 +209,8 @@ struct ObjList : public ObjListBase {
         const_iterator(const eastl::ListNodeBase* node) : mpNode(static_cast<const ObjListNode*>(node)) {}
     };
     void DoInsert(eastl::ListNodeBase* pos, const_iterator first, const_iterator last, FalseType);   // 0x007010b0
+    ObjectIterator end() { return ObjectIterator(&mNode); }
+    ObjectIterator Insert(ObjectIterator position, void* const& value);                   // 0x00701050
 };
 
 inline ObjList& AsObjList(const eastl::ListNodeBase& node)
@@ -524,20 +535,16 @@ inline ObjListBase::~ObjListBase()
 }
 
 // @ 0x00701050
-ObjListNode** __stdcall ListInsertBefore(ObjListNode** out, ListIterator position, void** value)
+__declspec(noinline) ObjectIterator ObjList::Insert(ObjectIterator position, void* const& value)
 {
-    ObjListNode* node = static_cast<ObjListNode*>(operator new[](sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
+    ObjListNode* const node = static_cast<ObjListNode*>(operator new[](sizeof(ObjListNode), "Graphics", 0, 0, kEastlAllocFile, 0xd1));
     if (&node->mValue)
-        new (&node->mValue) void*(*value);
+        new (&node->mValue) void*(value);
     node->mpNext = position.mpNode;
     node->mpPrev = position.mpNode->mpPrev;
     position.mpNode->mpPrev->mpNext = node;
-    ObjListNode** result = *reinterpret_cast<ObjListNode** volatile*>(&out);
-    _ReadWriteBarrier();
-    ObjListNode* pos = position.mpNode;
-    pos->mpPrev = node;
-    *result = node;
-    return result;
+    position.mpNode->mpPrev = node;
+    return ObjectIterator(node);
 }
 
 // @ 0x007010b0
@@ -677,91 +684,6 @@ bool SP::cHierGrid::CullCellList(SP::cFrustumCull& frustum, unsigned int clipFla
     return bits != 0;
 }
 
-// @ 0x007014c0
-void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
-{
-    int level = mTopLevel;
-    if (level > mLeafLevel)
-        return;
-    float cx = pos.x, cy = pos.y, cz = pos.z;
-    int maxz = 0;
-    for (;;) {
-        SP::cGrid* grid = mGrids.mpBegin + level;
-        CellHashMap* cells = &grid->mCells;
-        if (cells->mnElementCount == 0 || grid->mMask == 0) {
-            level++;
-            if (level > mLeafLevel)
-                return;
-            continue;
-        }
-        float inv = grid->mInvCellSize;
-        unsigned n = 1u << level;
-        float r2 = (grid->mCellRadius + radius) * inv;
-        float dx = (cx - mOrigin.x) * inv;
-        float dy = (cy - mOrigin.y) * inv;
-        float dz = (cz - mOrigin.z) * inv;
-        int minx = SseFloorToInt(dx - r2);
-        int maxx = SseCeilToInt(dx + r2);
-        int miny = SseFloorToInt(dy - r2);
-        int maxy = SseCeilToInt(dy + r2);
-        int minz = SseFloorToInt(dz - r2);
-        maxz = SseCeilToInt(dz + r2);
-        unsigned umask = ~(n - 1);
-        if ((umask & (static_cast<unsigned>(maxz) | static_cast<unsigned>(minz) |
-                      static_cast<unsigned>(maxy) | static_cast<unsigned>(miny) |
-                      static_cast<unsigned>(maxx) | static_cast<unsigned>(minx))) != 0) {
-            if ((static_cast<unsigned>(minx) & umask) != 0) minx = 0;
-            if ((static_cast<unsigned>(maxx) & umask) != 0) maxx = static_cast<int>(n);
-            if ((static_cast<unsigned>(miny) & umask) != 0) miny = 0;
-            if ((static_cast<unsigned>(maxy) & umask) != 0) maxy = static_cast<int>(n);
-            if ((static_cast<unsigned>(minz) & umask) != 0) minz = 0;
-            if ((static_cast<unsigned>(maxz) & umask) != 0) maxz = static_cast<int>(n);
-        }
-
-        unsigned any = 0;
-        int z = minz;
-        if (z >= maxz)
-            return;
-        for (; z < maxz; z++) {
-            for (int y = miny; y < maxy; y++) {
-                for (int x = minx; x < maxx; x++) {
-                    unsigned cellID = BuildCellID(static_cast<unsigned>(x), static_cast<unsigned>(y), static_cast<unsigned>(z));
-                    unsigned h = cellID >> 3;
-                    unsigned bit = 1u << (cellID & 7);
-                    unsigned char* cm = grid->mChildMask;
-                    if ((grid->mMask[h] & bit) != 0) {
-                        unsigned key = ((static_cast<unsigned>(z) << 10 | static_cast<unsigned>(y)) << 10) | static_cast<unsigned>(x);
-                        CellNode* node = FindCellNode(*cells, key);
-                        if (node != 0) {
-                            float cs = grid->mCellSize;
-                            float sx = static_cast<float>(key & 0x3ff) * cs + grid->mCentreOrigin.x;
-                            float sy = static_cast<float>((key >> 10) & 0x3ff) * cs + grid->mCentreOrigin.y;
-                            float sz = static_cast<float>((key >> 20) & 0x3ff) * cs + grid->mCentreOrigin.z;
-                            float ddx = cx - sx, ddy = cy - sy, ddz = cz - sz;
-                            float rr = grid->mCellRadius + radius;
-                            if (rr * rr > ddz * ddz + ddy * ddy + ddx * ddx) {
-                                eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
-                                for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
-                                    if (mQueryListIt == mQueryListEnd)
-                                        return;
-                                    *mQueryListIt = NodeValue(it);
-                                    mQueryListIt++;
-                                }
-                            }
-                        }
-                    }
-                    any |= cm[h] & static_cast<unsigned char>(bit);
-                }
-            }
-        }
-        if (any == 0)
-            return;
-        level++;
-        if (level > mLeafLevel)
-            return;
-    }
-}
-
 // eastl's hash_map lookups, inline, on a copy of the bucket array's address and size.
 struct CellPositionBase {
     CellNode* mpNode;
@@ -774,9 +696,9 @@ struct CellPosition : CellPositionBase {
     bool IsNot(CellNode* node) const { return mpNode != node; }
 };
 struct CellTable {
-    CellNode** mpBucketArray;
     unsigned mnBucketCount;
-    explicit CellTable(const CellHashMap& cells) : mpBucketArray(cells.mpBucketArray), mnBucketCount(cells.mnBucketCount) {}
+    CellNode** mpBucketArray;
+    explicit CellTable(const CellHashMap& cells) : mnBucketCount(cells.mnBucketCount), mpBucketArray(cells.mpBucketArray) {}
     CellNode* DoFindNode(CellNode* node, const unsigned& key) const
     {
         for (; node; node = node->mpNext) {
@@ -799,14 +721,101 @@ struct CellTable {
         return (node ? CellPosition(node, mpBucketArray + bucket) : CellPosition(mpBucketArray + mnBucketCount)).mpNode;
     }
 };
-// Same value as BuildCellID; the terms are grouped the way 0x00701a00 computes them.
-static __forceinline unsigned InterleaveCell(unsigned x, unsigned y, unsigned z)
+// Same value as BuildCellID; the terms are grouped the way 0x007014c0 and 0x00701a00 compute them.
+static __forceinline unsigned InterleaveCell(const unsigned& x, const unsigned& y, const unsigned& z)
 {
-    const unsigned high = kMortonTable[z >> 5] << 2 | kMortonTable[y >> 5] << 1 | kMortonTable[x >> 5];
+    const unsigned high = (kMortonTable[z >> 5] << 1 | kMortonTable[y >> 5]) << 1 | kMortonTable[x >> 5];
     return ((high << 13 | kMortonTable[z & 0x1f]) << 1 | kMortonTable[y & 0x1f]) << 1 | kMortonTable[x & 0x1f];
 }
 static __forceinline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline bool IsGridEmpty(const SP::cGrid& grid) { return grid.mCells.mnElementCount == 0 || grid.mMask == 0; }
+
+// Is the cell's centre within its own radius plus `radius` of `pos`?
+static __forceinline bool CellInSphere(const SP::cHierGrid& hierGrid, float radius, const cSPVector3& pos, unsigned cellID, int level)
+{
+    struct { float x, y, z; } d;
+    d.x = pos.x;
+    d.y = pos.y;
+    d.z = pos.z;
+    const SP::cGrid& grid = hierGrid.mGrids.mpBegin[level];
+    const float size = grid.mCellSize;
+    // The outer parentheses keep cl from splitting the subtraction (/fp:fast).
+    d.x -= ((int)(cellID & 0x3ff) * size + grid.mCentreOrigin.x);
+    d.y -= ((int)(cellID >> 10 & 0x3ff) * size + grid.mCentreOrigin.y);
+    d.z -= ((int)(cellID >> 20 & 0x3ff) * size + grid.mCentreOrigin.z);
+    const float reach = grid.mCellRadius + radius;
+    return d.z * d.z + d.y * d.y + d.x * d.x < reach * reach;
+}
+
+// @ 0x007014c0
+void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
+{
+    // Declared here, before `level`: the order in which cl first meets these decides two reloads in the cell loops.
+    int size = 0, outside = 0;
+    int minX = 0, maxX = 0, minY = 0, maxY = 0, minZ = 0, maxZ = 0;
+    const cSPVector3 local = Offset(pos, mOrigin);
+
+    for (int level = mTopLevel; level <= mLeafLevel; ++level) {
+        if (IsGridEmpty(mGrids.mpBegin[level]))
+            continue;
+
+        size = 1 << level;
+        outside = ~(size - 1);
+        const float scale = mGrids.mpBegin[level].mInvCellSize;
+        const float reach = mGrids.mpBegin[level].mCellRadius + radius;
+        const cSPVector3 centre(local.x * scale, local.y * scale, local.z * scale);
+        const float &x0 = centre.x, &y0 = centre.y, &z0 = centre.z;
+        const float extent = reach * scale;
+        minX = SseFloorToInt(x0 - extent);
+        maxX = SseCeilToInt(x0 + extent);
+        minY = SseFloorToInt(y0 - extent);
+        maxY = SseCeilToInt(y0 + extent);
+        minZ = SseFloorToInt(z0 - extent);
+        maxZ = SseCeilToInt(z0 + extent);
+        if ((minX | maxX | minY | maxY | minZ | maxZ) & outside) {
+            if (minX & outside) minX = 0;
+            if (maxX & outside) maxX = size;
+            if (minY & outside) minY = 0;
+            if (maxY & outside) maxY = size;
+            if (minZ & outside) minZ = 0;
+            if (maxZ & outside) maxZ = size;
+        }
+
+        const unsigned char* const mask = mGrids.mpBegin[level].mMask;
+        const unsigned char* const childMask = mGrids.mpBegin[level].mChildMask;
+        const SP::cGrid& grid = mGrids.mpBegin[level];
+        unsigned children = 0;
+        for (int z = minZ; z < maxZ; ++z) {
+            for (int y = minY; y < maxY; ++y) {
+                for (int x = minX; x < maxX; ++x) {
+                    const unsigned code = InterleaveCell(x, y, z);
+                    const unsigned index = code >> 3;
+                    const unsigned bit = 1 << (code & 7);
+                    if (mask[index] & bit) {
+                        const unsigned key = ((unsigned)z << 10 | (unsigned)y) << 10 | (unsigned)x;
+                        const CellTable cells(grid.mCells);
+                        CellNode* const last = cells.end().mpNode;
+                        const CellPosition first = cells.find_by_hash(key);
+                        if (first.IsNot(last)) {
+                            CellNode* const node = cells.find_node(key);
+                            if (node != last && ::CellInSphere(*this, radius, pos, key, level)) {
+                                eastl::ListNodeBase* const anchor = &node->mValue.second.mObjects.mNode;
+                                for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
+                                    if (mQueryListIt == mQueryListEnd)
+                                        return;
+                                    *mQueryListIt++ = NodeValue(it);
+                                }
+                            }
+                        }
+                    }
+                    children |= childMask[index] & bit;
+                }
+            }
+        }
+        if (children == 0)
+            return;
+    }
+}
 
 // @ 0x00701a00
 void SP::cHierGrid::BoxRangeQueryFlat(const cSPVector3& p0, const cSPVector3& p1)
@@ -1267,10 +1276,6 @@ CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
 }
 
 // eastl::list<void*>::iterator, the type of cObjInfo::mLocation.
-struct ObjectIterator {
-    eastl::ListNodeBase* mpNode;
-    ObjectIterator(const ObjectIterator& x) : mpNode(x.mpNode) {}
-};
 static __forceinline ObjectIterator& ObjectLocation(SP::cObjInfo& info) { return *reinterpret_cast<ObjectIterator*>(info.mLocation); }
 
 // eastl::list<void*>::erase(iterator): steps to the next node, then unlinks and frees the one before it.
@@ -1527,7 +1532,7 @@ SP::cGrid* __cdecl GridDestroyRange(SP::cGrid* first, SP::cGrid* last, SP::cGrid
 SP::cCellInfo* __thiscall CellMap::Index(unsigned* key)
 {
     HashIterator it;
-    Find(&it, key);
+    Find_00a3b2c0(&it, key);
     if (it.mpNode != mpBucketArray[mnBucketCount])
         return &it.mpNode->mValue.second;
 
@@ -1615,28 +1620,100 @@ SP::cGrid* __cdecl GridAssignBackward(SP::cGrid* first, SP::cGrid* last, SP::cGr
     return dstEnd;
 }
 
+// Bytes in a level's occupancy mask: one bit per cell, rounded up to whole words.
+static __forceinline int MaskSize(int level) { return level ? ((1 << (level * 3 - 3)) + 3) & ~3 : 4; }
+static __forceinline bool IsMaskByteClear(const SP::cGrid& grid, int index) { return grid.mMask[index] == 0 && grid.mChildMask[index] == 0; }
+
 // @ 0x00703700
-void SP::cHierGrid::Add(int index, float radius, const cSPVector3& pos, void* extra)
+void SP::cHierGrid::Add(int index, float radius, const cSPVector3& pos, void* object)
 {
-    float thresh = (kHierGridRadiusScale * radius) * 2.0f;
+    const float size = kHierGridRadiusScale * radius * 2.0f;
     int level = 0;
-    if (mGrids.mpBegin[0].mHalfCellSize > thresh) {
-        int maxLevel = mMaxLevel;
-        while (level < maxLevel && mGrids.mpBegin[level].mCellRadius > thresh)
-            level++;
-    }
+    while (mGrids.mpBegin[level].mHalfCellSize > size && level < mMaxLevel)
+        ++level;
+
     unsigned cellID = PointToCellID(pos, level);
-    if (cellID == 0xffffffff) {
-        ObjListNode node;
-        node.mpNext = &mOutOfGridObjects.mNode;
-        node.mValue = extra;
-        (void)index;
-        (void)node;
+    if (cellID == 0xffffffffu) {
+        SP::cObjInfo& info = (*AsSlotDeque(mObjInfoSlots))[index];
+        info.mLevel = -1;
+        info.mCellID = 0xffffffffu;
+        ObjectLocation(info) = AsObjList(mOutOfGridObjects.mNode).Insert(ObjectIterator(&mOutOfGridObjects.mNode), object);
         return;
     }
-    SP::cGrid* grid = mGrids.mpBegin + level;
-    AsCellMap(grid->mCells)->Index(&cellID);
-    (void)index;
+
+    SP::cObjInfo& info = (*AsSlotDeque(mObjInfoSlots))[index];
+    info.mLevel = level;
+    info.mCellID = cellID;
+    SP::cGrid& grid = mGrids.mpBegin[level];
+    SP::cCellInfo& cell = *AsCellMap(grid.mCells)->Index(&cellID);
+    ObjList& objects = AsObjList(cell.mObjects.mNode);
+    const bool isNew = objects.mNode.mpNext == &objects.mNode;
+    ObjectLocation(info) = objects.Insert(objects.end(), object);
+    if (!isNew)
+        return;
+
+    if (level > mLeafLevel)
+        mLeafLevel = level;
+    if (level < mTopLevel)
+        mTopLevel = level;
+    if (level <= 6) {
+        if (grid.mMask == 0) {
+            const int bytes = MaskSize(level);
+            grid.mMask = new ("Graphics", 0, 0, 0, 0) unsigned char[bytes];
+            memset(grid.mMask, 0, bytes);
+            grid.mChildMask = new ("Graphics", 0, 0, 0, 0) unsigned char[bytes];
+            memset(grid.mChildMask, 0, bytes);
+            for (int i = level - 1; i >= 0 && mGrids.mpBegin[i].mMask == 0; --i) {
+                const int parentBytes = MaskSize(i);
+                mGrids.mpBegin[i].mMask = new ("Graphics", 0, 0, 0, 0) unsigned char[parentBytes];
+                mGrids.mpBegin[i].mChildMask = new ("Graphics", 0, 0, 0, 0) unsigned char[parentBytes];
+                memset(mGrids.mpBegin[i].mMask, 0, parentBytes);
+                memset(mGrids.mpBegin[i].mChildMask, 0, parentBytes);
+            }
+        }
+
+        // Set the cell's bit, then tell the parent levels while the byte below was empty before.
+        const unsigned hash = CellMaskHash(cellID);
+        int byteIndex = hash >> 3;
+        const int bit = 1 << (hash & 7);
+        bool wasClear = IsMaskByteClear(grid, byteIndex);
+        mGrids.mpBegin[level].mMask[byteIndex] |= bit;
+        if (wasClear) {
+            for (int i = level - 1; i >= 0; --i) {
+                if (!wasClear)
+                    break;
+                const SP::cGrid& parentGrid = mGrids.mpBegin[i];
+                if (parentGrid.mMask == 0)
+                    break;
+                const int childBit = 1 << (byteIndex & 7);
+                byteIndex >>= 3;
+                wasClear = IsMaskByteClear(parentGrid, byteIndex);
+                mGrids.mpBegin[i].mChildMask[byteIndex] |= childBit;
+            }
+        }
+    }
+
+    // The nearest occupied ancestor says whether finer levels already have cells in this octant.
+    for (int i = level - 1; i >= 0; --i) {
+        unsigned parentID, childIndex;
+        GetParentChildInfo(cellID, &parentID, &childIndex);
+        const CellTable cells(mGrids.mpBegin[i].mCells);
+        if (cells.find_by_hash(parentID).IsNot(cells.end().mpNode)) {
+            CellNode* const last = cells.end().mpNode;
+            HashIterator_00a3b2c0 found;
+            AsCellMap(mGrids.mpBegin[i].mCells)->Find_00a3b2c0(&found, &parentID);
+            if (found.mpNode != last) {
+                SP::cCellInfo& parent = found.mpNode->mValue.second;
+                if (level < mLeafLevel && (parent.mOctantFlags & (1 << childIndex)))
+                    cell.mOctantFlags = 0xff;
+                else
+                    cell.mOctantFlags = 0;
+                parent.mOctantFlags |= 1 << childIndex;
+                return;
+            }
+        }
+        cellID = parentID;
+    }
 }
 
 // @ 0x00703b60

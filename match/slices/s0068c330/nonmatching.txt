@@ -1,3 +1,2 @@
 
-0068c590  195  FreeQueue::Flush: inline vector DoInsertValue schedule
 0068d480  287  PackStr::reserve: thiscall ret 4; grow allocates 2n via EAAllocate then memcpy + null terminator, else shrink via Ctor(tmp,this)+Swap+free; SSO sentinel is mEmptyRef at +0x10 [equiv: WEAK 163 valid, 85.1% cov, 0 mismatch]

@@ -152,6 +152,7 @@ __forceinline void RGBToHSL_00fbc770(Vec3 rgb, float* p0, float* p1, float* p2)
     FUN_0067ff30(rgb.x, rgb.y, rgb.z, p0, p1, p2);
 }
 void __cdecl HSLToRGB_00fbc770(Vec3 hsl, Vec3* out);  // 0x0067fe30
+int FUN_0067fe30(float* out, float h, float s, float l);  // SPEngine/_at_00670000.cpp
 
 struct IRefObject_00fbc130 {
     virtual void v00();
@@ -196,9 +197,21 @@ struct IApp_00fbc770 {
 namespace SP {
 __forceinline IApp_00fbc770* App_00fbc770() { return (IApp_00fbc770*)App(); }  // 0x0067dd10
 }
-extern int gLightCountA_00fbc770;                       // 0x015b15c8
-extern float gLightBlend_00fbc770;                      // 0x015b15c4
-extern int gLightCountB_00fbc770;                       // 0x015b15cc
+static float gLightBlend = 0.4f;                        // 0x015b15c4
+static int gLightCountA = 3;                            // 0x015b15c8
+static int gLightCountB = 3;                            // 0x015b15cc
+
+// One light color. Fade takes the brightness by reference and reaches the alpha through a reference, as retail's code needs.
+struct LightColor_00fbc290 : public Vec4 {
+    __forceinline float& Alpha() { return w; }
+    __forceinline void Fade(const float& light)
+    {
+        x *= light;
+        y *= light;
+        z *= light;
+        Alpha() *= light;
+    }
+};
 
 struct cTerrainStateMgr_00fbc130 {
     void* mpTerrainSphere;                              // +0x000
@@ -235,8 +248,8 @@ struct cTerrainStateMgr_00fbc130 {
     char pad334[0x348 - 0x334];
     void* m348;                                         // +0x348
     char pad34c[0x3cc - 0x34c];
-    float mLightColor[3][4];                            // +0x3cc
-    float mLightScale[3][4];                            // +0x3fc
+    Vec4 mLightColor[3];                                // +0x3cc
+    Vec4 mLightScale[3];                                // +0x3fc
     char pad42c[0x4f8 - 0x42c];
     float m4f8;                                         // +0x4f8
     char pad4fc[0x5fc - 0x4fc];
@@ -245,7 +258,7 @@ struct cTerrainStateMgr_00fbc130 {
     float m620;                                         // +0x620
 
     void UpdateFromDefinition(SP::cPropertyList* def);  // 0x00fbc130
-    void ComputeLightColors(float* out, bool flag);     // 0x00fbc290
+    void ComputeLightColors(LightColor_00fbc290* colors, bool flag);  // 0x00fbc290
     void UpdateLightColors(float t, bool flag);         // 0x00fbc770
     void SetTemperature(float temp);                    // 0x00fbcc20
     void DestroySubObjects();                           // 0x00fbcd80
@@ -544,7 +557,7 @@ struct cTerrainStateMgr_s00fbf570 {
     __forceinline void UpdateWater();                                // 0x00fbdc60
     __forceinline void BuildSunLights(cLightBuffer_s00fbf570* out, int flags)  // 0x00fbc290
     {
-        ((cTerrainStateMgr_00fbc130*)this)->ComputeLightColors((float*)out, flags != 0);
+        ((cTerrainStateMgr_00fbc130*)this)->ComputeLightColors((LightColor_00fbc290*)out, flags != 0);
     }
 
     __forceinline void SetLight(int i)
@@ -1815,165 +1828,150 @@ void cTerrainStateMgr_00fbc130::UpdateFromDefinition(SP::cPropertyList* def)
         m080 = key2.mInstance;
 }
 
+typedef void (__cdecl* RGBToHSLFn_00fbc290)(s00fb84e0::ColorRGB color, float* h, float* s, float* l);   // 0x0067ff30
+namespace s00fb84e0 {
+__forceinline ColorRGB operator-(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r - b.r, a.g - b.g, a.b - b.b); }
+__forceinline ColorRGB operator+(const ColorRGB& a, const ColorRGB& b) { return ColorRGB(a.r + b.r, a.g + b.g, a.b + b.b); }
+__forceinline ColorRGB operator*(const ColorRGB& a, float s) { return ColorRGB(a.r * s, a.g * s, a.b * s); }
+}
+static __forceinline float Lerp_00fbc290(float from, float to, float t) { return (to - from) * t + from; }
+
 // @ 0x00fbc290
-void cTerrainStateMgr_00fbc130::ComputeLightColors(float* out, bool flag)
+void cTerrainStateMgr_00fbc130::ComputeLightColors(LightColor_00fbc290* colors, bool flag)
 {
-    float v = (float)((double)(gLightCountA_00fbc770 - 1) * (double)gLightBlend_00fbc770);
-    int blend = (int)v;
-    float frac = v - (float)(unsigned)blend;
-    CloudImage_00fbc130* img = mpImageMain;
+    const float v = (float)((double)(gLightCountA - 1) * (double)gLightBlend);
+    const int blend = SseTruncToInt(v);
+    const float frac = (v - (float)(unsigned)blend);  // the parentheses matter for the operand order further down
+    CloudImage_00fbc130* const img = mpImageMain;
+    const unsigned w = img->mnWidth;
+    const unsigned lines = img->mnHeight;
+    const int row = SseFloorToInt((1.0f - gLightBlend) * (float)(lines - 1));
+    const int col = SseFloorToInt((float)(w - 1) * m030);
 
-    int w = img->mnWidth;
-    int h1 = img->mnHeight - 1;
-    float fh1 = (float)h1;
-    if (h1 < 0)
-        fh1 = fh1 + 4294967296.0f;
-    float invA = 1.0f - gLightBlend_00fbc770;
-    int col = SseFloorToInt(invA * fh1);
-
-    int w1 = w - 1;
-    float fw1 = (float)w1;
-    if (w1 < 0)
-        fw1 = fw1 + 4294967296.0f;
-    int row = SseFloorToInt(fw1 * m030);
-
-    bool fromImage = false;
-    if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
-            uint8_t* data = img->mpData + (col * w + row) * 4;
-            out[2] = (float)data[0] * 0.003921569f;
-            out[1] = (float)data[1] * 0.003921569f;
-            out[0] = (float)data[2] * 0.003921569f;
-            fromImage = true;
-        }
-    }
-    if (!fromImage) {
-        float R = m28c;
-        float G = m290;
-        float B = m294;
+    if (!m264 && (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag)) {
+        const uint8_t* const pixel = img->mpData + (row * w + col) * 4;
+        colors[0].z = (float)pixel[0] * 0.003921569f;
+        colors[0].y = (float)pixel[1] * 0.003921569f;
+        colors[0].x = (float)pixel[2] * 0.003921569f;
+    } else {
+        s00fb84e0::ColorRGB color;
+        color.r = m28c;
+        color.g = m290;
+        color.b = m294;
+        const float t = 1.0f - gLightBlend;
         float h, s, l;
-        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
-        Vec3 rgb;
-        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
-        out[0] = (rgb.x - R) * invA + R;
-        out[1] = (rgb.y - G) * invA + G;
-        out[2] = (rgb.z - B) * invA + B;
+        reinterpret_cast<RGBToHSLFn_00fbc290>(&FUN_0067ff30)(color, &h, &s, &l);
+        s00fb84e0::ColorRGB pale;
+        FUN_0067fe30(&pale.r, h, s * 0.5f, l);
+        const s00fb84e0::ColorRGB mixed = (pale - color) * t + color;
+        colors[0].x = mixed.r;
+        colors[0].y = mixed.g;
+        colors[0].z = mixed.b;
     }
-    out[3] = 1.0f;
+    colors[0].w = 1.0f;
 
-    uint8_t* dataA = mpImageA->mpData;
-    int idx = (col * w + row) * 4;
-    out[6] = (float)dataA[idx + 0] * 0.003921569f;
-    out[5] = (float)dataA[idx + 1] * 0.003921569f;
-    out[4] = (float)dataA[idx + 2] * 0.003921569f;
-    out[7] = 1.0f;
+    const int offset = (row * w + col) * 4;
+    const uint8_t* const pixelA = mpImageA->mpData + offset;
+    colors[1].z = (float)pixelA[0] * 0.003921569f;
+    colors[1].y = (float)pixelA[1] * 0.003921569f;
+    colors[1].x = (float)pixelA[2] * 0.003921569f;
+    float& opaque = colors[1].w;  // through a reference: as a plain member store cl moves it up
+    opaque = 1.0f;
 
-    uint8_t* dataB = mpImageB->mpData;
-    out[10] = (float)dataB[idx + 0] * 0.003921569f;
-    out[9] = (float)dataB[idx + 1] * 0.003921569f;
-    out[11] = 1.0f;
-    out[8] = (float)dataB[idx + 2] * 0.003921569f;
+    const uint8_t* const pixelB = mpImageB->mpData + offset;
+    colors[2].z = (float)pixelB[0] * 0.003921569f;
+    colors[2].y = (float)pixelB[1] * 0.003921569f;
+    colors[2].x = (float)pixelB[2] * 0.003921569f;
+    colors[2].w = 1.0f;
 
-    uint8_t* dataC = mpImageC->mpData;
-    int idxC = ((int)(fh1 * gLightBlend_00fbc770) * w + (int)(fw1 * m02c)) * 4;
-    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+    const int rowC = SseTruncToInt((float)(lines - 1) * gLightBlend);
+    const int colC = SseTruncToInt(m02c * (float)(w - 1));
+    const float scale = (float)mpImageC->mpData[(rowC * w + colC) * 4] * 0.003921569f;
 
-    int i = blend;
-    float s0 = (m200 * scale) * ((m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3]);
-    out[0] = out[0] * s0;
-    out[1] = s0 * out[1];
-    out[3] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
-    out[2] = s0 * out[2];
+    Vec4 blends[3];  // x the alpha, y * z the brightness
+    blends[0].x = Lerp_00fbc290(m21c[blend], m21c[blend + 1], frac);
+    blends[1].x = Lerp_00fbc290(m21c[blend + 6], m21c[blend + 7], frac);
+    blends[2].x = Lerp_00fbc290(m21c[blend + 12], m21c[blend + 13], frac);
+    blends[0].z = Lerp_00fbc290(m21c[blend + 3], m21c[blend + 4], frac);
+    blends[1].z = Lerp_00fbc290(m21c[blend + 9], m21c[blend + 10], frac);
+    blends[2].z = Lerp_00fbc290(m21c[blend + 15], m21c[blend + 16], frac);
+    blends[0].y = m200 * scale;
+    blends[1].y = *(float*)&m204 * scale;
+    blends[2].y = *(float*)&m208 * scale;
 
-    float s1 = (*(float*)&m204 * scale) * ((m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9]);
-    out[4] = out[4] * s1;
-    out[5] = out[5] * s1;
-    out[6] = out[6] * s1;
-    out[7] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
-
-    float s2 = (*(float*)&m208 * scale) * ((m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15]);
-    out[8] = out[8] * s2;
-    out[9] = out[9] * s2;
-    out[10] = out[10] * s2;
-    out[11] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
+    colors[0].Fade(blends[0].y * blends[0].z);
+    colors[0].w = blends[0].x;
+    colors[1].Fade(blends[1].y * blends[1].z);
+    colors[1].w = blends[1].x;
+    colors[2].Fade(blends[2].y * blends[2].z);
+    colors[2].w = blends[2].x;
 }
 
 // @ 0x00fbc770
 void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
 {
-    float v = (float)((double)(gLightCountB_00fbc770 - 1) * (double)t);
-    int blend = (int)v;
-    float frac = v - (float)(unsigned)blend;
-    CloudImage_00fbc130* img = mpImageMain;
+    using s00fb84e0::ColorRGB;
+    const float v = (float)((double)(gLightCountB - 1) * (double)t);
+    const int blend = SseTruncToInt(v);
+    const float frac = v - (float)(unsigned)blend;
+    CloudImage_00fbc130* const img = mpImageMain;
+    const unsigned w = img->mnWidth;
+    const unsigned lines = img->mnHeight;
+    const int row = SseFloorToInt((1.0f - t) * (float)(lines - 1));
+    const int col = SseFloorToInt((float)(w - 1) * m030);
 
-    int w = img->mnWidth;
-    int h1 = img->mnHeight - 1;
-    float fh1 = (float)h1;
-    if (h1 < 0)
-        fh1 = fh1 + 4294967296.0f;
-    float invT = 1.0f - t;
-    int col = SseFloorToInt(invT * fh1);
-
-    int w1 = w - 1;
-    float fw1 = (float)w1;
-    if (w1 < 0)
-        fw1 = fw1 + 4294967296.0f;
-    int row = SseFloorToInt(fw1 * m030);
-
-    float rgb0;
-    bool fromImage = false;
-    if (!m264) {
-        if (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag) {
-            uint8_t* data = img->mpData + (col * w + row) * 4;
-            mLightColor[0][2] = (float)data[0] * 0.003921569f;
-            mLightColor[0][1] = (float)data[1] * 0.003921569f;
-            rgb0 = (float)data[2] * 0.003921569f;
-            fromImage = true;
-        }
-    }
-    if (!fromImage) {
-        float R = m28c;
-        float G = m290;
-        float B = m294;
+    // the colors and scales are written through pointers: as members, cl moves the image loads above the stores
+    Vec4* const colors = mLightColor;
+    if (!m264 && (SP::App_00fbc770()->GetActiveMode() != (IGameMode_00fbc770*)kScenarioMode || flag)) {
+        const uint8_t* const pixel = img->mpData + (row * w + col) * 4;
+        colors[0].z = (float)pixel[0] * 0.003921569f;
+        colors[0].y = (float)pixel[1] * 0.003921569f;
+        colors[0].x = (float)pixel[2] * 0.003921569f;
+    } else {
+        ColorRGB color;
+        color.r = m28c;
+        color.g = m290;
+        color.b = m294;
+        const float inverse = 1.0f - t;
         float h, s, l;
-        RGBToHSL_00fbc770(Vec3Init(R, G, B), &h, &s, &l);
-        Vec3 rgb;
-        HSLToRGB_00fbc770(Vec3Init(h, s * 0.5f, l), &rgb);
-        mLightColor[0][1] = (rgb.y - G) * invT + G;
-        mLightColor[0][2] = (rgb.z - B) * invT + B;
-        rgb0 = (rgb.x - R) * invT + R;
+        reinterpret_cast<RGBToHSLFn_00fbc290>(&FUN_0067ff30)(color, &h, &s, &l);
+        ColorRGB pale;
+        FUN_0067fe30(&pale.r, h, s * 0.5f, l);
+        const ColorRGB mixed = (pale - color) * inverse + color;
+        colors[0].x = mixed.r;
+        colors[0].y = mixed.g;
+        colors[0].z = mixed.b;
     }
-    mLightColor[0][0] = rgb0;
-    mLightColor[0][3] = 1.0f;
+    colors[0].w = 1.0f;
 
-    uint8_t* dataA = mpImageA->mpData;
-    int idx = (col * w + row) * 4;
-    mLightColor[1][2] = (float)dataA[idx + 0] * 0.003921569f;
-    mLightColor[1][1] = (float)dataA[idx + 1] * 0.003921569f;
-    mLightColor[1][0] = (float)dataA[idx + 2] * 0.003921569f;
-    mLightColor[1][3] = 1.0f;
+    const int offset = (row * w + col) * 4;
+    const uint8_t* const pixelA = mpImageA->mpData + offset;
+    colors[1].z = (float)pixelA[0] * 0.003921569f;
+    colors[1].y = (float)pixelA[1] * 0.003921569f;
+    colors[1].x = (float)pixelA[2] * 0.003921569f;
+    colors[1].w = 1.0f;
 
-    uint8_t* dataB = mpImageB->mpData;
-    mLightColor[2][2] = (float)dataB[idx + 0] * 0.003921569f;
-    mLightColor[2][1] = (float)dataB[idx + 1] * 0.003921569f;
-    mLightColor[2][0] = (float)dataB[idx + 2] * 0.003921569f;
-    mLightColor[2][3] = 1.0f;
+    const uint8_t* const pixelB = mpImageB->mpData + offset;
+    colors[2].z = (float)pixelB[0] * 0.003921569f;
+    colors[2].y = (float)pixelB[1] * 0.003921569f;
+    colors[2].x = (float)pixelB[2] * 0.003921569f;
+    colors[2].w = 1.0f;
 
-    uint8_t* dataC = mpImageC->mpData;
-    int idxC = ((int)(fh1 * t) * w + (int)(fw1 * m02c)) * 4;
-    float scale = (float)dataC[idxC + 0] * 0.003921569f;
+    const int rowC = SseTruncToInt((float)(lines - 1) * t);
+    const int colC = SseTruncToInt((float)(w - 1) * m02c);
+    const float scale = (float)mpImageC->mpData[(rowC * w + colC) * 4] * 0.003921569f;
 
-    int i = blend;
-    mLightScale[0][0] = (m21c[i + 1] - m21c[i + 0]) * frac + m21c[i + 0];
-    mLightScale[1][0] = (m21c[i + 7] - m21c[i + 6]) * frac + m21c[i + 6];
-    mLightScale[2][0] = (m21c[i + 13] - m21c[i + 12]) * frac + m21c[i + 12];
-    mLightScale[0][2] = (m21c[i + 4] - m21c[i + 3]) * frac + m21c[i + 3];
-    mLightScale[1][2] = (m21c[i + 10] - m21c[i + 9]) * frac + m21c[i + 9];
-    mLightScale[2][2] = (m21c[i + 16] - m21c[i + 15]) * frac + m21c[i + 15];
-    mLightScale[0][1] = m200 * scale;
-    mLightScale[1][1] = *(float*)&m204 * scale;
-    mLightScale[2][1] = *(float*)&m208 * scale;
-    mLightScale[0][3] = 1.0f - m02c;
+    Vec4* const scales = mLightScale;
+    scales[0].x = Lerp_00fbc290(m21c[blend], m21c[blend + 1], frac);
+    scales[1].x = Lerp_00fbc290(m21c[blend + 6], m21c[blend + 7], frac);
+    scales[2].x = Lerp_00fbc290(m21c[blend + 12], m21c[blend + 13], frac);
+    scales[0].z = Lerp_00fbc290(m21c[blend + 3], m21c[blend + 4], frac);
+    scales[1].z = Lerp_00fbc290(m21c[blend + 9], m21c[blend + 10], frac);
+    scales[2].z = Lerp_00fbc290(m21c[blend + 15], m21c[blend + 16], frac);
+    scales[0].y = m200 * scale;
+    scales[1].y = *(float*)&m204 * scale;
+    scales[2].y = *(float*)&m208 * scale;
+    scales[0].w = 1.0f - m02c;
     m4f8 = scale;
 }
 

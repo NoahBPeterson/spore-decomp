@@ -33,6 +33,8 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/SPEditorManipul
     void Clear();  // 0x00488980
     ~cSPEditorLimbStructure_s0048_8600();  // 0x00488900
     void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+    void Refresh(bool relative);  // 0x004890e0
+    class cSPEditorBlock_s005b_eaf0* GetBaseBlock();  // 0x007f99a0
     char mMembers[0x54];
 }; }
 namespace SP {
@@ -582,6 +584,7 @@ class cSPEditorManipulationTranslateCreature_s005b_eaf0 : public cSPEditorManipu
   cSPVector3_s005b_eaf0 PickPlaneOfSymmetry(float x, float y, bool b);  // 0x005bd7c0 (SP::cSPEditorManipulationTranslateCreature::PickPlaneOfSymmetry)
   void CalcBoundsForMovement(const cSPVector3_s005b_eaf0& delta, cSPBoundingBox_s005b_eaf0& bounds, cSPBoundingBox_s005b_eaf0& limits, bool b);  // FUN_005bdf70
   bool DoOnMouseDown(int button, float x, float y, int modifiers);
+  bool DoOnMouseMove(float x, float y, unsigned int modifiers);
 };
 }
 // ---- items of slice s005beaf0 end
@@ -595,26 +598,13 @@ typedef unsigned int uint;
 typedef unsigned char uchar;
 int  FUN_004a6270(void* block);                      // 0x004a6270  SP::EditorUtils::IsLimbPart
 int  FUN_004accf0();                                 // 0x004accf0  cSPEditorModel::GetBlockCount
-char FUN_004adaa0();                                 // 0x004adaa0
-float FUN_004adb00();                                // 0x004adb00
-float FUN_004adb40();                                // 0x004adb40
-void FUN_00448e90(void* p, int n);                   // 0x00448e90  cSPEditorBlock::SetPosition
-char FUN_004adc40();                                 // 0x004adc40  cSPEditorModel::UsingSymmetry
-void FUN_004adc20(uint x);                           // 0x004adc20
-void* FUN_007f99a0();                                // 0x007f99a0
-void FUN_004890e0(int x);                            // 0x004890e0
-void FUN_00489ae0();                                 // 0x00489ae0
 extern "C" void FUN_004a6d20(int* vertebrae, int a, int b, int c,
                   int d, int e, int f, int g) throw(...);       // 0x004a6d20
 void FUN_00409dd0(void* box, const void* xform);     // 0x00409dd0  BoundingBox_TransformBy
 void FUN_005ce680(void* spine, float a, uchar* p,
                   float* out);                       // 0x005ce680  CalcVertebraPhysicsBoundingBox
-void FUN_0049fbd0(void* block, const float* vec,
-                  const float* mat, int flag);       // 0x0049fbd0  RepinBlockToTorso
 void FUN_005bdd90(void* key, void* parent, void* val, uint flag);  // 0x005bdd90
 void* FUN_0044ae00(void* blk, int a, int b);         // 0x0044ae00  cSPEditorBlock::GetBBox
-void* FUN_005bd7c0(void* self, void* out, float a,
-                   float b, float c);                // 0x005bd7c0  PickPlaneOfSymmetry
 namespace SP { struct cSPEditorBlock_s004a_5970; namespace EditorUtils { bool IsLimbPart(cSPEditorBlock_s004a_5970* block); } }  // 0x004a6270
 struct cRefCounted;
 struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
@@ -637,7 +627,6 @@ struct cSPEditorManipulationTranslateCreature_s005b_dca0 {
   float* fn5ded0(float* key);     // 0x005bded0
   void  CalcBoundsForMovement(float* offset, float* boxA,
                               float* boxB, void* vec);      // 0x005bdf70
-  uint  fn5e500(float a, float b);                          // 0x005be500
 };
 struct cSPBoundingBox_s005b_dca0 { Vector3 mMin; Vector3 mMax; };
 // ---- items of slice s005bdca0 end
@@ -646,7 +635,7 @@ namespace SP {
   void** mpBegin;
   void** mpEnd;
   void** mpCap;
-  void Erase(void* first, void* last);             // 0x00454280
+  __declspec(noalias) void Erase(void* first, void* last);             // 0x00454280
   __declspec(noalias) void DoInsertValue(cRefCounted** end, cRefCounted** val);             // 0x00454ee0
 }; namespace SP { using ::RefPtrVec;
 struct s005b_df70_Blk {
@@ -947,132 +936,137 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
   }
 }
 
-// @ 0x005be500
-uint cSPEditorManipulationTranslateCreature_s005b_dca0::fn5e500(float param_2, float param_3)
+// By-value arguments of RepinBlockToTorso as this file copies them (three floats, then row by row).
+struct RepinPosition : cSPVector3_s005b_eaf0 {
+  RepinPosition(const cSPVector3_s005b_eaf0::base& v) : cSPVector3_s005b_eaf0(v) {}
+};
+struct RepinOrientation {
+  cSPVector3_s005b_eaf0 mRows[3];
+  RepinOrientation(const RepinOrientation& m)
+  {
+    mRows[0] = cSPVector3_s005b_eaf0(m.mRows[0]);
+    mRows[1] = cSPVector3_s005b_eaf0(m.mRows[1]);
+    mRows[2] = cSPVector3_s005b_eaf0(m.mRows[2]);
+  }
+};
+struct cSPVector3_s0049_fbd0;
+struct cSPMatrix3_s0049_fbd0;
+void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 position, cSPMatrix3_s0049_fbd0 orientation, bool b);  // 0x0049fbd0
+typedef void (*RepinFunction)(cSPEditorBlock_s0049_fbd0*, RepinPosition, RepinOrientation, bool);
+struct D_00489ae0 { void FUN_00489ae0(); };  // 0x00489ae0
+
+namespace SP {
+
+// eastl::vector<EA::AutoRefCount<cSPEditorBlock>>, filled by CalcBoundsForMovement
+struct BlockRefVector {
+  cSPEditorBlock_s005b_eaf0** mpBegin;
+  cSPEditorBlock_s005b_eaf0** mpEnd;
+  cSPEditorBlock_s005b_eaf0** mpCapacity;
+  int mAllocator[2];
+  BlockRefVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~BlockRefVector()
+  {
+    cSPEditorBlock_s005b_eaf0** const last = mpEnd;
+    for (cSPEditorBlock_s005b_eaf0** p = mpBegin; p < last; ++p)
+      if (*p)
+        (*p)->Release();
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  cSPEditorBlock_s005b_eaf0*& operator[](int i) { return mpBegin[i]; }
+};
+
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline const float& Larger(const float& a, const float& b) { return a < b ? b : a; }
+static __forceinline void Translate(cSPVector3_s005b_eaf0& v, const cSPVector3_s005b_eaf0& by)
 {
-  if (mModel == 0 || mSpine == 0) return 0;
-
-  float planar[3];
-  FUN_005bd7c0(this, planar, param_2, param_3, 0.0f);
-
-  float offX = planar[0] - mOrigPlanar_x;
-  float offY = planar[1] - mOrigPlanar_y;
-  float offZ = planar[2] - mOrigPlanar_z;
-
-  float boxA[6], boxB[6];
-  void* list[4];
-  list[0] = 0; list[1] = 0; list[2] = 0; list[3] = 0;
-
-  float cur[3];
-  cur[0] = offX; cur[1] = offY; cur[2] = offZ;
-  CalcBoundsForMovement(cur, boxA, boxB, list);
-
-  cur[1] = 0.0f; cur[2] = 0.0f;
-
-  char sym = FUN_004adaa0();
-  float wide = (float)FUN_004adb00() * 0.5f;
-  float tall = (float)FUN_004adb40();
-
-  float dMinY, dMaxX;
-  if (-wide <= boxA[3]) {
-    dMinY = cur[1];
-    if (wide < boxA[4]) dMinY = -(boxA[4] - wide);
-  } else {
-    dMinY = -(boxA[3] + wide);
-  }
-  if (boxA[5] <= tall) {
-    dMaxX = cur[2];
-    if (boxA[2] < tall) {
-      float t = tall;
-      if (t > boxA[2]) t = boxA[2];
-      dMaxX = t - boxA[2];
-    }
-  } else {
-    dMaxX = -(boxA[5] - tall);
-  }
-
-  mCurrBounds[1] = boxA[4];
-  mCurrBounds[2] = boxA[5];
-  float f18v = mCurrBounds[1];
-  mCurrBounds[2] = mCurrBounds[2] + dMinY;
-  mCurrBounds[1] = f18v;
-  mCurrBounds[0] = boxA[0] + dMaxX;
-  float f23v = mCurrBounds[1];
-  mCurrBounds[2] = mCurrBounds[2] + dMinY;
-  mCurrBounds[1] = f23v;
-  (void)sym;
-
-  int n = (int)((char*)list[1] - (char*)list[0]) >> 2;
-  float base = offX;
-  for (int i = 0; i < n; ++i) {
-    float key = ((float*)list[0])[i];
-    float* v = fn5ded0(&key);
-    float p[3];
-    p[0] = v[0] + base;
-    p[1] = v[1] + (dMinY + offY);
-    p[2] = v[2] + offZ;
-    FUN_00448e90(p, 1);
-  }
-
-  uchar old = FUN_004adc40();
-  FUN_004adc20(0);
-
-  int limbs = (int)((char*)mLimbsEnd - (char*)mLimbsBegin) >> 2;
-  for (int i = 0; i < limbs; ++i) {
-    void* limb = FUN_007f99a0();
-    if (limb != 0) {
-      float mat[9];
-      float pos[3];
-      mat[0] = *(float*)((char*)limb + 0xd8);
-      mat[1] = *(float*)((char*)limb + 0xdc);
-      mat[2] = *(float*)((char*)limb + 0xe0);
-      mat[3] = *(float*)((char*)limb + 0xe4);
-      mat[4] = *(float*)((char*)limb + 0xe8);
-      mat[5] = *(float*)((char*)limb + 0xec);
-      mat[6] = *(float*)((char*)limb + 0xf0);
-      mat[7] = *(float*)((char*)limb + 0xf4);
-      mat[8] = *(float*)((char*)limb + 0xf8);
-      pos[0] = *(float*)((char*)limb + 0xac);
-      pos[1] = *(float*)((char*)limb + 0xb0);
-      pos[2] = *(float*)((char*)limb + 0xb4);
-      float* v = fn5ded0(pos);
-      FUN_0049fbd0(limb, v, mat, 0);
-    }
-    FUN_004890e0(1);
-    FUN_00489ae0();
-  }
-
-  FUN_004adc20(old);
-
-  int blocks = FUN_004accf0();
-  for (int i = 0; i < blocks; ++i) {
-    char* blk = (char*)mModel->GetBlock((uint)i);
-    *(uint*)(blk + 0x54) = *(uint*)(blk + 0x48);
-    *(uint*)(blk + 0x58) = *(uint*)(blk + 0x4c);
-    *(uint*)(blk + 0x5c) = *(uint*)(blk + 0x50);
-    for (int j = 0; j < 9; ++j) {
-      *(uint*)(blk + 0x84 + j * 4) = *(uint*)(blk + 0x60 + j * 4);
-      *(uint*)(blk + 0xcc + j * 4) = *(uint*)(blk + 0xa8 + j * 4);
-    }
-  }
-
-  if (mChangedObject == 0) mChangedObject = 1;
-
-  int* vertebra = (int*)((char*)mSpine + 0x00);
-  FUN_004a6d20(vertebra, 0, 0, 0, 0, 0, 1, 1);
-
-  void** p3 = (void**)list[0];
-  void** p4 = (void**)list[1];
-  for (void** it = p3; it < p4; ++it) {
-    if (*it != 0) {
-      void** vtbl = *(void***)it;
-      ((void (*)(void))vtbl[2])();
-    }
-  }
-  if (p3 != 0 && p3[-1] != 0) operator delete[](p3);
-
-  return 1;
+  const float x = v.x + by.x, y = v.y + by.y, z = v.z + by.z;
+  v.x = x;
+  v.y = y;
+  v.z = z;
 }
+// The model is a parameter of its own: that decides which counter of the limb loop below gets a register.
+static __forceinline bool IsUsingSymmetry(cSPEditorModel_s005b_eaf0* model) { return ((cSPEditorModel*)model)->UsingSymmetry(); }
+static __forceinline void SetUsingSymmetry(cSPEditorModel_s005b_eaf0* model, bool usingSymmetry) { model->SetUsingSymmetry(usingSymmetry); }
+}  // namespace SP
+
+// @ 0x005be500
+namespace SP {
+bool cSPEditorManipulationTranslateCreature_s005b_eaf0::DoOnMouseMove(float x, float y, unsigned int modifiers)
+{
+  cSPEditorModel_s005b_eaf0* const model = mModel;
+  if (!model || !mSpine)
+    return false;
+
+  const cSPVector3_s005b_eaf0 picked = ((cSPEditorManipulationTranslateCreature*)this)->PickPlaneOfSymmetry(x, y, false);
+  const float offsetX = picked.x - mOriginalPlanarPosition.x;
+  const float offsetY = picked.y - mOriginalPlanarPosition.y;
+  const float offsetZ = picked.z - mOriginalPlanarPosition.z;
+  const cSPVector3_s005b_eaf0 offset(offsetX, offsetY, offsetZ);
+
+  cSPBoundingBox_s005b_eaf0 bounds;
+  cSPBoundingBox_s005b_eaf0 limits;
+  BlockRefVector blocks;
+  ((cSPEditorManipulationTranslateCreature_s005b_dca0*)this)->CalcBoundsForMovement((float*)&offset, (float*)&bounds, (float*)&limits, &blocks);
+
+  // Keep the creature inside the editor's volume. The lower limit does not apply below where the creature already is.
+  cSPVector3_s005b_eaf0 correction(0.0f, 0.0f, 0.0f);
+  const float halfWidth = ((cSPEditorModel*)mModel)->GetBounds() * 0.5f;
+  const float minHeight = ((cSPEditorModel*)mModel)->GetMinHeight();
+  const float maxHeight = ((cSPEditorModel*)mModel)->GetMaxHeight();
+  if (limits.mMin.y < -halfWidth)
+    correction.y = -(limits.mMin.y + halfWidth);
+  else if (limits.mMax.y > halfWidth)
+    correction.y = -(limits.mMax.y - halfWidth);
+  if (limits.mMax.z > maxHeight)
+    correction.z = -(limits.mMax.z - maxHeight);
+  else if (bounds.mMin.z < minHeight) {
+    const float height = Smaller(minHeight, mCurrModelBounds.mMin.z);
+    correction.z = Larger(bounds.mMin.z, height) - bounds.mMin.z;
+  }
+
+  mCurrModelBounds.mMax = bounds.mMax;
+  mCurrModelBounds.mMin = bounds.mMin;
+  Translate(mCurrModelBounds.mMin, correction);
+  Translate(mCurrModelBounds.mMax, correction);
+  const cSPVector3_s005b_eaf0 total(offset.x + correction.x, offset.y + correction.y, offset.z + correction.z);
+
+  int i, count;
+  count = blocks.size();
+  for (i = 0; i < count; ++i) {
+    cSPEditorBlock_s005b_eaf0* key = blocks[i];
+    const cSPVector3_s005b_eaf0 position = *(const cSPVector3_s005b_eaf0*)((cSPEditorManipulationTranslateCreature_s005b_dca0*)&mOriginalPositions)->fn5ded0((float*)&key) + total;
+    cSPEditorBlock* const block = (cSPEditorBlock*)blocks[i];
+    block->SetPosition((const cSPVector3&)position, true);
+  }
+
+  const bool usingSymmetry = IsUsingSymmetry(mModel);
+  SetUsingSymmetry(mModel, false);
+  for (i = 0, count = mLimbs.size(); i < count; ++i) {
+    cSPEditorBlock_s005b_eaf0* block = ((cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->GetBaseBlock();
+    cSPEditorBlock_s005b_eaf0* key = block;
+    if (block)
+      ((RepinFunction)&::RepinBlockToTorso)((cSPEditorBlock_s0049_fbd0*)block, *(const cSPVector3_s005b_eaf0*)((cSPEditorManipulationTranslateCreature_s005b_dca0*)&mOriginalPositions)->fn5ded0((float*)&key) + total,
+                          *(const RepinOrientation*)&block->mBaseOrientation, false);
+    ((cSPEditorLimbStructure_s0048_8600*)mLimbs[i])->Refresh(true);
+    ((D_00489ae0*)mLimbs[i])->FUN_00489ae0();
+  }
+  SetUsingSymmetry(mModel, usingSymmetry);
+
+  for (i = 0, count = ((cSPEditorModel*)mModel)->GetBlockCount(); i < count; ++i) {
+    cSPEditorBlock_s005b_eaf0* block = (cSPEditorBlock_s005b_eaf0*)((cSPEditorModel*)mModel)->GetBlock(i);
+    block->mHistoryPosition = block->mPosition;
+    block->mHistoryOrientation = block->mOrientation;
+    block->mHistoryBaseOrientation = block->mBaseOrientation;
+  }
+
+  if (!mChangedObject)
+    mChangedObject = true;
+  FUN_004a6d20(*(int**)((char*)mSpine + 0xe8), 0, 0, 0, 0, 0, 1, 1);
+  return true;
+}
+}  // namespace SP
 
 // @ 0x005beaf0
 namespace SP {

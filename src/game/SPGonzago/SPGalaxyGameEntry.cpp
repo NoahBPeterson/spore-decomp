@@ -13181,21 +13181,30 @@ int ReadIntPropertyPair(uint32 a1, uint32 a2)
 // @ 0x00de4f50
 extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask) throw(...)
 {
-    tSimVec v = { 0, 0, 0 };
+    struct tSimVecFull {
+        tSimElem* begin;
+        tSimElem* end;
+        tSimElem* cap;
+        uint32_t mAllocator[2];
+        tSimVecFull() : begin(0), end(0), cap(0) {}
+    };
+    tSimVecFull v;
     pObj->Init(&v, 0, 0);
     for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++)
         pObj->Add(v.begin[i].m0, v.begin[i].m4, 0);
     pObj->Query(&v, 0x887c91bb);
-    for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++) {
+    uint32_t nCount = (uint32_t)(v.end - v.begin);
+    for (uint32_t i = 0; i < nCount; i++) {
         tSimElem* pElem = &v.begin[i];
-        uint32_t nHi = pElem->m4;
-        uint32_t nKey = pElem->m0;
+        const uint64_t& pair = *(uint64_t*)pElem;
+        uint32_t nKey = (uint32_t)pair;
+        uint32_t nHi = (uint32_t)(pair >> 32);
         uint32_t nRes = ReadIntPropertyPair(nKey, nHi);
         if ((nMask & nRes) != 0)
             pObj->Insert(pElem->m0, pElem->m4);
     }
     pObj->Clear();
-    if (v.begin != 0 && ((tSimBuffer*)v.begin - 1)->mnRefs != 0)
+    if (v.begin != 0 && ((int*)v.begin)[-1] != 0)
         operator delete[](v.begin);
 }
 

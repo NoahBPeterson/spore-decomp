@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006708d0  1309  SP::cGalaxyGameEntryImpl::DeleteGame: complete behaviour (key scan, 0x118-record walk, 3-way state machine, ResourceMan resync); original keeps the layout cursor in ebx and builds the pollinator-debug temp inline, cl here keeps fewer values live and orders the vcall/copy sequence differently

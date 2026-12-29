@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ed7060 975 BadgeAutoTest: full achievement scan reconstructed (badge-type / sub-key counting, the 0x27e8 record stride, 0x4e0 inner stride, 0x9fa pointer stride, SetAssetData/Panel_Match flag folding, all 13 achievement keys, __stdcall AchievementsController accessor). Residual is stack-frame layout (0x2c vs 0x28 for the spilled `this`) and register allocation. equiv: UNSUPPORTED (unmapped reads + budget). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

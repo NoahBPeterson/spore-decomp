@@ -619,62 +619,48 @@ typedef int    (__thiscall *FnVi2ii)(void*, int, int);
 
 void DeleteObj(void* p);
 
-struct String16 {
-    void* mBegin;
-    void* mEnd;
-    void* mCap;
-    void* mPad;
-    void  assign(void* begin, void* end);
+// A server answer to an asset query: the ids asked for and one record per asset found.
+struct AssetAuthor {
+    char             mPad00[8];
+    WideText         mName;                  // +0x08
+    unsigned __int64 mUserID;                // +0x18
 };
-
-struct AssetKey {
-    unsigned lo, hi;
+struct AssetRecord {
+    char             mPad00[0x10];
+    unsigned __int64 mAssetID;               // +0x10
+    char             mPad18[0x20];
+    unsigned __int64 mParentID;              // +0x38
+    unsigned __int64 mParentAuthorID;        // +0x40
+    WideText         mParentAuthorName;      // +0x48
+    unsigned __int64 mOriginalID;            // +0x58
+    unsigned __int64 mOriginalAuthorID;      // +0x60
+    WideText         mOriginalAuthorName;    // +0x68
+    char             mPad78[0x2c];
+    AssetAuthor*     mpAuthor;               // +0xa4
+    char             mPadA8[0x70];
 };
-
-struct cAssetMetadata_s006708d0 {
-    const AssetKey& GetAssetID() const;
-    void SetAssetIdA_00551b60(unsigned lo, unsigned hi);
-    void SetAssetIdB_00551b80(unsigned lo, unsigned hi);
+struct AssetRecordVector {
+    AssetRecord* mpBegin;
+    AssetRecord* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    AssetRecord& operator[](unsigned n) { return *(mpBegin + n); }
 };
-
-struct KeyVector {
-    unsigned* mBegin;
-    unsigned* mEnd;
-    unsigned  pad08;
+struct AssetIdVector {
+    unsigned __int64* mpBegin;
+    unsigned __int64* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const unsigned __int64& operator[](unsigned n) const { return *(mpBegin + n); }
 };
-
-struct Entry118 {
-    char       pad00[0x10];
-    unsigned   assetLo;
-    unsigned   assetHi;
-    char       pad18[0x20];
-    unsigned   flags38;
-    unsigned   flags3c;
-    unsigned   listLo;
-    unsigned   listHi;
-    char       pad4c[0x0c];
-    unsigned   altKeyLo;
-    unsigned   altKeyHi;
-    unsigned   altKey2Lo;
-    unsigned   altKey2Hi;
-    String16   altName;
-    char       pad78[0x2c];
-    cAssetMetadata_s006708d0* mpMeta;
+struct AssetFeed {
+    char              mPad00[0x60];
+    AssetRecordVector mRecords;              // +0x60
 };
-
-struct MetaBlock {
-    char       pad00[0x60];
-    Entry118*  mBegin;
-    Entry118*  mEnd;
-};
-
-struct SlideBlock {
-    unsigned   mKind;
-    char       pad04[4];
-    MetaBlock* mpMetaBlock;
-    char       pad0c[0x24];
-    KeyVector* mpKeys;
-    char       pad34[4];
+struct AssetQueryResult {
+    char          mPad00[8];
+    AssetFeed*    mpFeed;                    // +0x08
+    int           mKind;                     // +0x0c: 4 = asset ids
+    char          mPad10[0x20];
+    AssetIdVector mIds;                      // +0x30
 };
 
 // One of the two assets this one was made from; mbEmpty until its author is known.
@@ -718,232 +704,182 @@ struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
         u.mpMember = &mig_0066f9f0::port_006707a0::Sender::SendIds;
         u.mpFunction(this, bAsset, bParent, bOriginal);
     }
-    void DeleteGame(int reason, SlideBlock* slide);
+    void DeleteGame(int reason, AssetQueryResult* pResult);
+    // 0x00670370, called with the arguments built in place (an inline member would copy the id first)
+    typedef bool (__thiscall* ReadRowFn)(void*, unsigned __int64, ParentRow*);
+    const unsigned __int64& AssetID() const { return *(const unsigned __int64*)((::S_005507a0*)mpMetaThumb.get())->f(); }
+    const unsigned __int64& ParentID() const { return *(const unsigned __int64*)((::S_00550800*)mpMetaThumb.get())->f(); }
+    const unsigned __int64& OriginalID() const { return *(const unsigned __int64*)((::S_00550820*)mpMetaThumb.get())->f(); }
+    SP::Pollen::PollinatorAssetMetadata* Metadata() const { return (SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get(); }
     void SetupPage(cSPUILayout* layout, SP::Pollen::cAssetMetadata* meta);
 };
-
-__forceinline const AssetKey* FUN_005507a0(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_005507a0*)self)->f(); }
-__forceinline const AssetKey* FUN_00550800(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550800*)self)->f(); }
-__forceinline const AssetKey* FUN_00550820(SP::Pollen::cAssetMetadata* self) { return (const AssetKey*)((::S_00550820*)self)->f(); }
-__forceinline bool FUN_00670370(unsigned lo, unsigned hi, const void* field) { return ((bool (__cdecl*)(unsigned, unsigned, const void*))&mig_0066f9f0::FUN_00670370)(lo, hi, field); }
-void* GetManager();
-struct cPollinator_s006708d0 { void FUN_00610460(void* p); };
-__forceinline cPollinator_s006708d0* FUN_0067cb30() { return (cPollinator_s006708d0*)SP::Pollinator_0067cb30(); }
 
 extern const unsigned int DAT_014008b4[2];   // the messages the page listens to
 
 inline bool IsLoggedIn(SP::Pollen::IAuthManager* pAuth) { return ((bool (__thiscall*)(void*))((VObj*)pAuth)->vt[0x24 / 4])(pAuth); }
 
+// Answer of the server to SendIds: fills in the parent, the original and their authors, and moves to the next state.
 // @ 0x006708d0
-void GalaxyGameEntry::DeleteGame(int reason, SlideBlock* slide) {
-    (void)reason;
-    if (slide->mKind != 4) return;
+void GalaxyGameEntry::DeleteGame(int reason, AssetQueryResult* pResult)
+{
+    if (pResult->mKind != 4)
+        return;
 
-    bool wantPrimary = (mState & 1) != 0;
-    bool wantOne = (mState & 2) != 0;
-    bool wantTwo = (((unsigned)mState >> 2) & 1) != 0;
-
-    KeyVector* keys = slide->mpKeys;
-    unsigned count = (unsigned)((keys->mEnd - keys->mBegin) >> 3);
-    bool havePrimary = false, haveOne = false, haveTwo = false;
-    for (unsigned i = 0; i < count; ++i) {
-        unsigned lo = keys->mBegin[i * 2];
-        unsigned hi = keys->mBegin[i * 2 + 1];
-        const AssetKey& kA = *FUN_005507a0(mpMetaThumb);
-        if (lo == kA.lo && hi == kA.hi) havePrimary = true;
-        const AssetKey& kB = *FUN_00550800(mpMetaThumb);
-        if (lo == kB.lo && hi == kB.hi) haveOne = true;
-        const AssetKey& kC = *FUN_00550820(mpMetaThumb);
-        if (lo == kC.lo && hi == kC.hi) haveTwo = true;
+    bool bAsset = (mState & 1) != 0;
+    bool bParent = ((mState >> 1) & 1) != 0;
+    bool bOriginal = ((mState >> 2) & 1) != 0;
+    {
+        bool bHasAsset = false;
+        bool bHasParent = false;
+        bool bHasOriginal = false;
+        for (unsigned i = 0; i < pResult->mIds.size(); ++i) {
+            const unsigned __int64 id = pResult->mIds[i];
+            if (id == AssetID())
+                bHasAsset = true;
+            if (id == ParentID())
+                bHasParent = true;
+            if (id == OriginalID())
+                bHasOriginal = true;
+        }
+        if (bAsset && !bHasAsset)
+            return;
+        if (bParent && !bHasParent)
+            return;
+        if (bOriginal && !bHasOriginal)
+            return;
     }
-    if (wantPrimary && !havePrimary) return;
-    if (wantOne && !haveOne) return;
-    if (wantTwo && !haveTwo) return;
 
-    MetaBlock* blk = slide->mpMetaBlock;
-    int n = (int)((blk->mEnd - blk->mBegin) / 0x118);
-    bool changed = false;
-    if (n != 0) {
-        for (int i = 0; i < n; ++i) {
-            Entry118* e = &blk->mBegin[i];
-
-            if (wantPrimary && e->assetLo == FUN_005507a0(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                if ((e->flags38 & e->flags3c) != 0xffffffffu) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetParentAssetID(((unsigned __int64)e->flags3c << 32) | e->flags38);
-                    changed = true;
-                }
-                unsigned lo = e->altKeyLo, hi = e->altKeyHi;
-                if ((lo & hi) == 0xffffffffu || (lo == 0 && hi == 0)) {
-                    lo = e->flags38;
-                    hi = e->flags3c;
-                    if ((lo & hi) != 0xffffffffu) {
-                        ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
-                        changed = true;
-                    }
-                } else {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)hi << 32) | lo);
-                    changed = true;
-                }
-
-                if (mField70 != 0) {
-                    for (int j = 0; j < 2; ++j) {
-                        String16* dst = (String16*)((char*)this + 0x18 + j * 0x28);
-                        if ((*(unsigned*)((char*)dst) &
-                             *(unsigned*)((char*)dst + 4)) == 0xffffffffu) {
-                            unsigned kLo, kHi, sLo, sHi;
-                            String16* src;
-                            if (j == 0) {
-                                kLo = e->flags3c;
-                                sLo = e->listLo;
-                                kHi = e->flags38;
-                                sHi = e->listHi;
-                                src = &e->altName;
-                            } else {
-                                kLo = e->altKeyHi;
-                                kHi = e->altKeyLo;
-                                sLo = e->altKey2Lo;
-                                sHi = e->altKey2Hi;
-                                src = (String16*)((char*)e + 0x68);
-                            }
-                            *(unsigned*)((char*)dst) = kHi;
-                            *(unsigned*)((char*)dst + 4) = kLo;
-                            if (src != (String16*)((char*)dst + 0x10)) {
-                                dst->assign(src->mBegin, src->mEnd);
-                            }
-                            *(unsigned*)((char*)dst + 8) = sLo;
-                            *(unsigned*)((char*)dst + 0xc) = sHi;
-                            *(unsigned char*)((char*)dst + 0x20) = 0;
+    bool bChanged = false;
+    for (unsigned i = 0; i < pResult->mpFeed->mRecords.size(); ++i) {
+        AssetRecord& record = pResult->mpFeed->mRecords[i];
+        if (bAsset && record.mAssetID == AssetID()) {
+            const unsigned __int64 parentID = record.mParentID;
+            if (parentID != ~0ui64) {
+                Metadata()->SetParentAssetID(parentID);
+                bChanged = true;
+            }
+            if (record.mOriginalID != ~0ui64 && record.mOriginalID != 0) {
+                Metadata()->SetOriginalParentAssetID(record.mOriginalID);
+                bChanged = true;
+            } else if (record.mParentID != ~0ui64) {
+                Metadata()->SetOriginalParentAssetID(record.mParentID);
+                bChanged = true;
+            }
+            if (mField70) {
+                for (int j = 0; j < 2; ++j) {
+                    if (mRows[j].mAssetID == ~0ui64) {
+                        unsigned __int64 assetID, authorID;
+                        const WideText* pName;
+                        if (j == 0) {
+                            assetID = record.mParentID;
+                            pName = &record.mParentAuthorName;
+                            authorID = record.mParentAuthorID;
+                        } else {
+                            pName = &record.mOriginalAuthorName;
+                            assetID = record.mOriginalID;
+                            authorID = record.mOriginalAuthorID;
                         }
+                        mRows[j].mAssetID = assetID;
+                        mRows[j].mAuthorName = *pName;
+                        mRows[j].mAuthorID = authorID;
+                        mRows[j].mbEmpty = false;
                     }
                 }
-                wantPrimary = false;
             }
+            bAsset = false;
+        }
+        if (bParent && record.mAssetID == ParentID()) {
+            unsigned __int64 originalID = ~0ui64;
+            if (record.mOriginalID != ~0ui64 && record.mOriginalID != 0)
+                originalID = record.mOriginalID;
+            else if (record.mParentID != ~0ui64)
+                originalID = record.mParentID;
+            if (OriginalID() != originalID) {
+                Metadata()->SetOriginalParentAssetID(originalID);
+                bChanged = true;
+            }
+            mRows[0].mAssetID = record.mAssetID;
+            mRows[0].mAuthorID = record.mpAuthor->mUserID;
+            mRows[0].mAuthorName = record.mpAuthor->mName;
+            bParent = false;
+        }
+        if (bOriginal && record.mAssetID == OriginalID()) {
+            mRows[1].mAssetID = record.mAssetID;
+            mRows[1].mAuthorID = record.mpAuthor->mUserID;
+            mRows[1].mAuthorName = record.mpAuthor->mName;
+            bOriginal = false;
+        }
+    }
 
-            if (wantOne && e->assetLo == FUN_00550800(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                unsigned lo = e->altKeyLo, hi = e->altKeyHi;
-                unsigned wantLo = 0xffffffffu, wantHi = 0xffffffffu;
-                if ((lo & hi) == 0xffffffffu || (lo == 0 && hi == 0)) {
-                    lo = e->flags38;
-                    hi = e->flags3c;
-                    if ((lo & hi) != 0xffffffffu) {
-                        wantLo = lo;
-                        wantHi = hi;
-                    }
+    unsigned state = mState;
+    switch (state) {
+    case 1:
+        if (bAsset) {
+            state = 0;
+        } else if (mField70) {
+            state = 0;
+            mField70 = false;
+        } else {
+            const bool bParentRead = ((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, ParentID(), &mRows[0]);
+            const bool bOriginalRead = ((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, OriginalID(), &mRows[1]);
+            if (bParentRead) {
+                if (bOriginalRead) {
+                    state = 8;
                 } else {
-                    wantLo = lo;
-                    wantHi = hi;
+                    state = 4;
+                    SendIds(false, false, true);
                 }
-                const AssetKey& k = *FUN_00550820(mpMetaThumb);
-                if (k.lo != wantLo || k.hi != wantHi) {
-                    ((SP::Pollen::PollinatorAssetMetadata*)mpMetaThumb.get())->SetOriginalParentAssetID(((unsigned __int64)wantHi << 32) | wantLo);
-                    changed = true;
-                }
-                ((AssetKey&)mRows[0].mAssetID).lo = e->assetLo;
-                ((AssetKey&)mRows[0].mAssetID).hi = e->assetHi;
-                cAssetMetadata_s006708d0* meta = e->mpMeta;
-                ((AssetKey&)mRows[0].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
-                ((AssetKey&)mRows[0].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
-                String16* src = (String16*)((char*)meta + 8);
-                if (src != (String16*)&mRows[0].mAuthorName) {
-                    ((String16*)&mRows[0].mAuthorName)->assign(src->mBegin, src->mEnd);
-                }
-                wantOne = false;
-            }
-
-            if (wantTwo && e->assetLo == FUN_00550820(mpMetaThumb)->lo &&
-                e->assetHi == 0) {
-                ((AssetKey&)mRows[1].mAssetID).lo = e->assetLo;
-                ((AssetKey&)mRows[1].mAssetID).hi = e->assetHi;
-                cAssetMetadata_s006708d0* meta = e->mpMeta;
-                ((AssetKey&)mRows[1].mAuthorID).lo = *(unsigned*)((char*)meta + 0x18);
-                ((AssetKey&)mRows[1].mAuthorID).hi = *(unsigned*)((char*)meta + 0x1c);
-                String16* src = (String16*)((char*)meta + 8);
-                if (src != (String16*)&mRows[1].mAuthorName) {
-                    ((String16*)&mRows[1].mAuthorName)->assign(src->mBegin, src->mEnd);
-                }
-                wantTwo = false;
+            } else {
+                state = 6;
+                SendIds(false, true, true);
             }
         }
-    }
-
-    int next = mState;
-    switch ((int)mState) {
-        case 1:
-            if (wantPrimary) { next = 0; break; }
-            if (mField70 == 0) {
-                const AssetKey& k1 = *FUN_00550800(mpMetaThumb);
-                bool r1 = FUN_00670370(k1.lo, k1.hi, &((AssetKey&)mRows[0].mAssetID));
-                const AssetKey& k2 = *FUN_00550820(mpMetaThumb);
-                bool r2 = FUN_00670370(k2.lo, k2.hi, &((AssetKey&)mRows[1].mAssetID));
-                if (!r1) {
-                    next = 6;
-                    SendIds(false, true, true);
-                    break;
-                }
-                if (!r2) { next = 4; SendIds(false, false, true); break; }
-                next = 8;
-                break;
-            }
-            next = 0;
-            mField70 = 0;
-            break;
-        case 2:
-            if (wantOne) { next = 0; break; }
-            if ((((AssetKey&)mRows[1].mAssetID).lo & ((AssetKey&)mRows[1].mAssetID).hi) == 0xffffffffu) {
-                const AssetKey& k = *FUN_00550820(mpMetaThumb);
-                if (FUN_00670370(k.lo, k.hi, &((AssetKey&)mRows[1].mAssetID))) { next = 8; break; }
-                next = 4;
+        break;
+    case 2:
+        if (bParent) {
+            state = 0;
+        } else if (mRows[1].mAssetID == ~0ui64) {
+            if (((ReadRowFn)&mig_0066f9f0::FUN_00670370)(this, OriginalID(), &mRows[1])) {
+                state = 8;
+            } else {
+                state = 4;
                 SendIds(false, false, true);
-                break;
             }
-            next = 8;
-            break;
-        case 4:
-            if (wantTwo) { next = 0; break; }
-            next = 8;
-            break;
-        case 6:
-            if (!wantOne && !wantTwo) { next = 8; break; }
-            next = 0;
-            break;
-        default:
-            if (mState == 1) { next = 0; break; }
-            break;
+        } else {
+            state = 8;
+        }
+        break;
+    case 4:
+        if (bOriginal)
+            state = 0;
+        else
+            state = 8;
+        break;
+    case 6:
+        if (bParent || bOriginal)
+            state = 0;
+        else
+            state = 8;
+        break;
     }
 
-    if (wantOne || wantTwo) {
-        next = 1;
-        mField70 = 1;
+    if (state == 0 && (bParent || bOriginal)) {
+        state = 1;
+        mField70 = true;
         if (mpMetaThumb != 0) {
-            unsigned tmp[6];
-            unsigned* dst = tmp;
-            const AssetKey& k = *FUN_005507a0(mpMetaThumb);
-            if (dst != 0) {
-                dst[0] = k.lo;
-                dst[1] = k.hi;
-                dst += 2;
-            }
-            if (tmp != dst) {
-                FUN_0067cb30()->FUN_00610460(tmp);
-            }
-            if (tmp != 0 && tmp[-1] != 0) {
-                operator delete[](tmp);
-            }
+            mig_0066f9f0::port_006707a0::FixedIdVector ids;
+            ids.push_back((const mig_0066f9f0::port_006707a0::Id&)AssetID());
+            if (!ids.empty())
+                ((mig_0066f9f0::port_006707a0::Receiver*)SP::Pollinator_0067cb30())->Send(ids);
         }
     }
 
-    if (next != mState) {
-        mState = next;
-        if (changed) {
-            int* mgr = (int*)GetManager();
-            ((void(__thiscall*)(void*, void*, int, int, int, int))((void**)*mgr)[0x20 / 4])(
-                (void*)mgr, (void*)mpMetaThumb.get(), 0, 0, 0, 0);
-        }
-        if (mState == 8 || mState == 0) {
+    if (state != mState) {
+        mState = state;
+        if (bChanged)
+            SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource*)Metadata(), 0, 0, 0, 0);
+        if (mState == 8 || mState == 0)
             ShowParents(false);
-        }
     }
 }
 
@@ -1039,7 +975,7 @@ bool MsgHandler::Handle(unsigned msg, int* arg)
         VObj* target = (VObj*)data[1];
         if (target) {
             if (((FnVi0)target->vt[0x10 / 4])(target) == (int)0x86080586) {
-                ((GalaxyGameEntry*)(self - 4))->DeleteGame((int)arg, (SlideBlock*)data[1]);
+                ((GalaxyGameEntry*)(self - 4))->DeleteGame((int)arg, (AssetQueryResult*)data[1]);
             }
             if (((FnVi0)((VObj*)data[1])->vt[0x10 / 4])((void*)data[1]) == 0x3053c62) {
                 const int* obj = (const int*)data[1];

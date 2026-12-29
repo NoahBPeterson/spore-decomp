@@ -191,7 +191,7 @@ struct PropKey;
 struct RBNode;
 namespace EA { namespace IO { class IStream; } }
 struct SpUIntVector {
-    void DoInsertValue(unsigned int*, unsigned int const&);
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);
 };
 struct cSPEditorModel_s004ae3b0 {
     bool LoadFromBinary(void*);
@@ -927,7 +927,6 @@ struct BlockPtrVector {
 };
 uint32_t __cdecl IDFromName16(const wchar_t* name);                                  // 0x00572c50
 float __cdecl GetComplexityFraction(const BlockPtrVector& blocks);                   // 0x00572b30
-void __stdcall HandleRects(eastl::bitset<128> a, eastl::bitset<128> b);              // 0x005721b0
 struct cItemList; void __stdcall UpdateAllItems(cItemList* list);                    // 0x00572220
 namespace SP { namespace Pollen { int __cdecl GetAssetState(const EA::ResourceMan::Key& key); } }  // 0x00552300
 template <typename T> inline const T& max_alt(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -2916,6 +2915,7 @@ public:
     __declspec(noinline) Bits128 GetMask();   // 0x57a960
     Bits128 GetDefaultMask();                    // 0x57a9e0
     int GetEditorSaveability();                  // 0x57aaa0
+    __declspec(noinline) void HandleRects(eastl::bitset<128> a, eastl::bitset<128> b);   // 0x005721b0 (`this` unused)
     void BuildPartMask(Bits128* out, void* p3, void* p4, int unused);   // 0x57ac00
 };
 }
@@ -4821,7 +4821,19 @@ template<class T> struct vector {
         else
             DoInsertValue(mpEnd, value);
     }
+    __forceinline T* erase(T* position)
+    {
+        T* const next = position + 1;
+        if (next < mpEnd)
+            memcpy(position, next, (size_t)((char*)mpEnd - (char*)next));
+        mpEnd -= 1;
+        return position;
+    }
 };
+template <> __forceinline void vector<uint32_t>::DoInsertValue(uint32_t* position, const uint32_t& value)
+{
+    ((::SpUIntVector*)this)->DoInsertValue(position, value);
+}
 }
 namespace SP {
 struct string {
@@ -5200,7 +5212,7 @@ public:
 
     void DestroyAnimatedCreature(eAnimatedCreatureType type, bool destroyLatestBabyOnly, uint32_t babyID);   // 0x00582d70
     void UpdateAnimatedCreature(bool active);                    // 0x0057e340
-    void SetAnimCaptureOn(uint32_t on);                          // 0x00583c50
+    void SetAnimCaptureOn(bool on);                              // 0x00583c50
 
     bool RunSkinPaintOnEditorModel(int kind, void* pExisting);
 
@@ -5597,7 +5609,7 @@ public:
     void ContinueSaveInProgress();                          // 0x00585d40
 
     int ScoreCreatureForZCorp();                            // 0x00574b40
-    void SetAnimCaptureOn(uint32_t on);                     // 0x00583c50
+    void SetAnimCaptureOn(bool on);                         // 0x00583c50
     void CaptureGIF(EmptyStr_s0058_5d40* s);                           // 0x005809a0
     __forceinline void FUN_00584070();
     void CaptureThumbnail(cPedestalModel* model, void* world, int resolution, uint32_t cameraID, uint32_t msgDoneId,
@@ -6390,7 +6402,6 @@ public:
 
 // ---- items of slice s00589ce0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct UIHints { void SetEnabled(); };               // 0x0067C420
-extern "C" wchar_t gDelimiters[];          // 0x013F5CA8
 struct Key16 { uint a, b, c, d; };
 struct Key12 { uint inst, type, group; };
 struct RcSub { void** vt; int cnt; };
@@ -6424,40 +6435,9 @@ struct IRefObj {   // vtable: AddRef(+4) Release(+8) style objects (RefCountVTem
     virtual void AddRef();
     virtual void Release();
 };
-struct FileStream {
-    virtual void v0();
-    virtual void AddRef();     // +4
-    virtual void Release();    // +8
-virtual void v3();
-virtual void v4();
-virtual void v5();
-    virtual void Close();      // +0x18
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-    virtual void SetPath(const wchar_t* path);   // +0x3c
-virtual void v16();
-virtual void v17();
-virtual void v18();
-    virtual bool Open(int access, int mode, int share, int flags);   // +0x4c
-    FileStream* Init(int path);   // 0x00931DA0 (PFRecordWrite/FileStream ctor)
-};
 struct EditorResHeader {   // result of cast(0x3c609f8): holds the model type at +0x18
     char pad[0x18];
     int mModelType;
-    __forceinline void ReadKey(Key16* out, Key16 inKey, int zero) { ((::PartObj*)this)->CalculateValidity(out, *(::Bits128*)&inKey, zero != 0); }                        // 0x004BAC30
-};
-struct RawResource {       // 0xAC, ctor 0x004B9C70; vtable: AddRef(+0) Release(+4) x(+8) Cast(+0xC)
-    virtual void AddRef();
-    virtual void Release();
-    virtual void v2();
-    virtual EditorResHeader* Cast(uint typeId);
-    RawResource* Init();                                                    // 0x004B9C70
 };
 struct EditorResource {
     virtual void v0();
@@ -6524,12 +6504,6 @@ struct PropList_s0058_9ce0 {
 };
 const wchar_t* __cdecl GetTypeExtension(uint typeId);                                      // 0x004BB490
 int  __cdecl CompareI16(const wchar_t* a, const wchar_t* b, uint32_t n);                   // 0x00572930
-const wchar_t* __cdecl FindFirstOfRev(const wchar_t* pEnd, const wchar_t* pBegin,
-                                      const wchar_t* dBegin, const wchar_t* dEnd);         // 0x005728F0
-bool __cdecl ReadResourceFromStream(FileStream* fs, RawResource* res, int flags);          // 0x004BC6D0
-inline bool __cdecl KeyEquals(Key16 a, Key16 b) { return FUN_004f3d60(*(Bits128*)&a, *(Bits128*)&b); }                                                  // 0x004F3D60
-int  __cdecl RemapTypeId(int typeId);                                                      // 0x00432F10
-uint64_t __cdecl MapModeToId(uint v);                                                      // 0x00572110
 extern "C" IDGen* __cdecl IDGenerator_0067de60() throw(...);                                                           // 0x0067DE60
 __forceinline void* __cdecl RBTreeIncrement(void* node) { return (void*)::RBTreeIncrement((RBNode*)node); }                                                 // 0x00921580
 // FUN_004edf40(int,int) caller folded into the single C symbol FUN_004edf40 above
@@ -6593,15 +6567,75 @@ struct LocalStateVec {
     void Resize(int n);   // 0x00584160
 };
 
+// eastl::map<uint32_t, uint32_t> (resource type -> editor config) with the parts 0x00589ce0 uses
+struct ResourceTypeNode_s0058_9ce0 { ResourceTypeNode_s0058_9ce0* mpNodeRight; ResourceTypeNode_s0058_9ce0* mpNodeLeft; ResourceTypeNode_s0058_9ce0* mpNodeParent; char mColor; uint32_t mKey; uint32_t mValue; };
+struct ResourceTypeIterator_s0058_9ce0 {
+    ResourceTypeNode_s0058_9ce0* mpNode;
+    ResourceTypeIterator_s0058_9ce0(ResourceTypeNode_s0058_9ce0* p) : mpNode(p) {}
+    ResourceTypeIterator_s0058_9ce0& operator++() { mpNode = (ResourceTypeNode_s0058_9ce0*)::RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator!=(const ResourceTypeIterator_s0058_9ce0& x) const { return mpNode != x.mpNode; }
+    ResourceTypeNode_s0058_9ce0* operator->() const { return mpNode; }
+};
+struct ResourceTypeMap_s0058_9ce0 {
+    uint32_t mCompare;
+    ResourceTypeNode_s0058_9ce0* mpNodeRight;            // the anchor node starts here
+    ResourceTypeNode_s0058_9ce0* mpNodeLeft;
+    ResourceTypeNode_s0058_9ce0* mpNodeParent;
+    char mColor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    ResourceTypeIterator_s0058_9ce0 begin() { return ResourceTypeIterator_s0058_9ce0(mpNodeLeft); }
+    ResourceTypeIterator_s0058_9ce0 end() { return ResourceTypeIterator_s0058_9ce0((ResourceTypeNode_s0058_9ce0*)&mpNodeRight); }
+};
+namespace s004b9960 {
+struct EdSettingsResource_9960 {                         // cEditorResource, 0xac; SPBake/_at_004b0000.cpp
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2();
+    virtual void* Cast(uint32_t typeId);                 // +0x0c
+    char pad4[0xac - 4];
+    EdSettingsResource_9960();                           // 0x004b9c70
+};
+}
 struct ModelMem { char pad0[0xC]; Key12 key; char pad1[0x40]; uint f58; };
 namespace SP {
 class cAppModeEditorBase_s0058_9ce0 {
 public:
     // The real class begins with the cIAppMode vtable; the name provider sub-object is at +0xC.
     virtual void v0();
-    char pad[0x1000];
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual int GetConfig();                             // +0x44
+    char pad04[0xc - 4];
+    NameProvider_s0058_9ce0 mNameProvider;               // +0x0c
+    char pad10[0x78 - 0x10];
+    cSPEditorUI_s005d_cd80* mpEditorUI;                  // +0x78
+    char pad7c[0x1b0 - 0x7c];
+    ResourceTypeMap_s0058_9ce0 mResourceToConfigMap;     // +0x1b0
+    char pad1cc[0x2a8 - 0x1cc];
+    uint32_t mModelType;                                 // +0x2a8
+    uint32_t pad2ac;
+    bool mbInitialized;                                  // +0x2b0
+    char pad2b1[0x4b0 - 0x2b1];
+    bool mbModelLoaded;                                  // +0x4b0
+    bool mbModelChanged;                                 // +0x4b1
+    char pad4b2[0x1000 - 0x4b2];
 
-    void FUN_00589ce0(const wchar_t* path);              // 0x00589ce0
+    void FUN_00589ce0(const wchar_t* path);              // 0x00589ce0 (load the model stored in a file)
     __forceinline void FUN_00572220(void* model) { ::UpdateAllItems((::cItemList*)model); }                      // 0x00572220
     __forceinline void FUN_0057bfb0();                                 // 0x0057bfb0
     void LoadModelInternal(void* model);                  // 0x0058a1e0
@@ -6614,7 +6648,7 @@ public:
     __forceinline void SetCurrentConfig(int cfg, int z0, int z1, int z2);   // 0x00579720
     __forceinline void InitializeUndoList();                            // 0x00586690
     __forceinline void ResetEconomy();                                  // 0x005754C0
-    __forceinline void ShowError(Key16 a, Key16 b) { ::HandleRects(*(::eastl::bitset<128>*)&a, *(::eastl::bitset<128>*)&b); }                     // 0x005721B0
+    __forceinline void ShowError(Key16 a, Key16 b) { ((cAppModeEditorBase_s0057_9e20*)this)->HandleRects(*(::eastl::bitset<128>*)&a, *(::eastl::bitset<128>*)&b); }                     // 0x005721B0
     Out16* GetMask(Out16* out);                           // 0x0057A960
     __forceinline void SetLocalState(LocalState* ls);                   // 0x0057C2F0
     Out16* SomeSetup(Out16* out, void* entry, uint v, int one);   // 0x0057AC00
@@ -8441,7 +8475,7 @@ public:
     void LoadModel(const ResourceKey* key, Flags128 validity, bool b);   // 0x0058cee0
     __forceinline bool IsPaintDisabled() { return ((::SP::cAppModeEditorBase_s0057_3520*)this)->IsOverLimit(); }                                 // 0x00573950
     __forceinline Flags128 GetModelValidity() { ::eastl::bitset<128> b = ((const ::cAppModeEditorValidityView*)this)->GetDefaultValidity(); return *(Flags128*)&b; }                            // 0x00572160
-    __forceinline void SetValidityFlags(Flags128 set, Flags128 mask) { ::HandleRects(*(::eastl::bitset<128>*)&set, *(::eastl::bitset<128>*)&mask); }     // 0x005721b0
+    __forceinline void SetValidityFlags(Flags128 set, Flags128 mask) { ((cAppModeEditorBase_s0057_9e20*)this)->HandleRects(*(::eastl::bitset<128>*)&set, *(::eastl::bitset<128>*)&mask); }     // 0x005721b0
     bool IsResourceOfOtherEditor(cEditorResource_s0059_1fa0* res);     // 0x00573070
     __forceinline void InitBrain(uint32_t level) { ((::SP::cAppModeEditorBase_s0057_18f0*)this)->InitBrain(level); }                         // 0x005722f0
     void SetupBrainFromLaunchData();                        // 0x0057bfb0
@@ -10455,7 +10489,7 @@ eastl::bitset<128> cAppModeEditorValidityView::GetModelValidity() const
 }
 
 // @ 0x005721b0
-__declspec(noinline) void __stdcall HandleRects(eastl::bitset<128> a, eastl::bitset<128> b)
+__declspec(noinline) void SP::cAppModeEditorBase_s0057_9e20::HandleRects(eastl::bitset<128> a, eastl::bitset<128> b)
 {
     int r = ClassifyRects(a, b);
     if (r != 0x1c)
@@ -16980,15 +17014,99 @@ struct IThumbnailService_s0058_3c50 {
     PV4 PV4 PV4
     virtual void BeginCapture(void* world, void* viewer, uint32_t index, int count, uint32_t id);   // +0x30
     PV4 PV2 PV
-    virtual void CaptureBoxes(vector<cEditorBox>* boxes, void* viewer, uint32_t id, const float* center, float inset, float height);   // +0x50
+    virtual void CaptureBoxes(n580700::cBBoxVector* boxes, void* viewer, uint32_t id, const cSPVector3* center, float inset, float height);   // +0x50
 };
-IThumbnailService_s0058_3c50* ThumbnailService_s0058_3c50();   // 0x0067ddb0
+__forceinline IThumbnailService_s0058_3c50* ThumbnailService_s0058_3c50() { return (IThumbnailService_s0058_3c50*)::SP::ThumbnailManager(); }   // 0x0067ddb0
 }
 
+// Advances the thumbnail capture by one frame. Frames are captured in groups that double in size; mFrameOrder holds the
+// place of every frame in the running group, mPendingFrames the frames still to be captured.
 // @ 0x00583c50
-void SP::cAppModeEditorBase_s0058_5d40::SetAnimCaptureOn(uint32_t on)
+void SP::cAppModeEditorBase_s0058_5d40::SetAnimCaptureOn(bool on)
 {
-    (void)on;
+    if (mCaptureBusy)
+        return;
+
+    const uint32_t frame = mCaptureFrame;
+    const bool isDue = frame - mCaptureBase == mCaptureStride || frame == 0;
+    if (isDue || on) {
+        uint32_t index;
+        // Retail reads this before it is set when no place equals the first value looked for (0x00583d03 loads its
+        // stack slot); every value below the size has a place in mFrameOrder, so that does not happen in practice.
+        uint32_t place;
+        if (on && mCaptureGroup > 0) {
+            index = mCaptureSaved;
+        } else if (mCaptureGroup > 0) {
+            const uint32_t pending = *mPendingFrames.mpBegin;
+            mCaptureSaved = pending;
+            mPendingFrames.erase(mPendingFrames.mpBegin);
+            uint32_t value = mFrameOrder.mpBegin[pending] + 1;
+            while (value < (uint32_t)mFrameOrder.size()) {
+                for (uint32_t k = 0; k < (uint32_t)mFrameOrder.size(); ++k) {
+                    if (mFrameOrder.mpBegin[k] == value) {
+                        place = k;
+                        break;
+                    }
+                }
+                --mFrameOrder.mpBegin[place];
+                ++value;
+            }
+            mFrameOrder.mpBegin[pending] = 0x23;
+            index = pending;
+        } else {
+            index = mCaptureFrame;
+        }
+
+        if (!on)
+            mCaptureBase = mCaptureFrame;
+
+        cModelManager_s0057_44b0* const mm = ModelManager_s0057_44b0();
+        eastl::bitset<64> include;
+        eastl::bitset<64> exclude;
+        if (mPaintedSkinSave && mEditorMode == 1) {
+            include.set(mm->GetModelGroup(0x509991e7, 0));
+        } else {
+            include.set(mm->GetModelGroup(0x9138fd8d, 0));
+            include.set(mm->GetModelGroup(0x4fe3913, 0));
+            include.set(mm->GetModelGroup(0xfeb8df2, 0));
+        }
+        mSaveModelWorld->SetModelGroups(&include, &exclude, 4);
+
+        // SetLightingWorld(GetLightingWorld(0), 4, true) with one read of the vtable, as in 0x00574da0
+        cIModelWorld_s0057_44b0* const world = mSaveModelWorld;
+        void** const vtbl = *(void***)world;
+        ((void (__thiscall*)(cIModelWorld_s0057_44b0*, void*, int, bool))vtbl[0x50])(
+            world, ((void* (__thiscall*)(cIModelWorld_s0057_44b0*, int))vtbl[0x51])(world, 0), 4, true);
+
+        n580700::cEditorModelBounds* const& model = (n580700::cEditorModelBounds* const&)mEditorSaveModel;
+        const cSPBoundingBox box = model->GetBoundingBox(false);
+        n580700::cBBoxVector boxes;
+        model->GetBBoxes(boxes);
+
+        IThumbnailService_s0058_3c50* const service = ThumbnailService_s0058_3c50();
+        using n580700::operator+;
+        using n580700::operator*;
+        const cSPVector3 center = (box.mMin + box.mMax) * 0.5f;
+        service->CaptureBoxes(&boxes, mpCaptureViewer, 0x6406f717, &center, mScale, 0.0f);
+        mCaptureBusy = true;
+        ThumbnailService_s0058_3c50()->BeginCapture(mSaveModelWorld, mpCaptureViewer, index, 4, 0x62628f0);
+    }
+
+    ++mCaptureFrame;
+    if (mCaptureTotal < mCaptureFrame) {
+        for (uint32_t i = 1; i < (uint32_t)mFrameOrder.size(); i += 2) {
+            uint32_t j = 0;
+            for (; j < (uint32_t)mFrameOrder.size(); ++j) {
+                if (mFrameOrder.mpBegin[j] == i) {
+                    mPendingFrames.push_back(j);
+                    break;
+                }
+            }
+        }
+        mCaptureGroup = mCaptureTotal;
+        mCaptureTotal *= 2;
+        mCaptureStride *= 2;
+    }
 }
 
 // ---- animation-capture frame ordering (layout from the disassembly) --------------------------
@@ -18229,7 +18347,7 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         if (mCaptureFrame > 0) {
             int n = ((cPropList_s0058_5d40*)SP::sAppProperties)->GetIntProperty(0x5893ee8);
             if (mCaptureFrame - 1 > (uint32_t)(n * n))
-                SetAnimCaptureOn(1);
+                SetAnimCaptureOn(true);
         }
         mSaveState = 2;
     }
@@ -18391,8 +18509,8 @@ void SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(bool stopAnimCapture,
         mDevUI->EnableUndoButton(mUndosLeft > 1);
     }
     mEditorSaveModel->FUN_004adfc0(0);
-    if (stopAnimCapture)   // through the other view: 0x00583c50 is still an empty stub on this one, and cl drops the call
-        ((cAppModeEditorBase_s0058_2fe0*)this)->SetAnimCaptureOn(0);
+    if (stopAnimCapture)
+        SetAnimCaptureOn(false);
 
     if (mEditorMode == 0) {
         if (mPaletteUILoaded && mCreatureId) {
@@ -19267,93 +19385,136 @@ __forceinline void SP::cAppModeEditorBase_s0058_9ce0::InitializeUndoList() { ((S
 __forceinline void SP::cAppModeEditorBase_s0058_9ce0::PrepareAppForNewModel(void* res) { ((SP::cAppModeEditorBase_s0058_6b00*)this)->SP::cAppModeEditorBase_s0058_6b00::PrepareAppForNewModel((SPModel*)res); }
 __forceinline void SP::cAppModeEditorBase_s0058_9ce0::SetCurrentConfig(int cfg, int z0, int z1, int z2) { ResKeyFor579720 k = { z0, z1, z2 }; ((SP::AppBase*)this)->SP::AppBase::SetCurrentConfig(cfg, k); }
 
+// ---- 0x00589ce0: the parts it expands
+struct WStr6 { __declspec(noalias) WStr6& Erase(unsigned int position, unsigned int n); };   // 0x004228e0, SPGonzago/_at_00420000.cpp
+extern "C" bool FUN_004bc6d0(EA::IO::FileStream* stream, s004b9960::EdSettingsResource_9960* resource, int size);   // 0x004bc6d0
+template <class T> inline const T& MinAlt_00589ce(const T& a, const T& b) { return b < a ? b : a; }
+// eastl::basic_string<wchar_t>
+struct FileExtension_s0058_9ce0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    FileExtension_s0058_9ce0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((cWString*)this)->RangeInitialize(p); }
+    ~FileExtension_s0058_9ce0() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    static uint32_t CharStrlen(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        return (uint32_t)(pCurrent - p);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    uint32_t find_last_of(const wchar_t* p, uint32_t position, uint32_t n) const
+    {
+        const uint32_t length = size();
+        if (length) {
+            const wchar_t* const pEnd = mpBegin + MinAlt_00589ce(length - 1, position) + 1;
+            const wchar_t* const pResult = FindLastOf(pEnd, mpBegin, p, p + n);
+            if (pResult != mpBegin)
+                return (uint32_t)((pResult - 1) - mpBegin);
+        }
+        return (uint32_t)-1;
+    }
+    uint32_t find_last_of(const wchar_t* p, uint32_t position = (uint32_t)-1) const { return find_last_of(p, position, CharStrlen(p)); }
+    void erase(uint32_t position, uint32_t n) { ((WStr6*)this)->Erase(position, n); }
+    static int comparei(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int c = CompareI16(pBegin1, pBegin2, (size_t)MinAlt_00589ce(n1, n2));
+        return c != 0 ? c : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+    int comparei(const wchar_t* p) const { return comparei(mpBegin, mpEnd, p, p + CharStrlen(p)); }
+};
+template <class T> struct ScopedRef_s0058_9ce0 {
+    T* mpObject;
+    ScopedRef_s0058_9ce0(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ScopedRef_s0058_9ce0() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+inline int FetchAdd_s0058_9ce0(int* p, int n) { const int result = *p; *p = result + n; return result; }
+struct ScopedModelRef_s0058_9ce0 {
+    typedef EA::RefCountTemplate_s004a_b690<int> Counter;
+    SP::cSPEditorModel_s004a_b690* mpObject;
+    static void AddRef(Counter* p) { ++p->mCount; }
+    static int Release(Counter* p)
+    {
+        const int count = FetchAdd_s0058_9ce0(&p->mCount, -1) - 1;
+        if (count == 0) {
+            p->mCount = 1;
+            delete p;
+            return 0;
+        }
+        return count;
+    }
+    ScopedModelRef_s0058_9ce0(SP::cSPEditorModel_s004a_b690* p) : mpObject(p) { if (mpObject) AddRef(mpObject); }
+    ~ScopedModelRef_s0058_9ce0() { if (mpObject) Release(mpObject); }
+    SP::cSPEditorModel_s004a_b690* operator->() const { return mpObject; }
+    operator SP::cSPEditorModel_s004a_b690*() const { return mpObject; }
+};
+struct ConfigKey_s0058_9ce0 : ResKeyFor579720 { ConfigKey_s0058_9ce0() { instance = 0; type = 0; group = 0; } };
+inline EditorResHeader* GetEditorResource_s0058_9ce0(s004b9960::EdSettingsResource_9960* p) { return p ? (EditorResHeader*)p->Cast(0x3c609f8) : 0; }
+
 // @ 0x00589ce0
 void SP::cAppModeEditorBase_s0058_9ce0::FUN_00589ce0(const wchar_t* path)
 {
-    if (M(uint8_t, 0x2b0) == 0) return;
-
-    WStr s(path);
-    // find the last '.' and keep only the extension: s.erase(0, pos + 1)
-    const wchar_t* dEnd = gDelimiters;
-    while (*dEnd) dEnd++;
-    int n = ((char*)s.me - (char*)s.mb) >> 1;
-    int pos = -1;
-    if (n != 0) {
-        int last = n - 1;
-        const wchar_t* r = FindFirstOfRev(s.mb + last + 1, s.mb, gDelimiters, dEnd);
-        if (r != s.mb) pos = (((char*)r - (char*)s.mb) - 2) >> 1;
+    if (!mbInitialized)
+        return;
+    FileExtension_s0058_9ce0 extension(path);
+    extension.erase(0, extension.find_last_of(L".") + 1);
+    if (extension.size() != 3)
+        return;
+    ResourceTypeIterator_s0058_9ce0 it = mResourceToConfigMap.begin();
+    const ResourceTypeIterator_s0058_9ce0 itEnd = mResourceToConfigMap.end();
+    for (; it != itEnd; ++it) {
+        uint32_t type = it->mKey;
+        if (type == 0)
+            type = mModelType;
+        if (extension.comparei(GetTypeExtension(type)) == 0)
+            break;
     }
-    s.Erase(0, pos + 1);
-
-    if ((((char*)s.me - (char*)s.mb) & ~1) == 6) {
-        // iterate the (type id -> config) map; node layout: +0x10 key
-        char* anchor = (char*)this + 0x1b4;
-        char* node = M(char*, 0x1b8);
-        while (node != anchor) {
-            uint typeId = *(uint*)(node + 0x10);
-            if (typeId == 0) typeId = M(uint, 0x2a8);
-            const wchar_t* ext = GetTypeExtension(typeId);
-            const wchar_t* e = ext;
-            while (*e) e++;
-            int len = (e - ext);
-            int cmpN = len < 3 ? len : 3;
-            if (CompareI16(s.mb, ext, cmpN) == 0 && len == 3) {
-                FileStream* fs = (FileStream*)operator new[](0x22c, "Editor", 0, 0, 0, 0);
-                if (fs) fs = fs->Init(0);
-                if (fs) fs->AddRef();
-                fs->SetPath(path);
-                if (fs->Open(1, 6, 1, 0)) {
-                    RawResource* res = (RawResource*)operator new[](0xac, "Editor", 0, 0, 0, 0);
-                    if (res) res = res->Init();
-                    if (res) res->AddRef();
-                    EditorResource* out = (EditorResource*)operator new[](0xe0, "Editor", 0, 0, 0, 0);
-                    if (out) out = out->Init();
-                    if (out) out->mRefCount++;
-                    if (!ReadResourceFromStream(fs, res, -1) || !out->CopyFrom(res)) {
-                        Key16 e1 = { 0x4000000, 0, 0, 0 };
-                        Key16 e2 = { 0x4000000, 0, 0, 0 };
-                        ShowError(e1, e2);
-                    } else {
-                        EditorResHeader* hdr = res ? res->Cast(0x3c609f8) : 0;
-                        Key16 got;
-                        hdr->ReadKey(&got, gNullKey, 0);
-                        if (KeyEquals(got, gNullKey)) {
-                            int cfg = RemapTypeId(hdr->mModelType);
-                            if (cfg != ((int (__thiscall*)(void*))(*(void***)this)[0x44 / 4])(this))
-                                SetCurrentConfig(cfg, 0, 0, 0);
-                            uint genOut[3] = { 0, 0, 0 };
-                            IDGen* gen = IDGenerator_0067de60();
-                            uint64_t id = MapModeToId(M(uint, 0x2a8));
-                            gen->Generate(genOut, (uint)(id >> 32), (uint)id);
-                            out->mKey.inst = genOut[0];
-                            out->mKey.type = genOut[1];
-                            out->mKey.group = genOut[2];
-                            ((SP::cAppModeEditorBase_s0058_6b00*)this)->PrepareAppForNewModel((SPModel*)out);
-                            M(uint8_t, 0x4b0) = 1;
-                            M(uint8_t, 0x4b1) = 0;
-                            ((SP::cSPEditorUI_s005d_cd80*)M(void*, 0x78))->SelectCurrentTypeInGrid();
-                            InitializeUndoList();
-                            NameProvider_s0058_9ce0* np = (NameProvider_s0058_9ce0*)((char*)this + 0xc);
-                            ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(np->GetA());
-                            ResetEconomy();
-                            fs->Close();
-                        } else {
-                            Out16 mask;
-                            Out16* m = GetMask(&mask);
-                            Key16 mk = { m->w[0], m->w[1], m->w[2], m->w[3] };
-                            ShowError(mk, got);
-                            fs->Close();
-                        }
-                    }
-                    if (out) {
-                        RcRelease_s0058_9ce0(out);
-                    }
-                    if (res) ((RawResource*)res)->Release();
+    if (it != itEnd) {
+        ScopedRef_s0058_9ce0<EA::IO::FileStream> stream(new ("Editor", 0, 0, 0, 0) EA::IO::FileStream((const char*)0));
+        stream->SetPath(path);
+        if (stream->Open(1, 6, 1, 0)) {
+            ScopedRef_s0058_9ce0<s004b9960::EdSettingsResource_9960> resource(new ("Editor", 0, 0, 0, 0) s004b9960::EdSettingsResource_9960);
+            ScopedModelRef_s0058_9ce0 model(new ("Editor", 0, 0, 0, 0) SP::cSPEditorModel_s004a_b690);
+            if (FUN_004bc6d0(stream, resource, -1)
+                && ((cSPEditorModel_s004ae3b0*)(SP::cSPEditorModel_s004a_b690*)model)->LoadFromBinary(resource)) {
+                EditorResHeader* const part = GetEditorResource_s0058_9ce0(resource);
+                Bits128 valid((Bits128::Uninit()));
+                ((PartObj*)part)->CalculateValidity(&valid, *(const Bits128*)&gNullKey, false);
+                if (FUN_004f3d60(valid, *(const Bits128*)&gNullKey)) {
+                    int config = part->mModelType;
+                    config = SP::Editor::GetConfigFromModelType(config);
+                    if (config != GetConfig())
+                        ((SP::AppBase*)this)->SP::AppBase::SetCurrentConfig(config, ConfigKey_s0058_9ce0());
+                    ConfigKey_s0058_9ce0 key;
+                    IDGenerator_0067de60()->Generate((uint*)&key, mModelType, LookupByHash(mModelType));
+                    *(ResKeyFor579720*)&model->mKey = key;
+                    ((SP::cAppModeEditorBase_s0058_6b00*)this)->PrepareAppForNewModel((SPModel*)(SP::cSPEditorModel_s004a_b690*)model);
+                    mbModelLoaded = true;
+                    mbModelChanged = false;
+                    mpEditorUI->SelectCurrentTypeInGrid();
+                    ((SP::cAppModeEditorBase_s0058_5d40*)this)->SP::cAppModeEditorBase_s0058_5d40::InitializeUndoList();
+                    const wchar_t* const name = mNameProvider.GetA();
+                    ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(name);
+                    ((SP::cAppModeEditorBase_s0057_5270*)this)->ResetEconomy();
+                } else {
+                    ((SP::cAppModeEditorBase_s0057_9e20*)this)->HandleRects(
+                        *(const eastl::bitset<128>*)&valid,
+                        (const eastl::bitset<128>&)((SP::cAppModeEditorBase_s0057_9e20*)this)->GetMask());
                 }
-                fs->Release();
-                break;
+                stream->Close();
+            } else {
+                eastl::bitset<128> flags;
+                flags.set(26, true);
+                eastl::bitset<128> mask;
+                mask.set(26, true);
+                ((SP::cAppModeEditorBase_s0057_9e20*)this)->HandleRects(flags, mask);
             }
-            node = (char*)RBTreeIncrement(node);
         }
     }
 }

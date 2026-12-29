@@ -66,6 +66,40 @@ struct MorphedPoint {
     MorphedPoint(const Point_s00fb_2290& a, const Point_s00fb_2290& b) : first(a), second(b) {}
 };
 } }
+namespace s00fb0730 {
+struct Point {
+    float x, y, z;
+    Point() {}
+    Point(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    void Set(const Point& p) { x = p.x; y = p.y; z = p.z; }
+};
+struct Range {
+    float mMin, mMax;
+    void Set(float low, float high) { mMin = low; mMax = high; }
+};
+struct Bounds {
+    Point mMin, mMax;
+    void Reset()
+    {
+        mMin = Point(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+        mMax = Point(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    }
+    void Expand(const Point& p)
+    {
+        if (mMin.x > mMax.x) {
+            mMin = p;
+            mMax = p;
+            return;
+        }
+        if (p.x < mMin.x) mMin.x = p.x;
+        else if (p.x > mMax.x) mMax.x = p.x;
+        if (p.y < mMin.y) mMin.y = p.y;
+        else if (p.y > mMax.y) mMax.y = p.y;
+        if (p.z < mMin.z) mMin.z = p.z;
+        else if (p.z > mMax.z) mMax.z = p.z;
+    }
+};
+}
 namespace SP {
 class cTerrainSphereQuad_s00fb_39b0 { public:
     s00fb1c10::SP::cTerrainSphere* mSphere;     // +0x00
@@ -88,8 +122,10 @@ class cTerrainSphereQuad_s00fb_39b0 { public:
     float mUVScale;                 // +0x60
     unsigned pad64[2];
     bool  mAtmosphereQuad;          // +0x6c
+    s00fb0730::Bounds mBounds;      // +0x70
+    s00fb0730::Range mRadii;        // +0x88 distance from the sphere's center
 
-    void  ExpandBounds(float scaleX, float scaleY);                 // 0x00fb0730
+    void ExpandBounds(float minRadius, float maxRadius);            // 0x00fb0730
     void  UpdateBoundsAndDraw(int mode);                            // 0x00fb0bd0
     void  TraverseSubdivided(int id, float* rect);                  // 0x00fb0d20
     void  ApplyFaceAxes();                                          // 0x00fb1b80
@@ -369,6 +405,60 @@ extern "C" const float g_013eb1bc;                  // 0x013eb1bc (-1.0f)
 extern "C" const unsigned char g_014910a0[][4];     // 0x014910a0
 
 } }
+namespace s00fb0730 {
+struct FacePoint {
+    float u, v;
+    FacePoint() {}
+    FacePoint(float au, float av) : u(au), v(av) {}
+};
+struct CubePoint {
+    FacePoint uv;
+    int face;
+    CubePoint() {}
+    CubePoint(float u, float v, int f) : uv(u, v), face(f) {}
+};
+static __forceinline Point CubeToSphere(const CubePoint& c)
+{
+    const float a = c.uv.u * 2.0f - 1.0f;
+    const float b = c.uv.v * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[c.face >> 1];
+    const float side = (c.face & 1) ? -scale : scale;
+    Point d;
+    (&d.x)[axes[0]] = side * a;
+    (&d.x)[axes[1]] = scale * b;
+    (&d.x)[axes[2]] = side;
+    return d;
+}
+static __forceinline Point operator*(const Point& p, float s) { return Point(p.x * s, p.y * s, p.z * s); }
+}
+// @ 0x00fb0730  the box around the quad's corners, center and edge midpoints at both radii
+void SP::cTerrainSphereQuad_s00fb_39b0::ExpandBounds(float minRadius, float maxRadius)
+{
+    using namespace s00fb0730;
+    using s00fb1c10::SP::FaceUV;
+    mRadii.Set(minRadius, maxRadius);
+    CubePoint samples[9];
+    samples[0] = CubePoint(mFaceMin.u, mFaceMin.v, mFace);
+    samples[1] = CubePoint(mFaceMin.u, mFaceMax.v, mFace);
+    samples[2] = CubePoint(mFaceMax.u, mFaceMin.v, mFace);
+    samples[3] = CubePoint(mFaceMax.u, mFaceMax.v, mFace);
+    const FaceUV mid = 0.5f * (mFaceMin + mFaceMax);
+    samples[4] = CubePoint(mid.u, mid.v, mFace);
+    samples[5] = CubePoint(mFaceMin.u, mid.v, mFace);
+    samples[6] = CubePoint(mid.u, mFaceMin.v, mFace);
+    samples[7] = CubePoint(mFaceMax.u, mid.v, mFace);
+    samples[8] = CubePoint(mid.u, mFaceMax.v, mFace);
+    Point high[9], low[9], directions[9];
+    mBounds.Reset();
+    for (int i = 0; i < 9; ++i) {
+        directions[i] = CubeToSphere(samples[i]);
+        low[i].Set(directions[i] * minRadius);
+        high[i].Set(directions[i] * maxRadius);
+        mBounds.Expand(low[i]);
+        mBounds.Expand(high[i]);
+    }
+}
 // @ 0x00fb1b80  derive the axis permutation and signs from the face id, refresh the uv transform
 void SP::cTerrainSphereQuad_s00fb_39b0::ApplyFaceAxes()
 {

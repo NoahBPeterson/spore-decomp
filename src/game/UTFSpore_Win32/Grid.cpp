@@ -4033,6 +4033,7 @@ struct wstring {  // defined in UTFSpore_Win32/_at_00930000.cpp
 };
 }
 namespace Gr {
+inline const int& MaxInt(const int& a, const int& b) { return a < b ? b : a; }
 struct WinGrid_s0097_bfb0 {
     char     pad0[0x004];
     void*    mWindowVtbl;             // +0x004 (Window subobject vtable)
@@ -4050,9 +4051,10 @@ struct WinGrid_s0097_bfb0 {
     __forceinline float GetRowHeightInternal(int row) { return ((::WinGrid_s0097_9bc0*)this)->GetRowHeightInternal(row); }                                // 0x979f10
     __forceinline void SetSizeCachedActualForRow(int row, int count, float h) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForRow(row, count, h); }       // 0x9789a0
     __forceinline void SetSizeCachedActualForColumn(int col, int count, float w) { ((::WinGrid_s0097_7e50*)this)->SetSizeCachedActualForColumn(col, count, w); }    // 0x978b50
-    bool  CopyCellData(int srcCol, int srcRow, int dstCol, int dstRow, int deep);  // 0x979bc0
     __forceinline void DisposeOfCellData(int col, int row, void* cell, int deep) { ((::EA::UTFWinControls::WinGrid_s0097_4c60*)this)->DisposeOfCellData(col, row, (EA::UTFWinControls::CellData_s0097_4c60*)cell, *(bool*)&deep); }    // 0x975c50
     __forceinline bool RecalculateAll() { return ((::EA::UTFWinControls::WinGrid*)this)->RecalculateAll(); }  // 0x97bc80
+
+    __forceinline void CopyCell(int srcCol, int srcRow, int dstCol, int dstRow) { ((::WinGrid_s0097_9bc0*)this)->CopyCellData(srcCol, srcRow, dstCol, dstRow, false); }
 
     bool  MakeRoom(int col, int row, int amount, int dir);
     bool  MakeRoomForRow(int row, int amount, int dir);  // 0x0097c4f0 (Gr::WinGrid::MakeRoomForRow)
@@ -11558,6 +11560,7 @@ bool EA::UTFWinControls::WinGrid::RecalculateAll()
     return true;
 }
 
+// Shifts cells to make room at (col, row); a negative amount closes up the room instead.
 // @ 0x0097bfb0
 namespace Gr {
 bool WinGrid_s0097_bfb0::MakeRoom(int col, int row, int amount, int dir)
@@ -11565,11 +11568,11 @@ bool WinGrid_s0097_bfb0::MakeRoom(int col, int row, int amount, int dir)
     if (dir == 0)
         dir = 1;
 
-    switch (dir - 1) {
-    case 0:                                   // dir == 1: erase a single cell
+    switch (dir) {
+    case 1:                                   // erase a single cell
         if (amount > 0) {
             SetSizeCachedActualForRow(row, 1, -1.0f);
-            void** cell = 0;
+            void** cell;
             if (mCells.GetCellPtr(col, row, &cell)) {
                 DisposeOfCellData(col, row, *cell, 1);
                 *cell = 0;
@@ -11577,130 +11580,110 @@ bool WinGrid_s0097_bfb0::MakeRoom(int col, int row, int amount, int dir)
         }
         break;
 
-    case 1:                                   // dir == 2: shift row contents left/right
-        if (amount >= 1) {
+    case 2: {                                 // shift the row's cells left
+        int nMin, nMax;
+        if (amount > 0) {
             SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx)) {
-                int t = mn - amount;
-                int start = (t < 0) ? 0 : t;
-                for (int i = start; i <= col - 1; ++i) {
+            if (mCells.GetMinMaxUsedColForRow(row, &nMin, &nMax)) {
+                for (int i = MaxInt(nMin - amount, 0), iEnd = col - 1; i <= iEnd; ++i) {
                     SetSizeCachedActualForColumn(i, 1, -1.0f);
-                    CopyCellData(i + amount, row, i, row, 0);
+                    CopyCell(i + amount, row, i, row);
                 }
             }
         } else if (amount < 0) {
             amount = -amount;
             SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx)) {
-                int i = col + amount;
-                if (i <= mx) {
-                    int d = i - amount;
-                    do {
-                        SetSizeCachedActualForColumn(i, 1, -1.0f);
-                        CopyCellData(i, row, d, row, 0);
-                        ++i; ++d;
-                    } while (i <= mx);
-                }
-            }
-        }
-        break;
-
-    case 2:                                   // dir == 3: shift column contents up/down
-        if (amount >= 1) {
-            SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx)) {
-                int t = mx - amount;
-                int start = (t < 0) ? 0 : t;
-                for (int i = start; i <= row - 1; ++i) {
-                    SetSizeCachedActualForRow(i, 1, -1.0f);
-                    CopyCellData(col, i + amount, col, i, 0);
-                }
-            }
-        } else if (amount < 0) {
-            amount = -amount;
-            SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx)) {
-                int i = row + amount;
-                if (i <= mx) {
-                    int d = i - amount;
-                    do {
-                        SetSizeCachedActualForRow(i, 1, -1.0f);
-                        CopyCellData(col, i, col, d, 0);
-                        ++i; ++d;
-                    } while (i <= mx);
-                }
-            }
-        }
-        break;
-
-    case 3:                                   // dir == 4: open room for columns, right-anchored
-        if (amount >= 1) {
-            SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx)) {
-                int t = amount + mx;
-                if (mnColumnLimit != -1 && t > mnColumnLimit)
-                    t = mnColumnLimit;
-                if (t >= col) {
-                    int d = t - amount;
-                    for (int i = t; i >= col; --i, --d) {
-                        SetSizeCachedActualForColumn(i, 1, -1.0f);
-                        CopyCellData(d, row, i, row, 0);
-                    }
-                }
-            }
-        } else if (amount < 0) {
-            amount = -amount;
-            SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedColForRow(row, &mn, &mx)) {
-                for (int i = col - 1; i >= mn; --i) {
+            if (mCells.GetMinMaxUsedColForRow(row, &nMin, &nMax)) {
+                for (int i = col + amount; i <= nMax; ++i) {
                     SetSizeCachedActualForColumn(i, 1, -1.0f);
-                    CopyCellData(i, row, i + amount, row, 0);
+                    CopyCell(i, row, i - amount, row);
                 }
             }
         }
         break;
+    }
 
-    case 4:                                   // dir == 5: open room for rows, bottom-anchored
-        if (amount >= 1) {
+    case 3: {                                 // shift the column's cells up
+        int nMin, nMax;
+        if (amount > 0) {
             SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx)) {
-                int t = amount + mx;
-                if (mnRowLimit != -1 && t > mnRowLimit)
-                    t = mnRowLimit;
-                if (t >= row) {
-                    int d = t - amount;
-                    for (int i = t; i >= row; --i, --d) {
-                        SetSizeCachedActualForRow(i, 1, -1.0f);
-                        CopyCellData(col, d, col, i, 0);
-                    }
+            if (mCells.GetMinMaxUsedRowForCol(col, &nMin, &nMax)) {
+                for (int i = MaxInt(nMin - amount, 0), iEnd = row - 1; i <= iEnd; ++i) {
+                    SetSizeCachedActualForRow(i, 1, -1.0f);
+                    CopyCell(col, i + amount, col, i);
                 }
             }
         } else if (amount < 0) {
             amount = -amount;
             SetSizeCachedActualForRow(row, 1, -1.0f);
-            int mn = 0, mx = 0;
-            if (mCells.GetMinMaxUsedRowForCol(col, &mn, &mx)) {
-                for (int i = row - 1; i >= mn; --i) {
+            if (mCells.GetMinMaxUsedRowForCol(col, &nMin, &nMax)) {
+                for (int i = row + amount; i <= nMax; ++i) {
                     SetSizeCachedActualForRow(i, 1, -1.0f);
-                    CopyCellData(col, i, col, i + amount, 0);
+                    CopyCell(col, i, col, i - amount);
                 }
             }
         }
         break;
+    }
+
+    case 4: {                                 // shift the row's cells right, up to the column limit
+        int nMin, nMax;
+        if (amount > 0) {
+            SetSizeCachedActualForRow(row, 1, -1.0f);
+            if (mCells.GetMinMaxUsedColForRow(row, &nMin, &nMax)) {
+                int i = nMax + amount;
+                if (mnColumnLimit != -1 && i > mnColumnLimit)
+                    i = mnColumnLimit;
+                for (; i >= col; --i) {
+                    SetSizeCachedActualForColumn(i, 1, -1.0f);
+                    CopyCell(i - amount, row, i, row);
+                }
+            }
+        } else if (amount < 0) {
+            amount = -amount;
+            SetSizeCachedActualForRow(row, 1, -1.0f);
+            if (mCells.GetMinMaxUsedColForRow(row, &nMin, &nMax)) {
+                for (int i = col - 1; i >= nMin; --i) {
+                    SetSizeCachedActualForColumn(i, 1, -1.0f);
+                    CopyCell(i, row, i + amount, row);
+                }
+            }
+        }
+        break;
+    }
+
+    case 5: {                                 // shift the column's cells down, up to the row limit
+        int nMin, nMax;
+        if (amount > 0) {
+            SetSizeCachedActualForRow(row, 1, -1.0f);
+            if (mCells.GetMinMaxUsedRowForCol(col, &nMin, &nMax)) {
+                int i = nMax + amount;
+                if (mnRowLimit != -1 && i > mnRowLimit)
+                    i = mnRowLimit;
+                for (; i >= row; --i) {
+                    SetSizeCachedActualForRow(i, 1, -1.0f);
+                    CopyCell(col, i - amount, col, i);
+                }
+            }
+        } else if (amount < 0) {
+            amount = -amount;
+            SetSizeCachedActualForRow(row, 1, -1.0f);
+            if (mCells.GetMinMaxUsedRowForCol(col, &nMin, &nMax)) {
+                for (int i = row - 1; i >= nMin; --i) {
+                    SetSizeCachedActualForRow(i, 1, -1.0f);
+                    CopyCell(col, i, col, i + amount);
+                }
+            }
+        }
+        break;
+    }
 
     default:
         return false;
     }
 
     mbDirty = true;
-    ((void(__thiscall*)(void*, int, int))GVT((char*)this + 4, 0x7c / 4))((char*)this + 4, 8, 1);
+    ((EA::UTFWin::IWindow*)((char*)this + 4))->SetFlag(8, true);
     return true;
 }
 }  // namespace Gr
