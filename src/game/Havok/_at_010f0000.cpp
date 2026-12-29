@@ -1156,10 +1156,6 @@ struct hkProcessCdPoint_s010f_d4c0 {
     unsigned short   m_pad22;            // +0x22
     unsigned int     m_pad24[3];         // +0x24
 };
-struct hkContactPoint_s010f_d4c0 {
-    hkVector4_s010f_d4c0 m_position;           // +0x00
-    hkVector4_s010f_d4c0 m_separatingNormal;   // +0x10  w is the distance
-};
 struct hkPotentialContact {
     hkProcessCdPoint_s010f_d4c0* m_firstFreeContactPoint;   // +0x0
     void*                        m_entry;                   // +0x4
@@ -1180,7 +1176,7 @@ public:
     virtual void v00();
     virtual void v04();
     virtual hkContactPointId addContactPoint(const hkCdBody_s010f_d4c0& a, const hkCdBody_s010f_d4c0& b,
-                                             const hkCollisionInput_s010f_d4c0& input, const hkContactPoint_s010f_d4c0& cp);  // +0x08
+                                             const hkCollisionInput_s010f_d4c0& input, const hkContactPoint_s010f_3460& cp);  // +0x08
     virtual hkInt32 reserveContactPoints(hkInt32 n);                                               // +0x0c
     virtual void removeContactPoint(hkContactPointId id);                                          // +0x10
 };
@@ -1245,8 +1241,8 @@ public:
 };
 class hkBoxBoxManifold_s0110_b3a0;
 class hkBoxBoxCollisionDetection_s0110_b3a0 { public: void calcManifold(hkBoxBoxManifold_s0110_b3a0& manifold) const; };   // 0x0110b3a0
-template <class V>
-static __forceinline void hkVectorCopy4(V& self, const V& a) { self.x = a.x; self.y = a.y; self.z = a.z; self.w = a.w; }
+template <class V, class W>
+static __forceinline void hkVectorCopy4(V& self, const W& a) { self.x = a.x; self.y = a.y; self.z = a.z; self.w = a.w; }
 static __forceinline void hkTransformCopy(hkTransform_s010f_d4c0& self, const hkTransform_s010f_d4c0& a)
 {
     hkVectorCopy4(self.m_rotation.c0, a.m_rotation.c0);
@@ -1328,7 +1324,7 @@ extern "C" void     __cdecl hkCollideCapsuleUtilManifoldCapsVsTriangle(const hkV
                                                                       const hkVector4_s010f_d4c0* triangle, float triRadius,
                                                                       const void* triangleCache,
                                                                       float maxDistance, int singleCheck,
-                                                                      hkContactPoint_s010f_d4c0* out);     // 0x01107270
+                                                                      hkContactPoint_s010f_3460* out);     // 0x01107270
 // The point `in` under the transform `t`; x, y and z are the caller's.
 #define HK_TRANSFORM_POINT(out, t, in)                                                                                       \
     x = in.x;                                                                                                                \
@@ -2546,7 +2542,7 @@ void* __cdecl hkCapsuleTriangleAgent3_process(const hkAgent3ProcessInput& input,
         HK_TRANSFORM_POINT(triangleWorld[2], transform, triangle->m_vertex[2]);
     }
 
-    hkContactPoint_s010f_d4c0 points[3];
+    hkContactPoint_s010f_3460 points[3];
     hkCapsuleTriangleCache3* cache = (hkCapsuleTriangleCache3*)agentData;
     hkCollideCapsuleUtilManifoldCapsVsTriangle(capsuleWorld, capsule->m_radius, triangleWorld, triangle->m_radius,
                                                cache->m_triangleCache, 3.40282e+38f, 1, points);

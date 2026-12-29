@@ -3720,8 +3720,9 @@ int hkBoxBoxCollisionDetection_s0110_b3a0::findClosestPoint(hkBoxBoxManifold_s01
             fpp.m_featureIndexB = fcp.m_featureIdB;
             if (manifoldHasPoint(manifold, fcp))
                 return 1;
-            const hkBool_s0110_b3a0 isValid = edgeEdgeValidationDataFromFeatureId(fpp);
-            found = isValid;
+            const hkBool_s010d_9470 isValid = ((const hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600((hkFeaturePointCache_s0110_a0d0&)fpp);
+            if (isValid)
+                found = true;
         }
         if (found)
             return 2;
