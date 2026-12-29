@@ -7173,20 +7173,50 @@ float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
 }
 }  // namespace SP
 
+// A point or direction of the ray cast.
+struct RayVector {
+    float x, y, z;
+    RayVector() {}
+    RayVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    RayVector& operator=(const RayVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline RayVector operator*(const RayVector& v, float s) { return RayVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline RayVector operator+(const RayVector& a, const RayVector& b) { return RayVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float LengthSquared(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline cCubeMapCoord ToCube(const RayVector& v)
+{
+    cCubeMapCoord r;
+    DirToCubeInto(r, v);
+    return r;
+}
+static __forceinline float Length(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.y * v.y;
+    sum += v.z * v.z;
+    return sqrtf(sum);
+}
+
 // @ 0x00f8e6c0
 extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out) throw(...)
 {
     float hi = scale * 1.001f + base;
     float lo = base - scale * 1.001f;
-    Vec3f o = *origin;
-    Vec3f d = *dir;
-    float len2 = (o.y * o.y + o.x * o.x) + o.z * o.z;
+    const RayVector o(origin->x, origin->y, origin->z);
+    const RayVector d(dir->x, dir->y, dir->z);
+    const float len2 = (o.x * o.x + o.y * o.y) + o.z * o.z;
     if (lo * lo > len2)
         return false;
 
     cCubeMapCoord uv;
     DirToCubeInto(uv, o);
-    float r = map->GetFloat(&uv) * scale + base;
+    const float r = map->GetFloat(&uv) * scale + base;
     if (r * r > len2)
         return false;
 
@@ -7202,56 +7232,47 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
     if (IntersectRaySphere((float const*)&o, (float const*)&d, lo, &t0, &t1) && tmin < t0)
         tmax = Min(tmax, t0);
 
-    float len = sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z);
-    float inv = 1.0f / len;
-    float nx = d.x * inv;
-    float ny = d.y * inv;
-    float nz = d.z * inv;
-    float t = len * tmin;
-    float tEnd = len * tmax + 2.0f;
-    float prev = t;
-    if (!(tEnd > t))
-        return false;
+    const float len = Length(d);
+    const RayVector n = d * (1.0f / len);
+    tmin *= len;
+    tmax *= len;
+    float t = tmin;
+    float prev = tmin;
+    const float tEnd = tmax + 2.0f;
 
-    Vec3f p;
-    for (;;) {
-        p.x = nx * t + o.x;
-        p.y = ny * t + o.y;
-        p.z = nz * t + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (rr >= pl)
-            break;
+    // March in steps of two units; bisect the step that goes under the terrain.
+    RayVector p;
+    while (tEnd > t) {
+        const RayVector point = n * t + o;
+        p = point;
+        uv = ToCube(point);
+        float height = map->GetFloat(&uv) * scale + base;
+        height = height * height;
+        if (height >= LengthSquared(point)) {
+            tmin = prev;
+            tmax = t;
+            for (int i = 0; i < 20; ++i) {
+                t = (tmax + tmin) * 0.5f;
+                const RayVector point = n * t + o;
+                p = point;
+                uv = ToCube(point);
+                float height = map->GetFloat(&uv) * scale + base;
+                height = height * height;
+                const float distance = LengthSquared(point);
+                if (fabsf(height - distance) < 0.01f)
+                    break;
+                if (height >= distance)
+                    tmax = t;
+                else
+                    tmin = t;
+            }
+            *out = *(const Vec3f*)&p;
+            return true;
+        }
         prev = t;
         t = t + 2.0f;
-        if (!(tEnd > t))
-            return false;
     }
-
-    float a = prev;
-    float b = t;
-    for (int i = 0; i < 20; i++) {
-        float mid = (b + a) * 0.5f;
-        p.x = nx * mid + o.x;
-        p.y = ny * mid + o.y;
-        p.z = nz * mid + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (fabsf(rr - pl) < 0.01f)
-            break;
-        if (!(rr >= pl))
-            a = mid;
-        else
-            b = mid;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
-    return true;
+    return false;
 }
 
 // ---- Simulator eastl vector insert specialisations (0x00f8eef0 .. 0x00f8f330) ----
