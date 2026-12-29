@@ -3710,8 +3710,8 @@ struct Fn005766e0 { __forceinline void f(void* p) { *(::cRefCountedPtr*)this = *
 struct Fn00c37740 { void* __thiscall f(void*); }; // 0x00c37740
 struct Fn00bfc860 { __forceinline void f(void* p) { ((::Fn00bfc860*)this)->BaseWriteAsText((::RefObj4*)p); } };  // 0x00bfc860 cGameData::WriteAsText
 // FUN_00b4c850: declared above
-static const int kPropMineState01 = 0xb033b403;
-static const int kPropMineState02 = 0x137e8e0;
+static const int kTypeGameDataUFO = 0xb033b403;
+static const int kTypeVehicle = 0x137e8e0;
 static void HolderAssign(IRefObject_s00c3a180** ppDst, IRefObject_s00c3a180* pSrc)
 {
     IRefObject_s00c3a180* pOld = *ppDst;
@@ -4176,8 +4176,8 @@ void cSPGameDataUFO_s00c3a180::SetNPCToolIndexed(void* pTool, int index)
     if (pOld != 0)
         vcall_addref4(pOld);
     if (pTool != 0 && this->mUFOType != 7) {
-        vcall_5c((IRefObject_s00c3a180*)pTool, kPropMineState01);
-        vcall_5c((IRefObject_s00c3a180*)pTool, kPropMineState02);
+        vcall_5c((IRefObject_s00c3a180*)pTool, kTypeGameDataUFO);
+        vcall_5c((IRefObject_s00c3a180*)pTool, kTypeVehicle);
         switch (index) {
         case 1: ((Fn005766e0*)ppSlot)->f(&this->mp798); break;
         case 2: ((Fn005766e0*)ppSlot)->f(&this->mp79c); break;

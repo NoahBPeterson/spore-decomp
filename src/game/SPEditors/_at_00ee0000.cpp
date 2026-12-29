@@ -10288,7 +10288,7 @@ struct IntrusivePtr_s00eec5c0 {
 };
 bool __cdecl GetPropertyAsKey_s00eec5c0(SP::cPropertyList* list, uint32_t hash, ResourceKey* out);
 bool __cdecl GetBoolProperty_s00eec5c0(SP::cPropertyList* list, uint32_t hash, void* out);
-extern uint32_t g_16c78bc, g_16c78c0;
+extern uint32_t sPowerupTypeId, sPowerupTypeIdGuard;
 struct cGameData_s00b1_81d0 { int* GetDefinition(); };
 struct B20_s00eec5c0      { char pad[0x56c]; float mF56c; };
 struct ObjB20_s00eec5c0   { char pad[0xb20]; B20_s00eec5c0* mB20;  };
@@ -10511,15 +10511,15 @@ __declspec(noinline) void* __cdecl FUN_00eeca60(void* outv, void* inv)
         IntrusivePtr_s00eec5c0<SP::cPropertyList> ptr;
         PropMgr_s00eec5c0* pm = (PropMgr_s00eec5c0*)(PropMgr*)(SP::PropertyManager());
         if (pm->GetPropertyList(k.instanceID, k.groupID, &ptr)) {
-            uint32_t* once = &g_16c78c0;
+            uint32_t* once = &sPowerupTypeIdGuard;
             if ((*once & 1) == 0) {
                 *once |= 1;
-                g_16c78bc = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
+                sPowerupTypeId = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1);
             }
-            void* prop;
-            uint32_t key = g_16c78bc;
-            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, (const EA::Variant **)&prop) &&
-                *(uint16_t*)((char*)prop + 0x12) == 10) {
+            const EA::Variant* prop;
+            uint32_t key = sPowerupTypeId;
+            // Gameplay objects have a powerupType (a number: type 10), and use an empty key of their own.
+            if (ptr && ((SP::cPropertyList*)ptr)->GetProperty(key, &prop) && prop->mTypeId == 10) {
                 out->instanceID = 0;
                 out->typeID = 0xf0000001;
                 out->groupID = 0;
@@ -12414,8 +12414,8 @@ const double kInitTime_s00ee_a7c0 = 1000.0;   // 0x0148ad68
 float g_15ac964_s00ee_ebd0;   // 0x015ac964
 float g_15ac968_s00ee_ebd0;   // 0x015ac968
 float g_15ac96c_s00ee_ebd0 = 1.0f;   // 0x015ac96c
-uint32_t g_16c78bc;   // 0x016c78bc
-uint32_t g_16c78c0;   // 0x016c78c0
+uint32_t sPowerupTypeId;   // 0x016c78bc
+uint32_t sPowerupTypeIdGuard;   // 0x016c78c0
 float g_16c78d0_s00ee_ebd0;   // 0x016c78d0
 float g_16c78d4_s00ee_ebd0;   // 0x016c78d4
 float gDefaultPatrolDistance;   // 0x016c79f4

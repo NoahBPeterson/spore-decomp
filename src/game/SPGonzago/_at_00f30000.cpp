@@ -8930,17 +8930,18 @@ int TutorialManager::FUN_00f3c160(int index)
 void CallD() { g_15b0534.fn(0x55c0377, g_15b0530); }
 
 // @ 0x00F3C1D0
-void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c)
+// The defaults for three of an object's settings in an act.  Damage and jump both start as the object's powerupAmount.
+void __cdecl FUN_00f3c1d0(unsigned* key, float* damageTuning, float* radiusTuning, float* jumpTuning)
 {
-    *a = 10.0f;
-    *b = 10.0f;
-    *c = 10.0f;
+    *damageTuning = 10.0f;
+    *radiusTuning = 10.0f;
+    *jumpTuning = 10.0f;
     AutoRefCount<PropertyList> propList;
     if (!PropertyManager()->GetPropertyList(key[0], key[2], propList.AsPPTypeParam()))
         return;
-    *a = GetPropertyT_float(propList, 0x6219412b, 10.0f);
-    *b = GetPropertyT_float(propList, 0x15321d59, 10.0f);
-    *c = GetPropertyT_float(propList, 0x6219412b, 10.0f);
+    *damageTuning = GetPropertyT_float(propList, 0x6219412b, 10.0f);   // powerupAmount
+    *radiusTuning = GetPropertyT_float(propList, 0x15321d59, 10.0f);
+    *jumpTuning = GetPropertyT_float(propList, 0x6219412b, 10.0f);     // powerupAmount
 }
 
 // @ 0x00f3c2c0
