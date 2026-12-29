@@ -1197,25 +1197,25 @@ struct cMetaParticlesEffect_s00a9_dc00 {
 uint32_t g_Mask[2];     // 0x01678f3c (bitset mask)
 extern const float kZero;      // 0x01485378
 extern "C" uint32_t g_Mask5430;    // 0x01565430
-extern float g_HalfPi;         // 0x01565424
-float g_Inv = 0.0f;            // 0x01678ffc
-extern float g_Mat9[9];        // 0x01679010
+// Own copies of gQuarterPi and DAT_01678ffc; static, so a store through a float pointer does not reload them.
+static float g_HalfPi = 0.7853982f;  // 0x01565424
+static float g_Inv = 0.0f;           // 0x01678ffc
+extern Matrix33 g_Mat9;        // 0x01679010
 extern RandomLinearCongruential g_Random_s00a9_ddd0;   // 0x016778dc (sRandom_Swarm)
-static inline double RandRange(double lo, double hi)
+struct Range_s00a9_ddd0 { float lo, hi; };
+static __forceinline double RandRange(double lo, double hi)
 {
-    double r = g_Random_s00a9_ddd0.RandomDoubleUniform();
-    double v = r * (hi - lo) + lo;
-    if (v < hi) {
-        if (v < lo) return lo;
-        return v;
-    }
-    return hi;
+    double value = g_Random_s00a9_ddd0.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (value < lo) return lo;
+    return value;
 }
+static __forceinline double RandRange(const Range_s00a9_ddd0& r) { return RandRange(r.lo, r.hi); }
 struct Xform_s00a9_ddd0 {
     uint32_t flags;      // +0x00 (this+0x30)
     Vector3 t;              // +0x04
     float scale;         // +0x10
-    float m[9];          // +0x14 (this+0x44)
+    Matrix33 m;          // +0x14 (this+0x44)
     void Transform(Vector3* v);   // FUN_007cdee0 (thiscall)
 };
 struct FxObj {
@@ -1238,26 +1238,26 @@ struct FxObj {
 struct FxFactory {
     FxObj* Create(uint32_t a, uint32_t b, uint32_t c, uint32_t d);   // FUN_00a714f0
 };
-struct FxSub_s00a9_ddd0 { uint32_t w[13]; };                // 0x34 bytes (desc+0x200 array)
-struct FxState_s00a9_ddd0 { uint32_t w[6]; };               // 0x18 bytes (particle+0x4c array)
-void FxStateInit(FxState_s00a9_ddd0* st, FxSub_s00a9_ddd0* sub, Vector3* dir, int flag);   // FUN_00a79430 (thiscall, see below)
+struct PathPoints_s00a9_ddd0 {
+    uint32_t begin, end;
+    bool empty() const { return begin == end; }
+};
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
-    float lifeMin;           // +0x10
-    float lifeMax;           // +0x14
+    Range_s00a9_ddd0 life;   // +0x10
     uint32_t pad18[5];
     uint32_t emitDir[6];     // +0x2c
-    uint32_t emitSpeed[8];   // +0x44
+    float emitSpeed[8];      // +0x44
     float f64;               // +0x64
     uint32_t pad68[7];
     float* p84;              // +0x84
     uint32_t pad88[4];
     float sizeVary;          // +0x98
     uint32_t pad9c[15];
-    float fd8, fdc, fe0;     // +0xd8
+    Vector3 spinVary;        // +0xd8
     uint32_t pade4[8];
-    float vary104, vary108, vary10c;   // +0x104
+    Vector3 varyColor;       // +0x104
     uint32_t pad110[5];
     float vary124;           // +0x124
     uint32_t key128;         // +0x128
@@ -1269,10 +1269,12 @@ struct Desc {
     float attract;           // +0x158
     Vector3 attractPos;         // +0x15c
     uint32_t pad168[38];
-    FxSub_s00a9_ddd0 subs[2];           // +0x200
+    EA::Swarm::cRandomWalk subs[2];  // +0x200
+    EA::Swarm::cRandomWalk& Sub(int i) { return subs[i]; }
     uint32_t pad268[16];
-    uint32_t obj2a8[1];      // +0x2a8
+    PathPoints_s00a9_ddd0 path;   // +0x2a8
 };
+typedef rw::math::fpu::QuaternionTemplate<float, 0> tQuat;
 struct Particle_s00a9_ddd0 {
     uint32_t node[2];
     float age;               // +0x08
@@ -1286,11 +1288,11 @@ struct Particle_s00a9_ddd0 {
     Vector3 color;              // +0x38
     uint32_t pad44;
     float f48;               // +0x48
-    FxState_s00a9_ddd0 st[2];           // +0x4c
+    EA::Swarm::cRWState st[2];  // +0x4c
     FxObj* fx;               // +0x7c
-    float quat[4];           // +0x80
+    tQuat quat;              // +0x80
     int index;               // +0x90
-    float f94, f98, f9c;     // +0x94
+    Vector3 spin;            // +0x94
 };
 struct Sampler_s00a9_ddd0 {             // vtable object at this+0x19c
 virtual void s0();
@@ -1311,18 +1313,33 @@ virtual void h0();
 virtual void h1();
 virtual void h2();
 virtual void h3();
-    virtual bool Collide(Vector3* a, Vector3* b, Vector3* out, float* quat, int pa, int pb);   // +0x10
+    virtual bool Collide(Vector3* a, Vector3* b, Vector3* out, tQuat* quat, int pa, int pb);   // +0x10
 virtual void h5();
 virtual void h6();
 virtual void h7();
 virtual void h8();
 virtual void h9();
     virtual void h10();
-    virtual void Apply(uint32_t* spec, int dst, void* arg);                           // +0x2c
+    virtual void Apply(void* spec, int dst, void* arg);                           // +0x2c
+};
+struct Bits_s00a9_ddd0 {
+    uint32_t w;
+    bool Any() const { return w != 0; }
+};
+static __forceinline Bits_s00a9_ddd0 operator&(const Bits_s00a9_ddd0& a, const Bits_s00a9_ddd0& b)
+{
+    Bits_s00a9_ddd0 r = a;
+    r.w &= b.w;
+    return r;
+}
+struct Surface_s00a9_ddd0 {
+    Bits_s00a9_ddd0 flags;   // +0x00
+    uint32_t pad4[7];
+    float push;              // +0x20: how far a particle is moved along the hit normal
 };
 struct SpawnRec {
     HitObj* a;               // +0x00
-    uint32_t* b;             // +0x04
+    Surface_s00a9_ddd0* b;   // +0x04
     int has8;                // +0x08
     int c;                   // +0x0c
     int has10;               // +0x10
@@ -1333,13 +1350,37 @@ Vector3* FUN_00a817c0(Vector3* out, Vector3* in, float f);         // cdecl
 extern "C" Vector3* FUN_00a81580(Vector3* out, Vector3* in) throw(...);                  // cdecl
 Vector3* FUN_007cdbe0_s00a9_ddd0(Vector3* out, void* in);                  // cdecl
 float FUN_00a78f80(float f);                              // cdecl
-float* QuatFromMatrix33(float* out, float* m, float z);   // 0x472b80 cdecl
+tQuat* QuatFromMatrix33(tQuat* out, const Matrix33* m, float z);   // 0x472b80 cdecl
+struct cAxis : Vector3 {
+    cAxis() {}
+    cAxis(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
+};
 struct SpawnArgs {
-    short kind, one;
+    unsigned short kind, one;
     Vector3 pos;
     float s;
-    float m[9];
+    Vector3 axis[3];
+    __forceinline SpawnArgs(const Vector3& p)
+    {
+        s = 1.0f;
+        axis[0] = cAxis(*(const Vector3*)g_Mat9.m[0]);
+        axis[1] = cAxis(*(const Vector3*)g_Mat9.m[1]);
+        axis[2] = cAxis(*(const Vector3*)g_Mat9.m[2]);
+        pos = p;
+        kind = 4;
+        one = 1;
+    }
 };
+
+static __forceinline bool TestFlag(const uint32_t* flags, int n) { return (flags[n >> 5] >> (n & 31)) & 1; }
+// Whether two 64-bit flag sets have a flag in common.
+static __forceinline bool HasCommonFlag(const uint32_t* a, const uint32_t* b)
+{
+    uint32_t common[2];
+    common[0] = a[0] & b[0];
+    common[1] = a[1] & b[1];
+    return (common[0] | common[1]) != 0;
+}
 struct ParticleEmitter_s00a9_ddd0 {
     uint32_t pad0[3];
     Desc* desc;                  // +0x0c
@@ -1374,7 +1415,16 @@ struct ParticleEmitter_s00a9_ddd0 {
     uint32_t pad200[5];
     uint8_t b214;                // +0x214
     uint8_t pad215[3];
-    uint32_t p218, p21c;         // +0x218
+    PathPoints_s00a9_ddd0 path;  // +0x218: used instead of the description's when not empty
+    __forceinline bool InitFromPath(Particle_s00a9_ddd0* p)
+    {
+        if (TestFlag(desc->flags, 26)) {
+            const PathPoints_s00a9_ddd0& points = path.empty() ? desc->path : path;
+            if (FUN_00a79660(&p->age, (void*)&points))
+                return true;
+        }
+        return false;
+    }
     uint32_t pad220[3];
     uint8_t b22c;                // +0x22c
     uint8_t pad22d[3];
@@ -1386,19 +1436,6 @@ struct ParticleEmitter_s00a9_ddd0 {
     bool CheckSpawn(Particle_s00a9_ddd0* p);          // FUN_00a9c710
     bool InitParticle(Particle_s00a9_ddd0* p);        // @ 0x00a9ddd0
 };
-static inline Vector3 V3Mul(float x, float y, float z, float s) { Vector3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
-static inline void V3AddTo(Vector3& v, const Vector3& a) { v.x += a.x; v.y += a.y; v.z += a.z; }
-static inline float AtanApprox(float y, float x)
-{
-    float ay = fabsf(y) + 1e-10f;
-    float ax = fabsf(x);
-    float r = (ay - ax) / (ax + ay);
-    r = (0.9817f - (r * r) * 0.1963f) * r;
-    if (x < 0.0f) r = g_HalfPi * 3.0f - r;
-    else r = r + g_HalfPi;
-    if (y < 0.0f) r = -r;
-    return r;
-}
 // ---- items of slice s00a9ddd0 end
 
 // ---- items of slice s00a9ef80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5067,271 +5104,297 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
     return UpdateParticleCheap(p, dt);
 }
 
-// @ 0x00a9ddd0
+static __forceinline cSpawnVector SpawnTimes(const Vector3& v, float s)
+{
+    const float x = v.x * s, y = v.y * s, z = v.z * s;
+    return cSpawnVector(x, y, z);
+}
+static __forceinline cSpawnVector RotateSpawn(const Vector3& v, const Matrix33& m)
+{
+    const float x = m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[0][0] * v.x;
+    const float y = m.m[0][1] * v.x + m.m[1][1] * v.y + m.m[2][1] * v.z;
+    const float z = m.m[0][2] * v.x + m.m[1][2] * v.y + m.m[2][2] * v.z;
+    return cSpawnVector(x, y, z);
+}
+// The vector turned by a unit quaternion.
+static __forceinline cSpawnVector RotateByQuat(const Vector3& v, const tQuat& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    const float x = ((wy + xz) * v.z + (xy - wz) * v.y) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x;
+    const float y = ((wz + xy) * v.x + (yz - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y;
+    const float z = ((xz - wy) * v.x + (wx + yz) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z;
+    return cSpawnVector(x, y, z);
+}
+// Fast atan2: a cubic in the quotient, good to about 0.01 radians.
+static __forceinline float AtanApprox(float y, float x)
+{
+    const float ay = fabsf(y) + 1e-10f;
+    const float ax = fabsf(x);
+    float r = (ay - ax) / (ay + ax);
+    r = (0.9817f - r * r * 0.1963f) * r;
+    r = x >= 0.0f ? r + g_HalfPi : g_HalfPi * 3.0f - r;
+    return y >= 0.0f ? r : -r;
+}
+static __forceinline float InTurns(float a) { return (1.0f / g_Inv) * a; }
+static __forceinline void Translate(Vector3& v, const Vector3& o)
+{
+    const float x = o.x + v.x, y = o.y + v.y, z = o.z + v.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline void MoveByTransform(const Xform_s00a9_ddd0& xf, Vector3& v)
+{
+    if (xf.flags & 2)
+        v = RotateSpawn(v, xf.m);
+    {
+        const float x = v.x * xf.scale;
+        const float y = v.y * xf.scale;
+        const float z = v.z * xf.scale;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+    Translate(v, xf.t);
+}
+static __forceinline cSpawnVector SpawnScaled(const Vector3& v, const float& s)
+{
+    const float x = s * v.x, y = s * v.y, z = s * v.z;
+    return cSpawnVector(x, y, z);
+}
+static __forceinline void MoveBy(Vector3& v, const Vector3& offset)
+{
+    v.x = offset.x + v.x;
+    v.y = offset.y + v.y;
+    v.z = offset.z + v.z;
+}
 bool ParticleEmitter_s00a9_ddd0::InitParticle(Particle_s00a9_ddd0* p)
 {
-    bool fromVolume;
-    bool hasQuat;
-    Vector3 tmp;
-    Vector3 dir;
-    float spd;
-    float nx, ny, nz;
-    Vec4 col;
-    Vector3 hit;
-
+    float speed;
+    Vector3 direction;
     p->age = 0.0f;
-    p->life = (float)(RandRange(desc->lifeMin, desc->lifeMax) * f144);
+    p->life = (float)(RandRange(desc->life) * f144);
 
-    fromVolume = false;
-    if (Bit(desc->flags[0], 0x1a)) {
-        uint32_t* r = &p218;
-        if (p218 == p21c) r = (uint32_t*)((char*)desc + 0x2a8);
-        if (FUN_00a79660(&p->age, r))
-            fromVolume = true;
-    }
-    if (!fromVolume) {
-        {
-            Desc* d = desc;
-            Vector3* v;
-            if (d->f64 >= kZero) {
-                p->pos = *FUN_00a817c0(&tmp, &v1a4, d->f64);
-            } else {
-                if (Bit(d->flags[0], 4))
-                    v = FUN_00a81580(&tmp, &v1a4);
-                else
-                    v = FUN_007cdbe0_s00a9_ddd0(&tmp, &v1a4);
-                p->pos = *v;
-            }
+    bool fromPath;
+    if (InitFromPath(p)) {
+        fromPath = true;
+    } else {
+        fromPath = false;
+        if (desc->f64 >= kZero) {
+            Vector3 value;
+            p->pos = *FUN_00a817c0(&value, &v1a4, desc->f64);
+        } else if (TestFlag(desc->flags, 4)) {
+            Vector3 value;
+            p->pos = *FUN_00a81580(&value, &v1a4);
+        } else {
+            Vector3 value;
+            p->pos = *FUN_007cdbe0_s00a9_ddd0(&value, &v1a4);
         }
 
-        if ((desc->flags[0] & g_Mask[0]) | (desc->flags[1] & g_Mask[1])) {
+        if (HasCommonFlag(desc->flags, g_Mask)) {
             if (!CheckSpawn(p))
                 return false;
         }
 
         {
-            Vector3* v = FUN_007cdbe0_s00a9_ddd0(&tmp, desc->emitDir);
-            dir = *v;
-            spd = FUN_007cdb90(desc->emitSpeed) * f13c;
-            p->vel = dir;
-            float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
-            if (l2 > 0.0f) {
-                float s = spd / sqrtf(l2);
-                p->vel.x = p->vel.x * s;
-                p->vel.y = p->vel.y * s;
-                p->vel.z = s * p->vel.z;
-            }
-            Desc* d = desc;
-            float k = d->attract;
-            if (k != 0.0f) {
-                float dy = p->pos.y - d->attractPos.y;
-                float dz = p->pos.z - d->attractPos.z;
-                float dx = p->pos.x - d->attractPos.x;
-                float m2 = (dz * dz + dy * dy) + dx * dx;
-                if (m2 > 1e-6f) {
-                    float s = k / sqrtf(m2);
-                    Vector3 a = V3Mul(dx, dy, dz, s);
-                    V3AddTo(p->vel, a);
-                }
+            Vector3 value;
+            direction = *FUN_007cdbe0_s00a9_ddd0(&value, desc->emitDir);
+        }
+        speed = FUN_007cdb90(desc->emitSpeed) * f13c;
+        p->vel = direction;
+        const float lengthSquared = LengthSquared(p->vel);
+        if (lengthSquared > 0.0f) {
+            const float scale = speed / sqrtf(lengthSquared);
+            p->vel.x *= scale;
+            p->vel.y *= scale;
+            p->vel.z *= scale;
+        }
+        const float attract = desc->attract;
+        if (attract != 0.0f) {
+            const Vector3& pos = p->pos;
+            const cSpawnVector delta = Difference(pos, desc->attractPos);
+            const float distanceSquared = LengthSquared(delta);
+            if (distanceSquared > 1e-6f) {
+                const float pull = attract / sqrtf(distanceSquared);
+                AddTo(p->vel, SpawnTimes(delta, pull));
             }
         }
     }
 
+    const float one = 1.0f;
     {
-        float v;
-        v = desc->sizeVary;
-        p->size = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary124;
-        p->alpha = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary104;
-        p->color.x = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary108;
-        p->color.y = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary10c;
-        p->color.z = (float)RandRange(1.0 - v, v + 1.0);
+        const float vary = desc->sizeVary;
+        const float size = (float)RandRange(one - vary, vary + one);
+        p->size = size;
+    }
+    {
+        const float vary = desc->vary124;
+        const float alpha = (float)RandRange(one - vary, vary + one);
+        p->alpha = alpha;
+    }
+    {
+        const float vary = desc->varyColor.x;
+        const float red = (float)RandRange(one - vary, vary + one);
+        p->color.x = red;
+    }
+    {
+        const float vary = desc->varyColor.y;
+        const float green = (float)RandRange(one - vary, vary + one);
+        p->color.y = green;
+    }
+    {
+        const float vary = desc->varyColor.z;
+        const float blue = (float)RandRange(one - vary, vary + one);
+        p->color.z = blue;
     }
 
     if (sampler) {
-        tmp = p->pos;
+        Vector3& position = p->pos;
+        cStreamVector point(position);
         if (b1a2) {
-            xf30.Transform(&tmp);
-            xf68.Transform(&tmp);
+            xf30.Transform(&point);
+            xf68.Transform(&point);
         }
-        if (sampler->Contains(&tmp)) {
-            sampler->Sample(&col, &p->pos);
-            p->alpha = col.w * p->alpha;
-            p->color.x = p->color.x * col.x;
-            p->color.y = p->color.y * col.y;
-            p->color.z = p->color.z * col.z;
+        if (sampler->Contains(&point)) {
+            Vec4 sample;
+            sampler->Sample(&sample, &p->pos);
+            const float& opacity = sample.w;
+            p->alpha *= opacity;
+            p->color = cSpawnVector(p->color.x * sample.x, p->color.y * sample.y, p->color.z * sample.z);
         }
     }
 
     {
-        float v = desc->fd8;
-        p->f98 = (v > kZero) ? FUN_00a78f80(v) : kOne;
-        v = desc->fdc;
-        p->f9c = (v > kZero) ? FUN_00a78f80(v) : kOne;
-        v = desc->fe0;
-        p->f94 = (v > kZero) ? FUN_00a78f80(v) : kOne;
+        const float vary = desc->spinVary.x;
+        if (vary > kZero)
+            p->spin.y = FUN_00a78f80(vary);
+        else
+            p->spin.y = 1.0f;
+    }
+    {
+        const float vary = desc->spinVary.y;
+        if (vary > kZero)
+            p->spin.z = FUN_00a78f80(vary);
+        else
+            p->spin.z = 1.0f;
+    }
+    {
+        const float vary = desc->spinVary.z;
+        if (vary > kZero)
+            p->spin.x = FUN_00a78f80(vary);
+        else
+            p->spin.x = 1.0f;
     }
 
-    if (Bit(desc->flags[0], 0xb))
+    if (TestFlag(desc->flags, 11))
         p->size = xf30.scale * p->size;
 
-    Vector3* pv = &p->pos;
-    if (xf30.flags & 2) {
-        float y = pv->y, z = pv->z, x = pv->x;
-        nx = (xf30.m[3] * y + xf30.m[6] * z) + xf30.m[0] * x;
-        ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
-        nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-        pv->x = nx; pv->y = ny; pv->z = nz;
-    }
-    {
-        float s = xf30.scale;
-        float x = pv->x;
-        pv->z = pv->z * s;
-        pv->y = s * pv->y;
-        pv->x = x * s;
-        pv->x = pv->x + xf30.t.x;
-        pv->y = xf30.t.y + pv->y;
-        pv->z = xf30.t.z + pv->z;
-    }
+    MoveByTransform(xf30, p->pos);
 
     {
-        FxObj* n = factory->Create(desc->key12c, desc->key128, u10, u1c);
+        FxObj* created = factory->Create(desc->key12c, desc->key128, u10, u1c);
         FxObj* old = p->fx;
-        if (n != old) {
-            if (n) n->AddRef();
-            p->fx = n;
-            if (old) old->Release();
+        if (created != old) {
+            if (created)
+                created->AddRef();
+            p->fx = created;
+            if (old)
+                old->Release();
         }
     }
 
     if (i1fc != 0) {
         void* arg = 0;
-        if (desc->key12c == 0) {
-            if (p->fx) arg = (char*)p->fx - 4;
-        }
-        int off = p->index * i1fc + i1e8;
+        if (desc->key12c == 0)
+            arg = p->fx ? (char*)p->fx - 4 : 0;
+        const int offset = p->index * i1fc + i1e8;
         for (SpawnRec* r = recBegin; r != recEnd; r++) {
             if (r->has10)
-                r->a->Apply(r->b, r->c14 + off, arg);
+                r->a->Apply(r->b, r->c14 + offset, arg);
         }
     }
 
-    p->quat[3] = kOne;
-    hasQuat = false;
+    p->quat.w = 1.0f;
+    bool turned = false;
+    Vector3 rotated;
     if (b214) {
-        int baseA = i1d4;
-        int baseB = p->index * i1fc + i1e8;
+        const int baseA = i1d4;
+        const int baseB = p->index * i1fc + i1e8;
         for (SpawnRec* r = recBegin; r != recEnd; r++) {
-            if ((*r->b & g_Mask5430) == 0)
+            if (!(r->b->flags & *(const Bits_s00a9_ddd0*)&g_Mask5430).Any())
                 continue;
-            int pa = r->has8 ? r->c + baseA : 0;
-            int pb = r->has10 ? r->c14 + baseB : 0;
-            if (Bit(desc->flags[1], 2) == 0) {
-                if (r->a->Collide(pv, pv, &hit, 0, pa, pb)) {
-                    float sc = ((float*)r->b)[8];
-                    if (sc != 0.0f) {
-                        pv->x = pv->x + hit.x * sc;
-                        pv->y = hit.y * sc + pv->y;
-                        pv->z = hit.z * sc + pv->z;
+            const int pa = r->has8 ? r->c + baseA : 0;
+            const int pb = r->has10 ? r->c14 + baseB : 0;
+            Vector3 hit;
+            if (TestFlag(desc->flags, 34)) {
+                if (r->a->Collide(&p->pos, &p->pos, &hit, &p->quat, pa, pb)) {
+                    if (r->b->push != 0.0f)
+                        AddTo(p->pos, SpawnScaled(hit, r->b->push));
+                    if (TestFlag(desc->flags, 35)) {
+                        tQuat value;
+                        p->quat = *QuatFromMatrix33(&value, &xf30.m, 0.0f);
                     }
+                    turned = true;
+                    rotated = RotateByQuat(p->vel, p->quat);
                     break;
                 }
             } else {
-                if (r->a->Collide(pv, pv, &hit, p->quat, pa, pb)) {
-                    float sc = ((float*)r->b)[8];
-                    if (sc != 0.0f) {
-                        pv->x = hit.x * sc + pv->x;
-                        pv->y = hit.y * sc + pv->y;
-                        pv->z = hit.z * sc + pv->z;
-                    }
-                    if (Bit(desc->flags[1], 3)) {
-                        float* q = QuatFromMatrix33((float*)&col, xf30.m, 0.0f);
-                        p->quat[0] = q[0];
-                        p->quat[1] = q[1];
-                        p->quat[2] = q[2];
-                        p->quat[3] = q[3];
-                    }
-                    float qx = p->quat[0], qy = p->quat[1], qz = p->quat[2], qw = p->quat[3];
-                    float zy = qz * qy;
-                    float yx = qy * qx;
-                    float wy = qw * qy;
-                    float vx = p->vel.x;
-                    nx = ((wy + qz * qx) * p->vel.z + (yx - qw * qz) * p->vel.y) * 2.0f
-                         + (1.0f - (qz * qz + qy * qy) * 2.0f) * vx;
-                    ny = ((qw * qz + yx) * vx + (zy - qw * qx) * p->vel.z) * 2.0f
-                         + (1.0f - (qz * qz + qx * qx) * 2.0f) * p->vel.y;
-                    nz = ((qz * qx - wy) * vx + (qw * qx + zy) * p->vel.y) * 2.0f
-                         + (1.0f - (qy * qy + qx * qx) * 2.0f) * p->vel.z;
-                    hasQuat = true;
+                if (r->a->Collide(&p->pos, &p->pos, &hit, 0, pa, pb)) {
+                    if (r->b->push != 0.0f)
+                        MoveBy(p->pos, SpawnScaled(hit, r->b->push));
+                    break;
                 }
             }
         }
     }
-    if (hasQuat || (xf30.flags & 2)) {
-        if (!hasQuat) {
-            float y = p->vel.y, z = p->vel.z, x = p->vel.x;
-            nx = (xf30.m[3] * y + xf30.m[6] * z) + x * xf30.m[0];
-            ny = (xf30.m[1] * x + xf30.m[4] * y) + xf30.m[7] * z;
-            nz = (xf30.m[2] * x + xf30.m[5] * y) + xf30.m[8] * z;
-        }
-        p->vel.x = nx;
-        p->vel.y = ny;
-        p->vel.z = nz;
+    if (turned)
+        p->vel = rotated;
+    else if (xf30.flags & 2)
+        p->vel = RotateSpawn(p->vel, xf30.m);
+
+    if (!fromPath && TestFlag(desc->flags, 3))
+        AddTo(p->pos, SpawnTimes(SpawnScaled(SpawnTimes(p->vel, 0.5f), *desc->p84), 1.0f / speed));
+
+    if (!turned && desc->mode134 == 1) {
+        p->spin.z += 1.0f / g_Inv * AtanApprox(xf30.m.m[0][1], xf30.m.m[0][0]);
+        p->spin.y += 1.0f / g_Inv * AtanApprox(xf30.m.m[0][1], xf30.m.m[0][0]);
+        p->spin.x += 1.0f / g_Inv * AtanApprox(xf30.m.m[0][1], xf30.m.m[0][0]);
     }
 
-    if (!fromVolume && Bit(desc->flags[0], 3)) {
-        float g = **(float**)&desc->p84;
-        float inv = 1.0f / spd;
-        pv->x = ((p->vel.x * 0.5f) * g) * inv + pv->x;
-        pv->y = ((p->vel.y * 0.5f) * g) * inv + pv->y;
-        pv->z = ((p->vel.z * 0.5f) * g) * inv + pv->z;
-    }
-
-    if (!hasQuat && desc->mode134 == 1) {
-        float inv = 1.0f / g_Inv;
-        p->f9c = inv * AtanApprox(xf30.m[1], xf30.m[0]) + p->f9c;
-        p->f98 = inv * AtanApprox(xf30.m[1], xf30.m[0]) + p->f98;
-        p->f94 = inv * AtanApprox(xf30.m[1], xf30.m[0]) + p->f94;
-    }
-
-    {
-        uint8_t m = desc->mode134;
-        if (m < 2 || m > 4) {
-            if (!hasQuat)
-                p->f48 = (1.0f / g_Inv) * AtanApprox(xf30.m[1], xf30.m[0]);
-        } else {
-            *(uint32_t*)&p->f48 = 0xc479c000;
-        }
-    }
+    if (desc->mode134 >= 2 && desc->mode134 <= 4)
+        p->f48 = -999.0f;
+    else if (!turned)
+        p->f48 = InTurns(AtanApprox(xf30.m.m[0][1], xf30.m.m[0][0]));
 
     if (p->fx) {
         if (b22c)
             p->fx->v9(0, u230);
-        if ((u238 & u23c) != 0xffffffff)
+        if (*(const unsigned __int64*)&u238 != 0xffffffffffffffffui64)
             p->fx->v8(0, &u238, 1);
-        if ((u240 & u244) != 0xffffffff)
+        if (*(const unsigned __int64*)&u240 != 0xffffffffffffffffui64)
             p->fx->v8(1, &u240, 1);
         if (i234 >= 0)
             p->fx->v8(2, (uint32_t*)&i234, 1);
-        SpawnArgs a;
-        a.kind = 4;
-        a.one = 1;
-        a.pos = *pv;
-        a.s = 1.0f;
-        for (int i = 0; i < 9; i++) a.m[i] = g_Mat9[i];
-        p->fx->v6(&a, &xf68);
+        SpawnArgs args(p->pos);
+        p->fx->v6(&args, &xf68);
         if (!b22)
             p->fx->v10(0);
         p->fx->v2(0);
     }
 
-    if (!fromVolume && Bit(desc->flags[0], 0x14)) {
-        int f = (desc->flags[0] >> 0x15) & 1;
+    Desc* const& description = desc;
+    if (!fromPath && TestFlag(description->flags, 20)) {
+        const bool local = TestFlag(description->flags, 21);
         for (int i = 0; i < 2; i++)
-            FxStateInit(&p->st[i], &desc->subs[i], &dir, f);
+            p->st[i].Init(description->Sub(i), direction, local);
     }
     return true;
 }
@@ -5381,7 +5444,7 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
 // globals this file uses, with the values the game starts with
 MeshStreamerTable gMeshStreamerTable;  // 0x01676050
 float g16786e4 = 0.0f;  // 0x016786dc
-float g_Mat9[9];  // 0x01679010
+Matrix33 g_Mat9;  // 0x01679010
 extern "C" uint32_t g_Mask5430 = 14;  // 0x01565430
 
 // ---- model-particle streaming (moved from match/slices/s00a9f170) -------------
