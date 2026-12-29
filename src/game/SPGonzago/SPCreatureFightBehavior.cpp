@@ -1221,13 +1221,13 @@ extern "C" char DAT_013f94d4[];  // 0x013f94d4
 namespace SP {
 }
 namespace SP {
-const uint32_t kTypeCreatureAnimal = 0x18eb4b7;
+const uint32_t kNounCreatureCitizen = 0x18eb4b7;
 }
 namespace SP {
-const uint32_t kTypeA = 0x18ebadc;
+const uint32_t kNounGameDataUFO = 0x18ebadc;
 }
 namespace SP {
-const uint32_t kTypeB = 0x18c6de8;
+const uint32_t kNounVehicle = 0x18c6de8;
 }
 namespace SP {
 struct CastObj { char pad[0xb1c]; int mb1c; };
@@ -2008,8 +2008,8 @@ bool FIGHT_Tick(FightMem_s00d6_7d30* mem, cSPCreatureBase_s00d6_7d30* self, Targ
         Handle* noun;
         CastObj* other;
         if (target && (noun = target->GetHandle()) != 0
-            && (FUN_00ac80d0_00ac80d0((IObj*)noun, kTypeA)
-                || ((other = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)noun, kTypeB)) != 0 && other->mb1c == 2)))
+            && (FUN_00ac80d0_00ac80d0((IObj*)noun, kNounGameDataUFO)
+                || ((other = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)noun, kNounVehicle)) != 0 && other->mb1c == 2)))
             mem->m3c = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x65cc9d6, -1, 0);
         else
             mem->m3c = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x65cc342, -1, 0);
@@ -2391,7 +2391,7 @@ int FUN_00d66710(FightMem_s00d6_7d30* mem, cSPCreatureBase_s00d6_7d30* self, Tar
     if (farAnimal && mem->mDistance < 1.0f)
         farAnimal = false;
     TargetCreature_s00d66710* vehicle;
-    if (!isSpecial && !((vehicle = target->GetCreature()) != 0 && vehicle->GetTypeId() == kTypeA) && !farAnimal) {
+    if (!isSpecial && !((vehicle = target->GetCreature()) != 0 && vehicle->GetTypeId() == kNounGameDataUFO) && !farAnimal) {
         abilities.flip();
         if (mem->mbAttackOnSight)
             abilities.reset(31);
@@ -3136,7 +3136,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         return true;
 
     uint32_t mustSee = flags & 8;
-    if (!mustSee && targetCreature && targetCreature->GetTypeId() == kTypeCreatureAnimal) {
+    if (!mustSee && targetCreature && targetCreature->GetTypeId() == kNounCreatureCitizen) {
         const Vec3* tp = targetCreature->mLoco.GetPosition();
         const Vec3* mp = self->mLoco.GetPosition();
         if (DistSq(*mp, *tp) < 400.0f)
@@ -3158,7 +3158,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                         found = FUN_00d655d0(self, targetCitizen, mem->m50, mem->m54);
                     }
                 } else {
-                    found = FUN_00d66400(self, FUN_00ac80d0_00ac80d0((IObj*)targetCreature, kTypeCreatureAnimal), mem->m50, mem->m54);
+                    found = FUN_00d66400(self, FUN_00ac80d0_00ac80d0((IObj*)targetCreature, kNounCreatureCitizen), mem->m50, mem->m54);
                 }
                 if (!found)
                     break;
@@ -3224,10 +3224,10 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     if (!targetCreature && targetOwner) {
         void* h = target->GetHandle();
         if (h) {
-            if (FUN_00ac80d0_00ac80d0((IObj*)h, kTypeA))
+            if (FUN_00ac80d0_00ac80d0((IObj*)h, kNounGameDataUFO))
                 specialTarget = true;
             else {
-                CastObj* c = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)h, kTypeB);
+                CastObj* c = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)h, kNounVehicle);
                 if (c) {
                     if (c->mb1c == 2)
                         specialTarget = true;

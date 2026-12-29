@@ -4,6 +4,7 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20260@@YAXHHM@Z  00f20260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f202b0@@YAXPAUIVObj@@PAX@Z  00f202b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20350@@YA_NPAUIVObj@@MP6AXPAUUIEntry@@@Z@Z  00f20350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20940@@YAXPAUUIEntry@@@Z  00f20940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f203c0@@YA_NPAUIVObj@@MP6AXPAUUIEntry@@@Z@Z  00f203c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f20440@@YAXXZ  00f20440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f204c0@@YAXM@Z  00f204c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
