@@ -4907,7 +4907,7 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 }
 
 // @ 0x00c8e890
-Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
+Vec6* __fastcall FUN_00c8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
     Vec6* __restrict result = pOut;
     Vec6 empty;
