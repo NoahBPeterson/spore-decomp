@@ -38,3 +38,4 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?AdvanceBack@Interpolator_s011fe2c0@oldanimation@rw@@QAEHM@Z  011fe2c0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?Alloc@cMultiBlender@@QAEHIIIUKeyShape@@I@Z  011fda60  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?GetResourceDescriptor@Interpolator_s011fe2c0@oldanimation@rw@@SA?AUMemoryDescriptor@23@IUBlendCounts@23@H@Z  011fe550  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?SampleTrackKeys@@YAXPAU__m128@@PBQBDHMPBUKeyFormat@@PBUTrackInfo@@@Z  01200010  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
