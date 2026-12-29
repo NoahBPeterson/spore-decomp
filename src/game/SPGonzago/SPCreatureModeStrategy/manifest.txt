@@ -143,3 +143,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SignalCreatureEvent@cCreatureModeStrategy_s00d3_c970@SP@@QAEXI@Z  00d3cdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@cCreatureCollectableItemsScenario@@QAE_NIPAUScenarioEvent@@@Z  00d48010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateTrigger@cCreatureTriggerSystem@@QAE_NPAUcTriggerRec@@PAX1@Z  00d46c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetupHatchAtNest@SP@@YAXXZ  00d40ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

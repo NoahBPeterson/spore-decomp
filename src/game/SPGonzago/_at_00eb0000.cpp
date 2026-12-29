@@ -133,54 +133,50 @@ struct Matrix3_s00eb4420 { float m[3][3]; };
 struct cSPQuaternion_s00eb6490 { float x, y, z, w; };
 
 // ---- from s00eb5480 ---------------------------------------------------------------------------
-struct cSPVector3_s00eb5480
-{
-	float x, y, z;
-	cSPVector3_s00eb5480() {}
-	cSPVector3_s00eb5480(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
 
-	float SquaredLength() const { return x * x + y * y + z * z; }
-	cSPVector3_s00eb5480& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-	bool operator==(const cSPVector3_s00eb5480& b) const { return x == b.x && y == b.y && z == b.z; }
-	float Dot(const cSPVector3_s00eb5480& b) const { return x * b.x + y * b.y + z * b.z; }
-	float DotXYZ(const cSPVector3_s00eb5480& b) const { float d = x * b.x; d += y * b.y; d += z * b.z; return d; }
+struct cSPVector3_s00eb5480 : public RwVector3
+{
+	cSPVector3_s00eb5480() {}
+	cSPVector3_s00eb5480(float _x, float _y, float _z) { x = _x; y = _y; z = _z; }
+	cSPVector3_s00eb5480(const cSPVector3_s00eb5480& v) { x = v.x; y = v.y; z = v.z; }
+	cSPVector3_s00eb5480(const RwVector3& v) { x = v.x; y = v.y; z = v.z; }
+	cSPVector3_s00eb5480& operator=(const RwVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+
 	float Length() const { return sqrtf(x * x + y * y + z * z); }
 	static cSPVector3_s00eb5480 ZERO;   // 0x016C9058
 };
-static inline cSPVector3_s00eb5480 operator-(const cSPVector3_s00eb5480& a, const cSPVector3_s00eb5480& b) { cSPVector3_s00eb5480 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-static inline cSPVector3_s00eb5480 operator*(const cSPVector3_s00eb5480& a, float s) { cSPVector3_s00eb5480 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-static inline cSPVector3_s00eb5480 operator/(const cSPVector3_s00eb5480& a, float s) { cSPVector3_s00eb5480 r; r.x = a.x / s; r.y = a.y / s; r.z = a.z / s; return r; }
 
-struct cSPQuaternion_s00eb5480
+struct cSPQuaternion_s00eb5480 : public RwQuaternion
 {
-	float x, y, z, w;
 	cSPQuaternion_s00eb5480() {}
-	cSPQuaternion_s00eb5480(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
-	__forceinline void Set(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+	cSPQuaternion_s00eb5480(float _x, float _y, float _z, float _w) { x = _x; y = _y; z = _z; w = _w; }
+	cSPQuaternion_s00eb5480(const cSPQuaternion_s00eb5480& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+	cSPQuaternion_s00eb5480(const RwQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+	cSPQuaternion_s00eb5480& operator=(const RwQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+	__forceinline void Set(const RwQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 
-	float SquaredLength() const { return x * x + y * y + z * z + w * w; }
-	cSPQuaternion_s00eb5480& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
-	float Dot(const cSPQuaternion_s00eb5480& b) const { return x * b.x + y * b.y + z * b.z + w * b.w; }
-	float DotXYZW(const cSPQuaternion_s00eb5480& b) const { float d = x * b.x; d += y * b.y; d += z * b.z; d += w * b.w; return d; }
-	float Length() const { return sqrtf(x * x + y * y + z * z + w * w); }
 	static cSPQuaternion_s00eb5480 ZERO;   // 0x016C9064
 };
-static inline cSPQuaternion_s00eb5480 operator-(const cSPQuaternion_s00eb5480& a) { cSPQuaternion_s00eb5480 r; r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; return r; }
-static inline cSPQuaternion_s00eb5480 operator-(const cSPQuaternion_s00eb5480& a, const cSPQuaternion_s00eb5480& b) { cSPQuaternion_s00eb5480 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; return r; }
-static inline cSPQuaternion_s00eb5480 operator*(const cSPQuaternion_s00eb5480& a, float s) { cSPQuaternion_s00eb5480 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
-static inline cSPQuaternion_s00eb5480 operator/(const cSPQuaternion_s00eb5480& a, float s) { cSPQuaternion_s00eb5480 r; r.x = a.x / s; r.y = a.y / s; r.z = a.z / s; r.w = a.w / s; return r; }
 
-static inline cSPVector3_s00eb5480 Normalize(const cSPVector3_s00eb5480& v)
-{
-	volatile float invv = (float)(1.0 / sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z));
-	float inv = invv;
-	return cSPVector3_s00eb5480(inv * v.x, v.y * inv, v.z * inv);
-}
-static inline cSPQuaternion_s00eb5480 Normalize(const cSPQuaternion_s00eb5480& q)
-{
-	volatile float inv = (float)(1.0 / sqrt((double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z + (double)q.w * q.w));
-	return cSPQuaternion_s00eb5480(inv * q.x, inv * q.y, inv * q.z, inv * q.w);
-}
+static __forceinline RwVector3 MakeVector(float x, float y, float z) { RwVector3 r; r.x = x; r.y = y; r.z = z; return r; }
+static __forceinline RwQuaternion MakeQuaternion(float x, float y, float z, float w) { RwQuaternion r; r.x = x; r.y = y; r.z = z; r.w = w; return r; }
+static __forceinline RwVector3 operator-(const RwVector3& a, const RwVector3& b) { return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline RwQuaternion operator-(const RwQuaternion& a, const RwQuaternion& b) { return MakeQuaternion(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+static __forceinline RwQuaternion operator*(const RwQuaternion& q, float s) { return MakeQuaternion(q.x * s, q.y * s, q.z * s, q.w * s); }
+static __forceinline RwVector3 operator/(const RwVector3& v, float s) { return v * (1.0f / s); }
+static __forceinline RwQuaternion operator/(const RwQuaternion& q, float s) { return q * (1.0f / s); }
+static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Dot(const RwQuaternion& a, const RwQuaternion& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+static __forceinline float Length(const RwVector3& v) { return (float)sqrt(Dot(v, v)); }
+static __forceinline float Length(const RwQuaternion& q) { return (float)sqrt(Dot(q, q)); }
+static __forceinline cSPVector3_s00eb5480 Normalize(const RwVector3& v) { return cSPVector3_s00eb5480(v * (1.0f / Length(v))); }
+static __forceinline cSPQuaternion_s00eb5480 Normalize(const RwQuaternion& q) { return cSPQuaternion_s00eb5480(q * (1.0f / Length(q))); }
+// The part of v at a right angle to the unit vector n.
+static __forceinline cSPVector3_s00eb5480 Perpendicular(const RwVector3& v, const RwVector3& n) { return cSPVector3_s00eb5480(v - n * Dot(v, n)); }
+static __forceinline cSPQuaternion_s00eb5480 Perpendicular(const RwQuaternion& v, const RwQuaternion& n) { return cSPQuaternion_s00eb5480(v - n * Dot(v, n)); }
 
 namespace eastl {
 template <class T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
@@ -706,7 +702,7 @@ template <class T> class cHermiteSplineInterpolation_s00eb5480
 	T Evaluate(float t);
 };
 
-extern const float kLerpEaseScale;
+static float sLerpEaseScale = 0.95f;
 
 class cGameCinematicsCameraController_s00eb5480
 {
@@ -825,7 +821,7 @@ void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaT
 		mSubjectDirection.mCurrent = mDirectionSpline.Evaluate(mSubjectDirection.mCurrentTime);
 		mSubjectDirection.mCurrent = Normalize(mSubjectDirection.mCurrent);
 		mSubjectDirection.mVelocity = (mSubjectDirection.mCurrent - prev) / deltaTime;
-		mSubjectDirection.mVelocity = mSubjectDirection.mVelocity - mSubjectDirection.mCurrent * mSubjectDirection.mCurrent.DotXYZ(mSubjectDirection.mVelocity);
+		mSubjectDirection.mVelocity = Perpendicular(mSubjectDirection.mVelocity, mSubjectDirection.mCurrent);
 	}
 	if (mOrientation.mCurrentTime < 1.0f)
 	{
@@ -834,7 +830,7 @@ void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaT
 		mOrientation.mCurrent = mOrientationSpline.Evaluate(mOrientation.mCurrentTime);
 		mOrientation.mCurrent = Normalize(mOrientation.mCurrent);
 		mOrientation.mVelocity = (mOrientation.mCurrent - prev) / deltaTime;
-		mOrientation.mVelocity = mOrientation.mVelocity - mOrientation.mCurrent * mOrientation.mCurrent.DotXYZW(mOrientation.mVelocity);
+		mOrientation.mVelocity = Perpendicular(mOrientation.mVelocity, mOrientation.mCurrent);
 	}
 	if (mCamOffset.mCurrentTime < 1.0f)
 	{
@@ -852,23 +848,23 @@ void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaT
 	}
 	if (mCameraTheta.mCurrentTime < 1.0f)
 	{
-		float prev = mCameraTheta.mCurrent;
 		mCameraTheta.mCurrentTime += deltaTime;
-		float remaining = (1.0f - mCameraTheta.mCurrentTime) * kLerpEaseScale;
-		mCameraTheta.mCurrent = BezierEval(mCameraTheta.mCurrent, mCameraTheta.mVelocity, mCameraTheta.mTarget,
-			0.0f, eastl::max(deltaTime, remaining), deltaTime);
+		float prev = mCameraTheta.mCurrent;
+		float remaining = 1.0f - mCameraTheta.mCurrentTime;
+		float duration = eastl::max(deltaTime, remaining * sLerpEaseScale);
+		mCameraTheta.mCurrent = BezierEval(mCameraTheta.mCurrent, mCameraTheta.mVelocity, mCameraTheta.mTarget, 0.0f, duration, deltaTime);
 		mCameraTheta.mVelocity = (mCameraTheta.mCurrent - prev) / deltaTime;
 	}
 	if (mSubjectRadius.mCurrentTime < 1.0f)
 	{
-		float prev = mSubjectRadius.mCurrent;
 		mSubjectRadius.mCurrentTime += deltaTime;
+		float prev = mSubjectRadius.mCurrent;
 		float remaining = 1.0f - mSubjectRadius.mCurrentTime;
-		mSubjectRadius.mCurrent = BezierEval(mSubjectRadius.mCurrent, mSubjectRadius.mVelocity, mSubjectRadius.mTarget,
-			0.0f, eastl::max(deltaTime, remaining), deltaTime);
+		float duration = eastl::max(deltaTime, remaining);
+		mSubjectRadius.mCurrent = BezierEval(mSubjectRadius.mCurrent, mSubjectRadius.mVelocity, mSubjectRadius.mTarget, 0.0f, duration, deltaTime);
 		mSubjectRadius.mVelocity = (mSubjectRadius.mCurrent - prev) / deltaTime;
 	}
-	mSubjectPosition.mCurrent = mSubjectDirection.mCurrent * mSubjectRadius.mCurrent;
+	mSubjectPosition.mCurrent = (const RwVector3&)cSPVector3_s00eb5480(mSubjectDirection.mCurrent * mSubjectRadius.mCurrent);
 }
 
 class cTerrainSphere { public: cSPQuaternion_s00eb5480 BuildSurfaceOrientation(const cSPVector3_s00eb5480& position, const cSPQuaternion_s00eb5480& current); };

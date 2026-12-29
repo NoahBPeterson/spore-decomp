@@ -16622,7 +16622,7 @@ struct SoundMap {
     int mCompare; TreeNode* mpRight; TreeNode* mpLeft; TreeNode* mpParent; char mColor; uint32_t mnSize; int mAllocator;
     TreeNode* begin() { return mpLeft; } TreeNode* end() { return (TreeNode*)&mpRight; }
     void DoNukeSubtree(TreeNode* node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
-    void clear() {
+    __forceinline void clear() {
         TreeNode* node = mpParent;
         while (node) { DoNukeSubtree(node->mpRight); TreeNode* const left = node->mpLeft; operator delete[](node); node = left; }
         reset();
@@ -16665,12 +16665,30 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cf20()
     using namespace creature_shutdown;
     creature_shutdown::Creature& creature = *(creature_shutdown::Creature*)this;
     ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(0);
-    for (HashIterator i = creature.mEffects.begin(); i.mpNode != creature.mEffects.end(); ++i)
-        i.mpNode->mpEffect->Stop(0);
-    creature.mEffects.clear();
-    for (HashIterator i = creature.mGraspedEffects.begin(); i.mpNode != creature.mGraspedEffects.end(); ++i)
-        i.mpNode->mpEffect->Stop(0);
-    creature.mGraspedEffects.clear();
+    {
+        HashIterator i = creature.mEffects.begin();
+        HashNode** bucket = i.mpBucket;
+        HashNode* node = i.mpNode;
+        while (node != creature.mEffects.end()) {
+            node->mpEffect->Stop(0);
+            node = node->mpNext;
+            while (!node)
+                node = *++bucket;
+        }
+        creature.mEffects.clear();
+    }
+    {
+        HashIterator i = creature.mGraspedEffects.begin();
+        HashNode** bucket = i.mpBucket;
+        HashNode* node = i.mpNode;
+        while (node != creature.mGraspedEffects.end()) {
+            node->mpEffect->Stop(0);
+            node = node->mpNext;
+            while (!node)
+                node = *++bucket;
+        }
+        creature.mGraspedEffects.clear();
+    }
     for (TreeNode* i = creature.mSounds.begin(); i != creature.mSounds.end(); i = TreeIncrement(i)) {
         StopSound(i->mSound);
         ReleaseSound(i->mSound);

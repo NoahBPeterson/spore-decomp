@@ -4192,7 +4192,6 @@ public:
     virtual void Refresh(int reason);   // +0x28
 };
 static __forceinline SpeciesRecord_00ba48b0* SpeciesOf_00ba48b0(CModeObj* self, uint key) { return (SpeciesRecord_00ba48b0*)((Ht*)&self->mStates)->GetOrAdd1((const void*)key); }
-static __forceinline const uint* ArchetypeOf_00ba48b0(void* creature) { return (const uint*)((SP::cSPCreatureBase*)creature)->GetArchetype(); }
 static __forceinline void ForgetNest_00ba48b0(void* creature)
 {
     COps_s00c0_4590* const noun = (COps_s00c0_4590*)COMInterfaceCast(creature);
@@ -4220,6 +4219,7 @@ static __forceinline void Store_00ba48b0(CModeObj* self, uint key, void* creatur
 void CModeObj::Method(int a, uint b, void* c)
 {
     Creature_00ba48b0* const creature = (Creature_00ba48b0*)c;
+    SP::cSPCreatureBase* const base = (SP::cSPCreatureBase*)creature;
     Goal* const goal = (Goal*)this;
     int now = goal->Resolve((const void*)b, c, 0);
     const int before = now;
@@ -4248,7 +4248,7 @@ void CModeObj::Method(int a, uint b, void* c)
             }
             return;
         }
-        if (!ArchetypeOf_00ba48b0(c))
+        if (!base->GetArchetype())
             return;
     }
 
@@ -4288,11 +4288,11 @@ void CModeObj::Method(int a, uint b, void* c)
                 ((ContObj*)SP_AchievementsController())->AutoTest(0x343100cc, 1);
             SpeciesRecord_00ba48b0* const species = SpeciesOf_00ba48b0(this, b);
             ++species->mEvents;
-            if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x400 / 4]) {
+            if ((uint)species->mEvents >= base->GetArchetype()->numToKillForExtinction) {
                 now = 5;
                 FUN_00ba4600(c);
                 isExtinct = true;
-            } else if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x3fc / 4]) {
+            } else if ((uint)species->mEvents >= base->GetArchetype()->numToKillForFearfulRelationship) {
                 if ((uint)goal->Field4((const void*)b) > 1 || now == 5)
                     now = 5;
                 else
@@ -4315,7 +4315,7 @@ void CModeObj::Method(int a, uint b, void* c)
     case 5: {
         SpeciesRecord_00ba48b0* const species = SpeciesOf_00ba48b0(this, b);
         ++species->mEvents;
-        if ((uint)species->mEvents >= ArchetypeOf_00ba48b0(c)[0x400 / 4]) {
+        if ((uint)species->mEvents >= base->GetArchetype()->numToKillForExtinction) {
             FUN_00ba4600(c);
             isExtinct = true;
         }
