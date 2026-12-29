@@ -28,3 +28,4 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_SP_cAppSystem_CreateHTTPServer$0  0120e480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  __unwindfunclet$_OpenPreCommitFile$0  0120e4f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?FreeTarget@SendSel@@YA_NPAUTarget@1@H@Z  006b2090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  ?SP_CreateDefaultSaveAreas@@YAXXZ  006b37d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

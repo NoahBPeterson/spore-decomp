@@ -989,18 +989,26 @@ struct CameraOps {
     // @ 0x0076d7d0
     void SetSize(uint16_t a, uint16_t b, uint16_t c, uint16_t d);
 };
+struct MessageSlots_0076ce50 {
+    uint32_t mSlots[1][2];      // +0x08 one value per 8-byte slot
+    uint32_t mnMessage;         // +0x10
+    uint32_t pad14;
+    MessageSlots_0076ce50() : mnMessage(0) {}
+    void Set(int i, uint32_t v) { mSlots[i][0] = v; }
+};
+struct AtomicInt_0076ce50 {
+    volatile long mValue;
+    AtomicInt_0076ce50() { SetValue(0); }
+    long SetValue(long v) { return _InterlockedExchange(&mValue, v); }
+};
 struct RefBaseA22 {
     virtual ~RefBaseA22();
     virtual void AddRef();
     virtual void Release();
-    long mRefCount;
-    int  mField8;
-    int  mFieldC;
-    int  mField10;
-    int  mField14;
-    RefBaseA22() : mField10(0) { _InterlockedExchange(&mRefCount, 0); }
+    AtomicInt_0076ce50 mRefCount;
+    RefBaseA22() {  }
 };
-struct DrvBA22 : RefBaseA22 {
+struct DrvBA22 : MessageSlots_0076ce50, RefBaseA22 {   // cl puts the base with the vtable at +0
     virtual ~DrvBA22();
     DrvBA22() {}
 };
@@ -1049,6 +1057,7 @@ struct JobObj {
     int mF4;
     char pad8[0x10];
     int mF18;                // +0x18
+    void SetFunction(void (__cdecl* fn)(), int data) { mFn = fn; mF4 = data; }
     void FUN_0068f9b0(void* daf);                                                       // 0x0068f9b0 (ret 4)
 };
 struct JobSvc { PV4 virtual void Create(JobObj** out); };                               // +0x10
@@ -1070,6 +1079,7 @@ struct BasicString8;
 BasicString8* StrSprintf(BasicString8* str, const char* fmt, ...);   // 0x00472fe0
 struct EStr {
     char* b; char* e; char* c;
+    uint32_t mAllocator;
     EStr() : b((char*)gEmptyString16), e((char*)gEmptyString16), c((char*)gEmptyString16 + 1) {}
     ~EStr() { if (c - b > 1 && b) operator delete(b); }
 };
@@ -1090,6 +1100,7 @@ struct TileCapture {
     char       pad13a[2];
     JobObj*    mJob;         // +0x13c
 
+    void SetSize(int h, int w) { mW = w; mH = h; }
     void Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4);
 };
 struct ViewState { CapViewer* viewer; int z0, z1, z2; };
@@ -3183,32 +3194,32 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
     if (t0 == 0)
         return;
     mViewer->Copy(*pViewer, 1, 0);
-    RefBaseA22* rawMsg = new("App", 0, 0, 0, 0) DrvBA22();
-    ARef<RefBaseA22> msg(rawMsg);
-    rawMsg->mField8 = (int)*pViewer;
+    DrvBA22* const rawMsg = new("App", 0, 0, 0, 0) DrvBA22();
+    ARef<DrvBA22> msg(rawMsg);
+    msg->Set(0, (uint32_t)*pViewer);
     if (mSized) {
         uint32_t q[2] = { 0xffffffff, 0xffffffff };
         GetDevInfo()->GetPair(q);
-        int u0, v0, wid, hei;
+        int u0, v0, hei, wid;
         ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u0, &v0, &wid, &hei);
         PixFormat* fmt = ((RasterMgr*)GraphicsSystem_0067dda0())->GetFormat(q[0], q[1]);
-        uint32_t total = (fmt->mBits >> 3) * wid * hei;
-        mH = mTiles * hei;
-        mW = mTiles * wid;
-        uint8_t* big = new("Graphics", 0, 0, 0, 0) uint8_t[mTiles * mTiles * total];
+        const uint32_t bytes = fmt->mBits >> 3;
+        const uint32_t total = wid * hei * bytes;
+        const uint32_t size = mTiles * mTiles * total;
+        SetSize(mTiles * hei, mTiles * wid);
+        uint8_t* big = new("Graphics", 0, 0, 0, 0) uint8_t[size];
         uint8_t* tile = new("Graphics", 0, 0, 0, 0) uint8_t[total];
         for (uint32_t j = 0; j < mTiles; j++) {
             for (uint32_t i = 0; i < mTiles; i++) {
-                q[0] = 0xffffffff;
-                q[1] = 0xffffffff;
+                uint32_t q[2] = { 0xffffffff, 0xffffffff };
                 GetDevInfo()->GetPair(q);
                 int u1, v1, wid1, hei1;
                 ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
                 mViewer->SetRaster(q, 1);
                 float fw, fh;
                 ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
-                fw = fw * g_f1470f1c;
-                fh = fh * g_f1470f1c;
+                fw *= g_f1470f1c;
+                fh *= g_f1470f1c;
                 ((SP::cViewer*)mViewer)->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
                                    (fh * (float)i) / (float)(mTiles * hei1));
                 ((SP::cViewer*)mViewer)->Clear(7);
@@ -3223,8 +3234,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                     rm->SetName(r[0], r[1], "ScreenshotThumbnailRTT");
                     GetReadMgr()->Fill(q, pr, a4, 0.0f);
                     rm->GetInfo(pr[0], pr[1], &u0, &v0, &wid, &hei);
-                    mH = mTiles * hei;
-                    mW = mTiles * wid;
+                    SetSize(mTiles * hei, mTiles * wid);
                     rm->Read(pr[0], pr[1], tile);
                     rm->Release(pr[0], pr[1]);
                 } else {
@@ -3251,13 +3261,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
             Daf_s0076_cc00* rawDaf = new("Graphics", 0, 0, 0, 0) Daf_s0076_cc00();
             ARef<Daf_s0076_cc00> daf(rawDaf);
             {
-                char* s = str.b;
-                char* d = rawDaf->mName;
-                char c;
-                do {
-                    c = *s++;
-                    *d++ = c;
-                } while (c);
+                strcpy(rawDaf->mName, str.b);
             }
             rawDaf->mFormat = fmt;
             rawDaf->mW = mW;
@@ -3271,8 +3275,7 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 ((SP::cJob*)old)->Release();
             }
             svc->Create(&mJob);
-            mJob->mFn = (void (__cdecl*)())UpdateViaManager;
-            mJob->mF4 = 0;
+            mJob->SetFunction((void (__cdecl*)())UpdateViaManager, 0);
             mJob->mF18 = 4;
             mJob->FUN_0068f9b0(rawDaf);
             ((SP::cJob*)mJob)->Resume();

@@ -14480,28 +14480,24 @@ void* __cdecl FUN_00ae5c30(void* a);                     // 0xae5c30  SimSinglet
 // @ 0x00c70150
 bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag) {
     if (self->GetRecordType() != 5) return false;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        CivData_c7* pCiv = self->mpCivBegin_15c[i];
-        if (pCiv->GetOwnerMaybe() == pObj->mPlayerID_84) {
-            void** pVec = (void**)(void*)pCiv->GetCities();
-            void** pBegin = (void**)pVec[0];
-            int m = (int)((char*)pVec[1] - (char*)pBegin) >> 2;
-            for (int j = 0; j < m; ++j) {
-                if (flag == 0) return true;
-                if (((CityData_c7*)pBegin[j])->GetNumBuildings() > 1) return true;
+    int i = 0, count = self->mpCivEnd_160 - self->mpCivBegin_15c;
+    for (; i < count; ++i) {
+        CivData_c7* civ = self->mpCivBegin_15c[i];
+        const int player = pObj->mPlayerID_84;
+        if (civ->GetOwnerMaybe() == player) {
+            IntVec_s00c709d0& cities = *((cCivData_s00c709d0*)civ)->GetCities_005c65e0();
+            const int size = cities.size();
+            for (int j = 0; j < size; ++j) {
+                if (!flag) return true;
+                CityData_c7* const& city = ((CityData_c7**)cities.begin)[j];
+                if (city->GetNumBuildings() > 1)
+                    return true;
             }
         }
     }
-    if (GetUniverseContext() != 0) return false;
-    void* pSingleton = g_SimSingleton;
-    if (pSingleton == 0) {
-        pSingleton = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-        if (pSingleton != 0)
-            pSingleton = ((void* (__thiscall*)(void*))FUN_00ae5c30)(pSingleton);
-        g_SimSingleton = (SimSingleton*)pSingleton;
-    }
-    return ((Sim*)pSingleton)->Head() != 0;
+    if (!GetUniverseContext() && ((Sim*)GetSimSingleton_s00c709d0())->Head())
+        return true;
+    return false;
 }
 
 // @ 0x00c70260

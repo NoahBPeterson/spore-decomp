@@ -513,36 +513,32 @@ void GlobalState::D3D9TextureStageStateDispatch(void)
 // @ 0x011f1a10
 void GlobalState::D3D9SamplerStateDispatch(void)
 {
-  u32 stage = 0;
-  int flat = 0;
-  do {
+  for (u32 stage = 0; stage < 0x11u; ++stage) {
     const _D3DCAPS9* caps = DevCapsManager::GetD3DCAPS9();
-    u32 maxStage = FUN_011f8400(caps->PixelShaderVersion);
-    if (maxStage <= stage)
+    if (stage >= FUN_011f8400(caps->PixelShaderVersion))
       return;
-
+    u32 bits = g_16f95f0[stage];
     int type = 1;
-    for (u32 bits = g_16f95f0[stage]; bits != 0; bits >>= 1) {
-      for (; (bits & 1u) == 0;
-           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
-        type += (u8)rwgD3D9BitShiftTable[bits & 0xff];
-
-      int fi = flat + type;
-      u32 value = *(u32*)(&g_16f9fc8[0][0] + fi);
+    while (bits != 0) {
+      while (0 == (bits & 1)) {
+        u32 shift = rwgD3D9BitShiftTable[bits & 0xff];
+        bits >>= shift;
+        type += shift;
+      }
+      u32 value = g_16f9fc8[stage][type];
       if (g_textureCaps != 0 && value == 2 && (type == 6 || type == 5) &&
           g_16f9fc8[stage][7] == 2)
         value = 3;
-      if (value != (&g_samplerStateShadow[0][0])[fi]) {
+      if (value != g_samplerStateShadow[stage][type]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x114);
         fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
-        (&g_samplerStateShadow[0][0])[fi] = value;
+        g_samplerStateShadow[stage][type] = value;
       }
+      bits >>= 1;
       ++type;
     }
-    ++stage;
-    flat += 0xe;
-  } while (stage < 0x11u);
+  }
 }
 
 // @ 0x011f1b20

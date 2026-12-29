@@ -401,64 +401,89 @@ void hkWorld::removeEntityBatch(hkEntity* const* entities, int numEntities)
         hkWorldOperationBase op;
         op.m_type = 7;
         op.m_object = (void*)entities;
-        hkOpSetArg(op, numEntities);   // the original stores only the low 16 bits of the count
+        hkOpSetArg(op, numEntities);
         m_pendingOperations->queueOperation(op);
         return;
-    }
+    } else {
+        m_lockCount = 1;
+        hkTimerBeginList("LtRemEntities", "Init+CallBck");
 
-    m_lockCount = 1;
-    hkTimerBeginList("LtRemEntities", "Init+CallBck");
+        struct LocalArr {
+            void* m_data;
+            int   m_size;
+            int   m_caps;
+            void* m_localMemory;
+            __forceinline void initReserve(int n, int elemSize)
+            {
+                m_data = 0;
+                m_size = 0;
+                m_caps = HK_ARRAY_DONT_DEALLOCATE;
+                hkThreadMemory* tm = hkThreadMemoryInstance();
+                u32 need = ((u32)(n * elemSize) + 0x10) & 0xfffffff0u;
+                char* p = (char*)tm->m_current;
+                u32 end = (u32)p + need;
+                if (end <= (u32)tm->m_end) {
+                    tm->m_current = (void*)end;
+                    m_data = p;
+                } else {
+                    m_data = tm->allocate(need);
+                }
+                m_caps = n | HK_ARRAY_DONT_DEALLOCATE;
+                m_localMemory = m_data;
+            }
+            __forceinline void destroy(int elemSize)
+            {
+                void* lm = m_localMemory;
+                hkThreadMemory* tm = hkThreadMemoryInstance();
+                tm->m_current = lm;
+                if (lm == tm->m_preallocStart)
+                    tm->releaseBlock(lm);
+                if ((m_caps & HK_ARRAY_DONT_DEALLOCATE) == 0) {
+                    hkThreadMemory* tm2 = hkThreadMemoryInstance();
+                    tm2->deallocateChunk(m_data, (m_caps & HK_ARRAY_FLAG_MASK) * elemSize, 0x14);
+                }
+            }
+        };
 
-    // Collect the broadphase handle of every entity that has a shape.
-    hkStackArray a1;
-    a1.m_data = 0;
-    a1.m_size = 0;
-    a1.m_caps = HK_ARRAY_DONT_DEALLOCATE;
-    a1.reserve(numEntities * 4);
-    a1.m_caps = numEntities | HK_ARRAY_DONT_DEALLOCATE;
+        struct { LocalArr a2; LocalArr a1; } arrs;
+        arrs.a1.initReserve(numEntities, 4);
 
-    hkEntity* const* end = entities + numEntities;
-    for (hkEntity* const* it = entities; it != end; ++it) {
-        hkEntity* e = *it;
-        if (e->m_collidable.m_shape != 0) {
-            ((void**)a1.m_data)[a1.m_size] = &e->m_collidable.m_broadPhaseHandle;
-            a1.m_size = a1.m_size + 1;
+        hkEntity* const* end = entities + numEntities;
+        for (hkEntity* const* it = entities; it != end; ++it) {
+            hkLinkedCollidable* c = &(*it)->m_collidable;
+            if (c->m_shape != 0) {
+                ((void**)*(void* volatile*)&arrs.a1.m_data)[*(volatile int*)&arrs.a1.m_size] = &c->m_broadPhaseHandle;
+                arrs.a1.m_size++;
+            }
         }
+
+        hkTimerSplit("StBroadPhase");
+
+        arrs.a2.initReserve(m_broadPhaseQuerySize, 8);
+
+        m_broadPhase->removeBatch(&arrs.a1, &arrs.a2);
+
+        hkTimerSplit("StDelAgents");
+        m_broadPhaseDispatcher->removePairs((hkTypedBroadPhaseHandlePair*)arrs.a2.m_data, arrs.a2.m_size);
+        arrs.a2.destroy(8);
+
+        if (m_simulationType >= 4)
+            m_simulation->removeEntitiesImmediately(entities, numEntities);
+
+        hkTimerSplit("StRemoveCb");
+        for (hkEntity* const* it = entities; it != end; ++it) {
+            hkWorldCallbackUtil::fireEntityRemoved(this, *it);
+            hkEntityCallbackUtil::fireEntityRemoved(*it);
+            hkWorldOperationUtil::removeEntitySI(this, *it);
+            if ((*it)->m_memSizeAndFlags == 0)
+                (*it)->slot4();
+            (*it)->removeReference();
+        }
+        hkTimerSplit("lt");
+
+        m_lockCount--;
+        if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
+            executePendingOperations();
+        arrs.a1.destroy(4);
     }
-
-    hkTimerSplit("StBroadPhase");
-
-    hkStackArray a2;
-    int querySize = m_broadPhaseQuerySize;
-    a2.m_data = 0;
-    a2.m_size = 0;
-    a2.m_caps = HK_ARRAY_DONT_DEALLOCATE;
-    a2.reserve(querySize * 8);
-    a2.m_caps = querySize | HK_ARRAY_DONT_DEALLOCATE;
-
-    m_broadPhase->removeBatch(&a1, &a2);
-
-    hkTimerSplit("StDelAgents");
-    m_broadPhaseDispatcher->removePairs((hkTypedBroadPhaseHandlePair*)a2.m_data, a2.m_size);
-    hkStackFree(a2.m_data, a2.m_caps, 8);
-
-    if (m_simulationType > 3)
-        m_simulation->removeEntitiesImmediately(entities, numEntities);
-
-    hkTimerSplit("StRemoveCb");
-    for (hkEntity* const* it = entities; it != end; ++it) {
-        hkEntity* e = *it;
-        hkWorldCallbackUtil::fireEntityRemoved(this, e);
-        hkEntityCallbackUtil::fireEntityRemoved(e);
-        hkWorldOperationUtil::removeEntitySI(this, e);
-        if (e->m_memSizeAndFlags == 0)
-            e->slot4();
-        e->removeReference();
-    }
-    hkTimerSplit("lt");
-
-    m_lockCount = m_lockCount - 1;
-    if (m_lockCount == 0 && m_pendingOperationsCount != 0 && m_blockExecutingPendingOperations == 0)
-        executePendingOperations();
-    hkStackFree(a1.m_data, a1.m_caps, 4);
 }

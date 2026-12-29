@@ -252,5 +252,7 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?StartSocialPower@@YA_NPAUcSocialCitizen_s00db4140@@PAX111PAUcActionResult_s00db4140@@@Z  00db4140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?SWARM_Tick@@YA_NPAUcSPCreatureBase_s00d9_bee0@@HHHHPAUSwarmMemory@@@Z  00d9d1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MatchesMoveOrder@@YA_NPAUMoveOrder@@PBUMoveBlock@@@Z  00db3e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2c00@@YAXPAX@Z  00db2c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Tick@AreaAttack@@YA_NPAUCreature@1@HHHHPAUState@1@@Z  00db4370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_REPAIR_Tick@@YA_NPAUcRepairer@nTribeRepair@@HHHHPAUcRepairState@2@HM@Z  00db24c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?EquipToolTick@@YA_NPAUcAttacker@nTribeAttack@@HHHHPAUEquipToolState@@@Z  00dab510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

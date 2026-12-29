@@ -2551,8 +2551,31 @@ void Draw2D_s0095_3430::DrawQuadUV(float x0, float y0, float x1, float y1)
 }}  // namespace EA::UTFWin
 
 
-// @ 0x009539c0
 namespace EA { namespace UTFWin {
+static __forceinline bool Contains(const Rect& r, const Point2D& p) { return p.x >= r.m[0] && p.y >= r.m[1] && p.x < r.m[2] && p.y < r.m[3]; }
+static __forceinline void AddCorner(Renderable2DBuilder_s0095_3430* builder, const Point2D& p, uint32_t color)
+{
+  Drawing::Vertex2D_s0095_4a00 v;
+  v.x = p.x;
+  v.y = p.y;
+  v.c = color;
+  v.u = 0.0f;
+  v.v = 0.0f;
+  Vertex2DVector& verts = reinterpret_cast<Vertex2DVector&>(builder->mVerts);
+  Drawing::Vertex2D_s0095_4a00* end = verts.mpEnd;
+  if (end < verts.mpCapacity) {
+    verts.mpEnd = end + 1;
+    if (end) {
+      memcpy(end, &v, sizeof(Point2D));
+      Point2D uv;
+      memcpy(&uv, &v.u, sizeof(uv));
+      end->c = color;
+      memcpy(&end->u, &uv, sizeof(uv));
+    }
+  } else {
+    verts.DoInsertValue(end, v);
+  }
+}
 __forceinline void SetVert(Vertex2D& v, const Point2D& p, uint32_t c) {
   v.x = p.x;
   v.y = p.y;
@@ -2560,24 +2583,19 @@ __forceinline void SetVert(Vertex2D& v, const Point2D& p, uint32_t c) {
   v.u = 0.0f;
   v.v = 0.0f;
 }
+}}  // namespace EA::UTFWin
+
+// @ 0x009539c0
+namespace EA { namespace UTFWin {
 void Draw2D_s0095_3430::FillQuad(const Point2D* p0, const Point2D* p1, const Point2D* p2, const Point2D* p3) {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
 
-  bool bInside = true;
-  if (mbClip) {
-    const Rect& r = mClipRect;
-    bInside = p0->x >= r.m[0] && p0->y >= r.m[1] && r.m[2] > p0->x && r.m[3] > p0->y &&
-              p1->x >= r.m[0] && p1->y >= r.m[1] && r.m[2] > p1->x && r.m[3] > p1->y &&
-              p2->x >= r.m[0] && p2->y >= r.m[1] && r.m[2] > p2->x && r.m[3] > p2->y &&
-              p3->x >= r.m[0] && p3->y >= r.m[1] && r.m[2] > p3->x && r.m[3] > p3->y;
-  }
-
-  if (bInside) {
+  if (!mbClip || (Contains(mClipRect, *p0) && Contains(mClipRect, *p1) && Contains(mClipRect, *p2) && Contains(mClipRect, *p3))) {
     mpRenderable->BeginPart(2, 0);
-    AddVertexInline(mpRenderable, *p0, mColor);
-    AddVertexInline(mpRenderable, *p1, mColor);
-    AddVertexInline(mpRenderable, *p2, mColor);
-    AddVertexInline(mpRenderable, *p3, mColor);
+    AddCorner(mpRenderable, *p0, mColor);
+    AddCorner(mpRenderable, *p1, mColor);
+    AddCorner(mpRenderable, *p2, mColor);
+    AddCorner(mpRenderable, *p3, mColor);
     mpRenderable->EndPart(4);
     return;
   }

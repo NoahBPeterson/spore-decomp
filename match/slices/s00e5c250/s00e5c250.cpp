@@ -158,9 +158,14 @@ void* FUN_00e5c250(void* out, int listId)
     }
     const CreatureChoice& choice = list->mpChoices[chosen];
     switch (choice.mKind) {
-    case 0:
-        key = Key(choice.mInstance, 0x3d97a8e4, g_15a7d0c);
-        return out;
+    case 0: {
+        const uint32_t instance = choice.mInstance;
+        void* volatile& output = out;
+        Key* result = static_cast<Key*>(output);
+        _ReadWriteBarrier();
+        *result = Key(instance, 0x3d97a8e4, g_15a7d0c);
+        return result;
+    }
     case 1:
         if (EditorGame()->mbEditor) {
             const int maxLevel = EditorLevel(choice.mMaxLevel);
