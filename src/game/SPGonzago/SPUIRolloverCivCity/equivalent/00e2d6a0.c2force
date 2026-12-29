@@ -1,0 +1,8 @@
+# 0x00e2d6a0: c2's choices that make cl 15.00 build retail's bytes from SPUIRolloverCivCity.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z t1753 edi
+spill ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z it#2
+spill ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z rows#2
+order ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z 75 14 < 20
+reg ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z last#2 ebx
+corder ?ShowRelationshipRollover@cSPUIRolloverCivRelationship_s00e2_d6a0@@QAEXPAUIWindow@@HH@Z _n$ < _relation$ < _playerCiv$ < $T25215 < _otherCiv$ < _myEmpire$ < _rows$ < _root$ < _t0$ < _t3$ < _t1$ < _t2$ < _rel$ < _cmp$23254 < _it$23283 < _anchorPos$ < $T25040 < _text$ < _mode$ < $T25033 < _tmp$ < _rect$ < $T25032 < $T25011 < $T25018 < $T25025 < _scores$ < _numbuf$
