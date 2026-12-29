@@ -47,6 +47,7 @@ extern "C" void* __cdecl FUN_00b1f9c0(void* item);                              
 #include "SP/cSpatialObject.h"
 #include "SP/cCity.h"
 #include "SPGonzago/ColonyCallees.h"
+#include "SPGonzago/VectorOperators.h"
 #include "SP/cCivilizationViews.h"
 #include "SP/cEmpireViews.h"
 #include "SP/cSpeciesProfile.h"
@@ -325,7 +326,7 @@ struct Region {
 struct Cell {
   Region* owner;    // +0
   unsigned int flags;  // +4
-  int pad;
+  float mDistance;     // +8  distance between terrain and nearest marked cell, negative until measured
 };
 class cCubeGrid {
 public:
@@ -352,6 +353,9 @@ public:
   void GrowRegion(const int* seed, Region* r);
   float GetHeight(const int* p);
   bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);
+  bool ContinentLargerThan(unsigned int position, unsigned int limit);   // @ 0xb92280
+  float DistanceToCell(const int* cell, const cSPVector3& position);
+  bool IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent);   // @ 0xb95900
 
   // wrap (face,x,y) onto the cube and return the cell
   Cell& CellAt(int f, int x, int y) {
@@ -709,7 +713,6 @@ struct TerrainGrid {
     char  pad2[0x14];
     float m_cellScale;    // +0x4c
 
-    __forceinline float SampleFaceUV(int* cell) { return ((cCubeGrid*)this)->GetHeight(cell); }   // 0xb917b0
     bool  RingSearch(unsigned int mask, int face, int x0, int x1, int y0, int y1,
                      int maxR, int lim, float* dir); // 0xb95630
     bool  MarkSphere(unsigned int mask, int face, int x, int y, float* dir); // 0xb920b0
@@ -722,9 +725,6 @@ struct TerrainGrid {
         } while (SP_WrapCubeFace(n, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
         return ((unsigned int*)((char*)m_faces + 4))[((a * m_res + c) * m_res + b) * 3] & mask;
     }
-    int   CheckAngle(float* dir, int limit);                              // 0xb92280
-    int   FaceDistance(int* cell, float rmin, float rmax, float f2, float f3,
-                       float f4, int lim, unsigned int mask, int a, int b);// 0xb95900
 };
 // ---- items of slice s00b95160 end
 
@@ -3236,7 +3236,7 @@ bool cCubeGrid::GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out)
 }
 
 // @ 0x00b92280
-bool __stdcall PlanetModelIndexInRange(unsigned int a, unsigned int limit)
+bool cCubeGrid::ContinentLargerThan(unsigned int a, unsigned int limit)
 {
   bool r = false;
   PlanetModel* pm = GetPlanetModel();
@@ -4746,54 +4746,67 @@ bool TerrainGrid::RingSearch(unsigned int mask, int face, int x0, int x1, int y0
     return false;
 }
 
-// @ 0x00b95900
-int TerrainGrid::FaceDistance(int* cell, float rmin, float rmax, float f2, float f3, float f4, int lim, unsigned int mask, int a, int b)
+// Distance between the terrain at the centre of a cell (x, y, face) and a position.
+__forceinline float cCubeGrid::DistanceToCell(const int* cell, const cSPVector3& position)
 {
-    void* rec = SP_CellRecord(cell[2], cell[0], cell[1]);
-    float d = *(float*)((char*)rec + 8);
-    if (d < 0.0f) {
-        float dir[4];
-        dir[0] = 0.0f; dir[1] = 0.0f; dir[2] = 0.0f; dir[3] = 0.0f;
-        if ((mask & *(unsigned int*)((char*)rec + 4)) == 0) {
-            float scale = (float)m_res / m_cellScale;
-            int cx = (int)((float)cell[0] * 1.0f);
-            int cy = (int)((float)cell[1] * 1.0f);
-            int hit = RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], cx, cy, dir);
-            if (rmax > 0.0f && hit) {
-                float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-                float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-                float t = SampleFaceUV(cell);
-                dir[0] = uv0 * t - dir[0];
-                dir[1] = uv1 * t - dir[1];
-                dir[2] = uv2 * t - dir[2];
-                float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-                *(float*)((char*)rec + 8) = dist;
-                if (dist < rmin) return 0;
-                return 1;
+    const float inverseSize = 1.0f / (float)mN;
+    const float fa = (((float)cell[0] + 0.5f) * inverseSize) * 2.0f - 1.0f;
+    const float fb = (((float)cell[1] + 0.5f) * inverseSize) * 2.0f - 1.0f;
+    const unsigned char* const axes = &g_cubeAxes[(cell[2] >> 1) * 4];
+    const float scale = 1.0f / (float)sqrt((fa * fa + fb * fb) + 1.0f);
+    const float side = (cell[2] & 1) ? -scale : scale;
+    cSPVector3 offset;
+    (&offset.x)[axes[0]] = side * fa;
+    (&offset.x)[axes[1]] = scale * fb;
+    (&offset.x)[axes[2]] = side;
+
+    const float height = GetHeight(cell);
+    offset.x *= height;
+    offset.y *= height;
+    offset.z *= height;
+    offset.x -= position.x;
+    offset.y -= position.y;
+    offset.z -= position.z;
+    return (float)sqrt(offset.z * offset.z + offset.y * offset.y + offset.x * offset.x);
+}
+
+// Whether the nearest cell with one of the mask's flags lies between the two distances. A maximum of zero or
+// less means no upper limit. The measured distance is kept in the cell.
+// @ 0x00b95900
+bool cCubeGrid::IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent)
+{
+    Cell* const record = GetCell(cell[2], cell[0], cell[1]);
+    float distance = record->mDistance;
+    if (distance >= 0.0f)
+        return distance != 3.402823466e+38f && distance >= minDistance && (maxDistance <= 0.0f || distance <= maxDistance);
+
+    const unsigned int flags = record->flags;
+    cSPVector3 nearest = g_starPos;
+    bool found;
+    if (mask & flags) {
+        found = GetCellDir(mask, cell[2], cell[0], cell[1], (Vec3*)&nearest);
+    } else {
+        const float cellsPerUnit = (float)mN / mBias;
+        const int minRing = SseCeilToInt(cellsPerUnit * minDistance);
+        const int maxRing = SseCeilToInt(cellsPerUnit * maxDistance);
+        found = ((TerrainGrid*)this)->RingSearch(mask, cell[2], cell[0], cell[0], cell[1], cell[1], minRing, maxRing, &nearest.x);
+        if (maxDistance <= 0.0f) {
+            if (found && nearest != g_starPos) {
+                distance = DistanceToCell(cell, nearest);
+                record->mDistance = distance;
+                return distance >= minDistance;
             }
-        } else {
-            if (MarkSphere(mask, cell[2], cell[0], cell[1], dir) == 0) return 0;
-            float scale = (float)m_res / m_cellScale;
-            float uv0 = ((float)cell[0] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv1 = ((float)cell[1] + 0.5f) * scale * 2.0f - 1.0f;
-            float uv2 = ((float)cell[2] + 0.5f) * scale * 2.0f - 1.0f;
-            float t = SampleFaceUV(cell);
-            dir[0] = uv0 * t - dir[0];
-            dir[1] = uv1 * t - dir[1];
-            dir[2] = uv2 * t - dir[2];
-            float dist = dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]);
-            *(float*)((char*)rec + 8) = dist;
-            if (lim != 0 && CheckAngle(dir, lim) == 0) return 0;
+            return found;
         }
-    } else if (d == 3.4028235e+38) {
-        return 0;
     }
-    if (rmin <= d) {
-        if (rmax <= 0.0f || d <= rmax) return 1;
+    if (found) {
+        distance = DistanceToCell(cell, nearest);
+        record->mDistance = distance;
+        if (minContinent > 0 && !ContinentLargerThan((unsigned int)&nearest, minContinent))
+            return false;
+        return distance >= minDistance && (maxDistance <= 0.0f || distance <= maxDistance);
     }
-    (void)f2; (void)f3; (void)f4; (void)a; (void)b;
-    return 0;
+    return false;
 }
 
 
