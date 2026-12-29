@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9fa40@mig_s00b9f9b0@@YAXXZ  00b9fa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?ContinentLargerThan@cCubeGrid@@QAE_NII@Z  00b92280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?IsCellInRange@cCubeGrid@@QAE_NIPBHMMI@Z  00b95900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?funcAC0@CA@@QAEXABUcSPTransform@@AAU2@1@Z  00b94ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
