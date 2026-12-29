@@ -50,6 +50,10 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cGonzagoSimulator.h"
 #include "cSPVector3.h"
+#define STANDIN_ONLY
+#define STANDIN_PLANET_ORIENT
+#include "SPGonzago/StandInCallees.h"
+#undef STANDIN_ONLY
 #define STANDIN_CCITYWALLS
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cEmpire.h"
@@ -10332,13 +10336,6 @@ bool __cdecl VehicleTree_AttackCityOrder_Activate(cVehicle_s00dd_0230* pVehicle,
 template SP::cMovingFormation* eastl::copy_impl::do_copy<SP::cMovingFormation>(SP::cMovingFormation*, SP::cMovingFormation*, SP::cMovingFormation*);
 
 // ---- remaining functions migrated from slices (nonmatching) ----
-
-struct Vec3;
-struct cPlanetModel_s00b7_ea80 {                                        // SPGonzago/SPPlanetModel.cpp
-    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);   // 0x00b7f190
-    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out,
-                                                                          const Vec3* position, const Vec3* direction);   // 0x00b7f250
-};
 
 namespace port_7eb0 {
 #define PV7(n) virtual void pad##n();
