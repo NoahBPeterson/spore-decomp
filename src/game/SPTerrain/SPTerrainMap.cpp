@@ -1841,16 +1841,21 @@ float CCubeQuery::QueryA(const Vec4f* dir)
     return 0.0f;
 }
 
+static __forceinline void ProjectDirection(SP::cCubeMapCoord& uv, Vec3f direction)
+{
+    DirToCubeInto(uv, direction);
+}
+
 // @ 0x00f70c30
 float CCubeQuery::QueryB(const Vec4f* dir)
 {
     cCubeMapCoord uv;
-    DirPtrToCube(&dir->x, &uv);
+    ProjectDirection(uv, cSPVector3(dir->x, dir->y, dir->z));
 
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
     if (control != NULL) {
         cCubeMapCoord uv2;
-        DirPtrToCube(&dir->x, &uv2);
+        ProjectDirection(uv2, cSPVector3(dir->x, dir->y, dir->z));
         float s = control->SampleBilinear(&uv2);
         float t = mpAtlas->SampleFloat(s);
         if (t >= kEffectThreshold)
@@ -1859,9 +1864,9 @@ float CCubeQuery::QueryB(const Vec4f* dir)
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        cTerrainMapSet* m = mpMapSet;
-        volatile float maxHeight = m->mMaxHeight;
-        float threshold = (m->mBeachHeight + m->mWaterHeight) * m->mMaxHeight;
+        const cTerrainMapSet* maps = mpMapSet;
+        const float maxHeight = mpMapSet->mMaxHeight;
+        float threshold = (maps->mBeachHeight + maps->mWaterHeight) * maps->mMaxHeight;
         float terrain = height->GetFloat(&uv);
         if (terrain * maxHeight <= threshold)
             return 0.0f;

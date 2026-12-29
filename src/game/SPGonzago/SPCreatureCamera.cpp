@@ -12,6 +12,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MathHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include <intrin.h>
 #include <math.h>
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
@@ -74,14 +75,14 @@ struct tCamCtrl {
     char  pad_60[0x94 - 0x60];
     CamVector mBobAxis;        // +0x94
     Vector3 mTarget;           // +0xa0
-    char  pad_ac[0x100 - 0xac];
+    char  pad_ac[0xc4 - 0xac];
+    Vector3 mAvatarUp;         // +0xc4
+    char  pad_d0[0x100 - 0xd0];
     float m100;                // +0x100
     char  pad_104[0x108 - 0x104];
-    float m108;                // +0x108
-    float m10c;                // +0x10c
-    float m110;                // +0x110
+    Vector3 mEye;              // +0x108
     Vector3 mFollowedTarget;   // +0x114
-    char  pad_120[0x12c - 0x120];
+    Vector3 mFocusOffset;      // +0x120
     float m12c;                // +0x12c
     float m130;                // +0x130
     float m134;                // +0x134
@@ -103,12 +104,15 @@ struct tCamCtrl {
     char  pad_1ec[0x210 - 0x1ec];
     float m210;                // +0x210
     float m214;                // +0x214
-    char  pad_218[0x258 - 0x218];
+    char  pad_218[0x228 - 0x218];
+    float mFocusDelay;         // +0x228
+    char  pad_22c[0x258 - 0x22c];
     float m258;                // +0x258
     float m25c;                // +0x25c
     char  pad_260[0x298 - 0x260];
     unsigned char m298;        // +0x298
 
+    void EnsureAvatarVisibility();                                 // 0x00d20f00
     float RefinePitch(float p);                       // 0x00d20620
     float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
@@ -1661,10 +1665,6 @@ bool FUN_00d20e70(cGameObject_d20e70* obj)
     }
     return result;
 }
-
-// @ 0x00d20f00
-void FUN_00d20f00(void)
-{}
 
 // @ 0x00d213b0
 bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
@@ -3223,6 +3223,57 @@ static __forceinline void SetRotated(Vector3& to, const Vector3& axis, const Vec
     to.x = turned.x;
     to.y = turned.y;
     to.z = turned.z;
+}
+
+extern "C" float g_15827e4;   // focus half-life while key 0x18 is held
+extern "C" float g_15827e8;   // focus half-life otherwise
+
+static __forceinline cSPVector3 FocusCross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// @ 0x00d20f00
+void tCamCtrl::EnsureAvatarVisibility()
+{
+    ViewedAvatar* avatar = (ViewedAvatar*)SP::NounManager()->GetAvatar();
+    float distance = 0.0f;
+    if (avatar) {
+        ViewedSpatial& spatial = avatar->mSpatial;
+        const Vector3& top = spatial.GetLocalBounds().high;
+        const cSPVector3 center = Plus(CameraScaled(mAvatarUp, top.z * 0.5f), spatial.GetPosition());
+        distance = FollowDistance(Subtract(center, mTarget));
+    }
+
+    const float width = m17c * tanf(m258 * 0.5f);
+    const float height = m17c * tanf(m25c * 0.5f);
+    m12c = SseClamp(m12c, -width, width);
+    m130 = SseClamp(m130, -height - distance, height - distance);
+
+    const float delay = ((cGameInputManager_s00d2_7a70*)SP::GameInputManager())->IsKeyDown(0x18) ? g_15827e4 : g_15827e8;
+    const float dt = m1c;
+    const float blend = 1.0f - expf(dt / delay * -0.30103f);
+    m134 += (m12c - m134) * blend;
+    float& smoothedHeight = m138;
+    smoothedHeight = (m130 - m138) * blend + m138;
+
+    const float weight = dt / mFocusDelay;
+    const cSPVector3 forward = Normalized(CameraDifference(mFollowedTarget, mEye));
+    const float uz = mEye.z, uy = mEye.y, ux = mEye.x;
+    const float scale = 1.0f / sqrtf(ux * ux + uy * uy + uz * uz + 1e-8f);
+    const cSPVector3 up(ux * scale, uy * scale, uz * scale);
+    const cSPVector3 right = FocusCross(forward, up);
+    const cSPVector3 vertical = FocusCross(right, forward);
+    const cSPVector3 offset = Plus(CameraScaled(vertical, m138), CameraScaled(right, m134));
+    mFocusOffset = CameraBlend(mFocusOffset, offset, 1.0f - expf(weight * -0.30103f));
+    _ReadWriteBarrier();
+    const Vector3& moved = mFocusOffset;
+    const float movedY = moved.y, movedZ = moved.z;
+    const float x = mFollowedTarget.x + moved.x;
+    const float y = mFollowedTarget.y + movedY, z = mFollowedTarget.z + movedZ;
+    mFollowedTarget.x = x;
+    mFollowedTarget.y = y;
+    mFollowedTarget.z = z;
 }
 
 // @ 0x00d27300

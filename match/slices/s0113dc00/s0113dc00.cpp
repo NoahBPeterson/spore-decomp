@@ -4,6 +4,8 @@
 // Flags: /vc71 /O2 /MD /Gy /TP /arch:SSE
 #include "../../include/types.h"
 #include "sse_helpers.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 
 // ---------------------------------------------------------------------------
 // imports (same IAT slots as the original)
@@ -246,7 +248,8 @@ struct AiffWriter {                   // size 0x50, : PlugIn
     char   pad08[0x20 - 0x08];
     unsigned char mInputChannels;     // +0x20
     unsigned char mOutputChannels;    // +0x21
-    char   pad22[0x3c - 0x22];
+    char   pad22[2];
+    unsigned char mTimer[0x18];       // +0x24
     void*  mFp;                       // +0x3c
     void*  mpBuf;                     // +0x40
     unsigned int mSamplesWritten;     // +0x44
@@ -602,6 +605,7 @@ struct AiffSoundData {
     unsigned int mBlockSize;
 };
 #pragma pack(pop)
+
 inline void PutBE16(unsigned short& out, unsigned short v)
 {
     unsigned char* d = (unsigned char*)&out;
@@ -613,8 +617,11 @@ inline void PutBE32(unsigned int& out, const unsigned int& v)
     const unsigned char* s = (const unsigned char*)&v;
     unsigned char* d = (unsigned char*)&out;
     d[0] = s[3];
+    _ReadWriteBarrier();
     d[1] = s[2];
+    _ReadWriteBarrier();
     d[2] = s[1];
+    _ReadWriteBarrier();
     d[3] = s[0];
 }
 
@@ -656,10 +663,15 @@ int AiffWriter_StartHandler(void* event)
     return *(int*)((char*)event + 8);
 }
 
+struct AiffWriterEvent {
+    int mCommand;
+    AiffWriter* mpWriter;
+};
+
 // @ 0x0113e940
 int AiffWriter_StopHandler(void* event)
 {
-    AiffWriter* w = *(AiffWriter**)((char*)event + 4);
+    AiffWriter* w = static_cast<AiffWriterEvent*>(event)->mpWriter;
     if (w->mFp != 0) {
         AiffChunkHeader header;
         char type[4];
@@ -671,49 +683,71 @@ int AiffWriter_StopHandler(void* event)
 
         unsigned int formSize = dataSize + 0x4a;
         strncpy(header.mId, "FORM", 4);
-        PutBE32(header.mSize, formSize);
-        fwrite(&header, 1, sizeof(header), w->mFp);
+        // Finish the big-endian size before fetching the stream for the first write.
+        // The barriers below keep field stores together before each fwrite.
+        const unsigned char* size = (const unsigned char*)&formSize;
+        unsigned char* dest = (unsigned char*)&header.mSize;
+        dest[0] = size[3];
+        dest[2] = size[1];
+        dest[3] = size[0];
+        volatile unsigned char& finalByte = dest[1];
+        finalByte = size[2];
+        void* const volatile& stream = w->mFp;
+        fwrite(&header, 1, sizeof(header), stream);
+
         strncpy(type, "AIFF", 4);
+        _ReadWriteBarrier();
         fwrite(type, 1, sizeof(type), w->mFp);
 
         strncpy(header.mId, "COMM", 4);
         PutBE32(header.mSize, 0x12);
+        _ReadWriteBarrier();
         fwrite(&header, 1, sizeof(header), w->mFp);
         AiffWriter_IntToExtended(common.mSampleRate, w->mSampleRate);
         PutBE16(common.mSampleSize, 16);
+        _ReadWriteBarrier();
         PutBE16(common.mNumChannels, w->mInputChannels);
+        _ReadWriteBarrier();
         PutBE32(common.mNumSampleFrames, w->mSamplesWritten);
+        _ReadWriteBarrier();
         fwrite(&common, 1, 0x12, w->mFp);
 
         strncpy(header.mId, "INST", 4);
         PutBE32(header.mSize, 0x14);
+        _ReadWriteBarrier();
         fwrite(&header, 1, sizeof(header), w->mFp);
+        instrument.mHighNote = 127;
+        instrument.mHighVelocity = 127;
         instrument.mBaseNote = 60;
         instrument.mDetune = 0;
         instrument.mLowNote = 0;
-        instrument.mHighNote = 127;
         instrument.mLowVelocity = 0;
-        instrument.mHighVelocity = 127;
+        _ReadWriteBarrier();
         PutBE16(instrument.mGain, 0);
+        _ReadWriteBarrier();
         PutBE16(instrument.mSustainLoop[0], 0);
         PutBE16(instrument.mSustainLoop[1], 0);
         PutBE16(instrument.mSustainLoop[2], 0);
+        _ReadWriteBarrier();
         PutBE16(instrument.mReleaseLoop[0], 0);
         PutBE16(instrument.mReleaseLoop[1], 0);
         PutBE16(instrument.mReleaseLoop[2], 0);
+        _ReadWriteBarrier();
         fwrite(&instrument, 1, 0x14, w->mFp);
 
         strncpy(header.mId, "SSND", 4);
         PutBE32Value(header.mSize, dataSize + 8);
+        _ReadWriteBarrier();
         fwrite(&header, 1, sizeof(header), w->mFp);
         PutBE32(sound.mOffset, 0);
         PutBE32(sound.mBlockSize, 0);
+        _ReadWriteBarrier();
         fwrite(&sound, 1, sizeof(sound), w->mFp);
 
         fclose(w->mFp);
         w->mFp = 0;
         if (w->mTimerAdded != 0) {
-            w->mpSystem->RemoveTimerPtr((char*)w + 0x24);
+            w->mpSystem->RemoveTimerPtr(w->mTimer);
             w->mTimerAdded = 0;
         }
     }
