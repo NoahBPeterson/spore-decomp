@@ -68,3 +68,4 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?Destruct@cAppModeSpace_s00fd_bd60@@QAEXXZ  00fdcba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdb0c0@@YAXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00fdb0c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?HandleMessage@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  00fdfbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?HandleSimulationUpdate@cAppModeSpace_s00fe0f40@s00fe0f40@@QAEXMM@Z  00fe0f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
