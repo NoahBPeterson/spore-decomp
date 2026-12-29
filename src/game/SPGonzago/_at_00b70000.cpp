@@ -1669,12 +1669,10 @@ typedef unsigned char uint8;
 extern uint8  gForceAmbience;                                 // force-ambience flag
 void* __cdecl FUN_00720250_s00b7_b070(void* first, void* last, void* result);    // 0x00720250  eastl do_copy
 struct Ext {
-    float* FUN_00b81630(float* out, const float* in);      // 0x00b81630  planet-space transform
+    RwVector3 FUN_00b81630(const RwVector3& direction) const;   // 0x00b81630  planet-space transform
     __forceinline void FUN_007c3d30(float* a, float* b, float* c, float* d) {
     ((const SP::cViewer*)this)->GetCameraLocationInfo((cSPVector3*)a, (cSPVector3*)b, (cSPVector3*)c, (cSPVector3*)d);
   }
-    char   FUN_00b72b60(void* a, float* b, float c, void* d, uint32 e, float* f, char* g);  // 0x00b72b60
-    void*  FUN_00645ed0(void** out, const void* key);      // 0x00645ed0  hashtable::find
     float* FUN_00b76400(const void* key);                  // 0x00b76400  hashtable insert
     void   FUN_00b76e00(int a, float b);                   // 0x00b76e00
     void   FUN_00692f90(void* obj, const void* name, int hash);  // 0x00692f90  cVarListSerializer ctor
@@ -1721,13 +1719,26 @@ virtual void r6();
     virtual void* GetViewer();       // slot 7 (+0x1c)
 };
 struct Vec18 { float v[6]; };
-struct SampleVec {
-    void**  begin;
-    void**  end;
-    void**  cap;
-    void*   spare0;
-    void*   spare1;
-    void*   buf[0x100];
+struct PoolObj;
+struct SampleVec {                       // a fixed vector of 0x100 obstacles
+    PoolObj** begin;
+    PoolObj** end;
+    PoolObj** cap;
+    void*     mAllocator[2];
+    int       mCookie;                   // 0 while the inline storage is used (begin[-1])
+    PoolObj*  buf[0x100];
+    SampleVec()
+    {
+        mCookie = 0;
+        begin = buf;
+        end = begin;
+        cap = begin + 0x100;
+    }
+    ~SampleVec()
+    {
+        if (begin && ((int*)begin)[-1] != 0)
+            operator delete[](begin);
+    }
 };
 struct Mgr {
     char   mPad00[0x1c];
@@ -7575,145 +7586,130 @@ void cSpawner::ResetLights()
     }
 }
 
+static __forceinline VectorValue SumOf(const RwVector3& a, const RwVector3& b)
+{
+    return VectorValue(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline VectorValue ScaledBy(const RwVector3& v, const float& factor)
+{
+    return VectorValue(v.x * factor, v.y * factor, v.z * factor);
+}
+static __forceinline VectorValue ScaledByValue(const RwVector3& v, float factor)
+{
+    return VectorValue(v.x * factor, v.y * factor, v.z * factor);
+}
+static __forceinline VectorValue OffsetAllAxes(const RwVector3& v, float offset)
+{
+    return VectorValue(v.x + offset, v.y + offset, v.z + offset);
+}
+static __forceinline VectorValue SafeDirection(VectorValue v)
+{
+    VectorValue unit(v);
+    const float inverseLength = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    unit.x = v.x * inverseLength;
+    unit.y = v.y * inverseLength;
+    unit.z = v.z * inverseLength;
+    return unit;
+}
+static __forceinline float LengthSquaredOf(const RwVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+static __forceinline const float& SmallerOf(const float& a, const float& b) { return b < a ? b : a; }
+
+static __forceinline cSPVector3 SurfacePointOrSame(void* planet, const RwVector3& point)
+{
+    return cSPVector3(planet ? ((Ext*)planet)->FUN_00b81630(point) : point);
+}
+struct RelationshipModeView {
+    char mPad00[0x2a];
+    bool mbHideObstacles;       // +0x2a
+    char mPad2b;
+    int  mMode;                 // +0x2c
+};
+static __forceinline bool IsRelationshipModeActive()
+{
+    const int mode = ((RelationshipModeView*)SP::TribeRelationshipManager())->mMode;
+    return mode == 1 || mode == 2;
+}
+struct OcclusionSample {
+    RwVector3 mPosition;        // +0x00
+    float     mRadius;          // +0x0c
+    uint8     mFlag;            // +0x10
+    uint8     mPad11[3];
+    uint32    mKindMask;        // +0x14
+};
+
+// Fades the obstacles between the camera and a sample point: each one found on the line gets an alpha in mAlphaMap.
 // @ 0x00b7b070
 void Mgr::Sample(float* camPos, float* entry)
 {
-    float tmp[3], tgt[3], startP[3], camP[3], endP[3];
-    float dx, dy, dz, scale, radius2, len, inv, f8;
-    float value, curValue;
-    float* p;
-    void*  pm;
-    uint32 flags, mask;
-    char   forced, adjust;
-    SampleVec v;
+    const RwVector3& camera = *(const RwVector3*)camPos;
+    const OcclusionSample& sample = *(const OcclusionSample*)entry;
+    void* planet = SP::PlanetModel();
+    cSPVector3 position(SurfacePointOrSame(planet, sample.mPosition));
+    const float radius = sample.mRadius;
+    const uint32 kindMask = sample.mKindMask;
+    const uint8 flag = sample.mFlag;
+    const cSPVector3 toSample(Difference(position, camera));
+    const cSPVector3 ray(toSample);
+    const cSPVector3 cameraOnSurface(SurfacePointOrSame(planet, camera));
+    const float maxCanopyDistanceSquared = mMaxDistToCanopyAlpha * mMaxDistToCanopyAlpha;
+    const cSPVector3 delta(Difference(position, cameraOnSurface));
+    SampleVec hits;
+    const cSPVector3 direction(SafeDirection(delta));
+    const float length = Length(OffsetAllAxes(toSample, g_13ec4b8));
 
-    v.spare0 = 0;   // allocator bookkeeping above the inline storage
-    v.spare1 = 0;   // ... and the ownership word the teardown reads as begin[-1]
-    pm = SP::PlanetModel();
-    p = entry;
-    if (pm != 0) {
-        p = ((Ext*)pm)->FUN_00b81630(tmp, entry);
-    }
-    endP[0] = p[0];
-    endP[1] = p[1];
-    endP[2] = p[2];
-    scale   = entry[3];
-    mask    = *(uint32*)((char*)entry + 0x14);
-    dx = endP[0] - camPos[0];
-    dy = endP[1] - camPos[1];
-    dz = endP[2] - camPos[2];
-    flags = ((uint8*)entry)[0x10];
-    startP[0] = dx;
-    startP[1] = dy;
-    startP[2] = dz;
-    p = camPos;
-    if (pm != 0) {
-        p = ((Ext*)pm)->FUN_00b81630(camP, camPos);
-    }
-    tgt[0] = p[0];
-    tgt[1] = p[1];
-    tgt[2] = p[2];
     {
-        float f9 = endP[0] - tgt[0];
-        float f6 = endP[1] - tgt[1];
-        float f7 = endP[2] - tgt[2];
-        radius2 = mMaxDistToCanopyAlpha * mMaxDistToCanopyAlpha;
-        v.begin = v.buf;
-        inv = 1.0f / sqrtf((f6 * f6 + (f7 * f7 + f9 * f9)) + g_13ec4b8);
-        f8 = mAlphaObjectRadiusMultiplier;
-        len = sqrtf((dy + g_13ec4b8) * (dy + g_13ec4b8) +
-                    ((dx + g_13ec4b8) * (dx + g_13ec4b8) +
-                     (dz + g_13ec4b8) * (dz + g_13ec4b8)));
-        dx = endP[0];
-        dy = endP[1];
-        dz = endP[2];
-        if (0.0f < f8) {
-            dx = ((inv * f9) * scale) * f8 + endP[0];
-            dz = ((f7 * inv) * scale) * f8 + endP[2];
-            dy = ((f6 * inv) * scale) * f8 + endP[1];
-        }
-        f8 = f8 * scale + len;
-        camP[0] = dx;
-        camP[1] = dy;
-        camP[2] = dz;
-        v.end = v.begin;
-        p = ((Ext*)pm)->FUN_00b81630(startP, endP);
-        endP[0] = p[0];
-        endP[1] = p[1];
-        endP[2] = p[2];
-        ((cSpawner*)this)->CollectLights(endP, camP, mAlphaObjectRadiusMultiplier * scale, (IntVector*)&v, 0);
-        {
-            void* ctx = SP::TribeRelationshipManager();
-            forced = 0;
-            if (*(int*)((char*)ctx + 0x2c) == 1 || *(int*)((char*)ctx + 0x2c) == 2) {
-                ctx = SP::TribeRelationshipManager();
-                forced = 1;
-                if (*(char*)((char*)ctx + 0x2a) == 0) {
-                    forced = 0;
-                }
-            }
-        }
-        {
-            float** it = (float**)v.begin;
-            while (it != (float**)v.end) {
-                float* obj = *it;
-                if ((mask & (1u << (*(uint32*)((char*)obj + 0x88) & 0x1f))) != 0) {
-                    float cur = *obj;
-                    value = 1.0f;
-                    curValue = 0.0f;
-                    adjust = 0;
-                    if (((Ext*)this)->FUN_00b72b60(entry, startP, mAlphaObjectRadiusMultiplier * scale,
-                                                   obj, flags, &curValue, &adjust) != 0) {
-                        if (forced == 0) {
-                            float a, b;
-                            if (adjust == 0) {
-                                float ddx = tgt[0] - *(float*)((char*)obj + 0x38);
-                                float ddy = tgt[1] - *(float*)((char*)obj + 0x3c);
-                                float ddz = tgt[2] - *(float*)((char*)obj + 0x40);
-                                if (((ddz * ddz + ddy * ddy) + ddx * ddx) <= radius2) {
-                                    a = mCanopyAlphaMultiplier * mOcclusionMinAlpha;
-                                    b = 1.0f;
-                                } else {
-                                    a = mOcclusionMinAlpha;
-                                    b = curValue;
-                                }
-                            } else {
-                                a = mOcclusionMinAlpha;
-                                b = curValue;
-                            }
-                            value = (a - 1.0f) * b + 1.0f;
-                        } else {
-                            value = 0.0f;
-                        }
-                        if (gForceAmbience != 0) {
-                            value = 0.99f;
-                        }
-                    }
-                    if (*(float*)((char*)obj + 0x7c) != 0.0f && *(int*)((char*)obj + 0x78) != 0) {
-                        void*  node = 0;
-                        void*  key  = (void*)obj;
-                        float* slot;
-                        node = ((Ext*)&mAlphaMap)->FUN_00645ed0(&node, &key);
-                        if (node == (void*)mAlphaMap.mpBucketArray[mAlphaMap.mnBucketCount]) {
-                            slot = ((Ext*)&mAlphaMap)->FUN_00b76400(&key);
-                            *slot = value;
-                        } else {
-                            float* nv = &value;
-                            float* ex = (float*)((char*)node + 4);
-                            if (!(value < *ex)) {
-                                nv = ex;
-                            }
-                            *ex = *nv;
-                        }
-                    }
-                    (void)cur;
-                }
-                it = it + 1;
-            }
-        }
+        cSPVector3 end(mAlphaObjectRadiusMultiplier > 0.0f
+                           ? SumOf(ScaledBy(ScaledBy(direction, radius), mAlphaObjectRadiusMultiplier), position)
+                           : VectorValue(position));
+        cSPVector3 start(Difference(position, ScaledByValue(direction, mAlphaObjectRadiusMultiplier * radius + length)));
+        *(RwVector3*)&start = ((Ext*)planet)->FUN_00b81630(start);
+        ((cSpawner*)this)->CollectLights(&start.x, &end.x, mAlphaObjectRadiusMultiplier * radius, (IntVector*)&hits, 0);
     }
-    if (v.begin != 0 && *(int*)((char*)v.begin - 4) != 0) {
-        operator delete[](v.begin);
+
+    const bool hide = IsRelationshipModeActive() && ((RelationshipModeView*)SP::TribeRelationshipManager())->mbHideObstacles;
+    for (PoolObj** it = hits.begin; it != hits.end; ++it) {
+        PoolObj* const obstacle = *it;
+        const uint32 kind = obstacle->mKind;
+        PoolObj* key = obstacle;
+        if (kindMask & (1u << kind)) {
+            float alpha = 1.0f;
+            float amount = 0.0f;
+            bool nearCanopy = false;
+            if (((Sim*)this)->FUN_00b72b60((ObstaclePoint*)&camera, (ObstaclePoint*)&ray, mAlphaObjectRadiusMultiplier * radius,
+                                           (Op*)obstacle, flag, &amount, &nearCanopy)) {
+                float occludedAlpha;
+                if (hide) {
+                    occludedAlpha = 0.0f;
+                } else {
+                    float minAlpha, weight;
+                    if (nearCanopy
+                        && LengthSquaredOf(Difference(cameraOnSurface, *(const RwVector3*)&obstacle->mPos)) <= maxCanopyDistanceSquared) {
+                        weight = 1.0f;
+                        minAlpha = mCanopyAlphaMultiplier * mOcclusionMinAlpha;
+                    } else {
+                        weight = amount;
+                        minAlpha = mOcclusionMinAlpha;
+                    }
+                    occludedAlpha = (minAlpha - 1.0f) * weight + 1.0f;
+                }
+                alpha = occludedAlpha;
+                if (gForceAmbience)
+                    alpha = 0.99f;
+            }
+            if (obstacle->mScale != 1.0f || alpha != 1.0f || obstacle->mpB != 0) {
+                MF& alphas = *(MF*)&mAlphaMap;
+                ItF found = alphas.find((const int&)key);
+                if (found.n != alphas.buckets[alphas.nb]) {
+                    float& stored = found.n->val;
+                    stored = SmallerOf(stored, alpha);
+                } else {
+                    *((Ext*)&alphas)->FUN_00b76400(&key) = alpha;
+                }
+            }
+        }
     }
 }
 
