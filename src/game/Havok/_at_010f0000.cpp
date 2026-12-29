@@ -321,12 +321,10 @@ struct ContinuousSim {
     void collideIsland(SimIsland* island, ProcessCollisionInput* input);
     void processAgentCollide(AgentEntry* agent, ProcessCollisionInput* input, AgentOutput* output);
     void* scalarDelete(unsigned int flags);
-    void* FUN_010f19b0(int owner);   // 0x010f19b0 (hkContinuousSimulation ctor)
     __forceinline void addToiEvent(AgentOutput* output, AgentEntry* agent)   // 0x010f0b00
     { ((hkContinuousSimulation*)this)->addToiEvent((hkProcessCollisionInput*)output, (hkAgentNnEntry*)agent); }
     void destroy();             // 0x010f1a10
     void f0bb0(int a, int b);   // 0x010f0bb0
-    ContinuousSim* init(int owner);   // 0x010f19b0 (constructor)
 };
 template <typename T> struct hkArray
 {
@@ -2114,22 +2112,45 @@ void hkLs_restoreTransformOnBodiesWithUpdatedTransform(Island* island, FlagList*
     }
 }
 
-// @ 0x010f19b0
-ContinuousSim* ContinuousSim::init(int owner)
+// hkSimulation and the counted object below it, as the constructor of hkContinuousSimulation fills them
+class hkSimulation_s010f_19b0
 {
-    mField06 = 1;
-    mField0c = 1;
-    mVtable = g_ContinuousSimVtable;
-    mArrayData = 0;
-    mField1c = 0;
-    mCapacityAndFlags = 0x80000000;
-    mField14 = 0;
-    mOwner = owner;
-    void* alloc = ((hkMemoryAllocator_s010f_19b0*)hkMemory::s_instance)->allocateChunk(0xc, 0x12);
-    *(unsigned short*)((char*)alloc + 4) = 0xc;
-    mResourceMgr = new (alloc) hkDefaultToiResourceMgr();
-    mField28 = 0;
-    return this;
+public:
+    __forceinline hkSimulation_s010f_19b0() : m_referenceCount(1), m_synchronizeFrameAndPhysicsTime(true) {}
+    virtual ~hkSimulation_s010f_19b0();
+    uint16_t m_memSizeAndFlags;                            // +0x04
+    uint16_t m_referenceCount;                             // +0x06
+    void* m_world;                                         // +0x08
+    hkBool_s010f_d4c0 m_synchronizeFrameAndPhysicsTime;    // +0x0c
+};
+struct hkArray_s010f_19b0
+{
+    __forceinline hkArray_s010f_19b0() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+    void* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+};
+class hkContinuousSimulation_s010f_19b0 : public hkSimulation_s010f_19b0
+{
+public:
+    hkContinuousSimulation_s010f_19b0(int owner);   // 0x010f19b0
+    virtual ~hkContinuousSimulation_s010f_19b0();
+    int m_owner;                                  // +0x10
+    int m_field14;                                // +0x14
+    hkArray_s010f_19b0 m_entities;                // +0x18
+    hkDefaultToiResourceMgr* m_toiResourceMgr;    // +0x24
+    int m_field28;                                // +0x28
+};
+
+// @ 0x010f19b0
+hkContinuousSimulation_s010f_19b0::hkContinuousSimulation_s010f_19b0(int owner)
+{
+    m_field14 = 0;
+    m_owner = owner;
+    void* mgr = ((hkMemoryAllocator_s010f_19b0*)hkMemory::s_instance)->allocateChunk(0xc, 0x12);
+    ((hkSimulation_s010f_19b0*)mgr)->m_memSizeAndFlags = 0xc;
+    m_toiResourceMgr = new (mgr) hkDefaultToiResourceMgr();
+    m_field28 = 0;
 }
 
 // @ 0x010f1a10
