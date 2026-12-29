@@ -782,6 +782,7 @@ struct ModelBoundingBox {
     cSPVector3 mMin;                                 // +0x00
     cSPVector3 mMax;                                 // +0x0c
     ModelBoundingBox() { MakeEmpty(); }
+    ModelBoundingBox(float x0, float y0, float z0, float x1, float y1, float z1) : mMin(x0, y0, z0), mMax(x1, y1, z1) {}
     void MakeEmpty()
     {
         const float fMax = g1533c74;
@@ -7255,6 +7256,7 @@ struct LockedVertexBuffer : ::VertexBufferLock {
     VertexBuffer_s006eed00* mpVB;
     __forceinline void GetElementIterator(VertexElementIterator& out, int element) { GetElementStream((int*)&out, element); }   // 0x011f9ae0
 };
+inline unsigned char StrideOf(const VertexDescriptor* desc) { return desc->m_stride; }
 class VertexBuffer_s006eed00 { public:
     VertexDescriptor* m_desc;
     void* m_d3dVB;
@@ -7266,8 +7268,7 @@ class VertexBuffer_s006eed00 { public:
     {
         if (count == 0)
             count = m_numVertices;
-        uint8_t stride = m_desc->m_stride;
-        void* p = Lock(flags, (m_base + first) * stride, stride * count);
+        void* p = Lock(flags, (m_base + first) * StrideOf(m_desc), count * StrideOf(m_desc));
         if (p == 0)
             return 0;
         out.mpData = p;
@@ -7276,6 +7277,7 @@ class VertexBuffer_s006eed00 { public:
     }
 };
 typedef VertexBuffer_s006eed00 VertexBuffer;
+static __forceinline void SetIterator(VertexElementIterator& out, void* data, const VertexDescriptor* desc) { out.mpData = (char*)data; out.mStride = desc->m_stride; }
 struct LockedIndexBuffer {
     uint16_t* mpData;
     uint32_t mFormat;
@@ -7310,28 +7312,13 @@ public:
     virtual void v20(); virtual void v24();
     virtual cMaterial* GetMaterial(uint32_t id);   // +0x28
 };
-struct cBoundingBox_s006eed00 {
-    Vector3 mLower;
-    Vector3 mUpper;
-    cBoundingBox_s006eed00(float x0, float y0, float z0, float x1, float y1, float z1)
-        : mLower(x0, y0, z0), mUpper(x1, y1, z1) {}
-};
-typedef cBoundingBox_s006eed00 cBoundingBox;
-class cEffectsModel {
-public:
-    void* vftable;
-    int mnRefCount;   // +0x4
-    uint32_t mPad[0x24];   // retail size 0x98
-    cEffectsModel(int count, Mesh** meshes, cMaterial** materials, const cBoundingBox& bbox);   // 0x006ed8d0
-    void AddRef() { mnRefCount++; }
-};
 } // namespace SP
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace {
 
 // @ 0x006eed00
-__declspec(noinline) SP::cEffectsModel* CreateTestModel()
+__declspec(noinline) cEffectsModel* CreateTestModel()
 {
     rw::graphics::VertexDescriptor* pDesc = GetVertexDescriptor("V3FN3F");
     VertexBuffer* pVB = CreateVertexBuffer(pDesc, 24, 0, 0);
@@ -7340,8 +7327,7 @@ __declspec(noinline) SP::cEffectsModel* CreateTestModel()
     pVB = pVB->Lock(2, lock);
 
     rw::graphics::VertexElementIterator pos;
-    pos.mpData = (char*)lock.mpData;
-    pos.mStride = lock.mpVB->m_desc->m_stride;
+    rw::graphics::SetIterator(pos, lock.mpData, lock.mpVB->m_desc);
     rw::graphics::VertexElementIterator nrm;
     lock.GetElementIterator(nrm, 1);
 
@@ -7401,15 +7387,18 @@ __declspec(noinline) SP::cEffectsModel* CreateTestModel()
     idx[30] = 20; idx[31] = 21; idx[32] = 22; idx[33] = 22; idx[34] = 21; idx[35] = 23;
     pIB->Unlock(&ilock);
 
-    Mesh* pMesh = (Mesh*)::CreateMesh(1);
-    pMesh->SetIndexBuffer((::rw::graphics::IndexBuffer_s011f8bc0*)pIB);
-    pMesh->SetNumIndices(pIB->m_numIndices);
-    pMesh->SetVertexBuffer(0, pVB);
+    Mesh* const mesh = (Mesh*)::CreateMesh(1);
+    Mesh* pMesh = mesh;
+    mesh->SetIndexBuffer((::rw::graphics::IndexBuffer_s011f8bc0*)pIB);
+    const uint32_t numIndices = pIB->m_numIndices;
+    mesh->SetNumIndices(numIndices);
+    mesh->SetVertexBuffer(0, pVB);
 
     SP::cMaterial* pMaterial = ((SP::IMaterialManager*)::SP::MaterialManager())->GetMaterial(0x9473a597);
 
-    SP::cEffectsModel* pModel = new ("Graphics", 0, 0, 0, 0) SP::cEffectsModel(1, &pMesh, &pMaterial,
-        SP::cBoundingBox(-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f));
+    // the constructor's body above shows cl that it keeps neither &pMaterial nor the box
+    cEffectsModel* pModel = new ("Graphics", 0, 0, 0, 0) cEffectsModel(1, (int*)&pMesh, (int*)&pMaterial,
+        ModelBoundingBox(-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f));
     pModel->AddRef();
     return pModel;
 }

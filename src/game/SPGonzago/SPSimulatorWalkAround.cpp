@@ -33,7 +33,7 @@ namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     SP::cSpeciesProfile_s004d_f2d0* GetPlantProfile(EA::ResourceMan::Key const&);  // 0x004df440
 }; }
-void* EffectRegistry_s00ff9800();  // 0x010408b0
+void* GetEffectRegistry();  // 0x010408b0
 struct S {  // defined in SPGonzago/_at_00b90000.cpp
     void* FUN_00b90410(void*);  // 0x00b90410
 };
@@ -362,7 +362,7 @@ namespace SP { SP::cGonzagoPhysics * GonzagoPhysics(); }
 namespace SP { class cObstacleManager; }
 namespace SP { SP::cObstacleManager * ObstacleManager(); }
 void __fastcall FUN_00b78860(void *);
-void * EffectRegistry_s00ff9800();
+void * GetEffectRegistry();
 struct cSelf_s00fd_cd40 { bool f(int); };
 struct cModeTuning { void UpdateFromGameMode(void *); };
 struct SPUISpace { void ShowCameraControls(int); };
@@ -636,7 +636,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
     if ((float)0 >= *(float*)((char*)t1128 + 1344)) {
         ((C_00c3c520_s01016950*)t1128)->FUN_00c3c520();
     }
-    RegisterShaderDataInfo((cShaderManager_s010414c0*)(int)EffectRegistry_s00ff9800());
+    RegisterShaderDataInfo((cShaderManager_s010414c0*)(int)GetEffectRegistry());
     ((SP::cSPSimulatorSpaceGame*)((void* (__cdecl*)())&SpaceGameGet)())->f5180(14);
 }
 

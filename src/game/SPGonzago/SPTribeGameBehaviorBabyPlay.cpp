@@ -21,6 +21,7 @@ extern const float kFearTurnAngle; // 0x01584190  pi/4
 #include <float.h>
 #include <math.h>
 #include <string.h>
+#include "sse_helpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 using SP::cSPCreatureCitizen;
 struct Vec3f;
@@ -681,6 +682,54 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
     return true;
 }
 
+struct AbilityBits;
+struct GetBestAttackView {                                        // cSPCreatureBase, defined in SPGonzago/SPCreatureBase.cpp
+    int GetBestAttack(AbilityBits const*, float, bool, bool, bool, bool, bool);  // 0x00c12410
+};
+namespace Simulator { class cCreatureBase; }
+struct TimerDeltaView { int TimerDelta(Simulator::cCreatureBase*); };           // 0x00c0b8e0
+struct CreatureEventView { void FUN_00d39360(unsigned int id, void* data); };   // 0x00d39360
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }   // 0x0169e294
+struct cKillInfo {
+    cSPCreatureBase* mpCreature;
+    cSPCreatureBase* mpOther;
+    int              mField08;
+    int              mPad0c[3];
+    cKillInfo(cSPCreatureBase* creature, cSPCreatureBase* other) : mpCreature(creature), mpOther(other), mField08(0) {}
+};
+static inline LocomotiveView* LocomotionOf(cSPCreatureBase* creature) { return (LocomotiveView*)((char*)creature + 0xc0); }
+static inline SP::cSpatialObject* SpatialOf(cSPCreatureBase* creature) { return (SP::cSpatialObject*)((char*)creature + 0x34); }
+static inline Stimuli* StimuliOf(cSPCreatureBase* creature) { return (Stimuli*)((char*)creature->mpStimuliMgr + 8); }
+static inline void Set(Vector3& r, const Vector3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+static inline Vector3 Sum(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline Vector3 Negated(const Vector3& v)
+{
+    const float x = -v.x;
+    const float y = -v.y;
+    const float z = -v.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+static inline void* SpeciesKeyOf(cSPCreatureBase* creature)
+{
+    char* species = (char*)creature->mpField1f4;
+    return species + 0x98;
+}
+static inline bool IsPlayerControlled(cSPCreatureBase* creature) { return (creature->mFlagsB58 >> 9) & 1; }
+
 // ---------------------------------------------------------------------------
 // 00d71060 : SP::EAT_CARCASS_Tick
 // ---------------------------------------------------------------------------
@@ -690,157 +739,124 @@ bool TRIBE_BABY_FEAR_Activate(cSPCreatureCitizen* self)
 // @ 0x00d71780
 bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, float dt)
 {
+    ::cSPVector3 target;
     cSPCreatureBase* food = ctx->mpFood;
-    if (!food)
-        return false;
-    if (food->v2c())
+    if (!food || food->v2c())
         return false;
 
-    ctx->mTimer = ctx->mTimer - dt;
+    ctx->mTimer -= dt;
     if (ctx->mTimer > 0.0f)
         return true;
 
-    if (((self->mFlagsB58 >> 9) & 1) == 0)
-    {
-        Stimuli* s = (Stimuli*)((char*)self->mpStimuliMgr + 8);
-        void* stim = s->Find(0x400, 0);
-        if (stim && ((cStimulus*)stim)->mpPayload)
-        {
-            cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stim);
-            if (animal && animal->mb135 && FUN_00c0b8e0(animal) >= g_i0156c194)
-            {
-                s->ClearAll(0x400, 0);
+    if (!IsPlayerControlled(self)) {
+        cStimulus* stimulus = (cStimulus*)((Stimuli*)((char*)self->mpStimuliMgr + 8))->Find(0x400, 0);
+        if (stimulus && stimulus->mpPayload) {
+            cSPCreatureBase* animal = GetAnimalFromStimulus((cStimulusContext*)stimulus);
+            if (animal && animal->mb135 && ((TimerDeltaView*)self)->TimerDelta((Simulator::cCreatureBase*)animal) >= g_i0156c194) {
+                StimuliOf(self)->ClearAll(0x400, 0);
                 ctx->mState = 3;
-
-                cLocomotiveObject* foodLoco = (cLocomotiveObject*)food->mpField34;
-                Vector3* foodPos = (Vector3*)foodLoco->v2c();
-                Vector3* selfPos = (Vector3*)self->v2c();  // hmm, self's loco, not self+0xc0
-                Vector3 dir;
-                dir.x = selfPos->x - foodPos->x;
-                dir.y = selfPos->y - foodPos->y;
-                dir.z = selfPos->z - foodPos->z;
-                Vector3 dirN;
-                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-                dirN.x = -dirN.x;
-                dirN.y = -dirN.y;
-                dirN.z = -dirN.z;
-                Vector3 dest;
-                dest.x = selfPos->x + dirN.x * 10.0f;
-                dest.y = selfPos->y + dirN.y * 10.0f;
-                dest.z = selfPos->z + dirN.z * 10.0f;
-                Vector3 surf;
-                ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surf, (::cSPVector3*)&dest);
-                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(&dirN), 1.0f, 2.0f);
+                // an animal is close: back away from the egg, still facing it
+                const ::cSPVector3& from = SpatialOf(food)->GetPosition();
+                const ::cSPVector3& to = LocomotionOf(self)->GetPosition();
+                ::cSPVector3 facing;
+                Set(facing, Difference(to, from));
+                Normalize(&target, facing);
+                Set(facing, Negated(target));
+                ::cSPVector3 offset(target.x * 10.0f, target.y * 10.0f, target.z * 10.0f);
+                const ::cSPVector3& position = LocomotionOf(self)->GetPosition();
+                Set(target, Sum(position, offset));
+                ::cSPVector3 surface;
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2,
+                    (Vec3f*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target),
+                    (Vec3f*)&facing, 1.0f, 2.0f);
                 ctx->mTimer = 0.0f;
             }
         }
     }
 
-    cLocomotiveObject* loco = (cLocomotiveObject*)((char*)self + 0xc0);
-
-    switch (ctx->mState)
-    {
-    case 0:
-        if (food->mField1e8 == 4 || food->mField1e8 == 5 || food->mField1e8 == 3)
+    switch (ctx->mState) {
+    case 0: {
+        int state = food->mField1e8;
+        if (state == 4 || state == 5 || state == 3)
             return false;
         ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+        // walk up to the egg until the two radii touch
+        ::cSPVector3 facing;
+        const ::cSPVector3& from = LocomotionOf(self)->GetPosition();
+        const ::cSPVector3& to = SpatialOf(food)->GetPosition();
         {
-            Vector3* selfPos = (Vector3*)loco->v2c();
-            cLocomotiveObject* foodLoco = (cLocomotiveObject*)food->mpField34;
-            Vector3* foodPos = (Vector3*)foodLoco->v2c();
-            Vector3 dir;
-            dir.x = foodPos->x - selfPos->x;
-            dir.y = foodPos->y - selfPos->y;
-            dir.z = foodPos->z - selfPos->z;
-            Vector3 dirN;
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&dirN, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-            float myAngle = loco->v74();
-            float foodAngle = foodLoco->v74();
-            Vector3 dest;
-            dest.x = foodPos->x - dirN.x * myAngle;
-            dest.y = foodPos->y - dirN.y * myAngle;
-            dest.z = foodPos->z - dirN.z * myAngle;
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&dest), (Vec3f*)(&dirN),
-                                              foodAngle + myAngle, foodAngle + myAngle + 1.0f);
+            ::cSPVector3 direction = Difference(to, from);
+            Normalize(&facing, direction);
         }
-        if (((CLocoObject*)loco)->IsNearGoal())
-        {
-            if (loco->v58())
-                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, (char*)food->mpField1f4 + 0x98, 0);
+        const float reach = LocomotionOf(self)->SpatialSlot29();
+        float distance = SpatialOf(food)->SpatialSlot29() + reach;
+        ::cSPVector3 offset = Product(facing, LocomotionOf(self)->SpatialSlot29());
+        const ::cSPVector3& position = SpatialOf(food)->GetPosition();
+        Set(target, Difference(position, offset));
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&target, (Vec3f*)&facing,
+                                                                          distance, distance + 1.0f);
+        if (((CLocoObject*)LocomotionOf(self))->IsNearGoal()) {
+            if (LocomotionOf(self)->GetIsPlayerOwned())
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(6, SpeciesKeyOf(food), 0);
             ctx->mTimer = 1.0f;
             ctx->mState = 1;
             return true;
         }
         break;
+    }
 
     case 1:
         if (food->mField1e8 == 5 || food->mField1e8 == 3)
             return false;
-        if (self->mb137 != 0)
-        {
-            if (((self->mFlagsB58 >> 9) & 1) == 0)
-            {
-                int r = SP::sMathRandom.RandomUint32Uniform(3000);
-                ctx->mTimer = (float)r * 0.001f + 4.0f;
-                ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
-            }
-            else
-            {
-                void* target = self->PickAttackTarget(0, 0, 0, 0, 0, 0, 0);
+        if (self->mb137) {
+            if (IsPlayerControlled(self)) {
                 ctx->mTimer = 1.0f;
-                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack((unsigned int)((cSPCreatureBase*)target), 0);
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(
+                    ((GetBestAttackView*)self)->GetBestAttack(0, 0.0f, false, false, false, false, false), 0);
+            } else {
+                ctx->mTimer = (int)SP::sMathRandom.RandomUint32Uniform(3000) * 0.001f + 4.0f;
+                ((CreatureBase*)self)->PlayAnimation(0xf14faa42, 1, -1);
             }
         }
         FUN_00d85540((cSPCreatureBase_s00d8_4c50*)self);
-        if (food->mField1e8 == 4)
-        {
+        if (food->mField1e8 == 4) {
             ctx->mAnimId = ((CreatureBase*)self)->PlayAnimation(0x282d205, 1, -1);
             ctx->mState = 2;
             ctx->mTimer = 0.0f;
 
-            float base = self->mField5e0;
-            float maxv = ((SP::cCombatant*)&self->mObj5a8)->GetHealthPointPercent();
-            float v = maxv * g_f01582e68 + base;
-            if (v <= 0.0f)
-                v = 0.0f;
-            if (maxv <= v)
-                v = maxv;
-            ((SP::cCombatant*)&self->mObj5a8)->SetHealthPoints(v);
+            SP::cCombatant* combatant = (SP::cCombatant*)&self->mObj5a8;
+            float health = self->mField5e0;
+            health += combatant->GetMaxHealthPoints() * g_f01582e68;
+            health = SseClamp(health, 0.0f, combatant->GetMaxHealthPoints());
+            combatant->SetHealthPoints(health);
 
-            if (loco->v58())
+            if (LocomotionOf(self)->GetIsPlayerOwned())
                 cCreatureModeStrategy::NotifyEvent(g_f0169e278);
-            if (loco->v58())
-                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, (char*)food->mpField1f4 + 0x98, 0);
+            if (LocomotionOf(self)->GetIsPlayerOwned())
+                ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, SpeciesKeyOf(food), 0);
 
             SP::EatFood((Citizen*)self, g_f01687a48, 0x133b8599, true);
-            AchievementCtx ac;
-            ac.mpSelf = self;
-            ac.mpTarget = food;
-            ac.mField08 = 0;
-            FUN_00d39360(0xd335362e, &ac);
+            cKillInfo eaten(self, food);
+            ((CreatureEventView*)SP::g_CreatureModeStrategy)->FUN_00d39360(0xd335362e, &eaten);
             return true;
         }
         break;
 
     case 2:
-        if (self->AnimationFinished(ctx->mAnimId))
-        {
+        if (self->AnimationFinished(ctx->mAnimId)) {
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
             return false;
         }
         break;
 
     case 3:
-        if (((CLocoObject*)loco)->IsNearGoal())
-        {
-            self->PlayAnimationWithTargetObj(0x320446ba, food->mpField34, -1, -1);
-            int r = SP::sMathRandom.RandomUint32Uniform(3000);
-            ctx->mTimer = (float)r * 0.001f + 2.0f;
+        if (((CLocoObject*)LocomotionOf(self))->IsNearGoal()) {
+            self->PlayAnimationWithTargetObj(0x320446ba, SpatialOf(food), -1, -1);
+            ctx->mTimer = (int)SP::sMathRandom.RandomUint32Uniform(3000) * 0.001f + 2.0f;
             ctx->mState = 0;
         }
         break;
     }
-
     return true;
 }
 

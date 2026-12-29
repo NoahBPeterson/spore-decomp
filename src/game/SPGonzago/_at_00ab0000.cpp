@@ -6319,6 +6319,39 @@ static __forceinline void RemoveParticle(cParticlesEffect* e, cParticle* p)
     e->DestroyParticle(p);
 }
 
+// Scales a global force direction by the description's strength.
+static __forceinline Vector3_s00ab0590 Scaled(const Vector3_s00ab0590& v, float s) { return Vector3_s00ab0590(v.x * s, v.y * s, v.z * s); }
+// Vector arithmetic of ApplyEffect's inlined ballistic step; views the project's Vector3_s00ab0590 fields.
+struct ForceVector {
+    float x, y, z;
+    __forceinline ForceVector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ForceVector& operator=(const ForceVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    __forceinline void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    __forceinline ForceVector operator*(const float& s) const { return ForceVector(x * s, y * s, z * s); }
+    __forceinline ForceVector operator+(const ForceVector& v) const { return ForceVector(x + v.x, y + v.y, z + v.z); }
+    __forceinline ForceVector& operator+=(const ForceVector& v) { Set(v.x + x, v.y + y, v.z + z); return *this; }
+    __forceinline ForceVector& operator*=(float s) { *this = *this * s; return *this; }
+};
+static __forceinline bool StepLiveParticle(cParticle* p, const float dt, cParticlesDescription* d, const Vector3_s00ab0590& force)
+{
+    const float age = dt + p->mAge;
+    p->mAge = age;
+    if (p->mAge >= p->mLife)
+        return false;
+    ForceVector* const motion = (ForceVector*)&p->mPosition;     // mPosition, then mVelocity
+    ForceVector& position = motion[0];
+    ForceVector& velocity = motion[1];
+    const ForceVector old(p->mVelocity.x, p->mVelocity.y, p->mVelocity.z);
+    const ForceVector next((const ForceVector&)force * dt + velocity);
+    velocity.Set(next.x, next.y, next.z);
+    const float drag = d->mDrag * dt;
+    velocity *= 1.0f - drag;
+    const float half = 0.5f * dt;
+    const ForceVector move((velocity + old) * half);
+    position = move + position;
+    return true;
+}
+
 // @ 0x00ab18d0
 void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponentStats* pStats)
 {
@@ -6383,10 +6416,16 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
 
     mOverallTime += fDeltaTime;
 
-    mDirectionalForcesSum = (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mGravityDirection * mDesc->mGravityStrength;
-    AddTo(mDirectionalForcesSum, (const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mWindDirection * mDesc->mWindStrength);
+    {
+        const float gravity = mDesc->mGravityStrength;
+        mDirectionalForcesSum = Scaled((const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mGravityDirection, gravity);
+    }
+    {
+        const float wind = mDesc->mWindStrength;
+        AddTo(mDirectionalForcesSum, Scaled((const Vector3_s00ab0590&)((cGlobalParams*)mGlobalParams)->mWindDirection, wind));
+    }
     ((const cTransform&)mRigidTransform).BackTransformDirection((::rw::math::fpu::Vector3Template<float, 0>&)mDirectionalForcesSum);
-    AddTo(mDirectionalForcesSum, mDesc->mDirectionalForcesSum);
+    (ForceVector&)mDirectionalForcesSum += (const ForceVector&)mDesc->mDirectionalForcesSum;
     if (mDesc->Flag(19))
         ((cRWState&)mRandomWalkState).AccumulateForce((::rw::math::fpu::Vector3Template<float, 0>*)&mDirectionalForcesSum);
 
@@ -6426,8 +6465,11 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     } else {
         while (it != (cParticle*)&mParticles) {
             cParticle* const p = it;
-            if (StepBallistic(p, fDeltaTime, mDesc, this)) {
-                mBoundingBox.Expand(p->mPosition);
+            cParticlesDescription* const desc = mDesc;
+            const bool alive = StepLiveParticle(p, fDeltaTime, desc, mDirectionalForcesSum);
+            if (alive) {
+                const Vector3_s00ab0590& position = p->mPosition;
+                mBoundingBox.Expand(position);
                 it = it->mpNext;
             } else {
                 it = UnlinkParticle(it);
@@ -6439,7 +6481,9 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     if (!mDelayedStopActive && !m22c)
         ((cParticlesEffect_s00ab1400*)this)->GenerateNewParticles(fDeltaTime);
 
-    const float maxSize = mRigidTransform.mScale * mMaxParticleSize * m198 * m194;
+    float maxSize = mRigidTransform.mScale * mMaxParticleSize;
+    maxSize *= m198;
+    maxSize *= m194;
     ((::S5&)mBoundingBox).m95a0((unsigned char*)&mRigidTransform);
     if (mSoundIndex >= 0)
         mpAudioSource->GetHandle()->UpdateFirst(mSoundIndex, mBoundingBox, maxSize);

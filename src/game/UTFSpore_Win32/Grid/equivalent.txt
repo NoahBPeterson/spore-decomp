@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/UTFSpore_Win32/Grid.cpp  ?OnRebuild@WinGrid_s0097_a130@@QAE_NPAURenderContext@@@Z  0097a130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SortColumnsByRow@WinGridView_s0097_8df0@@QAEXHH_NP6AHPBUCellData_s0097_8df0@@1@Z@Z  00979440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

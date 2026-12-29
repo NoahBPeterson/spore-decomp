@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 #include "SP/cImageData32.h"
 #include "rw/math/vpu/Vector4.h"
 
@@ -201,36 +202,12 @@ static const float kSH_Y_41  = sqrt( 45.0f / (kPi *  32.0f));  // 0x016340b8
 static const float kSH_Y_42  = sqrt( 45.0f / (kPi *  64.0f));  // 0x016341f0
 static const float kSH_Y_43  = sqrt(315.0f / (kPi *  32.0f));  // 0x0163412c
 static const float kSH_Y_44  = sqrt(315.0f / (kPi * 256.0f));  // 0x01634110
-static inline const float* zhVec(const __m128* base, int idx)
+
+static __forceinline int zhBandIndex(signed char tri)
 {
-    return reinterpret_cast<const float*>(base + idx);
+    return SseFloorToInt((float)sqrt((double)tri));
 }
-static inline float* zhVecOut(__m128* base, int idx)
-{
-    return reinterpret_cast<float*>(base + idx);
-}
-static inline int zhBandIndex(signed char tri)
-{
-    float f = (float)sqrt((double)tri);
-    int n = (int)f;
-    if (f < (float)n)
-        --n;
-    return n;
-}
-static inline void zhAddDiagonal(__m128* out, const float* a, const __m128* basis,
-                                 int acc, int idx, float w)
-{
-    __m128 v = _mm_mul_ps(_mm_set1_ps(a[idx] * w), _mm_load_ps(zhVec(basis, idx)));
-    _mm_store_ps(zhVecOut(out, acc), _mm_add_ps(v, _mm_load_ps(zhVecOut(out, acc))));
-}
-static inline void zhAddCross(__m128* out, const float* a, const __m128* basis,
-                              int acc, int x, int y, float w)
-{
-    __m128 v = _mm_mul_ps(_mm_set1_ps(a[y]), _mm_load_ps(zhVec(basis, x)));
-    v = _mm_add_ps(v, _mm_mul_ps(_mm_set1_ps(a[x]), _mm_load_ps(zhVec(basis, y))));
-    v = _mm_mul_ps(v, _mm_set1_ps(w));
-    _mm_store_ps(zhVecOut(out, acc), _mm_add_ps(v, _mm_load_ps(zhVecOut(out, acc))));
-}
+
 static inline void shAcc(__m128 c, float* dst, float k, __m128 p)
 {
     __m128 v = _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(k), c), p);
@@ -1780,32 +1757,39 @@ template void RotateSH<rw::math::vpu::Vector4>(const cSPMatrix3&, int, const rw:
 // @ 0x00794610
 void SP_MultiplyZH(int count, const float* a, const void* b, void* out, const SHTriple* triples)
 {
-    const __m128* pb = static_cast<const __m128*>(b);
-    __m128* po = static_cast<__m128*>(out);
-    memset(po, 0, count * sizeof(__m128));
-    for (const SHTriple* t = triples; t->i >= 0; ++t) {
-        int i = zhBandIndex(t->i);
-        int j = zhBandIndex(t->j);
-        int k = zhBandIndex(t->k);
-        if ((i + 1) * i != (int)t->i)
+    using rw::math::vpu::Vector4;
+    const Vector4* pb = static_cast<const Vector4*>(b);
+    Vector4* po = static_cast<Vector4*>(out);
+    memset(po, 0, count * sizeof(Vector4));
+    for (; triples->i >= 0; ++triples) {
+        // The zonal term of band l is at index l * (l + 1).
+        int i = zhBandIndex(triples->i);
+        int j = zhBandIndex(triples->j);
+        int k = zhBandIndex(triples->k);
+        if ((i + 1) * i != (int)triples->i)
             continue;
-        if ((j + 1) * j != (int)t->j)
+        if ((j + 1) * j != (int)triples->j)
             continue;
-        if ((k + 1) * k != (int)t->k)
+        if ((k + 1) * k != (int)triples->k)
             continue;
-        float w = t->w;
+        const SHTriple& t = *triples;
+        float w = t.w;
         if (i == j) {
-            zhAddDiagonal(po, a, pb, k, i, w);
+            const float& coefficient = a[i];
+            po[k] += Scaled(pb[i], (coefficient * w));
             if (i == k)
                 continue;
-            zhAddCross(po, a, pb, i, i, k, w);
+            po[i] += Scaled((Scaled(pb[i], a[k]) + Scaled(pb[k], coefficient)), w);
         } else if (j == k) {
-            zhAddDiagonal(po, a, pb, i, j, w);
-            zhAddCross(po, a, pb, j, j, i, w);
+            Vector4& diagonal = po[i];
+            diagonal += Scaled(pb[j], (a[j] * w));
+            po[j] += Scaled((Scaled(pb[j], a[i]) + Scaled(pb[i], a[j])), w);
         } else {
-            zhAddCross(po, a, pb, i, j, k, w);
-            zhAddCross(po, a, pb, j, i, k, w);
-            zhAddCross(po, a, pb, k, j, i, w);
+            const float& valueI = a[i];
+            const float& valueK = a[k];
+            po[i] += Scaled((Scaled(pb[j], valueK) + Scaled(pb[k], a[j])), w);
+            po[j] += Scaled((Scaled(pb[i], valueK) + Scaled(pb[k], valueI)), w);
+            po[k] += Scaled((Scaled(pb[j], valueI) + Scaled(pb[i], a[j])), w);
         }
     }
 }

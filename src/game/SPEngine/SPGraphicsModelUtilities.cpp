@@ -1472,7 +1472,7 @@ BakeJob::BakeJob(uint32_t keyLow, uint32_t keyHigh)
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct EffectObject_0077d710 { EffectObject_0077d710(); };
 struct cMaterialInfoObj { cMaterialInfoObj(); };
-struct BakeSprites { BakeSprites(); };
+struct BakeSprites : BakeTarget { int mExtra[2]; BakeSprites(); };   // 0x20 bytes
 struct Rec56;
 Rec56 * UninitCopy56(Rec56 *, Rec56 *, Rec56 *);
 void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
@@ -4888,236 +4888,318 @@ void BakeSpriteTextureMips(void* out, int level, int arg, BakeTarget* target)
 }
 #pragma optimize("", on)
 
-// ---- 0x00430e70: four-direction impostor sprite bake (behavioural reconstruction) ----
-// Local stand-ins mirror match/slices/s00430e70; the suffix keeps them out of the headers' classes.
-struct ResourceKey_s00430e70 { uint32_t instance, type, group; };
-struct ModelResource_s00430e70 {
-    void** vtbl;
-    char pad0[0x3c];
-    int refCount;
-    char pad1[0x2c];
-    float boundsMin[3];
-    float boundsMax[3];
-    int Release();                                              // Counted::Release @ 0x0040f360
-};
-struct Transform_s00430e70 {                  // 0x38 bytes: flags, count, position, 3x3 basis
-    uint16_t flags;
-    uint16_t count;
-    float pos[3];
-    float pad;
-    float basis[9];
-    void Construct();                                   // 0x00409930
-};
-namespace m00432c50 { struct Mat33_s00430e70 { float m[9]; void Set(float, float, float, float, float, float, float, float, float); }; }  // 0x00432c50
-typedef m00432c50::Mat33_s00430e70 Mat33_s00430e70;
-struct Camera_s00430e70 {                     // cViewer, 0x178 bytes
-    char data[0x178];
-    bool Init(bool b);                                  // 0x007c4dd0
-    __forceinline void SetTarget(void* t) { ((SP::cViewer*)this)->SetRaster((rw::graphics::Raster*)t); }                            // 0x007c3cb0
-    __forceinline void SetRenderType(int type, int z) { ((SP::cViewer*)this)->SetRenderType(type, z); }                // 0x007c3ce0
-    __forceinline void SetBasis(Transform_s00430e70* xf) { ((SP::cViewer*)this)->SetBasisPtr(xf); }             // 0x007c4d00
-    __forceinline void SetViewWindow(float a, float b) { ((SP::cViewer*)this)->SetOrthoView(a, b); }               // 0x007c5440
-    __forceinline void SetNearClip(float f) { ((SP::cViewer*)this)->SetNearClip(f); }                          // 0x007c4ba0
-    __forceinline void SetFarClip(float f) { ((SP::cViewer*)this)->SetFarClip(f); }                           // 0x007c4bc0
-    __forceinline void SetViewport(int x, int y, int w, int h) { ((SP::cViewer*)this)->SetViewport((unsigned short)x, (unsigned short)y, (unsigned short)w, (unsigned short)h); }       // 0x007c5310
-    __forceinline bool Update() { return ((SP::cViewer*)this)->BeginUpdate(); }                                      // 0x007c4fd0
-    __forceinline void Clear(unsigned flags) { ((SP::cViewer*)this)->Clear(flags); }                         // 0x007c3c50
-    __forceinline void FlushEnd() { ((SP::cViewer*)this)->EndUpdate(); }                                    // 0x007c3c10
-    __forceinline void Destroy() { ((SP::cViewer*)this)->~cViewer(); }                                     // 0x007c4000
-};
-struct DefaultsBlock_s00430e70 {
-    char d[0x2c];
-    void Construct();                                   // 0x00432830
-};
-struct Variant_s00430e70 {                    // 0x14 bytes: payload, then flags (bit 4 = owns data) and type
-    char data[0x10];
-    uint16_t flags;
-    uint16_t type;
-    Variant_s00430e70* SetKeys(void* keys);             // 0x00422f40
-    Variant_s00430e70* SetFloat(const float* f);        // 0x00428060
-    __forceinline void Destruct(bool freeIt) { ((EA::Variant*)this)->Destruct(freeIt); }                         // 0x0093db80
-};
-extern "C" void* Renderer_0067dd50();                                    // 0x0067dd50
-struct ImgVec; struct Owner;
-extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...);  // 0x007b10d0
-extern "C++" {
-float MaxComponent(const struct BoundsVec3* v);                          // 0x0041bf30
-void* NewSpriteTexture_s00430e70(int w, int h);                           // 0x004328d0
-void* NewBakeSprites_s00430e70();                                         // Graphics::BakeSprites::BakeSprites
-void SetSpriteParam_s00430e70(void* tex, float v, int z);                 // 0x011f0440
-void FinishBake_s00430e70(void* tex, float a, float b, void* sprites);    // 0x00430ca0
-void BeginRender_s00430e70();                                             // 0x007618e0
-void EndRender_s00430e70();                                               // 0x007c3ba0
-}
-#define VC0(o, off) ((void* (__thiscall *)(void*))VSLOT(o, off))(o)
-#define VC1(o, off, a) ((void* (__thiscall *)(void*, void*))VSLOT(o, off))(o, (void*)(a))
-#define VC2(o, off, a, b) ((void* (__thiscall *)(void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b))
-#define VC3(o, off, a, b, c) ((void* (__thiscall *)(void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c))
-#define VC4(o, off, a, b, c, d) ((void* (__thiscall *)(void*, void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c), (void*)(d))
-#define VC7(o, off, a, b, c, d, e, f, g) ((void* (__thiscall *)(void*, void*, void*, void*, void*, void*, void*, void*))VSLOT(o, off))(o, (void*)(a), (void*)(b), (void*)(c), (void*)(d), (void*)(e), (void*)(f), (void*)(g))
-
-// @ 0x00430e70
-void BakeImpostorSprites(void* props, void* resMgr, void* notifyTarget)
-{
-    ModelResource_s00430e70* model = 0;
-    ResourceKey_s00430e70 key = {0, 0, 0};
-    if (GetPropertyAsKey_006a1250(props, 0xf9efbb, (Key*)&key)) {
-        ModelResource_s00430e70* m = (ModelResource_s00430e70*)VC3(resMgr, 0xc, key.instance, key.group, 0);
-        if (m != model) {
-            if (m) m->refCount++;
-            ModelResource_s00430e70* old = model;
-            model = m;
-            if (old) old->Release();
-        }
-    }
-    if (model == 0)
-        return;
-
-    VC1(resMgr, 0x58, model);
-
-    const int kLargeSize = 0x200, kSheetSize = 0x100;
-    void* dev = GraphicsSystem_0067dda0();
-    uint32_t desc0[2], desc1[2];
-    VC7(dev, 0x10, desc0, kLargeSize, kLargeSize, 0x15, 0, 0x46c01b8f, 0);
-    void* largeTarget = VC3(dev, 0x18, desc0[0], desc0[1], 0);
-    VC7(dev, 0x10, desc1, kSheetSize, kSheetSize, 0x15, 0, 0xa1043d28, 0);
-    void* sheetTarget = VC3(dev, 0x18, desc1[0], desc1[1], 0);
-
-    float ext[3];
-    float nx = -model->boundsMin[0];
-    ext[0] = model->boundsMax[0] > nx ? model->boundsMax[0] : nx;
-    float ny = -model->boundsMin[1];
-    ext[1] = model->boundsMax[1] > ny ? model->boundsMax[1] : ny;
-    ext[2] = model->boundsMax[2] * 0.5f;
-    float radius = MaxComponent((const BoundsVec3*)ext);
-    float orthoSize = radius * 2.0f;
-
-    Camera_s00430e70 camera;
-    ((SP::cViewer*)&camera)->SP::cViewer::cViewer();
-    camera.Init(false);
-    BeginRender_s00430e70();
-    camera.SetTarget(largeTarget);
-    DefaultsBlock_s00430e70 defaults;
-    defaults.Construct();
-
-    void* gfx = Renderer_0067dd50();
-    VC0(gfx, 0x88);
-
-    void* textures[2] = {0, 0};
-    void* sprites[2] = {0, 0};
-    void* textures2[2] = {0, 0};
-    void* sprites2[2] = {0, 0};
-    uint32_t keysA[6] = {0}, keysB[6] = {0};
-
-    for (int i = 0; i < 2; ++i) {
-        static const int kRenderTypes[2] = {5, 6};
-        Transform_s00430e70 xf;
-        xf.Construct();
-        camera.SetRenderType(kRenderTypes[i], 0);
-        Mat33_s00430e70 basis;
-        basis.Set(1.0f, 0, 0, 0, 0, -1.0f, 0, 1.0f, 0);
-        memcpy(xf.basis, basis.m, sizeof(xf.basis));
-        xf.flags |= 2; xf.count++;
-        xf.pos[0] = 0.0f; xf.pos[1] = 0.0f; xf.pos[2] = orthoSize;
-        xf.flags |= 4; xf.count++;
-        camera.SetBasis(&xf);
-        camera.SetViewWindow(radius, radius);
-        camera.SetNearClip(1.0e-4f);
-        camera.SetFarClip(orthoSize + 1.0f);
-        camera.SetViewport(0, 0, kLargeSize, kLargeSize);
-        if (camera.Update()) { camera.Clear(7); camera.FlushEnd(); }
-        VC0(resMgr, 0x13c);
-        void* comp = SP::ThumbnailManager();
-        VC4(comp, 0x58, &desc0, &desc1, 0, 0);
-
-        textures[i] = NewSpriteTexture_s00430e70(kSheetSize, kSheetSize);
-        SetSpriteParam_s00430e70(textures[i], 0, 0);
-        sprites[i] = NewBakeSprites_s00430e70();
-        keysA[i * 3] = key.instance;
-        keysA[i * 3 + 1] = 0x2f4e681c;
-        keysA[i * 3 + 2] = (key.group & 0xffff0000) | ((i & 0xff) << 8);
-        FinishBake_s00430e70(textures[i], 0, 0, sprites[i]);
-        if (camera.Update()) { camera.Clear(7); camera.FlushEnd(); }
-
-        // Four orientation passes into the quadrants of the sheet.
-        static const float rot[4][9] = {
-            {1,0,0, 0,1,0, 0,0,1}, {-1,0,0, 0,-1,0, 0,0,1},
-            {0,-1,0, 1,0,0, 0,0,1}, {0,1,0, -1,0,0, 0,0,1}};
-        static const int vp[4][2] = {{0,0},{0x100,0},{0,0x100},{0x100,0x100}};
-        for (int q = 0; q < 4; ++q) {
-            basis.Set(rot[q][0], rot[q][1], rot[q][2], rot[q][3], rot[q][4], rot[q][5], rot[q][6], rot[q][7], rot[q][8]);
-            memcpy(xf.basis, basis.m, sizeof(xf.basis));
-            xf.flags |= 2; xf.count++;
-            if (q == 0) { xf.pos[0] = 0.0f; xf.pos[1] = -radius; xf.pos[2] = radius; xf.flags |= 4; xf.count++; }
-            camera.SetBasis(&xf);
-            camera.SetViewport(vp[q][0], vp[q][1], kSheetSize, kSheetSize);
-            VC0(resMgr, 0x13c);
-        }
-
-        textures2[i] = NewSpriteTexture_s00430e70(kSheetSize, kSheetSize);
-        SetSpriteParam_s00430e70(textures2[i], 0, 0);
-        sprites2[i] = NewBakeSprites_s00430e70();
-        keysB[i * 3] = key.instance;
-        keysB[i * 3 + 1] = 0x2f4e681c;
-        keysB[i * 3 + 2] = (key.group & 0xffff0000) | ((i & 0xff) << 8) | 1;
-        FinishBake_s00430e70(textures2[i], 0, 0, sprites2[i]);
-    }
-
-    VC1(*(void**)model, 0x16c, 0);  // finish with the model
-    model->Release();
-    EndRender_s00430e70();
-    VC0(Renderer_0067dd50(), 0x8c);
-
-    for (int i = 0; i < 2; ++i) {
-        void* sA = sprites[i] ? (char*)sprites[i] + 0xc : 0;
-        SP_RegisterImagesAsTexture((ImgVec*)sA, (int*)&keysA[i * 3], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
-        void* sB = sprites2[i] ? (char*)sprites2[i] + 0xc : 0;
-        SP_RegisterImagesAsTexture((ImgVec*)sB, (int*)&keysB[i * 3], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
-    }
-
-    Variant_s00430e70 variant;
-    variant.flags = 0; variant.type = 0;
-    variant.type = 0x20; variant.flags = 2;
-    variant.SetKeys(keysA);
-    VC2(props, 0x14, 0xd124fce7, &variant);
-    if (variant.flags & 4) variant.Destruct(false);
-    variant.flags = 0; variant.type = 0;
-    variant.type = 0x20; variant.flags = 2;
-    variant.SetKeys(keysB);
-    VC2(props, 0x14, 0xd124fce4, &variant);
-    if (variant.flags & 4) variant.Destruct(false);
-    variant.flags = 0; variant.type = 0;
-    variant.type = 0xd; variant.flags = 2;
-    variant.SetFloat(&radius);
-    VC2(props, 0x14, 0x4057881, &variant);
-    if (variant.flags & 4) variant.Destruct(false);
-
-    void* propSvc = SP::ResourceManager();
-    VC3(propSvc, 0x20, props, 0, SP_GetSaveArea(0x11ac1ac));
-    if (notifyTarget) {
-        void* msg = SP::MessageServer();
-        VC4(msg, 0x18, notifyTarget, 0, 0, 0);
-    }
-    for (int i = 1; i >= 0; --i) { if (sprites2[i]) VC0(sprites2[i], 4); }
-    for (int i = 1; i >= 0; --i) { if (textures2[i]) VC0(textures2[i], 4); }
-    for (int i = 1; i >= 0; --i) { if (sprites[i]) VC0(sprites[i], 4); }
-    for (int i = 1; i >= 0; --i) { if (textures[i]) VC0(textures[i], 4); }
-    camera.Destroy();
-}
-#undef VC0
-#undef VC1
-#undef VC2
-#undef VC3
-#undef VC4
-#undef VC7
-
-// ---- 0x00432830: sprite-block initializer ----
+// ---- 0x00430e70: four-direction impostor sprite bake ----
 extern const float g_zero;   // 0x01485378
+extern int g_140e35c;        // 0x0140e35c  render-target format
 struct SpriteBlock {
     float f[5];
     int   i[6];
     SpriteBlock();
 };
+namespace SP { void ResetGlobalState(); }                                    // 0x007618e0
+template <> EA::Variant& EA::Variant::operator=<EA::ResourceMan::Key>(const EA::ResourceMan::Key& value);   // 0x00422f40
+namespace m00432c50 { struct Mat33_s00430e70 { float m[9]; void Set(float, float, float, float, float, float, float, float, float); }; }  // 0x00432c50
+struct Variant_s00430e70 {                    // 0x14 bytes: payload, then flags (4 = owns data) and type
+    char mData[0x10];
+    uint16_t mFlags;
+    uint16_t mType;
+    Variant_s00430e70* SetFloat(const float* f);                             // 0x00428060
+};
+extern "C" void* Renderer_0067dd50();                                        // 0x0067dd50
+struct ImgVec; struct Owner;
+extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...);  // 0x007b10d0
+float MaxComponent(const struct BoundsVec3* v);                              // 0x0041bf30
+struct BoundsVec3 { float x, y, z; float& operator[](int i) { return (&x)[i]; } };
+void* operator new(unsigned int, char const*, int, unsigned int, char const*, int);   // 0x00f473a0
+struct Transform {
+    uint16_t mFlags;                                                         // 2 = rotated, 4 = moved
+    uint16_t mVersion;
+    BoundsVec3 mPosition;
+    float mScale;
+    m00432c50::Mat33_s00430e70 mRotation;
+    Transform();                                                             // 0x00409930
+    __forceinline void SetRotation(const m00432c50::Mat33_s00430e70& rotation) { mRotation = rotation; mFlags |= 2; ++mVersion; }
+    __forceinline void SetPosition(const BoundsVec3& position) { mPosition = position; mFlags |= 4; ++mVersion; }
+};
+namespace impostor {
+template <int N> inline void UnusedSlots() { int s[N]; }
+struct Rotation : m00432c50::Mat33_s00430e70 {
+    __forceinline Rotation(float a, float b, float c, float d, float e, float f, float g, float h, float i) { Set(a, b, c, d, e, f, g, h, i); }
+};
+struct Position : BoundsVec3 {
+    __forceinline Position(const float& px, const float& py, const float& pz) { x = px; y = py; z = pz; }
+};
+// Positions on the two side planes.
+struct PositionX0 : BoundsVec3 {
+    __forceinline PositionX0(float py, float pz) { x = g_zero; y = py; z = pz; }
+};
+struct PositionY0 : BoundsVec3 {
+    __forceinline PositionY0(float px, float pz) { x = px; y = g_zero; z = pz; }
+};
+struct Key {
+    uint32_t mInstance, mType, mGroup;
+    Key() { mInstance = 0; mType = 0; mGroup = 0; }
+    Key(uint64_t instance, uint32_t type, uint32_t group) { mInstance = (uint32_t)instance; mType = type; mGroup = group; }
+};
+struct GroupBits { uint32_t mPart : 8; uint32_t mKind : 8; uint32_t mRest : 16; };
+__forceinline uint32_t MakeGroup(uint32_t base, int kind, int part)
+{
+    uint32_t group = base;
+    ((GroupBits&)group).mKind = kind;
+    ((GroupBits&)group).mPart = part;
+    return group;
+}
+struct Model;
+struct ModelOwner {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63();
+    virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70(); virtual void v71();
+    virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78(); virtual void v79();
+    virtual void v80(); virtual void v81(); virtual void v82(); virtual void v83(); virtual void v84(); virtual void v85(); virtual void v86(); virtual void v87();
+    virtual void v88(); virtual void v89(); virtual void v90();
+    virtual void Finish(Model* model, int mode);    // 0x16c
+};
+struct Model {
+    ModelOwner* mpOwner;
+    char pad4[0x3c];
+    int mRefCount;                                                           // 0x40
+    char pad44[0x2c];
+    BoundsVec3 mMin;                                                         // 0x70
+    BoundsVec3 mMax;                                                         // 0x7c
+    __forceinline void AddRef() { mRefCount = mRefCount + 1; }
+};
+template <class T, class A = ObjectHeader, class R = ObjectHeader> struct Held {
+    T* mpObject;
+    Held() : mpObject(0) {}
+    ~Held() { if (mpObject) ((R*)mpObject)->Release(); }
+    Held& operator=(T* object) {
+        if (object != mpObject) {
+            T* old = mpObject;
+            if (object) ((A*)object)->AddRef();
+            mpObject = object;
+            if (old) ((R*)old)->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { T* object = mpObject; return object; }
+    operator T*() const { return mpObject; }
+    T* get() const { T* object = mpObject; return object; }
+};
+struct SpriteBuffer : SpriteBuffer_s004328d0 {};
+struct Camera : SP::cViewer {
+    ~Camera() { UnusedSlots<2>(); }
+};
+struct ViewSet { SP::cViewer* mpViewer; int mFirst, mCount, mFlags; };
+struct RasterSize { uint32_t a, b; };
+struct Raster;
+struct GraphicsDevice {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void DescribeRaster(RasterSize* out, int width, int height, int format, int, uint32_t id, int);    // 0x10
+    virtual void v5();
+    virtual Raster* CreateRaster(uint32_t a, uint32_t b);    // 0x18
+};
+struct Scene {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void Render(int, int, ViewSet* views, SpriteBlock* block);    // 0x0c
+};
+struct ModelWorld {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual Model* CreateModel(uint32_t instance, uint32_t group, int);    // 0x0c
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21();
+    virtual void Show(Model* model);    // 0x58
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46();
+    virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54();
+    virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62();
+    virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69(); virtual void v70();
+    virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78();
+    virtual Scene* GetScene();    // 0x13c
+};
+struct RenderService {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33();
+    virtual void Begin();    // 0x88
+    virtual void End();    // 0x8c
+};
+struct RasterFilter {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void Resolve(RasterSize* from, RasterSize* to, SpriteBlock* block, float amount);    // 0x58
+};
+struct PropertyOwner {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetProperty(uint32_t id, const Variant_s00430e70& value);    // 0x14
+};
+struct ResourceStore {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void Save(PropertyOwner* props, int, void* area, int, int);    // 0x20
+};
+struct Messages {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void Post(void* target, int, int, int);    // 0x18
+};
+struct PropertyValue : Variant_s00430e70 {
+    __forceinline void Start(uint16_t type) { mFlags = 0; mType = 0; mType = type; mFlags = 2; }
+    __forceinline PropertyValue(const Key* keys) { mFlags = 0; mType = 0; mType = 0x20; mFlags = 2; *(EA::Variant*)this = *(const EA::ResourceMan::Key*)keys; }
+    __forceinline PropertyValue(const float* value) { mFlags = 0; mType = 0; mType = 0xd; mFlags = 2; SetFloat(value); }
+    ~PropertyValue() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(false); }
+};
+inline const float& LargerValue(const float& a, const float& b) { return a > b ? a : b; }
+
+__forceinline void FinishModel(Model* model) { model->mpOwner->Finish(model, 0); }
+}
+namespace rw { namespace graphics { class RasterReceiver { public: int FillSpriteTexture(void* pixels, unsigned int size, int); }; } }  // 0x011f0440
+
+// @ 0x00430e70
+// Renders a model from the front into a large sprite and from four sides into a sheet, for two render types, and
+// stores both sets with their sprite keys in the model's property list.
+// Local names were picked by an /Od slot-order search, so some do not describe their roles: pItem = the model,
+// pSource = its key, quarter/pTile = the sheet raster, small/pBig = the front sprites and their keys, pSmall/name = the
+// sheet sprites and their keys, span = the model's radius, depthFactor = the camera distance, step = a sheet cell.
+void BakeImpostorSprites(impostor::PropertyOwner* props, impostor::ModelWorld* world, void* notifyTarget)
+{
+    using namespace impostor;
+    Held<Model, Model, Counted> pItem;
+    impostor::Key pSource;
+    if (GetPropertyAsKey_006a1250(props, 0xf9efbb, (::Key*)&pSource))
+        pItem = world->CreateModel(pSource.mInstance, pSource.mGroup, 0);
+    if (!pItem.mpObject)
+        return;
+    world->Show(pItem.mpObject);
+
+    const int main = 0x200;
+    const int nTile = 0x100;
+    const int step = 0x100;
+    const int type = 2;
+    int numMode[2] = {5, 6};
+    int numGroup[2] = {0x28, 0x2c};
+    int numQuality[2] = {6, 4};
+    int rate[2] = {0x32, 0x32};
+    GraphicsDevice* pDriver = (GraphicsDevice*)GraphicsSystem_0067dda0();
+    SP::cTextureManager* pTexture = SP::TextureManager();
+    RasterSize pRaster;
+    pDriver->DescribeRaster(&pRaster, main, main, g_140e35c, 0, 0x46c01b8f, 0);
+    Raster* bigInfo = pDriver->CreateRaster(pRaster.a, pRaster.b);
+    RasterSize quarter;
+    pDriver->DescribeRaster(&quarter, nTile, nTile, g_140e35c, 0, 0xa1043d28, 0);
+    Raster* pTile = pDriver->CreateRaster(quarter.a, quarter.b);
+    int byte = nTile * nTile * 4;
+
+    BoundsVec3 vBound;
+    vBound[0] = LargerValue(pItem->mMax[0], -pItem->mMin[0]);
+    vBound[1] = LargerValue(pItem->mMax[1], -pItem->mMin[1]);
+    vBound[2] = pItem->mMax[2] * 0.5f;
+    float span = MaxComponent(&vBound);
+    float depthFactor = span * 2.0f;
+
+    Camera viewer;
+    viewer.Init(false);
+    SP::ResetGlobalState();
+    viewer.SetRaster((rw::graphics::Raster*)bigInfo);
+    SpriteBlock shader;
+    ViewSet pView = {&viewer, 0, 0, 0};
+    ((RenderService*)Renderer_0067dd50())->Begin();
+
+    UnusedSlots<5>();
+    Held<SpriteBuffer_s004328d0> pImage[2];
+    Held<BakeSprites> pFrontInfo[2];
+    impostor::Key pBig[2];
+    Held<SpriteBuffer_s004328d0> small[2];
+    Held<BakeSprites> pSmall[2];
+    impostor::Key name[2];
+    for (int i = 0; i < type; ++i) {
+        Transform view;
+        viewer.SetRenderType(numMode[i], 0);
+        view.SetRotation(Rotation(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f));
+        view.SetPosition(Position(g_zero, g_zero, depthFactor));
+        viewer.SetBasisPtr(&view);
+        viewer.SetOrthoView(span, span);
+        viewer.SetNearClip(1.0e-4f);
+        viewer.SetFarClip(depthFactor + 1.0f);
+        viewer.SetViewport(0, 0, main, main);
+        if (viewer.BeginUpdate()) {
+            viewer.Clear(7);
+            viewer.EndUpdate();
+        }
+        world->GetScene()->Render(0, 0, &pView, &shader);
+        ((RasterFilter*)SP::ThumbnailManager())->Resolve(&pRaster, &quarter, &shader, 0.0f);
+
+        UnusedSlots<2>();
+        pImage[i] = new ("Graphics", 0, 0, 0, 0) SpriteBuffer_s004328d0(nTile, nTile);
+        ((rw::graphics::RasterReceiver*)pTile)->FillSpriteTexture(pImage[i]->mData, byte, 0);
+        pFrontInfo[i] = new ("Graphics/BakeSprites", 0, 0, 0, 0) BakeSprites();
+        pBig[i] = impostor::Key(pSource.mInstance, 0x2f4e681c, MakeGroup(pSource.mGroup, numGroup[i], 0));
+        BakeSpriteTextureMips(pImage[i].get(), numQuality[i], rate[i], pFrontInfo[i].get());
+
+        if (viewer.BeginUpdate()) {
+            viewer.Clear(7);
+            viewer.EndUpdate();
+        }
+        view.SetRotation(Rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f));
+        view.SetPosition(PositionX0(-span, span));
+        viewer.SetBasisPtr(&view);
+        viewer.SetViewport(0, 0, nTile, nTile);
+        world->GetScene()->Render(0, 0, &pView, &shader);
+
+        view.SetRotation(Rotation(-1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f));
+        view.SetPosition(PositionX0(span, span));
+        viewer.SetBasisPtr(&view);
+        viewer.SetViewport(nTile, 0, nTile, nTile);
+        world->GetScene()->Render(0, 0, &pView, &shader);
+
+        view.SetRotation(Rotation(0.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f));
+        view.SetPosition(PositionY0(-span, span));
+        viewer.SetBasisPtr(&view);
+        viewer.SetViewport(0, nTile, nTile, nTile);
+        world->GetScene()->Render(0, 0, &pView, &shader);
+
+        view.SetRotation(Rotation(0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f));
+        view.SetPosition(PositionY0(span, span));
+        viewer.SetBasisPtr(&view);
+        viewer.SetViewport(nTile, nTile, nTile, nTile);
+        world->GetScene()->Render(0, 0, &pView, &shader);
+        ((RasterFilter*)SP::ThumbnailManager())->Resolve(&pRaster, &quarter, &shader, 0.0f);
+
+        UnusedSlots<1>();
+        small[i] = new ("Graphics", 0, 0, 0, 0) SpriteBuffer_s004328d0(nTile, nTile);
+        ((rw::graphics::RasterReceiver*)pTile)->FillSpriteTexture(small[i]->mData, byte, 0);
+        pSmall[i] = new ("Graphics/BakeSprites", 0, 0, 0, 0) BakeSprites();
+        name[i] = impostor::Key(pSource.mInstance, 0x2f4e681c, MakeGroup(pSource.mGroup, numGroup[i], 1));
+        BakeSpriteTextureMips(small[i].get(), numQuality[i], rate[i], pSmall[i].get());
+    }
+
+    FinishModel(pItem.get());
+    pItem = 0;
+    UnusedSlots<2>();
+    viewer.Shutdown();
+    ((RenderService*)Renderer_0067dd50())->End();
+
+    for (int i = 0; i < 2; ++i) {
+        SP_RegisterImagesAsTexture((ImgVec*)(PtrVec*)(BakeTarget*)pFrontInfo[i], (int*)&pBig[i], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
+        SP_RegisterImagesAsTexture((ImgVec*)(PtrVec*)(BakeTarget*)pSmall[i], (int*)&name[i], (Owner*)SP_GetSaveArea(0x11ac1ac), true);
+    }
+    props->SetProperty(0xd124fce7, PropertyValue(pBig));
+    props->SetProperty(0xd124fce4, PropertyValue(name));
+    props->SetProperty(0x4057881, PropertyValue(&span));
+    ((ResourceStore*)SP::ResourceManager())->Save(props, 0, SP_GetSaveArea(0x11ac1ac), 0, 0);
+    if (notifyTarget)
+        ((Messages*)SP::MessageServer())->Post(notifyTarget, 0, 0, 0);
+}
+
+// ---- 0x00432830: sprite-block initializer ----
 
 // @ 0x00432830
 SpriteBlock::SpriteBlock()

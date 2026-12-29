@@ -1,5 +1,5 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-# RenderWare 4 core (VC .NET 2003, /GL+/LTCG); only the leaf functions reproduce the
-# original single-object bytes.  See nonmatching.txt for the callers.
+# RenderWare 4 core (VC .NET 2003, /GL+/LTCG).
 slices/s011ff090/s011ff090.cpp  ?BlendQuatArray2@@YAXPAMPBM1UBlendCounts@@M@Z  011ff680  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 slices/s011ff090/s011ff090.cpp  ?BlendKeyframeQuatArray@@YAXPAMPAPAXHMPBHPBUBlendFormat@@@Z  011ffb60  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+slices/s011ff090/s011ff090.cpp  ?BlendQuatArray@@YAXPAMUBlendCounts@@PBM121MPBH@Z  011ff090  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE

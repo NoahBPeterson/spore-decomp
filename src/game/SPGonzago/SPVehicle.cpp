@@ -306,7 +306,7 @@ struct Fn00bfc860 { void BaseWriteAsText(RefObj4* q); };                        
 struct VtObj { void GameDataCenter(rw::math::fpu::Vector3Template<float, 0>* out); };   // 0x00bfc8a0
 void NoOp();                                                                            // 0x00c2e4e0
 void* __fastcall FUN_00c6f3d0(void* self, void* edx);                                  // 0x00c6f3d0
-void __cdecl FUN_00c64ad0(float* out, float* in);                                       // 0x00c64ad0
+float* __cdecl FUN_00c64ad0(float* out, float* in);                                      // 0x00c64ad0
 int __fastcall FUN_00c41ed0(cRoad* self, float a, float b);                             // 0x00c41ed0
 int* __fastcall GetApproachPoint(cRoad* self);                                          // 0x00c421f0
 int* __fastcall FUN_00c423c0(cRoadTail* tail);                                          // 0x00c423c0

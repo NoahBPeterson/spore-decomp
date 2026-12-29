@@ -2293,6 +2293,22 @@ int* SP::cDistGrid::CellIndex(int level, int face, unsigned char a, unsigned cha
             ((SP::cHeightRanges*)this)->mFaceSize * face);
 }
 
+extern const float g_angleThree;           // 0x013eb95c
+extern const float g_quarterPi;            // 0x015b0cc4
+// The angle whose cosine is `a`, from a fast approximation.
+// @ 0x00f63e10
+double SP_AngleToCos(float a)
+{
+    float s = (float)sqrt((double)(1.0f - a * a));
+    float abs_a = fabsf(a);
+    double k1 = g_quarterPi;
+    float f = (s - abs_a) / (abs_a + s + 1e-10f);
+    f = (0.9817f - f * f * 0.1963f) * f;
+    if (a >= 0.0f)
+        return k1 + f;
+    return k1 * g_angleThree - f;
+}
+
 // @ 0x00f6c940
 void DecalProjector::BuildDecal(const float* position, const Quaternion* orient, float size, Decal* decal, CubeTarget* target, u32 arg6, float arg7, float spinRange, FaceRect* rects, u32 arg10)
 {

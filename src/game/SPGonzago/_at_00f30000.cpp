@@ -3681,7 +3681,7 @@ struct PropertyValue {
         const uint32_t* p = (mnFlags & 0x30) ? (const uint32_t*)mpData : &mValueUInt32;
         return *p;
     }
-    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnFlags = 0; mnType = 10; }
+    void SetValueUInt32(uint32_t v) { mValueUInt32 = v; mnType = 10; mnFlags = 0; }
 };
 
 struct PropertyList {
@@ -3755,7 +3755,7 @@ template <class T> struct PodVector {
     }
     void clear() { erase(mpBegin, mpEnd); }
     void DoInsertValue(T* pos, const T& value);                    // 0x00455660
-    void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
+    __declspec(noalias) void DoInsertValues(T* pos, unsigned n, const T& value);       // 0x004b0a10
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3782,7 +3782,7 @@ struct InlineKeyVector {
     ResourceKey* mpBegin; ResourceKey* mpEnd; ResourceKey* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     __forceinline ResourceKey* erase(ResourceKey* first, ResourceKey* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (ResourceKey* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -3796,7 +3796,15 @@ struct Vector3Vector {
     void push_back(const Vector3_s00f36450& value)
     {
         if (mpEnd < mpCapacity)
-            ::new(mpEnd++) Vector3_s00f36450(value);
+            ::new(mpEnd++) Vector3_s00f36450(&value.x);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void push_back(float x, float y, float z)
+    {
+        const Vector3_s00f36450 value(x, y, z);
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) Vector3_s00f36450(value.x, value.y, value.z);
         else
             DoInsertValue(mpEnd, value);
     }
@@ -3834,7 +3842,7 @@ struct InlineTransformVector {
     cSPTransform2* mpBegin; cSPTransform2* mpEnd; cSPTransform2* mpCapacity; sp_vector_allocator_s00f36450 mAllocator;
     cSPTransform2* erase(cSPTransform2* first, cSPTransform2* last)
     {
-        CopyRange(last, mpEnd, first);
+        for (cSPTransform2* p = CopyRange(last, mpEnd, first); p < mpEnd; ++p) {}
         mpEnd -= (last - first);
         return first;
     }
@@ -4029,7 +4037,7 @@ void cTemplateF368B0::ReadParameters()
             mVec3s.push_back(vecs[i]);
     }
     else {
-        mVec3s.push_back(Vector3_s00f36450(0.4f, 0.4f, 0.4f));
+        mVec3s.push_back(0.4f, 0.4f, 0.4f);
     }
 
     int floatCount = 0;
@@ -4065,8 +4073,13 @@ void cTemplateF368B0::ReadParameters()
         mFloats3C.resize(mKeys.size(), 1.0f);
 
     ReadFloatArray(mpPropList, 0x7a6aa70b, 0xd, &mFloats8C);
-    if (mFloats8C.empty() || mFloats8C.size() != (unsigned)mKeys.size())
+    if (!mFloats8C.empty()) {
+        if (mFloats8C.size() != (unsigned)mKeys.size())
+            mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
+    else {
         mFloats8C.resize(mKeys.size(), mVecC8.x);
+    }
 
     mKeys2.clear();
     mTransforms2.clear();
@@ -4079,17 +4092,18 @@ void cTemplateF368B0::ReadParameters()
         uint32_t* values = 0;
         GetPropertyAsUInt32Array(mpPropList, 0x40cf84f, n, values);
         if (n > 0) {
-            mUInt160 = values[0];
+            uint32_t value = *values;
+            mUInt160 = value;
+            const uint32_t& storedValue = mUInt160;
             PropertyValue prop;
-            prop.SetValueUInt32(values[0]);
+            prop.SetValueUInt32(storedValue);
             mpPropList->SetProperty(0x56b14f05, &prop);
         }
     }
     ReadUIntInline(mpPropList, 0x56b14f05, mUInt160);
 
-    mKeyF4.instanceID = 0;
-    mKeyF4.typeID = 0;
-    mKeyF4.groupID = 0;
+    const ResourceKey noKey = { 0, 0, 0 };
+    mKeyF4 = noKey;
     GetPropertyAsKey(mpPropList, 0x48c74c5c, mKeyF4);
 }
 
@@ -6055,7 +6069,7 @@ extern "C" bool __cdecl FUN_00f39470(int a4, int a8)
 // ------------------------------------------------------------------ s00f392b0
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cVarListSerializer.h"
-struct IRefCountPtr { IRefCountPtr(EA::COM::IRefCount*); };
+struct IRefCountPtr { __declspec(noalias) IRefCountPtr(EA::COM::IRefCount*); };
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };
 namespace SP { class cIObjectDatabaseOStream; namespace W1G2_55 { struct Key; unsigned int FindModelPart(Key*, unsigned int); } }
 extern "C" void* QueryB(const void*);
@@ -6172,6 +6186,7 @@ struct GameA {                    // *(g + 0x74)
   uint32_t pad8;
   uint32_t padc;
   DataRecord* mpRecord;           // +0x10
+  DataRecord* GetRecord() const { return mpRecord; }
   __forceinline uint32_t GetThing() { return ::s00f3c060::GetThing(); }   // 0x00f3c0e0
   uint32_t GetCount();            // 0x00f3be30
 };
@@ -6198,6 +6213,7 @@ struct GameRec {                  // *(A + 0x10): string slots
   uint32_t pad0[0x74 / 4];
   GameA* mpA;                     // +0x74
   GameB* mpB;                     // +0x78
+  GameB* GetB() const { return mpB; }
   uint32_t pad1[(0xcc - 0x7c) / 4];
   int mMode;                      // +0xcc
   void FUN_00ef1930(int p, float time);   // 0x00ef1930
@@ -6239,188 +6255,195 @@ static __forceinline void AssignLocalized(EditorObject* out, uint32_t table, uin
   *out = s.GetText();
 }
 
+struct TokenKey_s00f39580 {                                     // EA::ResourceMan::Key
+  uint32_t mInstance, mType, mGroup;
+  TokenKey_s00f39580() : mInstance(0), mType(0), mGroup(0) {}
+  TokenKey_s00f39580(const TokenKey_s00f39580& o) : mInstance(o.mInstance), mType(o.mType), mGroup(o.mGroup) {}
+};
+struct TokenResource_s00f39580 {                                // EA::AutoRefCount<resource>
+  RefObj* mpObject;
+  TokenResource_s00f39580() : mpObject(0) {}
+  ~TokenResource_s00f39580() { if (mpObject) mpObject->Release(); }
+};
+struct TokenNameSource_s00f39580 {                              // EA::AutoRefCount<...>, built from a query of the resource
+  RefObj* mpObject;
+  __forceinline TokenNameSource_s00f39580(void* p) { ((::IRefCountPtr*)this)->IRefCountPtr::IRefCountPtr((::EA::COM::IRefCount*)p); }   // 0x00572660
+  ~TokenNameSource_s00f39580() { if (mpObject) mpObject->Release(); }
+};
+
 static __forceinline cSim* Game() { return *(cSim**)&gpGlobalUI; }
+#define SCENARIO_SCORES() ((::UI::cScenarioPlayProgressBar_s00f1_8eb0*)Game()->GetB())
+#define SCENARIO_NAMES(type) ((type*)Game()->GetB())
+#define SET_LOCALIZED(table, instance)                   \
+  {                                                      \
+    ::SP::cString text(table, instance, 0);              \
+    *out = text.c_str();                                 \
+  }
+#define SET_NUMBER(value)                                \
+  {                                                      \
+    const uint32_t number = (value);                     \
+    EA::Locale::SetNumberString((uint64_t)number, buf, 64); \
+    *out = buf;                                          \
+  }
 
 // @ 0x00f39580
+// The text for one token of a scenario's strings.
 bool cCivTokenTranslator::TranslateToken(const wchar_t* token, EditorObject* out)
 {
   wchar_t buf[64];
-  const wchar_t* text;
-  ResKey key;
-  RefHolder res;
-  RefLocal ref;
-  uint32_t hash = EA::Hash::FNV1_String16(token, 0x811c9dc5, 1);
-  switch (hash) {
+  switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
   case 0x1204c9cd:
-    text = Game()->mpA->sub.s3();
+    *out = Game()->mpA->sub.s3();
     break;
   case 0x04e6465a:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c60(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetDelta(mIndex))
     break;
   case 0x130b98d0:
-    Game()->mpB->f1ba50(mIndex, out);
-    return true;
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetInfo(mIndex, out);
+    break;
   case 0x18e94bc0: {
-    uint32_t v = mpData->f0c;
-    if (v == 0) {
-      AssignLocalized(out, 0x21851ebe, 0x7b53a1f);
-      return true;
-    }
-    { uint64_t n = (uint64_t)v;
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    const uint32_t limit = mpData->f0c;
+    if (limit)
+      SET_NUMBER(limit)
+    else
+      SET_LOCALIZED(0x21851ebe, 0x7b53a1f)
     break;
   }
   case 0x138ab6cc:
-    return FUN_00eed920(&mSub, out);
+    return ::f00eed920((int)&mSub, (int)out);
   case 0x28b0ccfd:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c20(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetField2(mIndex))
     break;
   case 0x30a6b541:
-    text = Game()->mpA->mpRecord->mTextB8.Text();
+    *out = Game()->mpA->GetRecord()->mTextB8.Text();
     break;
-  case 0x29ba9b78:
-    { uint64_t n = (uint64_t)Game()->mpA->GetThing() + 1;
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+  case 0x29ba9b78: {
+    const uint32_t thing = ((int (__thiscall*)(void*))&::s00f3c060::GetThing)(Game()->mpA);
+    EA::Locale::SetNumberString((uint64_t)thing + 1, buf, 64);
+    *out = buf;
     break;
+  }
   case 0x343fa5e1:
     if (Game()->mMode == 2)
-      Game()->mpB->f1bcd0(mIndex, out);
+      SCENARIO_NAMES(::PB)->GetNameD(mIndex, out);
     else
-      Game()->mpB->f1bc00(mpData->f08, out);
-    return true;
-  case 0x485be3a2: {
-    AssignLocalized(out, 0x623d2fc0, 0x7ceb16b);
-    return true;
-  }
+      SCENARIO_NAMES(::FreeName)->Name(mpData->f08, out);
+    break;
+  case 0x485be3a2:
+    SET_LOCALIZED(0x623d2fc0, 0x7ceb16b)
+    break;
   case 0x37f56d0a: {
-    DataRecord* rec = Game()->mpA->mpRecord;
-    const ResKey& src = rec ? *(ResKey*)&rec->key : ResKey();
-    key = src;
-    key.typeId = 0x30bdee3;
-    res.mp = 0;
-    bool ok = false;
-    if (key.instanceId) {
-      ResManager* mgr = GetManager();
-      if (mgr->GetResource(&key, res.AsPPTypeParam(), 0, 0, 0, 0)) {
-        ref.Init(HolderGet(&res));
-        if (ref.mp) {
-          *out = ref.mp->GetName();
-          ref.mp->Release();
-          ok = true;
-        }
+    DataRecord* const record = Game()->mpA->GetRecord();
+    TokenKey_s00f39580 key(record ? *(const TokenKey_s00f39580*)record->key : TokenKey_s00f39580());
+    key.mType = 0x30bdee3;
+    TokenResource_s00f39580 resource;
+    if (key.mInstance && ((ResManager*)::SP::ResourceManager())->GetResource((ResKey*)&key, (RefObj**)((::AutoRefCount*)&resource)->AsPPTypeParam(), 0, 0, 0, 0)) {
+      const TokenNameSource_s00f39580 source(::QueryB(&resource));
+      if (source.mpObject) {
+        *out = source.mpObject->GetName();
+        break;
       }
     }
-    if (!ok) out->clear();
-    if (res.mp) res.mp->Release();
-    return true;
+    out->clear();
+    break;
   }
   case 0x6c012eb6:
     return FUN_00f39470((int)&mSub, (int)out);
   case 0x9b683fc0:
-    { uint64_t n = (uint64_t)Game()->mpB->f19c40(mIndex);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(SCENARIO_SCORES()->GetField3(mIndex))
     break;
   case 0x761e22e9: {
-    int ms = Game()->mpB->f19190();
-    FormatTime(0, (ms / 1000) / 60, (ms / 1000) % 60, buf, 64, g_TimeFormat);
-    text = buf;
+    const int seconds = SCENARIO_NAMES(::cCreatureInfo_s00f1_9190)->ElapsedMs() / 1000;
+    const int& perMinute = 60;
+    FormatTime(0, seconds / perMinute, seconds % perMinute, buf, 64, g_TimeFormat);
+    *out = buf;
     break;
   }
   case 0x9f5ea311:
     if (Game()->mMode == 2)
-      Game()->mpB->f1bcb0(mIndex, out);
+      SCENARIO_NAMES(::PB)->GetNameC(mIndex, out);
     else
-      Game()->mpB->f1bc00(mpData->f04, out);
-    return true;
-  case 0xa88362d5: {
-    *out = Game()->mpA->mpRecord->mText7c.Text();
-    if (out->mpBegin == out->mpEnd) {
-      AssignLocalized(out, 0x21851ebe, 0x71877c1);
-    }
-    return true;
-  }
+      SCENARIO_NAMES(::FreeName)->Name(mpData->f04, out);
+    break;
+  case 0xa88362d5:
+    *out = Game()->mpA->GetRecord()->mText7c.Text();
+    if (out->mpBegin == out->mpEnd)
+      SET_LOCALIZED(0x21851ebe, 0x71877c1)
+    break;
   case 0xa1348ef8:
-    Game()->mpB->f1bcf0(Game()->mpB->mField0d4, out);
-    return true;
+    SCENARIO_NAMES(::cSPEditorVerbTray)->GetName(Game()->GetB()->mField0d4, (::WString_s00f1_bcf0*)out);
+    break;
   case 0xaf0bd59a:
     *out = mStr54;
-    return true;
-  case 0xb6c323fd: {
-    AssignLocalized(out, 0x3dade1bb, 0x7ec9f8a);
-    return true;
-  }
+    break;
+  case 0xb6c323fd:
+    SET_LOCALIZED(0x3dade1bb, 0x7ec9f8a)
+    break;
   case 0xafffb8e5:
-    Game()->mpB->GetNameB(out);
-    return true;
-  case 0xb88af570:
-    EA::Locale::SetNumberString((double)(Game()->mpB->f19d10() * 100.0f), buf, 64, 0);
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetNameB(out);
+    break;
+  case 0xb88af570: {
+    const float percent = SCENARIO_NAMES(::cScenarioPlayProgressBar_s00f1_9d10)->ScanFrac() * 100.0f;
+    EA::Locale::SetNumberString((double)percent, buf, 64, 0);
     *out = buf;
     *out += g_PercentSign;
-    return true;
+    break;
+  }
   case 0xc145b09a:
-    text = Game()->mpA->mpRecord->mTextF4.Text();
+    *out = Game()->mpA->GetRecord()->mTextF4.Text();
     break;
   case 0xbbf42260:
-    Game()->mpB->GetNameA(out);
-    return true;
+    SCENARIO_NAMES(::PB_s00f1_ae10)->GetNameA(out);
+    break;
   case 0xc5dc967b: {
-    unsigned a = Game()->mpB->f19c60(mIndex);
-    unsigned b = Game()->mpB->f19c40(mIndex);
-    { uint64_t n = (uint64_t)(b - a);
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    const int delta = SCENARIO_SCORES()->GetDelta(mIndex);
+    const int total = SCENARIO_SCORES()->GetField3(mIndex);
+    SET_NUMBER(total - delta)
     break;
   }
   case 0xcaba45ad:
-    return FUN_00eeea50(&mSub, out);
-  case 0xca3921ce: {
-    AssignLocalized(out, 0x623d2fc0, 0x7ceb16a);
-    return true;
-  }
+    return ::FUN_00eeea50((AssetRef*)&mSub, out);
+  case 0xca3921ce:
+    SET_LOCALIZED(0x623d2fc0, 0x7ceb16a)
+    break;
   case 0xcc67937a:
     return FUN_00f392b0(*(const ResKey*)&mSub, out, mField20);
   case 0xdc8470cc: {
-    cString_s00f392b0 s;
+    ::SP::cString text;
     if (FUN_00f39130(&mSub))
-      s.Load(0x623d2fc0, 0x7ceb169, 0);
+      text.Load(0x623d2fc0, 0x7ceb169, 0);
     else
-      s.Load(0x623d2fc0, 0x7ceb16a, 0);
-    *out = s.GetText();
-    return true;
+      text.Load(0x623d2fc0, 0x7ceb16a, 0);
+    *out = text.c_str();
+    break;
   }
   case 0xda3ea6ed:
-    text = Game()->mpA->sub.s1();
+    *out = Game()->mpA->sub.s1();
     break;
   case 0xde2f1218:
-    text = Game()->mpA->sub.s1();
+    *out = Game()->mpA->sub.s1();
     break;
   case 0xe3410f82:
-    text = mStr34.mpBegin;
+    *out = mStr34.mpBegin;
     break;
   case 0xe3410f81:
-    text = mStr24.mpBegin;
+    *out = mStr24.mpBegin;
     break;
   case 0xe4e48c5c:
     *out = mStr44;
-    return true;
+    break;
   case 0xf89ca4c4:
-    { uint64_t n = (uint64_t)Game()->mpA->GetCount();
-    EA::Locale::SetNumberString(n, buf, 64); }
-    text = buf;
+    SET_NUMBER(Game()->mpA->GetCount())
     break;
   default:
     return BaseTranslate(token, out);
   }
-  *out = text;
   return true;
 }
+#undef SET_NUMBER
+#undef SET_LOCALIZED
+#undef SCENARIO_NAMES
+#undef SCENARIO_SCORES
 
 // ---------------------------------------------------------------------------
 // PropertyValue helpers used by the mission progress/collectable text builders.

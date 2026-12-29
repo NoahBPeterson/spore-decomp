@@ -9,20 +9,27 @@
 // retail is larger than the 2008 PDB (cRuntimeCreatureResource is 0x128 here, its block 0x8c).
 // Rigblock offsets follow ModAPI Editors::EditorRigblock (2017 build).
 #include "types.h"
+#include "sse_helpers.h"
 
 #pragma pack(push, 4)
 
 void* operator new(unsigned int size, const char* pName, int flags, int debugFlags, int file, int line); // 0x00F473A0
+inline void* operator new(unsigned int, void* p) { return p; }
+void operator delete[](void* p);                           // 0x00F47380
 void* memset(void* p, int c, unsigned int n);
 
 // ---------------------------------------------------------------------------------------------
 // Math types
 // ---------------------------------------------------------------------------------------------
-struct RwVector3 { float x, y, z; };
+struct RwVector3 {
+    float x, y, z;
+    RwVector3() {}
+};
 
 struct Vector3 {
     float x, y, z;
     Vector3() {}
+    Vector3(const RwVector3& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     float& operator[](int i) { return (&x)[i]; }
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
@@ -47,7 +54,11 @@ struct RwMatrix33 {
     RwMatrix33(const rw::math::fpu::Matrix33Template<float, 0>& x); // 0x0041CB40 (row-wise copy)
 };
 
-Vector3 operator*(const Vector3& v, const float& s);        // 0x0041DCA0
+struct cSPMatrix33 : public RwMatrix33 {
+    cSPMatrix33(const rw::math::fpu::Matrix33Template<float, 0>& x) : RwMatrix33(x) {}
+};
+
+RwVector3 operator*(const Vector3& v, const float& s);        // 0x0041DCA0
 RwVector3 operator*(const Vector3& v, const RwMatrix33& m); // 0x0041DAF0
 Vector3& operator*=(Vector3& v, const float& s);           // 0x0041DBA0
 Vector3& operator+=(Vector3& v, const Vector3& w);         // 0x0041DDB0 (Vector3_Add)
@@ -66,7 +77,7 @@ struct Transform {                                         // cSPTransform, 0x38
 
 struct RectF {                                             // EA::RectT<float>
     float left, top, right, bottom;
-    RectF(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+    RectF(const float& l, const float& t, const float& r, const float& b) : left(l), top(t), right(r), bottom(b) {}
 };
 
 struct ResourceKey {
@@ -81,19 +92,6 @@ template <class T> inline T Lerp(T a, T b, T t)
     T d = b - a;
     d = d * t;
     return a + d;
-}
-
-// Saturate to [0, 1] with maxss/minss (NaN gives 1).
-inline float Clamp01(float v)
-{
-    float hi = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -129,14 +127,13 @@ struct Property {
     uint16_t mnFlags;      // +0x10
     uint16_t mnType;       // +0x12
 
-    int GetItemCount() const
+    uint32_t GetItemCount() const
     {
         if (mnFlags & 0x30)
             return mnItemCount;
         else if (mnType)
             return 1;
-        else
-            return 0;
+        return 0;
     }
     template <class T> T* GetValues()
     {
@@ -144,8 +141,7 @@ struct Property {
             return (T*)mpData;
         else if (mnType)
             return (T*)this;
-        else
-            return 0;
+        return 0;
     }
 };
 
@@ -250,9 +246,9 @@ struct EditorRigblock {
 
     float GetSize() const { return mSize; }
     float GetMuscleScale() const { return mMuscleScale; }
-    EditorRigblock* GetParent() const { return mpParent; }
-    EditorRigblock* GetSymmetric() const { return mpSymmetricRigblock; }
-    EditorRigblock* GetAsymmetric() const { return mpAsymmetricRigblock; }
+    EditorRigblock* GetParent() const { EditorRigblock* p = mpParent; return p; }
+    EditorRigblock* GetSymmetric() const { EditorRigblock* p = mpSymmetricRigblock; return p; }
+    EditorRigblock* GetAsymmetric() const { EditorRigblock* p = mpAsymmetricRigblock; return p; }
     uint32_t GetInstanceID() const { return mInstanceID; }
     uint32_t GetGroupID() const { return mGroupID; }
 
@@ -287,7 +283,17 @@ IBlockDataProvider* GetBlockDataProvider();      // 0x00401010
 // EASTL containers (only the members used here)
 // ---------------------------------------------------------------------------------------------
 struct sp_vector_allocator { const char* mpName; uint32_t mFlags; };
+struct sp_overflow_allocator {
+    void deallocate(void* p, uint32_t) { delete[] (char*)p; }
+};
 struct false_type { false_type() {} };
+
+template <class T> inline void destruct(T* first, T* last)
+{
+    for (; first < last; ++first)
+        (*first).~T();
+}
+template <class T> T* copy(T* first, T* last, T* result);
 
 template <class T> struct vector {
     T* mpBegin;
@@ -301,46 +307,113 @@ template <class T> struct vector {
     void clear() { erase(mpBegin, mpEnd); }
     template <class It> void assign(It first, It last) { DoAssignFromIterator(first, last, false_type()); }
 
-    T* erase(T* first, T* last);                                   // per instantiation
-    void resize(uint32_t n);                                       // per instantiation
-    void resize(uint32_t n, const T& value);                       // 0x004CD710 (RectF)
+    T* erase(T* first, T* last);
+    void resize(uint32_t n);
+    void resize(uint32_t n, const T& value);
+    void DoInsertValues(T* position, uint32_t n, const T& value);
     void push_back();                                              // 0x004CD4C0 (Rec38)
     template <class It> void DoAssignFromIterator(It first, It last, false_type); // 0x004D04F0 / 0x004D06E0
 };
 
-// fixed_vector<T, N>: header + inline buffer.
-template <class T, int N> struct fixed_vector {
+// eastl::fixed_vector_allocator: overflow allocator plus the inline pool pointer.
+struct fixed_vector_allocator {
+    sp_overflow_allocator mOverflowAllocator;
+    void* mpPoolBegin;
+
+    fixed_vector_allocator(void* pNodeBuffer) : mpPoolBegin(pNodeBuffer) {}
+    fixed_vector_allocator(const fixed_vector_allocator& x)
+    {
+        mpPoolBegin = x.mpPoolBegin;
+        mOverflowAllocator = x.mOverflowAllocator;
+    }
+    void deallocate(void* p, uint32_t n)
+    {
+        if (p != mpPoolBegin)
+            mOverflowAllocator.deallocate(p, n);
+    }
+};
+
+// The other fixed allocator: the word in front of the buffer is zero while the inline buffer is in use.
+struct tagged_buffer_allocator {
+    tagged_buffer_allocator() {}
+    void deallocate(void* p, uint32_t n)
+    {
+        if (((uint32_t*)p)[-1] != 0)
+            mOverflowAllocator.deallocate(p, n);
+    }
+    sp_overflow_allocator mOverflowAllocator;
+};
+
+template <class T, class Allocator> struct VectorBase {
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    uint32_t mAllocator[3];
-    T mBuffer[N];
+    Allocator mAllocator;
 
-    fixed_vector();                                  // 0x004CD140 / 0x0041D050
-    explicit fixed_vector(uint32_t n);               // 0x004CD0C0
-    ~fixed_vector() { for (T* p = mpBegin; p < mpEnd; ++p) {} DoFree(); }
-    int size() const { return (int)(mpEnd - mpBegin); }
-    T& operator[](int i) { return mpBegin[i]; }
-    void push_back(const T& value);                  // 0x00422380 / 0x004CD810 / 0x004CD8F0
-    void DoFree();                                   // 0x004C0B80 / 0x004C64D0
+    VectorBase(const Allocator& a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(a) {}
+    ~VectorBase()                                    // 0x004C0B80 / 0x004C64D0 / 0x00425990
+    {
+        if (mpBegin)
+            DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+    }
+    void DoFree(T* p, uint32_t n) { mAllocator.deallocate(p, n * sizeof(T)); }
 };
 
-// The topological order buffer (fixed_vector<int, 64>) is built in two steps.
-struct AllocTag { AllocTag() {} };
-struct IndexVector {
-    int* mpBegin;
-    int* mpEnd;
-    int* mpCapacity;
-    uint32_t mAllocator[3];
+template <class T, class Allocator> struct fixed_vector_base : public VectorBase<T, Allocator> {
+    fixed_vector_base(const Allocator& a) : VectorBase<T, Allocator>(a) {}
+    ~fixed_vector_base() { T* first = this->mpBegin; for (; first < this->mpEnd; ++first) (*first).~T(); }   // 0x004209B0 / 0x004CD880 / 0x004E1BF0
+
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    T& operator[](int i) { return this->mpBegin[i]; }
+    void resize(uint32_t n);                         // 0x004CD790
+    void push_back(const T& value)                   // 0x00422380 / 0x004CD810 / 0x004CD8F0
+    {
+        if (this->mpEnd < this->mpCapacity)
+            ::new (this->mpEnd++) T(value);
+        else
+            DoInsertValue(this->mpEnd, value);
+    }
+    void DoInsertValue(T* position, const T& value);
+};
+
+template <uint32_t size, uint32_t alignment> struct aligned_buffer { char buffer[size]; };
+template <uint32_t size> struct aligned_buffer<size, 2> { __declspec(align(2)) char buffer[size]; };
+template <uint32_t size> struct aligned_buffer<size, 4> { __declspec(align(4)) char buffer[size]; };
+
+// fixed_vector<T, N>: header + inline buffer at +0x18.
+template <class T, int N> struct fixed_vector : public fixed_vector_base<T, fixed_vector_allocator> {
+    uint32_t mBufferPad;
+    aligned_buffer<N * sizeof(T), __alignof(T)> mBuffer;
+
+    fixed_vector()                                   // 0x004CD140 / 0x0041D050
+        : fixed_vector_base<T, fixed_vector_allocator>(fixed_vector_allocator(mBuffer.buffer))
+    {
+        this->mpBegin = this->mpEnd = (T*)&mBuffer.buffer[0];
+        this->mpCapacity = this->mpBegin + N;
+    }
+    explicit fixed_vector(uint32_t n)                // 0x004CD0C0
+        : fixed_vector_base<T, fixed_vector_allocator>(fixed_vector_allocator(mBuffer.buffer))
+    {
+        this->mpBegin = this->mpEnd = (T*)&mBuffer.buffer[0];
+        this->mpCapacity = this->mpBegin + N;
+        this->resize(n);
+    }
+};
+
+// The topological order buffer.
+struct IndexVector : public fixed_vector_base<int, tagged_buffer_allocator> {
+    uint32_t mPad10;
+    uint32_t mBufferTag;                             // +0x14
     int mBuffer[64];
 
-    IndexVector() { InitBase(AllocTag()); InitBuffer(); }
-    ~IndexVector() { for (int* p = mpBegin; p < mpEnd; ++p) {} DoFree(); }
-    int size() const { return (int)(mpEnd - mpBegin); }
-    int& operator[](int i) { return mpBegin[i]; }
-    IndexVector* InitBase(const AllocTag&);          // 0x00540470
-    void InitBuffer();                               // 0x004C5E70
-    void DoFree();                                   // 0x00425990
+    IndexVector() : fixed_vector_base<int, tagged_buffer_allocator>(tagged_buffer_allocator()) { InitBuffer(); }
+    void InitBuffer()                                // 0x004C5E70
+    {
+        mBufferTag = 0;
+        mpBegin = (int*)&mBuffer[0];
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 64;
+    }
 };
 
 struct SkelNode {           // per-input-block node for the topological sort
@@ -354,14 +427,21 @@ struct HashNode { uint32_t mKey; MappedPair mValue; HashNode* mpNext; };
 template <class T> struct hash {};                    // no user ctor: the default-arg temp is zeroed
 template <class T> struct equal_to { equal_to() {} };
 
-struct hashtable_iterator {
+struct hashtable_iterator_base {
     HashNode* mpNode;
     HashNode** mpBucket;
-    hashtable_iterator(HashNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
-    hashtable_iterator(const hashtable_iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    hashtable_iterator_base(HashNode* pNode, HashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+};
+
+struct hashtable_iterator : public hashtable_iterator_base {
+    hashtable_iterator(HashNode** pBucket) : hashtable_iterator_base(*pBucket, pBucket) {}
+};
+
+struct hashtable_const_iterator : public hashtable_iterator_base {
+    hashtable_const_iterator(const hashtable_iterator& x) : hashtable_iterator_base(x.mpNode, x.mpBucket) {}
     HashNode& operator*() const { return *mpNode; }
-    bool operator!=(const hashtable_iterator& x) const { return mpNode != x.mpNode; }
-    hashtable_iterator& operator++()
+    bool operator!=(const hashtable_const_iterator& x) const { return mpNode != x.mpNode; }
+    hashtable_const_iterator& operator++()
     {
         mpNode = mpNode->mpNext;
         while (mpNode == 0)
@@ -370,14 +450,64 @@ struct hashtable_iterator {
     }
 };
 
+// eastl::fixed_hashtable_allocator<17, 16, 16, 4, 0>: a node pool, an overflow allocator and the inline bucket array.
+struct fixed_pool_link { fixed_pool_link* mpNext; };
+struct fixed_node_pool {
+    fixed_pool_link* mpHead;    // +0x00
+    void* mpNext;
+    void* mpPoolBegin;          // +0x08
+    void* mpCapacity;           // +0x0c
+    uint32_t mnNodeSize;        // +0x10
+
+    void deallocate(void* p)
+    {
+        ((fixed_pool_link*)p)->mpNext = mpHead;
+        mpHead = (fixed_pool_link*)p;
+    }
+};
+struct fixed_hashtable_allocator {
+    fixed_node_pool mPool;
+    void* mpBucketBuffer;       // +0x14
+
+    void deallocate(void* p, uint32_t n)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mPool.mpPoolBegin && p < mPool.mpCapacity)
+                mPool.deallocate(p);
+            else {
+                sp_overflow_allocator overflow;
+                overflow.deallocate(p, n);
+            }
+        }
+    }
+};
+
 struct SoundMap {
     uint32_t mFunctors;
     HashNode** mpBucketArray;   // +0x04
     uint32_t mnBucketCount;     // +0x08
-    uint32_t mRest[0x74];
+    uint32_t mnElementCount;    // +0x0c
+    uint32_t mRehashPolicy[3];  // +0x10
+    fixed_hashtable_allocator mAllocator;   // +0x1c
+    uint32_t mBuffer[0x68];     // +0x34: 17 buckets, then 16 nodes and one spare word
 
     SoundMap(const hash<uint32_t>& h = hash<uint32_t>(), const equal_to<uint32_t>& eq = equal_to<uint32_t>()); // 0x004CD1B0
-    ~SoundMap();                                       // 0x004CDA30
+    ~SoundMap()                                        // 0x004CDA30
+    {
+        clear();
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void DoFreeNodes(HashNode** pBuckets, uint32_t n); // 0x004D0430
+    void DoFreeBuckets(HashNode** pBuckets, uint32_t n)
+    {
+        if (n > 1)
+            mAllocator.deallocate(pBuckets, n * sizeof(HashNode*));
+    }
     hashtable_iterator begin();                        // 0x00564140
     hashtable_iterator end() { return hashtable_iterator(mpBucketArray + mnBucketCount); }
     MappedPair& operator[](const uint32_t& key);       // 0x004CD240
@@ -517,8 +647,11 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
             if (nodes[i].mType == 1) {
                 for (int j = 0; j < count; j++) {
                     if (nodes[j].mParent == i && nodes[j].mType == 2) {
-                        for (int k = i; k != -1 && nodes[k].mType == 1; k = nodes[k].mParent)
+                        for (int k = i; k != -1; k = nodes[k].mParent) {
+                            if (nodes[k].mType != 1)
+                                break;
                             nodes[k].mType = 2;
+                        }
                         break;
                     }
                 }
@@ -597,10 +730,10 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
                 pRB->mBlockType = 3;
             else if (pBlock->mBooleanAttributes.test(20))
                 pRB->mBlockType = 0;
-            else if (pRB->mBlockIndex < numRoots)
-                pRB->mBlockType = 2;
-            else
+            else if (pRB->mBlockIndex >= numRoots)
                 pRB->mBlockType = 1;
+            else
+                pRB->mBlockType = 2;
 
             int bakeLevel = pBlock->mModelBakeLevel;
             if (bakeLevel == 0) {
@@ -668,12 +801,16 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
             }
 
             AutoRefCount<cPropertyList> pFileProps;
-            if (SP::PropertyManager()->GetPropertyList(key.instance, key.group, pFileProps.AsPointer())) {
-                const int kNumDeformLists = 0x5f;
-                for (int n = 0; n < kNumDeformLists; n++) {
+            cPropertyManager* pManager = SP::PropertyManager();
+            cPropertyList** ppFileProps = pFileProps.AsPointer();
+            if (pManager->GetPropertyList(key.instance, key.group, ppFileProps)) {
+                int numDeformLists = 0x5f;
+                for (int n = 0; n < numDeformLists; n++) {
                     if (pFileProps->HasProperty(kDeformPropertyLists[n])) {
                         AutoRefCount<cPropertyList> pDeformList;
-                        if (SP::PropertyManager()->GetPropertyList(kDeformPropertyLists[n], 0x47bf35f, pDeformList.AsPointer())) {
+                        cPropertyManager* pListManager = SP::PropertyManager();
+                        cPropertyList** ppDeformList = pDeformList.AsPointer();
+                        if (pListManager->GetPropertyList(kDeformPropertyLists[n], 0x47bf35f, ppDeformList)) {
                             Property* pIDs = pDeformList->GetProperty(0x47be908);
                             int numIDs = pIDs->GetItemCount();
                             ResourceKey* ids = pIDs->GetValues<ResourceKey>();
@@ -728,11 +865,11 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
                 float offsetScale;
                 if (GetFloatProperty(pProps, 0xfba611, &offsetScale))
                     pRB->mOffset *= offsetScale;
-                __declspec(align(16)) Vector3 eulerDegrees;   // some 16-aligned local gives the original its `and esp,-16` frame; which one is not recovered
+                Vector3 eulerDegrees;
                 if (SP::GetPropertyAsVector3(pProps, 0xfba613, &eulerDegrees)) {
                     float degToRad = gPI / 180.0f;
                     Vector3 euler = eulerDegrees * degToRad;
-                    RwMatrix33 rot(rw::math::fpu::Matrix33FromEulerXYZ(euler));
+                    cSPMatrix33 rot(rw::math::fpu::Matrix33FromEulerXYZ(euler));
                     Vector3& offset = pRB->mOffset;
                     offset = offset * rot;
                 }
@@ -774,7 +911,7 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
             float maxScale = pBlock->mModelMaxScale;
             float scaleRange = maxScale - minScale;
             float size = pBlock->GetSize();
-            float scaleFactor = Clamp01((size - minScale) / scaleRange);
+            float scaleFactor = SseClamp01((size - minScale) / scaleRange);
             pRB->mScaleFactor = scaleFactor;
 
             // Sound
@@ -807,9 +944,9 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
 
         // One block per looping sound gets the sound; the loudest overall is flagged 0x400.
         MappedPair* pLoudest = 0;
-        for (hashtable_iterator it = soundMap.begin(), itEnd = soundMap.end(); it != itEnd; ++it) {
+        for (hashtable_const_iterator it = soundMap.begin(), itEnd = soundMap.end(); it != itEnd; ++it) {
             HashNode& kv = *it;
-            MappedPair& v = kv.mValue;
+            MappedPair& v = (*it).mValue;
             cRuntimeCreatureBlock& rb = pRuntimeBlocks[v.mIndex];
             rb.mSoundId = kv.mKey;
             rb.mFlags |= 0x40;
@@ -849,8 +986,7 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
     }
 
     pThis->mNodeBlockMap.resize(numNodes);                       // 0x004C0410
-    int node = 0;
-    for (int i = 0; i < numBlocks; i++) {
+    for (int i = 0, node = 0; i < numBlocks; i++) {
         if (pRuntimeBlocks[i].mFlags & 2)
             pThis->mNodeBlockMap[node++] = (uint8_t)i;
         pThis->mNodeBlockMap[node++] = (uint8_t)i;
@@ -874,53 +1010,3 @@ bool cSkinObject::UpdateBlocks(EditorRigblock** blocks, int count, vector<Editor
 }
 
 #pragma pack(pop)
-// --- equivalence checker address annotations
-
-// --- equivalence checker address annotations (dummy declarations) ---
-namespace __equiv_ann {
-}
-
-namespace __equiv_ann1 {   // address annotations for the equivalence checker; never referenced
-struct E {
-    void erase();   // 0x00514750 (equiv t2)
-    void resize();   // 0x004c0410 (equiv t2)
-};
-struct I {
-    void erase();   // 0x004769b0 (equiv t2)
-};
-struct M {
-    void erase();   // 0x004769b0 (equiv t2)
-};
-struct PAUEditorRigblock {
-    void resize();   // 0x004cd3c0 (equiv t3)
-};
-struct UBonePair {
-    void erase();   // 0x00530c80 (equiv t2)
-};
-struct UBoneTransform {
-    void erase();   // 0x004238c0 (equiv t3)
-};
-struct UNodeEntry {
-    void erase();   // 0x004ce110 (equiv t3)
-};
-struct URectF {
-    void erase();   // 0x004ce200 (equiv t3)
-    void resize();   // 0x004cd710 (equiv t3)
-};
-struct UVertexWeights {
-    void erase();   // 0x00455ae0 (equiv t2)
-};
-struct UcRuntimeBlockTransform {
-    void erase();   // 0x004c0730 (equiv t3)
-};
-struct UcRuntimeCreatureBlock {
-    void erase();   // 0x004c0680 (equiv t3)
-    void resize();   // 0x004c0350 (equiv t3)
-};
-struct VcPropertyList {
-    void resize();   // 0x00421bf0 (equiv t2)
-};
-struct fixed_vector {
-    void push_back();   // 0x004cd810 (equiv t3)
-};
-}
