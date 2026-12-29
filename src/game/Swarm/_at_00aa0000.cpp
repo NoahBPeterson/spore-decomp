@@ -2519,42 +2519,117 @@ bool s00aae8c0b_ns::ParticleEffectB::StepParticle(Particle* p, float dt)
 // ---- slice s00aae8c0.cpp: InitParticle (0x00aaeb90, namespaced stand-ins) ----
 namespace s00aae8c0a_ns {
 
-struct Vec3 {
-    float x, y, z;
-    Vec3() {}
-    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
-};
+struct Vec3 { float x, y, z; };
 struct Vec4 { float x, y, z, w; };
-static inline Vec3 V3Mul(float x, float y, float z, float s) { Vec3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
-static inline void V3AddTo(Vec3& v, const Vec3& a) { v.x += a.x; v.y += a.y; v.z += a.z; }
-static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
-static inline bool TestAny(const uint32_t* w, const uint32_t* m) { return ((w[0] & m[0]) | (w[1] & m[1])) != 0; }
-
-
-static inline double RandRange(double lo, double hi)
+// A vector that is copied component by component.
+struct cSpawnVector : Vec3 {
+    cSpawnVector() {}
+    cSpawnVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+    cSpawnVector(const cSpawnVector& o) { x = o.x; y = o.y; z = o.z; }
+    explicit cSpawnVector(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+};
+typedef rw::math::fpu::Matrix33Template<float, 0> tMatrix33;
+struct Range { float lo, hi; };
+struct Bits {
+    uint32_t w;
+    bool Any() const { return w != 0; }
+};
+static __forceinline Bits operator&(const Bits& a, const Bits& b)
 {
-    double r = sRandom.RandomDoubleUniform();
-    double v = r * (hi - lo) + lo;
-    if (v >= hi) return hi;
-    if (v < lo) return lo;
-    return v;
+    Bits r = a;
+    r.w &= b.w;
+    return r;
 }
+static __forceinline bool TestFlag(const uint32_t* flags, int n) { return (flags[n >> 5] >> (n & 31)) & 1; }
+static __forceinline bool HasCommonFlag(const uint32_t* a, const uint32_t* b)
+{
+    uint32_t common[2];
+    common[0] = a[0] & b[0];
+    common[1] = a[1] & b[1];
+    return (common[0] | common[1]) != 0;
+}
+
+static __forceinline float LengthSquared(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSpawnVector Difference(const Vec3& a, const Vec3& b) { return cSpawnVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSpawnVector Times(const Vec3& v, float s)
+{
+    cSpawnVector r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline cSpawnVector Scaled(const Vec3& v, const float& s)
+{
+    cSpawnVector r;
+    r.x = s * v.x;
+    r.y = s * v.y;
+    r.z = s * v.z;
+    return r;
+}
+static __forceinline void AddTo(Vec3& v, const Vec3& o)
+{
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline void MoveBy(Vec3& v, const Vec3& offset)
+{
+    v.x = offset.x + v.x;
+    v.y = offset.y + v.y;
+    v.z = offset.z + v.z;
+}
+static __forceinline cSpawnVector Rotate(const Vec3& v, const tMatrix33& m)
+{
+    cSpawnVector r;
+    r.x = m.yAxis.x * v.y + m.zAxis.x * v.z + m.xAxis.x * v.x;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+
+static __forceinline double RandRange(double lo, double hi)
+{
+    double value = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (value >= hi) return hi;
+    if (value < lo) return lo;
+    return value;
+}
+
+static __forceinline double RandRange(const Range& r) { return RandRange(r.lo, r.hi); }
 
 struct Xform {
     uint32_t flags;      // +0x00
     Vec3 t;              // +0x04
     float scale;         // +0x10
-    float m[9];          // +0x14
+    tMatrix33 m;         // +0x14
     __forceinline void Transform(Vec3* v)   // 0x007cdee0
     { reinterpret_cast<::GroundCoverTransform*>(this)->TransformVectorByMatrix(&v->x); }
-    Vec3 Rotate(const Vec3& v) const {
-        float y = v.y, z = v.z, x = v.x;
-        return Vec3((m[3] * y + m[6] * z) + x * m[0],
-                    (m[1] * x + m[4] * y) + m[7] * z,
-                    (m[2] * x + m[5] * y) + m[8] * z);
-    }
 };
+
+static __forceinline void MoveByTransform(const Xform& xf, Vec3& v)
+{
+    if (xf.flags & 2)
+        v = Rotate(v, xf.m);
+    {
+        const float x = v.x * xf.scale;
+        const float y = v.y * xf.scale;
+        const float z = v.z * xf.scale;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+    {
+        const float x = xf.t.x + v.x;
+        const float y = xf.t.y + v.y;
+        const float z = xf.t.z + v.z;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+}
 
 struct Sampler {             // colour/alpha sampler at this+0x1b8
     virtual void s0(); virtual void s1(); virtual void s2();
@@ -2569,23 +2644,33 @@ struct HitObj {              // SpawnRec::a
     virtual bool Collide(Vec3* a, Vec3* b, Vec3* out, float* quat, int pa, int pb);   // +0x10
 };
 
+struct Surface {
+    Bits flags;              // +0x00
+    uint32_t pad4[7];
+    float push;              // +0x20: how far a particle is moved along the hit normal
+};
+
 struct SpawnRec {            // 0x18 bytes
     HitObj* a;               // +0x00
-    uint32_t* b;             // +0x04 (b[8] is the push-out scale, a float)
+    Surface* b;              // +0x04
     int has8;                // +0x08
     int c;                   // +0x0c
     int has10;               // +0x10
     int c14;                 // +0x14
 };
 
+struct PathPoints {
+    uint32_t begin, end;
+    bool empty() const { return begin == end; }
+};
+
 struct Desc {
     uint32_t pad0[2];
     uint32_t flags[2];       // +0x08 (64-bit bitset: low word, high word)
-    float lifeMin;           // +0x10
-    float lifeMax;           // +0x14
+    Range life;              // +0x10
     uint32_t pad18[5];
     uint32_t emitDir[6];     // +0x2c
-    uint32_t emitSpeed[8];   // +0x44
+    float emitSpeed[8];      // +0x44
     float f64;               // +0x64
     uint32_t pad68[8];
     float* p88;              // +0x88
@@ -2596,7 +2681,7 @@ struct Desc {
     uint32_t padb8[5];
     float fcc;               // +0xcc
     uint32_t padd0[6];
-    float varye8, varyec, varyf0;   // +0xe8
+    Vec3 varyColor;          // +0xe8
     uint32_t padf4[5];
     float vary108;           // +0x108
     uint32_t pad10c[10];
@@ -2609,7 +2694,7 @@ struct Desc {
     float f160;              // +0x160
     float f164;              // +0x164
     uint32_t pad168[61];
-    uint32_t vol25c[1];      // +0x25c
+    PathPoints path;         // +0x25c
 };
 
 struct Particle {
@@ -2628,21 +2713,13 @@ struct Particle {
 
 struct Camera_s00aae8c0a {
     uint32_t pad0[23];
-    float m5c, m60, m64;     // +0x5c
+    Vec3 right;              // +0x5c
     uint32_t pad68[3];
-    float m74, m78, m7c;     // +0x74
+    Vec3 up;                 // +0x74
 };
 
-static __forceinline bool FUN_00a79660(void* base, void* v)    // 0x00a79660
-{
-    return EA::Swarm::InitFromPath(static_cast<EA::Swarm::cParticleBase*>(base),
-        *static_cast<const eastl::vector<EA::Swarm::cPathPoint, eastl::sp_vector_allocator>*>(v));
-}
 extern "C" Vec3* FUN_00a817c0(Vec3* out, Vec3* in, float f);   // 0x00a817c0
 extern "C" Vec3* FUN_00a816d0(Vec3* out, Vec3* in);            // 0x00a816d0
-static __forceinline Vec3* FUN_007cdbe0(Vec3* out, void* in)   // 0x007cdbe0
-{ return reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&out->x, in)); }
-
 extern uint32_t g_SpawnMask[2];   // 0x0167946c (bitset mask)
 extern uint32_t g_SurfaceMask;    // 0x01565630
 
@@ -2677,7 +2754,18 @@ struct ParticleEffectB {
     uint32_t pad200[4];
     uint8_t b210;                // +0x210
     uint8_t pad211[3];
-    uint32_t p214, p218;         // +0x214
+    PathPoints path;             // +0x214: used instead of the description's when not empty
+
+    __forceinline bool InitFromPath(Particle* p)
+    {
+        if (TestFlag(desc->flags, 31)) {
+            const PathPoints& points = path.empty() ? desc->path : path;
+            if (EA::Swarm::InitFromPath(reinterpret_cast<EA::Swarm::cParticleBase*>(&p->age),
+                    reinterpret_cast<const eastl::vector<EA::Swarm::cPathPoint, eastl::sp_vector_allocator>&>(points)))
+                return true;
+        }
+        return false;
+    }
 
     bool CheckSpawn(Particle* p);          // FUN_00aa97f0
     bool InitParticle(Particle* p);        // @ 0x00aaeb90
@@ -2688,12 +2776,9 @@ struct ParticleEffectB {
 // @ 0x00aaeb90
 bool s00aae8c0a_ns::ParticleEffectB::InitParticle(Particle* p)
 {
-    bool fromVolume;
-    Vec3 tmp;
-    float spd;
-
+    float speed;
     p->age = 0.0f;
-    p->life = (float)(RandRange(desc->lifeMin, desc->lifeMax) * lifeScale);
+    p->life = (float)(RandRange(desc->life) * lifeScale);
 
     p->b44 = b184;
     uint8_t n = desc->countRand;
@@ -2704,127 +2789,124 @@ bool s00aae8c0a_ns::ParticleEffectB::InitParticle(Particle* p)
             p->b44 += (uint8_t)sRandom.RandomUint32Uniform(n);
     }
 
-    if (Bit(desc->flags[0], 0x1f)) {
-        uint32_t* r = &p214;
-        if (p214 == p218) r = desc->vol25c;
-        if (FUN_00a79660(&p->age, r))
-            fromVolume = true;
-    }
-    if (!fromVolume) {
+    bool fromPath;
+    if (InitFromPath(p)) {
+        fromPath = true;
+    } else {
+        fromPath = false;
         if (desc->f64 >= g_zero) {
-            p->pos = *FUN_00a817c0(&tmp, &v1c0, desc->f64);
+            Vec3 value;
+            p->pos = *FUN_00a817c0(&value, &v1c0, desc->f64);
+        } else if (TestFlag(desc->flags, 4)) {
+            Vec3 value;
+            p->pos = *FUN_00a816d0(&value, &v1c0);
         } else {
-            Desc* d = desc;
-            p->pos = *(Bit(d->flags[0], 4) ? FUN_00a816d0(&tmp, &v1c0) : FUN_007cdbe0(&tmp, &v1c0));
+            Vec3 value;
+            p->pos = *reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&value.x, &v1c0));
         }
 
-        if (TestAny(desc->flags, g_SpawnMask)) {
+        if (HasCommonFlag(desc->flags, g_SpawnMask)) {
             if (!CheckSpawn(p))
                 return false;
         }
 
-        p->vel = *FUN_007cdbe0(&tmp, desc->emitDir);
-        spd = ::cConfigManagerUnnamedB90((float*)desc->emitSpeed) * speedScale;
-        float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
-        if (l2 > 0.0f) {
-            float s = spd / sqrtf(l2);
-            p->vel.x = p->vel.x * s;
-            p->vel.y = p->vel.y * s;
-            p->vel.z = s * p->vel.z;
+        {
+            Vec3 value;
+            p->vel = *reinterpret_cast<Vec3*>(::cConfigManagerUnnamedBE0(&value.x, desc->emitDir));
         }
-        Desc* d = desc;
-        float k = d->attract;
-        if (k != 0.0f) {
-            float dy = p->pos.y - d->attractPos.y;
-            float dz = p->pos.z - d->attractPos.z;
-            float dx = p->pos.x - d->attractPos.x;
-            float m2 = (dz * dz + dy * dy) + dx * dx;
-            if (m2 > 0.0f) {
-                float kk = k / sqrtf(m2);
-                Vec3 a = V3Mul(dx, dy, dz, kk);
-                V3AddTo(p->vel, a);
+        const float initial = ::cConfigManagerUnnamedB90(desc->emitSpeed) * speedScale;
+        speed = initial;
+        const float lengthSquared = LengthSquared(p->vel);
+        if (lengthSquared > 0.0f) {
+            const float length = sqrtf(lengthSquared);
+            const float scale = speed / length;
+            p->vel.x *= scale;
+            p->vel.y *= scale;
+            p->vel.z *= scale;
+        }
+        const float attract = desc->attract;
+        if (attract != 0.0f) {
+            const cSpawnVector delta = Difference(p->pos, desc->attractPos);
+            const float distanceSquared = Dot(delta, delta);
+            if (distanceSquared > 0.0f) {
+                const float pull = attract / sqrtf(distanceSquared);
+                AddTo(p->vel, Times(delta, pull));
             }
         }
     }
 
     {
-        float v;
-        v = desc->vary9c;
-        p->size = (float)(RandRange(1.0 - v, v + 1.0) * sizeScale);
-        v = desc->varyb4;
-        p->aspect = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->vary108;
-        p->alpha = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varye8;
-        p->color.x = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varyec;
-        p->color.y = (float)RandRange(1.0 - v, v + 1.0);
-        v = desc->varyf0;
-        p->color.z = (float)RandRange(1.0 - v, v + 1.0);
+        const float vary = desc->vary9c;
+        p->size = (float)(RandRange(1.0 - vary, vary + 1.0) * sizeScale);
+    }
+    {
+        const float vary = desc->varyb4;
+        p->aspect = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->vary108;
+        p->alpha = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.x;
+        p->color.x = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.y;
+        p->color.y = (float)RandRange(1.0 - vary, vary + 1.0);
+    }
+    {
+        const float vary = desc->varyColor.z;
+        p->color.z = (float)RandRange(1.0 - vary, vary + 1.0);
     }
 
     if (sampler) {
-        Vec3 pt(p->pos);
+        cSpawnVector point(p->pos);
         if (b1be) {
-            xfC8.Transform(&pt);
-            xf100.Transform(&pt);
+            xfC8.Transform(&point);
+            xf100.Transform(&point);
         }
-        if (sampler->Contains(&pt)) {
-            Vec4 col;
-            sampler->Sample(&col, &pt);
-            p->alpha = p->alpha * col.w;
-            p->color = Vec3(p->color.x * col.x, p->color.y * col.y, p->color.z * col.z);
+        if (sampler->Contains(&point)) {
+            Vec4 sample;
+            sampler->Sample(&sample, &point);
+            float& alpha = p->alpha; alpha *= sample.w;
+            Vec3& color = p->color;
+            color = cSpawnVector(color.x * sample.x, color.y * sample.y, color.z * sample.z);
         }
     }
 
+    const float one = 1.0f;
     {
-        float v = desc->fcc;
-        p->f30 = (v > g_zero) ? ((float)::EA::Swarm::RandomRangeAboutZero(v)) : kOne;
+        const float vary = desc->fcc;
+        if (vary > g_zero)
+            p->f30 = (float)::EA::Swarm::RandomRangeAboutZero(vary);
+        else
+            p->f30 = one;
     }
 
-    Vec3* pv = &p->pos;
-    if (xfC8.flags & 2) {
-        *pv = xfC8.Rotate(*pv);
-    }
-    {
-        float s = xfC8.scale;
-        pv->x = s * pv->x;
-        pv->y = s * pv->y;
-        pv->z = pv->z * s;
-        pv->x = xfC8.t.x + pv->x;
-        pv->y = xfC8.t.y + pv->y;
-        pv->z = xfC8.t.z + pv->z;
-    }
-    if (xfC8.flags & 2) {
-        p->vel = xfC8.Rotate(p->vel);
-    }
+    MoveByTransform(xfC8, p->pos);
+    if (xfC8.flags & 2)
+        p->vel = Rotate(p->vel, xfC8.m);
 
-    if (!fromVolume && Bit(desc->flags[0], 3)) {
-        Camera_s00aae8c0a* c = camera;
-        float a = (p->vel.z * c->m7c + p->vel.y * c->m78) + c->m74 * p->vel.x;
-        float b = (p->vel.z * c->m64 + p->vel.y * c->m60) + p->vel.x * c->m5c;
-        float inv = kOne / spd;
-        float r = sqrtf(b * b + a * a) / desc->f164;
-        float g = *desc->p88;
-        pv->x = (g * ((p->vel.x * g_fHalf) * r)) * inv + pv->x;
-        pv->y = (g * ((p->vel.y * g_fHalf) * r)) * inv + pv->y;
-        pv->z = (g * ((p->vel.z * g_fHalf) * r)) * inv + pv->z;
+    if (!fromPath && TestFlag(desc->flags, 3)) {
+        const cSpawnVector right(camera->right);
+        const cSpawnVector up(camera->up);
+        const float a = Dot(up, p->vel);
+        const float b = Dot(right, p->vel);
+        const float r = sqrtf(b * b + a * a) / desc->f164;
+        AddTo(p->pos, Times(Scaled(Scaled(Times(p->vel, 0.5f), r), *desc->p88), one / speed));
     }
 
     if (b210) {
         int base = i1fc;
         for (SpawnRec* r = recBegin; r != recEnd; r++) {
-            if ((*r->b & g_SurfaceMask) == 0)
+            if (!(r->b->flags & *(const Bits*)&g_SurfaceMask).Any())
                 continue;
             int pa = r->has8 ? r->c + base : 0;
-            Vec3 hit;
-            if (r->a->Collide(pv, pv, &hit, 0, pa, 0)) {
-                float sc = ((float*)r->b)[8];
-                if (sc != g_zero) {
-                    pv->x = pv->x + hit.x * sc;
-                    pv->y = hit.y * sc + pv->y;
-                    pv->z = hit.z * sc + pv->z;
-                }
+            cSpawnVector hit;
+            if (r->a->Collide(&p->pos, &p->pos, &hit, 0, pa, 0)) {
+                if (r->b->push != 0.0f)
+                    MoveBy(p->pos, Scaled(hit, r->b->push));
                 return true;
             }
         }

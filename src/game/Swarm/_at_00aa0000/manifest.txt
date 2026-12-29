@@ -39,3 +39,4 @@
 ../src/game/Swarm/_at_00aa0000.cpp  ?FUN_00aa89d0@SwarmPath_s00aa83b0@@QAEXPAM@Z  00aa89d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00aa0000.cpp  ?UpdatePhysicsTimeStep@s00aae8c0b_ns@@YA_NPAUParticle@1@MPAUDesc@1@PAVParticleEffectB@1@@Z  00aae900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 
+../src/game/Swarm/_at_00aa0000.cpp  ?InitParticle@ParticleEffectB@s00aae8c0a_ns@@QAE_NPAUParticle@2@@Z  00aaeb90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
