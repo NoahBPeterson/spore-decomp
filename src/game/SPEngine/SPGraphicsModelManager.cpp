@@ -2092,12 +2092,13 @@ struct ShaderRef {              // intrusive ref (refcount at +4, deleting dtor 
     int mnRefCount;
     __forceinline int DrawBatch(void* arg, uint32_t drawArg) { return ((SP::cModelInstanceRetail*)this)->Dispatch((int)arg, (int)drawArg); }   // 0x0073fd20
 };
+static __forceinline int ReleaseRef(ShaderRef* ref) { const int count = ref->mnRefCount - 1; ref->mnRefCount = ref->mnRefCount - 1; return count; }
 struct ShaderRefPtr {
     ShaderRef* mp;
     ShaderRefPtr() : mp(0) {}
     ~ShaderRefPtr()
     {
-        if (mp && --mp->mnRefCount == 0) {
+        if (mp && ReleaseRef(mp) == 0) {
             mp->mnRefCount = 1;
             ((void(__thiscall*)(ShaderRef*, int))(*(void***)mp)[0])(mp, 1);
         }
@@ -2140,13 +2141,29 @@ struct Float4 {
         return *this;
     }
 };
-struct AlphaSortCompare {};
 struct Camera {
     void GetFrustumPlanes(Float4* out);                                     // 0x007c44e0
 };
-__forceinline void SortDrawList(DrawEntry* first, DrawEntry* last, AlphaSortCompare) { cAlphaSortLessComparator cmp; eastl::sort((cDrawModelInfo*)first, (cDrawModelInfo*)last, cmp); }   // 0x0074d000
-__forceinline void SortDrawListOpaque(DrawEntry* first, DrawEntry* last, AlphaSortCompare) { DrawGreater cmp; eastl::sort((cDrawModelInfo*)first, (cDrawModelInfo*)last, cmp); }   // 0x0074cf80
 __forceinline void SetBlendMode(uint32_t mode) { rw::graphics::GlobalState::SetBlendMode((rw::graphics::BlendMode)mode); }                                           // 0x011f1340
+// ---- Drawing one layer ----
+struct DrawColor {
+    float r, g, b, a;
+    DrawColor() {}
+    DrawColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+};
+static __forceinline bool operator!=(const DrawColor& x, const DrawColor& y) { return x.r != y.r || x.g != y.g || x.b != y.b || x.a != y.a; }
+struct DrawVariant { uint32_t mVariant; DrawColor mColor; };
+struct DrawCompare { char mUnused; };     // passed as one zero byte
+static __forceinline bool HasDrawFlag(const cDrawModelInfo_s0074_f200* info, int bit) { return ((info->mFlags >> bit) & 1) != 0; }
+static __forceinline uint32_t GetSignBit(float f) { return *(const uint32_t*)&f >> 31; }
+static __forceinline int8_t GetSignCount(const DrawColor& v)
+{
+    int8_t count = (int8_t)GetSignBit(v.a);
+    count += (int8_t)GetSignBit(v.b);
+    count += (int8_t)GetSignBit(v.g);
+    count += (int8_t)GetSignBit(v.r);
+    return count;
+}
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
     int mnDrawnOpaque;       // +0x8a4
@@ -2155,11 +2172,6 @@ struct cModelWorld_s0074_f200 {
     __forceinline void SetViewport(uint8_t* pVariant) { ((cModelWorld_s0074_4ad0*)this)->FillColor((int*)pVariant); }       // 0x00745140 (thiscall on the world)
     void DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera);
 };
-static inline bool Differs(const Float4& a, const Float4& b)
-{
-    return a.x != b.x || a.y != b.y || a.z != b.z || a.w != b.w;
-}
-static inline uint32_t SignBit(float f) { return (*(uint32_t*)&f) >> 31; }
 struct RbAnchorBase {
     RbAnchorBase* mpNodeRight;
     RbAnchorBase* mpNodeLeft;
@@ -8348,23 +8360,14 @@ __declspec(noinline) void VecModelInfo::DoInsertValues(ModelInfo* position, uint
 // @ 0x0074f800
 void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t flags, void* pArg, Camera* pCamera)
 {
-    uint32_t tempGuard = 0;
-    Float4 planes;
-    pCamera->GetFrustumPlanes(&planes);
+    DrawColor planes;
+    pCamera->GetFrustumPlanes((Float4*)&planes);
 
-    Float4 color;
-    color.x = 0.0f;
-    color.y = 0.0f;
-    color.z = 0.0f;
-    color.w = 0.0f;
-    uint32_t lastVariant = 0;
-    int8_t lastSignCount = -1;
-    Float4 cacheA;           // last value sent as constant 0x20c
-    Float4 cacheB;           // last value sent as constant 0x22e
-    uint8_t dirtyB = 0;
-    uint8_t zeroByte;
-    (void)tempGuard;
-    (void)zeroByte;
+    int8_t signs = -1;
+    DrawVariant variant;
+    variant.mVariant = 0;
+    variant.mColor = DrawColor(0.0f, 0.0f, 0.0f, 0.0f);
+    DrawColor tint, material;
 
     if (!bAlpha)
         mnDrawnOpaque = 0;
@@ -8372,95 +8375,72 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
         mnDrawnAlpha = 0;
 
     if (flags & 0x800) {
-        SetBlendMode(bAlpha ? 0x60005 : 0x10002);
+        if (!bAlpha)
+            SetBlendMode(0x10002);
+        else
+            SetBlendMode(0x60005);
         g_renderStateDirty |= 0x40100;
         DAT_016f9244 = 8;
         gSkinnerRasterDelta = 0;
     }
 
     if (!(flags & 0x8000)) {
-        AlphaSortCompare cmp;
-        if (!bAlpha)
-            SortDrawList(pList->mpBegin, pList->mpEnd, cmp);
+        if (bAlpha)
+            eastl::sort((cDrawModelInfo*)pList->mpBegin, (cDrawModelInfo*)pList->mpEnd, (const DrawGreater&)DrawCompare());
         else
-            SortDrawListOpaque(pList->mpBegin, pList->mpEnd, cmp);
+            eastl::sort((cDrawModelInfo*)pList->mpBegin, (cDrawModelInfo*)pList->mpEnd, (const cAlphaSortLessComparator&)DrawCompare());
     }
 
-    const int nCount = (int)(pList->mpEnd - pList->mpBegin);
-    for (int i = 0; i < nCount; ++i) {
-        cDrawModelInfo_s0074_f200* pInfo = pList->mpBegin[i].pInfo;
-        const float fDistance = pList->mpBegin[i].fDistance;
+    const int count = (int)(pList->mpEnd - pList->mpBegin);
+    for (int i = 0; i < count; ++i) {
+        const cDrawModelInfo_s0074_f200* const info = pList->mpBegin[i].pInfo;
+        const float distance = pList->mpBegin[i].fDistance;
 
-        ShaderRef* pShader;
-        {
-            ShaderRefPtr nullRef;
-            const ShaderRefPtr& src = (pInfo->mLayerType < 4) ? pInfo->mShaders[pInfo->mLayerType] : nullRef;
-            pShader = src.mp;
-        }
-        if (pInfo->mLayerType == 0 && ((pInfo->mFlags >> 13) & 1) && pInfo->mpAltShader)
-            pShader = pInfo->mpAltShader;
+        ShaderRef* shader = (info->mLayerType < 4 ? info->mShaders[info->mLayerType] : ShaderRefPtr()).mp;
+        if (info->mLayerType == 0 && HasDrawFlag(info, 13) && info->mpAltShader)
+            shader = info->mpAltShader;
 
         pushShaderDataNull();
 
-        if ((pInfo->mFlags >> 3) & 1) {
-            const uint8_t variant = VariantByte(pInfo);
-            const bool bChanged = lastVariant != variant;
-            lastVariant = variant;
-            SetViewport((uint8_t*)&lastVariant);
-            FUN_00777ae0(0x202, &lastVariant, bChanged);
+        if (HasDrawFlag(info, 3)) {
+            const uint32_t next = VariantByte(info);
+            const bool changed = variant.mVariant != next;
+            variant.mVariant = next;
+            SetViewport((uint8_t*)&variant);
+            FUN_00777ae0(0x202, &variant, changed);
         }
 
-        const uint32_t f = pInfo->mFlags;
-        color.x = pInfo->mColor[0];
-        color.y = pInfo->mColor[1];
-        color.z = pInfo->mColor[2];
-        color.w = pInfo->mColor[3];
-
-        if ((f >> 2) & 1) {
-            if ((f >> 11) & 1)
-                color.w = 0.5f;
-            else if ((f >> 10) & 1)
-                color.w = 0.0f;
-            else
-                color.w = 1.0f;
-            dirtyB = Differs(cacheB, color) ? 1 : 0;
-            cacheB = color;
-            FUN_00777ae0(0x218, &zeroByte, false);
-            FUN_00777ae0(0x22e, &cacheB, dirtyB != 0);
+        DrawColor color(info->mColor[0], info->mColor[1], info->mColor[2], info->mColor[3]);
+        if (HasDrawFlag(info, 2)) {
+            color.a = HasDrawFlag(info, 11) ? 0.5f : HasDrawFlag(info, 10) ? 0.0f : g_f1485720;
+            bool changed = material != color;
+            material = color;
+            bool unused;
+            FUN_00777ae0(0x218, &unused, false);
+            FUN_00777ae0(0x22e, &material, changed);
             if (bAlpha) {
-                Float4 one;
-                one.x = 1.0f;
-                one.y = 1.0f;
-                one.z = 1.0f;
-                one.w = pInfo->mColor[3];
-                const bool bChanged = Differs(cacheA, one);
-                cacheA = one;
-                color = cacheA;
-                FUN_00777ae0(0x20c, &cacheA, bChanged);
+                color = DrawColor(g_f1485720, g_f1485720, g_f1485720, info->mColor[3]);
+                changed = tint != color;
+                tint = color;
+                FUN_00777ae0(0x20c, &tint, changed);
             }
-        } else if ((f >> 1) & 1) {
-            const bool bChanged = Differs(cacheA, color);
-            cacheA = color;
-            color = cacheA;
-            FUN_00777ae0(0x20c, &cacheA, bChanged);
+        } else if (HasDrawFlag(info, 1)) {
+            const bool tintChanged = tint != color;
+            tint = color;
+            FUN_00777ae0(0x20c, &tint, tintChanged);
         }
 
-        Float4 d;
-        d.x = planes.x - fDistance;
-        d.y = planes.y - fDistance;
-        d.z = planes.z - fDistance;
-        d.w = planes.w - fDistance;
-        const int8_t nSigns = (int8_t)(SignBit(d.x) + SignBit(d.y) + SignBit(d.z) + SignBit(d.w));
-        const bool bSignChanged = lastSignCount != nSigns;
-        lastSignCount = nSigns;
-        FUN_00777ae0(0x237, &lastSignCount, bSignChanged);
+        const int oldSigns = signs;
+        const DrawColor offsets(planes.r - distance, planes.g - distance, planes.b - distance, planes.a - distance);
+        signs = GetSignCount(offsets);
+        FUN_00777ae0(0x237, &signs, oldSigns != signs);
 
-        if (pInfo->mpExtra)
-            FUN_00777ae0(0x219, *pInfo->mpExtra, false);
+        if (info->mpExtra)
+            FUN_00777ae0(0x219, *info->mpExtra, false);
 
-        const int nDrawn = pShader->DrawBatch(pArg, pInfo->mDrawArg);
+        const int drawn = shader->DrawBatch(pArg, info->mDrawArg);
         FUN_00777c10();
-        mnDrawnTotal += nDrawn;
+        mnDrawnTotal += drawn;
         if (!bAlpha)
             ++mnDrawnOpaque;
         else
