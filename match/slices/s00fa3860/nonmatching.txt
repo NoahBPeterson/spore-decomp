@@ -1,1 +1,1 @@
-00fa3c10  1241  cTerrainSphere::ApplyModelFootprint: complete (34/34 calls and vcall slots in order, size 1627 vs 1740); stack slot assignment (frame 0xa4 vs 0xa0), this spilled to a different slot, and the null-image call-site duplication differ
+00fa3c10  1241  register: cTerrainSphere::ApplyModelFootprint: complete, same frame and same calls (size 1738 vs 1740); left: the image pointer is read through eax before esi, the first angle loads pi before fp.y, and the decal's alpha is copied with fld/fstp instead of movss

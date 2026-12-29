@@ -25,6 +25,7 @@ struct hkCollisionListener;
 #include "hkShape.h"
 #include "hkFpuVector4.h"
 #include "sse_helpers.h"
+#include "x87_helpers.h"
 extern unsigned long g_hkThreadMemoryTlsIndex;
 namespace hkMath { float atan2fApproximation(float, float); }
 class hkSbBool;
@@ -8436,9 +8437,8 @@ class __declspec(align(16)) hkVector4_d0b0 { public:
 class hkContactPoint_d0b0 { public: hkVector4_d0b0 m_position, m_separatingNormal; };
 class hkContactPointMaterial_d0b0 { public:
     uint32_t m_userData; uint16_t m_friction; uint8_t m_restitution, m_maxImpulse, m_flags, m_pad[3];
-    // retail rounds with a 32-bit fistp, which sse_helpers.h does not have yet
-    inline void setFriction(float r) { m_friction = (uint16_t)X87RoundToInt64(r * 256.0f); }
-    inline void setRestitution(float r) { m_restitution = (uint8_t)X87RoundToInt64(r * 128.0f); }
+    inline void setFriction(float r) { m_friction = (uint16_t)X87RoundToInt(r * 256.0f); }
+    inline void setRestitution(float r) { m_restitution = (uint8_t)X87RoundToInt(r * 128.0f); }
     // hkMaterial's combine rule: the geometric mean of the two bodies' values
     static inline float getCombined(float a, float b) { return sqrtf(a * b); } };
 class hkContactPointProperties_d0b0 { public:

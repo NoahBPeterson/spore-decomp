@@ -573,7 +573,8 @@ void cStaticBuffer::Flush()
     draw->mField08 = 0;
   }
   if (draw->mField28 != 0) {
-    ((IBuf*)draw->mField28)->Unlock((void**)draw->_pad34);
+    void** __restrict lock = (void**)draw->_pad34;
+    ((IBuf*)draw->mField28)->Unlock(lock);
     mIndexBuffers.push_back((u32&)draw->mField28);
     draw->mField28 = 0;
     draw->mField30 = 0;

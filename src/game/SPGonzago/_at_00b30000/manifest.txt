@@ -115,3 +115,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?Drive@HashHolder@@QAEXI@Z  00b36bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?Update@FrameVis_s00b3c990@@QAEXII@Z  00b3c990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?Setup@B@@QAEXXZ  00b3ac20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?AddObject@cEditorLayer@@QAEXPAX@Z  00b37b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

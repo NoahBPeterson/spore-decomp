@@ -13,3 +13,4 @@
 ../src/game/SPAudio/eapdtable.cpp  ?fx_register_sound@@YA_NXZ  00a62ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_register_sequence@@YA_NXZ  00a62410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtable.cpp  ?fx_decal_update@@YAXPAUFXTableBase@@M@Z  00a627d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtable.cpp  ?fx_register_core@@YA_NXZ  00a62cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
