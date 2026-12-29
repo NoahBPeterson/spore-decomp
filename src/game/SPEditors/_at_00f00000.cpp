@@ -3668,9 +3668,22 @@ struct cScenarioYouTube {
     IWindow_s00f0_4140* mpWin30;
     IWindow_s00f0_4140* mpWin34;
     IWindow_s00f0_4140* mpWin38;
-    uint32_t mWidth; uint32_t mHeight;
-    float mFloat44; float mFloat48; float mFloat4c;
-    bool mBool50; bool mBool51; bool mBool52; char mPad53;
+    // size, length and flags of the recorded clip
+    struct ClipSettings {
+        uint32_t mWidth; uint32_t mHeight;
+        float mFloat44; float mFloat48; float mFloat4c;
+        bool mBool50; bool mBool51; bool mBool52; char mPad53;
+        __forceinline void SetDefaults()
+        {
+            mFloat44 = 15.0f;
+            mWidth = 320; mHeight = 240;
+            mBool51 = false;
+            mFloat48 = 0.0f;
+            mFloat4c = 0.8f;
+            mBool50 = true; mBool52 = true;
+        }
+    };
+    ClipSettings mClip;
     eastl_s4140::string16 mStr54;
     eastl_s4140::string16 mStr64;
     uint32_t mField74;
@@ -3693,7 +3706,7 @@ struct cScenarioYouTube {
     void  FUN_00f043d0();
     void  FUN_00f044d0();
     void* FUN_00f046e0(unsigned flags);
-    void* FUN_00f04740();
+    void* Construct();
 };
 }
 using Simulator::cScenarioYouTube;
@@ -3804,7 +3817,7 @@ void* cScenarioYouTube::FUN_00f046e0(unsigned flags)
 }
 
 // @ 0x00f04740
-void* cScenarioYouTube::FUN_00f04740()
+void* cScenarioYouTube::Construct()
 {
     *(void* volatile*)((char*)this + 8) = (void*)((char*)::g_13eb394);
     *(void* volatile*)((char*)this + 0xc) = (void*)::g_13ec458;
@@ -3817,12 +3830,7 @@ void* cScenarioYouTube::FUN_00f04740()
     mpMsgA = 0; mpMsgB = 0; mpMsgC = 0; mpMsgD = 0;
     mField28 = 0; mLayout = 0;
     mpWin30 = 0; mpWin34 = 0; mpWin38 = 0;
-    *(float volatile*)&mFloat44 = 15.0f;
-    mWidth = 0x140; mHeight = 0xf0;
-    mBool51 = false;
-    *(float volatile*)&mFloat48 = 0.0f;
-    *(float volatile*)&mFloat4c = 0.8f;
-    mBool50 = true; mBool52 = true;
+    mClip.SetDefaults();
     mStr54 = eastl_s4140::string16();
     mStr64 = eastl_s4140::string16();
     mField74 = 0; mBool78 = false; mBool79 = false;

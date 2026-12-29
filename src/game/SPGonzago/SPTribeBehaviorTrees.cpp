@@ -5199,10 +5199,22 @@ public:
     cEntityInfo mInfo;                                           // +0x04
     cInfoNode* mpNext;                                           // +0x10
 };
-class cMovementIterator {
+class cMovementIterator {                                        // eastl::hashtable_iterator
 public:
-    cInfoNode* mpNode;                                           // +0x00
-    void* mpBucket;                                              // +0x04
+    cInfoNode*  mpNode;                                          // +0x00
+    cInfoNode** mpBucket;                                        // +0x04
+
+    cMovementIterator(cInfoNode* node, cInfoNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit cMovementIterator(cInfoNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    cMovementIterator(const cMovementIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    bool operator!=(const cMovementIterator& other) const { return mpNode != other.mpNode; }
+    cInfoNode* operator->() const { return mpNode; }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
 };
 struct cFreeListNode {
     cFreeListNode* mpNext;                                           // +0x00
@@ -5227,8 +5239,46 @@ public:
 
     cEntityInfoMap(const cEntityKeyHash& hash = cEntityKeyFunctions(), const cEntityKeyEqual& equal = cEntityKeyFunctions());   // 0x00db5c20
     __forceinline void FUN_005941f0(cInfoNode** buckets, uint32_t bucketCount) { ((C_005941f0*)this)->FUN_005941f0((node_005941f0**)buckets, bucketCount); }  // 0x005941f0
-    cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db4780 (ret 8)
-    cMovementIterator* erase(cMovementIterator* out, cMovementIterator it);               // 0x00db3da0 (ret 0xc)
+    cMovementIterator end() { return cMovementIterator(mppBucketArray + mnBucket); }
+    // find and erase have their bodies in view: cl then knows that they keep none of the addresses they get.
+    __declspec(noinline) cMovementIterator find(cLocomotiveObject_s00db_6e60* const& key)   // 0x00db4780 (ret 8)
+    {
+        const uint32_t bucketCount = mnBucket;
+        const uint32_t index = (uint32_t)key % bucketCount;
+        cInfoNode** const buckets = mppBucketArray;
+        for (cInfoNode* node = buckets[index]; node; node = node->mpNext) {
+            if (node->mpKey == key)
+                return cMovementIterator(node, buckets + index);
+        }
+        return cMovementIterator(buckets + bucketCount);
+    }
+    __declspec(noinline) cMovementIterator erase(cMovementIterator it)                      // 0x00db3da0 (ret 0xc)
+    {
+        cMovementIterator next(it.mpNode, it.mpBucket);
+        cInfoNode* const node = it.mpNode;
+        cInfoNode* current = *it.mpBucket;
+        next.increment();
+        if (current == node)
+            *it.mpBucket = current->mpNext;
+        else {
+            while (current->mpNext != node)
+                current = current->mpNext;
+            current->mpNext = node->mpNext;
+        }
+        FreeNode((cFreeListNode*)node);
+        --mnElementCount;
+        return next;
+    }
+    void FreeNode(cFreeListNode* node)
+    {
+        if (node != mpInlineBuckets) {
+            if (node >= mpPoolBegin && node < mpPoolEnd) {
+                node->mpNext = mpFreeList;
+                mpFreeList = node;
+            } else
+                operator delete[](node);
+        }
+    }
     cEntityInfo* FindOrAdd(cLocomotiveObject_s00db_6e60* const& key);       // 0x00db5cf0 (ret 4)
 };
 namespace SP {
@@ -5302,7 +5352,7 @@ public:
 
     void FUN_00db6e60(bool bSkipPoint);                          // 0x00db6e60 (ret 4)
     void FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6ef0 (ret 4)
-    void FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6fa0 (ret 4)
+    void RemoveEntity(cLocomotiveObject_s00db_6e60* loco);                  // 0x00db6fa0 (ret 4)
 };
 struct cGroupMovementPool_s00db_6e60 {
     cGroupMovement_s00db_6e60* GetObject(uint32_t slotRef);                 // 0x00db3c40 (ret 4)
@@ -6375,14 +6425,14 @@ struct HT_00db7fc0 {
     }
     void   Sub_00db5d70(HashNode_00db7fc0* node, HashNode_00db7fc0** bucket,
                         HashNode_00db7fc0* endNode, HashNode_00db7fc0** endBucket); // 0x00db5d70
-    void   Sub_00daee00(unsigned int n);                       // 0x00daee00
+    void   Rehash(unsigned int n);                       // 0x00daee00
 
     void set_rehash_policy(const RehashPolicy_00db7fc0& policy)
     {
         mRehashPolicy = policy;
         unsigned n = policy.get_next_bucket_count(mnElementCount);
         if (n > mnBucketCount)
-            Sub_00daee00(n);
+            Rehash(n);
     }
 };
 struct HM_00db7fc0 : HT_00db7fc0 {
@@ -12170,37 +12220,44 @@ struct HNode_s00dae980 {
     char     pad04[0x10 - 0x04];
     HNode_s00dae980* mpNext;                 // +0x10
 };
+struct FixedBucketPool_s00dae980 {           // eastl::fixed_hashtable_allocator
+    struct Link { Link* mpNext; };
+    Link*  mpHead;                           // +0x00 (free list)
+    Link*  mpNext;                           // +0x04
+    void*  mpPoolBegin;                      // +0x08
+    void*  mpPoolEnd;                        // +0x0c
+    uint32_t mnNodeSize;                     // +0x10
+    void*  mpBucketBuffer;                   // +0x14 (inline buckets)
+
+    void deallocate(void* p)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                ((Link*)p)->mpNext = mpHead;
+                mpHead = (Link*)p;
+            } else
+                operator delete[](p);
+        }
+    }
+};
 struct HTable2_s00dae980 {
     char      pad000[4];
     HNode_s00dae980** mpBuckets;             // +0x04
     uint32_t  mnBuckets;                     // +0x08
     char      pad00c[0x1c - 0x0c];
-    HNode_s00dae980** mp1c;                  // +0x1c (free list head)
-    char      pad020[0x24 - 0x20];
-    HNode_s00dae980** mp24;                  // +0x24 (pool begin)
-    HNode_s00dae980** mp28;                  // +0x28 (pool end)
-    char      pad02c[0x30 - 0x2c];
-    HNode_s00dae980** mp30;                  // +0x30 (static/inline buckets)
+    FixedBucketPool_s00dae980 mAllocator;    // +0x1c
 
     HNode_s00dae980** FUN_00daed90(uint32_t n);  // 0x00daed90 (thiscall)
-    void FUN_00daee00(uint32_t n);               // 0x00daee00 (thiscall, rehash)
+    void Rehash(uint32_t n);               // 0x00daee00 (thiscall, rehash)
+    void FreeBuckets(HNode_s00dae980** buckets, uint32_t count)
+    {
+        if (count > 1)
+            mAllocator.deallocate(buckets);
+    }
 };
 
-// Gives a bucket array back: to the table's own pool when it came from there.
-static __forceinline void FreeBuckets_00daee00(HTable2_s00dae980* self, HNode_s00dae980** old, uint32_t count)
-{
-    if (count > 1 && old != self->mp30) {
-        if (old >= self->mp24 && old < self->mp28) {
-            *(void**)old = self->mp1c;
-            self->mp1c = old;
-            return;
-        }
-        operator delete[](old);
-    }
-}
-
 // @ 0x00daee00
-void HTable2_s00dae980::FUN_00daee00(uint32_t n)
+void HTable2_s00dae980::Rehash(uint32_t n)
 {
     HNode_s00dae980** newbuckets = FUN_00daed90(n);
     for (uint32_t i = 0; i < mnBuckets; ++i) {
@@ -12212,11 +12269,11 @@ void HTable2_s00dae980::FUN_00daee00(uint32_t n)
             newbuckets[h] = node;
         }
     }
-    FreeBuckets_00daee00(this, mpBuckets, mnBuckets);
+    FreeBuckets(mpBuckets, mnBuckets);
     mnBuckets = n;
     mpBuckets = newbuckets;
 }
-__forceinline void HT_00db7fc0::Sub_00daee00(unsigned int n) { ((HTable2_s00dae980*)this)->FUN_00daee00(n); }
+__forceinline void HT_00db7fc0::Rehash(unsigned int n) { ((HTable2_s00dae980*)this)->Rehash(n); }
 
 // @ 0x00daeea0
 void __stdcall FUN_00daeea0(Slot250* a, Slot250* b)
@@ -15923,7 +15980,7 @@ struct HashTable_s00db5c20 {
     void FUN_00db5d70(HashNode_s00db5c20* node, HashNode_s00db5c20** bucket, HashNode_s00db5c20* endNode, HashNode_s00db5c20** endBucket); // 0xdb5d70
     HashTable_s00db5c20* FUN_00db5e20(HashTable_s00db5c20* other);                                     // 0xdb5e20
     void FUN_00db3cf0(unsigned bucketCount, void* p2, void* r3, void* r4, void* v5, void* r6, void* temp); // 0xdb3cf0
-    __forceinline void FUN_00daee00(unsigned n) { ((::HTable2_s00dae980*)this)->FUN_00daee00(n); }  // 0xdaee00
+    __forceinline void Rehash(unsigned n) { ((::HTable2_s00dae980*)this)->Rehash(n); }  // 0xdaee00
     HashTable_s00db5c20* FUN_00db5c20(void* p2, void* p3);                                             // 0xdb5c20
 };
 __forceinline cHealTrack& cHealTrack::operator=(const cHealTrack& src) { ((HashTable_s00db5c20*)this)->FUN_00db5e20((HashTable_s00db5c20*)&src); return *this; }
@@ -15953,7 +16010,7 @@ HashTable_s00db5c20* HashTable_s00db5c20::FUN_00db5c20(void* p2, void* p3)
         mRehashPolicy = scratch;
         unsigned n = scratch.get_next_bucket_count(mnElementCount);
         if (n > mnBucketCount)
-            FUN_00daee00(n);
+            Rehash(n);
     }
     return this;
 }
@@ -16478,23 +16535,19 @@ void cGroupMovement_s00db_6e60::FUN_00db6ef0(cLocomotiveObject_s00db_6e60* loco)
 }
 
 // @ 0x00db6fa0
-void cGroupMovement_s00db_6e60::FUN_00db6fa0(cLocomotiveObject_s00db_6e60* loco)
+void cGroupMovement_s00db_6e60::RemoveEntity(cLocomotiveObject_s00db_6e60* loco)
 {
-    cEntityInfoMap* map = &mInfoMap;
-    cMovementIterator it = map->find(loco);
-    cInfoNode* pNode = it.mpNode;
-    cInfoNode** ppBucket = map->mppBucketArray + map->mnBucket;
-    if (pNode != *ppBucket) {
-        int32_t slotIdx = pNode->mInfo.mSlotIdx;
+    const cMovementIterator it = mInfoMap.find(loco);
+    if (it != mInfoMap.end()) {
+        const int32_t slotIdx = it->mInfo.mSlotIdx;
         if (slotIdx != -1) {
-            SP::cActionCircle_s00db_6e60::tSlot* slot = mActionCircle.SlotAt((uint32_t)slotIdx);
+            SP::cActionCircle_s00db_6e60::tSlot* const slot = mActionCircle.SlotAt((uint32_t)slotIdx);
             if (slot != 0 && slot->mOccupied && slot->mReservingId == 0)
                 slot->Clear();
         }
-        cMovementIterator current = { pNode, it.mpBucket };
-        map->erase(&it, current);
+        mInfoMap.erase(it);
     }
-    RemoveEntity(&mEntities, &loco);
+    ::RemoveEntity(&mEntities, &loco);
     mbFlag1d0 = true;
 }
 
@@ -16580,7 +16633,7 @@ void FUN_00db7050(cSPCreatureBase_s00db_6e60* creature, uint32_t a2, int32_t a3,
                 }
             }
         }
-        ((cGroupMovement_s00db_6e60*)t1036)->FUN_00db6fa0((cLocomotiveObject_s00db_6e60 *)t1008);
+        ((cGroupMovement_s00db_6e60*)t1036)->RemoveEntity((cLocomotiveObject_s00db_6e60 *)t1008);
         if (*(unsigned char*)((char*)t1036 + 572) != 0) {
             ((cVarListEditor*)((C_00bcb430_s00db7050*)*(int*)((char*)creature + 2892)))->ClearSelection();
         }

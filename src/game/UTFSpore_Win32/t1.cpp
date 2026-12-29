@@ -2658,27 +2658,34 @@ static __declspec(noinline) uint8 T2_FindSID(CFFClass_s008bb550* t, uint16 key, 
 }
 
 // @ 0x008bdfe0
+// Glyph index of a character code: CID-keyed fonts look the code up directly, others through the 256-entry
+// code-to-SID table. glyphExists is cleared and 0 returned when there is no glyph.
 __declspec(noinline) uint16 T2_CharCodeToGlyphIndex(CFFClass_s008bb550* t, uint16 code)
 {
-    uint16 out = 0;
+    uint16 glyphIndex = 0;
+    bool codeInRange = true;
     t->glyphExists = 1;
     if (t->topDictData.isCIDKeyed == 0) {
-        if (code >= 0x100) {
+        if (code < 0x100) {
+            if (t->charCodeToSID[code] == 0 || !T2_FindSID(t, t->charCodeToSID[code], &glyphIndex)) {
+                t->glyphExists = 0;
+                glyphIndex = 0;
+            }
+        } else {
             t->glyphExists = 0;
-            return 0;
+            codeInRange = false;
         }
-        if (t->charCodeToSID[code] == 0)
-            return 0;
-        if (T2_FindSID(t, t->charCodeToSID[code], &out) != 0)
-            return out;
     } else {
-        if (code == 0)
-            return 0;
-        if (T2_FindSID(t, code, &out) != 0)
-            return out;
+        if (code == 0 || !T2_FindSID(t, code, &glyphIndex)) {
+            t->glyphExists = 0;
+            glyphIndex = 0;
+        }
     }
-    t->glyphExists = 0;
-    return 0;
+    if (!codeInRange) {
+        t->glyphExists = 0;
+        glyphIndex = 0;
+    }
+    return glyphIndex;
 }
 
 static __declspec(noinline) int16 GlyphMaxY_s008be080(GlyphClass_s008bb550* g)

@@ -2790,14 +2790,18 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   childNode->mpNext = it;
   if (mpWinMgr != 0)
     Retail(mpWinMgr)->AttachWindow(Retail(childWin->AsCanonicalWindow()));
+  bool added;
   if (!childWin->Init()) {
     ChildDelete(static_cast<IRetailWindow*>(childWin));
-    return false;
+    added = false;
+    _ReadWriteBarrier();  // keeps the flag ahead of the register restores, as in retail
+  } else {
+    UpdateChildClipFlags();
+    UpdateAncestorFlags();
+    childWin->InvalidateRecursive();
+    added = true;
   }
-  UpdateChildClipFlags();
-  UpdateAncestorFlags();
-  childWin->InvalidateRecursive();
-  return true;
+  return added;
 }
 
 // @ 0x009628f0

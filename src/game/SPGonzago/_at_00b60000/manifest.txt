@@ -141,3 +141,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?AdjustColor@@YA?AUcSPColorRGB@@U1@MM@Z  00b6e4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b66b20@@YAHPAX0M@Z  00b66b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b64470@@YAPAUhkConvexVerticesShape_s010c19a0@@PBUhkConvexVerticesShape_s010c0f80@@M@Z  00b64470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?UpdateFixedColorLabel@@YAXPAULabel@@DPBUVec2@@M@Z  00b6cba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -2,7 +2,6 @@
 00f00e50 216 placement update: object/refcount schedule differs; equiv UNSUPPORTED (0/400 valid, every input fault-reads the global mgr) [/O2 /MD /Gy /TP]
 00f039a0 390 noun teardown: repeated release blocks get different register allocation (equiv UNSUPPORTED: original faults on generated inputs)
 00f041a0 0 other: moved from slices/s00f04140/s00f04140.cpp
-00f04740 20 cScenarioYouTube::FUN_00f04740 (ctor): single misplaced `xorps xmm0,xmm0` — ours emits it right after `movss [esi+0x44],xmm0`, orig emits it later (after `mov byte [esi+0x51],bl`); no source shape yields both the correct xorps position and the correct `push edi` position
 00f07e10  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
 00f07f50  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp
 00f08750  0  other: moved from match/slices/s00f07c90/s00f07c90.cpp

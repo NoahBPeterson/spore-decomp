@@ -11624,7 +11624,7 @@ struct C {
     bool    FUN_00f40240(Noun* n, uint32_t* pstart);
     uint8_t FUN_00f40370();
     uint8_t FUN_00f40500(int idx, int* p, char flag);
-    int     FUN_00f40ae0(void* e);
+    int     AddPosseMember(void* species);               // 0x00f40ae0
     void    FUN_00f40c20(uint32_t key, UIntVec* out);
 };
 

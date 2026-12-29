@@ -1062,7 +1062,8 @@ struct basic_string_s0060_87b0 {
   basic_string_s0060_87b0& sprintf(const T* pFormat, ...);       // 0x00472fe0 (char)
   // (out of line at 0x0057cb10 elsewhere; this TU inlines it with AllocateSelf expanded)
   basic_string_s0060_87b0(const basic_string_s0060_87b0& x) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(x.mAllocator) {
-    RangeInitializeInl(x.mpBegin, x.mpEnd);
+    const T* const pBegin = x.mpBegin;
+    RangeInitializeInl(pBegin, pBegin + x.length());
   }
   ~basic_string_s0060_87b0() { DeallocateSelf(); }
 
@@ -1125,7 +1126,8 @@ struct basic_string_s0060_87b0 {
   bool empty() const { return (mpBegin == mpEnd); }
   size_type size() const { return (size_type)(mpEnd - mpBegin); }
   T* DoAllocate(size_type n) {
-    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    return (T*)operator new[](n * sizeof(T), "Editor", 0, 0,
+                                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
   }
   void AllocateSelf() {
     mpBegin = (T*)((char*)gEmptyString16);
@@ -1583,11 +1585,6 @@ namespace SP {
 namespace Pollen {
 struct Property {
   Property() : mnFlags(0), mnType(0) {}
-  explicit Property(const string8_s0060_87b0& value) {
-    mnType = 0;
-    mnFlags = 0;
-    Set(0x12, 9, &value, 0x10, 1);
-  }
   ~Property() {
     if (mnFlags & 4) ((EA::Variant*)this)->Destruct(false);
   }
@@ -2501,7 +2498,12 @@ void cAuthManager_s0060_87b0::SavePrefs()
   }
   if (!mbPlayOffline) {
     {
-      Property prop(mUser);
+      // Both arms give the same string: retail takes the address in a merged temporary (as SaveUploadSettings does).
+      const string8_s0060_87b0* pUser;
+      if (mUser.empty()) pUser = &mUser;
+      else pUser = &mUser;
+      Property prop;
+      prop.Set(0x12, 9, pUser, 0x10, 1);
       pList->SetProperty(0x40512ef, &prop);
     }
     string8_s0060_87b0 encrypted;

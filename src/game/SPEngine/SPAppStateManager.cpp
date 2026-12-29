@@ -21,6 +21,7 @@
 #include "EA/ArgScript/cIFileParser.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Variant.h"
 #include "EA/IO/FileUtil.h"
@@ -1524,68 +1525,44 @@ cActionsCopy_s007e2ae0::cActionsCopy_s007e2ae0(const cActionsCopy_s007e2ae0& o)
 {
 }
 
+// Sends a message to the message server the way the manager is set up to: queued or at once.
+static __forceinline void PostOrSendMessage(cAppStateManager* mgr, uint32_t id, void* message, EA::Messaging::IHandlerRC* handler)
+{
+    EA::Messaging::Server* const server = SP::MessageServer();
+    switch (mgr->mDispatchMethod) {
+    case 0:
+        server->MessagePost(id, (EA::Messaging::IMessageRC*)message, 0, handler);
+        break;
+    case 1:
+        server->MessageSend(id, message, handler);
+        break;
+    }
+}
+
 // @ 0x007e2ce0
 void cAppStateManagerOps::PerformActionsView(int idx)
 {
-    cActions* actions = &mActionsList[idx];
+    const cActions& actions = mActionsList[idx];
     SP::MessageServer();
-    for (unsigned i = 0; i < actions->mEntryMessages.size(); ++i) {
-        cActionMessage* entry = &actions->mEntryMessages[i];
-        int* msg = *(int**)&entry->mMessage;
-        if (entry->mFlags & 1) {
-            volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = SP::MessageServer();
-            switch (mDispatchMethod) {
-            case 0: {
-                void (__thiscall* fn)(void*, int, int*, int, int) = (void (__thiscall*)(void*, int, int*, int, int))(*(void***)msgServer)[6];
-                fn(msgServer, msgId, msg, 0, 0);
-                break;
-            }
-            case 1: {
-                void (__thiscall* fn)(void*, int, int*, int) = (void (__thiscall*)(void*, int, int*, int))(*(void***)msgServer)[5];
-                fn(msgServer, msgId, msg, 0);
-                break;
-            }
-            }
-        } else {
-            volatile int msgId = *(int*)((char*)msg + 0x30);
-            void* msgServer = SP::MessageServer();
-            switch (mDispatchMethod) {
-            case 0: {
-                void (__thiscall* fn)(void*, int, int*, int, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, int, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[6];
-                fn(msgServer, msgId, msg, 0, (EA::Messaging::IHandlerRC*)this);
-                break;
-            }
-            case 1: {
-                void (__thiscall* fn)(void*, int, int*, EA::Messaging::IHandlerRC*) = (void (__thiscall*)(void*, int, int*, EA::Messaging::IHandlerRC*))(*(void***)msgServer)[5];
-                fn(msgServer, msgId, msg, (EA::Messaging::IHandlerRC*)this);
-                break;
-            }
-            }
-        }
+    for (unsigned i = 0; i < actions.mEntryMessages.size(); ++i) {
+        const cActionMessage& entry = actions.mEntryMessages[i];
+        if (entry.mFlags & 1)
+            PostOrSendMessage(this, entry.mMessage->mId, entry.mMessage, 0);
+        else
+            PostOrSendMessage(this, entry.mMessage->mId, entry.mMessage, (EA::Messaging::IHandlerRC*)this);
     }
-    void* em = SP::EffectsManager();
-    if (em) {
-        for (unsigned k = 0; k < actions->mEffectAppFlags.size(); ++k) {
-            cAppFlagSetting* flag = &actions->mEffectAppFlags[k];
-            ((void(__thiscall*)(void*, int, bool))(*(void***)em)[0x98 / 4])(em, flag->mFlag, flag->mSetting);
-        }
+    EA::Swarm::cIEffectsManager* const effects = SP::EffectsManager();
+    if (effects) {
+        for (unsigned i = 0; i < actions.mEffectAppFlags.size(); ++i)
+            effects->SetAppFlag(actions.mEffectAppFlags[i].mFlag, actions.mEffectAppFlags[i].mSetting);
     }
-    if (actions->mNextState != 0xffffffff)
-        mNextState = actions->mNextState;
-    if (mSendTransitionMessages && actions->mDescription.mpBegin != actions->mDescription.mpEnd) {
-        BehaviorMessage* msg = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
-        SetMessageString8(msg, 0, actions->mDescription.mpBegin);
-        msg->field10 = (int)this;
-        void* ms = SP::MessageServer();
-        switch (mDispatchMethod) {
-        case 0:
-            ((void(__thiscall*)(void*, int, void*, int, int))(*(void***)ms)[6])(ms, 0xe11331, msg, 0, 0);
-            break;
-        case 1:
-            ((void(__thiscall*)(void*, int, void*, int))(*(void***)ms)[5])(ms, 0xe11331, msg, 0);
-            break;
-        }
+    if (actions.mNextState != 0xffffffff)
+        mNextState = actions.mNextState;
+    if (mSendTransitionMessages && !actions.mDescription.empty()) {
+        BehaviorMessage* const message = new ("App", 0, 0, (const char*)0, 0) BehaviorMessage();
+        SetMessageString8(message, 0, actions.mDescription.c_str());
+        message->field10 = (int)this;
+        PostOrSendMessage(this, 0xe11331, message, 0);
     }
 }
 

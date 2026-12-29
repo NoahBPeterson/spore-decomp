@@ -138,7 +138,7 @@ namespace s00f3b0c0 { struct CardLayout { void FUN_00f3bcc0(int); void FUN_00f3b
 namespace s00f3cf10 { struct cSec3 { void FUN_00f3d8c0(char); void* FUN_00f3d780(int); }; }
 namespace s00f3de30 { struct cX { void FUN_00f3e810(int); void* FUN_00f3e8a0(int); float GetComplexity(); }; }
 namespace s00f3c060 { struct TutorialManager { unsigned int GetGoalCount(unsigned int); }; }
-namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); int FUN_00f40ae0(void*); }; }
+namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); int AddPosseMember(void*); }; }
 namespace ns_f41cf0 { struct ScenarioObj { void Release2(void*); }; }
 namespace ns_f41dc0 { struct ScenarioObj { bool Eval427c0(); }; }
 namespace ns_f43a10 { struct W { void SetAction(int, void*); }; }
@@ -2249,7 +2249,7 @@ inline void ScrollSource::f3bce0(int id, s00f3b0c0::SpeciesKey_s00f3b0c0 const& 
 inline int ScrollSource::f3bf60() { return ((S_00f3bf60*)this)->get(); }
 inline void ScrollSource::f3d8c0(int a) { ((s00f3cf10::cSec3*)this)->FUN_00f3d8c0(a); }
 inline void ScrollSource::f3e810(int id) { ((s00f3de30::cX*)this)->FUN_00f3e810(id); }
-inline void ScrollSource::f40ae0(const void* key) { ((ns_f3fd90::C*)this)->FUN_00f40ae0((void*)key); }
+inline void ScrollSource::f40ae0(const void* key) { ((ns_f3fd90::C*)this)->AddPosseMember((void*)key); }
 inline void ScrollSource::f427c0() { ((ns_f41dc0::ScenarioObj*)this)->Eval427c0(); }
 inline void ScrollSource::f45970() { ((cSphere*)this)->f45970(); }
 inline void ScrollSource::f45a80() { ((cSphere*)this)->f45a80(); }

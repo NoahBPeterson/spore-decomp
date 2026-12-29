@@ -299,3 +299,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOUNGE_Tick@SP@@YA_NPAUcSPCreatureBase_s00d8_dcc0@@IIIIPAULOUNGE_memory_block_s00d8_dcc0@@@Z  00d8dcc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?BuildPlanetFlags@@YGPAIPAIPAUcEmpire@@1PAUcPlanetRef@@PAUcSPMission@@@Z  00aed700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Decide@@YAMPAUcCreature_s00d8_bd30@@HHI@Z  00d8bd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?LOUNGE_Activate@SP@@YA_NPAUcSPCreatureBase_s00d8_d820@@PAX11HPAULOUNGE_memory_block@@PAPAULoungeGroup@@@Z  00d8db70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

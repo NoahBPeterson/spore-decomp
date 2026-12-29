@@ -1,2 +1,1 @@
 # va diff reason
-00b6cba0  134  complete; same handler tail with the fixed 0.28/0.375/0.41 vector; those floats are global constants loaded with movss from .rdata in the target, so the three stores differ, and the register-arg stand-ins remain; equiv UNSUPPORTED (0/400 valid inputs, discards fault(write)=377 fault(read)=22 fault=1) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

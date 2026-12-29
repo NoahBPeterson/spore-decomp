@@ -3158,9 +3158,14 @@ AutoRefVecOwner* AutoRefVecOwner::AssignRange(AutoRefVecOwner* volatile pSrc)
 AutoRefVecOwner* AutoRefVecOwner::CopyFrom(void* p1, AutoRefVec* pSrc)
 {
     mpUnk0 = *static_cast<void**>(p1);
-    vec.AllocateStorage(static_cast<int>(pSrc->mpEnd - pSrc->mpBegin), &pSrc->mAllocator);
-    Fn8de840(&p1, pSrc->mpBegin, pSrc->mpEnd, vec.mpBegin, p1);
-    vec.mpEnd = static_cast<AutoRefObj*>(p1);
+    AutoRefVec& target = vec;
+    AutoRefObj* end = *(AutoRefObj* volatile*)&pSrc->mpEnd; const int count = ((char*)end - (char*)pSrc->mpBegin) >> 3; target.AllocateStorage(count, &pSrc->mAllocator);
+    AutoRefObj* dest = target.mpBegin;
+    AutoRefObj* last = pSrc->mpEnd;
+    AutoRefObj* first = pSrc->mpBegin;
+    void* tag = *(void* volatile*)&p1;
+    Fn8de840(&p1, first, last, dest, tag);
+    target.mpEnd = static_cast<AutoRefObj*>(p1);
     return this;
 }
 
