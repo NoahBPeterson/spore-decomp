@@ -181,27 +181,6 @@ struct hkPoweredChainCacheHeader {
     // element data follows at +0x18
 };
 extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition_s010b_17a0(int numConstraints, const void* linJacs, void* motorInfos, const void* accumulatorOffsets, const void* angJacs, void* matrices, const void* cfm, const void* accumulatorsBase, int stride);  // 0x010b0b50
-struct hkJacobianStream {
-    int m_field0;    // +0x00
-    int m_dataM;     // +0x04
-    int m_dataA;     // +0x08
-    int m_dataB;     // +0x0c
-    int m_field10;   // +0x10
-    int m_field14;   // +0x14
-    // the compressed element stream begins at +0x18
-};
-static __forceinline float jacLinearRow(const float* A, const float* B, const float* M)
-{
-    return (((A[6] - B[6]) * M[2] + (B[10] * M[10] + A[10] * M[6])) +
-            ((A[4] - B[4]) * M[0] + (B[8] * M[8] + A[8] * M[4]))) +
-           ((A[5] - B[5]) * M[1] + (B[9] * M[9] + A[9] * M[5]));
-}
-static __forceinline float jacLinearRow2(const float* A, const float* B, const float* M)
-{
-    return (((A[6] - B[6]) * M[0xe] + (B[10] * M[0x16] + A[10] * M[0x12])) +
-            ((A[5] - B[5]) * M[0xd] + (B[9] * M[0x15] + A[9] * M[0x11]))) +
-           ((A[4] - B[4]) * M[0xc] + (B[8] * M[0x14] + A[8] * M[0x10]));
-}
 // ---- items of slice s010b17a0 end
 
 // ---- items of slice s010b2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -862,105 +841,6 @@ extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpe
     int size = stride + rows;
     out[0] = out[0] + size + rows + 0x20;
     out[1] = out[1] + *(hkUint16*)((char*)hdr + 2);
-}
-
-// @ 0x010b1d70
-extern "C" int hkPoweredChain_JacobiBuild(int dummy, const hkJacobianStream* jac, int offsetA, int offsetM, int limit, float* out)
-{
-    const float* A = (const float*)(jac->m_dataA + offsetA);
-    const float* B = (const float*)(jac->m_dataB + offsetA);
-    const char* M = (const char*)(jac->m_dataM + offsetM);
-    const char* pos = (const char*)jac + 0x18;
-    int dc = 0;
-    int d8 = 1;
-    int d4 = 2;
-
-    for (;;) {
-        int type;
-        while ((type = *(const signed char*)pos) > 0x14)
-            pos++;
-
-        switch (type) {
-        case 0:
-        case 1:
-        case 9:
-        case 10:
-            return dc;
-        case 2:
-            break;
-        case 3:
-        case 19:
-        case 20:
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        case 4: {
-            if (d8 > limit)
-                return dc;
-            dc++; d4++; d8++;
-            float v = jacLinearRow(A, B, (const float*)M);
-            if (0.0f < v) v = 0.0f;
-            *out = v;
-            out++;
-            M += 0x30;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 5: {
-            if (d4 > limit)
-                return dc;
-            dc += 2; d4 += 2; d8 += 2;
-            float v0 = jacLinearRow(A, B, (const float*)M);
-            if (0.0f < v0) v0 = 0.0f;
-            *out = v0;
-            float v1 = jacLinearRow2(A, B, (const float*)M);
-            if (0.0f < v1) v1 = 0.0f;
-            out[1] = v1;
-            out += 2;
-            M += 0x60;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 6:
-        case 11:
-        case 12:
-            do {
-                pos += *(const hkUint16*)(pos + 2);
-                M += 0x20;
-            } while (*(const signed char*)pos == type);
-            break;
-        case 7:
-        case 8:
-        case 13:
-            do {
-                pos += *(const hkUint16*)(pos + 2);
-                M += 0x30;
-            } while (*(const signed char*)pos == type);
-            break;
-        case 14:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x20;
-            break;
-        case 15:
-        case 16: {
-            if (d8 > limit)
-                return dc;
-            dc++; d4++; d8++;
-            *out = jacLinearRow(A, B, (const float*)M);
-            out++;
-            M += 0x30;
-            pos += *(const hkUint16*)(pos + 2);
-            break;
-        }
-        case 17:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x20;
-            break;
-        case 18:
-            pos += *(const hkUint16*)(pos + 2);
-            M += 0x10;
-            break;
-        }
-    }
 }
 
 // @ 0x010b2890
