@@ -9080,7 +9080,7 @@ __declspec(noinline) void BackgroundLoad::World::FinishBackgroundLoad(Entry* ent
   Assign(model.mModelInstance[4], results[5]);
   if (model.mCreateFlags & 0x20)
     Assign(model.mModelInstance[5], results[4]);
-  FUN_00747340((int)&model);
+  InitializeModelAnimations((int)&model);
 
   const EA::AutoRefCount<SP::cModelInstance>& instance = model.mModelInstance[0].mpObject ? model.mModelInstance[0] : model.mModelInstance[4];
   if (instance.mpObject) {
