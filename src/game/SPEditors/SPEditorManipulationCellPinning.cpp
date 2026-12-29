@@ -24,6 +24,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "Spui/cUIHints.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -1292,21 +1293,18 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
     return true;
 }
 
+struct cSPMatrix3_s0049_c210;
+struct cSPEditorBlock_s0049_c210;
+struct cSPVector3_s0049_c210 : cSPVector3 {};
 namespace SP {
 class cHintManager;
 cHintManager* HintManager();                                                 // 0x0067cac0
+struct Vec3;
 struct cBlockF40b90 { Vec3* F_00440b90(Vec3* out); };                        // 0x00440b90
-struct cSPMatrix3_s0049_c210;
-struct cSPEditorBlock_s0049_c210;
-struct cSPVector3_s0049_c210 {
-  float x, y, z;
-  __forceinline cSPVector3_s0049_c210(const cSPVector3_s0049_c210& o) : x(o.x), y(o.y), z(o.z) {}
-};
 namespace EditorUtils {
 cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 normal);   // 0x0049c210
 }
 }
-class cUIHints { public: void TriggerHint(unsigned int id); };               // 0x0067c830
 extern "C" bool __cdecl NotEqual(void const*, void const*);                  // 0x0041dd90
 namespace mig5ac950 { class Block; void __cdecl DeleteInvalidBlocks(Block* b, int a); }   // 0x004a6f10
 
@@ -1357,7 +1355,7 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
                             (const cSPVector3_s0049_c210&)mBlock.mpObject->mSurfaceNormal);
     orientation = orientation * (const PinningMath::Orientation&)*Matrix3_Transposed(&inverse, (const Matrix3*)&placement);
     ((cEditorBlock_s005ab5c0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetUserOrientation((const Orientation_s005ab5c0&)orientation);
-    ((SP::cSPEditorBlock*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientation(*(const cSPMatrix3*)&placement, false);
+    ((cSPEditorBlock_s0044_8fa0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&placement, false);
   }
   if (mBlock && mBlock.mpObject->mSocketConnector.mpObject && !mHadParentOnMouseDown)
     PostBlockEvent(this, SP::cSPEditorAnimatedEventInfo::kEventBlockAdded);

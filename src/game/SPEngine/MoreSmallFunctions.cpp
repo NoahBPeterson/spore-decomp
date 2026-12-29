@@ -613,6 +613,7 @@ char g_01606b48;   // 0x01606b48
 
 // Accessors of the engine's global service pointers (each is one load of the pointer its setter above stores).
 namespace SP {
+class cHintManager;
 class cTextureManager;
 class cIGraphicsSystem;
 class cIJobManager;
@@ -620,6 +621,9 @@ class cIJobManager;
 extern unsigned int g_015fd8bc;
 
 namespace SP {
+// @ 0x0067cac0
+cHintManager* HintManager() { return (cHintManager*)g_015fcc54; }
+
 // @ 0x0067dd40
 cIGraphicsSystem* GraphicsSystem() { return (cIGraphicsSystem*)g_015fd8bc; }
 
