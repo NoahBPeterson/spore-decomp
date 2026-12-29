@@ -29,6 +29,10 @@
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPPaletteItemUI.h"
+#include "SP/cSPPaletteItem.h"
+#include "EA/Messaging/Server.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 extern float const g_f1470f1c;
 extern "C" void* g_14426a0[];
@@ -6553,17 +6557,9 @@ void __fastcall FUN_00ecc550(void* self)
 
 struct V2_ecbb10 { float x, y; __forceinline void Set(float a, float b) { x = a; y = b; } };
 struct Key_ecbb10 { unsigned m0, m1, m2; };
-struct Msg_ecbb10 {
-    unsigned m00; unsigned m04; int mType;
-    union { float m0c; int m0ci; };
-    float m10; unsigned m14;
-    union { unsigned mSub; void* mObj; };
-};
-struct PLay_ecbb10 { unsigned m00, m04, m08, m0c, m10; void* m14; };
 struct PSrc_ecbb10 { unsigned m00, m04, m08; Key_ecbb10 mItemKey; __forceinline Key_ecbb10 GetItemKey() const { return mItemKey; } };
 struct CStr_ecbb10 { unsigned w[5]; __forceinline const unsigned short* GetText(); };
 struct TC_b474c0 { void* FUN_00b474c0(void* key); };
-struct UI_s00ef_ee60 { void f_eff600(int); };
 struct TC_5c6ca0 { __forceinline void FUN_005c6ca0(void*, void*, void*, void*); };
 struct PIUI_ecbb10 {
     void* mVtbl; void* m04; unsigned m08; void* mIWinProc;
@@ -6577,164 +6573,162 @@ struct PIUI_ecbb10 {
     __forceinline float FUN_00ecb7a0(float);
     __forceinline float FUN_00ecb830(float);
 };
-static inline PIUI_ecbb10* OwnerOf_ecbb10(void* iwinproc) { return (PIUI_ecbb10*)((char*)iwinproc - 0x0c); }
 static inline void** VTable_ecbb10(void* obj) { return *(void***)obj; }
-typedef void* (__thiscall *VRet0_ecbb10)(void*);
-typedef void* (__thiscall *VRet1p_ecbb10)(void*, void*);
 typedef void (__thiscall *VCall0v_ecbb10)(void*);
-typedef void (__thiscall *VTake1p_ecbb10)(void*, void*);
-typedef void (__thiscall *VTake2i_ecbb10)(void*, int, int);
-typedef void (__thiscall *VTake2f_ecbb10)(void*, float, float);
-typedef void (__thiscall *VTake3_ecbb10)(void*, void*, void*, void*);
-typedef void (__thiscall *VTakeU1p_ecbb10)(void*, unsigned, void*);
-typedef unsigned char (__thiscall *VQueryProp_ecbb10)(void*, void*, void*, void**);
-typedef V2_ecbb10* (__thiscall *VRetV2_ecbb10)(void*, V2_ecbb10*, V2_ecbb10);
 
-extern float gDragX0_16c75b0;
-extern float gDragY0_16c75b4;
-extern unsigned gDragSteps_16c75b8;
-extern float gDragStartX_16c75bc;
-extern float gDragStartY_16c75c0;
-extern float gDragEndX_16c75c4;
-extern float gDragEndY_16c75c8;
-extern float gDragHomeX_16c75cc;
-extern float gDragHomeY_16c75d0;
-extern unsigned gDragInitFlags_16c75d4;
-extern const float gHalf_1471064;
-extern const float gOne_1485720;
 extern const float gNegFive_15abdf4;
 extern const unsigned gDragSpan_15abdf8;
-extern const float gScaleX_140e964;
-extern const float gScaleY_1489380;
 
-struct TC_ecbb10 {
-    unsigned char FUN_00ecbb10(void* win, Msg_ecbb10* msg);
-    __forceinline unsigned char FUN_005c6d70(void* win, Msg_ecbb10* msg);
+// Where the mouse went down: a plain pair, copied as two words
+struct MousePoint_ecbb10 {
+    float x, y;
+    MousePoint_ecbb10() {}
+    MousePoint_ecbb10(float x_, float y_) : x(x_), y(y_) {}
+};
+static inline EA::Point2DT<float> operator-(const EA::Point2DT<float>& a, const EA::Point2DT<float>& b) { return EA::Point2DT<float>(a.x - b.x, a.y - b.y); }
+static inline EA::Point2DT<float> operator+(const EA::Point2DT<float>& a, const EA::Point2DT<float>& b) { return EA::Point2DT<float>(a.x + b.x, a.y + b.y); }
+static inline EA::Point2DT<float> operator*(const EA::Point2DT<float>& a, float s) { return EA::Point2DT<float>(a.x * s, a.y * s); }
+static inline EA::Point2DT<float> MakePoint(const float& x, const float& y) { return EA::Point2DT<float>(x, y); }
+static inline EA::Point2DT<float> SizeOf(const EA::RectT<float>& r) { return EA::Point2DT<float>(r.mRight, r.mBottom) - EA::Point2DT<float>(r.mLeft, r.mTop); }
+// The palette info of this page: the rollover the items share is behind it.
+struct PaletteItemRollover_ecbb10 {
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04();
+    virtual void slot05(); virtual void slot06(); virtual void slot07(); virtual void slot08(); virtual void slot09();
+    virtual void Show(SP::cSPPaletteItem* item, const void* itemKey, void* info);   // slot 10, +0x28
+};
+struct PaletteItemInfo_ecbb10 { unsigned pad00[5]; PaletteItemRollover_ecbb10* mRollover; };
+// EA::UTFWin::Message's mouse and focus arguments
+struct MouseEvent_ecbb10 { float mX, mY; unsigned mModifiers; unsigned mButton; };
+struct FocusEvent_ecbb10 { int mFocusIndex; unsigned mFlags; EA::UTFWin::IWindow* mLosing; EA::UTFWin::IWindow* mGaining; };
+struct IWindowMgrPoint_ecbb10 {
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04();
+    virtual void slot05(); virtual void slot06(); virtual void slot07(); virtual void slot08(); virtual void slot09();
+    virtual void slot10(); virtual void slot11(); virtual void slot12(); virtual void slot13(); virtual void slot14();
+    virtual void slot15(); virtual void slot16();
+    virtual EA::UTFWin::IWindow* GetWindowFromPoint(const EA::Point2DT<float>& point);   // slot 17, +0x44
+};
+struct UI_s00ef_ee60 { void f_eff600(int); };
+extern char g_ChecklistTutorialUI;                         // 0x016c7c08
+
+// The window procedure half of cSPPaletteItemUI; src/game defines its DoMessage as cPaletteWidget's
+class PaletteItemProc_ecbb10 : public EA::UTFWin::IWinProc {
+ protected:
+    bool DefaultDoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message) {
+        return ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::DoMessage(
+            (EA::UTFWin::IWindow_s005e_e480*)window, (const EA::UTFWin::Message_s005e_e480&)message);
+    }
+};
+
+// A palette item (SP::cSPPaletteItemUI's layout) the player drags out of the palette by its window
+class cPaletteItemDragUI_ecbb10 : public SP::cISPPaletteItemUI, public PaletteItemProc_ecbb10, public EA::RefCountVTemplate<int> {
+ public:
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);
+
+    bool mIsRolledOver;                       // +0x18
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;   // +0x1c
+    void* mVtblHandler;                       // +0x20
+    EA::UTFWin::IWindow* mContainer;          // +0x24
+    cSPUILayout* mLayout;                     // +0x28
+    PaletteItemInfo_ecbb10* mInfo;            // +0x2c
+    unsigned mKeys[10];                       // +0x30
+    float mValues[4];                         // +0x58
+    bool mUseDefaults;                        // +0x68
+    bool mAvailable;                          // +0x69
+    bool mDragging;                           // +0x6a
 };
 
 // @ 0x00ecbb10
-unsigned char TC_ecbb10::FUN_00ecbb10(void* win, Msg_ecbb10* msg)
+bool cPaletteItemDragUI_ecbb10::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
-    PIUI_ecbb10* o = OwnerOf_ecbb10(this);
-    V2_ecbb10 tmp;
-    if ((gDragInitFlags_16c75d4 & 1) == 0) gDragInitFlags_16c75d4 |= 1;
-    if ((gDragInitFlags_16c75d4 & 2) == 0) gDragInitFlags_16c75d4 |= 2;
-    if ((gDragInitFlags_16c75d4 & 4) == 0) gDragInitFlags_16c75d4 |= 4;
-    if ((gDragInitFlags_16c75d4 & 8) == 0) gDragInitFlags_16c75d4 |= 8;
-    void* wm = SP::WindowManager();
-    switch (msg->mType - 6) {
-    case 0:
-        if (msg->mSub == 0x3ea) {
-            if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) == (void*)0x73933b8) {
-                ((UI_s00ef_ee60*)0x16c7c08)->f_eff600((int)o);
-                break;
+    static EA::Point2DT<float> sHome;
+    static MousePoint_ecbb10 sMouse;
+    static EA::Point2DT<float> sCenter;
+    static EA::Point2DT<float> sLimit;
+    static unsigned sSteps;
+    const unsigned kWinDragItem = 0x73933b8;
+
+    EA::UTFWin::IWindowMgr* windowMgr = SP::WindowManager();
+    const MouseEvent_ecbb10& mouse = (const MouseEvent_ecbb10&)message.mMouseEvent;
+    const FocusEvent_ecbb10& focus = (const FocusEvent_ecbb10&)message.mFocusEvent;
+
+    switch (message.mType) {
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (mouse.mButton == 0x3ea && window->GetId() == kWinDragItem) {
+            ((UI_s00ef_ee60*)&g_ChecklistTutorialUI)->f_eff600((int)this);
+        } else if (mouse.mButton == 0x3e8 && window->GetId() == kWinDragItem) {
+            if (mAvailable) {
+                const EA::RectT<float>& area = window->GetPhysicalArea();
+                sHome = EA::Point2DT<float>(area.mLeft, area.mTop);
+                sMouse = MousePoint_ecbb10(mouse.mX, mouse.mY);
+                sCenter = EA::Point2DT<float>((area.mRight + area.mLeft) * 0.5f, (area.mBottom + area.mTop) * 0.5f);
+                sSteps = gDragSpan_15abdf8;
+                EA::UTFWin::IWindow* page = window->GetParent()->GetParent()->GetParent();
+                sLimit = MakePoint(page->GetPhysicalArea().mLeft, page->GetPhysicalArea().mTop);
+                sLimit = page->GetParent()->WindowToScreen(sLimit);
+                sLimit.x += gNegFive_15abdf4;
+                mDragging = true;
+                windowMgr->SetCaptureTarget(1, window);
+                return true;
+            }
+            ::RecordEvent2(0x4fc39619, GetRecorderState());
+            return true;
+        }
+        break;
+    case EA::UTFWin::Message::kTypeMouseMove:
+        if (mDragging) {
+            EA::Point2DT<float> point;
+            point = window->WindowToScreen(MakePoint(mouse.mX, mouse.mY));
+            EA::UTFWin::IWindow* mainWindow = windowMgr->GetMainWindow();
+            window->SetFlag(0x10, true);
+            EA::UTFWin::IWindow* hit = ((IWindowMgrPoint_ecbb10*)windowMgr)->GetWindowFromPoint(point);
+            bool keep = hit != mainWindow || point.x >= sLimit.x || !FUN_00efc9c0();
+            window->SetFlag(0x10, false);
+            if (keep) {
+                float ratio = (float)sSteps / (float)gDragSpan_15abdf8;
+                EA::Point2DT<float> center = ((const EA::Point2DT<float>&)sMouse - sCenter) * ratio + sCenter;
+                if (sSteps)
+                    --sSteps;
+                point = point - center;
+                EA::Point2DT<float> local;
+                local = window->GetParent()->ScreenToWindow(point);
+                window->SetPhysicalPosition(local.x, local.y);
+            } else {
+                windowMgr->ReleaseCapture(1, window);
+                window->SetPhysicalPosition(sHome.x, sHome.y);
+                mDragging = false;
+                SP::MessageServer()->MessageSend(0x73e7eb7, this, 0);
             }
         }
-        if (msg->mSub != 0x3e8) break;
-        if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) != (void*)0x73933b8) break;
-        if (o->mDragArmed == 0) {
-            ::RecordEvent2(0x4fc39619, (GetRecorderState()));
-            return 1;
-        }
-        {
-            float* r = (float*)((VRet0_ecbb10)VTable_ecbb10(win)[14])(win);
-            gDragHomeX_16c75cc = r[0];
-            gDragHomeY_16c75d0 = r[1];
-            gDragEndX_16c75c4 = msg->m0c;
-            gDragEndY_16c75c8 = msg->m10;
-            gDragStartX_16c75bc = (r[2] + r[0]) * gHalf_1471064;
-            gDragStartY_16c75c0 = (r[3] + r[1]) * gHalf_1471064;
-            gDragSteps_16c75b8 = gDragSpan_15abdf8;
-            void* q = ((VRet0_ecbb10)VTable_ecbb10(win)[4])(win);
-            q = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            q = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            float* a = (float*)((VRet0_ecbb10)VTable_ecbb10(q)[14])(q);
-            float* b = (float*)((VRet0_ecbb10)VTable_ecbb10(q)[14])(q);
-            gDragX0_16c75b0 = b[0];
-            gDragY0_16c75b4 = a[1];
-            void* r2 = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            V2_ecbb10 in;
-            in.x = gDragX0_16c75b0; in.y = gDragY0_16c75b4;
-            V2_ecbb10* res = ((VRetV2_ecbb10)VTable_ecbb10(r2)[48])(r2, &tmp, in);
-            gDragX0_16c75b0 = res->x + gNegFive_15abdf4;
-            gDragY0_16c75b4 = res->y;
-            o->mDragActive = 1;
-            ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[22])(wm, 1, win);
-            return 1;
-        }
-    case 1:
-        if (msg->mSub != 0x3e8) break;
-        if (o->mDragActive != 0) {
-            ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[23])(wm, 1, win);
-            ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, gDragHomeX_16c75cc, gDragHomeY_16c75d0);
-            o->mDragActive = 0;
-        }
-        return 1;
-    case 2:
-        if (o->mDragActive == 0) break;
-        {
-            V2_ecbb10 in;
-            in.x = msg->m0c; in.y = msg->m10;
-            V2_ecbb10* r = ((VRetV2_ecbb10)VTable_ecbb10(win)[48])(win, &tmp, in);
-            float lx = r->x; float ly = r->y;
-            void* wmr = ((VRet0_ecbb10)VTable_ecbb10(wm)[1])(wm);
-            ((VTake2i_ecbb10)VTable_ecbb10(win)[31])(win, 0x10, 1);
-            void* got = ((VRet1p_ecbb10)VTable_ecbb10(wm)[5])(wm, &lx);
-            unsigned char flag = 1;
-            if (got == wmr && lx < gDragX0_16c75b0 && FUN_00efc9c0() != 0)
-                flag = 0;
-            ((VTake2i_ecbb10)VTable_ecbb10(win)[31])(win, 0x10, 0);
-            if (flag == 0) {
-                ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[23])(wm, 1, win);
-                ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, gDragHomeX_16c75cc, gDragHomeY_16c75d0);
-                o->mDragActive = 0;
-                void* ms = SP::MessageServer();
-                ((VTake3_ecbb10)VTable_ecbb10(ms)[5])(ms, (void*)0x73e7eb7, o, 0);
-                return this->FUN_005c6d70(win, msg);
+        break;
+    case EA::UTFWin::Message::kTypeMouseUp:
+        if (mouse.mButton == 0x3e8) {
+            if (mDragging) {
+                windowMgr->ReleaseCapture(1, window);
+                window->SetPhysicalPosition(sHome.x, sHome.y);
+                mDragging = false;
             }
-            float ratio = (float)gDragSteps_16c75b8 / (float)gDragSpan_15abdf8;
-            float cx = (gDragEndX_16c75c4 - gDragStartX_16c75bc) * ratio + gDragStartX_16c75bc;
-            float cy = (gDragEndY_16c75c8 - gDragStartY_16c75c0) * ratio + gDragStartY_16c75c0;
-            if (gDragSteps_16c75b8 != 0) gDragSteps_16c75b8--;
-            void* obj = ((VRet0_ecbb10)VTable_ecbb10(win)[4])(win);
-            V2_ecbb10 d;
-            d.x = lx - cx; d.y = ly - cy;
-            V2_ecbb10* out = ((VRetV2_ecbb10)VTable_ecbb10(obj)[49])(obj, &tmp, d);
-            ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, out->x, out->y);
-            return this->FUN_005c6d70(win, msg);
+            return true;
         }
-    case 4:
-        if (o->mDragArmed != 0) break;
-        if (msg->m0ci != 1) break;
-        if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) != (void*)0x73933b8) break;
-        if (msg->mObj != win) {
-            PLay_ecbb10* pl = (PLay_ecbb10*)o->m2c;
-            FUN_005ed6c0(pl->m14);
-            return 1;
+        break;
+    case EA::UTFWin::Message::kTypeFocusChange:
+        if (!mAvailable && focus.mFocusIndex == 1 && window->GetId() == kWinDragItem) {
+            if (focus.mGaining == window) {
+                mInfo->mRollover->Show(mPaletteItem.mpObject, &mPaletteItem.mpObject->mItemKey, mInfo);
+                const EA::RectT<float>& area = mWinRoot->GetPhysicalArea();
+                EA::Point2DT<float> anchor = mWinRoot->WindowToScreen(SizeOf(area) * 0.5f);
+                const EA::RectT<float>& screen = SP::WindowManager()->GetMainWindow()->GetPhysicalArea();
+                const EA::Point2DT<float> size = SizeOf(screen);
+                ((cSPUIPropertyLayout*)mInfo->mRollover)->SetPositionAndOffset(anchor.x, anchor.y,
+                    size.x * 0.03125f, size.y * -0.025f);
+                SP::MessageServer()->MessageSend(0x78c406b, 0, 0);
+            } else {
+                FUN_005ed6c0(mInfo->mRollover);
+            }
+            return true;
         }
-        {
-            PLay_ecbb10* pl = (PLay_ecbb10*)o->m2c;
-            void* anchor = pl->m14;
-            void* q = o->m04;
-            ((VTake3_ecbb10)VTable_ecbb10(anchor)[10])(anchor, q, (char*)q + 0xc, o->m2c);
-            void* M = o->m1c;
-            float* r = (float*)((VRet0_ecbb10)VTable_ecbb10(M)[14])(M);
-            V2_ecbb10 v;
-            v.x = (r[2] - r[0]) * gHalf_1471064;
-            v.y = (r[3] - r[1]) * gHalf_1471064;
-            V2_ecbb10* out = ((VRetV2_ecbb10)VTable_ecbb10(M)[48])(M, &tmp, v);
-            void* wmr = ((VRet0_ecbb10)VTable_ecbb10(wm)[1])(wm);
-            float* r3 = (float*)((VRet0_ecbb10)VTable_ecbb10(wmr)[14])(wmr);
-            ((cSPUIPropertyLayout*)anchor)->SetPositionAndOffset(
-                out->x, out->y,
-                (r3[2] - r3[0]) * gScaleX_140e964,
-                (r3[3] - r3[1]) * gScaleY_1489380);
-            void* ms = SP::MessageServer();
-            ((VTake3_ecbb10)VTable_ecbb10(ms)[5])(ms, (void*)0x78c406b, 0, 0);
-            return 1;
-        }
+        break;
     }
-    return this->FUN_005c6d70(win, msg);
+    return DefaultDoMessage(window, message);
 }
 
 // @ 0x00ecc140
@@ -10278,8 +10272,6 @@ __forceinline void __fastcall FUN_005c6d20(void* a0)
 { ((SP::cPaletteWidget*)a0)->SP::cPaletteWidget::Shutdown(); }
 __forceinline void TC_5c6ca0::FUN_005c6ca0(void* a0, void* a1, void* a2, void* a3)
 { ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::Init((SP::cSPPaletteItem*)a0, (EA::UTFWin::IWindow_s005e_e480*)a1, (int)a2, (int)a3); }
-__forceinline unsigned char TC_ecbb10::FUN_005c6d70(void* win, Msg_ecbb10* msg)
-{ return ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::DoMessage((EA::UTFWin::IWindow_s005e_e480*)win, *(EA::UTFWin::Message_s005e_e480 const*)msg); }
 __forceinline void RolloverBase::Ctor(bool flag)
 { ((SP::cSPPaletteItemRollover_s005e_cf80*)this)->SP::cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(flag); }
 __forceinline void  __fastcall FUN_005ed650(void* self)
@@ -10512,16 +10504,6 @@ __forceinline void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a,
 { return operator new[](size, name, a, (unsigned int)b, file, line); }
 
 // Globals this file owns.
-float gDragX0_16c75b0;
-float gDragY0_16c75b4;
-unsigned gDragSteps_16c75b8;
-float gDragStartX_16c75bc;
-float gDragStartY_16c75c0;
-float gDragEndX_16c75c4;
-float gDragEndY_16c75c8;
-float gDragHomeX_16c75cc;
-float gDragHomeY_16c75d0;
-unsigned gDragInitFlags_16c75d4;
 __forceinline char FUN_0054ed50(AssetDirectory_s00ec51a0* dir, unsigned int lo, unsigned int hi, int c)
 { return ((SP::Pollen::PollinatorAssetDirectory*)dir)->PurgeAssetById(((unsigned __int64)hi << 32) | lo, c != 0); }
 namespace SP { __forceinline double __fastcall RandomDoubleUniform(void* rng)
