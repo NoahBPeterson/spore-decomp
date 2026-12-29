@@ -3803,6 +3803,7 @@ struct cRect_s00e3 {
     float x0, y0, x1, y1;
     cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
     cRect_s00e3() {}
+    const RectF* ToRectF() const { return (const RectF*)this; }
     cRect_s00e3& operator=(const RectF& r) { x0 = r.x0; y0 = r.y0; x1 = r.x1; y1 = r.y1; return *this; }
     float Width() const { return x1 - x0; }
     float Height() const { return y1 - y0; }
@@ -3845,7 +3846,7 @@ void TimelineCards::Layout()
     const cRect_s00e3 line(*((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0818, true))->GetRect38());
     frame = *((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->GetRect38();
     frame.y0 = line.Height() * 0.8f;
-    ((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->SetRect60((RectF*)&frame);
+    ((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->SetRect60(frame.ToRectF());
 
     if (IsWorldLayoutFlagSet(2)) {
         IWindow_s00e3_7f90* const pBackground = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x762350f, true);
@@ -3859,7 +3860,7 @@ void TimelineCards::Layout()
             const float fBackHeight = back.Height();
             back.y0 *= fScale;
             back.y1 = back.y0 + fBackHeight;
-            pBackground->SetRect60((RectF*)&back);
+            pBackground->SetRect60(back.ToRectF());
 
             IWindow_s00e3_7f90* const pInner = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e17a, true);
             cRect_s00e3 inner;
@@ -3871,13 +3872,13 @@ void TimelineCards::Layout()
                 fInnerHeight = inner.Height() * fScale;
                 inner.y1 = inner.y0 + fInnerHeight;
                 inner.x1 = inner.x0 + fInnerWidth;
-                pInner->SetRect60((RectF*)&inner);
+                pInner->SetRect60(inner.ToRectF());
 
                 IWindow_s00e3_7f90* const pHandle = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bd, true);
                 if (pHandle) {
                     cRect_s00e3 handle(*pHandle->GetRect34());
                     handle.Scale(fScale);
-                    pHandle->SetRect60((RectF*)&handle);
+                    pHandle->SetRect60(handle.ToRectF());
                 }
             }
 
@@ -3887,13 +3888,13 @@ void TimelineCards::Layout()
                 marker.x0 = fWidth - fInnerWidth - inner.x0 - back.x0;
                 marker.x1 = marker.x0 + fInnerWidth;
                 marker.y1 = marker.y0 + fInnerHeight;
-                pMarker->SetRect60((RectF*)&marker);
+                pMarker->SetRect60(marker.ToRectF());
 
                 IWindow_s00e3_7f90* const pTick = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236be, true);
                 if (pTick) {
                     cRect_s00e3 tick(*pTick->GetRect34());
                     tick.Scale(fScale);
-                    pTick->SetRect60((RectF*)&tick);
+                    pTick->SetRect60(tick.ToRectF());
                 }
             }
 
@@ -3904,7 +3905,7 @@ void TimelineCards::Layout()
                 const float fEndWidth = end.Width();
                 end.x0 *= fScale;
                 end.x1 = fEndWidth * fScale + end.x0;
-                pEnd->SetRect60((RectF*)&end);
+                pEnd->SetRect60(end.ToRectF());
             }
         }
     }
