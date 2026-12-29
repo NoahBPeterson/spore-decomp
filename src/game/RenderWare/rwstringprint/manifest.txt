@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/RenderWare/rwstringprint.cpp  ?ConvertDtoA@@YAXNPANPAH@Z  011e8c90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/RenderWare/rwstringprint.cpp  ?ConvertDtoA@@YAXOPANPAH@Z  011e8c90  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstringprint.cpp  ?EmitInt@@YAHAAPADNIHPAH@Z  011e8e00  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstringprint.cpp  ?ConvertfToALow@@YAXPADNI@Z  011e9090  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstringprint.cpp  ?ConvertfToAHigh@@YAXPADNI@Z  011e9100  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
@@ -18,5 +18,6 @@
 ../src/game/RenderWare/rwstringprint.cpp  ?UInt64ToA@@YAPADPAD_K@Z  011e9900  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwstringprint.cpp  ?UInt64ToHexUp@@YAPADPAD_K@Z  011e9950  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwstringprint.cpp  ?UInt64ToHexLow@@YAPADPAD_K@Z  011e99b0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwstringprint.cpp  ?VsnprintfCore@@YAHPADPBD0@Z  011e9a10  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/RenderWare/rwstringprint.cpp  ?Wrapper770@@YAHPADIZZ  011ea770  /O2 /MD /Gy /EHsc /TP /GS-
 ../src/game/RenderWare/rwstringprint.cpp  ?Wrapper790@@YAHPADIPBDZZ  011ea790  /O2 /MD /Gy /EHsc /TP /GS-

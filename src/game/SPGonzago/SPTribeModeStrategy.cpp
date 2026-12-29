@@ -8740,9 +8740,14 @@ __declspec(noinline) void FUN_00cd9760()
     unsigned int* kinds;
     if (GetPropertyAsUint32Array((const cPropertyList*)gPropertyList, listId, &count, &kinds) && count > 0) {
         SeenMap& seen = ((SeenStrategy*)((cTribeModeStrategy_s00cd_8e70*)gpTribeModeObject))->mSeen;
+        // Keep the list pointer reload separate from the bucket loads in cl 15.
+        unsigned int* const volatile& kindList = kinds;
         for (int i = 0; i < count; ++i) {
-            const SeenIter itEnd = seen.end();
-            const uint32_t& kind = kinds[i];
+            unsigned int n = seen.mnBucketCount;
+            SeenNode** buckets = seen.mpBucketArray;
+            unsigned int* const keys = kindList;
+            const SeenIter itEnd(buckets + n);
+            const uint32_t& kind = keys[i];
             if (seen.find(kind) == itEnd)
                 seen.operator_index(kind) = 1;
         }

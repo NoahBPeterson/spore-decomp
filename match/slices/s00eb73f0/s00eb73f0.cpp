@@ -8,10 +8,38 @@ extern "C" char g_1488718[];
 extern "C" char g_1488728[];
 
 #include "types.h"
+#include "sse_helpers.h"
 #include <math.h>
+#pragma intrinsic(acos, fabs)
 
-struct Vec3 { float x, y, z; };
-struct Quat { float x, y, z, w; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+    Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct Quat {
+    float x, y, z, w;
+    Quat() {}
+    Quat(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Quat operator-() const { return Quat(-x, -y, -z, -w); }
+    void Set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+
+    // Accumulate in the order used by each orientation test.
+    float DotYZWX(const Quat& b) const {
+        float d = y * b.y;
+        d += z * b.z;
+        d += w * b.w;
+        d += x * b.x;
+        return d;
+    }
+    float DotWZY(const Quat& b) const {
+        float d = w * b.w;
+        d += z * b.z;
+        d += y * b.y;
+        return d;
+    }
+};
 
 // One float vector (EASTL-like: begin, end, cap, allocator) -- 0x14 bytes.
 struct FloatVec {
@@ -56,7 +84,7 @@ struct TrackQ {
 
 struct Grid { float Scale(); };       // 0x00f987f0 (thiscall, float result)
 Grid*  __cdecl DebugDrawGrid();       // 0x00f48aa0
-#pragma intrinsic(acos, fabs)
+
 
 extern Vec3 gZeroVec;                 // 0x016c7284
 extern Quat gZeroQuat;                // 0x016c7290
@@ -67,19 +95,9 @@ extern Vec3  gAltAxis;                // 0x015a940c
 extern float gTwo;                   // 0x015a93f8
 extern float gMaxVal;               // 0x015a93fc
 
-Vec3* __cdecl RotateTowards(Vec3* out, const Vec3* a, const Vec3* b, float t);          // 0x00b0fd00
-void __cdecl Quat_Blend(Quat* out, Vec3* a, Vec3* b, Quat* q, Vec3* v);                 // 0x00eb5c00
+extern "C" Vec3 RotateTowards_00b0fd00(const Vec3& from, const Vec3& to, float t) throw(...);          // 0x00b0fd00
+Quat __cdecl sCalculateOrientation(const Vec3& a, const Vec3& b, const Quat& q, const Vec3& v);                 // 0x00eb5c00
 
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
 static inline float Dot3(const Vec3& a, const Vec3& b)
 {
     return a.x * b.x + (a.y * b.y + a.z * b.z);
@@ -127,20 +145,23 @@ void CamBlend::Build()
     static float sMin = -Deg2Rad(85.0f);
 
     float d = Dot3(mDirA, mDirB);
-    d = Clamp(d, -1.0f, 1.0f);
+    d = SseClamp(d, -1.0f, 1.0f);
     float scale = grid->Scale();
     float ang = (float)fabs((float)acos((double)d) * scale);
     float lo = mMinAngle;
-    ang = Clamp(ang, lo, gMaxVal);
-    float t = (ang - lo) / (gMaxVal - lo);
+    ang = SseClamp(ang, lo, gMaxVal);
+    float span = gMaxVal - lo;
+    float t = (ang - lo) / span;
     t = ((3.0f - t * 2.0f) * t) * t;
     if (t == 0.0f) {
         mMode = 4;
         mbDone = 1;
         return;
     }
-    float zoomDelta = (mThreshold - zoomMid) * t;
-    float midBlend = (sMin - mid) * t + mid;
+    float zoomGap = mThreshold - zoomMid;
+    float zoomDelta = zoomGap * t;
+    float angleGap = sMin - mid;
+    float midBlend = angleGap * t + mid;
 
     mTrZoom.Clear();
     mTrZoom.t.resize(3);
@@ -171,27 +192,28 @@ void CamBlend::Build()
     mTrDir.t[0] = 0.0f; mTrDir.t[1] = 0.5f; mTrDir.t[2] = 1.0f;
     mTrDir.v.resize(3);
     mTrDir.v[0] = mDirA;
-    Vec3 tmp;
-    mTrDir.v[1] = *RotateTowards(&tmp, &mDirA, &mDirB, 0.5f);
+    mTrDir.v[1] = RotateTowards_00b0fd00(mDirA, mDirB, 0.5f);
     mTrDir.v[2] = mDirB;
     mTrDir.s.resize(3);
     mTrDir.s[0] = gZeroVec;
     mTrDir.s[2] = gZeroVec;
     mTrDir.ComputeTangents();
     {
-        float k = gTwo;
-        Vec3& m = mTrDir.s[1];
-        m.y = m.y * k; m.x = k * m.x; m.z = m.z * k;
+        Vec3& tangent = mTrDir.s[1];
+        tangent.Set(tangent.x * gTwo, tangent.y * gTwo, tangent.z * gTwo);
     }
 
-    if (mQ1.w * mQ2.w + mQ1.z * mQ2.z + mQ1.y * mQ2.y + mQ2.x * mQ1.x < 0.0f) {
-        mQ2.x = -mQ2.x; mQ2.y = -mQ2.y; mQ2.z = -mQ2.z; mQ2.w = -mQ2.w;
+    // Choose the sign of each quaternion so the interpolation takes the short arc.
+    float orientation = mQ2.DotWZY(mQ1);
+    orientation += mQ2.x * mQ1.x;
+    if (orientation < 0.0f) {
+        Quat flipped = -mQ2;
+        mQ2.Set(flipped.x, flipped.y, flipped.z, flipped.w);
     }
-    tmp = mUp;
-    Quat qb;
-    Quat_Blend(&qb, &mTrDir.v[0], &mTrDir.v[1], &mQ1, &tmp);
-    if (mQ1.y * qb.y + mQ1.z * qb.z + mQ1.w * qb.w + qb.x * mQ1.x < 0.0f) {
-        qb.x = -qb.x; qb.y = -qb.y; qb.z = -qb.z; qb.w = -qb.w;
+    Quat qb = sCalculateOrientation(mTrDir.v[0], mTrDir.v[1], mQ1, Vec3(mUp.x, mUp.y, mUp.z));
+    if (mQ1.DotYZWX(qb) < 0.0f) {
+        Quat flipped = -qb;
+        qb.Set(flipped.x, flipped.y, flipped.z, flipped.w);
     }
 
     mTrQuat.Clear();
@@ -206,10 +228,8 @@ void CamBlend::Build()
     mTrQuat.s[2] = gZeroQuat;
     mTrQuat.ComputeTangents();
     {
-        Quat& m = mTrQuat.s[1];
-        float k = gTwo;
-        float y = m.y * k, z = m.z * k, w = m.w * k;
-        m.x = m.x * k; m.y = y; m.z = z; m.w = w;
+        Quat& tangent = mTrQuat.s[1];
+        tangent.Set(tangent.x * gTwo, tangent.y * gTwo, tangent.z * gTwo, tangent.w * gTwo);
     }
 }
 

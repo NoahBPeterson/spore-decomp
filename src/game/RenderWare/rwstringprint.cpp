@@ -1,6 +1,7 @@
 // RenderWare 4 core (rw::core::stdc): printf engine and its number/string writers, migrated from
 // match/slices/s011e8640, s011e94f0 and s011ea070. Rows in rwstringprint/manifest.txt carry their own flags.
 #include <string.h>
+#include <stdarg.h>
 #include "types.h"
 #include <new>
 namespace rw { namespace core { namespace stdc { unsigned short * CopyAtoW(unsigned short *, char const *); }}}
@@ -18,7 +19,7 @@ typedef unsigned short wchar_t_;
 
 // ---- out-of-slice callees (real addresses) ---------------------------------
 __declspec(noinline) int  StringLength(const char* s);                    // 0x011e8c40
-void ConvertDtoA(double value, double* mantissa, int* exp10);          // 0x011e8c90
+void ConvertDtoA(long double value, double* mantissa, int* exp10);     // 0x011e8c90
 int  ConvertfToA(char* out, double value, unsigned int decimals);      // 0x011e8f10
 void ConvertfToALow(char* out, double value, unsigned int decimals);  // 0x011e9090
 void ConvertfToAHigh(char* out, double value, unsigned int decimals); // 0x011e9100
@@ -32,13 +33,13 @@ void ConvertGtoA(char* out, double value, int width, char upper);     // 0x011e9
 // double / float to ASCII
 // ---------------------------------------------------------------------------
 // True for infinities and NaNs (both exponent patterns the library tests for).
-static __forceinline bool IsNotFinite(double value)
+static __forceinline bool IsNotFinite(long double value)
 {
     const unsigned __int64 bits = *(const unsigned __int64*)&value;
     return (bits & 0xffe0000000000000ui64) == 0xffe0000000000000ui64 || (bits & 0x7fe0000000000000ui64) == 0x7fe0000000000000ui64;
 }
 // @ 0x011e8c90
-void ConvertDtoA(double value, double* mantissa, int* exp10)
+void ConvertDtoA(long double value, double* mantissa, int* exp10)
 {
     *exp10 = 0;
     if (value == 0.0)
@@ -464,9 +465,7 @@ int  __cdecl StringLength(const char* s);              // 0x011e8c40  rw::core::
 // them in their true namespace lets the equivalence resolver bind the call to the original.
 namespace rw { namespace core { namespace stdc {
 
-void __cdecl ConvertI64ToA(u32 lo, u32 hi, char* out, int base, int caps); // 0x011ed190
-void __cdecl ConvertfToA(char* out, double value, int prec);             // 0x011e8f10
-void __cdecl ConvertDtoA(char* out, double value, int prec);             // 0x011e8c90 (split helper)
+char* ConvertI64ToA(long long value, char* buf, int base, int a5);       // 0x011ed190
 
 } } }
 
@@ -801,289 +800,189 @@ char* __cdecl UInt64ToHexLow(char* dst, u64 value)
 // ===========================================================================
 // 011e9a10  VsnprintfCore
 //
-// The %-format interpreter.  Walks the format string, gathers the argv stream
-// from the caller's raw stack frame (fp), writes into dst and returns the
-// number of characters produced.  Supported conversions: %c %d %i %u %o %x %X
+// The %-format interpreter.  Walks the format string, takes its arguments from
+// args, writes into dst and returns the number of characters produced.  Supported conversions: %c %d %i %u %o %x %X
 // %s %S %e %E %f %g %G %p %n %% and the "I64" length modifier.
-//
-// The argument walker (`fpargs`) is the pointer to the raw slot stream; the
-// reference advances it by 4 bytes for a 32-bit argument and 8 for a 64-bit
-// one, with the %S / %(wide) cases stepping the character-argument cursor.
 // ===========================================================================
 // @ 0x011e9a10
-int __cdecl VsnprintfCore(char* dst, const char* fmt, u32* fpargs)
+int VsnprintfCore(char* dst, const char* fmt, va_list args)
 {
-    // Argument-stream cursors: `slots` is the 32/64-bit value stream, `cslot`
-    // is the parallel character-cursor stream the wide (%S) cases advance.
-    u8*   cslot = (u8*)fpargs - 4;
-    u32*  slots = fpargs;
+    int count = 0;
+    if (fmt != 0) {
+        while (*fmt != 0) {
+            if (*fmt == '%') {
+                char alignRight;
+                char zeroFlag;
+                int width;
+                int precision;
+                fmt = SkipSign((char*)fmt + 1, &alignRight, &zeroFlag);
+                fmt = ParseWidth((char*)fmt, &width);
+                fmt = ParsePrecision((char*)fmt, &precision);
 
-    int   count      = 0;              // characters emitted so far
-    int   fieldWidth = 0;              // parsed numeric field width
-    char  leftAdj    = 1;              // not '-'  (1 = pad on the left)
-    char  zeroPad    = 0;              // '0' flag
-    char  is64       = 0;              // "I64" modifier seen
-    char  isWide     = 0;              // source string is wide (%S / %ls)
-    char  emit       = 1;              // whether the trailing width/pad pass runs
-    char  haveField  = 1;              // a numeric field width was specified
-    char  spaceFlag  = 0;              // ' ' flag
-    char  plusFlag   = 0;              // '+' flag
-    char  altFlag    = 0;              // '#' flag
-
-    if (fmt == 0) {
-        *dst = 0;
-        return 0;
-    }
-
-    for (;;) {
-        char c = *fmt;
-
-        // ---- literal run -------------------------------------------------
-        if (c != '%') {
-            if (c == 0) {
-                *dst = 0;
-                return count;
-            }
-            *dst++ = c;
-            fmt++;
-            count++;
-            continue;
-        }
-
-        // ---- '%' : parse flags / width / length / conversion --------------
-        const char* p = fmt + 1;
-        leftAdj   = 1;
-        zeroPad   = 0;
-        fieldWidth = 0;
-
-        switch (*p) {
-        case '-': leftAdj = 0; p++; break;
-        case '0': zeroPad = 1; p++; break;
-        case ' ': spaceFlag = 1; p++; break;
-        case '+': plusFlag = 1; p++; break;
-        case '#': altFlag = 1; p++; break;
-        default: break;
-        }
-
-        while (*p >= '0' && *p <= '9')
-            fieldWidth = fieldWidth * 10 + (*p++ - '0');
-
-        // length modifier "I64"
-        is64 = 0;
-        if (p[0] == 'I' && p[1] == '6' && p[2] == '4') {
-            p += 3;
-            is64 = 1;
-        }
-
-        char conv = *p;
-        isWide = 0;
-        haveField = 0;
-        int padWidth = fieldWidth;
-
-        switch (conv) {
-        case '%':
-            *dst++ = '%';
-            count++;
-            emit = 0;
-            break;
-
-        case 'c':
-            *dst = (char)*(u8*)(cslot + 4);
-            dst[1] = 0;
-            cslot += 4;
-            slots += 1;
-            break;
-
-        case 's':
-            isWide = zeroPad;
-            emit = 1;
-            cslot += 4;
-            slots += 1;
-            break;
-
-        case 'S':
-            isWide = 1;
-            emit = 1;
-            cslot += 4;
-            slots += 1;
-            break;
-
-        case 'd':
-        case 'i': {
-            char* numbuf = dst;
-            if (is64) {
-                i32 lo = (i32)slots[0];
-                i32 hi = (i32)slots[1];
-                if (zeroPad && leftAdj && padWidth > 0 && hi < 0) {
-                    lo = -lo;
-                    hi = -(hi + (lo == 0));
-                    *dst++ = '-';
-                    count++;
-                    padWidth--;
+                bool is64 = false;
+                if (*fmt == 'I') {
+                    ++fmt;
+                    if (*fmt == '6') {
+                        ++fmt;
+                        if (*fmt == '4') {
+                            ++fmt;
+                            is64 = true;
+                        }
+                    }
                 }
-                rw::core::stdc::ConvertI64ToA((u32)lo, (u32)hi, numbuf, 10, 0);
-                cslot += 8;
-                slots += 2;
-            } else {
-                i32 v = (i32)slots[0];
-                if (zeroPad && leftAdj && padWidth > 0 && v < 0) {
-                    v = -v;
-                    *dst++ = '-';
-                    count++;
-                    padWidth--;
+
+                char number[128];
+                char emit = 1;
+                char zeroPad = 0;
+                char wide = 0;
+                const void* text = 0;
+                switch (*fmt) {
+                case 'd':
+                case 'i':
+                    if (!is64) {
+                        int value = va_arg(args, int);
+                        if (zeroFlag && alignRight && width > 0 && value < 0) {
+                            value = -value;
+                            *dst++ = '-';
+                            ++count;
+                            --width;
+                        }
+                        rw::core::stdc::ConvertIToA(value, number, 10);
+                    } else {
+                        __int64 value = va_arg(args, __int64);
+                        if (zeroFlag && alignRight && width > 0 && value < 0) {
+                            value = -value;
+                            *dst++ = '-';
+                            ++count;
+                            --width;
+                        }
+                        rw::core::stdc::ConvertI64ToA(value, number, 10, 0);
+                    }
+                    text = number;
+                    zeroPad = zeroFlag;
+                    break;
+                case 'u':
+                    if (!is64)
+                        rw::core::stdc::ConvertI64ToA(va_arg(args, unsigned int), number, 10, 0);
+                    else
+                        UInt64ToA(number, va_arg(args, u64));
+                    text = number;
+                    zeroPad = zeroFlag;
+                    break;
+                case 'o':
+                    rw::core::stdc::ConvertIToA(va_arg(args, unsigned int), number, 8);
+                    text = number;
+                    zeroPad = zeroFlag;
+                    break;
+                case 'f':
+                    ConvertfToA(number, va_arg(args, double), precision);
+                    text = number;
+                    break;
+                case 'e':
+                    ConvertfToALow(number, va_arg(args, double), precision);
+                    text = number;
+                    break;
+                case 'E':
+                    ConvertfToAHigh(number, va_arg(args, double), precision);
+                    text = number;
+                    break;
+                case 'g':
+                    ConvertGtoA(number, va_arg(args, double), precision, 0);
+                    text = number;
+                    break;
+                case 'G':
+                    ConvertGtoA(number, va_arg(args, double), precision, 1);
+                    text = number;
+                    break;
+                case 'c':
+                    number[0] = (char)va_arg(args, int);
+                    number[1] = 0;
+                    text = number;
+                    break;
+                case 's':
+                    text = va_arg(args, const void*);
+                    zeroPad = zeroFlag;
+                    break;
+                case 'S':
+                    text = va_arg(args, const void*);
+                    zeroPad = zeroFlag;
+                    wide = 1;
+                    break;
+                case 'x':
+                    if (!is64) {
+                        rw::core::stdc::ConvertU32ToStr(va_arg(args, unsigned int), number, 1);
+                    } else {
+                        const u64 value = va_arg(args, u64);
+                        if (value == 0) {
+                            number[0] = '0';
+                            number[1] = 0;
+                        } else {
+                            *UInt64ToHexLow(number, value) = 0;
+                        }
+                    }
+                    text = number;
+                    zeroPad = zeroFlag;
+                    break;
+                case 'X':
+                    if (!is64) {
+                        rw::core::stdc::ConvertU32ToStr(va_arg(args, unsigned int), number, 0);
+                    } else {
+                        const u64 value = va_arg(args, u64);
+                        if (value == 0) {
+                            number[0] = '0';
+                            number[1] = 0;
+                        } else {
+                            *UInt64ToHexUp(number, value) = 0;
+                        }
+                    }
+                    text = number;
+                    zeroPad = zeroFlag;
+                    break;
+                case 'p': {
+                    rw::core::stdc::ConvertU32ToStr(va_arg(args, unsigned int), number, 0);
+                    const int length = StringLength(number);
+                    if (length < 8) {
+                        const int missing = 8 - length;
+                        for (int i = length; i >= 0; --i)
+                            number[i + missing] = number[i];
+                        for (int i = 0; i < missing; ++i)
+                            number[i] = '0';
+                    }
+                    text = number;
+                    break;
                 }
-                rw::core::stdc::ConvertIToA(v, numbuf, 10);
-                cslot += 4;
-                slots += 1;
-            }
-            break;
-        }
-
-        case 'u': {
-            char* numbuf = dst;
-            if (is64) {
-                u32 lo = slots[0];
-                u32 hi = slots[1];
-                numbuf = UInt64ToA(numbuf, ((u64)hi << 32) | lo);
-                cslot += 8;
-                slots += 2;
-            } else {
-                rw::core::stdc::ConvertI64ToA(slots[0], 0, numbuf, 10, 0);
-                cslot += 4;
-                slots += 1;
-            }
-            break;
-        }
-
-        case 'o': {
-            rw::core::stdc::ConvertIToA((i32)slots[0], dst, 8);
-            cslot += 4;
-            slots += 1;
-            break;
-        }
-
-        case 'x': {
-            char* numbuf = dst;
-            if (is64) {
-                if (slots[0] == 0 && slots[1] == 0) {
-                    numbuf[0] = '0';
-                    numbuf[1] = 0;
-                } else {
-                    char* e = UInt64ToHexLow(numbuf, *(u64*)slots);
-                    *e = 0;
+                case 'n':
+                    *va_arg(args, int*) = count;
+                    emit = 0;
+                    break;
+                case '%':
+                    *dst++ = '%';
+                    ++count;
+                    emit = 0;
+                    break;
+                default:
+                    text = va_arg(args, const void*);
+                    emit = 0;
+                    break;
                 }
-                cslot += 8;
-                slots += 2;
-            } else {
-                rw::core::stdc::ConvertU32ToStr(slots[0], numbuf, 16);
-                cslot += 4;
-                slots += 1;
-            }
-            break;
-        }
-
-        case 'X': {
-            char* numbuf = dst;
-            if (is64) {
-                if (slots[0] == 0 && slots[1] == 0) {
-                    numbuf[0] = '0';
-                    numbuf[1] = 0;
-                } else {
-                    char* e = UInt64ToHexUp(numbuf, *(u64*)slots);
-                    *e = 0;
+                if (*fmt != 0)
+                    ++fmt;
+                if (emit) {
+                    if (width == 0)
+                        dst = EmitStr(dst, text, &count, wide);
+                    else if (alignRight)
+                        dst = EmitStrZeroPad(dst, text, width, &count, wide, zeroPad);
+                    else
+                        dst = EmitStrPadRight(dst, text, width, &count, wide);
                 }
-                cslot += 8;
-                slots += 2;
             } else {
-                rw::core::stdc::ConvertU32ToStr(slots[0], numbuf, 16);
-                cslot += 4;
-                slots += 1;
+                *dst++ = *fmt++;
+                ++count;
             }
-            break;
-        }
-
-        case 'f': {
-            double v = *(double*)(slots);
-            rw::core::stdc::ConvertfToA(dst, v, haveField ? padWidth : 0);
-            cslot += 8;
-            slots += 2;
-            break;
-        }
-
-        case 'e': {
-            ConvertfToALow(dst, *(double*)(slots), haveField ? padWidth : 0);
-            cslot += 8;
-            slots += 2;
-            break;
-        }
-
-        case 'E': {
-            ConvertfToAHigh(dst, *(double*)(slots), haveField ? padWidth : 0);
-            cslot += 8;
-            slots += 2;
-            break;
-        }
-
-        case 'g':
-        case 'G': {
-            f_011e91a0(dst, *(double*)(slots), conv == 'G');
-            cslot += 8;
-            slots += 2;
-            break;
-        }
-
-        case 'p': {
-            char* numbuf = dst;
-            rw::core::stdc::ConvertU32ToStr((u32)slots[0], numbuf, 16);
-            int n = StringLength(numbuf);
-            cslot += 4;
-            slots += 1;
-            if (n < 8) {
-                int zeros = 8 - n;
-                for (int k = n; k >= 0; k--)
-                    numbuf[k + zeros] = numbuf[k];
-                for (int k = 0; k < zeros; k++)
-                    numbuf[k] = '0';
-            }
-            break;
-        }
-
-        case 'n': {
-            *(i32*)(*(u32*)slots) = count;
-            emit = 0;
-            cslot += 4;
-            slots += 1;
-            break;
-        }
-
-        default:
-            emit = 0;                  // unknown conversion letter: skipped below, nothing emitted
-            break;
-        }
-
-        if (*p)
-            p++;
-
-        // ---- trailing width / padding pass -------------------------------
-        if (emit) {
-            if (padWidth == 0) {
-                if (isWide || conv == 'S')
-                    dst = EmitStr(dst, (const void*)(*(u32*)(cslot - 4)), &count, isWide);
-                else
-                    dst = EmitStr(dst, (const void*)(*(u32*)(cslot - 4)), &count, 0);
-            } else if (leftAdj) {
-                dst = EmitStrZeroPad(dst, (const void*)(*(u32*)(cslot - 4)), padWidth, &count, isWide, zeroPad);
-            } else {
-                dst = EmitStrPadRight(dst, (const void*)(*(u32*)(cslot - 4)), padWidth, &count, isWide);
-            }
-        }
-
-        fmt = p;
-        if (*fmt == 0) {
-            *dst = 0;
-            return count;
         }
     }
+    *dst = 0;
+    return count;
 }
 
 // ===========================================================================

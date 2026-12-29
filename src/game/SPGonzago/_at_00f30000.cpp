@@ -10995,7 +10995,8 @@ float cX::GetComplexity() {
         cGameData_s00b1_81d0* const object = it.mpNode->value;
         if (object) {
             ModelKey key;
-            key = *(const ModelKey*)SpatialObjectCast(object)->GetModelKey();
+            const ModelKey* __restrict source = (const ModelKey*)SpatialObjectCast(object)->GetModelKey();
+            key = *source;
             switch ((int)object->GetType()) {
             case 0x18c6de8:
             case 0x18ebadc: {

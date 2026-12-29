@@ -24,6 +24,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
+#include "Spui/cUIHints.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -1056,12 +1057,6 @@ cCellPinning::cCellPinning()
 SP::cSPEditorManipulationCellPinning::~cSPEditorManipulationCellPinning()
 {}
 
-// @ 0x005aada0
-bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
-{
-  return true;
-}
-
 // @ 0x005ab1b0
 eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
 {  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
@@ -1296,6 +1291,79 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
         bumped->Release();
     }
     return true;
+}
+
+struct cSPMatrix3_s0049_c210;
+struct cSPEditorBlock_s0049_c210;
+struct cSPVector3_s0049_c210;
+namespace SP {
+class cHintManager;
+cHintManager* HintManager();                                                 // 0x0067cac0
+struct Vec3;
+struct cBlockF40b90 { Vec3* F_00440b90(Vec3* out); };                        // 0x00440b90
+namespace EditorUtils {
+cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 normal);   // 0x0049c210
+}
+}
+extern "C" bool __cdecl NotEqual(void const*, void const*);                  // 0x0041dd90
+namespace mig5ac950 { class Block; void __cdecl DeleteInvalidBlocks(Block* b, int a); }   // 0x004a6f10
+
+namespace PinningMath {
+// an orientation as the block keeps it: copied by the out-of-line Matrix33Template::Assign
+struct Orientation : Matrix {
+  __forceinline Orientation() {}
+  __forceinline Orientation(const Orientation& o) { Assign(o); }
+};
+__forceinline Orientation operator*(const Orientation& a, const Orientation& b)
+{
+  Orientation r;
+  for (int i = 0; i < 3; ++i) {
+    (&r.xAxis)[i].x = (&a.xAxis)[i].x * b.xAxis.x + (&a.xAxis)[i].y * b.yAxis.x + (&a.xAxis)[i].z * b.zAxis.x;
+    (&r.xAxis)[i].y = (&a.xAxis)[i].x * b.xAxis.y + (&a.xAxis)[i].y * b.yAxis.y + (&a.xAxis)[i].z * b.zAxis.y;
+    (&r.xAxis)[i].z = (&a.xAxis)[i].x * b.xAxis.z + (&a.xAxis)[i].y * b.yAxis.z + (&a.xAxis)[i].z * b.zAxis.z;
+  }
+  return r;
+}
+}
+typedef PinningMath::Orientation* (__cdecl *OrientationForNormalFn)(PinningMath::Orientation* out, SP::cSPEditorBlock_s005a_ad00* block, cSPVector3 normal);
+static __forceinline void PostBlockEvent(SP::cSPEditorManipulationCellPinning* self, SP::cSPEditorAnimatedEventInfo::eAnimatedEvent event)
+{
+  SP::cSPEditorAnimatedEventInfo* info = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo();
+  if (info)
+    info->AddRef();
+  SP::cSPEditorBlock_s005a_ad00* block = self->mBlock.mpObject;
+  SP::cSPEditorModel_s005a_ad00* model = block == 0 ? 0 : block->mEditorModel;
+  info->MessagePost(event, (SP::cSPEditorBlock*)block, (SP::cSPEditorModel*)model,
+                    0, false, 0.0f, false, -1, 1.0f);
+  if (info)
+    info->Release();
+}
+
+// @ 0x005aada0
+bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
+{
+  if (mBlock && mBlock.mpObject->mSocketConnector.mpObject) {
+    uint32_t key[3];
+    ((cBlockF40b90*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->F_00440b90((Vec3*)key);
+    if (key[2] == 0xdfad9f51 && key[0] == 0x3c2a2452 && NotEqual(&mBlock.mpObject->mOrientation, g_015e8950))
+      ((cUIHints*)HintManager())->TriggerHint(0x44f89e14);
+  }
+  if (((const uint8_t*)mBlock->mFlags)[7] & 1) {
+    // Keep the part as it is turned now: what differs from the surface's own orientation becomes the user's.
+    PinningMath::Orientation orientation((const PinningMath::Orientation&)mBlock.mpObject->mOrientation);
+    PinningMath::Orientation placement, inverse;
+    ((OrientationForNormalFn)&EditorUtils::FUN_49c210)(&placement, mBlock, (const cSPVector3&)mBlock.mpObject->mSurfaceNormal);
+    orientation = orientation * (const PinningMath::Orientation&)*Matrix3_Transposed(&inverse, (const Matrix3*)&placement);
+    ((cEditorBlock_s005ab5c0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetUserOrientation((const Orientation_s005ab5c0&)orientation);
+    ((cSPEditorBlock_s0044_8fa0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&placement, false);
+  }
+  if (mBlock && mBlock.mpObject->mSocketConnector.mpObject && !mHadParentOnMouseDown)
+    PostBlockEvent(this, SP::cSPEditorAnimatedEventInfo::kEventBlockAdded);
+  if (mBlock && !mBlock.mpObject->mSocketConnector.mpObject && mHadParentOnMouseDown)
+    PostBlockEvent(this, SP::cSPEditorAnimatedEventInfo::kEventBlockRemoved);
+  mig5ac950::DeleteInvalidBlocks((mig5ac950::Block*)(SP::cSPEditorBlock_s005a_ad00*)mBlock, 0);
+  delete (nSPSkinner::cMesh*)mInflatedMesh;
+  return true;
 }
 
 // ---- slice s005ab7a0 begin: DoOnMouseMove (nonmatching; stand-ins suffixed _s005ab7a0) ----

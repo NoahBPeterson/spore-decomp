@@ -225,6 +225,7 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?TranslateToken@cCivTokenTranslator@s00f392b0@@QAE_NPB_WPAUEditorObject@@@Z  00f39580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?ReadParameters@cTemplateF368B0@s00f36450@@QAEXXZ  00f368b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?f37be0@SPObj@s00f373a0@@QAEDXZ  00f37be0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?GetComplexity@cX@s00f3de30@@QAEMXZ  00f3e910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3a540@CPanel@s00f3a1e0@@QAEX_N@Z  00f3a540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3ac00@CPanel@s00f3a1e0@@QAEDPAXPAUMsg@2@@Z  00f3ac00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3f110@cX@s00f3de30@@QAE_NPBUPlacedObject_s00f3f110@2@PBUEntityIcon@2@PAUPlacedTrack_s00f3f110@2@PBH_N@Z  00f3f110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
