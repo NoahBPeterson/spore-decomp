@@ -3363,7 +3363,7 @@ public:
     typedef VectorBase_s0055_aac0<T, A> base_type;
     typedef T* iterator;
     vector_s0055_aac0(const allocator_tag& a = allocator_tag()) : base_type(a) {}
-    ~vector_s0055_aac0() { DoDestroyValues(base_type::mpBegin, base_type::mpEnd); }
+    ~vector_s0055_aac0() { DoDestroyValues(base_type::mpBegin, base_type::mpEnd); }  // <Constraint> 0x004E1780, <ResourceKey> 0x00540520
     iterator begin() { return base_type::mpBegin; }
     iterator end() { return base_type::mpEnd; }
     bool empty() const;  // <ResourceKey> 0x00526430
@@ -3434,6 +3434,15 @@ enum RangeConstraint_s0055_aac0 { kBetween_s0055_aac0 = 0 };
 }
 namespace SP {
 namespace FunctionalMatch {
+struct Constraint_s0055_aac0;
+}
+}
+namespace eastl {
+template<> void vector_s0055_aac0<SP::FunctionalMatch::Constraint_s0055_aac0>::DoDestroyValues(SP::FunctionalMatch::Constraint_s0055_aac0* first, SP::FunctionalMatch::Constraint_s0055_aac0* last);  // 0x004E39A0
+}
+namespace SP {
+namespace FunctionalMatch {
+typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> ConstraintList_s0055_aac0;
 struct Constraint_s0055_aac0 {
     unsigned int mParameter;
     eType_s0055_aac0 mType;
@@ -3441,7 +3450,7 @@ struct Constraint_s0055_aac0 {
         struct { int mMin; int mMax; } mIntVal;
         struct { float mMin; float mMax; } mFloatVal;
     };
-    eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> mConstraints;
+    ConstraintList_s0055_aac0 mConstraints;
 
     Constraint_s0055_aac0(Sentinel_s0055_aac0);                                                              // 0x00558830
     Constraint_s0055_aac0(unsigned int param, ToleranceConstraint, float value, float tolerance);  // 0x00558880
@@ -3626,7 +3635,18 @@ namespace SP {
 __forceinline cAssetSummary* object_cast_summary(IntrusivePtr_s0055_aac0<EA::ResourceMan::IResource>& res);  // 0x00564ED0
 }
 namespace SP {
+// A constraint whose list is destroyed out of line.
+struct QueryConstraint {
+    uint32_t mHead[4];
+    FunctionalMatch::ConstraintVec mConstraints;                   // 0x10
+    uint32_t mFlags;                                               // 0x20
+    __forceinline QueryConstraint() {}
+};
 struct IntPair { int a; int b; };
+struct StressResultList : public eastl::VectorBase_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> {
+    StressResultList(const eastl::allocator_tag& a = eastl::allocator_tag()) : eastl::VectorBase_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0>(a) {}
+    __forceinline ~StressResultList() { for (ResourceKey_s0055_aac0* p = mpBegin; p < mpEnd; ++p) ; }
+};
 }
 namespace SP {
 extern const IntPair kStressIntegerPairs[];  // 0x013F4358
@@ -3635,7 +3655,7 @@ namespace SP {
 typedef eastl::vector_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> KeyVector;
 }
 namespace SP {
-typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> ConstraintVector;
+typedef eastl::vector_s0055_aac0<Constraint_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> StressQuery;
 }
 namespace SP {
 class cFunctionalTestCheat_s0055_aac0 : public EA::ArgScript::cCommandBase_s0055_aac0 {
@@ -5964,7 +5984,7 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
     const char* const* va;
 
     if (args.HasArgument("get_key_params") && (va = args.OptionArguments("get_key_params", 1)) != 0) {
-        if (SPKeyFromName(checkKey, va[0], 0, 0))
+        if (::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0))
             bDoGetParams = true;
         else
             EA::ArgScript::Output(mParser, "Couldn't parse %s as a key\n", va[0]);
@@ -5984,8 +6004,8 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
         KeyVector resultList;
         unsigned int nParameter, nValue;
         if (sscanf(va[0], "%x=%x", &nParameter, &nValue) == 2) {
-            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssetsV(resultList, Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue),
-                                            Constraint_s0055_aac0(kEndConstraint_s0055_aac0));
+            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssetsV(resultList, ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue),
+                                            ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(kEndConstraint_s0055_aac0));
         }
         if (!resultList.empty()) {
             ResourceKey_s0055_aac0* it = resultList.begin();
@@ -6004,13 +6024,16 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
         } else {
             EA::ArgScript::Output(mParser, "Query returned no matches\n");
         }
+#pragma inline_depth(0)
     }
+#pragma inline_depth()
 
     if (args.HasArgument("test_asset") && (va = args.OptionArguments("test_asset", 2)) != 0 &&
-        SPKeyFromName(checkKey, va[0], 0, 0)) {
+        ::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0)) {
         unsigned int nParameter, nValue;
         if (sscanf(va[1], "%x=%x", &nParameter, &nValue) == 2) {
-            if (((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TestAsset(checkKey, Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue)))
+            eastl::allocator_tag();
+            if (((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TestAsset(checkKey, ((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(nParameter, kEquals_s0055_aac0, nValue)))
                 EA::ArgScript::Output(mParser, "Yes\n\n");
             else
                 EA::ArgScript::Output(mParser, "No\n\n");
@@ -6018,16 +6041,17 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
     }
 
     if (args.HasArgument("touch") && (va = args.OptionArguments("touch", 1)) != 0 &&
-        SPKeyFromName(checkKey, va[0], 0, 0)) {
+        ::SPKeyFromName((::ResKey*)&checkKey, va[0], 0, 0)) {
         ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->TouchAsset(checkKey);
     }
 
+    ScratchSlots<4>();
     if (bDoGetParams) {
         ResourceKey_s0055_aac0 paramsKey = checkKey;
         paramsKey.mTypeID = 0x2d5c9af;
         IntrusivePtr_s0055_aac0<EA::ResourceMan::IResource> res;
         if (((EA::ResourceMan::IResourceManager_s0055_aac0*)SP::ResourceManager())->GetResource(paramsKey, &res, 0, 0, 0, 0)) {
-            cAssetSummary* pSummary = object_cast_summary(res);
+            cAssetSummary* pSummary = (cAssetSummary*)::FUN_00564ed0((IObjV**)&res.mpObject);
             DeclareParam_s0055_aac0* itCur = pSummary->GetParameters().begin();
             DeclareParam_s0055_aac0* itEnd = pSummary->GetParameters().end();
             if (itCur != itEnd) {
@@ -6052,8 +6076,8 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
 
     if (args.HasFlag("stress")) {
         EA::Random::RandomLinearCongruential_s0055_aac0 random(1);
-        ConstraintVector query;
-        KeyVector resultList;
+        StressQuery query;
+        StressResultList resultList;
         float fVal;
 
         // Float parameters.
@@ -6061,56 +6085,80 @@ void cFunctionalTestCheat_s0055_aac0::Execute(EA::ArgScript::cArguments_s0055_aa
             query.clear();
 
             fVal = (float)(random.RandomDoubleUniform() * 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x7358629a, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c58, kWithin, (float)random.RandomUint32Uniform(2), 0.00001f));
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c59, kWithin, (float)random.RandomUint32Uniform(2), 0.00001f));
 
             fVal = (float)(random.RandomDoubleUniform() * 16.0 + 9.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c5e, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c5f, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c60, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x2f05c61, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
 
             fVal = (float)(random.RandomUint32Uniform(3) * 2);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea1c0, kBetween_s0055_aac0, fVal - 0.5f, fVal + 0.5f));
 
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea210, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x3fea1a0, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bd8, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bd9, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bda, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0x4ab3bdb, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d5, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d6, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d7, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
             fVal = (float)(random.RandomDoubleUniform() * 5.0 + 2.5);
+            ScratchSlots<2>();
             query.push_back(Constraint_s0055_aac0(0xf42136d8, kBetween_s0055_aac0, fVal - 7.5f, fVal + 7.5f));
 
-            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets(resultList, 10, query);
+            ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets((KeyVector&)resultList, 10, query);
         }
 
         // Integer parameters.
+        ScratchSlots<3>();
         for (unsigned int j = 0; j < 15; j++) {
             for (int k = 0; kStressIntegerPairs[k].a != -1; k++) {
                 query.clear();
+                ScratchSlots<2>();
                 query.push_back(Constraint_s0055_aac0(0x2dd90af, kEquals_s0055_aac0, kStressIntegerPairs[k].a));
-                query.push_back(Constraint_s0055_aac0(0x2dc9d1e, kEquals_s0055_aac0, kStressIntegerPairs[k].b));
-                ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets(resultList, 10, query);
+                ScratchSlots<4>();
+                query.push_back(((Constraint_s0055_aac0*)&QueryConstraint())->Constraint_s0055_aac0::Constraint_s0055_aac0(0x2dc9d1e, kEquals_s0055_aac0, kStressIntegerPairs[k].b));
+                ((cISPObjectTemplateDB_s0055_aac0*)SP::ObjectTemplateDB())->FindAssets((KeyVector&)resultList, 10, query);
             }
         }
+#pragma inline_depth(0)
     }
+#pragma inline_depth()
+    ScratchSlots<5>();
 }
 }  // namespace SP
 

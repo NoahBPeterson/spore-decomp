@@ -157,3 +157,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveDatabase@DBMethods@SP@@QAE_NXZ  00560470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadDatabase@DBMethods@SP@@QAE_NXZ  0055ff10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RebuildIndex@cSPObjectTemplateDBIndex_s55ec70@SP@@QAE_N_N0@Z  0055ec70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Execute@cFunctionalTestCheat_s0055_aac0@SP@@UAEXAAVcArguments_s0055_aac0@ArgScript@EA@@@Z  0055aac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
