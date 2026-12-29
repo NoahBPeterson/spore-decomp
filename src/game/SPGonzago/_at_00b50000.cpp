@@ -79,6 +79,7 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include <string.h>
 #include "SP/cTerrainEditor.h"
 #define STANDIN_COMMAND_00b5f000
+#define STANDIN_HKENTITY_01088960
 #include "SPGonzago/StandInCallees.h"
 #include "EA/Trace/LogReporterVector.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
@@ -140,10 +141,6 @@ struct TableB {  // defined in SPGonzago/_at_00b40000.cpp
 };
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
     void fn(unsigned int*, unsigned int*);  // 0x00b96600
-};
-struct hkEntity_s0108_8960 {  // defined in Havok/_at_01080000.cpp
-    void activate();  // 0x01088ae0
-    class hkBool_s0108_8960 isActive() const;  // 0x01088ac0
 };
 struct V4 {  // defined in SPGonzago/SPCreatureBase.cpp
     void push_back(void**);  // 0x00c072f0
@@ -1250,8 +1247,7 @@ void __cdecl FUN_00b4dd70(void* self, void* proxy);                 // 0x00b4dd7
 void __cdecl FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6); // 0x00b3e620
 void* GetTableValue(void* key);                                     // 0x00b532b0
 class cSpatialObject;
-class hkRigidBody_s00b5_2690;
-void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC);   // 0x00b52690
+void PlaceObjectOnSurface(SP::cSpatialObject* obj, hkRigidBody* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC);   // 0x00b52690
 extern "C" int __cdecl FUN_00b33e40(void* self);                    // 0x00b33e40
 struct PhantomRef_s00b5_5680 {
     void* mpName; float mValue; unsigned mHit; float mWeight;
@@ -2054,70 +2050,9 @@ public:
     void* m_userData;                                                        // 0x0c
     void removeReference();                                                  // 0x0109ae60 (out of line here)
 };
-class hkMotion_s00b5_2690 {
-public:
-    PV8 PV8 PV4 PV2                                                          // slots 0..21
-    virtual void setAngularVelocity(const hkVector4_s00b5_2690& v);                     // 0x58
-    virtual void setLinearVelocity(const hkVector4_s00b5_2690& v);                      // 0x5c
-    u8 pad[0x80 - 4];                                                        // motion state: transform at +0x10 (position +0x40)
-    hkQuaternionOps m_rotation;                                                 // 0x80
-};
 extern "C" const hkVector4_s00b5_2690 hkVector4_zero;                                       // 0x016e42d0
-extern "C" const hkVector4_s00b5_2690 g_hkQuadRealMinusHalf;                                                // 0x0149d620 (-0.5 x4)
-class hkRigidBody_s00b5_2690 : public hkWorldObject_s00b5_2690 {
-public:
-    u8 pad10[0x1c - 0x10];
-    hkShape_s00b5_2690* m_shape;                                                        // 0x1c (collidable's shape)
-    u8 pad20[0x58 - 0x20];
-    hkMotion_s00b5_2690* m_motion;                                                      // 0x58
-    __forceinline void setPosition(const hkVector4_s00b5_2690& p) { ((hkRigidBody_s00ae_f610*)this)->setPosition(*(const hkVector4_s00ae_f610*)&p); }   // 0x01087820
-    void activate();                                                         // 0x01088ae0
-    __forceinline void setLinearVelocity(const hkVector4_s00b5_2690& v)
-    {
-        ((hkEntity_s0108_8960*)this)->activate();
-        m_motion->setLinearVelocity(v);
-    }
-    __forceinline void setAngularVelocity(const hkVector4_s00b5_2690& v)
-    {
-        ((hkEntity_s0108_8960*)this)->activate();
-        m_motion->setAngularVelocity(v);
-    }
-};
-struct hkLinearCastInput_s00b5_2690 {
-    hkVector4_s00b5_2690 m_to;
-    hkReal m_maxExtraPenetration;
-    hkReal m_startPointTolerance;
-    hkLinearCastInput_s00b5_2690() {}
-};
-struct hkRootCdPoint_s00b5_2690 {
-    hkVector4_s00b5_2690 m_position;
-    hkVector4_s00b5_2690 m_separatingNormal;   // w = distance
-    const void* m_rootCollidableA;
-    unsigned m_shapeKeyA;
-    const void* m_rootCollidableB;
-    unsigned m_shapeKeyB;
-};
-class hkCdPointCollector_s00b5_2690 {
-public:
-    hkReal m_earlyOutDistance;
-    virtual ~hkCdPointCollector_s00b5_2690() {}
-    virtual void addCdPoint(const void* event) = 0;
-    virtual void reset() = 0;
-};
-class hkClosestCdPointCollector_s00b5_2690 : public hkCdPointCollector_s00b5_2690 {   // vtable 0x013ef52c
-public:
-    hkRootCdPoint_s00b5_2690 m_hitPoint;                                    // +0x10
-    __forceinline hkClosestCdPointCollector_s00b5_2690()
-    {
-        m_hitPoint.m_rootCollidableA = 0;
-        m_hitPoint.m_separatingNormal.w = 3.40282e+038f;
-        m_earlyOutDistance = 3.40282e+038f;
-    }
-    virtual ~hkClosestCdPointCollector_s00b5_2690() {}
-    virtual void addCdPoint(const void* event);
-    virtual void reset();
-    bool hasHit() const { return m_hitPoint.m_rootCollidableA != 0; }
-};
+struct hkLinearCastInput_s00b5_2690;
+class hkCdPointCollector_s00b5_2690;
 class hkPhantom_s00b5_2690 : public hkWorldObject_s00b5_2690 {};
 class hkSimpleShapePhantom_s00b5_2690 : public hkPhantom_s00b5_2690 {
 public:
@@ -2139,15 +2074,6 @@ public:
     void* construct(const hkShape_s00b5_2690* shape, const hkTransform_s00b5_2690& transform, u32 collisionFilterInfo);
     u8 pad[0x130 - 0x10];
 };
-class hkWorld_s00b5_2690 {
-public:
-    hkPhantom_s00b5_2690* addPhantom(hkPhantom_s00b5_2690* phantom);                               // 0x01083320
-    void removePhantom(hkPhantom_s00b5_2690* phantom);                                  // 0x01083400
-};
-inline hkPhantom_s00b5_2690* hkWorld_s00b5_2690::addPhantom(hkPhantom_s00b5_2690* p)
-{ return (hkPhantom_s00b5_2690*)((hkWorld_s00ae_f610*)this)->addPhantom((hkPhantom_s0108_2350*)p); }
-inline void hkWorld_s00b5_2690::removePhantom(hkPhantom_s00b5_2690* p)
-{ ((hkWorld_s00ae_f610*)this)->removePhantom((HkRef*)p); }
 class cSpatialObject {
 public:
     PV8 PV2 PV
@@ -3538,117 +3464,6 @@ void __cdecl FUN_00b523e0(void* a1, void* a2)
     }
 }
 
-// @ 0x00b52690
-__declspec(noinline) void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_s00b5_2690* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC)
-{
-    cPlanetModel* planet = (cPlanetModel *)SP::PlanetModel();
-
-    Quaternion tmp1, tmp2, tmp3;
-    const Quaternion* r = 0;
-    switch (orientMode) {
-    case 3:
-        r = planet->BuildSurfaceNormalOrientation(&tmp3, &obj->GetPosition(), &obj->GetOrientation(),
-                                                  obj->GetBoundingRadius());
-        break;
-    case 2:
-        r = planet->BuildPitchedSurfaceOrientation(&tmp2, &obj->GetPosition(), &obj->GetOrientation(),
-                                                   obj->GetBoundingRadius());
-        break;
-    case 1:
-        r = planet->BuildSurfaceOrientation(&tmp1, &obj->GetPosition(), &obj->GetOrientation());
-        break;
-    default:
-        break;
-    }
-    if (r) {
-        Quaternion q = *r;
-        obj->SetOrientation(q);
-    }
-    FUN_00b523e0(obj, body);
-
-    hkMotion_s00b5_2690* motion = body->m_motion;
-
-    // rotation of the body relative to the surface orientation at its position
-    Quaternion surfTmp;
-    Quaternion* sq = planet->BuildSurfaceOrientation(&surfTmp, (const Vector3*)((char*)motion + 0x40));
-    float ax = sq->x, ay = sq->y, az = sq->z, aw = sq->w;
-    motion = body->m_motion;
-    hkQuaternionOps rel;
-    rel.w = ((aw * motion->m_rotation.w + motion->m_rotation.y * ay) + motion->m_rotation.x * ax) +
-            az * motion->m_rotation.z;
-    rel.x = (motion->m_rotation.x * aw + (az * motion->m_rotation.y - ay * motion->m_rotation.z)) -
-            motion->m_rotation.w * ax;
-    rel.y = (aw * motion->m_rotation.y + (motion->m_rotation.z * ax - az * motion->m_rotation.x)) -
-            ay * motion->m_rotation.w;
-    rel.z = (aw * motion->m_rotation.z + (ay * motion->m_rotation.x - motion->m_rotation.y * ax)) -
-            az * motion->m_rotation.w;
-
-    hkTransform_s00b5_2690 tx;
-    tx.m_rotation.m_col0 = hkVector4_s00b5_2690(1.0f, 0.0f, 0.0f, 0.0f);
-    tx.m_rotation.m_col1 = hkVector4_s00b5_2690(0.0f, 1.0f, 0.0f, 0.0f);
-    tx.m_rotation.m_col2 = hkVector4_s00b5_2690(0.0f, 0.0f, 1.0f, 0.0f);
-    tx.m_translation = hkVector4_s00b5_2690(0.0f, 0.0f, 0.0f, 0.0f);
-    tx.m_rotation.set(rel);
-
-    hkAabb_s00b5_2690 aabb;
-    body->m_shape->getAabb(tx, 0.0f, aabb);
-
-    // lowest point of the shape: AABB minimum plus the rotated center of the local extents
-    const BoundingBox* ext = &obj->GetLocalExtents();
-    float cx = (ext->upper.x + ext->lower.x) * 0.5f;
-    float cy = (ext->upper.y + ext->lower.y) * 0.5f;
-    float cz = (ext->upper.z + ext->lower.z) * 0.5f;
-    hkVector4_s00b5_2690 k = g_hkQuadRealMinusHalf;
-    float dot = (cz * rel.z + cy * rel.y) + cx * rel.x;
-    float rotatedZ = ((dot * rel.z + (rel.w * rel.w + k.z) * cz) + (cy * rel.x - rel.y * cx) * rel.w) * 2.0f;
-    float heightOffset = aabb.m_min.z + rotatedZ;
-
-    Vector3 up;
-    ((cPlanetModel_s00b82470*)planet)->ProjectToSurface((Vec3_s00b82470*)&up, (const Vec3_s00b82470*)((char*)body->m_motion + 0x40), optA, optB, optC, 0);
-    float dist = (float)sqrt((double)up.y * up.y + (double)up.z * up.z + (double)up.x * up.x);
-    obj->GetBoundingRadius();
-    float inv = 1.0f / dist;
-    float nx = inv * up.x;
-    float ny = up.y * inv;
-    float nz = up.z * inv;
-    float nw = inv * 0.0f;
-    if (useCenterDistance) {
-        hkMotion_s00b5_2690* m = body->m_motion;
-        const float* p = (const float*)((char*)m + 0x40);
-        dist = (float)sqrt((double)p[0] * p[0] + (double)p[1] * p[1] + (double)p[2] * p[2]);
-    }
-    float d1 = dist - heightOffset;
-    float d2 = dist - 0.05f;
-    hkVector4_s00b5_2690 from(nx * d1, ny * d1, nz * d1, nw * d1);
-    hkVector4_s00b5_2690 to(nx * d2, ny * d2, nz * d2, nw * d2);
-
-    hkSimpleShapePhantom_s00b5_2690* phantom =
-        new hkSimpleShapePhantom_s00b5_2690(body->m_shape, *(const hkTransform_s00b5_2690*)((char*)body->m_motion + 0x10), 0xc);
-    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
-    phantom->removeReference();
-
-    hkLinearCastInput_s00b5_2690 input;
-    input.m_to = to;
-    input.m_maxExtraPenetration = 0.05f;
-    input.m_startPointTolerance = 0.05f;
-    hkClosestCdPointCollector_s00b5_2690 collector;
-    phantom->setPositionAndLinearCast(from, input, collector, 0);
-    if (collector.hasHit()) {
-        float t = collector.m_hitPoint.m_separatingNormal.w;
-        float s = 1.0f - t;
-        hkVector4_s00b5_2690 hit;
-        hit.x = t * to.x + s * from.x;
-        hit.y = t * to.y + s * from.y;
-        hit.z = t * to.z + s * from.z;
-        hit.w = t * to.w + s * from.w;
-        body->setPosition(hit);
-        FUN_00b52230(obj, body);
-        body->setLinearVelocity(hkVector4_zero);
-        body->setAngularVelocity(hkVector4_zero);
-    }
-    ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
-}
-
 // @ 0x00b52e00
 void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientation, void* physObj, const Vector3* positions, u32* results, int count)
 {
@@ -3669,7 +3484,7 @@ void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientat
 
     hkSimpleShapePhantom_s00b5_2690* phantom = new hkSimpleShapePhantom_s00b5_2690(shape, transform, 6);
     shape->removeReference();
-    ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
+    sWorld->addPhantom((hkPhantom_s0108_2350*)phantom);
     phantom->removeReference();
 
     HkContactCollector collector;
@@ -4842,7 +4657,7 @@ void __cdecl FUN_00b55680(Actor_s00b5_5680* self, hkRigidBody_s00b5_5680* otherA
             FUN_00b54230(self, (CObj*)other);
         } else if (self->mFieldAC == 1) {
             bVar9 = flag != 0;
-            PlaceObjectOnSurface((cSpatialObject*)self, (hkRigidBody_s00b5_2690*)other, flag != 0, (int)organism, bit4, bit1, bit2);
+            PlaceObjectOnSurface((SP::cSpatialObject*)self, (hkRigidBody*)other, flag != 0, (int)organism, bit4, bit1, bit2);
         }
     } else {
         FUN_00b3e620(self, (int)organism, bit4, bit1, bit2, flag);
