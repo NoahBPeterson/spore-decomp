@@ -3520,11 +3520,14 @@ public:
 	uint32_t m_userData;               // +8
 };
 
+// How many spheres a convex shape is made of, and whether it needs a buffer for them.
+struct hkCollisionSpheresInfo { int m_numSpheres; bool m_useBuffer; };
+
 // Convex shapes: slot 7 reports the vertex count through an out-parameter, slot 8 fills an aligned vertex buffer.
 class hkConvexView : public hkShape_s01126f80
 {
 public:
-	virtual void getNumVertices(int* out) const;                // +0x1c
+	virtual void getCollisionSpheresInfo(hkCollisionSpheresInfo& info) const;   // +0x1c
 	virtual const hkReal* getVertices(void* buffer) const;      // +0x20
 };
 
@@ -3593,11 +3596,11 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	case 9:
 	{
 		const hkConvexView* convex = (const hkConvexView*)shape;
-		int numVertices;
-		convex->getNumVertices(&numVertices);
-		void* const mem = hkAllocateStack_s01126f80(numVertices);
+		hkCollisionSpheresInfo info;
+		convex->getCollisionSpheresInfo(info);
+		void* const mem = hkAllocateStack_s01126f80(info.m_numSpheres);
 		const hkReal* vertices = convex->getVertices(mem);
-		hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(vertices, 16, numVertices, 1.0f, props);
+		hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(vertices, 16, info.m_numSpheres, 1.0f, props);
 		hkThreadMemory_s01126f80::getInstance().deallocateStack(mem);
 		break;
 	}
