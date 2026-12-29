@@ -136,3 +136,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00accf20@@YAPAXHHH@Z  00accf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AllegianceUpdate@cCityVisualizer@SP@@QAEXXZ  00d5d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?EjectCitizens@cAbandonedCitizenVisualizer@@QAEXHHIUcSPVector3@@0@Z  00d5cfd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?StartSpecialVignette@cCityVisualizer@@QAEXIPAUCCitizen@@@Z  00d5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

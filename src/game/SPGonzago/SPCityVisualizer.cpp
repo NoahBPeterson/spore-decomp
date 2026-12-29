@@ -11389,6 +11389,16 @@ __forceinline ActorVector::~ActorVector()
 static inline VignetteSlot& GetCenterSlot(cCityVisualizer* pVisualizer) { return pVisualizer->mpVignetteSlots[0]; }
 static inline void AddActor(ActorVector& actors, const CitizenRef& actor) { actors.push_back(actor); }
 static inline void TagActors(cCityVisualizer* pVisualizer, Vector3* pCenter, int nCount) { pVisualizer->FUN_00d5c620(pCenter, nCount); }
+static inline cSPVector3 UnitVector(const cSPVector3& v)
+{
+    float fLengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    float fInverseLength = 1.0f / sqrtf(fLengthSquared + g_13ec4b8);
+    Vector3 unit;
+    unit.x = v.x * fInverseLength;
+    unit.y = v.y * fInverseLength;
+    unit.z = v.z * fInverseLength;
+    return unit;
+}
 // @ 0x00d5f4d0
 void cCityVisualizer::StartSpecialVignette(uint vignette_id, CCitizen* pSpecialActor)
 {
@@ -11408,7 +11418,7 @@ void cCityVisualizer::StartSpecialVignette(uint vignette_id, CCitizen* pSpecialA
     }
 
     Vector3 center = pSlot->mPos;
-    Vector3 facing = Normalized(Difference(mCity->GetPoliticalCenter(), center));
+    Vector3 facing = UnitVector(Difference(mCity->GetPoliticalCenter(), center));
     uint id = ((SimClass*)pVM)->CreateEntry((int)vignette_id, (int)0xa080e6cd, (const V3_s00bc_6360*)&center, (const V3_s00bc_6360*)&facing);
     pSlot->FUN_00afa070(id);
     mbSpecialVignetteInProgress = true;
