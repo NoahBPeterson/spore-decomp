@@ -1,1 +1,0 @@
-00a404d0  983  Trixie::ReadTrack: complete; reads a <track> element: name attr, shuffler/rhythm child dispatch, per-attribute gensym atoms and numeric/beats/string value classification. Large EH function with heavy call scheduling and register-allocation differences. difftest UNSUPPORTED (1 unresolved reference: _atof). flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
