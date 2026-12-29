@@ -28,3 +28,4 @@
 ../src/game/RenderWare/rwstream.cpp  ?Stream_ReleaseChunk@@YIXPAXHPAD@Z  011e7c70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwstream.cpp  ?Stream_Destroy@@YIXPAXH@Z  011e7cf0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/rwstream.cpp  ?getfreerequest@@YA?AURequestHandle@@PAUStreamState@@@Z  011e6660  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwstream.cpp  ?restartstream@@YAXPAXI@Z  011e7100  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

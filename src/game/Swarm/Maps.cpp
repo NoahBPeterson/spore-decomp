@@ -285,7 +285,7 @@ struct cMapInfo_s00a7_5dd0 {
     void   SampleColor(float* out, const float* p);             // 0x00a76240
     void   Init9(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner, uint8_t a6);  // 0x00a76420
     float  SampleBit(const float* p);                           // 0x00a764c0
-    void   SampleNormal(float* out, const float* p);            // 0x00a765f0
+    cSPVector3 SampleNormal(const float* p);                    // 0x00a765f0
     float* SampleTangent(float* out, uint32_t a);               // 0x00a76970
     void   SampleScalar4(float* out, uint32_t a);               // 0x00a76990
     void   Init12(const float* rect, int a2, int a3, uint8_t a4, IcOwner_s00a7_5dd0* owner); // 0x00a769b0
@@ -313,7 +313,7 @@ struct IValue {
     virtual void  v14();
     virtual bool  Test(float* p);                             // +0x18
     virtual bool  Empty();                                    // +0x1c
-    virtual float Scale(float x);                             // +0x20
+    virtual float Scale(float* p);                            // +0x20
     virtual cSPVector3 EvalVec3(int id);                      // +0x24
     virtual cSPVector3 EvalVec4(int id);                      // +0x28
     virtual cSPVector4 EvalVec4b(int id);                     // +0x2c
@@ -366,7 +366,7 @@ struct __declspec(novtable) MapInfo : SwarmRef {
     void GetRect(float* out);                                         // 0x00a76fb0
     bool ContainsPoint(float* p);                                     // 0x00a77020
     bool IsEmpty();                                                   // 0x00a770a0
-    float Eval(float x);                                              // 0x00a77100
+    float Eval(float* p);                                             // 0x00a77100
     float* EvalVec3(float* out, int id);                              // 0x00a77250
     float* EvalVec4(float* out, int id);                              // 0x00a775a0
     float* EvalVec4b(float* out, int id);                             // 0x00a77830
@@ -949,58 +949,57 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+// the smaller and the larger of two texel coordinates
+static inline const int& MinInt(const int& a, const int& b) { return a < b ? a : b; }
+static inline const int& MaxInt(const int& a, const int& b) { return a > b ? a : b; }
+static inline float Length_a765f0(const cSPVector3& v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+static inline void Normalize_a765f0(cSPVector3& v)
+{
+    const float inv = 1.0f / Length_a765f0(v);
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+}
 // @ 0x00a765f0
-void cMapInfo_s00a7_5dd0::SampleNormal(float* out, const float* p)
+cSPVector3 cMapInfo_s00a7_5dd0::SampleNormal(const float* p)
 {
     int cx, cy;
     float fx, fy;
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int stride = m44;
+    const int x0 = MaxInt(cx - 1, 0);
+    const int x1 = MinInt(cx + 1, m20 - 1);
+    const int x2 = MinInt(cx + 2, m20 - 1);
+    const int above = cy - 1;
+    const int y0 = MaxInt(above, 0);
+    const int y1 = MinInt(cy + 1, m24 - 1);
+    const int y2 = MinInt(cy + 2, m24 - 1);
+    const int y = cy;
+    const int x = cx;
 
-    int cols = (int)m20;
-    int rows = (int)m24;
-    int c0 = cx - 1; if (c0 < 0) c0 = 0;
-    int c1 = cx + 1; if (c1 >= cols - 1) c1 = cols - 1;
-    int c2 = cx + 2; if (c2 >= cols - 1) c2 = cols - 1;
-    int r0 = cy - 1; if (r0 < 0) r0 = 0;
-    int r1 = cy + 1; if (r1 >= rows - 1) r1 = rows - 1;
-    int r2 = cy + 2; if (r2 >= rows - 1) r2 = rows - 1;
+    const float s11 = GetMapBit(*this, x, y);
+    const float s12 = GetMapBit(*this, x, y1);
+    const float s10 = GetMapBit(*this, x, y0);
+    const float s13 = GetMapBit(*this, x, y2);
+    const float dy0 = Lerp_a75960(s12 - s10, s13 - s11, fy);
 
-#define BIT(col, row) ((float)((q[(row) * stride + ((col) >> 3)] >> ((col) & 7)) & 1))
+    const float s21 = GetMapBit(*this, x1, y);
+    const float s22 = GetMapBit(*this, x1, y1);
+    const float s20 = GetMapBit(*this, x1, y0);
+    const float s23 = GetMapBit(*this, x1, y2);
+    const float dy1 = Lerp_a75960(s22 - s20, s23 - s21, fy);
 
-    float A  = BIT(cx, cy);
-    float B  = BIT(cx, r1);
-    float C  = BIT(cx, r0);
-    float L  = BIT(cx, r2);
-    float D  = BIT(c1, cy);
-    float E  = BIT(c1, r1);
-    float F  = BIT(c1, r0);
-    float J2 = BIT(c1, r2);
-    float G  = BIT(c0, cy);
-    float H  = BIT(c0, r1);
-    float I  = BIT(c2, cy);
-    float P  = BIT(c2, r1);
+    const float s01 = GetMapBit(*this, x0, y);
+    const float s31 = GetMapBit(*this, x2, y);
+    const float dx0 = Lerp_a75960(s21 - s01, s31 - s11, fx);
 
-    float t1 = B - C;
-    float t2 = ((L - A) - t1) * fy + t1;
-    float t3 = E - F;
-    float t4 = ((I - A) - (D - G)) * fx + (D - G);
-    float t5 = E - H;
+    const float s02 = GetMapBit(*this, x0, y1);
+    const float s32 = GetMapBit(*this, x2, y1);
+    const float dx1 = Lerp_a75960(s22 - s02, s32 - s12, fx);
 
-    float nx = (((((P - B) - t5) * fx + t5) - t4) * fy + t4) * mScaleX * -0.5f;
-    float ny = (((((J2 - D) - t3) * fy + t3) - t2) * fx + t2) * mScaleY * -0.5f;
-
-    out[0] = nx;
-    out[1] = ny;
-    out[2] = 1.0f;
-
-    float len = 1.0f / sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-    out[2] = len;
-    out[0] = nx * len;
-    out[1] = ny * len;
-#undef BIT
+    cSPVector3 normal(Lerp_a75960(dx0, dx1, fy) * mScaleX * -0.5f, Lerp_a75960(dy0, dy1, fx) * mScaleY * -0.5f, 1.0f);
+    Normalize_a765f0(normal);
+    return normal;
 }
 }}
 
@@ -1401,27 +1400,27 @@ bool MapInfo::IsEmpty()
         && ((v = mp74) == 0 || v->Empty())
         && ((v = mp78) == 0 || v->Empty());}
 
+inline const float& Min_00a77100(const float& a, const float& b) { return a > b ? b : a; }
+inline const float& Max_00a77100(const float& a, const float& b) { return b > a ? b : a; }
+
 // @ 0x00a77100
-float MapInfo::Eval(float x)
+float MapInfo::Eval(float* p)
 {
     float a, b, c;
-    if (mp70) a = (float)mp70->Scale(x);
-    else       a = m40;
-    if (mp74) b = (float)mp74->Scale(x);
-    else       b = m50;
-    if (mp78) c = (float)mp78->Scale(x);
-    else       c = m60;
+    if (IValue* v = mp70) a = v->Scale(p); else a = m40;
+    if (IValue* v = mp74) b = v->Scale(p); else b = m50;
+    if (IValue* v = mp78) c = v->Scale(p); else c = m60;
 
     switch (m14) {
     case 0: return a;
-    case 1: return b + a;
-    case 2: return b * a;
+    case 1: return a + b;
+    case 2: return a * b;
     case 3: return a - b;
-    case 4: return a > b ? b : a;
-    case 5: return b > a ? b : a;
-    case 6: return c + b * a;
-    default: return 0.0f;
+    case 4: return Min_00a77100(a, b);
+    case 5: return Max_00a77100(a, b);
+    case 6: return a * b + c;
     }
+    return 0.0f;
 }
 
 // One direction input of an operation map: the value of the connected map, or the constant when none is connected.

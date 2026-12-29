@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/cmn/_at_01140000.cpp  ?AddSlot@SlotPool@core@audio@rw@@QAEEPAXHHHHE@Z  0114c8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140030@@YAHHH@Z  01140030  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_011400a0@@YAHHH@Z  011400a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140290@@YAMPAX@Z  01140290  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -55,7 +56,6 @@
 ../src/game/cmn/_at_01140000.cpp  ?Swap16Bytes@core@audio@rw@@YIXPAEPBE@Z  0114c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Init@SampleRegions@core@audio@rw@@QAE_NPBEI@Z  0114c7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Reset@SampleRegions@core@audio@rw@@QAEXPBEI@Z  0114c880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/_at_01140000.cpp  ?AddSlot@SlotPool@core@audio@rw@@QAEEPAXHEHHE@Z  0114c8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?CopyVibratoBuffers@core@audio@rw@@YAHPAUVibratoBuffers@123@PAUMixTarget@123@@Z  0114c950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?RenderLfo@core@audio@rw@@YAHPAULfoVoice@123@PAUMixTarget@123@@Z  0114ca30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Process@Send_s0114cb60@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@D@Z  0114cb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -78,3 +78,4 @@
 ../src/game/cmn/_at_01140000.cpp  ?Process@ReverbModel1_s0114cb60@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@@Z  0114d3e0  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Antialias@CMpegLayer3Base_s01145d10@@QAEXHHPAM@Z  01146200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?AddToOutput@EALayer3Core_s01149f70@@QAEXPAPAM0HHHPBMD@Z  0114aa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Reorder@CMpegLayer3Base_s01145d10@@QAEXHHPAM0@Z  01145d10  /O2 /MD /Gy /TP /Isrc/game/include

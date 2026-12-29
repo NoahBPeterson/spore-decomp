@@ -1,5 +1,9 @@
 # source  symbol  va  flags
+../src/game/RenderWare/_at_01200000.cpp  ?GetInterval@AABB@@QAEHPAM0PBM@Z  01204a50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m012041a0@Tree@@QAEXXZ  012041a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  _FUN_01205a30  01205a30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?InitFixupTable@@YAHPAUFixupTable@@PAUArenaCtx@@@Z  01200ee0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01201a20@@YAHPAUVolumeCastResult@@PBU__m128@@1111@Z  01201a20  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?FixupCallback@@YAHHPAUFixup4@@@Z  01200f80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseOneReversed@@YAPAUBase20Ctx@@PAHPAU1@@Z  01200fb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?RebaseDeltaFrom@@YAXPAH0@Z  01200fd0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -106,3 +110,5 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?LinearCast@cPickQueryItem_540@@QBEHPBU__m128@@0PBXPAUVolumeCastResult@@@Z  01203ee0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?Transform@AABB@@QAEPAU1@PAU1@PBVMatrix44Affine@vpu@math@rw@@@Z  01204780  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?LineSegIntersect@SphereVolume@@QAEHPBU__m128@@0PBVMatrix44Affine@vpu@math@rw@@PAX@Z  01206e50  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?lerp2@hkSweptTransformUtil@@SAXABUhkSweptTransform@@MAAUhkTransform_s01209f50@@@Z  01209c50  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?lerp2Ha@hkSweptTransformUtil@@SAXABUhkSweptTransform@@MMAAUhkTransform_s01209f50@@@Z  01209f50  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

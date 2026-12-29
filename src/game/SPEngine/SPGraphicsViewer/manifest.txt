@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetTransform@cViewer@SP@@QAEXABUcSPMatrix4@@@Z  007c4c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ??_GhkReferencedObjectLocal@@UAEPAXI@Z  004b8ef0  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ??_GhkWorldCinfoLocal@@UAEPAXI@Z  004b8f50  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ??0hkCollisionFilterLocal@@QAE@XZ  004b9010  /Od /Oy /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

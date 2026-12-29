@@ -309,7 +309,7 @@ class StreamBuffer { public: StreamBuffer(unsigned int readSize, unsigned int wr
 namespace rw { namespace graphics {
 class RasterReceiver { public: void D3D9ReleaseResources(); int SetMipLevelData(const void* src, unsigned char level);
     unsigned int D3D9GetMipLevelSize(unsigned char level);                             // 0x011f0000
-    bool FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); };    // 0x011f0440
+    int FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level); };    // 0x011f0440
 struct GraphicsHolder;
 int RasterFixup(RasterReceiver* x, GraphicsHolder* holder);                    // 0x011f06c0
 } }
@@ -3732,59 +3732,77 @@ bool AsyncReqRasterChain::Start(JobRef* out)
     return true;
 }
 
+struct R00767700 { void resize_00767700(unsigned int count, const unsigned int& value); };   // 0x00767700, eastl::vector::resize
+// One entry of an ability list: a block of shader data of a given kind.
+struct AbilityData_007679f0 {
+    uint16_t mKind;      // +0x04
+    uint16_t mSize;      // +0x06
+    void* mpData;        // +0x08
+    AbilityData_007679f0() {}
+    AbilityData_007679f0(uint32_t kind, int size, void* data) : mKind(kind), mSize(size), mpData(data) {}
+    AbilityData_007679f0(uint32_t kind, int size) : mKind(kind), mSize(size), mpData(this + 1) {}
+    void* Data() const { return mpData; }
+    uint8_t* Bytes() const { uint8_t* const bytes = (uint8_t*)mpData; return bytes; }
+    virtual void DeletingDtor(int flags);
+};
+struct EffectObject_0077d710 : AbilityData_007679f0 {
+    uint32_t mCount;     // +0x0c
+    SlotEnt mSlots[6];   // +0x10
+    EffectObject_0077d710();   // 0x0040d010
+};
+struct TextureSource_007679f0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7();
+    virtual cAtomicRefObject* GetTexture(int instance, int group, int flags);
+};
+static __forceinline void SetKey(KeyDef& id, const Color3& color)
+{
+    id.a = color.r;
+    id.b = color.g;
+    id.key = color.b;
+}
+
 // @ 0x007679f0
 bool __stdcall ReadAbilityList(IStream* stream, char* obj, void* key)
 {
-    (void)key;
-    uint32_t count = 0;
+    MeshChunkVector& list = ((MeshVec*)obj)->mChunks;
+    uint32_t count;
     if (!EA::IO::ReadBytes(stream, &count, 4))
         return false;
     if (!EA::IO::HasRoom(stream, 4, (int)count))
         return false;
-    uint32_t zero = 0;
-    VecResizeInt(obj + 8, 0, (int)count, &zero);
+    ((R00767700&)list).resize_00767700(count, 0);
     for (uint32_t i = 0; i < count; i++) {
         uint32_t kind;
         if (!EA::IO::ReadBytes(stream, &kind, 4))
             return false;
-        void* p;
-        if (kind == 0x20d) {
-            p = operator new[](0x70, "Editor", 0, 0, 0, 0);
-            if (p) CtorEditor(p, 0);
-            uint32_t n;
-            if (!EA::IO::ReadBytes(stream, &n, 4) || n > 6)
+        if (kind != 0x20d) {
+            const int size = tableLookup(kind);
+            AbilityData_007679f0* const data = new (g_pSPMemPool->LockedAlloc(size + sizeof(AbilityData_007679f0), 0, 0, 0, 0, 0)) AbilityData_007679f0(kind, size);
+            if (!EA::IO::ReadBytes(stream, data->Data(), size)) {
+                data->DeletingDtor(1);
                 return false;
-            *(uint32_t*)((char*)p + 0xc) = n;
-            char* item = (char*)p + 0x10;
-            for (uint32_t j = 0; j < n; j++, item += 0x10) {
-                if (!EA::IO::ReadBytes(stream, item, 0x10))
-                    return false;
-                int in[3] = {0, 0, 0};
-                if (!EA::IO::ReadBytes(stream, &in[0], 4) || !EA::IO::ReadBytes(stream, &in[2], 4))
-                    return false;
-                const Color3 color = ResolveColor((KeyDef*)in);
-                in[0] = color.r;
-                in[1] = color.g;
-                in[2] = color.b;
-                void* mm = (void*)SP::TextureManager();
-                int img = ((int(__thiscall*)(void*, int, int, int))(*(void***)mm)[8])(mm, in[0], in[2], 4);
-                ((cAtomicRefPtr*)(item + 4))->operator=((cAtomicRefObject*)img);
             }
+            list[i] = (MeshChunk*)data;
         } else {
-            int size = tableLookup((unsigned short)kind);
-            p = g_pSPMemPool->LockedAlloc(size + 0xc, 0, 0, 0, 0, 0);
-            if (p) {
-                *(short*)((char*)p + 4) = (short)kind;
-                *(void**)p = (void*)0x13ef094;
-                *(unsigned short*)((char*)p + 6) = (unsigned short)size;
-                *(void**)((char*)p + 8) = (char*)p + 0xc;
-            }
-            if (!EA::IO::ReadBytes(stream, *(void**)((char*)p + 8), size)) {
-                ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
+            EffectObject_0077d710* const effect = new ("Editor", 0, 0, 0, 0) EffectObject_0077d710();
+            uint32_t slots;
+            if (!EA::IO::ReadBytes(stream, &slots, 4) || slots > 6)
                 return false;
+            effect->mCount = slots;
+            for (uint32_t j = 0; j < slots; j++) {
+                SlotEnt& slot = effect->mSlots[j];
+                if (!EA::IO::ReadBytes(stream, &slot, sizeof(slot)))
+                    return false;
+                KeyDef id = {0, 0, 0};
+                if (!EA::IO::ReadBytes(stream, &id.a, 4) || !EA::IO::ReadBytes(stream, &id.key, 4))
+                    return false;
+                const Color3& color = ResolveColor(&id);
+                (Color3&)id = color;
+                ((cAtomicRefPtr&)slot.ref) = ((TextureSource_007679f0*)SP::TextureManager())->GetTexture(id.a, id.key, 4);
             }
+            list[i] = (MeshChunk*)effect;
         }
-        *(void**)(*(int*)(obj + 8) + i * 4) = p;
     }
     return true;
 }

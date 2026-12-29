@@ -463,14 +463,14 @@ struct cDistributeRenderer {                              // retail cIRenderer i
     virtual void Slot5();                                 // +0x14
     virtual void CreateTextureSet(cITextureParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID); // +0x18
     virtual void ReleaseUnshared(int setID);              // +0x1c
-    virtual void SetTextureSetColor(int setID, const Vec3f* color, float alpha);          // +0x20
+    virtual void SetTextureSetBounds(int setID, const Vec3f* bounds, float scale);        // +0x20
     virtual void SetTextureSetVisible(int setID, bool visible);                           // +0x24
-    virtual void Slot10();                                // +0x28
+    virtual void SetTextureSetColor(int setID, const Vec3f* color, float alpha);          // +0x28
     virtual void CreateModelSet(cIModelParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID);     // +0x2c
     virtual void ReleaseShared(int setID);                // +0x30
-    virtual void SetModelSetColor(int setID, const Vec3f* color, float alpha);            // +0x34
+    virtual void SetModelSetBounds(int setID, const Vec3f* bounds, float scale);          // +0x34
     virtual void SetModelSetVisible(int setID, bool visible);                             // +0x38
-    virtual void Slot15();                                // +0x3c
+    virtual void SetModelSetColor(int setID, const Vec3f* color, float alpha);            // +0x3c
     virtual void Slot16();                                // +0x40
     virtual void Slot17();                                // +0x44
     virtual void Slot18();                                // +0x48
@@ -1064,13 +1064,10 @@ cSurfaceRec* UninitCopySurfaceRecs(cSurfaceRec* first, cSurfaceRec* last, cSurfa
 }}  // namespace EA::Swarm
 
 // @ 0x00a88350
-int cDistributeEffect::IsEmitMapDirty()
+bool cDistributeEffect::IsEmitMapDirty()
 {
-    cIMap* v = mEmitMap;
-    if (v != 0 && !static_cast<bool>((mFlags >> 10) & 1) &&
-        v->ModificationCount() != mMapModCount)
-        return 1;
-    return 0;
+    cIMap* const map = mEmitMap;
+    return map != 0 && !static_cast<bool>((mFlags >> 10) & 1) && map->ModificationCount() != mMapModCount;
 }
 
 // @ 0x00a88390
@@ -1784,6 +1781,7 @@ static __forceinline void CopyXf_00a8a450(XfCopy_00a8a450& d, uint16_t flags, co
     d.mRotation.zAxis = r2;
 }
 
+template <class V> static __forceinline cIComponent*& FrontOf(V& v) { return *v.mpBegin; }
 static __forceinline const int& MinRef_00a8a450(const int& a, const int& b)
 {
     return (a < b) ? a : b;
@@ -4980,6 +4978,8 @@ BumpFlat110_s(step); BumpInline32(step); BumpInline32(step); BumpInline32(step);
     }
 }
 
+static __forceinline bool TestFlag(uint32_t flags, int bit);
+
 // @ 0x00a92450
 bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
 {
@@ -4987,7 +4987,7 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         if (param != 0xe) {
             switch (param) {
             case 1: {
-                if ((mFlags >> 0xd) & 1)
+                if (TestFlag(mFlags, 13))
                     mSizeScale = data[0];
                 break;
             }
@@ -5003,29 +5003,31 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         } else {
             if (mSetID >= 0) {
                 uint32_t flags = mDesc->mFlags;
-                return mWorld->GetRenderer()->SetShaderParams((~static_cast<int>(flags >> 8)) & 1, mSetID, 0, count, data);
+                return mWorld->GetRenderer()->SetShaderParams(!TestFlag(flags, 8), mSetID, 0, count, data);
             }
         }
     } else {
         switch (param) {
+        case 0x11: {
+            mSubdivOffset = *reinterpret_cast<const Vec3f*>(data);
+            float s = mDesc->mScale;
+            mSubdivScale = MakeVec3(s, s, s);
+            MulVec3(&mSubdivScale, reinterpret_cast<const Vec3f*>(data + 3));
+            return true;
+        }
         case 0x10: {
             cDistributeDescription* d = mDesc;
-            if (!((d->mFlags >> 2) & 1))
+            if (!TestFlag(d->mFlags, 2))
                 break;
             float v0 = d->mAltitudeRange[0];
             float v1 = d->mAltitudeRange[1];
-            const float* p = data;
-            int i = 0;
-            if (count > 0) {
-                do {
-                    if (count == 2 || static_cast<int>(p[2]) == static_cast<int>(d->mOverrideSet)) {
-                        v0 = p[0];
-                        v1 = p[1];
-                        break;
-                    }
-                    i += 3;
-                    p += 3;
-                } while (i < count);
+            for (int i = 0; i < count; i += 3) {
+                const float* p = data + i;
+                if (count == 2 || SseRoundToInt(p[2]) == mDesc->mOverrideSet) {
+                    v0 = p[0];
+                    v1 = p[1];
+                    break;
+                }
             }
             if (mAltitudeRange.x != v0 || !(mAltitudeRange.y == v1)) {
                 mAltitudeRange.x = v0;
@@ -5034,25 +5036,18 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
             }
             return true;
         }
-        case 0x11: {
-            mSubdivOffset = MakeVec3(data[0], data[1], data[2]);
-            float s = mDesc->mScale;
-            mSubdivScale = MakeVec3(s, s, s);
-            Vec3f scaleMul = MakeVec3(data[3], data[4], data[5]);
-            MulVec3(&mSubdivScale, &scaleMul);
-            return true;
-        }
         case 0x14: {
-            if ((mFlags >> 0xd) & 1) {
+            if (TestFlag(mFlags, 13)) {
                 if (count == 1) {
                     mSizeScale = data[0];
                     return true;
                 }
                 mSizeScale = 1.0f;
                 float want = static_cast<float>(mDesc->mOverrideSet);
-                for (int i = 0; i < count; i += 2) {
-                    if (data[i + 1] == want) {
-                        mSizeScale = data[i];
+                const float* p = data;
+                for (int i = 0; i < count; i += 2, p += 2) {
+                    if (p[1] == want) {
+                        mSizeScale = p[0];
                         break;
                     }
                 }
@@ -5063,9 +5058,10 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
         case 0x101: {
             mLODAlphaScale.x = data[2];
             mLODAlphaScale.y = data[5];
+            _ReadWriteBarrier();  // Keep both LOD stores ahead of the description load.
             if (mDesc->mEffectType >= 1) {
-                unsigned n = mEffects.size();
-                for (unsigned i = 0; i < n; ++i)
+                const int n = mEffects.size();
+                for (int i = 0; i < n; ++i)
                     mEffects[i]->SetFloatParams(param, data, count);
             }
             return true;
@@ -5074,18 +5070,12 @@ bool cDistributeEffect::SetFloatParams(int param, const float* data, int count)
     }
 
     // default: propagate to children, then store in the child parameter block.
-    unsigned n = mEffects.size();
     bool changed = false;
-    for (unsigned i = 0; i < n; ++i) {
-        bool r = mEffects[i]->SetFloatParams(param, data, count);
-        changed = r || changed;
-    }
-    if (mChildParams == 0) {
-        cEffectParams* p = static_cast<cEffectParams*>(EAAllocate(sizeof(cEffectParams), "Swarm", 0, 0, 0, 0));
-        if (p)
-            ::new (p) cEffectParams();
-        mChildParams = p;
-    }
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i)
+        changed = mEffects[i]->SetFloatParams(param, data, count) || changed;
+    if (mChildParams == 0)
+        mChildParams = new ("Swarm", 0, 0, 0, 0) cEffectParams();
     mChildParams->FloatStore(param, data, count);
     return changed;
 }
@@ -5521,10 +5511,10 @@ int cDistributeEffect::UpdateSamples(int target)
                 cDistributeRenderer* w = mWorld->GetRenderer();
                 bool isModel = static_cast<unsigned char>((mDesc->mFlags >> 8) & 1) != 0;
                 if (isModel) {
-                    w->SetModelSetColor(mSetID, &bounds.mMin, maxScale);
+                    w->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetModelSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 } else {
-                    w->SetTextureSetColor(mSetID, &bounds.mMin, maxScale);
+                    w->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetTextureSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 }
             }
@@ -5536,28 +5526,36 @@ int cDistributeEffect::UpdateSamples(int target)
     return result;
 }
 
+static __forceinline bool HasBit(uint32_t f, int b) { return ((f >> b) & 1) != 0; }
+static __forceinline const int& MinRef(const int& a, const int& b) { return b < a ? b : a; }
+template <class V> static __forceinline bool AnyRunning(V& v)
+{
+    for (int i = 0, n = (int)v.size(); i < n; ++i)
+        if (v.mpBegin[i]->IsRunning())
+            return true;
+    return false;
+}
+
 // @ 0x00a934e0
 void cDistributeEffect::ApplyEffect(float dt, float time, cComponentStats* stats)
 {
     mCurrentAlphaScale = (mLODAlphaScale.x + (mLODAlphaScale.y - mLODAlphaScale.x) * time) * mAlphaScale;
 
     if (mSetID >= 0) {
-        cDistributeRenderer* w = mWorld->GetRenderer();
-        if (mDesc->mFlags & 0x100)
-            w->SetModelSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
+        if (HasBit(mDesc->mFlags, 8))
+            mWorld->GetRenderer()->SetModelSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
         else
-            w->SetTextureSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
+            mWorld->GetRenderer()->SetTextureSetColor(mSetID, &mColorScale, mCurrentAlphaScale);
     }
 
-    if (!mSurfaceStateData.empty() && !((mFlags >> 6) & 1)) {
+    if (!mSurfaceStateData.empty() && !HasBit(mFlags, 6)) {
         for (cSurfaceRec* rec = mSurfaceRecs.mpBegin; rec != mSurfaceRecs.mpEnd; ++rec) {
-            void* state = mSurfaceStateData.mpBegin + rec->mStateDataOffset;
-            rec->mpSurface->UpdateSurfaceState(rec->mSurfaceInfo, &mSourceTransform, &mRigidTransform, state);
+            rec->mpSurface->UpdateSurfaceState(rec->mSurfaceInfo, &mSourceTransform, &mRigidTransform, mSurfaceStateData.mpBegin + rec->mStateDataOffset);
         }
         mFlags |= 0x40;
     }
 
-    if (mEmitMap != 0 && !((mFlags >> 0xa) & 1)) {
+    if (mEmitMap != 0 && !HasBit(mFlags, 10)) {
         uint32_t mods = mEmitMap->ModificationCount();
         if (mMapModCount != mods) {
             mMapModCount = mods;
@@ -5566,59 +5564,46 @@ void cDistributeEffect::ApplyEffect(float dt, float time, cComponentStats* stats
         }
     }
 
-    if (mRenderSampleCount != mTargetSampleCount) {
-        if (!(mDesc->mFlags & 0x1000)) {
-            if (stats->mDistributeBudget == 0) {
-                stats->mDistributeUpdated += UpdateSamples(mGlobalParams ? mGlobalParams->mMaxDistributeSamples : 0);
-            } else {
-                int want = stats->mDistributeBudget - stats->mDistributeUpdated;
-                if (want > 0) {
-                    int cap = mGlobalParams->mMaxDistributeSamples;
-                    if (want > cap) want = cap;
-                    stats->mDistributeUpdated += UpdateSamples(want);
-                }
-            }
-        } else {
+    if (mTargetSampleCount != mRenderSampleCount) {
+        if (HasBit(mDesc->mFlags, 12)) {
             UpdateSamples(0);
+        } else if (stats->mDistributeBudget) {
+            const int want = stats->mDistributeBudget - stats->mDistributeUpdated;
+            if (want > 0)
+                stats->mDistributeUpdated += UpdateSamples(MinRef(mGlobalParams->mMaxDistributeSamples, want));
+        } else {
+            stats->mDistributeUpdated += UpdateSamples(mGlobalParams->mMaxDistributeSamples);
         }
     }
 
-    if (mRenderSampleCount == mTargetSampleCount && mDesc->mEffectIndex >= 0) {
+    if (mTargetSampleCount == mRenderSampleCount && mDesc->mEffectIndex >= 0) {
         if (mDesc->mEffectType >= 1) {
-            if (mDesc->mFlags & 0x4000) {
-                if (!(mFlags & 0x1000)) {
+            if (HasBit(mDesc->mFlags, 14)) {
+                if (!HasBit(mFlags, 12)) {
                     Start(dt, time, stats);
-                } else if (static_cast<cDistributeEffect*>(*mEffects.mpBegin)->IsEmitMapDirty()) {
-                    for (cIComponent** it = mEffects.mpBegin; it != mEffects.mpEnd; ++it)
-                        (*it)->ApplyEffect(dt, time, stats);
+                } else if (static_cast<cDistributeEffect*>(FrontOf(mEffects))->IsEmitMapDirty()) {
+                    for (int i = 0, n = (int)mEffects.size(); i < n; ++i)
+                        mEffects.mpBegin[i]->ApplyEffect(dt, time, stats);
                     mFlags &= ~0x1000;
                 }
             } else {
-                for (cIComponent** it = mEffects.mpBegin; it != mEffects.mpEnd; ++it)
-                    (*it)->ApplyEffect(dt, time, stats);
+                for (int i = 0, n = (int)mEffects.size(); i < n; ++i)
+                    mEffects.mpBegin[i]->ApplyEffect(dt, time, stats);
                 stats->mChildEffects += static_cast<int>(mEffects.size());
             }
-        } else if (mMapModCount == 0 || (mDesc->mFlags & 0x800)) {
-            bool anyRunning = false;
-            for (cIComponent** it = mEffects.mpBegin; it != mEffects.mpEnd; ++it) {
-                if ((*it)->IsRunning()) {
-                    anyRunning = true;
-                    break;
-                }
-            }
-            if (!anyRunning)
+        } else if (mMapModCount == 0 || HasBit(mDesc->mFlags, 11)) {
+            if (!AnyRunning(mEffects))
                 Stop(0);
         }
     }
 
     if (stats != 0 && mSetID >= 0) {
-        int sampleCount = static_cast<int>(mRenderSamples.size());
-        if (mDesc->mFlags & 0x100) {
-            stats->mModelSamples += sampleCount;
-            stats->mModelRendered += sampleCount * mRenderCount;
+        if (HasBit(mDesc->mFlags, 8)) {
+            stats->mModelSamples += static_cast<int>(mRenderSamples.size());
+            stats->mModelRendered += static_cast<int>(mRenderSamples.size()) * mRenderCount;
         } else {
-            stats->mTextureSamples += sampleCount;
-            stats->mTextureRendered += sampleCount * mRenderCount;
+            stats->mTextureSamples += static_cast<int>(mRenderSamples.size());
+            stats->mTextureRendered += static_cast<int>(mRenderSamples.size()) * mRenderCount;
         }
         mRenderCount = 0;
     }
@@ -6340,7 +6325,6 @@ class cDistributeEffect_s00a91860 { public:
   SampleVec_s00a91860& samples() { return at<SampleVec_s00a91860>(0xa8); }
   SurfaceRecVec_s00a91860& surfaceRecs() { return at<SurfaceRecVec_s00a91860>(0x11c); }
   void PinSamplesToSurface(int first, int last);
-  void Start(void* a, void* b, int* counts);
   void Shutdown();
   void Start(int renderSet);
   void Stop(int renderSet);
@@ -6356,65 +6340,86 @@ void ClearBitVector(void* begin, int end, void* endField);
 struct StubEffect_s00a91860 { void e3(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
 void operator_delete(void* p);
-// @ 0x00a91e40
-void cDistributeEffect_s00a91860::Start(void* a, void* b, int* counts)
+}  // namespace migrated_00a91860
+namespace EA { namespace Swarm {
+static float kMaxFloat = 3.402823466e+38f;                            // 0x01565020
+
+inline EA::Swarm::cBoundingBox::cBoundingBox(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
 {
-  this->setFlags(this->flags() | 0x1000u);
-  RefPtrVec_s00a91860& fx = this->effects();
-  int n = fx.size();
-  for (int i = 0; i < n; ++i) {
-    int* child = (int*)fx.mpBegin[i];
-    if (child[0x34] != child[0x35]) {
-      ((void (*)(int*, void*, void*, int))*(void**)(*child + 0x14))(child, a, b, 0);
-      (void)counts;
-      if (child[0x34] != child[0x35]) this->setFlags(this->flags() & ~0x1000u);
-    }
-  }
-  if (this->flags() >> 0xc & 1) {
-    if (this->at<int>(0xec) >= 0) {
-      cRenderTarget_s00a91860* rt = this->at<cRenderer_s00a91860*>(0x1c)->GetTarget();
-      if ((this->flags() >> 0xe & 1) == 0) rt->t2(); else rt->t5();
-      (void)rt;
-      this->at<int>(0xec) = -1;
-    }
-    reinterpret_cast<EA::Swarm::cDistributeEffect*>(this)->CreateRenderSet();
-    if (this->at<int>(0xec) >= 0) {
-      float fMin = *(float*)0x01565020;
-      float fMax = fMin;
-      float loX = fMax, hiX = -fMin;
-      float loY = fMax, hiY = -fMin;
-      float loZ = fMax, hiZ = -fMin;
-      float maxW = 0.0f;
-      int m = fx.size();
-      for (int i = 0; i < m; ++i) {
-        uint8_t* child = (uint8_t*)this->effects().mpBegin[i];
-        int cBegin = *(int*)(child + 0xa8);
-        int cEnd = *(int*)(child + 0xac);
-        int cN = (cEnd - cBegin) / 0x4c;
-        float s0 = this->at<float>(0xbc + 0x38);
-        (void)s0;
-        for (int j = 0; j < cN; ++j) {
-          float* v = (float*)(unsigned)(cBegin + j * 0x4c + 0xc);
-          if (v[-2] < loX) loX = v[-2];
-          if (hiX < v[-2]) hiX = v[-2];
-          if (v[-1] < loY) loY = v[-1];
-          if (hiY < v[-1]) hiY = v[-1];
-          if (v[0] < loZ) loZ = v[0];
-          if (hiZ < v[0]) hiZ = v[0];
-          if (v[1] > maxW) maxW = v[1];
-        }
-      }
-      cRenderTarget_s00a91860* rt = this->at<cRenderer_s00a91860*>(0x1c)->GetTarget();
-      if ((this->flags() >> 0xe & 1) == 0) {
-        if (loX != fMax) { rt->t0(); rt->t1(); }
-      } else if (loX != fMax) {
-        rt->t4(); rt->t5();
-      }
-      (void)rt;
-    }
-  }
-  counts[2] += fx.size();
+    mMin = MakeVec3(minX, minY, minZ);
+    mMax = MakeVec3(maxX, maxY, maxZ);
 }
+
+static __forceinline Vec4f MakeVec4(float x, float y, float z, float w)
+{
+    Vec4f v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    v.w = w;
+    return v;
+}
+
+// @ 0x00a91e40
+void cDistributeEffect::Start(float dt, float time, cComponentStats* stats)
+{
+    mFlags |= 0x1000;
+
+    const int numEffects = mEffects.size();
+    for (int i = 0; i < numEffects; ++i) {
+        cDistributeEffect* const effect = static_cast<cDistributeEffect*>(mEffects[i]);
+        if (effect->mTargetSampleCount != effect->mRenderSampleCount) {
+            effect->ApplyEffect(dt, time, stats);
+            if (effect->mTargetSampleCount != effect->mRenderSampleCount)
+                mFlags &= ~0x1000;
+        }
+    }
+
+    if (TestFlag(mFlags, 12)) {
+        if (mSetID >= 0) {
+            if (TestFlag(mFlags, 14))
+                mWorld->GetRenderer()->ReleaseShared(mSetID);
+            else
+                mWorld->GetRenderer()->ReleaseUnshared(mSetID);
+            mSetID = -1;
+        }
+        CreateRenderSet();
+
+        if (mSetID >= 0) {
+            const float big = kMaxFloat;
+            EA::Swarm::cBoundingBox bounds(big, big, big, -big, -big, -big);
+            float maxScale = 0.0f;
+            const int count = mEffects.size();
+            for (int i = 0; i < count; ++i) {
+                const Vec4f& source = mSamples[i].mColorAlpha;
+                cDistributeEffect* const effect = static_cast<cDistributeEffect*>(mEffects[i]);
+                const Vec4f color = MakeVec4(source.x, source.y, source.z, source.w);
+                const int numSamples = effect->mRenderSamples.size();
+                cDistributeSample* const samples = effect->mRenderSamples.mpBegin;
+                for (int j = 0; j < numSamples; ++j) {
+                    cDistributeSample& sample = samples[j];
+                    BoundsAddPoint_00a92d90(bounds, sample.mTransform.mTranslation);
+                    maxScale = SseMax(sample.mTransform.mScale, maxScale);
+                    Vec4f& own = sample.mColorAlpha;
+                    own = MakeVec4(color.x * own.x, own.y * color.y, own.z * color.z, own.w * color.w);
+                }
+            }
+
+            cDistributeRenderer* const renderer = mWorld->GetRenderer();
+            if (TestFlag(mFlags, 14)) {
+                if (bounds.mMin.x != kMaxFloat)
+                    renderer->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
+            } else {
+                if (bounds.mMin.x != kMaxFloat)
+                    renderer->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
+            }
+        }
+    }
+
+    stats->mChildEffects += mEffects.size();
+}
+} }
+namespace migrated_00a91860 {
 
 struct il2c921_gm0 { void m(unsigned int); };
 typedef void (il2c921_gm0::*il2c921_gp0)(unsigned int);

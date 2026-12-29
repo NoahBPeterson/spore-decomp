@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "EA/Text/TextStyle.h"
+#include <new>
 #include "fixed_hash_map.h"
 extern wchar_t gEmptyString16[];
 
@@ -117,9 +118,11 @@ struct InsertResult_s00894440 {
     unsigned char mbInserted;
     InsertResult_s00894440(int node, int bucket, unsigned char inserted) : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
 };
+struct NamePair_00896210;
+struct UniqueKeys_00896210 {};              // eastl's true_type argument
 struct NameStringMap_s00894440 {
     void* DoCreateNode(uint32_t* pNode);                     // 0x00895450
-    InsertResult_s00894440 DoInsertValue(int a8, int a12);   // 0x008954c0
+    InsertResult_s00894440 DoInsertValue(const NamePair_00896210& value, UniqueKeys_00896210);   // 0x008954c0
 };
 
 // @ 0x00895450  eastl::hashtable<...>::DoCreateNode(const fixed_string&)
@@ -167,8 +170,9 @@ void* NameStringMap_s00894440::DoCreateNode(uint32_t* pNode)
 }
 
 // @ 0x008954c0  eastl::hashtable<...>::DoInsertValue
-InsertResult_s00894440 NameStringMap_s00894440::DoInsertValue(int a8, int a12)
+InsertResult_s00894440 NameStringMap_s00894440::DoInsertValue(const NamePair_00896210& value, UniqueKeys_00896210)
 {
+    const int a8 = (int)&value;
     int v_l8[2];
     int t1005;
     int t1006;
@@ -311,6 +315,12 @@ template <int Low, int High> struct Range_s00895770 {
     static bool match(int ch) { return ch >= Low && ch <= High; }
 };
 struct MatchString_s00895770 {
+    MatchString_s00895770()
+    {
+        mpBegin = (char*)gEmptyString16;
+        mpEnd = (char*)gEmptyString16;
+        mpCapacity = (char*)gEmptyString16 + 1;
+    }
     char*  mpBegin;
     char*  mpEnd;
     char*  mpCapacity;
@@ -323,6 +333,9 @@ struct TokenReader_s00895770 {
     const char* mLineBegin;
     int         mCurrentLine;
     MatchString_s00895770 mMatchText;
+
+    TokenReader_s00895770(const char* pBegin, const char* pEnd)
+        : mScanPos(pBegin), mScanEnd(pEnd), mLineBegin(pBegin), mCurrentLine(1) {}
 
     template<class Predicate>
     bool Match(const MatchExpression_s00895770& test);
@@ -715,13 +728,13 @@ public:
     position_type mTokenLineStart;    // 0x2c
     position_type mTokenPos;          // 0x30
     string_type mTokenValue;          // 0x34
-    uint8_t     mStyleNames[0x338];   // 0x44  NameStringMap (hash_map + pool + rehash policy)
-    void*       mpCallback;           // 0x37c
-    void*       mpCallbackContext;    // 0x380
-    void*       mpErrorCallback;      // 0x384
-    void*       mpErrorContext;       // 0x388
-    int32_t     mResult;              // 0x38c
-    int32_t     mWarningCount;        // 0x390
+    FixedHash::FixedHashMap<15, 0x28, 16> mStyleNames;   // 0x44, the ids of the named styles
+    void*       mpCallback;           // 0x380
+    void*       mpCallbackContext;    // 0x384
+    void*       mpErrorCallback;      // 0x388
+    void*       mpErrorContext;       // 0x38c
+    int32_t     mResult;              // 0x390
+    int32_t     mWarningCount;        // 0x394
 
     // retail methods
     void BeginToken(const void* pToken);   // 0x00894c50
@@ -743,7 +756,7 @@ public:
     bool ParseProperty(TextStyle_s00896800* pStyle);
     uint32_t LookupStyleId();
     bool ReadStyle(char* pName, unsigned nNameCapacity, uint32_t* pId, TextStyle_s00896800* pStyle);
-    TextStyleReader_s00895630* Construct(uint32_t pManager, const char* pBegin, const char* pEnd);
+    TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd);   // 0x00897530
 
     // lexer helpers (the EALexer predicates inlined at each call site)
     bool StreamMore() const { return mScanPos < mScanEnd; }
@@ -1058,6 +1071,42 @@ bool TextStyleReader_s00895630::MatchInteger(uint32_t* pValue)
     return false;
 }
 
+extern float kColourScale;   // 0x013f2100, 255
+
+typedef Alternative_s00895630<
+            Alternative_s00895630< Range_s00895770<48, 57>, Range_s00895770<97, 102> >,
+            Range_s00895770<65, 70> >   ColorDigitExpr_s00895630;
+
+// The two empty expressions MatchColor keeps as function-local statics.
+struct ColorExpression_s00895630 : MatchExpression_s00895770
+{
+    ColorExpression_s00895630() {}
+};
+
+// Clamp one rgb() channel into 0..255 before the byte conversion.
+static __forceinline float ClampColorChannel(float v)
+{
+    if (v < 0.0f)
+        return 0.0f;
+    if (v > kColourScale)
+        return kColourScale;
+    return v;
+}
+
+static __forceinline const char* TextData(const MatchString_s00895770& text) { return text.mpBegin; }
+
+// Moves one hex digit to the matched text.
+static __forceinline bool TakeHexDigit(TextStyleReader_s00895630& reader)
+{
+    if (reader.mScanPos < reader.mScanEnd && ColorDigitExpr_s00895630::match(*reader.mScanPos))
+    {
+        reader.mMatchText.push_back(*reader.mScanPos);
+        ++reader.mScanPos;
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00895e30  EA::Text::TextStyleReader::MatchColor
 bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 {
@@ -1065,121 +1114,83 @@ bool TextStyleReader_s00895630::MatchColor(uint32_t* pValue)
 
     if (mToken == TokenPound)
     {
-        text.mpEnd = text.mpBegin;
-        *text.mpBegin = 0;
+        static ColorExpression_s00895630 sHexDigit;
+        static ColorExpression_s00895630 sHexColor;
 
-        int i = 0;
-        do
+        ClearText(text);
+        for (int i = 0; i < 8 && TakeHexDigit(*this); ++i)
         {
-            if (!MatchHexDigit())
-                break;
-            ++i;
-        } while (i < 8);
-
-        uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
-
-        size_t n = MatchLengthInChars();
-        if (n != 8)
-        {
-            if (n == 6)
-            {
-                *pValue = value | 0xff000000;
-                Advance();
-                return true;
-            }
-
-            if (n == 4)
-            {
-                uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = (t << 4) | t;
-            }
-            else
-            {
-                if (n != 3)
-                {
-                    BeginToken((const void*)0x02600004);
-                    Advance();
-                    return false;
-                }
-
-                uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
-                value = ((t | 0xfff00000) << 4) | t;
-            }
         }
 
-        *pValue = value;
+        const uint32_t value = (uint32_t)strtoul(text.mpBegin, 0, 16);
+        const int n = text.mpEnd - text.mpBegin;
+        if (n == 8)
+            *pValue = value;
+        else if (n == 6)
+            *pValue = value | 0xff000000;
+        else if (n == 4)
+        {
+            const uint32_t t = (((value & 0xf000) << 4 | (value & 0xf00)) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = (t << 4) | t;
+        }
+        else if (n == 3)
+        {
+            const uint32_t t = ((value & 0xf00) << 4 | (value & 0xf0)) << 4 | (value & 0xf);
+            *pValue = ((t | 0xfff00000) << 4) | t;
+        }
+        else
+        {
+            BeginToken((const void*)0x02600004);
+            Advance();
+            return false;
+        }
         Advance();
         return true;
     }
-    else
+
+    if (MatchSymbol("rgb"))
     {
-        if (!MatchSymbol("rgb"))
-            return false;
-
-        if (!MatchToken(TokenOpenParen))
+        if (MatchToken(TokenOpenParen))
         {
-            BeginToken((const void*)0x02600004);
-            return false;
-        }
+            int i = 0;
+            float rgb[3];
 
-        int i = 0;
-        float rgb[3];
-
-        do
-        {
-            if (mToken == TokenFloat || mToken == TokenInteger)
+            do
             {
-                float value = (float)strtod(text.mpBegin, 0);
-                Advance();
-
-                if (mToken == TokenPercent)
+                if (mToken == TokenFloat || mToken == TokenInteger)
                 {
-                    SwapTextStrings(mTokenValue, text);
+                    float value = (float)strtod(TextData(text), 0);
                     Advance();
-                    value *= 2.55f;
+
+                    if (mToken == TokenPercent)
+                    {
+                        SwapTextStringsFwd_s00895630(mTokenValue, text);
+                        Advance();
+                        value *= 2.55f;
+                    }
+
+                    rgb[i++] = value;
+
+                    if (mToken != TokenComma)
+                        break;
+
+                    SwapTextStringsFwd_s00895630(mTokenValue, text);
+                    Advance();
                 }
+            } while (i < 3);
 
-                rgb[i] = value;
-                ++i;
-
-                if (mToken != TokenComma)
-                    break;
-
-                SwapTextStrings(mTokenValue, text);
-                Advance();
+            if (i == 3 && MatchToken(TokenCloseParen))
+            {
+                const uint8_t red = (uint8_t)ClampColorChannel(rgb[0]);
+                const uint8_t green = (uint8_t)ClampColorChannel(rgb[1]);
+                const uint8_t blue = (uint8_t)ClampColorChannel(rgb[2]);
+                *pValue = EA::XHTML::Style::MakeColor(0xff, red, green, blue);
+                return true;
             }
-        } while (i < 3);
-
-        if (i != 3 || !MatchToken(TokenCloseParen))
-        {
-            BeginToken((const void*)0x02600004);
-            return false;
         }
-
-        float r = rgb[0];
-        if (r < 0.0f)
-            r = 0.0f;
-        else if (r > 255.0f)
-            r = 255.0f;
-        unsigned char rb = (unsigned char)r;
-
-        float g = rgb[1];
-        if (g < 0.0f)
-            g = 0.0f;
-        else if (g > 255.0f)
-            g = 255.0f;
-        unsigned char gb = (unsigned char)g;
-
-        float b = rgb[2];
-        if (b < 0.0f)
-            b = 0.0f;
-        else if (b > 255.0f)
-            b = 255.0f;
-        unsigned char bb = (unsigned char)b;
-
-        *pValue = EA::XHTML::Style::MakeColor(0xff, rb, gb, bb);
-        return true;
+        BeginToken((const void*)0x02600004);
     }
+    return false;
 }
 
 // @ 0x00896120  EA::Text::TextStyleReader::ParseFontFamilies
@@ -1227,10 +1238,6 @@ bool TextStyleReader_s00895630::ParseFontFamilies(intptr_t pDest)
 
     return i > 0;
 }
-
-// @ 0x00896210  eastl::hash_map<fixed_string<char,12,1>, uint32_t, ...>::operator[]
-// Not reconstructed: the fixed_hashtable_allocator and NameStringHash functor are not imported
-// by this translation unit.  Recorded in nonmatching.txt; see match/slices/s00895630/s00895630.cpp.
 
 // @ 0x008966f0  EA::Text::TextStyleReader::MatchLength
 bool TextStyleReader_s00895630::MatchLength(float* pValue, float defaultLength)
@@ -1499,7 +1506,7 @@ uint32_t TextStyleReader_s00895630::LookupStyleId()
     key.mpEnd      = mTokenValue.mpBegin + (mTokenValue.mpEnd - mTokenValue.mpBegin);
     key.mpCapacity = (void*)key.mpBegin;
 
-    void** pSlot = NameStringMapFind(mStyleNames, &key);
+    void** pSlot = NameStringMapFind(&mStyleNames, &key);
     return *(uint32_t*)((uint8_t*)*pSlot + 0x20);
 }
 
@@ -1646,7 +1653,7 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
                         key.mpEnd      = pName + strlen(pName);
                         key.mpCapacity = (void*)pName;
 
-                        uint32_t* pSlot = NameStringMapSubscript(mStyleNames, &key);
+                        uint32_t* pSlot = NameStringMapSubscript(&mStyleNames, &key);
                         *pSlot = *pId;
 
                         FixedStringSet(pName, pName, pName + strlen(pName));
@@ -1688,75 +1695,117 @@ bool TextStyleReader_s00895630::ReadStyle(char* pName, unsigned nNameCapacity, u
 }
 
 // ---- items of the style-reader loop at 0x00897350 --------------------------------------------
-// The reader class itself is not declared in any header reachable from here; a stand-in gives the
-// byte-accurate view of the scan window the loop tests.  EA::Text::TextStyle comes from its header.
-struct ReaderBaseView_s00896800 {
-    const char* mScanPos;      // 0x00
-    const char* mScanEnd;      // 0x04
-    const char* mLineBegin;    // 0x08
-    int         mCurrentLine;  // 0x0c
+namespace EA { namespace Text {
+class TextStyleManager {
+ public:
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);      // 0x00894970
 };
-struct TextStyleReader_s00896800 {
+}}  // namespace EA::Text
+// The key of the name map, eastl::fixed_string<char, 12, true>.
+struct NameAllocator_00897350 {
+    int   mPad;
+    char* mpPoolBegin;
+    NameAllocator_00897350(char* pPool) : mpPoolBegin(pPool) {}
+};
+struct NameBase_00897350 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    NameAllocator_00897350 mAllocator;
+    NameBase_00897350(char* pPool) : mAllocator(pPool) {}
+    ~NameBase_00897350()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mAllocator.mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct Name_00897350 : NameBase_00897350 {
+    char mBuffer[12];
+    Name_00897350(const char* p) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(p, p + strlen(p));                // 0x00942e50
+    }
+    Name_00897350(const Name_00897350& x) : NameBase_00897350(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        *mpBegin = 0;
+        ((String8*)this)->assignRange(x.mpBegin, x.mpEnd);
+    }
+};
+struct NamePair_00896210 {
+    Name_00897350 first;
+    uint32_t      second;
+    NamePair_00896210(const Name_00897350& key) : first(key), second(0) {}
+};
+struct NameNode_00896210 {
+    NamePair_00896210  mValue;
+    NameNode_00896210* mpNext;
+};
+struct NameIterator_00896210 {
+    NameNode_00896210*  mpNode;
+    NameNode_00896210** mpBucket;
+    NameIterator_00896210(NameNode_00896210* pNode, NameNode_00896210** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    NameIterator_00896210(const NameIterator_00896210& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const NameIterator_00896210& x) const { return mpNode != x.mpNode; }
+};
+struct NameMap_00897350 {
+    uint32_t             mFunctors;
+    NameNode_00896210**  mpBucketArray;
+    uint32_t             mnBucketCount;
+    uint32_t             mnElementCount;
+    NameIterator_00896210 find(const Name_00897350& name);              // 0x008953b0
+    NameIterator_00896210 end() { return NameIterator_00896210(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    InsertResult_s00894440 insert(const NamePair_00896210& value)
+    {
+        return ((NameStringMap_s00894440*)this)->DoInsertValue(value, UniqueKeys_00896210());
+    }
+    uint32_t& operator[](const Name_00897350& name);                    // 0x00896210
+};
+
+// @ 0x00896210
+uint32_t& NameMap_00897350::operator[](const Name_00897350& name)
+{
+    {
+        const NameIterator_00896210 it = find(name);
+        if (it != end())
+            return it.mpNode->mValue.second;
+    }
+    return ((NameNode_00896210*)insert(NamePair_00896210(name)).mpNode)->mValue.second;
+}
+
+struct TextStyleReader_s00896800 : TextStyleReader_s00895630 {
     bool ReadStyles();
 };
 
 // @ 0x00897350
+// Reads every style, adds each to the manager, and remembers the ids of the named ones.
 bool TextStyleReader_s00896800::ReadStyles()
 {
     EA::Text::TextStyle style;
     uint32_t id = 0xfffffffe;
 
-    while (reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanPos
-         < reinterpret_cast<ReaderBaseView_s00896800*>(this)->mScanEnd)
-    {
+    while (!AtEoF()) {
         char name[0x20];
-        if (!((TextStyleReader_s00895630*)this)->ReadStyle(name, 0x20, &id, (TextStyle_s00896800*)&style))
+        if (!ReadStyle(name, sizeof(name), &id, (TextStyle_s00896800*)&style))
             return false;
+        const uint32_t added = ((EA::Text::TextStyleManager*)mpManager)->AddStyle(id, &style);
+        id = added;
+        if (strlen(name) != 0)
+            ((NameMap_00897350&)mStyleNames)[name] = added;
     }
     return true;
 }
 
-// EA::Text::TextStyleReader::NameStringMap constructor (byte-exact in match/slices/s00897460).
-void* FUN_00897460(void* pMap, void* pHash, void* pKeyEqual);
-
-// The image's shared empty UTF-16 string sentinel (eastl::gEmptyString16 at 0x01667bac); the reader's
-// token strings are char-typed, so the sentinel is consumed as raw bytes.
-
 // @ 0x00897530  EA::Text::TextStyleReader::TextStyleReader(StyleManager*, const char*, const char*)
-TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManager, const char* pBegin, const char* pEnd)
+TextStyleReader_s00895630::TextStyleReader_s00895630(uint32_t pManager, const char* pBegin, const char* pEnd)
+    : TokenReader_s00895770(pBegin, pEnd), mpManager(pManager), mToken(TokenNone), mTokenLine(0), mTokenLineStart(0), mTokenPos(0),
+      mpCallback(0), mpCallbackContext(0), mpErrorCallback(0), mpErrorContext(0), mResult(0), mWarningCount(0)
 {
-    mScanEnd     = pEnd;
-    mScanPos     = pBegin;
-    mLineBegin   = pBegin;
-    mCurrentLine = 1;
-
-    char* pEmpty = ((char*)gEmptyString16);
-
-    mMatchText.mpBegin    = pEmpty;
-    mMatchText.mpEnd      = pEmpty;
-    mMatchText.mpCapacity = pEmpty + 1;
-
-    mpManager       = pManager;
-    mToken          = TokenNone;
-    mTokenLine      = 0;
-    mTokenLineStart = 0;
-    mTokenPos       = 0;
-
-    mTokenValue.mpBegin    = pEmpty;
-    mTokenValue.mpEnd      = pEmpty;
-    mTokenValue.mpCapacity = pEmpty + 1;
-
-    FUN_00897460(mStyleNames, (void*)pBegin, (void*)pEnd);
-
-    mpCallback        = 0;
-    mpCallbackContext = 0;
-    mpErrorCallback   = 0;
-    mpErrorContext    = 0;
-    mResult           = 0;
-    mWarningCount     = 0;
-
     Advance();
-    return this;
 }
 
 // eastl::fixed_hash_map with 15 nodes of 0x28 bytes and 16 buckets in the object (the style-name map).

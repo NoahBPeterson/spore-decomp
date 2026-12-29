@@ -3063,8 +3063,6 @@ void FindClosestTriangle(const char* pVertices, int stride, const unsigned int* 
                          const rw::math::fpu::Vector3Template<float, 0>& point, float* pDistance, unsigned int* pTriangle,
                          rw::math::fpu::Vector2Template<float, 0>* pUV, rw::math::fpu::Vector3Template<float, 0>* pNearest);   // 0x004f7e70
 
-float sqrtf_s0050bff0(float x);   // 0x011e0738, the C library's square root
-
 // Finds the mesh's point nearest to pPoint, with the search tree if there is one, else by trying every triangle.
 // Each result is optional.
 // @ 0x0050bff0
@@ -3073,11 +3071,14 @@ void MeshBVH::FindNearestPoint(const float* pPoint, float* pDistance, int* pTria
     using namespace TriangleQuery;
     Hit point(0xffffffff, gNoCoordinates);
     if (((Mesh*)this)->mpTree) {
-        float nearest[3];
         float distanceSquared;
-        ((MeshBVH*)((Mesh*)this)->mpTree)->BBoxInterp(nearest, (int)pPoint, &distanceSquared, &point.mTriangle, (int*)&point.mCoordinates);
+        {
+            float nearest[3];
+            ((MeshBVH*)((Mesh*)this)->mpTree)->BBoxInterp(nearest, (int)pPoint, &distanceSquared, &point.mTriangle, (int*)&point.mCoordinates);
+        }
+        ScratchSlots<20>();
         if (pDistance)
-            *pDistance = sqrtf_s0050bff0(distanceSquared);
+            *pDistance = sqrt(distanceSquared);
     } else {
         uint32_t numTriangles = ((Mesh*)this)->mIndices.size() / 3;
         FindClosestTriangle((const char*)&((Mesh*)this)->mPositions[0], sizeof(Offset), &((Mesh*)this)->mIndices[0], numTriangles,

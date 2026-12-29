@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01132770 256 complete; LTCGdifftest WEAK (102 valid, 98.2% coverage, no mismatch; PASS at --inputs 1500); flags: /vc71 /O2 /MD /Gy /TP /arch:SSE

@@ -1289,18 +1289,25 @@ void BspNodeBase::Free()
     }
 }
 
+// Surface area of a box, summed one face pair at a time.
+static __forceinline float SplitBoxArea(const Box& b)
+{
+    float d[3] = { b.mx[0] - b.mn[0], b.mx[1] - b.mn[1], b.mx[2] - b.mn[2] };
+    float area = d[2] * d[1];
+    area += d[2] * d[0];
+    area += d[0] * d[1];
+    return 2.0f * area;
+}
+
 // @ 0x007298b0
+// Surface area heuristic: the children's areas weighted by their item counts, relative to the parent's.
 double ComputeSplitCost(float* boxA, int nodePtr)
 {
-    float* p = (float*)nodePtr;
-    float ux = p[7] - p[4], uy = p[8] - p[5], uz = p[9] - p[6];
-    float vx = p[13] - p[10], vy = p[14] - p[11], vz = p[15] - p[12];
-    float wx = boxA[3] - boxA[0], wy = boxA[4] - boxA[1], wz = boxA[5] - boxA[2];
-    unsigned int t0 = *(unsigned int*)(p + 2);
-    unsigned int t1 = *(unsigned int*)(p + 3);
-    return ((vz * vy + vz * vx + vx * vy) * 2.0f * (float)t1 +
-            (uz * uy + uz * ux + ux * uy) * 2.0f * (float)t0) /
-           (2.0f * (wz * wy + wz * wx + wx * wy) * (float)(t0 + t1));
+    const SplitNode& split = *(const SplitNode*)nodePtr;
+    float left = SplitBoxArea(split.left);
+    float right = SplitBoxArea(split.right);
+    float parent = SplitBoxArea(*(const Box*)boxA);
+    return (left * split.nLeft + right * split.nRight) / (parent * (split.nLeft + split.nRight));
 }
 
 // @ 0x00729990
@@ -1475,64 +1482,75 @@ extern "C" void ComputeMeshBounds(MeshModel* model, Box6* box, float* radius) th
     }
 }
 
+extern "C" float g_fHalf;   // 0x01471064
+
+static __forceinline void ScalePoint(cSPVector3& out, const cSPVector3& v, float s)
+{
+    cSPVector3 r(v);
+    r.x *= s;
+    r.y *= s;
+    r.z *= s;
+    out.x = r.x;
+    out.y = r.y;
+    out.z = r.z;
+}
+static __forceinline float Coordinate(const cSPVector3& v, int axis) { return (&v.x)[axis]; }
+
+static __forceinline void GrowBounds(SP::cAABBox& bounds, const SP::cAABBox& b)
+{
+    if (bounds.mMin.x > bounds.mMax.x) {
+        bounds.mMin = b.mMin;
+        bounds.mMax = b.mMax;
+    } else {
+        if (b.mMin.x < bounds.mMin.x) bounds.mMin.x = b.mMin.x;
+        if (b.mMax.x > bounds.mMax.x) bounds.mMax.x = b.mMax.x;
+        if (b.mMin.y < bounds.mMin.y) bounds.mMin.y = b.mMin.y;
+        if (b.mMax.y > bounds.mMax.y) bounds.mMax.y = b.mMax.y;
+        if (b.mMin.z < bounds.mMin.z) bounds.mMin.z = b.mMin.z;
+        if (b.mMax.z > bounds.mMax.z) bounds.mMax.z = b.mMax.z;
+    }
+}
+
 // @ 0x00729de0
 __declspec(noinline) void PartitionSplitNode(SplitNode* node, const Box* box, Box* const* items, unsigned* idx, int n)
 {
-    Box inv;
-    inv.mx[0] = box->mx[0]; inv.mx[1] = box->mx[1]; inv.mx[2] = box->mx[2];
-    inv.mn[0] = box->mn[0]; inv.mn[1] = box->mn[1]; inv.mn[2] = box->mn[2];
-    node->right.mn[0] = inv.mx[0]; node->right.mn[1] = inv.mx[1]; node->right.mn[2] = inv.mx[2];
-    node->right.mx[0] = inv.mn[0]; node->right.mx[1] = inv.mn[1]; node->right.mx[2] = inv.mn[2];
-    node->left = node->right;
-
-    float staleMn0 = box->mx[0];
-    float staleMn1 = box->mx[1];
-    float staleMn2 = box->mx[2];
-    float staleMx0 = box->mn[0];
+    {
+        const SP::cAABBox& whole = *(const SP::cAABBox*)box;
+        const SP::cAABBox inverted(whole.mMax, whole.mMin);
+        SP::cAABBox& right = (SP::cAABBox&)node->right;
+        right.mMax = inverted.mMax;
+        right.mMin = inverted.mMin;
+        SP::cAABBox& left = (SP::cAABBox&)node->left;
+        left.mMax = right.mMax;
+        left.mMin = right.mMin;
+    }
 
     int i = 0;
     int j = n - 1;
-    if (j >= 0) {
+    if (i <= j) {
+        const float half = g_fHalf;
         do {
-            unsigned k = idx[i];
-            const Box& src = (*items)[k];
-            float c0 = (src.mx[0] + src.mn[0]) * 0.5f;
-            float c1 = (src.mx[1] + src.mn[1]) * 0.5f;
-            float c2 = (src.mx[2] + src.mn[2]) * 0.5f;
-
-            int a = node->axis;
-            float cv;
-            if (a == 0)       cv = c0;
-            else if (a == 1)  cv = c1;
-            else if (a == 2)  cv = c2;
-            else if (a == 3)  cv = staleMn0;
-            else if (a == 4)  cv = staleMn1;
-            else if (a == 5)  cv = staleMn2;
-            else if (a == 6)  cv = staleMx0;
-            else if (a == 7)  cv = src.mx[1];
-            else if (a == 8)  cv = src.mx[2];
-            else {
-                unsigned int E = (unsigned int)(uintptr_t)_AddressOfReturnAddress();
-                unsigned int addr = E - 0x24u + ((unsigned int)a << 2);
-                cv = *(const float*)(uintptr_t)addr;
-            }
-
-            staleMn0 = src.mn[0]; staleMn1 = src.mn[1];
-            staleMn2 = src.mn[2]; staleMx0 = src.mx[0];
-
-            if (cv > node->pos) {
+            const unsigned k = idx[i];
+            const SP::cAABBox b(((const SP::cAABBox*)*items)[k]);
+            cSPVector3 sum(b.mMax);
+            sum.x += b.mMin.x;
+            sum.y += b.mMin.y;
+            sum.z += b.mMin.z;
+            cSPVector3 center;
+            ScalePoint(center, sum, half);
+            if (Coordinate(center, node->axis) > node->pos) {
                 idx[i] = idx[j];
                 idx[j] = k;
                 --j;
-                ExpandBox(node->right, src);
+                GrowBounds((SP::cAABBox&)node->right, b);
             } else {
                 ++i;
-                ExpandBox(node->left, src);
+                GrowBounds((SP::cAABBox&)node->left, b);
             }
         } while (i <= j);
     }
-    node->nLeft = (unsigned)i;
-    node->nRight = (unsigned)(n - i);
+    node->nLeft = i;
+    node->nRight = n - i;
 }
 
 // @ 0x0072a080

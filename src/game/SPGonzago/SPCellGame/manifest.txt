@@ -1,5 +1,13 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCellGame.cpp  ?sPoke_Start@SP@@YAXPAUcCell@@0HPBUcSPVector3@@1M@Z  00e777a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e760f0@@YAXXZ  00e760f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e55770@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@0_N@Z  00e55770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7f9b0@@YAXXZ  00e7f9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e71980@@YAXHPAUcCell@@M@Z  00e71980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sDamage_Start@SP@@YA_NPAUcCell@@0PAXHHM@Z  00e7a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _sCreateLeakAttachment  00e76af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e68170@@YAXH@Z  00e68170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4f100@EffectObj@@QAEXHMHH@Z  00e4f100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4fac0@@YAXPADPAH@Z  00e4fac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e51990  00e51990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

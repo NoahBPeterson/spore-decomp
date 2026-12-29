@@ -141,7 +141,9 @@ extern "C" float __cdecl AttrF0c(IWindowMethods* win) throw(...);               
 extern "C" float __cdecl AttrF10(IWindowMethods* win) throw(...);                  // 0x008052c0
 extern "C" float __cdecl AttrF14(IWindowMethods* win) throw(...);                   // 0x00805200
 extern "C" float __cdecl AttrF18(IWindowMethods* win) throw(...);                   // 0x00805230
-uint32_t __cdecl ColorLerp(uint32_t c1, uint32_t c2, float t);                    // 0x007f5eb0
+namespace EA { namespace UTFWin { namespace Color {
+    unsigned int Lerp(unsigned int from, unsigned int to, float t);
+}}}
 
 template <class T>
 inline void RefAssign(T*& slot, T* obj)
@@ -839,10 +841,9 @@ bool WindowTargetShadeAlphaUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         timer->UpdateTime(deltaTime);
         float t = timer->GetCurrentValue();
         uint32_t cur = anim->mData.mpWin->GetShadeColor();
-        IWindowMethods* w = anim->mData.mpWin;
-        uint32_t alpha = ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t);
-        uint32_t color = (alpha << 0x18) + (cur & 0xffffff);
-        w->SetShadeColor(color);
+        IWindowMethods* __restrict window = anim->mData.mpWin;
+        window->SetShadeColor(
+            (EA::UTFWin::Color::Lerp(anim->mData.mFromColor, anim->mData.mTargetColor, t) << 24) + (cur & 0xffffff));
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {
@@ -874,7 +875,7 @@ bool WindowTargetShadeUpdate(AnimationInstance<WindowShadeAnimData>* anim,
         float t = timer->GetCurrentValue();
         anim->mData.mpWin->GetShadeColor();
         win = anim->mData.mpWin;
-        win->SetShadeColor(ColorLerp(anim->mData.mFromColor, anim->mData.mTargetColor, t));
+        win->SetShadeColor(EA::UTFWin::Color::Lerp(anim->mData.mFromColor, anim->mData.mTargetColor, t));
         return !timer->IsExpired();
     }
     if (action == cSPUIAnimator::cAnimation::kShutdown) {

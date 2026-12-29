@@ -279,7 +279,11 @@ def merged_prs(prs_path):
             if before != start:
                 # Main moved while the branch waited. Accept only an identical file delta.
                 if merge_delta(landed) != merge_delta(inner):
-                    continue
+                    # The wrapper also fixed something while main moved on (#2429). On the maintainer's integration
+                    # branch the inner merge is still the contributor's own work: credit it and drop the wrapper.
+                    if landed not in wrappers or inner not in git(
+                            "rev-list", "--first-parent", landed + "^2", "^" + landed + "^1").split():
+                        continue
             elif after != end:
                 wrapped[landed] = inner
         if landed not in wrapped:

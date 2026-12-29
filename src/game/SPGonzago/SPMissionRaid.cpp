@@ -62,7 +62,7 @@ struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int GetTechLevel();     // 0x00c70e00
 };
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
-    void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
+    __declspec(noalias) void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
 };
 struct cStarRecordRef;
 struct cEmpire;
@@ -2665,106 +2665,126 @@ void __cdecl FUN_00c5d140(void* pGame, ElemVec_s00c5_c860__g7* pList, int nAttac
 }
 }  // namespace SP
 
+namespace SP {
+// What the raid records of a ship: its fighter part, its place and its kind.
+struct RaidFighter {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual float GetMaxHealthPoints();                 // +0x58
+    char  pad04[0x38 - 0x4];
+    float mHealthPoints;                                // +0x38
+};
+struct RaidPlace {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual const rw::math::fpu::Vector3Template<float, 0>* GetPosition();   // +0x2c
+};
+struct RaidShip {
+    virtual void AddRef(); virtual void Release(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual bool IsDestroyed();                         // +0x2c
+    char  pad004[0x34 - 0x4];
+    RaidPlace mPlace;                                   // +0x34
+    char  pad038[0x508 - 0x38];
+    RaidFighter mFighter;                               // +0x508
+    char  pad544[0x714 - 0x544];
+    int   mUFOType;                                     // +0x714
+};
+struct RaidTarget { virtual void s0(); virtual void s1(); virtual void s2(); virtual void* AsInterface(uint32_t id); };
+struct RaidShipRef { RaidShip* mpObject; RaidShipRef(RaidShip* p) : mpObject(p) { p->AddRef(); } ~RaidShipRef() { if (mpObject) mpObject->Release(); } operator RaidShip*() const { return mpObject; } };
+struct RaidShipVector {                                 // an eastl::vector of ship references
+    RaidShipRef* mpBegin;
+    RaidShipRef* mpEnd;
+    RaidShipRef* mpCapacity;
+    int mAllocator[2];
+    RaidShipVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RaidShipVector()
+    {
+        for (RaidShipRef* it = mpBegin; it < mpEnd; ++it)
+            it->~RaidShipRef();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    RaidShip* operator[](int i) const { return mpBegin[i]; }
+    void push_back(const RaidShipRef& ship) { ((::W00e1c7f0*)this)->FUN_00e1c7f0((const P&)ship); }
+};
+struct RaidShipList { RaidShip** mpBegin; RaidShip** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } RaidShip* operator[](int i) const { return mpBegin[i]; } };
+static __forceinline RaidShipList& AllRaidShips()
+{
+    cGameNounManager_s00c5_d640* const nouns = (cGameNounManager_s00c5_d640*)SP::NounManager();
+    return *(RaidShipList*)&nouns->GetGameDataVector(
+        &CreateGameDataVector, &Fn_00d3d420, &FUN_00ad48b0, &IsGameDataType, &gGameDataTag)->begin;
+}
+static __forceinline Rec* AddRaidRecord(RecVec* vec, RaidShip* ship)
+{
+    ((::ElemVec*)vec)->PushDefault();
+    Rec* const r = vec->end - 1;
+    r->f14 = ship->mFighter.mHealthPoints;
+    r->f18 = ship->mFighter.GetMaxHealthPoints();
+    r->f04 = ship->mUFOType;
+    *(rw::math::fpu::Vector3Template<float, 0>*)&r->f08 = *ship->mPlace.GetPosition();
+    return r;
+}
+}  // namespace SP
+
 // @ 0x00c5d640
 namespace SP {
 void FUN_00c5d640(void* mission, RecVec* vec, int* outA, int* outB, int* outC)
 {
-    // clear the output vector: destroy the range then reset end to begin
-    CopyMissionElementsForward((MissionElement*)vec->end, (MissionElement*)vec->end, (MissionElement*)vec->begin);
-    vec->end = (Rec*)((char*)vec->end - ((((char*)vec->end - (char*)vec->begin) >> 5) << 5));
+    {
+        Rec* const first = vec->begin;
+        Rec* const last = vec->end;
+        CopyMissionElementsForward((MissionElement*)last, (MissionElement*)vec->end, (MissionElement*)first);
+        vec->end -= (last - first);
+    }
 
-    ObjVec va = {0, 0, 0};   // kind 4
-    ObjVec vb = {0, 0, 0};   // kind 2
-    ObjVec vc = {0, 0, 0};   // kind 5
-
-    GameDataVec* gd = ((cGameNounManager_s00c5_d640*)(SP::NounManager()))->GetGameDataVector(
-        &CreateGameDataVector, &Fn_00d3d420, &FUN_00ad48b0, &IsGameDataType, &gGameDataTag);
-    int n = (int)((char*)gd->end - (char*)gd->begin) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void* o = gd->begin[i];
-        if (((ObjC37710_s00c3_7710*)o)->Func_c37710() == mission) {
-            char b0 = ((SpaceGame*)o)->testB();
-            char b1 = vcallc(o, 0x2c / 4);
-            if (!b0 && !b1 && 0.0f < *(float*)((char*)o + 0x540)) {
-                int kind = *(int*)((char*)o + 0x714);
-                ObjVec* dst = 0;
-                if (kind == 2) dst = &vb;
-                else if (kind == 4) dst = &va;
-                else if (kind == 5) dst = &vc;
-                if (dst) {
-                    void* tmp = o;
-                    vcall0(o, 0);                       // AddRef
-                    ((::W00e1c7f0*)dst)->FUN_00e1c7f0((*(P const*)(&tmp)));
-                    if (tmp) ((ThunkV0)(*(void***)tmp)[1])(tmp);   // Release
-                }
+    RaidShipVector fighters, leaders, bombers;          // kinds 4, 2 and 5
+    RaidShipList& ships = AllRaidShips();
+    const int count = ships.size();
+    for (int i = 0; i < count; ++i) {
+        RaidShip* const ship = ships[i];
+        if (((ObjC37710_s00c3_7710*)ship)->Func_c37710() != mission)
+            continue;
+        const char isLanded = ((SpaceGame*)ship)->testB();
+        const bool isDestroyed = ship->IsDestroyed();
+        if (!isLanded && !isDestroyed && ship->mFighter.mHealthPoints > 0.0f) {
+            switch (ship->mUFOType) {
+            case 5: { RaidShipRef ref(ship); bombers.push_back(ref); break; }
+            case 4: { RaidShipRef ref(ship); fighters.push_back(ref); break; }
+            case 2: { RaidShipRef ref(ship); leaders.push_back(ref); break; }
             }
         }
     }
 
-    // records for kind-4 objects (they also carry the "index within kind-4" field)
-    *outA = (int)((char*)va.end - (char*)va.begin) >> 2;
-    for (int i = 0; i < *outA; ++i) {
-        void* o = va.begin[i];
-        ((::ElemVec*)vec)->PushDefault();
-        Rec* r = vec->end - 1;
-        r->f14 = *(float*)((char*)o + 0x540);
-        r->f18 = ((ThunkV0f)(*(void***)((char*)o + 0x508))[0x58 / 4])((char*)o + 0x508);
-        r->f04 = *(uint32_t*)((char*)o + 0x714);
-        float* q = (float*)((ThunkV0)(*(void***)((char*)o + 0x34))[0x2c / 4])((char*)o + 0x34);
-        r->f08 = q[0];
-        r->f0c = q[1];
-        r->f10 = q[2];
-        void* x = ((Behaviour_s00c3_8b00*)o)->GetTargetComponent();
-        if (x) {
-            void* y = ((void*(__thiscall*)(void*, void*))(*(void***)x)[0xc / 4])(x, (void*)0xb033b403);
-            if (y) {
-                for (int k = 0; k < *outA; ++k) {
-                    if (va.begin[k] == y) { r->f1c = k; break; }
-                }
-            }
-        }
-    }
+    const int fighterCount = fighters.size();
+    *outA = fighterCount;
+    for (int i = 0; i < *outA; ++i)
+        AddRaidRecord(vec, fighters[i]);
 
-    // records for kind-2 objects
-    *outB = (int)((char*)vb.end - (char*)vb.begin) >> 2;
+    *outB = leaders.size();
     for (int i = 0; i < *outB; ++i) {
-        void* o = vb.begin[i];
-        ((::ElemVec*)vec)->PushDefault();
-        Rec* r = vec->end - 1;
-        r->f14 = *(float*)((char*)o + 0x540);
-        r->f18 = ((ThunkV0f)(*(void***)((char*)o + 0x508))[0x58 / 4])((char*)o + 0x508);
-        r->f04 = *(uint32_t*)((char*)o + 0x714);
-        float* q = (float*)((ThunkV0)(*(void***)((char*)o + 0x34))[0x2c / 4])((char*)o + 0x34);
-        r->f08 = q[0];
-        r->f0c = q[1];
-        r->f10 = q[2];
-    }
-
-    // records for kind-5 objects
-    *outC = (int)((char*)vc.end - (char*)vc.begin) >> 2;
-    for (int i = 0; i < *outC; ++i) {
-        void* o = vc.begin[i];
-        ((::ElemVec*)vec)->PushDefault();
-        Rec* r = vec->end - 1;
-        r->f14 = *(float*)((char*)o + 0x540);
-        r->f18 = ((ThunkV0f)(*(void***)((char*)o + 0x508))[0x58 / 4])((char*)o + 0x508);
-        r->f04 = *(uint32_t*)((char*)o + 0x714);
-        float* q = (float*)((ThunkV0)(*(void***)((char*)o + 0x34))[0x2c / 4])((char*)o + 0x34);
-        r->f08 = q[0];
-        r->f0c = q[1];
-        r->f10 = q[2];
-    }
-
-    // release the three scratch vectors (C, B, A order in retail)
-    ObjVec* order[3] = { &vc, &vb, &va };
-    for (int v = 0; v < 3; ++v) {
-        ObjVec* p = order[v];
-        for (void** it = p->begin; it != p->end; ++it) {
-            void* o = *it;
-            if (o) ((ThunkV0)(*(void***)o)[1])(o);
+        RaidShip* const ship = leaders[i];
+        Rec* const r = AddRaidRecord(vec, ship);
+        RaidTarget* const target = (RaidTarget*)((Behaviour_s00c3_8b00*)ship)->GetTargetComponent();
+        if (target) {
+            void* const targetShip = target->AsInterface(0xb033b403);
+            if (targetShip) {
+                for (int k = 0; k < fighterCount; ++k) {
+                    if (fighters[k] == targetShip) {
+                        r->f1c = k;
+                        break;
+                    }
+                }
+            }
         }
-        if (p->begin && ((int*)p->begin)[-1] != 0) ::operator delete(p->begin);
     }
+
+    *outC = bombers.size();
+    for (int i = 0; i < *outC; ++i)
+        AddRaidRecord(vec, bombers[i]);
 }
 }  // namespace SP
 

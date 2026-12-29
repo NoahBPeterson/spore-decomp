@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006f5260  516  EditorPhysicsWorld viewer spawn; complete, size 520 vs 562. Allocates a 0x174 cViewer ("Graphics"), ctor/Init/Copy, selects a raster by the kind byte (1 / 2..5 / else library lookup), Clear(7), the second raster by the (a2,a3) pair, then cViewer teardown + free. equiv UNSUPPORTED (unresolved operator_new_graphics).

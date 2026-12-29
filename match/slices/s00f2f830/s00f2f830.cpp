@@ -448,38 +448,4 @@ void __cdecl Scenario_TouchDamage(int* a, int* b, int, int, float* dir, int,
     ((CreatureInstanceH*)RI(anim, 0x17c))->HitBody((unsigned)store, nb, 0, false, g_1550ac4);
 }
 
-// @ 0x00f305d0
-void __cdecl Scenario_Impact(int* a, int* b, int, float* pa, float* dir,
-                             float scale, int, int, float* pb, float* n2, int)
-{
-    float a0 = n2[0], a1 = n2[1], a2 = n2[2];
-    float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-
-    float ddx = pa[0] - pb[0], ddy = pa[1] - pb[1], ddz = pa[2] - pb[2];
-    if ((ddz * ddz + ddx * ddx) + ddy * ddy <= g_15b0120) return;
-
-    int* q0 = 0;
-    int e1 = (a == 0) ? 0 : (*(int(__thiscall**)(int*, unsigned))(*a + 0xc))(a, 0x398420d);
-    int e2 = (b == 0) ? 0 : (*(int(__thiscall**)(int*, unsigned))(*b + 0xc))(b, 0x398420d);
-    if (a != 0) q0 = (int*)(*(int(__thiscall**)(int*, void*))(*a + 0xc))(a, (void*)&g_13f94d4);
-    int* q1 = 0;
-    if (b != 0) q1 = (int*)(*(int(__thiscall**)(int*, void*))(*b + 0xc))(b, (void*)&g_13f94d4);
-
-    if (e1 != 0 && RB((void*)e1, 0xa5) == 0 && q1 != 0) {
-        float f = AreaRect((a0 * a0 + a1 * a1) + a2 * a2, scale);
-        if (f > 0.0f) {
-            float tmp[3];
-            void* out = SP_normalized_safe(tmp, dir);
-            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q1, 0x18))(q1, f, 0, 8, out, q0);
-        }
-    }
-
-    if (e2 != 0 && RB((void*)e2, 0xa5) == 0 && g_15b00c4 < scale && q0 != 0) {
-        float f = AreaRect((d0 * d0 + d1 * d1) + d2 * d2, scale);
-        if (f > 0.0f) {
-            float tmp[3];
-            void* out = SP_normalized_safe(tmp, n2);
-            (*(void(__thiscall**)(int*, float, int, int, void*, int*))vfn(q0, 0x18))(q0, f, 0, 8, out, q1);
-        }
-    }
-}
+// 0x00f305d0 (ApplyCollisionDamage) lives in src/game/SPGonzago/_at_00f30000.cpp.

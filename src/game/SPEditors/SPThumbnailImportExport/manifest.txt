@@ -25,4 +25,5 @@
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?FUN_005f97c0@StringProps@eastl@@QAE_NPB_WIPAUWStr_s005f_8fe0@2@H0@Z  005f97c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?RestoreImportTable@cImportExport_s005f_9920@Thumbnail@SP@@QAE_NXZ  005fa290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ImportNewAsset@cImportExportCtor@@QAE_NPB_WPAUKey_s005f_c330@ResourceMan@EA@@@Z  005fc330  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ImportAssets@HandlerStub@@QAEXPAXPAUVecHandle@@@Z  005fd260  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ScanFolder@cImportExportCtor@@QAE_NABV?$basic_string_s005f_c330@_W@eastl@@AAUSetWStr_s005f_8fe0@@AAH@Z  005fc9f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

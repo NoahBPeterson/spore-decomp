@@ -1148,6 +1148,26 @@ void __fastcall FUN_01151ec0(int param_1)
 struct TS {
 	void FUN_011523c0(int param_2, int param_3, float* param_4);
 	int  FUN_011529d0(int param_2);
+	u8     mPad00[0x21];
+	u8     mChannels;        // +0x21
+	u8     mPad22[6];
+	float  mAngle;           // +0x28, in degrees
+	u8     mPad2c[4];
+	float  mParam30;
+	u8     mPad34[4];
+	float  mParam38;
+	u8     mPad3c[4];
+	float  mParam40;
+	u8     mPad44[4];
+	float  mParam48;
+	u8     mPad4c[4];
+	float  mLastAngle;       // +0x50, the parameters of the previous block
+	float  mLast30;
+	float  mLast38;
+	float  mLast40;
+	float  mLast48;
+	u8     mPad64[0xd4 - 0x64];
+	float  mWeights[6];      // +0xd4
 };
 
 // @ 0x011523c0
@@ -1213,90 +1233,52 @@ void TS::FUN_011523c0(int param_2, int param_3, float* param_4)
 // @ 0x011526a0
 int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 {
-	float local_28[10];
-
+	TS* const self = (TS*)param_1;
 	if (param_3 != 0) {
-		((cRibbonEmitter*)param_1)->ComputeCurve();
+		((cRibbonEmitter*)self)->ComputeCurve();
 		FUN_01151ec0(param_1);
 	}
-	float fVar11 = *(float*)(param_1 + 0x28) * 0.017453292f;
-	int local_1c = *(int*)(param_2 + 0x3000c);
-	int iVar3    = *(int*)(param_2 + 0x30010);
-	float fVar1  = *(float*)(param_1 + 0x30);
-	local_28[0] = *(float*)(param_1 + 0x38);
-	local_28[1] = *(float*)(param_1 + 0x40);
-	local_28[2] = *(float*)(param_1 + 0x48);
-	unsigned uVar9 = *(unsigned char*)(param_1 + 0x21);
-
-	if (fVar11 == *(float*)(param_1 + 0x50) && fVar1 == *(float*)(param_1 + 0x54) &&
-	    local_28[0] == *(float*)(param_1 + 0x58) &&
-	    local_28[1] == *(float*)(param_1 + 0x5c) && local_28[2] == *(float*)(param_1 + 0x60)) {
-		int uVar2 = *(int*)(param_1 + 0xd4);
-		int uVar4 = *(int*)(local_1c + 4);
-		if (uVar9 == 6) {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xe4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 8, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0xc, uVar4,
-			             *(float*)(param_1 + 0xdc), 0x100);
-			FUN_01134260(*(unsigned short*)(iVar3 + 0xe) * 0x10 + *(int*)(iVar3 + 4), uVar4,
-			             *(float*)(param_1 + 0xe0), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0x14, uVar4,
-			             *(float*)(param_1 + 0xe8), 0x100);
-		} else if (uVar9 == 4) {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 8, uVar4,
-			             *(float*)(param_1 + 0xdc), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 0xc, uVar4,
-			             *(float*)(param_1 + 0xe0), 0x100);
+	float angle = self->mAngle * 0.017453292f;
+	float f30 = self->mParam30, f38 = self->mParam38, f40 = self->mParam40, f48 = self->mParam48;
+	cVertexBuffer* pDst = *(cVertexBuffer**)(param_2 + 0x3000c);
+	cVertexBuffer* pSrc = *(cVertexBuffer**)(param_2 + 0x30010);
+	u32 channels = self->mChannels;
+	if (angle == self->mLastAngle && f30 == self->mLast30 && f38 == self->mLast38 && f40 == self->mLast40
+	    && f48 == self->mLast48) {
+		float* in = pDst->mpData;
+		if (channels == 6) {
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[4], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 2, in, self->mWeights[1], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 3, in, self->mWeights[2], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 4, in, self->mWeights[3], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 5, in, self->mWeights[5], 0x100);
+		} else if (channels == 4) {
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[1], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 2, in, self->mWeights[2], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 3, in, self->mWeights[3], 0x100);
 		} else {
-			FUN_01134260(*(int*)(iVar3 + 4), uVar4, *(float*)(param_1 + 0xd4), 0x100);
-			FUN_01134260(*(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * 4, uVar4,
-			             *(float*)(param_1 + 0xd8), 0x100);
+			FUN_01134260(pSrc->mpData, in, self->mWeights[0], 0x100);
+			FUN_01134260(pSrc->mpData + pSrc->mStride * 1, in, self->mWeights[1], 0x100);
 		}
 	} else {
-		if (local_28[0] != *(float*)(param_1 + 0x58)) {
-			((cRibbonEmitter*)param_1)->ComputeCurve();
-			uVar9 = *(unsigned char*)(param_1 + 0x21);
-		}
-		unsigned uVar5 = 0;
-		if ((int)uVar9 > 3) {
-			unsigned uVar6 = uVar5;
-			float* pfVar7 = (float*)(param_1 + 0xd8);
-			do {
-				uVar5 = uVar6 + 4;
-				local_28[uVar5]     = pfVar7[-1];
-				local_28[uVar6 + 5] = *pfVar7;
-				local_28[uVar6 + 6] = pfVar7[1];
-				local_28[uVar6 + 7] = pfVar7[2];
-				uVar6 = uVar5;
-				pfVar7 += 4;
-			} while (uVar5 < uVar9 - 3);
-		}
-		if (uVar5 < uVar9) {
-			float* pfVar7  = (float*)(param_1 + 0xd4 + uVar5 * 4);
-			float* pfVar10 = local_28 + uVar5 + 4;
-			for (int iVar8 = uVar9 - uVar5; iVar8 != 0; iVar8--) {
-				*pfVar10 = *pfVar7;
-				pfVar7++;
-				pfVar10++;
-			}
-		}
+		float previous[6];
+		if (f38 != self->mLast38)
+			((cRibbonEmitter*)self)->ComputeCurve();
+		for (u32 i = 0; i < channels; i++)
+			previous[i] = self->mWeights[i];
 		FUN_01151ec0(param_1);
-		*(float*)(param_1 + 0x50) = fVar11;
-		*(float*)(param_1 + 0x54) = fVar1;
-		*(float*)(param_1 + 0x58) = local_28[0];
-		*(float*)(param_1 + 0x5c) = local_28[1];
-		*(float*)(param_1 + 0x60) = local_28[2];
-		((TS*)param_1)->FUN_011523c0(iVar3, local_1c, local_28 + 4);
+		self->mLastAngle = angle;
+		self->mLast30 = f30;
+		self->mLast38 = f38;
+		self->mLast40 = f40;
+		self->mLast48 = f48;
+		self->FUN_011523c0((int)pSrc, (int)pDst, previous);
 	}
-	int uVar2 = *(int*)(param_2 + 0x30010);
-	*(int*)(param_2 + 0x30010) = *(int*)(param_2 + 0x3000c);
-	*(int*)(param_2 + 0x3000c) = uVar2;
+	cVertexBuffer* pSwap = *(cVertexBuffer**)(param_2 + 0x30010);
+	*(cVertexBuffer**)(param_2 + 0x30010) = *(cVertexBuffer**)(param_2 + 0x3000c);
+	*(cVertexBuffer**)(param_2 + 0x3000c) = pSwap;
 	return 1;
 }
 
@@ -1634,6 +1616,18 @@ extern ProfilerLayout g_profiler;
 struct ResonanceCore {
 	void Setup(float param);
 	void SetCoefficients(float freq, float bandwidth);
+	char m_pad00[0x28];
+	float m_level;           // +0x28, in decibels
+	char m_pad2c[4];
+	float m_ratio;           // +0x30
+	char m_pad34[4];
+	float m_attack;          // +0x38, in seconds
+	char m_pad3c[4];
+	float m_release;         // +0x40, in seconds
+	char m_pad44[4];
+	float m_scale;           // +0x48
+	char m_pad4c[4];
+	cMixRamp m_ramp;         // +0x50
 };
 
 static __forceinline u32 GetCpuCycle() { return 1; }
@@ -1903,34 +1897,28 @@ void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int c
 // @ 0x01155690
 void ResonanceCore::Setup(float param)
 {
-    u8* self = (u8*)this;
-    if (*(float*)(self + 0x38) < 0.0f)
-        *(float*)(self + 0x38) = 0.0f;
-    else if (*(float*)(self + 0x38) > kTenF)
-        *(float*)(self + 0x38) = kTenF;
-
-    if (*(float*)(self + 0x40) < 0.0f)
-        *(float*)(self + 0x40) = 0.0f;
-    else if (*(float*)(self + 0x40) > kThirtyF)
-        *(float*)(self + 0x40) = kThirtyF;
-
-    if (*(float*)(self + 0x28) < kNeg500)
-        *(float*)(self + 0x28) = kNeg500;
-
-    float gain = (float)pow(gConst140ebb0, (double)(*(float*)(self + 0x28) * kDbScale));
-
-    float af = param * *(float*)(self + 0x38);
-    float bf = param * *(float*)(self + 0x40);
-    signed int a = RoundF32(af);
-    if (a == 0) a = 1;
-    signed int b = RoundF32(bf);
-    if (b == 0) b = 1;
-    signed int c = (*(float*)(self + 0x48) == kOne) ? 1 : 0;
-    float d = kOne / *(float*)(self + 0x30) - kOne;
-
-    u32 cword = (*(u32*)&bf & 0xFFFFFF00u) | (u32)c;
-
-    ((ResonanceFilter*)(self + 0x50))->Setup(gain, gain * kPowScale, d, a, b, (signed int)cword);
+	if (m_attack < 0.0f)
+		m_attack = 0.0f;
+	else if (m_attack > 10.0f)
+		m_attack = 10.0f;
+	if (m_release < 0.0f)
+		m_release = 0.0f;
+	else if (m_release > 30.0f)
+		m_release = 30.0f;
+	if (m_level < -500.0f)
+		m_level = -500.0f;
+	double exponent = m_level * 0.05f;
+	double lin = pow(10.0, exponent);
+	double lin2 = g_13f7344 * lin;
+	float slope = 1.0f / m_ratio - 1.0f;
+	int attack = SseRoundToInt(param * m_attack);
+	if (attack == 0)
+		attack++;
+	int release = SseRoundToInt(param * m_release);
+	if (release == 0)
+		release++;
+	bool unity = m_scale == 1.0f;
+	m_ramp.Configure((float)lin, (float)lin2, slope, attack, release, unity);
 }
 
 
@@ -3955,7 +3943,6 @@ void ReChannelGainMixRamp(float** dst, float** src, float gain, float prevGain, 
 }}}
 
 struct DelayBuffer_0113cbf0 {
-    int  FUN_0115d180(int param_2, unsigned param_3);
     void FUN_0115d5c0(int param_2);
     void FUN_0115d610(int param_2, int param_3, int param_4);
     void* FUN_0115d730(void* param_2, int* param_3, unsigned param_4);
@@ -3968,120 +3955,107 @@ struct DelayBuffer_0113cbf0 {
     { return ((const rw::audio::core::DelayLine*)this)->WrapCursor(ptrs, backOffset); }
 };
 
+// A macro, not an inline function: retail evaluates the operands again for the result.
+#define DELAY_MIN(a, b) ((a) < (b) ? (a) : (b))
+
+// Names in this block describe the use; none are recorded.
+struct BlockSamples {
+	uint32_t mUnk00;
+	float* mpSamples;            // +0x04
+	uint32_t mUnk08;
+	unsigned short mCount;       // +0x0c
+	unsigned short mStride;      // +0x0e, samples per channel
+};
+
+// One decoded stretch in the ring of a queued block.
+struct BlockSlot {
+	uint32_t mUnk00[2];
+	int mBegin;                  // +0x08
+	int mEnd;                    // +0x0c, 0 when the slot is empty
+	uint32_t mUnk10;
+};
+
+struct QueuedBlock {
+	uint32_t mUnk00[5];
+	int (__cdecl* mpDecode)(QueuedBlock* block, BlockSamples* out, int count);   // +0x14
+	uint32_t mUnk18;
+	int mPosition;               // +0x1c
+	uint32_t mUnk20;
+	int mSlotOffset;             // +0x24, from this object to its slots
+	int mStagingOffset;          // +0x28, from this object to its staging buffer
+	unsigned short mPending;     // +0x2c, samples left in the staging buffer
+	unsigned char mChannels;     // +0x2e
+	unsigned char mUnk2f[2];
+	unsigned char mSlot;         // +0x31
+	unsigned char mSlotCount;    // +0x32
+	bool mStaged;                // +0x33, decodes into the staging buffer first
+
+	int Read(void* pDst, int count);
+
+	BlockSlot* GetSlot() { return (BlockSlot*)((char*)this + mSlot * sizeof(BlockSlot) + mSlotOffset); }
+
+	// Goes to the next slot when the position has reached the end of this one.
+	void Finish(BlockSlot* slot)
+	{
+		if (mPosition == slot->mEnd) {
+			slot->mEnd = 0;
+			mSlot++;
+			if (mSlot >= mSlotCount)
+				mSlot = 0;
+			mPosition = GetSlot()->mBegin;
+		}
+	}
+};
+
 // @ 0x0115d180
-int DelayBuffer_0113cbf0::FUN_0115d180(int param_2, unsigned param_3)
+int QueuedBlock::Read(void* pDst, int count)
 {
-    int self = (int)this;
-    unsigned uVar4 = 0;
-    if (*(char*)(self + 0x33) == 0) {
-        if ((int)param_3 > 0) {
-            do {
-                int iVar5 = *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24) + 0xc);
-                if (iVar5 == 0) {
-                    return (int)uVar4;
-                }
-                iVar5 = iVar5 - *(int*)(self + 0x1c);
-                int iVar2 = param_3 - uVar4;
-                if (iVar5 <= (int)(param_3 - uVar4)) {
-                    iVar2 = iVar5;
-                }
-                (*(void(__cdecl**)(int, int, int))(self + 0x14))(self, param_2, iVar2);
-                *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + iVar2;
-                iVar5 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                uVar4 = uVar4 + iVar2;
-                if (*(int*)(self + 0x1c) == *(int*)(iVar5 + 0xc)) {
-                    *(int*)(iVar5 + 0xc) = 0;
-                    *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                    if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                        *(char*)(self + 0x31) = 0;
-                    }
-                    *(int*)(self + 0x1c) =
-                        *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-                }
-            } while ((int)uVar4 < (int)param_3);
-        }
-    } else {
-        unsigned short uVar1 = *(unsigned short*)(self + 0x2c);
-        int iVar5 = *(int*)(self + 0x28) + self;
-        if (uVar1 != 0) {
-            uVar4 = uVar1;
-            if ((int)param_3 <= (int)(unsigned)uVar1) {
-                uVar4 = param_3;
-            }
-            unsigned uVar6 = 0;
-            if (*(char*)(self + 0x2e) != 0) {
-                do {
-                    memcpy(
-                        (void*)(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * uVar6 * 4),
-                        (void*)(*(int*)(iVar5 + 4) +
-                                ((*(unsigned short*)(iVar5 + 0xe) * uVar6 -
-                                  (unsigned)*(unsigned short*)(self + 0x2c)) +
-                                 (unsigned)*(unsigned short*)(iVar5 + 0xc)) * 4),
-                        uVar4 * 4);
-                    uVar6 = uVar6 + 1;
-                } while (uVar6 < *(unsigned char*)(self + 0x2e));
-            }
-            *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + uVar4;
-            *(short*)(self + 0x2c) = *(short*)(self + 0x2c) - (short)uVar4;
-            int iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-            if (*(int*)(self + 0x1c) == *(int*)(iVar2 + 0xc)) {
-                *(int*)(iVar2 + 0xc) = 0;
-                *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                    *(char*)(self + 0x31) = 0;
-                }
-                *(int*)(self + 0x1c) =
-                    *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-            }
-        }
-        if ((int)uVar4 < (int)param_3) {
-            while (true) {
-                int iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                if (*(int*)(iVar2 + 0xc) == 0) {
-                    break;
-                }
-                unsigned uVar6 = param_3 - uVar4;
-                int iVar3 = (*(int(__cdecl**)(int, int, unsigned))(self + 0x14))(self, iVar5, uVar6);
-                iVar2 = *(int*)(iVar2 + 0xc) - *(int*)(self + 0x1c);
-                if (iVar2 <= iVar3) {
-                    iVar3 = iVar2;
-                }
-                *(short*)(self + 0x2c) = (short)iVar3;
-                *(short*)(iVar5 + 0xc) = (short)iVar3;
-                if ((int)(unsigned)*(unsigned short*)(self + 0x2c) < (int)uVar6) {
-                    uVar6 = (unsigned)*(unsigned short*)(self + 0x2c);
-                }
-                unsigned uVar7 = 0;
-                if (*(char*)(self + 0x2e) != 0) {
-                    do {
-                        memcpy(
-                            (void*)(*(int*)(param_2 + 4) +
-                                    (*(unsigned short*)(param_2 + 0xe) * uVar7 + uVar4) * 4),
-                            (void*)(*(int*)(iVar5 + 4) + *(unsigned short*)(iVar5 + 0xe) * uVar7 * 4),
-                            uVar6 * 4);
-                        uVar7 = uVar7 + 1;
-                    } while (uVar7 < *(unsigned char*)(self + 0x2e));
-                }
-                *(short*)(self + 0x2c) = *(short*)(self + 0x2c) - (short)uVar6;
-                *(int*)(self + 0x1c) = *(int*)(self + 0x1c) + uVar6;
-                iVar2 = self + *(unsigned char*)(self + 0x31) * 0x14 + *(int*)(self + 0x24);
-                uVar4 = uVar4 + uVar6;
-                if (*(int*)(self + 0x1c) == *(int*)(iVar2 + 0xc)) {
-                    *(int*)(iVar2 + 0xc) = 0;
-                    *(char*)(self + 0x31) = *(char*)(self + 0x31) + 1;
-                    if (*(unsigned char*)(self + 0x32) <= *(unsigned char*)(self + 0x31)) {
-                        *(char*)(self + 0x31) = 0;
-                    }
-                    *(int*)(self + 0x1c) =
-                        *(int*)(self + *(unsigned char*)(self + 0x31) * 0x14 + 8 + *(int*)(self + 0x24));
-                }
-                if ((int)param_3 <= (int)uVar4) {
-                    return (int)uVar4;
-                }
-            }
-        }
-    }
-    return (int)uVar4;
+	BlockSamples* out = (BlockSamples*)pDst;
+	int done = 0;
+	if (mStaged) {
+		BlockSamples* staging = (BlockSamples*)((char*)this + mStagingOffset);
+		if (mPending > 0) {
+			done = DELAY_MIN(mPending, count);
+			for (unsigned i = 0; i < mChannels; i++)
+				memcpy(out->mpSamples + out->mStride * i,
+				       staging->mpSamples + (staging->mStride * i - mPending + staging->mCount), done * sizeof(float));
+			BlockSlot* slot = GetSlot();
+			mPending -= (unsigned short)done;
+			mPosition += done;
+			Finish(slot);
+		}
+		while (done < count) {
+			BlockSlot* slot = GetSlot();
+			if (slot->mEnd == 0)
+				break;
+			const int wanted = count - done;
+			const int decoded = mpDecode(this, staging, wanted);
+			const int n = DELAY_MIN(decoded, slot->mEnd - mPosition);
+			mPending = (unsigned short)n;
+			staging->mCount = (unsigned short)n;
+			const int taken = DELAY_MIN(mPending, count - done);
+			for (unsigned i = 0; i < mChannels; i++)
+				memcpy(out->mpSamples + (out->mStride * i + done), staging->mpSamples + staging->mStride * i, taken * sizeof(float));
+			slot = GetSlot();
+			mPending -= (unsigned short)taken;
+			done += taken;
+			mPosition += taken;
+			Finish(slot);
+		}
+	} else {
+		while (done < count) {
+			BlockSlot* slot = GetSlot();
+			if (slot->mEnd == 0)
+				break;
+			const int n = DELAY_MIN(count - done, slot->mEnd - mPosition);
+			mpDecode(this, out, n);
+			slot = GetSlot();
+			done += n;
+			mPosition += n;
+			Finish(slot);
+		}
+	}
+	return done;
 }
 
 // @ 0x0115d3f0
@@ -4347,9 +4321,6 @@ struct SampleBufferView {
 };
 
 struct ChannelRange { float* mpBegin; float* mpEnd; uint32_t mUnk08[2]; };
-
-// A macro, not an inline function: retail evaluates the operands again for the result.
-#define DELAY_MIN(a, b) ((a) < (b) ? (a) : (b))
 
 // @ 0x0115d990
 void DelayBuffer_0113cbf0::FUN_0115d990(int count, int out, int in, int context)

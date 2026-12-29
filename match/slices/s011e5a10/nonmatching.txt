@@ -4,4 +4,3 @@
 # cross-call register allocation, so only leaf functions are byte-exact.  All rows below
 # compile cleanly with flags /vc71 /O2 /MD /Gy /EHsc /TP and were run through
 # tools/difftest/equiv.py (verdict at the end of each line).
-011e5af0  396  filesys_reset: complete (allocator-query, rebuild the device list from g_driveList, split CWD). Eq UNSUPPORTED (executes GetLogicalDrives import).

@@ -37,7 +37,8 @@ E8::~E8() {}   // 0xc2e4e0
 extern "C" extern cSPMemPool_s00927be0* g_pSPMemPool;                            // 0x016c8b44
 ResourceDesc8 __cdecl FUN_011f0220(int a, int b, int c, int d, int e);    // @ 0x11f0220 (returns descriptor by value)
 ResourceDesc8 __cdecl BuildStateGetResourceDescriptor(unsigned int a, unsigned int b);                         // @ 0x11f9e50
-ResourceDesc8 __cdecl FUN_011eec00(int a, int b);                         // @ 0x11eec00
+#include "rw/graphics/CompiledStateDescriptor.h"
+ResourceDescriptor_s011eec00 __cdecl CompiledState_D3D9GetResourceDescriptor(const State_s011eec00* s, const State_s011eec00* base);  // 0x011eec00
 namespace rw { namespace graphics {
 struct MemoryResource;
 class RasterReceiver {
@@ -225,9 +226,9 @@ void* __cdecl FUN_007616f0(int a, int b)
 // @ 0x007617a0
 extern "C" void* __cdecl FUN_007617a0(int a) throw(...)
 {
-    ResourceDesc8 d = FUN_011eec00(a, a);
+    ResourceDescriptor_s011eec00 d = CompiledState_D3D9GetResourceDescriptor((const State_s011eec00*)a, (const State_s011eec00*)a);
     int local[4];
-    local[0] = (int)g_pSPMemPool->LockedAligned(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[0] = (int)g_pSPMemPool->LockedAligned(d.baseDescriptors[0].size, d.baseDescriptors[0].alignment, 0, 0, 0, 0, 0, 0);
     local[1] = 0; local[2] = 0; local[3] = 0;
     return CompiledState_D3D9Initialize((rw::graphics::CompiledState **)local, (const State_s011eec00 *)a, (const State_s011eec00 *)a);
 }

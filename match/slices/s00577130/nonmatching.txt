@@ -1,1 +1,0 @@
-00577650  709  complete SaveSomething (save model/thumbnail/metadata + vehicle part summaries); register allocation (this/mgr/model/key regs) and stack-slot layout differ from original, meta pointer spilled [equiv: WEAK]

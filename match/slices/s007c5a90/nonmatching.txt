@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007c5b90  12  regalloc: WriteImage with a local stream and unsigned short word reaches retail size. Register choices still differ.

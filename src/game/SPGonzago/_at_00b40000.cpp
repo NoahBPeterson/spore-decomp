@@ -7800,54 +7800,65 @@ namespace ns00b4d220 {
 
 extern "C" float g_167ecf4[];         // 0x0167ecf4
 
-// @ 0x00b4da40
-u32 __cdecl FUN_00b4da40(float* p)
+// Two bodies and the contact between them.  The vectors are Havok's, all four lanes are computed.
+struct ContactSolve_s00b4da40 {
+    hkVector4 mNormal;                     // +0x00
+    float m10[4];
+    hkVector4 mVelocityA, mVelocityB;      // +0x20, +0x30
+    hkVector4 mEndA, mEndB;                // +0x40, +0x50
+    float mMassA, mMassB, mRestitution;    // +0x60, +0x64, +0x68
+    float m6c;
+    float mImpulse;                        // +0x70
+    float m74[3];
+    hkVector4 mImpulseA, mImpulseB;        // +0x80, +0x90
+    float mSpeed;                          // +0xa0
+};
+static __forceinline float Dot3(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float Length3(const hkVector4& v) { return (float)sqrt((double)Dot3(v, v)); }
+static __forceinline float InverseLength3(const hkVector4& v)
 {
-    float d1 = p[0x11] - p[0x15];
-    float d2 = p[0x12] - p[0x16];
-    float d3 = p[0x10] - p[0x14];
-    float d4 = p[0x13] - p[0x17];
+    const float lengthSquared = Dot3(v, v);
+    float inverse = 0.0f;
+    if (lengthSquared != 0.0f)
+        inverse = 1.0f / sqrtf(lengthSquared);
+    return inverse;
+}
+static __forceinline void SetMul4(hkVector4& out, float s, const hkVector4& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    out.w = v.w;
+    out.mul4(s);
+}
+static __forceinline void SetZero4(hkVector4& v) { v.x = v.y = v.z = v.w = 0.0f; }
 
-    float inv = 0.0f;
-    float dot = d1 * d1 + d2 * d2 + d3 * d3;
-    if (dot != 0.0f) inv = 1.0f / (float)sqrtf(dot);
+// @ 0x00b4da40
+bool __cdecl FUN_00b4da40(ContactSolve_s00b4da40* contact)
+{
+    __declspec(align(16)) hkVector4 axis;
+    axis.setSub4(contact->mEndA, contact->mEndB);
+    axis.mul4(InverseLength3(axis));
 
-    float e1 = d1 * inv;
-    float e2 = d2 * inv;
-    float e3 = d3 * inv;
-    float e4 = d4 * inv;
+    __declspec(align(16)) hkVector4 velocity;
+    velocity.setSub4(contact->mVelocityA, contact->mVelocityB);
+    contact->mSpeed = Length3(velocity);
 
-    float a1 = p[8]  - p[0xc];
-    float a2 = p[9]  - p[0xd];
-    float a3 = p[10] - p[0xe];
+    const float inverseA = 1.0f / contact->mMassA;
+    const float inverseB = 1.0f / contact->mMassB;
+    velocity.mul4(-(1.0f + contact->mRestitution));
 
-    p[0x28] = (float)sqrtf(a1 * a1 + a2 * a2 + a3 * a3);
+    __declspec(align(16)) hkVector4 weighted;
+    SetMul4(weighted, inverseA + inverseB, contact->mNormal);
+    contact->mImpulse = Dot3(velocity, axis) / Dot3(weighted, contact->mNormal);
 
-    float k = 1.0f / p[0x18] + 1.0f / p[0x19];
-    float s = -(p[0x1a] + 1.0f);
-    float num = (a3 * s) * e3 + (a2 * s) * e2 + (a1 * s) * e1;
-    float den = (p[2] * (p[2] * k) + p[1] * (p[1] * k)) + p[0] * (p[0] * k);
-    p[0x1c] = num / den;
-
-    float j = p[0x1c] * (1.0f / p[0x18]);
-    p[0x20] = j * e1;
-    p[0x21] = j * e2;
-    p[0x22] = j * e3;
-    p[0x23] = j * e4;
-
-    float j2 = -(p[0x1c] * (1.0f / p[0x19]));
-    p[0x24] = j2 * e1;
-    p[0x25] = j2 * e2;
-    p[0x26] = j2 * e3;
-    p[0x27] = j2 * e4;
-
-    if (p[0x22] * e3 + p[0x21] * e2 + p[0x20] * e1 < 0.0f) {
-        p[0x23] = 0.0f; p[0x22] = 0.0f; p[0x21] = 0.0f; p[0x20] = 0.0f;
-    }
-    if (0.0f < p[0x26] * e3 + p[0x25] * e2 + p[0x24] * e1) {
-        p[0x27] = 0.0f; p[0x26] = 0.0f; p[0x25] = 0.0f; p[0x24] = 0.0f;
-    }
-    return p[0x1c] != 0.0f ? 1u : 0u;
+    SetMul4(contact->mImpulseA, contact->mImpulse * inverseA, axis);
+    SetMul4(contact->mImpulseB, -(contact->mImpulse * inverseB), axis);
+    if (Dot3(contact->mImpulseA, axis) < 0.0f)
+        SetZero4(contact->mImpulseA);
+    if (Dot3(contact->mImpulseB, axis) > 0.0f)
+        SetZero4(contact->mImpulseB);
+    return contact->mImpulse != 0.0f;
 }
 
 struct R_s00b4dd70 {

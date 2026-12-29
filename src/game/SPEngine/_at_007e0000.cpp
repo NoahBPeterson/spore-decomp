@@ -292,7 +292,7 @@ struct VolState_s007e_fd10 {
   char pad14[0x6c - 0x14];
   SliceVertex mCorners[8];     // +0x6c
 
-  void BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts);
+  void BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts);
 };
 __forceinline void InitEdge(VolState_s007e_fd10* self, Edge* e, int from, int to, float dFrom, float dTo, float sliceD) {
   e->done = false;
@@ -703,8 +703,11 @@ void VcallHolder::SetFromVcall(void* a, void* b, void* c) {
 }
 
 // @ 0x007EDC70  set an enable flag
+struct LabelOffset_006e79b0;
+struct LabelStyle_006e79b0;
 struct Host3 {  // object at [this+0x10]
   void SetFlag(int a, unsigned char v);   // 0x006e7aa0
+  void Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 color, LabelOffset_006e79b0 offset);   // 0x006e79b0
 };
 struct FlagHolder {
   char pad[0x10];
@@ -1008,6 +1011,80 @@ static inline float SampleFloatCurve_s007ee060(const FloatCurve_s007ee060& c, fl
   return c.mpBegin[k];
 }
 
+#include "sse_helpers.h"
+// One key of the colour curve. The curve's helpers below work on it by reference.
+struct ColorKey_s007ee060 {
+  float x, y, z;
+  float operator[](int i) const { return (&x)[i]; }
+  float& operator[](int i) { return (&x)[i]; }
+};
+struct ColorCurve_s007ee060 { ColorKey_s007ee060* mpBegin; ColorKey_s007ee060* mpEnd; };
+struct LabelOffset_006e79b0 {
+  float x, y;
+  LabelOffset_006e79b0(const LabelOffset_006e79b0& o) : x(o.x), y(o.y) {}
+};
+struct LabelStyle_006e79b0 {   // the label's colour
+  float r, g, b, a;
+  LabelStyle_006e79b0(float red, float green, float blue, float alpha) : r(red), g(green), b(blue), a(alpha) {}
+  LabelStyle_006e79b0(const LabelStyle_006e79b0& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
+};
+static __forceinline float SampleFloats_s007ee060(const FloatCurve_s007ee060& curve, float t) {
+  const uint32_t last = (uint32_t)(curve.mpEnd - curve.mpBegin) - 1;
+  if (last == 0) return curve.mpBegin[0];
+  t = (float)last * t;
+  const int k = SseTruncToInt(t);
+  const float frac = t - (float)k;
+  if (frac > 0.0f) {
+    const float& a = curve.mpBegin[k];
+    return (curve.mpBegin[k + 1] - a) * frac + a;
+  }
+  return curve.mpBegin[k];
+}
+static inline ColorKey_s007ee060 Subtract(const ColorKey_s007ee060& a, const ColorKey_s007ee060& b) {
+  ColorKey_s007ee060 r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  r.z = a.z - b.z;
+  return r;
+}
+static inline ColorKey_s007ee060 Scale(const ColorKey_s007ee060& a, float s) {
+  ColorKey_s007ee060 r;
+  r[0] = a[0] * s;
+  r[1] = a[1] * s;
+  r[2] = a[2] * s;
+  return r;
+}
+static inline ColorKey_s007ee060 Add(const ColorKey_s007ee060& a, const ColorKey_s007ee060& b) {
+  ColorKey_s007ee060 r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
+static inline void CopyKey(ColorKey_s007ee060& to, const ColorKey_s007ee060& from) {
+  to[0] = from[0];
+  to[1] = from[1];
+  to[2] = from[2];
+}
+static __forceinline ColorKey_s007ee060 SampleColors_s007ee060(const ColorCurve_s007ee060& curve, float t) {
+  ColorKey_s007ee060 result;
+  const uint32_t last = (uint32_t)(curve.mpEnd - curve.mpBegin) - 1;
+  if (last == 0) {
+    CopyKey(result, curve.mpBegin[0]);
+    return result;
+  }
+  t = (float)last * t;
+  const int k = SseTruncToInt(t);
+  const float frac = t - (float)k;
+  if (frac > 0.0f) {
+    const ColorKey_s007ee060& a = curve.mpBegin[k];
+    CopyKey(result, Add(a, Scale(Subtract(curve.mpBegin[k + 1], curve.mpBegin[k]), frac)));
+    return result;
+  }
+  CopyKey(result, curve.mpBegin[k]);
+  return result;
+}
+static inline bool TestFlag_s007ee060(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x007EE060  effect update: sample the description's curves at the current time and hand
 // the result to the host; stop (or hold at the end) when the time runs out
 void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
@@ -1021,42 +1098,19 @@ void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
   }
   float scale = mScale;
   if (mpDesc->mScale.mpBegin != mpDesc->mScale.mpEnd)
-    scale = SampleFloatCurve_s007ee060(mpDesc->mScale, mTime) * scale;
-  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.c_str();
+    scale = SampleFloats_s007ee060(mpDesc->mScale, mTime) * scale;
+  if (mRecord == 0 && *(const unsigned __int64*)&mpDesc->mMaskLo != (unsigned __int64)-1) mName.c_str();
 
-  float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
-  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd) {
-    EffectDescription_s007ee060* d = mpDesc;
-    uint32_t last = (uint32_t)(d->mColor.mpEnd - d->mColor.mpBegin) - 1;
-    Vec3f_s007ee060 c;
-    if (last == 0) {
-      c = d->mColor.mpBegin[0];
-    } else {
-      float pos = (float)last * mTime;
-      int k = (int)pos;
-      float frac = pos - (float)k;
-      const Vec3f_s007ee060& s = d->mColor.mpBegin[k];
-      if (frac > 0.0f) {
-        const Vec3f_s007ee060& n = d->mColor.mpBegin[k + 1];
-        c.x = s.x + (n.x - s.x) * frac;
-        c.y = s.y + (n.y - s.y) * frac;
-        c.z = s.z + (n.z - s.z) * frac;
-      } else {
-        c = s;
-      }
-    }
-    r = c.x;
-    g = c.y;
-    b = c.z;
-  }
-  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) a = SampleFloatCurve_s007ee060(mpDesc->mAlpha, mTime);
+  LabelStyle_006e79b0 color(1.0f, 1.0f, 1.0f, 1.0f);
+  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd)
+    (ColorKey_s007ee060&)color = SampleColors_s007ee060((const ColorCurve_s007ee060&)mpDesc->mColor, mTime);
+  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) color.a = SampleFloats_s007ee060(mpDesc->mAlpha, mTime);
 
-  mpHost->Method79b0(mIndex, mPos[0], mPos[1], mPos[2], scale, r, g, b, a, mpDesc->f38,
-                     mpDesc->f3c);
+  ((Host3*)mpHost)->Method79b0(mIndex, (const cSPVector3&)mPos, scale, color, (const LabelOffset_006e79b0&)mpDesc->f38);
 
   mTime = mpDesc->mSpeed * dt + mTime;
   if (mTime >= 1.0f) {
-    if ((mpDesc->mFlags >> 1) & 1) {
+    if (TestFlag_s007ee060(mpDesc->mFlags, 1)) {
       mTime = 1.0f;
       return;
     }
@@ -1482,8 +1536,11 @@ void PQ::Push(const HeapNode& v)
   SiftUp(first, 0, (int)(last - first) - 1, *(last - 1), cmp);}
 
 // @ 0x007efd10
-void VolState_s007e_fd10::BuildSlices(float dx, float dy, float dz, SliceVertexVector& verts, UIntVector& counts)
+void VolState_s007e_fd10::BuildSlices(cSPVector3 direction, SliceVertexVector& verts, UIntVector& counts)
 {
+  const float dx = direction.x;
+  const float dy = direction.y;
+  const float dz = direction.z;
   // The three neighbours of each box corner.
   int neighbours[8][3] = {
     { 1, 2, 4 }, { 0, 5, 3 }, { 0, 3, 6 }, { 1, 7, 2 },

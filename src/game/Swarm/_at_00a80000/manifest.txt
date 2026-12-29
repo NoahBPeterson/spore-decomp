@@ -42,3 +42,4 @@
 ../src/game/Swarm/_at_00a80000.cpp  ?Build@Sim@@QAEXXZ  00a85460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  _FUN_00a81580  00a81580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 
+../src/game/Swarm/_at_00a80000.cpp  ?Initialize@cDistributeSimulator@@QAEXHPAUcSimulatorWorld@@H@Z  00a86270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

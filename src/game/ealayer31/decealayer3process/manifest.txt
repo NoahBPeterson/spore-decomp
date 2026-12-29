@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/ealayer31/decealayer3process.cpp  ?SkipBlocks@EaLayer3DecBase@core@audio@rw@@QAEXXZ  011495b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

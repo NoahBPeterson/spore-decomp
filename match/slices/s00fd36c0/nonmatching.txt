@@ -1,1 +1,0 @@
-00fd36c0 1122 /O2 /MD /Gy /TP; difftest FAIL (17 valid, 63.9% cov; first mismatch is the returned byte, ours 0x00 vs orig 0x3f): ours 1322 vs 1359 bytes, large inlined range-decoder loop, block layout and register pressure differ
