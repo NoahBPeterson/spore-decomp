@@ -14687,11 +14687,14 @@ void cAgentAction::UpdateRepair()
                 ((SP::cCombatant*)&pBuilding->mCombatant)->PartialRepair(kRepairFraction);
                 if (mField7f0 == 0) {
                     Position_be3ad0 position = pBuilding->mSpatial.GetPosition();
-                    const float fHeight = pBuilding->mSpatial.GetBoundingBox().mMax.z * kGrowFraction;
+                    const Box_be3ad0& box = pBuilding->mSpatial.GetBoundingBox();
+                    const Position_be3ad0 top(box.mMax.x, box.mMax.y, box.mMax.z);
+                    const float fHeight = top.z * kGrowFraction;
                     position += Normalized_be3ad0(position) * fHeight;
                     ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, position, pBuilding->mSpatial.GetModelKey());
                 }
             }
+            ++i;
         } else {
             if (((cTribeTool*)pBuilding)->bcc800() > 30000 && !((cNoun_s00c3_f540*)pBuilding)->IsSpecial()) {
                 if (pBuilding) {
@@ -14700,10 +14703,10 @@ void cAgentAction::UpdateRepair()
                     RemoveAgent(pBuilding);
                     pBuilding->Release();
                 }
-                continue;
+            } else {
+                ++i;
             }
         }
-        ++i;
     }
 
     for (int32_t i = 0; i < CountOf_be3ad0(mAgents354); ) {
@@ -14714,13 +14717,14 @@ void cAgentAction::UpdateRepair()
                 if (mField7f0 == 0)
                     ((Effects_be3ad0*)FUN_00b3d240())->PlayEffect(0x3704925, pVehicle->mSpatial.GetPosition(), pVehicle->mSpatial.GetModelKey());
             }
+            ++i;
         } else {
             if (((cVehicle*)pVehicle)->bcd250() > 120000) {
                 (((::ns00be2070::C2X*)this)->*(void (::ns00be2070::C2X::*)(void*, int))&::ns00be2070::C2X::FUN_00be2070)(pVehicle, 0);
-                continue;
+            } else {
+                ++i;
             }
         }
-        ++i;
     }
 }
 

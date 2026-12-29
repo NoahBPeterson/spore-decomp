@@ -3761,7 +3761,8 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
     }
 
     if (goal.x != g_NoGoal.x || goal.y != g_NoGoal.y || goal.z != g_NoGoal.z) {
-      Vector3_s0059aed0 pos = avatar->mLoco.GetPosition();
+      const Vector3_s0059aed0* __restrict position = &avatar->mLoco.GetPosition();
+      Vector3_s0059aed0 pos = *position;
       Vector3_s0059aed0 delta = goal - pos;
       Vector3_s0059aed0 dir = delta;
       float len = delta.Length();

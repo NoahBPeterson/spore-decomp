@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?Init@cSPOLDPaletteItemUIDragAndBuy_s005f_4310@SP@@QAEXPAUKey_s005f_4310@ResourceMan@EA@@PAX1I11_N@Z  005f4310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

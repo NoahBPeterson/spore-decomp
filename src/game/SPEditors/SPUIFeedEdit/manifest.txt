@@ -108,3 +108,4 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoInsertValue@AssetVec@@QAEXPAUAssetInfo_s0065_df30@@0@Z  0065df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoMessage@SubA@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  0065ea00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?BadgeAutoTest@Panel_s00ed_6720@@QAEXXZ  00ed7060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?SerializeAll@Scenario@@QAE_NPAX@Z  00f2f830  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -5953,12 +5953,9 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
                     m = &r;
                 r = *m;
             }
-            float lim = r + 1.52587890625e-05f;
-            if (lim * lim < (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z ||
-                0.0f < VelDot(self->GetVelocity(), acc, pos))
-                grounded = false;
-            else
-                grounded = true;
+            const float limit = r + 1.52587890625e-05f;
+            const float radiusSquared = (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z;
+            grounded = limit * limit >= radiusSquared && 0.0f >= VelDot(self->GetVelocity(), acc, pos);
             if (!g_167eb74) {
                 float w = pm->GetWaterHeight();
                 Bounds* b = self->GetBounds();
@@ -6040,16 +6037,19 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
             n.x = ni * n0->x; n.y = ni * n0->y; n.z = ni * n0->z;
             const cSPVector3* q = self->GetPosition();
             float qi = 1.0f / sqrtf(q->z * q->z + q->y * q->y + q->x * q->x);
-            float h = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
+            const float speedReduction = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
                        -n.x * ((qi * q->x) * F)) * dt;
-            float vv = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
-            if (vv < h * h) {
-                newVel = kZero_s00b4_a720;
+            const float speedSquared = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
+            if (speedSquared >= speedReduction * speedReduction) {
+                const float invSpeed = 1.0f / sqrtf(speedSquared);
+                const cSPVector3 opposite(-(invSpeed * newVel.x),
+                                          -(newVel.y * invSpeed),
+                                          -(newVel.z * invSpeed));
+                newVel.x = opposite.x * speedReduction + newVel.x;
+                newVel.y = opposite.y * speedReduction + newVel.y;
+                newVel.z = opposite.z * speedReduction + newVel.z;
             } else {
-                float k = 1.0f / sqrtf(vv);
-                newVel.x = -(k * newVel.x) * h + newVel.x;
-                newVel.y = -(newVel.y * k) * h + newVel.y;
-                newVel.z = -(newVel.z * k) * h + newVel.z;
+                newVel = kZero_s00b4_a720;
             }
         } else if (flag && !self->mGrounded) {
             const cSPVector3* p = self->GetPosition();

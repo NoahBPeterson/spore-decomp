@@ -4231,7 +4231,11 @@ extern u8 g_HotSpotLess;                                                     // 
 uint64_t g_NextFishTime;                                                     // 0x01695368
 struct CubeIndex {
     int x, y, face;
-    uint32_t GetKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }
+    uint32_t GetKey() const
+    {
+        const volatile int& column = x;  // Keep the column load ahead of the face shift.
+        return (((column & 0xffff8fff) + (face << 13)) << 16) + y;
+    }
 };
 struct CubeCoord { float u, v; int face; };
 int* __cdecl CoordToIndex(int* out, int res, float* in);                        // 0x00684bf0
@@ -5236,6 +5240,7 @@ inline RwVector3 MakeVector3(float x, float y, float z)
 }
 inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline RwVector3 operator*(float s, const RwVector3& v) { return v * s; }
 inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
 {
     x = v.x;
@@ -5439,8 +5444,12 @@ uint32_t HotSpotGetClosest(const RwVector3& position, float radius)
     uint32_t closest = 0xffffffff;
     bool bFoundFood = false;
     float closestDistSq = radius * radius;
-    if (g_HotSpots.mpBegin != g_HotSpots.mpEnd) {
-        for (HotSpotElem* it = g_HotSpots.mpBegin; it != g_HotSpots.mpEnd; ++it) {
+    HotSpotElem* const first = g_HotSpots.mpBegin;
+    HotSpotElem* const last = g_HotSpots.mpEnd;
+    // Keep the empty-range case explicit so cl loads the bounds in iterator order.
+    HotSpotElem* const end = first == last ? first : last;
+    if (first != end) {
+        for (HotSpotElem* it = g_HotSpots.mpBegin; it != end; ++it) {
             const HotSpot& spot = it->value;
             if (spot.mbActive) {
                 const float dx = spot.mPos.x - position.x;
@@ -6109,7 +6118,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -7.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -7.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
@@ -6140,7 +6149,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -15.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -15.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
