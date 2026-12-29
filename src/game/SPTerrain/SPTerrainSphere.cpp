@@ -2846,7 +2846,7 @@ struct cSurfaceOrientation {
 struct cTS143 {
     cSurfaceOrientation BuildSurfaceOrientation(const cSPVector3& position, const cSPVector3& direction); // 0x00f9c660
     cSurfaceOrientation BuildSurfaceOrientationV(const cSPVector3& position, const cSurfaceOrientation& reference); // 0x00f9c960
-    Quat BuildPitchedSurfaceOrientation(const Vec3* pos, const Quat* q, float pitch); // 0x00f9cc50
+    cSurfaceOrientation BuildPitchedSurfaceOrientation(const cSPVector3& position, const cSurfaceOrientation& reference, float pitch); // 0x00f9cc50
 };
 // ---- items of slice s00f9c470 end
 
@@ -2975,12 +2975,12 @@ virtual void v5c();
 virtual void v60();
   virtual void  v64();
 
-  char  pad00[0x2c];
+  char  pad00[0x28];
   cTerrainMapSet_s00f9_d080* mpMapSet;                                                            // +0x2c
   char  pad30[0x928 - 0x30];
   void* mpScatterRaster;                                                               // +0x928
 
-  Quaternion BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat,
+  cSurfaceOrientation BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat,
                                            float pitch) const;
   void DrawFootprint(void* xform, float z, void* img, const RwVector2* off, bool flag,
                      void* faceBoxes, void* a3);
@@ -3113,7 +3113,7 @@ virtual void v19();
 };
 __forceinline AppIface* GetApp() { return (AppIface*)SP::App(); }   // 0x0067dd10
 struct ShConst {
-    float v[60];
+    float v[64];
     __forceinline void Zero() { FUN_0077d170((float*)this); }   // 0x0077d170
     __forceinline void Set(int idx, float x, float y, float z, float w) { ((GfxConst*)this)->FUN_0077ca20((unsigned short)idx, x, y, z, w); }   // 0x0077ca20
 };
@@ -8775,129 +8775,134 @@ cSurfaceOrientation cTS143::BuildSurfaceOrientationV(const cSPVector3& position,
     return orientation;
 }
 
-// @ 0x00f9cc50
-Quat cTS143::BuildPitchedSurfaceOrientation(const Vec3* pos, const Quat* q, float pitch)
+static __forceinline cSPVector3 PitchedSumOf(const cSPVector3& a, cSPVector3 b)
 {
-    Mat33 M;
-    Matrix3FromQuaternion(&M, q);
-    float px = pos->x, py = pos->y, pz = pos->z;
-    float p70 = px + M.m3 * pitch;
-    float p68 = M.m5 * pitch + pz;
-    float p6c = py + M.m4 * pitch;
-    Vec3 v; v.x = p70; v.y = p6c; v.z = p68;
-    float h = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt(&v);
-    float inv = 1.0f / sqrtf((p70 * p70 + (p68 * p68 + p6c * p6c)) + 1e-08f);
-    float q6c = (p6c * inv) * h - py;
-    float q70 = (inv * p70) * h - px;
-    float q68 = (p68 * inv) * h - pz;
-    float f8 = (M.m1 * pitch + py) - py;
-    float f6 = (M.m0 * pitch + px) - px;
-    float f7 = (M.m2 * pitch + pz) - pz;
-    float c58 = f8 * q68 - f7 * q6c;
-    float c54 = f7 * q70 - q68 * f6;
-    float c50 = q6c * f6 - f8 * q70;
-    float len1 = (c58 * c58 + c50 * c50) + c54 * c54;
-    if (kEps <= len1) {
-        float g7 = c50 * q6c - c54 * q68;
-        float g9 = q68 * c58 - c50 * q70;
-        float g8 = c54 * q70 - q6c * c58;
-        float len2 = (g7 * g7 + g8 * g8) + g9 * g9;
-        if (kEps <= len2) {
-            float a = 1.0f / sqrtf(len1);
-            float n50 = c50 * a;
-            float n58 = a * c58;
-            float n54 = c54 * a;
-            float b = 1.0f / sqrtf(len2);
-            float m0 = b * g7;
-            float m1 = g9 * b;
-            float m2 = g8 * b;
-            float c = 1.0f / sqrtf(q6c * q6c + (q68 * q68 + q70 * q70));
-            float r6c = q6c * c;
-            float r70 = c * q70;
-            float r68 = q68 * c;
-            Mat33 M2;
-            M2.m0 = m0;  M2.m1 = m1;  M2.m2 = m2;
-            M2.m3 = r70; M2.m4 = r6c; M2.m5 = r68;
-            M2.m6 = n58; M2.m7 = n54; M2.m8 = n50;
-            Quat tmp;
-            QuaternionFromMatrix33(&tmp, &M2, 0.0f);
-            return tmp;
-        }
-    }
-    return *q;
+    cSPVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
 }
+
+static __forceinline RwVector3 PitchedDifferenceOf(cSPVector3 a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+static __forceinline cSPVector3 PitchedScaledBy(const RwVector3& a, float b)
+{
+    return cSPVector3(b * a.x, b * a.y, b * a.z);
+}
+
+static __forceinline float PitchedSquaredLength(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float PitchedSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline cSPVector3 PitchedSafeUnitOf(const cSPVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v) + 1e-08f)); }
+static __forceinline RwVector3 PitchedRaisedTo(const RwVector3& v, float h) { const RwVector3 u(PitchedSafeUnitOf(v)); return PitchedScaledBy(u, h); }
+static __forceinline RwVector3 PitchedDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(PitchedSquaredLength(v))); }
+static __forceinline cSPVector3 PitchedCrossOf(cSPVector3 a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+
+// @ 0x00f9cc50
+cSurfaceOrientation cTS143::BuildPitchedSurfaceOrientation(const cSPVector3& position, const cSurfaceOrientation& reference, float pitch)
+{
+    RwMatrix33 basis;
+    ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
+    cSPVector3 ahead(PitchedSumOf(position, PitchedScaledBy(basis.yAxis, pitch)));
+    cSPVector3 side(PitchedSumOf(position, PitchedScaledBy(basis.xAxis, pitch)));
+    const float height = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt((const Vec3*)&ahead);
+    cSPVector3 ground(PitchedRaisedTo(ahead, height));
+    cSPVector3 forward(PitchedDifferenceOf(ground, position));
+    RwVector3 across(PitchedDifferenceOf(side, position));
+    cSPVector3 up(PitchedCrossOf(across, forward));
+    const float upLength = PitchedSquaredLength(up);
+    if (upLength < kEps)
+        return reference;
+    cSPVector3 right(PitchedCrossOf(forward, up));
+    const float rightLength = PitchedSquaredLength(right);
+    if (rightLength < kEps)
+        return reference;
+    up = cSPVector3(Divide(up, sqrtf(upLength)));
+    right = cSPVector3(Divide(right, sqrtf(rightLength)));
+    ahead = cSPVector3(PitchedDirectionOf(forward));
+    RwMatrix33 turned;
+    turned.xAxis = right;
+    turned.yAxis = ahead;
+    turned.zAxis = up;
+    basis = turned;
+    return OrientationOf(basis);
+}
+
+static __forceinline RwVector3 SurfaceSumOf(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+static __forceinline RwVector3 SurfaceDifferenceOf(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+static __forceinline RwVector3 SurfaceScaledBy(const RwVector3& a, float b)
+{
+    RwVector3 r;
+    r.x = a.x * b;
+    r.y = a.y * b;
+    r.z = a.z * b;
+    return r;
+}
+
+static __forceinline float SurfaceSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline RwVector3 SurfaceSafeUnitOf(const RwVector3& v) { return SurfaceScaledBy(v, 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f)); }
+static __forceinline RwVector3 SurfaceRaisedTo(const cSPVector3& v, float h) { const cSPVector3 u(SurfaceSafeUnitOf(v)); return SurfaceScaledBy(u, h); }
+static __forceinline RwVector3 SurfaceDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v))); }
+static __forceinline RwVector3 SurfaceCrossOf(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
 
 // @ 0x00f9d080
 namespace SP {
-Quaternion cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
+cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
 {
-    Matrix33_s00f9_d080 mat;
-    Matrix3FromQuaternion(mat, baseQuat);
-
-    cTerrainMapSet_s00f9_d080* mapSet = mpMapSet;
-    float h0 = mapSet->GetHeightAt(pos);
-
-    float invLen = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-08f);
-    float px = (pos.x * invLen) * h0;
-    float py = h0 * (pos.y * invLen);
-    float pz = (pos.z * invLen) * h0;
-
-    Vector3 A;
-    A.x = mat.yAxis.x * pitch + px;
-    A.y = mat.yAxis.y * pitch + py;
-    A.z = mat.yAxis.z * pitch + pz;
-    Vector3 B;
-    B.x = mat.xAxis.x * pitch + px;
-    B.y = mat.xAxis.y * pitch + py;
-    B.z = mat.xAxis.z * pitch + pz;
-
-    float hA = mapSet->GetHeightAt(A);
-    float ilA = 1.0f / sqrtf(A.x * A.x + A.y * A.y + A.z * A.z + 1e-08f);
-    float dAx = (ilA * A.x) * hA - px;
-    float dAy = (A.y * ilA) * hA - py;
-    float dAz = (A.z * ilA) * hA - pz;
-
-    float hB = mapSet->GetHeightAt(B);
-    float ilB = 1.0f / sqrtf(B.x * B.x + B.y * B.y + B.z * B.z + 1e-08f);
-    float dBx = (ilB * B.x) * hB - px;
-    float dBy = (B.y * ilB) * hB - py;
-    float dBz = (B.z * ilB) * hB - pz;
-
-    float c0 = dBy * dAz - dBz * dAy;
-    float c1 = dBz * dAx - dAz * dBx;
-    float c2 = dAy * dBx - dBy * dAx;
-    float len2 = (c2 * c2 + c1 * c1) + c0 * c0;
-
-    if (1.5258789e-05f <= len2) {
-        float e0 = c2 * dAy - c1 * dAz;
-        float e1 = dAz * c0 - c2 * dAx;
-        float e2 = c1 * dAx - dAy * c0;
-        float len2b = (e2 * e2 + e1 * e1) + e0 * e0;
-        if (1.5258789e-05f <= len2b) {
-            float n0 = 1.0f / sqrtf(len2);
-            float nz = c2 * n0;
-            float ny = c1 * n0;
-            float nx = n0 * c0;
-            float m0 = 1.0f / sqrtf(len2b);
-            float ex = e0 * m0;
-            float ey = e1 * m0;
-            float ez = e2 * m0;
-            float s0 = 1.0f / sqrtf(dAx * dAx + dAy * dAy + dAz * dAz);
-            float sx = s0 * dAx;
-            float sy = dAy * s0;
-            float sz = dAz * s0;
-
-            Matrix33_s00f9_d080 out;
-            out.xAxis.x = ex;  out.xAxis.y = ey;  out.xAxis.z = ez;
-            out.yAxis.x = sx;  out.yAxis.y = sy;  out.yAxis.z = sz;
-            out.zAxis.x = nx;  out.zAxis.y = ny;  out.zAxis.z = nz;
-
-            Quaternion q;
-            QuaternionFromMatrix33(&q, out, 0.0f);
-            return q;
-        }
-    }
-    return baseQuat;
+    const cSPVector3& position = (const cSPVector3&)pos;
+    const cSurfaceOrientation& reference = (const cSurfaceOrientation&)baseQuat;
+    RwMatrix33 basis;
+    ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
+    const float height = mpMapSet->GetHeightAt(pos);
+    cSPVector3 ground(SurfaceRaisedTo(position, height));
+    cSPVector3 ahead(SurfaceSumOf(ground, SurfaceScaledBy(basis.yAxis, pitch)));
+    cSPVector3 side(SurfaceSumOf(ground, SurfaceScaledBy(basis.xAxis, pitch)));
+    const float aheadHeight = mpMapSet->GetHeightAt((const Vector3&)ahead);
+    ahead = cSPVector3(SurfaceRaisedTo(ahead, aheadHeight));
+    const float sideHeight = mpMapSet->GetHeightAt((const Vector3&)side);
+    side = cSPVector3(SurfaceRaisedTo(side, sideHeight));
+    cSPVector3 forward(SurfaceDifferenceOf(ahead, ground));
+    cSPVector3 across(SurfaceDifferenceOf(side, ground));
+    cSPVector3 up(SurfaceCrossOf(across, forward));
+    const float upLength = SurfaceSquaredLength(up);
+    if (upLength < kEps)
+        return reference;
+    cSPVector3 right(SurfaceCrossOf(forward, up));
+    const float rightLength = SurfaceSquaredLength(right);
+    if (rightLength < kEps)
+        return reference;
+    up = cSPVector3(Divide(up, sqrtf(upLength)));
+    side = cSPVector3(Divide(right, sqrtf(rightLength)));
+    ahead = cSPVector3(SurfaceDirectionOf(forward));
+    RwMatrix33 turned;
+    turned.xAxis = side;
+    turned.yAxis = ahead;
+    turned.zAxis = up;
+    basis = turned;
+    return OrientationOf(basis);
 }
 }  // namespace SP
 
@@ -9144,6 +9149,15 @@ void cScatterHost::RebuildEffects()
     mpSensorMgr->V0c(0);
 }
 
+struct ScatterUv { float u, v; };
+struct ScatterVertex { Vec3f pos; uint32_t color; ScatterUv uv; };
+static inline ScatterUv MkUv(float u, float v) { ScatterUv r; r.u = u; r.v = v; return r; }
+struct ScatterVec4 { float x, y, z, w; };
+struct ScatterLock { uint32_t data; uint32_t rest[6]; };
+static inline ScatterVec4 MkV4(float x, float y, float z) { ScatterVec4 r; r.x = x; r.y = y; r.z = z; return r; }
+static inline Vec3f MkVp(const float* v) { return MkV(v[0], v[1], v[2]); }
+static inline ScatterVec4 MkV4p(const float* v) { ScatterVec4 r; r.x = v[0]; r.y = v[1]; r.z = v[2]; return r; }
+
 // @ 0x00f9e4d0
 void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 {
@@ -9163,13 +9177,13 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
         }
         for (int i = 0; i < 6; ++i) {
             Raster_s00f9_df20* src = ResolveRaster(terrain->hTex);
-            uint32_t info;
+            ScatterLock info;
             src->m_face = (uint8_t)i;
-            if (src->Lock(2, 0, &info)) {
+            if (src->Lock(2, 0, &info.data)) {
                 dst->m_face = (uint8_t)i;
                 uint32_t n = dst->Fill(0);
-                dst->FillSpriteTexture(info, n, 0);
-                src->Unlock(&info);
+                dst->FillSpriteTexture(info.data, n, 0);
+                src->Unlock(&info.data);
             }
         }
         return;
@@ -9177,7 +9191,11 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 
     viewer->SetRaster(&raster, 1);
     uint32_t tex[5];
-    tex[0] = tex[1] = tex[2] = tex[3] = tex[4] = 0;
+    tex[0] = 0;
+    tex[1] = 0;
+    tex[2] = 0;
+    tex[3] = 0;
+    tex[4] = 0;
     uint32_t type = GetTerraformPlanetType(terrain->GetState()->GetF());
     CfgBlock* cfg = &terrain->GetState()->cfg;
     Material* mat;
@@ -9235,8 +9253,9 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
         return;
     }
 
+    const int side = face;
     bool flipX = false, flipY = false, alt = false;
-    switch (face) {
+    switch (side) {
     case 0: flipX = true; alt = false; flipY = true; break;
     case 1:
     case 2:
@@ -9245,52 +9264,55 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     case 5: flipX = false; alt = true; flipY = true; break;
     }
 
-    float sgn = (face & 1) ? -1.0f : 1.0f;
+    const uint8_t* ax = &g_1490418[(side >> 1) * 4];
+    const float sgn = (side & 1) ? -1.0f : 1.0f;
     float sv[3];
     sv[0] = sgn; sv[1] = 1.0f; sv[2] = sgn;
-    const uint8_t* ax = &g_1490418[(face >> 1) * 4];
     int i0 = ax[0], i1 = ax[1], i2 = ax[2];
     TerrainParams* tp = terrain->params;
-    float p0 = sv[i0], p1 = sv[i1], p2 = sv[i2];
-    float q[3];
-    q[0] = tp->a; q[1] = tp->b; q[2] = tp->c;
+    const Vec3f p = MkV(sv[i0], sv[i1], sv[i2]);
+    const Vec3f& range = *(const Vec3f*)&tp->a;
+    ScatterVec4 q;
+    q.z = range.z;
+    q.x = range.x;
+    q.y = range.y;
+    ScatterVertex* verts;
     float out4[4];
+    uint32_t lockInfo;
     terrain->GetState()->Compute(out4);
     ShConst sh;
     sh.Zero();
     CamObj* cam = terrain->GetCam();
-    float cx = cam->x, cy = cam->y, cz = cam->z;
+    const float cz = cam->z, cy = cam->y, cx = cam->x;
     sh.Set(0, cx, cy, cz, terrain->GetState()->GetG());
-    sh.Set(1, q[0], q[1], q[2], 0.0f);
+    sh.Set(1, q.x, q.y, q.z, 0.0f);
     sh.Set(2, (float)i0, (float)i1, (float)i2, 0.0f);
-    sh.Set(3, p0, p1, p2, 0.0f);
+    sh.Set(3, p.x, p.y, p.z, 0.0f);
     sh.Set(4, out4[0], out4[1], out4[2], out4[3]);
 
     if (viewer->Update()) {
-        float* vb;
-        uint32_t lockInfo;
-        if (LockDraw(2, 4, &vb, &lockInfo)) {
-            memset(vb, 0, 0x60);
-            PutF(vb + 4, 0.0f); PutF(vb + 5, 0.0f);
-            PutF(vb + 10, 1.0f); PutF(vb + 11, 0.0f);
-            PutF(vb + 16, 1.0f); PutF(vb + 17, 1.0f);
-            PutF(vb + 22, 0.0f); PutF(vb + 23, 1.0f);
+        if (LockDraw(2, 4, (float**)&verts, &lockInfo)) {
+            memset(verts, 0, 0x60);
+            verts[0].uv = MkUv(0.0f, 0.0f);
+            verts[1].uv = MkUv(1.0f, 0.0f);
+            verts[2].uv = MkUv(1.0f, 1.0f);
+            verts[3].uv = MkUv(0.0f, 1.0f);
             if (alt) {
-                SetV(vb + 0, 1.0f, 1.0f, 0.2f);
-                SetV(vb + 6, 1.0f, -1.0f, 0.2f);
-                SetV(vb + 12, -1.0f, -1.0f, 0.2f);
-                SetV(vb + 18, -1.0f, 1.0f, 0.2f);
+                verts[0].pos = MkV(1.0f, 1.0f, 0.2f);
+                verts[1].pos = MkV(1.0f, -1.0f, 0.2f);
+                verts[2].pos = MkV(-1.0f, -1.0f, 0.2f);
+                verts[3].pos = MkV(-1.0f, 1.0f, 0.2f);
             } else {
-                SetV(vb + 0, 1.0f, 1.0f, 0.2f);
-                SetV(vb + 6, -1.0f, 1.0f, 0.2f);
-                SetV(vb + 12, -1.0f, -1.0f, 0.2f);
-                SetV(vb + 18, 1.0f, -1.0f, 0.2f);
+                verts[0].pos = MkV(1.0f, 1.0f, 0.2f);
+                verts[1].pos = MkV(-1.0f, 1.0f, 0.2f);
+                verts[2].pos = MkV(-1.0f, -1.0f, 0.2f);
+                verts[3].pos = MkV(1.0f, -1.0f, 0.2f);
             }
             if (flipX) {
-                vb[0] = -vb[0]; vb[6] = -vb[6]; vb[12] = -vb[12]; vb[18] = -vb[18];
+                verts[0].pos.x = -verts[0].pos.x; verts[1].pos.x = -verts[1].pos.x; verts[2].pos.x = -verts[2].pos.x; verts[3].pos.x = -verts[3].pos.x;
             }
             if (flipY) {
-                vb[1] = -vb[1]; vb[7] = -vb[7]; vb[13] = -vb[13]; vb[19] = -vb[19];
+                verts[0].pos.y = -verts[0].pos.y; verts[1].pos.y = -verts[1].pos.y; verts[2].pos.y = -verts[2].pos.y; verts[3].pos.y = -verts[3].pos.y;
             }
             mat->cs->Dispatch();
             SetTexture(0, tex[0]);
