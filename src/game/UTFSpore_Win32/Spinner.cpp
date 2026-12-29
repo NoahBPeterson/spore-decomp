@@ -57,15 +57,6 @@ struct RenderContext_s0098_6680 {
 };
 }
 }
-static __forceinline void FillRect(EA::UTFWin::Graphics2D* g, float l, float t, float r, float b) {
-    using EA::UTFWin::Point2;
-    g->FillQuad(Point2(l, t), Point2(r, t), Point2(r, b), Point2(l, b));
-}
-static __forceinline void FillTriangle(EA::UTFWin::Graphics2D* g, float ax, float ay, float bx, float by,
-                                       float cx, float cy) {
-    using EA::UTFWin::Point2;
-    g->FillQuad(Point2(ax, ay), Point2(bx, by), Point2(cx, cy), Point2(ax, ay));
-}
 namespace EA {
 namespace UTFWinControls {
 struct DrawState { uint32_t flags; uint32_t part; };
@@ -675,89 +666,92 @@ void __thiscall SpinnerDrawable::CreateRenderables(UTFWin::RenderContext_s0098_6
     g->SetColor(0xffffffff);
     uint32_t part = st->part;
     Image_s0098_6680* img = mImages[part];
-    if (part - 1 > 1)
-        return;
-    if (img) {
+    switch (st->part) {
+    case 1:
+    case 2: {
+        if (img) {
+            uint32_t flags = st->flags;
+            float u0 = 0.0f;
+            switch (flags & 7) {
+            case 0: u0 = (flags & 8) ? 0.75f : 0.25f; break;
+            case 1: u0 = 0.0f; break;
+            case 2: u0 = 0.5f; break;
+            case 3: u0 = 0.75f; break;
+            }
+            float uv[4];
+            uv[0] = u0; uv[1] = 0.0f; uv[2] = u0 + 0.25f; uv[3] = 1.0f;
+            g->DrawImageScaled(rc, img, uv);
+            return;
+        }
+
         uint32_t flags = st->flags;
-        float u0 = 0.0f;
-        switch (flags & 7) {
-        case 0:
-            if ((flags & 8) == 0) { u0 = 0.25f; break; }
-            // fall through
-        case 3: u0 = 0.75f; break;
-        case 1: u0 = 0.0f; break;
-        case 2: u0 = 0.5f; break;
-        }
-        float uv[4];
-        uv[0] = u0; uv[1] = 0.0f; uv[2] = u0 + 0.25f; uv[3] = 1.0f;
-        g->DrawImageScaled(rc, img, uv);
-        return;
-    }
-
-    uint32_t flags = st->flags;
-    uint32_t state = flags & 7;
-    if (state == 3 || state == 1) {
-        g->SetColor(0xffece9d8);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 1.0f, rc[2] - 1.0f, rc[3] - 1.0f);
-        g->SetColor(0xff716f64);
-        FillRect(g, rc[0], rc[1], rc[2] - 1.0f, rc[1] + 1.0f);
-        FillRect(g, rc[0], rc[1] + 1.0f, rc[0] + 1.0f, rc[3] - 1.0f);
-        FillRect(g, rc[2] - 1.0f, rc[1], rc[2], rc[3] - 1.0f);
-        FillRect(g, rc[0], rc[3] - 1.0f, rc[2], rc[3]);
-    } else {
-        g->SetColor((flags & 2) ? 0xfffbfbf9u : 0xffece9d8u);
-        FillRect(g, rc[0] + 2.0f, rc[1] + 2.0f, rc[2] - 2.0f, rc[3] - 2.0f);
-        g->SetColor(0xfff1efe2);
-        FillRect(g, rc[0], rc[1], rc[2] - 1.0f, rc[1] + 1.0f);
-        FillRect(g, rc[0], rc[1] + 1.0f, rc[0] + 1.0f, rc[3] - 1.0f);
-        g->SetColor(0xffffffff);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 1.0f, rc[2] - 2.0f, rc[1] + 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 2.0f, rc[0] + 2.0f, rc[3] - 2.0f);
-        g->SetColor(0xff716f64);
-        FillRect(g, rc[2] - 1.0f, rc[1], rc[2], rc[3] - 1.0f);
-        FillRect(g, rc[0], rc[3] - 1.0f, rc[2], rc[3]);
-        g->SetColor(0xffaca899);
-        FillRect(g, rc[2] - 2.0f, rc[1] + 1.0f, rc[2] - 1.0f, rc[3] - 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[3] - 2.0f, rc[2] - 1.0f, rc[3] - 1.0f);
-    }
-
-    // the arrow (pressed buttons shift it by one pixel)
-    if (state == 1)
-        g->SetColor(0xffc0c0c0);
-    else
-        g->SetColor(0xff000000);
-    float L = rc[0], T = rc[1], R = rc[2], B = rc[3];
-    float w = (R - L) * 0.2857143f;
-    float h = (B - T) * 0.2857143f;
-    float oy = 0.0f;
-    float ox = 0.0f;
-    if (state == 3 || state == 1) {
-        oy = 1.0f;
-        ox = 1.0f;
-    }
-    if (st->part == 2) {
-        if (st->flags & 0x80) {
-
-            float x0 = (ox + w) + L;
-            float y0 = (oy + h) + rc[1];
-            FillTriangle(g, x0, y0, (R - w) + ox, y0, ((R - L) * 0.5f + ox) + L, (B - h) + oy);
+        uint32_t state = flags & 7;
+        if (state != 3 && state != 1) {
+            g->SetColor((flags & 2) ? 0xfffbfbf9u : 0xffece9d8u);
+            g->FillQuad(Point2(rc[0] + 2.0f, rc[1] + 2.0f), Point2(rc[2] - 2.0f, rc[1] + 2.0f),
+                        Point2(rc[2] - 2.0f, rc[3] - 2.0f), Point2(rc[0] + 2.0f, rc[3] - 2.0f));
+            g->SetColor(0xfff1efe2);
+            g->FillQuad(Point2(rc[0], rc[1]), Point2(rc[2] - 1.0f, rc[1]),
+                        Point2(rc[2] - 1.0f, rc[1] + 1.0f), Point2(rc[0], rc[1] + 1.0f));
+            g->FillQuad(Point2(rc[0], rc[1] + 1.0f), Point2(rc[0] + 1.0f, rc[1] + 1.0f),
+                        Point2(rc[0] + 1.0f, rc[3] - 1.0f), Point2(rc[0], rc[3] - 1.0f));
+            g->SetColor(0xffffffff);
+            g->FillQuad(Point2(rc[0] + 1.0f, rc[1] + 1.0f), Point2(rc[2] - 2.0f, rc[1] + 1.0f),
+                        Point2(rc[2] - 2.0f, rc[1] + 2.0f), Point2(rc[0] + 1.0f, rc[1] + 2.0f));
+            g->FillQuad(Point2(rc[0] + 1.0f, rc[1] + 2.0f), Point2(rc[0] + 2.0f, rc[1] + 2.0f),
+                        Point2(rc[0] + 2.0f, rc[3] - 2.0f), Point2(rc[0] + 1.0f, rc[3] - 2.0f));
+            g->SetColor(0xff716f64);
+            g->FillQuad(Point2(rc[2] - 1.0f, rc[1]), Point2(rc[2], rc[1]),
+                        Point2(rc[2], rc[3] - 1.0f), Point2(rc[2] - 1.0f, rc[3] - 1.0f));
+            g->FillQuad(Point2(rc[0], rc[3] - 1.0f), Point2(rc[2], rc[3] - 1.0f),
+                        Point2(rc[2], rc[3]), Point2(rc[0], rc[3]));
+            g->SetColor(0xffaca899);
+            g->FillQuad(Point2(rc[2] - 2.0f, rc[1] + 1.0f), Point2(rc[2] - 1.0f, rc[1] + 1.0f),
+                        Point2(rc[2] - 1.0f, rc[3] - 2.0f), Point2(rc[2] - 2.0f, rc[3] - 2.0f));
+            g->FillQuad(Point2(rc[0] + 1.0f, rc[3] - 2.0f), Point2(rc[2] - 1.0f, rc[3] - 2.0f),
+                        Point2(rc[2] - 1.0f, rc[3] - 1.0f), Point2(rc[0] + 1.0f, rc[3] - 1.0f));
         } else {
-
-            float x0 = (ox + w) + L;
-            FillTriangle(g, x0, ((rc[3] - rc[1]) * 0.5f + rc[1]) + oy, (R - w) + ox, (rc[1] + oy) + h,
-                         (R - w) + ox, (rc[3] - h) + oy);
+            g->SetColor(0xffece9d8);
+            g->FillQuad(Point2(rc[0] + 1.0f, rc[1] + 1.0f), Point2(rc[2] - 1.0f, rc[1] + 1.0f),
+                        Point2(rc[2] - 1.0f, rc[3] - 1.0f), Point2(rc[0] + 1.0f, rc[3] - 1.0f));
+            g->SetColor(0xff716f64);
+            g->FillQuad(Point2(rc[0], rc[1]), Point2(rc[2] - 1.0f, rc[1]),
+                        Point2(rc[2] - 1.0f, rc[1] + 1.0f), Point2(rc[0], rc[1] + 1.0f));
+            g->FillQuad(Point2(rc[0], rc[1] + 1.0f), Point2(rc[0] + 1.0f, rc[1] + 1.0f),
+                        Point2(rc[0] + 1.0f, rc[3] - 1.0f), Point2(rc[0], rc[3] - 1.0f));
+            g->FillQuad(Point2(rc[2] - 1.0f, rc[1]), Point2(rc[2], rc[1]),
+                        Point2(rc[2], rc[3] - 1.0f), Point2(rc[2] - 1.0f, rc[3] - 1.0f));
+            g->FillQuad(Point2(rc[0], rc[3] - 1.0f), Point2(rc[2], rc[3] - 1.0f),
+                        Point2(rc[2], rc[3]), Point2(rc[0], rc[3]));
         }
-    } else {
-        float x0 = (ox + w) + L;
-        if (st->flags & 0x80) {
 
-            float y1 = (rc[3] - h) + oy;
-            FillTriangle(g, x0, y1, ((rc[2] - L) * 0.5f + ox) + L, (rc[1] + oy) + h, (rc[2] - w) + ox, y1);
-        } else {
-
-            FillTriangle(g, x0, (rc[1] + oy) + h, (R - w) + ox, ((rc[3] - rc[1]) * 0.5f + rc[1]) + oy,
-                         x0, (rc[3] - h) + oy);
-        }
+        // the arrow (pressed buttons shift it by one pixel)
+        if (state == 1)
+            g->SetColor(0xffc0c0c0);
+        else
+            g->SetColor(0xff000000);
+        const float width = (rc[2] - rc[0]) * 0.2857143f;
+        const float height = (rc[3] - rc[1]) * 0.2857143f;
+        float dx = 0.0f;
+        float dy = 0.0f;
+        if (state == 3 || state == 1)
+            dx = dy = 1.0f;
+        if (st->part == 2)
+            if (st->flags & 0x80)
+                g->FillQuad(Point2(rc[0] + width + dx, rc[1] + (height + dy)), Point2(rc[2] - width + dx, rc[1] + (height + dy)),
+                                Point2(rc[0] + (rc[2] - rc[0]) * 0.5f + dx, rc[3] - height + dy), Point2(rc[0] + width + dx, rc[1] + (height + dy)));
+            else
+                g->FillQuad(Point2(rc[0] + width + dx, rc[1] + (rc[3] - rc[1]) * 0.5f + dy), Point2(rc[2] - width + dx, rc[1] + height + dy),
+                                Point2(rc[2] - width + dx, rc[3] - height + dy), Point2(rc[0] + width + dx, rc[1] + (rc[3] - rc[1]) * 0.5f + dy));
+        else
+            if (st->flags & 0x80)
+                g->FillQuad(Point2(rc[0] + width + dx, rc[3] - height + dy), Point2(rc[0] + (rc[2] - rc[0]) * 0.5f + dx, rc[1] + height + dy),
+                                Point2(rc[2] - width + dx, rc[3] - height + dy), Point2(rc[0] + width + dx, rc[3] - height + dy));
+            else
+                g->FillQuad(Point2(rc[0] + width + dx, rc[1] + height + dy), Point2(rc[2] - width + dx, rc[1] + (rc[3] - rc[1]) * 0.5f + dy),
+                                Point2(rc[0] + width + dx, rc[3] - height + dy), Point2(rc[0] + width + dx, rc[1] + height + dy));
+        break;
+    }
     }
 }
 }}  // namespace EA::UTFWinControls
