@@ -6,6 +6,7 @@
 #include "SP/Accessor.h"
 #include "game/types.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cDataEvent.h"
 #include "SP/cVarListSerializer.h"
 #include <math.h>
 #include <intrin.h>
@@ -462,8 +463,19 @@ struct cPred { int Test_00c034d0(FruitRec* r); };
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct F_64     { int   __thiscall f(); };            // 0x00c887e0 cCommunity::func64h
 struct F_a02bd0 { int   __thiscall f(); };            // 0x00a02bd0
-#define G32(a)  (*(uint32_t*)(a))
+
+// The retail event array starts at 0x8c. The generated cAnimatingCreature layout places it at 0x74.
+struct AnimDataEvents {
+    char mPad00[0x8c];
+    SP::cDataEvent mDataEvents[16];
+    unsigned mNumDataEvents;
+};
+
 struct CCM : SP::cSPCreatureBase {
+    AnimDataEvents* DataEvents() const {
+        return reinterpret_cast<AnimDataEvents*>(mAnimCreature.get());
+    }
+
     void  __thiscall ddb0(float*);
     int   __thiscall de30();
     void  __thiscall de60(int, int);
@@ -3109,36 +3121,23 @@ int __thiscall CCM::de30()
 }
 
 // @ 0x00c0dee0
-bool __thiscall CCM::dee0(int param_2, int* param_3, char param_4)
+bool __thiscall CCM::dee0(int nameID, int* bidx, char erase)
 {
-    *param_3 = -1;
-    char* base = (char*)mAnimCreature.get();
-    unsigned n = G32(base + 0x14c);
-    unsigned i = 0;
-    if (n == 0) return 0;
-    int* p = (int*)(base + 0x8c);
-    while (*p != param_2) {
-        ++i;
-        p += 3;
-        if (n <= i) return 0;
-    }
-    *param_3 = *(int*)(base + (i * 3 + 0x24) * 4);
-    if (param_4 != 0) {
-        base = (char*)mAnimCreature.get();
-        --G32(base + 0x14c);
-        if (i < G32(base + 0x14c)) {
-            char* e = base + i * 0xc;
-            do {
-                *(int*)(e + 0x8c) = *(int*)(e + 0x98);
-                *(int*)(e + 0x90) = *(int*)(e + 0x9c);
-                *(int*)(e + 0x94) = *(int*)(e + 0xa0);
-                ++i;
-                e += 0xc;
-                base = (char*)mAnimCreature.get();
-            } while (i < G32(base + 0x14c));
+    *bidx = -1;
+    bool found = false;
+    for (unsigned i = 0; i < DataEvents()->mNumDataEvents; ++i) {
+        if (DataEvents()->mDataEvents[i].mNameID == static_cast<unsigned>(nameID)) {
+            found = true;
+            *bidx = DataEvents()->mDataEvents[i].mBidx;
+            if (erase) {
+                --DataEvents()->mNumDataEvents;
+                for (unsigned j = i; j < DataEvents()->mNumDataEvents; ++j)
+                    DataEvents()->mDataEvents[j] = DataEvents()->mDataEvents[j + 1];
+            }
+            break;
         }
     }
-    return 1;
+    return found;
 }
 
 // Globals this file owns
