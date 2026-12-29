@@ -14396,6 +14396,15 @@ void cQuadVec::Append()
 
 // @ 0x00fab2b0
 namespace SP {
+static __forceinline cSPVector3 UnitCorner(const cSPVector3& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    cSPVector3 r(v);
+    float* const f = &r.x;
+    for (int i = 0; i < 3; ++i)
+        f[i] *= inv;
+    return r;
+}
 static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
     cCubeMapCoord_s00fa_b2b0 c0 = ToCubeMapCoord(pos[0]);
@@ -14432,16 +14441,16 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
     {
         cBrushVertex verts[16];
         int numVerts = 4;
-        verts[0].mPosition = Normalized(pos[0]);
+        verts[0].mPosition = UnitCorner(pos[0]);
         verts[0].mUV = tc[0];
         verts[0].mIntensity = alpha[0];
-        verts[1].mPosition = Normalized(pos[1]);
+        verts[1].mPosition = UnitCorner(pos[1]);
         verts[1].mUV = tc[1];
         verts[1].mIntensity = alpha[1];
-        verts[2].mPosition = Normalized(pos[2]);
+        verts[2].mPosition = UnitCorner(pos[2]);
         verts[2].mUV = tc[2];
         verts[2].mIntensity = alpha[2];
-        verts[3].mPosition = Normalized(pos[3]);
+        verts[3].mPosition = UnitCorner(pos[3]);
         verts[3].mUV = tc[3];
         verts[3].mIntensity = alpha[3];
 
@@ -14469,16 +14478,18 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
             float s2 = flip[axes[2]];
 
             float p[3];
+            float& pU = p[axes[0]];
+            float& pV = p[axes[1]];
+            float& pW = p[axes[2]];
             for (int j = 0; j < numVerts; ++j)
             {
-                p[axes[0]] = verts[j].mPosition.x * s0;
-                p[axes[1]] = s1 * verts[j].mPosition.y;
-                p[axes[2]] = verts[j].mPosition.z * s2;
-                float inv = 1.0f / p[2];
-                cSPVector2_s00fa_b2b0 uv;
-                uv.x = (inv * p[0] + 1.0f) * 0.5f;
-                uv.y = (inv * p[1] + 1.0f) * 0.5f;
-                poly[j].mPos = uv;
+                pU = verts[j].mPosition.x * s0;
+                pV = s1 * verts[j].mPosition.y;
+                pW = verts[j].mPosition.z * s2;
+                const float inv = 1.0f / p[2];
+                cSPVector2_s00fa_b2b0& to = poly[j].mPos;
+                to.x = (inv * p[0] + 1.0f) * 0.5f;
+                to.y = (inv * p[1] + 1.0f) * 0.5f;
                 poly[j].mTC = verts[j].mUV;
                 poly[j].mAlpha = verts[j].mIntensity;
             }
