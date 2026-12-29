@@ -197,7 +197,7 @@ static void ShellSortT2Cmap(sidCode* base, long num)
     }
 }
 
-/* @ 0x008be260 */
+// @ 0x008be260
 void BuildT2CMAP(CFFClass* t)
 {
     long i, j, k;
@@ -212,27 +212,31 @@ void BuildT2CMAP(CFFClass* t)
         t->charCodeToSID[i] = 0xffff;
 
     if (t->topDictData.charset < 3) {
-        p = 0;
+        const uint16* pSwitch = 0;
         switch (t->topDictData.charset) {
         case 0:
-            p = ISOAdobeSID;
+            pSwitch = ISOAdobeSID;
             break;
         case 1:
-            p = ExpertSID;
+            pSwitch = ExpertSID;
             break;
         case 2:
-            p = ExpertSubsetSID;
+            pSwitch = ExpertSubsetSID;
             break;
         }
         t->T2_CMAPTable[0].sid = t->T2_CMAPTable[0].glyphIndex = 0;
-        for (i = 1; i < t->NumCharStrings; p += 2) {
-            uint16 firstSID = p[0];
-            uint16 lastSID = p[1];
-            if (firstSID == 0 && lastSID == 0)
-                break;
-            for (code = firstSID; code <= lastSID && i < t->NumCharStrings; code++, i++) {
-                t->T2_CMAPTable[i].glyphIndex = (uint16)i;
-                t->T2_CMAPTable[i].sid = (uint16)code;
+        i = 1;
+        if (i < t->NumCharStrings) {
+            p = pSwitch;
+            for (; i < t->NumCharStrings; p += 2) {
+                uint16 firstSID = p[0];
+                uint16 lastSID = p[1];
+                if (firstSID == 0 && lastSID == 0)
+                    break;
+                for (code = firstSID; code <= lastSID && i < t->NumCharStrings; code++, i++) {
+                    t->T2_CMAPTable[i].glyphIndex = (uint16)i;
+                    t->T2_CMAPTable[i].sid = (uint16)code;
+                }
             }
         }
     } else {
