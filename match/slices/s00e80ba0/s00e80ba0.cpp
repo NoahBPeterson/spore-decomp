@@ -4,11 +4,19 @@
 //   0x00e818f0  EA::Locale::SetTimeString-adjacent message router
 // Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (cell TU; no /EHsc)
 //
-// All three routines are large optimised dispatchers that inline heavily and hand helper
-// subjects over in dedicated registers in the original object (e.g. sDoEnd's subject in EDI,
-// the ParseFormat jump-table helpers), so single-function recompilation is not expected to be
-// byte-identical.
 #include "types.h"
+#include "SP/cCellGame.h"
+#include "SP/cCellGlobals.h"
+#include "SP/cCellUI.h"
+#include "SP/CellSaveGame.h"
+#include "SP/cCollectableItems.h"
+#include "SP/cObjectPool.h"
+#include "cSPUILayout.h"
+#include "SPEngine/RefPtr.h"
+#include "EA/Messaging/Server.h"
+#define STANDIN_CELLMISSION
+#include "SPGonzago/StandInCallees.h"
+#include <new>
 
 typedef unsigned char  uint8;
 typedef unsigned short uint16;
@@ -27,54 +35,90 @@ struct Vec3 { float x, y, z; };
 extern char* gspCellGame;      // 0x016b3c04  the cell-game singleton
 extern char* gspCellGfx;       // 0x016b3c08  the cell-gfx singleton
 extern char* gspCellGameMode;  // 0x016b3c0c  the active cell-mode object
-extern void* g_16b3de0;        // 0x016b3de0  current play-mode object
+extern SP::CellSaveGame* g_16b3de0;  // saved game pending activation
 extern int   g_16b3c14;        // 0x016b3c14
 
-// cell-game bounding box, stored as two Vec3 corners at 0x016b3c88
-extern float g_bbMinX, g_bbMinY, g_bbMinZ;   // 0x016b3c88 / 8c / 90
-extern float g_bbMaxX, g_bbMaxY, g_bbMaxZ;   // 0x016b3c94 / 98 / 9c
-
-extern float gCellCenterX, gCellCenterY, gCellCenterZ;   // 0x015a7d3c / 40 / 44
+struct CellBounds { Vec3 min, max; };
+extern CellBounds g_16b3c88;
+extern Vec3 g_15a7d3c;
 extern float gCamOfsX, gCamOfsY, gCamOfsZ;               // 0x015a7c28 / 2c / 30
 extern int   g_150d6d8;                                  // 0x0150d6d8
 
 // ---------------------------------------------------------------- container vocabulary
-struct Manager {                       // thiscall container (base passed in ECX)
-    void  Init(int a, int b);          // 0x00b72080
-    void  Destroy();                   // 0x00b720e0
-};
 struct ObjRegistry {                   // object registry rooted at gspCellGame+0x1c
     void* GetObj(int id);              // 0x00b721d0
 };
-struct cSPUILayout {
-    void SetVisibility(int show);      // 0x00810590
-};
-struct CollectableItems {
-    CollectableItems* Create();        // 0x00597e00  (ctor on raw storage)
-    void Init(int a, int b, int c);    // 0x00599440
+extern char* gCellGame;
+extern char* gCellUI;
+// Retail also clears a final state word beyond the fields in the generated layout.
+struct CellStageState : SP::cCellGame { int mEndState; };
+#define cellGame ((CellStageState*)gCellGame)
+
+// The retail save payload continues past the development build's part flags.
+struct CellLevelData {
+    int mHeader[4];
+    int mCreatureKey[3];
+    int mLevel, mParam2, mParam3, mParam4;
+    int mReserved[2];
+    int mSlotStates[13];
+    char mProgress[0xe9 - 0x68];
+    bool mInitialized;
 };
 
-// ---------------------------------------------------------------- callees
-void* MessageServer(void);             // 0x0067dcc0
-void  FUN_00e75c20(void);              // 0x00e75c20
-void  FUN_00e86ad0(void);              // 0x00e86ad0
-void* FUN_00e86a50(void);              // 0x00e86a50  SphereTreeCreate
-void* FUN_00bbb400(int a, int b);      // 0x00bbbe00  (thunk of FUN_00bbb400)
-void* FUN_00e61630(void);              // 0x00e61630
-void  FUN_00e5d500(void* p);           // 0x00e5d500
-void  FUN_00e52c00(void);              // 0x00e52c00
-void  __fastcall FUN_00743b50(void* self);   // 0x00743b50  ctor on a stack temporary (ecx = this)
-void* FUN_00e4ce40(void* self);        // 0x00e4ce40
-void  FUN_00e5f360(void);              // 0x00e5f360
-void* FUN_00e4ecc0(void);              // 0x00e4ecc0
-void  FUN_00e7fd00(int, int, int, int, char, int, int);   // 0x00e7fd00
-void  FUN_00e4fac0(void* p);           // 0x00e4fac0
-double FUN_00e52b70(void);             // 0x00e52b70
-void  __fastcall FUN_00e82130(void* self);   // 0x00e82130 (ecx = this)
-void* operator_new(unsigned size, const char* name, int, int, int, int);  // 0x00f473a0
-void* operator_new2(void* p, int, int);                                   // 0x011e073e
-void* FUN_00b3d400(void);              // 0x00b3d400 (returns the mission card panel)
-struct cUIMissionCardPanel { void SetCardsVisibility(bool show); };   // 0x00e14c10
+struct CellAbility;
+struct SphereTree;
+namespace SP {
+    EA::Messaging::Server* MessageServer();
+    SphereTree* SphereTreeCreate();
+    void* GlobalsGet(void*);
+    void sRecalcAdvectMap();
+    void sLoadLevel(int, int, int, int, bool, uint32, bool);
+    void* Timeline();
+    class cUIMissionCardPanel { public: void SetCardsVisibility(bool); };
+    class cSpaceInventory { public: bool FUN_00599440(int, int, int); };
+    class COps { public: void AddStaticItemInfo(int, int, int, int, int, int, int, int, int); };
+    unsigned __int64 MakeItemId(unsigned int, unsigned int);
+}
+bool FUN_00e75c20();
+void FUN_00e86ad0();
+SAP2* FUN_00bbbe00(int, int);
+CellAbility* FUN_00e61630();
+void FUN_00e5d500(int*);
+void FUN_00e52c00();
+int FUN_00e4ecc0();
+extern "C" float FUN_00e52b70();
+void __fastcall FUN_00e82130(int*);
+void* operator new(unsigned, const char*, int, unsigned, const char*, int);
+void* operator_new2(void* p, int, int);
+
+struct CellPart { int slot, instance; };
+extern CellPart g_1483e98[12];
+
+// Like the other cell mission callers this needs the local definition so the
+// compiler can use the private calling convention for the inventory pointer.
+static void FUN_00e4fac0(char* self, int* states)
+{
+    SP::cCollectableItems* items = (SP::cCollectableItems*)self;
+    ((SP::cCollectableItems_s00d0_e170*)items)->FUN_00597a20();
+    ((SP::cSpaceInventory*)items)->FUN_00599440(0, 0, g_150d6d8);
+    items->mbUnknownItemsAreUnlocked = false;
+    const CellPart* part = g_1483e98;
+    do {
+        int slot = part->slot;
+        typedef void (SP::COps::*AddInfo)(int, int, int, int, int, int, int, float, int);
+        (((SP::COps*)items)->*reinterpret_cast<AddInfo>(&SP::COps::AddStaticItemInfo))(part->instance, 0, 0, 0, 0, 0, 0, 0.0f, 0);
+        int state = states[slot];
+        if (state == 1) items->UnlockItem(SP::MakeItemId(g_150d6d8, part->instance), 0);
+        else if (!state) items->ResetItem(SP::MakeItemId(g_150d6d8, part->instance));
+        ++part;
+    } while ((int)part < (int)(g_1483e98 + 12));
+    items->ClearNewFlags();
+    part = g_1483e98;
+    do {
+        if (states[part->slot] == 2) items->UnlockItem(SP::MakeItemId(g_150d6d8, part->instance), 0);
+        ++part;
+    } while ((int)part < (int)(g_1483e98 + 12));
+}
 
 // ---- ParseFormat / SetTimeString callees
 char  FUN_00b1fbf0(void);              // 0x00b1fbf0
@@ -123,134 +167,115 @@ struct LocaleMode {
     char RouteMessage(int msg, uint32 flags);   // 0x00697a50  (member of gspCellGameMode)
 };
 
-// ---------------------------------------------------------------- virtual dispatch
-typedef void (__thiscall *Vfn0)(void*);
-typedef void (__thiscall *Vfn4)(void*, void*, int, int, int);
-#define VTBL(o) (*(void***)(o))
-
-// ================================================================ 0x00e80ba0
 // @ 0x00e80ba0  cell-stage re-initialisation
-void FUN_00e80ba0(void)
+void FUN_00e80ba0()
 {
-    void* ms = MessageServer();
-    ((Vfn0)VTBL(ms)[0x38 / 4])(ms);
+    SP::MessageServer()->ProcessQueue();
+    typedef bool (__cdecl *Handler)(unsigned, void*, void*);
+    SP::MessageServer()->AddHandlerFunction((Handler)FUN_00e75c20, 0, 0x4471c60, false, 0);
 
-    ms = MessageServer();
-    ((Vfn4)VTBL(ms)[0x28 / 4])(ms, (void*)FUN_00e75c20, 0, 0x4471c60, 0);
-
-    I(gspCellGame, 0x5194) = 0;
-    I(gspCellGame, 0x5198) = 0;
-    B(gspCellGame, 0x5168) = 0;
-    B(gspCellGame, 0x5169) = 0;
-    I(gspCellGame, 0x515c) = 0;
-    I(gspCellGame, 0x5160) = 0;
-    I(gspCellGame, 0x516c) = 0;
+    cellGame->escInteraction = 0;
+    cellGame->mRetailPendingInteraction = 0;
+    cellGame->mFirstEditorEntry = false;
+    cellGame->mGoingToEditor = false;
+    cellGame->mPausedState = SP::PT_UNPAUSED;
+    cellGame->mFrameCount = 0;
+    cellGame->midOnScreenPart = 0;
 
     FUN_00e86ad0();
-    P(gspCellGame, 0x40fc) = FUN_00e86a50();
-    P(gspCellGame, 0x4100) = FUN_00e86a50();
-    P(gspCellGame, 0x4104) = FUN_00bbb400(0x1000, 0x1000);
+    cellGame->mpTreeForeground = (SP::cSPSphereTree*)SP::SphereTreeCreate();
+    cellGame->mpTreeBackground = (SP::cSPSphereTree*)SP::SphereTreeCreate();
+    cellGame->mpSAP = FUN_00bbbe00(4096, 4096);
 
-    B(gspCellGame, 0x5148) = 0;
-    F(gspCellGame, 0x514c) = 0.5f;
-    I(gspCellGame, 0x5154) = 0;
-    F(gspCellGame, 0x5150) = F(gspCellGame, 0x514c);
-    B(gspCellGame, 0x518c) = 0;
+    cellGame->mZooming = false;
+    float& zoom = cellGame->mZoomLevel;
+    zoom = 0.5f;
+    cellGame->mZoomSpeed = 0.0f;
+    cellGame->mTargetZoomLevel = zoom;
+    cellGame->inGoldyCinematic = false;
 
-    ((Manager*)(gspCellGame + 0x8c))->Init(0x4c, 0x800);
-    ((Manager*)(gspCellGame + 0x1c))->Init(0x398, 0x1000);
-    ((Manager*)(gspCellGame + 0x38))->Init(0x304, 0x200);
-    ((Manager*)(gspCellGame + 0x54))->Init(0x7c, 0x200);
-    ((Manager*)(gspCellGame + 0xc4))->Init(0x40, 0x800);
-    ((Manager*)(gspCellGame + 0xa8))->Init(0x48, 0x200);
+    ((cObjectPool*)cellGame->mAttachments)->Init(0x4c, 2048);
+    ((cObjectPool*)cellGame->mCells)->Init(0x398, 4096);
+    ((cObjectPool*)cellGame->mGridSquares)->Init(0x304, 512);
+    ((cObjectPool*)cellGame->mInteractions)->Init(0x7c, 512);
+    ((cObjectPool*)cellGame->mRetailContactRecords)->Init(0x40, 2048);
+    ((cObjectPool*)cellGame->mContacts)->Init(0x48, 512);
 
-    void* old;
-    if (g_16b3de0 == 0) {
-        void* n = FUN_00e61630();
-        old = P(gspCellGame, 0x5190);
-        if (n != old) {
-            if (n) ((Vfn0)VTBL(n)[0])(n);
-            P(gspCellGame, 0x5190) = n;
-            if (old) ((Vfn0)VTBL(old)[1])(old);
-        }
+    if (g_16b3de0) {
+        cellGame->mSaveGame = g_16b3de0;
+        cellGame->mbRetail51da = true;
     } else {
-        old = P(gspCellGame, 0x5190);
-        if (g_16b3de0 != old) {
-            ((Vfn0)VTBL(g_16b3de0)[0])(g_16b3de0);
-            P(gspCellGame, 0x5190) = g_16b3de0;
-            if (old) ((Vfn0)VTBL(old)[1])(old);
-        }
-        B(gspCellGame, 0x51da) = 1;
+        SP::CellSaveGame* save = (SP::CellSaveGame*)FUN_00e61630();
+        cellGame->mSaveGame = save;
     }
-    if (g_16b3de0 != 0) {
-        void* p = g_16b3de0;
+    if (g_16b3de0) {
+        SP::CellSaveGame* save = g_16b3de0;
         g_16b3de0 = 0;
-        ((Vfn0)VTBL(p)[1])(p);
+        save->Release();
     }
 
-    FUN_00e5d500((char*)P(gspCellGame, 0x5190) + 0x10);
-    if (B(P(gspCellGame, 0x5190), 0xe9) == 0) {
+    FUN_00e5d500(((CellLevelData*)cellGame->mSaveGame.get())->mCreatureKey);
+    if (!((CellLevelData*)cellGame->mSaveGame.get())->mInitialized) {
         FUN_00e52c00();
-        B(P(gspCellGame, 0x5190), 0xe9) = 1;
+        ((CellLevelData*)cellGame->mSaveGame.get())->mInitialized = true;
     }
 
-    char tmp[0x1c];
-    FUN_00743b50(tmp);
-    void* r = FUN_00e4ce40(tmp);
-    I(gspCellGame, 0x4114) = I(r, 4);
-    I(gspCellGame, 0x4118) = I(r, 0x18);
+    EngineRefPtr handle;
+    SP::cCellGlobals* globals = (SP::cCellGlobals*)SP::GlobalsGet(&handle);
+    cellGame->mCurrentWorld = globals->world_1;
+    cellGame->mBackgroundWorld = globals->worldBackground_1;
 
-    FUN_00e5f360();
-    g_bbMaxX = gCellCenterX + 10.0f;
-    g_bbMinX = gCellCenterX - 10.0f;
-    g_bbMaxY = gCellCenterY + 7.5f;
-    g_bbMinY = gCellCenterY - 7.5f;
-    g_bbMinZ = gCellCenterZ + 0.0f;
-    g_bbMaxZ = gCellCenterZ + 0.0f;
+    SP::sRecalcAdvectMap();
+    CellBounds bounds;
+    bounds.min.x = -10.0f;
+    bounds.min.y = -7.5f;
+    bounds.min.z = 0.0f;
+    bounds.max.x = 10.0f;
+    bounds.max.y = 7.5f;
+    bounds.max.z = 0.0f;
+    g_16b3c88.max = bounds.max;
+    g_16b3c88.min = bounds.min;
+    g_16b3c88.min.x += g_15a7d3c.x;
+    g_16b3c88.min.y += g_15a7d3c.y;
+    g_16b3c88.min.z += g_15a7d3c.z;
+    g_16b3c88.max.x += g_15a7d3c.x;
+    g_16b3c88.max.y += g_15a7d3c.y;
+    g_16b3c88.max.z += g_15a7d3c.z;
 
-    P(gspCellGame, 0x4108) = FUN_00e4ecc0();
+    cellGame->mpFluidParticles = (SP::cSPFluidParticles*)FUN_00e4ecc0();
 
-    int mode = I(gspCellGame, 0x5190);
-    FUN_00e7fd00(I(mode, 0x1c), I(mode, 0x20), I(mode, 0x24), I(mode, 0x28),
-                 B(gspCellGame, 0x410c), I(gspCellGame, 0x4110), I(mode, 0x1c) == 0);
+    const unsigned saveAddress = reinterpret_cast<unsigned>(cellGame->mSaveGame.mpObject);
+    SP::sLoadLevel(((CellLevelData*)saveAddress)->mLevel, ((CellLevelData*)saveAddress)->mParam2,
+                   ((CellLevelData*)saveAddress)->mParam3, ((CellLevelData*)saveAddress)->mParam4,
+                   cellGame->mRandomMode, cellGame->mRandomModeLevel,
+                   ((CellLevelData*)cellGame->mSaveGame.mpObject)->mLevel == 0);
+    cellGame->mEggTimer = 20;
 
-    I(gspCellGame, 0x4124) = 0x14;
+    // The retail constructor uses 0x6dac bytes. The generated header still has the larger dev containers.
+    void* storage = operator new(0x6dac, "Simulator/cCollectableItems", 0, 0, 0, 0);
+    SP::cCollectableItems* items = storage ? new (storage) SP::cCollectableItems : 0;
+    ((SP::cSpaceInventory*)items)->FUN_00599440(0, 0, g_150d6d8);
+    items->mbUnknownItemsAreUnlocked = false;
+    cellGame->mpCollectibles = items;
+    FUN_00e4fac0((char*)cellGame->mpCollectibles.get(), ((CellLevelData*)cellGame->mSaveGame.get())->mSlotStates);
 
-    CollectableItems* ci = (CollectableItems*)operator_new(0x6dac, "Simulator/cCollectableItems", 0, 0, 0, 0);
-    if (ci == 0) {
-        ci = 0;
-    } else {
-        ci = ci->Create();
-    }
-    ci->Init(0, 0, g_150d6d8);
-    B(ci, 0xc) = 0;
+    cellGame->field_51b0 = 0;
+    cellGame->field_51b4 = -1;
+    cellGame->mRetail51b8[0] = 0.0f;
+    cellGame->mRetail51b8[1] = FUN_00e52b70();
+    *(bool*)&cellGame->mRetail51b8[2] = false;
+    cellGame->mRetail51b8[3] = 0.0f;
+    cellGame->mRetail51b8[4] = 0.0f;
+    cellGame->mRetail51b8[6] = 0.0f;
+    cellGame->mRetail51b8[5] = 0.0f;
+    cellGame->mbRetail51db = false;
+    cellGame->mbRetail51dc = false;
+    cellGame->mEndState = 0;
 
-    void* oldci = P(gspCellGame, 0x5164);
-    if (ci != oldci) {
-        ((Vfn0)VTBL(ci)[0])(ci);
-        P(gspCellGame, 0x5164) = ci;
-        if (oldci) ((Vfn0)VTBL(oldci)[1])(oldci);
-    }
-
-    FUN_00e4fac0((char*)P(gspCellGame, 0x5190) + 0x34);
-    I(gspCellGame, 0x51b0) = 0;
-    I(gspCellGame, 0x51b4) = -1;
-    F(gspCellGame, 0x51b8) = 0.0f;
-    F(gspCellGame, 0x51bc) = (float)FUN_00e52b70();
-    B(gspCellGame, 0x51c0) = 0;
-    F(gspCellGame, 0x51c4) = 0.0f;
-    F(gspCellGame, 0x51c8) = 0.0f;
-    F(gspCellGame, 0x51d0) = 0.0f;
-    F(gspCellGame, 0x51cc) = 0.0f;
-    B(gspCellGame, 0x51db) = 0;
-    B(gspCellGame, 0x51dc) = 0;
-    I(gspCellGame, 0x51e0) = 0;
-
-    ((cSPUILayout*)P(gspCellGameMode, 0x90))->SetVisibility(1);
-
-    if (FUN_00b3d400() != 0)
-        ((cUIMissionCardPanel*)FUN_00b3d400())->SetCardsVisibility(true);
-    FUN_00e82130(tmp);
+    ((SP::cCellUI*)gCellUI)->mGlobalLayout->SetVisibility(true);
+    if (SP::Timeline())
+        ((SP::cUIMissionCardPanel*)SP::Timeline())->SetCardsVisibility(true);
+    FUN_00e82130((int*)&handle);
 }
 
 // ================================================================ 0x00e81120

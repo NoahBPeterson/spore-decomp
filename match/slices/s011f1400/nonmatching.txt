@@ -4,7 +4,6 @@
 # register allocation / scheduling.  The device writes go through IDirect3DDevice9 vtbl slots
 # (0xe4 SetRenderState, 0x10c SetTextureStageState, 0x114 SetSamplerState, 0x11c SetPaletteEntries,
 # 0x124 SetCurrentTexturePalette); the software mirror lives in rw::graphics::ActiveState.
-011f1400  550  D3D9SoftStateDispatch (copies the requested soft-state subsets -- transform /
                colour / ambient / lights / UV mapping / fog -- into the ActiveState mirror and sets
                the m_softStateUpdated bits): complete; difftest PASS (200/200 valid, no mismatch,
                82.5% coverage).  /vc71 emits x87 float compares where the original uses SSE

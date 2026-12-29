@@ -6129,7 +6129,7 @@ int FUN_00f0a5a0(int param_1)
 struct Mgr18_f0a690_s00f09d70 { bool SetKind(void* p); };          // 0x00f1b360
 
 // @ 0x00f0a690
-bool FUN_00f0a690_s00f09d70(void* p)
+bool FUN_00f0a690(void* p)
 {
     if (((Mgr18_f0a690_s00f09d70*)GD78_s00f09d70())->SetKind(p))
         return true;
@@ -6188,7 +6188,7 @@ struct PB {
 };
 
 // @ 0x00f0a750
-void FUN_00f0a750_s00f09d70(void* p)
+void FUN_00f0a750(void* p)
 {
     if (!((PB*)GD78_s00f09d70())->FUN_00f1a070(p)) {
         cCreatureAnimal_s00f09d70* avatar = (cCreatureAnimal_s00f09d70*)::SP::NounManager()->GetAvatar();
