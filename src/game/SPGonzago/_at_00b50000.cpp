@@ -6015,7 +6015,7 @@ struct ContactInfo {
 extern const float kContactRestitutionScale;  // 0x0146150c
 // They only read or fill what they are given (noalias): the caller's other locals keep their values across the calls.
 __declspec(noalias) float __cdecl FUN_00b4d670(float* n, float t, float* d, float s, float* out);                    // 0x00b4d670
-namespace ns00b4d220 { __declspec(noalias) unsigned int __cdecl FUN_00b4da40(float* p); }                            // 0x00b4da40
+namespace ns00b4d220 { struct ContactSolve_s00b4da40; __declspec(noalias) bool __cdecl FUN_00b4da40(ContactSolve_s00b4da40* contact); }   // 0x00b4da40
 __declspec(noalias) void __cdecl FUN_00b4e820(char* a1, char a2, char a3, float* a4);                                // 0x00b4e820
 __declspec(noalias) void __cdecl FUN_00b4e980(char* a1, unsigned int a2, unsigned int a3, char a4, char a5, float* a6);   // 0x00b4e980
 __declspec(noalias) void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4);                               // 0x00b4ead0
@@ -6124,7 +6124,7 @@ void __stdcall FUN_00b56fe0(ContactPair* pair, bool hasPoint, ContactSource* sou
                     info.mImpulse = FUN_00b4d670(&back.x, info.mRestitution, &info.mVelocityB.x, info.mMassB, &info.mImpulseB.x);
                     info.mSpeed = ContactSpeed(info.mVelocityB);
                 } else {
-                    ns00b4d220::FUN_00b4da40(&info.mNormal.x);
+                    ns00b4d220::FUN_00b4da40((ns00b4d220::ContactSolve_s00b4da40*)&info.mNormal.x);
                 }
             }
             FUN_00b4ead0(a->mpOwner, b->mpOwner, hasPoint, &info.mNormal.x);
