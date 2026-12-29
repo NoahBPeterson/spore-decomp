@@ -201,7 +201,7 @@ void jinit_huff_encoder(int* cinfo, int version, int structsize);               
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
 extern "C" int  ReadCommentMarker(void* cinfo) throw(...);                                 // 0x00863d50
 extern "C" void JpgErrorExit(void* cinfo);                                         // 0x00863e40
-extern "C" u8*  JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
+extern "C" void JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo); // 0x008644f0
 extern "C" int  __stdcall JPG_open(GINSTANCE** out, void* io, int a3, int a4);     // 0x00864000
 extern "C" unsigned int __stdcall JPG_close(GINSTANCE* gx);                        // 0x00864910
 int gJpgHasArgbMarker = 0;                                                      // 0x01650394
@@ -483,94 +483,73 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     return ok;
 }
 
-// @ 0x008644f0
-u8* JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo)
-{
-    int i;
-    u8* srcPtr;
-    u8* dstPtr;
+// The colour spaces JPG_write hands to the compressor: libjpeg's unknown (used for ARGB), grayscale and RGB.
+enum ScanlineLayout {
+    kScanlineArgb = 0,
+    kScanlineGray = 1,
+    kScanlineRgb  = 2
+};
 
-    if (colorSpace == 0) {
+// @ 0x008644f0
+// Converts one 32-bit or palette scanline to the layout that the compressor takes.
+void JpgPackScanline(u8* src, u8* dst, int width, int colorSpace, const GINFO* ginfo)
+{
+    u8* out = dst;
+    const u8* in = src;
+    switch (colorSpace) {
+    case kScanlineArgb:
         if (ginfo->bpp == 32) {
-            if (width > 0) {
-                dstPtr = dst + 3;
-                srcPtr = src + 2;
-                do {
-                    dstPtr[-3] = srcPtr[1];
-                    dstPtr[-2] = *srcPtr;
-                    dstPtr[-1] = srcPtr[-1];
-                    *dstPtr    = srcPtr[-2];
-                    srcPtr += 4;
-                    dstPtr += 4;
-                    width--;
-                } while (width != 0);
-                return src;
+            for (int i = 0; i < width; i++) {
+                dst[i * 4 + 0] = src[i * 4 + 3];
+                dst[i * 4 + 1] = src[i * 4 + 2];
+                dst[i * 4 + 2] = src[i * 4 + 1];
+                dst[i * 4 + 3] = src[i * 4 + 0];
+            }
+        } else {
+            for (int i = 0; i < width; i++) {
+                out[0] = ginfo->colourtbl[*in].a;
+                out[1] = ginfo->colourtbl[*in].r;
+                out[2] = ginfo->colourtbl[*in].g;
+                out[3] = ginfo->colourtbl[*in].b;
+                out += 4;
+                in += 1;
             }
         }
-        else if (width > 0) {
-            dst += 2;
-            do {
-                const ARGB& entry = ginfo->colourtbl[*src];
-                dst[-2] = entry.a;
-                dst[-1] = entry.r;
-                *dst    = entry.g;
-                dst[1]  = entry.b;
-                dst += 4;
-                src += 1;
-                width--;
-            } while (width != 0);
-        }
-    }
-    else if (colorSpace == 1) {
+        break;
+    case kScanlineGray:
         if (ginfo->bpp == 32) {
-            if (width > 0) {
-                src += 1;
-                do {
-                    *dst = *src;
-                    dst += 1;
-                    src += 4;
-                    width--;
-                } while (width != 0);
-                return src;
+            for (int i = 0; i < width; i++) {
+                *out++ = src[1];
+                src += 4;
+            }
+        } else {
+            for (int i = 0; i < width; i++) {
+                out[0] = ginfo->colourtbl[*in].g;
+                out += 1;
+                in += 1;
             }
         }
-        else if (width > 0) {
-            for (i = 0; i < width; i++)
-                dst[i] = ginfo->colourtbl[src[i]].g;
-            return src;
-        }
-    }
-    else if (colorSpace == 2) {
+        break;
+    case kScanlineRgb:
         if (ginfo->bpp == 32) {
-            if (width > 0) {
-                dst += 2;
-                src += 1;
-                do {
-                    dst[-2] = src[1];
-                    dst[-1] = *src;
-                    *dst    = src[-1];
-                    dst += 3;
-                    src += 4;
-                    width--;
-                } while (width != 0);
-                return src;
+            for (int i = 0; i < width; i++) {
+                out[0] = in[2];
+                out[1] = in[1];
+                out[2] = in[0];
+                out += 3;
+                in += 4;
+            }
+        } else {
+            for (int i = 0; i < width; i++) {
+                out[0] = ginfo->colourtbl[*in].r;
+                out[1] = ginfo->colourtbl[*in].g;
+                out[2] = ginfo->colourtbl[*in].b;
+                out += 3;
+                in += 1;
             }
         }
-        else if (width > 0) {
-            dst += 2;
-            do {
-                const ARGB& entry = ginfo->colourtbl[*src];
-                dst[-2] = entry.r;
-                dst[-1] = entry.g;
-                *dst    = entry.b;
-                dst += 3;
-                src += 1;
-                width--;
-            } while (width != 0);
-            return src;
-        }
+        break;
     }
-    return src;
 }
 
 // JPG_write's error_exit: print the message, then jump back to JPG_write.
