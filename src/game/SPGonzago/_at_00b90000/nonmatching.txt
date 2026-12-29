@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00b97720  0  other: moved from match/slices/s00b97280/s00b97280.cpp
 00b91320 849 cCubeGrid::MarkSphere: complete (cube-face span walk, flag cells within radius); float spill/ordering and Vec3 local layout differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b91810 897 cCubeGrid::GrowRegion: complete (4-direction extent probe, alternating x/y box growth, claim cells); control flow restructured from gotos, not compared; difftest WEAK after fixing the claim loop (the original runs the WrapCubeFace loop twice per claimed cell) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00b94670 648 non-byte-exact; same point-list test with the extra radius/height arguments: original keeps the five float params in x87 across the range checks while this build spills them through movss, and the block layout shifts; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include; equiv UNSUPPORTED (0/400 inputs valid: fault(read)=320, fault(write-prot)=80)

@@ -5753,13 +5753,58 @@ static __forceinline void CellDirection_s00b97280(int face, int x, int y, Vec3_s
     float fa = (((float)x + 0.5f) * inv) * 2.0f - 1.0f;
     float fb = (((float)y + 0.5f) * inv) * 2.0f - 1.0f;
     const unsigned char* t = &::g_cubeAxes[(face >> 1) * 4];
-    float nrm = 1.0f / (float)sqrt((fb * fb + fa * fa) + 1.0f);
-    float s = nrm;
-    if (face & 1) s = -nrm;
+    const float nrm = 1.0f / sqrtf(fb * fb + fa * fa + 1.0f);
+    const float s = (face & 1) ? -nrm : nrm;
     float* v = &out.x;
-    v[t[0]] = s * fa;
-    v[t[1]] = nrm * fb;
-    v[t[2]] = s;
+    const int ia = t[0], ib = t[1], ic = t[2];
+    v[ia] = s * fa;
+    v[ib] = nrm * fb;
+    v[ic] = s;
+}
+static __forceinline void WrapCell_s00b97280(CubeCell_s00b97280& c, int n)
+{
+    do {
+    } while (WrapCubeFace_s00b97280(n, &c.face, &c.x, &c.y, 0, 0));
+}
+
+static __forceinline int CellIndexOf_s00b97280(const CubeCell_s00b97280& c, int n) { return (c.face * n + c.y) * n + c.x; }
+static __forceinline float SquaredDistance_s00b97280(const Vec3_s00b97280& a, const Vec3_s00b97280& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
+
+static __forceinline void SetCell_s00b97280(CubeCell_s00b97280& c, int x, int y, int face) { c.x = x; c.y = y; c.face = face; }
+static __forceinline void SetVector_s00b97280(Vec3_s00b97280& o, const Vec3_s00b97280& a) { o.x = a.x; o.y = a.y; o.z = a.z; }
+static __forceinline void ScaleInPlace_s00b97280(Vec3_s00b97280& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+static __forceinline float CellHeight_s00b97280(const CubeCell_s00b97280& c) {
+    const unsigned int a = (unsigned int)(gPlanetGrid.mStrideA * c.x) / (unsigned int)gPlanetGrid.mN;
+    const unsigned int b = (unsigned int)(gPlanetGrid.mStrideB * c.y) / (unsigned int)gPlanetGrid.mN;
+    const int h = (int)gPlanetGrid.mHeights[a + b + gPlanetGrid.mStrideB * c.face + gPlanetGrid.mBase] - 0x8000;
+    return ((float)h * gPlanetGrid.mScale) * 3.051851e-05f + gPlanetGrid.mBias;
+}
+static __forceinline void PositionToCell_s00b97280(const Vec3_s00b97280& p, int size, CubeCell_s00b97280& out) {
+    float ax = (float)fabs(p.x);
+    float ay = (float)fabs(p.y);
+    float az = (float)fabs(p.z);
+    float half = (float)size * 0.5f;
+    if (az >= ax && az >= ay) {
+        out.x = SseTruncToInt((p.x / p.z + 1.0f) * half);
+        out.y = SseTruncToInt((p.y / az + 1.0f) * half);
+        out.face = (p.z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        out.x = SseTruncToInt((p.z / p.y + 1.0f) * half);
+        out.y = SseTruncToInt((p.x / ay + 1.0f) * half);
+        out.face = (p.y >= 0.0f) ? 4 : 5;
+    } else {
+        out.x = SseTruncToInt((p.y / p.x + 1.0f) * half);
+        out.y = SseTruncToInt((p.z / ax + 1.0f) * half);
+        out.face = (p.x >= 0.0f) ? 2 : 3;
+    }
+    if (out.x == size) out.x--;
+    if (out.y == size) out.y--;
 }
 
 // @ 0x00b97720
@@ -5775,37 +5820,20 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
 
     if (usePos) {
         Vec3_s00b97280 n;
-        float inv = 1.0f / (float)sqrt(((pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z) + 1e-08f);
+        float inv = 1.0f / sqrtf(pos->x * pos->x + pos->y * pos->y + pos->z * pos->z + 1e-08f);
         n.x = pos->x * inv;
         n.y = pos->y * inv;
         n.z = pos->z * inv;
-        float ax = (float)fabs(pos->x);
-        float ay = (float)fabs(pos->y);
-        float az = (float)fabs(pos->z);
-        float half = (float)gPlanetGrid.mN * 0.5f;
         CubeCell_s00b97280 center;
-        if (az >= ax && az >= ay) {
-            center.x = SseTruncToInt((pos->x / pos->z + 1.0f) * half);
-            center.y = SseTruncToInt((pos->y / az + 1.0f) * half);
-            center.face = (pos->z >= 0.0f) ? 0 : 1;
-        } else if (ay >= ax) {
-            center.x = SseTruncToInt((pos->z / pos->y + 1.0f) * half);
-            center.y = SseTruncToInt((pos->x / ay + 1.0f) * half);
-            center.face = (pos->y >= 0.0f) ? 4 : 5;
-        } else {
-            center.x = SseTruncToInt((pos->y / pos->x + 1.0f) * half);
-            center.y = SseTruncToInt((pos->z / ax + 1.0f) * half);
-            center.face = (pos->x >= 0.0f) ? 2 : 3;
-        }
-        if (center.x == gPlanetGrid.mN) center.x--;
-        if (center.y == gPlanetGrid.mN) center.y--;
-
+        PositionToCell_s00b97280(*pos, gPlanetGrid.mN, center);
         int continent = pm->GetContinent(*pos);
         float invHeight = 1.0f / gPlanetGrid.GetHeight(&center.x);
         float minR = invHeight * minDist;
         float minRSq = minR * minR;
         float maxR = invHeight * maxDist;
         float maxRSq = maxR * maxR;
+        // Retail computes this lower bound too and never reads it.
+        int minSpan = SseCeilToInt(invCell * minDist * 0.5f);
         int span = SseCeilToInt(invCell * maxDist * 0.5f);
         int xStart = center.x - span;
         int xEnd = center.x + span;
@@ -5822,19 +5850,18 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
                 c.x = x;
                 c.y = y;
                 c.face = center.face;
-                do {
-                } while (WrapCubeFace_s00b97280(gPlanetGrid.mN, &c.face, &c.x, &c.y, 0, 0));
-                int idx = (c.face * gPlanetGrid.mN + c.y) * gPlanetGrid.mN + c.x;
+                WrapCell_s00b97280(c, gPlanetGrid.mN);
+                const int idx = CellIndexOf_s00b97280(c, gPlanetGrid.mN);
                 Region_s00b97280* r = (Region_s00b97280*)gPlanetGrid.mCells[idx].owner;
                 if ((r && (float)r->area >= minCells) ||
                     (!::g_bFillRegions && gPlanetGrid.IsCellFree(idx, c.face, c.x, c.y))) {
                     if (maxSlope < 1.5258789e-05f || CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40)) {
                         Vec3_s00b97280 v;
                         CellDirection_s00b97280(c.face, c.x, c.y, v);
-                        float d2 = ((v.z - n.z) * (v.z - n.z) + (v.y - n.y) * (v.y - n.y)) + (v.x - n.x) * (v.x - n.x);
+                        float d2 = SquaredDistance_s00b97280(v, n);
                         if (d2 <= maxRSq && d2 >= minRSq &&
                             (allowCenter || c.x != center.x || c.y != center.y || c.face != center.face) &&
-                            (!sameContinent || pm->GetContinent(v) == continent) &&
+                            (!sameContinent || continent == pm->GetContinent(v)) &&
                             CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
                             sCandidates.PushDefault(c);
                         }
@@ -5845,43 +5872,36 @@ __declspec(noinline) bool FUN_00b97720(Vec3_s00b97280* out, const Vec3_s00b97280
 
         int count = (int)(sCandidates.mpEnd - sCandidates.mpBegin);
         if (count > 0) {
-            int i = (int)(*(RandomLCG_s00b97280*)&gCityRandom).RandomUint32Uniform(count);
+            const int i = (int)(*(RandomLCG_s00b97280*)&gCityRandom).RandomUint32Uniform(count);
             const CubeCell_s00b97280& c = sCandidates.mpBegin[i];
-            int face = c.face;
-            int cx = c.x;
-            int cy = c.y;
-            CellDirection_s00b97280(face, cx, cy, n);
-            unsigned int a0 = (unsigned int)(gPlanetGrid.mStrideA * cx) / (unsigned int)gPlanetGrid.mN;
-            unsigned int b0 = (unsigned int)(gPlanetGrid.mStrideB * cy) / (unsigned int)gPlanetGrid.mN;
-            int hidx = a0 + b0 + gPlanetGrid.mStrideB * face + gPlanetGrid.mBase;
-            int h = (int)gPlanetGrid.mHeights[hidx] - 0x8000;
-            float height = ((float)h * gPlanetGrid.mScale) * 3.051851e-05f + gPlanetGrid.mBias;
-            out->x = n.x * height;
-            out->y = n.y * height;
-            out->z = n.z * height;
+            const float height = CellHeight_s00b97280(c);
+            Vec3_s00b97280 d;
+            CellDirection_s00b97280(c.face, c.x, c.y, d);
+            ScaleInPlace_s00b97280(d, height);
+            SetVector_s00b97280(*out, d);
             return true;
         }
     } else {
-        Region_s00b97280** end = (Region_s00b97280**)gPlanetGrid.mRegionsEnd;
-        for (Region_s00b97280** it = (Region_s00b97280**)gPlanetGrid.mRegionsBegin; it != end; ++it) {
-            Region_s00b97280* r = *it;
-            CubeCell_s00b97280 c;
-            c.x = (r->x1 - r->x0) / 2 + r->x0;
-            c.y = (r->y1 - r->y0) / 2 + r->y0;
-            c.face = r->face;
+        Region_s00b97280** const first = (Region_s00b97280**)gPlanetGrid.mRegionsBegin;
+        Region_s00b97280** const end = (Region_s00b97280**)gPlanetGrid.mRegionsEnd;
+        Region_s00b97280** it = first;
+        if (first != end) {
             do {
-            } while (WrapCubeFace_s00b97280(gPlanetGrid.mN, &c.face, &c.x, &c.y, 0, 0));
-            if ((float)r->area > minCells &&
-                CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40) &&
-                CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
-                float height = gPlanetGrid.GetHeight(&c.x);
-                Vec3_s00b97280 v;
-                CellDirection_s00b97280(c.face, c.x, c.y, v);
-                out->x = v.x * height;
-                out->y = v.y * height;
-                out->z = v.z * height;
-                return true;
-            }
+                Region_s00b97280* r = *it;
+                CubeCell_s00b97280 c;
+                SetCell_s00b97280(c, (r->x1 - r->x0) / 2 + r->x0, (r->y1 - r->y0) / 2 + r->y0, r->face);
+                WrapCell_s00b97280(c, gPlanetGrid.mN);
+                if ((float)r->area > minCells &&
+                    CellPassesSlope(&c, gPlanetGrid.mN, maxSlope, a40) &&
+                    CellPassesFilters(&c, a1c, a20, a28, a2c, a30, a34, a3c, a40, a44)) {
+                    float height = gPlanetGrid.GetHeight(&c.x);
+                    Vec3_s00b97280 d;
+                    CellDirection_s00b97280(c.face, c.x, c.y, d);
+                    ScaleInPlace_s00b97280(d, height);
+                    SetVector_s00b97280(*out, d);
+                    return true;
+                }
+            } while (++it != end);
         }
     }
     return false;
