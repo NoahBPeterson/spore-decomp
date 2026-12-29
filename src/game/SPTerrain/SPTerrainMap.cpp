@@ -2884,114 +2884,164 @@ PoolNode* AllocPoolNode()
     return p;
 }
 
-// @ 0x00f76000
-extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
+// A camera-facing card: the frame it is drawn in and the part of the texture it shows.
+struct CardVector {
+    float x, y, z;
+    CardVector() {}
+    CardVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static __forceinline CardVector Cross(const CardVector& a, const CardVector& b)
 {
-    char* c = (char*)p;
-    float* o = (float*)out;
+    CardVector r;
+    r.x = b.z * a.y - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - b.x * a.y;
+    return r;
+}
+static __forceinline CardVector Sum(const CardVector& a, const CardVector& b)
+{
+    CardVector r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline CardVector Scaled(const CardVector& v, float s)
+{
+    CardVector r;
+    r.x = s * v.x;
+    r.y = s * v.y;
+    r.z = s * v.z;
+    return r;
+}
+static __forceinline float Length(const CardVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void Normalize(CardVector& v)
+{
+    const float inv = 1.0f / (Length(v) + 0.1f);
+    for (int i = 0; i < 3; i++)
+        (&v.x)[i] *= inv;
+}
 
-    switch (p->mode) {
+// What the effect is drawn from, and the frame and texture layout to draw it with.
+struct CardCamera {
+    char pad00[0x5c];
+    CardVector right;             // +0x5c
+    CardVector forward;           // +0x68
+    CardVector up;                // +0x74
+    char pad80[0xf4 - 0x80];
+    CardVector position;          // +0xf4
+};
+struct CardView {
+    char pad00[0x30];
+    CardCamera* camera;           // +0x30
+    char pad34[0xb0 - 0x34];
+    char toModel[0x38];           // +0xb0
+    char toWorld[0x38];           // +0xe8
+};
+struct CardSource {
+    char pad00[0x2c];
+    CardVector lower;             // +0x2c
+    CardVector upper;             // +0x38
+    char pad44[0x132 - 0x44];
+    uint8_t columns, rows;        // +0x132
+    uint8_t mode;                 // +0x134
+    char pad135[0x180 - 0x135];
+    struct TextureOffset {
+        uint8_t scroll, offset;
+    } u, v;                       // +0x180
+};
+struct CardFrame {
+    CardVector side;              // +0x00
+    CardVector up;                // +0x0c
+    float offsetU, scrollU;       // +0x18
+    float offsetV, scrollV;       // +0x20
+    bool tiled;                   // +0x28
+    float tileWidth, tileHeight;  // +0x2c
+    int lastColumn, lastRow;      // +0x34
+    int columnShift;              // +0x3c
+};
+static __forceinline void Rotate(char* transform, CardVector& v)
+{
+    cTransform_RotateVector(transform, 0, &v.x);
+}
+static __forceinline CardVector Divided(const CardVector& v, float s) { const float inv = 1.0f / s; return Scaled(v, inv); }
+
+// @ 0x00f76000
+extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* frame)
+{
+    const CardVector& axis = *(const CardVector*)gReferenceAxis;
+
+    switch (source->mode) {
     case 1:
     case 5: {
-        float cx = (p->x1 + p->x0) * 0.5f;
-        float cy = (p->y1 + p->y0) * 0.5f;
-        float cz = (p->z1 + p->z0) * 0.5f;
-        if (p->mode == 1) {
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, &cx);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, &cx);
+        CardVector normal;
+        {
+            CardVector centre(Scaled(Sum(source->upper, source->lower), 0.5f));
+            if (source->mode == 1) {
+                Rotate(view->toModel, centre);
+                Rotate(view->toWorld, centre);
+            }
+            normal = Cross(centre, axis);
         }
-        float d = cy * gReferenceAxis[2] - cz * gReferenceAxis[1];
-        float e = cz * gReferenceAxis[0] - cx * gReferenceAxis[2];
-        float f = cx * gReferenceAxis[1] - cy * gReferenceAxis[0];
-        float len = InlineSqrt(f * f + e * e + d * d);
-        if (len <= 0.0001f) {
-            out->v0 = gDegenerateFrame[0]; out->v1 = gDegenerateFrame[1]; out->v2 = gDegenerateFrame[2];
-            out->v3 = gDegenerateFrame[3]; out->v4 = gDegenerateFrame[4];
-            len = gDegenerateFrame[5];
+        float length = Length(normal);
+        if (length > 0.0001f) {
+            CardVector& up = frame->up;
+            frame->side = Divided(normal, length);
+            up = Cross(axis, frame->side);
         } else {
-            float inv = 1.0f / len;
-            float nx = inv * d;
-            float ny = e * inv;
-            o[0] = nx;
-            float nz = f * inv;
-            o[1] = ny;
-            o[2] = nz;
-            float bx = o[2] * gReferenceAxis[1] - o[1] * gReferenceAxis[2];
-            float by = o[0] * gReferenceAxis[2] - o[2] * gReferenceAxis[0];
-            float bz = o[1] * gReferenceAxis[0] - o[0] * gReferenceAxis[1];
-            o[3] = bx;
-            o[4] = by;
-            len = bz;
+            const CardFrame* fallback = (const CardFrame*)gDegenerateFrame;
+            frame->side = fallback->side;
+            frame->up = fallback->up;
         }
-        o[5] = len;
-        if (p->mode == 5) {
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, o);
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, o + 3);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, o);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, o + 3);
+        if (source->mode == 5) {
+            Rotate(view->toModel, frame->side);
+            Rotate(view->toModel, frame->up);
+            Rotate(view->toWorld, frame->side);
+            Rotate(view->toWorld, frame->up);
         }
         break;
     }
     case 6: {
-        float* b = o + 3;
-        b[0] = gReferenceAxis[0]; b[1] = gReferenceAxis[1]; b[2] = gReferenceAxis[2];
-        cTransform_RotateVector((char*)param_1 + 0xb0, 0, b);
-        cTransform_RotateVector((char*)param_1 + 0xe8, 0, b);
-        float* pa = *(float**)((char*)param_1 + 0x30);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = b[0] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - b[0] * fy;
-        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        frame->up = axis;
+        Rotate(view->toModel, frame->up);
+        Rotate(view->toWorld, frame->up);
+        frame->side = view->camera->forward;
+        CardVector& side = frame->side;
+        side = Cross(side, frame->up);
+        Normalize(side);
         break;
     }
     case 7: {
-        float* pd = *(float**)((char*)param_1 + 0x30);
-        o[3] = pd[0xf4 / 4]; o[4] = pd[0xf8 / 4]; o[5] = pd[0xfc / 4];
-        float* pa = *(float**)((char*)param_1 + 0x30);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = o[3] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - o[3] * fy;
-        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        frame->up = view->camera->position;
+        frame->side = view->camera->forward;
+        CardVector& side = frame->side;
+        side = Cross(side, frame->up);
+        Normalize(side);
         break;
     }
-    default: {
-        float* pf = *(float**)((char*)param_1 + 0x30);
-        o[0] = pf[0x5c / 4]; o[1] = pf[0x60 / 4]; o[2] = pf[100 / 4];
-        pf = *(float**)((char*)param_1 + 0x30);
-        o[3] = pf[0x74 / 4]; o[4] = pf[0x78 / 4]; o[5] = pf[0x7c / 4];
+    default:
+        frame->side = view->camera->right;
+        frame->up = view->camera->up;
         break;
     }
+
+    if ((source->u.scroll | source->v.scroll) != 0) {
+        frame->offsetU = source->u.offset * 0.003921569f;
+        frame->scrollU = source->u.scroll * (16.0f / 255.0f);
+        frame->offsetV = source->v.offset * 0.003921569f;
+        frame->scrollV = source->v.scroll * (16.0f / 255.0f);
     }
 
-    if (c[0x180] != 0 || c[0x182] != 0) {
-        o[6] = (float)(uint8_t)c[0x181] * 0.003921569f;
-        o[7] = (float)(uint8_t)c[0x180] * 0.0627451f;
-        o[8] = (float)(uint8_t)c[0x183] * 0.003921569f;
-        o[9] = (float)(uint8_t)c[0x182] * 0.0627451f;
-    }
-
-    uint8_t flag = ((uint8_t)c[0x132] < 2 && (uint8_t)c[0x133] < 2) ? 0 : 1;
-    ((uint8_t*)o)[0x28] = flag;
-    o[0x0b] = 1.0f / (float)(uint8_t)c[0x132];
-    o[0x0c] = 1.0f / (float)(uint8_t)c[0x133];
-    out->wMinus1 = (uint8_t)c[0x132] - 1;
-    out->hMinus1 = (uint8_t)c[0x133] - 1;
-    out->log2W = 0;
-
-    uint32_t n = (uint8_t)c[0x132];
-    if (n > 1) {
-        int log2 = 0;
-        do {
-            n >>= 1;
-            log2++;
-        } while (n > 1);
-        out->log2W = log2;
+    frame->tiled = !(source->columns <= 1 && source->rows <= 1);
+    frame->tileWidth = 1.0f / source->columns;
+    frame->tileHeight = 1.0f / source->rows;
+    frame->lastColumn = source->columns - 1;
+    frame->lastRow = source->rows - 1;
+    frame->columnShift = 0;
+    int size = source->columns;
+    while (size > 1) {
+        size >>= 1;
+        frame->columnShift++;
     }
 }
 
@@ -5293,8 +5343,13 @@ struct cTransform_s00f7_a710 {               // 0x38
 void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
 void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
-struct FloatVec { float* mpBegin; float* mpEnd; float* mpCap; };
-struct Vec3Vec { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
+template <class T> struct SwarmCurve {
+    T* mpBegin; T* mpEnd; T* mpCap;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const T& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+typedef SwarmCurve<float> FloatVec;
+typedef SwarmCurve<cSPVector3> Vec3Vec;
 struct Particle {
     Particle* mpNext;      // +0x00
     uint32_t pad04;
@@ -5328,14 +5383,20 @@ struct IVertexStream {
 inline float EvalCurve(const FloatVec& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        float a = v.mpBegin[i];
-        return (v.mpBegin[i + 1] - a) * frac + a;
+        const float& a = v[i];
+        const float& b = v[i + 1];
+        return (b - a) * frac + a;
     }
-    return v.mpBegin[i];
+    return v[i];
+}
+inline float EvalCurve(const FloatVec& v, float t)
+{
+    return EvalCurve(v, v.size() - 1, t);
 }
 inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
@@ -5352,14 +5413,22 @@ inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 inline cSPVector3 EvalColorCurve(const Vec3Vec& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
-        return v.mpBegin[i] + d * frac;
+        return (v[i + 1] - v[i]) * frac + v[i];
     }
-    return v.mpBegin[i];
+    return v[i];
+}
+inline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z);
+}
+inline float LengthOf(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 struct cSwarmWriterA {
     uint32_t pad0[5];
@@ -5534,49 +5603,46 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
 {
     EmitterInfo* info = mpInfo;
     Particle* p = mpHead;
-    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
-    uint32_t offColor = mAlphaOffset;
-    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
-    uint32_t offMatrix = mColorOffset;
+    const uint32_t nColor = info->mColorCurve.size() - 1;
+    const uint32_t nAlpha = info->mAlphaCurve.size() - 1;
+    const uint32_t nScale = info->mScaleCurve.size() - 1;
+    const uint32_t offMatrix = mColorOffset;
+    const uint32_t offColor = mAlphaOffset;
     int remaining = mRemaining;
-    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
-    char* buf;
-    int stride;
     while (remaining > 0) {
+        char* buf;
+        int stride;
         int n = pStream->Acquire(remaining, &buf, &stride);
         remaining -= n;
         if (n > 0) {
+            int left = n;
             do {
                 float t = p->mAge / p->mLifetime;
                 cTransform_s00f7_a710 xf;
-                xf.mTranslation = cSPVector3(p->mPos);
+                const cSPVector3 position(p->mPos);
                 cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                cSPVector3 col;
-                col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
-                col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
-                col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
+                const cSPVector3 col = *(const cSPVector3*)mColorMul * (c * *(const cSPVector3*)p->mColorMul);
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
                 xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
                 xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
                 xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
-                xf.mModificationCount = 2;
+                xf.mScale = (p->mSize * mSizeMul) * scale;
+                xf.mTranslation = position;
                 xf.mFlags = 4;
-                scale = (p->mSize * mSizeMul) * scale;
-                xf.mScale = scale;
-                uint8_t mode = mpInfo->mOrientMode;
-                if (mode >= 2 && mode <= 4) {
-                    cSPVector3 dir(p->mDir);
+                xf.mModificationCount = 2;
+                if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
                     Matrix3 m;
                     m.row[0] = cSPVector3(g_Identity3.row[0]);
                     m.row[1] = cSPVector3(g_Identity3.row[1]);
                     m.row[2] = cSPVector3(g_Identity3.row[2]);
-                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
+                    cSPVector3 dir(p->mDir);
+                    float len = LengthOf(dir);
                     if (0.0f < len) {
-                        float inv = 1.0f / len;
-                        dir.x = inv * dir.x;
-                        dir.y = dir.y * inv;
-                        dir.z = dir.z * inv;
+                        float* const f = &dir.x;
+                        const float inv = 1.0f / len;
+                        for (int i = 0; i < 3; ++i)
+                            f[i] *= inv;
                     }
                     switch (mpInfo->mOrientMode) {
                     case 2: BuildBasisMode2(&dir, &m); break;
@@ -5587,22 +5653,23 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                     xf.mFlags = 6;
                     xf.mModificationCount = 3;
                 }
-                float rot = EvalCurve(mpInfo->mSpinCurve,
-                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
+                float rot = EvalCurve(mpInfo->mSpinCurve, t);
                 ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
                 ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
-                float s = xf.mScale;
                 OutRow* d = (OutRow*)(buf + offMatrix);
-                d[0].v = xf.mRotation.row[0] * s;
-                d[1].v = xf.mRotation.row[1] * s;
-                d[2].v = xf.mRotation.row[2] * s;
-                d[3].v = xf.mTranslation;
-                OutRow* e = (OutRow*)(buf + offColor);
-                e->v = col;
-                e->w = alpha;
+                const float s = xf.mScale;
+                d->v = xf.mRotation.row[0] * s;
+                ++d;
+                d->v = xf.mRotation.row[1] * s;
+                ++d;
+                d->v = xf.mRotation.row[2] * s;
+                ++d;
+                d->v = xf.mTranslation;
+                *(cSPVector3*)(buf + offColor) = col;
+                *(float*)(buf + offColor + 12) = alpha;
                 buf += stride;
                 p = p->mpNext;
-            } while (--n != 0);
+            } while (--left != 0);
         }
         pStream->Commit();
     }
@@ -7123,20 +7190,50 @@ float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
 }
 }  // namespace SP
 
+// A point or direction of the ray cast.
+struct RayVector {
+    float x, y, z;
+    RayVector() {}
+    RayVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    RayVector& operator=(const RayVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline RayVector operator*(const RayVector& v, float s) { return RayVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline RayVector operator+(const RayVector& a, const RayVector& b) { return RayVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float LengthSquared(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline cCubeMapCoord ToCube(const RayVector& v)
+{
+    cCubeMapCoord r;
+    DirToCubeInto(r, v);
+    return r;
+}
+static __forceinline float Length(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.y * v.y;
+    sum += v.z * v.z;
+    return sqrtf(sum);
+}
+
 // @ 0x00f8e6c0
 extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out) throw(...)
 {
     float hi = scale * 1.001f + base;
     float lo = base - scale * 1.001f;
-    Vec3f o = *origin;
-    Vec3f d = *dir;
-    float len2 = (o.y * o.y + o.x * o.x) + o.z * o.z;
+    const RayVector o(origin->x, origin->y, origin->z);
+    const RayVector d(dir->x, dir->y, dir->z);
+    const float len2 = (o.x * o.x + o.y * o.y) + o.z * o.z;
     if (lo * lo > len2)
         return false;
 
     cCubeMapCoord uv;
     DirToCubeInto(uv, o);
-    float r = map->GetFloat(&uv) * scale + base;
+    const float r = map->GetFloat(&uv) * scale + base;
     if (r * r > len2)
         return false;
 
@@ -7152,56 +7249,47 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
     if (IntersectRaySphere((float const*)&o, (float const*)&d, lo, &t0, &t1) && tmin < t0)
         tmax = Min(tmax, t0);
 
-    float len = sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z);
-    float inv = 1.0f / len;
-    float nx = d.x * inv;
-    float ny = d.y * inv;
-    float nz = d.z * inv;
-    float t = len * tmin;
-    float tEnd = len * tmax + 2.0f;
-    float prev = t;
-    if (!(tEnd > t))
-        return false;
+    const float len = Length(d);
+    const RayVector n = d * (1.0f / len);
+    tmin *= len;
+    tmax *= len;
+    float t = tmin;
+    float prev = tmin;
+    const float tEnd = tmax + 2.0f;
 
-    Vec3f p;
-    for (;;) {
-        p.x = nx * t + o.x;
-        p.y = ny * t + o.y;
-        p.z = nz * t + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (rr >= pl)
-            break;
+    // March in steps of two units; bisect the step that goes under the terrain.
+    RayVector p;
+    while (tEnd > t) {
+        const RayVector point = n * t + o;
+        p = point;
+        uv = ToCube(point);
+        float height = map->GetFloat(&uv) * scale + base;
+        height = height * height;
+        if (height >= LengthSquared(point)) {
+            tmin = prev;
+            tmax = t;
+            for (int i = 0; i < 20; ++i) {
+                t = (tmax + tmin) * 0.5f;
+                const RayVector point = n * t + o;
+                p = point;
+                uv = ToCube(point);
+                float height = map->GetFloat(&uv) * scale + base;
+                height = height * height;
+                const float distance = LengthSquared(point);
+                if (fabsf(height - distance) < 0.01f)
+                    break;
+                if (height >= distance)
+                    tmax = t;
+                else
+                    tmin = t;
+            }
+            *out = *(const Vec3f*)&p;
+            return true;
+        }
         prev = t;
         t = t + 2.0f;
-        if (!(tEnd > t))
-            return false;
     }
-
-    float a = prev;
-    float b = t;
-    for (int i = 0; i < 20; i++) {
-        float mid = (b + a) * 0.5f;
-        p.x = nx * mid + o.x;
-        p.y = ny * mid + o.y;
-        p.z = nz * mid + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (fabsf(rr - pl) < 0.01f)
-            break;
-        if (!(rr >= pl))
-            a = mid;
-        else
-            b = mid;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
-    return true;
+    return false;
 }
 
 // ---- Simulator eastl vector insert specialisations (0x00f8eef0 .. 0x00f8f330) ----

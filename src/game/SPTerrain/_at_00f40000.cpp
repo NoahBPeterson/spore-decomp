@@ -35,7 +35,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge);
 }
 namespace s00f3c060 {
 struct TutorialManager { void** FUN_00f3c120(void** out, int a); int FUN_00f3c160(int index); bool FUN_00f3c330(int* key); void FUN_00f3c420(); void FUN_00f3c610(void* arg); };
-void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c);
+void __cdecl FUN_00f3c1d0(unsigned* key, float* damageTuning, float* radiusTuning, float* jumpTuning);
 }
 namespace s00f3cf10 {
 struct ResKey;
@@ -2287,9 +2287,9 @@ struct ActionSetup {
     float    mValue48c;                            // +0x48c
     float    mValue490;                            // +0x490
     int      mPad494;
-    void*    mP498;                                // +0x498
-    void*    mP49c;                                // +0x49c
-    void*    mP4a0;                                // +0x4a0
+    float    mRadiusTuning;                        // +0x498, radiusTuning
+    float    mDamageTuning;                        // +0x49c, damageTuning
+    float    mJumpTuning;                          // +0x4a0, jumpTuning
     int      mField4a4;                            // +0x4a4
     int      mField4a8;                            // +0x4a8
     int      mField4ac;                            // +0x4ac
@@ -2314,7 +2314,7 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     self->mFlag002 = 0;
     self->mFlag001 = 0;
 
-    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), As<float>(&self->mP49c), As<float>(&self->mP498), As<float>(&self->mP4a0));
+    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), &self->mDamageTuning, &self->mRadiusTuning, &self->mJumpTuning);
 
     CodeSet code;
     code.Init();

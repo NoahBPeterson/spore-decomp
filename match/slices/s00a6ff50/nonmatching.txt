@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
-00a70df0  116  EffectParams::Clone: complete; x87 copy scheduling and raw-region memcpy placement differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast; difftest WEAK (110 valid, 100% cov)

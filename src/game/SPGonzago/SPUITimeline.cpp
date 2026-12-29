@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
+#include "SP/eGameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPGonzago/CatmullRom2D.h"
 #include "map_index.h"
@@ -852,7 +853,9 @@ struct Timeline_s00e3_8ce0 {
   u8          pad4e9[0x530 - 0x4e9];
   Stopwatch   sw530;                     // +0x530
 };
-extern "C" const u32 g_1481d04[], g_1481d28[], g_1481d54[], g_1481cd4[];
+// The jokes shown while the Timeline moves to another stage ("Reticulating Spines"): text IDs, one list for each stage.
+extern const u32 kTribeLoadingMessages[], kCivLoadingMessages[], kSpaceLoadingMessages[], kDefaultLoadingMessages[];
+void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode);
 extern "C" u32 g_16acc60;
 static u32 NowMs(void)
 {
@@ -1087,7 +1090,7 @@ public:
     uint32_t mnMode;                    // +0x3f0
     uint8_t mnPad3f4[0x64];             // +0x3f4
     cSPUIAnimator_s00e3_a990* mpAnimator;          // +0x458
-    void* mpClip;                       // +0x45c
+    uint32_t mnGameMode;                // +0x45c  the mode the Timeline is moving to
     uint8_t mnPad460[0x28];             // +0x460
     uint32_t mnPlayItemCount;           // +0x488
     uint8_t mnPad48c[4];                // +0x48c
@@ -1123,7 +1126,7 @@ public:
     void FinishTransition();                            // 0x00e38fd0
     void SetRunning(int32_t nRunning);                  // 0x00e39300
     void InitGonzagoSubsystem(int32_t nFlag);           // 0x00e39350
-    void PlayClip(void* pClip);                         // 0x00e38ce0
+    void ShowLoadingMessage(uint32_t nGameMode) { ((void (__thiscall*)(void*, uint32_t))&FUN_00e38ce0)(this, nGameMode); }
 
     EA::UTFWin::IWindow* FindNextTrack(float fScreenX, float* pProgress);  // 0x00e3a990
     EA::UTFWin::IWindow* FindPreviousTrack(float fScreenX, float* pProgress);  // 0x00e3aac0
@@ -1156,14 +1159,12 @@ float          gHalfPi = 1.57079637f;  // 0x015a5890
 unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };  // 0x015a5984
 extern "C" unsigned int  PTR_PTR_015a59b4;                   // 0x015a59b4
 extern "C" unsigned int  DAT_013eb844;                       // 0x013eb844  vtable
-struct U3 { u32 x, y, z; };                                 // 12-byte uint triple (by value)
 namespace SP { extern "C" void* CursorManager_0067caf0(); }  // 0x0067caf0
-struct cSPHintMgr                                          // object returned by the argless getter
-{
-    void FUN_0067aaf0(U3 col, void* p, int a, Vector3 v, int b, int c);  // 0x0067aaf0 (__thiscall, ret 0x28)
-};
-void  FUN_00677360(int);                                    // 0x00677360
-void* FUN_00e3a730(unsigned int, int);                      // 0x00e3a730
+namespace mig_0067a590 {                                    // SPEngine/_at_00670000.cpp
+struct HintPosition { float x, y, z; };                    // the hint's resource key, passed as three words
+struct HintObject;
+struct HMAdd { void add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11); };   // 0x0067aaf0
+}
 float* FUN_00e3a570(void*, float, float, Vector2*, float, Vector2*, float, float); // 0x00e3a570
 void  SP_cTelemetry_Reset(void*);                           // 0x007ebb60
 void  eastl_rbtree_DoNukeSubtree(unsigned int);             // 0x009a9600
@@ -3630,7 +3631,7 @@ namespace SP { SP::cGameNounManager * NounManager(); }
 unsigned int GetGameModeIndex(unsigned int);
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager * ResourceManager(); }
-struct cSPUIHost_s00677220 { bool Setup(EA::UTFWin::IWindow *, bool, bool); };
+struct cSPUIHost_s00677220 { void SetWindowEnabled(bool enabled); bool Setup(EA::UTFWin::IWindow *, bool, bool); };
 
 struct il2c_vc0_s00e38240 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -4024,7 +4025,7 @@ struct cRect_38fd0 {
     float Width() const { return x1 - x0; }
 };
 
-// @ 0x00e38ce0
+// @ 0x00e38ce0  shows a random loading message for the game mode; when it is the same as last time, picks once more
 void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
 {
   (void)dummy;
@@ -4039,10 +4040,10 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   const u32* table;
   u32 n;
   switch (mode) {
-    case 0x01654c02u: table = g_1481d04; n = 9; break;
-    case 0x01654c04u: table = g_1481d28; n = 11; break;
-    case 0x01654c05u: table = g_1481d54; n = 12; break;
-    default: table = g_1481cd4; n = 12; break;
+    case SP::kTribeMode: table = kTribeLoadingMessages; n = 9; break;
+    case SP::kCivMode: table = kCivLoadingMessages; n = 11; break;
+    case SP::kSpaceMode: table = kSpaceLoadingMessages; n = 12; break;
+    default: table = kDefaultLoadingMessages; n = 12; break;
   }
 
   SP::cString str;
@@ -5106,12 +5107,12 @@ void cSPUITimeline_s00e3_a990::UpdateState()
 {
     switch (mnState) {
     case 1:
-        PlayClip(mpClip);
+        ShowLoadingMessage(mnGameMode);
         mnState = 3;
         break;
     case 2:
         if (((cUITimedTooltip*)this)->UpdateE()) {
-            PlayClip(mpClip);
+            ShowLoadingMessage(mnGameMode);
             mnState = 3;
         }
         break;
@@ -5158,7 +5159,6 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 extern "C" unsigned char g_013cc2b8[];
-extern "C" unsigned char g_01654c10[];
 struct C_00e39300_s00e3b0f0 { void FUN_00e39300(unsigned int); };
 struct C_00e39350_s00e3b0f0 { void FUN_00e39350(unsigned int); };
 // @ 0x00e3b0f0
@@ -5172,7 +5172,7 @@ void cSPUITimeline_s00e3_a990::StartPlayback()
     ((TimelineCards*)this)->Layout();
     ((C_00e39300_s00e3b0f0*)this)->FUN_00e39300(1);
     ((C_00e39350_s00e3b0f0*)this)->FUN_00e39350(1);
-    if ((int)mpClip != (int)g_01654c10) {
+    if (mnGameMode != 0x1654c10) {   // the adventure mode, which eGameMode lacks
         mnMode = 1;
     }
     mbTimerReset = (unsigned char)(0);
@@ -5605,138 +5605,137 @@ RbNewNode_s00e3b670 TrackRectMap_s00e3b790::InsertTrackRect(int a8, int a12, int
     return RbNewNode_s00e3b670(t1014);
 }
 
+// ---- the introduction that the timeline plays by itself: it scrolls to the newest part and shows the trait that was earned ----
+enum eCinematicState {
+    kCinematicShowHint = 1, kCinematicPrepare = 2, kCinematicPause = 3, kCinematicScroll = 4,
+    kCinematicPauseAfterScroll = 5, kCinematicShowEarnedTrait = 6, kCinematicShowSpaceTrait = 7, kCinematicDone = 8
+};
+struct cCinematicRect {
+    float mLeft, mTop, mRight, mBottom;
+    float GetWidth() const { return mRight - mLeft; }
+};
+struct cTimelineEra {
+    char     mPad000[0xe4];
+    uint32_t mID;                         // +0xe4
+    int      mPad0e8[2];
+    int      mbTraitEarned;               // +0xf0
+    uint32_t GetID() const { return mID; }
+};
+struct cTimelineCinematic {
+    char                   mPad000[0x3c];
+    EA::UTFWin::IWindow*   mpPageWindow;  // +0x3c
+    char                   mPad040[0x5c - 0x40];
+    EA::UTFWin::IWindow*   mpSkipWindow;  // +0x5c
+    char                   mPad060[0x98 - 0x60];
+    float                  mViewWidth;    // +0x98
+    char                   mPad09c[0x184 - 0x9c];
+    cTimelineEra**       mpEntriesBegin;   // +0x184
+    cTimelineEra**       mpEntriesEnd;  // +0x188
+    char                   mPad18c[0x198 - 0x18c];
+    cSPUIHost_s00677220**  mpTraitImages; // +0x198, one per game mode
+    char                   mPad19c[0x270 - 0x19c];
+    float                  mScroll;       // +0x270
+    char                   mPad274[0x27c - 0x274];
+    bool                   mbHintShown;   // +0x27c
+    char                   mPad27d[0x284 - 0x27d];
+    int                    mState;        // +0x284
+    int                    mTimeLeft;     // +0x288, milliseconds
+    float                  mScrollEnd;    // +0x28c
+    float                  mScrollStart;  // +0x290
+
+    cSPUIHost_s00677220* GetTraitImage(uint32_t id, bool recompute) { return (cSPUIHost_s00677220*)((cBigEditorObject*)this)->GetTerrainImage(id, recompute); }
+};
+__forceinline const float& LargerOf(const float& a, const float& b) { return b > a ? b : a; }
+__forceinline void ShowTimelineHint(cTimelineCinematic* timeline, int index)
+{
+    ((mig_0067a590::HMAdd*)SP::CursorManager_0067caf0())->add((const mig_0067a590::HintPosition&)gModeHintKeys[index * 3], (int)&PTR_PTR_015a59b4, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+    timeline->mbHintShown = true;
+}
+
 // @ 0x00e3b9e0
 void cUIManager::FUN_00e3b9e0(int dt)
 {
-    MEM(int, 0x288) -= dt;
-    int timeLeft = MEM(int, 0x288);
-
-    float scratch;
-    switch (MEM(int, 0x284))
-    {
-    case 1:
-    {
-        int pHintOwner = *(int*)(MEM(unsigned int, 0x188) - 4);
-        if (pHintOwner != 0 && *(int*)(pHintOwner + 0xf0) != 0)
-        {
-            if (MEM(char, 0x27c) != 0)
+    cTimelineCinematic* const self = (cTimelineCinematic*)this;
+    self->mTimeLeft -= dt;
+    switch (self->mState) {
+    case kCinematicShowHint: {
+        cTimelineEra* const entry = self->mpEntriesEnd[-1];
+        if (entry && entry->mbTraitEarned) {
+            if (self->mbHintShown)
                 return;
-
-            U3 col;
-            bool showHint = true;
-            switch (SP::GetCurrentGameMode())
-            {
-            case 0x1654c00: col.x = gModeHintKeys[0]; col.y = gModeHintKeys[1]; col.z = gModeHintKeys[2]; break;
-            case 0x1654c01: col.x = gModeHintKeys[3]; col.y = gModeHintKeys[4]; col.z = gModeHintKeys[5]; break;
-            case 0x1654c02: col.x = gModeHintKeys[6]; col.y = gModeHintKeys[7]; col.z = gModeHintKeys[8]; break;
-            case 0x1654c04: col.x = gModeHintKeys[9]; col.y = gModeHintKeys[10]; col.z = gModeHintKeys[11]; break;
-            default: showHint = false; break;
-            }
-            if (showHint)
-            {
-                Vector3 v3;
-                v3.x = -1.0f; v3.y = -1.0f; v3.z = 0.0f;
-                ((cSPHintMgr*)SP::CursorManager_0067caf0())->FUN_0067aaf0(col, &PTR_PTR_015a59b4, 0, v3, 0, 0);
-                MEM(char, 0x27c) = 1;
+            switch (SP::GetCurrentGameMode()) {
+            case SP::kCellMode:     ShowTimelineHint(self, 0); break;
+            case SP::kCreatureMode: ShowTimelineHint(self, 1); break;
+            case SP::kTribeMode:    ShowTimelineHint(self, 2); break;
+            case SP::kCivMode: ShowTimelineHint(self, 3); break;
             }
         }
-        if (MEM(char, 0x27c) == 0)
-        {
-            MEM(int, 0x284) = 2;
-            return;
-        }
+        if (!self->mbHintShown)
+            self->mState = kCinematicPrepare;
         break;
     }
-    case 2:
-        if (MEM(unsigned int, 0x5c) != 0)
-            ((void(__thiscall*)(void*, int, int))(*(unsigned int**)(char*)MEM(void*, 0x5c))[0x7c / 4])((void*)MEM(unsigned int, 0x5c), 2, 1);
-        {
-            float v = MEM(float, 0x28c) - (MEM(float, 0x98) + 1.0f);
-            scratch = 0.0f;
-            float* picked = &scratch;
-            if (v > 0.0f) picked = &v;
-            MEM(float, 0x28c) = *picked;
-        }
-        if (MEM(unsigned int, 0x3c) != 0)
-        {
-            void* o = (void*)MEM(unsigned int, 0x3c);
-            float* pf = (float*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)o)[0x38 / 4])(o);
-            float v = MEM(float, 0x28c) - (pf[2] - pf[0]) * gCinematicPageOffset;
-            scratch = 0.0f;
-            float* picked = &scratch;
-            if (v > 0.0f) picked = &v;
-            MEM(float, 0x270) = *picked;
-            MEM(float, 0x290) = *picked;
-        }
-        MEM(unsigned int, 0x288) = gCinematicStatePauseTimeMS;
-        MEM(int, 0x284) = 3;
-        return;
-    case 3:
-        if (timeLeft < 1)
-        {
-            MEM(unsigned int, 0x288) = gCinematicStateScrollTimeMS;
-            MEM(int, 0x284) = 4;
-            return;
+    case kCinematicPrepare:
+        if (self->mpSkipWindow)
+            self->mpSkipWindow->SetFlag(2, true);
+        self->mScrollEnd = LargerOf(0.0f, self->mScrollEnd - (self->mViewWidth + 1.0f));
+        if (self->mpPageWindow)
+            self->mScrollStart = self->mScroll = LargerOf(0.0f, self->mScrollEnd - ((const cCinematicRect&)self->mpPageWindow->GetPhysicalArea()).GetWidth() * gCinematicPageOffset);
+        self->mTimeLeft = gCinematicStatePauseTimeMS;
+        self->mState = kCinematicPause;
+        break;
+    case kCinematicPause:
+        if (self->mTimeLeft <= 0) {
+            self->mTimeLeft = gCinematicStateScrollTimeMS;
+            self->mState = kCinematicScroll;
         }
         break;
-    case 4:
-        MEM(float, 0x270) = ((float)(gCinematicStateScrollTimeMS - timeLeft) / (float)gCinematicStateScrollTimeMS) *
-                            (MEM(float, 0x28c) - MEM(float, 0x290)) + MEM(float, 0x290);
-        if (timeLeft < 1)
-        {
-            if (MEM(unsigned int, 0x5c) != 0)
-                ((void(__thiscall*)(void*, int, int))(*(unsigned int**)(char*)MEM(void*, 0x5c))[0x7c / 4])((void*)MEM(unsigned int, 0x5c), 2, 0);
-            MEM(unsigned int, 0x288) = gCinematicStatePauseAfterScrollTimeMS;
-            MEM(int, 0x284) = 5;
-            return;
+    case kCinematicScroll:
+        self->mScroll = (float)((int)gCinematicStateScrollTimeMS - self->mTimeLeft) / (float)(int)gCinematicStateScrollTimeMS * (self->mScrollEnd - self->mScrollStart) + self->mScrollStart;
+        if (self->mTimeLeft <= 0) {
+            if (self->mpSkipWindow)
+                self->mpSkipWindow->SetFlag(2, false);
+            self->mTimeLeft = gCinematicStatePauseAfterScrollTimeMS;
+            self->mState = kCinematicPauseAfterScroll;
         }
         break;
-    case 5:
-        if (0 < timeLeft)
-            return;
-        {
-            int i = *(int*)(MEM(unsigned int, 0x188) - 4);
-            if (i != 0 && *(int*)(i + 0xf0) != 0)
-            {
-                void* r = FUN_00e3a730(*(unsigned int*)(i + 0xe4), 0);
-                if (r != 0)
-                    FUN_00677360(1);
-                MEM(unsigned int, 0x288) = gCinematicStateShowEarnedTraitTimeMS;
-                MEM(int, 0x284) = 6;
-                return;
+    case kCinematicPauseAfterScroll:
+        if (self->mTimeLeft <= 0) {
+            cTimelineEra* const entry = self->mpEntriesEnd[-1];
+            if (entry && entry->mbTraitEarned) {
+                cSPUIHost_s00677220* const image = self->GetTraitImage(entry->GetID(), false);
+                if (image)
+                    image->SetWindowEnabled(true);
+                self->mTimeLeft = gCinematicStateShowEarnedTraitTimeMS;
+                self->mState = kCinematicShowEarnedTrait;
+            } else {
+                self->mState = kCinematicDone;
             }
         }
-        MEM(int, 0x284) = 8;
         break;
-    case 6:
-        if (0 < timeLeft)
-            return;
-        {
-            int i = *(int*)(MEM(unsigned int, 0x188) - 4);
-            unsigned int id = (i != 0) ? *(unsigned int*)(i + 0xe4) : 0xa426730bu;
-            int idx = GetGameModeIndex(id);
-            if (*(int*)(MEM(unsigned int, 0x198) + idx * 4) != 0)
-                FUN_00677360(0);
-            if (i != 0 && *(unsigned int*)(i + 0xe4) == 0xbeb528cbu)
-            {
-                void* r = FUN_00e3a730(0x2db6dad3u, 1);
-                if (r != 0)
-                    FUN_00677360(1);
-                MEM(unsigned int, 0x288) = gCinematicStateShowSpaceTraitTimeMS;
-                MEM(int, 0x284) = 7;
-                return;
+    case kCinematicShowEarnedTrait:
+        if (self->mTimeLeft <= 0) {
+            cTimelineEra* const entry = self->mpEntriesEnd[-1];
+            cSPUIHost_s00677220* const image = self->mpTraitImages[GetGameModeIndex(entry ? entry->mID : 0xa426730b)];
+            if (image)
+                image->SetWindowEnabled(false);
+            if (entry && entry->mID == 0xbeb528cb) {
+                cSPUIHost_s00677220* const spaceImage = self->GetTraitImage(0x2db6dad3, true);
+                if (spaceImage)
+                    spaceImage->SetWindowEnabled(true);
+                self->mTimeLeft = gCinematicStateShowSpaceTraitTimeMS;
+                self->mState = kCinematicShowSpaceTrait;
+            } else {
+                self->mState = kCinematicDone;
             }
         }
-        MEM(int, 0x284) = 8;
         break;
-    case 7:
-        if (0 < timeLeft)
-            return;
-        if (*(int*)(MEM(unsigned int, 0x198) + 0x10) != 0)
-            FUN_00677360(0);
-        MEM(int, 0x284) = 8;
-        break;
-    default:
+    case kCinematicShowSpaceTrait:
+        if (self->mTimeLeft <= 0) {
+            cSPUIHost_s00677220* const spaceImage = self->mpTraitImages[4];
+            if (spaceImage)
+                spaceImage->SetWindowEnabled(false);
+            self->mState = kCinematicDone;
+        }
         break;
     }
 }

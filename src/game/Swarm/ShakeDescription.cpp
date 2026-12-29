@@ -252,122 +252,124 @@ char Eff::FUN_00abdb70(int evt, void* data, int unused)
     return 0;
 }
 
+// ---- types and helpers of 0x00abdbb0
+struct Position_abdbb0 : rw::math::fpu::Vector3Template<float, 0> { Position_abdbb0() {} Position_abdbb0(float a, float b, float c) { x = a; y = b; z = c; } };
+#include "sse_helpers.h"
+struct Vec2_abdbb0 { float x, y; Vec2_abdbb0() {} Vec2_abdbb0(const Vec2_abdbb0& v) : x(v.x), y(v.y) {} Vec2_abdbb0(float a, float b) : x(a), y(b) {} };
+template <typename T> struct Curve_abdbb0 { T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2]; unsigned size() const { return (unsigned)(mpEnd - mpBegin); } };
+struct Desc_abdbb0 {                  // EA::Swarm::cShakeDescription
+    char pad00[0xc];
+    unsigned mFlags;                  // +0x0c
+    char pad10[8];
+    Curve_abdbb0<float> mStrength;    // +0x18
+    Curve_abdbb0<float> mFrequency;   // +0x2c
+    float mAspect;                    // +0x40
+    int mTable;                       // +0x44
+    float mFalloff;                   // +0x48
+};
+struct CameraView_abdbb0 {
+    char pad00[0x1c];
+    float mViewProjection[16];        // +0x1c
+    char pad5c[0x80 - 0x5c];
+    Position_abdbb0 mPosition;         // +0x80
+};
+struct Sink_abdbb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetShake(float x, float y);   // +0x5c
+};
+struct Shake_abdbb0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void Stop(int now);       // +0x0c
+    char pad04[0xc - 4];
+    Desc_abdbb0* mpDescription;       // +0x0c
+    Sink_abdbb0* mpSink;              // +0x10
+    CameraView_abdbb0* mpCamera;          // +0x14
+    int mPad18;
+    Position_abdbb0 mPosition;         // +0x1c
+    float mRate;                      // +0x28
+    float mAge;                       // +0x2c
+    float mPhase;                     // +0x30
+    float mStrength;                  // +0x34
+    float mMin, mMax;                 // +0x38
+};
+static __forceinline Vec2_abdbb0 operator-(const Vec2_abdbb0& a, const Vec2_abdbb0& b) { return Vec2_abdbb0(a.x - b.x, a.y - b.y); }
+static __forceinline Vec2_abdbb0 operator+(const Vec2_abdbb0& a, const Vec2_abdbb0& b) { return Vec2_abdbb0(a.x + b.x, a.y + b.y); }
+static __forceinline Vec2_abdbb0 operator*(const Vec2_abdbb0& a, float t) { return Vec2_abdbb0(a.x * t, a.y * t); }
+static __forceinline float Between_abdbb0(const float& a, const float& b, float t) { return (b - a) * t + a; }
+// The curve's value at t in 0..1, linear between two keys.
+static __forceinline float SampleCurve_abdbb0(const Curve_abdbb0<float>& curve, float t)
+{
+    const unsigned last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mpBegin;
+    t *= (float)last;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - (float)index;
+    if (fraction > 0.0f)
+        return Between_abdbb0(curve.mpBegin[index], curve.mpBegin[index + 1], fraction);
+    return curve.mpBegin[index];
+}
+// The noise table's value at t in 0..1, linear between two of its 64 keys.
+static __forceinline Vec2_abdbb0 SampleTable_abdbb0(const Vec2_abdbb0* table, float t)
+{
+    t *= 63.0f;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - (float)index;
+    if (fraction > 0.0f)
+        return (table[index + 1] - table[index]) * fraction + table[index];
+    return table[index];
+}
+struct Projected_abdbb0 { float x, y, w; Projected_abdbb0(float a, float b, float c) : x(a), y(b), w(c) {} };
+static __forceinline Projected_abdbb0 Project_abdbb0(const float* m, const Position_abdbb0& p)
+{
+    const float x = p.x;
+    const float y = p.y;
+    const float z = p.z;
+    return Projected_abdbb0(z * m[8] + y * m[4] + x * m[0] + m[12],
+                            z * m[9] + y * m[5] + x * m[1] + m[13],
+                            z * m[11] + y * m[7] + x * m[3] + m[15]);
+}
+static __forceinline float Length_abdbb0(const Position_abdbb0& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 // @ 0x00abdbb0
 void Eff::FUN_00abdbb0(float a, float b, int unused)
 {
-    float one = kOne_1485720;
-    F(this, 0x2c) = F(this, 0x28) * a + F(this, 0x2c);
-    if (F(this, 0x2c) > one)
-        F(this, 0x2c) = one;
-
-    int cfg = D(this, 0xc);
-    unsigned n = (unsigned)((D(cfg, 0x1c) - D(cfg, 0x18)) >> 2) - 1;
-    float t = F(this, 0x2c);
-    float v;
-    if (n == 0) {
-        v = *(float*)D(cfg, 0x18);
-    } else {
-        float f = (float)((double)n * t);
-        int i = (int)f;
-        float fr = f - (float)i;
-        float* base = (float*)D(cfg, 0x18);
-        if (fr <= 0.0f)
-            v = base[i];
-        else
-            v = (base[i + 1] - base[i]) * fr + base[i];
-    }
-
-    float lo = F(this, 0x38);
-    float amp = F(this, 0x3c);
-    cfg = D(this, 0xc);
-    float att = F(cfg, 0x48);
-    amp = (amp - lo) * b + lo;
-    amp *= F(this, 0x34);
-    amp *= v;
-    if (att > 0.0f) {
-        float d;
-        if ((B(cfg, 0xc) & 1) == 0) {
-            float* m = (float*)D(this, 0x14);
-            float px = F(this, 0x1c);
-            float py = F(this, 0x20);
-            float pz = F(this, 0x24);
-            float X = m[7] * px + m[11] * py + m[15] * pz + m[19];
-            float Y = m[8] * px + m[12] * py + m[16] * pz + m[20];
-            float W = m[10] * px + m[14] * py + m[18] * pz + m[22];
-            float nx = X / W;
-            float ny = Y / W;
-            d = nx * nx + ny * ny;
+    Shake_abdbb0* const self = (Shake_abdbb0*)this;
+    self->mAge = self->mRate * a + self->mAge;
+    if (self->mAge > 1.0f)
+        self->mAge = 1.0f;
+    const float level = SampleCurve_abdbb0(self->mpDescription->mStrength, self->mAge);
+    float strength = ((self->mMax - self->mMin) * b + self->mMin) * self->mStrength * level;
+    if (self->mpDescription->mFalloff > 0.0f) {
+        float distance;
+        if (self->mpDescription->mFlags & 1) {
+            const Position_abdbb0& eye = self->mpCamera->mPosition;
+            distance = Length_abdbb0(Position_abdbb0(eye.x - self->mPosition.x, eye.y - self->mPosition.y, eye.z - self->mPosition.z));
         } else {
-            float* m = (float*)D(this, 0x14);
-            float dx = m[0x80 / 4] - F(this, 0x1c);
-            float dy = m[0x84 / 4] - F(this, 0x20);
-            float dz = m[0x88 / 4] - F(this, 0x24);
-            d = (float)sqrt((double)(dz * dz + dy * dy + dx * dx));
+            Projected_abdbb0 view = Project_abdbb0(self->mpCamera->mViewProjection, self->mPosition);
+            view.x /= view.w;
+            view.y /= view.w;
+            distance = view.x * view.x;
+            distance += view.y * view.y;
         }
-        amp = (one / (att * d + one)) * amp;
+        const float attenuation = 1.0f / (self->mpDescription->mFalloff * distance + 1.0f);
+        strength *= attenuation;
     }
-
-    cfg = D(this, 0xc);
-    unsigned n2 = (unsigned)((D(cfg, 0x30) - D(cfg, 0x2c)) >> 2) - 1;
-    float scale = amp / F(cfg, 0x40);
-    float amp2 = F(cfg, 0x40) * amp;
-    float t2 = F(this, 0x2c);
-    float v2;
-    if (n2 == 0) {
-        v2 = *(float*)D(cfg, 0x2c);
-    } else {
-        float f = (float)((double)n2 * t2);
-        int i = (int)f;
-        float fr = f - (float)i;
-        float* base = (float*)D(cfg, 0x2c);
-        if (fr <= 0.0f)
-            v2 = base[i];
-        else
-            v2 = (base[i + 1] - base[i]) * fr + base[i];
+    const float scaleX = strength / self->mpDescription->mAspect;
+    const float scaleY = strength * self->mpDescription->mAspect;
+    self->mPhase += SampleCurve_abdbb0(self->mpDescription->mFrequency, self->mAge) * a;
+    float phase = self->mPhase / (float)(unsigned)((Vec2_abdbb0*)g_tabA_end - (Vec2_abdbb0*)g_tabA_begin);
+    phase -= (float)SseFloorToInt(phase);
+    Vec2_abdbb0 offset;
+    if (self->mpDescription->mTable == 0) {
+        const Vec2_abdbb0 noise = SampleTable_abdbb0((Vec2_abdbb0*)g_tabA_begin, phase);
+        offset = Vec2_abdbb0(noise.x * scaleX, noise.y * scaleY);
+    } else if (self->mpDescription->mTable == 1) {
+        const Vec2_abdbb0 noise = SampleTable_abdbb0((Vec2_abdbb0*)g_tabB_begin, phase);
+        offset = Vec2_abdbb0(noise.x * scaleX, noise.y * scaleY);
     }
-    F(this, 0x30) = v2 * a + F(this, 0x30);
-
-    unsigned tc = (unsigned)(((char*)g_tabA_end - (char*)g_tabA_begin) >> 3);
-    float phase = F(this, 0x30) / (double)tc;
-    int idx = (int)phase;
-    if (phase < (float)idx)
-        --idx;
-    float frac = (float)((double)phase - (double)idx);
-
-    float s1, s2;
-    if (D(cfg, 0x44) == 0) {
-        float* tab = g_tabA_begin;
-        float x = frac * k63_14321f8;
-        int i = (int)x;
-        float fr = x - (float)i;
-        if (fr <= 0.0f) {
-            s1 = tab[i * 2];
-            s2 = tab[i * 2 + 1];
-        } else {
-            s1 = (tab[i * 2 + 2] - tab[i * 2]) * fr + tab[i * 2];
-            s2 = (tab[i * 2 + 3] - tab[i * 2 + 1]) * fr + tab[i * 2 + 1];
-        }
-    } else if (D(cfg, 0x44) == 1) {
-        float* tab = g_tabB_begin;
-        float x = frac * k63_14321f8;
-        int i = (int)x;
-        float fr = x - (float)i;
-        if (fr <= 0.0f) {
-            s1 = tab[i * 2];
-            s2 = tab[i * 2 + 1];
-        } else {
-            s1 = (tab[i * 2 + 2] - tab[i * 2]) * fr + tab[i * 2];
-            s2 = (tab[i * 2 + 3] - tab[i * 2 + 1]) * fr + tab[i * 2 + 1];
-        }
-    } else {
-        s1 = 0.0f;
-        s2 = 0.0f;
-    }
-    float o1 = s1 * scale;
-    float o2 = s2 * amp2;
-    VCM2(D(this, 0x10), 0x5c, o1, o2);
-    if (F(this, 0x2c) == one)
-        VCV(this, 0xc, 0);
+    self->mpSink->SetShake(offset.x, offset.y);
+    if (self->mAge == 1.0f)
+        self->Stop(0);
 }
 
 // @ 0x00abe010

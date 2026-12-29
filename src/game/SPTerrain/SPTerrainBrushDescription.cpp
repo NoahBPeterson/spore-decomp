@@ -175,6 +175,10 @@ __declspec(noinline) bool __cdecl operator==(const BrushString& a, const char* p
     return (a.length() == n) && (memcmp(a.mpBegin, p, n) == 0);
 }
 
+static __forceinline float* CopyFloats(const float* first, const float* last, float* destination)
+{
+    return (float*)memcpy(destination, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
 struct FloatVector {
     float* mpBegin;      // +0x00
     float* mpEnd;        // +0x04
@@ -183,13 +187,10 @@ struct FloatVector {
 
     FloatVector() {}
     FloatVector(const FloatVector& o) {
-        Init(static_cast<int>(o.mpEnd - o.mpBegin), &o.mAlloc[0]);
-        float* src = o.mpBegin;
-        float* end = o.mpEnd;
-        float* dst = mpBegin;
-        int bytes = static_cast<int>(reinterpret_cast<const char*>(end) - reinterpret_cast<const char*>(src));
-        float* r = static_cast<float*>(eastl_vector_insert(dst, src, static_cast<uint32>(bytes)));
-        mpEnd = r + (bytes >> 2);
+        const int count = o.mpEnd - o.mpBegin;
+        Init(count, o.mAlloc);
+        float* const end = CopyFloats(o.mpBegin, o.mpEnd, mpBegin);
+        mpEnd = end;
     }
     FloatVector& operator=(const FloatVector& o);                     // 0x0050d4e0
     void Init(int n, const void* a);                                  // 0x004aa350

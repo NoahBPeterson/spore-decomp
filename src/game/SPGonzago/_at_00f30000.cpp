@@ -2870,27 +2870,14 @@ struct cNoun_s00f355b0 : cRefCounted {
     u8   m_flag68;               // +0x68
 };
 
+// A placed object: the noun, the distribution entry it came from, its index there, and its size.
 struct NounEntry {
-    cNoun_s00f355b0* m_noun;     // +0x0
+    ::EA::AutoRefCount<cNoun_s00f355b0> m_noun;     // +0x0
     void*  m_owner;              // +0x4
     u32    m_index;              // +0x8
     float  m_weight;             // +0xc
 
-    NounEntry() : m_noun(0), m_owner(0), m_index(0), m_weight(0.0f) {}
-    NounEntry(cNoun_s00f355b0* n, void* o, u32 i, float w)
-        : m_noun(n), m_owner(o), m_index(i), m_weight(w)
-    {
-        if (m_noun) m_noun->AddRef();
-    }
-    NounEntry(const NounEntry& o)
-        : m_noun(o.m_noun), m_owner(o.m_owner), m_index(o.m_index), m_weight(o.m_weight)
-    {
-        if (m_noun) m_noun->AddRef();
-    }
-    ~NounEntry()
-    {
-        if (m_noun) m_noun->Release();
-    }
+    NounEntry() : m_owner(0), m_index(0), m_weight(1.0f) {}
 };
 
 template<class T>
@@ -2918,6 +2905,7 @@ struct SimpleVector {
             DoInsertValue(p, &v);
         }
     }
+    T& operator[](u32 n) { return mBegin[n]; }
     void clear() { mEnd = mBegin; }
     u32 count() const { return (u32)(mEnd - mBegin); }
     bool empty() const { return mBegin == mEnd; }
@@ -2930,7 +2918,7 @@ struct NounVector {
     u32 mAllocA;
     u32 mAllocB;
 
-    void DoInsertValue(NounEntry* pos, const NounEntry* value);   // 0x00f34f50
+    __forceinline void DoInsertValue(NounEntry* pos, const NounEntry* value) { ((::s00f347e0::vecV4*)this)->insert((::s00f347e0::V4*)pos, (const ::s00f347e0::V4*)value); }   // 0x00f34f50
     __forceinline void clear_range(NounEntry* first, NounEntry* last) { ((::s00f347e0::vecV4*)this)->erase((::s00f347e0::V4*)first, (::s00f347e0::V4*)last); }          // 0x00f34ef0
 
     void push_back(const NounEntry& v)
@@ -2946,9 +2934,17 @@ struct NounVector {
             DoInsertValue(p, &v);
         }
     }
+    NounEntry& back() { return *(mEnd - 1); }
     void clear() { mEnd = mBegin; }
     u32 count() const { return (u32)(mEnd - mBegin); }
     bool empty() const { return mBegin == mEnd; }
+};
+
+// The part of a distribution entry that maps a placement's value to its size.
+struct cDistributionRange {
+    u32   mUnknown[0x58 / 4];
+    float mMin;                  // +0x58
+    float mMax;                  // +0x5c
 };
 
 struct StringVector {
@@ -2978,53 +2974,44 @@ struct cEditor_s00f355b0 {
     char   pad0cc[0x198 - 0x0cc];
     u32    m_198;                       // +0x198
     NounVector                          m_nouns;        // +0x19c
-    u32    m_1b0;                       // +0x1b0
+    NounEntry* m_1b0;                   // +0x1b0  the selected placement
 
     void FUN_00f359f0(const Key& key, cSPTransform_s00f355b0* xform);
     void FUN_00f35a70(u32 keyId, u32 unused, cSPTransform_s00f355b0* xform, u32 id, float f, float g);
     void FUN_00f35be0(u32 value);
     void FUN_00f35c80();
     void FUN_00f35f70();
-    __forceinline bool FUN_00f33d70(NounEntry* out, u32 keyId, cSPTransform_s00f355b0* xform, u32 index, u32 flags) { return ((::s00f338c0::cTerrainSphere*)this)->AddTerrainPlacement((::s00f338c0::V4*)out, (int)keyId, (::s00f338c0::TerrainDesc*)xform, index, (::s00f338c0::IWorldObj*)flags); }   // 0x00f33d70
+    __forceinline void ClearNouns();
+    __forceinline void StorePosition(NounEntry* entry);
     void FUN_00f32710(NounEntry* entry);                                                                // 0x00f32710
     bool FUN_00f327f0();                                                                                // 0x00f327f0
     void F36380();
     void F363c0();
 };
 
-// The first four words of a cSPTransform, as the placement update writes them.
-struct XformHead_s00f32710 { u16 mFlags; u16 mModificationCount; u32 mTranslation[3]; char rest[0x28]; };
 struct Position_s00f32710 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual const u32* GetPosition();   // +0x2c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual const ::cSPVector3& GetPosition();   // +0x2c
 };
 
 // Copies the noun's current position into the transform placed for it.
-// @ 0x00f32710
-void cEditor_s00f355b0::FUN_00f32710(NounEntry* entry)
+__forceinline void cEditor_s00f355b0::StorePosition(NounEntry* entry)
 {
     cNoun_s00f355b0* noun = entry->m_noun;
     cNoun_s00f355b0* owner = (cNoun_s00f355b0*)entry->m_owner;
     u32 index = entry->m_index;
     Position_s00f32710* object = (Position_s00f32710*)::FUN_00b18e00((::VObj*)noun);
-    if (owner->m_flag68) {
-        XformHead_s00f32710* xform = (XformHead_s00f32710*)&m_xformsB.mBegin[index];
-        const u32* position = object->GetPosition();
-        xform->mTranslation[0] = position[0];
-        xform->mTranslation[1] = position[1];
-        xform->mTranslation[2] = position[2];
-        xform->mFlags |= 4;
-        xform->mModificationCount++;
-    } else {
-        XformHead_s00f32710* xform = (XformHead_s00f32710*)&m_xforms.mBegin[index];
-        const u32* position = object->GetPosition();
-        xform->mTranslation[0] = position[0];
-        xform->mTranslation[1] = position[1];
-        xform->mTranslation[2] = position[2];
-        xform->mFlags |= 4;
-        xform->mModificationCount++;
-    }
+    if (owner->m_flag68)
+        ((::cSPTransform&)m_xformsB[index]).SetTranslation(object->GetPosition());
+    else
+        ((::cSPTransform&)m_xforms[index]).SetTranslation(object->GetPosition());
+}
+
+// @ 0x00f32710
+void cEditor_s00f355b0::FUN_00f32710(NounEntry* entry)
+{
+    StorePosition(entry);
 }
 
 // True if any of the two key lists names something that resolves.
@@ -3520,6 +3507,20 @@ void cEditor_s00f355b0::FUN_00f35c80()
 // ===================================================================================================
 // 0x00f35f70
 // ===================================================================================================
+// Removes every placed noun from the game and from the list.
+__forceinline void cEditor_s00f355b0::ClearNouns()
+{
+    NounVector& nouns = m_nouns;
+    u32 n = nouns.count();
+    for (u32 i = 0; i < n; i++)
+    {
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)GetNoun(nouns, i));
+        nouns.mBegin[i].m_noun.Reset();
+    }
+    nouns.clear_range(nouns.mBegin, nouns.mEnd);
+}
+
+// Places every object of both distribution lists again, and keeps the placement that was selected selected.
 // @ 0x00f35f70
 void cEditor_s00f355b0::FUN_00f35f70()
 {
@@ -3529,7 +3530,7 @@ void cEditor_s00f355b0::FUN_00f35f70()
     int found = -1;
     if (!m_nouns.empty())
     {
-        void* wanted = (void*)FUN_00efe5a0();
+        cNoun_s00f355b0* wanted = (cNoun_s00f355b0*)FUN_00efe5a0();
         if (wanted)
         {
             u32 n = m_nouns.count();
@@ -3539,92 +3540,50 @@ void cEditor_s00f355b0::FUN_00f35f70()
                     found = (int)i;
             }
         }
+        ClearNouns();
     }
 
-    u32 n = m_nouns.count();
-    for (u32 i = 0; i < n; i++)
-    {
-        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)m_nouns.mBegin[i].m_noun);
-        if (m_nouns.mBegin[i].m_noun)
-        {
-            m_nouns.mBegin[i].m_noun = 0;
-            m_nouns.mBegin[i].m_noun->Release();
-        }
-    }
-    m_nouns.clear_range(m_nouns.mBegin, m_nouns.mEnd);
-
+    ::s00f338c0::cTerrainSphere* sphere = (::s00f338c0::cTerrainSphere*)this;
     NounEntry entry;
-    entry.m_weight = ::kOne;
-
-    u32 xformOff = 0;
-    u32 keyOff = 0;
-    u32 count = m_xforms.count();
-    for (u32 i = 0; i < count; i++)
+    u32 i = 0;
+    for (u32 n = m_xforms.count(); i < n; i++)
     {
-        Key* key = (Key*)((char*)m_keys.mBegin + keyOff);
-        float f = m_floatsA.mBegin[i];
-        if (FUN_00f33d70(&entry, key->m_id, (cSPTransform_s00f355b0*)((char*)m_xforms.mBegin + xformOff), i, 0))
+        cSPTransform_s00f355b0& xform = m_xforms[i];
+        const Key& key = m_keys[i];
+        float value = m_floatsA[i];
+        if (sphere->AddTerrainPlacement((::s00f338c0::V4*)&entry, key.m_id, (::s00f338c0::TerrainDesc*)&xform, i, 0))
         {
-            float lo = *(float*)((char*)entry.m_owner + 0x58);
-            float hi = *(float*)((char*)entry.m_owner + 0x5c);
+            const cDistributionRange* range = (const cDistributionRange*)entry.m_owner;
+            float low = range->mMin;
+            float high = range->mMax;
             float weight;
-            if (hi > lo)
-            {
-                weight = (f - lo) / (hi - lo);
-                if (weight < 0.0f) weight = 0.0f;
-                if (weight > ::kOne) weight = ::kOne;
-            }
+            if (high > low)
+                weight = SseClamp((value - low) / (high - low), 0.0f, 1.0f);
             else
-            {
-                weight = g_fHalf;
-            }
+                weight = 0.5f;
             entry.m_weight = weight;
             m_nouns.push_back(entry);
-            FUN_00f32710(&m_nouns.mEnd[-1]);
+            FUN_00f32710(&m_nouns.back());
         }
-        xformOff += 0x38;
-        keyOff += 0xc;
     }
 
-    xformOff = 0;
-    keyOff = 0;
-    count = m_xformsB.count();
-    for (u32 i = 0; i < count; i++)
+    entry.m_weight = 1.0f;
+    i = 0;
+    for (u32 n = m_xformsB.count(); i < n; i++)
     {
-        Key* key = (Key*)((char*)m_keysB.mBegin + keyOff);
-        if (FUN_00f33d70(&entry, key->m_id, (cSPTransform_s00f355b0*)((char*)m_xformsB.mBegin + xformOff), i, 0))
+        cSPTransform_s00f355b0& xform = m_xformsB[i];
+        const Key& key = m_keysB[i];
+        if (sphere->AddTerrainPlacement((::s00f338c0::V4*)&entry, key.m_id, (::s00f338c0::TerrainDesc*)&xform, i, 0))
         {
             m_nouns.push_back(entry);
-            NounEntry* placed = &m_nouns.mEnd[-1];
-            void* obj = SpatialObjectCast((u32)placed->m_noun);
-            cSPTransform_s00f355b0* xform;
-            if (((cNoun_s00f355b0*)placed->m_owner)->m_flag68)
-                xform = &m_xformsB.mBegin[placed->m_index];
-            else
-                xform = &m_xforms.mBegin[placed->m_index];
-
-            Vector3_s00f355b0* offset = ((cSceneObject*)obj)->GetPosition();
-            u8* dst = (u8*)xform;
-            *(float*)(dst + 0x4) = offset->x;
-            *(float*)(dst + 0x8) = offset->y;
-            *(float*)(dst + 0xc) = offset->z;
-            *(u16*)(dst + 0x0) |= 4;
-            (*(u16*)(dst + 0x2))++;
+            StorePosition(&m_nouns.back());
         }
-        xformOff += 0x38;
-        keyOff += 0xc;
     }
 
-    NounEntry* selected = 0;
-    if (found >= 0 && found < (int)m_nouns.count())
-        selected = &m_nouns.mBegin[found];
-    m_1b0 = (u32)selected;
+    m_1b0 = (found >= 0 && found < (int)m_nouns.count()) ? &m_nouns.mBegin[found] : 0;
 
     ((cScenarioTutorialsChecklistUI*)&g_checklistUI)
-        ->CommitPlacement(selected ? selected->m_noun : 0);
-
-    if (entry.m_noun)
-        entry.m_noun->Release();
+        ->CommitPlacement((m_1b0 ? m_1b0->m_noun : ::EA::AutoRefCount<cNoun_s00f355b0>()).get());
 }
 
 // ===================================================================================================
@@ -3646,20 +3605,7 @@ void cEditor_s00f355b0::F36380()
 // @ 0x00f363c0
 void cEditor_s00f355b0::F363c0()
 {
-    NounVector& nouns = m_nouns;
-    u32 n = (u32)(nouns.mEnd - nouns.mBegin);
-    for (u32 i = 0; i < n; i++)
-    {
-        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)GetNoun(nouns, i));
-        NounEntry& entry = nouns.mBegin[i];
-        cNoun_s00f355b0* old = entry.m_noun;
-        if (old)
-        {
-            entry.m_noun = 0;
-            old->Release();
-        }
-    }
-    nouns.clear_range(nouns.mBegin, nouns.mEnd);
+    ClearNouns();
     m_1b0 = 0;
     ((cScenarioTutorialsChecklistUI*)&g_checklistUI)->CommitPlacement(0);
     g_selectedWindow = &g_window15ad328;
@@ -8930,17 +8876,18 @@ int TutorialManager::FUN_00f3c160(int index)
 void CallD() { g_15b0534.fn(0x55c0377, g_15b0530); }
 
 // @ 0x00F3C1D0
-void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c)
+// The defaults for three of an object's settings in an act.  Damage and jump both start as the object's powerupAmount.
+void __cdecl FUN_00f3c1d0(unsigned* key, float* damageTuning, float* radiusTuning, float* jumpTuning)
 {
-    *a = 10.0f;
-    *b = 10.0f;
-    *c = 10.0f;
+    *damageTuning = 10.0f;
+    *radiusTuning = 10.0f;
+    *jumpTuning = 10.0f;
     AutoRefCount<PropertyList> propList;
     if (!PropertyManager()->GetPropertyList(key[0], key[2], propList.AsPPTypeParam()))
         return;
-    *a = GetPropertyT_float(propList, 0x6219412b, 10.0f);
-    *b = GetPropertyT_float(propList, 0x15321d59, 10.0f);
-    *c = GetPropertyT_float(propList, 0x6219412b, 10.0f);
+    *damageTuning = GetPropertyT_float(propList, 0x6219412b, 10.0f);   // powerupAmount
+    *radiusTuning = GetPropertyT_float(propList, 0x15321d59, 10.0f);
+    *jumpTuning = GetPropertyT_float(propList, 0x6219412b, 10.0f);     // powerupAmount
 }
 
 // @ 0x00f3c2c0

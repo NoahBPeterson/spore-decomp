@@ -2131,7 +2131,7 @@ struct hkMassProperties_s0112
     float m_volume;
     float m_cx, m_cy, m_cz, m_cw;
     float m_pad14, m_pad18, m_pad1c;
-    float m_i00, m_i01, m_i02, m_i03, m_i10, m_i11, m_i12, m_i13, m_i20, m_i21, m_i22, m_i23;
+    hkMatrix3_s0112 m_inertiaTensor;
 };
 struct hkInertiaTensorComputer_s0112
 {
@@ -2151,12 +2151,11 @@ hkResult_s0112 hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(
     const float f = volume * r2 * 0.4f;
     AlignedQuad_s01124060 zero;
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
-    unsigned* const m = (unsigned*)&out.m_i00;
+    volatile float* const m = out.m_inertiaTensor.m;
     m[0] = 0; m[1] = 0; m[2] = 0; m[3] = 0; m[4] = 0; m[5] = 0;
     m[6] = 0; m[7] = 0; m[8] = 0; m[9] = 0; m[10] = 0; m[11] = 0;
-    out.m_i00 = 1.0f; out.m_i11 = 1.0f; out.m_i22 = 1.0f;
-    float* const diag = &out.m_i00;
-    diag[0] = f; diag[5] = f; diag[10] = f;
+    out.m_inertiaTensor.m[0] = 1.0f; out.m_inertiaTensor.m[5] = 1.0f; out.m_inertiaTensor.m[10] = 1.0f;
+    m[0] = f; m[5] = f; m[10] = f;
     out.m_pad1c = 0.0f; out.m_pad18 = 0.0f; out.m_pad14 = 0.0f; out.m_cw = 0.0f;
     out.m_cx = volume;
     out.m_volume = r2 * radius * 4.1887903f;
@@ -2171,16 +2170,15 @@ hkResult_s0112 hkInertiaTensorComputer_s0112::computeBoxVolumeMassProperties(con
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
     const float x = halfExtents.x, y = halfExtents.y, z = halfExtents.z;
     const float k = mass * 0.33333334f;
-    unsigned* const tensor = (unsigned*)&out.m_i00;
-    tensor[0] = 0; tensor[1] = 0; tensor[2] = 0; tensor[3] = 0; tensor[4] = 0; tensor[5] = 0;
-    tensor[6] = 0; tensor[7] = 0; tensor[8] = 0; tensor[9] = 0; tensor[10] = 0; tensor[11] = 0;
-    out.m_i00 = 1.0f; out.m_i11 = 1.0f; out.m_i22 = 1.0f;
-    float* const diag = &out.m_i00;
+    volatile float* const tensor = out.m_inertiaTensor.m;
+    tensor[0] = 0.0f; tensor[1] = 0.0f; tensor[2] = 0.0f; tensor[3] = 0.0f; tensor[4] = 0.0f; tensor[5] = 0.0f;
+    tensor[6] = 0.0f; tensor[7] = 0.0f; tensor[8] = 0.0f; tensor[9] = 0.0f; tensor[10] = 0.0f; tensor[11] = 0.0f;
+    tensor[0] = 1.0f; tensor[5] = 1.0f; tensor[10] = 1.0f;
     const float zz = z * z, yy = y * y;
-    diag[0] = (yy + zz) * k;
+    tensor[0] = (yy + zz) * k;
     const float xx = x * x;
-    diag[5] = (xx + zz) * k;
-    diag[10] = (xx + yy) * k;
+    tensor[5] = (xx + zz) * k;
+    tensor[10] = (xx + yy) * k;
     out.m_pad1c = 0.0f; out.m_pad18 = 0.0f; out.m_pad14 = 0.0f; out.m_cw = 0.0f;
     out.m_cx = mass;
     out.m_volume = z * y * x * 8.0f;

@@ -24,3 +24,5 @@
 016c79f4 gDefaultPatrolDistance
 016c7a04 gDefaultCreatureWanderRadius
 016c7a14 gDefaultVehicleWanderRadius
+016c78bc sPowerupTypeId
+016c78c0 sPowerupTypeIdGuard

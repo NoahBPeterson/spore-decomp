@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009539c0  1125  Draw2D::FillQuad: complete implementation. Equiv FAIL is clobber-only: on the no-output path ours writes caller-saved xmm4 while retail never touches it; replay shows both make the same ClipPolygon2D call with identical args and return eax=0 (5 valid inputs only, 21.7% coverage, most generated inputs hit the pool limit). Diff otherwise is basic-block ordering and stack-slot allocation across the bInside test and the clip fan loop. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1091,8 +1091,20 @@ struct cQuad {
     void Refine();                 // 0x00fb77b0
     __forceinline void MarkChild();              // 0x00fb5090
 };
-struct QItem { cQuad* quad; uint32_t flags; };
-struct QContainer { cQuad* quad; float lod; uint32_t key; uint32_t zero; };
+struct QItem {
+    cQuad* quad;
+    uint32_t flags;
+    QItem() {}
+    QItem(cQuad* quad_, uint32_t flags_) : quad(quad_), flags(flags_) {}
+};
+struct QContainer {
+    cQuad* quad;
+    float lod;
+    uint32_t key;
+    uint32_t zero;
+    QContainer() {}
+    QContainer(cQuad* quad_, float lod_, uint32_t key_) : quad(quad_), lod(lod_), key(key_), zero(0) {}
+};
 struct QuadStack {                 // global at 0x016ca24c
     QItem* mpBegin;
     QItem* mpEnd;
@@ -1126,10 +1138,10 @@ struct QCVector {                  // eastl::vector<QContainer, sp_vector_alloca
     }
     void clear()
     {
-        QContainer* first = mpBegin;
-        QContainer* last = mpEnd;
+        QContainer* const first = mpBegin;
+        QContainer* const last = mpEnd;
         CopyRange(last, last, first);
-        mpEnd += (first - last);
+        mpEnd -= last - first;
     }
     __forceinline static void* CopyRange(QContainer* a, QContainer* b, QContainer* c) { return real_c::copy_705250(a, b, c); }   // 0x00705250 (cdecl)
 };
@@ -1180,8 +1192,11 @@ struct cViewer_s00fa_5610 : SP::cViewer {  // 0x007c40f0 / 0x007c3c50
     void Clear(unsigned mask);
 };
 struct cTerrainInfo { char pad[0x34]; float radius; };
-bool QuadDetailTest(cQuad* q, void* terrain, float* outDist);    // (stdcall, ret 0xc)
-void SortQuads(QContainer* first, QContainer* last, bool flag);  // 0x00fa2660 (cdecl)
+struct QuadOrder {
+    bool reversed;
+    QuadOrder() : reversed(false) {}
+};
+void SortQuads(QContainer* first, QContainer* last, QuadOrder order);  // 0x00fa2660 (cdecl)
 struct RefObj {
     virtual void AddRef();              // +0x00
     virtual void Release();             // +0x04
@@ -6263,114 +6278,121 @@ void __fastcall FUN_00f988f0(TerrainSphere* self, void* dummy, int id)
     }
 }
 
+struct SkyFloat4 {
+    float x, y, z, w;
+    SkyFloat4() {}
+    SkyFloat4(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+    SkyFloat4(const SkyFloat4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+};
+static __forceinline SkyFloat4 SkyFloat4Of(float x, float y, float z, float w) { return SkyFloat4(x, y, z, w); }
+// from + (to - from) * t
+static __forceinline SkyFloat4 Blend(const SkyFloat4& from, const SkyFloat4& to, float t)
+{
+    SkyFloat4 r(to);
+    r.x -= from.x;
+    r.y -= from.y;
+    r.z -= from.z;
+    r.w -= from.w;
+    r.x *= t;
+    r.y *= t;
+    r.z *= t;
+    r.w *= t;
+    return SkyFloat4Of(from.x + r.x, from.y + r.y, from.z + r.z, from.w + r.w);
+}
+// Sky settings of the scene record, at +0x2f4.
+struct SkySettings {
+    char pad000[0x58];
+    SkyFloat4 base;                 // +0x58
+    SkyFloat4 colours[6];           // +0x68
+    float coneAngles[4];            // +0xc8, in degrees
+    char pad0d8[0x138 - 0xd8];
+    SkyFloat4 levels[2];            // +0x138
+    char pad158[0x188 - 0x158];
+    float transform[16];            // +0x188
+    SkyFloat4 shape[4];             // +0x1c8
+};
+struct SkyTransform { float m[16]; };
+struct SkyScene { char pad000[0x2f4]; SkySettings settings; };
+// Shader constants of the sky and what changes them.
+struct SkyConstants {
+    char pad000[0x32c];
+    float axisX, axisY, axisZ;      // +0x32c
+    char pad338[0x4f8 - 0x338];
+    SkyFloat4 axis;                 // +0x4f8
+    SkyFloat4 levels[2];            // +0x508
+    SkyFloat4 light;                // +0x528
+    SkyFloat4 shape[4];             // +0x538
+    SkyFloat4 base;                 // +0x578
+    SkyFloat4 colour2;              // +0x588
+    SkyFloat4 colour1;              // +0x598
+    SkyFloat4 colour0;              // +0x5a8
+    SkyFloat4 colour5;              // +0x5b8
+    SkyFloat4 colour4;              // +0x5c8
+    SkyFloat4 colour3;              // +0x5d8
+    SkyFloat4 cone;                 // +0x5e8
+    SkyTransform transform;         // +0x5f8
+    char pad638[0x6c8 - 0x638];
+    SkyFloat4 level;                // +0x6c8
+    char pad6d8[0xa1c - 0x6d8];
+    float offsets[7];               // +0xa1c
+    SkyFloat4 target;               // +0xa38
+};
+static __forceinline void Raise(float& value, float by) { value = by + value; }
+static __forceinline void Lower(float& value, float by) { value -= by; }
+
 // @ 0x00f98970
+// Refreshes the sky's shader constants from the scene record, adds the debug offsets and blends the
+// six colours toward the target.
 __declspec(noinline) void SkyState::Update()
 {
-    W* d = (W*)this;
-    char* rec = GetRecord();
+    SkyConstants& sky = *(SkyConstants*)this;
+    const SkySettings* settings = &((SkyScene*)GetRecord())->settings;
 
-    d[0x142].u = SRC(0x42c).u;
-    d[0x143].u = SRC(0x430).u;
-    d[0x144].u = SRC(0x434).u;
-    d[0x145].u = SRC(0x438).u;
-    d[0x146].u = SRC(0x43c).u;
-    d[0x147].u = SRC(0x440).u;
-    d[0x148].u = SRC(0x444).u;
-    d[0x149].u = SRC(0x448).u;
-    uint32_t* light = GetLightVector();
-    d[0x14a].u = light[0];
-    d[0x14b].u = light[1];
-    d[0x14c].u = light[2];
-    d[0x14d].u = light[3];
-    d[0x14e].u = SRC(0x4bc).u;
-    d[0x14f].u = SRC(0x4c0).u;
-    d[0x150].u = SRC(0x4c4).u;
-    d[0x151].u = SRC(0x4c8).u;
-    d[0x152].u = SRC(0x4cc).u;
-    d[0x153].u = SRC(0x4d0).u;
-    d[0x154].u = SRC(0x4d4).u;
-    d[0x155].u = SRC(0x4d8).u;
-    d[0x156].u = SRC(0x4dc).u;
-    d[0x157].u = SRC(0x4e0).u;
-    d[0x158].u = SRC(0x4e4).u;
-    d[0x159].u = SRC(0x4e8).u;
-    d[0x15a].u = SRC(0x4ec).u;
-    d[0x15b].u = SRC(0x4f0).u;
-    d[0x15c].u = SRC(0x4f4).u;
-    d[0x15d].u = SRC(0x4f8).u;
-    d[0x15e].u = SRC(0x34c).u;
-    d[0x15f].u = SRC(0x350).u;
-    d[0x160].u = SRC(0x354).u;
-    d[0x161].u = SRC(0x358).u;
-    d[0x16a].u = SRC(0x35c).u;
-    d[0x16b].u = SRC(0x360).u;
-    d[0x16c].u = SRC(0x364).u;
-    d[0x16d].u = SRC(0x368).u;
-    d[0x166].u = SRC(0x36c).u;
-    d[0x167].u = SRC(0x370).u;
-    d[0x168].u = SRC(0x374).u;
-    d[0x169].u = SRC(0x378).u;
-    d[0x162].u = SRC(0x37c).u;
-    d[0x163].u = SRC(0x380).u;
-    d[0x164].u = SRC(0x384).u;
-    d[0x165].u = SRC(0x388).u;
-    d[0x176].u = SRC(0x38c).u;
-    d[0x177].u = SRC(0x390).u;
-    d[0x178].u = SRC(0x394).u;
-    d[0x179].u = SRC(0x398).u;
-    d[0x172].u = SRC(0x39c).u;
-    d[0x173].u = SRC(0x3a0).u;
-    d[0x174].u = SRC(0x3a4).u;
-    d[0x175].u = SRC(0x3a8).u;
-    d[0x16e].u = SRC(0x3ac).u;
-    d[0x16f].u = SRC(0x3b0).u;
-    d[0x170].u = SRC(0x3b4).u;
-    d[0x171].u = SRC(0x3b8).u;
+    sky.levels[0] = settings->levels[0];
+    sky.levels[1] = settings->levels[1];
+    sky.light = *(const SkyFloat4*)GetLightVector();
+    sky.shape[0] = settings->shape[0];
+    sky.shape[1] = settings->shape[1];
+    sky.shape[2] = settings->shape[2];
+    sky.shape[3] = settings->shape[3];
+    sky.base = settings->base;
+    sky.colour0 = settings->colours[0];
+    sky.colour1 = settings->colours[1];
+    sky.colour2 = settings->colours[2];
+    sky.colour3 = settings->colours[3];
+    sky.colour4 = settings->colours[4];
+    sky.colour5 = settings->colours[5];
 
-    const float kDegToRad = 0.017453292f;
-    float c1 = cosf(SRC(0x3c0).f * kDegToRad);
-    float c2 = cosf(SRC(0x3c4).f * kDegToRad);
-    float c3 = cosf(SRC(0x3c8).f * kDegToRad);
-    float invA = 1.0f / (c2 - c3);
-    float c0 = cosf(SRC(0x3bc).f * kDegToRad);
-    d[0x13e].u = d[0xcb].u;
-    float invB = 1.0f / (c0 - c1);
-    d[0x13f].u = d[0xcc].u;
-    d[0x140].u = d[0xcd].u;
-    d[0x141].f = c2;
-    d[0x17a].f = invB;
-    d[0x17b].f = invA;
-    d[0x17c].f = -(invB * c1);
-    d[0x17d].f = -(invA * c3);
+    const float cos0 = cosf(settings->coneAngles[0] * 0.017453292f);
+    const float cos1 = cosf(settings->coneAngles[1] * 0.017453292f);
+    const float cos2 = cosf(settings->coneAngles[2] * 0.017453292f);
+    const float cos3 = cosf(settings->coneAngles[3] * 0.017453292f);
+    const float inner = 1.0f / (cos2 - cos3);
+    const float outer = 1.0f / (cos0 - cos1);
+    sky.axis = SkyFloat4Of(sky.axisX, sky.axisY, sky.axisZ, cos2);
+    sky.cone = SkyFloat4Of(outer, inner, 0.0f - outer * cos1, 0.0f - inner * cos3);
 
-    for (int i = 0; i < 16; ++i)
-        d[0x17e + i].u = SRC(0x47c + i * 4).u;
+    sky.transform = *(const SkyTransform*)settings->transform;
+    sky.level = sky.levels[1];
 
-    d[0x1b2].u = d[0x146].u;
-    d[0x1b3].u = d[0x147].u;
-    d[0x1b4].u = d[0x148].u;
-    d[0x1b5].u = d[0x149].u;
+    Raise(sky.shape[0].x, sky.offsets[0]);
+    Raise(sky.levels[1].w, sky.offsets[1]);
+    sky.level.w += sky.offsets[1];
+    Lower(sky.shape[3].x, sky.offsets[2]);
+    Raise(sky.shape[2].x, sky.offsets[3]);
+    Raise(sky.shape[2].y, sky.offsets[4]);
+    Raise(sky.shape[2].w, sky.offsets[5]);
+    Raise(sky.shape[0].z, sky.offsets[6]);
 
-    d[0x14e].f = d[0x287].f + d[0x14e].f;
-    d[0x149].f = d[0x288].f + d[0x149].f;
-    d[0x1b5].f = d[0x1b5].f + d[0x288].f;
-    d[0x15a].f = d[0x15a].f - d[0x289].f;
-    d[0x156].f = d[0x28a].f + d[0x156].f;
-    d[0x157].f = d[0x28b].f + d[0x157].f;
-    d[0x159].f = d[0x28c].f + d[0x159].f;
-    d[0x150].f = d[0x28d].f + d[0x150].f;
-
-    float blend = d[0x291].f;
-    if (blend < 1.0f) {
-        float inv = 1.0f - blend;
-        const Vec4& target = *(const Vec4*)&d[0x28e];
-        static const int srcOff[6] = {0x35c, 0x36c, 0x37c, 0x38c, 0x39c, 0x3ac};
-        static const int dstIdx[6] = {0x16a, 0x166, 0x162, 0x176, 0x172, 0x16e};
-        for (int g = 0; g < 6; ++g) {
-            const Vec4& a = *(const Vec4*)(rec + srcOff[g]);
-            Vec4 r = a + (target - a) * inv;
-            *(Vec4*)&d[dstIdx[g]] = r;
-        }
+    if (sky.target.w < 1.0f) {
+        const SkyFloat4& target = sky.target;
+        const float amount = 1.0f - sky.target.w;
+        sky.colour0 = Blend(settings->colours[0], target, amount);
+        sky.colour1 = Blend(settings->colours[1], target, amount);
+        sky.colour2 = Blend(settings->colours[2], target, amount);
+        sky.colour3 = Blend(settings->colours[3], target, amount);
+        sky.colour4 = Blend(settings->colours[4], target, amount);
+        sky.colour5 = Blend(settings->colours[5], target, amount);
     }
 }
 
@@ -11018,6 +11040,68 @@ int cTerrainSphere_s00fa_3860::FUN_00fa3ba0()
     return t1020;
 }
 
+// Reads one property, if it is there and has the right type.
+static inline bool GetBoolValue(cPropertyList* props, uint32_t id, bool* out)
+{
+    EA::Variant const* p;
+    if (props && props->GetProperty(id, &p) && p->mTypeId == 1) {
+        *out = *p->GetBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool ReadFloatValue(cPropertyList* props, uint32_t id, float& out)
+{
+    EA::Variant const* p;
+    if (props && props->GetProperty(id, &p) && p->mTypeId == 0xd) {
+        out = *p->GetFloat();
+        return true;
+    }
+    return false;
+}
+struct DecalTint {
+    float r, g, b;
+    DecalTint(float x, float y, float z) : r(x), g(y), b(z) {}
+    DecalTint(const DecalTint& o) : r(o.r), g(o.g), b(o.b) {}
+    __forceinline DecalTint operator-(const DecalTint& o) const { return DecalTint(r - o.r, g - o.g, b - o.b); }
+    __forceinline DecalTint operator+(const DecalTint& o) const { return DecalTint(r + o.r, g + o.g, b + o.b); }
+    __forceinline DecalTint operator*(float s) const { return DecalTint(r * s, g * s, b * s); }
+    __forceinline DecalTint operator*(const DecalTint& o) const { return DecalTint(r * o.r, g * o.g, b * o.b); }
+};
+// Goes from one colour to the other.
+static __forceinline DecalTint MixTint(const DecalTint& from, const DecalTint& to, float t)
+{
+    return (to - from) * t + from;
+}
+struct DecalColor { float r, g, b, a; DecalColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+struct cCountedResource {
+    void* vtbl;
+    int pad;
+    volatile long mnRefCount;             // +0x08
+    __forceinline int AddRef() { return _InterlockedIncrement(&mnRefCount); }
+    __forceinline int GetRefCount() { return _InterlockedExchangeAdd(&mnRefCount, 0); }
+    __forceinline int Release()
+    {
+        _InterlockedDecrement(&mnRefCount);
+        if (GetRefCount() < 1)
+            return _InterlockedIncrement(&mnRefCount);
+        return GetRefCount();
+    }
+};
+struct cCountedResourcePtr {
+    cCountedResource* mpObject;
+    __forceinline cCountedResourcePtr(void* p) : mpObject((cCountedResource*)p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~cCountedResourcePtr() { if (mpObject) mpObject->Release(); }
+};
+
+static __forceinline void DropRef(void* o)
+{
+    long volatile* const count = &((cCountedResource*)o)->mnRefCount;
+    if (_InterlockedDecrement(count), _InterlockedExchangeAdd(count, 0) < 1)
+        _InterlockedIncrement(count);
+    else
+        _InterlockedExchangeAdd(count, 0);
+}
 // @ 0x00fa3c10
 void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform, cPropertyList* props, void* a3, float* faceBoxes, bool bDecal)
 {
@@ -11027,96 +11111,96 @@ void cTerrainSphere_s00fa_3860::ApplyModelFootprint(const Transform* modelXform,
 
     Vector3 fp = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsVector3(props, 0x3b28c1d, &fp)) {
-        float width = fp.x;
-        float angle = fp.y * kPi * 2.0f;
-        float z = fp.z;
+        const float width = fp.x;
+        const float angle = fp.y * kPi * 2.0f;
+        const float z = fp.z;
         Transform xform(*modelXform);
-        bool flag = bSpecial;
-        if (props) {
-            EA::Variant const* p;
-            if (props->GetProperty(0x589e78c, &p) && p->mTypeId == 1)
-                flag = *p->GetBool();
-        }
+        bool flag = false;
+        GetBoolValue(props, 0x589e78c, &flag);
         Vector2 off = { 0.0f, 0.0f };
         GetPropertyAsVector2(props, 0x3b28c1e, &off);
         xform.RotateY(angle);
         xform.ScaleBy(width);
-        cImgRes img;
-        img.mpImage = 0;
-        cImage* image = 0;
-        if (GetPropertyAsKey(props, 0x442151e, &key)) {
-            void* res = GetResourceManager()->GetResource(key, 2);
-            img.GetImageResource(res);
-            image = img.mpImage;
+        {
+            cImgRes img;
+            img.mpImage = 0;
+            cImage* image = 0;
+            if (GetPropertyAsKey(props, 0x442151e, &key)) {
+                void* res = GetResourceManager()->GetResource(key, 2);
+                img.GetImageResource(res);
+                image = img.mpImage;
+            }
+            if (image)
+                DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
+            else
+                DrawFootprint(&xform, z, 0, &off, flag, faceBoxes, a3);
+            bFootprintDone = true;
+            if (image) DropRef(image);
         }
-        DrawFootprint(&xform, z, image, &off, flag, faceBoxes, a3);
-        bFootprintDone = true;
-        if (image) ReleaseRef(image);
     }
 
     Vector3 fp2 = { 10.0f, 0.0f, 0.1f };
     if (!bSpecial && GetPropertyAsKey(props, 0x3b28c1b, &key)) {
         GetPropertyAsVector3(props, 0x3b28c1c, &fp2);
-        void* res = GetResourceManager()->GetResource(key, 2);
-        if (res) {
-            AddRef(res);
-            float angle = fp2.y * kPi * 2.0f;
+        cCountedResourcePtr resource(GetResourceManager()->GetResource(key, 2));
+        if (resource.mpObject) {
+            void* const res = resource.mpObject;
+            float width = fp2.x;
+            float angle = fp2.y * 2.0f * kPi;
             float z = fp2.z;
             Transform xform(*modelXform);
             xform.RotateY(angle);
-            xform.ScaleBy(fp2.x);
+            xform.ScaleBy(width);
             DrawResource(&xform, z, res, a3);
-            ReleaseRef(res);
         }
     }
 
     if (bDecal && GetPropertyAsKey(props, 0x3abc381, &key)) {
         Vector3 dv = { 10.0f, 0.0f, 1.0f };
         GetPropertyAsVector3(props, 0x3abc382, &dv);
-        void* res = GetResourceManager()->GetResource(key, 2);
+        cImage* res = (cImage*)GetResourceManager()->GetResource(key, 2);
         if (res) {
             Transform xform(*modelXform);
             xform.ScaleBy(dv.x);   // scale first, as in the original
-            float angle = dv.y * kPi * 2.0f;
+            float angle = dv.y * 2.0f * kPi;
             xform.RotateY(angle);
             cTerrainSphereDecal* decal = CreateDecal(res, &xform, 0.0f, 0);
 
             if (faceBoxes && !bFootprintDone) {
-                for (int face = 0; face < 6; face++) {
+                float* dest = faceBoxes;
+                int face;
+                for (face = 0; face < 6; face++, dest += 4) {
                     float box[4];
                     if (decal->GetBBoxForFace(face, box)) {
-                        faceBoxes[face * 4 + 0] = box[0];
-                        faceBoxes[face * 4 + 1] = box[1];
-                        faceBoxes[face * 4 + 2] = box[2];
-                        faceBoxes[face * 4 + 3] = box[3];
+                        dest[0] = box[0];
+                        dest[1] = box[1];
+                        dest[2] = box[2];
+                        dest[3] = box[3];
                     }
                     else {
-                        faceBoxes[face * 4 + 0] = 0.0f;
-                        faceBoxes[face * 4 + 1] = 0.0f;
-                        faceBoxes[face * 4 + 2] = 0.0f;
-                        faceBoxes[face * 4 + 3] = 0.0f;
+                        dest[0] = 0.0f;
+                        dest[1] = 0.0f;
+                        dest[2] = 0.0f;
+                        dest[3] = 0.0f;
                     }
                 }
             }
 
             float col[3] = { 1.0f, 1.0f, 1.0f };
             if (GetPropertyAsColorRGB(props, 0x3abc383, col)) {
-                decal->r = col[0];
-                decal->g = col[1];
-                decal->b = col[2];
+                *(DecalColor*)&decal->r = DecalColor(col[0], col[1], col[2], decal->a);
             }
-            if (props) {
-                EA::Variant const* p;
-                if (props->GetProperty(0x3abc384, &p) && p->mTypeId == 0xd)
-                    decal->a = *p->GetFloat();
-                if (props->GetProperty(0x3abc385, &p) && p->mTypeId == 1 && *p->GetBool() && mpLight) {
-                    float t = 1.0f;
-                    GetFloatProperty(props, 0x3abc386, &t);
-                    LightInfo* li = mpLight;
-                    decal->r = ((li->color[0] - kLerpBase[0]) * t + kLerpBase[0]) * decal->r;
-                    decal->g = decal->g * ((li->color[1] - kLerpBase[1]) * t + kLerpBase[1]);
-                    decal->b = decal->b * ((li->color[2] - kLerpBase[2]) * t + kLerpBase[2]);
-                }
+            ReadFloatValue(props, 0x3abc384, decal->a);
+            bool bTint = false;
+            GetBoolValue(props, 0x3abc385, &bTint);
+            if (bTint && mpLight) {
+                float t = 1.0f;
+                GetFloatProperty(props, 0x3abc386, &t);
+                const DecalTint tint = MixTint(*(const DecalTint*)kLerpBase, *(const DecalTint*)mpLight->color, t);
+                const DecalTint tinted = *(const DecalTint*)&decal->r * tint;
+                decal->r = tinted.r;
+                decal->g = tinted.g;
+                decal->b = tinted.b;
             }
         }
     }
@@ -11997,6 +12081,59 @@ bool cTerrainSphere_s00fa_47b0::EraseRelevel(uint32_t key)
   return false;
 }
 
+struct QuadVector {
+    float x, y, z;
+    QuadVector() {}
+    QuadVector(const QuadVector& v) : x(v.x), y(v.y), z(v.z) {}
+    QuadVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static __forceinline QuadVector Scaled(QuadVector v, float s) { return QuadVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline QuadVector Difference(QuadVector a, const QuadVector& b)
+{
+    QuadVector r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline QuadVector Negated(QuadVector v) { return QuadVector(-v.x, -v.y, -v.z); }
+static __forceinline float Dot(const QuadVector& a, QuadVector b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline float SquaredLength(const QuadVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline QuadVector NormalizeSafe(const QuadVector& v) { return Scaled(v, 1.0f / sqrtf(SquaredLength(v) + 1e-08f)); }
+static __forceinline uint32_t TestSphere(cFrustumCull& cull, const Vec3f& sphere, uint32_t flags) { return cull.FrustumTestSphere(&sphere, (const float*)(&sphere + 1), flags); }
+// The bits of a float, reordered so that they compare as an unsigned integer.
+static __forceinline uint32_t SortKey(const float& f)
+{
+    const int bits = *(const int*)&f;
+    return (bits >> 31) ^ (bits | 0x80000000);
+}
+static __forceinline bool GetFloat(cDirectPropertyList_s00fa_5610* list, uint32_t id, float& value)
+{
+    Property_s00fa_5610* property;
+    if (list && list->GetProperty(id, &property) && property->type == 0xd) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
+static __forceinline void PushDrawn(QCVector& quads, QContainer drawn) { quads.push_back(drawn); }
+struct QuadViewTransform {
+    short flags, revision;
+    QuadVector position;            // +0x04
+    float scale;                    // +0x10
+    QuadVector row[3];              // +0x14
+    __forceinline void SetRow(int i, const QuadVector& v) { row[i] = v; }
+    __forceinline QuadViewTransform()
+        : flags(0), revision(0), position(gTerrainZeroVec[0], gTerrainZeroVec[1], gTerrainZeroVec[2]), scale(1.0f)
+    {
+        SetRow(0, QuadVector(g_Ident[0], g_Ident[1], g_Ident[2]));
+        SetRow(1, QuadVector(g_Ident[3], g_Ident[4], g_Ident[5]));
+        SetRow(2, QuadVector(g_Ident[6], g_Ident[7], g_Ident[8]));
+    }
+};
+
+// Collects the quads to draw: walks the quad trees of the six faces, drops what the camera cannot see
+// and refines what is too coarse.
 // @ 0x00fa5610
 void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
 {
@@ -12004,91 +12141,86 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     faceRootArray.clear();
     atmoRootArray.clear();
 
-    cDirectPropertyList_s00fa_5610* props = sAppProps5610;
+    cDirectPropertyList_s00fa_5610* const props = sAppProps5610;
     flagA = props->GetDescription(0x563886c);
-    bool markChildren = props->GetDescription(0x563886d);
+    const bool markChildren = props->GetDescription(0x563886d);
 
     cFrustumCull cull((char*)camera + 0xc0);
-    Property_s00fa_5610* prop;
-    if (props && props->GetProperty(0x13d7382, &prop) && prop->type == 0xd) {
-        float f = *prop->GetFloat();
-        cull.SetNear(f);
+    {
+        float nearPlane;
+        if (GetFloat(props, 0x13d7382, nearPlane))
+            cull.SetNear(nearPlane);
     }
 
-    for (int i = 0; i < 6; ++i) {
-        QItem it = { faceRoots[i], 0 };
-        g_QuadStack.push_back(it);
+    QItem item;
+    for (int i = 0; i < 6; i++) {
+        item.quad = faceRoots[i];
+        item.flags = 0;
+        g_QuadStack.push_back(item);
     }
 
-    bool useDistCull = sAppProps5610->GetDescription(0x541a775);
-    float maxCamDist = sAppProps5610->GetFloatProperty(0x62f89dc);
-    float cullDist = sAppProps5610->GetFloatProperty(0x63fe1bc);
-    float facing = sAppProps5610->GetFloatProperty(0x541ac31);
-    float radiusScale = GetInfo()->radius;
+    bool cullByDistance = sAppProps5610->GetDescription(0x541a775);
+    const float maxDistance = sAppProps5610->GetFloatProperty(0x62f89dc);
+    const float cullDistance = sAppProps5610->GetFloatProperty(0x63fe1bc);
+    const float facing = sAppProps5610->GetFloatProperty(0x541ac31);
+    const float radius = GetInfo()->radius;
 
-    SPTransform xf;
-    viewer->GetTransform(&xf);
-    if (maxCamDist < sqrtf(xf.pos.z * xf.pos.z + (xf.pos.y * xf.pos.y + xf.pos.x * xf.pos.x)))
-        useDistCull = false;
+    QuadViewTransform transform;
+    viewer->GetTransform((SPTransform*)&transform);
+    if (sqrtf(SquaredLength(transform.position)) > maxDistance)
+        cullByDistance = false;
 
     while (g_QuadStack.mpBegin != g_QuadStack.mpEnd) {
-        QItem item = g_QuadStack.mpEnd[-1];
+        cQuad* const quad = g_QuadStack.mpEnd[-1].quad;
+        uint32_t flags = g_QuadStack.mpEnd[-1].flags;
         --g_QuadStack.mpEnd;
-        cQuad* q = item.quad;
-        bool test = true;
-        if (useDistCull) {
-            float vz = q->centre.z * radiusScale - xf.pos.z;
-            float vx = q->centre.x * radiusScale - xf.pos.x;
-            float vy = q->centre.y * radiusScale - xf.pos.y;
-            if ((vx * vx + vz * vz) + vy * vy > cullDist * cullDist) {
-                float nx = -vx, nz = -vz, ny = -vy;
-                float inv = 1.0f / sqrtf((nx * nx + nz * nz + ny * ny) + 1e-08f);
-                float dot = ((nz * inv) * q->centre.z + (ny * inv) * q->centre.y) + (inv * nx) * q->centre.x;
-                if (facing > dot)
-                    test = false;
+        if (cullByDistance) {
+            const QuadVector direction = *(const QuadVector*)&quad->centre;
+            const QuadVector centre = Scaled(direction, radius);
+            const QuadVector offset = Difference(centre, transform.position);
+            if (SquaredLength(offset) > cullDistance * cullDistance) {
+                QuadVector toCamera = Negated(offset);
+                toCamera = NormalizeSafe(toCamera);
+                if (facing > Dot(toCamera, direction))
+                    continue;
             }
         }
-        if (!test)
+        flags = TestSphere(cull, quad->sphereCentre, flags);
+        if (flags & 0x40)
             continue;
-        uint32_t fl = cull.FrustumTestSphere(&q->sphereCentre, &q->sphereRadius, item.flags);
-        if (fl & 0x40)
-            continue;
-        float dist;
-        if (!QuadDetailTest(q, decalState, &dist)) {
-            if (q->children[0] == 0)
-                q->Refine();
-            if (q->children[0] != 0) {
-                cQuad** pc = q->children;
-                for (int i = 4; i; --i) {
-                    QItem ci = { *pc, fl };
-                    g_QuadStack.push_back(ci);
-                    ++pc;
+        float distance;
+        if (!((cTerrainSphere_s00f9_77c0*)this)->QuadDetailTest((const ViewFrame*)quad, (const float*)decalState, &distance)) {
+            if (quad->children[0] == 0)
+                quad->Refine();
+            if (quad->children[0] != 0) {
+                for (int i = 0; i < 4; i++) {
+                    item = QItem(quad->children[i], flags);
+                    g_QuadStack.push_back(item);
                 }
             }
-            if (q->children[0] != 0)
+            if (quad->children[0] != 0)
                 continue;
         }
-        float lod = q->lodKey;
-        uint32_t bits;
-        memcpy(&bits, &dist, 4);
-        QContainer c = { q, lod, (uint32_t)((int)bits >> 31) ^ (bits | 0x80000000u), 0 };
-        renderQuads.push_back(c);
-        if (markChildren && q->children[0] != 0) {
-            cQuad** pc = q->children;
-            for (int i = 4; i; --i) {
-                if ((*pc)->children[0] != 0)
-                    (*pc)->MarkChild();
-                ++pc;
+        const QContainer drawn(quad, quad->lodKey, SortKey(distance));
+        PushDrawn(renderQuads, drawn);
+        if (markChildren && quad->children[0] != 0) {
+            for (int i = 0; i < 4; i++) {
+                if (quad->children[i]->children[0] != 0)
+                    quad->children[i]->MarkChild();
             }
         }
     }
-    SortQuads(renderQuads.mpBegin, renderQuads.mpEnd, false);
+    SortQuads(renderQuads.mpBegin, renderQuads.mpEnd, QuadOrder());
 
-    for (int i = 0; i < 6; ++i) {
-        QContainer a = { faceRoots[i], 1.0f, 0, 0 };
-        faceRootArray.push_back(a);
-        QContainer b = { atmoRoots[i], 1.0f, 0, 0 };
-        atmoRootArray.push_back(b);
+    QContainer root;
+    root.lod = 1.0f;
+    root.key = 0;
+    root.zero = 0;
+    for (int i = 0; i < 6; i++) {
+        root.quad = faceRoots[i];
+        faceRootArray.push_back(root);
+        root.quad = atmoRoots[i];
+        atmoRootArray.push_back(root);
     }
 }
 
@@ -12432,91 +12564,102 @@ void cTerrainSphere_s00fa_5610::AddEntry8c4(RefObj* obj, void* param)
         local->Release();
 }
 
+// The vector types of the lighting-region maths.  They copy member by member through a constructor but assign as
+// plain structs, which the shared cSPVector3 does not.
+struct RegionVector3 {
+  float x, y, z;
+  RegionVector3() {}
+  RegionVector3(float a, float b, float c) : x(a), y(b), z(c) {}
+  RegionVector3(const RegionVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct RegionVector4 {
+  float x, y, z, w;
+  RegionVector4(const cSPVector3& v, float s) : x(v.x), y(v.y), z(v.z), w(s) {}
+  RegionVector4(const cSPVector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+  RegionVector4(const RegionVector4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+  RegionVector3 GetVector3() const { return RegionVector3(x, y, z); }
+};
+struct RegionMatrix3 {
+  RegionVector3 mRows[3];
+  __forceinline RegionMatrix3(RegionVector3 a, RegionVector3 b, RegionVector3 c) { SetRow(0, a); SetRow(1, b); SetRow(2, c); }
+  __forceinline void SetRow(int i, RegionVector3 v) { mRows[i] = v; }
+};
+// SP::cTerrainSphereDecal's accessors (their retail copies were all inlined).
+__forceinline RegionVector4 GetUDirAndScale(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mDirectionU, decal.mScaleU); }
+__forceinline RegionVector4 GetVDirAndScale(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mDirectionV, decal.mScaleV); }
+__forceinline RegionVector4 GetTexturePlane(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mTexturePlane); }
+__forceinline RegionVector4 GetZeroUVLoc(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mZeroUVLoc, 1.0f); }
+struct RegionTransform : cSPTransform {
+  __forceinline void PreScaleBy(float s) { mScale *= s; mTranslation.x *= s; mTranslation.y *= s; mTranslation.z *= s; mFlags |= 1; mModificationCount++; }
+  __forceinline void SetTranslation(RegionVector3 v) { (RegionVector3&)mTranslation = v; mFlags |= 4; mModificationCount++; }
+};
+// The manager's virtuals, with the rectangle id's two words where the calls push them separately.
+struct RegionColor { float r, g, b, a; RegionColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
+struct RegionRect { int left, top, right, bottom; RegionRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} };
+struct RegionRTTManager {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+  struct Id { int page, alloc; };
+  virtual Id AllocateRect(int, int, int, int, int, int);
+  virtual void v5(); virtual void v6();
+  virtual void* GetRTTexture(Id);
+  virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+  virtual void SetDebugName(int, int, const char*);
+};
+struct RegionTextureManager {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+  virtual void Load(SP::cTextureInstance*);
+};
+template <class T> struct RegionList {
+  T* mpBegin; T* mpEnd; T* mpCapacity;
+  void Insert(T* at, const T& value);
+  __forceinline void push_back(const T& value) { if (mpEnd < mpCapacity) ::new ((void*)mpEnd++) T(value); else ((void (__thiscall*)(void*, T*, const T*))&FUN_00b96600)(this, mpEnd, &value); }
+};
+extern int gRegionRTTOwner;   // 0x015b14ec
+__forceinline SP::cTextureInstance* GetTexture(const SP::cTerrainSphereLightingRegion& region) { return region.mpTexture.mpObject; }
+
 // @ 0x00fa6480
 void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
 {
-  SP::cTerrainSphereLightingRegion* region = (SP::cTerrainSphereLightingRegion*)EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
-  region = region ? (SP::cTerrainSphereLightingRegion*)((TV0p)FUN_00f9f100_moved)(region) : 0;
+  void* const memory = EAAllocate(0x1d8, "Terrain/Sphere/cTerrainSphereLightingRegion", 0, 0, 0, 0);
+  SP::cTerrainSphereLightingRegion* region = memory ? (SP::cTerrainSphereLightingRegion*)FUN_00f9f100_moved(memory) : 0;
   region->mDirty = true;
+  SP::cTerrainSphereLightingRegion* const added = region;
   region->mpSphere = (SP::cTerrainSphere*)this;
 
-  void* mgr = FUN_0067dda0();
-  int prev = *(int*)0x15b14ec;
-  *(int*)0x15b14ec = prev + 1;
-  uint32_t ids[2];
-  uint32_t* pr = (uint32_t*)((TVo7)((void**)*(void***)mgr)[4])(mgr, ids, 0x80, 0x80, 0x15, 0, prev, 0);
-  uint32_t id0 = pr[0];
-  uint32_t id1 = pr[1];
-  region->mRTTID.mPageID = id0;
-  region->mRTTID.mAllocID = id1;
-  ((TV3n)((void**)*(void***)mgr)[18])(mgr, id0, id1, "TerrainDecalLightingRegion");
-  if (region->mRTTID.mAllocID != 0xffffffffu) {
-    int imgId = (int)(intptr_t)((TV3ui)((void**)*(void***)mgr)[7])(mgr, id0, id1, 0);
-    *(cAtomicRefPtr*)&region->mpTexture = (cAtomicRefObject*)imgId;
+  RegionRTTManager* const manager = (RegionRTTManager*)FUN_0067dda0();
+  (RegionRTTManager::Id&)region->mRTTID = manager->AllocateRect(0x80, 0x80, 0x15, 0, gRegionRTTOwner++, 0);
+  manager->SetDebugName(region->mRTTID.mPageID, region->mRTTID.mAllocID, "TerrainDecalLightingRegion");
+  if (region->mRTTID.mAllocID != -1)
+    *(cAtomicRefPtr*)&region->mpTexture = (cAtomicRefObject*)manager->GetRTTexture((RegionRTTManager::Id&)region->mRTTID);
+
+  SP::cViewer& viewer = region->mViewer;
+  viewer.Init(true);
+  viewer.SetDepthRaster(0);
+  SP::cTextureInstance* const texture = region->mpTexture.mpObject;
+  if (!(texture->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
+  viewer.SetRaster(texture->mRaster);
+  { const RegionColor black(0.0f, 0.0f, 0.0f, 1.0f); viewer.SetClearColor((const cSPColorRGBA&)black); }
+  const RegionRect view(0, 0, 0x80, 0x80);
+  viewer.SetViewport((const EA::RectT<int>&)view);
+
+  SP::cTerrainSphereDecal* const decal = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)GetTexture(*region), (const cSPTransform_s00fa_1bc0*)param, 0.0f);
+  region->mDecal = decal->mRefCount;
+  decal->mFlags |= 2;
+  decal->mType = EA::Swarm::kDecalTypeTerrain; const RegionVector4 u = GetUDirAndScale(*decal); const RegionVector4 v = GetVDirAndScale(*decal); const RegionVector4 plane = GetTexturePlane(*decal); const RegionVector4 zero = GetZeroUVLoc(*decal); const RegionMatrix3 axes(u.GetVector3(), v.GetVector3(), plane.GetVector3()); ((RegionTransform&)region->mDecalTrans).PreScaleBy(u.w); ((XForm2*)&region->mDecalTrans)->Apply((const float*)&axes); ((RegionTransform&)region->mDecalTrans).SetTranslation(zero.GetVector3());
+
+  const int lightCount = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpEnd - ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin;
+  for (int i = 0; i < lightCount; ++i) {
+    SP::cTerrainSphereLight* const light = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin[i];
+    if (((cTerrainSphere141*)region)->ContainsPoint((float*)&light->mPosition)) region->AddLight(light);
   }
 
-  SP::cViewer* viewer = &region->mViewer;
-  viewer->Init(true);
-  viewer->SetDepthRaster(0);
-  char* img = (char*)region->mpTexture.mpObject;
-  if ((img[4] & 1) == 0) {
-    void* o = FUN_0067dd60();
-    ((TV1)((void**)*(void***)o)[13])(o, img);
+  RegionList<SP::cTerrainSphereLightingRegion*>& regions = (RegionList<SP::cTerrainSphereLightingRegion*>&)mRegions;
+  if (regions.mpEnd < regions.mpCapacity) {
+    ::new ((void*)regions.mpEnd++) SP::cTerrainSphereLightingRegion*(region);
+    return (void*)region->mDecal;
   }
-  viewer->SetRaster(*(rw::graphics::Raster**)img);
-  Color4 col;
-  col.r = 0.0f; col.g = 0.0f; col.b = 0.0f; col.a = *(float*)0x1485720;
-  viewer->SetClearColor(*(cSPColorRGBA*)&col);
-  int rect[4] = {0, 0, 0x80, 0x80};
-  viewer->SetViewport(*(EA::RectT<int>*)rect);
-
-  SP::cTerrainSphereDecal* p = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)img, (const cSPTransform_s00fa_1bc0*)param, 0.0f);
-  region->mDecal = p->mRefCount;
-  p->mFlags |= 2;
-  float f = p->mScaleU;
-  p->mType = EA::Swarm::kDecalTypeTerrain;
-  Matrix3_s00fa_6480 M;
-  M.m[0] = p->mDirectionU.x; M.m[1] = p->mDirectionU.y; M.m[2] = p->mDirectionU.z;
-  M.m[3] = p->mDirectionV.x; M.m[4] = p->mDirectionV.y; M.m[5] = p->mDirectionV.z;
-  M.m[6] = p->mTexturePlane.x;  M.m[7] = p->mTexturePlane.y;  M.m[8] = p->mTexturePlane.z;
-  cSPTransform* x = &region->mDecalTrans;
-  x->mScale *= f;
-  x->mTranslation.x *= f;
-  x->mTranslation.y *= f;
-  x->mTranslation.z *= f;
-  x->mFlags |= 1;
-  ++x->mModificationCount;
-  ((XForm2*)x)->Apply((const float*)&M);
-  x->mFlags |= 4;
-  ++x->mModificationCount;
-  x->mTranslation.x = p->mZeroUVLoc.x;
-  x->mTranslation.y = p->mZeroUVLoc.y;
-  x->mTranslation.z = p->mZeroUVLoc.z;
-
-  int n = (int)(((char*)mLights.mpEnd - (char*)mLights.mpBegin) >> 2);
-  for (int i = 0; i < n; ++i) {
-    SP::cTerrainSphereLight* node = (SP::cTerrainSphereLight*)mLights.mpBegin[i];
-    if (((cTerrainSphere141*)region)->ContainsPoint((float*)&node->mPosition)) {
-      SP::cTerrainSphereLight** e = region->mLights.mpEnd;
-      if (e < region->mLights.mpCapacity) {
-        region->mLights.mpEnd = e + 1;
-        if (e) *e = node;
-      } else {
-        void* tmp = node;
-        ((TV2)FUN_00b96600)(&region->mLights, e, &tmp);
-      }
-      region->mDirty = true;
-    }
-  }
-  void** e2 = mRegions.mpEnd;
-  if (e2 < mRegions.mpCapacity) {
-    mRegions.mpEnd = e2 + 1;
-    if (e2) *e2 = region;
-  } else {
-    void* tmp = region;
-    ((TV2)FUN_00b96600)(&mRegions, e2, &tmp);
-  }
-  return (void*)region->mDecal;
+  ((TV2)FUN_00b96600)(&regions, regions.mpEnd, (void*)&added);
+  return (void*)added->mDecal;
 }
 
 inline bool SP::cTerrainSphereLightingRegion::ContainsLight(SP::cTerrainSphereLight* light)
@@ -14253,6 +14396,15 @@ void cQuadVec::Append()
 
 // @ 0x00fab2b0
 namespace SP {
+static __forceinline cSPVector3 UnitCorner(const cSPVector3& v)
+{
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    cSPVector3 r(v);
+    float* const f = &r.x;
+    for (int i = 0; i < 3; ++i)
+        f[i] *= inv;
+    return r;
+}
 static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSPVector3* pos, const cSPTexCoord* tc, const float* alpha, const cRibbonPolyInfo* info)
 {
     cCubeMapCoord_s00fa_b2b0 c0 = ToCubeMapCoord(pos[0]);
@@ -14289,16 +14441,16 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
     {
         cBrushVertex verts[16];
         int numVerts = 4;
-        verts[0].mPosition = Normalized(pos[0]);
+        verts[0].mPosition = UnitCorner(pos[0]);
         verts[0].mUV = tc[0];
         verts[0].mIntensity = alpha[0];
-        verts[1].mPosition = Normalized(pos[1]);
+        verts[1].mPosition = UnitCorner(pos[1]);
         verts[1].mUV = tc[1];
         verts[1].mIntensity = alpha[1];
-        verts[2].mPosition = Normalized(pos[2]);
+        verts[2].mPosition = UnitCorner(pos[2]);
         verts[2].mUV = tc[2];
         verts[2].mIntensity = alpha[2];
-        verts[3].mPosition = Normalized(pos[3]);
+        verts[3].mPosition = UnitCorner(pos[3]);
         verts[3].mUV = tc[3];
         verts[3].mIntensity = alpha[3];
 
@@ -14326,16 +14478,18 @@ static __declspec(noinline) void AddRibbonQuad(cRibbonPolyList* lists, const cSP
             float s2 = flip[axes[2]];
 
             float p[3];
+            float& pU = p[axes[0]];
+            float& pV = p[axes[1]];
+            float& pW = p[axes[2]];
             for (int j = 0; j < numVerts; ++j)
             {
-                p[axes[0]] = verts[j].mPosition.x * s0;
-                p[axes[1]] = s1 * verts[j].mPosition.y;
-                p[axes[2]] = verts[j].mPosition.z * s2;
-                float inv = 1.0f / p[2];
-                cSPVector2_s00fa_b2b0 uv;
-                uv.x = (inv * p[0] + 1.0f) * 0.5f;
-                uv.y = (inv * p[1] + 1.0f) * 0.5f;
-                poly[j].mPos = uv;
+                pU = verts[j].mPosition.x * s0;
+                pV = s1 * verts[j].mPosition.y;
+                pW = verts[j].mPosition.z * s2;
+                const float inv = 1.0f / p[2];
+                cSPVector2_s00fa_b2b0& to = poly[j].mPos;
+                to.x = (inv * p[0] + 1.0f) * 0.5f;
+                to.y = (inv * p[1] + 1.0f) * 0.5f;
                 poly[j].mTC = verts[j].mUV;
                 poly[j].mAlpha = verts[j].mIntensity;
             }

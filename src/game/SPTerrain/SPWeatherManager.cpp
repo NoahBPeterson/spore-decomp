@@ -2475,36 +2475,31 @@ void cWeatherManager::UpdateMapsOnTick()
     if (a != 0) {
         cWeatherMapData* b = gGlobalCloudMap;
         if (b != 0 && mEffectsStarted) {
-            float* src = a->mpData + a->mFaceSize * a->mFaceSize * mCurrentFaceIndex;
-            float* dst = b->mpData + b->mFaceSize * b->mFaceSize * mCurrentFaceIndex;
-            int n = static_cast<int>(b->mFaceSize);
+            const int face = mCurrentFaceIndex;
+            const uint32_t cloudSize = a->mFaceSize;
+            float* src = a->mpData + face * cloudSize * cloudSize;
+            const uint32_t trailSize = b->mFaceSize;
+            float* dst = b->mpData + face * trailSize * trailSize;
+            const int n = static_cast<int>(b->mFaceSize);
             if (mStormList.size() < static_cast<uint32_t>(mCurrentMaxNumStorms)) {
-                cSPVector3 rnd;
-                cSPVector3 nrm;
-                normalized_safe(reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>*>(&nrm), reinterpret_cast<const rw::math::fpu::Vector3Template<float, 0>*>(FUN_00df5f50(&rnd.x, gRandomSphereRange)));
-                void* obj = 0;
-                if (reinterpret_cast<WFnRead>(WVT(mEffectsWorld.mpObject)[0x08 / 4])(
-                        mEffectsWorld.mpObject, mCurrentStormID, 0, &obj)) {
-                    EA::Swarm::cTransform xf;
-                    xf.mFlags |= EA::Swarm::cTransform::kHasTranslation;
-                    xf.mModificationCount += 1;
-                    xf.mTranslation = nrm;
-                    reinterpret_cast<WFn1P>(WVT(obj)[0x18 / 4])(obj, &xf);
-                    reinterpret_cast<WFn1>(WVT(obj)[0x08 / 4])(obj, 0);
-                    int terra = static_cast<int>(WeatherGetTerraClass(this));
-                    reinterpret_cast<WFn3A>(WVT(obj)[0x48 / 4])(obj, 3, &terra, 1);
-                    reinterpret_cast<cStormListOps*>(&mStormList)->push_back(&obj);
+                cSPVector3 randomPoint;
+                cSPVector3 direction;
+                normalized_safe(&direction, (const rw::math::fpu::Vector3Template<float, 0>*)FUN_00df5f50(&randomPoint.x, gRandomSphereRange));
+                EffectRef effect;
+                if (((EA::Swarm::cIEffectsWorld*)mEffectsWorld.mpObject)->CreateVisualEffect((unsigned __int64)(uint32_t)mCurrentStormID, effect.AsPPTypeParam())) {
+                    EA::Swarm::cTransform transform;
+                    transform.SetTranslation(direction);
+                    effect->SetSourceTransform(transform);
+                    effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                    SetMode(effect, WeatherGetTerraClass(this));
+                    reinterpret_cast<RefVecObj*>(&mStormList)->push_back(*reinterpret_cast<const P*>(&effect));
                 }
-                if (obj != 0)
-                    reinterpret_cast<WFn0>(WVT(obj)[0x04 / 4])(obj);
             }
             if (n > 0) {
                 for (int y = 0; y < n; ++y) {
                     for (int x = 0; x < n; ++x) {
-                        int idx = y * n + x;
-                        float s = src[idx];
-                        float v = dst[idx] + mCloudTrailDecay;
-                        dst[idx] = SseMin(v, s);
+                        const float source = src[y * n + x];
+                        dst[y * n + x] = SseMin(dst[y * n + x] + mCloudTrailDecay, source);
                     }
                 }
             }
@@ -2523,12 +2518,14 @@ void cWeatherManager::UpdateMapsOnTick()
                     const Vec3Op& aV = pb[y * n + x];
                     const Vec3Op& bV = pa[y * n + x];
                     float ax = aV.x, ay = aV.y, az = aV.z;
+                    Vec3Op b;
+                    b.x = bV.x;
+                    b.y = bV.y;
+                    b.z = bV.z;
                     Vec3Op r;
-                    r.x = bV.x; r.y = bV.y; r.z = bV.z;
-                    float t = mWriteForceDecay;
-                    r.x = (r.x - ax) * t + ax;
-                    r.y = (r.y - ay) * t + ay;
-                    r.z = (r.z - az) * t + az;
+                    r.z = (b.z - az) * mWriteForceDecay + az;
+                    r.y = (b.y - ay) * mWriteForceDecay + ay;
+                    r.x = (b.x - ax) * mWriteForceDecay + ax;
                     pb[y * n + x] = r;
                 }
             }

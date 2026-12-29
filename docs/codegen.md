@@ -645,7 +645,8 @@ realistic camera setups plus corners:
 ### 9.7 Float-to-int conversions (the ftol family) **[15]**
 
 From Papercuts #161 and #191 (2026-11-10/11). Inline assembly is not allowed in contributions; every conversion
-below comes from the reviewed helpers in `match/include/sse_helpers.h` or from plain C.
+below comes from the reviewed helpers in `match/include/sse_helpers.h` or `match/include/x87_helpers.h`, or from
+plain C.
 
 - **Which form the original has.** Under `/arch:SSE`, a plain `(int)f` of a float already in memory inlines
   `cvttss2si`; a float arriving in `st0` (a call's return) becomes a tail `jmp __ftol2_sse`. `fstp dword` +
@@ -656,7 +657,16 @@ below comes from the reviewed helpers in `match/include/sse_helpers.h` or from p
   0x00c8e6d0).
 - **`_mm_cvt_ss2si(_mm_set_ss(f))`** emits `cvtss2si` but always drags an `and esp,-16` frame and `xorps`/`movss`
   zeroing: it fits only where the original shows that alignment and zeroing.
-- **A bare `fistp qword` (no `fnstcw` chain) in an `/arch:SSE` function** is `X87RoundToInt64`. A census found 45
+- **Bare x87 `fld; fistp` rounds to the current FPU mode (nearest by default).** A C cast calls `_ftol2` and
+  truncates. Pick the helper by operand and result width:
+  - `X87RoundToInt(float)` — `fld dword; fistp dword` (32-bit result; Havok `/vc71` functions).
+  - `X87RoundToInt64(float)` — `fld dword; fistp qword` (64-bit result from float; in `sse_helpers.h`).
+  - `X87RoundToInt64FromDouble(double)` — `fld qword; fistp qword` (64-bit result from double).
+  `X87RoundToInt` and `X87RoundToInt64FromDouble` live in `match/include/x87_helpers.h`, separate from
+  `sse_helpers.h`, so adding them does not shift c2's temp ids for TUs that include the reviewed SSE helpers (and
+  break c2force directives).
+- **A bare `fistp qword` (no `fnstcw` chain) in an `/arch:SSE` function** is `X87RoundToInt64` (float input) or
+  `X87RoundToInt64FromDouble` (double input). A census found 45
   such functions, 38 of them also using SSE: no flag set produces both (`/QIfist` is x87-only, D8016 against
   `/arch:SSE`), so do not "match" one with a per-row `/QIfist`: its translation unit was built with `/arch:SSE`, so
   that would be a false-flags match (0x00b31a90 matched with the helper).

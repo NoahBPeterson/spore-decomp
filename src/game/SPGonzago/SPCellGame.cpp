@@ -416,9 +416,9 @@ struct CellGame {
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
     char pad5198[0x51b0 - 0x5198];
-    int mPendingCell;                    // 0x51b0
-    int mPendingSlot;                    // 0x51b4  mission slot, -1 none
-    float mPendingTimer;                 // 0x51b8
+    int mPendingCell;                    // 0x51b0  the cell the mission is about; for Escape, the one to get away from
+    int mPendingSlot;                    // 0x51b4  mission slot, -1 none, 3 Escape
+    float mPendingTimer;                 // 0x51b8  time left
     float mEscapeDelay;                  // 0x51bc
     char pad51c0[0x51cc - 0x51c0];
     float mMissionTimer51cc;             // 0x51cc
@@ -518,7 +518,7 @@ float FUN_00e51720(int idx);                        // 0x00e51720
 static void FUN_00e4fac0(char* self, int* table);   // 0x00e4fac0
 extern "C" void  FUN_00e84600(int, int, char, void*, float, char, int, int) throw(...);  // 0x00e84600
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
-int   FUN_00e50620(int a, int b);                   // 0x00e50620
+static bool FUN_00e50620(int effects, int key, int value);
 namespace SP { int   StaticResourceHandle(int a) throw(...); }                          // 0x00e4cce0
 namespace SP { void  sPositionToAdvectCoords(float, float*, int*, int*); }      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
@@ -2498,7 +2498,7 @@ struct cCellResource { uint32 pad[0x1218 / 4]; int field_1218; uint32 pad121c[(0
 cCellResource* GetCellResource_s00e7_3f60(EA::ResourceMan::Key key);                       // 0x00e679e0
 void FUN_00e63bf0(cCell_s00e7_3f60* cell, cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const cSPTransform_s00e7_3f60* t, bool b);   // 0x00e63bf0
 void CompactEffects(cCell_s00e7_3f60* cell, cCellGfxObject* gfx);                // 0x00e51990
-// @ 0x00e61050
+// @ 0x00e61050  starts, moves and stops the growl particles of the Escape mission's cell
 // cSPTransform defaults taken from the second copy of the zero vector and identity matrix.
 struct GrowlPose_s00e61050 {
     unsigned short mFlags;
@@ -4018,7 +4018,7 @@ void __stdcall FUN_00e517e0(float* out)
 
 // The cell and resolved-definition fields that 0x00e4ff10 and 0x00e4ff50 read.
 struct CellRef_s00e4ff10 { char pad000[0x108]; int mDefinition; };      // +0x108
-struct CellDefinition_s00e4ff10 { char pad000[0x318]; char mFlag318; }; // +0x318
+struct CellDefinition_s00e4ff10 { char pad000[0x318]; char mTriggersEscapeMission; }; // +0x318, triggersEscapeMission
 struct CellSlots_s00e4ff50 {
     char pad000[0x108];
     int  mDefinition;          // +0x108
@@ -4026,12 +4026,12 @@ struct CellSlots_s00e4ff50 {
     char mUsed[8];             // +0x390
 };
 
-// @ 0x00e4ff10
+// @ 0x00e4ff10  can this kind of cell start the Escape mission?
 extern "C" char __cdecl FUN_00e4ff10(char* cell)
 {
     cGuard16 g;
     CellDefinition_s00e4ff10* definition = (CellDefinition_s00e4ff10*)FUN_00e4cc40(((CellRef_s00e4ff10*)cell)->mDefinition, &g);
-    return definition->mFlag318;
+    return definition->mTriggersEscapeMission;
 }
 
 // @ 0x00e4ff50  number of unused slots of the two cell kinds that have them
@@ -4053,7 +4053,7 @@ extern "C" int __cdecl FUN_00e4ff50(int cell)
     return c;
 }
 
-// @ 0x00e4ffe0
+// @ 0x00e4ffe0  how long a mission lasts
 float FUN_00e4ffe0()
 {
     cGuard16 g;
@@ -4061,16 +4061,16 @@ float FUN_00e4ffe0()
     return globals->missionTime;
 }
 
-// @ 0x00e50020
-void FUN_00e50020(float* a, float* b)
+// @ 0x00e50020  the distances the Escape mission uses
+void FUN_00e50020(float* minDistance, float* maxDistance)
 {
     cGuard16 g;
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&g));
-    *a = globals->escapeMinDistance;
-    *b = globals->escapeMaxDistance;
+    *minDistance = globals->escapeMinDistance;
+    *maxDistance = globals->escapeMaxDistance;
 }
 
-// @ 0x00e50060
+// @ 0x00e50060  the least time a mission has left while its cell is in the play area
 float FUN_00e50060()
 {
     cGuard16 g;
@@ -7279,26 +7279,24 @@ bool FUN_00e59b50(int id, int a, int* v)
 // @ 0x00e59c10
 bool FUN_00e59c10(CbRec* p, float x)
 {
-  cCellPool* pool = &gspCellGame_s00e5_9640->mCells;
-  char* c = pool->GetSafe(p->id);
-  if (c) {
-    if (*(int*)(c + 0x248) != 0 && *(int*)(c + 0xfc) != 0) {
-      void* q = ((ResMap*)(gspCellGfx + 0x168))->Find(*(unsigned int*)(c + 0x248));
-      if (*(int*)((char*)q + 0x24) != 0) {
-        char r = (char)FUN_00e50620(0xca880d53, 0);
-        if (p->fn == 0) return true;
-        if (p->done) return true;
-        if (r == 0) return true;
-        bool ret = p->fn(p, x);
-        p->done = 1;
-        return ret;
-      }
-    }
-    if (p->fn != 0 && !p->done) {
-      bool ret = p->fn(p, x);
+  cCell_s00e7_3f60* cell = GetCellSafe(p->id);
+  if (!cell) return true;
+
+  cEffectSet* effects = GetPartEffects(cell);
+  if (!effects) {
+    if (p->fn && p->done != 1) {
+      bool result = p->fn(p, x);
       p->done = 1;
-      return ret;
+      return result;
     }
+    return true;
+  }
+
+  bool removed = FUN_00e50620((int)effects, 0xca880d53, 0);
+  if (p->fn && p->done != 1 && removed) {
+    bool result = p->fn(p, x);
+    p->done = 1;
+    return result;
   }
   return true;
 }
@@ -7427,23 +7425,27 @@ static __forceinline SP::cSPFluidParticles* GameFluid() { return (SP::cSPFluidPa
 void SP_sUpdateFluidParticles(float dt)
 {
     FluidParticlesUpdate(GameFluid(), dt);
-    int offset = 0;
-    for (int i = 0; i < 1500; ++i, offset += sizeof(cSPVector3)) {
-        FluidParticleRow& particle = *(FluidParticleRow*)((char*)GameFluid() + offset);
-        cSPVector3& position = particle.position;
-        cSPVector3& velocity = particle.velocity;
-        cSPVector3& acceleration = particle.acceleration;
-        cSPVector3& goalDelta = particle.goalDelta;
+    struct VOps {
+        static __forceinline cSPVector3 Scale(float s, const cSPVector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+        static __forceinline cSPVector3 ScaleRV(const float& s, cSPVector3 v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+        static __forceinline cSPVector3 Add(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline cSPVector3 AddRV(cSPVector3 a, cSPVector3 b) { float bx = b.x, by = b.y, bz = b.z; return cSPVector3(a.x + bx, a.y + by, a.z + bz); }
+        static __forceinline void Set(cSPVector3& dst, const cSPVector3& src) { dst.x = src.x; dst.y = src.y; dst.z = src.z; }
+    };
+    for (int i = 0; i < 1500; ++i) {
+        cSPVector3& position = GameFluid()->position[i];
+        cSPVector3& velocity = GameFluid()->velocity[i];
+        cSPVector3& acceleration = GameFluid()->acceleration[i];
+        cSPVector3& goalDelta = GameFluid()->goal_position_delta[i];
         position.z = 0.0f;
         velocity.z = 0.0f;
         acceleration.z = 0.0f;
         goalDelta.z = 0.0f;
-        FluidSet(velocity, FluidSum(velocity, FluidScaled(dt, acceleration)));
-        FluidSet(position, FluidSum(position, FluidOffset(FluidScaled(dt, velocity), goalDelta)));
+        VOps::Set(velocity, VOps::Add(velocity, VOps::Scale(dt, acceleration)));
+        VOps::Set(position, VOps::Add(position, VOps::AddRV(VOps::ScaleRV(dt, velocity), goalDelta)));
         const cSPBoundingBox_s0137_d820& extents = gCellGameExtents;
         if ((position.x < extents.min.x || position.x > extents.max.x ||
              position.y < extents.min.y || position.y > extents.max.y) && GameFluid()->data[i] == 0) {
-            // A free particle that left the area comes back in on the other side.
             if (position.x < extents.min.x) position.x += extents.max.x - extents.min.x;
             else if (position.x > extents.max.x) position.x -= extents.max.x - extents.min.x;
             if (position.y < extents.min.y) position.y += extents.max.y - extents.min.y;
@@ -7452,8 +7454,7 @@ void SP_sUpdateFluidParticles(float dt)
         }
     }
     memset(GameFluid()->acceleration, 0, sizeof(GameFluid()->acceleration));
-    memset(GameFluid()->goal_position_delta, 0, sizeof(GameFluid()->goal_position_delta));
-}
+    memset(GameFluid()->goal_position_delta, 0, sizeof(GameFluid()->goal_position_delta));}
 
 // @ 0x00e5a1a0
 static void FUN_00e5a1a0(char* cell)
@@ -20008,7 +20009,7 @@ bool FUN_00e52b40(int i)
     return kind == 1 || kind == 2;
 }
 
-// @ 0x00e52b70
+// @ 0x00e52b70  the delay before the next Escape mission, by difficulty (1 medium, 2 hard)
 extern "C" float FUN_00e52b70(void)
 {
     int mode = ((CellGameStub*)gCellGame)->m5190->m7c;
@@ -21253,9 +21254,9 @@ struct cCellGameView_s00e5b2e0 {
     char pad4120[0x5190 - 0x4120];
     cCellTutorial_s00e5b2e0* mpTutorial;                // +0x5190
     char pad5194[0x51b0 - 0x5194];
-    int mTrackedCellID;                                 // +0x51b0
+    int mPendingCell;                                   // +0x51b0
     int pad51b4;
-    float mZoomProgress;                                // +0x51b8
+    float mPendingTimer;                                // +0x51b8
 };
 struct cCellUIView_s00e5b2e0 {
     unsigned int mKeys[0x90 / 4];                       // one bit for each virtual key
@@ -21398,10 +21399,11 @@ extern float gD_1486110;          // 0x01486110
 // The smaller of two values by reference (retail selects through a pointer).
 inline const float& MinRef_s00e5be80(const float& a, const float& b) { return a < b ? a : b; }
 
-// @ 0x00e5be80
+// @ 0x00e5be80  how intense the Escape mission's chase music is (the sound setting cell_chase_loop, 0x4cd9e37f):
+// the closer the cell the louder, fading out over the mission's last seconds
 float FUN_00e5be80(void)
 {
-    char* a = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mTrackedCellID);
+    char* a = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mPendingCell);
     char* b = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mPlayerCellID);
     if (a == 0 || b == 0) return 0.0f;
 
@@ -21419,8 +21421,8 @@ float FUN_00e5be80(void)
         r1 = FUN_00e513d0(1.0f, gK_1483f64, dist, 1.0f, gD_1485544);
     }
     // Named constant: a second literal 1.0f here makes cl hoist the load above the branch.
-    static const float kFullZoom = 1.0f;
-    r2 = FUN_00e513d0(gD_1486110, 0.0f, gCellGameView_s00e5b2e0->mZoomProgress, kFullZoom, 0.0f);
+    static const float kFullIntensity = 1.0f;
+    r2 = FUN_00e513d0(gD_1486110, 0.0f, gCellGameView_s00e5b2e0->mPendingTimer, kFullIntensity, 0.0f);
     return MinRef_s00e5be80(r1, r2);
 }
 
@@ -21894,7 +21896,7 @@ static inline bool SphereTouchesBox_s00e5cd00(const cVec3_s00e5cd00& center, flo
     return radius * radius >= distance;
 }
 
-// @ 0x00e5cd00  is a cell out of sight?
+// @ 0x00e5cd00  is a cell outside the play area?
 static __declspec(noinline) bool FUN_00e5cd00(const cCell_s00e5cd00* cell)
 {
     cVec3_s00e5cd00 center = cell->mPosition;
@@ -21938,7 +21940,8 @@ static __declspec(noinline) void FUN_00e53460_s00e5ff70(int idx)
 
 static inline const float& Max_s00e5ff70(const float& a, const float& b) { return a < b ? b : a; }
 
-// @ 0x00e5ff70  per-frame "approach player" timer update
+// @ 0x00e5ff70  counts down the mission about a cell.  The time only runs out while that cell is outside the play area;
+// the mission also ends when the cell is gone.
 void FUN_00e5ff70(float dt)
 {
     if (gspCellGame->mPendingSlot == -1) return;
@@ -22025,19 +22028,20 @@ void FUN_00e5d500(int* key)
         *(EA::ResourceMan::Key*)key = g_15a83a4;
 }
 
-// Only the field the pickup test reads.
+// Only the field the test below reads: the first part of the cell's model key.
 struct PickupCandidate_s00e5d580 {
     char pad00[0xfc];
-    int mPickupState;                                              // 0xfc
+    int mModelInstance;                                            // 0xfc
 };
 struct SceneObject;
 int FUN_00e57340(SceneObject* object);                             // 0x00e57340 size class relative to the player
 extern "C" char __cdecl FUN_00e4ff10(char* cell);                  // 0x00e4ff10
 
-// @ 0x00e5d580
+// @ 0x00e5d580  can this cell start the Escape mission?  It needs a model, size class 3 next to the player,
+// and a kind that allows it.
 bool FUN_00e5d580(PickupCandidate_s00e5d580* cell)
 {
-    if (cell->mPickupState == 0)
+    if (cell->mModelInstance == 0)
         return false;
     if (FUN_00e57340((SceneObject*)cell) != 3)
         return false;

@@ -1,3 +1,10 @@
 01601760 SP::gMathRandom
 01572070 SP::kPartyWalkSpeedA
 01581208 SP::gBandSkill
+0169f414 kIdentityAxisX
+0169f420 kIdentityAxisY
+0169f42c kIdentityAxisZ
+0169f438 kTreeEffectOrigin
+0159d564 gMediumTreeEffect
+0159d568 gSmallTreeEffect
+0159d56c gLargeTreeEffect

@@ -1,1 +1,0 @@
-0073f320  88  complete cSkinBinding::operator=; refcount temp/register scheduling and out-of-line cSPTransform::operator= call encoding differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest PASS (1200 valid, 100% coverage) via symbols/slices/s0073f320.txt entry ?4cSkinBinding (cSPTransformS::operator= annotated 0x537dc0)

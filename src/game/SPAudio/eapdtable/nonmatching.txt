@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a62cc0 322 fx_register_core: longest registration chain; EapdAddMethodBig argument marshalling and globals differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050

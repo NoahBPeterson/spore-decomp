@@ -56,6 +56,9 @@ using EA::Messaging::IHandlerRC;
 #include "SP/SpeciesTuningStandIns.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cSpatialObject.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
@@ -346,9 +349,7 @@ struct cEapdMessage {  // defined in SPGonzago/SPLinkMissingB.cpp
 struct GameCreature {  // defined in SPGonzago/_at_00ac0000.cpp
     void FUN_00aca360(void*);  // 0x00aca360
 };
-struct VO {  // defined in SPGonzago/SPCityVisualizer.cpp
-    void FUN_00acd2d0(void*);  // 0x00acd2d0
-};
+#include "SPGonzago/SpawnTribesmenCallees.h"
 namespace SP {
 struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     cActionCircle_s00af_ab70();   // 0x00afba10
@@ -451,6 +452,7 @@ struct cSPCreatureBase_s00c1_8b40 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     bool Flag388();  // 0x00c0c0e0
+    void C0bf10(int, int, int, int, float, int, int, int, int, int, char);  // 0x00c0bf10
 };
 struct CitizenCall {  // defined in SPGonzago/SPCreatureCitizen.cpp
     bool FUN_00c24560();  // 0x00c24560
@@ -2551,8 +2553,6 @@ struct TaskCtx {
 extern "C" void  TCAL SP__InterruptAnimation(void *pThis, int d, u32 a, u32 b, u32 c);
 extern "C" char  TCAL SP__AnimationFinished(void *pThis, int d, int a);
 extern "C" void *TCAL SP__FUN_00bca2c0(void *pThis, int d);
-// FUN_00bca2c0 is the /Ob1 clone of FUN_00b02b90 (same code, first arg = the 0 that FUN_00b02b90's clone keeps)
-extern "C" void *TCAL SP__FUN_00b02b90(void *pThis, int d, int a);
 static inline void *PlayIdleAnimation(void *p, u32 a, u32 b) { return ((::Stimuli*)p)->Find(a, b); }
 static inline void  InterruptAnimation(void *p, u32 a, u32 b, u32 c) { SP__InterruptAnimation(p, 0, a, b, c); }
 static inline void  PlayAnimation(void *p, u32 a, u32 b, u32 c) { ((::CreatureBase*)p)->PlayAnimation(a, b != 0, c); }
@@ -2563,28 +2563,6 @@ static inline void  FUN_00c14750(void *p, int a) { ((::CreatureBase_s00c1_4350*)
 static inline char  FUN_00c25480(void *p, int a, int b) { return ((SP::cSPCreatureCitizen*)p)->ApplyOrder((unsigned int)a, b != 0); }
 static inline void  FindSpot(void *p, int a, int b) { ((::SP::cTribe_s00c9_82a0*)p)->FindSpot(a, b); }
 static inline void *FUN_00bca2c0(void *p) { return SP__FUN_00bca2c0(p, 0); }
-static inline void *FUN_00b02b90(void *p, int a) { return SP__FUN_00b02b90(p, 0, a); }
-struct EffectBlock {
-    u32   mPad00[9];   // +0x00
-    float mMat0;       // +0x24
-    float mMat1;       // +0x28
-    float mMat2;       // +0x2c
-    float mMat3;       // +0x30
-    float mMat4;       // +0x34
-    float mMat5;       // +0x38
-    float mMat6;       // +0x3c
-    float mMat7;       // +0x40
-    float mMat8;       // +0x44
-    float mMat9;       // +0x48
-    u32   mPad4c;      // +0x4c
-    u16   mFlags;      // +0x50
-    u16   mCount;      // +0x52
-    float mPosX;       // +0x54
-    float mPosY;       // +0x58
-    float mPosZ;       // +0x5c
-    float mOne;        // +0x60
-    u32   mBody[9];    // +0x64
-};
 // ---- items of slice s00db2060 end
 
 // ---- items of slice s00db2fd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2862,7 +2840,6 @@ struct cSocialData {
 class cSocialActionHost {
 public:
     void ReleaseTarget(cActionState* pState);
-    int Update(cActionState* pState);
     static float TryTribeTool(cSocialActionHost* self, uint32_t nA, uint32_t nB, uint32_t nFlags,
                               cBehaviorStimuli_s00db_3e90* pStimuli, uint8_t* pbFlag);
     int Cancel();
@@ -14488,21 +14465,40 @@ void FUN_00db2410(void *pCreature, u32 a2, u32 a3, u32 a4, u32 a5, TaskCtx *pCtx
     }
 }
 
-struct EffectSourceList {
-    char  mPad00[0x14];
-    void** mpBegin;                                              // +0x14
-    void** mpEnd;                                                // +0x18
+struct cFruitGroupSlots {                                        // a fruit tree, defined in SPGonzago/SPPlanet.cpp
+    u32          mPad00[3];
+    cSPTransform mTransform;                                     // +0x0c
+    u32          mPad44[5];
+    u32          mSizeBracket;                                   // +0x58
+    void GetFruitPos(float* out, int index);                     // 0x00b02b90
 };
-struct EffectSource {
-    char  mPad00[0x10];
-    float mX;                                                    // +0x10
-    float mY;                                                    // +0x14
-    float mZ;                                                    // +0x18
-    char  mPad1c[0x04];
-    u32   mBody[9];                                              // +0x20
-    char  mPad44[0x58 - 0x44];
-    u32   mKey;                                                  // +0x58
+struct TreeEffectState {                                         // the state of a behavior that marks trees
+    char               mPad00[0x14];
+    cFruitGroupSlots** mpTreesBegin;                             // +0x14
+    cFruitGroupSlots** mpTreesEnd;                               // +0x18
 };
+extern const cSPVector3 kIdentityAxisX;                          // 0x0169f414
+extern const cSPVector3 kIdentityAxisY;                          // 0x0169f420
+extern const cSPVector3 kIdentityAxisZ;                          // 0x0169f42c
+extern const cSPVector3 kTreeEffectOrigin;                       // 0x0169f438  zero
+extern u32 gMediumTreeEffect;                                     // 0x0159d564
+extern u32 gSmallTreeEffect;                                    // 0x0159d568
+extern u32 gLargeTreeEffect;                                     // 0x0159d56c
+
+inline cSPMatrix3::cSPMatrix3() {}
+__forceinline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(kTreeEffectOrigin), mScale(1.0f)
+{
+    mRotation.xAxis = cSPVector3(kIdentityAxisX);
+    mRotation.yAxis = cSPVector3(kIdentityAxisY);
+    mRotation.zAxis = cSPVector3(kIdentityAxisZ);
+}
+static __forceinline cSPVector3 SumOf(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 DifferenceOf(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 ScaledBy(const Vector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquaredOf(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float LengthOf(const Vector3& v) { return (float)sqrt(LengthSquaredOf(v)); }
+static __forceinline cSPVector3 NormalizedOf(const Vector3& v) { return ScaledBy(v, 1.0f / (float)sqrt(LengthSquaredOf(v) + 1e-8f)); }
 
 // ---- declarations for functions moved in from src/game/SPGonzago/_at_00db0000.cpp ----
 extern "C" void _ReadWriteBarrier(void);
@@ -14549,81 +14545,37 @@ bool __cdecl FUN_00db2ba0(Creature_s00db2ba0* pCreature, int, int, int, int, int
     return false;
 }
 
+// Starts an effect at each tree, as far above the tree's origin as its first fruit is.
 // @ 0x00db2c00
-void FUN_00db2c00(void *pThis)
+void FUN_00db2c00(void* behaviorState)
 {
-    void **pIt = ((EffectSourceList *)pThis)->mpBegin;
-    void **pEnd = ((EffectSourceList *)pThis)->mpEnd;
-    if (pIt == pEnd)
-        return;
-
-    do {
-        EffectSource *pObj = (EffectSource *)*pIt;
-        u32 key = pObj->mKey;
+    TreeEffectState* const state = (TreeEffectState*)behaviorState;
+    for (cFruitGroupSlots** it = state->mpTreesBegin; it != state->mpTreesEnd; ++it) {
+        cFruitGroupSlots* const tree = *it;
         u32 effectId = 0;
-        if (key == 0x29c388a)
-            effectId = *(u32 *)0x0159d564;
-        else if (key == 0x3a8be428)
-            effectId = *(u32 *)0x0159d568;
-        else if (key == 0x6d60a1cc)
-            effectId = *(u32 *)0x0159d56c;
-
-        void *pRef = 0;
-        void *pMgr = SP::EffectsManager();
-        char ok = ((char (__thiscall *)(void *, u32, int, void **))VS(pMgr, 0x2c))(pMgr, effectId, 0, &pRef);
-        if (ok) {
-            EffectBlock blk;
-            blk.mPosX = *(float *)0x0169f438;
-            blk.mPosY = *(float *)0x0169f43c;
-            blk.mPosZ = *(float *)0x0169f440;
-            blk.mOne = 1.0f;
-            blk.mMat0 = *(float *)0x0169f414;
-            blk.mMat1 = *(float *)0x0169f418;
-            blk.mMat2 = *(float *)0x0169f41c;
-            blk.mMat3 = *(float *)0x0169f420;
-            blk.mMat4 = *(float *)0x0169f424;
-            blk.mMat5 = *(float *)0x0169f428;
-            blk.mMat6 = *(float *)0x0169f42c;
-            blk.mMat7 = *(float *)0x0169f430;
-            blk.mMat8 = *(float *)0x0169f434;
-            blk.mCount = 0;
-            blk.mFlags = 0;
-            blk.mMat9 = *(float *)0x0169f438;
-            blk.mPad4c = *(u32 *)0x0169f43c;
-
-            float base[3];
-            FUN_00b02b90(base, 0);
-
-            float px = pObj->mX;
-            float py = pObj->mY;
-            float pz = pObj->mZ;
-            float dx = px - base[0];
-            float dy = py - base[1];
-            float dz = pz - base[2];
-            float dist = sqrtf(dz * dz + dy * dy + dx * dx);
-            float invLen = 1.0f / sqrtf(px * px + py * py + pz * pz + 1e-08f);
-            float fx = px + (px * invLen) * dist;
-            float fy = py + (py * invLen) * dist;
-            float fz = pz + (pz * invLen) * dist;
-
-            blk.mPosX = fx;
-            blk.mPosY = fy;
-            blk.mPosZ = fz;
-            for (int k = 0; k < 9; k++)
-                blk.mBody[k] = pObj->mBody[k];
-            blk.mCount += 2;
-            blk.mFlags |= 4;
-            blk.mFlags |= 2;
-            blk.mPosX = fx;
-            blk.mPosY = fy;
-            blk.mPosZ = fz;
-            ((F1p)VS(pRef, 0x18))(pRef, &blk.mFlags);
-            ((F1u)VS(pRef, 8))(pRef, 0);
+        switch (tree->mSizeBracket) {
+        case 0x6d60a1cc: effectId = gLargeTreeEffect; break;
+        case 0x3a8be428: effectId = gSmallTreeEffect; break;
+        case 0x029c388a: effectId = gMediumTreeEffect; break;
         }
-        if (pRef != 0)
-            vc_v(pRef, 4);
-        pIt++;
-    } while (pIt != *(void ***)((char *)pThis + 0x18));
+
+        EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+        if (SP::EffectsManager()->CreateVisualEffect(effectId, 0, effect.AsPPTypeParam())) {
+            cSPTransform transform;
+            const Vector3& origin = tree->mTransform.mTranslation;
+            cSPVector3 position;
+            tree->GetFruitPos(&position.x, 0);
+            const float fruitDistance = LengthOf(DifferenceOf(origin, position));
+            const cSPVector3 raised = SumOf(origin, ScaledBy(NormalizedOf(origin), fruitDistance));
+            position.x = raised.x;
+            position.y = raised.y;
+            position.z = raised.z;
+            transform.SetTranslation(position);
+            transform.SetRotation(tree->mTransform.mRotation);
+            effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+            effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+    }
 }
 
 struct OrderSource { __forceinline void* GetOrder() { return ((::cAgentOrderManager*)this)->FirstPending(); } }; // 0x00bca2c0
@@ -15411,128 +15363,156 @@ bool StartSocialPower(cSocialCitizen_s00db4140* self, void*, void*, void*, void*
     return true;
 }
 
-// @ 0x00db4370
-int cSocialActionHost::Update(cActionState* pState)
+// ---- the attack with the held tool on everything around the creature ----
+void* FUN_00c75aa0(VObj*);                                                              // 0x00c75aa0
+extern const float g_f147c218;                                                          // 0x0147c218, the largest float
+extern "C" char g_13f94d4[];                                                            // 0x013f94d4, the type id of a combatant
+namespace AreaAttack {
+#define V2(n) virtual void n##0(); virtual void n##1();
+#define V8(n) V2(n##a) V2(n##b) V2(n##c) V2(n##d)
+struct Vec3Data { float x, y, z; };
+struct Vec3 : Vec3Data {
+    Vec3() {}
+    Vec3(const Vec3Data& other) { x = other.x; y = other.y; z = other.z; }
+};
+__forceinline Vec3 operator-(const Vec3& a, const Vec3& b)
 {
-    switch (pState->mnState) {
+    Vec3Data difference = Vec3Data();
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return Vec3(difference);
+}
+struct Spatial { V8(a) V2(b) virtual void c(); virtual const Vec3& GetPosition(); };    // +0x2c
+struct HitEffect { int mPad00[5]; uint32_t mSoundID, mEffectID; };                      // +0x14, +0x18
+struct Combatant {
+    V2(a) V2(b) V2(c)
+    virtual void TakeDamage(float damage, int ownerID, int unknown, const Vec3& direction, Combatant* attacker);   // +0x18
+    __forceinline float GetHealthPointPercent() { return ((SP::cCombatant*)this)->GetHealthPointPercent(); }
+};
+struct Object {
+    V8(a) V2(b) virtual void c();
+    virtual const Vec3& GetPosition();                                                  // +0x2c
+    V8(d) V2(e)
+    virtual bool IsDead();                                                              // +0x58
+    virtual void f(); V8(g) V8(h) V2(i) V2(j) V2(k)
+    virtual Combatant* Cast(const void* type);                                          // +0xb8
+};
+struct Tool {
+    char  mPad000[0x3c];
+    float mDamage;                        // +0x3c
+    char  mPad040[0xa8 - 0x40];
+    float mExtraRange;                    // +0xa8
+    char  mPad0ac[0xf4 - 0xac];
+    float mRange;                         // +0xf4
+    __forceinline float GetRange() const { return mRange + mExtraRange; }
+};
+struct Brain { char mPad00[8]; Stimuli mStimuli; };
+struct Creature {
+    V8(a) V8(b) V2(c) virtual void c2();
+    virtual int GetOwnerID();                                                           // +0x4c
+    V8(d) V8(e) V8(f) virtual void g();
+    virtual Tool* GetTool(uint32_t id);                                                 // +0xb4
+    char      mPad004[0xc0 - 4];
+    Spatial   mSpatial;                   // +0xc0
+    char      mPad0c4[0x5a8 - 0xc4];
+    Combatant mCombatant;                 // +0x5a8
+    char      mPad5ac[0xb4c - 0x5ac];
+    Brain*    mpBrain;                    // +0xb4c
+
+};
+struct ObjectVector {
+    Object** mpBegin; Object** mpEnd; Object** mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline ObjectVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~ObjectVector() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Object* operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct ViewManager { V8(a) V8(b) V2(c) virtual bool FindObjects(const Vec3& center, float radius, ObjectVector* objects, int a, int b, int c); };   // +0x48
+#undef V8
+#undef V2
+struct State {
+    uint32_t mToolID;                     // +0x00
+    int      mStep;                       // +0x04
+    int      mAnimation;                  // +0x08
+    int      mLoops;                      // +0x0c
+    uint32_t mEffect;                     // +0x10
+};
+// The definition says it returns nothing, but the effect is left in eax.
+__forceinline HitEffect* ApplyHit(void* object, int a, int b, int c, int d, int e, int f)
+{
+    typedef HitEffect* (C_s00c0_bd70::*Apply)(int, int, int, int, float, int, int, int, int, int, char);
+    return (((C_s00c0_bd70*)object)->*(Apply)&C_s00c0_bd70::C0bf10)(a, b, c, d, 5.0f, e, f, 1, 0, 0, 0);
+}
+
+// @ 0x00db4370
+// Swing the held tool up to four times, then hit every living thing within its range once.
+bool Tick(Creature* attacker, int, int, int, int, State* state)
+{
+    Creature* const creature = attacker;
+    switch (state->mStep) {
     case 0:
-        {
-            void* pTarget = mpTarget;
-            (void)pTarget;
-            PressBehaviourButton(*(int*)((uint8_t*)pState), 1, 0.0f, 0);
-            FinishAction((cSocialActionHost*)this, 0x16);
-            int nAnimation = ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x6006753, 0xffffffff, 0);
-            pState->mnAnimation = nAnimation;
-            pState->mnState = 1;
-        }
+        creature->GetTool(state->mToolID);
+        ((cSPCreatureBase_s00c1_8b40*)creature)->FUN_00c196a0(state->mToolID, true, false);
+        FUN_00da61e0((cSPCreatureCitizen_s00da_5900*)creature, 0x16);
+        state->mAnimation = ((cSPCreatureBase_s00c1_2310*)creature)->InterruptAnimation(0x6006753, -1, 0);
+        state->mStep = 1;
         break;
-
-    case 1:
-        {
-            char bFinished = AnimationFinished((cObject*)this, pState->mnAnimation);
-            if (bFinished == 0) {
-                int nEvent = -1;
-                if (((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd( 0x7d7502fc, (unsigned int*)&nEvent, 0,
-                                          pState->mnAnimation, 1) != 0) {
-                    ((cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect( 0x16, nEvent);
-                    pState->mnEffectId = nEvent;
-                }
-                nEvent = -1;
-                if (((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd( 0xe95450e, (unsigned int*)&nEvent, 0,
-                                          pState->mnAnimation, 1) != 0) {
-                    ((cSPCreatureCitizen_s00c2_5a50*)this)->SetCurrentToolEffect( 0, nEvent);
-                    pState->mnLoopCount = pState->mnLoopCount + 1;
-                    pState->mnEffectId = -1;
-                }
-            }
-            if (3 < pState->mnLoopCount) {
-                void* pEffect = CreateSocialEffect(this);
-                (void)pEffect;
-                pState->mnState = 2;
-                return 1;
-            }
-            if (bFinished != 0) {
-                pState->mnState = (pState->mnLoopCount < 1) + 2;
-                return 1;
-            }
+    case 1: {
+        const bool playing = !((bool (__thiscall*)(void*, int))&FUN_00c12400)(creature, state->mAnimation);
+        if (playing) {
+            unsigned int event = (unsigned)-1;
+            if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0x7d7502fc, &event, 0, state->mAnimation, 1)) { ((cSPCreatureCitizen_s00c2_5a50*)creature)->SetCurrentToolEffect(0x16, event); state->mEffect = event; }
+            event = (unsigned)-1;
+            if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xe95450e, &event, 0, state->mAnimation, 1)) { ((cSPCreatureCitizen_s00c2_5a50*)creature)->SetCurrentToolEffect(0, event); state->mLoops++; state->mEffect = (unsigned)-1; }
         }
-        break;
-
-    case 2:
-        {
-            int nAnim = PlayIdleAnimation((cObject*)this, 0, 0x10000000);
-            char bFinished = AnimationFinished((cObject*)this, pState->mnAnimation);
-            if ((nAnim != 0 && *(int*)((uint8_t*)nAnim + 0x0c) == 2) || bFinished != 0) {
-                void* pTarget = mpTarget;
-                (void)pTarget;
-
-                void* pListA = nullptr;
-                void* pListB = nullptr;
-                int nState = PressBehaviourButton(*(int*)((uint8_t*)pState), 1, 0.0f, 0);
-                (void)nState;
-                if (pTarget != nullptr) {
-                    void* pOwner = (void*)(intptr_t)pTarget;
-                    (void)FindNearbyObjects(this, *(float*)((uint8_t*)pOwner + 0xf4) +
-                                            *(float*)((uint8_t*)pOwner + 0xa8),
-                                            (uint32_t)pListA, (void*)0, 0);
-                    uint32_t nCount = (uint32_t)(((uint8_t*)pListB - (uint8_t*)pListA) >> 2);
-                    for (uint32_t i = 0; i < nCount; ++i) {
-                        cObject* pEntry = ((cObject**)pListA)[i];
-                        if (pEntry == nullptr)
-                            continue;
-                        cObject* pStimuli = (cObject*)pEntry->Call(0xb8, 0x013f94d4);
-                        if (pStimuli == nullptr)
-                            continue;
-                        if (pStimuli == (cObject*)&gEmptySocialTarget[0])
-                            continue;
-                        if (pEntry->CallChar(0x58) != 0)
-                            continue;
-                        if (RandomRange(0.0f, 1.0f) <= 0.0f)
-                            continue;
-
-                        void* pAnimTarget = *(void**)((uint8_t*)pOwner + 0x3c);
-                        Vec3_s00db_3e90* pMine = (Vec3_s00db_3e90*)pEntry->Call(0x2c);
-                        Vec3_s00db_3e90* pOwnerPos = (Vec3_s00db_3e90*)((cObject*)this)->Call(0x2c);
-                        Vec3_s00db_3e90 direction;
-                        direction.mX = pOwnerPos->mX - pMine->mX;
-                        direction.mY = pOwnerPos->mY - pMine->mY;
-                        direction.mZ = pOwnerPos->mZ - pMine->mZ;
-
-                        Vec3_s00db_3e90 normalised;
-                        Matrix3FromQuaternion((float*)&normalised, (const Vec4*)&direction);
-                        void* pFacing = (void*)0x4c;
-                        (void)pFacing;
-                        ((cObject*)this)->Call(0x4c, &normalised);
-                        AddSocialTarget(pEntry, (uint32_t)(intptr_t)pAnimTarget,
-                                        (const Vec3_s00db_3e90*)&normalised, (const Vec3_s00db_3e90*)&normalised,
-                                        (cObject*)this, (const Vec3_s00db_3e90*)&normalised);
-
-                        void* pResult;
-                        if (SpendTribePoints(0x10, 0x10000) != 0)
-                            pResult = (void*)0;
-                        else
-                            pResult = (void*)(intptr_t)GetCreativeCreatureRate();
-                        (void)pResult;
-                    }
-                }
-                ClearStimuli((cObject*)this, 0, 0x10000000);
-                pState->mnState = 3;
-                return 1;
-            }
-        }
-        break;
-
-    case 3:
-        if (AnimationFinished((cObject*)this, pState->mnAnimation) != 0) {
-            PressBehaviourButton(0, 0x20, gMaxFloat, 0);
-            return FinishAction((cSocialActionHost*)this, 0x16);
-        }
-        break;
-
-    default:
+        if (state->mLoops > 3) { ((SP::cSPCreatureCitizen*)creature)->RebuildCitizenOrderListDefault(); state->mStep = 2; }
+        else if (!playing) state->mStep = state->mLoops > 0 ? 2 : 3;
         break;
     }
-    return 1;
+    case 2: {
+        struct FoundStimulus { int mPad00[3]; int mCount; };
+        const FoundStimulus* const stimulus = (const FoundStimulus*)creature->mpBrain->mStimuli.Find(0, 0x10000000);
+        if ((stimulus && stimulus->mCount == 2) || ((bool (__thiscall*)(void*, int))&FUN_00c12400)(creature, state->mAnimation)) {
+            Tool* const tool = creature->GetTool(state->mToolID);
+            ObjectVector objects;
+            if (tool && ((ViewManager*)SP::GameViewManager())->FindObjects(creature->mSpatial.GetPosition(), tool->GetRange(), &objects, 0, 0, 0)) {
+                for (uint32_t i = 0, n = objects.size(); i < n; ++i) {
+                    Object* const object = objects[i];
+                    if (!object) continue;
+                    Combatant* const target = object->Cast(g_13f94d4);
+                    if (target && target != &creature->mCombatant && !object->IsDead() && target->GetHealthPointPercent() > 0.0f) {
+                        const float damage = tool->mDamage;
+                        const Vec3& to = object->GetPosition();
+                        const Vec3 direction = creature->mSpatial.GetPosition() - to;
+                        Vec3 unit;
+                        target->TakeDamage(damage, creature->GetOwnerID(), 1, (const Vec3&)*SP::normalized_safe((rwVec3*)&unit, (const rwVec3*)&direction), &creature->mCombatant);
+                        void* const hitCreature = FUN_00b4d960((VObj*)object);
+                        HitEffect* effect = 0;
+                        if (hitCreature) effect = ApplyHit(hitCreature, 0x1000, 0, 0x1000, 0, 0, 0x4000000);
+                        else {
+                            void* const hitBuilding = FUN_00c75aa0((VObj*)object);
+                            if (hitBuilding) effect = ApplyHit(hitBuilding, 0, 0x10000, 0, 0x10000, 0, 0x10);
+                        }
+                        if (effect) { effect->mSoundID = 0x60affe5; effect->mEffectID = 0x60affe6; }
+                    }
+                }
+            }
+            creature->mpBrain->mStimuli.ClearAll(0, 0x10000000);
+            state->mStep = 3;
+        }
+        break;
+    }
+    case 3:
+        if (((bool (__thiscall*)(void*, int))&FUN_00c12400)(creature, state->mAnimation)) {
+            creature->mpBrain->mStimuli.Add(0, 0x20, g_f147c218, 0);
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x16);
+        }
+        break;
+    }
+    return true;
+}
 }
 
 void ShuffleSlots(int* begin, int* end, void* rng);  // 0x00afb8a0
@@ -18969,4 +18949,148 @@ extern "C" bool __cdecl FUN_00dabbe0(int a4, int a8)
     }
     t1013 = false;
     return (bool)(t1013);
+}
+
+// A citizen approaches a tribal tool, reserves a place beside it and equips it on the animation event.
+struct EquipToolState {
+    int phase;
+    nTribeAttack::cBuilding* tool;
+    cSPVector3 start;
+    bool equipped;
+    int slot;
+    int retry;
+};
+
+static inline float ToolDistanceSquared(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    return dz * dz + dy * dy + dx * dx;
+}
+
+// @ 0x00dab510
+bool EquipToolTick(nTribeAttack::cAttacker* c, int, int, int, int, EquipToolState* state)
+{
+    SP::cSPCreatureCitizen* citizen = (SP::cSPCreatureCitizen*)c;
+    const float range = ((Tribe_s00da_b1f0*)citizen->GetTribe())->FUN_v60();
+    nTribeAttack::cBuilding* tool = state->tool;
+    if (tool && !tool->IsDestroyed() && tool->AsCombatant()->GetDamageState() != 2) {
+        nTribeAttack::cSpatial* object = &tool->mSpatial;
+        const cSPVector3& position = object->GetPosition();
+        const float dx = position.x - state->start.x;
+        const float dy = position.y - state->start.y;
+        const float dz = position.z - state->start.z;
+        float separation = dx * dx;
+        separation += dz * dz;
+        separation += dy * dy;
+        if (separation > 1.0f)
+            return false;
+
+        switch (state->phase) {
+        case 2: {
+            if (citizen->IsLeader() && ToolDistanceSquared(c->mLocomotion.GetPosition(),
+                    *(const cSPVector3*)((Tribe_s00da_b1f0*)citizen->GetTribe())->mPos.GetPosition()) < range * range) {
+                c->mLocomotion.StopMoving();
+                c->InterruptAnimation(0x57662a6);
+                state->phase = 8;
+                break;
+            }
+            state->phase = 3;
+            nTribeAttack::cSpatial* self = &c->mLocomotion;
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = self->GetRadius();
+            const float radii = toolRadius + selfRadius;
+            const float distance = ToolDistanceSquared(self->GetPosition(), object->GetPosition());
+            const float reach = radii + range;
+            if (distance > reach * reach)
+                ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed(
+                    (void*)2, (Vec3f*)&object->GetPosition(), range * 0.5f + radii, 2.0f);
+            break;
+        }
+        case 3: {
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = c->mLocomotion.GetRadius();
+            const float radii = toolRadius + selfRadius;
+            const float distance = ToolDistanceSquared(c->mLocomotion.GetPosition(), object->GetPosition());
+            const float reach = radii + range;
+            if (distance <= reach * reach) {
+                state->phase = 4;
+                if (citizen->GetSpecializedTool() == tool->GetToolType())
+                    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
+                if (citizen->IsLeader()) {
+                    c->mLocomotion.StopMoving();
+                    c->InterruptAnimation(0x57662a6);
+                    state->phase = 8;
+                    return true;
+                }
+            }
+            break;
+        }
+        case 5:
+            if (state->retry-- < 1)
+                state->phase = 2;
+            break;
+        case 4: {
+            Tribe_s00da_b1f0* tribe = ((Tribe_s00da_b1f0*)citizen->GetTribe());
+            const cSPVector3* slot = (const cSPVector3*)((SP::cTribe_s00c9_82a0*)tribe)->ReserveToolSlot(
+                tool->GetToolType(), &state->slot, (SP::cGameData_s00c9_82a0*)c);
+            if (state->slot < 0) {
+                const cSPVector3& origin = c->mLocomotion.GetPosition();
+                const cSPVector3* __restrict target = &object->GetPosition();
+                cSPVector3 delta = SP::vsub_b1f0(*target, origin);
+                rwVec3 normal;
+                ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed(
+                    (void*)2, (Vec3f*)&c->mLocomotion.GetPosition(),
+                    (Vec3f*)SP::normalized_safe(&normal, &delta), 1.0f, 2.0f);
+                state->retry = 45;
+                state->phase = 5;
+                break;
+            }
+            const float toolRadius = object->GetRadius();
+            const float selfRadius = c->mLocomotion.GetRadius();
+            const float radii = toolRadius + selfRadius;
+            cSPVector3 direction = SP::dirto_b1f0(*slot, object->GetPosition());
+            cSPVector3 goal = SP::vadd_b1f0(object->GetPosition(), SP::vmul_b1f0(direction, radii + 0.1f));
+            ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed(
+                (void*)2, (Vec3f*)&goal, (Vec3f*)&cSPVector3(SP::vneg_b1f0(direction)),
+                kPartyWalkSpeedA, gGroupMaxSpeed);
+            state->phase = 1;
+            break;
+        }
+        case 1:
+            if (((CLocoObject*)&c->mLocomotion)->IsNearGoal())
+                state->phase = 6;
+            break;
+        case 6:
+            if (c->AnimationFinished()) {
+                ((int (__thiscall*)(void*, unsigned, nTribeAttack::cSpatial*, int, unsigned))FUN_00c14940)(
+                    c, 0x3cdacc0, object, -1, citizen->GetFavoredGrasperlikeAppendage());
+                state->phase = 7;
+            }
+            break;
+        case 7: {
+            unsigned event = -1;
+            if (((CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(0x7d7502fc, &event, -1, 0, 1)) {
+                ((cCreatureCitizen_s00c2_78e0*)c)->SetSpecializedTool(tool->GetToolType());
+                ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c26310((void*)event);
+                unsigned effect;
+                switch (tool->GetToolType()) {
+                case 8: effect = 0xcad01625; break;
+                case 7: effect = 0x85a02492; break;
+                case 4: case 5: case 6: effect = 0x21c934a7; break;
+                default: effect = 0xfbeaecdb; break;
+                }
+                ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(effect, 0x55559ef);
+                state->equipped = true;
+                state->phase = 8;
+            }
+            break;
+        }
+        case 8:
+            if (c->AnimationFinished())
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
+            break;
+        }
+        return true;
+    }
+    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)c, 3);
 }

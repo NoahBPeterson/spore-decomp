@@ -10,6 +10,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 
 #define _VA_LIST_DEFINED   // the slices' own va_list typedef wins over <vadefs.h> (rewrite.py)
 #include "game/types.h"
+#include "EA/UTFWin/IWindow.h"
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
 #include "SP/cGameNounManager.h"
@@ -11951,187 +11952,161 @@ cSPUISpace_s0106_f5b0::~cSPUISpace_s0106_f5b0()
 }
 }  // namespace SP
 
+// ---- what 0x0106fc90 uses ----
+struct PlanetRecord;
+int __stdcall FUN_00bbce40(PlanetRecord*);                                   // 0x00bbce40, called with the manager in ecx
+#include "SPGonzago/SpaceFocusCallees.h"
+namespace FocusMove {
+struct FocusPlanet { char mPad000[0x13c]; int mID; };
+struct FocusEmpire { char mPad000[0x84]; int mID; };
+struct FocusSpeciesProfile { char mPad000[0x51c]; const wchar_t* mpName; };
+struct FocusKey { uint32_t mInstance, mType, mGroup; };
+struct FocusRecord {
+    int  mPad00;
+    FocusKey  mKey;          // +0x04
+    int  mSubKind;      // +0x10
+    int  mPlantOrTool;  // +0x14
+    int  mKind;         // +0x18 (0 = species, 2 = planet, 3 = plant or tool)
+    bool mbHasName;     // +0x1c
+    int  mIndex;        // +0x20
+};
+struct FocusShared { char mPad00[0xc]; int mPlanetID; int mPad10; int mPad14; char mPad18[0xc]; void* mpProfile; };   // the token translator
+struct FocusNamed { virtual void Slot0(); virtual const wchar_t* GetName(); };
+struct FocusTribe { char mPad00[0x34]; FocusNamed mNamed; };
+struct FocusTribeList { FocusTribe** mpBegin; };
+struct FocusAudioSystem {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual uint32_t GetState();                                             // +0x20
+};
+__forceinline uint32_t GetAudioState()
+{
+    FocusAudioSystem* const audio = (FocusAudioSystem*)::GetSystemAT();
+    return audio ? audio->GetState() : 0;
+}
+struct FocusWindowRef {
+    EA::UTFWin::IWindow* mpWindow;
+    __forceinline FocusWindowRef(EA::UTFWin::IWindow* window) : mpWindow(window) { if (mpWindow) mpWindow->AddRef(); }
+    __forceinline ~FocusWindowRef() { if (mpWindow) mpWindow->Release(); }
+};
+struct FocusChange { char mPad00[0x18]; EA::UTFWin::IWindow* mpNewWindow; };
+}
+
 // @ 0x0106fc90
+// The mouse moves from one window to another: show or hide what belongs to the window that it enters or leaves.
 namespace SP {
 __declspec(noinline) bool cSPUISpace_s0106_f5b0::DoFocusChange(IFocusTarget* pOld, const cFocusChangeData* pChange)
 {
-    cSPLivingUniverse* pPlanet = cSPLivingUniverse::GetActivePlanet();
-    if (pPlanet != 0)
-        g_16e0d08->mPlanetId = pPlanet->mPlanetId;
-
-    IFocusTarget* pNew = pChange->mpNewTarget;
-    if (pNew != 0)
-        pNew->OnFocusLost();
-
-    const bool same = (pOld == pNew);
-    if (GetTimedTooltip() != 0)
-        GetTimedTooltip()->Hide();
-
-    const uint32_t typeId = pOld->GetTypeId();
-    const uint32_t classHash = pOld->GetClassHash();
-
-    bool refreshAudio = false;       // the delete button and the editor focus end in the tooltip / audio refresh
-
-    if (classHash == 0x5232c00)
-    {
-        // editor plane windows: the class id picks two windows that become visible together
-        cSPUIWindow* pWindowA = 0;
-        cSPUIWindow* pWindowB = 0;
-        if (typeId == 0x5233980) {
-            pWindowA = mpGlobalUI->FindWindowByID(0x51dec70);
-            pWindowB = mpGlobalUI->FindWindowByID(0x5243538);
-        }
-        else if (typeId == 0x52339a8) {
-            pWindowA = mpGlobalUI->FindWindowByID(0x51decd0);
-            pWindowB = mpGlobalUI->FindWindowByID(0x5243548);
-        }
-        else if (typeId == 0x52339c0) {
-            pWindowA = mpGlobalUI->FindWindowByID(0x51decd8);
-            pWindowB = mpGlobalUI->FindWindowByID(0x5243558);
-        }
-        else {
-            pWindowA = (cSPUIWindow*)pNew;
-            pWindowB = (cSPUIWindow*)pNew;
-        }
-        if (pWindowA != 0 && pWindowB != 0)
-        {
-            pWindowA->SetVisible(true, same);
-            pWindowB->SetVisible(true, same);
-        }
-    }
-    else if (classHash == 0x34ef68d)
-    {
-        mb5d3 = same;
-        if (same)
-        {
-            // place the delete button window on the focused object
-            float anchor[2] = { 0.0f, 0.0f };
-            float pos[4];
-            pOld->GetFocusTransform(anchor[0], anchor[1], pos);
-            cSPUIWindow* pDeleteButton = mpGlobalUI->FindWindowByID(0xb2001000);
-            cSPUIWidget* pContent = pDeleteButton->GetContent();
-            pContent->SetLayoutPosition(pos[0], pos[1], pos);
-            pDeleteButton->SetPosition(pos[0], pos[1]);
-            mDeleteButtonWindow = pOld->GetTypeId();
-            refreshAudio = true;
-        }
-    }
-    else if (classHash == 0x37e9018)
-    {
-        cFocusRecord* pRecord = same ? FUN_01067ef0(typeId) : 0;
-        if (pRecord != 0)
-        {
-            FUN_0106f1a0(pRecord, 0);
-            if (pRecord->mKind18 == 0)
-            {
-                // species / planet record: the localised name becomes the tooltip
-                RecordEvent2(0xd0840db7, GetRecorderState());
-                cSPEditorSpeciesProfile* pProfile =
-                    ((SP::cSPEditorSpeciesManager_s0106_f5b0*)::SP::GetSpeciesManagerInstance())->GetProfile(pRecord->mKey04);
-                if (pProfile != 0)
-                {
-                    g_16e0d08->mPad14 = 0;
-                    g_16e0d08->mpRecord = pProfile;
-                    cString_s0106_f5b0* pText = (pRecord->mKind10 != 0) ? &s478 : &s48c;
-                    if (pRecord->mbFlag1c == 0)
-                        SetToolTip(pOld, pText->GetText(0, 0), 0);
-                    else
-                    {
-                        Key_s0106_f5b0 key = pRecord->mKey04;
-                        key.mHash = 0x2f7d0004;
-                        SetToolTip(pOld, pText->GetText(&key, 0), pProfile->mpIconBlock);
-                    }
-                }
-            }
-            else if (pRecord->mKind18 == 2)
-            {
-                // planet statistics: the last unlocked planet reads differently
-                const int numPlanets = FUN_00bbce40(cSPLivingUniverse::GetActivePlanetRecord()) + 1;
-                cString_s0106_f5b0* pText = (pRecord->mIndex20 == numPlanets) ? &s388 : &s39c;
-                SetToolTip(pOld, pText->GetText(0, 0), 0);
-            }
-            else if (pRecord->mKind18 == 3)
-            {
-                // editor verb icon: the plant / tool size picks the tooltip string
-                cString_s0106_f5b0* pText = 0;
-                if (pRecord->mKind10 == 0)
-                {
-                    if (pRecord->mSubType14 == 0x29c388a)      pText = &s338;
-                    else if (pRecord->mSubType14 == 0x3a8be428) pText = &s34c;
-                    else if (pRecord->mSubType14 == 0x6d60a1cc) pText = &s324;
-                }
-                else if (pRecord->mKind10 == 1)                pText = &s360;
-                else if (pRecord->mKind10 == 2)                pText = &s374;
-                if (pText != 0)
-                    SetToolTip(pOld, pText->GetText(0, 0), 0);
-            }
-        }
-    }
-    else if (classHash == 0x3e1a6a5)                        // star object
-    {
+    using namespace FocusMove;
+#define window ((EA::UTFWin::IWindow*)pOld)
+#define change ((const FocusMove::FocusChange*)pChange)
+    FocusMove::FocusPlanet* const planet = (FocusMove::FocusPlanet*)::SP::GetActivePlanet();
+    if (planet) ((FocusShared*)g_16e0d08)->mPlanetID = planet->mID;
+    FocusWindowRef entered(change->mpNewWindow);
+    const bool same = window == entered.mpWindow;
+    if (m5a8.p) ((::cUITimedTooltip*)m5a8.p)->Hide();
+    const uint32_t id = window->GetId();
+    switch (window->GetCommandId()) {
+    case 0x3e1a6a5:
         mb5d4 = same;
-    }
-    else if (classHash == 0x678fa20)
-    {
-        // terraforming manager: count the unlocked planets to pick the tooltip string
-        if (same)
-        {
-            const int index = (int)typeId - 0x535cbd8;
-            const int numUnlocked = TerraformingManager()->GetUnlockedCount();
-            cPlayerCivilization* pCiv = NounManager_s0106_f5b0()->GetPlayerCivilization();
-            if (numUnlocked > index)
-            {
-                if (pCiv != 0 && index < pCiv->GetNounCount())
-                {
-                    cGameNoun* pNoun = pCiv->GetNounList()->mpNouns[index];
-                    SetToolTip(pOld, pNoun->mAction.GetName(0, 0, 0), 0);
+        return false;
+    case 0x37e9018:
+        if (same) {
+            FocusRecord* const record = ((FocusRecord* (__thiscall*)(void*, uint32_t))&::FUN_01067ef0)(this, id);
+            if (record) {
+                ((::cSPUISpace_s0106_ea40*)this)->FUN_0106f1a0((int)record, 0);
+                switch (record->mKind) {
+                case 0: {
+                    ::RecordEvent2(0xd0840db7, ::GetRecorderState());
+                    FocusSpeciesProfile* const profile = (FocusSpeciesProfile*)((cSPEditorSpeciesManager_s004d_f2d0*)::SP::GetSpeciesManagerInstance())->GetProfile((const EA::ResourceMan::Key&)record->mKey);
+                    if (profile) {
+                        FocusShared* const shared = (FocusShared*)g_16e0d08;
+                        shared->mPad14 = 0;
+                        shared->mpProfile = profile;
+                        const ::SP::cString& text = record->mSubKind == 0 ? (const ::SP::cString&)s48c : (const ::SP::cString&)s478;
+                        if (!record->mbHasName) ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s4a0).c_str(), text.c_str(), 0, 0);
+                        else { FocusMove::FocusKey key = record->mKey; key.mType = 0x2f7d0004; const wchar_t* const name = profile->mpName; ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)name, text.c_str(), 0, &key); }
+                    }
+                    break;
                 }
-                else
-                    SetToolTip(pOld, s4f0.GetText(0, 0), 0);
+                case 2: {
+                    void* const terra = ::SP::TerraformingManager();
+                    const int next = ((int (__thiscall*)(void*, void*))&::FUN_00bbce40)(terra, ::SP::GetActivePlanetRecord()) + 1;
+                    if (record->mIndex == next) ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s388).c_str(), 0, 0, 0);
+                    else ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s39c).c_str(), 0, 0, 0);
+                    break;
+                }
+                case 3:
+                    switch (record->mSubKind) {
+                    case 0:
+                        switch (record->mPlantOrTool) {
+                        case 0x6d60a1cc: ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s324).c_str(), 0, 0, 0); break;
+                        case 0x3a8be428: ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s34c).c_str(), 0, 0, 0); break;
+                        case 0x29c388a: ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s338).c_str(), 0, 0, 0); break;
+                        }
+                        break;
+                    case 1: ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s360).c_str(), 0, 0, 0); break;
+                    case 2: ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s374).c_str(), 0, 0, 0); break;
+                    }
+                    break;
+                }
             }
-            else
-                SetToolTip(pOld, s4dc.GetText(0, 0), 0);
         }
-    }
-    else if (classHash == 0x70648eae)
-    {
-        refreshAudio = true;
-    }
-    else
-    {
-        // any other class: a civilization rollover follows the planet's focused civ
-        cSPLivingUniverse* pActive = (typeId == 0x36c0957) ? cSPLivingUniverse::GetActivePlanet() : 0;
-        if (pActive != 0)
+        break;
+    case 0x34ef68d:
+        mb5d3 = same;
+        if (!same) break;
         {
-            cPlayerCivilization* pCiv = (cPlayerCivilization*)pActive->GetFocusedCiv();
-            if (pCiv != 0 && pCiv != (cPlayerCivilization*)cSPLivingUniverse::GetPlayerEmpire() && same)
-                GetCivRollover()->ShowRelationshipRollover(pOld, pCiv->mId, false);
-            else
-                GetCivRollover()->HideRelationshipRollover();
+            const EA::Point2DT<float> screen = window->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+            EA::UTFWin::IWindow* const button = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0xb2001000);
+            const EA::Point2DT<float> local = button->GetParent()->ScreenToWindow(screen);
+            button->SetPhysicalPosition(local.x, local.y);
+            mDeleteButtonWindow = window->GetId();
         }
+    case 0x70648eae:
+        if (same) {
+            ((::cSPUISpace_s0106_da70*)this)->SetToolTipForItem((uint32_t)window, ((::T6120*)this)->f(id));
+            if (window->GetFlags() & 2) ::RecordEvent2(0xe784e681, GetAudioState());
+            else ::RecordEvent2(0xb284b22, GetAudioState());
+        }
+        break;
+    case 0x5232c00: {
+        EA::UTFWin::IWindow* first;
+        EA::UTFWin::IWindow* second;   // retail leaves both unset for any other id
+        switch (id) {
+        case 0x5233980: first = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x51dec70); second = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x5243538); break;
+        case 0x52339a8: first = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x51decd0); second = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x5243548); break;
+        case 0x52339c0: first = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x51decd8); second = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x5243558); break;
+        }
+        if (first && second) { first->SetFlag(1, same); second->SetFlag(1, same); }
+        return false;
     }
-
-    // the delete button / editor focus also refreshes the editor info and the tooltip audio
-    if (refreshAudio && same)
-    {
-        void* pInfo = FUN_01066120(typeId);
-        FUN_0106e720(pOld, pInfo);
-        if ((pOld->GetFocusFlags() & 2) != 0)
-        {
-            cAudioSystem* pAudio = GetSystemAT();
-            RecordEvent2(0xe784e681, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
+    case 0x678fa20:
+        if (same) {
+            const int index = id - 0x535cbd8;
+            const int unlocked = ((::TerraformingManager*)::SP::TerraformingManager())->unlocked_count(0);
+            void* const civ = ((::SP::cGameNounManager*)::SP::NounManager())->GetPlayerCivilization();
+            if (!(unlocked > index)) ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s4dc).c_str(), 0, 0, 0);
+            else if (civ && index < ((const ::S_00bf01e0*)civ)->Count()) ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((FocusTribeList*)((::cCivilization_s00be_f6c0*)civ)->GetTribes())->mpBegin[index]->mNamed.GetName(), 0, 0, 0);
+            else ((::cSPUISpace_s0106_78e0*)this)->SetToolTip(window, (void*)((const ::SP::cString&)s4f0).c_str(), 0, 0, 0);
         }
-        else
+        break;
+    default:
+        if (id != 0x36c0957) return false;
         {
-            cAudioSystem* pAudio = GetSystemAT();
-            RecordEvent2(0xb284b22, pAudio != 0 ? (uint32_t)pAudio->GetParam() : 0);
+            void* const active = ::SP::GetActivePlanet();
+            if (active) {
+                FocusEmpire* const empire = (FocusEmpire*)((::CPlanet*)active)->FUN_00c71e30();
+                if (empire && (void*)empire != (void*)::SP::GetPlayerEmpire() && same) ((::cSPUIRolloverCivRelationship_s00e2_d6a0*)m5a4.p)->ShowRelationshipRollover((::IWindow*)window, empire->mID, 0);
+                else ((::cSPUIRolloverRelationship*)m5a4.p)->HideRelationshipRollover();
+            }
         }
+        break;
     }
-
-    if (pNew != 0)
-        pNew->Release();
     return false;
 }
+#undef change
+#undef window
 }  // namespace SP
 
 extern "C" int __cdecl FUN_006a12a0(...);
