@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00b46660 1317 cSurfaceMover::Update (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete, 37/37 calls in order; x87 vs SSE choice in the slide-step expression, frame 0xa0 vs 0xb4
 00b47200  548  cSlabTester::Clip - complete behaviour port of the two cSlabBox::Compute projections, interval combination, early-out mask, best-velocity update, normal dot slab clamp with +/-1e20 sentinels and min/max direction writes. not byte-exact: argument-slot reuse and instruction selection differ (665 vs 701). equiv PASS (319/400 valid, 97.0% coverage).
