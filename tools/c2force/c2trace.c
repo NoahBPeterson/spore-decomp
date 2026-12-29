@@ -3,7 +3,9 @@
  * builds it with the toolchain's own cl and patches a copy of c2.dll to load it; spore-decomp uses only its c2force
  * part (the `fpoint` / `fslot` / `fcolour` / `fcelem` / `fscratch` / `fsp` / `fswap` / `fflow` / `fsched` decision points,
  * directives from %C2FORCE%). To update: copy
- * DLL_SRC from a newer c2scope commit and change the commit above. */
+ * DLL_SRC from a newer c2scope commit and change the commit above.
+ * One later fix is taken on its own: c2scope 905a06d's weight exchange in force_swap (`if (nops > 2)`). Any DLL_SRC from
+ * 905a06d on has it, so the next update needs nothing extra. */
 /* c2trace.dll: in-process function-entry/exit tracer for c2.dll (VS2005 SP1).
  * Loaded by a cave at the patched c2.dll's entry point. Reads a hook list from %C2TRACE_CFG%,
  * writes 5-byte JMP detours into c2's .text, logs to %C2TRACE_LOG%. Does nothing if C2TRACE_CFG is unset.
@@ -2082,6 +2084,10 @@ static void force_swap(Regs *r, DWORD *stk) {
             out("# c2force %d applied %s swap %d op %x n %d w %x %x%s\n", d->n, fn, d->k, op, nops, rd(a + 0x10),
                 rd(b + 0x10), fp ? " x87" : "");
             *(DWORD *)b = a; *(DWORD *)a = c; *(DWORD *)(tup + 0x28) = b;   /* (a b c..) -> (b a c..) */
+            if (nops > 2) {   /* a chain (an address `base + index + d`): the list stays sorted by weight, as c2's
+                               * later passes take it (without this M&B 0x5094a0's `[esi+eax+0xa4]` lost its +0xa4) */
+                DWORD w = rd(a + 0x10); *(DWORD *)(a + 0x10) = rd(b + 0x10); *(DWORD *)(b + 0x10) = w;
+            }
         }
     }
 }

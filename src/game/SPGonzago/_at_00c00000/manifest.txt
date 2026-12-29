@@ -79,3 +79,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func42E0@CreatureBase@@QAEXXZ  00c042e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?Sub50b0@CreatureBase_s00c0_45a0@@QAEXXZ  00c050b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func58h@CB@@QAEXM@Z  00c05810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?dee0@CCM@@QAE_NHPAHD@Z  00c0dee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

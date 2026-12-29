@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c0dee0 148 regalloc: deletion loop still fails concrete comparison on EAX at return. Earlier: PASS         find entry in +0x8c array (optional erase); complete; returns bool (was char: 16-bit eax mask false FAIL) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

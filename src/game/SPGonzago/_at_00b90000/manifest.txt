@@ -128,3 +128,4 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b94670@@YA_NPAXPAMMMMMM@Z  00b94670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?MarkSpheres@cCubeGrid@@QAEXPBUVec3@@MMM@Z  00b90ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?MarkSphere@cCubeGrid@@QAEXPBUVec3@@MI@Z  00b91320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?funcAC0@CA@@QAEXABUcSPTransform@@AAU2@1@Z  00b94ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

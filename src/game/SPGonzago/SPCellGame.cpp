@@ -518,7 +518,7 @@ float FUN_00e51720(int idx);                        // 0x00e51720
 static void FUN_00e4fac0(char* self, int* table);   // 0x00e4fac0
 extern "C" void  FUN_00e84600(int, int, char, void*, float, char, int, int) throw(...);  // 0x00e84600
 void* __cdecl memset_thunk(void* p, int v, unsigned n);// 0x011e073e
-int   FUN_00e50620(int a, int b);                   // 0x00e50620
+static bool FUN_00e50620(int effects, int key, int value);
 namespace SP { int   StaticResourceHandle(int a) throw(...); }                          // 0x00e4cce0
 namespace SP { void  sPositionToAdvectCoords(float, float*, int*, int*); }      // 0x00e56c30
 struct CellSub { int Level(); };                    // 0x00e51430  thiscall
@@ -7280,26 +7280,24 @@ bool FUN_00e59b50(int id, int a, int* v)
 // @ 0x00e59c10
 bool FUN_00e59c10(CbRec* p, float x)
 {
-  cCellPool* pool = &gspCellGame_s00e5_9640->mCells;
-  char* c = pool->GetSafe(p->id);
-  if (c) {
-    if (*(int*)(c + 0x248) != 0 && *(int*)(c + 0xfc) != 0) {
-      void* q = ((ResMap*)(gspCellGfx + 0x168))->Find(*(unsigned int*)(c + 0x248));
-      if (*(int*)((char*)q + 0x24) != 0) {
-        char r = (char)FUN_00e50620(0xca880d53, 0);
-        if (p->fn == 0) return true;
-        if (p->done) return true;
-        if (r == 0) return true;
-        bool ret = p->fn(p, x);
-        p->done = 1;
-        return ret;
-      }
-    }
-    if (p->fn != 0 && !p->done) {
-      bool ret = p->fn(p, x);
+  cCell_s00e7_3f60* cell = GetCellSafe(p->id);
+  if (!cell) return true;
+
+  cEffectSet* effects = GetPartEffects(cell);
+  if (!effects) {
+    if (p->fn && p->done != 1) {
+      bool result = p->fn(p, x);
       p->done = 1;
-      return ret;
+      return result;
     }
+    return true;
+  }
+
+  bool removed = FUN_00e50620((int)effects, 0xca880d53, 0);
+  if (p->fn && p->done != 1 && removed) {
+    bool result = p->fn(p, x);
+    p->done = 1;
+    return result;
   }
   return true;
 }

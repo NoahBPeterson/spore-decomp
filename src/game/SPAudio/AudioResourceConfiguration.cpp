@@ -320,9 +320,12 @@ namespace Audio {
 #define AUDIO_PROP_HASH(s) EA::Hash::FNV1_String8(s, 0x811c9dc5, 1)
 
 #pragma pack(push, 8)
-class FactoryConfiguration : public EA::ResourceMan::Factory {
+struct FactoryType {
+    uint32_t mFactoryType;
+    explicit FactoryType(uint32_t type) : mFactoryType(type) {}
+};
+class FactoryConfiguration : public EA::ResourceMan::Factory, public FactoryType {
  public:
-    uint32_t mFactoryType;                                                                               // +0x08
     EA::Thread::Mutex mMutex;                                                                            // +0x10
     PropertyTypeMap mLegacyTypes;                                                                        // +0x40
     FactoryConfigNameStr mName;                                                                          // +0x5c
@@ -1500,7 +1503,7 @@ bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::
 
 // @ 0x00a19d60
 EA::Audio::FactoryConfiguration::FactoryConfiguration()
-    : mFactoryType(0x00ad77c2u)
+    : FactoryType(0x00ad77c2u)
     , mMutex(0, true)
 {
     AddLegacyPropertyTypes();
