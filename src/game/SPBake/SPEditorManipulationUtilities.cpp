@@ -11142,7 +11142,7 @@ bool FUN_00496300(Block_s0049_6300* blk, BlockList_s0049_6300* list, cSPVector3 
 }
 
 // ---- types of 0x00496760
-namespace SP { struct Vec3; struct cSPEditorBlockStub { Vec3* F3e080(Vec3* out); }; }                    // @ 0x43e080
+namespace SP { struct Vec3; struct cSPEditorBlockStub { Vec3* GetSocketConnectorPosition(Vec3* out); }; }                    // @ 0x43e080
 struct ScaledVec_s0049_6760 {                    // rw::math::fpu::Vector3Template<float,0>
     float x, y, z;
     ScaledVec_s0049_6760(const W& v);            // 0x004098a0
@@ -11178,7 +11178,7 @@ struct LimbBlock_s0049_6760 {                    // SP::cSPEditorBlock
 V3_s0049_6d30 Normalized(const W& v);                                                       // 0x00436ce0
 void MoveLimb(LimbBlock_s0049_6760* block, V3_s0049_6d30 start, V3_s0049_6d30 end);         // 0x004a02b0
 
-#define GetDirection_6760 reinterpret_cast<LimbBlock_s0049_6760::GetDirectionFn>(&SP::cSPEditorBlockStub::F3e080)
+#define GetDirection_6760 reinterpret_cast<LimbBlock_s0049_6760::GetDirectionFn>(&SP::cSPEditorBlockStub::GetSocketConnectorPosition)
 #define GetDeformHandle_6760 reinterpret_cast<LimbBlock_s0049_6760::GetDeformHandleFn>(&SP::EditorPart::F_43c1a0)
 #define SetDeformWeight_6760 reinterpret_cast<LimbBlock_s0049_6760::SetDeformWeightFn>(&SP::EditorPart::F_43c450)
 inline float InverseLerp(float lo, float hi, float x) { return (x - lo) / (hi - lo); }
@@ -17286,8 +17286,8 @@ __forceinline bool X982::FUN_0043bc70(float a0, float a1) { typedef bool (X982::
 __forceinline void* Block_s0049_6300::F_43c1a0() { typedef void* (Block_s0049_6300::*F)(); return (this->*reinterpret_cast<F>(&::SP::EditorPart::F_43c1a0))(); }
 __forceinline bool Block_s0049_6300::F_43c450(void* a0, float a1, float* a2, bool a3) { typedef bool (Block_s0049_6300::*F)(void*, float, float*, bool); return (this->*reinterpret_cast<F>(&::SP::EditorPart::F_43c450))(a0, a1, a2, a3); }
 __forceinline bool cSPEditorBlock_s0049_c210::F_43c510() { typedef bool (cSPEditorBlock_s0049_c210::*F)(); return (this->*reinterpret_cast<F>(&::SP::EditorPart::F_43c510))(); }
-__forceinline rw::math::fpu::Vector3Template<float, 0>* Block_s0049_6300::F3e080(rw::math::fpu::Vector3Template<float, 0>* a0) { typedef rw::math::fpu::Vector3Template<float, 0>* (Block_s0049_6300::*F)(rw::math::fpu::Vector3Template<float, 0>*); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlockStub::F3e080))(a0); }
-__forceinline Vector3_s00b43d50* TransformSource::FUN_0043e080(Vector3_s00b43d50* a0) { typedef Vector3_s00b43d50* (TransformSource::*F)(Vector3_s00b43d50*); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlockStub::F3e080))(a0); }
+__forceinline rw::math::fpu::Vector3Template<float, 0>* Block_s0049_6300::F3e080(rw::math::fpu::Vector3Template<float, 0>* a0) { typedef rw::math::fpu::Vector3Template<float, 0>* (Block_s0049_6300::*F)(rw::math::fpu::Vector3Template<float, 0>*); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlockStub::GetSocketConnectorPosition))(a0); }
+__forceinline Vector3_s00b43d50* TransformSource::FUN_0043e080(Vector3_s00b43d50* a0) { typedef Vector3_s00b43d50* (TransformSource::*F)(Vector3_s00b43d50*); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlockStub::GetSocketConnectorPosition))(a0); }
 namespace SP { __forceinline bool cSPEditorBlock_s004a_c610::IsPlaying() { typedef bool (cSPEditorBlock_s004a_c610::*F)(); return (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s004a_c610::F_43e920))(); } }
 namespace SP { __forceinline void cSPEditorBlock_s004a_c610::StopAnimation() { typedef void (cSPEditorBlock_s004a_c610::*F)(); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s004a_c610::F_43e9c0))(); } }
 __forceinline void TransformSource::SetAnim(float a0) { typedef void (TransformSource::*F)(float); (this->*reinterpret_cast<F>(&::SP::cSPEditorBlock_s004a_c610::F_43eb50))(a0); }
