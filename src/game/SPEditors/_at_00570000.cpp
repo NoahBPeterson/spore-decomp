@@ -449,6 +449,7 @@ int cAppModeEditorBase_s00576140::GetEditorCategory()
         case 0xccc35c46: case 0x372e2c04: case 0x4178b8e8: case 0x65672ade:
             result = 4;
             break;
+        default: break;
         }
     }
     return result;
