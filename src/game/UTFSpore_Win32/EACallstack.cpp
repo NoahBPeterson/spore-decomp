@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
+#include "callstack_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memset(void* pDst, int nValue, size_t nLen);
@@ -91,12 +92,7 @@ uint32_t GetCallstack(void** pOut, uint32_t nMaxFrames, const void** pContext)
             context.mEsp = pContext[1];
             context.mEbp = pContext[2];
         } else {
-            // Not retail's code: retail stores ebp, esp and its own eip with inline assembly
-            // (call to the next instruction, pop).  C++ can name this frame but not those registers.
-            // The first step of the walk is dropped below, so the entries written are the same.
-            context.mEbp = (void**)_AddressOfReturnAddress() - 1;
-            context.mEsp = &context;
-            context.mEip = _ReturnAddress();
+            CAPTURE_CURRENT_CONTEXT(context, capture_eip);
         }
 
         cStackFrame frame;
