@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0098e9d0  374  RecalculateCursorPosition: complete; float temp/slot layout, x87 vs SSE for caret x, line-break index ordering flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00989e60   0  other: moved from match/slices/s00989870/s00989870.cpp

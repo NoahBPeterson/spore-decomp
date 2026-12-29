@@ -312,18 +312,35 @@ extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*)
 #pragma warning(disable:4035)
 struct HNode28 { u32 key; u32 pad; HNode28* next; };   // next at +8
 struct HNode20 { u32 key; HNode20* next; };            // next at +4
+// The table's fixed pool of bucket arrays: freed blocks from its own range go back on the free list.
+struct BucketPool28 {
+    struct Link { Link* mpNext; };
+    Link* mpHead;
+    u32   pad04;
+    Link* mpPoolBegin;
+    Link* mpPoolEnd;
+    void deallocate(void* p) {
+        if ((Link*)p >= mpPoolBegin && (Link*)p < mpPoolEnd) {
+            ((Link*)p)->mpNext = mpHead;
+            mpHead = (Link*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
+};
 struct HTable28 {
     u32       pad0;
     HNode28** buckets;     // +4
     u32       bucketCount; // +8
     u32       pad0c[4];
-    void*     freeList;    // +0x1c
-    u32       pad20;
-    void*     poolBegin;   // +0x24
-    void*     poolEnd;     // +0x28
+    BucketPool28 pool;     // +0x1c
     u32       pad2c;
     void*     inlineBuckets; // +0x30
     HNode28** AllocBuckets(u32 n);      // 00a221b0
+    void FreeBuckets(HNode28** p, u32 n) {
+        if (n > 1 && (void*)p != inlineBuckets)
+            pool.deallocate(p);
+    }
     __declspec(noinline) void Rehash(u32 n);
 };
 struct HTable20 {
@@ -6121,30 +6138,19 @@ __forceinline void AudioLock::Unlock() { ((s0112be40::System*)this)->Unlock(); }
 // @ 0x00a22220
 void HTable28::Rehash(u32 n)
 {
-    HNode28** nb = AllocBuckets(n);
+    HNode28** const nb = AllocBuckets(n);
     for (u32 i = 0; i < bucketCount; ++i) {
-        HNode28* p = buckets[i];
-        while (p != 0) {
-            u32 h = p->key % n;
+        HNode28* p;
+        while ((p = buckets[i]) != 0) {
+            const u32 h = p->key % n;
             buckets[i] = p->next;
             p->next = nb[h];
             nb[h] = p;
-            p = buckets[i];
         }
     }
-    HNode28** old = buckets;
-    if (bucketCount > 1 && old != (HNode28**)inlineBuckets) {
-        if ((void*)old >= poolBegin && (void*)old < poolEnd) {
-            *(void**)old = freeList;
-            freeList = old;
-            buckets = nb;
-            bucketCount = n;
-            return;
-        }
-        operator delete[](old);
-    }
-    buckets = nb;
+    FreeBuckets(buckets, bucketCount);
     bucketCount = n;
+    buckets = nb;
 }
 
 // @ 0x00a222c0

@@ -124,6 +124,16 @@ public:
             *this->mpEnd++ = T();
         this->mpEnd = this->mpCapacity;
     }
+    __forceinline SpVector(size_type n, const T& value) {
+        T* const first = DoAllocate(n);
+        T* const last = first + n;
+        this->mpBegin = first;
+        this->mpCapacity = last;
+        T* p = first;
+        for (size_type i = 0; i < n; ++i)
+            *p++ = value;
+        this->mpEnd = last;
+    }
     ~SpVector() {
         if (this->mpBegin && ((int*)this->mpBegin)[-1])
             EASTL_allocator_deallocate(this->mpBegin);
@@ -618,16 +628,9 @@ template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ?
 
 __forceinline void MergeEdgeRings(cEltArrayRef& edgeMap, uint32_t e0, uint32_t e1) {
     int& n0 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e0);
-    if (n0 < 0) {
-        int n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
-        n0 = (n1 >= 0) ? n1 : (int)e1;
-        *(int*)(edgeMap.mData + edgeMap.mEltStride * e1) = e0;
-    } else {
+    if (n0 >= 0) {
         int& n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
-        if (n1 < 0) {
-            n1 = n0;
-            *(int*)(edgeMap.mData + edgeMap.mEltStride * e0) = e1;
-        } else {
+        if (n1 >= 0) {
             int k = n1;
             while (k != (int)e0 && k != (int)e1)
                 k = *(int*)(edgeMap.mData + edgeMap.mEltStride * k);
@@ -636,34 +639,43 @@ __forceinline void MergeEdgeRings(cEltArrayRef& edgeMap, uint32_t e0, uint32_t e
                 n0 = n1;
                 n1 = t;
             }
+        } else {
+            n1 = n0;
+            *(int*)(edgeMap.mData + edgeMap.mEltStride * e0) = e1;
         }
+    } else {
+        const int n1 = *(int*)(edgeMap.mData + edgeMap.mEltStride * e1);
+        if (n1 >= 0)
+            n0 = n1;
+        else
+            n0 = e1;
+        *(int*)(edgeMap.mData + edgeMap.mEltStride * e1) = e0;
     }
 }
 
 template <typename T>
 __forceinline void CompactTriangles(const cEltArrayRef& posIdx, cEltArrayRef& adjIdx, cEltArrayRef& edgeMap,
-                                    SpVector<int>& corners, SpVector<int>& remap, int nTris, int& numOut) {
+                                    int* corners, int* remap, int nTris, int& numOut) {
     for (int i = 0; i < nTris; i++) {
         int i3 = i * 3;
-        T p0 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3]);
-        T p1 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 1]);
+        const T p0 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3]);
+        const T p1 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 1]);
+        const T p2 = *(const T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 2]);
         int degenerate = 0;
         if (p0 == p1) degenerate = 1;
-        T p2 = *(T*)(posIdx.mData + posIdx.mEltStride * corners[i3 + 2]);
         if (p1 == p2) degenerate += 2;
         if (p2 == p0) degenerate += 3;
         remap[i3] = numOut;
         if (degenerate == 0) {
-            corners[numOut] = corners[i3];
-            remap[i3 + 1] = ++numOut;
-            corners[numOut] = corners[i3 + 1];
-            remap[i3 + 2] = ++numOut;
-            corners[numOut] = corners[i3 + 2];
-            ++numOut;
+            corners[numOut++] = corners[i3];
+            remap[i3 + 1] = numOut;
+            corners[numOut++] = corners[i3 + 1];
+            remap[i3 + 2] = numOut;
+            corners[numOut++] = corners[i3 + 2];
         } else {
             remap[i3 + 1] = numOut;
             remap[i3 + 2] = numOut;
-            if (adjIdx.mData && degenerate < 4) {
+            if (adjIdx.mData && degenerate <= 3) {
                 uint32_t e0 = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * corners[i3 + degenerate - 1]) & kEltSizeMask[adjIdx.mEltSize];
                 uint32_t e1 = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * corners[i3 + degenerate % 3]) & kEltSizeMask[adjIdx.mEltSize];
                 MergeEdgeRings(edgeMap, e0, e1);
@@ -2804,12 +2816,9 @@ void CreateEdges(SP::cMeshData* mesh)
         }
     }
 
-    SP::cEltArrayRef edgeMap;
-    edgeMap.mNumElts = mesh->mEltArrays.mpBegin[adjArray].mArray.mNumElts;
-    edgeMap.mData = 0;
-    edgeMap.mEltSize = 4;
-    edgeMap.mEltStride = 4;
-    AllocateEltArray(&edgeMap);
+    const SP::cEltArrayRef& adjData = mesh->mEltArrays.mpBegin[adjArray].mArray;
+    SP::cEltArrayRef edgeMap(adjData.mNumElts, 0, 4, 4, 0, false);
+    AllocViewE(&edgeMap);
     Memset32(edgeMap.mData, 0xffffffff, (int)(edgeMap.mEltSize * edgeMap.mNumElts) / 4);
 
     int numSections = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
@@ -2836,16 +2845,18 @@ void CreateEdges(SP::cMeshData* mesh)
                 n = vertIdx.mNumElts;
                 corners.resize(n);
                 const unsigned char* p = vertIdx.mData;
+                int* const out = corners.data();
                 for (int i = 0; i < n; i++) {
-                    corners[i] = *(const uint32_t*)p;
+                    out[i] = *(const uint32_t*)p;
                     p += vertIdx.mEltStride;
                 }
             } else if (vertIdx.mEltSize == 2) {
                 n = vertIdx.mNumElts;
                 corners.resize(n);
                 const unsigned char* p = vertIdx.mData;
+                int* const out = corners.data();
                 for (int i = 0; i < n; i++) {
-                    corners[i] = *(const unsigned short*)p;
+                    out[i] = *(const unsigned short*)p;
                     p += vertIdx.mEltStride;
                 }
             }
@@ -2856,39 +2867,39 @@ void CreateEdges(SP::cMeshData* mesh)
                 corners[i] = i;
         }
 
-        SpVector<int> remap(n);
-        int nTris = n / 3;
+        SpVector<int> remap(n, 0);
         int numOut = 0;
+        int nTris = n / 3;
         if (posIdx.mEltSize == 4)
-            CompactTriangles<uint32_t>(posIdx, adjIdx, edgeMap, corners, remap, nTris, numOut);
+            CompactTriangles<uint32_t>(posIdx, adjIdx, edgeMap, corners.data(), remap.data(), nTris, numOut);
         else if (posIdx.mEltSize == 2)
-            CompactTriangles<unsigned short>(posIdx, adjIdx, edgeMap, corners, remap, nTris, numOut);
+            CompactTriangles<unsigned short>(posIdx, adjIdx, edgeMap, corners.data(), remap.data(), nTris, numOut);
 
         EA::Thread::ThreadSleep(0);
         if (numOut == n)
             continue;
 
         corners.resize_inline(numOut);
-        SP::cEltArrayRef newIndices;
-        newIndices.mNumElts = corners.size();
-        newIndices.mData = (unsigned char*)corners.data();
-        newIndices.mEltSize = 4;
-        newIndices.mEltStride = 4;
+        SP::cEltArrayRef newIndices((int)corners.size(), corners.data(), 4, 4, 0, false);
         CopyEltArray(&newIndices, &mesh->mSections.mpBegin[s].mVertIndices);
-        remap.push_back(numOut);
+        const int end = numOut;
+        remap.push_back(end);
 
         SpVector<int> prims;
         FindPrimitives(mesh, &prims, s, 0, -1);
-        for (int i = 0; i < (int)prims.size(); i++) {
+        const int* const newCorner = remap.data();
+        const int nPrims = (int)prims.size();
+        for (int i = 0; i < nPrims; i++) {
             SP::cMDPrimitive& prim = mesh->mPrimitives.mpBegin[prims[i]];
-            prim.mStart = remap[prim.mStart];
-            prim.mEnd = remap[prim.mEnd];
+            prim.mStart = newCorner[prim.mStart];
+            prim.mEnd = newCorner[prim.mEnd];
         }
 
         if (adjIdx.mData) {
             MakeEltArrayUnique(&adjIdx);
             // collapse every ring to one representative (stored as -2 - rep)
-            for (int i = 0; i < section->mVertIndices.mNumElts; i++) {
+            const int nVerts = section->mVertIndices.mNumElts;
+            for (int i = 0; i < nVerts; i++) {
                 uint32_t vi = *(uint32_t*)(section->mVertIndices.mData + section->mVertIndices.mEltStride * i) & kEltSizeMask[section->mVertIndices.mEltSize];
                 uint32_t e = *(uint32_t*)(adjIdx.mData + adjIdx.mEltStride * vi) & kEltSizeMask[adjIdx.mEltSize];
                 if (EltAt<int>(edgeMap, (int)e) >= 0) {
@@ -3849,7 +3860,7 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace SP { class cIMaterialManager; cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
-    void m4a0(int*, int*);  // 0x006ec4a0
+    __declspec(noalias) void m4a0(int*, int*);  // 0x006ec4a0
 };
 
 // ---- items of slice s0072f830 ----
@@ -3935,7 +3946,7 @@ template<class T> struct vector {
     T*  mpEnd;
     T*  mpCapacity;
     u32_s0072_f830 mAllocator[2];
-    void DoInsertValue(T* pos, const T& value);              // 0x00424cf0, out of line, thiscall ret 8
+    __declspec(noalias) void DoInsertValue(T* pos, const T& value);   // 0x00424cf0, out of line, thiscall ret 8
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3991,16 +4002,32 @@ struct ArenaPair {
 };
 }
 namespace palette {
+struct ArenaSizeAlign {
+    int mSize, mAlignment;
+    ArenaSizeAlign(int size, int alignment) : mSize(size), mAlignment(alignment) {}
+};
+struct ArenaDescriptorArray {
+    ArenaPair mDescriptors[4];
+};
+struct ArenaDescriptor : ArenaDescriptorArray {
+    ArenaDescriptor() { (ArenaSizeAlign&)mDescriptors[0] = ArenaSizeAlign(0, 1); }
+};
+struct ArenaTargetResource {
+    void* mMemory[4];
+    ArenaTargetResource()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+}
+namespace palette {
 struct ArenaExportInfo {     // 0x38 bytes
     int   mTypeId;
     void* mpObject;
-    int   f08, f0c, f10, f14;
-    ArenaPair mPairs[4];
-    ArenaExportInfo() : mTypeId(0), mpObject(0), f08(0), f0c(0), f10(0), f14(0)
-    {
-        mPairs[0].a = 0;
-        mPairs[0].b = 1;
-    }
+    ArenaTargetResource mResource;
+    ArenaDescriptor     mDescriptor;
+    ArenaExportInfo() : mTypeId(0), mpObject(0) {}
 };
 }
 namespace palette {
@@ -4030,18 +4057,21 @@ struct SkinObject {
 namespace palette {
 struct Matrix44_s0072f9b0 {
     __m128 row[4];
-    Matrix44_s0072f9b0() {}
-    Matrix44_s0072f9b0(const Matrix44_s0072f9b0& o) { row[3] = o.row[3]; row[2] = o.row[2]; row[1] = o.row[1]; row[0] = o.row[0]; }
 };
 }
 namespace palette {
-inline void StoreColumn(const Matrix44_s0072f9b0& source, int c, float* out)
+// One lane of a vector, read when it is stored
+struct VectorLane {
+    __m128 mValue;
+    VectorLane(const __m128& value) : mValue(value) {}
+    __forceinline float Get(int c) const { return mValue.m128_f32[c]; }
+};
+__forceinline void StoreColumn(float* out, const VectorLane& row0, const VectorLane& row1, const VectorLane& row2, const VectorLane& row3, int c)
 {
-    Matrix44_s0072f9b0 m(source);
-    out[0] = m.row[0].m128_f32[c];
-    out[1] = m.row[1].m128_f32[c];
-    out[2] = m.row[2].m128_f32[c];
-    out[3] = m.row[3].m128_f32[c];
+    out[0] = row0.Get(c);
+    out[1] = row1.Get(c);
+    out[2] = row2.Get(c);
+    out[3] = row3.Get(c);
 }
 }
 namespace palette {
@@ -4243,10 +4273,11 @@ __declspec(noinline) void FUN_0072f9b0(palette::RWResource* resource, palette::v
             if (meshes->mpBegin != meshes->mpEnd) {
                 MatrixPalette* palette = new("Graphics", 0, 0, 0, 0) MatrixPalette(skin->mCount);
                 for (int m = 0; m < skin->mCount; ++m) {
+                    const __m128* const rows = skin->mpData[m].row;
                     float* dst = palette->mpData + m * 12;
-                    StoreColumn(skin->mpData[m], 0, dst);
-                    StoreColumn(skin->mpData[m], 1, dst + 4);
-                    StoreColumn(skin->mpData[m], 2, dst + 8);
+                    StoreColumn(dst, rows[0], rows[1], rows[2], rows[3], 0);
+                    StoreColumn(dst + 4, rows[0], rows[1], rows[2], rows[3], 1);
+                    StoreColumn(dst + 8, rows[0], rows[1], rows[2], rows[3], 2);
                 }
                 for (unsigned k = 0; k < (unsigned)(meshes->mpEnd - meshes->mpBegin); ++k)
                     meshes->mpBegin[k]->mStreams.push_back(StreamElem(0x12, 0, 0xe, 5, palette->GetBufferRef()));
@@ -4324,13 +4355,6 @@ extern "C" void __cdecl FUN_007320f0(int a4)
         } while (v_l4 != (int)0);
     }
     return;
-}
-
-// @ 0x00735470
-__declspec(noinline) void FUN_00735470(void)
-{
-    _ReadWriteBarrier();   // keeps the call in SP::cMeshClusterer::Cluster while the body is a skeleton
-    // PARTIAL: ~1.2 KB container routine; skeleton only.
 }
 
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
@@ -7359,6 +7383,130 @@ void SP::FinishEdges(cMeshData* meshData)
         }
     }
     primitives.resize(numPrimitives);
+}
+
+struct IndexArrayRef {                                                                        // EA::AutoRefCount
+    ::IntArray_00723680* mpObject;
+    __forceinline IndexArrayRef(::IntArray_00723680* object) : mpObject(object) { if (mpObject) ((port_00735960::Object*)mpObject)->AddRef(); }
+    __forceinline ~IndexArrayRef() { if (mpObject) ((port_00735960::Object*)mpObject)->Release(); }
+    __forceinline ::IntArray_00723680* operator->() const { return mpObject; }
+    __forceinline int& operator[](int i) const { return mpObject->mValues.mpBegin[i]; }
+};
+enum { kTriangleList = 4, kTriangleStrip = 5, kTriangleFan = 6, kQuadList = 7 };              // PrimRecord::mKind
+
+// Turns the mesh's strips, fans and quads into indexed triangle lists, and drops the primitives that are empty.
+// With makeIndexed, sections without vertex indices get them too. True if any section changed.
+// @ 0x00735470
+__declspec(noinline) bool __cdecl FUN_00735470(cSectionMesh_0073a4b0* mesh, bool makeIndexed)
+{
+    bool dropped = false;
+    bool changed = false;
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i) {
+        port_00735960::Stream& vertexIndices = (port_00735960::Stream&)mesh->mSections[i];
+        VecFC& primitives = mesh->mPrimitives;
+        int numIndices = 0;
+        bool convert = false;
+        for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+            PrimRecord& primitive = primitives.mpBegin[j];
+            if (primitive.m1 != i)
+                continue;
+            if (primitive.m2 >= primitive.m3) {
+                dropped = true;
+                primitive.mKind = 0;
+                continue;
+            }
+            switch (primitive.mKind) {
+            case kTriangleList:
+                numIndices += primitive.m3 - primitive.m2;
+                break;
+            case kTriangleStrip:
+                numIndices += (primitive.m3 - primitive.m2 - 2) * 3;
+                convert = true;
+                break;
+            case kTriangleFan:
+                numIndices += (primitive.m3 - primitive.m2 - 2) * 3;
+                convert = true;
+                break;
+            case kQuadList:
+                numIndices += (primitive.m3 - primitive.m2) * 3 / 2;
+                convert = true;
+                break;
+            default:
+                convert = true;
+                primitive.mKind = 0;
+                break;
+            }
+        }
+        if (convert || (makeIndexed && !vertexIndices.mpData)) {
+            IndexArrayRef indices(new ("Graphics", 0, 0, 0, 0) ::IntArray_00723680(numIndices));
+            int n = 0;
+            for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+                PrimRecord& primitive = primitives.mpBegin[j];
+                if (primitive.m1 != i || !primitive.mKind)
+                    continue;
+                const int offset = n - primitive.m2;
+                switch (primitive.mKind) {
+                case kTriangleList:
+                    for (int k = primitive.m2; k < primitive.m3; ++k)
+                        indices[n++] = k;
+                    break;
+                case kTriangleStrip:
+                    for (int k = primitive.m2; k < primitive.m3 - 2; k += 2) {
+                        indices[n++] = k;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 3;
+                        indices[n++] = k + 2;
+                    }
+                    break;
+                case kTriangleFan:
+                    for (int k = primitive.m2; k < primitive.m3 - 2; ++k) {
+                        indices[n++] = 0;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                    }
+                    break;
+                case kQuadList:
+                    for (int k = primitive.m2; k < primitive.m3; k += 4) {
+                        indices[n++] = k;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                        indices[n++] = k;
+                        indices[n++] = k + 2;
+                        indices[n++] = k + 3;
+                    }
+                    break;
+                default:
+                    dropped = true;
+                    break;
+                }
+                primitive.m3 += offset;
+                primitive.m2 += offset;
+                primitive.mKind = kTriangleList;
+            }
+            if (vertexIndices.mpData) {
+                for (int k = 0; k < numIndices; ++k) {
+                    int& index = indices[k];
+                    index = port_00735960::gnElementMask[vertexIndices.mnType] & *(const unsigned*)(vertexIndices.mpData + vertexIndices.mnStride * index);
+                }
+            }
+            vertexIndices = ((port_00735960::DataBlock*)indices.mpObject)->GetStream();
+            changed = true;
+        }
+    }
+    if (dropped) {
+        VecFC& primitives = mesh->mPrimitives;
+        int numPrimitives = 0;
+        for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+            if (primitives.mpBegin[j].mKind) {
+                primitives.mpBegin[numPrimitives] = primitives.mpBegin[j];
+                ++numPrimitives;
+            }
+        }
+        primitives.resize(numPrimitives);
+    }
+    return changed;
 }
 
 struct Vec32 { void resize(unsigned int n); };         // 0x00475260
@@ -10961,7 +11109,6 @@ ChartPackerDtor_s00724700::~ChartPackerDtor_s00724700()
 }
 
 extern "C" unsigned char g_015fd918[];
-void FUN_00735470(void);
 struct il2c_vc0_s00728af0 {
     virtual ~il2c_vc0_s00728af0();
 };
@@ -11066,7 +11213,7 @@ void SP::cMeshClusterer::Cluster(SP::cMeshData* a4, float a8)
     }
     ::SP::PushIndices((SP::cMeshData*)t1056);
     t1062 = (int)(*(int*)((char*)((int)(self)) + 8));
-    ((void (__cdecl*)(int, int))&::FUN_00735470)(t1062, 1);
+    ::FUN_00735470((::cSectionMesh_0073a4b0*)t1062, true);
     t1066 = (int)(*(int*)((char*)((int)(self)) + 8));
     ::ExportSubMeshRemap((SP::cMeshData*)t1066);
     G1_s00728af0 o1;
