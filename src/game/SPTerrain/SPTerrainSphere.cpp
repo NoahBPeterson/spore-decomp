@@ -9390,10 +9390,7 @@ void PlanetPass::Run(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
     TerrainParams* tp = terrain->params;
     const Vec3f p = MkV(sv[i0], sv[i1], sv[i2]);
     const Vec3f& range = *(const Vec3f*)&tp->a;
-    ScatterVec4 q;
-    q.z = tp->c;
-    q.x = range.x;
-    q.y = range.y;
+    const ScatterVec4 q = MkV4(range.x, range.y, range.z);
     ScatterVertex* verts;
     float out4[4];
     uint32_t lockInfo;
