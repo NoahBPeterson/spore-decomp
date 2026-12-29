@@ -14,6 +14,7 @@
 #include <math.h>
 #include "SP/GonzagoSystems.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
+#include "SPGonzago/StandInCallees.h"
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     void d1e0(int);  // 0x00c0d1e0
 };
@@ -30,10 +31,6 @@ struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
-};
-struct Vec3f;
-struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
 };
 struct Vec3;
 struct ObstaclePoint;
@@ -431,7 +428,7 @@ bool __cdecl POSSE_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, i
     cActionStatus* const status = block;
     if (avatar->mpBehaviorTree->m1d8 != 0x13fefca7)
         return false;
-    if (ComputeBodyDistance(SpatialOf(self), SpatialOf(avatar), 1) > 5.0f) {
+    if (ComputeBodyDistance(SpatialOf(self), SpatialOf(avatar), 1) > kFive) {
         status->mResult = 0;
         ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         const cSPVector3 offset = Offset(*(const cSPVector3*)self->mLoco.GetPosition(), *(const cSPVector3*)avatar->mLoco.GetPosition());
