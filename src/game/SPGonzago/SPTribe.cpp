@@ -4231,6 +4231,7 @@ extern u8 g_HotSpotLess;                                                     // 
 uint64_t g_NextFishTime;                                                     // 0x01695368
 struct CubeIndex {
     int x, y, face;
+    uint32_t MakeKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }   // the same without the ordered load
     uint32_t GetKey() const
     {
         const volatile int& column = x;  // Keep the column load ahead of the face shift.
@@ -10885,7 +10886,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
             cell.x = cellX;
             cell.y = cellY;
             {
-                const uint32_t key = cell.GetKey();
+                const uint32_t key = cell.MakeKey();
                 const HotSpotRange range = HotSpotsEqualRange(key);
                 if (range.first != range.second) {
                     bFound = true;
@@ -10910,7 +10911,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
         spot.mFood = spot.mMaxFood = mig_c9ae30::Max(food, 1.0f);
         spot.mResupply = resupply;
         spot.mStartTime = now;
-        result = spot.mCube.GetKey();
+        result = spot.mCube.MakeKey();
         {
             const uint32_t key = result;
             ((HotSpotMapRef*)&g_HotSpots)->at(&key)->Assign(spot);
