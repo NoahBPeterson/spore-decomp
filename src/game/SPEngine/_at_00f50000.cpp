@@ -4363,7 +4363,10 @@ namespace s00f5f7e0 {
 struct RawMatrix3 { float f[9]; };
 struct OutRow_s00f5f7e0 { cSPVector3 v; float w; };
 
-extern Matrix3 g_Identity3;       // 0x016c9440
+// the identity matrix, one float at a time
+extern float g_IdentityXX, g_IdentityXY, g_IdentityXZ;   // 0x016c9440
+extern float g_IdentityYX, g_IdentityYY, g_IdentityYZ;   // 0x016c944c
+extern float g_IdentityZX, g_IdentityZY, g_IdentityZZ;   // 0x016c9458
 
 struct cTransform_s00f5f7e0 {               // 0x38
     uint16_t mFlags;
@@ -4371,13 +4374,28 @@ struct cTransform_s00f5f7e0 {               // 0x38
     cSPVector3 mTranslation;
     float mScale;
     Matrix3 mRotation;
-    void RotateZ(float angle);                         // 0x007d1ac0
-    void PostTransformBy(const cTransform_s00f5f7e0& parent) { ((::EA::Swarm::cTransform*)this)->PostTransformBy(*(const ::EA::Swarm::cTransform*)&parent); }   // 0x00a8a140
+    // noalias: both write only the transform itself, and retail relies on that
+    __declspec(noalias) void RotateZ(float angle);                                   // 0x007d1ac0
+    __declspec(noalias) void PostTransformBy(const cTransform_s00f5f7e0& parent);    // 0x00a8a140
 };
+static __forceinline void SetIdentity(Matrix3& m)
+{
+    m.row[0] = cSPVector3(g_IdentityXX, g_IdentityXY, g_IdentityXZ);
+    m.row[1] = cSPVector3(g_IdentityYX, g_IdentityYY, g_IdentityYZ);
+    m.row[2] = cSPVector3(g_IdentityZX, g_IdentityZY, g_IdentityZZ);
+}
 
 
-struct FloatVec_s00f5f7e0 { float* mpBegin; float* mpEnd; float* mpCap; };
-struct Vec3Vec_s00f5f7e0 { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
+struct FloatVec_s00f5f7e0 {
+    float* mpBegin; float* mpEnd; float* mpCap;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const float& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct Vec3Vec_s00f5f7e0 {
+    cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const cSPVector3& operator[](uint32_t i) const { return mpBegin[i]; }
+};
 
 struct Particle_s00f5f7e0 {
     Particle_s00f5f7e0* mpNext;      // +0x00
@@ -4415,16 +4433,21 @@ struct IVertexStream_s00f5f7e0 {
 inline float EvalCurve(const FloatVec_s00f5f7e0& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        float a = v.mpBegin[i];
-        return (v.mpBegin[i + 1] - a) * frac + a;
+        const float& a = v[i];
+        const float& b = v[i + 1];
+        return (b - a) * frac + a;
     }
-    return v.mpBegin[i];
+    return v[i];
 }
-
+inline float EvalCurve(const FloatVec_s00f5f7e0& v, float t)
+{
+    return EvalCurve(v, v.size() - 1, t);
+}
 inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
     cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
@@ -4437,18 +4460,33 @@ inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 {
     cSPVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
 }
-
 inline cSPVector3 EvalColorCurve(const Vec3Vec_s00f5f7e0& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
-        return v.mpBegin[i] + d * frac;
+        return (v[i + 1] - v[i]) * frac + v[i];
     }
-    return v.mpBegin[i];
+    return v[i];
+}
+inline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z);
+}
+inline float LengthOf(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+static __forceinline cSPVector3& operator/=(cSPVector3& v, float s)
+{
+    const float inverse = 1.0f / s;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
 }
 
 struct cSwarmWriterB_s00f5f7e0 {
@@ -4478,50 +4516,39 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
 {
     EmitterInfo_s00f5f7e0* info = mpInfo;
     Particle_s00f5f7e0* p = mpHead;
-    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
-    uint32_t offColor = mAlphaOffset;
-    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
-    uint32_t offMatrix = mColorOffset;
+    const uint32_t nColor = info->mColorCurve.size() - 1;
+    const uint32_t nAlpha = info->mAlphaCurve.size() - 1;
+    const uint32_t nScale = info->mScaleCurve.size() - 1;
+    const uint32_t offMatrix = mColorOffset;
+    const uint32_t offColor = mAlphaOffset;
     int remaining = mRemaining;
-    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
-    char* buf;
-    int stride;
     while (remaining > 0) {
+        char* buf;
+        int stride;
         int n = pStream->Acquire(remaining, &buf, &stride);
         remaining -= n;
         if (n > 0) {
+            int left = n;
             do {
                 float t = p->mAge / p->mLifetime;
                 cTransform_s00f5f7e0 xf;
-                xf.mTranslation = cSPVector3(p->mPos);
+                const cSPVector3 position(p->mPos);
                 cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                cSPVector3 col;
-                col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
-                col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
-                col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
+                const cSPVector3 col = *(const cSPVector3*)p->mColorMul * c * *(const cSPVector3*)mColorMul;
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
-                xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
-                xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
-                xf.mModificationCount = 2;
+                SetIdentity(xf.mRotation);
+                xf.mScale = (p->mSize * mSizeMul) * scale;
+                xf.mTranslation = position;
                 xf.mFlags = 4;
-                scale = (p->mSize * mSizeMul) * scale;
-                xf.mScale = scale;
-                uint8_t mode = mpInfo->mOrientMode;
-                if (mode >= 2 && mode <= 4) {
-                    cSPVector3 dir(p->mDir);
+                xf.mModificationCount = 2;
+                if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
                     Matrix3 m;
-                    m.row[0] = cSPVector3(g_Identity3.row[0]);
-                    m.row[1] = cSPVector3(g_Identity3.row[1]);
-                    m.row[2] = cSPVector3(g_Identity3.row[2]);
-                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
-                    if (0.0f < len) {
-                        float inv = 1.0f / len;
-                        dir.x = inv * dir.x;
-                        dir.y = dir.y * inv;
-                        dir.z = dir.z * inv;
-                    }
+                    SetIdentity(m);
+                    cSPVector3 dir(p->mDir);
+                    float len = LengthOf(dir);
+                    if (len > 0.0f)
+                        dir /= len;
                     switch (mpInfo->mOrientMode) {
                     case 2: BuildBasisMode2(&dir, &m); break;
                     case 3: BuildBasisMode3(&dir, &m); break;
@@ -4531,22 +4558,20 @@ void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
                     xf.mFlags = 6;
                     xf.mModificationCount = 3;
                 }
-                float rot = EvalCurve(mpInfo->mSpinCurve,
-                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
+                float rot = EvalCurve(mpInfo->mSpinCurve, t);
                 xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * ::gDegToRad);
                 xf.PostTransformBy(mWorld);
-                float s = xf.mScale;
-                OutRow_s00f5f7e0* d = (OutRow_s00f5f7e0*)(buf + offMatrix);
-                d[0].v = xf.mRotation.row[0] * s;
-                d[1].v = xf.mRotation.row[1] * s;
-                d[2].v = xf.mRotation.row[2] * s;
-                d[3].v = xf.mTranslation;
-                OutRow_s00f5f7e0* e = (OutRow_s00f5f7e0*)(buf + offColor);
-                e->v = col;
-                e->w = alpha;
+                const float size = xf.mScale;
+                OutRow_s00f5f7e0* out = (OutRow_s00f5f7e0*)(buf + offMatrix);
+                out++->v = xf.mRotation.row[0] * size;
+                out++->v = xf.mRotation.row[1] * size;
+                out++->v = xf.mRotation.row[2] * size;
+                out->v = xf.mTranslation;
+                *(cSPVector3*)(buf + offColor) = col;
+                *(float*)(buf + offColor + 12) = alpha;
                 buf += stride;
                 p = p->mpNext;
-            } while (--n != 0);
+            } while (--left != 0);
         }
         pStream->Commit();
     }
@@ -4576,7 +4601,9 @@ uint32_t kSurfacePinFlags = 14u;   // 0x015b0c3c
 uint32_t kSurfaceEmitFlags = 224u;   // 0x015b0c60
 }}}
 namespace s00f5f7e0 {
-Matrix3 g_Identity3;   // 0x016c9440
+float g_IdentityXX, g_IdentityXY, g_IdentityXZ;   // 0x016c9440
+float g_IdentityYX, g_IdentityYY, g_IdentityYZ;   // 0x016c944c
+float g_IdentityZX, g_IdentityZY, g_IdentityZZ;   // 0x016c9458
 }
 
 // Globals this file owns
