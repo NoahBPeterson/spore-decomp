@@ -2,6 +2,7 @@
 // game's species panel (SPGonzago/SPUISpace.cpp, 0x010727e0) calls them.
 #ifndef GAME_SPGONZAGO_SPECIESPANELCALLEES_H
 #define GAME_SPGONZAGO_SPECIESPANELCALLEES_H
+#include "SPGonzago/SpaceFocusCallees.h"   // cSPEditorSpeciesManager_s004d_f2d0::GetProfile
 struct cCityData_s00ff_c0c0 {            // SPGonzago/SmallFunctions.cpp
     bool GetTurretLocations();           // 0x00ffc0c0
 };
@@ -17,11 +18,4 @@ struct cModalWin_7f60_s0081_2d80 {       // Spui/SmallFunctions.cpp
 struct SlotHolder {                      // SPGonzago/_at_00ae73e0.cpp
     void SetSlider(void* a, void* b, int c, char on);   // 0x00ae7e10
 };
-namespace SP {
-struct cSpeciesProfile_s004d_f2d0;
-class cSPEditorSpeciesManager_s004d_f2d0 {   // SPBake/SPEditorSpeciesManager.cpp; SP/SpeciesManagerTypes.h also defines Key's operator!= inline, which changes 0x00bbcb90
-public:
-    cSpeciesProfile_s004d_f2d0* GetProfile(const EA::ResourceMan::Key& key);
-};
-}
 #endif
