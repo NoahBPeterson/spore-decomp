@@ -577,6 +577,15 @@ void cMixModeManagerImpl::Shutdown()
 }} // namespace SP::Audio
 extern "C" void* gpGlobalUI;
 
+namespace SP { namespace Audio {
+static __forceinline void StartModeInMap(const ModeMap& modes, uint32_t id)
+{
+    ModeIterator it = modes.find(id);
+    if (modes.end_node() != it.mpNode)
+        MixMode_Start(it.mpNode->second.mpObject);
+}
+}} // namespace SP::Audio
+
 // @ 0x00ea9dd0
 namespace SP { namespace Audio {
 bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
@@ -585,12 +594,13 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
     switch (messageID) {
     case 0x238de9c:
         StopMode(0xcc2efa4a, false);
-        return true;
+        break;
     case 0x22d1adc: {
         StopMode(0x3ed3bf9, false);
         uint32_t key = msg[2];
-        KeyModePair* it = sMessageModes1.find(key);
-        if (it == sMessageModes1.end())
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes1.find(lookupKey);
+        if (sMessageModes1.end() == it)
             return true;
         uint32_t mode = it->second;
         if (mbFlag68 || key != 0x2ccd1d2 || mode != 0xf9fe9926)
@@ -613,12 +623,13 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
             StopMode(0x2d329d5f, false);
         if (IsModeActive(0x1a27f146))
             StopMode(0x1a27f146, false);
-        return true;
+        break;
     }
     case 0x212d3e7: {
         uint32_t key = msg[4];
-        KeyModePair* it = sMessageModes1.find(key);
-        if (it != sMessageModes1.end()) {
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes1.find(lookupKey);
+        if (sMessageModes1.end() != it) {
             uint32_t mode = it->second;
             StopMode(mode, false);
             if (mode == 0x69676f4d)
@@ -626,173 +637,174 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
         }
         StartMode(0x3ed3bf9);
         ((cAudioSystem*)SP::AudioSystem())->SetPause(0.0f);
-        return true;
+        break;
     }
     case 0x248975f:
         StopMode(mCurrentContext, false);
         StartMode(0xc2b96aae);
         mCurrentContext = 0xc2b96aae;
-        return true;
+        break;
     case 0x248976a:
         StopMode(mCurrentContext, false);
         StartMode(0xd69af078);
         mCurrentContext = 0xd69af078;
-        return true;
+        break;
     case 0x2489766:
         StopMode(mCurrentContext, false);
         StartMode(0x79e526cb);
         mCurrentContext = 0x79e526cb;
-        return true;
+        break;
     case 0x3867294:
         if (pMessage)
             StartMode(0xa1638df0);
         else
             StopMode(0xa1638df0, false);
-        return true;
+        break;
     case 0x3e9a620:
         StartMode(0xf8bfa142);
-        return true;
+        break;
     case 0x3ac86ad:
         StartMode(0x2a04d2ef);
-        return true;
+        break;
     case 0x3e9a625:
         StopMode(0xf8bfa142, false);
-        return true;
+        break;
     case 0x47d2b68: {
         uint32_t key = msg[0];
-        KeyModePair* it = sMessageModes2.find(key);
-        if (it != sMessageModes2.end())
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes2.find(lookupKey);
+        if (sMessageModes2.end() != it)
             StopMode(it->second, false);
         StopMode(0xc3b6e28f, false);
-        return true;
+        break;
     }
     case 0x4471c60:
         StopMode(0x38432c22, false);
-        return true;
+        break;
     case 0x47d7cc5:
         StartMode(0xed1b527e);
-        return true;
+        break;
     case 0x49731a9:
         StartMode(0x321723de);
-        return true;
+        break;
     case 0x490a868: {
         StartMode(0xc3b6e28f);
         uint32_t key = msg[0];
-        KeyModePair* it = sMessageModes2.find(key);
-        if (it != sMessageModes2.end())
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes2.find(lookupKey);
+        if (sMessageModes2.end() != it)
             StartMode(it->second);
-        return true;
+        break;
     }
     case 0x47d7cc6:
         StopMode(0xed1b527e, false);
-        return true;
+        break;
     case 0x49731ad:
         StopMode(0x321723de, false);
-        return true;
+        break;
     case 0x4a07018:
         StartMode(0x38432c22);
-        return true;
+        break;
     case 0x49790b2:
         StartMode(0xcc2efa4a);
-        return true;
+        break;
     case 0x4c7032b:
         StartMode(0x41601d81);
-        return true;
+        break;
     case 0x4c70cc0:
         StartMode(0xb667073e);
-        return true;
+        break;
     case 0x4c703a5:
         StopMode(0x41601d81, false);
-        return true;
+        break;
     case 0x4c70ce5:
         StopMode(0xb667073e, false);
-        return true;
+        break;
     case 0x4fd2bd3:
         StopMode(0xb6755dd6, false);
-        return true;
+        break;
     case 0x4fd2bce:
         StartMode(0xb6755dd6);
-        return true;
-    case 0x539a4ce: {
-        ModeIterator it = mModes.find(0xe50be14b);
-        if (it.mpNode != mModes.end_node())
-            MixMode_Start(it->second.mpObject);
-        return true;
-    }
+        break;
+    case 0x539a4ce:
+        StartModeInMap(mModes, 0xe50be14b);
+        break;
     case 0x5b07bda:
         StartMode(0x47395ae5);
-        return true;
+        break;
     case 0x546bbb8:
         if (pMessage)
             StartMode(0x1dfbe8cc);
         else
             StopMode(0x1dfbe8cc, false);
-        return true;
+        break;
     case 0x539a4cf:
         StopMode(0xe50be14b, false);
-        return true;
+        break;
     case 0x5b07be5:
         StopMode(0x47395ae5, false);
-        return true;
+        break;
     case 0x5c81b25:
         StopMode(0xdf1030f7, false);
-        return true;
+        break;
     case 0x5c81b19:
         StartMode(0xdf1030f7);
-        return true;
+        break;
     case 0x5e902d3:
         StopMode(0xcdde2d78, false);
-        return true;
+        break;
     case 0x604c6e0:
         StartMode(0x4bbc71ca);
-        return true;
+        break;
     case 0x604a973:
         StartMode(0xcdde2d78);
-        return true;
+        break;
     case 0x604c6f4:
         StopMode(0x4bbc71ca, false);
-        return true;
+        break;
     case 0x604d85d:
         StopMode(0xf3f05329, false);
-        return true;
+        break;
     case 0x604d856:
         StartMode(0xf3f05329);
-        return true;
+        break;
     case 0x60c8707: {
         uint32_t key = msg[2];
-        KeyModePair* it = sMessageModes3.find(key);
-        if (it != sMessageModes3.end())
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes3.find(lookupKey);
+        if (sMessageModes3.end() != it)
             StartMode(it->second);
-        return true;
+        break;
     }
     case 0x6202731:
         StopMode(0x577eef2b, false);
         StartMode(0xcbc1c57);
-        return true;
+        break;
     case 0x61d72de:
         StopMode(0x321723de, true);
-        return true;
+        break;
     case 0x60c874f: {
         uint32_t key = msg[2];
-        KeyModePair* it = sMessageModes3.find(key);
-        if (it != sMessageModes3.end())
+        const uint32_t lookupKey = key;
+        KeyModePair* it = sMessageModes3.find(lookupKey);
+        if (sMessageModes3.end() != it)
             StopMode(it->second, false);
-        return true;
+        break;
     }
     case 0x66f8f25:
         StartMode(0xf9fe9926);
         mbFlag68 = true;
-        return true;
+        break;
     case 0x695d2ed:
         StartMode(0xcbc1c57);
-        return true;
+        break;
     case 0x691a1c3:
         StopMode(0xcbc1c57, false);
         StartMode(0x577eef2b);
-        return true;
+        break;
     case 0x695d2f5:
         StopMode(0xcbc1c57, false);
-        return true;
+        break;
     case 0x74baf67: {
         uint32_t startIndex = msg[2];
         uint32_t stopIndex = msg[4];
@@ -801,31 +813,33 @@ bool cMixModeManagerImpl::HandleMessage(uint32_t messageID, void* pMessage)
             StopMode(modes[stopIndex], false);
         if (startIndex < 3)
             StartMode(modes[startIndex]);
-        return true;
+        break;
     }
     case 0x3ac86b5:
     case 0x69c3314:
         StopMode(0x2a04d2ef, false);
-        return true;
+        break;
     case 0x7c7686f:
         StartMode(0xcc2efa4a);
         StartMode(0xf9fe9926);
         mbFlag68 = true;
-        return true;
+        break;
     case 0x7e36045:
         if (!pMessage)
             StopMode(0xfff641ab, false);
         else
             StopMode(0x250fc692, false);
-        return true;
+        break;
     case 0x7e36032:
         if (!pMessage)
             StartMode(0xfff641ab);
         else
             StartMode(0x250fc692);
-        return true;
+        break;
+    default:
+        return false;
     }
-    return false;
+    return true;
 }
 }} // namespace SP::Audio
 

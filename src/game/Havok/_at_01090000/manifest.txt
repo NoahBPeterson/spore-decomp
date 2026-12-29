@@ -17,7 +17,6 @@
 ../src/game/Havok/_at_01090000.cpp  ??1hkPoweredHingeConstraintData@@UAE@XZ  01092d80  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getConstraintInfo@hkPoweredChainData@@UBEXAAUhkConstraintInfo@@@Z  01093660  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?getRuntimeInfo@hkPoweredChainData@@UBEXVhkBool_s0109_2e10@@AAURuntimeInfo@hkConstraintData_s0109_2e10@@@Z  010936a0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
-../src/game/Havok/_at_01090000.cpp  ?quaternionError@@YAXABVhkQuaternion_s0109_2e10@@0AAVhkVector4_s0109_2e10@@@Z  010936c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?AdjustCost@cSPToolStrategy@SP@@QAEHH@Z  010937e0  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ??1hkPoweredChainData@@UAE@XZ  01093810  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01090000.cpp  ?calcMotorData@hkPositionConstraintMotor@@UAEXABVhkConstraintMotorInput_s0109_38e0__motors@@AAVhkConstraintMotorOutput_s0109_38e0__motors@@@Z  01094210  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

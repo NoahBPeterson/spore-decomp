@@ -2,3 +2,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?DamageCombatantsInRadius@@YI_NPAUCStub@@PAXPAUcNoun@@PAUcQuat@@@Z  00bdfb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FillCulturalTargetPoints@cSimObject@@QAEXXZ  00bdaf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be41b0@S@@QAEXXZ  00be41b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7160@@YAXXZ  00bd7160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
 # <va> <diff-bytes> <reason>
-01066390 193 complete camera-relative screen distance; GetCameraLocationInfo, two projections, sqrtf, 25% window-height clamp; flags /O2 /MD /Gy /TP /arch=SSE; difftest UNSUPPORTED (unresolved _sqrtf)

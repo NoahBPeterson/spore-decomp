@@ -2874,7 +2874,7 @@ extern "C" float* FUN_00e5eb20_f(float* out, int cell); // 0x00e5eb20
 float gK_1414a84 = 3.5f;         // 0x01414a84  3.5f
 float gK_1483f34 = 4.5f;         // 0x01483f34  4.5f
 float gK_13eecd8 = 20.0f;         // 0x013eecd8  20.0f
-extern "C" void  FUN_00e5f010(int a, int b, float d, int c);               // 0x00e5f010
+namespace SP { void sCellPullToward(int handle, int target, float distance, bool keep); }   // 0x00e5f010
 static void FUN_00e79460(int center, int pool, float radius, int exclude);                      // 0x00e79460
 namespace SP { int   sIsOffScreen(void* cell); }                                 // 0x00e5cde0 cell-visibility
 float gK_1471064 = 0.5f;         // 0x01471064  0.5f
@@ -15848,7 +15848,7 @@ __declspec(noinline) void FUN_00e794f0(int a, int b, float c, char back)
     char* other = gspCellGame->mCellPool.GetSafe(a);
     if (other) {
         if (FUN_00e5cde0((CellBody_s00e79460*)other)) {
-            FUN_00e5f010(*(int*)other, gspCellGame->mAvatarCellIndex, gK_1483f34, 0);
+            SP::sCellPullToward(*(int*)other, gspCellGame->mAvatarCellIndex, gK_1483f34, false);
         }
         FUN_00e780a0(a, 1, c, 0);
     }
@@ -15859,14 +15859,14 @@ __declspec(noinline) void FUN_00e794f0(int a, int b, float c, char back)
         gspCellCamera->mPosition = position;
         gspCellCamera->mTarget = gspCellCamera->mPosition;
         gspCellCamera->mOffset = gspCellCamera->mPosition;
-        FUN_00e5f010(gspCellGame->mCameraCell, gspCellGame->mAvatarCellIndex, gK_1483f34, 0);
+        SP::sCellPullToward(gspCellGame->mCameraCell, gspCellGame->mAvatarCellIndex, gK_1483f34, false);
     } else {
         const float followTime = gK_1486110;
         *(int*)(self + 0x170) = gspCellGame->mCameraCell;
         gspCellState_s00e7_77a0->mFieldE0 = gspCellGame->mAvatarCellIndex;
         gspCellState_s00e7_77a0->mFieldF4 = followTime;
         gspCellState_s00e7_77a0->mField80 = gK_13eecd8;
-        FUN_00e5f010(gspCellGame->mAvatarCellIndex, gspCellGame->mCameraCell, gK_1483f34, 0);
+        SP::sCellPullToward(gspCellGame->mAvatarCellIndex, gspCellGame->mCameraCell, gK_1483f34, false);
     }
     *(char*)(gCellGame + 0x518c) = 0;
 }
@@ -23238,6 +23238,55 @@ float sCellRayAngle(cCell* cell)
     if (d >= gAngleUnit)
         d -= gCellTwoPi;
     return d;
+}
+}
+
+__forceinline float Length_s00e5f010(const cSPVector3& v)
+{
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    return sqrtf(square);
+}
+__forceinline cSPVector3 NormalizedSafe_s00e5f010(cSPVector3 v)
+{
+    cSPVector3 direction;
+    SP::normalized_safe(&direction, &v);
+    return direction;
+}
+
+// @ 0x00e5f010
+// Brings a cell that is farther than `distance` from the target back to that distance, unless `keep` is set.
+namespace SP {
+void sCellPullToward(int handle, int target, float distance, bool keep)
+{
+    cCell* cell = (cCell*)gspCellGame->mCellPool.GetSafe(handle);
+    cCell* center = (cCell*)gspCellGame->mCellPool.GetSafe(target);
+    if (center && cell) {
+        cSPVector3 step;
+        step.x = 0.0f;
+        step.y = 0.0f;
+        step.z = 0.0f;
+        cSPVector3 offset;
+        const float x = center->mPosition.x;
+        offset.x = cell->mPosition.x - x;
+        const float y = center->mPosition.y;
+        offset.y = cell->mPosition.y - y;
+        const float z = center->mPosition.z;
+        offset.z = cell->mPosition.z - z;
+        if (!keep && Length_s00e5f010(offset) > distance) {
+            {
+                const cSPVector3 direction = NormalizedSafe_s00e5f010(offset);
+                step.x = direction.x * distance;
+                step.y = direction.y * distance;
+                step.z = direction.z * distance;
+            }
+            step.x += x;
+            step.y += y;
+            step.z += z;
+            sCellSetPosition(*(cSPCell*)cell, cSPVector3(step));
+        }
+    }
 }
 }
 

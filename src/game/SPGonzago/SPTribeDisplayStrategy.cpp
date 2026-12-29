@@ -30,6 +30,8 @@ extern "C" void* const kRefCountBaseVtbl[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/MathUtilities.h"
 #include "EA/UTFWin/AllocAligned.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/RectT.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 #include "EA/COM/IRefCount.h"
@@ -5240,44 +5242,46 @@ void cTribeDisplayStrategy_s00cc_d050::DrawLayer(void* p2, unsigned p3, unsigned
 }
 
 // ---- helpers for the migrated Activate (0x00ccdd70)
-template <class R, class A> inline R V1_dd70(void* o, int off, A a) { return ((R(__thiscall*)(void*, A))(*(void***)o)[off / 4])(o, a); }
-template <class R, class A, class B, class C> inline R V3_dd70(void* o, int off, A a, B b, C c) { return ((R(__thiscall*)(void*, A, B, C))(*(void***)o)[off / 4])(o, a, b, c); }
-struct Vec3_s00cc_dd70 { float x, y, z; };
+struct Vec3_s00cc_dd70 { float x, y, z; Vec3_s00cc_dd70(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct RefA_s00cc_dd70 { virtual void AddRef(); virtual void Release(); };                          // slots 0/1
 struct RefB_s00cc_dd70 { virtual void Dtor(int); virtual void AddRef(); virtual void Release(); };   // slots 1/2
-struct RCObj_s00cc_dd70 { virtual void Del(int); int ref; };                                       // intrusive +4
-template <class T> inline void SetA_dd70(T*& slot, T* nv)
-{
-    T* old = slot;
-    if (nv != old) {
-        if (nv) nv->AddRef();
-        slot = nv;
-        if (old) old->Release();
-    }
-}
-template <class T> inline void SetC_dd70(T*& slot, T* nv)
-{
-    T* old = slot;
-    if (nv != old) {
-        if (nv) ++nv->ref;
-        slot = nv;
-        if (old && --old->ref == 0) {
-            old->ref = 1;
-            old->Del(1);
+struct RCObj_s00cc_dd70 {                                             // counts its own references
+    int ref;                                                          // +4
+    RCObj_s00cc_dd70() : ref(0) {}
+    virtual ~RCObj_s00cc_dd70() {}
+    void AddRef() { ++ref; }
+    int Release()
+    {
+        int left = (*(volatile int*)&ref += -1);
+        if (left == 0) {
+            ref = 1;
+            delete this;
+            return 0;
         }
+        return left;
     }
-}
+};
+// EA::UTFWin::IWindow, with an int for SetFlag's second argument: retail widens the bool before the call.
+struct FlagWindow_s00cc_dd70 {
+    virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3(); virtual void f4(); virtual void f5(); virtual void f6(); virtual void f7();
+    virtual void f8(); virtual void f9(); virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13(); virtual void f14(); virtual void f15();
+    virtual void f16(); virtual void f17(); virtual void f18(); virtual void f19(); virtual void f20(); virtual void f21(); virtual void f22(); virtual void f23();
+    virtual void f24(); virtual void f25(); virtual void f26(); virtual void f27(); virtual void f28(); virtual void f29(); virtual void f30();
+    virtual void SetFlag(int nFlag, int bOn);                             // slot 31 (0x7c)
+};
+struct NameString_s00cc_dd70 { const wchar_t *b, *e, *c; const wchar_t* c_str() const { return b; } };
 struct Layout_s00cc_dd70 : RefB_s00cc_dd70 {
     Layout_s00cc_dd70* Ctor();                                            // 0x00810000 thiscall
     bool Init(const wchar_t* name, u32 id, int a, u32 b);                 // 0x00812160
     void SetVisibility(int v);                                            // 0x00810590
 };
 struct PosseSet_s00cc_dd70 : RCObj_s00cc_dd70 {
-    PosseSet_s00cc_dd70() { ref = 0; z[0] = z[1] = z[2] = z[3] = z[4] = z[5] = 0; }
-    int z[6];
+    PosseSet_s00cc_dd70() { memset(slots, 0, sizeof(slots)); }
+    virtual ~PosseSet_s00cc_dd70();
+    void* slots[6];
     void Init();                                                          // 0x00cca230
 };
-struct Window_s00cc_dd70 : RefA_s00cc_dd70 { char pad[0x80]; };
+typedef EA::UTFWin::IWindow Window_s00cc_dd70;
 struct TribeUI_s00cc_dd70 {
     virtual void s0(); virtual void s1(); virtual void Setup(const void* p);   // slot 2
     int pad;
@@ -5296,12 +5300,17 @@ struct ModeStrategy_s00cc_dd70 : RefA_s00cc_dd70 {
     void SetFlag(int v);                                                  // 0x00e31160
     u8 GetFlag();                                                         // 0x00e31170
 };
-struct CivMinimap_s00cc_dd70 : RefA_s00cc_dd70 {
+struct CivMinimapWinProc_s00cc_dd70 { virtual void w(); };
+struct CivMinimap_s00cc_dd70 : RefA_s00cc_dd70, CivMinimapWinProc_s00cc_dd70 {
     CivMinimap_s00cc_dd70* Ctor(int w, int h, const Vec3_s00cc_dd70* a, const Vec3_s00cc_dd70* b, float f, int z);  // 0x00e0fc90
 };
+extern "C" int __fastcall FUN_005f4f80(char* self, int, int, int, int, int, int, int, int);   // 0x005f4f80
 struct Swatch_s00cc_dd70 : RefA_s00cc_dd70 {
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void SetShown(int bShown);                                    // slot 11 (0x2c)
     Swatch_s00cc_dd70* Ctor();                                            // 0x005f6bd0
-    void Init(void* a, Window_s00cc_dd70* w, int b, int c, int d, int e, int f);  // 0x005f4f80
+    __forceinline void Init(void* a, Window_s00cc_dd70* w, int b, int c, int d, int e, int f)
+    { ((void(__thiscall*)(void*, void*, void*, int, int, int, int, int))&FUN_005f4f80)(this, a, w, b, c, d, e, f); }
     void FUN_005f2240(int v);                                             // 0x005f2240
     void FUN_005f2250(int v);                                             // 0x005f2250
     void F2d00(u32 id, int v);                                            // 0x005f2d00
@@ -5320,18 +5329,32 @@ struct Orn2_s00cc_dd70 : RefA_s00cc_dd70 {
     u8 f_a9;
 };
 struct NounMgr_s00cc_dd70 {
-    __forceinline Orn2_s00cc_dd70* Create(u32 noun, u32 kind, u32 z, const void* pos, const void* q) { return (Orn2_s00cc_dd70*)((cGameNounManager_s00b2_30b0*)this)->FUN_00b23650((void*)noun, (void*)kind, (void*)z, (void*)pos, (void*)q); }
     __forceinline Tribe_s00cc_dd70* GetPlayerTribe() { return (Tribe_s00cc_dd70*)((SP::cGameNounManager*)this)->GetPlayerTribe(); }
 };
 struct TMBase0_s00cc_dd70 { virtual void a(); };
 struct TMBase1_s00cc_dd70 { virtual void b(); };
 struct TribeMode_s00cc_dd70 : TMBase0_s00cc_dd70, TMBase1_s00cc_dd70 {
     char pad[0x258 - 8];
-    Orn2_s00cc_dd70* player[20];                                          // +0x258
-    Orn2_s00cc_dd70* npc[20];                                             // +0x2a8
-    __forceinline bool Flag() { return ((cTribeModeStrategy*)this)->FUN_00cd54f0(); }
+    EA::AutoRefCount<Orn2_s00cc_dd70> player[20];                                          // +0x258
+    EA::AutoRefCount<Orn2_s00cc_dd70> npc[20];                                             // +0x2a8
 };
-struct Server_s00cc_dd70 { };
+struct IHandler_s00cc_dd70;
+inline Orn2_s00cc_dd70* AsOrnament_s00cc_dd70(Orn2_s00cc_dd70* noun) { return noun && noun->NounType() == 0x3a2511e ? noun : 0; }
+__forceinline void PrepareNoun_s00cc_dd70(EA::AutoRefCount<Orn2_s00cc_dd70>& slot)
+{
+    Orn2_s00cc_dd70* noun = slot;
+    if (!noun) {
+        noun = AsOrnament_s00cc_dd70((Orn2_s00cc_dd70*)((cGameNounManager_s00b2_30b0*)SP::NounManager())->FUN_00b23650((void*)0x3a2511e, (void*)0x99f41d70, 0, 0, 0));
+        slot = noun;
+    }
+    noun->f_a5 = 1;
+    noun->f_a9 = 0;
+    *(volatile u32*)&noun->flags |= 0x80;
+}
+struct Server_s00cc_dd70 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void AddHandler(IHandler_s00cc_dd70* pHandler, u32 id);       // slot 9 (0x24)
+};
 struct Planet_s00cc_dd70 { u32* GetName(); };                             // 0x00c707e0
 struct UIHelper_s00cc_dd70 { void Fn(int a, int b); };                    // 0x00ce9e20
 struct Mat9_s00cc_dd70 { float m[9]; };
@@ -5343,6 +5366,7 @@ struct Xform_s00cc_dd70 {
 };
 struct XVec_s00cc_dd70 {
     Xform_s00cc_dd70* b; Xform_s00cc_dd70* e; Xform_s00cc_dd70* c;
+    bool IsEmpty() const { return b == e; }
     __forceinline void Resize(u32 n) { ((TransformVec_s0041e090*)this)->resize(n); }
 };
 struct ModelSet_s00cc_dd70 {
@@ -5363,7 +5387,7 @@ struct IHandler_s00cc_dd70 { virtual void h0(); };
 struct TribeDisplay_s00cc_dd70 : DispBase_s00cc_dd70, IHandler_s00cc_dd70 {
     char p3c[0x4c - 0x3c];
     TribeUI_s00cc_dd70* ui;              // +0x4c
-    ModeStrategy_s00cc_dd70* mode;       // +0x50
+    EA::AutoRefCount<ModeStrategy_s00cc_dd70> mode;       // +0x50
     char p54[4];
     Server_s00cc_dd70* server;           // +0x58
     IHandler_s00cc_dd70* handler;        // +0x5c
@@ -5371,16 +5395,16 @@ struct TribeDisplay_s00cc_dd70 : DispBase_s00cc_dd70, IHandler_s00cc_dd70 {
     int idCount;                         // +0x64
     int p68;                             // +0x68
     char p6c[4];
-    CivMinimap_s00cc_dd70* minimap;      // +0x70
-    Layout_s00cc_dd70* layout;           // +0x74
-    PosseSet_s00cc_dd70* posse;          // +0x78
+    EA::AutoRefCount<CivMinimap_s00cc_dd70> minimap;      // +0x70
+    EA::AutoRefCount<Layout_s00cc_dd70> layout;           // +0x74
+    EA::AutoRefCount<PosseSet_s00cc_dd70> posse;          // +0x78
     char p7c[0xb0 - 0x7c];
-    Ornament_s00cc_dd70* ornament;       // +0xb0
+    EA::AutoRefCount<Ornament_s00cc_dd70> ornament;       // +0xb0
     char pb4[4];
     ModelSet_s00cc_dd70 sets[2];         // +0xb8
     char pad2[0x2b8 - 0x178];
-    Swatch_s00cc_dd70* swatch;           // +0x2b8
-    Window_s00cc_dd70* swatchWin;        // +0x2bc
+    EA::AutoRefCount<Swatch_s00cc_dd70> swatch;           // +0x2b8
+    EA::AutoRefCount<Window_s00cc_dd70> swatchWin;        // +0x2bc
     char pad3[0x4f0 - 0x2c0];
     UIHelper_s00cc_dd70* helperA;        // +0x4f0
     UIHelper_s00cc_dd70* helperB;        // +0x4f4
@@ -5400,165 +5424,117 @@ void TribeDisplay_s00cc_dd70::Activate()
     idCount = 10;
     p68 = 0;
     if (srv && h) {
-        u32 i = 0;
-        do {
-            V2<void, IHandler_s00cc_dd70*, u32>(srv, 0x24, h, *(u32*)((char*)g_msgIds + i));
-            i += 4;
-        } while (i < 0x28);
+        for (u32 i = 0; i < 10; ++i)
+            srv->AddHandler(h, g_msgIds[i]);
     }
 
-    // layout
     {
         void* mem = operator new[](0x18, "Simulator/PosseItemTribeIcons", 0, 0, 0, 0);
-        Layout_s00cc_dd70* l = mem ? ((Layout_s00cc_dd70*)mem)->Ctor() : 0;
-        Layout_s00cc_dd70* old = layout;
-        if (l != old) {
-            if (l) l->AddRef();
-            layout = l;
-            if (old) old->Release();
-        }
-        if (layout->Init(L"PosseItemTribeIcons", 0x40464100, 1, 0x5b598fa))
-            layout->SetVisibility(0);
+        layout = mem ? ((Layout_s00cc_dd70*)mem)->Ctor() : 0;
     }
+    if (layout->Init(L"PosseItemTribeIcons", 0x40464100, 1, 0x5b598fa))
+        layout->SetVisibility(0);
 
-    // posse set
-    {
-        PosseSet_s00cc_dd70* p = new (operator new[](0x20, "Simulator", 0, 0, 0, 0)) PosseSet_s00cc_dd70();
-        SetC_dd70<PosseSet_s00cc_dd70>(posse, p);
-        posse->Init();
-    }
+    posse = new (operator new[](0x20, "Simulator", 0, 0, 0, 0)) PosseSet_s00cc_dd70();
+    posse->Init();
 
-    // global UI
     {
         void* mem = operator new[](0x68, "Simulator/cSPGlobalUI-TribeUI", 0, 0, 0, 0);
         ui = mem ? ((TribeUI_s00cc_dd70*)mem)->Ctor() : 0;
-        ui->Setup(g_uiSetupArg);
-        void* buf = ui->GetBuffer();
-
-        Ornament_s00cc_dd70* o = 0;
-        void* m2 = operator new[](0x38, "Simulator", 0, 0, 0, 0);
-        if (m2) o = ((Ornament_s00cc_dd70*)m2)->FUN_00e28a10(buf, g_ornName);
-        SetC_dd70<Ornament_s00cc_dd70>(ornament, o);
-        if (ornament) ornament->FUN_00e29c80();
     }
+    ui->Setup(g_uiSetupArg);
+    {
+        void* buffer = ui->GetBuffer();
+        void* mem = operator new[](0x38, "Simulator", 0, 0, 0, 0);
+        ornament = mem ? ((Ornament_s00cc_dd70*)mem)->FUN_00e28a10(buffer, g_ornName) : 0;
+    }
+    if (ornament) ornament->FUN_00e29c80();
 
-    // mode strategy
     {
         void* mem = operator new[](0xa8, "Simulator", 0, 0, 0, 0);
-        ModeStrategy_s00cc_dd70* m = mem ? ((ModeStrategy_s00cc_dd70*)mem)->Ctor() : 0;
-        SetA_dd70<ModeStrategy_s00cc_dd70>(mode, m);
-        mode->Setup();
-        mode->SetFlag(0);
+        mode = mem ? ((ModeStrategy_s00cc_dd70*)mem)->Ctor() : 0;
     }
+    mode->Setup();
+    mode->SetFlag(0);
 
     Window_s00cc_dd70* w = ui->FindWindowByID(0x53f02b0);
-    if (w) V2<void, int, int>(w, 0x7c, 1, 0);
+    if (w) w->SetFlag(1, false);
 
-    Window_s00cc_dd70* w2 = ui->FindWindowByID(-1);
+    Window_s00cc_dd70* main = ui->FindWindowByID(-1);
     TribeMode_s00cc_dd70* inst = (TribeMode_s00cc_dd70*)SP::TribeModeStrategy();
-    V1_dd70<void, TMBase1_s00cc_dd70*>(w2, 0x104, static_cast<TMBase1_s00cc_dd70*>(inst));
+    main->AddProc((EA::UTFWin::IWinProc*)static_cast<TMBase1_s00cc_dd70*>(inst));
 
-    Window_s00cc_dd70* w3 = ui->FindWindowByID(0x190722e);
-    float* rp = V0<float*>(w3, 0x38);
-    float rect[4];
-    rect[0] = rp[0]; rect[1] = rp[1]; rect[2] = rp[2]; rect[3] = rp[3];
-
+    Window_s00cc_dd70* frame = ui->FindWindowByID(0x190722e);
+    const EA::RectT<float>& source = frame->GetPhysicalArea();
+    EA::RectT<float> area;
+    area.mLeft = source.mLeft;
+    area.mTop = source.mTop;
+    area.mRight = source.mRight;
+    area.mBottom = source.mBottom;
     {
         void* mem = AllocAligned(0x9a8, 8, "UI/CivMinimap", GetDefaultAllocator_009512c0());
-        CivMinimap_s00cc_dd70* mm = 0;
+        CivMinimap_s00cc_dd70* made;
         if (mem) {
-            Vec3_s00cc_dd70 up = { 0.0f, 1.0f, 0.0f };
-            Vec3_s00cc_dd70 fwd = { 0.0f, 0.0f, -1.0f };
-            mm = ((CivMinimap_s00cc_dd70*)mem)->Ctor((int)(rect[3] - rect[1]), (int)(rect[2] - rect[0]), &fwd, &up, 0.0f, 0);
-        }
-        SetA_dd70<CivMinimap_s00cc_dd70>(minimap, mm);
+            const Vec3_s00cc_dd70 up(0.0f, 1.0f, 0.0f);
+            const Vec3_s00cc_dd70 forward(0.0f, 0.0f, -1.0f);
+            const int height = SseTruncToInt(area.mBottom - area.mTop);
+            const int width = SseTruncToInt(area.mRight - area.mLeft);
+            made = ((CivMinimap_s00cc_dd70*)mem)->Ctor(width, height, &forward, &up, 0.0f, 0);
+        } else
+            made = 0;
+        minimap = made;
     }
-    {
-        void* sub = minimap ? (void*)((char*)minimap + 4) : 0;
-        V1_dd70<void, void*>(w3, 0xd8, sub);
-    }
+    frame->ChildAdd((EA::UTFWin::IWindow*)static_cast<CivMinimapWinProc_s00cc_dd70*>(minimap.get()));
 
     if (SP::sAppProperties->BoolProp(0x4da5b79)) {
-        NounMgr_s00cc_dd70* nm = (NounMgr_s00cc_dd70*)SP::NounManager();
-        Tribe_s00cc_dd70* t = nm->GetPlayerTribe();
-        TribeData_s00cc_dd70* td = t->GetThing(0);
-
-        Window_s00cc_dd70* a = ui->FindWindowByID(0x4da6498);
-        SetA_dd70<Window_s00cc_dd70>(swatchWin, a);
-
-        void* smem = operator new[](0x17c, "UI", 0, 0, 0, 0);
-        Swatch_s00cc_dd70* sw = smem ? ((Swatch_s00cc_dd70*)smem)->Ctor() : 0;
-        Swatch_s00cc_dd70* made = ((SwatchMgr_s00cc_dd70*)SP::SwatchManager())->CreateSwatch(sw);
-        SetA_dd70<Swatch_s00cc_dd70>(swatch, made);
-
+        TribeData_s00cc_dd70* td = ((NounMgr_s00cc_dd70*)SP::NounManager())->GetPlayerTribe()->GetThing(0);
+        swatchWin = ui->FindWindowByID(0x4da6498);
+        void* mem = operator new[](0x17c, "UI", 0, 0, 0, 0);
+        Swatch_s00cc_dd70* made = mem ? ((Swatch_s00cc_dd70*)mem)->Ctor() : 0;
+        swatch = ((SwatchMgr_s00cc_dd70*)SP::SwatchManager())->CreateSwatch(made);
         swatch->Init((char*)td + 0x504, swatchWin, 1, 1, 2, 0, -1);
-        V1_dd70<void, int>(swatch, 0x2c, 1);
+        swatch->SetShown(1);
         swatch->FUN_005f2240(1);
         swatch->FUN_005f2250(0);
         swatch->F2d00(0x2481de5, 1);
     } else {
         Window_s00cc_dd70* a = ui->FindWindowByID(0x4da6498);
         Window_s00cc_dd70* b = ui->FindWindowByID(0x4da6948);
-        if (a) V2<void, int, int>(a, 0x7c, 1, 0);
-        if (b) V2<void, int, int>(b, 0x7c, 1, 0);
+        if (a) a->SetFlag(1, false);
+        if (b) b->SetFlag(1, false);
     }
 
     Window_s00cc_dd70* w4 = ui->FindWindowByID(0x6454b47);
     if (w4) {
-        V1_dd70<void, TMBase1_s00cc_dd70*>(w4, 0x104, static_cast<TMBase1_s00cc_dd70*>(inst));
-        V2<void, int, int>(w4, 0x7c, 1, inst->Flag());
-        Window_s00cc_dd70* w5 = ui->FindWindowByID(0x652a628);
-        V2<void, int, int>(w5, 0x7c, 1, inst->Flag());
+        w4->AddProc((EA::UTFWin::IWinProc*)static_cast<TMBase1_s00cc_dd70*>(inst));
+        ((FlagWindow_s00cc_dd70*)w4)->SetFlag(1, ((cTribeModeStrategy*)inst)->FUN_00cd54f0());
+        ((FlagWindow_s00cc_dd70*)ui->FindWindowByID(0x652a628))->SetFlag(1, ((cTribeModeStrategy*)inst)->FUN_00cd54f0());
     }
 
-    Orn2_s00cc_dd70** pp = inst->player;
-    for (int n = 20; n != 0; --n, ++pp) {
-        Orn2_s00cc_dd70* o = *pp;
-        if (!o) {
-            o = ((NounMgr_s00cc_dd70*)SP::NounManager())->Create(0x3a2511e, 0x99f41d70, 0, 0, 0);
-            if (!o || o->NounType() != 0x3a2511e) o = 0;
-            SetA_dd70<Orn2_s00cc_dd70>(*pp, o);
-        }
-        o->f_a5 = 1;
-        o->f_a9 = 0;
-        o->flags |= 0x80;
-    }
-    pp = inst->npc;
-    for (int n = 20; n != 0; --n, ++pp) {
-        Orn2_s00cc_dd70* o = *pp;
-        if (!o) {
-            o = ((NounMgr_s00cc_dd70*)SP::NounManager())->Create(0x3a2511e, 0x99f41d70, 0, 0, 0);
-            if (!o || o->NounType() != 0x3a2511e) o = 0;
-            SetA_dd70<Orn2_s00cc_dd70>(*pp, o);
-        }
-        o->f_a5 = 1;
-        o->f_a9 = 0;
-        o->flags |= 0x80;
-    }
+    for (int i = 0; i < 20; ++i) PrepareNoun_s00cc_dd70(inst->player[i]);
+    for (int i = 0; i < 20; ++i) PrepareNoun_s00cc_dd70(inst->npc[i]);
 
     for (int k = 0; k < 2; ++k) {
-        ModelSet_s00cc_dd70& s = sets[k];
-        s.id = 0xa201658f;
-        if (s.vec.b == s.vec.e) s.vec.Resize(0x28);
-        for (u32 i = 0; i < (u32)(s.vec.e - s.vec.b); ++i) {
-            Xform_s00cc_dd70* t = &s.vec.b[i];
+        ModelSet_s00cc_dd70& set = sets[k];
+        set.id = 0xa201658f;
+        if (set.vec.IsEmpty()) set.vec.Resize(0x28);
+        for (u32 i = 0; i < (u32)(set.vec.e - set.vec.b); ++i) {
+            Xform_s00cc_dd70* t = &set.vec.b[i];
             t->m = g_xfMat;
             t->scale = 1.0f;
-            t->pos[0] = g_xfPosX; t->pos[1] = g_xfPosY; t->pos[2] = g_xfPosZ;
+            *(int*)&t->pos[0] = *(int*)&g_xfPosX;
+            *(int*)&t->pos[1] = *(int*)&g_xfPosY;
+            *(int*)&t->pos[2] = *(int*)&g_xfPosZ;
             t->a = 0;
             t->b = 0;
         }
     }
-
-    for (int k = 0; k < 2; ++k) sets[k].AddToRenderer(EffectsRenderer());
+    for (int k = 0; k < 2; ++k) ((cModelInstanceSet*)&sets[k])->AddToRenderer(EffectsRenderer());
     MakeTribeIcons();
 
-    Window_s00cc_dd70* w6 = ui->FindWindowByID(0x562a0f7);
-    Window_s00cc_dd70* w7 = V2<Window_s00cc_dd70*, u32, int>(w6, 0xf0, 0x562a2da, 1);
-    if (w7) {
-        u32* name = ((Planet_s00cc_dd70*)SP::GetActivePlanet())->GetName();
-        V1_dd70<void, u32>(w7, 0x80, *name);
-    }
+    Window_s00cc_dd70* title = ui->FindWindowByID(0x562a0f7)->GetChild(0x562a2da, true);
+    if (title)
+        title->SetText(((const NameString_s00cc_dd70*)((Planet_s00cc_dd70*)SP::GetActivePlanet())->GetName())->c_str());
     helperA->Fn(0, 0);
     helperB->Fn(1, 0);
 }
