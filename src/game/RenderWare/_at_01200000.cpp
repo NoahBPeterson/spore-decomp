@@ -601,6 +601,7 @@ struct SPSegment {
 
     SPSegment* Build(const __m128& a, const __m128& b);   // 0x012016f0, the constructor called as a method
     SPSegment() {}
+    SPSegment(__m128 origin, __m128 edge, float len) : p0(origin), p1(edge), length(len) {}
     SPSegment(const __m128& a, const __m128& b);   // 0x012016f0
     SPSegment& operator=(const SPSegment& s)
     {
@@ -1147,150 +1148,6 @@ int cPickQueryItem_540::GetAABB(const void *xf, int unused, AABB *out) const
     return 1;
 }
 
-static __forceinline float AbsF_tv(float x)
-{
-    unsigned u = *(const unsigned *)&x & 0x7fffffffu;
-    return *(const float *)&u;
-}
-
-// Build the three plane records for a triangle from a direction.  `param_1` is the 8x16-byte triangle record,
-// `param_2` a sign selector, `param_3` the direction and `param_4` the grid volume.  Emits up to three 0x40-byte
-// records, sets the volume's result word, header vector and count, then lets ApplyAll re-derive every record's
-// cross vector.
-// @ 0x012023f0
-void FUN_012023f0(const float *param_1, unsigned int param_2, const float *param_3, SegVolume *param_4)
-{
-    char *out = (char *)param_4->m;
-    __m128 n = *(__m128 *)param_3;
-    __m128 zero = _mm_setzero_ps();
-    float d = Get0_tv(Dot3_tv(n, *(__m128 *)(param_1 + 4)));
-    if (AbsF_tv(d) > 0.95f)
-    {
-        if ((d < 0.0f) == param_2)
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-            *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x10);
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1c];
-            *(__m128 *)(out + 0x50) = *(__m128 *)(param_1 + 8);
-            *(__m128 *)(out + 0x60) = *(__m128 *)(param_1 + 0x14);
-            *(__m128 *)(out + 0x70) = zero;
-            *(float *)(out + 0x80) = param_1[0x1d];
-            *(__m128 *)(out + 0x90) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0xa0) = *(__m128 *)(param_1 + 0x18);
-            *(__m128 *)(out + 0xb0) = zero;
-            *(float *)(out + 0xc0) = param_1[0x1e];
-            *(int *)(out + 0x00) = 8;
-        }
-        else
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-            *(__m128 *)(out + 0x20) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x18));
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1e];
-            *(__m128 *)(out + 0x50) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0x60) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x14));
-            *(__m128 *)(out + 0x70) = zero;
-            *(float *)(out + 0x80) = param_1[0x1d];
-            *(__m128 *)(out + 0x90) = *(__m128 *)(param_1 + 8);
-            *(__m128 *)(out + 0xa0) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x10));
-            *(__m128 *)(out + 0xb0) = zero;
-            *(float *)(out + 0xc0) = param_1[0x1c];
-            *(int *)(out + 0x00) = 0;
-        }
-        *(__m128 *)(out + 0x110) = *(__m128 *)(param_1 + 4);
-        *(int *)(out + 0x130) = 3;
-        param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-        return;
-    }
-
-    bool found = false;
-    unsigned int idx = 0;
-    for (unsigned int i = 0; i < 3; i++)
-    {
-        if (AbsF_tv(Get0_tv(Dot3_tv(n, *(__m128 *)(param_1 + 0x10 + 4 * i)))) < 0.05f)
-        {
-            found = true;
-            idx = i;
-        }
-    }
-    if (found)
-    {
-        if (idx == 0)
-        {
-            if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)))
-            {
-                *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-                *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x10);
-                *(__m128 *)(out + 0x30) = zero;
-                *(float *)(out + 0x40) = param_1[0x1c];
-                *(int *)(out + 0x130) = 1;
-                *(int *)(out + 0x00) = 6;
-                param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-                return;
-            }
-            *(int *)(out + 0x130) = 0;
-            *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0xc);
-            *(int *)(out + 0x00) = 3;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        if (idx == 1)
-        {
-            if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n)))
-            {
-                *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 8);
-                *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x14);
-                *(__m128 *)(out + 0x30) = zero;
-                *(float *)(out + 0x40) = param_1[0x1d];
-                *(int *)(out + 0x130) = 1;
-                *(int *)(out + 0x00) = 4;
-                param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-                return;
-            }
-            *(int *)(out + 0x130) = 0;
-            *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0);
-            *(int *)(out + 0x00) = 1;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n)))
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x18);
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1e];
-            *(int *)(out + 0x130) = 1;
-            *(int *)(out + 0x00) = 2;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        *(int *)(out + 0x130) = 0;
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 8);
-        *(int *)(out + 0x00) = 5;
-        param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-        return;
-    }
-
-    *(int *)(out + 0x130) = 0;
-    *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0);
-    *(int *)(out + 0x00) = 1;
-    float best = Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n));
-    float d2 = Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n));
-    if (best < d2)
-    {
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 8);
-        *(int *)(out + 0x00) = 5;
-        best = d2;
-    }
-    if (best < Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)))
-    {
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0xc);
-        *(int *)(out + 0x00) = 3;
-    }
-    param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-}
-
 // Interval of one point against a row set: project `p` onto the three rows at +0x00 / +0x20 / +0x30 of
 // `m` and return [min, min(max, d2)].
 // @ 0x01202960
@@ -1369,9 +1226,10 @@ struct SPMeshFrame {
     __m128 p1;            // +0x10
     __m128 p2;            // +0x20
     __m128 p3;            // +0x30
-    __m128 e0;            // +0x40  p2 - p0, normalised
-    __m128 e1;            // +0x50  p3 - p2, normalised
-    __m128 e2;            // +0x60  p0 - p3, normalised
+    union {
+        __m128 edges[3];  // +0x40  normalised p2 - p0, p3 - p2, p0 - p3
+        struct { __m128 e0, e1, e2; };
+    };
     float  r0;            // +0x70  reciprocal length of e0 (len^2 when degenerate)
     float  r1;            // +0x74
     float  r2;            // +0x78
@@ -1385,6 +1243,149 @@ struct SPMeshFrame {
     void (*cb2)();        // +0x98
     void (*cb3)();        // +0x9c
 };
+
+static __forceinline float AbsF_tv(float x)
+{
+    union { float value; unsigned bits; } magnitude;
+    magnitude.value = x;
+    magnitude.bits &= 0x7fffffffu;
+    return magnitude.value;
+}
+
+struct TriangleFeatures
+{
+    unsigned feature;
+    SPSegment segments[4];
+    __m128 normal;
+    __m128 vertex;
+    unsigned count;
+};
+
+// Like the two-point constructor, the edge constructor leaves p2 for ApplyAll.
+// Retail copies all three vectors before computing the cross products.
+static __forceinline void StoreTriangleEdge(SPSegment& dst, const SPSegment& src)
+{
+    _mm_store_ps((float*)&dst.p0, src.p0);
+    _mm_store_ps((float*)&dst.p1, src.p1);
+    _mm_store_ps((float*)&dst.p2, src.p2);
+    dst.length = src.length;
+}
+
+// Select the support face, edge or vertex of the triangle in the query direction.
+// The face winding depends on which side of the triangle the query faces.
+// @ 0x012023f0
+void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* direction, SegVolume* volume)
+{
+    TriangleFeatures& out = *reinterpret_cast<TriangleFeatures*>(volume->m);
+    float d = Get0_tv(Dot3_tv(*direction, frame->p1));
+    if (AbsF_tv(d) > 0.95f)
+    {
+        if ((d < 0.0f) == flip)
+        {
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->r0));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p2, frame->edges[1], frame->r1));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p3, frame->edges[2], frame->r2));
+            out.feature = 8;
+        }
+        else
+        {
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, _mm_sub_ps(_mm_setzero_ps(), frame->edges[2]), frame->r2));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p3, _mm_sub_ps(_mm_setzero_ps(), frame->edges[1]), frame->r1));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p2, _mm_sub_ps(_mm_setzero_ps(), frame->edges[0]), frame->r0));
+            out.feature = 0;
+        }
+        _mm_store_ps((float*)&out.normal, frame->p1);
+        out.count = 3;
+    }
+    else
+    {
+        unsigned found = 0;
+        unsigned idx = 0;
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            if (AbsF_tv(Get0_tv(Dot3_tv(*direction, frame->edges[i]))) < 0.05f)
+            {
+                found = 1;
+                idx = i;
+            }
+        }
+        if (found)
+        {
+            if (idx == 0)
+            {
+                float a = Get0_tv(Dot3_tv(frame->p0, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p3, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->r0));
+                    out.count = 1;
+                    out.feature = 6;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p3);
+                    out.feature = 3;
+                }
+            }
+            else if (idx == 1)
+            {
+                float a = Get0_tv(Dot3_tv(frame->p2, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p0, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p2, frame->edges[1], frame->r1));
+                    out.count = 1;
+                    out.feature = 4;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p0);
+                    out.feature = 1;
+                }
+            }
+            else
+            {
+                float a = Get0_tv(Dot3_tv(frame->p3, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p2, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p3, frame->edges[2], frame->r2));
+                    out.count = 1;
+                    out.feature = 2;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p2);
+                    out.feature = 5;
+                }
+            }
+        }
+        else
+        {
+            out.count = 0;
+            float best = Get0_tv(Dot3_tv(frame->p0, *direction));
+            _mm_store_ps((float*)&out.vertex, frame->p0);
+            out.feature = 1;
+            float d2 = Get0_tv(Dot3_tv(frame->p2, *direction));
+            if (best < d2)
+            {
+                _mm_store_ps((float*)&out.vertex, frame->p2);
+                best = d2;
+                out.feature = 5;
+            }
+            float d3 = Get0_tv(Dot3_tv(frame->p3, *direction));
+            if (best < d3)
+            {
+                _mm_store_ps((float*)&out.vertex, frame->p3);
+                out.feature = 3;
+            }
+        }
+    }
+    volume->ApplyAll(flip, direction);
+}
 
 // @ 0x01202ca0
 void cPickQueryItem_540::BuildFrame(SPMeshFrame* o, const void* xf) const
