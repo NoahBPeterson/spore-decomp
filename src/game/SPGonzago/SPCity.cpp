@@ -6977,34 +6977,44 @@ void __fastcall FUN_00bd70b0(int* this_)
     this_[0] = (int)g_13eb394;
 }
 
+template <class T> struct FleetVector_00bd7160 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int i) { return mpBegin[i]; }
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+};
+typedef FleetVector_00bd7160<CivCity_s00bd70b0*> FleetCities_00bd7160;
+typedef FleetVector_00bd7160<CivRoot_s00bd70b0*> FleetCivilizations_00bd7160;
+struct FleetModel_00bd7160 { unsigned int mInstance, mType, mGroup; };
+typedef int (CCity::*AddVehicleFn_00bd7160)(int, int, FleetModel_00bd7160, int);
+
 // @ 0x00bd7160
+// Gives every civilization the vehicles it is still missing of each kind, in cities picked at random.
 void FUN_00bd7160(void)
 {
-    void* mgr = FUN_00b3d300();
-    int* civs = (int*)((void* (__cdecl*)())FUN_00b25ca0)();
-    char* begin = (char*)*civs;
-    char* end = (char*)*(civs + 1);
-    for (char* it = begin; it != end; it += 4) {
-        int civ = *(int*)it;
-        int* vec = (int*)((CivRoot_s00bd70b0*)civ)->m00bef6c0();
-        if (*vec == vec[1]) continue;
-        int first = *(int*)*vec;
-        if (((CivCity_s00bd70b0*)first)->m00bd81d0() == -1)
-            ((CivCity_s00bd70b0*)first)->m00be73d0(0, 0);
-        for (int i = 0; i < 5; ++i) {
-            int a = ((CivRoot_s00bd70b0*)civ)->m00bf0c60(i, -1, -1, 0);
-            int b = ((CivRoot_s00bd70b0*)civ)->m00bf1fd0(i);
-            int n = b - a;
-            while (n > 0) {
-                unsigned int cnt = (unsigned int)((vec[1] - *vec) >> 2);
-                unsigned int idx = ((Rand_s00bd70b0*)0x1601760)->m00a68fb0(cnt);
-                int el = *(int*)(*vec + (int)idx * 4);
-                int key = FUN_00c9e6d0(i, 0);
-                int* mk = ((CivRoot_s00bd70b0*)civ)->m00bf9770(key);
-                ((CivCity_s00bd70b0*)el)->m00bddda0(i, 0, mk[0], mk[1], mk[2], 0);
-                --n;
+    FleetCivilizations_00bd7160& civilizations = *(FleetCivilizations_00bd7160*)((void* (__fastcall*)(void*))FUN_00b25ca0)(FUN_00b3d300());
+    CivRoot_s00bd70b0** it = civilizations.begin();
+    CivRoot_s00bd70b0** const end = civilizations.end();
+    while (it != end) {
+        CivRoot_s00bd70b0* const civilization = *it;
+        FleetCities_00bd7160& cities = *(FleetCities_00bd7160*)civilization->m00bef6c0();
+        if (!cities.empty()) {
+            if (cities[0]->m00bd81d0() == -1)
+                cities[0]->m00be73d0(0, 0);
+            for (int kind = 0; kind < 5; kind++) {
+                int missing = ((cCivilization_s00bf_1ba0*)civilization)->FUN_00bf1fd0(kind) - ((cCivilization*)civilization)->FUN_00bf0c60(kind, -1, -1, false);
+                while (missing > 0) {
+                    const unsigned int pick = SP::sMathRandom.RandomUint32Uniform(cities.size());
+                    CivCity_s00bd70b0* const city = cities[pick];
+                    const FleetModel_00bd7160& model = *(const FleetModel_00bd7160*)civilization->m00bf9770(FUN_00c9e6d0(kind, 0));
+                    (((CCity*)city)->*(AddVehicleFn_00bd7160)&CCity::FUN_00bddda0)(kind, 0, model, 0);
+                    --missing;
+                }
             }
         }
+        ++it;
     }
 }
 
@@ -16656,13 +16666,33 @@ void cSpatialObject_s00be_6310::FUN_00be6f60()
     ((cCastingManager*)SP::CastingManager())->FUN_00ac8d40((int)city);
 }
 
+// EASTL's vector as the city placement uses it: three pointers and an eight-byte allocator.
+template <class T> struct PlacementVector_00be6f90 {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+    PlacementVector_00be6f90() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~PlacementVector_00be6f90() { if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) EFree(mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+    T* begin() { return mpBegin; }
+    T* end() { return mpEnd; }
+};
+static __forceinline cSPVector3 Subtract_00be6f90(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Add_00be6f90(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Scale_00be6f90(const cSPVector3& v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 Divide_00be6f90(const cSPVector3& v, float s) { const float inverse = 1.0f / s; return cSPVector3(inverse * v.x, inverse * v.y, inverse * v.z); }
+static __forceinline float SafeLengthSquared_00be6f90(const cSPVector3& v) { float sum = v.x * v.x; sum += v.y * v.y; sum += v.z * v.z; sum += 1e-8f; return sum; }
+static __forceinline cSPVector3 Normalized_00be6f90(const cSPVector3& v) { return Divide_00be6f90(v, (float)sqrt(SafeLengthSquared_00be6f90(v))); }
+typedef bool (Creature_s00cb2770::*IsOnSurfaceFn_00be6f90)(const void*);
+typedef void (__cdecl* NotifyInvalidAreaFn_00be6f90)(cSPVector3, float);
+
 // @ 0x00be6f90
+// Puts the city on the planet: updates its position, then sends every creature standing in its circle to a free place on the rim.
 void __thiscall City::Fn6f90()
 {
     ((cSimObject*)this)->FillCulturalTargetPoints();
     ((cCity_s00bd_91e0*)this)->UpdateCityPosition();
     FnBDbaa0();
-    FnB3d480()->FnAc8d40(this);
+    ((cCastingManager*)SP::CastingManager())->FUN_00ac8d40((int)this);
     ((cSimObject*)this)->UpdateAggregationRadius();
     FnBD88c0();
 
@@ -16675,77 +16705,60 @@ void __thiscall City::Fn6f90()
     }
 
     if (f320 != 0) {
-        Thing320* t = f320;
-        u32 r = t->Fn8C();
-        t->ctx.Fn38((void*)r);
+        Ctx& place = f320->ctx;
+        place.Fn38((void*)f320->Fn8C());
     }
 
-    CtxVec candidates = { 0, 0, 0 };
-    float radius = f324->f25c + 16.0f;
-    Ctx* ctx = &f324->ctx;
-    Vector3 center = *ctx->GetPosition();
+    PlacementVector_00be6f90<Ctx*> nouns;
+    const float cityRadius = f324->f25c;
+    const float radius = cityRadius + 16.0f;
+    const cSPVector3 center = *(const cSPVector3*)f324->ctx.GetPosition();
     {
         cActionCircle_s00be_6f90 circle;
-        Vector3 facingOut;
-        circle.SetAtCenter(&center, radius, ctx->Fn5C(&facingOut), 0.0f);
+        {
+            cSPVector3 facing;
+            ((SetAtCenterFn)FUN_00af9cf0)(&circle, &center, radius, f324->ctx.Fn5C((Vector3*)&facing), 0.0f);
+        }
         ((cSurfaceDecal*)&circle)->Emit(1, 8.0f);
+        FnB3d240()->FindAgents((const Vector3*)&center, radius, (CtxVec*)&nouns, 0, 0, 0);
 
-        AgentMgr* mgr = FnB3d240();
-        mgr->FindAgents(&center, radius, &candidates, 0, 0, 0);
+        const int nounCount = nouns.size();
+        for (int i = 0; i < nounCount; ++i) {
+            Ctx* const noun = nouns[i];
+            if (noun != 0) {
+                Ctx* const creature = noun->FnB8(0x137e8e0);
+                if (creature != 0) {
+                    PlacementVector_00be6f90<u32> slots;
+                    const cSPVector3 direction = Normalized_00be6f90(Subtract_00be6f90(*(const cSPVector3*)noun->GetPosition(), center));
+                    cSPVector3 target = Add_00be6f90(Scale_00be6f90(direction, radius), center);
+                    ((cSurfaceDecalManager*)&circle)->SortDecals((cVector3 const*)&target, (cIntVector*)&slots);
 
-        int n = (int)(candidates.mpEnd - candidates.mpBegin);
-        for (int i = 0; i < n; ++i) {
-            Ctx* noun = candidates.mpBegin[i];
-            Ctx* id;
-            if (noun != 0 && (id = noun->FnB8(0x137e8e0)) != 0) {
-                Vector3 target;
-                SlotVec slots = { 0, 0, 0 };
-                Vector3* pos = noun->GetPosition();
-                float dx = pos->x - center.x;
-                float dy = pos->y - center.y;
-                float dz = pos->z - center.z;
-                float len2 = dx * dx + dy * dy + dz * dz + 1e-8f;
-                float len = sqrtf(len2);
-                float inv = 1.0f / len;
-                target.x = (inv * dx) * radius + center.x;
-                target.y = (inv * dy) * radius + center.y;
-                target.z = (inv * dz) * radius + center.z;
-                ((cSurfaceDecalManager*)&circle)->SortDecals((cVector3 const*)&target, (cIntVector*)&slots);
-
-                int m = (int)(slots.mpEnd - slots.mpBegin);
-                int j = 0;
-                if (m > 0) {
-                    do {
-                        cActionCircle_s00be_6f90::tSlot* slot = circle.SlotAt(slots.mpBegin[j]);
-                        if (slot != 0 && !slot->mOccupied && id->CanOccupy(&slot->mPos)) {
-                            slot->Reserve(id);
+                    const int slotCount = slots.size();
+                    int j = 0;
+                    for (; j < slotCount; ++j) {
+                        cActionCircle_s00be_6f90::tSlot* slot = (cActionCircle_s00be_6f90::tSlot*)((SP::cActionCircle_s00af_9aa0*)&circle)->SlotAt(slots[j]);
+                        if (slot != 0 && !slot->mOccupied && (((Creature_s00cb2770*)creature)->*(IsOnSurfaceFn_00be6f90)&Creature_s00cb2770::IsOnSurface)(&slot->mPos)) {
+                            slot->Reserve(creature);
                             noun->Fn38(&slot->mPos);
                             break;
                         }
-                        ++j;
-                    } while (j < m);
+                    }
+                    if (j == slotCount)
+                        noun->Fn38(&target);
                 }
-                if (j == m)
-                    noun->Fn38(&target);
-                if (slots.mpBegin != 0 && ((int*)slots.mpBegin)[-1] != 0)
-                    EFree(slots.mpBegin);
             }
         }
 
-        ((void (__cdecl*)(float, float, float, float))(void (__cdecl*)(cSPVector3, float))&SP::cVehicle::NotifyInvalidArea)(center.x, center.y, center.z, radius);   // 0x00cac360
+        ((NotifyInvalidAreaFn_00be6f90)(void (__cdecl*)(cSPVector3, float))&SP::cVehicle::NotifyInvalidArea)(center, radius);   // 0x00cac360
         if (f761 != 0) {
             ((S00be5740::cRaidBeh*)this)->FUN_00be5dd0();
             f761 = 0;
         }
     }
 
-    Ctx** end = candidates.mpEnd;
-    for (Ctx** p = candidates.mpBegin; p < end; ++p) {
+    for (Ctx **p = nouns.begin(), **end = nouns.end(); p < end; ++p)
         if (*p != 0)
             (*p)->FnC0();
-    }
-    if (candidates.mpBegin != 0 && ((int*)candidates.mpBegin)[-1] != 0)
-        EFree(candidates.mpBegin);
 }
 
 // @ 0x00be7370
