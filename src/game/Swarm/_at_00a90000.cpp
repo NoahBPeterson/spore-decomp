@@ -904,7 +904,7 @@ struct Xform {
     void Transform(cSPVector3* v);       // 0x007cdee0
     void InvTransform(cSPVector3* v);    // 0x007cda70
     void InvDir(cSPVector3* v);          // 0x00a78e90
-    void Dir(cSPVector3* v);             // 0x00a7ca50
+    void Dir(cSPVector3* v) { ((const EA::Swarm::cTransform*)this)->BackTransformVector(*(rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x00a7ca50
 };
 struct Sampler {
 virtual void s0();
@@ -5019,7 +5019,7 @@ bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
             xf.InvTransform(&p->pos);
             xf.Dir(&normal);
         }
-        SubtractPoint(p->vel, ScaledPoint(normal, DotOf(p->vel, normal) * (desc->bounce + 1.0f)));
+        SubtractPoint(p->vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
     }
     return true;
 }
