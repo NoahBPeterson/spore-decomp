@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e38450  1249  (/O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) timeline layout; the main-window-area queries, the bar aspect ratio, the step/cell/gap arithmetic with the 1/3*2 snap and the guarded per-child rect scaling of the six overlay windows are reconstructed, but the window-id set and the per-window rect algebra could not be recovered from the register shuffles, so 1389 bytes replace 1422; equiv UNSUPPORTED (only 0/20 inputs valid; every input discarded as a read fault)
