@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+../src/game/SPGonzago/SPTribeGameBehaviorBabyPlay.cpp  ?EAT_EGG_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUEggCtx@@HM@Z  00d71780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

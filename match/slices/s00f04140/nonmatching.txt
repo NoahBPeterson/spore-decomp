@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include)
-00f04740  20   cScenarioYouTube::FUN_00f04740 (ctor): single misplaced `xorps xmm0,xmm0` — ours emits it right after `movss [esi+0x44],xmm0`, orig emits it later (after `mov byte [esi+0x51],bl`); no source shape yields both the correct xorps position and the correct `push edi` position

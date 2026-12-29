@@ -8,7 +8,7 @@ typedef unsigned int size_t;
 
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 
-namespace s00fe0f40 { struct Vector3_s00fe0f40 { float x, y, z; }; } using ::s00fe0f40::Vector3_s00fe0f40;
+#include "rw/math/fpu/VectorTemplates.h"
 
 // @ 0x00f49020
 extern "C" void FUN_00f49020(int a, int b) throw(...) { WriteTerrainBrushDesc((EA::IO::IStream *)b, (cTerrainBrushDescription *)a); }
@@ -36,9 +36,9 @@ extern "C" void* FUN_00fa23a0() throw(...) { return new("Terrain/Sphere/cTerrain
 
 // @ 0x00fb8db0
 #pragma pack(push, 1)
-struct cPlanetCenter_s00fe0f40 { char pad[0x34]; float x, y, z; Vector3_s00fe0f40 GetPosition(); };
+struct cPlanetCenter_s00fe0f40 { char pad[0x34]; float x, y, z; rw::math::fpu::Vector3Template<float, 0> GetPosition(); };
 #pragma pack(pop)
-Vector3_s00fe0f40 cPlanetCenter_s00fe0f40::GetPosition() { Vector3_s00fe0f40 r = {x, y, z}; return r; }
+rw::math::fpu::Vector3Template<float, 0> cPlanetCenter_s00fe0f40::GetPosition() { rw::math::fpu::Vector3Template<float, 0> r = {x, y, z}; return r; }
 
 // @ 0x00fc1e10
 int* __fastcall FUN_00fc1c00(int* p);   // the constructor

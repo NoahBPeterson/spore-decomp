@@ -6,4 +6,3 @@
 # input loads, the loop bounds and the stores, but the compiler's x87 register
 # schedule and exact expression nesting are unrecoverable from the disassembly, so
 # none of the three is byte-exact.
-010aef10 1038 complete FAIL /vc71 /O2 /MD /Gy /EHsc /TP: unnamed helper between RestoreVelocityValue and ScanAndDisableMotors (inferred _hkPoweredChain_AccumulateConstraintVelocities): one loop over the chain's constraints (count at +4) that adds each constraint's transformed pivot velocity into two 4-vector accumulators; reconstruction under-codes it (357 bytes) -- difftest 5/5 valid inputs mismatched

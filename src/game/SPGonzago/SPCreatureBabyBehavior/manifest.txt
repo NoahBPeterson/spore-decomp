@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?FUN_00d62d90@ISliceSP@@YA_NPAVcSPCreatureBase_s00d626d0@s00d626d0_sp@@HHHHPAUBehaviourState_s00d626d0@3@@Z  00d62d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?BabyStayNearLeader_Tick@@YA_NPAVcSPCreatureBase@@HHIHPAUBabyState_s00d63370@@@Z  00d63370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?BABY_FIGHT_Tick@SP@@YA_NPAVcSPCreatureBase@@HHHHPAH@Z  00d62010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBabyBehavior.cpp  ?BABY_FLEE_Tick@SP@@YA_NPAVcSPCreatureBase@@HHHHPAH@Z  00d626d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

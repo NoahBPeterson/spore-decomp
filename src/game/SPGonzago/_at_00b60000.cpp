@@ -506,7 +506,9 @@ struct hkSimpleMeshShape_s010c6490;
 hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
-void FUN_00b64470();                                   // 0x00b64470
+struct hkConvexVerticesShape_s010c0f80;
+struct hkConvexVerticesShape_s010c19a0;
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale);   // 0x00b64470
 struct IShapeSource {
     PV2 PV_s00b6_4470
     virtual void* MakeShapeKey(void* owner);           // +0x0c
@@ -538,6 +540,19 @@ public:
     void operator=(const hkVector4_s00b6_5b10& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
     void setTransformedPos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v);          // 0x01081360
     void setTransformedInversePos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v);   // 0x010813d0
+    __forceinline void addMul4(hkReal r, const hkVector4_s00b6_5b10& v) { x += r * v.x; y += r * v.y; z += r * v.z; w += r * v.w; }
+    __forceinline void setInterpolate4(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, hkReal t)
+    {
+        const hkReal s = 1.0f - t;
+        const hkReal bx = b.x * t;
+        const hkReal by = b.y * t;
+        const hkReal bz = b.z * t;
+        const hkReal bw = b.w * t;
+        x = bx + a.x * s;
+        y = by + a.y * s;
+        z = bz + a.z * s;
+        w = bw + a.w * s;
+    }
 };
 class hkTransform_s00b6_5b10 {
 public:
@@ -627,14 +642,56 @@ struct hkWorldRayCastInput {
 struct hkWorldRayCastOutput : hkShapeRayCastOutput {
     const class hkCollidable_s00b6_5b10* m_rootCollidable;
     hkWorldRayCastOutput() : m_rootCollidable(0) {}
+    void reset() { m_rootCollidable = 0; m_hitFraction = 1.0f; }
 };
 class hkRayHitCollector { public:
+    virtual void addRayHit(const hkShapeRayCastOutput& hitInfo) = 0;
     hkReal m_earlyOutHitFraction;
     hkRayHitCollector() : m_earlyOutHitFraction(1.0f) {}
+    void reset() { m_earlyOutHitFraction = 1.0f; }
 };
 class hkClosestRayHitCollector : public hkRayHitCollector { public:
     virtual void addRayHit(const hkShapeRayCastOutput& hitInfo);   // vtable 0x01464944
     hkWorldRayCastOutput m_rayHit;
+    hkClosestRayHitCollector() { reset(); }
+    void reset() { m_rayHit.reset(); hkRayHitCollector::reset(); }
+};
+// Array with room for N elements inside the object; heap storage is returned to the thread's allocator.
+template <class T, int N> class hkHitArray { public:
+    T* m_data;                             // +0x00
+    int m_size;                            // +0x04
+    uint32_t m_capacityAndFlags;           // +0x08 (bit 31: storage is not on the heap)
+    T m_storage[N];                        // +0x10
+    __forceinline hkHitArray() : m_data(m_storage), m_capacityAndFlags(N | 0x80000000) {}
+    __forceinline ~hkHitArray()
+    {
+        if (!(m_capacityAndFlags & 0x80000000)) {
+            const int capacity = m_capacityAndFlags & 0x3fffffff;
+            hkThreadMemory& memory = hkThreadMemory::getInstance();
+            memory.deallocateChunk(m_data, capacity * sizeof(T), HK_MEMORY_CLASS_ARRAY);
+        }
+    }
+    int getSize() const { return m_size; }
+    void clear() { m_size = 0; }
+    const T& operator[](int i) const { return m_data[i]; }
+};
+class hkAllRayHitCollector : public hkRayHitCollector { public:
+    virtual void addRayHit(const hkShapeRayCastOutput& hitInfo);   // vtable 0x0146494c
+    hkHitArray<hkWorldRayCastOutput, 8> m_hits;   // +0x10
+    hkAllRayHitCollector();                // 0x00b66e40
+    const hkHitArray<hkWorldRayCastOutput, 8>& getHits() const { return m_hits; }
+    __forceinline ~hkAllRayHitCollector() {}
+    void sortHits();                       // 0x010cc160
+};
+// Decides whether a ray may stop at a hit.
+class RayHitFilter { public:
+    virtual bool Accepts(const hkWorldRayCastOutput& hit) const;
+};
+struct FilteredRay {
+    hkVector4_s00b6_5b10 m_origin;         // +0x00
+    hkVector4_s00b6_5b10 m_direction;      // +0x10
+    hkReal m_length;                       // +0x20
+    const RayHitFilter* m_filter;          // +0x24 (0 = the closest hit counts)
 };
 class hkShape_s00b6_5b10 { public:
 virtual void s0();
@@ -669,12 +726,14 @@ class hkCollidable_s00b6_5b10 { public:
     int m_ownerOffset;                     // +0x10
     uint32_t pad14;
     uint8_t m_broadPhaseType;              // +0x18 (1 = entity)
+    // The entity this collidable belongs to, if it belongs to one.
+    hkEntity_s00b6_5b10* getEntity() const { return m_broadPhaseType == 1 ? getOwner() : 0; }
     hkEntity_s00b6_5b10* getOwner() const { return (hkEntity_s00b6_5b10*)((char*)this + m_ownerOffset); }
 };
 class hkWorld_s00b6_5b10 { public:
     uint32_t pad00[0x7c / 4];
     void* m_collisionFilter;               // +0x7c
-    void castRay(const hkWorldRayCastInput& input, hkClosestRayHitCollector& output) const;   // 0x01082990
+    void castRay(const hkWorldRayCastInput& input, hkRayHitCollector& output) const;   // 0x01082990
 };
 struct RayObj {
     uint32_t pad00[3];
@@ -737,51 +796,6 @@ struct __declspec(align(16)) C103 {
     void*  m_entity;      // +0x2c
 
     void m655f0(C103* other);   // 0x00b655f0 copy hit record
-};
-struct HkWorld {
-    void castRay(void* input, void* collector);   // 0x01082990
-};
-struct HkAllRayHitCollector {
-    void sortHits();                              // 0x010cc160
-};
-struct RayInput {
-    XYZW from;      // +0x00
-    XYZW to;        // +0x10
-    u8   enable;    // +0x20
-    u8   pad[3];
-    u32  filter;    // +0x24
-};
-struct ClosestHitCollector {
-    void* vt;              // +0x00
-    u32   earlyOut;        // +0x04
-    u32   pad08[2];        // +0x08
-    float normal[4];       // +0x10
-    u32   pad20;           // +0x20
-    float hitFraction;     // +0x24
-    u32   pad28[2];        // +0x28
-    void* rootCollidable;  // +0x30
-};
-struct HitEntry {
-    float normal[4];       // +0x00
-    u32   pad10;           // +0x10
-    float hitFraction;     // +0x14
-    u32   pad18;           // +0x18
-    u32   pad1c;           // +0x1c
-    void* collidable;      // +0x20
-    u32   pad24[3];        // +0x24
-};
-struct AllHitsCollector {
-    void*      vt;         // +0x00
-    u32        pad04;      // +0x04
-    u32        pad08[2];   // +0x08
-    HitEntry*  data;       // +0x10
-    int        size;       // +0x14
-    int        flags;      // +0x18
-    u32        pad1c;      // +0x1c
-    HitEntry   inlineHits[8];  // +0x20
-};
-struct RayPredicate {
-    virtual char accept(void* hit);   // vtable slot 0
 };
 extern "C" void* __cdecl FUN_00b53940(u32) throw(...);
 void  __cdecl FUN_00b65710(float* out, float* in);
@@ -1867,7 +1881,7 @@ void FUN_00b6cde0(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6cf70(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6d060(Event* e, char flag, const Vec2* pos, float dt);
 void FUN_00b6ca10(Event* e, char flag, const Vec2* pos, float dt);
-void FUN_00b6cba0(Event* e, char flag, const Vec2* pos, float dt);
+void UpdateFixedColorLabel(Event* e, char flag, const Vec2* pos, float dt);
 #define PVCAT(a, b) a##b
 #define PVCAT2(a, b) PVCAT(a, b)
 #define PVQ virtual void PVCAT2(pvq_, __COUNTER__)();
@@ -4713,7 +4727,7 @@ struct hkGeometry {
     hkEmptyArray<Vec16> m_vertices;
     hkEmptyArray<Tri> m_triangles;
     __forceinline hkGeometry() {}
-    ~hkGeometry();                                                        // 0x00453460
+    ~hkGeometry() {}                                                      // 0x00453460
 };
 void __cdecl FUN_010edf70(const hkStridedVertices& vertices, hkGeometry& geometry, hkArray<Vec16>& planes, bool useThickness);   // 0x010edf70
 struct hkConvexVerticesShape_s010c19a0 {                                  // defined in Havok/_at_010c0000.cpp
@@ -4730,6 +4744,34 @@ struct hkConvexVerticesShape_s010c19a0 {                                  // def
     }
     void operator delete(void*) {}
 };
+
+class hkVector4_s010c0f80;
+template <typename T> class hkArray_s010c0f80;
+struct hkConvexVerticesShape_s010c0f80 {                                  // defined in Havok/_at_010c0000.cpp
+    void getOriginalVertices(hkArray_s010c0f80<hkVector4_s010c0f80>& out) const;   // 0x010c1910
+};
+
+// The convex shape builder registered by GetShapeBuilderMap: a convex shape around the source's vertices, scaled.
+// @ 0x00b64470
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale)
+{
+    hkEmptyArray<Vec16> vertices;
+    source->getOriginalVertices((hkArray_s010c0f80<hkVector4_s010c0f80>&)vertices);
+    if (vertices.getSize() > 0) {
+        const int count = vertices.getSize();
+        for (int i = 0; i < count; ++i)
+            ((hkMeshVertex&)vertices[i]).mul4(scale);
+        hkStridedVertices strided;
+        strided.m_vertices = vertices.begin();
+        strided.m_numVertices = vertices.getSize();
+        strided.m_striding = sizeof(Vec16);
+        hkGeometry geometry;
+        hkEmptyArray<Vec16> planes;
+        FUN_010edf70(strided, geometry, planes, true);
+        return new hkConvexVerticesShape_s010c19a0(strided, planes, g_15ba104);
+    }
+    return 0;
+}
 
 // Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
@@ -5309,8 +5351,8 @@ int FUN_00b66b20(void* id, void* pTested, float tolerance)
     float size = 0.0f;
     for (int axis = 0; axis < 3; ++axis)
         size = LargerFloat(size, (&box.mMax.x)[axis] - (&box.mMin.x)[axis]);
-    const float& radius = size * 0.5f;
-    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(radius);
+    size *= 0.5f;
+    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(size);
     const hkTransform transform(Middle(pObject->GetBounds()));
 
     const hkCollisionDispatcher* const dispatcher = g_167ecd0->mpDispatcher;
@@ -5327,140 +5369,63 @@ int FUN_00b66b20(void* id, void* pTested, float tolerance)
     return collector.m_earlyOut ? 2 : 1;
 }
 
-extern "C" unsigned char g_0146494c[];
-template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00b66e40
-void* __fastcall FUN_00b66e40(void* self)
+__declspec(noinline) hkAllRayHitCollector::hkAllRayHitCollector()
 {
-    float t1000 = (float)(1.0f);
-    int t1002 = (int)self;
-    *(int*)((char*)(hs_bind(t1002))) = (int)g_0146494c;
-    int t1003 = t1002 + 32;
-    *(int*)((char*)t1002 + 16) = t1003;
-    *(int*)((char*)t1002 + 24) = (int)((-2147483640));
-    *(float*)((char*)t1003 + 20) = (float)t1000;
-    *(int*)((char*)t1003 + 32) = 0;
-    *(float*)((char*)t1003 + 68) = (float)t1000;
-    *(int*)((char*)t1003 + 80) = 0;
-    *(float*)((char*)t1003 + 116) = (float)t1000;
-    *(int*)((char*)t1003 + 128) = 0;
-    *(float*)((char*)t1003 + 164) = (float)t1000;
-    *(int*)((char*)t1003 + 176) = 0;
-    *(float*)((char*)t1003 + 212) = (float)t1000;
-    *(int*)((char*)t1003 + 224) = 0;
-    *(float*)((char*)t1003 + 260) = (float)t1000;
-    *(int*)((char*)t1003 + 272) = 0;
-    *(float*)((char*)t1003 + 308) = (float)t1000;
-    *(int*)((char*)t1003 + 320) = 0;
-    *(float*)((char*)t1003 + 356) = (float)t1000;
-    *(int*)((char*)t1003 + 368) = 0;
-    *(int*)((char*)t1002 + 20) = 0;
-    *(float*)((char*)t1002 + 4) = (float)t1000;
-    return (void*)t1002;
+    m_hits.clear();
+    hkRayHitCollector::reset();
 }
 
-// @ 0x00b66ed0
-void __cdecl FUN_00b66ed0(const float* ray, void* world, u32 filterInfo, C103* out)
+// Fills the result from the hit a ray stops at.
+__forceinline void StoreRayHit(const FilteredRay& ray, const hkWorldRayCastInput& input, const hkWorldRayCastOutput& hit, RayHitResult& out)
 {
-    RayInput in;
-    in.from.x = ray[0];
-    in.from.y = ray[1];
-    in.from.z = ray[2];
-    in.from.w = ray[3];
-    float len = ray[8];
-    in.to.x = ray[4] * len + in.from.x;
-    in.to.y = ray[5] * len + in.from.y;
-    in.to.z = ray[6] * len + in.from.z;
-    in.to.w = ray[7] * len + in.from.w;
-    in.enable = 0;
-    in.filter = filterInfo;
+    out.m_status = 3;
+    if (out.m_distOut)
+        *out.m_distOut = hit.m_hitFraction * ray.m_length;
+    if (out.m_normalOut)
+        *out.m_normalOut = hit.m_normal;
+    out.m_pos.setInterpolate4(input.m_from, input.m_to, hit.m_hitFraction);
+    const hkEntity_s00b6_5b10* const entity = hit.m_rootCollidable->getEntity();
+    if (entity && entity->getProperty(0).type == 3)
+        out.m_userData = entity->m_userData;
+}
 
-    void* predicate = (void*)(unsigned)((const u32*)ray)[9];
-    if (predicate == 0) {
-        // Closest-hit collector: no heap allocation, root collidable at +0x30.
-        ClosestHitCollector c;
-        c.vt = (void*)0x1464944;
-        c.earlyOut = 0x3f800000;
-        c.normal[0] = 0.0f;
-        c.pad20 = 0;
-        c.rootCollidable = 0;
-        c.hitFraction = 1.0f;
-        ((HkWorld*)world)->castRay(&in, &c);
-        float frac = c.hitFraction;
-        void* collidable = c.rootCollidable;
-        if (!collidable) {
-            out->m_status = 0;
-            return;
-        }
-        out->m_status = 3;
-        if (out->m_distOut)
-            *out->m_distOut = frac * ray[8];
-        if (out->m_normalOut) {
-            out->m_normalOut[0] = c.normal[0];
-            out->m_normalOut[1] = c.normal[1];
-            out->m_normalOut[2] = c.normal[2];
-            out->m_normalOut[3] = c.normal[3];
-        }
-        float s = 1.0f - frac;
-        out->m_pos[0] = frac * in.to.x + s * in.from.x;
-        out->m_pos[1] = frac * in.to.y + s * in.from.y;
-        out->m_pos[2] = frac * in.to.z + s * in.from.z;
-        out->m_pos[3] = frac * in.to.w + s * in.from.w;
-        if (*(u8*)((char*)collidable + 0x18) == 1) {
-            void* ent = (char*)collidable + *(int*)((char*)collidable + 0x10);
-            if (ent) {
-                int local[2];
-                if (*((D961*)ent)->Find(local, 0) == 3)
-                    out->m_userData = *(u32*)((char*)ent + 0xc);
-            }
-        }
-        return;
-    }
+// Casts a ray into the world. Without a filter the closest hit counts, else the closest one the filter accepts.
+// @ 0x00b66ed0
+void __cdecl FUN_00b66ed0(const float* rayData, void* world, u32 filterInfo, C103* out)
+{
+    const FilteredRay& ray = *(const FilteredRay*)rayData;
+    RayHitResult& result = *(RayHitResult*)out;
+    hkWorldRayCastInput input;
+    input.m_enableShapeCollectionFilter = false;
+    input.m_filterInfo = filterInfo;
+    input.m_from = ray.m_origin;
+    input.m_to = ray.m_origin;
+    input.m_to.addMul4(ray.m_length, ray.m_direction);
 
-    // All-hits collector: sort, then let the caller's predicate accept the first hit.
-    AllHitsCollector c;
-    FUN_00b66e40(&c);
-    ((HkWorld*)world)->castRay(&in, &c);
-    if (c.size == 0) {
-        out->m_status = 0;
-    } else {
-        ((HkAllRayHitCollector*)&c)->sortHits();
-        int n = c.size;
-        out->m_status = 0;
-        for (int i = 0; i < n; ++i) {
-            HitEntry* e = &c.data[i];
-            if (!((RayPredicate*)predicate)->accept(e))
-                continue;
-            out->m_status = 3;
-            float frac = e->hitFraction;
-            if (out->m_distOut)
-                *out->m_distOut = frac * ray[8];
-            if (out->m_normalOut) {
-                out->m_normalOut[0] = e->normal[0];
-                out->m_normalOut[1] = e->normal[1];
-                out->m_normalOut[2] = e->normal[2];
-                out->m_normalOut[3] = e->normal[3];
-            }
-            float s = 1.0f - frac;
-            out->m_pos[0] = frac * in.to.x + s * in.from.x;
-            out->m_pos[1] = frac * in.to.y + s * in.from.y;
-            out->m_pos[2] = frac * in.to.z + s * in.from.z;
-            out->m_pos[3] = frac * in.to.w + s * in.from.w;
-            void* collidable = e->collidable;
-            if (*(u8*)((char*)collidable + 0x18) == 1) {
-                void* ent = (char*)collidable + *(int*)((char*)collidable + 0x10);
-                if (ent) {
-                    int local[2];
-                    if (*((D961*)ent)->Find(local, 0) == 3)
-                        out->m_userData = *(u32*)((char*)ent + 0xc);
+    if (ray.m_filter) {
+        hkAllRayHitCollector collector;
+        ((hkWorld_s00b6_5b10*)world)->castRay(input, collector);
+        if (collector.m_hits.getSize() == 0) {
+            result.m_status = 0;
+        } else {
+            collector.sortHits();
+            result.m_status = 0;
+            for (int i = 0, count = collector.m_hits.getSize(); i < count; ++i) {
+                const hkWorldRayCastOutput& hit = collector.getHits()[i];
+                if (ray.m_filter->Accepts(hit)) {
+                    StoreRayHit(ray, input, hit, result);
+                    return;
                 }
             }
-            break;
         }
-    }
-    if (c.flags >= 0) {
-        void* tls = ((TlsGetValueFn)*(void**)0x13cc2bc)(*(u32*)0x16e4174);
-        ((hkThreadMemory*)tls)->deallocateChunk(c.data, (c.flags & 0x3fffffff) * 0x30, 0x14);
+    } else {
+        hkClosestRayHitCollector collector;
+        ((hkWorld_s00b6_5b10*)world)->castRay(input, collector);
+        if (collector.m_rayHit.m_rootCollidable)
+            StoreRayHit(ray, input, collector.m_rayHit, result);
+        else
+            result.m_status = 0;
     }
 }
 
@@ -8663,23 +8628,22 @@ __declspec(noinline) void __cdecl FUN_00b6ca10(Label* e, char flag, const Vec2* 
     item->Apply(1, vis);
 }
 
-// @ 0x00b6cba0
-__declspec(noinline) void __cdecl FUN_00b6cba0(Label* e, char flag, const Vec2* pos, float dt)
+static __forceinline Vec3 MakeLabelColor(float r, float g, float b)
 {
-    cTool_s00b6ca10* P = (cTool_s00b6ca10*)e;
-    Vec3 vec;
-    vec.x = 0.28f;
-    vec.y = 0.375f;
-    vec.z = 0.41f;
+    Vec3 color;
+    color.x = r;
+    color.y = g;
+    color.z = b;
+    return color;
+}
 
+// @ 0x00b6cba0
+// A label whose object has no colour, level or number of its own: always the same blue-grey.
+__declspec(noinline) void __cdecl UpdateFixedColorLabel(Label* e, char flag, const Vec2* pos, float dt)
+{
+    VObj* const pObj = (VObj*)((cTool_s00b6ca10*)e)->mpA;
     LabelName text;
-    VObj* const pObj = (VObj*)P->mpA;
-    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
-    if (!FUN_00b69010(0.0f, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return;
-    }
-    FUN_00b6a720(e, pos, flag, name, &vec, 0, 0);
+    UpdateLabel(e, flag, pos, 0.0f, FUN_00b6baf0(&text, pObj)->c_str(), MakeLabelColor(0.28f, 0.375f, 0.41f), 0, 0, dt);
 }
 
 // @ 0x00b6cc50
@@ -9069,7 +9033,7 @@ void ProcessLabelEvents(float dt)
             FUN_00b6ca10(e, flag, &pos, dt);
             break;
         case 16:
-            FUN_00b6cba0(e, flag, &pos, dt);
+            UpdateFixedColorLabel(e, flag, &pos, dt);
             break;
         case 1:
         case 15:
@@ -9078,11 +9042,17 @@ void ProcessLabelEvents(float dt)
     }
 }
 
+struct WindowPosition_s00b6_dbd0 {
+    float x, y;
+    WindowPosition_s00b6_dbd0(const WindowPosition_s00b6_dbd0& p) : x(p.x), y(p.y) {}
+};
+template <class T> static __forceinline IWinObj* CastWindow_s00b6_dbd0(T* window, unsigned id) { return window ? (IWinObj*)window->Cast(id) : 0; }
+
 // @ 0x00b6dbd0
 void FUN_00b6dbd0(float dt)
 {
     // retire the contexts whose label died, drop the slots of the ones that cannot be shown any more
-    int cookie = FUN_00e31100();
+    int cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     for (Event* e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie)); e != 0; e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) {
         if (e->mpObj->IsLabelAlive()) {
             RemoveUICtx(e->mKey);
@@ -9112,7 +9082,7 @@ void FUN_00b6dbd0(float dt)
     FUN_00b69890();
 
     // anchor the label windows of the live records
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     Event* e;
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
@@ -9124,13 +9094,11 @@ void FUN_00b6dbd0(float dt)
                     base = e->mpWin70;
                 if (base != 0)
                     AnchorWindowToWindow(e->mpWin120, base, 0x102, e->mpWin54);
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] - 12.0f);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y - 12.0f);
             }
             if (e->mpLayout != 0) {
-                IWinObj* target = 0;
-                if (e->mpField90 != 0)
-                    target = (IWinObj*)e->mpField90->Cast(0xeeee8218);
+                IWinObj* const target = CastWindow_s00b6_dbd0(e->mpField90, 0xeeee8218);
                 e->mpWinBC->GetHost()->V3A(e->mpWinBC);
                 if (target != 0) {
                     if ((target->V0A() & 1) != 0)
@@ -9152,7 +9120,7 @@ void FUN_00b6dbd0(float dt)
     }
 
     // scroll the visible records so their label windows stay inside the screen
-    cookie = FUN_00e31100();
+    cookie = ((C_00e31100_s00b68720*)g_pMgr_s00b6_d3c0)->FUN_00e31100();
     while ((e = ((Event*)((cObjectPool*)g_pMgr_s00b6_d3c0)->Next(&cookie))) != 0) {
         if (!e->mFlag)
             continue;
@@ -9160,21 +9128,22 @@ void FUN_00b6dbd0(float dt)
         if (e->mpLayout != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWinBC, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else if (e->mArmed != 0) {
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin58, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
         else {
             if (e->mpWin120 == 0)
                 continue;
             float rect[4];
             SPUIHelpers_GetBoundingScreenRect_00808d20(rect, e->mpWin120, 0);
-            off = 20.0f - rect[2];
+            off = 20.0f - rect[1];
         }
-        if (off > 0.0f) {
+        const float distance = off;
+        if (distance > 0.0f) {
             float y = e->mY + off;
             float over = y - e->mLimitY;
             if (over > 0.0f) {
@@ -9183,16 +9152,16 @@ void FUN_00b6dbd0(float dt)
             }
             e->mY = y;
             if (e->mArmed != 0 && e->mpWin54 != 0) {
-                float* pos = e->mpWin54->GetPos();
-                e->mpWin54->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin54->GetPos();
+                e->mpWin54->SetPos(pos.x, pos.y + off);
             }
             if (e->mpLayout != 0 && e->mpWinBC != 0) {
-                float* pos = e->mpWinBC->GetPos();
-                e->mpWinBC->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWinBC->GetPos();
+                e->mpWinBC->SetPos(pos.x, pos.y + off);
             }
             if (e->mpWin120 != 0) {
-                float* pos = e->mpWin120->GetPos();
-                e->mpWin120->SetPos(pos[0], pos[1] + off);
+                const WindowPosition_s00b6_dbd0 pos = *(const WindowPosition_s00b6_dbd0*)e->mpWin120->GetPos();
+                e->mpWin120->SetPos(pos.x, pos.y + off);
             }
         }
     }
@@ -9299,43 +9268,37 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   return bestKey;
 }
 
+// Makes a colour strong and light enough to tell apart: a nearly grey one first gets a tint of its largest part.
+// the two conversions as retail calls them, with the colour by value
+void FUN_0067ff30(float r, float g, float b, float* pHue, float* pSaturation, float* pLightness);   // 0x0067ff30
+int FUN_0067fe30(float* pColor, float fHue, float fSaturation, float fLightness);                   // 0x0067fe30
+typedef void (__cdecl* ToHSL_b6e4b0)(cSPColorRGB color, float* pHue, float* pSaturation, float* pLightness);
+typedef Vec3 (__cdecl* FromHSL_b6e4b0)(float fHue, float fSaturation, float fLightness);
 // @ 0x00b6e4b0
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB AdjustColor(cSPColorRGB color, float fMinSaturation, float fMinLightness)
 {
-  out->x = r;
-  out->y = g;
-  out->z = b;
-  if (fabs(r - g) < 0.1f && fabs(r - b) < 0.1f && fabs(g - b) < 0.1f) {
-    if (r > g && r > b) {
-      r = (1.0f - r) * 0.1f + r;
-      g = g * 0.9f;
-      b = b * 0.9f;
-    } else if (g > r && g > b) {
-      r = r * 0.9f;
-      g = (1.0f - g) * 0.1f + g;
-      b = b * 0.9f;
+  cSPColorRGB result(color);
+  if (fabsf(color.x - color.y) < 0.1f && fabsf(color.x - color.z) < 0.1f && fabsf(color.y - color.z) < 0.1f) {
+    if (color.x > color.y && color.x > color.z) {
+      color.x += (1.0f - color.x) * 0.1f;
+      color.y *= 0.9f;
+      color.z *= 0.9f;
+    } else if (color.y > color.x && color.y > color.z) {
+      color.x *= 0.9f;
+      color.y += (1.0f - color.y) * 0.1f;
+      color.z *= 0.9f;
     } else {
-      r = r * 0.9f;
-      g = g * 0.9f;
-      b = (1.0f - b) * 0.1f + b;
+      color.x *= 0.9f;
+      color.y *= 0.9f;
+      color.z += (1.0f - color.z) * 0.1f;
     }
   }
-  float h, s, l;
-  Vec3 rgb;
-  rgb.x = r;
-  rgb.y = g;
-  rgb.z = b;
-  RGBToHSL(rgb, &h, &s, &l);
-  if (s <= minS) s = minS;
-  if (1.0f <= s) s = 1.0f;
-  if (l <= minL) l = minL;
-  if (1.0f <= l) l = 1.0f;
-  Vec3 tmp;
-  const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
-  out->x = hsl->x;
-  out->y = hsl->y;
-  out->z = hsl->z;
-  return out;
+  float fHue, fSaturation, fLightness;
+  ((ToHSL_b6e4b0)&FUN_0067ff30)(color, &fHue, &fSaturation, &fLightness);
+  fSaturation = SseClamp(fSaturation, fMinSaturation, 1.0f);
+  fLightness = SseClamp(fLightness, fMinLightness, 1.0f);
+  (Vec3&)result = ((FromHSL_b6e4b0)&FUN_0067fe30)(fHue, fSaturation, fLightness);
+  return result;
 }
 
 // @ 0x00b6e6d0

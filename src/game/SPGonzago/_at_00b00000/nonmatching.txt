@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00b0c730 1151 streaming loader is 416 bytes against 1151 - the per-record reader/insert sequence is modelled but the record copy/teardown inline sequences are not recovered; equiv UNSUPPORTED (unresolved references ReleaseAll, ReadFrom, Initialize, LowerBoundRecords, reader dtor)

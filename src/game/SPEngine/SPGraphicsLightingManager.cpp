@@ -1439,19 +1439,35 @@ virtual void m9();
 virtual void m10();
     virtual void Unsubscribe(void* handler, int msg, int a3);
 };
-cLightingConfig* __cdecl ConfigUninitCopy(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst); // 0x00708500
-void             __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst);   // 0x00706d60
-cLightingConfig* __cdecl ConfigCopyBackward(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dstEnd); // 0x00708f00
-cLightingConfig* __cdecl ConfigUninitFillN(cLightingConfig* dst, unsigned n, const cLightingConfig* value, cLightingConfig* extra); // 0x00708480
-cLightingConfig* __cdecl ConfigUninitMoveN(cLightingConfig* out, cLightingConfig* first, cLightingConfig* last, const cLightingConfig* value); // 0x00708400
-void             __cdecl ConfigFill(cLightingConfig* first, cLightingConfig* last, const cLightingConfig* value);   // 0x0070a270
+// eastl::generic_iterator<cLightingConfig*>: passed by value, returned through a hidden pointer
+struct ConfigIter {
+    SP::cRetailLightingConfig* mIterator;
+    explicit ConfigIter(SP::cRetailLightingConfig* p) : mIterator(p) {}
+    SP::cRetailLightingConfig& operator*() const { return *mIterator; }
+    ConfigIter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const ConfigIter& a, const ConfigIter& b) { return a.mIterator != b.mIterator; }
+struct ConfigNotTrivialTag { ConfigNotTrivialTag() {} };
+SP::cRetailLightingConfig* UninitCopyLightingConfig(const SP::cRetailLightingConfig* first, const SP::cRetailLightingConfig* last,
+                                                    SP::cRetailLightingConfig* dst);                                       // 0x00708500
+extern "C" int FUN_00706d60(struct E144* first, struct E144* last, int result) throw(...);                                 // 0x00706d60
+// eastl::uninitialized_move_ptr: copies the range, then destroys the old one
+inline SP::cRetailLightingConfig* ConfigUninitMove(SP::cRetailLightingConfig* first, SP::cRetailLightingConfig* last, SP::cRetailLightingConfig* dst)
+{
+    SP::cRetailLightingConfig* const result = UninitCopyLightingConfig(first, last, dst);
+    FUN_00706d60((E144*)first, (E144*)last, (int)dst);
+    return result;
+}
+ConfigIter __cdecl ConfigUninitCopyN(ConfigIter first, ConfigIter last, ConfigIter dest, ConfigNotTrivialTag);             // 0x00708400
+void __cdecl ConfigUninitFillN(ConfigIter first, unsigned n, const SP::cRetailLightingConfig& value, ConfigNotTrivialTag); // 0x00708480
+void __cdecl ConfigFill(SP::cRetailLightingConfig* first, SP::cRetailLightingConfig* last, const SP::cRetailLightingConfig& value); // 0x0070a270
 struct ConfigVec {
-    cLightingConfig* mpBegin;     // +0x00
-    cLightingConfig* mpEnd;       // +0x04
-    cLightingConfig* mpCapacity;  // +0x08
+    SP::cRetailLightingConfig* mpBegin;     // +0x00
+    SP::cRetailLightingConfig* mpEnd;       // +0x04
+    SP::cRetailLightingConfig* mpCapacity;  // +0x08
 
-    void DoInsertValue(cLightingConfig* position, const cLightingConfig& value);
-    void DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value);
+    void DoInsertValue(SP::cRetailLightingConfig* position, const SP::cRetailLightingConfig& value);
+    void DoInsertValues(SP::cRetailLightingConfig* position, unsigned n, const SP::cRetailLightingConfig& value);
 };
 struct cLightingWorld_s0070_ced0 {
     unsigned char _b[0x670];
@@ -3513,6 +3529,23 @@ __declspec(noinline) void VecCell::assign(const CellInfo_s0070_8100* first, cons
 
 // @ 0x00708100 ??0cRetailLightingConfig@SP@@QAE@ABV01@@Z   (compiler-generated copy constructor, emitted for the range below)
 
+// @ 0x00708400
+ConfigIter __cdecl ConfigUninitCopyN(ConfigIter first, ConfigIter last, ConfigIter dest, ConfigNotTrivialTag)
+{
+    ConfigIter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) SP::cRetailLightingConfig(*first);
+    return currentDest;
+}
+
+// @ 0x00708480
+void __cdecl ConfigUninitFillN(ConfigIter first, unsigned n, const SP::cRetailLightingConfig& value, ConfigNotTrivialTag)
+{
+    ConfigIter currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new (&*currentDest) SP::cRetailLightingConfig(value);
+}
+
 // @ 0x00708500
 SP::cRetailLightingConfig* UninitCopyLightingConfig(const SP::cRetailLightingConfig* first, const SP::cRetailLightingConfig* last,
                                                     SP::cRetailLightingConfig* dst)
@@ -4737,92 +4770,77 @@ __declspec(noinline) unsigned LWLocalLights::Create(const SP::cLocalLightInfo& i
     return CreateSlot<&FUN_00708bd0>(init);
 }
 
-// @ 0x0070ced0
-void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& value)
+// @ 0x0070a270
+void __cdecl ConfigFill(SP::cRetailLightingConfig* first, SP::cRetailLightingConfig* last, const SP::cRetailLightingConfig& value)
 {
-    if (mpEnd != mpCapacity) // size < capacity
-    {
-        const cLightingConfig* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            pValue = (const cLightingConfig*)((const char*)pValue + 0x144);
-        new ((void*)mpEnd) cLightingConfig(*(cLightingConfig*)((char*)mpEnd - 0x144));
-        ConfigCopyBackward(position, (cLightingConfig*)((char*)mpEnd - 0x144), mpEnd);
+    for (; first != last; ++first)
+        *first = value;
+}
+
+// @ 0x0070ced0
+void ConfigVec::DoInsertValue(SP::cRetailLightingConfig* position, const SP::cRetailLightingConfig& value)
+{
+    if (mpEnd != mpCapacity) {
+        const SP::cRetailLightingConfig* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) SP::cRetailLightingConfig(*(mpEnd - 1));
+        eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>(position, mpEnd - 1, mpEnd);
         *position = *pValue;
-        mpEnd = (cLightingConfig*)((char*)mpEnd + 0x144);
-    }
-    else // size == capacity
-    {
-        const unsigned nPrevSize = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x144);
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
-        cLightingConfig* const pNewData = nNewSize
-            ? (cLightingConfig*)operator new[](nNewSize * 0x144, s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
+        SP::cRetailLightingConfig* const pNewData = nNewSize
+            ? (SP::cRetailLightingConfig*)operator new[](nNewSize * sizeof(SP::cRetailLightingConfig), s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
             : 0;
-
-        cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
-        ConfigDestruct(mpBegin, position, pNewData);
-        new ((void*)pNewEnd) cLightingConfig(value);
-        cLightingConfig* const pInsertAt = pNewEnd;
-        pNewEnd = ConfigUninitCopy(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + 0x144));
-        ConfigDestruct(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + 0x144));
-
-        if (mpBegin && ((int*)mpBegin)[-1])
+        SP::cRetailLightingConfig* pNewEnd = ConfigUninitMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) SP::cRetailLightingConfig(value);
+        pNewEnd = ConfigUninitMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
-
         mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCapacity = (cLightingConfig*)((char*)pNewData + nNewSize * 0x144);
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
 // @ 0x0070d080
-void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value)
+void ConfigVec::DoInsertValues(SP::cRetailLightingConfig* position, unsigned n, const SP::cRetailLightingConfig& value)
 {
-    if (n <= (unsigned)(((char*)mpCapacity - (char*)mpEnd) / 0x144))
-    {
-        if (n != 0)
-        {
-            const cLightingConfig temp(value);
-            const unsigned nExtra = (unsigned)(((char*)mpEnd - (char*)position) / 0x144);
-            cLightingConfig* const pEnd = mpEnd;
-            if (n < nExtra)
-            {
-                ConfigUninitMoveN(0, (cLightingConfig*)((char*)pEnd - n * 0x144), pEnd, &temp);
-                mpEnd = (cLightingConfig*)((char*)mpEnd + n * 0x144);
-                ConfigCopyBackward(position, (cLightingConfig*)((char*)pEnd - n * 0x144), pEnd);
-                ConfigFill(position, (cLightingConfig*)((char*)position + n * 0x144), &temp);
-            }
-            else
-            {
-                ConfigUninitFillN(pEnd, n - nExtra, &temp, pEnd);
-                mpEnd = (cLightingConfig*)((char*)mpEnd + (n - nExtra) * 0x144);
-                ConfigUninitMoveN(0, position, pEnd, mpEnd);
-                mpEnd = (cLightingConfig*)((char*)mpEnd + nExtra * 0x144);
-                ConfigFill(position, pEnd, &temp);
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const SP::cRetailLightingConfig temp(value);
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            SP::cRetailLightingConfig* const pEnd = mpEnd;
+            if (n < nExtra) {
+                ConfigUninitCopyN(ConfigIter(pEnd - n), ConfigIter(pEnd), ConfigIter(pEnd), ConfigNotTrivialTag());
+                mpEnd += n;
+                eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>(position, pEnd - n, pEnd);
+                ConfigFill(position, position + n, temp);
+            } else {
+                ConfigUninitFillN(ConfigIter(pEnd), n - nExtra, temp, ConfigNotTrivialTag());
+                mpEnd += n - nExtra;
+                ConfigUninitCopyN(ConfigIter(position), ConfigIter(pEnd), ConfigIter(mpEnd), ConfigNotTrivialTag());
+                mpEnd += nExtra;
+                ConfigFill(position, pEnd, temp);
             }
         }
-    }
-    else
-    {
-        const unsigned nPrevSize = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x144);
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
         const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        cLightingConfig* const pNewData = nNewSize
-            ? (cLightingConfig*)operator new[](nNewSize * 0x144, s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
+        SP::cRetailLightingConfig* const pNewData = nNewSize
+            ? (SP::cRetailLightingConfig*)operator new[](nNewSize * sizeof(SP::cRetailLightingConfig), s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
             : 0;
-
-        cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
-        ConfigDestruct(mpBegin, position, pNewData);
-        ConfigUninitFillN(pNewEnd, n, &value, pNewData);
-        cLightingConfig* const pInsertAt = pNewEnd;
-        pNewEnd = ConfigUninitCopy(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + n * 0x144));
-        ConfigDestruct(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + n * 0x144));
-
+        SP::cRetailLightingConfig* pNewEnd = ConfigUninitMove(mpBegin, position, pNewData);
+        ConfigUninitFillN(ConfigIter(pNewEnd), n, value, ConfigNotTrivialTag());
+        pNewEnd = ConfigUninitMove(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
-
         mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCapacity = (cLightingConfig*)((char*)pNewData + nNewSize * 0x144);
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -6084,13 +6102,6 @@ __forceinline SseVec4* CopyBackVec4(SseVec4* first, SseVec4* last, SseVec4* resu
 }
 __forceinline uint32_t SlotVec28::Next(uint32_t idx) { return ((W6980*)this)->next(idx); }
 __forceinline uint32_t SlotVec28::DestroyNext(uint32_t idx) { return ((W69e0*)this)->next(idx); }
-__forceinline cLightingConfig* __cdecl ConfigUninitCopy(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst) {
-    return (cLightingConfig*)UninitCopyLightingConfig((const SP::cRetailLightingConfig*)first, (const SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dst);
-}
-__forceinline void __cdecl ConfigDestruct(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dst) { FUN_00706d60((E144*)first, (E144*)last, (int)dst); }
-__forceinline cLightingConfig* __cdecl ConfigCopyBackward(cLightingConfig* first, cLightingConfig* last, cLightingConfig* dstEnd) {
-    return (cLightingConfig*)eastl::copy_backward_impl::do_copy<SP::cRetailLightingConfig>((SP::cRetailLightingConfig*)first, (SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dstEnd);
-}
 __forceinline void* __cdecl ConfigRangeOp1(void* first, void* last, void* dst) {
     return eastl::copy_impl::do_copy<SP::cRetailLightingConfig>((SP::cRetailLightingConfig*)first, (SP::cRetailLightingConfig*)last, (SP::cRetailLightingConfig*)dst);
 }

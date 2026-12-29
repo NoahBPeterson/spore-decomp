@@ -13,5 +13,3 @@
 # SP::sAppDataCompile 00e4c060, SP::sFileInfo 00e4b390), and because the EASTL
 # string/map helpers are declared by hand.  Per-row verdicts are the equivalence
 # gate results measured with the flags above.
-
-00e4be50 128 FUN_00e4be50: intern a C string into the global string table. Ours reproduces the FNV hash, the length scan and the map lookup, but the ownership test and the node string assign are hand-declared; equiv UNSUPPORTED 1 unresolved reference (?NewMapNode@@YAPAXPAX0H@Z)

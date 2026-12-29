@@ -5346,11 +5346,12 @@ void cSPUIAssetBrowser_s0064_9f60::Update()
         return;
     if (!mField29 && ((State*)SP::SporeGuide())->mField1C)
         return;
-    // Retail tests the pointer a second time after the two flags. Written as an unsigned compare here, which keeps
-    // that second test (as `ja` where retail has `jne`: the one differing instruction).
-    void* p = mpFieldBC;
-    if (p != 0 && (mField234 || mField1C8) && (uint32_t)p > 0)
-        return;
+    if (mpFieldBC != 0 && (mField234 || mField1C8)) {
+        void* p = mpFieldBC;  // tested a second time, as retail does
+        _ReadWriteBarrier();
+        if (p != 0)
+            return;
+    }
 
     bool v;
     if (mField29 && ((State*)SP::AssetBrowser())->mField1C)
@@ -5781,6 +5782,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
                 made = new("Sporepedia", 0, 0, 0, 0) TimelineSporepediaCardData();
             card.Assign(made);
             Card* c = card.p;
+            _ReadWriteBarrier();
             c->SetKey((Key_s0064_acd0*)&k4);
             CardWrapFn w = ((ConfigTable*)cfgId)->GetWrapper(c->GetTypeID());
             if (w) {
@@ -5812,6 +5814,7 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
         f1a0 = m->f1c;
         uint32_t t20 = m->f20;
         f1a4 = t20;
+        _ReadWriteBarrier();
         if (f1a0 == 0 && t20 == 0)
             f1a8 = 0;
         else
@@ -5879,7 +5882,8 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     if (show) {
         uint32_t v = m->f10;
         if (!v) {
-            if (SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x3449565e, &v)) {
+            const SP::cPropertyList* list = (const SP::cPropertyList*)props;
+            if (SP::GetPropertyAsKeyInstance(list, 0x3449565e, &v)) {
                 fm.Init(v);
                 fm.flagB = 1;
             } else {

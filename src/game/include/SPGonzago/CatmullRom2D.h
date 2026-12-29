@@ -8,6 +8,7 @@
 struct Vector2Value : rw::math::fpu::Vector2Template<float, 0> {
     Vector2Value() {}
     Vector2Value(float px, float py) { x = px; y = py; }
+    Vector2Value(const Vector2Value& v) { x = v.x; y = v.y; }
 };
 
 // The point at t on the Catmull-Rom curve that runs from p1 to p2.

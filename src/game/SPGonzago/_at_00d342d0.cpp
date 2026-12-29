@@ -1,6 +1,8 @@
 // src/game/SPGonzago/_at_00d342d0.cpp -- SP::cCreatureModeInputStrategy's pick boxes (SPGonzago/SPCreatureInputStrategy.obj),
 // in a file of its own because an open pull request edits SPCreatureInputStrategy.cpp.
 
+#include "SP/eInteractableObjectType.h"
+#include "SP/cFruitPart.h"
 #include "game/types.h"
 #include "SP/GameMode.h"
 #include "SP/MathUtilities.h"
@@ -73,22 +75,22 @@ extern float sPickBoxMaxSpeed;        // 0x01582be8 (5.0)
 extern float sPickBoxConeCos;         // 0x01582bec (0.95)
 extern float sPickBoxMaxSize;         // 0x01582bf0 (4.0)
 extern float sPickBoxMinAdventureDist;   // 0x01582bf4 (20.0)
-extern PickBounds sTribeToolPickBox; // 0x01582ce8 (-0.35,-0.7,-0.35)-(0.35,0.2,0.35)
+extern PickBounds sFruitPickBox; // 0x01582ce8 (-0.35,-0.7,-0.35)-(0.35,0.2,0.35)
 
 struct Loco_s00d2_0610 { int* GetVelocity(); };      // 0x00d20610
 struct cAutoObjectRef { void* FUN_00ad72e0(cAutoObjectRef* p); };   // 0x00ad72e0: takes a reference to p
 struct cPtrVec { void PushBack(void** ppValue); };   // 0x00afc470
 struct CB;
-extern "C" bool __fastcall FUN_00c0b7a0(CB* self);   // 0x00c0b7a0: mpTribe->mToolCount != 0
+extern "C" bool __fastcall FUN_00c0b7a0(CB* self);   // 0x00c0b7a0: mProfile->herbivore_level != 0
 bool FUN_00d9a9c0(void* object, void* context);      // 0x00d9a9c0: keeps the objects in front of the avatar
 
 enum {
     kGameDataType     = 0x017f243b,
     kSpatialObjectType = 0x01186577,
     kNounCreatureAnimal = 0x018eb45e,
-    kNounTribeTool    = 0x02c9cc91,
-    kNounBuilding     = 0x03a2511e,
-    kPickBoxModelType = 0x02e72cae,
+    kNounFruit        = 0x02c9cc91,
+    kNounInteractiveOrnament = 0x03a2511e,
+    kNounHitSphere    = 0x02e72cae,
     kAdventureMode    = 0x01654c10,
 };
 
@@ -100,6 +102,7 @@ cIApp* App();                           // 0x0067dd10
 cGameViewManager* GameViewManager();    // 0x00b3d240
 cGameNounManager* NounManager();        // 0x00b3d300
 class PickNoun;
+struct cSpeciesProfile;
 
 class PickSpatial {
 public:
@@ -222,8 +225,6 @@ struct PickOwnerPtr {
     }
 };
 
-class PickTribe { public: uint32_t pad[0x60c / 4]; int mToolCount; };   // 0x60c
-
 class PickAnimal : public PickNoun {
 public:
     uint32_t pad004[(0xc0 - 4) / 4];
@@ -232,28 +233,28 @@ public:
     uint8_t pad134;
     bool mbIsAlive;                     // 0x135
     uint8_t pad136[0xb20 - 0x136];
-    PickTribe* mpTribe;                    // 0xb20
+    cSpeciesProfile* mProfile;          // 0xb20
     uint8_t padb24[0xb5e - 0xb24];
-    bool mbIsSelected;                  // 0xb5e
+    bool mbDead;                        // 0xb5e
 
-    __forceinline bool HasTribeTools() { return FUN_00c0b7a0((CB*)this); }
+    __forceinline bool CanEatFruit() { return FUN_00c0b7a0((CB*)this); }
 };
 
-// Tribe tool / building: PickNoun with a spatial object at +0x34.
+// Fruit / interactive ornament: PickNoun with a spatial object at +0x34.
 class PickPart : public PickNoun {
 public:
     uint32_t pad004[(0x34 - 4) / 4];
     PickSpatial mSpatial;            // 0x34
 };
-class PickTool : public PickPart {
+class PickFruit : public PickPart {
 public:
     uint32_t pad038[(0x16c - 0x38) / 4];
     int mState;                         // 0x16c
 };
-class PickBuilding : public PickPart {
+class PickInteractiveOrnament : public PickPart {
 public:
     uint32_t pad038[(0x110 - 0x38) / 4];
-    int mState;                         // 0x110
+    int mType;                          // 0x110, eInteractableObjectType
 };
 
 class PickCameraSource {
@@ -312,7 +313,8 @@ public:
 };
 
 // Rebuilds the creature stage's pick boxes: hides every hit box model, collects what the avatar can pick nearby
-// (nearest first) and gives each object a box; fast or distant animals get a bigger one.
+// (nearest first) and gives each object a box: living animals, fruit if the avatar can eat it, and bones.  Fast or distant
+// animals get a bigger one.
 // @ 0x00d342d0
 void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
 {
@@ -360,22 +362,22 @@ void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
                 if (data->GetNounID() == kNounCreatureAnimal) {
                     PickAnimal* creature = (PickAnimal*)data;
                     if (creature->mbIsAlive && creature->mLocomotive.IsVisible() &&
-                        !creature->mLocomotive.IsPlayerOwned() && !creature->mbIsSelected) {
+                        !creature->mLocomotive.IsPlayerOwned() && !creature->mbDead) {
                         PickSpatialPtr p(&creature->mLocomotive);
                         objects.push_back(p);
                     }
                     continue;
                 }
-                if (data->GetNounID() == kNounTribeTool) {
-                    if (avatar->HasTribeTools()) {
-                        const int state = ((PickTool*)data)->mState;
-                        if (state == 2 || state == 1) {
+                if (data->GetNounID() == kNounFruit) {
+                    if (avatar->CanEatFruit()) {
+                        const int state = ((PickFruit*)data)->mState;
+                        if (state == cFruitPart::kOnGround || state == cFruitPart::kFalling) {
                             PickSpatialPtr p(&((PickPart*)data)->mSpatial);
                             objects.push_back(p);
                         }
                     }
-                } else if (data->GetNounID() == kNounBuilding) {
-                    if (((PickBuilding*)data)->mState == 2) {
+                } else if (data->GetNounID() == kNounInteractiveOrnament) {
+                    if (((PickInteractiveOrnament*)data)->mType == kInteractableObjectBone) {
                         PickSpatialPtr p(&((PickPart*)data)->mSpatial);
                         objects.push_back(p);
                     }
@@ -418,8 +420,8 @@ void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
     cameraFlat.y = toCamera.y * flatInverse;
     cameraFlat.z = toCamera.z * flatInverse;
 
-    int numTools = 0;
-    int numBuildings = 0;
+    int numFruits = 0;
+    int numOrnaments = 0;
     size_t objectIndex = 0;
     size_t boxIndex = 0;
     size_t numObjects = objects.size();
@@ -489,12 +491,12 @@ void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
             const bool fits = growth >= 1.0f;
             if (!fits)
                 continue;
-        } else if (data->GetNounID() == kNounTribeTool) {
-            if (numTools++ >= 3)
+        } else if (data->GetNounID() == kNounFruit) {
+            if (numFruits++ >= 3)
                 continue;
-            box = sTribeToolPickBox;
-        } else if (data->GetNounID() == kNounBuilding) {
-            if (numBuildings++ >= 3)
+            box = sFruitPickBox;
+        } else if (data->GetNounID() == kNounInteractiveOrnament) {
+            if (numOrnaments++ >= 3)
                 continue;
             box = object->GetBoundingBox();
         } else {
@@ -514,7 +516,7 @@ void cCreatureModeInputStrategy::UpdateCreaturePickBoxes()
         model->mTransform.mFlags |= 2;
         model->mTransform.mnChanges++;
         model->mpOwner = data;
-        model->mType = kPickBoxModelType;
+        model->mType = kNounHitSphere;
         uint32_t& flags = model->mFlags;
         flags |= 1;
         model->mpWorld->UpdateModel(model, true);

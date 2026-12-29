@@ -13,6 +13,11 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include <stddef.h>
+#include "clock_helpers.h"
+#include "hkWorldDynamicsStepInfo.h"
+#include "hkAction.h"
+#include "hkEntity.h"
+#include "hkSimulationIsland.h"
 void NoOp();  // 0x00c2e4e0
 
 // unnamed retail callees and globals (address in the comment)
@@ -113,26 +118,33 @@ typedef hkVector4 hkQuaternion_s0109_8e50;
 extern unsigned long g_hkMonitorStreamCurrentTls;          // 0x016e42a4
 extern "C" hkUint32 g_hkMonitorStreamEndTls;              // 0x016e42a8
 extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
-static inline hkUint32 hkRdtscLow()
+struct hkMonitorRecord { const char* m_name; hkUint32 m_time; hkUint32 m_pad; };
+struct hkMonitorListRecord { const char* m_name; hkUint32 m_time; hkUint32 m_pad; const char* m_nameOfFirstSplit; };
+static __forceinline void hkMonitorCommand(const char* name)
 {
-#if defined(_MSC_VER)
-    return (hkUint32)__rdtsc();
-#else
-    return (hkUint32)__builtin_ia32_rdtsc();
-#endif
-}
-struct hkMonitorRecord     { const char* m_name; hkUint32 m_time; hkUint32 m_pad; };
-static inline void hkMonitorCommand(const char* name)
-{
-    hkMonitorRecord* cur = (hkMonitorRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-    if (cur < (hkMonitorRecord*)TlsGetValue(g_hkMonitorStreamEndTls)) {
-        cur->m_name = name;
-        cur->m_time = hkRdtscLow();
-        TlsSetValue(g_hkMonitorStreamCurrentTls, cur + 1);
+    void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorRecord* record = (hkMonitorRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        record->m_name = name;
+        READ_CPU_TICKS32(record->m_time);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, record + 1);
     }
 }
-#define HK_TIMER_BEGIN(name)   hkMonitorCommand(name)
-#define HK_TIMER_END()         hkMonitorCommand(hkMonitorTimerEndTag)
+static __forceinline void hkMonitorListCommand(const char* listName, const char* firstSplit)
+{
+    void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end) {
+        hkMonitorListRecord* record = (hkMonitorListRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+        record->m_name = listName;
+        record->m_nameOfFirstSplit = firstSplit;
+        READ_CPU_TICKS32(record->m_time);
+        TlsSetValue(g_hkMonitorStreamCurrentTls, record + 1);
+    }
+}
+#define HK_TIMER_BEGIN(name)              hkMonitorCommand(name)
+#define HK_TIMER_BEGIN_LIST(name, first)  hkMonitorListCommand(name, first)
+#define HK_TIMER_END()                    hkMonitorCommand(hkMonitorTimerEndTag)
+#define HK_TIMER_END_LIST()               hkMonitorCommand("lt")
 class hkReferencedObject_s0109_8e50
 {
 public:
@@ -171,52 +183,86 @@ class hkStepInfo_s0109_8e50
 class hkEntity_s0109_8e50;
 class hkWorld_s0109_8e50;
 class hkWorld_s00ae_f610 { public: void executePendingOperations(); };                             // 0x01082bf0
+template <class T> struct hkArray_s0109_8e50 {
+    T* m_data;
+    int m_size;
+    int m_capacityAndFlags;
+    T& operator[](int i) { return m_data[i]; }
+};
+class hkConstraintQueryIn {                             // 0x48 bytes
+public:
+    float m_substepDeltaTime;                           // +0x00
+    float m_substepInvDeltaTime;                        // +0x04
+    float m_frameDeltaTime;                             // +0x08
+    float m_frameInvDeltaTime;                          // +0x0c
+    float m_virtualMassFactor;                          // +0x10
+    float m_rhsFactor;                                  // +0x14
+    float m_dampingFactor;                              // +0x18
+    float m_frictionRhsFactor;                          // +0x1c
+    void* m_resultsBegin;                               // +0x20
+    int m_resultsSize;                                  // +0x24
+    char m_pad28[0x38 - 0x28];
+    float m_tau;                                        // +0x38
+    float m_damping;                                    // +0x3c
+    char m_pad40[0x48 - 0x40];
+    __forceinline hkConstraintQueryIn() { m_resultsBegin = 0; m_resultsSize = 0; }
+    __forceinline void set(const hkSolverInfo& solverInfo, const hkStepInfo& stepInfo)
+    {
+        m_tau = solverInfo.m_tau;
+        m_damping = solverInfo.m_damping;
+        m_substepDeltaTime = solverInfo.m_deltaTime;
+        m_virtualMassFactor = solverInfo.m_invNumSteps;
+        m_substepInvDeltaTime = solverInfo.m_invDeltaTime;
+        m_frameDeltaTime = stepInfo.m_deltaTime;
+        m_frameInvDeltaTime = stepInfo.m_invDeltaTime;
+        m_rhsFactor = solverInfo.m_tauDivDamp * solverInfo.m_invDeltaTime;
+        m_dampingFactor = solverInfo.m_damping;
+        m_frictionRhsFactor = solverInfo.m_frictionTauDivDamp * solverInfo.m_invDeltaTime;
+    }
+};
+// the motion of an entity, as this file calls it
+class hkRigidMotion_s0109_8e50 {
+public:
+    virtual void vslot0();
+    virtual void vslot1();
+    virtual void vslot2();
+    virtual void vslot3();
+    virtual void applyForcesAndStep(const hkStepInfo& stepInfo, const hkVector4& deltaVelocity);      // +0x10
+};
+static __forceinline hkArray_s0109_8e50<hkEntity*>& hkEntitiesOf(hkSimulationIsland* island)
+{
+    return (hkArray_s0109_8e50<hkEntity*>&)island->m_entities;
+}
+static __forceinline hkArray_s0109_8e50<hkAction*>& hkActionsOf(hkSimulationIsland* island)
+{
+    return (hkArray_s0109_8e50<hkAction*>&)island->m_actions;
+}
 class hkWorld_s0109_8e50
 { public:
-    void*     m_vtable;                        // +0x00
-    void*     m_simulation;                    // +0x04
-    void*     m_agentNnTrack;                  // +0x08
-    float     m_currentTime;                   // +0x0c
-    char      m_pad10[0x18 - 0x10];
-    float     m_timeOfNextFrame;               // +0x18
-    char      m_pad1c[0x20 - 0x1c];
-    float     m_gravityX;                      // +0x20
-    float     m_gravityY;                      // +0x24
-    float     m_gravityZ;                      // +0x28
-    float     m_gravityW;                      // +0x2c
+    char      m_pad00[0x20];
+    hkVector4 m_gravity;                                        // +0x20
     char      m_pad30[0x38 - 0x30];
-    void**    m_islands;                       // +0x38
-    hkInt32   m_numIslands;                    // +0x3c
-    char      m_pad40[0x78 - 0x40];
-    void*     m_collisionInput;                // +0x78 (the whole hkProcessCollisionInput block)
-    char      m_pad7c[0x80 - 0x7c];
-    void*     m_actions;                       // +0x80 (hkArray<hkAction*> data pointer)
-    hkInt32   m_numActions;                    // +0x84
-    void*     m_pendingOperations;             // +0x88
-    hkInt32   m_criticalSectionLock;           // +0x8c (bsp lock count)
-    hkInt32   m_actionsLock;                   // +0x90
-    char      m_executePendingOperations;      // +0x94
+    hkArray_s0109_8e50<hkSimulationIsland*> m_activeSimulationIslands;   // +0x38
+    char      m_pad44[0x78 - 0x44];
+    void*     m_collisionInput;                                 // +0x78
+    char      m_pad7c[0x88 - 0x7c];
+    int       m_pendingOperationsCount;                         // +0x88
+    int       m_lockCount;                                      // +0x8c
+    int       m_lockCountForPendingOperationQueues;             // +0x90
+    bool      m_blockExecutingPendingOperations;                // +0x94
     char      m_pad95[0x130 - 0x95];
-    void*     m_postIntegrateCallbackList;     // +0x130
+    int       m_numPostIntegrateListeners;                      // +0x130
     char      m_pad134[0x148 - 0x134];
-    void*     m_activeEntities;                // +0x148
+    int       m_numIslandPostIntegrateListeners;                // +0x148
     char      m_pad14c[0x170 - 0x14c];
-    hkStepInfo_s0109_8e50 m_dynamicsStepInfo;             // +0x170 (also the world->m_stepInfo passed to actions)
-    char      m_stepInfo2[0x10];               // +0x180
-    float     m_solverInfo184;                 // +0x184
-    float     m_solverInfo188;                 // +0x188
-    char      m_pad18c[0x190 - 0x18c];
-    hkVector4 m_gravitySolver;                 // +0x190
-    hkVector4 m_gravitySolverFrame;            // +0x1a0
-    char      m_pad1b0[0x1d4 - 0x1b0];
-    float     m_solverDamping;                 // +0x1d4
-    char      m_pad1d8[0x1dc - 0x1d8];
-    float     m_solverDamping2;                // +0x1dc
-    char      m_pad1e0[0x2a4 - 0x1e0];
-    float     m_solverDeltaTime;               // +0x2a4
-    float     m_solverInvDeltaTime;            // +0x2a8
-    hkInt32   m_solverNumIterations;           // +0x2ac
-    float     m_solverTau;                     // +0x2b0
+    hkWorldDynamicsStepInfo m_dynamicsStepInfo;                 // +0x170
+
+    void lockCriticalOperations() { ++m_lockCount; }
+    void unlockAndAttemptToExecutePendingOperations()
+    {
+        if (--m_lockCount == 0 && m_pendingOperationsCount != 0 && !m_blockExecutingPendingOperations)
+            ((hkWorld_s00ae_f610*)this)->executePendingOperations();
+    }
 };
 class hkEntity_s0109_8e50
 {
@@ -230,10 +276,13 @@ class hkWorld_s010a07c0;
 class hkWorldOperationUtil { public: static void cleanupDirtyIslands(hkWorld_s010a07c0* world); };   // 0x010a07c0
 void hkBuildAndSolve(void* stepInfo, void* dynamicsStepInfo, const void* stepInput, void* island,
                      void* entities, int numEntities);                               // 0x010a5070
-void hkWorldCallbackUtil_fireIslandPostIntegrateCallback(hkWorld_s0109_8e50* world, void* island,
-                                                         const hkStepInfo_s0109_8e50& stepInfo); // 0x0109f750
-void hkWorldCallbackUtil_firePostIntegrateCallback(hkWorld_s0109_8e50* world,
-                                                   const hkStepInfo_s0109_8e50& stepInfo);       // 0x0109f630
+struct hkStepInfo_s010f43c0;
+class hkSimulationIsland_s0109_e8e0;
+struct hkWorldCallbackUtil {
+    static void fireIslandPostIntegrateCallback(hkWorld_s00ae_f610* world, hkSimulationIsland_s0109_e8e0* island,
+                                                const hkStepInfo_s010f43c0& stepInfo);                // 0x0109f750
+    static void firePostIntegrateCallback(hkWorld_s00ae_f610* world, const hkStepInfo_s010f43c0& stepInfo);   // 0x0109f630
+};
 class hkSimulation : public hkReferencedObject_s0109_8e50
 {
 public:
@@ -298,120 +347,85 @@ void hkDiscreteSimulation::processAgentResetCollisionInformation(void* entry, co
     hkAgentNnMachine_InvalidateTimInAgent(entry, input);
 }
 
-// @ 0x01099690
-void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& stepInfo)
+static __forceinline void hkSetMul4(hkVector4& result, float scale, const hkVector4& v)
 {
-    HK_TIMER_BEGIN("LtIntegrate");                            // 0x014a1ec8
-    HK_TIMER_BEGIN("Init");                                   // 0x014a1ec0
+    result.x = scale * v.x;
+    result.y = scale * v.y;
+    result.z = scale * v.z;
+    result.w = scale * v.w;
+}
 
-    world->m_currentTime = world->m_timeOfNextFrame;
-    world->m_timeOfNextFrame = stepInfo.m_deltaTime;
-    world->m_currentTime = stepInfo.m_deltaTime;
+// steps the entities of an island without constraints
+static __forceinline void hkStepEntities(hkArray_s0109_8e50<hkEntity*>& entities, hkWorldDynamicsStepInfo& dynamicsStepInfo)
+{
+    for (int i = entities.m_size - 1; i >= 0; --i)
+        ((hkRigidMotion_s0109_8e50*)entities[i]->m_motion)->applyForcesAndStep(dynamicsStepInfo.m_stepInfo, dynamicsStepInfo.m_solverInfo.m_globalAccelerationPerStep);
+}
 
-    *(float*)((char*)world + 0x2a4) = *(float*)((char*)world + 0x2b0) * stepInfo.m_deltaTime;
-    *(float*)((char*)world + 0x2a8) = (float)*(int*)((char*)world + 0x2ac) * stepInfo.m_invDeltaTime;
-
-    const float solverDelta = *(float*)((char*)world + 0x2a4);
-    const float gravityX = *(float*)((char*)world + 0x20);
-    const float gravityY = *(float*)((char*)world + 0x24);
-    const float gravityZ = *(float*)((char*)world + 0x28);
-    const float gravityW = *(float*)((char*)world + 0x2c);
-    *(float*)((char*)world + 0x190) = solverDelta * gravityX;
-    *(float*)((char*)world + 0x194) = solverDelta * gravityY;
-    *(float*)((char*)world + 0x198) = solverDelta * gravityZ;
-    *(float*)((char*)world + 0x19c) = solverDelta * gravityW;
-    const float frameDelta = stepInfo.m_deltaTime;
-    *(float*)((char*)world + 0x1a0) = frameDelta * gravityX;
-    *(float*)((char*)world + 0x1a4) = frameDelta * gravityY;
-    *(float*)((char*)world + 0x1a8) = frameDelta * gravityZ;
-    *(float*)((char*)world + 0x1ac) = frameDelta * gravityW;
-
-    NoOp();                                // 0x00c2e4e0
-
+// @ 0x01099690
+void hkDiscreteSimulation::stepIntegrate(hkWorld_s0109_8e50* world, const hkStepInfo_s0109_8e50& step)
+{
+    const hkStepInfo& stepInfo = (const hkStepInfo&)step;
+    HK_TIMER_BEGIN_LIST("LtIntegrate", "Init");
+    world->m_dynamicsStepInfo.m_stepInfo = stepInfo;
+    {
+        hkSolverInfo& solverInfo = world->m_dynamicsStepInfo.m_solverInfo;
+        solverInfo.m_deltaTime = solverInfo.m_invNumSteps * stepInfo.m_deltaTime;
+        solverInfo.m_invDeltaTime = (float)solverInfo.m_numSteps * stepInfo.m_invDeltaTime;
+    }
+    hkSetMul4(world->m_dynamicsStepInfo.m_solverInfo.m_globalAccelerationPerSubStep,
+              world->m_dynamicsStepInfo.m_solverInfo.m_deltaTime, world->m_gravity);
+    hkSetMul4(world->m_dynamicsStepInfo.m_solverInfo.m_globalAccelerationPerStep, stepInfo.m_deltaTime, world->m_gravity);
+    NoOp();                                                   // 0x00c2e4e0
     hkWorldOperationUtil::cleanupDirtyIslands((hkWorld_s010a07c0*)world);
 
-    world->m_criticalSectionLock++;
-    world->m_actionsLock--;
-    HK_TIMER_END();
-
-    // Let every action notify its tracked objects before the islands are integrated.
-    HK_TIMER_BEGIN("StActions");                              // 0x014a1eb4
-    for (int i = 0; i < world->m_numActions; ++i) {
-        char* action = ((char**)world->m_actions)[i];
-        for (int k = 0; k < *(int*)(action + 0x68); ++k) {
-            void* tracked = *(void**)(*(int*)(action + 0x64) + k * 4);
-            ((void(*)(void*, void*)) * (void***)tracked)(tracked, (char*)world + 0x170);
-        }
+    // the actions apply their forces
+    world->lockCriticalOperations();
+    world->m_lockCountForPendingOperationQueues--;
+    HK_TIMER_BEGIN("StActions");
+    for (int i = 0; i < world->m_activeSimulationIslands.m_size; ++i) {
+        hkArray_s0109_8e50<hkAction*>& actions = hkActionsOf(world->m_activeSimulationIslands[i]);
+        for (int j = 0; j < actions.m_size; ++j)
+            actions[j]->applyAction(world->m_dynamicsStepInfo.m_stepInfo);
     }
+    world->m_lockCountForPendingOperationQueues++;
+    world->unlockAndAttemptToExecutePendingOperations();
 
-    if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
-        && world->m_executePendingOperations == 0) {
-        ((hkWorld_s00ae_f610*)world)->executePendingOperations();
-    }
+    world->lockCriticalOperations();
+    {
+        hkConstraintQueryIn queryIn;
+        queryIn.set(world->m_dynamicsStepInfo.m_solverInfo, stepInfo);
 
-    world->m_criticalSectionLock++;
-
-    // Per-island dynamics/solver set-up.
-    float dt = *(float*)((char*)world + 0x1d4) * *(float*)((char*)world + 0x2a8);
-    float dt2 = *(float*)((char*)world + 0x1dc) * *(float*)((char*)world + 0x2a8);
-    char stepInput[0x80];
-    *(float*)(stepInput + 0x00) = *(float*)((char*)world + 0x2a4);
-    *(float*)(stepInput + 0x04) = *(float*)((char*)world + 0x2a8);
-    *(float*)(stepInput + 0x08) = stepInfo.m_deltaTime;
-    *(float*)(stepInput + 0x0c) = stepInfo.m_invDeltaTime;
-    *(float*)(stepInput + 0x10) = *(float*)((char*)world + 0x184);
-    *(float*)(stepInput + 0x14) = *(float*)((char*)world + 0x188);
-    *(float*)(stepInput + 0x18) = dt;
-    *(float*)(stepInput + 0x1c) = *(float*)((char*)world + 0x188);
-    *(float*)(stepInput + 0x20) = *(float*)((char*)world + 0x2b0);
-    *(float*)(stepInput + 0x24) = dt2;
-    stepInput[0x30] = 0;
-    stepInput[0x34] = 0;
-
-    char dynamicsStepInfo[0x10];
-    *(float*)(dynamicsStepInfo + 0x00) = *(float*)((char*)world + 0x2a4);
-    *(float*)(dynamicsStepInfo + 0x04) = *(float*)((char*)world + 0x2a8);
-    *(float*)(dynamicsStepInfo + 0x08) = stepInfo.m_deltaTime;
-    *(float*)(dynamicsStepInfo + 0x0c) = stepInfo.m_invDeltaTime;
-
-    HK_TIMER_BEGIN("StIntegrate");                            // 0x014a1ea8
-    for (int i = world->m_numIslands - 1; i >= 0; --i) {
-        void* island = world->m_islands[i];
-        if (*(hkInt32*)((char*)island + 0x0c) != 0) {
-            // Multi-body island: build and solve the constraint system.
-            hkBuildAndSolve(dynamicsStepInfo, (char*)world + 0x180, stepInput, island,
-                            *(void**)((char*)island + 0x3c), *(int*)((char*)island + 0x40));
-        } else {
-            // Single-object island: integrate each active motion.
-            HK_TIMER_BEGIN("TtSingleObj");                    // 0x014a1e74
-            for (int k = *(int*)((char*)island + 0x40) - 1; k >= 0; --k) {
-                void* motion = *(void**)(*(int*)((char*)island + 0x3c) + k * 4);
-                motion = *(void**)((char*)motion + 0x58);
-                ((void(*)(void*, void*, void*)) * (void***)motion)(motion, (char*)world + 0x170,
-                                                                  (char*)world + 0x1a0);
+        HK_TIMER_BEGIN("StIntegrate");
+        for (int i = world->m_activeSimulationIslands.m_size - 1; i >= 0; --i) {
+            hkSimulationIsland* island = world->m_activeSimulationIslands[i];
+            if (island->m_sumSizeOfJacobians == 0) {
+                HK_TIMER_BEGIN("TtSingleObj");
+                hkStepEntities(hkEntitiesOf(island), world->m_dynamicsStepInfo);
+                HK_TIMER_END();
+            } else {
+                hkWorldDynamicsStepInfo& dynamicsStepInfo = world->m_dynamicsStepInfo;
+                hkBuildAndSolve(&dynamicsStepInfo.m_stepInfo, &dynamicsStepInfo.m_solverInfo, &queryIn, island,
+                                hkEntitiesOf(island).m_data, hkEntitiesOf(island).m_size);
             }
-            HK_TIMER_END();
-        }
 
-        if (world->m_postIntegrateCallbackList != 0) {
-            HK_TIMER_BEGIN("StPostIntegrateCb");              // 0x014a1e94
-            for (int k = world->m_numIslands - 1; k >= 0; --k)
-                hkWorldCallbackUtil_fireIslandPostIntegrateCallback(world, world->m_islands[k], stepInfo);
+            if (world->m_numIslandPostIntegrateListeners != 0) {
+                HK_TIMER_BEGIN("StPostIntegrateCb");
+                for (int j = world->m_activeSimulationIslands.m_size - 1; j >= 0; --j)
+                    hkWorldCallbackUtil::fireIslandPostIntegrateCallback((hkWorld_s00ae_f610*)world,
+                                                                         (hkSimulationIsland_s0109_e8e0*)world->m_activeSimulationIslands[j],
+                                                                         (const hkStepInfo_s010f43c0&)stepInfo);
+            }
         }
     }
+    world->unlockAndAttemptToExecutePendingOperations();
 
-    if (--world->m_criticalSectionLock == 0 && world->m_pendingOperations != 0
-        && world->m_executePendingOperations == 0) {
-        ((hkWorld_s00ae_f610*)world)->executePendingOperations();
-    }
-
-    if (world->m_activeEntities != 0) {
-        HK_TIMER_BEGIN("TtPostIntegrateCb");                  // 0x014a1e80
-        hkWorldCallbackUtil_firePostIntegrateCallback(world, stepInfo);
+    if (world->m_numPostIntegrateListeners != 0) {
+        HK_TIMER_BEGIN("TtPostIntegrateCb");
+        hkWorldCallbackUtil::firePostIntegrateCallback((hkWorld_s00ae_f610*)world, (const hkStepInfo_s010f43c0&)stepInfo);
         HK_TIMER_END();
     }
-
-    HK_TIMER_END();                                           // 0x0143cd94
+    HK_TIMER_END_LIST();
 }
 
 // @ 0x01099cb0

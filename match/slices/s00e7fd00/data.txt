@@ -1,0 +1,7 @@
+015a7d3c Level::gCellPosition
+016b3c04 Level::gspCellGame
+016b3c08 Level::gspCellGfx
+016b3c0c Level::gspCellUI
+016b3c88 Level::gCellGameExtents
+016b4178 Level::gUILayouts
+016b4278 Level::gUILayoutUsed

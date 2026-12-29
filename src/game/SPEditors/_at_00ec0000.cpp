@@ -29,6 +29,10 @@
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPPaletteItemUI.h"
+#include "SP/cSPPaletteItem.h"
+#include "EA/Messaging/Server.h"
+#include "EA/UTFWin/IWindowMgr.h"
+#include "EA/UTFWin/Message.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 extern float const g_f1470f1c;
 extern "C" void* g_14426a0[];
@@ -1045,6 +1049,7 @@ __forceinline double __fastcall RandomDoubleUniform(void* rng);
 float RandomFloatRange(float lo, float hi);
 
 class cSPCreatureBase { public:
+    bool Hover(bool);
     uint8_t pad00[0x50];
     uint32_t mFlags50;
     uint8_t pad54[0x77 - 0x54];
@@ -1837,38 +1842,88 @@ extern "C" void __cdecl FUN_00ec28d0(void*, void*, void*, void*, void*, Handle_s
 #define VFN_ec30e0(p, off)     (((void**)*(void**)(p))[(off) / 4])
 #define VC0_ec30e0(p, off)     ((int(__thiscall*)(void*))VFN_ec30e0(p, off))(p)
 #define VC1_ec30e0(p, off, a)  ((int(__thiscall*)(void*, int))VFN_ec30e0(p, off))(p, (int)(a))
-#define VCF2_ec30e0(p, off, a, b) ((void*(__thiscall*)(void*, float, float))VFN_ec30e0(p, off))(p, a, b)
 struct Vec3_s00ec30e0 { float x, y, z; };
 struct Vec8_s00ec30e0 { uint32_t d[8]; };
+#include "SP/cCombatant.h"
+#include "SP/cSpeciesProfile.h"
+#include "SPGonzago/CreatureMovementHelpers.h"
+
+struct Vec3f {
+    float x, y, z;
+
+    __forceinline float DistanceTo(const Vec3f& other) const {
+        float dx = x - other.x, dy = y - other.y, dz = z - other.z;
+        float lengthSquared = dx * dx;
+        lengthSquared += dz * dz;
+        lengthSquared += dy * dy;
+        return sqrtf(lengthSquared);
+    }
+
+    __forceinline float DisplacementFrom(const Vec3f& previous) const {
+        float dx = x - previous.x, dy = y - previous.y, dz = z - previous.z;
+        return sqrtf(dx * dx + dy * dy + dz * dz);
+    }
+};
+
+struct ContextInfo {
+    unsigned data[23];
+    void* path;
+};
+
+struct JumpTarget {
+    void** vtable;
+    bool IsRemoved() {
+        return ((bool(__thiscall*)(JumpTarget*))vtable[11])(this);
+    }
+    SP::cCombatant* GetCombatant(const void* key) {
+        return ((SP::cCombatant*(__thiscall*)(JumpTarget*, const void*))vtable[3])(this, key);
+    }
+};
+
+struct Spatial {
+    void** vtable;
+    unsigned data[19];
+    unsigned flags;
+    unsigned status[8];
+    char pad[3];
+    bool flying;
+
+    ContextInfo* GetContext();
+    __forceinline Vec3f& GetPosition() {
+        return *((Vec3f*(__thiscall*)(Spatial*))vtable[11])(this);
+    }
+    __forceinline float GetRadius() {
+        return ((float(__thiscall*)(Spatial*))vtable[29])(this);
+    }
+    void Stop() { ((void(__thiscall*)(Spatial*))vtable[59])(this); }
+    void Release() { ((void(__thiscall*)(Spatial*))vtable[48])(this); }
+    JumpTarget* QueryInterface(unsigned id) {
+        return ((JumpTarget*(__thiscall*)(Spatial*, unsigned))vtable[46])(this, id);
+    }
+};
+
+struct CAStar { bool release(void*); };
+
 struct CCreature_s00ec30e0 {
-    char pad0[0x330];
+    unsigned head[48];
+    Spatial spatial;
+    unsigned locomotion[23];
+    unsigned pathRequest;
+    unsigned motion[(0x330 - 0x198) / 4];
     uint32_t flags330;
     char pad1[0x674 - 0x334];
     char* entries;
     char pad678[0x10];
     char state688[0x20];
     char pad2[0xb20 - 0x6a8];
-    char* ptr_b20;
-    void MoveToPointAtSpeed(int state, Vec3_s00ec30e0 const* pos, float a, float b);
-    bool Hover(bool on);
-    bool TryJumpToTarget(Vec3_s00ec30e0 const* a, Vec3_s00ec30e0 const* b, Vec3_s00ec30e0 const* c, float d, bool e);
-    void Sub0cff0(int);
-    void* GetCivData();
-    char* Sub4750();
-    void MoveStop(int);
+    SP::cSpeciesProfile* profile;
 };
 struct PlanetModel_s00ec30e0 { Vec3_s00ec30e0* GetPoint(Vec3_s00ec30e0* out, Vec3_s00ec30e0 const* in); };
-extern float g_16c74a0_s00ec30e0;
-extern float g_16c74a4_s00ec30e0;
-extern float g_16c74a8_s00ec30e0;
 extern char* g_16a1344_s00ec30e0;
-void __cdecl FUN_00ec02e0(void* creature);
-void* __cdecl FUN_00c41ec0(void);
+void __cdecl FUN_00ec02e0(int creature);
 __forceinline char __cdecl FUN_00c0e420(void* creature);
-struct AStar_s00ec30e0 { bool release(void* node); };
 void __cdecl f_00eec760(void *, int *);
-struct DamageObj_s00ec30e0 { int GetState(); };
-extern void* g_13f94d4_s00ec30e0;
+extern "C" Vec3f g_016c74a0;
 #define VCB0_ec30e0(p, off)    ((char(__thiscall*)(void*))VFN_ec30e0(p, off))(p)
 #define VC3_ec30e0(p, off, a, b, c) ((int(__thiscall*)(void*, int, int, int))VFN_ec30e0(p, off))(p, (int)(a), (int)(b), (int)(c))
 struct Key3_s00ec30e0 { uint32_t a, b, c; };
@@ -1915,9 +1970,19 @@ struct GoalRequest_s00ec30e0 {
     char* p50() const { return *(char**)(raw + 0x50); }
 };
 struct JumpState_s00ec30e0 {
-    void* p00; float f04; float f08; bool b0c; bool b0d; char pad0e[2];
-    Vec3_s00ec30e0 v10; char pad1c[0x30 - 0x1c];
-    void* Assign(void* obj);
+    Spatial* target;
+    float searchTime, elapsed;
+    bool arrived, locked;
+    Vec3f lastPosition;
+    char pad1c[0x30 - 0x1c];
+
+    __forceinline void Clear() {
+        Spatial* old = target;
+        if (old) {
+            target = 0;
+            old->Release();
+        }
+    }
 };
 // @ 0x00EC3520
 State_s00ec30e0* State_s00ec30e0::Init() {
@@ -1957,120 +2022,89 @@ float __cdecl FUN_00ec37f0(CCreature_s00ec30e0* c, int, int, int, int, int, void
     *(Vec8_s00ec30e0*)c->state688 = saved;
     return 0.0f;
 }
-// @ 0x00EC30E0
-uint32_t __cdecl FUN_00ec30e0(void*, CCreature_s00ec30e0* c, void*, void*, void*, JumpState_s00ec30e0* s, void*, float dt) {
-    char* sp = (char*)c + 0xc0;
-    s->f04 += dt;
-    bool bFlag = ((c->flags330 >> 2) & 1) != 0;
-    if (!bFlag)
-        s->f08 += dt;
-    FUN_00ec02e0(c);
-    if (s->p00) {
-        char* o = (char*)VC1_ec30e0(s->p00, 0xb8, 0x17f243b);
-        if (!((char(__thiscall*)(void*))VFN_ec30e0(o, 0x2c))(o)) {
-            DamageObj_s00ec30e0* dmg = (DamageObj_s00ec30e0*)VC1_ec30e0(o, 0xc, (int)&g_13f94d4_s00ec30e0);
-            if (dmg != 0 && dmg->GetState() == 2) {
-                void* old = s->p00;
-                s->p00 = 0;
-                VC0_ec30e0(old, 0xc0);
-                VC0_ec30e0(sp, 0xec);
-                s->b0c = true;
+// @ 0x00ec30e0
+bool __cdecl FUN_00ec30e0(CCreature_s00ec30e0* c, int, int, int, int, JumpState_s00ec30e0* state, int, float dt)
+{
+    state->searchTime += dt;
+    bool moving = (c->flags330 >> 2) & 1;
+    if (!moving)
+        state->elapsed += dt;
+    FUN_00ec02e0((int)c);
+    if (state->target) {
+        JumpTarget* object = state->target->QueryInterface(0x17f243b);
+        if (object->IsRemoved()) {
+            state->Clear();
+        } else {
+            SP::cCombatant* combatant = object->GetCombatant(g_013f94d4);
+            if (combatant && combatant->GetDamageState() == SP::cCombatant::kIncapacitated) {
+                state->Clear();
+                c->spatial.Stop();
+                state->arrived = true;
+            }
+        }
+    }
+    if (state->locked && !state->target)
+        return false;
+
+    if (state->searchTime > 2.0f && !state->locked) {
+        Spatial* candidate = (Spatial*)FUN_00ec2f30(c);
+        if (candidate && candidate != state->target &&
+            (!state->target || candidate->GetPosition().DistanceTo(c->spatial.GetPosition()) < 32.0f)) {
+            ((P_00c70110*)&state->target)->assign((O_00c70110*)candidate);
+            state->lastPosition = g_016c74a0;
+            moving = false;
+        }
+        state->searchTime = 0.0f;
+    }
+
+    Spatial* target = state->target;
+    if (target && (state->elapsed > 0.2f || moving)) {
+        float gap = target->GetPosition().DistanceTo(c->spatial.GetPosition());
+        gap -= state->target->GetRadius();
+        float distance = gap - c->spatial.GetRadius();
+        if (distance < 3.5f) {
+            if (!state->arrived) {
+                c->spatial.Stop();
+                state->arrived = true;
+                if (state->locked)
+                    return false;
             }
         } else {
-            void* old = s->p00;
-            s->p00 = 0;
-            VC0_ec30e0(old, 0xc0);
-        }
-    }
-    if (s->b0d && s->p00 == 0)
-        return 0;
-    if (s->f04 > 2.0f && !s->b0d) {
-        void* t = FUN_00ec2f30(c);
-        if (t != 0 && t != s->p00) {
-            bool skipAssign = false;
-            if (s->p00) {
-                Vec3_s00ec30e0* a = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-                Vec3_s00ec30e0* b = (Vec3_s00ec30e0*)VC0_ec30e0(t, 0x2c);
-                float dx = b->x - a->x;
-                float dy = b->y - a->y;
-                float dz = b->z - a->z;
-                float d = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-                if (d >= 32.0f)
-                    skipAssign = true;
-            }
-            if (!skipAssign) {
-                s->Assign(t);
-                s->v10.x = g_16c74a0_s00ec30e0;
-                s->v10.y = g_16c74a4_s00ec30e0;
-                s->v10.z = g_16c74a8_s00ec30e0;
-                bFlag = false;
-            }
-        }
-        s->f04 = 0.0f;
-    }
-    if (!(s->p00 == 0 || (s->f08 <= 0.2f && !bFlag))) {
-        void* tgt = s->p00;
-        Vec3_s00ec30e0* pos = (Vec3_s00ec30e0*)VC0_ec30e0(sp, 0x2c);
-        Vec3_s00ec30e0* tpos = (Vec3_s00ec30e0*)VC0_ec30e0(tgt, 0x2c);
-        float dx = tpos->x - pos->x;
-        float dy = tpos->y - pos->y;
-        float dz = tpos->z - pos->z;
-        float dist = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-        float d = dist - *(float*)VC0_ec30e0(tgt, 0x74) - *(float*)VC0_ec30e0(sp, 0x74);
-        if (d >= 3.5f) {
-            Vec3_s00ec30e0* p2 = (Vec3_s00ec30e0*)VC0_ec30e0(tgt, 0x2c);
-            float lx = p2->x - s->v10.x;
-            float ly = p2->y - s->v10.y;
-            float lz = p2->z - s->v10.z;
-            float f21 = (float)sqrt((double)(lz * lz + (ly * ly + lx * lx)));
-            void* em = FUN_00c41ec0();
-            bool b1 = bFlag ? (f21 > 80.0f) : (f21 > 1.0f);
-            bool b2 = bFlag && (d < 90.0f);
-            bool settled = *(int*)((char*)em + 0x5c) != 0 && !b1 && !b2;
-            if (!settled) {
-                void* q = (void*)((char*)c + 0x194);
-                ((AStar_s00ec30e0*)::SP::GamePathManager())->release(q);
-            }
-            {
-                char* tp = (char*)s->p00;
-                float f21v = (float)(*(float*)VC0_ec30e0(sp, 0x74) + *(float*)VC0_ec30e0(tp, 0x74)) + 3.0f;
-                if (*(char*)(tp + 0x77) == 0 && (*(uint32_t*)(tp + 0x50) & 0x1000) == 0 &&
-                    *(char*)((char*)c + 0x137) != 0 && *(int*)(c->ptr_b20 + 0x610) > 0) {
-                    if (*(int*)(c->ptr_b20 + 0x61c) == 0) {
-                        Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VC0_ec30e0(s->p00, 0x2c);
-                        c->TryJumpToTarget(0, v, (Vec3_s00ec30e0*)&g_16c74a0_s00ec30e0, 0.0f, false);
+            float change = state->target->GetPosition().DisplacementFrom(state->lastPosition);
+            bool idle = !c->spatial.GetContext()->path;
+            bool moved = (moving && change > 80.0f) || (!moving && change > 1.0f);
+            bool close = moving && distance < 90.0f;
+            if (idle || moved || close) {
+                if (close)
+                    ((CAStar*)SP::GamePathManager())->release(&c->pathRequest);
+
+                Spatial* current = state->target;
+                void** table = current->vtable;
+                float radius = ((float(__thiscall*)(Spatial*))table[29])(current);
+                float range = radius + c->spatial.GetRadius() + 3.0f;
+                Spatial* destination = state->target;
+                if (!destination->flying && !(destination->flags & 0x1000) && c->spatial.flying && c->profile->jump_level > 0) {
+                    if (c->profile->glide_level > 0) {
+                        ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, &destination->GetPosition(), range, range + c->spatial.GetRadius());
+                        ((SP::cSPCreatureBase*)c)->Hover(true);
                     } else {
-                        float f4 = *(float*)VC0_ec30e0(sp, 0x74) + f21v;
-                        Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VCF2_ec30e0(s->p00, 0x2c, f21v, f4);
-                        c->MoveToPointAtSpeed(2, v, f21v, f4);
-                        c->Hover(true);
+                        ((cSPCreatureBase_s00c1_8b40*)c)->TryJumpToTarget(0, &destination->GetPosition(), (int)&g_016c74a0, 0.0f, false);
                     }
                 } else {
-                    c->Hover(false);
-                    float sum = (float)(*(float*)VC0_ec30e0(sp, 0x74) + *(float*)VC0_ec30e0(s->p00, 0x74)) + 3.0f;
-                    float f4 = *(float*)VC0_ec30e0(sp, 0x74) + sum;
-                    Vec3_s00ec30e0* v = (Vec3_s00ec30e0*)VCF2_ec30e0(s->p00, 0x2c, sum, f4);
-                    c->MoveToPointAtSpeed(2, v, sum, f4);
-                    c->MoveStop(0);
+                    ((SP::cSPCreatureBase*)c)->Hover(false);
+                    destination = state->target;
+                    ((cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, &destination->GetPosition(), range, range + c->spatial.GetRadius());
+                    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
                 }
-                s->b0c = false;
-                s->v10 = *(Vec3_s00ec30e0*)VC0_ec30e0(s->p00, 0x2c);
+                state->arrived = false;
+                state->lastPosition = state->target->GetPosition();
             }
-            s->f08 = 0.0f;
-        } else if (!s->b0c) {
-            VC0_ec30e0(sp, 0xec);
-            s->b0c = true;
-            if (s->b0d)
-                return 0;
-            s->f08 = 0.0f;
-        } else {
-            s->f08 = 0.0f;
         }
+        state->elapsed = 0.0f;
     }
-    if (s->b0c && !FUN_00c0e420(c)) {
-        c->MoveStop(0);
-    }
-    return 1;
+    if (state->arrived && !FUN_00c0e420(c))
+        ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+    return true;
 }
 
 #include "SP/MathUtilities.h"
@@ -2099,9 +2133,6 @@ struct IEffect_s00ec35a0 {
 };
 struct IEffectStop_s00ec35a0 { virtual void s0(); virtual void s1(); virtual void s2(int); };
 extern "C" float g_01488900;
-extern "C" float g_016c74a0;
-extern "C" float g_016c74a4;
-extern "C" float g_016c74a8;
 extern "C" unsigned char g_016c74f8[];
 extern "C" float g_016c751c;
 extern "C" float g_016c7520;
@@ -2113,9 +2144,9 @@ extern "C" bool __cdecl FUN_00ec35a0(int arg1, int arg2, int arg3, int arg4, int
     *&buf1[14] = 0;
     *&buf1[15] = 0;
     *&buf1[16] = 0;
-    *(float*)&buf1[19] = g_016c74a0;
-    *(float*)&buf1[20] = g_016c74a4;
-    *(float*)&buf1[21] = g_016c74a8;
+    *(float*)&buf1[19] = g_016c74a0.x;
+    *(float*)&buf1[20] = g_016c74a0.y;
+    *(float*)&buf1[21] = g_016c74a0.z;
     *(float*)&buf1[22] = 1.0f;
     *&buf1[23] = 0;
     *(unsigned char*)&buf1[33] = 0;
@@ -6553,17 +6584,9 @@ void __fastcall FUN_00ecc550(void* self)
 
 struct V2_ecbb10 { float x, y; __forceinline void Set(float a, float b) { x = a; y = b; } };
 struct Key_ecbb10 { unsigned m0, m1, m2; };
-struct Msg_ecbb10 {
-    unsigned m00; unsigned m04; int mType;
-    union { float m0c; int m0ci; };
-    float m10; unsigned m14;
-    union { unsigned mSub; void* mObj; };
-};
-struct PLay_ecbb10 { unsigned m00, m04, m08, m0c, m10; void* m14; };
 struct PSrc_ecbb10 { unsigned m00, m04, m08; Key_ecbb10 mItemKey; __forceinline Key_ecbb10 GetItemKey() const { return mItemKey; } };
 struct CStr_ecbb10 { unsigned w[5]; __forceinline const unsigned short* GetText(); };
 struct TC_b474c0 { void* FUN_00b474c0(void* key); };
-struct UI_s00ef_ee60 { void f_eff600(int); };
 struct TC_5c6ca0 { __forceinline void FUN_005c6ca0(void*, void*, void*, void*); };
 struct PIUI_ecbb10 {
     void* mVtbl; void* m04; unsigned m08; void* mIWinProc;
@@ -6577,164 +6600,162 @@ struct PIUI_ecbb10 {
     __forceinline float FUN_00ecb7a0(float);
     __forceinline float FUN_00ecb830(float);
 };
-static inline PIUI_ecbb10* OwnerOf_ecbb10(void* iwinproc) { return (PIUI_ecbb10*)((char*)iwinproc - 0x0c); }
 static inline void** VTable_ecbb10(void* obj) { return *(void***)obj; }
-typedef void* (__thiscall *VRet0_ecbb10)(void*);
-typedef void* (__thiscall *VRet1p_ecbb10)(void*, void*);
 typedef void (__thiscall *VCall0v_ecbb10)(void*);
-typedef void (__thiscall *VTake1p_ecbb10)(void*, void*);
-typedef void (__thiscall *VTake2i_ecbb10)(void*, int, int);
-typedef void (__thiscall *VTake2f_ecbb10)(void*, float, float);
-typedef void (__thiscall *VTake3_ecbb10)(void*, void*, void*, void*);
-typedef void (__thiscall *VTakeU1p_ecbb10)(void*, unsigned, void*);
-typedef unsigned char (__thiscall *VQueryProp_ecbb10)(void*, void*, void*, void**);
-typedef V2_ecbb10* (__thiscall *VRetV2_ecbb10)(void*, V2_ecbb10*, V2_ecbb10);
 
-extern float gDragX0_16c75b0;
-extern float gDragY0_16c75b4;
-extern unsigned gDragSteps_16c75b8;
-extern float gDragStartX_16c75bc;
-extern float gDragStartY_16c75c0;
-extern float gDragEndX_16c75c4;
-extern float gDragEndY_16c75c8;
-extern float gDragHomeX_16c75cc;
-extern float gDragHomeY_16c75d0;
-extern unsigned gDragInitFlags_16c75d4;
-extern const float gHalf_1471064;
-extern const float gOne_1485720;
 extern const float gNegFive_15abdf4;
 extern const unsigned gDragSpan_15abdf8;
-extern const float gScaleX_140e964;
-extern const float gScaleY_1489380;
 
-struct TC_ecbb10 {
-    unsigned char FUN_00ecbb10(void* win, Msg_ecbb10* msg);
-    __forceinline unsigned char FUN_005c6d70(void* win, Msg_ecbb10* msg);
+// Where the mouse went down: a plain pair, copied as two words
+struct MousePoint_ecbb10 {
+    float x, y;
+    MousePoint_ecbb10() {}
+    MousePoint_ecbb10(float x_, float y_) : x(x_), y(y_) {}
+};
+static inline EA::Point2DT<float> operator-(const EA::Point2DT<float>& a, const EA::Point2DT<float>& b) { return EA::Point2DT<float>(a.x - b.x, a.y - b.y); }
+static inline EA::Point2DT<float> operator+(const EA::Point2DT<float>& a, const EA::Point2DT<float>& b) { return EA::Point2DT<float>(a.x + b.x, a.y + b.y); }
+static inline EA::Point2DT<float> operator*(const EA::Point2DT<float>& a, float s) { return EA::Point2DT<float>(a.x * s, a.y * s); }
+static inline EA::Point2DT<float> MakePoint(const float& x, const float& y) { return EA::Point2DT<float>(x, y); }
+static inline EA::Point2DT<float> SizeOf(const EA::RectT<float>& r) { return EA::Point2DT<float>(r.mRight, r.mBottom) - EA::Point2DT<float>(r.mLeft, r.mTop); }
+// The palette info of this page: the rollover the items share is behind it.
+struct PaletteItemRollover_ecbb10 {
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04();
+    virtual void slot05(); virtual void slot06(); virtual void slot07(); virtual void slot08(); virtual void slot09();
+    virtual void Show(SP::cSPPaletteItem* item, const void* itemKey, void* info);   // slot 10, +0x28
+};
+struct PaletteItemInfo_ecbb10 { unsigned pad00[5]; PaletteItemRollover_ecbb10* mRollover; };
+// EA::UTFWin::Message's mouse and focus arguments
+struct MouseEvent_ecbb10 { float mX, mY; unsigned mModifiers; unsigned mButton; };
+struct FocusEvent_ecbb10 { int mFocusIndex; unsigned mFlags; EA::UTFWin::IWindow* mLosing; EA::UTFWin::IWindow* mGaining; };
+struct IWindowMgrPoint_ecbb10 {
+    virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04();
+    virtual void slot05(); virtual void slot06(); virtual void slot07(); virtual void slot08(); virtual void slot09();
+    virtual void slot10(); virtual void slot11(); virtual void slot12(); virtual void slot13(); virtual void slot14();
+    virtual void slot15(); virtual void slot16();
+    virtual EA::UTFWin::IWindow* GetWindowFromPoint(const EA::Point2DT<float>& point);   // slot 17, +0x44
+};
+struct UI_s00ef_ee60 { void f_eff600(int); };
+extern char g_ChecklistTutorialUI;                         // 0x016c7c08
+
+// The window procedure half of cSPPaletteItemUI; src/game defines its DoMessage as cPaletteWidget's
+class PaletteItemProc_ecbb10 : public EA::UTFWin::IWinProc {
+ protected:
+    bool DefaultDoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message) {
+        return ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::DoMessage(
+            (EA::UTFWin::IWindow_s005e_e480*)window, (const EA::UTFWin::Message_s005e_e480&)message);
+    }
+};
+
+// A palette item (SP::cSPPaletteItemUI's layout) the player drags out of the palette by its window
+class cPaletteItemDragUI_ecbb10 : public SP::cISPPaletteItemUI, public PaletteItemProc_ecbb10, public EA::RefCountVTemplate<int> {
+ public:
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);
+
+    bool mIsRolledOver;                       // +0x18
+    EA::AutoRefCount<EA::UTFWin::IWindow> mWinRoot;   // +0x1c
+    void* mVtblHandler;                       // +0x20
+    EA::UTFWin::IWindow* mContainer;          // +0x24
+    cSPUILayout* mLayout;                     // +0x28
+    PaletteItemInfo_ecbb10* mInfo;            // +0x2c
+    unsigned mKeys[10];                       // +0x30
+    float mValues[4];                         // +0x58
+    bool mUseDefaults;                        // +0x68
+    bool mAvailable;                          // +0x69
+    bool mDragging;                           // +0x6a
 };
 
 // @ 0x00ecbb10
-unsigned char TC_ecbb10::FUN_00ecbb10(void* win, Msg_ecbb10* msg)
+bool cPaletteItemDragUI_ecbb10::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
-    PIUI_ecbb10* o = OwnerOf_ecbb10(this);
-    V2_ecbb10 tmp;
-    if ((gDragInitFlags_16c75d4 & 1) == 0) gDragInitFlags_16c75d4 |= 1;
-    if ((gDragInitFlags_16c75d4 & 2) == 0) gDragInitFlags_16c75d4 |= 2;
-    if ((gDragInitFlags_16c75d4 & 4) == 0) gDragInitFlags_16c75d4 |= 4;
-    if ((gDragInitFlags_16c75d4 & 8) == 0) gDragInitFlags_16c75d4 |= 8;
-    void* wm = SP::WindowManager();
-    switch (msg->mType - 6) {
-    case 0:
-        if (msg->mSub == 0x3ea) {
-            if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) == (void*)0x73933b8) {
-                ((UI_s00ef_ee60*)0x16c7c08)->f_eff600((int)o);
-                break;
+    static EA::Point2DT<float> sHome;
+    static MousePoint_ecbb10 sMouse;
+    static EA::Point2DT<float> sCenter;
+    static EA::Point2DT<float> sLimit;
+    static unsigned sSteps;
+    const unsigned kWinDragItem = 0x73933b8;
+
+    EA::UTFWin::IWindowMgr* windowMgr = SP::WindowManager();
+    const MouseEvent_ecbb10& mouse = (const MouseEvent_ecbb10&)message.mMouseEvent;
+    const FocusEvent_ecbb10& focus = (const FocusEvent_ecbb10&)message.mFocusEvent;
+
+    switch (message.mType) {
+    case EA::UTFWin::Message::kTypeMouseDown:
+        if (mouse.mButton == 0x3ea && window->GetId() == kWinDragItem) {
+            ((UI_s00ef_ee60*)&g_ChecklistTutorialUI)->f_eff600((int)this);
+        } else if (mouse.mButton == 0x3e8 && window->GetId() == kWinDragItem) {
+            if (mAvailable) {
+                const EA::RectT<float>& area = window->GetPhysicalArea();
+                sHome = EA::Point2DT<float>(area.mLeft, area.mTop);
+                sMouse = MousePoint_ecbb10(mouse.mX, mouse.mY);
+                sCenter = EA::Point2DT<float>((area.mRight + area.mLeft) * 0.5f, (area.mBottom + area.mTop) * 0.5f);
+                sSteps = gDragSpan_15abdf8;
+                EA::UTFWin::IWindow* page = window->GetParent()->GetParent()->GetParent();
+                sLimit = MakePoint(page->GetPhysicalArea().mLeft, page->GetPhysicalArea().mTop);
+                sLimit = page->GetParent()->WindowToScreen(sLimit);
+                sLimit.x += gNegFive_15abdf4;
+                mDragging = true;
+                windowMgr->SetCaptureTarget(1, window);
+                return true;
+            }
+            ::RecordEvent2(0x4fc39619, GetRecorderState());
+            return true;
+        }
+        break;
+    case EA::UTFWin::Message::kTypeMouseMove:
+        if (mDragging) {
+            EA::Point2DT<float> point;
+            point = window->WindowToScreen(MakePoint(mouse.mX, mouse.mY));
+            EA::UTFWin::IWindow* mainWindow = windowMgr->GetMainWindow();
+            window->SetFlag(0x10, true);
+            EA::UTFWin::IWindow* hit = ((IWindowMgrPoint_ecbb10*)windowMgr)->GetWindowFromPoint(point);
+            bool keep = hit != mainWindow || point.x >= sLimit.x || !FUN_00efc9c0();
+            window->SetFlag(0x10, false);
+            if (keep) {
+                float ratio = (float)sSteps / (float)gDragSpan_15abdf8;
+                EA::Point2DT<float> center = ((const EA::Point2DT<float>&)sMouse - sCenter) * ratio + sCenter;
+                if (sSteps)
+                    --sSteps;
+                point = point - center;
+                EA::Point2DT<float> local;
+                local = window->GetParent()->ScreenToWindow(point);
+                window->SetPhysicalPosition(local.x, local.y);
+            } else {
+                windowMgr->ReleaseCapture(1, window);
+                window->SetPhysicalPosition(sHome.x, sHome.y);
+                mDragging = false;
+                SP::MessageServer()->MessageSend(0x73e7eb7, this, 0);
             }
         }
-        if (msg->mSub != 0x3e8) break;
-        if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) != (void*)0x73933b8) break;
-        if (o->mDragArmed == 0) {
-            ::RecordEvent2(0x4fc39619, (GetRecorderState()));
-            return 1;
-        }
-        {
-            float* r = (float*)((VRet0_ecbb10)VTable_ecbb10(win)[14])(win);
-            gDragHomeX_16c75cc = r[0];
-            gDragHomeY_16c75d0 = r[1];
-            gDragEndX_16c75c4 = msg->m0c;
-            gDragEndY_16c75c8 = msg->m10;
-            gDragStartX_16c75bc = (r[2] + r[0]) * gHalf_1471064;
-            gDragStartY_16c75c0 = (r[3] + r[1]) * gHalf_1471064;
-            gDragSteps_16c75b8 = gDragSpan_15abdf8;
-            void* q = ((VRet0_ecbb10)VTable_ecbb10(win)[4])(win);
-            q = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            q = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            float* a = (float*)((VRet0_ecbb10)VTable_ecbb10(q)[14])(q);
-            float* b = (float*)((VRet0_ecbb10)VTable_ecbb10(q)[14])(q);
-            gDragX0_16c75b0 = b[0];
-            gDragY0_16c75b4 = a[1];
-            void* r2 = ((VRet0_ecbb10)VTable_ecbb10(q)[4])(q);
-            V2_ecbb10 in;
-            in.x = gDragX0_16c75b0; in.y = gDragY0_16c75b4;
-            V2_ecbb10* res = ((VRetV2_ecbb10)VTable_ecbb10(r2)[48])(r2, &tmp, in);
-            gDragX0_16c75b0 = res->x + gNegFive_15abdf4;
-            gDragY0_16c75b4 = res->y;
-            o->mDragActive = 1;
-            ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[22])(wm, 1, win);
-            return 1;
-        }
-    case 1:
-        if (msg->mSub != 0x3e8) break;
-        if (o->mDragActive != 0) {
-            ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[23])(wm, 1, win);
-            ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, gDragHomeX_16c75cc, gDragHomeY_16c75d0);
-            o->mDragActive = 0;
-        }
-        return 1;
-    case 2:
-        if (o->mDragActive == 0) break;
-        {
-            V2_ecbb10 in;
-            in.x = msg->m0c; in.y = msg->m10;
-            V2_ecbb10* r = ((VRetV2_ecbb10)VTable_ecbb10(win)[48])(win, &tmp, in);
-            float lx = r->x; float ly = r->y;
-            void* wmr = ((VRet0_ecbb10)VTable_ecbb10(wm)[1])(wm);
-            ((VTake2i_ecbb10)VTable_ecbb10(win)[31])(win, 0x10, 1);
-            void* got = ((VRet1p_ecbb10)VTable_ecbb10(wm)[5])(wm, &lx);
-            unsigned char flag = 1;
-            if (got == wmr && lx < gDragX0_16c75b0 && FUN_00efc9c0() != 0)
-                flag = 0;
-            ((VTake2i_ecbb10)VTable_ecbb10(win)[31])(win, 0x10, 0);
-            if (flag == 0) {
-                ((VTakeU1p_ecbb10)VTable_ecbb10(wm)[23])(wm, 1, win);
-                ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, gDragHomeX_16c75cc, gDragHomeY_16c75d0);
-                o->mDragActive = 0;
-                void* ms = SP::MessageServer();
-                ((VTake3_ecbb10)VTable_ecbb10(ms)[5])(ms, (void*)0x73e7eb7, o, 0);
-                return this->FUN_005c6d70(win, msg);
+        break;
+    case EA::UTFWin::Message::kTypeMouseUp:
+        if (mouse.mButton == 0x3e8) {
+            if (mDragging) {
+                windowMgr->ReleaseCapture(1, window);
+                window->SetPhysicalPosition(sHome.x, sHome.y);
+                mDragging = false;
             }
-            float ratio = (float)gDragSteps_16c75b8 / (float)gDragSpan_15abdf8;
-            float cx = (gDragEndX_16c75c4 - gDragStartX_16c75bc) * ratio + gDragStartX_16c75bc;
-            float cy = (gDragEndY_16c75c8 - gDragStartY_16c75c0) * ratio + gDragStartY_16c75c0;
-            if (gDragSteps_16c75b8 != 0) gDragSteps_16c75b8--;
-            void* obj = ((VRet0_ecbb10)VTable_ecbb10(win)[4])(win);
-            V2_ecbb10 d;
-            d.x = lx - cx; d.y = ly - cy;
-            V2_ecbb10* out = ((VRetV2_ecbb10)VTable_ecbb10(obj)[49])(obj, &tmp, d);
-            ((VTake2f_ecbb10)VTable_ecbb10(win)[28])(win, out->x, out->y);
-            return this->FUN_005c6d70(win, msg);
+            return true;
         }
-    case 4:
-        if (o->mDragArmed != 0) break;
-        if (msg->m0ci != 1) break;
-        if (((VRet0_ecbb10)VTable_ecbb10(win)[7])(win) != (void*)0x73933b8) break;
-        if (msg->mObj != win) {
-            PLay_ecbb10* pl = (PLay_ecbb10*)o->m2c;
-            FUN_005ed6c0(pl->m14);
-            return 1;
+        break;
+    case EA::UTFWin::Message::kTypeFocusChange:
+        if (!mAvailable && focus.mFocusIndex == 1 && window->GetId() == kWinDragItem) {
+            if (focus.mGaining == window) {
+                mInfo->mRollover->Show(mPaletteItem.mpObject, &mPaletteItem.mpObject->mItemKey, mInfo);
+                const EA::RectT<float>& area = mWinRoot->GetPhysicalArea();
+                EA::Point2DT<float> anchor = mWinRoot->WindowToScreen(SizeOf(area) * 0.5f);
+                const EA::RectT<float>& screen = SP::WindowManager()->GetMainWindow()->GetPhysicalArea();
+                const EA::Point2DT<float> size = SizeOf(screen);
+                ((cSPUIPropertyLayout*)mInfo->mRollover)->SetPositionAndOffset(anchor.x, anchor.y,
+                    size.x * 0.03125f, size.y * -0.025f);
+                SP::MessageServer()->MessageSend(0x78c406b, 0, 0);
+            } else {
+                FUN_005ed6c0(mInfo->mRollover);
+            }
+            return true;
         }
-        {
-            PLay_ecbb10* pl = (PLay_ecbb10*)o->m2c;
-            void* anchor = pl->m14;
-            void* q = o->m04;
-            ((VTake3_ecbb10)VTable_ecbb10(anchor)[10])(anchor, q, (char*)q + 0xc, o->m2c);
-            void* M = o->m1c;
-            float* r = (float*)((VRet0_ecbb10)VTable_ecbb10(M)[14])(M);
-            V2_ecbb10 v;
-            v.x = (r[2] - r[0]) * gHalf_1471064;
-            v.y = (r[3] - r[1]) * gHalf_1471064;
-            V2_ecbb10* out = ((VRetV2_ecbb10)VTable_ecbb10(M)[48])(M, &tmp, v);
-            void* wmr = ((VRet0_ecbb10)VTable_ecbb10(wm)[1])(wm);
-            float* r3 = (float*)((VRet0_ecbb10)VTable_ecbb10(wmr)[14])(wmr);
-            ((cSPUIPropertyLayout*)anchor)->SetPositionAndOffset(
-                out->x, out->y,
-                (r3[2] - r3[0]) * gScaleX_140e964,
-                (r3[3] - r3[1]) * gScaleY_1489380);
-            void* ms = SP::MessageServer();
-            ((VTake3_ecbb10)VTable_ecbb10(ms)[5])(ms, (void*)0x78c406b, 0, 0);
-            return 1;
-        }
+        break;
     }
-    return this->FUN_005c6d70(win, msg);
+    return DefaultDoMessage(window, message);
 }
 
 // @ 0x00ecc140
@@ -10168,9 +10189,6 @@ const float kFLTMax = 3.402823466e+38f;   // 0x01488900
 const float g_rollHeight = 220.0f;   // 0x01489528
 unsigned int g_15abcfc = 0x3fe48e73u;   // 0x015abcfc
 unsigned int g_15abd00 = 0xffffffffu;   // 0x015abd00
-float g_16c74a0_s00ec30e0;   // 0x016c74a0
-float g_16c74a4_s00ec30e0;   // 0x016c74a4
-float g_16c74a8_s00ec30e0;   // 0x016c74a8
 unsigned char g_ScenarioFlags[8];   // 0x016c7574
 void** g_16c757c;   // 0x016c757c
 float g_16c7580;   // 0x016c7580
@@ -10214,11 +10232,6 @@ struct Vec32_s00899420 { Elem32_s00899420* Erase(Elem32_s00899420*, Elem32_s0089
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };
 struct COps_s00c0_4590 { void* FUN_00c04590(); };
 struct CCM_s00c0_ddb0 { char e420(); };
-struct Vec3f;
-struct cSPCreatureBase_s00c1_bad0 {
-    void MoveToPointAtSpeed(void*, Vec3f*, float, float);
-    void MoveToPointAndFacingAtSpeed(void*, Vec3f*, Vec3f*, float, float);
-};
 struct CLocoObject { bool IsNearGoal(); };
 struct WStr;
 struct BigObj { bool FinalizeString(WStr*); };
@@ -10278,8 +10291,6 @@ __forceinline void __fastcall FUN_005c6d20(void* a0)
 { ((SP::cPaletteWidget*)a0)->SP::cPaletteWidget::Shutdown(); }
 __forceinline void TC_5c6ca0::FUN_005c6ca0(void* a0, void* a1, void* a2, void* a3)
 { ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::Init((SP::cSPPaletteItem*)a0, (EA::UTFWin::IWindow_s005e_e480*)a1, (int)a2, (int)a3); }
-__forceinline unsigned char TC_ecbb10::FUN_005c6d70(void* win, Msg_ecbb10* msg)
-{ return ((SP::cPaletteWidget*)this)->SP::cPaletteWidget::DoMessage((EA::UTFWin::IWindow_s005e_e480*)win, *(EA::UTFWin::Message_s005e_e480 const*)msg); }
 __forceinline void RolloverBase::Ctor(bool flag)
 { ((SP::cSPPaletteItemRollover_s005e_cf80*)this)->SP::cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(flag); }
 __forceinline void  __fastcall FUN_005ed650(void* self)
@@ -10512,16 +10523,6 @@ __forceinline void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a,
 { return operator new[](size, name, a, (unsigned int)b, file, line); }
 
 // Globals this file owns.
-float gDragX0_16c75b0;
-float gDragY0_16c75b4;
-unsigned gDragSteps_16c75b8;
-float gDragStartX_16c75bc;
-float gDragStartY_16c75c0;
-float gDragEndX_16c75c4;
-float gDragEndY_16c75c8;
-float gDragHomeX_16c75cc;
-float gDragHomeY_16c75d0;
-unsigned gDragInitFlags_16c75d4;
 __forceinline char FUN_0054ed50(AssetDirectory_s00ec51a0* dir, unsigned int lo, unsigned int hi, int c)
 { return ((SP::Pollen::PollinatorAssetDirectory*)dir)->PurgeAssetById(((unsigned __int64)hi << 32) | lo, c != 0); }
 namespace SP { __forceinline double __fastcall RandomDoubleUniform(void* rng)

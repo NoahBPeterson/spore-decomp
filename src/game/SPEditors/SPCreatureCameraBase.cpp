@@ -337,7 +337,7 @@ public:
   void InterpolateCameraPose();                            // 00625f70
   void ReloadTuning();                            // 00626290
   void CalculateCameraToWorldMatrix();            // 006268a0
-  void SetInitialCameraValues(uint32_t a, uint32_t b, uint32_t c, const float* v);  // 00626b50
+  void SetInitialCameraValues(float theta, float pitch, float distance, const float* preTranslate);  // 00626b50
   void SetCurrentPolarCoords(float theta, float phi, float distance);  // 0x00625560
 };
 extern "C" Quaternion* __cdecl QuaternionFromFacingAndUp_0069b600(void* out, const void* facing, const void* up) throw(...);  // 0x69b600
@@ -1169,51 +1169,56 @@ __declspec(noinline) void cCreatureCameraBase::CalculateCameraToWorldMatrix()
   }
   PostTranslateBy(t, (cSPVector3&)((Depends*)&mDepends)->mActualCameraPositionOffset);
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
 }
 
-// @ 0x00626b50
-void cCreatureCameraBase::SetInitialCameraValues(uint32_t a, uint32_t b, uint32_t c, const float* v)
+// Same rotation and pre-translation as above; only the order of the sums differs.
+static inline cSPVector3 RotateVectorXZY(const cMat33& m, const cSPVector3& v)
 {
-  ((SP::cCreatureCameraBase*)this)->SetCurrentPolarCoords(-*(float*)&a, *(float*)&b, *(float*)&c);
-  cVec3 s, r;
-  if (0) { r.x = 0; r.y = 0; r.z = 0; }
+  cSPVector3 r;
+  r.x = (m.xAxis.x * v.x + m.zAxis.x * v.z) + m.yAxis.x * v.y;
+  r.y = (m.xAxis.y * v.x + m.zAxis.y * v.z) + m.yAxis.y * v.y;
+  r.z = (m.zAxis.z * v.z + m.yAxis.z * v.y) + m.xAxis.z * v.x;
+  return r;
+}
+static inline void PreTranslateByXZY(cTransform& t, const float& scale, const cSPVector3& v)
+{
+  cSPVector3 scaled;
+  scaled.x = scale * v.x;
+  scaled.y = scale * v.y;
+  scaled.z = scale * v.z;
+  AddVector((cSPVector3&)t.mTranslation, RotateVectorXZY(t.mRotation, scaled));
+  t.mFlags |= 4;
+  t.mModificationCount = t.mModificationCount + 1;
+}
+// @ 0x00626b50
+void cCreatureCameraBase::SetInitialCameraValues(float theta, float pitch, float distance, const float* preTranslate)
+{
+  ((SP::cCreatureCameraBase*)this)->SetCurrentPolarCoords(-theta, pitch, distance);
   cTransform t;
   t.mFlags = 0;
   t.mModificationCount = 0;
-  t.mTranslation.x = gT0;
-  t.mTranslation.y = gT1;
-  t.mTranslation.z = gT2;
+  cSPVector3& translation = (cSPVector3&)t.mTranslation;
+  translation.x = gT0;
+  translation.y = gT1;
+  translation.z = gT2;
   t.mScale = 1.0f;
   t.mRotation.Assign(*(const cMat33*)&gMat3);
-  Depends* dep = (Depends*)((char*)this + 0x10);
-  dep->mActualCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
-  dep->mTargetCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
-  mCameraData.currentPreTranslate = *(const cSPVector3*)v;
+  Depends* offsets = (Depends*)&mDepends;
+  offsets->mActualCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
+  offsets->mTargetCameraPositionOffset = *(const cVec3*)&kCameraZeroVector;
+  const cSPVector3& translate = *(const cSPVector3*)preTranslate;
+  mCameraData.currentPreTranslate = translate;
+  cSPVector3& desired = (cSPVector3&)mCameraData.desiredPreTranslate;
   mCameraData.desiredPreTranslate.x = 0.0f;
-  mCameraData.desiredPreTranslate.y = -mCameraData.desiredPlayerDistance;
-  _ReadWriteBarrier();
-  mCameraData.desiredPreTranslate.z = mCameraData.desiredLookAt.z;
+  desired.y = -mCameraData.desiredPlayerDistance;
+  desired.z = mCameraData.desiredLookAt.z;
   t.RotateY(mCameraData.currentPlayerTheta);
   t.PreRotateX(-mCameraData.currentPlayerPitch);
-  s.x = v[0] * t.mScale;
-  s.y = v[1] * t.mScale;
-  s.z = v[2] * t.mScale;
-  r.x = (t.mRotation.xAxis.x * s.x + t.mRotation.zAxis.x * s.z) + t.mRotation.yAxis.x * s.y;
-  r.y = (t.mRotation.zAxis.y * s.z + t.mRotation.xAxis.y * s.x) + t.mRotation.yAxis.y * s.y;
-  r.z = (t.mRotation.zAxis.z * s.z + t.mRotation.yAxis.z * s.y) + t.mRotation.xAxis.z * s.x;
-  t.mTranslation.x = t.mTranslation.x + r.x;
-  t.mTranslation.y = t.mTranslation.y + r.y;
-  t.mTranslation.z = t.mTranslation.z + r.z;
-  t.mFlags |= 4;
-  t.mModificationCount += 1;
-  t.mTranslation.x = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.x + t.mTranslation.x;
-  t.mTranslation.y = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.y + t.mTranslation.y;
-  t.mTranslation.z = ((Depends*)((char*)this + 0x10))->mActualCameraPositionOffset.z + t.mTranslation.z;
-  t.mFlags |= 4;
-  t.mModificationCount += 1;
+  PreTranslateByXZY(t, t.mScale, translate);
+  PostTranslateBy(t, (cSPVector3&)((Depends*)&mDepends)->mActualCameraPositionOffset);
   *(cTransform*)mCameraToWorld = t;
-  *(uint8_t*)((char*)this + 0x1cc) = 0;
+  mTransformNeedsUpdating = false;
   mCameraData.bTransitioning = true;
 }
 

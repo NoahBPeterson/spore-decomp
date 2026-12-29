@@ -17,3 +17,6 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcHemisphereZH@@YAXPAM@Z  00783380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?CalcConeZH@@YAXMPAM@Z  007831d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?RotateSHAroundZ@@YAXMHPAM@Z  00783410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SHEvalBands  00784560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_MultiplyZH@@YAXHPBMPBXPAXPBUSHTriple@@@Z  00794610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SP_RotateZHToSHAdd  00785500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

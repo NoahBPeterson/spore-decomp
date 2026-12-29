@@ -1,0 +1,4 @@
+# 0x00db4a60: c2's choices that make cl 15.00 build retail's bytes from SPTribeBehaviorTrees.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?PlaceMovementTargets@@YAXPAUcGroupMovement@nMovementTargets@@PAUcFormation@2@_N@Z local573 xmm6
+order ?PlaceMovementTargets@@YAXPAUcGroupMovement@nMovementTargets@@PAUcFormation@2@_N@Z 11 3 < 6 < 5 < 4 < 7

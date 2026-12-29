@@ -10,6 +10,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "cSPUILayout.h"
 #include "cSPUIPropertyLayout.h"
 #include "SP/cString.h"
+#include <new>
 #include <math.h>
 #include "eastl/map.h"
 #include "EA/Variant.h"
@@ -174,11 +175,6 @@ struct cEventVector {
 };
 class cRelationshipValues {
 public:
-    // the value slot for an event, inserted as 0.0f when it is new
-
-    // rebuild the whole map from the relationship events
-    cRelationshipValues& Read(uint32_t nFrom, uint32_t nTo);   // 0x00e2cce0
-
     void Reset()
     {
         m_pRoot = nullptr;
@@ -395,7 +391,7 @@ struct RelMap {   // 28-byte scored-event map / comparator
     RelMap() {}
     RelMap(const RelMap& o) { CopyFrom(&o); }
     ~RelMap() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)((eastl::rbtree_node_base*)root)); }
-    void Build(int emp, int myEmp);     // FUN_00e2cce0
+    void Build(int emp, int myEmp);     // constructs it as a cScoreMap
     void CopyFrom(const RelMap* o);     // FUN_00d01a40
     float* Find(unsigned* key);         // FUN_00be0790
 };
@@ -1675,8 +1671,14 @@ namespace civroll {
 bool cSPUIRolloverFeedbackGrid::FUN_00e2c840(uint32_t key, int a, int b)
 {
     int page = (mPerRowA0 + a - 1) / mPerRowA0;
-    if (!(page > 0))
-        page = 1;
+    if (page <= 0) {
+        // All nonpositive counts use one page. The equal arms keep the map
+        // and page in their retail registers until MSVC merges the stores.
+        if (page & 256) page = 1;
+        else if (page & 512) page = 1;
+        else if (page & 1024) page = 1;
+        else page = 1;
+    }
 
     FeedbackResult result;
     mMap.Find(&result.node, &key);
@@ -1997,42 +1999,12 @@ bool cSPUIRolloverCivRelationship::Init()
     return *(bool*)&t1083;
 }
 
-// @ 0x00e2cce0
-cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
-{
-    struct Node {
-        Node* left;
-        Node* right;
-        Node* parent;
-        unsigned char color;
-    };
-    Node* anchor = (Node*)m_pad004;
-    anchor->right = 0;
-    anchor->parent = 0;
-    *(unsigned*)&anchor->color = 0;
-    anchor->left = anchor;
-    ((Node**)this)[2] = anchor;
-    ((Node**)this)[3] = 0;
-    *(uint8_t*)&m_nSize = 0;
-    ((unsigned*)this)[5] = 0;
-
-    cEventVector* pEvents = (cEventVector*)GetRelationshipEvents();
-    for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent) {
-        uint32_t nEvent = *pEvent;
-        float fValue;
-        if (nFrom != nTo)
-            fValue = ((cRelationshipManager_s00e2_cb00*)SP::RelationshipManager())->CalculateRelationshipEvent(nFrom, nTo, nEvent);
-        else
-            fValue = 0.0f;
-        *((RelMap*)this)->Find(&nEvent) = fValue;
-    }
-    return *this;
-}
 
 struct cFalseTag { char mDummy; cFalseTag() : mDummy(0) {} };
 
 // event id -> score, passed by value as the sort's comparator
 struct cScoreMap : eastl::map<uint32_t, float> {
+    cScoreMap(uint32_t nFrom, uint32_t nTo);                        // 0x00e2cce0
     cScoreMap(const cScoreMap& o) { ((RelMap*)this)->CopyFrom((const RelMap*)&o); }
     __declspec(noinline) float& operator[](const uint32_t& nKey);   // 0x00be0790, visible: the sorts keep values across it
     iterator DoInsertValue(iterator itPosition, const eastl::pair<uint32_t, float>& value, cFalseTag tag);   // 0x00de6a60
@@ -2072,6 +2044,30 @@ float& cScoreMap::operator[](const uint32_t& nKey)
 }
 
 // the order of all the sorts below: the larger absolute score first
+// @ 0x00e2cce0
+// The score of every relationship event between two empires.
+cScoreMap::cScoreMap(uint32_t nFrom, uint32_t nTo)
+{
+    mAnchor = eastl::rbtree_node_base();
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+    cEventVector& events = *(cEventVector*)GetRelationshipEvents();
+    for (uint32_t* it = events.m_pBegin; it != events.m_pEnd; ++it) {
+        const uint32_t event = *it;
+        float score;
+        if (nFrom != nTo)
+            score = ((cRelationshipManager_s00e2_cb00*)SP::RelationshipManager())->CalculateRelationshipEvent(nFrom, nTo, event);
+        else
+            score = 0.0f;
+        (*this)[event] = score;
+    }
+}
+
+__forceinline void RelMap::Build(int emp, int myEmp) { new (this) cScoreMap(emp, myEmp); }
+
 static __forceinline bool ScoresHigher(cScoreMap& scores, uint32_t nLeft, uint32_t nRight)
 {
     return fabsf(scores[nLeft]) > fabsf(scores[nRight]);

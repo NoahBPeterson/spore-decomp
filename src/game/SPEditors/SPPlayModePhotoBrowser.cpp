@@ -2528,7 +2528,7 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
     int t1006 = 0;
     *(int*)&mUI = (int)ui;
     mCurrentSelectedPhotoIndex = (int)((-1));
-    *(int*)((char*)this + 80) = t1006;
+    mLoadJobCount = t1006;
     ((cSPPlayModePhotoBrowser_s0063_2780*)this)->ResetPhotoCounts();
     (*(float*)&v_l8[0]) = (float)(float)(5.0f);
     (*(float*)&v_l8[1]) = (float)(float)(-15.0f);

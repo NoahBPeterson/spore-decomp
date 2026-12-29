@@ -3182,7 +3182,6 @@ extern "C" unsigned char g_016c9b24[];    // 0x016c9b24 sin/cos inverse step
 extern "C" unsigned char g_016c9b9c[];    // 0x016c9b9c degrees-to-radians
 extern "C" void __cdecl FUN_00a9aff0(float, unsigned int, unsigned int, unsigned int);
 extern "C" void __cdecl FUN_00f74b40(...);
-extern "C" void __cdecl FUN_00f76000(...);
 
 // @ 0x00f74fe0
 bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* desc, cParticlesEffectOld* effect)
@@ -3513,3 +3512,146 @@ void cParticlesEffectOld::AdvanceParticles(float dt)
     }
     ((Swarm_s00f7_b520*)this)->FUN_00f7bf90(dt);
 }
+
+// ---- The height map's sampler. It lives here because the terrain sphere's samplers (0x00f73260) were compiled without
+// seeing its body.
+#include "sse_helpers.h"
+#include "SP/cCubeMapCoord.h"
+int SP_WrapCubeFace(int, unsigned int*, unsigned int*, int*, int*, int*);  // 0x00684ca0
+
+namespace SP {
+template <class T>
+class cTerrainMap : public cTerrainMapBase {  // defined in SPTerrain/SPTerrainMap.cpp
+public:
+    struct { T* mpBegin; T* mpEnd; T* mpCapacity; } mMapData;  // +0x10
+    float GetFloat(const cCubeMapCoord* uv);
+};
+
+// @ 0x00f8d620
+#define TEXEL_00f8d620(f, y, x) (float)mMapData.mpBegin[(((f) * mFaceSize + (y)) * mFaceSize) + (x)]
+template <>
+float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
+{
+    float size = static_cast<float>(mFaceSize);
+    int face = uv->mFace;
+    float fx = uv->mU * size - 0.5f;
+    float fy = uv->mV * size - 0.5f;
+    int x0 = SseFloorToInt(fx);
+    int y0 = SseFloorToInt(fy);
+    int x1 = x0 + 1;
+    int y1 = y0 + 1;
+    float tx = fx - static_cast<float>(x0);
+    float ty = fy - static_cast<float>(y0);
+    uint32_t mask = ~(mFaceSize - 1);
+
+    // Per-corner (x, y, face); wrapped in place when off the face.
+    int c00x = x0, c00y = y0, c00f = face;
+    int c10x = x1, c10y = y0, c10f = face;
+    int c01x = x0, c01y = y1, c01f = face;
+    int c11x = x1, c11y = y1, c11f = face;
+
+    uint32_t m00 = (y0 | x0) & mask;
+    uint32_t m10 = (y0 | x1) & mask;
+    uint32_t m01 = (y1 | x0) & mask;
+    uint32_t m11 = (y1 | x1) & mask;
+    unsigned idx = (m11 ? 8u : 0u) + (m00 ? 1u : 0u) + (m01 ? 4u : 0u) + (m10 ? 2u : 0u);
+
+    float v00, v10, v01, v11;
+
+    switch (idx) {
+    case 0:
+        v00 = TEXEL_00f8d620(face, y0, x0);
+        v10 = TEXEL_00f8d620(face, y0, x1);
+        v01 = TEXEL_00f8d620(face, y1, x0);
+        v11 = TEXEL_00f8d620(face, y1, x1);
+        break;
+    default:
+        return 0.0f;
+    case 3:
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 5:
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 7:
+        v11 = TEXEL_00f8d620(face, y1, x1);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v00 = ((v11 + v01) + v10) * 0.33333334f;
+        break;
+    case 10:
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 0xb:
+        v01 = TEXEL_00f8d620(face, y1, x0);
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = ((v11 + v01) + v00) * 0.33333334f;
+        break;
+    case 0xc:
+        if (((c01y | c01x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        break;
+    case 0xd:
+        v10 = TEXEL_00f8d620(face, y0, x1);
+        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
+        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
+        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
+        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
+        v01 = ((v11 + v10) + v00) * 0.33333334f;
+        break;
+    case 0xe:
+        v00 = TEXEL_00f8d620(face, y0, x0);
+        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
+        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
+            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
+        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
+        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
+        v11 = ((v01 + v10) + v00) * 0.33333334f;
+        break;
+    }
+#undef TEXEL_00f8d620
+
+    float ix = 1.0f - tx;
+    float iy = 1.0f - ty;
+    return (((ix * v01 + v11 * tx) * ty + (v10 * tx + ix * v00) * iy) - 32768.0f) * 3.0517578e-05f;
+}
+}  // namespace SP

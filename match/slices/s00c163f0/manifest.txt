@@ -1,0 +1,1 @@
+slices/s00c163f0/s00c163f0.cpp  ?UpdateGraphics@cSPCreatureBase@SP@@UAEXI@Z  00c163f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

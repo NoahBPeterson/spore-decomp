@@ -115,9 +115,12 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SnapB@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@D@Z  00b82970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?ProjectOpt@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@1PAUSnapOpt_s00b82470@@@Z  00b82620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b81c80@cPlanetModel_s00b8_15a0@@QAEXPAUVec3@@PBU2@1M@Z  00b81c80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b82110@cPlanetModel_s00b8_15a0@@QAEPAUVec3@@PAU2@PBU2@1@Z  00b82110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?WorldRayToSurfaceOrWaterPosition@cPlanetModel@SP@@QBE?AUcSPVector3@@ABU3@0@Z  00b82110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?BuildRibbon@Mode@@QAEXPBX0HI@Z  00b807e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Submit@Mode@@QAEXXZ  00b80b40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Stamp@StampState@@QAEXPBMMI@Z  00b81020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b836b0@@YAMUPackedTerrainCell@@0@Z  00b836b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b83c40@cPlanetModel_s00b8_32d0@@QAEXPBMMIP6ADPAM@Z@Z  00b83c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?RayCellNormal@cPlanetModel@RayCast_s00b88770@@QAE_NPBUVec3@@MPAU3@@Z  00b88f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b7e220@@YAXIPAUTileKey@@PAH1@Z  00b7e220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

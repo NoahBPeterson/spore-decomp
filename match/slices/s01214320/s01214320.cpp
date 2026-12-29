@@ -143,13 +143,6 @@ static inline void Rel(void* frame, int off) {
   if (p) p->release();
 }
 
-// @ 0x1214320
-void Unwind_01214320(void* frame) {
-  Clean<T_7a9610>(frame, 0x0c);
-  Clean<T_7a9610>(frame, 0x0c);
-  Del(frame, 0x10, "Graphics");
-}
-
 // @ 0x1214420
 void Unwind_01214420(void* frame) {
   eh_vector_destructor_iterator((char*)frame + 0x0c, 4, 0x10, 0);   // 0x7aa660
@@ -241,13 +234,6 @@ void Unwind_01214c50(void* frame) {
 void Unwind_01214c90(void* frame) {
   Del(frame, 0x04, "Graphics");
   Clean<T_41e730>(frame, -0x38);
-}
-
-// @ 0x1214cc0
-void Unwind_01214cc0(void* frame) {
-  Rel(frame, -0x194);
-  Clean<T_7c4000>(frame, -0x180);
-  Del(frame, -0x20, "Graphics");
 }
 
 // @ 0x1214d30 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)

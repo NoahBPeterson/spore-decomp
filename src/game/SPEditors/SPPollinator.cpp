@@ -1403,8 +1403,7 @@ void ThreadSleep(const ThreadTime& t);                           // 0x00921df0
 }
 }
 struct cIntVariant : EA::Variant_s0061_1860 {
-    cIntVariant() { mFlags = 2; mTypeId = 9; }
-    cIntVariant& operator=(const EA::Variant_s0061_1860& x) { EA::Variant_s0061_1860::operator=(x); return *this; }
+    cIntVariant(const EA::Variant_s0061_1860& x) { mTypeId = 9; mFlags = 2; EA::Variant_s0061_1860::operator=(x); }
     ~cIntVariant() { if (mFlags & 4) ((EA::Variant*)this)->Destruct(0); }
     int* GetPtr()
     {
@@ -1543,7 +1542,7 @@ struct cYouTubeVideoUploadTransaction_s0061_1860 : cITransaction_s0061_1860 {   
     uint32_t mData[0x74 / 4];
     static void* operator new(size_t n) { return FUN_00615b20(n); }  // 0x00615b20
     cYouTubeVideoUploadTransaction_s0061_1860(const char* a, const char* b, const char* c, const char* d,
-                                   const char* e, EA::ResourceMan::Key key, uint32_t f);  // 0x00619390
+                                   const char* e, EA::ResourceMan::Key key, const char* f);  // 0x00619390
 };
 }
 }
@@ -1586,6 +1585,8 @@ namespace SP {
 struct cOnlineState {
     uint32_t pad00[0x30 / 4];
     uint64_t mUserID;                                            // +0x30
+    uint32_t pad38;
+    uint64_t GetUserID() const { return mUserID; }
     ISporepediaQuery* mpQuery;                                   // +0x3c
 };
 }
@@ -1722,7 +1723,7 @@ namespace SP {
 struct cYouTubeUploadMessage {
     eastl::string mA, mB, mC, mD, mE;                            // +0x00 .. +0x40
     EA::ResourceMan::Key mKey;                                            // +0x50
-    uint32_t mF;                                                 // +0x5c
+    eastl::string mF;                                            // +0x5c
 };
 }
 namespace SP {
@@ -1731,7 +1732,7 @@ struct cYouTubeURLMessage {
 };
 }
 namespace SP {
-struct cPairMessage { uint32_t pad[3]; uint32_t mA, mB; };       // +0x0c, +0x10
+struct cPairMessage { uint32_t pad[3]; uint32_t mA, mB; uint32_t GetA() const { return mA; } uint32_t GetB() const { return mB; } };       // +0x0c, +0x10
 }
 // ---- items of slice s00611860 end
 
@@ -2212,7 +2213,7 @@ struct cJobResultMessage_s0060_df50 : public IMessageRC_s0060_df50, public RefCo
 cJobResultMessage_s0060_df50* NewJobResult_s0060_df50() { return new cJobResultMessage_s0060_df50; }
 }  // namespace SP
 
-// @ 0x0060dfb0 (SP::cPollinatorCheat::Execute, "pollen" console command)
+// ---- the "pollen" console command (SP::cPollinatorCheat)
 extern "C" char g_1667bac[];  // 0x01667bac  the shared empty-string buffer
 namespace EA {
 namespace ArgScript {
@@ -2232,7 +2233,8 @@ struct SimpleString_s0060_dfb0 {
     const char* mpBegin;
     const char* mpEnd;
     const char* mpCapacity;
-    SimpleString_s0060_dfb0() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    int mAllocator;
+    SimpleString_s0060_dfb0() : mpBegin(g_1667bac), mpEnd(mpBegin), mpCapacity(g_1667bac + 1) {}
     ~SimpleString_s0060_dfb0() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[]((void*)mpBegin);
     }
@@ -2240,20 +2242,21 @@ struct SimpleString_s0060_dfb0 {
 void __cdecl DescribeKey(const EA::ResourceMan::Key* pKey, SimpleString_s0060_dfb0* pOut);  // 0x00563de0
 
 namespace SP {
-class cPollinatorCheat_s0060_dfb0 { public:
-    void* vtbl;
-    void* mpOutput;  // +4
-    uint32_t pad8, padC;
-    void* mHandlerVtbl;   // +0x10 (message handler subobject)
-    int mnFlood;          // +0x14
+// The console-command base: a vtable, the output stream and two words the command does not use.
+class cCheatCommand_s0060_dfb0 { public:
+    virtual void Unknown00();
+    void* mpOutput;       // +0x04
+    uint32_t mUnused08, mUnused0C;
+};
+class cPollinatorCheat_s0060_dfb0 : public cCheatCommand_s0060_dfb0, public EA::Messaging::IHandler { public:
+    int mnFlood;          // +0x14, after the message handler at +0x10
     void Execute(EA::ArgScript::Line_s0060_dfb0& args);  // 0x0060dfb0
 };
 
+// @ 0x0060dfb0
 void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) {
     using EA::ArgScript::Output;
     cPollinator_s0061_2270* pPollinator = Pollinator_0067cb30();
-    Pollen::cAssetDirectory_s0060_d860* pDir = (Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory;
-    size_t nArgs;
     if (args.HasOption("get")) {
         const char** a = args.GetOption("get", 1);
         if (a) {
@@ -2311,6 +2314,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
     if (args.HasOption("serverID")) {
         EA::ResourceMan::Key key;
         bool bValidKey = true;
+        size_t nArgs;
         const char** a = args.GetOptionRange("serverID", &nArgs, 1, 3);
         if (nArgs == 1) {
             SPKeyFromName(&key, a[0], 0, 0);
@@ -2324,7 +2328,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         }
         if (bValidKey) {
             uint64_t serverId;
-            if (pDir->GetServerId(key, &serverId, false))
+            if (((Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory)->GetServerId(key, &serverId, false))
                 Output(mpOutput, "Server Asset ID = %I64u\n", serverId);
             else
                 Output(mpOutput, "Server ID unknown\n");
@@ -2337,9 +2341,11 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         }
     }
     if (args.HasOption("queryID")) {
+        size_t nArgs;
         const char** a = args.GetOptionRange("queryID", &nArgs, 1, 1);
         EA::ResourceMan::Key key;
-        if (pDir->GetLocalKey(StrToU64(a[0], 0, 0), &key)) {
+        Pollen::cAssetDirectory_s0060_d860* const pDirectory = (Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory;
+        if (pDirectory->GetLocalKey(StrToU64(a[0], 0, 0), &key)) {
             SimpleString_s0060_dfb0 desc;
             DescribeKey(&key, &desc);
             if (desc.mpBegin != desc.mpEnd)
@@ -2354,7 +2360,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         const char** a = args.GetOption("flood", 1);
         if (a) {
             mnFlood = (int)strtoul(a[0], 0, 10) - 1;
-            SP::MessageServer()->AddHandler((EA::Messaging::IHandler*)&mHandlerVtbl, 0x269c832);
+            SP::MessageServer()->AddHandler(this, 0x269c832);
             pPollinator->HandleMessage(0x632d709, 0);
         } else {
             Output(mpOutput, "Usage:\n pollen -flood <flood count>\n");
@@ -4220,6 +4226,17 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
             mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(3, eastl::string(eastl::string::CtorSprintf(), "%I64u", assetID).c_str(), 0), false);
         }
         break;
+    case 0x45883b0:
+        if (mbPollinationEnabled && !sAppProperties->mpData->mbOffline) {
+            const uint32_t assetID = *(uint32_t*)pMessage;
+            uint32_t key = assetID;
+            uint32_t status = 5;
+            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(key));
+            if (it != mAssetStatus.end())
+                status = it->second;
+            mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(0, assetID, status, 0), false);
+        }
+        break;
     case 0x19168dd:
         if (mbPollinationEnabled) {
             cAssetIDMessage* pID = (cAssetIDMessage*)pMessage;
@@ -4278,7 +4295,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
             mMySporecasts.push_back(*(Feed::FeedDescription_s0061_1860*)pMessage);
         break;
     case 0x3cf0359: {
-        eastl::string feedID((const char*)pMessage);
+        const eastl::allocator_s0061_1860 a; eastl::string feedID((const char*)pMessage, a);
         if (!feedID.empty()) {
             Feed::FeedDescription_s0061_1860* it = mMySporecasts.mpBegin;
             Feed::FeedDescription_s0061_1860* end = mMySporecasts.mpEnd;
@@ -4297,7 +4314,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         break;
     case 0x3ffd8c9:
         if (pMessage) {
-            eastl::string feedID((const char*)pMessage);
+            const eastl::allocator_s0061_1860 a; eastl::string feedID((const char*)pMessage, a);
             if (!feedID.empty()) {
                 Feed::FeedDescription_s0061_1860* it = mMySubscriptions.mpBegin;
                 Feed::FeedDescription_s0061_1860* end = mMySubscriptions.mpEnd;
@@ -4315,22 +4332,12 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         mTransactionQueue.Add(new Pollen::cSnapshotUploadTransaction_s0061_1860(pMsg->mKey, pMsg->mA.c_str(), pMsg->mB.c_str(), pMsg->mC.c_str(), pMsg->mD.c_str()), false);
         break;
     }
-    case 0x45883b0:
-        if (mbPollinationEnabled && !sAppProperties->mpData->mbOffline) {
-            uint32_t assetID = *(uint32_t*)pMessage;
-            uint32_t status = 5;
-            UIntPair* it = ((UIntPair*)((SP::KeyModeMap*)&mAssetStatus)->find(assetID));
-            if (it != mAssetStatus.end())
-                status = it->second;
-            mTransactionQueue.Add(new Pollen::cAssetStatusTransaction(0, assetID, status, 0), false);
-        }
-        break;
     case 0x46d05ee:
         if (mbPollinationEnabled) {
             ISporepediaQuery* pQuery = OnlineSystem()->mpQuery;
             if (pQuery && pQuery->GetCount() > 0) {
                 pQuery->Reset(0, 0);
-                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, OnlineSystem()->mUserID), false);
+                mTransactionQueue.Add(new Pollen::cTransaction616660(pQuery, OnlineSystem()->GetUserID()), false);
             }
         }
         break;
@@ -4354,7 +4361,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     }
     case 0x55e8bc8: {
         cYouTubeUploadMessage* pMsg = (cYouTubeUploadMessage*)pMessage;
-        mTransactionQueue.Add(new Pollen::cYouTubeVideoUploadTransaction_s0061_1860(pMsg->mA.c_str(), pMsg->mB.c_str(), pMsg->mC.c_str(), pMsg->mD.c_str(), pMsg->mE.c_str(), pMsg->mKey, pMsg->mF), false);
+        mTransactionQueue.Add(new Pollen::cYouTubeVideoUploadTransaction_s0061_1860(pMsg->mA.c_str(), pMsg->mB.c_str(), pMsg->mC.c_str(), pMsg->mD.c_str(), pMsg->mE.c_str(), pMsg->mKey, pMsg->mF.c_str()), false);
         break;
     }
     case 0x56cd8c4: {
@@ -4365,9 +4372,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x56d09b3: {
         IRequestMessage* pRequest = (IRequestMessage*)pMessage;
         IResponseCallback* pCallback = pRequest->GetCallback();
-        cIntVariant v;
-        v = pRequest->GetRequest()->GetValue(0);
-        int value = *v.GetPtr();
+        int value = *cIntVariant(pRequest->GetRequest()->GetValue(0)).GetPtr();
         mbShutdownInProgress = value != 0;
         pCallback->Complete(0);
         break;
@@ -4378,7 +4383,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x5fff3ff:
         if (mbPollinationEnabled && pMessage) {
             cPairMessage* pMsg = (cPairMessage*)pMessage;
-            if (mTransactionQueue.Add(new Pollen::cTransaction6166e0(pMsg->mA, pMsg->mB), false))
+            if (mTransactionQueue.Add(new Pollen::cTransaction6166e0(pMsg->GetA(), pMsg->GetB()), false))
                 break;
         }
         SP::MessageServer()->MessageSend(0x60ba744, 0, 0);

@@ -259,6 +259,26 @@ struct t_poly {
     int   g_pitch;   // +4
     int   g_voice;   // +8
 };
+
+struct t_object {
+    t_class* te_class;
+    void* te_next;
+    void* te_inlet;
+    t_outlet* te_outlet;
+    uint32_t te_fields[6];
+};
+
+struct PolyState {
+    t_object object;
+    int voiceCount;
+    t_poly* voices;
+    float velocity;
+    t_outlet* pitchOutlet;
+    t_outlet* velocityOutlet;
+    int serial;
+    int steal;
+};
+
 }
 }
 }
@@ -350,99 +370,82 @@ namespace EA { namespace Audio { namespace Eapd {
 void poly_doaddfloat(char* x, float f)
 {
     static const float fOne = 1.0f;   // 0x1485720
-    t_poly* pelts;
-    int     nelt;
-    float   sv;
+    PolyState* state = reinterpret_cast<PolyState*>(x);
+    float activeIndex = 0.0f;
+    float freeIndex = 0.0f;
+    if (state->velocity > 0.0f) {
+        t_poly* freeVoice = 0;
+        unsigned bestSerial = ~0u;
+        t_poly* oldestVoice = 0;
+        unsigned oldestSerial = ~0u;
 
-    pelts = *(t_poly**)(x + 0x2c);
-    nelt  = *(int*)(x + 0x28);
-    sv    = *(float*)(x + 0x30);
-
-    float  best  = 0.0f;
-    float  bestf = 0.0f;
-    t_poly* pb    = 0;
-    t_poly* pf    = 0;
-    int    bkey  = -1;
-    int    fkey  = -1;
-
-    if (sv > 0.0f) {
-        if (0.0f < (float)nelt) {
-            float   p = 0.0f;
-            t_poly* pe = pelts;
-            do {
-                if (pe->g_pitch != 0) {
-                    if ((unsigned)pe->g_voice < (unsigned)fkey) {
-                        pf    = pe;
-                        fkey  = pe->g_voice;
-                        bestf = p;
-                    }
-                } else if ((unsigned)pe->g_voice < (unsigned)bkey) {
-                    pb    = pe;
-                    bkey  = pe->g_voice;
-                    best  = p;
-                }
-                pe++;
-                p += fOne;
-            } while (p < (float)nelt);
+        t_poly* voice = state->voices;
+        float index = 0.0f;
+        for (; index < (float)state->voiceCount; ++voice, index += fOne) {
+            if (voice->g_pitch != 0 && (unsigned)voice->g_voice < oldestSerial) {
+                oldestVoice = voice;
+                oldestSerial = voice->g_voice;
+                activeIndex = index;
+            } else if (voice->g_pitch == 0 && (unsigned)voice->g_voice < bestSerial) {
+                freeVoice = voice;
+                bestSerial = voice->g_voice;
+                freeIndex = index;
+            }
+        }
+        if (freeVoice) {
+            t_outlet* o = state->velocityOutlet;
+            outlet_cnt(o, state->velocity);
+            freeVoice->g_value = f;
+            o = state->pitchOutlet;
+            outlet_cnt(o, f);
+            o = state->object.te_outlet;
+            outlet_cnt(o, freeIndex + fOne);
+            freeVoice->g_pitch = 1;
+            freeVoice->g_voice = state->serial;
+            ++state->serial;
+        } else if (oldestVoice && state->steal != 0) {
+            t_outlet* o = state->velocityOutlet;
+            outlet_cnt(o, 0.0f);
+            float pend = oldestVoice->g_value;
+            o = state->pitchOutlet;
+            outlet_cnt(o, pend);
+            o = state->object.te_outlet;
+            outlet_cnt(o, activeIndex + fOne);
+            o = state->velocityOutlet;
+            outlet_cnt(o, state->velocity);
+            oldestVoice->g_value = f;
+            o = state->pitchOutlet;
+            outlet_cnt(o, f);
+            o = state->object.te_outlet;
+            outlet_cnt(o, activeIndex + fOne);
+            oldestVoice->g_voice = state->serial;
+            ++state->serial;
         }
     } else {
-        if (0.0f < (float)nelt) {
-            float   p = 0.0f;
-            t_poly* pe = pelts;
-            do {
-                if (pe->g_pitch != 0 && pe->g_value == f
-                    && (unsigned)pe->g_voice < (unsigned)bkey) {
-                    bkey = pe->g_voice;
-                    pb   = pe;
-                    best = p;
-                }
-                pe++;
-                p += fOne;
-            } while (p < (float)nelt);
+        t_poly* playing = 0;
+        unsigned bestSerial = ~0u;
+        t_poly* voice = state->voices;
+        float index = 0.0f;
+        for (; index < (float)state->voiceCount; ++voice, index += fOne) {
+            if (voice->g_pitch != 0 && voice->g_value == f
+                && (unsigned)voice->g_voice < bestSerial) {
+                playing = voice;
+                bestSerial = voice->g_voice;
+                activeIndex = index;
+            }
         }
-        if (pb) {
+        if (playing) {
             t_outlet* o;
-            pb->g_pitch = 0;
-            pb->g_voice = *(int*)(x + 0x3c);
-            (*(int*)(x + 0x3c))++;
-            o = *(t_outlet**)(x + 0x38);
+            playing->g_pitch = 0;
+            playing->g_voice = state->serial;
+            ++state->serial;
+            o = state->velocityOutlet;
             outlet_cnt(o, 0.0f);
-            o = *(t_outlet**)(x + 0x34);
-            outlet_cnt(o, pb->g_value);
-            o = *(t_outlet**)(x + 0xc);
-            outlet_cnt(o, best + fOne);
+            o = state->pitchOutlet;
+            outlet_cnt(o, playing->g_value);
+            o = state->object.te_outlet;
+            outlet_cnt(o, activeIndex + fOne);
             return;
-        }
-    }
-
-    if (pb) {
-        t_outlet* o = *(t_outlet**)(x + 0x38);
-        outlet_cnt(o, sv);
-        *(float*)pb = f;
-        o = *(t_outlet**)(x + 0x34);
-        outlet_cnt(o, f);
-        o = *(t_outlet**)(x + 0xc);
-        outlet_cnt(o, best + fOne);
-        pb->g_pitch = 1;
-        pb->g_voice = *(int*)(x + 0x3c);
-        (*(int*)(x + 0x3c))++;
-    } else if (pf) {
-        if (*(int*)(x + 0x40) != 0) {
-            t_outlet* o = *(t_outlet**)(x + 0x38);
-            outlet_cnt(o, 0.0f);
-            float pend = pf->g_value;
-            o = *(t_outlet**)(x + 0x34);
-            outlet_cnt(o, pend);
-            o = *(t_outlet**)(x + 0xc);
-            outlet_cnt(o, bestf + fOne);
-            pf->g_value = f;
-            o = *(t_outlet**)(x + 0x34);
-            outlet_cnt(o, f);
-            o = *(t_outlet**)(x + 0xc);
-            outlet_cnt(o, bestf + fOne);
-            pf->g_value = f;
-            pf->g_voice = *(int*)(x + 0x3c);
-            (*(int*)(x + 0x3c))++;
         }
     }
 }

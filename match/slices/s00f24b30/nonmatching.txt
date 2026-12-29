@@ -1,2 +1,1 @@
 # va        diff-bytes  reason
-00f24b30  406  complete; /O2 scheduler + register allocation and a dead refcount block differ (442 vs 498 bytes); flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK 165/400 valid (8.3% coverage), no mismatch

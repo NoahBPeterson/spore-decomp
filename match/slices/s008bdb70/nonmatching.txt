@@ -1,1 +1,0 @@
-008bdfe0 109 T2_CharCodeToGlyphIndex: complete, reproduces the doubled glyphExists store and the duplicated fail epilogue; cl homes the shared 0 constant in ecx instead of eax, which also puts the >=0x100 cold block inline. flags /O2 /MD /Gy /TC [equiv: PASS (339 valid, 100.0% coverage)]

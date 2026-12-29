@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkWheelConstraintData.cpp  ?buildJacobian@hkWheelConstraintData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  0108eb30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -119,7 +119,7 @@ extern "C" void SortHeapPop(Elem* first, Elem* last, int cmp);                //
 extern "C" void SortHeapMake(Elem* first, Elem* last, int cmp);               // 0x00693b90
 extern "C" void SortHeapLoop(Elem* first, Elem* last, int cmp);               // 0x00693c10
 extern "C" void SortPushHeap(Elem* first, int topPosition, int position, Elem value, int cmp); // 0x00692d90
-extern "C" Elem* SortPartition(Elem* first, Elem* last, Elem value);          // 0x00694210
+extern "C" Elem* SortPartition(Elem* first, Elem* last, Elem value, int cmp);          // 0x00694210
 extern "C" void SortPartial(Elem* first, Elem* mid, Elem* last, int cmp);     // 0x00694270
 extern "C" void SortIntro(Elem* first, Elem* last, int depth, int cmp);       // 0x00694d00
 extern "C" void SortInsertionSmall(Elem* first, Elem* mid, int cmp);          // 0x00692cb0
@@ -1206,7 +1206,7 @@ Obj* Obj::copyAssign(const Obj& src)
 }
 
 // @ 0x00694210
-Elem* SortPartition(Elem* first, Elem* last, Elem value)
+Elem* SortPartition(Elem* first, Elem* last, Elem value, int cmp)
 {
     int t1000;
     int t1001;
@@ -1465,16 +1465,20 @@ void __cdecl F_01397890_12_2(const char* src, void* dst)
 // @ 0x00694d00
 void SortIntro(Elem* first, Elem* last, int depth, int cmp)
 {
-  for (;;) {
-    int len = (int)(last - first);
-    if (len < 0x1d || depth < 1) break;
-    Elem* midp = &first[len / 2];
-    Elem* piv;
-    if (first->mId < midp->mId)
-      piv = (midp->mId < last[-1].mId) ? midp : (first->mId < last[-1].mId ? last - 1 : first);
-    else
-      piv = (first->mId < last[-1].mId) ? first : (midp->mId < last[-1].mId ? last - 1 : midp);
-    Elem* cut = SortPartition(first, last, *piv);
+  while (last - first > 28 && depth > 0) {
+    Elem* midp = first + (last - first) / 2;
+    Elem* piv = last - 1;
+    if (first->mId < midp->mId) {
+      if (midp->mId < piv->mId)
+        piv = midp;
+      else if (first->mId >= piv->mId)
+        piv = first;
+    } else if (first->mId < piv->mId) {
+      piv = first;
+    } else if (midp->mId >= piv->mId) {
+      piv = midp;
+    }
+    Elem* cut = SortPartition(first, last, *piv, cmp);
     --depth;
     SortIntro(cut, last, depth, cmp);
     last = cut;

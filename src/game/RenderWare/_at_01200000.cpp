@@ -601,6 +601,7 @@ struct SPSegment {
 
     SPSegment* Build(const __m128& a, const __m128& b);   // 0x012016f0, the constructor called as a method
     SPSegment() {}
+    SPSegment(__m128 origin, __m128 edge, float len) : p0(origin), p1(edge), length(len) {}
     SPSegment(const __m128& a, const __m128& b);   // 0x012016f0
     SPSegment& operator=(const SPSegment& s)
     {
@@ -751,192 +752,7 @@ int __cdecl FUN_01201a20(VolumeCastResult* out, const __m128* from, const __m128
     return 0;
 }
 
-// Closest point on triangle (V0, V1, V2) to point P; returns the Voronoi-region code (0..6) and writes the
-// barycentric weights to *outS / *outT and V0 + s*(V1-V0) + t*(V2-V0) to outVec[0..3].
-// Retail passes V0/V1/V2 in ecx/eax/edx (a register convention); this form takes all seven pointers as
-// ordinary arguments in that same logical order.
-// @ 0x01201c70
-int __cdecl FUN_01201c70(float *v0, float *v1, float *v2,
-                         float *outVec, float *outS, float *outT, float *P)
-{
-    float v00 = v0[0], v01 = v0[1], v02 = v0[2], v03 = v0[3];
-    float v10 = v1[0], v11 = v1[1], v12 = v1[2], v13 = v1[3];
-    float v20 = v2[0], v21 = v2[1], v22 = v2[2], v23 = v2[3];
-
-    float d1x = v10 - v00, d1y = v11 - v01, d1z = v12 - v02;
-    float d2x = v20 - v00, d2y = v21 - v01, d2z = v22 - v02;
-    float px = v00 - P[0], py = v01 - P[1], pz = v02 - P[2];
-
-    float a = d1x * d1x + (d1y * d1y + d1z * d1z);
-    float b = d1x * d2x + (d1y * d2y + d1z * d2z);
-    float c = d2x * d2x + (d2y * d2y + d2z * d2z);
-    float d = d1x * px + (d1y * py + d1z * pz);
-    float e = d2x * px + (d2y * py + d2z * pz);
-
-    float det = c * a - b * b;
-    float sdet = e * b - d * c;
-    float tdet = d * b - e * a;
-
-    float s = 0.0f, t = 0.0f;
-    unsigned code;
-
-    // The decision tree picks the Voronoi region; `break` leaves it once the code is known.
-    do
-    {
-        if (det >= 0.37547844648361206f)
-        {
-            if (tdet + sdet <= det)
-            {
-                if (0.0f <= sdet)
-                {
-                    if (0.0f <= tdet)
-                    {
-                        code = 3;
-                        break;
-                    }
-                    if (0.0f < 0.0f - d)
-                    {
-                        code = 0;
-                        break;
-                    }
-                }
-                else if (0.0f - e <= 0.0f)
-                {
-                    code = 0;
-                    break;
-                }
-                code = 1;
-            }
-            else
-            {
-                if (0.0f <= sdet)
-                {
-                    if (tdet < 0.0f)
-                    {
-                        if (e + b <= d + a)
-                        {
-                            code = 2;
-                            break;
-                        }
-                        code = 0;
-                        break;
-                    }
-                }
-                else
-                {
-                    if (e + c < d + b)
-                    {
-                        code = 1;
-                        break;
-                    }
-                }
-                code = 2;
-            }
-        }
-        else
-        {
-            float v = (a - b * 2.0f) + c;
-            if (a <= c)
-            {
-                if (c <= v)
-                {
-                    code = 2;
-                    break;
-                }
-                code = 1;
-            }
-            else
-            {
-                if (a <= v)
-                {
-                    code = 2;
-                    break;
-                }
-                code = 0;
-            }
-        }
-    } while (0);
-
-    if (code == 0)
-    {
-        if (d < 0.0f)
-        {
-            if (a <= 0.0f - d)
-            {
-                s = 1.0f;
-                code = 1;
-            }
-            else
-            {
-                s = 0.0f - d / a;
-                code = 3;
-            }
-        }
-        else
-        {
-            code = 0;
-        }
-        t = 0.0f;
-    }
-    else if (code == 1)
-    {
-        if (0.0f <= e)
-        {
-            code = 0;
-            t = 0.0f;
-        }
-        else if (0.0f - e < c)
-        {
-            t = 0.0f - e / c;
-            code = 4;
-        }
-        else
-        {
-            t = 1.0f;
-            code = 2;
-        }
-    }
-    else if (code == 2)
-    {
-        float x = ((e + c) - b) - d;
-        if (0.0f < x)
-        {
-            float v = (a - b * 2.0f) + c;
-            if (x < v)
-            {
-                s = x / v;
-                t = 1.0f - s;
-                code = 5;
-            }
-            else
-            {
-                s = 1.0f;
-                t = 0.0f;
-                code = 1;
-            }
-        }
-        else
-        {
-            t = 1.0f;
-            code = 2;
-        }
-    }
-    else
-    {
-        float r = Get0_sv(Rcp2_sv(_mm_set1_ps(det)));
-        s = r * sdet;
-        t = r * tdet;
-        code = 6;
-    }
-
-    *outS = s;
-    *outT = t;
-    outVec[0] = (v0[0] + d1x * s) + d2x * t;
-    outVec[1] = (v0[1] + d1y * s) + d2y * t;
-    outVec[2] = (v0[2] + d1z * s) + d2z * t;
-    outVec[3] = (v03 + (v13 - v03) * s) + (v23 - v03) * t;
-    return (int)code;
-}
+extern float gVolumeCastEpsilon;        // 0x0171e520 (.bss, set at runtime)
 
 // ---------------------------------------------------------------------------------------------
 // TriangleVolume (0x01202020 .. 0x01202af0), RenderWare 4 core built with the VC .NET 2003 toolset.
@@ -1028,25 +844,12 @@ struct AABB {
 // The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
 // +0x50 radius, +0x5c flags (bit 1 = normal dirty).
 struct SPMeshFrame;
-struct VolumeCastResult;
-
-// The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
-// +0x50 radius, +0x5c flags (bit 1 = normal dirty).
-class TriangleVolume_s0120_1810 {
-public:
-    unsigned char m[0x60];
-    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
-    void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
-};
-
 class cPickQueryItem_540 {
 public:
     unsigned char m[0x60];
     void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
-    void GetWorldNormal(__m128 *normal, const void *xf) const { ((const TriangleVolume_s0120_1810*)this)->GetWorldNormal(normal, xf); }
+    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
     void BuildFrame(SPMeshFrame *o, const void *xf) const;                     // 0x01202ca0
-    int  LinearCast(const __m128 *from, const __m128 *to, const void *xf, VolumeCastResult *out) const;   // 0x01203ee0
     int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
 };
 
@@ -1061,8 +864,8 @@ static __forceinline __m128 Cross_tv(__m128 a, __m128 b)
 static __forceinline __m128 Rsqrt2_tv(__m128 x)
 {
     const __m128 half = Splat_tv(0.5f);
-    const __m128 one = Splat_tv(1.0f);
     __m128 r = _mm_rsqrt_ps(x);
+    const __m128 one = Splat_tv(1.0f);
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     return r;
@@ -1147,150 +950,6 @@ int cPickQueryItem_540::GetAABB(const void *xf, int unused, AABB *out) const
     return 1;
 }
 
-static __forceinline float AbsF_tv(float x)
-{
-    unsigned u = *(const unsigned *)&x & 0x7fffffffu;
-    return *(const float *)&u;
-}
-
-// Build the three plane records for a triangle from a direction.  `param_1` is the 8x16-byte triangle record,
-// `param_2` a sign selector, `param_3` the direction and `param_4` the grid volume.  Emits up to three 0x40-byte
-// records, sets the volume's result word, header vector and count, then lets ApplyAll re-derive every record's
-// cross vector.
-// @ 0x012023f0
-void FUN_012023f0(const float *param_1, unsigned int param_2, const float *param_3, SegVolume *param_4)
-{
-    char *out = (char *)param_4->m;
-    __m128 n = *(__m128 *)param_3;
-    __m128 zero = _mm_setzero_ps();
-    float d = Get0_tv(Dot3_tv(n, *(__m128 *)(param_1 + 4)));
-    if (AbsF_tv(d) > 0.95f)
-    {
-        if ((d < 0.0f) == param_2)
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-            *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x10);
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1c];
-            *(__m128 *)(out + 0x50) = *(__m128 *)(param_1 + 8);
-            *(__m128 *)(out + 0x60) = *(__m128 *)(param_1 + 0x14);
-            *(__m128 *)(out + 0x70) = zero;
-            *(float *)(out + 0x80) = param_1[0x1d];
-            *(__m128 *)(out + 0x90) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0xa0) = *(__m128 *)(param_1 + 0x18);
-            *(__m128 *)(out + 0xb0) = zero;
-            *(float *)(out + 0xc0) = param_1[0x1e];
-            *(int *)(out + 0x00) = 8;
-        }
-        else
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-            *(__m128 *)(out + 0x20) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x18));
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1e];
-            *(__m128 *)(out + 0x50) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0x60) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x14));
-            *(__m128 *)(out + 0x70) = zero;
-            *(float *)(out + 0x80) = param_1[0x1d];
-            *(__m128 *)(out + 0x90) = *(__m128 *)(param_1 + 8);
-            *(__m128 *)(out + 0xa0) = _mm_sub_ps(zero, *(__m128 *)(param_1 + 0x10));
-            *(__m128 *)(out + 0xb0) = zero;
-            *(float *)(out + 0xc0) = param_1[0x1c];
-            *(int *)(out + 0x00) = 0;
-        }
-        *(__m128 *)(out + 0x110) = *(__m128 *)(param_1 + 4);
-        *(int *)(out + 0x130) = 3;
-        param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-        return;
-    }
-
-    bool found = false;
-    unsigned int idx = 0;
-    for (unsigned int i = 0; i < 3; i++)
-    {
-        if (AbsF_tv(Get0_tv(Dot3_tv(n, *(__m128 *)(param_1 + 0x10 + 4 * i)))) < 0.05f)
-        {
-            found = true;
-            idx = i;
-        }
-    }
-    if (found)
-    {
-        if (idx == 0)
-        {
-            if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)))
-            {
-                *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0);
-                *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x10);
-                *(__m128 *)(out + 0x30) = zero;
-                *(float *)(out + 0x40) = param_1[0x1c];
-                *(int *)(out + 0x130) = 1;
-                *(int *)(out + 0x00) = 6;
-                param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-                return;
-            }
-            *(int *)(out + 0x130) = 0;
-            *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0xc);
-            *(int *)(out + 0x00) = 3;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        if (idx == 1)
-        {
-            if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n)))
-            {
-                *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 8);
-                *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x14);
-                *(__m128 *)(out + 0x30) = zero;
-                *(float *)(out + 0x40) = param_1[0x1d];
-                *(int *)(out + 0x130) = 1;
-                *(int *)(out + 0x00) = 4;
-                param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-                return;
-            }
-            *(int *)(out + 0x130) = 0;
-            *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0);
-            *(int *)(out + 0x00) = 1;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        if (Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)) > Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n)))
-        {
-            *(__m128 *)(out + 0x10) = *(__m128 *)(param_1 + 0xc);
-            *(__m128 *)(out + 0x20) = *(__m128 *)(param_1 + 0x18);
-            *(__m128 *)(out + 0x30) = zero;
-            *(float *)(out + 0x40) = param_1[0x1e];
-            *(int *)(out + 0x130) = 1;
-            *(int *)(out + 0x00) = 2;
-            param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-            return;
-        }
-        *(int *)(out + 0x130) = 0;
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 8);
-        *(int *)(out + 0x00) = 5;
-        param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-        return;
-    }
-
-    *(int *)(out + 0x130) = 0;
-    *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0);
-    *(int *)(out + 0x00) = 1;
-    float best = Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0), n));
-    float d2 = Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 8), n));
-    if (best < d2)
-    {
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 8);
-        *(int *)(out + 0x00) = 5;
-        best = d2;
-    }
-    if (best < Get0_tv(Dot3_tv(*(__m128 *)(param_1 + 0xc), n)))
-    {
-        *(__m128 *)(out + 0x120) = *(__m128 *)(param_1 + 0xc);
-        *(int *)(out + 0x00) = 3;
-    }
-    param_4->ApplyAll((int)param_2, (const __m128 *)param_3);
-}
-
 // Interval of one point against a row set: project `p` onto the three rows at +0x00 / +0x20 / +0x30 of
 // `m` and return [min, min(max, d2)].
 // @ 0x01202960
@@ -1326,41 +985,20 @@ void FUN_01202af0(const float *m, const float *p, unsigned int count, const floa
 }
 
 // Four-point edge frame: two helper calls, then three normalised edge vectors (p2-p0, p3-p2, p0-p3) with their
-// reciprocal lengths, plus four callback pointers and a back pointer to the owner.
+// lengths, plus four callback pointers and a back pointer to the owner.
 // Callbacks installed by the edge-frame routine (addresses only, never called).
 void FUN_011fb220();
 
-// Horizontal sum of the four squared lanes, broadcast to every lane (SSE-1 shuffle/add, exactly as emitted by
-// the original).
-static __forceinline __m128 LaneSum(const __m128& v)
+// Degenerate edges retain their squared length. Otherwise store the length
+// and divide by it, with the same two reciprocal-square-root refinements as the normal.
+static __forceinline void NormaliseEdge(__m128& edge, float& length)
 {
-    __m128 sq = _mm_mul_ps(v, v);
-    __m128 hi = _mm_shuffle_ps(sq, sq, 2);
-    __m128 lo = _mm_shuffle_ps(sq, sq, 1);
-    lo = _mm_add_ps(lo, hi);
-    sq = _mm_add_ps(sq, lo);
-    return _mm_shuffle_ps(sq, sq, 0);
-}
-
-// Normalise one edge in place.  `rlen` keeps len^2 while the edge is degenerate and the reciprocal length
-// otherwise (the original stores both into the same slot).
-static __forceinline void NormaliseEdge(__m128& v, float& rlen)
-{
-    float len2 = Get0_tv(LaneSum(v));
-    rlen = len2;
-    if (len2 > 1.1920929e-07f) {
-        __m128 len = _mm_set1_ps(len2);
-        __m128 one = _mm_set1_ps(1.0f);
-        __m128 half = _mm_set1_ps(0.5f);
-        __m128 r = _mm_rsqrt_ps(len);
-        r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len, _mm_mul_ps(r, r))),
-                                     _mm_mul_ps(r, half)));
-        r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len, _mm_mul_ps(r, r))),
-                                     _mm_mul_ps(r, half)));
-        __m128 t = _mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), len), _mm_mul_ps(len, r));
-        float recip = Get0_tv(t);
-        rlen = recip;
-        v = _mm_div_ps(v, _mm_set1_ps(recip));
+    length = Get0_tv(Dot3_tv(edge, edge));
+    if (length > 1.1920929e-07f) {
+        const __m128 squared = Splat_tv(length);
+        const __m128 root = _mm_mul_ps(squared, Rsqrt2_tv(squared));
+        length = Get0_tv(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), squared), root));
+        edge = _mm_div_ps(edge, SplatX_tv(Splat_tv(length)));
     }
 }
 
@@ -1369,13 +1007,9 @@ struct SPMeshFrame {
     __m128 p1;            // +0x10
     __m128 p2;            // +0x20
     __m128 p3;            // +0x30
-    __m128 e0;            // +0x40  p2 - p0, normalised
-    __m128 e1;            // +0x50  p3 - p2, normalised
-    __m128 e2;            // +0x60  p0 - p3, normalised
-    float  r0;            // +0x70  reciprocal length of e0 (len^2 when degenerate)
-    float  r1;            // +0x74
-    float  r2;            // +0x78
-    uint32_t    id7c;          // +0x7c
+    __m128 edges[3];       // +0x40  normalised triangle edges
+    float lengths[3];      // +0x70  squared length for degenerate edges
+    FloatBits_tv radius;   // +0x7c
     const void*  owner;   // +0x80  == this
     uint32_t    m84;           // +0x84
     uint32_t    live;          // +0x88  always 1
@@ -1386,26 +1020,178 @@ struct SPMeshFrame {
     void (*cb3)();        // +0x9c
 };
 
+static __forceinline float AbsF_tv(float x)
+{
+    union { float value; unsigned bits; } magnitude;
+    magnitude.value = x;
+    magnitude.bits &= 0x7fffffffu;
+    return magnitude.value;
+}
+
+struct TriangleFeatures
+{
+    unsigned feature;
+    SPSegment segments[4];
+    __m128 normal;
+    __m128 vertex;
+    unsigned count;
+};
+
+// Like the two-point constructor, the edge constructor leaves p2 for ApplyAll.
+// Retail copies all three vectors before computing the cross products.
+static __forceinline void StoreTriangleEdge(SPSegment& dst, const SPSegment& src)
+{
+    _mm_store_ps((float*)&dst.p0, src.p0);
+    _mm_store_ps((float*)&dst.p1, src.p1);
+    _mm_store_ps((float*)&dst.p2, src.p2);
+    dst.length = src.length;
+}
+
+// Select the support face, edge or vertex of the triangle in the query direction.
+// The face winding depends on which side of the triangle the query faces.
+// @ 0x012023f0
+void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* direction, SegVolume* volume)
+{
+    TriangleFeatures& out = *reinterpret_cast<TriangleFeatures*>(volume->m);
+    float d = Get0_tv(Dot3_tv(*direction, frame->p1));
+    if (AbsF_tv(d) > 0.95f)
+    {
+        if ((d < 0.0f) == flip)
+        {
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->lengths[0]));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p2, frame->edges[1], frame->lengths[1]));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p3, frame->edges[2], frame->lengths[2]));
+            out.feature = 8;
+        }
+        else
+        {
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, _mm_sub_ps(_mm_setzero_ps(), frame->edges[2]), frame->lengths[2]));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p3, _mm_sub_ps(_mm_setzero_ps(), frame->edges[1]), frame->lengths[1]));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p2, _mm_sub_ps(_mm_setzero_ps(), frame->edges[0]), frame->lengths[0]));
+            out.feature = 0;
+        }
+        _mm_store_ps((float*)&out.normal, frame->p1);
+        out.count = 3;
+    }
+    else
+    {
+        unsigned found = 0;
+        unsigned idx = 0;
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            if (AbsF_tv(Get0_tv(Dot3_tv(*direction, frame->edges[i]))) < 0.05f)
+            {
+                found = 1;
+                idx = i;
+            }
+        }
+        if (found)
+        {
+            if (idx == 0)
+            {
+                float a = Get0_tv(Dot3_tv(frame->p0, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p3, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->lengths[0]));
+                    out.count = 1;
+                    out.feature = 6;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p3);
+                    out.feature = 3;
+                }
+            }
+            else if (idx == 1)
+            {
+                float a = Get0_tv(Dot3_tv(frame->p2, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p0, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p2, frame->edges[1], frame->lengths[1]));
+                    out.count = 1;
+                    out.feature = 4;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p0);
+                    out.feature = 1;
+                }
+            }
+            else
+            {
+                float a = Get0_tv(Dot3_tv(frame->p3, *direction));
+                float b = Get0_tv(Dot3_tv(frame->p2, *direction));
+                if (a > b)
+                {
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p3, frame->edges[2], frame->lengths[2]));
+                    out.count = 1;
+                    out.feature = 2;
+                }
+                else
+                {
+                    out.count = 0;
+                    _mm_store_ps((float*)&out.vertex, frame->p2);
+                    out.feature = 5;
+                }
+            }
+        }
+        else
+        {
+            out.count = 0;
+            float best = Get0_tv(Dot3_tv(frame->p0, *direction));
+            _mm_store_ps((float*)&out.vertex, frame->p0);
+            out.feature = 1;
+            float d2 = Get0_tv(Dot3_tv(frame->p2, *direction));
+            if (best < d2)
+            {
+                _mm_store_ps((float*)&out.vertex, frame->p2);
+                best = d2;
+                out.feature = 5;
+            }
+            float d3 = Get0_tv(Dot3_tv(frame->p3, *direction));
+            if (best < d3)
+            {
+                _mm_store_ps((float*)&out.vertex, frame->p3);
+                out.feature = 3;
+            }
+        }
+    }
+    volume->ApplyAll(flip, direction);
+}
+
 // @ 0x01202ca0
 void cPickQueryItem_540::BuildFrame(SPMeshFrame* o, const void* xf) const
 {
     GetWorldVertices(&o->p0, &o->p3, &o->p2, xf);
     GetWorldNormal(&o->p1, xf);
 
-    o->e0 = _mm_sub_ps(o->p2, o->p0);
-    NormaliseEdge(o->e0, o->r0);
-
-    o->e1 = _mm_sub_ps(o->p3, o->p2);
-    NormaliseEdge(o->e1, o->r1);
-
-    o->e2 = _mm_sub_ps(o->p0, o->p3);
-    NormaliseEdge(o->e2, o->r2);
-
     o->live  = 1;
     o->count = 3;
     o->owner = this;
-    o->id7c  = *(const uint32_t*)(m + 0x50);
-    o->cb0 = (void (*)())FUN_012023f0;
+
+    // VC7.1 folds the one-based index late enough to keep the frame
+    // initialisation ahead of the first edge store.
+    unsigned first = 1;
+    o->edges[first - 1] = _mm_sub_ps(o->p2, o->p0);
+    NormaliseEdge(o->edges[0], o->lengths[0]);
+
+    o->edges[1] = _mm_sub_ps(o->p3, o->p2);
+    NormaliseEdge(o->edges[1], o->lengths[1]);
+
+    o->edges[2] = _mm_sub_ps(o->p0, o->p3);
+    NormaliseEdge(o->edges[2], o->lengths[2]);
+
+    o->radius.f = reinterpret_cast<const rw::collision::Volume*>(this)->radius;
+    // Both arms install the same callback. The folded test makes VC7.1
+    // reuse the constant one for the live flag.
+    if (o[first - 1].radius.i & 1)
+        o->cb0 = (void (*)())FUN_012023f0;
+    else
+        o[first - 1].cb0 = (void (*)())FUN_012023f0;
     o->cb1 = (void (*)())FUN_01202960;
     o->cb2 = (void (*)())FUN_01202af0;
     o->cb3 = FUN_011fb220;
@@ -1466,35 +1252,11 @@ uint32_t SegSrc::Build3(uint32_t a1, uint32_t a2, SegBlock* out)
     return 1;
 }
 
-// |x| + |y| + |z| of a vector, summed as (z + y) + x.
-static __forceinline __m128 Splat_s03110(float f) { return _mm_set_ps1(f); }
 static __forceinline float LaneX(__m128 v) { return v.m128_f32[0]; }
 static __forceinline float LaneY(__m128 v) { return v.m128_f32[1]; }
 static __forceinline float LaneZ(__m128 v) { return v.m128_f32[2]; }
 
-// @ 0x012030c0
-static __declspec(noinline) float AbsSum3(const __m128& v)
-{
-    __m128 a = _mm_max_ps(_mm_mul_ps(Splat_s03110(-1.0f), v), v);
-    return LaneX(a) + LaneY(a) + LaneZ(a);
-}
-
 // ---------------------------------------------------------------------------------------------
-// Swept sphere vs triangle (0x01203110), the static helper of TriangleVolume::LinearCast.
-// Moller-Trumbore with the sphere radius as tolerance: reject when the start is more than `radius` behind the
-// plane or the ray misses the triangle grown by radius * |edge cross|_1; cast the plane shifted by the radius
-// for a face hit; else take the closest point to the start (a penetration when the sphere already overlaps) and
-// walk up to 5 steps over the triangle's vertices (ray vs sphere) and edges (ray vs capsule).  Features: 0..2
-// vertices, 3 = v0v1, 4 = v0v2, 5 = v1v2, 6 = face.  out: +0x10 position, +0x20 normal, +0x30 feature
-// coordinates, +0x40 fraction.
-
-extern float gVolumeCastEpsilon;        // 0x0171e520 (.bss, set at runtime)
-
-struct Real {           // float passed by value as a 4-byte struct (integer push)
-    float f;
-};
-static __forceinline Real MakeReal_sl(float x) { Real r; r.f = x; return r; }
-
 struct CastFraction {   // hit parameter as numerator / denominator
     float num, den;
 };
@@ -1502,51 +1264,16 @@ struct CastFraction {   // hit parameter as numerator / denominator
 // rw::math::vpu::Vector3 stores through its vector and reads it back.
 inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(__m128 const& v) { mV = v; return *this; }
 inline rw::math::vpu::Vector3::operator __m128 const&() const { return mV; }
+inline rw::math::vpu::Vector3::Vector3(__m128 const& v) : mV(v) {}
+inline rw::math::vpu::Vector3::Vector3(Vector3 const& v) : mV(v.mV) {}
+inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(Vector3 const& v) { mV = v.mV; return *this; }
 
 // ray from+dir*t vs sphere(center, radius); returns <0 on error, else #roots (cdecl)
 int rwcSphereLineSegIntersect(CastFraction* t, const __m128* from, const __m128* dir, const __m128* center, float radius);   // 0x01206cd0
 // ray vs capsule around the segment point + s*axis (cdecl)
-extern "C" int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis, Real axisLength2, Real radius, int a, int b);   // 0x01205a30
+extern "C" int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis, float axisLength2, float radius, int a, int b);   // 0x01205a30
 
 static __forceinline __m128 Splat_sl(float f) { return _mm_set_ps1(f); }
-static __forceinline __m128 SplatX_sl(__m128 v) { return _mm_shuffle_ps(v, v, 0x00); }
-
-union Vec4Access_sl {
-    __m128 v;
-    float f[4];
-};
-static __forceinline float Get_sl(__m128 v, int i)
-{
-    Vec4Access_sl a;
-    a.v = v;
-    return a.f[i];
-}
-static __forceinline __m128 Vector4_sl(float x, float y, float z, float w)
-{
-    Vec4Access_sl a;
-    a.f[0] = x;
-    a.f[1] = y;
-    a.f[2] = z;
-    a.f[3] = w;
-    return a.v;
-}
-
-// broadcast x*x' + (y*y' + z*z')
-static __forceinline __m128 Dot3_sl(__m128 a, __m128 b)
-{
-    __m128 x2 = _mm_mul_ps(a, b);
-    __m128 r = _mm_add_ps(x2, _mm_add_ps(_mm_shuffle_ps(x2, x2, 1), _mm_shuffle_ps(x2, x2, 2)));
-    return SplatX_sl(r);
-}
-
-// a x b = a.yzx * b.zxy - b.yzx * a.zxy
-static __forceinline __m128 Cross_sl(__m128 a, __m128 b)
-{
-    __m128 c0 = _mm_mul_ps(_mm_shuffle_ps(b, b, 0x09), _mm_shuffle_ps(a, a, 0x12));
-    __m128 c1 = _mm_mul_ps(_mm_shuffle_ps(a, a, 0x09), _mm_shuffle_ps(b, b, 0x12));
-    return _mm_sub_ps(c1, c0);
-}
-
 // two Newton-Raphson steps of rcp
 static __forceinline __m128 Reciprocal_sl(float f)
 {
@@ -1556,271 +1283,6 @@ static __forceinline __m128 Reciprocal_sl(float f)
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     r = _mm_mul_ps(_mm_sub_ps(two, _mm_mul_ps(r, x)), r);
     return r;
-}
-
-// two Newton-Raphson steps of rsqrt, then d * (1/|d|)
-static __forceinline __m128 Normalize3_sl(__m128 d)
-{
-    const __m128 half = Splat_sl(0.5f);
-    const __m128 one = Splat_sl(1.0f);
-    __m128 len2 = Dot3_sl(d, d);
-    __m128 r = _mm_rsqrt_ps(len2);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    return _mm_mul_ps(d, r);
-}
-
-// |x| + |y| + |z| summed as (|z| + |y|) + |x|
-static __forceinline float AbsSum3Inline_sl(const __m128& v)
-{
-    __m128 a = _mm_max_ps(_mm_mul_ps(Splat_sl(-1.0f), v), v);
-    return Get_sl(a, 0) + Get_sl(a, 1) + Get_sl(a, 2);
-}
-
-// @ 0x01203110
-static int SphereTriangleLinearCast(const __m128& from, VolumeCastResult* out, const __m128& sweep,
-                                    const __m128& v0, const __m128& v1, const __m128& v2, Real radiusArg)
-{
-    const float radius = radiusArg.f;
-    out->mFraction = 0.0f;
-    __m128 e1 = _mm_sub_ps(v1, v0);
-    __m128 e2 = _mm_sub_ps(v2, v0);
-    __m128 start = _mm_sub_ps(from, v0);
-    __m128 dir = sweep;
-
-    // determinant and side of the triangle
-    __m128 p = Cross_sl(dir, e2);
-    float det = Get_sl(Dot3_sl(e1, p), 0);
-    float sign = 1.0f;
-    int iterations = 5;
-    if (0.0f > det) {
-        sign = -1.0f;
-        det = 0.0f - det;
-    }
-
-    // start more than radius behind the plane
-    __m128 normal = out->mNormal;
-    if (0.0f - radius > Get_sl(Dot3_sl(normal, start), 0) * sign)
-        return 0;
-
-    // barycentric bounds grown by the radius
-    float u = Get_sl(Dot3_sl(start, p), 0) * sign;
-    float uTolerance = AbsSum3Inline_sl(p) * radius;
-    if (0.0f - uTolerance > u)
-        return 0;
-    if (u > uTolerance + det)
-        return 0;
-    __m128 q = Cross_sl(e1, dir);
-    float v = Get_sl(Dot3_sl(start, q), 0) * sign;
-    float vTolerance = AbsSum3(q) * radius;
-    if (0.0f - vTolerance > v)
-        return 0;
-    if (v > vTolerance + det)
-        return 0;
-    if (v + u > (uTolerance + vTolerance) + det)
-        return 0;
-
-    // face: the plane moved towards the start by the radius
-    if (det > gVolumeCastEpsilon) {
-        __m128 shifted = _mm_sub_ps(start, _mm_mul_ps(normal, Splat_sl(sign * radius)));
-        __m128 n = Cross_sl(e2, e1);
-        float tNum = 0.0f - Get_sl(Dot3_sl(shifted, n), 0) * sign;
-        if (tNum > det)
-            return 0;
-        if (tNum >= 0.0f) {
-            float invDet = Get_sl(Reciprocal_sl(det), 0);
-            float t = invDet * tNum;
-            out->mFraction = t;
-            float fu = Get_sl(Dot3_sl(shifted, p), 0) * sign;
-            if (fu >= 0.0f && det >= fu) {
-                float fv = Get_sl(Dot3_sl(shifted, q), 0) * sign;
-                if (fv >= 0.0f && det >= fv + fu) {
-                    out->mPosition = _mm_add_ps(from, _mm_mul_ps(dir, Splat_sl(t)));
-                    out->mNormal = _mm_mul_ps(out->mNormal, Splat_sl(sign));
-                    out->mFeature = Vector4_sl(invDet * fu, invDet * fv, 0.0f, invDet * fu);
-                    return 1;
-                }
-            }
-            start = _mm_add_ps(start, _mm_mul_ps(dir, Splat_sl(t)));
-            dir = _mm_mul_ps(dir, Splat_sl(1.0f - t));
-        }
-    }
-
-    // closest feature to the (advanced) start
-    __m128 pos = _mm_add_ps(start, v0);
-    __m128 closest;
-    float cu, cv;
-    int feature = FUN_01201c70((float*)&v0, (float*)&v1, (float*)&v2, (float*)&closest, &cu, &cv, (float*)&pos);
-    __m128 d = _mm_sub_ps(pos, closest);
-    float penetration = radius * radius - Get_sl(Dot3_sl(d, d), 0);
-    if (penetration > 0.0f) {
-        out->mPosition = pos;
-        out->mNormal = d;
-        out->mNormal = Normalize3_sl(out->mNormal);
-        out->mFeature = Vector4_sl(cu, cv, penetration, cu);
-        return 1;
-    }
-    if (feature == 6) {
-        out->mPosition = pos;
-        if (0.0f > det)
-            out->mNormal = _mm_mul_ps(out->mNormal, Splat_sl(-1.0f));
-        out->mFeature = Vector4_sl(cu, cv, 0.0f, cu);
-        return 1;
-    }
-
-    // walk vertices and edges
-    CastFraction hit;
-    __m128 edgeAxis;
-    do {
-        iterations--;
-        if (feature <= 2) {
-            int r = rwcSphereLineSegIntersect(&hit, &pos, &dir, &closest, radiusArg.f);
-            if (r < 0)
-                return 0;
-            __m128 base, a, b;
-            if (feature == 0) {
-                base = v0;
-                a = v1;
-                b = v2;
-            } else if (feature == 1) {
-                a = v0;
-                base = v1;
-                b = v2;
-            } else {
-                a = v0;
-                base = v2;
-                b = v1;
-            }
-            a = _mm_sub_ps(a, base);
-            b = _mm_sub_ps(b, base);
-            float dA = Get_sl(Dot3_sl(dir, a), 0);
-            if (dA > gVolumeCastEpsilon) {
-                float sA = Get_sl(Dot3_sl(_mm_sub_ps(closest, pos), a), 0);
-                if (sA > 0.0f && (r == 0 || sA * hit.den <= dA * hit.num)) {
-                    hit.num = sA;
-                    hit.den = dA;
-                    r = (feature + 6) / 2;
-                }
-            }
-            float dB = Get_sl(Dot3_sl(dir, b), 0);
-            if (dB > gVolumeCastEpsilon) {
-                float sB = Get_sl(Dot3_sl(_mm_sub_ps(closest, pos), b), 0);
-                if (sB > 0.0f && (r == 0 || sB * hit.den <= dB * hit.num)) {
-                    hit.den = dB;
-                    hit.num = sB;
-                    r = (feature + 9) / 2;
-                }
-            }
-            if (r == 0)
-                return 0;
-            if (r <= 2) {
-                // hit the vertex sphere
-                float t = hit.num / hit.den;
-                out->mFraction = t + out->mFraction;
-                out->mPosition = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-                out->mNormal = _mm_sub_ps(out->mPosition, closest);
-                out->mNormal = _mm_mul_ps(out->mNormal, Reciprocal_sl(radius));
-                out->mFeature = Vector4_sl((float)(feature == 1), (float)(feature == 2), 0.0f, (float)(feature == 1));
-                return 1;
-            }
-            feature = r;
-        } else {
-            __m128 a, b;
-            if (feature == 3) {
-                a = v0;
-                b = v1;
-            } else if (feature == 4) {
-                a = v0;
-                b = v2;
-            } else {
-                a = v1;
-                b = v2;
-            }
-            closest = a;
-            edgeAxis = _mm_sub_ps(b, a);
-            int r = FUN_01205a30(&hit, &pos, &dir, &closest, &edgeAxis, MakeReal_sl(Get_sl(Dot3_sl(edgeAxis, edgeAxis), 0)), radiusArg, 0, 0);
-            if (r < 0)
-                return 0;
-            bool moved = false;
-            float dA = Get_sl(Dot3_sl(dir, edgeAxis), 0);
-            if (dA > gVolumeCastEpsilon) {
-                __m128 end = _mm_add_ps(closest, edgeAxis);
-                float sB = Get_sl(Dot3_sl(_mm_sub_ps(end, pos), edgeAxis), 0);
-                if (sB > 0.0f && (r == 0 || sB * hit.den <= dA * hit.num)) {
-                    feature = feature / 2;
-                    hit.num = sB;
-                    hit.den = dA;
-                    closest = end;
-                    moved = true;
-                }
-            }
-            if (!moved) {
-                float nA = dA * -1.0f;
-                if (nA > gVolumeCastEpsilon) {
-                    float sA = Get_sl(Dot3_sl(_mm_sub_ps(pos, closest), edgeAxis), 0);
-                    if (sA > 0.0f && (r == 0 || sA * hit.den <= hit.num * nA)) {
-                        feature = (feature - 3) / 2;
-                        hit.num = sA;
-                        hit.den = nA;
-                        moved = true;
-                    }
-                }
-            }
-            if (!moved && r == 0)
-                return 0;
-            if (feature > 2) {
-                // hit the edge capsule
-                float t = hit.num / hit.den;
-                out->mFraction = t + out->mFraction;
-                pos = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-                __m128 inv = Reciprocal_sl(Get_sl(Dot3_sl(edgeAxis, edgeAxis), 0));
-                float s = Get_sl(_mm_mul_ps(Dot3_sl(_mm_sub_ps(pos, closest), edgeAxis), inv), 0);
-                out->mNormal = _mm_sub_ps(pos, _mm_add_ps(closest, _mm_mul_ps(edgeAxis, Splat_sl(s))));
-                out->mNormal = _mm_mul_ps(out->mNormal, Reciprocal_sl(radius));
-                out->mPosition = pos;
-                if (feature == 3) {
-                    out->mFeature = Vector4_sl(s, 0.0f, 0.0f, s);
-                    return 1;
-                }
-                if (feature == 4) {
-                    out->mFeature = Vector4_sl(0.0f, s, 0.0f, 0.0f);
-                    return 1;
-                }
-                out->mFeature = Vector4_sl(1.0f - s, s, 0.0f, 1.0f - s);
-                return 1;
-            }
-        }
-
-        // moved onto a neighbouring feature: advance to the transition point
-        float t = hit.num / hit.den;
-        out->mFraction = (1.0f - out->mFraction) * t + out->mFraction;
-        pos = _mm_add_ps(pos, _mm_mul_ps(dir, Splat_sl(t)));
-        dir = _mm_mul_ps(dir, Splat_sl(1.0f - t));
-        if (t > 1.0f)
-            return 0;
-    } while (iterations != 0);
-    return 1;
-}
-
-// TriangleVolume::LinearCast: the swept sphere / ray cast entry point.
-// @ 0x01203ee0
-int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const void* xf, VolumeCastResult* out) const
-{
-    __m128 v0, v1, v2;
-    GetWorldVertices(&v0, &v1, &v2, xf);
-    out->mpVolume = this;
-    if (((const Real*)(m + 0x50))->f == 0.0f) {
-        __m128 dir = _mm_sub_ps(*to, *from);
-        int hit = FUN_01201a20(out, from, &dir, &v0, &v1, &v2);
-        if (hit != 0)
-            GetWorldNormal(&out->mNormal.mV, xf);
-        return hit;
-    }
-    else {
-        GetWorldNormal(&out->mNormal.mV, xf);
-        __m128 dir = _mm_sub_ps(*to, *from);
-        return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, *(const Real*)(m + 0x50));
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2619,14 +2081,14 @@ void CapsuleQueryInterval(float* a, float* b, float* out)
 // Casts the segment from + dir * t against the cylinder of `radius` around the line through `point` along `axis`, whose squared
 // length is `axisLength2`. The hit parameter is a fraction; -1 when the segment moves away, 0 when it misses.
 extern "C" __declspec(noinline) int __cdecl FUN_01205a30(CastFraction* t, const __m128* from, const __m128* dir, const __m128* point, const __m128* axis,
-                                    Real axisLength2, Real radius, int inside, int skipStart)
+                                    float axisLength2, float radius, int inside, int skipStart)
 {
     const __m128 d = _mm_sub_ps(*point, *from);
     const __m128 n = *axis;
     const __m128 c = Cross(d, n);
     const float dd = Get(Dot3(c, c), 0);
-    const float r = radius.f;
-    const float rr = axisLength2.f * r * r;
+    const float r = radius;
+    const float rr = axisLength2 * r * r;
     if (rr > dd && skipStart == 0) {
         t->num = 0.0f;
         t->den = 1.0f;
@@ -3240,12 +2702,38 @@ struct ObbFrame {               // 16-byte aligned
     float half[3];              // +0x70
 };
 
-struct FeatureCorner {          // 0x40 bytes, out + 0x10 + 0x40 * i
+// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
+struct SegVec {
+    __m128 mV;
+    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+
+// The values of one feature corner, computed before any of them is stored.
+struct CornerValues {
     __m128 pos;
     __m128 sideDir;
     __m128 edgeDir;
     float length;
+
+    CornerValues(const __m128& p, const __m128& side, const __m128& edge, float len)
+        : pos(p), sideDir(side), edgeDir(edge), length(len) {}
+};
+
+struct FeatureCorner {          // 0x40 bytes, out + 0x10 + 0x40 * i
+    SegVec pos;
+    SegVec sideDir;
+    SegVec edgeDir;
+    float length;
     float pad[3];
+
+    FeatureCorner& operator=(const CornerValues& c)
+    {
+        pos = c.pos;
+        sideDir = c.sideDir;
+        edgeDir = c.edgeDir;
+        length = c.length;
+        return *this;
+    }
 };
 
 struct FeatureOut {
@@ -3253,7 +2741,7 @@ struct FeatureOut {
     uint32_t pad0[3];
     FeatureCorner corner[4];    // +0x10
     __m128 faceNormal;          // +0x110
-    __m128 vertex;              // +0x120
+    SegVec vertex;              // +0x120
     int type;                   // +0x130
 };
 
@@ -3294,7 +2782,7 @@ static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
 
 
 // ==========================================================================================
-// 0x01202020 -- TriangleVolume_s0120_1810::GetWorldNormal
+// 0x01202020 -- cPickQueryItem_540::GetWorldNormal
 // Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
 // then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
 
@@ -3327,7 +2815,7 @@ static __forceinline __m128 TriRsqrt(__m128 x)
 }
 
 // @ 0x01202020
-inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+inline void cPickQueryItem_540::GetWorldNormal(__m128 *normal, const void *xf) const
 {
     TriFrame *f = (TriFrame *)m;
     if (f->flags & 2)
@@ -3342,12 +2830,6 @@ inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void
     if (xf)
         *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
 }
-
-// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
-struct SegVec {
-    __m128 mV;
-    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
-};
 
 // a x b, arguments by const reference (by-value Cross() allocates the two inputs the other way round)
 static __forceinline __m128 CrossRef(const __m128 &a, const __m128 &b)
@@ -3386,19 +2868,16 @@ static __forceinline __m128 Dot3_bx(__m128 a, __m128 b)
     return SplatX(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 1), _mm_shuffle_ps(m, m, 2))));
 }
 
-// two Newton-Raphson steps of rsqrt, then d * (1/|d|); unchanged for a tiny vector
-static __forceinline __m128 NormalizeSafe(__m128 d)
+// normalizes v in place; leaves a tiny vector unchanged
+static __forceinline void NormalizeSafe(SegVec& v)
 {
-    __m128 len2 = Dot3_bx(d, d);
-    if (!(Get0(len2) > 1.1920929e-07f))
-        return d;
-    const __m128 half = Splat(0.5f);
-    const __m128 one = Splat(1.0f);
-    __m128 r = _mm_rsqrt_ps(len2);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    return _mm_mul_ps(d, r);
+    float len2 = Get0(Dot3(v.mV, v.mV));
+    if (len2 > 1.1920929e-07f)
+        v = _mm_mul_ps(v.mV, Rsqrt2Steps(Splat(len2)));
 }
+
+// clears the sign bit in place
+static __forceinline void ClearSign(float& f) { *(uint32_t*)&f &= 0x7fffffff; }
 
 // A box's centre line along its second axis.
 struct OrientedBox {
@@ -3430,21 +2909,22 @@ static __forceinline __m128 Cross_bx(__m128 a, __m128 b)
                       _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 9)));
 }
 
+// The feature of a box (a face, an edge or a vertex) that lies furthest along the direction *pn. An axis is
+// "small" when it is nearly at a right angle to the direction; two of them select a face, one an edge.
 // @ 0x01207630
 void BuildBoxContactFeature(const ObbFrame* box, int flip, const __m128* pn, FeatureOut* out)
 {
     const __m128 n = *pn;
     int numSmall = 0;
-    int smallAxis = 0;
     int bigAxis = 0;
+    int smallAxis = 0;
     float best = 0.0f;
     __m128 bestPoint;
 
     for (int i = 0; i < 3; i++) {
-        Vec4Access d;
-        d.v = Dot3_bx(n, box->axis[i]);
-        d.u[0] &= 0x7fffffff;
-        if (d.f[0] < 0.2f) {
+        float d = Get0(Dot3(n, box->axis[i]));
+        ClearSign(d);
+        if (0.2f > d) {
             numSmall++;
             smallAxis = i;
         } else {
@@ -3454,122 +2934,95 @@ void BuildBoxContactFeature(const ObbFrame* box, int flip, const __m128* pn, Fea
 
     if (numSmall == 2) {
         // ---- face on axis k ----
-        int k = bigAxis;
-        float s = Get0(Dot3_bx(box->axis[k], n)) > 0.0f ? 1.0f : -1.0f;
+        const int k = bigAxis;
+        float s = Get0(Dot3(box->axis[k], n)) > 0.0f ? 1.0f : -1.0f;
         __m128 center = _mm_add_ps(box->center, _mm_mul_ps(box->axis[k], Splat(box->half[k] * s)));
-        float sn = s;
         if (k == 1)
-            sn = 0.0f - s;
-        int ia = g_15d0b68[k].a;
-        int ib = g_15d0b68[k].b;
-        float ha = box->half[ia];
-        float hb = box->half[ib];
-        __m128 u = box->axis[ia];
-        __m128 v = box->axis[ib];
+            s = 0.0f - s;
+        const int ia = g_15d0b68[k].a;
+        const int ib = g_15d0b68[k].b;
 
-        __m128 qu[2], qv[2], dirE[4], dirD[4];
-        qu[0] = _mm_mul_ps(u, Splat(ha));
-        qu[1] = _mm_mul_ps(u, Splat(0.0f - ha));
-        qv[0] = _mm_mul_ps(v, Splat(hb));
-        qv[1] = _mm_mul_ps(v, Splat(0.0f - hb));
-        dirE[2] = v;
-        dirE[3] = u;
-        __m128 zero = _mm_setzero_ps();
-        dirE[0] = _mm_sub_ps(zero, v);
-        dirE[1] = _mm_sub_ps(zero, u);
-        __m128 t1, t2;
+        // the face's four corners, side directions and outward edge directions
+        SegVec qu[2], qv[2], sideDir[4], edgeDir[4];
+        const __m128 zero = _mm_setzero_ps();
+        qu[0] = _mm_mul_ps(box->axis[ia], Splat(box->half[ia]));
+        qu[1] = _mm_mul_ps(box->axis[ia], Splat(0.0f - box->half[ia]));
+        qv[0] = _mm_mul_ps(box->axis[ib], Splat(box->half[ib]));
+        qv[1] = _mm_mul_ps(box->axis[ib], Splat(0.0f - box->half[ib]));
+        sideDir[2] = box->axis[ib];
+        sideDir[3] = box->axis[ia];
+        sideDir[0] = _mm_sub_ps(zero, box->axis[ib]);
+        sideDir[1] = _mm_sub_ps(zero, box->axis[ia]);
         if (flip != 0) {
-            t1 = NormalizeSafe(Cross_bx(v, n));
-            t2 = NormalizeSafe(Cross_bx(u, n));
+            NormalizeSafe(edgeDir[2] = CrossRef(sideDir[2].mV, n));
+            NormalizeSafe(edgeDir[3] = CrossRef(sideDir[3].mV, n));
         } else {
-            t1 = NormalizeSafe(Cross_bx(n, v));
-            t2 = NormalizeSafe(Cross_bx(n, u));
+            NormalizeSafe(edgeDir[2] = CrossRef(n, sideDir[2].mV));
+            NormalizeSafe(edgeDir[3] = CrossRef(n, sideDir[3].mV));
         }
-        dirD[0] = _mm_sub_ps(zero, t1);
-        dirD[1] = _mm_sub_ps(zero, t2);
-        dirD[2] = t1;
-        dirD[3] = t2;
+        edgeDir[0] = _mm_sub_ps(zero, edgeDir[2].mV);
+        edgeDir[1] = _mm_sub_ps(zero, edgeDir[3].mV);
         float len[2];
-        len[0] = hb * 2.0f;
-        len[1] = ha * 2.0f;
+        len[0] = box->half[ib] * 2.0f;
+        len[1] = box->half[ia] * 2.0f;
 
-        int neg = 0.0f > sn ? 1 : 0;
+        const int neg = 0.0f > s ? 1 : 0;
         if (neg == flip) {
-            for (int c = 0; c < 4; c++) {
-                __m128 p = _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[c].a]), qv[g_15d0b48[c].b]);
-                out->corner[c].pos = p;
-                out->corner[c].sideDir = dirE[c];
-                out->corner[c].edgeDir = dirD[c];
-                out->corner[c].length = len[c & 1];
-            }
+            for (int c = 0; c < 4; c++)
+                out->corner[c] = CornerValues(
+                    _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[c].a].mV), qv[g_15d0b48[c].b].mV),
+                    sideDir[c].mV, edgeDir[c].mV, len[c & 1]);
         } else {
-            for (int c = -2; c + 2 < 4; c++) {
-                int pc = (c - 1) & 3;
-                int dc = c & 3;
-                __m128 p = _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[pc].a]), qv[g_15d0b48[pc].b]);
-                FeatureCorner& o = out->corner[3 - (c + 2)];
-                o.pos = p;
-                o.sideDir = dirE[dc];
-                o.edgeDir = dirD[dc];
-                o.length = len[c & 1];
-            }
+            // the other winding: the same corners in reverse, each starting its neighbour's edge
+            for (int c = -2; c + 2 < 4; c++)
+                out->corner[3 - (c + 2)] = CornerValues(
+                    _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[(c - 1) & 3].a].mV), qv[g_15d0b48[(c - 1) & 3].b].mV),
+                    sideDir[c & 3].mV, edgeDir[c & 3].mV, len[c & 1]);
         }
-        out->faceNormal = _mm_mul_ps(box->axis[k], Splat(0.0f - sn));
+        out->faceNormal = _mm_mul_ps(box->axis[k], Splat(0.0f - s));
         out->type = 4;
         out->result = 0;
-        return;
-    }
-
-    if (numSmall == 1) {
+    } else if (numSmall == 1) {
         // ---- edge along smallAxis ----
-        int ia = g_15d0b68[smallAxis].a;
-        int ib = g_15d0b68[smallAxis].b;
-        __m128 u = box->axis[ia];
-        __m128 v = box->axis[ib];
+        const int ib = g_15d0b68[smallAxis].b;
+        const int ia = g_15d0b68[smallAxis].a;
         int bestIdx = -1;
         for (int c = 0; c < 4; c++) {
-            __m128 tv = _mm_mul_ps(v, Splat(g_15d0b28[c].b * box->half[ib]));
-            __m128 tu = _mm_mul_ps(u, Splat(g_15d0b28[c].a * box->half[ia]));
-            __m128 p = _mm_add_ps(_mm_add_ps(box->center, tu), tv);
-            float dd = Get0(Dot3_bx(p, n));
+            const __m128 tv = _mm_mul_ps(box->axis[ib], Splat(g_15d0b28[c].b * box->half[ib]));
+            const __m128 tu = _mm_mul_ps(box->axis[ia], Splat(g_15d0b28[c].a * box->half[ia]));
+            const __m128 p = _mm_add_ps(_mm_add_ps(box->center, tu), tv);
+            const float dd = Get0(Dot3(p, n));
             if (bestIdx < 0 || dd > best) {
                 bestPoint = p;
                 best = dd;
                 bestIdx = c;
             }
         }
-        __m128 e = _mm_mul_ps(box->axis[smallAxis], Splat(box->half[smallAxis]));
-        __m128 hi = _mm_add_ps(bestPoint, e);
-        __m128 lo = _mm_sub_ps(bestPoint, e);
-        SPSegment seg(lo, hi);
-        out->corner[0].pos = seg.p0;
-        out->corner[0].sideDir = seg.p1;
-        out->corner[0].edgeDir = seg.p2;
-        out->corner[0].length = *(const float*)&seg.tag;
+        const __m128 extent = _mm_mul_ps(box->axis[smallAxis], Splat(box->half[smallAxis]));
+        *(SPSegment*)&out->corner[0] = SPSegment(_mm_sub_ps(bestPoint, extent), _mm_add_ps(bestPoint, extent));
         out->type = 1;
         out->result = 0;
-        return;
-    }
-
-    // ---- vertex ----
-    int bestIdx = -1;
-    for (int c = 0; c < 8; c++) {
-        float sx = c > 3 ? 1.0f : -1.0f;
-        sx *= box->half[0];
-        __m128 t2 = _mm_mul_ps(box->axis[2], Splat(g_15d0b28[c & 3].b * box->half[2]));
-        __m128 t1 = _mm_mul_ps(box->axis[1], Splat(g_15d0b28[c & 3].a * box->half[1]));
-        __m128 t0 = _mm_mul_ps(box->axis[0], Splat(sx));
-        __m128 p = _mm_add_ps(_mm_add_ps(_mm_add_ps(box->center, t0), t1), t2);
-        float dd = Get0(Dot3_bx(p, n));
-        if (bestIdx < 0 || dd > best) {
-            bestPoint = p;
-            best = dd;
-            bestIdx = c;
+    } else {
+        // ---- vertex ----
+        int bestIdx = -1;
+        for (int c = 0; c < 8; c++) {
+            float sx = c > 3 ? 1.0f : -1.0f;
+            sx *= box->half[0];
+            const __m128 t2 = _mm_mul_ps(box->axis[2], Splat(g_15d0b28[c & 3].b * box->half[2]));
+            const __m128 t1 = _mm_mul_ps(box->axis[1], Splat(g_15d0b28[c & 3].a * box->half[1]));
+            const __m128 t0 = _mm_mul_ps(box->axis[0], Splat(sx));
+            const __m128 p = _mm_add_ps(_mm_add_ps(_mm_add_ps(box->center, t0), t1), t2);
+            const float dd = Get0(Dot3(p, n));
+            if (bestIdx < 0 || dd > best) {
+                bestPoint = p;
+                best = dd;
+                bestIdx = c;
+            }
         }
+        out->vertex = bestPoint;
+        out->type = 0;
+        out->result = 0;
     }
-    out->vertex = bestPoint;
-    out->type = 0;
-    out->result = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -3931,7 +3384,7 @@ int BoxVolume::LinearCast(const __m128* from, const __m128* to, const Transform4
             } else {
                 // edge region along `axis`: rounded edge (capsule) or the slabs of the other axes
                 __m128 edgeAxis = Vector3W((float)(axis == 0), (float)(axis == 1), (float)(axis == 2));
-                int m = FUN_01205a30(&hit, &localFrom, &dir, &feature, &edgeAxis, MakeReal_sl(1.0f), MakeReal_sl(mRadius), 0, 0);
+                int m = FUN_01205a30(&hit, &localFrom, &dir, &feature, &edgeAxis, 1.0f, mRadius, 0, 0);
                 int hitAxis = axis;
                 if (m < 0)
                     return 0;
@@ -4096,6 +3549,7 @@ public:
     void assignGroups(hkArrayInt& out);
 
 private:
+    int findRoot(int i);
     void collapseTree();
 
     hkArrayInt* m_array;       // +0x00
@@ -4225,48 +3679,41 @@ int BoxVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) 
     return 1;
 }
 
+// Point every element on i's path straight at its root, and return that root.
+__forceinline int hkUnionFind::findRoot(int i)
+{
+    int root = i;
+    while (m_array->m_data[root] >= 0)
+        root = m_array->m_data[root];
+    while (m_array->m_data[i] >= 0) {
+        int next = m_array->m_data[i];
+        m_array->m_data[i] = root;
+        i = next;
+    }
+    return i;
+}
+
 // @ 0x01209540
 // hkUnionFind::addEdge -- path-compressing union of the two elements.
 void hkUnionFind::addEdge(int a, int b)
 {
-    int lo = a;
-    int hi = b;
-    if (hi < lo) {
-        int t = lo;
-        lo = hi;
-        hi = t;
+    if (a > b) {
+        int t = a;
+        a = b;
+        b = t;
     }
 
-    int i = lo;
-    while (m_array->m_data[i] >= 0)
-        i = m_array->m_data[i];
-    int rootA = i;
-
-    i = lo;
-    while (m_array->m_data[i] >= 0) {
-        int next = m_array->m_data[i];
-        m_array->m_data[i] = rootA;
-        i = next;
-    }
-
-    i = hi;
-    while (m_array->m_data[i] >= 0)
-        i = m_array->m_data[i];
-    int rootB = i;
-
-    i = hi;
-    while (m_array->m_data[i] >= 0) {
-        int next = m_array->m_data[i];
-        m_array->m_data[i] = rootB;
-        i = next;
-    }
+    int rootA = findRoot(a);
+    int rootB = findRoot(b);
 
     if (rootA != rootB) {
+        int sizeA = m_array->m_data[rootA];
+        int sizeB = m_array->m_data[rootB];
         if (rootA < rootB) {
-            m_array->m_data[rootA] = m_array->m_data[rootA] + m_array->m_data[rootB];
+            m_array->m_data[rootA] += sizeB;
             m_array->m_data[rootB] = rootA;
         } else {
-            m_array->m_data[rootB] = m_array->m_data[rootB] + m_array->m_data[rootA];
+            m_array->m_data[rootB] += sizeA;
             m_array->m_data[rootA] = rootB;
         }
     }
@@ -5285,165 +4732,89 @@ extern "C" void _hkMatrix6SetTranspose(int *param_1, const int *param_2)
     param_1[0x2d] = param_2[0x2a];
 }
 
-class hkMatrix6
+// One 3x3 block of an hkMatrix6: three columns of four floats.
+struct __declspec(align(16)) hkMatrix6Column
 {
-    int m[0x30];
-public:
-    hkMatrix6(const hkMatrix6 &src);   // 0x010ad140
-    void setInvert(const hkMatrix6 &src);
+    float x, y, z, w;
+
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+    __forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+    __forceinline void addMul4(float s, const hkMatrix6Column& a)
+    {
+        x += s * a.x;
+        y += s * a.y;
+        z += s * a.z;
+        w += s * a.w;
+    }
+};
+struct __declspec(align(16)) hkMatrix6Block
+{
+    hkMatrix6Column m_col[3];
+
+    __forceinline hkMatrix6Column& col(int i) { return m_col[i]; }
+    __forceinline float& operator()(int row, int column) { return m_col[column](row); }
+    __forceinline void setDiagonal(float d)
+    {
+        for (int i = 0; i < 3; i++)
+            m_col[i](i) = d;
+    }
+    __forceinline void setZero()
+    {
+        for (int i = 0; i < 3; i++)
+            m_col[i].setZero4();
+    }
+    __forceinline void setIdentity()
+    {
+        setZero();
+        setDiagonal(1.0f);
+    }
 };
 
-// @ 0x0120b310
-void hkMatrix6::setInvert(const hkMatrix6 &param_2)
+class __declspec(align(16)) hkMatrix6
 {
-    float fVar1;
-    float *pfVar2;
-    int iVar3, iVar4, iVar5, iVar6, iVar7, iVar8, iVar9, iVar10, iVar11;
-    float *pfVar12, *pfVar13, *pfVar14;
-    int iVar15;
-    int local_114, local_110, local_108;
-    float *local_104, *local_100;
-    float local_d0[0x30];
-    int *param_1 = m;
+public:
+    hkMatrix6Block m_m[2][2];
 
-    ((hkMatrix6 *)local_d0)->hkMatrix6::hkMatrix6(param_2);
+    hkMatrix6(const hkMatrix6& src);   // 0x010ad140
+    void setInvert(const hkMatrix6& src);
+};
 
-    param_1[0] = 0; param_1[1] = 0; param_1[2] = 0; param_1[3] = 0;
-    param_1[4] = 0; param_1[5] = 0; param_1[6] = 0; param_1[7] = 0;
-    param_1[8] = 0; param_1[9] = 0; param_1[10] = 0; param_1[0xb] = 0;
-    param_1[0] = 0x3f800000;
-    param_1[5] = 0x3f800000;
-    param_1[10] = 0x3f800000;
-    param_1[0xc] = 0; param_1[0xd] = 0; param_1[0xe] = 0; param_1[0xf] = 0;
-    param_1[0x10] = 0; param_1[0x11] = 0; param_1[0x12] = 0; param_1[0x13] = 0;
-    param_1[0x14] = 0; param_1[0x15] = 0; param_1[0x16] = 0; param_1[0x17] = 0;
-    param_1[0x18] = 0; param_1[0x19] = 0; param_1[0x1a] = 0; param_1[0x1b] = 0;
-    param_1[0x1c] = 0; param_1[0x1d] = 0; param_1[0x1e] = 0; param_1[0x1f] = 0;
-    param_1[0x20] = 0; param_1[0x21] = 0; param_1[0x22] = 0; param_1[0x23] = 0;
-    pfVar14 = (float *)(param_1 + 2);
-    param_1[0x24] = 0; param_1[0x25] = 0; param_1[0x26] = 0; param_1[0x27] = 0;
-    param_1[0x28] = 0; param_1[0x29] = 0; param_1[0x2a] = 0; param_1[0x2b] = 0;
-    param_1[0x2c] = 0; param_1[0x2d] = 0; param_1[0x2e] = 0; param_1[0x2f] = 0;
-    param_1[0x24] = 0x3f800000;
-    param_1[0x29] = 0x3f800000;
-    param_1[0x2e] = 0x3f800000;
-    iVar3 = (int)local_d0 + (4 - (int)param_1);
-    iVar4 = (int)local_d0 + (0xc - (int)param_1);
-    iVar5 = (int)local_d0 + (0x10 - (int)param_1);
-    local_110 = 0;
-    iVar6 = (int)local_d0 + (0x14 - (int)param_1);
-    iVar7 = (int)local_d0 + (0x1c - (int)param_1);
-    iVar8 = (int)local_d0 + (0x20 - (int)param_1);
-    iVar9 = (int)local_d0 + (0x24 - (int)param_1);
-    iVar10 = (int)local_d0 + (8 - (int)param_1);
-    iVar11 = (int)local_d0 + (0x18 - (int)param_1);
-    local_104 = local_d0;
-    pfVar12 = local_d0 + 2;
-    iVar15 = (int)param_1 - (int)pfVar12;
-    local_114 = 0;
-    local_100 = local_104;
-    while (true)
+// Gauss-Jordan elimination without pivoting: brings a copy of the source to the identity and applies each
+// step to this matrix, which starts as the identity.
+// @ 0x0120b310
+void hkMatrix6::setInvert(const hkMatrix6& src)
+{
+    hkMatrix6 in(src);
+    m_m[0][0].setIdentity();
+    m_m[0][1].setZero();
+    m_m[1][0].setZero();
+    m_m[1][1].setIdentity();
+
+    for (int pivotBlock = 0; pivotBlock < 2; pivotBlock++)
     {
-        do
+        for (int pivot = 0; pivot < 3; pivot++)
         {
-            fVar1 = 1.0f / *local_104;
-            local_108 = 0;
-            pfVar13 = local_d0 + 2;
-            pfVar12[-2] = fVar1 * pfVar12[-2];
-            pfVar12[-1] = fVar1 * pfVar12[-1];
-            *pfVar12 = fVar1 * *pfVar12;
-            pfVar12[1] = fVar1 * pfVar12[1];
-            pfVar12[0x16] = fVar1 * pfVar12[0x16];
-            pfVar12[0x17] = fVar1 * pfVar12[0x17];
-            pfVar12[0x18] = fVar1 * pfVar12[0x18];
-            pfVar12[0x19] = fVar1 * pfVar12[0x19];
-            *(float *)(iVar15 + (int)pfVar12) = fVar1 * *(float *)(iVar15 + (int)pfVar12);
-            pfVar14[-1] = fVar1 * pfVar14[-1];
-            *pfVar14 = fVar1 * *pfVar14;
-            pfVar14[1] = fVar1 * pfVar14[1];
-            pfVar14[0x16] = fVar1 * pfVar14[0x16];
-            pfVar14[0x17] = fVar1 * pfVar14[0x17];
-            pfVar14[0x18] = fVar1 * pfVar14[0x18];
-            pfVar14[0x19] = fVar1 * pfVar14[0x19];
-            pfVar2 = (float *)(param_1 + 0x1a);
-            do
+            const float scale = 1.0f / in.m_m[pivotBlock][pivotBlock](pivot, pivot);
+            in.m_m[0][pivotBlock].col(pivot).mul4(scale);
+            in.m_m[1][pivotBlock].col(pivot).mul4(scale);
+            m_m[0][pivotBlock].col(pivot).mul4(scale);
+            m_m[1][pivotBlock].col(pivot).mul4(scale);
+
+            for (int block = 0; block < 2; block++)
             {
-                if ((local_108 != local_110) || (local_114 != 0))
+                for (int i = 0; i < 3; i++)
                 {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc];
-                    pfVar13[-2] = fVar1 * pfVar12[-2] + pfVar13[-2];
-                    pfVar13[-1] = fVar1 * pfVar12[-1] + pfVar13[-1];
-                    *pfVar13 = fVar1 * *pfVar12 + *pfVar13;
-                    pfVar13[1] = fVar1 * pfVar12[1] + pfVar13[1];
-                    pfVar13[0x16] = fVar1 * pfVar12[0x16] + pfVar13[0x16];
-                    pfVar13[0x17] = fVar1 * pfVar12[0x17] + pfVar13[0x17];
-                    *(float *)((int)pfVar2 + ((int)local_d0 - (int)param_1)) =
-                        fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + ((int)local_d0 - (int)param_1));
-                    *(float *)((int)pfVar2 + iVar3) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar3);
-                    pfVar2[-0x1a] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x1a];
-                    pfVar2[-0x19] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x19];
-                    pfVar2[-0x18] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x18];
-                    pfVar2[-0x17] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0x17];
-                    pfVar2[-2] = fVar1 * pfVar14[0x16] + pfVar2[-2];
-                    pfVar2[-1] = fVar1 * pfVar14[0x17] + pfVar2[-1];
-                    *pfVar2 = fVar1 * pfVar14[0x18] + *pfVar2;
-                    pfVar2[1] = fVar1 * pfVar14[0x19] + pfVar2[1];
+                    if (block == pivotBlock && i == pivot)
+                        continue;
+                    const float factor = -in.m_m[pivotBlock][block](pivot, i);
+                    in.m_m[0][block].col(i).addMul4(factor, in.m_m[0][pivotBlock].col(pivot));
+                    in.m_m[1][block].col(i).addMul4(factor, in.m_m[1][pivotBlock].col(pivot));
+                    m_m[0][block].col(i).addMul4(factor, m_m[0][pivotBlock].col(pivot));
+                    m_m[1][block].col(i).addMul4(factor, m_m[1][pivotBlock].col(pivot));
                 }
-                if ((local_108 != local_110) || (local_114 != 1))
-                {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc + 4];
-                    pfVar13[2] = fVar1 * pfVar12[-2] + pfVar13[2];
-                    pfVar13[3] = fVar1 * pfVar12[-1] + pfVar13[3];
-                    pfVar13[4] = fVar1 * *pfVar12 + pfVar13[4];
-                    pfVar13[5] = fVar1 * pfVar12[1] + pfVar13[5];
-                    *(float *)((int)pfVar2 + iVar10) = fVar1 * pfVar12[0x16] + *(float *)((int)pfVar2 + iVar10);
-                    *(float *)((int)pfVar2 + iVar4) = fVar1 * pfVar12[0x17] + *(float *)((int)pfVar2 + iVar4);
-                    *(float *)((int)pfVar2 + iVar5) = fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + iVar5);
-                    *(float *)((int)pfVar2 + iVar6) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar6);
-                    pfVar2[-0x16] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x16];
-                    pfVar2[-0x15] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x15];
-                    pfVar2[-0x14] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x14];
-                    pfVar2[-0x13] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0x13];
-                    pfVar2[2] = fVar1 * pfVar14[0x16] + pfVar2[2];
-                    pfVar2[3] = fVar1 * pfVar14[0x17] + pfVar2[3];
-                    pfVar2[4] = fVar1 * pfVar14[0x18] + pfVar2[4];
-                    pfVar2[5] = fVar1 * pfVar14[0x19] + pfVar2[5];
-                }
-                if ((local_108 != local_110) || (local_114 != 2))
-                {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc + 8];
-                    pfVar13[6] = fVar1 * pfVar12[-2] + pfVar13[6];
-                    pfVar13[7] = fVar1 * pfVar12[-1] + pfVar13[7];
-                    pfVar13[8] = fVar1 * *pfVar12 + pfVar13[8];
-                    pfVar13[9] = fVar1 * pfVar12[1] + pfVar13[9];
-                    *(float *)((int)pfVar2 + iVar11) = fVar1 * pfVar12[0x16] + *(float *)((int)pfVar2 + iVar11);
-                    *(float *)((int)pfVar2 + iVar7) = fVar1 * pfVar12[0x17] + *(float *)((int)pfVar2 + iVar7);
-                    *(float *)((int)pfVar2 + iVar8) = fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + iVar8);
-                    *(float *)((int)pfVar2 + iVar9) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar9);
-                    pfVar2[-0x12] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x12];
-                    pfVar2[-0x11] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x11];
-                    pfVar2[-0x10] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x10];
-                    pfVar2[-0xf] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0xf];
-                    pfVar2[6] = fVar1 * pfVar14[0x16] + pfVar2[6];
-                    pfVar2[7] = fVar1 * pfVar14[0x17] + pfVar2[7];
-                    pfVar2[8] = fVar1 * pfVar14[0x18] + pfVar2[8];
-                    pfVar2[9] = fVar1 * pfVar14[0x19] + pfVar2[9];
-                }
-                local_108 = local_108 + 1;
-                pfVar13 = pfVar13 + 0xc;
-                pfVar2 = pfVar2 + 0xc;
-            } while (local_108 < 2);
-            local_114 = local_114 + 1;
-            local_104 = local_104 + 5;
-            pfVar12 = pfVar12 + 4;
-            pfVar14 = pfVar14 + 4;
-        } while (local_114 < 3);
-        local_110 = local_110 + 1;
-        local_104 = local_100 + 0x24;
-        if (1 < local_110)
-            break;
-        local_114 = 0;
-        local_100 = local_104;
+            }
+        }
     }
 }
 

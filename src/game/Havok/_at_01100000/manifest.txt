@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Havok/_at_01100000.cpp  ?tryToAddPointFaceA@hkBoxBoxCollisionDetection@@QAEXAAUhkBoxBoxManifold_s0110_a0d0@@VhkFeatureContactPoint@@GM@Z  01108d00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?tryToAddPointFaceB@hkBoxBoxCollisionDetection@@QAEXAAUhkBoxBoxManifold_s0110_a0d0@@VhkFeatureContactPoint@@GM@Z  011090b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01100000.cpp  ?hkGsk_findTetrahedronTriangle@@YAHPBUhkVector4_s0110c330@@ABU1@AAU1@@Z  0110c160  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?FUN_0110a600@hkBoxBoxCollisionDetection_s0110_a0d0@@QBE?AVhkBool_s010d_9470@@AAUhkFeaturePointCache_s0110_a0d0@@@Z  0110a600  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?FUN_01100cf0@@YAHPAVhkCollisionDispatcher_s010cca60@@HH@Z  01100cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?init@hkMoppSettingsPartB@@QAEPAU1@H@Z  01103830  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -46,3 +45,7 @@
 ../src/game/Havok/_at_01100000.cpp  ?FUN_0110ac90@hkBoxBoxCollisionDetection_s0110_a0d0@@QAEXAAUhkBoxBoxManifold_s0110_a0d0@@HHHHPBUhkVector4_s0110_8460@@1M@Z  0110ac90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?checkTriangleBoundaries@hkGsk_s0110c330@@QAEHABUhkVector4_s0110c330@@PAU2@H@Z  0110c330  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?subdivideTriangle@hkGsk_s0110c330@@QAEHPAUhkVector4_s0110c330@@0PAH1_NH@Z  0110c720  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?checkCompleteness@hkBoxBoxCollisionDetection_s0110_b3a0@@QBEXAAVhkBoxBoxManifold_s0110_b3a0@@HH@Z  01108550  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?vertexIdFromNormal@@YAGABVhkVector4_s00b6_5b10@@M@Z  011088b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?findClosestPoint@hkBoxBoxCollisionDetection_s0110_b3a0@@QBEHAAVhkBoxBoxManifold_s0110_b3a0@@AAVhkFeatureContactPoint_s0110_b3a0@@AAUhkFeaturePointCache@1@@Z  0110ad70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?queryAabb@hkMoppObbVirtualMachine@@QAEXPBUhkMoppCode_s0110_1c00@@ABUhkAabb_s0110_1c00@@PAU?$hkArray@UhkMoppPrimitiveInfo@@@@@Z  01101e90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

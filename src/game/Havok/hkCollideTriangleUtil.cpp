@@ -250,13 +250,53 @@ void hkCollideTriangleUtil_s0110_5630::calcBarycentricCoordinates(const hkVector
 	}
 }
 
+// hkVector4 with Havok's inline vector functions as retail compiled them in closestLineSegLineSeg. How each dot product is
+// spelled decides the order of the x87 operands, and its brackets and named parts count as steps for cl's scheduler.
+struct __declspec(align(16)) SegmentVector : public hkVector4 {
+	__forceinline SegmentVector() {}
+	__forceinline hkReal Dot3(const hkVector4& a) const
+	{
+		const float xx = a.x * x;
+		const float zz = a.z * z;
+		const float yy = a.y * y;
+		const float yz = yy + zz;
+		return (yz + xx);
+	}
+	__forceinline hkReal Dot3Indexed(const hkVector4& a) const
+	{
+		const float xx = (a(0) * (*this)(0));
+		const float zz = (a(2) * (*this)(2));
+		const float yy = (a(1) * (*this)(1));
+		return ((yy + zz) + xx);
+	}
+	__forceinline hkReal Dot3Stepwise(const hkVector4& a) const
+	{
+		float r = a(0) * (*this)(0);
+		r += a(2) * (*this)(2);
+		r += a(1) * (*this)(1);
+		return r;
+	}
+	__forceinline hkReal Dot3Plain(const hkVector4& a) const
+	{
+		const float xx = x * a.x;
+		const float yy = y * a.y;
+		const float zz = z * a.z;
+		return yy + zz + xx;
+	}
+	__forceinline hkReal LengthSquared3() const { return Dot3Plain(*this); }
+	__forceinline void Copy4(const hkVector4& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline void AddMul4Ref(const hkReal& s, const hkVector4& a) { x += a.x * s; y += a.y * s; z += a.z * s; w += a.w * s; }
+	__forceinline void AddMul4(hkReal s, const hkVector4& a) { x += a.x * s; y += a.y * s; z += a.z * s; w += a.w * s; }
+};
+
 // @ 0x01105940
 int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, const hkVector4& dA, const hkVector4& B, const hkVector4& dB, ClosestLineSegLineSegResult& result)
 {
-	__declspec(align(16)) hkVector4 r; hkFpu::setSub4(r, B, A);
-	const hkReal dA_dB = dA.dot3(dB);
-	const hkReal dA_r = r.dot3(dA);
-	const hkReal dB_r = r.dot3(dB);
+	SegmentVector r;
+	hkFpu::setSub4<hkVector4>(r, B, A);
+	const hkReal dA_dB = ((const SegmentVector&)dB).Dot3(dA);
+	const hkReal dA_r = ((const SegmentVector&)dA).Dot3Indexed(r);
+	const hkReal dB_r = ((const SegmentVector&)dB).Dot3Stepwise(r);
 	const hkReal dA_dA = dA.lengthSquared3();
 	const hkReal dB_dB = dB.lengthSquared3();
 
@@ -268,10 +308,11 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, 
 	hkReal s;
 	hkReal t;
 	int status;
+	const int kFirstEnd = 1;
 	if (num * det >= det * det)
 	{
 		s = 1.0f;
-		status = 1;
+		status = kFirstEnd;
 	}
 	else if (num <= 0.0f)
 	{
@@ -286,7 +327,7 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, 
 	else
 	{
 		s = 1.0f;
-		status = 1;
+		status = kFirstEnd;
 	}
 
 	t = s * dA_dB - dB_r;
@@ -317,7 +358,7 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, 
 		else if (num >= dA_dA)
 		{
 			s = 1.0f;
-			status |= 1;
+			status |= kFirstEnd;
 		}
 		else
 		{
@@ -325,12 +366,14 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& A, 
 		}
 	} while (false);
 
-	hkFpu::copy4(result.m_closestPoint, A);
-	hkFpu::addMul4(result.m_closestPoint, s, dA);
-	__declspec(align(16)) hkVector4 closestB; hkFpu::copy4(closestB, B);
-	hkFpu::addMul4(closestB, t, dB);
-	hkFpu::setSub4(result.m_direction, result.m_closestPoint, closestB);
-	result.m_distanceSquared = result.m_direction.lengthSquared3();
+	SegmentVector& closestA = (SegmentVector&)result.m_closestPoint;
+	closestA.Copy4(A);
+	closestA.AddMul4Ref(s, dA);
+	SegmentVector closestB;
+	closestB.Copy4(B);
+	closestB.AddMul4(t, dB);
+	hkFpu::setSub4<hkVector4>(result.m_direction, result.m_closestPoint, closestB);
+	result.m_distanceSquared = ((const SegmentVector&)result.m_direction).LengthSquared3();
 	return status;
 }
 

@@ -179,9 +179,9 @@ extern "C" void  SortHeapKeyLT(SortKeyObj** first, SortKeyObj** last, const Sort
 extern "C" void  Elem16Fill(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, const cEltArrayRef_s0047c400* value);                                                        // 0x6de8f0
 extern "C" void  Elem16MoveBack(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, void* dest, void* destEnd, cEltArrayRef_s0047c400* p);                                   // 0x6de850
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);                                              // 0x6dfd00
-struct KeyCompare { char pad; };
-extern "C" void  QuickSortKeyGT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa00
-extern "C" void  QuickSortKeyLT(void* first, void* last, KeyCompare cmp);                                                                    // 0x6dfa80
+struct KeyCompare { char pad; };   // the empty comparator as the caller hands it on
+extern "C" void  QuickSortKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyGreater compare);  // 0x6dfa00
+extern "C" void  QuickSortKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyLess compare);  // 0x6dfa80
 
 struct Elem16Vector {
     cEltArrayRef_s0047c400* mpBegin;    // +0x00
@@ -329,7 +329,7 @@ struct ClusterAreaLess {};
 extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...); // 0x006de580
 
 // @ 0x006de3a0
-void InsertionSortKeyGT(int* first, int* last)
+void InsertionSortKeyGT(int* first, int* last, SortKeyGreater)
 {
     int* current = first;
     if (first != last)
@@ -349,7 +349,7 @@ void InsertionSortKeyGT(int* first, int* last)
 }
 
 // @ 0x006de3f0
-void InsertionSortSimpleKeyGT(int* first, int* last)
+void InsertionSortSimpleKeyGT(int* first, int* last, SortKeyGreater)
 {
     for (int* current = first; current != last; ++current)
     {
@@ -363,7 +363,7 @@ void InsertionSortSimpleKeyGT(int* first, int* last)
 }
 
 // @ 0x006de440
-void InsertionSortKeyLT(int* first, int* last)
+void InsertionSortKeyLT(int* first, int* last, SortKeyLess)
 {
     int* current = first;
     if (first != last)
@@ -383,7 +383,7 @@ void InsertionSortKeyLT(int* first, int* last)
 }
 
 // @ 0x006de490
-void InsertionSortSimpleKeyLT(int* first, int* last)
+void InsertionSortSimpleKeyLT(int* first, int* last, SortKeyLess)
 {
     for (int* current = first; current != last; ++current)
     {
@@ -843,7 +843,7 @@ void PartialSortKeyGT(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last
 }
 
 // @ 0x006df4e0
-SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj* pivotValue, const SortKeyLess& compare)
+SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj* pivotValue, SortKeyLess compare)
 {
     for (;; ++first) {
         while (compare(*first, pivotValue))
@@ -862,7 +862,6 @@ SortKeyObj** GetPartitionKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyObj
 void MakeHeapKeyLT_006df530(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp);                                        // 0x6df0e0
 void AdjustHeapKeyLT(SortKeyObj** first, int top, int size, int pos, SortKeyObj* value, SortKeyLess cmp);          // 0x6de9f0
 extern "C" void FUN_006df120(SortKeyObj** first, SortKeyObj** last, SortKeyLess cmp) throw(...);                                        // 0x6df120
-typedef void (__cdecl* PartialSortKeyLTFn)(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, const SortKeyLess& compare);
 
 // @ 0x006df530
 void PartialSortKeyLT_006df530(SortKeyObj** first, SortKeyObj** middle, SortKeyObj** last, SortKeyLess compare)
@@ -921,7 +920,7 @@ void QuickSortImplKeyGT(SortKeyObj** first, SortKeyObj** last, int kRecursionCou
 }
 
 // @ 0x006df830
-void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCount, const SortKeyLess& compare)
+void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCount, SortKeyLess compare)
 {
     while (((last - first) > 28) && (kRecursionCount > 0)) {
         SortKeyObj** lastm1 = last - 1;
@@ -932,7 +931,7 @@ void QuickSortImplKeyLT(SortKeyObj** first, SortKeyObj** last, int kRecursionCou
         last = position;
     }
     if (kRecursionCount == 0)
-        ((PartialSortKeyLTFn)PartialSortKeyLT_006df530)(first, last, last, compare);
+        PartialSortKeyLT_006df530(first, last, last, compare);
 }
 
 // @ 0x006df8f0
@@ -975,44 +974,39 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last)
     }
 }
 
-// @ 0x006dfa00
-extern "C" __declspec(noinline) void QuickSortKeyGT(void* first, void* last, KeyCompare cmp)
+template <typename Size>
+inline Size ChartSortLog2(Size n)
 {
-    SortKeyObj** pfirst = (SortKeyObj**)first;
-    SortKeyObj** plast = (SortKeyObj**)last;
-    if (pfirst != plast) {
-        int n = (int)(plast - pfirst);
-        int k = 0;
-        for (int i = n; i != 0; i >>= 1)
-            ++k;
-        SortKeyGreater compare;
-        QuickSortImplKeyGT(pfirst, plast, k * 2 - 2, compare);
-        if (n > 28) {
-            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortKeyGT)((int*)pfirst, (int*)(pfirst + 28), &compare);
-            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortSimpleKeyGT)((int*)(pfirst + 28), (int*)plast, &compare);
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
+// @ 0x006dfa00
+extern "C" __declspec(noinline) void QuickSortKeyGT(SortKeyObj** first, SortKeyObj** last, SortKeyGreater compare)
+{
+    if (first != last) {  // eastl::sort
+        QuickSortImplKeyGT(first, last, 2 * ChartSortLog2((int)(last - first)), compare);
+        if ((int)(last - first) > 28) {
+            InsertionSortKeyGT((int*)first, (int*)(first + 28), compare);
+            InsertionSortSimpleKeyGT((int*)(first + 28), (int*)last, compare);
         } else {
-            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortKeyGT)((int*)pfirst, (int*)plast, &compare);
+            InsertionSortKeyGT((int*)first, (int*)last, compare);
         }
     }
 }
 
 // @ 0x006dfa80
-extern "C" __declspec(noinline) void QuickSortKeyLT(void* first, void* last, KeyCompare cmp)
+extern "C" __declspec(noinline) void QuickSortKeyLT(SortKeyObj** first, SortKeyObj** last, SortKeyLess compare)
 {
-    SortKeyObj** pfirst = (SortKeyObj**)first;
-    SortKeyObj** plast = (SortKeyObj**)last;
-    if (pfirst != plast) {
-        int n = (int)(plast - pfirst);
-        int k = 0;
-        for (int i = n; i != 0; i >>= 1)
-            ++k;
-        SortKeyLess compare;
-        ((void(*)(SortKeyObj**, SortKeyObj**, int, SortKeyLess))QuickSortImplKeyLT)(pfirst, plast, k * 2 - 2, compare);
-        if (n > 28) {
-            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortKeyLT)((int*)pfirst, (int*)(pfirst + 28), &compare);
-            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortSimpleKeyLT)((int*)(pfirst + 28), (int*)plast, &compare);
+    if (first != last) {  // eastl::sort
+        QuickSortImplKeyLT(first, last, 2 * ChartSortLog2((int)(last - first)), compare);
+        if ((int)(last - first) > 28) {
+            InsertionSortKeyLT((int*)first, (int*)(first + 28), compare);
+            InsertionSortSimpleKeyLT((int*)(first + 28), (int*)last, compare);
         } else {
-            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortKeyLT)((int*)pfirst, (int*)plast, &compare);
+            InsertionSortKeyLT((int*)first, (int*)last, compare);
         }
     }
 }
@@ -1079,14 +1073,6 @@ int Elem16Vector::Elem16VecEraseRange(int dest, int from)
 typedef void (__cdecl* QuickSortImplFn)(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, int depth, cRectAreaSort compare);
 typedef void (__cdecl* InsertionSortFn)(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare);
 
-template <typename Size>
-inline Size ChartSortLog2(Size n)
-{
-    int i;
-    for (i = 0; n; ++i)
-        n >>= 1;
-    return i - 1;
-}
 
 // @ 0x006dfd00
 void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0* last, cRectAreaSort compare)
@@ -1474,9 +1460,9 @@ bool ChartSet::RectPackCharts(int flag)
     KeyCompare keyCompare;
     keyCompare.pad = 0;
     if (flag == 0)
-        QuickSortKeyGT(rList2, rEnd0, keyCompare);
+        QuickSortKeyGT((SortKeyObj**)rList2, (SortKeyObj**)rEnd0, (const SortKeyGreater&)keyCompare);
     else
-        QuickSortKeyLT(rList2, rEnd0, keyCompare);
+        QuickSortKeyLT((SortKeyObj**)rList2, (SortKeyObj**)rEnd0, (const SortKeyLess&)keyCompare);
 
     int iter;
     if (gGridResolution & 0x200)

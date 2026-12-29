@@ -1,2 +1,1 @@
 # va  diff-bytes  note
-010aef10 60 schedule: 50 diff lines (size exact, same instructions): the second 6x6 product adds the y and z rows of the linear part as x, z, y in retail and as z, y, x here; one add of the first product and the eax/edx of the two w copies follow from it. Unrolled rotation rows with the subtraction written through operator() get down to 6 lines, but then those last two stay. flags: /vc71 /O2 /MD /Gy /TP

@@ -40,3 +40,4 @@
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?UnlockBadge@cSPBadgeManager_s00fe_5a20@@QAEXI@Z  00fe5a20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ?FUN_00fe43c0@cSPBadgeManager@SP@@QBE_NII@Z  00fe43c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBadgeManager.cpp  ??0BadgeManager@BadgeSetup@@QAE@XZ  00fe4fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBadgeManager.cpp  ?GetProgressScore@cSPBadgeManager_s00fe_5a20@@QAEOIH@Z  00fe6210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

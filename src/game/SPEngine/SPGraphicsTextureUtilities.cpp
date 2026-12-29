@@ -1407,37 +1407,24 @@ void DestroyDxtSurfaceEx(DxtSurfaceEx* p)
 }
 #pragma auto_inline(on)
 
-// @ 0x007aeab0
-// findendpoints' single exit: an opaque block (no alpha, first colour's alpha below 0x80) keeps e0 <= e1.
-static inline uint32_t StoreEndpoints(uint32_t e0, uint32_t e1, int alpha, uint8_t alpha0, uint32_t* out0,
-                                      uint32_t* out1, uint32_t best)
-{
-    if (!alpha && alpha0 < 0x80 && e0 > e1) {
-        uint32_t t = e0;
-        e0 = e1;
-        e1 = t;
-    }
-    *out0 = e0;
-    *out1 = e1;
-    return best;
-}
+static __forceinline uint8_t ClampLow(int value) { return value < 0 ? 0 : value; }
+static __forceinline uint8_t ClampHigh(int value, int limit) { return value > limit ? limit : value; }
 
-static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
-{
-    DxtColor c0, c1;
-    uint32_t map[257];
-    c0 = *(const DxtColor*)&colors[0];
-    c1 = *(const DxtColor*)&colors[1];
-    map[0] = 0;
+static __forceinline uint32_t Max(uint32_t a, uint32_t b) { return a > b ? a : b; }
 
+// Looks for the two 5:6:5 end colours that give the block the smallest error, trying harder the higher the quality.
+static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1, const uint32_t* pixels, uint32_t* map,
+                                              uint32_t& e0, uint32_t& e1, uint32_t& best, int quality)
+{
+    uint32_t lastRed0, lastBlue0, lastGreen0, lastRed1, lastBlue1, lastGreen1;
     uint32_t thresh = 4;
     if (quality >= 40) thresh = 3;
     if (quality >= 60) thresh = 1;
     if (quality >= 70) thresh = 0;
 
-    uint32_t e0 = RGB888TO565(colors[1]);
-    uint32_t e1 = RGB888TO565(colors[0]);
-    uint32_t best = 0x7fffffff;
+    e0 = RGB888TO565(c1.u);
+    e1 = RGB888TO565(c0.u);
+    best = 0x7fffffff;
 
     if (quality >= 5) {
         best = trymapblock(e0, e1, map, pixels, best);
@@ -1452,9 +1439,11 @@ static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const
                 }
             } else {
                 for (int i = 0; i < 16; ++i) {
-                    uint32_t a = RGB888TO565(pixels[i]);
+                    const uint32_t first = pixels[i];
+                    uint32_t a = RGB888TO565(first);
                     for (int j = 0; j < 16; ++j) {
-                        uint32_t b = RGB888TO565(pixels[j]);
+                        const uint32_t second = pixels[j];
+                        uint32_t b = RGB888TO565(second);
                         if (a > b) {
                             uint32_t err = trymapblock(a, b, map, pixels, best);
                             if (err < best) {
@@ -1462,7 +1451,7 @@ static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const
                                 e0 = a;
                                 e1 = b;
                                 if (err <= thresh)
-                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
+                                    return;
                             }
                         }
                     }
@@ -1471,119 +1460,159 @@ static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const
         }
     }
 
-    if (quality > 10) {
-        uint8_t lo8r = (uint8_t)CLAMP0((int)c0.c.r * 2 - (int)c1.c.r);
-        uint8_t lo8g = (uint8_t)CLAMP0((int)c0.c.g * 2 - (int)c1.c.g);
-        uint8_t lo8b = (uint8_t)CLAMP0((int)c0.c.b * 2 - (int)c1.c.b);
-        int x;
-        uint8_t hi8r, hi8g, hi8b;
-        x = (int)c1.c.r * 2 - (int)c0.c.r; hi8r = x > 0xff ? 0xff : (uint8_t)x;
-        x = (int)c1.c.g * 2 - (int)c0.c.g; hi8g = x > 0xff ? 0xff : (uint8_t)x;
-        x = (int)c1.c.b * 2 - (int)c0.c.b; hi8b = x > 0xff ? 0xff : (uint8_t)x;
+    // Only one pass, but retail keeps its counter.
+    for (int pass = 0; pass < 1; ++pass) {
+        if (quality > 10) {
+            DxtColor lo8, hi8;
+            int x;
+            lo8.c.r = ClampLow(c0.c.r * 2 - c1.c.r);
+            lo8.c.g = ClampLow(c0.c.g * 2 - c1.c.g);
+            lo8.c.b = ClampLow(c0.c.b * 2 - c1.c.b);
+            hi8.c.r = ClampHigh(c1.c.r * 2 - c0.c.r, 0xff);
+            hi8.c.g = ClampHigh(c1.c.g * 2 - c0.c.g, 0xff);
+            hi8.c.b = ClampHigh(c1.c.b * 2 - c0.c.b, 0xff);
+            Rgb565 lo, hi;
+            lo.r = CLAMP0((int)(lo8.c.r >> 3) - 1);
+            lo.g = CLAMP0((int)(lo8.c.g >> 2) - 1);
+            lo.b = CLAMP0((int)(lo8.c.b >> 3) - 1);
+            x = (hi8.c.r >> 3) + 2;
+            hi.r = x > 0x1f ? 0x1f : x;
+            x = (hi8.c.g >> 2) + 2;
+            hi.g = x > 0x3f ? 0x3f : x;
+            x = (hi8.c.b >> 3) + 2;
+            hi.b = x > 0x1f ? 0x1f : x;
+            Rgb565 lo0, hi0, lo1, hi1;
+            if (quality >= 100) {
+                lo0 = lo;
+                lo1 = lo;
+                hi0 = hi;
+                hi1 = hi;
+            } else {
+                const uint32_t down = quality / 50;
+                const uint32_t up = quality / 40 + 1;
+                uint32_t red = (e0 >> 11) & 0x1f;
+                lo0.r = Max(lo.r, red - down);
+                lo0.g = Max(lo.g, ((e0 >> 5) & 0x3f) - down);
+                lo0.b = Max(lo.b, (e0 & 0x1f) - down);
+                uint32_t redUpper = red + up;
+                hi0.r = MIN(0x1f, MIN(hi.r, redUpper));
+                const uint32_t greenUpper0 = ((e0 >> 5) & 0x3f) + up;
+                hi0.g = MIN(0x3f, MIN(hi.g, greenUpper0));
+                const uint32_t blueUpper0 = (e0 & 0x1f) + up;
+                hi0.b = MIN(0x1f, MIN(hi.b, blueUpper0));
+                red = (e1 >> 11) & 0x1f;
+                lo1.r = Max(lo.r, red - down);
+                lo1.g = Max(lo.g, ((e1 >> 5) & 0x3f) - down);
+                lo1.b = Max(lo.b, (e1 & 0x1f) - down);
+                redUpper = red + up;
+                hi1.r = MIN(0x1f, MIN(hi.r, redUpper));
+                const uint32_t greenUpper1 = ((e1 >> 5) & 0x3f) + up;
+                hi1.g = MIN(0x3f, MIN(hi.g, greenUpper1));
+                const uint32_t blueUpper1 = (e1 & 0x1f) + up;
+                hi1.b = MIN(0x1f, MIN(hi.b, blueUpper1));
+            }
 
-        Rgb565 lo, hi;
-        lo.r = (uint8_t)CLAMP0((int)(lo8r >> 3) - 1);
-        lo.g = (uint8_t)CLAMP0((int)(lo8g >> 2) - 1);
-        lo.b = (uint8_t)CLAMP0((int)(lo8b >> 3) - 1);
-        x = (hi8r >> 3) + 2; hi.r = x > 0x1f ? 0x1f : (uint8_t)x;
-        x = (hi8g >> 2) + 2; hi.g = x > 0x3f ? 0x3f : (uint8_t)x;
-        x = (hi8b >> 3) + 2; hi.b = x > 0x1f ? 0x1f : (uint8_t)x;
-
-        Rgb565 lo0, hi0, lo1, hi1;
-        if (quality >= 100) {
-            lo0 = lo; lo1 = lo; hi0 = hi; hi1 = hi;
-        } else {
-            uint32_t dn = quality / 50;
-            uint32_t up = quality / 40 + 1;
-            uint32_t r = (e0 >> 11) & 0x1f, g = (e0 >> 5) & 0x3f, b = e0 & 0x1f;
-            lo0.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
-            lo0.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
-            lo0.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
-            hi0.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
-            hi0.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
-            hi0.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
-
-            r = (e1 >> 11) & 0x1f; g = (e1 >> 5) & 0x3f; b = e1 & 0x1f;
-            lo1.r = (uint8_t)MAX((uint32_t)lo.r, r - dn);
-            lo1.g = (uint8_t)MAX((uint32_t)lo.g, g - dn);
-            lo1.b = (uint8_t)MAX((uint32_t)lo.b, b - dn);
-            hi1.r = (uint8_t)MIN(MIN((uint32_t)hi.r, r + up), 0x1fu);
-            hi1.g = (uint8_t)MIN(MIN((uint32_t)hi.g, g + up), 0x3fu);
-            hi1.b = (uint8_t)MIN(MIN((uint32_t)hi.b, b + up), 0x1fu);
-        }
-
-        if (quality >= 20) {
-            for (uint32_t r = lo0.r; r <= hi0.r; ++r)
-                for (uint32_t b = lo0.b; b <= hi0.b; ++b)
-                    for (uint32_t g = lo0.g; g <= hi0.g; ++g) {
-                        uint32_t c = ((r << 6 | g) << 5) | b;
-                        if (c > e1) {
-                            uint32_t err = trymapblock(c, e1, map, pixels, best);
-                            if (err < best) {
-                                best = err;
-                                e0 = c;
-                                if (err <= thresh)
-                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
+            if (quality >= 20) {
+                uint32_t r, b, g;
+                for (r = lo0.r, lastRed0 = hi0.r; r <= lastRed0; ++r)
+                    for (b = lo0.b, lastBlue0 = hi0.b; b <= lastBlue0; ++b)
+                        for (g = lo0.g, lastGreen0 = hi0.g; g <= lastGreen0; ++g) {
+                            uint32_t c = ((r << 6 | g) << 5) | b;
+                            if (c > e1) {
+                                uint32_t err = trymapblock(c, e1, map, pixels, best);
+                                if (err < best) {
+                                    best = err;
+                                    e0 = c;
+                                    if (err <= thresh)
+                                        return;
+                                }
                             }
                         }
-                    }
-        }
+            }
 
-        if (quality >= 25) {
-            for (uint32_t r = lo1.r; r <= hi1.r; ++r)
-                for (uint32_t b = lo1.b; b <= hi1.b; ++b)
-                    for (uint32_t g = lo1.g; g <= hi1.g; ++g) {
-                        uint32_t c = ((r << 6 | g) << 5) | b;
-                        if (e0 > c) {
-                            uint32_t err = trymapblock(e0, c, map, pixels, best);
-                            if (err < best) {
-                                best = err;
-                                e1 = c;
-                                if (err <= thresh)
-                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
+            if (quality >= 25) {
+                uint32_t r, b, g;
+                for (r = lo1.r, lastRed1 = hi1.r; r <= lastRed1; ++r)
+                    for (b = lo1.b, lastBlue1 = hi1.b; b <= lastBlue1; ++b)
+                        for (g = lo1.g, lastGreen1 = hi1.g; g <= lastGreen1; ++g) {
+                            uint32_t c = ((r << 6 | g) << 5) | b;
+                            if (e0 > c) {
+                                uint32_t err = trymapblock(e0, c, map, pixels, best);
+                                if (err < best) {
+                                    best = err;
+                                    e1 = c;
+                                    if (err <= thresh)
+                                        return;
+                                }
                             }
                         }
-                    }
-        }
+            }
 
-        if (quality >= 30) {
-            for (uint32_t r0 = lo0.r; r0 <= hi0.r; ++r0)
-                for (uint32_t r1 = lo1.r; r1 <= hi1.r; ++r1) {
-                    if (!(r0 > r1 || quality >= 50))
-                        continue;
-                    if (MapRedBlock(pixels, r0, r1) >= best)
-                        continue;
-                    for (uint32_t b0 = lo0.b; b0 <= hi0.b; ++b0)
-                        for (uint32_t b1 = lo1.b; b1 <= hi1.b; ++b1) {
-                            uint32_t err = MapRedBlueBlock(pixels, b0 | r0 << 11, r1 << 11 | b1);
-                            if (err < best) {
-                                for (uint32_t g0 = lo0.g; g0 <= hi0.g; ++g0) {
-                                    uint32_t ca = ((r0 << 6 | g0) << 5) | b0;
-                                    for (uint32_t g1 = lo1.g; g1 <= hi1.g; ++g1) {
-                                        uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
-                                        if (ca > cb || quality >= 60) {
-                                            uint32_t e = trymapblock(ca, cb, map, pixels, best);
-                                            if (e < best) {
-                                                best = e;
-                                                e0 = ca;
-                                                e1 = cb;
-                                                if (e <= thresh)
-                                                    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
-                                            } else if (e - best > 16) {
-                                                ++g1;
+            if (quality >= 30) {
+                uint32_t r0, r1, b0, b1, g0, g1;
+                for (r0 = lo0.r, lastRed0 = hi0.r; r0 <= lastRed0; ++r0)
+                    for (r1 = lo1.r, lastRed1 = hi1.r; r1 <= lastRed1; ++r1) {
+                        if (!(r0 > r1 || quality >= 50))
+                            continue;
+                        if (MapRedBlock(pixels, r0, r1) >= best)
+                            continue;
+                        for (b0 = lo0.b, lastBlue0 = hi0.b; b0 <= lastBlue0; ++b0) {
+                            const uint32_t redBlue0 = b0 | r0 << 11;
+                            for (b1 = lo1.b, lastBlue1 = hi1.b; b1 <= lastBlue1; ++b1) {
+                                uint32_t err = MapRedBlueBlock(pixels, redBlue0, r1 << 11 | b1);
+                                if (err < best) {
+                                    for (g0 = lo0.g, lastGreen0 = hi0.g; g0 <= lastGreen0; ++g0) {
+                                        uint32_t ca = ((r0 << 6 | g0) << 5) | b0;
+                                        for (g1 = lo1.g, lastGreen1 = hi1.g; g1 <= lastGreen1; ++g1) {
+                                            uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
+                                            if (ca > cb || quality >= 60) {
+                                                uint32_t e = trymapblock(ca, cb, map, pixels, best);
+                                                if (e < best) {
+                                                    best = e;
+                                                    e0 = ca;
+                                                    e1 = cb;
+                                                    if (e <= thresh)
+                                                        return;
+                                                } else if (e - best > 16) {
+                                                    ++g1;
+                                                }
                                             }
                                         }
                                     }
+                                } else if (err - best > 0x1000) {
+                                    ++b1;
                                 }
-                            } else if (err - best > 0x1000) {
-                                ++b1;
                             }
                         }
-                }
+                    }
+            }
+
+            if (quality == 100)
+                break;
         }
     }
+}
 
-    return StoreEndpoints(e0, e1, alpha, c0.c.a, out0, out1, best);
+// @ 0x007aeab0
+static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
+{
+    DxtColor c0, c1;
+    uint32_t map[257];
+    uint32_t e0, e1;
+    c0 = *(const DxtColor*)&colors[0];
+    c1 = *(const DxtColor*)&colors[1];
+    map[0] = 0;
+    uint32_t best;
+    SearchEndpoints(c0, c1, pixels, map, e0, e1, best, quality);
+    // An opaque block (no alpha, first colour's alpha below 0x80) keeps e0 <= e1.
+    if (!alpha && c0.c.a < 0x80 && e0 > e1) {
+        const uint32_t t = e0;
+        e0 = e1;
+        e1 = t;
+    }
+    *out0 = e0;
+    *out1 = e1;
+    return best;
 }
 
 // @ 0x007af5d0

@@ -305,4 +305,10 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetUpVector@cSPEditorLimbJoint_s0048_7850@SP@@QAE?AULimbVector3@@_N@Z  00488100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a25f0@@YA?AUrwMat3@@U1@H@Z  004a25f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RotateOrientation@EditorUtils@SP@@YA?AUcSPMatrix3_s0049_42b0@@U3@UcSPVector3_s0049_42b0@@1@Z  004906e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_004928d0@@YAXPAUSnapBlock_s0049_28d0@@UVec3W@@UMatrix3_s0049_28d0@@PAU2@PAU3@H@Z  004928d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_00496760@@YAMPAULimbBlock_s0049_6760@@M_N@Z  00496760  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickOffset@Handle@SP@@QAEXM@Z  004809c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetSnapPoint@EditorUtils@SP@@YAPAUcSPEditorBlock_s004a_3dc0@@PAU3@PAUBlockVec_s004a_3dc0@@UVec3_s004a_3dc0@@2PAU5@@Z  004a3dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?DeleteInvalidBlocks@EditorUtils@SP@@YAXPAUcSPEditorBlock_s004a_6f10@@PAX@Z  004a6f10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetLateralAlignmentPosition@@YAMPAUcSPEditorBlock_s0044_f420@@PAUBlockList_s0048_ef30@@PAUV3u@@PAUMatrix3_s0048_ef30@@M@Z  0048ef30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetRotationAndPositionBasedOnBehavior@EditorUtils@SP@@YA_NPAVBehaviorBlock@BlockBehavior@2@AAUEditVec3@42@AAUEditMat3@42@U542@_N4@Z  004942b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

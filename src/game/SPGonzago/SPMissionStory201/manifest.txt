@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPMissionStory201.cpp  ?CheckTargetPlanet@cSPMissionFetch@@QAE_NPAX0@Z  00c5eb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionStory201.cpp  ?FUN_00c5f770@cSPMissionStory201@@QAE_NXZ  00c5f770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionStory201.cpp  ?OnArtifactScanned@cSPMissionStory201@@QAEXPAX@Z  00c60120  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionStory201.cpp  ?HandleMessage@cSPMissionStory201_s00c6_02b0@@UAE_NIPAX@Z  00c602b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

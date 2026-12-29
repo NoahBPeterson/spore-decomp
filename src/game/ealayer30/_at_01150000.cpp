@@ -235,20 +235,6 @@ inline void SetRamp(Smoother* self, float* target, float* delta, const float* pr
 	self->mub8 = 8;
 }
 
-static __forceinline void SetArcInline(Arc4* v, float a, float b)
-{
-	v->x = a;
-	v->y = b;
-	float sum = a * a + b * b;
-	v->len2 = sum;
-	if (sum > _HK_REAL_ONE) {
-		v->len2 = _HK_REAL_ONE;
-		double inv = 1.0 / sqrt((double)sum);
-		v->x = (float)(inv * (double)a);
-		v->y = (float)((double)b * inv);
-	}
-}
-
 // @ 0x01150100
 void cLightFilter::F100(float param_1, float param_2, float* param_3)
 {
@@ -606,27 +592,21 @@ void Smoother::UpdateArcs()
 {
 	const float DEG2RAD = -0.017453292f;
 	float a = mf28 * DEG2RAD;
-	float f14 = sub.mf40 * DEG2RAD;
-	float f13 = mf38;
 	float r = mf30;
+	float f13 = mf38;
 	float ca = cos(a) * r;
 	float sa = sin(a) * r;
+	float f14 = sub.mf40 * DEG2RAD;
 
-	uint32_t mode = mmodeCC;
-	if (mode - 1 > 4)
-		return;
-
-	switch (mode) {
-	case 1: {
+	switch (mmodeCC) {
+	case 1:
 		mArcs[0].Set(ca, sa);
-		float ang = a;
 		if (!(r > 0.0f))
-			ang = a + 3.1415927f;
-		mArcs[0].angle = ang;
+			a += 3.1415927f;
+		mArcs[0].angle = a;
 		break;
-	}
 	case 2: {
-		double ang = (f14 + a) + 1.5707964f;
+		float ang = f14 + a + 1.5707964f;
 		float dx = cos(ang) * f13;
 		float dy = sin(ang) * f13;
 		Arc4* p0 = &mArcs[0];
@@ -637,39 +617,94 @@ void Smoother::UpdateArcs()
 		p1->angle = atan2(p1->y, p1->x);
 		break;
 	}
-	case 3:
-		break;
 	case 5: {
-		double ang = f14 + a;
+		float ang = f14 + a;
 		Arc4* p1 = &mArcs[1];
-		p1->Set(ca + cos(ang) * f13, sa + sin(ang) * f13);
+		p1->Set(cos(ang) * f13 + ca, sin(ang) * f13 + sa);
 		p1->angle = atan2(p1->y, p1->x);
 	}
 	/* fall through */
 	case 4: {
+		float ang, dy, dx, sum, inv;
 		int i0, i1, i2;
-		if (mode == 4) {
+		if (mmodeCC == 4) {
 			i0 = 1; i1 = 2; i2 = 3;
 		} else {
 			i0 = 2; i1 = 3; i2 = 4;
 		}
-		double ang;
 
 		ang = (mf7c + f14) + a;
-		SetArcInline(&mArcs[0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[0].angle = atan2(mArcs[0].y, mArcs[0].x);
+		{
+			Arc4* arc = &mArcs[0];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
-		ang = (f14 + a) - mf7c;
-		SetArcInline(&mArcs[i0], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i0].angle = atan2(mArcs[i0].y, mArcs[i0].x);
+		const float base = f14 + a;
+		ang = base - mf7c;
+		{
+			Arc4* arc = &mArcs[i0];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
 		ang = (mf80 + f14) + a;
-		SetArcInline(&mArcs[i1], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i1].angle = atan2(mArcs[i1].y, mArcs[i1].x);
+		{
+			Arc4* arc = &mArcs[i1];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 
-		ang = (f14 + a) - mf80;
-		SetArcInline(&mArcs[i2], cos(ang) * f13 + ca, sin(ang) * f13 + sa);
-		mArcs[i2].angle = atan2(mArcs[i2].y, mArcs[i2].x);
+		ang = base - mf80;
+		{
+			Arc4* arc = &mArcs[i2];
+			dx = cos(ang) * f13 + ca;
+			arc->x = dx;
+			dy = sin(ang) * f13 + sa;
+			arc->y = dy;
+			sum = dx * dx + dy * dy;
+			arc->len2 = sum;
+			if (sum > 1.0f) {
+				arc->len2 = 1.0f;
+				inv = 1.0f / sqrtf(sum);
+				arc->x = dx * inv;
+				arc->y = dy * inv;
+			}
+			arc->angle = atan2(arc->y, arc->x);
+		}
 		break;
 	}
 	}
@@ -903,50 +938,50 @@ void cRibbonEmitter::BuildSegments()
 void cRibbonEmitter::BuildVertexBuffers(cVertexBuffer* pSrc, cVertexBuffer* pDst,
                                         float* pSaved, float fScale)
 {
-	float afDelta[40];
-	int   nSeg = mCount1;
-	if (nSeg > 0) {
-		float* pfOut = afDelta;
-		float* pfSeg = (float*)((char*)this + 0xd4);
-		float* pfIn  = pSaved;
-		for (int k = 0; k < nSeg; k++) {
-			pfOut[0] = (pfSeg[0] - pfIn[0]) * 0.015625f;
-			pfOut[1] = (pfSeg[1] - pfIn[1]) * 0.015625f;
-			pfOut[2] = (pfSeg[2] - pfIn[2]) * 0.015625f;
-			pfOut[3] = (pfSeg[3] - pfIn[3]) * 0.015625f;
-			pfOut[4] = (pfSeg[4] - pfIn[4]) * 0.015625f;
-			pfOut += 5; pfSeg += 5; pfIn += 5;
-		}
+	const float STEP = 0.015625f;
+	float deltas[25];
+	int   lanes[5];
+	for (int s = 0; s < mCount1; s++)
+	{
+		for (int i = 0; i < 5; i++)
+			deltas[s * 5 + i] = (mWeights[s][i] - pSaved[s * 5 + i]) * STEP;
 	}
-	float fAlpha = (mField138 - fScale) * 0.015625f;
-	int   idx[5];
-	idx[0] = 0;
-	if (mCount0 == 4) {
-		idx[1] = 2; idx[2] = 3; idx[3] = 4;
-	} else {
-		idx[1] = 1; idx[2] = 2; idx[3] = 3; idx[4] = 4;
+	const float lfeDelta = (mField138 - fScale) * STEP;
+	if (mCount0 == 4)
+	{
+		lanes[0] = 0;
+		lanes[1] = 2;
+		lanes[2] = 3;
+		lanes[3] = 4;
 	}
-	for (u32 i = 0; i < (u32)mCount0; i++) {
-		FUN_01160300(pSrc->mpData + pSrc->mStride * i, pDst->mpData,
-		          pSaved[idx[i]], afDelta[idx[i]], 0x100);
+	else
+	{
+		lanes[0] = 0;
+		lanes[1] = 1;
+		lanes[2] = 2;
+		lanes[3] = 3;
+		lanes[4] = 4;
 	}
-	for (u32 s = 1; s < (u32)mCount1; s++) {
-		for (u32 i = 0; i < (u32)mCount0; i++) {
-			FUN_011600e0(pSrc->mpData + pSrc->mStride * i,
-			          pDst->mpData + pDst->mStride * s,
-			          pSaved[idx[i] + s * 5], afDelta[idx[i] + s * 5], 0x100);
-		}
+	float* row = pDst->mpData;
+	for (u32 i = 0; i < (u32)mCount0; i++)
+		FUN_01160300(pSrc->mpData + pSrc->mStride * i, row, pSaved[lanes[i]], deltas[lanes[i]], 0x100);
+	for (u32 s = 1; s < (u32)mCount1; s++)
+	{
+		row = pDst->mpData + pDst->mStride * s;
+		for (u32 i = 0; i < (u32)mCount0; i++)
+			FUN_011600e0(pSrc->mpData + pSrc->mStride * i, row, pSaved[lanes[i] + s * 5],
+			             deltas[lanes[i] + s * 5], 0x100);
 	}
-	if (mField21 == 6) {
-		if (mField20 == 6) {
-			FUN_01160300(pSrc->mpData + pSrc->mStride * 5,
-			          pDst->mpData + pDst->mStride * 5, fScale, fAlpha, 0x100);
-			return;
-		}
-		float* pfRow = pSrc->mpData + pSrc->mStride * 5;
-		FUN_01160300(pfRow, pDst->mpData, fScale, fAlpha, 0x100);
-		for (u32 s = 1; s < (u32)mCount1; s++) {
-			FUN_011600e0(pfRow, pDst->mpData + pDst->mStride * s, fScale, fAlpha, 0x100);
+	if (mField21 == 6)
+	{
+		if (mField20 == 6)
+			FUN_01160300(pSrc->mpData + pSrc->mStride * 5, pDst->mpData + pDst->mStride * 5, fScale, lfeDelta, 0x100);
+		else
+		{
+			float* const source = pSrc->mpData + pSrc->mStride * 5;
+			FUN_01160300(source, pDst->mpData, fScale, lfeDelta, 0x100);
+			for (u32 s = 1; s < (u32)mCount1; s++)
+				FUN_011600e0(source, pDst->mpData + pDst->mStride * s, fScale, lfeDelta, 0x100);
 		}
 	}
 }
@@ -1146,7 +1181,7 @@ void __fastcall FUN_01151ec0(int param_1)
 }
 
 struct TS {
-	void FUN_011523c0(int param_2, int param_3, float* param_4);
+	void FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous);
 	int  FUN_011529d0(int param_2);
 	u8     mPad00[0x21];
 	u8     mChannels;        // +0x21
@@ -1171,63 +1206,30 @@ struct TS {
 };
 
 // @ 0x011523c0
-void TS::FUN_011523c0(int param_2, int param_3, float* param_4)
+void TS::FUN_011523c0(cVertexBuffer* pSrc, cVertexBuffer* pDst, float* previous)
 {
-	int   self = (int)this;
-	float afStack_18[6];
-	unsigned char bVar2 = *(unsigned char*)(self + 0x21);
-	unsigned uVar5 = 0;
-	if (bVar2 > 3) {
-		float* pfVar7 = (float*)(self + 0xd8);
-		float* pfVar4 = param_4 + 2;
-		do {
-			afStack_18[uVar5]     = (pfVar7[-1] - pfVar4[-2]) * 0.015625f;
-			afStack_18[uVar5 + 1] = (*pfVar7    - pfVar4[-1]) * 0.015625f;
-			afStack_18[uVar5 + 2] = (pfVar7[1]  - *pfVar4)    * 0.015625f;
-			afStack_18[uVar5 + 3] = (pfVar7[2]  - pfVar4[1])  * 0.015625f;
-			uVar5 += 4;
-			pfVar7 += 4;
-			pfVar4 += 4;
-		} while (uVar5 < bVar2 - 3);
+	float deltas[6];
+	const u32 channels = mChannels;
+	for (u32 i = 0; i < channels; ++i)
+		deltas[i] = (mWeights[i] - previous[i]) * (1.0f / 64.0f);
+
+	float* in = pDst->mpData;
+	if (channels == 6) {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[4], deltas[4], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 2, in, previous[1], deltas[1], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 3, in, previous[2], deltas[2], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 4, in, previous[3], deltas[3], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 5, in, previous[5], deltas[5], 0x100);
+	} else if (channels == 4) {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[1], deltas[1], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 2, in, previous[2], deltas[2], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 3, in, previous[3], deltas[3], 0x100);
+	} else {
+		FUN_01160300(pSrc->mpData, in, previous[0], deltas[0], 0x100);
+		FUN_01160300(pSrc->mpData + pSrc->mStride * 1, in, previous[1], deltas[1], 0x100);
 	}
-	unsigned uVar6 = *(unsigned char*)(self + 0x21);
-	if (uVar5 < uVar6) {
-		float* pfVar4 = (float*)(self + 0xd4 + uVar5 * 4);
-		do {
-			afStack_18[uVar5] = (*pfVar4 - param_4[uVar5]) * 0.015625f;
-			uVar5++;
-			pfVar4++;
-		} while (uVar5 < uVar6);
-	}
-	int uVar3 = *(int*)(param_3 + 4);
-	float uVar1 = *param_4;
-	if (uVar6 != 6) {
-		if (uVar6 != 4) {
-			FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-			FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[1],
-			             afStack_18[1], 0x100);
-			return;
-		}
-		FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[1],
-		             afStack_18[1], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 8, uVar3, param_4[2],
-		             afStack_18[2], 0x100);
-		FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0xc, uVar3, param_4[3],
-		             afStack_18[3], 0x100);
-		return;
-	}
-	FUN_01160300(*(int*)(param_2 + 4), uVar3, uVar1, afStack_18[0], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 4, uVar3, param_4[4],
-	             afStack_18[4], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 8, uVar3, param_4[1],
-	             afStack_18[1], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0xc, uVar3, param_4[2],
-	             afStack_18[2], 0x100);
-	FUN_01160300(*(unsigned short*)(param_2 + 0xe) * 0x10 + *(int*)(param_2 + 4), uVar3, param_4[3],
-	             afStack_18[3], 0x100);
-	FUN_01160300(*(int*)(param_2 + 4) + *(unsigned short*)(param_2 + 0xe) * 0x14, uVar3, param_4[5],
-	             afStack_18[5], 0x100);
 }
 
 // @ 0x011526a0
@@ -1274,7 +1276,7 @@ int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 		self->mLast38 = f38;
 		self->mLast40 = f40;
 		self->mLast48 = f48;
-		self->FUN_011523c0((int)pSrc, (int)pDst, previous);
+		self->FUN_011523c0(pSrc, pDst, previous);
 	}
 	cVertexBuffer* pSwap = *(cVertexBuffer**)(param_2 + 0x30010);
 	*(cVertexBuffer**)(param_2 + 0x30010) = *(cVertexBuffer**)(param_2 + 0x3000c);
@@ -1854,39 +1856,48 @@ void FUN_011552a0(float* ptr, float lo, float hi, signed int count)
 void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int count)
 {
     if (format == 6) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        float* c0 = base;
-        float* c1 = base + stride;
-        float* c2 = base + stride * 2;
-        float* c3 = base + stride * 3;
-        float* c4 = base + stride * 4;
-        float* c5 = base + stride * 5;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = c0[i];
-            dst[1] = c1[i];
-            dst[2] = c2[i];
-            dst[3] = c3[i];
-            dst[4] = c4[i];
-            dst[5] = c5[i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch1 = samples + stride * 1;
+        float* ch2 = samples + stride * 2;
+        float* ch4 = samples + stride * 4;
+        float* ch3 = samples + stride * 3;
+        float* ch0 = samples;
+        float* ch5 = samples + stride * 5;
+        const float* end = ch2 + count;
+        while (ch2 < end) {
+            dst[2] = *ch1++;
+            dst[1] = *ch2++;
+            dst[5] = *ch4++;
+            dst[4] = *ch3++;
+            dst[0] = *ch0++;
+            dst[3] = *ch5++;
             dst += 6;
         }
     } else if (format == 4) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
-            dst[2] = base[stride * 2 + i];
-            dst[3] = base[stride * 3 + i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch1 = samples + stride * 1;
+        float* ch3 = samples + stride * 3;
+        float* ch2 = samples + stride * 2;
+        float* ch0 = samples;
+        const float* end = ch1 + count;
+        while (ch1 < end) {
+            dst[1] = *ch1++;
+            dst[3] = *ch3++;
+            dst[2] = *ch2++;
+            dst[0] = *ch0++;
             dst += 4;
         }
     } else if (format == 2) {
-        u32 stride = src->mMaxSamples;
-        float* base = (float*)src->mpStorage;
-        for (signed int i = 0; i < count; ++i) {
-            dst[0] = base[i];
-            dst[1] = base[stride + i];
+        const u32 stride = src->mMaxSamples;
+        float* samples = (float*)src->mpStorage;
+        float* ch0 = samples;
+        float* ch1 = samples + stride * 1;
+        const float* end = ch1 + count;
+        while (ch1 < end) {
+            dst[1] = *ch1++;
+            dst[0] = *ch0++;
             dst += 2;
         }
     } else if (format == 1) {
@@ -2355,7 +2366,18 @@ struct BandEntry_s01156960 {
 
 class Codec_s01156960 {
 public:
-    u8   m00[0x24];
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual int  Restart(const u8* data, int arg);   // +0x08
+    virtual void Slot3();
+    virtual void SetInput(const u8* data);           // +0x10
+    virtual void Slot5();
+    virtual int  DecodeFrame();                      // +0x18: negative on a bad frame
+    u8   m04[0xc - 0x4];
+    u32  mOutputSize;        // +0x0c bytes in mpOutput
+    u8   m10[0x14 - 0x10];
+    int  mFrameBytes;        // +0x14 size of the last frame, less one
+    u8   m18[0x24 - 0x18];
     u8*  mRead;              // +0x24
     u8   m28[0x30 - 0x28];
     u32  mBits;              // +0x30
@@ -2363,9 +2385,18 @@ public:
     u8   m38[0x3b - 0x38];
     u8   mField3b;           // +0x3b
     u8   m3c[0x48 - 0x3c];
-    u8   mBands;             // +0x48
+    u8   mBands;             // +0x48 (channels)
     u8   m49[0x54 - 0x49];
     void* mpFlags;           // +0x54
+    u8   m58[0x1b8 - 0x58];
+    float* mpOutput;         // +0x1b8 0x240 samples for each channel
+    const u8* mpStream;      // +0x1bc
+    int  mBytesLeft;         // +0x1c0
+    int  mTotalSamples;      // +0x1c4 samples still to hand out; negative: no limit
+    int  mAvailable;         // +0x1c8 samples of the frame not handed out yet
+    int  mPosition;          // +0x1cc
+    int  mSkip;              // +0x1d0 decoder delay to drop
+    bool mRestart;           // +0x1d4
 
     void Refill(int n)
     {
@@ -2380,188 +2411,104 @@ public:
     void AlignBits();
     u32 ReadBits(int n);
     int  FUN_01156d70(int a, int b, int c);
-    int  FUN_01156df0(int out, int n);
+    int  FUN_01156df0(float** out, int n);
     int  FUN_01157430();
     bool FUN_01157460(int x);
     int  FUN_01163dc0();
 };
 
-struct CodecVt_s01156960 {
-    virtual void slot0();
-    virtual void slot1();
-    virtual int  slot2(int a, int b);
-    virtual void slot3();
-    virtual void slot4(int a);
-    virtual void slot5();
-    virtual int  slot6();
-};
-
-// @ 0x01156df0
-int Codec_s01156960::FUN_01156df0(int out, int n)
+// The stream stores its raw samples high byte first.
+static __forceinline void ReadBigEndian16(void* value, const u8* data)
 {
-    char* base = (char*)this;
-    int* p = (int*)this;
-    int total = p[0x1c4 / 4];
-    if (total >= 0) {
-        if (total == 0)
+    u8* bytes = (u8*)value;
+    bytes[0] = data[1];
+    bytes[1] = data[0];
+}
+
+// Decodes frames until n samples of every channel are written to out, or the stream ends. Returns the count.
+// @ 0x01156df0
+int Codec_s01156960::FUN_01156df0(float** out, int n)
+{
+    if (mTotalSamples >= 0) {
+        if (mTotalSamples == 0)
             return 0;
-        if (total < n)
-            n = total;
+        if (n > mTotalSamples)
+            n = mTotalSamples;
     }
     int done = 0;
-    int off = 0;
-    for (;;) {
-        if (n < 1)
-            return done;
-        if (p[0x1c8 / 4] == 0) {
-            if (p[0x1c0 / 4] == 0)
+    while (n > 0) {
+        if (mAvailable == 0) {
+            if (mBytesLeft == 0)
                 return done;
-            int cnt = p[0x1bc / 4] + 1;
-            if (*((u8*)base + 0x1d4) != 0) {
-                ((CodecVt_s01156960*)this)->slot2(cnt, 0);
-                p[0x1d0 / 4] = 0x451;
-                *((u8*)base + 0x1d4) = 0;
+            if (mRestart) {
+                Restart(mpStream + 1, 0);
+                mSkip = 0x451;
+                mRestart = false;
             } else {
-                ((CodecVt_s01156960*)this)->slot4(cnt);
+                SetInput(mpStream + 1);
             }
-            int r = ((CodecVt_s01156960*)this)->slot6();
-            if (r < 0 && p[0x1b8 / 4] != 0)
-                memset((void*)p[0x1b8 / 4], 0, p[3]);
-            p[0x1c0 / 4] += -1 - p[5];
-            p[0x1bc / 4] += p[5] + 1;
-            u32 frame = (u32)p[3] / ((u32)*((u8*)base + 0x48) * 4);
-            char* sp = (char*)p[0x1bc / 4];
-            p[0x1cc / 4] = 0;
-            p[0x1c8 / 4] = (int)frame;
-            if (*sp == (char)0xee) {
-                u8 c0 = sp[1];
-                u8 c1 = sp[2];
-                p[0x1bc / 4] = (int)(sp + 2);
-                int v0 = (int)(i16)(u16)((c0 << 8) | c1);
-                u8 c2 = sp[4];
-                u8 c3 = sp[3];
-                p[0x1bc / 4] = (int)(sp + 4);
-                int nsamp = (int)(i16)(u16)((c3 << 8) | c2);
-                float* dst = (float*)(p[0x1b8 / 4] + ((int)frame - v0) * 4);
-                int got = 0;
-                if (*((u8*)base + 0x48) == 2) {
-                    if (nsamp > 3) {
-                        int it = ((u32)(nsamp - 4) >> 2) + 1;
-                        got = it * 4;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x240] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[1] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x241] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[2] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x242] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            q = (char*)p[0x1bc / 4];
-                            dst[3] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x243] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            dst += 4;
-                            it -= 1;
-                        } while (it != 0);
-                    }
-                    if (got < nsamp) {
-                        int rem = nsamp - got;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            q = (char*)p[0x1bc / 4];
-                            dst[0x240] = (float)(int)(i16)(u16)((q[3] << 8) | q[4]);
-                            p[0x1bc / 4] += 4;
-                            dst += 1;
-                            rem -= 1;
-                        } while (rem != 0);
+            if (DecodeFrame() < 0 && mpOutput)
+                memset(mpOutput, 0, mOutputSize);
+            mpStream += mFrameBytes + 1;
+            mBytesLeft -= mFrameBytes + 1;
+            const int sampleBytes = mBands * 4;
+            mAvailable = mOutputSize / (u32)sampleBytes;
+            mPosition = 0;
+            const u8* const start = mpStream;
+            if (*start == 0xee) {
+                // Uncompressed samples replace the end of this frame.
+                union { int all; i16 value; } offset;
+                i16 count;
+                ReadBigEndian16(&offset, mpStream + 1);
+                mpStream += 2;
+                ReadBigEndian16(&count, mpStream + 1);
+                mpStream += 2;
+                float* dst = mpOutput + (mAvailable - offset.value);
+                if (mBands == 2) {
+                    for (int i = 0; i < count; i++) {
+                        i16 sample;
+                        ReadBigEndian16(&sample, mpStream + 1);
+                        dst[0] = (float)sample;
+                        ReadBigEndian16(&sample, mpStream + 3);
+                        dst[0x240] = (float)sample;
+                        mpStream += 4;
+                        dst++;
                     }
                 } else {
-                    if (nsamp > 3) {
-                        int it = ((u32)(nsamp - 4) >> 2) + 1;
-                        got = it * 4;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[1] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[2] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            q = (char*)p[0x1bc / 4];
-                            dst[3] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            dst += 4;
-                            it -= 1;
-                        } while (it != 0);
-                    }
-                    if (got < nsamp) {
-                        int rem = nsamp - got;
-                        do {
-                            char* q;
-                            q = (char*)p[0x1bc / 4];
-                            dst[0] = (float)(int)(i16)(u16)((q[1] << 8) | q[2]);
-                            p[0x1bc / 4] = (int)(q + 2);
-                            dst += 1;
-                            rem -= 1;
-                        } while (rem != 0);
+                    for (int i = 0; i < count; i++) {
+                        i16 sample;
+                        ReadBigEndian16(&sample, mpStream + 1);
+                        mpStream += 2;
+                        *dst++ = (float)sample;
                     }
                 }
-                p[0x1c0 / 4] += (int)((u32)*((u8*)base + 0x48) * nsamp * -2 - 5);
-                p[0x1bc / 4] = (int)(sp + (u32)*((u8*)base + 0x48) * nsamp * 2 + 5);
+                mpStream = start + count * mBands * 2 + 5;
+                mBytesLeft -= count * mBands * 2 + 5;
             }
         }
-        int pend = p[0x1d0 / 4];
-        if (pend > 0) {
-            int fs = p[0x1c8 / 4];
-            if (fs <= pend) {
-                p[0x1d0 / 4] = pend - fs;
-                p[0x1c8 / 4] = 0;
+        if (mSkip > 0) {
+            if (mSkip < mAvailable) {
+                mPosition += mSkip;
+                mAvailable -= mSkip;
+                mSkip = 0;
             } else {
-                p[0x1cc / 4] += pend;
-                p[0x1c8 / 4] = fs - pend;
-                p[0x1d0 / 4] = 0;
+                mSkip -= mAvailable;
+                mAvailable = 0;
             }
         }
-        int fs = p[0x1c8 / 4];
-        if (fs > 0) {
-            int cnt = fs;
-            if (cnt > n)
-                cnt = n;
-            int k = 0;
-            if (*((u8*)base + 0x48) != 0) {
-                do {
-                    void* dstv = (void*)(*(int*)(out + k * 4) + off * 4);
-                    void* srcv = (void*)(p[0x1b8 / 4] + (p[0x1cc / 4] + k * 0x240) * 4);
-                    g_pMemcpy(dstv, srcv, (u32)cnt * 4);
-                    k += 1;
-                } while (k < (int)(u32)*((u8*)base + 0x48));
-            }
-            p[0x1cc / 4] += cnt;
-            p[0x1c8 / 4] -= cnt;
-            if (p[0x1c4 / 4] >= 0)
-                p[0x1c4 / 4] -= cnt;
-            off += cnt;
-            n -= cnt;
-            done += cnt;
+        if (mAvailable > 0) {
+            const int samples = mAvailable > n ? n : mAvailable;
+            for (int channel = 0; channel < mBands; channel++)
+                g_pMemcpy(out[channel] + done, &mpOutput[channel * 0x240 + mPosition], samples * sizeof(float));
+            mPosition += samples;
+            mAvailable -= samples;
+            if (mTotalSamples >= 0)
+                mTotalSamples -= samples;
+            done += samples;
+            n -= samples;
         }
-        if (n < 1)
-            return done;
     }
+    return done;
 }
 
 int FUN_01163dc0();                                                             // 0x01163dc0
@@ -4471,14 +4418,15 @@ void DelayBuffer_0113cbf0::FUN_0115dc10(float* param_2, short* param_3, float* p
 __declspec(noinline) void SwapWords(short* data, int param_2)
 {
     __m64* param_1 = (__m64*)data;
-    __m64* puVar1 = (__m64*)((int)param_1 + param_2 * 2);
+    __m64* volatile puVar1 = (__m64*)((int)param_1 + param_2 * 2);
+    __m64* end = puVar1;
     do {
         __m64 uVar2 = param_1[0];
         __m64 uVar3 = param_1[1];
         param_1[0] = _mm_or_si64(_mm_srli_pi16(uVar2, 8), _mm_slli_pi16(uVar2, 8));
         param_1[1] = _mm_or_si64(_mm_srli_pi16(uVar3, 8), _mm_slli_pi16(uVar3, 8));
         param_1 = param_1 + 2;
-    } while (param_1 != puVar1);
+    } while (param_1 != end);
     _mm_empty();
 }
 
@@ -4585,6 +4533,8 @@ static void WriteStamp_s0115de20(unsigned* stamp, int value)
 void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer_s0115de20* out, int unused,
                                   unsigned* stamp)
 {
+    const float* spec = 0;
+    const short* phase = 0;
     int i;
 
     if (!mReady) {
@@ -4595,89 +4545,112 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
         mReady = 1;
     }
 
-    for (i = 0; i < mRowCount; ++i) {
-        memcpy(mIn[mSelB] + mSubBlock * mRowStride + i * mInStride,
-               (const float*)in->samples + i * in->stride,
-               (unsigned)in->stride * 4);
+    for (unsigned u = 0; u < (unsigned)mRowCount; ++u) {
+        memcpy(mIn[mSelB] + mSubBlock * mRowStride + u * mInStride,
+               (const float*)in->samples + u * in->stride,
+               (unsigned)mRowStride * 4);
     }
 
-    int fftCount = mBlocks[mSubBlock].fftCount;
-    if (fftCount > 0) {
+    FftBlock_s0115de20* blocks = mBlocks;
+    if (blocks[mSubBlock].fftCount > 0) {
+        FftTable_s0115de20* table = mTable;
         int sel = (mSelB == 0);
-        int end = mPos0 + fftCount;
-        for (i = mPos0; i < end; ++i) {
+        for (i = mPos0; i < mPos0 + blocks[mSubBlock].fftCount; ++i) {
             float* row = mIn[sel] + i * mInStride;
             memset(row + mBins, 0, (unsigned)(mBinsX2p2 - mBins) * 4);
-            FftFinish((FftTable_s0115f190*)mTable, row);
+            FftFinish((FftTable_s0115f190*)table, row);
             memcpy(mSpectrum + (mRowCount * mPhase + i) * mSpecStride,
                    row, (unsigned)mCopyFloats * 4);
         }
-        mPos0 += fftCount;
-        if (mPos0 == mRowCount) {
-            if (*stamp) {
-                int idx = -ReadStamp_s0115de20(stamp);
-                if (idx == -1 || (idx < mPeriod && idx == mCursor)) {
+        mPos0 += blocks[mSubBlock].fftCount;
+        if (mRowCount == mPos0) {
+            if (*stamp != 0) {
+                int raw = (int)*stamp;
+                unsigned char bytes[4];
+                bytes[0] = (unsigned char)(raw >> 24);
+                bytes[1] = (unsigned char)(raw >> 16);
+                bytes[2] = (unsigned char)(raw >> 8);
+                bytes[3] = (unsigned char)raw;
+                int idx = -(*(int*)bytes);
+                if ((idx < mPeriod && idx == mCursor) || idx == -1) {
                     SwapWords(mPhaseTable + mCursor * mChannels * mWorkCount,
                               mChannels * mWorkCount);
-                    if (idx == -1)
-                        *stamp = 0xffffffff;
+                    if (idx == -1) {
+                        int v = -1;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    }
                 }
                 if (idx != -1) {
-                    if (idx == mPeriod - 1)
-                        *stamp = 0;
-                    else
-                        WriteStamp_s0115de20(stamp, -(idx + 1));
+                    if (idx == mPeriod - 1) {
+                        int v = 0;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    } else {
+                        int next = idx + 1; __assume(next != 0); int v = -next;
+                        unsigned char* outb = (unsigned char*)stamp;
+                        outb[0] = (unsigned char)(v >> 24);
+                        outb[1] = (unsigned char)(v >> 16);
+                        outb[2] = (unsigned char)(v >> 8);
+                        outb[3] = (unsigned char)v;
+                    }
                 }
-                ++mCursor;
             }
+            ++mCursor;
         }
     }
 
-    int mixCount = mBlocks[mSubBlock].mixCount;
-    if (mixCount > 0) {
+    if (blocks[mSubBlock].mixCount > 0) {
         for (int band = 0; band < mBandCount; ++band) {
             float* dst = mAnalysis + band * mFftFrames;
             if (mPos1 == 0)
                 memset(dst, 0, (unsigned)mFftFrames * 4);
-            int end = mPos1 + mixCount;
-            if (end > mCursor)
+            int end;
+            if (mPos1 + blocks[mSubBlock].mixCount < mCursor)
+                end = mPos1 + blocks[mSubBlock].mixCount;
+            else
                 end = mCursor;
             for (i = mPos1; i < end; ++i) {
                 int ph = mPhase - i;
                 if (ph < 0)
                     ph += mPeriod;
-                const short* phase;
-                if (mChannels == 1)
-                    phase = mPhaseTable + i * mWorkCount;
-                else
+                if (mChannels == 1) {
+                    if (band == 0)
+                        phase = mPhaseTable + i * mWorkCount;
+                } else {
                     phase = mPhaseTable + (i * mChannels + band) * mWorkCount;
-                const float* spec;
-                if (mRowCount == 1)
-                    spec = mSpectrum + ph * mSpecStride;
-                else
+                }
+                if (mRowCount == 1) {
+                    if (band == 0)
+                        spec = mSpectrum + ph * mSpecStride;
+                } else {
                     spec = mSpectrum + (mRowCount * ph + band) * mSpecStride;
+                }
                 Rotate_s0115de20(spec, phase, dst);
             }
         }
-        mPos1 += mixCount;
+        mPos1 += blocks[mSubBlock].mixCount;
     }
 
-    int finishCount = mBlocks[mSubBlock].finishCount;
-    if (finishCount > 0) {
-        int end = mPos2 + finishCount;
-        for (i = mPos2; i < end; ++i)
-            FftButterfly((int*)mTable, mAnalysis + i * mFftFrames);
-        mPos2 += finishCount;
+    if (blocks[mSubBlock].finishCount > 0) {
+        FftTable_s0115de20* table = mTable;
+        for (i = mPos2; i < mPos2 + blocks[mSubBlock].finishCount; ++i)
+            FftButterfly((int*)table, mAnalysis + i * mFftFrames);
+        mPos2 += blocks[mSubBlock].finishCount;
     }
 
-    if (mSubBlock < mNumPasses - 1) {
-        ++mSubBlock;
-    } else {
+    if (mSubBlock >= mNumPasses - 1) {
         int sel = (mSelA == 0);
-        for (int band = 0; band < mBandCount; ++band) {
-            float* other = mWork[sel] + band * mBins;
-            float* cur = mWork[mSelA] + band * mBins;
-            const float* src = mAnalysis + band * mFftFrames;
+        for (int b = 0; b < mBandCount; ++b) {
+            float* cur = mWork[mSelA] + b * mBins;
+            float* other = mWork[sel] + b * mBins;
+            const float* src = mAnalysis + b * mFftFrames;
             for (int k = 0; k < mBins; ++k) {
                 other[k] += src[k];
                 cur[k] = src[mBins + k];
@@ -4697,11 +4670,13 @@ void FftStream_s0115de20::Process(const SampleBuffer_s0115de20* in, SampleBuffer
         mPos0 = 0;
         mPos1 = 0;
         mPos2 = 0;
+    } else {
+        ++mSubBlock;
     }
 
-    for (i = 0; i < mBandCount; ++i) {
-        memcpy((float*)((char*)out->samples + i * out->stride * 4),
-               mWork[mSelA] + mSubBlock * mRowStride + i * mBins,
+    for (unsigned u = 0; u < (unsigned)mBandCount; ++u) {
+        memcpy((float*)((char*)out->samples + u * out->stride * 4),
+               mWork[mSelA] + mSubBlock * mRowStride + u * mBins,
                (unsigned)mRowStride * 4);
     }
 }

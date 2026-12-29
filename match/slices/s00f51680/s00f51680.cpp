@@ -9,15 +9,23 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 // ---- math ----------------------------------------------------------------
 struct cSPVector3 {
     float x, y, z;
     cSPVector3() {}
+    void Set(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3(const cSPVector3& v) : x(v.x), y(v.y), z(v.z) {}
     cSPVector3(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
     bool operator==(const cSPVector3& b) const { return x == b.x && y == b.y && z == b.z; }
     cSPVector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
 };
+static __forceinline cSPVector3 Scaled(cSPVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void Assign(cSPVector3& to, cSPVector3 from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline float Scaled(float v, float s) { return v * s; }
+static __forceinline void Assign(float& to, float from) { to = from; }
+static inline cSPVector3 operator*(cSPVector3 v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
 static inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
     cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
@@ -33,21 +41,16 @@ cSPVector3 operator*(const cSPVector3& v, const cSPQuaternion& q);        // 0x0
 
 static inline cSPQuaternion AxisAngle(const cSPVector3& axis, float angle)
 {
-    float h = angle * 0.5f;
-    float s = sinf(h);
-    return cSPQuaternion(s * axis.x, s * axis.y, s * axis.z, cosf(h));
+    const float half = angle * 0.5f;
+    const cSPVector3 v = axis * sinf(half);
+    return cSPQuaternion(v.x, v.y, v.z, cosf(half));
 }
 
-// maxss/minss helper of this module
+
+// Limits a value to [minValue, maxValue].
 __forceinline float Clamp(float value, float minValue, float maxValue)
 {
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
+    return SseClamp(value, minValue, maxValue);
 }
 
 namespace eastl {
@@ -135,9 +138,11 @@ cTerrainSphere* GetActivePlanetModel();                                    // 0x
 
 extern bool gCameraHasFocus;                                               // 0x016c91cd
 extern cSPVector3 gYawAxis;                                                // 0x016c9198
-extern float kAnchorCoastFactor;                                           // 0x015b0a88 (= 0.15f)
-extern float kAnchorStopTime;                                              // 0x015b0a84 (= 0.2f)
-struct ScrollDelta { int x, y; };
+static const float kAnchorCoastFactor = 0.15f;                            // 0x015b0a88
+static const float kAnchorStopTime = 0.2f;                                // 0x015b0a84
+struct ScrollDelta {
+    int x, y;
+};
 extern ScrollDelta gScrollDelta;                                           // 0x016c9050
 
 struct cLocalInputState {
@@ -166,22 +171,23 @@ public:
         __forceinline void SetTarget(const T& value)
         {
             if (!(value == target)) {
-                target = value;
                 start = current;
+                target = value;
                 targetChanged = true;
             }
         }
         __forceinline void UpdateTarget(float time)
         {
             targetTime = time;
-            targetVelocity *= 0.0f;
-            end = target;
+            Assign(targetVelocity, Scaled(targetVelocity, 0.0f));
             currentTime = 0.0f;
+            end = target;
             targetChanged = false;
         }
         void SetTarget(const T& value, bool snap);                         // 0x00f4ff00 (quaternion)
     };
 
+    __forceinline void LimitPitch(float& value) { value = SseClamp(value, mMinCameraPhi, mMaxCameraPhi); }
     void MoveCamera(float yaw, float pitch, float zoom, float deltaTime);
     void ApplyMotion(float dx, float dy, float zoom, float rotate, float deltaTime);   // 0x00f4f000
     const cSPVector3& GetAnchorPosition();                                 // 0x00f4faa0
@@ -241,6 +247,14 @@ enum {
 #define kDegToRad 0.017453292f
 #define kEpsilon 1.5258789e-05f
 
+// 0x00f4faa0, repeated for the types used here.
+const cSPVector3& cGameCameraController::GetAnchorPosition()
+{
+    static cSPVector3 sPosition;
+    sPosition = mCameraAnchorDirection.current * mCameraAnchorRadius.current;
+    return sPosition;
+}
+
 // @ 0x00f51680
 void cGameCameraController::MoveCamera(float yaw, float pitch, float zoom, float deltaTime)
 {
@@ -254,183 +268,184 @@ void cGameCameraController::MoveCamera(float yaw, float pitch, float zoom, float
     static float sLastDx;
     static float sLastDy;
 
-    float dy = 0.0f;
     float dx = 0.0f;
+    float dy = 0.0f;
 
     if (fabsf(yaw) > 0.0f)
         mCameraYaw.SetTarget(mCameraYaw.target + yaw);
-    if (fabsf(pitch) > 0.0f)
-        mCameraPitch.SetTarget(Clamp(mCameraPitch.target + pitch, mMinCameraPhi, mMaxCameraPhi));
+    if (fabsf(pitch) > 0.0f) {
+        float newPitch = mCameraPitch.target + pitch;
+        LimitPitch(newPitch);
+        mCameraPitch.SetTarget(newPitch);
+    }
 
     if (mLocalInputState.IsKeyDown(kVK_Control))
         return;
-    if (mCameraZoomProgramID == 0 || mBallisticMotion) {
-        gScrollDelta.x = 0;
-        gScrollDelta.y = 0;
-        return;
-    }
-
-    float rotate = 0.0f;
-    if (mLocalInputState.mModifiers == 0) {
-        if (mbEnableKeyboardCameraControls &&
-            (mLocalInputState.IsKeyDown(kVK_Numpad8) || mLocalInputState.IsKeyDown(kVK_W) ||
-             mLocalInputState.IsKeyDown(kVK_Up))) {
-            sForwardTime += deltaTime;
-            dy = -(KeyboardRamp(0.0f, kKeyboardAccelerationTime, sForwardTime) * kKeyboardTranslationSpeed);
-        } else {
-            sForwardTime = 0.0f;
-        }
-        if (mbEnableKeyboardCameraControls &&
-            (mLocalInputState.IsKeyDown(kVK_Numpad2) || mLocalInputState.IsKeyDown(kVK_S) ||
-             mLocalInputState.IsKeyDown(kVK_Down))) {
-            sBackwardTime += deltaTime;
-            dy += KeyboardRamp(0.0f, kKeyboardAccelerationTime, sBackwardTime) * kKeyboardTranslationSpeed;
-        } else {
-            sBackwardTime = 0.0f;
-        }
-        if (mbEnableKeyboardCameraControls &&
-            (mLocalInputState.IsKeyDown(kVK_Numpad6) || mLocalInputState.IsKeyDown(kVK_D) ||
-             mLocalInputState.IsKeyDown(kVK_Right))) {
-            sRightTime += deltaTime;
-            dx = -(KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRightTime) * kKeyboardTranslationSpeed);
-        } else {
-            sRightTime = 0.0f;
-        }
-        if (mbEnableKeyboardCameraControls &&
-            (mLocalInputState.IsKeyDown(kVK_Numpad4) || mLocalInputState.IsKeyDown(kVK_A) ||
-             mLocalInputState.IsKeyDown(kVK_Left))) {
-            sLeftTime += deltaTime;
-            dx += KeyboardRamp(0.0f, kKeyboardAccelerationTime, sLeftTime) * kKeyboardTranslationSpeed;
-        } else {
-            sLeftTime = 0.0f;
-        }
-        if (mUIZoomIn || (mbEnableKeyboardCameraControls &&
-                          (mLocalInputState.IsKeyDown(kVK_Add) || mLocalInputState.IsKeyDown(kVK_OemPlus)))) {
-            zoom = mMouseWheelSensitivityZ;
-            mKeyboardZoomed = true;
-        }
-        if (mUIZoomOut || (mbEnableKeyboardCameraControls &&
-                           (mLocalInputState.IsKeyDown(kVK_Subtract) || mLocalInputState.IsKeyDown(kVK_OemMinus)))) {
-            zoom = -mMouseWheelSensitivityZ;
-            mKeyboardZoomed = true;
-        }
-    }
-
-    if (mUIRotateR || (mbEnableKeyboardCameraControls &&
-                       ((mLocalInputState.mModifiers == 0 && mLocalInputState.IsKeyDown(kVK_OemPeriod)) ||
-                        (mLocalInputState.mModifiers == 1 && mLocalInputState.IsKeyDown(kVK_Right))))) {
-        sRotateRightTime += deltaTime;
-        rotate = KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRotateRightTime) * kKeyboardRotationSpeed;
-    } else {
-        sRotateRightTime = 0.0f;
-    }
-    if (mUIRotateL || (mbEnableKeyboardCameraControls &&
-                       ((mLocalInputState.mModifiers == 0 && mLocalInputState.IsKeyDown(kVK_OemComma)) ||
-                        (mLocalInputState.mModifiers == 1 && mLocalInputState.IsKeyDown(kVK_Left))))) {
-        sRotateLeftTime += deltaTime;
-        rotate -= KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRotateLeftTime) * kKeyboardRotationSpeed;
-    } else {
-        sRotateLeftTime = 0.0f;
-    }
-
-    // Alt-zoom: zooming in past the threshold twice in a row switches to the alternate zoom mode.
-    float altZoomThreshold = gCameraVars.GetVar("alt_zoom_threshold");
-    if (mLastZoomEffort > 0.0f)
-        mLastZoomEffort = eastl::max(mLastZoomEffort - deltaTime, 0.0f);
-    if (zoom > 0.0f && !mAltZoomMode && mCameraDistance.current <= altZoomThreshold) {
-        if (mLastZoomEffort == 0.0f) {
-            mAltZoomMode = true;
-            mLastZoomEffort = -1.0f;
-        } else if (mLastZoomEffort < 0.0f) {
-            mLastZoomEffort = gCameraVars.GetVar("alt_zoom_timer");
-        }
-    }
-    if (zoom < 0.0f && mAltZoomMode && mCameraDistance.current >= altZoomThreshold)
-        mAltZoomMode = false;
-
-    ApplyMotion(dx, dy, zoom, rotate, deltaTime);
-
-    // Tuning variables.
-    dx = gCameraVars.GetVar("keyboard_scroll_x");
-    dy = gCameraVars.GetVar("keyboard_scroll_y");
-    mMouseRotateSensitivityX = gCameraVars.GetVar("mouse_rotate_sensitivity_x") * kDegToRad;
-    mMouseRotateSensitivityY = gCameraVars.GetVar("mouse_rotate_sensitivity_y") * 0.13962634f;
-    mMouseScrollSensitivity = gCameraVars.GetVar("mouse_scroll_sensitivity");
-
-    float distance = eastl::max(0.1f, gCameraVars.GetVar("distance"));
-    if (fabsf(mCameraDistance.target - distance) > kEpsilon)
-        mCameraDistance.SetTarget(distance);
-
-    mMinCameraHeight = eastl::max(0.1f, gCameraVars.GetVar("min_height"));
-    mMaxCameraPhi = gCameraVars.GetVar("max_pitch") * kDegToRad;
-    mMinCameraPhi = gCameraVars.GetVar("min_pitch") * kDegToRad;
-    float newPitch = Clamp(gCameraVars.GetVar("pitch") * kDegToRad, mMinCameraPhi, mMaxCameraPhi);
-    if (fabsf(mCameraPitch.target - newPitch) > kEpsilon)
-        mCameraPitch.SetTarget(newPitch);
-
-    if (mMouseScrollIsActive) {
-        IntRect area = SP_App()->GetWindowManager()->GetMainWindow()->GetRealArea();
-        int centerX = (area.left + area.right) / 2;
-        int centerY = (area.top + area.bottom) / 2;
-        MouseState* mouse = SP_CursorSource()->GetMouseState();
-        float fx = (float)(mouse->mX - centerX) / centerX;
-        float fy = (float)(mouse->mY - centerY) / centerY;
-        dx += fabsf(fx) * mMouseScrollSensitivity * fx;
-        dy -= fy * (fabsf(fy) * mMouseScrollSensitivity);
-    } else {
-        bool hasFocus = gCameraHasFocus || SP_Canvas()->IsActive();
-        if (mDoEdgeScroll && hasFocus &&
-            EA::UTFWin::GetManager()->GetMainWindow()->IsMouseInside(1)) {
-            float newYaw = gCameraVars.GetVar("yaw") * kDegToRad;
-            if (fabsf(mCameraYaw.target - newYaw) > 0.0f)
-                mCameraYaw.SetTarget(newYaw);
-            float anchorDx = -gCameraVars.GetVar("anchor_delta_x");
-            float anchorDy = -gCameraVars.GetVar("anchor_delta_y");
-            if (anchorDx != 0.0f || anchorDy != 0.0f) {
-                dx = mEdgeScrollSensitivity * anchorDx * deltaTime + dx;
-                dy = dy - mEdgeScrollSensitivity * anchorDy * deltaTime;
+    if (mCameraZoomProgramID != 0 && !mBallisticMotion) {
+        float rotate = 0.0f;
+        if (mLocalInputState.mModifiers == 0) {
+            if (mbEnableKeyboardCameraControls &&
+                (mLocalInputState.IsKeyDown(kVK_Numpad8) || mLocalInputState.IsKeyDown(kVK_W) ||
+                 mLocalInputState.IsKeyDown(kVK_Up))) {
+                sForwardTime += deltaTime;
+                dy = -(KeyboardRamp(0.0f, kKeyboardAccelerationTime, sForwardTime) * kKeyboardTranslationSpeed);
+            } else {
+                sForwardTime = 0.0f;
+            }
+            if (mbEnableKeyboardCameraControls &&
+                (mLocalInputState.IsKeyDown(kVK_Numpad2) || mLocalInputState.IsKeyDown(kVK_S) ||
+                 mLocalInputState.IsKeyDown(kVK_Down))) {
+                sBackwardTime += deltaTime;
+                dy += KeyboardRamp(0.0f, kKeyboardAccelerationTime, sBackwardTime) * kKeyboardTranslationSpeed;
+            } else {
+                sBackwardTime = 0.0f;
+            }
+            if (mbEnableKeyboardCameraControls &&
+                (mLocalInputState.IsKeyDown(kVK_Numpad6) || mLocalInputState.IsKeyDown(kVK_D) ||
+                 mLocalInputState.IsKeyDown(kVK_Right))) {
+                sRightTime += deltaTime;
+                dx = -(KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRightTime) * kKeyboardTranslationSpeed);
+            } else {
+                sRightTime = 0.0f;
+            }
+            if (mbEnableKeyboardCameraControls &&
+                (mLocalInputState.IsKeyDown(kVK_Numpad4) || mLocalInputState.IsKeyDown(kVK_A) ||
+                 mLocalInputState.IsKeyDown(kVK_Left))) {
+                sLeftTime += deltaTime;
+                dx += KeyboardRamp(0.0f, kKeyboardAccelerationTime, sLeftTime) * kKeyboardTranslationSpeed;
+            } else {
+                sLeftTime = 0.0f;
+            }
+            if (mUIZoomIn || (mbEnableKeyboardCameraControls &&
+                              (mLocalInputState.IsKeyDown(kVK_Add) || mLocalInputState.IsKeyDown(kVK_OemPlus)))) {
+                zoom = mMouseWheelSensitivityZ;
+                mKeyboardZoomed = true;
+            }
+            if (mUIZoomOut || (mbEnableKeyboardCameraControls &&
+                               (mLocalInputState.IsKeyDown(kVK_Subtract) || mLocalInputState.IsKeyDown(kVK_OemMinus)))) {
+                zoom = -mMouseWheelSensitivityZ;
+                mKeyboardZoomed = true;
             }
         }
-    }
 
-    float keyboardRotate = gCameraVars.GetVar("keyboard_rotate") * kDegToRad;
-    if (fabsf(keyboardRotate) > 0.0f)
-        mCameraYaw.SetTarget(mCameraYaw.target + keyboardRotate);
-
-    // Scrolling: keep coasting for one frame after the input stops.
-    bool stopped = false;
-    if (dx == 0.0f && dy == 0.0f) {
-        if (sScrolling)
-            stopped = true;
-        sScrolling = false;
-    } else {
-        sScrolling = true;
-    }
-    if (stopped) {
-        dx = sLastDx * kAnchorCoastFactor;
-        dy = sLastDy * kAnchorCoastFactor;
-    }
-    if (sScrolling || stopped) {
-        sLastDy = dy;
-        sLastDx = dx;
-        cSPVector3 move(-dx, -dy, 0.0f);
-        cSPQuaternion yawRotation = AxisAngle(gYawAxis, mCameraYaw.current);
-        cSPVector3 offset = move * (mCameraAnchorOrientation.current * yawRotation);
-        cSPVector3 direction = SP::normalized_safe(GetAnchorPosition() - offset);
-        mCameraAnchorDirection.SetTarget(direction);
-
-        cTerrainSphere* planet = GetActivePlanetModel();
-        if (planet) {
-            float ground = planet->GetTerrain()->GetHeightAt(direction);
-            float water = planet->GetWaterHeight();
-            mCameraAnchorRadius.SetTarget(mMinCameraHeight + eastl::max(ground, water));
-            mCameraAnchorOrientation.SetTarget(
-                planet->BuildSurfaceOrientation(direction, mCameraAnchorOrientation.current), false);
+        if (mUIRotateR || (mbEnableKeyboardCameraControls &&
+                           ((mLocalInputState.mModifiers == 0 && mLocalInputState.IsKeyDown(kVK_OemPeriod)) ||
+                            (mLocalInputState.mModifiers == 1 && mLocalInputState.IsKeyDown(kVK_Right))))) {
+            sRotateRightTime += deltaTime;
+            rotate = KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRotateRightTime) * kKeyboardRotationSpeed;
+        } else {
+            sRotateRightTime = 0.0f;
         }
+        if (mUIRotateL || (mbEnableKeyboardCameraControls &&
+                           ((mLocalInputState.mModifiers == 0 && mLocalInputState.IsKeyDown(kVK_OemComma)) ||
+                            (mLocalInputState.mModifiers == 1 && mLocalInputState.IsKeyDown(kVK_Left))))) {
+            sRotateLeftTime += deltaTime;
+            rotate -= KeyboardRamp(0.0f, kKeyboardAccelerationTime, sRotateLeftTime) * kKeyboardRotationSpeed;
+        } else {
+            sRotateLeftTime = 0.0f;
+        }
+
+        // Alt-zoom: zooming in past the threshold twice in a row switches to the alternate zoom mode.
+        float altZoomThreshold = gCameraVars.GetVar("alt_zoom_threshold");
+        if (mLastZoomEffort > 0.0f)
+            mLastZoomEffort = eastl::max(mLastZoomEffort - deltaTime, 0.0f);
+        if (zoom > 0.0f && !mAltZoomMode && mCameraDistance.current <= altZoomThreshold) {
+            if (mLastZoomEffort == 0.0f) {
+                mAltZoomMode = true;
+                mLastZoomEffort = -1.0f;
+            } else if (mLastZoomEffort < 0.0f) {
+                mLastZoomEffort = gCameraVars.GetVar("alt_zoom_timer");
+            }
+        }
+        if (zoom < 0.0f && mAltZoomMode && mCameraDistance.current >= altZoomThreshold)
+            mAltZoomMode = false;
+
+        ApplyMotion(dx, dy, zoom, rotate, deltaTime);
+
+        // Tuning variables.
+        dx = gCameraVars.GetVar("keyboard_scroll_x");
+        dy = gCameraVars.GetVar("keyboard_scroll_y");
+        mMouseRotateSensitivityX = gCameraVars.GetVar("mouse_rotate_sensitivity_x") * kDegToRad;
+        mMouseRotateSensitivityY = gCameraVars.GetVar("mouse_rotate_sensitivity_y") * 0.13962634f;
+        mMouseScrollSensitivity = gCameraVars.GetVar("mouse_scroll_sensitivity");
+
+        float distance = eastl::max(0.1f, gCameraVars.GetVar("distance"));
+        if (fabsf(mCameraDistance.target - distance) > kEpsilon)
+            mCameraDistance.SetTarget(distance);
+
+        mMinCameraHeight = eastl::max(0.1f, gCameraVars.GetVar("min_height"));
+        mMaxCameraPhi = gCameraVars.GetVar("max_pitch") * kDegToRad;
+        mMinCameraPhi = gCameraVars.GetVar("min_pitch") * kDegToRad;
+        float newPitch = Clamp(gCameraVars.GetVar("pitch") * kDegToRad, mMinCameraPhi, mMaxCameraPhi);
+        if (fabsf(mCameraPitch.target - newPitch) > kEpsilon)
+            mCameraPitch.SetTarget(newPitch);
+
+        if (mMouseScrollIsActive) {
+            IWindow* window = SP_App()->GetWindowManager()->GetMainWindow();
+            IntRect area = window->GetRealArea();
+            int centerX = (area.right + area.left) / 2;
+            int centerY = (area.top + area.bottom) / 2;
+            const MouseState* mouse = SP_CursorSource()->GetMouseState();
+            float fx = (float)(mouse->mX - centerX) / centerX;
+            float fy = (float)(mouse->mY - centerY) / centerY;
+            dx += fabsf(fx) * mMouseScrollSensitivity * fx;
+            dy -= fy * (fabsf(fy) * mMouseScrollSensitivity);
+        } else {
+            bool hasFocus = gCameraHasFocus || SP_Canvas()->IsActive();
+            if (mDoEdgeScroll && hasFocus &&
+                EA::UTFWin::GetManager()->GetMainWindow()->IsMouseInside(1)) {
+                float newYaw = gCameraVars.GetVar("yaw") * kDegToRad;
+                if (fabsf(mCameraYaw.target - newYaw) > 0.0f)
+                    mCameraYaw.SetTarget(newYaw);
+                cSPVector3 anchorDelta;
+                anchorDelta.x = -gCameraVars.GetVar("anchor_delta_x");
+                anchorDelta.y = -gCameraVars.GetVar("anchor_delta_y");
+                if (anchorDelta.x != 0.0f || anchorDelta.y != 0.0f) {
+                    dx = mEdgeScrollSensitivity * anchorDelta.x * deltaTime + dx;
+                    dy = dy - mEdgeScrollSensitivity * anchorDelta.y * deltaTime;
+                }
+            }
+        }
+
+        float keyboardRotate = gCameraVars.GetVar("keyboard_rotate") * kDegToRad;
+        if (fabsf(keyboardRotate) > 0.0f)
+            mCameraYaw.SetTarget(mCameraYaw.target + keyboardRotate);
+
+        // Scrolling: keep coasting for one frame after the input stops.
+        const bool scrolling = !(dx == 0.0f && dy == 0.0f);
+        const bool stopped = !scrolling && sScrolling;
+        sScrolling = scrolling;
         if (stopped) {
-            mCameraAnchorDirection.UpdateTarget(kAnchorStopTime);
-            mCameraAnchorRadius.UpdateTarget(kAnchorStopTime);
-            mCameraAnchorOrientation.UpdateTarget(kAnchorStopTime);
+            dx = kAnchorCoastFactor * sLastDx;
+            dy = kAnchorCoastFactor * sLastDy;
+        }
+        if (scrolling || stopped) {
+            sLastDy = dy;
+            sLastDx = dx;
+            cSPVector3 offset;
+            {
+                cSPVector3 move(-dx, -dy, 0.0f);
+                cSPQuaternion yawRotation;
+                yawRotation = AxisAngle(gYawAxis, mCameraYaw.current);
+                offset.Set(move * (mCameraAnchorOrientation.current * yawRotation));
+            }
+            const cSPVector3 anchor = GetAnchorPosition();
+            cSPVector3 direction = SP::normalized_safe(anchor - offset);
+            mCameraAnchorDirection.SetTarget(direction);
+
+            cTerrainSphere* planet = GetActivePlanetModel();
+            if (planet) {
+                float ground = planet->GetTerrain()->GetHeightAt(direction);
+                float water = planet->GetWaterHeight();
+                mCameraAnchorRadius.SetTarget(mMinCameraHeight + eastl::max(ground, water));
+                const cSPQuaternion orientation = planet->BuildSurfaceOrientation(direction, mCameraAnchorOrientation.current);
+                mCameraAnchorOrientation.SetTarget(orientation, false);
+            }
+            if (stopped) {
+                mCameraAnchorDirection.UpdateTarget(kAnchorStopTime);
+                mCameraAnchorRadius.UpdateTarget(kAnchorStopTime);
+                mCameraAnchorOrientation.UpdateTarget(kAnchorStopTime);
+            }
         }
     }
     gScrollDelta.x = 0;

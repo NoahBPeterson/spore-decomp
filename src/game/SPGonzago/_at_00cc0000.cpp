@@ -263,6 +263,7 @@ struct CInput {
     void F_cd0950();                                     // 0x00cd0950
     void F_cd02d0(void* pos);                            // 0x00cd02d0
     int  F_cd0660(void* flags, void* pos, void* c);      // 0x00cd0660
+    int  GiveGroupOrder(void** vec, void* order, void* target, void* flags);  // 0x00cce9b0
 };
 struct CMgr { int M_e9b0(void* vec, int key, void* a, void* b); };
 // ---- items of slice s00ccfc20 end
@@ -362,19 +363,21 @@ void cSPUITCCCursorStrategy::FUN_00cce940()
 }
 
 // @ 0x00cce9b0
-extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c) throw(...)
+int CInput::GiveGroupOrder(void** vec, void* order, void* target, void* flags)
 {
-    void** it = (void**)vec[0];
-    void** end = (void**)vec[1];
-    if (it == end)
-        return 1;
-    do {
-        void* o = *it;
-        Citizen* cit = o ? (Citizen*)V1<void*>(o, 0xb8, (void*)0x4f176642) : 0;
-        ((cCreatureCitizen*)cit)->GiveOrder(a, b, c);
-        ++it;
-    } while (it != end);
-    return 0;
+    int result = 0;
+    if (vec[0] == vec[1]) {
+        ++result;
+    } else {
+        void** it = (void**)vec[0];
+        void** const end = (void**)vec[1];
+        for (; it != end; ++it) {
+            void* o = *it;
+            Citizen* cit = o ? (Citizen*)V1<void*>(o, 0xb8, (void*)0x4f176642) : 0;
+            ((cCreatureCitizen*)cit)->GiveOrder(order, target, flags);
+        }
+    }
+    return result;
 }
 namespace SP { class cGameCameraController; }
 namespace SP { SP::cGameCameraController * ActiveGameCamera(); }

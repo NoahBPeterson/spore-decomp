@@ -60,7 +60,6 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c38270@8  00c38270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ExitToSpace@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c382e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetupAI@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c385d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?TickUFOBehaviorTree@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAE_NMN@Z  00c38740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetStandardSpeedForAltitude@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEMXZ  00c38840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetMaxSpeedForAltitude@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEMXZ  00c38900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetNPCToolIndexed@cSPGameDataUFO_s00c3a180@mig_s00c3a180@@QAEXPAXH@Z  00c3a930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -76,8 +75,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?WarpToDestination@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAE_NXZ  00c37cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ScaleForPlanetDistance@mig_s00c37a90@@YIMPBUcMotionFrame@1@@Z  00c37dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?DeactivateBehaviorTree@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c38510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?PlanetDistanceScale@mig_s00c37a90@@YAMUVector3_s00c37a90@1@@Z  00c387b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPGameDataUFO.cpp  ?TestFlag@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAE_NI@Z  00c38990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?PlanetDistanceScale@mig_s00c37a90@@YAMUcSPVector3@@@Z  00c387b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetFlag@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXI_N@Z  00c389c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Read@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAE_NAAVcIObjectDatabaseIStream@SP@@@Z  00c37a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?UpdateDestinationFromTarget@cSPGameDataUFO_s00c3_ae70@@QAEXXZ  00c3b4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -88,4 +86,7 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitNPC@cSPGameDataUFO@SP@@QAEXPAVcEmpire@2@H@Z  00c3dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?CanWarp@@YI_NPAUUfo@@@Z  00c37040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?UpdateWarpMode@@YGXPAUcSPGameDataUFO_s0105_c8d0@@PBUcSPVector3@@@Z  0105d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetScale@cSPGameDataUFO_s00c3_ae70@@QAEMXZ  00c3ae70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?KeepInsideObject@cUFOLocomotion_s0105d790@mig_s0105d790@@QAEXPAUcSteered_s0105d790@2@PAVcSpatialObject_s0105d790@2@H@Z  0105d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?TickUFOBehaviorTree@cSPGameDataUFO@SP@@QAE_NMN@Z  00c38740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?TestFlag@cSPGameDataUFO@SP@@QBE_NW4eFlags@12@@Z  00c38990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

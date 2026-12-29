@@ -60,15 +60,34 @@ struct CellIndexQueue {                // eastl::list<SP::cCubeMapIndex>
     }
     bool empty() const { return mNode.mpNext == &mNode; }
     SP::cCubeMapIndex& front() { return ((CellIndexNode*)mNode.mpNext)->mValue; }
-    void push_back(const SP::cCubeMapIndex& value)
+    CellIndexNode* AllocateNode()
     {
-        CellIndexNode* node = (CellIndexNode*)operator new[](sizeof(CellIndexNode), "Simulator", 0, 0,
+        return (CellIndexNode*)operator new[](sizeof(CellIndexNode), "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        ::new (&node->mValue) SP::cCubeMapIndex(value);
+    }
+    void LinkBack(CellIndexNode* node)
+    {
         node->mpNext = &mNode;
         node->mpPrev = mNode.mpPrev;
         mNode.mpPrev->mpNext = node;
         mNode.mpPrev = node;
+    }
+    void push_back(const SP::cCubeMapIndex& value)
+    {
+        CellIndexNode* const node = AllocateNode();
+        ::new (&node->mValue) SP::cCubeMapIndex(value);
+        LinkBack(node);
+    }
+    // Queues the cell a cursor points at and moves the cursor on.
+    void push_next(const SP::cCubeMapIndex*& next)
+    {
+        CellIndexNode* const node = AllocateNode();
+        SP::cCubeMapIndex* const slot = &node->mValue;
+        if (slot)
+            *slot = *next++;
+        else
+            ++next;
+        LinkBack(node);
     }
     void pop_front()
     {
@@ -242,8 +261,9 @@ void SP::cCubeSim::GetRadiallySorted(const cSPVector3& direction, CubeSimItVecto
             visited.insert(cell);
             SP::cCubeMapIndex neighbors[4];
             GetNeighbors(index, neighbors);
+            const SP::cCubeMapIndex* next = neighbors;
             for (int i = 0; i < 4; ++i)
-                queue.push_back(neighbors[i]);
+                queue.push_next(next);
             SP::cCubeSimIt entry;
             entry = SP::cCubeSimIt(index, cell);
             cells.push_back(entry);

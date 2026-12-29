@@ -3,7 +3,7 @@
 // closest owned city on the right continent, buys/places a unit (updates a budget float).
 //
 // Layouts are retail; the PDB's cCivilization offsets do not apply here.
-// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /fp:fast (movss for locals, x87 for call results; no EH frame).
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (movss for locals, x87 for call results; no EH frame).
 #include "types.h"
 
 struct Vector3 { float x, y, z; };
@@ -62,7 +62,14 @@ public:
 
 struct Helper6c { uint8_t b[0x89 - 0x6c]; const Vec12* bf9700(int key); };   // 0x00bf9700
 
-struct CityList { City** begin; City** end; City** cap; };
+struct CityList {
+    City** begin;
+    City** end;
+    City** cap;
+    bool empty() const { return size() == 0; }
+    unsigned size() const { return (unsigned)(end - begin); }
+    City*& operator[](unsigned i) { return *(begin + i); }
+};
 struct CivList  { Civ** begin; Civ** end; };
 
 class Civ {
@@ -122,6 +129,7 @@ struct NounMgr {
 NounMgr*   NounManager();                            // 0x00b3d300
 RelMgr*    RelationshipManager();                    // 0x00b3d2c0
 PlanetMdl* PlanetModel();                            // 0x00b3d350
+extern char g_kGameModeCivilization;                 // 0x01654c05
 int        GetCurrentGameMode();                     // 0x00b5b800
 int        c9e6d0(int a, int b);                     // 0x00c9e6d0 (cdecl)
 
@@ -130,10 +138,11 @@ __forceinline bool PosNotKey(const Vector3* p)
     return p->x != g_ZeroPosKey.x || p->y != g_ZeroPosKey.y || p->z != g_ZeroPosKey.z;
 }
 
+// @ 0x00bf9e70
 void Civ::Step()
 {
-    if (((unsigned)cities.end - (unsigned)cities.begin & 0xfffffffcU) == 0) return;
-    City* first = *cities.begin;
+    if (cities.empty()) return;
+    City* first = cities[0];
     if (!first) return;
     if (b8a) return;
 
@@ -179,7 +188,7 @@ void Civ::Step()
     CityList* all = NounManager()->GetCities();
     City** it = all->begin;
     City** itEnd = all->end;
-    for (; it != itEnd; ++it) {
+    if (it != itEnd) do {
         City* c = *it;
         if (!c->GetOwner()) continue;
         if (c->GetOwner() == this) continue;
@@ -222,15 +231,14 @@ void Civ::Step()
         if (NounManager()->GetCurrentTerrainSphere()->c75420() <= 0 && !c->GetOwner()->b89)
             score = score * 16.0f;
         if (score > bestScore) { best = c; bestScore = score; }
-    }
-    (void)first;
+    } while (++it != itEnd);
 
     if (best) {
-        int count = (int)(cities.end - cities.begin);
         City* best2 = 0;
-        float score2 = 0.0f;
+        bestScore = 0.0f;
+        int count = (int)cities.size();
         for (int i = 0; i < count; i++) {
-            City* c = cities.begin[i];
+            City* c = cities[i];
             bool ok = false;
             if (difficulty >= 1 && c->bd8210() == PlanetModel()->GetContinent(best->sub34.GetPosition()))
                 ok = true;
@@ -239,10 +247,13 @@ void Civ::Step()
                         == PlanetModel()->GetContinent(best->sub34.GetPosition()))
                 ok = true;
             if (!ok) continue;
-            float d = PlanetModel()->DistanceBetweenPoints(c->sub120.GetPosition(), best->sub34.GetPosition());
-            float v = (2.0f - d / (PlanetModel()->b7e4d0() * 3.1415927f)) * 100.0f;
-            if (v > score2) { best2 = c; score2 = v; }
-        }
+            SpatialObj* from = &c->sub120;
+            const Vector3* to = best->sub34.GetPosition();
+            float d = PlanetModel()->DistanceBetweenPoints(from->GetPosition(), to);
+            PlanetMdl* planet = PlanetModel();
+            float v = (2.0f - d / (planet->b7e4d0() * 3.1415927f)) * 100.0f;
+            if (v > bestScore) { best2 = c; bestScore = v; }
+        } 
 
         if (best2) {
             int flag;
@@ -262,10 +273,10 @@ void Civ::Step()
                 if (r < (best2->bd81d0() != 2) + 1
                     && best2->bdb930(best2->bd81d0(), flag)) {
                     float cost = bf2170(best2->bd81d0(), flag);
-                    if (!(budget < cost) && bf2100(best2->bd81d0()) > 0) {
+                    if (budget >= cost && bf2100(best2->bd81d0()) > 0) {
                         int k = c9e6d0(best2->bd81d0(), flag);
                         const Vec12* p = helper.bf9700(k);
-                        best2->bddda0(best2->bd81d0(), flag, *p, GetCurrentGameMode() == 0x1654c05);
+                        best2->bddda0(best2->bd81d0(), flag, *p, GetCurrentGameMode() == (int)&g_kGameModeCivilization);
                         budget = budget - cost;
                     }
                 }

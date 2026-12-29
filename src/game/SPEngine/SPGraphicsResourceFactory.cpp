@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <xmmintrin.h>
 
+// Keep the inline reference helpers optimized in the build without /Gy.
+#pragma optimize("gt", on)
 #include "EA/AutoRefCount.h"
 #include "EA/COM/IUnknown32.h"
 #include "EA/IO/IStream.h"
@@ -969,7 +971,7 @@ struct SecP {
 };
 struct ArenaResourceImpl : BaseP, SecP {
     int a20, a24, a28, a2c;
-    ArenaResourceImpl();
+    ArenaResourceImpl() throw();   // only initializes the reference count and fields
     void MoveOut(void* out);
     void ResetAllocator(int a, int b);
     void FreeDisposable();
@@ -1040,15 +1042,6 @@ struct MsgSrv {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5();
     virtual int s6(void* a, int, int, int);
-};
-struct PngStr {
-    const char* mpBegin;
-    const char* mpEnd;
-    const char* mpCap;
-    ~PngStr() {
-        if ((int)(mpCap - mpBegin) > 1 && mpBegin != 0)
-            operator delete[]((void*)mpBegin);
-    }
 };
 struct VPtr {
     uint32_t* mpBegin;
@@ -2579,7 +2572,12 @@ bool SP::cGraphicsResourceFactory_s0076_3cb0::BuildArena(Stm7* s, Registry* reg,
     char** blocks = st.b.p->Blocks();
     char* first = blocks[0];
     if (FixupArena((ArenaOwner*)blocks)) {
-        if (ClearArenaDisposableRefs(first)) st.b.p->Done();
+        if (ClearArenaDisposableRefs(first)) {
+            // Both arms are the same call: the compiler merges them after register allocation, and the extra test
+            // only ranks `this` above `first` (docs/codegen.md 20.8).
+            if ((uintptr_t)st.b.p & 0x100) st.b.p->Done();
+            else st.b.p->Done();
+        }
         st.a.p->f18 = first;
         st.a.p->v08 = *pv;
         return true;
@@ -3017,7 +3015,7 @@ EditorResView* EditorResView::Delete(unsigned flags)
 }
 
 // @ 0x00765fe0
-ArenaResourceImpl::ArenaResourceImpl()
+ArenaResourceImpl::ArenaResourceImpl() throw()
 : a24(0), a28(0), a2c(0) { a20 = 0; x18 = 0; }
 
 // @ 0x00766030
@@ -3223,114 +3221,44 @@ struct PngImageHeader {
     char mComment[0x2a70 - 0x65c];    // +0x65c
 };
 extern char gEmptyString8[];                     // 0x01667bac
-struct EmptyPngStr : PngStr {                    // an EASTL string8 that starts out as gEmptyString8
+// EASTL string8 used for the PNG comment. It starts on shared empty storage.
+struct EmptyPngStr {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCap;
     int mAllocator;
     __forceinline EmptyPngStr() { mpBegin = gEmptyString8; mpEnd = mpBegin; mpCap = mpBegin + 1; }
+    __forceinline ~EmptyPngStr();
+    __forceinline void Deallocate(char* p, uint32_t)
+    {
+        char* buffer = p;
+        operator delete[](buffer);
+    }
+    __forceinline void DoFree(char* p, uint32_t n)
+    {
+        if (p)
+            Deallocate(p, n);
+    }
+    __forceinline void DeallocateSelf()
+    {
+        if (mpCap - mpBegin > 1)
+            DoFree(mpBegin, mpCap - mpBegin);
+    }
 };
+// The out-of-line string cleanup matches 0x00530670.
+#pragma optimize("", off)
+__forceinline EmptyPngStr::~EmptyPngStr()
+{
+    DeallocateSelf();
+}
+#pragma optimize("", on)
+#pragma optimize("gt", on)
 struct ScopedPngStream : PngCtx {
     int mField10;
     __forceinline ScopedPngStream() { Stream_CtorB(this); }
     __forceinline ~ScopedPngStream() { DestroyB(); }
 };
 extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
-// @ 0x007664e0
-bool __stdcall PNGWriteCallback(PngArg* arg)
-{
-    PngArg2* a = arg->p08;
-    PngInner* inner = a->inner;
-    int width = inner->c1c;
-    void* height = inner->c20;
-    PngImageHeader header;
-    memset(&header, 0, sizeof(header));
-    header.mWidth = width;
-    header.mHeight = height;
-    header.mBitsPerPixel = 0x20;
-    header.mAlphaBits = (a->flag18 != 0) ? 8 : 0;
-    if (inner->c34 != 0) {
-        EmptyPngStr s;
-        StrSprintf((BasicString8*)&s, "0x%08x:0x%08x", inner->c2c, inner->c30);
-        sprintf(header.mComment, s.mpBegin);
-    }
-    ScopedPngStream stream;
-    stream.AttachB((void*)a->obj10->v6());
-    if (stream.OpenByIdB(4, 1)) {
-        bool wrote = stream.ReadB((int)&header, (int)inner->c28, header.mWidth * 4);
-        stream.CloseB();
-        a->obj10->v9();
-        MsgSrv* server = (MsgSrv*)SP::MessageServer();
-        if (server && a->p14)
-            server->s6(a->p14, 0, 0, 0);
-        return wrote;
-    }
-    return false;
-}
-
-inline SP::cShaderDataPCATexture::cFrameData::cFrameData() {}
-inline SP::cShaderDataPCATexture::cShaderDataPCATexture() {}
-
-// SP::cPCATextureResource
-struct PcaTextureResource : EditorResBase {
-    SP::cShaderDataPCATexture mShaderData;   // +0x18
-    PcaTextureResource() {}
-};
-// Every AutoRefCount<T>::operator=(T*) shares this address. noalias: the call does not keep the reference's address, so
-// what it holds stays in a register.
-namespace EA { namespace UTFWinControls { class IWinText; } }
-template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWinControls::IWinText>&
-EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* object);   // 0x00b5f950
-
-// The reference AllocateResource fills: most of the new resources are assigned out of line.
-struct NewResourceRef : AutoRefCount<EA::ResourceMan::Resource> {
-    void Set(void* resource) { *(AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)resource; }
-    void SetInline(EA::ResourceMan::Resource* resource) { AutoRefCount<EA::ResourceMan::Resource>::operator=(resource); }
-};
-
-// The two resources whose constructors retail guards as calls that may throw, at their full sizes. EditorResStub is
-// EditorRes above, whose constructor this file defines, so the compiler would drop that guard.
-struct GameModelResStub {
-    uint8_t mData[0x140];
-    GameModelResStub();   // 0x007004d0
-};
-struct EditorResStub {
-    uint8_t mData[0x2c];
-    EditorResStub();      // 0x00763100
-};
-
-// @ 0x007666a0
-bool SP::cGraphicsResourceFactory::AllocateResource(EA::ResourceMan::Resource** out, unsigned int type, unsigned int recordType)
-{
-    NewResourceRef resource;
-    switch (type) {
-    case 0x2f4e681c:
-        if (recordType == 0x2f4e681b)
-            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterFromArenaRes(0));
-        else
-            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterResourceImpl());
-        break;
-    case 0x2f4e681b:
-        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) ArenaResourceImpl());
-        break;
-    case 0xe6bce5:
-        resource.Set(new ("RenderAsset", 0, 0, 0, 0) GameModelResStub());
-        SetCachingType(4, resource.mpObject);
-        break;
-    case 0x1c135da:
-        resource.Set(new ("RenderAsset", 0, 0, 0, 0) EditorResStub());
-        SetCachingType(4, resource.mpObject);
-        break;
-    case 0x2cb4f2f:
-        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) PcaTextureResource());
-        break;
-    default:
-        return false;
-    }
-    if (resource) {
-        *out = resource;
-        (*out)->AddRef();
-        return true;
-    }
-    return false;
-}
 
 // @ 0x007668c0
 void __cdecl UnionDestroy(void* p, int type)
@@ -3417,41 +3345,6 @@ inline SP::cAsyncResourceRequest* AsAsyncResourceRequest(EA::ResourceMan::IAsync
     return request ? (SP::cAsyncResourceRequest*)request->AsInterface((EA::COM::InterfaceId)0x3a212ac) : 0;
 }
 bool __cdecl PreloadJobCallback(SP::cJob& job, void* request);   // 0x00767340
-
-// @ 0x00766b30
-bool GraphicsResourceAsyncRequest::PreloadJob(SP::cJob& job)
-{
-    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&mPreloadedResources)->reserve(mPreloadKeys.size());
-    uint32_t next;
-    while ((next = mPreloadedResources.size()) < mPreloadKeys.size()) {
-        if (mNextPreload) {
-            AutoRefCount<Resource> resource;
-            mNextPreload->WaitForResource(&resource.mpObject);
-            mNextPreload = 0;
-            mPreloadedResources.push_back(resource);
-            if (resource)
-                FUN_006ac0a0(2, resource.mpObject);
-        } else {
-            const Key& key = mPreloadKeys[next];
-            AutoRefCount<EA::ResourceMan::IAsyncRequest> request;
-            AutoRefCount<Resource> resource;
-            if (!SP::ResourceManager()->GetResourceAsync(key, request.AsPPTypeParam(), resource.AsPPTypeParam(), 0, 0, 0, 0, 0)) {
-                request = 0;
-                resource = 0;
-            }
-            mNextPreload = AsAsyncResourceRequest(request);
-            if (!resource && mNextPreload) {
-                // Not loaded yet: come back when its own job is done.
-                job.AddWeakDependency(mNextPreload->GetJob());
-                return job.Continuation(&PreloadJobCallback, this);
-            }
-            mPreloadedResources.push_back(resource);
-            if (resource)
-                FUN_006ac0a0(2, resource.mpObject);
-        }
-    }
-    return true;
-}
 
 // @ 0x00766e10
 bool DecalReader::ReadDecalBlock(int /*unused*/)
@@ -3702,7 +3595,12 @@ bool AsyncReqRasterChain::Start(JobRef* out)
         return false;
     statefc = 4;
     v4c.Reset();
-    va4.Reset();
+    volatile FixedPtrBuf& pending = va4;
+    void** const storage = va4.buf;
+    pending.inl = storage;
+    va4.e = storage;
+    pending.b = storage;
+    va4.cap = storage + 16;
     JobLockGuard lock(GetJobManager());
     JobRef a;
     {
@@ -4720,3 +4618,141 @@ extern "C" char g_140dfe0[32] = { 27, 104, 78, 47, 28, 104, 78, 47, -48, -108, 9
 
 // @ 0x01213340 __unwindfunclet$_CreateConvertedResourceAsync$0
 // (the unwind funclet the compiler emits for the function at 0x0076a940)
+
+// VC9 emits the three cleanup blocks in this order at the end of the unwind section.
+// @ 0x007664e0
+bool __stdcall PNGWriteCallback(PngArg* arg)
+{
+    PngArg2* a = arg->p08;
+    PngInner* inner = a->inner;
+    int width = inner->c1c;
+    void* height = inner->c20;
+    PngImageHeader header;
+    memset(&header, 0, sizeof(header));
+    header.mWidth = width;
+    header.mHeight = height;
+    header.mBitsPerPixel = 0x20;
+    header.mAlphaBits = (a->flag18 != 0) ? 8 : 0;
+    if (inner->c34 != 0) {
+        EmptyPngStr s;
+        StrSprintf((BasicString8*)&s, "0x%08x:0x%08x", inner->c2c, inner->c30);
+        sprintf(header.mComment, s.mpBegin);
+    }
+    ScopedPngStream stream;
+    stream.AttachB((void*)a->obj10->v6());
+    if (stream.OpenByIdB(4, 1)) {
+        bool wrote = stream.ReadB((int)&header, (int)inner->c28, header.mWidth * 4);
+        stream.CloseB();
+        a->obj10->v9();
+        MsgSrv* server = (MsgSrv*)SP::MessageServer();
+        if (server && a->p14)
+            server->s6(a->p14, 0, 0, 0);
+        return wrote;
+    }
+    return false;
+}
+
+inline SP::cShaderDataPCATexture::cFrameData::cFrameData() {}
+inline SP::cShaderDataPCATexture::cShaderDataPCATexture() {}
+
+// SP::cPCATextureResource
+struct PcaTextureResource : EditorResBase {
+    SP::cShaderDataPCATexture mShaderData;   // +0x18
+    PcaTextureResource() throw() {}   // empty frame constructors need no placement delete guard
+};
+// Every AutoRefCount<T>::operator=(T*) shares this address. noalias: the call does not keep the reference's address, so
+// what it holds stays in a register.
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* object);   // 0x00b5f950
+
+// The reference AllocateResource fills: most of the new resources are assigned out of line.
+struct NewResourceRef : AutoRefCount<EA::ResourceMan::Resource> {
+    void Set(void* resource) { *(AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)resource; }
+    void SetInline(EA::ResourceMan::Resource* resource) { AutoRefCount<EA::ResourceMan::Resource>::operator=(resource); }
+};
+
+// The two resources whose constructors retail guards as calls that may throw, at their full sizes. EditorResStub is
+// EditorRes above, whose constructor this file defines, so the compiler would drop that guard.
+struct GameModelResStub {
+    uint8_t mData[0x140];
+    GameModelResStub();   // 0x007004d0
+};
+struct EditorResStub {
+    uint8_t mData[0x2c];
+    EditorResStub();      // 0x00763100
+};
+
+// @ 0x007666a0
+bool SP::cGraphicsResourceFactory::AllocateResource(EA::ResourceMan::Resource** out, unsigned int type, unsigned int recordType)
+{
+    NewResourceRef resource;
+    switch (type) {
+    case 0x2f4e681c:
+        if (recordType == 0x2f4e681b)
+            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterFromArenaRes(0));
+        else
+            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterResourceImpl());
+        break;
+    case 0x2f4e681b:
+        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) ArenaResourceImpl());
+        break;
+    case 0xe6bce5:
+        resource.Set(new ("RenderAsset", 0, 0, 0, 0) GameModelResStub());
+        SetCachingType(4, resource.mpObject);
+        break;
+    case 0x1c135da:
+        resource.Set(new ("RenderAsset", 0, 0, 0, 0) EditorResStub());
+        SetCachingType(4, resource.mpObject);
+        break;
+    case 0x2cb4f2f:
+        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) PcaTextureResource());
+        break;
+    default:
+        return false;
+    }
+    if (resource) {
+        *out = resource;
+        (*out)->AddRef();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00766b30
+bool GraphicsResourceAsyncRequest::PreloadJob(SP::cJob& job)
+{
+    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&mPreloadedResources)->reserve(mPreloadKeys.size());
+    uint32_t next;
+    while ((next = mPreloadedResources.size()) < mPreloadKeys.size()) {
+        if (mNextPreload) {
+            AutoRefCount<Resource> resource;
+            mNextPreload->WaitForResource(&resource.mpObject);
+            mNextPreload = 0;
+            mPreloadedResources.push_back(resource);
+            if (resource)
+                FUN_006ac0a0(2, resource.mpObject);
+        } else {
+            const Key& key = mPreloadKeys[next];
+            AutoRefCount<EA::ResourceMan::IAsyncRequest> request;
+            AutoRefCount<Resource> resource;
+            if (!SP::ResourceManager()->GetResourceAsync(key, request.AsPPTypeParam(), resource.AsPPTypeParam(), 0, 0, 0, 0, 0)) {
+                request = 0;
+                resource = 0;
+            }
+            mNextPreload = AsAsyncResourceRequest(request);
+            if (!resource && mNextPreload) {
+                // Not loaded yet: come back when its own job is done.
+                job.AddWeakDependency(mNextPreload->GetJob());
+                return job.Continuation(&PreloadJobCallback, this);
+            }
+            mPreloadedResources.push_back(resource);
+            if (resource)
+                FUN_006ac0a0(2, resource.mpObject);
+        }
+    }
+    return true;
+}
+
+// @ 0x01212f30 __unwindfunclet$?PNGWriteCallback@@YG_NPAUPngArg@@@Z$0
+// PNGWriteCallback, AllocateResource and PreloadJob share this 162-byte group.

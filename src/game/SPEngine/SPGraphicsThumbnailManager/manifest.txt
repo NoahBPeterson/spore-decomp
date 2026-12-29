@@ -116,3 +116,5 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FitBoundsToFrustum@FitJob@@QAEDPAUSphereVec@@PAVcViewer@SP@@PBM2PAM@Z  007b6d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?HandleMessage@cTestScript@SP@@QAEXPAX000@Z  007bfaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FitViewerToBounds@@YGXPBMPAVcViewer@SP@@HM@Z  007b55f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Initialize@cThumbnailManager_s007c_13f0@SPL@@QAE_NXZ  007c13f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z$0  01214cc0  /Ob2 /Oi /Oy /MD /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00cdcf70  1413  not reconstructed - SP::cTribeModeStrategy::StartCvgTransitionCinematic: the 1413-byte cinematic-transition entry point seeding the transition-target vector and timeline slots, wiring terrain/creature state, walking the game-data vector per-object setup and playing the coverage transition; nested loops and ownership transfers with fields unrecovered
