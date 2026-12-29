@@ -8855,7 +8855,7 @@ struct cPlanetModelRenderer {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
-    int CreateModel(const cSPTransform_s00b9d820& t, PropertyList* list);  // 0x54
+    virtual int CreateModel(const cSPTransform_s00b9d820& t, PropertyList* list);  // 0x54
 };
 struct cPlanetModel {
     u32 pad00[9];
@@ -8903,7 +8903,7 @@ struct CityInfo {
 };
 struct CityInfoVector {
     CityInfo* mpBegin; CityInfo* mpEnd; CityInfo* mpCapacity;
-    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline int size() const { return mpEnd - mpBegin; }
     CityInfo* erase(CityInfo* first, CityInfo* last);           // 0x00ae5d10
     void DoInsertValue(CityInfo* pos, const CityInfo& value);   // 0x00ae5d60
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -8919,12 +8919,15 @@ struct SimSingleton {
     u32 pad20[0x23];
     int mNumPlacedCities;   // +0xac
     int mLastCityIndex;     // +0xb0
-    SimSingleton();   // 0x00ae5c30
-    __forceinline void ReseedTimers(const Vec3_b137d0* pos) { ((::Ns00ae2e20::Sim*)this)->ReseedTimers((float *)pos); }
+    __forceinline void ReseedTimers(Vec3_b137d0* pos) { ((::Ns00ae2e20::Sim*)this)->ReseedTimers(&pos->x); }
     struct Spawned { u32 pad[0xd]; CityObject* mpCity; }*
         FUN_00ae49d0(void* cb, int empire, const Vec3_b137d0* pos, int kind, u32 type,
                      CityInfo* info, const Quaternion_s00b9d820* orient, int flag);  // 0x00ae49d0
-    __forceinline static SimSingleton* Get() { if (!::g_SimSingleton) ::g_SimSingleton = (::SimSingleton*)new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton(); return (SimSingleton*)::g_SimSingleton; }
+    __forceinline static SimSingleton* Get() {
+        if (!::g_SimSingleton)
+            ::g_SimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) ::SimSingleton();
+        return reinterpret_cast<SimSingleton*>(::g_SimSingleton);
+    }
 };
 
 struct NotOnContinent {
@@ -8953,9 +8956,9 @@ __forceinline cGameData** RemoveIf(cGameData** first, cGameData** last, NotNearW
     return first;
 }
 __forceinline void CubeFaceCoords(const Vec3_b137d0& p, float half, int& u, int& v) {
-    float ax = p.x < 0 ? -p.x : p.x;
-    float ay = p.y < 0 ? -p.y : p.y;
-    float az = p.z < 0 ? -p.z : p.z;
+    float ax = fabsf(p.x);
+    float ay = fabsf(p.y);
+    float az = fabsf(p.z);
     if (az >= ax && az >= ay) {
         u = SseTruncToInt((p.x / p.z + 1.0f) * half);
         v = SseTruncToInt((p.y / az + 1.0f) * half);
@@ -9005,10 +9008,10 @@ void FUN_00b9d820(void)
     cPlanetModel* planet = PlanetModel();
     program.SetVar("water_fraction", planet->FUN_ec50());
     program.Run();
-    int numCities = (int)program.GetVar("num_cities");
-    int numNpcCities = (int)program.GetVar("num_npc_cities_on_player_continent");
-    g_PopulationMin = (int)program.GetVar("population_min");
-    g_PopulationMax = (int)program.GetVar("population_max");
+    int numCities = SseTruncToInt(program.GetVar("num_cities"));
+    int numNpcCities = SseTruncToInt(program.GetVar("num_npc_cities_on_player_continent"));
+    g_PopulationMin = SseTruncToInt(program.GetVar("population_min"));
+    g_PopulationMax = SseTruncToInt(program.GetVar("population_max"));
     g_WealthMin = program.GetVar("wealth_min");
     g_WealthMax = program.GetVar("wealth_max");
 
