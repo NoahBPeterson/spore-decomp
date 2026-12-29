@@ -4021,23 +4021,29 @@ void Scenario9::SwitchAct(int mode, int ia, int ib, char c4, bool c5)
 // @ 0x00f46450
 int Scenario9::f46450(int param)
 {
-    State* s = mpManager;
-    if ((int)(s->slots.e - s->slots.b) >= 0x400)
-        return -1;
-    int id = s->slots.mNextId;
-    s->slots.mNextId = id + 1;
-    uint32_t idv = (uint32_t)id;
-    Slot* ns = mpManager->slots.Find((int *)&idv);
-    BlobE90 a;
-    ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());
-    a.FUN_00dfce90();
-    FUN_00f43af0(id, param);
-    TmpB b;
-    b.FUN_00f2d680();
-    FUN_00f42a50(&b, param);
-    ((SlotSub70*)((char*)ns + 0x70))->FUN_00f438f0((uint32_t)((mpManager->m240 - mpManager->m23c) / 0x534), &b);
-    b.FUN_00dfbba0();
-    return id;
+    int ret = -1;
+    SlotVec& slots = mpManager->slots;
+    if (slots.e - slots.b < 0x400)
+    {
+        int idv = mpManager->slots.mNextId;
+        int id = idv;
+        mpManager->slots.mNextId = id + 1;
+        State* s2 = mpManager;
+        Slot* ns = s2->slots.Find(&idv);
+        BlobE90 a;
+        ns->FUN_00dfee80((ns_f455e0::Slot *)a.FUN_00f2d260());
+        a.FUN_00dfce90();
+        FUN_00f43af0(id, param);
+        TmpB b;
+        b.FUN_00f2d680();
+        FUN_00f42a50(&b, param);
+        char** p23 = &mpManager->m23c;
+        _ReadWriteBarrier();
+        ((SlotSub70*)((char*)ns + 0x70))->FUN_00f438f0((p23[1] - p23[0]) / 0x534, &b);
+        b.FUN_00dfbba0();
+        ret = id;
+    }
+    return ret;
 }
 
 } // namespace ns_f455e0
