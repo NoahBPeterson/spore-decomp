@@ -1199,7 +1199,7 @@ struct HashBase {
     void ctorH(u32, void*, void*, void*, u32, void*, void*);   // 0x00a24160
     void rehashA(u32);                                          // 0x00a22220
     void rehashB(u32);                                          // 0x00a22370
-    void DoFreeNodes(void*, unsigned int);                      // 0x00a1b6c0
+    void DoFreeNodes(void*, unsigned int) throw();              // 0x00a1b6c0
     __forceinline void DoFreeNodes(void* a, void* b) { DoFreeNodes(a, (unsigned int)b); }
 };
 template<class R, class A1> static inline R vc_s00a2_a020(void* o, int off, A1 a1)
@@ -1785,9 +1785,6 @@ struct FixedVec11Obj : FixedVecStorage11<1001> {
 // ---- items of slice s00a31f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern char vt_0140de80[];
 extern char vt_01403934[];
-extern char vtbl_PaintSystem[];       // 0x013eb394
-extern char vtbl_01452d38[];
-extern char vtbl_01452d24[];
 namespace EA {
 namespace Audio {
 struct Command_s00a3_1f20 {
@@ -1842,61 +1839,20 @@ struct OMFree {
     void DoFreeNodes(uint32_t nodes, uint32_t count);      // 0x00a1b6c0
 };
 struct HT : HashBase {
-    void Key_Free(uint32_t, uint32_t);          // 0x007611f0
-    __forceinline void TS_Free(uint32_t a, uint32_t b) { HashBase::DoFreeNodes((void*)a, b); }
-    void F68fb70(uint32_t, uint32_t);
-    __forceinline void F24480(uint32_t a, uint32_t b);
-    __forceinline void F2add0(uint32_t a, uint32_t b);
-    __forceinline void F2f6e0(uint32_t a, uint32_t b);            // table of fixed_hash_map<uint,float,...>
-    __forceinline void F276e0(uint32_t a, uint32_t b);            // Subscription table
-    __forceinline void F26f30(uint32_t a, uint32_t b);
+    void Key_Free(uint32_t, uint32_t) throw();          // 0x007611f0
+    void F68fb70(uint32_t, uint32_t) throw();
     void Fb6fdf0(uint32_t, uint32_t);
-    __forceinline void RbNuke(uint32_t node) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)node); }
 };
 namespace EA { namespace Thread { struct Condition_s009215c0 { ~Condition_s009215c0(); }; } }
 void __fastcall FUN_00922e10(void** self);
 struct SimpleA {
-    __forceinline void a26da0(); void a222c0(); __forceinline void a23920(); void ilb(); void a227d0();
+    __forceinline void a26da0(); void a222c0(); __forceinline void a23920(); void ilb() throw(); void a227d0();
     __forceinline void f11e64d0() { StreamImpl_resetLock(this); }
     __forceinline void mutexDtor() { ((EA::Thread::Mutex*)this)->~Mutex(); }
     __forceinline void f921e40() { ((EA::Thread::Condition_s009215c0*)this)->~Condition_s009215c0(); }
     __forceinline void f922e10() { FUN_00922e10((void**)this); }
 };
-template<int I> static inline void PoolTail(uint32_t* d)
-{
-    uint32_t* p = (uint32_t*)d[I];
-    d[I + 2] = 0;
-    if (d[I + 1] > 1 && p != (uint32_t*)d[I + 0xb]) {
-        if (p < (uint32_t*)d[I + 8] || (uint32_t*)d[I + 9] <= p)
-            operator delete[](p);
-        else {
-            *p = d[I + 6];
-            d[I + 6] = (uint32_t)p;
-        }
-    }
-}
-template<int I> static inline void NoPoolTail(uint32_t* d)
-{
-    d[I + 2] = 0;
-    if (d[I + 1] > 1)
-        operator delete[]((void*)d[I]);
-}
-template<int I> static inline void FixedBuf(uint32_t* d)       // fixed_vector buffer, I+4 = inline buffer
-{
-    uint32_t p = d[I];
-    if (p != 0 && p != d[I + 4])
-        operator delete[]((void*)p);
-}
-template<int I> static inline void CountedBuf(uint32_t* d)     // new[] with count cookie
-{
-    uint32_t p = d[I];
-    if (p != 0 && *(uint32_t*)(p - 4) != 0)
-        operator delete[]((void*)p);
-}
-struct SystemDtor {
-    void Destroy();
-};
-#define HTBASE(I) ((HT*)&d[(I) - 1])
+
 struct InnerMap {
     uint32_t pad;
     uint32_t* mpBuckets;
@@ -13839,7 +13795,7 @@ HNodeV* NodePool_s00a2_e650::Alloc(const SrcPair* src)
 }
 
 // @ 0x00a2f6e0
-void NodeAllocator::DoFreeNodes(HashNode0** pNodeArray, u32 n)
+void NodeAllocator::DoFreeNodes(HashNode0** pNodeArray, u32 n) throw()
 {
 	for (u32 i = 0; i < n; ++i) {
 		HashNode0* pNode = pNodeArray[i];
@@ -15286,94 +15242,233 @@ uint32_t* OuterMap::operator_index(uint32_t* key)
     return (uint32_t*)&self->insert(port_a323e0::Pair(k, port_a323e0::Value())).first->second;
 }
 
-// @ 0x00a32550
-void SystemDtor::Destroy()
-{
-    uint32_t* d = (uint32_t*)this;
-    d[0] = (uint32_t)vtbl_01452d38;
-    d[1] = (uint32_t)vtbl_01452d24;
-    HTBASE(0x56efe)->Key_Free(d[0x56efe], d[0x56eff]);
-    NoPoolTail<0x56efe>(d);
-    FixedBuf<0x56edf>(d);
-    ((SimpleA*)((char*)this + 0x15b77c))->a26da0();
-    if (d[0x56dde])
-        (*(void (__thiscall**)(void*))(*(uint32_t*)d[0x56dde] + 8))((void*)d[0x56dde]);
-    CountedBuf<0x56dce>(d);
-    HTBASE(0x563d5)->F24480(d[0x563d5], d[0x563d6]);
-    PoolTail<0x563d5>(d);
-    ((PoolList*)((char*)this + 0x157c60))->FreeNodes();
-    HTBASE(0x55d11)->F24480(d[0x55d11], d[0x55d12]);
-    PoolTail<0x55d11>(d);
-    ((SimpleA*)((char*)this + 0x157438))->ilb();
-    HTBASE(0x4dffb)->TS_Free(d[0x4dffb], d[0x4dffc]);
-    PoolTail<0x4dffb>(d);
-    HTBASE(0x4de58)->F68fb70(d[0x4de58], d[0x4de59]);
-    PoolTail<0x4de58>(d);
-    HTBASE(0x4dde0)->TS_Free(d[0x4dde0], d[0x4dde1]);
-    PoolTail<0x4dde0>(d);
-    FixedBuf<0x4dda7>(d);
-    FixedBuf<0x4d9b5>(d);
-    HTBASE(0x4ca03)->F68fb70(d[0x4ca03], d[0x4ca04]);
-    PoolTail<0x4ca03>(d);
-    FixedBuf<0x4c610>(d);
-    HTBASE(0x4b65e)->F68fb70(d[0x4b65e], d[0x4b65f]);
-    PoolTail<0x4b65e>(d);
-    FixedBuf<0x4b26b>(d);
-    HTBASE(0x4a2b9)->F68fb70(d[0x4a2b9], d[0x4a2ba]);
-    PoolTail<0x4a2b9>(d);
-    HTBASE(0x49dee)->F2add0(d[0x49dee], d[0x49def]);
-    PoolTail<0x49dee>(d);
-    HTBASE(0x46cf3)->F2f6e0(d[0x46cf3], d[0x46cf4]);
-    PoolTail<0x46cf3>(d);
-    HTBASE(0x468f7)->TS_Free(d[0x468f7], d[0x468f8]);
-    PoolTail<0x468f7>(d);
-    HTBASE(0x466ef)->F24480(d[0x466ef], d[0x466f0]);
-    PoolTail<0x466ef>(d);
-    ((SimpleA*)((char*)this + 0x119ba4))->a23920();
-    HTBASE(0x462ed)->TS_Free(d[0x462ed], d[0x462ee]);
-    PoolTail<0x462ed>(d);
-    HTBASE(0x462e5)->F26f30(d[0x462e5], d[0x462e6]);
-    NoPoolTail<0x462e5>(d);
-    HTBASE(0x4629f)->TS_Free(d[0x4629f], d[0x462a0]);
-    PoolTail<0x4629f>(d);
-    ((HT*)&d[0x46297])->RbNuke(d[0x4629a]);
-    HTBASE(0x46290)->Fb6fdf0(d[0x46290], d[0x46291]);
-    NoPoolTail<0x46290>(d);
-    HTBASE(0x46288)->Fb6fdf0(d[0x46288], d[0x46289]);
-    NoPoolTail<0x46288>(d);
-    HTBASE(0x46280)->Fb6fdf0(d[0x46280], d[0x46281]);
-    NoPoolTail<0x46280>(d);
-    HTBASE(0x2010a)->F276e0(d[0x2010a], d[0x2010b]);
-    PoolTail<0x2010a>(d);
-    HTBASE(0xcf6)->TS_Free(d[0xcf6], d[0xcf7]);
-    PoolTail<0xcf6>(d);
-    HTBASE(0x8fa)->TS_Free(d[0x8fa], d[0x8fb]);
-    PoolTail<0x8fa>(d);
-    HTBASE(0x4fe)->F24480(d[0x4fe], d[0x4ff]);
-    PoolTail<0x4fe>(d);
-    HTBASE(0x102)->TS_Free(d[0x102], d[0x103]);
-    PoolTail<0x102>(d);
-    CountedBuf<0xe9>(d);
-    CountedBuf<0xd5>(d);
-    CountedBuf<0xc1>(d);
-    CountedBuf<0xad>(d);
-    CountedBuf<0x99>(d);
-    CountedBuf<0x85>(d);
-    if (d[0x7e])
-        (*(void (__thiscall**)(void*))(*(uint32_t*)d[0x7e] + 4))((void*)d[0x7e]);
-    ((SimpleA*)((char*)this + 0x198))->a227d0();
-    ((SimpleA*)((char*)this + 0xf8))->f11e64d0();
-    ((SimpleA*)((char*)this + 0xb8))->mutexDtor();
-    d[0x28] = (uint32_t)vt_0140de80;
-    d[0x27] = (uint32_t)vt_01403934;
-    ((SimpleA*)((char*)this + 0x28))->f921e40();
-    ((SimpleA*)((char*)this + 0x20))->f922e10();
-    if (d[2]) {
-        uint32_t h = d[2];
-        d[2] = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)d[3], (const unsigned int*)d[4], d[5], d[6]);
+// Containers of the audio system as its destructor sees them: each one frees its nodes, then its bucket array.
+struct SysTableHead {                       // eastl::hashtable without node pool, 0x20 bytes
+    uint32_t  mHash;
+    uint32_t* mpBucketArray;                // +0x04
+    uint32_t  mnBucketCount;                // +0x08
+    uint32_t  mnElementCount;               // +0x0c
+    float     mfMaxLoadFactor;              // +0x10
+    float     mfGrowthFactor;               // +0x14
+    uint32_t  mnNextResize;                 // +0x18
+};
+template<class Table, class Nodes, void (Table::*FreeNodes)(Nodes, uint32_t)>
+struct SysTable : SysTableHead {
+    uint32_t mAllocator;
+    __forceinline ~SysTable()
+    {
+        (((Table*)this)->*FreeNodes)((Nodes)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        FreeBuckets(mpBucketArray, mnBucketCount);
     }
-    d[1] = (uint32_t)vtbl_PaintSystem;
+    __forceinline void FreeBuckets(uint32_t* pBuckets, uint32_t n)
+    {
+        if (n > 1)
+            operator delete[](pBuckets);
+    }
+};
+template<class Table, class Nodes, void (Table::*FreeNodes)(Nodes, uint32_t)>
+struct SysFixedTable : SysTableHead {       // with fixed_hashtable_allocator
+    uint32_t* mpFree;                       // +0x1c
+    uint32_t  mpNext;                       // +0x20
+    uint32_t* mpPoolBegin;                  // +0x24
+    uint32_t* mpPoolEnd;                    // +0x28
+    uint32_t  mnNodeSize;                   // +0x2c
+    uint32_t* mpBucketBuffer;               // +0x30
+    __forceinline ~SysFixedTable()
+    {
+        (((Table*)this)->*FreeNodes)((Nodes)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        FreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    __forceinline void PoolFree(void* p) { *(uint32_t**)p = mpFree; mpFree = (uint32_t*)p; }
+    __forceinline void Dealloc(void* p, uint32_t n)
+    {
+        if (p != mpBucketBuffer) {
+            if (p >= mpPoolBegin && p < mpPoolEnd)
+                PoolFree(p);
+            else
+                operator delete[](p);
+        }
+    }
+    __forceinline void FreeBuckets(uint32_t* pBuckets, uint32_t n)
+    {
+        if (n > 1)
+            Dealloc(pBuckets, (n + 1) * 4);
+    }
+};
+struct SysFixedVector { // eastl::fixed_vector of a trivial type
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator;
+    uint32_t* mpPoolBegin;                  // +0x10
+    __forceinline ~SysFixedVector()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct SysVector {                          // vector that keeps its size in front of the block
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    __forceinline ~SysVector()
+    {
+        if (mpBegin && mpBegin[-1])
+            operator delete[](mpBegin);
+    }
+};
+template<int kSlot> struct SysRef {         // owning pointer, released through virtual slot kSlot
+    void* mp;
+    __forceinline ~SysRef()
+    {
+        if (mp)
+            (*(void (__thiscall**)(void*))(*(uint32_t*)mp + kSlot))(mp);
+    }
+};
+template<char* pVtable> struct SysAllocator {
+    uint32_t mpVtable;
+    __forceinline ~SysAllocator() { mpVtable = (uint32_t)pVtable; }
+};
+struct SysHandlerBase { virtual void HandleMessage(); __forceinline ~SysHandlerBase() {} };
+struct SysAutoHandler {
+    uint32_t mpServer; uint32_t mpHandler; uint32_t mpIds; uint32_t mnIds; uint32_t mnPriority;
+    __forceinline ~SysAutoHandler()
+    {
+        if (mpServer) {
+            const uint32_t pServer = mpServer;
+            mpServer = 0;
+            EA::Messaging::RemoveHandler((EA::Messaging::Server*)pServer, (EA::Messaging::IHandler*)mpHandler, (const unsigned int*)mpIds, mnIds, mnPriority);
+        }
+    }
+};
+template<void (SimpleA::*Destroy)()> struct SysObject { uint32_t mFirst; __forceinline ~SysObject() { (((SimpleA*)this)->*Destroy)(); } };
+struct SysNodeTree { uint32_t mRaw[3]; uint32_t mpRoot; __forceinline ~SysNodeTree() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mpRoot); } };
+struct SysPromptList { uint32_t mpNext; __forceinline ~SysPromptList() { ((PoolList*)this)->FreeNodes(); } };
+struct SysRefs { uint32_t mpBegin; __forceinline void Free() { ((SimpleA*)this)->a26da0(); } };
+struct SysBuffer {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator; uint32_t* mpPoolBegin;
+    __forceinline void Free() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
+};
+struct SysIdTable : SysTableHead {
+    uint32_t mAllocator;
+    __forceinline void Free()
+    {
+        ((HT*)this)->Key_Free((uint32_t)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        FreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    __forceinline void FreeBuckets(uint32_t* pBuckets, uint32_t n) { if (n > 1) operator delete[](pBuckets); }
+};
+struct SysInterface { virtual void Init(); };
+struct SystemDtor : SysInterface, SysHandlerBase {
+    virtual void Init(); virtual void HandleMessage();
+    ~SystemDtor();
+    SysAutoHandler mAutoMsg;                                 // +0x8
+    char pad_1c[0x4];
+    SysObject<&SimpleA::f922e10> mTickThread;                // +0x20
+    char pad_24[0x4];
+    SysObject<&SimpleA::f921e40> mTickCondition;             // +0x28
+    char pad_2c[0x70];
+    SysAllocator<vt_01403934> mAllocator;                    // +0x9c
+    SysAllocator<vt_0140de80> mAllocator2;                   // +0xa0
+    char pad_a4[0x14];
+    SysObject<&SimpleA::mutexDtor> mMutex;                   // +0xb8
+    char pad_bc[0x3c];
+    SysObject<&SimpleA::f11e64d0> mDebugChannel;             // +0xf8
+    char pad_fc[0x9c];
+    SysObject<&SimpleA::a227d0> mResourceDeviceDriver;       // +0x198
+    char pad_19c[0x5c];
+    SysRef<4> mpConfiguration;                               // +0x1f8
+    char pad_1fc[0x18];
+    SysVector mQueue0;                                       // +0x214
+    char pad_220[0x44];
+    SysVector mQueue1;                                       // +0x264
+    char pad_270[0x44];
+    SysVector mQueue2;                                       // +0x2b4
+    char pad_2c0[0x44];
+    SysVector mQueue3;                                       // +0x304
+    char pad_310[0x44];
+    SysVector mQueue4;                                       // +0x354
+    char pad_360[0x44];
+    SysVector mQueue5;                                       // +0x3a4
+    char pad_3b0[0x54];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mMixables; // +0x404
+    char pad_438[0xfbc];
+    SysFixedTable<PHTable, PHNode**, &PHTable::FreeBuckets> mPrimitives; // +0x13f4
+    char pad_1428[0xfbc];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mMapA; // +0x23e4
+    char pad_2418[0xfbc];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mPrimitiveProxys; // +0x33d4
+    char pad_3408[0x7d01c];
+    SysFixedTable<SubTable, SubNode_s00a2_6e10**, &SubTable::DoFreeNodes> mSubscriptionTable; // +0x80424
+    char pad_80458[0x985a4];
+    SysTable<HT, uint32_t, &HT::Fb6fdf0> mTable1189fc;       // +0x1189fc
+    SysTable<HT, uint32_t, &HT::Fb6fdf0> mTable118a1c;       // +0x118a1c
+    SysTable<HT, uint32_t, &HT::Fb6fdf0> mTable118a3c;       // +0x118a3c
+    SysNodeTree mTree;                                       // +0x118a5c
+    char pad_118a6c[0xc];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mEmitterConstructorMap; // +0x118a78
+    char pad_118aac[0xe4];
+    SysTable<ResTable, ResNode**, &ResTable::DoFreeNodes> mResources; // +0x118b90
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mMapB; // +0x118bb0
+    char pad_118be4[0xfc0];
+    SysObject<&SimpleA::a23920> mVecA;                       // +0x119ba4
+    char pad_119ba8[0x10];
+    SysFixedTable<PHTable, PHNode**, &PHTable::FreeBuckets> mTable119bb8; // +0x119bb8
+    char pad_119bec[0x7ec];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mMapC; // +0x11a3d8
+    char pad_11a40c[0xfbc];
+    SysFixedTable<NodeAllocator, HashNode0**, &NodeAllocator::DoFreeNodes> mOutputs; // +0x11b3c8
+    char pad_11b3fc[0xc3b8];
+    SysFixedTable<HashTable_a2add0, HashNode_a2add0**, &HashTable_a2add0::DoFreeNodes> mSubscriptions; // +0x1277b4
+    char pad_1277e8[0x12f8];
+    SysFixedTable<HT, uint32_t, &HT::F68fb70> mPolyA;        // +0x128ae0
+    char pad_128b14[0x3e98];
+    SysFixedVector mPoolA;                                   // +0x12c9ac
+    char pad_12c9c0[0xfb4];
+    SysFixedTable<HT, uint32_t, &HT::F68fb70> mPolyB;        // +0x12d974
+    char pad_12d9a8[0x3e98];
+    SysFixedVector mPoolB;                                   // +0x131840
+    char pad_131854[0xfb4];
+    SysFixedTable<HT, uint32_t, &HT::F68fb70> mPolyC;        // +0x132808
+    char pad_13283c[0x3e98];
+    SysFixedVector mPoolC;                                   // +0x1366d4
+    char pad_1366e8[0xfb4];
+    SysFixedVector mBuffer13769c;                            // +0x13769c
+    char pad_1376b0[0xcc];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mTable13777c; // +0x13777c
+    char pad_1377b0[0x1ac];
+    SysFixedTable<HT, uint32_t, &HT::F68fb70> mTable13795c;  // +0x13795c
+    char pad_137990[0x658];
+    SysFixedTable<HashBase, void*, &HashBase::DoFreeNodes> mExternalIds; // +0x137fe8
+    char pad_13801c[0x1f41c];
+    SysObject<&SimpleA::ilb> mList157438;                    // +0x157438
+    char pad_15743c[0x4];
+    SysFixedTable<PHTable, PHNode**, &PHTable::FreeBuckets> mTable157440; // +0x157440
+    char pad_157474[0x7ec];
+    SysPromptList mPromptList;                               // +0x157c60
+    char pad_157c64[0x12ec];
+    SysFixedTable<PHTable, PHNode**, &PHTable::FreeBuckets> mPromptTable; // +0x158f50
+    char pad_158f84[0x27b4];
+    SysVector mVector15b738;                                 // +0x15b738
+    char pad_15b744[0x34];
+    SysRef<8> mpOwned15b778;                                 // +0x15b778
+    SysRefs mDeferredCommands;                               // +0x15b77c
+    char pad_15b780[0x3fc];
+    SysBuffer mDeferredBuffer;                               // +0x15bb7c
+    char pad_15bb90[0x64];
+    SysIdTable mTable15bbf4;                                 // +0x15bbf4
+};
+
+// @ 0x00a32550
+SystemDtor::~SystemDtor()
+{
+    // these three are cleared here, before the members' own destructors run
+    mTable15bbf4.Free();
+    mDeferredBuffer.Free();
+    mDeferredCommands.Free();
 }
 
 // s00a31f20 port of the inner eastl hash_map<unsigned, float> table (0x00a32ea0)
@@ -15709,11 +15804,6 @@ __forceinline void HTable::DoFreeNodes(void* a, void* b) { HashBase::DoFreeNodes
 __forceinline void EmitterMap::FreeNodes(void* first, void* last) { HashBase::DoFreeNodes(first, last); }
 __forceinline void PolyphonyMap::FreeNodes(void* first, void* last) { HashBase::DoFreeNodes(first, last); }
 __forceinline void port_a323e0::Value::DoFreeNodes(void** pBucketArray, unsigned nCount) throw() { ::HashBase::DoFreeNodes(pBucketArray, nCount); }
-__forceinline void HT::F24480(uint32_t a, uint32_t b) { ((PHTable*)this)->FreeBuckets((PHNode**)a, b); }
-__forceinline void HT::F2add0(uint32_t a, uint32_t b) { ((HashTable_a2add0*)this)->DoFreeNodes((HashNode_a2add0**)a, b); }
-__forceinline void HT::F2f6e0(uint32_t a, uint32_t b) { ((NodeAllocator*)this)->DoFreeNodes((HashNode0**)a, b); }
-__forceinline void HT::F26f30(uint32_t a, uint32_t b) { ((ResTable*)this)->DoFreeNodes((ResNode**)a, b); }
-__forceinline void HT::F276e0(uint32_t a, uint32_t b) { ((SubTable*)this)->DoFreeNodes((SubNode_s00a2_6e10**)a, b); }
 __forceinline void Tree::DoNukeSubtree(void* n) { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)n); }
 __forceinline void SimpleA::a26da0() { ((RefVec_a26da0*)this)->~RefVec_a26da0(); }
 __forceinline void SimpleA::a23920() { ((RefVec*)this)->~RefVec(); }
