@@ -360,17 +360,6 @@ static int16 ATOI(const uint8* p)
     return sign == '-' ? -(int16)v : (int16)v;
 }
 
-static inline unsigned HexDigitValue(uint8 c, unsigned dflt)
-{
-    if ((uint8)(c - '0') <= 9)
-        return (uint16)((int16)(char)c - 0x30);
-    if ((uint8)(c - 'A') <= 5)
-        return (uint16)((int16)(char)c - 0x37);
-    if ((uint8)(c - 'a') <= 5)
-        return (uint16)((int16)(char)c - 0x57);
-    return dflt;
-}
-
 static inline int ff_ishex(uint8 c)
 {
     return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
@@ -382,31 +371,32 @@ static inline uint8 ff_nib(uint8 c)
 }
 
 #define SKIP_CHAR(ch)  for (; *s == (ch) && n < limit; ++n) ++s;
-#define COPY_TOKEN(buf, term)                \
-    {                                        \
-        uint8 c_ = *s;                       \
-        int k_ = 0;                          \
-        for (; c_ != (term) && k_ < 0x3f; ++k_) { \
-            ++s;                             \
-            (buf)[k_] = c_;                  \
-            c_ = *s;                         \
-        }                                    \
-        (buf)[k_] = 0;                       \
-    }
-#define FIND_INDEX(out, tblp, count, val)            \
-    {                                                \
-        int ix_ = 0;                                 \
-        for (; ix_ < (count); ++ix_)                 \
-            if ((tblp)[ix_] == (int16)(val)) break;  \
-        (out) = ix_;                                 \
-    }
-#define SKIP_TO_SPACE_COUNTING_PAIR()                                  \
-    for (; *s != ' ' && (int)i < limit; ++i) ++s;
-#define STORE_PAIR(hi, lo, val)                                       \
-    {                                                                 \
-        result->pairs[i].key = ((uint32)(uint16)(hi) << 16) | (uint16)(lo); \
-        result->pairs[i].value = (val);                               \
-    }
+#define COPY_TOKEN(buf, term)                             \
+    c = *s;                                               \
+    for (k = 0; c != (term) && k < 0x3f; k++) {           \
+        s++;                                              \
+        buf[k] = c;                                       \
+        c = *s;                                           \
+    }                                                     \
+    buf[k] = 0;
+#define FIND_CODE(out)                                    \
+    for (out = 0; out < numGlyphs; out++)                 \
+        if (codes[out] == (int16)code) break;
+#define HEX_DIGIT(out, ch, chLetter)                      \
+    if (ch >= '0' && ch <= '9') out = ch - '0';           \
+    else if (ch >= 'A' && ch <= 'F') out = chLetter - 'A' + 10; \
+    else if (ch >= 'a' && ch <= 'f') out = chLetter - 'a' + 10;
+// characters left for the next record, at most 80; too few end the list
+#define LIMIT(from)                                       \
+    if (from + 0x50 > end) {                              \
+        limit = end - from;                               \
+        if (limit <= 10)                                  \
+            break;                                        \
+    } else                                                \
+        limit = 0x50;
+#define STORE_PAIR(hi, lo, val)                           \
+    result->pairs[i].key = ((uint16)(hi) << 16) | (uint16)(lo); \
+    result->pairs[i].value = (val);
 
 extern "C" uint32 ReadOfffset1(TsiStream*); // 0x008b9fa0
 extern "C" uint32 ReadOfffset2(TsiStream*); // 0x008ba050
@@ -1772,23 +1762,20 @@ static uint8* FindString(uint8* hay, const char* needle, int n, int start)
 // @ 0x008b9400
 kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8* p, int length)
 {
-    uint8 buf1[64];
-    uint8 buf2[64];
-    uint16 codeOut = 0;
-    uint32 v9c = 0;
-    uint32 v88 = 0;
-    int16 secondIdx = 0;
-    uint16 unusedA = 0;
-    uint16 unusedB = 0;
-    int a8 = 0;
-    int cnt;
-    int n;
-    int limit;
+    char buf1[64];
+    char buf2[64];
+    uint16 code = 0, unusedA, unusedB;
+    uint16 lo = 0;
+    uint16 first = 0;
+    uint16 second = 0;
+    int a, b, k, n, limit, numGlyphs;
+    int16* codes;
+    int value;
+    uint16 i;
     uint8* s;
     uint8* cursor;
+    char c;
     bool found;
-    uint16 i;
-    int numPairsIn;
 
     kernSubTable0Data* result = static_cast<kernSubTable0Data*>(tsi_AllocMem(mem, 0x10));
     uint8* end = p + length;
@@ -1803,163 +1790,112 @@ kernSubTable0Data* New_T1kernSubTable0Data(T1Class* t, tsiMemObject* mem, uint8*
         result->numPairs = (uint16)count;
         result->mReserved08 = 0;
         result->mReserved0a = 0;
-        numPairsIn = count;
-        result->pairs = static_cast<KernPair*>(tsi_AllocMem(mem, (uint32)(uint16)count * 8));
-        i = 0;
-        if (0 < count) {
-            do {
-                if (cursor + 0x50 > end) {
-                    limit = (int)(end - cursor);
-                    if (limit <= 10)
-                        break;
-                } else {
-                    limit = 0x50;
-                }
-                found = false;
-                n = 0;
+        result->pairs = static_cast<KernPair*>(tsi_AllocMem(mem, (uint16)count * sizeof(KernPair)));
+        for (i = 0; i < count; i++) {
+            LIMIT(cursor)
+            found = false;
 
-                // ---- "KP " name1 name2 x y
-                s = FindString(cursor, "KP ", limit - 2, 0);
-                if (s) {
-                    found = true;
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf1, ' ')
-                    tsi_PSNameToAppleCode(buf1, &codeOut, &unusedA, &unusedB);
-                    cnt = t->numGlyphs;
-                    int16* tbl = reinterpret_cast<int16*>(t->adobeCodes);
-                    FIND_INDEX(a8, tbl, cnt, codeOut)
-                    v88 = (uint16)a8;
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf2, ' ')
-                    tsi_PSNameToAppleCode(buf2, &codeOut, &unusedA, &unusedB);
-                    {
-                        int ix;
-                        FIND_INDEX(ix, tbl, cnt, codeOut)
-                        secondIdx = (int16)ix;
-                    }
-                    SKIP_CHAR(' ')
-                    {
-                        int16 value = ATOI(s);
-                        SKIP_TO_SPACE_COUNTING_PAIR()
-                        STORE_PAIR(a8, secondIdx, value)
-                    }
-                    cursor = s;
-                    if (s + 0x50 > end) {
-                        limit = (int)(end - s);
-                        if (limit <= 10)
-                            break;
-                    } else {
-                        limit = 0x50;
-                    }
-                }
+            // "KP " name name x y
+            n = 0;
+            s = FindString(cursor, "KP ", limit - 2, 0);
+            if (s) {
+                found = true;
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf1, ' ')
+                tsi_PSNameToAppleCode((uint8*)buf1, &code, &unusedA, &unusedB);
+                numGlyphs = t->numGlyphs;
+                codes = (int16*)t->adobeCodes;
+                FIND_CODE(a)
+                first = a;
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf2, ' ')
+                tsi_PSNameToAppleCode((uint8*)buf2, &code, &unusedA, &unusedB);
+                FIND_CODE(b)
+                second = b;
+                SKIP_CHAR(' ')
+                value = ATOI(s);
+                for (; *s != ' ' && i < limit; i++) s++;
+                cursor = s;
+                STORE_PAIR(a, b, value)
+                LIMIT(s)
+            }
 
-                // ---- "KPH" <hex> <hex> x y
-                n = 0;
-                s = FindString(cursor, "KPH", limit - 3, 0);
-                if (s) {
-                    unsigned hi, v1, v2;
-                    int16* tbl;
-                    found = true;
-                    SKIP_CHAR(' ')
-                    SKIP_CHAR('<')
-                    COPY_TOKEN(buf1, '>')
-                    hi = HexDigitValue(buf1[0], codeOut);
-                    v9c = HexDigitValue(buf1[1], v9c);
-                    v1 = (uint16)(((v9c & 0xf) | (hi << 4)));
-                    tbl = reinterpret_cast<int16*>(t->adobeCodes);
-                    cnt = t->numGlyphs;
-                    FIND_INDEX(a8, tbl, cnt, v1)
-                    v88 = (uint16)a8;
-                    SKIP_CHAR('>')
-                    SKIP_CHAR(' ')
-                    SKIP_CHAR('<')
-                    COPY_TOKEN(buf2, '>')
-                    hi = HexDigitValue(buf2[0], v1);
-                    v9c = HexDigitValue(buf2[1], v9c);
-                    v2 = (uint16)(((v9c & 0xf) | (hi << 4)));
-                    codeOut = (uint16)v2;
-                    {
-                        int ix;
-                        FIND_INDEX(ix, tbl, cnt, v2)
-                        secondIdx = (int16)ix;
-                    }
-                    SKIP_CHAR('>')
-                    for (; *s == ' ' && (int)i < limit; ++i) ++s;
-                    {
-                        int16 value = ATOI(s);
-                        SKIP_TO_SPACE_COUNTING_PAIR()
-                        STORE_PAIR(a8, secondIdx, value)
-                    }
-                    cursor = s;
-                    if (s + 0x50 > end) {
-                        limit = (int)(end - s);
-                        if (limit <= 10)
-                            break;
-                    } else {
-                        limit = 0x50;
-                    }
-                }
+            // "KPH" <hex> <hex> x y
+            n = 0;
+            s = FindString(cursor, "KPH", limit - 3, 0);
+            if (s) {
+                found = true;
+                SKIP_CHAR(' ')
+                SKIP_CHAR('<')
+                COPY_TOKEN(buf1, '>')
+                // the letters of the first digit are taken from the other buffer
+                HEX_DIGIT(code, buf1[0], buf2[0])
+                HEX_DIGIT(lo, buf1[1], buf1[1])
+                code = (code << 4) | (lo & 0xf);
+                numGlyphs = t->numGlyphs;
+                codes = (int16*)t->adobeCodes;
+                FIND_CODE(a)
+                first = a;
+                SKIP_CHAR('>')
+                SKIP_CHAR(' ')
+                SKIP_CHAR('<')
+                COPY_TOKEN(buf2, '>')
+                HEX_DIGIT(code, buf2[0], buf2[0])
+                HEX_DIGIT(lo, buf2[1], buf2[1])
+                code = (code << 4) | (lo & 0xf);
+                FIND_CODE(b)
+                second = b;
+                SKIP_CHAR('>')
+                for (; *s == ' ' && i < limit; i++) s++;
+                value = ATOI(s);
+                for (; *s != ' ' && i < limit; i++) s++;
+                cursor = s;
+                STORE_PAIR(a, b, value)
+                LIMIT(s)
+            }
 
-                // ---- "KPX" name1 name2 x
-                n = 0;
-                s = FindString(cursor, "KPX", limit - 3, 0);
-                if (s) {
-                    found = true;
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf1, ' ')
-                    tsi_PSNameToAppleCode(buf1, &codeOut, &unusedA, &unusedB);
-                    cnt = t->numGlyphs;
-                    int16* tbl = reinterpret_cast<int16*>(t->adobeCodes);
-                    FIND_INDEX(a8, tbl, cnt, codeOut)
-                    v88 = (uint16)a8;
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf2, ' ')
-                    tsi_PSNameToAppleCode(buf2, &codeOut, &unusedA, &unusedB);
-                    {
-                        int ix;
-                        FIND_INDEX(ix, tbl, cnt, codeOut)
-                        secondIdx = (int16)ix;
-                    }
-                    SKIP_CHAR(' ')
-                    {
-                        int16 value = ATOI(s);
-                        STORE_PAIR(a8, secondIdx, value)
-                    }
-                    cursor = s;
-                    if (s + 0x50 > end) {
-                        limit = (int)(end - s);
-                        if (limit <= 10)
-                            break;
-                    } else {
-                        limit = 0x50;
-                    }
-                }
+            // "KPX" name name x
+            n = 0;
+            s = FindString(cursor, "KPX", limit - 3, 0);
+            if (s) {
+                found = true;
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf1, ' ')
+                tsi_PSNameToAppleCode((uint8*)buf1, &code, &unusedA, &unusedB);
+                numGlyphs = t->numGlyphs;
+                codes = (int16*)t->adobeCodes;
+                FIND_CODE(a)
+                first = a;
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf2, ' ')
+                tsi_PSNameToAppleCode((uint8*)buf2, &code, &unusedA, &unusedB);
+                FIND_CODE(b)
+                second = b;
+                SKIP_CHAR(' ')
+                value = ATOI(s);
+                cursor = s;
+                STORE_PAIR(a, b, value)
+                LIMIT(s)
+            }
 
-                // ---- "KPY" name1 name2 y
-                n = 0;
-                s = FindString(cursor, "KPY", limit - 3, 0);
-                if (s == 0) {
-                    if (!found)
-                        break;
-                } else {
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf1, ' ')
-                    SKIP_CHAR(' ')
-                    COPY_TOKEN(buf2, ' ')
-                    SKIP_CHAR(' ')
-                    STORE_PAIR(v88, secondIdx, 0)
-                    cursor = s;
-                    if (s + 0x50 > end && (int)(end - s) <= 10)
-                        break;
-                }
-                ++i;
-            } while ((int)i < numPairsIn);
-
-            if (i == 0)
-                return result;
+            // "KPY" name name y
+            n = 0;
+            s = FindString(cursor, "KPY", limit - 3, 0);
+            if (s) {
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf1, ' ')
+                SKIP_CHAR(' ')
+                COPY_TOKEN(buf2, ' ')
+                SKIP_CHAR(' ')
+                cursor = s;
+                STORE_PAIR(first, second, 0)
+                LIMIT(s)
+            } else if (!found)
+                break;
+        }
+        if (i != 0) {
             result->numPairs = i;
-            s008cef90::FF_SortMapRecords((s008cef90::Rec *)result->pairs, i);
-            return result;
+            s008cef90::FF_SortMapRecords((s008cef90::Rec*)result->pairs, i);
         }
     }
     return result;
