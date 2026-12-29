@@ -270,16 +270,12 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
-extern "C" int      __cdecl TerrainFlagForType(int kind, const Vector3* p) throw(...);         // 0x00c9e8e0
 void     __cdecl FUN_00c6f770(uint32_t id, int idx, uint32_t val); // 0x00c6f770
 struct SpatialBase {                        // cSpatialObject
     void  Ctor();                           // 0x00c89630
     bool  Write(void* s);                   // 0x00c88a90
     bool  Read(void* s);                    // 0x00c88b00
     void* AsInterface(uint32_t id);         // 0x00c884f0
-};
-struct PlanetModelT {                       // cPlanetModel
-    void Project(Vector3* out, const Vector3* in);   // 0x00b81630
 };
 struct cCityWalls {
     void*    vtbl_a;             // 0x000
@@ -315,8 +311,6 @@ struct cCityWalls {
     Vector3 GetCenter();                                  // 0x00bec190
     Vector3 GetInnerGatePosition(int idx);                // 0x00bec1c0
     Vector3 GetGatePosition(int idx);                     // 0x00bec2d0
-    Vector3* RequestGatePosition(Vector3* out, int idx, int kind);  // 0x00bec460
-    Vector3* FindNearestPosition(Vector3* out, const Vector3* ref, int kind); // 0x00bec660
     void    UpdateGatePosition(int idx);                  // 0x00bec790
     bool GetIsWallBuilt();                                // 0x00bec860
 };
@@ -1154,81 +1148,10 @@ Vector3 cCityWalls::GetCenter()
     return out;
 }
 
-static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-static __forceinline Vector3 Scaled(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
-static __forceinline Vector3 Normalized(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
-static __forceinline void Assign(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
-static __forceinline Vector3* InvalidPosition(Vector3* out) { out->x = g168c420; out->y = g168c424; out->z = g168c428; return out; }
-struct GateList { Vector3* mpBegin; Vector3& operator[](int n) { return mpBegin[n]; } };
 
-// @ 0x00bec460
-Vector3* cCityWalls::RequestGatePosition(Vector3* out, int idx, int kind)
-{
-    const Vector3 direction = Normalized(Difference(((GateList&)field_198)[idx], *CitySub()->v2c()));
-    const Vector3 reach = Scaled(direction, mOuterRadius);
-    Vector3 p;
-    Assign(p, Sum(*CitySub()->v2c(), reach));
-
-    // in these two states gate 3 is the only one for kind 1, and not for kind 0
-    if (field_254 == 2 || field_254 == 3) {
-        if (kind == 0) {
-            if (idx == 3)
-                return InvalidPosition(out);
-        } else if (kind == 1) {
-            if (idx != 3)
-                return InvalidPosition(out);
-        }
-    }
-
-    for (int i = 0; i < 8; ++i) {
-        if ((char)TerrainFlagForType(kind, &p)) {
-            ((PlanetModelT*)SP::PlanetModel())->Project(out, &p);
-            return out;
-        }
-        Assign(p, Sum(p, Scaled(direction, 4.0f)));
-    }
-    return InvalidPosition(out);
-}
 namespace SP { class cGameNounManager; }
 namespace SP { SP::cGameNounManager * NounManager(); }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
-
-extern "C" unsigned char g_0168c420[];
-extern "C" unsigned char g_0168c424[];
-extern "C" unsigned char g_0168c428[];
-// @ 0x00bec660
-Vector3* cCityWalls::FindNearestPosition(Vector3* out, const Vector3* ref, int kind)
-{
-    int v_l12[3];
-    float t1020;
-    float t1022;
-    float v_l16 = (float)(float)(3.402823466e38f);
-    int t1007 = (int)(*(int*)&(*(float*)&out));
-    *(float*)t1007 = (float)(float)(*(float*)g_0168c420);
-    *(float*)((char*)t1007 + 4) = (float)(float)(*(float*)g_0168c424);
-    *(float*)((char*)t1007 + 8) = (float)(float)(*(float*)g_0168c428);
-    int t1012 = 0;
-    do {
-        ((cCityWalls*)this)->RequestGatePosition((rw::math::fpu::Vector3Template<float, 0> *)((unsigned int)&v_l12), (int)t1012, (int)kind);
-        float t1018 = (*(float*)&v_l12);
-        if (t1018 != (float)(*(float*)g_0168c420) || (t1020 = (float)((*(float*)&v_l12[1])), !(!(t1020 != (float)(*(float*)g_0168c424)) && (t1022 = (float)((*(float*)&v_l12[2])), t1022 == (float)(*(float*)g_0168c428))))) {
-            float t8 = (*(float*)&v_l12) - *(float*)(char*)ref;
-            float t9 = (*(float*)&v_l12[1]) - *(float*)((char*)ref + 4);
-            float t10 = (*(float*)&v_l12[2]) - *(float*)((char*)ref + 8);
-            double t16 = (double)sqrt((double)(((t8 * t8) + ((t9 * t9) + (t10 * t10)))));
-            *(float*)&((*(float*)&out)) = (float)t16;
-            if (v_l16 > (float)t16) {
-                *(int*)t1007 = (v_l12[0]);
-                *(int*)((char*)t1007 + 4) = (v_l12[1]);
-                v_l16 = (float)(float)((*(float*)&out));
-                *(int*)((char*)t1007 + 8) = (v_l12[2]);
-            }
-        }
-        t1012 = t1012 + 1;
-    } while (t1012 < 6);
-    return (Vector3*)t1007;
-}
 
 struct il2c_vc0_s00bec790 {
     virtual void s0();
