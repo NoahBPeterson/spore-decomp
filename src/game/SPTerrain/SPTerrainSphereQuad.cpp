@@ -37,8 +37,29 @@ struct QuadDrawState {
     float ComputeBias();
 };
 typedef cSPVector3 Vector3;
-struct RibbonSrc { Vector3 posA, posB, normal, tangent; };
-struct RibbonDst { Vector3 pos, normal, tangent; };
+struct RibbonSrc { Vector3 posA, posB, normal; uint32_t color; uint32_t u; uint32_t v; };
+struct RibbonDst { Vector3 pos, normal; uint32_t color; uint32_t u; uint32_t v; };
+struct RibbonVector : Vector3 { RibbonVector() {} RibbonVector(float px, float py, float pz) { x = px; y = py; z = pz; } RibbonVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; } };
+static __forceinline RibbonVector RibbonDifference(const Vector3& a, const Vector3& b)
+{
+    return RibbonVector(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline RibbonVector RibbonScaled(const Vector3& a, float s)
+{
+    return RibbonVector(a.x * s, a.y * s, a.z * s);
+}
+static __forceinline RibbonVector RibbonSum(const Vector3& a, const Vector3& b)
+{
+    return RibbonVector(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+// The ribbon part of a quad at its retail offsets.
+struct RibbonQuadView {
+    char             pad00[0x64];
+    float            mMorph;                                       // 0x064  0 = first position, 1 = second
+    char             pad68[0x1a0 - 0x68];
+    const RibbonSrc* mRibbonBegin;                                 // 0x1a0
+    const RibbonSrc* mRibbonEnd;                                   // 0x1a4
+};
 extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, SP::cRenderStats* param);
 void FUN_006ddee0();
 // ---- items of slice s00fb0100 end
@@ -118,52 +139,31 @@ struct cTerrainSphereQuad_s00fb_39b0 {
 }
 // ---- items of slice s00fb39b0 end
 
+static __forceinline Vector3 RibbonLerp(const Vector3& a, const Vector3& b, float t)
+{
+    return RibbonSum(a, RibbonScaled(RibbonDifference(b, a), t));
+}
+
 // @ 0x00fb0100
 void SP::cTerrainSphereQuad::BufferDrawRibbonGeometry(SP::cRenderStats* param)
 {
-    const RibbonSrc* first = (const RibbonSrc*)mRibbonVerts.mpBegin;
-    int count = (int)mRibbonVerts.size();
-    void* buffer = 0;
-    int   offset = 0;
-
-    for (int remaining = count; remaining > 0; ) {
-        int got = FUN_006dde90(remaining, &buffer, &offset, param);
-        int done = 0;
-        float t = mBounds.mMin.x;  // PLACEHOLDER
-
-        if (got > 3) {
-            int groups = ((uint32)(got - 4) >> 2) + 1;
-            done = groups * 4;
-            const RibbonSrc* s = first;
-            RibbonDst* d = (RibbonDst*)((char*)buffer + offset);
-            for (; groups != 0; --groups) {
-                for (int k = 0; k < 4; ++k) {
-                    d[k].pos.x    = s[k].posA.x + (s[k].posB.x - s[k].posA.x) * t;
-                    d[k].pos.y    = s[k].posA.y + (s[k].posB.y - s[k].posA.y) * t;
-                    d[k].pos.z    = s[k].posA.z + (s[k].posB.z - s[k].posA.z) * t;
-                    d[k].normal   = s[k].normal;
-                    d[k].tangent  = s[k].tangent;
-                }
-                s += 4;
-                d += 4;
-            }
+    const RibbonQuadView* const quad = (const RibbonQuadView*)this;
+    const RibbonSrc* source = quad->mRibbonBegin;
+    int remaining = (int)(quad->mRibbonEnd - quad->mRibbonBegin);
+    RibbonDst* vertices = 0;
+    int offset = 0;
+    while (remaining > 0) {
+        const int count = FUN_006dde90(remaining, (void**)&vertices, &offset, param);
+        for (int i = 0; i < count; ++i) {
+            vertices[i].pos = RibbonLerp(source[i].posA, source[i].posB, quad->mMorph);
+            vertices[i].normal = source[i].normal;
+            vertices[i].color = source[i].color;
+            vertices[i].u = source[i].u;
+            vertices[i].v = source[i].v;
         }
-
-        if (done < got) {
-            const RibbonSrc* s = first + done;
-            RibbonDst* d = (RibbonDst*)((char*)buffer + offset + done * 0x24);
-            for (int left = got - done; left != 0; --left, ++s, ++d) {
-                d->pos.x   = s->posA.x + (s->posB.x - s->posA.x) * t;
-                d->pos.y   = s->posA.y + (s->posB.y - s->posA.y) * t;
-                d->pos.z   = s->posA.z + (s->posB.z - s->posA.z) * t;
-                d->normal  = s->normal;
-                d->tangent = s->tangent;
-            }
-        }
-
         FUN_006ddee0();
-        first += got;
-        remaining -= got;
+        source += count;
+        remaining -= count;
     }
 }
 
