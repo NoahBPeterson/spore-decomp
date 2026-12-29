@@ -2058,65 +2058,6 @@ cSplitInstanceRef* cSplitManager::AddSplitInstance(cSplitInstanceRef* out, int i
     return out;
 }
 
-// @ 0x007d76d0
-bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int index, int count)
-{
-    char* rec = mDesc->mSplitDescBegin + index * 0x68;
-    unsigned char kind = (unsigned char)rec[0];
-    if (kind == 0) {
-        if (count < *(int*)(rec + 4))
-            return false;
-        void* mem = operator new[](0x28, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        GmeRefCount* obj = mem ? new (mem) cMapResA(*(const RbMap*)(rec + 0x4c)) : 0;
-        if (obj != 0)
-            obj->mnRefCount += 1;
-        ((GmeRefVec*)((char*)mModelSplitter.mpObject + 0xc))->push_back(obj);
-        if (obj != 0)
-            ReleaseRef(obj);
-    } else if (kind == 1) {
-        if (mSplitManager.mpObject == 0) {
-            void* mgr = operator new[](0x54, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-            mSplitManager.FUN_00572680(mgr ? new (mgr) cSplitManager() : 0);
-        }
-        void* elem = operator new[](0x38, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        cMapResB* built = elem ? new (elem) cMapResB(*(const RbMap*)(rec + 0x4c), (const float*)(rec + 0x40), mSplitManager.mpObject) : 0;
-        if (built != 0)
-            ((void (__thiscall*)(void*))*(void**)*(void**)built)(built);
-        void* pmem = operator new[](0xd8, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        cRetailEffectParams* params = pmem ? new (pmem) cRetailEffectParams() : 0;
-        if (value != 0)
-            *(cEffectParams_s007d_67e0*)params = *(const cEffectParams_s007d_67e0*)value;
-        params->UnknownStore(5, (IUnknown32*)built);
-        void** dvt = *(void***)desc;
-        int kindKey = ((int (__thiscall*)(void*, int, int, int))dvt[0x70 / 4])(desc, 2, *(int*)(rec + 4), mPackageID);
-        Obj* component = g_01675ef8(kindKey, mPackageID);
-        SplitInitT init((int)params, XfByValue(*(const cSwarmTransform*)(rec + 8)), component);
-        mSplitControllers.push_back(*(const cSplitController*)&init);
-        if (built != 0)
-            ((void (__thiscall*)(void*))(*(void***)built)[0x38 / 4])(built);
-        GmeIComponent* list = mSplitControllers.mpEnd[-1].mComponent;
-        list->Initialize((void*)a, desc, params);
-        ((void (__thiscall*)(GmeIComponent*, int))(*(void***)list)[0x28 / 4])(list, (int)(unsigned char)rec[5]);
-        if (built != 0)
-            ((void (__thiscall*)(void*))(*(void***)built)[1])(built);
-    } else if (kind == 2) {
-        if (mSplitManager.mpObject == 0) {
-            void* mgr = operator new[](0x54, ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-            mSplitManager.FUN_00572680(mgr ? new (mgr) cSplitManager() : 0);
-        }
-        if (*(void**)(rec + 0x54) != rec + 0x50) {
-            void* node = *(void**)(rec + 0x54);
-            do {
-                cSplitInstanceRef ref;
-                mSplitManager.mpObject->AddSplitInstance(&ref, *(int*)((char*)node + 0x10), (int)(rec + 8), 2);
-                node = RBTreeIncrement((RBNode*)node);
-            } while (node != rec + 0x50);
-            return true;
-        }
-    }
-    return true;
-}
-
 struct SplitterObject : GmeRefCount {
     int AddRef() { return mnRefCount += 1; }
     void Release() { ReleaseRef(this); }
@@ -2135,6 +2076,82 @@ struct SplitterVector {                               // eastl::vector of refere
     }
 };
 struct cModelSplitters : cMapResABase, SplitterVector {};   // 0x20 bytes, vtable 0x013ebc50, vector at +0x0c
+
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f47410
+
+enum { kSplitManagerSize = sizeof(cSplitManager) + 8 };  // 0x54: retail's list ends with two allocator words
+
+struct cSplitFilterRef {                               // EA::AutoRefCount<cMapResA>, the reference held while a filter is added
+    GmeRefCount* mpObject;
+    cSplitFilterRef(GmeRefCount* p) : mpObject(p) { if (p) ++p->mnRefCount; }
+    ~cSplitFilterRef()
+    {
+        GmeRefCount* const p = mpObject;
+        if (p) {
+            _ReadWriteBarrier();
+            ReleaseRef(p);
+        }
+    }
+};
+
+// Carries out one split command of the description; false when the command belongs to a later part.
+// @ 0x007d76d0
+bool cGameModelEffect::HandleSplitCommand(int a, void* desc, int value, int index, int part)
+{
+    typedef SP::cGameModelDescription::cSplitController Command;
+    const Command& command = ((const Command*)mDesc->mSplitDescBegin)[index];
+    switch (command.mCommand) {
+    case Command::kSplitFilter: {
+        if (command.mIndex <= part) {
+            GmeRefCount* const filter = new (ALLOC_NAME, 0, 0, 0, 0) cMapResA(*(const RbMap*)&command.mSplits);
+            {
+                cSplitFilterRef ref(filter);
+                cModelSplitters* const splitters = (cModelSplitters*)mModelSplitter.mpObject;
+                ((GmeRefVec*)&splitters->mpBegin)->push_back(ref.mpObject);
+            }
+            break;
+        }
+        return false;
+    }
+    case Command::kSplitControl: {
+        cSplitManager* manager = mSplitManager.mpObject;
+        if (manager == 0) {
+            void* const memory = operator new[](kSplitManagerSize, ALLOC_NAME, 0, 0, 0, 0);
+            mSplitManager.FUN_00572680(memory ? new (memory) cSplitManager : 0);
+        }
+        AutoRefCount<IUnknown32> control((IUnknown32*)new (ALLOC_NAME, 0, 0, 0, 0)
+            cMapResB(*(const RbMap*)&command.mSplits, (const float*)&command.mOrigin, manager = mSplitManager.mpObject));
+        cRetailEffectParams* const params = new (ALLOC_NAME, 0, 0, 0, 0) cRetailEffectParams;
+        if (value != 0)
+            *(cEffectParams_s007d_67e0*)params = *(const cEffectParams_s007d_67e0*)value;
+        params->UnknownStore(5, control);
+        mSplitControllers.push_back(*(const cSplitController*)&SplitInitT((int)params, *(const XfByValue*)&command.mLocalXform,
+            g_01675ef8(((int (__thiscall*)(void*, int, int, int))(*(void***)desc)[0x70 / 4])(desc, 2, command.mIndex, mPackageID), mPackageID)));
+        mSplitControllers.mpEnd[-1].mComponent->Initialize((void*)a, desc, params);
+        GmeIComponent* const component = mSplitControllers.mpEnd[-1].mComponent;
+        ((void (__thiscall*)(GmeIComponent*, bool))(*(void***)component)[0x28 / 4])(component, mIsVisible);
+        break;
+    }
+    case Command::kSplitStatic: {
+        if (mSplitManager.mpObject == 0) {
+            void* const memory = operator new[](kSplitManagerSize, ALLOC_NAME, 0, 0, 0, 0);
+            mSplitManager.FUN_00572680(memory ? new (memory) cSplitManager : 0);
+        }
+        const RBNodeBase* const end = &((const RbMap*)&command.mSplits)->mAnchor;
+        const RBNodeBase* node = end->mpNodeLeft;
+        if (node != end) {
+            do {
+                cSplitInstanceRef instance;
+                mSplitManager.mpObject->AddSplitInstance(&instance, *(const int*)(node + 1), (int)&command.mLocalXform, 2);
+                node = (const RBNodeBase*)RBTreeIncrement((RBNode*)node);
+            } while (node != end);
+            return true;
+        }
+        break;
+    }
+    }
+    return true;
+}
 
 // Splits the model into one part per splitter of the description and hands the parts to the split controllers.
 // @ 0x007d7a10
