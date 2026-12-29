@@ -5659,7 +5659,7 @@ struct cNoun_s00d3a0d0 {
     virtual void v1c();
     virtual uint32_t GetType(); // +0x20
 };
-enum { kOrnamentNoun = 0x2a8fb3f, kFoodNoun = 0x2c9cc91, kInteractiveOrnamentNoun = 0x3a2511e };
+enum { kRockNoun = 0x2a8fb3f, kFoodNoun = 0x2c9cc91, kInteractiveOrnamentNoun = 0x3a2511e };
 struct cCollidingLocomotion {                       // the cLocomotiveObject base, retail's slots
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
@@ -5736,7 +5736,7 @@ struct cCreatureBody_s00d3a0d0 {
 static uint32_t NounType_s00d3a0d0(void* p) { return ((cNoun_s00d3a0d0*)p)->GetType(); }
 
 // @ 0x00d3a0d0
-// Something (pNoun) hit a creature: heavy blows from an ornament hurt it, lighter ones stun or startle it, and a creature
+// Something (pNoun) hit a creature: heavy blows from a rock hurt it, lighter ones stun or startle it, and a creature
 // whose body is under physics control is pushed at the part that was hit.
 void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*, const Vector3& normal,
                                          const Vector3& contact, void*, const Vector3& velocity, float fMass)
@@ -5751,7 +5751,7 @@ void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*
     if (!pCreature->mbDead) {
         const uint32_t nType = NounType_s00d3a0d0(pNoun);
         bool bReact = false;
-        if (nType == kOrnamentNoun) {
+        if (nType == kRockNoun) {
             if (fMass > g_01582f40) {
                 if (fSpeed > g_01582f44) {
                     SP::cCombatant* __restrict pCombatant = &((cCollidingCreature*)pCreature)->mCombatant;
@@ -5770,7 +5770,7 @@ void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*
                 bAlreadyHit = pStimulus->pad0c[0] == 3;
             if (!bAlreadyHit) {
                 bool bStun = false;
-                if (nType == kOrnamentNoun)
+                if (nType == kRockNoun)
                     bStun = true;
                 else if (nType == kInteractiveOrnamentNoun) {
                     void* pOrnament = FUN_00ac80d0(pNoun, nType);

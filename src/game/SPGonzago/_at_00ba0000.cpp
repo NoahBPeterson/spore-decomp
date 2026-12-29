@@ -1,3 +1,4 @@
+#include "SP/eStarType.h"
 #include "SPGonzago/ToolEventCallees.h"
 #include "vector_copy.h"
 #include "sse_helpers.h"
@@ -1220,7 +1221,7 @@ float g_156c638 = 1400.0f;                                // 0x156c638
 extern unsigned char g_1654c05;                        // 0x1654c05 game-mode tag
 void*    __cdecl FUN_005c65e0(void*);                  // 0x5c65e0 cCivData::GetCities
 struct GameObj {
-  __forceinline int AddRef() { return ((C_00801920*)this)->Get(); }   // 0x801920
+  __forceinline int GetStarType() { return ((C_00801920*)this)->Get(); }   // 0x801920
   int  Kind();                      // 0xbb9ae0
   int  Q9c60();                     // 0xbb9c60
   void OnBan();                     // 0xbba2a0
@@ -6135,9 +6136,11 @@ int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
 }
 
 // @ 0x00ba6f20
+// Called on the star manager with a star.  Black holes are linked in groups: this gives the next one in the star's group, or
+// the group's first after its last, so where a wormhole leads.  Any other kind of star gives 0.
 int BannerList::FindNext(GameObj* obj)
 {
-    if (obj->AddRef() == 2) {
+    if (obj->GetStarType() == SP::kTypeBlackHole) {
         GameObj**& items = mpItems;
         GameObj** end = mpItemsEnd;
         GameObj** p = items;

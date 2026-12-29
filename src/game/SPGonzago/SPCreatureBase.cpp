@@ -1323,7 +1323,7 @@ virtual void s43();
     void Func_c17350(int, int);                                      // 0x00c17350
 };
 float __cdecl FUN_00d38a30(int zero, struct cSPCreatureBase* c);            // 0x00d38a30
-const uint kCombatantTypeId = 0x018eb45e;
+const uint kNounCreatureAnimal = 0x018eb45e;
 struct Quat {
     float x, y, z, w;
 };
@@ -17186,7 +17186,7 @@ uint Creature::ChooseAbility(AbilityMask* mask, Creature* target, float dist, bo
     if (tc) {
         TypeObj* owner;
         TypeHolder* holder = tc->mpTypeHolder;
-        if (holder && (owner = holder->Get()) != 0 && owner->GetType() == kCombatantTypeId) {
+        if (holder && (owner = holder->Get()) != 0 && owner->GetType() == kNounCreatureAnimal) {
         } else {
             owner = 0;
         }

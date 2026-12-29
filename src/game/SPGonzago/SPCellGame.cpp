@@ -416,9 +416,9 @@ struct CellGame {
     cCellSerializableData* mpSerializableData;   // 0x5190
     int mDeathInteraction;               // 0x5194
     char pad5198[0x51b0 - 0x5198];
-    int mPendingCell;                    // 0x51b0
-    int mPendingSlot;                    // 0x51b4  mission slot, -1 none
-    float mPendingTimer;                 // 0x51b8
+    int mPendingCell;                    // 0x51b0  the cell the mission is about; for Escape, the one to get away from
+    int mPendingSlot;                    // 0x51b4  mission slot, -1 none, 3 Escape
+    float mPendingTimer;                 // 0x51b8  time left
     float mEscapeDelay;                  // 0x51bc
     char pad51c0[0x51cc - 0x51c0];
     float mMissionTimer51cc;             // 0x51cc
@@ -2498,7 +2498,7 @@ struct cCellResource { uint32 pad[0x1218 / 4]; int field_1218; uint32 pad121c[(0
 cCellResource* GetCellResource_s00e7_3f60(EA::ResourceMan::Key key);                       // 0x00e679e0
 void FUN_00e63bf0(cCell_s00e7_3f60* cell, cIEffectsWorld* world, cIVisualEffect_s00e7_3f60** ppEffect, const cSPTransform_s00e7_3f60* t, bool b);   // 0x00e63bf0
 void CompactEffects(cCell_s00e7_3f60* cell, cCellGfxObject* gfx);                // 0x00e51990
-// @ 0x00e61050
+// @ 0x00e61050  starts, moves and stops the growl particles of the Escape mission's cell
 // cSPTransform defaults taken from the second copy of the zero vector and identity matrix.
 struct GrowlPose_s00e61050 {
     unsigned short mFlags;
@@ -4018,7 +4018,7 @@ void __stdcall FUN_00e517e0(float* out)
 
 // The cell and resolved-definition fields that 0x00e4ff10 and 0x00e4ff50 read.
 struct CellRef_s00e4ff10 { char pad000[0x108]; int mDefinition; };      // +0x108
-struct CellDefinition_s00e4ff10 { char pad000[0x318]; char mFlag318; }; // +0x318
+struct CellDefinition_s00e4ff10 { char pad000[0x318]; char mTriggersEscapeMission; }; // +0x318, triggersEscapeMission
 struct CellSlots_s00e4ff50 {
     char pad000[0x108];
     int  mDefinition;          // +0x108
@@ -4026,12 +4026,12 @@ struct CellSlots_s00e4ff50 {
     char mUsed[8];             // +0x390
 };
 
-// @ 0x00e4ff10
+// @ 0x00e4ff10  can this kind of cell start the Escape mission?
 extern "C" char __cdecl FUN_00e4ff10(char* cell)
 {
     cGuard16 g;
     CellDefinition_s00e4ff10* definition = (CellDefinition_s00e4ff10*)FUN_00e4cc40(((CellRef_s00e4ff10*)cell)->mDefinition, &g);
-    return definition->mFlag318;
+    return definition->mTriggersEscapeMission;
 }
 
 // @ 0x00e4ff50  number of unused slots of the two cell kinds that have them
@@ -4053,7 +4053,7 @@ extern "C" int __cdecl FUN_00e4ff50(int cell)
     return c;
 }
 
-// @ 0x00e4ffe0
+// @ 0x00e4ffe0  how long a mission lasts
 float FUN_00e4ffe0()
 {
     cGuard16 g;
@@ -4061,16 +4061,16 @@ float FUN_00e4ffe0()
     return globals->missionTime;
 }
 
-// @ 0x00e50020
-void FUN_00e50020(float* a, float* b)
+// @ 0x00e50020  the distances the Escape mission uses
+void FUN_00e50020(float* minDistance, float* maxDistance)
 {
     cGuard16 g;
     const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&g));
-    *a = globals->escapeMinDistance;
-    *b = globals->escapeMaxDistance;
+    *minDistance = globals->escapeMinDistance;
+    *maxDistance = globals->escapeMaxDistance;
 }
 
-// @ 0x00e50060
+// @ 0x00e50060  the least time a mission has left while its cell is in the play area
 float FUN_00e50060()
 {
     cGuard16 g;
@@ -20008,7 +20008,7 @@ bool FUN_00e52b40(int i)
     return kind == 1 || kind == 2;
 }
 
-// @ 0x00e52b70
+// @ 0x00e52b70  the delay before the next Escape mission, by difficulty (1 medium, 2 hard)
 extern "C" float FUN_00e52b70(void)
 {
     int mode = ((CellGameStub*)gCellGame)->m5190->m7c;
@@ -21253,9 +21253,9 @@ struct cCellGameView_s00e5b2e0 {
     char pad4120[0x5190 - 0x4120];
     cCellTutorial_s00e5b2e0* mpTutorial;                // +0x5190
     char pad5194[0x51b0 - 0x5194];
-    int mTrackedCellID;                                 // +0x51b0
+    int mPendingCell;                                   // +0x51b0
     int pad51b4;
-    float mZoomProgress;                                // +0x51b8
+    float mPendingTimer;                                // +0x51b8
 };
 struct cCellUIView_s00e5b2e0 {
     unsigned int mKeys[0x90 / 4];                       // one bit for each virtual key
@@ -21398,10 +21398,11 @@ extern float gD_1486110;          // 0x01486110
 // The smaller of two values by reference (retail selects through a pointer).
 inline const float& MinRef_s00e5be80(const float& a, const float& b) { return a < b ? a : b; }
 
-// @ 0x00e5be80
+// @ 0x00e5be80  how intense the Escape mission's chase music is (the sound setting cell_chase_loop, 0x4cd9e37f):
+// the closer the cell the louder, fading out over the mission's last seconds
 float FUN_00e5be80(void)
 {
-    char* a = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mTrackedCellID);
+    char* a = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mPendingCell);
     char* b = gCellGameView_s00e5b2e0->mCells.GetSafe(gCellGameView_s00e5b2e0->mPlayerCellID);
     if (a == 0 || b == 0) return 0.0f;
 
@@ -21419,8 +21420,8 @@ float FUN_00e5be80(void)
         r1 = FUN_00e513d0(1.0f, gK_1483f64, dist, 1.0f, gD_1485544);
     }
     // Named constant: a second literal 1.0f here makes cl hoist the load above the branch.
-    static const float kFullZoom = 1.0f;
-    r2 = FUN_00e513d0(gD_1486110, 0.0f, gCellGameView_s00e5b2e0->mZoomProgress, kFullZoom, 0.0f);
+    static const float kFullIntensity = 1.0f;
+    r2 = FUN_00e513d0(gD_1486110, 0.0f, gCellGameView_s00e5b2e0->mPendingTimer, kFullIntensity, 0.0f);
     return MinRef_s00e5be80(r1, r2);
 }
 
@@ -21894,7 +21895,7 @@ static inline bool SphereTouchesBox_s00e5cd00(const cVec3_s00e5cd00& center, flo
     return radius * radius >= distance;
 }
 
-// @ 0x00e5cd00  is a cell out of sight?
+// @ 0x00e5cd00  is a cell outside the play area?
 static __declspec(noinline) bool FUN_00e5cd00(const cCell_s00e5cd00* cell)
 {
     cVec3_s00e5cd00 center = cell->mPosition;
@@ -21938,7 +21939,8 @@ static __declspec(noinline) void FUN_00e53460_s00e5ff70(int idx)
 
 static inline const float& Max_s00e5ff70(const float& a, const float& b) { return a < b ? b : a; }
 
-// @ 0x00e5ff70  per-frame "approach player" timer update
+// @ 0x00e5ff70  counts down the mission about a cell.  The time only runs out while that cell is outside the play area;
+// the mission also ends when the cell is gone.
 void FUN_00e5ff70(float dt)
 {
     if (gspCellGame->mPendingSlot == -1) return;
@@ -22025,19 +22027,20 @@ void FUN_00e5d500(int* key)
         *(EA::ResourceMan::Key*)key = g_15a83a4;
 }
 
-// Only the field the pickup test reads.
+// Only the field the test below reads: the first part of the cell's model key.
 struct PickupCandidate_s00e5d580 {
     char pad00[0xfc];
-    int mPickupState;                                              // 0xfc
+    int mModelInstance;                                            // 0xfc
 };
 struct SceneObject;
 int FUN_00e57340(SceneObject* object);                             // 0x00e57340 size class relative to the player
 extern "C" char __cdecl FUN_00e4ff10(char* cell);                  // 0x00e4ff10
 
-// @ 0x00e5d580
+// @ 0x00e5d580  can this cell start the Escape mission?  It needs a model, size class 3 next to the player,
+// and a kind that allows it.
 bool FUN_00e5d580(PickupCandidate_s00e5d580* cell)
 {
-    if (cell->mPickupState == 0)
+    if (cell->mModelInstance == 0)
         return false;
     if (FUN_00e57340((SceneObject*)cell) != 3)
         return false;

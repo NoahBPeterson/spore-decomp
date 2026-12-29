@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 unsigned int gTimelineWindowIds[5] = { 0x05cbcd68u, 0x064d0b58u, 0x064cf2a8u, 0x064d0818u, 0x064d0819u };  // 0x015a5a54
 
+#include "SP/eGameMode.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SPGonzago/CatmullRom2D.h"
 #include "map_index.h"
@@ -852,7 +853,9 @@ struct Timeline_s00e3_8ce0 {
   u8          pad4e9[0x530 - 0x4e9];
   Stopwatch   sw530;                     // +0x530
 };
-extern "C" const u32 g_1481d04[], g_1481d28[], g_1481d54[], g_1481cd4[];
+// The jokes shown while the Timeline moves to another stage ("Reticulating Spines"): text IDs, one list for each stage.
+extern const u32 kTribeLoadingMessages[], kCivLoadingMessages[], kSpaceLoadingMessages[], kDefaultLoadingMessages[];
+void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode);
 extern "C" u32 g_16acc60;
 static u32 NowMs(void)
 {
@@ -1087,7 +1090,7 @@ public:
     uint32_t mnMode;                    // +0x3f0
     uint8_t mnPad3f4[0x64];             // +0x3f4
     cSPUIAnimator_s00e3_a990* mpAnimator;          // +0x458
-    void* mpClip;                       // +0x45c
+    uint32_t mnGameMode;                // +0x45c  the mode the Timeline is moving to
     uint8_t mnPad460[0x28];             // +0x460
     uint32_t mnPlayItemCount;           // +0x488
     uint8_t mnPad48c[4];                // +0x48c
@@ -1123,7 +1126,7 @@ public:
     void FinishTransition();                            // 0x00e38fd0
     void SetRunning(int32_t nRunning);                  // 0x00e39300
     void InitGonzagoSubsystem(int32_t nFlag);           // 0x00e39350
-    void PlayClip(void* pClip);                         // 0x00e38ce0
+    void ShowLoadingMessage(uint32_t nGameMode) { ((void (__thiscall*)(void*, uint32_t))&FUN_00e38ce0)(this, nGameMode); }
 
     EA::UTFWin::IWindow* FindNextTrack(float fScreenX, float* pProgress);  // 0x00e3a990
     EA::UTFWin::IWindow* FindPreviousTrack(float fScreenX, float* pProgress);  // 0x00e3aac0
@@ -4022,7 +4025,7 @@ struct cRect_38fd0 {
     float Width() const { return x1 - x0; }
 };
 
-// @ 0x00e38ce0
+// @ 0x00e38ce0  shows a random loading message for the game mode; when it is the same as last time, picks once more
 void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
 {
   (void)dummy;
@@ -4037,10 +4040,10 @@ void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
   const u32* table;
   u32 n;
   switch (mode) {
-    case 0x01654c02u: table = g_1481d04; n = 9; break;
-    case 0x01654c04u: table = g_1481d28; n = 11; break;
-    case 0x01654c05u: table = g_1481d54; n = 12; break;
-    default: table = g_1481cd4; n = 12; break;
+    case SP::kTribeMode: table = kTribeLoadingMessages; n = 9; break;
+    case SP::kCivMode: table = kCivLoadingMessages; n = 11; break;
+    case SP::kSpaceMode: table = kSpaceLoadingMessages; n = 12; break;
+    default: table = kDefaultLoadingMessages; n = 12; break;
   }
 
   SP::cString str;
@@ -5104,12 +5107,12 @@ void cSPUITimeline_s00e3_a990::UpdateState()
 {
     switch (mnState) {
     case 1:
-        PlayClip(mpClip);
+        ShowLoadingMessage(mnGameMode);
         mnState = 3;
         break;
     case 2:
         if (((cUITimedTooltip*)this)->UpdateE()) {
-            PlayClip(mpClip);
+            ShowLoadingMessage(mnGameMode);
             mnState = 3;
         }
         break;
@@ -5156,7 +5159,6 @@ extern "C" void _ReadWriteBarrier(void);
 extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 extern "C" unsigned char g_013cc2b8[];
-extern "C" unsigned char g_01654c10[];
 struct C_00e39300_s00e3b0f0 { void FUN_00e39300(unsigned int); };
 struct C_00e39350_s00e3b0f0 { void FUN_00e39350(unsigned int); };
 // @ 0x00e3b0f0
@@ -5170,7 +5172,7 @@ void cSPUITimeline_s00e3_a990::StartPlayback()
     ((TimelineCards*)this)->Layout();
     ((C_00e39300_s00e3b0f0*)this)->FUN_00e39300(1);
     ((C_00e39350_s00e3b0f0*)this)->FUN_00e39350(1);
-    if ((int)mpClip != (int)g_01654c10) {
+    if (mnGameMode != 0x1654c10) {   // the adventure mode, which eGameMode lacks
         mnMode = 1;
     }
     mbTimerReset = (unsigned char)(0);
