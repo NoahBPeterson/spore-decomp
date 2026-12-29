@@ -6155,3 +6155,210 @@ SpecialtyRow_s00bd0000 g_specialtyA;   // 0x0168b624
 SpecialtyRow_s00bd0000 g_specialtyB;   // 0x0168b630
 SpecialtyRow_s00bd0000 g_specialtyC;   // 0x0168b63c
 unsigned int g_specialtyInit;   // 0x0168b648
+
+#include "SP/SlotMessage.h"
+#include "SP/cSPUIEventLog.h"
+#include "SP/cGameTimeManager.h"
+#include "EA/Messaging/Server.h"
+namespace EA { namespace Messaging { Server* GetServer(); } }
+void RecordEvent2(unsigned int, unsigned int);
+struct VObj;
+extern "C" void* FUN_00ae3350(VObj*) throw(...);
+#include "CommunityInternal.h"
+struct CommodityNode { void FUN_00bff2d0(int owner, int attacker); };
+
+namespace MineDamage {
+struct AttackMessage {
+    const void* vptr;
+    long refs;
+    struct Slot { union { unsigned value; Building* mine; }; unsigned high; } args[5];
+    unsigned id;
+    unsigned extra[3];
+    AttackMessage() { ((SlotMessage*)this)->Construct(0); }
+    ~AttackMessage() { ((SlotMessage*)this)->Destruct(); }
+};
+
+struct Attacker {
+    char pad[0x34];
+    Spatial spatial;
+};
+struct OwnerColor {
+    char pad[0xc4];
+    RwVector3 color;
+};
+struct FeedbackColor {
+    float r,g,b,a;
+    FeedbackColor(const RwVector3& color) : r(color.x), g(color.y), b(color.z), a(1.0f) {}
+};
+struct MineCombatant {
+    char pad00[0x3c];
+    int mLastAttacker;
+    char pad40[0xdf-0x40];
+    bool mActive, mReady, mChangingOwner;
+    char padE2[0x110-0xe2];
+    int mContender;
+    int mConverter;
+    int mOther;
+    float mCapture;
+    float mConversion;
+    char pad124[0x158-0x124];
+    unsigned __int64 mLastAttack;
+    SP::cSPTimer mAttackTimer;
+
+    Building* Mine() { return (Building*)((char*)this - 0x108); }
+    Spatial* GetSpatial() { return (Spatial*)((char*)this - 0xd4); }
+    void TakeDamage(float amount, int id, int kind, const RwVector3& impact, Combatant* source);
+    __forceinline void PlayEffect(unsigned effect, Attacker* attacker);
+};
+
+__forceinline void MineCombatant::PlayEffect(unsigned effect, Attacker* attacker)
+{
+    if (attacker && GetSpatial()->IsOnView()) {
+        EffectRef ref;
+        ref.p = 0;
+        if (EffectsManagerView()->CreateEffect(effect, 0, ref.AsPPTypeParam())) {
+            XformMsg msg;
+            cSPVector3 position;
+            {
+                const RwVector3& origin = GetSpatial()->GetPosition();
+                const RwVector3& target = attacker->spatial.GetPosition();
+                cSPVector3 delta(target.x - origin.x, target.y - origin.y, target.z - origin.z);
+                cSPVector3 offset = port_00bd0510::Scaled(delta, 0.0625f);
+                cSPVector3 tmp;
+                position = port_00bd0510::Sum(port_00bd0510::Sum(GetSpatial()->GetPosition(),
+                    port_00bd0510::Scaled(*::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition()), 4.0f)), offset);
+            }
+            msg.SetPos(position);
+            Mat33_t rot;
+            msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+            ref.p->SetTransform(&msg);
+            ref.p->Start(0);
+        }
+    }
+}
+
+// @ 0x00bffad0
+void MineCombatant::TakeDamage(float amount, int id, int kind, const RwVector3& impact, Combatant* source)
+{
+    if (source && source->Cast(0xd0036e08))
+        return;
+    if (Mine()->GetPoliticalID() == id)
+        return;
+    bool countable = false;
+    if (kind != 0xc && kind != 0xa && kind != 0x10 && kind != 4 && kind != 0xf)
+        countable = true;
+    Attacker* attacker = source ? (Attacker*)source->Cast(0x137e8e0) : 0;
+    if (!countable)
+        return;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        if (((Planet*)SP::GetActivePlanet())->F00c70e00() != 4 || id == SP::GetPlayerEmpireID())
+            return;
+    }
+    if (id == Mine()->GetPoliticalID())
+        return;
+    if (SP::GetCurrentGameMode() == 0x1654c04) {
+        if (id != -1) {
+            if (kind == 3) {
+                ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordFoughtEnemyEvent(
+                    Mine()->GetPoliticalID(), id, (SP::eRelationshipEvents)0x526e504, 1.0f);
+                PlayEffect(0xb817df5c, attacker);
+            } else {
+                ((SP::cRelationshipManager*)SP::RelationshipManager())->RecordFoughtEnemyEvent(
+                    Mine()->GetPoliticalID(), id, (SP::eRelationshipEvents)0x526e501, 1.0f);
+            }
+            if (id == SP::NounManager()->GetPlayerPoliticalID()) {
+                bool skip = false;
+                if (mAttackTimer.IsRunning() && mAttackTimer.GetElapsedTime() <= 5000)
+                    skip = true;
+                if (!skip && GetSpatial()->IsOnView()) {
+                    EffectRef ref;
+                    ref.p = 0;
+                    if (EffectsManagerView()->CreateEffect(0x69a49c25, 0, ref.AsPPTypeParam())) {
+                        XformMsg msg;
+                        const RwVector3& max = GetSpatial()->GetLocalExtents().hi;
+                        float height = max.z + 0.5f;
+                        cSPVector3 pos;
+                        {
+                            cSPVector3 tmp;
+                            const RwVector3& normal = *::SP::normalized_safe(&tmp, &GetSpatial()->GetPosition());
+                            cSPVector3 offset = port_00bd0510::Scaled(normal, height);
+                            const RwVector3& origin = GetSpatial()->GetPosition();
+                            const float& x = offset.x;
+                            pos.x = x + origin.x;
+                            pos.y = offset.y + origin.y;
+                            pos.z = offset.z + origin.z;
+                        }
+                        msg.SetPos(pos);
+                        Mat33_t rot;
+                        msg.SetRot(*(const Matrix3*)::SP::Matrix3FromFacingAndUp(
+                            &rot, GetSpatial()->GetDirection(), GetSpatial()->GetPosition()));
+                        msg.SetScale(4.0f);
+                        ref.p->SetTransform(&msg);
+                        ref.p->Start(0);
+                    }
+                    mAttackTimer.Restart();
+                }
+            }
+        }
+        if (id != mLastAttacker) {
+            mLastAttacker = id;
+            AttackMessage message;
+            message.id = 0x55d55d9;
+            message.args[0].mine = Mine();
+            message.args[1].value = 0xffff0000;
+            message.args[2].value = id;
+            EA::Messaging::GetServer()->MessageSend(message.id, &message, 0);
+            if (Mine()->GetPoliticalID() == SP::NounManager()->GetPlayerPoliticalID()) {
+                mLastAttack = SP::GameTimeManager()->GetTimeAtStartOfFrame();
+                RecordEvent2(0xb3f166fd, 0x387cfa0);
+                FeedbackColor color(((OwnerColor*)SP::NounManager()->GetPlayerCivilization())->color);
+                typedef unsigned int (SP::cSPUIEventLog::*PostWithColor)(unsigned, unsigned, const RwVector3*, const FeedbackColor*, int, void*);
+                (SP::EventLog()->*(PostWithColor)&SP::cSPUIEventLog::PostFeedbackEvent)(
+                    0x5250888e, 0xaa9a8ed7, &GetSpatial()->GetPosition(), &color, 0, 0);
+            }
+        }
+    }
+    float damage = kind == 3 ? amount : amount * 0.125f;
+    if (kind == 3) {
+        if (mConverter == -1)
+            mConverter = id;
+        float progress = mConversion;
+        if (mConverter == id)
+            progress += amount;
+        else
+            progress -= amount;
+        mConversion = progress;
+        if (progress < 0.0f) {
+            mConverter = id;
+            mConversion = -progress;
+        } else if (progress > 100.0f) {
+            ((CommodityNode*)Mine())->FUN_00bff2d0(mConverter, 2);
+            PlayEffect(0x69311c8a, attacker);
+        }
+        return;
+    }
+
+    if (mContender == -1)
+        mContender = id;
+    const float& capture = mCapture;
+    if (mContender == id)
+        mCapture = capture + damage;
+    else
+        mCapture = capture - damage;
+    if (mCapture < 0.0f) {
+        mContender = id;
+        mCapture = -mCapture;
+    } else if (mCapture >= 100.0f) {
+        RefObj* object = (RefObj*)FUN_00ae3350((VObj*)source);
+        if (object) {
+            mActive = false;
+            mReady = false;
+            mChangingOwner = true;
+            ((cCommunity_s00bf_d9f0*)Mine())->Activate(mContender, object);
+        } else {
+            ((CommodityNode*)Mine())->FUN_00bff2d0(mContender, 1);
+        }
+    }
+}
+}
