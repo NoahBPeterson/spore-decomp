@@ -594,80 +594,81 @@ bool CalcWiggle(creature_anim* anim, anim_body_data* body, wiggle_data* w,
 namespace checkerlib {
 struct vector_3_s009b_b910 {
     float x, y, z;
-    vector_3_s009b_b910& operator=(const vector_3_s009b_b910& o) { x = o.x; y = o.y; z = o.z; return *this; }
-    vector_3_s009b_b910& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-    vector_3_s009b_b910& operator+=(const vector_3_s009b_b910& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    vector_3_s009b_b910() {}
+    vector_3_s009b_b910(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
-}
-namespace checkerlib {
 struct vector_4_s009b_b910 {
     float x, y, z, w;
+    vector_4_s009b_b910() {}
+    vector_4_s009b_b910(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    vector_4_s009b_b910(const vector_4_s009b_b910& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
     vector_4_s009b_b910& operator=(const vector_4_s009b_b910& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
-    vector_4_s009b_b910& operator+=(const vector_4_s009b_b910& o) { x += o.x; y += o.y; z += o.z; w += o.w; return *this; }
-    vector_4_s009b_b910& operator-=(const vector_4_s009b_b910& o) { x -= o.x; y -= o.y; z -= o.z; w -= o.w; return *this; }
 };
-}
-namespace checkerlib {
+
 vector_4_s009b_b910 Normalize(const vector_4_s009b_b910& q, float* pLength);    // 0x0099cae0 (out of line here)
-}
-namespace checkerlib {
-inline vector_3_s009b_b910 make_v3(float x, float y, float z)
+
+inline vector_3_s009b_b910 Difference(const vector_3_s009b_b910& a, const vector_3_s009b_b910& b)
 {
-    vector_3_s009b_b910 r;
-    r.x = x; r.y = y; r.z = z;
-    return r;
+    return vector_3_s009b_b910(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ());
 }
-}
-namespace checkerlib {
-inline vector_3_s009b_b910 operator-(const vector_3_s009b_b910& a, const vector_3_s009b_b910& b) { return make_v3(a.x - b.x, a.y - b.y, a.z - b.z); }
-}
-namespace checkerlib {
-inline vector_3_s009b_b910 operator*(const vector_3_s009b_b910& a, float s) { return make_v3(a.x * s, a.y * s, a.z * s); }
-}
-namespace checkerlib {
-inline vector_3_s009b_b910 operator*(float s, const vector_3_s009b_b910& a) { return make_v3(s * a.x, s * a.y, s * a.z); }
-}
-namespace checkerlib {
-inline vector_4_s009b_b910 make_v4(float x, float y, float z, float w)
+inline vector_4_s009b_b910 operator+(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return vector_4_s009b_b910(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline vector_4_s009b_b910 operator-(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return vector_4_s009b_b910(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline vector_4_s009b_b910 Scaled(const vector_4_s009b_b910& a, const float& s)
 {
     vector_4_s009b_b910 r;
-    r.x = x; r.y = y; r.z = z; r.w = w;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    r.w = a.w * s;
     return r;
 }
-}
-namespace checkerlib {
-inline vector_4_s009b_b910 operator*(const vector_4_s009b_b910& a, float s) { return make_v4(a.x * s, a.y * s, a.z * s, a.w * s); }
-}
-namespace checkerlib {
-inline vector_4_s009b_b910 operator+(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return make_v4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
-}
-namespace checkerlib {
-inline vector_4_s009b_b910 operator-(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return make_v4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
-}
-namespace checkerlib {
 inline float DotProduct(const vector_3& a, const vector_3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float DotProduct(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
+// a + b with b flipped into the hemisphere of a (b and -b are the same rotation).
+__forceinline vector_4_s009b_b910 QuaternionAddAligned(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b)
+{
+    if (DotProduct(a, b) < 0.0f)
+        return a - b;
+    return a + b;
 }
-namespace checkerlib {
-inline vector_4_s009b_b910 QuaternionProductConjugate(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b)
+
+// a times the conjugate of b: the rotation that takes b to a.
+__forceinline vector_4_s009b_b910 QuaternionProductConjugate(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b)
 {
     vector_4_s009b_b910 r;
-    r.x = ((a.x * b.w - b.x * a.w) + a.z * b.y) - a.y * b.z;
-    r.y = ((a.y * b.w - a.z * b.x) - b.y * a.w) + b.z * a.x;
-    r.z = ((a.y * b.x + a.z * b.w) - b.y * a.x) - b.z * a.w;
-    r.w = ((b.z * a.z + a.y * b.y) + b.x * a.x) + a.w * b.w;
+    r.x = a.x * b.w - b.x * a.w + a.z * b.y - a.y * b.z;
+    r.y = a.y * b.w - a.z * b.x - b.y * a.w + b.z * a.x;
+    r.z = a.y * b.x + a.z * b.w - b.y * a.x - b.z * a.w;
+    r.w = b.z * a.z + a.y * b.y + b.x * a.x + a.w * b.w;
     return r;
 }
-}
-namespace checkerlib {
-inline vector_4_s009b_b910 QuaternionProduct_s009b_b910(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b)
+__forceinline vector_4_s009b_b910 QuaternionProduct_s009b_b910(const vector_4_s009b_b910& a, const vector_4_s009b_b910& b)
 {
-    vector_4_s009b_b910 r;
-    r.x = ((a.w * b.x + b.w * a.x) - a.z * b.y) + a.y * b.z;
-    r.y = ((a.w * b.y + a.z * b.x) + a.y * b.w) - b.z * a.x;
-    r.z = ((a.z * b.w - a.y * b.x) + a.w * b.z) + b.y * a.x;
-    r.w = ((a.w * b.w - b.x * a.x) - a.y * b.y) - a.z * b.z;
-    return r;
+    return vector_4_s009b_b910(a.w * b.x + b.w * a.x - a.z * b.y + a.y * b.z,
+                               a.w * b.y + a.z * b.x + a.y * b.w - b.z * a.x,
+                               a.z * b.w - a.y * b.x + a.w * b.z + b.y * a.x,
+                               a.w * b.w - b.x * a.x - a.y * b.y - a.z * b.z);
+}
+
+inline float Length4(float x, float y, float z, float w) { return (float)sqrt((double)(((x * x + y * y) + z * z) + w * w)); }
+
+// Normalizes in place; a zero quaternion stays as it is.
+__forceinline void NormalizeInPlace(vector_4_s009b_b910& q)
+{
+    const float one = 1.0f;
+    const float w = q.w, z = q.z, y = q.y, x = q.x;
+    const float length = Length4(x, y, z, w);
+    if (length != 0.0f)
+    {
+        q.x = x * (one / length);
+        q.y = y * (one / length);
+        q.z = z * (one / length);
+        q.w = w * (one / length);
+    }
 }
 }
 namespace nSPCreatureAnim {
@@ -676,58 +677,6 @@ struct goal_pos_rot_s009b_b910 {                    // size 0x24
     float    pos_weight;   // +0x0c
     checkerlib::vector_4_s009b_b910 rot;          // +0x10
     float    rot_weight;   // +0x20
-
-    // Divides an over-weighted accumulated position by its weight.
-    __forceinline void NormalizePos()
-    {
-        float w = pos_weight;
-        if (w > 0.0f && w > 1.0f)
-        {
-            pos = (1.0f / w) * pos;
-        }
-    }
-
-    // Renormalises the accumulated rotation; a weight below 1 is filled up with the identity.
-    __forceinline void NormalizeWeightedRot()
-    {
-        float w = rot.w, z = rot.z, y = rot.y, x = rot.x;
-        float len = (float)sqrt((double)x * x + (double)y * y + (double)z * z + (double)w * w);
-        if (len != 0.0f)
-        {
-            float inv = 1.0f / len;
-            rot.x = x * inv;
-            rot.y = y * inv;
-            rot.z = z * inv;
-            rot.w = w * inv;
-        }
-        if (1.0f > rot_weight)
-        {
-            float t = 1.0f - rot_weight;
-            checkerlib::vector_4_s009b_b910 a = rot * rot_weight;
-            checkerlib::vector_4_s009b_b910 b = checkerlib::make_v4(0.0f, 0.0f, 0.0f, 1.0f) * t;
-            if (0.0f > checkerlib::DotProduct(a, b))
-                a = a - b;
-            else
-                a = a + b;
-            rot = checkerlib::Normalize(a, 0);
-        }
-    }
-
-    __forceinline void SetRotIdentity()
-    {
-        rot.x = 0.0f;
-        rot.y = 0.0f;
-        rot.z = 0.0f;
-        rot.w = 1.0f;
-    }
-
-    __forceinline void NormalizeRot()
-    {
-        if (rot_weight > 0.0f)
-            NormalizeWeightedRot();
-        else
-            SetRotIdentity();
-    }
 };
 }
 // ---- items of slice s009bb910 end
@@ -6585,47 +6534,104 @@ void creature_instance_data::HitBody(unsigned long bidx, const checkerlib::vecto
 
 // @ 0x009bb910
 namespace nSPCreatureAnim {
-void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_c580* c)
-{
-    goal_pos_rot_s009b_b910& g160 = c->goal_0x160;
-    if (g160.pos_weight > 0.0f)
-    {
-        g160.NormalizePos();
-        g160.pos_weight = 1.0f;
+// Both steps are written into the function: as inline functions with a goal& parameter the weight is stored before
+// the next goal is loaded, and retail does it the other way round.
+// Averages an accumulated position when its weight is above 1.
+#define AVERAGE_POSITION(goal) \
+    if (goal.pos_weight > 0.0f && goal.pos_weight > 1.0f) \
+    { \
+        const float weight = goal.pos_weight; \
+        goal.pos.x = goal.pos.x / weight; \
+        goal.pos.y = goal.pos.y / weight; \
+        goal.pos.z = goal.pos.z / weight; \
+    }
+// Normalizes an accumulated rotation; a weight below 1 is filled up with the identity.
+#define NORMALIZE_ROTATION(goal) \
+    NormalizeInPlace(goal.rot); \
+    if (goal.rot_weight < 1.0f) \
+    { \
+        const float rest = 1.0f - goal.rot_weight; \
+        const vector_4_s009b_b910 identity = Scaled(vector_4_s009b_b910(0.0f, 0.0f, 0.0f, 1.0f), rest); \
+        const vector_4_s009b_b910& sum = QuaternionAddAligned(Scaled(goal.rot, goal.rot_weight), identity); \
+        goal.rot = Normalize(sum, 0); \
     }
 
-    goal_pos_rot_s009b_b910& d = c->walk_goal_delta;
-    d.NormalizePos();
-    d.pos += (const checkerlib::vector_3_s009b_b910&)c->center - (const checkerlib::vector_3_s009b_b910&)c->previous_requested_pos;
-    d.pos_weight = 1.0f;
+void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_c580* c)
+{
+    using namespace checkerlib;
 
-    goal_pos_rot_s009b_b910& g13c = c->goal_0x13c;
-    g13c.NormalizePos();
-    g13c.pos_weight = 1.0f;
-
-    if (g160.rot_weight > 0.0f)
+    if (c->goal_0x160.pos_weight > 0.0f)
     {
-        g160.NormalizeWeightedRot();
-        g160.rot_weight = 1.0f;
+        if (c->goal_0x160.pos_weight > 1.0f)
+        {
+            const float weight = c->goal_0x160.pos_weight;
+            { const float x = c->goal_0x160.pos.x; c->goal_0x160.pos.x = x / weight; }
+            { const float y = c->goal_0x160.pos.y; c->goal_0x160.pos.y = y / weight; }
+            { const float z = c->goal_0x160.pos.z; c->goal_0x160.pos.z = z / weight; }
+        }
+        float& weight = c->goal_0x160.pos_weight;
+        weight = 1.0f;
+    }
+
+    AVERAGE_POSITION(c->walk_goal_delta)
+    {
+        const vector_3_s009b_b910& step = Difference((const vector_3_s009b_b910&)c->center, (const vector_3_s009b_b910&)c->previous_requested_pos);
+        vector_3_s009b_b910& pos = c->walk_goal_delta.pos;
+        pos.x += step.x;
+        pos.y += step.y;
+        pos.z += step.z;
+    }
+    c->walk_goal_delta.pos_weight = 1.0f;
+
+    AVERAGE_POSITION(c->goal_0x13c)
+    c->goal_0x13c.pos_weight = 1.0f;
+
+    if (c->goal_0x160.rot_weight > 0.0f)
+    {
+        NORMALIZE_ROTATION(c->goal_0x160)
+        float& weight = c->goal_0x160.rot_weight;
+        weight = 1.0f;
     }
     else
     {
-        g160.SetRotIdentity();
+        c->goal_0x160.rot = vector_4_s009b_b910(0.0f, 0.0f, 0.0f, 1.0f);
     }
 
-    d.NormalizeRot();
-    d.rot = checkerlib::QuaternionProduct_s009b_b910(checkerlib::QuaternionProductConjugate((const checkerlib::vector_4_s009b_b910&)c->orientation, (const checkerlib::vector_4_s009b_b910&)c->previous_requested_rot), d.rot);
-    d.rot_weight = 1.0f;
+    if (c->walk_goal_delta.rot_weight > 0.0f)
+    {
+        NORMALIZE_ROTATION(c->walk_goal_delta)
+    }
+    else
+    {
+        c->walk_goal_delta.rot = vector_4_s009b_b910(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    c->walk_goal_delta.rot = QuaternionProduct_s009b_b910(QuaternionProductConjugate((const vector_4_s009b_b910&)c->orientation, (const vector_4_s009b_b910&)c->previous_requested_rot), c->walk_goal_delta.rot);
+    c->walk_goal_delta.rot_weight = 1.0f;
 
-    g13c.NormalizeRot();
-    g13c.rot_weight = 1.0f;
+    if (c->goal_0x13c.rot_weight > 0.0f)
+    {
+        NORMALIZE_ROTATION(c->goal_0x13c)
+    }
+    else
+    {
+        c->goal_0x13c.rot = vector_4_s009b_b910(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    c->goal_0x13c.rot_weight = 1.0f;
 
-    goal_pos_rot_s009b_b910& g118 = c->goal_0x118;
-    g118.NormalizePos();
-    g118.pos_weight = 1.0f;
-    g118.NormalizeRot();
-    g118.rot_weight = 1.0f;
+    AVERAGE_POSITION(c->goal_0x118)
+    c->goal_0x118.pos_weight = 1.0f;
+    if (c->goal_0x118.rot_weight > 0.0f)
+    {
+        NORMALIZE_ROTATION(c->goal_0x118)
+    }
+    else
+    {
+        c->goal_0x118.rot = vector_4_s009b_b910(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    c->goal_0x118.rot_weight = 1.0f;
 }
+#undef AVERAGE_POSITION
+#undef NORMALIZE_ROTATION
 }  // namespace nSPCreatureAnim
 
 namespace nSPCreatureAnim {
