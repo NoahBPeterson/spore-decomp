@@ -110,3 +110,4 @@
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?FUN_0092ddc0_s0092d3e0@mig_0092d3e0@@YAOPB_WPAPB_W@Z  0092ddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?LoadSymbols@EapdSymbolTable@@QAE_NPAUEapdStream@@@Z  00920780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00920000.cpp  ?AlignedAllocCore@cSPMemPool_s00927be0@mig_00927be0@@QAEPAXIIII@Z  009282e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00920000.cpp  ?AllocCore@cSPMemPool_s00927be0@mig_00927be0@@QAEPAXII@Z  00927be0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
