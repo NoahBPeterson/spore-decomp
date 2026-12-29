@@ -501,58 +501,93 @@ __forceinline void CubeToSphere(float* out, int face, float qu, float qv, float 
 }
 
 } }
+namespace s00fb1c10 { namespace SP {
+// Vector helpers for the blend below.
+static __forceinline Point_s00fb_2290 PointSum(const Point_s00fb_2290& a, const Point_s00fb_2290& b)
+{
+    return Point_s00fb_2290(b.v[0] + a.v[0], b.v[1] + a.v[1], b.v[2] + a.v[2]);
+}
+static __forceinline Point_s00fb_2290 PointDifference(Point_s00fb_2290 a, const Point_s00fb_2290& b)
+{
+    Point_s00fb_2290 r;
+    r.v[0] = a.v[0] - b.v[0];
+    r.v[1] = a.v[1] - b.v[1];
+    r.v[2] = a.v[2] - b.v[2];
+    return r;
+}
+static __forceinline Point_s00fb_2290 PointScaled(const Point_s00fb_2290& a, float b)
+{
+    Point_s00fb_2290 r(a);
+    r.v[0] *= b;
+    r.v[1] *= b;
+    r.v[2] *= b;
+    return r;
+}
+// The point on the sphere below a cube face coordinate, at the given distance from the centre.
+static __forceinline Point_s00fb_2290 SurfacePoint(const s00fb1c10::cCubeMapCoord_s00fb1c10& coord, float height)
+{
+    float a = coord.u * 2.0f - 1.0f;
+    float b = coord.v * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = g_cubeAxes[coord.face >> 1];
+    const float side = (coord.face & 1) ? -scale : scale;
+    Point_s00fb_2290 d;
+    d.v[axes[0]] = side * a;
+    d.v[axes[1]] = scale * b;
+    d.v[axes[2]] = side;
+    return d * height;
+}
+} }
 // @ 0x00fb1c10
+// The quad's surface position at a face coordinate: the grid cell's corners are put on the sphere at
+// their terrain height, and the triangle that holds the coordinate is interpolated.
 s00fb1c10::SP::Point_s00fb_2290 SP::cTerrainSphereQuad_s00fb_39b0::SamplePosition(s00fb1c10::SP::FaceUV uv)
 {
     using namespace s00fb1c10::SP;
-    Point_s00fb_2290 point;
-    float* const out = point.v;
-    float px = uv.u;
-    float py = uv.v;
     cTerrainMapSet_s00fb1c10* ms = mSphere->GetMapSet();
     mSphere->GetInfo();
-    float base = ms->mRadius + 0.05f;
-    float range = ms->mMaxHeight;
-    cTerrainMapU16* map = ms->mHeightMap;
+    cTerrainMapU16* const map = ms->mHeightMap;
+    const float base = ms->mRadius + 0.05f;
+    const float range = ms->mMaxHeight;
 
-    float n = (float)mChunkRes;
-    float inv = 1.0f / mFaceScale;
-    px = ((px - mFaceMin.u) * inv) * n;
-    py = ((py - mFaceMin.v) * inv) * n;
-    int ix = MinI((int)px, mChunkRes - 1);
-    int iy = MinI((int)py, mChunkRes - 1);
-    float tx = px - (float)ix;
-    float ty = py - (float)iy;
+    // face coordinate to grid cells
+    uv[1] -= mFaceMin[1];
+    const float inv = 1.0f / mFaceScale;
+    uv[0] = (uv[0] - mFaceMin[0]) * inv;
+    uv[1] *= inv;
+    const float cells = (float)mChunkRes;
+    uv[0] *= cells;
+    uv[1] *= cells;
+    const int ix = MinI(SseTruncToInt(uv[0]), mChunkRes - 1);
+    const int iy = MinI(SseTruncToInt(uv[1]), mChunkRes - 1);
+    const float column = (float)ix;
+    const float row = (float)iy;
+    const float tx = uv[0] - column;
+    const float ty = uv[1] - row;
 
     s00fb1c10::cCubeMapCoord_s00fb1c10 q;
-    __declspec(align(16)) float p0[3];
-    float p1[3], p2[3], p3[3];
+    Point_s00fb_2290 p0, p1, p2, p3;
     q.face = mFace;
-
-    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
-    q.v = (mFaceScale * (float)iy) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere_s00fb_2290(p0, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    q.u = (mFaceScale * column) / (float)mChunkRes + mFaceMin.u;
+    q.v = (mFaceScale * row) / (float)mChunkRes + mFaceMin.v;
+    p0 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
     q.u = ((float)(ix + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere_s00fb_2290(p1, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    p1 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
     q.v = ((float)(iy + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere_s00fb_2290(p2, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    p2 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
-    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere_s00fb_2290(p3, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    q.u = (mFaceScale * column) / (float)mChunkRes + mFaceMin.u;
+    p3 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
-    if (tx + ty < 1.0f) {
-        out[0] = ((p1[0] - p0[0]) * tx + p0[0]) + (p3[0] - p0[0]) * ty;
-        out[1] = ((p1[1] - p0[1]) * tx + p0[1]) + (p3[1] - p0[1]) * ty;
-        out[2] = ((p1[2] - p0[2]) * tx + p0[2]) + (p3[2] - p0[2]) * ty;
-    } else {
-        float rx = 1.0f - tx;
-        float ry = 1.0f - ty;
-        out[0] = ((p3[0] - p2[0]) * rx + p2[0]) + (p1[0] - p2[0]) * ry;
-        out[1] = ((p3[1] - p2[1]) * rx + p2[1]) + (p1[1] - p2[1]) * ry;
-        out[2] = ((p3[2] - p2[2]) * rx + p2[2]) + (p1[2] - p2[2]) * ry;
+    if (1.0f > tx + ty) {
+        const Point_s00fb_2290 point = PointSum(PointSum(p0, PointScaled(PointDifference(p1, p0), tx)), PointScaled(PointDifference(p3, p0), ty));
+        return point;
     }
+    const float ry = 1.0f - ty;
+    const float rx = 1.0f - tx;
+    const Point_s00fb_2290 point = PointSum(PointSum(p2, PointScaled(PointDifference(p3, p2), rx)), PointScaled(PointDifference(p1, p2), ry));
     return point;
 }
 // @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
