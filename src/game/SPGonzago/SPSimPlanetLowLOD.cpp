@@ -218,6 +218,7 @@ namespace SP {
 class cSimPlanetLowLOD_s00c7_ff90 {
 public:
     cSimPlanetLowLOD_s00c7_ff90();
+    void FUN_00c80180();
     void FUN_00c805b0();
     bool AddPlantSpecies(tSpeciesKey* pKey);  // 0x00c809d0 (SP::cSimPlanetLowLOD::AddPlantSpecies)
 
@@ -1829,6 +1830,11 @@ __declspec(noinline) int32_t* __thiscall SP::cSpeciesKeyTable::FUN_00c80110(tSpe
         Insert(&result, &pair, tag);
     }
     return &result.node->value;
+}
+
+// @ 0x00c80180
+void __thiscall SP::cSimPlanetLowLOD_s00c7_ff90::FUN_00c80180()
+{
 }
 
 // @ 0x00c805b0
