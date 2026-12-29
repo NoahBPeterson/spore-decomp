@@ -1860,6 +1860,7 @@ void hkMonitorStream::quit()
 }
 
 // @ 0x01080540
+extern "C" void* __cdecl FUN_0107f460(void* dst, const void* src, unsigned int n);
 void hkBufferedStreamReader::prepareBufferForRefill()
 {
     int markPos = m_markPos;
@@ -1871,9 +1872,8 @@ void hkBufferedStreamReader::prepareBufferForRefill()
         return;
     }
     int size = m_current - markPos;
-    if (m_markLimit < size)
+    if (size > m_markLimit)
     {
-        // Mark limit exceeded: drop the mark.
         m_current = 0;
         m_end = 0;
         m_markPos = -1;
@@ -1882,15 +1882,12 @@ void hkBufferedStreamReader::prepareBufferForRefill()
     }
     if (markPos > 0)
     {
-        // Slide the marked bytes to the start, keeping the buffer 512-byte aligned at the end of the data.
         int rem = size % 512;
         if (rem != 0)
             shift = 512 - rem;
-        memmove(m_buf + shift, m_buf + markPos, size);
-        int filled = ((rem != 0 ? 1 : 0) + size / 512) * 512;
+        FUN_0107f460(m_buf + shift, m_buf + markPos, size);
         m_markPos = shift;
-        m_current = filled;
-        m_end = filled;
+        m_end = m_current = ((rem != 0 ? 1 : 0) + size / 512) * 512;
     }
 }
 
