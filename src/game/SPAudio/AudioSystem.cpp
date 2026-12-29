@@ -2038,9 +2038,8 @@ struct Vec3p { Vec3p() : a(0), b(0), c(0) {} ~Vec3p(); uint32_t a, b, c, pad[2];
 #define PAD(name, from, to) uint32_t name[((to) - (from)) / 4]
 class System_s00a3_2f20 : public ISystem_s00a3_2f20, public IHandlerRC_s00a3_2f20 {
 public:
-    System_s00a3_2f20();  // 0x00a33600 (System::System_s00a3_2f20)
     virtual void Init();
-    virtual ~System_s00a3_2f20();  // 0x00a33600 (System::System_s00a3_2f20)
+    virtual ~System_s00a3_2f20();
     virtual void HandleMsg();
 
     void Update(void* ctx, float dt);       // 0x00a32f20
@@ -15677,91 +15676,6 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
 
 // @ 0x00a33500 ??0?$FixedHashMap@$0GE@$0BOI@$0GF@U?$HashTable@$0GE@$0BOI@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
 template FixedHash::FixedHashMap<100, 488>::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
-
-// @ 0x00a33600
-System_s00a3_2f20::System_s00a3_2f20()
-: mAutoMsg(),
-      mTickThread(),
-      mTickCtx(0, 1),
-      mAllocator(), mAllocator2(),
-      mMutex(0, 1),
-      mDebugChannel("audio filesys", 0, 0),
-      mResourceDeviceDriver(),
-      mpConfiguration(0),
-      q0(), q1(), q2(), q3(), q4(), q5(),
-      mMixables(TagA(), TagB()),
-      mPrimitives(TagA(), TagB()),
-      mMapA(TagA(), TagB()),
-      mPrimitiveProxys(TagA(), TagB()),
-      mBig(TagA(), TagB()),
-      env0(), env1(), env2(),
-      mEmitterConstructorMap(TagA(), TagB()),
-      env3(),
-      mMapB(TagA(), TagB()),
-      mVecA(),
-      mHT2a(TagA(), TagB()),
-      mMapC(TagA(), TagB()),
-      mOutputs(TagA(), TagB()),
-      mSubscriptions(TagA(), TagB()),
-      mPolyA(TagA(), TagB()),
-      mPoolA(1000),
-      mPolyB(TagA(), TagB()),
-      mPoolB(1000),
-      mPolyC(TagA(), TagB()),
-      mPoolC(1000),
-      mJ(TagA(), TagB()),
-      mK(TagA(), TagB()),
-      mExternalIds(TagA(), TagB()),
-      mHT2b(TagA(), TagB()),
-      mObj157c60(),
-      mHT3(TagA(), TagB()),
-      env4()
-{
-    mRefCount = 0;
-    mCommandBufferSize = 0x1f400;
-    mbInitialized = false; mbPaused = false; mbMutedForSilence = false;
-    mbMutedForFocus = false; mbMutedByProperty = false; mbMuted = false;
-    b9a = 0; b9b = 0;
-    mDacOutputMode = 1.0f;
-    mDacOutputSampleRate = 44100.0f;
-    mNumOutputChannels = 2;
-    mStreamPoolNumStreams = 10;
-    mStreamPoolBufferSize = 0x1f400;
-    mStreamPoolMaxRequests = 2;
-    mMax3d = 0;
-    mPerformanceLevel = 3;
-    cq0 = 0x1f4; cq1 = 0x1f4; cq2 = 0x1f4; cqName = 0.0f;
-    s3f4 = 0; s3f5 = 0; s3f8 = 0; s3fc = 0; s3fd = 1; s400 = 5.0f;
-
-    lst[0] = (uint32_t)&lst; lst[1] = (uint32_t)&lst;
-    lstA = 0; lstB = 0; lstC = 0;
-
-    fv0 = fvBuf; fv1 = fvBuf; fv3 = fvBuf; fv2 = fvBuf + 50;
-    listNext = (uint32_t)&listNext; listPrev = (uint32_t)&listNext;
-
-    pObj = &mObj157c60;
-    z158f4c = 0;
-
-    z6b0 = z6b4 = z6b8 = z6bc = 0;
-    z738 = z73c = z740 = 0;
-    z750 = z754 = z758 = z75c = z760 = 0;
-    n764 = 100;
-    ageSecs = g_cacheAge;
-    m770 = 0x6400000;
-    b774 = 0;
-    z778 = 0;
-
-    rb0 = rb1 = rb4 = (uint32_t*)((char*)this + 0x15b794);
-    rb2 = (uint32_t*)((char*)this + 0x15b794 + 0x3e8);
-    sb0 = sb1 = sb4 = (uint32_t*)((char*)this + 0x15bb94);
-    sb2 = (uint32_t*)((char*)this + 0x15bb94 + 0x50);
-
-    b15bbf0 = 0;
-    posA[0] = gDefaultListenerPosition[0]; posA[1] = gDefaultListenerPosition[1]; posA[2] = gDefaultListenerPosition[2];
-    posB[0] = gDefaultListenerPosition[0]; posB[1] = gDefaultListenerPosition[1]; posB[2] = gDefaultListenerPosition[2];
-    for (int i = 0; i < 9; ++i) { mat0[i] = (i % 4 == 0) ? 1.0f : 0.0f; }
-    for (int i = 0; i < 9; ++i) { mat1[i] = (i % 4 == 0) ? 1.0f : 0.0f; }
-}
 
 // @ 0x00e23250
 int cSPUIPosse::GetAudioCount()
