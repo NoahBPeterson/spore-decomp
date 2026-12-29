@@ -17867,89 +17867,113 @@ void Sim_s00be_a930::sub_beaa30()
     t1008 = (((City_s00be_88d0__g7*)t1002)->*(int (City_s00be_88d0__g7::*)(int, int, int, int, int))&City_s00be_88d0__g7::F_be92e0)(t1090, 1, 0, 0, 0);
 }
 
+struct Cities_00beabb0 {                     // the vector inside a GameVec
+    Veh** mpBegin;
+    Veh** mpEnd;
+    int Count() const { return (int)(mpEnd - mpBegin); }
+    Veh*& operator[](int i) { return mpBegin[i]; }
+};
+extern const float kShockWaveHalfPi;         // 0x0156e158, pi / 2
+struct IntPoint_00beabb0 { int x, y, z; };   // a position copied as integers
+static __forceinline cSPVector3 Difference_00beabb0(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.y = a.y - b.y;
+    r.x = a.x - b.x;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline float LengthSquared_00beabb0(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline cSPVector3 Direction_00beabb0(const cSPVector3& v)
+{
+    const float r = 1.0f / (float)sqrt((double)(LengthSquared_00beabb0(v) + 1e-8f));
+    return cSPVector3(r * v.x, r * v.y, r * v.z);
+}
+static __forceinline float Dot_00beabb0(const cSPVector3& a, const cSPVector3& b)
+{
+    float sum = b.x * a.x;
+    sum += b.z * a.z;
+    sum += b.y * a.y;
+    return sum;
+}
+static __forceinline cSPVector3 Normalized_00beabb0(const cSPVector3& v)
+{
+    const float r = 1.0f / (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+    return cSPVector3(v.x * r, v.y * r, v.z * r);
+}
+static __forceinline cSPVector3 Negated_00beabb0(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 Scaled_00beabb0(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Sum_00beabb0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00beabb0
+// A shock wave that spreads over the planet from this city for twenty seconds: a plane moves from the city through the
+// planet, and every other city it has passed is hit. When the time is up, all the others are hit at once.
 void Sim_s00be_a930::sub_beabb0()
 {
-    if (!((SP::cSPTimer*)&this->timer770)->IsRunning())
-        return;
+    const SP::cSPTimer& timer = *(const SP::cSPTimer*)&timer770;
+    if (timer.IsRunning()) {
+        const float seconds = (float)timer.GetElapsedTime() * 0.001f;
+        if (seconds < 20.0f) {
+            float angle = seconds;
+            angle *= 0.05f;
+            angle *= kShockWaveHalfPi;
+            const SP::cSpatialObject* const own = (const SP::cSpatialObject*)&vptr120;
+            const cSPVector3 down = Negated_00beabb0(Normalized_00beabb0(own->GetPosition()));
+            const float depth = (float)((1.0 - cos((double)angle)) * SP::PlanetModel()->GetMinAltitude()) * 2.1f;
+            const cSPVector3 center = Sum_00beabb0(Scaled_00beabb0(down, depth), own->GetPosition());
 
-    unsigned __int64 ticks = ((SP::cSPTimer*)&this->timer770)->GetElapsedTime();
-    float secs = ticks * 0.001f;
-
-    if (secs < 20.0f) {
-        float ang = secs * 0.05f * 1.5707964f;
-        float* fwd = (float*)V120M(this, 0x2c);
-        float fx = fwd[0], fy = fwd[1], fz = fwd[2];
-        float inv = (float)(1.0 / sqrt((double)(fx * fx + fy * fy + fz * fz + 1e-8f)));
-        float nx = -(fx * inv), ny = -(fy * inv), nz = -(fz * inv);
-        cPlanetModel_s00be_a930* pm = S_b3d350();
-        float s = (float)((1.0 - cos(ang)) * ((SP::cPlanetModel*)pm)->GetMinAltitude()) * 2.1f;
-        float ox = nx * s, oy = ny * s, oz = nz * s;
-        float* pos = (float*)V120M(this, 0x2c);
-        float px = ox + pos[0], py = oy + pos[1], pz = oz + pos[2];
-
-        GameVec* vec = GetNounManager_s00be_a930()->GetGameDataVector(
-            (void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0,
-            (void*)FUN_00b1e500, (void*)0x018c43e8);
-        int cnt = (int)(vec->end - vec->begin);
-        int me = VGETID(this);
-        float negnx = -nx, negny = -ny, negnz = -nz;
-        for (int i = 0; i < cnt; ++i) {
-            Veh* v = vec->begin[i];
-            if (VGETID(v) != me) {
-                float* q = (float*)V120M(v, 0x2c);
-                float dx = q[0] - px, dz = q[2] - pz, dy = q[1] - py;
-                float d = (float)(1.0 / sqrt((double)(dx * dx + dz * dz + dy * dy + 1e-8f)));
-                if (0.0f < d * dx * negnx + dz * d * negnz + dy * d * negny) {
-                    v->f762 = 1;
-                    void* listener = 0;
-                    void* fxmgr = SP::EffectsManager();
-                    char ok = ((char(__thiscall*)(void*, unsigned, int, void**))VCALL(fxmgr, 0x2c))
-                                  (fxmgr, 0xbbc37988, 0, &listener);
-                    if (ok) {
-                        XformMsg_s00be_a930 ev;
-                        ev.ctor();
-                        float* q2 = (float*)V120M(v, 0x2c);
-                        ((int*)ev.pos)[0] = ((int*)q2)[0];
-                        ((int*)ev.pos)[1] = ((int*)q2)[1];
-                        ((int*)ev.pos)[2] = ((int*)q2)[2];
-                        ev.flags |= 4;
-                        ev.count += 1;
-                        Matrix33T m;
-                        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)V120M(v, 0x30));
-                        ev.mat = m;
-                        ev.flags |= 2;
-                        ev.count += 1;
-                        ((void(__thiscall*)(void*, XformMsg_s00be_a930*))VCALL(listener, 0x18))
-                            (listener, &ev);
-                        Noun590* pl = (Noun590*)this->p590;
-                        float snap[3];
-                        snap[0] = pl->f0c4;
-                        snap[1] = pl->f0c8;
-                        snap[2] = pl->f0cc;
-                        ((void(__thiscall*)(void*, int, float*, int))VCALL(listener, 0x44))
-                            (listener, 5, snap, 3);
-                        ((void(__thiscall*)(void*, int))VCALL(listener, 8))(listener, 0);
+            Cities_00beabb0& cities = (Cities_00beabb0&)GetNounManager_s00be_a930()->GetGameDataVector((void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8)->begin;
+            const int count = cities.Count();
+            const int me = VGETID(this);
+            const cSPVector3 up = Negated_00beabb0(down);
+            for (int i = 0; i < count; ++i) {
+                Veh* const city = cities[i];
+                if (VGETID(city) != me) {
+                    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)city + 0x120);
+                    if (Dot_00beabb0(up, Direction_00beabb0(Difference_00beabb0(spatial->GetPosition(), center))) > 0.0f) {
+                        city->f762 = 1;
+                        EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+                        if (SP::EffectsManager()->CreateVisualEffect(0xbbc37988, 0, effect.AsPPTypeParam())) {
+                            XformMsg_s00be_a930 transform;
+                            transform.ctor();
+                            *(IntPoint_00beabb0*)transform.pos = (const IntPoint_00beabb0&)spatial->GetPosition();
+                            transform.flags |= 4;
+                            ++transform.count;
+                            Matrix33T rotation;
+                            SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&spatial->GetOrientation());
+                            transform.mat = rotation;
+                            transform.flags |= 2;
+                            ++transform.count;
+                            effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&transform);
+                            const cSPVector3& source = *(const cSPVector3*)&((const Noun590*)p590)->f0c4;
+                            cSPVector3 color;
+                            color.x = source.x;
+                            color.y = source.y;
+                            color.z = source.z;
+                            effect->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)5, &color.x, 3);
+                            effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                        }
+                        ((Sim*)city)->sub_be9cb0(me, 1, 0, 0);
                     }
-                    ((Sim*)v)->sub_be9cb0(me, 1, 0, 0);
-                    if (listener)
-                        ((void(__thiscall*)(void*))VCALL(listener, 4))(listener);
                 }
             }
+            return;
         }
-        return;
-    }
-
-    ((cCity_s00bd_91e0*)this)->ClearCultureState();
-    GameVec* vec = GetNounManager_s00be_a930()->GetGameDataVector(
-        (void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0,
-        (void*)FUN_00b1e500, (void*)0x018c43e8);
-    int cnt = (int)(vec->end - vec->begin);
-    int me = VGETID(this);
-    for (int i = 0; i < cnt; ++i) {
-        Veh* v = vec->begin[i];
-        if (VGETID(v) != me)
-            ((Sim*)v)->sub_be9cb0(me, 1, 0, 0);
+        ((cCity_s00bd_91e0*)this)->ClearCultureState();
+        Cities_00beabb0& cities = (Cities_00beabb0&)GetNounManager_s00be_a930()->GetGameDataVector((void*)&CreateGameDataVector, (void*)Fn_00d3d420, (void*)&FUN_00acdff0, (void*)FUN_00b1e500, (void*)0x018c43e8)->begin;
+        const int count = cities.Count();
+        const int me = VGETID(this);
+        for (int i = 0; i < count; ++i) {
+            Veh* const city = cities[i];
+            if (VGETID(city) != me)
+                ((Sim*)city)->sub_be9cb0(me, 1, 0, 0);
+        }
     }
 }
 
