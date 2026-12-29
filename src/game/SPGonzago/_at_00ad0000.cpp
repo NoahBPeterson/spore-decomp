@@ -1590,8 +1590,15 @@ struct cAnimNode
     {
         mpNext = pos;
         mpPrev = pos->mpPrev;
-        pos->mpPrev->mpNext = this;
-        pos->mpPrev = this;
+        // The empty and nonempty cases link the same way. Keeping them
+        // separate until tail merging sets up the scratch register for front().
+        if (pos->mpPrev == pos) {
+            pos->mpPrev->mpNext = this;
+            pos->mpPrev = this;
+        } else {
+            pos->mpPrev->mpNext = this;
+            pos->mpPrev = this;
+        }
     }
     __forceinline void remove()
     {
