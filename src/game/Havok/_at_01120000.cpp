@@ -4245,13 +4245,15 @@ __forceinline void hkVector4_s01126f80::setRotatedDir(const hkQuaternion_s01127e
         q2minusHalf.w = minusHalf.v[3] + qreal * qreal;
         ret.setMul4(q2minusHalf, direction);
     }
-    const float yy = imag.y * direction.y;
-    const float imagDotDir = imag.x * direction.x + (yy + imag.z * direction.z);
+    // the brackets here, in the sum below and in applyHardKeyFrame decide where cl 13.10 cuts its scheduling regions
+    float imagDotDir = imag.y * direction.y;
+    imagDotDir += imag.z * direction.z;
+    imagDotDir += (imag.x * direction.x);
     ret.addMul4(imagDotDir, imag);
     hkVector4_s01126f80 imagCrossDir;
     imagCrossDir.setCross(imag, direction);
     ret.addMul4(qreal, imagCrossDir);
-    setAdd4(ret, ret);
+    x = (ret.x + ret.x); y = (ret.y + ret.y); z = ret.z + ret.z; w = ret.w + ret.w;
 }
 
 __forceinline float hkAbs(float r) { return (float)fabs(r); }
@@ -4342,10 +4344,10 @@ void HK_CALL hkKeyFrameUtility::applyHardKeyFrame(const hkVector4_s01126f80& nex
     newCenterOfMassPosition.setRotatedDir(nextOrientation, motion->m_centerOfMassLocal);
     newCenterOfMassPosition.add4(nextPosition);
 
-    hkVector4_s01126f80 linearVelocity;
-    linearVelocity.setSub4(newCenterOfMassPosition, motion->m_centerOfMass1);
-    linearVelocity.mul4(invDeltaTime);
-    body->setLinearVelocity(linearVelocity);
+    struct { hkVector4_s01126f80 m_linear, m_angular; } velocity;
+    velocity.m_linear.setSub4(newCenterOfMassPosition, motion->m_centerOfMass1);
+    velocity.m_linear.mul4(invDeltaTime);
+    body->setLinearVelocity(velocity.m_linear);
 
     {
         hkQuaternion_s01127ee0 quatDiff;
@@ -4353,17 +4355,16 @@ void HK_CALL hkKeyFrameUtility::applyHardKeyFrame(const hkVector4_s01126f80& nex
         quatDiff.normalize();
         const float angle = 2.0f * hkAcos(hkAbs(quatDiff.m_vec.w));
 
-        hkVector4_s01126f80 angularVelocity;
         if (angle < 1e-3f)
         {
-            angularVelocity.setZero4();
+            velocity.m_angular.setZero4();
         }
         else
         {
-            quatDiff.getAxis(angularVelocity);
-            angularVelocity.mul4(angle * invDeltaTime);
+            quatDiff.getAxis(velocity.m_angular);
+            velocity.m_angular.mul4((angle * invDeltaTime));
         }
-        body->setAngularVelocity(angularVelocity);
+        body->setAngularVelocity(velocity.m_angular);
     }
 }
 
