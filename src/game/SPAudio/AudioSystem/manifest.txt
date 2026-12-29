@@ -284,3 +284,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?FactoryVoiceTemplate_ReadResource@@YG_NPAXPAUOutRes@@HH@Z  00a2b3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?SetProperty@System@Audio@EA@@UAEXIM@Z  00a30460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Update@AudioSystem_s00a2_5c40@@QAEXM@Z  00a25c40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Create@MgrBase@@QAE_NIIPAXPAMPAPAX@Z  00a2e650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

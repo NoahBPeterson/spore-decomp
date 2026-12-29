@@ -5906,6 +5906,7 @@ namespace port_00a21cb0 {
 struct Iterator {
     Item* mpNode;
     explicit Iterator(Item* p) : mpNode(p) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
     Item& operator*() const { return *mpNode; }
 };
 }
@@ -13262,6 +13263,135 @@ void* AudioSystem::FUN_00a2e4c0(void* p)
     return p;
 }
 
+// The effect manager's tables for 0x00a2e650. The compiler has to know that the table functions do not keep the
+// addresses of the iterators, keys and values it passes; only then do these share stack slots as in the game.
+namespace effect {
+template <class Node>
+struct Iter {  // eastl::hashtable_iterator
+    Node* mpNode;
+    Node** mpBucket;
+    explicit Iter(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iter(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iter(const Iter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
+template <class Node>
+struct InsertResult {
+    Iter<Node> first;
+    bool second;
+};
+struct ObjectNode {
+    unsigned mKey;
+    void* mpObject;
+    ObjectNode* mpNext;
+};
+struct MixableNode {
+    unsigned mKey;
+    int mValue;
+    MixableNode* mpNext;
+};
+struct ObjectValue {
+    unsigned first;
+    FxRef second;
+    __declspec(noinline) ObjectValue(const unsigned& key, void* const& pObject) : first(key)  // 0x00a21d90
+    {
+        second.p = pObject;
+        if (second.p)
+            ObjAddRef(second.p);
+    }
+};
+struct MixableValue {
+    unsigned first;
+    int second;
+    MixableValue(const unsigned& key, const int& value) : first(key), second(value) {}
+};
+template <class Node>
+struct Table {  // eastl::hash_map
+    int mHash;
+    Node** mpBuckets;
+    unsigned mnBuckets;
+    unsigned mnElements;
+    Iter<Node> end() { return Iter<Node>(mpBuckets + mnBuckets); }
+    __declspec(noinline) Iter<Node> find(const unsigned& key)  // 0x00645ed0
+    {
+        const unsigned nCount = mnBuckets;
+        Node** const pBuckets = mpBuckets;
+        const unsigned n = key % nCount;
+        Node* pNode = pBuckets[n];
+        for (; pNode; pNode = pNode->mpNext)
+            if (key == pNode->mKey)
+                break;
+        return pNode ? Iter<Node>(pNode, pBuckets + n) : Iter<Node>(pBuckets[nCount], pBuckets + nCount);
+    }
+    __declspec(noalias) Iter<Node> erase(Iter<Node> it);  // 0x00d2c9f0 (objects), 0x00b51640 (mixables)
+};
+struct SubscriptionTable : PoolTable_00a2e1b0 {
+    TableIter_00a2e1b0 end()
+    {
+        TableIter_00a2e1b0 it;
+        it.mpBucket = mpBucketArray + mnBucketCount;
+        it.mpNode = *it.mpBucket;
+        return it;
+    }
+    __declspec(noinline) TableIter_00a2e1b0 find(const unsigned& key)  // 0x00a23c10
+    {
+        const unsigned nCount = mnBucketCount;
+        TableNode_00a2e1b0** const pBuckets = mpBucketArray;
+        const unsigned n = key % nCount;
+        TableNode_00a2e1b0* pNode = pBuckets[n];
+        for (; pNode; pNode = pNode->mpNext)
+            if (key == pNode->mKey[0])
+                break;
+        TableIter_00a2e1b0 it;
+        it.mpNode = pNode ? pNode : pBuckets[nCount];
+        it.mpBucket = pBuckets + (pNode ? n : nCount);
+        return it;
+    }
+};
+typedef InsertResult<ObjectNode> ObjectInsertResult;
+struct ObjectTable : Table<ObjectNode> {
+    __declspec(noalias) ObjectInsertResult insert(const ObjectValue& value);  // 0x00a27630
+};
+struct MixableInsertResult {
+    MixableNode* mpNode;
+    MixableNode** mpBucket;
+    bool mbInserted;
+};
+struct MixableTable : Table<MixableNode> {
+    __declspec(noalias) MixableInsertResult insert(const MixableValue& value);  // 0x00a274d0
+};
+struct ListIter : LIter {  // eastl::intrusive_list iterator; the links are at +0x10 of the item
+    ListIter(const ListIter& o) { p = o.p; }
+};
+struct ObjectList {
+    char* mpNext;
+    char* mpPrev;
+    __declspec(noalias) ListIter begin();  // 0x00a21c70
+    __declspec(noalias) ListIter end();    // 0x00a21c90
+};
+struct KindVector {
+    int* mpBegin;
+    int* mpEnd;
+};
+struct Object {  // the sound object that Create makes
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void Start(int a, int mode, float c, int d);  // +0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual bool IsKind(int kind);  // +0x3c
+};
+}  // namespace effect
+
 // @ 0x00a2e650
 bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, void** out)
 {
@@ -13313,11 +13443,16 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
 
     bool flag = false;
     int type = VCALL(int(__thiscall*)(MgrBase*, G48*), this, 0x144)(this, &g_g48);
-    if (type == 1 || type == 2)
+    switch (type) {
+    case 1:
         return false;
-    if (type == 3) {
+    case 2:
+        return false;
+    case 3:
         flag = true;
-    } else if (type == 4) {
+        break;
+    }
+    if (type == 4) {
         if (!VCALL(bool(__thiscall*)(MgrBase*, G48*, AutoRefCount*), this, 0x148)(this, &g_g48, ve.AsPPTypeParam()))
             return false;
         int kind = VCALL(int(__thiscall*)(void*), ve.p, 0x44)(ve.p);
@@ -13329,72 +13464,64 @@ bool MgrBase::Create(unsigned name, unsigned id, void* existing, float* pos, voi
                 ObjRelease(t);
             }
         } else {
-            unsigned key2 = VCALL(unsigned(__thiscall*)(void*), ve.p, 0x54)(ve.p);
-            HT1& m1 = AT(HT1, this, 0x1277b4);
-            HIter it1 = m1.find(key2);
-            if (it1.node != m1.End())
-                m1.erase(it1);
+            unsigned oldId = VCALL(unsigned(__thiscall*)(void*), ve.p, 0x54)(ve.p);
+            effect::SubscriptionTable& subscriptions = AT(effect::SubscriptionTable, this, 0x1277b4);
+            TableIter_00a2e1b0 itSubscription = subscriptions.find(oldId);
+            if (itSubscription.mpNode != subscriptions.end().mpNode)
+                subscriptions.erase(itSubscription);
 
-            HT2& m2 = AT(HT2, this, 0x157440);
-            HIter it2 = m2.find(key2);
-            if (it2.node != m2.End()) {
-                m2.Insert(Pair2(name, (char*)it2.node + 4));
-                m2.erase(it2);
+            effect::ObjectTable& objects = AT(effect::ObjectTable, this, 0x157440);
+            effect::Iter<effect::ObjectNode> itObject = objects.find(oldId);
+            if (itObject.mpNode != objects.end().mpNode) {
+                objects.insert(effect::ObjectValue(id, itObject.mpNode->mpObject));
+                objects.erase(itObject);
             }
 
-            HT4& m4 = AT(HT4, this, 0x404);
-            HIter it4 = m4.find(key2);
-            if (it4.node != m4.End()) {
-                m4.Op(&id);
-                HIter e;
-                e.node = it4.node;
-                e.bucket = *(void***)((char*)it4.node + 4);
-                m4.erase(e);
+            effect::MixableTable& mixables = AT(effect::MixableTable, this, 0x404);
+            effect::Iter<effect::MixableNode> itMixable = mixables.find(oldId);
+            if (itMixable.mpNode != mixables.end().mpNode) {
+                mixables.insert(effect::MixableValue(id, itMixable.mpNode->mValue));
+                mixables.erase(itMixable);
             }
 
             VCALL(void(__thiscall*)(void*, unsigned), ve.p, 0x50)(ve.p, id);
             VCALL(void(__thiscall*)(void*), ve.p, 0x34)(ve.p);
             void* sub = ve.p ? (char*)ve.p + 4 : 0;
-            VCALL(void(__thiscall*)(MgrBase*, unsigned, void*), this, 0x118)(this, key2, sub);
+            VCALL(void(__thiscall*)(MgrBase*, unsigned, void*), this, 0x118)(this, oldId, sub);
             VCALL(void(__thiscall*)(MgrBase*, unsigned, unsigned, int, int, int), this, 0x128)(this, 0x3a129e8,
-                                                                                                key2, 1, 0, 0);
+                                                                                                oldId, 1, 0, 0);
             VCALL(void(__thiscall*)(MgrBase*, unsigned, unsigned, int, int, int), this, 0x128)(this, 0x3a129ee,
-                                                                                                key2, 0, 0, 0);
+                                                                                                oldId, 0, 0, 0);
         }
     }
 
     if (ve.p == 0) {
-        List3& l3 = AT(List3, this, 0x157438);
-        LIter cur, end;
-        l3.Begin_(&cur);
-        l3.End_(&end);
-        void* c = cur.p;
-        void* e = end.p;
-        while (c != e) {
-            bool want = (flag || AT(bool, this, 0x95)) ? true : false;
-            if (MatchEntry(c, want, &g_g48))
+        effect::ObjectList& list = AT(effect::ObjectList, this, 0x157438);
+        effect::ListIter cur = list.begin();
+        const effect::ListIter end = list.end();
+        for (; cur.p != end.p; cur.Next()) {
+            if (MatchEntry(cur.p, flag || AT(bool, this, 0x95), &g_g48))
                 break;
-            cur.Next();
-            c = cur.p;
         }
         int g38 = s_props.m0c;
         if (!VCALL(bool(__thiscall*)(MgrBase*, unsigned, unsigned, int, AutoRefCount*), this, 0x84)(this, name, id, g38,
                                                                                                ve.AsPPTypeParam()))
             return false;
-        void* inserted;
-        l3.Insert(&inserted, c, ve.p);
+        typedef port_00a21cb0::Item Item;
+        const port_00a21cb0::Iterator position((Item*)cur.p);
+        ((port_00a21cb0::ItemList&)list).insert(position, *(Item*)ve.p);
 
         if (AT(bool, this, 0x95)) {
-            VCALL(void(__thiscall*)(void*, int, int, float, int), ve.p, 0x1c)(ve.p, 1, 0, -1.0f, 1);
+            ((effect::Object*)ve.p)->Start(1, 0, -1.0f, 1);
         } else if (flag) {
-            VCALL(void(__thiscall*)(void*, int, int, float, int), ve.p, 0x1c)(ve.p, 1, 3, -1.0f, 1);
+            ((effect::Object*)ve.p)->Start(1, 3, -1.0f, 1);
         } else {
-            int* b = AT(int*, this, 0x13769c);
-            int* e2 = AT(int*, this, 0x1376a0);
-            if (b != e2) {
-                for (int* q = b; q != e2; ++q) {
-                    if (VCALL(bool(__thiscall*)(void*, int), ve.p, 0x3c)(ve.p, *q)) {
-                        VCALL(void(__thiscall*)(void*, int, int, float, int), ve.p, 0x1c)(ve.p, 1, 0, -1.0f, 1);
+            effect::KindVector& kinds = AT(effect::KindVector, this, 0x13769c);
+            if (AT(int, this, 0x13769c) != AT(int, this, 0x1376a0)) {
+                for (int *q = kinds.mpBegin, *pEnd = kinds.mpEnd; q != pEnd; ++q) {
+                    const int kind = *q;
+                    if (((effect::Object*)ve.p)->IsKind(kind)) {
+                        ((effect::Object*)ve.p)->Start(1, 0, -1.0f, 1);
                         break;
                     }
                 }
