@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a5e0f0  974  poly_doaddfloat: complete and behaviourally equivalent (difftest PASS, 283 valid inputs, 74.4% coverage).  Not byte-exact: cl lays the two search loops and their float counters out with different register/spill choices than VS2008 (the original keeps the running index in xmm0/xmm1/xmm2 and the note-off/note-on candidates in ebp/[esp+0x20]); the three guarded outlet flushes per path, the sv<=0 note-off search (`pitch!=0 && value==f && voice<key`) and the sv>0 free/steal search all match instruction for instruction.

@@ -1241,13 +1241,29 @@ bool cXHTMLWin::FocusNextControl()
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+// eastl::intrusive_list<DomNode> as DomElement::mChildren holds it: the anchor comes first, so end() is the list itself.
+struct DomChildIterator {
+  DomNode* mpNode;
+  DomChildIterator(DomNode* node) : mpNode(node) {}
+  DomChildIterator& operator++() { mpNode = static_cast<DomNode*>(mpNode->mpNext); return *this; }
+  bool operator!=(const DomChildIterator& other) const { return mpNode != other.mpNode; }
+};
+struct DomChildList {
+  DomHook mAnchor;
+  DomChildIterator begin() { return DomChildIterator(static_cast<DomNode*>(mAnchor.mpNext)); }
+  DomChildIterator end() { return DomChildIterator(static_cast<DomNode*>(&mAnchor)); }
+};
+static inline DomChildList& ChildrenOf(DomElement* e) { return *(DomChildList*)&e->mChildren.mAnchor; }
+}}  // namespace SP::Pollen
+
 // @ 0x00623570
 namespace SP { namespace Pollen {
 DomElement* FindSubmitChild(DomElement* e)
 {
-  DomNode* n = static_cast<DomNode*>(e->mChildren.mAnchor.mpNext);
-  while (n != (e ? (DomNode*)&e->mChildren : (DomNode*)&e->mChildren)) {
-    DomElement* c = ((DomElement*)((Node*)n)->AsElement());
+  DomChildList& children = ChildrenOf(e);
+  for (DomChildIterator it = children.begin(); it != children.end(); ++it) {
+    DomElement* c = ((DomElement*)((Node*)it.mpNode)->AsElement());
     if (c) {
       int tag = c->mTag;
       if (tag == 0x17 || tag == 0x1b) {
@@ -1258,7 +1274,6 @@ DomElement* FindSubmitChild(DomElement* e)
         if (r) return r;
       }
     }
-    n = static_cast<DomNode*>(n->mpNext);
   }
   return static_cast<DomElement*>(0);
 }
@@ -1464,19 +1479,6 @@ cXHTMLWin::cXHTMLWin()
 }}  // namespace SP::Pollen
 
 namespace SP { namespace Pollen {
-// eastl::intrusive_list<DomNode> as DomElement::mChildren holds it: the anchor comes first, so end() is the list itself.
-struct DomChildIterator {
-  DomNode* mpNode;
-  DomChildIterator(DomNode* node) : mpNode(node) {}
-  DomChildIterator& operator++() { mpNode = static_cast<DomNode*>(mpNode->mpNext); return *this; }
-  bool operator!=(const DomChildIterator& other) const { return mpNode != other.mpNode; }
-};
-struct DomChildList {
-  DomHook mAnchor;
-  DomChildIterator begin() { return DomChildIterator(static_cast<DomNode*>(mAnchor.mpNext)); }
-  DomChildIterator end() { return DomChildIterator(static_cast<DomNode*>(&mAnchor)); }
-};
-static inline DomChildList& ChildrenOf(DomElement* e) { return *(DomChildList*)&e->mChildren.mAnchor; }
 static inline int NodeType(DomNode* n) { return (int)((::cSPUILayeredObject*)n)->GetWindow(); }
 }}  // namespace SP::Pollen
 

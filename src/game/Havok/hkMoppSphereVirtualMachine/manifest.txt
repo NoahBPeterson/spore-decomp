@@ -1,0 +1,1 @@
+../src/game/Havok/hkMoppSphereVirtualMachine.cpp  ?querySphere@hkMoppSphereVirtualMachine@@QAEXPBUhkMoppCode@@ABUhkSphere@@PAX@Z  011013f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

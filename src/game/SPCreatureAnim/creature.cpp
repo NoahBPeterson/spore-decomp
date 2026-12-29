@@ -9482,7 +9482,7 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
     EventFilterBidx = 0xffffffffu;
     WalkingEnabled = true;  IsWalking = false;
     WalkInPlace = true;  mbWalkStateReset = false;
-    walk_angular_vel = 0.0f;
+    (volatile float&)walk_angular_vel = 0.0f;
     walk_linear_vel.x = 0.0f;  walk_linear_vel.y = 0.0f;
     ((sub_2f8*)mGaitRecord)->FUN_009e3f70(6, 4);
 
@@ -9515,7 +9515,7 @@ void nSPCreatureAnim::creature_instance_data::Clear(bool flag)
 
     ik_spine_rest_rot.x = 0.0f;  ik_spine_rest_rot.y = 0.0f;
     ik_spine_rest_rot.z = 0.0f;  ik_spine_rest_rot.w = 1.0f;
-    ik_spine_rest_alpha = 1.0f;
+    (volatile float&)ik_spine_rest_alpha = 1.0f;
     FUN_011e073e(mBodyGoalBitsDefault, 0xaa, 0x40);
     FUN_011e073e(mBodyGoalBits, 0, 0x40);
 }

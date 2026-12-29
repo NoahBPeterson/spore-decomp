@@ -67,3 +67,4 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb4e10@SphQuad@s00fb43b0@@QAEXPAHHI00H@Z  00fb4e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?ExpandBounds@cTerrainSphereQuad_s00fb_39b0@SP@@QAEXMM@Z  00fb0730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?SamplePosition@cTerrainSphereQuad_s00fb_39b0@SP@@QAE?AUPoint_s00fb_2290@2s00fb1c10@@UFaceUV@24@@Z  00fb1c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?BuildSpanMask@cTerrainSphereQuad_s00fb_39b0@SP@@QAEXPAUQuadDecal@@@Z  00fb2550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

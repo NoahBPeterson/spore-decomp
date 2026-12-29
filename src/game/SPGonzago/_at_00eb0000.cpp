@@ -1445,6 +1445,7 @@ namespace eastl { struct true_type {}; }
 #include "EA/AutoRefCount.h"
 #include "EA/UTFWinControls/IWinText.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cMWModel.h"
 #include "SP/cViewer.h"
 #include "SP/cICameraManager.h"
 // The views of the camera, the picker and the triggers that 0x00eb6760 goes through.
@@ -4120,14 +4121,19 @@ void FUN_00ebb720(int* p, int a2)
         *(int*)&DAT_016c7330 = 0;
         return;
     }
+    SP::cSpatialObject* sp = (SP::cSpatialObject*)p;
     if (*(int*)&DAT_016c7330 != (int)p) {
-        int* obj = ((TSlotP)(VTSLOT_S00EBB4C0(p, 0xac)))(p);
-        float f1 = *(float*)((char*)obj + 0x80);
-        float f2 = *(float*)((char*)obj + 0x74);
-        float q = ((TSlotF)(VTSLOT_S00EBB4C0(p, 0x34)))(p) * (f1 - f2);
-        int r = ((TSlotIF)(VTSLOT_S00EBB4C0(p, 0x30)))(p, q);
-        r = ((TSlotI)(VTSLOT_S00EBB4C0(p, 0x2c)))(p, r);
-        FUN_00ebafe0(&DAT_016c7370, 0, (void*)r, (void*)r, q, a2);
+        SP::cMWModel* model = sp->GetModel();
+        cSPBoundingBox* box = &model->mBoundingBox;
+        cSPVector3 extents;
+        extents.x = box->mMax.x - box->mMin.x;
+        extents.y = box->mMax.y - box->mMin.y;
+        extents.z = box->mMax.z - box->mMin.z;
+        float q = extents.y * sp->GetScale();
+        init_tracked((Tracked*)&DAT_016c7370, 0,
+            (const Vec3_s00b82470*)&sp->GetPosition(),
+            (const Vec4*)&sp->GetOrientation(), q, a2);
+
         *(int*)&DAT_016c7330 = (int)p;
     }
     int iVar5 = (int)FUN_00eba170(&DAT_016c7370, &p);
@@ -4136,8 +4142,8 @@ void FUN_00ebb720(int* p, int a2)
         FUN_00ebafe0(&DAT_016c7370, iVar5, &DAT_016c73b4, &DAT_016c7380, DAT_016c739c, a2);
     }
     FUN_00ebb4c0((unsigned*)&DAT_016c7370, *(int*)&DAT_016c7334, (int)p);
-    ((TSlotV1)(VTSLOT_S00EBB4C0(p, 0x38)))(p, &DAT_016c73b4);
-    ((TSlotV1)(VTSLOT_S00EBB4C0(p, 0x3c)))(p, &DAT_016c7380);
+    sp->SetPosition(*(const cSPVector3*)&DAT_016c73b4);
+    sp->SetOrientation(*(const cSPQuaternion*)&DAT_016c7380);
 }
 
 // @ 0x00ebb8b0

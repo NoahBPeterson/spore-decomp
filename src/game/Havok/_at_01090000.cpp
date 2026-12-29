@@ -3729,13 +3729,22 @@ static __forceinline float hkLength3_s0109_7170(const hkVector4_s0109_7170& v)
 // @ 0x01097170
 hkVelocityAccumulator_s0109_7170* hkFixedRigidMotion_s0109_7170::applyForcesAndBuildAccumulator(const hkStepInfo_s0109_7170&, hkVelocityAccumulator_s0109_7170* acc)
 {
+    _ReadWriteBarrier();
     acc->m_type = 1;
+    _ReadWriteBarrier();
     acc->m_flag0c = 1;
-    acc->m_linearVelocity.x = 0.0f; acc->m_linearVelocity.y = 0.0f; acc->m_linearVelocity.z = 0.0f; acc->m_linearVelocity.w = 0.0f;
-    acc->m_angularVelocity.x = 0.0f; acc->m_angularVelocity.y = 0.0f; acc->m_angularVelocity.z = 0.0f; acc->m_angularVelocity.w = 0.0f;
-    for (int i = 0; i < 5; ++i)
+    acc->m_rest[0].x = acc->m_rest[0].y = acc->m_rest[0].z = acc->m_rest[0].w = 0.0f;
+    acc->m_linearVelocity.x = acc->m_linearVelocity.y = acc->m_linearVelocity.z = acc->m_linearVelocity.w = 0.0f;
+    acc->m_angularVelocity.x = acc->m_angularVelocity.y = acc->m_angularVelocity.z = acc->m_angularVelocity.w = 0.0f;
+    acc->m_rest[1].x = acc->m_rest[1].y = acc->m_rest[1].z = acc->m_rest[1].w = 0.0f;
+    hkVector4_s0109_7170 zero;
+    zero.x = zero.y = zero.z = zero.w = 0.0f;
+    for (int i = 2; i < 5; ++i)
     {
-        acc->m_rest[i].x = 0.0f; acc->m_rest[i].y = 0.0f; acc->m_rest[i].z = 0.0f; acc->m_rest[i].w = 0.0f;
+        acc->m_rest[i].x = zero.x;
+        acc->m_rest[i].y = zero.y;
+        acc->m_rest[i].z = zero.z;
+        acc->m_rest[i].w = zero.w;
     }
     return acc + 1;
 }
