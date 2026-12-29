@@ -619,7 +619,47 @@ static inline void ExpandPoint(Box6& box, const float* pt)
     }
 }
 
-struct Box { float mn[3]; float mx[3]; Box() {} Box(const Box& o) { mn[0]=o.mn[0]; mn[1]=o.mn[1]; mn[2]=o.mn[2]; mx[0]=o.mx[0]; mx[1]=o.mx[1]; mx[2]=o.mx[2]; } };
+// A corner or size of a bounding box; the file indexes it by axis and by member.
+struct BoxPoint {
+    float x, y, z;
+    BoxPoint() {}
+    BoxPoint(float a, float b, float c) : x(a), y(b), z(c) {}
+    BoxPoint(const BoxPoint& o) : x(o.x), y(o.y), z(o.z) {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+};
+inline BoxPoint operator+(const BoxPoint& a, const BoxPoint& b) { return BoxPoint(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline BoxPoint operator-(const BoxPoint& a, const BoxPoint& b) { return BoxPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline BoxPoint operator*(const BoxPoint& a, float k) { return BoxPoint(a.x * k, a.y * k, a.z * k); }
+struct Box {
+    BoxPoint mn;
+    BoxPoint mx;
+    Box() {}
+    Box(const Box& o) : mn(o.mn), mx(o.mx) {}
+    Box(const BoxPoint& lo, const BoxPoint& hi) : mn(lo), mx(hi) {}
+    Box& operator=(const Box& o) { mx = o.mx; mn = o.mn; return *this; }
+    bool IsEmpty() const { return mn.x > mx.x; }
+    void Expand(const Box& e) {
+        if (IsEmpty()) {
+            mn = e.mn;
+            mx = e.mx;
+        } else {
+            if (mn.x > e.mn.x) mn.x = e.mn.x;
+            if (e.mx.x > mx.x) mx.x = e.mx.x;
+            if (mn.y > e.mn.y) mn.y = e.mn.y;
+            if (e.mx.y > mx.y) mx.y = e.mx.y;
+            if (mn.z > e.mn.z) mn.z = e.mn.z;
+            if (e.mx.z > mx.z) mx.z = e.mx.z;
+        }
+    }
+    float Area() const {
+        const BoxPoint d = mx - mn;
+        const float xy = d.x * d.y;
+        const float yz = d.y * d.z;
+        const float zx = d.z * d.x;
+        return (xy + yz + zx) * 2.0f;
+    }
+};
 struct SplitNode {
     int axis;
     float pos;
@@ -1564,8 +1604,8 @@ __declspec(noinline) SplitNode* __fastcall ResetSplitNodeBounds(SplitNode* self)
         static void Reset(Box& b) {
             const float kMax =  3.402823466e+38F;
             const float kMin = -3.402823466e+38F;
-            *(V3*)b.mn = V3(kMax);
-            *(V3*)b.mx = V3(kMin);
+            *(V3*)&b.mn = V3(kMax);
+            *(V3*)&b.mx = V3(kMin);
         }
     };
     BoxReset::Reset(self->left);
@@ -1603,94 +1643,73 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
 {
     SplitNode best;
     ResetSplitNodeBounds(&best);
-
-    Box b;
-    {
-        const Box& e0 = (*items)[idx[0]];
-        b.mn[0] = e0.mn[0]; b.mn[1] = e0.mn[1]; b.mn[2] = e0.mn[2];
-        b.mx[0] = e0.mx[0]; b.mx[1] = e0.mx[1]; b.mx[2] = e0.mx[2];
-    }
-    for (unsigned i = 1; i < n; ++i) {
-        const Box& e = (*items)[idx[i]];
-        if (!(b.mn[0] > b.mx[0])) {
-            if (e.mn[0] < b.mn[0]) b.mn[0] = e.mn[0];
-            if (b.mx[0] < e.mx[0]) b.mx[0] = e.mx[0];
-            if (e.mn[1] < b.mn[1]) b.mn[1] = e.mn[1];
-            if (b.mx[1] < e.mx[1]) b.mx[1] = e.mx[1];
-            if (e.mn[2] < b.mn[2]) b.mn[2] = e.mn[2];
-            if (b.mx[2] < e.mx[2]) b.mx[2] = e.mx[2];
-        } else {
-            b = e;
-        }
-    }
+    Box b((*items)[idx[0]]);
+    for (unsigned i = 1; i < n; i++)
+        b.Expand((*items)[idx[i]]);
 
     float parentArea;
     {
-        float dy = box->mx[1] - box->mn[1];
-        float dz = box->mx[2] - box->mn[2];
-        float dx = box->mx[0] - box->mn[0];
-        parentArea = ((dz * dx) + (dy * dx) + (dz * dy)) * 2.0f;
+        const BoxPoint d = box->mx - box->mn;
+        const float xy = d.x * d.y;
+        const float zx = d.z * d.x;
+        const float yz = d.y * d.z;
+        const float sides = xy + zx;
+        parentArea = (sides + yz) * 2.0f;
     }
     float bestCost = parentArea;
-    unsigned a = 0;
-    do {
-        Box c;
-        memcpy(&c, box, sizeof(Box));
-        c.mx[a] = b.mx[a];
-        float cost = SurfaceArea(c);
-        if (cost < bestCost) {
-            best.axis = (int)a;
-            best.pos = b.mx[a];
-            best.nLeft = n;
-            best.nRight = 0;
-            memcpy(&best.left, &b, sizeof(Box));
-            Box inv;
-            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
-            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
-            memcpy(&best.right, &inv, sizeof(Box));
-            bestCost = cost;
+    Box c;
+    for (unsigned axis = 0; axis < 3; axis++) {
+        {
+            c = *box;
+            c.mx[axis] = b.mx[axis];
+            const float cost = c.Area();
+            if (cost < bestCost) {
+                bestCost = cost;
+                best.axis = axis;
+                best.pos = b.mx[axis];
+                best.nLeft = n;
+                best.nRight = 0;
+                best.left = b;
+                best.right = Box(box->mx, box->mn);
+            }
         }
-        memcpy(&c, box, sizeof(Box));
-        c.mn[a] = b.mn[a];
-        cost = SurfaceArea(c);
-        if (cost < bestCost) {
-            best.axis = (int)a;
-            best.pos = b.mn[a];
-            best.nLeft = 0;
-            best.nRight = n;
-            Box inv;
-            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
-            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
-            memcpy(&best.left, &inv, sizeof(Box));
-            memcpy(&best.right, &b, sizeof(Box));
-            bestCost = cost;
+        {
+            c = *box;
+            c.mn[axis] = b.mn[axis];
+            const float cost = c.Area();
+            if (cost < bestCost) {
+                bestCost = cost;
+                best.axis = axis;
+                best.pos = b.mn[axis];
+                best.nLeft = 0;
+                best.nRight = n;
+                best.left = Box(box->mx, box->mn);
+                best.right = b;
+            }
         }
-        ++a;
-    } while (a < 3);
-
-    if (parentArea * 0.6f > bestCost) {
+    }
+    if (bestCost < parentArea * 0.6f) {
         *out = best;
         return true;
     }
 
-    b.mn[0] = (b.mx[0] + b.mn[0]) * 0.5f;
-    b.mn[1] = (b.mx[1] + b.mn[1]) * 0.5f;
-    b.mn[2] = (b.mx[2] + b.mn[2]) * 0.5f;
+    BoxPoint center = (b.mx + b.mn) * 0.5f;
     float bestSplit = 1.0f;
-    for (unsigned a = 0; a < 3; ++a) {
-        best.axis = (int)a;
-        best.pos = b.mn[a];
+    for (unsigned axis = 0; axis < 3; axis++) {
+        best.axis = axis;
+        best.pos = center[axis];
         PartitionSplitNode(&best, box, items, idx, (int)n);
-        float cost = (float)ComputeSplitCost((float*)box, (int)&best);
-        if (best.nLeft != 0 && best.nRight != 0 && cost < bestSplit) {
-            *out = best;
+        const float cost = (float)ComputeSplitCost((float*)box, (int)&best);
+        if (best.nLeft > 0 && best.nRight > 0 && cost < bestSplit) {
             bestSplit = cost;
+            *out = best;
         }
     }
-    if (!(bestSplit < 0.95f))
-        return false;
-    PartitionSplitNode(out, box, items, idx, (int)n);
-    return true;
+    if (bestSplit < 0.95f) {
+        PartitionSplitNode(out, box, items, idx, (int)n);
+        return true;
+    }
+    return false;
 }
 
 

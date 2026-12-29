@@ -10,7 +10,6 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?UnionBounds@Bounds@@QAEPBMPBM@Z  00952160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?AddElementRound@ElementList_s00952230@@QAEXMMMMM@Z  00952230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Destroy@ResourceHolder@@QAEXXZ  00952800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetNext@cPrimitiveIterator@@QAE_NAAUcPrimitive@@_N@Z  009528d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FUN_00952a60@@YAPAXXZ  00952a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ??0Renderable2DBuilder_s0095_2390@UTFWin@EA@@QAE@XZ  00952aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?push_back@TextSpanVector@UTFWin@EA@@QAEXABURenderable2DTextSpan_s0095_2390@23@@Z  00952ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,4 +47,6 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawLine4@Draw2D_s0095_3430@UTFWin@EA@@QAEXMMMM@Z  00953600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawTextSpan@Draw2D@UTFWin@EA@@UAEXABV?$RectT@M@3@PB_WIPBUTextStyle@Text@3@W4TextWrap@63@W4HAlignment@63@W4VAlignment@63@@Z  00952390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Build@Renderable2DBuilder_s0095_2390@UTFWin@EA@@QAEPAVRenderable2D@23@XZ  00953220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillQuad@Draw2D_s0095_3430@UTFWin@EA@@QAEXPBUPoint2D@23@000@Z  009539c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetNext@cPrimitiveIterator@@QAE_NAAUcPrimitive@@_N@Z  009528d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?BuildSkinVertices@cPrimitiveIterator@@QAE_N_N@Z  00951e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

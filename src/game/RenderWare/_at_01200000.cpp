@@ -5285,165 +5285,89 @@ extern "C" void _hkMatrix6SetTranspose(int *param_1, const int *param_2)
     param_1[0x2d] = param_2[0x2a];
 }
 
-class hkMatrix6
+// One 3x3 block of an hkMatrix6: three columns of four floats.
+struct __declspec(align(16)) hkMatrix6Column
 {
-    int m[0x30];
-public:
-    hkMatrix6(const hkMatrix6 &src);   // 0x010ad140
-    void setInvert(const hkMatrix6 &src);
+    float x, y, z, w;
+
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+    __forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
+    __forceinline void addMul4(float s, const hkMatrix6Column& a)
+    {
+        x += s * a.x;
+        y += s * a.y;
+        z += s * a.z;
+        w += s * a.w;
+    }
+};
+struct __declspec(align(16)) hkMatrix6Block
+{
+    hkMatrix6Column m_col[3];
+
+    __forceinline hkMatrix6Column& col(int i) { return m_col[i]; }
+    __forceinline float& operator()(int row, int column) { return m_col[column](row); }
+    __forceinline void setDiagonal(float d)
+    {
+        for (int i = 0; i < 3; i++)
+            m_col[i](i) = d;
+    }
+    __forceinline void setZero()
+    {
+        for (int i = 0; i < 3; i++)
+            m_col[i].setZero4();
+    }
+    __forceinline void setIdentity()
+    {
+        setZero();
+        setDiagonal(1.0f);
+    }
 };
 
-// @ 0x0120b310
-void hkMatrix6::setInvert(const hkMatrix6 &param_2)
+class __declspec(align(16)) hkMatrix6
 {
-    float fVar1;
-    float *pfVar2;
-    int iVar3, iVar4, iVar5, iVar6, iVar7, iVar8, iVar9, iVar10, iVar11;
-    float *pfVar12, *pfVar13, *pfVar14;
-    int iVar15;
-    int local_114, local_110, local_108;
-    float *local_104, *local_100;
-    float local_d0[0x30];
-    int *param_1 = m;
+public:
+    hkMatrix6Block m_m[2][2];
 
-    ((hkMatrix6 *)local_d0)->hkMatrix6::hkMatrix6(param_2);
+    hkMatrix6(const hkMatrix6& src);   // 0x010ad140
+    void setInvert(const hkMatrix6& src);
+};
 
-    param_1[0] = 0; param_1[1] = 0; param_1[2] = 0; param_1[3] = 0;
-    param_1[4] = 0; param_1[5] = 0; param_1[6] = 0; param_1[7] = 0;
-    param_1[8] = 0; param_1[9] = 0; param_1[10] = 0; param_1[0xb] = 0;
-    param_1[0] = 0x3f800000;
-    param_1[5] = 0x3f800000;
-    param_1[10] = 0x3f800000;
-    param_1[0xc] = 0; param_1[0xd] = 0; param_1[0xe] = 0; param_1[0xf] = 0;
-    param_1[0x10] = 0; param_1[0x11] = 0; param_1[0x12] = 0; param_1[0x13] = 0;
-    param_1[0x14] = 0; param_1[0x15] = 0; param_1[0x16] = 0; param_1[0x17] = 0;
-    param_1[0x18] = 0; param_1[0x19] = 0; param_1[0x1a] = 0; param_1[0x1b] = 0;
-    param_1[0x1c] = 0; param_1[0x1d] = 0; param_1[0x1e] = 0; param_1[0x1f] = 0;
-    param_1[0x20] = 0; param_1[0x21] = 0; param_1[0x22] = 0; param_1[0x23] = 0;
-    pfVar14 = (float *)(param_1 + 2);
-    param_1[0x24] = 0; param_1[0x25] = 0; param_1[0x26] = 0; param_1[0x27] = 0;
-    param_1[0x28] = 0; param_1[0x29] = 0; param_1[0x2a] = 0; param_1[0x2b] = 0;
-    param_1[0x2c] = 0; param_1[0x2d] = 0; param_1[0x2e] = 0; param_1[0x2f] = 0;
-    param_1[0x24] = 0x3f800000;
-    param_1[0x29] = 0x3f800000;
-    param_1[0x2e] = 0x3f800000;
-    iVar3 = (int)local_d0 + (4 - (int)param_1);
-    iVar4 = (int)local_d0 + (0xc - (int)param_1);
-    iVar5 = (int)local_d0 + (0x10 - (int)param_1);
-    local_110 = 0;
-    iVar6 = (int)local_d0 + (0x14 - (int)param_1);
-    iVar7 = (int)local_d0 + (0x1c - (int)param_1);
-    iVar8 = (int)local_d0 + (0x20 - (int)param_1);
-    iVar9 = (int)local_d0 + (0x24 - (int)param_1);
-    iVar10 = (int)local_d0 + (8 - (int)param_1);
-    iVar11 = (int)local_d0 + (0x18 - (int)param_1);
-    local_104 = local_d0;
-    pfVar12 = local_d0 + 2;
-    iVar15 = (int)param_1 - (int)pfVar12;
-    local_114 = 0;
-    local_100 = local_104;
-    while (true)
+// Gauss-Jordan elimination without pivoting: brings a copy of the source to the identity and applies each
+// step to this matrix, which starts as the identity.
+// @ 0x0120b310
+void hkMatrix6::setInvert(const hkMatrix6& src)
+{
+    hkMatrix6 in(src);
+    m_m[0][0].setIdentity();
+    m_m[0][1].setZero();
+    m_m[1][0].setZero();
+    m_m[1][1].setIdentity();
+
+    for (int pivotBlock = 0; pivotBlock < 2; pivotBlock++)
     {
-        do
+        for (int pivot = 0; pivot < 3; pivot++)
         {
-            fVar1 = 1.0f / *local_104;
-            local_108 = 0;
-            pfVar13 = local_d0 + 2;
-            pfVar12[-2] = fVar1 * pfVar12[-2];
-            pfVar12[-1] = fVar1 * pfVar12[-1];
-            *pfVar12 = fVar1 * *pfVar12;
-            pfVar12[1] = fVar1 * pfVar12[1];
-            pfVar12[0x16] = fVar1 * pfVar12[0x16];
-            pfVar12[0x17] = fVar1 * pfVar12[0x17];
-            pfVar12[0x18] = fVar1 * pfVar12[0x18];
-            pfVar12[0x19] = fVar1 * pfVar12[0x19];
-            *(float *)(iVar15 + (int)pfVar12) = fVar1 * *(float *)(iVar15 + (int)pfVar12);
-            pfVar14[-1] = fVar1 * pfVar14[-1];
-            *pfVar14 = fVar1 * *pfVar14;
-            pfVar14[1] = fVar1 * pfVar14[1];
-            pfVar14[0x16] = fVar1 * pfVar14[0x16];
-            pfVar14[0x17] = fVar1 * pfVar14[0x17];
-            pfVar14[0x18] = fVar1 * pfVar14[0x18];
-            pfVar14[0x19] = fVar1 * pfVar14[0x19];
-            pfVar2 = (float *)(param_1 + 0x1a);
-            do
+            const float scale = 1.0f / in.m_m[pivotBlock][pivotBlock](pivot, pivot);
+            in.m_m[0][pivotBlock].col(pivot).mul4(scale);
+            in.m_m[1][pivotBlock].col(pivot).mul4(scale);
+            m_m[0][pivotBlock].col(pivot).mul4(scale);
+            m_m[1][pivotBlock].col(pivot).mul4(scale);
+
+            for (int block = 0; block < 2; block++)
             {
-                if ((local_108 != local_110) || (local_114 != 0))
+                for (int i = 0; i < 3; i++)
                 {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc];
-                    pfVar13[-2] = fVar1 * pfVar12[-2] + pfVar13[-2];
-                    pfVar13[-1] = fVar1 * pfVar12[-1] + pfVar13[-1];
-                    *pfVar13 = fVar1 * *pfVar12 + *pfVar13;
-                    pfVar13[1] = fVar1 * pfVar12[1] + pfVar13[1];
-                    pfVar13[0x16] = fVar1 * pfVar12[0x16] + pfVar13[0x16];
-                    pfVar13[0x17] = fVar1 * pfVar12[0x17] + pfVar13[0x17];
-                    *(float *)((int)pfVar2 + ((int)local_d0 - (int)param_1)) =
-                        fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + ((int)local_d0 - (int)param_1));
-                    *(float *)((int)pfVar2 + iVar3) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar3);
-                    pfVar2[-0x1a] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x1a];
-                    pfVar2[-0x19] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x19];
-                    pfVar2[-0x18] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x18];
-                    pfVar2[-0x17] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0x17];
-                    pfVar2[-2] = fVar1 * pfVar14[0x16] + pfVar2[-2];
-                    pfVar2[-1] = fVar1 * pfVar14[0x17] + pfVar2[-1];
-                    *pfVar2 = fVar1 * pfVar14[0x18] + *pfVar2;
-                    pfVar2[1] = fVar1 * pfVar14[0x19] + pfVar2[1];
+                    if (block == pivotBlock && i == pivot)
+                        continue;
+                    const float factor = -in.m_m[pivotBlock][block](pivot, i);
+                    in.m_m[0][block].col(i).addMul4(factor, in.m_m[0][pivotBlock].col(pivot));
+                    in.m_m[1][block].col(i).addMul4(factor, in.m_m[1][pivotBlock].col(pivot));
+                    m_m[0][block].col(i).addMul4(factor, m_m[0][pivotBlock].col(pivot));
+                    m_m[1][block].col(i).addMul4(factor, m_m[1][pivotBlock].col(pivot));
                 }
-                if ((local_108 != local_110) || (local_114 != 1))
-                {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc + 4];
-                    pfVar13[2] = fVar1 * pfVar12[-2] + pfVar13[2];
-                    pfVar13[3] = fVar1 * pfVar12[-1] + pfVar13[3];
-                    pfVar13[4] = fVar1 * *pfVar12 + pfVar13[4];
-                    pfVar13[5] = fVar1 * pfVar12[1] + pfVar13[5];
-                    *(float *)((int)pfVar2 + iVar10) = fVar1 * pfVar12[0x16] + *(float *)((int)pfVar2 + iVar10);
-                    *(float *)((int)pfVar2 + iVar4) = fVar1 * pfVar12[0x17] + *(float *)((int)pfVar2 + iVar4);
-                    *(float *)((int)pfVar2 + iVar5) = fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + iVar5);
-                    *(float *)((int)pfVar2 + iVar6) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar6);
-                    pfVar2[-0x16] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x16];
-                    pfVar2[-0x15] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x15];
-                    pfVar2[-0x14] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x14];
-                    pfVar2[-0x13] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0x13];
-                    pfVar2[2] = fVar1 * pfVar14[0x16] + pfVar2[2];
-                    pfVar2[3] = fVar1 * pfVar14[0x17] + pfVar2[3];
-                    pfVar2[4] = fVar1 * pfVar14[0x18] + pfVar2[4];
-                    pfVar2[5] = fVar1 * pfVar14[0x19] + pfVar2[5];
-                }
-                if ((local_108 != local_110) || (local_114 != 2))
-                {
-                    fVar1 = -local_d0[local_114 + (local_108 + local_110 * 2) * 0xc + 8];
-                    pfVar13[6] = fVar1 * pfVar12[-2] + pfVar13[6];
-                    pfVar13[7] = fVar1 * pfVar12[-1] + pfVar13[7];
-                    pfVar13[8] = fVar1 * *pfVar12 + pfVar13[8];
-                    pfVar13[9] = fVar1 * pfVar12[1] + pfVar13[9];
-                    *(float *)((int)pfVar2 + iVar11) = fVar1 * pfVar12[0x16] + *(float *)((int)pfVar2 + iVar11);
-                    *(float *)((int)pfVar2 + iVar7) = fVar1 * pfVar12[0x17] + *(float *)((int)pfVar2 + iVar7);
-                    *(float *)((int)pfVar2 + iVar8) = fVar1 * pfVar12[0x18] + *(float *)((int)pfVar2 + iVar8);
-                    *(float *)((int)pfVar2 + iVar9) = fVar1 * pfVar12[0x19] + *(float *)((int)pfVar2 + iVar9);
-                    pfVar2[-0x12] = fVar1 * *(float *)(iVar15 + (int)pfVar12) + pfVar2[-0x12];
-                    pfVar2[-0x11] = fVar1 * *(float *)(iVar15 + 4 + (int)pfVar12) + pfVar2[-0x11];
-                    pfVar2[-0x10] = fVar1 * *(float *)(iVar15 + 8 + (int)pfVar12) + pfVar2[-0x10];
-                    pfVar2[-0xf] = fVar1 * *(float *)(iVar15 + 0xc + (int)pfVar12) + pfVar2[-0xf];
-                    pfVar2[6] = fVar1 * pfVar14[0x16] + pfVar2[6];
-                    pfVar2[7] = fVar1 * pfVar14[0x17] + pfVar2[7];
-                    pfVar2[8] = fVar1 * pfVar14[0x18] + pfVar2[8];
-                    pfVar2[9] = fVar1 * pfVar14[0x19] + pfVar2[9];
-                }
-                local_108 = local_108 + 1;
-                pfVar13 = pfVar13 + 0xc;
-                pfVar2 = pfVar2 + 0xc;
-            } while (local_108 < 2);
-            local_114 = local_114 + 1;
-            local_104 = local_104 + 5;
-            pfVar12 = pfVar12 + 4;
-            pfVar14 = pfVar14 + 4;
-        } while (local_114 < 3);
-        local_110 = local_110 + 1;
-        local_104 = local_100 + 0x24;
-        if (1 < local_110)
-            break;
-        local_114 = 0;
-        local_100 = local_104;
+            }
+        }
     }
 }
 

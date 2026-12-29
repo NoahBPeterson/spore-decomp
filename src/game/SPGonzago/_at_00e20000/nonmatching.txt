@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00e20860 634 /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED unresolved imports (_GetCommandLineA@0, ?EA_ConvertToString16@@YAXPA_WPBD@Z, _GetCurrentProcessId@0) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e210b0  235  regalloc: c2force-equivalent; the only directive gives pList ebx, where stock cl puts it in edi and the model in ebx. About 150 spellings of the model test, the flag update and the list did not change it; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

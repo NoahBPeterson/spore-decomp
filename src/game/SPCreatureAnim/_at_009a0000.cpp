@@ -1747,8 +1747,28 @@ void TreeQ::DoNuke(Node* n)
 
 // ---- Obj / frame builder ----
 struct Elem { char pad[700]; };
-struct Obj { char pad[0x2e4]; Elem* begin; Elem* end; };
-bool FUN_009aa440(int o, int* e);
+struct ElemVector {                    // eastl::vector<creature_body_instance_data>
+    Elem* mpBegin;
+    Elem* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct Obj { char pad[0x2e4]; ElemVector mBodies; };
+// The parts of a body (creature_body_instance_data, 700 bytes) and of its static data that FUN_009aa440 reads.
+struct BodyLink_s009aa440 {
+    char     pad000[0x1f8];
+    uint32_t mBodyIndex;               // +0x1f8
+    char     pad1fc[0x440 - 0x1fc];
+    uint32_t mLimbLink;                // +0x440  index of the body the limb hangs on
+};
+struct Body_s009aa440 {
+    const BodyLink_s009aa440* mpLink;  // +0x000
+    char    pad004[0x1ac - 0x004];
+    uint8_t mKindBits;                 // +0x1ac  the low three bits are the kind
+    char    pad1ad[0x238 - 0x1ad];
+    int     m238;                      // +0x238
+    unsigned Kind() const { return mKindBits & 7; }
+};
+bool FUN_009aa440(const Obj* o, const Body_s009aa440* body);
 
 // @ 0x009AA950
 void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
@@ -1756,11 +1776,11 @@ void __cdecl CollectBits(Obj* o, int* outCount, uint32_t* bits)
     memset(bits, 0, 32);
     uint32_t i = 0;
     *outCount = 0;
-    int n = (int)((char*)o->end - (char*)o->begin) / 700;
+    int n = (int)((char*)o->mBodies.mpEnd - (char*)o->mBodies.mpBegin) / 700;
     if (n > 0) {
         int off = 0;
         do {
-            if (FUN_009aa440((int)o, (int*)((char*)o->begin + off))) {
+            if (FUN_009aa440(o, (const Body_s009aa440*)((char*)o->mBodies.mpBegin + off))) {
                 if (i < 0xff)
                     bits[i >> 5] |= 1u << (i & 0x1f);
                 ++*outCount;
@@ -2706,18 +2726,19 @@ __declspec(noinline) void __cdecl F9aa3a0(void* o, void* p2, nSPCreatureAnim::ba
   ((BoneFrameCacheOps*)b)->StoreFrame((int)n, frac, (BonePose*)o, (const BoneSource*)p2);
 }
 
+static inline bool CountsAsBody(const Body_s009aa440* body) { return !(body->Kind() == 4 && body->m238 == 0); }
+static inline bool HasBody(const Obj* o, uint32_t index) { return index < o->mBodies.size(); }
+
 // @ 0x009aa440
-bool FUN_009aa440(int param_1, int* param_2) {
-  bool bVar3;
-  if (((*(unsigned char*)((char*)param_2 + 0x1ac) & 7) == 4) && param_2[0x8e] == 0)
-    bVar3 = false;
-  else
-    bVar3 = true;
-  int iVar1 = *param_2;
-  int iVar5 = *(int*)(param_1 + 0x2e8) - *(int*)(param_1 + 0x2e4);
-  unsigned uVar2 = *(unsigned*)(iVar1 + 0x440);
-  bool al = uVar2 < (unsigned)(iVar5 / 700);
-  return ((bVar3 && !al) || (al && *(unsigned*)(iVar1 + 0x1f8) == uVar2) || (*(int*)(iVar1 + 0x1f8) == 0)) ? true : false;
+bool FUN_009aa440(const Obj* o, const Body_s009aa440* body)
+{
+    const bool counts = CountsAsBody(body);
+    const bool linked = HasBody(o, body->mpLink->mLimbLink);
+    if (counts && !linked)
+        return true;
+    if ((linked && body->mpLink->mBodyIndex == body->mpLink->mLimbLink) || body->mpLink->mBodyIndex == 0)
+        return true;
+    return false;
 }
 
 // @ 0x009aa4c0

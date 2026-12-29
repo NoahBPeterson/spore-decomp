@@ -11455,118 +11455,144 @@ void AnimCommandB::OnEndBlock(char flag)
         *mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key) = mpContext->mEntry;
 }
 
+static __forceinline bool ReadFlag(IFile* f, bool& flag) { return EA::IO::ReadBool8((EA::IO::IStream*)f, &flag); }
+template <class T> static __forceinline bool ReadWords(IFile* f, T* values, uint count, int endian) { return ReadInt32(f, values, count, endian); }
+template <class T> static __forceinline bool ReadValues(IFile* f, T* values, uint count, int endian) { return ReadWords(f, values, count, endian); }
+// One value in the stream's byte order.
+template <class T> static __forceinline bool ReadValue(IFile* f, T& value, int endian = 0) { return ReadValues(f, &value, 1, endian); }
+static __forceinline void ReadMode(IFile* f, int& mode, int& to)
+{
+    ReadValue(f, mode);
+    to = mode;
+}
+static __forceinline void ReadString(IFile* f, string16& name)
+{
+    uint len = 0;
+    ReadValue(f, len);
+    name.resize(len);
+    f->Read(name.mpBegin, len * 2);
+}
+
+// The same through the string's own resize.
+static __forceinline void ReadName(IFile* f, string16& name)
+{
+    uint len = 0;
+    ReadValue(f, len);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->resize(len);
+    f->Read(name.mpBegin, len * 2);
+}
+
+static __forceinline Sub* Begin(SubVec& v) { return v.mpBegin; }
+static __forceinline Item* Begin(ItemVec& v) { return v.mpBegin; }
+static __forceinline Sub& SubAt(SubVec& v, int i) { return Begin(v)[i]; }
+static __forceinline Item& ItemAt(ItemVec& v, uint i) { return Begin(v)[i]; }
+static __forceinline Item& FirstOf(ItemVec& v) { return *v.mpBegin; }
+static __forceinline Sub& FirstSub(SubVec& v) { return *v.mpBegin; }
+static __forceinline bool IsEmpty(const ItemVec& v) { return v.mpBegin == v.mpEnd; }
+
+// EntryMap::Find, inlined.
+static __forceinline EntryIter FindEntry(EntryMap& map, const uint& key)
+{
+    RBNode* current = map.anchor.parent;
+    RBNode* rangeEnd = &map.anchor;
+    while (current) {
+        if (!(((AnimNode_s00a0_e4c0*)current)->key < key)) {
+            rangeEnd = current;
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+    if (rangeEnd != &map.anchor && !(key < ((AnimNode_s00a0_e4c0*)rangeEnd)->key))
+        return EntryIter(rangeEnd);
+    return EntryIter(&map.anchor);
+}
+
 // @ 0x00a0ea10
 bool __stdcall ReadAnimTable(IFile* f)
 {
     int magic;
     uint version;
-    ReadInt32(f, &magic, 1, 0);
-    ReadInt32(f, &version, 1, 0);
+    ReadValue(f, magic);
+    ReadValue(f, version);
     if (version - 5 <= 5) {
     uint count;
-    ReadInt32(f, &count, 1, 0);
+    ReadValue(f, count);
     for (uint n = 0; n < count; n++) {
         Entry e;
         e.Reset();
+        int mode;
 
         if (version > 8) {
-            ReadInt32(f, &e.key, 1, 0);
-            uint len = 0;
-            ReadInt32(f, &len, 1, 0);
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->resize(len);
-            f->Read(e.name.mpBegin, len * 2);
-            ReadInt32(f, &e.f14, 1, 0);
-            ReadInt32(f, &e.f18, 1, 0);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1c);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1d);
+            ReadValue(f, e.key);
+            ReadName(f, e.name);
+            ReadValue(f, e.f14);
+            ReadValue(f, e.f18);
+            ReadFlag(f, e.b1c);
+            ReadFlag(f, e.b1d);
             if (version >= 10)
-                EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1e);
-            ReadInt32(f, &e.i20, 1, 0);
-            ReadInt32(f, &e.i24, 1, 0);
-            int tmp;
-            ReadInt32(f, &tmp, 1, 0);
-            e.i28 = tmp;
+                ReadFlag(f, e.b1e);
+            ReadValue(f, e.i20);
+            ReadValue(f, e.i24);
+            ReadMode(f, mode, e.i28);
 
             uint nSubs;
-            ReadInt32(f, &nSubs, 1, 0);
+            ReadValue(f, nSubs);
             ((KVec*)&e.subs)->resize(nSubs);
             for (uint j = 0; j < nSubs; j++) {
-                Sub* s = &e.subs.mpBegin[j];
-                ReadInt32(f, &s->i14, 1, 0);
+                Sub* s = &SubAt(e.subs, j);
+                ReadValue(f, s->i14);
                 uint m;
-                ReadInt32(f, &m, 1, 0);
+                ReadValue(f, m);
                 ((RecVec*)&s->items)->resize(m);
                 for (uint k = 0; k < m; k++) {
-                    Item* it = &s->items.mpBegin[k];
-                    ReadInt32(f, &it->w0, 1, 0);
-                    ReadInt32(f, &it->w4, 1, 0);
-                    ReadInt32(f, &it->w8, 1, 0);
-                    uint l2 = 0;
-                    ReadInt32(f, &l2, 1, 0);
-                    it->name.resize(l2);
-                    f->Read(it->name.mpBegin, l2 * 2);
+                    Item* it = &ItemAt(s->items, k);
+                    ReadValue(f, it->w0);
+                    ReadValue(f, it->w4);
+                    ReadValue(f, it->w8);
+                    ReadString(f, it->name);
                 }
             }
         
         } else {
-            ReadInt32(f, &e.key, 1, 0);
+            ReadValue(f, e.key);
             if (version >= 8)
-                ReadInt32(f, &e.f14, 1, 0);
+                ReadValue(f, e.f14);
             ((KVec*)&e.subs)->resize(1);
 
             uint c = 0;
-            ReadInt32(f, &c, 1, 0);
+            ReadValue(f, c);
             ((RecVec*)&e.subs.mpBegin->items)->resize(c);
             for (uint i = 0; i < c; i++) {
-                string16& nm = e.subs.mpBegin->items.mpBegin[i].name;
-                uint len = 0;
-                ReadInt32(f, &len, 1, 0);
-                nm.resize(len);
-                f->Read(nm.mpBegin, len * 2);
+                ReadString(f, ItemAt(SubAt(e.subs, 0).items, i).name);
             }
             for (uint i = 0; i < c; i++)
-                ReadInt32(f, &e.subs.mpBegin->items.mpBegin[i].w8, 1, 0);
+                ReadValue(f, ItemAt(SubAt(e.subs, 0).items, i).w8);
 
-            Sub* s0 = e.subs.mpBegin;
-            if (s0->items.mpBegin != s0->items.mpEnd) {
-                string16* nm0 = &s0->items.mpBegin->name;
-                if (nm0 != &e.name)
-                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpEnd)));
-            }
-
+            if (!IsEmpty(FirstSub(e.subs).items))
+                e.name = FirstOf(FirstSub(e.subs).items).name;
             float a, b;
-            ReadInt32(f, &a, 1, 0);
-            ReadInt32(f, &b, 1, 0);
+            ReadValue(f, a);
+            ReadValue(f, b);
             for (uint i = 0; i < c; i++) {
                 e.subs.mpBegin->items.mpBegin[i].w4 = b;
                 e.subs.mpBegin->items.mpBegin[i].w0 = a;
             }
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1c);
+            ReadFlag(f, e.b1c);
             if (version >= 6)
-                ReadInt32(f, &e.f18, 1, 0);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1d);
-            ReadInt32(f, &e.i20, 1, 0);
-            if (version < 7)
-                e.i24 = e.i20;
+                ReadValue(f, e.f18);
+            ReadFlag(f, e.b1d);
+            ReadValue(f, e.i20);
+            if (version >= 7)
+                ReadValue(f, e.i24);
             else
-                ReadInt32(f, &e.i24, 1, 0);
-            int tmp;
-            ReadInt32(f, &tmp, 1, 0);
-            e.i28 = tmp;
+                e.i24 = e.i20;
+            ReadMode(f, mode, e.i28);
         }
 
-        // merge into the global map: insert unless a record with this key and a newer f18 exists
-        RBNode* header = &gEntryMap.anchor;
-        RBNode* x = header->parent;
-        RBNode* y = header;
-        while (x) {
-            if (!(((EntryNode*)x)->value.key < e.key)) {
-                y = x;
-                x = x->left;
-            } else
-                x = x->right;
-        }
-        if (y == header || e.key < ((EntryNode*)y)->value.key || e.f14 >= ((EntryNode*)y)->value.f18) {
+        // keep the entry unless the map already holds a later one
+        const EntryIter found = FindEntry(gEntryMap, e.key);
+        if (found.p == &gEntryMap.anchor || e.f14 >= ((AnimNode_s00a0_e4c0*)found.p)->value.f14) {
             Entry* d = gEntryMap.GetOrInsert(&e.key);
             d->key = e.key;
             d->name = e.name;

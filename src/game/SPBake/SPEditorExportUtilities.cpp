@@ -351,10 +351,10 @@ extern const char kPrimCountDiv[];                 // 0x0140cf90
 extern const char kBuildTag[];                     // 0x015d4034
 static const float gMaterialParam = 8.0f;                       // 0x013eeda0
 unsigned char gGlobalExportFlag = 0;            // 0x015d3c30
-static const float kMatDefaultGloss = 1.0f;                     // 0x01485720 (1.0f)
-static const float kMatDefaultSpec = 20.0f;                      // 0x013eecd8
-static const float kMatDefaultBump = 0.2f;                      // 0x013ec480
-static const float kMatDefaultHalf = 0.5f;                      // 0x01471064 (0.5f)
+static const float kMatDefaultInvBumpiness = 1.0f;                     // 0x01485720 (1.0f)
+static const float kMatDefaultExponent = 20.0f;                      // 0x013eecd8
+static const float kMatDefaultSpecStrength = 0.2f;                      // 0x013ec480
+static const float kMatDefaultGlossiness = 0.5f;                      // 0x01471064 (0.5f)
 static const float kDefaultLodThreshold = 2.5f;                 // 0x01486114
 extern int   kDefaultPieceFilter[3];               // 0x015d3e8c
 static const float kFloatMax = 3.4028234663852886e+38f;                      // 0x013eec70
@@ -1667,9 +1667,13 @@ inline void CopyColorArray(cSPColorRGB* d, const cSPColorRGB* s, int n)
 // ---- Non-manifest helper declarations ----
 struct cMaterialInfoObj {
     uint32_t mBase[3];
+    // from here on: SP::cShaderDataMaterialParams
     unsigned char kind;                            // +0x0c
     char mAlign[3];
-    float f10, f14, f18, f1c;
+    float mExponent;                               // +0x10
+    float mSpecStrength;                           // +0x14
+    float mInvBumpiness;                           // +0x18
+    float mGlossiness;                             // +0x1c
     cMaterialInfoObj();                            // 0x00432cf0
 };
 struct cShaderResObj {
@@ -1822,10 +1826,10 @@ void BuildCreatureMaterialInfo(cPtrList* out, unsigned id, int tex0, int tex1, i
 {
     (void)unused;
     cMaterialInfoObj* mi = new ("Editor", 0, 0, 0, 0) cMaterialInfoObj();
-    mi->f18 = kMatDefaultGloss;
-    mi->f10 = kMatDefaultSpec;
-    mi->f14 = kMatDefaultBump;
-    mi->f1c = kMatDefaultHalf;
+    mi->mInvBumpiness = kMatDefaultInvBumpiness;
+    mi->mExponent = kMatDefaultExponent;
+    mi->mSpecStrength = kMatDefaultSpecStrength;
+    mi->mGlossiness = kMatDefaultGlossiness;
     if (id == 0x3d97a8e4) {
         mi->kind = 4;
     } else if (id == 0x438f6347) {

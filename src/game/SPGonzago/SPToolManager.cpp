@@ -1189,8 +1189,6 @@ extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);       
 namespace SP { void* GetActivePlanet(); }  // 0x01021260
 extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
-extern "C" void  __cdecl FUN_01051320(uint32_t n);                                   // 0x01051320
-extern "C" void  __cdecl FUN_004e19a0(void* vec, void* v);                           // 0x004e19a0  SpVector::push_back
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 extern "C" void* __cdecl SpaceGameGet(void) throw(...);                 // 0x01002bd0  SpaceGameGet
@@ -1343,7 +1341,8 @@ struct sp_vector {   // 0x14 bytes, storage carries a header dword before the da
     }
     T& back() { return *(mpEnd - 1); }
 };
-struct KeyVector { void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };  // 0x004e3e10
+// noalias: it copies the value and does not keep its address.  Retail relies on that.
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };  // 0x004e3e10
 template<> __forceinline void sp_vector<EA::ResourceMan::Key>::DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value) {
     reinterpret_cast<KeyVector*>(this)->DoInsertValue(position, value);
 }
@@ -4283,97 +4282,141 @@ uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolManager
     return bResult;
 }
 
+// ---- what 0x010513a0 uses ----
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { __declspec(noalias) void push_back(const Triple_004e19a0& value); };                 // 0x004e19a0, SPGonzago/SPTribeTool.cpp
+// noalias: it fills the array it is given and does not keep its address.  Retail relies on that.
+struct V_01051320 { __declspec(noalias) void FUN_01051320(unsigned int size); };                // 0x01051320, resize of an array of arrays
+// The arrays of this allocator have a word in front of the data; it is 0 when the memory is not theirs.
+template <class T> __forceinline void FreeToolArray(T* data)
+{
+    if (data && ((int*)data)[-1])
+        operator delete[](data);
+}
+struct ToolKey {
+    uint32_t mInstance, mType, mGroup;
+    ToolKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct ToolKeyArray {
+    ToolKey* mpBegin; ToolKey* mpEnd; ToolKey* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline ~ToolKeyArray() { FreeToolArray(mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const ToolKey& operator[](uint32_t i) const { return mpBegin[i]; }
+    __forceinline void push_back(const ToolKey& value) { ((TripleVector_004e19a0*)this)->push_back((const Triple_004e19a0&)value); }
+    __forceinline void PushInline(const ToolKey& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) ToolKey(value);
+        else
+            ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, (const EA::ResourceMan::Key&)value);
+    }
+};
+struct ToolKeyArrays {
+    ToolKeyArray* mpBegin; ToolKeyArray* mpEnd; ToolKeyArray* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline ToolKeyArrays(uint32_t size)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((V_01051320*)this)->FUN_01051320(size);
+    }
+    __forceinline ~ToolKeyArrays()
+    {
+        ToolKeyArray* const begin = mpBegin;
+        ToolKeyArray* const end = mpEnd;
+        for (ToolKeyArray* array = begin; array < end; ++array)
+            array->~ToolKeyArray();
+        FreeToolArray(begin);
+    }
+    ToolKeyArray& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct PropertyArray { void* mpData; int mReserved; int mCount; };                              // a variant that holds an array
+enum { kVariantIsArray = 0x30, kVariantFloat = 13 };
+__forceinline int GetPropertyCount(const EA::Variant& value)
+{
+    if (value.mFlags & kVariantIsArray)
+        return ((const PropertyArray&)value).mCount;
+    if (value.mTypeId == 0)
+        return 0;
+    return 1;
+}
+__forceinline const ToolKey* GetPropertyKeys(const EA::Variant& value)
+{
+    return (value.mFlags & kVariantIsArray) ? (const ToolKey*)((const PropertyArray&)value).mpData : value.mTypeId != 0 ? (const ToolKey*)&value : 0;
+}
+__forceinline bool GetPropertyAsFloat_010513a0(const SP::cPropertyList* properties, uint32_t id, float& result)
+{
+    const EA::Variant* value;
+    if (properties && properties->GetProperty(id, &value) && value->mTypeId == kVariantFloat) {
+        result = *((value->mFlags & kVariantIsArray) ? (const float*)((const PropertyArray*)value)->mpData : (const float*)value);
+        return true;
+    }
+    return false;
+}
+__forceinline float RandomFloat_010513a0(double low, double high)
+{
+    const double value = SP::sMathRandom.RandomDoubleUniform() * high;
+    return (float)(value >= high ? high : (low > value ? low : value));
+}
+struct ToolOwner_010513a0 {
+#define V7(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3(); virtual void n##4(); virtual void n##5(); virtual void n##6();
+    V7(a) V7(b) V7(c) V7(d) virtual void e0();
+#undef V7
+    virtual bool HasTool(const ToolKey& tool);   // +0x74
+};
+enum ToolRarity { kToolCommon = 0x8ecb2282, kToolUncommon = 0x1461b0d3, kToolRare = 0x7ecbe6f5, kToolVeryRare = 0x54f29d46 };
+
 // @ 0x010513a0
+// Draw a tool that the player does not have yet: first one of the four rarities by its weight, then any tool of that rarity.
 Key3* __thiscall cSPToolManager_s0105_0bb0::GetRandomDiscoverableTool(Key3* pOut)
 {
-    uint8_t qbuf[0x20];
-
-    void* pPM = SP::PropertyManager();
-
-    ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pPM, 0x2c))(pPM, 0x59252ee9u, 0x30608f0bu, qbuf);
-
-    cAccessor* pAcc = (cAccessor*)((void*(__thiscall*)(void*, uint32_t))VFN(pPM, 0x28))(pPM, 0x2e06eceu);
-
-    int count;
-    bool useDefault = false;
-    if ((pAcc->m10 & 0x30) == 0) {
-        if (pAcc->m12 == 0) useDefault = true;
-        count = 1;
-    } else {
-        count = (int)pAcc->m08;
-        if (count < 1) useDefault = true;
-    }
-
-    if (!useDefault) {
-    if ((pAcc->m10 & 0x30) == 0)
-        pAcc = (pAcc->m12 != 0) ? pAcc : 0;
-    else
-        pAcc = (cAccessor*)pAcc->mpFirst;
-
-    {
-        void* vecCand = 0;
-        uint32_t vecN = 0;
-        FUN_01051320(4);
-
-        Key3* pIt = (Key3*)pAcc;
-        int n = count;
-        if (n > 0) {
-            do {
-                void* pm2 = SP::PropertyManager();
-                uint8_t q2[0x20];
-                ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))VFN(pm2, 0x2c))(pm2, pIt->a, 0x30608f0bu, q2);
-
-                void* sg = SpaceGameGet();
-                void* inv = ((SP::cSPSimulatorSpaceGame*)sg)->GetPlayerInventory();
-                uint32_t l2[2];
-                l2[0] = 0; l2[1] = 0;
-                uint8_t okB = ((uint8_t(__thiscall*)(void*, void*))VFN(inv, 0x74))(inv, l2);
-                if (okB == 0) {
-                    SP::GetPropertyAsKeyInstance(0, 0x370040au, l2);
-                    Key3 d;
-                    d.a = pIt->a; d.b = 0; d.c = 0;
-                    FUN_004e19a0(&vecCand, &vecN);
-                    (void)d;
-                }
-                pIt++;
-                n--;
-            } while (n != 0);
-            (void)vecCand;
+    Key3* __restrict const result = pOut;
+    EA::AutoRefCount<SP::cPropertyList> properties;
+    SP::PropertyManager()->GetPropertyList(0x59252ee9, 0x30608f0b, properties.AsPPTypeParam());
+    const EA::Variant& tools = properties->GetProperty(0x2e06ece);
+    const int count = GetPropertyCount(tools);
+    if (count > 0) {
+        const ToolKey* keys = GetPropertyKeys(tools);
+        ToolKeyArrays candidates(4);
+        for (int i = 0; i < count; ++i) {
+            EA::AutoRefCount<SP::cPropertyList> toolProperties;
+            SP::PropertyManager()->GetPropertyList(keys[i].mInstance, 0x30608f0b, toolProperties.AsPPTypeParam());
+            if (((ToolOwner_010513a0*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->HasTool(ToolKey(keys[i].mInstance, 0, 0)))
+                continue;
+            uint32_t rarity = (uint32_t)kToolCommon;
+            SP::GetPropertyAsKeyInstance(toolProperties, 0x370040a, &rarity);
+            switch ((int)rarity) {
+            case (int)kToolCommon:   candidates[0].push_back(ToolKey(keys[i].mInstance, 0, 0)); break;
+            case (int)kToolUncommon: candidates[1].push_back(ToolKey(keys[i].mInstance, 0, 0)); break;
+            case (int)kToolRare:     candidates[2].PushInline(ToolKey(keys[i].mInstance, 0, 0)); break;
+            case (int)kToolVeryRare: candidates[3].PushInline(ToolKey(keys[i].mInstance, 0, 0)); break;
+            }
         }
-    }
-
-    {
-        float w[4];
-        w[0] = 0.0f; w[1] = 0.0f; w[2] = 0.0f; w[3] = 0.0f;
-
+        float weights[4];
+        GetPropertyAsFloat_010513a0(properties, 0x37120db, weights[0]);
+        GetPropertyAsFloat_010513a0(properties, 0x37120e2, weights[1]);
+        GetPropertyAsFloat_010513a0(properties, 0x37120e6, weights[2]);
+        GetPropertyAsFloat_010513a0(properties, 0x37120ea, weights[3]);
         float total = 0.0f;
-        int i;
-        for (i = 0; i < 4; i++) {
-            total += w[i];
+        for (int i = 0; i < 4; ++i) {
+            if (candidates[i].empty())
+                weights[i] = 0.0f;
+            total += weights[i];
         }
-
-        double r = SP::sMathRandom.RandomDoubleUniform() * (double)total;
-        float target = (float)r;
-        if (target < 0.0f) target = 0.0f;
-
-        float acc = 0.0f;
-        for (i = 0; i < 4; i++) {
-            acc += w[i];
-            if (w[i] > 0.0f && target <= acc) {
-                uint32_t pick = SP::sMathRandom.RandomUint32Uniform(1);
-                (void)pick;
-                Key3 v;
-                v.a = gDefaultToolKey.a; v.b = gDefaultToolKey.b; v.c = gDefaultToolKey.c;
-                pOut->a = v.a; pOut->b = v.b; pOut->c = v.c;
+        const float pick = RandomFloat_010513a0(0.0f, total);
+        float sum = 0.0f;
+        for (int i = 0; i < 4; ++i) {
+            sum += weights[i];
+            if (weights[i] > 0.0f && sum >= pick) {
+                *result = (const Key3&)candidates[i][SP::sMathRandom.RandomUint32Uniform(candidates[i].size())];
                 return pOut;
             }
         }
     }
-    }
-
-    pOut->a = gDefaultToolKey.a;
-    pOut->b = gDefaultToolKey.b;
-    pOut->c = gDefaultToolKey.c;
+    *result = gDefaultToolKey;
     return pOut;
 }
 

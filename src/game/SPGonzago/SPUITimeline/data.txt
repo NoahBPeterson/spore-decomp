@@ -21,3 +21,7 @@
 016acf4c gEventLoadIntervalMS
 016ace00 gMoveVerticalMarkerTimeSeconds
 016ace30 gEndOfLevelDispositionClamp
+01481cd4 kDefaultLoadingMessages
+01481d04 kTribeLoadingMessages
+01481d28 kCivLoadingMessages
+01481d54 kSpaceLoadingMessages

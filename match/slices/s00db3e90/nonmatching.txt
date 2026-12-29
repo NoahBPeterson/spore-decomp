@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00db4370  924  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) social update; the animation, stimuli and effect services are unresolved so the four state arms reduce to their guards; equiv UNSUPPORTED (unresolved animation services)

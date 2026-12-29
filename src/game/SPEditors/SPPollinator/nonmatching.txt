@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00612270 1385 ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ flags: /O2 /MD /Gy /TP /arch:SSE /GS-
-0060dfb0  692  frame 0x20 vs 0x24 and serverID block layout
 00611860 registers: c2force-equivalent (the asset id and the status swap esi and edi in one message case). flags: /O2 /MD /Gy /TP /arch:SSE /GS-

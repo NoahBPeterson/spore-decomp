@@ -92,19 +92,16 @@ virtual void m9();
 };
 struct GfxConst { void SetShConst(unsigned short index, float x, float y, float z, float w); };  // 0x0077ca20
 GfxConst g_15ded98;
-struct SseVec4 {
-    __m128 v;
-    SseVec4() {}
-    SseVec4(float x, float y, float z, float w) { v = _mm_set_ps(w, z, y, x); }
-};
+struct SseMatrix44 { __m128 row[4]; };
 struct cDirectPropertyList {
     char pad[0x3c];
     int* mpValues;           // +0x3c
     bool GetBool(int idx) const { return mpValues[idx] != 0; }
 };
 extern cDirectPropertyList* g_15fd918;   // sAppProperties 0x015fd918
+inline cDirectPropertyList* AppProperties() { return g_15fd918; }
 struct RwCamera {                        // object returned by FUN_00761380
-    SseVec4 mMatrix[4];                  // +0x00
+    SseMatrix44 mMatrix;                 // +0x00
     char pad40[0x1c];
     float mWinCenterX, mWinCenterY;      // +0x5c, +0x60
     float mWinScaleX, mWinScaleY;        // +0x64, +0x68
@@ -115,8 +112,8 @@ struct RwCamera {                        // object returned by FUN_00761380
     bool Check();                        // 0x011f3f20
 };
 unsigned int GetCamera();                   // 0x00761380
-inline void SetMatrix(RwCamera* c, const SseVec4& a, const SseVec4& b, const SseVec4& d, const SseVec4& e) {
-    c->mMatrix[0] = a; c->mMatrix[1] = b; c->mMatrix[2] = d; c->mMatrix[3] = e;
+inline void SetMatrix(RwCamera* c, const SseMatrix44& m) {
+    c->mMatrix.row[0] = m.row[0]; c->mMatrix.row[1] = m.row[1]; c->mMatrix.row[2] = m.row[2]; c->mMatrix.row[3] = m.row[3];
 }
 inline void SetViewport(uint16_t h, uint16_t w, uint16_t y, uint16_t x, float f, float n, RwCamera* c) {
     c->mVpX = x; c->mVpY = y; c->mVpW = w; c->mVpH = h; c->mDepthMin = n; c->mDepthMax = f;
@@ -124,8 +121,8 @@ inline void SetViewport(uint16_t h, uint16_t w, uint16_t y, uint16_t x, float f,
 inline void SetProjType(RwCamera* c, int t) { c->mProjType = t; }
 inline void SetNear(RwCamera* c, float n) { c->mNear = n; }
 inline void SetFar(RwCamera* c, float f) { c->mFar = f; }
-inline void SetWindow(RwCamera* c, float cx, float cy, float sx, float sy) {
-    c->mWinCenterX = cx; c->mWinCenterY = cy; c->mWinScaleX = sx; c->mWinScaleY = sy;
+inline void SetWindow(RwCamera* c, float cx, float cy) {
+    c->mWinCenterX = cx; c->mWinCenterY = cy; c->mWinScaleX = 1.0f / cx; c->mWinScaleY = 1.0f / cy;
 }
 namespace nSPSkinner {
 struct cRTTBuffer_s0052_88f0 {                     // size 0x64
@@ -204,19 +201,19 @@ cRTTBuffer_s0052_88f0::cRTTBuffer_s0052_88f0(uint32_t w, uint32_t h)
     SetProjType(mCamera, 2);
     SetNear(mCamera, 1.0f);
     SetFar(mCamera, 3.0f);
-    SetWindow(mCamera, 0.5f, 0.5f, 1.0f / 0.5f, 1.0f / 0.5f);
-    SseVec4 r0 = SseVec4(-1.0f, 0.0f, 0.0f, -1.0f);
-    SseVec4 r1 = SseVec4(0.0f, -1.0f, 0.0f, 0.0f);
-    SseVec4 r2 = SseVec4(0.0f, 0.0f, 1.0f, 0.0f);
-    SseVec4 r3;
-    if (g_15fd918->GetBool(0x44)) {
+    SetWindow(mCamera, 0.5f, 0.5f);
+    SseMatrix44 matrix;
+    matrix.row[0] = _mm_set_ps(-1.0f, 0.0f, 0.0f, -1.0f);
+    matrix.row[1] = _mm_set_ps(0.0f, 0.0f, -1.0f, 0.0f);
+    matrix.row[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    if (AppProperties()->GetBool(0x44)) {
         float fx = 0.5f / (float)mWidth + 0.5f;
         float fy = 0.5f / (float)mHeight + 0.5f;
-        r3 = SseVec4(fx, fy, -2.0f, fx);
+        matrix.row[3] = _mm_set_ps(fx, -2.0f, fy, fx);
     } else {
-        r3 = SseVec4(0.5f, 0.5f, -2.0f, 0.5f);
+        matrix.row[3] = _mm_set_ps(0.5f, -2.0f, 0.5f, 0.5f);
     }
-    SetMatrix(mCamera, r0, r1, r2, r3);
+    SetMatrix(mCamera, matrix);
     ((StateBits*)this)->Set(1, 1, 1, 1);
 }
 }  // namespace nSPSkinner

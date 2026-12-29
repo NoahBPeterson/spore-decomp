@@ -199,6 +199,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetFeedbackValue@anim_creature_s00a0_5c20@@QAEMI@Z  00a060a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _RaySlab  00a02530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Init@AnimMgr@@QAE_N_N@Z  00a0f350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ReadAnimTable@@YG_NPAVIStream@IO@EA@@@Z  00a0ea10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a0c270@@YAIPAUAnimFbOwner@@IPAI@Z  00a0c270  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?CreateCreatureController@AnimWorld@@QAEPAUanim_creature@@PBUResourceKey@@PAPAUResourceObject@@PBDIPBUvector_3@@PBUvector_4@@_N@Z  00a0b260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??AStaticDataMap@@QAEAAPAUcreature_static_data@@AB_K@Z  00a0ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

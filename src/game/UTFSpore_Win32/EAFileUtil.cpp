@@ -637,3 +637,6 @@ bool CopyDirectoryTree(const wchar_t* source, const wchar_t* destination, bool r
     }
     return result;
 }
+
+// The line ending the settings file writers use.
+extern const wchar_t kEndLine[3] = L"\r\n";  // 0x0143e78c
