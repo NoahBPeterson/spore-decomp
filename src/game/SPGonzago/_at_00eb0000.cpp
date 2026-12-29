@@ -25,6 +25,10 @@ extern "C" char g_1488828[];
 #include "sse_helpers.h"
 #include "cSPUILayout.h"
 #include "SP/cSPTimer.h"
+#include "SP/MathHelpers.h"
+#define STANDIN_RECTT_00572600
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include "SP/cGonzagoTimer.h"
@@ -39,6 +43,8 @@ extern "C" char g_1488828[];
 #include "SP/cGameNounManager.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 
+#include "SP/cAppModeEditorBase.h"
+#include "SPGonzago/BadgeImageCallees.h"
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -149,6 +155,7 @@ struct cSPQuaternion_s00eb5480
 	float x, y, z, w;
 	cSPQuaternion_s00eb5480() {}
 	cSPQuaternion_s00eb5480(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
+	__forceinline void Set(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
 
 	float SquaredLength() const { return x * x + y * y + z * z + w * w; }
 	cSPQuaternion_s00eb5480& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
@@ -704,8 +711,10 @@ class cGameCinematicsCameraController_s00eb5480
 {
 public:
 	void UpdateInterpolation(float deltaTime);
+	void SetMode(uint32_t mode);
 
-	uint32_t mBase[6];
+	uint32_t mBase[5];
+	uint32_t mMode;
 	tELerpAngle mCameraTheta;
 	tELerpAngle mCameraPhi;
 	tELerpAngle mCameraRoll;
@@ -716,12 +725,94 @@ public:
 	tELerpScalar mCamOffset;
 	uint8_t mPad100[0x130 - 0x100];
 	tELerpQuaternion_s00eb5480 mOrientation;
-	uint8_t mCurrentTransform[0x1b0 - 0x174];
+	uint16_t mTransformFlags, mTransformModificationCount;   // +0x174, the current transform
+	cSPVector3_s00eb5480 mTransformOffset;
+	float mTransformScale;
+	rw::math::fpu::Matrix33Template<float, 0> mTransformRotation;
+	float mSubjectDistance;                  // +0x1ac
 	cHermiteSplineInterpolation_s00eb5480<float> mDistanceSpline;
 	cHermiteSplineInterpolation_s00eb5480<float> mPitchSpline;
 	cHermiteSplineInterpolation_s00eb5480<cSPVector3_s00eb5480> mDirectionSpline;
 	cHermiteSplineInterpolation_s00eb5480<cSPQuaternion_s00eb5480> mOrientationSpline;
 };
+
+// @ 0x00eb3c70
+// Switches the camera mode: every lerp the new mode does not take over is stopped where it is.
+void cGameCinematicsCameraController_s00eb5480::SetMode(uint32_t mode)
+{
+	rw::math::fpu::QuaternionTemplate<float, 0> fromOrbit, fromFixed, fromFirst;
+
+	switch (mode)
+	{
+	case 4:
+		if (mMode == 0)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+		}
+		else if (mMode == 2)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+			mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+			mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+			mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+			*(EA::RectT_s0057_2580<float>*)&mOrientation.mCurrent =
+				*(const EA::RectT_s0057_2580<float>*)rw::math::fpu::QuaternionFromMatrix33(&fromOrbit, &mTransformRotation, 0.0f);
+			mOrientation.mOrig = mOrientation.mCurrent;
+		}
+		else if (mMode == 3)
+		{
+			mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+			mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+			mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+			mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+			mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+			*(EA::RectT_s0057_2580<float>*)&mOrientation.mCurrent =
+				*(const EA::RectT_s0057_2580<float>*)rw::math::fpu::QuaternionFromMatrix33(&fromFixed, &mTransformRotation, 0.0f);
+			mOrientation.mOrig = mOrientation.mCurrent;
+		}
+		break;
+	case 0:
+		if (mMode != 0)
+			mCamOffset.mCurrent = 0.0f;
+		mCamOffset.mOrig = mCamOffset.mCurrent;
+		mOrientation.mCurrent.Set(*rw::math::fpu::QuaternionFromMatrix33(&fromFirst, &mTransformRotation, 0.0f));
+		mOrientation.mOrig = mOrientation.mCurrent;
+		break;
+	case 1:
+		mCamOffset.mOrig = mCamOffset.mCurrent;
+		mCameraPhi.mOrig = mCameraPhi.mCurrent;
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent;
+		mOrientation.mOrig = mOrientation.mCurrent;
+		mCamOffset.mCurrentTime = 0.0f;
+		mCameraPhi.mCurrentTime = 0.0f;
+		mCameraTheta.mCurrentTime = 0.0f;
+		mCameraTheta.mOrig = mCameraTheta.mCurrent;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		mOrientation.mCurrentTime = 0.0f;
+		mSubjectDirection.mOrig = mSubjectDirection.mCurrent;
+		mSubjectDirection.mCurrentTime = 0.0f;
+		mSubjectRadius.mCurrentTime = 0.0f;
+		break;
+	case 2:
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mTransformOffset;
+		mCamOffset.mCurrentTime = mCamOffset.mOrig = mCamOffset.mCurrent = 0.0f;
+		mCameraPhi.mCurrentTime = mCameraPhi.mOrig = mCameraPhi.mTarget = mCameraPhi.mCurrent = 0.0f;
+		mCameraTheta.mCurrentTime = mCameraTheta.mOrig = mCameraTheta.mTarget = mCameraTheta.mCurrent = 0.0f;
+		mCameraRoll.mCurrentTime = mCameraRoll.mOrig = mCameraRoll.mTarget = mCameraRoll.mCurrent = 0.0f;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		mSubjectDistance = mSubjectPosition.mCurrent.Length();
+		mOrientation.mOrig = mOrientation.mCurrent;
+		mOrientation.mCurrentTime = 0.0f;
+		break;
+	case 3:
+		mSubjectPosition.mOrig = mSubjectPosition.mCurrent;
+		mSubjectPosition.mCurrentTime = 0.0f;
+		break;
+	}
+	mMode = mode;
+}
 
 // @ 0x00eb5480
 void cGameCinematicsCameraController_s00eb5480::UpdateInterpolation(float deltaTime)
@@ -1695,6 +1786,7 @@ struct Fn605930 { int   __thiscall F(); };
 
 struct Obj
 {
+	Vec3i  fn25190(bool* flag);   // 0x00f25190, of the class of the same name in _at_00f20000.cpp
 	void*  vt0;
 	void*  vt4;
 	void*  vt8;
@@ -5603,7 +5695,6 @@ __forceinline int FUN_00efe6a0(void* id) { return FUN_00efe6a0((int)id); }   // 
 extern "C" int* FUN_00efc910();                                // 0x00efc910
 __forceinline int f_00eec870(int p) { return (int)f_00eec870((IObj*)p); }   // 0x00eec870
 void* __cdecl eastl_vector_insert_boundary_s00ebebc0(void* dst, void* src, void* end); // 0x011e0744
-void  __cdecl FUN_004c0530_s00ebebc0(void* v, void* src, int n); // 0x004c0530
 void  __cdecl FUN_00b93c60_s00ebebc0(int n, void* v);            // 0x00b93c60
 void  __cdecl FUN_00b8ef40_s00ebebc0(void* v);                   // 0x00b8ef40
 extern "C" void __cdecl SetWindowImage_00807bb0(void* w, void* img, unsigned a); // 0x00807bb0
@@ -5612,11 +5703,9 @@ extern "C" void*   DAT_016c744c;                               // 0x016c744c
 extern "C" byte_eb DAT_016c7494;                               // 0x016c7494
 extern "C" byte_eb kScenarioEditIconLayout[];                             // 0x016c7488
 extern "C" float   DAT_01485720;                               // 0x01485720
-extern "C" float   DAT_01471064;                               // 0x01471064
 extern "C" float   DAT_013ebc5c;                               // 0x013ebc5c
 extern "C" float   DAT_013f4fd0;                               // 0x013f4fd0
 extern "C" void*   DAT_013cc480;                               // 0x013cc480
-extern "C" void*   DAT_013f01bc;                               // 0x013f01bc
 extern "C" unsigned DAT_015a9614;                              // 0x015a9614
 
 struct WinProc_eb { int __thiscall GetPriority() { return ((EA::UTFWin::CustomWinProc*)this)->EA::UTFWin::CustomWinProc::GetPriority(); } };             // 0x00e31100
@@ -5658,17 +5747,7 @@ struct BadgePool_eb {
     int* Next(int* cursor) { return (int*)((cObjectPool*)this)->Next(cursor); }      // 0x00b72230
 };
 struct SPVectorU_eb { void DoInsertKey4(unsigned* pos, const unsigned& value); }; // 0x00b96600
-struct BadgeImage_eb { unsigned tag; int x, y, z; };
-struct BadgeObj_eb { BadgeImage_eb fn25190(byte_eb* flag); };    // 0x00f25190
-struct WorldObj74_eb {
-    int* Get8c();                                              // 0x00ff3f00
-    void* Lookup(int id) { return ((s00f3cf10::cSec3*)this)->FUN_00f3d780(id); }                                      // 0x00f3d780
-    int* Get130() { return (int*)((cScenarioData_s00f3_bcb0*)this)->GetKey(); }                                             // 0x00f3bcb0
-    BadgeObj_eb* FUN_00f3e8a0(int id) { return (BadgeObj_eb*)((s00f3de30::cX*)this)->FUN_00f3e8a0(id); }                         // 0x00f3e8a0
-};
 static inline BadgePool_eb* Pool_eb() { return (BadgePool_eb*)DAT_016c744c; }
-static inline void* BadgeWorldBase_eb() { return *(void**)((char*)&gpGlobalUI); }
-static inline WorldObj74_eb* Obj74_eb() { return *(WorldObj74_eb**)((byte_eb*)BadgeWorldBase_eb() + 0x74); }
 static void* vtfn_eb(void* o, int off) { return *(void**)((byte_eb*)(*(void***)o) + off); }
 
 // @ 0x00ebebc0
@@ -6043,11 +6122,14 @@ struct BadgeVec_ebf530 {
         return first;
     }
     void clear() { erase(mpBegin, mpEnd); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return size() == 0; }
+    const int& operator[](unsigned i) const { return mpBegin[i]; }
 };
 BadgeBox_ebf530 GetBadgeBounds_ebf530(const BadgeVec_ebf530& list);  // 0x00ebee10
 struct Badge_ebf530 {
     int mField00; BadgeBox_ebf530 mBounds; BadgeVec_ebf530 mResources;
-    int mField28; byte_eb mbDirty;
+    cSPUILayout* mpLayout; byte_eb mbDirty;
 };
 // @ 0x00ebf530
 void FUN_00ebf530(Badge_ebf530* dst, Badge_ebf530* src)
@@ -6058,131 +6140,157 @@ void FUN_00ebf530(Badge_ebf530* dst, Badge_ebf530* src)
     src->mResources.clear();
 }
 
+extern "C" void __cdecl FUN_004c0530(void* text, const wchar_t* format, ...);   // 0x004c0530, eastl::wstring::sprintf
+struct BadgeCountText_ebf5b0 {                                    // eastl::fixed_string<wchar_t, 128, true>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    unsigned mAllocator;
+    wchar_t* mpPoolBegin;
+    wchar_t  mBuffer[128];
+    __forceinline BadgeCountText_ebf5b0()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 128;
+        *mpBegin = 0;
+    }
+    __forceinline ~BadgeCountText_ebf5b0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct SceneNode_ebf5b0 { unsigned mFlags; int mEntity[0x8d]; };       // 0x238 bytes
+struct SceneNodes_ebf5b0 {
+    SceneNode_ebf5b0* mpBegin;
+    SceneNode_ebf5b0* mpEnd;
+    int               mPad08[3];
+    unsigned          mFirst;                                          // +0x14
+    SceneNode_ebf5b0* begin() const { return mFirst < 0x3fffffff ? mpBegin + mFirst : mpEnd; }
+};
+// Walks the used slots of the sparse table.
+struct SceneNodeIterator_ebf5b0 {
+    SceneNode_ebf5b0* mpCurrent;
+    SceneNodeIterator_ebf5b0(SceneNode_ebf5b0* current) : mpCurrent(current) {}
+    static bool IsLast(const SceneNode_ebf5b0* node) { return ((node->mFlags >> 30) & 1) != 0; }
+    static bool IsEmpty(const SceneNode_ebf5b0* node) { return ((node->mFlags >> 31) & 1) != 0; }
+    __forceinline void Next()
+    {
+        do {
+            const SceneNode_ebf5b0* const current = mpCurrent;
+            ++mpCurrent;
+            if (IsLast(current))
+                break;
+        } while (IsEmpty(mpCurrent));
+    }
+};
+struct SceneData_ebf5b0 { char mPad00[0x2c10]; SceneNodes_ebf5b0 mNodes; };
+struct Scene_ebf5b0 {                                                  // cScenarioData; the callees keep the names they are defined under
+    char mPad00[0x10];
+    SceneData_ebf5b0* mpData;
+    int* GetAvatar() { return (int*)((SP::cAppModeEditorBase*)this)->GetPhysicsWorld(); }   // 0x00ff3f00, the folded getter of +0x8c
+    const Vec3i* GetAvatarKey() { return (const Vec3i*)((cScenarioData_s00f3_bcb0*)this)->GetKey(); }   // 0x00f3bcb0
+};
+struct GlobalUI_ebf5b0 { char mPad00[0x74]; Scene_ebf5b0* mpScene; };
+static __forceinline int FirstBadge() { return ((EA::UTFWin::CustomWinProc*)DAT_016c744c)->EA::UTFWin::CustomWinProc::GetPriority(); }   // the folded `return 0`
+static __forceinline Badge_ebf530* NextBadge(int& index) { return (Badge_ebf530*)((cObjectPool*)DAT_016c744c)->Next(&index); }
+static __forceinline Scene_ebf5b0* Scene() { return ((GlobalUI_ebf5b0*)gpGlobalUI)->mpScene; }
+// The picture of an object: the avatar's own image, else the one its record names.
+static __forceinline Vec3i GetImage_ebf5b0(const int* entity, bool* dimmed)
+{
+    if (Scene()->GetAvatar() == entity) {
+        Vec3i key = *Scene()->GetAvatarKey();
+        key.y = 0x2f7d0004;                                       // the type: a .png
+        return key;
+    }
+    Obj* const record = (Obj*)((s00f3de30::cX*)Scene())->FUN_00f3e8a0(*entity);
+    return record->fn25190(dimmed);
+}
+static __forceinline bool Overlap_ebf5b0(const BadgeBox_ebf530& a, const BadgeBox_ebf530& b)
+{
+    return a.x1 > b.x0 && b.x1 > a.x0 && a.y1 > b.y0 && b.y1 > a.y0;
+}
+
 // @ 0x00ebf5b0
+// Lays out the badges over the scene's objects: one badge per object, merged where they overlap, with the number of
+// objects written on a badge that stands for three or more.
 void FUN_00ebf5b0()
 {
-    int it = ((WinProc_eb*)DAT_016c744c)->GetPriority();
-    int* e = Pool_eb()->Next(&it);
-    while (e != 0)
-    {
-        byte_eb* s = (byte_eb*)e[6];
-        byte_eb* d = (byte_eb*)e[5];
-        memcpy(d, s, 0);
-        e[6] += (int)((s - d) >> 2) * -4;
-        ((UiLayout_eb*)e[0xa])->SetVisibility(false);
-        e = Pool_eb()->Next(&it);
+    int index = FirstBadge();
+    for (Badge_ebf530* badge = NextBadge(index); badge; badge = NextBadge(index)) {
+        badge->mResources.clear();
+        badge->mpLayout->SetVisibility(false);
     }
-    int cursor = ((WinProc_eb*)DAT_016c744c)->GetPriority();
-    int* cur = FUN_00efc910();
-    if (cur != 0)
-        FUN_00ebf290((int)cur, &cursor);
-    int* other = Obj74_eb()->Get8c();
-    if (other != 0 && other != cur)
-        FUN_00ebf290((int)other, &cursor);
-    int mgr = *(int*)(*(int*)((byte_eb*)BadgeWorldBase_eb() + 0x74) + 0x10);
-    int* begin;
-    if (*(unsigned*)(mgr + 0x2c24) < 0x3fffffff)
-        begin = (int*)(*(unsigned*)(mgr + 0x2c24) * 0x238 + *(int*)(mgr + 0x2c10));
-    else
-        begin = *(int**)(mgr + 0x2c14);
-    int* end = *(int**)(mgr + 0x2c14);
-    int* p = begin;
-    while (p != end)
-    {
-        if ((int*)p + 1 != cur)
-            FUN_00ebf290((int)(p + 1), &cursor);
-        unsigned flags;
-        do
-        {
-            flags = (unsigned)*p;
-            p += 0x8e;
-            if ((flags >> 0x1e) & 1)
-                break;
-        } while ((int)*p < 0);
+
+    int cursor = FirstBadge();
+    int* const selected = FUN_00efc910();
+    if (selected)
+        FUN_00ebf290((int)selected, &cursor);
+    int* const avatar = Scene()->GetAvatar();
+    if (avatar && avatar != selected)
+        FUN_00ebf290((int)avatar, &cursor);
+    const SceneNodes_ebf5b0& nodes = Scene()->mpData->mNodes;
+    SceneNodeIterator_ebf5b0 node(nodes.begin());
+    for (SceneNode_ebf5b0* const end = nodes.mpEnd; end != node.mpCurrent; node.Next()) {
+        int* const entity = node.mpCurrent->mEntity;
+        if (entity != selected)
+            FUN_00ebf290((int)entity, &cursor);
     }
-    bool moved;
-    do
-    {
-        moved = false;
-        int it2 = ((WinProc_eb*)DAT_016c744c)->GetPriority();
-        int* a = Pool_eb()->Next(&it2);
-        while (a != 0)
-        {
-            if (((a[6] - a[5]) & ~3) != 0 && *(byte_eb*)(a + 0xb) != 0 && (int*)*(int*)a[5] != cur)
-            {
-                int it3 = it2;
-                int* b = Pool_eb()->Next(&it3);
-                while (b != 0)
-                {
-                    if (a != b && ((b[6] - b[5]) & ~3) != 0 &&
-                        (int*)*(int*)b[5] != cur &&
-                        (float)b[2] <= (float)a[3] && (float)a[3] != (float)b[2] &&
-                        (float)a[2] <= (float)b[3] && (float)b[3] != (float)a[2] &&
-                        (float)b[1] <= (float)a[4] && (float)a[4] != (float)b[1] &&
-                        (float)a[1] <= (float)b[4] && (float)b[4] != (float)a[1])
-                    {
-                        FUN_00ebf530((Badge_ebf530*)a, (Badge_ebf530*)b);
-                        moved = true;
+
+    bool merged;
+    do {
+        merged = false;
+        int first = FirstBadge();
+        for (Badge_ebf530* badge = NextBadge(first); badge; badge = NextBadge(first)) {
+            if (!badge->mResources.empty() && badge->mbDirty && (int*)badge->mResources[0] != selected) {
+                int second = first;
+                for (Badge_ebf530* other = NextBadge(second); other; other = NextBadge(second)) {
+                    if (badge != other && !other->mResources.empty() && (int*)other->mResources[0] != selected
+                        && Overlap_ebf5b0(badge->mBounds, other->mBounds)) {
+                        FUN_00ebf530(badge, other);
+                        merged = true;
                         break;
                     }
-                    b = Pool_eb()->Next(&it3);
                 }
             }
-            a = Pool_eb()->Next(&it2);
         }
-    } while (moved);
-    int it4 = ((WinProc_eb*)DAT_016c744c)->GetPriority();
-    for (int* w = Pool_eb()->Next(&it4); w != 0; w = Pool_eb()->Next(&it4))
-    {
-        if (((w[6] - w[5]) & ~3) == 0)
+    } while (merged == true);
+
+    index = FirstBadge();
+    for (Badge_ebf530* badge = NextBadge(index); badge; badge = NextBadge(index)) {
+        if (badge->mResources.empty())
             continue;
-        void* res = Obj74_eb()->Lookup(*(int*)w[5]);
-        if (res == 0)
+        void* const info = ((s00f3cf10::cSec3*)Scene())->FUN_00f3d780(badge->mResources[0]);
+        if (!info)
             continue;
-        int img = f_00eec870((int)res);
-        int n = (w[6] - w[5]) >> 2;
-        if (n != 0)
-        {
-            byte_eb flag = 0;
-            int* first = (int*)*(int*)w[5];
-            int* curObj = Obj74_eb()->Get8c();
-            BadgeImage_eb data;
-            if (curObj == first)
-            {
-                int* q = Obj74_eb()->Get130();
-                data.x = *(int*)q; data.y = q[1]; data.z = q[2];
-                data.tag = 0x2f7d0004;
-            }
+        const unsigned color = (unsigned)f_00eec870((IObj*)info);
+        if (badge->mResources.size() >= 1) {
+            bool dimmed = false;
+            int* const entity = (int*)badge->mResources[0];
+            Vec3i image = GetImage_ebf5b0(entity, &dimmed);
+            EA::UTFWin::IWindow* const picture = badge->mpLayout->FindWindowByID(0x100a0000, true);
+            SetWindowImage_00807bb0(picture, &image, 0xffffffff);
+            badge->mpLayout->SetVisibility(true);
+            if (dimmed)
+                picture->SetShadeColor(DAT_015a9614);
             else
-                data = Obj74_eb()->FUN_00f3e8a0(*first)->fn25190(&flag);
-            int* win = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0000, true);
-            SetWindowImage_00807bb0(win, &data, 0xffffffff);
-            ((UiLayout_eb*)w[0xa])->SetVisibility(true);
-            (*(void (__thiscall*)(void*, unsigned))(*(void***)win)[0x17])(win, flag ? DAT_015a9614 : 0xffffffff);
-            int* w2 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0200, true);
-            (*(void (__thiscall*)(void*, int))(*(void***)w2)[0x17])(w2, img);
-            int* w3 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0002, true);
-            (*(void (__thiscall*)(void*, int, int))(*(void***)w3)[0x1f])(w3, 1, 0);
-            int* w4 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0003, true);
-            (*(void (__thiscall*)(void*, int, int))(*(void***)w4)[0x1f])(w4, 1, 0);
-            int* w5 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a1000, true);
-            (*(void (__thiscall*)(void*, int, int))(*(void***)w5)[0x1f])(w5, 1, 0);
-            int* w6 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0xffffffff, true);
-            (*(void (__thiscall*)(void*, float, float))(*(void***)w6)[0x19])(w6,
-                (*(float*)(w + 3) + *(float*)(w + 1)) * 0.5f,
-                (*(float*)(w + 4) + *(float*)(w + 2)) * 0.5f);
-            if (n > 1)
-            {
-                int* a2 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0002, true);
-                (*(void (__thiscall*)(void*, int, int))(*(void***)a2)[0x1f])(a2, 1, 1);
-            }
-            if (n > 2)
-            {
-                int* a3 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a0003, true);
-                (*(void (__thiscall*)(void*, int, int))(*(void***)a3)[0x1f])(a3, 1, 1);
-                int* a4 = (int*)((UiLayout_eb*)w[0xa])->FindWindowByID(0x100a1000, true);
-                (*(void (__thiscall*)(void*, int, int))(*(void***)a4)[0x1f])(a4, 1, 1);
-            }
+                picture->SetShadeColor(0xffffffff);
+            badge->mpLayout->FindWindowByID(0x100a0200, true)->SetShadeColor(color);
+            badge->mpLayout->FindWindowByID(0x100a0002, true)->SetFlag(1, false);
+            badge->mpLayout->FindWindowByID(0x100a0003, true)->SetFlag(1, false);
+            badge->mpLayout->FindWindowByID(0x100a1000, true)->SetFlag(1, false);
+            badge->mpLayout->FindWindowByID(0xffffffff, true)->SetPosition((badge->mBounds.x1 + badge->mBounds.x0) * 0.5f, (badge->mBounds.y1 + badge->mBounds.y0) * 0.5f);
+        }
+        if (badge->mResources.size() >= 2)
+            badge->mpLayout->FindWindowByID(0x100a0002, true)->SetFlag(1, true);
+        if (badge->mResources.size() >= 3) {
+            badge->mpLayout->FindWindowByID(0x100a0003, true)->SetFlag(1, true);
+            EA::UTFWin::IWindow* const label = badge->mpLayout->FindWindowByID(0x100a1000, true);
+            label->SetFlag(1, true);
+            BadgeCountText_ebf5b0 text;
+            FUN_004c0530(&text, L"%d", badge->mResources.size());
+            label->SetText(text.mpBegin);
         }
     }
 }

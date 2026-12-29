@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0102d1b0 1001 complete; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; size 1602 vs 1569 (1.02x), 83 calls = 83, same multiset of direct-call targets and vcall slots; diff is basic-block layout (else-chain placed after the shared tail), register allocation and frame slot sharing of the locals
 0102df20 3206 complete dispatcher; frame 0x80 vs 0x88 and register allocation (planet/arg kept in ebx/esi vs original esi/ebp), flags /O2 /MD /Gy /TP /arch:SSE /GS-; difftest WEAK (4000 inputs: no mismatch, 11.6% coverage, hash-ID dispatch on real singletons; fix: callee/ctor/dtor annotations, k_Military_Planet declared as the .rdata string array 0x0149963c instead of a pointer variable)

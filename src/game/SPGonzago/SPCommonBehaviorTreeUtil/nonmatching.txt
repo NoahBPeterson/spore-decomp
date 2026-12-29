@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00d9a4a0 1239 complete FUN_00d9a4a0: bounds-centre + action-circle reprojection helper, full body reconstructed at high level (bounds centre, selection test, transform build, back-transform of both points, segment clip, radius push-out); the original inlines EASTL vectors and type helpers across 1311 bytes so exact scheduling is out of reach (1415 bytes); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv UNSUPPORTED 0/400 valid (fake inputs cannot build a valid object; reads fault).
 00d9aa20 regalloc: c2force-equivalent (which xmm registers five values get; every instruction is the same). Lengths are accumulated x, z, y; the third rotation row is summed y, z, x. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

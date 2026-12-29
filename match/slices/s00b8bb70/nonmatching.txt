@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /EHsc /TP /arch:SSE)
-00b8bba0  1035  cPlanetModel::AddResourceNodes: complete; all game-data walks, zone-index math and civ assignment reconstructed, but loop induction spills (ref-local vector + shared index) and the fabsf/SSE position spill scheduling differ (size 1274 vs 1346). [equiv: WEAK 301 valid, 3.1% cov, no mismatch]

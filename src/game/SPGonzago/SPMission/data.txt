@@ -3,3 +3,4 @@
 0168ef48 gMissionIndexedTexts
 015745f0 Simulator::cMission_sAttributes
 01574d38 Simulator::cPlanetClue_sAttributes
+01470f1c g_fTwo

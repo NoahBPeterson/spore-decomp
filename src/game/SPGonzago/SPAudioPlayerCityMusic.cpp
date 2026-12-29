@@ -75,7 +75,7 @@ struct R00eb1460 { void resize_00eb1460(unsigned int n, const unsigned& v); }; /
 namespace SP { namespace Audio {
 struct SoundVector {
     unsigned int* mBegin; unsigned int* mEnd; unsigned int* mCap;
-    void VectorInsert(unsigned int* pos, const unsigned int* value);        // 0x00ea9440
+    __declspec(noalias) void VectorInsert(unsigned int* pos, const unsigned int* value);   // 0x00ea9440, defined in SPAudio/SPAudioMixMode.cpp; noalias: its original body is a template the caller could see
 };
 }}
 namespace eastl { template<typename T> T* uninitialized_copy_ptr(T*, T*, T*); }
@@ -541,7 +541,7 @@ struct PlayerMusic {
     VecU   mVec1cc;               // +0x1cc
     VecU   mVec1e0;               // +0x1e0
 
-    void MoveNote(u32 noteIndex, u32 numMoved);  // 0x00eaf8d0
+    void MoveNote(u32 from, u32 to);            // 0x00eaf8d0
 };
 // ---- items of slice s00eaefa0 end
 
@@ -2391,7 +2391,26 @@ template <class T> struct NoteVector_00eae610 {   // eastl::vector
             Copy(position + 1, mpEnd, position);
         --mpEnd;
     }
+    __forceinline void insert(T* position, const T& value)
+    {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            T* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            InsertGrow(position, value);
+        }
+    }
+    void InsertGrow(T* position, const T& value);
 };
+template <> __forceinline void NoteVector_00eae610<uint32_t>::InsertGrow(uint32_t* position, const uint32_t& value)
+{
+    ((SP::Audio::SoundVector*)this)->VectorInsert(position, &value);
+}
+template <> __forceinline void NoteVector_00eae610<float>::InsertGrow(float* position, const float& value)
+{
+    ((StarRecordVector*)this)->DoInsertValueEnd(position, &value);
+}
 struct NoteData_00eae610 {                        // the per-note arrays of the player
     char pad000[0x128];
     NoteVector_00eae610<uint32_t> mStates;        // +0x128
@@ -2990,103 +3009,45 @@ SP::Audio::NewNote SP::Audio::cPlayerCityMusic::AddNote()
     return added;
 }
 
+template <class T> static __forceinline const T& Larger_00eaf8d0(const T& a, const T& b) { return a < b ? b : a; }    // eastl::max
+template <class T> static __forceinline const T& Smaller_00eaf8d0(const T& a, const T& b) { return b < a ? b : a; }   // eastl::min
+
 // @ 0x00eaf8d0
-void PlayerMusic::MoveNote(u32 noteIndex, u32 numMoved)
+// Moves the note at `from` to `to`, tells the audio system about every note between the two and works out again the
+// state of the moved note and of the notes that now follow it and the gap it left.
+void PlayerMusic::MoveNote(u32 from, u32 to)
 {
-    PlayerMusic *pThis = this;
-    // Compute the element offset and save the three parallel values for this note.
-    u32 off = noteIndex * 4;
-    u8 *base = (u8 *)pThis;
-    VecU *pVec13c = (VecU *)(base + 0x13c);
-    VecU *pVec1cc = (VecU *)(base + 0x1cc);
-    VecU *pVec128 = (VecU *)(base + 0x128);
-    VecU *pVec1e0 = (VecU *)(base + 0x1e0);
+    CityMusic* const self = (CityMusic*)this;
+    NoteData_00eae610* const data = (NoteData_00eae610*)this;
+    const u32 pitch = data->mPitches.mpBegin[from];
+    const u32 degree = data->mScaleSteps.mpBegin[from];
+    const float duration = data->mDurations.mpBegin[from];
+    const u32 state = data->mStates.mpBegin[from];
 
-    u32 saved13c = ((u32 *)pVec13c->mpBegin)[noteIndex];
-    float saved1e0 = pVec1e0->mpBegin[noteIndex];
-    u32 saved1cc = ((u32 *)pVec1cc->mpBegin)[noteIndex];
-    u32 saved128 = ((u32 *)pVec128->mpBegin)[noteIndex];
+    data->mPitches.erase(data->mPitches.mpBegin + from);
+    data->mScaleSteps.erase(data->mScaleSteps.mpBegin + from);
+    data->mDurations.erase(data->mDurations.mpBegin + from);
+    data->mStates.erase(data->mStates.mpBegin + from);
 
-    // Remove the note from each of the four parallel vectors by shifting the
-    // tail down one slot and decrementing the end pointer.
-    VecU *rm[4];
-    rm[0] = pVec1cc;
-    rm[1] = pVec13c;
-    rm[2] = pVec1e0;
-    rm[3] = pVec128;
-    for (int i = 0; i < 4; i++) {
-        VecU *v = rm[i];
-        u8 *p = (u8 *)v->mpBegin + off;
-        u8 *q = p + 4;
-        if (q < (u8 *)v->mpEnd)
-            memcpy(p, q, (u32)((u8 *)v->mpEnd - q));
-        v->mpEnd = (float *)((u8 *)v->mpEnd - 4);
+    data->mPitches.insert(data->mPitches.mpBegin + to, pitch);
+    data->mScaleSteps.insert(data->mScaleSteps.mpBegin + to, degree);
+    data->mDurations.insert(data->mDurations.mpBegin + to, duration);
+    data->mStates.insert(data->mStates.mpBegin + to, state);
+
+    for (u32 note = Smaller_00eaf8d0(from, to), last = Larger_00eaf8d0(from, to); note <= last; ++note)
+    {
+        SetAudioValue_00eae610(0xe7b72656, (float)note);
+        SetAudioValue_00eae610(0xfe31e5d9, (float)data->mPitches.mpBegin[note]);
+        SetAudioValue_00eae610(0xc309bcc9, data->mDurations.mpBegin[note]);
     }
 
-    // Re-insert the saved values through the same push_back paths as AddNote.
-    if (pVec1cc->mpEnd < pVec1cc->mpCap) {
-        float *p = pVec1cc->mpEnd++;
-        if (p != 0)
-            *(u32 *)p = saved1cc;
-    } else {
-        ((SP::Audio::SoundVector*)pVec1cc)->VectorInsert((unsigned int*)pVec1cc->mpEnd, (const unsigned int*)&saved1cc);
-    }
-    if (pVec13c->mpEnd < pVec13c->mpCap) {
-        float *p = pVec13c->mpEnd++;
-        if (p != 0)
-            *(u32 *)p = saved13c;
-    } else {
-        ((SP::Audio::SoundVector*)pVec13c)->VectorInsert((unsigned int*)pVec13c->mpEnd, (const unsigned int*)&saved13c);
-    }
-    if (pVec1e0->mpEnd < pVec1e0->mpCap) {
-        float *p = pVec1e0->mpEnd++;
-        if (p != 0)
-            *p = saved1e0;
-    } else {
-        ((StarRecordVector*)pVec1e0)->DoInsertValueEnd((float*)pVec1e0->mpEnd, (const float*)&saved1e0);
-    }
-    if (pVec128->mpEnd < pVec128->mpCap) {
-        float *p = pVec128->mpEnd++;
-        if (p != 0)
-            *(u32 *)p = saved128;
-    } else {
-        ((SP::Audio::SoundVector*)pVec128)->VectorInsert((unsigned int*)pVec128->mpEnd, (const unsigned int*)&saved128);
-    }
-
-    // Re-emit the trace channel values for noteIndex (four groups: one for each
-    // parallel vector value).
-    void *pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xe7b72656);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)noteIndex);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xfe31e5d9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, (float)(i32s)((u32 *)pVec1cc->mpBegin)[noteIndex]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0xc309bcc9);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa, pVec1e0->mpBegin[noteIndex]);
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-    pSys = GetSystemAT();
-    if (pSys != 0) {
-        ((void (__thiscall *)(void *, u32))((void **)*(void **)pSys)[0x38/4])(pSys, 0x3cdd1a9);
-        ((void (__thiscall *)(void *, u32, u32))((void **)*(void **)pSys)[0x40/4])(pSys, 0x34753a7, 0x0ead8248);
-        ((void (__thiscall *)(void *, u32, float))((void **)*(void **)pSys)[0x3c/4])(pSys, 0x34753aa,
-                (float)(i32s)((u32)((char *)pVec13c->mpEnd - (char *)pVec13c->mpBegin) >> 2));
-        ((void (__thiscall *)(void *))((void **)*(void **)pSys)[0x58/4])(pSys);
-    }
-
-    (void)numMoved;
-    (void)saved128;
+    data->mStates.mpBegin[to] = GetNoteState_00eaf510(self, to);
+    if (to + 1 < data->mStates.size())
+        data->mStates.mpBegin[to + 1] = GetNoteState_00eaf510(self, to + 1);
+    if (from < to)
+        --from;
+    if (from + 1 < data->mStates.size())
+        data->mStates.mpBegin[from + 1] = GetNoteState_00eaf510(self, from + 1);
 }
 
 // @ 0x00eafcf0 ??$WriteContents@U?$List@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$LinkedList@I@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$LinkedList@I@0@@Z

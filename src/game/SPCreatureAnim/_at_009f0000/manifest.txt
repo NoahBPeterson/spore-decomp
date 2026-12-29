@@ -28,3 +28,5 @@
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?AdvanceTimer@@YAXPAXM@Z  009fbb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?animLayoutResetOne@@YAXPAUAnimLayout@@0@Z  009fa7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/_at_009f0000.cpp  ?f_009fae30@@YA?AUcSPVector3@@PBUCr_s009fa9a0@@PBUB_s009fa9a0@@M@Z  009fae30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  ?f_009fa9a0@@YA?AUcSPVector3@@PBUCr_s009fa9a0@@PBUB_s009fa9a0@@M@Z  009fa9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/_at_009f0000.cpp  _fn_009fa310  009fa310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2637,7 +2637,6 @@ void cSPMission_s00c4_7a10::TriggerUIUpdate()
     msg.Destruct();
 }
 
-// @ 0x00c47e20
 namespace s00c47e20 {
 
 extern "C" float g_13eb1bc;     // -1.0f
@@ -2666,9 +2665,15 @@ inline bool SpIsOwned(const void* p)
     return ((const SpAllocHeader*)p)[-1].mCount != 0;
 }
 
-struct tBitset32 {
+struct tBitset32 {   // eastl::bitset
     u32 mWord;
-    bool test(u32 pos) const { return (mWord & (1u << (pos & 0x1f))) != 0; }
+    struct reference {
+        const u32* mpWord;
+        u32        mIndex;
+        __forceinline reference(const tBitset32& set, u32 i) : mpWord(&set.mWord), mIndex(i & 0x1f) {}
+        __forceinline operator bool() const { return (*mpWord & (1u << (mIndex & 0x1f))) != 0; }
+    };
+    __forceinline reference operator[](u32 i) const { return reference(*this, i); }
 };
 
 struct tGenerationPreferences {
@@ -2702,7 +2707,7 @@ struct cPlanetModel {
 
 struct cPlanet {
     u8            mPad000[0x28];
-    u32           mPlanetType : 5;
+    u32           mPlanetType;
     u8            mPad02c[0x13c - 0x2c];
     cPlanetModel* mpModel;
 
@@ -2749,6 +2754,16 @@ struct cRefVector {
     void*         mpPad;
 
     cRefVector() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    __forceinline ~cRefVector()
+    {
+        cStarRecord** const last = mpEnd;
+        for (cStarRecord** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*it)->Release();
+        if (mpBegin && ((const u32*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    i32 size() const { return (i32)(mpEnd - mpBegin); }
 };
 
 struct cProperty {
@@ -2768,6 +2783,33 @@ struct tPlanetScoreFlags {
     bool mFlagB;
 };
 
+__forceinline f32 FloatProperty(cPropertyList* props, u32 id, f32 defaultValue)
+{
+    f32 value = defaultValue;
+    cProperty* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mType == 13)
+        value = *prop->GetFloat();
+    return value;
+}
+
+__forceinline i32 IntProperty(cPropertyList* props, u32 id, i32 defaultValue)
+{
+    i32 value = defaultValue;
+    cProperty* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mType == 9)
+        value = *prop->GetInt();
+    return value;
+}
+
+__forceinline bool BoolProperty(cPropertyList* props, u32 id, bool defaultValue)
+{
+    bool value = defaultValue;
+    cProperty* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mType == 1)
+        value = *prop->GetBool();
+    return value;
+}
+
 struct cSPMission : VPad<97, IEmpty> {
     virtual f32 ScorePlanet(cPlanet* planet, tPlanetScoreFlags* flags);   // +0x184
 
@@ -2779,15 +2821,7 @@ struct cSPMission : VPad<97, IEmpty> {
     cPlanet* PickPlanet(tGenerationPreferences* prefs); // 0x00c47e20
 };
 
-static inline void ReleaseRange(cStarRecord** first, cStarRecord** last)
-{
-    for (; first < last; ++first) {
-        cStarRecord* record = *first;
-        if (record)
-            record->Release();
-    }
-}
-
+// @ 0x00c47e20
 cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
 {
     if (prefs == 0)
@@ -2801,53 +2835,15 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
     pos.y = startPos.y;
     pos.z = startPos.z;
 
-    f32 minRange = 0.0f;
-    {
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x17706bf8u, &prop) && prop->mType == 13)
-            minRange = *prop->GetFloat();
-    }
-    f32 maxRange = 0.0f;
-    {
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x1f707856u, &prop) && prop->mType == 13)
-            maxRange = *prop->GetFloat();
-    }
-    i32 numJumps = 0;
-    {
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x1f707858u, &prop) && prop->mType == 9)
-            numJumps = *prop->GetInt();
-    }
+    f32 minRange = FloatProperty(mpProps, 0x17706bf8u, 0.0f);
+    f32 maxRange = FloatProperty(mpProps, 0x1f707856u, 0.0f);
+    i32 numJumps = IntProperty(mpProps, 0x1f707858u, 0);
     tPlanetScoreFlags flags;
     flags.mFlagA = false;
     flags.mFlagB = false;
-    {
-        bool value = false;
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x1f707860u, &prop) && prop->mType == 1)
-            value = *prop->GetBool();
-        flags.mFlagB = value;
-    }
-    {
-        bool value = false;
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x1f707859u, &prop) && prop->mType == 1)
-            value = *prop->GetBool();
-        flags.mFlagA = value;
-    }
-    bool preferNearest = false;
-    {
-        cProperty* prop;
-        cPropertyList* props = mpProps;
-        if (props && props->GetProperty(0x1f707857u, &prop) && prop->mType == 1)
-            preferNearest = *prop->GetBool();
-    }
+    flags.mFlagB = BoolProperty(mpProps, 0x1f707860u, false);
+    flags.mFlagA = BoolProperty(mpProps, 0x1f707859u, false);
+    bool preferNearest = BoolProperty(mpProps, 0x1f707857u, false);
 
     f32 bestDist = g_146d134;
     cPlanet* pFallback = 0;
@@ -2868,7 +2864,7 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
     cRefVector records;
     StarManager()->GetStarRecords(pos, criteria, records);
 
-    i32 count = (i32)(records.mpEnd - records.mpBegin);
+    i32 count = records.size();
     cPlanet* pPicked = 0;
     i32 known = 0;
     for (i32 pass = 0; pass < 2 && !pPicked; ++pass) {
@@ -2877,7 +2873,7 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
             cStarRecord* star = records.mpBegin[index];
             if (star->TestFlag(1) || star->TestFlag(0x40000) || star->TestFlag(0x20000))
                 continue;
-            if (!prefs->acceptableSolarTech.test(star->GetSolarTech() & 0x1f))
+            if (!prefs->acceptableSolarTech[star->GetSolarTech()])
                 continue;
             if (myStar == star)
                 continue;
@@ -2907,9 +2903,9 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
                 cPlanet* planet = planets->mpBegin[j];
                 if (planet == home)
                     continue;
-                if (!prefs->acceptablePlanetTypes.test(planet->mPlanetType & 0x1f))
+                if (!prefs->acceptablePlanetTypes[planet->mPlanetType])
                     continue;
-                if (!prefs->acceptablePlanetTech.test(planet->GetPlanetTech() & 0x1f))
+                if (!prefs->acceptablePlanetTech[planet->GetPlanetTech()])
                     continue;
                 f32 score = ScorePlanet(planet, &flags);
                 if (score <= 0.0f)
@@ -2937,10 +2933,6 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
     }
     if (!pPicked)
         pPicked = pFallback;
-
-    ReleaseRange(records.mpBegin, records.mpEnd);
-    if (records.mpBegin && ((const u32*)records.mpBegin)[-1] != 0)
-        operator delete[](records.mpBegin);
     return pPicked;
 }
 
@@ -4395,109 +4387,201 @@ void SP::cSPMission::PickRewards()
     FUN_00c495c0((void*)t1003);
 }
 
+extern float g_fTwo;                                                                    // 0x01470f1c
+struct Boid_s00dd_be40;
+template <typename T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600, vector insert
+namespace EA { namespace COM { class IRefCount; } }
+struct IRefCountPtr { IRefCountPtr(EA::COM::IRefCount* p); };                            // 0x00572660
+struct W00e1c7f0 { void FUN_00e1c7f0(const struct P& value); };                          // 0x00e1c7f0, vector push_back
+extern "C" void Shuffle4(void** first, void** last, EA::Random::RandomLinearCongruential* random) throw(...);   // 0x00b96130
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int position, int value);       // vector insert
+extern "C" long double FUN_010434e0(float* a, float* b) throw(...);                      // distance
+namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080, cStarManager::GetStarRecords
+
+namespace StarClue {
+typedef ::n00bb9950::cStarRecord Star;
+struct StarRef {   // EA::AutoRefCount<SP::cStarRecord>
+    Star* mpObject;
+    __forceinline StarRef() {}
+    __forceinline StarRef(Star* star) : mpObject(star) { if (star) star->AddRef(); }
+    __forceinline StarRef(const StarRef& other) { Star* const star = other.mpObject; mpObject = star; if (star) star->AddRef(); }
+    __forceinline ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct CalledStarRef : StarRef {   // the same, with the constructor called
+    __forceinline CalledStarRef(Star* star) { ((IRefCountPtr*)this)->IRefCountPtr::IRefCountPtr((EA::COM::IRefCount*)star); }
+};
+struct LandmarkTypes {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    __forceinline void push_back(const int& type) { ((V4*)this)->push_back((void**)&type); }
+    __forceinline void push_back_inline(const int& type)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) int(type);
+        else
+            ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mpEnd, (Boid_s00dd_be40* const&)type);
+    }
+};
+struct Stars {
+    Star** mpBegin;
+    Star** mpEnd;
+    Star** mpCapacity;
+    int    mAllocator[2];
+    __forceinline Stars() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline void push_back(const StarRef& star) { ((W00e1c7f0*)this)->FUN_00e1c7f0((const P&)star); }
+    __forceinline void push_back_inline(const StarRef& star)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((StarRef*)mpEnd++) StarRef(star);
+        else
+            ((void (__thiscall*)(void*, Star**, const StarRef*))FUN_00aea5d0)(this, mpEnd, &star);
+    }
+};
+struct LocalStars : Stars {
+    __forceinline ~LocalStars() { ((cStarRecordVector_s00ae_6970*)this)->Destroy(); }
+};
+struct Criteria {   // SP::cStarManager::tStarSearchCriteria, every type accepted
+    unsigned acceptableStarTypes;
+    unsigned acceptableSolarTech;
+    unsigned miscFilters;
+    float    minRadius;
+    float    maxRadius;
+    float    maxTravelDistance;
+    unsigned numJumps;
+    __forceinline Criteria() : acceptableStarTypes(0x1fff), acceptableSolarTech(0x3f), miscFilters(0), minRadius(-1.0f), maxRadius(-1.0f), maxTravelDistance(-1.0f), numJumps(0) {}
+};
+struct Clue {   // SP::cStarClue
+    int           mType;
+    float         mDistance;
+    LandmarkTypes mLandmarkTypes;
+    Stars         mLandmarkStars;
+};
+struct Planet { char mPad000[0x13c]; cBioElemSort* mpPlanetRecord; };
+struct Property { char mPad00[0x12]; unsigned short mType; };
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct PropertyList : Slots<9> { virtual bool GetProperty(unsigned id, Property** property); };
+struct Mission {
+    char          mPad000[0x9c];
+    Planet*       mpSourcePlanet;
+    char          mPad0a0[0xc4 - 0xa0];
+    Clue          mStarClue;
+    char          mPad0f4[0x180 - 0xf4];
+    PropertyList* mpProperties;
+    char          mPad184[0x1e8 - 0x184];
+    Planet*       mpTargetPlanet;
+};
+__forceinline float FloatProperty(PropertyList* properties, unsigned id, float defaultValue)
+{
+    float value = defaultValue;
+    Property* property;
+    if (properties && properties->GetProperty(id, &property) && property->mType == 13)
+        value = *((EA::Variant*)property)->GetFloat();
+    return value;
+}
+__forceinline Star* GetStar(const Planet* planet) { return (Star*)planet->mpPlanetRecord->SortBanners(); }
+__forceinline int GetType(Star* star) { return ((C_00801920*)star)->Get(); }
+}
+
 // @ 0x00c4a220
 bool SP::cSPMission::PickStarClue()
 {
-    u8* p = (u8*)this;
-    if (PointerAt(p, 0x1e8) == 0) {
-        return 0;
-    }
-    void* civ = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x1e8), 0x13c)));
-    if (civ == 0) {
-        return 0;
-    }
-    int iVar7 = 0;
-    void* prop = PointerAt(p, 0x180);
-    float sv = *(float*)0x1470f1c;
-    int fv = (int)sv;
-    if (prop != 0) {
-        void* out = 0;
-        if (VSlot<char(__thiscall*)(void*, u32, void**)>(prop, 0x24)(prop, 0x6f1f48ff, &out) != 0) {
-            if (*(u16*)((char*)out + 0x12) == 0xd) {
-                fv = *(int*)Property_GetFloat(out);
-            }
-        }
-    }
+    StarClue::Mission* const self = (StarClue::Mission*)this;
+    if (!self->mpTargetPlanet)
+        return false;
+    StarClue::Star* targetStar = StarClue::GetStar(self->mpTargetPlanet);
+    if (!targetStar)
+        return false;
 
-    // clue search record (locals at esp+0x34..)
-    u8 rec[0x34];
-    for (int i = 0; i < 0x34; i++) rec[i] = 0;
-    WordAt(rec, 0x14) = 0x1fff;
-    WordAt(rec, 0x18) = 0x3f;
-    WordAt(rec, 0x20) = 0xbf800000;
-    WordAt(rec, 0x24) = 0xbf800000;
-    WordAt(rec, 0x28) = 0xbf800000;
-    if (0.0f < (float)fv) {
-        WordAt(rec, 0x20) = (u32)fv;
-    }
-    GetCities(civ, rec + 0x1c, rec + 0x0);
-    void* star = SP_StarManager();
-    FUN_00bb1080(star, rec + 0x1c, rec + 0x0);
-    FUN_00b96130(PointerAt(rec, 0x4), PointerAt(rec, 0x8), 0);
+    float range = StarClue::FloatProperty(self->mpProperties, 0x6f1f48ff, g_fTwo);
+    StarClue::LocalStars stars;
+    StarClue::Criteria criteria;
+    if (range > 0.0f)
+        criteria.maxRadius = range;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)&targetStar->GetPosition(), &criteria, (n00bb0ca0::EAVec*)&stars);
+    Shuffle4((void**)stars.mpBegin, (void**)stars.mpEnd, &SP::sMathRandom);
 
-    void* pEnd = PointerAt(rec, 0x8);
-    void* it = PointerAt(rec, 0x4);
-    int local14 = 0;
-    int local10 = -1;
-    if (it == pEnd) {
-        goto LAB_afterloop;
-    }
-    do {
-        void* pc = *(void**)it;
-        if (pc == civ) {
-            goto LAB_next;
-        }
-        u32 kind = (u32)FUN_00801920(pc);
-        switch (kind) {
-        case 1:
-            WordAt(rec, 0x30) = 6;
-            FUN_00c072f0(p, 0);
-            AutoRefCountCtor((char*)p + 0x18, pc);
-            FUN_00e1c7f0((char*)p + 0xe0, (char*)p + 0x18);
-            FUN_01044d70(0, 0);
-            iVar7++;
-            break;
-        case 2:
-            break;
-        case 3:
-            break;
-        case 4: case 7: case 8: case 9: case 10: case 0xb: case 0xc:
-            local10 = 1;
-            local14 = (int)pc;
-            break;
-        case 5:
-            break;
-        case 6:
-            break;
-        default:
+    int found = 0;
+    StarClue::Star* landmarkStar = 0;
+    int landmarkType = SP::kLandmarkTypeInvalid;
+    for (StarClue::Star **it = stars.mpBegin, **last = stars.mpEnd; it != last; ++it) {
+        StarClue::Star* star = *it;
+        if (star == targetStar)
+            continue;
+        switch (StarClue::GetType(star)) {
+        case SP::kTypeBlackHole: {
+            const int type = SP::kLandmarkTypeBlackHole;
+            self->mStarClue.mLandmarkTypes.push_back(type);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::CalledStarRef(star));
+            ++found;
             break;
         }
-LAB_next:
-        if (iVar7 > 0) goto LAB_done;
-        it = (char*)it + 4;
-    } while (it != pEnd);
-
-LAB_afterloop:
-    if (*(void**)((char*)p + 0x9c) == 0) goto LAB_cleanup0;
-    if (local14 == 0 || local10 == 0) {
-        // add a fresh visual
-    } else {
-        // add using local14
+        case SP::kTypeProtoplanetary: {
+            const int type = SP::kLandmarkTypeProtoplanetaryStar;
+            self->mStarClue.mLandmarkTypes.push_back(type);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::CalledStarRef(star));
+            ++found;
+            break;
+        }
+        case SP::kTypeBlueGiant: {
+            const int type = SP::kLandmarkTypeBigStar;
+            self->mStarClue.mLandmarkTypes.push_back(type);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::CalledStarRef(star));
+            ++found;
+            break;
+        }
+        case SP::kTypeRedDwarf: {
+            const int type = SP::kLandmarkTypeRedStar;
+            self->mStarClue.mLandmarkTypes.push_back(type);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::CalledStarRef(star));
+            ++found;
+            break;
+        }
+        case SP::kTypeGalacticCore: {
+            const int type = SP::kLandmarkTypeGalacticCore;
+            self->mStarClue.mLandmarkTypes.push_back(type);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::CalledStarRef(star));
+            ++found;
+            break;
+        }
+        case SP::kTypeYellow:
+        case SP::kTypeBinaryOO:
+        case SP::kTypeBinaryOG:
+        case SP::kTypeBinaryOM:
+        case SP::kTypeBinaryGG:
+        case SP::kTypeBinaryGM:
+        case SP::kTypeBinaryMM:
+            landmarkStar = star;
+            landmarkType = SP::kLandmarkTypeStar;
+            break;
+        }
+        if (found > 0)
+            break;
     }
-LAB_done:
-    if (ld32(p, 0xc4) == -1) {
-        void* a = PointerAt(p, 0xe0);
-        if (a == 0) goto LAB_cleanup0;
-        float d = 0.0f;
-        (void)d;
-        FUN_010434e0(civ, a);
-        if (0) { PointerAt(p, 0xcc) = 0; }
+    if (found == 0) {
+        if (!self->mpSourcePlanet)
+            return false;
+        if (landmarkStar && landmarkType) {
+            self->mStarClue.mLandmarkTypes.push_back(landmarkType);
+            self->mStarClue.mLandmarkStars.push_back(StarClue::StarRef(landmarkStar));
+        } else {
+            self->mStarClue.mLandmarkTypes.push_back_inline(SP::kLandmarkTypeCurrentStar);
+            self->mStarClue.mLandmarkStars.push_back_inline(StarClue::StarRef((StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->SortBanners()));
+        }
     }
-LAB_cleanup0:
-    FUN_00ae6970((char*)p + 0xe0);
-    return 1;
+    if (self->mStarClue.mType == SP::kStarClueTypeInvalid) {
+        StarClue::Star* star = self->mStarClue.mLandmarkStars.mpBegin[0];
+        if (!star)
+            return false;
+        self->mStarClue.mDistance = FUN_010434e0((float*)&star->GetPosition(), (float*)&targetStar->GetPosition());
+        self->mStarClue.mType = g_fTwo > self->mStarClue.mDistance ? SP::kStarClueTypeDistance : SP::kStarClueTypeDistanceRange;
+        if (star == (StarClue::Star*)self->mpSourcePlanet->mpPlanetRecord->SortBanners())
+            self->mStarClue.mLandmarkTypes.mpBegin[0] = SP::kLandmarkTypeCurrentStar;
+    }
+    return true;
 }
-
 
 // @ 0x00c4a850
 bool cBannerListHost::ReadBannerList(void* pArchive)

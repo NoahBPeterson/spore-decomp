@@ -3929,6 +3929,7 @@ struct Screen {                        // screen object
     Screen* ctor();                    // 0x00ad8280
     void    init();                    // 0x00ad8300
     void    show(char);                // 0x00ad87d0
+    void    CloseModal() { if (flag54) { SPUIHelpers::EndModal((EA::UTFWin::IWindow*)win[14], 0, 0); flag54 = 0; } }
     void    fnA(int a) { ((::CUID*)this)->FUN_00ad76f0(a); }   // 0x00ad76f0
     void    fnB(int a) { ((::CUID*)this)->FUN_00ad7740(a); }   // 0x00ad7740
     int     isModal();                 // 0x00ad7e20
@@ -5834,7 +5835,8 @@ void __fastcall FUN_00adad70(void* self, int)
     s->f2a = 1;
 }
 
-struct SoundNode { int mKey; unsigned int mHandle; int mOwner; SoundNode* mpNext; };
+struct SoundValue { unsigned int mHandle; int mOwner; };
+struct SoundNode { int mKey; SoundValue mValue; SoundNode* mpNext; };
 struct SoundIter {
     SoundNode* mpNode; SoundNode** mpBucket;
     SoundIter() {}
@@ -5856,7 +5858,7 @@ void __fastcall FUN_00adb0b0(void* self, int, unsigned int wanted)
 {
     SoundOwner* owner = (SoundOwner*)self;
     SoundIter it(owner->mSounds.mpBucketArray[0], owner->mSounds.mpBucketArray); if (!it.mpNode) it.IncrementBucket(); SoundIter end = owner->mSounds.end();
-    while (it != end) { const unsigned int handle = it.mpNode->mHandle; if (it.mpNode->mOwner == (int)wanted) { it = owner->mSounds.erase(it); if (AudioSys* audio = (AudioSys*)::EA::Audio::GetSystemAT()) { audio->a14(0x347536b); audio->a16(0x3475385, handle); audio->a16(0x34753a0, 0); audio->a22(); } if (AudioSys* audio = (AudioSys*)::EA::Audio::GetSystemAT()) audio->a11(handle); } else it.Increment(); }
+    while (it != end) { const unsigned int handle = it.mpNode->mValue.mHandle; if (it.mpNode->mValue.mOwner == (int)wanted) { it = owner->mSounds.erase(it); if (AudioSys* audio = (AudioSys*)::EA::Audio::GetSystemAT()) { audio->a14(0x347536b); audio->a16(0x3475385, handle); audio->a16(0x34753a0, 0); audio->a22(); } if (AudioSys* audio = (AudioSys*)::EA::Audio::GetSystemAT()) audio->a11(handle); } else it.Increment(); }
 }
 
 // @ 0x00adb1b0
@@ -8820,10 +8822,7 @@ extern "C" void** __cdecl FUN_00ad81b0(void**, void**, void**, char (__cdecl*)(v
     void  vecDestroy(void* a, void* b) { ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, a, (unsigned int)b); }  // 0x00adb680
     void  vecRelease(void*, unsigned int);  // 0x0093dc70
     void  vecEraseAuto(void*, void*);// 0x00b48e40
-    void* opAddFA0(void* a, void* b);    // 0x00addfa0
-    void  op8E80();                  // 0x00ad8e80
     void  opDE00(int n) { ((void(__thiscall*)(void*, unsigned int))&::s00addb50::FUN_00adde00)(this, n); }               // 0x00adde00
-    void  op5CDE0();                 // 0x00b5cde0
     void  op0F6F0();                 // 0x00b0f6f0
     char  op5C0DD0() { return ((::cAchievementsController_s005c_0dd0*)this)->IsDisabled(); }   // 0x005c0dd0
     void  setupB10(int, int);        // 0x00ad8b10
@@ -8859,23 +8858,184 @@ struct Msg {                                         // SP::MessageBasicRC<5>, 0
 };
 
 // ------------------------------------------------------------- support types
-struct Screen {
-    void show(char v) { ((::s00ad79d0::Screen*)this)->show(v); }   // 0x00ad87d0
-};
-
-struct EditorRes {                                   // 0x34 bytes
-    void* vt0; int f4; void* vt8; void* fC;
-    float f10, f14, f18, f1c, f20, f24;
-    u8 b28, b29, b2a, b2b, b2c, b2d, b2e;
-    int f30;
-    EditorRes* copyCtor(EditorRes* src) { ((::s00ad79d0::EditorRes*)this)->::s00ad79d0::EditorRes::EditorRes(*(const ::s00ad79d0::EditorRes*)src); return this; }   // 0x00ad7ca0
-};
-
 struct CamData { float f[0x0d]; };                   // 0x34-byte camera placement
+
+// ------------------------------------------------------------- members of the simulator object
+using ::s00ad79d0::EditorRes;
+using ::s00adaad0::SoundValue;
+using ::s00adaad0::SoundTable;
+using ::s00adaad0::SoundIter;
+
+// eastl::hash_map<u32, EditorRes>, 0x20 bytes
+struct EditorResourceNode {
+    u32 mKey;                                        // +0x00
+    EditorRes mValue;                                // +0x04
+    EditorResourceNode* mpNext;                              // +0x38
+};
+struct EditorResourceIter {
+    EditorResourceNode* mpNode;
+    EditorResourceNode** mpBucket;
+    explicit EditorResourceIter(EditorResourceNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    EditorResourceIter(EditorResourceNode* node, EditorResourceNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    void IncrementBucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void Increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    bool operator!=(const EditorResourceIter& x) const { return mpNode != x.mpNode; }
+};
+struct EditorResourceMap {
+    int mFunctors;                                   // +0x00
+    EditorResourceNode** mpBucketArray;                      // +0x04
+    u32 mnBucketCount;                               // +0x08
+    u32 mnElementCount;                              // +0x0c
+    char pad10[0x10];
+    EditorResourceIter begin() { EditorResourceIter i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    EditorResourceIter end() { return EditorResourceIter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    void clear() { ((HashTable*)this)->vecDestroy(mpBucketArray, (void*)mnBucketCount); mnElementCount = 0; }
+    // find-or-insert (0x00addfa0)
+    EditorRes& operator[](const u32& key)
+    {
+        typedef u32 (__thiscall* FindOrInsert)(void*, const u32*);
+        return *(EditorRes*)((FindOrInsert)&::s00addb50::FUN_00addfa0)(this, &key);
+    }
+};
+
+static inline void Clear(SoundTable& sounds)
+{
+    ((HashTable*)&sounds)->vecRelease(sounds.mpBucketArray, sounds.mnBucketCount);
+    sounds.mnElementCount = 0;
+}
+
+struct SimObject {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42();
+    virtual int* GetFlagHolder();                    // 0xac, the flags are at +4 of the result
+    virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void Release();                          // 0xc0
+};
+// the vectors at +0x180 and +0x1ac; clear() is eastl's erase(begin, end)
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(int* first, int* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+};
+struct ObjectVector {
+    SimObject** mpBegin;
+    SimObject** mpEnd;
+    SimObject** mpCapacity;
+    void clear() { erase(mpBegin, mpEnd); }
+    void erase(SimObject** first, SimObject** last)
+    {
+        SimObject** const newEnd = (SimObject**)FUN_00c83c90(last, mpEnd, first);
+        DestroyRange(newEnd, mpEnd);
+        mpEnd -= last - first;
+    }
+    static void DestroyRange(SimObject** first, SimObject** last)
+    {
+        for (; first < last; ++first)
+            if (*first)
+                (*first)->Release();
+    }
+};
+
+struct SimWindow {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void SetFlag(int flag, int on);          // 0x7c
+};
+struct SimMessageServer {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void PostMSG(u32 id, void* data, void* context);   // 0x14
+};
+struct SimBehaviorManager {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11();                              // 0x2c
+};
+struct SimStateMachine {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void Enter(int mode);                    // 0x28
+};
+struct SimApp {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13();
+    virtual int GetGameModeID();                     // 0x38
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
+    virtual void s21();
+    virtual void* GetViewer();                       // 0x58
+};
+struct SimHelper168 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual void s22();                              // 0x58
+    char pad04[0x10b - 4];
+    bool m10b;                                       // +0x10b
+};
 
 // ------------------------------------------------------------- the simulator object
 struct Sim {
-    char raw[0x200];
+    char pad00[0x2a];
+    bool m2a;                                        // +0x2a
+    char pad2b;
+    int m2c;                                         // +0x2c, a mode is running
+    float m30;                                       // +0x30
+    float m34;                                       // +0x34
+    bool m38;                                        // +0x38
+    char pad39;
+    bool m3a, m3b, m3c, m3d;                         // +0x3a
+    char pad3e[2];
+    void* mpViewer;                                  // +0x40, SP::cViewer
+    ::s00ad79d0::Screen* mpScreen;                   // +0x44
+    char pad48[0x7c - 0x48];
+    void* m7c;                                       // +0x7c, begin and end of a vector
+    void* m80;                                       // +0x80
+    char pad84[0x90 - 0x84];
+    EditorResourceMap mEffects;                              // +0x90
+    EditorResourceMap mModeEffects;                          // +0xb0
+    EditorResourceMap mKeptEffects;                          // +0xd0
+    SoundTable mSounds;                              // +0xf0
+    char pad100[0x140 - 0x100];
+    SimStateMachine* mpState;                        // +0x140
+    int m144;                                        // +0x144
+    int mMode;                                       // +0x148
+    int m14c;                                        // +0x14c
+    char pad150[4];
+    int m154;                                        // +0x154
+    int m158;                                        // +0x158, the game mode the app was in
+    bool m15c, m15d;                                 // +0x15c
+    char pad15e[2];
+    int mPauseKind;                                  // +0x160
+    char pad164[4];
+    SimHelper168* mp168;                             // +0x168
+    char pad16c[4];
+    bool m170, m171;                                 // +0x170
+    char pad172[2];
+    int m174;                                        // +0x174
+    float m178;                                      // +0x178
+    bool m17c;                                       // +0x17c
+    char pad17d[3];
+    IntVector m180;                                  // +0x180
+    char pad18c[0x1ac - 0x18c];
+    ObjectVector mObjects;                           // +0x1ac
+    char pad1b8[0x200 - 0x1b8];
 
     void reset();                                    // 0x00adf840
     int  enterMode(int, u8, u8, u8, int);            // 0x00adfd60
@@ -8884,12 +9044,7 @@ struct Sim {
     void step(int n) { ((void(__thiscall*)(void*, unsigned int))&::s00adaad0::FUN_00adb0b0)(this, n); }                                  // 0x00adb0b0
     void stopCinematic() { ((::s00ad79d0::Sim*)this)->stopCinematic(); }   // 0x00ad7d60
 };
-
-// The per-frame tick runs on a sibling sub-object four bytes above Sim.
-struct SimB {
-    char raw[0x200];
-    void tick(int, int);                             // 0x00ae00d0
-};
+typedef char Sim_size_check[sizeof(Sim) == 0x200 ? 1 : -1];
 
 // ------------------------------------------------------------- cinematic object context
 namespace Simulator {
@@ -8925,191 +9080,120 @@ struct TribeMgr {
 
 // ================================================================================================
 // @ 0x00adf840
+// Leaves the running mode: stops its effects and sounds, gives the camera and the pause gate back, and clears the lists.
 void Sim::reset()
 {
-    *(float*)(raw + 0x34) = 0.0f;
-    *(u8*)(raw + 0x38) = 0;
-    *(u8*)(raw + 0x3a) = 0;
-    *(u8*)(raw + 0x3b) = 0;
-    *(u8*)(raw + 0x3c) = 0;
-    *(float*)(raw + 0x30) = g_15664a8;
-    *(u8*)(raw + 0x3d) = 0;
-    *(int*)(raw + 0x14c) = 0;
-    *(int*)(raw + 0x174) = 0;
-    *(float*)(raw + 0x178) = 0.0f;
-    *(u8*)(raw + 0x17c) = 0;
+    m34 = 0.0f;
+    m38 = false;
+    m3a = false;
+    m3b = false;
+    m3c = false;
+    m30 = FLT_MIN;
+    m3d = false;
+    m14c = 0;
+    m174 = 0;
+    m178 = 0.0f;
+    m17c = false;
+    m180.clear();
 
-    {
-        int end = *(int*)(raw + 0x184);
-        int begin = *(int*)(raw + 0x180);
-        memcpy((void*)begin, (void*)end, 0);
-        *(int*)(raw + 0x184) += ((end - begin) >> 2) * -4;
-    }
-
-    if (*(int*)(raw + 0x160) != 0) {
-        HashTable* gt = (HashTable*)SP::GameTimeManager();
-        if (*(int*)(raw + 0x160) == 2)
-            gt->decPauseGate(0x600c4ae);
-        else
-            gt->decPauseGate(0x4bf38a5);
-        *(int*)(raw + 0x160) = 0;
+    if (mPauseKind != 0) {
+        if (mPauseKind == 2) {
+            SP::cGameTimeManager* const time = SP::GameTimeManager();
+            time->DecPauseGate(0x600c4ae);
+        } else {
+            SP::cGameTimeManager* const time = SP::GameTimeManager();
+            time->DecPauseGate(0x4bf38a5);
+        }
+        mPauseKind = 0;
         stopCinematic();
     }
 
-    {
-        void* ms = SP::MessageServer();
-        VFN(ms, 0x14, TC_iii)(ms, 0x533b6aa4, 0, 0);
-    }
+    ((SimMessageServer*)SP::MessageServer())->PostMSG(0x533b6aa4, 0, 0);
+    mpScreen->CloseModal();
+    mpScreen->show(0);
+    ((SimWindow*)mpScreen->win[4])->SetFlag(1, 0);
+    ((HashTable*)&m7c)->vecErase(m7c, m80);
 
     {
-        void* scr = *(void**)(raw + 0x44);
-        if (*(u8*)((char*)scr + 0x54) != 0) {
-            SPUIHelpers::EndModal((EA::UTFWin::IWindow *)(*(void**)((char*)scr + 0x4c)), 0, 0);
-            *(u8*)((char*)scr + 0x54) = 0;
-        }
-    }
-    ((Screen*)*(void**)(raw + 0x44))->show(0);
-    {
-        void* w = *(void**)((char*)*(void**)(raw + 0x44) + 0x24);
-        VFN(w, 0x7c, TC_ii)(w, 1, 0);
-    }
-    ((HashTable*)(raw + 0x7c))->vecErase(*(void**)(raw + 0x7c), *(void**)(raw + 0x80));
-
-    // --- hashtable at +0xb4 (buckets) / +0xb8 (bucket count)
-    {
-        int* b = (int*)*(int*)(raw + 0xb4);
-        int node = *b;
-        while (node == 0) node = *++b;
-        while (node != *(int*)(*(int*)(raw + 0xb4) + *(int*)(raw + 0xb8) * 4)) {
-            EditorRes local;
-            EditorRes* cp = local.copyCtor((EditorRes*)((char*)node + 4));
-            void* obj = *(void**)((char*)cp + 0xc);
-            if (obj && VFN(obj, 0x10, TC_c0)(obj)) {
-                if (*(u8*)((char*)cp + 0x2c) != 0) {
-                    HashTable* r = (HashTable*)((HashTable*)(raw + 0xd0))->opAddFA0((void*)node, cp);
-                    r->op8E80();
+        EditorResourceIter it = mModeEffects.begin();
+        while (it != mModeEffects.end()) {
+            EditorRes effect(it.mpNode->mValue);
+            if (effect.mpEffect && effect.mpEffect->IsRunning()) {
+                if (effect.b2c) {
+                    ((::s00ad8b10::Self&)mKeptEffects[it.mpNode->mKey]).FUN_00ad8e80(&effect);   // operator=
+                } else if (effect.mbHardStop) {
+                    effect.mpEffect->Stop(true);
+                    effect.mpEffect = 0;
                 } else {
-                    VFN(obj, 0xc, TC_i1)(obj, *(u8*)((char*)cp + 0x2a) ? 1 : 0);
-                    VFN(obj, 4, TC_v0)(obj);
-                    obj = 0;
+                    effect.mpEffect->Stop(false);
+                    effect.mpEffect = 0;
                 }
             }
-            node = *(int*)((char*)node + 0x38);
-            while (node == 0) node = *++b;
-            if (obj) VFN(obj, 4, TC_v0)(obj);
+            it.Increment();
         }
     }
-
-    // --- hashtable at +0x94 (buckets) / +0x98 (bucket count)
     {
-        int* b = (int*)*(int*)(raw + 0x94);
-        int node = *b;
-        while (node == 0) node = *++b;
-        while (node != *(int*)(*(int*)(raw + 0x94) + *(int*)(raw + 0x98) * 4)) {
-            EditorRes local;
-            EditorRes* cp = local.copyCtor((EditorRes*)((char*)node + 4));
-            void* obj = *(void**)((char*)cp + 0xc);
-            if (obj && VFN(obj, 0x10, TC_c0)(obj)) {
-                VFN(obj, 0xc, TC_i1)(obj, *(u8*)((char*)cp + 0x2a) ? 1 : 0);
-                VFN(obj, 4, TC_v0)(obj);
-                obj = 0;
+        const EditorResourceIter first = mEffects.begin();
+        EditorResourceIter it = first;
+        while (it != mEffects.end()) {
+            EditorRes effect(it.mpNode->mValue);
+            if (effect.mpEffect && effect.mpEffect->IsRunning()) {
+                if (effect.mbHardStop)
+                    effect.mpEffect->Stop(true);
+                else
+                    effect.mpEffect->Stop(false);
+                effect.mpEffect = 0;
             }
-            node = *(int*)((char*)node + 0x38);
-            while (node == 0) node = *++b;
-            if (obj) VFN(obj, 4, TC_v0)(obj);
+            it.Increment();
         }
     }
-
-    ((HashTable*)(raw + 0x90))->vecDestroy(*(void**)(raw + 0x94), *(void**)(raw + 0x98));
-    *(int*)(raw + 0x9c) = 0;
-    ((HashTable*)(raw + 0xb0))->vecDestroy(*(void**)(raw + 0xb4), *(void**)(raw + 0xb8));
-    *(int*)(raw + 0xbc) = 0;
+    mEffects.clear();
+    mModeEffects.clear();
     step(0);
 
-    // --- hashtable at +0xf4 (buckets) / +0xf8 (bucket count)
     {
-        int* b = (int*)*(int*)(raw + 0xf4);
-        int node = *b;
-        while (node == 0) node = *++b;
-        int end = *(int*)(*(int*)(raw + 0xf4) + *(int*)(raw + 0xf8) * 4);
-        while (node != end) {
-            int id = *(int*)((char*)node + 4);
-            void* sys = GetSystemAT();
-            if (sys) VFN(sys, 0x2c, TC_i1)(sys, id);
-            node = *(int*)((char*)node + 0xc);
-            while (node == 0) node = *++b;
+        SoundIter it = mSounds.begin();
+        const SoundIter end = mSounds.end();
+        for (; it != end; it.Increment()) {
+            const SoundValue sound = it.mpNode->mValue;
+            if (::s00adaad0::AudioSys* const audio = (::s00adaad0::AudioSys*)::EA::Audio::GetSystemAT())
+                audio->a11(sound.mHandle);
         }
     }
-    ((HashTable*)(raw + 0xf0))->vecRelease(*(void**)(raw + 0xf4), *(unsigned int*)(raw + 0xf8));
-    *(int*)(raw + 0xfc) = 0;
-    ((HashTable*)this)->opDE00(*(int*)(raw + 0x148));
+    Clear(mSounds);
+    ((HashTable*)this)->opDE00(mMode);
 
-    if (*(u8*)(raw + 0x2a) != 0) {
-        void* app = SP::App();
-        if (*(int*)(raw + 0x158) == VFN(app, 0x38, TC_i0)(app)) {
-            void* o = *(void**)(raw + 0x168);
-            *(u8*)((char*)o + 0x10b) = 1;
-            VFN(o, 0x58, TC_p0)(o);
-            if (*(u8*)(raw + 0x171) != 0) {
-                void* app2 = SP::App();
-                void* r = VFN(app2, 0x58, TC_p0)(app2);
-                ((HashTable*)*(void**)(raw + 0x40))->copyViewer(r, 0, 0);
-            }
-            void* app3 = SP::App();
-            void* r2 = VFN(app3, 0x58, TC_p0)(app3);
-            ((HashTable*)r2)->copyViewer(*(void**)(raw + 0x40), 0, 0);
-            void* q = FUN_00b3d230(*(void**)(raw + 0x144));
-            ((HashTable*)q)->op5CDE0();
-            void* cam = SP::ActiveGameCamera();
-            if (cam) ((HashTable*)cam)->op0F6F0();
+    if (m2a) {
+        if (m158 == ((SimApp*)SP::App())->GetGameModeID()) {
+            mp168->m10b = true;
+            mp168->s22();
+            if (m171)
+                ((HashTable*)mpViewer)->copyViewer(((SimApp*)SP::App())->GetViewer(), 0, 0);
+            ((HashTable*)((SimApp*)SP::App())->GetViewer())->copyViewer(mpViewer, 0, 0);
+            ((::s00adaad0::S5cde0*)SP::GonzagoSystem())->f(m144);
+            if (void* const camera = SP::ActiveGameCamera())
+                ((HashTable*)camera)->op0F6F0();
         }
     }
+    m171 = false;
+    ((cSPUIEventLog*)SP::EventLog())->SetVisibility(m170);
+    m2c = 0;
+    m15d = false;
+    m2a = false;
+    m154 = -1;
+    m15c = false;
+    mpState->Enter(m14c);
+    ((SimBehaviorManager*)SP::BehaviorManager())->s11();
 
-    {
-        u32 u = *(u8*)(raw + 0x170);
-        *(u8*)(raw + 0x171) = 0;
-        void* el = SP::EventLog();
-        ((cSPUIEventLog*)el)->SetVisibility(u != 0);
-    }
-    *(int*)(raw + 0x2c) = 0;
-    *(u8*)(raw + 0x15d) = 0;
-    *(u8*)(raw + 0x2a) = 0;
-    *(int*)(raw + 0x154) = -1;
-    *(u8*)(raw + 0x15c) = 0;
-    {
-        void* o = *(void**)(raw + 0x140);
-        VFN(o, 0x28, TC_i1)(o, *(int*)(raw + 0x14c));
-    }
-    {
-        void* bm = SP::BehaviorManager();
-        VFN(bm, 0x2c, TC_v0)(bm);
-    }
-    {
-        void** p = *(void***)(raw + 0x1ac);
-        while (p != *(void***)(raw + 0x1b0)) {
-            void* o = *p;
-            if (o && VFN(o, 0xac, TC_p0)(o)) {
-                void* r = VFN(o, 0xac, TC_p0)(o);
-                *(int*)((char*)r + 4) |= 1;
-            }
-            p++;
+    for (SimObject** p = mObjects.mpBegin; p != mObjects.mpEnd; ++p) {
+        SimObject* const object = *p;
+        if (object && object->GetFlagHolder()) {
+            int& flags = object->GetFlagHolder()[1];
+            flags |= 1;
         }
     }
-    {
-        void* begin = *(void**)(raw + 0x1ac);
-        void* end = *(void**)(raw + 0x1b0);
-        char* r = (char*)FUN_00c83c90(end, end, begin);
-        while (r < *(char**)(raw + 0x1b0)) {
-            void* o = *(void**)r;
-            if (o) VFN(o, 0xc0, TC_v0)(o);
-            r += 4;
-        }
-        *(int*)(raw + 0x1b0) += (((int)end - (int)begin) >> 2) * -4;
-    }
-    {
-        void* ms = SP::MessageServer();
-        VFN(ms, 0x14, TC_iii)(ms, 0x604c6f4, 0, 0);
-    }
+    mObjects.clear();
+    ((SimMessageServer*)SP::MessageServer())->PostMSG(0x604c6f4, 0, 0);
 }
 
 // ================================================================================================
@@ -9366,7 +9450,7 @@ int Sim::enterMode(int mode, u8 a2, u8 a3, u8 a4, int a5)
 // @ 0x00adffd0
 void Sim::resetAll()
 {
-    if (*(int*)(raw + 0x2c) == 0)
+    if (m2c == 0)
         return;
     reset();
     {
@@ -9383,8 +9467,8 @@ void Sim::resetAll()
         _InterlockedExchange(&msg.rc, 0);
         msg.vtbl = vtbl_SlotMessage;
         msg.f38 = 0;
-        msg.f08 = *(int*)(raw + 0x148);
-        *(int*)(raw + 0x148) = 0;
+        msg.f08 = mMode;
+        mMode = 0;
         void* ms = SP::MessageServer();
         VFN(ms, 0x14, TC_iiiv)(ms, 0x44f1189, &msg, 0);
         msg.Destruct();
