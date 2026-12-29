@@ -123,7 +123,7 @@ struct S_0073aba0 { int Count() const; };  // 0x0073aba0
 struct AutoRefVector { void Resize4F(unsigned int); };  // 0x004afc80
 struct FixedVec4 { void DoInsertValue(unsigned int*, const unsigned int&); };  // 0x006c1570
 struct S8 { void m4a0(int*, int*); };  // 0x006ec4a0
-extern "C" void FUN_00747340(int) throw(...);  // 0x00747340
+extern "C" void InitializeModelAnimations(int) throw(...);  // 0x00747340
 namespace port_00702500 { struct OwnedVector { ~OwnedVector(); }; }  // 0x00702500
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromDirections(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }  // 0x0069b1c0
 struct PickSrc {                                 // cSPTransform layout with the inline copy this file needs
@@ -2739,7 +2739,7 @@ struct NodeRunThunk {
 // ---- hand-kept items of s00753270 end
 
 // ---- items of slice s00745ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" int FUN_007760a0(void* instance, SP::cGameModelResource** resource, EA::ResourceMan::Key key, const Xf_s0074_9370& transform) throw(...);   // 0x007760a0
+extern "C" int BuildRuntimeModelFromKey(void* instance, SP::cGameModelResource** resource, EA::ResourceMan::Key key, const Xf_s0074_9370& transform) throw(...);   // 0x007760a0
 struct AutoRefSlot {
     void* p;
     void* Release();   // 0x007454f0
@@ -2833,7 +2833,7 @@ extern "C" float DAT_01485720;  // 0x01485720
 extern "C" void __cdecl FUN_006a0c30(void* list, unsigned key, int* count, void* out) throw(...);  // 0x6a0c30
 __forceinline void* __cdecl GfxAlloc(unsigned int size, const char* name, int flags, int dbg, const char* file, int line) { return operator new[](size, name, flags, (unsigned int)dbg, file, line); }
 __forceinline bool __cdecl CreateModelInstance(unsigned id, unsigned idx, void** out, unsigned flags) { return SP::CreateModelInstance(id, idx, (SP::cModelInstance**)out, flags); } // 0x754ba0
-__forceinline extern void __cdecl Sub7340(void* obj) { FUN_00747340((int)obj); }                              // 0x747340
+__forceinline extern void __cdecl Sub7340(void* obj) { InitializeModelAnimations((int)obj); }                              // 0x747340
 extern "C" float __cdecl sqrtf(float);
 __forceinline void* EffectsManager() { return SP::EffectsManager(); }     // 0x67ddd0
 extern bool __cdecl PropReserve(void* list, unsigned key, int* count, void* out);     // 0x6a0ae0
@@ -4985,7 +4985,7 @@ int cModelWorld::GetRuntimeModel(Model* model, SP::cGameModelResource** resource
     if (m->mpField9c) {
         Xf_s0074_9370 transform;
         void* instance = m->mpField9c;
-        return FUN_007760a0(instance, resource, key, transform);
+        return BuildRuntimeModelFromKey(instance, resource, key, transform);
     }
     return 3;
 }
@@ -5534,6 +5534,8 @@ static __forceinline void SetAnimData_00747340(SP::cMWModelInternal* model, int 
     reinterpret_cast<CtrlHolder*>(model->mModelInstance[index].get())->SetController(reinterpret_cast<CtrlObj*>(object));
 }
 // Gives the model instances the animation data that the property names: entry i is the instance whose data instance i shares.
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+
 static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
 {
     int count = 0;
@@ -5572,7 +5574,7 @@ static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
                 SetAnimData_00747340(model, i, AnimDataAt_00747340(model, slot));
             } else {
                 AnimDataRef_00747340 still;
-                still = reinterpret_cast<AnimDataBase_00747340*>(new ("Graphics/ModelManager/StaticAnimations", 0, 0, 0, 0) SP::cModelAnimData());
+                still = reinterpret_cast<AnimDataBase_00747340*>(new ("Graphics/ModelManager/StaticAnimations", 0, 0u, 0, 0) SP::cModelAnimData());
                 reinterpret_cast<FlagObj*>(still.get())->SetFlags(true, false);
                 reinterpret_cast<SP::cModelAnimData*>(still.get())->SetAnimationResource(0);
                 SetAnimData_00747340(model, i, still);
@@ -5583,7 +5585,7 @@ static __forceinline bool ShareAnimData_00747340(SP::cMWModelInternal* model)
     return true;
 }
 // @ 0x00747340
-__declspec(noinline) extern "C" void FUN_00747340(int param_1) throw(...)
+__declspec(noinline) extern "C" void InitializeModelAnimations(int param_1) throw(...)
 {
     SP::cMWModelInternal* const model = (SP::cMWModelInternal*)param_1;
     if (ShareAnimData_00747340(model))
@@ -10103,3 +10105,6 @@ template void eastl::sort<cDrawModelInfo*, cAlphaSortLessComparator>(cDrawModelI
 
 // @ 0x01211c60 __unwindfunclet$??1cModelEntry@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x00746fc0)
+
+// @ 0x01211d00 __unwindfunclet$_InitializeModelAnimations$0
+// Releases animation references and frees the allocation if the static animation constructor throws.

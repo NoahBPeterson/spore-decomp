@@ -21,4 +21,5 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?buildIndex@@YAXPAUMgr8c@@PAUVec8@@@Z  0076fdc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?BuildCellArray@RuntimeModelBuilder@@QAEXPAPAUCellArray@@@Z  00775230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?CopyVertexVectors@@YA_NPAUcMeshData@SP@@0@Z  007754d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _FUN_007760a0  007760a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _BuildRuntimeModelFromKey  007760a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  __unwindfunclet$_BuildRuntimeModelFromKey$0  012137f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
