@@ -558,7 +558,7 @@ void __cdecl FUN_00dc1800(int* first, int* last, void* ctx)
 }
 
 // ---- declarations for cSpace::Update / cSpace::UpdateTarget below (copied from the same object's slice) ----
-static const float g_one = 1.0f;      // 0x01485720  (1.0f)
+extern const float kOne;              // 0x01485720  (1.0f)
 extern "C" double sin(double);
 extern "C" double cos(double);
 namespace SP {
@@ -667,119 +667,164 @@ struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
 struct TargetVector;
 TargetVector FUN_00dc00a0(unsigned int, void*);  // 0x00dc00a0, hands its result back by value
 
+extern float g_scale15;         // 0x014007f4
+extern const float kPointNine;  // 0x013ec4b4
+
+struct TargetVector : cSPVector3 { TargetVector(const TargetVector&); };
+struct cVec3;
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }  // 0x0059aed0
+
 // @ 0x00dc18e0
 namespace SP {
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+// Rotate and RotateTowards write their result through the hidden first argument and answer its address.
+typedef const cSPVector3* (*RotateInto)(cSPVector3*, const cSPVector3&, const Quaternion&);
+// Placement of a carried object, as its locomotion interface answers it.
+class cCarriedPlacement {
+public:
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void v03();
+    virtual void v04();
+    virtual void v05();
+    virtual void v06();
+    virtual void v07();
+    virtual void v08();
+    virtual void v09();
+    virtual void v0a();
+    virtual const cSPVector3& GetPosition();                  // +0x2c
+    virtual const Quaternion& GetOrientation();               // +0x30
+    virtual float GetScale();                                 // +0x34
+};
+struct cCarriedObject {
+    uint8_t           pad00[0x34];
+    cCarriedPlacement mPlacement;                             // +0x34
+    uint8_t           pad38[0x718 - 0x38];
+    cSPVector3        mPosition;                              // +0x718
+    uint8_t           pad724[0x730 - 0x724];
+    Quaternion        mOrientation;                           // +0x730
+    const Quaternion& GetOrientation() const { return mOrientation; }
+    cSPVector3 Offset(const cSPVector3& by) const { return cSPVector3(mPosition.x + by.x, mPosition.y + by.y, mPosition.z + by.z); }
+};
+// The UFO that carries it.
+struct cCarrier {
+    uint8_t         pad00[0x624];
+    bool            mbMoving;                                 // +0x624
+    uint8_t         pad625[0x68c - 0x625];
+    cCarriedObject* mpCarried;                                // +0x68c
+    uint8_t         pad690;
+    bool            mbCarrying;                               // +0x691
+    uint8_t         pad692[2];
+    cSPVector3      mCarryOffset;                             // +0x694
+    uint8_t         pad6a0[0x718 - 0x6a0];
+    cSPVector3      mPosition;                                // +0x718
+    uint8_t         pad724[0x730 - 0x724];
+    Quaternion      mOrientation;                             // +0x730
+    const Quaternion& GetOrientation() const { return mOrientation; }
+    void SetOrientation(const Quaternion& to) { mOrientation = to; }
+};
+// Where the carried object is being moved to, relative to it.
+struct CarryGoal {
+    cSPVector3 mOffset;
+    float      mSpeed;
+};
+static __forceinline const float& Smaller(const float& a, const float& b) { return a < b ? a : b; }
+static __forceinline float Identity(float a) { return a; }
+static __forceinline float CappedRate(float one, float rate) { return Smaller(one, rate); }
+static __forceinline float Length(const cSPVector3& v) { return sqrtf(LengthSquaredXZY(v)); }
+static __forceinline float Distance(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return sqrtf(d.y * d.y + d.z * d.z + d.x * d.x);
+}
+static __forceinline cSPVector3 Direction(cSPVector3 v)
+{
+    const float inverse = 1.0f / Length(v);
+    Vec3 r;
+    r.x = v.x; r.y = v.y; r.z = v.z;
+    r.x *= inverse; r.y *= inverse; r.z *= inverse;
+    return cSPVector3(r.x, r.y, r.z);
+}
+static __forceinline cSPVector3 GoalDirection(const cSPVector3& v)
+{
+    const float xx = v.x * v.x, yy = v.y * v.y, zz = v.z * v.z;
+    const float inverse = 1.0f / sqrtf(xx + yy + zz);
+    cSPVector3 r;
+    r.x = v.x * inverse; r.y = v.y * inverse; r.z = v.z * inverse;
+    return r;
+}
+static __forceinline cSPVector3 GoalPosition(const cSPVector3& offset, const cSPVector3& position)
+{
+    Vec3 sum;
+    sum.x = offset.x + position.x; sum.y = offset.y + position.y; sum.z = offset.z + position.z;
+    cSPVector3 r;
+    r.x = sum.x; r.y = sum.y; r.z = sum.z;
+    return r;
+}
+
+static __forceinline Quaternion Copied(const Quaternion& q)
+{
+    Quaternion r;
+    r.x = q.x; r.y = q.y; r.z = q.z; r.w = q.w;
+    return r;
+}
+
+// Moves the carried object a step towards its goal, then the UFO above it.
 bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8)
 {
-  (void)p2; (void)p3; (void)p5; (void)p7;
+    CarryGoal* goal = (CarryGoal*)p6;
+    cCarrier* self = (cCarrier*)this;
+    if (!self->mpCarried)
+        return false;
 
-  void* held = heldObject;
-  if (held == 0)
-    return false;
-
-  float local[3];
-  ((Vec3* (__cdecl*)(Vec3*, unsigned int, void*))FUN_00dc00a0)((Vec3*)local, p4, this);
-
-  HeldBody* body = static_cast<HeldBody*>(held);
-  void* heldSub = &body->sub34;
-  void** heldVt = *reinterpret_cast<void***>(heldSub);
-  const float kPositionScale = *reinterpret_cast<const float*>(0x014007f4);
-  float scalar = reinterpret_cast<FnF0>(heldVt[0x34 / 4])(heldSub);
-
-  local[0] = (local[0] + heldOffset[0] * kPositionScale) * scalar;
-  local[1] = (local[1] + heldOffset[1] * kPositionScale) * scalar;
-  local[2] = (local[2] + heldOffset[2] * kPositionScale) * scalar;
-
-  void* basis = reinterpret_cast<FnP0>(heldVt[0x30 / 4])(heldSub);
-  float rotated[3];
-  Fun_59aed0(rotated, local, basis);
-
-  float candidate[3];
-  candidate[0] = pos[0] + rotated[0];
-  candidate[1] = pos[1] + rotated[1];
-  candidate[2] = pos[2] + rotated[2];
-
-  const float kUnsetX = *reinterpret_cast<const float*>(0x0169f444);
-  const float kUnsetY = *reinterpret_cast<const float*>(0x0169f448);
-  const float kUnsetZ = *reinterpret_cast<const float*>(0x0169f44c);
-  const float kOne = *reinterpret_cast<const float*>(0x01485720);
-  const bool targetUnset = p6[0] == kUnsetX && p6[1] == kUnsetY && p6[2] == kUnsetZ;
-
-  if (targetUnset) {
-    const float dx = candidate[0] - pos[0];
-    const float dy = candidate[1] - pos[1];
-    const float dz = candidate[2] - pos[2];
-    const float distance = (float)sqrt((double)(dz * dz + dy * dy) + (double)(dx * dx));
-
-    if (distance > *reinterpret_cast<const float*>(0x01486110)) {
-      const float blend = Fun_c37120();
-      Fun_c3be70(candidate);
-      ((UFO*)this)->func3daa0(blend);
-      flag624 = 1;
-      return true;
+    cSPVector3 offset, heading, next;
+    {
+        cSPVector3 local;
+        {
+            const cSPVector3& base = ::FUN_00dc00a0(p4, self);
+            const float scale = self->mpCarried->mPlacement.GetScale();
+            Assign(local, Scaled(Sum(base, Scaled(self->mCarryOffset, g_scale15)), scale));
+        }
+        offset = cSPVector3(*((RotateInto)&mig59acb0::port59aed0::Rotate)(&next, local, self->mpCarried->mPlacement.GetOrientation()));
+    }
+    {
+        cSPVector3 at = self->mpCarried->Offset(offset);
+        Assign(heading, at);
+        if (IsSame(goal->mOffset, (const cSPVector3&)g_originThread) && Distance(at, self->mPosition) > 5.0f) {
+            const float speed = Fun_c37120();
+            ((::cSPGameDataUFO_s00c3_ae70*)self)->SetHeading(&heading);
+            ((UFO*)self)->func3daa0(speed);
+            self->mbMoving = true;
+            return true;
+        }
     }
 
-    flag691 = 1;
-    p6[0] = candidate[0];
-    p6[1] = candidate[1];
-    p6[2] = candidate[2];
-  } else {
-    flag691 = 1;
-
-    float rate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f0)) * p8;
-    if (rate > kOne)
-      rate = kOne;
-
-    const float dirLength = (float)sqrt((double)(candidate[2] * candidate[2] +
-                                                 candidate[1] * candidate[1]) +
-                                         (double)(candidate[0] * candidate[0]));
-    float dir[3];
-    dir[0] = candidate[0] / dirLength;
-    dir[1] = candidate[1] / dirLength;
-    dir[2] = candidate[2] / dirLength;
-
-    const float targetLength = (float)sqrt((double)(p6[2] * p6[2] +
-                                                     p6[1] * p6[1]) +
-                                            (double)(p6[0] * p6[0]));
-    const float invTargetLength = kOne / targetLength;
-    float normal[3];
-    normal[0] = p6[0] * invTargetLength;
-    normal[1] = p6[1] * invTargetLength;
-    normal[2] = p6[2] * invTargetLength;
-
-    float steer[3];
-    RotateTowards_00b0fd00(steer, normal, dir, rate);
-    p6[0] = steer[0] * targetLength;
-    p6[1] = steer[1] * targetLength;
-    p6[2] = steer[2] * targetLength;
-  }
-
-  void* finalHeld = heldObject;
-  HeldBody* finalBody = static_cast<HeldBody*>(finalHeld);
-  void* finalSub = &finalBody->sub34;
-  void** finalVt = *reinterpret_cast<void***>(finalSub);
-  void* extra = reinterpret_cast<FnP0>(finalVt[0x2c / 4])(finalSub);
-  const float* extraVec = static_cast<const float*>(extra);
-  float combined[3];
-  combined[0] = extraVec[0] + p6[0];
-  combined[1] = extraVec[1] + p6[1];
-  combined[2] = extraVec[2] + p6[2];
-
-  float facing[3];
-  RotateTowards_00b0fd00(facing, pos, combined, *reinterpret_cast<const float*>(0x013ec4b4));
-  ((UFO*)this)->func3dae0(facing);
-
-  float orientRate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p8;
-  if (orientRate > kOne)
-    orientRate = kOne;
-
-  float slerpResult[4];
-  float* quat = Slerp_005b2500(slerpResult, orient, finalBody->orient, orientRate);
-  orient[0] = quat[0];
-  orient[1] = quat[1];
-  orient[2] = quat[2];
-  orient[3] = quat[3];
-  return true;
+    const float one = 1.0f;
+    self->mbCarrying = true;
+    if (IsSame(goal->mOffset, (const cSPVector3&)g_originThread)) {
+        goal->mOffset = offset;
+    } else {
+        const float& turn = Smaller(Identity(one), (goal->mSpeed + 2.0f) * p8);
+        const float distance = Length(offset);
+        cSPVector3 to;
+        Assign(to, Direction(offset));
+        cSPVector3 from;
+        Assign(from, GoalDirection(goal->mOffset));
+        cSPVector3 turned;
+        const cSPVector3 direction(*(const cSPVector3*)RotateTowards_00b0fd00(&turned, &from, &to, turn));
+        goal->mOffset.x = direction.x * distance;
+        goal->mOffset.y = direction.y * distance;
+        goal->mOffset.z = direction.z * distance;
+    }
+    RotateTowards_00b0fd00(&next, &self->mPosition, &GoalPosition(goal->mOffset, self->mpCarried->mPlacement.GetPosition()), kPointNine);
+    ((UFO*)self)->func3dae0(&next.x);
+    {
+        Quaternion result;
+        self->SetOrientation(Copied(*(const Quaternion*)Slerp_005b2500(&result, &self->GetOrientation(), &self->mpCarried->GetOrientation(), CappedRate(1.0f, (goal->mSpeed + 4.0f) * p8))));
+    }
+    return true;
 }
 }  // namespace SP
 
@@ -845,7 +890,7 @@ bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, 
   float W[3] = {0.0f, 0.0f, 0.0f};  // W[0] is uStack_7c; W[1] and W[2] are filled from the stage-2 result.
   float fStack_84, fStack_88, uStack_80, fStack_64, fStack_60, fStack_5c;
   bool bEq = (heldObject == ((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
-  fStack_84 = g_one;
+  fStack_84 = kOne;
   if (bEq) {
     uStack_80 = *reinterpret_cast<const float*>(0x0159d5cc);
     fStack_84 = *reinterpret_cast<const float*>(0x0159d5c8);
