@@ -3388,3 +3388,6 @@ extern "C" char g_TextureInstanceNodeClassId[16] = {0};   // 0x01634f5c
 
 // @ 0x012144d0 __unwindfunclet$?CreateGameTextureFromSerializer@TextureManagerImpl@@QAEPAXPAX00I@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007aca00)
+
+// @ 0x01214320 __unwindfunclet$?CreateTextureRaster@TextureManagerImpl@@QAE_NPAVRaster@graphics@rw@@PAPAX_NH@Z$0
+// MSVC emits this cleanup for the references and allocations in TextureManagerImpl::CreateTextureRaster.
