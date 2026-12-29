@@ -1152,20 +1152,20 @@ u8 cSPMission_s00c4_5860::ReadPickClosestStar()
 }
 
 // @ 0x00c45ca0
-MissionKey* cSPMission_s00c4_5860::GetMessageVector(MissionKey* out)
+EA::ResourceMan::Key* SP::cSPMission::GetMessageVector(EA::ResourceMan::Key* out)
 {
     void* vec;
-    if ((mFlags130 & 1) != 0) {
-        cMissionManager* mgr = (cMissionManager*)GetMissionManager();
+    if ((((cSPMission_s00c4_5860*)this)->mFlags130 & 1) != 0) {
+        cMissionManager* mgr = (cMissionManager*)::GetMissionManager();
         vec = mgr->GetOtherVec();
     } else {
-        cMissionManager* mgr = (cMissionManager*)GetMissionManager();
+        cMissionManager* mgr = (cMissionManager*)::GetMissionManager();
         vec = mgr->GetVec();
     }
     MissionKey* __restrict dst = *(MissionKey* volatile*)&out;
     const MissionKey* __restrict src = (const MissionKey*)vec;
     *dst = *src;
-    return dst;
+    return (EA::ResourceMan::Key*)dst;
 }
 
 // @ 0x00c45d30
@@ -3252,16 +3252,17 @@ extern "C" unsigned char g_0168ef0c[];
 extern "C" unsigned char g_0168ef20[];
 extern "C" unsigned char g_016e0d08[];
 // @ 0x00c48c20
-void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
+void SP::cSPMission::GetRewardsNames(eastl::basic_string<wchar_t, eastl::allocator>* out) const
 {
+    const SPObject* const self = (const SPObject*)this;
     unsigned char t1009;
     int v_l16[4];
     int t1047;
     int t1006 = 0;
     do {
-        if (mStarClueA4 == (int)(*(int*)g_0168e844)) {
-            if (mStarClueA8 == (int)(*(int*)g_0168e848)) {
-                if (mStarClueAC == (int)(*(int*)g_0168e84c)) {
+        if (self->mStarClueA4 == (int)(*(int*)g_0168e844)) {
+            if (self->mStarClueA8 == (int)(*(int*)g_0168e848)) {
+                if (self->mStarClueAC == (int)(*(int*)g_0168e84c)) {
                     t1009 = 0;
                     break;
                 }
@@ -3270,7 +3271,7 @@ void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
         t1009 = 1;
     } while (0);
     unsigned char v_l17 = 1;
-    if (!(mFieldA0 > (float)(0.0f))) {
+    if (!(self->mFieldA0 > (float)(0.0f))) {
         v_l17 = (unsigned char)((unsigned char)t1006);
     }
     if (t1009 != (unsigned char)t1006) {
@@ -3292,7 +3293,7 @@ void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
         ((WStr_s0042_92a0*)(int)out)->Append((unsigned short const *)g_0146d3b8, (unsigned short const *)((int)((SP::cString*)(int)g_0168ef0c)->c_str()));
     }
     if (v_l17 != (unsigned char)t1006) {
-        *(float*)((char*)(*(int*)g_016e0d08) + 64) = (float)mFieldA0;
+        *(float*)((char*)(*(int*)g_016e0d08) + 64) = (float)self->mFieldA0;
         int t1044 = (int)((SP::cString*)g_0168ef20)->c_str();
         t1047 = t1044;
         if (*(unsigned short*)t1044 != (unsigned short)t1006) {
@@ -3694,7 +3695,7 @@ extern "C" bool __fastcall FUN_00c491c0(char* self, int edx_unused, int tag, Mis
             return (bool)(t1045);
         }
         if ((int)(a4) == (int)(-484291196)) {
-            ((SPObject*)self)->GetRewardsNames((MissionWideStringAlloc*)a8);
+            ((const SP::cSPMission*)self)->GetRewardsNames((eastl::basic_string<wchar_t, eastl::allocator>*)a8);
             t1050 = true;
             return (bool)(t1050);
         }
