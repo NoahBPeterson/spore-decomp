@@ -2865,114 +2865,166 @@ PoolNode* AllocPoolNode()
     return p;
 }
 
-// @ 0x00f76000
-extern "C" void BuildDrawParams2(int param_1, EffectObject* p, DrawParams* out)
+// A camera-facing card: the frame it is drawn in and the part of the texture it shows.
+struct CardVector {
+    float x, y, z;
+    CardVector() {}
+    CardVector(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+static __forceinline CardVector Cross(const CardVector& a, const CardVector& b)
 {
-    char* c = (char*)p;
-    float* o = (float*)out;
+    CardVector r;
+    r.x = b.z * a.y - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - b.x * a.y;
+    return r;
+}
+static __forceinline CardVector Sum(const CardVector& a, const CardVector& b)
+{
+    CardVector r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline CardVector Scaled(const CardVector& v, float s)
+{
+    CardVector r;
+    r.x = s * v.x;
+    r.y = s * v.y;
+    r.z = s * v.z;
+    return r;
+}
+static __forceinline float Length(const CardVector& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void Normalize(CardVector& v)
+{
+    const float inv = 1.0f / (Length(v) + 0.1f);
+    for (int i = 0; i < 3; i++)
+        (&v.x)[i] *= inv;
+}
 
-    switch (p->mode) {
+// What the effect is drawn from, and the frame and texture layout to draw it with.
+struct CardCamera {
+    char pad00[0x5c];
+    CardVector right;             // +0x5c
+    CardVector forward;           // +0x68
+    CardVector up;                // +0x74
+    char pad80[0xf4 - 0x80];
+    CardVector position;          // +0xf4
+};
+struct CardView {
+    char pad00[0x30];
+    CardCamera* camera;           // +0x30
+    char pad34[0xb0 - 0x34];
+    char toModel[0x38];           // +0xb0
+    char toWorld[0x38];           // +0xe8
+};
+struct CardSource {
+    char pad00[0x2c];
+    CardVector lower;             // +0x2c
+    CardVector upper;             // +0x38
+    char pad44[0x132 - 0x44];
+    uint8_t columns, rows;        // +0x132
+    uint8_t mode;                 // +0x134
+    char pad135[0x180 - 0x135];
+    struct TextureOffset {
+        uint8_t scroll, offset;
+    } u, v;                       // +0x180
+};
+struct CardFrame {
+    CardVector side;              // +0x00
+    CardVector up;                // +0x0c
+    float offsetU, scrollU;       // +0x18
+    float offsetV, scrollV;       // +0x20
+    bool tiled;                   // +0x28
+    float tileWidth, tileHeight;  // +0x2c
+    int lastColumn, lastRow;      // +0x34
+    int columnShift;              // +0x3c
+};
+// EA::Swarm::cTransform, for the one method the cards use.
+struct CardTransform { void RotateVector(CardVector& v); };    // 0x00a7d6b0
+static __forceinline void Rotate(char* transform, CardVector& v)
+{
+    ((CardTransform*)transform)->RotateVector(v);
+}
+static __forceinline CardVector Divided(const CardVector& v, float s) { const float inv = 1.0f / s; return Scaled(v, inv); }
+
+// @ 0x00f76000
+extern "C" void BuildDrawParams2(CardView* view, CardSource* source, CardFrame* frame)
+{
+    const CardVector& axis = *(const CardVector*)gReferenceAxis;
+
+    switch (source->mode) {
     case 1:
     case 5: {
-        float cx = (p->x1 + p->x0) * 0.5f;
-        float cy = (p->y1 + p->y0) * 0.5f;
-        float cz = (p->z1 + p->z0) * 0.5f;
-        if (p->mode == 1) {
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, &cx);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, &cx);
+        CardVector normal;
+        {
+            CardVector centre(Scaled(Sum(source->upper, source->lower), 0.5f));
+            if (source->mode == 1) {
+                Rotate(view->toModel, centre);
+                Rotate(view->toWorld, centre);
+            }
+            normal = Cross(centre, axis);
         }
-        float d = cy * gReferenceAxis[2] - cz * gReferenceAxis[1];
-        float e = cz * gReferenceAxis[0] - cx * gReferenceAxis[2];
-        float f = cx * gReferenceAxis[1] - cy * gReferenceAxis[0];
-        float len = InlineSqrt(f * f + e * e + d * d);
-        if (len <= 0.0001f) {
-            out->v0 = gDegenerateFrame[0]; out->v1 = gDegenerateFrame[1]; out->v2 = gDegenerateFrame[2];
-            out->v3 = gDegenerateFrame[3]; out->v4 = gDegenerateFrame[4];
-            len = gDegenerateFrame[5];
+        float length = Length(normal);
+        if (length > 0.0001f) {
+            CardVector& up = frame->up;
+            frame->side = Divided(normal, length);
+            up = Cross(axis, frame->side);
         } else {
-            float inv = 1.0f / len;
-            float nx = inv * d;
-            float ny = e * inv;
-            o[0] = nx;
-            float nz = f * inv;
-            o[1] = ny;
-            o[2] = nz;
-            float bx = o[2] * gReferenceAxis[1] - o[1] * gReferenceAxis[2];
-            float by = o[0] * gReferenceAxis[2] - o[2] * gReferenceAxis[0];
-            float bz = o[1] * gReferenceAxis[0] - o[0] * gReferenceAxis[1];
-            o[3] = bx;
-            o[4] = by;
-            len = bz;
+            const CardFrame* fallback = (const CardFrame*)gDegenerateFrame;
+            frame->side = fallback->side;
+            frame->up = fallback->up;
         }
-        o[5] = len;
-        if (p->mode == 5) {
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, o);
-            cTransform_RotateVector((char*)param_1 + 0xb0, 0, o + 3);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, o);
-            cTransform_RotateVector((char*)param_1 + 0xe8, 0, o + 3);
+        if (source->mode == 5) {
+            Rotate(view->toModel, frame->side);
+            Rotate(view->toModel, frame->up);
+            Rotate(view->toWorld, frame->side);
+            Rotate(view->toWorld, frame->up);
         }
         break;
     }
     case 6: {
-        float* b = o + 3;
-        b[0] = gReferenceAxis[0]; b[1] = gReferenceAxis[1]; b[2] = gReferenceAxis[2];
-        cTransform_RotateVector((char*)param_1 + 0xb0, 0, b);
-        cTransform_RotateVector((char*)param_1 + 0xe8, 0, b);
-        float* pa = *(float**)((char*)param_1 + 0x30);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = b[0] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - b[0] * fy;
-        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        frame->up = axis;
+        Rotate(view->toModel, frame->up);
+        Rotate(view->toWorld, frame->up);
+        frame->side = view->camera->forward;
+        CardVector& side = frame->side;
+        side = Cross(side, frame->up);
+        Normalize(side);
         break;
     }
     case 7: {
-        float* pd = *(float**)((char*)param_1 + 0x30);
-        o[3] = pd[0xf4 / 4]; o[4] = pd[0xf8 / 4]; o[5] = pd[0xfc / 4];
-        float* pa = *(float**)((char*)param_1 + 0x30);
-        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
-        float fy = o[1], fx = o[0];
-        o[0] = o[5] * fy - o[4] * o[2];
-        o[1] = o[3] * o[2] - o[5] * fx;
-        o[2] = o[4] * fx - o[3] * fy;
-        float inv = 1.0f / (InlineSqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) + 0.1f);
-        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        frame->up = view->camera->position;
+        frame->side = view->camera->forward;
+        CardVector& side = frame->side;
+        side = Cross(side, frame->up);
+        Normalize(side);
         break;
     }
-    default: {
-        float* pf = *(float**)((char*)param_1 + 0x30);
-        o[0] = pf[0x5c / 4]; o[1] = pf[0x60 / 4]; o[2] = pf[100 / 4];
-        pf = *(float**)((char*)param_1 + 0x30);
-        o[3] = pf[0x74 / 4]; o[4] = pf[0x78 / 4]; o[5] = pf[0x7c / 4];
+    default:
+        frame->side = view->camera->right;
+        frame->up = view->camera->up;
         break;
     }
+
+    if ((source->u.scroll | source->v.scroll) != 0) {
+        frame->offsetU = source->u.offset * 0.003921569f;
+        frame->scrollU = source->u.scroll * (16.0f / 255.0f);
+        frame->offsetV = source->v.offset * 0.003921569f;
+        frame->scrollV = source->v.scroll * (16.0f / 255.0f);
     }
 
-    if (c[0x180] != 0 || c[0x182] != 0) {
-        o[6] = (float)(uint8_t)c[0x181] * 0.003921569f;
-        o[7] = (float)(uint8_t)c[0x180] * 0.0627451f;
-        o[8] = (float)(uint8_t)c[0x183] * 0.003921569f;
-        o[9] = (float)(uint8_t)c[0x182] * 0.0627451f;
-    }
-
-    uint8_t flag = ((uint8_t)c[0x132] < 2 && (uint8_t)c[0x133] < 2) ? 0 : 1;
-    ((uint8_t*)o)[0x28] = flag;
-    o[0x0b] = 1.0f / (float)(uint8_t)c[0x132];
-    o[0x0c] = 1.0f / (float)(uint8_t)c[0x133];
-    out->wMinus1 = (uint8_t)c[0x132] - 1;
-    out->hMinus1 = (uint8_t)c[0x133] - 1;
-    out->log2W = 0;
-
-    uint32_t n = (uint8_t)c[0x132];
-    if (n > 1) {
-        int log2 = 0;
-        do {
-            n >>= 1;
-            log2++;
-        } while (n > 1);
-        out->log2W = log2;
+    frame->tiled = !(source->columns <= 1 && source->rows <= 1);
+    frame->tileWidth = 1.0f / source->columns;
+    frame->tileHeight = 1.0f / source->rows;
+    frame->lastColumn = source->columns - 1;
+    frame->lastRow = source->rows - 1;
+    frame->columnShift = 0;
+    int size = source->columns;
+    while (size > 1) {
+        size >>= 1;
+        frame->columnShift++;
     }
 }
 
