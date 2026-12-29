@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007a1400  657  complete; register allocation and local layout differ; difftest WEAK (200 valid, 27% coverage) after giving each FixedIdVec6/StreamIdVec/ElemVec method its own // 0x annotation line flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
-0079bfa0 0 other: moved from match/slices/s0079bfa0/s0079bfa0.cpp; register allocation and loop schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079dce0 2736 complete cylinder triangle clipper (CylinderSlicer::Run; all-same copy, modes 0-3, all six split cases verified call-by-call against the asm; /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): register allocation and tail merging differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079e950 0 other: moved from match/slices/s0079e950/s0079e950.cpp; register allocation and loop schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079fa70  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

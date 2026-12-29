@@ -204,6 +204,7 @@ struct UShortVecBase {
     ~UShortVecBase() { DoFree(mpBegin); }
 };
 
+static __forceinline void ConstructIndex(uint16_t* p, const uint16_t& value) { if (p) *p = value; }
 struct UShortVec : UShortVecBase {
     uint16_t* DoRealloc(int n, const uint16_t* first, const uint16_t* last);   // 0x0079ae60
     __declspec(noalias) void DoInsertValue(uint16_t* pos, const uint16_t& v);  // 0x006f5bc0
@@ -222,8 +223,7 @@ struct UShortVec : UShortVecBase {
     {
         uint16_t value = v;
         if (mpEnd < mpCapacity) {
-            uint16_t* p = mpEnd++;
-            if (p) *p = value;
+            ConstructIndex(mpEnd++, value);
         } else {
             DoInsertValue(mpEnd, value);
         }
@@ -2086,21 +2086,6 @@ struct cVecU16 {  // defined in SPEngine/SPGraphicsFilterChain.cpp
     __declspec(noalias) void push_back(unsigned short const&);  // 0x006f66a0
     void Insert(unsigned short* pos, const unsigned short& value);  // 0x006f5bc0
 };
-struct UShortVec_s0079_bfa0 {
-    ushort* mpBegin; ushort* mpEnd; ushort* mpCap;
-    __forceinline void DoInsert(ushort* pos, const ushort* val) { ((cVecU16*)this)->Insert(pos, *val); }  // 0x006f5bc0
-    void PushBackOOL(const ushort* val);                // 0x6f66a0 (cVecU16::push_back)
-    void push_back(ushort v) {
-        ushort tmp = v;
-        if (mpEnd < mpCap) {
-            ushort* p = mpEnd++;
-            if (p)
-                *p = v;
-        } else {
-            DoInsert(mpEnd, &tmp);
-        }
-    }
-};
 struct Stream {                                         // vertex / index stream view
     uint  pad0;
     char* data;                                         // +4
@@ -2123,40 +2108,32 @@ struct Mesh {
     char* indexStreams;                                 // +0x1c
 };
 struct VertRecord { uint v[4]; };                       // 16-byte output vertex record
-struct Out {                                            // clip output builder
-    char pad0[4];
-    VertRecord* f4;                                     // +4: vertex records begin
-    VertRecord* f8;                                     // +8: vertex records end
-    char pad1[0x18 - 0xc];
-    char* vecs;                                         // +0x18: 0x14-byte ushort vectors
-    char pad2[0x30 - 0x1c];
-    int  cur;                                           // +0x30
-    void AddVert(int stream, int idx);                  // 0x79b4b0
-    void AddLerp(int stream, int i, int j, float t);    // 0x79b520
-    UShortVec_s0079_bfa0* IdxVec() { return (UShortVec_s0079_bfa0*)(vecs + cur * 0x14); }
+struct ClipVector {                     // a point or direction in model space
+    float x, y, z;
+    ClipVector() {}
+    ClipVector(float px, float py, float pz) : x(px), y(py), z(pz) {}
 };
-struct Job {
-    char pad0[4];
-    int  stream;                                        // +4: index stream number (0x8c stride)
-    int  start;                                         // +8
-    int  end;                                           // +0xc
-};
-struct Cylinder {                                       // lives at CylinderClipper+0xc (esi = this+0xc at the calls)
-    float cx, cy, cz;                                   // +0x0: a point on the axis
-    float ax, ay, az;                                   // +0xc: unit axis direction
-    float radiusSq;                                     // +0x18
-    float Intersect(const float* a, const float* b);    // 0x7999a0 (x87 return): crossing parameter on a->b
-    __forceinline int Bit(const float* p, unsigned int keep) const
+static __forceinline ClipVector operator-(const ClipVector& a, const ClipVector& b) { return ClipVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline ClipVector operator*(const ClipVector& v, float s) { return ClipVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquared(const ClipVector& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static __forceinline float DotProduct(const ClipVector& a, const ClipVector& b)
+{
+    float sum = a.z * b.z + a.y * b.y + a.x * b.x;
+    return sum;
+}
+struct Cylinder {                       // CylinderClipper+0xc
+    ClipVector mPoint;                  // +0x0: a point on the axis
+    ClipVector mAxis;                   // +0xc: unit axis direction
+    float      mRadiusSq;               // +0x18
+    float Intersect(const float* a, const float* b);    // 0x007999a0 (x87 return): crossing parameter on a->b
+    int Outside(const ClipVector& p) const
     {
-        float dx = p[0] - cx;
-        float dy = p[1] - cy;
-        float dz = p[2] - cz;
-        float t = (az * dz + ay * dy) + ax * dx;
-        float rx = ax * t - dx;
-        float ry = ay * t - dy;
-        float rz = az * t - dz;
-        float d2 = (rz * rz + ry * ry) + rx * rx;
-        return ((radiusSq <= d2 && d2 != radiusSq) == keep) ? 1 : 0;
+        ClipVector d(p.x - mPoint.x, p.y - mPoint.y, p.z - mPoint.z);
+        float t = DotProduct(d, mAxis);
+        ClipVector rejection;
+        rejection = mAxis * t - d;
+        float distanceSq = LengthSquared(rejection);
+        return distanceSq > mRadiusSq;
     }
 };
 struct CylinderClipper {
@@ -2164,15 +2141,8 @@ struct CylinderClipper {
     int      mode;                                      // +8
     Cylinder cyl;                                       // +0xc
     unsigned int keep;                                  // +0x28: which side the bit marks
-    void Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* clip);
+    void Run(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx);
 };
-static __forceinline void PushRaw3(UShortVec_s0079_bfa0* v, const IndexStream* ib, uint i)
-{
-    v->push_back(ib->ReadU16(i));
-    v->push_back(ib->ReadU16(i + 1));
-    v->push_back(ib->ReadU16(i + 2));
-}
-
 struct MeshElement {                    // 0x20-byte vertex element description
     int   mType[4];
     Remap mStream;                      // +0x10
@@ -2262,101 +2232,88 @@ struct CylinderSlicer {
     void Run(Mesh* mesh, Job_s0079_dce0* job, UShortVec_s0079_dce0* vecAllOut, UShortVec_s0079_dce0* vecAllIn, Out_s0079_dce0* out6, Out_s0079_dce0* out7);
 };
 
-// @ 0x0079bfa0
-__declspec(noinline) void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* clip)
+// @ 0x0079bfa0  keep the triangles on one side of a cylinder, cutting the straddling ones in mode 3
+__declspec(noinline) void CylinderClipper::Run(SplitModel* model, SplitRange* rng, UShortVec* out, SplitCtx* ctx)
 {
-    int sidx = SP::FindEltArrayIndex((const SP::cMeshData*)mesh, SP::kMDPosition, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
-    IndexStream* ib = (IndexStream*)(mesh->indexStreams + job->stream * 0x8c);
-    Stream* vs = (Stream*)(mesh->streams + sidx * 0x20 + 0x10);
-    int sIdx = job->stream;
-
-    if (job->start < job->end) {
-        int a = job->start;
-        do {
-            int b = a + 1;
-            int c = a + 2;
-            uint ia, ib_, ic;
-            if (ib->remapBegin == ib->remapEnd) {
-                ia = ib->Read(a);
-                ib_ = ib->Read(b);
-                ic = ib->Read(c);
-            } else {
-                Stream* rm = (Stream*)((char*)ib->remapBegin + *(short*)(ib->table + sidx * 4 + 2) * 0x10);
-                ia = rm->Read(ib->Read(a));
-                ib_ = rm->Read(ib->Read(b));
-                ic = rm->Read(ib->Read(c));
-            }
-            const float* pA = (const float*)(vs->data + vs->stride * ia);
-            const float* pB = (const float*)(vs->data + vs->stride * ib_);
-            const float* pC = (const float*)(vs->data + vs->stride * ic);
-            int bA = cyl.Bit(pA, keep);
-            int bB = cyl.Bit(pB, keep);
-            int bC = cyl.Bit(pC, keep);
-            int sum = bA + bB + bC;
-
-            if (sum == (sum / 3) * 3) {
-                if (bA != sum % 3)
-                    PushRaw3(out, ib, a);
-            } else {
-                switch (mode) {
-                case 0:
-                    PushRaw3(out, ib, a);
-                    break;
-                case 1:
-                    break;
-                case 2:
-                    if (sum > 1)
-                        PushRaw3(out, ib, a);
-                    break;
-                case 3: {
-                    uint n = (uint)(clip->f8 - clip->f4) & 0xffff;
-                    if (bA == 0) {
-                        if (bB == 0) {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
-                            ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
-                            ((SplitCtx*)clip)->AddVertex(sIdx, c);
-                        } else {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, b, a, cyl.Intersect(pB, pA));
-                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
-                            if (bC == 0) {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
-                            } else {
-                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
-                                ((SplitCtx*)clip)->AddEdge(sIdx, c, a, cyl.Intersect(pC, pA));
-                            }
-                        }
+    int position = FindStream(model, 1, 0, 3, 0xe);
+    const MeshElement* elements = (const MeshElement*)model->mpStreams;
+    const Remap* vs = &elements[position].mStream;
+    const IndexBuf* ib = model->mpIndexBufs + rng->mSub;
+    for (int i = rng->mStart; i < rng->mEnd; i += 3) {
+        const int b = i + 1;
+        const int c = i + 2;
+        uint32_t i0, i1, i2;
+        if (ib->mpRemapBegin != ib->mpRemapEnd) {
+            i0 = FetchIndex(ElementRemap(ib, position), FetchIndex(ib, i));
+            i1 = FetchIndex(ElementRemap(ib, position), FetchIndex(ib, b));
+            i2 = FetchIndex(ElementRemap(ib, position), FetchIndex(ib, c));
+        } else {
+            i0 = FetchIndex(ib, i);
+            i1 = FetchIndex(ib, b);
+            i2 = FetchIndex(ib, c);
+        }
+        const ClipVector& v0 = *(const ClipVector*)(vs->mStride * i0 + vs->mpData);
+        const ClipVector& v1 = *(const ClipVector*)(vs->mStride * i1 + vs->mpData);
+        const ClipVector& v2 = *(const ClipVector*)(vs->mStride * i2 + vs->mpData);
+        int s0 = cyl.Outside(v0) == (int)keep;
+        int s1 = cyl.Outside(v1) == (int)keep;
+        int s2 = cyl.Outside(v2) == (int)keep;
+        int sum = s0 + s1 + s2;
+        if (sum % 3 == 0) {
+            if (s0 != sum % 3)
+                CopyTriangle(out, ib, i);
+        } else switch (mode) {
+        case 0:
+            CopyTriangle(out, ib, i);
+            break;
+        case 2:
+            if (sum > 1)
+                CopyTriangle(out, ib, i);
+            break;
+        case 3: {
+            uint16_t base = (uint16_t)(ctx->mVerts.mpEnd - ctx->mVerts.mpBegin);
+            if (s0) {
+                ctx->AddVertex(rng->mSub, i);
+                if (s1) {
+                    ctx->AddVertex(rng->mSub, i + 1);
+                    ctx->AddEdge(rng->mSub, i + 1, i + 2, cyl.Intersect(&v1.x, &v2.x));
+                    ctx->AddEdge(rng->mSub, i, i + 2, cyl.Intersect(&v0.x, &v2.x));
+                } else {
+                    ctx->AddEdge(rng->mSub, i, i + 1, cyl.Intersect(&v0.x, &v1.x));
+                    if (s2) {
+                        ctx->AddEdge(rng->mSub, i + 2, i + 1, cyl.Intersect(&v2.x, &v1.x));
+                        ctx->AddVertex(rng->mSub, i + 2);
                     } else {
-                        ((SplitCtx*)clip)->AddVertex(sIdx, a);
-                        if (bB == 0) {
-                            ((SplitCtx*)clip)->AddEdge(sIdx, a, b, cyl.Intersect(pA, pB));
-                            if (bC != 0) {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, c, b, cyl.Intersect(pC, pB));
-                                ((SplitCtx*)clip)->AddVertex(sIdx, c);
-                            } else {
-                                ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
-                            }
-                        } else {
-                            ((SplitCtx*)clip)->AddVertex(sIdx, b);
-                            ((SplitCtx*)clip)->AddEdge(sIdx, b, c, cyl.Intersect(pB, pC));
-                            ((SplitCtx*)clip)->AddEdge(sIdx, a, c, cyl.Intersect(pA, pC));
-                        }
+                        ctx->AddEdge(rng->mSub, i, i + 2, cyl.Intersect(&v0.x, &v2.x));
                     }
-                    UShortVec_s0079_bfa0* iv = clip->IdxVec();
-                    iv->push_back(n);
-                    iv->push_back(n + 1);
-                    iv->push_back(n + 2);
-                    if (sum > 1) {
-                        iv = clip->IdxVec();
-                        iv->push_back(n);
-                        iv->push_back(n + 2);
-                        iv->push_back(n + 3);
-                    }
-                    break;
                 }
+            } else {
+                if (s1) {
+                    ctx->AddEdge(rng->mSub, i + 1, i, cyl.Intersect(&v1.x, &v0.x));
+                    ctx->AddVertex(rng->mSub, i + 1);
+                    if (s2) {
+                        ctx->AddVertex(rng->mSub, i + 2);
+                        ctx->AddEdge(rng->mSub, i + 2, i, cyl.Intersect(&v2.x, &v0.x));
+                    } else {
+                        ctx->AddEdge(rng->mSub, i + 1, i + 2, cyl.Intersect(&v1.x, &v2.x));
+                    }
+                } else {
+                    ctx->AddEdge(rng->mSub, i + 2, i, cyl.Intersect(&v2.x, &v0.x));
+                    ctx->AddEdge(rng->mSub, i + 2, i + 1, cyl.Intersect(&v2.x, &v1.x));
+                    ctx->AddVertex(rng->mSub, i + 2);
                 }
             }
-            a += 3;
-        } while (a < job->end);
+            PushIndex(ctx, base);
+            PushIndex(ctx, base + 1);
+            PushIndex(ctx, base + 2);
+            if (sum > 1) {
+                PushIndex(ctx, base);
+                PushIndex(ctx, base + 2);
+                PushIndex(ctx, base + 3);
+            }
+            break;
+        }
+        }
     }
 }
 
@@ -2941,7 +2898,7 @@ extern int FUN_011e0744(...);
 __forceinline void Builder::Cb1(A* src, Prim* pr, Vec16* iv, C* c)
 { ((SplitPlane*)this)->SplitTriangles((SplitModel*)src, (SplitRange*)pr, (UShortVec*)iv, (SplitCtx*)c); }
 __forceinline void Builder::Cb2(A* src, Prim* pr, Vec16* iv, C* c)
-{ ((CylinderClipper*)this)->Run((Mesh*)src, (Job*)pr, (UShortVec_s0079_bfa0*)iv, (Out*)c); }
+{ ((CylinderClipper*)this)->Run((SplitModel*)src, (SplitRange*)pr, (UShortVec*)iv, (SplitCtx*)c); }
 __forceinline void Builder::Cb3(A* src, Prim* pr, Vec16* iv, C* c)
 { ((Clipper*)this)->Run((SplitModel*)src, (SplitRange*)pr, (UShortVec*)iv, (SplitCtx*)c); }
 __forceinline void Builder::Cb4(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctxA, C* ctxB)
