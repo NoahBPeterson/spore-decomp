@@ -221,7 +221,7 @@ struct AutoModelRef : RefPtr {
 struct GmeIComponent {
     virtual void Initialize(void* world, void* manager, void* params) = 0;   // +0x00
     virtual void Dispose() = 0;                                              // +0x04
-    virtual void w2() = 0;
+    virtual void Start(int arg) = 0;                                         // +0x08
     virtual void w3() = 0;
     virtual void w4() = 0;
     virtual void w5() = 0;
@@ -475,6 +475,7 @@ struct cGameModelEffect : GmeIComponent, GmeRefCount {
     void SetVisible(int visible);                     // 0x007d4820
     bool HandleIntParam(int kind, void* pa, int n);   // 0x007d4b60
     char HandleNotify(int kind, void* pa);            // 0x007d4c60
+    virtual void Start(int arg);                      // 0x007d6c10
     void UpdateTick(float dt, float lod, int time);   // 0x007d4dd0
     bool HandleSplitCommand(int a, void* desc, int value, int index, int count);  // 0x007d76d0
     void Init(int a, void* desc, int value);          // 0x007d7a10
@@ -1702,8 +1703,7 @@ cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParam
 
 using EA::Random::RandomLinearCongruential;
 
-void      ResizeFloatVector(void* vec, int n);                                      // 0x007d65a0
-int       Sub_79ac10(int a, int b, int c);                                          // 0x0079ac10
+int*      FUN_0079ac10(int splitter, int manager);                                    // 0x0079ac10
 struct RecRef : RefPtr {
     void* mp;
     void assign(int value)       // 0x00478db0
@@ -1722,143 +1722,117 @@ struct cSwarmParams {
     unsigned mFlags80;        // +0x80
     unsigned char mByte84;    // +0x84
 };
-struct cSwarmThis {
-    void**   vftable;         // +0x00
-    char     pad04[0x08];
-    cSwarmParams* mParams;    // +0x0c
-    char     pad10[0x04];
-    unsigned char mFlag14;    // +0x14
-    unsigned char mFlag15;    // +0x15
-    unsigned char mFlag16;    // +0x16
-    char     pad17;
-    int      mArg18;          // +0x18
-    int      mArg1c;          // +0x1c
-    char     pad20[0x10];
-    float    mFloat30;        // +0x30
-    char     pad34[0x04];
-    RecRef   mRec;            // +0x38
-    unsigned short mCount3e;  // +0x3e
-    float    mF40;            // +0x40
-    float    mF44;            // +0x44
-    float    mF48;            // +0x48
-    float    mF4c;            // +0x4c
-    char     pad50[0x40];
-    void*    mFloatVec;       // +0x90
-    char     pad94[0x10];
-    int*     mA4;             // +0xa4
-    int*     mA8;             // +0xa8
-    char*    mB0;             // +0xac  (begin of 0x40-byte records)
-    char*    mB4;             // +0xb0
-    char     padB4[0x0c];
-    LocalIUnknown32* mC0;     // +0xc0
-    LocalIUnknown32* mC4;     // +0xc4
-
-    void Sub_7d6c10(int arg);
+struct AnimationInfoVector : AnimVec5 {               // eastl::vector<cAnimationInfo>
+    void resize(size_type n);                         // 0x007d65a0
 };
-// @ 0x007d6c10
-void cSwarmThis::Sub_7d6c10(int arg)
+struct ModelFlagBits {                                // eastl::bitset<32>
+    unsigned mWord;
+    ModelFlagBits& operator|=(const ModelFlagBits& x) { mWord |= x.mWord; return *this; }
+};
+
+#pragma float_control(precise, off, push)
+static __forceinline float RandomInRange(double lo, double hi)
 {
-    cSwarmParams* params = mParams;
-    if (mC4 != 0 && mRec.mp == 0) {
-        unsigned local = 0;
-        if (params->mV30 == params->mV34)
-            local = 1;
-        else if (1 < (unsigned)((int)((char*)params->mV34 - (char*)params->mV30) / 0x2c))
-            local = 2;
-        if ((params->mFlags >> 5) & 1)
-            local |= 8;
-        int r = ((int(__thiscall*)(LocalIUnknown32*, int, int, int))mC4->vftable[3])(mC4, mArg18, mArg1c, local);
-        mRec.assign(r);
-        void* rec = mRec.mp;
-        mFlag16 = 0;
-        if (rec != 0) {
-            if (mFlag15 == 0)
-                *(unsigned*)((char*)rec + 4) &= ~1u;
+    const double value = lo + (hi - lo) * sRandom.RandomDoubleUniform();
+    return (float)(value >= hi ? hi : (value < lo ? lo : value));
+}
+inline void SetModelGroup(cMWModel* model, unsigned group)
+{
+    if (group < 64)
+        ((unsigned*)model->mGroups)[group >> 5] |= 1u << (group & 31);
+}
+__forceinline float BoxDiagonal(const cSPBoundingBox& box)
+{
+    const float x = box.mMax.x - box.mMin.x, y = box.mMax.y - box.mMin.y, z = box.mMax.z - box.mMin.z;
+    float sum = x * x;
+    sum += y * y;
+    sum += z * z;
+    return (float)sqrt((double)sum);
+}
+inline void ApplyScale(cSwarmTransform& transform, float scale)
+{
+    ++transform.mModificationCount;
+    transform.mScale = scale;
+}
+
+// Loads the model when there is none yet, then starts the split controllers and picks each animation's rate and scale.
+// @ 0x007d6c10
+void cGameModelEffect::Start(int arg)
+{
+    typedef SP::cGameModelDescription Description;
+    typedef void (__thiscall* SetDynamicDrawFn)(cIModelWorld*, cMWModel*, int*, bool);
+    if (mGameModelWorld != 0 && mGameModel.mpObject == 0) {
+        const Description* const desc = (const Description*)mDesc;
+        unsigned options = 0;
+        if (desc->mAnimationCurves.empty())
+            options = 1;
+        else if (desc->mAnimationCurves.size() > 1)
+            options = 2;
+        if ((unsigned char)(mDesc->mFlags >> 5) & 1)
+            options |= 8;
+        mGameModel.Assign(mGameModelWorld->CreateModel(mGameModelInstanceID, mGameModelGroupID, options));
+        mIsLoaded = false;
+        if (mGameModel.mpObject != 0) {
+            if (mIsVisible)
+                MWModelFlags(mGameModel.mpObject) |= 1;
             else
-                *(unsigned*)((char*)rec + 4) |= 1u;
-            if ((params->mFlags >> 4) & 1) {
-                float dx = *(float*)((char*)rec + 0x7c) - *(float*)((char*)rec + 0x70);
-                float dy = *(float*)((char*)rec + 0x80) - *(float*)((char*)rec + 0x74);
-                float dz = *(float*)((char*)rec + 0x84) - *(float*)((char*)rec + 0x78);
-                float d = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-                d *= *(float*)((char*)rec + 0x18);
-                if (0.0f < d) {
-                    d = mFloat30 / d;
-                    mFloat30 = d;
-                    mCount3e = (unsigned short)(mCount3e + 1);
-                    mF4c = d;
+                MWModelFlags(mGameModel.mpObject) &= ~1u;
+            if ((unsigned char)(mDesc->mFlags >> 4) & 1) {
+                cMWModel* const model = mGameModel.mpObject;
+                const float size = BoxDiagonal(model->mBoundingBox) * ((const cSPTransform*)((char*)model + 8))->mScale;
+                if (size > 0.0f) {
+                    const float scale = mGameModelScale / size;
+                    mGameModelScale = scale;
+                    ApplyScale(mComponentXform, scale);
                 }
             }
-            if (mA4 != 0) {
-                ((void(__thiscall*)(LocalIUnknown32*, void*))mC4->vftable[0x58 / 4])(mC4, rec);
-                int v = Sub_79ac10((int)mA4, (int)mA8, 1);
-                ((void(__thiscall*)(LocalIUnknown32*, void*, int))mC4->vftable[0xac / 4])(mC4, rec, v);
+            if (mModelSplitter.mpObject != 0) {
+                mGameModelWorld->StallUntilLoaded(mGameModel.mpObject);
+                GmeRefCount* const manager = mSplitManager.mpObject;
+                GmeRefCount* const splitter = mModelSplitter.mpObject;
+                cMWModel* const model = mGameModel.mpObject;
+                // cModelWorld::SetDynamicDraw (0x00744be0) is slot 43 in retail; cIModelWorld.h has it at 44
+                ((SetDynamicDrawFn)(*(void***)mGameModelWorld)[43])(
+                    mGameModelWorld, model, FUN_0079ac10((int)splitter, (int)manager), true);
             }
-            unsigned h = ((unsigned(__thiscall*)(LocalIUnknown32*, unsigned, int))mC0->vftable[0x28 / 4])(mC0, 0x73cb32c9, 0);
-            if (h < 0x40) {
-                unsigned* w = (unsigned*)((char*)rec + 0x44 + (h >> 5) * 4);
-                *w |= 1u << (h & 0x1f);
-            }
-            if (params->mV6c != params->mV70) {
-                int cnt = (int)((char*)params->mV70 - (char*)params->mV6c) >> 2;
-                for (int i = 0; i < cnt; ++i) {
-                    unsigned hh = ((unsigned(__thiscall*)(LocalIUnknown32*, int, int))mC0->vftable[0x28 / 4])(mC0, params->mV6c[i], 0);
-                    if (hh < 0x40) {
-                        unsigned* w = (unsigned*)((char*)rec + 0x44 + (hh >> 5) * 4);
-                        *w |= 1u << (hh & 0x1f);
-                    }
+            const unsigned group = ((SP::cIModelManager*)mModelManager)->GetModelGroup(0x73cb32c9, 0);
+            if (group < 64)
+                ((unsigned*)mGameModel.mpObject->mGroups)[group >> 5] |= 1u << (group & 31);
+            if (!((const Description*)mDesc)->mGroups.empty()) {
+                for (int i = 0, count = ((const Description*)mDesc)->mGroups.size(); i < count; ++i) {
+                    const unsigned& id = ((const Description*)mDesc)->mGroups[i];
+                    cMWModel* const model = mGameModel.mpObject;
+                    SetModelGroup(model, ((SP::cIModelManager*)mModelManager)->GetModelGroup(id, 0));
                 }
             }
-            *(unsigned*)((char*)rec + 4) |= params->mFlags80;
-            *(unsigned char*)((char*)rec + 0x5d) = (unsigned char)params->mByte84;
-            void** rvt = *(void***)rec;
-            ((void(__thiscall*)(void*, int))rvt[0x16c / 4])(rec, 0);
+            *(ModelFlagBits*)mGameModel.mpObject->mFlags |= *(const ModelFlagBits*)((const Description*)mDesc)->mFlagsToSet;
+            mGameModel.mpObject->mCustomPickLevel = ((const Description*)mDesc)->mPickLevel;
+            mGameModel.mpObject->mWorld->SetInWorld(mGameModel.mpObject, false);
         }
     }
-    if ((params->mFlags >> 3) & 1)
-        ((cGameModelEffect*)this)->FindGameModel();
-    if (mFlag14 == 0 && mRec.mp != 0) {
-        mFlag14 = 1;
-        int n = (int)(mB4 - mB0) >> 6;
-        for (int i = 0; i < n; ++i) {
-            void* o = *(void**)(mB0 + i * 0x40 + 0x3c);
-            ((void(__thiscall*)(void*, int))((*(void***)o)[2]))(o, arg);
+    if ((unsigned char)(mDesc->mFlags >> 3) & 1)
+        FindGameModel();
+    if (!mActive && mGameModel.mpObject != 0) {
+        mActive = true;
+        for (unsigned i = 0, count = mSplitControllers.size(); i < count; ++i)
+            mSplitControllers.mpBegin[i].mComponent->Start(arg);
+        const unsigned count = ((const Description*)mDesc)->mAnimationCurves.size();
+        ((AnimationInfoVector*)&mAnimationInfo)->resize(count);
+        for (unsigned i = 0; i < count; ++i) {
+            mAnimationInfo.mpBegin[i].mPhase = 0.0f;
+            const Description::cAnimationCurve& curve = ((const Description*)mDesc)->mAnimationCurves[i];
+            const float length = RandomInRange(curve.mLengthRange.x, curve.mLengthRange.y);
+            if (length > 0.0f)
+                mAnimationInfo.mpBegin[i].mRate = 1.0f / length;
+            else
+                mAnimationInfo.mpBegin[i].mRate = 0.0f;
+            const double vary = ((const Description*)mDesc)->mAnimationCurves[i].mCurveVary;
+            mAnimationInfo.mpBegin[i].mScale = RandomInRange(1.0 - vary, 1.0 + vary);
         }
-        int cnt = (int)((char*)params->mV34 - (char*)params->mV30) / 0x2c;
-        ResizeFloatVector(&mFloatVec, cnt);
-        if (cnt != 0) {
-            float* out = (float*)mFloatVec;
-            int i = 0;
-            int off = 0;
-            int remaining = cnt;
-            do {
-                out[i] = 0.0f;
-                float* p = (float*)((char*)params->mV30 + off);
-                float lo = p[0];
-                float hi = p[1];
-                double r = sRandom.RandomDoubleUniform();
-                float v = (float)(r * (double)(hi - lo) + (double)lo);
-                if (v >= hi) v = hi;
-                else if (v < lo) v = lo;
-                if (v <= 0.0f) out[i + 1] = 0.0f;
-                else out[i + 1] = 1.0f / v;
-                float c = *(float*)((char*)params->mV30 + off + 0x1c);
-                double r2 = sRandom.RandomDoubleUniform();
-                float upper = c + 1.0f;
-                float lower = 1.0f - c;
-                float v2 = (float)(r2 * (double)(upper - lower) + (double)lower);
-                if (v2 >= upper) v2 = upper;
-                else if (v2 < lower) v2 = lower;
-                off += 0x2c;
-                out[i + 2] = v2;
-                i += 3;
-            } while (--remaining);
-        }
-        *(float*)((char*)this + 0x74) = mF40;
-        *(float*)((char*)this + 0x78) = mF44;
-        *(float*)((char*)this + 0x7c) = mF48;
+        *(cSPVector3*)mLastLocation = *(const cSPVector3*)mComponentXform.mTranslation;
     }
 }
+#pragma float_control(pop)
 
 // 0x007d5aa0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
 // a generic_iterator through a hidden slot; the empty tag struct goes by value.
