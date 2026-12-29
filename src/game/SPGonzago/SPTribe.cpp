@@ -5236,6 +5236,7 @@ inline RwVector3 MakeVector3(float x, float y, float z)
 }
 inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline RwVector3 operator*(float s, const RwVector3& v) { return v * s; }
 inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
 {
     x = v.x;
@@ -6109,7 +6110,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -7.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -7.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 
@@ -6140,7 +6141,7 @@ bool __thiscall cTribe_s00c9_9140::InitDomesticatedAnimalsHerd()
                 position += AsSpatial()->GetPosition();
             } else {
                 TribeHut* const hut = mpHut368;
-                position = (const RwVector3&)hut->AsSpatial()->GetFacing() * -15.5f + (const RwVector3&)hut->AsSpatial()->GetPosition();
+                position = -15.5f * (const RwVector3&)hut->AsSpatial()->GetFacing() + (const RwVector3&)hut->AsSpatial()->GetPosition();
             }
             position = ((cPlanetModel_s00c9_9140*)SP::PlanetModel())->DirectionToSurfacePosition(position);
 

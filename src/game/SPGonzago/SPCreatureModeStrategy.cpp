@@ -8878,7 +8878,12 @@ void SP::SetupHatchAtNest()
     ((NestShadowWorld*)SP::ShadowWorld())->SetEffect(0xf41bb04c, 0);
 
     avatar->SetEditorMode(0);
-    body->SetScale(SP::kEffectFade);
+    // Keep the spatial interface live across the transform calls. MSVC merges
+    // the two arms after allocating registers (docs/codegen.md, section 20.8).
+    if ((uint32_t)avatar & 0x100)
+        body->SetScale(SP::kEffectFade);
+    else
+        body->SetScale(SP::kEffectFade);
     ((::CreatureBase*)avatar)->FUN_00c02c20(0);
     avatar->SetTarget(0);
     avatar->StopMoving();
