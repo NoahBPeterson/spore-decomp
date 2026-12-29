@@ -13,11 +13,13 @@
 #include "SP/cSPCreatureBase.h"
 #include <math.h>
 #include "SP/GonzagoSystems.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
 struct CCB_s00c0_ce80 {  // defined in SPGonzago/SPCreatureBase.cpp
     void d1e0(int);  // 0x00c0d1e0
 };
 struct CreatureBase_s00c1_4350 {  // defined in SPGonzago/SPCreatureBase.cpp
     int PlayAnimationWithTarget(unsigned int, void*, int);  // 0x00c14910
+    void UpdateLocomotion(int);  // 0x00c14750
     char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int);  // 0x00c14ef0
 };
 struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
@@ -25,6 +27,13 @@ struct cSPCreatureBase_s00c1_2310 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct C_s00c0_bd70 {  // defined in SPGonzago/SPCreatureBase.cpp
     void C0bf10(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, char k);  // 0x00c0bf10
+};
+struct CreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
+    int PlayAnimation(unsigned int, bool, int);  // 0x00c12190
+};
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
 };
 struct Vec3;
 struct ObstaclePoint;
@@ -378,20 +387,13 @@ class cSpatialObject;
 float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag);        // 0x00d99ac0
 extern float g_hitBodyScale;                                                              // 0x01550ac4  (1.5)
 extern float g_01582e10;                                                                  // 0x01582e10  (1.0), the push's strength
-namespace checkerlib { struct vector_3_s009b_a4c0; }
-namespace nSPCreatureAnim {
-class creature_instance_data_s009b_b360 {
-public:
-    void HitBody(unsigned long body, const checkerlib::vector_3_s009b_a4c0& impulse, uint32_t, bool, float scale);   // 0x009bb680
-};
-}
 namespace SP {
 __declspec(noalias) RwVector3* normalized_safe(RwVector3* out, const RwVector3* v);       // 0x00449c20
 // The creature's place in the world (+0xc0) as a base class of it.
 struct cCreaturePlacedHead { virtual void v00(); uint8_t mPad004[0xbc]; };
 struct cCreaturePlaced : cCreaturePlacedHead, Loco {};
 struct cPartyRadius { PV16 PV8 PV4 virtual float GetRadius(); };                          // +0x70
-struct cAnimatedPart { uint8_t mPad000[0x17c]; nSPCreatureAnim::creature_instance_data_s009b_b360* mpBody; };   // +0x17c
+struct cAnimatedPart { uint8_t mPad000[0x17c]; nSPCreatureAnim::creature_instance_data* mpBody; };   // +0x17c
 namespace PosseParty {
 __forceinline ::cSpatialObject* SpatialOf(cSPCreatureBase_s00d7_0080* creature) { return (::cSpatialObject*)static_cast<Loco*>((cCreaturePlaced*)creature); }
 __forceinline float RadiusOf(cSPCreatureBase_s00d7_0080* creature) { return ((cPartyRadius*)&creature->mLoco)->GetRadius(); }
@@ -431,26 +433,26 @@ bool __cdecl POSSE_PARTY_Tick(cSPCreatureBase_s00d7_0080* self, int, int, int, i
         return false;
     if (ComputeBodyDistance(SpatialOf(self), SpatialOf(avatar), 1) > 5.0f) {
         status->mResult = 0;
-        self->FUN_00c14750(0);
+        ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         const cSPVector3 offset = Offset(*(const cSPVector3*)self->mLoco.GetPosition(), *(const cSPVector3*)avatar->mLoco.GetPosition());
         const cSPVector3 away = Unit(offset);
         const float distance = RadiusOf(self) + RadiusOf(avatar) + 3.0f;
         const cSPVector3 step = Step(away, distance);
         const cSPVector3 goal = Sum(*(const cSPVector3*)avatar->mLoco.GetPosition(), step);
-        self->MoveToPointAtSpeed(2, (const Vec3*)&goal, 1.0f, 2.0f);
+        ((cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)2, (Vec3f*)&goal, 1.0f, 2.0f);
     } else {
         const bool called = ((::Stimuli*)&self->mpBehaviorTree->mStimuli)->Find(0, 0x40000000) != 0;
         ((::Stimuli*)&self->mpBehaviorTree->mStimuli)->ClearAll(0, 0x40000000);
         if (called) {
             const cSPVector3 direction = Towards(*(const cSPVector3*)self->mLoco.GetPosition(), *(const cSPVector3*)avatar->mLoco.GetPosition());
-            ((cAnimatedPart*)self->mpB54)->mpBody->HitBody(0, (const checkerlib::vector_3_s009b_a4c0&)Impulse(direction, g_01582e10), 0, false, g_hitBodyScale);
+            ((cAnimatedPart*)self->mpB54)->mpBody->HitBody(0, (const checkerlib::vector_3&)Impulse(direction, g_01582e10), 0, false, g_hitBodyScale);
             ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5462de8f, -1, 0);
             const uint32_t turns = status->mDetail;
             if (turns > 5) {
-                self->PlayAnimation(0x7462df68, 1, -1);
+                ((CreatureBase*)self)->PlayAnimation(0x7462df68, true, -1);
             } else {
                 status->mDetail = turns + 1;
-                self->PlayAnimation(0x3462df0b, 1, -1);
+                ((CreatureBase*)self)->PlayAnimation(0x3462df0b, true, -1);
             }
         }
     }

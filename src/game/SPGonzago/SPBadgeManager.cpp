@@ -1246,7 +1246,7 @@ namespace ContainerReader { template void ReadMap<unsigned int>(Reader*, Map<uns
 extern "C" char g_149429c[];                        // 0x0149429c, cSPBadgeManager's vtables
 extern "C" char g_1494278[];                        // 0x01494278
 namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
-namespace SP { struct cGonzagoSimulator_s00b20000 { cGonzagoSimulator_s00b20000(); }; }   // 0x00b5b6c0, SPGonzagoSimulator.cpp
+#include "SPGonzago/SPGonzagoSimulatorBase.h"
 namespace SP { class cCivilization; }
 struct EventSlot;
 struct EventMap_s00dd_85c0 { EventSlot& GetOrInsert(const uint32_t& key); };                // 0x00dd85c0, SPUIEventLog.cpp
@@ -1405,13 +1405,14 @@ struct PropertyListRef {                                      // EA::AutoRefCoun
         return (SP::cPropertyList**)&mpObject;
     }
 };
-struct Simulator : SP::cGonzagoSimulator_s00b20000 {
+struct Simulator {
     void*    mpVtable0;                                       // +0x00
     int      mRefCount;                                       // +0x04
     void*    mpVtable8;                                       // +0x08
     bool     mbPaused, mbTickPaused, mbUnregisterPending;     // +0x0c
     __forceinline Simulator()
     {
+        ((SP::cGonzagoSimulator_s00b20000*)this)->SP::cGonzagoSimulator_s00b20000::cGonzagoSimulator_s00b20000();
         mpVtable0 = g_149429c;
         mpVtable8 = g_1494278;
     }

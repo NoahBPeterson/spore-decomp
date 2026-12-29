@@ -2527,7 +2527,6 @@ struct creature_instance_data_s009b_b360 : creature_instance_data_s009b_a4c0 {
 
     void UpdateHitWiggles(int nSteps, float dt, float t, float rate);
     void UpdateWiggles(float dt, float t);  // 0x009bb4f0 (nSPCreatureAnim::creature_instance_data::UpdateWiggles)
-    void HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir, uint32_t a3, bool a4, float a5);  // 0x009bb680 (nSPCreatureAnim::creature_instance_data::HitBody)
 };
 }
 namespace nSPCreatureAnim {
@@ -6547,30 +6546,31 @@ void creature_instance_data_s009b_b360::UpdateWiggles(float dt, float t)
 
 // @ 0x009bb680
 namespace nSPCreatureAnim {
-void creature_instance_data_s009b_b360::HitBody(unsigned long bidx, const checkerlib::vector_3_s009b_a4c0& dir,
-                                                uint32_t a3, bool a4, float a5)
+void creature_instance_data::HitBody(unsigned long bidx, const checkerlib::vector_3& impulse, unsigned int a3, bool a4, float a5)
 {
-    if (bidx >= Bodies.size())
+    creature_instance_data_s009b_b360* const self = (creature_instance_data_s009b_b360*)this;
+    const checkerlib::vector_3_s009b_a4c0& dir = (const checkerlib::vector_3_s009b_a4c0&)impulse;
+    if (bidx >= self->Bodies.size())
         return;
-    if (a4 && hit_goal.initialized && hit_goal.def->bidx != bidx)
+    if (a4 && self->hit_goal.initialized && self->hit_goal.def->bidx != bidx)
         return;
-    if (!hit_goal.initialized) {
-        creature_anim* anim = static_data;
-        if (CreateWiggle(anim, bidx, &hit_wiggle, 1, a3, 0, 1, 0, 0)) {
-            InitWiggleSpatialInfo(static_data, &hit_wiggle);
-            GoalStateInit(this, &hit_goal, 0);
-            GoalStateInit(this, &root_goal, 0);
-            const int n = states_end - states_begin;
+    if (!self->hit_goal.initialized) {
+        creature_anim* anim = self->static_data;
+        if (CreateWiggle(anim, bidx, &self->hit_wiggle, 1, a3, 0, 1, 0, 0)) {
+            InitWiggleSpatialInfo(self->static_data, &self->hit_wiggle);
+            GoalStateInit(self, &self->hit_goal, 0);
+            GoalStateInit(self, &self->root_goal, 0);
+            const int n = self->states_end - self->states_begin;
             for (int i = 0; i < n; ++i)
-                GoalStateInit(this, &states_begin[i], 0);
+                GoalStateInit(self, &self->states_begin[i], 0);
         }
     }
-    hit_len = dir.Length();
-    hit_dir = dir.Normalized();
-    hit_goal.vel += dir;
-    hit_time = a5;
-    hold_time = gHitWiggleHoldTime;
-    root_time = gRootWiggleTime;
+    self->hit_len = dir.Length();
+    self->hit_dir = dir.Normalized();
+    self->hit_goal.vel += dir;
+    self->hit_time = a5;
+    self->hold_time = gHitWiggleHoldTime;
+    self->root_time = gRootWiggleTime;
 }
 }  // namespace nSPCreatureAnim
 
