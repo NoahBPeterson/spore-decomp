@@ -197,7 +197,7 @@ static void ShellSortT2Cmap(sidCode* base, long num)
     }
 }
 
-/* @ 0x008be260 */
+// @ 0x008be260
 void BuildT2CMAP(CFFClass* t)
 {
     long i, j, k;
