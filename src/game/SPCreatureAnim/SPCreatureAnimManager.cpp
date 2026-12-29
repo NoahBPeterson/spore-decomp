@@ -331,28 +331,22 @@ extern "C" float* FUN_009a46a0(float* out, const float* quat);       // 0x9a46a0
 struct DebugShape
 {
 	char pad0[0x138];
-	float m_offset[3];   // +0x138
+	cSPVector3 m_extents;   // +0x138
 };
 struct DebugEntry   // 700 bytes
 {
 	DebugShape* m_shape;   // +0x00
 	char pad04[0x0c];
-	float m_pos[3];        // +0x10
-	float m_qw;            // +0x1c
-	float m_qx;            // +0x20
-	float m_qy;            // +0x24
-	float m_qz;            // +0x28
+	cSPVector3 m_position;                                     // +0x10
+	rw::math::fpu::QuaternionTemplate<float, 0> m_orientation;   // +0x1c
 	char pad2c[700 - 0x2c];
 };
 struct DebugBody
 {
 	char pad00[0x18];
-	float m_pos[3];        // +0x18
+	cSPVector3 m_position;                                     // +0x18
 	char pad24[0x3c - 0x24];
-	float m_qw;            // +0x3c
-	float m_qx;            // +0x40
-	float m_qy;            // +0x44
-	float m_qz;            // +0x48
+	rw::math::fpu::QuaternionTemplate<float, 0> m_orientation;   // +0x3c
 	char pad4c[0x70 - 0x4c];
 	float m_scale;         // +0x70
 	char pad74[0x2e4 - 0x74];
@@ -366,21 +360,10 @@ struct DebugTarget
 };
 const float* FUN_00a03da0(void* target, const float* matrix3x3, const float* pos, float scale);
 extern "C" bool FUN_006ddcc0(int kind, int count, void** outPtr, void* aux) throw(...);
-void UnlockVertices_006ddd40(int kind, DebugTarget* target, int arg);
-void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
+extern "C" void FUN_006ddd40(int kind, void* target, int arg);
+// It writes the vertices through `out` and touches nothing else.
+__declspec(noalias) void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
                                const float* extents, uint32_t color);
-static __forceinline void QuatToMatrix(float* m, float w, float x, float y, float z)
-{
-	m[0] = 1.0f - (y * y + x * x) * 2.0f;
-	m[1] = (x * w - z * y) * 2.0f;
-	m[2] = (z * x + y * w) * 2.0f;
-	m[3] = (z * y + x * w) * 2.0f;
-	m[4] = 1.0f - (y * y + w * w) * 2.0f;
-	m[5] = (y * x - z * w) * 2.0f;
-	m[6] = (y * w - z * x) * 2.0f;
-	m[7] = (z * w + y * x) * 2.0f;
-	m[8] = 1.0f - (x * x + w * w) * 2.0f;
-}
 struct IUnknown_s00a0_3da0
 {
 	virtual void AddRef();
@@ -615,7 +598,7 @@ void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a0
 void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
              const Vector3& lo, const Vector3& hi, ColorARGB color, int flags);   // 0x00a03e80
 struct DebugTarget; struct DebugBody;
-extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5) throw(...);  // 0x00a03f50
+void DrawBodyBoxes(DebugTarget* target, const DebugBody* body, ColorARGB color, ColorARGB firstColor, int flags);  // 0x00a03f50
 extern "C" const ColorARGB kMagenta;    // 0x01448ad4
 extern "C" const ColorARGB kGreen;      // 0x01448ad0
 static inline bool StateBit(uint32_t flags, int n) { return (flags >> n) & 1; }
@@ -5736,69 +5719,92 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 	basis[8] = 1.0f; basis[4] = 1.0f; basis[0] = 1.0f;
 	center[0] = 0.0f; center[1] = 0.0f; center[2] = 0.0f;
 	BuildBoxVertices_00a02da0(verts, basis, center, negOffset, extents, color);
-	UnlockVertices_006ddd40(3, target, arg8);
+	FUN_006ddd40(3, target, arg8);
+}
+
+// Same rotation as 0x009a46a0, expanded in place here.
+static __forceinline void QuaternionToMatrix(float* m, const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+{
+	const float x = q.x;
+	const float y = q.y;
+	const float z = q.z;
+	const float w = q.w;
+	const float xx = x * x;
+	const float yy = y * y;
+	const float zz = z * z;
+	const float xy = y * x;
+	const float xz = z * x;
+	const float yz = z * y;
+	const float wx = w * x;
+	const float wy = w * y;
+	const float wz = w * z;
+	m[0] = 1.0f - (zz + yy) * 2.0f;
+	m[1] = (xy - wz) * 2.0f;
+	m[2] = (wy + xz) * 2.0f;
+	m[3] = (wz + xy) * 2.0f;
+	m[4] = 1.0f - (zz + xx) * 2.0f;
+	m[5] = (yz - wx) * 2.0f;
+	m[6] = (xz - wy) * 2.0f;
+	m[7] = (wx + yz) * 2.0f;
+	m[8] = 1.0f - (yy + xx) * 2.0f;
+}
+static __forceinline cSPVector3 Negated(const cSPVector3& v)
+{
+	cSPVector3 r;
+	r.x = -v.x;
+	r.y = -v.y;
+	r.z = -v.z;
+	return r;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline void AddBox(void* vertices, const DebugEntry* entry, float invScale, ColorARGB color)
+{
+	const DebugShape* shape = entry->m_shape;
+	const cSPVector3 low = Negated(shape->m_extents);
+	const cSPVector3 center = Scaled(entry->m_position, invScale);
+	float rotation[9];
+	QuaternionToMatrix(rotation, entry->m_orientation);
+	BuildBoxVertices_00a02da0(vertices, rotation, &center.x, &low.x, &shape->m_extents.x, *(const uint32_t*)&color);
 }
 
 // @ 0x00a03f50
-extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5) throw(...)
+// The first box gets its own colour. When the whole batch cannot be locked, each box is locked and drawn alone.
+void DrawBodyBoxes(DebugTarget* target, const DebugBody* body, ColorARGB color, ColorARGB firstColor, int flags)
 {
-	float m[9];
-	QuatToMatrix(m, body->m_qw, body->m_qx, body->m_qy, body->m_qz);
-	FUN_00a03da0(target, m, body->m_pos, body->m_scale);
-
-	float invScale = 1.0f / body->m_scale;
-	unsigned count = body->m_end - body->m_begin;
-	void* verts;
+	{
+		float rotation[9];
+		QuaternionToMatrix(rotation, body->m_orientation);
+		FUN_00a03da0(target, rotation, &body->m_position.x, body->m_scale);
+	}
+	const float invScale = 1.0f / body->m_scale;
+	const unsigned count = body->m_end - body->m_begin;
+	void* vertices;
 	char aux[4];
-
-	if (!FUN_006ddcc0(4, count * 0x18, &verts, aux))
+	if (FUN_006ddcc0(4, count * 0x18, &vertices, aux))
+	{
+		char* out = (char*)vertices;
+		for (unsigned i = 0; i < count; i++)
+		{
+			const DebugEntry* const entry = body->m_begin + i;
+			const ColorARGB& boxColor = i == 0 ? firstColor : color;
+			AddBox(out, entry, invScale, boxColor);
+			out += 0x360;
+		}
+		FUN_006ddd40(3, target, flags);
+	}
+	else
 	{
 		for (unsigned i = 0; i < count; i++)
 		{
-			DebugEntry* e = body->m_begin + i;
-			if (FUN_006ddcc0(4, 0x18, &verts, aux))
+			const DebugEntry* const entry = body->m_begin + i;
+			if (FUN_006ddcc0(4, 0x18, &vertices, aux))
 			{
-				const uint32_t* color = &color4;
-				if (i != 0)
-					color = &color3;
-				DebugShape* shape = e->m_shape;
-				float negOffset[3];
-				negOffset[0] = -shape->m_offset[0];
-				negOffset[1] = -shape->m_offset[1];
-				negOffset[2] = -shape->m_offset[2];
-				float pos[3];
-				pos[0] = e->m_pos[0] * invScale;
-				pos[1] = e->m_pos[1] * invScale;
-				pos[2] = e->m_pos[2] * invScale;
-				QuatToMatrix(m, e->m_qw, e->m_qx, e->m_qy, e->m_qz);
-				BuildBoxVertices_00a02da0(verts, m, pos, negOffset, shape->m_offset, *color);
-				UnlockVertices_006ddd40(3, target, arg5);
+				const ColorARGB& boxColor = i == 0 ? firstColor : color;
+				AddBox(vertices, entry, invScale, boxColor);
+				FUN_006ddd40(3, target, flags);
 			}
 		}
-		return;
 	}
-
-	char* out = (char*)verts;
-	for (unsigned i = 0; i < count; i++)
-	{
-		DebugEntry* e = body->m_begin + i;
-		const uint32_t* color = &color4;
-		if (i != 0)
-			color = &color3;
-		DebugShape* shape = e->m_shape;
-		float negOffset[3];
-		negOffset[0] = -shape->m_offset[0];
-		negOffset[1] = -shape->m_offset[1];
-		negOffset[2] = -shape->m_offset[2];
-		float pos[3];
-		pos[0] = e->m_pos[0] * invScale;
-		pos[1] = e->m_pos[1] * invScale;
-		pos[2] = e->m_pos[2] * invScale;
-		QuatToMatrix(m, e->m_qw, e->m_qx, e->m_qy, e->m_qz);
-		BuildBoxVertices_00a02da0(out, m, pos, negOffset, shape->m_offset, *color);
-		out += 0x360;
-	}
-	UnlockVertices_006ddd40(3, target, arg5);
 }
 
 // @ 0x00a04550
@@ -7309,7 +7315,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                     }
                     case 1:
                     case 2:
-                        DrawBodyBoxes_00a03f50((DebugTarget*)ctx, (DebugBody*)model, *(uint32_t*)&color, *(uint32_t*)&color, flags);
+                        DrawBodyBoxes((DebugTarget*)ctx, (DebugBody*)model, color, color, flags);
                         break;
                     }
                 }
@@ -11358,118 +11364,144 @@ void AnimCommandB::OnEndBlock(char flag)
         *mpContext->mpMap->GetOrInsert(&mpContext->mEntry.key) = mpContext->mEntry;
 }
 
+static __forceinline bool ReadFlag(IFile* f, bool& flag) { return EA::IO::ReadBool8((EA::IO::IStream*)f, &flag); }
+template <class T> static __forceinline bool ReadWords(IFile* f, T* values, uint count, int endian) { return ReadInt32(f, values, count, endian); }
+template <class T> static __forceinline bool ReadValues(IFile* f, T* values, uint count, int endian) { return ReadWords(f, values, count, endian); }
+// One value in the stream's byte order.
+template <class T> static __forceinline bool ReadValue(IFile* f, T& value, int endian = 0) { return ReadValues(f, &value, 1, endian); }
+static __forceinline void ReadMode(IFile* f, int& mode, int& to)
+{
+    ReadValue(f, mode);
+    to = mode;
+}
+static __forceinline void ReadString(IFile* f, string16& name)
+{
+    uint len = 0;
+    ReadValue(f, len);
+    name.resize(len);
+    f->Read(name.mpBegin, len * 2);
+}
+
+// The same through the string's own resize.
+static __forceinline void ReadName(IFile* f, string16& name)
+{
+    uint len = 0;
+    ReadValue(f, len);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->resize(len);
+    f->Read(name.mpBegin, len * 2);
+}
+
+static __forceinline Sub* Begin(SubVec& v) { return v.mpBegin; }
+static __forceinline Item* Begin(ItemVec& v) { return v.mpBegin; }
+static __forceinline Sub& SubAt(SubVec& v, int i) { return Begin(v)[i]; }
+static __forceinline Item& ItemAt(ItemVec& v, uint i) { return Begin(v)[i]; }
+static __forceinline Item& FirstOf(ItemVec& v) { return *v.mpBegin; }
+static __forceinline Sub& FirstSub(SubVec& v) { return *v.mpBegin; }
+static __forceinline bool IsEmpty(const ItemVec& v) { return v.mpBegin == v.mpEnd; }
+
+// EntryMap::Find, inlined.
+static __forceinline EntryIter FindEntry(EntryMap& map, const uint& key)
+{
+    RBNode* current = map.anchor.parent;
+    RBNode* rangeEnd = &map.anchor;
+    while (current) {
+        if (!(((AnimNode_s00a0_e4c0*)current)->key < key)) {
+            rangeEnd = current;
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+    if (rangeEnd != &map.anchor && !(key < ((AnimNode_s00a0_e4c0*)rangeEnd)->key))
+        return EntryIter(rangeEnd);
+    return EntryIter(&map.anchor);
+}
+
 // @ 0x00a0ea10
 bool __stdcall ReadAnimTable(IFile* f)
 {
     int magic;
     uint version;
-    ReadInt32(f, &magic, 1, 0);
-    ReadInt32(f, &version, 1, 0);
+    ReadValue(f, magic);
+    ReadValue(f, version);
     if (version - 5 <= 5) {
     uint count;
-    ReadInt32(f, &count, 1, 0);
+    ReadValue(f, count);
     for (uint n = 0; n < count; n++) {
         Entry e;
         e.Reset();
+        int mode;
 
         if (version > 8) {
-            ReadInt32(f, &e.key, 1, 0);
-            uint len = 0;
-            ReadInt32(f, &len, 1, 0);
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->resize(len);
-            f->Read(e.name.mpBegin, len * 2);
-            ReadInt32(f, &e.f14, 1, 0);
-            ReadInt32(f, &e.f18, 1, 0);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1c);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1d);
+            ReadValue(f, e.key);
+            ReadName(f, e.name);
+            ReadValue(f, e.f14);
+            ReadValue(f, e.f18);
+            ReadFlag(f, e.b1c);
+            ReadFlag(f, e.b1d);
             if (version >= 10)
-                EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1e);
-            ReadInt32(f, &e.i20, 1, 0);
-            ReadInt32(f, &e.i24, 1, 0);
-            int tmp;
-            ReadInt32(f, &tmp, 1, 0);
-            e.i28 = tmp;
+                ReadFlag(f, e.b1e);
+            ReadValue(f, e.i20);
+            ReadValue(f, e.i24);
+            ReadMode(f, mode, e.i28);
 
             uint nSubs;
-            ReadInt32(f, &nSubs, 1, 0);
+            ReadValue(f, nSubs);
             ((KVec*)&e.subs)->resize(nSubs);
             for (uint j = 0; j < nSubs; j++) {
-                Sub* s = &e.subs.mpBegin[j];
-                ReadInt32(f, &s->i14, 1, 0);
+                Sub* s = &SubAt(e.subs, j);
+                ReadValue(f, s->i14);
                 uint m;
-                ReadInt32(f, &m, 1, 0);
+                ReadValue(f, m);
                 ((RecVec*)&s->items)->resize(m);
                 for (uint k = 0; k < m; k++) {
-                    Item* it = &s->items.mpBegin[k];
-                    ReadInt32(f, &it->w0, 1, 0);
-                    ReadInt32(f, &it->w4, 1, 0);
-                    ReadInt32(f, &it->w8, 1, 0);
-                    uint l2 = 0;
-                    ReadInt32(f, &l2, 1, 0);
-                    it->name.resize(l2);
-                    f->Read(it->name.mpBegin, l2 * 2);
+                    Item* it = &ItemAt(s->items, k);
+                    ReadValue(f, it->w0);
+                    ReadValue(f, it->w4);
+                    ReadValue(f, it->w8);
+                    ReadString(f, it->name);
                 }
             }
         
         } else {
-            ReadInt32(f, &e.key, 1, 0);
+            ReadValue(f, e.key);
             if (version >= 8)
-                ReadInt32(f, &e.f14, 1, 0);
+                ReadValue(f, e.f14);
             ((KVec*)&e.subs)->resize(1);
 
             uint c = 0;
-            ReadInt32(f, &c, 1, 0);
+            ReadValue(f, c);
             ((RecVec*)&e.subs.mpBegin->items)->resize(c);
             for (uint i = 0; i < c; i++) {
-                string16& nm = e.subs.mpBegin->items.mpBegin[i].name;
-                uint len = 0;
-                ReadInt32(f, &len, 1, 0);
-                nm.resize(len);
-                f->Read(nm.mpBegin, len * 2);
+                ReadString(f, ItemAt(SubAt(e.subs, 0).items, i).name);
             }
             for (uint i = 0; i < c; i++)
-                ReadInt32(f, &e.subs.mpBegin->items.mpBegin[i].w8, 1, 0);
+                ReadValue(f, ItemAt(SubAt(e.subs, 0).items, i).w8);
 
-            Sub* s0 = e.subs.mpBegin;
-            if (s0->items.mpBegin != s0->items.mpEnd) {
-                string16* nm0 = &s0->items.mpBegin->name;
-                if (nm0 != &e.name)
-                    ((eastl::basic_string<wchar_t, eastl::allocator>*)&e.name)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpBegin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)nm0->mpEnd)));
-            }
-
+            if (!IsEmpty(FirstSub(e.subs).items))
+                e.name = FirstOf(FirstSub(e.subs).items).name;
             float a, b;
-            ReadInt32(f, &a, 1, 0);
-            ReadInt32(f, &b, 1, 0);
+            ReadValue(f, a);
+            ReadValue(f, b);
             for (uint i = 0; i < c; i++) {
                 e.subs.mpBegin->items.mpBegin[i].w4 = b;
                 e.subs.mpBegin->items.mpBegin[i].w0 = a;
             }
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1c);
+            ReadFlag(f, e.b1c);
             if (version >= 6)
-                ReadInt32(f, &e.f18, 1, 0);
-            EA::IO::ReadBool8((EA::IO::IStream*)f, (bool*)&e.b1d);
-            ReadInt32(f, &e.i20, 1, 0);
-            if (version < 7)
-                e.i24 = e.i20;
+                ReadValue(f, e.f18);
+            ReadFlag(f, e.b1d);
+            ReadValue(f, e.i20);
+            if (version >= 7)
+                ReadValue(f, e.i24);
             else
-                ReadInt32(f, &e.i24, 1, 0);
-            int tmp;
-            ReadInt32(f, &tmp, 1, 0);
-            e.i28 = tmp;
+                e.i24 = e.i20;
+            ReadMode(f, mode, e.i28);
         }
 
-        // merge into the global map: insert unless a record with this key and a newer f18 exists
-        RBNode* header = &gEntryMap.anchor;
-        RBNode* x = header->parent;
-        RBNode* y = header;
-        while (x) {
-            if (!(((EntryNode*)x)->value.key < e.key)) {
-                y = x;
-                x = x->left;
-            } else
-                x = x->right;
-        }
-        if (y == header || e.key < ((EntryNode*)y)->value.key || e.f14 >= ((EntryNode*)y)->value.f18) {
+        // keep the entry unless the map already holds a later one
+        const EntryIter found = FindEntry(gEntryMap, e.key);
+        if (found.p == &gEntryMap.anchor || e.f14 >= ((AnimNode_s00a0_e4c0*)found.p)->value.f14) {
             Entry* d = gEntryMap.GetOrInsert(&e.key);
             d->key = e.key;
             d->name = e.name;

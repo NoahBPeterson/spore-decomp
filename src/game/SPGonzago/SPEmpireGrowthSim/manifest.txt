@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?FillOutBehaviorRules@cEmpireGrowthSim@@QAEEIPAUStringVector@@@Z  00feab10  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ??0cEmpireGrowthSim@@QAE@XZ  00feacd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?OnTick@cEmpireGrowthSim@@QAEX_K@Z  00fea510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpireGrowthSim.cpp  ?Evaluate@Scorer@@QAEMPAUNoun@@PAUPlanet@@PAHHH@Z  00fe8f70  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

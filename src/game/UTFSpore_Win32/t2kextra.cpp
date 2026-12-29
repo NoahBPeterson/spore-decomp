@@ -251,47 +251,51 @@ extern "C" void T2K_CastRaysOfLightAndDarkness(unsigned* buf, int a2, int a3, in
     } while (1);
 }
 
+// Draws the character once into a larger 32 bit bitmap as its own border (colour r2, g2, b2, widened by dx and dy on every
+// side) and then blends it over that in the colour r, g, b.  The coverage of a grey source counts up to 0x7e.
 // @ 0x008c2c80
 void T2K_CreateBorderedCharacter(T2KObj* t, TVEffect* fx)
 {
-    int g = fx->g;
     int r = fx->r;
-    int r2 = fx->r2;
-    u32 b2 = (u32)fx->b2;
-    u8 isGrey = fx->isGrey;
+    int g = fx->g;
     int b = fx->b;
-    int width = t->m_width;
-    int dy = fx->dy;
+    int r2 = fx->r2;
     u32 g2 = (u32)fx->g2;
-    int dx = fx->dx;
-    int rowBytes = t->m_rowBytes;
+    u32 b2 = (u32)fx->b2;
     u8* src = t->m_src;
-    int dx2 = dx * 2;
+    const int isGrey = fx->isGrey != 0;
+    int dx = fx->dx;
+    int dy = fx->dy;
+    int width = t->m_width;
+    int rowBytes = t->m_rowBytes;
     int height = t->m_height;
     int dy2 = dy * 2;
-    int outW = width + dx2;
+    int dx2 = dx * 2;
     int outH = dy2 + height;
+    int outW = width + dx2;
     if (height == 0)
         outH = 0;
 
     if (t->m_fix0 != 0) {
-        if (t->m_flag1c == 0) {
-            int span = dx2 > dy2 ? dx2 : dy2;
+        if (t->m_flag1c != 0) {
+            t->m_fix0 += dx2 << 16;
+            t->m_fix2 += dx2 << 16;
+        } else {
+            int span = dx2;
+            if (span < dy2)
+                span = dy2;
             int dist = util_EuclidianDistance(t->m_fix2, t->m_fix3);
-            int scale = util_FixDiv(span * 0x10000 + dist, dist);
+            int scale = util_FixDiv((span << 16) + dist, dist);
             t->m_fix0 = util_FixMul(scale, t->m_fix0);
             t->m_fix1 = util_FixMul(scale, t->m_fix1);
             t->m_fix2 = util_FixMul(scale, t->m_fix2);
             t->m_fix3 = util_FixMul(scale, t->m_fix3);
-        } else {
-            t->m_fix2 += dx * 0x20000;
-            t->m_fix0 += dx * 0x20000;
         }
     }
 
     t->m_light0 += dy * 0x40;
     t->m_light1 += dy * 0x40;
-    t->m_rowBytes = outW * 4;
+    t->m_rowBytes = outW << 2;
     t->m_height = outH;
     t->m_width = outW;
 
@@ -309,82 +313,69 @@ void T2K_CreateBorderedCharacter(T2KObj* t, TVEffect* fx)
         for (int i = 0; i < total; i++)
             out[i] = 0;
 
+        // every source pixel raises the coverage along the outline of a box around it
         u32* scan = out + outW * dy * 2;
-        if (height > 0) {
-            int rows = height;
-            do {
-                int x = 0;
-                if (width > 0) {
-                    do {
-                        u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
-                        if (v != 0) {
-                            u32 s = (v >> 5) + v * 2;
-                            for (int i = dy2; i > 0; i--) {
-                                if (*scan < s) *scan = s;
-                                scan -= outW;
-                            }
-                            for (int i = dx2; i > 0; i--) {
-                                if (*scan < s) *scan = s;
-                                scan++;
-                            }
-                            for (int i = dy2; i > 0; i--) {
-                                if (*scan < s) *scan = s;
-                                scan += outW;
-                            }
-                            for (int i = dx2; i > 0; i--) {
-                                if (*scan < s) *scan = s;
-                                scan--;
-                            }
-                        }
-                        x++;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                if (v != 0) {
+                    u32 s = (v >> 5) + v * 2;
+                    for (int i = dy2; i > 0; i--) {
+                        if (s > *scan) *scan = s;
+                        scan -= outW;
+                    }
+                    for (int i = dx2; i > 0; i--) {
+                        if (s > *scan) *scan = s;
                         scan++;
-                    } while (x < width);
+                    }
+                    for (int i = dy2; i > 0; i--) {
+                        if (s > *scan) *scan = s;
+                        scan += outW;
+                    }
+                    for (int i = dx2; i > 0; i--) {
+                        if (s > *scan) *scan = s;
+                        scan--;
+                    }
                 }
-                src += rowBytes;
-                scan += outW - width;
-                rows--;
-            } while (rows != 0);
+                scan++;
+            }
+            src += rowBytes;
+            scan += outW - width;
         }
 
+        const u32 borderColor = ((((u32)r2 << 8) | g2) << 8) | b2;
         for (int i = 0; i < total; i++)
-            out[i] = (out[i] << 24) | ((((u32)r2 << 8) | g2) << 8) | b2;
+            out[i] = (out[i] << 24) | borderColor;
 
+        src = t->m_src;
         u32* dest = out + outW * dy + dx;
-        if (height > 0) {
-            int rows = height;
-            do {
-                int x = 0;
-                if (width > 0) {
-                    do {
-                        u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
-                        if (v != 0) {
-                            int k = (v >> 5) + 1 + (int)v * 2;
-                            u32 px = *dest;
-                            unsigned a = (px >> 24) & 0xff;
-                            a = a + (a >> 7);
-                            *dest = ((((u32)(r - r2) * k) & 0xffffff00u) + (u32)r2 * 0x100) * 0x100 |
-                                    ((((u32)(g - (int)g2) * k) & 0xffffff00u) + g2 * 0x100) |
-                                    (((((0x100 - a) * (u32)k) >> 8) - 1 + a) * 0x1000000) |
-                                    ((((u32)(b - (int)b2) * k) >> 8) + b2);
-                        }
-                        x++;
-                        dest++;
-                    } while (x < width);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                const u32 v = isGrey ? src[x] : BitVal(src, x, 0x7e);
+                if (v != 0) {
+                    u32 a = *dest >> 24;
+                    const u32 k = (v >> 5) + v * 2 + 1;
+                    a += a >> 7;
+                    *dest = ((((u32)(r - r2) * k) & 0xffffff00u) + (u32)r2 * 0x100) * 0x100 |
+                            ((((u32)(g - (int)g2) * k) & 0xffffff00u) + g2 * 0x100) |
+                            (((((0x100 - a) * k) >> 8) - 1 + a) * 0x1000000) |
+                            ((((u32)(b - (int)b2) * k) >> 8) + b2);
                 }
-                src += rowBytes;
-                dest += outW - width;
-                rows--;
-            } while (rows != 0);
+                dest++;
+            }
+            src += rowBytes;
+            dest += outW - width;
         }
     }
 
-    if (t->m_out != 0 && t->m_owned != 0) {
+    // the source bitmap is replaced by the new one
+    if (t->m_src != 0 && t->m_owned != 0) {
         T2KMem* mem = t->m_mem;
-        if (t->m_out == (u32*)mem->m_cache)
+        if (t->m_src == mem->m_cache)
             mem->m_flag9c = 1;
         else
-            tsi_DeAllocMem(mem, t->m_out);
-        t->m_out = 0;
+            tsi_DeAllocMem(mem, t->m_src);
+        t->m_src = 0;
     }
 }
 

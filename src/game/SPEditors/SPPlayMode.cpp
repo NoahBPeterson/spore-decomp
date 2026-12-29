@@ -835,6 +835,7 @@ struct PlayModeCreature : RefCountObj {
   PathVec mPathList;             // +0x3c
   void BlockOthers();                            // 0x62ca80
   void AddPathTarget(PathT* p, bool replace);   // 0x0062ce00
+  bool HandleCollision(const Vec3* position, float radius, bool go, bool follow);  // 0x0062d0f0
 };
 void __fastcall ClearPathList(void* self);                                                // 0x0062cb90
 // ---- items of slice s0062ca80 end
@@ -1702,9 +1703,100 @@ extern "C" void __stdcall FUN_00629d90(int arg1, int arg2) throw(...)
   ((nSPCreatureAnim::RetailCreatureInstanceData*)(*(Mgr029**)(arg1 + 0x17c)))->DeleteEffect((nSPCreatureAnim::CreatureEffect*)v);
 }
 
+struct cSPVector3Bits { unsigned int x, y, z; };  // a vector copied as three words
+static const float kMaxCollisionDistance = 3.75f;
+static const float kSeparation = 0.51f;
+struct cCreature_s00a0_4a90 { void SetVisible(int); };  // 0x00a04a90 (SP::cAnimatingCreature::SetWalkingEnabled)
+static __forceinline void SetCreatureSpeeds(SP::cSPEditorAnimatedCreatureData* data, float movement, float rotation)
+{
+  data->mMovementSpeed = movement;
+  data->mRotationSpeed = rotation;
+}
+static __forceinline rw::math::fpu::Vector3Template<float, 0> ScaleVector(const rw::math::fpu::Vector3Template<float, 0>& a, float s) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Normalize(const rw::math::fpu::Vector3Template<float, 0>& a, float length) { float s = 1.0f / length; rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> AddVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> SubtractVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+
+// True while the creature is on a path that takes it out of another one's way.
+static __forceinline bool IsMovingOutOfTheWay(const SP::cSPPlayMode_Creature* creature)
+{
+  return creature->mPathList.size() != 0 && creature->mPathList[0]->mType == 1;
+}
+
+// Keeps the babies from walking into their mother (the first creature), and lets a creature walk on once the
+// others have cleared the way.
 // @ 0x00629de0
-void FUN_00629de0(cSPPlayMode_s0062_9c50* m)
-{ (void)m; }
+void SP::cSPPlayMode::CollisionUpdate()
+{
+  bool isColliding = false;
+  if (mCurrentNumberOfBabies > 0) {
+    unsigned int count = mPlayModeCreatures.size();
+    cSPEditorAnimatedCreatureData* momData = mPlayModeCreatures[0]->mAnimatedCreatureData;
+    cSPVector3 momPosition;
+    (cSPVector3Bits&)momPosition = (const cSPVector3Bits&)momData->mActualPosition;
+    for (unsigned int i = 1; i < count; i++) {
+      cSPEditorAnimatedCreatureData* data = mPlayModeCreatures[i]->mAnimatedCreatureData;
+      cSPVector3 position;
+      (cSPVector3Bits&)position = (const cSPVector3Bits&)data->mActualPosition;
+      float radius = mPlayModeCreatures[i]->mCollisionRadius + mPlayModeCreatures[0]->mCollisionRadius;
+      if (radius > kMaxCollisionDistance)
+        radius = kMaxCollisionDistance;
+      cSPVector3 center = ScaleVector(AddVectors(position, momPosition), 0.5f);
+      cSPVector3 delta = SubtractVectors(momPosition, position);
+      float distance = sqrtf(delta.y * delta.y + (delta.z * delta.z + delta.x * delta.x));
+      if (distance < radius) {
+        float scale = radius * kSeparation;
+        cSPVector3 offset = ScaleVector(Normalize(delta, distance), scale);
+        cSPVector3 momTarget = AddVectors(center, offset);
+        cSPVector3 babyTarget = SubtractVectors(center, offset);
+
+        cSPVector3 savedTarget;
+        mPlayModeCreatures[0]->mCollision = true;
+        {
+          (cSPVector3Bits&)savedTarget = (const cSPVector3Bits&)momData->mTargetPosition;
+          momData->SetTargetPosition(&momTarget, true, true);
+          momData->SetTargetPosition(&savedTarget, false, true);
+        }
+        ((PlayModeCreature*)mPlayModeCreatures[0].get())->HandleCollision((const Vec3*)&momTarget, mPlayModeCreatures[0]->mCollisionRadius, false, i == 0);
+
+        mPlayModeCreatures[i]->mCollision = true;
+        {
+          (cSPVector3Bits&)savedTarget = (const cSPVector3Bits&)data->mTargetPosition;
+          data->SetTargetPosition(&babyTarget, true, true);
+          data->SetTargetPosition(&savedTarget, false, true);
+        }
+        isColliding = ((PlayModeCreature*)mPlayModeCreatures[i].get())->HandleCollision((const Vec3*)&babyTarget, mPlayModeCreatures[i]->mCollisionRadius, i != 0, true);
+      }
+    }
+
+    if (!isColliding) {
+      for (unsigned int i = 0; i < count; i++) {
+        if (!mPlayModeCreatures[i]->mCollision)
+          continue;
+        if (i == 0) {
+          bool isWaiting = false;
+          for (unsigned int j = i + 1; j < count; j++) {
+            if (IsMovingOutOfTheWay(mPlayModeCreatures[j])) {
+              isWaiting = true;
+              break;
+            }
+          }
+          if (!isWaiting) {
+            ((cCreature_s00a0_4a90*)mPlayModeCreatures[i]->mAnimCreature)->SetVisible(1);
+            mPlayModeCreatures[0]->mCollision = false;
+            SetCreatureSpeeds(mPlayModeCreatures[0]->mAnimatedCreatureData, mPlayModeCreatures[0]->mSaveSpeed, mPlayModeCreatures[0]->mSaveRot);
+            if (mPlayModeCreatures[0]->mPathList.size() != 0)
+              mPlayModeCreatures[0]->mAnimatedCreatureData->SetTargetPosition(&mPlayModeCreatures[0]->mPathList[0]->mTargetPosition, false, true);
+            mActionMode.SetWalkAnimation(mPlayModeCreatures[0]->mAnimCreature, mPlayModeCreatures[0]->mCreatureID);
+          }
+        } else if (!IsMovingOutOfTheWay(mPlayModeCreatures[i])) {
+          ((cCreature_s00a0_4a90*)mPlayModeCreatures[i]->mAnimCreature)->SetVisible(1);
+          mPlayModeCreatures[i]->mCollision = false;
+        }
+      }
+    }
+  }
+}
 
 // @ 0x0062a1a0
 void SP::cSPPlayMode::StopWalk(SP::cAnimatingCreature* creature, unsigned int id)
@@ -3084,7 +3176,6 @@ struct il2c_vc0_s0062c7e0 {
 };
 
 extern "C" const float g_013fe160;
-struct cCreature_s00a0_4a90 { void SetVisible(int); };
 
 // @ 0x0062c7e0
 extern "C" bool __fastcall FUN_0062c7e0(char* self, int edx_unused, int a4, int a8)

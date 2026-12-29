@@ -569,6 +569,14 @@ class RectT_s008e_6340 { public:
     RectT_s008e_6340() {}
     RectT_s008e_6340(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
     void Offset(T x, T y) { mLeft += x; mTop += y; mRight += x; mBottom += y; }
+    bool IsEmpty() const { return mLeft == mRight || mTop == mBottom; }
+    void Union(const RectT_s008e_6340& r)
+    {
+        mLeft = (mLeft < r.mLeft) ? mLeft : r.mLeft;
+        mTop = (mTop < r.mTop) ? mTop : r.mTop;
+        mRight = (mRight > r.mRight) ? mRight : r.mRight;
+        mBottom = (mBottom > r.mBottom) ? mBottom : r.mBottom;
+    }
     RectT_s008e_6340(const RectT_s008e_6340& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
     RectT_s008e_6340& operator=(const RectT_s008e_6340& x)
     {
@@ -967,25 +975,20 @@ void Block_s008e_6340::PlaceControls(Point2DT<float>& pos)
 namespace EA { namespace XHTML { namespace Layout {
 void Block_s008e_6340::Layout(StackingContext_s008e_6340& sc, Style::StyleState_s008e_6340& style)
 {
-    const float padContentDiff = mPaddingRect.mBottom - mContentRect.mBottom;
-    const float borderPadDiff = mBorderRect.mBottom - mPaddingRect.mBottom;
     const float outerBorderDiff = mOuterRect.mBottom - mBorderRect.mBottom;
+    const float borderPadDiff = mBorderRect.mBottom - mPaddingRect.mBottom;
+    const float padContentDiff = mPaddingRect.mBottom - mContentRect.mBottom;
 
     const RectT_s008e_6340<float> savedContextRect(sc.mContextRect);
 
-    RectT_s008e_6340<float> contextRect(mContentRect.mLeft + sc.mContextRect.mLeft,
-                             mContentRect.mTop + sc.mContextRect.mTop,
-                             mContentRect.mRight + sc.mContextRect.mLeft,
-                             mContentRect.mBottom + sc.mContextRect.mTop);
+    RectT_s008e_6340<float> contextRect(mContentRect);
+    contextRect.Offset(sc.mContextRect.mLeft, sc.mContextRect.mTop);
     ((::StackingContext*)&sc)->SetContextRect((*(RectF const*)&(contextRect)));
 
-    Block_s008e_6340* pOutOfFlow = sc.mpOutOfFlowList;
+    Block_s008e_6340* const pOutOfFlow = sc.mpOutOfFlowList;
     sc.mpOutOfFlowList = 0;
     const RectT_s008e_6340<float> savedBounds(sc.mBoundsRect);
-    sc.mBoundsRect.mLeft = 0.0f;
-    sc.mBoundsRect.mTop = 0.0f;
-    sc.mBoundsRect.mRight = 0.0f;
-    sc.mBoundsRect.mBottom = 0.0f;
+    sc.mBoundsRect = RectT_s008e_6340<float>(0.0f, 0.0f, 0.0f, 0.0f);
     sc.mYPos = 0.0f;
 
     if (mpElement != 0 && (mpElement->v14() || mpElement->v18())) {
@@ -1010,33 +1013,21 @@ void Block_s008e_6340::Layout(StackingContext_s008e_6340& sc, Style::StyleState_
     mOuterRect.mBottom = mBorderRect.mBottom + outerBorderDiff;
 
     sc.mContextRect = mPaddingRect;
-    sc.mContextRect.mLeft -= mContentRect.mLeft;
-    sc.mContextRect.mTop -= mContentRect.mTop;
-    sc.mContextRect.mRight -= mContentRect.mLeft;
-    sc.mContextRect.mBottom -= mContentRect.mTop;
+    sc.mContextRect.Offset(-mContentRect.mLeft, -mContentRect.mTop);
 
     for (Block_s008e_6340* pBlock = sc.mpOutOfFlowList; pBlock != 0; pBlock = pBlock->mpNextOOF)
         pBlock->PlaceOutOfFlow(sc, style);
 
-    if (sc.mBoundsRect.mLeft == sc.mBoundsRect.mRight ||
-        sc.mBoundsRect.mTop == sc.mBoundsRect.mBottom) {
+    if (sc.mBoundsRect.IsEmpty()) {
         sc.mBoundsRect = mBorderRect;
     } else {
-        sc.mBoundsRect.mLeft += mContentRect.mLeft;
-        sc.mBoundsRect.mTop += mContentRect.mTop;
-        sc.mBoundsRect.mRight += mContentRect.mLeft;
-        sc.mBoundsRect.mBottom += mContentRect.mTop;
-        sc.mBoundsRect.mLeft = Min(mBorderRect.mLeft, sc.mBoundsRect.mLeft);
-        sc.mBoundsRect.mTop = Min(mBorderRect.mTop, sc.mBoundsRect.mTop);
-        sc.mBoundsRect.mRight = Max(mBorderRect.mRight, sc.mBoundsRect.mRight);
-        sc.mBoundsRect.mBottom = Max(mBorderRect.mBottom, sc.mBoundsRect.mBottom);
+        const RectT_s008e_6340<float>& content = mContentRect;
+        sc.mBoundsRect.Offset(content.mLeft, content.mTop);
+        sc.mBoundsRect.Union(mBorderRect);
     }
 
     mPickRect = sc.mBoundsRect;
-    sc.mBoundsRect.mLeft = Min(savedBounds.mLeft, sc.mBoundsRect.mLeft);
-    sc.mBoundsRect.mTop = Min(savedBounds.mTop, sc.mBoundsRect.mTop);
-    sc.mBoundsRect.mRight = Max(savedBounds.mRight, sc.mBoundsRect.mRight);
-    sc.mBoundsRect.mBottom = Max(savedBounds.mBottom, sc.mBoundsRect.mBottom);
+    sc.mBoundsRect.Union(savedBounds);
 
     ((::StackingContext*)&sc)->SetContextRect((*(RectF const*)&(savedContextRect)));
     sc.mpOutOfFlowList = pOutOfFlow;

@@ -67,3 +67,6 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Init@cTerrainEditor_s00f6_9a30@@QAEXXZ  00f69a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?ProjectDir@cTerrainEditorObj@@QAEMUcSPVector3@@@Z  00f67aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Draw@TerrainDraw@@QAE_NPAVCompiledState@graphics@rw@@PAUDrawCounters@@@Z  00f67070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?ReadTile@cTerrainEditor_s00f6_9a30@@QAE_NHPBHPAX@Z  00f69f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?TessellateBrush@TerrainEditorStub_s00f68d50@TE@@QAEXPAUQuadVertex_s00f68d50@2@PAXPBUVec3_s00f68d50@2@HHHH@Z  00f687f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SynthesizeAboveTextureDecal@TerrainEditorStub_s00f691d0@TE@@QAE_NPAUILayer_s00f691d0@2@PAUDecalInfo_s00f691d0@2@PBIHURectF_s00f691d0@2@PAX@Z  00f691d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

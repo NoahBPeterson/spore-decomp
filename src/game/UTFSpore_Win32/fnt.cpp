@@ -1061,22 +1061,19 @@ void fnt_IP(TTExecCtx* c)
 // @ 0x008add80
 void fnt_MSIRP(TTExecCtx* c)
 {
-  int dist = popInt(c);
-  TTZone* zp0 = c->mZp0;
   int refPt = c->mRefPt;
+  TTZone* zp0 = c->mZp0;
   TTZone* zp1 = c->mZp1;
+  int dist = popInt(c);
   int p = popInt(c);
   if (zp1 == c->mZp2Ref) {
-    int a = util_ShortFracMul(dist, c->mVecX);
-    zp1->mCurX[p] = a + zp0->mCurX[refPt];
-    int b = util_ShortFracMul(dist, c->mVecY);
-    zp1->mCurY[p] = b + zp0->mCurY[refPt];
+    zp1->mCurX[p] = util_ShortFracMul(dist, static_cast<unsigned short>(c->mVecX)) + zp0->mCurX[refPt];
+    zp1->mCurY[p] = util_ShortFracMul(dist, static_cast<unsigned short>(c->mVecY)) + zp0->mCurY[refPt];
     zp1->mOrgX[p] = zp1->mCurX[p];
     zp1->mOrgY[p] = zp1->mCurY[p];
   }
-  int d = c->mProjFn(c, zp1->mOrgX[p] - zp0->mOrgX[refPt],
-                        zp1->mOrgY[p] - zp0->mOrgY[refPt]);
-  c->mMoveFn(c, zp1, p, dist - d);
+  c->mMoveFn(c, zp1, p, dist - c->mProjFn(c, zp1->mOrgX[p] - zp0->mOrgX[refPt],
+                                         zp1->mOrgY[p] - zp0->mOrgY[refPt]));
   c->mZp0Idx = refPt;
   c->mZp1Idx = p;
   if (c->mOpcode & 1)

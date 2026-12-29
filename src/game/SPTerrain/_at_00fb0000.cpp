@@ -66,6 +66,40 @@ struct MorphedPoint {
     MorphedPoint(const Point_s00fb_2290& a, const Point_s00fb_2290& b) : first(a), second(b) {}
 };
 } }
+namespace s00fb0730 {
+struct Point {
+    float x, y, z;
+    Point() {}
+    Point(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    void Set(const Point& p) { x = p.x; y = p.y; z = p.z; }
+};
+struct Range {
+    float mMin, mMax;
+    void Set(float low, float high) { mMin = low; mMax = high; }
+};
+struct Bounds {
+    Point mMin, mMax;
+    void Reset()
+    {
+        mMin = Point(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+        mMax = Point(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    }
+    void Expand(const Point& p)
+    {
+        if (mMin.x > mMax.x) {
+            mMin = p;
+            mMax = p;
+            return;
+        }
+        if (p.x < mMin.x) mMin.x = p.x;
+        else if (p.x > mMax.x) mMax.x = p.x;
+        if (p.y < mMin.y) mMin.y = p.y;
+        else if (p.y > mMax.y) mMax.y = p.y;
+        if (p.z < mMin.z) mMin.z = p.z;
+        else if (p.z > mMax.z) mMax.z = p.z;
+    }
+};
+}
 namespace SP {
 class cTerrainSphereQuad_s00fb_39b0 { public:
     s00fb1c10::SP::cTerrainSphere* mSphere;     // +0x00
@@ -88,8 +122,10 @@ class cTerrainSphereQuad_s00fb_39b0 { public:
     float mUVScale;                 // +0x60
     unsigned pad64[2];
     bool  mAtmosphereQuad;          // +0x6c
+    s00fb0730::Bounds mBounds;      // +0x70
+    s00fb0730::Range mRadii;        // +0x88 distance from the sphere's center
 
-    void  ExpandBounds(float scaleX, float scaleY);                 // 0x00fb0730
+    void ExpandBounds(float minRadius, float maxRadius);            // 0x00fb0730
     void  UpdateBoundsAndDraw(int mode);                            // 0x00fb0bd0
     void  TraverseSubdivided(int id, float* rect);                  // 0x00fb0d20
     void  ApplyFaceAxes();                                          // 0x00fb1b80
@@ -369,6 +405,60 @@ extern "C" const float g_013eb1bc;                  // 0x013eb1bc (-1.0f)
 extern "C" const unsigned char g_014910a0[][4];     // 0x014910a0
 
 } }
+namespace s00fb0730 {
+struct FacePoint {
+    float u, v;
+    FacePoint() {}
+    FacePoint(float au, float av) : u(au), v(av) {}
+};
+struct CubePoint {
+    FacePoint uv;
+    int face;
+    CubePoint() {}
+    CubePoint(float u, float v, int f) : uv(u, v), face(f) {}
+};
+static __forceinline Point CubeToSphere(const CubePoint& c)
+{
+    const float a = c.uv.u * 2.0f - 1.0f;
+    const float b = c.uv.v * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[c.face >> 1];
+    const float side = (c.face & 1) ? -scale : scale;
+    Point d;
+    (&d.x)[axes[0]] = side * a;
+    (&d.x)[axes[1]] = scale * b;
+    (&d.x)[axes[2]] = side;
+    return d;
+}
+static __forceinline Point operator*(const Point& p, float s) { return Point(p.x * s, p.y * s, p.z * s); }
+}
+// @ 0x00fb0730  the box around the quad's corners, center and edge midpoints at both radii
+void SP::cTerrainSphereQuad_s00fb_39b0::ExpandBounds(float minRadius, float maxRadius)
+{
+    using namespace s00fb0730;
+    using s00fb1c10::SP::FaceUV;
+    mRadii.Set(minRadius, maxRadius);
+    CubePoint samples[9];
+    samples[0] = CubePoint(mFaceMin.u, mFaceMin.v, mFace);
+    samples[1] = CubePoint(mFaceMin.u, mFaceMax.v, mFace);
+    samples[2] = CubePoint(mFaceMax.u, mFaceMin.v, mFace);
+    samples[3] = CubePoint(mFaceMax.u, mFaceMax.v, mFace);
+    const FaceUV mid = 0.5f * (mFaceMin + mFaceMax);
+    samples[4] = CubePoint(mid.u, mid.v, mFace);
+    samples[5] = CubePoint(mFaceMin.u, mid.v, mFace);
+    samples[6] = CubePoint(mid.u, mFaceMin.v, mFace);
+    samples[7] = CubePoint(mFaceMax.u, mid.v, mFace);
+    samples[8] = CubePoint(mid.u, mFaceMax.v, mFace);
+    Point high[9], low[9], directions[9];
+    mBounds.Reset();
+    for (int i = 0; i < 9; ++i) {
+        directions[i] = CubeToSphere(samples[i]);
+        low[i].Set(directions[i] * minRadius);
+        high[i].Set(directions[i] * maxRadius);
+        mBounds.Expand(low[i]);
+        mBounds.Expand(high[i]);
+    }
+}
 // @ 0x00fb1b80  derive the axis permutation and signs from the face id, refresh the uv transform
 void SP::cTerrainSphereQuad_s00fb_39b0::ApplyFaceAxes()
 {
@@ -411,58 +501,93 @@ __forceinline void CubeToSphere(float* out, int face, float qu, float qv, float 
 }
 
 } }
+namespace s00fb1c10 { namespace SP {
+// Vector helpers for the blend below.
+static __forceinline Point_s00fb_2290 PointSum(const Point_s00fb_2290& a, const Point_s00fb_2290& b)
+{
+    return Point_s00fb_2290(b.v[0] + a.v[0], b.v[1] + a.v[1], b.v[2] + a.v[2]);
+}
+static __forceinline Point_s00fb_2290 PointDifference(Point_s00fb_2290 a, const Point_s00fb_2290& b)
+{
+    Point_s00fb_2290 r;
+    r.v[0] = a.v[0] - b.v[0];
+    r.v[1] = a.v[1] - b.v[1];
+    r.v[2] = a.v[2] - b.v[2];
+    return r;
+}
+static __forceinline Point_s00fb_2290 PointScaled(const Point_s00fb_2290& a, float b)
+{
+    Point_s00fb_2290 r(a);
+    r.v[0] *= b;
+    r.v[1] *= b;
+    r.v[2] *= b;
+    return r;
+}
+// The point on the sphere below a cube face coordinate, at the given distance from the centre.
+static __forceinline Point_s00fb_2290 SurfacePoint(const s00fb1c10::cCubeMapCoord_s00fb1c10& coord, float height)
+{
+    float a = coord.u * 2.0f - 1.0f;
+    float b = coord.v * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = g_cubeAxes[coord.face >> 1];
+    const float side = (coord.face & 1) ? -scale : scale;
+    Point_s00fb_2290 d;
+    d.v[axes[0]] = side * a;
+    d.v[axes[1]] = scale * b;
+    d.v[axes[2]] = side;
+    return d * height;
+}
+} }
 // @ 0x00fb1c10
+// The quad's surface position at a face coordinate: the grid cell's corners are put on the sphere at
+// their terrain height, and the triangle that holds the coordinate is interpolated.
 s00fb1c10::SP::Point_s00fb_2290 SP::cTerrainSphereQuad_s00fb_39b0::SamplePosition(s00fb1c10::SP::FaceUV uv)
 {
     using namespace s00fb1c10::SP;
-    Point_s00fb_2290 point;
-    float* const out = point.v;
-    float px = uv.u;
-    float py = uv.v;
     cTerrainMapSet_s00fb1c10* ms = mSphere->GetMapSet();
     mSphere->GetInfo();
-    float base = ms->mRadius + 0.05f;
-    float range = ms->mMaxHeight;
-    cTerrainMapU16* map = ms->mHeightMap;
+    cTerrainMapU16* const map = ms->mHeightMap;
+    const float base = ms->mRadius + 0.05f;
+    const float range = ms->mMaxHeight;
 
-    float n = (float)mChunkRes;
-    float inv = 1.0f / mFaceScale;
-    px = ((px - mFaceMin.u) * inv) * n;
-    py = ((py - mFaceMin.v) * inv) * n;
-    int ix = MinI((int)px, mChunkRes - 1);
-    int iy = MinI((int)py, mChunkRes - 1);
-    float tx = px - (float)ix;
-    float ty = py - (float)iy;
+    // face coordinate to grid cells
+    uv[1] -= mFaceMin[1];
+    const float inv = 1.0f / mFaceScale;
+    uv[0] = (uv[0] - mFaceMin[0]) * inv;
+    uv[1] *= inv;
+    const float cells = (float)mChunkRes;
+    uv[0] *= cells;
+    uv[1] *= cells;
+    const int ix = MinI(SseTruncToInt(uv[0]), mChunkRes - 1);
+    const int iy = MinI(SseTruncToInt(uv[1]), mChunkRes - 1);
+    const float column = (float)ix;
+    const float row = (float)iy;
+    const float tx = uv[0] - column;
+    const float ty = uv[1] - row;
 
     s00fb1c10::cCubeMapCoord_s00fb1c10 q;
-    __declspec(align(16)) float p0[3];
-    float p1[3], p2[3], p3[3];
+    Point_s00fb_2290 p0, p1, p2, p3;
     q.face = mFace;
-
-    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
-    q.v = (mFaceScale * (float)iy) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere_s00fb_2290(p0, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    q.u = (mFaceScale * column) / (float)mChunkRes + mFaceMin.u;
+    q.v = (mFaceScale * row) / (float)mChunkRes + mFaceMin.v;
+    p0 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
     q.u = ((float)(ix + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere_s00fb_2290(p1, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    p1 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
     q.v = ((float)(iy + 1) * mFaceScale) / (float)mChunkRes + mFaceMin.v;
-    CubeToSphere_s00fb_2290(p2, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    p2 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
-    q.u = (mFaceScale * (float)ix) / (float)mChunkRes + mFaceMin.u;
-    CubeToSphere_s00fb_2290(p3, q.face, q.u, q.v, map->GetFloat(&q) * range + base);
+    q.u = (mFaceScale * column) / (float)mChunkRes + mFaceMin.u;
+    p3 = SurfacePoint(q, base + map->GetFloat(&q) * range);
 
-    if (tx + ty < 1.0f) {
-        out[0] = ((p1[0] - p0[0]) * tx + p0[0]) + (p3[0] - p0[0]) * ty;
-        out[1] = ((p1[1] - p0[1]) * tx + p0[1]) + (p3[1] - p0[1]) * ty;
-        out[2] = ((p1[2] - p0[2]) * tx + p0[2]) + (p3[2] - p0[2]) * ty;
-    } else {
-        float rx = 1.0f - tx;
-        float ry = 1.0f - ty;
-        out[0] = ((p3[0] - p2[0]) * rx + p2[0]) + (p1[0] - p2[0]) * ry;
-        out[1] = ((p3[1] - p2[1]) * rx + p2[1]) + (p1[1] - p2[1]) * ry;
-        out[2] = ((p3[2] - p2[2]) * rx + p2[2]) + (p1[2] - p2[2]) * ry;
+    if (1.0f > tx + ty) {
+        const Point_s00fb_2290 point = PointSum(PointSum(p0, PointScaled(PointDifference(p1, p0), tx)), PointScaled(PointDifference(p3, p0), ty));
+        return point;
     }
+    const float ry = 1.0f - ty;
+    const float rx = 1.0f - tx;
+    const Point_s00fb_2290 point = PointSum(PointSum(p2, PointScaled(PointDifference(p3, p2), rx)), PointScaled(PointDifference(p1, p2), ry));
     return point;
 }
 // @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
@@ -1494,69 +1619,99 @@ struct cMaskCell {
 };
 
 } }
+static __forceinline float Square(float v) { return v * v; }
+// A point of a cube face.
+struct FacePoint { float u, v; };
+
+static inline int ClampCell(int value) { return value < 0 ? 0 : value > 8 ? 8 : value; }
+template <typename T> static inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+template <typename T> static inline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+
+// Direction from the middle of the cube through a point of one of its faces.
+static __forceinline void DirectionOnFace(float* direction, int face, float qu, float qv)
+{
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[face >> 1];
+    const float a = qu * 2.0f - 1.0f;
+    const float b = qv * 2.0f - 1.0f;
+    const float inverse = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const float side = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = side * a;
+    direction[axes[1]] = inverse * b;
+    direction[axes[2]] = side;
+}
+
+static inline void SetFacePoint(FacePoint* point, float u, float v) { point->u = u; point->v = v; }
+// A copy of the point, taken as whole words.
+static __forceinline FacePoint CopyFacePoint(const FacePoint& point)
+{
+    const int words[2] = { *(const int*)&point.u, *(const int*)&point.v };
+    return *(const FacePoint*)words;
+}
+
+// Where the middle of a cell lands on the plane of cube face `to`, in [-1, 1].
+static __forceinline FacePoint ProjectToFace(const s00fb1c10::SP::cMaskCell* cell, int to)
+{
+    float d[3];
+    *(FacePoint*)d = *(const FacePoint*)&cell->mU;
+    FacePoint point;
+    if (cell->mFace != to) {
+        DirectionOnFace(d, cell->mFace, cell->mU, cell->mV);
+        if (to != 0 && to != 1) {
+            if (to != 4 && to != 5)
+                SetFacePoint(&point, d[1] / d[0], d[2] / fabsf(d[0]));
+            else
+                SetFacePoint(&point, d[2] / d[1], d[0] / fabsf(d[1]));
+        } else
+            SetFacePoint(&point, d[0] / d[2], d[1] / fabsf(d[2]));
+    } else
+        SetFacePoint(&point, d[0] * 2.0f - 1.0f, d[1] * 2.0f - 1.0f);
+    return point;
+}
+
 // @ 0x00fb2550  fill the 8 span-mask bytes (+8 .. +15) of the record from the cell's projected quad row
 void SP::cTerrainSphereQuad_s00fb_39b0::BuildSpanMask(QuadDecal* pQuadDecal)
 {
     using namespace s00fb1c10::SP;
-    cMaskCell* cell = (cMaskCell*)pQuadDecal->mpDecal;
-    unsigned char* const mask = (unsigned char*)&pQuadDecal->mCells;
-    float s2 = mFaceScale * 2.0f;
-    float ox2 = mFaceMin.u * 2.0f - 1.0f;
-    float oy2 = mFaceMin.v * 2.0f - 1.0f;
+    const float size = mFaceScale * 2.0f;
+    const cMaskCell* const cell = (const cMaskCell*)pQuadDecal->mpDecal;
+    const float cornerU = mFaceMin.u * 2.0f - 1.0f;
+    const float cornerV = mFaceMin.v * 2.0f - 1.0f;
+    const FacePoint projected = ProjectToFace(cell, mFace);
+    const FacePoint center = CopyFacePoint(projected);
 
-    float px, py;
-    if (cell->mFace == mFace) {
-        px = cell->mU * 2.0f - 1.0f;
-        py = cell->mV * 2.0f - 1.0f;
-    } else {
-        float d[3];
-        CubeToSphere(d, cell->mFace, cell->mU, cell->mV, 1.0f);
-        if (mFace == 0 || mFace == 1) {
-            px = d[0] / d[2];
-            py = d[1] / fabsf(d[2]);
-        } else if (mFace == 4 || mFace == 5) {
-            px = d[2] / d[1];
-            py = d[0] / fabsf(d[1]);
-        } else {
-            px = d[1] / d[0];
-            py = d[2] / fabsf(d[0]);
-        }
-    }
+    const float r = cell->mRadius / sqrtf(Square(cell->mA) + Square(cell->mB)) * cell->mB * 0.5f;
+    const float rr = Square(r);
+    const float om = 1.0f - rr;
+    const float a = center.u * center.u * rr - (center.v * center.v + 1.0f) * om;
+    const float b = center.v * center.u * 2.0f;
+    const float inverse = 1.0f / (a * 2.0f);
+    const float q2 = b * b - (center.v * center.v * rr - (center.u * center.u + 1.0f) * om) * a * 4.0f;
+    const float q1 = 4.0f * (center.u * b - 2.0f * center.v * a);
+    const float q0 = center.u * center.u * 4.0f - (rr - (center.v * center.v + center.u * center.u) * om) * a * 4.0f;
 
-    float r = cell->mRadius / sqrtf(cell->mB * cell->mB + cell->mA * cell->mA) * cell->mB * 0.5f;
-    float rr = r * r;
-    float om = 1.0f - rr;
-    float A = px * px * rr - (py * py + 1.0f) * om;
-    float inv = 1.0f / (2.0f * A);
-    float B = 2.0f * px * py;
-    float Q = B * B - 4.0f * A * (py * rr - (px * px + 1.0f) * om);
-    float L = 4.0f * (px * B - 2.0f * py * A);
-    float C = px * px * 4.0f - 4.0f * A * (rr - (py + px * px) * om);
-    float invS2 = 1.0f / s2;
-    float step = s2 * 0.125f;
-
-    int prevX = 0, prevY = 0;
+    int previousHigh, previousLow;
     for (int i = 0; i <= 8; ++i) {
-        float t = (float)i * step + oy2;
-        float lin = t * B + 2.0f * px;
-        float disc = t * t * Q + t * L + C;
-        if (disc < 0.0f) {
-            prevX = 8;
-            prevY = 0;
-            continue;
+        const float t = i * (size * 0.125f) + cornerV;
+        const float tt = t * t;
+        const float linear = t * b + center.u * 2.0f;
+        const float discriminant = tt * q2 + t * q1 + q0;
+        if (discriminant >= 0.0f) {
+            const float root = sqrtf(discriminant);
+            const int low = SseCeilToInt((inverse * (root - linear) - cornerU) * (1.0f / size) * 8.0f);
+            const int high = SseFloorToInt(((-linear - root) * inverse - cornerU) * (1.0f / size) * 8.0f);
+            if (i > 0) {
+                const int largest = Larger(previousLow, low);
+                const int smallest = Smaller(previousHigh, high);
+                const int first = ClampCell(largest);
+                const int last = ClampCell(smallest);
+                ((unsigned char*)&pQuadDecal->mCells)[i - 1] = (unsigned char)(~((1 << first) - 1) & ((1 << last) - 1));
+            }
+            previousLow = low;
+            previousHigh = high;
+        } else {
+            previousLow = 8;
+            previousHigh = 0;
         }
-        float s = sqrtf(disc);
-        int x = SseCeilToInt((((s - lin) * inv) - ox2) * invS2 * 8.0f);
-        int y = SseFloorToInt((((-s - lin) * inv) - ox2) * invS2 * 8.0f);
-        if (i > 0) {
-            int mx = prevX < x ? x : prevX;
-            int my = prevY < y ? y : prevY;
-            if (mx < 0) mx = 0; else if (mx > 8) mx = 8;
-            if (my < 0) my = 0; else if (my > 8) my = 8;
-            mask[i - 1] = (unsigned char)(~((1u << mx) - 1u) & ((1u << my) - 1u));
-        }
-        prevX = x;
-        prevY = y;
     }
 }
 
@@ -1597,84 +1752,124 @@ class cTerrainSphereQuad { public: void FUN_00faf890(); };            // SPTerra
 namespace SP { void InitTerrainAtmosphereMesh(); }                     // 0x00faef90
 
 namespace s00fb43b0 {
-// @ 0x00fb4e10
-void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
-                           int* p5, int* p6, int arg7)
-{
-    int* self = (int*)this;
-    int iVar2 = owner[0x75];
-    self[7] = arg4;
-    self[0] = (int)owner;
-    self[1] = arg3;
-    self[8] = p5[0];
-    self[9] = p5[1];
-    self[10] = p6[0];
-    self[0xb] = p6[1];
-    float* fs = (float*)self;
-    float fVar7 = ((fs[9] + fs[0xb]) * 0.5f) * 2.0f - 1.0f;
-    float fVar5 = ((fs[8] + fs[10]) * 0.5f) * 2.0f - 1.0f;
-    const unsigned char* axes = (const unsigned char*)s00fb1c10::SP::g_cubeAxes + ((int)arg4 >> 1) * 4;
-    float fVar6 = 1.0f / sqrtf((fVar5 * fVar5 + fVar7 * fVar7) + 1.0f);
-    float fVar8 = fVar6;
-    if ((arg4 & 1) != 0)
-        fVar8 = -fVar6;
-    float local_c[3];
-    local_c[axes[0]] = fVar8 * fVar5;
-    local_c[axes[1]] = fVar6 * fVar7;
-    local_c[axes[2]] = fVar8;
-    fVar6 = 1.0f / sqrtf((local_c[0] * local_c[0] + (local_c[1] * local_c[1] + local_c[2] * local_c[2])) + 1e-08f);
-    local_c[0] = fVar6 * local_c[0];
-    fs[0xd] = local_c[0];
-    local_c[1] = local_c[1] * fVar6;
-    fs[0xe] = local_c[1];
-    local_c[2] = local_c[2] * fVar6;
-    fs[0xf] = local_c[2];
-    *(unsigned char*)(self + 0x1b) = (unsigned char)(arg7 == 2);
-    self[0x5f] = p5[0];
-    self[0x60] = p5[1];
-    self[0x61] = p6[0];
-    int p6y = p6[1];
-    self[6] = iVar2;
-    self[0x62] = p6y;
-    ((void (__thiscall*)(int*))((int*)*owner)[3])(owner);
-    ((void (__thiscall*)(int))((int*)*self)[4])(*self);
-    if (arg3 == 0)
-        fVar6 = 1.0f;
-    else
-        fVar6 = *(float*)(arg3 + 0x30) * 0.5f;
-    fs[0xc] = fVar6;
-    int* piVar1 = *(int**)(*self + 0xa4c);
-    int iVar2b = *piVar1;
-    int iVar3 = *(int*)(iVar2b + 8);
-    if (iVar3 == piVar1[1]) {
-        iVar2b = 0;
-    } else {
-        *piVar1 = iVar3;
-        *(int*)(iVar3 + 0xc) = 0;
-        *(int*)(iVar2b + 8) = 0;
-        *(int*)(iVar2b + 0xc) = 0;
-        piVar1[2] = piVar1[2] + 1;
-        iVar3 = piVar1[2];
-        if (piVar1[2] < piVar1[3])
-            iVar3 = piVar1[3];
-        piVar1[3] = iVar3;
+// The vertex and index buffers of a quad, kept in a list by their pool.
+struct QuadBuffers {
+    void*        mpVertices;                // +0x00
+    void*        mpIndices;                 // +0x04
+    QuadBuffers* mpNext;                    // +0x08
+    QuadBuffers* mpPrevious;                // +0x0c
+};
+struct QuadBuffersPool {
+    QuadBuffers* mpFirst;                   // +0x00
+    QuadBuffers* mpLast;                    // +0x04
+    int          mUsed;                     // +0x08
+    int          mPeak;                     // +0x0c
+
+    // The first free buffers; none when only the last ones are left.
+    __forceinline QuadBuffers* Allocate()
+    {
+        QuadBuffers* const buffers = mpFirst;
+        QuadBuffers* const next = buffers->mpNext;
+        if (next == mpLast)
+            return 0;
+        mpFirst = next;
+        next->mpPrevious = 0;
+        buffers->mpNext = 0;
+        buffers->mpPrevious = 0;
+        ++mUsed;
+        mPeak = mPeak > mUsed ? mPeak : mUsed;
+        return buffers;
     }
-    self[0x25] = iVar2b;
+};
+struct QuadSphere : s00fb1c10::SP::cTerrainSphere {
+    char             pad04[0x1d4 - 0x04];
+    int              mChunkRes;             // +0x1d4
+    char             pad1d8[0xa4c - 0x1d8];
+    QuadBuffersPool* mpQuadPool;            // +0xa4c
+};
+// A quad while it is set up.
+struct NewQuad {
+    QuadSphere*   mpSphere;                 // +0x00
+    NewQuad*      mpParent;                 // +0x04
+    NewQuad*      mpChildren[4];            // +0x08
+    int           mChunkRes;                // +0x18
+    int           mFace;                    // +0x1c
+    s00fb1c10::SP::FaceUV mFaceMin;         // +0x20
+    s00fb1c10::SP::FaceUV mFaceMax;         // +0x28
+    float         mFaceScale;               // +0x30
+    cSPVector3    mDirection;               // +0x34
+    char          pad40[0x6c - 0x40];
+    bool          mAtmosphereQuad;          // +0x6c
+    char          pad6d[0x90 - 0x6d];
+    bool          mDirtyVertices;           // +0x90
+    bool          mDirtyIndices;            // +0x91
+    char          pad92[0x94 - 0x92];
+    QuadBuffers*  mpBuffers;                // +0x94
+    char          pad98[0x154 - 0x98];
+    QuadDecalList mDecals;                  // +0x154
+    char          pad168[0x17c - 0x168];
+    s00fb1c10::SP::FaceUV mRibbonMin;       // +0x17c
+    s00fb1c10::SP::FaceUV mRibbonMax;       // +0x184
+};
+
+// The direction of a point of a cube face; u and v run from 0 to 1.
+static __forceinline void FaceDirection(cSPVector3& out, int face, float u, float v)
+{
+    const float a = u * 2.0f - 1.0f;
+    const float b = v * 2.0f - 1.0f;
+    const unsigned char* const axes = s00fb1c10::SP::g_cubeAxes[face >> 1];
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const float side = (face & 1) ? -scale : scale;
+    (&out.x)[axes[0]] = side * a;
+    (&out.x)[axes[1]] = scale * b;
+    (&out.x)[axes[2]] = side;
+}
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+// The small constant keeps a zero vector from dividing by zero.
+static __forceinline float LengthOf(const Vector3Base& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f); }
+static __forceinline cSPVector3 Scaled(const Vector3Base& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline Vector3Base Normalized(const Vector3Base& v) { return Scaled(v, 1.0f / LengthOf(v)); }
+
+// @ 0x00fb4e10
+// Sets the quad up for its part of a cube face: bounds, direction, buffers and the decals of its parent.
+void SphQuad::FUN_00fb4e10(int* owner, int arg3, unsigned int arg4, int* p5, int* p6, int arg7)
+{
+    NewQuad* const quad = (NewQuad*)this;
+    QuadSphere* const sphere = (QuadSphere*)owner;
+    NewQuad* const parent = (NewQuad*)arg3;
+    const int face = (int)arg4;
+    const s00fb1c10::SP::FaceUV& minimum = *(const s00fb1c10::SP::FaceUV*)p5;
+    const s00fb1c10::SP::FaceUV& maximum = *(const s00fb1c10::SP::FaceUV*)p6;
+
+    const int chunkRes = sphere->mChunkRes;
+    quad->mpSphere = sphere;
+    quad->mpParent = parent;
+    quad->mFace = face;
+    quad->mFaceMin = minimum;
+    quad->mFaceMax = maximum;
+    cSPVector3 direction;
+    const s00fb1c10::SP::FaceUV center = 0.5f * (quad->mFaceMin + quad->mFaceMax);
+    FaceDirection(direction, face, center.u, center.v);
+    const cSPVector3 unit(Normalized(direction));
+    quad->mDirection = unit;
+    quad->mAtmosphereQuad = arg7 == 2;
+    quad->mRibbonMin = minimum;
+    quad->mRibbonMax = maximum;
+    quad->mChunkRes = chunkRes;
+    sphere->GetMapSet();
+    quad->mpSphere->GetInfo();
+    quad->mFaceScale = parent ? parent->mFaceScale * 0.5f : 1.0f;
+    quad->mpBuffers = quad->mpSphere->mpQuadPool->Allocate();
     ((cTerrainSphereQuad*)this)->FUN_00faf890();
     ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->ApplyFaceAxes();
     SP::InitTerrainAtmosphereMesh();
     ((SP::cTerrainSphereQuad_s00fb_39b0*)this)->UpdateBoundsAndDraw(1);
-    *(unsigned char*)(self + 0x24) = 1;
-    *(unsigned char*)((char*)self + 0x91) = 1;
-    if (arg3 != 0) {
-        int n = (*(int*)(arg3 + 0x158) - *(int*)(arg3 + 0x154)) >> 4;
-        int off = 0;
-        if (n > 0) {
-            do {
-                ((FaceQuad*)this)->AddDecal((void*)*(int*)(off + *(int*)(arg3 + 0x154)));
-                off += 0x10;
-            } while (--n != 0);
-        }
+    quad->mDirtyVertices = true;
+    quad->mDirtyIndices = true;
+    if (parent) {
+        const int count = parent->mDecals.size();
+        for (int i = 0; i < count; ++i)
+            ((FaceQuad*)this)->AddDecal(parent->mDecals[i].mpDecal);
     }
 }
 } // namespace s00fb43b0

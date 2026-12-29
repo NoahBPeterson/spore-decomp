@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?HandleMessage@EventTool_ed60@migrated_bae6f0@@QAE_NIPAX@Z  00baed60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?Method@CModeObj@@QAEXHIPAX@Z  00ba48b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

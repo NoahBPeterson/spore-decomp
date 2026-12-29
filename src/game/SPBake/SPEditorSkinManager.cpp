@@ -1677,6 +1677,8 @@ extern float g_013f05ac;
 extern float g_01485378;
 
 // @ 0x004c5980
+// Saves the painted skin as three pictures: <name>__diffuse.tga, <name>__normal.tga and, from the normal map's alpha
+// channel, <name>__specular.tga.
 void Ed::Diag5980(const wchar_t* dir, const wchar_t* name)
 {
     ARef base;

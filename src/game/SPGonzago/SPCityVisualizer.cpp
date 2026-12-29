@@ -222,6 +222,10 @@ using SP::sMathRandom;
 #include "EA/Stopwatch.h"
 #include <float.h>
 #include "SP/cHerd.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/cSPCreatureCitizen.h"
+#include "SP/cCivilization.h"
 #include "SP/cSpeciesArchetype.h"
 #include "SP/cVarListSerializer.h"
 #include "cSPVector3.h"
@@ -1353,43 +1357,6 @@ class cAudioSystem {
 public:
     __forceinline IGameObject* GetSystemAT() { return (IGameObject*)EA::Audio::GetSystemAT(); }
 };
-class FixedVector3s {
-public:
-    FixedVector3s()
-    {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 100;
-    }
-
-    ~FixedVector3s()
-    {
-        if (mpBegin != mBuffer && mpBegin != nullptr)
-            operator delete[](mpBegin);
-    }
-
-    void push_back(const Vector3& rValue)
-    {
-        if (mpEnd < mpCapacity) {
-            *mpEnd = rValue;
-            ++mpEnd;
-        }
-    }
-
-    Vector3* mpBegin;           // +0x000
-    Vector3* mpEnd;             // +0x004
-    Vector3* mpCapacity;        // +0x008
-    Vector3 mBuffer[100];       // +0x00c
-};
-class IntVector {
-public:
-    int32_t* mpBegin;
-    int32_t* mpEnd;
-    int32_t* mpCapacity;
-    uint8_t mAllocator[0x0c];
-};
-static __forceinline bool FUN_00cf74c0() { return ((bool (__cdecl*)())&CivModeStrategy)(); }   // 0x00cf74c0
-static __forceinline bool FUN_00cf7a90() { return IsCivTriggerActive(); }   // 0x00cf7a90
 void __cdecl FUN_00af9cf0(IGameObject* pOwner, const Vector3* pDir, int32_t nA,
                           void* pOut);              // 0x00af9cf0
 void __cdecl FUN_00afd6d0(uint32_t nA, uint32_t nB, int32_t nC);            // 0x00afd6d0
@@ -1398,7 +1365,6 @@ Vector3 gEmptyPoint;                     // 0x0169ec28
 struct cArtifact_s00d5_de40;
 class cCityVisualizer_s00d5_d880 {
 public:
-    void AllegianceUpdate();            // 0x00d5d880
     void UpdateArtifacts();             // 0x00d5de40
 
     uint8_t mPad000[0x138];         // +0x0000
@@ -1547,7 +1513,7 @@ struct Viz {
     __forceinline void FUN_00d581b0() { ((cCityVisualizer*)this)->UpdatePolice(); }
     __forceinline void FUN_00d58d50() { ((cCityVisualizer*)this)->UpdateRubbledObjectReactions(); }
     __forceinline u32 SpaceOnlyTick() { return ((SP::cCityVisualizer*)this)->SpaceOnlyTick(); }   // 0xd5e0c0
-    __forceinline void AllegianceUpdate() { ((cCityVisualizer_s00d5_d880*)this)->AllegianceUpdate(); }   // 0xd5d880
+    __forceinline void AllegianceUpdate() { ((SP::cCityVisualizer*)this)->AllegianceUpdate(); }   // 0xd5d880
     __forceinline bool FUN_00d599a0(void* creature) { return ((cCityVisualizer*)this)->FUN_00d599a0(creature); }
     __forceinline void FUN_00d58ea0() { ((cCityVisualizer*)this)->UpdateAnimals(); }
     void UpdateBackgroundNoise();  // 0xd5b0c0
@@ -1742,7 +1708,7 @@ struct VO {
 void* FUN_00accec0(uchar* p, uchar* end, uchar* out);
 // declaration-only alias of the function defined below (0x00accec0): s00ad0510's FUN_00ad08f0 calls it out of line in the
 // retail build; the definition in this TU lets cl inline it
-void* FUN_00accf20(int end, int begin, int out);
+void* FUN_00accf20(int begin, int end, int out);
 bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
@@ -3250,20 +3216,18 @@ void* FUN_00accec0(uchar* p, uchar* end, uchar* out)
 }
 
 // @ 0x00accf20
-void* FUN_00accf20(int end, int begin, int out)
+void* FUN_00accf20(int begin, int end, int out)
 {
     if (end != begin) {
-        uchar* s = (uchar*)(end + 9);
         uchar* d = (uchar*)(out + 9);
+        uchar* s = (uchar*)(end + 9);
         do {
-            *(int*)(out - 0x20) = *(int*)(end - 0x20);
-            end -= 0x20; out -= 0x20;
-            d[-0x21] = s[-0x21];
-            d[-0x20] = s[-0x20];
-            ((VO*)(d - 0x1d))->FUN_00acbd90((int*)(s - 0x1d));
-            s -= 0x20; d -= 0x20;
+            end -= 0x20; s -= 0x20; out -= 0x20; d -= 0x20;
+            *(int*)out = *(int*)end;
+            d[-1] = s[-1];
+            d[0] = s[0];
+            ((VO*)(d + 3))->FUN_00acbd90((int*)(s + 3));
         } while (end != begin);
-        return d;
     }
     return (void*)out;
 }
@@ -4959,7 +4923,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
         mpEnd->list.b8   = mpEnd[-1].list.b8;
         mpEnd->list.b9   = mpEnd[-1].list.b9;
         mpEnd->list.vec.FUN_00aca9d0(&mpEnd[-1].list.vec);
-        FUN_00accf20((int)(mpEnd - 1), (int)pos, (int)mpEnd);
+        FUN_00accf20((int)pos, (int)(mpEnd - 1), (int)mpEnd);
         pos->key     = pValue->key;
         pos->list.b8 = pValue->list.b8;
         pos->list.b9 = pValue->list.b9;
@@ -5931,27 +5895,6 @@ extern "C" void __cdecl Start3dSoundByName_00571f80(u32 snd, u32 handle, float x
 extern u32 g_tab147ba00[];                           // 0x0147ba00
 u32 g_tab147b9f4[3] = { 0xb4423848, 0xb60c0964, 0x4821d898 };                           // 0x0147b9f4
 extern u32 g_tab01583e6c[];                          // 0x01583e6c
-static inline void StopSounds(Vec* hv)
-{
-    int i = 0;
-    if (((hv->end - hv->begin) & ~3) > 0) {
-        do {
-            u32 hh = ((u32*)hv->begin)[i];
-            AudioSystem* at = GetSystemAT();
-            if (at) {
-                at->Begin(0x347536b);
-                at->SetParam(0x3475385, hh);
-                at->SetParam(0x34753a0, 0);
-                at->Commit();
-            }
-            i++;
-        } while (i < (hv->end - hv->begin) >> 2);
-    }
-    u32* last = (u32*)hv->end;
-    u32* first = (u32*)hv->begin;
-    memcpy(first, last, (char*)last - (char*)last);
-    hv->end += -((((int)last - (int)first) >> 2)) * 4;
-}
 struct Viz_s00d5_b0c0 {
     void UpdateBackgroundNoise();                    // 0x00d5b0c0
     int  FUN_00d5b6c0();                             // 0x00d5b6c0
@@ -9457,147 +9400,234 @@ __declspec(noinline) void TribeTrailOwner::UpdateTrail()
     }
 }
 
+struct tSoundIds_00d5b0c0 {                          // eastl::vector<unsigned int, sp_vector_allocator>
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
+    __forceinline uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+static __forceinline uint32_t NewSoundId_00d5b0c0() { AudioSystem* const audio = GetSystemAT(); return audio ? audio->Create() : 0; }
+static __forceinline bool IsSoundPlaying_00d5b0c0(uint32_t id) { AudioSystem* const audio = GetSystemAT(); return audio && audio->IsPlaying(id); }
+static __forceinline void StopSound_00d5b0c0(uint32_t id)
+{
+    AudioSystem* const audio = GetSystemAT();
+    if (audio) {
+        audio->Begin(0x347536b);
+        audio->SetParam(0x3475385, id);
+        audio->SetParam(0x34753a0, 0);
+        audio->Commit();
+    }
+}
+static __forceinline bool InPlanner_00d5b0c0()
+{
+    const int mode = ((SimGlobal_s00d5_b0c0*)SP::TribeRelationshipManager())->mode;
+    return mode == 1 || mode == 2;
+}
+struct tGate_00d5b0c0 {                              // one of a city's four gates
+    char  mPad000[0x100];
+    struct tSpatial { void** mpVftable; } mSpatial;  // +0x100
+    char  mPad104[0x1d8 - 0x104];
+    int   mState;                                    // +0x1d8, 2 under a religious attack
+    int   mAttacker;                                 // +0x1dc
+    char  mPad1e0[0x20c - 0x1e0];
+    float mFirstLevel;                               // +0x20c
+    float mSecondLevel;                              // +0x210
+};
+struct tCitySpatial_00d5b0c0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual bool IsHidden();                     // +0x58
+};
+struct tCity_00d5b0c0 {
+    char mPad000[0x120];
+    tCitySpatial_00d5b0c0 mSpatial;                  // +0x120
+    char mPad124[0x29c - 0x124];
+    int  mCaptureStage;                              // +0x29c
+    bool mbCaptureChanged;                           // +0x2a0
+};
+struct tVisualizer_00d5b0c0 {                        // SP::cCityVisualizer
+    char  mPad000[0x38c];
+    void* mpAdmireObject;                            // +0x38c
+    char  mPad390[0xa64 - 0x390];
+    void** mpCitizensBegin;                          // +0xa64
+    void** mpCitizensEnd;                            // +0xa68
+    char  mPada6c[0xaf0 - 0xa6c];
+    City_s00d5_b0c0* mpCity;                         // +0xaf0
+    char  mPadaf4[0xb00 - 0xaf4];
+    tSoundIds_00d5b0c0 mCrowdSounds;                 // +0xb00
+    char  mPadb08[0xb14 - 0xb08];
+    int   mCurrentNoise;                             // +0xb14
+    float mHappyThreshold;                           // +0xb18
+    int   mAttackedGate;                             // +0xb1c
+    int   mTimedNoise;                               // +0xb20
+    char  mPadb24[4];
+    char  mTimer[0x20];                              // +0xb28
+    uint32_t mTimedNoiseDuration;                    // +0xb48
+    uint32_t mSirenId;                               // +0xb4c
+    uint32_t mCaptureMusicId;                        // +0xb50
+    bool  mbPlannerMusic;                            // +0xb54
+    float mCachedHappiness;                          // +0xb58
+    __forceinline void SetTimedNoise(int noise, uint32_t milliseconds)
+    {
+        mTimedNoise = noise;
+        mTimedNoiseDuration = milliseconds;
+        ((cSPTimer*)mTimer)->Restart();
+    }
+};
+
 // @ 0x00d5b0c0
+// Picks the sound a city's crowd should make now (calm, happy, a gate under attack, a riot, ...) and starts it when it
+// changes; also runs the capture music and the siren.
 __declspec(noinline) void Viz_s00d5_b0c0::UpdateBackgroundNoise()
 {
-    if (F<int>(this, 0xa64) == F<int>(this, 0xa68)) return;
+    tVisualizer_00d5b0c0* const self = (tVisualizer_00d5b0c0*)this;
+    if (self->mpCitizensBegin == self->mpCitizensEnd)
+        return;
 
-    int  noise = 1;
-    bool haveVec = false;
-    Vector3 v = { 0.0f, 0.0f, 0.0f };
-    Vector3 tmp;
+    int noise = 1;
+    bool atGate = false;
+    Vector3 gatePosition = { 0.0f, 0.0f, 0.0f };
 
-    if (CITY->FUN_00bd7df0()) noise = 2;
-    if (CITY->FUN_00bd7d00() > F<float>(this, 0xb18)) noise = 3;
+    if (self->mpCity->FUN_00bd7df0())
+        noise = 2;
+    if (self->mpCity->FUN_00bd7d00() > self->mHappyThreshold)
+        noise = 3;
 
-    if (F<int>(this, 0xb20) < 8) {
-        float delta = CITY->FUN_00bd7d00() - F<float>(this, 0xb58);
-        F<float>(this, 0xb58) = CITY->FUN_00bd7d00();
-        if (delta > 2.0f) {
-            F<int>(this, 0xb20) = 5;
-            F<u32>(this, 0xb48) = 3000;
-            ((cSPTimer*)((char*)this + 0xb28))->Restart();
-        } else if (delta < -2.0f) {
-            F<int>(this, 0xb20) = 6;
-            F<u32>(this, 0xb48) = 3000;
-            ((cSPTimer*)((char*)this + 0xb28))->Restart();
-        } else if (F<int>(this, 0x38c) != 0) {
-            F<int>(this, 0xb20) = 7;
-            F<u32>(this, 0xb48) = 2000;
-            ((cSPTimer*)((char*)this + 0xb28))->Restart();
-        }
-        if (CITY->FUN_00c004c0(0)) noise = 4;
+    if (self->mTimedNoise < 8) {
+        const float change = ((City_s00bd_7d00*)self->mpCity)->FUN_00bd7d00() - self->mCachedHappiness;
+        self->mCachedHappiness = self->mpCity->FUN_00bd7d00();
+        if (change > 2.0f)
+            self->SetTimedNoise(5, 3000);
+        else if (change < -2.0f)
+            self->SetTimedNoise(6, 3000);
+        else if (self->mpAdmireObject)
+            self->SetTimedNoise(7, 2000);
+        if (self->mpCity->FUN_00c004c0(0))
+            noise = 4;
     }
 
-    if (CITY->FUN_00bd8f30()) {
-        int pid = ((SP::cGameNounManager*)NounManager())->GetPlayerPoliticalID();
-        int found = -1, other = -1;
-        bool sawOwn = false;
-        for (int i = 0; i < 4; i++) {
-            void* c = CITY->FUN_00bd8d60(i);
-            if (F<int>(c, 0x1d8) == 2) {
-                if (i == F<int>(this, 0xb1c)) sawOwn = true;
-                if (F<int>(c, 0x1dc) == pid) found = i;
-                else other = i;
+    if (self->mpCity->FUN_00bd8f30()) {
+        const int player = (int)SP::NounManager()->GetPlayerPoliticalID();
+        int i = 0;
+        int own = -1;
+        bool stillAttacked = false;
+        int other = -1;
+        for (; i < 4; ++i) {
+            tGate_00d5b0c0* const gate = (tGate_00d5b0c0*)self->mpCity->FUN_00bd8d60(i);
+            if (gate->mState == 2) {
+                if (i == self->mAttackedGate)
+                    stillAttacked = true;
+                if (gate->mAttacker == player)
+                    own = i;
+                else
+                    other = i;
             }
         }
-        if (found > -1) other = found;
-        else if (sawOwn) other = F<int>(this, 0xb1c);
-        F<int>(this, 0xb1c) = other;
-        void* c2 = CITY->FUN_00bd8d60(other);
-        if (F<float>(c2, 0x20c) > 0.85f) {
-            noise = 0xb;
-            haveVec = true;
-        } else if (F<float>(c2, 0x210) > 0.85f) {
-            noise = 0xc;
-            haveVec = true;
-        }
-        if (haveVec) {
-            Vector3* p = VC0_s00d5_b0c0<Vector3*>((char*)c2 + 0x100, 0x2c / 4);
-            ((u32*)&v)[0] = ((u32*)p)[0]; ((u32*)&v)[1] = ((u32*)p)[1]; ((u32*)&v)[2] = ((u32*)p)[2];
+        if (own > -1)
+            other = own;
+        else if (stillAttacked)
+            other = self->mAttackedGate;
+        self->mAttackedGate = other;
+        tGate_00d5b0c0* const gate = (tGate_00d5b0c0*)self->mpCity->FUN_00bd8d60(other);
+        if (gate->mFirstLevel > 0.85f) {
+            noise = 11;
+            atGate = true;
+            gatePosition = *VC0_s00d5_b0c0<Vector3*>(&gate->mSpatial, 0x2c / 4);
+        } else if (gate->mSecondLevel > 0.85f) {
+            noise = 12;
+            atGate = true;
+            gatePosition = *VC0_s00d5_b0c0<Vector3*>(&gate->mSpatial, 0x2c / 4);
         }
     } else {
-        F<int>(this, 0xb1c) = -1;
+        self->mAttackedGate = -1;
     }
 
-    Vec* members = CITY->GetMembers();
-    if ((u32)((members->end - members->begin) >> 2) < 2 && SP::GetCurrentGameMode() == SP::kSpaceMode)
+    if (((tSoundIds_00d5b0c0*)self->mpCity->GetMembers())->size() < 2 && SP::GetCurrentGameMode() == SP::kSpaceMode)
         noise = 0;
 
-    u32 h = F<u32>(this, 0xb50);
-    if (h != 0) {
-        AudioSystem* at = GetSystemAT();
-        if (at == 0 || !at->IsPlaying(h)) {
-            F<u32>(this, 0xb50) = 0;
-            F<bool>(this, 0xb54) = false;
-        }
+    if (self->mCaptureMusicId && !IsSoundPlaying_00d5b0c0(self->mCaptureMusicId)) {
+        self->mCaptureMusicId = 0;
+        self->mbPlannerMusic = false;
     }
-    if (F<u32>(this, 0xb50) != 0 && F<bool>(this, 0xb54)) {
-        int mode = ((SimGlobal_s00d5_b0c0*)SP::TribeRelationshipManager())->mode;
-        if (mode != 1 && mode != 2) {
-            PostSoundMessage(F<u32>(this, 0xb50), 0);
-            F<bool>(this, 0xb54) = false;
-            F<u32>(this, 0xb50) = 0;
+    if (self->mCaptureMusicId && self->mbPlannerMusic && !InPlanner_00d5b0c0()) {
+        PostSoundMessage(self->mCaptureMusicId, 0);
+        self->mbPlannerMusic = false;
+        self->mCaptureMusicId = 0;
+    }
+
+    if (((tCity_00d5b0c0*)self->mpCity)->mbCaptureChanged) {
+        const bool inPlanner = InPlanner_00d5b0c0();
+        self->SetTimedNoise(((tCity_00d5b0c0*)self->mpCity)->mCaptureStage + 8, 10000);
+        self->mCaptureMusicId = NewSoundId_00d5b0c0();
+        if (inPlanner) {
+            RecordEvent2(g_tab147ba00[((tCity_00d5b0c0*)self->mpCity)->mCaptureStage], self->mCaptureMusicId);
+            self->mbPlannerMusic = true;
+        } else if (!((tCity_00d5b0c0*)self->mpCity)->mSpatial.IsHidden()) {
+            Vector3 position;
+            self->mpCity->FUN_00bd9480(&position);
+            Start3dSoundByName_00571f80(g_tab147b9f4[((tCity_00d5b0c0*)self->mpCity)->mCaptureStage], self->mCaptureMusicId, position.x, position.y, position.z);
         }
     }
 
-    if (F<char>(CITY, 0x2a0) != 0) {
-        int mode = ((SimGlobal_s00d5_b0c0*)SP::TribeRelationshipManager())->mode;
-        bool indoors = (mode == 1 || mode == 2);
-        F<int>(this, 0xb20) = F<int>(CITY, 0x29c) + 8;
-        F<u32>(this, 0xb48) = 10000;
-        ((cSPTimer*)((char*)this + 0xb28))->Restart();
-        AudioSystem* at = GetSystemAT();
-        u32 nh = at ? at->Create() : 0;
-        F<u32>(this, 0xb50) = nh;
-        if (indoors) {
-            RecordEvent2(g_tab147ba00[F<int>(CITY, 0x29c)], nh);
-            F<bool>(this, 0xb54) = true;
-        } else if (!VC0_s00d5_b0c0<bool>((char*)CITY + 0x120, 0x58 / 4)) {
-            CITY->FUN_00bd9480(&tmp);
-            Start3dSoundByName_00571f80(g_tab147b9f4[F<int>(CITY, 0x29c)], F<u32>(this, 0xb50), tmp.x, tmp.y, tmp.z);
-        }
-    }
-
-    u64 elapsed = ((cSPTimer*)((char*)this + 0xb28))->GetElapsedTime();
-    if (elapsed < (u64)F<u32>(this, 0xb48) && F<int>(this, 0xb20) != 0)
-        noise = F<int>(this, 0xb20);
+    if (((cSPTimer*)self->mTimer)->GetElapsedTime() < self->mTimedNoiseDuration && self->mTimedNoise)
+        noise = self->mTimedNoise;
     else
-        F<int>(this, 0xb20) = 0;
+        self->mTimedNoise = 0;
 
-    if (noise != F<int>(this, 0xb14)) {
-        Vec* hv = (Vec*)((char*)this + 0xb00);
-        F<int>(this, 0xb14) = noise;
-        if (hv->begin != hv->end)
-            StopSounds(hv);
-        if (noise != 0) {
-            Vector3* pos;
-            if (haveVec) pos = &v;
-            else pos = VC1_s00d5_b0c0<Vector3*, Vector3*>(CITY, 0x58 / 4, &tmp);
-            ((Creature_s00d5_b0c0*)F<void*>(F<void*>(this, 0xa64), 0))->StartIndependentSound(g_tab01583e6c[noise], pos, hv);
+    if (noise != self->mCurrentNoise) {
+        self->mCurrentNoise = noise;
+        if (!self->mCrowdSounds.empty()) {
+            for (int i = 0; i < (int)self->mCrowdSounds.size(); ++i)
+                StopSound_00d5b0c0(self->mCrowdSounds.mpBegin[i]);
+            self->mCrowdSounds.clear();
+        }
+        if (noise) {
+            Vector3 center;
+            const Vector3* const position = atGate ? &gatePosition : VC1_s00d5_b0c0<Vector3*, Vector3*>(self->mpCity, 0x58 / 4, &center);
+            ((Creature_s00d5_b0c0*)*self->mpCitizensBegin)->StartIndependentSound(g_tab01583e6c[noise], (void*)position, &self->mCrowdSounds);
         }
     }
 
-    if (CivModeStrategyGet()->FUN_00cf7a90())
-        CITY->FUN_00c00510(0);
+    if (((bool (__fastcall*)(void*))&IsCivTriggerActive)(CivModeStrategy()))
+        self->mpCity->FUN_00c00510(0);
 
-    if (CITY->FUN_00c004c0(0)) {
-        if (F<u32>(this, 0xb4c) == 0) {
-            AudioSystem* at = GetSystemAT();
-            F<u32>(this, 0xb4c) = at ? at->Create() : 0;
-            CITY->FUN_00bd9480(&tmp);
-            Start3dSoundByName_00571f80(0xc0ba2669, F<u32>(this, 0xb4c), tmp.x, tmp.y, tmp.z);
+    if (self->mpCity->FUN_00c004c0(0)) {
+        if (!self->mSirenId) {
+            self->mSirenId = NewSoundId_00d5b0c0();
+            Vector3 position;
+            self->mpCity->FUN_00bd9480(&position);
+            Start3dSoundByName_00571f80(0xc0ba2669, self->mSirenId, position.x, position.y, position.z);
         }
-    } else if (F<u32>(this, 0xb4c) != 0) {
-        u32 bh = F<u32>(this, 0xb4c);
-        AudioSystem* at = GetSystemAT();
-        if (at) {
-            at->Begin(0x347536b);
-            at->SetParam(0x3475385, bh);
-            at->SetParam(0x34753a0, 0);
-            at->Commit();
-        }
-        F<u32>(this, 0xb4c) = 0;
+    } else if (self->mSirenId) {
+        StopSound_00d5b0c0(self->mSirenId);
+        self->mSirenId = 0;
     }
 }
 
@@ -10631,90 +10661,161 @@ void SP::cCityVisualizer::ActivateWorshipPosture()
     mWorshipSync = sMathRandom.RandomUint32Uniform(3);
 }
 
-// @ 0x00d5d880
-__declspec(noinline) void cCityVisualizer_s00d5_d880::AllegianceUpdate()
+// eastl::fixed_vector<SP::cCity::tAllegianceInfo, 64>
+struct AllegianceInfoVector {
+    SP::cCity::tAllegianceInfo* mpBegin;
+    SP::cCity::tAllegianceInfo* mpEnd;
+    SP::cCity::tAllegianceInfo* mpCapacity;
+    u32 mAllocator[2];
+    u32 mBufferHeader;                                     // 0: the buffer is not a heap block
+    SP::cCity::tAllegianceInfo mBuffer[64];
+    __forceinline AllegianceInfoVector()
+    {
+        mBufferHeader = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mpBegin + 64;
+    }
+    __forceinline ~AllegianceInfoVector()
+    {
+        if (mpBegin && ((ArrayHeader*)mpBegin)[-1].mAlloc != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const SP::cCity::tAllegianceInfo& operator[](int i) const { return mpBegin[i]; }
+};
+// spstl::fixed_vector_map<unsigned int, cSPColorRGB, 20>
+struct CivColorMap {
+    cCityPointEntry* mpBegin;
+    cCityPointEntry* mpEnd;
+    cCityPointEntry* mpCapacity;
+    u32 mAllocator;
+    cCityPointEntry* mpPool;                               // +0x10
+    u32 mReserved;
+    u32 mBuffer[4 * 20];                                   // +0x18
+    KeyPairCompare mCompare;                               // +0x158
+    __forceinline CivColorMap()
+    {
+        mpPool = (cCityPointEntry*)mBuffer;
+        mpBegin = mpEnd = (cCityPointEntry*)mBuffer;
+        mpCapacity = mpBegin + 20;
+    }
+    __forceinline ~CivColorMap()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    cSPColorRGB& operator[](const uint32_t& nCivID) { return *(cSPColorRGB*)((cCityPointMap*)this)->FUN_00d5d430(&nCivID); }
+};
+// eastl::fixed_vector<cSPVector3, 100>, the points or colors of an effect with 100 particles
+struct EffectParamVector {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    u32 mAllocator;
+    cSPVector3* mpPool;                                    // +0x10
+    u32 mReserved;
+    float mBuffer[3 * 100];                                // +0x18
+    __forceinline EffectParamVector() { SetToPool(); }
+    __forceinline EffectParamVector(unsigned nCount, const Vector3& value)
+    {
+        SetToPool();
+        ((Vec3Slots*)this)->DoInsertValue(nCount, &value);
+    }
+    __forceinline ~EffectParamVector()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    __forceinline void SetToPool()
+    {
+        mpPool = (cSPVector3*)mBuffer;
+        mpBegin = mpEnd = (cSPVector3*)mBuffer;
+        mpCapacity = mpBegin + 100;
+    }
+    __forceinline void push_back(const Vector3& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cSPVector3(value);
+        else
+            ((Vec12*)this)->DoAssignValues(mpEnd, value);
+    }
+};
+static __forceinline cSPVector3 UpDirection(const cSPVector3& position)
 {
-    if (mpParticleEffect == nullptr) {
-        IGameObject* pEffects = (IGameObject*)SP::EffectsManager();
-        IGameObject* pOld = mpParticleEffect;
-        if (pOld != nullptr) {
-            mpParticleEffect = nullptr;
-            pOld->Release();
+    float fLengthSq = position.z * position.z;
+    fLengthSq += position.y * position.y;
+    fLengthSq += position.x * position.x;
+    const float fInverse = 1.0f / (float)sqrt(fLengthSq + 1e-08f);
+    return cSPVector3(position.x * fInverse, position.y * fInverse, position.z * fInverse);
+}
+static __forceinline cSPVector3 Translated(const cSPVector3& offset, const cSPVector3& position)
+{
+    return cSPVector3(offset.x + position.x, offset.y + position.y, offset.z + position.z);
+}
+
+// @ 0x00d5d880
+// Shows above each citizen that another civilization has converted a particle in the color of that civilization.
+void SP::cCityVisualizer::AllegianceUpdate()
+{
+    typedef EA::Swarm::cIVisualEffect Effect;
+    const Effect::tFloatParamType kPositions = (Effect::tFloatParamType)13;
+    const Effect::tFloatParamType kColors = (Effect::tFloatParamType)6;
+
+    EA::AutoRefCount<Effect>& effect = mpCityAllegianceEffect;
+    if (!effect) {
+        if (::SP::EffectsManager()->CreateVisualEffect(0xb25264a1, 0, effect.AsPPTypeParam())) {
+            EffectParamVector none(100, gEmptyPoint);
+            effect->SetVectorParams(kPositions, none.mpBegin, 100);
+            effect->SetVectorParams(kColors, none.mpBegin, 100);
         }
-        if (pEffects->Slot2c() != 0) {
-            FixedVector3s points;
-            points.push_back(gEmptyPoint);
-            mpParticleEffect->Slot40();
-            mpParticleEffect->Slot40();
-        }
-        if (mpParticleEffect == nullptr)
+        if (!effect)
             return;
     }
 
-    int32_t nSirens = 0;
-    FUN_00cf74c0();
-    if (!FUN_00cf7a90() && mppSirenIds != mppSirenEnd) {
-        IntVector sirenIds;
-        ((ThisCall*)mpCity)->FUN_00bdf750(&sirenIds);
-        FixedVector3s positions;
-        FixedVector3s targets;
-        for (int32_t i = 0; i < (int32_t)((uint8_t*)sirenIds.mpEnd - (uint8_t*)sirenIds.mpBegin) / 8; ++i) {
-            uint32_t civID = ((uint32_t*)sirenIds.mpBegin)[i * 2];
-            SP::cCivilization* pObject = ((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(civID);
-            if (pObject != nullptr) {
-                Vector3* pPoint = (Vector3*)((cCityPointMap*)&targets)->FUN_00d5d430((const uint32_t*)((uint8_t*)sirenIds.mpBegin + i * 8));
-                pPoint->x = *(float*)((uint8_t*)pObject + 0xc4);
-                pPoint->y = *(float*)((uint8_t*)pObject + 0xc8);
-                pPoint->z = *(float*)((uint8_t*)pObject + 0xcc);
-            }
+    int nCount = 0;
+    if (!((bool (__fastcall*)(void*))IsCivTriggerActive)(CivModeStrategy()) && mCitizens.mpBegin != mCitizens.mpEnd) {
+        AllegianceInfoVector allegiances;
+        ((CityFlatten*)mpCity.mpObject)->Flatten5a4((PairVec*)&allegiances);
+        CivColorMap colors;
+        for (int i = 0; i < allegiances.size(); ++i) {
+            ::SP::cCivilization* const pCivilization = ((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(allegiances[i].civId);
+            if (pCivilization)
+                colors[allegiances[i].civId] = pCivilization->mPrimaryColor;
         }
 
-        int32_t nCount = 0;
-        IGameObject* pCiv = AsCity(mpCity)->GetCivilization();
-        IGameObject* pEmpire = (IGameObject*)pCiv->Slot4c();
-        int32_t* pSiren = (int32_t*)mppSirenIds;
-        int32_t* pSirenEnd = (int32_t*)mppSirenEnd;
-        FixedVector3s targets2;
-        while (pSiren != pSirenEnd && nCount < 100) {
-            int32_t nNoun = *pSiren;
-            IGameObject* pObject = *(IGameObject**)(nNoun + 0xff0);
-            if (pObject != pEmpire) {
-                Vector3 pos;
-                pos.x = *(float*)((uint8_t*)pObject + 0xc4);
-                pos.y = *(float*)((uint8_t*)pObject + 0xc8);
-                pos.z = *(float*)((uint8_t*)pObject + 0xcc);
-                float fRadius = *(float*)((uint8_t*)pObject + 0xd0)
-                              - *(float*)((uint8_t*)pObject + 0xd4) + 2.0f;
-                float fScale = 1.0f / (float)(sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) + 1e-08);
-                Vector3 target;
-                target.x = fScale * pos.x * fRadius + pos.x;
-                target.y = fScale * pos.y * fRadius + pos.y;
-                target.z = fScale * pos.z * fRadius + pos.z;
-                positions.push_back(target);
-                targets2.push_back(*(const Vector3*)((cCityPointMap*)&targets)->FUN_00d5d430((const uint32_t*)&pObject));
-                nCount = nCount + 1;
+        const uint32_t nOwnerID = mpCity->GetCivilization()->GetPoliticalID();
+        EffectParamVector positions;
+        EffectParamVector tints;
+        typedef const EA::AutoRefCount< ::SP::cSPCreatureCitizen>* CitizenIterator;
+        for (CitizenIterator it = mCitizens.mpBegin, pEnd = mCitizens.mpEnd; it != pEnd && nCount < 100; ++it) {
+            ::SP::cSPCreatureCitizen* const pCitizen = it->mpObject;
+            const uint32_t nCivID = ((CCitizen*)pCitizen)->mnState;
+            if (nCivID != nOwnerID) {
+                const ::SP::cSpatialObject& spatial = *pCitizen;
+                const cSPVector3 position(spatial.GetPosition());
+                const cSPBoundingBox& extents = spatial.GetLocalExtents();
+                const float fHeight = extents.mMax.z - extents.mMin.z + 2.0f;
+                positions.push_back(Translated(Scaled(UpDirection(position), fHeight), position));
+                tints.push_back((const Vector3&)colors[nCivID]);
+                ++nCount;
             }
-            ++pSiren;
         }
-
-        int32_t nFill = 100 - nCount;
-        while (nFill != 0) {
+        for (int i = nCount; i < 100; ++i) {
             positions.push_back(gEmptyPoint);
-            targets2.push_back(gEmptyPoint);
-            --nFill;
+            tints.push_back(gEmptyPoint);
         }
         if (nCount > 0) {
-            mpParticleEffect->Slot40();
-            mpParticleEffect->Slot40();
-        }
-        if (nCount > 0) {
-            if (mpParticleEffect->Slot10())
-                return;
-            mpParticleEffect->SetActive(false);
-            return;
+            effect->SetVectorParams(kPositions, positions.mpBegin, 100);
+            effect->SetVectorParams(kColors, tints.mpBegin, 100);
         }
     }
-    mpParticleEffect->Slot0c(0);
+
+    if (nCount > 0) {
+        if (!effect->IsRunning())
+            effect->Start((Effect::tTransitionType)0);
+    } else {
+        effect->Stop((Effect::tTransitionType)0);
+    }
 }
 
 // an artifact in retail's layout: its cSpatialObject at +0x34

@@ -3,4 +3,3 @@
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
 # None FAILed.
 00eaf490  206  do_copy_backward_Music(first,last,dst): eastl copy_backward - steps both iterators back by 0x6c and copies the 5 dwords plus the three begin/end/cap dwords of each vector (no operator=). Complete; difftest UNSUPPORTED (no valid inputs). The dual-induction loop was software-pipelined by the compiler, reordering the loads.
-00eaf8d0  991  PlayerMusic::MoveNote(index, numMoved) (PDB candidate SP::Audio::cPlayerCityMusic::MoveNote): removes the note at index from the four parallel vectors (memcpy-shift the tail, decrement end), re-inserts the saved values through the same fast/slow push_back paths, then re-emits the four trace channel groups. Complete; difftest UNSUPPORTED (no valid inputs). Same conversion and push_back differences as AddNote.

@@ -1,3 +1,6 @@
+015b15c4 gLightBlend
+015b15c8 gLightCountA
+015b15cc gLightCountB
 016d6974 gTerrainRefD
 016d698c gTerrainRefDefault
 016d6990 gTerrainRefA

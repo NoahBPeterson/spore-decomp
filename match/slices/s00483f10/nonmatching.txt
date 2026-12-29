@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00483f10  1592  Update: complete; Vec3 member copies use lea/lea inline operator= in original, frame temps differ (our /Od body is 963B vs retail 1718B); equiv PASS 300 valid 66.8% cov, src copy PASS 280 valid 74.9%

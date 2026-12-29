@@ -2,6 +2,7 @@
 // aligned vector, and the functions still unmatched there are built with other flags.
 
 #include "game/types.h"
+#include <math.h>
 #include "hkBool.h"
 #include "hkMatrix3.h"
 
@@ -252,4 +253,99 @@ void hkSimpleConstraintUtil_getPointVelocity(const hkSimpleConstraintInfo_s010be
 	out.y = linear.y + angularA.y;
 	out.z = linear.z + angularA.z;
 	out.w = 0.0f;
+}
+
+// ---- hkSimpleConstraintUtil_Collide ----
+// Constraint working block (the object param_2 the Collide/applyImpulse pair share):
+//   +0x00..+0x08  unused (the +0x0c field is cleared)
+//   +0x10         the normal velocity D squared / restitution term
+//   +0x14         the bounce factor (BIAS)
+//   +0x18         the contact-separation distance
+//   +0x1c         the accumulated normal impulse
+//   +0x20         the friction factor
+//   +0x1c/+0x0c   cleared on exit
+struct hkSimpleConstraintWork_s010bee60
+{
+	hkReal m_unk00[4];      // +0x00
+	hkReal m_d;             // +0x10
+	hkReal m_bias;          // +0x14
+	hkReal m_separation;    // +0x18
+	hkReal m_impulse;       // +0x1c
+	hkReal m_friction;      // +0x20
+};
+
+static __forceinline float hkMax_010bf980(float a, float b) { return a > b ? a : b; }
+
+static __forceinline void hkRotate_010bf980(hkVector4& out, const hkVector4* columns, const hkVector4& v)
+{
+	out.x = columns[0].x * v.x + columns[1].x * v.y + columns[2].x * v.z;
+	out.y = columns[0].y * v.x + columns[1].y * v.y + columns[2].y * v.z;
+	out.z = columns[0].z * v.x + columns[1].z * v.y + columns[2].z * v.z;
+	out.w = 0.0f;
+}
+
+// @ 0x010bf980
+float hkSimpleConstraintUtil_Collide(const float* m,
+                                     hkSimpleConstraintWork_s010bee60& work,
+                                     float* sa,
+                                     float* sb)
+{
+	const hkVector4* const rows = (const hkVector4*)(m + 0x110 / 4);           // the friction rows: normal, then the two tangents
+	const hkVector4* const invMass = (const hkVector4*)(m + 0x140 / 4);
+	hkFrameVector_s010bf800 remainder;
+	hkFrameVector_s010bf800 vectors[2];
+	hkFrameVector_s010bf800& velocity = vectors[0];
+	hkFrameVector_s010bf800& impulse = vectors[1];
+
+	hkSimpleConstraintUtil_getPointVelocity(*(const hkSimpleConstraintInfo_s010bee60*)m, (const hkVector4*)sa, (const hkVector4*)sb, *(hkVector4*)&velocity);
+	if (velocity.x > work.m_separation)
+	{
+		velocity.x = work.m_separation;
+		if (work.m_separation >= work.m_impulse)
+			return 0.0f;
+	}
+
+	impulse.w = 0.0f;
+	velocity.x = -velocity.x;
+	velocity.y = -velocity.y;
+	velocity.z = -velocity.z;
+	velocity.x *= work.m_bias + 1.0f;
+	velocity.x += work.m_impulse;
+	hkRotate_010bf980(impulse, invMass, velocity);
+
+	hkFrameVector_s010bf800 squares;
+	squares.x = impulse.x * impulse.x;
+	squares.y = impulse.y * impulse.y;
+	squares.z = impulse.z * impulse.z;
+	const float friction = work.m_d;
+	if (squares.z + squares.y > friction * friction * squares.x)
+	{
+		impulse.w = 0.0f;
+		const float tangential = (float)fabs(impulse.y) + (float)fabs(impulse.z);
+		const float normal = velocity.x * rows[0].w;
+		*(volatile float*)&impulse.x = normal;      // volatile: retail keeps this component in memory
+		velocity.x -= normal * rows[0].x;
+		velocity.y -= normal * rows[0].y;
+		remainder.z = velocity.z - normal * rows[0].z;
+		remainder.w = remainder.z * rows[2].y;
+		float tangent1 = (velocity.y * rows[1].y - remainder.w) * rows[1].w;
+		float tangent2 = (remainder.z * rows[2].z - remainder.w) * rows[1].w;
+		const float lengthSqr = tangent1 * tangent1 + tangent2 * tangent2;
+		float limit = *(volatile float*)&impulse.x * work.m_d;
+		limit *= limit;
+		if (lengthSqr > limit)
+		{
+			const float scale = (float)sqrt((limit / lengthSqr));
+			tangent1 *= scale;
+			tangent2 *= scale;
+		}
+		impulse.y = tangent1;
+		impulse.z = tangent2;
+		float extra = hkMax_010bf980(0.0f, (velocity.x - tangent1 * rows[1].x - tangent2 * rows[2].x) * rows[0].w);
+		extra = *(volatile float*)&impulse.x + extra;
+		impulse.x = extra + tangential * work.m_friction;
+	}
+
+	hkSimpleConstraintUtil_applyImpulse(m, &impulse.x, sa, sb);
+	return impulse.x;
 }

@@ -5502,7 +5502,7 @@ class hkBool_s0111_bc80
 {
 public:
 	hkBool_s0111_bc80() {}
-	hkBool_s0111_bc80(bool b) : m_bool(b ? 1 : 0) {}
+	hkBool_s0111_bc80(bool b) { m_bool = b; }
 	operator bool() const { return m_bool != 0; }
 	char m_bool;
 };
@@ -5558,7 +5558,7 @@ public:
 	const hkVector4_s0111_bc80* m_vertices;
 	hkInplaceArray_s0111_bc80<hkGeomEdge_s0111_bc80, 128> m_edges;
 	hkGeomHull_s0111_bc80() : m_vertices(0) {}
-	void initializeWithVertex(uint16_t v);
+	void initializeWithVertex(int v);
 	void initializeWithLine(int a, int b);
 	void initializeWithTriangle(int a, int b, int c);
 };
@@ -5591,8 +5591,8 @@ __forceinline void removeCollinearVertices(hkArray_s0111_bc80<hkVector4_s0111_bc
 __forceinline void weldXsortedVertices(float tolerance, hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int& outCount);
 __forceinline void markRedundantVertices(hkGeomHull_s0111_bc80& hull, int first, int last,
 	const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkBool_s0111_bc80& changed);
-extern void FUN_0111bc80_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkArray_s0111_bc80<hkVector4_s0111_bc80>* verts,
-	int first, int last, hkGeomHull_s0111_bc80& hull);
+void hkGeomConvexHullBuilder_buildHullRecursive(const hkGeomConvexHullTolerances_s0111_bc80& tolerances,
+	hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int first, int last, hkGeomHull_s0111_bc80& hull);
 __forceinline int mergeHulls(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkGeomHull_s0111_bc80& a, hkGeomHull_s0111_bc80& b, hkGeomHull_s0111_bc80& out);
 extern hkBool_s0111_bc80 FUN_011228f0_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, const hkVector4_s0111_bc80* vertices,
 	int numVertices, hkGeomHull_s0111_bc80& hull, hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts);
@@ -5613,7 +5613,7 @@ public:
 };
 
 // @ 0x0111c6e0
-void hkGeomHull_s0111_bc80::initializeWithVertex(uint16_t v)
+__declspec(noinline) void hkGeomHull_s0111_bc80::initializeWithVertex(int v)
 {
 	m_edges.m_size = 0;
 	hkGeomEdge_s0111_bc80 e;
@@ -5667,7 +5667,7 @@ void hkGeomConvexHullBuilder_s0111_bc80::buildConvexHull(const hkGeomConvexHullT
 			for (int i = 0; i < outVertices.m_size; ++i)
 				outVertices.m_data[i].w = 0.0f;
 			hull.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, &outVertices, 0, outVertices.m_size - 1, hull);
+			hkGeomConvexHullBuilder_buildHullRecursive(tolerances, outVertices, 0, outVertices.m_size - 1, hull);
 			removeUnusedVertices(hull, outVertices);
 			removeFlaggedVertices(outVertices);
 			markRedundantVertices(hull, 0, outVertices.m_size - 1, tolerances, changed);
@@ -5678,90 +5678,135 @@ void hkGeomConvexHullBuilder_s0111_bc80::buildConvexHull(const hkGeomConvexHullT
 		convertFromUnitCube(outVertices, scale, center);
 }
 
-// @ 0x0111bc80
-void FUN_0111bc80_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, hkArray_s0111_bc80<hkVector4_s0111_bc80>* verts,
-	int first, int last, hkGeomHull_s0111_bc80& hull)
+// The arrays behind a hull that is only needed while the convex hull is built. Its constructor is the same code
+// as that of the MOPP code assembler's array holder.
+struct MoppInplaceEntry { int m_w[2]; };
+template <class T> class hkArray_s0111_c7f0
 {
-	int count = 0;
-	const int end = last + 1;
-	int i = first;
-	if (end - first > 3)
+public:
+	enum { CAPACITY_MASK = 0x3FFFFFFF, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
+	T* m_data; int m_size; int m_capacityAndFlags;
+	hkArray_s0111_c7f0(T* buffer, int size, int capacity)
+		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
+	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
+	void reserve(int n)
 	{
-		for (; i + 4 <= end; i += 4)
+		if (getCapacity() < n)
 		{
-			count += (verts->m_data[i].w == 0.0f);
-			count += (verts->m_data[i + 1].w == 0.0f);
-			count += (verts->m_data[i + 2].w == 0.0f);
-			count += (verts->m_data[i + 3].w == 0.0f);
+			int cap2 = 2 * getCapacity();
+			int newSize = (n < cap2) ? cap2 : n;
+			hkArrayUtil_s0107::_reserveExactly(this, newSize, (int)sizeof(T));
 		}
 	}
-	for (; i < end; ++i)
-		count += (verts->m_data[i].w == 0.0f);
-
-	if (count < 4)
+	void setSize(int n) { reserve(n); m_size = n; }
+};
+template <class T, unsigned N> class hkInplaceArray_s0111_c7f0 : public hkArray_s0111_c7f0<T>
+{
+public:
+	hkInplaceArray_s0111_c7f0() : hkArray_s0111_c7f0<T>(m_storage, 0, N) {}
+	T m_storage[N];
+};
+struct MoppInplaceArrayHolder
+{
+	int m_unk0;
+	hkInplaceArray_s0111_c7f0<MoppInplaceEntry, 128> m_array;
+	__declspec(noinline) MoppInplaceArrayHolder();   // 0x0111cc90
+};
+class hkGeomHullStorage_s0111_bc80 : public MoppInplaceArrayHolder
+{
+public:
+	__forceinline ~hkGeomHullStorage_s0111_bc80()
 	{
-		hull.m_vertices = verts->m_data;
-		hkInplaceArray_s0111_bc80<int, 3> zeroVertices;
-		for (int j = first; j < end; ++j)
-			if (verts->m_data[j].w == 0.0f)
-				zeroVertices.pushBack(j);
-		if (count != 0)
+		if ((m_array.m_capacityAndFlags & hkArray_s0111_bc80<hkGeomEdge_s0111_bc80>::DONT_DEALLOCATE_FLAG) == 0)
+			hkThreadMemory_s0111_bc80::getInstance().deallocateChunk(m_array.m_data,
+				m_array.getCapacity() * (int)sizeof(hkGeomEdge_s0111_bc80), HK_MEMORY_CLASS_ARRAY_bc80);
+	}
+	__forceinline hkGeomHull_s0111_bc80& hull() { return *(hkGeomHull_s0111_bc80*)this; }
+};
+
+// @ 0x0111bc80
+// Builds the hull of the vertices first..last that are still in use (w == 0): up to three directly, more by
+// building the hulls of both halves and merging them.
+void hkGeomConvexHullBuilder_buildHullRecursive(const hkGeomConvexHullTolerances_s0111_bc80& tolerances,
+	hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts, int first, int last, hkGeomHull_s0111_bc80& hull)
+{
+	int numUsed = 0;
+	for (int i = first; i < last + 1; ++i)
+		numUsed += (verts[i].w == 0.0f);
+
+	if (numUsed > 3)
+	{
+		const int mid = (first + last) / 2;
+		hkGeomHullStorage_s0111_bc80 storage1;
+		hkGeomHull_s0111_bc80& hull1 = storage1.hull();
+		hull1.m_vertices = verts.m_data;
+		hkGeomHullStorage_s0111_bc80 storage2;
+		hkGeomHull_s0111_bc80& hull2 = storage2.hull();
+		hull2.m_vertices = verts.m_data;
+
+		hkBool_s0111_bc80 changed = true;
+		do
 		{
-			if (count == 1)
-				hull.initializeWithVertex((uint16_t)zeroVertices[0]);
-			else if (count == 2)
-				hull.initializeWithLine(zeroVertices[0], zeroVertices[1]);
-			else
-				hull.initializeWithTriangle(zeroVertices[0], zeroVertices[1], zeroVertices[2]);
+			while (changed)
+			{
+				hull1.m_edges.clear();
+				hkGeomConvexHullBuilder_buildHullRecursive(tolerances, verts, first, mid, hull1);
+				markRedundantVertices(hull1, first, mid, tolerances, changed);
+			}
+			changed = true;
+			while (changed)
+			{
+				hull2.m_edges.clear();
+				hkGeomConvexHullBuilder_buildHullRecursive(tolerances, verts, mid + 1, last, hull2);
+				markRedundantVertices(hull2, mid + 1, last, tolerances, changed);
+			}
+			hkBool_s0111_bc80 changed1 = true;
+			markRedundantVertices(hull1, first, last, tolerances, changed1);
+			hkBool_s0111_bc80 changed2 = true;
+			markRedundantVertices(hull2, first, last, tolerances, changed2);
+			changed = changed1 || changed2;
+		} while (changed);
+
+		if (hull1.m_edges.getSize() == 0)
+		{
+			for (int i = 0; i < hull2.m_edges.getSize(); ++i)
+				hull.m_edges.pushBack(hull2.m_edges[i]);
 		}
-		return;
-	}
-
-	const int mid = (first + last) / 2;
-	hkGeomHull_s0111_bc80 hull1;
-	hull1.m_vertices = verts->m_data;
-	hkGeomHull_s0111_bc80 hull2;
-	hull2.m_vertices = verts->m_data;
-
-	hkBool_s0111_bc80 flag(1);
-	do
-	{
-		do
+		else if (hull2.m_edges.getSize() == 0)
 		{
-			hull1.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, verts, first, mid, hull1);
-			markRedundantVertices(hull1, first, mid, tolerances, flag);
-		} while (flag.m_bool != 0);
-		flag.m_bool = 1;
-		do
+			for (int i = 0; i < hull1.m_edges.getSize(); ++i)
+				hull.m_edges.pushBack(hull1.m_edges[i]);
+		}
+		else
 		{
-			hull2.m_edges.m_size = 0;
-			FUN_0111bc80_bc80(tolerances, verts, mid + 1, last, hull2);
-			markRedundantVertices(hull2, mid + 1, last, tolerances, flag);
-		} while (flag.m_bool != 0);
-		hkBool_s0111_bc80 f1(1);
-		hkBool_s0111_bc80 f2(1);
-		markRedundantVertices(hull1, first, last, tolerances, f1);
-		markRedundantVertices(hull2, first, last, tolerances, f2);
-		flag.m_bool = (f1.m_bool == 0 && f2.m_bool == 0) ? 0 : 1;
-	} while (flag.m_bool != 0);
-
-	if (hull1.m_edges.m_size == 0)
-	{
-		for (int j = 0; j < hull2.m_edges.m_size; ++j)
-			hull.m_edges.pushBack(hull2.m_edges[j]);
-	}
-	else if (hull2.m_edges.m_size == 0)
-	{
-		for (int j = 0; j < hull1.m_edges.m_size; ++j)
-			hull.m_edges.pushBack(hull1.m_edges[j]);
+			mergeHulls(tolerances, hull1, hull2, hull);
+		}
+		if (hull.m_edges.getSize() == 0)
+			(hkArray_s0111_9e00<hkGeomEdge_s0111_9e00>&)hull.m_edges = (hkArray_s0111_9e00<hkGeomEdge_s0111_9e00>&)hull1.m_edges;
 	}
 	else
 	{
-		mergeHulls(tolerances, hull1, hull2, hull);
+		hull.m_vertices = verts.m_data;
+		hkInplaceArray_s0111_bc80<int, 3> used;
+		for (int i = first; i < last + 1; ++i)
+			if (verts[i].w == 0.0f)
+				used.pushBack(i);
+
+		switch (numUsed)
+		{
+		case 0:
+			break;
+		case 1:
+			hull.initializeWithVertex(used[0]);
+			break;
+		case 2:
+			hull.initializeWithLine(used[0], used[1]);
+			break;
+		default:
+			hull.initializeWithTriangle(used[0], used[1], used[2]);
+			break;
+		}
 	}
-	if (hull.m_edges.m_size == 0)
-		hull1.m_edges = hull.m_edges;
 }
 
 // @ 0x0111c2e0
@@ -6011,38 +6056,6 @@ template <class T> static inline T& at_s0111_c7f0(void* base, size_t off) { retu
 template <class T> static inline const T& at_s0111_c7f0(const void* base, size_t off) { return *(const T*)((const char*)base + off); }
 
 // @ 0x0111cc90
-struct MoppInplaceEntry { int m_w[2]; };
-template <class T> class hkArray_s0111_c7f0
-{
-public:
-	enum { CAPACITY_MASK = 0x3FFFFFFF, DONT_DEALLOCATE_FLAG = (int)0x80000000 };
-	T* m_data; int m_size; int m_capacityAndFlags;
-	hkArray_s0111_c7f0(T* buffer, int size, int capacity)
-		: m_data(buffer), m_size(size), m_capacityAndFlags(capacity | DONT_DEALLOCATE_FLAG) {}
-	int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
-	void reserve(int n)
-	{
-		if (getCapacity() < n)
-		{
-			int cap2 = 2 * getCapacity();
-			int newSize = (n < cap2) ? cap2 : n;
-			hkArrayUtil_s0107::_reserveExactly(this, newSize, (int)sizeof(T));
-		}
-	}
-	void setSize(int n) { reserve(n); m_size = n; }
-};
-template <class T, unsigned N> class hkInplaceArray_s0111_c7f0 : public hkArray_s0111_c7f0<T>
-{
-public:
-	hkInplaceArray_s0111_c7f0() : hkArray_s0111_c7f0<T>(m_storage, 0, N) {}
-	T m_storage[N];
-};
-struct MoppInplaceArrayHolder
-{
-	int m_unk0;
-	hkInplaceArray_s0111_c7f0<MoppInplaceEntry, 128> m_array;
-	MoppInplaceArrayHolder();
-};
 MoppInplaceArrayHolder::MoppInplaceArrayHolder()
 	: m_unk0(0)
 {

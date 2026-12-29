@@ -196,5 +196,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?KeyDownHandler@@YG_NHH@Z  00b189c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ada0@cSPUISpace_s0106_ada0@@QAEXXZ  0106ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106dd10@cSPUISpace_s0106_da70@@QAEXII@Z  0106dd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?DoFocusChange@cSPUISpace_s0106_f5b0@SP@@QAE_NPAUIFocusTarget@2@PBUcFocusChangeData@2@@Z  0106fc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ??0cSPUISpace_s0107_0ba0@SP@@QAE@XZ  01070ba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Update@cSPUISpace_s0107_43a0@SP@@QAEXI@Z  010743a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01070290@cSPUISpace_s0107_0290@@QAEXXZ  01070290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

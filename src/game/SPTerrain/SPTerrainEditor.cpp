@@ -19,6 +19,7 @@ extern "C" char g_148f598[];
 #include <intrin.h>
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "cSPVector4.h"
 #include "SP/cCubeMapCoord.h"
 #include "cSPQuaternion.h"
 #include "EA/RectT.h"
@@ -339,8 +340,9 @@ virtual void v11();
     virtual void v14();                                           // +0x38
     virtual void Reset();                                         // +0x3c
     virtual void v17();
+    virtual void v18();
     virtual void Notify(int flag);                                // +0x48
-    void Relevel(float a, int b);                                 // 0x00FA43E0 (thiscall, ret 8)
+    void Relevel(void* a, int b);                                 // 0x00FA43E0 (thiscall, ret 8)
     void MarkFaceDirty(int face, const EA::RectT<float>* r);      // 0x00F99AC0 (thiscall, ret 8)
 };
 }
@@ -373,7 +375,7 @@ struct cTerrainEditor {
     char pad158[0x168 - 0x158];
     U32Vector mTemp;                    // +0x168
 
-    bool ReadTile(int face, const int* rect, float a);            // 0x00F69F50 (thiscall, ret 0xc)
+    bool ReadTile(int face, const int* rect, void* a);            // 0x00F69F50 (thiscall, ret 0xc)
     bool UpdateCPUFromGPU(float elapsed);
     void ResetEditor();                                           // 0x00F6BC10
 };
@@ -1133,8 +1135,6 @@ class cTerrainEditor_s00fc1d0 { public:
     bool BuildBrush(FaceVec* faces, u32 flipIdx, u32 a3, u32 a4);   // 0x00f68070
     void UpdateRange(int* p);                                       // 0x00f684c0
     bool DrawUnitQuad(int idx, u32 a, u32 b);                       // 0x00f68650
-    static void __stdcall TessellateBrush(void* out, void* vec, const float* in, int count,
-                                          int strips, int limit, int unused); // 0x00f687f0
     void DrawRaster(int idx, unsigned int a, int *handle, unsigned int b);            // 0x00f68c80
 };
 }
@@ -1257,6 +1257,9 @@ struct cHeightReadback {                          // a pair of extract textures 
     rw::graphics::Raster*   mRasters[2];
     void*                   mBuffers[2];
     int                     mIndex;
+    __forceinline SP::cRenderTargetRectID Rect() const { return mRects[mIndex]; }
+    __forceinline rw::graphics::Raster* Raster() const { return mRasters[mIndex]; }
+    __forceinline void* Buffer() const { return mBuffers[mIndex]; }
     cHeightReadback() { memset(this, 0, sizeof(*this)); }
     ~cHeightReadback() { ((TempExtract*)this)->Destroy(); }
 };
@@ -1345,7 +1348,7 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
 
     void Init();                                                      // 0x00f69a30
     bool HandleMessage(u32 id, void* data);                            // 0x00f69e50
-    bool ReadTile(int face, const int* rect, float elapsed);          // 0x00f69f50
+    bool ReadTile(int face, const int* rect, void* context);          // 0x00f69f50
     bool DrawBrushLayer(u32 param);                                   // 0x00f6a3a0
     virtual int AddRef();
     virtual int Release();
@@ -1368,7 +1371,7 @@ struct cTerrainEditor_s00f6_9a30 : public cEditorInterface, public cEditorHandle
     void PairClear() { ((TempExtract*)this)->Destroy(); }             // 0x00f674c0
     void ApplyRaster(int idx, void* p) { ((cTerrainEditorObj*)this)->Draw(idx, p); }   // 0x00f67810
 };
-inline bool TE::cTerrainEditor::ReadTile(int face, const int* rect, float a) { return ((cTerrainEditor_s00f6_9a30*)this)->ReadTile(face, rect, a); }   // 0x00f69f50
+inline bool TE::cTerrainEditor::ReadTile(int face, const int* rect, void* a) { return ((cTerrainEditor_s00f6_9a30*)this)->ReadTile(face, rect, a); }   // 0x00f69f50
 // ---- items of slice s00f69a30 end
 
 // ---- items of slice s00f6df40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3498,127 +3501,6 @@ bool cTerrainEditor_s00fc1d0::DrawUnitQuad(int idx, u32 a, u32 b)
 }
 }  // namespace SP
 
-// @ 0x00f687f0
-namespace SP {
-void __stdcall cTerrainEditor_s00fc1d0::TessellateBrush(void* out, void* vec, const float* in, int count, int strips, int limit, int unused)
-{
-    (void)unused;
-    const float eps = 0.001953125f;
-
-    int written = 0;
-    if (count >= 4) {
-        const float* src = in + 3;
-        int iters = ((count - 4) >> 2) + 1;
-        written = iters * 4;
-        float* dst = (float*)out;
-        do {
-            dst[0x00] = src[-3] * eps;
-            dst[0x01] = 1.0f - src[-2] * eps;
-            dst[0x02] = 1.0f;
-            dst[0x03] = 1.0f;
-            dst[0x0b] = src[0] * eps;
-            dst[0x0c] = 1.0f - src[1] * eps;
-            dst[0x0d] = 1.0f;
-            dst[0x0e] = 1.0f;
-            dst[0x16] = src[3] * eps;
-            dst[0x17] = 1.0f - src[4] * eps;
-            dst[0x18] = 1.0f;
-            dst[0x19] = 1.0f;
-            dst[0x21] = src[6] * eps;
-            dst[0x22] = 1.0f - src[7] * eps;
-            dst[0x23] = 1.0f;
-            dst[0x24] = 1.0f;
-            dst += 0x2c;
-            src += 12;
-            --iters;
-        } while (iters);
-    }
-    if (written < count) {
-        const float* src = in + written * 3;
-        int n = count - written;
-        float* dst = (float*)out + written * 0xb;
-        written += n;
-        do {
-            dst[0] = src[0] * eps;
-            dst[1] = 1.0f - src[1] * eps;
-            dst[2] = 1.0f;
-            dst[3] = 1.0f;
-            dst += 0xb;
-            src += 3;
-            --n;
-        } while (n);
-    }
-
-    u16 idxbuf[2046];
-    int cursor = 0;
-    int k = 0;
-    int n2 = count - 2;
-    if (n2 > 0) {
-        do {
-            idxbuf[cursor] = 0;
-            idxbuf[cursor + 1] = (u16)(k + 1);
-            idxbuf[cursor + 2] = (u16)(k + 2);
-            ++k;
-            cursor += 3;
-        } while (k < n2);
-    }
-
-    int start = 0;
-    while (strips > 0) {
-        int newStrips = (cursor - start) / 3;
-        int top = cursor;
-        if (written + newStrips * 3 <= limit && (u32)(cursor + newStrips * 12) < 0x801 && newStrips > 0) {
-            float* dst = (float*)out + written * 0xb;
-            u16* ip = idxbuf + start + 2;
-            int cnt = newStrips;
-            do {
-                u16 i0 = ip[-2];
-                u16 i1 = ip[-1];
-                u16 i2 = ip[0];
-                int m = written;
-                const float* v0 = (const float*)((char*)out + i0 * 0x2c);
-                const float* v1 = (const float*)((char*)out + i1 * 0x2c);
-                const float* v2 = (const float*)((char*)out + i2 * 0x2c);
-                dst[0x00] = (v1[0] + v0[0]) * 0.5f;
-                dst[0x01] = (v1[1] + v0[1]) * 0.5f;
-                dst[0x02] = (v1[2] + v0[2]) * 0.5f;
-                dst[0x03] = (v1[3] + v0[3]) * 0.5f;
-                ++written;
-                dst[0x0b] = (v1[0] + v2[0]) * 0.5f;
-                dst[0x0c] = (v1[1] + v2[1]) * 0.5f;
-                dst[0x0d] = (v1[2] + v2[2]) * 0.5f;
-                dst[0x0e] = (v1[3] + v2[3]) * 0.5f;
-                ++written;
-                dst[0x16] = (v2[0] + v0[0]) * 0.5f;
-                dst[0x17] = (v2[1] + v0[1]) * 0.5f;
-                dst[0x18] = (v2[2] + v0[2]) * 0.5f;
-                dst[0x19] = (v2[3] + v0[3]) * 0.5f;
-                ++written;
-                idxbuf[cursor] = i0;
-                idxbuf[cursor + 1] = (u16)m;
-                idxbuf[cursor + 2] = (u16)(m + 2);
-                idxbuf[cursor + 3] = i1;
-                idxbuf[cursor + 4] = (u16)(m + 1);
-                idxbuf[cursor + 5] = (u16)m;
-                idxbuf[cursor + 6] = i2;
-                idxbuf[cursor + 7] = (u16)(m + 2);
-                idxbuf[cursor + 8] = (u16)(m + 1);
-                idxbuf[cursor + 9] = (u16)m;
-                idxbuf[cursor + 10] = (u16)(m + 1);
-                idxbuf[cursor + 11] = (u16)(m + 2);
-                dst += 0x21;
-                cursor += 12;
-                ip += 3;
-            } while (--cnt);
-        }
-        start = top;
-        --strips;
-    }
-
-    memcpy(vec, idxbuf + start, (size_t)((cursor - start) * 2));
-}
-}  // namespace SP
-
 // @ 0x00f68c80
 namespace SP {
 void cTerrainEditor_s00fc1d0::DrawRaster(int idx, u32 a, int* handle, u32 b)
@@ -3671,8 +3553,7 @@ struct IQuadBufferAllocator_s00f68d50 {
     virtual bool AllocBuffers(void** vbuf, int stride, int nv, void** ibuf, int ni, int flag);  // +0x04
 };
 struct QuadVertex_s00f68d50 {             // 0x2c bytes
-    float mX, mY;               // +0x00 (positions, written by TessellateBrush)
-    char pad08[8];
+    cSPVector4 mPosition;       // +0x00 (written by TessellateBrush)
     float mA, mB, mC, mD;       // +0x10 (brush vertex data)
     uint32_t mColor;            // +0x20
     float mU, mV;               // +0x24
@@ -3684,11 +3565,78 @@ struct TerrainEditorStub_s00f68d50 {
     bool LoadBuffersForQuadBrush(const Vec3_s00f68d50* verts, int numVerts, int face,
                                  const cBrushHeightInfo_s00f68d50& heightInfo,
                                  const cBrushTextureInfo_s00f68d50& texInfo, int numSubdiv);
-    void TessellateBrush(void* vbuf, void* ibuf, const Vec3_s00f68d50* verts, int numVerts, int numSubdiv,
-                         int nv, int ni);                                          // 0x00f687f0
+    void TessellateBrush(QuadVertex_s00f68d50* vertices, void* indices, const Vec3_s00f68d50* corners, int cornerCount,
+                         int divisions, int vertexCount, int indexCount);          // 0x00f687f0
     void GetBrushVertexData(const cBrushHeightInfo_s00f68d50& heightInfo, const cBrushTextureInfo_s00f68d50& texInfo,
                             float* out);                                           // 0x00f675b0
 };
+}
+
+static __forceinline cSPVector4 AddCorners(const cSPVector4& a, const cSPVector4& b)
+{
+    return cSPVector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+static __forceinline cSPVector4 HalfOf(const cSPVector4& v)
+{
+    return cSPVector4(v.x * 0.5f, v.y * 0.5f, v.z * 0.5f, v.w * 0.5f);
+}
+static __forceinline void SetCorner(cSPVector4& d, const cSPVector4& v)
+{
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    d.w = v.w;
+}
+
+// A triangle fan over the corners (1/512 units, y flipped), then each division cuts every triangle in four.
+// @ 0x00f687f0
+void TE::TerrainEditorStub_s00f68d50::TessellateBrush(QuadVertex_s00f68d50* vertices, void* indices, const Vec3_s00f68d50* corners,
+                                                      int cornerCount, int divisions, int vertexCount, int)
+{
+    int written = 0;
+    for (int i = 0; i < cornerCount; ++i) {
+        vertices[written].mPosition = cSPVector4(corners[i].x * 0.001953125f, 1.0f - corners[i].y * 0.001953125f, 1.0f, 1.0f);
+        ++written;
+    }
+
+    short list[0x800];
+    int count = 0;
+    int start = 0;
+    for (int i = 0; i < cornerCount - 2; ++i) {
+        list[count++] = 0;
+        list[count++] = i + 1;
+        list[count++] = i + 2;
+    }
+    for (; divisions > 0; --divisions) {
+        const int triangles = (count - start) / 3;
+        const short* const tri = &list[start];
+        start = count;
+        if (written + triangles * 3 <= vertexCount && count + triangles * 12 <= sizeof(list) / sizeof(list[0])) {
+            for (int j = 0; j < triangles; ++j) {
+                const int base = written;
+                // The corners are not kept in references: that gives other registers.
+                cSPVector4& ab = vertices[written++].mPosition;
+                SetCorner(ab, HalfOf(AddCorners(vertices[tri[j * 3]].mPosition, vertices[tri[j * 3 + 1]].mPosition)));
+                cSPVector4& cb = vertices[written++].mPosition;
+                SetCorner(cb, HalfOf(AddCorners(vertices[tri[j * 3 + 2]].mPosition, vertices[tri[j * 3 + 1]].mPosition)));
+                cSPVector4& ac = vertices[written++].mPosition;
+                SetCorner(ac, HalfOf(AddCorners(vertices[tri[j * 3]].mPosition, vertices[tri[j * 3 + 2]].mPosition)));
+                list[count++] = tri[j * 3];
+                list[count++] = base;
+                list[count++] = base + 2;
+                list[count++] = tri[j * 3 + 1];
+                list[count++] = base + 1;
+                list[count++] = base;
+                list[count++] = tri[j * 3 + 2];
+                list[count++] = base + 2;
+                list[count++] = base + 1;
+                list[count++] = base;
+                list[count++] = base + 1;
+                list[count++] = base + 2;
+            }
+        }
+    }
+    memcpy(indices, &list[start], (count - start) * sizeof(list[0]));
 }
 
 // @ 0x00f68d50
@@ -3737,8 +3685,8 @@ bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d
     float t;    // deliberately left uninitialized, as in the original
     for (int i = 0; i < nv; ++i) {
         QuadVertex_s00f68d50* v = &vbuf[i];
-        a[0] = v->mX;
-        a[1] = 1.0f - v->mY;
+        a[0] = v->mPosition.x;
+        a[1] = 1.0f - v->mPosition.y;
         float nx = (a[ia] * 2.0f - 1.0f) * f0;
         float ny = (a[ib] * 2.0f - 1.0f) * f1;
         float nz = (a[ic] * 2.0f - 1.0f) * f2;
@@ -3769,7 +3717,7 @@ bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d
 }
 
 // ---- items moved from slice s00f68d50 (SynthesizeAboveTextureDecal / QuadQueueEmpty) ----
-extern uint32_t g_transformType;          // 0x016f96a0
+extern "C" uint32_t g_16f96a0;            // 0x016f96a0, the kind of the current transform
 namespace TE {
 extern unsigned int g_softStateDirty;      // 0x016f9528
 
@@ -3789,108 +3737,136 @@ struct DecalInfo_s00f691d0 {
     Vec4  vD;           // +0x118
     Handle* tex;        // +0x128
 };
-struct Vertex_s00f691d0 {         // 0x70 bytes
-    Vec4 pos;           // +0x00
-    Vec3 axis;          // +0x10
-    uint32_t color;     // +0x1c
-    Vec4 a;             // +0x20
-    Vec4 b;             // +0x30
-    Vec4 c;             // +0x40
-    Vec4 d;             // +0x50
-    uint32_t tail[4];   // +0x60
+struct RectF_s00f691d0 {
+    float mLeft, mTop, mRight, mBottom;
+    RectF_s00f691d0(const RectF_s00f691d0& o) : mLeft(o.mLeft), mTop(o.mTop), mRight(o.mRight), mBottom(o.mBottom) {}
 };
-static inline int ToByte_s00f691d0(float v)
+// rwgdrv's transform setter: the matrix is copied to the state's own storage, or only its address is kept.
+static __forceinline void SetLocalTransform(const __m128* transform, uint32_t type, bool copy)
 {
-    if (0.0f > v)
-        v = 0.0f;
-    else if (v > 2.0f)
-        v = 2.0f;
-    return SseFloorToInt(v * 127.5f);
+    g_16f96a0 = type;
+    if (copy) {
+        g_transform = g_transformLocal;
+        __m128* const target = (__m128*)g_transform;
+        target[0] = transform[0];
+        target[1] = transform[1];
+        target[2] = transform[2];
+        target[3] = transform[3];
+    } else {
+        g_transform = (void*)transform;
+    }
+}
+struct SPVector4_s00f691d0 {
+    float x, y, z, w;
+    SPVector4_s00f691d0() {}
+    SPVector4_s00f691d0(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    explicit SPVector4_s00f691d0(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    SPVector4_s00f691d0(const Vec3& o, float d) : x(o.x), y(o.y), z(o.z), w(d) {}
+};
+struct Vertex_s00f691d0 {         // 0x70 bytes
+    SPVector4_s00f691d0 pos;   // +0x00
+    Vec3 axis;                 // +0x10
+    uint32_t color;            // +0x1c
+    SPVector4_s00f691d0 a;     // +0x20
+    SPVector4_s00f691d0 b;     // +0x30
+    SPVector4_s00f691d0 c;     // +0x40
+    SPVector4_s00f691d0 d;     // +0x50
+    uint32_t tail[4];          // +0x60
+};
+static __forceinline float LimitRange(float v, float low, float high)
+{
+    return low > v ? low : (v > high ? high : v);
+}
+static __forceinline int ToByte_s00f691d0(float v)
+{
+    __declspec(align(16)) float scaled = v * 127.5f;
+    return SseFloorToInt(scaled);
 }
 struct TerrainEditorStub_s00f691d0 {
     char pad00[0x1c];
     SP::cViewer* mViewer;            // +0x1c
     char pad20[0x78 - 0x20];
-    char pad78[0x204 - 0x78];
-    IBatch* mBatch;                       // +0x204
+    char pad78[0x208 - 0x78];
+    IBatch* mBatch;                       // +0x208
     bool SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
-                                     int face, float u0, float v0, float u1, float v1, void* arg);
+                                     int face, RectF_s00f691d0 uv, void* arg);
 };
 struct cEditorObj { bool QuadQueueEmpty(); };
 }
 
 // @ 0x00f691d0
+// Draws one cube face of the decals above the terrain into the render target raster: a quad over uv
+// whose vertices carry the cube axis and the decal's constants.
 bool TE::TerrainEditorStub_s00f691d0::SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
-                                         int face, float u0, float v0, float u1, float v1, void* arg)
+                                         int face, RectF_s00f691d0 uv, void* arg)
 {
     layer->Begin();
 
-    g_softStateDirty |= 1;
-    Matrix44Affine_s00f691d0 ident;
-    ident.r[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    ident.r[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-    ident.r[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    ident.r[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
-    ::g_transformType = 2;
-    g_transform = g_transformLocal;
-    g_transformLocal[0] = ident.r[0];
-    g_transformLocal[1] = ident.r[1];
-    g_transformLocal[2] = ident.r[2];
-    g_transformLocal[3] = ident.r[3];
-
     Vec4 vq(0.0f, 0.0f, 1.0f, 0.0f);
-    int vx, vy, vw, vh;
-    ((IViewportInfo*)GraphicsSystem_0067dda0())->Query(raster[0], raster[1], &vx, &vy, &vw, &vh);
+    g_softStateDirty |= 1;
+    __m128 ident[4];
+    ident[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    ident[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    ident[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    ident[3] = _mm_setzero_ps();
+    SetLocalTransform(ident, 2, true);
+
+    int x, y, width, height;
+    ((IViewportInfo*)GraphicsSystem_0067dda0())->Query(raster[0], raster[1], &x, &y, &width, &height);
     uint32_t shader = CubemapState()->table[13]->id;
 
-    Vertex_s00f691d0* verts;
+    Vertex_s00f691d0* verts = 0;
     if (!mBatch->Alloc((void**)&verts, 0x70, 4, 0))
         return false;
     memset(verts, 0, 0x1c0);
-    verts[0].pos = Vec4(u0, 1.0f - v1, 1.0f, 1.0f);
-    verts[1].pos = Vec4(u1, 1.0f - v1, 1.0f, 1.0f);
-    verts[2].pos = Vec4(u0, 1.0f - v0, 1.0f, 1.0f);
-    verts[3].pos = Vec4(u1, 1.0f - v0, 1.0f, 1.0f);
+    verts[0].pos = SPVector4_s00f691d0(uv.mLeft, 1.0f - uv.mBottom, 1.0f, 1.0f);
+    verts[1].pos = SPVector4_s00f691d0(uv.mRight, 1.0f - uv.mBottom, 1.0f, 1.0f);
+    verts[2].pos = SPVector4_s00f691d0(uv.mLeft, 1.0f - uv.mTop, 1.0f, 1.0f);
+    verts[3].pos = SPVector4_s00f691d0(uv.mRight, 1.0f - uv.mTop, 1.0f, 1.0f);
 
-    float a[3];
-    float sign = (face & 1) ? -1.0f : 1.0f;
-    a[0] = sign;
-    a[1] = 1.0f;
-    a[2] = sign;
+    // the axis and the sign of each component on this cube face
+    float side[3];
     const unsigned char* axes = g_faceAxes[face >> 1];
-    unsigned char ia = axes[0];
-    unsigned char ib = axes[1];
-    unsigned char ic = axes[2];
-    float f0 = a[ia];
-    float f1 = a[ib];
-    float f2 = a[ic];
+    float sign = (face & 1) ? -1.0f : 1.0f;
+    side[0] = sign;
+    side[1] = 1.0f;
+    side[2] = sign;
+    const int ia = axes[0];
+    const int ib = axes[1];
+    const int ic = axes[2];
+    const Vec3 signs(side[axes[0]], side[axes[1]], side[axes[2]]);
+    float a[3];
     a[2] = 1.0f;
 
     for (int i = 0; i < 4; ++i) {
-        Vertex_s00f691d0* v = &verts[i];
-        a[0] = v->pos.x;
-        a[1] = 1.0f - v->pos.y;
-        v->axis.x = (a[ia] * 2.0f - 1.0f) * f0;
-        v->axis.y = (a[ib] * 2.0f - 1.0f) * f1;
-        v->axis.z = (a[ic] * 2.0f - 1.0f) * f2;
-        v->b = info->vB;
-        v->a = Vec4(info->vA.x, info->vA.y, info->vA.z, 0.0f);
-        v->c = info->vC;
-        v->d = info->vD;
-        float c0 = info->color.x;
-        float c1 = info->color.y;
-        float c2 = info->color.z;
-        float c3 = info->color.w;
-        int b = ToByte_s00f691d0(c2);
-        int g = ToByte_s00f691d0(c1);
-        int r = ToByte_s00f691d0(c0);
-        int al = ToByte_s00f691d0(c3);
-        v->color = (((al << 8 | r) << 8 | g) << 8 | b);
+        const int index = i;
+        a[0] = verts[index].pos.x;
+        a[1] = 1.0f - verts[index].pos.y;
+        verts[index].axis.x = signs.x * (a[ia] * 2.0f - 1.0f);
+        verts[index].axis.y = signs.y * (a[ib] * 2.0f - 1.0f);
+        verts[index].axis.z = signs.z * (a[ic] * 2.0f - 1.0f);
+        verts[index].b = SPVector4_s00f691d0(info->vB);
+        verts[index].a = SPVector4_s00f691d0(info->vA.x, info->vA.y, info->vA.z, 0.0f);
+        verts[index].c = SPVector4_s00f691d0(info->vC);
+        verts[index].d = SPVector4_s00f691d0(info->vD);
+        float red = info->color.x;
+        float green = info->color.y;
+        float blue = info->color.z;
+        float alpha = info->color.w;
+        red = LimitRange(red, 0.0f, 2.0f);
+        green = LimitRange(green, 0.0f, 2.0f);
+        blue = LimitRange(blue, 0.0f, 2.0f);
+        alpha = LimitRange(alpha, 0.0f, 2.0f);
+        const int b = ToByte_s00f691d0(blue);
+        const int g = ToByte_s00f691d0(green);
+        const int r = ToByte_s00f691d0(red);
+        const int al = ToByte_s00f691d0(alpha);
+        verts[index].color = (((al << 8 | r) << 8 | g) << 8 | b);
     }
 
     static Vec4 cb[4];
     cb[2] = vq;
-    cb[2].w = 0.5f / (float)vw;
+    cb[2].w = 0.5f / (float)width;
     cb[3] = Vec4(0.0f, -1.0f, 1.0f, 1.0f);
     SetShaderConst(0x242, cb, 0);
 
@@ -4070,102 +4046,73 @@ bool cTerrainEditor_s00f6_9a30::HandleMessage(u32 id, void* data)
     return false;
 }
 
+// One corner of the quad that copies a tile of the height raster.
+struct TileUV_00f69f50 : public Vector2 {
+    __forceinline TileUV_00f69f50(float px, float py) { x = px; y = py; }
+};
+struct TileVertex_00f69f50 {
+    cSPVector3 mPosition;       // +0x00
+    float mUnused;              // +0x0c
+    TileUV_00f69f50 mUV;        // +0x10
+};
+
 // @ 0x00f69f50
-bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, float elapsed)
+bool cTerrainEditor_s00f6_9a30::ReadTile(int face, const int* rect, void* context)
 {
-    ShaderTable* st = CubemapState();
-    u32 shader = st->s50->id;
-    void* out;
-    if (!mBatch->Alloc(&out, 0x18, 4, 0))
+    const u32 shader = CubemapState()->s50->id;
+    TileVertex_00f69f50* vertices;
+    if (!mBatch->Alloc((void**)&vertices, sizeof(TileVertex_00f69f50), 4, 0))
         return false;
+    memset(vertices, 0, 4 * sizeof(TileVertex_00f69f50));
 
-    memset(out, 0, (size_t)0x60);
+    rw::graphics::Raster* const raster = mHeightRasterArray[face];
+    const int width = raster->m_width;
+    const int height = raster->m_height;
+    const u32 bytesPerPixel = raster->m_depth >> 3;
 
-    rw::graphics::Raster* raster = mHeightRasterArray[face];
-    int w = raster->m_width;
-    int h = raster->m_height;
-    int depth = raster->m_depth;
+    const float half = 0.0f / width;
+    vertices[0].mPosition = cSPVector3(-half, -half, 0.0f);
+    vertices[1].mPosition = cSPVector3(1.0f - half, -half, 0.0f);
+    vertices[2].mPosition = cSPVector3(-half, 1.0f - half, 0.0f);
+    vertices[3].mPosition = cSPVector3(1.0f - half, 1.0f - half, 0.0f);
 
-    float wf = (float)w;
-    float hf = (float)h;
-    float zero = 0.0f;
-    float n = -(zero / wf);
-    float o = 1.0f - zero / wf;
-
-    float* v = (float*)out;
-    v[0] = n;
-    v[1] = n;
-    v[2] = zero;
-    v[6] = o;
-    v[7] = n;
-    v[8] = zero;
-    v[12] = n;
-    v[13] = o;
-    v[14] = zero;
-    v[18] = o;
-    v[19] = o;
-    v[20] = zero;
-
-    float u0 = (float)rect[0] / wf;
-    float v0 = (float)rect[1] / hf;
-    float u1 = (float)rect[2] / wf;
-    float v1 = (float)rect[3] / hf;
-    v[4] = u0;
-    v[5] = v1;
-    v[10] = u1;
-    v[11] = v1;
-    v[16] = u0;
-    v[17] = v0;
-    v[22] = u1;
-    v[23] = v0;
-
+    const float u0 = (float)rect[0] / width;
+    const float v0 = (float)rect[1] / height;
+    const float u1 = (float)rect[2] / width;
+    const float v1 = (float)rect[3] / height;
+    vertices[0].mUV = TileUV_00f69f50(u0, v1);
+    vertices[1].mUV = TileUV_00f69f50(u1, v1);
+    vertices[2].mUV = TileUV_00f69f50(u0, v0);
+    vertices[3].mUV = TileUV_00f69f50(u1, v0);
     FUN_00777ae0(0x201, 0, 0);
 
-    int idx = mTileReadback.mIndex;
-    SP::cRenderTargetRectID rs = mTileReadback.mRects[idx];
-    mRTTCamera->SetRenderTarget(rs, true);
+    mRTTCamera->SetRenderTarget(mTileReadback.Rect(), true);
     if (mRTTCamera->BeginUpdate()) {
-        RasterState state;
-        ((RasterState*)&state)->Construct((rw::graphics::EmbeddedState_s00fc_2080*)(uintptr_t)shader, 0, (uint32_t)(uintptr_t)raster);
-        if (!mBatch->Apply(shader, *(void**)&elapsed)) {
-            state.Clear();
+        Binding_s00f6_7e70 texture;
+        texture.Init(shader, 0, (u32)raster);
+        if (!mBatch->Apply(shader, context)) {
+            texture.Done();
             return false;
         }
         mBatch->Flush();
-        ((SP::cViewer*)mRTTCamera)->EndUpdate();
-        state.Clear();
+        mRTTCamera->EndUpdate();
+        texture.Done();
     }
 
-    ((void(__thiscall*)(void*, rw::graphics::Raster*, u32, int))FUN_011f0440)(
-        mTileReadback.mRasters[idx], (rw::graphics::Raster*)mTileReadback.mBuffers[idx], (u32)(depth >> 3) << 12, 0);
+    ((void(__thiscall*)(rw::graphics::Raster*, void*, u32, int))FUN_011f0440)(
+        mTileReadback.Raster(), mTileReadback.Buffer(), bytesPerPixel * 0x40 * 0x40, 0);
 
-    ITerrainSphere* ts = (ITerrainSphere*)mTerrainSphere.mpObject;
-    TE::HeightMap* hm = ((TE::HeightMap*(__thiscall*)(void*))(*(void***)ts)[0xc / 4])(ts);
-    TE::HeightData* hd = hm->mpData;
-    int side = hd->mSide;
-    u16* dst = hd->mSamples + side * side * face;
-
-    int row = 0;
-    u32 off = 0;
-    do {
-        u32* src = (u32*)mTileReadback.mBuffers[mTileReadback.mIndex];
-        int x = 0;
-        do {
-            int y = rect[1] + row;
-            if (rect[0] + x < w && y < h)
-                dst[y * w + rect[0] + x] = (u16)(src[off + x] >> 8);
-            if (rect[0] + x + 1 < w && y < h)
-                dst[y * w + rect[0] + x + 1] = (u16)(src[off + x + 1] >> 8);
-            if (rect[0] + x + 2 < w && y < h)
-                dst[y * w + rect[0] + x + 2] = (u16)(src[off + x + 2] >> 8);
-            if (rect[0] + x + 3 < w && y < h)
-                dst[y * w + rect[0] + x + 3] = (u16)(src[off + x + 3] >> 8);
-            x += 4;
-        } while (x < 0x40);
-        ++row;
-        off += 0x40;
-    } while (off < 0x1000);
-
+    TE::HeightData* const heights = ((TE::cTerrainSphere*)mTerrainSphere.mpObject)->GetHeightMap()->mpData;
+    u16* const samples = heights->mSamples + heights->mSide * heights->mSide * face;
+    for (u32 y = 0; y < 0x40; ++y) {
+        const u32* const pixels = (const u32*)mTileReadback.Buffer();
+        for (u32 x = 0; x < 0x40; ++x) {
+            const int column = rect[0] + x;
+            const int row = rect[1] + y;
+            if (column < width && row < height)
+                samples[row * width + column] = (u16)(pixels[y * 0x40 + x] >> 8);
+        }
+    }
     mTileReadback.mIndex = 1 - mTileReadback.mIndex;
     return true;
 }
@@ -4879,121 +4826,121 @@ void ListHead::PushFront(const void* arg)
 
 // @ 0x00f6bd70
 namespace TE {
+inline const uint16_t& SmallerOf(const uint16_t& a, const uint16_t& b) { return b < a ? b : a; }
+inline const uint16_t& LargerOf(const uint16_t& a, const uint16_t& b) { return a < b ? b : a; }
 bool cTerrainEditor::UpdateCPUFromGPU(float elapsed)
 {
-    cTerrainSphere* sphere = mpSphere;
+    cTerrainSphere* const sphere = mpSphere;
     if (sphere == 0 || (void*)g_gateList.mpNext != (void*)&g_gateList)
         return false;
 
-    const float eps = 0.001953125f;
     bool dirty = false;
-    for (int i = 0; i < 6; i++) {
-        EA::RectT<float>& r = mDirty[i];
-        if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
-            _ReadWriteBarrier();
-            if (RectWidth(r) < eps || RectHeight(r) < eps)
+    for (int i = 0; i < 6; ++i) {
+        if (mDirty[i].mLeft != mDirty[i].mRight && mDirty[i].mTop != mDirty[i].mBottom) {
+            EA::RectT<float>& r = mDirty[i];
+            if (RectWidth(r) < 0.001953125f || RectHeight(r) < 0.001953125f)
                 ClearRect(r);
             else
                 dirty = true;
         }
     }
-    if (!dirty)
+    if (!dirty) {
         return true;
-    sphere->Relevel(elapsed, 0);
+    }
+    sphere->Relevel(*(void**)&elapsed, 0);
 
-    {
-        rw::graphics::Raster* raster = mHeightRaster[0];
-        const uint32_t width = raster->m_width;
-        const uint32_t height = raster->m_height;
-        const uint32_t bytesPerPixel = raster->m_depth >> 3;
-        HeightData* heights = mpSphere->GetHeightMap()->mpData;
-        bool anyUpdated = false;
-        uint16_t* minMax = &mMinMax[0][0];
+    rw::graphics::Raster* const raster = mHeightRaster[0];
+    const uint32_t width = raster->m_width;
+    const uint32_t height = raster->m_height;
+    const uint32_t bytesPerPixel = raster->m_depth >> 3;
+    HeightData* const heights = mpSphere->GetHeightMap()->mpData;
+    bool anyUpdated = false;
 
-        for (int face = 0; face < 6; face++, minMax += 2) {
+    for (int face = 0; face < 6; ++face) {
+        if (mDirty[face].mLeft != mDirty[face].mRight && mDirty[face].mTop != mDirty[face].mBottom) {
             EA::RectT<float>& r = mDirty[face];
-            if (r.mLeft != r.mRight && r.mTop != r.mBottom) {
-                static float sFullFraction = kMinTileFraction;
-                uint16_t mn = 0xffff;
-                uint16_t mx = 0;
-                uint16_t* src = heights->mSamples + heights->mSide * heights->mSide * face;
-                _ReadWriteBarrier();
-                const bool wFull = RectWidth(r) >= sFullFraction;
-                _ReadWriteBarrier();
-                const bool hFull = RectHeight(r) >= sFullFraction;
-                if (wFull || hFull) {
-                    // large dirty area: read the whole face back
-                    const uint32_t count = height * width;
-                    mTemp.resize(count);
-                    uint32_t* buf = mTemp.mpBegin;
-                    ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))0x011F0440)(
-                        mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
-                    anyUpdated = true;
-                    uint16_t* dst = src;
-                    for (uint32_t i = 0; i < count; i++) {
-                        const uint16_t v = (uint16_t)(buf[i] >> 8);
-                        dst[i] = v;
-                        if (v < mn) mn = v;
-                        if (mx < v) mx = v;
-                    }
-                } else {
-                    // small dirty area: read it back in 64x64 tiles
-                    const float fh = (float)height;
-                    const float fw = (float)width;
-                    const int row1 = (int)(r.mBottom * fh);
-                    const int col1 = (int)(r.mRight * fw);
-                    const int row0 = (int)(r.mTop * fh);
-                    const int col0 = (int)(r.mLeft * fw);
-                    const int nrows = (((uint32_t)(row1 - row0) - 1) >> 6) + 1;
-                    const int ncols = (((uint32_t)(col1 - col0) - 1) >> 6) + 1;
-                    int y = row0;
-                    for (int rb = 0; rb < nrows; rb++, y += 0x40) {
-                        int x = col0;
-                        for (int cb = 0; cb < ncols; cb++, x += 0x40) {
-                            int tile[4];
-                            tile[0] = x;
-                            tile[1] = y;
-                            tile[2] = x + 0x40;
-                            tile[3] = y + 0x40;
-                            if (!ReadTile(face, tile, elapsed))
-                                return false;
-                        }
-                    }
-                    anyUpdated = true;
-                    const uint32_t count = height * width;
-                    for (uint32_t i = 0; i < count; i++) {
-                        const uint16_t v = src[i];
-                        if (v < mn) mn = v;
-                        if (mx < v) mx = v;
+            uint16_t mn;
+            uint16_t mx;
+            const float h = RectHeight(r);
+            const float w = RectWidth(r);
+            static float sFullFraction = kMinTileFraction;
+            if (w < sFullFraction && h < sFullFraction) {
+                // small dirty area: read it back in 64x64 tiles
+                const int row1 = SseTruncToInt(mDirty[face].mBottom * height);
+                const int col1 = SseTruncToInt(mDirty[face].mRight * width);
+                const int row0 = SseTruncToInt(mDirty[face].mTop * height);
+                const int col0 = SseTruncToInt(mDirty[face].mLeft * width);
+                const int nrows = ((uint32_t)(row1 - row0 - 1) >> 6) + 1;
+                const int ncols = ((uint32_t)(col1 - col0 - 1) >> 6) + 1;
+                for (int rb = 0; rb < nrows; ++rb) {
+                    for (int cb = 0; cb < ncols; ++cb) {
+                        const int x = col0 + cb * 0x40;
+                        const int y = row0 + rb * 0x40;
+                        int tile[4];
+                        tile[0] = x;
+                        tile[1] = y;
+                        tile[2] = x + 0x40;
+                        tile[3] = y + 0x40;
+                        if (!ReadTile(face, tile, *(void**)&elapsed))
+                            return false;
                     }
                 }
-                minMax[0] = mn;
-                minMax[1] = mx;
-                mpSphere->MarkFaceDirty(face, &r);
-                mpSphere->Notify(1);
+                const uint16_t* const src = heights->mSamples + heights->mSide * heights->mSide * face;
+                const uint32_t count = height * width;
+                anyUpdated = true;
+                mn = 0xffff;
+                mx = 0;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const uint16_t v = src[i];
+                    if (v < mn)
+                        mn = v;
+                    if (v > mx)
+                        mx = v;
+                }
+            } else {
+                // large dirty area: read the whole face back
+                const uint32_t count = height * width;
+                anyUpdated = true;
+                mTemp.resize(count);
+                uint32_t* const buf = mTemp.mpBegin;
+                ((void(__thiscall*)(rw::graphics::Raster*, uint32_t*, uint32_t, int))FUN_011f0440)(
+                    mHeightRaster[face], buf, bytesPerPixel * height * width, 0);
+                uint16_t* const dst = heights->mSamples + heights->mSide * heights->mSide * face;
+                mn = 0xffff;
+                mx = 0;
+                for (uint32_t i = 0; i < count; ++i) {
+                    const uint16_t v = (uint16_t)(buf[i] >> 8);
+                    dst[i] = v;
+                    if (v < mn)
+                        mn = v;
+                    if (v > mx)
+                        mx = v;
+                }
             }
+            mMinMax[face][0] = mn;
+            mMinMax[face][1] = mx;
+            mpSphere->MarkFaceDirty(face, &r);
+            mpSphere->Notify(1);
         }
-
-        for (int i = 0; i < 6; i++)
-            ClearRect(mDirty[i]);
-
-        if (anyUpdated) {
-            uint16_t lo = 0xffff;
-            uint16_t hi = 0;
-            lo = Min(lo, mMinMax[0][0]); hi = Max(hi, mMinMax[0][1]);
-            lo = Min(lo, mMinMax[1][0]); hi = Max(hi, mMinMax[1][1]);
-            lo = Min(lo, mMinMax[2][0]); hi = Max(hi, mMinMax[2][1]);
-            lo = Min(lo, mMinMax[3][0]); hi = Max(hi, mMinMax[3][1]);
-            lo = Min(lo, mMinMax[4][0]); hi = Max(hi, mMinMax[4][1]);
-            lo = Min(lo, mMinMax[5][0]); hi = Max(hi, mMinMax[5][1]);
-            MinMax range;
-            range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
-            range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
-            mpSphere->GetHeightMap()->SetRange((const unsigned int *)&range);
-        }
-        mpSphere->GetHeightMap()->mpData->mVersion++;
-        SP::MessageServer()->MessageSend(0x44448ed, 0, 0);
     }
+
+    for (int i = 0; i < 6; ++i)
+        ClearRect(mDirty[i]);
+
+    if (anyUpdated) {
+        uint16_t lo = 0xffff;
+        uint16_t hi = 0;
+        for (int i = 0; i < 6; ++i) {
+            lo = SmallerOf(lo, mMinMax[i][0]);
+            hi = LargerOf(hi, mMinMax[i][1]);
+        }
+        MinMax range;
+        range.mn = (float)((int)lo - 0x8000) * kHeightUnit;
+        range.mx = (float)((int)hi - 0x8000) * kHeightUnit;
+        mpSphere->GetHeightMap()->SetRange((const unsigned int *)&range);
+    }
+    mpSphere->GetHeightMap()->mpData->mVersion++;
+    SP::MessageServer()->MessageSend(0x44448ed, 0, 0);
     return true;
 }
 }  // namespace TE
@@ -5248,11 +5195,12 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
 
     SP::cRibbonBrushPoly out;
     SP::cBrushVertex verts[16];
-    for (int p = 0; p < numPolys; p++, polys++) {
+    for (int p = 0; p < numPolys; p++) {
         for (int face = 0; face < 6; face++) {
-            int numVerts = polys->mNumVertices;
+            const SP::cRibbonBrushPoly& poly = polys[p];
+            int numVerts = poly.mNumVertices;
             for (int k = 0; k < numVerts; k++)
-                verts[k] = polys->mVertices[k];
+                verts[k] = poly.mVertices[k];
             int plane;
             for (plane = 0; plane < 4; plane++) {
                 if (numVerts == 0)
@@ -5269,24 +5217,21 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             signs[0] = sign;
             signs[1] = 1.0f;
             signs[2] = sign;
-            int i0 = axes[0], i1 = axes[1], i2 = axes[2];
-            float s0 = signs[i0];
-            float s1 = signs[i1];
-            float s2 = signs[i2];
+            float s0 = signs[axes[0]];
+            float s1 = signs[axes[1]];
+            float s2 = signs[axes[2]];
+            float tmp[3];
             for (int v = 0; v < numVerts; v++) {
-                const SP::cBrushVertex& src = verts[v];
-                float tmp[3];
-                tmp[i0] = src.mPosition.x * s0;
-                tmp[i1] = s1 * src.mPosition.y;
-                tmp[i2] = src.mPosition.z * s2;
+                tmp[axes[0]] = verts[v].mPosition.x * s0;
+                tmp[axes[1]] = s1 * verts[v].mPosition.y;
+                tmp[axes[2]] = verts[v].mPosition.z * s2;
                 float inv = 1.0f / tmp[2];
-                float u = (tmp[0] * inv + 1.0f) * 0.5f;
-                float w = (tmp[1] * inv + 1.0f) * 0.5f;
-                bounds[face].Extend(cSPVector3(u, w, 0.0f));
+                const cSPVector3 at((tmp[0] * inv + 1.0f) * 0.5f, (tmp[1] * inv + 1.0f) * 0.5f, 0.0f);
+                bounds[face].Extend(at);
                 SP::cBrushVertex& dst = out.mVertices[v];
-                dst.mPosition = cSPVector3((float)target->mWidth * u, (float)target->mHeight * w, 0.0f);
-                dst.mUV = src.mUV;
-                dst.mIntensity = src.mIntensity;
+                dst.mPosition = cSPVector3((float)target->mWidth * at.x, (float)target->mHeight * at.y, 0.0f);
+                dst.mUV = verts[v].mUV;
+                dst.mIntensity = verts[v].mIntensity;
             }
             // faces[face].push_back(out), with the poly copied inline, vertex by vertex, as retail does here
             // (cRibbonBrushPoly's copy constructor copies the vertices through VectorCopyCtorIterator, as
@@ -5295,18 +5240,20 @@ void BrushCubeSplitter::SplitPolysToCubeFaces(int arg, BrushTarget* target, int 
             if (polysOnFace.mpEnd < polysOnFace.mpCapacity) {
                 SP::cRibbonBrushPoly* p = polysOnFace.mpEnd++;
                 if (p != 0) {   // the null test of placement new
-                    p->mNumVertices = out.mNumVertices;
+                    const int count = out.mNumVertices;
+                    SP::cBrushVertex* const to = p->mVertices;
+                    const SP::cBrushVertex* const from = out.mVertices;
                     for (int i = 0; i < 16; i++) {
-                        SP::cBrushVertex& d = p->mVertices[i];
-                        const SP::cBrushVertex& v = out.mVertices[i];
-                        d.mPosition.x = v.mPosition.x;
-                        d.mPosition.y = v.mPosition.y;
-                        d.mPosition.z = v.mPosition.z;
-                        d.mUV.x = v.mUV.x;
-                        d.mUV.y = v.mUV.y;
-                        d.mIntensity = v.mIntensity;
-                        d.mSize = v.mSize;
+                        SP::cBrushVertex& d = to[i];
+                        d.mPosition.x = from[i].mPosition.x;
+                        d.mPosition.y = from[i].mPosition.y;
+                        d.mPosition.z = from[i].mPosition.z;
+                        d.mUV.x = from[i].mUV.x;
+                        d.mUV.y = from[i].mUV.y;
+                        d.mIntensity = from[i].mIntensity;
+                        d.mSize = from[i].mSize;
                     }
+                    p->mNumVertices = count;
                 }
             } else {
                 polysOnFace.DoInsertValue(polysOnFace.mpEnd, out);

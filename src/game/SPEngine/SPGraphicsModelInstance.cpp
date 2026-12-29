@@ -3336,20 +3336,17 @@ void __stdcall ReleaseRange(SP::cSkinBinding* first, SP::cSkinBinding* last)
     }
 }
 
-// @ 0x0073f320
-cSkinBinding& cSkinBinding::operator=(const cSkinBinding& o)
+// The assignment of a counted pointer, which retail inlines.
+static __forceinline void AssignSink(cRefCountedNonVol*& sink, cRefCountedNonVol* const& other)
 {
-    mBlender = o.mBlender;
-    mFlagsDword = o.mFlagsDword;
-    mInfoRaw = o.mInfoRaw;
-    if (o.mSinkRC != mSinkRC) {
-        cRefCountedNonVol* p = o.mSinkRC;
-        cRefCountedNonVol* old = mSinkRC;
+    cRefCountedNonVol* const p = other;
+    if (p != sink) {
+        cRefCountedNonVol* old = sink;
         if (p)
             ++p->mnRefCount;
-        mSinkRC = p;
+        sink = p;
         if (old) {
-            int n = (old->mnRefCount += -1);
+            int n = (old->mnRefCountVol += -1);
             if (n == 0) {
                 old->mnRefCount = 1;
                 _ReadWriteBarrier();
@@ -3357,6 +3354,15 @@ cSkinBinding& cSkinBinding::operator=(const cSkinBinding& o)
             }
         }
     }
+}
+
+// @ 0x0073f320
+cSkinBinding& cSkinBinding::operator=(const cSkinBinding& o)
+{
+    mBlender = o.mBlender;
+    mFlagsDword = o.mFlagsDword;
+    mInfoRaw = o.mInfoRaw;
+    AssignSink(mSinkRC, o.mSinkRC);
     mPreSkinningTransform = o.mPreSkinningTransform;
     mInternalTransform = o.mInternalTransform;
     mComposedTransform = o.mComposedTransform;

@@ -117,7 +117,7 @@ struct WString16 { size_t find(wchar_t c, size_t position) const; };          //
 struct WStr6 { WStr6& Erase(unsigned int pos, unsigned int count); };          // 0x004228e0
 
 struct WideStr : eastl::basic_string<wchar_t> {
-    WideStr() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    WideStr() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
     WideStr(const wchar_t* p, const Alloc& a);                  // 0x0041df50
     WideStr(const WideStr& x)
     {
@@ -156,9 +156,8 @@ extern "C" void WString_AssignRange(WideStr*, const wchar_t*, const wchar_t*);
 struct PairPos {
     WideStr first;
     long    second;
-    PairPos(const WideStr& a, const long& b);                   // 0x008d6580
+    __declspec(noalias) PairPos(const WideStr& a, const long& b);                   // 0x008d6580
     PairPos(const PairPos& other);                              // 0x009337f0
-    ~PairPos() { first.DeallocateSelf(); }
 };
 
 struct PairStr {
@@ -215,6 +214,7 @@ struct MapInsRes {
     MapInsRes(const MapInsRes& o) { p = o.p; inserted = o.inserted; }
 };
 
+struct InsertResult_009344b0 { void* mpNode; bool mbInserted; InsertResult_009344b0(const InsertResult_009344b0& o); };
 struct PosMap {
     uint32_t mCompare;       // +0x00
     MapNode* mpAnchorSelf;   // +0x04
@@ -236,7 +236,7 @@ struct PosMap {
         mSize = 0;
     }
     MapIter find(const WideStr& k);                             // 0x005e96f0
-    void insert(const PairPos& v);                              // 0x00934390
+    __declspec(noalias) InsertResult_009344b0 insert(const PairPos& v);             // 0x00934390
 };
 
 struct NameMap {
@@ -252,7 +252,7 @@ struct NameMap {
     NameIter find(const WideStr& k);                            // 0x005e96f0
     void DoNukeSubtree(NameNode* node);                         // 0x00615110
     char* end() { return reinterpret_cast<char*>(&mpAnchorSelf); }
-    void insert(const PairStr& v);                              // 0x00615050
+    InsertResult_009344b0 insert(const PairStr& v);             // 0x00615050
 };
 
 struct SectionListNode {
@@ -1593,167 +1593,162 @@ int IniFileImpl::ReadEntryString(const wchar_t* pSection, const wchar_t* pKey, W
     return -1;
 }
 
+extern const wchar_t kEndLine[];  // 0x0143e78c, defined in EAFileUtil.cpp
+
 // @ 0x009344b0
 bool IniFileImpl::WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue)
 {
-    if (!mpStream || !pSection || !pSection[0] || !pKey || !pKey[0])
-        return false;
+    if (mpStream && pSection && pSection[0] && pKey && pKey[0]) {
+        WideStr sSection;
+        WideStr sEntry;
 
-    WideStr sEntry;
-    WideStr sSection;
+        if (!(mpStream->GetAccessFlags() & 2)) {
+            if (static_cast<void*>(mpStream) != static_cast<void*>(&mFileStream))
+                return false;
+            if (!EA::IO::File::Exists(mPath)) {
+                mbReadEntryCacheReady = false;
+                if (!OpenForWrite(3))
+                    return false;
+                sSection.sprintf(L"[%s]%s", pSection, kEndLine);
+                sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, kEndLine);
+                WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
+                WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
+                if (!mbLeaveFileOpen)
+                    Close();
+                return true;
+            }
+        }
 
-    if (!(mpStream->GetAccessFlags() & 2)) {
-        if (static_cast<void*>(mpStream) != static_cast<void*>(&mFileStream))
-            return false;
-        if (!EA::IO::File::Exists(mPath)) {
-            mbReadEntryCacheReady = false;
+        if (!mbReadEntryCacheReady) {
+            if (!CacheSections(3))
+                return false;
+        }
+        if (!mbFileIsOpenForWriting) {
+            if (!mpStream->GetState())
+                mpStream->Close();
+        }
+        if (mpStream->GetState()) {
             if (!OpenForWrite(3))
                 return false;
-            sSection.sprintf(L"[%s]%s", pSection, L"\r\n");
-            sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
+        }
+
+        Alloc alloc;
+        WideStr sLowerSection(pSection, alloc);
+        sLowerSection.MakeLower();
+        WideStr sLowerKey(pKey, alloc);
+        sLowerKey.MakeLower();
+
+        MapNode* node;
+        {
+            MapIter it = mSectionPositionMap.find(sLowerSection);
+            node = (MapNode*)it.p;
+        }
+        if (reinterpret_cast<char*>(node) == reinterpret_cast<char*>(&mSectionPositionMap.mpAnchorSelf)) {
+            // Section does not exist yet: append "[section]" and the entry at the end of the file.
+            mpStream->SetPosition(0, static_cast<EA::IO::PositionType>(2));
+            bool bEndsWithNewline = false;
+            if (mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)) > 0) {
+                uint32_t ch = 0;
+                mpStream->SetPosition(-2, static_cast<EA::IO::PositionType>(1));
+                if (mpStream->Read(&ch, 2) == 2)
+                    bEndsWithNewline = static_cast<uint16_t>(ch) == 0xd || static_cast<uint16_t>(ch) == 0xa;
+            }
+            if (mpStream->GetSize() > 0 && !bEndsWithNewline)
+                sSection.sprintf(L"%s", kEndLine);
             WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
+            long position = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
+            sSection.sprintf(L"[%s]%s", pSection, kEndLine);
+            WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
+            sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, kEndLine);
             WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
+            mSectionPositionMap.insert(PairPos(sLowerSection, position));
+            {
+                WideStr sOrig(pSection, alloc);
+                mSectionNameMap.insert(PairStr(sLowerSection, sOrig));
+            }
             if (!mbLeaveFileOpen)
                 Close();
             return true;
         }
-    }
 
-    if (!mbReadEntryCacheReady) {
-        if (!CacheSections(3))
-            return false;
-    }
-    if (!mbFileIsOpenForWriting) {
-        if (!mpStream->GetState())
-            mpStream->Close();
-    }
-    if (mpStream->GetState()) {
-        if (!OpenForWrite(3))
-            return false;
-    }
+        const unsigned sectionPos = static_cast<unsigned>(node->mValue);
+        if (sectionPos < mpStream->GetSize() && mpStream->SetPosition(sectionPos, static_cast<EA::IO::PositionType>(0))) {
+            WideStr sLhs;
+            WideStr sKeyLower(pKey, alloc);
+            WideStr sLine;
+            sKeyLower.MakeLower();
 
-    Alloc alloc;
-    WideStr sLowerSection(pSection, alloc);
-    sLowerSection.MakeLower();
-    WideStr sLowerKey(pKey, alloc);
-    sLowerKey.MakeLower();
+            if (GetFileLine(&sLine)) {
+                int startPos = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
+                while (GetFileLine(&sLine)) {
+                    WString_ltrim(&sLine);
+                    if (static_cast<unsigned>(sLine.mpEnd - sLine.mpBegin) != 0 && sLine.mpBegin[0] != L';') {
+                        if (sLine.mpBegin[0] == L'[') {
+                            // Next section reached: insert the new entry before it.
+                            const unsigned n = mpStream->GetSize() - startPos;
+                            wchar_t* const buf = new ("EAIniFile", 0, 0, 0, 0) wchar_t[n];
+                            mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
+                            const int nRead = static_cast<int>(mpStream->Read(buf, n));
+                            if (nRead != -1) {
+                                mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
+                                sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, kEndLine);
+                                WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
+                                mpStream->Write(buf, nRead);
+                                mpStream->SetSize(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
+                            }
+                            delete[] buf;
+                            mbReadEntryCacheReady = false;
+                            if (!mbLeaveFileOpen)
+                                Close();
+                            return true;
+                        }
+                        const unsigned pos = reinterpret_cast<WString16*>(&sLine)->find(L'=', 0);
+                        if (pos != static_cast<unsigned>(-1)) {
+                            WString_append(&sLhs, sLine, 0, pos);
+                            WString_rtrim(&sLhs);
+                            sLhs.MakeLower();
+                            if (sLhs.mpBegin != sLhs.mpEnd) {
+                                reinterpret_cast<WStr6*>(&sLine)->Erase(0, pos + 1);
+                                WString_trim(&sLine);
+                            }
+                        }
+                        if (WStr_Equal(sLhs, sKeyLower)) {
+                            // Replace the existing entry line.
+                            const int nextPos = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
+                            const unsigned n = mpStream->GetSize() - nextPos;
+                            wchar_t* const buf = new ("EAIniFile", 0, 0, 0, 0) wchar_t[n];
+                            const int nRead = static_cast<int>(mpStream->Read(buf, n));
+                            if (nRead != -1) {
+                                mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
+                                sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, kEndLine);
+                                WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
+                                WriteString(kEndLine, static_cast<int>(wcslen(kEndLine)));
+                                mpStream->Write(buf, nRead);
+                                mpStream->SetSize(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
+                            }
+                            delete[] buf;
+                            mbReadEntryCacheReady = false;
+                            if (!mbLeaveFileOpen)
+                                Close();
+                            return true;
+                        }
+                    }
+                    startPos = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
+                }
 
-    MapIter it = mSectionPositionMap.find(sLowerSection);
-    if (reinterpret_cast<char*>(it.p) == reinterpret_cast<char*>(&mSectionPositionMap.mpAnchorSelf)) {
-        // Section does not exist yet: append "[section]" and the entry at the end of the file.
-        mpStream->SetPosition(0, static_cast<EA::IO::PositionType>(2));
-        bool bEndsWithNewline = false;
-        if (mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)) > 0) {
-            uint32_t ch = 0;
-            mpStream->SetPosition(-2, static_cast<EA::IO::PositionType>(1));
-            if (mpStream->Read(&ch, 2) == 2) {
-                if (static_cast<uint16_t>(ch) == 0xd || static_cast<uint16_t>(ch) == 0xa)
-                    bEndsWithNewline = true;
+                // Entry not found in the section: append it at the end of the file.
+                mpStream->SetPosition(0, static_cast<EA::IO::PositionType>(2));
+                sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, kEndLine);
+                WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
+                if (!mbLeaveFileOpen)
+                    Close();
+                return true;
             }
         }
-        if (mpStream->GetSize() > 0 && !bEndsWithNewline)
-            sSection.sprintf(L"%s", L"\r\n");
-        WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
-        long position = mpStream->GetPosition(static_cast<EA::IO::PositionType>(0));
-        sSection.sprintf(L"[%s]%s", pSection, L"\r\n");
-        WriteString(sSection.mpBegin, static_cast<int>(sSection.mpEnd - sSection.mpBegin));
-        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
-        WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
-        mSectionPositionMap.insert(PairPos(sLowerSection, position));
-        {
-            WideStr sOrig(pSection, alloc);
-            mSectionNameMap.insert(PairStr(sLowerSection, sOrig));
-        }
-        if (!mbLeaveFileOpen)
-            Close();
-        return true;
-    }
-
-    unsigned sectionPos = static_cast<unsigned>(it.p->mValue);
-    if (sectionPos >= mpStream->GetSize() ||
-        !mpStream->SetPosition(sectionPos, static_cast<EA::IO::PositionType>(0))) {
-        if (!mbLeaveFileOpen)
-            Close();
-        return false;
-    }
-
-    {
-        WideStr sLhs;
-        WideStr sKeyLower(pKey, alloc);
-        WideStr sLine;
-        sKeyLower.MakeLower();
-
-        if (!GetFileLine(&sLine)) {
-            if (!mbLeaveFileOpen)
-                Close();
-            return false;
-        }
-
-        int startPos = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
-        while (GetFileLine(&sLine)) {
-            WString_ltrim(&sLine);
-            if (sLine.mpEnd != sLine.mpBegin && sLine.mpBegin[0] != L';') {
-                if (sLine.mpBegin[0] == L'[') {
-                    // Next section reached: insert the new entry before it.
-                    unsigned n = mpStream->GetSize() - startPos;
-                    wchar_t* buf = new ("EAIniFile", 0, 0, 0, 0) wchar_t[n];
-                    mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
-                    int r = static_cast<int>(mpStream->Read(buf, n));
-                    if (r != -1) {
-                        mpStream->SetPosition(startPos, static_cast<EA::IO::PositionType>(0));
-                        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
-                        WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
-                        mpStream->Write(buf, r);
-                        mpStream->SetSize(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
-                    }
-                    delete[] buf;
-                    mbReadEntryCacheReady = false;
-                    if (!mbLeaveFileOpen)
-                        Close();
-                    return true;
-                }
-                unsigned pos = reinterpret_cast<WString16*>(&sLine)->find(L'=', 0);
-                if (pos != static_cast<unsigned>(-1)) {
-                    WString_append(&sLhs, sLine, 0, pos);
-                    WString_rtrim(&sLhs);
-                    sLhs.MakeLower();
-                    if (sLhs.mpBegin != sLhs.mpEnd) {
-                        reinterpret_cast<WStr6*>(&sLine)->Erase(0, pos + 1);
-                        WString_trim(&sLine);
-                    }
-                }
-                if (WStr_Equal(sLhs, sKeyLower)) {
-                    // Replace the existing entry line.
-                    int p = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
-                    unsigned n = mpStream->GetSize() - p;
-                    wchar_t* buf = new ("EAIniFile", 0, 0, 0, 0) wchar_t[n];
-                    int r = static_cast<int>(mpStream->Read(buf, n));
-                    if (r != -1) {
-                        mpStream->SetPosition(p, static_cast<EA::IO::PositionType>(0));
-                        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
-                        WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
-                        WriteString(L"\r\n", static_cast<int>(wcslen(L"\r\n")));
-                        mpStream->Write(buf, r);
-                        mpStream->SetSize(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
-                    }
-                    delete[] buf;
-                    mbReadEntryCacheReady = false;
-                    if (!mbLeaveFileOpen)
-                        Close();
-                    return true;
-                }
-            }
-            startPos = static_cast<int>(mpStream->GetPosition(static_cast<EA::IO::PositionType>(0)));
-        }
-
-        // Entry not found in the section: append it at the end of the file.
-        mpStream->SetPosition(0, static_cast<EA::IO::PositionType>(2));
-        sEntry.sprintf(L"%ls = %ls%ls", pKey, pValue, L"\r\n");
-        WriteString(sEntry.mpBegin, static_cast<int>(sEntry.mpEnd - sEntry.mpBegin));
         if (!mbLeaveFileOpen)
             Close();
     }
-    return true;
+    return false;
 }
 
 // @ 0x00934d00

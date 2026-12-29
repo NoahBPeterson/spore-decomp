@@ -22,3 +22,4 @@
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?ReloadZoomProgram@cTerrainCameraController_s00b1_0200@@QAEXXZ  00b108b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?SetEdgeDistance@@YGXPAM@Z  00b0f930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainCameraController.cpp  ?HandleMouse@cTerrainCameraController@SP@@QAE_NMMH@Z  00b0fe90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainCameraController.cpp  ?Reset@Spring1f@SP@@QAEXM@Z  00b0fbe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -56,6 +56,8 @@ char gBrushVarListTable[0xec];
 #include "SP/cGameTimeManager.h"
 #include "SP/cTerrainEditor.h"
 #include "EA/Stopwatch.h"
+#include "EA/UTFWin/IWindow.h"
+#include "eastl/fixed_string.h"
 // defined in other src/game files
 namespace SP {
 class cAppModeSpace_s00fd_eac0 {   // SPGonzago/SPAppModeSpace.cpp
@@ -87,7 +89,6 @@ struct VObj;
 struct FixedWStr;
 int GetUniverseContext();                           // 0x01021080
 void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0, real 4-arg overload
-void RefreshNumbers_72b0();  // 0x00fe72b0
 bool c8b520(int);  // 0x00c8b520
 
 // ---- items of slice s00fe3b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -286,7 +287,6 @@ struct cSimOwner {
 // ---- items of slice s00fe68a0 end
 
 // ---- items of slice s00fe76d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float        DAT_01485720;   // 0x1485720   1.0f
 extern "C" float DAT_015b44f8 = 1.5707964f;   // 0x15b44f8   1.5707964f (pi/2)
 extern "C" float DAT_013eb8a0 = 0.25f;   // 0x13eb8a0   0.25f
 static const float kHalf = 0.5f;   // 0x1471064   0.5f
@@ -305,8 +305,6 @@ namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }   
 void* FUN_00aed4d0(void);                                              // 0xaed4d0
 
 void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2);  // 0xfe7590
-void __cdecl RefreshNumbers_73c0();  // 0xfe73c0
-void __cdecl RefreshPips_74a0();  // 0xfe74a0
 FixedWStr* FUN_00eb96a0(FixedWStr* out, int a, int b);                 // 0xeb96a0
 void* EA_COM_interface_cast(VObj* p);                                  // 0xfe7290 interface_cast
 struct Fns {
@@ -481,6 +479,9 @@ struct CBr {
     unsigned char fbc;
     char   padbd[0x43];
 
+    void  RefreshNumbers_72b0();             // 0x00fe72b0
+    void  RefreshNumbers_73c0();             // 0x00fe73c0
+    void  RefreshPips_74a0();                // 0x00fe74a0
     void  f76d0(int p);
     void  f7d70();
     void* f7b80();
@@ -857,7 +858,7 @@ bool cHelper7210::HandleEvent(uint32_t msg, int* arg)
 }
 
 // @ 0x00fe72b0
-void __cdecl RefreshNumbers_72b0()
+void CBr::RefreshNumbers_72b0()
 {
     void* p = SP::GetPlayerEmpire();
     void* q = GetCityKey(p);
@@ -888,7 +889,7 @@ void __cdecl RefreshNumbers_72b0()
 }
 
 // @ 0x00fe73c0
-void __cdecl RefreshNumbers_73c0()
+void CBr::RefreshNumbers_73c0()
 {
     char buf[0x80];
 
@@ -919,7 +920,7 @@ void __cdecl RefreshNumbers_73c0()
 }
 
 // @ 0x00fe74a0
-void __cdecl RefreshPips_74a0()
+void CBr::RefreshPips_74a0()
 {
     void* p = SP::GetPlayerEmpire();
     void* q = GetCityKey(p);
@@ -1037,122 +1038,133 @@ void* cSimOwner::Destroy(int flags)
 }
 extern "C" void* gpGlobalUI;
 
+// eastl::fixed_string<wchar_t, 64>; its destructor is the same code as the 16-character one's.
+struct LevelText_00fe76d0 {
+    wchar_t* mpBegin;                 // +0x00
+    wchar_t* mpEnd;                   // +0x04
+    wchar_t* mpCapacity;              // +0x08
+    uint32_t mOverflowAllocator;      // +0x0c
+    wchar_t* mpPoolBegin;             // +0x10
+    wchar_t  mBuffer[64];             // +0x14
+
+    LevelText_00fe76d0()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 64;
+        *mpBegin = 0;
+    }
+    ~LevelText_00fe76d0() { ((eastl::fixed_string<wchar_t, 16, true>*)this)->~fixed_string(); }   // 0x0057cb80
+};
+struct IUiEffect;
+class cSimScreen { public: bool Init(IUiEffect* effect, int key); };   // 0x00f17b00
+static inline const float& Smaller_00fe76d0(const float& a, const float& b) { return b < a ? b : a; }
+// Fills the bar from the bottom by the given fraction.
+static __forceinline void SetBarFraction_00fe76d0(EA::UTFWin::IWindow* bar, const float& fraction)
+{
+    const EA::RectT<float>& current = bar->GetPhysicalArea();
+    EA::RectT<float> area;
+    area.mLeft = current.mLeft;
+    area.mTop = current.mTop;
+    area.mRight = current.mRight;
+    area.mBottom = current.mBottom;
+    char* const ui = (char*)FUN_010666a0();
+    area.mBottom = (*(float*)(ui + 0x690) - area.mTop) * (1.0f - fraction) + area.mTop;
+    bar->SetPhysicalArea(area);
+}
+
 // @ 0x00fe76d0
 void CBr::f76d0(int p)
 {
-    void* o = FUN_010666a0();
-    cSPUILayout* lay = (cSPUILayout*)*(void**)((char*)o + 0x258);
-    IWinL* w0 = (IWinL*)lay->FindWindowByID(0x7550880, 1);
-    if (w0 == 0)
+    void* const ui = FUN_010666a0();
+    cSPUILayout* const layout = *(cSPUILayout**)((char*)ui + 0x258);
+    // __restrict: the original loads pane0's vtable before the last stores of the text buffer below.
+    EA::UTFWin::IWindow* const __restrict pane0 = layout->FindWindowByID(0x7550880, true);
+    if (!pane0)
         return;
-    IWinL* w1 = (IWinL*)lay->FindWindowByID(0x7550881, 1);
-    if (w1 == 0)
+    EA::UTFWin::IWindow* const pane1 = layout->FindWindowByID(0x7550881, true);
+    if (!pane1)
         return;
 
     ForwardWindowMessage_7590(4, 1);
 
     if (p == 1) {
-        w0->a7c(1, 1);
-        w1->a7c(1, 0);
-        IWinL* w2 = (IWinL*)lay->FindWindowByID(0x7551618, 1);
-        if (w2 != 0)
-            w2->a7c(1, 0);
+        pane0->SetFlag(1, true);
+        pane1->SetFlag(1, false);
+        EA::UTFWin::IWindow* const extra = layout->FindWindowByID(0x7551618, true);
+        if (extra)
+            extra->SetFlag(1, false);
         ((cScenarioPaletteOwner*)f2c)->Shutdown();
         return;
     }
 
-    w0->a7c(1, 0);
-    w1->a7c(1, 1);
-    IWinL* w2 = (IWinL*)lay->FindWindowByID(0x7551618, 1);
-    if (w2 != 0)
-        w2->a7c(1, 1);
+    LevelText_00fe76d0 text;
+    pane0->SetFlag(1, false);
+    pane1->SetFlag(1, true);
+    EA::UTFWin::IWindow* const extra = layout->FindWindowByID(0x7551618, true);
+    if (extra)
+        extra->SetFlag(1, true);
 
-    unsigned* empire = GetCityKey(SP::GetPlayerEmpire());
+    const EA::ResourceMan::Key& key = *(const EA::ResourceMan::Key*)GetCityKey(SP::GetPlayerEmpire());
 
-    IWinL* wA = (IWinL*)lay->FindWindowByID(0x7cf6498, 1);
-    if (wA != 0) {
-        unsigned char* ed = (unsigned char*)*(void**)((char*)gpGlobalUI + 0x7c);
-        *(unsigned*)(ed + 0x14) = empire[0];
-        *(unsigned*)(ed + 0x18) = empire[1];
-        *(unsigned*)(ed + 0x1c) = empire[2];
-        *(unsigned*)(ed + 0x20) = 0xffffffffu;
-        char s1[0x1c];
-        char s2[0x1c];
-        ((SP::cString*)s1)->SP::cString::cString(0x623d2fc0, 0x7ceb16a, 0);
-        ((SP::cString*)s2)->SP::cString::cString(0x623d2fc0, 0x7ceb16b, 0);
-        wA->a80(((SP::cString*)s1)->c_str());
-        ((SP::cString*)s2)->~cString();
-        ((SP::cString*)s1)->~cString();
+    if (EA::UTFWin::IWindow* const title = layout->FindWindowByID(0x7cf6498, true)) {
+        char* const context = *(char**)((char*)gpGlobalUI + 0x7c);
+        *(KeyWords*)(context + 0x14) = (const KeyWords&)key;
+        *(unsigned*)(context + 0x20) = 0xffffffff;
+        SP::cString name(0x623d2fc0, 0x7ceb16a, 0);
+        SP::cString unused(0x623d2fc0, 0x7ceb16b, 0);
+        title->SetText(name.c_str());
     }
 
-    IWinL* wTool = (IWinL*)lay->FindWindowByID(0x755e358, 1);
+    EA::UTFWin::IWindow* const icon = layout->FindWindowByID(0x755e358, true);
+    EA::AutoRefCount<SP::cPropertyList> properties;
+    GetEditorPropertyList(key, (App::PropertyList_s005b_eaf0*&)properties.mpObject);
+    int level = 0;
+    TryGetUIntProperty(properties.mpObject, 0x5888ef41, (unsigned*)&level);
+    int points = 0;
+    TryGetUIntProperty(properties.mpObject, 0xcf837237, (unsigned*)&points);
+    const int needed = f_00eec580(level + 1);
 
-    void* prop = 0;
-    GetEditorPropertyList(*(EA::ResourceMan::Key*)empire, *(App::PropertyList_s005b_eaf0**)&prop);
-    unsigned out1 = 0;
-    TryGetUIntProperty(prop, 0x5888ef41, &out1);
-    unsigned out2 = 0;
-    TryGetUIntProperty(prop, 0xcf837237, &out2);
-    int count = f_00eec580((int)(out1 + 1));
-
-    wchar_t buf[0x20];
-    IWinL* wB = (IWinL*)lay->FindWindowByID(0x7cd1550, 1);
-    if (wB != 0) {
-        EA::Locale::SetNumberString((int64_t)(int)out1, buf, 0x20);
-        wB->a80(buf);
+    wchar_t number[0x20];
+    if (EA::UTFWin::IWindow* const label = layout->FindWindowByID(0x7cd1550, true)) {
+        EA::Locale::SetNumberString((int64_t)level, number, 0x20);
+        label->SetText(number);
     }
-    EA::Locale::SetNumberString((int64_t)(int)out2, buf, 0x20);
-    char cstr[0x1c];
-    FUN_00eb96a0((FixedWStr*)cstr, (int)&DAT_01488848, (int)buf);
-    EA::Locale::SetNumberString((int64_t)count, buf, 0x20);
-    ((Fns*)cstr)->g6ec1c0(buf);
-    SetTooltipText((UIWindowInterface*)wTool, *(const wchar_t**)cstr, (void*)-1, 1);
-    SetWindowIconFromLayout((UIWindowInterface*)wTool, lay, 0x7d10de0 + (int)out1, 0xffffffff);
+    EA::Locale::SetNumberString((int64_t)points, number, 0x20);
+    FUN_00eb96a0((FixedWStr*)&text, (int)&DAT_01488848, (int)number);
+    EA::Locale::SetNumberString((int64_t)needed, number, 0x20);
+    ((Fns*)&text)->g6ec1c0(number);
+    SetTooltipText((UIWindowInterface*)icon, text.mpBegin, (void*)-1, 1);
 
-    IWinL* wC = (IWinL*)lay->FindWindowByID(0x7cf8048, 1);
-    if (wC != 0) {
-        float hi = (float)count - DAT_01485720;
-        float lo = (float)f_00eec580((int)out1);
-        float base = (lo < hi) ? lo : hi;
-        float frac = ((float)(int)out2 - base) / ((float)count - base);
-        float t = (frac > DAT_01485720) ? DAT_01485720 : frac;
-        float* pv = wC->a38();
-        float vals[4];
-        vals[0] = pv[0];
-        vals[1] = pv[1];
-        vals[2] = pv[2];
-        vals[3] = pv[3];
-        void* o2 = FUN_010666a0();
-        vals[3] = (*(float*)((char*)o2 + 0x690) - vals[1]) * (DAT_01485720 - t) + vals[1];
-        wC->a6c(vals);
+    if (EA::UTFWin::IWindow* const bar = layout->FindWindowByID(0x7cf8048, true)) {
+        const float limit = (float)needed - 1.0f;
+        const int previous = f_00eec580(level);
+        const int value = points;
+        const float base = Smaller_00fe76d0((float)previous, limit);
+        SetBarFraction_00fe76d0(bar, Smaller_00fe76d0(((float)value - base) / ((float)needed - base), 1.0f));
     }
+    SetWindowIconFromLayout((UIWindowInterface*)icon, layout, 0x7d10de0 + level, 0xffffffff);
 
-    IWinL* wD = (IWinL*)lay->FindWindowByID(0x7cc9018, 1);
-    if (wD != 0) {
-        unsigned* emp = GetCityKey(SP::GetPlayerEmpire());
-        unsigned v[3];
-        v[0] = emp[0];
-        v[1] = emp[1];
-        v[2] = emp[2];
-        ((Fns*)f2c)->f17b00(v);
+    if (EA::UTFWin::IWindow* const screen = layout->FindWindowByID(0x7cc9018, true)) {
+        KeyWords empireKey = *(KeyWords*)GetCityKey(SP::GetPlayerEmpire());
+        ((cSimScreen*)f2c)->Init((IUiEffect*)screen, (int)&empireKey);
     }
-    ((cScenarioPaletteOwner*)this)->Shutdown();
     RefreshNumbers_72b0();
     RefreshNumbers_73c0();
     RefreshPips_74a0();
 
-    IWinL* wE = (IWinL*)lay->FindWindowByID(0x7cded28, 1);
-    if (wE != 0) {
-        IWinL* wF = (IWinL*)lay->FindWindowByID(0x7cded29, 1);
-        if (wF != 0) {
-            if (p == 0) {
-                wF->a7c(1, 1);
-                wE->a7c(1, 0);
-            } else {
-                wF->a7c(1, 0);
-                wE->a7c(1, 1);
-            }
-        }
+    EA::UTFWin::IWindow* const first = layout->FindWindowByID(0x7cded28, true);
+    if (!first)
+        return;
+    EA::UTFWin::IWindow* const second = layout->FindWindowByID(0x7cded29, true);
+    if (!second)
+        return;
+    if (p == 0) {
+        second->SetFlag(1, true);
+        first->SetFlag(1, false);
+    } else {
+        second->SetFlag(1, false);
+        first->SetFlag(1, true);
     }
 }
 extern "C" const char kAppZoneName[];

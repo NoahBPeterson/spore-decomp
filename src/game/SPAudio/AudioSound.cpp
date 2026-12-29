@@ -31,7 +31,7 @@ struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
     void SetMethod(int);  // 0x00a16a90
 };
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
-    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+    __declspec(noalias) void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
 };
 struct FixedVec11Obj {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void resize(unsigned int);  // 0x0089cb60
@@ -658,6 +658,21 @@ struct SoundCellVec {
         if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
+    void PushBack(Sound2* const& sound)
+    {
+        if (mpEnd < mpCapacity) {
+            Sound2** const slot = mpEnd++;
+            if (slot) *slot = sound;
+        } else {
+            ((::DecalCellVector*)this)->DoInsertValue((DecalCell**)mpEnd, (DecalCell**)&sound);
+        }
+    }
+    void Erase(Sound2** first, Sound2** last)
+    {
+        memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));   // 0x011e0744
+        mpEnd -= last - first;
+    }
+    void Clear() { Erase(mpBegin, mpEnd); }
     SoundCellVec* Assign(const SoundCellVec& other);                                 // 0x00a1e520
     Sound2** AllocateAndCopy(unsigned count, Sound2** first,
                                        Sound2** last); // 0x00957b60
@@ -861,7 +876,7 @@ struct Sound2 : IRetailSoundTickable, IRetailAudioMixable, RetailRefCountBase, I
     void RouteImpl(uint32_t a, uint32_t b, IRetailAudioPrimitive* prim); // 0x00a1e1d0
     void AddCellImpl(Sound2* cell);          // 0x00a1e5f0
     void ReleaseAllCells();                            // 0x00a1e660
-    void UpdateCellsImpl(int unused, AudioVec3* listenerPos); // 0x00a1e6d0
+    void UpdateCellsImpl(float time, AudioVec3* listenerPos); // 0x00a1e6d0
     char ConfigureNoteImpl();                          // 0x00a1eb50
     void Teardown();                                   // 0x00a1eef0
     void SubscribeToGroupsFromSymbolImpl(const char* symbol); // 0x00a1f180
@@ -2720,73 +2735,90 @@ void Sound2::ReleaseAllCells()
     mRoutedSounds.mpEnd -= (last - first);
 }
 
+static __forceinline AudioVec3 V_Mul(const AudioVec3& a, float b)
+{
+    AudioVec3 r;
+    r.x = a.x * b;
+    r.y = a.y * b;
+    r.z = a.z * b;
+    return r;
+}
+
+static __forceinline void V_Acc(AudioVec3& sum, const AudioVec3& b) { sum.x += b.x; sum.y += b.y; sum.z += b.z; }
+static __forceinline float Magnitude(const AudioVec3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline AudioVec3 Difference(const AudioVec3& a, const AudioVec3& b)
+{
+    AudioVec3 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+
 // @ 0x00a1e6d0
-void Sound2::UpdateCellsImpl(int unused, AudioVec3* listenerPos)
+void Sound2::UpdateCellsImpl(float time, AudioVec3* listenerPos)
 {
     mDirectPosition = mPosition;
     mDirectGain1 = 0.0f;
     mDirectGain0 = 0.0f;
     mDirectWetLevel = 0.0f;
-    (void)unused;
+    if ((mFlags & 0x20) == 0)
+        return;
 
-    if ((mFlags & 0x20) == 0) return;
-
-    float bestDist = 0.0f;
-    float sumWeight = 0.0f;
-    float accX = 0.0f, accY = 0.0f, accZ = 0.0f, accReverb = 0.0f, accScale = 0.0f;
+    float nearest = 1000000.0f;
+    SoundVec3 position(kDefaultVecX, kDefaultVecY, kDefaultVecZ);
+    float totalWeight = 0.0f;
+    float gain = 0.0f;
+    float wetLevel = 0.0f;
+    float rolloff = 0.0f;
     int count = 0;
 
-    {
-        Sound2* self = this;
-        ((::DecalCellVector*)&gActiveCellsBegin)->DoInsertValue((DecalCell**)gActiveCellsEnd, (DecalCell**)&self);
-    }
+    static SoundCellVec stopping;   // 0x0166d9bc
 
-    Sound2** begin = gActiveCellsBegin;
-    Sound2** end = gActiveCellsEnd;
-    while (begin != end) {
-        Sound2* cell = *begin;
+    SoundCellVec& cells = mRoutedSounds;
+    cells.PushBack(this);
+    for (Sound2** it = cells.mpBegin, **end = mRoutedSounds.mpEnd; it != end; ++it) {
+        Sound2* cell = *it;
         if (cell != this) {
-            mEnvelope.Value();
-            float dx = cell->mPosition.x - listenerPos->x;
-            float dy = cell->mPosition.y - listenerPos->y;
-            float dz = cell->mPosition.z - listenerPos->z;
-            float dist = dz * dz + dy * dy + dx * dx;
-            dist = (dist < 0.0f) ? -dist : dist;
-            if (dist < cell->mRolloffScale * cell->mGain) {
-                float atten = (float)cell->ComputeGainAttenuation(
-                    dist, cell->mMinDistance, cell->mMaxDistance, cell->mGain, cell->mRolloffScale);
-                if (atten >= 1e-06f) {
-                    if (dist < bestDist) bestDist = dist;
-                    ++count;
-                    float weight = 1.0f / ((dist / atten) * (dist / atten) + 1e-12f);
-                    sumWeight += weight;
-                    accX += cell->mPosition.x * weight;
-                    accY += cell->mPosition.y * weight;
-                    accZ += cell->mPosition.z * weight;
-                    accReverb += cell->mReverbWetLevel * weight;
-                    accScale += cell->mRolloffScale * weight;
-                }
-            }
+            cell->mEnvelope.Update(time);
+            if ((cell->mFlags & 0x40) && (cell->mEnvelope.mPhase == 6 || cell->Paused((uint32_t)-1, 1)))
+                stopping.PushBack(cell);
+            cell->UpdatePropertiesFromPrimitives(false);
         }
-        ++begin;
-    }
 
-    --gActiveCellsEnd;
+        const float cellGain = cell->mEnvelope.Value() * cell->mMaxGainChange;
+        const float cellRolloff = cell->mRolloffScale;
+        const float maxDistance = cell->mGain;
+        const float distance = fabsf(Magnitude(Difference(cell->mPosition, *listenerPos)));
+        if (distance >= maxDistance * cellRolloff)
+            continue;
+        const float attenuated = (float)(cell->ComputeGainAttenuation(distance, cell->mMinDistance, cell->mMaxDistance, maxDistance, cellRolloff) * cellGain);
+        if (attenuated < 1e-06f)
+            continue;
+        if (distance < nearest)
+            nearest = distance;
+        ++count;
+        const float ratio = distance / attenuated;
+        const float weight = 1.0f / (ratio * ratio + 1e-12f);
+        totalWeight += weight;
+        V_Acc(position, V_Mul(cell->mPosition, weight));
+        gain += cellGain * weight;
+        wetLevel += cell->mReverbWetLevel * weight;
+        rolloff += cellRolloff * weight;
+    }
+    --cells.mpEnd;
 
     if (count != 0) {
-        float invWeight = 1.0f / sumWeight;
-        mDirectPosition.x = invWeight * accX;
-        mDirectPosition.y = invWeight * accY;
-        mDirectPosition.z = invWeight * accZ;
-        mDirectGain1 = (float)ComputeGainAttenuation(
-            bestDist, mMinDistance, mMaxDistance, mGain, invWeight * accScale);
-        mDirectGain0 = invWeight * accReverb;
-        mDirectWetLevel = invWeight * accScale;
+        const float inverse = 1.0f / totalWeight;
+        mDirectPosition = SoundVec3(position.x * inverse, position.y * inverse, position.z * inverse);
+        mDirectGain1 = (float)ComputeGainAttenuation(nearest, mMinDistance, mMaxDistance, mGain, inverse * rolloff);
+        mDirectGain0 = inverse * gain;
+        mDirectWetLevel = inverse * wetLevel;
     }
 
-    for (Sound2** it = gActiveCellsBegin; it != gActiveCellsEnd; ++it)
+    for (Sound2** it = stopping.mpBegin, **end = stopping.mpEnd; it != end; ++it)
         (*it)->FinalStop();
-    memcpy(gActiveCellsBegin, gActiveCellsEnd, 0);
+    stopping.Clear();
 }
 
 struct IRetailAudioPrimitive_00a1eb50 {

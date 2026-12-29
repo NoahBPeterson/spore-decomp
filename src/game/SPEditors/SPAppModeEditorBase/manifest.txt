@@ -5,7 +5,6 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?LookupByHash@@YAII@Z  00572110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetDefaultValidity@cAppModeEditorValidityView@@QBE?AV?$bitset@$0IA@@eastl@@XZ  00572160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetModelValidity@cAppModeEditorValidityView@@QBE?AV?$bitset@$0IA@@eastl@@XZ  00572190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleRects@@YGXV?$bitset@$0IA@@eastl@@0@Z  005721b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?UpdateAllItems@@YGXPAUcItemList@@@Z  00572220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ShowTutorial@cAppModeEditorBase_s0057_18f0@SP@@QAEXXZ  00572260  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?InitBrain@cAppModeEditorBase_s0057_18f0@SP@@QAEXI@Z  005722f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -208,4 +207,8 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandlePaletteItemTriggerMessage@cAppModeEditorBase_s0059_1fa0@SP@@QAE_NPAXI@Z  00591690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cAppModeEditorBase@SP@@UAE_NII@Z  0058ac10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetBlock@cSPEditorManipulation56@SP@@QAEXPAVcSPEditorBlock_s005b_94b0@2@UcSPVector3@@_N@Z  005b9840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ContinueSaveInProgress@cAppModeEditorBase_s0058_5d40@SP@@QAEXXZ  00585d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveSomething@cAppModeEditorBase_s0057_7130@SP@@QAEXXZ  00577650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleRects@cAppModeEditorBase_s0057_9e20@SP@@QAEXV?$bitset@$0IA@@eastl@@0@Z  005721b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00589ce0@cAppModeEditorBase_s0058_9ce0@SP@@QAEXPB_W@Z  00589ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetAnimCaptureOn@cAppModeEditorBase_s0058_5d40@SP@@QAEX_N@Z  00583c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

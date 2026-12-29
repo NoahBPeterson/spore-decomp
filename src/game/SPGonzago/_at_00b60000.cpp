@@ -506,7 +506,9 @@ struct hkSimpleMeshShape_s010c6490;
 hkSimpleMeshShape_s010c6490* ScaleMeshShape(const hkSimpleMeshShape_s010c6490* source, float scale);   // 0x00b64040
 struct hkBoxShape_s00b63e30;
 hkBoxShape_s00b63e30* FUN_00b63e30(const hkBoxShape_s00b63e30* src, float s);   // 0x00b63e30
-void FUN_00b64470();                                   // 0x00b64470
+struct hkConvexVerticesShape_s010c0f80;
+struct hkConvexVerticesShape_s010c19a0;
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale);   // 0x00b64470
 struct IShapeSource {
     PV2 PV_s00b6_4470
     virtual void* MakeShapeKey(void* owner);           // +0x0c
@@ -4713,7 +4715,7 @@ struct hkGeometry {
     hkEmptyArray<Vec16> m_vertices;
     hkEmptyArray<Tri> m_triangles;
     __forceinline hkGeometry() {}
-    ~hkGeometry();                                                        // 0x00453460
+    ~hkGeometry() {}                                                      // 0x00453460
 };
 void __cdecl FUN_010edf70(const hkStridedVertices& vertices, hkGeometry& geometry, hkArray<Vec16>& planes, bool useThickness);   // 0x010edf70
 struct hkConvexVerticesShape_s010c19a0 {                                  // defined in Havok/_at_010c0000.cpp
@@ -4730,6 +4732,34 @@ struct hkConvexVerticesShape_s010c19a0 {                                  // def
     }
     void operator delete(void*) {}
 };
+
+class hkVector4_s010c0f80;
+template <typename T> class hkArray_s010c0f80;
+struct hkConvexVerticesShape_s010c0f80 {                                  // defined in Havok/_at_010c0000.cpp
+    void getOriginalVertices(hkArray_s010c0f80<hkVector4_s010c0f80>& out) const;   // 0x010c1910
+};
+
+// The convex shape builder registered by GetShapeBuilderMap: a convex shape around the source's vertices, scaled.
+// @ 0x00b64470
+hkConvexVerticesShape_s010c19a0* __cdecl FUN_00b64470(const hkConvexVerticesShape_s010c0f80* source, float scale)
+{
+    hkEmptyArray<Vec16> vertices;
+    source->getOriginalVertices((hkArray_s010c0f80<hkVector4_s010c0f80>&)vertices);
+    if (vertices.getSize() > 0) {
+        const int count = vertices.getSize();
+        for (int i = 0; i < count; ++i)
+            ((hkMeshVertex&)vertices[i]).mul4(scale);
+        hkStridedVertices strided;
+        strided.m_vertices = vertices.begin();
+        strided.m_numVertices = vertices.getSize();
+        strided.m_striding = sizeof(Vec16);
+        hkGeometry geometry;
+        hkEmptyArray<Vec16> planes;
+        FUN_010edf70(strided, geometry, planes, true);
+        return new hkConvexVerticesShape_s010c19a0(strided, planes, g_15ba104);
+    }
+    return 0;
+}
 
 // Makes a convex shape around the vertices of the object's layer, moved by -offset.
 // @ 0x00b653d0
@@ -9299,43 +9329,37 @@ unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
   return bestKey;
 }
 
+// Makes a colour strong and light enough to tell apart: a nearly grey one first gets a tint of its largest part.
+// the two conversions as retail calls them, with the colour by value
+void FUN_0067ff30(float r, float g, float b, float* pHue, float* pSaturation, float* pLightness);   // 0x0067ff30
+int FUN_0067fe30(float* pColor, float fHue, float fSaturation, float fLightness);                   // 0x0067fe30
+typedef void (__cdecl* ToHSL_b6e4b0)(cSPColorRGB color, float* pHue, float* pSaturation, float* pLightness);
+typedef Vec3 (__cdecl* FromHSL_b6e4b0)(float fHue, float fSaturation, float fLightness);
 // @ 0x00b6e4b0
-cSPColorRGB* AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL)
+cSPColorRGB AdjustColor(cSPColorRGB color, float fMinSaturation, float fMinLightness)
 {
-  out->x = r;
-  out->y = g;
-  out->z = b;
-  if (fabs(r - g) < 0.1f && fabs(r - b) < 0.1f && fabs(g - b) < 0.1f) {
-    if (r > g && r > b) {
-      r = (1.0f - r) * 0.1f + r;
-      g = g * 0.9f;
-      b = b * 0.9f;
-    } else if (g > r && g > b) {
-      r = r * 0.9f;
-      g = (1.0f - g) * 0.1f + g;
-      b = b * 0.9f;
+  cSPColorRGB result(color);
+  if (fabsf(color.x - color.y) < 0.1f && fabsf(color.x - color.z) < 0.1f && fabsf(color.y - color.z) < 0.1f) {
+    if (color.x > color.y && color.x > color.z) {
+      color.x += (1.0f - color.x) * 0.1f;
+      color.y *= 0.9f;
+      color.z *= 0.9f;
+    } else if (color.y > color.x && color.y > color.z) {
+      color.x *= 0.9f;
+      color.y += (1.0f - color.y) * 0.1f;
+      color.z *= 0.9f;
     } else {
-      r = r * 0.9f;
-      g = g * 0.9f;
-      b = (1.0f - b) * 0.1f + b;
+      color.x *= 0.9f;
+      color.y *= 0.9f;
+      color.z += (1.0f - color.z) * 0.1f;
     }
   }
-  float h, s, l;
-  Vec3 rgb;
-  rgb.x = r;
-  rgb.y = g;
-  rgb.z = b;
-  RGBToHSL(rgb, &h, &s, &l);
-  if (s <= minS) s = minS;
-  if (1.0f <= s) s = 1.0f;
-  if (l <= minL) l = minL;
-  if (1.0f <= l) l = 1.0f;
-  Vec3 tmp;
-  const Vec3* hsl = HSLToRGB(&tmp, h, s, l);
-  out->x = hsl->x;
-  out->y = hsl->y;
-  out->z = hsl->z;
-  return out;
+  float fHue, fSaturation, fLightness;
+  ((ToHSL_b6e4b0)&FUN_0067ff30)(color, &fHue, &fSaturation, &fLightness);
+  fSaturation = SseClamp(fSaturation, fMinSaturation, 1.0f);
+  fLightness = SseClamp(fLightness, fMinLightness, 1.0f);
+  (Vec3&)result = ((FromHSL_b6e4b0)&FUN_0067fe30)(fHue, fSaturation, fLightness);
+  return result;
 }
 
 // @ 0x00b6e6d0

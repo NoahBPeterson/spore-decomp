@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?FindFreeDecal@cSurfaceDecalManager@@QAEPAVcSurfaceDecal@@XZ  00aff070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?EmitSweep@cSurfaceDecal@@QAEXM@Z  00afe3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SurfaceDecalManager.cpp  ?AddEntity@Formation@SP@@QAEXPAVcLocomotive_s00dc_f2e0@2@@Z  00afed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SurfaceDecalManager.cpp  ?EmitGrid@cSurfaceDecal@@QAEXM@Z  00afe670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

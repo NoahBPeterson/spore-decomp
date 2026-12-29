@@ -7246,7 +7246,7 @@ struct hkMeshShapeSubpart_s010c54b0
     hkInt32      m_numVertices;           // +0x08
     void*        m_indices;               // +0x0c
     hkUchar      m_has16BitIndices;       // +0x10
-    hkUchar      m_materialType;          // +0x11
+    char         m_materialType;          // +0x11
     hkUint16     m_pad12;                 // +0x12
     hkUint32     m_indexStride;           // +0x14
     hkInt32      m_numTriangles;          // +0x18
@@ -7263,21 +7263,36 @@ class hkArray_s010c54b0
     T*     m_data;               // +0
     int    m_size;               // +4
     hkUint32 m_capacityAndFlags; // +8
+    __forceinline hkArray_s010c54b0() : m_data(0), m_size(0), m_capacityAndFlags(0x80000000) {}
     int capacity() const { return (int)(m_capacityAndFlags & 0x3fffffff); }
-    T* expandOne()
+    T* begin() { return m_data; }
+    T& back() { return m_data[m_size - 1]; }
+    T& expandOne()
     {
         if (m_size == capacity())
             hkArrayUtil_s0107::_reserveMore(this, sizeof(T));
-        T* p = &m_data[m_size];
-        m_size = m_size + 1;
-        return p;
+        return m_data[m_size++];
     }
     void pushBack(const T& v)
     {
         if (m_size == capacity())
             hkArrayUtil_s0107::_reserveMore(this, sizeof(T));
-        m_data[m_size] = v;
-        m_size = m_size + 1;
+        m_data[m_size++] = v;
+    }
+    void setSize(int n)
+    {
+        if (capacity() < n)
+        {
+            const int doubled = 2 * capacity();
+            hkArrayUtil_s0107::_reserveExactly(this, n < doubled ? doubled : n, sizeof(T));
+        }
+        m_size = n;
+    }
+    T* expandBy(int n)
+    {
+        const int oldSize = m_size;
+        setSize(oldSize + n);
+        return m_data + oldSize;
     }
 };
 
@@ -7293,6 +7308,9 @@ struct hkStorageMeshSubpartStorage_s010c54b0
     static hkStorageMeshSubpartStorage_s010c54b0* init(hkStorageMeshSubpartStorage_s010c54b0* s);  // 0x010c6a40
 
     ~hkStorageMeshSubpartStorage_s010c54b0();   // 0x010c5de0
+
+    static __forceinline void* operator new(size_t size) { return hkMemory_s010c54b0::getInstance()->allocate(size, HK_MEMORY_CLASS_MESH_s010c54b0); }
+    static __forceinline void operator delete(void*) {}
 };
 
 struct hkSubpartBuilder_s010c54b0
@@ -7320,7 +7338,6 @@ struct hkStorageMeshShape_s010c54b0 : hkMeshShape_s010c54b0
 
     hkStorageMeshShape_s010c54b0* finish(hkFinishLoadedObjectFlag_s010c54b0 f);  // 0x010c5ee0
     void addSubpart(const hkMeshShapeSubpart_s010c54b0& subpart);                 // 0x010c5f50
-    __forceinline void hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpart_s010c54b0* dst, hkStorageMeshSubpartStorage_s010c54b0* sp, const hkMeshShapeSubpart_s010c54b0& p);
 };
 
 extern "C" char hkVector4_zero[];   // 0x016e42d0
@@ -7407,251 +7424,168 @@ hkStorageMeshShape_s010c54b0* hkStorageMeshShape_s010c54b0::finish(hkFinishLoade
     return this;
 }
 
-// @ 0x010c5f50
-void hkStorageMeshShape_s010c54b0::addSubpart(const hkMeshShapeSubpart_s010c54b0& p)
+template <class T> static __forceinline T* hkAddByteOffset_s010c54b0(T* p, int bytes) { return (T*)((char*)p + bytes); }
+
+// How many indices a strip, a shared-vertex or a plain triangle list of numTriangles reads.
+static __forceinline int hkNumIndices_s010c54b0(int stride, int numTriangles)
 {
-    hkMeshShapeSubpart_s010c54b0* dst = m_subparts.expandOne();
-
-    hkStorageMeshSubpartStorage_s010c54b0* st =
-        (hkStorageMeshSubpartStorage_s010c54b0*)hkMemory_s010c54b0::getInstance()->allocate(sizeof(hkStorageMeshSubpartStorage_s010c54b0), HK_MEMORY_CLASS_MESH_s010c54b0);
-    if (st != 0) {
-        hkUint32 zero = 0;
-        hkUint32 neg = 0x80000000;
-        hkUint32* f = (hkUint32*)st;
-        f[0] = zero; f[1] = zero; f[2] = neg;
-        f[3] = zero; f[4] = zero; f[5] = neg;
-        f[6] = zero; f[7] = zero; f[8] = neg;
-        f[9] = zero; f[10] = zero; f[11] = neg;
-        f[12] = zero; f[13] = zero; f[14] = neg;
-        f[15] = zero; f[16] = zero; f[17] = neg;
+    switch (stride)
+    {
+    case 1:  return numTriangles + 2;
+    case 2:  return 2 * numTriangles + 1;
+    default: return 3 * numTriangles;
     }
-
-    m_storage.pushBack(st);
-    hkStorageMeshSubpartStorage_s010c54b0* sp = m_storage.m_data[m_storage.m_size - 1];
-
-    hkStorageMeshShape_addSubpartElements(dst, sp, p);
 }
 
-void hkStorageMeshShape_s010c54b0::hkStorageMeshShape_addSubpartElements(hkMeshShapeSubpart_s010c54b0* dst, hkStorageMeshSubpartStorage_s010c54b0* sp,
-                                                const hkMeshShapeSubpart_s010c54b0& p)
+// @ 0x010c5f50
+void hkStorageMeshShape_s010c54b0::addSubpart(const hkMeshShapeSubpart_s010c54b0& part)
 {
-    // ---- vertices ----
-    int vOld = sp->m_vertices.m_size;
-    int vTotal = vOld + p.m_numVertices * 3;
-    if (sp->m_vertices.capacity() < vTotal) {
-        int cap = sp->m_vertices.capacity() * 2;
-        cap = (vTotal < cap) ? cap : vTotal;
-        hkArrayUtil_s0107::_reserveExactly(&sp->m_vertices, cap, 4);
-    }
-    sp->m_vertices.m_size = vTotal;
+    hkMeshShapeSubpart_s010c54b0& subpart = m_subparts.expandOne();
+    m_storage.pushBack(new hkStorageMeshSubpartStorage_s010c54b0);
+    hkStorageMeshSubpartStorage_s010c54b0* const last = m_storage.back();
+    hkStorageMeshSubpartStorage_s010c54b0& storage = *last;
+
     {
-        float* vdst = sp->m_vertices.m_data + vOld;
-        const char* vsrc = (const char*)p.m_vertices;
-        int i = 0;
-        if (p.m_numVertices > 0) {
-            do {
-                vdst[0] = ((const float*)vsrc)[0];
-                vdst[1] = ((const float*)vsrc)[1];
-                vdst[2] = ((const float*)vsrc)[2];
-                vsrc += p.m_vertexStride;
-                vdst += 3;
-                i++;
-            } while (i < p.m_numVertices);
+        float* dst = storage.m_vertices.expandBy(3 * part.m_numVertices);
+        const float* src = (const float*)part.m_vertices;
+        for (int i = 0; i < part.m_numVertices; ++i)
+        {
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            src = hkAddByteOffset_s010c54b0(src, part.m_vertexStride);
+            dst += 3;
+        }
+        subpart.m_vertices = storage.m_vertices.begin();
+        subpart.m_vertexStride = 3 * sizeof(float);
+        subpart.m_numVertices = part.m_numVertices;
+    }
+
+    void* indices;
+    if (part.m_has16BitIndices == 1)
+    {
+        const int stride = part.m_indexStride / sizeof(hkUint16);
+        subpart.m_indexStride = sizeof(hkUint16) * (stride <= 2 ? stride : 3);
+        const int numIndices = hkNumIndices_s010c54b0(stride, part.m_numTriangles);
+        hkUint16* dst = storage.m_indices16.expandBy(numIndices);
+        const hkUint16* src = (const hkUint16*)part.m_indices;
+        indices = dst;
+        for (int i = 0; i < part.m_numTriangles; ++i)
+        {
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst = hkAddByteOffset_s010c54b0(dst, subpart.m_indexStride);
+            src = hkAddByteOffset_s010c54b0(src, part.m_indexStride);
         }
     }
-    dst->m_vertices = sp->m_vertices.m_data;
-    dst->m_vertexStride = 0xc;
-    dst->m_numVertices = p.m_numVertices;
-
-    void* indexBase;
-    if (p.m_has16BitIndices == 1) {
-        unsigned int strideWords = (unsigned int)p.m_indexStride >> 1;
-        unsigned int s = strideWords;
-        if (s > 2)
-            s = 3;
-        dst->m_indexStride = s * 2;
-        int add = p.m_numTriangles;
-        if (strideWords == 1)
-            add = add + 2;
-        else if (strideWords == 2)
-            add = add * 2 + 1;
-        else
-            add = add * 3;
-        int old = sp->m_indices16.m_size;
-        int total = old + add;
-        if (sp->m_indices16.capacity() < total) {
-            int cap = sp->m_indices16.capacity() * 2;
-            cap = (total < cap) ? cap : total;
-            hkArrayUtil_s0107::_reserveExactly(&sp->m_indices16, cap, 2);
-        }
-        sp->m_indices16.m_size = total;
-        hkUint16* idst = sp->m_indices16.m_data + old;
-        indexBase = idst;
-        const char* isrc = (const char*)p.m_indices;
-        int i = 0;
-        if (p.m_numTriangles > 0) {
-            do {
-                ((hkUint16*)idst)[0] = ((const hkUint16*)isrc)[0];
-                ((hkUint16*)idst)[1] = ((const hkUint16*)isrc)[1];
-                ((hkUint16*)idst)[2] = ((const hkUint16*)isrc)[2];
-                idst = (hkUint16*)((char*)idst + dst->m_indexStride);
-                isrc += p.m_indexStride;
-                i++;
-            } while (i < p.m_numTriangles);
-        }
-    } else {
-        unsigned int strideWords = (unsigned int)p.m_indexStride >> 2;
-        unsigned int s = strideWords;
-        if (s > 2)
-            s = 3;
-        dst->m_indexStride = s * 4;
-        int add = p.m_numTriangles;
-        if (strideWords == 1)
-            add = add + 2;
-        else if (strideWords == 2)
-            add = add * 2 + 1;
-        else
-            add = add * 3;
-        int old = sp->m_indices32.m_size;
-        int total = old + add;
-        if (sp->m_indices32.capacity() < total) {
-            int cap = sp->m_indices32.capacity() * 2;
-            cap = (total < cap) ? cap : total;
-            hkArrayUtil_s0107::_reserveExactly(&sp->m_indices32, cap, 4);
-        }
-        sp->m_indices32.m_size = total;
-        hkUint32* idst = sp->m_indices32.m_data + old;
-        indexBase = idst;
-        const char* isrc = (const char*)p.m_indices;
-        int i = 0;
-        if (p.m_numTriangles > 0) {
-            do {
-                ((hkUint32*)idst)[0] = ((const hkUint32*)isrc)[0];
-                ((hkUint32*)idst)[1] = ((const hkUint32*)isrc)[1];
-                ((hkUint32*)idst)[2] = ((const hkUint32*)isrc)[2];
-                idst = (hkUint32*)((char*)idst + dst->m_indexStride);
-                isrc += p.m_indexStride;
-                i++;
-            } while (i < p.m_numTriangles);
+    else
+    {
+        const int stride = part.m_indexStride / sizeof(hkUint32);
+        subpart.m_indexStride = sizeof(hkUint32) * (stride <= 2 ? stride : 3);
+        const int numIndices = hkNumIndices_s010c54b0(stride, part.m_numTriangles);
+        hkUint32* dst = storage.m_indices32.expandBy(numIndices);
+        const hkUint32* src = (const hkUint32*)part.m_indices;
+        indices = dst;
+        for (int i = 0; i < part.m_numTriangles; ++i)
+        {
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst = hkAddByteOffset_s010c54b0(dst, subpart.m_indexStride);
+            src = hkAddByteOffset_s010c54b0(src, part.m_indexStride);
         }
     }
-    dst->m_has16BitIndices = p.m_has16BitIndices;
-    dst->m_numTriangles = p.m_numTriangles;
-    dst->m_indices = indexBase;
-    dst->m_materialType = p.m_materialType;
+    subpart.m_has16BitIndices = part.m_has16BitIndices;
+    subpart.m_numTriangles = part.m_numTriangles;
+    subpart.m_indices = indices;
+    subpart.m_materialType = part.m_materialType;
 
-    // ---- material indices ----
-    const char* matIdx = (const char*)p.m_materialIndices;
-    if (matIdx == 0) {
-        dst->m_materialIndices = 0;
-        dst->m_materialIndexStride = 0;
-    } else {
-        if (p.m_materialType == 1) {
-            if (p.m_materialIndexStride == 0) {
-                if (sp->m_materialIndices8.m_size == sp->m_materialIndices8.capacity())
-                    hkArrayUtil_s0107::_reserveMore(&sp->m_materialIndices8, 1);
-                int old = sp->m_materialIndices8.m_size;
-                sp->m_materialIndices8.m_data[old] = *(const hkUchar*)matIdx;
-                sp->m_materialIndices8.m_size = old + 1;
-                dst->m_materialIndices = sp->m_materialIndices8.m_data + old;
-            } else {
-                int old = sp->m_materialIndices8.m_size;
-                int total = p.m_numTriangles + old;
-                if (sp->m_materialIndices8.capacity() < total) {
-                    int cap = sp->m_materialIndices8.capacity() * 2;
-                    cap = (total < cap) ? cap : total;
-                    hkArrayUtil_s0107::_reserveExactly(&sp->m_materialIndices8, cap, 1);
-                }
-                sp->m_materialIndices8.m_size = total;
-                hkUchar* d = sp->m_materialIndices8.m_data + old;
-                dst->m_materialIndices = d;
-                const char* s3 = matIdx;
-                int i = 0;
-                if (p.m_numTriangles > 0) {
-                    do {
-                        d[i] = *s3;
-                        s3 += p.m_materialIndexStride;
-                        i++;
-                    } while (i < p.m_numTriangles);
+    const void* const materialIndices = part.m_materialIndices;
+    if (part.m_materialIndices)
+    {
+        if (part.m_materialType == 1)
+        {
+            if (part.m_materialIndexStride == 0)
+            {
+                storage.m_materialIndices8.pushBack(*(const hkUchar*)materialIndices);
+                subpart.m_materialIndices = &storage.m_materialIndices8.back();
+            }
+            else
+            {
+                hkUchar* dst = storage.m_materialIndices8.expandBy(part.m_numTriangles);
+                subpart.m_materialIndices = dst;
+                const hkUchar* src = (const hkUchar*)part.m_materialIndices;
+                for (int i = 0; i < part.m_numTriangles; ++i)
+                {
+                    dst[i] = *src;
+                    src = hkAddByteOffset_s010c54b0(src, part.m_materialIndexStride);
                 }
             }
-        } else if (p.m_materialIndexStride == 0) {
-            if (sp->m_materialIndices16.m_size == sp->m_materialIndices16.capacity())
-                hkArrayUtil_s0107::_reserveMore(&sp->m_materialIndices16, 2);
-            int old = sp->m_materialIndices16.m_size;
-            sp->m_materialIndices16.m_data[old] = *(const hkUint16*)matIdx;
-            sp->m_materialIndices16.m_size = old + 1;
-            dst->m_materialIndices = sp->m_materialIndices16.m_data + old;
-        } else {
-            int old = sp->m_materialIndices16.m_size;
-            int total = p.m_numTriangles + old;
-            if (sp->m_materialIndices16.capacity() < total) {
-                int cap = sp->m_materialIndices16.capacity() * 2;
-                cap = (total < cap) ? cap : total;
-                hkArrayUtil_s0107::_reserveExactly(&sp->m_materialIndices16, cap, 2);
+        }
+        else
+        {
+            if (part.m_materialIndexStride == 0)
+            {
+                storage.m_materialIndices16.pushBack(*(const hkUint16*)materialIndices);
+                subpart.m_materialIndices = &storage.m_materialIndices16.back();
             }
-            sp->m_materialIndices16.m_size = total;
-            hkUint16* d = sp->m_materialIndices16.m_data + old;
-            dst->m_materialIndices = d;
-            const char* s3 = matIdx;
-            int i = 0;
-            if (p.m_numTriangles > 0) {
-                do {
-                    d[i] = *(const hkUint16*)s3;
-                    s3 += p.m_materialIndexStride;
-                    i++;
-                } while (i < p.m_numTriangles);
+            else
+            {
+                hkUint16* dst = storage.m_materialIndices16.expandBy(part.m_numTriangles);
+                subpart.m_materialIndices = dst;
+                const hkUint16* src = (const hkUint16*)part.m_materialIndices;
+                for (int i = 0; i < part.m_numTriangles; ++i)
+                {
+                    dst[i] = *src;
+                    src = hkAddByteOffset_s010c54b0(src, part.m_materialIndexStride);
+                }
             }
         }
-        dst->m_materialIndexStride = p.m_materialIndexStride;
-        if (dst->m_materialIndexStride != 0) {
-            if (dst->m_materialType == 1)
-                dst->m_materialIndexStride = 1;
-            else if (dst->m_materialType == 2)
-                dst->m_materialIndexStride = 2;
+        subpart.m_materialIndexStride = part.m_materialIndexStride;
+        if (subpart.m_materialIndexStride)
+        {
+            switch (subpart.m_materialType)
+            {
+            case 1: subpart.m_materialIndexStride = sizeof(hkUchar); break;
+            case 2: subpart.m_materialIndexStride = sizeof(hkUint16); break;
+            }
         }
     }
-
-    if (dst->m_materialIndices == 0) {
-        dst->m_numMaterials = 1;
-        dst->m_materials = (hkUchar*)hkVector4_zero;
-        dst->m_materialStride = 0;
-        dst->m_materialIndices = (hkUchar*)hkVector4_zero;
-        return;
+    else
+    {
+        subpart.m_materialIndices = 0;
+        subpart.m_materialIndexStride = 0;
     }
 
-    // ---- materials ----
-    if (p.m_materialStride != 0) {
-        int old = sp->m_materials.m_size;
-        int total = p.m_numMaterials + old;
-        if (sp->m_materials.capacity() < total) {
-            int cap = sp->m_materials.capacity() * 2;
-            cap = (total < cap) ? cap : total;
-            hkArrayUtil_s0107::_reserveExactly(&sp->m_materials, cap, 4);
+    if (subpart.m_materialIndices)
+    {
+        if (part.m_materialStride == 0)
+        {
+            storage.m_materials.pushBack(*(const hkUint32*)part.m_materials);
+            subpart.m_materialStride = 0;
+            subpart.m_numMaterials = 1;
         }
-        hkUint32* d = sp->m_materials.m_data;
-        sp->m_materials.m_size = total;
-        const char* s4 = (const char*)p.m_materials;
-        int i = 0;
-        if (p.m_numMaterials > 0) {
-            do {
-                d[old + i] = *(const hkUint32*)s4;
-                s4 += p.m_materialStride;
-                i++;
-            } while (i < p.m_numMaterials);
+        else
+        {
+            hkUint32* dst = storage.m_materials.expandBy(part.m_numMaterials);
+            const hkUint32* src = (const hkUint32*)part.m_materials;
+            for (int i = 0; i < part.m_numMaterials; ++i)
+            {
+                dst[i] = *src;
+                src = hkAddByteOffset_s010c54b0(src, part.m_materialStride);
+            }
+            subpart.m_materialStride = sizeof(hkUint32);
+            subpart.m_numMaterials = part.m_numMaterials;
         }
-        dst->m_materialStride = 4;
-        dst->m_numMaterials = p.m_numMaterials;
-        dst->m_materials = sp->m_materials.m_data;
-    } else {
-        if (sp->m_materials.m_size == sp->m_materials.capacity())
-            hkArrayUtil_s0107::_reserveMore(&sp->m_materials, 4);
-        int old = sp->m_materials.m_size;
-        sp->m_materials.m_data[old] = *(const hkUint32*)p.m_materials;
-        sp->m_materials.m_size = old + 1;
-        dst->m_materialStride = 0;
-        dst->m_numMaterials = 1;
-        dst->m_materials = sp->m_materials.m_data;
+        subpart.m_materials = storage.m_materials.begin();
+    }
+    else
+    {
+        subpart.m_numMaterials = 1;
+        subpart.m_materials = hkVector4_zero;
+        subpart.m_materialStride = 0;
+        subpart.m_materialIndices = hkVector4_zero;
     }
 }
 

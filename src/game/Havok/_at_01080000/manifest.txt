@@ -236,3 +236,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?setMul@hkQuaternionOps@@QAEXABV1@0@Z  01082210  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??0hkRigidMotion_s0108_78b0@@QAE@ABVhkVector4_s0108_78b0@@ABVhkQuaternionOps@@@Z  01088500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?addToi@hkSimpleConstraintContactMgr_d0b0@@QAEHABVhkCollidable_d0b0@@0PBXAAVhkContactPoint_d0b0@@MMAAVhkContactPointMaterial_d0b0@@@Z  0108d0b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?deallocateInternalArrays@hkEntity_s0108_8960@@UAEXXZ  01088f70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,3 +1,2 @@
 # Complete (all paths present) but not byte-exact.  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 # va  diff-bytes  reason
-00895810 1004  Advance: full statement sequence present, but the frame differs (retail reserves one slot with push ecx, ours uses sub esp,8) and six function-local static guards force a different block order/register allocation; size 1283 vs 1199.  equiv: UNSUPPORTED (3 unresolved refs: EndToken, eastl operator new[], gEmptyString).

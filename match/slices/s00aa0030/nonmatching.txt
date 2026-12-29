@@ -1,1 +1,0 @@
-00aa06b0 846 UNSUPPORTED: complete on_msg impl (dispatch gate, text re-bind XformMsg path, spawner index bookkeeping, free-list return); 5 unresolved externals (MsgSelf::notify, EffVec::push, TextSvc::find, TextRef::assign, IntVec::insert); 874 vs 810 bytes

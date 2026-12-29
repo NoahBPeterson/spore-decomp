@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-006e25f0  1173 CRAPI_remap; palette build (both 0x40/0x100 cases), cache clear, wide/narrow paths, dither call translated, schedule differs

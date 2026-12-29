@@ -1530,30 +1530,15 @@ struct DatabaseReference {
 };
 
 // ---- items moved from slice s0069e3a0: LoadClassObjects begin
-#define VTOF_0069f1d0(o) (*(void***)(o))
-template <class R> static inline R VCall0_0069f1d0(void* o, int s) { return ((R(__thiscall*)(void*))VTOF_0069f1d0(o)[s])(o); }
-template <class R, class A> static inline R VCall1_0069f1d0(void* o, int s, A a) { return ((R(__thiscall*)(void*, A))VTOF_0069f1d0(o)[s])(o, a); }
-template <class R, class A, class B> static inline R VCall2_0069f1d0(void* o, int s, A a, B b) { return ((R(__thiscall*)(void*, A, B))VTOF_0069f1d0(o)[s])(o, a, b); }
-#define VC0(R, o, s)             VCall0_0069f1d0<R>(o, s)
-#define VC1(R, A, o, s, a)       VCall1_0069f1d0<R, A>(o, s, a)
-#define VC2(R, A, B, o, s, a, b) VCall2_0069f1d0<R, A, B>(o, s, a, b)
-
-
-struct SRef_0069f1d0 {   // intrusive ref: AddRef = vslot 0, Release = vslot 1
-    void* p;
-    SRef_0069f1d0() : p(0) {}
-    ~SRef_0069f1d0() { if (p) VC0(void, p, 1); }
-    void Reset() { if (p) { void* o = p; p = 0; VC0(void, o, 1); } }
-};
-struct Key3_0069f1d0 { unsigned a, b, c; };
 struct RBNode_0069f1d0 { RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3]; };
 struct IDMap_0069f1d0 {      // eastl::map<uint, cIDInfo>, 0x1c bytes
     void* pad;
-    RBNode_0069f1d0* l; RBNode_0069f1d0* r; RBNode_0069f1d0* par; unsigned char col; char p3[3];
+    RBNode_0069f1d0 mAnchor;
     unsigned size; int p18;
-    IDMap_0069f1d0() { l = (RBNode_0069f1d0*)&l; r = (RBNode_0069f1d0*)&l; par = 0; col = 0; size = 0; }
+    IDMap_0069f1d0() : mAnchor() { Reset(); }
+    void Reset() { mAnchor.l = &mAnchor; mAnchor.r = &mAnchor; mAnchor.par = 0; mAnchor.col = 0; size = 0; }
     IDMap_0069f1d0(const IDMap_0069f1d0& o);   // 0x0069e880
-    ~IDMap_0069f1d0() { NukeSubtree(par); }
+    ~IDMap_0069f1d0() { NukeSubtree(mAnchor.par); }
     void NukeSubtree(RBNode_0069f1d0* root) { ((Tree00d0c930*)this)->Erase((Node00d0c930*)root); }  // 0x00d0c930
 };
 struct ClassInfo_0069f1d0 { unsigned read, inst; IDMap_0069f1d0 map; };
@@ -1575,14 +1560,79 @@ struct CS8_0069f1d0 {
     unsigned char loaded;           // +0x44 (real +0x4c)
     char pad1[3];
     void* db;                       // +0x48 (real +0x50) cObjectDatabase
+    struct IRecordSource_0069f1d0* Database() const { return (struct IRecordSource_0069f1d0*)db; }
+    void AddClass(unsigned classID, IterBool_0069f1d0& result);
     bool LoadClassObjects(void* progress);
 };
 struct LoadSerializer_0069f1d0 {
-    bool f(void** out, unsigned instanceID, unsigned classID); // 0x0069e9e0
+    __declspec(noalias) bool f(void** out, unsigned instanceID, unsigned classID); // 0x0069e9e0
 };
-static inline void ReadI32_0069f1d0(void* stream, void* dst)
+struct ResourceKey_0069f1d0 {
+    unsigned mGroup, mInstance, mType;
+    ResourceKey_0069f1d0(unsigned group, unsigned instance, unsigned type) : mGroup(group), mInstance(instance), mType(type) {}
+};
+struct Stream_0069f1d0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual int GetSize();                                  // +0x1c
+    virtual void v8();
+    virtual int GetPosition(int type);                      // +0x24
+    virtual void SetPosition(int position, int type);       // +0x28
+};
+struct Record_0069f1d0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual Stream_0069f1d0* GetStream();                   // +0x18
+};
+struct ResourceObject_0069f1d0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void Read(ResourceObject_0069f1d0* resource);   // +0x14
+    virtual void v6();
+    virtual bool Close();                                   // +0x1c
+    virtual Record_0069f1d0* GetRecord();                   // +0x20
+    virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void Open(void* progress);                      // +0x40
+};
+struct IRecordSource_0069f1d0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual bool OpenRecord(const ResourceKey_0069f1d0* key, ResourceObject_0069f1d0** out);   // +0x18
+    virtual bool CloseRecord(ResourceObject_0069f1d0* resource);   // +0x1c
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void SetProgress(float percent);                // +0x38
+};
+struct ResourceRef_0069f1d0 {
+    ResourceObject_0069f1d0* mpObject;
+    ResourceRef_0069f1d0() : mpObject(0) {}
+    ~ResourceRef_0069f1d0() { if (mpObject) mpObject->Release(); }
+    ResourceObject_0069f1d0* operator->() const { return mpObject; }
+    ResourceObject_0069f1d0** AsOutParam()
+    {
+        if (ResourceObject_0069f1d0* const old = mpObject) {
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+struct ClassCount_0069f1d0 { unsigned mInstances; unsigned mRead; };
+struct ClassNode_0069f1d0 : RBNode_0069f1d0 {
+    unsigned mClassID;                                      // +0x10
+    ClassCount_0069f1d0 mCounts;                            // +0x14
+};
+struct InsertTag_0069f1d0 { bool mbValue; };
+static inline void ReadInt32_0069f1d0(Record_0069f1d0* record, void* value)
 {
-    EA::IO::ReadInt32((EA::IO::IStream *)(VC0(void*, VC0(void*, stream, 8), 6)), (int32_t *)dst, 1, 0);
+    EA::IO::IStream* const stream = (EA::IO::IStream*)record->GetStream();
+    EA::IO::ReadInt32(stream, (int32_t*)value, 1, 0);
+}
+template <class T> static inline const T& Min_0069f1d0(const T& a, const T& b) { return b < a ? b : a; }
+
+__forceinline void CS8_0069f1d0::AddClass(unsigned classID, IterBool_0069f1d0& result)
+{
+    ClassInfo_0069f1d0 info;
+    ClassPair_0069f1d0 value(classID, info);
+    InsertTag_0069f1d0 tag = { false };
+    t2.InsertClass_0069f1d0(&result, &value, *(void**)&tag);
 }
 
 // @ 0x0069f1d0
@@ -1590,105 +1640,90 @@ bool CS8_0069f1d0::LoadClassObjects(void* progress)
 {
     bool ok = false;
     if (!loaded) {
-        SRef_0069f1d0 s1;
-        Key3_0069f1d0 k1 = { 0x0179d304u, 0x0179d310u, 0 };
-        if (VC2(char, Key3_0069f1d0*, void**, db, 6, &k1, &s1.p)) {
-            VC1(void, void*, s1.p, 16, progress);
+        ResourceRef_0069f1d0 index;
+        const ResourceKey_0069f1d0 indexKey(0x0179d304, 0x0179d310, 0);
+        if (Database()->OpenRecord(&indexKey, &index.mpObject)) {
+            index->Open(progress);
             ok = true;
+            {
             int version, count, third;
-            ReadI32_0069f1d0(s1.p, &version);
-            ReadI32_0069f1d0(s1.p, &count);
-            ReadI32_0069f1d0(s1.p, &third);
-            if (version == 1) {
-                while (count) {
-                    --count;
-                    unsigned classID;
-                    ReadI32_0069f1d0(s1.p, &classID);
-                    ClassInfo_0069f1d0 ci;
-                    ClassPair_0069f1d0 v(classID, ci);
-                    IterBool_0069f1d0 r;
-                    t2.InsertClass_0069f1d0(&r, &v, 0);
-                    ReadI32_0069f1d0(s1.p, (char*)r.it + 0x14);
-                    *(unsigned*)((char*)r.it + 0x18) = 0;
-                }
+            ReadInt32_0069f1d0(index->GetRecord(), &version);
+            ReadInt32_0069f1d0(index->GetRecord(), &count);
+            ReadInt32_0069f1d0(index->GetRecord(), &third);
+            if (version != 1) {
+                ok = false;
             } else {
+                while (count--) {
+                    unsigned classID;
+                    ReadInt32_0069f1d0(index->GetRecord(), &classID);
+                    IterBool_0069f1d0 result;
+                    AddClass(classID, result);
+                    ClassCount_0069f1d0& counts = ((ClassNode_0069f1d0*)result.it)->mCounts;
+                    ReadInt32_0069f1d0(index->GetRecord(), &counts.mInstances);
+                    counts.mRead = 0;
+                }
+            }
+            if (!index->Close())
                 ok = false;
             }
-            if (!VC0(char, s1.p, 7))
-                ok = false;
-            if (!VC1(char, void*, db, 7, s1.p)) {
+            if (!Database()->CloseRecord(index.mpObject)) {
                 ok = false;
             } else if (ok) {
-                SRef_0069f1d0 s2;
-                unsigned idx = 0;
-                RBNode_0069f1d0* it = t2.r;
-                RBNode_0069f1d0* end = (RBNode_0069f1d0*)&t2.l;
-                Key3_0069f1d0 k2 = { 0x0179d304u, 0x0179d310u, 0 };
-                float total = (float)t2.size;
-                if (it != end) {
-                    do {
-                        unsigned classID = *(unsigned*)((char*)it + 0x10);
-                        k2.b = classID;
-                        void* d = db;
-                        s2.Reset();
-                        if (VC2(char, Key3_0069f1d0*, void**, d, 6, &k2, &s2.p)) {
-                            VC1(void, void*, s2.p, 16, progress);
-                            void* x2 = VC0(void*, s2.p, 8);
-                            unsigned cnt = *(unsigned*)((char*)it + 0x14);
-                            if (cnt >= kMaxCRCDataLength) {
-                                ok = false;
-                            } else if (cnt != 0) {
-                                do {
-                                    --cnt;
-                                    int posA = VC1(int, int, VC0(void*, x2, 6), 9, 0);
-                                    unsigned recLen;
-                                    ReadI32_0069f1d0(s2.p, &recLen);
-                                    if (recLen > (unsigned)(VC0(int, VC0(void*, x2, 6), 7) + posA)) {
-                                        ok = false;
-                                        break;
-                                    }
-                                    unsigned expectedCRC;
-                                    ReadI32_0069f1d0(s2.p, &expectedCRC);
-                                    unsigned tmp = recLen - 8;
-                                    const unsigned* m = &kMaxCRCDataLength;
-                                    if (tmp <= kMaxCRCDataLength)
-                                        m = &tmp;
-                                    unsigned lim = *m;
-                                    tmp = 0;
-                                    LoadSerializer_0069f1d0* ser = (LoadSerializer_0069f1d0*)((char*)this - 8);
-                                    bool good = ((F_ec20*)ser)->f((StreamIO*)x2, lim, &tmp);
-                                    if (good) {
-                                        ok = (expectedCRC == tmp);
-                                        good = ok;
-                                    }
-                                    if (!good) {
-                                        VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
-                                        ok = false;
-                                        break;
-                                    }
+                ResourceRef_0069f1d0 resource;
+                ResourceKey_0069f1d0 key(0x0179d304, 0x0179d310, 0);
+                const unsigned total = t2.size;
+                unsigned index2 = 0;
+                for (ClassNode_0069f1d0* node = (ClassNode_0069f1d0*)t2.r; node != (ClassNode_0069f1d0*)&t2.l; node = (ClassNode_0069f1d0*)RBTreeIncrement((RBNode*)node), ++index2) {
+                    const unsigned classID = node->mClassID;
+                    key = ResourceKey_0069f1d0(0x0179d304, classID, 0);
+                    if (Database()->OpenRecord(&key, resource.AsOutParam())) {
+                        resource->Open(progress);
+                        Record_0069f1d0* const record = resource->GetRecord();
+                        unsigned left = node->mCounts.mInstances;
+                        if (left >= kMaxCRCDataLength) {
+                            ok = false;
+                        } else {
+                            while (left--) {
+                                const int start = record->GetStream()->GetPosition(0);
+                                unsigned length;
+                                ReadInt32_0069f1d0(resource->GetRecord(), &length);
+                                if (length > (unsigned)(record->GetStream()->GetSize() + start)) {
+                                    ok = false;
+                                    break;
+                                }
+                                unsigned expectedCRC;
+                                ReadInt32_0069f1d0(resource->GetRecord(), &expectedCRC);
+                                const unsigned size = Min_0069f1d0(length - 8, kMaxCRCDataLength);
+                                unsigned crc = 0;
+                                bool good = ((F_ec20*)((char*)this - 8))->f((StreamIO*)record, size, &crc);
+                                if (good) {
+                                    ok = (expectedCRC == crc);
+                                    good = ok;
+                                }
+                                if (good) {
                                     unsigned instanceID;
-                                    ReadI32_0069f1d0(s2.p, &instanceID);
-                                    SRef_0069f1d0 obj;
-                                    LoadSerializer_0069f1d0* real = (LoadSerializer_0069f1d0*)((char*)this - 8);
-                                    if (real->f(&obj.p, instanceID, classID)) {
-                                        VC1(void, void*, obj.p, 5, s2.p);
-                                        int pos = VC1(int, int, VC0(void*, x2, 6), 9, 0);
-                                        if (pos != (int)(recLen + posA))
-                                            VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
+                                    ReadInt32_0069f1d0(resource->GetRecord(), &instanceID);
+                                    ResourceRef_0069f1d0 object;
+                                    if (((LoadSerializer_0069f1d0*)((char*)this - 8))->f((void**)&object.mpObject, instanceID, classID)) {
+                                        object->Read(resource.mpObject);
+                                        if (record->GetStream()->GetPosition(0) != (int)(length + start))
+                                            record->GetStream()->SetPosition(length + start, 0);
                                     } else {
-                                        VC2(void, int, int, VC0(void*, x2, 6), 10, recLen + posA, 0);
+                                        record->GetStream()->SetPosition(length + start, 0);
                                     }
-                                } while (cnt != 0);
+                                } else {
+                                    record->GetStream()->SetPosition(length + start, 0);
+                                    ok = false;
+                                    break;
+                                }
                             }
-                            if (!VC1(char, void*, db, 7, s2.p))
-                                ok = false;
-                            if (((int*)it)[6] != ((int*)it)[5])
-                                ok = false;
                         }
-                        VC1(void, float, db, 14, (float)idx * 100.0f / total);
-                        it = (RBNode_0069f1d0*)RBTreeIncrement((RBNode*)it);
-                        ++idx;
-                    } while (it != end);
+                        if (!Database()->CloseRecord(resource.mpObject))
+                            ok = false;
+                        if (node->mCounts.mRead != node->mCounts.mInstances)
+                            ok = false;
+                    }
+                    Database()->SetProgress((float)index2 * 100.0f / (float)total);
                 }
             }
         }
