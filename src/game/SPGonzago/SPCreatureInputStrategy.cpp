@@ -61,7 +61,7 @@ typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 // definitions elsewhere in src/game that the classes below forward to
 namespace rw { namespace math { namespace fpu { template <class T, int A> class Matrix33Template; template <class T, int A> class QuaternionTemplate; } } }
 namespace SP {
-RwVector3* normalized_safe(RwVector3* out, const RwVector3* v);   // 0x00449c20
+__declspec(noalias) RwVector3* normalized_safe(RwVector3* out, const RwVector3* v);   // 0x00449c20
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q);   // 0x0059c190
 rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const RwVector3& facing, const RwVector3& up);   // 0x0069b440
 extern "C" void* CreatureModeStrategy();   // 0x00d38840
@@ -1584,19 +1584,19 @@ namespace SP {
 }; namespace SP { using ::cQuat;
 }
 namespace SP {
-Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);                           // 0x00436ce0
+__declspec(noalias) Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);                           // 0x00436ce0
 }
 namespace SP {
 __forceinline Vector3_s0059aed0 normalized_safe(const Vector3_s0059aed0& v) { Vector3_s0059aed0 r; normalized_safe((RwVector3*)&r, (const RwVector3*)&v); return r; }  // 0x00449c20
 }
 namespace SP {
-cQuat AxisAngle(const Vector3_s0059aed0& axis, float angle);        // 0x0059b060
+__declspec(noalias) cQuat AxisAngle(const Vector3_s0059aed0& axis, float angle);        // 0x0059b060
 }
 namespace SP {
-cQuat Normalize(const cQuat& q);                     // 0x00799320
+__declspec(noalias) cQuat Normalize(const cQuat& q);                     // 0x00799320
 }
 namespace SP {
-Vector3_s0059aed0 Rotate(const Vector3_s0059aed0& v, const cQuat& q);         // 0x0059aed0
+__declspec(noalias) Vector3_s0059aed0 Rotate(const Vector3_s0059aed0& v, const cQuat& q);         // 0x0059aed0
 }
 namespace SP {
 struct tNavigationGoal_s00d3_2330 : cLocomotionRequest {
@@ -3809,6 +3809,18 @@ bool cCreatureModeInputStrategy_s00d3_1a70::UpdateAvatarGoal(bool mouseMode, boo
 }
 }  // namespace SP
 
+namespace SP {
+// Summed one component at a time.
+static __forceinline float LengthSquared(const Vector3_s0059aed0& v)
+{
+  float sum = v.x * v.x;
+  sum += v.z * v.z;
+  sum += v.y * v.y;
+  return sum;
+}
+static __forceinline void AddTo(float& total, const float& value) { total += value; }
+}
+
 // @ 0x00d32330
 namespace SP {
 void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
@@ -3864,10 +3876,12 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
       g_bKeyboardMoving = true;
     }
     if (g_bAutoRun) {
-      move += forward;
+      move.x += forward.x;
+      AddTo(move.y, forward.y);
+      AddTo(move.z, forward.z);
       g_bKeyboardMoving = true;
     }
-    if (g_bKeyboardMoving && move.x * move.x + move.y * move.y + move.z * move.z > 1e-6) {
+    if (g_bKeyboardMoving && LengthSquared(move) > 1e-6) {
       move.Set(g_KeyboardGoalDir * kGoalBlend + Normalize(move) * (1.0f - kGoalBlend));
       g_KeyboardGoalDir = Normalize(move);
     } else {
@@ -3888,18 +3902,19 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
     }
 
     if (!IsMouseButtonDown(0x3ea) && ((cGameInputManager_s00d3_2330*)::SP::GameInputManager())->IsKeyDown(3)) {
-      angle = turnSpeed * kDegToRad;
       g_bKeyboardTurning = true;
+      angle = turnSpeed * kDegToRad;
     }
     if (!IsMouseButtonDown(0x3ea) && ((cGameInputManager_s00d3_2330*)::SP::GameInputManager())->IsKeyDown(4)) {
-      angle -= turnSpeed * kDegToRad;
       g_bKeyboardTurning = true;
+      angle -= turnSpeed * kDegToRad;
     }
     if (edgeTurn) {
-      float turn = turnSpeed * (mouseX > halfWidth ? -1.0f : 1.0f);
+      edge = mouseX > halfWidth ? -1.0f : 1.0f;
+      const float turn = turnSpeed * edge;
       if (turn != 0.0f) {
-        angle += turn * kDegToRad;
         g_bKeyboardTurning = true;
+        angle += turn * kDegToRad;
       }
     }
 
@@ -3925,12 +3940,13 @@ void cCreatureModeInputStrategy_s00d3_2330::UpdateAvatarGoalKeyboard()
       // Keys released: one last short move along the current velocity.
       cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;
       Vector3_s0059aed0 target = loco->GetPosition();
-      target += g_StopLookAhead * normalized_safe(loco->GetVelocity());
+      Vector3_s0059aed0 ahead;
+      target += g_StopLookAhead * *normalized_safe(&ahead, &loco->GetVelocity());
       SetAvatarMoveTarget(avatar, target);
 
       const Vector3_s0059aed0& pos = loco->GetPosition();
       Vector3_s0059aed0 delta = target - pos;
-      float dist = sqrtf(Dot(delta, delta));
+      float dist = sqrtf(LengthSquared(delta));
       if (dist > g_StopMaxDistance) {
         target = delta * (g_StopMaxDistance / dist) + pos;
         SetAvatarMoveTarget(avatar, target);

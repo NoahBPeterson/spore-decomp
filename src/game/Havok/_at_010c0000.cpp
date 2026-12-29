@@ -3382,7 +3382,7 @@ public:
     virtual ~hkRayHitCollector_s010cc160() {}
     float m_earlyOutHitFraction;        // +4
 };
-struct HkAllRayHitCollector : hkRayHitCollector_s010cc160
+struct hkAllRayHitCollector : hkRayHitCollector_s010cc160
 {
     unsigned int m_pad[2];              // +8 .. +0xf
     hkArray<hkWorldRayCastOutput_s010cc160> m_hits;   // +0x10
@@ -3448,7 +3448,7 @@ static void quickSortHits_s010cc160(hkWorldRayCastOutput_s010cc160* pArr, int d,
 }
 
 // @ 0x010cc160
-void HkAllRayHitCollector::sortHits()
+void hkAllRayHitCollector::sortHits()
 {
     hkWorldRayCastOutputLess_s010cc160 less;      // constructed before the test, as in the binary
     if (m_hits.m_size > 1)
@@ -4029,7 +4029,7 @@ static inline hkWorldRayCastOutput_s010cc160& ExpandOne_s010cbaa0(hkArray<hkWorl
 }
 
 // @ 0x010cbfb0
-void HkAllRayHitCollector::addRayHit(const hkCdBody_s010cbaa0& cdBody, const hkShapeRayCastOutput_s010cbaa0& hitInfo)
+void hkAllRayHitCollector::addRayHit(const hkCdBody_s010cbaa0& cdBody, const hkShapeRayCastOutput_s010cbaa0& hitInfo)
 {
     hkWorldRayCastOutput_s010cc160& e = ExpandOne_s010cbaa0(m_hits);
     e.m_normal.x = hitInfo.m_normal.x;

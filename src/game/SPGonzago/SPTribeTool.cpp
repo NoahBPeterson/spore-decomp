@@ -418,22 +418,22 @@ virtual void     v19();
 extern "C" const int      kDefaultInt32Value;   // 015d1160 0x015d1160
 extern const uint32_t kDefaultUInt32Value;  // 015d1164
 bool gTribeToolsLoaded = false;              // 01699a44
-extern const uint32_t kPropTypeIndex;       // 0157c578
-extern const uint32_t kPropSubIndex;        // 0157c57c
-extern const uint32_t kPropKey;             // 0157c580
-extern const uint32_t kPropField20;         // 0157c584
-extern const uint32_t kPropM28;             // 0157c588
-extern const uint32_t kPropM2c;             // 0157c58c
-extern const uint32_t kPropM38;             // 0157c590
-extern const uint32_t kPropKey1;            // 0157c594
-extern const uint32_t kPropKey2;            // 0157c598
-extern const uint32_t kPropKey3;            // 0157c59c
-extern const uint32_t kPropFloat40;         // 0157c5a0
-extern const uint32_t kPropText;            // 0157c5a4
-extern const uint32_t kPropAbilityList;     // 0157c5a8
-extern const uint32_t kPropM30;             // 0157c5ac
-extern const uint32_t kPropM34;             // 0157c5b0
-extern const uint32_t kPropM3c;             // 0157c5b4
+static uint32_t kPropTypeIndex = 0x04294750;       // 0157c578
+static uint32_t kPropSubIndex = 0x04294751;        // 0157c57c
+static uint32_t kPropKey = 0x04294752;             // 0157c580
+static uint32_t kPropField20 = 0x04294753;         // 0157c584
+static uint32_t kPropM28 = 0x04294754;             // 0157c588
+static uint32_t kPropM2c = 0x04294755;             // 0157c58c
+static uint32_t kPropM38 = 0x02166464;             // 0157c590
+static uint32_t kPropKey1 = 0x492d3895;            // 0157c594
+static uint32_t kPropKey2 = 0x492d3896;            // 0157c598
+static uint32_t kPropKey3 = 0x492d3897;            // 0157c59c
+static uint32_t kPropFloat40 = 0x03a26420;         // 0157c5a0
+static uint32_t kPropText = 0x8f6fc401;            // 0157c5a4
+static uint32_t kPropAbilityList = 0x051cddbc;     // 0157c5a8
+static uint32_t kPropM30 = 0x05f09049;             // 0157c5ac
+static uint32_t kPropM34 = 0x062ecade;             // 0157c5b0
+static uint32_t kPropM3c = 0x062686b2;             // 0157c5b4
 static const char kNameFormat[] = "%s";            // 0x013f5b98
 struct ResourceKey {
     uint32_t instance, type, group;
@@ -500,8 +500,8 @@ struct PropertyListPtr {
     ~PropertyListPtr() { if (mpObject) mpObject->Release(); }
     PropertyList** AsParam()
     {
-        PropertyList* p = mpObject;
-        if (p) {
+        if (mpObject) {
+            PropertyList* p = mpObject;
             mpObject = 0;
             p->Release();
         }
@@ -534,6 +534,7 @@ struct UIntVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
+    uint32_t mAllocator;
     UIntVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~UIntVector()
     {
@@ -544,10 +545,22 @@ struct UIntVector {
     }
 };
 struct DefaultRefCounted;
+struct RefCountedView { virtual void Destroy(int); int mnRefCount; };
 struct DefaultRefCountedPtr {                        // eastl::intrusive_ptr<DefaultRefCounted>
     DefaultRefCounted* mpObject;
     DefaultRefCountedPtr() : mpObject(0) {}
-    DefaultRefCountedPtr& operator=(const DefaultRefCountedPtr& o);   // 004e4350
+    // 0x004e4350, a visible body: LoadTribeToolData needs cl to see that it does not keep the reference.
+    __declspec(noinline) DefaultRefCountedPtr& operator=(const DefaultRefCountedPtr& o)
+    {
+        RefCountedView* const p = (RefCountedView*)o.mpObject;
+        if (p != (RefCountedView*)mpObject) {
+            RefCountedView* const old = (RefCountedView*)mpObject;
+            if (p) p->mnRefCount++;
+            mpObject = (DefaultRefCounted*)p;
+            if (old && --old->mnRefCount == 0) { old->mnRefCount = 1; old->Destroy(1); }
+        }
+        return *this;
+    }
 };
 struct cCreatureAbility_s00c9_de50 {
     virtual ~cCreatureAbility_s00c9_de50();
@@ -585,10 +598,10 @@ struct cTribeToolData_s00c9_de50 {
     ResourceKey mKey1, mKey2, mKey3;   // +0x44
     SP::cString  mText;             // +0x68
 
-    cTribeToolData_s00c9_de50(const SP::cString& s);
+    cTribeToolData_s00c9_de50(const ResourceKey& key, const SP::cString& s);
 };
-__forceinline cTribeToolData_s00c9_de50::cTribeToolData_s00c9_de50(const SP::cString& s)
-    : mListKey(0, 0, 0), mTypeIndex(0), mSubIndex(0), mKey(0, 0, 0), m20(0), mAbility(), m28(0x2481de5), m2c(0x2481de5),
+__forceinline cTribeToolData_s00c9_de50::cTribeToolData_s00c9_de50(const ResourceKey& key, const SP::cString& s)
+    : mListKey(0, 0, 0), mTypeIndex(0), mSubIndex(0), mKey(key), m20(0), mAbility(), m28(0x2481de5), m2c(0x2481de5),
       m30(0), m34(0), m38(0), m3c(2), mKey1(0, 0, 0), mKey2(0, 0, 0), mKey3(0, 0, 0), mText(s)
 {
 }
@@ -1429,23 +1442,24 @@ void cTribeTool::FUN_00c9dd50()
 namespace SP {
 bool cTribeTool_s00c9_de50::LoadTribeToolData()
 {
-    PropertyListPtr pList;
     if (!gTribeToolsLoaded) {
         IPropManager* pPropManager = AsSliceManager(PropertyManager());
-        for (unsigned i = 0; i < 12; i++) {
-            ToolData(i) = new("Simulator/cTribeToolData", 0, 0, 0, 0) cTribeToolData_s00c9_de50(SP::cString());
-        }
-        UIntVector ids;
-        AsSliceManager(PropertyManager())->GetPropertyListIDs(0x04292f52, ids);
-        uint32_t* it = ids.mpBegin;
-        uint32_t* end = ids.mpEnd;
-        if (it == end)
-            return false;
-        for (; it != end; ++it) {
-            uint32_t id = *it;
-            if (!pPropManager->GetPropertyList(id, 0x04292f52, pList.AsParam()))
+        for (unsigned i = 0; i < 12; ++i)
+            ToolData(i) = new("Simulator/cTribeToolData", 0, 0, 0, 0) cTribeToolData_s00c9_de50(ResourceKey(0, 0, 0), SP::cString());
+        PropertyListPtr pList;
+        {
+            UIntVector ids;
+            AsSliceManager(PropertyManager())->GetPropertyListIDs(0x04292f52, ids);
+            uint32_t* it = ids.mpBegin;
+            uint32_t* end = ids.mpEnd;
+            if (it == end)
                 return false;
-            if (pList.mpObject->HasProperty(kPropTypeIndex) && pList.mpObject->HasProperty(kPropSubIndex)) {
+            for (; it != end; ++it) {
+                uint32_t id = *it;
+                if (!pPropManager->GetPropertyList(id, 0x04292f52, pList.AsParam()))
+                    return false;
+                if (!pList.mpObject->HasProperty(kPropTypeIndex) || !pList.mpObject->HasProperty(kPropSubIndex))
+                    continue;
                 uint32_t typeIndex = *pList.mpObject->GetProperty(kPropTypeIndex)->GetValueUInt32();
                 uint32_t subIndex = *pList.mpObject->GetProperty(kPropSubIndex)->GetValueUInt32();
                 if (typeIndex - 1 <= 10) {

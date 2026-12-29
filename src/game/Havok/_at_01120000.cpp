@@ -789,6 +789,13 @@ struct hkConvexPenetrationUtil
     void case1To2();
     void case2To3();
     int evolve(hkGskOut& out, int& status);
+    // findBestProjection from the simplex's first vertex; returns the distance.
+    __forceinline float projectFromSimplex(const hkVector4_s0112& dir, hkWingedEdgeVertex& out)
+    {
+        float dist;
+        findBestProjection(dir, m_w[0], out, dist);
+        return dist;
+    }
     void init(hkConvexShape* shapeA, hkConvexShape* shapeB, const hkTransform_s0112& xf, float k,
               void* a, void* b, hkVector4_s0112* w, int* num);
     void getPointForSimplex(const hkVector4_s0112& dir, hkWingedEdgeVertex& out);
@@ -819,169 +826,6 @@ struct hkWingedEdge
         return vertex;
     }
 };
-
-// @ 0x01121610
-// (a state variable drives the same state machine as the original jumps)
-int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
-{
-    int prev = -1;
-    hkVector4_s0112 n;
-    hkWingedEdgeVertex vtx;
-    float dist;
-    float bary[4];
-    const hkVector4_s0112* W;
-
-    int state;
-    switch (*m_num)
-    {
-    case 0: state = 0; break;
-    case 1: state = 1; break;
-    case 2: state = 2; break;
-    case 3: state = 3; break;
-    case 4: state = 4; break;
-    default: status = 3; return 1;
-    }
-
-    for (;;)
-    {
-        switch (state)
-        {
-        case 4:
-            {
-                const hkVector4_s0112* Wt = m_w;
-                float tax = Wt[1].x - Wt[2].x, tay = Wt[1].y - Wt[2].y;
-                float cx = (Wt[1].z - Wt[2].z) * (Wt[0].y - Wt[1].y) - tay * (Wt[0].z - Wt[1].z);
-                float cy = (Wt[0].z - Wt[1].z) * tax - (Wt[1].z - Wt[2].z) * (Wt[0].x - Wt[1].x);
-                float cz = tay * (Wt[0].x - Wt[1].x) - (Wt[0].y - Wt[1].y) * tax;
-                float vol = (Wt[3].x - Wt[0].x) * cx + (Wt[3].y - Wt[0].y) * cy + (Wt[3].z - Wt[0].z) * cz;
-                if ((cx * cx + cy * cy + cz * cz) * m_eps < vol * vol) { status = 0; return 0; }
-            }
-            if (prev > 2) { status = 3; return 1; }
-            --*m_num;
-            state = 3;
-            break;
-        case 3:
-            W = m_w;
-            {
-                float ax = W[0].x - W[1].x, ay = W[0].y - W[1].y, az = W[0].z - W[1].z;
-                float bx = W[1].x - W[2].x, by = W[1].y - W[2].y, bz = W[1].z - W[2].z;
-                n.w = 0.0f;
-                n.x = bz * ay - by * az;
-                n.y = az * bx - bz * ax;
-                n.z = by * ax - ay * bx;
-            }
-            {
-                float nl2 = n.x * n.x + n.y * n.y + n.z * n.z;
-                if (nl2 == 0.0f)
-                {
-                    if (prev >= 2)
-                    {
-                        float d[4];
-                        out.m_dist = 0.0f;
-                        W = m_w;
-                        d[0] = W[0].x - W[1].x;
-                        d[1] = W[0].y - W[1].y;
-                        d[2] = W[0].z - W[1].z;
-                        d[3] = W[0].w - W[1].w;
-                        float a0 = fabsf(d[0]);
-                        float a1 = fabsf(d[1]);
-                        int i = 0, j = 1, k = 2;
-                        float mn = a0;
-                        if (a1 < a0) { i = 1; j = 0; mn = a1; }
-                        if (fabsf(d[2]) < mn) { k = i; i = 2; }
-                        float* o = &out.m_normal.x;
-                        o[i] = 0.0f;
-                        o[3] = 0.0f;
-                        o[j] = d[k];
-                        o[k] = -d[j];
-                        float il = sqrtInverse(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]);
-                        o[0] *= il; o[1] *= il; o[2] *= il; o[3] *= il;
-                        W = m_w;
-                        const hkVector4_s0112* A = m_a;
-                        float s = (fabsf(W[0].z) + fabsf(W[0].y)) + fabsf(W[0].x);
-                        float t = s / ((s + s) + 1.1920929e-07f);
-                        float u = 1.0f - t;
-                        out.m_point.x = u * A[0].x + t * A[1].x;
-                        out.m_point.y = u * A[0].y + t * A[1].y;
-                        out.m_point.z = u * A[0].z + t * A[1].z;
-                        out.m_point.w = u * A[0].w + t * A[1].w;
-                        out.m_half = 0.5f;
-                        status = 0;
-                        return 1;
-                    }
-                    --*m_num;
-                    state = 2;
-                    break;
-                }
-                prev = 3;
-                float il = sqrtInverse(nl2);
-                n.x *= il; n.y *= il; n.z *= il; n.w *= il;
-            }
-            findBestProjection(n, *m_w, vtx, dist);
-            if (dist < m_bestDist)
-            {
-                out.m_normal = n;
-                out.m_dist = 0.0f;
-                const hkVector4_s0112* Wv = m_w;
-                FUN_01105630(hkVector4_zero, Wv[0], Wv[1], Wv[2], bary);
-                const hkVector4_s0112* A = m_a;
-                out.m_point.x = bary[0] * A[0].x + bary[1] * A[1].x + bary[2] * A[2].x;
-                out.m_point.y = bary[0] * A[0].y + bary[1] * A[1].y + bary[2] * A[2].y;
-                out.m_point.z = bary[0] * A[0].z + bary[1] * A[1].z + bary[2] * A[2].z;
-                out.m_point.w = bary[0] * A[0].w + bary[1] * A[1].w + bary[2] * A[2].w;
-                out.m_half = 0.5f;
-                status = 0;
-                return 1;
-            }
-            m_w[*m_num] = vtx.m_w;
-            m_a[*m_num] = vtx.m_a;
-            m_b[*m_num] = vtx.m_b;
-            ++*m_num;
-            state = 4;
-            break;
-        case 2:
-            {
-                W = m_w;
-                float dx = W[0].x - W[1].x;
-                float dy = W[0].y - W[1].y;
-                float dz = W[0].z - W[1].z;
-                float l2 = dx * dx + dy * dy + dz * dz;
-                if (l2 > m_eps)
-                {
-                    prev = 2;
-                    case2To3();
-                    state = 3;
-                    break;
-                }
-            }
-            if (prev > 0) { status = 3; return 1; }
-            --*m_num;
-            state = 1;
-            break;
-        case 1:
-            {
-                W = m_w;
-                float len2 = W[0].x * W[0].x + W[0].y * W[0].y + W[0].z * W[0].z;
-                if (len2 > m_eps)
-                {
-                    prev = 1;
-                    case1To2();
-                    state = 2;
-                    break;
-                }
-            }
-            if (prev >= 0) { status = 3; return 1; }
-            --*m_num;
-            state = 0;
-            break;
-        case 0:
-            if (case0To1(out)) { status = 0; return 1; }
-            prev = 0;
-            state = 1;
-            break;
-        }
-    }
-}
 
 // @ 0x01120f40
 void hkConvexPenetrationUtil::init(hkConvexShape* shapeA, hkConvexShape* shapeB,
@@ -1229,6 +1073,195 @@ void hkConvexPenetrationUtil::case2To3()
         addPointToSimplex(along);
     else
         addPointToSimplex(across);
+}
+
+static __forceinline float Dot3(const hkVector4_s0112& a, const hkVector4_s0112& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthSquared3(const hkVector4_s0112& v) { return Dot3(v, v); }
+static __forceinline void SetCross(hkVector4_s0112& out, const hkVector4_s0112& a, const hkVector4_s0112& b)
+{
+    out.x = a.y * b.z - a.z * b.y;
+    out.y = a.z * b.x - a.x * b.z;
+    out.z = a.x * b.y - a.y * b.x;
+    out.w = 0.0f;
+}
+static __forceinline void MulBy(hkVector4_s0112& v, float r) { v.x *= r; v.y *= r; v.z *= r; v.w *= r; }
+static __forceinline void SetMul(hkVector4_s0112& out, float r, const hkVector4_s0112& v)
+{
+    out.x = r * v.x; out.y = r * v.y; out.z = r * v.z; out.w = r * v.w;
+}
+static __forceinline void AddMul(hkVector4_s0112& out, float r, const hkVector4_s0112& v)
+{
+    out.x += r * v.x; out.y += r * v.y; out.z += r * v.z; out.w += r * v.w;
+}
+static __forceinline void SetInterpolate(hkVector4_s0112& out, const hkVector4_s0112& a, const hkVector4_s0112& b, float t)
+{
+    const float s = 1.0f - t;
+    out.x = s * a.x + t * b.x; out.y = s * a.y + t * b.y; out.z = s * a.z + t * b.z; out.w = s * a.w + t * b.w;
+}
+// The normal of the simplex's first triangle, not normalised.
+static __forceinline void SetTriangleNormal(hkVector4_s0112& out, const hkVector4_s0112* w0, const hkVector4_s0112* w1, const hkVector4_s0112* w2)
+{
+    hkVector4_s0112 edge0, edge1;
+    SubInto(edge0, *w0, *w1);
+    SubInto(edge1, *w1, *w2);
+    SetCross(out, edge0, edge1);
+}
+// A vector perpendicular to v: the smallest component becomes zero, the other two change places.
+static __forceinline void SetPerpendicular(hkVector4_s0112& out, const hkVector4_s0112& v)
+{
+    int smallest = 0;
+    int middle = 1;
+    int largest = 2;
+    float minimum = fabsf(v.x);
+    const float absY = fabsf(v.y);
+    const float absZ = fabsf(v.z);
+    if (absY < minimum)
+    {
+        middle = 0;
+        smallest = 1;
+        minimum = absY;
+    }
+    if (absZ < minimum)
+    {
+        largest = smallest;
+        smallest = 2;
+    }
+    (&out.x)[smallest] = 0.0f;
+    (&out.x)[3] = 0.0f;
+    (&out.x)[middle] = (&v.x)[largest];
+    (&out.x)[largest] = -(&v.x)[middle];
+}
+
+// Grows the simplex one point at a time until it holds the origin (returns 0) or a result or an error is reached (returns 1).
+// Each loop is one simplex size: falling through goes one size up, and break goes one size down when the points are degenerate.
+// @ 0x01121610
+int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
+{
+    int previousSize = -1;
+    hkVector4_s0112 normal;
+    switch (*m_num)
+    {
+        for (;;)
+        {
+    case 0:
+            if (case0To1(out))
+            {
+                status = 0;
+                return 1;
+            }
+            previousSize = 0;
+            for (;;)
+            {
+    case 1:
+                if (LengthSquared3(m_w[0]) <= m_eps)
+                {
+                    if (previousSize < 0)
+                    {
+                        --*m_num;
+                        break;
+                    }
+                    status = 3;
+                    return 1;
+                }
+                previousSize = 1;
+                case1To2();
+                for (;;)
+                {
+    case 2:
+                    {
+                        hkVector4_s0112 edge;
+                        SubInto(edge, m_w[0], m_w[1]);
+                        if (edge.x * edge.x + edge.y * edge.y + edge.z * edge.z <= m_eps)
+                        {
+                            if (previousSize < 1)
+                            {
+                                --*m_num;
+                                break;
+                            }
+                            status = 3;
+                            return 1;
+                        }
+                    }
+                    previousSize = 2;
+                    case2To3();
+                    for (;;)
+                    {
+    case 3:
+                        SetTriangleNormal(normal, &m_w[0], &m_w[1], &m_w[2]);
+                        if (LengthSquared3(normal) == 0.0f)
+                        {
+                            if (previousSize < 2)
+                            {
+                                --*m_num;
+                                break;
+                            }
+                            // the three points lie on a line through the origin
+                            out.m_dist = 0.0f;
+                            hkVector4_s0112 edge;
+                            SubInto(edge, m_w[0], m_w[1]);
+                            SetPerpendicular(out.m_normal, edge);
+                            MulBy(out.m_normal, InverseSqrtOrZero(LengthSquared3(out.m_normal)));
+                            const float x = fabsf(m_w[0].x);
+                            const float y = fabsf(m_w[0].y);
+                            const float z = fabsf(m_w[0].z);
+                            const float distance0 = x + y + z;
+                            const float distance1 = x + y + z;   // retail measures the same point twice
+                            SetInterpolate(out.m_point, m_a[0], m_a[1], distance0 / (distance0 + distance1 + 1.192092896e-07f));
+                            out.m_half = 0.5f;
+                            status = 0;
+                            return 1;
+                        }
+                        {
+                            previousSize = 3;
+                            MulBy(normal, InverseSqrtOrZero(LengthSquared3(normal)));
+                            hkWingedEdgeVertex vertex;
+                            const float distance = projectFromSimplex(normal, vertex);
+                            if (distance < m_bestDist)
+                            {
+                                out.m_dist = 0.0f;
+                                CopyVector(out.m_normal, normal);
+                                float weights[3];
+                                FUN_01105630(hkVector4_zero, m_w[0], m_w[1], m_w[2], weights);
+                                hkVector4_s0112 point;
+                                SetMul(point, weights[0], m_a[0]);
+                                AddMul(point, weights[1], m_a[1]);
+                                AddMul(point, weights[2], m_a[2]);
+                                CopyVector(out.m_point, point);
+                                out.m_half = 0.5f;
+                                status = 0;
+                                return 1;
+                            }
+                            CopyVector(m_w[*m_num], vertex.m_w);
+                            CopyVector(m_a[*m_num], vertex.m_a);
+                            CopyVector(m_b[*m_num], vertex.m_b);
+                            ++*m_num;
+                        }
+    case 4:
+                        {
+                            SetTriangleNormal(normal, &m_w[0], &m_w[1], &m_w[2]);
+                            hkVector4_s0112 toFourth;
+                            SubInto(toFourth, m_w[3], m_w[0]);
+                            const float volume = Dot3(normal, toFourth);
+                            if (volume * volume <= LengthSquared3(normal) * m_eps)
+                            {
+                                if (previousSize < 3)
+                                {
+                                    --*m_num;
+                                    continue;
+                                }
+                                status = 3;
+                                return 1;
+                            }
+                            status = 0;
+                            return 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    status = 3;
+    return 1;
 }
 
 static __forceinline void AddAssign(hkVector4_s0112& out, const hkVec4f& v)

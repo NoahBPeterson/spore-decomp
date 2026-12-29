@@ -2699,7 +2699,6 @@ bool CopySelectedInfo(PropList* src, unsigned int key, unsigned short kind, Info
 void* PlanetModel();                    // 0x00b3d350
 void* TerraformingManager();            // 0x00b3d430
 __forceinline void* NounManager() { return ::SP::NounManager(); }                    // 0x00b3d300
-void  LayoutChanged(vecT38* v);         // 0x00bbd6c0
 struct cNounMgrStub {
     __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }   // 0x00b225d0
 };
@@ -2724,16 +2723,9 @@ struct CLayoutObj {
     unsigned int mIdx;           // +0x1b4
     unsigned char mFlag;         // +0x1b8
     void Rebuild();              // 0x00f34660
-    void Refresh();              // 0x00f347e0
+    void Refresh();              // 0x00f347e0, defined in _at_00f347e0_b.cpp
     void Remove();               // 0x00f352e0
 };
-
-// @ 0x00f347e0
-__declspec(noinline) void CLayoutObj::Refresh()
-{
-    mTransforms.erase(mTransforms.mpBegin, mTransforms.mpEnd);
-    mpCur = 0;
-}
 
 } // namespace s00f347e0
 

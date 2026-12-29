@@ -284,7 +284,9 @@ struct cSPSubObject {
 };
 struct cSPDramaManager {
     void         **m_vtbl;              // +0x00
-    u8             m_pad04[0x10];
+    u8             m_pad04[0x0c];
+    bool           m_stalking10;        // +0x10  an animal is picked to stalk the avatar
+    u8             m_pad11[3];
     void          *m_mateTeacher14;     // +0x14  AutoRefCount<creature>
     u8             m_pad18[0x18];
     void          *m_stream30;          // +0x30
@@ -294,7 +296,8 @@ struct cSPDramaManager {
     void          *m_tuning40;          // +0x40
     float          m_progress48;        // +0x44
     float          m_nestFightTimer48;  // +0x48  time until the next nest fight check
-    u8             m_pad4c[4];
+    void          *m_stalkerNPC4c;      // +0x4c  AutoRefCount<creature>
+    u8             m_pad50[4];
     u8             m_tree54[0x20];      // +0x54  eastl::multimap<u32,AutoRefCount<...>>
 
     void  MatedWith(cSPCreatureAnimal *mate);   // 0x00d4b180
@@ -302,6 +305,7 @@ struct cSPDramaManager {
     void  PostLoad(void *p);                    // 0x00d4b410
     int   IsValidBabyTeacher(cSPCreatureAnimal *c); // 0x00d4b2f0
     void  SetNestUpgradeLevel(float dt);        // 0x00d4b860
+    void  OnTick(uint64_t milliseconds);        // 0x00d522c0
 };
 struct RefEntry {
     u32   m_pad00;
@@ -5964,270 +5968,334 @@ const char* BasicFactory_cSummonCreatureEvent::GetClassNameById(EA::COM::ClassId
     return "cSummonCreatureEvent";
 }
 
-// ---- lifted helpers of 0x00d522c0 (all names suffixed; compile-only externs) ----
-namespace S00d522c0 {
-extern "C" void* __cdecl FUN_00ac8960(void* p);
-extern "C" void* __cdecl FUN_00c099e0_s00d522c0(void* out, void* avatarPos, int, void* herd, int, int);
-extern "C" int   __cdecl F52df0_s00d522c0(void*);
-extern "C" void  __fastcall FUN_00d4b860_s00d522c0(void* self, int, float f);
-extern "C" void  __fastcall FUN_00b5f950_s00d522c0(void* cell, int, void* obj);
-extern "C" int*  __fastcall FUN_00b21340(void* nm, int, void* a, void* b, void* c, void* d, unsigned e);
-extern "C" void  __fastcall FUN_00b41a40_s00d522c0(void* it, int, void* range, void* unused);
 
-extern "C" int   __fastcall FUN_00ba3f90_s00d522c0(void* s, int, void* a, void* b, void* c);
-extern "C" void  __fastcall FUN_00b82970_s00d522c0(void* pm, int, float* out, void* pos, int zero);
-extern "C" void* __fastcall FUN_00d20600_s00d522c0(void* o, int);
-extern "C" void* __fastcall FUN_0108db30_s00d522c0(void* o, int);
-extern "C" void  FUN_00b1e500();
-static void RefAddRef(void* o)  { if (o) ((void(__fastcall*)(void*, int))((void**)*(void**)o)[0])(o, 0); }
-static void RefRelease(void* o) { if (o) ((void(__fastcall*)(void*, int))((void**)*(void**)o)[1])(o, 0); }
-static float* VirtPosAt(void* addr)
+} // namespace SP
+
+#include "SP/cHerd.h"
+namespace EA { namespace UTFWinControls { class IWinText; } }
+int __fastcall GetNumPosseMembers(void* self);                             // 0x00d52df0
+struct Goal { int Resolve(void const*, void*, void*); };                    // 0x00ba3f90, defined in SPGonzago/_at_00ba0000.cpp
+struct CameraController_s00d522c0;
+extern "C" const cSPVector3* __fastcall FUN_00d20600(void* controller) throw(...);   // 0x00d20600
+extern "C" const rw::math::fpu::Vector3Template<float, 0>* __fastcall FUN_0108db30(void* controller) throw(...);   // 0x0108db30: the camera's view vector at +0x70
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);   // 0x00b5f950
+extern "C" const float g_147b6f0;                                           // 0x0147b6f0 (625.0f)
+extern float gMateSearchRadius;                                             // 0x01582f8c (15.0f)
+extern "C" cSPVector3 g_167ea30;                                            // 0x0167ea30: the point the planet view looks at
+
+extern "C" void* __cdecl FUN_00ac8960(void* noun) throw(...);                // 0x00ac8960
+
+namespace DramaTick {
+typedef SP::cSPCreatureAnimal Animal;
+
+struct BehaviorData {
+    u8      mPad00[8];
+    Stimuli mStimuli;                                // +0x08
+    u8      mPad09[0x5fc - 9];
+    u32     mFlags;                                  // +0x5fc
+};
+struct NearbyFilter { NearbyFilter() {} };
+struct NearbyEntry {
+    void* mpOwnerKey;                                // +0x00
+    u32   mFlags04;                                  // +0x04
+    void* mpCreature;                                // +0x08
+};
+struct NearbyList {
+    NearbyEntry** mpBegin;
+    NearbyEntry** mpEnd;
+};
+struct NearbyIterator {                              // the valid entries of a creature's list of neighbours
+    NearbyEntry** mpCurrent;                         // +0x00
+    NearbyEntry** mpEnd;                             // +0x04
+    NearbyFilter  mFilter;                           // +0x08
+    // 0x00b41a40; the body is visible here because the filter's stack slot depends on it
+    __declspec(noinline) NearbyIterator(const NearbyList& list, const NearbyFilter&)
+    {
+        mpCurrent = list.mpBegin;
+        mpEnd = list.mpEnd;
+        if (mpCurrent != mpEnd && !((bool (__thiscall*)(void*, void*))::SP_IsValidNeighbourEntry)(&mFilter, *mpCurrent))
+            FUN_00b3d850((void**)this);
+    }
+    __forceinline bool AtEnd() const { return mpCurrent == mpEnd; }
+    __forceinline void* operator*() const { return (*mpCurrent)->mpCreature; }
+    __forceinline void operator++() { FUN_00b3d850((void**)this); }
+};
+struct AnimalParts {
+    u8 mPad00[0xc0];
+    G7::CreatureSpatial mSpatial;                    // +0xc0
+};
+__forceinline const NearbyList& Neighbours(Animal* creature) { return *(const NearbyList*)((char*)creature + 0x1124); }
+__forceinline BehaviorData* Behavior(Animal* creature) { return (BehaviorData*)creature->mpBehaviorTreeData; }
+__forceinline const cSPVector3& PositionOf(Animal* creature) { return ((AnimalParts*)creature)->mSpatial.GetPosition(); }
+__forceinline const cSPVector3& PositionOf(SP::cHerd* herd) { return *(const cSPVector3*)((SP::cNearNoun*)herd)->GetPosition(); }
+__forceinline SP::cHerd* HerdOf(Animal* creature) { return (SP::cHerd*)((COps_s00c0_4590*)creature)->FUN_00c04590(); }
+__forceinline Animal* AsAnimal(void* noun) { return (Animal*)BuildingTarget(noun); }
+
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
 {
-    void* obj = *(void**)addr;
-    return ((float*(__fastcall*)(void*, int))((void**)*(void**)obj)[0x2c / 4])(addr, 0);
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-static float Dist2(const float* a, const float* b)
+__forceinline cSPVector3 Multiply(const cSPVector3& v, float scale)
 {
-    float d0 = a[0] - b[0];
-    float d1 = a[1] - b[1];
-    float d2 = a[2] - b[2];
-    return (d0 * d0 + d2 * d2) + d1 * d1;
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
 }
-static void* VCall0(void* obj, int off)
+__forceinline float DistanceSquared(const cSPVector3& a, const cSPVector3& b)
 {
-    return ((void*(__fastcall*)(void*, int))((void**)*(void**)obj)[off / 4])(obj, 0);
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    float sum = x * x;
+    sum += z * z;
+    sum += y * y;
+    return sum;
 }
-static void MateResetPath(::cSPDramaManager* self, void** mateSlot)
-{
-    (void)self;
-    void* m = *mateSlot;
-    if (!m) return;
-    *(unsigned*)((char*)m + 0xb58) &= ~0x10u;
-    char* b4c = *(char**)((char*)m + 0xb4c);
-    *(unsigned*)(b4c + 0x5fc) &= ~0x4000u;
-    if (m != *mateSlot) return;
-    void* old = *mateSlot;
-    if (old) { *mateSlot = 0; RefRelease(old); }
-    *(float*)((char*)mateSlot + 4) = 5.0f;
-}
-static void PostMateFlags(void** mateSlot)
-{
-    void* m = *mateSlot;
-    if (!m) return;
-    char* b4c = *(char**)((char*)m + 0xb4c);
-    *(unsigned*)(b4c + 0x5fc) |= 0x4000u;
-    *(unsigned*)((char*)m + 0xb58) |= 0x10u;
-}
-static void MateTimerBody(::cSPDramaManager* self, void* avatar, void** mateSlot, float fDt)
-{
-    float* timer = (float*)((char*)mateSlot + 4);
-    if (*timer > 0.0f) { *timer -= fDt; return; }
-    *timer = 5.0f;
-    void* herd = (void *)(GetDesiredAvatarHerd(1));
-    int flag = (*mateSlot == 0);
-    float* hp = (float*)((cNearNoun*)herd)->GetPosition();
-    void* mateNow = *mateSlot;
-    bool skipFlagCheck = false;
-    if (mateNow != 0) {
-        if ((void*)(size_t)((::COps_s00c0_4590*)mateNow)->FUN_00c04590() != herd) {
-            self->ClearMate((::cSPCreatureAnimal*)mateNow);
-            skipFlagCheck = true;
+
+// A counted reference to an animal, over a member kept as a plain pointer.
+struct AnimalRef {
+    Animal* mpObject;
+    __forceinline Animal* get() const { return mpObject; }
+    __forceinline void Reset()
+    {
+        if (mpObject) {
+            Animal* const old = mpObject;
+            mpObject = 0;
+            ((G7::RefCountedNoun*)old)->Release();
         }
     }
-    if (!skipFlagCheck && flag == 0) return;
-    float dFar = Dist2(hp, (float*)0x167ea30);
-    if (!(10000.0f > dFar)) return;
-    char** cur = *(char***)((char*)herd + 0x40);
-    char** end = *(char***)((char*)herd + 0x44);
-    for (; cur != end; ++cur) {
-        void* cell = *cur;
-        if (self->IsValidBabyTeacher((::cSPCreatureAnimal*)cell)) {
-            float* cp = VirtPosAt((char*)cell + 0xc0);
-            float dd = Dist2(cp, hp);
-            if (225.0f > dd) { FUN_00b5f950_s00d522c0(mateSlot, 0, cell); break; }
+    __forceinline void Assign(Animal* animal)        // 0x00b5f950
+    {
+        *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)animal;
+    }
+    __forceinline void AssignInline(Animal* animal)
+    {
+        if (animal != mpObject) {
+            Animal* const old = mpObject;
+            if (animal)
+                ((G7::RefCountedNoun*)animal)->AddRef();
+            mpObject = animal;
+            if (old)
+                ((G7::RefCountedNoun*)old)->Release();
         }
     }
-    if (*mateSlot != 0) return;
-    void* app = SP::App();
-    void* r = VCall0(app, 0x50);
-    void* s = VCall0(r, 0x38);
-    void* av2 = GetCameraController((VObj*)s);
-    if (av2 != 0) {
-        float* p48 = (float*)FUN_00d20600_s00d522c0(av2, 0);
-        float vout[3];
-        FUN_00b82970_s00d522c0(SP::PlanetModel(), 0, vout, p48, 0);
-        if (625.0f > Dist2(vout, hp)) {
-            float tmp[3];
-            float* n = (float*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)tmp, (const rw::math::fpu::Vector3Template<float, 0>*)FUN_0108db30_s00d522c0(av2, 0));
-            (void)n;
-        }
-    }
-    void* avatarId = (void*)(size_t)*(int*)((char*)avatar + 0xb20);
-    float out[3];
-    void* pick = FUN_00c099e0_s00d522c0(out, avatarId, 1, herd, 0, 1);
-    FUN_00b5f950_s00d522c0(mateSlot, 0, pick);
-}
-static void MateCaseOne(::cSPDramaManager* self, void* avatar, void** mateSlot)
+};
+struct HerdVector { SP::cHerd** mpBegin; SP::cHerd** mpEnd; };
+struct HerdData { u32 mUnknown00; HerdVector mHerds; };
+struct CameraManager {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual VObj* ActiveController();                // +0x38
+};
+struct App {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual CameraManager* GetCameraManager();       // +0x50
+};
+__forceinline void* CreatureCamera() { return GetCameraController(((App*)SP::App())->GetCameraManager()->ActiveController()); }
+__forceinline const cSPVector3& CameraPosition(void* camera) { return *FUN_00d20600(camera); }
+__forceinline bool SameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
 {
-    if (*mateSlot != 0) {
-        *(unsigned*)((char*)*mateSlot + 0xb58) |= 0x10u;
-        return;
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+__forceinline bool HasBit(u32 flags, int bit) { return (flags >> bit) & 1; }
+__forceinline bool IsTeacher(cSPDramaManager* manager, Animal* animal)
+{
+    typedef bool (cSPDramaManager::*Predicate)(cSPCreatureAnimal*);
+    return (manager->*(Predicate)&cSPDramaManager::IsValidBabyTeacher)((cSPCreatureAnimal*)animal);
+}
+__forceinline EA::AutoRefCount<Animal>& Last(SP::cHerd* herd) { return *(herd->mHerd.mpEnd - 1); }
+enum MateState { kLeaveMate = 0, kFindMate = 1, kWaitForMate = 2 };
+// Looks for a mate among the avatar's herd, or has one walk in from behind the camera, while the player is at the nest.
+__forceinline void CallMate(cSPDramaManager* const self, Animal* avatar)
+{
+    AnimalRef& mate = (AnimalRef&)self->m_mate38;
+    SP::cHerd* const herd = (SP::cHerd*)GetDesiredAvatarHerd(1);
+    bool needsMate = mate.get() == 0;
+    const cSPVector3& herdPosition = PositionOf(herd);
+    if (mate.get() && HerdOf(mate.get()) != herd) {
+        self->ClearMate((cSPCreatureAnimal*)mate.get());
+        needsMate = true;
     }
-    char* it[2];
-    unsigned unused = 0;
-    FUN_00b41a40_s00d522c0(it, 0, (char*)avatar + 0x1124, &unused);
-    if (it[0] != it[1]) {
-        do {
-            void* cand = FUN_00ac8960(*(void**)(*(char**)it[0] + 8));
-            if (self->IsValidBabyTeacher((::cSPCreatureAnimal*)cand)) {
-                FUN_00b5f950_s00d522c0(mateSlot, 0, cand);
-                *(unsigned*)((char*)*mateSlot + 0xb58) |= 0x10u;
+    if (needsMate && DistanceSquared(herdPosition, g_167ea30) < 10000.0f) {
+        for (EA::AutoRefCount<Animal> *p = herd->mHerd.mpBegin, *end = herd->mHerd.mpEnd; p != end; ++p) {
+            Animal* const animal = p->mpObject;
+            if (IsTeacher(self, animal) &&
+                DistanceSquared(PositionOf(animal), PositionOf(herd)) < gMateSearchRadius * gMateSearchRadius) {
+                mate.Assign(animal);
                 break;
             }
-            FUN_00b3d850((void**)it);
-        } while (it[0] != it[1]);
+        }
+        if (mate.get() == 0) {
+            cSPVector3 position(herdPosition.x, herdPosition.y, herdPosition.z);
+            void* const camera = CreatureCamera();
+            if (camera) {
+                cSPVector3 surface;
+                ((cPlanetModel_s00b82470*)SP::PlanetModel())->SnapB((Vec3_s00b82470*)&surface, (const Vec3_s00b82470*)FUN_00d20600(camera), 0);
+                if (DistanceSquared(surface, herdPosition) < g_147b6f0) {
+                    cSPVector3 normal;
+                    const cSPVector3 back = Multiply(*(const cSPVector3*)SP::normalized_safe(&normal, FUN_0108db30(camera)), 2.0f);
+                    cSPVector3 moved;
+                    moved.x = surface.x - back.x;
+                    moved.y = surface.y - back.y;
+                    // The same store on both arms is deliberate: cl merges them after register allocation (no code), but the extra
+                    // block decides that `herd` goes to ebx and `avatar` stays on the stack.
+                    if (mate.get())
+                        moved.z = surface.z - back.z;
+                    else
+                        moved.z = surface.z - back.z;
+                    position.x = moved.x;
+                    position.y = moved.y;
+                    position.z = moved.z;
+                }
+            }
+            mate.Assign((Animal*)FUN_00c099e0((float*)&position, avatar->mProfile, 1, herd, 0, 1));
+        }
+        Behavior(mate.get())->mFlags |= 0x4000;
+        mate.get()->mGeneralFlags |= 0x10;
     }
-    if (*mateSlot != 0) return;
-    void* app = SP::App();
-    void* r = VCall0(app, 0x50);
-    void* s = VCall0(r, 0x38);
-    void* av2 = GetCameraController((VObj*)s);
-    if (!av2) return;
-    float tmp[3];
-    float* n = (float*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)tmp, (const rw::math::fpu::Vector3Template<float, 0>*)FUN_0108db30_s00d522c0(av2, 0));
-    float vec2[3] = { n[0] * 2.0f, n[1] * 2.0f, n[2] * 2.0f };
-    float* p = (float*)FUN_00d20600_s00d522c0(av2, 0);
-    float D[3] = { p[0] - vec2[0], p[1] - vec2[1], p[2] - vec2[2] };
-    void* mm = (void*)(size_t)((::COps_s00c0_4590*)avatar)->FUN_00c04590();
-    void* avatarId = (void*)(size_t)*(int*)((char*)avatar + 0xb20);
-    void* pick = FUN_00c099e0_s00d522c0(D, avatarId, 1, mm, 1, 0);
-    FUN_00b5f950_s00d522c0(mateSlot, 0, pick);
-    *(unsigned*)((char*)*mateSlot + 0xb58) |= 0x10u;
+}
+// Lets go of a mate that is no longer fit, and finds another when it is time.
+__forceinline void KeepMate(cSPDramaManager* const self, Animal* avatar, float dt)
+{
+    GetTerrainHeight();
+    int state = kWaitForMate;
+    if (((cCreature_s00c0_2c70*)avatar)->GetValue2c70() > 0)
+        state = kLeaveMate;
+
+    AnimalRef& mate = (AnimalRef&)self->m_mate38;
+    if (mate.get() && (!IsTeacher(self, mate.get()) || !HasBit(mate.get()->mGeneralFlags, 4)))
+        self->ClearMate((cSPCreatureAnimal*)mate.get());
+
+    switch (state) {
+    case kFindMate:
+        if (mate.get() == 0) {
+            for (NearbyIterator it(Neighbours(avatar), NearbyFilter()); !it.AtEnd(); ++it) {
+                Animal* const animal = (Animal*)FUN_00ac8960(*it);
+                if (IsTeacher(self, animal)) {
+                    mate.Assign(animal);
+                    mate.get()->mGeneralFlags |= 0x10;
+                    break;
+                }
+            }
+            if (mate.get() == 0) {
+                void* const camera = CreatureCamera();
+                if (camera) {
+                    // out of sight, behind the camera
+                    const cSPVector3 point = Multiply(*(const cSPVector3*)SP::normalized_safe(&cSPVector3(), FUN_0108db30(camera)), 2.0f);
+                    const cSPVector3 eye = *FUN_00d20600(camera);
+                    mate.Assign((Animal*)FUN_00c099e0((float*)&cSPVector3(eye.x - point.x, eye.y - point.y, eye.z - point.z), avatar->mProfile, 1, ((COps_s00c0_4590*)avatar)->FUN_00c04590(), 0, 1));
+                    mate.get()->mGeneralFlags |= 0x10;
+                }
+            }
+        } else {
+            mate.get()->mGeneralFlags |= 0x10;
+        }
+        break;
+    case kWaitForMate:
+        if (self->m_checkMate3c > 0.0f) {
+            self->m_checkMate3c -= dt;
+        } else {
+            self->m_checkMate3c = kCheckForMate;
+            CallMate(self, avatar);
+        }
+        if (mate.get()) {
+            Behavior(mate.get())->mFlags |= 0x4000;
+            mate.get()->mGeneralFlags |= 0x10;
+        }
+        break;
+    }
+}
 }
 
 // @ 0x00d522c0
-void __fastcall FUN_00d522c0(::cSPDramaManager* self, int, unsigned long long t)
+// Once a frame in the creature game: runs the drama events, picks the animal that stalks the avatar, and keeps a mate
+// for the avatar near its nest.
+void cSPDramaManager::OnTick(uint64_t milliseconds)
 {
-    char* S = (char*)self;
-    float fDt = (float)t * 0.001f;
-    int mode = SP::GetCurrentGameMode();
-    if (mode != 0x1654c01) {
-        if (mode == 0x1654c02)
-            ((::DramaMgr*)self)->TickDramaEvents(fDt);
-        return;
-    }
-    void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
-    if (!avatar) return;
-    void* posse = PosseSim_Instance();
-    if (F52df0_s00d522c0(posse) > 0)
-        FUN_00d4b860_s00d522c0(self, 0, fDt);
+    using namespace DramaTick;
+    const float dt = milliseconds * 0.001f;
 
-    if (S[0x10] != 0 && BuildingTarget(*(void**)(S + 0x4c)) == 0) {
-        void* old = *(void**)(S + 0x4c);
-        *(void**)(S + 0x4c) = BuildingTarget(*(void**)(S + 0x4c));
-        RefRelease(old);
-        char* it[2];
-        unsigned unused = 0;
-        FUN_00b41a40_s00d522c0(it, 0, (char*)avatar + 0x1124, &unused);
-        if (it[0] != it[1]) {
-            do {
-                char* elem = *(char**)it[0];
-                void* cand = BuildingTarget(*(void**)(elem + 8));
-                if (cand && *(int*)((char*)cand + 0xb20) != *(int*)((char*)avatar + 0xb20) &&
-                    ((SP::cSPCreatureBase*)cand)->IsAdult()) {
-                    void* sing = SP::SpeciesRelationshipManager();
-                    if (FUN_00ba3f90_s00d522c0(sing, 0, (char*)cand + 0xb28, avatar, cand) == 3) {
-                        FUN_00b5f950_s00d522c0(S + 0x4c, 0, cand);
-                        char* st = *(char**)(S + 0x4c);
-                        ((Stimuli*)(*(char**)(st + 0xb4c) + 8))->Add(0, 0x80000000u, 3.402823466e38f, (StimulusTarget*)0);
-                        break;
-                    }
+    switch (SP::GetCurrentGameMode()) {
+    case 0x1654c02:
+        ((DramaMgr*)this)->TickDramaEvents(dt);
+        break;
+    case 0x1654c01: {
+        Animal* const avatar = SP::NounManager()->GetAvatar();
+        if (avatar == 0)
+            return;
+        if (GetNumPosseMembers(PosseSim_Instance()) > 0)
+            SetNestUpgradeLevel(dt);
+
+        AnimalRef& stalker = (AnimalRef&)m_stalkerNPC4c;
+        if (m_stalking10 && AsAnimal(stalker.get()) == 0) {
+            stalker.Reset();
+            for (NearbyIterator it(Neighbours(avatar), NearbyFilter()); !it.AtEnd(); ++it) {
+                Animal* const animal = AsAnimal(*it);
+                if (animal && animal->mProfile != avatar->mProfile && animal->IsAdult() &&
+                    ((Goal*)SP::SpeciesRelationshipManager())->Resolve(&animal->mSpeciesKey, avatar, animal) == 3) {
+                    stalker.Assign(animal);
+                    Behavior(stalker.get())->mStimuli.Add(0, 0x80000000, g_147af20, 0);
+                    break;
                 }
-                FUN_00b3d850((void**)it);
-            } while (it[0] != it[1]);
-        }
-        if (*(void**)(S + 0x4c) == 0) {
-            float bestDist = 3.402823466e38f;
-            void* best = 0;
-            int* gv = FUN_00b21340(SP::NounManager(), 0, (void*)CreateGameDataVector,
-                                 (void*)Fn_00d3d420, (void*)FUN_00accc30,
-                                 (void*)FUN_00b1e500, 0x1be418e);
-            char** cur = (char**)gv[1];
-            char** end = (char**)gv[2];
-            for (; cur != end; ++cur) {
-                char* cell = *cur;
-                if (!((NounObj3_s00c6_a020*)cell)->Func_c6a020()) continue;
-                if (*(char**)(cell + 0x40) == *(char**)(cell + 0x44)) continue;
-                if (*(int*)(cell + 0x98) != *(int*)((char*)avatar + 0xb28) ||
-                    *(int*)(cell + 0x9c) != *(int*)((char*)avatar + 0xb2c) ||
-                    *(int*)(cell + 0xa0) != *(int*)((char*)avatar + 0xb30)) {
-                    void* last = *(void**)(*(char**)(cell + 0x44) - 4);
-                    void* sing = SP::SpeciesRelationshipManager();
-                    if (FUN_00ba3f90_s00d522c0(sing, 0, cell + 0x98, avatar, last) != 3) continue;
-                } else continue;
-                float* cp = (float*)((cNearNoun*)cell)->GetPosition();
-                float* ap = VirtPosAt((char*)avatar + 0xc0);
-                float dist = Dist2(ap, cp);
-                if (best == 0 || dist < bestDist) { best = cell; bestDist = dist; }
             }
-            if (best) {
-                char** cur2 = (char**)*(char**)((char*)best + 0x40);
-                char** end2 = (char**)*(char**)((char*)best + 0x44);
-                void* pick = 0;
-                float pickDist = 3.402823466e38f;
-                for (; cur2 != end2; ++cur2) {
-                    void* cand = BuildingTarget(*(void**)cur2);
-                    if (cand && ((SP::cSPCreatureBase*)cand)->IsAdult()) {
-                        float* cp = VirtPosAt((char*)cand + 0xc0);
-                        float* ap = VirtPosAt((char*)avatar + 0xc0);
-                        float dist = Dist2(ap, cp);
-                        if (pick == 0 || pickDist > dist) { pick = cand; pickDist = dist; }
+            if (stalker.get() == 0) {
+                // none near the avatar: take one from the nearest hostile herd
+                SP::cHerd* nearestHerd = 0;
+                float nearestDistance = g_147af20;
+                HerdVector& herds = ((HerdData*)GetNounManager()->GetGameDataVector((RT::Fn)CreateGameDataVector, Fn_00d3d420, (RT::Fn)FUN_00accc30, FUN_00b1e500, 0x1be418e))->mHerds;
+                for (SP::cHerd **p = herds.mpBegin, **end = herds.mpEnd; p != end; ++p) {
+                    SP::cHerd* const herd = *p;
+                    if (((NounObj3_s00c6_a020*)herd)->Func_c6a020() && herd->mHerd.mpBegin != herd->mHerd.mpEnd &&
+                        !SameKey(herd->mOwnerSpeciesKey, avatar->mSpeciesKey) &&
+                        ((Goal*)SP::SpeciesRelationshipManager())->Resolve(&herd->mOwnerSpeciesKey, avatar, Last(herd)) == 3) {
+                        const float distance = DistanceSquared(PositionOf(avatar), PositionOf(herd));
+                        if (nearestHerd == 0 || distance < nearestDistance) {
+                            nearestHerd = herd;
+                            nearestDistance = distance;
+                        }
                     }
                 }
-                if (pick) {
-                    void* old2 = *(void**)(S + 0x4c);
-                    if (pick != old2) {
-                        RefAddRef(pick);
-                        *(void**)(S + 0x4c) = pick;
-                        RefRelease(old2);
+                if (nearestHerd) {
+                    Animal* nearest = 0;
+                    float nearestAnimalDistance = g_147af20;
+                    for (EA::AutoRefCount<Animal> *p = nearestHerd->mHerd.mpBegin, *end = nearestHerd->mHerd.mpEnd; p != end; ++p) {
+                        Animal* const animal = AsAnimal(p->mpObject);
+                        if (animal && animal->IsAdult()) {
+                            const float distance = DistanceSquared(PositionOf(avatar), PositionOf(animal));
+                            if (nearest == 0 || distance < nearestAnimalDistance) {
+                                nearest = animal;
+                                nearestAnimalDistance = distance;
+                            }
+                        }
                     }
-                    char* st = *(char**)(S + 0x4c);
-                    ((Stimuli*)(*(char**)(st + 0xb4c) + 8))->Add(0, 0x80000000u, 3.402823466e38f, (StimulusTarget*)0);
+                    if (nearest) {
+                        stalker.AssignInline(nearest);
+                        Behavior(stalker.get())->mStimuli.Add(0, 0x80000000, g_147af20, 0);
+                    }
                 }
             }
         }
-    }
 
-    ((::DramaMgr*)self)->TickDramaEvents(fDt);
+        ((DramaMgr*)this)->TickDramaEvents(dt);
 
-    void** mateSlot = (void**)(S + 0x38);
-    void* mateSrc = (void*)(size_t)((::COps_s00c0_4590*)avatar)->FUN_00c04590();
-    bool gateOk = (((SP::cSPCreatureBase*)avatar)->IsAdult() != 0) &&
-                  (*(unsigned char*)((char*)avatar + 0xb5e) == 0) &&
-                  (*(int*)((char*)mateSrc + 0x160) != 0);
-    if (gateOk) {
-        void* pm = SP::TribeRelationshipManager();
-        int ev = *(int*)((char*)pm + 0x2c);
-        if (ev == 1 || ev == 2) gateOk = false;
+        SP::cHerd* const avatarHerd = HerdOf(avatar);
+        if (avatar->IsAdult() && !avatar->mbDead && avatarHerd->mpNest) {
+            const int cinematic = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
+            if (cinematic != 1 && cinematic != 2 && ((SP::cSPDramaManager_s00d4_bc60*)this)->GetActiveEvent(3, true) == 0) {
+                DramaTick::KeepMate(this, avatar, milliseconds * 0.001f);
+                return;
+            }
+        }
+        if (m_mate38)
+            ClearMate((cSPCreatureAnimal*)m_mate38);
+        break;
     }
-    if (gateOk && ((SP::cSPDramaManager_s00d4_bc60*)self)->GetActiveEvent(3, true) != 0) gateOk = false;
-    if (!gateOk) { MateResetPath(self, mateSlot); return; }
-
-    (void)GetTerrainHeight();
-    int state = (((cCreature_s00c0_2c70*)avatar)->GetValue2c70() > 0) ? 0 : 2;
-    if (*mateSlot != 0) {
-        if (!self->IsValidBabyTeacher((::cSPCreatureAnimal*)*mateSlot) ||
-            ((*(unsigned*)((char*)*mateSlot + 0xb58) >> 4) & 1) == 0)
-            self->ClearMate((::cSPCreatureAnimal*)*mateSlot);
     }
-    if (state == 1) { MateCaseOne(self, avatar, mateSlot); return; }
-    if (state != 2) return;
-    MateTimerBody(self, avatar, mateSlot, fDt);
-    PostMateFlags(mateSlot);
 }
-} // namespace S00d522c0
 
-} // namespace SP
 
 // Globals this file owns
 const float kCheckForMate = 5.0f;   // 0x01582f88

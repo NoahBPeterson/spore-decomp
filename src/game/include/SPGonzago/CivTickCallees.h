@@ -3,6 +3,7 @@
 #ifndef GAME_SPGONZAGO_CIVTICKCALLEES_H
 #define GAME_SPGONZAGO_CIVTICKCALLEES_H
 #include "cSPVector3.h"
+#include "rw/math/fpu/VectorTemplates.h"
 
 struct VObj;
 struct cSelf_s00e3_6e00 { bool FUN_00e36e00(); };                                    // 0x00e36e00
@@ -15,8 +16,7 @@ struct Transform {                                                              
     float        mScale;
     float        mRotation[9];
 };
-namespace s00fe0f40 { struct Vector3_s00fe0f40 { float x, y, z; }; }
-class cPlanetCenter_s00fe0f40 { public: s00fe0f40::Vector3_s00fe0f40 GetPosition(); };   // 0x00fb8db0
+struct cPlanetCenter_s00fe0f40 { rw::math::fpu::Vector3Template<float, 0> GetPosition(); };   // 0x00fb8db0
 struct Vec3_b137d0;
 struct cTerrainCameraController_b137d0 { void FUN_00b14520(const Vec3_b137d0* direction, const Vec3_b137d0* delta); };   // 0x00b14520
 struct cSPUIGlobalUICiv_s00e0_6220 { void Update(int milliseconds); };                // 0x00e06220

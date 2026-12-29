@@ -83,7 +83,7 @@ struct cSPUIPieMenu {  // defined in Spui/SPUIPieMenu.cpp
     bool SetHoverCallback(void (__cdecl* callback)(int, void*, bool), void* context);  // 0x008182c0
     void Hide();  // 0x00818330
     void Show(float x, float y, IScreenTracker* tracker, int maxPerCircle);  // 0x00819ad0
-    bool AddItem(unsigned int id, const wchar_t* text, int textColor, int enabled);  // 0x0081a940
+    bool AddItem(unsigned int id, const wchar_t* text, int textColor, bool enabled);  // 0x0081a940
     bool SetItemTextColor(unsigned int, int);  // 0x00818250
     bool ContainsWindow(PieWindow*);  // 0x00818370
 };
@@ -8571,7 +8571,7 @@ void __fastcall FUN_00b7cc60(int* vec, int /*edx unused*/, int* screen, int flag
         ((cSPUIPieMenu*)g_pPieWinProc)->SetCallback((void (__cdecl*)(int, void*))cSPPieMenu_ReleaseAndInput, vec);
         for (unsigned int i = 0; i < (unsigned int)(((PieEntry*)items->mpEnd) - ((PieEntry*)items->mpBegin)); ++i) {
             const PieEntry& entry = ((PieEntry*)items->mpBegin)[i];
-            ((cSPUIPieMenu*)g_pPieWinProc)->AddItem(entry.mField10, (const wchar_t*)entry.mField00, entry.mField14, 1);
+            ((cSPUIPieMenu*)g_pPieWinProc)->AddItem(entry.mField10, (const wchar_t*)entry.mField00, entry.mField14, true);
         }
         ((cSPUIPieMenu*)g_pPieWinProc)->SetHoverCallback((void (__cdecl*)(int, void*, bool))PieMenuAcceptCallback, vec);
     }

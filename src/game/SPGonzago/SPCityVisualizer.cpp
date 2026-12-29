@@ -10237,64 +10237,127 @@ __declspec(noinline) void cCityVisualizer::FUN_00d5c720()
     return;
 }
 
+// ---- helpers for 0x00d5c8c0 ----
+namespace CircleLayout {
+struct HallSpatial {
+    PV8 PV8 PV4 PV2 PV                                         // 0x00..0x58
+    virtual cSPVector3* GetFacing(cSPVector3* out);            // +0x5c
+};
+struct Hall {
+    PV8 PV8 PV8 PV8 PV2 PV                                     // 0x00..0x88
+    virtual cSPVector3* GetPosition();                         // +0x8c
+    char        mPad004[0x30];
+    HallSpatial mSpatial;                                      // +0x34
+};
+__forceinline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.y = a.y - b.y;
+    r.x = a.x - b.x;
+    r.z = a.z - b.z;
+    return r;
+}
+__forceinline float SquaredLength(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+__forceinline cSPVector3 DividedBy(const cSPVector3& v, const float& length)
+{
+    const float inverse = 1.0f / length;
+    return cSPVector3(inverse * v.x, inverse * v.y, inverse * v.z);
+}
+__forceinline cSPVector3 Direction(const cSPVector3& v) { return DividedBy(v, (float)sqrt(SquaredLength(v) + 1e-8f)); }
+__forceinline cSPVector3 UpAt(const cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
+    cSPVector3 up;
+    up.y = scale * v.y;
+    up.z = scale * v.z;
+    up.x = scale * v.x;
+    return up;
+}
+__forceinline cSPVector3 Opposite(const cSPVector3& v)
+{
+    Vector3 r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return cSPVector3(r.x, r.y, r.z);
+}
+__forceinline cSPVector3 Scaled(const cSPVector3& v, float s)
+{
+    const float y = s * v.y;
+    const float x = s * v.x;
+    const float z = s * v.z;
+    return cSPVector3(x, y, z);
+}
+__forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b)
+{
+    const float y = a.y;
+    const float x = a.x;
+    const float z = a.z;
+    return cSPVector3(x + b.x, y + b.y, z + b.z);
+}
+__forceinline cSPVector3 Step(const cSPVector3& v, const float& s)
+{
+    cSPVector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+__forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return cSPVector3(r.x, r.y, r.z);
+}
+}
+#define SET_CIRCLE(circle, center, radius, facing) \
+    ((SetAtCenterMethod)(SetAtCenterDefinition)&FUN_00af9cf0)((SP::cActionCircle*)&circle, center, radius, facing, 0.0f)
+
 // @ 0x00d5c8c0
+// Lays the citizens' circles out around the city: three around the hall's side of the city, one on each side of the first
+// circle's centre, and one in front of the city hall.
 __declspec(noinline) void cCityVisualizer::FUN_00d5c8c0()
 {
-    Vector3 hall; float r;
-    mCity->FUN_00bd7f70(&hall, &r);
-    void* ch = mCity->GetCityHall();
-    float* hp = VC0<float*>(ch, 35);                       // vtable slot 0x8c
-    float dx = hp[0] - hall.x;
-    float dy = hp[1] - hall.y;
-    float dz = hp[2] - hall.z;
-    float inv = 1.0f / (float)sqrt((double)(dz * dz + (dx * dx + dy * dy) + g_13ec4b8));
+    float radius;
+    cSPVector3 hall;
+    mCity->FUN_00bd7f70(&hall, &radius);
 
-    float d1 = dx * inv, d2 = dy * inv, d3 = dz * inv;
-    mCircle0c.SetAtCenter(&hall, r, &d1, 0.0f);
+    SET_CIRCLE(mCircle0c, hall, radius, CircleLayout::Direction(CircleLayout::Offset(*((CircleLayout::Hall*)mCity->GetCityHall())->GetPosition(), hall)));
     mCircle0c.FUN_00afef10(3, 2.0f);
-    mCircle0c.SetAtCenter(&hall, r, &mCircle0c.mX, 0.0f);
-    mCircle0c.FUN_00afd6d0(1.0f, 1.0f, 12);
-
-    float n1 = -mCircle0c.mX;
-    float n2 = -mCircle0c.mY;
-    float n3 = -mCircle0c.mZ;
-    mCircle0c.SetAtCenter(&hall, r, &n1, 0.0f);
-    mCircle0c.FUN_00afef10(4, 1.0f);
-
-    float ax = mCircle0c.mA, ay = mCircle0c.mB, az = mCircle0c.mC;
-    float ainv = 1.0f / (float)sqrt((double)(ax * ax + ay * ay + az * az) + g_13ec4b8);
-    float ux = ax * ainv, uy = ay * ainv, uz = az * ainv;
-
-    float cx = mCircle0c.mB * uz - mCircle0c.mC * uy;
-    float cy = mCircle0c.mC * ux - mCircle0c.mX * uz;
-    float cz = mCircle0c.mX * uy - mCircle0c.mB * ux;
-
-    float e1 = -cx, e2 = -cy, e3 = -cz;
-    float half = r * 0.5f;
-    float s1 = cx * half + ax;
-    float s2 = cy * half + ay;
-    float s3 = cz * half + az;
-    float p1 = s1, p2 = s2, p3 = s3;
-    mCircle2fc.SetAtCenter(&p1, r * 2.0f, &e1, 0.0f);
+    SET_CIRCLE(mCircle70, hall, radius, *(const cSPVector3*)&mCircle0c.mX);
+    mCircle70.FUN_00afd6d0(1.0f, 1.0f, 12);
+    {
+        const cSPVector3 back = CircleLayout::Opposite(*(const cSPVector3*)&mCircle0c.mX);
+        SET_CIRCLE(mCircle2fc, hall, radius, back);
+    }
     mCircle2fc.FUN_00afef10(4, 1.0f);
 
-    float q1 = ax - cx * half;
-    float q2 = ay - cy * half;
-    float q3 = az - cz * half;
-    mCircle234.SetAtCenter(&q1, r * 2.0f, &cx, 0.0f);
+    cSPVector3 up = CircleLayout::UpAt(*(const cSPVector3*)&mCircle0c.mA);
+    const rw::math::fpu::Vector3Template<float, 0>& facing = *(const cSPVector3*)&mCircle0c.mX;
+    cSPVector3 side(facing.y * up.z - facing.z * up.y, facing.z * up.x - up.z * facing.x, facing.x * up.y - up.x * facing.y);
+    const cSPVector3 center = *(const cSPVector3*)&mCircle0c.mA;
+    SET_CIRCLE(mCircle234, CircleLayout::Sum(CircleLayout::Scaled(side, 0.5f * radius), center), radius * 2.0f, CircleLayout::Opposite(side));
     mCircle234.FUN_00afef10(4, 1.0f);
+    {
+        const cSPVector3 spot = CircleLayout::Difference(center, CircleLayout::Step(side, radius * 0.5f));
+        SET_CIRCLE(mCircle298, spot, radius * 2.0f, side);
+    }
+    mCircle298.FUN_00afef10(4, 1.0f);
 
-    void* ch2 = mCity->GetCityHall();
-    if (ch2 != 0) {
-        Vector3 q;
-        VC1<void, void*>(&((SubObj*)((char*)ch2 + 0x34))->mVtbl, 23, &q);      // slot 0x5c
-        Vector3 n;
-        n.x = -q.x;
-        n.y = -q.y;
-        n.z = -q.z;
-        void* center = VC1<void*, void*>(ch2, 35, &n);                          // slot 0x8c
-        mCircleD4.SetAtCenter(center, g_c0x13f7674, &n, 0.0f);
-        mCircleD4.FUN_00afd6d0(g_f1470f1c, g_floatEpsilon, 20);
+    CircleLayout::Hall* const cityHall = (CircleLayout::Hall*)mCity->GetCityHall();
+    if (cityHall != 0) {
+        cSPVector3 out;
+        const cSPVector3 back = CircleLayout::Opposite(*cityHall->mSpatial.GetFacing(&out));
+        SET_CIRCLE(mCircleD4, *cityHall->GetPosition(), 14.0f, back);
+        mCircleD4.FUN_00afd6d0(2.0f, 0.5f, 20);
     }
     ((Viz_s00d5_b0c0*)this)->FUN_00d5b9f0();
 }

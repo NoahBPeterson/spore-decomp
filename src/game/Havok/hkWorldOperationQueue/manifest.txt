@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkWorldOperationQueue.cpp  ?push@hkWorldOperationQueue_s0109_afe0@@QAEXABUhkWorldOperation_s0109_afe0@@@Z  0109afe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

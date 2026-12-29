@@ -328,6 +328,7 @@ struct Cell {
   unsigned int flags;  // +4
   float mDistance;     // +8  distance between terrain and nearest marked cell, negative until measured
 };
+struct CellCoord { int x, y, face; };
 class cCubeGrid {
 public:
   char pad0[8];
@@ -351,26 +352,28 @@ public:
   bool CheckCell(int face, int x, int y);
   void MarkSphere(const Vec3* dir, float radius, unsigned int flag);
   void MarkSpheres(const Vec3* dir, float radius0, float radius1, float radius2);
-  void GrowRegion(const int* seed, Region* r);
+  void GrowRegion(const CellCoord* seed, Region* r);
   float GetHeight(const int* p);
   bool GetCellDir(unsigned int mask, int face, int x, int y, Vec3* out);
   bool ContinentLargerThan(unsigned int position, unsigned int limit);   // @ 0xb92280
   float DistanceToCell(const int* cell, const cSPVector3& position);
   bool IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent);   // @ 0xb95900
 
-  // wrap (face,x,y) onto the cube and return the cell
-  Cell& CellAt(int f, int x, int y) {
-    int a = f, b = x, c = y;
+  // wrap (face,x,y) onto the cube
+  static __forceinline void WrapCell(int n, int& face, int& x, int& y) {
     do {
-    } while (SP_WrapCubeFace(mN, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
-    return mCells[(a * mN + c) * mN + b];
+    } while (SP_WrapCubeFace(n, (unsigned int*)&face, (unsigned int*)&x, &y, 0, 0));
   }
-  bool Owned(int f, int x, int y) { return CellAt(f, x, y).owner != 0; }
-  bool Open(int f, int x, int y) {
-    int a = f, b = x, c = y;
-    do {
-    } while (SP_WrapCubeFace(mN, (unsigned int*)&a, (unsigned int*)&b, &c, 0, 0));
-    return IsCellFree((a * mN + c) * mN + b, a, b, c);
+  __forceinline unsigned int CellsPerEdge() const { return mN; }
+  __forceinline int CellIndex(int face, int x, int y) const { return (face * CellsPerEdge() + y) * CellsPerEdge() + x; }
+  __forceinline Cell& CellAt(int face, int x, int y) {
+    WrapCell(mN, face, x, y);
+    return mCells[CellIndex(face, x, y)];
+  }
+  __forceinline bool Owned(int face, int x, int y) { return CellAt(face, x, y).owner != 0; }
+  __forceinline bool Open(int face, int x, int y) {
+    WrapCell(mN, face, x, y);
+    return IsCellFree(CellIndex(face, x, y), face, x, y);
   }
 };
 extern cCubeGrid gPlanetGrid;   // 0x0156c060
@@ -3018,7 +3021,7 @@ void cCubeGrid::MarkSphere(const Vec3* dir, float radius, unsigned int flag)
 }
 
 // @ 0x00b91750
-bool cCubeGrid::CheckCell(int face, int x, int y)
+__declspec(noinline) bool cCubeGrid::CheckCell(int face, int x, int y)
 {
   int n = mN;
   do {
@@ -3039,118 +3042,65 @@ __declspec(noinline) float cCubeGrid::GetHeight(const int* p)
 }
 
 // @ 0x00b91810
-void cCubeGrid::GrowRegion(const int* seed, Region* r)
+// Grow a rectangle of free cells around the seed and claim its cells for the region.
+void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
 {
-  int x0 = seed[0], y0 = seed[1], face = seed[2];
-  int n = mN;
-  int cur, cand;
+  const CellCoord start = *seed;
+  const int minX = seed->x - 4 * mN, maxX = seed->x + 4 * mN;
+  const int minY = seed->y - 4 * mN, maxY = seed->y + 4 * mN;
 
-  cur = x0;
-  for (;;) {
-    cand = cur - 1;
-    if (Owned(face, cand, y0)) break;
-    if (!Open(face, cand, y0) || cand <= x0 - 4 * n) break;
-    cur = cand;
-  }
-  int xl = cur;
+  // Middle of the free run through the seed along x, then of the free run through that point along y.
+  CellCoord cell = *seed;
+  cell.x = seed->x - 1;
+  while (!Owned(cell.face, cell.x, cell.y) && Open(cell.face, cell.x, cell.y) && cell.x > minX)
+    --cell.x;
+  const int left = cell.x + 1;
+  cell.x = seed->x + 1;
+  while (!Owned(cell.face, cell.x, cell.y) && Open(cell.face, cell.x, cell.y) && cell.x < maxX)
+    ++cell.x;
+  --cell.x;
+  const int halfWidth = (cell.x - left) / 2;
+  cell.y = seed->y - 1;
+  while (!Owned(cell.face, left + halfWidth, cell.y) && Open(cell.face, left + halfWidth, cell.y) && cell.y > minY)
+    --cell.y;
+  const int top = cell.y + 1;
+  cell.y = seed->y + 1;
+  while (!Owned(cell.face, left + halfWidth, cell.y) && Open(cell.face, left + halfWidth, cell.y) && cell.y < maxY)
+    ++cell.y;
 
-  cur = x0;
-  for (;;) {
-    cand = cur + 1;
-    if (Owned(face, cand, y0)) break;
-    if (!Open(face, cand, y0) || x0 + 4 * n <= cand) break;
-    cur = cand;
-  }
-  int xm = (cur - xl) / 2 + xl;
-
-  cur = y0;
-  for (;;) {
-    cand = cur - 1;
-    if (Owned(face, xm, cand)) break;
-    if (!Open(face, xm, cand) || cand <= y0 - 4 * n) break;
-    cur = cand;
-  }
-  int yl = cur;
-
-  cand = y0;
-  for (;;) {
-    cand = cand + 1;
-    if (Owned(face, xm, cand)) break;
-    if (!Open(face, xm, cand) || y0 + 4 * n <= cand) break;
-  }
-  int ym = ((cand - yl) - 1) / 2 + yl;
-
-  bool L = true, R = true, T = true, B = true;
-  int xlo = xm, xhi = xm, ylo = ym, yhi = ym;
-  int iy = ym;
-  int top, bot, ix;
-
-  for (;;) {
-    if (L || R) {
-      if (iy <= yhi) {
-        bool ok;
-        if (L) {
-          ok = !Owned(face, xlo - 1, iy) && CheckCell(face, xlo - 1, iy);
-        } else {
-          ok = false;
-        }
-        L = L & ok;
-        if (R) {
-          if (!Owned(face, xhi + 1, iy) && CheckCell(face, xhi + 1, iy)) {
-            iy++;
-            continue;
-          }
-        }
-        R = false;
-        iy++;
-        continue;
-      }
-      if (L) xlo--;
-      if (R) xhi++;
+  // Push the four edges outwards in turn; an edge that meets a cell it cannot take stops for good.
+  int y0 = (cell.y - 1 - top) / 2 + top;
+  int y1 = y0, x0 = left + halfWidth, x1 = left + halfWidth;
+  bool growY0 = true, growY1 = true, growX0 = true, growX1 = true;
+  do {
+    for (int y = y0; (growX0 || growX1) && y <= y1; ++y) {
+      growX0 &= growX0 && !Owned(start.face, x0 - 1, y) && CheckCell(start.face, x0 - 1, y);
+      growX1 &= growX1 && !Owned(start.face, x1 + 1, y) && CheckCell(start.face, x1 + 1, y);
     }
-
-    top = ylo - 1;
-    bot = yhi + 1;
-    ix = xlo;
-    bool finished = false;
-    for (;;) {
-      if (!T && !B) { finished = true; break; }
-      if (xhi < ix) break;
-      bool ok;
-      if (T) {
-        ok = !Owned(face, ix, top) && Open(face, ix, top);
-      } else {
-        ok = false;
-      }
-      T = T & ok;
-      if (B) {
-        ok = !Owned(face, ix, bot) && Open(face, ix, bot);
-      } else {
-        ok = false;
-      }
-      B = B & ok;
-      ix++;
+    if (growX0) --x0;
+    if (growX1) ++x1;
+    const int above = y0 - 1, below = y1 + 1;
+    for (int x = x0; (growY0 || growY1) && x <= x1; ++x) {
+      growY0 &= growY0 && !Owned(start.face, x, above) && Open(start.face, x, above);
+      growY1 &= growY1 && !Owned(start.face, x, below) && Open(start.face, x, below);
     }
-    if (finished) break;
-    if (T) ylo = top;
-    if (B) yhi = bot;
-    iy = ylo;
-    if ((!T || (!L && !R)) && (!B || (!L && !R))) break;
-  }
+    if (growY0) y0 = above;
+    if (growY1) y1 = below;
+  } while ((growY0 && (growX0 || growX1)) || (growY1 && (growX0 || growX1)));
 
-  r->face = (char)face;
-  r->x0 = (short)xlo;
+  r->face = (char)start.face;
+  r->y1 = (short)y1;
+  r->y0 = (short)y0;
+  r->x0 = (short)x0;
+  r->x1 = (short)x1;
   r->valid = 1;
-  r->y0 = (short)ylo;
-  r->x1 = (short)xhi;
-  r->y1 = (short)yhi;
-  for (int y = ylo; y <= yhi; y++) {
-    for (int x = xlo; x <= xhi; x++) {
-      CellAt(face, x, y);           // the original wraps the coordinates twice per cell
-      CellAt(face, x, y).owner = r;
+  for (int y = y0; y <= y1; ++y) {
+    for (int x = x0; x <= x1; ++x) {
+      CellAt(start.face, x, y);     // the original wraps the coordinates twice per cell
+      CellAt(start.face, x, y).owner = r;
     }
   }
-  r->area = ((int)r->x1 - (int)r->x0 + 1) * ((int)r->y1 - (int)r->y0 + 1);
+  r->area = (r->x1 - r->x0 + 1) * (r->y1 - r->y0 + 1);
 }
 
 // The vector scale retail inlines here: operator* copies its operand and multiplies the copy in place.
