@@ -2887,7 +2887,6 @@ namespace SP {
 __forceinline float SceneQueryA(void* scene) { return QuadOneMinusSplit((int)scene); }                                                  // 0x00fb7b90
 }
 namespace SP {
-__forceinline void        RasterStageUpdate(int face) { ((::SP::cViewer*)::gScatterViewerStorage1)->SetRaster((::rw::graphics::Raster*)face); }                                               // 0x007c3cb0 (this=0x016c9f60)
 }
 namespace SP {
 __forceinline bool        RasterViewerUpdate() { return ((::SP::cViewer*)::gScatterViewerStorage1)->BeginUpdate(); }                                                      // 0x007c4fd0 (this=0x016c9f60)
@@ -8906,115 +8905,123 @@ cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(con
 }
 }  // namespace SP
 
-// @ 0x00f9d9b0
 namespace SP {
+struct ScatterFloat4 { float x, y, z, w; };
+struct ScatterFloat3 { float x, y, z; };
+static __forceinline ScatterFloat4 Float4Of(float x, float y, float z, float w) { ScatterFloat4 r; r.x = x; r.y = y; r.z = z; r.w = w; return r; }
+static __forceinline ScatterFloat3 Float3Of(float x, float y, float z) { ScatterFloat3 r; r.x = x; r.y = y; r.z = z; return r; }
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a < b ? b : a; }
+// One light of the scene: a direction component, its strength and its colour per channel.
+struct ScatterLight { float direction, strength, colour, pad; };
+// Scene settings read by the scattering shader, at +0x2f4 of the scene.
+struct ScatterSettings {
+    char pad000[0xd8];
+    ScatterFloat4 coefficients[3];   // +0xd8
+    ScatterLight lights[3];          // +0x108
+};
+struct ScatterScene { char pad000[0x2f4]; ScatterSettings settings; };
+// Constants of shader slot 0x206.
+struct ScatterConstants {
+    ScatterFloat4 direction;
+    ScatterFloat4 colour;
+    ScatterFloat4 coefficients[3];
+    ScatterFloat4 exposure;
+    ScatterFloat4 unused[10];
+};
+struct ScatterQuadVertex { ScatterFloat3 position; float pad; ScatterFloat3 direction; };
+class ScatterVertexBuffer {
+ public:
+    virtual void v00();
+    virtual void v04();
+    virtual bool Lock(ScatterQuadVertex** vertices, int stride, int count, int flags);   // +0x08
+    virtual void Draw(void* state, void* stats);                                         // +0x0c
+    virtual void Unlock();                                                               // +0x10
+};
+struct ScatterMaterial { uint32_t pad; void* state; };
+class ScatterMaterialManager {
+ public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual ScatterMaterial* GetMaterial(uint32_t id);   // +0x28
+};
+// Direction of a cube face corner.
+static __forceinline const ScatterFloat3& CornerOf(int face, int corner) { return ((const ScatterFloat3 (*)[4])kFaceUVTable)[face][corner]; }
+// Draws the quad that covers one face; its corners carry the directions of the face.
+static __forceinline void DrawScatterQuad(ScatterVertexBuffer* const& buffer, int face, void* state, void* stats)
+{
+    ScatterQuadVertex* vertices;
+    if (buffer->Lock(&vertices, sizeof(ScatterQuadVertex), 4, 0)) {
+        MemSet(vertices, 0, 4 * sizeof(ScatterQuadVertex));
+        if (*(int*)(*(int*)(g_appProps + 0x3c) + 0x110) != 0) {
+            vertices[0].position = Float3Of(-1.03125f, -0.96875f, 0.0f);
+            vertices[1].position = Float3Of(0.96875f, -0.96875f, 0.0f);
+            vertices[2].position = Float3Of(-1.03125f, 1.03125f, 0.0f);
+            vertices[3].position = Float3Of(0.96875f, 1.03125f, 0.0f);
+        } else {
+            vertices[0].position = Float3Of(-1.0f, -1.0f, 0.0f);
+            vertices[1].position = Float3Of(1.0f, -1.0f, 0.0f);
+            vertices[2].position = Float3Of(-1.0f, 1.0f, 0.0f);
+            vertices[3].position = Float3Of(1.0f, 1.0f, 0.0f);
+        }
+        vertices[0].direction = CornerOf(face, 0);
+        vertices[1].direction = CornerOf(face, 1);
+        vertices[2].direction = CornerOf(face, 3);
+        vertices[3].direction = CornerOf(face, 2);
+        buffer->Draw(state, stats);
+        buffer->Unlock();
+    }
+}
+
+// @ 0x00f9d9b0
 void cTerrainSphere_s00f9_d080::UpdateScatterTexture(int face, void* raster, const Vector3& dir, void* stats)
 {
-    *(char*)((char*)raster + 0x12) = (char)face;
+    ((char*)raster)[0x12] = (char)face;
 
-    void** mm = (void**)MaterialManager_s00f9_d080();
-    void* vtbl = *mm;
-    int (*getMaterial)(void*, uint32_t) = (int (*)(void*, uint32_t)) * (void**)((char*)vtbl + 0x28);
-    int* mat = (int*)getMaterial(mm, 0x1a856cf3);
-    if (*(int*)((char*)mat + 4) == 0)
+    void* state = ((ScatterMaterialManager*)MaterialManager_s00f9_d080())->GetMaterial(0x1a856cf3)->state;
+    if (state == 0)
         return;
 
-    // Shader descriptor.  In the original the fields live in a stack block; the
-    // 0x00fb7b90 float query sits at scratch+0x00 and the raster lock buffer at
-    // scratch+0x2c (0x100 bytes cleared).
-    char scratch[0x12c];
-    float* d = (float*)scratch;                 // scratch offsets == original +0x10
-    MemSet(scratch + 0x2c, 0, 0x100);
+    ScatterConstants constants;
+    MemSet(&constants, 0, sizeof(constants));
 
-    void* scene1 = GetScene();
-    void* scene2 = GetScene();
-    d[0] = SceneQueryA(scene2);
-    float* fs = (float*)((char*)scene1 + 0x2f4);
+    const ScatterSettings& settings = ((ScatterScene*)GetScene())->settings;
+    float exposure = SceneQueryA(GetScene());
+    ScatterFloat4 direction = Float4Of(settings.lights[0].direction, settings.lights[1].direction, settings.lights[2].direction, 0.0f);
+    const float strength0 = settings.lights[0].strength;
+    const float strength1 = settings.lights[1].strength;
+    const float strength2 = settings.lights[2].strength;
+    const float colour0 = settings.lights[0].colour;
+    const float colour1 = settings.lights[1].colour;
+    const float colour2 = settings.lights[2].colour;
+    if (g_scatterDescFlag != 0)
+        exposure = LargerOf((exposure - 0.5f) * 2.0f, 0.0f);
 
-    d[1] = fs[0x108 / 4];
-    d[2] = fs[0x118 / 4];
-    d[3] = fs[0x128 / 4];
-    d[4] = 0.0f;
-    if (g_scatterDescFlag != 0) {
-        float c = (d[0] - 0.5f) * 2.0f;
-        d[10] = 0.0f;                            // original +0x38
-        d[5] = c;                                // original +0x24
-        d[0] = (c >= 0.0f) ? c : 0.0f;           // original +0x10
-    }
-    d[11] = d[1];  d[12] = d[2];  d[13] = d[3];  d[14] = 0.0f;
-    d[15] = (fs[0x108 / 4] * fs[0x10c / 4]) * 10.0f;
-    d[16] = (fs[0x120 / 4] * fs[0x11c / 4]) * 10.0f;
-    d[17] = (fs[0x130 / 4] * fs[0x12c / 4]) * 10.0f;
-    d[18] = 0.0f;
-    for (int i = 0; i < 11; ++i)
-        d[19 + i] = fs[(0xd8 + 4 * i) / 4];
-    d[30] = fs[0x104 / 4];                       // original +0x88
-    d[7] = 0.0f;
-    d[6] = 0.0f;
-    d[8] = 1.0f;
-    d[9] = d[0];                                 // original +0x34
-    d[31] = 0.0f;                                // original +0x8c
-    d[32] = 0.0f;                                // original +0x90
-    d[33] = 1.0f;                                // original +0x94
-    d[34] = d[9];                                // original +0x98
+    ScatterFloat4 view = Float4Of(0.0f, 0.0f, 1.0f, exposure);
+    constants.direction = direction;
+    const ScatterFloat3 light = Float3Of(strength0 * colour0, strength1 * colour1, strength2 * colour2);
+    constants.colour.x = light.x * 10.0f;
+    constants.colour.y = light.y * 10.0f;
+    constants.colour.z = light.z * 10.0f;
+    constants.colour.w = 0.0f;
+    constants.coefficients[0] = settings.coefficients[0];
+    constants.coefficients[1] = settings.coefficients[1];
+    constants.coefficients[2] = settings.coefficients[2];
+    constants.exposure = view;
+    ShaderCall(0x206, &constants, 0);
 
-    ShaderCall(0x206, scratch + 0x2c, 0);
-
-    uint32_t bit = 1;
     for (int i = 0; i < 17; ++i) {
         if (g_rasterSlots[i] == raster) {
-            g_rasterStageDirty |= bit;
+            g_rasterStageDirty |= 1 << i;
             g_rasterSlots[i] = 0;
         }
-        bit <<= 1;
     }
 
-    RasterStageUpdate(face);
+    ((::SP::cViewer*)::gScatterViewerStorage1)->SetRaster((::rw::graphics::Raster*)raster);
     if (!RasterViewerUpdate())
         return;
 
-    // Acquire the scatter raster's lock buffer (vtable +0xc), fill the 4 quad
-    // corners with the per-face UV block, then commit (vtable +0x10).
-    void* rast = mpScatterRaster;
-    void* lock = 0;
-    void* rv = *(void**)rast;
-    bool ok = ((bool (*)(void*, void**, int, int, int)) * (void**)((char*)rv + 0x8))(
-        rast, &lock, 0x1c, 4, 0);
-    if (ok) {
-        char* dst = (char*)lock;
-        MemSet(dst, 0, 0x70);
-
-        float(*c)[7] = (float(*)[7])dst;         // 4 corners, 0x1c bytes apart
-        if (*(int*)(*(int*)(g_appProps + 0x3c) + 0x110) == 0) {
-            const float unit[4][3] = { { -1.0f, -1.0f, 0.0f }, { 1.0f, -1.0f, 0.0f },
-                                       { -1.0f,  1.0f, 0.0f }, { 1.0f,  1.0f, 0.0f } };
-            for (int i = 0; i < 4; ++i) { c[i][0] = unit[i][0]; c[i][1] = unit[i][1]; c[i][2] = unit[i][2]; }
-        } else {
-            const float wide[4][3] = { { -1.03125f, -0.96875f, 0.0f }, { 0.96875f, -0.96875f, 0.0f },
-                                       { -1.03125f,  1.03125f, 0.0f }, { 0.96875f,  1.03125f, 0.0f } };
-            for (int i = 0; i < 4; ++i) { c[i][0] = wide[i][0]; c[i][1] = wide[i][1]; c[i][2] = wide[i][2]; }
-        }
-
-        const uint32_t* uv = kFaceUVTable[face];
-        c[0][4] = *(const float*)&uv[0];
-        c[0][5] = *(const float*)&uv[1];
-        c[0][6] = *(const float*)&uv[2];
-        c[1][4] = *(const float*)&uv[3];
-        c[1][5] = *(const float*)&uv[4];
-        c[1][6] = *(const float*)&uv[5];
-        c[2][4] = *(const float*)&uv[9];
-        c[2][5] = *(const float*)&uv[10];
-        c[2][6] = *(const float*)&uv[11];
-        c[3][4] = *(const float*)&uv[6];
-        c[3][5] = *(const float*)&uv[7];
-        c[3][6] = *(const float*)&uv[8];
-
-        ((void (*)(void*, void*, void*)) * (void**)((char*)rv + 0xc))(rast, mat, stats);
-        ((void (*)(void*)) * (void**)((char*)rv + 0x10))(rast);
-    }
+    DrawScatterQuad((ScatterVertexBuffer* const&)mpScatterRaster, face, state, stats);
     RasterFlushStage();
-    (void)stats;
-    (void)dir;
 }
 }  // namespace SP
 
