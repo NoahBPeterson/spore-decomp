@@ -15232,7 +15232,7 @@ struct AttachVector_e76d70 {
     float Dot(const AttachVector_e76d70& v) const { return x * v.x + z * v.z + y * v.y; }
     AttachVector_e76d70 Cross(const AttachVector_e76d70& v) const { return AttachVector_e76d70(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x); }
 };
-static __forceinline float AttachLengthSquared(const cSPVector3& v)
+static __forceinline float AttachLengthSquared_e76d70(const cSPVector3& v)
 {
     float fSum = v.x * v.x;
     fSum += v.z * v.z;
@@ -15247,7 +15247,7 @@ static __forceinline cSPVector3 AttachNormalized(cSPVector3 v)
     v.z *= fScale;
     return v;
 }
-static __forceinline cSPVector3 AttachDifference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 AttachDifference_e76d70(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* pMatrix, const rw::math::fpu::QuaternionTemplate<float, 0>& rotation); }   // 0x0059c190
 struct AttachRotation_e76d70 {
     float x, y, z, w;
@@ -15295,8 +15295,8 @@ __declspec(noinline) int sCreateCellAttachment(void* obj, char flag, float* pos,
     const cSPTransform_s00e7_6880& place = *(const cSPTransform_s00e7_6880*)((const char*)obj + 0x48);
     const cSPVector3 from(*(const cSPVector3*)place.mTranslation);
     const cSPVector3& to = *(const cSPVector3*)pos;
-    if (AttachLengthSquared(AttachDifference(from, to)) > gMinPos) {
-        const cSPVector3 away(AttachDifference(from, to));
+    if (AttachLengthSquared_e76d70(AttachDifference_e76d70(from, to)) > gMinPos) {
+        const cSPVector3 away(AttachDifference_e76d70(from, to));
         const cSPVector3 direction(away);
         facing = AttachNormalized(direction);
     }
