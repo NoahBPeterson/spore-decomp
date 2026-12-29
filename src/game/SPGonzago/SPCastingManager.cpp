@@ -8,6 +8,7 @@
 #include <string.h>
 #include <intrin.h>
 #include "SP/cResourceBase.h"
+#include "SPGonzago/VectorOperators.h"
 #include "SP/cIReleaseCallback.h"
 #include "EA/ResourceMan/Key.h"
 #include <math.h>
@@ -133,8 +134,10 @@ Vector3f* sub_453880(Vector3f* tmp, const Vector3f* v, float* s);
 struct Vector3 {
     float x, y, z;
     Vector3() {}
+    Vector3(const rw::math::fpu::Vector3Value& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
+    void Assign(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
 };
 struct V3x : Vector3 {                          // Vector3 whose copy ctor is out of line (0x004098a0)
     V3x(const V3x& v);
@@ -153,7 +156,7 @@ Vector3 operator-(const Vector3& v);                               // 0x00422020
 Vector3& operator*=(Vector3& a, const float& s);                   // 0x0041dba0
 Vector3 Normalize(const Vector3& v);                               // 0x00436ce0
 Vector3 normalized_safe(const Vector3& v);                          // 0x00449c20 (value-returning view)
-Vector3 Cross(const Vector3& a, const Vector3& b);                 // 0x00454c00
+extern "C" rw::math::fpu::Vector3Value Vec3_CrossProduct(const Vector3& a, const Vector3& b) throw(...);   // 0x00454c00
 cSPMatrix3_s0044_8fa0 MakeOrientation(const Vector3& fwd, const Vector3& up);    // 0x004a89e0
 extern const Vector3 kAxis15d23f0, kAxis15d2478, kAxis15d23a8;
 bool operator!=(const Vector3& a, const Vector3& b);               // 0x0041dd30
@@ -701,6 +704,8 @@ int SpriteGrid::ReleaseThunk()
     return ResourceList::Release();
 }
 
+inline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
 // @ 0x004494b0
 cSPMatrix3_s0044_8fa0 cSPEditorBlock::A494b0(Vector3 dir)
 {
@@ -726,26 +731,31 @@ cSPMatrix3_s0044_8fa0 cSPEditorBlock::A494b0(Vector3 dir)
         up[2] = kZero;
         up = Normalize(up);
         q = MakeOrientation(up, kAxis15d23a8);
+        ScratchSlots<5>();
         if (mFlags.test(0x13)) {
-            Vector3 r1 = Vector3(-kAxis15d23f0);
-            Vector3 r0 = kAxis15d2478;
+            Vector3 normal = Vector3(-kAxis15d23f0);
+            Vector3 right = kAxis15d2478;
             if (mPosition[0] < kZero) {
-                r0 *= -1.0f;
-                r1 *= -1.0f;
+                right *= -1.0f;
+                normal *= -1.0f;
             }
-            r1[1] = kZero;
-            r1 = normalized_safe(r1);
-            Vector3 r2 = normalized_safe(Vector3(Cross(r0, r1)));
-            if (r2[0] * r2[0] + r2[1] * r2[1] + r2[2] * r2[2] < 0.9f) {
+            normal[1] = kZero;
+            normal = normalized_safe(normal);
+            ScratchSlots<5>();
+            Vector3 forward = normalized_safe(Vector3(Vec3_CrossProduct(right, normal)));
+            if (LengthSquared(forward) < 0.9f) {
                 Matrix3 base(mMat60);
-                r1 = base[1];
-                r1[1] = kZero;
-                r1 = Normalize(r1);
-                r2 = Normalize(Vector3(Cross(r0, r1)));
+                ScratchSlots<5>();
+                normal.Assign(base[1]);
+                normal[1] = kZero;
+                normal = Normalize(normal);
+                ScratchSlots<5>();
+                forward = Normalize(Vector3(Vec3_CrossProduct(right, normal)));
             }
-            q[0] = r0;
-            q[1] = r1;
-            q[2] = r2;
+            ScratchSlots<5>();
+            q[0] = right;
+            q[1] = normal;
+            q[2] = forward;
         }
     }
     return q;
