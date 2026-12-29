@@ -2020,7 +2020,6 @@ struct ModelItem : Node {             // cMWModelInternal (intrusive list node f
     char pad5[0xac - 0xa0];
     LODData* mpLOD2;                  // +0xac
 };
-__forceinline bool __cdecl RaySphereHit(const cSPVector3* start, const cSPVector3* end, const cSPVector3* center, float radius, float* pDist) { return SegmentIntersectsSphere(*(const cSPVector3*)start, *(const cSPVector3*)end, *(const cSPVector3*)center, radius, (float*)pDist); }  // 0x00700c80
 bool __cdecl RayModelLOD(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, const float* bounds, const Matrix33_s0074_e2b0* basis,
                          ModelItem* item, int variant, float* pDist, float radius);   // 0x00748ad0
 bool __cdecl RayBox(const cSPVector3* start, const cSPVector3* end, const cSPTransform_s0074_e2b0* xf, float x0, float y0, float z0, float x1, float y1, float z1,
@@ -7981,92 +7980,148 @@ bool cModelWorld_s0074_d4b0::CollectSweep(const float* p0, const float* p1, PtrV
   return out->mpBegin != out->mpEnd;
 }
 
-// @ 0x0074e2b0
-bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* start, const cSPVector3* end, HitVec* out, const ModelFilter* filter, float radius)
+// ---- Picking models along a line ----
+typedef Xf_s0074_9370 PickTransform;
+struct PickBounds { ::cSPVector3 mMin, mMax; };
+struct PickBasis { float m[9]; };
+// A model's bounding box as it is passed by value, copied one float at a time.
+struct PickBox {
+    float mMin[3], mMax[3];
+    __forceinline PickBox(const PickBox& o) { mMin[0] = o.mMin[0]; mMin[1] = o.mMin[1]; mMin[2] = o.mMin[2]; mMax[0] = o.mMax[0]; mMax[1] = o.mMax[1]; mMax[2] = o.mMax[2]; }
+};
+typedef bool (__cdecl* LineHitsInstanceFn)(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, const PickBounds& bounds, const PickBasis& basis,
+                                           const SP::cMWModelInternal* model, int instance, float* distance, float radius);
+typedef bool (__cdecl* LineHitsBoxFn)(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, PickBox box, float* distance, float radius);
+
+static __forceinline bool HasFlag(const unsigned char (&words)[4], int bit)
 {
+    const uint32_t word = *(const uint32_t*)words;
+    const bool set = ((word >> bit) & 1) != 0;
+    return set;
+}
+// GetPickSetup for a line query.
+static __forceinline bool GetLinePickSetup(const SP::cMWModelInternal* model, const SP::cMWPickInfo& info, int& level, PickTransform& transform)
+{
+    const PickGroups& groups = *(const PickGroups*)model->mGroups;
+    const PickGroups& included = *(const PickGroups*)info.mIncludedGroups;
+    if (!HasFlag(model->mFlags, SP::cMWModel::kFlagVisible))
+        return false;
+    if (included.any() && !(groups & included).any())
+        return false;
+    if ((groups & *(const PickGroups*)info.mExcludedGroups).any())
+        return false;
+    if (info.mFilter && !info.mFilter((SP::cMWModel*)model))
+        return false;
+    if ((info.mFlags & SP::cMWPickInfo::kFlagModelDependent) && HasFlag(model->mFlags, SP::cMWModel::kFlagCustomPickLevel))
+        level = model->mCustomPickLevel;
+    else
+        level = info.mLevel;
+    (::cSPTransform&)transform = model->mTransform;
+    if (HasFlag(model->mFlags, SP::cMWModel::kFlagVisualScale) || (info.mFlags & SP::cMWPickInfo::kFlagVisualScale)) {
+        transform.mModCount++;
+        transform.mScale = 1.0f;
+    }
+    return true;
+}
+static __forceinline bool HasLoadedInstance(const SP::cMWModelInternal* model, int index)
+{
+    return model->mModelInstance[index].mpObject && *(int*)((char*)model->mModelInstance[index].mpObject + 0xcc);
+}
+static __forceinline bool LineHitsSphere(const ::cSPVector3& start, const ::cSPVector3& end, const PickTransform& transform, float modelRadius, float lineRadius, float* distance)
+{
+    const ::cSPVector3 center = (const ::cSPVector3&)transform.mTranslation;
+    return SegmentIntersectsSphere(start, end, center, modelRadius * transform.mScale + lineRadius, distance);
+}
+static __forceinline ::cSPVector3 GetUnitVector(const ::cSPVector3& v, float& length)
+{
+    length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    const float scale = g_f1485720 / (length + 1e-10f);
+    return ::cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+// Tests one model against the line, as closely as the pick level asks for.
+static __forceinline bool LineHitsModel(const SP::cMWModelInternal* model, const ::cSPVector3& start, const ::cSPVector3& end, float lineRadius, const SP::cMWPickInfo& info,
+                                        const PickBounds& bounds, const PickBasis& basis, PickTransform& transform, float* distance)
+{
+    int level;
+    if (!GetLinePickSetup(model, info, level, transform))
+        return false;
+    if (!LineHitsSphere(start, end, transform, model->mBoundingRadius, lineRadius, distance))
+        return false;
+    if (level >= 3 && HasLoadedInstance(model, 0)) {
+        if (!((LineHitsInstanceFn)RayModelLOD)(start, end, transform, bounds, basis, model, 0, distance, lineRadius))
+            return false;
+    } else if (level >= 2 && HasLoadedInstance(model, 4)) {
+        if (!((LineHitsInstanceFn)RayModelLOD)(start, end, transform, bounds, basis, model, 4, distance, lineRadius))
+            return false;
+    } else if (level >= 1 && !model->mBoundingBox.IsEmpty()) {
+        if (!((LineHitsBoxFn)RayBox)(start, end, transform, (const PickBox&)model->mBoundingBox, distance, lineRadius))
+            return false;
+    }
+    return true;
+}
+// Keeps the hits in order of distance.
+static __forceinline void InsertHit(HitVec& hits, const HitPair& hit, int& count)
+{
+    int position = 0;
+    while (position < count && hit.mDistance > hits.mpBegin[position].mDistance)
+        ++position;
+    hits.insert(hits.mpBegin + position, hit);
+    ++count;
+}
+
+// @ 0x0074e2b0
+// Finds the models along a line with a radius, nearest first.
+bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* pStart, const cSPVector3* pEnd, HitVec* out, const ModelFilter* filter, float radius)
+{
+    const ::cSPVector3& start = *pStart;
+    const ::cSPVector3& end = *pEnd;
+    const SP::cMWPickInfo& info = *(const SP::cMWPickInfo*)filter;
     out->erase(out->mpBegin, out->mpEnd);
-    cSPTransform_s0074_e2b0 xform((*(const cSPVector3*)gModelOrigin), (*(const Matrix33_s0074_e2b0*)gIdentity3));
     int count = 0;
-    float bounds[6];
-    Matrix33_s0074_e2b0 basis;
-    cSPVector3 bmin(gFltMax, gFltMax, gFltMax);
-    cSPVector3 bmax(gNegFltMax, gNegFltMax, gNegFltMax);
-    bounds[0] = bmin.x; bounds[1] = bmin.y; bounds[2] = bmin.z;
-    bounds[3] = bmax.x; bounds[4] = bmax.y; bounds[5] = bmax.z;
-    if (0.0f < radius) {
-        cSPVector3 d(end->x - start->x, end->y - start->y, end->z - start->z);
-        float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-        cSPVector3 up(0.0f, 0.0f, 1.0f);
-        float inv = 1.0f / (len + 1e-10f);
-        cSPVector3 dir(inv * d.x, inv * d.y, inv * d.z);
-        Matrix33_s0074_e2b0 tmp;
-        basis = *BuildBasis(&tmp, &dir, &up);
-        bounds[0] = -radius; bounds[1] = -radius; bounds[2] = -radius;
-        bounds[3] = radius; bounds[4] = radius; bounds[5] = len + radius;
+    PickTransform transform;
+    // The box around the line in its own space; empty for a line without a radius.
+    PickBounds bounds;
+    ::cSPVector3 vector;
+    vector.x = gFltMax;
+    vector.y = gFltMax;
+    vector.z = gFltMax;
+    bounds.mMin = vector;
+    vector.x = gNegFltMax;
+    vector.y = gNegFltMax;
+    vector.z = gNegFltMax;
+    bounds.mMax = vector;
+    PickBasis basis;
+    if (radius > 0.0f) {
+        const ::cSPVector3 line(end.x - start.x, end.y - start.y, end.z - start.z);
+        float length;
+        const ::cSPVector3 direction = GetUnitVector(line, length);
+        vector.x = 0.0f;
+        vector.y = 0.0f;
+        vector.z = g_f1485720;
+        PickBasis lineBasis;
+        basis = *(const PickBasis*)BuildBasis((Matrix33_s0074_e2b0*)&lineBasis, &direction, &vector);
+        const ::cSPVector3 low(-radius, -radius, -radius);
+        bounds.mMax = ::cSPVector3(radius, radius, length + radius);
+        bounds.mMin = low;
     }
     HitPair hit;
-    float dist;
     if (mHierGrid.mGridsBegin != mHierGrid.mGridsEnd && ((AppProperties*)SP::sAppProperties)->mpValues->mValue > 1) {
-        Node* items[0x400];
-        int n = mHierGrid.QueryRay(start, end, radius, 0x400, items);
-        for (int i = 0; i < n; ++i) {
-            ModelItem* item = (ModelItem*)items[i];
-            if (!(item->mFlags & 1)) continue;
-            if (!((filter->mInclude == 0 || (item->mMask & filter->mInclude) != 0) && (item->mMask & filter->mExclude) == 0))
-                continue;
-            if (filter->mpCallback && !filter->mpCallback((char*)item + 8)) continue;
-            int lod;
-            if ((filter->mFlags & 1) && ((item->mFlags >> 8) & 1)) lod = item->mLOD; else lod = filter->mDefaultLOD;
-            xform = item->mTransform;
-            if (((item->mFlags >> 7) & 1) || (filter->mFlags & 2)) {
-                ++xform.mModificationCount;
-                xform.mScale = 1.0f;
+        SP::cMWModelInternal* models[0x400];
+        const int found = mHierGrid.QueryRay(&start, &end, radius, 0x400, (Node**)models);
+        for (int i = 0; i < found; ++i) {
+            SP::cMWModelInternal* const model = models[i];
+            if (LineHitsModel(model, start, end, radius, info, bounds, basis, transform, &hit.mDistance)) {
+                hit.mpModel = (char*)model + 8;
+                InsertHit(*out, hit, count);
             }
-            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
-            if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
-            if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
-            } else if (lod >= 2 && item->mpLOD2 && item->mpLOD2->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 4, &dist, radius)) continue;
-            } else if (lod >= 1 && item->mBox[0] <= item->mBox[3]) {
-                if (!RayBox(start, end, &xform, item->mBox[0], item->mBox[1], item->mBox[2], item->mBox[3], item->mBox[4], item->mBox[5], &dist, radius)) continue;
-            }
-            hit.mpModel = (char*)item + 8;
-            hit.mDistance = dist;
-            int idx = 0;
-            while (idx < count && !(dist <= out->mpBegin[idx].mDistance)) ++idx;
-            out->insert(out->mpBegin + idx, hit);
-            ++count;
         }
         return count != 0;
-    } else {
-        for (ModelItem* item = (ModelItem*)mGroupList.next; item != (ModelItem*)&mGroupList; item = (ModelItem*)item->next) {
-            if (!(item->mFlags & 1)) continue;
-            if (!((filter->mInclude == 0 || (item->mMask & filter->mInclude) != 0) && (item->mMask & filter->mExclude) == 0))
-                continue;
-            if (filter->mpCallback && !filter->mpCallback((char*)item + 8)) continue;
-            int lod;
-            if ((filter->mFlags & 1) && ((item->mFlags >> 8) & 1)) lod = item->mLOD; else lod = filter->mDefaultLOD;
-            xform = item->mTransform;
-            if (((item->mFlags >> 7) & 1) || (filter->mFlags & 2)) {
-                ++xform.mModificationCount;
-                xform.mScale = 1.0f;
-            }
-            cSPVector3 center(xform.mTranslation.x, xform.mTranslation.y, xform.mTranslation.z);
-            if (!RaySphereHit(start, end, &center, item->mBoundRadius * xform.mScale + radius, &dist)) continue;
-            if (lod >= 3 && item->mpLOD3 && item->mpLOD3->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 0, &dist, radius)) continue;
-            } else if (lod >= 2 && item->mpLOD2 && item->mpLOD2->mValid) {
-                if (!RayModelLOD(start, end, &xform, bounds, &basis, item, 4, &dist, radius)) continue;
-            } else if (lod >= 1 && item->mBox[0] <= item->mBox[3]) {
-                if (!RayBox(start, end, &xform, item->mBox[0], item->mBox[1], item->mBox[2], item->mBox[3], item->mBox[4], item->mBox[5], &dist, radius)) continue;
-            }
-            hit.mpModel = (char*)item + 8;
-            hit.mDistance = dist;
-            int idx = 0;
-            while (idx < count && !(dist <= out->mpBegin[idx].mDistance)) ++idx;
-            out->insert(out->mpBegin + idx, hit);
-            ++count;
+    }
+    for (Node* node = mGroupList.next; node != &mGroupList; node = node->next) {
+        SP::cMWModelInternal* const model = (SP::cMWModelInternal*)node;
+        if (LineHitsModel(model, start, end, radius, info, bounds, basis, transform, &hit.mDistance)) {
+            hit.mpModel = (char*)model + 8;
+            InsertHit(*out, hit, count);
         }
     }
     return out->mpBegin != out->mpEnd;
