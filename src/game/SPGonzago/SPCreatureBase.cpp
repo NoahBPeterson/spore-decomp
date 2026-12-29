@@ -8791,41 +8791,53 @@ void C_s00c0_bd70::Execute(bool useStopMode, const int& currentAnimation, int& a
     }
 }
 
+// A vector that is copied member by member, as the launch solver passes them.
+struct LaunchVector {
+    float x, y, z;
+    LaunchVector() {}
+    LaunchVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    LaunchVector(const LaunchVector& o) : x(o.x), y(o.y), z(o.z) {}
+    LaunchVector& operator=(const LaunchVector& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline LaunchVector LaunchMinus(const LaunchVector& a, const LaunchVector& b) { return LaunchVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline LaunchVector LaunchPlus(const LaunchVector& a, const LaunchVector& b) { return LaunchVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline void LaunchMove(LaunchVector& a, const LaunchVector& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline LaunchVector LaunchTimes(const LaunchVector& a, float s) { return LaunchVector(a.x * s, a.y * s, a.z * s); }
+static __forceinline float LaunchDistance(const LaunchVector& v) { float sum = v.z * v.z; sum += v.y * v.y; sum += v.x * v.x; return sqrtf(sum); }
+static __forceinline float LaunchLength(const LaunchVector& v) { const float* p = &v.x; return sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]); }
+// The sine of twice the launch angle that reaches `distance` at `speed`.
+static __forceinline float LaunchSine(float distance, float gravity, float speed) { return -(distance * gravity) / (speed * speed); }
+static __forceinline float FlightTime(float upSpeed, const float& pull) { return (upSpeed + upSpeed) / pull; }
+
+// Finds the velocity that throws something from `start` onto `target`, which may be moving. False when it is out of reach.
 // @ 0x00c0ca00
-bool __cdecl FUN_00c0ca00(float* p1, float* p2, float t, float* out, float* vel)
+bool __cdecl FUN_00c0ca00(const LaunchVector& start, const LaunchVector& target, float speed, LaunchVector* out, const LaunchVector* targetVelocity)
 {
-  PlanetModelObj* pm = (PlanetModelObj*)SP::PlanetModel();
-  float g = ((cPlanetModel*)pm)->GetScale();
-  float dx = p2[0] - p1[0];
-  float dy = p2[1] - p1[1];
-  float dz = p2[2] - p1[2];
-  float dist = sqrtf(dx*dx + dy*dy + dz*dz);
-  float a1 = asinf(-((dist * g) / (t * t)));
-  float bx = p2[0], by = p2[1], bz = p2[2];
-  if (vel[0] != gCreatureZeroVector.x || vel[1] != gCreatureZeroVector.y || vel[2] != gCreatureZeroVector.z) {
-    float s1 = sinf(a1 * 0.5f);
-    float f = (s1 * t + s1 * t) / -g;
-    bx += vel[0] * f;
-    by += vel[1] * f;
-    bz += vel[2] * f;
-  }
-  dx = bx - p1[0];
-  dy = by - p1[1];
-  dz = bz - p1[2];
-  dist = sqrtf(dx*dx + dy*dy + dz*dz);
-  float inv = 1.0f / dist;
-  float q = -((dist * g) / (t * t));
-  if (q <= 1.0f && q >= -1.0f) {
-    float ang = 0.5f * asinf(q);
-    float s2 = sinf(ang) * t;
-    float c2 = cosf(ang) * t;
-    float invA = 1.0f / sqrtf(p1[0]*p1[0] + p1[1]*p1[1] + p1[2]*p1[2]);
-    out[0] = (dx * inv) * c2 + (p1[0] * invA) * s2;
-    out[1] = (dy * inv) * c2 + (p1[1] * invA) * s2;
-    out[2] = (dz * inv) * c2 + (p1[2] * invA) * s2;
+    const float gravity = ((cPlanetModel*)SP::PlanetModel())->GetScale();
+    Vec3f place;
+    place.x = target.x;
+    place.y = target.y;
+    place.z = target.z;
+    LaunchVector& at = *(LaunchVector*)&place;
+    const LaunchVector way = LaunchMinus(target, start);
+    const float firstAngle = asinf(LaunchSine(LaunchDistance(way), gravity, speed)) * 0.5f;
+    if (targetVelocity->x != gCreatureZeroVector.x || targetVelocity->y != gCreatureZeroVector.y || targetVelocity->z != gCreatureZeroVector.z) {
+        const float time = FlightTime(sinf(firstAngle) * speed, -gravity);
+        const LaunchVector step = LaunchTimes(*targetVelocity, time);
+        LaunchMove(at, step);
+    }
+    LaunchVector to;
+    to = LaunchMinus(at, start);
+    const float distance = LaunchDistance(to);
+    const LaunchVector direction = LaunchTimes(to, 1.0f / distance);
+    const float sine = LaunchSine(distance, gravity, speed);
+    if (!(sine <= 1.0f) || !(sine >= -1.0f))
+        return false;
+    const float angle = asinf(sine) * 0.5f;
+    const float up = speed * sinf(angle), along = speed * cosf(angle);
+    const LaunchVector vertical = LaunchTimes(start, (float)(1.0 / LaunchLength(start)));
+    *out = LaunchPlus(LaunchTimes(direction, along), LaunchTimes(vertical, up));
     return true;
-  }
-  return false;
 }
 
 // 0x00c0ccc0: byte-exact, lifted from retail (match/slices/s00c0ccc0/s00c0ccc0.cpp).

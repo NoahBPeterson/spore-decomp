@@ -2194,12 +2194,17 @@ struct RefPtrFixedVector6 {
     void clear() { erase(mpBegin, mpEnd); }
 
     explicit RefPtrFixedVector6(uint32_t n) : mAllocator(&mBuffer[0]) {
+        RefObject* const value = 0;
         mpBegin = mpEnd = &mBuffer[0];
         mpCapacity = mpBegin + 6;
-        resize(n);
+        DoInsertValues(mpEnd, n - size(), value);
     }
 };
-extern const Vector4 kTimelineColorDefault;  // 0x015a5880 = (1, 1, 1, 0)
+struct TimelineColor {
+    float r, g, b, a;
+    TimelineColor(const TimelineColor& o) : r(o.r), g(o.g), b(o.b), a(o.a) {}
+};
+extern const TimelineColor kTimelineColorDefault;  // 0x015a5880 = (1, 1, 1, 0)
 struct TimelineStaticInfo;                   // 0x0154df28 (static object)
 extern TimelineStaticInfo gTimelineStaticInfo;
 struct TimelineSub560 {
@@ -2245,6 +2250,8 @@ class cStringTokenTranslator_s00e4_3270 { public:
     cStringTokenTranslator_s00e4_3270();                // 0x006b5870
 };
 }
+// A counted pointer member of the timeline; the subsystem only ever starts them empty.
+struct TimelinePointer { void* p; __forceinline TimelinePointer(RefObject* object) : p(object) { if (object) object->Release(); } };
 class cUITimelineSubsystem
     : public ITimelineIfc0, public ITimelineIfc1, public SP::cGonzagoSubsystem_s00e4_3270,
       public SP::cStringTokenTranslator_s00e4_3270 {
@@ -2260,8 +2267,8 @@ public:
     virtual void RefSlot0();
     virtual void TokenSlot0();
 
-    uint32_t m02c, m030, m034, m038, m03c, m040, m044, m048, m04c, m050, m054, m058, m05c,
-        m060, m064;                          // +0x02c
+    TimelinePointer m02c, m030, m034, m038, m03c, m040, m044, m048, m04c, m050, m054, m058, m05c, m060,
+        m064;                          // +0x02c
     uint32_t m068, m06c, m070, m074;         // +0x068
     uint32_t m078[4];                        // +0x078 (not initialised)
     float m088, m08c, m090, m094, m098, m09c, m0a0, m0a4;  // +0x088
@@ -2273,13 +2280,14 @@ public:
     eastl::rbtree_s00e4_3270<uint32_t> mMap11c;         // +0x11c
     eastl::rbtree_s00e4_3270<uint32_t> mMap138;         // +0x138
     eastl::rbtree_s00e4_3270<uint32_t> mMap154;         // +0x154
-    uint32_t m170, m174, m178;               // +0x170
+    uint32_t m170, m174;
+    TimelinePointer m178;               // +0x170
     uint32_t m17c, m180;                     // +0x17c (not initialised)
     uint32_t m184, m188, m18c;               // +0x184
     uint32_t m190, m194;                     // +0x190 (not initialised)
     RefPtrFixedVector6 mRefVec198;           // +0x198
     uint32_t m1c8, m1cc, m1d0, m1d4, m1d8, m1dc, m1e0, m1e4;  // +0x1c8
-    Vector4 mColor1e8, mColor1f8, mColor208, mColor218, mColor228, mColor238;  // +0x1e8
+    TimelineColor mColor1e8, mColor1f8, mColor208, mColor218, mColor228, mColor238;  // +0x1e8
     bool m248, m249;                         // +0x248
     float m24c;                              // +0x24c
     eastl::rbtree_s00e4_3270<uint32_t> mMap250;         // +0x250
@@ -2288,18 +2296,18 @@ public:
     bool m27c;                               // +0x27c
     uint32_t m280, m284, m288;               // +0x280
     float m28c, m290;                        // +0x28c
-    uint32_t m294, m298, m29c, m2a0, m2a4, m2a8, m2ac, m2b0, m2b4, m2b8, m2bc, m2c0, m2c4,
-        m2c8, m2cc, m2d0, m2d4, m2d8, m2dc, m2e0;  // +0x294
+    TimelinePointer m294, m298, m29c, m2a0, m2a4, m2a8, m2ac, m2b0, m2b4, m2b8, m2bc, m2c0, m2c4, m2c8,
+        m2cc, m2d0, m2d4, m2d8, m2dc, m2e0;  // +0x294
     uint32_t m2e4[7];                        // +0x2e4 (not initialised)
     int m300, m304;                          // +0x300
     uint32_t m308, m30c, m310, m314, m318, m31c, m320, m324, m328;  // +0x308
     int m32c;                                // +0x32c
-    uint32_t m330, m334, m338, m33c, m340, m344, m348, m34c;  // +0x330
+    TimelinePointer m330, m334, m338, m33c, m340, m344, m348, m34c;  // +0x330
     EA::LimitStopwatch_s00e4_3270 mLimitStopwatch350;   // +0x350
     bool m370, m371;                         // +0x370
-    uint32_t m374, m378, m37c, m380, m384, m388, m38c, m390, m394, m398, m39c, m3a0, m3a4,
-        m3a8, m3ac, m3b0, m3b4, m3b8, m3bc, m3c0, m3c4, m3c8, m3cc, m3d0, m3d4, m3d8, m3dc,
-        m3e0, m3e4, m3e8, m3ec, m3f0;        // +0x374
+    TimelinePointer m374, m378, m37c, m380, m384, m388, m38c, m390, m394, m398, m39c, m3a0, m3a4, m3a8,
+        m3ac, m3b0, m3b4, m3b8, m3bc, m3c0, m3c4, m3c8, m3cc, m3d0, m3d4, m3d8, m3dc, m3e0, m3e4, m3e8,
+        m3ec, m3f0;        // +0x374
     EA::Stopwatch_s00e4_3270 mStopwatch3f8;             // +0x3f8
     float m410;                              // +0x410
     EA::Stopwatch_s00e4_3270 mStopwatch418;             // +0x418

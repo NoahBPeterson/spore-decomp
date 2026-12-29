@@ -2243,7 +2243,7 @@ struct QueuedBlender_s00a0_0980 {
     void Activate(uint idx, char force);         // 00a00d50 0x00a00d50
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90 0x00a00f90
-    void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
+    void UpdateCreatureBodies(uint a2, float a3, float a4, bool a5,
                               uint a6, uint a7, float a8); // 00a010c0
     void FUN_00a01050(unsigned int);  // 0x00a01050
 };
@@ -2686,7 +2686,7 @@ virtual void w17();
 virtual void w18();
 virtual void w19();
     virtual void w20();
-    virtual uint w21(uint a, float b);                  // slot 21 (vtbl+0x54)
+    virtual bool w21();                                 // slot 21 (vtbl+0x54)
 
     uint32_t pad04[6];                  // +0x04 .. +0x1b
     void*    mManager;                  // +0x1c
@@ -6942,108 +6942,76 @@ void anim_creature_s00a0_5c20::SetTargetBody(anim_creature_s00a0_5c20* target, u
     f160 = value;
 }
 
+// Typed reads of the manager's tuning properties, with the default when the type differs.
+static __forceinline const float& VariantFloat(const EA::Variant& v) { return (v.mTypeId == 13 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const float*)v.mPointer.mpData : (v.mTypeId ? (const float*)&v : 0)) : kDefaultFloatValue; }
+static __forceinline const int& VariantInt(const EA::Variant& v) { return (v.mTypeId == 9 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const int*)v.mPointer.mpData : (v.mTypeId ? (const int*)&v : 0)) : *(const int*)&g_defaultInt; }
+static __forceinline const bool& VariantBool(const EA::Variant& v) { return (v.mTypeId == 1 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const bool*)v.mPointer.mpData : (v.mTypeId ? (const bool*)&v : 0)) : *(const bool*)&g_variantBoolDefault; }
+extern const float kAnimEaseStep;   // 0x01550a88
+struct AnimOffset { float x, y, z; AnimOffset(float a, float b, float c) : x(a), y(b), z(c) {} };
+static __forceinline AnimOffset OffsetOf(const Vector3_s00a0_5c20& a, const Vector3_s00a0_5c20& b) { return AnimOffset(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length2(const AnimOffset& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+struct AnimManagerView { char pad00[0x50]; PropHolder* mProperties; };
+static __forceinline EA::Variant& PropertyOf(const AnimWorld_s00a0_5c20* world, uint id) { return *((AnimManagerView*)world->mManager)->mProperties->GetProperty(id); }
+struct AnimCreatureList {
+    anim_creature_s00a0_5c20** mpBegin;
+    anim_creature_s00a0_5c20** mpEnd;
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    anim_creature_s00a0_5c20* operator[](uint i) const { return mpBegin[i]; }
+};
+static __forceinline AnimCreatureList& ListOf(AnimWorld_s00a0_5c20* world) { return *(AnimCreatureList*)&world->mpBegin; }
+static __forceinline uint CurrentBody(const anim_creature_s00a0_5c20* creature) { return creature->f54 == 4 ? creature->f50 : creature->f54; }
+static __forceinline bool IsBaked(const anim_creature_s00a0_5c20* creature, int mode)
+{
+    switch (mode) {
+    default: return creature->f88 & 1;
+    case 1: return true;
+    case -1: return false;
+    }
+}
+
+// Moves every creature's animation on by a step, and bakes the poses of those far from the viewer.
 // @ 0x00a06310
 void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer)
 {
-    AnimWorld_s00a0_5c20* world = this;
-    if (world->mpBegin == world->mpEnd)
+    if (ListOf(this).empty())
         return;
 
-    PropHolder* props = (PropHolder*)((char*)world->mManager + 0x50);
+    uint i = 0;
+    dt *= VariantFloat(PropertyOf(this, 0xf29f5604u));
+    const int bakeMode = VariantInt(mAutoBaking ? PropertyOf(this, 0xda61d1cu) : EA::Variant(0));
+    const bool bakeBlends = VariantBool(PropertyOf(this, 0xe0e98b25u));
 
-    EA::Variant* dv = props->GetProperty(0xf29f5604u);
-    float dtScale;
-    {
-        uint16_t t = dv->mTypeId;
-        const float* p;
-        if (t == 0xd || t == 0x10)
-            p = (dv->mFlags & 0x30) ? (float*)dv->mPointer.mpData : (t ? (float*)dv : 0);
-        else
-            p = &kDefaultFloatValue;
-        dtScale = *p;
-    }
-    dt = dtScale * dt;
+    Vector3_s00a0_5c20 cameraPos;
+    if (!viewer)
+        viewer = (cViewer_s00a0_5c20*)((cViewer_s00a0_5c20*)Renderer_0067dd50())->c12(0);
+    if (viewer)
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&cameraPos, 0, 0, 0);
 
-    uint32_t flag;
-    EA::Variant tmp;
-    EA::Variant* fv;
-    if (world->mAutoBaking) {
-        fv = props->GetProperty(0xda61d1cu);
-    } else {
-        int zero = 0;
-        tmp = zero;
-        fv = &tmp;
-    }
-    {
-        uint16_t t = fv->mTypeId;
-        uint32_t* p;
-        if (t == 9 || t == 0x10)
-            p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mPointer.mpData : (t ? (uint32_t*)fv : 0);
-        else
-            p = &g_defaultInt;
-        flag = *p;
+    for (uint count = ListOf(this).size(); i < count; ++i) {
+        anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
+        if (creature->f64)
+            ((QueuedBlender*)creature->blender)->UpdateGoals(dt, CurrentBody(creature) == 0);
     }
 
-    bool  bakeFlag;
-    {
-        EA::Variant* bv = props->GetProperty(0xe0e98b25u);
-        uint16_t t = bv->mTypeId;
-        uint8_t* p;
-        if (t == 1 || t == 0x10)
-            p = (bv->mFlags & 0x30) ? (uint8_t*)bv->mPointer.mpData : (t ? (uint8_t*)bv : 0);
-        else
-            p = &g_variantBoolDefault;
-        bakeFlag = *p != 0;
-    }
-
-    Vector3_s00a0_5c20 camPos;
-    cViewer_s00a0_5c20* v = viewer;
-    if (v == 0) {
-        v = (cViewer_s00a0_5c20*)((cViewer_s00a0_5c20*)Renderer_0067dd50())->c12(0);
-    }
-    if (v != 0)
-        ((SP::cViewer*)v)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
-
-    uint n = (uint)(world->mpEnd - world->mpBegin);
-    for (uint i = 0; i < n; ++i) {
-        anim_creature_s00a0_5c20* ac = world->mpBegin[i];
-        if (!ac->f64)
-            continue;
-        uint idx = ac->f54 == 4 ? ac->f50 : ac->f54;
-        ((QueuedBlender*)ac->blender)->UpdateGoals(dt, idx == 0);
-    }
-
-    float power = (float)pow(0.1, (double)(dt / 0.1f));
-
-    uint m = (uint)(world->mpEnd - world->mpBegin);
-    for (uint i = 0; i < m; ++i) {
-        anim_creature_s00a0_5c20* ac = world->mpBegin[i];
-        if (!ac->f64)
-            continue;
-        uint idx = ac->f54 == 4 ? ac->f50 : ac->f54;
-        uint handle = *(uint*)&ac->slots[idx];
-        creature_instance_data_s00a0_5c20* inst = ac->instance;
-
-        float dz = camPos.z - *(float*)((char*)inst + 0x20);
-        float dy = camPos.y - *(float*)((char*)inst + 0x1c);
-        float dx = camPos.x - *(float*)((char*)inst + 0x18);
-        float distSq = dz * dz + dy * dy + dx * dx;
-
-        uint shouldBake = world->w21(handle, distSq);
-        ((QueuedBlender_s00a0_0980*)ac->blender)->UpdateCreatureBodies(
-            (uint)(size_t)world->mEffectsWorld, dt, power, idx == 0, shouldBake, handle, distSq);
-
-        if (ac->instance != 0) {
-            RegisterCreature(ac);
-            uint state;
-            if (flag == 0xffffffffu)      state = 0;
-            else if (flag == 1)           state = 1;
-            else                          state = ac->f88 & 1;
-            FUN_00a04630((cAnimatingCreature_s00a0_3da0*)ac, flag, state == 0);
+    const float easing = (float)pow(0.1, (double)(dt / kAnimEaseStep));
+    for (uint i = 0, count = ListOf(this).size(); i < count; ++i) {
+        anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
+        if (creature->f64) {
+            uint body = creature->f54;
+            if (body == 4)
+                body = creature->f50;
+            const uint slot = *(uint*)&creature->slots[body];
+            const AnimOffset offset(OffsetOf(cameraPos, *(const Vector3_s00a0_5c20*)((char*)creature->instance + 0x18)));
+            void* const effectsWorld = mEffectsWorld;
+            ((QueuedBlender_s00a0_0980*)creature->blender)->UpdateCreatureBodies((uint)(size_t)effectsWorld, dt, easing, body == 0, w21(), slot, Length2(offset));
+            if (creature->instance) {
+                RegisterCreature(creature);
+                FUN_00a04630((cAnimatingCreature_s00a0_3da0*)creature, bakeBlends, !IsBaked(creature, bakeMode));
+            }
         }
     }
-
-    world->mSeq++;
+    ++mSeq;
 }
 
 // @ 0x00a06600

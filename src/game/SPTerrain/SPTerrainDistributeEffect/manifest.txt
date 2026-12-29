@@ -1,7 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?FloatStore@EffectParamsRetail@SP@@QAE_NHPBMH@Z  00a83fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?IntStore@EffectParamsRetail@SP@@QAE_NHPBHH@Z  00a84040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SP_AngleToCos@@YANM@Z  00f63e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetTerrainMapSet@cDistGrid@SP@@QAEXPAX@Z  00f64180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?ReleaseSlots@cDistGrid@SP@@QAEXXZ  00f64230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainDistributeEffect.cpp  ?SetIsVisible@cTerrainDistributeEffect@SP@@QAEXD@Z  00f64270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

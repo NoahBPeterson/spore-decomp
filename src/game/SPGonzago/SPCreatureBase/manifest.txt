@@ -293,3 +293,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?SwapItems@CCreature@@QAE_NII@Z  00c13db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateAbilities@cCreatureBase_s00c1_2640@@QAEXM@Z  00c15310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c159c0@cSPCreatureBase_s00c1_5310@@QAEEIIE@Z  00c159c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0ca00@@YA_NABULaunchVector@@0MPAU1@PBU1@@Z  00c0ca00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
