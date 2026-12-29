@@ -2654,6 +2654,7 @@ struct cKeyMap {
     uint32_t mCompare;
     eastl::rbtree_node_base_s00fd_eac0 mAnchor;            // +0x04
     uint32_t mnSize;                            // +0x14
+    uint32_t mAllocator;                        // +0x18
     cKeyMap();                                  // 0x00bf2c60
     ~cKeyMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
     void DoNukeSubtree(eastl::rbtree_node_base_s00fd_eac0* pNode)   // out of line at 0x009a9600
@@ -2871,11 +2872,16 @@ virtual void v48();
 };
 IBakeManager* BakeManager();                    // 0x00401010
 struct cCivData_s00fd_eac0;
+// eastl::vector<ResourceKey>, as far as this file reads it.
+struct ResourceKeyVector {
+    ResourceKey* mpBegin;
+    ResourceKey* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ResourceKey& operator[](uint32_t i) { return *(mpBegin + i); }
+};
 struct cPlanetRecord_s00fd_eac0 {
     uint32_t pad00[0xbc / 4];
-    ResourceKey* mPlantsBegin;                  // +0xbc  vector<ResourceKey>
-    ResourceKey* mPlantsEnd;                    // +0xc0
-    uint32_t size() const { return (uint32_t)(mPlantsEnd - mPlantsBegin); }
+    ResourceKeyVector mPlants;                  // +0xbc
     void* GetTransitionData() { return (void*)((cPlanetModel_s00b8_d190*)this)->FUN_00b8d9b0(); }                  // 0x00b8d9b0
     cCivData_s00fd_eac0* GetOwnerCiv();                    // 0x00b8de30
 };
@@ -2889,8 +2895,7 @@ struct cStarRecordRef {
     cBioProtector* GetBioProtector();           // 0x00b8de30
 };
 struct cPlanetItem {
-    ResourceKey* mKeysBegin;                    // +0x00 vector<ResourceKey>
-    ResourceKey* mKeysEnd;                      // +0x04
+    ResourceKeyVector mKeys;                    // +0x00
     int GetOwnerID();                           // 0x00ff0420
     void ApplyKeyMap(const cKeyMap& map);       // 0x00ff3190
     void SetActive(bool active);                // 0x00c37130
@@ -3010,7 +3015,7 @@ struct cPlanetVisits {
 struct cGameTimeManager_s00fd_eac0 { void IncPauseGate(uint32_t id) { ((SP::cGameTimeManager*)this)->IncPauseGate(id); } };   // 0x00b32220
 struct cSPUILayoutCollection { };  // 0x00801360
 cSPUILayoutCollection* LayoutCollection();      // 0x0067cab0
-struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; };   // +0x110
+struct cGameInputManager { uint32_t pad[0x110 / 4]; int mInputLock; void LockInput() { ++mInputLock; } };   // +0x110
 struct cSpaceGameData { };   // 0x00bfc5f0
 __forceinline cSpaceGameData* SpaceGameGet_s00fd_eac0() { return (cSpaceGameData*)SpaceGameGet(); }                 // 0x01002bd0
 struct cGonzagoTransition { void Begin() { ((Gm_s00b7daf0*)this)->FUN_00b7dec0(); } };    // 0x00b7dec0
@@ -3039,7 +3044,7 @@ virtual void v50();
 virtual void v54();
 virtual void v58();
 virtual void v5c();
-    virtual bool IsLayerEnabled(int layer, bool flag);   // +0x60
+    virtual int IsLayerEnabled(int layer, bool flag);   // +0x60
 };
 extern "C" IRenderer* Renderer_0067dd50() throw(...);                          // 0x0067dd50
 extern const ResourceKey kDefaultKey;           // 0x016d9950
@@ -7025,15 +7030,32 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     mBakingForPlanetEntryEnded = false;
     mElapsedBakeTimeForTransitionMS = 0;
 
-    mPlantModels.clear();
-    for (uint32_t i = 0; i < record->size(); i++) {
-        cPlantSpecies* species = ((cPlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(record->mPlantsBegin[i]);
+    ModelVector_s00fd_eac0& models = mPlantModels;
+    models.clear();
+    for (uint32_t i = 0; i < record->mPlants.size(); i++) {
+        const ResourceKey& plantKey = record->mPlants[i];
+        cPlantSpecies* species = ((cPlantSpeciesManager*)SP::PlantSpeciesManager())->GetSpeciesFromID(plantKey);
         IModelWorld* world = ((IModelWorld*)SP::GonzagoModelWorld());
-        ModelPtr model = world->LoadModel(species->GetModelKey()->instanceID,
-                                          (species->GetModelKey()->groupID & 0xffff62ff) | 0x6200, 0);
-        if (model) {
-            mPlantModels.push_back(model);
-            model->mpWorld->SetModelVisible(model, false);
+        uint32_t group = (species->GetModelKey()->groupID & 0xffff62ff) | 0x6200;
+        cMWModel_s00fd_eac0* model = world->LoadModel(species->GetModelKey()->instanceID, group, 0);
+        {
+            // eastl::vector<AutoRefCount<cMWModel>>::push_back, written out.
+            cMWModel_s00fd_eac0* value = model;
+            if (model) {
+                model->AddRef();
+                if (models.mpEnd < models.mpCapacity) {
+                    ModelPtr* slot = models.mpEnd++;
+                    if (slot) {
+                        slot->mpObject = model;
+                        model->AddRef();
+                    }
+                } else {
+                    models.DoInsertValue(models.mpEnd, *(ModelPtr*)&value);
+                    model = value;
+                }
+                model->mpWorld->SetModelVisible(model, false);
+                model->Release();
+            }
         }
     }
 
@@ -7044,14 +7066,15 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     if (planet->GetPlanetType() > 1) {
         const ResourceKey* key = ((const ResourceKey*)((MC_s00bb_9b80*)planet->mpStarRecord->GetBioProtector())->f_00bb9b80());
         if (!BakeManager()->IsBaked(*key, false)) {
-            BakeParameters params(0, 4, tag);
-            BakeManager()->BakeModel(*key, params);
+            BakeManager()->BakeModel(*key, BakeParameters(0, 4, tag));
         }
     }
     mLastBakedTag = tag;
 
     if (ActiveMission() == ((cMission*)((SP::cSPEditorVerbIcon*)SP::StarManager())->GetIconData())) {
-        if (ActiveMission()->GetTargetRecord(0) == ::cSPLivingUniverse::GetActivePlanetRecord())
+        cPlanetRecord_s00fd_eac0* target = ActiveMission()->GetTargetRecord(0);
+        cPlanetRecord_s00fd_eac0* current = ::cSPLivingUniverse::GetActivePlanetRecord();
+        if (current == target)
             ((AchievementsCtl*)SP::Achievements::GetController_00675250())->AutoTest(0x7d4eb7d3, 1);
     }
 
@@ -7059,14 +7082,18 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     cKeyMap keyMap;
     cPlanet_s00fd_eac0* activePlanet = ::cSPLivingUniverse::GetActivePlanet_s00fd_eac0();
     if (activePlanet && !activePlanet->GetItems().empty()) {
-        int count = activePlanet->GetItems().size();
+        PlanetItemVector& items = activePlanet->GetItems();
+        int count = items.size();
         for (int i = 0; i < count; i++) {
             cPlanetItem* item = activePlanet->GetItem(i);
             int ownerID = item->GetOwnerID();
-            if (ownerID < 0 && ownerID != SP::NounManager()->GetPlayerPoliticalID())
-                item->ApplyKeyMap(((cEmpire_s00fd_eac0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerID))->GetKeyMap());
+            if ((ownerID & 0x80000000) && ownerID != SP::NounManager()->GetPlayerPoliticalID())
+            {
+                cEmpire_s00fd_eac0* owner = (cEmpire_s00fd_eac0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerID);
+                item->ApplyKeyMap(owner->GetKeyMap());
+            }
 
-            if (item->mKeysBegin[0].instanceID == 0 || item->mKeysBegin[0].instanceID == 0xffffffff) {
+            if (item->mKeys[0].instanceID == 0 || item->mKeys[0].instanceID == 0xffffffff) {
                 mSimulatorSpaceGame->FillKeyMap(keyMap);
                 if (activePlanet->GetPlanetType() == 4) {
                     uint32_t v = keyMap.Find(0x2090a11b);
@@ -7096,17 +7123,17 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
             }
 
             params.mPriority = 2;
-            int numKeys = (int)(item->mKeysEnd - item->mKeysBegin);
+            int numKeys = item->mKeys.size();
             for (int k = 0; k < numKeys; k++) {
-                const ResourceKey& key = item->mKeysBegin[k];
-                if (key.instanceID != 0 && key.instanceID != 0xffffffff) {
-                    if (!BakeManager()->IsBaked(key, false)) {
-                        if (eastl::find(mNeedsBakingForTransition.begin(), mNeedsBakingForTransition.end(), key) ==
-                            mNeedsBakingForTransition.end()) {
-                            mNeedsBakingForTransition.push_back(key);
-                            mDisabledRenderLayersForBaking = false;
-                            BakeManager()->BakeModel(key, params);
-                        }
+                if (item->mKeys[k].instanceID == 0 || item->mKeys[k].instanceID == 0xffffffff)
+                    continue;
+                const ResourceKey& key = item->mKeys[k];
+                if (!BakeManager()->IsBaked(key, false)) {
+                    if (eastl::find(mNeedsBakingForTransition.begin(), mNeedsBakingForTransition.end(), key) ==
+                        mNeedsBakingForTransition.end()) {
+                        mNeedsBakingForTransition.push_back(key);
+                        mDisabledRenderLayersForBaking = false;
+                        BakeManager()->BakeModel(key, params);
                     }
                 }
             }
@@ -7119,8 +7146,8 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     } else if (!mDisabledRenderLayersForBaking) {
         if (mpSpaceUI->mpUISpace)
             ((cSPUISpace*)mpSpaceUI->mpUISpace)->ShowBakeTimeSplash_01065ab0();
-        for (int layer = 0; layer < 28; layer++)
-            mOldRenderLayerStates.push_back(Renderer_0067dd50()->IsLayerEnabled(layer, true));
+        for (int layer = 0; layer <= 27; layer++)
+            mOldRenderLayerStates.push_back(Renderer_0067dd50()->IsLayerEnabled(layer, true) & 1);
         mBakingForPlanetEntryEnded = true;
     }
     }
@@ -7129,7 +7156,7 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     UniverseUpdateActive();
     cPlanetModel_s00fd_eac0* planetModel = ((cPlanetModel_s00fd_eac0*)SP::PlanetModel());
     if (planetModel->mpISphere == 0)
-        planetModel->Generate(targetPlanet->GetPlanetKey(), 0);
+        ((cPlanetModel_s00b8_d190*)planetModel)->FUN_00b8d750((unsigned int)targetPlanet->GetPlanetKey(), 0);
     else
         targetPlanet->SetPlanetKey(planetModel->GetPlanetKey());
     ((IMessageServer_s00fd_eac0*)SP::MessageServer())->PostMSG(0x279a5da, 0, 0);
@@ -7166,16 +7193,16 @@ void cAppModeSpace_s00fd_eac0::TransitionFromSolarToPlanet()
     }
     if (visitKey != kDefaultKey) {
         if (!((PlanetCls*)planet)->FUN_00c73250())
-            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet_s00fd_eac0())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x18, 1);
         if (visits->GetVisitCount(&visitKey) != 1) {
             ((SP::cSPSpaceTrading_s0103_eff0*)visits)->FUN_0103fba0(&visitKey, 1);
-            ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0xd7775835, 0x131a9f54, 0, 0, 1, 0);
+            ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0xd7775835, 0x131a9f54, 0, false, 1, 0);
         }
     }
 
     ((cGameTimeManager_s00fd_eac0*)SP::GameTimeManager())->IncPauseGate(0x4bf38a7);
     ((cSPUICursorManager*)LayoutCollection())->Show();
-    ((::cGameInputManager*)SP::GameInputManager())->mInputLock++;
+    ((::cGameInputManager*)SP::GameInputManager())->LockInput();
 }
 }  // namespace SP
 

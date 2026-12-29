@@ -2314,6 +2314,154 @@ void cCreatureCamera::FUN_00d24550()
     }
 }
 
+namespace SP { extern "C" void* CreatureFlags() throw(...); }   // 0x00d2e340
+namespace SP { class cCreatureModeInputStrategy_s00d3_1a70 { public: bool UpdateAvatarGoal(bool a, bool b); }; }   // 0x00d31a70
+struct CreatureFacingState {   // what CreatureFlags() returns
+    char pad00[0xf];
+    bool mbTurned;                                     // +0x0f
+    char pad10;
+    bool mbFacingChanged;                              // +0x11
+    char pad12[6];
+    Vector3 mFacing;                                   // +0x18
+};
+struct AvatarInput {
+    char pad00[0x64];
+    EA::AutoRefCount<cModeTarget> mpStrategy;          // +0x64
+};
+struct CamQuaternion : public Quaternion {
+    CamQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    CamQuaternion(const CamQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+// These four stay out of line; the compiler sees that they do not keep the addresses they are given.
+__declspec(noinline) inline cSPVector3 UnitVector_00449c20(const Vector3& v)                       // 0x00449c20
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__declspec(noinline) inline cSPVector3 Rotated_0059aed0(const Vector3& v, const Quaternion& q)     // 0x0059aed0
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cSPVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+__declspec(noinline) inline CamQuaternion AxisAngle_0059b060(const Vector3& axis, float angle)     // 0x0059b060
+{
+    const float s = sinf(angle * 0.5f);
+    const float c = cosf(angle * 0.5f);
+    return CamQuaternion(axis.x * s, axis.y * s, axis.z * s, c);
+}
+__declspec(noinline) inline CamQuaternion UnitQuaternion_00c64ad0(const Quaternion& q)             // 0x00c64ad0
+{
+    const float s = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w + 1e-8f);
+    return CamQuaternion(q.x * s, q.y * s, q.z * s, q.w * s);
+}
+static __forceinline bool IsCameraKeyDown(int key)
+{
+    cGameInputManager* const input = (cGameInputManager*)SP::GameInputManager();
+    const bool down = input->vf18(key);
+    return down;
+}
+static __forceinline float KeyboardTurnAngle(float radiansPerDegree)
+{
+    const float degrees = SP::GetCurrentGameMode() != SP::kSpaceMode ? g_15827f4 : g_15827f8;
+    return degrees * radiansPerDegree;
+}
+static __forceinline bool IsTurn(float angle)
+{
+    const float size = fabsf(angle);
+    return size > 1.5258789e-05f;
+}
+static __forceinline void SetFacingChanged()
+{
+    CreatureFacingState* const state = (CreatureFacingState*)SP::CreatureFlags();
+    state->mbFacingChanged = true;
+}
+static __forceinline void SetTurned()
+{
+    CreatureFacingState* const state = (CreatureFacingState*)SP::CreatureFlags();
+    state->mbTurned = true;
+}
+
+// Points the avatar where the camera looks, seen from above. When the two directions are nearly the same, the angle
+// left between them becomes the camera's yaw; otherwise the turn keys rotate the avatar's facing about its up axis.
+// @ 0x00d24070
+void cCreatureCamera::FUN_00d24070()
+{
+    cGameInputManager* const input = (cGameInputManager*)SP::GameInputManager();
+    cAvatar* const avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+    unsigned char controllable = 0;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        controllable = 1;
+    } else if (((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy.get() != 0) {
+        controllable = ((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy->m54;
+    } else {
+        cGlobalMgr* const ui = (cGlobalMgr*)gpGlobalUI;
+        cModeTarget* const strategy = ui->m68;
+        if (strategy != 0)
+            controllable = strategy->m54;
+    }
+    if (!avatar || ((SP::cSPCreatureBase*)avatar)->mbDead || !input || !controllable)
+        return;
+
+    cLoco& loco = avatar->mLoco;
+    Vector3 heading;
+    loco.vf5c(&heading);
+    Vector3 level;
+    {
+        Vector3 facing;
+        SetVector(facing, mV70);
+        SetVector(level, LevelPart(facing, UnitVector_00449c20(mV48)));
+    }
+    {
+        const cSPVector3 forward = UnitVector_00449c20(level);
+        {
+            const Vector3 facing = UnitVector_00449c20(LevelPart(heading, UnitVector_00449c20(mV114)));
+            ((CreatureFacingState*)SP::CreatureFlags())->mFacing = facing;
+        }
+        if (DotProduct(forward, ((CreatureFacingState*)SP::CreatureFlags())->mFacing) > 0.99f) {
+            float yaw = acosf(SseClamp(
+                DotProduct(forward, ((CreatureFacingState*)SP::CreatureFlags())->mFacing), -1.0f, 1.0f));
+            if (DotProduct(CrossProduct(heading, UnitVector_00449c20(mV114)), forward) > 0.0f)
+                yaw *= -1.0f;
+            mF174 = yaw;
+            mFieldF8 = yaw;
+            mReferenceHeading = mVb8;
+            mbB4 = false;
+            mI1EC = 1;
+            return;
+        }
+    }
+
+    float turn = 0.0f;
+    if (IsCameraKeyDown(3)) {
+        turn = KeyboardTurnAngle(0.017453292f);
+    } else if (IsCameraKeyDown(4)) {
+        turn = KeyboardTurnAngle(-0.017453292f);
+    }
+    if (IsTurn(turn)) {
+        const CamQuaternion rotation = UnitQuaternion_00c64ad0(
+            AxisAngle_0059b060(UnitVector_00449c20(*loco.vf2c()), turn));
+        SetVector(((CreatureFacingState*)SP::CreatureFlags())->mFacing,
+                  Rotated_0059aed0(((CreatureFacingState*)SP::CreatureFlags())->mFacing, rotation));
+        const Vector3 facing = UnitVector_00449c20(((CreatureFacingState*)SP::CreatureFlags())->mFacing);
+        ((CreatureFacingState*)SP::CreatureFlags())->mFacing = facing;
+        SetFacingChanged();
+        SetTurned();
+        cModeTarget* const target = ((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy.get();
+        if (target && target->m54)
+            ((SP::cCreatureModeInputStrategy_s00d3_1a70*)target)->UpdateAvatarGoal(false, true);
+    }
+}
+
 // @ 0x00d247f0
 namespace SP {
 void cCreatureCamera_s00d2_47f0::ReloadTuning()

@@ -2989,7 +2989,7 @@ struct cActivePlanet { U32m pad000[0x13c / 4]; U32m mp13c; };
 struct PtrVector { U32m* mpBegin; U32m* mpEnd; };
 struct Vector3Val_00c38900 { float x, y, z; Vector3Val_00c38900(const Vector3_s00c37a90& o) : x(o.x), y(o.y), z(o.z) {} Vector3Val_00c38900(const Vector3Val_00c38900& o) : x(o.x), y(o.y), z(o.z) {} };
 void __fastcall FUN_00f924e0(void* pThis, float f);
-float PlanetDistanceScale(Vector3_s00c37a90 v);
+float PlanetDistanceScale(cSPVector3 v);
 float PlanetDistanceScale(Vector3Val_00c38900 v);
 
 struct C_00b8d970 { int FUN_00b8d970(); };
@@ -3292,7 +3292,7 @@ bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
 }
 
 // @ 0x00c387b0
-float PlanetDistanceScale(Vector3_s00c37a90 v)
+float PlanetDistanceScale(cSPVector3 v)
 {
     float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
     float fRaw = fDist - ((const ::SP::cPlanetModel*)PlanetModel())->GetMinAltitude();
