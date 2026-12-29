@@ -16907,103 +16907,144 @@ void __thiscall City::F73d0(u32 planet, u8 flag)
     }
 }
 
+typedef rw::math::fpu::Matrix33Template<float, 0> MessageMatrix_00be7470;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> MessageQuaternion_00be7470;
+typedef MessageMatrix_00be7470 (__cdecl* MessageTurn_00be7470)(const MessageQuaternion_00be7470&);   // the matrix returned by value
+struct MessagePoint_00be7470 { float x, y, z; };
+struct MessageKey_00be7470 { u32 mInstance, mType, mGroup; MessageKey_00be7470() {} };
+typedef Q* (CCity::*MessageAddVehicleFn_00be7470)(u32, u32, MessageKey_00be7470, int);
+static __forceinline bool ReadId_00be7470(const PropList* list, u32 key, u32& id)
+{
+    u32 value = 0;
+    if (!SP::GetPropertyAsUint32((SP::cPropertyList const*)list, key, &value))
+        return false;
+    id = value;
+    return true;
+}
+static __forceinline void DecPauseGate_00be7470(SP::cGameTimeManager* manager, u32 gate) { manager->DecPauseGate(gate); }
+
 // @ 0x00be7470
 bool __thiscall CityListener::HandleMessage(u32 id, Msg* msg)
 {
 #define CITY ((City*)((char*)this - 0x20c))
-#define OBJ ((Obj120*)((char*)this - 0xec))
+#define TURN_00be7470(function) ((MessageTurn_00be7470)&function)
     switch (id) {
-    case 0x5416d55: {
-        if (msg->data != (u32)CITY) return 0;
-        Node* n = msg->f10;
-        u32 mem = msg->f18;
-        u32 t = RadiusTableValue((int)n->GetAllocator(), (int)n->Type());
-        u32 w = f334;
-        Key* k = f384->GetModelTypeKey(t);
-        Q* q = CITY->AddThing(w, n->Type(), *k, 0);
-        q->A(n);
-        ((cVehicle_s00c9_eae0*)q)->SetCivData(mem);
+    case 0x5416d55:                                          // a vehicle was designed: add it
+        if (msg->data != (u32)CITY) {
+            return 0;
+        } else {
+            const u32 civ = msg->f18;
+            Node* const node = msg->f10;
+            const u32 step = RadiusTableValue((int)node->GetAllocator(), (int)node->Type());
+            const u32 kind = f334;
+            const MessageKey_00be7470& key = *(const MessageKey_00be7470*)f384->GetModelTypeKey(step);
+            Q* const made = (((CCity*)CITY)->*(MessageAddVehicleFn_00be7470)&CCity::FUN_00bddda0)(kind, (u32)((cSPUILayeredObject*)node)->GetWindow(), key, 0);
+            made->A(node);
+            ((cVehicle_s00c9_eae0*)made)->SetCivData(civ);
+        }
         return 0;
-    }
-    case 0x40fafdf: {
-        NounMgr* nm = NounManager_s00be_6f90();
-        if (!nm) return 0;
-        City* pc = ((Civ*)NounsOf(nm)->GetPlayerCivilization())->city;
-        if (pc != CITY) return 0;
+    case 0x40fafdf: {                                        // the vehicle editor closed
+        NounMgr* const nouns = NounManager_s00be_6f90();
+        if (nouns == 0)
+            break;
+        City* const capital = ((Civ*)NounsOf(nouns)->GetPlayerCivilization())->city;
+        if (capital != CITY)
+            break;
         if (msg->data == 0x5107b1a) {
-            u32 kind = f118->GetA();
-            u32 la = f118->GetB();
-            CITY->F73d0(((City*)pc)->f29c, 1);
-            u32 lb = f118->GetB();
-            u32 k0 = 0, k1 = 0;
+            const u32 kind = f118->GetA();
+            const u32 before = f118->GetB();
+            capital->F73d0(capital->f29c, 1);
+            const u32 after = f118->GetB();
+            u32 oldEffect = 0, newEffect = 0;
             switch (kind) {
-            case 0: k0 = 0x5f77883; k1 = 0x5f779c3; break;
-            case 1: k0 = 0x5f779b2; k1 = 0x5f779c8; break;
-            case 2: k0 = 0x5f779b8; k1 = 0x5f779cd; break;
-            case 3: k0 = 0x5f779bd; k1 = 0x5f779d2; break;
+            case 0: oldEffect = 0x5f77883; newEffect = 0x5f779c3; break;
+            case 1: oldEffect = 0x5f779b2; newEffect = 0x5f779c8; break;
+            case 2: oldEffect = 0x5f779b8; newEffect = 0x5f779cd; break;
+            case 3: oldEffect = 0x5f779bd; newEffect = 0x5f779d2; break;
             }
-            Vector3 pos = f384->pos;
-            AutoRef<PropList> list;
-            if (((PropMgr*)SP::PropertyManager())->Get(la, 0x2e4b4cc, list.AsPPTypeParam())) {
-                u32 id = 0;
-                if (SP::GetPropertyAsUint32((SP::cPropertyList const*)list.p, k0, &id)) {
-                    AutoRef<Fx> fx;
-                    if (((EffMgr*)SP::EffectsManager())->Create(id, 0, fx.AsPPTypeParam())) {
-                        StartFx(OBJ, fx.p, &pos);
+            const cSPVector3 position = *(const cSPVector3*)&f384->pos;
+            AutoRef<PropList> list1;
+            if (((PropMgr*)SP::PropertyManager())->Get(before, 0x2e4b4cc, list1.AsPPTypeParam())) {
+                u32 id1;
+                if (ReadId_00be7470(list1.p, oldEffect, id1)) {
+                    AutoRef<Fx> effect1;
+                    if (((EffMgr*)SP::EffectsManager())->Create(id1, 0, effect1.AsPPTypeParam())) {
+                        XformMsg_s00be_6f90 transform1;
+                        transform1.SetPosition(((Obj120*)((char*)this - 0xec))->GetPosition());
+                        (MessageMatrix_00be7470&)transform1.mat = TURN_00be7470(SP::QuaternionToMatrix)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+                        transform1.flags |= 2;
+                        transform1.count++;
+                        effect1.p->SetTransform(&transform1);
+                        effect1.p->SetParam(5, &position, 3);
+                        effect1.p->Start(0);
+
                         AutoRef<PropList> list2;
-                        if (((PropMgr*)SP::PropertyManager())->Get(lb, 0x2e4b4cc, list2.AsPPTypeParam())) {
-                            u32 id2 = 0;
-                            if (SP::GetPropertyAsUint32((SP::cPropertyList const*)list2.p, k1, &id2)) {
-                                AutoRef<Fx> fx2;
-                                if (((EffMgr*)SP::EffectsManager())->Create(id2, 0, fx2.AsPPTypeParam()))
-                                    StartFx(OBJ, fx2.p, &pos);
+                        if (((PropMgr*)SP::PropertyManager())->Get(after, 0x2e4b4cc, list2.AsPPTypeParam())) {
+                            u32 id2;
+                            if (ReadId_00be7470(list2.p, newEffect, id2)) {
+                                AutoRef<Fx> effect2;
+                                if (((EffMgr*)SP::EffectsManager())->Create(id2, 0, effect2.AsPPTypeParam())) {
+                                    XformMsg_s00be_6f90 transform2;
+                                    transform2.SetPosition(((Obj120*)((char*)this - 0xec))->GetPosition());
+                                    (MessageMatrix_00be7470&)transform2.mat = TURN_00be7470(SP::QuaternionToMatrix)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+                                    transform2.flags |= 2;
+                                    transform2.count++;
+                                    effect2.p->SetTransform(&transform2);
+                                    effect2.p->SetParam(5, &position, 3);
+                                    effect2.p->Start(0);
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        ((SP::cGameTimeManager*)GameTimeManager_s00be_6f90())->DecPauseGate(0x4bf38a7);
+        DecPauseGate_00be7470((SP::cGameTimeManager*)SP::GameTimeManager(), 0x4bf38a7);
         ((CivStrategy*)CivModeStrategy())->A();
-        if (!((cCivModeStrategy*)CivModeStrategy())->CanBuildSeaVehicles()) return 0;
-        ((SP::cCivModeStrategy_s00cf_8d70*)CivModeStrategy())->ShowOptionWindows();
-        ((CivStrategy*)CivModeStrategy())->C();
-        return 1;
+        if (((cCivModeStrategy*)CivModeStrategy())->CanBuildSeaVehicles()) {
+            ((SP::cCivModeStrategy_s00cf_8d70*)CivModeStrategy())->ShowOptionWindows();
+            ((CivStrategy*)CivModeStrategy())->C();
+            return 1;
+        }
+        break;
     }
     case 0x56e50f1:
-        if (msg->data != (u32)CITY || fE4 == 0) return 0;
+        if (msg->data != (u32)CITY || fE4 == 0)
+            return 0;
         PlanetHook(CITY, fE4, GetActivePlanetRecord());
         return 0;
-    case 0x6787056: {
-        AutoRef<Fx> fx;
-        EffMgr* em = (EffMgr*)SP::EffectsManager();
-        if (fx.p) { Fx* old = fx.p; fx.p = 0; old->Release(); }
-        if (em->Create(0xea04f48c, 0, &fx.p)) {
-            XformMsg_s00be_6f90 m;
-            const Vector3* p = OBJ->GetPosition();
-            m.pos.x = p->x; m.pos.y = p->y; m.pos.z = p->z;
-            m.flags |= 4;
-            m.count++;
-            Mat3 tmp;
-            m.mat = *(Mat3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&tmp, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)OBJ->GetOrientation());
-            m.flags |= 2;
-            m.count++;
-            fx.p->SetTransform(&m);
-            fx.p->Start(0);
+    case 0x6787056: {                                        // play the city's effect where it stands
+        AutoRef<Fx> effect;
+        EffMgr* const effects = (EffMgr*)SP::EffectsManager();
+        if (effect.p) {
+            Fx* const old = effect.p;
+            effect.p = 0;
+            old->Release();
+        }
+        if (effects->Create(0xea04f48c, 0, &effect.p)) {
+            XformMsg_s00be_6f90 transform;
+            (MessagePoint_00be7470&)transform.pos = *(const MessagePoint_00be7470*)((Obj120*)((char*)this - 0xec))->GetPosition();
+            transform.flags |= 4;
+            ++transform.count;
+            (MessageMatrix_00be7470&)transform.mat = TURN_00be7470(SP::Matrix3FromQuaternion)(*(const MessageQuaternion_00be7470*)((Obj120*)((char*)this - 0xec))->GetOrientation());
+            transform.flags |= 2;
+            transform.count++;
+            effect.p->SetTransform(&transform);
+            effect.p->Start(0);
         }
         return 0;
     }
     case 0x5f74817:
-        if (OBJ->IsReady() && msg->data == 1) {
-            Obj118S* p = f118;
-            u32* fl = p->sub.Flags();
-            if (fl) fl[1] |= 1;
+        if (((Obj120*)((char*)this - 0xec))->IsReady() && msg->data == 1) {
+            u32* const flags = f118->sub.Flags();
+            if (flags)
+                flags[1] |= 1;
         }
         return 0;
     }
     return 0;
 #undef CITY
-#undef OBJ
+#undef TURN_00be7470
 }
 
 struct R_s00be7aa0 {
