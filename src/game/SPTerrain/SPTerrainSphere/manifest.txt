@@ -201,3 +201,7 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawFootprint@cTerrainSphere_s00f9_d080@SP@@QAEXPAXM0PBV?$Vector2Template@M$0A@@fpu@math@rw@@_N00@Z  00f9d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Shutdown@cTerrainSphere_s00fa_47b0@@QAEXXZ  00fa48d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RegisterEffectSurfaces@cEffectSurfaceOwner_00f9f9f0@@QAEXXZ  00f9f9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderLightingRegion@cTerrainSphere141@@QAEXPAX0@Z  00f9a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f97130@@YIXPAX@Z  00f97130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateScatterTexture@cTerrainSphere_s00f9_d080@SP@@QAEXHPAXABV?$Vector3Template@M$0A@@fpu@math@rw@@0@Z  00f9d9b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildImpostorMesh@cTerrainSphere_s00fa_86c0@@QAEXPAUIMeshBuilder@@PB_WM_N@Z  00f9a040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

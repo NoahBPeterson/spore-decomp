@@ -1767,7 +1767,7 @@ class cBlockF40b90 { public:
     void  F40c00(float f);                      // 00440C00
     void  F_00440c40(void* item, int flag);         // 00440C40
     bool  F40d80(void* out, uint32_t key);      // 00440D80
-    void  F40e00(cBlockF40b90* o);            // 00440E00
+    void  CopyPaintFrom(cBlockF40b90* o);            // 00440E00
     void  F_00440e60(uint32_t key);                 // 00440E60
     __forceinline bool F43ebc0() { return ViewAs< ::SP::cSPEditorBlock_s004a_c610>(this)->F_43ebc0(); }                            // 0043EBC0
     __forceinline bool F43ecb0() { return ViewAs< ::SP::cSPEditorBlock_s004a_c610>(this)->F_43ecb0(); }                            // 0043ECB0
@@ -2976,8 +2976,8 @@ struct Blk_s0044_9ed0 {
     char pad6d8[0xdc8 - 0x6d8];
     Bits60 mFlags;                     // +0xdc8
 
-    void A49ed0();  // 0x00449ed0 (cSPEditorBlockPart::A49ed0)
-    void A4a070();  // 0x0044a070 (cSPEditorBlockPart::A4a070)
+    void FinishClone();  // 0x00449ed0 (cSPEditorBlockPart::FinishClone)
+    void UpdateAfterClone();  // 0x0044a070 (cSPEditorBlockPart::UpdateAfterClone)
     void A4a0e0(M3 orient, bool updatePhysics);
     BBox A4aaa0(int mode);
     bool A4a9a0(Blk_s0044_9ed0* other);
@@ -2989,7 +2989,7 @@ struct Blk_s0044_9ed0 {
     __forceinline void Sub44b6b0();                           // 0x0044b6b0
 };
 
-__forceinline void SP::cBlockF40b90::F_0044a070() { ViewAs< ::Blk_s0044_9ed0>(this)->A4a070(); }
+__forceinline void SP::cBlockF40b90::F_0044a070() { ViewAs< ::Blk_s0044_9ed0>(this)->UpdateAfterClone(); }
 // ---- items of slice s00449ed0 end
 
 // ---- items of slice s0044ae00 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3607,10 +3607,14 @@ struct Vector3_s0044_f7c0 {
     Vector3_s0044_f7c0(const Vector3_s0044_f7c0& v) : x(v.x), y(v.y), z(v.z) {}
     float& operator[](int i) { return (&x)[i]; }
 };
-struct Matrix3_s0044_f7c0 {
+struct Matrix3Base_s0044_f7c0 {
     float m[9];
+    Matrix3Base_s0044_f7c0() {}
+    Matrix3Base_s0044_f7c0(const Matrix3Base_s0044_f7c0& other);      // 0x0041cb40 (out of line)
+};
+struct Matrix3_s0044_f7c0 : Matrix3Base_s0044_f7c0 {
     Matrix3_s0044_f7c0() {}
-    Matrix3_s0044_f7c0(const Matrix3_s0044_f7c0& other);              // 0x0041cb40 (out of line)
+    Matrix3_s0044_f7c0(const Matrix3_s0044_f7c0& other) : Matrix3Base_s0044_f7c0(other) {}
 };
 Matrix3_s0044_f7c0 MirrorMatrix(const Matrix3_s0044_f7c0& m, int flags);   // 0x004a8e10
 Vector3_s0044_f7c0 MirrorVector(const Vector3_s0044_f7c0& v);              // 0x004a8f40
@@ -3656,7 +3660,7 @@ struct bitset_s0044_f7c0 {
 };
 struct allocator_tag { allocator_tag() {} };
 template <class T>
-struct fixed_ref_vector {
+struct ref_vector_storage {
     typedef AutoRefCount_s0044_f7c0<T> value_type;
     value_type* mpBegin;
     value_type* mpEnd;
@@ -3664,16 +3668,26 @@ struct fixed_ref_vector {
     char        mAllocator[0xc];
     value_type* mBuffer[8];
 
-    fixed_ref_vector(const allocator_tag& a) { BaseInit(a); FixedInit(); }
-    ~fixed_ref_vector();                                       // 0x00453eb0
+    void DoDestroy(value_type* first, value_type* last);
+    void BaseFree();
 
     void BaseInit(const allocator_tag& a);                     // 0x00540470
     void FixedInit();                                          // 0x00453770
-    fixed_ref_vector& operator=(const fixed_ref_vector& x);    // 0x00453f20
+    void assign(const ref_vector_storage& x);    // 0x00453f20
     void push_back(const value_type& v);                       // 0x004541f0
 
     int size() const { return mpEnd - mpBegin; }
     value_type& operator[](int i) { return mpBegin[i]; }
+};
+template <class T>
+struct fixed_ref_vector : ref_vector_storage<T> {
+    fixed_ref_vector(const ref_vector_storage<T>& x) { BaseInit(allocator_tag()); FixedInit(); assign(x); }
+    ~fixed_ref_vector();
+};
+template <class T>
+struct scoped_ref_vector : ref_vector_storage<T> {
+    scoped_ref_vector(const ref_vector_storage<T>& x) { BaseInit(allocator_tag()); FixedInit(); assign(x); }
+    ~scoped_ref_vector() { DoDestroy(mpBegin, mpEnd); BaseFree(); }
 };
 struct cIModelWorld;
 struct EditorBlockCloneSourceView;
@@ -3733,7 +3747,7 @@ struct EditorBlockCloneSourceView {
     float                        mScale;                  // +0x1d8
     float                        mScale2;                 // +0x1dc
     char                         pad1e0[0x340 - 0x1e0];
-    BlockRefVector               mChildren;               // +0x340
+    ref_vector_storage<EditorBlockCloneSourceView> mChildren;               // +0x340
     cSPEditorPinningInfo*        mpPinningInfo;           // +0x378
     char                         pad37c[0x3a0 - 0x37c];
     Vector3_s0044_f7c0                      mTriangleDirection;      // +0x3a0
@@ -3761,15 +3775,11 @@ struct EditorBlockCloneSourceView {
     ResourceKey GetMirroredKey(int sign, int flags);                    // 0x00438f20
     void BuildBlock(uint32_t instance, uint32_t group, cIModelWorld* world, int a4,
                     float a5, bool a6, bool a7, bool a8);               // 0x00441440
-    __forceinline void SetModelScaleA(float v, int flag);                             // 0x00440020
-    __forceinline void SetModelScaleB(float v, int flag);                             // 0x00440090
-    __forceinline void SetBaseMuscleScale(float v) { ViewAs< ::SP::cSPEditorBlock_s004a_c610>(this)->F_43eb50(v); }                                   // 0x0043eb50
     void Sub_447030(int v);                                             // 0x00447030
-    __forceinline void SetMuscleScale(float v) { ViewAs< ::SP::cSPEditorBlock_s004a_c610>(this)->F_43eae0(v); }                                       // 0x0043eae0
     void SetMorphHandleDelta(int index, float delta, bool a, bool b, bool c);  // 0x0043d690
-    __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->A4a070(); }                                            // 0x0044a070
+    __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->UpdateAfterClone(); }                                            // 0x0044a070
     __forceinline void RebuildPhysics();                                              // 0x00452040
-    __forceinline void CopyPaintFrom(EditorBlockCloneSourceView* src) { ViewAs< ::SP::cBlockF40b90>(this)->F40e00(ViewAs< SP::cBlockF40b90 >(src)); }                            // 0x00440e00
+    __forceinline void CopyPaintFrom(EditorBlockCloneSourceView* src) { ViewAs< ::SP::cBlockF40b90>(this)->CopyPaintFrom(ViewAs< SP::cBlockF40b90 >(src)); }                            // 0x00440e00
     void SetUserOrientation(Matrix3_s0044_f7c0 m);                                 // 0x0043ffa0
     void SetPosition(const Vector3_s0044_f7c0& pos, bool flag);                    // 0x00448e90
     void SetOrientation(const Matrix3_s0044_f7c0& m, bool flag);                   // 0x00449420
@@ -3780,7 +3790,7 @@ struct EditorBlockCloneSourceView {
     Vector3_s0044_f7c0 GetTrianglePickDirection(bool flag);                                      // 0x00438120
     Vector3_s0044_f7c0 GetTrianglePickOrigin(bool flag);                                      // 0x004381e0
     void Place(Vector3_s0044_f7c0 a, Vector3_s0044_f7c0 b);                                   // 0x00437b00
-    __forceinline void FinishClone() { ViewAs< ::Blk_s0044_9ed0>(this)->A49ed0(); }                                                 // 0x00449ed0
+    __forceinline void FinishClone() { ViewAs< ::Blk_s0044_9ed0>(this)->FinishClone(); }                                                 // 0x00449ed0
 
     // @ 0x0044f7c0
     EditorBlockCloneSourceView* CloneBlock(int type, EditorBlockCloneSourceView* root,
@@ -3858,7 +3868,7 @@ struct Block2 {
     void   RebuildPhysicsShape();                // 0x00452040
     void   Release();                // 0x00451fe0
     void   FUN_00440520(float f, int a, int b);   // 0x00440520
-    __forceinline void FUN_00449ed0() { ViewAs< ::Blk_s0044_9ed0>(this)->A49ed0(); }                // 0x00449ed0
+    __forceinline void FUN_00449ed0() { ViewAs< ::Blk_s0044_9ed0>(this)->FinishClone(); }                // 0x00449ed0
     void   FUN_00448e90(void* p, int a);  // 0x00448e90
     void   FUN_00449420(void* p, int a);  // 0x00449420
     unsigned char BuildBlock(int inst, int grp, int a, int b, float c, char d, unsigned char e, int one); // 0x00441040
@@ -4896,7 +4906,7 @@ struct cSPEditorBlock_s0044_8fa0 {
     Vector3_s0044_8fa0 GetPosition();                                         // 0x00436210
     void ApplyOrientation(Matrix3_s0044_8fa0 m, bool flag);                   // 0x0044a0e0
     __forceinline int Sym_s00449420() { return *(int*)((char*)this + 992); }
-    __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->A4a070(); }                                       // 0x0044a070
+    __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->UpdateAfterClone(); }                                       // 0x0044a070
 
     void A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics);
     void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag);
@@ -7769,7 +7779,6 @@ struct Fr0_00440090 {
 
 struct D_00440090 { void FUN_00440090(float a4, int a8); };
 
-__forceinline void EditorBlockCloneSourceView::SetModelScaleB(float v, int flag) { ViewAs< ::D_00440090>(this)->FUN_00440090(v, flag); }
 
 // Declarations the functions below use (from _at_00440020.cpp).
 struct Fr0_00440020 {
@@ -7779,7 +7788,6 @@ struct Fr0_00440020 {
 
 struct BlockT { void FUN_00440020(float a4, int a8); };
 
-__forceinline void EditorBlockCloneSourceView::SetModelScaleA(float v, int flag) { ViewAs< ::BlockT>(this)->FUN_00440020(v, flag); }
 
 // @ 0x00440020
 __declspec(noinline) void BlockT::FUN_00440020(float a4, int a8)
@@ -7922,7 +7930,7 @@ bool cBlockF40b90::F40d80(void* out, uint32_t key)
 
 // @ 0x00440e00
 namespace SP {
-__declspec(noinline) void cBlockF40b90::F40e00(cBlockF40b90* o)
+__declspec(noinline) void cBlockF40b90::CopyPaintFrom(cBlockF40b90* o)
 {
     char* it = (char*)o->list4c8;
     char* end = (char*)o->list4cc;
@@ -9528,7 +9536,7 @@ __declspec(noinline) void cSPEditorBlock_s0044_8fa0::A49d40(cSPBoundingBox_s0044
 }
 
 // @ 0x00449ed0
-__declspec(noinline) void Blk_s0044_9ed0::A49ed0()
+__declspec(noinline) void Blk_s0044_9ed0::FinishClone()
 {
     struct ARC {
         HandleStub* mpObject;
@@ -9551,7 +9559,7 @@ __declspec(noinline) void Blk_s0044_9ed0::A49ed0()
 }
 
 // @ 0x0044a070
-__declspec(noinline) void Blk_s0044_9ed0::A4a070()
+__declspec(noinline) void Blk_s0044_9ed0::UpdateAfterClone()
 {
     if (mIsFullInit && mModel.get() && mModelWorld.get()) {
         BBox box;
@@ -10169,32 +10177,40 @@ extern "C" double __cdecl sin(double);
 #pragma intrinsic(fmod, cos, sin)
 extern "C" double __cdecl fabs(double);
 #pragma intrinsic(fabs)
-inline float Abs(float x) { float r = (float)fabs(x); return r; }
+inline float Abs(float x) { return fabsf(x); }
+inline float Magnitude(float x) { float magnitude = Abs(x); return magnitude; }
 inline float Cos(float x) { return cosf(x); }
 inline float Sin(float x) { return sinf(x); }
 
 void* operator new(unsigned int size, const char* name, int, int, int, int);
 
-struct Vector3T {                                                        // rw::math::fpu::Vector3Template<float,0>
-    float x, y, z;
+// Whole vectors and matrices assigned as words, as retail does it here.
+template <class T> struct Words { int mWords[sizeof(T) / 4]; };
+#define COPY_WORDS(T, to, from) (*(Words<T>*)&(to) = *(const Words<T>*)&(from))
+struct Vector3T : ::Vec3_s00cb2770 {                                                        // rw::math::fpu::Vector3Template<float,0>
+    Vector3T() {}
+    Vector3T(const Vector3T& o) : ::Vec3_s00cb2770(o) {}
     float& operator[](int i) { return (&x)[i]; }
 };
 struct cSPVector3_s0044c690 : Vector3T {
     cSPVector3_s0044c690() {}
     cSPVector3_s0044c690(float ax, float ay, float az) { x = ax; y = ay; z = az; }
-    cSPVector3_s0044c690(const Vector3T& v) : Vector3T(v) {}
-    cSPVector3_s0044c690(const cSPVector3_s0044c690& o);                                     // 0x004098a0
+    cSPVector3_s0044c690(const Vector3T& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s0044c690(const cSPVector3_s0044c690& o) : Vector3T(o) {}
     cSPVector3_s0044c690& operator=(const Vector3T& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
 
 struct Matrix33T {                                                       // rw::math::fpu::Matrix33Template<float,0>
     Vector3T mRow[3];
+    Matrix33T() {}
+    Matrix33T(const Matrix33T& o);                                       // 0x0041cb40
 };
 struct cSPMatrix3_s0044c690 : Matrix33T {
     cSPMatrix3_s0044c690() {}
     cSPMatrix3_s0044c690(const cSPMatrix3_s0044c690& o);                                     // 0x0041cb40
 };
 
+extern "C" unsigned int kMatrix3Identity_15d2428[];  // 0x015d2428
 struct cSPTransform_s0044c690 {
     uint16_t mFlags;
     uint16_t mModificationCount;
@@ -10203,6 +10219,14 @@ struct cSPTransform_s0044c690 {
     Matrix33T mRotation;
     cSPTransform_s0044c690(const cSPTransform_s0044c690& o);                                 // 0x0040ce80
     cSPTransform_s0044c690& operator=(const cSPTransform_s0044c690& o);                      // 0x00537dc0
+    void SetIdentity()
+    {
+        COPY_WORDS(Matrix33T, mRotation, kMatrix3Identity_15d2428);
+        mScale = 1.0f;
+        COPY_WORDS(Vector3T, mTranslation, kZeroVec);
+        mFlags = 0;
+        mModificationCount = 0;
+    }
     void SetTranslation(const Vector3T& v);                              // 0x0044d4f0
 };
 
@@ -10228,7 +10252,6 @@ using VecRotate::operator*;
 Matrix33T Inverse(const Matrix33T& m);                                   // 0x0041ded0
 Vector3T* Normalize(Vector3T* out, const Vector3T* v);                   // 0x00436ce0 (cdecl)
 
-extern "C" unsigned int kMatrix3Identity_15d2428[];  // 0x015d2428
 extern float kTwoPi;                     // 0x015d2470
 extern float kHalfPi;                    // 0x015d257c
 
@@ -10251,6 +10274,7 @@ class cSPEditorBlock_s0044c690;
 class cSPEditorTrianglePinningInfo_s0044c690 { public:
     char pad00[4];
     void* mTriangle;                                                     // +4
+    void* GetTriangle() { return mTriangle; }
     char pad08[0x44];
     cSPEditorTrianglePinningInfo_s0044c690();                                      // 0x004e8f70
     void Init(cSPEditorBlock_s0044c690* owner, int triIndex, bool useHull);        // 0x004e9500
@@ -10258,7 +10282,7 @@ class cSPEditorTrianglePinningInfo_s0044c690 { public:
 };
 
 struct cSPEditorSnapVector_s0044c690 {
-    Vector3T mNormal;
+    cSPVector3_s0044c690 mNormal;
     Vector3T mOrigin;
     cSPEditorTrianglePinningInfo_s0044c690* mTriangleInfo;
     bool mLockToAxis;
@@ -10271,12 +10295,14 @@ struct SnapVector {   // eastl::vector<cSPEditorSnapVector_s0044c690, sp_vector_
     void erase(cSPEditorSnapVector_s0044c690* first, cSPEditorSnapVector_s0044c690* last);   // 0x00454dc0
     void resize(int n);                                                  // 0x00453e20
     void clear() { erase(mpBegin, mpEnd); }
+    cSPEditorSnapVector_s0044c690& operator[](int i) { return mpBegin[i]; }
 };
 
 struct BlockVector {   // eastl::vector<EA::AutoRefCount<cSPEditorBlock_s0044c690>, sp_vector_allocator>
     EA::AutoRefCount<cSPEditorBlock_s0044c690>* mpBegin;
     EA::AutoRefCount<cSPEditorBlock_s0044c690>* mpEnd;
     EA::AutoRefCount<cSPEditorBlock_s0044c690>* mpCapacity;
+    uint32_t mAllocator[2];
     BlockVector(const eastl::sp_vector_allocator& a = eastl::sp_vector_allocator());  // 0x00540470
     ~BlockVector();                                                      // 0x00453eb0
     void push_back(const EA::AutoRefCount<cSPEditorBlock_s0044c690>& v);           // 0x004541f0
@@ -10347,125 +10373,117 @@ public:
 
 using namespace SP;
 
+// Reads a float property into value; value keeps its content when the list has no such float.
+inline void ReadFloatProperty(const EA::AutoRefCount<cPropertyList>& owner, uint32_t id, float& value)
+{
+    cPropertyList* list = owner.mpObject;
+    PropertyValue* entry;
+    if (list && list->GetProperty(id, &entry) && entry->mType == 0xd)
+        value = *((::EA::Variant*)entry)->GetFloat();
+}
+// The height at the given fraction between the bottom and the top of the box.
+inline float HeightInBox(cSPBoundingBox_s0044c690& box, float fraction)
+{
+    float low = box.mMin[2];
+    float extent = box.mMax[2] - low;
+    extent = extent * fraction;
+    return low + extent;
+}
 // @ 0x0044c690
 __declspec(noinline) void cSPEditorBlock_s0044c690::CalculateSnapAxes()
 {
     mSnapAxes.clear();
     if (mSnapAxesCount > 0) {
 
-    cSPTransform_s0044c690 savedTransform(mModel->mTransform);
-    {
-        cSPTransform_s0044c690& t = mModel->mTransform;
-        t.mRotation = *(const Matrix33T*)kMatrix3Identity_15d2428;
-        t.mScale = 1.0f;
-        t.mTranslation = (*(const Vector3T*)&(*(const Vector3*)&kZeroVec));
-        t.mFlags = 0;
-        t.mModificationCount = 0;
-    }
+    cSPTransform_s0044c690 saved(mModel->mTransform);
+    mModel->mTransform.SetIdentity();
+    ScratchSlots<9>();
 
     BlockVector blocks;
-    {
-        EA::AutoRefCount<cSPEditorBlock_s0044c690> self(this);
-        blocks.push_back(self);
-    }
+    blocks.push_back(EA::AutoRefCount<cSPEditorBlock_s0044c690>(this));
 
-    cSPBoundingBox_s0044c690 bbox = GetBBox(true, false, false);
-    float zOffset = bbox.GetCenter()[2];
+    cSPBoundingBox_s0044c690 bounds = GetBBox(true, false, false);
+    float snapHeight = bounds.GetCenter()[2];
     if (mPropList->HasProperty(0x4f7ae2c)) {
-        cPropertyList* pl = mPropList.mpObject;
-        PropertyValue* prop;
-        if (pl && pl->GetProperty(0x4f7ae2c, &prop) && prop->mType == 0xd)
-            zOffset = *((::EA::Variant*)prop)->GetFloat();
-        zOffset = SseClamp(zOffset, 0.0f, 1.0f);
-        float lo = bbox.mMin[2];
-        float range = bbox.mMax[2] - lo;
-        range = range * zOffset;
-        zOffset = lo + range;
+        ReadFloatProperty(mPropList, 0x4f7ae2c, snapHeight);
+        snapHeight = SseClamp(snapHeight, 0.0f, 1.0f);
+        snapHeight = HeightInBox(bounds, snapHeight);
     }
 
     if (mPropList->HasProperty(0x4f7dc1d)) {
-        PropertyValue* angles = mPropList->GetPropertyData(0x4f7dc1d);
-        mSnapAxesCount = angles->GetCount();
-        float* data = angles->GetData();
+        PropertyValue* prop = mPropList->GetPropertyData(0x4f7dc1d);
+        mSnapAxesCount = prop->GetCount();
+        ScratchSlots<27>();
+        float* data = prop->GetData();
         mSnapAxes.resize(mSnapAxesCount);
         for (int i = 0; i < mSnapAxesCount; i++) {
-            float deg = data[i];
-            if (fmodf(deg, 90.0f) == 0.0f)
+            float degrees = data[i];
+            if (fmodf(degrees, 90.0f) == 0.0f)
                 mSnapAxes.mpBegin[i].mLockToAxis = true;
             float rad = data[i] / 360.0f * kTwoPi;
-            float c = Cos(rad);
+            float x = Cos(rad);
             float s = Sin(rad);
-            cSPVector3_s0044c690 dir(c, s, 0.0f);
-            Vector3T n;
-            Normalize(&n, &dir);
-            mSnapAxes.mpBegin[i].mNormal = n;
+            cSPVector3_s0044c690 normal;
+            Normalize(&normal, &cSPVector3_s0044c690(x, s, 0.0f));
+            COPY_WORDS(Vector3T, mSnapAxes.mpBegin[i].mNormal, normal);
         }
     } else {
         mSnapAxes.resize(mSnapAxesCount);
-        float step = kTwoPi / (float)mSnapAxesCount;
+        float increment = kTwoPi / (float)mSnapAxesCount;
         float angle = 0.0f;
         if (mPropList->HasProperty(0x4f7b20c)) {
-            cPropertyList* pl = mPropList.mpObject;
-            PropertyValue* prop;
-            if (pl && pl->GetProperty(0x4f7b20c, &prop) && prop->mType == 0xd)
-                angle = *((::EA::Variant*)prop)->GetFloat();
+            ReadFloatProperty(mPropList, 0x4f7b20c, angle);
             angle = angle / 360.0f * kTwoPi;
         }
         for (int i = 0; i < mSnapAxesCount; i++) {
-            float a = angle;
-            float m = kHalfPi;
-            float r = fmodf(a, m);
-            if (Abs(r) <= 1.1754944e-38f)
+            if (Magnitude(fmodf(angle, kHalfPi)) <= 1.1754944e-38f)
                 mSnapAxes.mpBegin[i].mLockToAxis = true;
-            float c = Cos(angle);
+            float x = Cos(angle);
             float s = Sin(angle);
-            cSPVector3_s0044c690 dir(c, s, 0.0f);
-            Vector3T n;
-            Normalize(&n, &dir);
-            mSnapAxes.mpBegin[i].mNormal = n;
-            angle += step;
+            cSPVector3_s0044c690 normal;
+            Normalize(&normal, &cSPVector3_s0044c690(x, s, 0.0f));
+            COPY_WORDS(Vector3T, mSnapAxes.mpBegin[i].mNormal, normal);
+            angle += increment;
         }
     }
 
+    ScratchSlots<5>();
     for (int i = 0; i < mSnapAxesCount; i++) {
-        cSPVector3_s0044c690 axis(mSnapAxes.mpBegin[i].mNormal);
-        cSPVector3_s0044c690 d0;
-        d0 = axis * mModel->mTransform.mRotation;
-        Vector3T e0 = GetPickOrigin(0);
-        e0[2] = 0.0f;
-        mModel->mTransform.SetTranslation(e0);
-        float k = 100.0f;
-        cSPVector3_s0044c690 ro;
-        ro = e0 + d0 * k;
-        ro[2] += zOffset;
-        int hitIndex = -1;
+        cSPVector3_s0044c690 normal(mSnapAxes[i].mNormal);
+        cSPVector3_s0044c690 direction = normal * mModel->mTransform.mRotation;
+        Vector3T base = GetPickOrigin(0);
+        base[2] = 0.0f;
+        mModel->mTransform.SetTranslation(base);
+        cSPVector3_s0044c690 ro = base + direction * 100.0f;
+        ro[2] += snapHeight;
+        int triangle = -1;
         bool bHit = false;
-        cSPVector3_s0044c690 hitPos;
-        cSPVector3_s0044c690 hitNormal;
-        if (!EditorUtils::PickBlocks(blocks, ro, -d0, hitPos, hitNormal, &hitIndex, bHit, 0) ||
-            hitIndex == -1) {
+        cSPVector3_s0044c690 position;
+        cSPVector3_s0044c690 faceNormal;
+        cSPEditorBlock_s0044c690* hit = EditorUtils::PickBlocks(blocks, ro, -direction, position, faceNormal, &triangle, bHit, 0);
+        if (!hit || triangle == -1) {
             mSnapAxes.clear();
             break;
         }
-        cSPEditorTrianglePinningInfo_s0044c690* info = new ("Editor", 0, 0, 0, 0) cSPEditorTrianglePinningInfo_s0044c690();
-        mSnapAxes.mpBegin[i].mTriangleInfo = info;
-        mSnapAxes.mpBegin[i].mTriangleInfo->Init(this, hitIndex, bHit);
-        mSnapAxes.mpBegin[i].mTriangleInfo->SetPosition(this, mSnapAxes.mpBegin[i].mTriangleInfo->mTriangle, hitPos, 0, 0);
-        cSPVector3_s0044c690 p;
-        p = hitPos - mModel->mTransform.mTranslation;
-        p = p * Inverse(mModel->mTransform.mRotation);
-        p[2] = 0.0f;
+        mSnapAxes.mpBegin[i].mTriangleInfo = new ("Editor", 0, 0, 0, 0) cSPEditorTrianglePinningInfo_s0044c690();
+        mSnapAxes.mpBegin[i].mTriangleInfo->Init(this, triangle, bHit);
+        mSnapAxes[i].mTriangleInfo->SetPosition(this, mSnapAxes[i].mTriangleInfo->GetTriangle(), position, 0, 0);
+        cSPVector3_s0044c690 localPos = position - mModel->mTransform.mTranslation;
+        localPos = localPos * Inverse(mModel->mTransform.mRotation);
+        localPos[2] = 0.0f;
         if (mSnapAxes.mpBegin[i].mLockToAxis) {
-            if (Abs(p[0]) > 0.5f)
-                p[1] = GetPickOrigin(0)[1];
-            else if (Abs(p[1]) > 0.5f)
-                p[0] = GetPickOrigin(0)[0];
+            if (Abs(localPos[0]) > 0.5f)
+                localPos[1] = GetPickOrigin(0)[1];
+            else if (Abs(localPos[1]) > 0.5f)
+                localPos[0] = GetPickOrigin(0)[0];
         }
-        mSnapAxes.mpBegin[i].mOrigin = p;
+        COPY_WORDS(Vector3T, mSnapAxes.mpBegin[i].mOrigin, localPos);
     }
-    mModel->mTransform = savedTransform;
+    mModel->mTransform = saved;
+    ScratchSlots<5>();
     }
 }
+#undef COPY_WORDS
 }  // namespace mig_0044c690
 
 __forceinline void SP::EditorBlockSetupView::CalculateSnapAxes() { ViewAs< ::mig_0044c690::SP::cSPEditorBlock_s0044c690>(this)->CalculateSnapAxes(); }
@@ -11209,8 +11227,8 @@ cSPEditorBlock_s0044_f420* cSPEditorBlock_s0044_f420::Split(int type)
 }
 
 // @ 0x0044f7c0
-EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, EditorBlockCloneSourceView* root, BlockRefVector& originals, BlockRefVector& copies)
-{
+EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, EditorBlockCloneSourceView* root,
+                                           BlockRefVector& originals, BlockRefVector& copies) {
     if (type == 0 || type == 1) {
         EditorBlockCloneSourceView* block = new("Editor", 0, 0, 0, 0) EditorBlockCloneSourceView();
 
@@ -11272,12 +11290,12 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         block->mpPinningInfo->mTarget = 0;
 
         if (!mBooleanAttributes.test(3) || SP::EditorUtils::IsLimbPart((SP::cSPEditorBlock_s004a_5970 *)this)) {
-            block->SetModelScaleA(mScale2, 1);
-            block->SetModelScaleB(mScale, 0);
-            block->SetBaseMuscleScale(mBaseMuscleScale);
+            reinterpret_cast< ::BlockT*>(block)->FUN_00440020(mScale2, 1);
+            reinterpret_cast< ::D_00440090*>(block)->FUN_00440090(mScale, 0);
+            reinterpret_cast< ::SP::cSPEditorBlock_s004a_c610*>(block)->F_43eb50(mBaseMuscleScale);
         }
         block->Sub_447030(1);
-        block->SetMuscleScale(mMuscleScale);
+        reinterpret_cast< ::SP::cSPEditorBlock_s004a_c610*>(block)->F_43eae0(mMuscleScale);
 
         block->SetBooleanAttribute(0, mBooleanAttributes.test(0));
         block->SetBooleanAttribute(5, mBooleanAttributes.test(5));
@@ -11306,37 +11324,40 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         block->CopyPaintFrom(this);
         return block;
     } else if (mpEditorModel) {
-        EditorBlockCloneSourceView* result = 0;
+        EditorBlockCloneSourceView* blockCopy = 0;
         if (type == 3) {
-            result = CloneBlock(1, root, originals, copies);
-            mpEditorModel->AddBlock(result, 1);
-            result->SetSymmetricBlock(this);
-            result->SetAsymmetricBlock(this);
+            blockCopy = CloneBlock(1, root, originals, copies);
+            mpEditorModel->AddBlock(blockCopy, 1);
+            blockCopy->SetSymmetricBlock(this);
+            blockCopy->SetAsymmetricBlock(this);
         } else {
-            result = CloneBlock(0, root, originals, copies);
-            mpEditorModel->AddBlock(result, 1);
+            blockCopy = CloneBlock(0, root, originals, copies);
+            mpEditorModel->AddBlock(blockCopy, 1);
         }
         originals.push_back(AutoRefCount_s0044_f7c0<EditorBlockCloneSourceView>(this));
-        copies.push_back(AutoRefCount_s0044_f7c0<EditorBlockCloneSourceView>(result));
+        SP::ScratchSlots<2>();
+        copies.push_back(AutoRefCount_s0044_f7c0<EditorBlockCloneSourceView>(blockCopy));
+        SP::ScratchSlots<2>();
 
-        BlockRefVector children((allocator_tag()));
-        children = mChildren;
+        BlockRefVector children(mChildren);
         if (root->mpSymmetricRigblock.get() && mpSymmetricRigblock.get()) {
-            EditorBlockCloneSourceView* symmetric = mpSymmetricRigblock.get();
-            BlockRefVector symChildren((allocator_tag()));
-            symChildren = symmetric->mChildren;
+            scoped_ref_vector<EditorBlockCloneSourceView> symChildren(mpSymmetricRigblock->mChildren);
             for (size_t i = 0, n = symChildren.size(); i < n; ++i) {
-                if (symChildren[i]->IsSymmetricChildCandidate())
+                if (symChildren[i]->IsSymmetricChildCandidate()) {
                     children.push_back(symChildren[i]);
+                    SP::ScratchSlots<2>();
+                }
             }
         }
 
-        int numChildren = children.size();
-        for (int i = 0; i < numChildren; ++i) {
+        int childCount = children.size();
+        for (int i = 0; i < childCount; ++i) {
             EditorBlockCloneSourceView* copy = children[i]->CloneBlock(type, root, originals, copies);
             originals.push_back(children[i]);
+            SP::ScratchSlots<2>();
             copies.push_back(AutoRefCount_s0044_f7c0<EditorBlockCloneSourceView>(copy));
-            result->AddChild(copy);
+            SP::ScratchSlots<2>();
+            blockCopy->AddChild(copy);
             copy->SetBooleanAttribute(0xc, children[i]->mBooleanAttributes.test(0xc));
             children[i]->SetPosition(children[i]->mPosition, 1);
             children[i]->SetUserOrientation(children[i]->mUserOrientation);
@@ -11353,7 +11374,7 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
                     copy->Place(copy->GetTrianglePickDirection(1), copy->GetTrianglePickOrigin(1));
                 }
             } else {
-                copy->mpPinningInfo->Attach(result, copy->mpPinningInfo->mIndex,
+                copy->mpPinningInfo->Attach(blockCopy, copy->mpPinningInfo->mIndex,
                                             copy->mpPinningInfo->mFlag);
             }
         }
@@ -11361,12 +11382,12 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         int numOriginals = originals.size();
         int numCopies = copies.size();
         for (int k = 0; k < numOriginals; ++k) {
-            EditorBlockCloneSourceView* original = originals[k];
+            EditorBlockCloneSourceView* orig = originals[k];
             EditorBlockCloneSourceView* clone = copies[k];
-            if (!clone->mpSymmetricRigblock.get() && original->mpSymmetricRigblock.get()) {
+            if (!clone->mpSymmetricRigblock.get() && orig->mpSymmetricRigblock.get()) {
                 int found = -1;
                 for (int m = 0; m < numOriginals; ++m) {
-                    if (originals[m].get() == original->mpSymmetricRigblock.get()) {
+                    if (originals[m].get() == orig->mpSymmetricRigblock.get()) {
                         found = m;
                         break;
                     }
@@ -11374,10 +11395,10 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
                 if (found != -1)
                     clone->SetSymmetricBlock(copies[found]);
             }
-            if (!clone->mpAsymmetricRigblock.get() && original->mpAsymmetricRigblock.get()) {
+            if (!clone->mpAsymmetricRigblock.get() && orig->mpAsymmetricRigblock.get()) {
                 int found = -1;
                 for (int m = 0; m < numOriginals; ++m) {
-                    if (originals[m].get() == original->mpAsymmetricRigblock.get()) {
+                    if (originals[m].get() == orig->mpAsymmetricRigblock.get()) {
                         found = m;
                         break;
                     }
@@ -11386,8 +11407,9 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
                     clone->SetAsymmetricBlock(copies[found]);
             }
         }
-        result->FinishClone();
-        return result;
+        blockCopy->FinishClone();
+        SP::ScratchSlots<5>();
+        return blockCopy;
     }
     return 0;
 }

@@ -35,7 +35,7 @@ bool __stdcall FUN_00f3b9e0(CPlacement* p, void* bounds, char edge);
 }
 namespace s00f3c060 {
 struct TutorialManager { void** FUN_00f3c120(void** out, int a); int FUN_00f3c160(int index); bool FUN_00f3c330(int* key); void FUN_00f3c420(); void FUN_00f3c610(void* arg); };
-void __cdecl FUN_00f3c1d0(unsigned* key, float* a, float* b, float* c);
+void __cdecl FUN_00f3c1d0(unsigned* key, float* damageTuning, float* radiusTuning, float* jumpTuning);
 }
 namespace s00f3cf10 {
 struct ResKey;
@@ -2287,9 +2287,9 @@ struct ActionSetup {
     float    mValue48c;                            // +0x48c
     float    mValue490;                            // +0x490
     int      mPad494;
-    void*    mP498;                                // +0x498
-    void*    mP49c;                                // +0x49c
-    void*    mP4a0;                                // +0x4a0
+    float    mRadiusTuning;                        // +0x498, radiusTuning
+    float    mDamageTuning;                        // +0x49c, damageTuning
+    float    mJumpTuning;                          // +0x4a0, jumpTuning
     int      mField4a4;                            // +0x4a4
     int      mField4a8;                            // +0x4a8
     int      mField4ac;                            // +0x4ac
@@ -2314,7 +2314,7 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
     self->mFlag002 = 0;
     self->mFlag001 = 0;
 
-    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), As<float>(&self->mP49c), As<float>(&self->mP498), As<float>(&self->mP4a0));
+    s00f3c060::FUN_00f3c1d0(As<unsigned>(key), &self->mDamageTuning, &self->mRadiusTuning, &self->mJumpTuning);
 
     CodeSet code;
     code.Init();
@@ -3519,7 +3519,7 @@ struct Obj : IRef {
     virtual void v8(); virtual void v9(); virtual void v10();
     virtual bool IsX();
 };
-struct Elem { uint8_t b0; char b1; uint8_t b2; char pad3[0x4bc - 3]; uint32_t f4bc, f4c0, f4c4; char pad4c8[0x4e0 - 0x4c8]; };
+struct Elem { uint8_t b0; char b1; uint8_t b2; char pad3[0x4bc - 3]; int f4bc, f4c0, f4c4; char pad4c8[0x4e0 - 0x4c8]; };
 struct SlotSub70 { void FUN_00f438f0(uint32_t n, void* tmp); };
 } using namespace ::ns_f455e0; struct Slot {
     int mId; char pad04[0x2c - 4]; int mKind1; char pad30[0x50 - 0x30]; int mKind2;
@@ -3547,15 +3547,26 @@ struct Big { void M_b52020(void* p); };
 void __cdecl FUN_00eef570(uint32_t v, Vec3W* out);
 } void __cdecl f_00eec940(int **v, int x); namespace ns_f455e0 { using ::f_00eec940;
 void __cdecl FUN_00eef4b0(Vec3W* v);
-Slot* __cdecl FUN_00ed29b0(Slot* b, Slot* e, int* id, uint8_t flag);
+// 0x00ed29b0, a visible body: the caller 0x00f455e0 needs cl to see it.
+inline __declspec(noinline) Slot* __cdecl FUN_00ed29b0(Slot* first, Slot* last, int* id, uint8_t)
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        Slot* it = first;
+        const int half = count >> 1;
+        it += half;
+        if (it->mId < *id) { first = ++it; count -= half + 1; } else { count = half; }
+    }
+    return first;
+}
 void __cdecl FUN_00dff2f0(Slot* a, Slot* b, Slot* c);
 InfoBase* __cdecl FUN_00b18e00(Obj* o);
 } void *__cdecl f_00eec0d0(void *pId); namespace ns_f455e0 { using ::f_00eec0d0;
 Obj* __cdecl FUN_00f3fa20(Scenario9* self, Slot* slot, int idx);
 } void __cdecl FUN_00f20d80(IdObj *p); namespace ns_f455e0 { using ::FUN_00f20d80;
 void __cdecl FUN_00f42a50(void* b, int param);
-struct HashA { uint32_t* FUN_00b474c0(Obj** pp); };
-struct HashB { RefPtr* FUN_00b6ff20(uint32_t* key); };
+struct HashA { char pad00[0x20]; __declspec(noalias) uint32_t* FUN_00b474c0(Obj** pp); };
+struct HashB { char pad00[4]; RefPtr* FUN_00b6ff20(uint32_t* key); };
 struct TmpB { uint32_t d[0x138]; void FUN_00f2d680(); void FUN_00dfbba0(); };
 } struct BlobE90 { uint32_t d[0x9f8]; void* FUN_00f2d260(); void FUN_00dfce90(); }; namespace ns_f455e0 { using ::BlobE90;
 struct SimRefObject : IRef { char pad[0x2cb0 - 4]; SimRefObject(); void FUN_00dffa30(State* s); };
@@ -3568,7 +3579,7 @@ struct Scenario9 {
     char pad00[0x10]; State* mpManager; char pad14[0x18 - 0x14]; int mField18;
     char pad1c[0x2c - 0x1c]; char mField2C; char pad2d[0x3c - 0x2d];
     int mField3C, mField40, mField44, mField48; char pad4c[0x8c - 0x4c];
-    uint32_t* mpAvatarId; HashA mTabA; char pad94[0xb0 - 0x94]; HashB mTabB;
+    uint32_t* mpAvatarId; HashA mTabA; HashB mTabB;
     HashNode** mBuckets; uint32_t mBucketCount;
     void Sub_00f41300(); void Sub_00f3cf10(int); bool f44fe0();
     void FUN_00f3bc20(uint32_t id); void FUN_00f3fd90(uint32_t* pId);
@@ -3576,7 +3587,7 @@ struct Scenario9 {
     void FUN_00f3da90(char *pId, void *z); void FUN_00f3c610(Obj* o);
     void *FUN_00f3d780(int pId); void FUN_00f43420(float* a, float* b);
     void f45c30(int mode, int idx, char c4, char c5);
-    void f46020(int mode, int ia, int ib, char c4, char c5);
+    void SwitchAct(int mode, int ia, int ib, char c4, bool c5);
     void f455e0(uint32_t id); void f45970(); void f45a80(); bool f45b50();
     void f45fd0(int a, int b, char c); void f46410(int a, int b, int c); int f46450(int a);
 };
@@ -3601,109 +3612,129 @@ void Scenario9::f45fd0(int a, int b, char c)
 // @ 0x00f46410
 void Scenario9::f46410(int a, int b, int c)
 {
-    f46020(a, b, c, 1, 1);
+    SwitchAct(a, b, c, 1, 1);
     ((SP::cGameNounManager*)SP::NounManager())->OnIdle();
-    f46020(a, b, c, 0, 0);
+    SwitchAct(a, b, c, 0, 0);
 }
 
+struct ElemVector { Elem* mpBegin; Elem* mpEnd; };
+struct SlotRange {
+    Slot* first; Slot* second;
+    SlotRange(Slot* a, Slot* b) : first(a), second(b) {}
+};
+static __forceinline SlotRange EqualRange(const SlotVec& slots, const int& id)
+{
+    Slot* const it = FUN_00ed29b0(slots.b, slots.e, (int*)&id, slots.mFlag);
+    if (it == slots.e || id < it->mId) return SlotRange(it, it);
+    return SlotRange(it, it + 1);
+}
+static __forceinline Slot* FindSlot(const SlotVec& slots, const int& id)
+{
+    const SlotRange range(EqualRange(slots, id));
+    if (range.first != range.second) return range.first;
+    return slots.e;
+}
+struct NounHashIterator {
+    HashNode* mpNode; HashNode** mpBucket;
+    NounHashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit NounHashIterator(HashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+};
+struct NounTable {
+    int m_00; HashNode** mpBuckets; uint32_t mBucketCount;
+    NounHashIterator end() const { return NounHashIterator(mpBuckets + mBucketCount); }
+    static HashNode* FindNode(HashNode* node, const uint32_t& key)
+    {
+        for (; node; node = node->next)
+            if (key == node->key) return node;
+        return 0;
+    }
+    NounHashIterator find(const uint32_t& key) const
+    {
+        const uint32_t n = key % mBucketCount;
+        HashNode* const node = FindNode(mpBuckets[n], key);
+        return node ? NounHashIterator(node, mpBuckets + n) : NounHashIterator(mpBuckets + mBucketCount);
+    }
+};
+struct NounList : Vec3W {
+    uint32_t mAlloc[2];
+    NounList() { p = 0; b = 0; c = 0; }
+    ~NounList() { FUN_00eef4b0(this); if (p && p[-1] != 0) operator delete[](p); }
+};
+static __forceinline uint32_t FindNoun(Scenario9* self, const int* item)
+{
+    if ((const uint32_t*)item == self->mpAvatarId) return (uint32_t)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    uint32_t result = 0;
+    const NounHashIterator it(((const NounTable*)&self->mTabB)->find(((const PoolNode*)(item - 1))->mKey));
+    if (self->mBuckets[self->mBucketCount] != it.mpNode) result = it.mpNode->val;
+    return result;
+}
+static __forceinline void DestroyElems(Elem* first, Elem* last) { for (; first < last; ++first) ((Huge*)first)->Destroy(); }
+static __forceinline void DestroySlot(Slot* slot)
+{
+    ((S2790*)slot->sub2790)->FUN_00f280f0();
+    DestroyElems(slot->mVecBegin, slot->mVecEnd);
+    if (slot->mVecBegin && ((int*)slot->mVecBegin)[-1] != 0) operator delete[](slot->mVecBegin);
+}
+static __forceinline void EraseSlot(SlotVec& slots, Slot* position)
+{
+    Slot* const next = position + 1;
+    if (next < slots.e) FUN_00dff2f0(next, slots.e, position);
+    --slots.e;
+    DestroySlot(slots.e);
+}
 // @ 0x00f455e0
+// Removes the action `id` from the scenario: its placed items, the links to it, its slot.
 void Scenario9::f455e0(uint32_t id)
 {
-    int sid = (int)id;
-    State* s = mpManager;
-    Slot* end = s->slots.e;
-    Slot* found = FUN_00ed29b0(s->slots.b, end, &sid, s->slots.mFlag);
-    if (found == end || sid < found->mId)
-        found = end;
-    if (end == found)
-        return;
+    Slot* const found = FindSlot(mpManager->slots, reinterpret_cast<const int&>(id));
+    if (mpManager->slots.e == found) return;
     FUN_00f3bc20(id);
-    Slot* sl = mpManager->slots.b;
-    Slot* slEnd = mpManager->slots.e;
-    if (sl != slEnd) {
+    Slot* slot = mpManager->slots.b;
+    Slot* const last = mpManager->slots.e;
+    if (slot != last) {
+        // Two pointers side by side, as in retail: the slot and its act vector.
+        ElemVector* acts = (ElemVector*)&slot->mVecBegin;
         do {
-            int n = (int)(sl->mVecEnd - sl->mVecBegin);
-            Elem* e = sl->mVecBegin;
-            for (; n != 0; --n, ++e) {
-                if (e->f4bc == id) e->f4bc = 0xffffffff;
-                if (e->f4c0 == id) e->f4c0 = 0xffffffff;
-                if (e->f4c4 == id) e->f4c4 = 0xffffffff;
+            for (uint32_t i = 0, n = acts->mpEnd - acts->mpBegin; i < n; ++i) {
+                Elem& act = acts->mpBegin[i];
+                if (act.f4bc == id) act.f4bc = -1;
+                if (act.f4c0 == id) act.f4c0 = -1;
+                if (act.f4c4 == id) act.f4c4 = -1;
             }
-            ++sl;
-        } while (sl != slEnd);
+            ++slot;
+            acts = (ElemVector*)((char*)acts + sizeof(Slot));
+        } while (slot != last);
     }
-    s = mpManager;
-    PoolNode* cur = PoolStart(s);
-    if (s->pool.mEnd != (char*)cur) {
-        do {
-            PoolNode* p;
-            uint32_t fl;
-            do {
-                p = cur;
-                fl = cur->mFlags;
-                ++cur;
-                if ((fl >> 0x1e) & 1)
-                    break;
-            } while ((cur->mFlags >> 0x1f) & 1);
-            uint32_t* pId = &p->mId;
-            if (*pId == id) {
-                Vec3W vec;
-                vec.p = 0; vec.b = 0; vec.c = 0;
-                uint32_t ov;
-                if (pId == mpAvatarId) {
-                    ov = ((NounMgr*)SP::NounManager())->GetAvatar();
-                } else {
-                    uint32_t key = p->mKey;
-                    uint32_t idx = key % mBucketCount;
-                    HashNode* hn = mBuckets[idx];
-                    for (; hn; hn = hn->next) {
-                        if (hn->key == key)
-                            break;
-                    }
-                    ov = hn ? hn->val : 0;
-                }
-                FUN_00eef570(ov, &vec);
-                uint32_t oid = *pId;
-                FUN_00f3fd90(pId);
-                if (oid == 0xfffffffe) {
-                    State* st = mpManager;
-                    *(uint32_t*)&st->f150 = ::g16c87f8;
-                    *(uint32_t*)&st->f154 = ::g16c87fc;
-                    *(uint32_t*)&st->f158 = ::g16c8800;
-                } else {
-                    mpManager->pool.FUN_00f410f0(p->mKey);
-                }
-                GetServer()->Post(0x7311ff7, oid, 0);
-                f_00eec940((int **)&vec, 0);
-                FUN_00eef4b0(&vec);
-                if (vec.p && vec.p[-1] != 0)
-                    operator_delete__(vec.p);
-            }
-        } while (mpManager->pool.mEnd != (char*)cur);
+    ns_f43a10::ItemIterator it((ns_f43a10::WorldItem*)PoolStart(mpManager));
+    while ((ns_f43a10::WorldItem*)mpManager->pool.mEnd != it.m_current) {
+        const ns_f43a10::ItemIterator previous(it);
+        it.Next();
+        int* const item = (int*)&previous.m_current->mField04;
+        if (*item == id) {
+            NounList nouns;
+            FUN_00eef570(FindNoun(this, item), &nouns);
+            const int itemId = *item;
+            FUN_00f3fd90((uint32_t*)item);
+            if (itemId == -2)
+                *(ns_f447f0::V3u*)&mpManager->f150 = ns_f447f0::g16c87f8;
+            else
+                mpManager->pool.FUN_00f410f0(((ns_f40d00::NounItem*)item)->m_index);
+            GetServer()->Post(0x7311ff7, itemId, 0);
+            f_00eec940((int**)&nouns, 0);
+        }
     }
-    int k = found->mKind1;
-    char* o = (char*)found + 8;
-    if (k == 0 || k == 1 || k == 2) {
-        if (k == 2)
-            o = (char*)found + 0x30;
-        ((Big*)SP::GonzagoPhysics())->M_b52020(o);
+    ns_f43a10::ActionRec* const record = (ns_f43a10::ActionRec*)&found->pad04[4];
+    switch (record->mMode24) {
+    case 0:
+    case 1:
+        ((Big*)SP::GonzagoPhysics())->M_b52020(record);
+        break;
+    case 2:
+        ((Big*)SP::GonzagoPhysics())->M_b52020(&record->mSub28);
+        break;
     }
-    if (found->mKind2 == 2) {
-        char* o2 = (char*)found + 0x58;
-        ((Big*)SP::GonzagoPhysics())->M_b52020(o2);
-    }
-    s = mpManager;
-    if (found + 1 < s->slots.e)
-        FUN_00dff2f0(found + 1, s->slots.e, found);
-    s->slots.e = s->slots.e - 1;
-    Slot* last = s->slots.e;
-    ((S2790*)last->sub2790)->FUN_00f280f0();
-    Elem* eb = last->mVecEnd;
-    for (Elem* e = last->mVecBegin; e < eb; ++e)
-        ((TmpB*)e)->FUN_00dfbba0();
-    Elem* arr = last->mVecBegin;
-    if (arr && ((int*)arr)[-1] != 0)
-        operator_delete__(arr);
+    if (record->mMode48 == 2) ((Big*)SP::GonzagoPhysics())->M_b52020(&record->mSub50);
+    EraseSlot(mpManager->slots, found);
     FUN_00f414b0();
     ::g15ad328.FUN_00efc6c0(id);
     FUN_00f427c0();
@@ -3876,108 +3907,115 @@ void Scenario9::f45c30(int mode, int idx, char c4, char c5)
     }
 }
 
-// @ 0x00f46020
-void Scenario9::f46020(int mode, int ia, int ib, char c4, char c5)
+static __forceinline bool IsHidden(const InfoBase* info) { return (info->mFlags & 0x2000) != 0x2000; }
+static __forceinline IdObj* GetPart(Obj* o)
 {
-    State* s = mpManager;
-    PoolNode* it = PoolStart(s);
-    PoolNode* end = (PoolNode*)s->pool.mEnd;
-    if (end == it) return;
-    int offB = ib * 0x4e0;
-    int offA = ia * 0x4e0;
-    do {
-        uint32_t* pId = &it->mId;
-        Slot* slot = mpManager->slots.Find((int *)pId);
-        char* base = (char*)slot->mElems;
-        uint8_t a2 = base[offA + 2];
-        uint8_t a0 = base[offA];
-        uint8_t b0 = base[offB];
-        uint8_t b2 = base[offB + 2];
-        if (a0 == b0) {
-            if (mode == 2 && b0 != 0) {
-                Obj* o = 0;
-                if (!slot->FUN_00f25ed0()
-                    && ((b2 != 0 && slot->FUN_00f25360()) ||
-                        (a2 != 0 && b2 == 0 && !slot->FUN_00f25360()))) {
-                    Obj* node = (ns_f455e0::Obj *)(FUN_00f3d780((int)pId));
-                    bool skip = false;
-                    if (node) {
-                        TypeA* r2 = (TypeA*)node->QueryInterface(0xd0036e08);
-                        bool x = node->IsX();
-                        if (!x && (!r2 || !r2->b63)) skip = true;
-                        else if (r2 && r2->e78 == 1) skip = true;
-                    }
-                    if (skip) {
-                        o = node;
-                    } else {
-                        if (c4 != 0) {
-                            Obj* n2 = FUN_00f3fa20(this, slot, ib);
-                            uint32_t* pKey = &it->mKey;
-                            *pKey = mpManager->pool.IndexOf(it);
-                            Obj* tmp = n2;
-                            uint32_t* pv = mTabA.FUN_00b474c0(&tmp);
-                            *pv = *pKey;
-                            mTabB.FUN_00b6ff20(pKey)->assign(n2);
-                            o = n2;
-                        } else {
-                            o = node;
-                        }
-                        if (o) {
-                            InfoBase* info = FUN_00b18e00(o);
-                            if (((info->mFlags & 0x2000) != 0x2000) != (bool)c5) {
-                                FUN_00f3da90((char *)pId, 0);
-                                FUN_00f3c610(o);
-                            }
-                        }
-                    }
-                } else {
-                    o = (ns_f455e0::Obj *)(FUN_00f3d780((int)pId));
-                    if (c4 == 0) FUN_00f3c610(o);
+    if (o) {
+        char* const part = (char*)o->QueryInterface(0x175cdc9);
+        if (part) return (IdObj*)(part + 0x34);
+    }
+    return 0;
+}
+// Makes the placed object of `node` and enters it in both tables. `o` is an out parameter: with a returned value
+// cl keeps the copy in a block of its own and reloads the loop iterator there.
+static __forceinline void RegisterVariant(Scenario9* self, PoolNode* node, Slot* slot, int idx, Obj*& o)
+{
+    ns_f40d00::NounItem* const item = (ns_f40d00::NounItem*)&node->mId;
+    o = (Obj*)ns_f40d00::FUN_00f3fa20(self, item, slot, idx);
+    Obj* key = o;
+    // The same store twice is deliberate: cl merges the arms after register allocation (no code), but the split
+    // block decides that `o` goes to ebx and &item->m_index to ebp.
+    if (o)
+        item->m_index = (int)(node - (PoolNode*)self->mpManager->pool.mBase);
+    else
+        item->m_index = (int)(node - (PoolNode*)self->mpManager->pool.mBase);
+    *self->mTabA.FUN_00b474c0(&key) = item->m_index;
+    RefPtr* const rp = self->mTabB.FUN_00b6ff20((uint32_t*)&item->m_index);
+    IRef* const old = rp->p;
+    if (o != old) {
+        if (o) o->AddRef();
+        rp->p = o;
+        if (old) old->Release();
+    }
+}
+// The same for the second place, where retail calls IndexOf and the assignment out of line.
+static __forceinline Obj* RegisterVariantCall(Scenario9* self, PoolNode* node, Slot* slot, int idx)
+{
+    ns_f40d00::NounItem* const item = (ns_f40d00::NounItem*)&node->mId;
+    Obj* const o = (Obj*)ns_f40d00::FUN_00f3fa20(self, item, slot, idx);
+    Obj* key = o;
+    item->m_index = self->mpManager->pool.IndexOf(node);
+    *self->mTabA.FUN_00b474c0(&key) = item->m_index;
+    self->mTabB.FUN_00b6ff20((uint32_t*)&item->m_index)->assign(o);
+    return o;
+}
+
+// @ 0x00f46020
+void Scenario9::SwitchAct(int mode, int ia, int ib, char c4, bool c5)
+{
+    ns_f43a10::ItemIterator it((ns_f43a10::WorldItem*)PoolStart(mpManager));
+    for (ns_f43a10::WorldItem* const end = (ns_f43a10::WorldItem*)mpManager->pool.mEnd; end != it.m_current; it.Next()) {
+        int* const pId = (int*)&it.m_current->mField04;
+        State* const state = mpManager;
+        Slot* const slot = state->slots.Find(pId);
+        const uint8_t b0 = slot->mElems[ib].b0;
+        const uint8_t a2 = slot->mElems[ia].b2;
+        const uint8_t b2 = slot->mElems[ib].b2;
+        if (slot->mElems[ia].b0 != b0) {
+            switch (mode) {
+            case 1:
+                if (!c4) {
+                    InfoBase* const info = FUN_00b18e00((Obj*)FUN_00f3d780((int)pId));
+                    if (info) info->m78 = b0 == 0;
                 }
+                break;
+            case 2:
+                if (b0) {
+                    Obj* o;
+                    if (c4) RegisterVariant(this, (PoolNode*)it.m_current, slot, ib, o);
+                    else o = (Obj*)FUN_00f3d780((int)pId);
+                    if (o) {
+                        if (IsHidden(FUN_00b18e00(o)) ^ c5) {
+                            FUN_00f3da90((char*)pId, 0);
+                            FUN_00f3c610(o);
+                        }
+                    }
+                } else if (c4) {
+                    if (slot->FUN_00f25ed0())
+                        FUN_00f20d80(GetPart((Obj*)FUN_00f3d780((int)pId)));
+                    FUN_00f3fd90((uint32_t*)pId);
+                }
+                break;
+            }
+        } else if (mode == 2 && b0) {
+            Obj* o;
+            if (!slot->FUN_00f25ed0() && ((b2 && slot->FUN_00f25360()) || (a2 && !b2 && !slot->FUN_00f25360()))) {
+                o = (Obj*)FUN_00f3d780((int)pId);
+                bool replace = true;
                 if (o) {
-                    TypeC* q = (TypeC*)o->QueryInterface(0xce9f6639);
-                    if (q) q->e68 = 0;
+                    TypeA* const creature = (TypeA*)o->QueryInterface(0xd0036e08);
+                    if (!o->IsX() && (!creature || !creature->b63)) replace = false;
+                    else if (creature && creature->e78 == 1) replace = false;
                 }
-            }
-        } else if (mode == 1) {
-            if (c4 == 0) {
-                InfoBase* info = FUN_00b18e00((ns_f455e0::Obj *)(FUN_00f3d780((int)pId)));
-                if (info) info->m78 = (b0 == 0);
-            }
-        } else if (mode == 2) {
-            if (b0 == 0) {
-                if (c4 != 0) {
-                    if (slot->FUN_00f25ed0()) {
-                        Obj* node = (ns_f455e0::Obj *)(FUN_00f3d780((int)pId));
-                        void* q = 0;
-                        if (node) {
-                            char* t = (char*)node->QueryInterface(0x175cdc9);
-                            if (t) q = t + 0x34;
+                if (replace) {
+                    if (c4) o = RegisterVariantCall(this, (PoolNode*)it.m_current, slot, ib);
+                    if (o) {
+                        if (IsHidden(FUN_00b18e00(o)) ^ c5) {
+                            FUN_00f3da90((char*)pId, 0);
+                            FUN_00f3c610(o);
                         }
-                        FUN_00f20d80((IdObj *)q);
                     }
-                    FUN_00f3fd90(pId);
                 }
             } else {
-                Obj* o;
-                if (c4 == 0) o = (ns_f455e0::Obj *)(FUN_00f3d780((int)pId));
-                else o = RegisterObj(this, it, slot, ib);
-                if (o) {
-                    InfoBase* info = FUN_00b18e00(o);
-                    if (((info->mFlags & 0x2000) != 0x2000) != (bool)c5) {
-                        FUN_00f3da90((char *)pId, 0);
-                        FUN_00f3c610(o);
-                    }
-                }
+                o = (Obj*)FUN_00f3d780((int)pId);
+                if (!c4) FUN_00f3c610(o);
+            }
+            if (o) {
+                TypeC* const q = (TypeC*)o->QueryInterface(0xce9f6639);
+                if (q) q->e68 = 0;
             }
         }
-        uint32_t fl;
-        do {
-            fl = it->mFlags;
-            ++it;
-            if ((fl >> 0x1e) & 1) break;
-        } while ((it->mFlags >> 0x1f) & 1);
-    } while (end != it);
+    }
 }
 
 // @ 0x00f46450

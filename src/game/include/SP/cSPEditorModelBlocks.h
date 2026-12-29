@@ -214,6 +214,7 @@ class cSPEditorModel_s004a_b690 : public cISPEditorNameProvider_s004a_b690, publ
     unsigned int mSkinEffectSeeds[3];                                    // +0x98
     cSPColorRGB_s004a_b690 mSkinColors[3];                                          // +0xa4
     BBoxVector mBBoxesOverride;                                          // +0xc8
+    unsigned int mPadDC;                                                 // +0xdc, not set by the constructor (0x00589ce0 allocates 0xe0 bytes)
 };
 }
 

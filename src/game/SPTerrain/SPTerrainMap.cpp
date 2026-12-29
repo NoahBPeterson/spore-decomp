@@ -1751,24 +1751,25 @@ float CubeOwner::TestEffect(const float* p)
     cCubeMapCoord uv;
     DirPtrToCube(p, &uv);
 
-    cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
+    cTerrainMapSet* maps = mpMapSet;
+    cTerrainMap<uint16_t>* height = MapAsU16(maps, SP::kMapNormalizedHeight);
     if (height != NULL) {
         cTerrainMapSet* set = mpMapSet;
-        volatile float maxHeight = set->mMaxHeight;
-        float thr = static_cast<float>((static_cast<double>(set->mBeachHeight) + set->mWaterHeight) * set->mMaxHeight);
-        float r = height->GetFloat(&uv);
-        if (r * maxHeight <= thr)
+        volatile float maxHeight = mpMapSet->mMaxHeight;
+        float threshold = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+        float terrain = height->GetFloat(&uv);
+        if (terrain * maxHeight <= threshold)
             return 0.0f;
     }
 
-    IEffect* obj = LookupTerrainEffect(0x107ae878);
-    if (obj != NULL) {
-        obj->AddRef();
-        if (obj->EvalAt(p) == 0.0f) {
-            obj->Release();
+    IEffect* eff = LookupTerrainEffect(0x107ae878);
+    if (eff != NULL) {
+        eff->AddRef();
+        if (eff->EvalAt(p) == 0.0f) {
+            eff->Release();
             return 0.0f;
         }
-        obj->Release();
+        eff->Release();
         return 1.0f;
     }
     return 0.0f;
@@ -2153,6 +2154,7 @@ struct cTerrainSphereProbe {
     char  pad00[0xc];
     float mRadius;                      // +0x0c
     bool PushOut(float radius, int flags, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int user);  // 0x00f71fc0
+    bool PushOutMoved(float radius, const ProbeVector3* pFrom, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int user);  // 0x00f72600
     bool ClosestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
                       const cProbeBlock* pBlock, int user);  // 0x00f72290
     bool FarthestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
@@ -2302,6 +2304,109 @@ bool cTerrainSphereProbe::ClosestPoint(const ProbeVector3* pPoint, ProbeVector3*
             rw::math::fpu::QuaternionTemplate<float, 0> quat;
             *outQuat = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
         }
+        return true;
+    }
+    return false;
+}
+
+// As cTransform::TransformPoint. The two differ only in the order of the terms, which decides the registers of 0x00f72600
+// (so does naming t.mRotation in full).
+static __forceinline void ProbeToWorld(const EA::Swarm::cTransform& t, ProbeVector3& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        ProbeVector3 r;
+        const float px = v.x, py = v.y, pz = v.z;
+        float sx = t.mRotation.yAxis.x * py;
+        sx += t.mRotation.zAxis.x * pz;
+        sx += t.mRotation.xAxis.x * px;
+        r.x = sx;
+        float sy = t.mRotation.yAxis.y * py;
+        sy += t.mRotation.zAxis.y * pz;
+        sy += t.mRotation.xAxis.y * px;
+        r.y = sy;
+        float sz = t.mRotation.yAxis.z * py;
+        sz += t.mRotation.zAxis.z * pz;
+        sz += t.mRotation.xAxis.z * px;
+        r.z = sz;
+        v = r;
+    }
+    const float& s = t.mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = t.mTranslation;
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.x += o.x;
+    v.y += o.y;
+    v.z += o.z;
+}
+static __forceinline void ProbeToWorldZ(const EA::Swarm::cTransform& t, ProbeVector3& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        ProbeVector3 r;
+        const float px = v.x, py = v.y, pz = v.z;
+        float sx = t.mRotation.zAxis.x * pz;
+        sx += t.mRotation.yAxis.x * py;
+        sx += t.mRotation.xAxis.x * px;
+        r.x = sx;
+        float sy = t.mRotation.zAxis.y * pz;
+        sy += t.mRotation.yAxis.y * py;
+        sy += t.mRotation.xAxis.y * px;
+        r.y = sy;
+        float sz = t.mRotation.zAxis.z * pz;
+        sz += t.mRotation.yAxis.z * py;
+        sz += t.mRotation.xAxis.z * px;
+        r.z = sz;
+        v = r;
+    }
+    const float& s = t.mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = t.mTranslation;
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.x += o.x;
+    v.y += o.y;
+    v.z += o.z;
+}
+
+// As PushOut for a point that moved here from pFrom: nothing to do only if both are inside the sphere.
+// @ 0x00f72600
+bool cTerrainSphereProbe::PushOutMoved(float radius, const ProbeVector3* pFrom, ProbeVector3* pPoint, ProbeVector3* pNormal,
+                                       const cProbeBlock* pBlock, int)
+{
+    const EA::Swarm::cTransform* xf = &pBlock->mTransform;
+    ProbeVector3 p = *pPoint, from = *pFrom;
+    ProbeToWorld(*xf, p);
+    ProbeToWorldZ(*xf, from);
+    const float z = p.z + 1e-6f;   // never a zero length
+    const ProbeVector3 to(p.x, p.y, z);
+    ProbeVector3 before = from;
+    before.z += 1e-6f;
+    const float d = pBlock->mRadius + mRadius + radius;
+    const float dist = ProbeOps::Len(to);
+    if (dist > d || ProbeOps::Len(before) > d) {
+        ProbeVector3 q;
+        if (dist > d)
+            q = ProbeOps::Unit(ProbeOps::Neg(to), dist);
+        else
+            q = ProbeOps::Unit(to, dist);
+        p = ProbeOps::Mul(d, q);
+        if (xf->mScale != 1.0f || (xf->mFlags & (EA::Swarm::cTransform::kHasRotation | EA::Swarm::cTransform::kHasTranslation)) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & EA::Swarm::cTransform::kHasRotation) {
+                const ProbeVector3& u = q;
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                q = r;
+            }
+        }
+        *pPoint = p;
+        *pNormal = q;
         return true;
     }
     return false;
@@ -2522,42 +2627,61 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* 
     return true;
 }
 
+extern "C" const float g_015b0e84[3];   // a vector of ones
+typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
+static __forceinline SampleVector Rotated(const EA::Swarm::cTransform& t, const SampleVector& v)
+{
+    SampleVector r;
+    r.x = (v.z * t.mRotation.zAxis.x + v.y * t.mRotation.yAxis.x) + v.x * t.mRotation.xAxis.x;
+    r.y = (v.z * t.mRotation.zAxis.y + v.y * t.mRotation.yAxis.y) + v.x * t.mRotation.xAxis.y;
+    r.z = (v.z * t.mRotation.zAxis.z + v.y * t.mRotation.yAxis.z) + v.x * t.mRotation.xAxis.z;
+    return r;
+}
+static __forceinline SampleVector RotatedBack(const EA::Swarm::cTransform& t, const SampleVector& v)
+{
+    SampleVector r;
+    r.x = v.z * t.mRotation.xAxis.z + v.y * t.mRotation.xAxis.y + v.x * t.mRotation.xAxis.x;
+    r.y = v.z * t.mRotation.yAxis.z + v.y * t.mRotation.yAxis.y + v.x * t.mRotation.yAxis.x;
+    r.z = v.z * t.mRotation.zAxis.z + v.y * t.mRotation.zAxis.y + v.x * t.mRotation.zAxis.x;
+    return r;
+}
+static __forceinline SampleVector Scaled(const SampleVector& v, float f) { SampleVector r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+static __forceinline SampleVector ScaledF(float f, const SampleVector& v) { SampleVector r; r.x = f * v.x; r.y = f * v.y; r.z = f * v.z; return r; }
+static __forceinline SampleVector Minus(const SampleVector& a, const SampleVector& b) { SampleVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float LengthOf(const SampleVector& v) { double sum = (double)v.z * v.z; sum += (double)v.y * v.y; sum += (double)v.x * v.x; return (float)sqrt(sum); }
+static __forceinline void PreAdd(SampleVector& v, const SampleVector& a, const SampleVector& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; }
+
 // @ 0x00f73760
 bool TerrainHeightSampler::SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int)
 {
-    Vec3f p = ForwardPoint(xf, pos->x, pos->y, pos->z);
-    float len = sqrtf((p.z * p.z + p.y * p.y) + p.x * p.x);
+    const EA::Swarm::cTransform& transform = *(const EA::Swarm::cTransform*)xf;
+    cSPVector3 v(pos->x, pos->y, pos->z);
+    if (transform.mFlags & EA::Swarm::cTransform::kHasRotation)
+        *(SampleVector*)&v = Rotated(transform, v);
+    PreAdd(v, transform.mTranslation, ScaledF(transform.mScale, v));
+    const cSPVector3 dir(v.x, v.y, v.z + kEps);
+    const float length = LengthOf(dir);
 
     cCubeMapCoord uv;
-    DirToCubeInto(uv, p);
-    float h = scale * heightMap->GetFloat(&uv);
-    float radius = ((xf->heightBias + base) + (h < minv ? minv : h)) + extra;
-    // comiss + jbe: unordered (NaN) counts as "below or equal", i.e. the guard fires
-    if (!(radius > len))
-        return false;
-
-    float inv = 1.0f / len;
-    Vec3f out;
-    out.x = (inv * p.x) * radius;
-    out.y = (inv * p.y) * radius;
-    out.z = (p.z * inv) * radius;
-
-    float v4[4];
-    normalMap->GetVector4(v4, &uv);
-    Vec3f n;
-    n.x = v4[0] * 2.0f - 1.0f;
-    n.y = v4[1] * 2.0f - 1.0f;
-    n.z = v4[2] * 2.0f - 1.0f;
-
-    if (xf->scale != 1.0f || (xf->flags & 6)) {
-        xf->InverseTransformPoint(&out);
-        if (xf->flags & 2)
-            n = RotateBy(xf, n);
+    DirToCubeInto(uv, *(const Vec3f*)&dir);
+    const float sample = heightMap->GetFloat(&uv);
+    const float height = SseMax(scale * sample, minv);
+    const float radius = xf->heightBias + base + height + extra;
+    if (radius > length) {
+        v = cSPVector3(Scaled(ScaledF(1.0f / length, dir), radius));
+        Vector4 color;
+        normalMap->GetVector4((float*)&color, &uv);
+        SampleVector normal = Minus(Scaled(*(const SampleVector*)&color, 2.0f), *(const SampleVector*)g_015b0e84);
+        if (transform.mScale != 1.0f || (transform.mFlags & 6)) {
+            transform.BackTransformPoint(v);
+            if (transform.mFlags & EA::Swarm::cTransform::kHasRotation)
+                normal = RotatedBack(transform, normal);
+        }
+        *(SampleVector*)pos = v;
+        *(SampleVector*)outN = normal;
+        return true;
     }
-
-    *pos = out;
-    *outN = n;
-    return true;
+    return false;
 }
 
 // What a terrain probe works with: where the direction lands on the cube map, and the direction itself.
@@ -2565,7 +2689,6 @@ struct TerrainProbe {
     SP::cCubeMapCoord uv;
     ProbeVector3 dir;
 };
-extern "C" const float g_015b0e84[3];   // a vector of ones
 
 struct TerrainProbeOps {
     static __forceinline ProbeVector3 Xyz(const Vec4f& v) { return ProbeVector3(v.x, v.y, v.z); }
@@ -2608,7 +2731,8 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3
     float dist = ProbeOps::Len(p);
     if (dist >= 1e-6f) {
         TerrainProbe probe;
-        probe.dir = ProbeOps::Mul(1.0f / dist, p);
+        const float inv = 1.0f / dist;
+        probe.dir = ProbeOps::Mul(inv, p);
         DirToCubeInto(probe.uv, p);
         float h = heightMap->GetFloat(&probe.uv);
         h *= scale;

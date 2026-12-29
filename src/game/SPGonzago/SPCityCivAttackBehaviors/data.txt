@@ -1,3 +1,4 @@
+01601760 SP::sMathRandom
 0169ebc0 SP::sAirRaidTimer
 0169ebe0 SP::spAirRaidEffect
 0169ebf4 SP::sAirRaidSirenMatrix

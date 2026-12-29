@@ -18,6 +18,7 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include <math.h>
 #include <string.h>
 #include "SP/cBuildingData.h"
+#include "sse_helpers.h"
 #include "SP/cCity.h"
 #include "SP/cCityTerritory.h"
 #include "Simulator/cSpatialObjectView.h"
@@ -41,6 +42,8 @@ extern const float kOneAndAHalf;   // 0x01485548 (1.5f)
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/DirtyState.h"
 #include "cSPQuaternion.h"
+#define STANDIN_HAS_CNOUN_00C3F540
+#include "SPGonzago/StandInCallees.h"
 using SP::cSpatialObject;
 using Simulator::cSpatialObjectView;
 #include "SP/cGameTimeManager.h"
@@ -156,8 +159,6 @@ public:
     ~cBuildingView();                                    // 0x00e87be0
 };
 void __fastcall cSpatialObjectView_DestroyAllEffects(void* obj, void* edx, int flag);   // 0x00c8b0a0
-bool __fastcall FUN_00c8b220(void* obj, void* edx, u32 key, u32 id, int flag, float* out);   // 0x00c8b220
-void* __fastcall FUN_00bd9480(void* self, void* edx, float* out);                  // 0x00bd9480
 void* __fastcall FUN_00bd99e0(void* v, void* edx);                 // 0x00bd99e0
 struct cCity;
 int __fastcall FUN_00bd8240(cCity* self, void* edx);                              // 0x00bd8240
@@ -356,7 +357,6 @@ extern "C" Vector3  g_cityColor_15a87b4;                         // 0x015a87b4 (
 // ---- items of slice s00e899b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float   DAT_01485720;        // 0x01485720  1.0f
 extern float   g_1470f1c;        // 0x01470f1c  0.4f
-extern float kEffectOffsetScale = -12.0f;   // 0x01486344 (effect offset scale)
 extern float kTargetAxisEpsilon = 1.5258789e-05f;   // 0x014861d0 (axis epsilon)
 float g_f_16c4bbc = 0.0f;      // 0x016c4bbc  unit vector x
 float g_f_16c4bc0 = 0.0f;      // 0x016c4bc0  unit vector y
@@ -366,7 +366,6 @@ extern void* vtbl_turret[];      // 0x014608ec
 extern void* vtbl_cultural[];    // 0x01486310
 extern "C" void*         GetSystemAT() throw(...);           // 0x00a206f0
 extern "C" double fabs(double);
-extern "C" double ceil(double);
 #pragma warning(disable : 4100)
 #pragma warning(disable : 4244)
 struct Float3 {
@@ -507,7 +506,7 @@ virtual void e4C();
 virtual void   e50();
 virtual void e54();
 virtual void e58();
-virtual Float3* e5C(Float3* out);
+virtual cSPVector3 e5C();
 };
 struct IObj0C {                     // object with a v0C(u32) accessor
 virtual void  x00();
@@ -583,24 +582,16 @@ struct VehicleLike {
     u8  pad00[0xb1c];
     int m1c;                                        // +0xb1c
 };
-class CWorld {
-public:
-    void* Get(u32 id);                              // 0x00c888e0
-    void  Create(u32 a, u32 b, u32 c);              // 0x00c8b130
-    void  Remove(u32 a, u32 b);                     // 0x00c8ad30
-    __forceinline void Measure(float* outF, int* outN) { ((::cCity*)this)->GetAmount(outF, outN); }   // 0x00bd85c0
-};
 class CCrowdMaker {
 public:
-
-    u8    pad04[0x192 - 0x04];
-    u8    m192;                                     // +0x192
+    u8    pad00[0x192];
+    bool  m192;                                     // +0x192
 };
 class cCrowdObj {
 public:
     u8     pad00[0x70];
     IP70*  m70;                                     // +0x70
-    u8     m74;                                     // +0x74
+    bool   m74;                                     // +0x74
 };
 class cVehicle_s00e8_99b0 {
 public:
@@ -637,7 +628,7 @@ struct SoundMap {
 
     SoundMap() { Reset(); }
     void Reset() { mnBucketCount = 1; mpBucketArray = eastl::gpEmptyBucketArray; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
-    MapIter find(const u32& key);       // 0x00645ed0
+    __declspec(noalias) MapIter_00e89eb0 find(const u32& key);          // 0x00645ed0, does not keep the returned iterator storage
     // As in FUN_00b43710, find and erase do not retain the returned iterator storage.
     __declspec(noalias) MapIter_00e89eb0 find_00e89eb0(const u32& key); // 0x00645ed0
     u32*    lookup(const u32& key);     // 0x00ad3da0
@@ -654,7 +645,7 @@ struct XformMsg {
 
     XformMsg();                                     // 0x00434040
     __forceinline XformMsg(const Matrix3& rot)
-        : mFlags(0), mRefs(0), mPos(g_f_16c4bbc, g_f_16c4bc0, g_f_16c4bc4), mScale(DAT_01485720), mRot(rot) {
+        : mFlags(0), mRefs(0), mPos(g_f_16c4bbc, g_f_16c4bc0, g_f_16c4bc4), mScale(1.0f), mRot(rot) {
     }                                               // inlined rotation flavour
 };
 namespace SP {
@@ -1632,67 +1623,129 @@ void cBuildingView::SetVisible(u8 b)
     }
 }
 
+__forceinline cSPVector3& cSPVector3::operator=(const Vector3& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    return *this;
+}
+static __forceinline cSPVector3 Scaled(const Vector3& v, float factor)
+{
+    return cSPVector3(v.x * factor, v.y * factor, v.z * factor);
+}
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vector3 CenterOf(const cSPBoundingBox& box)
+{
+    const Vector3& sum = Sum(box.mMin, box.mMax);
+    Vector3 r;
+    r.x = sum.x * 0.5f;
+    r.y = sum.y * 0.5f;
+    r.z = sum.z * 0.5f;
+    return r;
+}
+static __forceinline float InverseLength(const Vector3 v)
+{
+    float lengthSq = v.z * v.z;
+    lengthSq += v.x * v.x;
+    lengthSq += v.y * v.y;
+    return 1.0f / sqrtf(lengthSq + kTiny);
+}
+static __forceinline cSPVector3 Direction(const Vector3& v)
+{
+    Vector3 r;
+    r.x = v.x * InverseLength(v);
+    r.y = v.y * InverseLength(v);
+    r.z = v.z * InverseLength(v);
+    return r;
+}
+// The same operations through a named result, as the points of the tendril use them.
+static __forceinline cSPVector3 PathOffset(const Vector3& step, float index)
+{
+    cSPVector3 r;
+    r.x = step.x * index;
+    r.y = step.y * index;
+    r.z = step.z * index;
+    return r;
+}
+static __forceinline cSPVector3 PathPoint(const Vector3& offset, const Vector3& start)
+{
+    cSPVector3 r;
+    r.x = offset.x + start.x;
+    r.y = offset.y + start.y;
+    r.z = offset.z + start.z;
+    return r;
+}
+static __forceinline void SetPoint(cSPVector3& point, const Vector3& value)
+{
+    point.x = value.x;
+    point.y = value.y;
+    point.z = value.z;
+}
+
 // @ 0x00e87600
+// Shows the cloud tendril of a stunned creature or vehicle: a path of ten points from above its city to the object.
 namespace SP {
 void UpdateCloudTendril(cSpatialObjectView * view)
 {
-    void* obj = ((cSPUILayeredObject*)view)->GetWindow();
-    if (obj == 0)
-        return;
+    typedef EA::Swarm::cIVisualEffect Effect;
+    typedef bool (__thiscall* CityTest)(void*);
 
-    void* building = (void*)VC1(void*, obj, 0xb8, u32, 0xe9cb8ba);
-    bool alive;
-    void* body;
-    if (building != 0) {
-        if (VC1(void*, building, 0xc, u32, 0x1a55e4d) == 0)
+    cSpatialObject* object = (cSpatialObject*)((cSPUILayeredObject*)view)->GetWindow();
+    if (object) {
+        void* city;
+        u8 isStunned;
+        char* noun = (char*)VC1(void*, object, 0xb8, u32, 0xe9cb8ba);
+        if (noun) {
+            if (!VC1(void*, noun, 0xc, u32, 0x1a55e4d))
+                return;
+            isStunned = ((cCombatant*)(noun + 0x120))->IsStunned();
+            city = VC0(void*, noun, 0x84);
+        } else {
+            noun = (char*)VC1(void*, object, 0xb8, u32, 0x436f315);
+            if (!noun)
+                return;
+            isStunned = ((cCombatant*)(noun + 0x588))->IsStunned();
+            city = ((cCreatureLike_s00bc_e5c0*)noun)->GetCommunity();
+        }
+        const bool isActive = ((CityTest)&FUN_00bd8240)(city);
+        Effect* effect = 0;
+        const bool show = isStunned && isActive;
+        ((Simulator::cSpatialObject*)((cSpatialObjectView_s00e8_b7a0*)view)->mpObject)->sub_b220(0x487eb45b, 0x5de3055, show, (void**)&effect);
+        if (!effect)
             return;
-        alive = ((SP::cCombatant*)((char*)building + 0x120))->IsStunned();
-        body = (void*)VC0(void*, building, 0x84);
-    } else {
-        building = (void*)VC1(void*, obj, 0xb8, u32, 0x436f315);
-        if (building == 0)
-            return;
-        alive = ((SP::cCombatant*)((char*)building + 0x588))->IsStunned();
-        body = ((cCreatureLike_s00bc_e5c0*)building)->GetCommunity();
+
+        cSPVector3 base;
+        ((cCity_s00bd_91e0*)city)->GetWallsCenter(&base);
+        const cSPVector3 ground(base);
+        base = Sum(Scaled(Direction(ground), 40.0f), ground);
+
+        const cSPVector3 center(CenterOf(object->GetWorldExtents()));
+        cSPVector3 points[10];
+        points[0] = base;
+        points[9] = center;
+        const Vector3 step = Scaled(Difference(center, base), kTenth);
+        for (int i = 1; i < 9; ++i)
+            SetPoint(points[i], PathPoint(PathOffset(step, (float)i), base));
+
+        Effect* const tendril = effect;
+        tendril->SetFloatParams(Effect::kParamPath, (const float*)points, 30);
     }
-
-    void* span = body;
-    bool ok = (char)FUN_00bd8240((::cCity*)span, 0) != 0;
-
-    float length = 0.0f;
-    int flag;
-    if (alive && ok)
-        flag = 1;
-    else
-        flag = 0;
-    FUN_00c8b220(((cSpatialObjectView_s00e8_b7a0*)view)->mpObject, 0, 0x487eb45b, 0x5de3055, flag, &length);
-    if (length == 0.0f)
-        return;
-
-    float dir[3];
-    FUN_00bd9480(span, 0, dir);
-
-    float inv = 1.0f / sqrtf(dir[0] * dir[0] + (dir[1] * dir[1] + dir[2] * dir[2]) + kTiny);
-    dir[0] = dir[0] * inv * kForty + dir[0];
-    dir[1] = dir[1] * inv * kForty + dir[1];
-    dir[2] = dir[2] * inv * kForty + dir[2];
-
-    float* ext = (float*)VC0(void*, obj, 0x6c);
-    float centre[3];
-    centre[0] = (ext[3] + ext[0]) * DAT_01471064;
-    centre[1] = (ext[1] + ext[4]) * DAT_01471064;
-    centre[2] = (ext[2] + ext[5]) * DAT_01471064;
-
-    Vector3 pts[10];
-    float stepX = (centre[0] - dir[0]) * kTenth;
-    float stepY = (centre[1] - dir[1]) * kTenth;
-    float stepZ = (centre[2] - dir[2]) * kTenth;
-    for (int i = 0; i < 10; i++) {
-        pts[i].x = dir[0] + stepX * (float)i;
-        pts[i].y = dir[1] + stepY * (float)i;
-        pts[i].z = dir[2] + stepZ * (float)i;
-    }
-    VC3(void, obj, 0x44, int, 0xd, float*, (float*)pts, int, 0x1e);
 }
 }  // namespace SP
 
@@ -1797,7 +1850,7 @@ void cCityTerritoryView::UpdateSelection()
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x243a1dd, true);
         const float oldRadius = mRadius;
         mPlacementState = state;
-        mRadius = (obj->mBounds.GetRadius() - oldRadius) * 0.1f + oldRadius;
+        mRadius = (obj->mBounds.GetRadius() - oldRadius) * kTenth + oldRadius;
     }
 
     IEffect_s00e8_7cf0* ring = ((IEffect_s00e8_7cf0*)((Simulator::cSpatialObject*)mpObject)->FindEntry(0x243a1dc));
@@ -2778,118 +2831,128 @@ SP::cCulturalTargetView::~cCulturalTargetView()
         operator delete[](map->mpBucketArray);
 }
 
+// Crowd effects of a cultural target: true when the target's sound map holds the key.
+static __forceinline bool HasSound(SoundMap& sounds, u32 key)
+{
+    const MapIter_00e89eb0 last(sounds.mpBucketArray[sounds.mnBucketCount], sounds.mpBucketArray + sounds.mnBucketCount);
+    return sounds.find(key).mpNode != last.mpNode;
+}
+
+static __forceinline CCrowdMaker* CityOf(ITarget* target)
+{
+    IObj0C* const owner = (IObj0C*)target->a30();
+    return owner ? (CCrowdMaker*)owner->x0C(0xee9b2232) : 0;
+}
+
+static __forceinline u8 GateIndexOf(ITarget* target)
+{
+    return ((SP::cSimTargetData*)target)->m1d4;
+}
+
+static __forceinline void SetPosition(XformMsg& transform, const cSPVector3& position)
+{
+    transform.mPos = (const Float3&)position;
+    transform.mFlags |= 4;
+    ++transform.mRefs;
+}
+
+static __forceinline void SetRotation(XformMsg& transform, const Matrix3& rotation)
+{
+    transform.mRot = rotation;
+    transform.mFlags |= 2;
+    ++transform.mRefs;
+}
+
 // @ 0x00e89f80
 void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
 {
-    void* obj = mpObject;
-    ITarget* target = 0;
-    if (obj != 0)
-        target = (ITarget*)((IObj*)obj)->vB8(0x3d5c477);
+    typedef Simulator::cSpatialObject Object;
+    typedef Quaternion (cPlanetModel_s00b7_ea80::*BuildOrientation)(const Vector3&, const Vector3&);
+    typedef Matrix3 (__cdecl* ToMatrix)(const Quaternion&);
+
+    IObj* const object = (IObj*)mpObject;
+    ITarget* const target = object ? (ITarget*)object->vB8(0x3d5c477) : 0;
+    cSimTargetData* const data = (cSimTargetData*)target;
 
     BaseUpdate(a, b);
-    ((Simulator::cSpatialObject*)obj)->FindEntry(0x3df43f4);
-    ((Simulator::cSpatialObject*)obj)->FindEntry(0x3df43f5);
+    ((Object*)mpObject)->FindEntry(0x3df43f4);
+    ((Object*)mpObject)->FindEntry(0x3df43f5);
 
-    cSimTargetData* td = (cSimTargetData*)target;
-    int flag = 2;
-    if (td->m1d8 == 2) {
-        if (fabs((double)td->m20c) < (double)kTargetAxisEpsilon) {
-            flag = !(fabs((double)td->m20c) > fabs((double)td->m210));
+    if (data->m1d8 == 2) {
+        int crowd = 2;
+        if (fabsf(data->m20c) < kTargetAxisEpsilon) {
+            if (fabsf(data->m210) < kTargetAxisEpsilon)
+                crowd = 0;
+            else
+                crowd = 1;
             target->a4C();
         }
-
-        MapIter it = mSoundMap.find(0x3f69195);
-        if (it.mpNode == mSoundMap.mpBucketArray[mSoundMap.mnBucketCount]) {
-            Float3* p = td->mEmb.e2C();
-            FUN_00e89e50(0x2873c7ee, 0x3f69195, p);
-        }
-
-        it = mSoundMap.find(0x3f69195);
-        if (it.mpNode != mSoundMap.mpBucketArray[mSoundMap.mnBucketCount]) {
-            float fv = 0.0f;
-            int   n = 0;
-            ((CWorld*)obj)->Measure(&fv, &n);
-            float v;
-            if (n > 0)
-                v = (float)ceil((double)((fv * 3.0f) / (float)n));
-            else
-                v = 1.0f;
-            if (v < 1.0f)
-                v = 1.0f;
-            if (v > 3.0f)
-                v = 3.0f;
-            float dmg = (flag == 2) ? 1.0f : g_1470f1c;
-            u32 key = 0x3f69195;
-            RecordEvent4(*mSoundMap.lookup(key), 0x187ffedd, v, 0);
-            RecordEvent4(*mSoundMap.lookup(key), 0xffb10599, dmg, 0);
+        if (!HasSound(mSoundMap, 0x3f69195))
+            FUN_00e89e50(0x2873c7ee, 0x3f69195, data->mEmb.e2C());
+        if (HasSound(mSoundMap, 0x3f69195)) {
+            float power = 0.0f;
+            int count = 0;
+            ((::cCity*)target)->GetAmount(&power, &count);
+            const float tempo = SseClamp(count > 0 ? (float)ceil(power * 3.0f / count) : 1.0f, 1.0f, 3.0f);
+            const float pitch = crowd == 2 ? 1.0f : g_1470f1c;
+            RecordEvent4(*mSoundMap.lookup(0x3f69195), 0x187ffedd, tempo, 0);
+            RecordEvent4(*mSoundMap.lookup(0x3f69195), 0xffb10599, pitch, 0);
         }
     } else {
         FUN_00e89eb0(0x3f69195, 0);
     }
 
-    u32 b1d4 = td->m1d4;
-    void* w = target->a30();
-    void* w2 = (w != 0) ? ((IObj0C*)w)->x0C(0xee9b2232) : 0;
-    cCrowdObj* crowd = (cCrowdObj*)((::cCity*)w2)->GetCultureTarget(b1d4);
-    IP70* p70 = crowd->m70;
-    void* veh = (p70 != 0) ? p70->pB8(0x137e8e0) : 0;
-    u8 proceed = crowd->m74;
-    bool active = (td->m214 > 0) && (p70 != 0);
+    cCrowdObj* const info = (cCrowdObj*)((::cCity*)CityOf(target))->GetCultureTarget(GateIndexOf(target));
+    IP70* const attacker = info->m70;
+    VehicleLike* const vehicle = attacker ? (VehicleLike*)attacker->pB8(0x137e8e0) : 0;
+    bool changed = info->m74;
+    const bool active = data->m214 > 0 && attacker != 0;
 
-    void* eff = ((Simulator::cSpatialObject*)obj)->FindEntry(0x4af5ae2);
-    if (!active) {
-        if (eff != 0)
-            ((Simulator::cSpatialObject*)obj)->DestroyEffect(0x4af5ae2, 1);
-        return;
+    // One pass; retail aligns the start of this block as the head of a loop.
+    bool pending = true;
+    while (pending) {
+        pending = false;
+        IEffect* effect = (IEffect*)((Object*)mpObject)->FindEntry(0x4af5ae2);
+        if (active) {
+            if (!effect) {
+                u32 id = 0x251bc7a8;
+                switch (vehicle->m1c) {
+                case 1: id = 0xa1185324; break;
+                case 2: id = 0xa8eb404d; break;
+                }
+                ((Object*)mpObject)->CreateAndStartEffect((void*)id, 0, (void*)0x4af5ae2);
+                Object* const owner = (Object*)mpObject;
+                effect = (IEffect*)owner->FindEntry(0x4af5ae2);
+                changed = true;
+            }
+            if (!effect)
+                return;
+            if (CityOf(target)->m192) {
+                effect->b2C(1);
+                effect->b30(1);
+            } else {
+                effect->b2C(0);
+                effect->b30(0);
+            }
+            if (changed) {
+                ((Simulator::cVehicle_s00ca_75e0*)vehicle)->ContinueAngryCrowdAttack(true);
+                const Vector3& goal = *(const Vector3*)attacker->p2C();
+                IEmb* const spatial = &data->mEmb;
+                const Vector3& raised = Sum(*(const Vector3*)spatial->e2C(), Scaled(spatial->e5C(), -12.0f));
+                const cSPVector3 position(raised);
+
+                XformMsg transform(g_mtx_16c4b98);
+                SetPosition(transform, position);
+                {
+                    const cSPVector3 heading(Difference(goal, raised));
+                    SetRotation(transform, ((ToMatrix)&SP::Matrix3FromQuaternion)((((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(BuildOrientation)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2)(position, heading)));
+                }
+                effect->b18(&transform);
+            }
+        } else if (effect) {
+            ((Object*)mpObject)->DestroyEffect(0x4af5ae2, 1);
+        }
     }
-    if (eff == 0) {
-        u32 id = 0x251bc7a8;
-        int t = ((VehicleLike*)veh)->m1c;
-        if (t == 1)
-            id = 0xa1185324;
-        else if (t == 2)
-            id = 0xa8eb404d;
-        ((CWorld*)obj)->Create(id, 0, 0x4af5ae2);
-        eff = ((Simulator::cSpatialObject*)obj)->FindEntry(0x4af5ae2);
-        if (eff == 0)
-            return;
-        proceed = 1;
-    }
-
-    void* w3 = target->a30();
-    void* w4 = (w3 != 0) ? ((IObj0C*)w3)->x0C(0xee9b2232) : 0;
-    u32 on = (((CCrowdMaker*)w4)->m192 != 0) ? 1 : 0;
-    ((IEffect*)eff)->b2C(on);
-    ((IEffect*)eff)->b30(on);
-
-    if (proceed == 0)
-        return;
-
-    ((Simulator::cVehicle_s00ca_75e0*)veh)->ContinueAngryCrowdAttack(1);
-
-    Float3* pa = p70->p2C();
-    Float3 dir;
-    td->mEmb.e5C(&dir);
-    float ox = dir.x * kEffectOffsetScale;
-    float oy = dir.y * kEffectOffsetScale;
-    float oz = dir.z * kEffectOffsetScale;
-    Float3* pb = td->mEmb.e2C();
-    Float3 pos(pb->x + ox, pb->y + oy, pb->z + oz);
-
-    XformMsg msg(g_mtx_16c4b98);
-    msg.mFlags |= 4;
-    msg.mPos = pos;
-    msg.mRefs++;
-
-    Float3 d(pa->x - pos.x, pa->y - pos.y, pa->z - pos.z);
-    Quaternion qOut;
-    Quaternion* quat = ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&qOut, (Vec3 const*)&dir, (Vec3 const*)&d);
-    Matrix3 mtx;
-    SP::Matrix3FromQuaternion((Matrix33*)&mtx, *quat);
-    msg.mRot = mtx;
-    msg.mFlags |= 2;
-    msg.mRefs++;
-    ((IEffect*)eff)->b18(&msg);
 }
 
 // @ 0x00e8a510

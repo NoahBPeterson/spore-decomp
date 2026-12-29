@@ -2279,25 +2279,18 @@ struct cGameInfo {
 };
 struct cTerrainSphere {
     uint8_t pad000[0x68c];
-    uint32_t mu68c;             // +0x68c
-    uint32_t mu690;             // +0x690
-    uint32_t mu694;             // +0x694
+    ResourceKey mKey68c;        // +0x68c
     uint8_t pad698[0xa64];
     uint32_t mu10fc;            // +0x10fc
     uint32_t mu1100;            // +0x1100
     uint32_t mu1104;            // +0x1104
     uint32_t mu1108;            // +0x1108
     uint8_t pad110c[0x44];
-    uint32_t mu1150;            // +0x1150
-    uint32_t mu1154;            // +0x1154
-    uint32_t mu1158;            // +0x1158
-    uint32_t mu115c;            // +0x115c
-    uint32_t mu1160;            // +0x1160
-    uint32_t mu1164;            // +0x1164
-    uint32_t mu1168;            // +0x1168
-    uint32_t mu116c;            // +0x116c
-    uint32_t mu1170;            // +0x1170
+    ResourceKey mKey1150;       // +0x1150
+    ResourceKey mKey115c;       // +0x115c
+    ResourceKey mKey1168;       // +0x1168
     uint32_t mu1174;            // +0x1174
+    void SetKey1150(const ResourceKey& key) { mKey1150 = key; }
 };
 struct cGalaxyGameEntryUIStateMachine {
     uint8_t pad00[8];
@@ -13181,21 +13174,30 @@ int ReadIntPropertyPair(uint32 a1, uint32 a2)
 // @ 0x00de4f50
 extern "C" void __cdecl FUN_00de4f50(tSimContainer* pObj, uint32_t nMask) throw(...)
 {
-    tSimVec v = { 0, 0, 0 };
+    struct tSimVecFull {
+        tSimElem* begin;
+        tSimElem* end;
+        tSimElem* cap;
+        uint32_t mAllocator[2];
+        tSimVecFull() : begin(0), end(0), cap(0) {}
+    };
+    tSimVecFull v;
     pObj->Init(&v, 0, 0);
     for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++)
         pObj->Add(v.begin[i].m0, v.begin[i].m4, 0);
     pObj->Query(&v, 0x887c91bb);
-    for (uint32_t i = 0; i < (uint32_t)(v.end - v.begin); i++) {
+    uint32_t nCount = (uint32_t)(v.end - v.begin);
+    for (uint32_t i = 0; i < nCount; i++) {
         tSimElem* pElem = &v.begin[i];
-        uint32_t nHi = pElem->m4;
-        uint32_t nKey = pElem->m0;
+        const uint64_t& pair = *(uint64_t*)pElem;
+        uint32_t nKey = (uint32_t)pair;
+        uint32_t nHi = (uint32_t)(pair >> 32);
         uint32_t nRes = ReadIntPropertyPair(nKey, nHi);
         if ((nMask & nRes) != 0)
             pObj->Insert(pElem->m0, pElem->m4);
     }
     pObj->Clear();
-    if (v.begin != 0 && ((tSimBuffer*)v.begin - 1)->mnRefs != 0)
+    if (v.begin != 0 && ((int*)v.begin)[-1] != 0)
         operator delete[](v.begin);
 }
 
@@ -15257,128 +15259,102 @@ void cGalaxyGameEntryUIStateMachine::SpawnBehaviorMessage(cGameInfo* gameInfo)
     msg->Release();
 }
 
+// A counted interface pointer whose address is taken for an output parameter.
+struct StartGameRef {
+    IRefObj* mp;
+    StartGameRef() : mp(0) {}
+    StartGameRef(IRefObj* p) : mp(p) { if (mp) mp->vf0(); }
+    ~StartGameRef() { if (mp) mp->Release(); }
+    IRefObj** operator&() { if (mp) { IRefObj* const p = mp; mp = 0; p->Release(); } return &mp; }
+};
+struct cThumbnail { unsigned char get(); };                      // 0x00550970
+struct StartGameList { StartGameList* mpNext; bool empty() const { return mpNext == this; } };
+
+struct StartGameApp {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual bool IsPlayable();                                   // +0x50
+};
+
+cSPColorRGB AdjustColor(cSPColorRGB color, float minSaturation, float minLightness);  // 0x00b6e4b0
+
 // @ 0x00deb930
 void cGalaxyGameEntryUIStateMachine::StartGame()
 {
-    cGameInfo* gi = mpGameInfo;
-
     ((SP::cGameNounManager*)NounManager())->FUN_00b20fb0();
-    cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
+    cTerrainSphere* const sphere = (cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere();
     gpGGE->mb1f0 = false;
 
-    ResourceKey query = gi->mKey4C;
+    ResourceKey query = mpGameInfo->mKey4C;
     query.mnTypeID = 0x30bdee3;
-
-    IRefObj* pResource = 0;
-    cResourceManager* pManager = (cResourceManager*)SP::ResourceManager();
-    if (pResource) {
-        pResource = 0;
-        pResource->Release();
-    }
-
-    if (pManager->GetResource(&query, &pResource, 0, 0, 0, 0)) {
-        IRefObj* pPart = 0;
-        if (pResource)
-            pPart = pResource->vf3(0x30bdee3);
-        if (pPart)
-            pPart->vf0();
-        bool bOK = FUN_00550970(pPart) != 0;
-        if (pPart)
-            pPart->Release();
-        if (bOK) {
-            switch (gi->mA4) {
-            case 5:
-                sphere->mu1108 = FUN_00556140(&gi->mKey4C, 0xbeb528cb);
-            case 4:
-                sphere->mu1104 = FUN_00556140(&gi->mKey4C, 0xf71fa311);
-            case 2:
-                sphere->mu1100 = FUN_00556140(&gi->mKey4C, 0xad56080c);
-            case 1:
-                sphere->mu10fc = FUN_00556140(&gi->mKey4C, 0xa426730b);
+    StartGameRef resource;
+    if (((cResourceManager*)SP::ResourceManager())->GetResource(&query, &resource, 0, 0, 0, 0)) {
+        unsigned char valid;
+        {
+            StartGameRef part(resource.mp ? resource.mp->vf3(0x30bdee3) : 0);
+            valid = ((cThumbnail*)part.mp)->get();
+        }
+        if (valid) {
+            switch (mpGameInfo->mA4) {
+            case 5: sphere->mu1108 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xbeb528cb);
+            case 4: sphere->mu1104 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xf71fa311);
+            case 2: sphere->mu1100 = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xad56080c);
+            case 1: sphere->mu10fc = SP::W1G2_55::FindModelPart((SP::W1G2_55::Key*)&mpGameInfo->mKey4C, 0xa426730b);
             }
         }
     }
 
-    if (gi->mA4 == 5 && IsWorldLayoutFlagSet_s00de_b840(2)) {
-        ((AssetBrowserObj*)SP::AssetBrowser())->CloneModelAsset(gi->mKey4C, &gi->mKey58, 0x4178b8e8, true);
-        void* pOut = 0;
-        FUN_005bf3a0(&gi->mKey58, &kAssetKey, &pOut, 0);
-        f_00eebf90((int)pOut, (int)&gi->mName);
-        MessageServer_s00de_b840()->Send(0x73e46f6, &gi->mKey58, 0);
-        if (pOut)
-            ((IRefObj*)pOut)->Release();
+    if (mpGameInfo->mA4 == 5 && IsWorldLayoutFlagSet_s00de_b840(2)) {
+        ((bool (__thiscall*)(void*, ResourceKey, ResourceKey*, uint32_t, bool))&::CloneModelAsset)(SP::AssetBrowser(), mpGameInfo->mKey4C, &mpGameInfo->mKey58, 0x4178b8e8, true);
+        StartGameRef list;
+        FUN_005bf3a0(&mpGameInfo->mKey58, &kAssetKey, (void**)&list, 0);
+        f_00eebf90((int)list.mp, (int)&mpGameInfo->mName);
+        MessageServer_s00de_b840()->Send(0x73e46f6, &mpGameInfo->mKey58, 0);
     }
 
-    if (gi->mA8 == 0) {
-        sphere->mu68c = gi->mKey4C.mnInstanceID;
-        sphere->mu690 = gi->mKey4C.mnTypeID;
-        sphere->mu694 = gi->mKey4C.mnGroupID;
-    } else if (gi->mKey4C.mnTypeID == 0x3d97a8e4) {
-        FUN_00e83910(&gi->mKey4C, 0, 0, 0);
-    } else {
-        SetupTerrainFromGame(gi);
-    }
+    if (mpGameInfo->mA8 == 0)
+        sphere->mKey68c = mpGameInfo->mKey4C;
+    else if (mpGameInfo->mKey4C.mnTypeID == 0x3d97a8e4)
+        FUN_00e83910(&mpGameInfo->mKey4C, 0, 0, 0);
+    else
+        SetupTerrainFromGame(mpGameInfo);
 
-    gi->mpAvatar = ((cAvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
-    if (((cAppSystem*)SP::AppSystem())->IsFeatureEnabled()) {
-        if (gi->GetStarRecord()->mbAC)
-            gi->GetStarRecord()->Measure(1);
-    }
+    mpGameInfo->mpAvatar = (cAvatarProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
+    if (((StartGameApp*)SP::AppSystem())->IsPlayable() && ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC)
+        ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->Measure(1);
 
-    cTerrainSphere* sphere2 = ((cTerrainSphere*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere());
-    sphere2->mu1150 = gi->mKey70.mnInstanceID;
-    sphere2->mu1154 = gi->mKey70.mnTypeID;
-    sphere2->mu1158 = gi->mKey70.mnGroupID;
+    ((cTerrainSphere*)((SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->SetKey1150(mpGameInfo->mKey70);
+    ((::MC_s00bb_9b90*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->f_00bb9b90(*(const V3_*)&mpGameInfo->mKey4C);
 
-    ((::MC_s00bb_9b90*)gi->GetStarRecord())->f_00bb9b90((*(V3_ const*)(&gi->mKey4C)));
-
-    uint32_t* pDest = 0;
-    if (gi->mA4 == 5) {
-        pDest = &sphere->mu1168;
-    } else if (gi->mA4 == 4) {
-        cAvatarProfile* pAvatar = gi->mpAvatar;
-        Vector3 v;
-        v.x = pAvatar->mf4ec;
-        v.y = pAvatar->mf4f0;
-        v.z = pAvatar->mf4f4;
-        cSPColorRGB out;
-        SetBaseColor(*AdjustColor(&out, v.x, v.y, v.z, 0.5f, 0.5f));
-
+    if (mpGameInfo->mA4 == 5) {
+        sphere->mKey1168 = mpGameInfo->mKey64;
+    } else if (mpGameInfo->mA4 == 4) {
+        const cSPColorRGB color = *(const cSPColorRGB*)&mpGameInfo->mpAvatar->mf4ec;
+        SetBaseColor(AdjustColor(color, 0.5f, 0.5f));
         FUN_00b6f180();
-        sphere->mu1174 = gi->m90;
-        pDest = &sphere->mu115c;
+        sphere->mu1174 = mpGameInfo->m90;
+        sphere->mKey115c = mpGameInfo->mKey64;
     }
-    if (pDest) {
-        pDest[0] = gi->mKey64.mnInstanceID;
-        pDest[1] = gi->mKey64.mnTypeID;
-        pDest[2] = gi->mKey64.mnGroupID;
-    }
+    SpawnBehaviorMessage(mpGameInfo);
 
-    SpawnBehaviorMessage(gi);
-
-    if (gi->mA4 == 0 && (gpTestSystem == 0 || *(void**)((char*)gpTestSystem + 0x70) == (char*)gpTestSystem + 0x70)) {
+    if (mpGameInfo->mA4 == 0 && (!gpTestSystem || ((StartGameList*)((char*)gpTestSystem + 0x70))->empty())) {
         ((cTriggerMgr*)GetTriggerMgr())->ClearTimers();
-        ((cGameMode*)::SP::GamePersistenceManager())->AddStar(gi);
-        if (gi->GetStarRecord()->mbAC) {
-            cStarName* pName = gi->GetStarRecord()->GetName(0);
-            Vector3 pos = *((Vector3*)((cModelObj_s00b8_d8e0*)pName)->GetPos());
-            pName->mName = gi->mPath;
-            ((cPlanetModel*)GetPlanetModel())->SetPosition(&pos, 0, 1);
+        ((cGameMode*)::SP::GamePersistenceManager())->AddStar(mpGameInfo);
+        if (((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC) {
+            cStarName* const planet = ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->GetName(0);
+            Vector3 position = *(Vector3*)((cModelObj_s00b8_d8e0*)planet)->GetPos();
+            planet->mName = mpGameInfo->mPath;
+            ((cPlanetModel_s00b8_d190*)GetPlanetModel())->FUN_00b8d8a0((unsigned int)&position, false, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
             ((cTriggerMgr*)GetTriggerMgr())->PostTrigger("GGE2CLG", 1, 0, 0, 0, 0);
         }
-    } else {
-        if (gi->GetStarRecord()->mbAC) {
-            cStarName* pName = gi->GetStarRecord()->GetName(0);
-            pName->mName = gi->mPath;
-            ((cGameMode*)::SP::GamePersistenceManager())->PopState(gi);
-        }
+    } else if (((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC) {
+        ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->GetName(0)->mName = mpGameInfo->mPath;
+        ((cGameMode*)::SP::GamePersistenceManager())->PopState(mpGameInfo);
     }
-
-    gpGGE->mp198->SetFlag(0);
+    ((void (__thiscall*)(void*))::CamCtl_PresetReset)(gpGGE->mp198);
     mpGameInfo = 0;
-    if (pResource)
-        pResource->Release();
 }
 
 // @ 0x00debe30

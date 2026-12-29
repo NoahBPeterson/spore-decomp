@@ -189,317 +189,126 @@ void f011f8d60(int* param_1, int param_2)
 }
 
 // ---------------------------------------------------------------- 0x011f8dc0
-// Vendor/device-id driven capability overrides for the D3D9 device the game shipped against.
-// The id is first classified into one of the actions below (a comparison tree), then the action's
-// stores are made on the device-info block.
-enum DevCapAction {
-    kActNone,            // nothing more
-    kActSet14c,          // +0x14c = 1
-    kActSet150And14c,    // +0x150 = 1, +0x14c = 1
-    kActSetS3Family,     // +0x74/+0x7c/+0x78/+0x80 = 0, +0xcc = 0xffff0000, then kActSet150And14c
-    kActColorKey,        // +0xcc = 0xffff0000
-    kActSet98,           // +0x98 = 1
-    kActSet98Set160,     // +0x98 = 1, +0x160 = 1, clear bit 20 of +0x24
-    kActSet98Set15c,     // +0x98 = 1, +0x15c = 1
-    kActSet98ClrBit20,   // +0x98 = 1, clear bit 20 of +0x24
-    kActClrBit20,        // clear bit 20 of +0x24
-    kActClrBit24,        // clear bit 24 of +0x24
-    kActColorKeyClr24,   // +0xcc = 0xffff0000, clear bit 24 of +0x24
-    kActSet98Set14c,     // +0x98 = 1, +0x14c = 1
-    kActSet15cSet98Set160,   // +0x15c = 1, then kActSet98Set160
-    kActSet150Set14cClr154   // +0x150 = 1, +0x14c = 1, +0x154 = 0
-};
+// What the default filter corrects in the capabilities a card reports, by its PCI vendor and device id.
+namespace rw { namespace graphics {
 
-// ids not listed in the tree: the ATI ranges
-static DevCapAction ClassifyDefault(uint id)
-{
-    if ((0x10025041 <= id && id <= 0x100250fe) || (0x10025241 <= id && id <= 0x100252fe) ||
-        (0x10025341 <= id && id <= 0x100253fe))
-        return kActClrBit20;
-    if (0x1002474d <= id && id <= 0x10024751)
-        return kActSet98ClrBit20;
-    if (0x10024c49 <= id && id <= 0x10024c53)
-        return kActSet98ClrBit20;
-    return kActNone;
-}
-
-static DevCapAction ClassifyDevCapId(uint id)
-{
-    if (id < 0x10de0021) {
-        if (id == 0x10de0020)
-            return kActSet14c;
-        if (0x10025144 < id) {
-            if (id < 0x10390331) {
-                if (id == 0x10390330)
-                    return kActColorKey;
-                if (id < 0x1033002b) {
-                    if (id == 0x1033002a)
-                        return kActSet98Set15c;
-                    if (id == 0x10025157)
-                        return kActColorKeyClr24;
-                    if ((0x102b051f < id) && (id < 0x102b0522))
-                        return kActNone;
-                } else if (id == 0x10330046) {
-                    return kActSet98Set15c;
-                }
-            } else {
-                if (id == 0x10396326)
-                    return kActNone;
-                if (id == 0x104a0010)
-                    return kActColorKey;
-                if (id == 0x104c3d07)
-                    return kActSet98Set160;
-            }
-            return ClassifyDefault(id);
-        }
-        if (id == 0x10025144)
-            return kActClrBit24;
-        if (0x10024c42 < id) {
-            switch (id) {
-            case 0x10024c44: case 0x10024c47: case 0x10024c49:
-                return kActSet98ClrBit20;
-            case 0x10024c57:
-                return kActColorKey;
-            default:
-                return ClassifyDefault(id);
-            }
-        }
-        if (id == 0x10024c42)
-            return kActSet98ClrBit20;
-        if (id < 0x10024745) {
-            if (id == 0x10024744)
-                return kActSet98ClrBit20;
-            if (id == 0x3d00d1)
-                return kActSet98;
-            if (id == 0x10024742)
-                return kActSet98ClrBit20;
-        } else if (id == 0x10024749) {
-            return kActSet98ClrBit20;
-        }
-        return ClassifyDefault(id);
-    }
-    if (id < 0x3d3d000a) {
-        if (id == 0x3d3d0009)
-            return kActSet98Set160;
-        if (id < 0x121a0002) {
-            if (id == 0x121a0001)
-                return kActSet98Set14c;
-            if (id < 0x10de0172) {
-                if (id == 0x10de0171)
-                    return kActColorKey;
-                switch (id) {
-                case 0x10de0028: case 0x10de0029: case 0x10de002a: case 0x10de002b:
-                case 0x10de002c: case 0x10de002d: case 0x10de002e: case 0x10de002f:
-                    return kActSet14c;
-                case 0x10de0100: case 0x10de0101: case 0x10de0102: case 0x10de0103:
-                    return kActNone;
-                }
-            } else if (id == 0x110b0004) {
-                return kActSet98;
-            }
-        } else if (id < 0x121a0006) {
-            if (0x121a0003 < id)
-                return kActNone;
-            if (id == 0x121a0002)
-                return kActSet14c;
-            if (id == 0x121a0003)
-                return kActNone;
-        } else if ((0x12d20017 < id) && (id < 0x12d2001a)) {
-            return kActSet15cSet98Set160;
-        }
-        return ClassifyDefault(id);
-    }
-    if (0x53338a21 < id) {
-        if (id == 0x53338a22)
-            return kActSet150And14c;
-        if (id == 0x53339102)
-            return kActSetS3Family;
-        if (id == 0x80867800)
-            return kActSet98;
-        return ClassifyDefault(id);
-    }
-    if (0x53338a1f < id)
-        return kActSet150Set14cClr154;
-    if (id < 0x5333883e) {
-        if (id == 0x5333883d)
-            return kActSet98;
-        if (id == 0x3d3d000a)
-            return kActSet14c;
-        if (id == 0x53335631)
-            return kActSet98;
-    } else if (id == 0x53338a01) {
-        return kActSet98;
-    }
-    return ClassifyDefault(id);
-}
+const uint kNoPixelShaders = 0xffff0000;      // D3DPS_VERSION(0, 0)
+const uint kRasterFogTable = 0x00000100;      // D3DPRASTERCAPS_FOGTABLE
+const uint kRasterWFog     = 0x00100000;      // D3DPRASTERCAPS_WFOG
+const uint kBlendSrcAlpha  = 0x00000010;      // D3DPBLENDCAPS_SRCALPHA
+const uint kBlendOne       = 0x00000002;      // D3DPBLENDCAPS_ONE
 
 // @ 0x011f8dc0
-int f011f8dc0(int param_1)
+DeviceInfo* DefaultDevCapFilterCallback(DeviceInfo* info)
 {
-    uint id = *(uint*)(param_1 + 0x134);
-    *(uint*)(param_1 + 0x15c) =
-        (((*(uint8_t*)(param_1 + 0x2c) & 0x10) == 0) || ((*(uint8_t*)(param_1 + 0x30) & 2) == 0)) ? 1 : 0;
-    if (((id & 0xffff0000) == 0x10de0000) && (0xff < (id & 0xffff)))
-        *(uint*)(param_1 + 0x164) = 1;
+    _D3DCAPS9& caps = info->devCaps;
+    info->noAdditiveAlpha = ((caps.SrcBlendCaps & kBlendSrcAlpha) == 0 || (caps.DestBlendCaps & kBlendOne) == 0) ? 1 : 0;
 
-#define CLR24  (*(uint*)(param_1 + 0x24) &= 0xffeffeff)
-#define CLR25  (*(uint*)(param_1 + 0x24) &= 0xffefffff)
+    const uint cardId = info->cardId;
+    if ((cardId & 0xffff0000) == 0x10de0000 && (cardId & 0xffff) >= 0x100)
+        info->negativeFogValues = 1;
 
-// The original jumps to a handful of shared action blocks.  The comparison tree below is
-// kept inline and picks an action; the shared stores are emitted once, in the tail dispatch.
-// Every action code is a PCI id the tree itself compares against, so no new immediate appears.
-#define ACT_NONE         0
-#define ACT_COMMON       0xffff0000u
-#define ACT_14C          0x10de0020u
-#define ACT_CC           0x10390330u
-#define ACT_98_15C       0x1033002au
-#define ACT_CC_CLR24     0x10025157u
-#define ACT_CLR24        0x10025144u
-#define ACT_98_CLR25     0x10024c44u
-#define ACT_98           0x5333883du
-#define ACT_98_160       0x104c3d07u
-#define ACT_98_14C       0x121a0001u
-#define ACT_15C_98_160   0x12d20017u
-#define ACT_S3           0x53339102u
-#define ACT_150_14C      0x53338a22u
-#define ACT_150_14C_154  0x53338a1fu
-#define ACT_CLR25        0x10025041u
+    switch (info->cardId) {
+    // one texture at a time
+    case 0x53335631: caps.MaxSimultaneousTextures = 1; break;
+    case 0x5333883d: caps.MaxSimultaneousTextures = 1; break;
+    case 0x80867800: caps.MaxSimultaneousTextures = 1; break;
+    case 0x53338a01: caps.MaxSimultaneousTextures = 1; break;
+    case 0x003d00d1: caps.MaxSimultaneousTextures = 1; break;
+    case 0x110b0004: caps.MaxSimultaneousTextures = 1; break;
 
-    uint act = ACT_COMMON;
-    do {
-        if (id < 0x10de0021) {
-            if (id == 0x10de0020) { act = ACT_14C; break; }
-            if (0x10025144 < id) {
-                if (id < 0x10390331) {
-                    if (id == 0x10390330) { act = ACT_CC; break; }
-                    if (id < 0x1033002b) {
-                        if (id == 0x1033002a) { act = ACT_98_15C; break; }
-                        if (id == 0x10025157) { act = ACT_CC_CLR24; break; }
-                        if ((0x102b051f < id) && (id < 0x102b0522)) { act = ACT_NONE; break; }
-                    } else if (id == 0x10330046) { act = ACT_98_15C; break; }
-                } else {
-                    if (id == 0x10396326) { act = ACT_NONE; break; }
-                    if (id == 0x104a0010) { act = ACT_CC; break; }
-                    if (id == 0x104c3d07) { act = ACT_98_160; break; }
-                }
-                break;
-            }
-            if (id == 0x10025144) { act = ACT_CLR24; break; }
-            if (0x10024c42 < id) {
-                switch (id) {
-                case 0x10024c44: case 0x10024c47: case 0x10024c49: act = ACT_98_CLR25; break;
-                case 0x10024c57: act = ACT_CC; break;
-                }
-                break;
-            }
-            if (id == 0x10024c42) { act = ACT_98_CLR25; break; }
-            if (id < 0x10024745) {
-                if (id == 0x10024744) { act = ACT_98_CLR25; break; }
-                if (id == 0x3d00d1) { act = ACT_98; break; }
-                if (id == 0x10024742) { act = ACT_98_CLR25; break; }
-            } else if (id == 0x10024749) { act = ACT_98_CLR25; break; }
-            break;
-        } else {
-            if (id < 0x3d3d000a) {
-                if (id == 0x3d3d0009) { act = ACT_98_160; break; }
-                if (id < 0x121a0002) {
-                    if (id == 0x121a0001) { act = ACT_98_14C; break; }
-                    if (id < 0x10de0172) {
-                        if (id == 0x10de0171) { act = ACT_CC; break; }
-                        switch (id) {
-                        case 0x10de0028: case 0x10de0029: case 0x10de002a: case 0x10de002b:
-                        case 0x10de002c: case 0x10de002d: case 0x10de002e: case 0x10de002f:
-                            act = ACT_14C; break;
-                        case 0x10de0100: case 0x10de0101: case 0x10de0102: case 0x10de0103:
-                            act = ACT_NONE; break;
-                        }
-                    } else if (id == 0x110b0004) { act = ACT_98; break; }
-                } else if (id < 0x121a0006) {
-                    if (0x121a0003 < id) { act = ACT_NONE; break; }
-                    if (id == 0x121a0002) { act = ACT_14C; break; }
-                    if (id == 0x121a0003) { act = ACT_NONE; break; }
-                } else if ((0x12d20017 < id) && (id < 0x12d2001a)) {
-                    act = ACT_15C_98_160; break;
-                }
-            } else {
-                if (0x53338a21 < id) {
-                    if (id != 0x53338a22) {
-                        if (id != 0x53339102) {
-                            if (id == 0x80867800) { act = ACT_98; break; }
-                            break;
-                        }
-                        act = ACT_S3; break;
-                    }
-                    act = ACT_150_14C; break;
-                }
-                if (0x53338a1f < id) { act = ACT_150_14C_154; break; }
-                if (id < 0x5333883e) {
-                    if (id == 0x5333883d) { act = ACT_98; break; }
-                    if (id == 0x3d3d000a) { act = ACT_14C; break; }
-                    if (id == 0x53335631) { act = ACT_98; break; }
-                } else if (id == 0x53338a01) { act = ACT_98; break; }
-            }
-        }
-    } while (false);
-
-    if (act == ACT_COMMON) {
-        // case_10024c45
-        if (((0x10025041 <= id) && (id <= 0x100250fe)) ||
-            ((0x10025241 <= id) && (id <= 0x100252fe)) ||
-            ((0x10025341 <= id) && (id <= 0x100253fe))) act = ACT_CLR25;
-        else if ((0x1002474d <= id) && (id <= 0x10024751)) act = ACT_98_CLR25;
-        else if ((0x10024c49 <= id) && (id <= 0x10024c53)) act = ACT_98_CLR25;
-        else act = ACT_NONE;
-    }
-
-    switch (act) {
-    case ACT_14C: *(uint*)(param_1 + 0x14c) = 1; break;
-    case ACT_CC: *(uint*)(param_1 + 0xcc) = 0xffff0000; break;
-    case ACT_98_15C: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x15c) = 1; break;
-    case ACT_CC_CLR24: *(uint*)(param_1 + 0xcc) = 0xffff0000; CLR24; break;
-    case ACT_CLR24: CLR24; break;
-    case ACT_98_CLR25: *(uint*)(param_1 + 0x98) = 1; CLR25; break;
-    case ACT_98: *(uint*)(param_1 + 0x98) = 1; break;
-    case ACT_98_160: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x160) = 1; CLR25; break;
-    case ACT_98_14C: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x14c) = 1; break;
-    case ACT_15C_98_160:
-        *(uint*)(param_1 + 0x15c) = 1; *(uint*)(param_1 + 0x98) = 1;
-        *(uint*)(param_1 + 0x160) = 1; CLR25; break;
-    case ACT_S3:
-        *(uint*)(param_1 + 0x74) = 0;
-        *(uint*)(param_1 + 0x7c) = 0;
-        *(uint*)(param_1 + 0x78) = 0;
-        *(uint*)(param_1 + 0x80) = 0;
-        *(uint*)(param_1 + 0xcc) = 0xffff0000;
-        *(uint*)(param_1 + 0x150) = 1;
-        *(uint*)(param_1 + 0x14c) = 1;
+    case 0x53339102:
+        caps.GuardBandLeft = 0.0f;
+        caps.GuardBandRight = 0.0f;
+        caps.GuardBandTop = 0.0f;
+        caps.GuardBandBottom = 0.0f;
+        caps.PixelShaderVersion = kNoPixelShaders;
+        // and the next two
+    case 0x53338a22:
+        info->dxtInHw = 1;
+    case 0x10de0020:
+    case 0x10de0028: case 0x10de0029: case 0x10de002a: case 0x10de002b:
+    case 0x10de002c: case 0x10de002d: case 0x10de002e: case 0x10de002f:
+    case 0x121a0002:
+    case 0x3d3d000a:
+        info->noRenderToTexture = 1;
         break;
-    case ACT_150_14C: *(uint*)(param_1 + 0x150) = 1; *(uint*)(param_1 + 0x14c) = 1; break;
-    case ACT_150_14C_154:
-        *(uint*)(param_1 + 0x150) = 1; *(uint*)(param_1 + 0x14c) = 1; *(uint*)(param_1 + 0x154) = 0; break;
-    case ACT_CLR25: CLR25; break;
-    }
-    return param_1;
 
-#undef CLR24
-#undef CLR25
-#undef ACT_NONE
-#undef ACT_COMMON
-#undef ACT_14C
-#undef ACT_CC
-#undef ACT_98_15C
-#undef ACT_CC_CLR24
-#undef ACT_CLR24
-#undef ACT_98_CLR25
-#undef ACT_98
-#undef ACT_98_160
-#undef ACT_98_14C
-#undef ACT_15C_98_160
-#undef ACT_S3
-#undef ACT_150_14C
-#undef ACT_150_14C_154
-#undef ACT_CLR25
+    // known cards that need nothing
+    case 0x102b0520: case 0x102b0521:
+        break;
+
+    case 0x121a0001:
+        caps.MaxSimultaneousTextures = 1;
+        info->noRenderToTexture = 1;
+        break;
+
+    case 0x10025144:
+        caps.RasterCaps &= ~(kRasterWFog | kRasterFogTable);
+        break;
+
+    case 0x10396326:
+    case 0x121a0004: case 0x121a0005:
+    case 0x10de0100: case 0x10de0101: case 0x10de0102: case 0x10de0103:
+        break;
+    case 0x121a0003:
+        break;
+
+    case 0x53338a20: case 0x53338a21:
+        info->dxtInHw = 1;
+        info->noRenderToTexture = 1;
+        info->flipNoVsync = 0;
+        break;
+
+    case 0x10330046:
+        caps.MaxSimultaneousTextures = 1;
+        info->noAdditiveAlpha = 1;
+        break;
+    case 0x1033002a:
+        caps.MaxSimultaneousTextures = 1;
+        info->noAdditiveAlpha = 1;
+        break;
+
+    case 0x10024742: case 0x10024744: case 0x10024749:
+    case 0x10024c42: case 0x10024c44: case 0x10024c47: case 0x10024c49:
+        caps.MaxSimultaneousTextures = 1;
+        caps.RasterCaps &= ~kRasterWFog;
+        break;
+
+    case 0x12d20018: case 0x12d20019:
+        info->noAdditiveAlpha = 1;
+        // and the next
+    case 0x104c3d07:
+    case 0x3d3d0009:
+        caps.MaxSimultaneousTextures = 1;
+        info->noSrcAlpha = 1;
+        caps.RasterCaps &= ~kRasterWFog;
+        break;
+
+    // no pixel shaders
+    case 0x10025157:
+        caps.PixelShaderVersion = kNoPixelShaders;
+        caps.RasterCaps &= ~(kRasterWFog | kRasterFogTable);
+        break;
+    case 0x10de0171: caps.PixelShaderVersion = kNoPixelShaders; break;
+    case 0x10390330: caps.PixelShaderVersion = kNoPixelShaders; break;
+    case 0x104a0010: caps.PixelShaderVersion = kNoPixelShaders; break;
+    case 0x10024c57: caps.PixelShaderVersion = kNoPixelShaders; break;
+
+    default:
+        if ((cardId >= 0x10025041 && cardId <= 0x100250fe) || (cardId >= 0x10025241 && cardId <= 0x100252fe)
+            || (cardId >= 0x10025341 && cardId <= 0x100253fe)) {
+            caps.RasterCaps &= ~kRasterWFog;
+        } else if ((cardId >= 0x1002474d && cardId <= 0x10024751) || (cardId >= 0x10024c49 && cardId <= 0x10024c53)) {
+            caps.MaxSimultaneousTextures = 1;
+            caps.RasterCaps &= ~kRasterWFog;
+        }
+        break;
+    }
+    return info;
 }
+
+} }
 
 // ---------------------------------------------------------------- 0x011f9250
 // PDB: rw::graphics::DevCapsManager::GetD3DDeviceCaps

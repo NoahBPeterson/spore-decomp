@@ -299,6 +299,7 @@ public:
 class COrder {
 public:
     float FUN_00ac7d10(float fAmount, int pAgent, int nZero);  // 0x00ac7d10
+    int FUN_00ac7ab0(float amount, COrder* container, int kind);   // 0x00ac7ab0
 };
 class cObj0xA8C {
 public:
@@ -1036,6 +1037,7 @@ public:
     int   FUN_00c245e0(i32_s00c2_5a50 a, i32_s00c2_5a50 b, f32 c, i32_s00c2_5a50 d, i32_s00c2_5a50 e, i32_s00c2_5a50 f); // 0x00c245e0
 
     // slice targets
+    bool  TakeNewBundle(int kind);  // 0x00c25530
     bool  FUN_00c25a50(void* pTree);
     void  FUN_00c25f80();  // 0x00c25f80 (cSPCreatureCitizen::FUN_00c25f80)
     i32_s00c2_5a50   FUN_00c26120();  // 0x00c26120 (cSPCreatureCitizen::FUN_00c26120)
@@ -1544,8 +1546,6 @@ struct cSPCreatureBase_s00c1_7350
     __forceinline int WaitForAnimEventOrEnd(int ev, u32* out, int a, int b, int c) { return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(ev, out, a, b, c); } // 0x00c14ef0
 
     __forceinline void  FUN_00c24040(void*);                        // 0x00c24040
-    bool  DetachBodyEffectById(void*, void*);         // 0x00c15150
-    void  CreateBodyEffectChecked2(int, void*, int, void*, int); // 0x00c17d60
     unsigned int CreateBodyEffectChecked2(bool isShown, unsigned int index, unsigned int model, unsigned int effectId, unsigned int count);
     __forceinline void* FUN_00c0dfb0(void* key) { return ((CCM_s00c0_ddb0*)this)->dfb0((int)key); }                        // 0x00c0dfb0
     void  FUN_00c0de60(void*, void*);                 // 0x00c0de60
@@ -1553,33 +1553,9 @@ struct cSPCreatureBase_s00c1_7350
     bool  IsLeader();                                 // 0x00c232d0
     __forceinline char FUN_00c0b780() { return ::FUN_00c0b780((Simulator::cCreatureBase*)this); }  // 0x00c0b780
 };
-struct XformMsg48
-{
-    u16   mField00;
-    u16   mField02;                                   // incremented by 1 before SetXform
-    u32   mField04;
-    u16   mField08;
-    u16   mField0A;
-    u32   mField0C;
-    float mField10;                                   // the distance
-    u32   mField14;
-    u32   mField18;
-    u32   mField1C;
-    u32   mField20;
-    u32   mField24;
-    u32   mField28;
-    u32   mField2C;
-    u32   mField30;
-    u32   mField34;
-
-    void  FUN_00434040();                             // 0x00434040 ctor
-};
                       // 0x00c9cec0
 struct Community48 { void* FUN_00c00650(); };         // 0x00c00650 (ecx = cCommunity*)
 namespace nSPCreatureAnim { struct creature_part_caps_holder { bool GetCapCreature(unsigned long, bool) const; }; } using ::nSPCreatureAnim::creature_part_caps_holder;    // 0x009b3050 (ecx = effect+0x150)
-struct BundleList48 { __forceinline u32 FUN_00cee330() { return (u32)((const SP::cGameBundleContainer_s00cee330*)this)->GetBundle(); } };          // 0x00cee330 (ecx = self+0x34)
-struct Pair48 { void* a; void* b; };                  // 8-byte {bt, interactor} pair
-struct ObjTiny48 { u32 FUN_00ac7ab0(float, void*, u32); };  // 0x00ac7ab0 (ecx = object)
 extern "C" void  __cdecl FUN_00c10330(void*, u32, void*, int, void*, int) throw(...);  // 0x00c10330
 // stand-in members that are the functions defined above under other names
 float FUN_00c0c070();   // 0x00c0c070
@@ -1605,54 +1581,6 @@ __forceinline void cSPCreatureBase_s00c1_7350::FUN_00c24040(void* pTree) { ((Cit
 __forceinline void* cSPCreatureBase_s00c1_7350::FUN_00c23f80(int a, int b, int c, void* d) { return (void*)((CitizenCall*)this)->FUN_00c23f80(a, b, c, (u32)d); }
 static __forceinline void FUN_00c24110(cCreatureCitizen* pCitizen) { FUN_00c24110((CitizenCall*)pCitizen); }
 static __forceinline void ForceOrdersUpdate(cCreatureCitizen* pCitizen) { ((cSPCreatureCitizen_s00c2_5a50*)pCitizen)->ForceOrdersUpdate(); }
-typedef void* (__thiscall* FnPtrThis)(void*);
-typedef void  (__thiscall* FnMsgThis)(void*, void*);
-typedef void  (__thiscall* Fn3This)(void*, int, void*, int);
-#define G1485378  (*(const float*)0x01485378)   //  _HK_REAL_ZERO
-#define G1581334  (*(const float*)0x01581334)   //  dist multiplier (0.0)
-#define G1581338  (*(const float*)0x01581338)   //  dist reset value (0.0)
-#define G168dcc8  (*(const float*)0x0168dcc8)
-#define G168dccc  (*(const float*)0x0168dccc)
-#define G168dcd0  (*(const float*)0x0168dcd0)
-__forceinline static void SpawnTail48(cSPCreatureBase_s00c1_7350* self, u32 d)
-{
-    void* btv = self->mpBehaviorTreeData;
-    char* eff = (char*)btv + 0x2735300;
-    self->FUN_00c24040(btv);
-    self->DetachBodyEffectById(eff, (void*)d);
-    if (btv == self->mpBehaviorTreeData)
-        self->mFoodValue = 0;
-
-    void* rr = ((FnPtrThis)((void**)self->mSubC0Vtbl)[0x68 / 4])((char*)self + 0xc0);
-    float dist = (*(float*)((char*)rr + 0x14) - *(float*)((char*)rr + 8)) * G1581334;
-    self->CreateBodyEffectChecked2(0, btv, 0, eff, 1);
-
-    void* found = self->FUN_00c0dfb0(eff);
-    if (found == 0)
-        return;
-    if (self->mField1014 == 0)
-        return;
-
-    int   a   = *(int*)((char*)found + 8);
-    char* t   = (char*)self->mFieldB54;
-    char* u   = *(char**)(t + 0x17c);
-    char* v   = *(char**)(u + 0x2e4);
-    void* val = *(void**)(v + a * 0x2bc);
-    ((SP::cSPCreatureCitizen*)self)->SetGraspedEffectOffsets((nSPCreatureAnim::creature_body_static_data const*)val, (nSPCreatureAnim::creature_effect*)found);
-    self->FUN_00c23f80(0, 0, a, 0);
-
-    void* o8c = *(void**)((char*)found + 0x8c);
-    if (o8c == 0)
-        return;
-    XformMsg48 msg;
-    msg.FUN_00434040();
-    o8c = *(void**)((char*)found + 0x8c);
-    ((FnMsgThis)((void**)o8c)[0x20 / 4])(o8c, &msg);
-    *(u16*)&msg.mField02 += 1;
-    msg.mField10 = dist;
-    o8c = *(void**)((char*)found + 0x8c);
-    ((FnMsgThis)((void**)o8c)[0x18 / 4])(o8c, &msg);
-}
 // ---- items of slice s00c24e80 end
 
 // ---- items of slice s00c278e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3574,86 +3502,95 @@ bool SP::cSPCreatureCitizen::ApplyOrder(unsigned int arg1, bool arg2)
     return (bool)((unsigned char)((bool)((C_00c123f0_s00c25480*)this)->FUN_00c123f0(46371328)));
 }
 
-// @ 0x00c25530
-bool __fastcall FUN_00c25530(void* self_, int, u32 param_2)
+// SetCurrentToolEffect with no tool: takes the effect of the old one away.
+static __forceinline void PutToolAway(cSPCreatureBase_s00c1_7350* self)
 {
-    cSPCreatureBase_s00c1_7350*    self    = (cSPCreatureBase_s00c1_7350*)self_;
-    BundleList48* bundles = (BundleList48*)&self->mBundleListBase;
-    u32 local44 = 0xffffffff;
-    Pair48 pair;
-    int iVar4 = ((S_00c0f4f0*)self)->Count();        // signed in retail (jg/jl on ebx)
+    const u32 index = (u32)self->mpBehaviorTreeData;
+    ((CitizenCall*)self)->FUN_00c24040(index);
+    const u32 effectId = index + 0x2735300;
+    ((void(__thiscall*)(void*, u32, int))&::FUN_00c15150)(self, effectId, 1);
+    if (index == (u32)self->mpBehaviorTreeData)
+        self->mFoodValue = 0;
 
-    if (*(float*)(*(char**)&self->mFieldB20 + 0x590) == G1485378)   // _HK_REAL_ZERO
-        iVar4 = 1;
-
-    if (bundles->FUN_00cee330() != 0)
-    {
-        if (iVar4 > 2 || (self->mFoodValue == 0 && iVar4 >= 2))
-        {
-            if (self->AnimationFinished(0x2c39200) != 0 && self->AnimationFinished(0x66e50fc) != 0)
-                return 1;
-            return 0;
+    const cSPBoundingBox* const bounds = ((ToolLocomotion*)&self->mSubC0Vtbl)->GetBounds();
+    const float scale = (bounds->mMax.z - bounds->mMin.z) * *(const float*)g_01581334;
+    self->CreateBodyEffectChecked2(false, index, 0, effectId, 1);
+    ToolEffect* const effect = (ToolEffect*)((CCM_s00c0_ddb0*)self)->dfb0(effectId);
+    if (effect && self->mField1014) {
+        char* const parts = *(char**)(*(char**)((char*)self->mFieldB54 + 0x17c) + 0x2e4);
+        const nSPCreatureAnim::creature_body_static_data* const body = *(nSPCreatureAnim::creature_body_static_data**)(parts + effect->mPart * 0x2bc);
+        ((SP::cSPCreatureCitizen*)self)->SetGraspedEffectOffsets(body, (nSPCreatureAnim::creature_effect*)effect);
+        ((CitizenCall*)self)->FUN_00c23f80(0, 0, effect->mPart, 0);
+        if (effect->mpVisual) {
+            XformMsg transform;
+            effect->mpVisual->GetSourceTransform((EA::Swarm::cTransform*)&transform);
+            ((cSPTransform&)transform).SetScale(scale);
+            effect->mpVisual->SetSourceTransform((const EA::Swarm::cTransform&)transform);
         }
-        if (self->mFoodValue == 0)
-        {
-            if (self->mField1002 != 1)
-                return self->AnimationFinished(0x4ffb325);   // bool: raw eax, not zero-extended
-            if (self->TestFlag(0x4ffb325) == 0)
-            {
-                self->PlayAnimation(0x4ffb325, 1, self->mpInteractor);
-                return 0;
+    }
+}
+
+extern "C" unsigned char g_0168dcc8[];                       // 0x0168dcc8, a zero cSPVector3
+// 0x00c234a0 takes the point by value
+static __forceinline void SetToolTarget(cCreatureBase* creature, const cSPVector3& target) { (creature->*(void (cCreatureBase::*)(cSPVector3))&cCreatureBase::SetToolTarget)(target); }
+
+// Makes the citizen take a new, empty bundle of the given kind into its hands; a citizen with a tool puts the tool away first. True when both
+// animations are over.
+// @ 0x00c25530
+bool cSPCreatureCitizen_s00c2_5a50::TakeNewBundle(int kind)
+{
+    cSPCreatureBase_s00c1_7350* const self = (cSPCreatureBase_s00c1_7350*)this;
+    int graspers = ((S_00c0f4f0*)this)->Count();
+    if (*(const float*)((const char*)mp_b20 + 0x590) == 0.0f)
+        graspers = 1;
+
+    const SP::cGameBundleContainer_s00cee330* const container = (const SP::cGameBundleContainer_s00cee330*)&mSub_034;
+    if (container->GetBundle() && (graspers > 2 || mnCurTool_ffc == 0)) {
+        if (graspers >= 2)
+            return AnimationFinished(0x2c39200) && AnimationFinished(0x66e50fc);
+        if (mb_1002 == 1) {
+            if (!FUN_00c0e0c0(0x4ffb325)) {
+                self->PlayAnimation(0x4ffb325, 1, mpInteract_fc8);
+                return false;
             }
-            param_2 = 0xffffffff;
-            if (self->WaitForAnimEventOrEnd(0xbfa50b5a, &param_2, 0x4ffb325, 0, 1) == 0)
-                return 0;
-            ((cCreatureBase*)self)->SetToolTarget(G168dcc8, G168dccc, G168dcd0);
-            return 0;
+            u32 when = 0xffffffff;
+            if (((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(0xbfa50b5a, &when, 0x4ffb325, 0, 1))
+                SetToolTarget((cCreatureBase*)this, *(const cSPVector3*)g_0168dcc8);
+            return false;
         }
+        return AnimationFinished(0x4ffb325);
     }
 
-    if (self->TestFlag(0x66e50fc) == 0 && self->TestFlag(0x2c39200) == 0)
-    {
-        if (bundles->FUN_00cee330() != 0)
-        {
-            if (iVar4 <= 2 && self->mFoodValue != 0)
-                self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
-            return 0;
-        }
-        if (iVar4 == 2)
-        {
-            if (self->mFoodValue != 0)
-            {
-                u32 pa = (u32)self->PlayAnimation(0x66e50fc, 1, (void*)0xffffffff);
-                pair.a = self->mpBehaviorTreeData;
-                pair.b = self->mpInteractor;
-                FUN_00c10330(self_, pa, &pair, 2, &pair, 2);
-                return 0;
+    if (!FUN_00c0e0c0(0x66e50fc) && !FUN_00c0e0c0(0x2c39200)) {
+        if (!container->GetBundle()) {
+            if (graspers == 2 && mnCurTool_ffc != 0) {
+                const int animation = ((CreatureBase*)this)->PlayAnimation(0x66e50fc, true, -1);
+                void* targets[2];
+                targets[0] = mpBT_fc4;
+                targets[1] = mpInteract_fc8;
+                FUN_00c10330(this, animation, targets, 2, targets, 2);
+            } else if (graspers == 1) {
+                self->PlayAnimation(0x2c39200, 1, mpBT_fc4);
+            } else {
+                self->PlayAnimation(0x2c39200, 1, mpInteract_fc8);
             }
+        } else if (graspers <= 2 && mnCurTool_ffc != 0) {
+            self->PlayAnimation(0x2c39200, 1, mpBT_fc4);
         }
-        else if (iVar4 == 1)
-        {
-            self->PlayAnimation(0x2c39200, 1, self->mpBehaviorTreeData);
-            return 0;
-        }
-        self->PlayAnimation(0x2c39200, 1, self->mpInteractor);
-        return 0;
+        return false;
     }
 
-    local44 = 0xffffffff;
-    if (self->mFoodValue != 0 && (iVar4 == 2 || self->mField1002 == 0))
-    {
-        u32 sig = (bundles->FUN_00cee330() != 0) ? 0x7d7502fc : 0xe95450e;
-        if (self->WaitForAnimEventOrEnd(sig, &local44, 0xffffffff, 0, 1) != 0)
-            SpawnTail48(self, 1);
+    u32 when = 0xffffffff;
+    if (mnCurTool_ffc != 0 && (graspers == 2 || mb_1002 == 0)
+        && (container->GetBundle() ? ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(0x7d7502fc, &when, 0xffffffff, 0, 1)
+                                   : ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(0xe95450e, &when, 0xffffffff, 0, 1)))
+        PutToolAway(self);
+    if (!container->GetBundle() && ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(0x7d7502fc, &when, 0xffffffff, 0, 1)) {
+        if (graspers == 1)
+            PutToolAway(self);
+        ((COrder*)SP::BundleManager())->FUN_00ac7ab0(0.0f, (COrder*)container, kind);
     }
-    if (bundles->FUN_00cee330() == 0 &&
-        self->WaitForAnimEventOrEnd(0x7d7502fc, &local44, 0xffffffff, 0, 1) != 0)
-    {
-        if (iVar4 == 1)
-            SpawnTail48(self, iVar4);
-        ((ObjTiny48*)SP::BundleManager())->FUN_00ac7ab0(G1581334, bundles, param_2);
-    }
-    return 0;
+    return false;
 }
 
 // @ 0x00c25a50

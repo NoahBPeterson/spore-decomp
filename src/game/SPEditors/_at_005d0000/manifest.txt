@@ -12,3 +12,4 @@
 ../src/game/SPEditors/_at_005d0000.cpp  @FUN_005dbc70@8  005dbc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005d0000.cpp  ?HandleUIMessage@cSPEditorKeyWinProc_s005dbd20@SP@@UAE_NPAUIWindow_s005dbd20@UTFWin@EA@@ABUMessage_s005dbd20@45@@Z  005dbef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_005d0000.cpp  ?HandleUIMessage@cSPEditorInputWinProc_s005dbd20@SP@@UAE_NPAUIWindow_s005dbd20@UTFWin@EA@@ABUMessage_s005dbd20@45@@Z  005dbf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_005d0000.cpp  ?CrossSideCcw@@YA_NPAM00@Z  005d4ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

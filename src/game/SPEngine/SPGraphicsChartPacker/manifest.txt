@@ -40,3 +40,4 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _FUN_006de580  006de580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?PopHeapCR@@YAXPAUcClusterRect_s006d_eee0@SP@@0UClusterAreaLess@@@Z  006deb70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?ScaleCluster@ChartSet@@QAEXPAUCluster@@M@Z  006dec60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BuildSpans@ChartSet@@QAE_NPAUCluster@@@Z  006e0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

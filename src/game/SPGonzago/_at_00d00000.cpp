@@ -167,20 +167,8 @@ struct PropObj {
     u8  mPad00[0x12];
     u16 mn12;                            // +0x12
 };
-struct Request84D0 {
-    u32 mn00;
-    u32 mn04;
-    u32 mn08;
-};
-struct Props84D0 {
-    CString14 mStr00;                    // +0x00
-    CString14 mStr14;                    // +0x14
-    u32       mn28;
-    u32       mn2C;
-    u8        mb30;
-};
 struct Obj84D0 {
-    int Do(Request84D0* req, Props84D0* out);
+    int GetToolProblem(const ToolKey_d07e40* pKey, ToolRollover_d07e40* pRollover);   // 0x00d084d0
 };
 // ---- items of slice s00d084d0 end
 
@@ -896,141 +884,84 @@ int C103::CanAffordEmpire(const ToolKey_d07e40* pKey, ToolRollover_d07e40* pRoll
     return 2;
 }
 
-// @ 0x00d084d0
-int Obj84D0::Do(Request84D0* req, Props84D0* out)
+static __forceinline void SetWarning_d084d0(ToolRollover_d07e40* pRollover, int nTitle, int nText)
 {
-    void* self = (void*)this;
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop != 0) {
-        void* old = prop;
-        prop = 0;
-        ((FnV)(*(void***)old)[4 / 4])(old);
+    if (pRollover) {
+        ((SP::cString*)pRollover->mTitle)->Load(0x496bfb26, nTitle, 0);
+        ((SP::cString*)pRollover->mText)->Load(0x496bfb26, nText, 0);
+        pRollover->mnIcon = 0x19788c55;
+        pRollover->mnColor = 0xffff0000;
     }
-    ((FnGet3)(*(void***)pm)[0x2c / 4])(pm, req->mn00, req->mn08, &prop);
+}
 
-    u32 key = 0;
-    if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)prop, 0x2196ad5, &key)) {
-        switch (key) {
-        case 0x42bf8c1d:
+// @ 0x00d084d0
+// The same question for the tools of this economy: 1 if the tool can be used, or the reason why not.
+int Obj84D0::GetToolProblem(const ToolKey_d07e40* pKey, ToolRollover_d07e40* pRollover)
+{
+    CityEconomy_d07e40* const pEconomy = (CityEconomy_d07e40*)this;
+    PropertyListRef_d07e40 properties;
+    PropertyManager_d07e40* const pManager = (PropertyManager_d07e40*)SP::PropertyManager();
+    pManager->GetPropertyList(pKey->mnInstance, pKey->mnGroup, properties.AsPPTypeParam());
+
+    u32 nTool;
+    if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)properties.mpObject, 0x2196ad5, &nTool)) {
+        switch (nTool) {
         case 0x2b885df4:
-            goto done1;
-        case 0x142462a:
-            if (!((FnC2)(*(void***)self)[0xc / 4])(self, 2, 1)) {
-                if (out) {
-                    ((CString14*)out)->Load(0x496bfb26, 0x10a, 0);
-                    out->mStr14.Load(0x496bfb26, 0x20a, 0);
-                    out->mn2C = 0xb879e6e8;
-                    out->mn28 = 0xff00ff00;
-                }
-                goto done4;
-            }
-            if (((FnC2)(*(void***)self)[0xc / 4])(self, 7, 1))
-                goto fallback;
-            if (out) {
-                ((CString14*)out)->Load(0x496bfb26, 0x108, 0);
-                out->mStr14.Load(0x496bfb26, 0x208, 0);
-                out->mn2C = 0x19788c55;
-                out->mn28 = 0xffff0000;
-            }
-            goto done4;
-        case 0xfcafd26:
-            goto done2;
-        case 0x4d863c8b:
-            goto fallback;
+        case 0x42bf8c1d:
+            return 1;
         case 0x81c74dbc:
-            if (req->mn00 == 0x115fa309) {
-                if (out) {
-                    ((CString14*)out)->Load(0x496bfb26, 0x109, 0);
-                    out->mStr14.Load(0x496bfb26, 0x209, 0);
-                    out->mn2C = 0xb879e6e8;
-                    out->mn28 = 0xff00ff00;
-                }
-                goto done4;
+            if (pKey->mnInstance == 0x115fa309) {
+                SetProblem_d07e40(pRollover, 0x109, 0x209);
+                return 4;
             }
-            if (!((FnC2)(*(void***)self)[0xc / 4])(self, 1, 1)) {
-                if (out) {
-                    ((CString14*)out)->Load(0x496bfb26, 0x103, 0);
-                    out->mStr14.Load(0x496bfb26, 0x203, 0);
-                    out->mn2C = 0xb879e6e8;
-                    out->mn28 = 0xff00ff00;
-                }
-                goto done4;
+            if (!pEconomy->CanAfford(1, 1)) {
+                SetProblem_d07e40(pRollover, 0x103, 0x203);
+                return 4;
             }
-            if (((FnC2)(*(void***)self)[0xc / 4])(self, 7, 1))
-                goto fallback;
-            if (out) {
-                ((CString14*)out)->Load(0x496bfb26, 0x108, 0);
-                out->mStr14.Load(0x496bfb26, 0x208, 0);
-                out->mn2C = 0x19788c55;
-                out->mn28 = 0xffff0000;
+            if (!pEconomy->CanAfford(7, 1)) {
+                SetWarning_d084d0(pRollover, 0x108, 0x208);
+                return 4;
             }
-            goto done4;
+            break;
+        case 0x142462a:
+            if (!pEconomy->CanAfford(2, 1)) {
+                SetProblem_d07e40(pRollover, 0x10a, 0x20a);
+                return 4;
+            }
+            if (!pEconomy->CanAfford(7, 1)) {
+                SetWarning_d084d0(pRollover, 0x108, 0x208);
+                return 4;
+            }
+            break;
         case 0x8bfac054: {
-            u32 v = 0;
-            if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList *)prop, 0x5338876f, &v) && v == 0x98e03c0d) {
-                if (out) {
-                    ((CString14*)out)->Load(0x496bfb26, 0x10d, 0);
-                    out->mStr14.Load(0x496bfb26, 0x20d, 0);
-                    out->mn2C = 0xb879e6e8;
-                    out->mn28 = 0xff00ff00;
-                }
-                goto done6;
+            u32 nKind = 0;
+            if (SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)properties.mpObject, 0x5338876f, &nKind) && nKind == 0x98e03c0d) {
+                SetProblem_d07e40(pRollover, 0x10d, 0x20d);
+                return 6;
             }
-            if (!((FnC2)(*(void***)self)[0xc / 4])(self, 6, 1)) {
-                if (out) {
-                    ((CString14*)out)->Load(0x496bfb26, 0x106, 0);
-                    out->mStr14.Load(0x496bfb26, 0x206, 0);
-                    out->mn2C = 0xb879e6e8;
-                    out->mn28 = 0xff00ff00;
-                }
-                goto done5;
+            if (!pEconomy->CanAfford(6, 1)) {
+                SetProblem_d07e40(pRollover, 0x106, 0x206);
+                return 5;
             }
-            goto done1;
+            return 1;
         }
+        case 0x4d863c8b:
+            break;
+        case 0xfcafd26:
+            return 2;
         default:
-            goto done2;
+            return 2;
         }
     }
 
-fallback:
-    {
-        void* sub = 0;
-        u32 v = 0;
-        if (prop != 0 &&
-            ((FnGet2)(*(void***)prop)[0x24 / 4])(prop, 0x2166464, &sub) &&
-            ((PropObj*)sub)->mn12 == 9) {
-            v = *((EA::Variant*)sub)->GetInt();
+    if (!pEconomy->CanAfford(0, GetIntProperty_d07e40(properties.mpObject, 0x2166464))) {
+        if (pRollover) {
+            ((SP::cString*)pRollover->mTitle)->Load(0x496bfb26, 0x101, 0);
+            ((SP::cString*)pRollover->mText)->Load(0x496bfb26, 0x201, 0);
+            pRollover->mnIcon = 0;
+            pRollover->mbShowCost = true;
         }
-        if (((FnC2)(*(void***)self)[0xc / 4])(self, 0, v))
-            goto done1;
-        if (out) {
-            ((CString14*)out)->Load(0x496bfb26, 0x101, 0);
-            out->mStr14.Load(0x496bfb26, 0x201, 0);
-            out->mn2C = 0;
-            out->mb30 = 1;
-        }
-        goto done2;
+        return 2;
     }
-
-done1:
-    if (prop != 0)
-        ((FnV)(*(void***)prop)[4 / 4])(prop);
     return 1;
-done2:
-    if (prop != 0)
-        ((FnV)(*(void***)prop)[4 / 4])(prop);
-    return 2;
-done4:
-    if (prop != 0)
-        ((FnV)(*(void***)prop)[4 / 4])(prop);
-    return 4;
-done5:
-    if (prop != 0)
-        ((FnV)(*(void***)prop)[4 / 4])(prop);
-    return 5;
-done6:
-    if (prop != 0)
-        ((FnV)(*(void***)prop)[4 / 4])(prop);
-    return 6;
 }

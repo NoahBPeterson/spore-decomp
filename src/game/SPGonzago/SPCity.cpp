@@ -15841,8 +15841,8 @@ struct cNoun_s00be5740 {
 
   u32        pad04[12];
   cSub34     sub34;
-  u32        pad38[58];
-  cCombatant_s00be5740 combat;
+  u8         pad38[0x588 - 0x38];
+  cCombatant_s00be5740 combat;                    // +0x588
 };
 
 struct cActionCircle_s00be5740 {
@@ -15902,7 +15902,6 @@ struct cRaidBeh {
   cActionCircle_s00be5740 circle450;
   cActionCircle_s00be5740 circle4b4;
   u8     b518;
-  u32    pad519[35];
   Vec3   v51c;
   u32    pad528[20];
   u32    p578;
@@ -15916,7 +15915,7 @@ struct cRaidBeh {
   cCityTimer timer6e8;
   u32    pad708[22];
   u8     mFlag760;
-  u32    pad761[11];
+  u32    pad764[10];
   u32    p78c;
 
   __forceinline u8 FUN_00c004c0(u32 which) { return ((bool (__thiscall*)(void*, int))&::FUN_00c004c0)(this, (int)which); }
@@ -16262,81 +16261,120 @@ void City_s00be_5be0::SetStage(int stage, int argument)
     }
 }
 
+// What a city asks for when its next vehicle, building or turret is due, and what it is told then.
+static __forceinline u32 WantedKey_s00be5dd0(s32 kind)
+{
+  switch (kind) {
+  case 1:  return 0x1a56aba;
+  case 2:  return 0x18ea2cc;
+  default: return 0x18eb106;
+  }
+}
+static __forceinline u32 WantedMessage_s00be5dd0(s32 kind)
+{
+  switch (kind) {
+  case 1:  return 0x1a55e4d;
+  case 2:  return 0xecade42;
+  default: return 0xff10521;
+  }
+}
+struct cEraseTag_s00be5dd0 {};
+struct cNounCaster_s00be5dd0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual void v50(); virtual void v54(); virtual void v58();
+  virtual void* Query(u32 id);                    // +0x5c
+};
+struct cAgentVector_s00be5dd0 { void** mpBegin; void** mpEnd; };
+// 0x00be2070, with the notification written out: removes the given agent, or else the first one.
+static __forceinline void RemoveAgent_s00be5dd0(cRaidBeh* self, void* agent)
+{
+  cAgentVector_s00be5dd0* const agents = (cAgentVector_s00be5dd0*)&self->slot354Begin;
+  void** const begin = agents->mpBegin;
+  if (begin == agents->mpEnd)
+    return;
+  void* noun = agent;
+  if (!noun) {
+    void* const& first = *self->slot354Begin;
+    if (!first)
+      return;
+    cNounCaster_s00be5dd0* const caster = (cNounCaster_s00be5dd0*)((char*)first + 0x588);
+    if (!caster)
+      return;
+    noun = caster->Query(0x436f315);
+    agent = noun;
+    if (!noun)
+      return;
+  }
+  self->circle4b4.RemoveAgent(noun);
+  ::SP::NounManager()->RemoveNoun(NounData(noun));
+  cEraseTag_s00be5dd0 tag;
+  ((void (__cdecl*)(void*, void**, cEraseTag_s00be5dd0))(int (__cdecl*)(RefPtrVector*, const RefPtr*))&EraseRefValue)(agents, &agent, tag);
+  if (GetCurrentGameMode() == 0x01654c05 && self->p2f0)
+    ((CityDataStub*)self->p2f0)->FUN_00ff2810(self, ((ActivePlanetStub*)FUN_01021260())->m13c);
+}
+
 // @ 0x00be5dd0
 void cRaidBeh::FUN_00be5dd0()
 {
+  cAgentVector_s00be5dd0& agents = *(cAgentVector_s00be5dd0*)&slot354Begin;
   s32 live = 0;
-  while (slot354Begin != slot354End) {
-    cNoun_s00be5740* n = (cNoun_s00be5740*)*slot354Begin;
-    if (n != 0) {
-      if (n->combat.GetDamageState() != 2)
-        live++;
-      FUN_00be2070(n, 0);
-      continue;
+  while (slot354Begin != agents.mpEnd) {
+    cNoun_s00be5740* const noun = (cNoun_s00be5740*)*slot354Begin;
+    if (noun) {
+      if (noun->combat.GetDamageState() != 2)
+        ++live;
+      FUN_00be2070(noun, 0);
+    } else {
+      RemoveAgent_s00be5dd0(this, noun);
     }
-    break;
   }
 
-  for (s32 i = 0; i < live; i++) {
+  for (s32 i = 0; i < live; ++i) {
     if (i < FUN_00bd8b10())
       FUN_00be3850();
   }
 
-  s32 count = (s32)(p344 - p340);
-  for (s32 i = 0; i < count; i++) {
-    cNoun_s00be5740* n = p340[i];
-    if (n == p320)
-      continue;
-    if (n->v0c(0x436f315) != 0)
-      continue;
-    circle3ec.RemoveAgent(p340[i]);
+  const s32 count = (s32)(p344 - p340);
+  for (s32 i = 0; i < count; ++i) {
+    cNoun_s00be5740* const noun = p340[i];
+    if (noun != p320 && !noun->v0c(0x436f315))
+      circle3ec.RemoveAgent(p340[i]);
+  }
+  for (s32 i = 0; i < count; ++i) {
+    cNoun_s00be5740* const noun = p340[i];
+    if (noun != p320 && !noun->v0c(0x436f315)) {
+      const int wanted = ((::CStub*)this)->FUN_00bdb590((int*)p340[i]->v20(), 0);
+      if (wanted)
+        p340[i]->sub34.v38((void*)(wanted + 0xc));
+      FUN_00be3500(p340[i], 0);
+    }
   }
 
-  for (s32 i = 0; i < count; i++) {
-    cNoun_s00be5740* n = p340[i];
-    if (n == p320)
-      continue;
-    if (n->v0c(0x436f315) != 0)
-      continue;
-    u32 key = (u32)n->v20();
-    void* x = FUN_00bdb590(key, 0);
-    if (x != 0)
-      ((cSub34*)((u8*)n + 0x34))->v38((u8*)x + 0xc);
-    FUN_00be3500(n, 0);
-  }
-
-  u8 awarded = 0;
+  bool bAwarded = false;
   while (mCountdown670 > 0) {
-    s32 bestIndex = -1;
+    s32 bestKind = -1;
     s32 bestValue = 0;
-    for (s32 i = 0; i < 3; i++) {
-      u32 key;
-      if (i == 1)      key = 0x1a56aba;
-      else if (i == 2) key = 0x18ea2cc;
-      else             key = 0x18eb106;
-      s32 val = 0;
-      if ((s32)FUN_00bdb590(key, (u32)&val) != 0 && val > bestValue) {
-        bestValue = val;
-        bestIndex = i;
+    for (s32 i = 0; i < 3; ++i) {
+      s32 value;
+      if (FUN_00bdb590(WantedKey_s00be5dd0(i), (u32)&value) && value > bestValue) {
+        bestValue = value;
+        bestKind = i;
       }
     }
-    if (bestIndex != -1) {
-      u32 key2, tag2;
-      if (bestIndex == 1)      { key2 = 0x1a56aba; tag2 = 0x1a55e4d; }
-      else if (bestIndex == 2) { key2 = 0x18ea2cc; tag2 = 0xecade42; }
-      else                     { key2 = 0x18eb106; tag2 = 0xff10521; }
-      FUN_00be53b0(key2, tag2);
-      awarded = 1;
+    if (bestKind != -1) {
+      FUN_00be53b0(WantedKey_s00be5dd0(bestKind), WantedMessage_s00be5dd0(bestKind));
+      bAwarded = true;
     }
-    mCountdown670--;
+    --mCountdown670;
   }
 
   FUN_00be2440(this, 0, 0);
-
-  if (awarded && GetCurrentGameMode() == 0x01654c05 && p2f0 != 0) {
-    FUN_010212a0_stub();
-    FUN_00ff2810(p2f0, 0);
-  }
+  if (bAwarded && GetCurrentGameMode() == 0x01654c05 && p2f0)
+    ((CityDataStub*)p2f0)->FUN_00ff2810(this, (int)::SP::GetActivePlanetRecord());
 }
 
 // @ 0x00be60a0

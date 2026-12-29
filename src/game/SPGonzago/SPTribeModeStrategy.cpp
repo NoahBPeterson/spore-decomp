@@ -464,7 +464,7 @@ void FreeButtonTable();  // 0x00d48ae0
 void          FUN_00b16270(void* p);                          // 0x00b16270
 void          FUN_00b13bb0(void* a, void* b);                 // 0x00b13bb0
 static __forceinline void* FUN_00b6f0c0(int a) { return (void*)&SP::cSPIdentity::GetIDColor(a); }
-cSPColorRGB*  AdjustColor(cSPColorRGB* out, float r, float g, float b, float minS, float minL); // 0x00b6e4b0
+cSPColorRGB  AdjustColor(cSPColorRGB color, float minS, float minL); // 0x00b6e4b0
 void          SetBaseColor(cSPColorRGB col);                  // 0x00b6f140
 void          MarkNearestColors();                            // 0x00b6f180
 uint32_t      FUN_00b316c0();                                 // 0x00b316c0 (superseded by CTimeMgr)

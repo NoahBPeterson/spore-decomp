@@ -4,3 +4,4 @@
 ../src/game/RenderWare/rwgdevcaps.cpp  ?FUN_011f9250@@YAPAXPAHPAD@Z  011f9250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdevcaps.cpp  ?f011f94a0@@YAII@Z  011f94a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/RenderWare/rwgdevcaps.cpp  ?f011f8bc0@@YAXPAHI@Z  011f8bc0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/rwgdevcaps.cpp  ?DefaultDevCapFilterCallback@graphics@rw@@YAPAVDeviceInfo@12@PAV312@@Z  011f8dc0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -29,8 +29,14 @@ using SP::cSPAssetData;
 #include "SP/cPropertyList.h"
 #include "EA/Variant.h"
 #include "SPEngine/RefPtr.h"
+#include "EA/Messaging/Server.h"
+#include "SP/SlotMessage.h"
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern const wchar_t kEmptyString16[];
+extern wchar_t gEmptyString16[];   // 0x01667bac
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
 extern "C" char kMapDescriptionVtable[];
 struct cUIMissionCardPanel_s00e1_d020 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
@@ -586,7 +592,9 @@ struct PatchElem {
     uint32* vec1End;     // +0x18
     char    pad1c[0x2c - 0x1c];
     uint8_t flag2c;      // +0x2c (cleared per element)
-    char    pad2d[0x38 - 0x2d];
+    uint8_t mbInstalled; // +0x2d
+    char    pad2e[0x38 - 0x2e];
+    const cWString& ContentId() const { return (const cWString&)vec1Begin; }
 
     void* Destroy(unsigned flags);   // 0x00e206b0 (vector deleting dtor, ret 4)
 };
@@ -614,9 +622,16 @@ struct PatchMgr : ContentValidationSummarizer {
     virtual void v18();
     virtual void v1c();
     void*    hModule;    // +0x08 (HMODULE)
-    char     pad0c[0x20 - 0x0c];
+    char     pad0c[0x10 - 0x0c];
+    bool (__stdcall *mpfnIsRunning)();      // +0x10
+    char     pad14[0x1c - 0x14];
+    bool (__stdcall *mpfnStart)(const wchar_t* id, int* result);                                  // +0x1c
     void (__stdcall *fn20)(uint32, void*);  // +0x20 callback
-    char     pad24[0x38 - 0x24];
+    bool (__stdcall *mpfnResume)(const wchar_t* id, int* result);                                 // +0x24
+    char     pad28[0x2c - 0x28];
+    bool (__stdcall *mpfnInstall)(const wchar_t* items, int* result, unsigned long processId, const wchar_t* commandLine);   // +0x2c
+    void (__stdcall *mpfnGetProgress)(const wchar_t* id, int* percent, int* result);              // +0x30
+    char     pad34[0x38 - 0x34];
     void (*fn38)();      // +0x38
     uint32   f3c;        // +0x3c
     char     pad40[0x44 - 0x40];
@@ -626,7 +641,8 @@ struct PatchMgr : ContentValidationSummarizer {
     int      nElems;     // +0x58
     int      idx5c;      // +0x5c
     uint32   f60;        // +0x60
-    char     pad64[0x2068 - 0x64];
+    int      mPercent;   // +0x64
+    char     pad68[0x2068 - 0x68];
     WBlob    str2068;    // +0x2068
 
     void Apply();                  // 0x00e205e0
@@ -659,8 +675,8 @@ void PatchMgr::v1c() {}
 extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE h);
 
 // ---- items of slice s00e20860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" char* __stdcall GetCommandLineA();
-extern "C" unsigned long __stdcall GetCurrentProcessId();
+extern "C" __declspec(dllimport) char* __stdcall GetCommandLineA();
+extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentProcessId();
 extern "C" double __cdecl sqrt(double);
 extern float DAT_016ac208, DAT_016ac20c, DAT_016ac210;   // Translation
 rw::math::fpu::Matrix33Template<float, 0> DAT_016ac214;   // rotation
@@ -685,10 +701,7 @@ struct XForm2 { void SetB(int a, int b); };      // 0x006bac90, SPEngine/_at_006
 struct BasisM { void Build(float* out); };       // 0x006b9440, SPEngine/_at_006b0000.cpp
 extern "C" void  __fastcall FUN_0077d1d0(void*) throw(...);   // 0x0077d1d0 Simulator::cCreatureAbility ctor
 struct SpUIntVector { void DoInsertValue(unsigned int* position, const unsigned int& value); };  // 0x004558a0
-void  __cdecl FUN_0061df40(void*);   // 0x0061df40 MessageBasicRC ctor wrapper
-void  __cdecl WStr_Append(void*, const wchar_t*); // 0x00429580
 void  __cdecl FUN_00e20f10(void*, void*); // 0x00e20f10 (same obj)
-void __cdecl EA_ConvertToString16(wchar_t* out, const char* in);
 struct RefObj { void** vtbl; };   // +0x00 vtable
 struct SwModel {
   RefObj* mpRef;          // +0x00
@@ -746,65 +759,79 @@ static void BuildBaseTransform(cSPTransform_s00e2_0860* t) {
   t->mScale = 1.0f;
   t->mRot.Assign(DAT_016ac214);   // Matrix3::Assign
 }
-struct cInstallItem {
-  float  f00;        // +0x00
-  u8     pad04[0x10 - 4];
-  u32    mContentId; // +0x10  (4 dwords of id at 0x10..0x1f)
-  u8     pad20[0x2c - 0x20];
-  u8     mbChecked;  // +0x2c
-  u8     mbInstalled;// +0x2d
-  u8     pad2e[0x38 - 0x2e];
+struct cInstaller : PatchMgr {};
+// A wide string built and destroyed in line; the library's members are called by the names their definitions have.
+struct WStr_s0042_92a0 { __declspec(noalias) WStr_s0042_92a0* Append(const unsigned short* first, const unsigned short* last); };   // 0x00429580
+struct InstallText : cWString {
+  struct Uninitialized {};
+  __forceinline InstallText() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+  __forceinline InstallText(Uninitialized) {}
+  __forceinline InstallText(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
+  __forceinline ~InstallText() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+  __forceinline void append(const wchar_t* first, const wchar_t* last) { ((WStr_s0042_92a0*)this)->Append((const unsigned short*)first, (const unsigned short*)last); }
+  __forceinline void append(const InstallText& other) { append(other.mpBegin, other.mpEnd); }
+  __forceinline void append(const wchar_t* text)
+  {
+    const wchar_t* end = text;
+    while (*end)
+      ++end;
+    append(text, text + (end - text));
+  }
 };
-struct cInstaller {
-  u8     pad00[0x08];
-  void*  mpObject;      // +0x08
-  u8     pad0c[0x10 - 0x0c];
-  bool (*mpfnIsReady)(void);                                   // +0x10
-  u8     pad14[0x1c - 0x14];
-  bool (*mpfnTest)(u32, void*);                                // +0x1c
-  bool (*mpfnTest2)(u32, void*);                               // +0x24
-  bool (*mpfnCheck)(void*, void*, u32, void*);                 // +0x2c
-  void (*mpfnEval)(u32, void*, void*);                         // +0x30
-  u8     pad34[0x3c - 0x34];
-  int    mState;        // +0x3c
-  u8     pad40[0x54 - 0x40];
-  cInstallItem* mpItems;// +0x54
-  int    mItemCount;    // +0x58
-  int    mIndex;        // +0x5c
-  u8     pad60[0x64 - 0x60];
-  int    mControlValue; // +0x64
+// The message about the patch download (0x40 bytes): the payload is constructed first and laid out after the interface.
+struct PatchMessageData {
+  int mPayload[10];          // the first one is the reason
+  u32 mMessageID;            // +0x30
+  int mPayload34;
+  PatchMessageData() : mMessageID(0) {}
 };
-static void FormatInstallItem(cInstallItem* it) {
-  wchar_t id[4];
-  *(u32*)id = it->mContentId;
-  ((SP::string*)id)->sprintf("<InstallItem ContentId=\"%s\"/>", it->mContentId, 0, 0, 0);
-  WStr_Append(id, id);
-}
-struct BehaviorMessage {
-  void** vtbl;      // +0x00
-  u32    mRefCount; // +0x04
-  s32    mSub;      // +0x08 (index 2)
-  u8     pad0c[0x30 - 0x0c];
-  u32    mKind;     // +0x30 (index 0xc)
-  u8     pad34[0x38 - 0x34];
-  u32    mF38;      // +0x38
+struct PatchMessageCount {
+  volatile long mnValue;
+  PatchMessageCount(long value) { _InterlockedExchange(&mnValue, value); }
 };
-static BehaviorMessage* MakeBehaviorMessage() {
-  BehaviorMessage* m = (BehaviorMessage*)operator new[](0x40, "App", 0, 0, 0, 0);
-  if (!m)
-    return 0;
-  m->mKind = 0;
-  m->vtbl = (void**)0x13eb90c;     // vtbl_UI::BehaviorMessage
-  m->mRefCount = 0;                // locked xchg in retail
-  m->vtbl = (void**)0x13eb844;     // derived vtable
-  m->mF38 = 0;
-  ((void(__thiscall*)(BehaviorMessage*))m->vtbl[1])(m);
-  return m;
+struct PatchMessageInterface {
+  virtual void Slot0();
+  virtual void AddRef();
+  virtual void Release();
+  PatchMessageCount mnRefCount;   // +0x04
+  PatchMessageInterface() : mnRefCount(0) {}
+};
+struct PatchMessage : PatchMessageData, PatchMessageInterface {
+  int mField38, mField3c;
+  PatchMessage() : mField38(0) {}
+  virtual void Slot0();
+};
+inline void* operator new(size_t, PatchMessage* where) { return where; }
+enum PatchMessageID { kPatchFailed = 0x5d676ed, kPatchDownloaded = 0x5d66be3, kQuitGame = 0x153c326 };
+enum PatchState { kPatchStart = 1, kPatchDownload = 2, kPatchInstall = 3, kPatchResume = 4, kPatchPaused = 5, kPatchResumeDownload = 6, kPatchError = 9, kPatchDone = 11 };
+// noalias: it fills the holder it is given and does not keep its address.  Retail relies on that.
+namespace SP { namespace Pollen {
+class IRefObject;
+class RefObject { public: IRefObject* mpObject; __declspec(noalias) RefObject(IRefObject* object); };   // 0x0061df40
+} }
+struct SentPatchMessage : SP::Pollen::RefObject {     // the library's constructor
+  __forceinline SentPatchMessage(PatchMessage* p) : SP::Pollen::RefObject((SP::Pollen::IRefObject*)p) {}
+  __forceinline ~SentPatchMessage() { Get()->Release(); }
+  PatchMessage* Get() const { return (PatchMessage*)mpObject; }
+};
+struct PatchMessagePtr {                              // the same in line
+  PatchMessage* mpObject;
+  __forceinline PatchMessagePtr(PatchMessage* p) : mpObject(p) { if (p) p->AddRef(); }
+  __forceinline ~PatchMessagePtr() { mpObject->Release(); }
+  PatchMessage* Get() const { return mpObject; }
+};
+__forceinline PatchMessage* NewPatchMessage()
+{
+  void* const memory = operator new[](sizeof(PatchMessage), "App", 0, 0, 0, 0);
+  return memory ? (PatchMessage*)((SlotMessage*)memory)->Construct(0) : 0;
 }
-static void PostMessage(u32 kind, void* payload) {
-  void* srv = SP::MessageServer();      // MessageServer
-  ((void(__thiscall*)(void*, u32, void*, int))(*(void***)srv)[0x14 / 4])(srv, kind, payload, 0);
+__forceinline PatchMessage* NewPatchMessageInline()
+{
+  void* const memory = operator new[](sizeof(PatchMessage), "App", 0, 0, 0, 0);
+  return memory ? new ((PatchMessage*)memory) PatchMessage() : 0;
 }
+__forceinline void SendPatchMessage(PatchMessage* message) { SP::MessageServer()->MessageSend(message->mMessageID, message, 0); }
+struct ContentIdArgument { int mWords[4]; };          // retail passes the whole string object to the format function
 // ---- items of slice s00e20860 end
 
 // ---- items of slice s00e21880 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1324,113 +1351,89 @@ void PatchMgr::Shutdown()
 // @ 0x00e20860
 void __fastcall FUN_00e20860(cInstaller* self, s32)
 {
-  if (!self->mpObject)
-    return;
-
-  bool ready = self->mpfnIsReady();
-  if (!ready && self->mState != 9) {
-    BehaviorMessage* m = MakeBehaviorMessage();
-    if (!m) {
-      // allocation failed: nothing to post
-    } else {
-      m->mKind = 0x5d676ed;
-      m->mSub  = 0;
-      PostMessage(m->mKind, m);
-    }
-    if (self->mState == 2)
-      ((PatchMgr*)self)->Apply();
-    self->mState = 9;
-    if (m)
-      ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
-    return;
-  }
-
-  switch (self->mState) {
-  case 1: {
-    void* out = 0;
-    bool r = self->mpfnTest(self->mpItems[self->mIndex].mContentId, &out);
-    self->mState = r ? 2 : 9;
-    break;
-  }
-  case 2: {
-    s32 out = 0;
-    self->mpfnEval(self->mpItems[self->mIndex].mContentId, &self->mControlValue, &out);
-    if (out == 7 || out == 8 || out == 9 || out == 10) {
-      BehaviorMessage* m = MakeBehaviorMessage();
-      FUN_0061df40(m);
-      m->mKind = 0x5d676ed;
-      switch (out) {
-        case 7:  m->mSub = 1; break;
-        case 8:  m->mSub = 2; break;
-        case 9:  m->mSub = 0; break;
-        case 10: m->mSub = 3; break;
-      }
-      PostMessage(m->mKind, m);
-      ((PatchMgr*)self)->Apply();
-      self->mState = 9;
-      ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
-      return;
-    }
-    if (self->mControlValue == 100) {
-      cInstallItem* it = &self->mpItems[self->mIndex];
-      it->mbChecked = 0;
-      it->mbInstalled = 1;
-      self->mIndex++;
-      if (self->mIndex < self->mItemCount) {
-        self->mControlValue = 0;
-        self->mState = 1;
+    if (!self->hModule) return;
+    if (!self->mpfnIsRunning() && self->f3c != kPatchError) {
+        PatchMessagePtr msg(NewPatchMessageInline());
+        msg.Get()->mMessageID = kPatchFailed;
+        msg.Get()->mPayload[0] = 0;
+        SendPatchMessage(msg.Get());
+        if (self->f3c == kPatchDownload) self->Apply();
+        self->f3c = kPatchError;
         return;
-      }
-      self->mState = 0xb;
-      PostMessage(0x5d66be3, 0);
-      return;
     }
-    break;
-  }
-  case 3: {
-    // Build the "<InstallItems>...</InstallItems>" payload and hand it off.
-    for (int i = 0, off = 0; i < self->mItemCount; i++, off += sizeof(cInstallItem)) {
-      cInstallItem* it = (cInstallItem*)((char*)self->mpItems + off);
-      if (it->mbInstalled)
-        FormatInstallItem(it);
+    switch (self->f3c) {
+    case kPatchStart: {
+        int result;
+        self->f3c = self->mpfnStart(self->elems[self->idx5c].ContentId().c_str(), &result) ? kPatchDownload : kPatchError;
+        break;
     }
-    const char* cmd = GetCommandLineA();
-    wchar_t cmdline[260];
-    EA_ConvertToString16(cmdline, cmd);
-    unsigned pid = GetCurrentProcessId();
-    wchar_t out[260];
-    bool ok = self->mpfnCheck(out, (void*)pid, pid, cmdline);
-    if (!ok) {
-      BehaviorMessage* m = MakeBehaviorMessage();
-      m->mKind = 0x5d676ed;
-      m->mSub = 4;
-      PostMessage(m->mKind, m);
-      self->mState = 9;
-      ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
-    } else if (pid == 0) {
-      BehaviorMessage* m = MakeBehaviorMessage();
-      FUN_0061df40(m);
-      m->mKind = 0x5d676ed;
-      m->mSub = 4;
-      PostMessage(m->mKind, m);
-      self->mState = 9;
-      ((void(__thiscall*)(BehaviorMessage*))m->vtbl[2])(m);
-    } else if (pid == 3) {
-      void* srv = SP::MessageServer();
-      ((void(__thiscall*)(void*, void*, void*, int, int))(*(void***)srv)[0x18 / 4])(srv, (void*)0x0153c326, 0, 0, 0);
-      self->mState = 0xb;
+    case kPatchDownload: {
+        int result;
+        self->mpfnGetProgress(self->elems[self->idx5c].ContentId().c_str(), &self->mPercent, &result);
+        if (result == 7 || result == 8 || result == 9 || result == 10) {
+            SentPatchMessage msg(NewPatchMessage());
+            msg.Get()->mMessageID = kPatchFailed;
+            switch (result) {
+            case 7: msg.Get()->mPayload[0] = 1; break;
+            case 8: msg.Get()->mPayload[0] = 2; break;
+            case 9: msg.Get()->mPayload[0] = 0; break;
+            case 10: msg.Get()->mPayload[0] = 3; break;
+            }
+            SendPatchMessage(msg.Get());
+            self->Apply();
+            self->f3c = kPatchError;
+        } else if (self->mPercent == 100) {
+            self->elems[self->idx5c].flag2c = 0;
+            self->elems[self->idx5c].mbInstalled = 1;
+            self->idx5c++;
+            if (self->idx5c >= self->nElems) {
+                self->f3c = kPatchDone;
+                SP::MessageServer()->MessageSend(kPatchDownloaded, 0, 0);
+            } else {
+                self->mPercent = 0;
+                self->f3c = kPatchStart;
+            }
+        }
+        break;
     }
-    break;
-  }
-  case 4:
-  case 6: {
-    void* out = 0;
-    bool r = self->mpfnTest2(self->mpItems[self->mIndex].mContentId, &out);
-    if (r)
-      self->mState = (self->mState != 6 ? 2 : 5);
-    break;
-  }
-  }
+    case kPatchInstall: {
+        InstallText list(L"<InstallItems>");
+        for (int i = 0; i < self->nElems; ++i) {
+            if (self->elems[i].mbInstalled) {
+                InstallText line;
+                ((SP::string*)&line)->sprintf((const char*)L"<InstallItem ContentId=\"%s\"/>", (const ContentIdArgument&)self->elems[i].ContentId());
+                list.append(line);
+            }
+        }
+        list.append(L"</InstallItems>");
+        InstallText commandLine((InstallText::Uninitialized()));
+        EA::ConvertToString16((eastl::string16*)&commandLine, GetCommandLineA(), (size_t)-1);
+        int result;
+        if (self->mpfnInstall(list.c_str(), &result, GetCurrentProcessId(), commandLine.c_str())) {
+            if (result == 0) {
+                SentPatchMessage msg(NewPatchMessage());
+                msg.Get()->mMessageID = kPatchFailed; msg.Get()->mPayload[0] = 4;
+                SendPatchMessage(msg.Get());
+                self->f3c = kPatchError;
+            } else if (result == 3) {
+                SP::MessageServer()->MessagePost(kQuitGame, 0, 0, 0);
+                self->f3c = kPatchDone;
+            }
+        } else {
+            PatchMessagePtr msg(NewPatchMessage());
+            msg.Get()->mMessageID = kPatchFailed; msg.Get()->mPayload[0] = 4;
+            SendPatchMessage(msg.Get());
+            self->f3c = kPatchError;
+        }
+        break;
+    }
+    case kPatchResume: case kPatchResumeDownload: {
+        int result;
+        if (self->mpfnResume(self->elems[self->idx5c].ContentId().c_str(), &result))
+            self->f3c = self->f3c == kPatchResumeDownload ? kPatchDownload : kPatchPaused;
+        break;
+    }
+    }
 }
 
 // @ 0x00e20d30

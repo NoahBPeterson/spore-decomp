@@ -19,6 +19,7 @@ extern const float kNodeRatioThreshold;
 #include "SP/cString.h"
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
+#include "SP/cCivilizationViews.h"
 #include "SP/cPlanet.h"
 #include "SP/cRenderer.h"
 #include "Simulator/cCityDisplayStrategy.h"
@@ -544,7 +545,7 @@ rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::
 }
 extern Vector3 g_vecDefault;       // 0x0169ba50
 const uint32_t kGameModeTerrain = 0x01654c02;
-const uint32_t kTypeIdPlanet = 0x018c6de8;
+const uint32_t kTypeIdVehicle = 0x018c6de8;
 void operator delete[](void* p);   // 0x00f47380
 static inline uint32_t ColorByte(float v)
 {
@@ -970,6 +971,8 @@ public:
     GraphNode* mpEnd;                          // +0x04
     GraphNode* mpCapacity;                     // +0x08
     uint32_t   mAllocator;                     // +0x0c
+    uint32_t   size() const { return (uint32_t)(mpEnd - mpBegin); }
+    GraphNode& operator[](uint32_t n) { return *(mpBegin + n); }
 };
 template <class T>
 struct SpVector {
@@ -977,6 +980,8 @@ struct SpVector {
     T*       mpEnd;                            // +0x04
     T*       mpCapacity;                       // +0x08
     uint32_t mAllocator;                       // +0x0c
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T&       operator[](uint32_t n) { return *(mpBegin + n); }
 };
 struct tGameDataVector {
     uint32_t            pad00;
@@ -1063,6 +1068,16 @@ public:
                           Vector3* pOut);                             // 0x00b8bb70
     void Reset();                                                      // 0x00b87bb0
     void SetNodeFlag(int nIndex, bool bValue);                         // 0x00b7ea30
+    __forceinline void SetNodeDirty(int index, bool dirty)             // the same, inlined
+    {
+        if (index > 0 && (uint32_t)index < mNodes.size()) {
+            bool& nodeDirty = mNodes[index].mbDirty;
+            if (nodeDirty != dirty) {
+                nodeDirty = dirty;
+                mpMinimapGfx->mbDirty = true;
+            }
+        }
+    }
     void SetColor(int nIndex, unsigned int nValue, int nFlag);                          // 0x00b841a0
     int  GetContinent(const Vector3* pPosition);                      // 0x00b88590
     void BuildPoliticalZoneMap();                                      // 0x00b8aea0
@@ -1166,117 +1181,117 @@ void cCityDisplayStrategy::UpdateMinimapCityIcon(int icon)
 }
 }  // namespace SP
 
+extern "C" void FUN_00acdff0();                       // 0x00acdff0 adds a city to a game-data vector
+extern "C" void FUN_00ae5ea0();                       // 0x00ae5ea0 adds a commodity node to one
+
+// The cell of a zone map (six faces of 64 by 64 cells) a direction points at.
+static __forceinline int ZoneMapIndex(const float* dir)
+{
+    const float x = dir[0], ax = (float)fabs(x);
+    const float y = dir[1], ay = (float)fabs(y);
+    const float z = dir[2], az = (float)fabs(z);
+
+    int column, row, face;
+    if (az >= ax && az >= ay) {
+        column = SseTruncToInt((x / z + 1.0f) * 32.0f);
+        row = SseTruncToInt((dir[1] / az + 1.0f) * 32.0f);
+        face = dir[2] >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        column = SseTruncToInt((z / y + 1.0f) * 32.0f);
+        row = SseTruncToInt((dir[0] / ay + 1.0f) * 32.0f);
+        face = dir[1] >= 0.0f ? 4 : 5;
+    } else {
+        column = SseTruncToInt((y / x + 1.0f) * 32.0f);
+        row = SseTruncToInt((dir[2] / ax + 1.0f) * 32.0f);
+        face = dir[0] >= 0.0f ? 2 : 3;
+    }
+    if (column == 0x40)
+        column = 0x3f;
+    if (row == 0x40)
+        row = 0x3f;
+    return (face * 0x40 + row) * 0x40 + column;
+}
+
+static __forceinline SpVector<cCity*>& GetGameNouns(void* collect, void* type)
+{
+    cGameNounManager* const nounManager = (cGameNounManager*)SP::NounManager();
+    return nounManager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, collect, (void*)&FUN_00b1e500, type)->mData;
+}
+
+static __forceinline Simulator::SimSingleton* GetSimSingleton()
+{
+    if (g_SimSingleton == 0)
+        g_SimSingleton = (SimSingleton*)new ("Simulator/SimSingleton", 0, 0, 0, 0) Simulator::SimSingleton();
+    return (Simulator::SimSingleton*)g_SimSingleton;
+}
+
 // @ 0x00b8bba0
 void ColorPanel_841a0::AddResourceNodes()
 {
     if (mpISphere == 0)
         return;
-
     Reset();
-
     if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
 
-    int nSlots = FUN_00b26930()->mnSlotCount;
-    for (int i = 0; i < nSlots; ++i) {
-        Simulator::SimSingleton* pSim = (Simulator::SimSingleton*)g_SimSingleton;
-        if (pSim == 0)
-            g_SimSingleton = (SimSingleton*)(pSim =
-                new ("Simulator/SimSingleton", 0, 0, 0, 0) Simulator::SimSingleton());
-
-        Simulator::SimSlot* pSlot = &pSim->mVec.mpBegin[i];
-        if (pSlot->mbInactive == false) {
-            cPlaceholder* pPlaceholder = (cPlaceholder*)mig_s00b99070::FindPlaceholder(pSlot->mnNounID);
-            if (pPlaceholder != 0) {
-                int nIndex = ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)pPlaceholder->mNodeValue.GetPosition(), true);
-                SetNodeFlag(nIndex, true);
+    int slotCount = FUN_00b26930()->mnSlotCount;
+    for (int i = 0; i < slotCount; ++i) {
+        Simulator::SimSlot& slot = GetSimSingleton()->mVec.mpBegin[i];
+        if (!slot.mbInactive) {
+            const uint32_t id = slot.mnNounID;
+            cPlaceholder* placeholder = (cPlaceholder*)mig_s00b99070::FindPlaceholder(id);
+            if (placeholder) {
+                int index = ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)placeholder->mNodeValue.GetPosition(), true);
+                SetNodeFlag(index, true);
             }
         }
     }
 
-    SpVector<cCity*>& cityList = ((cGameNounManager*)SP::NounManager())->GetGameDataVector(
-        (void*)0xcd7d10, (void*)0xd3d420, (void*)0xacdff0, (void*)0xb1e500,
-        (void*)0x18c43e8)->mData;
-    int nCities = (int)(cityList.mpEnd - cityList.mpBegin);
-    for (int i = 0; i < nCities; ++i) {
-        int nIndex = ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)cityList.mpBegin[i]->mPosition.GetPosition(), true);
-        if (nIndex > 0 && nIndex < (uint32_t)(mNodes.mpEnd - mNodes.mpBegin) &&
-            mNodes.mpBegin[nIndex].mbDirty != true) {
-            mNodes.mpBegin[nIndex].mbDirty = true;
-            mpMinimapGfx->mbDirty = true;
-        }
-    }
+    SpVector<cCity*>& cities = GetGameNouns((void*)&FUN_00acdff0, &g_classKey18c43e8);
+    int cityCount = cities.size();
+    for (int i = 0; i < cityCount; ++i)
+        SetNodeDirty(((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)cities[i]->mPosition.GetPosition(), true), true);
 
-    SpVector<cCity*>& resourceList = ((cGameNounManager*)SP::NounManager())->GetGameDataVector(
-        (void*)0xcd7d10, (void*)0xd3d420, (void*)0xae5ea0, (void*)0xb1e500,
-        (void*)0x403df5c)->mData;
-    int nResources = (int)(resourceList.mpEnd - resourceList.mpBegin);
-    for (int i = 0; i < nResources; ++i) {
-        cCity* pEntity = resourceList.mpBegin[i];
-        int nContinent = GetContinent(pEntity->mNodeValue.GetPosition());
-        if (mContinentAboveWater[nContinent]) {
-            int nIndex = ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)pEntity->mNodeValue.GetPosition(), false);
-            SetColor(nIndex, pEntity->GetOwnerID(), 0);
-            if (nIndex > 0 && nIndex < (uint32_t)(mNodes.mpEnd - mNodes.mpBegin) &&
-                mNodes.mpBegin[nIndex].mbDirty != true) {
-                mNodes.mpBegin[nIndex].mbDirty = true;
-                mpMinimapGfx->mbDirty = true;
-            }
+    SpVector<cCity*>& resources = GetGameNouns((void*)&FUN_00ae5ea0, (void*)0x403df5c);
+    int resourceCount = resources.size();
+    for (int i = 0; i < resourceCount; ++i) {
+        if (mContinentAboveWater[GetContinent(resources[i]->mNodeValue.GetPosition())]) {
+            int index = ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)resources[i]->mNodeValue.GetPosition(), false);
+            SetColor(index, resources[i]->GetOwnerID(), 0);
+            SetNodeDirty(index, true);
         }
     }
 
     BuildPoliticalZoneMap();
 
-    int nNodeCount = (int)(mNodes.mpEnd - mNodes.mpBegin);
-    for (int i = 1; i < nNodeCount; ++i)
-        mNodes.mpBegin[i].mpCity = 0;
+    int nodeCount = mNodes.size();
+    for (int i = 1; i < nodeCount; ++i)
+        mNodes[i].mpCity = 0;
 
-    for (int i = 0; i < nCities; ++i) {
-        cCity* pCity = cityList.mpBegin[i];
-        if (pCity != 0 && ((cCivilization*)((SP::cCity*)pCity)->GetCivilization()) != 0) {
-            const Vector3* pPos = pCity->mPosition.GetPosition();
-            float ax = fabsf(pPos->x);
-            float ay = fabsf(pPos->y);
-            float az = fabsf(pPos->z);
-            int nFirst;
-            int nSecond;
-            int nFace;
-            if (az < ax || az < ay) {
-                if (ay < ax) {
-                    nFirst  = (int)((pPos->y / pPos->x + 1.0f) * 32.0f);
-                    nSecond = (int)((pPos->z / ax + 1.0f) * 32.0f);
-                    nFace   = (pPos->x < 0.0f) ? 3 : 2;
-                } else {
-                    nFirst  = (int)((pPos->z / pPos->y + 1.0f) * 32.0f);
-                    nSecond = (int)((pPos->x / ay + 1.0f) * 32.0f);
-                    nFace   = (pPos->y < 0.0f) ? 5 : 4;
-                }
-            } else {
-                nFirst  = (int)((pPos->x / pPos->z + 1.0f) * 32.0f);
-                nSecond = (int)((pPos->y / az + 1.0f) * 32.0f);
-                nFace   = (pPos->z < 0.0f) ? 1 : 0;
+    cityCount = cities.size();
+    for (int i = 0; i < cityCount; ++i) {
+        cCity* city = cities[i];
+        if (city && ((SP::cCity*)city)->GetCivilization()) {
+            int zone = (signed char)mpZoneMap[ZoneMapIndex((const float*)city->mPosition.GetPosition())];
+            if (zone > 0) {
+                GraphNode& node = mNodes[zone];
+                if (node.mbResourceNode)
+                    node.mpCity = city;
             }
-            if (nFirst == 0x40)
-                nFirst = 0x3f;
-            if (nSecond == 0x40)
-                nSecond = 0x3f;
-            int nZone = mpZoneMap[(nFace * 0x40 + nSecond) * 0x40 + nFirst];
-            if (nZone > 0 && mNodes.mpBegin[nZone].mbResourceNode)
-                mNodes.mpBegin[nZone].mpCity = pCity;
         }
     }
 
-    nNodeCount = (int)(mNodes.mpEnd - mNodes.mpBegin);
-    for (int i = 1; i < nNodeCount; ++i) {
-        GraphNode& node = mNodes.mpBegin[i];
+    nodeCount = mNodes.size();
+    for (int i = 1; i < nodeCount; ++i) {
+        GraphNode& node = mNodes[i];
         if (node.mbResourceNode) {
-            int nCiv = -1;
-            if (node.mpCity != 0)
-                nCiv = ((cCivilization*)((SP::cCity*)node.mpCity)->GetCivilization())->GetID();
-            if (node.mnID != nCiv) {
+            int civilization = -1;
+            if (mNodes[i].mpCity)
+                civilization = ((cCity*)((SP::cCity*)mNodes[i].mpCity)->GetCivilization())->GetOwnerID();
+            if (mNodes[i].mnID != civilization) {
                 mpMinimapGfx->mbDirty = true;
-                node.mnID = nCiv;
-                node.mbDirty = true;
+                mNodes[i].mnID = civilization;
+                mNodes[i].mbDirty = true;
             }
         }
     }
@@ -2317,62 +2332,6 @@ void Simulator::cCityDisplayStrategy::Init()
     } while (--n);
 }
 
-// @ 0x00cea1a0
-void Simulator::cCityDisplayStrategy::Update()
-{
-    char* st = (char*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID();
-    int idx = *(int*)(st + 0x140);
-    if (idx == -1) return;
-
-    void* fx;
-    if (mpTargetingReticle == 0) {
-        fx = SP::EffectsManager();
-        EA::Swarm::cIVisualEffect* cur = mpTargetingReticle;
-        if (cur != 0) {
-            mpTargetingReticle = 0;
-            cur->Release();
-        }
-        typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)kModeReticleEffectIds[idx], 0, &mpTargetingReticle);
-        if (ok) {
-            mpTargetingReticle->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
-        }
-    }
-
-    if (mpExtraReticle == 0) {
-        fx = SP::EffectsManager();
-        EA::Swarm::cIVisualEffect* cur = mpExtraReticle;
-        if (cur != 0) {
-            mpExtraReticle = 0;
-            cur->Release();
-        }
-        typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, 0x78beeec5, 0, &mpExtraReticle);
-        if (ok) {
-            mpExtraReticle->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
-        }
-    }
-
-    if (kModeErrorReticleFlags[idx] != 0) {
-        fx = SP::EffectsManager();
-        EA::Swarm::cIVisualEffect* cur = mpErrorReticle;
-        if (cur != 0) {
-            mpErrorReticle = 0;
-            cur->Release();
-        }
-        typedef char(__thiscall* Mk)(void*, int, int, void*);
-        char ok = ((Mk)(*(void**)(*(char**)fx + 0x2c)))(fx, (int)kModeReticleEffectIds[idx], 0, &mpErrorReticle);
-        if (ok) {
-            mpErrorReticle->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
-        }
-    }
-
-    void* mode = *(void**)st;
-    typedef void(__thiscall* GV)(void*);
-    int v = (int)(((GV*)(*(void**)((char*)mode + 0x34)))[0], *(void**)((char*)mode + 0x34));
-    (void)v;
-}
-
 extern const uint32_t kModeVisualEffectIds[12];
 struct Vec3_00cea6f0 { float x, y, z; };
 struct Quat_00cea6f0 { float x, y, z, w; };
@@ -2385,6 +2344,13 @@ struct XformMsg {
     float m_scale;
     Mat3_00cea6f0 m_rot;
     XformMsg();       // 0x00434040
+    struct Inline {};
+    __forceinline explicit XformMsg(Inline);
+    __forceinline void Reset();
+    void SetScale(float scale) {
+        m_scale = scale;
+        ++m_count;
+    }
     void SetOffset(const Vec3_00cea6f0& p) {
         m_offset = p;
         m_flags |= 4;
@@ -2422,6 +2388,175 @@ struct Effect_00cea6f0 {
     virtual void SetTransform(XformMsg*); // +0x18
 };
 cSPVector3 GetCulturalTargetPosition(int kind, const cSPVector3& position); // 0x00bda200
+
+
+extern const unsigned int kModeTargetingSoundIds[12][3];         // 0x01477e80 per-mode sounds of the targeting reticle
+extern float g_identityRotation[9];                             // 0x0169c024
+extern cSPVector3 g_noTranslation;                              // 0x0169c048
+// Matrix33Template::Assign (0x0041cb40, in SPBlobShadow.cpp) with its body: retail's compiler saw it here, declined to
+// expand it and still used what it changes (the reticle position stays in a register across the call).
+struct ReticleRotation : rw::math::fpu::Matrix33Template<float, 0> {
+    ReticleRotation& Assign(const rw::math::fpu::Matrix33Template<float, 0>& m)
+    {
+        xAxis = cSPVector3(m.xAxis);
+        yAxis = cSPVector3(m.yAxis);
+        zAxis = cSPVector3(m.zAxis);
+        return *this;
+    }
+};
+__forceinline XformMsg::XformMsg(Inline) : m_flags(0), m_count(0)
+{
+    m_offset.x = g_noTranslation.x;
+    m_offset.y = g_noTranslation.y;
+    m_offset.z = g_noTranslation.z;
+    m_scale = 1.0f;
+    ((ReticleRotation*)&m_rot)->Assign(*(rw::math::fpu::Matrix33Template<float, 0>*)g_identityRotation);
+}
+__forceinline void XformMsg::Reset()
+{
+    m_rot = *(Mat3_00cea6f0*)g_identityRotation;
+    m_scale = 1.0f;
+    m_offset = *(Vec3_00cea6f0*)&g_noTranslation;
+    m_flags = 0;
+    m_count = 0;
+}
+bool IsOnCulturalTarget(int kind, const cSPVector3& position);  // 0x00bda2f0
+void RecordEvent2(unsigned int id, unsigned int state);         // 0x00435ed0
+class cCellGrid { public: int CellFromDirection(float* dir); };   // 0x00b894a0
+struct CivStub_s00bf_1780 { int FUN_00bf1780(int); };           // 0x00bf1780
+struct SpaceTool_s0104_bdb0 { float Get02(); };                 // 0x0104bdb0
+
+struct AudioCommands {   // EA::Audio::ISystem, the slots that build a command
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void BeginCommand(unsigned int command);                    // +0x38
+    virtual void v3c();
+    virtual void AddUint32(unsigned int name, unsigned int value);      // +0x40
+    virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void EndCommand();                                          // +0x58
+};
+static __forceinline void StopSound(unsigned int id)
+{
+    AudioCommands* audio = (AudioCommands*)GetSystemAT();
+    if (audio) {
+        audio->BeginCommand(0x347536b);
+        audio->AddUint32(0x3475385, id);
+        audio->AddUint32(0x34753a0, 1);
+        audio->EndCommand();
+    }
+}
+struct CursorView {   // SP::cGameViewManager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual cSPVector3 GetCursorPosition(int flags);                    // +0x3c
+};
+struct CityWalls { char pad00[0x25c]; float mRadius; };
+struct TargetCity {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68();
+    virtual CityWalls* GetWalls();                                      // +0x6c
+};
+
+struct EffectRef {   // a counted pointer
+    EA::Swarm::cIVisualEffect* mpObject;
+    EA::Swarm::cIVisualEffect** ReleaseForOutput()
+    {
+        EA::Swarm::cIVisualEffect* old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+#define START_RETICLE(effect, id) \
+    if (((EffectsMgr_00cea6f0*)SP::EffectsManager())->CreateVisualEffect(id, 0, ((EffectRef&)effect).ReleaseForOutput())) \
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0)
+static __forceinline void StopReticle(EA::Swarm::cIVisualEffect*& effect)
+{
+    if (effect) {
+        effect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+        EA::Swarm::cIVisualEffect* old = effect;
+        effect = 0;
+        if (old)
+            old->Release();
+    }
+}
+
+// @ 0x00cea1a0
+void Simulator::cCityDisplayStrategy::Update()
+{
+    int mode = ((State_00cea6f0*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mModeIdx;
+    if (mode != -1) {
+        if (!mpTargetingReticle) {
+            START_RETICLE(mpTargetingReticle, kModeReticleEffectIds[mode]);
+            START_RETICLE(mpExtraReticle, 0x78beeec5);
+            if (kModeErrorReticleFlags[mode]) {
+                START_RETICLE(mpErrorReticle, kModeErrorReticleFlags[mode]);
+            }
+            for (int i = 0; i < 3; ++i) {
+                StopSound(mAudioIds[i]);
+                if (kModeTargetingSoundIds[mode][i])
+                    RecordEvent2(kModeTargetingSoundIds[mode][i], mAudioIds[i]);
+            }
+        }
+        if (mpTargetingReticle) {
+            cSPVector3 position = ((CursorView*)SP::GameViewManager())->GetCursorPosition(0);
+            const cSPVector3& nowhere = (const cSPVector3&)g_vecDefault;
+            if (position.x == nowhere.x && position.y == nowhere.y && position.z == nowhere.z) {
+                mpTargetingReticle->SetIsHidden(true);
+                mpExtraReticle->SetIsHidden(true);
+                if (EA::Swarm::cIVisualEffect* errorReticle = mpErrorReticle)
+                    errorReticle->SetIsHidden(true);
+            } else {
+                bool onTarget = IsOnCulturalTarget(mode, position);
+                mpTargetingReticle->SetIsHidden(!onTarget);
+                if (EA::Swarm::cIVisualEffect* errorReticle = mpErrorReticle)
+                    errorReticle->SetIsHidden(!onTarget);
+                mpExtraReticle->SetIsHidden(onTarget);
+
+                position = GetCulturalTargetPosition(mode, position);
+                XformMsg transform((XformMsg::Inline()));
+                transform.Reset();
+                transform.SetOffset(*(const Vec3_00cea6f0*)&position);
+                {
+                    Mat3_00cea6f0 rotation;
+                    rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                        *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&position));
+                    transform.SetRotation(rotation);
+                }
+                float area = ((SpaceTool_s0104_bdb0*)((CivStub_s00bf_1780*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf1780(mode))->Get02();
+                const float smallArea = area * 0.33f;
+                float radius = smallArea;
+                transform.SetScale(smallArea);
+                ((Effect_00cea6f0*)mpExtraReticle)->SetTransform(&transform);
+                if (EA::Swarm::cIVisualEffect* errorReticle = mpErrorReticle) {
+                    transform.SetScale(area);
+                    ((Effect_00cea6f0*)errorReticle)->SetTransform(&transform);
+                } else {
+                    TargetCity* city = (TargetCity*)((cCellGrid*)SP::PlanetModel())->CellFromDirection(&position.x);
+                    if (!city)
+                        city = (TargetCity*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30();
+                    radius = city ? city->GetWalls()->mRadius : area;
+                }
+                transform.SetScale(radius);
+                ((Effect_00cea6f0*)mpTargetingReticle)->SetTransform(&transform);
+            }
+        }
+    } else {
+        StopReticle(mpTargetingReticle);
+        StopReticle(mpExtraReticle);
+        StopReticle(mpErrorReticle);
+        for (int i = 0; i < 3; ++i)
+            StopSound(mAudioIds[i]);
+    }
+}
 
 // @ 0x00cea6f0
 void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
@@ -3048,7 +3183,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
         bool alt = false;
         void* q = obj->QueryInterface(0x17f243b);
-        if (q && ((cSpatialObject*)q)->GetTypeId() == kTypeIdPlanet) {
+        if (q && ((cSpatialObject*)q)->GetTypeId() == kTypeIdVehicle) {
             cSpatialObjectComponent* c = (cSpatialObjectComponent*)obj->QueryInterface(0x137e8e0);
             alt = (c->m_state == 2);
         }
@@ -3480,6 +3615,11 @@ void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
 
 extern const float kNodeRatioThreshold = 0.15f;
 unsigned int gHandledMessageIds[3] = { 0x03deb129, 0x03deb12a, 0x061ed580 };
+extern const unsigned int kModeTargetingSoundIds[12][3] = {
+    { 0x5651b866, 0x9d7c6526, 0 }, { 0x5651b866, 0xbb8fe04c, 0 }, { 0, 0, 0 },
+    { 0x5651b866, 0x6b5e4358, 0 }, { 0xd3951b24, 0, 0 }, { 0, 0, 0 },
+    { 0x5651b866, 0xe90da18d, 0x5e316f77 }, { 0x19b765b5, 0xbb4e34cf, 0 }, { 0, 0, 0 },
+    { 0x5651b866, 0, 0 }, { 0x5651b866, 0, 0 }, { 0x5651b866, 0xe90da18d, 0x5e316f77 } };
 extern const unsigned int kModeErrorReticleFlags[12] = {
     0x26724527, 0x26724527, 0, 0x26724527, 0, 0, 0x26724527, 0, 0, 0x26724527, 0x26724527, 0 };
 extern const unsigned int kModeReticleEffectIds[12] = {
@@ -3487,3 +3627,5 @@ extern const unsigned int kModeReticleEffectIds[12] = {
     0xf301639e, 0xf301639e, 0x78beeec5, 0xf301639e, 0x78beeec5, 0xf301639e };
 extern const uint32_t kModeVisualEffectIds[12] = {
     0, 0, 0, 0, 0xbcc0c425, 0, 0, 0xbcc0c425, 0, 0, 0, 0xbcc0c425 };
+float g_identityRotation[9] = { 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f };
+cSPVector3 g_noTranslation(0.0f, 0.0f, 0.0f);

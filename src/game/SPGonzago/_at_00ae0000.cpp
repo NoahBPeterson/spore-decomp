@@ -421,6 +421,15 @@ namespace s00ad79d0 { struct CamInfo { void* getLocation(void* pout); }; }
 namespace s00adbca0 { struct IRef; struct NameTbl { void Insert(unsigned int key, IRef* p, unsigned int slot); }; }
 namespace s00adf840 { struct Sim { int enterMode(int mode, unsigned char a2, unsigned char a3, unsigned char a4, int a5); void resetAll(); }; }
 namespace ns00b318d0 { struct cGameTimeManager_s00b318d0 { bool TogglePauseGate(unsigned int id); }; }
+class cSpaceInventoryItem_s0103_c3a0;
+template<class T> class AutoRefCount;
+typedef AutoRefCount<cSpaceInventoryItem_s0103_c3a0>* ItemPtr_s0103_c3a0;
+struct ItemVec_s0103_c3a0 { ItemPtr_s0103_c3a0 erase(ItemPtr_s0103_c3a0 first, ItemPtr_s0103_c3a0 last); };   // the shared erase of a vector of smart pointers
+namespace s00adbca0 { struct Placer { int UpdateTarget(); }; }
+namespace s00addb50 { struct EffectOwner_s00addc60; void __fastcall FUN_00addc60(EffectOwner_s00addc60* self, int edx); }
+namespace s00adaad0 { char __fastcall FUN_00adb2a0(void* self, int edx, unsigned int id, unsigned int target); }
+extern "C" void __fastcall FUN_00addb50(char* self, int edx);
+void __fastcall FUN_00b76d20(char* self, int edx, float* center, float radius, int type, char dynamic, char visible);
 struct CopyImpl {
     static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first,
         const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest);
@@ -742,243 +751,224 @@ void TribeMgr::update()
 
 }  // namespace Ns00adf840
 
-// Declarations the functions below use (from s00adf840.cpp).
 typedef unsigned char  u8;
 
-#define VFN(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
-
-// ------------------------------------------------------------- thiscall thunk types
-typedef void  (__thiscall *TC_v0)(void*);
-
-typedef int   (__thiscall *TC_i0)(void*);
-
-typedef void  (__thiscall *TC_ii)(void*, int, int);
-
-typedef void  (__thiscall *TC_pvi)(void*, void*, int);
-
-// ------------------------------------------------------------- literals / vtables
-extern "C" float KF_15664a8;
-
-
-
-
-
-
-
-
-extern "C" void* __cdecl FUN_00b3d240();
-
-static __forceinline void* EA_UTFWin_GetManager() { return ::EA::UTFWin::GetManager_00957f30(); }
-
-
-extern "C" char  __cdecl FUN_00ad71f0(void*);
-
-// ------------------------------------------------------------- thiscall callee stubs
-struct Ops {
-    void  decPauseGate(int);         // 0x00b32250
-    int   pauseGates(int);           // 0x00b320d0
-    void  togglePause(int);          // 0x00b32280
-    void  vecErase(void*, void*);    // 0x0103c4f0
-    void  vecDestroy(void*, void*);  // 0x00adb680
-    void  vecRelease(void*, void*);  // 0x0093dc70
-    void  vecEraseAuto(void*, void*);// 0x00b48e40
-    void  allocPool(void*);          // 0x00d2ca90  cAllocPool::Allocate, this = Sim + 0x110
-    void* opAddFA0(void*, void*);    // 0x00addfa0
-    void  op8E80();                  // 0x00ad8e80
-    void  opDE00(int);               // 0x00adde00
-    void  op5CDE0();                 // 0x00b5cde0
-    void  op0F6F0();                 // 0x00b0f6f0
-    char  op5C0DD0();                // 0x005c0dd0
-    void  setVisible(int);           // 0x00dd8da0
-    void  setupB10(int, int);        // 0x00ad8b10
-    int   fnD1A0();                  // 0x00add1a0
-    int   fnC490();                  // 0x00adc490
-    void  fnDC60();                  // 0x00addc60
-    void  fnDB50();                  // 0x00addb50
-    char  fnB2A0(void*, void*);      // 0x00adb2a0
-                    // 0x00d2c9b0
-                    // 0x00c22f50
-    int   fnC14750(int);             // 0x00c14750
-                    // 0x00c232c0
-                    // 0x00c26c80
-               // 0x00b453a0
-    void  removeNoun(void*);         // 0x00b225d0
-    void  htBegin(void*);            // 0x00594410
-    void  copyViewer(void*, char, char); // 0x007c50b0
-    void* camLoc(void*);             // 0x00ad7b90  CamInfo::getLocation, this = the placement
-    void  pushCamera(void*, float, int, int, int); // 0x00b76d20  this = FUN_00b3d3c0()
-};
-
-struct CamData { float f[0x0d]; };
-
-// ------------------------------------------------------------- the simulator object
-struct Sim {
-    char raw[0x200];
-
-    void reset();                                    // 0x00adf840
-    int  enterMode(int, u8, u8, u8, int);            // 0x00adfd60
-    void resetAll();                                 // 0x00adffd0
-    void start();                                    // 0x00ae0080
-    void step(int);                                  // 0x00adb0b0
-    void stopCinematic();                            // 0x00ad7d60
-};
-
-// The per-frame tick runs on a sibling sub-object four bytes above Sim.
-struct SimB {
-    char raw[0x200];
-    void tick(int, int);                             // 0x00ae00d0
-};
-
 namespace Ns00adf840 {
-// @ 0x00ae00d0
-void SimB::tick(int a1, int a2)
+// The callees of the cinematic manager's tick, called with the argument types their definitions have in other files.
+
+struct TargetVector3 {
+    float x, y, z;
+    TargetVector3() {}
+    TargetVector3(const TargetVector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
+typedef int  (__thiscall *TC_LookupTarget)(void*, int, void*);
+typedef void (__thiscall *TC_AddObstacle)(void*, const TargetVector3&, float, int, bool, bool);
+typedef TargetVector3 (::s00ad79d0::CamInfo::*GetLocationByValue)();   // the caller passes the place for the result
+struct TargetQuaternion {
+    float x, y, z, w;
+    TargetQuaternion() {}
+    TargetQuaternion(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct TargetColor {
+    float r, g, b, a;
+    TargetColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
+};
+struct TargetObject { void Release() { VFN(this, 0xc0, TC_v0)(this); } };
+// What an action of a cinematic points at: a place and, when it follows one, an object.
+struct CinematicTarget {
+    TargetVector3 mPosition;
+    TargetQuaternion mOrientation;
+    TargetColor mColor;
+    TargetObject* mpObject;
+    __forceinline CinematicTarget() : mPosition(*(const TargetVector3*)&KF_167a548), mOrientation(), mColor(1.0f, 1.0f, 1.0f, 1.0f), mpObject(0)
+    { mOrientation = TargetQuaternion(0.0f, 0.0f, 0.0f, 0.0f); }
+    __forceinline ~CinematicTarget() { if (mpObject) mpObject->Release(); }
+};
+struct CinematicEntry { int mMode; bool mFlag; };
+struct CinematicQueue {       // eastl::deque
+    void* mpMap; int mnMapSize;
+    CinematicEntry* mpBeginCurrent; CinematicEntry* mpBeginFirst; CinematicEntry* mpBeginLast; void* mpBeginNode;
+    CinematicEntry* mpEndCurrent; CinematicEntry* mpEndFirst; CinematicEntry* mpEndLast; void* mpEndNode;
+    int mAllocator;
+    bool empty() const { return mpBeginCurrent == mpEndCurrent; }
+    CinematicEntry& front() { return *mpBeginCurrent; }
+    void pop_front() { ((::cPool*)this)->Advance(); }
+};
+struct ActionReleaser { virtual void s0(); virtual void Release(); };
+struct ActionBase { virtual void p0(); int f4; };
+struct ActionCall { int mArg; int (*mpFunction)(int, int); };
+struct ActionData : ActionBase, ActionReleaser { virtual void Release(); ActionCall mCall; };
+struct ActionDataPtr {
+    ActionData* mpObject;
+    void Clear() { ActionData* old = mpObject; if (old) { mpObject = 0; VFN((char*)old + 8, 4, TC_v0)((char*)old + 8); } }
+};
+struct ActionDataVector {
+    ActionDataPtr* mpBegin; ActionDataPtr* mpEnd; ActionDataPtr* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ActionDataPtr& operator[](unsigned i) { return mpBegin[i]; }
+    ActionDataPtr* begin() { return mpBegin; }
+    ActionDataPtr* end() { return mpEnd; }
+    void erase(ActionDataPtr* first, ActionDataPtr* last) { ((::ItemVec_s0103_c3a0*)this)->erase((::ItemPtr_s0103_c3a0)first, (::ItemPtr_s0103_c3a0)last); }
+};
+struct HighlightIDs { int* mpBegin; int* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } const int& operator[](int i) const { return mpBegin[i]; } };
+struct TextPanelWindow { bool IsVisible() { return (VFN(this, 0x28, TC_i0)(this) & 1) != 0; } void SetFlag(int flag, bool on) { VFN(this, 0x7c, TC_ii)(this, flag, on); } };
+struct TextPanel { char pad00[0x20]; TextPanelWindow* mpContinue; char pad24[4]; TextPanelWindow* mpButton; TextPanelWindow* mpFrame; };
+static __forceinline bool IsEmptyAction(const ActionDataPtr& p) { return p.mpObject == 0; }
+static __forceinline ActionDataPtr* RemoveEmptyActions(ActionDataPtr* first, ActionDataPtr* last)
 {
-    {
-        void* o = *(void**)(raw + 0x13c);
-        VFN(o, 0x18, TC_v0)(o);
+    while (first != last && !IsEmptyAction(*first))
+        ++first;
+    if (first != last) {
+        ActionDataPtr* i = first;
+        return (ActionDataPtr*)FUN_00ad81b0((void**)(i + 1), (void**)last, (void**)first, FUN_00ad71f0);
     }
-    Sim* sim = (Sim*)(raw - 4);
-    ((Ops*)sim)->fnDC60();
+    return first;
+}
+struct StateManager { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void Update(); };
 
-    if (*(int*)(raw + 0x28) == 0) {
-        if (*(int*)(raw + 0x114) == *(int*)(raw + 0x124))
-            return;
-        if (*(u8*)(raw + 0x15b) == 0)
-            return;
-        int* e = *(int**)(raw + 0x114);
-        sim->enterMode(e[0], (u8)e[1], 0, 0, 0);
-        ((::cPool*)(raw + 0x10c))->Advance();
+static __forceinline int PauseGateCount(unsigned id) { ::SP::cGameTimeManager* time = ::SP::GameTimeManager(); return time->GetPauseGateCount(id); }
+static __forceinline void TogglePauseGate(unsigned id) { ::SP::cGameTimeManager* time = ::SP::GameTimeManager(); ((::ns00b318d0::cGameTimeManager_s00b318d0*)time)->TogglePauseGate(id); }
+// Counts a timer down.  The new value is written in both arms: cl merges the two stores, but only after it has given
+// out the registers, and with one store before the test the action list and the action count change places.
+static __forceinline bool TimerExpired(float& timer, float dt)
+{
+    if (timer != KF_15664a8) {
+        const float left = timer - dt;
+        if (left <= 0.0f) {
+            timer = left;
+            return true;
+        }
+        timer = left;
+    }
+    return false;
+}
+
+// SP::cCinematicManager (constructor and layout: _at_00ad0000.cpp); Update is in the vtable of its cGonzagoSubsystem base.
+struct CinematicMessageHandler { virtual void b0(); };
+struct CinematicSubsystem { virtual void Update(unsigned realTime, unsigned gameTime); };
+struct CinematicManager : CinematicMessageHandler, CinematicSubsystem {
+    char pad08[0x24];             // +0x08
+    int mStatus;                  // +0x2c
+    float mDuration;              // +0x30
+    float mOpenState;             // +0x34
+    bool mWaiting;                // +0x38
+    bool mUseRealTime;            // +0x39
+    bool mWaitingForContinue;     // +0x3a
+    bool mWaitingForButton;       // +0x3b
+    bool mForceStateSwitch;       // +0x3c
+    bool mSkipRequested;          // +0x3d
+    char pad3e[6];
+    TextPanel* mTextPanel;        // +0x44
+    char pad48[0x34];
+    ActionDataVector mActionDataList; // +0x7c
+    char pad88[0x88];
+    CinematicQueue mCinematicQueue;   // +0x110
+    char pad13c[4];
+    StateManager* mStateManager;  // +0x140
+    char pad144[0x1b];
+    bool mEnabled;                // +0x15f
+    char pad160[0x14];
+    int mHighlightType;           // +0x174  the obstacle type of the highlights
+    float mHighlightRadius;       // +0x178
+    bool mbHighlight;             // +0x17c  highlight the view's centre too
+    HighlightIDs mHighlightIDs;   // +0x180
+
+    __forceinline void UpdateWaiting(float dt)
+    {
+        if (mWaiting && !mWaitingForContinue) {
+            mOpenState -= dt;
+            if (mOpenState <= 0.0f)
+                mWaiting = false;
+        }
+    }
+    __forceinline bool LookupTarget(const int& id, CinematicTarget& target) { return (char)((TC_LookupTarget)&::s00adaad0::FUN_00adb2a0)(this, id, &target) != 0; }
+    int FUN_00add1a0();           // the state of the dialog: 1 = finished
+    void Update(unsigned realTime, unsigned gameTime);
+};
+
+// @ 0x00ae00d0
+void CinematicManager::Update(unsigned realTime, unsigned gameTime)
+{
+    mStateManager->Update();
+    ((TC_v0)&::s00addb50::FUN_00addc60)(this);
+
+    if (mStatus == 0) {
+        CinematicQueue& queue = mCinematicQueue;
+        if (!queue.empty() && mEnabled) {
+            const CinematicEntry& entry = mCinematicQueue.front();
+            ((::s00adf840::Sim*)this)->enterMode(entry.mMode, entry.mFlag, 0, 0, 0);
+            queue.pop_front();
+        }
         return;
     }
-    if (*(int*)(raw + 0x28) == 1)
+    if (mStatus == 1)
         return;
 
-    {
-        void* gt = ::SP::GameTimeManager();
-        if (((Ops*)gt)->pauseGates(0x4bf38a8) > 0)
-            ((Ops*)gt)->togglePause(0x4bf38a8);
+    if (PauseGateCount(0x4bf38a8) > 0)
+        TogglePauseGate(0x4bf38a8);
+
+    const float game = (float)gameTime;
+    float dt = game * C_13f9428;
+    if (game == 0.0f) {
+        const float real = (float)realTime;
+        if (real > 0.0f)
+            dt = 0.001f * real;
     }
 
-    double t2 = (double)a2;
-    if (a2 < 0) t2 += kTwoPow32;
-    float delta = (float)(t2 * C_13f9428);
-    if (t2 == 0.0) {
-        double t1 = (double)a1;
-        if (a1 < 0) t1 += kTwoPow32;
-        float g = (float)t1;
-        if (g > 0.0f) delta = g * C_13f9428;
+    UpdateWaiting(dt);
+    const int first = FUN_00add1a0();
+    const int second = ((::s00adbca0::Placer*)this)->UpdateTarget();
+
+    for (unsigned i = 0, n = mActionDataList.size(); i < n; ++i) {
+        ActionData* action = mActionDataList[i].mpObject;
+        const int argument = action->mCall.mArg;
+        if (action->mCall.mpFunction(argument, 0) == 1)
+            mActionDataList[i].Clear();
     }
+    ActionDataPtr* last = RemoveEmptyActions(mActionDataList.begin(), mActionDataList.end());
+    mActionDataList.erase(last, mActionDataList.end());
 
-    if (*(u8*)(sim->raw + 0x38) != 0 && *(u8*)(sim->raw + 0x3a) == 0) {
-        float v = *(float*)(sim->raw + 0x34) - delta;
-        *(float*)(sim->raw + 0x34) = v;
-        if (0.0f >= v)
-            *(u8*)(sim->raw + 0x38) = 0;
-    }
+    const bool expired = TimerExpired(mDuration, dt);
+    const bool done = mActionDataList.empty() && first == 1 && second == 1;
+    const bool stop = !mWaiting && done;
 
-    int b4 = ((Ops*)sim)->fnD1A0();
-    int c490 = ((Ops*)sim)->fnC490();
-
-    // --- vector of slots at +0x7c/+0x80
-    int count = (int)((*(int*)(raw + 0x80) - *(int*)(raw + 0x7c)) >> 2);
-    for (int i = 0; i < count; i++) {
-        char* elem = (char*)(*(void***)(raw + 0x7c))[i];
-        int f0c = *(int*)(elem + 0xc);
-        int (*fn)(int, int) = *(int(__cdecl**)(int, int))(elem + 0x10);
-        if (fn(f0c, 0) == 1) {
-            void** slot = *(void***)(raw + 0x7c) + i;
-            char* e2 = (char*)*slot;
-            if (e2) {
-                *slot = 0;
-                VFN(e2 + 8, 4, TC_v0)(e2 + 8);
-            }
-        }
-    }
-    {
-        void** end = *(void***)(raw + 0x80);
-        void** p = *(void***)(raw + 0x7c);
-        while (p != end) {
-            if (*p == 0) {
-                if (p != end)
-                    p = FUN_00ad81b0(p + 1, end, p, FUN_00ad71f0);
-                break;
-            }
-            p++;
-        }
-        ((Ops*)(raw + 0x7c))->vecErase(p, *(void**)(raw + 0x80));
-    }
-
-    bool b5;
-    if (*(float*)(sim->raw + 0x30) == KF_15664a8) {
-        b5 = false;
-    } else {
-        float v = *(float*)(sim->raw + 0x30) - delta;
-        *(float*)(sim->raw + 0x30) = v;
-        b5 = (0.0f >= v);
-    }
-
-    bool al = (*(int*)(raw + 0x7c) == *(int*)(raw + 0x80)) && (b4 == 1) && (c490 == 1);
-    bool bl = (*(u8*)(sim->raw + 0x34) == 0) && al;
-
-    if (al) {
-        if (*(u8*)(sim->raw + 0x37) == 1 &&
-            !(VFN(*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x20), 0x28, TC_i0)
-                  (*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x20)) & 1)) {
-            char* w = (char*)*(void**)(sim->raw + 0x44);
-            VFN(*(void**)(w + 0x20), 0x7c, TC_ii)(*(void**)(w + 0x20), 1, 1);
-            VFN(*(void**)(w + 0x2c), 0x7c, TC_ii)(*(void**)(w + 0x2c), 1, 1);
-            VFN(*(void**)(w + 0x28), 0x7c, TC_ii)(*(void**)(w + 0x28), 1, 0);
-            void* mgr = EA_UTFWin_GetManager();
-            VFN(mgr, 0x4c, TC_ii)(mgr, 0, (int)*(void**)(w + 0x20));
-        } else if (*(u8*)(sim->raw + 0x38) == 1 &&
-                   !(VFN(*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28), 0x28, TC_i0)
-                         (*(void**)((char*)*(void**)(sim->raw + 0x44) + 0x28)) & 1)) {
-            char* w = (char*)*(void**)(sim->raw + 0x44);
-            VFN(*(void**)(w + 0x28), 0x7c, TC_ii)(*(void**)(w + 0x28), 1, 1);
-            VFN(*(void**)(w + 0x2c), 0x7c, TC_ii)(*(void**)(w + 0x2c), 1, 1);
-            VFN(*(void**)(w + 0x20), 0x7c, TC_ii)(*(void**)(w + 0x20), 1, 0);
-            void* mgr = EA_UTFWin_GetManager();
-            VFN(mgr, 0x4c, TC_ii)(mgr, 0, (int)*(void**)(w + 0x28));
+    if (done == true) {
+        if (mWaitingForButton == true && !mTextPanel->mpContinue->IsVisible()) {
+            TextPanel* panel = mTextPanel;
+            panel->mpContinue->SetFlag(1, true);
+            panel->mpFrame->SetFlag(1, true);
+            panel->mpButton->SetFlag(1, false);
+            void* manager = EA_UTFWin_GetManager();
+            VFN(manager, 0x4c, TC_ii)(manager, 0, (int)panel->mpContinue);
+        } else if (mForceStateSwitch == true && !mTextPanel->mpButton->IsVisible()) {
+            TextPanel* panel = mTextPanel;
+            panel->mpButton->SetFlag(1, true);
+            panel->mpFrame->SetFlag(1, true);
+            panel->mpContinue->SetFlag(1, false);
+            void* manager = EA_UTFWin_GetManager();
+            VFN(manager, 0x4c, TC_ii)(manager, 0, (int)panel->mpButton);
         }
     }
 
-    if (b5 || bl || *(u8*)(sim->raw + 0x39) != 0)
-        ((Ops*)sim)->fnDB50();
+    if (expired || stop || mSkipRequested)
+        ((TC_v0)&::FUN_00addb50)(this);
 
-    if (*(int*)(raw + 0x170) != 0) {
-        CamData loc;
-        if (*(u8*)(raw + 0x178) != 0) {
-            void* m = FUN_00b3d240();
-            VFN(m, 0x44, TC_pvi)(m, (void*)loc.f, 1);
-            ((Ops*)::SP::ObstacleManager())->pushCamera(loc.f, *(float*)(raw + 0x174), *(int*)(raw + 0x170), 0, 0);
+    if (mHighlightType != 0) {
+        if (mbHighlight) {
+            TargetVector3 center;
+            void* views = ::SP::GameViewManager();
+            VFN(views, 0x44, TC_pvi)(views, &center, 1);
+            ((TC_AddObstacle)&::FUN_00b76d20)(::SP::ObstacleManager(), center, mHighlightRadius, mHighlightType, false, false);
         }
-        int cnt = (int)((*(int*)(raw + 0x180) - *(int*)(raw + 0x17c)) >> 2);
-        for (int i = 0; i < cnt; i++) {
-            CamData cd;
-            cd.f[0] = KF_167a548;
-            cd.f[1] = KF_167a54c;
-            cd.f[2] = KF_167a550;
-            cd.f[3] = 0.0f;
-            cd.f[4] = 0.0f;
-            cd.f[5] = 0.0f;
-            cd.f[6] = 0.0f;
-            cd.f[7] = kOne;
-            cd.f[8] = kOne;
-            cd.f[9] = kOne;
-            cd.f[10] = kOne;
-            *(void**)&cd.f[11] = 0;
-            void* elem = *(void**)(*(int*)(raw + 0x17c) + i * 4);
-            if (((Ops*)sim)->fnB2A0(elem, cd.f)) {
-                void* r = ((Ops*)cd.f)->camLoc(loc.f);
-                ((Ops*)::SP::ObstacleManager())->pushCamera(r, *(float*)(raw + 0x174), *(int*)(raw + 0x170), 1, 0);
-            }
-            void* held = *(void**)&cd.f[11];
-            if (held)
-                VFN(held, 0xc0, TC_v0)(held);
+        for (int i = 0, n = mHighlightIDs.size(); i < n; ++i) {
+            CinematicTarget target;
+            if (LookupTarget(mHighlightIDs[i], target))
+                ((TC_AddObstacle)&::FUN_00b76d20)(::SP::ObstacleManager(), ((((::s00ad79d0::CamInfo*)&target)->*(GetLocationByValue)&::s00ad79d0::CamInfo::getLocation)()), mHighlightRadius, mHighlightType, true, false);
         }
     }
 }
-}
+}  // namespace Ns00adf840
 
 // ---- slice s00ae0540 (lifted byte-exact source) ----
 namespace Ns00ae0540 {
@@ -4012,26 +4002,20 @@ void SP::cHavokLocomotiveController::HandleConfirmedContact(hkCollidableConfirme
     hkCollidableNode* nB = ev->m_collidableB;
     while (nB->m_next)
         nB = nB->m_next;
-    char* idB = 0;
-    if (nB->m_hasKey == 1)
-        idB = (char*)nB + nB->m_shapeKey;
+    hkRigidBody_s00ae_f610* rbB = (nB->m_hasKey == 1) ? (hkRigidBody_s00ae_f610*)((char*)nB + nB->m_shapeKey) : 0;
 
     hkCollidableNode* nA = ev->m_collidableA;
     while (nA->m_next)
         nA = nA->m_next;
-    char* idA = 0;
-    if (nA->m_hasKey == 1)
-        idA = (char*)nA + nA->m_shapeKey;
+    hkRigidBody_s00ae_f610* rbA = (nA->m_hasKey == 1) ? (hkRigidBody_s00ae_f610*)((char*)nA + nA->m_shapeKey) : 0;
 
-    hkRigidBody_s00ae_f610* p0 = (hkRigidBody_s00ae_f610*)idB;
-    hkRigidBody_s00ae_f610* p1 = (hkRigidBody_s00ae_f610*)idA;
-    if ((char*)p0 == *(char**)((char*)m_body0 + 0x54)) {
-        hkRigidBody_s00ae_f610* t = p0;
-        p0 = p1;
-        p1 = t;
+    if (rbB == *(hkRigidBody_s00ae_f610**)((char*)m_body0 + 0x54)) {
+        hkRigidBody_s00ae_f610* t = rbB;
+        rbB = rbA;
+        rbA = t;
     }
     hkResponseModifier::setInvMassScalingForContact(
-        ev->m_body, p1, p0, m_field20, 1.0f);
+        ev->m_body, rbA, rbB, m_field20, 1.0f);
 }
 
 // @ 0x00aef690

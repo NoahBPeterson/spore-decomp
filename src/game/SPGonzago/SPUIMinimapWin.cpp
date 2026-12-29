@@ -27,6 +27,7 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/IWindowMgr.h"
 #include "sse_helpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Messaging/AutoHandler.h"
@@ -109,7 +110,7 @@ float g_15a4bfc = 1.57079637f;
 float g_15a4c00 = 3.14159274f;
 float g_16a2024;
 float g_16a203c;
-float g_15a4cb8;
+float g_15a4cb8 = 250.0f;
 u32   g_swLo;          // 0x016a2028
 u32   g_swHi;          // 0x016a202c
 u8    g_16a1fa0;
@@ -926,9 +927,7 @@ struct cMinimapHost_s00e0_f9c0 {
 // ---- items of slice s00e0f050 end
 
 // ---- items of slice s00e0d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float g_fxThreshold = 250.0f;                                           // 0x015a4cb8
-float g_fxScale = 0.0f;                                               // 0x016a203c
-extern float    g_lastDirX, g_lastDirY, g_lastDirZ;                      // 0x016a1fa4 / a8 / ac
+extern Vector3 g_lastDirection;                                      // 0x016a1fa4
 struct Image_s00e0_d100 { char pad[0x1c]; int mW; int mH; };
 struct Vertex2D {                       // 0x14 bytes
     float x, y;
@@ -1082,7 +1081,7 @@ struct IMinimapTargetA {                 // feedback target, direction subobject
     virtual void a04();                  // +0x04
     virtual void a08();                  // +0x08
     virtual void* Find(uint32_t id);     // +0x0c
-    char pad_010[0x24];                  // +0x10
+    char pad_004[0x30];                  // +0x04
     IDirectionProvider mDirection;       // +0x34
 };
 struct IMinimapTargetB {                 // feedback target, direction subobject at +0xc0
@@ -1090,7 +1089,7 @@ struct IMinimapTargetB {                 // feedback target, direction subobject
     virtual void b04();                  // +0x04
     virtual void b08();                  // +0x08
     virtual void* Find(uint32_t id);     // +0x0c
-    char pad_010[0xb0];                  // +0x10
+    char pad_004[0xbc];                  // +0x04
     IDirectionProvider mDirection;       // +0xc0
 };
 struct IMinimapTargetC {                 // feedback target exposing its event mode
@@ -1103,38 +1102,6 @@ struct IMinimapTargetC {                 // feedback target exposing its event m
     virtual void c18();                  // +0x18
     virtual void c1c();                  // +0x1c
     virtual void* GetMode();             // +0x20
-};
-struct IMinimapView {                    // current minimap view
-    virtual void v00();                  // +0x00
-    virtual void v04();                  // +0x04
-    virtual void v08();                  // +0x08
-    virtual void v0c();                  // +0x0c
-    virtual void v10();                  // +0x10
-    virtual void v14();                  // +0x14
-    virtual void v18();                  // +0x18
-    virtual float GetAngle();            // +0x1c
-    virtual void* GetMode();             // +0x20
-};
-struct IWindowManager {                  // SP::WindowManager()
-    virtual void w00();                  // +0x00
-    virtual void w04();                  // +0x04
-    virtual void w08();                  // +0x08
-    virtual void w0c();                  // +0x0c
-    virtual void w10();                  // +0x10
-    virtual void w14();                  // +0x14
-    virtual void w18();                  // +0x18
-    virtual void w1c();                  // +0x1c
-    virtual void w20();                  // +0x20
-    virtual void w24();                  // +0x24
-    virtual void w28();                  // +0x28
-    virtual void w2c();                  // +0x2c
-    virtual void w30();                  // +0x30
-    virtual void w34();                  // +0x34
-    virtual void w38();                  // +0x38
-    virtual void w3c();                  // +0x3c
-    virtual void w40();                  // +0x40
-    virtual void w44();                  // +0x44
-    virtual IMinimapView* GetView(int which);   // +0x48
 };
 struct IMapSetProjection {               // ITerrain slot +0x0c is variadic (0 or 4 args)
     virtual void p00();                  // +0x00
@@ -1149,7 +1116,7 @@ struct MinimapEventTree {                // eastl::rbtree keyed by the event id
     MinimapEventNode* mpBegin;           // +0x08 anchor: leftmost node
     MinimapEventNode* mpEnd;             // +0x0c anchor: rightmost node
     uint32_t          mColor;            // +0x10 anchor: colour
-    MinimapEventNode* find(MinimapEventNode** pFound, const void* pKey);  // 0x00e5c780
+    __declspec(noalias) MinimapEventNode* find(MinimapEventNode** pFound, const void* pKey);  // 0x00e5c780
 };
 struct cFeedbackEvent;                   // feedback event payload (only referenced here)
 struct AutoRefCountEvent {               // EA::AutoRefCount<cFeedbackEvent> (4 bytes)
@@ -1190,20 +1157,20 @@ struct cMinimapOverlay {                 // cSPUIMinimapWin (retail layout)
     void DrawIcon(void* pWindow, float angle, void* pOwner);                  // 0x00e0d100
     bool ProjectEvent(const Vec2* pMapPos, Vector3* pOut);                       // 0x00e0de40
     AutoRefCountEvent* FindEvent(uint32_t key);                               // 0x00e0df30
-    uint32_t OnTick();                                                        // 0x00e0d940
+    bool OnTick();                                                            // 0x00e0d940
 
     float AngleFromPoint(float x, float y);                                   // 0x00e0a9e0
     __forceinline bool ProjectCenter(const Vector3* pPos, Vec2* pOut, int flag) { return ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pPos, (float*)pOut, (void*)flag) != 0; }
     void RefreshEffects(const void* pData, uint32_t a, uint32_t b, int c);    // 0xe0b990
+    __forceinline EA::UTFWin::IWindow* Window() { return (EA::UTFWin::IWindow*)&mWindow; }
+    __forceinline void PlaceIcon(const Vec2& position, EA::UTFWin::IWindow* icon) { ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&position, icon, 0); }
 };
 cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3& cameraPos, const cSPVector3& cameraDir, float cameraParam);   // 0x00e0cea0
 typedef Vector3* (__cdecl* HorizonPointFn)(Vector3*, void*, const Vec2*, const Vector3*, const Vector3*, float);     // GetHorizonPoint with its hidden result pointer
 extern "C" void* FUN_00ac80d0_00ac80d0(IMinimapTargetC* pTarget, const void* pEventId) throw(...);   // 0x00ac80d0
 struct Stopwatch { __forceinline __int64 GetElapsed() { return ((const EA::Stopwatch*)this)->GetElapsedTimeCycles(); } };
 extern Stopwatch g_minimapStopwatch;                                     // 0x016a2028
-uint8_t g_fxEnabled = 0;                                             // 0x016a1fa0
 extern uint32_t g_fxA, g_fxB;                                            // 0x016a1f9c / 0x016a1f98
-extern uint8_t  g_fxData[];                                              // 0x016a2040
 // ---- items of slice s00e0d100 end
 
 // ---- items of slice s00e100e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1266,18 +1233,20 @@ struct cIconInfo {                      // size 0x24
     uint32_t mAnimState;                // +0x1c
     uint32_t mImageID;                  // +0x20
     __forceinline cIconInfo(const cIconInfo& o)
-        : mType(o.mType), mX(o.mX), mY(o.mY), mZ(o.mZ), mFlags(o.mFlags), mpObject(o.mpObject),
-          mTimeout(o.mTimeout), mAnimState(o.mAnimState), mImageID(o.mImageID)
+        : mType(o.mType), mX(o.mX), mY(o.mY), mZ(o.mZ), mFlags(o.mFlags), mpObject(o.mpObject)
     {
         if (mpObject)
             mpObject->AddRef();
+        mTimeout = o.mTimeout;
+        mAnimState = o.mAnimState;
+        mImageID = o.mImageID;
     }
     __forceinline ~cIconInfo()
     {
         if (mpObject)
             mpObject->Release();
     }
-    cIconInfo& operator=(const cIconInfo& o);        // 0x00e0bdc0
+    __forceinline cIconInfo& operator=(const cIconInfo& o) { return *(cIconInfo*)((ObjC*)this)->FUN_00e0bdc0((const ObjC&)o); }
 };
 class Image_s00e1_00e0 {
 public:
@@ -1400,14 +1369,15 @@ virtual void v0c();
 struct WinButtonObj {
     void** vt0;
     void** vt1;
-    uint32_t pad[0x204 / 4 - 1];
+    uint32_t pad[0x204 / 4];
     void** vt2;                         // +0x20c
     WinButtonObj();                     // 0x00966f90 UI::WinButton::WinButton
 };
 struct DrawableObj {
     void** vt0;
     void** vt1;
-    void** vt2;                         // +0x08 (interface at +0x0c in retail)
+    uint32_t pad08;
+    void** vt2;                         // +0x0c
     DrawableObj();                      // 0x00966dc0 ButtonDrawableRadio::ButtonDrawableRadio
 };
 class cApp {
@@ -1445,7 +1415,7 @@ public:
     void* mpLayout;                     // +0x258
     uint32_t pad_25c[(0x31c - 0x25c) / 4];
     IconTree_s00e1_00e0 mIconInfos;                // +0x31c
-    uint32_t pad_320[(0x364 - 0x320) / 4 - 1];
+    uint32_t pad_320[(0x364 - 0x320) / 4];
     bool mbTradeRoutesDirty;            // +0x364 (byte at +0x364)
 
     __forceinline void ProjectCenter(const float* pos, const float* out, float* extra) { ((cSPUIMinimapWin*)this)->ProjectCenter((float*)pos, (float*)out, extra); }
@@ -3279,135 +3249,140 @@ void cMinimapOverlay::DrawIcon(void* pWindow, float angle, void* pOwner)
     mpIcon->s7c(1, angle != 0.0f);
 }
 
-// @ 0x00e0d940
-uint32_t cMinimapOverlay::OnTick()
-{
-    if ((mWindow.s28() & 1) == 0)
-        return 1;
+typedef EA::Point2DT<float> MinimapPoint;
 
-    float now = SPUIHelpers::GetElapsedSeconds();
-    MinimapEventNode* pEnd = (MinimapEventNode*)&mEvents.mpRoot;
-    for (MinimapEventNode* p = mEvents.mpBegin; p != pEnd; p = (MinimapEventNode*)RBTreeIncrement((RBNode*)p)) {
-        IMinimapIcon* pIcon = 0;
-        uint32_t key = p->mKey;
-        if (p->mFlags & 0x40103) {
-            IMinimapIcon* pGroup = mWindow.sf0(key, 1);
-            if (pGroup) {
-                pIcon = pGroup->s10()->sf0(key + 1, 1);
-                if (pIcon && !mIconsHidden) {
-                    if (now > p->mTime) {
-                        pIcon->s7c(1, false);
-                        if (now > p->mTime + 1.0f) {
-                            pIcon->s10()->se0(pIcon);
-                            pIcon = 0;
-                            p->mState = 0;
+static __forceinline Vector3 ScaledDirection(const Vector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+
+static __forceinline cSPVector3 UnitDirection(const Vector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
+    return ScaledDirection(cSPVector3(v), inverse);
+}
+
+static __forceinline bool SameDirection(const Vector3& a, const Vector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+
+static __forceinline MinimapPoint HalfSize(const EA::RectT<float>& area)
+{
+    return MinimapPoint((area.mRight - area.mLeft) * 0.5f, (area.mBottom - area.mTop) * 0.5f);
+}
+
+static __forceinline MinimapEventNode* FindEventNode(MinimapEventTree& events, uint32_t key)
+{
+    MinimapEventNode* found;
+    events.find(&found, &key);
+    return found;
+}
+
+static __forceinline void SelectEvent(IMinimapTargetC* target, uint32_t type, const MinimapPoint& position, uint32_t action)
+{
+    IV_s00b6_94a0* const object = (IV_s00b6_94a0*)FUN_00ac80d0_00ac80d0(target, (const void*)type);
+    FUN_00b69aa0(object, position.x, position.y, action);
+}
+
+// @ 0x00e0d940
+// Updates the event icons: blinking icons are shown and hidden by their time, icons of moving targets follow them, and
+// the focused icon passes its event on when it is selected.
+bool cMinimapOverlay::OnTick()
+{
+    if (Window()->GetFlags() & 1) {
+        const float now = SPUIHelpers::GetElapsedSeconds();
+        for (MinimapEventNode* node = mEvents.mpBegin; node != (MinimapEventNode*)&mEvents.mpRoot;
+             node = (MinimapEventNode*)RBTreeIncrement((RBNode*)node)) {
+            const uint32_t key = node->mKey;
+            EA::UTFWin::IWindow* icon = 0;
+            if (node->mFlags & 0x40103) {
+                EA::UTFWin::IWindow* const group = Window()->GetChild(key, true);
+                if (group) {
+                    icon = group->GetParent()->GetChild(key + 1, true);
+                    if (icon && !mIconsHidden) {
+                        if (now > node->mTime) {
+                            icon->SetFlag(1, false);
+                            if (now > node->mTime + 1.0f) {
+                                icon->GetParent()->ChildDelete(icon);
+                                icon = 0;
+                                node->mState = 0;
+                            }
+                        } else if (!(icon->GetFlags() & 1)) {
+                            icon->SetFlag(1, true);
                         }
-                    } else if ((pIcon->s28() & 1) == 0) {
-                        pIcon->s7c(1, true);
+                    }
+                }
+            }
+
+            if ((node->mFlags & 0x100) && node->mpTarget) {
+                IMinimapTargetA* const target = (IMinimapTargetA*)node->mpTarget->Find(0x137e8e0);
+                if (target) {
+                    node->mPos = UnitDirection(*target->mDirection.GetDirection());
+                    if (!SameDirection(node->mPos, g_lastDirection)) {
+                        Vec2 position;
+                        ProjectCenter(&node->mPos, &position, 0);
+                        EA::UTFWin::IWindow* const eventIcon = Window()->GetChild(key, true);
+                        if (eventIcon)
+                            PlaceIcon(position, eventIcon);
+                    }
+                }
+            }
+
+            if ((node->mFlags & 0x2000) && node->mpTarget) {
+                IMinimapTargetB* const target = (IMinimapTargetB*)node->mpTarget->Find(0x4f176642);
+                if (target) {
+                    node->mPos = UnitDirection(*target->mDirection.GetDirection());
+                    Vec2 position;
+                    ProjectCenter(&node->mPos, &position, 0);
+                    if (icon)
+                        PlaceIcon(position, icon);
+                    EA::UTFWin::IWindow* const eventIcon = Window()->GetChild(key, true);
+                    if (eventIcon)
+                        PlaceIcon(position, eventIcon);
+                }
+            }
+        }
+
+        // a click is held back until the stopwatch limit has passed
+        if (g_16a1fa0 && !FUN_00e0a950())
+            ((cSPUIMinimapWin*)this)->OnMouseDownInternal((float*)&g_16a2040, g_fxA, (void*)g_fxB, 1);
+
+        const uint32_t mode = SP::GetCurrentGameMode();
+        if (mode == 0x1654c01 || mode == 0x1654c05 || mode == 0x1654c02) {
+            EA::UTFWin::IWindow* const focus = SP::WindowManager()->GetFocus(1);
+            if (focus) {
+                MinimapEventNode* const event = FindEventNode(mEvents, focus->GetId());
+                if (event != (MinimapEventNode*)&mEvents.mpRoot) {
+                    const uint32_t key = event->mKey;
+                    if (event->mpTarget) {
+                        EA::UTFWin::IWindow* const eventIcon = Window()->GetChild(key, true);
+                        if (eventIcon) {
+                            const MinimapPoint center = eventIcon->WindowToScreen(HalfSize(eventIcon->GetPhysicalArea()));
+                            IMinimapTargetA* const object = event->mpTarget;
+                            IMinimapTargetC* const target = object ? (IMinimapTargetC*)object->Find(0x17f243b) : 0;
+                            if (target) {
+                                switch ((uint32_t)target->GetMode()) {
+                                case 0x52aa6122:
+                                    if (mode == 0x1654c01)
+                                        SelectEvent(target, 0x52aa6122, center, 0);
+                                    break;
+                                case 0x18c6d19:
+                                    SelectEvent(target, 0x18c6d19, center, 0x5b598f6);
+                                    break;
+                                case 0x18c43e8:
+                                    SelectEvent(target, 0x18c43e8, center, 0);
+                                    break;
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-
-        if ((p->mFlags & 0x100) && p->mpTarget) {
-            IMinimapTargetA* pTargetA = (IMinimapTargetA*)p->mpTarget->Find(0x137e8e0);
-            if (pTargetA) {
-                const Vector3* pDir = pTargetA->mDirection.GetDirection();
-                float len2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z + 1e-8f;
-                float inv = 1.0f / sqrt((double)len2);
-                p->mPos.x = pDir->x * inv;
-                p->mPos.y = pDir->y * inv;
-                p->mPos.z = pDir->z * inv;
-                if (p->mPos.x != g_lastDirX || p->mPos.y != g_lastDirY || p->mPos.z != g_lastDirZ) {
-                    Vec2 uv;
-                    ProjectCenter(&p->mPos, &uv, 0);
-                    IMinimapIcon* pFound = mWindow.sf0(key, 1);
-                    if (pFound)
-                        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pFound, 0);
-                }
-            }
-        }
-
-        if ((p->mFlags & 0x2000) && p->mpTarget) {
-            IMinimapTargetB* pTargetB = (IMinimapTargetB*)p->mpTarget->Find(0x4f176642);
-            if (pTargetB) {
-                const Vector3* pDir = pTargetB->mDirection.GetDirection();
-                float len2 = pDir->x * pDir->x + pDir->y * pDir->y + pDir->z * pDir->z + 1e-8f;
-                float inv = 1.0f / sqrt((double)len2);
-                p->mPos.x = pDir->x * inv;
-                p->mPos.y = pDir->y * inv;
-                p->mPos.z = pDir->z * inv;
-                Vec2 uv;
-                ProjectCenter(&p->mPos, &uv, 0);
-                if (pIcon)
-                    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pIcon, 0);
-                IMinimapIcon* pFound = mWindow.sf0(key, 1);
-                if (pFound)
-                    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&uv, pFound, 0);
-            }
-        }
     }
-
-    if (g_fxEnabled != 0) {
-        if ((g_swLo == 0 && g_swHi == 0) ||
-            (g_fxThreshold <= (float)(__int64)g_minimapStopwatch.GetElapsed() * g_fxScale))
-            RefreshEffects(g_fxData, g_fxA, g_fxB, 1);
-    }
-
-    unsigned int mode = SP::GetCurrentGameMode();
-    if (mode != 0x1654c01 && mode != 0x1654c05 && mode != 0x1654c02)
-        return 1;
-
-    IMinimapView* pView = ((IWindowManager*)SP::WindowManager())->GetView(1);
-    if (!pView)
-        return 1;
-
-    float viewAngle = pView->GetAngle();
-    MinimapEventNode* pFound;
-    mEvents.find(&pFound, &viewAngle);
-    if (pFound == pEnd)
-        return 1;
-    if (!pFound->mpTarget)
-        return 1;
-
-    IMinimapIcon* pFocus = mWindow.sf0(pFound->mKey, 1);
-    if (!pFocus)
-        return 1;
-
-    const float* pQuad = pFocus->s38();
-    float halfW = (pQuad[2] - pQuad[0]) * 0.5f;
-    float halfH = (pQuad[3] - pQuad[1]) * 0.5f;
-    Vec2 half;
-    half.x = halfW;
-    half.y = halfH;
-    float size[2];
-    pFocus->sc0(half, size);
-
-    if (!pFound->mpTarget)
-        return 1;
-    IMinimapTargetC* pTargetC = (IMinimapTargetC*)pFound->mpTarget->Find(0x17f243b);
-    if (!pTargetC)
-        return 1;
-
-    void* pEventMode = pTargetC->GetMode();
-    void* pHandle;
-    int tag;
-    if ((uint32_t)pEventMode == 0x18c43e8) {
-        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c43e8);
-        tag = 0;
-    } else if ((uint32_t)pEventMode == 0x18c6d19) {
-        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x18c6d19);
-        tag = 0x05b598f6;
-    } else if ((uint32_t)pEventMode == 0x52aa6122) {
-        if (mode != 0x1654c01)
-            return 1;
-        pHandle = FUN_00ac80d0_00ac80d0(pTargetC, (const void*)0x52aa6122);
-        tag = 0;
-    } else {
-        return 1;
-    }
-    FUN_00b69aa0((IV_s00b6_94a0*)pHandle, size[0], size[1], tag);
-    return 1;
+    return true;
 }
 
 // @ 0x00e0de40
@@ -4561,6 +4536,97 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
     return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)event);
 }
 
+// The image of an icon, from its flags and the game mode. Flag 8 marks the selected or special variant.
+static __forceinline uint32_t IconImage_00e10580(int flags, uint32_t mode, const cIconInfo& info)
+{
+    if (flags & 1) {
+        if (flags & 8) {
+            if (mode == 0x1654c10)                       // both modes use the same image here
+                return 0x5e51b64;
+            return 0x5e51b64;
+        }
+        return 0x5e51b58;
+    }
+    if (flags & 2) {
+        if (flags & 8)
+            return 0x5e51b4c;
+        return (flags & 0x100000) ? 0x5e51b2f : 0x5e51b25;
+    }
+    if (flags & 0x1000)
+        return 0x5e51b2f;
+    if (flags & 0x10)
+        {
+        if (flags & 8)
+            return 0x5e51afa;
+        return 0x5e51aef;
+    }
+    if (flags & 0x40000)
+        return 0x5e51b03;
+    if (flags & 0x20) {
+        if (flags & 8) {
+            if (mode == 0x1654c10)
+                return info.mImageID;
+            return 0x5e51bd7;
+        }
+        if (flags & 0x80000)
+            return 0xccd1f01e;
+        if (flags & 0x100000)
+            return 0x71abd9ca;
+        return (flags & 0x200000) ? 0xb39af63e : 0x5e51bce;
+    }
+    if (flags & 0x40) {
+        if (flags & 8)
+            return 0x5e51b19;
+        return (mode == 0x1654c10) ? 0x7a3c3c0 : 0x5e51b19;
+    }
+    if (flags & 0x80) {
+        if (mode == 0x1654c10)
+            return info.mImageID;
+        return 0x5e51b25;
+    }
+    if (flags & 0x100)
+        return 0x5e51aef;
+    if (flags & 0x2000)
+        return 0x5e51b19;
+    if (flags & 0x4000)
+        return 0x5e51ad8;
+    if (flags & 0x10000)
+        return 0x5e51bb6;
+    if (flags & 0x8000)
+        return 0x5e51bc1;
+    return (flags & 0x20000) ? 0x5e51bfa : 0x5e51ad8;
+}
+struct tIconButton_00e10580 : WinButtonObj {        // UTFWin::WinButton
+    uint32_t pad210[(0x888 - 0x210) / 4];
+    __forceinline tIconButton_00e10580() { vt0 = g_vtWinButton0; vt1 = g_vtWinButton1; vt2 = g_vtWinButton2; }
+};
+struct tIconDrawable_00e10580 : DrawableObj {        // UTFWin::ButtonDrawableRadio
+    uint32_t pad10[2];
+    __forceinline tIconDrawable_00e10580() { vt0 = g_vtDrawable0; vt1 = g_vtDrawable1; vt2 = g_vtDrawable2; }
+};
+struct tImagePtr_00e10580 {                          // AutoRefCount
+    Image_s00e1_00e0* mpObject;
+    __forceinline tImagePtr_00e10580() : mpObject(0) {}
+    __forceinline void operator=(Image_s00e1_00e0* image) { if (image != mpObject) { if (image) image->AddRef(); mpObject = image; } }
+};
+struct tSize_00e10580 { float x, y; __forceinline tSize_00e10580(float w, float h) : x(w), y(h) {} };
+struct tArea_00e10580 {
+    float x1, y1, x2, y2;
+    __forceinline tArea_00e10580(const tArea_00e10580& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    __forceinline void Offset(float dx, float dy) { x1 += dx; y1 += dy; x2 += dx; y2 += dy; }
+};
+static __forceinline void NormalizeInPlace_00e10580(cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+static __forceinline cSPVector3 Normalized_00e10580(cSPVector3 v)
+{
+    NormalizeInPlace_00e10580(v);
+    return v;
+}
 // @ 0x00e10580
 bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int parentID, bool flag)
 {
@@ -4577,90 +4643,75 @@ bool cSPUIMinimapWin_s00e1_00e0::AddIcon(uint32_t id, const cIconInfo* info, int
         if (q && q->IsMinimapObject())
             local.mFlags |= 8;
     }
-    uint32_t imageID = PickImageID(local.mFlags, mode, local.mImageID);
+    uint32_t imageID = IconImage_00e10580(local.mFlags, mode, local);
 
-    Image_s00e1_00e0* image = (Image_s00e1_00e0*)GetImageFromLayout_008061c0((cSPUILayout*)mpLayout, imageID);
-    if (image)
-        image->AddRef();
+    tImagePtr_00e10580 image;
+    cSPUILayout* const layout = (cSPUILayout*)mpLayout;
+    image = (Image_s00e1_00e0*)GetImageFromLayout_008061c0(layout, imageID);
 
-    WinButtonObj* wb = (WinButtonObj*)AllocAligned(0x888, 4, g_cityIconName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    IButtonControl* button = 0;
-    if (wb) {
-        new (wb) WinButtonObj();
-        wb->vt0 = g_vtWinButton0;
-        wb->vt1 = g_vtWinButton1;
-        wb->vt2 = g_vtWinButton2;
-        button = (IButtonControl*)&wb->vt2;
-    }
+    tIconButton_00e10580* const iconButton = new (4, g_cityIconName, GetDefaultAllocator_009512c0()) tIconButton_00e10580;
+    IButtonControl* const button = iconButton ? (IButtonControl*)&iconButton->vt2 : 0;
     IWin_s00e1_00e0* win = button->GetWindow();
 
-    DrawableObj* dr = (DrawableObj*)AllocAligned(0x18, 4, g_cityIconDrawableName, (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    IDrawable* drawable = 0;
-    if (dr) {
-        new (dr) DrawableObj();
-        dr->vt0 = g_vtDrawable0;
-        dr->vt1 = g_vtDrawable1;
-        dr->vt2 = g_vtDrawable2;
-        drawable = (IDrawable*)((char*)dr + 0xc);
-    }
-    drawable->SetImage(image, 0);
-    float size[2];
-    size[0] = size[1] = (float)image->mWidth;
-    drawable->GetSizeIface()->SetSize(size, 0, 0);
+    tIconDrawable_00e10580* const iconDrawable = new (4, g_cityIconDrawableName, GetDefaultAllocator_009512c0()) tIconDrawable_00e10580;
+    IDrawable* const drawable = iconDrawable ? (IDrawable*)&iconDrawable->vt2 : 0;
+    drawable->SetImage(image.mpObject, 0);
+    const float width = (float)image.mpObject->mWidth;
+    tSize_00e10580 size(width, width);
+    drawable->GetSizeIface()->SetSize(&size.x, 0, 0);
     button->SetDrawable(drawable);
     win->SetID(id);
     win->SetVisible(0);
-    win->SetColor(local.mType ? local.mType : (uint32_t)-1);
-    Math::Rectangle area(0.0f, 0.0f, size[0], size[1]);
-    win->SetArea(&area);
+    if (local.mType)
+        win->SetColor(local.mType);
+    else
+        win->SetColor(0xffffffff);
+    {
+        Math::Rectangle area(0.0f, 0.0f, size.x, size.y);
+        win->SetArea(&area);
+    }
 
     bool result;
     if (local.mFlags & 2) {
-        if (mode == 0x1654c02) {
+        if (mode != 0x1654c02)
+            win->SetSize(size.x * 0.5f, size.y * 0.5f);
+        else
             mbTradeRoutesDirty = true;
-        } else {
-            win->SetSize(size[0] * DAT_01471064, size[1] * DAT_01471064);
-        }
     }
-    float inv = 1.0f / (float)sqrt((double)(local.mZ * local.mZ + local.mY * local.mY + local.mX * local.mX + g_13ec4b8));
-    Vector3 n;
-    n.x = inv * local.mX;
-    n.y = local.mY * inv;
-    n.z = local.mZ * inv;
-    local.mX = n.x;
-    local.mY = n.y;
-    local.mZ = n.z;
-    float f = 0.0f;
-    ProjectCenter(&local.mX, &n.x, flag ? &f : 0);
-    ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)&n.x, win, false);
-    if (!parent) {
-        mIconInfos.At(id) = local;
-        IWin_s00e1_00e0* self = SubWin();
-        result = self->AddChild(win);
-        if (mode == 0x1654c10) {
-            if (local.mFlags & 0x80)
+    (cSPVector3&)local.mX = Normalized_00e10580((cSPVector3&)local.mX);
+    {
+        float scale = 0.0f;
+        cSPVector3 n;
+        ProjectCenter(&local.mX, &n.x, flag ? &scale : 0);
+        ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords(&n.x, win, false);
+        if (!parent) {
+            ((ObjC&)mIconInfos.At(id)).FUN_00e0bdc0((const ObjC&)local);
+            IWin_s00e1_00e0* self = SubWin();
+            result = self->AddChild(win);
+            if (mode == 0x1654c10) {
+                if (local.mFlags & 0x80)
+                    self->PlaceAfter(win);
+                else
+                    self->PlaceBefore(win);
+            } else if (!(local.mFlags & 0x18021)) {
                 self->PlaceAfter(win);
-            else
+            } else {
                 self->PlaceBefore(win);
-        } else if (!(local.mFlags & 0x18021)) {
-            self->PlaceAfter(win);
+            }
         } else {
-            self->PlaceBefore(win);
+            tArea_00e10580 area(*(const tArea_00e10580*)parent->GetArea());
+            area.Offset(-area.x1, -area.y1);
+            Pollinator_00806d10(win, (Math::Rectangle*)&area);
+            win->SetFlag(1, 1);
+            win->SetFlag(0x10, 1);
+            ((ObjC&)mIconInfos.At(id)).FUN_00e0bdc0((const ObjC&)local);
+            result = parent->AddChild(win);
+            parent->PlaceAfter(win);
         }
-    } else {
-        const float* a = parent->GetArea();
-        float x1 = a[0], y1 = a[1];
-        Math::Rectangle r(-x1 + x1, -y1 + y1, a[2] + -x1, a[3] + -y1);
-        Pollinator_00806d10(win, &r);
-        win->SetFlag(1, 1);
-        win->SetFlag(0x10, 1);
-        mIconInfos.At(id) = local;
-        result = parent->AddChild(win);
-        parent->PlaceAfter(win);
+        if (flag)
+            FUN_e0d100(win, scale, &n.x);
     }
-    if (flag)
-        FUN_e0d100(win, f, &n.x);
-    image->Release();
+    image.mpObject->Release();
     return result;
 }
 
@@ -4970,9 +5021,7 @@ bool cSPUIMinimapWin_s00e1_0e30::OnRebuild(EA::UTFWin::RenderContext_s00e1_0e30*
 float g_13f1160 = 256.0f;  // 0x013f1160
 float g_141021c = 127.5f;  // 0x0141021c
 uint32_t g_fxB = 0;  // 0x016a1f9c
-float g_lastDirX = 0.0f, g_lastDirY = 0.0f;  // 0x016a1fa4 / a8
-float g_lastDirZ = 0.0f;  // 0x016a1fa4
+Vector3 g_lastDirection;  // 0x016a1fa4
 Stopwatch g_minimapStopwatch;  // 0x016a2028
-uint8_t g_fxData[12];  // 0x016a2040
 unsigned g_16a38b8[512];  // 0x016a38b8
 unsigned char g_16a40c8[4096];  // 0x016a40c8

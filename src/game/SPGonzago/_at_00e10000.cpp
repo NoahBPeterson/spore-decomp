@@ -18,6 +18,8 @@ extern "C" char g_14803ac[];
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWinControls/IWinTextEdit.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cString.h"
 #include "cSPUILayout.h"
@@ -40,6 +42,7 @@ extern "C" char g_14803ac[];
 #include "SP/EditorPropertyListTypes.h"
 #include "Spui/SPUIHelpers.h"
 #define STANDIN_PALETTE_005C6340
+#define STANDIN_FEEDLISTCATEGORY_00664610
 #include "SPGonzago/StandInCallees.h"
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
@@ -619,6 +622,17 @@ static inline void assignObjLazy(RefObj*& dst, RefObj* src)
             old->Release();
     }
 }
+// A reference-counted part of the panel (the feed list, the item rollover).
+struct PanelPart {
+    virtual void AddRef();                                // +0x00
+    virtual void Release();                               // +0x04
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void Reset();                                 // +0x1c
+};
 struct SearchDlg {
     uint32_t mPad00[2];                                   // +0x00
     uint8_t  mLayout[0x08];                               // +0x08 embedded cSPUILayout
@@ -633,16 +647,21 @@ struct SearchDlg {
     void*    mpMedia;                                     // +0xbc
     uint32_t mPadC0[5];                                   // +0xc0
     uint32_t mD4;                                         // +0xd4
-    uint32_t mD8[2];                                      // +0xd8
+    uint32_t mD8;                                         // +0xd8
+    uint32_t mFeedID;                                     // +0xdc
     uint32_t mE0;                                         // +0xe0
     uint16_t mE4;                                         // +0xe4
 
     Layout* layout() { return (Layout*)mLayout; }
+    __forceinline cSPUILayout* PanelLayout() { return (cSPUILayout*)mpAvatar; }
+    __forceinline EA::AutoRefCount<PanelPart>& Feed() { return (EA::AutoRefCount<PanelPart>&)mpFeed; }
+    __forceinline EA::AutoRefCount<PanelPart>& Rollover() { return (EA::AutoRefCount<PanelPart>&)mpMedia; }
 
     bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);   // 0x00e1df10
     bool CheckString(WString* pString);                   // 0x00e1de60
     uint32_t getD4(int unused);                           // 0x00e1e100
     void shutdown();                                      // 0x00e1e120
+    void Show(uint32_t mode, uint32_t id, uint32_t arg3, uint32_t arg4); // 0x00e1eab0
     void hideFeed();                                      // 0x00e1e1f0
     void setThing(void* p);                               // 0x00e1e210
     void setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d); // 0x00e1e500
@@ -654,41 +673,32 @@ extern "C" void* __cdecl GetSystemAT() throw(...);                       // 0x00
 bool __fastcall FUN_00c8e850(Tribe* tribe);              // 0x00c8e850 tribe herbivore test (ecx)
 extern "C" void  __fastcall FUN_00e0a390(void* p);              // 0x00e0a390 Init
 extern "C" void  __fastcall FUN_00e0a400(void* p);              // 0x00e0a400 Destroy
-extern "C" void* __fastcall FUN_00664610(void* p, int, int i);  // 0x00664610 item at i
-extern "C" void  __fastcall FUN_006644e0(void* p, int, int a);  // 0x006644e0 select category
-extern "C" void  __fastcall FUN_00e0a4c0(void* self, int, void* w);  // 0x00e0a4c0
 struct S_00e1e290;
 S_00e1e290* __cdecl FUN_00e1e290(S_00e1e290* first, S_00e1e290* last, S_00e1e290* dest); // 0x00e1e290 destroy range
 #pragma warning(disable : 4100)
-typedef unsigned short u16;
-typedef          int   s32;
 extern "C" void  __cdecl GetPropertyAsKey_006a1250(void* obj, u32 key, void* out) throw(...); // 0x006a1250 GetPropertyAsKey
 namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
-class PanelBase
-{
-  public:
-    void* mVt0;                    // 0x00 vtable
-    unsigned char pad004[0x08];
-    void* mMsg0c;                  // 0x0c message target
-    unsigned char pad010[0x04];
-    u32   mKey14;                  // 0x14 player tribe type key
-    cSPUILayout* mLayout18;        // 0x18 UI layout
-    unsigned char pad01c[0x40 - 0x1c];
-    RefObj* mpRef40;               // 0x40
-    RefObj* mpRef44;               // 0x44
-    RefObj* mpRef48;               // 0x48
-    unsigned char pad04c[0xbc - 0x4c];
-    RefObj* mpRefBC;               // 0xbc
-    unsigned char pad0c0[0xd4 - 0xc0];
-    Pair* mListBegin;           // 0xc0
-    Pair* mListEnd;             // 0xc4  (see note: helpers use +0xc0/+0xc4 as raw list)
-    unsigned char pad0c8[0xd4 - 0xc8];
-    u32 mPropD4;                   // 0xd4
-    u32 mPropD8;                   // 0xd8
-    u32 mPropDC;                   // 0xdc
-    u32 mPropE0;                   // 0xe0
-    u16 mWordE4;                   // 0xe4
+extern u32 g_015a5200;                           // 0x015a5200, the group of the model type configurations
+// The panel's virtual functions that 0x00e1eab0 calls.
+struct PanelBaseCalls {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void Shutdown();                              // +0x14
 };
+struct PaletteKey {
+    u32 mInstance, mType, mGroup;
+    PaletteKey() : mInstance(0), mType(0), mGroup(0) {}
+};
+struct FeedItem {
+    unsigned char pad000[0xa0];
+    EA::UTFWin::IWindow* mpWindow;                        // +0xa0
+};
+struct cPaletteGrid;
+struct IWin;
+bool __fastcall FUN_00e0a4c0(cPaletteGrid*, void*, IWin*, const EA::ResourceMan::Key*);  // 0x00e0a4c0
 // ---- items of slice s00e1eab0 end
 
 // ---- items of slice s00e18ac0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2443,147 +2453,136 @@ void __cdecl cb00e1f330(HeapElem* first, HeapElem* last, HeapKeyLess compare)
 }
 
 
-// @ 0x00e1eab0
-void __fastcall FUN_00e1eab0(PanelBase* self, int, int notifyId, int arg2, int arg3, int arg4)
+// The panel's part of the handler interface (+0x0c) receives the message.
+static __forceinline void ListenFor(EA::Messaging::IHandler* handler, u32 message)
 {
-    (*(void (__thiscall**)(PanelBase*))(*(char**)self + 0x14))(self);
+    SP::MessageServer()->AddHandler(handler, message);
+}
+static __forceinline void ListenFor(SearchDlg* panel, u32 message)
+{
+    ListenFor((EA::Messaging::IHandler*)(panel ? (char*)panel + 0xc : 0), message);
+}
 
-    u32 key;
-    if (notifyId == 0x01654c00)
-        key = 0xa426730b;
-    else if (notifyId == 0x01654c01)
-        key = 0xad56080c;
-    else
-        key = ((u32)(-(s32)(arg2 != 0x6722bd6)) & 0xc5456627u) + 0x31da3cea;
-
-    void* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop) {
-        void* t = prop;
-        prop = 0;
-        (*(void (__thiscall**)(void*))(*(char**)t + 4))(t);
+static __forceinline bool ReadUint32(const SP::cPropertyList* list, u32 id, u32& value)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeUint32) {
+        value = *property->GetUint32();
+        return true;
     }
-    (*(void (__thiscall**)(void*, u32, u32, void**))(*(char**)pm + 0x2c))(pm, key, 0x7b2c1325, &prop);
-    if (prop) {
-        void* pv;
-        if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x5eea218, &pv)
-                && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropD4 = *((EA::Variant*)pv)->GetUint32();
-        if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x9377367d, &pv)
-                && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropD8 = *((EA::Variant*)pv)->GetUint32();
-        if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x55dd9f6, &pv)
-                && *(u16*)((char*)pv + 0x12) == 10)
-            self->mPropDC = *((EA::Variant*)pv)->GetUint32();
+    return false;
+}
+
+static __forceinline u32 IDFromName(const char* name) { return EA::Hash::FNV1_String8(name, 0x811c9dc5, 1); }
+
+static __forceinline PanelPart* CreateRollover()
+{
+    void* const memory = operator new[](0xc8, kAllocNameUI, 0, 0, (const char*)0, 0);
+    return memory ? (PanelPart*)new (memory) SP::cSPPaletteItemRollover_s005e_cf80(true) : 0;
+}
+
+static __forceinline PanelPart* CreateFeedList()
+{
+    void* const memory = operator new[](0x6c, kAllocNameUI, 0, 0, (const char*)0, 0);
+    return memory ? (PanelPart*)((::cSPUIFeedList*)memory)->Ctor() : 0;
+}
+
+// @ 0x00e1eab0
+// Shows the panel for a game mode: reads the mode's text and feed settings, picks the palette that belongs to the mission,
+// and fills the feed list when the mode has one.
+void SearchDlg::Show(u32 mode, u32 id, u32 arg3, u32 arg4)
+{
+    ((PanelBaseCalls*)this)->Shutdown();
+
+    u32 settings = 0;
+    if (mode == 0x1654c00)
+        settings = 0xa426730b;
+    else if (mode == 0x1654c01)
+        settings = 0xad56080c;
+    else if (mode == 0x1654c02)
+        settings = id == 0x6722bd6 ? 0x31da3cea : 0xf71fa311;
+
+    EA::AutoRefCount<SP::cPropertyList> properties;
+    SP::PropertyManager()->GetPropertyList(settings, 0x7b2c1325, properties.AsPPTypeParam());
+    ReadUint32(properties, 0x5eea218, mD4);
+    ReadUint32(properties, 0x9377367d, mD8);
+    ReadUint32(properties, 0x55dd9f6, mFeedID);
+    u32 textKey = 0x268b;
+    ReadUint32(properties, 0x84ce9c17, textKey);
+    mE4 = (uint16_t)textKey;
+
+    ((SP::cUIMissionCardPanel*)this)->OnNotify(mode, id, arg3, arg4);
+
+    int paletteList = -1;
+    int categoryID = -1;
+    u32 itemType = 0;
+    switch (mode) {
+    case 0x1654c00:
+        paletteList = 0x1d2ec0a4;
+        categoryID = 0xdfad9f51;
+        itemType = 0x3d97a8e4;
+        break;
+    case 0x1654c01:
+        paletteList = 0x465c50ba;
+        categoryID = 0x9ea3031a;
+        itemType = 0x2b978c46;
+        break;
+    case 0x1654c02:
+        paletteList = 0x156276d1;
+        categoryID = 0x372e2c04;
+        itemType = 0x2b978c46;
+        break;
     }
-    u16 wE4 = 0x268b;
-    if (prop) {
-        void* pv;
-        if ((*(bool (__thiscall**)(void*, u32, void**))(*(char**)prop + 0x24))(prop, 0x84ce9c17, &pv)
-                && *(u16*)((char*)pv + 0x12) == 10)
-            wE4 = *(u16*)((EA::Variant*)pv)->GetUint32();
-    }
-    self->mWordE4 = wE4;
 
-    ((SP::cUIMissionCardPanel*)self)->OnNotify(notifyId, arg2, arg3, arg4);
-
-    u32 s0 = 0xffffffff, s1 = 0xffffffff, s2 = 0;
-    if (notifyId == 0x01654c00) { s0 = 0x1d2ec0a4; s1 = 0xdfad9f51; s2 = 0x3d97a8e4; }
-    else if (notifyId == 0x01654c01) { s0 = 0x465c50ba; s1 = 0x9ea3031a; s2 = 0x2b978c46; }
-    else if (notifyId == 0x01654c02) { s0 = 0x156276d1; s1 = 0x372e2c04; s2 = 0x2b978c46; }
-
-    u32 qk = 0, qa = 0, qb = 0;
-    if (self->mKey14 == 0x6722bd6) {
-        SP::cGameNounManager* nouns = SP::NounManager();
-        void* tribe = nouns->GetPlayerTribe();
-        if (tribe == 0) {
-            void* ms = SP::MessageServer();
-            (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x1e8c9e0);
+    PaletteKey palette;
+    if (mId14 == 0x6722bd6) {
+        if (SP::NounManager()->GetPlayerTribe()) {
+            palette.mType = 0xb1b104;
+            palette.mGroup = 0x406b6a00;
+            if (FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe()))
+                palette.mInstance = GetPropertyInt(IDFromName("CommunityEditor"), 0, IDFromName("PaletteIDTribeHerbivore"), 0x41);
+            else
+                palette.mInstance = GetPropertyInt(IDFromName("CommunityEditor"), 0, IDFromName("PaletteIDTribeCarnivore"), 0x41);
         } else {
-            qa = 0xb1b104;
-            qb = 0x406b6a00;
-            SP::cGameNounManager* nouns2 = SP::NounManager();
-            void* tribe2 = nouns2->GetPlayerTribe();
-            const char* name = FUN_00c8e850((Tribe*)tribe2) ? "PaletteIDTribeHerbivore" : "PaletteIDTribeCarnivore";
-            u32 a = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
-            u32 b = EA::Hash::FNV1_String8("CommunityEditor", 0x811c9dc5, 1);
-            qk = GetPropertyInt(b, 0, a, 0x41);
+            ListenFor(this, 0x1e8c9e0);
         }
     } else {
-        void* prop2 = 0;
-        void* pm2 = SP::PropertyManager();
-        if (prop2) {
-            void* t = prop2;
-            prop2 = 0;
-            (*(void (__thiscall**)(void*))(*(char**)t + 4))(t);
-        }
-        (*(void (__thiscall**)(void*, u32, u32, void**))(*(char**)pm2 + 0x2c))(pm2, s0, 0x015a5200, &prop2);
-        GetPropertyAsKey_006a1250(prop2, 0xf5cbe065, &qk);
-        if (prop2)
-            (*(void (__thiscall**)(void*))(*(char**)prop2 + 4))(prop2);
+        EA::AutoRefCount<SP::cPropertyList> model;
+        SP::PropertyManager()->GetPropertyList(paletteList, g_015a5200, model.AsPPTypeParam());
+        GetPropertyAsKey_006a1250(model, 0xf5cbe065, &palette);
     }
+    // The definition above spells out each of the key's three words.
+    typedef void (SearchDlg::*SetupPalette)(PaletteKey, u32, u32);
+    (this->*(SetupPalette)&SearchDlg::setupPalette)(palette, categoryID, itemType);
 
-    ((SearchDlg*)self)->setupPalette((void*)qk, qa, qb, s1, s2);
+    if (!Rollover())
+        Rollover() = CreateRollover();
+    Rollover()->Reset();
 
-    if (self->mpRefBC == 0) {
-        void* mem = operator new[](0xc8, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
-        void* n = mem ? (void*)new (mem) SP::cSPPaletteItemRollover_s005e_cf80(true) : 0;
-        RefObj* old = self->mpRefBC;
-        if (n != old) {
-            if (n)
-                (*(void (__thiscall**)(void*))(*(char**)n + 0))(n);
-            self->mpRefBC = (RefObj*)n;
-            if (old)
-                (*(void (__thiscall**)(RefObj*))(*(char**)old + 4))(old);
-        }
-    }
-    (*(void (__thiscall**)(RefObj*))(*(char**)self->mpRefBC + 0x1c))(self->mpRefBC);
-
-    if (self->mPropDC != 0) {
-        void* mem = operator new[](0x6c, (const char*)0x013f6b3c, 0, 0, (const char*)0, 0);
-        void* n = mem ? ((cSPUIFeedList*)mem)->Ctor() : 0;
-        RefObj* old = self->mpRef48;
-        if (n != old) {
-            if (n)
-                (*(void (__thiscall**)(void*))(*(char**)n + 0))(n);
-            self->mpRef48 = (RefObj*)n;
-            if (old)
-                (*(void (__thiscall**)(RefObj*))(*(char**)old + 4))(old);
-        }
-        EA::UTFWin::IWindow* w = self->mLayout18->FindWindowByID(0x5e95451, 1);
-        ((cSPUIFeedList*)self->mpRef48)->ReloadCallback(w, (int)self->mPropDC, 0, 0);
-
-        int ncat = ((S_00662a10*)self->mpRef48)->Count();
-        int cat = 0;
-        int itemIdx = 0;
-        while (cat < ncat) {
-            void* c = ((FeedList*)self->mpRef48)->FUN_00662a20(cat);
-            if (c != 0) {
-                int nitems = ((S_00664600*)c)->Count();
-                for (int i = 0; i < nitems; ++i) {
-                    void* it = FUN_00664610(c, 0, i);
-                    if (it != 0) {
-                        void* obj = *(void**)((char*)it + 0xa0);
-                        ++itemIdx;
-                        (*(void (__thiscall**)(void*, int))(*(char**)obj + 0x50))(obj, itemIdx + 0x66f5fde);
-                    }
+    if (mFeedID) {
+        Feed() = CreateFeedList();
+        ((::cSPUIFeedList*)Feed().operator->())->ReloadCallback(PanelLayout()->FindWindowByID(0x5e95451, true), mFeedID, 0, 0);
+        int number = 0;
+        for (int i = 0, categoryCount = ((S_00662a10*)mpFeed)->Count(); i < categoryCount; ++i) {
+            cSPUIFeedListCategory* const category = (cSPUIFeedListCategory*)mpFeed->FUN_00662a20(i);
+            if (category) {
+                for (int j = 0, itemCount = ((S_00664600*)category)->Count(); j < itemCount; ++j) {
+                    FeedItem* const item = category->FUN_00664610(j);
+                    if (item)
+                        item->mpWindow->SetId(0x66f5fde + ++number);
                 }
             }
-            ++cat;
         }
-        if (((S_00662a10*)self->mpRef48)->Count() == 1) {
-            void* c = ((FeedList*)self->mpRef48)->FUN_00662a20(0);
-            FUN_006644e0(c, 0, 0);
-        }
-        void* ms = SP::MessageServer();
-        (*(void (__thiscall**)(void*, void*, u32))(*(char**)ms + 0x24))(ms, self->mMsg0c, 0x5bf34455);
+        if (((S_00662a10*)mpFeed)->Count() == 1)
+            ((cSPUIFeedListCategory*)mpFeed->FUN_00662a20(0))->FUN_006644e0(false);
+        ListenFor(this, 0x5bf34455);
     }
 
-    EA::UTFWin::IWindow* w2 = self->mLayout18->FindWindowByID(0x5e9545c, 1);
-    FUN_00e0a4c0((char*)self + 0x4c, 0, w2);
-
-    if (prop)
-        (*(void (__thiscall**)(void*))(*(char**)prop + 4))(prop);
+    // 0x00e0a4c0 is defined as a free function that takes its object in ecx.
+    typedef bool (__thiscall* SetGridWindow)(void* grid, EA::UTFWin::IWindow* window, const PaletteKey* key);
+    const PaletteKey noKey;
+    ((SetGridWindow)(bool (__fastcall*)(cPaletteGrid*, void*, IWin*, const EA::ResourceMan::Key*))&FUN_00e0a4c0)(
+        mSub4C, PanelLayout()->FindWindowByID(0x5e9545c, true), &noKey);
 }
 
 // What a palette's rollover handling uses.
@@ -2649,7 +2648,6 @@ struct cRolloverPalette_s00e1ef90 {
 };
 struct cRolloverMissionUI_s00e1ef90 { char m_pad00[0x5c]; VecHolder* mpNewItems; };      // +0x5c
 struct cRolloverKey_s00e1ef90 { u32 mInstance, mType, mGroup; cRolloverKey_s00e1ef90() : mInstance(0), mType(0), mGroup(0) {} };
-extern u32 g_015a5200;                           // 0x015a5200, the group of the model type configurations
 
 static __forceinline void* ConstructAbilities_s00e1ef90(void* memory, const ResourceKey& key, const cRolloverInfo_s00e1ef90* info)
 {
