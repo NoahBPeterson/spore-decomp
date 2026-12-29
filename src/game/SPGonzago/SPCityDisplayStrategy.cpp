@@ -545,7 +545,7 @@ rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::
 }
 extern Vector3 g_vecDefault;       // 0x0169ba50
 const uint32_t kGameModeTerrain = 0x01654c02;
-const uint32_t kTypeIdPlanet = 0x018c6de8;
+const uint32_t kTypeIdVehicle = 0x018c6de8;
 void operator delete[](void* p);   // 0x00f47380
 static inline uint32_t ColorByte(float v)
 {
@@ -3183,7 +3183,7 @@ void cBillboardRenderer::Render(IVertexSink* sink)
 
         bool alt = false;
         void* q = obj->QueryInterface(0x17f243b);
-        if (q && ((cSpatialObject*)q)->GetTypeId() == kTypeIdPlanet) {
+        if (q && ((cSpatialObject*)q)->GetTypeId() == kTypeIdVehicle) {
             cSpatialObjectComponent* c = (cSpatialObjectComponent*)obj->QueryInterface(0x137e8e0);
             alt = (c->m_state == 2);
         }
