@@ -17,6 +17,7 @@
 #define STANDIN_PLANET_ORIENT
 #define STANDIN_HKENTITY_01088960
 #define STANDIN_HKROTATION_01209F50
+#define STANDIN_HKWORLD_01083320
 #include "SPGonzago/StandInCallees.h"
 
 // ---- callees ----
@@ -26,11 +27,6 @@ class hkPhantom_s0108_2350;
 void __cdecl FUN_00b523e0(void*, void*);                                                             // 0x00b523e0
 bool __cdecl FUN_00b52230(void*, void*);                                                             // 0x00b52230
 class hkRigidBody_s00ae_f610 { public: void setPosition(const hkVector4_s00ae_f610& p); };           // 0x01087820
-class hkWorld_s00ae_f610 {
-public:
-    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);                                 // 0x01083320
-    void removePhantom(HkRef* phantom);                                                              // 0x01083400
-};
 extern hkWorld_s00ae_f610* sWorld;                                                                   // 0x0167ecd0
 
 extern "C" const hkVector4 hkVector4_zero;                                                           // 0x016e42d0

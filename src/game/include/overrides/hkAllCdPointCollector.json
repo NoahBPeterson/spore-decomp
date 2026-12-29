@@ -1,0 +1,12 @@
+{
+  "hkAllCdPointCollector": {
+    "evidence": "m_hits holds Havok vectors, so it is aligned to 16, which puts it at the listed offset 0x10 and makes the class 0x1a0 bytes (0x00b53bc0 sets the array's three words at +0x10, its points start at +0x20)",
+    "decl_overrides": [
+      {
+        "decl": "void reset()",
+        "replace": "void reset();\n  void sortPoints()",
+        "evidence": "0x010c2570 sorts the points of the array at +0x10; 0x00b53bc0 calls it on this class (name from the definition in Havok/_at_010c0000.cpp)"
+      }
+    ]
+  }
+}

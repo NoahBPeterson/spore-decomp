@@ -18,6 +18,16 @@ struct hkEntity_s0108_8960 {             // Havok/_at_01080000.cpp
     hkBool_s0108_8960 isActive() const;   // 0x01088ac0
 };
 #endif
+#if defined(STANDIN_HKWORLD_01083320) && !defined(GAME_SPGONZAGO_STANDIN_HKWORLD_01083320)
+#define GAME_SPGONZAGO_STANDIN_HKWORLD_01083320
+struct HkRef;
+class hkPhantom_s0108_2350;
+class hkWorld_s00ae_f610 {                // Havok/_at_01080000.cpp
+public:
+    hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);   // 0x01083320
+    void removePhantom(HkRef* phantom);   // 0x01083400
+};
+#endif
 #if defined(STANDIN_CTRIBEHUT) && !defined(GAME_SPGONZAGO_STANDIN_CTRIBEHUT)
 #define GAME_SPGONZAGO_STANDIN_CTRIBEHUT
 class cTribeHut {                        // SPGonzago/SPTribeHut.cpp
