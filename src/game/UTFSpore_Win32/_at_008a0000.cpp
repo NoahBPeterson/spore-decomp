@@ -485,21 +485,20 @@ struct ColorFit_s008a7400 {          // size 0x2b4 used
     int   order[16];                 // +0x274 class-table scratch (sorted order)
     void  FitGlyph(void* target);
 };
+struct PixelClasses { unsigned char mClass[16]; };   // the class of each of a block's pixels
 // ---- items of slice s008a7400 (stand-ins) end
 
 // @ 0x008a7400
-struct ColorEnd_s008a7400 { float x, y, z; };
-struct PixelClasses_s008a7400 { unsigned char mClass[16]; };
 void ColorFit_s008a7400::FitGlyph(void* target)
 {
     const int n = glyph->numPix;
-    ColorEnd_s008a7400 bestA = { 0.0f, 0.0f, 0.0f };
-    ColorEnd_s008a7400 bestB = { 0.0f, 0.0f, 0.0f };
+    Vec3_s008a_5700 bestA(0.0f, 0.0f, 0.0f);
+    Vec3_s008a_5700 bestB(0.0f, 0.0f, 0.0f);
     float best = bestWidth;
-    ColorEnd_s008a7400 curA;
-    ColorEnd_s008a7400 curB;
-    PixelClasses_s008a7400 classes;
-    PixelClasses_s008a7400 bestClasses;
+    Vec3_s008a_5700 curA;
+    Vec3_s008a_5700 curB;
+    PixelClasses classes;
+    PixelClasses bestClasses;
 
     for (int k = 0; k < n; k++) {
         classes.mClass[k] = 0;
@@ -549,8 +548,8 @@ void ColorFit_s008a7400::FitGlyph(void* target)
             else
                 bestClasses.mClass[i] = classes.mClass[index];
         }
-        FUN_008a5880(reinterpret_cast<Vec3_s008a_5700 const*>(&bestA),
-                     reinterpret_cast<Vec3_s008a_5700 const*>(&bestB), bestClasses.mClass, target);
+        FUN_008a5880(&bestA,
+                     &bestB, bestClasses.mClass, target);
         bestWidth = best;
     }
 }
