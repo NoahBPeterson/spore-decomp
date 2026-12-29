@@ -728,6 +728,8 @@ struct cPlanet_s00c8_30f0 {              // SPGonzago/SPPlanet.cpp
     void FUN_00c70a50(float f);          // 0x00c70a50
     int FUN_00c70a70();                  // 0x00c70a70
     void FUN_00c70aa0(float f);          // 0x00c70aa0
+    float GetAtmosphereScore();          // 0x00c709d0
+    float GetTemperatureScore();         // 0x00c70a20
 };
 #endif
 #ifdef STANDIN_SPWEAPONS_AOE
