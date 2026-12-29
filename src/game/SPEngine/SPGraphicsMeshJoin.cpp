@@ -4330,13 +4330,6 @@ extern "C" void __cdecl FUN_007320f0(int a4)
     return;
 }
 
-// @ 0x00735470
-__declspec(noinline) void FUN_00735470(void)
-{
-    _ReadWriteBarrier();   // keeps the call in SP::cMeshClusterer::Cluster while the body is a skeleton
-    // PARTIAL: ~1.2 KB container routine; skeleton only.
-}
-
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
 static __forceinline void EA_dealloc(void* p) { ::operator delete[](p); }
 struct Mesh20;
@@ -7363,6 +7356,130 @@ void SP::FinishEdges(cMeshData* meshData)
         }
     }
     primitives.resize(numPrimitives);
+}
+
+struct IndexArrayRef {                                                                        // EA::AutoRefCount
+    ::IntArray_00723680* mpObject;
+    __forceinline IndexArrayRef(::IntArray_00723680* object) : mpObject(object) { if (mpObject) ((port_00735960::Object*)mpObject)->AddRef(); }
+    __forceinline ~IndexArrayRef() { if (mpObject) ((port_00735960::Object*)mpObject)->Release(); }
+    __forceinline ::IntArray_00723680* operator->() const { return mpObject; }
+    __forceinline int& operator[](int i) const { return mpObject->mValues.mpBegin[i]; }
+};
+enum { kTriangleList = 4, kTriangleStrip = 5, kTriangleFan = 6, kQuadList = 7 };              // PrimRecord::mKind
+
+// Turns the mesh's strips, fans and quads into indexed triangle lists, and drops the primitives that are empty.
+// With makeIndexed, sections without vertex indices get them too. True if any section changed.
+// @ 0x00735470
+__declspec(noinline) bool __cdecl FUN_00735470(cSectionMesh_0073a4b0* mesh, bool makeIndexed)
+{
+    bool dropped = false;
+    bool changed = false;
+    for (int i = 0, numSections = mesh->mSections.size(); i < numSections; ++i) {
+        port_00735960::Stream& vertexIndices = (port_00735960::Stream&)mesh->mSections[i];
+        VecFC& primitives = mesh->mPrimitives;
+        int numIndices = 0;
+        bool convert = false;
+        for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+            PrimRecord& primitive = primitives.mpBegin[j];
+            if (primitive.m1 != i)
+                continue;
+            if (primitive.m2 >= primitive.m3) {
+                dropped = true;
+                primitive.mKind = 0;
+                continue;
+            }
+            switch (primitive.mKind) {
+            case kTriangleList:
+                numIndices += primitive.m3 - primitive.m2;
+                break;
+            case kTriangleStrip:
+                numIndices += (primitive.m3 - primitive.m2 - 2) * 3;
+                convert = true;
+                break;
+            case kTriangleFan:
+                numIndices += (primitive.m3 - primitive.m2 - 2) * 3;
+                convert = true;
+                break;
+            case kQuadList:
+                numIndices += (primitive.m3 - primitive.m2) * 3 / 2;
+                convert = true;
+                break;
+            default:
+                convert = true;
+                primitive.mKind = 0;
+                break;
+            }
+        }
+        if (convert || (makeIndexed && !vertexIndices.mpData)) {
+            IndexArrayRef indices(new ("Graphics", 0, 0, 0, 0) ::IntArray_00723680(numIndices));
+            int n = 0;
+            for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+                PrimRecord& primitive = primitives.mpBegin[j];
+                if (primitive.m1 != i || !primitive.mKind)
+                    continue;
+                const int offset = n - primitive.m2;
+                switch (primitive.mKind) {
+                case kTriangleList:
+                    for (int k = primitive.m2; k < primitive.m3; ++k)
+                        indices[n++] = k;
+                    break;
+                case kTriangleStrip:
+                    for (int k = primitive.m2; k < primitive.m3 - 2; k += 2) {
+                        indices[n++] = k;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 3;
+                        indices[n++] = k + 2;
+                    }
+                    break;
+                case kTriangleFan:
+                    for (int k = primitive.m2; k < primitive.m3 - 2; ++k) {
+                        indices[n++] = 0;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                    }
+                    break;
+                case kQuadList:
+                    for (int k = primitive.m2; k < primitive.m3; k += 4) {
+                        indices[n++] = k;
+                        indices[n++] = k + 1;
+                        indices[n++] = k + 2;
+                        indices[n++] = k;
+                        indices[n++] = k + 2;
+                        indices[n++] = k + 3;
+                    }
+                    break;
+                default:
+                    dropped = true;
+                    break;
+                }
+                primitive.m3 += offset;
+                primitive.m2 += offset;
+                primitive.mKind = kTriangleList;
+            }
+            if (vertexIndices.mpData) {
+                for (int k = 0; k < numIndices; ++k) {
+                    int& index = indices[k];
+                    index = port_00735960::gnElementMask[vertexIndices.mnType] & *(const unsigned*)(vertexIndices.mpData + vertexIndices.mnStride * index);
+                }
+            }
+            vertexIndices = ((port_00735960::DataBlock*)indices.mpObject)->GetStream();
+            changed = true;
+        }
+    }
+    if (dropped) {
+        VecFC& primitives = mesh->mPrimitives;
+        int numPrimitives = 0;
+        for (int j = 0, count = primitives.mpEnd - primitives.mpBegin; j < count; ++j) {
+            if (primitives.mpBegin[j].mKind) {
+                primitives.mpBegin[numPrimitives] = primitives.mpBegin[j];
+                ++numPrimitives;
+            }
+        }
+        primitives.resize(numPrimitives);
+    }
+    return changed;
 }
 
 struct Vec32 { void resize(unsigned int n); };         // 0x00475260
@@ -10965,7 +11082,6 @@ ChartPackerDtor_s00724700::~ChartPackerDtor_s00724700()
 }
 
 extern "C" unsigned char g_015fd918[];
-void FUN_00735470(void);
 struct il2c_vc0_s00728af0 {
     virtual ~il2c_vc0_s00728af0();
 };
@@ -11070,7 +11186,7 @@ void SP::cMeshClusterer::Cluster(SP::cMeshData* a4, float a8)
     }
     ::SP::PushIndices((SP::cMeshData*)t1056);
     t1062 = (int)(*(int*)((char*)((int)(self)) + 8));
-    ((void (__cdecl*)(int, int))&::FUN_00735470)(t1062, 1);
+    ::FUN_00735470((::cSectionMesh_0073a4b0*)t1062, true);
     t1066 = (int)(*(int*)((char*)((int)(self)) + 8));
     ::ExportSubMeshRemap((SP::cMeshData*)t1066);
     G1_s00728af0 o1;
