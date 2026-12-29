@@ -904,7 +904,7 @@ struct Xform {
     void Transform(cSPVector3* v);       // 0x007cdee0
     void InvTransform(cSPVector3* v);    // 0x007cda70
     void InvDir(cSPVector3* v);          // 0x00a78e90
-    void Dir(cSPVector3* v);             // 0x00a7ca50
+    void Dir(cSPVector3* v) { ((const EA::Swarm::cTransform*)this)->BackTransformVector(*(rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x00a7ca50
 };
 struct Sampler {
 virtual void s0();
@@ -1037,6 +1037,32 @@ public:
     bool ConstrainLocal(Particle_s00a9_bf20* p);                       // 0x00a9c710
     bool SetParameter(int command, float* data, int count); // 0x00a9ca50
     void UpdateBasis(float* data);                          // 0x00a9b480
+};
+// The parts of the particle description that steer particles against the collision map.
+struct CollideDesc_s00a9_bf20 {
+    uint32_t pad0[2];
+    uint32_t flags;                 // +0x08
+    uint32_t pad0c[(0x1c4 - 0x0c) / 4];
+    float bounce;                   // +0x1c4
+    float repelHeight;              // +0x1c8
+    float strength;                 // +0x1cc
+    float lookAhead;                // +0x1d0
+    float repelLift;                // +0x1d4
+    float dieHeight;                // +0x1d8
+    float dieChance;                // +0x1dc
+};
+class CollidingEmitter_s00a9_bf20 {
+public:
+    uint32_t pad00[3];
+    CollideDesc_s00a9_bf20* desc;   // +0x0c
+    uint32_t pad10[(0x68 - 0x10) / 4];
+    Xform xf;                       // +0x68
+    uint32_t pada0[(0x194 - 0xa0) / 4];
+    Sampler* sampler;               // +0x194
+    uint32_t pad198[2];
+    bool local;                     // +0x1a0
+
+    bool Constrain(Particle_s00a9_bf20* p, float dt);   // 0x00a9bf20
 };
 // ---- items of slice s00a9bf20 end
 
@@ -4819,6 +4845,183 @@ void Group_s00a9_b480::SetEnabled(bool enabled)
     }
     for (unsigned i = 0; i < (unsigned)(mpItemsEnd - mpItemsBegin); ++i)
         mpItemsBegin[i]->SetHidden(!enabled);
+}
+
+// name guessed: hands a test result through (the original has an inlined call here)
+static __forceinline bool Outcome(bool flag) { return flag; }
+static __forceinline cSPVector3 RotatePoint(const cSPVector3& v, const float* m)
+{
+    const float x = m[3] * v.y + m[6] * v.z + m[0] * v.x;
+    const float y = m[1] * v.x + m[4] * v.y + m[7] * v.z;
+    const float z = m[2] * v.x + m[5] * v.y + m[8] * v.z;
+    return cSPVector3(x, y, z);
+}
+static __forceinline cSPVector3 ScaledPoint(const cSPVector3& v, const float& s)
+{
+    const float x = v[0] * s, y = v[1] * s, z = v[2] * s;
+    return cSPVector3(x, y, z);
+}
+static __forceinline cSPVector3 ScaledStep(const cSPVector3& v, float s)
+{
+    float x = v.x;
+    x *= s;
+    float y = v.y;
+    y *= s;
+    float z = v.z;
+    z *= s;
+    return cSPVector3(x, y, z);
+}
+static __forceinline void ScalePoint(cSPVector3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+static __forceinline void ScaleForce(cSPVector3& v, const float& s) { v[0] *= s; v[1] *= s; v[2] *= s; }
+static __forceinline void AddPoint(cSPVector3& v, const cSPVector3& o) { v.x += o.x; v.y += o.y; v.z += o.z; }
+static __forceinline void SubtractPoint(cSPVector3& v, const cSPVector3& o) { v.x -= o.x; v.y -= o.y; v.z -= o.z; }
+static __forceinline void AddForce(cSPVector3& v, const cSPVector3& o)
+{
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline float DotOf(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline float SpeedOf(const cSPVector3& v)
+{
+    return (float)sqrt((double)((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z));
+}
+
+// @ 0x00a9bf20
+// Keeps a particle off the collision map, by the behaviour its description asks for: flag 15 takes the
+// map's direction field as velocity, flag 16 adds it, flag 14 pushes away from the surface ahead, and
+// otherwise the particle slides or bounces. Returns false when the particle dies.
+bool CollidingEmitter_s00a9_bf20::Constrain(Particle_s00a9_bf20* p, float dt)
+{
+    const cSPVector3& start = p->pos;
+    cSPVector3 pos(start.x, start.y, start.z);
+    if (local) {
+        if (xf.flags & 2)
+            pos = RotatePoint(pos, xf.m);
+        ScalePoint(pos, xf.scale);
+        AddPoint(pos, xf.t);
+    }
+
+    if (!sampler->Contains(&pos))
+        return Outcome(!Bit(desc->flags, 17));
+
+    if (Bit(desc->flags, 15)) {
+        cSPVector3 field;
+        sampler->Field(&field, &pos);
+        if (local)
+            xf.InvDir(&field);
+        p->vel = ScaledPoint(field, desc->strength);
+        return true;
+    }
+
+    if (Bit(desc->flags, 16)) {
+        cSPVector3 field;
+        sampler->Field(&field, &pos);
+        if (local)
+            xf.InvDir(&field);
+        AddPoint(p->vel, ScaledStep(ScaledPoint(field, desc->strength), dt));
+        return true;
+    }
+
+    if (Bit(desc->flags, 14)) {
+        // look ahead along the velocity; below a speed of 10 the distance shrinks with it
+        const float speed = SpeedOf(p->vel);
+        const float reach = desc->lookAhead;
+        const float stepY = p->vel.y * reach, stepZ = p->vel.z * reach, stepX = p->vel.x * reach;
+        float x, y, z;
+        if (speed > 10.0f) {
+            const float inv = 1.0f / speed;
+            x = stepX * inv;
+            y = stepY * inv;
+            z = stepZ * inv;
+        } else {
+            x = stepX * 0.1f;
+            y = stepY * 0.1f;
+            z = stepZ * 0.1f;
+        }
+        cSPVector3 ahead;
+        ahead[2] = z;
+        ahead[1] = y;
+        ahead[0] = x;
+        if (local)
+            xf.Transform(&ahead);
+        AddPoint(ahead, pos);
+        if (!sampler->Contains(&ahead))
+            return true;
+
+        const float ground = sampler->Height(&ahead);
+        const float height = ahead[2] - ground;
+        if (height < desc->dieHeight)
+            return false;
+        if (height < desc->repelHeight) {
+            cSPVector3 normal;
+            sampler->Normal(&normal, &ahead);
+            if (local)
+                xf.Dir(&normal);
+            const CollideDesc_s00a9_bf20& d = *desc;
+            const float depth = d.repelHeight - height;
+            cSPVector3 push = ScaledPoint(normal, depth * depth);
+            push[2] *= d.repelLift;
+            cSPVector3 force = push;
+            ScaleForce(force, d.strength * dt);
+            if (Bit(desc->flags, 20)) {
+                const float turn = p->spinB;
+                if (turn > 0.001f) {
+                    float s, c;
+                    EA::Swarm::sincosf_fast(p->angle1, &s, &c);
+                    const float inv = 1.0f / turn;
+                    p->angle1 = (float)atan2(force.y * inv + s, force.x * inv + c);
+                }
+                const float tilt = p->spinA;
+                if (tilt > 0.001f)
+                    p->angle2 = (float)acos(cos(p->angle2) + force.z / tilt);
+            } else {
+                AddForce(p->vel, force);
+            }
+        }
+        return true;
+    }
+
+    if (desc->bounce == 0.0f) {
+        const float height = sampler->Height(&pos);
+        if (Bit(desc->flags, 18) || height > pos.z) {
+            cSPVector3& moved = p->pos;
+            moved = pos;
+            moved.z = height;
+            cSPVector3 normal;
+            sampler->Normal(&normal, &pos);
+            if (local) {
+                xf.InvTransform(&p->pos);
+                xf.Dir(&normal);
+            }
+            const float into = -DotOf(p->vel, normal);
+            if (into > 0.0f)
+                AddPoint(p->vel, ScaledPoint(normal, into));
+        }
+        return true;
+    }
+
+    const float height = sampler->Height(&pos);
+    if (height > pos.z) {
+        if (desc->dieChance != 0.0f) {
+            if (desc->dieChance == 1.0f)
+                return false;
+            if (g_Random_s00a9_bf20.RandomDoubleUniform() <= desc->dieChance)
+                return false;
+        }
+        cSPVector3& moved = p->pos;
+        moved = pos;
+        moved.z = height;
+        cSPVector3 normal;
+        sampler->Normal(&normal, &pos);
+        if (local) {
+            xf.InvTransform(&p->pos);
+            xf.Dir(&normal);
+        }
+        SubtractPoint(p->vel, ScaledPoint(normal, DotOf(normal, p->vel) * (desc->bounce + 1.0f)));
+    }
+    return true;
 }
 
 // @ 0x00a9c710
