@@ -1922,6 +1922,7 @@ struct F928a30 { void m(int, int, int, int, int, int, const char*, int); }; // 0
 struct LightMemPool {
     void  Release(int);                              // 0x009276c0
     void  Sub(int);                                  // 0x00926fd0
+    void  SetTop(unsigned int* chunk, unsigned int size);   // 0x009268b0
     void* Alloc(unsigned int);                       // 0x009272c0
     bool  LazyInit(int, int, int, int, int, int);    // 0x009274d0
 };
@@ -2741,7 +2742,14 @@ bool MemPool_s009272c0::Dispose()
 } // namespace mig_009272c0
 
 // defined in SPEngine/SPGraphicsLightingManager.cpp
-namespace EA { namespace Allocator { class FreePool { public: void* AllocSegment(unsigned int nBytes); }; }}   // 0x00926f10
+namespace EA { namespace Allocator {
+struct FreeChunk;
+class FreePool {
+public:
+    void* AllocSegment(unsigned int nBytes);   // 0x00926f10
+    FreeChunk* SplitChunk(FreeChunk* chunk, int size, unsigned int needed, unsigned int alignment, unsigned int offset, char atEnd);   // 0x00926af0
+};
+}}
 
 namespace mig_00927be0 {
 
@@ -2805,9 +2813,11 @@ struct cSPMemPool_s00927be0 {
     __declspec(noinline) void* AlignedAllocCore(uint32_s00927be0 nBytes, uint32_s00927be0 alignment, uint32_s00927be0 offset, uint32_s00927be0 flags);
     __declspec(noinline) void* ReallocCore(void* p, int sz, int a3);
 
-    Chunk_s00927be0* SplitChunk(Chunk_s00927be0* p, int size, uint32_s00927be0 nb, uint32_s00927be0 align, uint32_s00927be0 offset, char flag);
-    void SetTop(Chunk_s00927be0* p, uint32_s00927be0 size);
-    void Free(void* mem);
+    inline Chunk_s00927be0* SplitChunk(Chunk_s00927be0* p, int size, uint32_s00927be0 nb, uint32_s00927be0 align, uint32_s00927be0 offset, char flag) {   // 0x00926af0
+        return (Chunk_s00927be0*)((EA::Allocator::FreePool*)this)->SplitChunk((EA::Allocator::FreeChunk*)p, size, nb, align, offset, flag);
+    }
+    inline void SetTop(Chunk_s00927be0* p, uint32_s00927be0 size) { ((::LightMemPool*)this)->SetTop((uint32_s00927be0*)p, size); }   // 0x009268b0
+    inline void Free(void* mem) { ((::LightMemPool*)this)->Sub((int)mem); }   // 0x00926fd0
     void Shrink();
     void PlaceInBin(Chunk_s00927be0* p, uint32_s00927be0 sz, int z);
     __forceinline void* BigAlloc(uint32_s00927be0 size) { return ((EA::Allocator::FreePool*)this)->AllocSegment(size); }   // 0x00926f10
@@ -3185,155 +3195,163 @@ void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 fla
     }
 }
 
+static inline Chunk_s00927be0* ChunkAt(Chunk_s00927be0* const& chunk, const uint32_s00927be0& offset)
+{
+    return (Chunk_s00927be0*)((uint32_s00927be0)chunk + offset);
+}
+
+static inline uint32_s00927be0 ChunkSize(const Chunk_s00927be0* chunk) { return chunk->size & 0x7ffffff8; }
+
+// frees a chunk that never belonged to the user, with the fill byte option (+0x478) switched off
+static __forceinline void FreeWithoutFill(cSPMemPool_s00927be0* pool, void* mem)
+{
+    const uint32_s00927be0 saved = pool->freeGuard;
+    pool->freeGuard = 0;
+    pool->Free(mem);
+    pool->freeGuard = saved;
+}
+
+// Allocates nBytes so that (result + offset) is a multiple of alignment.  Flags: 1 = take high addresses, 2 and 4
+// together = search the bins for a chunk that already holds an aligned block, 0x100 = leave the top chunk alone.
 // @ 0x009282e0  pool aligned-alloc core
 void* cSPMemPool_s00927be0::AlignedAllocCore(uint32_s00927be0 nBytes, uint32_s00927be0 alignment, uint32_s00927be0 offset, uint32_s00927be0 flags)
 {
+    typedef uint32_s00927be0 uint32;
+    typedef Chunk_s00927be0 Chunk;
+
     if (alignment <= 8 && offset == 0 && (flags & 0x400) == 0)
         return AllocCore(nBytes, flags);
-
-    uint32_s00927be0 align = alignment;
-    if (align < 0x10)
-        align = 0x10;
-    if ((align & (align - 1)) != 0) {
-        uint32_s00927be0 a = align - 1;
-        a |= a >> 1;
-        a |= a >> 2;
-        a |= a >> 4;
-        a |= a >> 8;
-        align = (a >> 16 | a) + 1;
+    if (alignment < 0x10)
+        alignment = 0x10;
+    if (alignment & (alignment - 1)) {   // round up to a power of two
+        alignment--;
+        alignment |= alignment >> 1;
+        alignment |= alignment >> 2;
+        alignment |= alignment >> 4;
+        alignment |= alignment >> 8;
+        alignment |= alignment >> 16;
+        alignment++;
     }
-    if ((offset & 7) != 0)
-        offset = (offset + 7) & 0xfffffff8u;
+    if (offset & 7)
+        offset = (offset + 7) & ~7u;
 
-    uint32_s00927be0 nb = nBytes + 0xb;
-    if (nb <= 0x10)
-        nb = 0x10;
+    uint32 needed = nBytes + 0xb;
+    if (needed > 0x10)
+        needed &= ~7u;
     else
-        nb &= 0xfffffff8u;
-    uint32_s00927be0 rev = flags & 1;
+        needed = 0x10;
+    const uint32 high = flags & 1;
 
-    if ((flags & 4) != 0 && (flags & 2) != 0) {
-        uint32_s00927be0 minChunk = 0;
-        uint32_s00927be0 maxChunk = 0;
-        uint32_s00927be0 idx = (nb < 0x200) ? (nb >> 3) : EA::Allocator::FUN_009267f0(nb);
-        Chunk_s00927be0* unsorted = Bin(1);
-        for (Chunk_s00927be0* q = unsorted->bk; q != unsorted; q = q->bk) {
-            uint32_s00927be0 sz = q->size & 0x7ffffff8;
-            if (nb <= sz) {
-                uint32_s00927be0 cand = (((uint32_s00927be0)q + align + 7 + offset) & (uint32_s00927be0)(-(int)align)) - offset - 8;
-                if (cand + nb <= (uint32_s00927be0)q + sz && cand != 0) {
-                    if ((uint32_s00927be0)q < (uint32_s00927be0)top - 0x1400000 &&
-                        (minChunk == 0 || (uint32_s00927be0)q < minChunk))
-                        minChunk = (uint32_s00927be0)q;
-                    if ((uint32_s00927be0)top <= (uint32_s00927be0)q && maxChunk < (uint32_s00927be0)q)
-                        maxChunk = (uint32_s00927be0)q;
-                }
+    if ((flags & 4) && (flags & 2)) {
+        const uint32 worstCase = needed + alignment + offset + 0x10;
+        Chunk* lowest = 0;    // the best candidate well below the top chunk
+        Chunk* highest = 0;   // the best candidate above it
+        const int firstBin = needed < 0x200 ? needed >> 3 : EA::Allocator::FUN_009267f0(needed);
+        for (int i = 0; i < 0x80; i++) {
+            Chunk* bin;
+            if (i == 0) {     // the unsorted chunks first, then the bins that can hold the size
+                bin = Bin(1);
+                i = firstBin - 1;
+            } else {
+                bin = Bin(i);
             }
-        }
-        for (uint32_s00927be0 i = idx; i < 0x80; i++) {
-            Chunk_s00927be0* bin = Bin(i);
-            for (Chunk_s00927be0* q = bin->bk; q != bin; q = q->bk) {
-                uint32_s00927be0 sz = q->size & 0x7ffffff8;
-                if (nb <= sz) {
-                    uint32_s00927be0 cand = (((uint32_s00927be0)q + align + 7 + offset) & (uint32_s00927be0)(-(int)align)) - offset - 8;
-                    if (cand + nb <= (uint32_s00927be0)q + sz && cand != 0) {
-                        if ((uint32_s00927be0)q < (uint32_s00927be0)top - 0x1400000 &&
-                            (minChunk == 0 || (uint32_s00927be0)q < minChunk))
-                            minChunk = (uint32_s00927be0)q;
-                        if ((uint32_s00927be0)top <= (uint32_s00927be0)q && maxChunk < (uint32_s00927be0)q)
-                            maxChunk = (uint32_s00927be0)q;
+            for (Chunk* chunk = bin->bk; chunk != bin; chunk = chunk->bk) {
+                const uint32 size = ChunkSize(chunk);
+                if (size >= needed) {
+                    const uint32 aligned = (((uint32)chunk + alignment + offset + 7) & -(int)alignment) - offset - 8;
+                    if (aligned + needed <= (uint32)chunk + size && aligned) {
+                        if ((char*)chunk < (char*)top - 0x1400000 && (!lowest || chunk < lowest))
+                            lowest = chunk;
+                        if (chunk >= top && chunk > highest)
+                            highest = chunk;
                     }
                 }
             }
         }
-        if (maxChunk != 0 && rev != 0) {
-            Chunk_s00927be0* q = (Chunk_s00927be0*)maxChunk;
-            return (char*)SplitChunk(q, (int)(q->size & 0x7ffffff8), nb, align, offset, 1) + 8;
-        }
-        Chunk_s00927be0* t = top;
-        uint32_s00927be0 tsz = t->size & 0x7ffffff8;
-        if (tsz > 0x1400000)
-            flags &= 0xfffffeffu;
-        if (minChunk != 0 && (rev == 0 || (flags & 0x100) != 0)) {
-            Chunk_s00927be0* q = (Chunk_s00927be0*)minChunk;
-            return (char*)SplitChunk(q, (int)(q->size & 0x7ffffff8), nb, align, offset, 0) + 8;
-        }
-        if ((flags & 0x100) == 0 && tsz >= nb + align + 0x10 + offset && (flags & 1) != 0) {
-            uint32_s00927be0 delta = (((uint32_s00927be0)t + tsz - nb + offset + 8) & (uint32_s00927be0)(-(int)align)) - offset - 8;
-            delta -= (uint32_s00927be0)t;
-            uint32_s00927be0 rem = tsz - delta;
-            Chunk_s00927be0* ret = (Chunk_s00927be0*)((char*)t + delta);
-            ret->size = rem;
-            *(uint32_s00927be0*)((char*)ret + rem + 4) |= 1;
-            *(uint32_s00927be0*)((char*)ret + rem) = rem;
-            top = t;
-            SetTop(t, delta);
-            return (char*)ret + 8;
+        if (highest && high)
+            return (char*)SplitChunk(highest, ChunkSize(highest), needed, alignment, offset, 1) + 8;
+
+        Chunk* last = top;
+        uint32 size = ChunkSize(top);
+        if (size > 0x1400000)
+            flags &= ~0x100u;
+        if (lowest && (!high || (flags & 0x100)))
+            return (char*)SplitChunk(lowest, ChunkSize(lowest), needed, alignment, offset, 0) + 8;
+
+        const bool topAllowed = (flags & 0x100) == 0;
+        if (topAllowed && size >= worstCase && (flags & 1)) {   // cut the block off the end of the top chunk
+            uint32 rest = 0;
+            Chunk* const aligned = (Chunk*)((((uint32)last + ((int)last->size & 0x7ffffff8) - needed + offset + 8) & -(int)alignment) - offset - 8);
+            const uint32 left = (char*)aligned - (char*)last;
+            rest = size - left;
+            aligned->size = rest;
+            Chunk* const next = ChunkAt(aligned, rest);
+            next->prevSize = rest;
+            next->size |= 1;
+            top = last;
+            SetTop(last, left);
+            return &aligned->fd;
         }
     }
-    void* p = AllocCore(nb + align + 0x10 + offset, flags);
-    if (p == 0)
-        return 0;
-    Chunk_s00927be0* q = (Chunk_s00927be0*)((char*)p - 8);
-    if (((uint32_s00927be0)p + offset) % align != 0) {
-        q = (Chunk_s00927be0*)(((((uint32_s00927be0)p + align + offset - 1) & (uint32_s00927be0)(-(int)align)) - offset) - 8);
-        Chunk_s00927be0* base = (Chunk_s00927be0*)((char*)p - 8);
-        if ((uint32_s00927be0)((char*)q - (char*)base) < 0x10)
-            q = (Chunk_s00927be0*)((char*)q + align);
-        uint32_s00927be0 delta = (uint32_s00927be0)q - (uint32_s00927be0)base;
-        uint32_s00927be0 newsize = (base->size & 0x7ffffff8) - delta;
-        if ((base->size & 2) != 0) {
-            q->prevSize = base->prevSize + delta;
-            q->size = newsize | 2;
-            *(uint32_s00927be0*)((char*)q + newsize) = newsize;
-            return (char*)q + 8;
+
+    char* mem = (char*)AllocCore(needed + alignment + 0x10 + offset, flags);
+    if (mem) {
+        Chunk* chunk = (Chunk*)(mem - 8);
+        if (((uint32)mem + offset) % alignment) {   // give back what lies in front of the aligned block
+            uint32 size = 0;
+            Chunk* aligned = (Chunk*)((((uint32)mem + alignment + offset - 1) & -(int)alignment) - offset - 8);
+            if ((uint32)aligned - (uint32)chunk < 0x10)
+                aligned = ChunkAt(aligned, alignment);
+            const uint32 lead = (uint32)aligned - (uint32)chunk;
+            size = ChunkSize(chunk) - lead;
+            if (chunk->size & 2) {   // mapped on its own
+                aligned->prevSize = chunk->prevSize + lead;
+                aligned->size = size | 2;
+                ChunkAt(aligned, size)->prevSize = size;
+                return &aligned->fd;
+            }
+            aligned->size = size | 1;
+            ChunkAt(aligned, size)->size |= 1;
+            ChunkAt(aligned, size)->prevSize = size;
+            chunk->size = (chunk->size & 0x80000007) | lead;
+            aligned->prevSize = lead;
+            FreeWithoutFill(this, &chunk->fd);
+            chunk = aligned;
         }
-        q->size = newsize | 1;
-        *(uint32_s00927be0*)((char*)q + newsize + 4) |= 1;
-        *(uint32_s00927be0*)((char*)q + newsize) = newsize;
-        base->size = (base->size & 0x80000007) | delta;
-        q->prevSize = delta;
-        uint32_s00927be0 saved = freeGuard;
-        freeGuard = 0;
-        Free((char*)base + 8);
-        freeGuard = saved;
+        if (!(chunk->size & 2)) {
+            const uint32 size = ChunkSize(chunk);
+            if (size > needed + 0x10) {   // and what lies behind it
+                Chunk* tail = ChunkAt(chunk, needed);
+                uint32 rest = size - needed;
+                tail->size = rest | 1;
+                chunk->size = (chunk->size & 0x80000007) | needed;
+                Chunk* next = ChunkAt(tail, rest);
+                const uint32 nextSize = ChunkSize(next);
+                if (ChunkAt(next, nextSize)->size & 1) {
+                    FreeWithoutFill(this, &tail->fd);
+                } else {
+                    next->fd->bk = next->bk;
+                    next->bk->fd = next->fd;
+                    rest += nextSize;
+                    tail->size = rest | 1;
+                    ChunkAt(tail, rest)->prevSize = rest;
+                    if (tail != top && next != top) {
+                        Chunk* const unsorted = Bin(1);
+                        Chunk* const prev = unsorted->bk;
+                        tail->fd = unsorted;
+                        tail->bk = prev;
+                        unsorted->bk = tail;
+                        prev->fd = tail;
+                    } else {
+                        top = tail;
+                        SetTop(tail, rest);
+                    }
+                }
+            }
+        }
+        return &chunk->fd;
     }
-    uint32_s00927be0 qsize = q->size;
-    if ((qsize & 2) != 0)
-        return (char*)q + 8;
-    qsize &= 0x7ffffff8;
-    if (qsize <= nb + 0x10)
-        return (char*)q + 8;
-    uint32_s00927be0 rem = qsize - nb;
-    Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)q + nb);
-    tail->size = rem | 1;
-    q->size = (q->size & 0x80000007) | nb;
-    Chunk_s00927be0* nx = (Chunk_s00927be0*)((char*)tail + rem);
-    uint32_s00927be0 nxSize = nx->size & 0x7ffffff8;
-    if ((*(uint8_s00927be0*)((char*)nx + nxSize + 4) & 1) != 0) {
-        uint32_s00927be0 saved = freeGuard;
-        freeGuard = 0;
-        Free((char*)tail + 8);
-        freeGuard = saved;
-        return (char*)q + 8;
-    }
-    nx->fd->bk = nx->bk;
-    nx->bk->fd = nx->fd;
-    uint32_s00927be0 total = rem + nxSize;
-    tail->size = total | 1;
-    *(uint32_s00927be0*)((char*)tail + total) = total;
-    if (tail == top || nx == top) {
-        top = tail;
-        SetTop(tail, total);
-    } else {
-        Chunk_s00927be0* unsorted = Bin(1);
-        Chunk_s00927be0* bk = unsorted->bk;
-        tail->fd = unsorted;
-        tail->bk = bk;
-        unsorted->bk = tail;
-        bk->fd = tail;
-    }
-    return (char*)q + 8;
+    return 0;
 }
 
 // @ 0x00928730  pool realloc core

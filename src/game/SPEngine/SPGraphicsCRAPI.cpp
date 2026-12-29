@@ -63,17 +63,17 @@ struct CRAPIDitherMap {
     int weights[1]; // +0x10
 };
 
-struct CRAPIRemapCtx {
-    int header[9];              // +0x00..0x23
-    int numColors;              // +0x24
-    unsigned int palette[256];  // +0x28..0x427
-    int flags[4];               // +0x428..0x437
-    int alphaBlend;             // +0x438
-};
-
 // A palette or pixel colour as it lies in memory.
 struct CRAPIColor {
     unsigned char b, g, r, a;
+};
+
+struct CRAPIRemapCtx {
+    int header[9];              // +0x00..0x23
+    int numColors;              // +0x24
+    CRAPIColor palette[256];    // +0x28..0x427
+    int flags[4];               // +0x428..0x437
+    int alphaBlend;             // +0x438
 };
 
 static inline int WuIndex(int r, int g, int b)
@@ -625,120 +625,73 @@ int CRAPI_getcolour(CRAPIColor color, int n, const unsigned char* pal, unsigned 
     return index;
 }
 
-// @ 0x006e25f0
-void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dstStride, unsigned char* src, int srcStride,
-                 int wide, const WuInvPal* invPal, int diffuse, unsigned int count, unsigned int rows)
+// Palette index of a colour by the inverse colour map: one byte per cell, bits[1..3] bits of each channel.
+static __forceinline unsigned char InverseLookup(const WuInvPal* map, const CRAPIColor& c)
 {
-    int ctxv = (int)ctx;
-    int iVar2 = (int)invPal;
-    bool bVar1 = 0 < *(int*)(ctxv + 0x438);
-    int table = (int)galloc(0x400);
-    if (bVar1) {
-        const unsigned char* pb = (const unsigned char*)(ctxv + 0x2b);
-        unsigned char* out = (unsigned char*)(table + 2);
-        int k = 0x40;
-        do {
-            out[1] = *pb;
-            *out = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-1] + 0x80) / 0xff);
-            out[-1] = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-2] + 0x80) / 0xff);
-            out[-2] = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-3] + 0x80) / 0xff);
-            out[5] = pb[4];
-            out[4] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[3] + 0x80) / 0xff);
-            out[3] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[2] + 0x80) / 0xff);
-            out[2] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[1] + 0x80) / 0xff);
-            out[9] = pb[8];
-            out[8] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[7] + 0x80) / 0xff);
-            out[7] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[6] + 0x80) / 0xff);
-            out[6] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[5] + 0x80) / 0xff);
-            out[0xd] = pb[0xc];
-            out[0xc] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[0xb] + 0x80) / 0xff);
-            out[0xb] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[10] + 0x80) / 0xff);
-            out[10] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[9] + 0x80) / 0xff);
-            out = out + 0x10;
-            pb = pb + 0x10;
-            k = k - 1;
-        } while (k != 0);
+    return map->data[(c.r >> (8 - map->bits[1])) * (1 << map->bits[1]) * (1 << map->bits[1]) + (c.b >> (8 - map->bits[3])) +
+                     (c.g >> (8 - map->bits[2])) * (1 << map->bits[2])];
+}
+
+// @ 0x006e25f0
+// Maps an image of 8 (palette) or 32 bits a pixel to the palette of the context. Without an inverse colour map every
+// colour is searched for; with one, pixels of 32 bits that are less than 0xfa opaque become index 0xff. `diffuse` picks the
+// error diffusion map, 0 for none.
+void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dstStride, unsigned char* src, int srcStride,
+                 int bpp, const WuInvPal* invPal, int diffuse, unsigned int width, unsigned int height)
+{
+    unsigned int flags = ctx->alphaBlend > 0;
+    CRAPIColor* const palette = (CRAPIColor*)galloc(0x100 * sizeof(CRAPIColor));
+    if (flags & 1) {
+        for (int i = 0; i < 0x100; ++i) {
+            palette[i].a = ctx->palette[i].a;
+            palette[i].r = ScaleByAlpha(ctx->palette[i].r, ctx->palette[i].a);
+            palette[i].g = ScaleByAlpha(ctx->palette[i].g, ctx->palette[i].a);
+            palette[i].b = ScaleByAlpha(ctx->palette[i].b, ctx->palette[i].a);
+        }
     } else {
-        unsigned char* out = (unsigned char*)(table + 2);
-        const unsigned char* in = (const unsigned char*)(ctxv + 0x2a);
-        int k = 0x100;
-        do {
-            out[1] = in[1];
-            *out = *in;
-            out[-1] = in[-1];
-            out[-2] = in[-2];
-            in = in + 4;
-            out = out + 4;
-            k = k - 1;
-        } while (k != 0);
+        for (int i = 0; i < 0x100; ++i) {
+            palette[i].a = ctx->palette[i].a;
+            palette[i].r = ctx->palette[i].r;
+            palette[i].g = ctx->palette[i].g;
+            palette[i].b = ctx->palette[i].b;
+        }
     }
-    if ((int)invPal == 0)
-        memset(gColorCacheIndex, -1, (size_t)0x8000);
-    if (diffuse < 0 || 3 < diffuse)
+    if (!invPal)
+        memset(gColorCacheIndex, -1, 0x8000);
+    if (diffuse < 0 || diffuse > 3)
         diffuse = 1;
-    unsigned int row = 0;
-    if (rows != 0) {
-        do {
-            if (wide < 9) {
-                if (count != 0) {
-                    unsigned int cnt = count;
-                    unsigned char* p = src;
-                    do {
-                        unsigned char col;
-                        if ((int)invPal == 0) {
-                            col = CRAPI_getcolour(*(CRAPIColor*)(ctxv + 0x28 + (unsigned int)*p * 4),
-                                                  *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
-                        } else {
-                            col = *(unsigned char*)((unsigned int)(p[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
-                                                    (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) *
-                                                    (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) + 0x10 +
-                                                    (unsigned int)(p[1] >> (8 - *(unsigned char*)(iVar2 + 10) & 0x1f)) *
-                                                    (1 << (*(unsigned char*)(iVar2 + 10) & 0x1f)) + iVar2 +
-                                                    (unsigned int)(*p >> (8U - *(char*)(iVar2 + 0xb) & 0x1f)));
-                        }
-                        p[(int)dst - (int)src] = col;
-                        p = p + 1;
-                        cnt = cnt - 1;
-                    } while (cnt != 0);
-                }
-            } else {
-                unsigned int col2 = 0;
-                unsigned char* p = dst;
-                unsigned char* q = src;
-                if (count != 0) {
-                    do {
-                        unsigned char col;
-                        if ((int)invPal == 0) {
-                            col = CRAPI_getcolour(*(CRAPIColor*)q, *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
-                        } else {
-                            if (0xf9 < q[3]) {
-                                col = *(unsigned char*)((unsigned int)(q[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
-                                                        (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) *
-                                                        (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) + 0x10 +
-                                                        (unsigned int)(q[1] >> (8 - *(unsigned char*)(iVar2 + 10) & 0x1f)) *
-                                                        (1 << (*(unsigned char*)(iVar2 + 10) & 0x1f)) + iVar2 +
-                                                        (unsigned int)(*q >> (8U - *(char*)(iVar2 + 0xb) & 0x1f)));
-                            } else {
-                                col = 0xff;
-                            }
-                        }
-                        *p = col;
-                        if (diffuse != 0)
-                            CRAPI_diffuseerror(q, (const unsigned char*)(ctxv + 0x28 + (unsigned int)*p * 4), col2, row,
-                                               count, rows, srcStride, (const CRAPIDitherMap*)gDitherErrorMaps[diffuse]);
-                        col2 = col2 + 1;
-                        p = p + 1;
-                        q = q + 4;
-                    } while (col2 < count);
-                }
+    for (unsigned int y = 0; y < height; ++y) {
+        unsigned char* in = src + y * srcStride;
+        unsigned char* out = dst + y * dstStride;
+        if (bpp <= 8) {
+            for (unsigned int x = 0; x < width; ++x) {
+                if (invPal)
+                    *out = InverseLookup(invPal, ctx->palette[*in]);
+                else
+                    *out = CRAPI_getcolour(ctx->palette[*in], ctx->numColors, (const unsigned char*)palette, flags);
+                ++in;
+                ++out;
             }
-            dst = dst + dstStride;
-            src = src + srcStride;
-            row = row + 1;
-        } while (row < rows);
+        } else {
+            for (unsigned int x = 0; x < width; ++x) {
+                const CRAPIColor& pixel = *(const CRAPIColor*)in;
+                if (invPal) {
+                    if (pixel.a < 0xfa)
+                        *out = 0xff;
+                    else
+                        *out = InverseLookup(invPal, pixel);
+                } else
+                    *out = CRAPI_getcolour(pixel, ctx->numColors, (const unsigned char*)palette, flags);
+                if (diffuse)
+                    CRAPI_diffuseerror(in, (const unsigned char*)&ctx->palette[*out], x, y, width, height, srcStride,
+                                       (const CRAPIDitherMap*)gDitherErrorMaps[diffuse]);
+                ++out;
+                in += 4;
+            }
+        }
     }
-    if (table != 0)
-        gfree((void*)table);
+    if (palette)
+        gfree(palette);
 }
 
 // globals this file uses, with the values the game starts with

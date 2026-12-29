@@ -1,2 +1,1 @@
 
-008add80 174 ?fnt_MSIRP@@YAXPAUTTExecCtx@@@Z  move-indirect-relative-point; register allocation and call ordering differ. flags=/O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 valid: fault(read)=238 fake-arity=162)

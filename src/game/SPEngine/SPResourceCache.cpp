@@ -190,6 +190,15 @@ struct AreaListNode {
         last->mpPrev = first->mpPrev;
         first->mpPrev = temp;
     }
+
+    // eastl::ListNodeBase::insert: links this node in front of `next`
+    void InsertBefore(AreaListNode* next)
+    {
+        mpNext = next;
+        mpPrev = next->mpPrev;
+        next->mpPrev->mpNext = this;
+        next->mpPrev = this;
+    }
 };
 
 struct AreaMapNode {
@@ -234,6 +243,7 @@ struct AreaIterator {
     AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
     AreaIterator() {}
     AreaRec* operator*() const { return mpNode->mpValue; }
+    AreaIterator& operator--() { mpNode = mpNode->mpPrev; return *this; }
     bool operator==(const AreaIterator& other) const { return mpNode == other.mpNode; }
     bool operator!=(const AreaIterator& other) const { return mpNode != other.mpNode; }
 };
@@ -276,7 +286,7 @@ struct ResourceCache {
     void  A(Key* e, int v);                                 // 0x006b0ce0
     void  B(Key* e);                                        // 0x006b0d20
     void  C(Key* e);                                        // 0x006b0d60
-    __declspec(noinline) AreaIterator* InsertKey(AreaIterator* out, uint64_t areaKey); // 0x006b0da0
+    __declspec(noinline) AreaIterator InsertKey(uint64_t areaKey); // 0x006b0da0
     AreaIterator end() { return &list; }
     AreaIterator FindArea(uint64_t areaKey)
     {
@@ -1038,6 +1048,50 @@ void* __stdcall FUN_006b08a0(void* a, void* b)
     return 0;
 }
 
+// The cache's map from area key to list position; its insert (0x006b0670) is defined in SPGonzago/SPCreatureModeStrategy.cpp
+// with the other instances of EASTL's rbtree insert.
+struct HoleNode_s006b0670;
+struct HoleIter_s006b0670 { HoleNode_s006b0670* mpNode; };
+struct HolePairIB_s006b0670 {
+    HoleIter_s006b0670 first;
+    bool second;
+};
+struct HoleValue_s006b0670 {
+    unsigned __int64 mOffset;   // +0x00 (the key)
+    uint32_t mA;                // +0x08 (the list position)
+    uint32_t mB;                // +0x0c (padding here)
+    HoleValue_s006b0670(const uint64_t& areaKey, const AreaIterator& position)
+        : mOffset(areaKey), mA((uint32_t)position.mpNode) {}
+};
+struct true_type_s006b0670 {};
+struct ResourceCacheTree;
+template <typename Owner>
+struct HoleTree_s006b0670 {
+    HolePairIB_s006b0670 DoInsertValue(const HoleValue_s006b0670& value, true_type_s006b0670);   // 0x006b0670
+};
+
+// eastl::list<AreaRec*>::push_back
+static __forceinline void PushBackArea(AreaListNode* anchor, AreaRec* const& area)
+{
+    AreaListNode* node = (AreaListNode*)::operator new[](sizeof(AreaListNode), "App", 0, 0, kEastlAllocFile, 0xd1);
+    AreaRec** value = &node->mpValue;
+    if (value)
+        *value = area;
+    node->InsertBefore(anchor);
+}
+
+// @ 0x006b0da0
+AreaIterator ResourceCache::InsertKey(uint64_t areaKey)
+{
+    AreaRec* area = ((AreaRec*(__stdcall*)(uint64_t))FUN_006b08a0)(areaKey);
+    PushBackArea(&list, area);
+    AreaIterator position = end();
+    --position;
+    ((HoleTree_s006b0670<ResourceCacheTree>*)&map)->DoInsertValue(HoleValue_s006b0670(areaKey, position), true_type_s006b0670());
+    mb15 = 1;
+    return position;
+}
+
 struct Pair_006b0900 {
     void* mpPointer;
     unsigned int mnCounter;
@@ -1378,8 +1432,7 @@ void ResourceCache::Refresh()
     areaKey = (areaKey << 32) | instance;
     AreaIterator position = FindArea(areaKey);
     if (position == end()) {
-      AreaIterator added;
-      position = *InsertKey(&added, areaKey);
+      position = InsertKey(areaKey);
     }
     AreaRec* area = position != end() ? *position : 0;
     if (FindEntry(area, key) == ((AreaEntries_s006b0b80*)area)->mpEnd) {
@@ -1456,8 +1509,7 @@ void ResourceCache::Notify(CacheEvent* ev)
     if (it != end()) {
       Touch(it);
     } else {
-      AreaIterator added;
-      it = *InsertKey(&added, areaKey);
+      it = InsertKey(areaKey);
     }
     AreaRec* area = it != end() ? *it : 0;
     m40 += area->AddFromEvent((int*)&key, ev->extra);

@@ -326,9 +326,9 @@ public:
     uint32_t LayoutTextLine(const wchar_t* pText, uint32_t nTextLength, float fX, float fY,
                             const TextStyle* pTextStyle, GlyphAttributes* pGlyphs,
                             uint32_t nGlyphCapacity, LayoutMetrics* pLayoutMetrics); // 0x00890570
-    int   LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2,
-                              float fY2, const TextStyle* pStyle, int a9,
-                              unsigned int nMaxGlyphs, LayoutMetrics* pOut); // 0x00890830
+    uint32_t LayoutTextParagraph(const wchar_t* pText, uint32_t nTextLength, float fX1, float fY1, float fX2, float fY2,
+                                 const TextStyle* pTextStyle, GlyphAttributes* pGlyphs, uint32_t nGlyphCapacity,
+                                 LayoutMetrics* pLayoutMetrics); // 0x00890830
     float GetTextLayoutMetrics(int a1, int a2, const TextStyle* pStyle,
                                LayoutMetrics* pOut); // 0x00890cc0
     float GetMaxBaseline(const TextStyle* pStyle); // 0x00890d20
@@ -1182,135 +1182,130 @@ uint32_t Layout::LayoutTextLine(const wchar_t* pText, uint32_t nTextLength, floa
     return nGlyphCount;
 }
 
+// Lays the text out in lines that fit between fX1 and fX2, and aligns them in the box.
 // @ 0x00890830
-int Layout::LayoutTextParagraph(int a2, int a3, float fX1, float fY1, float fX2, float fY2, const TextStyle* pStyle, int a9, unsigned int nMaxGlyphs, LayoutMetrics* pOut)
+uint32_t Layout::LayoutTextParagraph(const wchar_t* pText, uint32_t nTextLength, float fX1, float fY1, float fX2, float fY2,
+                                     const TextStyle* pTextStyle, GlyphAttributes* pGlyphs, uint32_t nGlyphCapacity,
+                                     LayoutMetrics* pLayoutMetrics)
 {
-    int nTotal = 0;
-    float fSpace = 1.0f;
-    unsigned int nLines = 0;
-    float fVisibleSpace = 0.0f;
-    const TextStyle* pCurStyle = pStyle;
-    unsigned int aLineEnds[256];
-    float aLineWidths[256];
-    GlyphAttributes aGlyphDummy[4];
-
     EnterCriticalSection(g_csText);
 
-    if (pCurStyle == 0)
-        pCurStyle = &mLayoutSettings.mTextStyleDefault;
+    uint32_t nGlyphCount = 0;
+    LayoutMetrics metrics;
 
-    if (a3 != 0)
+    if (!pTextStyle)
+        pTextStyle = &mLayoutSettings.mTextStyleDefault;
+
+    metrics.mfBaseline = 1.f;
+    uint32_t nLineCount = 0;
+    metrics.mfDescent = 0.f;
+
+    if (nTextLength)
     {
-        FontSelection& fontSelection = GetFontSelection(mLayoutSettings);
-        if (fontSelection.mnSize == 0)
+        if (!GetFontSelection(mLayoutSettings).mnSize)
+            SetLayoutFontsInline(pTextStyle, this, 0);
+
+        TextRun textRun;
+        textRun.mpText     = const_cast<wchar_t*>(pText);
+        textRun.mnTextSize = nTextLength;
+
+        // one array under two views: the runs as the analysis fills them, and as the shaper reads them
+        RunInfoArray& runInfos = *reinterpret_cast<RunInfoArray*>(&g_runInfoPara);
+        AnalysisArray& runs = *reinterpret_cast<AnalysisArray*>(&g_runInfoPara);
+        runInfos.erase(runInfos.mpBegin, runInfos.mpEnd);
+        AnalyzeText(reinterpret_cast<const TextAnalysisInfo*>(&textRun), 1, &runs, 0);
+
+        if (nGlyphCapacity > 0x400)
+            nGlyphCapacity = 0x400;
+
+        const uint32_t nShaped = ShapeGlyphs(&textRun, 1, reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), runInfos.mpBegin,
+                                             runs.size(), g_glyphAttributes, nGlyphCapacity,
+                                             reinterpret_cast<uint32_t*>(g_glyphClusters));
+        if (nShaped <= nGlyphCapacity)
         {
-            FontServer* pServer = static_cast<FontServer*>(EA::Text::GetFontServer(1));
-            fontSelection.clear();
-            CallFontServerGetFont(pServer, pCurStyle, fontSelection, kScriptDefault, 1, 0xffffffff, 1);
-        }
+            GetLayoutMetrics(g_glyphAttributes, nShaped, &metrics);
 
-        TextAnalysisInfo info;
-        info.mpTextStyle = reinterpret_cast<const TextStyle*>(a2);
-        info.mpFont = reinterpret_cast<Font*>(a3);
+            float        lineWidths[256];
+            unsigned int lineEnds[256];
+            const float  fWidth       = fX2 - fX1;
+            const float  fLineHeight  = metrics.mfBaseline - metrics.mfDescent;
+            const float  fLineAdvance = (metrics.mfBaseline - metrics.mfDescent) * mLayoutSettings.mfYScale;
+            nLineCount = LayoutText(&textRun, 1, 0, nTextLength, &g_glyphIndex[1], &g_runInfoPara, g_glyphAttributes,
+                                    g_glyphClusters, fWidth, lineEnds, 256, lineWidths);
 
-        reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->clear();
-        AnalyzeText(&info, 1, reinterpret_cast<AnalysisArray*>(&g_runInfoPara), 0);
-
-        if (nMaxGlyphs > 0x400)
-            nMaxGlyphs = 0x400;
-
-        unsigned int nShaped = this->ShapeGlyphs(reinterpret_cast<const TextRun*>(&info), 1, reinterpret_cast<uint32_t*>(&g_glyphIndex[1]),
-                                           reinterpret_cast<const RunInfo*>(&g_runInfoPara),
-                                           reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->size(),
-                                           g_glyphAttributes, nMaxGlyphs, reinterpret_cast<uint32_t*>(g_glyphClusters));
-        Layout::GetLayoutMetrics(g_glyphAttributes, nShaped, reinterpret_cast<LayoutMetrics*>(aGlyphDummy));
-
-        if (nShaped <= nMaxGlyphs)
-        {
-            float fLineAdvance = fSpace - fVisibleSpace;
-            float fScaled = fLineAdvance * mLayoutSettings.mfYScale;
-            nLines = LayoutText(reinterpret_cast<const TextRun*>(&info), 1, 0, (unsigned int)a3,
-                                &g_glyphIndex[1], &g_runInfoPara,
-                                g_glyphAttributes, g_glyphClusters, fX2 - fX1,
-                                aLineEnds, 0x100, aLineWidths);
-
-            if (pCurStyle->mVAlignment == EA::Text::kVACenter)
-                fY1 = (((fY2 - fY1) - (float)nLines * fLineAdvance) * 0.5f) * mLayoutSettings.mfYScale + fY1;
-            else if (pCurStyle->mVAlignment == EA::Text::kVABottom)
-                fY1 = fY2 - ((float)nLines * fLineAdvance) * mLayoutSettings.mfYScale;
-
-            unsigned int nRuns = reinterpret_cast<RunInfoArray*>(&g_runInfoPara)->size();
-            nShaped = 0;
-            fY1 = fSpace * mLayoutSettings.mfYScale + fY1;
-            unsigned int nRun = 0;
-            float fPenY = fLineAdvance;
-            float fPenX = fX1;
-
-            if (nLines != 0)
+            float fY;
+            switch (pTextStyle->mVAlignment)
             {
-                do
+            default:
+                fY = fY1;
+                break;
+            case EA::Text::kVABottom:
+                fY = fY2 - ((float)nLineCount * fLineHeight) * mLayoutSettings.mfYScale;
+                break;
+            case EA::Text::kVACenter:
+            {
+                const float fExtra = ((fY2 - fY1) - (float)(int)nLineCount * fLineHeight) * 0.5f;
+                fY = fExtra * mLayoutSettings.mfYScale + fY1;
+                break;
+            }
+            }
+
+            const uint32_t nRunCount = runs.size();
+            uint32_t nRun = 0;
+            uint32_t nRunEnd = 0;
+            float    fPenY = fY + metrics.mfBaseline * mLayoutSettings.mfYScale;
+
+            for (uint32_t nLine = 0; nLine < nLineCount; ++nLine)
+            {
+                while (nRunEnd < nRunCount && runs.mpBegin[nRunEnd].mnPosition + runs.mpBegin[nRunEnd].mnLength <= lineEnds[nLine])
+                    ++nRunEnd;
+
+                float fPenX;
+                switch (pTextStyle->mHAlignment)
                 {
-                    unsigned int nRunEnd = nRun;
-                    if (nRun < nRuns)
-                    {
-                        RunInfo* pRun = reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRun;
-                        do
-                        {
-                            if (aLineEnds[nShaped] < (unsigned int)(pRun->mnCharBegin + pRun->mnCharEnd))
-                                break;
-                            ++nRunEnd;
-                            pRun += 1;
-                        } while (nRunEnd < nRuns);
-                    }
+                default:
+                    fPenX = fX1;
+                    break;
+                case EA::Text::kHARight:
+                    fPenX = fX2 - lineWidths[nLine];
+                    break;
+                case EA::Text::kHACenter:
+                    fPenX = fX1 + ((fX2 - fX1) - lineWidths[nLine]) * 0.5f;
+                    break;
+                }
 
-                    float fLineX;
-                    if (pCurStyle->mHAlignment == EA::Text::kHACenter)
-                        fLineX = (fPenY - aLineWidths[nShaped]) * 0.5f + fPenX;
-                    else
-                    {
-                        fLineX = fPenX;
-                        if (pCurStyle->mHAlignment == EA::Text::kHARight)
-                            fLineX = fX2 - aLineWidths[nShaped];
-                    }
+                if (pTextStyle->mHAlignment == EA::Text::kHAJustify)
+                {
+                    const uint32_t nCharBegin = runs.mpBegin[nRun].mnPosition;
+                    DistributeWhitespace(&textRun, 1, nCharBegin,
+                                         runs.mpBegin[nRunEnd - 1].mnPosition + runs.mpBegin[nRunEnd - 1].mnLength - nCharBegin,
+                                         reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), g_glyphAttributes, nGlyphCapacity,
+                                         reinterpret_cast<uint32_t>(g_glyphClusters), (fX2 - fX1) - lineWidths[nLine], false);
+                }
 
-                    if (pCurStyle->mHAlignment == EA::Text::kHAJustify)
-                    {
-                        int nRunBegin = reinterpret_cast<RunInfo*>(&g_runInfoPara)[nRun].mnCharBegin;
-                        RunInfo* pRunLast = reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRunEnd;
-                        DistributeWhitespace(reinterpret_cast<const TextRun*>(&info), 1, nRunBegin,
-                                      (pRunLast[-1].mnCharBegin + pRunLast[-1].mnCharEnd) - nRunBegin,
-                                      reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), g_glyphAttributes, nMaxGlyphs,
-                                      reinterpret_cast<uint32_t>(g_glyphClusters), fPenY - aLineWidths[nShaped], false);
-                        fPenY = fLineAdvance;
-                        fPenX = fX1;
-                    }
-
-                    int nPlaced = PlaceGlyphs(reinterpret_cast<GlyphRunInfo*>(reinterpret_cast<RunInfo*>(&g_runInfoPara) + nRun), nRunEnd - nRun,
-                                              reinterpret_cast<uint32_t*>(&g_glyphIndex[1]), &g_glyphAttributes[0],
-                                              nMaxGlyphs, fLineX, fY1, reinterpret_cast<GlyphAttributes*>(a9));
-                    nTotal += nPlaced;
-                    fY1 += fScaled;
-                    ++nShaped;
-                    nRun = nRunEnd;
-                } while (nShaped < nLines);
+                const GlyphRunInfo* const pGlyphRuns = reinterpret_cast<const GlyphRunInfo*>(&runs.mpBegin[nRun]);
+                nGlyphCount += PlaceGlyphs(pGlyphRuns, nRunEnd - nRun, reinterpret_cast<uint32_t*>(&g_glyphIndex[1]),
+                                           g_glyphAttributes, nGlyphCapacity, fPenX, fPenY, pGlyphs + nGlyphCount);
+                nRun = nRunEnd;
+                fPenY += fLineAdvance;
             }
         }
     }
 
-    if (pOut != 0)
+    if (pLayoutMetrics)
     {
-        float fTotalHeight = (fSpace - fVisibleSpace) * (float)nLines;
-        pOut->mnSize = (uint32_t)a3;
-        pOut->mfSpace = (float)(int)a3;
-        pOut->mnVisibleSize = (uint32_t)a3;
-        pOut->mfVisibleSpace = fTotalHeight;
-        pOut->mfBaseline = fSpace;
-        pOut->mfDescent = fVisibleSpace;
-        pOut->mnLineCount = nLines;
+        const float fHeight = (metrics.mfBaseline - metrics.mfDescent) * (float)(int)nLineCount;
+        pLayoutMetrics->mnSize         = nTextLength;
+        pLayoutMetrics->mfSpace        = fHeight;
+        pLayoutMetrics->mnVisibleSize  = nTextLength;
+        pLayoutMetrics->mfVisibleSpace = fHeight;
+        pLayoutMetrics->mfBaseline     = metrics.mfBaseline;
+        pLayoutMetrics->mfDescent      = metrics.mfDescent;
+        pLayoutMetrics->mnLineCount    = nLineCount;
     }
 
     LeaveCriticalSection(g_csText);
-    return nTotal;
+    return nGlyphCount;
 }
 
 // @ 0x00890cc0

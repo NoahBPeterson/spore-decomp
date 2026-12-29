@@ -4181,18 +4181,22 @@ void FreeQueue::Flush()
 {
     PopOut v;
     while (TryPop(&v)) {
-        void** end = (void**)mPendingEnd;
-        if (end < (void**)mCapacity) {
-            mPendingEnd = end + 2;
+        struct Vec { void* mPending; PopOut* mPendingEnd; PopOut* mCapacity; };
+        Vec* vec = (Vec*)((char*)this + 0x10);
+        PopOut* end = vec->mPendingEnd;
+        if (end < vec->mCapacity) {
+            vec->mPendingEnd = end + 1;
             if (end != 0) {
-                end[0] = v.a;
-                end[1] = 0;
+                void** __restrict e = (void**)end;
+                e[0] = v.a;
+                e[1] = v.b;
             }
         } else {
-            ((PendingVec*)((char*)this + 0x10))->DoInsertValue(end, &v);
+            ((PendingVec*)vec)->DoInsertValue(end, &v);
         }
     }
-    uint32* propsRoot = *(uint32**)0x015fd918;
+    extern uint32* g_015fd918;   // 0x015fd918: SP::sAppProperties (SP::cDirectPropertyList*)
+    uint32* propsRoot = g_015fd918;
     uint32 n = m24;
     uint32 d = m28;
     uint32 a = m2c;
@@ -4205,19 +4209,22 @@ void FreeQueue::Flush()
         b = *(uint32*)((char*)p + 0x140);
     }
     uint32 count = (uint32)(((char*)mPendingEnd - (char*)mPending) >> 3);
-    uint32 target = count;
-    if (d != 0) {
-        uint32 t = (count * n) / d + a;
-        if (t <= count)
-            target = t;
+    uint32 target;
+    if (d > 0) {
+        target = (count * n) / d + a;
+        if (target > count)
+            target = count;
+    } else {
+        target = count;
     }
     if (count - target > b)
         target = count - b;
     while (target != 0) {
-        void* item = *(void**)((char*)mPendingEnd - 8);
-        void (__cdecl* f)(void*) = *(void(__cdecl**)(void*))((char*)mPendingEnd - 4);
-        mPendingEnd = (char*)mPendingEnd - 8;
+        char* end = (char*)mPendingEnd - 8;
+        void* item = *(void**)end;
+        void (__cdecl* f)(void*) = *(void(__cdecl**)(void*))(end + 4);
         f(item);
+        mPendingEnd = (char*)mPendingEnd - 8;
         --target;
     }
 }

@@ -928,14 +928,16 @@ struct Col3 {
     Col3() {}
     Col3(float a, float b, float c) { v[0] = a; v[1] = b; v[2] = c; }
     Col3(const V3& r);
+    Col3& operator=(const V3& r);
     float& operator[](int i) { return v[i]; }
 };
 struct V3 {
     float x, y, z;
-    V3(const Col3& c) : x(c.v[0]), y(c.v[1]), z(c.v[2]) {}
+    V3(const Col3& c) : x(c.v[0]), y(c.v[1]), z(c.v[2]) { ScratchSlots<3>(); }   // unused words of retail's /Od frame
     V3(float a, float b, float c) : x(a), y(b), z(c) {}
 };
-inline Col3::Col3(const V3& r) { v[0] = r.x; v[1] = r.y; v[2] = r.z; }
+inline Col3::Col3(const V3& r) { ScratchSlots<3>(); v[0] = r.x; v[1] = r.y; v[2] = r.z; }
+inline Col3& Col3::operator=(const V3& r) { ScratchSlots<3>(); v[0] = r.x; v[1] = r.y; v[2] = r.z; return *this; }
 V3 __cdecl FUN_00413cc0(const V3& a, const V3& b, float t);
 
 struct Color4 {
@@ -969,7 +971,8 @@ struct PropListRef {
     PropList* mpObject;
     PropListRef() : mpObject(0) {}
     ~PropListRef() { if (mpObject) mpObject->Release(); }
-    void** AsPPVoidParam();
+    PropListRef* Reset();   // 0x0041d870
+    PropList** AsPointerRef() { ScratchSlots<1>(); return &Reset()->mpObject; }
     PropList* get() { return mpObject; }
 };
 struct PropMgr {
@@ -1003,14 +1006,13 @@ struct ColorAbility {
 struct AbilityBase {
     virtual void v0();
     uint16_t mId; uint16_t mFlags;
-    void* mpSelf;
-    AbilityBase(int id, int flags, int x);
+    void* mpData;
+    AbilityBase(uint16_t id, uint16_t size, void* data);
 };
-struct AbilityItem : AbilityBase {
+struct AbilityItemData {};   // a message without data
+struct AbilityItem : AbilityBase, AbilityItemData {
     virtual void v0();
-    __forceinline AbilityItem() : AbilityBase(0x244, 1, 0) {
-        mpSelf = (this == 0) ? 0 : (void*)((char*)this + 0xc);
-    }
+    AbilityItem() : AbilityBase(0x244, sizeof(AbilityItemData), 0) { mpData = static_cast<AbilityItemData*>(this); }
 };
 
 struct SwatchMaterial {
@@ -1071,37 +1073,39 @@ static inline void ReadFloatProp(PropList* list, uint32_t key, float& out)
     }
 }
 
-// @ 0x4b7b80
+// Sends the owner a two-colour skin paint: colour A, and grey blended towards colour B or A by the paint's amounts.
+// @ 0x004b7b80
 void FUN_004b7b80(uint32_t instId, Col3 colA, Col3 colB, void* owner, int arg1, int arg2)
 {
     PropListRef props;
-    AbilityHost* host = new ("Editor", 0, 0, 0, 0) AbilityHost();
-    float alphaA = 1.0f;
-    float alphaB = 60.0f;
-    float unusedVal = 1.0f;
-    float tHigh = 0.0f;
-    float tLow = 0.0f;
-    ColorAbility* ab = new ("Editor", 0, 0, 0, 0) ColorAbility();
-    AbilityItem* item = new ("Editor", 0, 0, 0, 0) AbilityItem();
-    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, (SP::cPropertyList **)props.AsPPVoidParam())) {
-        ReadFloatProp(props.get(), 0x562a3b7, alphaA);
-        ReadFloatProp(props.get(), 0x226c551, alphaB);
-        ReadFloatProp(props.get(), 0x55d3d82, unusedVal);
-        ReadFloatProp(props.get(), 0x25e49bb, tHigh);
-        ReadFloatProp(props.get(), 0x265fb07, tLow);
+    AbilityHost* group = new ("Editor", 0, 0, 0, 0) AbilityHost();
+    float baseAlpha = 1.0f;
+    float glossLevel = 60.0f;
+    float scale = 1.0f;
+    float highAmount = 0.0f;
+    float lowAmount = 0.0f;
+    ColorAbility* colorData = new ("Editor", 0, 0, 0, 0) ColorAbility();
+    AbilityItem* endItem = new ("Editor", 0, 0, 0, 0) AbilityItem();
+    if (SP::PropertyManager()->GetPropertyList(instId, g_15d71f8, (SP::cPropertyList **)props.AsPointerRef())) {
+        ReadFloatProp(props.get(), 0x562a3b7, baseAlpha);
+        ReadFloatProp(props.get(), 0x226c551, glossLevel);
+        ReadFloatProp(props.get(), 0x55d3d82, scale);
+        ReadFloatProp(props.get(), 0x25e49bb, highAmount);
+        ReadFloatProp(props.get(), 0x265fb07, lowAmount);
     }
-    Col3 half(0.5f, 0.5f, 0.5f);
-    Col3 col = FUN_00413cc0(half, colB, tLow);
-    if (tHigh > tLow) {
-        Col3 col2 = FUN_00413cc0(half, colA, tHigh);
-        col = col2;
+    Col3 midGrey(0.5f, 0.5f, 0.5f);
+    Col3 newColor = FUN_00413cc0(midGrey, colB, lowAmount);
+    Col3 firstColor;
+    if (highAmount > lowAmount) {
+        firstColor = FUN_00413cc0(midGrey, colA, highAmount);
+        newColor = firstColor;
     }
-    ab->mColorA = Color4(colA[0], colA[1], colA[2], alphaA);
-    ab->mColorB = Color4(col[0], col[1], col[2], alphaB);
-    host->mItems.resize(2);
-    host->mItems[0] = (uint32_t*)ab;
-    host->mItems[1] = (uint32_t*)item;
-    (*(void(__thiscall**)(void*, int, AbilityHost*, int))(*(int*)owner + 0xa4))(owner, arg1, host, arg2);
+    colorData->mColorA = Color4(colA[0], colA[1], colA[2], baseAlpha);
+    colorData->mColorB = Color4(newColor[0], newColor[1], newColor[2], glossLevel);
+    group->mItems.resize(2);
+    group->mItems[0] = (uint32_t*)colorData;
+    group->mItems[1] = (uint32_t*)endItem;
+    (*(void(__thiscall**)(void*, int, AbilityHost*, int))(*(int*)owner + 0xa4))(owner, arg1, group, arg2);
 }
 
 // @ 0x4b8180
