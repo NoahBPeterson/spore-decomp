@@ -3174,12 +3174,38 @@ struct ObbFrame {               // 16-byte aligned
     float half[3];              // +0x70
 };
 
-struct FeatureCorner {          // 0x40 bytes, out + 0x10 + 0x40 * i
+// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
+struct SegVec {
+    __m128 mV;
+    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
+};
+
+// The values of one feature corner, computed before any of them is stored.
+struct CornerValues {
     __m128 pos;
     __m128 sideDir;
     __m128 edgeDir;
     float length;
+
+    CornerValues(const __m128& p, const __m128& side, const __m128& edge, float len)
+        : pos(p), sideDir(side), edgeDir(edge), length(len) {}
+};
+
+struct FeatureCorner {          // 0x40 bytes, out + 0x10 + 0x40 * i
+    SegVec pos;
+    SegVec sideDir;
+    SegVec edgeDir;
+    float length;
     float pad[3];
+
+    FeatureCorner& operator=(const CornerValues& c)
+    {
+        pos = c.pos;
+        sideDir = c.sideDir;
+        edgeDir = c.edgeDir;
+        length = c.length;
+        return *this;
+    }
 };
 
 struct FeatureOut {
@@ -3187,7 +3213,7 @@ struct FeatureOut {
     uint32_t pad0[3];
     FeatureCorner corner[4];    // +0x10
     __m128 faceNormal;          // +0x110
-    __m128 vertex;              // +0x120
+    SegVec vertex;              // +0x120
     int type;                   // +0x130
 };
 
@@ -3277,12 +3303,6 @@ inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void
         *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
 }
 
-// 16-byte vector wrapper; assigning through it makes cl 13.10 store and reload the member.
-struct SegVec {
-    __m128 mV;
-    SegVec &operator=(const __m128 &v) { mV = v; return *this; }
-};
-
 // a x b, arguments by const reference (by-value Cross() allocates the two inputs the other way round)
 static __forceinline __m128 CrossRef(const __m128 &a, const __m128 &b)
 {
@@ -3320,19 +3340,16 @@ static __forceinline __m128 Dot3_bx(__m128 a, __m128 b)
     return SplatX(_mm_add_ps(m, _mm_add_ps(_mm_shuffle_ps(m, m, 1), _mm_shuffle_ps(m, m, 2))));
 }
 
-// two Newton-Raphson steps of rsqrt, then d * (1/|d|); unchanged for a tiny vector
-static __forceinline __m128 NormalizeSafe(__m128 d)
+// normalizes v in place; leaves a tiny vector unchanged
+static __forceinline void NormalizeSafe(SegVec& v)
 {
-    __m128 len2 = Dot3_bx(d, d);
-    if (!(Get0(len2) > 1.1920929e-07f))
-        return d;
-    const __m128 half = Splat(0.5f);
-    const __m128 one = Splat(1.0f);
-    __m128 r = _mm_rsqrt_ps(len2);
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len2, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
-    return _mm_mul_ps(d, r);
+    float len2 = Get0(Dot3(v.mV, v.mV));
+    if (len2 > 1.1920929e-07f)
+        v = _mm_mul_ps(v.mV, Rsqrt2Steps(Splat(len2)));
 }
+
+// clears the sign bit in place
+static __forceinline void ClearSign(float& f) { *(uint32_t*)&f &= 0x7fffffff; }
 
 // A box's centre line along its second axis.
 struct OrientedBox {
@@ -3364,21 +3381,22 @@ static __forceinline __m128 Cross_bx(__m128 a, __m128 b)
                       _mm_mul_ps(_mm_shuffle_ps(a, a, 0x12), _mm_shuffle_ps(b, b, 9)));
 }
 
+// The feature of a box (a face, an edge or a vertex) that lies furthest along the direction *pn. An axis is
+// "small" when it is nearly at a right angle to the direction; two of them select a face, one an edge.
 // @ 0x01207630
 void BuildBoxContactFeature(const ObbFrame* box, int flip, const __m128* pn, FeatureOut* out)
 {
     const __m128 n = *pn;
     int numSmall = 0;
-    int smallAxis = 0;
     int bigAxis = 0;
+    int smallAxis = 0;
     float best = 0.0f;
     __m128 bestPoint;
 
     for (int i = 0; i < 3; i++) {
-        Vec4Access d;
-        d.v = Dot3_bx(n, box->axis[i]);
-        d.u[0] &= 0x7fffffff;
-        if (d.f[0] < 0.2f) {
+        float d = Get0(Dot3(n, box->axis[i]));
+        ClearSign(d);
+        if (0.2f > d) {
             numSmall++;
             smallAxis = i;
         } else {
@@ -3388,122 +3406,95 @@ void BuildBoxContactFeature(const ObbFrame* box, int flip, const __m128* pn, Fea
 
     if (numSmall == 2) {
         // ---- face on axis k ----
-        int k = bigAxis;
-        float s = Get0(Dot3_bx(box->axis[k], n)) > 0.0f ? 1.0f : -1.0f;
+        const int k = bigAxis;
+        float s = Get0(Dot3(box->axis[k], n)) > 0.0f ? 1.0f : -1.0f;
         __m128 center = _mm_add_ps(box->center, _mm_mul_ps(box->axis[k], Splat(box->half[k] * s)));
-        float sn = s;
         if (k == 1)
-            sn = 0.0f - s;
-        int ia = g_15d0b68[k].a;
-        int ib = g_15d0b68[k].b;
-        float ha = box->half[ia];
-        float hb = box->half[ib];
-        __m128 u = box->axis[ia];
-        __m128 v = box->axis[ib];
+            s = 0.0f - s;
+        const int ia = g_15d0b68[k].a;
+        const int ib = g_15d0b68[k].b;
 
-        __m128 qu[2], qv[2], dirE[4], dirD[4];
-        qu[0] = _mm_mul_ps(u, Splat(ha));
-        qu[1] = _mm_mul_ps(u, Splat(0.0f - ha));
-        qv[0] = _mm_mul_ps(v, Splat(hb));
-        qv[1] = _mm_mul_ps(v, Splat(0.0f - hb));
-        dirE[2] = v;
-        dirE[3] = u;
-        __m128 zero = _mm_setzero_ps();
-        dirE[0] = _mm_sub_ps(zero, v);
-        dirE[1] = _mm_sub_ps(zero, u);
-        __m128 t1, t2;
+        // the face's four corners, side directions and outward edge directions
+        SegVec qu[2], qv[2], sideDir[4], edgeDir[4];
+        const __m128 zero = _mm_setzero_ps();
+        qu[0] = _mm_mul_ps(box->axis[ia], Splat(box->half[ia]));
+        qu[1] = _mm_mul_ps(box->axis[ia], Splat(0.0f - box->half[ia]));
+        qv[0] = _mm_mul_ps(box->axis[ib], Splat(box->half[ib]));
+        qv[1] = _mm_mul_ps(box->axis[ib], Splat(0.0f - box->half[ib]));
+        sideDir[2] = box->axis[ib];
+        sideDir[3] = box->axis[ia];
+        sideDir[0] = _mm_sub_ps(zero, box->axis[ib]);
+        sideDir[1] = _mm_sub_ps(zero, box->axis[ia]);
         if (flip != 0) {
-            t1 = NormalizeSafe(Cross_bx(v, n));
-            t2 = NormalizeSafe(Cross_bx(u, n));
+            NormalizeSafe(edgeDir[2] = CrossRef(sideDir[2].mV, n));
+            NormalizeSafe(edgeDir[3] = CrossRef(sideDir[3].mV, n));
         } else {
-            t1 = NormalizeSafe(Cross_bx(n, v));
-            t2 = NormalizeSafe(Cross_bx(n, u));
+            NormalizeSafe(edgeDir[2] = CrossRef(n, sideDir[2].mV));
+            NormalizeSafe(edgeDir[3] = CrossRef(n, sideDir[3].mV));
         }
-        dirD[0] = _mm_sub_ps(zero, t1);
-        dirD[1] = _mm_sub_ps(zero, t2);
-        dirD[2] = t1;
-        dirD[3] = t2;
+        edgeDir[0] = _mm_sub_ps(zero, edgeDir[2].mV);
+        edgeDir[1] = _mm_sub_ps(zero, edgeDir[3].mV);
         float len[2];
-        len[0] = hb * 2.0f;
-        len[1] = ha * 2.0f;
+        len[0] = box->half[ib] * 2.0f;
+        len[1] = box->half[ia] * 2.0f;
 
-        int neg = 0.0f > sn ? 1 : 0;
+        const int neg = 0.0f > s ? 1 : 0;
         if (neg == flip) {
-            for (int c = 0; c < 4; c++) {
-                __m128 p = _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[c].a]), qv[g_15d0b48[c].b]);
-                out->corner[c].pos = p;
-                out->corner[c].sideDir = dirE[c];
-                out->corner[c].edgeDir = dirD[c];
-                out->corner[c].length = len[c & 1];
-            }
+            for (int c = 0; c < 4; c++)
+                out->corner[c] = CornerValues(
+                    _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[c].a].mV), qv[g_15d0b48[c].b].mV),
+                    sideDir[c].mV, edgeDir[c].mV, len[c & 1]);
         } else {
-            for (int c = -2; c + 2 < 4; c++) {
-                int pc = (c - 1) & 3;
-                int dc = c & 3;
-                __m128 p = _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[pc].a]), qv[g_15d0b48[pc].b]);
-                FeatureCorner& o = out->corner[3 - (c + 2)];
-                o.pos = p;
-                o.sideDir = dirE[dc];
-                o.edgeDir = dirD[dc];
-                o.length = len[c & 1];
-            }
+            // the other winding: the same corners in reverse, each starting its neighbour's edge
+            for (int c = -2; c + 2 < 4; c++)
+                out->corner[3 - (c + 2)] = CornerValues(
+                    _mm_add_ps(_mm_add_ps(center, qu[g_15d0b48[(c - 1) & 3].a].mV), qv[g_15d0b48[(c - 1) & 3].b].mV),
+                    sideDir[c & 3].mV, edgeDir[c & 3].mV, len[c & 1]);
         }
-        out->faceNormal = _mm_mul_ps(box->axis[k], Splat(0.0f - sn));
+        out->faceNormal = _mm_mul_ps(box->axis[k], Splat(0.0f - s));
         out->type = 4;
         out->result = 0;
-        return;
-    }
-
-    if (numSmall == 1) {
+    } else if (numSmall == 1) {
         // ---- edge along smallAxis ----
-        int ia = g_15d0b68[smallAxis].a;
-        int ib = g_15d0b68[smallAxis].b;
-        __m128 u = box->axis[ia];
-        __m128 v = box->axis[ib];
+        const int ib = g_15d0b68[smallAxis].b;
+        const int ia = g_15d0b68[smallAxis].a;
         int bestIdx = -1;
         for (int c = 0; c < 4; c++) {
-            __m128 tv = _mm_mul_ps(v, Splat(g_15d0b28[c].b * box->half[ib]));
-            __m128 tu = _mm_mul_ps(u, Splat(g_15d0b28[c].a * box->half[ia]));
-            __m128 p = _mm_add_ps(_mm_add_ps(box->center, tu), tv);
-            float dd = Get0(Dot3_bx(p, n));
+            const __m128 tv = _mm_mul_ps(box->axis[ib], Splat(g_15d0b28[c].b * box->half[ib]));
+            const __m128 tu = _mm_mul_ps(box->axis[ia], Splat(g_15d0b28[c].a * box->half[ia]));
+            const __m128 p = _mm_add_ps(_mm_add_ps(box->center, tu), tv);
+            const float dd = Get0(Dot3(p, n));
             if (bestIdx < 0 || dd > best) {
                 bestPoint = p;
                 best = dd;
                 bestIdx = c;
             }
         }
-        __m128 e = _mm_mul_ps(box->axis[smallAxis], Splat(box->half[smallAxis]));
-        __m128 hi = _mm_add_ps(bestPoint, e);
-        __m128 lo = _mm_sub_ps(bestPoint, e);
-        SPSegment seg(lo, hi);
-        out->corner[0].pos = seg.p0;
-        out->corner[0].sideDir = seg.p1;
-        out->corner[0].edgeDir = seg.p2;
-        out->corner[0].length = *(const float*)&seg.tag;
+        const __m128 extent = _mm_mul_ps(box->axis[smallAxis], Splat(box->half[smallAxis]));
+        *(SPSegment*)&out->corner[0] = SPSegment(_mm_sub_ps(bestPoint, extent), _mm_add_ps(bestPoint, extent));
         out->type = 1;
         out->result = 0;
-        return;
-    }
-
-    // ---- vertex ----
-    int bestIdx = -1;
-    for (int c = 0; c < 8; c++) {
-        float sx = c > 3 ? 1.0f : -1.0f;
-        sx *= box->half[0];
-        __m128 t2 = _mm_mul_ps(box->axis[2], Splat(g_15d0b28[c & 3].b * box->half[2]));
-        __m128 t1 = _mm_mul_ps(box->axis[1], Splat(g_15d0b28[c & 3].a * box->half[1]));
-        __m128 t0 = _mm_mul_ps(box->axis[0], Splat(sx));
-        __m128 p = _mm_add_ps(_mm_add_ps(_mm_add_ps(box->center, t0), t1), t2);
-        float dd = Get0(Dot3_bx(p, n));
-        if (bestIdx < 0 || dd > best) {
-            bestPoint = p;
-            best = dd;
-            bestIdx = c;
+    } else {
+        // ---- vertex ----
+        int bestIdx = -1;
+        for (int c = 0; c < 8; c++) {
+            float sx = c > 3 ? 1.0f : -1.0f;
+            sx *= box->half[0];
+            const __m128 t2 = _mm_mul_ps(box->axis[2], Splat(g_15d0b28[c & 3].b * box->half[2]));
+            const __m128 t1 = _mm_mul_ps(box->axis[1], Splat(g_15d0b28[c & 3].a * box->half[1]));
+            const __m128 t0 = _mm_mul_ps(box->axis[0], Splat(sx));
+            const __m128 p = _mm_add_ps(_mm_add_ps(_mm_add_ps(box->center, t0), t1), t2);
+            const float dd = Get0(Dot3(p, n));
+            if (bestIdx < 0 || dd > best) {
+                bestPoint = p;
+                best = dd;
+                bestIdx = c;
+            }
         }
+        out->vertex = bestPoint;
+        out->type = 0;
+        out->result = 0;
     }
-    out->vertex = bestPoint;
-    out->type = 0;
-    out->result = 0;
 }
 
 // ---------------------------------------------------------------------------
