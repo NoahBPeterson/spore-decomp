@@ -983,11 +983,6 @@ namespace SP {
 }
 namespace SP {
 namespace {
-struct cPropertyListNameSort {
-    cPropertyListNameSort(uint32_t groupID);   // 0x00d196f0
-    cPropertyListNameSort(const cPropertyListNameSort& x);
-    uint32_t mData[10];
-};
 __declspec(noinline) uint32_t GetGameplayMarkerClassId(uint32_t typeHash);  // 0x00d15b30
 }
 }
@@ -5156,9 +5151,6 @@ template void quick_sort<uint32_t*, cPropertyListNameSortForManipulation>(
     uint32_t*, uint32_t*, cPropertyListNameSortForManipulation);
 template void sort<uint32_t*, cPropertyListNameSortForManipulation>(
     uint32_t*, uint32_t*, cPropertyListNameSortForManipulation);
-// the other comparator's sort stays an external call (0x00d1a2b0 calls it), as before this file defined the template
-template <> void sort<uint32_t*, SP::cPropertyListNameSort>(
-    uint32_t*, uint32_t*, SP::cPropertyListNameSort);
 }  // namespace eastl
 namespace SP { bool GetPropertyAsUint32Array(cPropertyList const*, unsigned int, unsigned int&, unsigned int*&); }
 namespace SP {
@@ -5257,7 +5249,11 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
                 PropertyManagerForProperties()->GetPropertyListIDs(0x3cddc79, ids);
                 uint32_t* const pLast = ids.mpEnd;
                 uint32_t* const pFirst = ids.mpBegin;
-                eastl::sort(pFirst, pLast, cPropertyListNameSort(0x3cddc79));
+                // eastl::sort above, for the comparator type that has the constructor
+                typedef void (*SortFn)(uint32_t*, uint32_t*, cPropertyListNameSortForCopy);
+                typedef void (*DefinedSortFn)(uint32_t*, uint32_t*, cPropertyListNameSortForManipulation);
+                reinterpret_cast<SortFn>(static_cast<DefinedSortFn>(&eastl::sort<uint32_t*, cPropertyListNameSortForManipulation>))(
+                    pFirst, pLast, cPropertyListNameSortForCopy(0x3cddc79));
                 eastl::string16ForProperties label;
                 eastl::string16ForProperties fileName;
                 const int nTriggers = (int)triggerCount;
