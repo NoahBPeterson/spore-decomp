@@ -359,11 +359,6 @@ void Unwind_012150f0(void* frame) {
   Clean<T_41e090>(frame, 0x7c);
 }
 
-// @ 0x1215150
-void Unwind_01215150(void* frame) {
-  for (int i = 0; i < 9; ++i) Del(frame, -0x10, "Graphics");
-}
-
 // @ 0x1215230
 void Unwind_01215230(void* frame) {
   Clean<T_7a9610>(frame, -0x88);

@@ -8669,6 +8669,10 @@ ContentValidationSummarizer::~ContentValidationSummarizer()
 {
 }
 
+// Use the typed allocation overload and its matching placement delete.
+void* operator new(size_t, const char*, int, unsigned, const char*, int);
+void operator delete(void*, const char*, int, unsigned, const char*, int);
+
 // @ 0x007c13f0
 namespace SPL {
 bool cThumbnailManager_s007c_13f0::Initialize()
@@ -8695,35 +8699,36 @@ bool cThumbnailManager_s007c_13f0::Initialize()
 
     mRTTMgr = GetRTTManager();
 
-    mSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    const char* const debugFile = 0;
+    mSplatterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mSplatterViewer->Init(false);
     mSplatterViewer->SetDepthRaster(0);
 
-    mBakeInfoSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mBakeInfoSplatterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mBakeInfoSplatterViewer->Init(false);
     mBakeInfoSplatterViewer->SetDepthRaster(0);
 
-    mNMapSpecSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mNMapSpecSplatterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mNMapSpecSplatterViewer->Init(false);
     mNMapSpecSplatterViewer->SetDepthRaster(0);
 
-    mDilateViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mDilateViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mDilateViewer->Init(false);
     mDilateViewer->SetDepthRaster(0);
 
-    mAmbOccSplatterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mAmbOccSplatterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mAmbOccSplatterViewer->Init(false);
     mAmbOccSplatterViewer->SetDepthRaster(0);
 
-    mAmbOccGatherViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mAmbOccGatherViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
     mAmbOccGatherViewer->Init(false);
     mAmbOccGatherViewer->SetDepthRaster(0);
 
     for (int i = 0; i < 0x400; ++i) {
-        mAmbOccShadowViewers[i] = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+        mAmbOccShadowViewers[i] = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
         mAmbOccShadowViewers[i]->Init(false);
         mAmbOccRenderJobs[i] =
-            reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0, 0, 0) FilterResource_007b8b30());
+            reinterpret_cast<cThumbRef*>(new ("Graphics", 0, 0u, debugFile, 0) FilterResource_007b8b30());
     }
 
     mDiffuseSplatterJob =
@@ -9376,3 +9381,6 @@ bool SP::cThumbnailManager::Shutdown()
 
 // @ 0x01214c50 __unwindfunclet$?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z$0
 // Unwind cleanup generated for cCSAThumbnailJob::RenderLargeTiledImage (0x007b8cb0).
+
+// @ 0x01215150 __unwindfunclet$?Initialize@cThumbnailManager_s007c_13f0@SPL@@QAE_NXZ$0
+// Unwind cleanup for the eight guarded Graphics allocations in Initialize (0x007c13f0).
