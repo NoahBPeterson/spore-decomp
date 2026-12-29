@@ -2941,13 +2941,9 @@ struct CardFrame {
     int lastColumn, lastRow;      // +0x34
     int columnShift;              // +0x3c
 };
-// EA::Swarm::cTransform, for the one method the cards use.
-struct CardTransform {
-    void RotateVector(CardVector& v);                          // 0x00a7d6b0
-};
 static __forceinline void Rotate(char* transform, CardVector& v)
 {
-    ((CardTransform*)transform)->RotateVector(v);
+    cTransform_RotateVector(transform, 0, &v.x);
 }
 static __forceinline CardVector Divided(const CardVector& v, float s) { const float inv = 1.0f / s; return Scaled(v, inv); }
 

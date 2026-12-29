@@ -645,8 +645,6 @@ struct FixedVecPtr {
 };
 
 
-void FUN_011e0744(void* dst, const void* src, uint32_t bytes);                       // 0x011e0744 (memmove)
-
 struct SoundCellVec {
     Sound2** mpBegin;
     Sound2** mpEnd;
@@ -671,7 +669,7 @@ struct SoundCellVec {
     }
     void Erase(Sound2** first, Sound2** last)
     {
-        FUN_011e0744(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+        memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));   // 0x011e0744
         mpEnd -= last - first;
     }
     void Clear() { Erase(mpBegin, mpEnd); }
@@ -2775,7 +2773,7 @@ void Sound2::UpdateCellsImpl(float time, AudioVec3* listenerPos)
     float rolloff = 0.0f;
     int count = 0;
 
-    static SoundCellVec stopping;
+    static SoundCellVec stopping;   // 0x0166d9bc
 
     SoundCellVec& cells = mRoutedSounds;
     cells.PushBack(this);
@@ -2785,8 +2783,8 @@ void Sound2::UpdateCellsImpl(float time, AudioVec3* listenerPos)
             cell->mEnvelope.Update(time);
             if ((cell->mFlags & 0x40) && (cell->mEnvelope.mPhase == 6 || cell->Paused((uint32_t)-1, 1)))
                 stopping.PushBack(cell);
+            cell->UpdatePropertiesFromPrimitives(false);
         }
-        cell->UpdatePropertiesFromPrimitives(false);
 
         const float cellGain = cell->mEnvelope.Value() * cell->mMaxGainChange;
         const float cellRolloff = cell->mRolloffScale;
