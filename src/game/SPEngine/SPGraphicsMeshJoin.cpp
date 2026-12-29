@@ -7637,7 +7637,7 @@ struct sp_vector {
     uint32_t mAlloc[2];  // +0xc  sp_vector_allocator
     sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     int size() const { return (int)(mpEnd - mpBegin); }
-    __forceinline void Resize_00475260(unsigned n) { ((::Vec32&)*this).resize(n); }   // 0x00475260
+    T& operator[](int i) { return mpBegin[i]; }
 };
 
 // SP::cMDElementArray_s0071f8f0 (0x20)
@@ -7670,8 +7670,8 @@ struct fixed_vector_base {
     void*    mpPoolBegin;  // +0x10
     uint32_t mUnused;      // +0x14
     uint32_t mBuffer[(sizeof(T) * N) / 4];   // +0x18
-    __forceinline void Resize_0071ef50(unsigned n) { ((::VecInt&)*this).resize(n); }   // 0x0071ef50
-    __forceinline void Resize_004751a0(unsigned n) { ((::Vec16&)*this).resize(n); }   // 0x004751a0
+    T& operator[](int i) { return mpBegin[i]; }
+    int size() const { return (int)(mpEnd - mpBegin); }
     fixed_vector_base()
     {
         mpBegin = mpEnd = (T*)mBuffer;
@@ -7709,118 +7709,108 @@ cMDSection_s0071f8f0::cMDSection_s0071f8f0()
     elts.mpCapacity = elts.mpBegin + 3;
     elts.mpPoolBegin = elts.mBuffer;
 }
-static __forceinline char FUN_0093a780(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadInt32((::EA::IO::IStream*)s, (int*)buf, n, pad); }
-static __forceinline char FUN_0093a700(void* s, void* buf, int n, int pad) { return ::EA::IO::ReadUint16((::EA::IO::IStream*)s, (unsigned short*)buf, n, pad); }
-static __forceinline char FUN_0093a6c0(void* s, void* buf, int n) { return ::EA::IO::ReadBytes((::EA::IO::IStream*)s, buf, n); }
-static __forceinline char FUN_0093a890(void* s, int size, int count) { return ::EA::IO::HasRoom((::EA::IO::IStream*)s, size, count); }
 
+
+static __forceinline int IncrementRefCount(int& count) { return _InterlockedIncrement((volatile long*)&count); }
 
 // Owning reference to a cMeshData_s0071f8f0 held on the stack (EA::AutoRefCount).
 struct MeshRef {
     cMeshData_s0071f8f0* mp;
-    void Release_00472520();   // 0x00472520 (the holder's destructor, thiscall)
+    __forceinline MeshRef(cMeshData_s0071f8f0* p) : mp(p) { if (p) IncrementRefCount(p->mRefCount); }
+    ~MeshRef();   // 0x00472520
 };
 
-static __forceinline bool ReadMeshBody(void* stream, cMeshData_s0071f8f0* md, unsigned short format)
+static __forceinline cMeshData_s0071f8f0* NewMeshData()
 {
-    int nEltArrays;
-    if (!FUN_0093a780(stream, &nEltArrays, 1, 0) ||
-        !FUN_0093a890(stream, 0x10, nEltArrays)) {
+    void* const p = operator new(0x58, "Graphics", 0, 0, 0, 0);
+    return p ? ((cMeshData_s0071f8f0*)p)->Ctor_0040d160() : 0;
+}
+
+// @ 0x0071f8f0
+bool MeshDataLoad(::EA::IO::IStream* stream, cMeshData_s0071f8f0** out)
+{
+    unsigned short format = 0;
+    if (!::EA::IO::ReadUint16(stream, &format, 1, 0))
         return false;
-    }
-    md->mEltArrays.Resize_00475260(nEltArrays);
-    for (int i = 0; i < nEltArrays; ++i) {
-        cMDElementArray_s0071f8f0* ea = &md->mEltArrays.mpBegin[i];
-        unsigned int v;
-        if (!FUN_0093a6c0(stream, &v, 4))
+    if (format < 3 || format > 4)
+        return false;
+
+    cMeshData_s0071f8f0* const md = NewMeshData();
+    MeshRef ref(md);
+
+    int nEltArrays;
+    if (!::EA::IO::ReadInt32(stream, &nEltArrays, 1, 0))
+        return false;
+    if (!::EA::IO::HasRoom(stream, 0x10, nEltArrays))
+        return false;
+    ((::Vec32&)md->mEltArrays).resize(nEltArrays);
+    for (int i = 0, n = nEltArrays; i < n; ++i) {
+        cMDElementArray_s0071f8f0& ea = md->mEltArrays[i];
+        unsigned char v[4];
+        if (!::EA::IO::ReadBytes(stream, v, 4))
             return false;
-        ea->m[0] = v & 0xff;
-        ea->m[1] = (v >> 8) & 0xff;
-        ea->m[2] = (v >> 16) & 0xff;
-        ea->m[3] = v >> 24;
+        ea.m[0] = v[0];
+        ea.m[1] = v[1];
+        ea.m[2] = v[2];
+        ea.m[3] = v[3];
         if (format < 4) {
-            if (!Obj13_e320(stream, (char*)ea + 0x10))
+            if (!Obj13_e320(stream, &ea.m[4]))
                 return false;
         } else {
-            if (!Obj13_e290(stream, (char*)ea + 0x10))
+            if (!Obj13_e290(stream, &ea.m[4]))
                 return false;
         }
     }
 
     int nSections;
-    if (!FUN_0093a780(stream, &nSections, 1, 0) ||
-        !FUN_0093a890(stream, nSections, 1))
+    if (!::EA::IO::ReadInt32(stream, &nSections, 1, 0))
         return false;
-
+    if (!::EA::IO::HasRoom(stream, nSections, 1))
+        return false;
     ((::SectionVec*)&md->mSections)->resize((unsigned)nSections);
-    for (int i = 0; i < nSections; ++i) {
-        cMDSection_s0071f8f0* sec = &md->mSections.mpBegin[i];
+    for (int i = 0, n = nSections; i < n; ++i) {
+        cMDSection_s0071f8f0& sec = md->mSections[i];
         if (format < 4) {
-            if (!Obj13_e320(stream, sec))
+            if (!Obj13_e320(stream, &sec))
                 return false;
         } else {
-            if (!Obj13_e290(stream, sec))
+            if (!Obj13_e290(stream, &sec))
                 return false;
         }
-        if (!FUN_0093a780(stream, &sec->mNumVertices, 1, 0))
+        if (!::EA::IO::ReadInt32(stream, &sec.mNumVertices, 1, 0))
             return false;
         unsigned char nIdx;
-        if (!FUN_0093a6c0(stream, &nIdx, 1))
+        if (!::EA::IO::ReadBytes(stream, &nIdx, 1))
             return false;
-        if (!FUN_0093a890(stream, 4, nIdx))
+        if (!::EA::IO::HasRoom(stream, 4, nIdx))
             return false;
-        sec->mFormat.Resize_0071ef50(nIdx);
-        if (!FUN_0093a700(stream, sec->mFormat.mpBegin,
-                          ((char*)sec->mFormat.mpEnd - (char*)sec->mFormat.mpBegin) >> 1,
-                          0))
+        ((::VecInt&)sec.mFormat).resize(nIdx);
+        if (!::EA::IO::ReadUint16(stream, (unsigned short*)&sec.mFormat[0], sec.mFormat.size() * 2, 0))
             return false;
-        if (!FUN_0093a6c0(stream, &nIdx, 1))
+        if (!::EA::IO::ReadBytes(stream, &nIdx, 1))
             return false;
-        sec->mEltIndices.Resize_004751a0(nIdx);
-        for (int j = 0; j < nIdx; ++j) {
-            cEltArrayRef_s0071f8f0* ref = (cEltArrayRef_s0071f8f0*)((char*)sec->mEltIndices.mpBegin + j * 0x10);
-            if (format < 4) {
-                if (!Obj13_e320(stream, ref))
+        ((::Vec16&)sec.mEltIndices).resize(nIdx);
+        if (format < 4) {
+            for (int j = 0; j < nIdx; ++j)
+                if (!Obj13_e320(stream, &sec.mEltIndices[j]))
                     return false;
-            } else {
-                if (!Obj13_e290(stream, ref))
+        } else {
+            for (int j = 0; j < nIdx; ++j)
+                if (!Obj13_e290(stream, &sec.mEltIndices[j]))
                     return false;
-            }
         }
     }
 
     int nPrims;
-    if (!FUN_0093a780(stream, &nPrims, 1, 0) ||
-        !FUN_0093a890(stream, 0x14, nPrims))
+    if (!::EA::IO::ReadInt32(stream, &nPrims, 1, 0))
         return false;
-    ((::SectionVec*)&md->mPrimitives)->resize((unsigned)nPrims);
-    if (!FUN_0093a6c0(stream, md->mPrimitives.mpBegin, nPrims * 0x14))
+    if (!::EA::IO::HasRoom(stream, 0x14, nPrims))
         return false;
-    return true;
-}
-
-// @ 0x0071f8f0
-bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out)
-{
-    unsigned short format = 0;
-    if (!FUN_0093a700(stream, &format, 1, 0) || (unsigned)(format - 3) > 1)
+    ((::VecFC*)&md->mPrimitives)->resize((unsigned)nPrims);
+    if (!::EA::IO::ReadBytes(stream, md->mPrimitives.mpBegin, nPrims * 0x14))
         return false;
-
-    cMeshData_s0071f8f0* md = (cMeshData_s0071f8f0*)operator new(0x58, "Graphics", 0, 0, 0, 0);
-    if (md)
-        md = md->Ctor_0040d160();
-    MeshRef ref;
-    ref.mp = md;
-    if (md)
-        _InterlockedIncrement((volatile long*)&md->mRefCount);
-
-    if (!ReadMeshBody(stream, md, format)) {
-        ref.Release_00472520();
-        return false;
-    }
     *out = md;
-    _InterlockedIncrement((volatile long*)&md->mRefCount);
-    ref.Release_00472520();
+    IncrementRefCount((*out)->mRefCount);
     return true;
 }
 }  // namespace s0071f8f0
