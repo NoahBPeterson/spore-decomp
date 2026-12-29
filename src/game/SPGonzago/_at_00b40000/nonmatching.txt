@@ -13,3 +13,4 @@
 00b4e0c0 308 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast ; equiv FAIL (5/5 valid; first: execution) — size 307 vs 269, call-routing/inlining differs in a real code path [equiv REFUTED 2026-11-13 (angr, e
 00b4c600  0  other: restored from match/slices/s00b4c270/s00b4c270.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00b4ed50  1384  radial rest-depth impulse step: complete (all paths, 26 calls, vtable slots 0x60/0x68/0x6c); x87/SSE mix, stack-slot reuse and register allocation differ; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00b40a20 1291 complete sphere-vs-shape contact (hull edge search + sphere fallback); SSE operand order/register allocation and branch layout differ (frame size now equals the original 0xa0); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

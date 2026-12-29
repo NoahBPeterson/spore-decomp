@@ -254,3 +254,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MatchesMoveOrder@@YA_NPAUMoveOrder@@PBUMoveBlock@@@Z  00db3e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db2c00@@YAXPAX@Z  00db2c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Tick@AreaAttack@@YA_NPAUCreature@1@HHHHPAUState@1@@Z  00db4370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_REPAIR_Tick@@YA_NPAUcRepairer@nTribeRepair@@HHHHPAUcRepairState@2@HM@Z  00db24c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

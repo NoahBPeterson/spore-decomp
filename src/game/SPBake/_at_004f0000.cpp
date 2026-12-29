@@ -122,6 +122,21 @@ struct ForceGrid_s004f96a0 {
     void Reset();
     bool Build(float radius);
 };
+// ---- types of the picking frame that BuildOBB fills
+struct PickRow {
+    float x, y, z;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct PickVector : PickRow {
+    PickVector() {}
+    PickVector(float a, float b, float c) { x = a; y = b; z = c; }
+    PickVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct PickAxes {
+    PickRow mRow[3];
+    PickAxes(const Matrix33& m) { ((Matrix33*)this)->Assign(m); }
+    PickRow& operator[](int i) { PickRow& row = mRow[i]; return row; }
+};
 struct ForceGrid_s004fa6c0 {
     char pad00[0x0c];
     float mField0c;
@@ -129,7 +144,7 @@ struct ForceGrid_s004fa6c0 {
     Vector3 mV20;
     Vector3 mV2c;
     char pad38[0x1c];
-    void BuildOBB(const Vector3* a, const Vector3* b, float* pMatrix, float* pFlags, float* pCorner);
+    void BuildOBB(const Vector3& a, const Vector3& b, PickAxes& axes, PickVector& size, PickVector* pNormal);   // 0x004fa6c0
 };
 
 Vector3* MulComponents(Vector3* out, const Vector3* a, const Vector3* b);   // 0x004fc510
@@ -1279,149 +1294,140 @@ Matrix33* InvertMatrix(Matrix33* out, const float* in)
     return out;
 }
 
+// The grid's vector: copies go member by member through a reference.
+struct GridVec_s004f96a0 : Vector3_s0041ddb0 {
+    GridVec_s004f96a0() {}
+    GridVec_s004f96a0(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    template <class T> GridVec_s004f96a0(const T& v) { x = v.x; y = v.y; z = v.z; }
+    GridVec_s004f96a0(const GridVec_s004f96a0& v) { x = v.x; y = v.y; z = v.z; }
+    template <class T> void Set(const T& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline const Vec3_s00cb2770& AsFactor_s004f96a0(const Vector3& v) { return *(const Vec3_s00cb2770*)&v; }
+inline float CeilOf_s004f96a0(float x) { return (float)ceil(x); }
+inline float Ceil_s004f96a0(float x) { return CeilOf_s004f96a0(x); }
+struct FieldQueryLanes_s004f96a0 {
+    __declspec(align(16)) float mX[4];
+    float mY[4];
+    float mZ[4];
+    Vector3 mPoint;
+    const void* mpFields;
+    int mCount;
+};
+struct IndexVector_s004f96a0 : ObjectVector {
+    void* mpAllocatorPool;
+    __forceinline IndexVector_s004f96a0(unsigned n, const char& alloc) : ObjectVector(n, alloc)
+    {
+        int value = 0;
+        FUN_004fc960(mpBegin, (void*)n, &value);
+        mpEnd = mpBegin + n;
+    }
+    ~IndexVector_s004f96a0() { for (int* p = mpBegin; p < mpEnd; ++p) {} Free(); }
+};
 // @ 0x004f96a0
 bool ForceGrid_s004f96a0::Build(float radius)
 {
-    if (radius <= 0.0f)
-        return false;
-    if (mV2c.x <= mV20.x && mV20.x != mV2c.x)
+    if (radius <= 0.0 || mV2c[0] < mV20[0])
         return false;
 
-    Vector3 t30 = cSPVector3(mV20) / radius;
-    Vec3_s00cb2770 t3c;
-    Vector3 t48;
-    FractV(&t48, &t30, &t3c);
-    mV20 = t3c * radius;
-    Vector3 t6c = mV20;
+    GridVec_s004f96a0 lowCell(*(const cSPVector3*)&mV20 / radius);
+    GridVec_s004f96a0 lowWhole;
+    GridVec_s004f96a0 lowFraction;
+    FractV(&lowFraction, &lowCell, &lowWhole);
+    ((GridVec_s004f96a0&)mV20).Set(AsFactor_s004f96a0(lowWhole) * radius);
+    GridVec_s004f96a0 origin(mV20);
+    GridVec_s004f96a0 extent(mV2c - mV20);
+    GridVec_s004f96a0 cells(*(const cSPVector3*)&extent / radius);
+    GridVec_s004f96a0 count;
+    GridVec_s004f96a0 countFraction;
+    Vector3 fraction = *FractV(&countFraction, &cells, &count);
+    GridVec_s004f96a0 roundUp(Ceil_s004f96a0(fraction[0]), Ceil_s004f96a0(fraction[1]), Ceil_s004f96a0(fraction[2]));
+    Vector3_Add(&count, &roundUp);
 
-    Vector3 ta4 = cSPVector3(mV2c - mV20) / radius;
-    Vector3_s0041ddb0 tb0;
-    Vector3 tbc;
-    Vector3* pbc = FractV(&tbc, &ta4, &tb0);
-
-    Vector3_s0041ddb0 ceils;
-    ceils.x = (float)ceil(pbc->x);
-    ceils.y = (float)ceil(pbc->y);
-    ceils.z = (float)ceil(pbc->z);
-    Vector3_Add(&tb0, &ceils);
-
-    if (tb0.x < 1.0f || 256.0f <= tb0.x ||
-        tb0.y < 1.0f || 256.0f <= tb0.y ||
-        tb0.z < 1.0f || 256.0f <= tb0.z)
+    if (count[0] < 1.0f || count[0] >= 256.0f || count[1] < 1.0f || count[1] >= 256.0f || count[2] < 1.0f || count[2] >= 256.0f)
         return false;
 
-    Vector3_s0041ddb0 t104;
-    mV38 = *Vector3_Scale(&t104, &radius, &tb0);
-    Vector3 t128 = t6c + mV38;
-    Vector3_s0041ddb0 t144;
-    static_cast<Vector3&>(t144) = t128 - t6c;
-    float c0001 = 0.0001f;
-    Vector3_s0041ddb0 t154;
-    Vector3_s0041ddb0 t164 = *Vector3_Scale(&t154, &c0001, &t144);
-    *mField50 = t6c - t164;
-
-    float c2 = 2.0f;
-    Vector3_s0041ddb0 t188;
-    Vector3* pu = Vector3_Scale(&t188, &c2, &t164);
-    Vector3 t1a4 = t144 + *pu;
-
-    mField4c->x = 8.0f / t1a4.x;
-    mField4c->y = 8.0f / t1a4.y;
-    mField4c->z = 8.0f / t1a4.z;
-    *(int*)((char*)mField4c + 0x0c) = 0;
+    GridVec_s004f96a0 scaled;
+    ((GridVec_s004f96a0&)mV38).Set(*Vector3_Scale(&scaled, &radius, &count));
+    GridVec_s004f96a0 high(origin + mV38);
+    GridVec_s004f96a0 size(high - origin);
+    float marginScale = 0.0001f;
+    GridVec_s004f96a0 scaledMargin;
+    GridVec_s004f96a0 margin(*Vector3_Scale(&scaledMargin, &marginScale, &size));
+    ((GridVec_s004f96a0*)mField50)->Set(origin - margin);
+    float two = 2.0f;
+    GridVec_s004f96a0 doubleMargin;
+    GridVec_s004f96a0 paddedSize(size + *Vector3_Scale(&doubleMargin, &two, &margin));
+    float scaleX = 8.0f / paddedSize[0];
+    float scaleY = 8.0f / paddedSize[1];
+    float scaleZ = 8.0f / paddedSize[2];
+    Vector3 cellScale;
+    cellScale.x = scaleX;
+    cellScale.y = scaleY;
+    cellScale.z = scaleZ;
+    *mField4c = cellScale;
+    ((float*)mField4c)[3] = 0.0f;
 
     if (mField14 == 0)
         return true;
 
-    Reset();
-    int base = mField14 + 4;
-    char b1c1;
-    ObjectVector ev(base, b1c1);
-    int*& p1d8 = ev.mpBegin;
-    int zero = 0;
-    FUN_004fc960(p1d8, (void *)base, &zero);
-    int end = (int)p1d8 + base * 4;
-
-    float scale8v = 0.125f;
-    Vector3 scale8;
-    scale8.x = scale8v;
-    scale8.y = scale8v;
-    scale8.z = scale8v;
-    Vector3 t1f8;
-    Vec3_s00cb2770 q;
-    static_cast<Vector3&>(q) = *MulComponents(&t1f8, &t1a4, &scale8);
-
-    int n20c = mField14;
-    int n234 = mField1c;
+    ((ForceGrid*)this)->FUN_004f89a0();
+    int capacity = mField14 + 4;
+    char allocator;
+    IndexVector_s004f96a0 indices(capacity, allocator);
+    int* found = indices.mpBegin;
+    Vector3 eighth;
+    eighth.x = 0.125f;
+    eighth.y = 0.125f;
+    eighth.z = 0.125f;
+    GridVec_s004f96a0 product;
+    GridVec_s004f96a0 step(*MulComponents(&product, &paddedSize, &eighth));
+    int fieldCount = mField14;
+    int fields = mField1c;
     void** table = mppTable54;
-    float s270 = t1a4.x * 0.0625f + 0.0001f;
-    float s260 = t1a4.y * 0.0625f + 0.0001f;
-    float s250 = t1a4.z * 0.0625f + 0.0001f;
-    uint32_t n230 = (uint32_t)(n20c + 3) & 0xfffffffcu;
-    float f274 = mField0c;
+
+    FieldQueryLanes_s004f96a0 query;
+    query.mX[0] = query.mX[1] = query.mX[2] = query.mX[3] = paddedSize[0] * 0.0625f + 0.0001f;
+    query.mY[0] = query.mY[1] = query.mY[2] = query.mY[3] = paddedSize[1] * 0.0625f + 0.0001f;
+    query.mZ[0] = query.mZ[1] = query.mZ[2] = query.mZ[3] = paddedSize[2] * 0.0625f + 0.0001f;
+    query.mpFields = (const void*)fields;
+    query.mCount = (fieldCount + 3) & ~3;
+    float threshold = mField0c;
     float half = 0.5f;
+    GridVec_s004f96a0 center(AsFactor_s004f96a0(step) * half + origin);
 
-    FieldQuery query;
-    for (int i = 0; i < 4; ++i) {
-        query.mX[i] = s270;
-        query.mY[i] = s260;
-        query.mZ[i] = s250;
-    }
-    query.mpFields = (const void*)n234;
-    query.mCount = (int)n230;
-
-    Vector3 qbase = q * half + t6c;
-    Vector3* pqb = &qbase;
-    float bx = pqb->x;
-    float by = pqb->y;
-    float bz = pqb->z;
-
-    int idx = 0;
-    for (int a = 0; a < 8; ++a) {
-        float px = (float)a * q.x + bx;
-        for (int b = 0; b < 8; ++b) {
-            float py = (float)b * q.y + by;
-            for (float c = 0.0f; c < 8.0f; c += 1.0f) {
-                float pz = q.z * c + bz;
-                query.mPoint.x = px;
-                query.mPoint.y = py;
-                query.mPoint.z = pz;
-
-                uint32_t cnt = Query(&query, p1d8, f274);
-                if (cnt == 0) {
-                    table[idx] = 0;
-                } else {
-                    int nelem = ((int)(cnt + 3)) >> 2;
-                    SphereFields* arr = (SphereFields*)((ForceGrid*)this)->FUN_004f8880(nelem << 7, nelem);
-                    table[idx] = arr;
-                    uint32_t rem = cnt & 3;
-                    if (rem == 1) {
-                        arr[nelem - 1].Clear(1);
-                        arr[nelem - 1].Clear(2);
-                        arr[nelem - 1].Clear(3);
-                    } else if (rem == 2) {
-                        arr[nelem - 1].Clear(2);
-                        arr[nelem - 1].Clear(3);
-                    } else if (rem == 3) {
-                        arr[nelem - 1].Clear(3);
+    int index = 0;
+    for (int a = 0; a < 8u; ++a) {
+        query.mPoint.x = (float)a * step[0] + center[0];
+        for (int b = 0; b < 8u; ++b) {
+            query.mPoint.y = (float)b * step[1] + center[1];
+            for (float c = 0.0f; c < 8.0f; c += 1.0f, ++index) {
+                query.mPoint.z = step[2] * c + center[2];
+                int n = Query((const FieldQuery*)&query, found, threshold);
+                if (n != 0) {
+                    int blocks = (n + 3) >> 2;
+                    SphereFields* cell = (SphereFields*)((ForceGrid*)this)->FUN_004f8880(blocks << 7, blocks);
+                    table[index] = cell;
+                    switch (n & 3) {
+                    case 1: cell[blocks - 1].Clear(1);
+                    case 2: cell[blocks - 1].Clear(2);
+                    case 3: cell[blocks - 1].Clear(3);
                     }
                     do {
-                        --cnt;
-                        uint32_t w = ((uint32_t*)p1d8)[cnt];
-                        char* dstBytes = (char*)arr + (cnt >> 2) * 0x80 + (cnt & 3) * 0x20;
-                        const char* srcBytes = (const char*)mField1c + (int)(w >> 2) * 0x80 + (int)(w & 3) * 0x20;
-                        for (int q = 0; q < 0x20; ++q)
-                            dstBytes[q] = srcBytes[q];
-                    } while (cnt != 0);
+                        --n;
+                        uint32_t from = found[n];
+                        uint32_t fromBlock = from >> 2;
+                        uint32_t fromLane = from & 3;
+                        uint32_t to = n;
+                        uint32_t toBlock = to >> 2;
+                        uint32_t toLane = to & 3;
+                        cell[toBlock].Copy(toLane, (const SphereFields*)mField1c + fromBlock, fromLane);
+                    } while (n != 0);
+                } else {
+                    table[index] = 0;
                 }
-                ++idx;
             }
         }
     }
-
-    for (int p = (int)p1d8; p < end; p += 4) {
-    }
-    ev.Free();
     return true;
 }
 
@@ -1486,101 +1492,130 @@ inline float FloatBits(uint32_t bits)
     return v.f;
 }
 
+#pragma intrinsic(fabs)
+static inline float AbsoluteValue(float v) { return ((float)fabs((double)(v))); }
+// The number of elements, kept in front of an array.
+static inline uint32_t ElementCount(const void* p) { const uint32_t* q = (const uint32_t*)p; return q[-2]; }
+
 // @ 0x004fa6c0
-void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pMatrix, float* pFlags, float* pCorner)
+void ForceGrid_s004fa6c0::BuildOBB(const Vector3& a, const Vector3& b, PickAxes& axes, PickVector& size, PickVector* pNormal)
 {
-    uint32_t local_3c = *(uint32_t*)((char*)this + 0x0c) ^ 0x80000000u;
-    float local_48 = 0.0f, local_44 = 0.0f, local_40 = 0.0f;
-    Vector3 fieldNormal;
-    fieldNormal.x = FloatBits(local_3c);
-    Matrix33 local_78;
-    local_78.Assign(*(const Matrix33*)&DAT_015db080);
-
-    SphereFields* local_8 = ((ForceGrid*)this)->GetField((const float*)a);
-    if (local_8) {
-        uint32_t local_7c = *(uint32_t*)((char*)local_8 - 8);
-        for (uint32_t local_80 = 0; local_80 < local_7c; ++local_80) {
-            ((SphereFields*)((char*)local_8 + local_80 * 0x80))->Accumulate(a, &fieldNormal.x, (Vector3*)&local_48, (float*)&local_78);
+    float force = -mField0c;
+    PickVector normal(0.0f, 0.0f, 0.0f);
+    PickAxes jacobian(*(const Matrix33*)&DAT_015db080);
+    SphereFields* first = ((ForceGrid*)this)->GetField(&a.x);
+    ScratchSlots<17>();      // GetField, not inlined
+    if (first) {
+        uint32_t count = ElementCount(first);
+        for (uint32_t i = 0; i < count; ++i) {
+            first[i].Accumulate(&a, &force, (Vector3*)&normal, (float*)&jacobian);
+            ScratchSlots<22>();  // Accumulate, not inlined
         }
     }
-    if (pCorner) {
-        pCorner[0] = local_48;
-        pCorner[1] = local_44;
-        pCorner[2] = local_40;
-    }
+    if (pNormal)
+        *pNormal = normal;
+    PickVector segment(b - a);
+    PickVector perp;
+    Cross((cSPVector3*)&perp, (const cSPVector3*)&segment, (const cSPVector3*)&normal);
 
-    Vector3 delta = *b - *a;
-
-    Vector3 local_54;
-    Cross((cSPVector3 *)&local_54, (const cSPVector3 *)&delta, (const cSPVector3 *)((const Vector3*)&local_48));
-    float fStack_50 = local_54.y;
-    float fStack_4c = local_54.z;
-
-    float fVar2 = delta.y * local_78.xAxis.z - delta.z * local_78.xAxis.y;
-    float fVar3 = (delta.y * local_78.yAxis.z - delta.z * local_78.yAxis.y) - local_40;
-    float fVar4 = (delta.y * local_78.zAxis.z - delta.z * local_78.zAxis.z) + local_44;
-    float fVar5 = (delta.z * local_78.xAxis.x - delta.x * local_78.xAxis.z) + local_40;
-    float fVar6 = delta.z * local_78.xAxis.y - delta.x * local_78.yAxis.z;
-    float fVar7 = (delta.z * local_78.xAxis.z - delta.x * local_78.zAxis.z) - local_48;
-    float fVar8 = (delta.x * local_78.xAxis.y - delta.y * local_78.xAxis.x) - local_44;
-    float fVar9 = (delta.x * local_78.yAxis.y - delta.y * local_78.xAxis.y) + local_48;
-    float fVar10 = delta.x * local_78.yAxis.z - delta.y * local_78.yAxis.z;
-
-    pMatrix[0] = local_48;
-    pMatrix[1] = local_44;
-    pMatrix[2] = local_40;
-    pFlags[0] = fieldNormal.x;
-
-    if (!(Abs(local_54.x) > Abs(fStack_50))) {
-        if (!(Abs(fStack_50) > Abs(fStack_4c))) {
-            if (!(Abs(((double)fVar8 * fVar5 + (double)fVar9 * fVar6) + (double)fVar10 * fVar7) >
-                  Abs(((double)fVar8 * fVar2 + (double)fVar9 * fVar3) + (double)fVar10 * fVar4))) {
-                pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
-                pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
-                pFlags[1] = fStack_4c;
-                pFlags[2] = fStack_50;
+    // Three candidate axes u, v and w across the segment; perp says which of them are the longest.
+    float mixux = segment[1] * jacobian[0][2] - segment[2] * jacobian[0][1];
+    float mixuy = segment[1] * jacobian[1][2] - segment[2] * jacobian[1][1] - normal[2];
+    float mixuz = segment[1] * jacobian[2][2] - segment[2] * jacobian[1][2] + normal[1];
+    float mixvx = segment[2] * jacobian[0][0] - segment[0] * jacobian[0][2] + normal[2];
+    float mixvy = segment[2] * jacobian[0][1] - segment[0] * jacobian[1][2];
+    float mixvz = segment[2] * jacobian[0][2] - segment[0] * jacobian[2][2] - normal[0];
+    float mixwx = segment[0] * jacobian[0][1] - segment[1] * jacobian[0][0] - normal[1];
+    float mixwy = segment[0] * jacobian[1][1] - segment[1] * jacobian[0][1] + normal[0];
+    float mixwz = segment[0] * jacobian[1][2] - segment[1] * jacobian[0][2];
+    axes[0][0] = normal[0];
+    axes[0][1] = normal[1];
+    axes[0][2] = normal[2];
+    size[0] = force;
+    if (AbsoluteValue(perp[0]) > AbsoluteValue(perp[1])) {
+        if (AbsoluteValue(perp[0]) > AbsoluteValue(perp[2])) {
+            if (AbsoluteValue(mixux * mixvx + mixuy * mixvy + mixuz * mixvz) < AbsoluteValue(mixux * mixwx + mixuy * mixwy + mixuz * mixwz)) {
+                axes[1][0] = mixux;
+                axes[1][1] = mixuy;
+                axes[1][2] = mixuz;
+                axes[2][0] = mixvx;
+                axes[2][1] = mixvy;
+                axes[2][2] = mixvz;
+                size[1] = perp[0];
+                size[2] = perp[1];
             } else {
-                pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
-                pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
-                pFlags[1] = fStack_4c;
-                pFlags[2] = local_54.x;
+                axes[1][0] = mixux;
+                axes[1][1] = mixuy;
+                axes[1][2] = mixuz;
+                axes[2][0] = mixwx;
+                axes[2][1] = mixwy;
+                axes[2][2] = mixwz;
+                size[1] = perp[0];
+                size[2] = perp[2];
             }
-        } else if (!(Abs(((double)fVar5 * fVar8 + (double)fVar6 * fVar9) + (double)fVar7 * fVar10) >
-                      Abs(((double)fVar5 * fVar2 + (double)fVar6 * fVar3) + (double)fVar7 * fVar4))) {
-            pMatrix[3] = fVar5; pMatrix[4] = fVar6; pMatrix[5] = fVar7;
-            pMatrix[6] = fVar8; pMatrix[7] = fVar9; pMatrix[8] = fVar10;
-            pFlags[1] = fStack_50;
-            pFlags[2] = fStack_4c;
         } else {
-            pMatrix[3] = fVar5; pMatrix[4] = fVar6; pMatrix[5] = fVar7;
-            pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
-            pFlags[1] = fStack_50;
-            pFlags[2] = local_54.x;
+            if (AbsoluteValue(mixwx * mixux + mixwy * mixuy + mixwz * mixuz) < AbsoluteValue(mixwx * mixvx + mixwy * mixvy + mixwz * mixvz)) {
+                axes[1][0] = mixwx;
+                axes[1][1] = mixwy;
+                axes[1][2] = mixwz;
+                axes[2][0] = mixux;
+                axes[2][1] = mixuy;
+                axes[2][2] = mixuz;
+                size[1] = perp[2];
+                size[2] = perp[0];
+            } else {
+                axes[1][0] = mixwx;
+                axes[1][1] = mixwy;
+                axes[1][2] = mixwz;
+                axes[2][0] = mixvx;
+                axes[2][1] = mixvy;
+                axes[2][2] = mixvz;
+                size[1] = perp[2];
+                size[2] = perp[1];
+            }
         }
-    } else if (!(Abs(local_54.x) > Abs(fStack_4c))) {
-        if (!(Abs(((double)fVar8 * fVar5 + (double)fVar9 * fVar6) + (double)fVar10 * fVar7) >
-              Abs(((double)fVar8 * fVar2 + (double)fVar9 * fVar3) + (double)fVar10 * fVar4))) {
-            pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
-            pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
-            pFlags[1] = fStack_4c;
-            pFlags[2] = fStack_50;
-        } else {
-            pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
-            pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
-            pFlags[1] = fStack_4c;
-            pFlags[2] = local_54.x;
-        }
-    } else if (!(Abs(((double)fVar2 * fVar8 + (double)fVar3 * fVar9) + (double)fVar4 * fVar10) >
-                  Abs(((double)fVar2 * fVar5 + (double)fVar3 * fVar6) + (double)fVar4 * fVar7))) {
-        pMatrix[3] = fVar2; pMatrix[4] = fVar3; pMatrix[5] = fVar4;
-        pMatrix[6] = fVar8; pMatrix[7] = fVar9; pMatrix[8] = fVar10;
-        pFlags[1] = local_54.x;
-        pFlags[2] = fStack_4c;
     } else {
-        pMatrix[3] = fVar2; pMatrix[4] = fVar3; pMatrix[5] = fVar4;
-        pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
-        pFlags[1] = local_54.x;
-        pFlags[2] = fStack_50;
+        if (AbsoluteValue(perp[1]) > AbsoluteValue(perp[2])) {
+            if (AbsoluteValue(mixvx * mixux + mixvy * mixuy + mixvz * mixuz) < AbsoluteValue(mixvx * mixwx + mixvy * mixwy + mixvz * mixwz)) {
+                axes[1][0] = mixvx;
+                axes[1][1] = mixvy;
+                axes[1][2] = mixvz;
+                axes[2][0] = mixux;
+                axes[2][1] = mixuy;
+                axes[2][2] = mixuz;
+                size[1] = perp[1];
+                size[2] = perp[0];
+            } else {
+                axes[1][0] = mixvx;
+                axes[1][1] = mixvy;
+                axes[1][2] = mixvz;
+                axes[2][0] = mixwx;
+                axes[2][1] = mixwy;
+                axes[2][2] = mixwz;
+                size[1] = perp[1];
+                size[2] = perp[2];
+            }
+        } else {
+            if (AbsoluteValue(mixwx * mixux + mixwy * mixuy + mixwz * mixuz) < AbsoluteValue(mixwx * mixvx + mixwy * mixvy + mixwz * mixvz)) {
+                axes[1][0] = mixwx;
+                axes[1][1] = mixwy;
+                axes[1][2] = mixwz;
+                axes[2][0] = mixux;
+                axes[2][1] = mixuy;
+                axes[2][2] = mixuz;
+                size[1] = perp[2];
+                size[2] = perp[0];
+            } else {
+                axes[1][0] = mixwx;
+                axes[1][1] = mixwy;
+                axes[1][2] = mixwz;
+                axes[2][0] = mixvx;
+                axes[2][1] = mixvy;
+                axes[2][2] = mixvz;
+                size[1] = perp[2];
+                size[2] = perp[1];
+            }
+        }
     }
 }
 
@@ -1696,7 +1731,7 @@ bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, M
     fb.v_l80 = (float)((float)fb.v_l8 * fb.v_l8);
     fb.v_l84 = 0;
     for (; fb.v_l84 < 40; fb.v_l84 = fb.v_l84 + 1) {
-        ((ForceGrid_s004fa6c0*)this)->BuildOBB((const Vector3*)pPoint, (const Vector3*)&fb.v_l64, (float*)&fb.v_l52, (float*)&fb.v_l76, (float*)pOut);
+        ((ForceGrid_s004fa6c0*)this)->BuildOBB(*(const Vector3*)pPoint, *(const Vector3*)&fb.v_l64, *(PickAxes*)&fb.v_l52, *(PickVector*)&fb.v_l76, (PickVector*)pOut);
         if ((float)fb.v_l12 > ((il2c_dv_s004fbcc0*)&fb.v_l76)->dot(*(il2c_dv_s004fbcc0*)&fb.v_l76)) {
             return (bool)(unsigned char)1;
         }

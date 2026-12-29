@@ -2440,156 +2440,91 @@ void cPropView::Pump_01046160(uint32_t filter)
     }
 }
 
-// @ 0x010463b0
-void cPropView::Pump_010463b0(uint32_t key)
-{
-    void* w = FUN_01002bd0();
-    void* g = ((SP::cSPSimulatorSpaceGame*)w)->GetPlayerInventory();
-    if (g == 0)
-        return;
-    if (!((bool(__thiscall*)(void*, uint32_t))VF(g, 0x74))(g, 0x016e01a8u))
-        return;
-
-    VecPtr   vec;                                      // esp+0x64
-    PropReq2 req;                                      // esp+0x90
-    vec.mFirst = 0;
-    vec.mLast  = 0;
-    vec.mEnd   = 0;
-    req.mField04 = 0x3f;
-    req.mField08 = 0;
-    req.mField10 = g_13eb1bc;
-    req.mField14 = g_13eb1bc;
-    req.mField18 = 0;
-    req.mField00 = 4;
-    req.mField0c = g_13eb1bc;
-    req.mField10 = ((float(__thiscall*)(void*))FUN_00ffbfd0)(FUN_00ffbe50());
-
-    void* r = ((void*(__cdecl*)(void*, void*))FUN_01021240)(&req, &vec);
-    void* s = ((void*(__thiscall*)(void*))FUN_005c65e0)(r);
-    void* t = ((void*(__cdecl*)(void*))SP::StarManager)(s);
-    ((void(__thiscall*)(void*))FUN_00bb1080)(t);
-
-    void** it  = vec.mFirst;
-    void** end = vec.mLast;
-    if (it == end)
-        goto done;
-
-    for (; it != end; ++it) {
-        cMatItem* mi = (cMatItem*)*it;
-        if (!((cStarRecord_s00bb_9af0*)mi)->TestFlag(0x10000))
-            continue;
-
-        cHandle h;
-        mField74++;
-        h.mpObj    = 0;
-        h.mField04 = mField74;
-        h.mField08 = key;
-        h.mField0c = 1;
-        h.mField10 = 0;
-
-        if (key != 0x166521a5u && key != 0x70930c64u && key != 0xc3f6ca28u) {
-            if (!((bool(__thiscall*)(void*, void*))FUN_01044bf0)(this, mi)) {
-                if (h.mpObj != 0) {
-                    void* p = h.mpObj;
-                    ((void(__thiscall*)(void*))VF(p, 4))(p);
-                }
-                continue;
-            }
-        }
-
-        h.mField10 |= 2;
-        void* d = SP::EffectsManager();
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            h.mpObj = 0;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
-        if (!((bool(__thiscall*)(void*, uint32_t, int, void*))VF(d, 0x2c))
-                 (d, 0x4ac5fb61u, 0, &h)) {
-            if (h.mpObj != 0) {
-                void* p = h.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            }
-            continue;
-        }
-        {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*, int))VF(p, 8))(p, 0);
-        }
-        ((cStarMap*)this)->BuildVisual((VisualCtx*)&h, mi->mpField70);
-        {
-            cHandle hi = h;
-            if (hi.mpObj != 0) {
-                void* p = hi.mpObj;
-                ((void(__thiscall*)(void*))VF(p, 0))(p);
-            }
-        }
-
-        void* sel = FUN_01045120((cStarMap*)this, h.mpObj, (uint32_t)mi->mpField70);
-        if (sel != 0) {
-            float* ca = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)(mi);
-            float* cb = (float*)((void*(__thiscall*)(void*))FUN_005c65e0)
-                            (((void*(__thiscall*)(void*))FUN_00ba6f20)(((void*(__cdecl*)(void*))SP::StarManager)(mi)));
-
-            VecF32 tmp;
-            tmp.mFirst = 0;
-            tmp.mLast  = 0;
-            tmp.mEnd   = 0;
-            FUN_004e0880(&tmp, 0x1c5);
-
-            V3 va;
-            va.x = ca[0]; va.y = ca[1]; va.z = ca[2];
-            V3 vb;
-            vb.x = cb[0]; vb.y = cb[1]; vb.z = cb[2];
-
-            float dx = vb.x - va.x;
-            float dy = vb.y - va.y;
-            float dz = vb.z - va.z;
-            float len = 1.0f / (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-            V3 n;
-            n.x = dx * len * g_1488874;
-            n.y = dy * len * g_1488874;
-            n.z = dz * len * g_1488874;
-
-            PushF32(&tmp, va.x);
-            PushF32(&tmp, va.y);
-            PushF32(&tmp, va.z);
-            PushF32(&tmp, n.x);
-            PushF32(&tmp, n.y);
-            PushF32(&tmp, n.z);
-            PushF32(&tmp, va.x);
-            PushF32(&tmp, va.y);
-            PushF32(&tmp, va.z);
-
-            float* pd = (float*)((void*(__cdecl*)(void*))SP::StarManager)(mi);
-            PushF32(&tmp, pd[0]);
-            PushF32(&tmp, pd[1]);
-            PushF32(&tmp, pd[2]);
-
-            int nverts = (int)(tmp.mFirst - (float*)tmp.mFirst) + 4;
-            ((void(__thiscall*)(void*, float*, int, int))VF(h.mpObj, 0x44))
-                (h.mpObj, (float*)tmp.mFirst, nverts, 0);
-            operator delete[]((float*)tmp.mFirst);
-        }
-
-        if (h.mpObj != 0) {
-            void* p = h.mpObj;
-            ((void(__thiscall*)(void*))VF(p, 4))(p);
-        }
-    }
-
-done:
+struct GameObj;
+struct BannerList {   // defined in SPGonzago/_at_00ba6750_b.cpp
+  int FUN_00ba6dc0(unsigned int key);   // 0x00ba6dc0
+    int FindNext(GameObj* star);   // 0x00ba6f20
+};
+template <class T> class EastlVector { public: __declspec(noalias) void reserve(unsigned int n); };   // 0x004e0880
+template <class T> class RefPtr;
+namespace SP { class cTextureInstance; }
+struct SPVecFloat_s00455660 { __declspec(noalias) void DoInsertValue(float* position, const float& value); };   // 0x00455660
+// noalias on both: they do not keep the vector's address.  Retail relies on that.
+struct LinePoints_010463b0 {
+    float* mpBegin; float* mpEnd; float* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline LinePoints_010463b0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~LinePoints_010463b0()
     {
-        void** b = vec.mFirst;
-        void** e = vec.mLast;
-        while (b < e) {
-            void* p = *b;
-            if (p != 0)
-                ((void(__thiscall*)(void*))VF(p, 4))(p);
-            ++b;
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) float(value);
+        else
+            ((SPVecFloat_s00455660*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+struct LineVector_010463b0 {
+    float x, y, z;
+    LineVector_010463b0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    LineVector_010463b0(const LineVector_010463b0& other) : x(other.x), y(other.y), z(other.z) {}
+    LineVector_010463b0& operator+=(const LineVector_010463b0& other) { x += other.x; y += other.y; z += other.z; return *this; }
+};
+__forceinline LineVector_010463b0 operator*(const LineVector_010463b0& v, float scale) { return LineVector_010463b0(v.x * scale, v.y * scale, v.z * scale); }
+__forceinline float Length_010463b0(const LineVector_010463b0& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+
+// @ 0x010463b0
+// Show the wormholes in range, each with a dotted line to the star at its other end.
+void cPropView::Pump_010463b0(uint32_t filter)
+{
+    StarInventory_01046160* inventory = (StarInventory_01046160*)((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->GetPlayerInventory();
+    if (inventory && inventory->HasItem(k_wormhole_016e01a8)) {
+        StarVector_01046160 stars;
+        StarCriteria_01046160 criteria;
+        criteria.mStarTypes = 4;
+        criteria.mMinDistance = -1.0f;
+        criteria.mMaxDistance = ((C_00ffbfd0*)FUN_00ffbe50())->Get();
+        ((StarGrid*)SP::StarManager())->FUN_00bb1080((float*)((C_005c65e0*)FUN_01021240())->Get(), &criteria, (EAVec*)&stars);
+        for (StarRef_01046160 *it = stars.mpBegin, *last = stars.mpEnd; it != last; ++it) {
+            cStarRecord* const star = it->mpObject;
+            if (((cStarRecord_s00bb_9af0*)star)->TestFlag(0x10000)) {
+                const uint32_t id = ((VisualMaker_01046160*)this)->CreateStarVisual(star, filter, 0x4ac5fb61);
+                if (id) {
+                    const uint32_t key = (uint32_t)star->mpInstance;
+                    IEffectInst* const line = (IEffectInst*)((SP::cStarMap_s0104_4360*)this)->FindValue(key, id);
+                    if (line) {
+                        const LineVector_010463b0& from = *(const LineVector_010463b0*)((C_005c65e0*)star)->Get();
+                        C_005c65e0* const next = (C_005c65e0*)((BannerList*)SP::StarManager())->FindNext((GameObj*)star);
+                        const LineVector_010463b0& to = *(const LineVector_010463b0*)next->Get();
+                        LinePoints_010463b0 points;
+                        ((EastlVector<RefPtr<SP::cTextureInstance> >*)&points)->reserve(151 * 3);
+                        LineVector_010463b0 position = from;
+                        const LineVector_010463b0 difference(to.x - from.x, to.y - from.y, to.z - from.z);
+                        const LineVector_010463b0 step = difference * (1.0f / Length_010463b0(difference)) * 0.1f;
+                        for (int i = 0; i < 150; ++i) {
+                            points.push_back(position.x);
+                            points.push_back(position.y);
+                            points.push_back(position.z);
+                            position += step;
+                        }
+                        points.push_back(to.x);
+                        points.push_back(to.y);
+                        points.push_back(to.z);
+                        line->SetVertices(0xd, points.mpBegin, points.size());
+                    }
+                }
+            }
         }
-        if (vec.mFirst != 0 && ((cVecHdr*)vec.mFirst - 1)->mPool != 0)
-            operator delete[](vec.mFirst);
     }
 }
 
@@ -3778,9 +3713,6 @@ void cStarMap::FUN_01048d10()
 // The visual of a node of mObjectVisuals, with the flag byte that follows it.
 struct StarMapVisual_s01048f00 : StarMapVisual {
   uint8_t mShowFlags;          // node +0x24
-};
-struct BannerList {   // defined in SPGonzago/_at_00ba6750_b.cpp
-  int FUN_00ba6dc0(unsigned int key);   // 0x00ba6dc0
 };
 // Retail passes the erased position as an iterator built in the argument slot, not as a bare node pointer.
 typedef RBTree::iterator (RBTree::*EraseAt_s01048f00)(RBTree::iterator position);

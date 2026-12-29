@@ -1,5 +1,1 @@
 # va  diff-bytes  reason
-0048ef30 1378 complete (all paths and calls); /Od frame layout and temp slots differ (original frame 0x370)
-004942b0 3496 SP::EditorUtils::GetRotationAndPositionBasedOnBehavior: complete (same 71 direct calls in order, all field offsets match); /Od Vector3 copy flavours (movss/int/fld) and local slot layout differ, 4219 vs 5113 bytes; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-004a3dc0 2236 complete; /Od frame slot layout and temp slots not matched
-004a6f10 1696 SP::EditorUtils::DeleteInvalidBlocks: complete; same 53 ordered calls, frame 0x278 vs 0x30c (/Od name-hash slot order and declined-inline holes), Place() this-pointer evaluated before the by-value copies, message-param array indexing form

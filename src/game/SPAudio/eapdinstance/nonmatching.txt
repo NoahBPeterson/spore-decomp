@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a63dd0 278 EapdAssetManager::Load: 1139 diff (327 vs 1185 bytes); header/container validation (magic, field kind 2/3, version 2, hdr[4] count), empty-symbol initialization and the hdr[4]/hdr[5] InputParseSymbols record walks are reconstructed; the per-record EapdMapFindOrInsert18/28 interning, per-asset rb-tree and optional callback need the sibling map/allocator state and are not emitted. difftest: WEAK (400/400 valid, 13.5% coverage).

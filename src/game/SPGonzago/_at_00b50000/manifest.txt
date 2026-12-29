@@ -149,5 +149,6 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b57a50@@YAXXZ  00b57a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b54000  00b54000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b523e0@@YAXPAX0@Z  00b523e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b56fe0@@YGXPAUContactPair@@_NPAUContactSource@@@Z  00b56fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?UnregisterCell@@YAXPAXH@Z  00b530e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b56fe0@@YGXPAUContactPair@@_NPAUContactSource@@@Z  00b56fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

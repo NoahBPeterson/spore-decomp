@@ -1236,6 +1236,7 @@ struct EventSampleKey_00a63900 {
 namespace EA {
 namespace Audio {
 namespace Eapd {
+struct ParsedSymbol;
 struct EapdMapBase {
     void*       mpvtable;      // +0x00
     void*       mpAllocVtbl;   // +0x04
@@ -1262,6 +1263,7 @@ struct EapdMapBase {
     void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
     void* FindOrInsert18(void** out, uint32_t* key, void* unusedArg);   // 0x00a63a50 (retail pops 3 dwords; the third is never read)
     void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
+    __declspec(noalias) bool InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* name, ParsedSymbol* record);   // 0x00a634a0
     bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
                           uint32_t* out1, uint32_t* out2); // 0x00a63900
 };
@@ -1644,13 +1646,6 @@ const float kfOne    = 1.0f;
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool  __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1,
-                                   struct ParsedSymbol* out2);
-}}}
-
-namespace EA {
-namespace Audio {
-namespace Eapd {
 struct AssetEntry {
     void*       mpLink0;      // +0x00
     void*       mpLink1;      // +0x04
@@ -1750,10 +1745,202 @@ struct ParsedSymbol {
 };
 }}}
 
+// Declarations the function below uses.
 namespace EA {
 namespace Audio {
 namespace Eapd {
-bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, struct ParsedSymbol* out2);
+extern PgSymbol gEventSymbol;         // 0x01675864
+extern PgSymbol gFieldSymbol;         // 0x0167586c
+extern PgSymbol gGrandSymbol;         // 0x0167587c
+
+struct AssetHeader {
+    uint32_t mMagic;          // +0x00  gAssetMagic
+    uint32_t mKind;           // +0x04  how names are stored
+    uint32_t mVersion;        // +0x08
+    uint32_t mField0c;        // +0x0c
+    uint32_t mSampleCount;    // +0x10
+    uint32_t mEventCount;     // +0x14
+};
+
+struct AssetTreeNode {
+    AssetTreeNode* mpRight;
+    AssetTreeNode* mpLeft;
+    AssetTreeNode* mpParent;
+    char           mColor;
+};
+struct AssetUniqueTag {};     // eastl::true_type
+
+struct AssetBinary;
+
+struct AssetSample {          // pair<const PgSymbol, ParsedSymbol>
+    const PgSymbol first;
+    ParsedSymbol   second;
+    AssetSample(const PgSymbol& name, const ParsedSymbol& record) : first(name), second(record) {}
+};
+struct NamedBinary {          // pair<const PgSymbol, AssetBinary*>
+    const PgSymbol first;
+    AssetBinary*   second;
+    NamedBinary(const PgSymbol& name, AssetBinary* binary) : first(name), second(binary) {}
+};
+struct DataBinary {           // pair<const void* const, AssetBinary*>
+    const void*  first;
+    AssetBinary* second;
+    DataBinary(const void* data, AssetBinary* binary) : first(data), second(binary) {}
+};
+
+struct AssetSampleNode : AssetTreeNode { AssetSample mValue; };
+struct NamedBinaryNode : AssetTreeNode { NamedBinary mValue; };
+struct DataBinaryMap;
+struct AssetSampleIterator { AssetSampleNode* mpNode; AssetSampleIterator() {} };
+struct NamedBinaryIterator { NamedBinaryNode* mpNode; NamedBinaryIterator() {} };
+struct BinaryInsertResult {
+    void* mpNode;
+    bool  mInserted;
+    BinaryInsertResult() {}
+    BinaryInsertResult(DataBinaryMap& map, const DataBinary& value, const AssetUniqueTag& tag)
+    {
+        reinterpret_cast<EapdMapBase&>(map).FindOrInsert18(&mpNode, (uint32_t*)&value.first, *(void**)&tag);
+    }
+};
+
+// The three trees share one layout (0x24 bytes).
+struct AssetTreeBase {
+    bool               mCompare;     // +0x00
+    AssetTreeNode      mAnchor;      // +0x04
+    uint32_t           mnSize;       // +0x14
+    EapdNamedAllocator mAllocator;   // +0x18
+};
+
+struct AssetSampleMap : AssetTreeBase {
+    // EapdMapBase::FindOrInsert28 (0x00a63bf0) with its real signature.
+    __forceinline AssetSampleIterator insert(const AssetSample& value)
+    {
+        typedef AssetSampleIterator (AssetSampleMap::*Insert)(const AssetSample&);
+        typedef void* (EapdMapBase::*Raw)(void**, uint32_t*);
+        union { Raw raw; Insert insert; } u;
+        u.raw = &EapdMapBase::FindOrInsert28;
+        return (this->*u.insert)(value);
+    }
+
+    // The same insertion, inlined.
+    __forceinline void InsertInline(const AssetSample& value)
+    {
+        AssetTreeNode* node = mAnchor.mpParent;
+        AssetTreeNode* parent = &mAnchor;
+        while (node) {
+            parent = node;
+            node = value.first.mHash < static_cast<AssetSampleNode*>(node)->mValue.first.mHash ? node->mpLeft : node->mpRight;
+        }
+        int side;
+        if (parent == &mAnchor || value.first.mHash < static_cast<AssetSampleNode*>(parent)->mValue.first.mHash)
+            side = 0;
+        else
+            side = 1;
+        AssetSampleNode* const added = static_cast<AssetSampleNode*>(mAllocator.Alloc(sizeof(AssetSampleNode)));
+        new (&added->mValue) AssetSample(value);
+        RBTreeInsert_009216a0(added, parent, &mAnchor, side);
+        ++mnSize;
+    }
+};
+
+struct NamedBinaryMap : AssetTreeBase {
+    NamedBinaryIterator find(const uint32_t& key);                                     // 0x00e5c780
+    BinaryInsertResult DoInsertValue(const NamedBinary& value, AssetUniqueTag);        // 0x00a639c0
+    BinaryInsertResult insert(const NamedBinary& value) { return DoInsertValue(value, AssetUniqueTag()); }
+    AssetTreeNode* end() { return &mAnchor; }
+};
+
+struct DataBinaryMap : AssetTreeBase {
+    __forceinline BinaryInsertResult insert(const DataBinary& value) { return BinaryInsertResult(*this, value, AssetUniqueTag()); }
+};
+
+struct AssetBinary {
+    int            mRefCount;        // +0x00
+    const void*    mpData;           // +0x04
+    PgSymbol       mName;            // +0x08
+    AssetSampleMap mSamples;         // +0x10
+};
+
+typedef void (*AssetFieldCallback)(const char* name, const char* data, int size);
+
+struct EapdAssetManager_00a63dd0 {
+    virtual ~EapdAssetManager_00a63dd0();
+    EapdNamedAllocator mAllocator;       // +0x04
+    NamedBinaryMap     mBinaries;        // +0x10
+    DataBinaryMap      mReleases;        // +0x34
+    AssetFieldCallback mpFieldCallback;  // +0x58
+    bool               mbReplace;        // +0x5c
+
+    bool EraseEvent(const void* data, PgSymbol* out)
+    {
+        return reinterpret_cast<EapdMapBase*>(this)->EraseEvent(reinterpret_cast<uint32_t>(data), out);
+    }
+
+    bool LoadRecords(const char* data, const AssetHeader* header, char*& cursor, char* end, PgSymbol* out);
+};
+
+__forceinline bool EapdAssetManager_00a63dd0::LoadRecords(const char* data, const AssetHeader* header, char*& cursor,
+                                                          char* end, PgSymbol* out)
+{
+    PgSymbol name;
+    ParsedSymbol record;
+    bool ok = reinterpret_cast<EapdMapBase*>(this)->InputParseSymbols(header->mKind, &cursor, end, &name, &record);
+    if (ok) {
+        *out = name;
+        {
+            NamedBinaryIterator old = mBinaries.find(out->mHash);
+            if (mBinaries.end() != old.mpNode && !mbReplace)
+                return false;
+            if (mBinaries.end() != old.mpNode)
+                EraseEvent(old.mpNode->mValue.second->mpData, 0);
+        }
+
+        void* const memory = mAllocator.Alloc(sizeof(AssetBinary));
+        AssetBinary* binary;
+        if (memory)
+            binary = static_cast<AssetBinary*>(static_cast<EapdMapBase*>(memory)->Init(
+                &mAllocator, const_cast<char*>(data), reinterpret_cast<void*>(out->mHash), const_cast<char*>(out->mpName)));
+        else
+            binary = 0;
+        binary->mRefCount = 1;
+        mBinaries.insert(NamedBinary(*out, binary));
+        mReleases.insert(DataBinary(data, binary));
+
+        // Only kind 3 stores a symbol with each record.
+        if (header->mKind != 3)
+            record.mSymbol = gEventSymbol;
+        binary->mSamples.insert(AssetSample(name, record));
+        mReleases.insert(DataBinary(record.mNext, binary));
+
+        for (uint32_t i = 1; ok && i < header->mSampleCount; ++i) {
+            ok = reinterpret_cast<EapdMapBase*>(this)->InputParseSymbols(header->mKind, &cursor, end, &name, &record);
+            if (ok) {
+                if (header->mKind != 3)
+                    record.mSymbol = gEventSymbol;
+                binary->mSamples.insert(AssetSample(name, record));
+                mReleases.insert(DataBinary(record.mNext, binary));
+            }
+        }
+
+        for (uint32_t i = 0; ok && i < header->mEventCount; ++i) {
+            ok = reinterpret_cast<EapdMapBase*>(this)->InputParseSymbols(header->mKind, &cursor, end, &name, &record);
+            if (ok) {
+                if (header->mKind != 3)
+                    record.mSymbol = gGrandSymbol;
+                binary->mSamples.InsertInline(AssetSample(name, record));
+                mReleases.insert(DataBinary(record.mNext, binary));
+                if (gFieldSymbol.mHash == record.mSymbol.mHash && mpFieldCallback)
+                    mpFieldCallback(name.mpName, record.mNext, record.mCount);
+            }
+        }
+
+        if (ok)
+            return ok;
+        EraseEvent(data, 0);
+        *out = gEmptySymbol;
+    }
+    return ok;
+}
 }}}
 
 namespace EA {
@@ -1762,44 +1949,23 @@ namespace Eapd {
 // @ 0x00a63dd0
 bool EapdAssetManager_s00a6_3dd0::Load(const char* data, unsigned size, PgSymbol* out)
 {
-    out->mHash = gEmptySymbol_s00a6_3dd0.mHash;
-    out->mpName = gEmptySymbol_s00a6_3dd0.mpName;
-    if (data == 0 || size <= 0x17)
-        return false;
-
-    const uint32_t* hdr = (const uint32_t*)data;
-    if (hdr[0] != gAssetMagic || hdr[2] != 2)
-        return false;
-    uint32_t kind = hdr[1];
-    if (kind != gFieldKind_s00a6_3dd0 && kind != 2 && kind != 3)
-        return false;
-    if (hdr[4] == 0)
-        return false;
-
-    const char* cursor = data + 0x18;
-    const char* end = data + size;
-    PgSymbol first;
-    ParsedSymbol rec;
-    if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
-        return false;
-
-    out->mHash = first.mHash;
-    out->mpName = first.mpName;
-
-    // Asset records: hdr[4] maps followed by hdr[5] event records.  The real
-    // loader interns each symbol pair into the manager's two maps and the
-    // per-asset rb-tree; the slices' map helpers are not callable without the
-    // full allocator/bootstrap state, so parse the records and keep the same
-    // cursor/termination behavior.
-    for (uint32_t i = 0; i < hdr[4]; ++i) {
-        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
-            return false;
+    bool ok = false;
+    *out = gEmptySymbol;
+    if (data == 0 || size >= sizeof(AssetHeader)) {
+        const AssetHeader* header = reinterpret_cast<const AssetHeader*>(data);
+        char* end = const_cast<char*>(data) + size;
+        char* cursor = const_cast<char*>(data) + sizeof(AssetHeader);
+        bool bad = false;
+        if (gAssetMagic != header->mMagic)
+            bad = true;
+        if (gFieldKind_s00a6_3dd0 != header->mKind && header->mKind != 2 && header->mKind != 3)
+            bad = true;
+        if (header->mVersion != 2)
+            bad = true;
+        if (header->mSampleCount > 0 && !bad)
+            ok = reinterpret_cast<EapdAssetManager_00a63dd0*>(this)->LoadRecords(data, header, cursor, end, out);
     }
-    for (uint32_t i = 0; i < hdr[5]; ++i) {
-        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
-            return false;
-    }
-    return true;
+    return ok;
 }
 }}}
 

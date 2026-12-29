@@ -12,6 +12,8 @@ extern "C" void* g_voices;   // 0x016e7c78, the voice table; retail loads this p
 #include <xmmintrin.h>
 #include <math.h>
 #include "sse_helpers.h"
+#include "rw/audio/core/PlugIn.h"
+#include "rw/audio/core/StackAllocator.h"
 #include "rw/audio/core/System.h"
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 void GrowScratch(void **, int *, int, int);
@@ -4587,23 +4589,21 @@ int Send_s0114cb60::Process(Send_s0114cb60* self, AudioProcessContext* ctx, char
     return 1;
 }
 
-// 0x0114cd30 -- the Resample 2-tap 16.16 linear-interpolation kernel.
+// The 16.16 linear-interpolation kernel shared by the resampling plug-ins.
 // @ 0x0114cd30
-void LinearInterpolate(u32 frames, const f32* pSrc, f32* pDst, u32* pAccWhole, u32* pAccFrac,
-                       u32 inc)
+static __declspec(noinline) void LinearInterpolate(u32 frames, const f32* pSrc, f32* pDst, u32* pAccWhole, u32* pAccFrac,
+                                                   u32 inc)
 {
-    u32 whole = *pAccWhole;
     u32 frac = *pAccFrac >> 16;
-
+    u32 whole = *pAccWhole;
     for (u32 i = 0; i < frames; ++i) {
         const f32 s0 = pSrc[whole];
         const f32 s1 = pSrc[whole + 1];
-        const f32 t = (f32)(s32)frac * 1.5258e-05f;
+        const f32 t = (f32)frac * 1.5258e-05f;
         pDst[i] = (s1 - s0) * t + s0;
-
-        const u32 phase = frac + inc;
-        whole += (phase >> 16);
-        frac = phase & 0xFFFFu;
+        frac += inc;
+        whole += frac >> 16;
+        frac &= 0xffff;
     }
     *pAccFrac = frac << 16;
     *pAccWhole = whole;
@@ -4611,195 +4611,172 @@ void LinearInterpolate(u32 frames, const f32* pSrc, f32* pDst, u32* pAccWhole, u
 
 void ReChannelGainWrite(float** ppDst, float** ppSrc, float gain, unsigned int numDst, unsigned int numSrc, int numSamples); // 0x0112d590
 
-struct Scp0_s0114cb60 {
-    char pad0[4];
-    void* mpSystem;           // +0x04
-    char pad8[0x21 - 0x08];
-    u8   mbChannelCount;      // +0x21
-    char pad22[0x48 - 0x22];
-    f32  mfInputRate;         // +0x48
-    s32  miField4C;           // +0x4C
-    s32  miField50;           // +0x50
-    s32  miField54;           // +0x54 (non-zero => active)
-    char pad58[0x5C - 0x58];
-    f32  mfRatio;             // +0x5C
-    s32  miField60;           // +0x60
-    s32  miIncr16_16;         // +0x64
-    s32  miAcc16_16;          // +0x68
-    s32  miField6C;           // +0x6C
-    s32  miField70;           // +0x70
-    u16  muField74;           // +0x74
-    u16  muField76;           // +0x76
-    s32  miField78;           // +0x78
-    u8   mbChannelsOut;       // +0x7C
-    u8   mbField7D;           // +0x7D
+// A block of the audio system's scratch stack, and the top to go back to when it is released.
+struct StackBlock {
+    u32 mpMemory;
+    u32 mpSavedTop;
 
-    static int Process(Scp0_s0114cb60* self, AudioProcessContext* ctx); // 0x0114ceb0
+    StackBlock() : mpMemory(0), mpSavedTop(0) {}
+    __forceinline void Alloc(System* system, u32 size)
+    {
+        StackAllocator* const allocator = system->mpStackAllocator;
+        mpSavedTop = allocator->mpTop;
+        allocator->mpTop -= (size + 0x7f) & ~0x7f;
+        mpMemory = allocator->mpTop;
+    }
+    void Restore(System* system) { system->mpStackAllocator->mpTop = mpSavedTop; }
+    void Free(System* system) { if (mpMemory) Restore(system); }
+    f32* Samples() const { return (f32*)mpMemory; }
+};
+
+union PcmSample {
+    s16 mSample;
+    s32 mBits;
+    double mAlign;
+};
+
+// Interleave float channels into little-endian 16-bit samples.
+static __forceinline void WritePcm16(u8* pcm, f32** channels, u32 numChannels, u32 frames)
+{
+    for (u32 c = 0; c < numChannels; ++c) {
+        const f32* source = channels[c];
+        for (u32 i = 0; i < frames; ++i) {
+            f32 value = source[i];
+            if (value > 1.0f)
+                value = 1.0f;
+            else if (-1.0f > value)
+                value = -1.0f;
+            u8* out = pcm + (i * numChannels + c) * 2;
+            PcmSample sample;
+            sample.mSample = (s16)(value * 32767.0f);
+            out[0] = (u8)sample.mSample;
+            out[1] = (u8)(sample.mBits >> 8);
+        }
+    }
+}
+
+// The plug-in 'Scp0': resamples its input and hands it out as interleaved 16-bit samples.
+class Scp0 : public PlugIn {
+public:
+    enum { kBlockFrames = 0x100, kHistoryFrames = 6, kMaxStep = 0x40000 };
+
+    char  mPad24[0x48 - 0x24];
+    f32   mOutputRate;          // +0x48
+    u32   mNumChannels;         // +0x4c
+    s32   mSampleFormat;        // +0x50 (0: 16-bit integers)
+    s32   mActive;              // +0x54
+    char  mPad58[4];
+    f32   mRatio;               // +0x5c
+    u32   mMaxOutputFrames;     // +0x60
+    u32   mStep;                // +0x64 16.16 source frames per output frame
+    u32   mPhase;               // +0x68
+    u32   mOutputCapacity;      // +0x6c
+    u32   mOutputBytes;         // +0x70
+    u16   mHistoryOffset;       // +0x74
+    u16   mBytesPerSample;      // +0x76
+    void* mpOutput;             // +0x78
+    u8    mHistoryCount;        // +0x7c
+    u8    mFramesNeeded;        // +0x7d
+
+    f32* GetHistory() { return (f32*)((char*)this + mHistoryOffset); }
+    u32 GetOutputFrames(s32 available) const
+    {
+        u32 frames;
+        if (available <= 0)
+            frames = 0;
+        else if (mStep == 0)
+            frames = 0x2000;
+        else
+            frames = ((available << 16) - mPhase - 1) / mStep;
+        return frames;
+    }
+    static int Process(Scp0* self, AudioProcessContext* ctx); // 0x0114ceb0
 };
 
 // @ 0x0114ceb0
-int Scp0_s0114cb60::Process(Scp0_s0114cb60* self, AudioProcessContext* ctx)
+int Scp0::Process(Scp0* self, AudioProcessContext* ctx)
 {
-    if (self->miField54 == 0)
+    if (self->mActive == 0)
         return 1;
 
-    const u32 uNumChannels = self->mbChannelCount;
-    const f32 fRate = *(f32*)(ctx->mpFormat + 0x0C);
-    AudioChannelBuffer* pSrc = ctx->mpSrcBuffer;
-    const s32 uCount = self->miField4C;
+    f32* channels[6];
+    StackBlock mix, input, resampled;
+    u32 frames = kBlockFrames;
+    const u32 numChannels = self->mNumChannels;
+    const u32 numInputs = self->mOutputChannels;
+    const f32 inputRate = *(f32*)(ctx->mpFormat + 0x0c);
+    AudioChannelBuffer* source = ctx->mpSrcBuffer;
+    for (u32 i = 0; i < numInputs; ++i)
+        channels[i] = source->mpSamples + source->muStride * i;
 
-    s32 aChan[12];
-    s32 aHist[12];
-
-    s32 savedA = 0;
-    s32 savedB = 0;
-    s32 c0 = 0;
-    s32 c1 = 0;
-    s32 c2 = 0;
-    s32 c3 = 0;
-    s32 destEnd = 0;
-
-    u32 frames = 0x100;
-
-    for (u32 i = 0; i < uNumChannels; ++i)
-        aChan[i] = (s32)(pSrc->mpSamples + pSrc->muStride * i);
-
-    if (uNumChannels != (u32)uCount) {
-        s32* const pAlloc = *(s32**)self->mpSystem;
-        const s32 top = pAlloc[3];
-        const u32 size = ((u32)uCount * 0x400u + 0x7Fu) & ~0x7Fu;
-        savedB = top;
-        const s32 body = top - (s32)size;
-        pAlloc[3] = body;
-        savedA = body;
-        for (u32 i = 0; i < (u32)uCount; ++i)
-            aHist[i] = body + (s32)(i * 0x400u);
-        ReChannelGainWrite((float**)aHist, (float**)aChan, 1.0f, uCount, (s32)uNumChannels, 0x100);
-        for (u32 i = 0; i < (u32)uCount; ++i)
-            aChan[i] = aHist[i];
+    if (numInputs != numChannels) {
+        f32* mixed[6];
+        mix.Alloc(self->mpSystemUseGetSystemAccessor, numChannels * 0x400);
+        for (u32 i = 0; i < numChannels; ++i)
+            mixed[i] = mix.Samples() + i * kBlockFrames;
+        ReChannelGainWrite(mixed, channels, 1.0f, numChannels, numInputs, kBlockFrames);
+        for (u32 i = 0; i < numChannels; ++i)
+            channels[i] = mixed[i];
     }
 
-    if (fRate != self->mfInputRate) {
-        const f32 ratio = fRate / self->mfInputRate;
-        if (self->mfRatio != ratio) {
-            s32 inc = _mm_cvtss_si32(_mm_set_ss(ratio * 65536.0f));
-            if (inc > 0x40000)
-                inc = 0x40000;
-            self->mfRatio = ratio;
-            self->miIncr16_16 = inc;
+    if (inputRate != self->mOutputRate) {
+        const f32 ratio = inputRate / self->mOutputRate;
+        if (self->mRatio != ratio) {
+            s32 step = SseRoundToInt(ratio * 65536.0f);
+            if (step > kMaxStep)
+                step = kMaxStep;
+            self->mRatio = ratio;
+            self->mStep = step;
         }
 
-        s32* const pAlloc = *(s32**)self->mpSystem;
-        const s32 top = pAlloc[3];
-        c1 = top;
-        const s32 histTop = top - 0x480;
-        pAlloc[3] = histTop;
-        c0 = histTop;
-        c3 = pAlloc[3];
-        const u32 size = ((u32)uCount * (u32)self->miField60 * 4u + 0x7Fu) & ~0x7Fu;
-        const s32 scratch = c3 - (s32)size;
-        c2 = scratch;
-        destEnd = (s32)self->mbChannelsOut + 0x100;
-        pAlloc[3] = scratch;
+        f32* output[6];
+        const s32 end = self->mHistoryCount + kBlockFrames;
+        input.Alloc(self->mpSystemUseGetSystemAccessor, 0x480);
+        resampled.Alloc(self->mpSystemUseGetSystemAccessor, self->mNumChannels * self->mMaxOutputFrames * sizeof(f32));
+        for (u32 i = 0; i < numChannels; ++i)
+            output[i] = resampled.Samples() + i * self->mMaxOutputFrames;
 
-        for (u32 i = 0; i < (u32)uCount; ++i)
-            aHist[i] = scratch + (s32)(i * (u32)self->miField60 * 4u);
+        f32* history = self->GetHistory();
+        const u32 outputFrames = self->GetOutputFrames(end - self->mFramesNeeded + 1);
+        u32 phase = 0;
+        u32 left = 0;
+        for (u32 c = 0; c < numChannels; ++c) {
+            f32* samples = input.Samples();
+            for (u32 i = 0; i < self->mHistoryCount; ++i)
+                samples[i] = history[c * kHistoryFrames + i];
+            memcpy(samples + self->mHistoryCount, channels[c], 0x400);
 
-        char* const pIn = (char*)self + self->muField74;
-        const s32 nAvail = destEnd - (s32)self->mbField7D + 1;
-        s32 blocks;
-        if (nAvail < 1)
-            blocks = 0;
-        else if (self->miIncr16_16 == 0)
-            blocks = 0x2000;
-        else
-            blocks = (s32)((((u32)nAvail << 16) - (u32)self->miAcc16_16 - 1u) / (u32)self->miIncr16_16);
+            phase = self->mPhase << 16;
+            u32 consumed = 0;
+            LinearInterpolate(outputFrames, samples, output[c], &consumed, &phase, self->mStep);
 
-        const u32 channelsOut = self->mbChannelsOut;
-        u32 whole = 0;
-        u32 frac = 0;
-        u32 outIdx = 0;
-        s32 lastCnt = 0;
-        for (s32 blk = 0; blk < uCount; ++blk) {
-            const f32* const histRead = (const f32*)(pIn + (s32)outIdx * 4);
-            for (u32 i = 0; i < channelsOut; ++i)
-                ((f32*)histTop)[i] = histRead[i];
-            memcpy((void*)((f32*)histTop + channelsOut), (void*)aChan[blk], 0x400);
-
-            {
-                const f32* const kSrc = (const f32*)histTop;
-                f32* const kDst = (f32*)(aHist[blk]);
-                const u32 kInc = (u32)self->miIncr16_16;
-                whole = 0;
-                frac = (u32)self->miAcc16_16;
-                for (u32 i = 0; i < (u32)blocks; ++i) {
-                    const f32 s0 = kSrc[whole];
-                    const f32 s1 = kSrc[whole + 1];
-                    const f32 t = (f32)(s32)frac * 1.5258e-05f;
-                    kDst[i] = (s1 - s0) * t + s0;
-                    const u32 phase = frac + kInc;
-                    whole += (phase >> 16);
-                    frac = phase & 0xFFFFu;
-                }
-            }
-
-            const s32 cnt = destEnd - (s32)whole;
-            const s32* const src = (const s32*)((char*)histTop + (s32)whole * 4);
-            s32* const dst = (s32*)(pIn + (s32)outIdx * 4);
-            for (s32 t = 0; t < cnt; ++t)
-                dst[t] = src[t];
-            lastCnt = cnt;
-
-            outIdx += 6;
+            left = end - consumed;
+            for (u32 i = 0; i < left; ++i)
+                history[c * kHistoryFrames + i] = samples[consumed + i];
         }
-
-        self->mbChannelsOut = (u8)lastCnt;
-        self->miAcc16_16 = (s32)frac;
-        for (u32 i = 0; i < (u32)uCount; ++i)
-            aChan[i] = aHist[i];
-        frames = (u32)blocks;
+        self->mHistoryCount = (u8)left;
+        self->mPhase = phase >> 16;
+        for (u32 i = 0; i < numChannels; ++i)
+            channels[i] = output[i];
+        frames = outputFrames;
     }
 
-    const u32 total = (u32)self->muField76 * (u32)uCount * frames;
-    s32* const pAlloc = *(s32**)self->mpSystem;
-    const s32 top = pAlloc[3];
-    const u32 fsize = (total + 0x7Fu) & ~0x7Fu;
-    const s32 finalBuf = top - (s32)fsize;
-    pAlloc[3] = finalBuf;
-
-    if (finalBuf != 0) {
-        if (self->miField50 == 0 && uCount != 0) {
-            char* outBase = (char*)finalBuf;
-            for (s32 i = 0; i < uCount; ++i) {
-                const f32* const base = (const f32*)aChan[i];
-                char* p = outBase + 2 * i;
-                for (u32 j = 0; j < frames; ++j) {
-                    f32 v = base[j];
-                    if (v > 1.0f)
-                        v = 1.0f;
-                    else if (v < -1.0f)
-                        v = -1.0f;
-                    const s32 k = (s32)(v * 32767.0f);
-                    *(short*)p = (short)k;
-                    p += 2 * (u32)uCount;
-                }
-            }
-        }
-
-        self->miField70 = (s32)total;
-        if (total > (u32)self->miField6C)
-            self->miField70 = self->miField6C;
-        memcpy((void*)self->miField78, (void*)finalBuf, (size_t)self->miField70);
-        pAlloc[3] = top;
+    const u32 size = self->mBytesPerSample * numChannels * frames;
+    StackBlock pcm;
+    pcm.Alloc(self->mpSystemUseGetSystemAccessor, size);
+    if (pcm.mpMemory) {
+        if (self->mSampleFormat == 0)
+            WritePcm16((u8*)pcm.mpMemory, channels, numChannels, frames);
+        self->mOutputBytes = size;
+        if (size > self->mOutputCapacity)
+            self->mOutputBytes = self->mOutputCapacity;
+        memcpy(self->mpOutput, (void*)pcm.mpMemory, self->mOutputBytes);
+        pcm.Restore(self->mpSystemUseGetSystemAccessor);
     }
 
-    if (c2 != 0)
-        pAlloc[3] = c3;
-    if (c0 != 0)
-        pAlloc[3] = c1;
-    if (savedA != 0)
-        pAlloc[3] = savedB;
-
+    resampled.Free(self->mpSystemUseGetSystemAccessor);
+    input.Free(self->mpSystemUseGetSystemAccessor);
+    mix.Free(self->mpSystemUseGetSystemAccessor);
     return 1;
 }
 
