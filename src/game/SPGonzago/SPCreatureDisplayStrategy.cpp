@@ -822,6 +822,7 @@ virtual void vD4();
     unsigned char  mPadB50[0xb58 - 0xb50];
     AvatarFlagsB58 mFlagsB58;    // +0xb58
     unsigned char  mSlotB5c;     // +0xb5c
+    unsigned char  mPadB5d;
     unsigned char  mFieldB5e;    // +0xb5e
 };
 class cUIWindow_s00d2_dd20 {
@@ -865,7 +866,7 @@ public:
 };
 class cPosseUI {
 public:
-    cSPUILayout_s00d2_dd20* GetBuffer(unsigned int id, int flag);        // 0x0093b6c0
+    cSPUILayout_s00d2_dd20* GetBuffer();                  // 0x0093b6c0
 };
 class cSPUINewProgressBar {
 public:
@@ -935,7 +936,7 @@ extern "C" double GetCurrentDNA() throw(...);                                   
 extern "C" int   IsHUDHidden() throw(...);                                    // 0x00d2e490
 class cCreatureDisplayStrategy_s00d2_dd20 {
 public:
-    void DrawLayer(unsigned int param_2, int tick);   // 0x00d2dd20  (this file)
+    void DrawLayer(unsigned int param_2, unsigned int tick);   // 0x00d2dd20  (this file)
 
     void FadeCreaturesInTheWay(void* fadedCreatures, float elapsed);   // 0x00d2d7d0
     void FUN_010829f0(void* param);                   // 0x010829f0
@@ -3259,178 +3260,158 @@ void cCreatureDisplayStrategy_s00d2_dd20::FadeCreaturesInTheWay(void* fadedCreat
     }
 }
 
-// @ 0x00d2dd20
-void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, int tick)
+typedef rw::math::fpu::Vector3Template<float, 0> DisplayVector;
+struct XformMsg {
+    XformMsg();                                                     // 0x00434040
+    unsigned short mFlags;
+    unsigned short mSeq;
+    DisplayVector  mPos;                                            // +0x04
+    float          mScale;                                          // +0x10
+    Matrix3Rows    mRotation;                                       // +0x14
+};
+template <typename T> static __forceinline const T& DisplayMin(const T& a, const T& b) { return a > b ? b : a; }
+struct DisplayTransform : XformMsg {
+    void SetScale(float fScale) { mScale = fScale; ++mSeq; }
+    void SetRotation(const Matrix3Rows& rotation) { mRotation = rotation; mFlags |= 2; ++mSeq; }
+};
+struct DisplayEffect {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetTransform(const DisplayTransform& transform);   // +0x18
+    virtual void v1c();
+    virtual void GetTransform(DisplayTransform& transform);         // +0x20
+};
+static __forceinline bool DisplayFlag(const AvatarFlagsB58& flags) { return (*(const uint32_t*)&flags >> 4) & 1; }
+struct DisplayTargetRef {
+    cAvatar_s00d2_dd20* mp;
+    DisplayTargetRef& operator=(cAvatar_s00d2_dd20* p)
+    {
+        cAvatar_s00d2_dd20* const pOld = mp;
+        if (p != pOld) {
+            if (p)
+                p->v00();
+            mp = p;
+            if (pOld)
+                pOld->v04();
+        }
+        return *this;
+    }
+};
+static __forceinline cUIWindow_s00d2_dd20* DisplayWindow(cPosseUI* pUI, uint32_t nID)
 {
-    cAvatar_s00d2_dd20* avatar = ((cAvatar_s00d2_dd20*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
+    return (cUIWindow_s00d2_dd20*)((cSPUILayout*)pUI->GetBuffer())->FindWindowByID(nID, 1);
+}
+
+// @ 0x00d2dd20
+void cCreatureDisplayStrategy_s00d2_dd20::DrawLayer(unsigned int param_2, unsigned int tick)
+{
+    cAvatar_s00d2_dd20* const avatar = (cAvatar_s00d2_dd20*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
     ((cCreatureDisplayStrategyC_s00d2aec0*)this)->UpdateTimerVisibility((cTimerVisTarget_s00d2aec0*)avatar);
-
-    float elapsed = (float)tick;
-    if (tick < 0)
-        elapsed = elapsed + kTwoPow32;
-    elapsed = elapsed * kInv10000;
+    const float elapsed = tick * 0.0001f;
     FadeCreaturesInTheWay(&mSub190, elapsed);
-
     if (!mbDisplayEnabled)
         return;
 
     ((COps_s00c0_4590*)avatar)->FUN_00c04590();
     VerbTray_Update(elapsed);
-
-    if (mpProgressBar != 0) {
-        cTerrainSphere* sphere = ((cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere());
-        float height = sphere->mHeight;
-        float maxHeight = sphere->mHeightMax;
-        float ratio = (height < maxHeight ? height : maxHeight) / maxHeight;
-        float steps = (float)GetCurrentDNA();
-        mpProgressBar->Update(ratio, (int)floor(steps));
+    if (mpProgressBar) {
+        cTerrainSphere* const sphere = (cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        const float ratio = DisplayMin(sphere->mHeight, sphere->mHeightMax) / sphere->mHeightMax;
+        mpProgressBar->Update(ratio, SseFloorToInt((float)GetCurrentDNA()));
     }
 
-    float hintAlpha = ((SP::cCombatant*)&avatar->mMood)->GetHealthPointPercent();
-    ((GlobalUI*)mpPosseUI)->FUN_12d0((void*)0x18ac46e, hintAlpha);
-    {
-        cUIWindow_s00d2_dd20* win = ((cUIWindow_s00d2_dd20*)((cSPUILayout*)mpPosseUI->GetBuffer(0x685a85e, 1))->FindWindowByID(0x685a85e, 1));
-        if (win != 0)
-            win->SetState(2, hintAlpha * kHundred < kMadMax);
-    }
+    const float health = ((SP::cCombatant*)&avatar->mMood)->GetHealthPointPercent();
+    ((GlobalUI*)mpPosseUI)->FUN_12d0((void*)0x18ac46e, health);
+    if (cUIWindow_s00d2_dd20* const win = DisplayWindow(mpPosseUI, 0x685a85e))
+        win->SetState(2, health * 100.0f < kMadMax);
 
-    {
-        float mad = ((SP::cSPCreatureBase*)avatar)->GetHunger();
-        ((GlobalUI*)mpPosseUI)->FUN_12d0((void*)0x18ac464, mad * kInv100);
-        cUIWindow_s00d2_dd20* win = ((cUIWindow_s00d2_dd20*)((cSPUILayout*)mpPosseUI->GetBuffer(0x685a85f, 1))->FindWindowByID(0x685a85f, 1));
-        if (win != 0)
-            win->SetState(2, ((SP::cSPCreatureBase*)avatar)->GetHunger() < kMadMax);
-    }
+    ((GlobalUI*)mpPosseUI)->FUN_12d0((void*)0x18ac464, ((SP::cSPCreatureBase*)avatar)->GetHunger() * 0.01f);
+    if (cUIWindow_s00d2_dd20* const win = DisplayWindow(mpPosseUI, 0x685a85f))
+        win->SetState(2, ((SP::cSPCreatureBase*)avatar)->GetHunger() < kMadMax);
 
-    {
-        int value = (int)ceil((double)avatar->mMadTimer);
-        cUIWindow_s00d2_dd20* win = ((cUIWindow_s00d2_dd20*)((cSPUILayout*)mpPosseUI->GetBuffer(0x4d039a8, 1))->FindWindowByID(0x4d039a8, 1));
-        if (win != 0) {
-            char text[0x20];
-            EA_Locale_SetNumberString(value, value >> 31, text, 0x20);
-            win->SetText(text);
-        }
+    const int value = SseCeilToInt(avatar->mMadTimer);
+    if (cUIWindow_s00d2_dd20* const win = DisplayWindow(mpPosseUI, 0x4d039a8)) {
+        uint16_t text[0x20];
+        ((void (__cdecl*)(__int64, uint16_t*, uint32_t))&EA_Locale_SetNumberString)(value, text, 0x20);
+        win->SetText(text);
     }
-
     ((cCreatureDisplayStrategyE_s00d2aec0*)this)->UpdatePosseItemGhosts();
 
-    cAvatar_s00d2_dd20* target = 0;
     if (mbDisplayEnabled) {
-        if (((Simulator_cCreatureBase*)avatar)->GetTargetAsCreature() != 0) {
-            cAvatar_s00d2_dd20* cand = ((cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget());
-            if (cand != 0) {
-                if (!(cand->mFlagsB58.mFlag4 != 0
-                      || cand->mFieldB5e != 0
-                      || (cand->mpSpecies == avatar->mpSpecies && !((SP::cSPCreatureBase*)avatar)->IsAdult())))
-                    target = cand;
-            }
-        }
-    }
-
-    if (mbDisplayEnabled) {
+        cAvatar_s00d2_dd20* target = ((Simulator_cCreatureBase*)avatar)->GetTargetAsCreature() ? (cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget() : 0;
+        if (target && (DisplayFlag(target->mFlagsB58) || target->mFieldB5e || (target->mpSpecies == avatar->mpSpecies && !((SP::cSPCreatureBase*)avatar)->IsAdult())))
+            target = 0;
         mTimerBar.Update(tick, avatar);
         ((SP::cRoundedQueue*)&mSub128)->Tick(tick);
 
-        cHintObject* probe = ((cHintProvider*)SP::GameViewManager())->FUN_0034();
-        if (probe != 0)
-            probe = (cHintObject*)probe->FUN_000C(0xd0036e08);
-
-        if (target == 0) {
-            if (probe != 0 && probe != (cHintObject*)avatar
-                && ((cAvatar_s00d2_dd20*)probe)->mFieldB5e == 0)
-                FUN_00b69990((IV_s00b6_94a0*)probe);
-        } else if (target != (cAvatar_s00d2_dd20*)probe) {
-            if (target->mLocomotive.FUN_0048() && IsHUDHidden() == 1)
-                RefreshSimBar((cSimBarHost_s00d2aec0*)target);
+        cHintObject* const hovered = ((cHintProvider*)SP::GameViewManager())->FUN_0034();
+        cAvatar_s00d2_dd20* const probe = hovered ? hovered->FUN_000C(0xd0036e08) : 0;
+        if (target && target == probe) {
+            FUN_00b69990((IV_s00b6_94a0*)probe);
         } else {
-            if (probe != 0 && probe != (cHintObject*)avatar
-                && ((cAvatar_s00d2_dd20*)probe)->mFieldB5e == 0)
+            if (target && target->mLocomotive.FUN_0048() && IsHUDHidden() == 1)
+                ((void (__thiscall*)(void*, void*))&RefreshSimBar)(this, target);
+            if (probe && probe != avatar && !probe->mFieldB5e)
                 FUN_00b69990((IV_s00b6_94a0*)probe);
         }
     }
 
-    cAvatar_s00d2_dd20* newTarget = (cAvatar_s00d2_dd20*)BuildingTarget((cSPCreatureBase*)(((cAvatar_s00d2_dd20*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget())));
-    int hint = ((C_00c0c1b0*)avatar)->Get();
-    unsigned char newFlag = (newTarget != 0) ? newTarget->mField137 : 1;
-
+    cAvatar_s00d2_dd20* const newTarget = (cAvatar_s00d2_dd20*)BuildingTarget((cSPCreatureBase*)((Simulator_cCreatureBase*)avatar)->ApplyCombatTarget());
+    const int hint = ((C_00c0c1b0*)avatar)->Get();
+    const unsigned char newFlag = newTarget ? newTarget->mField137 : 1;
     if (newTarget != mpAvatarTarget || hint != mPrevHint || newFlag != mPrevFlag) {
-        if (mpAvatarTarget != 0)
+        if (mpAvatarTarget)
             CallTextStyleRemove(mpAvatarTarget, 0x5418c78);
-
-        if (newTarget != 0) {
-            float d = (float)newTarget->mLocomotive.FUN_0074();
-            bool bLow = true;
-            bool bHigh = false;
-            if (kHintThresholdLo < d) {
-                bLow = false;
-                bHigh = !(kHintThresholdHi < d);
-            }
-
-            unsigned int id;
-            if (newFlag != 0) {
-                if (hint == 0)
-                    id = bLow ? 0xb490e2ecu : (bHigh ? 0x8297e64au : 0x59861ae4u);
-                else if (hint == 1)
-                    id = bLow ? 0xa231da2fu : (bHigh ? 0x56191f17u : 0x7d2bf7a3u);
-                else
-                    id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
+        if (newTarget) {
+            const float distance = (float)newTarget->mLocomotive.FUN_0074();
+            const bool bLow = distance <= kHintThresholdLo;
+            const bool bHigh = !bLow && distance <= kHintThresholdHi;
+            uint32_t id;
+            if (newFlag) {
+                switch (hint) {
+                case 1: id = bLow ? 0xa231da2f : bHigh ? 0x56192017 : 0x7d2bf7a3; break;
+                case 2: id = bLow ? 0x3751ccea : bHigh ? 0x51831fe0 : 0x2f2e0a4e; break;
+                default: id = bLow ? 0xb490e2ec : bHigh ? 0x829de64a : 0x59861ae4; break;
+                }
             } else {
-                if (hint == 0)
-                    id = bLow ? 0x4ccc8e63u : (bHigh ? 0xf09da0b3u : 0x8fbc1ed7u);
-                else if (hint == 1)
-                    id = bLow ? 0xb69dc16au : (bHigh ? 0x36150560u : 0xae79feceu);
-                else
-                    id = bLow ? 0x3751cceu : (bHigh ? 0x51831fe0u : 0x2f2e0a4eu);
+                switch (hint) {
+                case 1: id = bLow ? 0xb69dc16a : bHigh ? 0x36150560 : 0xae79fece; break;
+                case 2: id = bLow ? 0x3751ccea : bHigh ? 0x51831fe0 : 0x2f2e0a4e; break;
+                default: id = bLow ? 0x4ccc8e63 : bHigh ? 0xf09da0b3 : 0x8fbc1ed7; break;
+                }
             }
-
-            if (id != 0)
+            if (id) {
                 ((cSPCreatureBase_s00c1_c9f0*)newTarget)->FUN_00c1d400(id, 0x5418c78);
-
-            void* msg = newTarget->FUN_00c14e70(0x5418c78);
-            if (msg != 0) {
-                cXformMsg xmsg;
-                ((cXformMsg*)msg)->FUN_0020(&xmsg);
-                xmsg.mSeq = (unsigned short)(xmsg.mSeq + 1);
-                xmsg.mDist = d;
-                ((cXformMsg*)msg)->FUN_0018(&xmsg);
+                if (DisplayEffect* const effect = (DisplayEffect*)newTarget->FUN_00c14e70(0x5418c78)) {
+                    DisplayTransform transform;
+                    effect->GetTransform(transform);
+                    transform.SetScale(distance);
+                    effect->SetTransform(transform);
+                }
             }
         }
-
-        {
-            cAvatar_s00d2_dd20* old = mpAvatarTarget;
-            if (newTarget != old) {
-                if (newTarget != 0)
-                    newTarget->v00();
-                mpAvatarTarget = newTarget;
-                if (old != 0)
-                    old->v04();
-            }
-            mPrevHint = hint;
-            mPrevFlag = newFlag;
-        }
+        (DisplayTargetRef&)mpAvatarTarget = newTarget;
+        mPrevHint = hint;
+        mPrevFlag = newFlag;
     }
 
-    if (mpAvatarTarget != 0) {
-        void* msg = mpAvatarTarget->FUN_00c14e70(0x5418c78);
-        if (msg != 0) {
-            cXformMsg xmsg;
-            ((cXformMsg*)msg)->FUN_0020(&xmsg);
-            Vector3 pos = xmsg.mPos;
-            Vector3 normal;
-            Vector3 tangent;
-            Matrix3Rows matrix;
-            PlanetModel()->GetNormalAt((Vec3*)&normal, (Vec3*)&pos);
-            OrthogonalVector(&tangent, &normal);
-            Matrix3FromFacingAndUp(&matrix, &tangent, &normal);
-            xmsg.mMatrix = matrix;
-            xmsg.mFlags |= 2;
-            xmsg.mSeq = (unsigned short)(xmsg.mSeq + 1);
-            ((cXformMsg*)msg)->FUN_0018(&xmsg);
+    if (mpAvatarTarget) {
+        if (DisplayEffect* const effect = (DisplayEffect*)newTarget->FUN_00c14e70(0x5418c78)) {
+            DisplayTransform transform;
+            effect->GetTransform(transform);
+            const cSPVector3 position(transform.mPos);
+            cSPVector3 normal;
+            cSPVector3 tangent;
+            Matrix3Rows rotation;
+            PlanetModel()->GetNormalAt((Vec3*)&normal, (const Vec3*)&position);
+            OrthogonalVector((Vector3*)&tangent, (const Vector3*)&normal);
+            Matrix3FromFacingAndUp(&rotation, (const Vector3*)&tangent, (const Vector3*)&normal);
+            transform.SetRotation(rotation);
+            effect->SetTransform(transform);
         }
     }
-
     FUN_010829f0((void*)param_2);
 }
+
 
 // Globals this file owns
 extern "C" const char g_0147a458[] = "UI/PosseItemGhostShell";   // 0x0147a458

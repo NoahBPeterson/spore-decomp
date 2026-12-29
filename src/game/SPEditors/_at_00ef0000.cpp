@@ -132,7 +132,7 @@ int GetSetting1();
 void __fastcall AssetView_RefreshDetails_s3370(void *);
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-void* EffectRegistry_s00ff9800();  // 0x010408b0
+void* GetEffectRegistry();  // 0x010408b0
 struct VObj;
 extern "C" void* FUN_00b18e00(VObj* p) throw(...);  // 0x00b18e00
 struct cSPPlayerInventory;
@@ -5304,7 +5304,7 @@ void cSim::FUN_00ef1e00(void)
         FUN_00ec92b0();
     }
     if (*(int*)(base + 0x70) == 0) {
-        ShaderMsgHandler_Init((ShaderMsgHandler *)EffectRegistry_s00ff9800());
+        ShaderMsgHandler_Init((ShaderMsgHandler *)GetEffectRegistry());
         SETREF(*(void**)(base + 0x70), 0x68, "Simulator", FUN_00ebc120_c, 0, 4, 8);
     }
     (*(cPlanetHelper68_s00ff9800**)(base + 0x70))->UpdateHelper();

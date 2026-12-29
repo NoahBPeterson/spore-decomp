@@ -9459,7 +9459,7 @@ struct il2c_msg_s00b5f1d0 {
 struct il2c_ref_s00b5f1d0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); };
 struct il2c_vc42_s00b5f1d0 { virtual ~il2c_vc42_s00b5f1d0(); };
 namespace SP { class cTuningEntrySet { public: void Release(); }; }          // 0x01041480
-void* EffectRegistry_s00ff9800();                                           // 0x010408b0
+void* GetEffectRegistry();                                           // 0x010408b0
 // @ 0x00b5f1d0
 bool cCommandTeardown_s00b5f040::FUN_00b5f1d0()
 {
@@ -9790,7 +9790,7 @@ bool cCommandTeardown_s00b5f040::FUN_00b5f1d0()
     t1341 = (int)SP::GetSpaceRelationshipTuning();
     t1344 = (int)(t1341);
     ((cSpaceRelationshipTuning*)t1344)->FUN_010408f0();
-    t1348 = (int)EffectRegistry_s00ff9800();
+    t1348 = (int)GetEffectRegistry();
     t1351 = (int)(t1348);
     ((SP::cTuningEntrySet*)t1351)->Release();
     DestroyPool();

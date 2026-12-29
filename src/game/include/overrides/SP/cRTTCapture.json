@@ -1,0 +1,12 @@
+{
+  "SP::cRTTCapture": {
+    "decl_overrides": [
+      {
+        "decl": "bool TakeSnapshot()",
+        "replace": "bool TakeSnapshot(unsigned int replyMessage)",
+        "evidence": "retail 0x0076c210 (thiscall, ret 4, returns al) posts its argument as a message id when a capture is already running, and stores it in slot 0 of the job's end message 0x3ea7e1b, whose slot 0 HandleMessage (0x0076c7c0) posts when the job is done"
+      }
+    ],
+    "evidence": "declaration overrides only; layout is the PDB layout"
+  }
+}

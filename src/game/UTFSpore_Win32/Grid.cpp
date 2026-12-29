@@ -732,11 +732,17 @@ struct CellFormat_s0097_a130 {
     uint8_t  nWrapping, nHAlignment, nVAlignment, pad;
     uint32_t nBorder;
     uint32_t nBorderColor;
-    CellFormat_s0097_a130() {
-        nTextStyle = 0;
-        for (int i = 0; i < 8; i++) nColor[i] = 0;
-        nWrapping = 0xff; nHAlignment = 0; nVAlignment = 0;
-        nBorder = 0; nBorderColor = 0;
+    CellFormat_s0097_a130()
+        : nTextStyle(0), nWrapping(0xff), nHAlignment(0), nVAlignment(0), nBorder(0), nBorderColor(0)
+    {
+        nColor[0] = 0;
+        nColor[1] = 0;
+        nColor[2] = 0;
+        nColor[3] = 0;
+        nColor[6] = 0;
+        nColor[7] = 0;
+        nColor[4] = 0;
+        nColor[5] = 0;
     }
 };
 struct Renderer2D {
@@ -851,26 +857,97 @@ struct HeadingMap {
     uint32_t pad[5];
     HNode**  mpBuckets;
     uint32_t mnBuckets;
-    uint32_t pad2[6];
+    uint32_t pad2[1];
 };
-struct RBNode_s0097_a130 { RBNode_s0097_a130* right; RBNode_s0097_a130* left; RBNode_s0097_a130* parent; int color; int key; int pad; void* value; };
-static RBNode_s0097_a130* LowerBound(RBNode_s0097_a130* hdr, int key) {
-    RBNode_s0097_a130* best = hdr;
-    RBNode_s0097_a130* n = hdr->parent;
-    while (n) {
-        if (n->key < key) n = n->right;
-        else { best = n; n = n->left; }
-    }
-    return best;
+// eastl::hash_map<uint32_t, WString>::iterator, find and end
+struct HeadingIterator {
+    HNode*  mpNode;
+    HNode** mpBucket;
+    HeadingIterator(HNode* pNode, HNode** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    HeadingIterator(HNode** ppBucket) : mpNode(*ppBucket), mpBucket(ppBucket) {}
+    HeadingIterator(const HeadingIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator==(const HeadingIterator& o) const { return mpNode == o.mpNode; }
+    HNode* operator->() const { return mpNode; }
+};
+static __forceinline HNode* FindHeadingNode(HNode* pNode, const uint32_t& key)
+{
+    for (; pNode; pNode = pNode->next)
+        if (key == pNode->key)
+            return pNode;
+    return 0;
 }
-static void* FindCell(RBNode_s0097_a130* rows, int col, int row) {
-    RBNode_s0097_a130* r = LowerBound(rows, row);
-    if (r == rows || row < r->key) return 0;
-    RBNode_s0097_a130* inner = (RBNode_s0097_a130*)((char*)r + 0x1c);
-    RBNode_s0097_a130* c = LowerBound(inner, col);
-    if (c == inner || col < c->key) c = inner;
-    if (c == inner) return 0;
-    return c->value;
+static __forceinline HeadingIterator HeadingsEnd(HeadingMap& map) { return HeadingIterator(map.mpBuckets + map.mnBuckets); }
+static __forceinline HeadingIterator FindHeading(HeadingMap& map, const uint32_t& key)
+{
+    const uint32_t n = key % map.mnBuckets;
+    HNode* const pNode = FindHeadingNode(map.mpBuckets[n], key);
+    return pNode ? HeadingIterator(pNode, map.mpBuckets + n) : HeadingIterator(map.mpBuckets + map.mnBuckets);
+}
+// eastl::map from an int key, as the sparse cell matrix uses it for its rows and for the cells of a row.
+template <class Value> struct IntMapNode {
+    IntMapNode* mpRight;
+    IntMapNode* mpLeft;
+    IntMapNode* mpParent;
+    int         mColor;
+    int         mKey;
+    int         mAlign;
+    Value       mValue;
+};
+template <class Value> struct IntMap {
+    typedef IntMapNode<Value> Node;
+    struct iterator {
+        Node* mpNode;
+        iterator(Node* pNode) : mpNode(pNode) {}
+        bool operator==(const iterator& o) const { return mpNode == o.mpNode; }
+        bool operator!=(const iterator& o) const { return mpNode != o.mpNode; }
+        Node* operator->() const { return mpNode; }
+    };
+    int   mnCompare;
+    Node* mpAnchorRight;
+    Node* mpAnchorLeft;
+    Node* mpAnchorParent;
+    char  mColor;
+    int   mnSize;
+    int   mAllocator;
+    Node* Anchor() { return (Node*)&mpAnchorRight; }
+    iterator end() { return iterator(Anchor()); }
+    iterator lower_bound(const int& key)
+    {
+        Node* pCurrent = mpAnchorParent;
+        Node* pRangeEnd = Anchor();
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        return iterator(pRangeEnd);
+    }
+    iterator find(const int& key)
+    {
+        Node* pCurrent = mpAnchorParent;
+        Node* pRangeEnd = Anchor();
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        if (pRangeEnd != Anchor() && !(key < pRangeEnd->mKey))
+            return iterator(pRangeEnd);
+        return iterator(Anchor());
+    }
+};
+typedef IntMap<IntMap<void*> > CellMatrix;
+// The cells of a row, or none.
+static __forceinline CellMatrix::Node* FindCellRow(CellMatrix& m, int row)
+{
+    CellMatrix::iterator it = m.lower_bound(row);
+    if (it == m.end() || row < it->mKey)
+        return 0;
+    return it.mpNode;
 }
 struct CellDrawArgs {
     IWinGridView* grid;
@@ -896,13 +973,15 @@ static void IntersectRect(const Rect& a, const Rect& b, Rect& out) {
     out.x2 = (a.x2 > b.x2) ? b.x2 : a.x2;
     out.y2 = (a.y2 > b.y2) ? b.y2 : a.y2;
 }
-struct WinGrid_s0097_a130 {
-    char     pad0[0x2c];
+struct WinGridWindow_s0097_a130 {
+    virtual ~WinGridWindow_s0097_a130();
+    char     pad0[0x28];
     uint32_t mWinFlags;                 // +0x2c
     char     pad1[0x88 - 0x30];
     Rect     mArea;                     // +0x88
     char     pad2[0x20c - 0x98];
-    IWinGridView mGrid;                 // +0x20c (vptr)
+};
+struct WinGrid_s0097_a130 : WinGridWindow_s0097_a130, IWinGridView {
     uint32_t mGridFlags;                // +0x210
     char     pad3[0x254 - 0x214];
     int      mnFirstVisibleColumn;      // +0x254
@@ -920,9 +999,9 @@ struct WinGrid_s0097_a130 {
     float    mnRowGridThickness;        // +0x284
     char     pad6[0x2ac - 0x288];
     int      mExtraDataType;            // +0x2ac
-    char     pad7[0x324 - 0x2b0];
-    RBNode_s0097_a130   mCellDataRows;             // +0x324 (map header)
-    char     pad8[0x3a8 - (0x324 + sizeof(RBNode_s0097_a130))];
+    char     pad7[0x320 - 0x2b0];
+    CellMatrix mCellDataRows;           // +0x320
+    char     pad8[0x3a8 - (0x320 + sizeof(CellMatrix))];
     int      mHitType;                  // +0x3a8
     int      mHitColumn;                // +0x3ac
     int      mHitRow;                   // +0x3b0
@@ -932,6 +1011,21 @@ struct WinGrid_s0097_a130 {
     char     pad10[0x454 - 0x444];
     CellFormat_s0097_a130 mDefaultHeadingFormatting; // +0x454
 
+    // Highlights the hovered cell, column or row, by the selection mode.
+    __forceinline bool IsMouseOver(int col, int row) const
+    {
+        if (mHitType == 5) {
+            if (mExtraDataType == 0) {
+                if (col == mHitColumn)
+                    return true;
+            } else if (mExtraDataType == 1) {
+                if (row == mHitRow)
+                    return true;
+            } else if (col == mHitColumn && row == mHitRow)
+                return true;
+        }
+        return false;
+    }
     __forceinline float GetColumnWidthInternal(int col);   // 0x00979db0
     __forceinline float GetRowHeightInternal(int row);     // 0x00979f10
     __forceinline void DrawCellBackground(CellDrawArgs* a);   // 0x00971490
@@ -939,12 +1033,6 @@ struct WinGrid_s0097_a130 {
     __forceinline void DrawText(WString* s, Rect* r, CellDrawArgs* a);   // 0x00971250
     bool  OnRebuild(RenderContext* rc);  // 0x0097a130 (WinGrid::OnRebuild)
 };
-static WString* FindHeading(HeadingMap& m, int key) {
-    unsigned idx = (unsigned)key % m.mnBuckets;
-    for (HNode* n = m.mpBuckets[idx]; n; n = n->next)
-        if (n->key == key) return &n->value;
-    return 0;
-}
 // ---- items of slice s0097a130 end
 
 // ---- items of slice s0097cea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -10867,47 +10955,43 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
 {
     CellFormat_s0097_a130 fmt;
     Rect gridRect;
+    GetGridRect(&gridRect);
     int  vis[4] = {0, 0, 0, 0};
-    mGrid.GetGridRect(&gridRect);
-    mGrid.GetVisibleRange(vis);
+    GetVisibleRange(vis);
 
     int firstCol = mnFirstVisibleColumn;
     int firstRow = mnFirstVisibleRow;
-    int colEnd = (int)(__int64)ceil((double)mfVisibleColumnCount) + firstCol;
-    int rowEnd = (int)(__int64)ceil((double)mfVisibleRowCount) + firstRow;
-    uint32_t flags = mGridFlags;
-    if (!(flags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
-    if (!(flags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
-
+    int colEnd = (uint32_t)ceil(mfVisibleColumnCount) + firstCol;
+    int rowEnd = (uint32_t)ceil(mfVisibleRowCount) + firstRow;
+    if (!(mGridFlags & 0x8000) && vis[2] < colEnd) colEnd = vis[2] + 1;
+    if (!(mGridFlags & 0x10000) && vis[3] < rowEnd) rowEnd = vis[3] + 1;
     Renderer2D* r = rc->Begin2D(0);
-    flags = mGridFlags;
+    uint32_t flags = mGridFlags;
     Rect cell;
     if (((flags & 0x20) && mnColumnGridColor != 0) || ((flags & 0x40) && mnRowGridColor != 0)) {
         float yLim = gridRect.y2 - 1.0f;
         float xLim = gridRect.x2 - 1.0f;
         if ((flags & 0x20) && mnColumnGridColor != 0) {
             int c = mnRowCount;
-            bool skip = false;
-            if (c == -1 && (flags & 0x10000)) skip = true;
-            if (!skip) {
+            if (c != -1 || !(flags & 0x10000)) {
                 if (!(flags & 0x10000)) c = vis[3] + 1;
-                float v = gridRect.y1 + mGrid.GetRowsExtent(mnFirstVisibleRow, c - mnFirstVisibleRow);
+                const float extent = GetRowsExtent(mnFirstVisibleRow, c - mnFirstVisibleRow);
+                const float v = gridRect.y1 + extent;
                 if (v < yLim) yLim = v - 1.0f;
             }
         }
         flags = mGridFlags;
         if ((flags & 0x40) && mnRowGridColor != 0) {
             int c = mnColumnCount;
-            bool skip = false;
-            if (c == -1 && (flags & 0x8000)) skip = true;
-            if (!skip) {
+            if (c != -1 || !(flags & 0x8000)) {
                 if (!(flags & 0x8000)) c = vis[2] + 1;
-                float v = gridRect.x1 + mGrid.GetColumnsExtent(mnFirstVisibleColumn, c - mnFirstVisibleColumn);
+                const float extent = GetColumnsExtent(mnFirstVisibleColumn, c - mnFirstVisibleColumn);
+                const float v = gridRect.x1 + extent;
                 if (v < xLim) xLim = v - 1.0f;
             }
         }
         cell.x1 = gridRect.x1;
-        cell.x2 = cell.x1 + GetColumnWidthInternal(firstCol);
+        cell.x2 = gridRect.x1 + GetColumnWidthInternal(firstCol);
         int col = firstCol;
         int lastCol = colEnd - 1;
         if (col < lastCol) {
@@ -10919,7 +11003,7 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
                 if (col == firstCol) {
                     int row = firstRow;
                     cell.y1 = gridRect.y1;
-                    cell.y2 = cell.y1 + GetRowHeightInternal(row);
+                    cell.y2 = gridRect.y1 + GetRowHeightInternal(row);
                     int lastRow = rowEnd - 1;
                     if (row < lastRow) {
                         do {
@@ -10933,17 +11017,17 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
                         } while (row < lastRow);
                     }
                 }
-                col++;
                 cell.x1 = cell.x2;
-                cell.x2 = cell.x2 + GetColumnWidthInternal(col);
+                cell.x2 = cell.x2 + GetColumnWidthInternal(col + 1);
+                col++;
             } while (col < lastCol);
         }
     }
 
     Rect clip;
     int  range[4];
-    mGrid.GetClipRect(&clip);
-    mGrid.GetCellRange(range);
+    GetClipRect(&clip);
+    GetCellRange(range);
 
     Rect hdr;
     Rect clipOut;
@@ -10952,16 +11036,19 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     // column headings
     if (mGridFlags & 8) {
         for (int col = range[0]; col <= range[2]; col++) {
-            if (mGrid.TestFlag(0x8000)) {
+            if (TestFlag(0x8000)) {
                 if (mnColumnCount != -1 && col >= mnColumnCount) break;
             } else {
                 if (col > vis[2]) break;
             }
-            hdr.x1 = hdr.y1 = hdr.x2 = hdr.y2 = 0.0f;
-            mGrid.GetColumnHeaderRect(col, &hdr);
+            hdr.x1 = 0.0f;
+            hdr.y1 = 0.0f;
+            hdr.x2 = 0.0f;
+            hdr.y2 = 0.0f;
+            GetColumnHeaderRect(col, &hdr);
             IntersectRect(clip, hdr, clipOut);
             if (hdr.x2 > gridRect.x2) clipOut.x2 = gridRect.x2;
-            args.grid = &mGrid;
+            args.grid = this;
             args.col = col;
             args.row = -1;
             args.cellRect = &hdr;
@@ -10973,15 +11060,15 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
             args.mouseOver = false;
             args.flag = true;
             DrawCellBackground(&args);
-            WString* name = FindHeading(mColumnHeadings, col);
-            if (!name) {
+            const HeadingIterator it = FindHeading(mColumnHeadings, col);
+            if (it == HeadingsEnd(mColumnHeadings)) {
                 if (mGridFlags & 0x100000) {
                     static WString sColumnName;
                     ((eastl::basic_string<wchar_t, eastl::allocator>*)&sColumnName)->sprintf(L"Column #%d", col);
                     DrawText(&sColumnName, &hdr, &args);
                 }
             } else {
-                DrawText(name, &hdr, &args);
+                DrawText(&it->value, &hdr, &args);
             }
         }
     }
@@ -10989,16 +11076,19 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     // row headings
     if (mGridFlags & 0x10) {
         for (int row = range[1]; row <= range[3]; row++) {
-            if (mGrid.TestFlag(0x10000)) {
+            if (TestFlag(0x10000)) {
                 if (mnRowCount != -1 && row >= mnRowCount) break;
             } else {
                 if (row > vis[3]) break;
             }
-            hdr.x1 = hdr.y1 = hdr.x2 = hdr.y2 = 0.0f;
-            mGrid.GetRowHeaderRect(row, &hdr);
+            hdr.x1 = 0.0f;
+            hdr.y1 = 0.0f;
+            hdr.x2 = 0.0f;
+            hdr.y2 = 0.0f;
+            GetRowHeaderRect(row, &hdr);
             IntersectRect(clip, hdr, clipOut);
             if (hdr.y2 > gridRect.y2) clipOut.y2 = gridRect.y2;
-            args.grid = &mGrid;
+            args.grid = this;
             args.col = -1;
             args.row = row;
             args.cellRect = &hdr;
@@ -11010,15 +11100,15 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
             args.mouseOver = false;
             args.flag = true;
             DrawCellBackground(&args);
-            WString* name = FindHeading(mRowHeadings, row);
-            if (!name) {
+            const HeadingIterator it = FindHeading(mRowHeadings, row);
+            if (it == HeadingsEnd(mColumnHeadings)) {      // retail compares with the end of the columns here too
                 if (mGridFlags & 0x100000) {
                     static WString sRowName;
                     ((eastl::basic_string<wchar_t, eastl::allocator>*)&sRowName)->sprintf(L"Row #%d", row);
                     DrawText(&sRowName, &hdr, &args);
                 }
             } else {
-                DrawText(name, &hdr, &args);
+                DrawText(&it->value, &hdr, &args);
             }
         }
     }
@@ -11027,33 +11117,26 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     if (mWinFlags & 0x20000) {
         int col = firstCol;
         cell.x1 = gridRect.x1;
-        cell.x2 = cell.x1 + GetColumnWidthInternal(col);
+        cell.x2 = gridRect.x1 + GetColumnWidthInternal(col);
         if (col < colEnd) {
             do {
                 int row = firstRow;
                 cell.y1 = gridRect.y1;
-                cell.y2 = cell.y1 + GetRowHeightInternal(row);
+                cell.y2 = gridRect.y1 + GetRowHeightInternal(row);
                 if (row < rowEnd) {
                     do {
-                        mGrid.GetCellFormat(col, row, &fmt);
+                        GetCellFormat(col, row, &fmt);
                         IntersectRect(gridRect, cell, clipOut);
                         args.cellRect = &cell;
                         args.clipRect = &clipOut;
                         args.gridRect = &gridRect;
                         args.rc = rc;
                         args.fmt = &fmt;
-                        args.grid = &mGrid;
+                        args.grid = this;
                         args.col = col;
                         args.row = row;
-                        bool hl = mGrid.IsCellHighlighted(col, row);
-                        args.highlighted = hl;
-                        bool over;
-                        if (mHitType == 5) {
-                            if (mExtraDataType == 0) over = (col == mHitColumn);
-                            else if (mExtraDataType == 1) over = (row == mHitRow) ? hl : false;
-                            else over = (col == mHitColumn && row == mHitRow);
-                        } else over = false;
-                        args.mouseOver = over;
+                        args.highlighted = IsCellHighlighted(col, row);
+                        args.mouseOver = IsMouseOver(col, row);
                         args.flag = true;
                         DrawCellBackground(&args);
                         cell.y1 = cell.y2;
@@ -11061,9 +11144,9 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
                         cell.y2 = cell.y2 + GetRowHeightInternal(row);
                     } while (row < rowEnd);
                 }
-                col++;
                 cell.x1 = cell.x2;
-                cell.x2 = cell.x2 + GetColumnWidthInternal(col);
+                cell.x2 = cell.x2 + GetColumnWidthInternal(col + 1);
+                col++;
             } while (col < colEnd);
         }
     }
@@ -11072,34 +11155,35 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
     {
         int col = firstCol;
         cell.x1 = gridRect.x1;
-        cell.x2 = cell.x1 + GetColumnWidthInternal(col);
+        cell.x2 = gridRect.x1 + GetColumnWidthInternal(col);
         if (col < colEnd) {
             do {
                 int row = firstRow;
                 cell.y1 = gridRect.y1;
-                cell.y2 = cell.y1 + GetRowHeightInternal(row);
+                cell.y2 = gridRect.y1 + GetRowHeightInternal(row);
                 if (row < rowEnd) {
                     do {
                         IntersectRect(gridRect, cell, clipOut);
-                        mGrid.GetCellFormat(col, row, &fmt);
-                        args.cellData = FindCell(&mCellDataRows, col, row);
+                        GetCellFormat(col, row, &fmt);
+                        CellMatrix::Node* const pRow = FindCellRow(mCellDataRows, row);
+                        if (pRow) {
+                            const IntMap<void*>::iterator itCell = pRow->mValue.find(col);
+                            if (itCell != pRow->mValue.end())
+                                args.cellData = itCell->mValue;
+                            else
+                                args.cellData = 0;
+                        } else
+                            args.cellData = 0;
+                        args.grid = this;
+                        args.col = col;
+                        args.row = row;
                         args.cellRect = &cell;
                         args.clipRect = &clipOut;
                         args.gridRect = &gridRect;
-                        args.rc = rc;
                         args.fmt = &fmt;
-                        args.grid = &mGrid;
-                        args.col = col;
-                        args.row = row;
-                        bool hl = mGrid.IsCellHighlighted(col, row);
-                        args.highlighted = hl;
-                        bool over;
-                        if (mHitType == 5) {
-                            if (mExtraDataType == 0) over = (col == mHitColumn);
-                            else if (mExtraDataType == 1) over = (row == mHitRow) ? hl : false;
-                            else over = (col == mHitColumn && row == mHitRow);
-                        } else over = false;
-                        args.mouseOver = over;
+                        args.rc = rc;
+                        args.highlighted = IsCellHighlighted(col, row);
+                        args.mouseOver = IsMouseOver(col, row);
                         args.flag = true;
                         DrawCell(&args);
                         cell.y1 = cell.y2;
@@ -11107,9 +11191,9 @@ bool WinGrid_s0097_a130::OnRebuild(RenderContext* rc)
                         cell.y2 = cell.y2 + GetRowHeightInternal(row);
                     } while (row < rowEnd);
                 }
-                col++;
                 cell.x1 = cell.x2;
-                cell.x2 = cell.x2 + GetColumnWidthInternal(col);
+                cell.x2 = cell.x2 + GetColumnWidthInternal(col + 1);
+                col++;
             } while (col < colEnd);
         }
     }

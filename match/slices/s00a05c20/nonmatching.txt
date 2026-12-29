@@ -1,1 +1,0 @@
-00a06310 703 UpdateAutoBaking: complete; frame 0x38 vs retail 0x30 and register assignment differ; difftest WEAK (217/400 valid, 6.5% coverage, no mismatches)

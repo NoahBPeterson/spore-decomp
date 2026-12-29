@@ -1,0 +1,9 @@
+# 0x00f15890: c2's choices that make cl 15.00 build retail's bytes from _at_00f10000.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?ShowResults@cSPUIProgress@@QAEXXZ local909 ebx
+scratch ?ShowResults@cSPUIProgress@@QAEXXZ t1487 edx
+scratch ?ShowResults@cSPUIProgress@@QAEXXZ t1181 eax
+scratch ?ShowResults@cSPUIProgress@@QAEXXZ t1187 ecx
+scratch ?ShowResults@cSPUIProgress@@QAEXXZ t1186 edx
+order ?ShowResults@cSPUIProgress@@QAEXXZ 62 9 < 10 < 4 < 11
+spill ?ShowResults@cSPUIProgress@@QAEXXZ local922

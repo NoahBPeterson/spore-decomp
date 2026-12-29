@@ -403,8 +403,8 @@ class ICCheatMgr {
   virtual void pad7();
   virtual void pad8();
   virtual void pad9();
-  virtual EA::ICmd* FindCommand(const char* pName);                                 // +0x28
-  virtual int FindCommandNames(const char* pPattern, CommandNameList& names);       // +0x2c
+  virtual EA::ICmd* FindCommand(const char* pName) = 0;                             // +0x28
+  virtual int FindCommandNames(const char* pPattern, CommandNameList& names) = 0;   // +0x2c
 };
 struct CmdHold {   // AutoRefCount<cICommand> local
   EA::ICmd* mp;

@@ -1,0 +1,4 @@
+# 0x008be260: c2's choices that make cl 15.00 build retail's bytes from s008be260.c (tools/c2force/c2force.py)
+# c2force-format 1
+reg _BuildT2CMAP local1339 ebx
+order _BuildT2CMAP 94 7 < 4

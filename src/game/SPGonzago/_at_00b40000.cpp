@@ -2204,12 +2204,12 @@ struct RigidBody_s00b4d880 {
 struct Vector3_s00b43d50 { float x, y, z; Vector3_s00b43d50() {} Vector3_s00b43d50(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct BoundingBox_s00b43d50 { Vector3_s00b43d50 lower, upper; BoundingBox_s00b43d50(); }; // 0x00576b40
 struct ContactManifold_s00b43d50 {
-    Vector3_s00b43d50 mPoints[16];   // +0x000
-    Vector3_s00b43d50 mPointsB[16];  // +0x0c0
+    cSPVector3 mPoints[16];   // +0x000
+    cSPVector3 mPointsB[16];  // +0x0c0
     int mCount;                      // +0x180
-    Vector3_s00b43d50 mNormal;       // +0x184
+    cSPVector3 mNormal;       // +0x184
     float mf190;                     // +0x190
-    Vector3_s00b43d50 mPenetration;  // +0x194
+    cSPVector3 mPenetration;  // +0x194
 };
 struct cSPTransform_s00b43d50 {
     unsigned short mFlags;
@@ -2222,7 +2222,14 @@ struct cSPTransform_s00b43d50 {
     void TransformVector(Vector3_s00b43d50* v);                // 0x0049d640
 };
 __forceinline void cSPTransform_s00b4_0a20::TransformVector(Vec3* v) { As<cSPTransform_s00b43d50*>(this)->TransformVector(As<Vector3_s00b43d50*>(v)); }   // 0x0049d640
-struct Polyline_s00b43d50 { unsigned char pad[0x4c]; Vector3_s00b43d50* mpBegin; Vector3_s00b43d50* mpEnd; };
+// The hull's corners: an eastl::vector<cSPVector3> as far as this file reads it.
+struct HullCorners {
+    RwVector3* mpBegin;
+    RwVector3* mpEnd;
+    const RwVector3* begin() const { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Polyline_s00b43d50 { unsigned char pad[0x4c]; HullCorners mCorners; };
 struct ColliderImpl_s00b43d50 { unsigned char pad[0x71]; unsigned char mbHasHull; };
 struct Collider_s00b43d50 {
     unsigned int pad0;
@@ -3899,144 +3906,161 @@ void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
                            !capsule->mFaceFlag || !other->mFaceFlag, As<ContactManifold*>(pContact));
 }
 
+#include "sse_helpers.h"
+namespace swept_contact {
+__declspec(noinline) inline cSPVector3 Normalized_00449c20(const RwVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__forceinline cSPVector3 Minus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 Plus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Times(const RwVector3& a, const float& s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline float LengthSquared(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline cSPVector3 UnitVector(const RwVector3& v) { return Times(v, 1.0f / sqrtf(LengthSquared(v) + 1e-8f)); }
+__forceinline void Subtract(RwVector3& a, const RwVector3& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
+__forceinline void Scale(RwVector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+__forceinline void Assign(RwVector3& a, const RwVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+__forceinline const float& Min(const float& a, const float& b) { return b < a ? b : a; }
+}  // namespace swept_contact
+
+// The definition lives with cSPTransform; repeating it here tells the compiler that the vector's address is not kept.
+__declspec(noinline) inline void cSPTransform::TransformVector(cSPVector3& v) const
+{
+    if (mFlags & kHasRotation) {
+        const cSPVector3 r(v);
+        v.x = r.x * mRotation.xAxis.x + r.y * mRotation.yAxis.x + r.z * mRotation.zAxis.x;
+        v.y = r.x * mRotation.xAxis.y + r.y * mRotation.yAxis.y + r.z * mRotation.zAxis.y;
+        v.z = r.x * mRotation.xAxis.z + r.y * mRotation.yAxis.z + r.z * mRotation.zAxis.z;
+    }
+    v.x *= mScale;
+    v.y *= mScale;
+    v.z *= mScale;
+}
+
+// Moving sphere (the segment of `a`) against collider `b`: at most one contact point.
 // @ 0x00b43d50
 void SweptSphereContact_s00b43d50(Collider_s00b43d50* a, Collider_s00b43d50* b, ContactManifold_s00b43d50* out)
 {
-    Vector3_s00b43d50 segA, segB;
-    a->GetSegment(&segA, &segB);
-    float radiusA = a->mRadius * a->mScale;
-    Vector3_s00b43d50 center;
-    b->GetCenter(&center);
-    float sumR = b->GetRadius() + radiusA;
-    float dist = SegmentDistance_00698b30((const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    if (!(sumR >= dist))
+    using namespace swept_contact;
+    cSPVector3 start, end;
+    a->GetSegment((Vector3_s00b43d50*)&start, (Vector3_s00b43d50*)&end);
+    const float radius = a->mRadius * a->mScale;
+    cSPVector3 center;
+    b->GetCenter((Vector3_s00b43d50*)&center);
+    const float reach = b->GetRadius() + radius;
+    const float separation = SP::DistanceToLine(center, start, end);
+    if (!(reach >= separation))
         return;
 
-    bool tryHull = true;
-    if (b->mType == 0 || b->mType == 1) {
-        if (!b->mpImpl->mbHasHull)
-            tryHull = false;
+    unsigned char hasHull;
+    switch (b->mType) {
+    case 0: hasHull = b->mpImpl->mbHasHull; break;
+    case 1: hasHull = b->mpImpl->mbHasHull; break;
+    default: hasHull = true; break;
     }
-    if (tryHull) {
+    if (hasHull) {
         Polyline_s00b43d50* hull = b->GetHull();
-        if (hull && (unsigned)(hull->mpEnd - hull->mpBegin) >= 3) {
-            cSPTransform_s00b43d50 xform;
-            b->GetTransform(&xform);
-            xform.mScale = 1.0f;
-            Vector3_s00b43d50 pa = segA;
-            Vector3_s00b43d50 pb = segB;
-            xform.mModificationCount++;
-            xform.BackTransformPoint(&pa);
-            xform.BackTransformPoint(&pb);
-            const float* pz = &pb.z;
-            if (pa.z <= pb.z)
-                pz = &pa.z;
+        if (hull && (unsigned)hull->mCorners.size() >= 3) {
+            // The segment in the hull's space, flattened onto its plane.
+            cSPTransform transform;
+            b->GetTransform((cSPTransform_s00b43d50*)&transform);
+            transform.SetScale(1.0f);
+            cSPVector3 localStart(start);
+            cSPVector3 localEnd(end);
+            transform.BackTransformPoint(localStart);
+            transform.BackTransformPoint(localEnd);
             {
-                float lowBound = *pz - radiusA;
-                if (lowBound < 0.0f) lowBound = 0.0f;   // MaxZero
+                const float height = SseMaxZero(Min(localStart.z, localEnd.z) - radius);
                 BoundingBox_s00b43d50 box;
                 b->AddToBoundingBox(&box);
-                if (lowBound > box.upper.z - box.lower.z)
+                if (height > box.upper.z - box.lower.z)
                     return;
             }
+            localStart.z = 0.0f;
+            localEnd.z = 0.0f;
 
-            pa.z = 0.0f;
-            pb.z = 0.0f;
-            Vector3_s00b43d50 prev = hull->mpBegin[0];
-            int count = hull->mpEnd - hull->mpBegin;
-            int bestIndex = 0;
-            int bestEnd = 0;
-            float bestDist = FLT_MAX;
-            for (int i = 1; i < count; i++) {
-                const Vector3_s00b43d50* cur = &hull->mpBegin[i];
-                float da = SegmentDistance_00698b30((const Vec3*)&pa, (const Vec3*)&prev, (const Vec3*)cur);
-                float db = SegmentDistance_00698b30((const Vec3*)&pb, (const Vec3*)&prev, (const Vec3*)cur);
-                if (bestDist > da) {
-                    bestEnd = 0;
-                    bestDist = da;
-                    bestIndex = i;
-                } else if (db < bestDist) {
-                    bestEnd = 1;
-                    bestDist = db;
-                    bestIndex = i;
+            // The hull edge nearest to either end.
+            cSPVector3 previous(hull->mCorners.mpBegin[0]);
+            int nearest = 0;
+            int nearestEnd = 0;
+            const int count = hull->mCorners.size();
+            float distance = FLT_MAX;
+            for (int i = 1; i < count; ++i) {
+                const RwVector3& corner = hull->mCorners.mpBegin[i];
+                const float startDistance = SP::DistanceToLine(localStart, previous, corner);
+                const float endDistance = SP::DistanceToLine(localEnd, previous, corner);
+                if (startDistance < distance) {
+                    nearestEnd = 0;
+                    distance = startDistance;
+                    nearest = i;
+                } else if (endDistance < distance) {
+                    nearestEnd = 1;
+                    distance = endDistance;
+                    nearest = i;
                 }
-                prev = *cur;
+                (RwVector3&)previous = corner;
             }
-            if (bestIndex == 0)
-                return;
-
-            const Vector3_s00b43d50* seg = &hull->mpBegin[bestIndex];
-            Vector3_s00b43d50 tmp;
-            Vector3_s00b43d50 dir;
-            const Vector3_s00b43d50* ep;
-            if (bestEnd == 0) {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pa, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pa.x;
-                dir.y = tmp.y - pa.y;
-                dir.z = tmp.z - pa.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pa;
-            } else {
-                ClosestPointOnSegment_00698e00((Vec3*)&tmp, (const Vec3*)&pb, (const Vec3*)(seg-1), (const Vec3*)seg);
-                dir.x = tmp.x - pb.x;
-                dir.y = tmp.y - pb.y;
-                dir.z = tmp.z - pb.z;
-                NormalizedSafe_00449c20((Vec3*)&tmp, (const Vec3*)&dir);
-                dir.x = tmp.x; dir.y = tmp.y; dir.z = tmp.z;
-                ep = &pb;
+            if (nearest != 0) {
+                const RwVector3& edgeEnd = hull->mCorners.mpBegin[nearest];
+                const RwVector3& edgeStart = hull->mCorners.mpBegin[nearest - 1];
+                cSPVector3 direction;
+                float depth;
+                if (nearestEnd == 0) {
+                direction = SP::ClosestPointOnLine(localStart, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localStart));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localStart)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                } else {
+                direction = SP::ClosestPointOnLine(localEnd, edgeStart, edgeEnd);
+                Assign(direction, Minus(direction, localEnd));
+                direction = Normalized_00449c20(direction);
+                if (SP::PointInPolygon(hull->mCorners.begin(), hull->mCorners.size(), localEnd)) {
+                    Scale(direction, -1.0f);
+                    depth = distance;
+                } else {
+                    depth = radius - distance;
+                }
+                }
+                if (0.0f > depth)
+                    return;
+                transform.TransformVector(direction);
+                const float push = radius - depth;
+                const RwVector3* nearestPoint = &start;
+                if (nearestEnd != 0)
+                    nearestPoint = &end;
+                Assign(out->mPoints[0], Plus(*nearestPoint, Times(direction, push)));
+                out->mPointsB[0] = out->mPoints[0];
+                out->mCount = 1;
+                out->mNormal = direction;
+                Assign(out->mPenetration, Times(out->mNormal, depth));
+                out->mf190 = 0.0f;
             }
-            bool inside = PointInPolygon_0069a050((const Vec3*)hull->mpBegin, (int)(hull->mpEnd - hull->mpBegin), (const Vec3*)ep) != 0;
-            float depth;
-            if (inside) {
-                dir.x = dir.x * -1.0f;
-                dir.y = dir.y * -1.0f;
-                dir.z = dir.z * -1.0f;
-                depth = bestDist;
-            } else {
-                depth = radiusA - bestDist;
-            }
-            if (0.0f > depth)
-                return;
-            xform.TransformVector(&dir);
-            float push = radiusA - depth;
-            const Vector3_s00b43d50* base = bestEnd ? &segB : &segA;
-            out->mPoints[0].x = base->x + dir.x * push;
-            out->mPoints[0].y = base->y + dir.y * push;
-            out->mPoints[0].z = base->z + dir.z * push;
-            out->mPointsB[0] = out->mPoints[0];
-            out->mNormal = dir;
-            out->mCount = 1;
-            out->mPenetration.x = out->mNormal.x * depth;
-            out->mPenetration.y = out->mNormal.y * depth;
-            out->mPenetration.z = out->mNormal.z * depth;
-            out->mf190 = 0.0f;
             return;
         }
     }
 
-    Vector3_s00b43d50 q;
-    ClosestPointOnSegment_00698e00((Vec3*)&q, (const Vec3*)&center, (const Vec3*)&segA, (const Vec3*)&segB);
-    float vx = center.x - q.x;
-    float vy = center.y - q.y;
-    float vz = center.z - q.z;
-    out->mCount = 1;
-    float inv = (float)(1.0 / sqrt((double)(vx * vx + (vy * vy + vz * vz)) + 1e-8f));
-    float pen = sumR - dist;
-    float t = radiusA - pen;
-    float nx = vx * inv;
-    float ny = vy * inv;
-    float nz = vz * inv;
-    out->mPoints[0].z = nz * t + center.z;
-    out->mPoints[0].x = nx * t + center.x;
-    out->mPoints[0].y = ny * t + center.y;
+    // No hull: treat the collider as a sphere.
+    const cSPVector3 closest = SP::ClosestPointOnLine(center, start, end);
+    cSPVector3 away(center);
+    Subtract(away, closest);
+    const cSPVector3 normal = UnitVector(away);
+    const float depth = reach - separation;
+    const float push = radius - depth;
+    cSPVector3 contact(center);
+    contact.z += normal.z * push;
+    contact.y += normal.y * push;
+    contact.x += normal.x * push;
+    Assign(out->mPoints[0], contact);
     out->mPointsB[0] = out->mPoints[0];
-    out->mNormal.x = nx;
-    out->mNormal.y = ny;
-    out->mNormal.z = nz;
-    out->mPenetration.x = out->mNormal.x * pen;
-    out->mPenetration.y = out->mNormal.y * pen;
-    out->mPenetration.z = out->mNormal.z * pen;
+    out->mCount = 1;
+    out->mNormal = normal;
+    Assign(out->mPenetration, Times(out->mNormal, depth));
     out->mf190 = 0.0f;
 }
 

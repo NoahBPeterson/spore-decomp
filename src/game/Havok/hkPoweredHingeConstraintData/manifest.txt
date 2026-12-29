@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkPoweredHingeConstraintData.cpp  ?buildJacobian@hkPoweredHingeConstraintData@@UAEXABVhkConstraintQueryIn@@AAVhkConstraintQueryOut@@@Z  01092e10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

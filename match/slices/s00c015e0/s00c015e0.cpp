@@ -8,84 +8,88 @@ extern "C" char g_1571000[];
 #include <math.h>
 #include <stdlib.h>
 #include <new>
+#include "cSPVector3.h"
 
-struct SteerEntry {            // 0x2c bytes; the constructor only sets mKind2 = 1
-    int type;
-    int flag;
-    float x, y, z;
-    float w;
-    uint32_t pad[5];
-    SteerEntry() { flag = 1; }
+static __forceinline void operator*=(cSPVector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; }
+static __forceinline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { float r = a.x * b.x + a.y * b.y + a.z * b.z; return r; }
+static __forceinline float LengthSquared(const cSPVector3& a) { return Dot(a, a); }
+static __forceinline float Length(const cSPVector3& a) { return sqrtf(LengthSquared(a)); }
+static __forceinline float Distance(const cSPVector3& a, const cSPVector3& b) { cSPVector3 d = a - b; return Length(d); }
+static __forceinline cSPVector3 Normalized(const cSPVector3& a) { return a * (1.0f / sqrtf(a.x * a.x + a.y * a.y + a.z * a.z + 1e-8f)); }
+static __forceinline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+static __forceinline void Copy(cSPVector3& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+
+// One steering request: move toward or away from a position with a weight (0x2c bytes).
+struct Elem44 {
+    int mType;                 // +0x00  2 = sidestep, 4 = position
+    int mFlag;                 // +0x04
+    cSPVector3 mPosition;      // +0x08
+    float mWeight;             // +0x14
+    uint32_t mPad18[5];
+    Elem44() { mFlag = 1; }
 };
 
-struct SteerVec {
-    SteerEntry* mpBegin;
-    SteerEntry* mpEnd;
-    SteerEntry* mpCap;
-    void DoInsertValue(SteerEntry* pos, const SteerEntry& v);
-    inline void push_back() {
-        if (mpEnd < mpCap) {
-            ::new (mpEnd++) SteerEntry();
-        } else {
-            SteerEntry e;
-            DoInsertValue(mpEnd, e);
-        }
+struct Vec44 {
+    Elem44* mpBegin;
+    Elem44* mpEnd;
+    Elem44* mpCapacity;
+    void DoInsertValue(Elem44* position, const Elem44& value);   // 0x00b47600
+};
+
+struct SteerVec : Vec44 {
+    void push_back();                                            // 0x00b48e00
+    __forceinline void AppendRequest()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Elem44();
+        else
+            DoInsertValue(mpEnd, Elem44());
     }
+    Elem44& back() { return *(mpEnd - 1); }
+};
+
+struct SteerTarget {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual float GetRadius();                                   // slot 29 (+0x74)
 };
 
 struct SteerCtx {
-    float px, py, pz;
-    uint32_t pad0[5];
-    float tx, ty, tz;
-    uint32_t pad1[0x15];
-    struct Src {
-        virtual void s0();
-        virtual void s1();
-        virtual void s2();
-        virtual void s3();
-        virtual void s4();
-        virtual void s5();
-        virtual void s6();
-        virtual void s7();
-        virtual void s8();
-        virtual void s9();
-        virtual void s10();
-        virtual void s11();
-        virtual void s12();
-        virtual void s13();
-        virtual void s14();
-        virtual void s15();
-        virtual void s16();
-        virtual void s17();
-        virtual void s18();
-        virtual void s19();
-        virtual void s20();
-        virtual void s21();
-        virtual void s22();
-        virtual void s23();
-        virtual void s24();
-        virtual void s25();
-        virtual void s26();
-        virtual void s27();
-        virtual void s28();
-        virtual float Radius(); } *src;   // +0x80
-    SteerVec out;                                              // +0x84
+    cSPVector3 mFrom;                                            // +0x00
+    uint32_t mPad0c[5];
+    cSPVector3 mTo;                                              // +0x20
+    uint32_t mPad2c[0x15];
+    SteerTarget* mpTarget;                                       // +0x80
+    SteerVec mRequests;                                          // +0x84
 };
 
-struct Vec3 { float x, y, z; };
-struct Vec4 { float x, y, z, r; };
-
 struct PointVec {
-    Vec3* mpBegin; Vec3* mpEnd; Vec3* mpCap;
-    PointVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    PointVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~PointVec() { if (mpBegin) free(mpBegin); }
 };
 
-struct Zone {
-    uint32_t pad[0x258 / 4];
-    float rMin;     // +0x258
-    float rMax;     // +0x25c
-    void FillPoints(PointVec* v);
+struct S {
+    void FillPoints(void* points);                               // 0x00bed3c0
+};
+
+struct Zone : S {
+    uint32_t mPad00[0x258 / 4];
+    float rMin;                                                  // +0x258
+    float rMax;                                                  // +0x25c
+};
+
+struct Obstacle {
+    cSPVector3 mPosition;                                        // +0x00
+    float mRadius;                                               // +0x0c
 };
 
 struct Avoider {
@@ -94,122 +98,104 @@ struct Avoider {
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
     virtual void v20(); virtual void v21();
-    virtual Vec3* GetPosition(Vec3* out);   // +0x58
+    virtual cSPVector3 GetPosition();                            // slot 22 (+0x58)
     virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
-    virtual Zone* GetZone();                // +0x6c
-    uint32_t pad[14];
-    Vec4* mpObsBegin;                       // +0x3c
-    Vec4* mpObsEnd;                         // +0x40
+    virtual Zone* GetZone();                                     // slot 27 (+0x6c)
+    uint32_t mPad04[14];
+    Obstacle* mpObstaclesBegin;                                  // +0x3c
+    Obstacle* mpObstaclesEnd;                                    // +0x40
     void Avoid(SteerCtx* ctx);
 };
 
-static inline float len3(float x, float y, float z) { return sqrtf(x * x + z * z + y * y); }
+// How close to an obstacle, or to the ring around a zone, the steering starts.
+static const float kAvoidDistance = 4.0f;
 
+// @ 0x00c015e0
 void Avoider::Avoid(SteerCtx* ctx)
 {
-    Vec3 A, B, dir, an;
-    A.x = ctx->px; A.y = ctx->py; A.z = ctx->pz;
-    B.x = ctx->tx; B.y = ctx->ty; B.z = ctx->tz;
-    const float selfR = ctx->src->Radius();
+    cSPVector3 from(ctx->mFrom);
+    cSPVector3 to(ctx->mTo);
+    float ownRadius = ctx->mpTarget->GetRadius();
+    cSPVector3 direction(Normalized(to - from));
+    cSPVector3 up = Normalized(from);
 
-    dir.x = B.x - A.x; dir.y = B.y - A.y; dir.z = B.z - A.z;
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.z * dir.z + dir.y * dir.y + 1e-8f);
-    dir.x = inv * dir.x; dir.y = dir.y * inv; dir.z = dir.z * inv;
-    float inv2 = 1.0f / sqrtf(A.x * A.x + A.y * A.y + A.z * A.z + 1e-8f);
-    an.x = A.x * inv2; an.y = A.y * inv2; an.z = A.z * inv2;
-
-    int count = (int)(mpObsEnd - mpObsBegin);
+    const int count = (int)(mpObstaclesEnd - mpObstaclesBegin);
     for (int i = 0; i < count; ++i) {
-        const Vec4& o = mpObsBegin[i];
-        float ox = o.x, oy = o.y, oz = o.z, orad = o.r;
-        float ex = ox - A.x, ey = oy - A.y, ez = oz - A.z;
-        float d2 = ex * ex + ez * ez + ey * ey;
-        float gap = (sqrtf(d2) - orad) - selfR;
+        const Obstacle& obstacle = mpObstaclesBegin[i];
+        const cSPVector3 center = obstacle.mPosition;
+        const float radius = obstacle.mRadius;
+        cSPVector3 delta(center - from);
+        float gap = Length(delta) - radius - ownRadius;
         if (gap > 0.0f) {
-            if (gap < 4.0f) {
-            if (ex * dir.x + ez * dir.z + ey * dir.y > 0.0f) {
-                float fx = ox - B.x, fy = oy - B.y, fz = oz - B.z;
-                float d2b = fx * fx + fz * fz + fy * fy;
-                float db = sqrtf(d2b);
-                if (db >= 1.0f) {
-                    bool skip = false;
-                    if (db < orad + 4.0f) {
-                        float i1 = 1.0f / sqrtf(d2b + 1e-8f);
-                        float i0 = 1.0f / sqrtf(d2 + 1e-8f);
-                        if ((ez * i0) * (fz * i1) + (ey * i0) * (fy * i1) + (i0 * ex) * (i1 * fx) > 0.9f)
-                            skip = true;
-                    }
-                    if (!skip) {
-                        ctx->out.push_back();
-                        SteerEntry* e = ctx->out.mpEnd - 1;
-                        float cx = an.z * dir.y - an.y * dir.z;
-                        float cy = dir.z * an.x - an.z * dir.x;
-                        float cz = an.y * dir.x - dir.y * an.x;
-                        e->type = 2;
-                        if (ez * cz + ey * cy + ex * cx > 0.0f) {
-                            cx *= -1.0f; cy *= -1.0f; cz *= -1.0f;
-                        }
-                        float s = 4.0f - gap;
-                        e->x = cx * s; e->y = cy * s; e->z = cz * s;
-                        if (gap < 1.0f)
-                            e->flag = 2;
-                    }
+            // Not touching it yet: sidestep when it is close, ahead, and not right behind the goal.
+            if (gap < kAvoidDistance && Dot(direction, delta) > 0.0f) {
+                cSPVector3 goalDelta(center - to);
+                float goalDistance = Length(goalDelta);
+                if (goalDistance < 1.0f)
+                    continue;
+                if (goalDistance < radius + kAvoidDistance) {
+                    const cSPVector3 goalDir = Normalized(goalDelta);
+                    const cSPVector3 obstacleDir = Normalized(delta);
+                    if (goalDir.x * obstacleDir.x + goalDir.y * obstacleDir.y + goalDir.z * obstacleDir.z > 0.9f)
+                        continue;
                 }
+                ctx->mRequests.push_back();
+                Elem44& request = ctx->mRequests.back();
+                cSPVector3 side = Cross(direction, up);
+                request.mType = 2;
+                if (Dot(center - from, side) > 0.0f)
+                    side *= -1.0f;
+                side *= kAvoidDistance - gap;
+                Copy(request.mPosition, side);
+                if (gap < 1.0f)
+                    request.mFlag = 2;
             }
-            }
-        } else {
-            float fx = ox - B.x, fy = oy - B.y, fz = oz - B.z;
-            if (orad < sqrtf(fx * fx + fy * fy + fz * fz)) {
-                ctx->out.push_back();
-                SteerEntry* e = ctx->out.mpEnd - 1;
-                e->type = 4;
-                e->x = ox; e->y = oy; e->z = oz;
-                e->flag = 2;
-                e->w = 2.0f;
-            }
+        } else if (Length(to - center) > radius) {
+            // Inside it: move away from its center.
+            ctx->mRequests.AppendRequest();
+            Elem44& request = ctx->mRequests.back();
+            request.mType = 4;
+            Copy(request.mPosition, center);
+            request.mFlag = 2;
+            request.mWeight = 2.0f;
         }
     }
 
     Zone* zone = GetZone();
-    if (!zone) return;
-    Vec3 tmp;
-    Vec3* pos = GetPosition(&tmp);
-    float r1 = zone->rMin;
-    float pdx = A.x - pos->x, pdy = A.y - pos->y, pdz = A.z - pos->z;
-    float dist = sqrtf(pdx * pdx + pdz * pdz + pdy * pdy);
-    if (!(dist > r1 - 4.0f)) return;
-    float r2 = zone->rMax;
-    if (!(r2 + 4.0f > dist)) return;
-
-    static PointVec pts;
-    zone->FillPoints(&pts);
-    int n = (int)(pts.mpEnd - pts.mpBegin);
-    int j = 0;
-    if (n > 0) {
-        float thresh = r2 - r1;
-        const Vec3* p = pts.mpBegin;
-        do {
-            float qx = A.x - p->x, qy = A.y - p->y, qz = A.z - p->z;
-            if (thresh > sqrtf(qx * qx + qz * qz + qy * qy)) break;
-            ++j; ++p;
-        } while (j < n);
-    }
-    if (j == n) {
-        ctx->out.push_back();
-        SteerEntry* e = ctx->out.mpEnd - 1;
-        e->type = 4;
-        Vec3* q = GetPosition(&tmp);
-        e->x = tmp.x; e->y = tmp.y; e->z = tmp.z;
-        (void)q;
-        if (r1 > dist) {
-            e->w = (4.0f - (r1 - dist)) * 0.25f;
-        } else if (dist > r2) {
-            e->w = (4.0f - (r2 - dist)) * 0.25f;
-        } else {
-            e->w = -1.0f;
+    if (zone) {
+        float distance = Distance(from, GetPosition());
+        const float rMin = zone->rMin;
+        if (distance > rMin - kAvoidDistance) {
+            const float rMax = zone->rMax;
+            float outerEdge = rMax + kAvoidDistance;
+            if (distance < outerEdge) {
+                static PointVec points;
+                zone->FillPoints(&points);
+                int count = (int)(points.mpEnd - points.mpBegin);
+                int i;
+                for (i = 0; i < count; ++i) {
+                    if (Distance(from, points.mpBegin[i]) < rMax - rMin)
+                        break;
+                }
+                if (i == count) {
+                    ctx->mRequests.AppendRequest();
+                    Elem44& request = ctx->mRequests.back();
+                    request.mType = 4;
+                    const cSPVector3 center = GetPosition();
+                    Copy(request.mPosition, center);
+                    if (distance < rMin)
+                        request.mWeight = (kAvoidDistance - (rMin - distance)) * 0.25f;
+                    else if (distance > rMax)
+                        request.mWeight = (distance - rMax) * 0.25f;
+                    else
+                        request.mWeight = -1.0f;
+                }
+            }
         }
     }
 }
+
+struct Vec3 { float x, y, z; };
 
 // ===========================================================================
 // Lane maintenance (slice functions 0x00c01ce0 .. 0x00c024f0).

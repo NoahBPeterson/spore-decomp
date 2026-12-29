@@ -509,12 +509,12 @@ struct MeshBuild {
     void Build();  // 0x00723140
 };
 
-struct InsBE;
+struct InsBE { int first, second; };
 struct PairVec {
     void DoInsertValues(InsBE* pos, uint32_t n, const InsBE& value);  // 0x00740b00
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCapacity;
+    InsBE* mpBegin;
+    InsBE* mpEnd;
+    InsBE* mpCapacity;
     int mAlloc[2];
     Vec24 mVerts;
     char* mVertsCap;
@@ -526,8 +526,8 @@ struct PairVec {
     int mField38;
     uint8_t mFlag3C;
     PairVec() {
-        mpBegin = mpEnd = mpCapacity = 0;
-        mVerts.mpBegin = mVerts.mpEnd = 0;
+        mpCapacity = mpEnd = mpBegin = 0;
+        mVerts.mpEnd = mVerts.mpBegin = 0;
         mVertsCap = 0;
         mCount = 0;
         mField2C = 0;
@@ -539,7 +539,6 @@ struct PairVec {
         if (mVerts.mpBegin && ((int*)mVerts.mpBegin)[-1] != 0) EASTL_allocator_deallocate(mVerts.mpBegin);
         if (mpBegin && ((int*)mpBegin)[-1] != 0) EASTL_allocator_deallocate(mpBegin);
     }
-    __forceinline void Insert(char* pos, uint32_t n, const void* val) { DoInsertValues((InsBE*)pos, n, *(const InsBE*)val); }  // 0x00740b00
     void Erase(char* first, char* last);                                    // 0x00d018d0
     void Fill(int a, int count, int type, uint32_t* idx, void* data, int z);// 0x00720290
     void Clear2();                                                          // 0x007204c0
@@ -1450,42 +1449,40 @@ inline void SP::cHeap::Delete(SP::cHeapEntry* e)
 }
 
 // @ 0x00720f40
-void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
+void cMeshClusterer::MergeEdgeLists(int kept, int merged)
 {
-    cFaceCluster* fa = &mFaceClusters.mpBegin[param_2];
-    cFaceCluster* fb = &mFaceClusters.mpBegin[param_3];
+    cFaceCluster* fa = &mFaceClusters[kept];
+    cFaceCluster* fb = &mFaceClusters[merged];
 
     int e = fb->mFirstEdge;
     while (e >= 0) {
-        unsigned n1 = mDualEdges.size();
-        unsigned r;
-        if (n1 & 0x10) r = (unsigned)e % n1;
-        else if (n1 & 0x20) r = (unsigned)e % n1;
-        else r = (unsigned)e % n1;
-        cDualEdge* de = &mDualEdges[r];
-        unsigned n2 = mDualEdges.size();
-        unsigned q;
-        if (n2 & 0x10) q = (unsigned)e / n2;
-        else if (n2 & 0x20) q = (unsigned)e / n2;
-        else q = (unsigned)e / n2;
+        unsigned count = mDualEdges.size();
+        unsigned index;
+        if (count & 0x10) index = (unsigned)e % count;
+        else index = (unsigned)e % count;
+        cDualEdge* de = &mDualEdges[index];
+        unsigned q = (unsigned)e / mDualEdges.size();
         e = de->mNextEdges[q];
-        mFaceClusters.mpBegin[de->mClusters[q ^ 1]].mPreviousDE = 0;
+        int other = de->mClusters[q ^ 1];
+        mFaceClusters[other].mPreviousDE = 0;
     }
 
     int* plink = &fa->mFirstEdge;
+    int next;
 
-    for (e = *plink; e >= 0; e = param_3) {
+    for (e = *plink; e >= 0; e = next) {
         cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
         unsigned q = (unsigned)e / mDualEdges.size();
         int* pe = &de->mNextEdges[q];
-        param_3 = *pe;
+        next = *pe;
         if (de->mHeapIndex < 0) {
-            if ((size_t)plink & 0x100) *plink = param_3;
-            else *plink = param_3;
+            if ((size_t)plink & 0x100) *plink = next;
+            else if ((size_t)plink & 0x200) *plink = next;
+            else *plink = next;
         } else {
             int other = de->mClusters[q ^ 1];
-            mFaceClusters.mpBegin[other].mPreviousDE = de;
-            UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+            mFaceClusters[other].mPreviousDE = de;
+            UpdateDualEdge(*fa, mFaceClusters[other], de);
             mEdgeHeap.Update(de);
             plink = pe;
         }
@@ -1493,25 +1490,23 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
 
     e = fb->mFirstEdge;
     *plink = e;
-    for (; e >= 0; e = param_3) {
+    for (; e >= 0; e = next) {
         cDualEdge* de = &mDualEdges[(unsigned)e % mDualEdges.size()];
         unsigned q = (unsigned)e / mDualEdges.size();
         int* pe = &de->mNextEdges[q];
-        param_3 = *pe;
+        next = *pe;
         if (de->mHeapIndex < 0) {
-            *plink = param_3;
+            *plink = next;
         } else {
             int other = de->mClusters[q ^ 1];
-            if (mFaceClusters.mpBegin[other].mPreviousDE != 0) {
+            if (mFaceClusters[other].mPreviousDE != 0) {
                 mEdgeHeap.Delete(de);
-                *plink = param_3;
+                *plink = next;
             } else {
-                de->mClusters[q] = param_2;
-                UpdateDualEdge(*fa, mFaceClusters.mpBegin[other], de);
+                de->mClusters[q] = kept;
+                UpdateDualEdge(*fa, mFaceClusters[other], de);
                 mEdgeHeap.Update(de);
-                if ((size_t)pe & 0x100) plink = pe;
-                else if ((size_t)pe & 0x200) plink = pe;
-                else plink = pe;
+                plink = pe;
             }
         }
     }
@@ -2350,14 +2345,13 @@ void Vec56::DoAssign(const Xform56* first, const Xform56* last, int)
 // @ 0x00723cf0
 void PairVec::Reset(uint32_t nVerts, uint32_t nPairs, int a, int b, uint8_t flag)
 {
-    char* pEnd = mpEnd;
-    struct Pair8 { int first, second; };
-    uint32_t size = (uint32_t)((Pair8*)pEnd - (Pair8*)mpBegin);  // signed ptrdiff (sar), then unsigned compare
+    InsBE* pEnd = mpEnd;
+    uint32_t size = pEnd - mpBegin;
     if (nPairs > size) {
-        char tmp[8];
-        Insert(pEnd, nPairs - size, tmp);
+        InsBE tmp;
+        DoInsertValues(pEnd, nPairs - size, tmp);
     } else {
-        Erase(mpBegin + nPairs * 8, pEnd);
+        Erase(reinterpret_cast<char*>(mpBegin + nPairs), reinterpret_cast<char*>(pEnd));
     }
     mVerts.resize(nVerts);
     mCount = nPairs;
@@ -2382,6 +2376,25 @@ __forceinline SP::cIndexArrayRef& SP::cIndexArrayRef::operator=(const SP::cIndex
 template <>
 inline eastl::vector<int, eastl::sp_vector_allocator>::~vector() {}
 
+struct RemapIndices : eastl::VectorBase<uint32_t, eastl::sp_vector_allocator> {
+    uint32_t* DoAllocate(unsigned n) {
+        const uint32_t bytes = n * sizeof(uint32_t);
+        return (uint32_t*)EASTL_allocator_allocate(bytes, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
+    }
+    __forceinline explicit RemapIndices(unsigned n) {
+        uint32_t*& begin = mpBegin;
+        begin = n ? DoAllocate(n) : 0;
+        mpCapacity = mpBegin + n;
+        for (uint32_t i = 0; i < n; ++i)
+            begin[i] = 0;
+        mpEnd = mpCapacity;
+    }
+    ~RemapIndices() {
+        if (mpBegin && mpBegin[-1])
+            EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
 // @ 0x00723d60
 void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
 {
@@ -2389,8 +2402,9 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
 
     int key = LookupView(mesh, 1, 0, 0, 0xe);
     if (key >= 0) {
+        int i = 0;
         int nItems = (int)(mesh->mSections.mpEnd - mesh->mSections.mpBegin);
-        for (int i = 0; i < nItems; ++i) {
+        for (; i < nItems; ++i) {
             int j = FindViewSlot(mesh, i, key);
             if (j < 0) continue;
             SP::cMDSection* item = &mesh->mSections.mpBegin[i];
@@ -2414,14 +2428,14 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
 
             pv.Reset(1, item->mNumVertices, 0, 0, 0);
             for (int p = 0; p < pv.mCount; ++p) {
-                ((int*)pv.mpBegin)[p * 2] = -1;
-                ((int*)pv.mpBegin)[p * 2 + 1] = -1;
+                pv.mpBegin[p].first = -1;
+                pv.mpBegin[p].second = -1;
             }
 
             SP::cEltArrayRef tmp(item->mVertIndices.mNumElts, 0, 8, 8, 0, false);
             AllocViewE(&tmp);
 
-            ZeroVecU32 map((uint32_t)item->mVertIndices.mNumElts);
+            RemapIndices map(item->mVertIndices.mNumElts);
 
             int n = item->mVertIndices.mNumElts;
             SP::cIndexArrayRef& itemIdx = item->mVertIndices;
@@ -2436,12 +2450,7 @@ void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh)
 
             pv.Fill(0, count, 3, map.mpBegin, tmp.mData, 0);
             pv.Clear2();
-            {
-                struct Pair8 { int a, b; };
-                Pair8* b = (Pair8*)pv.mpBegin;
-                Pair8* e = (Pair8*)pv.mpEnd;
-                pv.mpEnd = (char*)(e - (e - b));
-            }
+            pv.mpEnd -= pv.mpEnd - pv.mpBegin;
             StoreViewE(mesh, 0x16, i, 0xf, 7, &tmp);
         }
     }

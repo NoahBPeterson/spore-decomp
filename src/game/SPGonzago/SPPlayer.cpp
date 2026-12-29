@@ -5596,10 +5596,14 @@ struct tCreaturePart_s00c7a1f0 {
     uint32_t mnParent;                           // +0x0c
     char mPad10[0x1d8 - 0x10];
 };
+struct tCreaturePartVector_s00c7a1f0 {           // eastl::vector's begin and end
+    tCreaturePart_s00c7a1f0* mpBegin;
+    tCreaturePart_s00c7a1f0* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
 struct tCreatureParts_s00c7a1f0 {
     char mPad00[0x98];
-    tCreaturePart_s00c7a1f0* mpBegin;            // +0x98
-    tCreaturePart_s00c7a1f0* mpEnd;              // +0x9c
+    tCreaturePartVector_s00c7a1f0 mParts;        // +0x98
 };
 struct IPartProperties_s00c7a1f0 {
     virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
@@ -5625,8 +5629,8 @@ extern "C" void __fastcall FUN_00c7a1f0(char* self, int edx_unused, int a4)
         return;
 
     tPartCounts_s00c7a1f0 counts;
-    const tCreaturePart_s00c7a1f0* const parts = creature->mpBegin;
-    for (uint32_t i = 0, n = (uint32_t)(creature->mpEnd - creature->mpBegin); i < n; ++i) {
+    const tCreaturePart_s00c7a1f0* const parts = creature->mParts.mpBegin;
+    for (uint32_t i = 0, n = creature->mParts.size(); i < n; ++i) {
         const tCreaturePart_s00c7a1f0& part = parts[i];
         if (part.mnParent >= i)
             ++counts[MakeItemID_s00c7a1f0(part.mInstance, part.mGroup)];

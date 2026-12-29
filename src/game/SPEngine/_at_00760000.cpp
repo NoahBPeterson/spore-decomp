@@ -769,8 +769,6 @@ struct cRTTCapture : RefCountV, IHandlerRC {
     void TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last);
     // @ 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
     bool TakeSnapshot(const char* name, unsigned resolution, unsigned width, int kind, bool allLayers, bool highQuality, bool offScreen);
-    // @ 0x0076c210  Message-driven capture entry (1 arg).
-    bool HandleCaptureMessage(void* payload);
     // 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
     bool HandleMessage(unsigned int message, void* data);
 };
@@ -2858,122 +2856,6 @@ bool cRTTCapture::TakeSnapshot(const char* name, unsigned resolution, unsigned w
     return true;
 }
 
-
-// @ 0x0076c210
-bool cRTTCapture::HandleCaptureMessage(void* payload)
-{
-    void* appCheck = SP::GraphicsSystem();
-    if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck)) {
-        void* ms = SP::MessageServer();
-        ((FnI3)(*(void***)ms)[0x14 / 4])(ms, (int)payload, 0, 0);
-        return false;
-    }
-
-    // One-shot capture raster (0x140-byte D350 object).
-    void* raster;
-    {
-        void* raw = operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        raster = raw ? new (raw) Resource_0076b350 : 0;
-    }
-    if (raster)
-        ((FnP0)(*(void***)raster)[0])(raster);
-
-    cRenderTargetRectID rect;
-    rect.mPageID = -1;
-    rect.mAllocID = -1;
-
-    void* gfx = mGraphicsSystem;
-    ((FnP0)(*(void***)gfx)[0x88 / 4])(gfx);
-    ((FnPp)(*(void***)gfx)[0xcc / 4])(gfx, &rect);
-
-    void* mgr = Renderer_0067dd50();
-
-    // Completion job object (vtable + refcount set up inline).
-    DriveObj* job = (DriveObj*)operator new[](0x20, "Graphics", 0, 0, 0, 0);
-    if (job) {
-        job->mField18 = 0;
-        job->mVtbl = (void*)0x13eb90c;
-        job->mRefCount = 0;
-        job->mVtbl = (void*)0x1452a38;
-    }
-    if (job)
-        ((FnP0)(*(void***)job)[1])(job);
-    job->mField08 = (int)payload;
-
-    // Three helper objects dispatched by scene-view item type.
-    void* oA;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oA = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oA)
-        ((FnP0)(*(void***)oA)[0])(oA);
-    void* oB;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oB = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oB)
-        ((FnP0)(*(void***)oB)[0])(oB);
-    void* oC;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oC = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oC)
-        ((FnP0)(*(void***)oC)[0])(oC);
-
-    {
-        void* app = SP::App();
-        void* src = ((FnP0)(*(void***)app)[0x50 / 4])(app);
-        src = ((FnP0)(*(void***)src)[0x1c / 4])(src);
-        CopyFrom76b8(mSnapshotViewer, 0, src);
-    }
-    Color4 color = { 0.0f, 0.0f, 0.0f, 0.0f };
-    ((SP::cViewer*)mSnapshotViewer)->SetClearColor(*(const cSPColorRGBA*)&color);
-
-    int count = ((FnI0)(*(void***)mgr)[0x68 / 4])(mgr);
-    for (int i = 0; i < count; ++i) {
-        int* item = (int*)((FnItem)(*(void***)mgr)[0x70 / 4])(mgr, i);
-        int type = item[1];
-        if (type < 8)
-            ((BObjFns*)oA)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
-        else if (type == 8)
-            ((BObjFns*)oB)->SetLayer((RefCountedAt8_s760ea0*)item[0], 8, item[2]);
-        else if ((unsigned)type <= 0x1a)
-            ((BObjFns*)oC)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
-    }
-
-    Ctor76b460(raster, 0, &rect, oA, oB, oC, 0, 0, 0, 0, 0, 2, 0);
-    job->mField10 = (int)raster;
-
-    SnapshotMsg msg;
-    msg.mField00 = 1;
-    msg.mField04 = 0;
-    msg.mField08 = 0;
-    msg.mField0C = 0;
-    msg.mField10 = 0;
-    msg.mMsgID = 0x3ea7e1b;
-    msg.mJob = job;
-    msg.mViewer = mSnapshotViewer;
-    msg.mField20 = 0;
-    msg.mField24 = 0;
-    msg.mField28 = 0;
-    ((FnSend)(*(void***)mgr)[0x78 / 4])(mgr, raster, 0, &msg);
-    ((FnP1)(*(void***)mGraphicsSystem)[0x48 / 4])(mGraphicsSystem, 1);
-
-    if (oC)
-        ((FnP0)(*(void***)oC)[1])(oC);
-    if (oB)
-        ((FnP0)(*(void***)oB)[1])(oB);
-    if (oA)
-        ((FnP0)(*(void***)oA)[1])(oA);
-    if (job)
-        ((FnP0)(*(void***)job)[2])(job);
-    if (raster)
-        ((FnP0)(*(void***)raster)[1])(raster);
-    return true;
-}
 
 struct R_s0076cc00 {
     static unsigned char g_013eb8a4[];
