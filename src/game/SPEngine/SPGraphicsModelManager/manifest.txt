@@ -192,3 +192,5 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?BoxAgainstModel@cModelWorld@SP@@UAE_NABUcSPBoundingBox@@PAUcMWModel@2@ABUcMWPickInfo@2@@Z  0074a070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FilterModelShape@@YA_NPBUcMWModelInternal@SP@@ABUcSPVector3@@MABUcMWPickInfo@2@@Z  00748530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747340  00747340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Update@cModelWorld@SP@@QAEXMM@Z  00752620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Update@LoadQueue@BackgroundLoad@@QAEXXZ  00751de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

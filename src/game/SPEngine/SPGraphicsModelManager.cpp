@@ -9088,11 +9088,79 @@ void MWGroupDtorStub::F()
 }
 }  // namespace SP
 
+namespace BackgroundLoad {
+// A model that waits for a free loading slot; eastl::deque keeps them in blocks of eight.
+struct Counter {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct QueuedModel {                         // 0x1c bytes
+  void* mpModel;                             // +0x00
+  Counter* mpCounter;                        // +0x04
+  uint32_t mUnknown08[5];
+  __forceinline ~QueuedModel() { Counter* const counter = mpCounter; if (counter) counter->Release(); }
+};
+struct QueueIterator {
+  QueuedModel* mpCurrent;
+  QueuedModel* mpBegin;
+  QueuedModel* mpEnd;
+  QueuedModel** mpArray;
+  __forceinline void SetSubarray(QueuedModel** array)
+  {
+    mpArray = array;
+    mpBegin = *array;
+    mpEnd = mpBegin + 8;
+  }
+};
+struct Queue {
+  QueuedModel** mpPtrArray;
+  uint32_t mnPtrArraySize;
+  QueueIterator mBegin;                      // +0x08
+  QueueIterator mEnd;                        // +0x18
+  __forceinline bool empty() const { return mBegin.mpCurrent == mEnd.mpCurrent; }
+  __forceinline QueuedModel& front() { return *mBegin.mpCurrent; }
+  __forceinline void pop_front()
+  {
+    if ((mBegin.mpCurrent + 1) != mBegin.mpEnd)
+      (mBegin.mpCurrent++)->~QueuedModel();
+    else {
+      mBegin.mpCurrent->~QueuedModel();
+      if (mBegin.mpBegin)
+        operator_delete__(mBegin.mpBegin);
+      mBegin.SetSubarray(mBegin.mpArray + 1);
+      mBegin.mpCurrent = mBegin.mpBegin;
+    }
+  }
+};
+struct LoadQueue {
+  World* mpWorld;                            // +0x000
+  cFeedbackJobs mSlots[8];                   // +0x004
+  Queue mWaiting;                            // +0x284
+  void Update();
+};
+}
+
 // @ 0x00751de0
-namespace SP {
-void FUN_00751de0(void* self)
-{ (void)self; }
-}  // namespace SP
+// Finishes the loads that are ready and gives the free slots to the models that wait.
+void BackgroundLoad::LoadQueue::Update()
+{
+  for (int i = 0; i < 8; ++i) {
+    cFeedbackJobs& slot = mSlots[i];
+    if (slot.mbStarted) {
+      const int status = ((SP::cJob*)slot.mJobB.mp)->GetStatus();
+      switch (status) {
+      case 7:
+      case 8:
+        mpWorld->FinishBackgroundLoad((BackgroundLoad::Entry*)&slot);
+        break;
+      }
+    }
+    while (!slot.mbStarted && !mWaiting.empty()) {
+      slot.Start((void**)&mWaiting.front());
+      mWaiting.pop_front();
+    }
+  }
+}
 
 namespace SP {
 // vector<cSPTransform>::resize
@@ -9152,11 +9220,13 @@ void cModelWorld_Shutdown(void* self)
 { (void)self; }
 }  // namespace SP
 
-// @ 0x00752620
+struct CountedRef;
+template <class T, int N> struct RefCountVector { void resize(unsigned int n); };        // 0x00473270
+
 // Stand-in reconstruction of SP::cModelWorld::Update.  The retail layout of the
 // world/model/group records is local to this function; the real SP::cModelWorld
 // header does not expose all of these fields, so the retail shapes are kept as
-// address-suffixed stand-ins.  This function is not yet byte-exact.
+// address-suffixed stand-ins.
 namespace {
 struct Vector3_s00752620 {
     float x, y, z;
@@ -9201,25 +9271,6 @@ struct bitset32_s00752620 {
     bitset32_s00752620& operator^=(const bitset32_s00752620& o) { mWord ^= o.mWord; return *this; }
 };
 inline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r ^= b; return r; }
-struct IEffect_s00752620 {
-    virtual void v00(); virtual void v04();
-    virtual void Start(int);                  // +8
-    virtual void Stop(int);                   // +0xc
-    virtual void v10(); virtual void v14();
-    virtual void SetTransform(const cSPTransform_s00752620& t); // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void SetHidden(int hidden);       // +0x30
-};
-struct cEffectEntry_s00752620 {                         // 0x48 bytes
-    IEffect_s00752620* mpEffect;
-    cSPTransform_s00752620 mTransform;                  // +4
-    bool mbActive;                            // +0x3c
-    char pad[0x48 - 0x3d];
-};
-struct cEffectInfo_s00752620 {
-    char pad[8];
-    cEffectEntry_s00752620 mEntries[1];                 // +8, terminated by a null effect
-};
 struct cMWLightInfo_s00752620 {
     int mCount;                               // +0
     float* mIntensities;                      // +4
@@ -9269,7 +9320,7 @@ struct cMWModelInternal_s00752620 {
     char pad98[0xb4 - 0x98];
     cModelInstance_s00752620* mModelInstance[4];        // +0xb4
     char padc4[0xdc - 0xc4];
-    cEffectInfo_s00752620* mEffects;                    // +0xdc
+    cModelEffectEntry* mEffects;                    // +0xdc
     cMWLightInfo_s00752620* mLights;                    // +0xe0
     char pade4[0x11c - 0xe4];
     float mTimeScale;                         // +0x11c
@@ -9286,18 +9337,19 @@ struct cGroupElement_s00752620 {                        // 0x3c bytes
     cMWModel_s00752620* mpModel;
     cSPTransform_s00752620 mTransform;                  // +4
 };
+struct GroupElements_s00752620 {                       // eastl::vector<cGroupElement>
+    cGroupElement_s00752620* mpBegin;
+    cGroupElement_s00752620* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cGroupElement_s00752620& operator[](int i) { return mpBegin[i]; }
+};
 struct cMWGroupInternal_s00752620 {
     cMWGroupInternal_s00752620* mpNext;
     cMWGroupInternal_s00752620* mpPrev;
     char pad08[8];
     cSPTransform_s00752620 mTransform;                  // +0x10
     char pad48[4];
-    cGroupElement_s00752620* mElemsBegin;               // +0x4c
-    cGroupElement_s00752620* mElemsEnd;                 // +0x50
-};
-struct cHierGrid_s00752620 {
-    int Insert(float radius, const Vector3_s00752620& pos, cMWModelInternal_s00752620* m);   // 0x703d50
-    void Update(int id, float radius, const Vector3_s00752620& pos);              // 0x703b60
+    GroupElements_s00752620 mElems;                     // +0x4c
 };
 struct cPreloadModel_s00752620;
 struct IModelOwner_s00752620;
@@ -9333,7 +9385,7 @@ struct IModelOwner_s00752620 {
     virtual void v140(); virtual void v144(); virtual void v148(); virtual void v14c();
     virtual void v150(); virtual void v154(); virtual void v158(); virtual void v15c();
     virtual void v160(); virtual void v164(); virtual void v168(); virtual void v16c();
-    virtual void DestroyModel(cPreloadModel_s00752620* m, int flag); // +0x170
+    virtual void DestroyModel(cPreloadModel_s00752620* m, bool flag); // +0x170
 };
 inline void cPreloadModel_s00752620::Release()
 {
@@ -9364,7 +9416,10 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
     ModelPtr_s00752620* mpCapacity;
     int mAllocator[2];
     void DoInsertValue(ModelPtr_s00752620* position, const ModelPtr_s00752620& value); // 0x423c40
-    void resize(int n);                                            // 0x473270
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    ModelPtr_s00752620* begin() { return mpBegin; }
+    ModelPtr_s00752620& operator[](uint32_t i) { return mpBegin[i]; }
     void push_back(const ModelPtr_s00752620& value)
     {
         if (mpEnd < mpCapacity) {
@@ -9378,9 +9433,6 @@ struct ModelPtrVector_s00752620 {                       // eastl::vector<AutoRef
             DoInsertValue(mpEnd, value);
     }
 };
-struct cLoadQueue_SP_s00752620 {
-    void Update();  // 0x751de0
-};
 struct cDirectPropertyList_s00752620 { char pad[0x3c]; char* mpData; };
 extern cDirectPropertyList_s00752620* sAppProperties_s00752620;  // 0x15fd918
 extern uint32_t g_FrameCounter_s00752620;                // 0x16f8cf8
@@ -9392,7 +9444,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1c;
     bool mActive;                             // +0x1d
     char pad1e[0x118 - 0x1e];
-    cHierGrid_s00752620 mHierGrid;                      // +0x118
+    char mHierGrid[1];                                  // +0x118 (SP::cHierGrid)
     char pad119[0x13c - 0x119];
     void* mGridBegin;                         // +0x13c
     void* mGridEnd;                           // +0x140
@@ -9407,7 +9459,7 @@ struct cModelWorldInternal_s00752620 {
     char pad1d0[0x2b8 - 0x1d0];
     float mLODScale;                          // +0x2b8
     char pad2bc[0x314 - 0x2bc];
-    cLoadQueue_SP_s00752620 mLoadQueue;                 // +0x314
+    char mLoadQueue[1];                                 // +0x314
     char pad315[0x5cc - 0x315];
     bool mPreloadsDirty;                      // +0x5cc
     ModelPtrVector_s00752620 mPreloadModels[16];        // +0x5d0
@@ -9427,22 +9479,66 @@ struct cModelWorldInternal_s00752620 {
     int mNumModels;                           // +0x89c
 };
 } // anonymous namespace
+struct Point_s00752620 {
+    float x, y, z;
+    Point_s00752620() {}
+    Point_s00752620(float a, float b, float c) { x = a; y = b; z = c; }
+    Point_s00752620(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; }
+    Point_s00752620& operator=(const Point_s00752620& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+static __forceinline Point_s00752620 Rotated(const Point_s00752620& v, const float* m)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    const float *r0 = m, *r1 = m + 3, *r2 = m + 6;
+    return Point_s00752620((r2[0] * z + r1[0] * y) + r0[0] * x, (r0[1] * x + r2[1] * z) + r1[1] * y, (r0[2] * x + r2[2] * z) + r1[2] * y);
+}
+static __forceinline bitset32_s00752620 operator^(const bitset32_s00752620& a, const bitset32_s00752620& b) { bitset32_s00752620 r(a); r.mWord ^= b.mWord; return r; }
+// Moves the loaded models of a preload list to the other list and closes the gaps; returns how many stay.
+static __forceinline int RemoveLoaded_s00752620(ModelPtr_s00752620* first, int count, ModelPtrVector_s00752620& loaded)
+{
+    int keep = 0;
+    ModelPtr_s00752620* const models = first;
+    const int size = count;
+    for (int i = 0; i < size; ++i) {
+        ModelPtr_s00752620& model = models[i];
+        if (!model.mpObject->mFlags.test(14)) {
+            if (keep < i)
+                models[keep] = model;
+            ++keep;
+        } else
+            loaded.push_back(model);
+    }
+    return keep;
+}
+static __forceinline float SampleCurve(const eastl::vector<float, eastl::sp_vector_allocator>& curve, float t)
+{
+    const uint32_t last = curve.size() - 1;
+    if (last == 0)
+        return curve[0];
+    t = (float)last * t;
+    const int index = SseTruncToInt(t);
+    t -= (float)index;
+    if (t > 0.0f)
+        return (curve[index + 1] - curve[index]) * t + curve[index];
+    return curve[index];
+}
 
+// @ 0x00752620
 void SP::cModelWorld::Update(float dt, float highlightDt)
 {
     cModelWorldInternal_s00752620* self = (cModelWorldInternal_s00752620*)this;
-    self->mLoadQueue.Update();
+    ((BackgroundLoad::LoadQueue*)self->mLoadQueue)->Update();
     if (!self->mActive)
         return;
 
     for (cMWGroupInternal_s00752620* group = self->mGroupListFirst; group != (cMWGroupInternal_s00752620*)&self->mGroupListFirst; group = group->mpNext) {
-        int count = (int)(group->mElemsEnd - group->mElemsBegin);
+        GroupElements_s00752620& elems = group->mElems;
+        const int count = elems.size();
         for (int i = 0; i < count; i++) {
-            cGroupElement_s00752620& e = group->mElemsBegin[i];
-            if (e.mpModel) {
+            if (elems[i].mpModel) {
                 cSPTransform_s00752620 t(group->mTransform);
-                t.Accumulate(e.mTransform);
-                group->mElemsBegin[i].mpModel->mTransform = t;
+                t.Accumulate(elems[i].mTransform);
+                elems[i].mpModel->mTransform = t;
             }
         }
     }
@@ -9457,14 +9553,15 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         self->mNumModels++;
         bool changed = model->mLastModificationCount != model->mModel.mTransform.mModificationCount;
         float radius = model->mBoundingRadius * model->mModel.mTransform.mScale;
+        bitset32_s00752620 changedFlags;
+        changedFlags.mWord = model->mLastFlags.mWord ^ model->mModel.mFlags.mWord;
         Vector3_s00752620 pos(model->mModel.mTransform.mOffset);
-        bitset32_s00752620 changedFlags = model->mLastFlags ^ model->mModel.mFlags;
 
         if (self->mGridBegin != self->mGridEnd) {
             if (model->mGridID < 0)
-                model->mGridID = self->mHierGrid.Insert(radius, pos, model);
+                model->mGridID = ((SP::cHierGrid*)self->mHierGrid)->Add(radius, (const ::cSPVector3&)pos, model);
             else if (changed)
-                self->mHierGrid.Update(model->mGridID, radius, pos);
+                ((SP::cHierGrid*)self->mHierGrid)->Update(model->mGridID, radius, (const ::cSPVector3&)pos);
         }
 
         if (lightManager) {
@@ -9491,35 +9588,34 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
 
         if (model->mEffects) {
             if (changed) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
-                for (IEffect_s00752620* effect = e->mpEffect; effect; effect = (++e)->mpEffect) {
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e) {
+                    EA::Swarm::cIVisualEffect* const effect = e->mEffect;
                     cSPTransform_s00752620 t(model->mModel.mTransform);
-                    t.Accumulate(e->mTransform);
-                    effect->SetTransform(t);
+                    t.Accumulate((const cSPTransform_s00752620&)e->mTransform);
+                    effect->SetSourceTransform((const EA::Swarm::cTransform&)t);
                 }
             }
             if (visible != model->mModel.mFlags.test(19)) {
-                cEffectEntry_s00752620* e = model->mEffects->mEntries;
+                cModelEffectEntry* e = model->mEffects;
                 if (visible) {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Start(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Start(EA::Swarm::cIVisualEffect::kHardTransition);
                 } else {
-                    for (; e->mpEffect; e++)
-                        if (e->mbActive)
-                            e->mpEffect->Stop(1);
+                    for (; e->mEffect; ++e)
+                        if (e->mActive)
+                            e->mEffect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
                 }
             }
             if (changedFlags.test(0)) {
-                for (cEffectEntry_s00752620* e = model->mEffects->mEntries; e->mpEffect; e++)
-                    e->mpEffect->SetHidden(!model->mModel.mFlags.test(0));
+                for (cModelEffectEntry* e = model->mEffects; e->mEffect; ++e)
+                    e->mEffect->SetIsHidden(!model->mModel.mFlags.test(0));
             }
         }
         model->mModel.mFlags.set(19, visible);
 
-        cMWLightInfo_s00752620* lights = model->mLights;
-        if (lights) {
-            if (lights->mIDs[0] == -1) {
+        if (model->mLights) {
+            if (model->mLights->mIDs[0] == -1) {
                 Vector3_s00752620 lightPos(model->mModel.mTransform.mOffset);
                 float lightRadius = model->mModel.mTransform.mScale;
                 for (int i = 0; i < model->mLights->mCount; i++) {
@@ -9527,40 +9623,35 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     if (li->mOffsets) {
                         lightPos = li->mOffsets[i];
                         const cSPTransform_s00752620& xf = model->mModel.mTransform;
-                        float x, y, z;
-                        if (xf.mFlags & 2) {
-                            float vz = lightPos.z, vy = lightPos.y, vx = lightPos.x;
-                            const Matrix3_s00752620& m = xf.mRotation;
-                            x = (m.r[2].x * vz + m.r[1].x * vy) + vx * m.r[0].x;
-                            y = (m.r[0].y * vx + m.r[2].y * vz) + m.r[1].y * vy;
-                            z = (m.r[0].z * vx + m.r[2].z * vz) + m.r[1].z * vy;
-                        } else {
-                            z = lightPos.z;
-                            y = lightPos.y;
-                            x = lightPos.x;
+                        float scale = 1.0f;
+                        Point_s00752620 p;
+                        if (xf.mFlags & 2)
+                            p = Rotated(*(Point_s00752620*)&lightPos, (const float*)&xf.mRotation);
+                        else {
+                            p.z = lightPos.z;
+                            p.y = lightPos.y;
+                            p.x = lightPos.x;
                         }
-                        float s = xf.mScale;
-                        x *= s;
-                        y *= s;
-                        z *= s;
-                        lightPos.x = xf.mOffset.x + x;
-                        lightPos.y = xf.mOffset.y + y;
-                        lightPos.z = xf.mOffset.z + z;
+                        scale = xf.mScale;
+                        p.x *= scale;
+                        p.y *= scale;
+                        p.z *= scale;
+                        lightPos.x = xf.mOffset.x + p.x;
+                        lightPos.y = xf.mOffset.y + p.y;
+                        lightPos.z = xf.mOffset.z + p.z;
                     }
                     if (li->mRadii)
                         lightRadius = li->mRadii[i] * model->mModel.mTransform.mScale;
                     float intensity = li->mIntensities ? li->mIntensities[i] : 1.0f;
                     const Vector3_s00752620* color = li->mColors ? &li->mColors[i] : &kDefaultLightColor_s00752620;
-                    model->mLights->mIDs[i] = lightManager->AddLight(&lightPos, color, intensity, lightRadius);
+                    model->mLights->mIDs[i] = self->mpLightManager->AddLight(&lightPos, color, intensity, lightRadius);
                 }
             } else if (changed) {
                 for (int i = 0; i < model->mLights->mCount; i++) {
-                    Vector3_s00752620* offsets = model->mLights->mOffsets;
-                    const Vector3_s00752620& p = offsets
-                        ? offsets[i] + model->mModel.mTransform.mOffset
-                        : Vector3_s00752620(model->mModel.mTransform.mOffset);
-                    Vector3_s00752620 q(p);
-                    lightManager->MoveLight(model->mLights->mIDs[i], &q);
+                    Vector3_s00752620* offsets = (Vector3_s00752620*)model->mLights->mOffsets;
+                    const Vector3_s00752620& translation = *(const Vector3_s00752620*)&model->mModel.mTransform.mOffset;
+                    Vector3_s00752620 q(offsets ? Vector3_s00752620(offsets[i].x + translation.x, offsets[i].y + translation.y, offsets[i].z + translation.z) : Vector3_s00752620(translation));
+                    self->mpLightManager->MoveLight(model->mLights->mIDs[i], (const Vector3_s00752620*)&q);
                 }
             }
         }
@@ -9571,7 +9662,7 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
                     (*it)->OnTransformChanged(&model->mModel);
             }
             if (changedFlags.test(0)) {
-                bool shown = model->mModel.mFlags.test(0);
+                const bool shown = model->mModel.mFlags.test(0);
                 for (IModelListener_s00752620** it = self->mManager->mListeners.mpBegin, **end = self->mManager->mListeners.mpEnd; it != end; ++it)
                     (*it)->OnVisibilityChanged(&model->mModel, shown);
             }
@@ -9580,54 +9671,31 @@ void SP::cModelWorld::Update(float dt, float highlightDt)
         if (changedFlags.test(15))
             model->mLastRenderFrame = frame;
         model->mFade = SseSaturate(((float)(uint32_t)(frame - model->mLastRenderFrame) - 4.0f) * (1.0f / 30.0f), 1.0f);
-        model->mLastFlags = model->mModel.mFlags;
         model->mLastModificationCount = model->mModel.mTransform.mModificationCount;
+        model->mLastFlags = model->mModel.mFlags;
     }
 
-    float t = self->mHighlightTime + highlightDt;
-    self->mHighlightTime = t;
-    if (t > (float)self->mHighlightLengthMS)
-        self->mHighlightAmplitude = self->mHoldAmplitude;
-    float scale = fabsf((sinf(t * self->mHighlightFreq) + 1.0f) * 0.5f) * self->mHighlightAmplitude + 1.0f;
-    if (self->mHighlightCurveBegin != self->mHighlightCurveEnd) {
-        float life = self->mHighlightLife;
-        if (t >= life) {
-            float step = life / (float)(uint32_t)((self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1);
-            self->mHighlightTime = life - (step + step);
-        }
-        int last = (int)(self->mHighlightCurveEnd - self->mHighlightCurveBegin) - 1;
-        float u = self->mHighlightTime / life;
-        if (last == 0)
-            scale = self->mHighlightCurveBegin[0] + 1.0f;
-        else {
-            float f = (float)(uint32_t)last * u;
-            int idx = (int)f;
-            float frac = f - (float)idx;
-            if (frac > 0.0f)
-                scale = (self->mHighlightCurveBegin[idx + 1] - self->mHighlightCurveBegin[idx]) * frac + self->mHighlightCurveBegin[idx] + 1.0f;
-            else
-                scale = self->mHighlightCurveBegin[idx] + 1.0f;
-        }
+    float t = mHighlightTime + highlightDt;
+    mHighlightTime = t;
+    if (t > (float)mHighlightLengthMS)
+        mHighlightAmplitude = mHoldAmplitude;
+    float scale = fabsf((sinf(t * mHightlightFreq) + 1.0f) * 0.5f) * mHighlightAmplitude + 1.0f;
+    if (!mHighlightCurve.empty()) {
+        const float life = mHighlightLife;
+        if (t >= life)
+            mHighlightTime = life - 2.0f * (life / (float)(mHighlightCurve.size() - 1));
+        scale = SampleCurve(mHighlightCurve, mHighlightTime / life) + 1.0f;
     }
     self->mHighlightColor = ColorRGBA_s00752620(scale, scale, scale, 1.0f);
 
     if (self->mPreloadsDirty) {
-        ModelPtrVector_s00752620* vec = self->mPreloadModels;
-        for (int n = 16; n != 0; n--, vec++) {
-            ModelPtr_s00752620* models = vec->mpBegin;
-            if (models == vec->mpEnd)
+        for (int n = 0; n < 16; ++n) {
+            ModelPtrVector_s00752620& vec = self->mPreloadModels[n];
+            ModelPtrVector_s00752620& loaded = self->mLoadedPreloadModels[n];
+            if (self->mPreloadModels[n].begin() == self->mPreloadModels[n].mpEnd)
                 continue;
-            int size = (int)(vec->mpEnd - models);
-            int keep = 0;
-            for (int i = 0; i < size; i++) {
-                if (!models[i].mpObject->mFlags.test(14)) {
-                    if (keep < i)
-                        models[keep] = models[i];
-                    keep++;
-                } else
-                    vec[16].push_back(models[i]);
-            }
-            vec->resize(keep);
+            const int keep = RemoveLoaded_s00752620(vec.mpBegin, (int)self->mPreloadModels[n].size(), loaded);
+            ((RefCountVector<CountedRef, 4>&)vec).resize(keep);
         }
         self->mPreloadsDirty = false;
     }
