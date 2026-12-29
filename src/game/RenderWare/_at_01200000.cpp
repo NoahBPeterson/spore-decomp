@@ -1013,8 +1013,8 @@ static __forceinline __m128 Cross_tv(__m128 a, __m128 b)
 static __forceinline __m128 Rsqrt2_tv(__m128 x)
 {
     const __m128 half = Splat_tv(0.5f);
-    const __m128 one = Splat_tv(1.0f);
     __m128 r = _mm_rsqrt_ps(x);
+    const __m128 one = Splat_tv(1.0f);
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
     return r;
@@ -1134,41 +1134,20 @@ void FUN_01202af0(const float *m, const float *p, unsigned int count, const floa
 }
 
 // Four-point edge frame: two helper calls, then three normalised edge vectors (p2-p0, p3-p2, p0-p3) with their
-// reciprocal lengths, plus four callback pointers and a back pointer to the owner.
+// lengths, plus four callback pointers and a back pointer to the owner.
 // Callbacks installed by the edge-frame routine (addresses only, never called).
 void FUN_011fb220();
 
-// Horizontal sum of the four squared lanes, broadcast to every lane (SSE-1 shuffle/add, exactly as emitted by
-// the original).
-static __forceinline __m128 LaneSum(const __m128& v)
+// Degenerate edges retain their squared length. Otherwise store the length
+// and divide by it, with the same two reciprocal-square-root refinements as the normal.
+static __forceinline void NormaliseEdge(__m128& edge, float& length)
 {
-    __m128 sq = _mm_mul_ps(v, v);
-    __m128 hi = _mm_shuffle_ps(sq, sq, 2);
-    __m128 lo = _mm_shuffle_ps(sq, sq, 1);
-    lo = _mm_add_ps(lo, hi);
-    sq = _mm_add_ps(sq, lo);
-    return _mm_shuffle_ps(sq, sq, 0);
-}
-
-// Normalise one edge in place.  `rlen` keeps len^2 while the edge is degenerate and the reciprocal length
-// otherwise (the original stores both into the same slot).
-static __forceinline void NormaliseEdge(__m128& v, float& rlen)
-{
-    float len2 = Get0_tv(LaneSum(v));
-    rlen = len2;
-    if (len2 > 1.1920929e-07f) {
-        __m128 len = _mm_set1_ps(len2);
-        __m128 one = _mm_set1_ps(1.0f);
-        __m128 half = _mm_set1_ps(0.5f);
-        __m128 r = _mm_rsqrt_ps(len);
-        r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len, _mm_mul_ps(r, r))),
-                                     _mm_mul_ps(r, half)));
-        r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(len, _mm_mul_ps(r, r))),
-                                     _mm_mul_ps(r, half)));
-        __m128 t = _mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), len), _mm_mul_ps(len, r));
-        float recip = Get0_tv(t);
-        rlen = recip;
-        v = _mm_div_ps(v, _mm_set1_ps(recip));
+    length = Get0_tv(Dot3_tv(edge, edge));
+    if (length > 1.1920929e-07f) {
+        const __m128 squared = Splat_tv(length);
+        const __m128 root = _mm_mul_ps(squared, Rsqrt2_tv(squared));
+        length = Get0_tv(_mm_andnot_ps(_mm_cmpeq_ps(_mm_setzero_ps(), squared), root));
+        edge = _mm_div_ps(edge, SplatX_tv(Splat_tv(length)));
     }
 }
 
@@ -1177,14 +1156,9 @@ struct SPMeshFrame {
     __m128 p1;            // +0x10
     __m128 p2;            // +0x20
     __m128 p3;            // +0x30
-    union {
-        __m128 edges[3];  // +0x40  normalised p2 - p0, p3 - p2, p0 - p3
-        struct { __m128 e0, e1, e2; };
-    };
-    float  r0;            // +0x70  reciprocal length of e0 (len^2 when degenerate)
-    float  r1;            // +0x74
-    float  r2;            // +0x78
-    uint32_t    id7c;          // +0x7c
+    __m128 edges[3];       // +0x40  normalised triangle edges
+    float lengths[3];      // +0x70  squared length for degenerate edges
+    FloatBits_tv radius;   // +0x7c
     const void*  owner;   // +0x80  == this
     uint32_t    m84;           // +0x84
     uint32_t    live;          // +0x88  always 1
@@ -1233,16 +1207,16 @@ void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* directi
     {
         if ((d < 0.0f) == flip)
         {
-            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->r0));
-            StoreTriangleEdge(out.segments[1], SPSegment(frame->p2, frame->edges[1], frame->r1));
-            StoreTriangleEdge(out.segments[2], SPSegment(frame->p3, frame->edges[2], frame->r2));
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->lengths[0]));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p2, frame->edges[1], frame->lengths[1]));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p3, frame->edges[2], frame->lengths[2]));
             out.feature = 8;
         }
         else
         {
-            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, _mm_sub_ps(_mm_setzero_ps(), frame->edges[2]), frame->r2));
-            StoreTriangleEdge(out.segments[1], SPSegment(frame->p3, _mm_sub_ps(_mm_setzero_ps(), frame->edges[1]), frame->r1));
-            StoreTriangleEdge(out.segments[2], SPSegment(frame->p2, _mm_sub_ps(_mm_setzero_ps(), frame->edges[0]), frame->r0));
+            StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, _mm_sub_ps(_mm_setzero_ps(), frame->edges[2]), frame->lengths[2]));
+            StoreTriangleEdge(out.segments[1], SPSegment(frame->p3, _mm_sub_ps(_mm_setzero_ps(), frame->edges[1]), frame->lengths[1]));
+            StoreTriangleEdge(out.segments[2], SPSegment(frame->p2, _mm_sub_ps(_mm_setzero_ps(), frame->edges[0]), frame->lengths[0]));
             out.feature = 0;
         }
         _mm_store_ps((float*)&out.normal, frame->p1);
@@ -1268,7 +1242,7 @@ void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* directi
                 float b = Get0_tv(Dot3_tv(frame->p3, *direction));
                 if (a > b)
                 {
-                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->r0));
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p0, frame->edges[0], frame->lengths[0]));
                     out.count = 1;
                     out.feature = 6;
                 }
@@ -1285,7 +1259,7 @@ void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* directi
                 float b = Get0_tv(Dot3_tv(frame->p0, *direction));
                 if (a > b)
                 {
-                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p2, frame->edges[1], frame->r1));
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p2, frame->edges[1], frame->lengths[1]));
                     out.count = 1;
                     out.feature = 4;
                 }
@@ -1302,7 +1276,7 @@ void FUN_012023f0(const SPMeshFrame* frame, unsigned flip, const __m128* directi
                 float b = Get0_tv(Dot3_tv(frame->p2, *direction));
                 if (a > b)
                 {
-                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p3, frame->edges[2], frame->r2));
+                    StoreTriangleEdge(out.segments[0], SPSegment(frame->p3, frame->edges[2], frame->lengths[2]));
                     out.count = 1;
                     out.feature = 2;
                 }
@@ -1344,20 +1318,29 @@ void cPickQueryItem_540::BuildFrame(SPMeshFrame* o, const void* xf) const
     GetWorldVertices(&o->p0, &o->p3, &o->p2, xf);
     GetWorldNormal(&o->p1, xf);
 
-    o->e0 = _mm_sub_ps(o->p2, o->p0);
-    NormaliseEdge(o->e0, o->r0);
-
-    o->e1 = _mm_sub_ps(o->p3, o->p2);
-    NormaliseEdge(o->e1, o->r1);
-
-    o->e2 = _mm_sub_ps(o->p0, o->p3);
-    NormaliseEdge(o->e2, o->r2);
-
     o->live  = 1;
     o->count = 3;
     o->owner = this;
-    o->id7c  = *(const uint32_t*)(m + 0x50);
-    o->cb0 = (void (*)())FUN_012023f0;
+
+    // VC7.1 folds the one-based index late enough to keep the frame
+    // initialisation ahead of the first edge store.
+    unsigned first = 1;
+    o->edges[first - 1] = _mm_sub_ps(o->p2, o->p0);
+    NormaliseEdge(o->edges[0], o->lengths[0]);
+
+    o->edges[1] = _mm_sub_ps(o->p3, o->p2);
+    NormaliseEdge(o->edges[1], o->lengths[1]);
+
+    o->edges[2] = _mm_sub_ps(o->p0, o->p3);
+    NormaliseEdge(o->edges[2], o->lengths[2]);
+
+    o->radius.f = reinterpret_cast<const rw::collision::Volume*>(this)->radius;
+    // Both arms install the same callback. The folded test makes VC7.1
+    // reuse the constant one for the live flag.
+    if (o[first - 1].radius.i & 1)
+        o->cb0 = (void (*)())FUN_012023f0;
+    else
+        o[first - 1].cb0 = (void (*)())FUN_012023f0;
     o->cb1 = (void (*)())FUN_01202960;
     o->cb2 = (void (*)())FUN_01202af0;
     o->cb3 = FUN_011fb220;
