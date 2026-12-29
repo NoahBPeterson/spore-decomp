@@ -148,3 +148,4 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?IsNextCityDue@Sim@Ns00ae2e20@@QAE_NXZ  00ae2f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?PickTurretTargets@SimSingleton@@QAEXPAX@Z  00ae4fd0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?PlaceCamera@Host@Ns00ae8390@@QAEXH@Z  00ae8970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Update@CinematicManager@Ns00adf840@@UAEXII@Z  00ae00d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

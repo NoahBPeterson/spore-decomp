@@ -199,3 +199,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetFeedbackValue@anim_creature_s00a0_5c20@@QAEMI@Z  00a060a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _RaySlab  00a02530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Init@AnimMgr@@QAE_N_N@Z  00a0f350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?DrawBodyBoxes@@YAXPAUDebugTarget@@PBUDebugBody@@UColorARGB@@2H@Z  00a03f50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

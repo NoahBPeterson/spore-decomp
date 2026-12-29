@@ -13,5 +13,6 @@
 01550d08 gAniDynAxes
 01550d2c gAniDynIdentityQuat
 01550d3c gSolverDeepBoneClamp
+01550d5c gGaitGroupScale
 01550d64 gAniDynGains
 0166c018 nSPCreatureAnim::gHitWiggleFadeWindow

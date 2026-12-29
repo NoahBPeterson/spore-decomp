@@ -359,13 +359,6 @@ uint32_t DAT_015a8a4c = 0x3f800000;                  // 0x015a8a4c
 uint32_t DAT_015a8a50 = 0x3f800000;                  // 0x015a8a50
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
 extern "C" void* __cdecl FUN_00b3d520(cSPVector3* pos, void* parent);        // 0x00b3d520 SP::GonzagoModelWorld
-struct cTransform {
-    uint16_t mFlags;              // +0x00
-    uint16_t mModificationCount;  // +0x02
-    float    mRotation[9];        // +0x04
-    cSPVector3     mTranslation;        // +0x28
-    float    mScale;              // +0x34
-};
 class cSpatialObjectView_s00e9_4b60 {
 public:
     cSpatialObjectView_s00e9_4b60();                       // 0x00e92af0
@@ -1283,102 +1276,107 @@ __declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::SpawnCargoEffect(v
     *(float*)&mbc = t1032;
 }
 
-// @ 0x00e94f30
-__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(void* param_2, void* param_3, unsigned int param_4, char param_5)
+namespace towed_item {
+// cSPTransform with its constructor inline
+struct cItemTransform {
+    uint16_t   mFlags;              // +0x00
+    uint16_t   mModificationCount;  // +0x02
+    cSPVector3 mTranslation;        // +0x04
+    float      mScale;              // +0x10
+    Matrix3    mRotation;           // +0x14
+    cItemTransform()
+        : mFlags(0), mModificationCount(0), mTranslation(DAT_016c62ac, DAT_016c62b0, DAT_016c62b4), mScale(1.0f)
+    {
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&mRotation)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)DAT_016c6288);
+    }
+    void SetRotation(const Matrix3& rotation) { mRotation = rotation; mFlags |= 2; mModificationCount++; }
+    void SetTranslation(const cSPVector3& translation) { mTranslation = translation; mFlags |= 4; mModificationCount++; }
+};
+struct cVisibleObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool GetIsVisible();                        // +0x48 (our name)
+};
+inline cSPVector3 Scaled(const cSPVector3& v, float s)
 {
-    void* piVar8 = (void*)((char*)param_2 + 0x34);
+    cSPVector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+inline void Add(cSPVector3& r, const cSPVector3& v) { r.x += v.x; r.y += v.y; r.z += v.z; }
+inline void Set(cSPVector3& r, const cSPVector3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
+inline float Length(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+// The vector over its length; a small number keeps the length from being 0.
+inline cSPVector3 NormalizedSafe(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    const float sum = v.x * v.x + v.y * v.y + v.z * v.z;
+    const float scale = 1.0f / sqrtf(sum + 1e-8f);
+    const cSPVector3 r(scale * v.x, v.y * scale, v.z * scale);
+    return r;
+}
+inline cSPVector3 Normalized(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+    const float sum = v.x * v.x + v.y * v.y + v.z * v.z;
+    const float scale = 1.0f / sqrtf(sum);
+    return cSPVector3(scale * v.x, v.y * scale, v.z * scale);
+}
+inline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = b.z * a.y - b.y * a.z;
+    r.y = b.x * a.z - b.z * a.x;
+    r.z = b.y * a.x - b.x * a.y;
+    return r;
+}
+}
 
-    if (((uint8_t(__thiscall*)(void*))VFN(piVar8, 0x48))(piVar8) == 0) return;
+// @ 0x00e94f30
+// Moves the towed item after the vehicle: a tethered one floats above it, the other one trails behind it.
+void cVehicleView_s00e9_4b60::UpdateTowedItem(void* vehicle, void* effect, unsigned int deltaTimeMS, char tethered)
+{
+    using namespace towed_item;
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)vehicle + 0x34);
+    if (!((cVisibleObject*)spatial)->GetIsVisible())
+        return;
 
-    float fVar4 = (float)param_4;
-    fVar4 *= 0.002f;
+    const float step = deltaTimeMS * 0.002f;
+    const cSPVector3 position = spatial->GetPosition();
+    const cSPVector3 above = NormalizedSafe(position);
+    const cSPVector3 up = above;
+    cSPVector3 offset(position);
+    if (tethered)
+        Add(offset, Scaled(up, spatial->GetLocalExtents().mMax.z + mc4));
+    else
+        Add(offset, Scaled(spatial->GetFacing(), -(spatial->GetRadius() + 4.0f)));
+    offset.x -= mb4;
+    offset.y -= mb8;
+    offset.z -= mbc;
+    Add((cSPVector3&)mb4, Scaled(offset, step));
 
-    float* pfVar6 = (float*)((void*(__thiscall*)(void*))VFN(piVar8, 0x2c))(piVar8);
-    float fVar18 = pfVar6[0];
-    float fVar1 = pfVar6[1];
-    float fVar2 = pfVar6[2];
+    cSPVector3 right = Cross(spatial->GetFacing(), up);
+    Set(right, Normalized(right));
+    cSPVector3 forward;
+    Set(forward, Normalized(Cross(up, right)));
+    Matrix3 rotation;
+    (cSPVector3&)rotation.m[0] = right;
+    (cSPVector3&)rotation.m[1] = forward;
+    (cSPVector3&)rotation.m[2] = up;
 
-    float fVar15 = 1.0f / sqrtf((fVar2 * fVar2 + (fVar1 * fVar1 + fVar18 * fVar18)) + 1e-08f);
-    float fVar11 = fVar15 * fVar18;
-    float fVar13 = fVar1 * fVar15;
-    fVar15 = fVar2 * fVar15;
-
-    float stack_74 = fVar11;
-    float stack_70 = fVar13;
-    float stack_6c = fVar15;
-
-    float fVar17;
-    float fVar12, fVar14, fVar16;
-    if (param_5 == 0) {
-        float fVar10 = ((float(__thiscall*)(void*))VFN(piVar8, 0x70))(piVar8);
-        fVar17 = -(fVar10 + 4.0f);
-        float* pS = (float*)((void*(__thiscall*)(void*, void*))VFN(piVar8, 0x5c))(piVar8, (void*)0);
-        fVar12 = pS[0];
-        fVar14 = pS[1];
-        fVar16 = pS[2];
-    } else {
-        int iVar7 = ((int(__thiscall*)(void*))VFN(piVar8, 0x68))(piVar8);
-        fVar17 = *(float*)(iVar7 + 0x14) + mc4;
-        fVar12 = fVar11;
-        fVar14 = fVar13;
-        fVar16 = fVar15;
-    }
-
-    float stack_78 = (fVar16 * fVar17 + fVar2) - mb8;
-    float stack_7c = (fVar14 * fVar17 + fVar1) - mb4;
-    float stack_80 = (fVar12 * fVar17 + fVar18) - mbc;
-
-    float fOld4 = mb4;
-    float fOldY = mb8;
-    mb4 = mb4 + stack_80 * fVar4;
-    mb8 = stack_7c * fVar4 + fOldY;
-    mbc = stack_78 * fVar4 + fOld4;
-
-    float* pfB = (float*)((void*(__thiscall*)(void*, void*))VFN(piVar8, 0x5c))(piVar8, (void*)0);
-
-    float af[4];
-    af[0] = fVar13 * pfB[1] - fVar11 * pfB[2];
-    af[1] = fVar2 * pfB[2] - fVar13 * pfB[0];
-    af[2] = fVar11 * pfB[0] - fVar2 * pfB[1];
-    fVar18 = 1.0f / sqrtf(af[1] * af[1] + (af[2] * af[2] + af[0] * af[0]));
-    af[0] = fVar18 * af[0];
-    af[2] = af[2] * fVar18;
-    af[1] = af[1] * fVar18;
-
-    fVar18 = af[2] * fVar11 - af[1] * fVar13;
-    float fStack_20 = af[1] * fVar2 - fVar11 * af[0];
-    float fStack_24 = fVar13 * af[0] - af[2] * fVar2;
-    af[3] = 1.0f / sqrtf(fVar18 * fVar18 + (fStack_24 * fStack_24 + fStack_20 * fStack_20));
-    fStack_20 = fStack_20 * af[3];
-    fStack_24 = fStack_24 * af[3];
-    af[3] = af[3] * fVar18;
-
-    cTransform xf;
-    xf.mTranslation.x = DAT_016c62ac;
-    xf.mTranslation.y = DAT_016c62b0;
-    xf.mTranslation.z = DAT_016c62b4;
-    xf.mFlags = 0;
-    xf.mModificationCount = 0;
-    xf.mScale = 1.0f;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((void*)DAT_016c6288)));
-
-    float fPrevZ = mbc;
-    for (int i = 0; i < 9; i++) {
-        xf.mRotation[i] = af[i];
-    }
-    xf.mFlags = (uint16_t)(xf.mFlags | 2);
-    xf.mModificationCount = (uint16_t)(xf.mModificationCount + 1);
-
-    fVar18 = (sqrtf(stack_80 * stack_80 + (stack_7c * stack_7c + fVar4 * fVar4)) * 0.035f - fPrevZ) * fVar15 + fPrevZ;
-    mbc = fVar18;
-    ((EA::Swarm::cTransform_s005a2600*)&xf)->PreRotateX(fVar18);
-
-    xf.mTranslation.z = mb8;
-    xf.mTranslation.x = mb4;
-    xf.mTranslation.y = mb8;
-    xf.mFlags = (uint16_t)((uint16_t)(xf.mModificationCount + 1) << 16 | xf.mFlags | 4);
-
-    ((void(__thiscall*)(void*, void*))VFN(param_2, 0x18))(param_2, &xf);
+    cItemTransform transform;
+    transform.SetRotation(rotation);
+    mc0 += (Length(offset) * 0.035f - mc0) * step;
+    ((EA::Swarm::cTransform_s005a2600*)&transform)->PreRotateX(mc0);
+    transform.SetTranslation((cSPVector3&)mb4);
+    ((EA::Swarm::cIVisualEffect*)effect)->SetSourceTransform((const EA::Swarm::cTransform&)transform);
 }
 
 struct cc4160_vec {  // defined in SPGonzago/SPWeaponsView.cpp

@@ -37,3 +37,5 @@
 ../src/game/SPGonzago/SPCityViews.cpp  ?UpdateSpaceCaptureEffects@cBuildingView_s00e8_a510@SP@@QAEXXZ  00e89060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ??1cBuildingView@@QAE@XZ  00e87be0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityViews.cpp  ?FUN_00e89eb0@cCulturalTargetView@SP@@QAEXIE@Z  00e89eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityViews.cpp  ?UpdateCloudTendril@SP@@YAXPAVcSpatialObjectView@1@@Z  00e87600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityViews.cpp  ?HandleSimulationUpdate@cCulturalTargetView@SP@@QAEXII@Z  00e89f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
