@@ -24,3 +24,4 @@
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??0PinRot@mig5ac950@@QAE@XZ  005ac9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?DoOnMouseDown@cSPEditorManipulationCellPinning@SP@@UAE_NHMMH@Z  005ab5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?RecalculateMouseOffset@cSPEditorManipulationCellPinning@SP@@QAEXMM@Z  005ab220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ?OnMouseUp@cSPEditorManipulationCellPinning@SP@@UAE_NHMMH@Z  005aada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
