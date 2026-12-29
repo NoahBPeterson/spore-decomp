@@ -84,3 +84,4 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebf5b0@@YAXXZ  00ebf5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?UpdateInterpolation@cGameCinematicsCameraController_s00eb5480@SP@@QAEXM@Z  00eb5480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00ebb720@@YAXPAHH@Z  00ebb720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Update@Effects_s00ebdc20@@QAEXPAUGameObj_s00ebdc20@@M@Z  00ebdc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
