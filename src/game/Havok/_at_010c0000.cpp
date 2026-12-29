@@ -33,6 +33,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 #include <new>
 #include <xmmintrin.h>
 #include "sse_helpers.h"
+#include "x87_helpers.h"
 extern "C" const char hkTimerEndTag[];
 extern "C" const char hkTimerEndTag[4] = {0};
 extern unsigned long g_hkMonitorStreamCurrentTls;

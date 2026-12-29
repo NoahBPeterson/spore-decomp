@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "sse_helpers.h"
+#include "x87_helpers.h"
 #include "ShapeKeyList.h"
 #include <math.h>
 #include <emmintrin.h>

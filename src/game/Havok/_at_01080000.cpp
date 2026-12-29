@@ -25,6 +25,7 @@ struct hkCollisionListener;
 #include "hkShape.h"
 #include "hkFpuVector4.h"
 #include "sse_helpers.h"
+#include "x87_helpers.h"
 extern unsigned long g_hkThreadMemoryTlsIndex;
 namespace hkMath { float atan2fApproximation(float, float); }
 class hkSbBool;
