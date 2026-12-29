@@ -7152,91 +7152,102 @@ struct Contact_s00b3dfa0 {
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
 void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
 
-// @ 0x00b3dfa0
-float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
-                   Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2)
+static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Multiply_s00b3dfa0(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+static __forceinline void Store_s00b3dfa0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
 {
-    float d1x = p2->x - p1->x, d1y = p2->y - p1->y, d1z = p2->z - p1->z;
-    float d2x = p4->x - p3->x, d2y = p4->y - p3->y, d2z = p4->z - p3->z;
-    float rx = p1->x - p3->x, ry = p1->y - p3->y, rz = p1->z - p3->z;
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+// The dot products differ only in the order retail adds the three terms.
+static __forceinline float DotZYX_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.z * b.z + a.y * b.y;
+    return t + a.x * b.x;
+}
+static __forceinline float DotZXY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    float t = a.z * b.z;
+    t += a.x * b.x;
+    t += a.y * b.y;
+    return t;
+}
+static __forceinline float DotXZY_s00b3dfa0(rw::math::fpu::Vector3Template<float, 0> a, rw::math::fpu::Vector3Template<float, 0> b)
+{
+    const float t = a.x * b.x + a.z * b.z;
+    return t + a.y * b.y;
+}
 
-    float A = d1z * d1z + d1x * d1x + d1y * d1y;
-    float B = d2z * d1z + d2y * d1y + d2x * d1x;
-    float C = d2z * d2z + d2y * d2y + d2x * d2x;
-    float D = rz * d1z + ry * d1y + rx * d1x;
-    float E = rz * d2z + ry * d2y + rx * d2x;
+// Distance between the segments start1-end1 and start2-end2; stores the closest point on each.
+// @ 0x00b3dfa0
+float FUN_00b3dfa0(const cSPVector3* start1, const cSPVector3* end1, const cSPVector3* start2, const cSPVector3* end2,
+                   cSPVector3* closest1, cSPVector3* closest2)
+{
+    const float kSmall = 1.52587890625e-05f;
+    const cSPVector3 u = Subtract_s00b3dfa0(*end1, *start1);
+    const cSPVector3 v = Subtract_s00b3dfa0(*end2, *start2);
+    const cSPVector3 w = Subtract_s00b3dfa0(*start1, *start2);
+    const float a = DotZXY_s00b3dfa0(u, u);
+    const float b = DotZYX_s00b3dfa0(u, v);
+    const float c = DotZYX_s00b3dfa0(v, v);
+    const float d = DotZYX_s00b3dfa0(u, w);
+    const float e = DotZYX_s00b3dfa0(v, w);
+    const float D = a * c - b * b;
+    float sc, sN, sD = D;    // sc = sN / sD
+    float tc, tN, tD = D;    // tc = tN / tD
 
-    float denom = C * A - B * B;
-
-    float sNum = 0.0f, sDen = denom, tNum = E, tDen = C;
-
-    if (denom >= DAT_01461154) {
-        float s1 = E * B - D * C;
-        if (s1 >= 0.0f) {
-            sNum = s1;
-            tNum = E * A - D * B;
-            if (denom < s1) {
-                sNum = denom;
-                tNum = E + B;
-                tDen = C;
-            }
-        } else {
-            sNum = 0.0f;
-            tNum = E;
-            tDen = C;
-        }
+    if (D < kSmall) {        // almost parallel: use start1
+        sN = 0.0f;
+        sD = 1.0f;
+        tN = e;
+        tD = c;
     } else {
-        sNum = 0.0f;
-        sDen = 1.0f;
-        tNum = E;
-        tDen = C;
+        sN = b * e - c * d;
+        tN = a * e - b * d;
+        if (sN < 0.0f) {
+            sN = 0.0f;
+            tN = e;
+            tD = c;
+        } else if (sN > sD) {
+            sN = sD;
+            tN = e + b;
+            tD = c;
+        }
     }
 
-    // The original branches to its clamp block from two places; a flag keeps the same control flow
-    // without any jump statement.
-    bool doClamp = false;
-    if (tNum >= 0.0f) {
-        if (tNum > tDen) {
-            sNum = B - D;
-            tNum = tDen;
-            doClamp = true;
-        }
-    } else {
-        sNum = -D;
-        tNum = 0.0f;
-        doClamp = true;
-    }
-    if (doClamp) {
-        if (sNum >= 0.0f) {
-            float old = sDen;
-            sDen = A;
-            if (A < sNum) {
-                sNum = old;
-                sDen = old;
-            }
+    if (tN < 0.0f) {
+        tN = 0.0f;
+        if (-d < 0.0f) {
+            sN = 0.0f;
+        } else if (-d > a) {
+            sN = sD;
         } else {
-            sNum = 0.0f;
+            sN = -d;
+            sD = a;
+        }
+    } else if (tN > tD) {
+        tN = tD;
+        if (-d + b < 0.0f) {
+            sN = 0.0f;
+        } else if (-d + b > a) {
+            sN = sD;
+        } else {
+            sN = -d + b;
+            sD = a;
         }
     }
 
-    float s = (fabsf(sNum) >= DAT_01461154) ? sNum / sDen : 0.0f;
-    float t = (fabsf(tNum) >= DAT_01461154) ? tNum / tDen : 0.0f;
+    sc = fabsf(sN) < kSmall ? 0.0f : sN / sD;
+    tc = fabsf(tN) < kSmall ? 0.0f : tN / tD;
 
-    if (out1) {
-        out1->x = p1->x + d1x * s;
-        out1->y = d1y * s + p1->y;
-        out1->z = p1->z + d1z * s;
-    }
-    if (out2) {
-        out2->x = p3->x + d2x * t;
-        out2->y = p3->y + d2y * t;
-        out2->z = p3->z + d2z * t;
-    }
-
-    float ex = (d1x * s + rx) - d2x * t;
-    float ey = (d1y * s + ry) - d2y * t;
-    float ez = (d1z * s + rz) - d2z * t;
-    return sqrtf(ey * ey + (ez * ez + ex * ex));
+    const cSPVector3 between = Subtract_s00b3dfa0(Add_s00b3dfa0(w, Multiply_s00b3dfa0(u, sc)), Multiply_s00b3dfa0(v, tc));
+    if (closest1)
+        Store_s00b3dfa0(*closest1, Add_s00b3dfa0(*start1, Multiply_s00b3dfa0(u, sc)));
+    if (closest2)
+        Store_s00b3dfa0(*closest2, Add_s00b3dfa0(*start2, Multiply_s00b3dfa0(v, tc)));
+    return (float)sqrt(DotXZY_s00b3dfa0(between, between));
 }
 
 // Vector helpers of the sphere contact below.

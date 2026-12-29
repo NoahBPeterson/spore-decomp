@@ -3801,16 +3801,14 @@ void __cdecl FUN_00b43790(void* a, void* b, void* pOut, float)
     }
 }
 
-struct Vector3_s00b3dfa0;
-float FUN_00b3dfa0(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
-                   Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2);   // 0x00b3dfa0
+float FUN_00b3dfa0(const cSPVector3* start1, const cSPVector3* end1, const cSPVector3* start2, const cSPVector3* end2,
+                   cSPVector3* closest1, cSPVector3* closest2);   // 0x00b3dfa0
 inline cSPVector3& AsVector(Vec3& v) { return *(cSPVector3*)&v; }
 inline void SetVector(Vec3& out, const cSPVector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 inline float SegmentDistance(const cSPVector3& firstA, const cSPVector3& secondA, const cSPVector3& firstB, const cSPVector3& secondB,
                              cSPVector3& closestA, cSPVector3& closestB)
 {
-    return FUN_00b3dfa0((const Vector3_s00b3dfa0*)&firstA, (const Vector3_s00b3dfa0*)&secondA, (const Vector3_s00b3dfa0*)&firstB,
-                        (const Vector3_s00b3dfa0*)&secondB, (Vector3_s00b3dfa0*)&closestA, (Vector3_s00b3dfa0*)&closestB);
+    return FUN_00b3dfa0(&firstA, &secondA, &firstB, &secondB, &closestA, &closestB);
 }
 inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b)
 {
