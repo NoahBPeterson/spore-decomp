@@ -4881,14 +4881,13 @@ void cCitySimulator::AttachSubsystems()
 }  // namespace Ns00ae6240
 
 // callees of the noun update below, with their defining files' names
-class cSPToolManager_s0105_0070 {
-public:
+#include "SPGonzago/SPToolManager.h"
+struct cSPToolManager_s0105_0070 {
     bool UseToolStop(cSPToolManager_s0105_0070* tool);                                        // 0x0104fa90
     char UseToolUpdate(cSPToolManager_s0105_0070* tool, int at, int amount, int time);        // 0x010504a0
     char UseToolStart(cSPToolManager_s0105_0070* tool, int source, int at, int amount, int time, int target, int hit);   // 0x01050070
 };
-namespace SP { class cSPSpaceToolData_s0104_bcc0 { public: unsigned int IsInUse(); int FUN_0104be00(); }; }   // 0x0104bd50, 0x0104be00
-class cCommunity_s00bf_d9f0 { public: void EnsureTimer(void* owner); };                       // 0x00bfddc0
+struct CombatantTimers { void EnsureTimer(void* key); };                                      // 0x00bfddc0
 struct CStub_s00c9_ef20 { float FUN_00c9f330(); };                                            // 0x00c9f330
 struct Loco_s00d2_0610 { int* GetVelocity(); };                                               // 0x00d20610
 bool IsCivTriggerActive();                                                                    // 0x00cf7a90
@@ -5088,7 +5087,7 @@ void cNounUpdater::Update(unsigned __int64 time)
                 if (timer->GetElapsedTime() > 3000) {
                     amount = target->GetHitPoints();
                     timer->Restart();
-                    ((::cCommunity_s00bf_d9f0*)attacker)->EnsureTimer(target->GetPoliticalID());
+                    ((::CombatantTimers*)attacker)->EnsureTimer(target->GetPoliticalID());
                     target->OnAttacked(attacker);
                 } else
                     amount = tool->mHitPoints;
@@ -5100,7 +5099,7 @@ void cNounUpdater::Update(unsigned __int64 time)
                 ((::SP::cSPTimer*)tool->mTimer)->Restart();
                 ((::cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStart((::cSPToolManager_s0105_0070*)tool, attacker->GetSource(), (int)&position, amount, (int)time, (int)target->AsSpatial(), 1);
                 target->OnAttacked(attacker);
-                ((::cCommunity_s00bf_d9f0*)attacker)->EnsureTimer(target->GetPoliticalID());
+                ((::CombatantTimers*)attacker)->EnsureTimer(target->GetPoliticalID());
             }
         } else {
             if (active)
