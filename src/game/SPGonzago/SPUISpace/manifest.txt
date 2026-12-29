@@ -199,3 +199,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ??0cSPUISpace_s0107_0ba0@SP@@QAE@XZ  01070ba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?Update@cSPUISpace_s0107_43a0@SP@@QAEXI@Z  010743a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01070290@cSPUISpace_s0107_0290@@QAEXXZ  01070290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066390@@YAMPAMM@Z  01066390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

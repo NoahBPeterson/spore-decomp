@@ -7594,27 +7594,43 @@ void __stdcall FUN_01066310(int* src)
     d[5] = 0;
 }
 
-// @ 0x01066390
-float FUN_01066390(float* p, float s)
+static inline RwVector3 Scaled_s0106_6390(const RwVector3& v, float scale)
 {
-    void* viewer = ((AppObj*)SP::App())->GetViewer();
-    float cam[3];
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo(0, 0, (cSPVector3*)cam, 0);
-    float a[3];
-    a[0] = p[0] + cam[0] * s;
-    a[1] = p[1] + cam[1] * s;
-    a[2] = p[2] + cam[2] * s;
+    RwVector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static inline RwVector3 Sum_s0106_6390(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+
+// @ 0x01066390
+// Screen distance between a point and the point scale units from it along the camera's axis, at most a quarter of the window's height.
+float FUN_01066390(float* pPoint, float scale)
+{
+    const SP::cViewer* const pViewer = (SP::cViewer*)((AppObj*)SP::App())->GetViewer();
+    cSPVector3 axis;
+    pViewer->GetCameraLocationInfo(0, 0, &axis, 0);
+    const cSPVector3 moved = Sum_s0106_6390(*(const RwVector3*)pPoint, Scaled_s0106_6390(axis, scale));
     float x1, y1, x2, y2;
-    FUN_00e50750(p, &x1, &y1);
-    FUN_00e50750(a, &x2, &y2);
-    float dx = x2 - x1;
-    float dy = y2 - y1;
-    float d = sqrtf_s0106_5c30(dx * dx + dy * dy);
+    FUN_00e50750(pPoint, &x1, &y1);
+    FUN_00e50750((void*)&moved, &x2, &y2);
+    const float dx = x2 - x1;
+    const float dy = y2 - y1;
+    float distance = dx * dx;
+    distance += dy * dy;
+    distance = sqrtf(distance);
     float area[4];
-    float* r = (float*)GetMainWindowArea(area);
-    float lim = r[3] * 0.25f;
-    if (d > lim) d = lim;
-    return d;
+    const float limit = ((float*)GetMainWindowArea(area))[3] * 0.25f;
+    if (distance > limit) distance = limit;
+    return distance;
 }
 
 // @ 0x01066480
