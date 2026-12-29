@@ -8,6 +8,17 @@
 #ifndef MATCH_CPUID_HELPERS_H
 #define MATCH_CPUID_HELPERS_H
 
+// edx of cpuid leaf 1 through a caller variable (a 6-instruction helper): the processor feature flags
+// (MMX is bit 23). Separate single-instruction blocks keep each instruction on its own line.
+#define CPUID_LEAF1_EDX(out) do { \
+    __asm { mov eax, 1 } \
+    __asm { xor edx, edx } \
+    __asm { xor ecx, ecx } \
+    __asm { xor ebx, ebx } \
+    __asm { cpuid } \
+    __asm { mov out, edx } \
+} while (0)
+
 // ebx of cpuid leaf 1: the initial APIC id (bits 24 to 31) and the logical processors per package (bits 16 to 23)
 __forceinline unsigned int CpuidLeaf1Ebx()
 {
