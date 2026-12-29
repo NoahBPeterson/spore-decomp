@@ -3853,7 +3853,7 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager* ResourceManager(); }  // 0x0067dcd0
 namespace SP { class cIMaterialManager; cIMaterialManager* MaterialManager(); }  // 0x0067dd70
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
-    void m4a0(int*, int*);  // 0x006ec4a0
+    __declspec(noalias) void m4a0(int*, int*);  // 0x006ec4a0
 };
 
 // ---- items of slice s0072f830 ----
@@ -3939,7 +3939,7 @@ template<class T> struct vector {
     T*  mpEnd;
     T*  mpCapacity;
     u32_s0072_f830 mAllocator[2];
-    void DoInsertValue(T* pos, const T& value);              // 0x00424cf0, out of line, thiscall ret 8
+    __declspec(noalias) void DoInsertValue(T* pos, const T& value);   // 0x00424cf0, out of line, thiscall ret 8
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -3995,16 +3995,32 @@ struct ArenaPair {
 };
 }
 namespace palette {
+struct ArenaSizeAlign {
+    int mSize, mAlignment;
+    ArenaSizeAlign(int size, int alignment) : mSize(size), mAlignment(alignment) {}
+};
+struct ArenaDescriptorArray {
+    ArenaPair mDescriptors[4];
+};
+struct ArenaDescriptor : ArenaDescriptorArray {
+    ArenaDescriptor() { (ArenaSizeAlign&)mDescriptors[0] = ArenaSizeAlign(0, 1); }
+};
+struct ArenaTargetResource {
+    void* mMemory[4];
+    ArenaTargetResource()
+    {
+        memset(mMemory, 0, sizeof(mMemory));
+        mMemory[0] = 0;
+    }
+};
+}
+namespace palette {
 struct ArenaExportInfo {     // 0x38 bytes
     int   mTypeId;
     void* mpObject;
-    int   f08, f0c, f10, f14;
-    ArenaPair mPairs[4];
-    ArenaExportInfo() : mTypeId(0), mpObject(0), f08(0), f0c(0), f10(0), f14(0)
-    {
-        mPairs[0].a = 0;
-        mPairs[0].b = 1;
-    }
+    ArenaTargetResource mResource;
+    ArenaDescriptor     mDescriptor;
+    ArenaExportInfo() : mTypeId(0), mpObject(0) {}
 };
 }
 namespace palette {
@@ -4034,18 +4050,21 @@ struct SkinObject {
 namespace palette {
 struct Matrix44_s0072f9b0 {
     __m128 row[4];
-    Matrix44_s0072f9b0() {}
-    Matrix44_s0072f9b0(const Matrix44_s0072f9b0& o) { row[3] = o.row[3]; row[2] = o.row[2]; row[1] = o.row[1]; row[0] = o.row[0]; }
 };
 }
 namespace palette {
-inline void StoreColumn(const Matrix44_s0072f9b0& source, int c, float* out)
+// One lane of a vector, read when it is stored
+struct VectorLane {
+    __m128 mValue;
+    VectorLane(const __m128& value) : mValue(value) {}
+    __forceinline float Get(int c) const { return mValue.m128_f32[c]; }
+};
+__forceinline void StoreColumn(float* out, const VectorLane& row0, const VectorLane& row1, const VectorLane& row2, const VectorLane& row3, int c)
 {
-    Matrix44_s0072f9b0 m(source);
-    out[0] = m.row[0].m128_f32[c];
-    out[1] = m.row[1].m128_f32[c];
-    out[2] = m.row[2].m128_f32[c];
-    out[3] = m.row[3].m128_f32[c];
+    out[0] = row0.Get(c);
+    out[1] = row1.Get(c);
+    out[2] = row2.Get(c);
+    out[3] = row3.Get(c);
 }
 }
 namespace palette {
@@ -4247,10 +4266,11 @@ __declspec(noinline) void FUN_0072f9b0(palette::RWResource* resource, palette::v
             if (meshes->mpBegin != meshes->mpEnd) {
                 MatrixPalette* palette = new("Graphics", 0, 0, 0, 0) MatrixPalette(skin->mCount);
                 for (int m = 0; m < skin->mCount; ++m) {
+                    const __m128* const rows = skin->mpData[m].row;
                     float* dst = palette->mpData + m * 12;
-                    StoreColumn(skin->mpData[m], 0, dst);
-                    StoreColumn(skin->mpData[m], 1, dst + 4);
-                    StoreColumn(skin->mpData[m], 2, dst + 8);
+                    StoreColumn(dst, rows[0], rows[1], rows[2], rows[3], 0);
+                    StoreColumn(dst + 4, rows[0], rows[1], rows[2], rows[3], 1);
+                    StoreColumn(dst + 8, rows[0], rows[1], rows[2], rows[3], 2);
                 }
                 for (unsigned k = 0; k < (unsigned)(meshes->mpEnd - meshes->mpBegin); ++k)
                     meshes->mpBegin[k]->mStreams.push_back(StreamElem(0x12, 0, 0xe, 5, palette->GetBufferRef()));
