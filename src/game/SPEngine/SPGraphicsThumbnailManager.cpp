@@ -2,6 +2,8 @@
 // Object file: SPEngine/SPGraphicsThumbnailManager.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+// Keep the inline helpers optimized in the build that groups the two unwind blocks.
+#pragma optimize("gt", on)
 #include "SP/Accessor.h"
 #include <stddef.h>
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -6429,63 +6431,9 @@ struct LayerViewers {
     LayerViewers(SP::cViewer* pViewer) { mpViewers[0] = pViewer; mpViewers[1] = 0; mpViewers[2] = 0; mpViewers[3] = 0; }
 };
 
-// @ 0x007b97d0
-// Slot 22 of cThumbnailManager's vtable (this is not used): draws source into dest through the 0x88549f64 post filter.
-void __stdcall DrawFilteredThumbnail(const SP::cRenderTargetRectID& source, const SP::cRenderTargetRectID& dest, SP::cRenderStats* pStats, float strength)
-{
-    ScopedPostFilter filter(SP::NewJobPostFilter());
-    filter->Init(false);
-    filter->SetMaterialId(0x88549f64);
-    filter->SetSrcRaster(source);
-    filter->SetDestRaster(dest);
-    SetCustomParams(filter.mpFilter, 0, 1.2f, 1.0f, strength, 1.0f);
-    SetCustomParams(filter.mpFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
-    SetCustomParams(filter.mpFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
-    filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SP::cViewer viewer;
-    viewer.Init(false);
-    LayerViewers viewers(&viewer);
-    filter->DrawLayer(0, 0, viewers.mpViewers, pStats);
-    viewer.Shutdown();
-    filter->Shutdown();
-    filter.Release();
-}
-
 // @ 0x007b9990
 void partial_007b9990(void)
 {}
-
-// @ 0x007b9b00
-void SP::cThumbnailManager::TerrainBlurFilterInit()
-{
-    if (mTerrainFilterInitialized)
-        return;
-
-    mTerrainBlurFilterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
-    mTerrainBlurFilterViewer->Init(false);
-
-    mTerrainDownSampleFilter = NewJobPostFilter();
-    mTerrainDownSampleFilter->Init(false);
-    mTerrainDownSampleFilter->mMaterialId = 0x28;
-    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
-    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
-    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
-    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-
-    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
-    mTerrainBlurFilter1->Init(false);
-    mTerrainBlurFilter1->mMaterialId = 0x64;
-    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
-
-    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
-    mTerrainBlurFilter2->Init(false);
-    mTerrainBlurFilter2->mMaterialId = 0x64;
-    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
-    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
-
-    mTerrainFilterInitialized = true;
-}
 
 // @ 0x007b9e80
 void TerrainMgr::Teardown()
@@ -9376,3 +9324,67 @@ bool SP::cThumbnailManager::Shutdown()
 
 // @ 0x01214c50 __unwindfunclet$?RenderLargeTiledImage@cCSAThumbnailJob@@QAEXHHPAHH@Z$0
 // Unwind cleanup generated for cCSAThumbnailJob::RenderLargeTiledImage (0x007b8cb0).
+
+// Use the allocation overload with a matching cleanup if the viewer constructor throws.
+void* operator new(size_t, const char*, int, unsigned, const char*, int);
+void operator delete(void*, const char*, int, unsigned, const char*, int);
+
+// VC9 emits the cleanup for these two functions together, in definition order.
+// @ 0x007b97d0
+// Slot 22 of cThumbnailManager's vtable (this is not used): draws source into dest through the 0x88549f64 post filter.
+void __stdcall DrawFilteredThumbnail(const SP::cRenderTargetRectID& source, const SP::cRenderTargetRectID& dest, SP::cRenderStats* pStats, float strength)
+{
+    ScopedPostFilter filter(SP::NewJobPostFilter());
+    filter->Init(false);
+    filter->SetMaterialId(0x88549f64);
+    filter->SetSrcRaster(source);
+    filter->SetDestRaster(dest);
+    SetCustomParams(filter.mpFilter, 0, 1.2f, 1.0f, strength, 1.0f);
+    SetCustomParams(filter.mpFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(filter.mpFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    filter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SP::cViewer viewer;
+    viewer.Init(false);
+    LayerViewers viewers(&viewer);
+    filter->DrawLayer(0, 0, viewers.mpViewers, pStats);
+    viewer.Shutdown();
+    filter->Shutdown();
+    filter.Release();
+}
+
+// @ 0x007b9b00
+void SP::cThumbnailManager::TerrainBlurFilterInit()
+{
+    if (mTerrainFilterInitialized)
+        return;
+
+    const char* const debugFile = 0;
+    mTerrainBlurFilterViewer = new ("Graphics", 0, 0u, debugFile, 0) SP::cViewer();
+    mTerrainBlurFilterViewer->Init(false);
+
+    mTerrainDownSampleFilter = NewJobPostFilter();
+    mTerrainDownSampleFilter->Init(false);
+    mTerrainDownSampleFilter->mMaterialId = 0x28;
+    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+
+    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter1->Init(false);
+    mTerrainBlurFilter1->mMaterialId = 0x64;
+    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter2->Init(false);
+    mTerrainBlurFilter2->mMaterialId = 0x64;
+    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainFilterInitialized = true;
+}
+#pragma optimize("", on)
+
+// @ 0x01214cc0 __unwindfunclet$?DrawFilteredThumbnail@@YGXABUcRenderTargetRectID@SP@@0PAUcRenderStats@2@M@Z$0
+// DrawFilteredThumbnail releases its filter and viewer. TerrainBlurFilterInit frees the viewer if construction throws.
