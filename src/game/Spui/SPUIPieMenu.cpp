@@ -291,7 +291,7 @@ public:
               const wchar_t* text, PieWindow* icon, bool orient);       // 0x008198f0
     bool Shutdown();                                                    // 0x008191b0
     void SetTextColor(int color);                                       // 0x00817ee0
-    void SetEnabled(int enabled);                                       // 0x00817fa0
+    void SetEnabled(bool enabled);                                      // 0x00817fa0
     void SetIcon(PieWindow* icon);                                      // 0x00818000
     void SetId(u32 id);                                                 // 0x008188d0
     void MarkUnused();                                                  // 0x00818950
@@ -481,7 +481,7 @@ public:
     ~cSPUIPieMenu();                                                    // 0x0081a2b0
     void InitByName(const wchar_t* name1, const wchar_t* name2, void* groupArg, void* a3, void* parent, void* a5); // 0x00817e20
     bool SetCallback(SelectionCallbackFn cb, void* ctx);                // 0x00817eb0
-    void SetItemEnabled(u32 id, int enabled);                           // 0x008181e0
+    void SetItemEnabled(u32 id, bool enabled);                          // 0x008181e0
     bool SetItemTextColor(u32 id, int color);                           // 0x00818250
     bool SetHoverCallback(PieMenuItemWinProc::HoverCallbackFn cb, void* ctx); // 0x008182c0
     void Hide();                                                        // 0x00818330
@@ -494,7 +494,7 @@ public:
     bool Init(const Key* k1, const Key* k2, bool useImageIcons, PieWindow* parent, bool startAtTop); // 0x0081a350
     bool Shutdown();                                                    // 0x0081a6d0
     cPieMenuItemInfo* GetUnusedItem();                                  // 0x0081a790
-    bool AddItem(u32 id, const wchar_t* text, int textColor, int enabled); // 0x0081a940
+    bool AddItem(u32 id, const wchar_t* text, int textColor, bool enabled); // 0x0081a940
 
     void DrawItem(IPieDraw* draw, const Point2D& from, const Point2D& to, int c1, int c2, float width, EA::COM::IUnknown32* tex); // 0x008183a0
     bool DisjoinItems(const cPieMenuItemInfo* fixedItem, cPieMenuItemInfo* movingItem, float dx, float dy); // 0x00818500
@@ -588,9 +588,9 @@ void cSPUIPieMenuItem::SetTextColor(int color)
 }
 
 // @ 0x00817fa0
-void cSPUIPieMenuItem::SetEnabled(int enabled)
+void cSPUIPieMenuItem::SetEnabled(bool enabled)
 {
-    bool flag = *static_cast<const bool*>(static_cast<const void*>(&enabled));
+    bool flag = enabled;
     PieWindow* w = mpLHSWindow->GetChild(0x122a5c7, true);
     if (w) {
         w->SetFlag(2, flag);
@@ -654,7 +654,7 @@ void cSPUIPieMenuItem::SetIcon(PieWindow* icon)
 
 struct il2c_vr_s008181e0 { __forceinline int d4_s008181e0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008181e0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008181e0
-void cSPUIPieMenu::SetItemEnabled(u32 id, int enabled)
+void cSPUIPieMenu::SetItemEnabled(u32 id, bool enabled)
 {
     int t1011 = (((il2c_vr_s008181e0*)((char*)this + 12))->d4_s008181e0()) / 76;
     int t1010 = 0;
@@ -1591,7 +1591,7 @@ cPieMenuItemInfo* cSPUIPieMenu::GetUnusedItem()
 }
 
 // @ 0x0081a940
-bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, int enabled)
+bool cSPUIPieMenu::AddItem(u32 id, const wchar_t* text, int textColor, bool enabled)
 {
     cPieMenuItemInfo* item = GetUnusedItem();
     if (item == 0) return false;

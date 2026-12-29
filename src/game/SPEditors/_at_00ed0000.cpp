@@ -5884,7 +5884,7 @@ void Sub14::f00edddc0(int* param_2)
 
 // 0x00edde30: C++ lifted from retail's machine code by vs2005-cpp lift2il (the lifter alone, or with il2c_lift); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address.
-class cSPUIPieMenu { public: void SetItemEnabled(unsigned int id, int enabled); };   // 0x008181e0
+class cSPUIPieMenu { public: void SetItemEnabled(unsigned int id, bool enabled); };   // 0x008181e0
 struct C_008181e0_s00edde30 { void FUN_008181e0(unsigned int, unsigned char); };
 
 // @ 0x00edde30
@@ -5922,7 +5922,7 @@ void C::f00edde90()
         unsigned i = 0;
         do {
             int idx = *(int*)((char*)DAT_0148a518 + i);
-            ((cSPUIPieMenu*)*(void**)(t + 0xbc))->SetItemEnabled(DAT_0148a544[idx], 1);
+            ((cSPUIPieMenu*)*(void**)(t + 0xbc))->SetItemEnabled(DAT_0148a544[idx], true);
             i += 4;
         } while (i < 0x2c);
     }
