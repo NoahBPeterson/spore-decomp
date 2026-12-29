@@ -131,55 +131,48 @@ static int EmitInt(char*& out, double value, unsigned int roundDigit, int decima
 // @ 0x011e8f10
 int ConvertfToA(char* out, double value, unsigned int decimals)
 {
-    unsigned int udec = decimals;
-    char* p = out;
-    unsigned int hi = *(unsigned int*)((char*)&value + 4);
-    if (((hi & 0xffe00000) == 0xffe00000 || (hi & 0x7fe00000) == 0x7fe00000)
-        && (*(unsigned int*)&value != 0 || (hi != 0xfff00000 && hi != 0x7ff00000)))
+    char* start = out;
+    union { double d; unsigned __int64 u; } bits;
+    bits.d = value;
+    if (((bits.u & 0xffe0000000000000ui64) == 0xffe0000000000000ui64 || (bits.u & 0x7fe0000000000000ui64) == 0x7fe0000000000000ui64)
+        && bits.u != 0xfff0000000000000ui64 && bits.u != 0x7ff0000000000000ui64)
     {
-        p[0] = '#';
-        p[1] = 'N';
-        p[2] = 'A';
-        p[3] = 'N';
-        p[4] = 0;
-        return (int)(size_t)(p + 4);
+        *start = '#';
+        *++out = 'N';
+        *++out = 'A';
+        *++out = 'N';
+        *++out = 0;
+        return (int)(size_t)out;
     }
     if (value < 0.0)
     {
-        *p++ = '-';
+        *start = '-';
         value = -value;
+        start = ++out;
     }
-    char* start = p;
     double scale = 1.0;
-    unsigned int i = udec;
-    while (i != 0)
-    {
+    for (int i = decimals; i != 0; --i)
         scale *= 10.0;
-        --i;
-    }
-    // The original's remainder is an unsigned 64-bit modulo (it calls aullrem,
-    // not allrem) but the rounding test compares the low word signed.
-    unsigned long long rem = (unsigned long long)(scale * value * 10.0) % 10u;
-    int roundDigit = (int)rem > 4 ? 1 : 0;
-    int ex = 0;
-    char* end = (char*)(size_t)EmitInt(p, scale * value, roundDigit, (int)udec, &ex);
-    if (ex > 0x2d)
+    const double scaled = scale * value;
+    int round = 0;
+    if ((int)((unsigned __int64)(scaled * 10.0) % 10) >= 5)
+        round = 1;
+    int exponent = 0;
+    out = (char*)(size_t)EmitInt(out, scaled, round, decimals, &exponent);
+    if (exponent > 0x2d)
     {
         *start = '?';
-        if ((int)udec > 0)
+        if ((int)decimals > 0)
         {
             start[1] = '.';
-            char* q = start + 2;
-            unsigned int n = udec;
-            while (n != 0) { *q++ = '?'; --n; }
-            start[udec + 2] = 0;
-            *end = 0;
-            return (int)(size_t)end;
+            memset(start + 2, '?', decimals);
+            start[decimals + 2] = 0;
         }
-        start[1] = 0;
+        else
+            start[1] = 0;
     }
-    *end = 0;
-    return (int)(size_t)end;
+    *out = 0;
+    return (int)(size_t)out;
 }
 
 // @ 0x011e9090
