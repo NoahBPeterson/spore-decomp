@@ -2193,11 +2193,13 @@ CmdObjP::CmdObjP() {
 }
 } // namespace s00ad5ac0
 
+struct cAction;
+int ResolveActionTarget(cAction* pAction);   // 0x00ad4b60, SPGonzago/SPCinematicActions.cpp
+
 namespace s00ad4b60 {
 // Slice s00ad4b60. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast.
 typedef unsigned char byte;
 void* __fastcall EditorResourceCtor(void* p);
-void FUN_00ad4b60();
 extern "C" long _InterlockedExchange(long volatile*, long);
 #pragma intrinsic(_InterlockedExchange)
 inline void* operator new(unsigned int, void* p) { return p; }
@@ -2337,7 +2339,7 @@ void CmdAddActor::Execute(void* pArgs)
         pRes->mHandle.mpObject = pCmd;
         if (pOld) VCALL0(pOld, 0x04);
     }
-    pRes->mCallback = (void*)&FUN_00ad4b60;
+    pRes->mCallback = (void*)&::ResolveActionTarget;
     RefHandle* pHandle = &pRes->mHandle;
     if ((pMsg->mFlags & 1) && pMsg->mRefSlot) VCALL0(pMsg->mRefSlot, 0x04);
     pMsg->mRefSlot = pHandle;
