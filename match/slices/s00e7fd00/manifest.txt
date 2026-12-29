@@ -1,1 +1,1 @@
-# no byte-exact functions in this slice (see nonmatching.txt)
+slices/s00e7fd00/s00e7fd00.cpp  ?sLoadLevel@SP@@YAXHHHH_NI0@Z  00e7fd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
