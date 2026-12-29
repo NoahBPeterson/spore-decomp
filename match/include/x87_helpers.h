@@ -28,4 +28,11 @@ __forceinline int X87RoundToInt(float f)
     return r;
 }
 
+// Read/write the x87 control word (fnstcw/fldcw) directly on a caller's local, as the
+// control-word setters SP::FPUSetPrecision/FPUSetRounding/FPUMaskFlags/FPUGetFlags do.
+// Macros keep the local addressable so the updates use its stack slot in place; a helper
+// returning the word by value moves the updates into a register and changes the bytes.
+#define X87ReadControlWord(cw) do { (cw) = 0; __asm { fnstcw word ptr [cw] } } while (0)
+#define X87WriteControlWord(cw) __asm { fldcw word ptr [cw] }
+
 #endif  // MATCH_X87_HELPERS_H
