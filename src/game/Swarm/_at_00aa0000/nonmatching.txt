@@ -3,6 +3,5 @@
 00aa0ed0 0 other: moved from match/slices/s00aa0ed0/s00aa0ed0.cpp
 00aabc20 8961 complete: Stream_Quad_V4F_N4F_C4B_T2F particle quad streamer - StreamerSetup, curve/screw/wiggle/loopbox/rigid-transform/bloom/stretch/spin per-particle core, then attribute-major V4F/N4F/C4B/T2F vertex writes in the GetBuffer loop; anonymous-namespace stand-ins renamed with _s00aabc20; regalloc/x87-vs-SSE scheduling differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00aad240 4469 complete: Stream_Quad_V4F_N4F_C4B_T4B particle quad streamer - same per-particle core, vertex-major writes with byte UVs and the particle frame in the top byte; anonymous-namespace stand-ins renamed with _s00aabc20; regalloc/x87-vs-SSE scheduling differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00aaf700 1500 complete (all paths, 7 calls, same call order); original spills Vector3/matrix temps through the stack (movss->mov pairs) and keeps a dead cvtss2si, ours is leaner (1734 vs 2245 bytes); difftest WEAK (8.7% coverage, no mismatch) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00aa1610  0  other: restored from match/slices/s00aa0ed0/s00aa0ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00aa88c0  0  other: restored from match/slices/s00aa83b0/s00aa83b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

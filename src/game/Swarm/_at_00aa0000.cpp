@@ -3948,6 +3948,7 @@ typedef int            i32;
 struct Vector3_s00aaf700 {
     float x, y, z;
     Vector3_s00aaf700() {}
+    Vector3_s00aaf700(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vector3_s00aaf700(const Vector3_s00aaf700& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct Matrix3_s00aaf700 {
@@ -3958,7 +3959,10 @@ struct Matrix3_s00aaf700 {
 };
 struct RawMatrix3_s00aaf700 { float f[9]; };
 
-extern Matrix3_s00aaf700 g_Identity3_s00aaf700;
+// the identity matrix at 0x01679540, one float at a time
+extern float g_IdentityXX, g_IdentityXY, g_IdentityXZ;
+extern float g_IdentityYX, g_IdentityYY, g_IdentityYZ;
+extern float g_IdentityZX, g_IdentityZY, g_IdentityZZ;
 extern float g_RadiansScale_s00aaf700;
 
 struct cTransform_s00aaf700 {
@@ -3967,8 +3971,8 @@ struct cTransform_s00aaf700 {
     Vector3_s00aaf700 mTranslation;
     float mScale;
     Matrix3_s00aaf700 mRotation;
-    void RotateZ(float angle);
-    void PostTransformBy(const cTransform_s00aaf700& parent);
+    __declspec(noalias) void RotateZ(float angle);
+    __declspec(noalias) void PostTransformBy(const cTransform_s00aaf700& parent);
 };
 
 void __cdecl BuildBasisMode2_s00aaf700(const Vector3_s00aaf700* dir, Matrix3_s00aaf700* out);
@@ -3977,6 +3981,8 @@ void __cdecl BuildBasisMode4_s00aaf700(const Vector3_s00aaf700* dir, Matrix3_s00
 
 struct FloatVec_s00aaf700 { float* mpBegin; float* mpEnd; float* mpCap; };
 struct Vec3Vec_s00aaf700 { Vector3_s00aaf700* mpBegin; Vector3_s00aaf700* mpEnd; Vector3_s00aaf700* mpCap; };
+
+struct VertexRow { Vector3_s00aaf700 mAxis; float mUnused; };   // one row of a vertex's 4x4 matrix, w is not written
 
 struct Particle_s00aaf700 {
     Particle_s00aaf700* mpNext;
@@ -3989,7 +3995,7 @@ struct Particle_s00aaf700 {
     uint32_t pad2c;
     float mSpin;
     float mAlpha;
-    float mColorMul[3];
+    Vector3_s00aaf700 mColor;
 };
 
 struct EmitterInfo_s00aaf700 {
@@ -4011,34 +4017,63 @@ struct IVertexStream_s00aaf700 {
     virtual void Commit();
 };
 
-inline float EvalCurve(const FloatVec_s00aaf700& v, uint32_t n, float t)
+static __forceinline Vector3_s00aaf700 operator-(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b) { return Vector3_s00aaf700(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, const float& s) { return Vector3_s00aaf700(a.x * s, a.y * s, a.z * s); }
+static __forceinline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b) { return Vector3_s00aaf700(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline Vector3_s00aaf700& operator/=(Vector3_s00aaf700& v, float s)
 {
-    if (n == 0) return v.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
+    const float inverse = 1.0f / s;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
+static __forceinline float Length(const Vector3_s00aaf700& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline void SetIdentity(Matrix3_s00aaf700& m)
+{
+    m.row[0] = Vector3_s00aaf700(g_IdentityXX, g_IdentityXY, g_IdentityXZ);
+    m.row[1] = Vector3_s00aaf700(g_IdentityYX, g_IdentityYY, g_IdentityYZ);
+    m.row[2] = Vector3_s00aaf700(g_IdentityZX, g_IdentityZY, g_IdentityZZ);
+}
+static __forceinline float SampleCurve(const FloatVec_s00aaf700& v, uint32_t last, float t)
+{
+    if (last == 0)
+        return v.mpBegin[0];
+    t = (float)last * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        float a = v.mpBegin[i];
+        const float a = v.mpBegin[i];
         return (v.mpBegin[i + 1] - a) * frac + a;
     }
     return v.mpBegin[i];
 }
-inline Vector3_s00aaf700 operator-(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b)
-{ Vector3_s00aaf700 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
-inline Vector3_s00aaf700 operator*(const Vector3_s00aaf700& a, float s)
-{ Vector3_s00aaf700 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
-inline Vector3_s00aaf700 operator+(const Vector3_s00aaf700& a, const Vector3_s00aaf700& b)
-{ Vector3_s00aaf700 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
-inline Vector3_s00aaf700 EvalColorCurve(const Vec3Vec_s00aaf700& v, uint32_t n, float t)
+static __forceinline Vector3_s00aaf700 SampleColorCurve(const Vec3Vec_s00aaf700& v, uint32_t last, float t)
 {
-    if (n == 0) return v.mpBegin[0];
-    float f = (float)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
+    if (last == 0)
+        return Vector3_s00aaf700(v.mpBegin[0].x, v.mpBegin[0].y, v.mpBegin[0].z);
+    t = (float)last * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        Vector3_s00aaf700 d = v.mpBegin[i + 1] - v.mpBegin[i];
-        return v.mpBegin[i] + d * frac;
+        const Vector3_s00aaf700 delta = v.mpBegin[i + 1] - v.mpBegin[i];
+        const Vector3_s00aaf700* a = &v.mpBegin[i];
+        const Vector3_s00aaf700 step(delta.x * frac, delta.y * frac, delta.z * frac);
+        return Vector3_s00aaf700(a->x + step.x, a->y + step.y, a->z + step.z);
     }
+    const Vector3_s00aaf700& a = v.mpBegin[i];
+    return Vector3_s00aaf700(a.x, a.y, a.z);
+}
+static __forceinline float SampleCurve(const FloatVec_s00aaf700& v, float t)
+{
+    const uint32_t last = (v.mpEnd - v.mpBegin) - 1;
+    if (last == 0)
+        return v.mpBegin[0];
+    const float f = (float)last * t;
+    const int i = SseTruncToInt(f);
+    const float frac = f - (float)i;
+    if (frac > 0.0f)
+        return v.mpBegin[i] + (v.mpBegin[i + 1] - v.mpBegin[i]) * frac;
     return v.mpBegin[i];
 }
 
@@ -4057,100 +4092,74 @@ struct cSwarmWriter_s00aaf700 {
     float mSizeMul;
     float mAlphaMul;
     uint32_t pad19c;
-    float mColorMul[3];
+    Vector3_s00aaf700 mColorMul;
     uint32_t pad1ac[34];
+    uint8_t mMatrixOffset;
     uint8_t mColorOffset;
-    uint8_t mAlphaOffset;
     void Write(IVertexStream_s00aaf700* pStream);
 };
 
 // @ 0x00aaf700
-void cSwarmWriter_s00aaf700::Write(IVertexStream_s00aaf700* pStream)
+void cSwarmWriter_s00aaf700::Write(IVertexStream_s00aaf700* s)
 {
-    EmitterInfo_s00aaf700* info = mpInfo;
     Particle_s00aaf700* p = mpHead;
-    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
-    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
-    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
-    uint32_t offMatrix = mColorOffset;
-    uint32_t offColor = mAlphaOffset;
+    const uint32_t lastColor = (mpInfo->mColorCurve.mpEnd - mpInfo->mColorCurve.mpBegin) - 1;
+    const uint32_t lastAlpha = (mpInfo->mAlphaCurve.mpEnd - mpInfo->mAlphaCurve.mpBegin) - 1;
+    const uint32_t lastScale = (mpInfo->mScaleCurve.mpEnd - mpInfo->mScaleCurve.mpBegin) - 1;
+    const int matrixOffset = mMatrixOffset;
+    const int colorOffset = mColorOffset;
     int remaining = mRemaining;
     while (remaining > 0) {
         char* buf;
         int stride;
-        int n = pStream->Acquire(remaining, &buf, &stride);
+        int n = s->Acquire(remaining, &buf, &stride);
         remaining -= n;
-        if (n > 0) {
-            do {
-                float t = p->mAge / p->mLifetime;
-                cTransform_s00aaf700 xf;
-                xf.mTranslation = p->mPos;
-                Vector3_s00aaf700 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                float cr = (mColorMul[0]) * (p->mColorMul[0] * c.x);
-                float cg = (mColorMul[1] * c.y) * mColorMul[1];
-                float cb = (mColorMul[2] * c.z) * mColorMul[2];
-                float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
-                float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
-                xf.mRotation = Matrix3_s00aaf700(g_Identity3_s00aaf700);
-                xf.mModificationCount = 2;
-                xf.mFlags = 4;
-                scale = (p->mSize * mSizeMul) * scale;
-                xf.mScale = scale;
-                uint8_t mode = mpInfo->mOrientMode;
-                if (mode >= 2 && mode <= 4) {
-                    Vector3_s00aaf700 dir;
-                    dir.x = p->mDir.x; dir.y = p->mDir.y; dir.z = p->mDir.z;
-                    Matrix3_s00aaf700 m(g_Identity3_s00aaf700);
-                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
-                    if (0.0f < len) {
-                        float inv = 1.0f / len;
-                        dir.x = inv * dir.x;
-                        dir.y = dir.y * inv;
-                        dir.z = dir.z * inv;
-                    }
-                    switch (mpInfo->mOrientMode) {
-                    case 2: BuildBasisMode2_s00aaf700(&dir, &m); break;
-                    case 3: BuildBasisMode3_s00aaf700(&dir, &m); break;
-                    case 4: BuildBasisMode4_s00aaf700(&dir, &m); break;
-                    }
-                    *(RawMatrix3_s00aaf700*)&xf.mRotation = *(RawMatrix3_s00aaf700*)&m;
-                    xf.mFlags = 6;
-                    xf.mModificationCount = 3;
+        for (int k = 0; k < n; ++k) {
+            SseRoundToInt(p->mAge / p->mLifetime);
+            const float t = p->mAge / p->mLifetime;
+            const Vector3_s00aaf700 pos = p->mPos;
+            const Vector3_s00aaf700 curve = SampleColorCurve(mpInfo->mColorCurve, lastColor, t);
+            const Vector3_s00aaf700 color = p->mColor * curve * mColorMul;
+            float alpha = SampleCurve(mpInfo->mAlphaCurve, lastAlpha, t);
+            alpha = p->mAlpha * mAlphaMul * alpha;
+            float scale = SampleCurve(mpInfo->mScaleCurve, lastScale, t);
+            cTransform_s00aaf700 xf;
+            SetIdentity(xf.mRotation);
+            xf.mScale = p->mSize * mSizeMul * scale;
+            xf.mTranslation = pos;
+            xf.mFlags = 4;
+            xf.mModificationCount = 2;
+            if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
+                Matrix3_s00aaf700 basis;
+                SetIdentity(basis);
+                Vector3_s00aaf700 dir = p->mDir;
+                const float len = Length(dir);
+                if (len > 0.0f)
+                    dir /= len;
+                switch (mpInfo->mOrientMode) {
+                case 2: BuildBasisMode2_s00aaf700(&dir, &basis); break;
+                case 3: BuildBasisMode3_s00aaf700(&dir, &basis); break;
+                case 4: BuildBasisMode4_s00aaf700(&dir, &basis); break;
                 }
-                float rot = EvalCurve(mpInfo->mSpinCurve,
-                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
-                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale_s00aaf700);
-                xf.PostTransformBy(mWorld);
-                float* d = (float*)(buf + offMatrix);
-                float s = xf.mScale;
-                float m0 = xf.mRotation.row[0].x * s;
-                float m1 = xf.mRotation.row[0].y * s;
-                d[0] = m0;
-                float m2 = xf.mRotation.row[0].z * s;
-                d[1] = m1;
-                d[2] = m2;
-                float m3 = xf.mRotation.row[1].x * s;
-                d[4] = m3;
-                float m4 = xf.mRotation.row[1].y * s;
-                d[5] = m4;
-                float m5 = xf.mRotation.row[1].z * s;
-                d[6] = m5;
-                float m6 = xf.mRotation.row[2].x * s;
-                d[8] = m6;
-                float m7 = xf.mRotation.row[2].y * s;
-                d[9] = m7;
-                float m8 = xf.mRotation.row[2].z * s;
-                d[10] = m8;
-                d[12] = xf.mTranslation.x;
-                d[13] = xf.mTranslation.y;
-                d[14] = xf.mTranslation.z;
-                float* e = (float*)(buf + offColor);
-                e[0] = cr; e[1] = cg; e[2] = cb; e[3] = alpha;
-                buf += stride;
-                p = p->mpNext;
-            } while (--n != 0);
+                (RawMatrix3_s00aaf700&)xf.mRotation = (RawMatrix3_s00aaf700&)basis;
+                xf.mFlags = 6;
+                xf.mModificationCount = 3;
+            }
+            float spin = SampleCurve(mpInfo->mSpinCurve, t);
+            xf.RotateZ((p->mSpin * spin + mpInfo->mSpinBase) * g_RadiansScale_s00aaf700);
+            xf.PostTransformBy(mWorld);
+            const float size = xf.mScale;
+            VertexRow* out = (VertexRow*)(buf + matrixOffset);
+            out++->mAxis = xf.mRotation.row[0] * size;
+            out++->mAxis = xf.mRotation.row[1] * size;
+            out++->mAxis = xf.mRotation.row[2] * size;
+            out->mAxis = xf.mTranslation;
+            *(Vector3_s00aaf700*)(buf + colorOffset) = color;
+            *(float*)(buf + colorOffset + 12) = alpha;
+            buf += stride;
+            p = p->mpNext;
         }
-        pStream->Commit();
+        s->Commit();
     }
     ++mFrame;
 }
