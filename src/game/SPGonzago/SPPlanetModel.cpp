@@ -6494,145 +6494,154 @@ void HashTableB_s00b83b70::Insert(const HashNode_s00b83b70* src)
     node->next = 0;
 }
 
+struct GridVector : Vec3POD {
+    GridVector() {}
+    GridVector(float px, float py, float pz) { x = px; y = py; z = pz; }
+    GridVector(const Vec3POD& v) { x = v.x; y = v.y; z = v.z; }
+    GridVector(const GridVector& v) { x = v.x; y = v.y; z = v.z; }
+    GridVector& operator/=(float divisor)
+    {
+        const float inverse = 1.0f / divisor;
+        x *= inverse;
+        y *= inverse;
+        z *= inverse;
+        return *this;
+    }
+};
+
+// A cell of one face of the 128 x 128 x 6 terrain grid.
+struct GridCell {
+    int x, y, face;
+};
+
+static __forceinline void DirectionToGridCell(const Vec3POD& direction, GridCell& cell)
+{
+    const float ax = (float)fabs(direction.x);
+    const float ay = (float)fabs(direction.y);
+    const float az = (float)fabs(direction.z);
+    if (az >= ax && az >= ay) {
+        cell.x = SseTruncToInt((direction.x / direction.z + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.y / az + 1.0f) * 64.0f);
+        cell.face = direction.z >= 0.0f ? 0 : 1;
+    } else if (ay >= ax) {
+        cell.x = SseTruncToInt((direction.z / direction.y + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.x / ay + 1.0f) * 64.0f);
+        cell.face = direction.y >= 0.0f ? 4 : 5;
+    } else {
+        cell.x = SseTruncToInt((direction.y / direction.x + 1.0f) * 64.0f);
+        cell.y = SseTruncToInt((direction.z / ax + 1.0f) * 64.0f);
+        cell.face = direction.x >= 0.0f ? 2 : 3;
+    }
+    if (cell.x == 128)
+        cell.x = 127;
+    if (cell.y == 128)
+        cell.y = 127;
+}
+
+static __forceinline void GridCellToDirection(u32 face, int x, int y, float* direction)
+{
+    const u8* const axes = &g_cubeFaceAxes[((int)face >> 1) * 4];
+    const float u = ((float)x + 0.5f) * 0.015625f - 1.0f;
+    const float v = ((float)y + 0.5f) * 0.015625f - 1.0f;
+    const float inverse = 1.0f / (float)sqrt(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = w * u;
+    direction[axes[1]] = inverse * v;
+    direction[axes[2]] = w;
+}
+
+static __forceinline float GridVectorLength(Vec3POD v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    return (float)sqrt(square);
+}
+
+static __forceinline float GridDistanceSquared(const Vec3POD& a, const Vec3POD& b)
+{
+    const GridVector d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return d.y * d.y + d.z * d.z + d.x * d.x;
+}
+
+static __forceinline GridVector PointAtRadius(GridVector direction, float radius)
+{
+    GridVector unit(direction);
+    const float inverse = 1.0f / (float)sqrt(unit.x * unit.x + unit.y * unit.y + unit.z * unit.z + 1.0e-8f);
+    unit.x = direction.x * inverse;
+    unit.y = direction.y * inverse;
+    unit.z *= inverse;
+    return GridVector(unit.x * radius, unit.y * radius, unit.z * radius);
+}
+
+static __forceinline float SurfaceRadiusAt(const cPlanetModel_s00b8_32d0* planet, const Vec3POD& direction)
+{
+    if (planet->mpSphere)
+        return ((const ::SP::cTerrainMapSet*)planet->mpISphere->s3())->GetHeightAt(*(const cSPVector3*)&direction);
+    if (cITerrainSphere* sphere = planet->mpISphere)
+        if (sphere->s3())
+            return planet->mpISphere->s3()->f34;
+    return 500.0f;
+}
+
+// Sets `flags` on every terrain grid cell within `radius` of `dir`. A cell whose flags are all set already is
+// skipped, and so is one whose surface position `cb` rejects.
 // @ 0x00b83c40
 void cPlanetModel_s00b8_32d0::FUN_00b83c40(const float* dir, float radius, uint flags, char (*cb)(float*))
 {
-    float local_b8 = dir[0];
-    float local_b4 = dir[1];
-    float local_b0 = dir[2];
-    float fVar13 = (float)sqrt((double)((local_b0 * local_b0 + local_b4 * local_b4) + local_b8 * local_b8));
-    if (1.5258789e-05f < fVar13) {
-        fVar13 = 1.0f / fVar13;
-        float local_88 = (fVar13 * 128.0f) * radius;
-        int iVar7 = _mm_cvtss_si32(_mm_set_ss(local_88));   // cvtss2si: round to nearest even
-        if ((float)iVar7 < local_88)                        // cmovb: ceil semantics
-            iVar7 = iVar7 + 1;
-        if (iVar7 != 0) {
-            local_b8 = fVar13 * local_b8;
-            float local_c8 = fabsf(local_b8);
-            local_b4 = local_b4 * fVar13;
-            local_b0 = local_b0 * fVar13;
-            float fVar12 = fabsf(local_b4);
-            float local_8c = (fVar13 * radius) * (fVar13 * radius);
-            float local_c0 = fabsf(local_b0);
-            int local_d8, local_d4;
-            uint local_d0;
-            if ((local_c0 < local_c8) || (local_c0 < fVar12)) {
-                if (fVar12 < local_c8) {
-                    local_d8 = (int)((local_b4 / local_b8 + 1.0f) * 64.0f);
-                    local_d4 = (int)((local_b0 / local_c8 + 1.0f) * 64.0f);
-                    local_d0 = 2;
-                    if (local_b8 < 0.0f)
-                        local_d0 = 3;
-                } else {
-                    local_d8 = (int)((local_b0 / local_b4 + 1.0f) * 64.0f);
-                    local_d4 = (int)((local_b8 / fVar12 + 1.0f) * 64.0f);
-                    if (local_b4 < 0.0f)
-                        local_d0 = 5;
-                    else
-                        local_d0 = 4;
-                }
-            } else {
-                local_d8 = (int)((local_b8 / local_b0 + 1.0f) * 64.0f);
-                local_d4 = (int)((local_b4 / local_c0 + 1.0f) * 64.0f);
-                if (local_b0 < 0.0f)
-                    local_d0 = 1;
-                else
-                    local_d0 = 0;
-            }
-            if (local_d8 == 0x80)
-                local_d8 = 0x7f;
-            if (local_d4 == 0x80)
-                local_d4 = 0x7f;
-            int local_d8b[3];                       // {d8, d4, d0} passed by pointer
-            local_d8b[0] = local_d8;
-            local_d8b[1] = local_d4;
-            local_d8b[2] = (int)local_d0;
-            StampSpan spans[29];
-            int local_dc = ((int (*)(int, int *, int, void *))FUN_00685450)(0x80, local_d8b, iVar7, spans);
-            unsigned* local_94 = *(unsigned**)((char*)this + 0x4c);
-            flags = flags & 0x3c000000;
-            unsigned char* local_90 = *(unsigned char**)((char*)this + 0x7c);
-            unsigned char cc[4];
-            cc[0] = (unsigned char)(flags >> 0x16);
-            cc[1] = (unsigned char)(flags >> 0x1a);
-            if (0 < local_dc) {
-                float offset = 0.0f;
-                do {
-                    int local_bc = *(int*)((char*)spans + (int)offset + 8);
-                    float fVar13b = offset;
-                    if (local_bc < *(int*)((char*)spans + (int)offset + 0x10)) {
-                        do {
-                            int local_a0 = *(int*)((char*)spans + (int)fVar13b + 4);
-                            if (local_a0 < *(int*)((char*)spans + (int)fVar13b + 0xc)) {
-                                do {
-                                    uint uVar4 = *(uint*)((char*)spans + (int)fVar13b);
-                                    uint uVar9 = (uVar4 * 0x80 + local_bc) * 0x80 + local_a0;
-                                    unsigned char* pbVar10 = (unsigned char*)((uVar9 >> 1) + (unsigned)local_90);
-                                    unsigned char bVar2 = cc[uVar9 & 1];
-                                    if ((*pbVar10 & bVar2) != bVar2) {
-                                        int iVar7b = ((int)uVar4 >> 1) * 4;
-                                        float local_98 = ((float)local_a0 + 0.5f) * 0.015625f - 1.0f;
-                                        float local_c4b = ((float)local_bc + 0.5f) * 0.015625f - 1.0f;
-                                        float local_c0b = 1.0f / (float)sqrt((double)((local_c4b * local_c4b + local_98 * local_98) + 1.0f));
-                                        float fVar12b = local_c0b;
-                                        if ((uVar4 & 1) != 0)
-                                            fVar12b = -local_c0b;
-                                        float local_ac[3];
-                                        const unsigned char* tab = (const unsigned char*)&kBasis9[0];
-                                        local_ac[(unsigned char)tab[iVar7b]] = fVar12b * local_98;
-                                        unsigned char bVar3 = tab[iVar7b + 2];
-                                        local_ac[(unsigned char)tab[iVar7b + 1]] = local_c0b * local_c4b;
-                                        local_ac[bVar3] = fVar12b;
-                                        if (((local_ac[0] - local_b8) * (local_ac[0] - local_b8) +
-                                             (local_ac[2] - local_b0) * (local_ac[2] - local_b0)) +
-                                            (local_ac[1] - local_b4) * (local_ac[1] - local_b4) <= local_8c) {
-                                            bool skipMark = false;
-                                            if (cb != 0) {
-                                                float local_88b, fStack_84, fStack_80b;
-                                                if (mFlagF0 == '\0') {
-                                                    if (mpSphere == 0) {
-                                                        cTerrainMapSet_s00b8_32d0* p = (mpISphere == 0) ? 0 : mpISphere->s3();
-                                                        if (p == 0)
-                                                            fStack_80b = 500.0f;
-                                                        else
-                                                            fStack_80b = p->f34;
-                                                    } else {
-                                                        cTerrainMapSet_s00b8_32d0* p = mpISphere->s3();
-                                                        fStack_80b = p->GetHeightAt((const Vec3POD*)local_ac);
-                                                    }
-                                                    local_c4b = 1.0f / (float)sqrt((double)((local_ac[2] * local_ac[2] + (local_ac[0] * local_ac[0] + local_ac[1] * local_ac[1])) + 1e-08f));
-                                                    local_88b = (local_c4b * local_ac[0]) * fStack_80b;
-                                                    fStack_84 = (local_c4b * local_ac[1]) * fStack_80b;
-                                                    fStack_80b = (local_ac[2] * local_c4b) * fStack_80b;
-                                                } else {
-                                                    Vec3POD out;
-                                                    FUN_00b81630(&out, (const Vec3POD*)local_ac);
-                                                    local_88b = out.x; fStack_84 = out.y; fStack_80b = out.z;
-                                                }
-                                                float r[4];
-                                                r[0] = local_88b; r[1] = fStack_84; r[2] = fStack_80b;
-                                                char cVar6 = cb(r);
-                                                fVar13b = offset;
-                                                if (cVar6 == '\0')
-                                                    skipMark = true;
-                                            }
-                                            if (!skipMark) {
-                                                *pbVar10 = *pbVar10 | bVar2;
-                                                unsigned* puVar1 = (unsigned*)((char*)local_94 + uVar9 * 4);
-                                                *puVar1 = *puVar1 | flags;
-                                            }
-                                        }
-                                    }
-                                    local_a0 = local_a0 + 1;
-                                } while (local_a0 < *(int*)((char*)spans + (int)fVar13b + 0xc));
+    GridVector center(*(const Vec3POD*)dir);
+    const float length = GridVectorLength(center);
+    if (!(1.5258789e-05f >= length)) {
+        const float cellsPerUnit = 128.0f * (1.0f / length);
+        const int range = SseCeilToInt(cellsPerUnit * radius);
+        if (range != 0) {
+            center /= length;
+            const float scale = 1.0f / length;
+            const float reach = (scale * radius) * (scale * radius);
+
+            GridCell cell;
+            DirectionToGridCell(center, cell);
+            StampSpan spans[5];
+            const int count = ((int (*)(int, int*, int, void*))FUN_00685450)(128, &cell.x, range, spans);
+
+            u8* const marks = (u8*)mpBitmap;
+            u32* const cells = (u32*)mpContinentMap;
+            flags &= 0x3c000000;
+            u8 nibble[2];
+            nibble[0] = (u8)(flags >> 22);
+            nibble[1] = (u8)(flags >> 26);
+
+            for (int i = 0; i < count; ++i) {
+                for (int y = spans[i].m_minC; y < spans[i].m_maxC; ++y) {
+                    for (int x = spans[i].m_minB; x < spans[i].m_maxB; ++x) {
+                        const u32 face = spans[i].m_plane;
+                        const u32 index = (face * 128 + y) * 128 + x;
+                        u8* const mark = marks + (index >> 1);
+                        const u8 bits = nibble[index & 1];
+                        if ((*mark & bits) == bits)
+                            continue;
+
+                        GridVector direction;
+                        GridCellToDirection(face, x, y, &direction.x);
+                        if (GridDistanceSquared(direction, center) <= reach) {
+                            if (cb != 0) {
+                                GridVector position;
+                                if (mFlagF0) {
+                                    FUN_00b81630(&position, &direction);
+                                } else {
+                                    const GridVector point(PointAtRadius(direction, SurfaceRadiusAt(this, direction)));
+                                    position.x = point.x;
+                                    position.y = point.y;
+                                    position.z = point.z;
+                                }
+                                if (!cb(&position.x))
+                                    continue;
                             }
-                            local_bc = local_bc + 1;
-                        } while (local_bc < *(int*)((char*)spans + (int)fVar13b + 0x10));
+                            *mark |= bits;
+                            cells[index] |= flags;
+                        }
                     }
-                    local_dc = local_dc - 1;
-                    offset = (float)((int)fVar13b + 0x14);
-                } while (local_dc != 0);
+                }
             }
         }
     }
