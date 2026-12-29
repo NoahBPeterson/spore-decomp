@@ -1295,7 +1295,7 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
 
 struct cSPMatrix3_s0049_c210;
 struct cSPEditorBlock_s0049_c210;
-struct cSPVector3_s0049_c210 : cSPVector3 {};
+struct cSPVector3_s0049_c210;
 namespace SP {
 class cHintManager;
 cHintManager* HintManager();                                                 // 0x0067cac0
@@ -1325,6 +1325,7 @@ __forceinline Orientation operator*(const Orientation& a, const Orientation& b)
   return r;
 }
 }
+typedef PinningMath::Orientation* (__cdecl *OrientationForNormalFn)(PinningMath::Orientation* out, SP::cSPEditorBlock_s005a_ad00* block, cSPVector3 normal);
 static __forceinline void PostBlockEvent(SP::cSPEditorManipulationCellPinning* self, SP::cSPEditorAnimatedEventInfo::eAnimatedEvent event)
 {
   SP::cSPEditorAnimatedEventInfo* info = new ("Editor", 0, 0, 0, 0) SP::cSPEditorAnimatedEventInfo();
@@ -1351,8 +1352,7 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
     // Keep the part as it is turned now: what differs from the surface's own orientation becomes the user's.
     PinningMath::Orientation orientation((const PinningMath::Orientation&)mBlock.mpObject->mOrientation);
     PinningMath::Orientation placement, inverse;
-    EditorUtils::FUN_49c210((cSPMatrix3_s0049_c210*)&placement, (cSPEditorBlock_s0049_c210*)(SP::cSPEditorBlock_s005a_ad00*)mBlock,
-                            (const cSPVector3_s0049_c210&)mBlock.mpObject->mSurfaceNormal);
+    ((OrientationForNormalFn)&EditorUtils::FUN_49c210)(&placement, mBlock, (const cSPVector3&)mBlock.mpObject->mSurfaceNormal);
     orientation = orientation * (const PinningMath::Orientation&)*Matrix3_Transposed(&inverse, (const Matrix3*)&placement);
     ((cEditorBlock_s005ab5c0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetUserOrientation((const Orientation_s005ab5c0&)orientation);
     ((cSPEditorBlock_s0044_8fa0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&placement, false);
