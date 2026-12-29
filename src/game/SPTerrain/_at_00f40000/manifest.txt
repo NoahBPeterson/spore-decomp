@@ -33,6 +33,7 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?insert@Vec4e0@ns_f42a50@@QAEPAUT4e0@2@PAU32@ABU32@@Z  00f43880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?assign@Vec4e0@ns_f42a50@@QAEXIABUT4e0@2@@Z  00f438f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  @FUN_00f4f000@28  00f4f000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?f45c30@Scenario9@ns_f455e0@@QAEXHH_N0@Z  00f45c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f45fd0@Scenario9@ns_f455e0@@QAEXHHD@Z  00f45fd0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f46410@Scenario9@ns_f455e0@@QAEXHHH@Z  00f46410  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f46560@UIComments@ns_f46560@@QAEXH@Z  00f46560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
