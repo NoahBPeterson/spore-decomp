@@ -109,3 +109,4 @@
 ../src/game/plugins/_at_01130000.cpp  ?ReadScalefactorsInto@MpegScalefacDecoder@@QAEXHHPAE@Z  011357f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_01136460@Layer3DecObj_s01135a30@@QAEHPAM@Z  01136460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/plugins/_at_01130000.cpp  ?FUN_0113cff0@Ctx@@QAEXPAXH@Z  0113cff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/plugins/_at_01130000.cpp  ?FUN_01134260@@YAXPAM0MI@Z  01134260  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

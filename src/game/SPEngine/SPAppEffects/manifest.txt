@@ -9,3 +9,4 @@
 ../src/game/SPEngine/SPAppEffects.cpp  ?ShutdownAppEffects@@YAXXZ  007cdd80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppEffects.cpp  ?UpdateAppEffects@@YAXXZ  007cddc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppEffects.cpp  _FUN_007cde30  007cde30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppEffects.cpp  ?GroundCoverBoxPhysics@@YA_NPAUGroundCoverParticle@@MPAUGroundCoverSystem@@PAUGroundCoverEmitter@@@Z  007cdff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

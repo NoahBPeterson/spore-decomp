@@ -491,23 +491,24 @@ bool DeleteDirectoryContents(wchar_t* path, uint32_t length)
 // @ 0x00932890
 bool RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
 {
-    wchar_t buf[260];
     if (recursive != 0) {
+        wchar_t buf[260];
         const wchar_t* s = path;
         wchar_t* d = buf;
         while ((*d++ = *s++) != 0)
             ;
         return DeleteDirectoryContents(buf, (uint32_t)wcslen(buf));
     }
-    int last = path[wcslen(path) - 1];
-    if (last == L'\\' || last == L'/' || last == L':') {
-        // The original scans the string again here and does not use the result.
-        const wchar_t* q = path;
-        while (*q++)
-            ;
-        return RemoveDirectoryW(path) != 0;
-    }
-    return RemoveDirectoryW(path) != 0;
+    const size_t nStrlen = wcslen(path);
+    int last = path[nStrlen - 1];
+    if (!(last == L'\\' || last == L'/' || last == L':'))
+        return 0 != RemoveDirectoryW(path);
+    // Windows rejects a directory path that ends in a separator: copy the path without it
+    // (the copy is never read, as in the original) and retry.
+    wchar_t copy[260];
+    wcscpy(copy, path);
+    copy[nStrlen - 1] = L'\0';
+    return 0 != RemoveDirectoryW(path);
 }
 
 // @ 0x00932960

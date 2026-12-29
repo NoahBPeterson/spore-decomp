@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/t2kextra.cpp  ?T2K_CreateBorderedCharacter@@YAXPAUT2KObj@@PAUTVEffect@@@Z  008c2c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -6276,17 +6276,21 @@ struct Vector3_s0105d790 {
     Vector3_s0105d790 Normalized() const { float inv = 1.0f / sqrtf(x * x + y * y + z * z); return Vector3_s0105d790(x * inv, y * inv, z * inv); }
 };
 struct cBoundingBox_s0105d790 { Vector3_s0105d790 mMin, mMax; };
-struct Matrix3_s0105d790 { float m[9]; __forceinline void Assign(const float* pSource)   // 0x0041cb40
-{ ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)pSource); } };
-struct cSPTransform_s0105d790 {
-    unsigned int mFlags;                 // +0x00
-    Vector3_s0105d790 mTranslation;      // +0x04
+typedef ::rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef ::rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
+extern const RwMatrix33 kIdentityMatrix_s0105d790;   // 0x016e216c
+extern const cSPVector3 kSteerTranslation_s0105d790; // 0x016e2114
+struct cSPTransform_s0105d790 {          // cSPTransform, with its constructor in view
+    unsigned short mFlags;               // +0x00
+    unsigned short mModificationCount;   // +0x02
+    cSPVector3 mTranslation;             // +0x04
     float mScale;                        // +0x10
-    Matrix3_s0105d790 mMatrix;           // +0x14
+    RwMatrix33 mRotation;                // +0x14
+    cSPTransform_s0105d790() : mFlags(0), mModificationCount(0), mTranslation(kSteerTranslation_s0105d790), mScale(1.0f)
+    { mRotation.Assign(kIdentityMatrix_s0105d790); }
+    int HasRotation() const { return mFlags & ::cSPTransform::kHasRotation; }
     __forceinline void Invert() { ((::PartTransform*)this)->Invert(); }   // 0x0040efa0
 };
-extern const float kIdentityMatrix_s0105d790[9];       // 0x016e216c
-extern const Vector3_s0105d790 kSteerTranslation_s0105d790; // 0x016e2114
 class cSpatialObject_s0105d790 {
 public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -6349,60 +6353,84 @@ public:
     void KeepInsideObject(cSteered_s0105d790*, cSpatialObject_s0105d790*, int);                    // 0x0105d790
 };
 
+static __forceinline void Set(RwVector3& to, const RwVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 Difference(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 TimesScale(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Negated(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline float Length(const RwVector3& v) { return sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z)); }
+static __forceinline cSPVector3 Normalized(const RwVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline cSPVector3 Rotated(const cSPTransform_s0105d790& t, const cSPVector3& v)
+{
+    return cSPVector3(v.x * t.mRotation.xAxis.x + v.z * t.mRotation.zAxis.x + v.y * t.mRotation.yAxis.x,
+                      v.x * t.mRotation.xAxis.y + v.z * t.mRotation.zAxis.y + v.y * t.mRotation.yAxis.y,
+                      v.x * t.mRotation.xAxis.z + v.z * t.mRotation.zAxis.z + v.y * t.mRotation.yAxis.z);
+}
+static __forceinline cSPVector3 TransformedPoint(const cSPTransform_s0105d790& t, const RwVector3& point)
+{
+    cSPVector3 p(point);
+    if (t.HasRotation()) {
+        const cSPVector3 r(Rotated(t, p));
+        p.x = r.x;
+        p.y = r.y;
+        p.z = r.z;
+    }
+    Set(p, Sum(t.mTranslation, TimesScale(p, t.mScale)));
+    return p;
+}
+static __forceinline bool Contains(const cSPBoundingBox& box, const cSPVector3& p)
+{
+    return p.x >= box.mMin.x && box.mMax.x >= p.x && p.y >= box.mMin.y && box.mMax.y >= p.y &&
+           p.z >= box.mMin.z && box.mMax.z >= p.z;
+}
+
+// Keeps the UFO out of an object's box: shoots a ray from outside the box back at the UFO, along the line from the
+// object's position to the UFO, and pushes the UFO to where that ray enters the box.
 // @ 0x0105d790
 void cUFOLocomotion_s0105d790::KeepInsideObject(cSteered_s0105d790* pSteered, cSpatialObject_s0105d790* pObject, int reason)
 {
-    const cBoundingBox_s0105d790* pBox = pObject->GetBoundingBox();
-    Vector3_s0105d790 vMin = pBox->mMin;
-    Vector3_s0105d790 vMax = pBox->mMax;
-    float radius = pSteered->GetRadius();
-    vMin.x -= radius; vMin.y -= radius; vMin.z -= radius;
-    vMax.x += radius; vMax.y += radius; vMax.z += radius;
-    cSPTransform_s0105d790 xform;
-    xform.mFlags = 0;
-    xform.mTranslation = kSteerTranslation_s0105d790;
-    xform.mScale = 1.0f;
-    xform.mMatrix.Assign(kIdentityMatrix_s0105d790);
-    pObject->LocalToWorldTransform(&xform);
-    xform.Invert();
-    const float* m = xform.mMatrix.m;
-    const Vector3_s0105d790& p = pSteered->mPos;
-    Vector3_s0105d790 local = p;
-    if (xform.mFlags & 2) {
-        local = Vector3_s0105d790(m[0] * p.x + m[3] * p.y + m[6] * p.z,
-                                  m[1] * p.x + m[4] * p.y + m[7] * p.z,
-                                  m[2] * p.x + m[5] * p.y + m[8] * p.z);
+    const cSPBoundingBox& bounds = (const cSPBoundingBox&)*pObject->GetBoundingBox();
+    cSPBoundingBox box;
+    Set(box.mMin, bounds.mMin);
+    Set(box.mMax, bounds.mMax);
+    const float radius = pSteered->GetRadius();
+    box.mMin[0] -= radius;
+    box.mMin[1] -= radius;
+    box.mMin[2] -= radius;
+    box.mMax[0] += radius;
+    box.mMax[1] += radius;
+    box.mMax[2] += radius;
+    cSPTransform_s0105d790 toObject;
+    pObject->LocalToWorldTransform(&toObject);
+    toObject.Invert();
+    const cSPVector3& position = (const cSPVector3&)pSteered->mPos;
+    cSPVector3 local(TransformedPoint(toObject, position));
+    if (Contains(box, local)) {
+        const cSPVector3 away(Normalized(cSPVector3(Difference(position, (const cSPVector3&)*pObject->GetAnchor()))));
+        {
+            cSPVector3 push(away);
+            const cSPVector3 dir(away);
+            cSPVector3 ray(dir);
+            if (toObject.HasRotation())
+                Set(ray, Rotated(toObject, dir));
+            const float extent = Length(cSPVector3(box.mMax.x - box.mMin.x, box.mMax.y - box.mMin.y,
+                                                   box.mMax.z - box.mMin.z));
+            const cSPVector3 start(Sum(local, TimesScale(ray, extent)));
+            Set(local, Negated(ray));
+            float distance;
+            if (::SP::RayIntersectsBox(start, local, box, &distance)) {
+                const float depth = extent - distance;
+                push.x = away.x * depth;
+                push.y = away.y * depth;
+                push.z = away.z * depth;
+            }
+            ApplyPush(pSteered, (const Vector3_s0105d790&)push, (const Vector3_s0105d790&)dir, reason);
+        }
     }
-    Vector3_s0105d790 world(xform.mTranslation.x + xform.mScale * local.x,
-                            xform.mTranslation.y + xform.mScale * local.y,
-                            xform.mTranslation.z + xform.mScale * local.z);
-    if (world.x < vMin.x || world.x > vMax.x ||
-        world.y < vMin.y || world.y > vMax.y ||
-        world.z < vMin.z || world.z > vMax.z)
-        return;
-    const Vector3_s0105d790* pAnchor = pObject->GetAnchor();
-    Vector3_s0105d790 v(p.x - pAnchor->x, p.y - pAnchor->y, p.z - pAnchor->z);
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    Vector3_s0105d790 dir(v.x * inv, v.y * inv, v.z * inv);
-    Vector3_s0105d790 probeDir = dir;
-    if (xform.mFlags & 2) {
-        probeDir = Vector3_s0105d790(m[0] * dir.x + m[3] * dir.y + m[6] * dir.z,
-                                     m[1] * dir.x + m[4] * dir.y + m[7] * dir.z,
-                                     m[2] * dir.x + m[5] * dir.y + m[8] * dir.z);
-    }
-    Vector3_s0105d790 span(vMax.x - vMin.x, vMax.y - vMin.y, vMax.z - vMin.z);
-    float extent = sqrtf(span.x * span.x + span.y * span.y + span.z * span.z);
-    Vector3_s0105d790 probe(world.x + probeDir.x * extent,
-                            world.y + probeDir.y * extent,
-                            world.z + probeDir.z * extent);
-    Vector3_s0105d790 back(-probeDir.x, -probeDir.y, -probeDir.z);
-    float t = 0.0f;
-    Vector3_s0105d790 push = dir;
-    if (RayBoxHit(&probe, &back, (const float*)&vMin, &t)) {
-        float remain = extent - t;
-        push = Vector3_s0105d790(dir.x * remain, dir.y * remain, dir.z * remain);
-    }
-    ApplyPush(pSteered, push, dir, reason);
 }
 
 // @ 0x0105dc60

@@ -5,7 +5,6 @@
 009231a0 229  Start2: complete; same as Start (inline Alloc-init/AddRef + shared processor tail); flags /O2 /MD /Gy /EHsc /TP /GS-; difftest UNSUPPORTED (_beginthreadex)
 00927a50  0  other: moved from match/slices/s009272c0/s009272c0.cpp
 00927be0  1684  complete pool malloc core (PPMalloc GeneralAllocator::MallocInternal); register allocation / block layout differ
-009282e0  1289  complete pool aligned-alloc core (dlmalloc memalign with offset/flags: unsorted+bin scan, SplitChunk, top-tail split, leading-remainder split/free, tail coalesce); 1289 of 1098 bytes differ due to register allocation/inlining choices; flags /O2 /MD /Gy /EHsc /TP /GS-; equiv WEAK (184 valid, 50% cov)
 00928a30  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
 00928a80  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
 00928ad0  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)

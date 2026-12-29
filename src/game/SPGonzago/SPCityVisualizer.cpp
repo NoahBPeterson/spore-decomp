@@ -1742,7 +1742,7 @@ struct VO {
 void* FUN_00accec0(uchar* p, uchar* end, uchar* out);
 // declaration-only alias of the function defined below (0x00accec0): s00ad0510's FUN_00ad08f0 calls it out of line in the
 // retail build; the definition in this TU lets cl inline it
-void* FUN_00accf20(int end, int begin, int out);
+void* FUN_00accf20(int begin, int end, int out);
 bool  remove_1st(int* vec, int* val);
 // ---- items of slice s00acc140 end
 
@@ -3250,20 +3250,18 @@ void* FUN_00accec0(uchar* p, uchar* end, uchar* out)
 }
 
 // @ 0x00accf20
-void* FUN_00accf20(int end, int begin, int out)
+void* FUN_00accf20(int begin, int end, int out)
 {
     if (end != begin) {
-        uchar* s = (uchar*)(end + 9);
         uchar* d = (uchar*)(out + 9);
+        uchar* s = (uchar*)(end + 9);
         do {
-            *(int*)(out - 0x20) = *(int*)(end - 0x20);
-            end -= 0x20; out -= 0x20;
-            d[-0x21] = s[-0x21];
-            d[-0x20] = s[-0x20];
-            ((VO*)(d - 0x1d))->FUN_00acbd90((int*)(s - 0x1d));
-            s -= 0x20; d -= 0x20;
+            end -= 0x20; s -= 0x20; out -= 0x20; d -= 0x20;
+            *(int*)out = *(int*)end;
+            d[-1] = s[-1];
+            d[0] = s[0];
+            ((VO*)(d + 3))->FUN_00acbd90((int*)(s + 3));
         } while (end != begin);
-        return d;
     }
     return (void*)out;
 }
@@ -4959,7 +4957,7 @@ void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
         mpEnd->list.b8   = mpEnd[-1].list.b8;
         mpEnd->list.b9   = mpEnd[-1].list.b9;
         mpEnd->list.vec.FUN_00aca9d0(&mpEnd[-1].list.vec);
-        FUN_00accf20((int)(mpEnd - 1), (int)pos, (int)mpEnd);
+        FUN_00accf20((int)pos, (int)(mpEnd - 1), (int)mpEnd);
         pos->key     = pValue->key;
         pos->list.b8 = pValue->list.b8;
         pos->list.b9 = pValue->list.b9;

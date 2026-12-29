@@ -65,3 +65,4 @@
 
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?DispatchB@cTerrainSphereQuad_s00fb6630@s00fb6630@@QAEHHPAUDispatchStats@2@HH@Z  00fb6850  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb4e10@SphQuad@s00fb43b0@@QAEXPAHHI00H@Z  00fb4e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?ExpandBounds@cTerrainSphereQuad_s00fb_39b0@SP@@QAEXMM@Z  00fb0730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

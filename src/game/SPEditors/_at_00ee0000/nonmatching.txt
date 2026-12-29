@@ -5,4 +5,3 @@
 00eeee80  0  other: moved from match/slices/s00eeebd0/s00eeebd0.cpp
 00eef170  373  Editor-model record refresh: colour/type lookup, point-list erase, transformed-point append through the real 0x4b5ad0 DoInsertValue path, planet-surface BuildPoint/BuildFrame; struct layout and field offsets matched; equiv WEAK (43 valid, 96.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eef570  584  Apply the current gadget to every model record and the selection, append Entry32 via Build/Select/0x00eee530; thiscall 0x006c0200 and selection base-pointer argument matched; equiv WEAK (205 valid, 36.6% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00eeba40  1311  complete; large message handler (switch 0/1/2/4/7 + special id); thiscall helper shapes modelled; equiv=WEAK (399 valid, 11.6% cov)

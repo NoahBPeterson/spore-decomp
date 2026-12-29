@@ -821,44 +821,46 @@ extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numC
 }
 
 // @ 0x010b1bf0
-extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpec* spec, int* out)
+extern "C" void hkPoweredChainBuildJacobian(const hkPoweredChainBuildJacobianSpec* spec, const void* in, int* out)
 {
+    const char* src2 = (const char*)spec->m_motorInfos;
     int numConstraints = spec->m_numConstraints;
+    float f08 = spec->m_field08;
+    float f04 = spec->m_field04;
+    int c = numConstraints + 1;
     hkPoweredChainCacheHeader* hdr = (hkPoweredChainCacheHeader*)out[1];
     hkUint32* src1 = spec->m_elementSource;
     hkUint32* dst;
 
-    hdr->m_f10 = spec->m_field04;
     hdr->m_field04 = spec->m_field2c;
-    hdr->m_f14 = spec->m_field08;
-    hdr->m_sizeAndType = ((hkUint32)(numConstraints * 0x13 + 6 + (numConstraints + 1)) << 0x12) | 0xc19;
+    hdr->m_f10 = f04;
+    hdr->m_f14 = f08;
+    hdr->m_sizeAndType = ((hkUint32)(numConstraints * 0x13 + c + 6) << 0x12) | 0xc19;
     hdr->m_numConstraints = numConstraints;
 
     dst = (hkUint32*)(hdr + 1);
-    int c = numConstraints + 1;
-    if (c > 0) {
-        do { *dst++ = *src1++; } while (--c != 0);
+    for (int i = 0; i < c; i++) {
+        *dst++ = *src1++;
     }
 
-    char* dst2 = (char*)hdr + 0x1c + numConstraints * 4;
-    const char* src2 = (const char*)spec->m_motorInfos;
-    int n = numConstraints;
-    if (n > 0) {
-        do {
-            *(hkPoweredChainMotorInfo_s010b_17a0*)dst2 = *(const hkPoweredChainMotorInfo_s010b_17a0*)src2;
-            dst2 += 0x4c;
-            src2 += 0x4c;
-        } while (--n != 0);
+    char* dst2 = (char*)hdr + 0x1c + hdr->m_numConstraints * 4;
+    for (int i = 0; i < numConstraints; i++) {
+        *(hkPoweredChainMotorInfo_s010b_17a0*)dst2 = *(const hkPoweredChainMotorInfo_s010b_17a0*)src2;
+        dst2 += 0x4c;
+        src2 += 0x4c;
     }
 
     hdr->m_field0c = spec->m_field28;
     hdr->m_field04 = spec->m_field2c;
+    int stride = numConstraints * 0x3c0;
     hkPoweredChain_BuildConstraintMatrixAndLuDecomposition_s010b_17a0(
-        numConstraints, &spec->m_field0c, spec->m_motorInfos, spec->m_accumulatorBase,
-        spec->m_accumulatorBase + numConstraints * 0x90, (char*)hdr + 0x18, spec->m_cfm,
-        (const void*)out[0], numConstraints * 0x3c0);
+        spec->m_numConstraints, &spec->m_field0c, spec->m_motorInfos, spec->m_accumulatorBase,
+        spec->m_accumulatorBase + hdr->m_numConstraints * 0x90, (char*)hdr + 0x18, spec->m_cfm,
+        (const void*)out[0], stride);
 
-    out[0] = out[0] + numConstraints * 0x400 + 0x20;
+    int rows = numConstraints * 0x20;
+    int size = stride + rows;
+    out[0] = out[0] + size + rows + 0x20;
     out[1] = out[1] + *(hkUint16*)((char*)hdr + 2);
 }
 
