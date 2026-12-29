@@ -8,4 +8,3 @@
 006f1510 197 complete vector Insert; EH unwind states (objects with dtors) not reproduced flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 006ebea0  0  other: restored from match/slices/s006eae40/s006eae40.cpp; flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 006ecb40  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-006eed00  2302  complete (cube VB/IB/mesh/material/cEffectsModel); calls+consts identical, stack slot layout and eax/ecx/edx vs ebx/ebp register choice for the corner copies differ; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

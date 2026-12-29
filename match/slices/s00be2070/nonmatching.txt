@@ -1,1 +1,0 @@
-00be2440 937 regalloc: complete; diff is register allocation in the id-propagation loops (i kept in memory in the original) and a few lea/add choices. c2force not run: the body still contains an `__asm` clamp, which a contribution may not keep, so it cannot be committed until the clamp is written in C++.

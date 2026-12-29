@@ -6776,131 +6776,164 @@ PlanetModelObj_s00b3c990* __cdecl SP_PlanetModel_s00b3c990();        // 0x00b3d3
 void __cdecl Fn_b36820();                                            // 0x00b36820
 void __cdecl Fn_b34380(Effect_s00b3c990* e, float t);                // 0x00b34380
 int __cdecl Fn_b33e80(GD2_s00b3c990* gd);                            // 0x00b33e80
-void __cdecl Fn_b370f0(void** first, void** stop, void** last, uint32_t count); // 0x00b370f0
 __forceinline void FreeMem_s00b3c990(void* p) { operator delete[](p); }   // 0x00f47380
+
+struct FrameHook_b3c990 { FrameHook_b3c990* mpNext; FrameHook_b3c990* mpPrev; };
+struct FrameItemBase_b3c990 {
+    virtual void v00();
+    virtual void Update(uint32_t nTime, uint32_t nElapsed);           // +0x04
+};
+struct FrameItem_b3c990 : FrameItemBase_b3c990, FrameHook_b3c990 {};
+struct FrameIp_b3c990 {
+    FrameItem_b3c990* mp;
+    FrameIp_b3c990(FrameItem_b3c990* p) : mp(p) {}
+    FrameIp_b3c990(FrameHook_b3c990* p) : mp(static_cast<FrameItem_b3c990*>(p)) {}
+    FrameItem_b3c990* operator->() const { return mp; }
+    FrameIp_b3c990& operator++() { mp = static_cast<FrameItem_b3c990*>(mp->mpNext); return *this; }
+    bool operator!=(const FrameIp_b3c990& r) const { return mp != r.mp; }
+};
+struct FrameItemList_b3c990 {
+    uint32_t mPad[9];
+    FrameHook_b3c990 mAnchor;
+    void begin(FrameIp_b3c990& r) { r = FrameIp_b3c990(mAnchor.mpNext); }
+    FrameIp_b3c990 begin() { FrameIp_b3c990 r((FrameItem_b3c990*)0); begin(r); return r; }
+    FrameIp_b3c990 end() { return FrameIp_b3c990(&mAnchor); }
+};
+static __forceinline void FrameSquare(float& r, float f) { r = f; r *= r; }
+static __forceinline float FrameSquared(const float& f) { return f * f; }
+static __forceinline Holder_s00b3bef0* FrameHolder(Holder_s00b3bef0* const& p) { return p; }
+struct FrameApp_b3c990 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual struct FrameRenderer_b3c990* GetRenderer();               // +0x50
+};
+struct FrameRenderer_b3c990 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual SP::cViewer* GetViewer();                                 // +0x1c
+};
+struct FrameFilter_b3c990 {
+    uint32_t mnData[5];
+    bool     mbFirst, mbSecond;
+    FrameFilter_b3c990() { mnData[0] = 0; mnData[1] = 0; mnData[2] = 0; mnData[3] = 0; mnData[4] = 0; mbFirst = false; mbSecond = false; }
+};
+struct FrameWorld_b3c990 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual bool Query(const Vec3* pCenter, float fRadius, void* pResult, const FrameFilter_b3c990* pFilter);   // +0x38
+};
+// up to 128 objects without an allocation
+struct FrameObjects_b3c990 {
+    void**   mpBegin;
+    void**   mpEnd;
+    void**   mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mnOwner;
+    void*    mBuffer[128];
+
+    __forceinline FrameObjects_b3c990() { mnOwner = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 128; }
+    __forceinline ~FrameObjects_b3c990() { if (mpBegin && ((uint32_t*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+template <class T> static __forceinline const T& FrameMin_b3c990(const T& a, const T& b) { return a < b ? a : b; }
+static __forceinline void FrameProperty_b3c990(uint32_t nID, uint32_t& nValue)
+{
+    Property_s00b3c990* pProperty;
+    if (g_Props && ((DirectPropList_s00b3c990*)g_Props)->GetProperty(nID, &pProperty) && pProperty->type == 10)
+        nValue = *pProperty->GetUInt();
+}
+static __forceinline void FrameProperty_b3c990(uint32_t nID, float& fValue)
+{
+    Property_s00b3c990* pProperty;
+    if (g_Props && ((DirectPropList_s00b3c990*)g_Props)->GetProperty(nID, &pProperty) && pProperty->type == 13)
+        fValue = *pProperty->GetFloat();
+}
 
 // @ 0x00b3c990
 void FrameVis_s00b3c990::Update(uint32_t param2, uint32_t param3)
 {
-    AppSub_s00b3c990* app = (AppSub_s00b3c990*)SP::App();
-    ViewerHolder_s00b3c990* holder = app->GetHolder();
-    Viewer_s00b3c990* viewer = holder->GetViewer();
-    ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&g_0167ea30, 0, 0, 0);
-
+    SP::cViewer* const pViewer = ((FrameApp_b3c990*)SP::App())->GetRenderer()->GetViewer();
+    pViewer->GetCameraLocationInfo((cSPVector3*)&g_0167ea30, 0, 0, 0);
     if (!enabled)
         return;
 
-    PlanetModelObj_s00b3c990* pm = (PlanetModelObj_s00b3c990*)SP::PlanetModel();
-    if (g_0167ea58 && pm && pm->mgr) {
-        ModeState_s00b3c990* mode = (ModeState_s00b3c990*)SP::GonzagoPhysics();
-        void* callback;
-        if (mode->field20 == 0)
-            callback = (void*)Fn_b36820;
+    PlanetModelObj_s00b3c990* const pPlanet = (PlanetModelObj_s00b3c990*)SP::PlanetModel();
+    if (g_0167ea58 && pPlanet && pPlanet->mgr) {
+        const ModeState_s00b3c990* const pPhysics = (const ModeState_s00b3c990*)SP::GonzagoPhysics();
+        if (pPhysics->field20 == 0)
+            g_0167ea58->SetCallback(1, (void*)Fn_b36820, 0);
         else
-            callback = (void*)FUN_00b34280;
-        g_0167ea58->SetCallback(1, callback, 0);
+            g_0167ea58->SetCallback(1, (void*)FUN_00b34280, 0);
     }
-    if (effect && pm && pm->mgr)
-        effect->SetCallback(1, (void*)FUN_00b34280, 0);
+    if (Effect_s00b3c990* const pEffect = effect)
+        if (pPlanet && pPlanet->mgr)
+            pEffect->SetCallback(1, (void*)FUN_00b34280, 0);
 
-    VisNode_s00b3c990* node = sentinel.next ? (VisNode_s00b3c990*)((uint8_t*)sentinel.next - 4) : 0;
-    VisNode_s00b3c990* stop = &sentinel;
-    while (node != stop) {
-        ((void (__thiscall*)(VisNode_s00b3c990*, uint32_t, uint32_t))node->vtbl[1])(node, param2, param3);
-        node = node->next ? (VisNode_s00b3c990*)((uint8_t*)node->next - 4) : 0;
-    }
+    FrameItemList_b3c990& list = *(FrameItemList_b3c990*)this;
+    for (FrameIp_b3c990 it = list.begin(), itEnd = list.end(); it != itEnd; ++it)
+        it->Update(param2, param3);
 
     if (g_0167ea58) {
-        float t = (float)(param3 * 0.001);
-        float f = 0.2f;
-        if (t <= 0.2f)
-            f = t;
-        g_0167ea58->SetTime(f, 0);
-        Fn_b34380(g_0167ea58, f);
+        const float fMost = 0.2f;
+        const float fSeconds = FrameMin_b3c990(fMost, (float)(param3 * 0.001));
+        g_0167ea58->SetTime(fSeconds, 0);
+        Fn_b34380(g_0167ea58, fSeconds);
     }
-    if (effect) {
-        float t = (float)(param3 * 0.001);
-        float f = 0.2f;
-        if (t <= 0.2f)
-            f = t;
-        effect->SetTime(f, 0);
-        Fn_b34380(effect, f);
+    if (Effect_s00b3c990* const pEffect = effect) {
+        const float fMost = 0.2f;
+        const float fSeconds = FrameMin_b3c990(fMost, (float)(param3 * 0.001));
+        pEffect->SetTime(fSeconds, 0);
+        Fn_b34380(effect, fSeconds);
     }
 
-    if (pm && pm->Active()) {
-        uint32_t u1 = 0;
-        uint32_t u2 = 0;
-        float radius = 25.0f;
-        float scale = 1.0f;
-        DirectPropList_s00b3c990* props = (DirectPropList_s00b3c990*)g_Props;
-        if (props) {
-            Property_s00b3c990* prop;
-            if (props->GetProperty(0x5b5575e, &prop) && prop->type == 10) {
-                u1 = *prop->GetUInt();
-                u2 = u1;
-            }
-            if (props) {
-                if (props->GetProperty(0x5b56cc8, &prop) && prop->type == 0xd)
-                    radius = *prop->GetFloat();
-                if (props && props->GetProperty(0x5b58961, &prop) && prop->type == 0xd)
-                    scale = *prop->GetFloat();
-            }
-        }
-        ModelMgr_s00b3c990* mgr = pm->mgr;
-        uint32_t cap = mgr->Capacity();
-        uint32_t take = (u1 < cap) ? u1 : cap;
-        if (take != 0 && radius > 0.0f) {
-            InlineBuf_s00b3c990 buf;
-            buf.owner = 0;
-            PtrVec2_s00b3c990 vec;
-            vec.begin = (void**)buf.items;
-            vec.end = (void**)buf.items;
-            vec.cap = (void**)(buf.items + 128);
+    if (pPlanet && pPlanet->Active()) {
+        uint32_t nObjects = 0;
+        float fRadius = 25.0f;
+        float fExtra = 1.0f;
+        FrameProperty_b3c990(0x5b5575e, nObjects);
+        FrameProperty_b3c990(0x5b56cc8, fRadius);
+        FrameProperty_b3c990(0x5b58961, fExtra);
 
-            World_s00b3c990* world = (World_s00b3c990*)SP::GonzagoModelWorld();
-            if (world) {
-                world->AddRef();
-                Vec3 camCopy;
-                pm->Fn_b81630(&camCopy, &g_0167ea30);
-                Filter filter;
-                memset(&filter, 0, sizeof(filter));
-                bool ok = world->Query(&camCopy, radius, (void*)&nearby, &filter);
-                if (ok) {
-                    Model_s00b3bef0** end = nearby.mpEnd;
-                    for (Model_s00b3bef0** it = nearby.mpBegin; it != end; ++it) {
-                        Model_s00b3bef0* m = *it;
-                        Holder_s00b3bef0* h = m->holder;
-                        if (!h)
+        ModelMgr_s00b3c990* const pManager = pPlanet->mgr;
+        nObjects = FrameMin_b3c990(nObjects, pManager->Capacity());
+        if (nObjects > 0 && fRadius > 0.0f) {
+            FrameObjects_b3c990 objects;
+            FrameFilter_b3c990 filter;
+            if (FrameWorld_b3c990* const pWorld = (FrameWorld_b3c990*)SP::GonzagoModelWorld()) {
+                pWorld->AddRef();
+                Vec3 center;
+                pPlanet->Fn_b81630(&center, &g_0167ea30);
+                if (pWorld->Query(&center, fRadius, &nearby, &filter)) {
+                    for (Model_s00b3bef0 **ppModel = nearby.mpBegin, **ppEnd = nearby.mpEnd; ppModel != ppEnd; ++ppModel) {
+                        Model_s00b3bef0* const pModel = *ppModel;
+                        if (!pModel->holder)
                             continue;
-                        GD2_s00b3c990* gd = (GD2_s00b3c990*)h->Cast(0x1186577);
-                        if (!gd)
+                        Holder_s00b3bef0* const& rHolder = pModel->holder;
+                        if (!rHolder)
                             continue;
-                        if (gd->Ready() && gd->flag75 && !gd->flag71 &&
-                            (gd->flags50 & 0x110) == 0 && Fn_b33e80(gd) == 0) {
-                            vec.push_back((void**)&gd);
-                        }
+                        GD2_s00b3c990* const pObject = (GD2_s00b3c990*)rHolder->Cast(0x1186577);
+                        GD2_s00b3c990* pEntry = pObject;
+                        if (pObject && pObject->Ready() && pObject->flag75 && !pObject->flag71 && (pObject->flags50 & 0x110) == 0 && Fn_b33e80(pObject) == 0)
+                            ((PtrVec2_s00b3c990*)&objects)->push_back((void**)&pEntry);
                     }
                 }
-                world->Release();
+                pWorld->Release();
             }
 
-            uint32_t used = (uint32_t)(vec.end - vec.begin);
-            uint32_t n = (take < used) ? take : used;
-            take = n;
-            Fn_b370f0(vec.begin, vec.begin + n, vec.end, used);
-            mgr->Flush();
-            ModelRec_s00b3c990* recs = (ModelRec_s00b3c990*)mgr->Models();
-            for (uint32_t i = 0; i < n; i++) {
-                Model2_s00b3c990* m = (Model2_s00b3c990*)vec.begin[i];
-                Vec3* pos = m->GetPos();
-                recs[i].x = pos->x;
-                recs[i].y = pos->y;
-                recs[i].z = pos->z;
-                float v = m->GetScale() + scale;
-                recs[i].w = v * v;
+            const uint32_t nFound = (uint32_t)(objects.mpEnd - objects.mpBegin);
+            const uint32_t nUsed = FrameMin_b3c990(nObjects, nFound);
+            SortKeyArg_s00b370f0 nearer;             // empty comparison object
+            RefPair_Sort((int)objects.mpBegin, (int)(objects.mpBegin + nUsed), (int)objects.mpEnd, nearer);
+            pManager->Flush();
+            ModelRec_s00b3c990* const pRecords = (ModelRec_s00b3c990*)pManager->Models();
+            for (uint32_t i = 0; i < nUsed; ++i) {
+                Model2_s00b3c990* const pObject = (Model2_s00b3c990*)objects.mpBegin[i];
+                (Vec3&)pRecords[i] = *pObject->GetPos();
+                float* const pw = &pRecords[i].w;
+                *pw = pObject->GetScale() + fExtra;
+                pRecords[i].w *= *pw;
             }
-            if (vec.begin && ((uint32_t*)vec.begin)[-1] != 0)
-                FreeMem_s00b3c990(vec.begin);
         }
     }
     ((VisMgr_s00b3c990*)this)->UpdateVisible();

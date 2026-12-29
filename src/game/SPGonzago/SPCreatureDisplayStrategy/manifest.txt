@@ -31,3 +31,4 @@
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?OnSelectItem@cCreatureDisplayStrategy@@QAE_NPAXPAUSelectMessage_00d2c570@@@Z  00d2c570  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Tick@cRoundedQueue@SP@@QAEXI@Z  00d2d0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?Activate@cCreatureDisplayStrategy@@QAEXPAX@Z  00d2cb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureDisplayStrategy.cpp  ?DrawLayer@cCreatureDisplayStrategy_s00d2_dd20@@QAEXII@Z  00d2dd20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

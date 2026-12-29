@@ -1093,7 +1093,6 @@ struct cModelWorld_s0074_b170 {
     void AddAttachments(ListNode_s0074_b170* n);  // 0x0074ac80 (SP::cModelWorld::AddAttachments)
     void ShutdownModel(ListNode_s0074_b170* n);  // 0x00746b90 (SP::cModelWorld::ShutdownModel)
     void SetInWorld(ListNodeTail_s0074_b170* n, bool b);
-    void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);  // 0x0074b760 (SP::cModelWorld::UpdateFromPropList)
 };
 }
 namespace SP {
@@ -1215,117 +1214,6 @@ struct ModelRec {                               // model record passed to Update
 };
 static __forceinline float Len3(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 static __forceinline const float& MaxF(const float& a, const float& b) { return (a < b) ? b : a; }
-__forceinline const float* ValFloat(Property* p);  // (defined below; used by a stub's inline body)
-void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
-{
-    ModelRec* m = (ModelRec*)mdl;
-    XForm* t = &m->mXform;
-    BBoxMember* box = &m->mBox;
-    t->mRot = (*(const Mat3f*)gIdentity3);
-    t->mScale = 1.0f;
-    t->mOffset = (*(const Vector3*)gModelOrigin);
-    t->mFlags = 0;
-    t->mCount = 0;
-    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
-    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
-    m->mRadius = 1.0f;
-
-    Property* prop = 0;
-    bool hasBBox = false;
-
-    if (pl->Get(0xfba611, &prop)) {
-        t->mScale = *ValFloat(prop);
-        t->mCount++;
-    }
-    if (pl->Get(0xfba610, &prop)) {
-        V3 v(*(const V3*)ValVec3(prop));
-        t->mFlags |= 4;
-        t->mCount++;
-        t->mOffset = *(Vector3*)&v;
-    }
-    if (pl->Get(0xfba613, &prop)) {
-        const Vector3* d = ValVec3(prop);
-        float dx = d->x, dy = d->y, dz = d->z;
-        V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
-        RwMat33 rot(Matrix33FromEulerXYZ(e));
-        t->mFlags |= 2;
-        t->mCount++;
-        *(RwMat33*)&t->mRot = rot;
-    }
-    if (pl->Get(0x3704e55, &prop) && !*ValBool(prop))
-        m->mFlags |= 0x40000;
-    else
-        m->mFlags &= 0xfffbffff;
-
-    if (m->f9c == 0 && m->fac == 0) {
-        if (pl->Get(0x31d2791, &prop)) {
-            hasBBox = true;
-            BBoxf* b = prop->GetBBox();
-            box->mMax = b->mMax;
-            box->mMin = b->mMin;
-            if (t->mScale != 1.0f || (t->mFlags & 6))
-                box->TransformBy(t);
-        }
-        if (pl->Get(0x31d2792, &prop)) {
-            hasBBox = false;
-            m->mRadius = *prop->GetFloat();
-            if (t->mScale != 1.0f || (t->mFlags & 6)) {
-                float r = m->mRadius.v * t->mScale;
-                m->mRadius.v = r;
-                m->mRadius.v = Len3(t->mOffset) + r;
-            }
-        }
-    }
-    m->mFlags &= 0xfffcffff;
-
-    if (pl->Get(0xf9efba, &prop)) {
-        hasBBox = true;
-        const BBoxf* b = ValBBox(prop);
-        box->mMax = b->mMax;
-        box->mMin = b->mMin;
-        if (t->mScale != 1.0f || (t->mFlags & 6))
-            box->TransformBy(t);
-        m->mFlags |= 0x10000;
-        m->mFlags |= 0x20000;
-    }
-    if (pl->Get(0xf9efb9, &prop)) {
-        m->mRadius = *ValFloat(prop);
-        if (t->mScale != 1.0f || (t->mFlags & 6)) {
-            float r = t->mScale * m->mRadius.v;
-            m->mRadius.v = r;
-            m->mRadius.v = Len3(t->mOffset) + r;
-        }
-        m->mFlags |= 0x20000;
-    } else if (hasBBox) {
-        Vector3 n;
-        n.x = -box->mMin.x;
-        n.y = -box->mMin.y;
-        n.z = -box->mMin.z;
-        const Vector3& mx = m->mBox.mMax;
-        const float& cz = MaxF(n.z, mx.z);
-        const float& cy = MaxF(n.y, mx.y);
-        const float& cx = MaxF(n.x, mx.x);
-        m->mRadius.v = sqrtf(cz * cz + cy * cy + cx * cx);
-    }
-    if (!(flags & 0x10000000)) {
-        int count;
-        if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
-            if (count > 0)
-                m->mCount129 = (uint8_t)count;
-            else
-                m->mpArr = 0;
-        }
-    }
-    if (pl->Get(0xfba612, &prop)) {
-        const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
-        m->mFlags |= 2;
-    }
-    AddAttachments((ListNode_s0074_b170*)m);
-    m->mUpdateCount++;
-}
 // ---- hand-kept items of s0074b170 end
 
 // ---- items of slice s0074c260 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2959,7 +2847,6 @@ class cModelWorld_s0074_b170_s0074_b170 { public:
     void AddAttachments(ListNode_s0074_b170_s0074_b170* n);      // @ 0x74ac80
     void ShutdownModel(ListNode_s0074_b170_s0074_b170* n);       // @ 0x746b90
     void SetInWorld(ListNodeTail* n, bool b);
-    void UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused);
 };
 }
 __forceinline void SP::cModelWorld_s0074_b170_s0074_b170::AddAttachments(ListNode_s0074_b170_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
@@ -7157,23 +7044,26 @@ void SP::cModelWorld_s0074_b170_s0074_b170::SetInWorld(ListNodeTail* n, bool b)
     }
 }
 
-// @ 0x0074b760
-void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, uint32_t flags, int unused)
-{
-    ModelRec* m = (ModelRec*)mdl;
-    XForm* t = &m->mXform;
-    BBoxMember* box = &m->mBox;
-    t->mRot = (*(const Mat3f*)gIdentity3);
-    t->mScale = 1.0f;
-    t->mOffset = (*(const Vector3*)gModelOrigin);
-    t->mFlags = 0;
-    t->mCount = 0;
-    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
-    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
-    m->mRadius = 1.0f;
+// eastl::bitset<32>::set on a flag word
+static __forceinline void SetBit(uint32_t (&words)[1], int bit) { words[bit >> 5] |= 1u << (bit & 31); }
+// a vector built from references, as the inlined vector operators build it
+struct V3Ref : V3 { __forceinline V3Ref(const float& a, const float& b, const float& c) { x = a; y = b; z = c; } };
+static __forceinline V3 Scaled(const Vector3& v, const float& s) { return V3Ref(v.x * s, v.y * s, v.z * s); }
 
+// @ 0x0074b760
+void SP::cModelWorld::UpdateFromPropList(SP::cPropertyList* propList, SP::cMWModelInternal& model, unsigned int flags, int)
+{
+    IPropList* const pl = (IPropList*)propList;
+    ModelRec* m = (ModelRec*)&model;
+    BBoxMember* box = &m->mBox;
     Property* prop = 0;
     bool hasBBox = false;
+    int count;
+    MakeIdentity_s0074a290((::cSPTransform&)m->mXform);
+    XForm* t = &m->mXform;
+    box->mMin.x = -1.0f; box->mMin.y = -1.0f; box->mMin.z = -1.0f;
+    box->mMax.x = 1.0f; box->mMax.y = 1.0f; box->mMax.z = 1.0f;
+    m->mRadius.v = 1.0f;
 
     if (pl->Get(0xfba611, &prop)) {
         t->mScale = *ValFloat_s0074_b170(prop);
@@ -7187,32 +7077,38 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
     }
     if (pl->Get(0xfba613, &prop)) {
         const Vector3* d = ValVec3(prop);
-        float dx = d->x, dy = d->y, dz = d->z;
-        V3 e(dx * 0.017453292f, dy * 0.017453292f, dz * 0.017453292f);
+        const V3 e(Scaled(*d, 0.017453292f));
         RwMat33 rot(Matrix33FromEulerXYZ(e));
         t->mFlags |= 2;
         t->mCount++;
         *(RwMat33*)&t->mRot = rot;
     }
-    if (pl->Get(0x3704e55, &prop) && !*ValBool(prop))
-        m->mFlags |= 0x40000;
-    else
+    if (pl->Get(0x3704e55, &prop)) {
+        if (!*ValBool(prop))
+            m->mFlags |= 0x40000;
+        else
+            m->mFlags &= 0xfffbffff;
+    } else {
         m->mFlags &= 0xfffbffff;
+    }
 
     if (m->f9c == 0 && m->fac == 0) {
+        float scale;
         if (pl->Get(0x31d2791, &prop)) {
             hasBBox = true;
             BBoxf* b = prop->GetBBox();
             box->mMax = b->mMax;
             box->mMin = b->mMin;
-            if (t->mScale != 1.0f || (t->mFlags & 6))
+            scale = t->mScale;
+            if (scale != 1.0f || (t->mFlags & 6))
                 box->TransformBy(t);
         }
         if (pl->Get(0x31d2792, &prop)) {
             hasBBox = false;
             m->mRadius = *prop->GetFloat();
-            if (t->mScale != 1.0f || (t->mFlags & 6)) {
-                float r = m->mRadius.v * t->mScale;
+            scale = t->mScale;
+            if (scale != 1.0f || (t->mFlags & 6)) {
+                float r = m->mRadius.v * scale;
                 m->mRadius.v = r;
                 m->mRadius.v = Len3(t->mOffset) + r;
             }
@@ -7227,8 +7123,8 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         box->mMin = b->mMin;
         if (t->mScale != 1.0f || (t->mFlags & 6))
             box->TransformBy(t);
-        m->mFlags |= 0x10000;
-        m->mFlags |= 0x20000;
+        SetBit((uint32_t (&)[1])m->mFlags, 16);   // the box is the property list's own
+        SetBit((uint32_t (&)[1])m->mFlags, 17);   // so is the radius
     }
     if (pl->Get(0xf9efb9, &prop)) {
         m->mRadius = *ValFloat_s0074_b170(prop);
@@ -7244,28 +7140,25 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
         n.y = -box->mMin.y;
         n.z = -box->mMin.z;
         const Vector3& mx = m->mBox.mMax;
-        const float& cz = MaxF(n.z, mx.z);
-        const float& cy = MaxF(n.y, mx.y);
-        const float& cx = MaxF(n.x, mx.x);
-        m->mRadius.v = sqrtf(cz * cz + cy * cy + cx * cx);
+        m->mRadius.v = Len3((const Vector3&)V3Ref(MaxF(n.x, mx.x), MaxF(n.y, mx.y), MaxF(n.z, mx.z)));
     }
     if (!(flags & 0x10000000)) {
-        int count;
         if (GetPropertyAsFloatArray(pl, 0x2e33a81, &count, &m->mpArr)) {
-            if (count > 0)
-                m->mCount129 = (uint8_t)count;
-            else
+            if (count <= 0)
                 m->mpArr = 0;
+            else
+                m->mCount129 = (uint8_t)count;
         }
     }
     if (pl->Get(0xfba612, &prop)) {
         const float* q = ValVec4(prop);
-        float a = q[0], b2 = q[1], c = q[2];
-        float d = q[3];
-        m->mQuat[0] = a; m->mQuat[1] = b2; m->mQuat[2] = c; m->mQuat[3] = d;
-        m->mFlags |= 2;
+        const V3 color(q[0], q[1], q[2]);
+        const float alpha = q[3];
+        *(Vector3*)m->mQuat = *(const Vector3*)&color;
+        m->mQuat[3] = alpha;
+        SetBit((uint32_t (&)[1])m->mFlags, 1);
     }
-    AddAttachments((ListNode_s0074_b170_s0074_b170*)m);
+    ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)&model);
     m->mUpdateCount++;
 }
 
