@@ -1,9 +1,4 @@
 # va diff reason
-011f1400  550  D3D9SoftStateDispatch (copies the requested soft-state subsets -- transform /
-               colour / ambient / lights / UV mapping / fog -- into the ActiveState mirror and sets
-               the m_softStateUpdated bits): complete; difftest PASS (200/200 valid, no mismatch,
-               82.5% coverage).  /vc71 emits x87 float compares where the original uses SSE
-               (the original module is /arch:SSE), so most bytes differ.
                rwgD3D9BitShiftTable, compare m_renderState[] against m_renderStateShadow[] and
                SetRenderState on differences): complete; difftest WEAK (200/200 valid, no
                mismatch, 47.9% coverage).  Loop/register schedule differs.

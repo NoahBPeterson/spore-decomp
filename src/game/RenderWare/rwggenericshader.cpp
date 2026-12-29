@@ -6,10 +6,23 @@
 #include <intrin.h>
 void operator delete[](void*) throw();   // 0x00f47380
 extern wchar_t gEmptyString16[];
-bool LanguageEquals(void const *, wchar_t const *);
+// 0x006ab760, string == text.  noalias: it only reads its arguments and keeps neither pointer.
+__declspec(noalias) bool LanguageEquals(void const *, wchar_t const *);
+#include "eastl/wide_string.h"
 
 
 typedef eastl::basic_string<wchar_t, eastl::allocator> EString;
+
+// The smaller of two values, by reference as eastl::min returns it.
+template<class T> static __forceinline const T& MinRef_006ab800(const T& a, const T& b) { return a < b ? a : b; }
+
+// eastl::find over characters
+static inline const wchar_t* FindChar(const wchar_t* first, const wchar_t* last, wchar_t c)
+{
+    while (first != last && *first != c)
+        ++first;
+    return first;
+}
 
 // eastl::basic_string<wchar_t>
 struct WStr6 {
@@ -29,6 +42,16 @@ struct WStr6 {
 
     void assign(const wchar_t* first, const wchar_t* last) { ((EString*)this)->assign(first, last); }
     void assign(const wchar_t* p, unsigned n);                 // 0x006ab7e0
+    // eastl::basic_string::find(value_type, size_type)
+    unsigned find(wchar_t c, unsigned position = 0) const
+    {
+        if (position < (unsigned)(mpEnd - mpBegin)) {
+            const wchar_t* const pResult = FindChar(mpBegin + position, mpEnd, c);
+            if (pResult != mpEnd)
+                return (unsigned)(pResult - mpBegin);
+        }
+        return 0xffffffffu;
+    }
     void range_initialize(const wchar_t* p) { ((cWString*)this)->RangeInitialize(p); }
     unsigned length() const { return (unsigned)(mpEnd - mpBegin); }
     __declspec(noalias) int rfind(wchar_t c, unsigned int pos);                 // 0x0041dfc0
@@ -47,8 +70,6 @@ extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void* hKey);
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13fa490[];   // registry DWORD format string
 
-// The smaller of two values, by reference as eastl::min returns it.
-template<class T> static __forceinline const T& MinRef_006ab800(const T& a, const T& b) { return a < b ? a : b; }
 // @ 0x006ab800
 void __fastcall FUN_006ab800(WStr6* self, int /*edx unused*/, WStr6* src, int idx, unsigned count)
 {
@@ -102,41 +123,36 @@ bool FUN_006ab950(void* hRoot, const wchar_t* path, WStr6* out)
     return false;
 }
 
+// eastl::basic_string::assign(const this_type&, size_type, size_type), 0x006ab800, in line
+static inline void AssignSubstring(eastl::wide_string& dst, const WStr6& src, unsigned position, unsigned n)
+{
+    dst.assign(src.mpBegin + position, src.mpBegin + position + MinRef_006ab800(src.length() - position, n));
+}
+
 // @ 0x006aba80
 bool D3D9ShaderGeneric3DMorphingInitialize(const wchar_t* path, WStr6* out)
 {
-    WStr6 root;
-    root.mpBegin = (wchar_t*)((char*)gEmptyString16);
-    root.mpEnd = (wchar_t*)((char*)gEmptyString16);
-    root.mpCapacity = (wchar_t*)(((char*)gEmptyString16) + 2);
+    eastl::wide_string root;
+    WStr6 s(path);
 
-    WStr6 s;
-    s.range_initialize(path);
-    unsigned size = (unsigned)(s.mpEnd - s.mpBegin);
-    unsigned idx = 0xffffffff;
-    for (unsigned i = 0; i < size; ++i) {
-        if (s.mpBegin[i] == L'\\') {
-            idx = i;
-            break;
-        }
+    unsigned idx = s.find(L'\\');
+    if (s.length() > idx) {
+        AssignSubstring(root, s, 0, idx);
+        s.Erase(0, idx + 1);
+
+        void* key = 0;
+        if (LanguageEquals(&root, L"HKEY_CLASSES_ROOT"))
+            key = (void*)0x80000000;
+        else if (LanguageEquals(&root, L"HKEY_CURRENT_USER"))
+            key = (void*)0x80000001;
+        else if (LanguageEquals(&root, L"HKEY_LOCAL_MACHINE"))
+            key = (void*)0x80000002;
+        else if (LanguageEquals(&root, L"HKEY_USERS"))
+            key = (void*)0x80000003;
+        else if (LanguageEquals(&root, L"HKEY_CURRENT_CONFIG"))
+            key = (void*)0x80000005;
+        if (key)
+            return FUN_006ab950(key, s.mpBegin, out);
     }
-    if (size <= idx)
-        return false;
-    root.assign(s.mpBegin, s.mpBegin + idx);
-    s.Erase(0, idx + 1);
-
-    void* key;
-    if (LanguageEquals(&root, L"HKEY_CLASSES_ROOT"))        // HKEY_CLASSES_ROOT
-        key = (void*)0x80000000;
-    else if (LanguageEquals(&root, L"HKEY_CURRENT_USER"))   // HKEY_CURRENT_USER
-        key = (void*)0x80000001;
-    else if (LanguageEquals(&root, L"HKEY_LOCAL_MACHINE"))   // HKEY_LOCAL_MACHINE
-        key = (void*)0x80000002;
-    else if (LanguageEquals(&root, L"HKEY_USERS"))   // HKEY_USERS
-        key = (void*)0x80000003;
-    else if (LanguageEquals(&root, L"HKEY_CURRENT_CONFIG"))   // HKEY_CURRENT_CONFIG
-        key = (void*)0x80000005;
-    else
-        return false;
-    return FUN_006ab950(key, s.mpBegin, out);
+    return false;
 }

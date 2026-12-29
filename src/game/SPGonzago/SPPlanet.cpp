@@ -2972,8 +2972,7 @@ struct Mgr_s00b0_7980
     Bucket_s00b0_7980*  GetBucket(void* key, uint32_t kind);                                                    // 0xb04ba0 (ret 8)
     Plant*   NewPlant();                                                                             // 0xb02060
     __forceinline void InitBook() { ((GridOwner*)this)->Rebuild(); }  // 0xb02120
-    bool     SetupPlant(Plant* p, Species* s, Xform* elem, int isEmpty, int notFlag, int* idx, VfxRef* vfx); // 0xb07560 (ret 0x1c)
-    bool     FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Group* p6);
+    bool     FUN_00b07980(Req* req, bool isNew, Group* destination, Group* source, Group* fallback);
     bool     FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Group* group);
     bool     FUN_00b08260(uint32_t eventId, SimEvent* ev);
     __forceinline void FUN_00b06810(void* vfx) { ((EffectOwner*)this)->FUN_00b06810((uint32_t)vfx); }  // 0x00b06810 (ret 4)
@@ -6592,7 +6591,7 @@ R_00b037e0* __cdecl FUN_00b037e0(R_00b037e0* out, I_00b037e0 begin, I_00b037e0 e
 struct RefMultimapValue {
     uint64_t first;
     AutoRefCount<IRefCounted> second;
-    RefMultimapValue(const uint64_t& key, const AutoRefCount<IRefCounted>& object) : first(key), second(object) {}
+    __forceinline RefMultimapValue(const uint64_t& key, const AutoRefCount<IRefCounted>& object) : first(key), second(object) {}
 };
 inline void* operator new(size_t, RefMultimapValue* place) { return place; }
 
@@ -7848,7 +7847,7 @@ struct RefMultimapIterator {
 struct RefMultimapDuplicateKeys {};                              // eastl::false_type
 struct RefMultimap : PoolOwner {
     RefMultimapIterator DoInsertValue(const RefMultimapValue& value, RefMultimapDuplicateKeys);  // 0x00b04f70
-    RefMultimapIterator insert(const RefMultimapValue& value) { return DoInsertValue(value, RefMultimapDuplicateKeys()); }
+    __forceinline RefMultimapIterator insert(const RefMultimapValue& value) { return DoInsertValue(value, RefMultimapDuplicateKeys()); }
     void clear()
     {
         release_node_chain(anchor.mpParent_08);
@@ -8955,6 +8954,7 @@ struct StoredTree {
     float          mBaseRadius;                           // +0x6c
     float          mCanopyRadius;                         // +0x70
     float          mHeight;                               // +0x74
+    int            mSlot;                                 // +0x78
 };
 struct StoredTrees { StoredTree** mpBegin; StoredTree** mpEnd; StoredTree** mpCapacity; };
 struct TreeModel {
@@ -8975,12 +8975,16 @@ struct WorldTree {
     uint32          mSizeBracket;                         // +0x50
     uint32          mSeqIndex;                            // +0x54
     ::cSPTransform  mTransform;                           // +0x58
-    uint8_t         mPad090[0xa4 - 0x90];
+    uint32          mPad090;
+    Vector3         mSpeciesKey;                          // +0x94
+    uint32          mPad0a0;
     FruitTransforms mFruitTransforms;                     // +0xa4
     uint8_t         mPad0b0[0x19c - 0xb0];
     FruitIds        mFruitIds;                            // +0x19c
     uint8_t         mPad1a8[0x1c4 - 0x1a8];
     void*           mpOwner;                              // +0x1c4  AutoRefCount
+    uint32          mPad1c8[2];
+    XformListener*  mpTransformListener;                  // +0x1d0
 };
 struct TreePlacer {
     bool PlaceTree(WorldTree* tree, TreeSpecies* species, const ::cSPTransform& transform, bool isNew,
@@ -9154,166 +9158,6 @@ bool TreePlacer::PlaceTree(WorldTree* tree, TreeSpecies* species, const ::cSPTra
     return true;
 }
 
-// @ 0x00b07980
-bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Group* p6)
-{
-    bool result = false;
-    uint32_t mode = At_s00b0_7980<uint32_t>(this, 0x1ba18c);
-    if ((mode & 1) == 0) return false;
-    if (((mode >> 1) & 1) == 0) return false;
-
-    uint8_t* elems = req->elems;
-    void*    key   = req->key;
-    uint32_t count = req->count;
-
-    uint32_t id = GetIdLookup()->Lookup(req);
-    if (!id) return false;
-    Species* species = GetSpeciesMgr()->GetSpeciesFromID(id);
-    if (!species) return false;
-    if (species->GetKind() == 0x3a8be428) return false;
-    result = true;
-
-    uint32_t kind = species->GetKind();
-    Triple pair = { key, kind, 0 };
-    Model* model = species->GetModelWorld();
-
-    VfxRef vfx;
-    vfx.p = 0;
-    if (flag && model && ((Model_s004d_9070*)model)->GetCount() != 0 && count != 0) {
-        EffectsManager* em = (EffectsManager*)::SP::EffectsManager();
-        if (em->CreateEffect(gPlanetBeamEffectKey.instanceId, gPlanetBeamEffectKey.groupId, vfx.AsPPTypeParam())) {
-            EffectRec_s00b0_7980 rec;
-            rec.z14 = 0; rec.z18 = 0;
-            rec.vfx.p = 0;
-            rec.total = ((Model_s004d_9070*)model)->GetCount() * count;
-            rec.key = key;
-            rec.kind = kind;
-            rec.vfx.assign(&vfx);
-            vfx.p->Slot2(0);
-            ((EffectVec_s00b0_7980*)((char*)this + 0x160e8))->push_back(&rec);
-            rec.Reset();
-        }
-    }
-
-    Range range = { 0, 0 };
-    Group* last = p5;
-    bool found = FindExisting(&range, key, kind, count, p5);
-    if (!found) {
-        if (p6) {
-            found = FindExisting(&range, key, kind, count, p6);
-            last = p6;
-        }
-    }
-    uint32_t outTmp[2];
-
-    if (found) {
-        Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot((uint)key, species->GetKind());
-        int idx = -1;
-        uint32_t i = 0;
-        RBNode* it = range.begin;
-        uint8_t* cursor = elems + 0xc;
-        if (it != range.end) {
-            do {
-                if (i >= count) break;
-                Item* item = (Item*)VectorAt((const cPtrVector*)bucket, i);
-                Plant* o = it->value;
-                At_s00b0_7980<uint32_t>(o, 0x54) = i;
-                Xform* xf = &At_s00b0_7980<Xform>(o, 0x58);
-                *xf = *(Xform*)(cursor - 0xc);
-                Vector3 v;
-                v.x = *(float*)(cursor - 8);
-                v.y = *(float*)(cursor - 4);
-                v.z = *(float*)cursor;
-                Vector3 tmp;
-                Vector3* r = GetPlanetModel()->DirectionToSurfacePosition(&tmp, &v);
-                v = *r;
-                xf->pos = *r;
-                xf->flags |= 4;
-                xf->counter++;
-                XformListener* lst = At_s00b0_7980<XformListener*>(o, 0x1d0);
-                if (lst) {
-                    XformMsg m;
-                    lst->Slot8(&m);
-                    m.flags |= 4;
-                    m.counter++;
-                    m.pos = v;
-                    lst->Slot6(&m);
-                }
-                GetPlanetModel()->FUN_00b88420();
-                uint32_t rad = GetPlanetModel()->GetAverageRadius(&v);
-                if ((rad & 0x18000000) && item) {
-                    At_s00b0_7980<uint32_t>(item, 0x48) = 0;
-                    At_s00b0_7980<uint32_t>(item, 0x4c) = 0;
-                }
-                if (item && flag)
-                    At_s00b0_7980<Xform>(item, 0xc) = *xf;
-                At_s00b0_7980<VfxRef>(o, 0x1c4).assign(&vfx);
-                uint32_t n = ((Model_s004d_9070*)model)->GetCount();
-                for (uint32_t j = 0; j < n; ++j) {
-                    ++idx;
-                    At_s00b0_7980<int*>(o, 0x19c)[j] = idx;
-                }
-                if (item) {
-                    EffectBook* book = At_s00b0_7980<EffectBook*>(this, 0x16500);
-                    if (book) {
-                        if (book->f24 == book->f28) InitBook();
-                        if (At_s00b0_7980<int>(item, 0x78) == -1) {
-                            EffectBook* b2 = At_s00b0_7980<EffectBook*>(this, 0x16500);
-                            if (b2->f24 != b2->f28)
-                                At_s00b0_7980<int>(item, 0x78) = b2->FUN_00703d50(At_s00b0_7980<float>(item, 0x6c), &At_s00b0_7980<uint32_t>(item, 0x10), item);
-                        }
-                    }
-                }
-                if (last != p6) {
-                    o->AddRef();
-                    Triple t = { pair.key, pair.kind, o };
-                    o->AddRef();
-                    g4->Add(outTmp, &t, false);
-                    o->Release();
-                    o->Release();
-                }
-                it = RBTreeIncrement(it);
-                ++i;
-                cursor += 0x4c;
-            } while (it != range.end);
-        }
-        if (last != p6)
-            ((RBTree*)last)->eraseRange((int*)outTmp, range.begin, range.end);
-    } else {
-        int idx = -1;
-        Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot((uint)key, species->GetKind());
-        bool isEmpty = (bucket == 0) || (bucket->first == bucket->second);
-        if (count > 0) {
-            bool notFlag = !flag;
-            Xform* cursor = (Xform*)elems;
-            uint32_t i = 0;
-            do {
-                Plant* o = (Plant*)((NounCreator*)this)->GetOrCreate();
-                if (o) o->AddRef();
-                At_s00b0_7980<void*>(o, 0x4c) = key;
-                At_s00b0_7980<uint32_t>(o, 0x54) = i;
-                const Vector3* sp = species->GetPosition();
-                At_s00b0_7980<float>(o, 0x94) = sp->x;
-                At_s00b0_7980<float>(o, 0x98) = sp->y;
-                At_s00b0_7980<float>(o, 0x9c) = sp->z;
-                if (SetupPlant(o, species, cursor, isEmpty, notFlag, &idx, &vfx)) {
-                    o->AddRef();
-                    Triple t = { pair.key, pair.kind, o };
-                    g4->Add(outTmp, &t, false);
-                    o->Release();
-                } else {
-                    GetNounManager()->RemoveNoun(o);
-                }
-                o->Release();
-                cursor = (Xform*)((char*)cursor + 0x4c);
-                ++i;
-            } while (i < count);
-        }
-    }
-    if (vfx.p) vfx.p->Release();
-    return result;
-}
-
 // eastl::multimap<uint64_t, AutoRefCount<cFruit>>: iterator, range, and the calls this function makes
 struct PlantTreeIterator_s00b0_7fa0 {
     RefMultimapNode* mpNode;
@@ -9345,6 +9189,175 @@ __forceinline uint32_t PlantTreeDistance(PlantTreeIterator_s00b0_7fa0 first, Pla
     }
     return count;
 }
+
+// @ 0x00b07980
+bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool isNew, Group* destination, Group* source, Group* fallback)
+{
+    struct Placement { ::cSPTransform transform; uint32_t extra[5]; };
+
+    bool result = false;
+    const uint32_t mode = mMode;
+    const bool enabled = (mode & 1) != 0;
+    bool active;
+    if (!enabled || !(active = ((mode >> 1) & 1) != 0))
+        return false;
+
+    Placement* placements = (Placement*)req->elems;
+    void* key = req->key;
+    uint32_t count = req->count;
+
+    uint32_t id = ((IdLookup*)::SP::GamePlantManager())->Lookup(req);
+    if (id) {
+        TreeSpecies* species = (TreeSpecies*)((SpeciesMgr*)::SP::PlantSpeciesManager())->GetSpeciesFromID(id);
+        if (species && species->GetKind() != 0x3a8be428) {
+            result = true;
+
+            uint32_t kindValue = species->GetKind();
+            const uint64_t treeKey = ((uint64_t)kindValue << 32) | (uint32_t)key;
+            void* lowKey = (void*)(uint32_t)treeKey;
+            uint32_t kind = (uint32_t)(treeKey >> 32);
+            TreeModel* model = (TreeModel*)species->GetModelWorld();
+
+            VfxRef vfx;
+            vfx.p = 0;
+            if (isNew && model && (unsigned)model->GetFruitCount() > 0 && count > 0) {
+                EffectsManager* em = (EffectsManager*)::SP::EffectsManager();
+                if (em->CreateEffect(gPlanetBeamEffectKey.instanceId, gPlanetBeamEffectKey.groupId, vfx.AsPPTypeParam())) {
+                    EffectRec_s00b0_7980 rec;
+                    rec.vfx.p = 0;
+                    rec.z14 = 0; rec.z18 = 0;
+                    rec.total = model->GetFruitCount() * count;
+                    rec.key = lowKey;
+                    rec.kind = kind;
+                    rec.vfx.assign(&vfx);
+                    vfx.p->Slot2(0);
+                    ((EffectVec_s00b0_7980*)&mEffects)->push_back(&rec);
+                    rec.Reset();
+                }
+            }
+
+            PlantTreeRange_s00b0_7fa0 range;
+            range.first.mpNode = 0;
+            range.second.mpNode = 0;
+            Group* sourceGroup;
+            bool found = FindExisting((Range*)&range, lowKey, kind, count, source);
+            sourceGroup = source;
+            if (!found) {
+                if (fallback) {
+                    found = FindExisting((Range*)&range, lowKey, kind, count, fallback);
+                    sourceGroup = fallback;
+                }
+            }
+
+            if (found) {
+                // Reposition the trees in this sequence and transfer them to the active group.
+                Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot((uint)key, species->GetKind());
+                int lastFruitId = -1;
+                uint32_t i = 0;
+                PlantTreeIterator_s00b0_7fa0 it = range.first;
+                if (it != range.second) {
+                    do {
+                        if (i >= count)
+                            break;
+                        StoredTree* stored = (StoredTree*)VectorAt((const cPtrVector*)bucket, i);
+                        WorldTree* tree = (WorldTree*)(IRefCounted*)it->second;
+                        tree->mSeqIndex = i;
+                        ::cSPTransform* transform = &tree->mTransform;
+                        *transform = placements[i].transform;
+                        Vector3 position;
+                        const cSPVector3& pos = placements[i].transform.mTranslation;
+                        position.x = pos.x;
+                        position.y = pos.y;
+                        position.z = pos.z;
+                        Vector3 surfacePosition;
+                        Vector3* surface = ((struct PlanetModel*)::SP::PlanetModel())->DirectionToSurfacePosition(&surfacePosition, &position);
+                        position = *surface;
+                        transform->mTranslation = (const cSPVector3&)*surface;
+                        transform->mFlags |= cSPTransform::kHasTranslation;
+                        ++transform->mModificationCount;
+                        XformListener*& listener = tree->mpTransformListener;
+                        if (listener) {
+                            XformMsg message;
+                            listener->Slot8(&message);
+                            message.flags |= 4;
+                            message.counter++;
+                            message.pos = position;
+                            listener->Slot6(&message);
+                        }
+
+                        GetPlanetModel()->FUN_00b88420();
+                        uint32_t surfaceFlags = ((cPlanetModel_s00b7e840*)::SP::PlanetModel())->GetAverageRadius((float*)&position);
+                        if ((surfaceFlags & 0x18000000) && stored) {
+                            stored->mFruit[0] = 0;
+                            stored->mFruit[1] = 0;
+                        }
+
+                        bool keepStoredTransform = !isNew;
+                        if (stored && !keepStoredTransform)
+                            stored->mTransform = *transform;
+                        ((VfxRef*)&tree->mpOwner)->assign(&vfx);
+
+                        uint32_t j = 0;
+                        uint32_t fruitCount = model->GetFruitCount();
+                        for (; j < fruitCount; ++j) {
+                            ++lastFruitId;
+                            tree->mFruitIds.mpBegin[j] = lastFruitId;
+                        }
+
+                        if (stored) {
+                            EffectBook* book = mpBook;
+                            if (book) {
+                                if (book->f24 == book->f28)
+                                    InitBook();
+                                if (stored->mSlot == -1) {
+                                    EffectBook* currentBook = mpBook;
+                                    if (currentBook->f24 != currentBook->f28)
+                                        stored->mSlot = currentBook->FUN_00703d50(stored->mBaseRadius, &stored->mTransform.mTranslation, stored);
+                                }
+                            }
+                        }
+                        if (sourceGroup != fallback) {
+                            ((RefMultimap*)destination)->insert(RefMultimapValue(treeKey, (IRefCounted*)tree));
+                        }
+                        ++it;
+                        ++i;
+                    } while (it != range.second);
+                }
+                if (sourceGroup != fallback)
+                    ((PlantTree_s00b0_7fa0*)sourceGroup)->erase(range.first, range.second);
+            } else {
+                // No sequence has the requested number of trees. Create one tree per placement.
+                int lastFruitId = -1;
+                Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot((uint)key, species->GetKind());
+                bool isEmpty = !bucket || bucket->first == bucket->second;
+                uint32_t i = 0;
+                if (count > 0) {
+                    do {
+                        {
+                            WorldTree* tree = (WorldTree*)((NounCreator*)this)->GetOrCreate();
+                            AutoRefCount<IRefCounted> object((IRefCounted*)tree);
+                            tree->mSeqId = (uint32_t)key;
+                            tree->mSeqIndex = i;
+                            const Vector3* speciesKey = species->GetPosition();
+                            tree->mSpeciesKey = *speciesKey;
+                            if (((TreePlacer*)this)->PlaceTree(tree, species, placements[i].transform, isEmpty, !isNew,
+                                                                (uint*)&lastFruitId, vfx.p)) {
+                                ((RefMultimap*)destination)->insert(RefMultimapValue(treeKey, object));
+                            } else {
+                                ((SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((SP::cGameData*)tree);
+                            }
+                        }
+                        ++i;
+                    } while (i < count);
+                }
+            }
+            if (vfx.p)
+                vfx.p->Release();
+        }
+    }
+    return result;
+}
+
 // @ 0x00b07fa0
 bool Mgr_s00b0_7980::FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Group* group)
 {

@@ -41,6 +41,8 @@ extern "C" float g_fHalf;
 #include "SP/cIObjectDatabaseIStream.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/Accessor.h"
+#include "SP/cIConfigManager.h"
+#include "SP/cPollinator.h"
 #include "EA/ArgScript/cCommandBase.h"
 
 // Definitions in other files that this module calls.
@@ -54,7 +56,6 @@ struct HM590_s67aaf0 { void possibly(char a, char b); };
 struct Elem { Elem* CopyFrom(Elem* other); };
 namespace mig_00679630 { struct Elem_s679ff0; struct Deque134 { void GrowPush(Elem_s679ff0* other); }; }
 void __fastcall FUN_0067a120(char* p);
-void __fastcall FUN_0066f9f0(void* self, void* edx, char arg);
 namespace n005fe1d0 { struct cSPUIIDCollector { void Shutdown(); }; }
 struct HeldBase { bool Reset(); };
 struct Held;
@@ -571,6 +572,9 @@ extern "C" char g_1400934[];
 extern "C" char g_1400944[];
 
 namespace SP { namespace Pollen { class IAuthManager; IAuthManager* AuthManager(); } }
+bool IsAssetAvailable(unsigned __int64 assetID);                                                   // 0x0066f150
+void CenterWindowAtPoint(UIWindowInterface* w, float x, float y);                                  // 0x00806ca0
+extern "C" void AutoSizeWindowForText_00806e40(EA::UTFWin::IWindow* pWindow, int, int) throw(...); // 0x00806e40
 
 // The header only declares it; retail has it inline in each caller.
 inline void EA::Messaging::AutoHandler::AddHandler(Server* pServer, IHandler* pHandler, const unsigned int* pIds, unsigned int nCount)
@@ -696,7 +700,7 @@ struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
     WindowRef mpRowWindowB0[2];
     EA::Messaging::AutoHandler mMessages;
 
-    void ShowParents(char bWaiting) { ((void (__thiscall*)(void*, char))&::FUN_0066f9f0)(this, bWaiting); }
+    __declspec(noinline) void ShowParents(bool bWaiting);
     // Through a pointer: cl would otherwise expand the body in DeleteGame, where retail calls it.
     void SendIds(bool bAsset, bool bParent, bool bOriginal)
     {
@@ -717,6 +721,127 @@ struct GalaxyGameEntry : EA::UTFWin::IWinProc, EA::Messaging::IHandler {
 extern const unsigned int DAT_014008b4[2];   // the messages the page listens to
 
 inline bool IsLoggedIn(SP::Pollen::IAuthManager* pAuth) { return ((bool (__thiscall*)(void*))((VObj*)pAuth)->vt[0x24 / 4])(pAuth); }
+
+// The slots of the authentication service this page calls.
+struct AuthService {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual bool IsLoggedIn();                                          // +0x24
+    virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual unsigned __int64 GetUserID();                               // +0x40
+};
+inline bool IsUserLoggedIn() { return ((AuthService*)SP::Pollen::AuthManager())->IsLoggedIn(); }
+
+typedef EA::Point2DT<float> Point;
+struct WindowArea {
+    float mLeft, mTop, mRight, mBottom;
+    WindowArea(const EA::RectT<float>& area) : mLeft(area.mLeft), mTop(area.mTop), mRight(area.mRight), mBottom(area.mBottom) {}
+};
+
+inline Point CenterOf(const WindowArea& area) { return Point((area.mLeft + area.mRight) * 0.5f, (area.mTop + area.mBottom) * 0.5f); }
+typedef void (__cdecl* CenterWindowFn)(EA::UTFWin::IWindow*, Point);
+
+// Shows the two assets this one was made from (its parent and the original): author name, and the buttons to view,
+// download, or add their author as a buddy.  While the server is asked, only the waiting window is shown.
+// @ 0x0066f9f0
+void GalaxyGameEntry::ShowParents(bool bWaiting)
+{
+    if (mpWindow78 != 0)
+    {
+        mpWindow78->SetFlag(1, true);
+        if (bWaiting)
+        {
+            if (mpWindow80 != 0)
+                mpWindow80->SetFlag(1, true);
+            if (mpWindow84 != 0)
+                mpWindow84->SetFlag(1, false);
+            return;
+        }
+        if (mpWindow80 != 0)
+            mpWindow80->SetFlag(1, false);
+        if (mpWindow84 != 0)
+            mpWindow84->SetFlag(1, true);
+
+        for (int i = 0; i < 2; ++i)
+        {
+            if (mpRowWindow98[i] != 0)
+            {
+                mpRowWindow98[i]->SetText(mRows[i].mAuthorName.mpBegin);
+                AutoSizeWindowForText_00806e40(mpRowWindow98[i], 0, 0);
+                if (mpRowWindow98[i]->GetParent() != 0)
+                {
+                    const WindowArea parentArea = mpRowWindow98[i]->GetParent()->GetPhysicalArea();
+                    const WindowArea area = mpRowWindow98[i]->GetPhysicalArea();
+                    mpRowWindow98[i]->SetPhysicalPosition((parentArea.mLeft + parentArea.mRight) * 0.5f - (area.mRight - area.mLeft) * 0.5f, area.mTop);
+                }
+                const bool bNoAuthor = mRows[i].mAuthorID == ~0ui64;
+                const bool bOffline = SP::ConfigManager()->GetOption(0x5de7b4a) != 0;
+                const bool bLoggedIn = IsUserLoggedIn();
+                const bool bShowName = !bOffline && !bLoggedIn && !bNoAuthor;
+                mpRowWindow98[i]->SetFlag(2, bShowName);
+            }
+
+            const unsigned __int64 assetID = mRows[i].mAssetID;
+            const bool bEmpty = mRows[i].mbEmpty;
+            bool bShow88 = false;
+            bool bShow90 = false;
+            if (assetID != ~0ui64 && assetID != 0)
+            {
+                if (IsAssetAvailable(assetID))
+                {
+                    SP::Pollen::PollinatorAssetDirectory* pDirectory = (SP::Pollen::PollinatorAssetDirectory*)SP::Pollinator_0067cb30()->mpAsssetDirectory;
+                    if (!pDirectory->IsPending(assetID))
+                        bShow90 = true;
+                }
+                else if (bEmpty && !IsUserLoggedIn())
+                    bShow88 = true;
+            }
+            if (mpRowWindow88[i] != 0)
+                mpRowWindow88[i]->SetFlag(1, bShow88);
+            if (mpRowWindow90[i] != 0)
+                mpRowWindow90[i]->SetFlag(1, bShow90);
+        }
+
+        if (!IsUserLoggedIn())
+        {
+            bool bSubscribed[2] = { false, false };
+            const eastl::vector<SP::Feed::FeedDescription, eastl::sp_vector_allocator>& feeds = SP::Pollinator_0067cb30()->mMySubscriptions;
+            for (unsigned int i = 0; i < feeds.size(); ++i)
+            {
+                if (feeds[i].mFeedType == 2 && feeds[i].mnAuthorID == mRows[0].mAuthorID)
+                    bSubscribed[0] = true;
+                if (feeds[i].mFeedType == 2 && feeds[i].mnAuthorID == mRows[1].mAuthorID)
+                    bSubscribed[1] = true;
+            }
+
+            for (int i = 0; i < 2; ++i)
+            {
+                if (mpRowWindowB0[i] != 0)
+                    mpRowWindowB0[i]->SetFlag(1, bSubscribed[i]);
+                if (mpRowWindowA0[i] != 0)
+                {
+                    mpRowWindowA0[i]->SetFlag(1, mRows[i].mAuthorID != ~0ui64 && !bSubscribed[i] && mRows[i].mAuthorID != ((AuthService*)SP::Pollen::AuthManager())->GetUserID()
+                                                 && mRows[i].mAuthorID != (unsigned __int64)-2);
+                    if (mpRowWindowA0[i] != 0 && mpRowWindow98[i] != 0)
+                    {
+                        const WindowArea nameArea = mpRowWindow98[i]->GetPhysicalArea();
+                        const WindowArea buttonArea = mpRowWindowA0[i]->GetPhysicalArea();
+                        mpRowWindowA0[i]->SetPhysicalPosition(nameArea.mRight, buttonArea.mTop);
+                        const WindowArea area = mpRowWindowA0[i]->GetPhysicalArea();
+                        if (mpRowWindowA8[i] != 0)
+                            ((CenterWindowFn)CenterWindowAtPoint)(mpRowWindowA8[i], CenterOf(area));
+                        if (mpRowWindowB0[i] != 0)
+                            ((CenterWindowFn)CenterWindowAtPoint)(mpRowWindowB0[i], CenterOf(area));
+                        if (mpRowWindow88[i] != 0)
+                            mpRowWindow88[i]->SetPhysicalPosition(area.mRight, mpRowWindow88[i]->GetPhysicalArea().mTop);
+                        if (mpRowWindow90[i] != 0)
+                            mpRowWindow90[i]->SetPhysicalPosition(area.mRight, mpRowWindow90[i]->GetPhysicalArea().mTop);
+                    }
+                }
+            }
+        }
+    }
+}
 
 // Answer of the server to SendIds: fills in the parent, the original and their authors, and moves to the next state.
 // @ 0x006708d0
