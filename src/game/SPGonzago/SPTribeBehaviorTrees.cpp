@@ -239,7 +239,7 @@ struct Interp {  // defined in Spui/SPUIBehaviorWinAction.cpp
 namespace SP {
 struct cActionCircle_s00af_9aa0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetRelative(SP::cSPVector3_s00af_9aa0 const*, rw::math::fpu::QuaternionTemplate<float, 0> const*, float);  // 0x00af9d60
-    class tSlot { public: void Clear(); void Reserve(SP::cGameData_s00af_9aa0*); };
+    class tSlot { public: void Clear(); void Reserve(SP::cGameData_s00af_9aa0*); void ReserveId(unsigned int); };
     tSlot* SlotAt(unsigned int); tSlot* FindFreeSlot(); int IsNonDefault() const;  // 0x00af9ff0 0x00af9f30 0x00af9ee0
 }; }
 struct Reg_s00bc_4730 {  // defined in SPGonzago/_at_00bc0000.cpp
@@ -2885,7 +2885,6 @@ public:
     static float TryTribeTool(cSocialActionHost* self, uint32_t nA, uint32_t nB, uint32_t nFlags,
                               cBehaviorStimuli_s00db_3e90* pStimuli, uint8_t* pbFlag);
     int Cancel();
-    void PlaceTargets(cSocialData* pData, bool bSnap);
 
     uint8_t mPad000[0x0c];                      // 0x000
     cObject* mpSocialQuery;                     // 0x00c
@@ -15838,107 +15837,210 @@ uint8_t CancelSocialAction(void* pThis)
     return 1;
 }
 
-struct NearbyEntryView {
-    uint8_t mbActive;                                            // +0x00
-    uint8_t mPad01[7];                                           // +0x01
-    int     mnField08;                                           // +0x08
-    float   mfX;                                                 // +0x0c
-    float   mfY;                                                 // +0x10
-    float   mfZ;                                                 // +0x14
+// ---- placing the targets of a group movement: views of the classes it uses, with their inlined members ----
+#include "SP/cObstacleManager.h"
+namespace SP { cObstacleManager* ObstacleManager(); }              // 0x00b3d3c0
+struct Obj_s00d9a960;
+bool Func_00d9a960(Obj_s00d9a960*, int) throw();                // 0x00d9a960, SPGonzago/SPCommonBehaviorTreeUtil.cpp
+namespace nMovementTargets {
+struct cVector {
+    float x, y, z;
+    cVector() {}
+    cVector(const cVector& v) : x(v.x), y(v.y), z(v.z) {}
+    cVector(float px, float py, float pz) : x(px), y(py), z(pz) {}
 };
-struct NearbyObjectView {
-    uint8_t mPad00[0x38];                                        // +0x00
-    float   mfX;                                                 // +0x38
-    float   mfY;                                                 // +0x3c
-    float   mfZ;                                                 // +0x40
-    float   mfRadius;                                            // +0x44
+struct cRotation { float m[9]; };
+struct cRotationQuat { float x, y, z, w; };
+static __forceinline cVector Sum(const cVector& a, cVector b) { b.x += a.x; b.y += a.y; b.z += a.z; return b; }
+static __forceinline cVector Rotated(const cRotation& r, const cVector& v)
+{
+    float x = r.m[0] * v.x;
+    x += r.m[6] * v.z;
+    x += r.m[3] * v.y;
+    float y = r.m[1] * v.x;
+    y += r.m[7] * v.z;
+    y += r.m[4] * v.y;
+    float z = r.m[2] * v.x;
+    z += r.m[5] * v.y;
+    z += r.m[8] * v.z;
+    return cVector(x, y, z);
+}
+static __forceinline float SquaredXZY(float x, float y, float z) { float sum = x * x; sum += z * z; sum += y * y; return sum; }
+static __forceinline float SquaredZYX(float x, float y, float z) { float sum = z * z; sum += y * y; sum += x * x; return sum; }
+template<class T> __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+
+// eastl::fixed_vector<T, 64> with the sp allocator, whose count word before the elements is 0 for the ones inside
+template<class T> struct __declspec(align(8)) cList {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t mCount;
+    T mElements[64];
+    cList() { mCount = 0; mpBegin = mElements; mpEnd = mElements; mpCapacity = mElements + 64; }
+    ~cList()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
 };
+struct cBlockedArea {
+    char pad00[0x38];
+    cVector mPosition;                           // +0x38
+    float mRadius;                               // +0x44
+};
+struct cNoun {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cVector& GetPosition();        // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual float GetRadius();                   // +0x74
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void* AsInterface(uint32_t id);      // +0xb8
+    virtual void vbc();
+    virtual void Release();                      // +0xc0
+    char pad04[0x73];
+    bool mbOnSurface;                            // +0x77
+};
+struct cNounList : cList<cNoun*> {
+    ~cNounList()
+    {
+        cNoun** const end = mpEnd;
+        for (cNoun** it = mpBegin; it < end; ++it)
+            if (*it)
+                (*it)->Release();
+    }
+};
+struct cGameView {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void FindObjects(const cVector* position, float radius, cNounList* list, int zero, bool (*filter)(Obj_s00d9a960*, int), int context);   // +0x48
+};
+struct cSlot {                                   // SP::cActionCircle::tSlot
+    bool mbOccupied;
+    char pad01[7];
+    uint32_t mReservingID;                       // +0x08
+    cVector mPosition;                           // +0x0c
+};
+struct cFormation {                              // SP::cActionCircle
+    char pad00[0xc];
+    float mRadius;                               // +0x0c
+    float mSlotRadius;                           // +0x10
+    cVector mCenter;                             // +0x14
+    char pad20[8];
+    bool mbRelative;                             // +0x28
+    cRotationQuat mRotation;                     // +0x2c
+    cSlot* SlotAt(uint32_t index) { return (cSlot*)((SP::cActionCircle_s00af_9aa0*)this)->SlotAt(index); }
+};
+// eastl::hash_set of the members' ids
+struct cMemberNode { uint32_t mID; int mValue[3]; cMemberNode* mpNext; };
+struct cMemberNodeIterator {
+    cMemberNode* mpNode;
+    cMemberNode** mpBucket;
+    cMemberNodeIterator(cMemberNode* node, cMemberNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    cMemberNodeIterator(cMemberNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+};
+struct cMemberIterator : cMemberNodeIterator {
+    cMemberIterator(cMemberNode* node, cMemberNode** bucket) : cMemberNodeIterator(node, bucket) {}
+    cMemberIterator(cMemberNode** bucket) : cMemberNodeIterator(bucket) {}
+    cMemberIterator(const cMemberIterator& other) : cMemberNodeIterator(other.mpNode, other.mpBucket) {}
+};
+static __forceinline bool operator==(const cMemberNodeIterator& a, const cMemberNodeIterator& b) { return b.mpNode == a.mpNode; }
+struct cMembers {
+    int mFunctions;
+    cMemberNode** mpBuckets;
+    uint32_t mBucketCount;
+    uint32_t mCount;
+    cMemberIterator end() { return cMemberIterator(mpBuckets + mBucketCount); }
+    static cMemberNode* FindNode(cMemberNode* node, const uint32_t& id)
+    {
+        for (; node; node = node->mpNext)
+            if (id == node->mID)
+                return node;
+        return 0;
+    }
+    cMemberIterator find(const uint32_t& id)
+    {
+        const uint32_t bucket = id % mBucketCount;
+        cMemberNode* const node = FindNode(mpBuckets[bucket], id);
+        return node ? cMemberIterator(node, mpBuckets + bucket) : cMemberIterator(mpBuckets + mBucketCount);
+    }
+};
+// SP::cPlanetModel::DirectionToSurfaceOrWaterPosition returns its vector through a hidden first argument.
+typedef const cVector* (SP::cPlanetModel::*cSurfaceIntoBuffer)(cVector* out, const cVector& direction) const;
+struct cGroupMovement {
+    char pad00[0x54];
+    cMembers mMembers;                           // +0x54
+};
+}
 
 // @ 0x00db4a60
-void cSocialActionHost::PlaceTargets(cSocialData* pData, bool bSnap)
+// Reserves the places of a formation that cannot be used: with `avoidObstacles` those in the water or in an obstacle (id 1),
+// and always those where something that is no member of the group stands (id 2).
+void PlaceMovementTargets(nMovementTargets::cGroupMovement* group, nMovementTargets::cFormation* formation, bool avoidObstacles)
 {
-    cObject* pOwner = pData->mpOwner;
-    uint32_t nHandle = pData->mnHandle;
-    float fOffset = pData->mfOffset;
-    (void)fOffset;
-    (void)pOwner;
+    using namespace nMovementTargets;
+    typedef SP::cActionCircle_s00af_9aa0::tSlot tSlot;
+    const float radius = formation->mRadius;
+    const cVector& center = formation->mCenter;
+    const float slotRadius = formation->mSlotRadius;
+    cList<cBlockedArea*> obstacles;
+    if (avoidObstacles)
+        SP::ObstacleManager()->Query((ObstaclePoint*)&center, (PointerVec*)&obstacles, 0x1f, radius, 0, 0);
+    cNounList nouns;
+    ((cGameView*)SP::GameViewManager())->FindObjects(&center, radius, &nouns, 0, &::Func_00d9a960, 1);
+    cRotation rotation;
+    SP::Matrix3FromQuaternion((rwMat33*)&rotation, (const rwQuat&)formation->mRotation);
+    SP::cPlanetModel* const planet = SP::PlanetModel();
+    const float waterHeight = planet->GetWaterHeight();
+    const float waterHeightSquared = waterHeight * waterHeight;
 
-    uint32_t* pListA = nullptr;
-    uint32_t* pListB = nullptr;
-    (void)pListA;
-    (void)pListB;
-
-    if (bSnap)
-        AddSocialTarget((cObject*)pOwner, 0x1f, (const Vec3_s00db_3e90*)&pData->mfX, nullptr,
-                        nullptr, nullptr);
-
-    float rotation[9];
-    Matrix3FromQuaternion(rotation, &pData->mRotation);
-
-    cPlanetModel_s00db_3e90* pPlanet = (cPlanetModel_s00db_3e90*)gPlanetModelPointer;
-    float fWaterHeight = ((SP::cPlanetModel*)pPlanet)->GetWaterHeight();
-
-    int nIndex = 0;
-    for (;;) {
-        NearbyEntryView* pEntry = (NearbyEntryView*)GetNearbyEntry(nIndex);
-        if (pEntry == nullptr) {
-            for (uint32_t* p = pListA; p != pListB; ++p) {
-                if (*(void**)(intptr_t)*p != nullptr)
-                    (*(cObject**)(intptr_t)*p)->Call(0xc0);
+    uint32_t index = 0;
+    for (cSlot* slot = formation->SlotAt(index); slot; slot = formation->SlotAt(index)) {
+        ++index;
+        if (slot->mbOccupied && slot->mReservingID)
+            ((tSlot*)slot)->Clear();
+        cVector position(slot->mPosition);
+        if (formation->mbRelative) {
+            cVector direction = Sum(center, Rotated(rotation, position));
+            cVector surface;
+            position = *(const cVector*)((SP::cPlanetModel_s00b8_15a0__match*)planet)->DirectionToSurfacePosition((cSPVector3*)&surface, (const cSPVector3*)&direction);
+        }
+        if (avoidObstacles) {
+            if (waterHeightSquared >= SquaredXZY(position.x, position.y, position.z)) {
+                ((tSlot*)slot)->ReserveId(1);
+                continue;
             }
-            if (pListA != nullptr && *(pListA - 1) != 0)
-                operator delete[](pListA);
-            if (pListB != nullptr && *(pListB - 1) != 0)
-                operator delete[](pListB);
-            return;
-        }
-
-        ++nIndex;
-        if (pEntry->mbActive != 0 && pEntry->mnField08 != 0)
-            PressBehaviourButton(0, 0, 0.0f, 0);
-
-        float fX = pEntry->mfX;
-        float fY = pEntry->mfY;
-        float fZ = pEntry->mfZ;
-
-        if (pData->mbSnap != 0) {
-            Vec3_s00db_3e90 position;
-            position.mX = pData->mfX + (rotation[0] * fX + rotation[6] * fY + rotation[3] * fZ);
-            position.mY = pData->mfY + (rotation[1] * fX + rotation[7] * fY + rotation[4] * fZ);
-            position.mZ = pData->mfZ + (rotation[2] * fX + rotation[5] * fY + rotation[8] * fZ);
-            Vec3_s00db_3e90* pSurface = pPlanet->DirectionToSurfacePosition(&position, &position);
-            fX = pSurface->mX;
-            fY = pSurface->mY;
-            fZ = pSurface->mZ;
-        }
-
-        if (bSnap) {
-            if (fWaterHeight * fWaterHeight < fX * fX + fZ * fZ + fY * fY) {
-                for (uint32_t* p = pListA; p != pListB; ++p) {
-                    NearbyObjectView* pObject = (NearbyObjectView*)(intptr_t)*p;
-                    float fRadius = pObject->mfRadius;
-                    float dx = fX - pObject->mfX;
-                    float dy = fY - pObject->mfY;
-                    float dz = fZ - pObject->mfZ;
-                    if (dx * dx + dz * dz + dy * dy < fRadius * fRadius)
-                        PressBehaviourButton(1, 0, 0.0f, 0);
-                }
-            } else {
-                PressBehaviourButton(1, 0, 0.0f, 0);
+            cBlockedArea** const end = obstacles.mpEnd;
+            for (cBlockedArea** it = obstacles.mpBegin; it != end; ++it) {
+                cBlockedArea* const obstacle = *it;
+                const cVector offset(position.x - obstacle->mPosition.x, position.y - obstacle->mPosition.y, position.z - obstacle->mPosition.z);
+                const float distance = obstacle->mRadius + slotRadius;
+                if (SquaredXZY(offset.x, offset.y, offset.z) < distance * distance)
+                    ((tSlot*)slot)->ReserveId(1);
             }
-            continue;
         }
-
-        for (uint32_t* p = pListA; p != pListB; ++p) {
-            cObject* pObject = (cObject*)(intptr_t)*p;
-            uint32_t nKey = 0;
-            if (pObject != nullptr)
-                nKey = (uint32_t)(intptr_t)pObject->Call(0xb8, 0x116dd1b);
-            uint32_t nBucket = nKey % mnBucketCount;
-            float fRadius = GetNearbyRadius(pObject);
-            (void)nBucket;
-            (void)fRadius;
-            PressBehaviourButton(2, 0, 0.0f, 0);
+        cNoun** it = nouns.mpBegin;
+        cNoun** const end = nouns.mpEnd;
+        for (; it != end; ++it) {
+            cNoun* const noun = *it;
+            const uint32_t id = noun ? (uint32_t)noun->AsInterface(0x116dd1b) : 0;
+            if (group->mMembers.end() == group->mMembers.find(id)) {
+                const float nounRadius = Larger(noun->GetRadius() - slotRadius, 0.1f);
+                cVector surface;
+                const cVector& place = noun->mbOnSurface ? noun->GetPosition()
+                    : *(planet->*reinterpret_cast<cSurfaceIntoBuffer>(&SP::cPlanetModel::DirectionToSurfaceOrWaterPosition))(&surface, noun->GetPosition());
+                const cVector offset(position.x - place.x, position.y - place.y, position.z - place.z);
+                const float x = offset.x, y = offset.y, z = offset.z;
+                const float distance = nounRadius + slotRadius;
+                if (SquaredZYX(x, y, z) < distance * distance)
+                    ((tSlot*)slot)->ReserveId(2);
+            }
         }
     }
 }
@@ -18563,9 +18665,7 @@ static __forceinline bool SameVector_00dbe520(const cSPVector3& a, const cSPVect
 // The callbacks of a movement order: 0x00db4a60 places its targets, 0x00db3e90 compares it with another.
 static __forceinline void* PlaceTargetsCallback_00dbe520()
 {
-    union { void (cSocialActionHost::*mpMethod)(cSocialData*, bool); void* mpAddress; } u;
-    u.mpMethod = &cSocialActionHost::PlaceTargets;
-    return u.mpAddress;
+    return (void*)&PlaceMovementTargets;
 }
 static __forceinline void* CheckTargetCallback_00dbe520()
 {
