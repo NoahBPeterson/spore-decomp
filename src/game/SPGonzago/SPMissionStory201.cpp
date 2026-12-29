@@ -406,8 +406,8 @@ struct cPlanetType {
 struct cPlanet_s00c6_02b0 {
     void* mpVftable;                // +0x00
     uint32_t mFlags;                // +0x04
-    uint32_t pad08[2];              // +0x08
-    uint32_t mKey[3];               // +0x0c (EA::ResourceMan::Key)
+    uint32_t pad08;                 // +0x08
+    uint32_t mKey[4];               // +0x0c (EA::ResourceMan::Key)
     float mBounds[3];               // +0x1c
     uint8_t pad28[0x90 - 0x28];
     cPlanetType* mpType;            // +0x90
@@ -427,7 +427,7 @@ struct cNounFlagBlock {
 struct cGameNoun {
     uint8_t pad00[0x70];
     cNounPropertyList mPropList;    // +0x70
-    uint8_t padA4[0x148 - 0xa4];
+    uint8_t pad74[0x148 - 0x74];
     cNounFlagBlock mFlagBlock;      // +0x148
 };
 struct cToolID {
@@ -458,7 +458,7 @@ struct cSPSimulatorSpaceGame_s00c6_02b0 {
     void* mpAvatar;                         // +0x54
 };
 struct cActionTarget {
-    uint8_t mOpaque[0x20];          // +0x00
+    uint8_t mOpaque[0x30];          // +0x00
     cActionTarget();                // 0x00ad7940
     ~cActionTarget();               // 0x00ad7ad0
 };
@@ -1551,6 +1551,39 @@ void cSPMissionStory201::OnArtifactScanned(void* pArtifact)
     }
 }
 
+struct MissionRecord_c602b0 {
+    PV32 PV8 PV                         // +0x00 .. +0xa0
+    virtual void* GetRecord();          // +0xa4
+};
+struct StoryRotation_c602b0 {
+    float x, y, z, w;
+    __forceinline StoryRotation_c602b0() {}
+};
+struct StoryModel_c602b0 { char pad[0x24]; cPlanetModelInner* mpInner; __forceinline int GetList(void** pp) { return mpInner->GetPlanetList(pp); } };
+static __forceinline int StoryPlanets_c602b0(cPlanet_s00c6_02b0**& ppPlanets)
+{
+    ppPlanets = 0;
+    return ((StoryModel_c602b0*)SP::PlanetModel())->GetList((void**)&ppPlanets);
+}
+static __forceinline void* SetiVoice_c602b0()
+{
+    cAudioSystem* const pAudio = GetSystemAT();
+    return pAudio ? pAudio->GetVoiceHandle() : 0;
+}
+struct StoryVector_c602b0 {
+    float x, y, z;
+    __forceinline StoryVector_c602b0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    __forceinline StoryVector_c602b0(const StoryVector_c602b0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+static __forceinline StoryVector_c602b0 StoryScaled_c602b0(const StoryVector_c602b0& v, float f) { return StoryVector_c602b0(v.x * f, v.y * f, v.z * f); }
+static __forceinline StoryVector_c602b0 StorySum_c602b0(const StoryVector_c602b0& a, const StoryVector_c602b0& b) { return StoryVector_c602b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float StoryLength_c602b0(const StoryVector_c602b0& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
+static __forceinline StoryVector_c602b0 StoryNormalized_c602b0(StoryVector_c602b0 v)
+{
+    const float f = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return StoryScaled_c602b0(v, f);
+}
+
 // @ 0x00c602b0
 bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
 {
@@ -1559,9 +1592,8 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
         cPlanet_s00c6_02b0* pMessagePlanet = ((cMessage*)arg)->mpPlanet;
         if (mpScannedPlanet == pMessagePlanet) {
             if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
-                void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
-                cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
+                cPlanet_s00c6_02b0** ppPlanets;
+                const int count = StoryPlanets_c602b0(ppPlanets);
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
                     if (pPlanet->mpType->mHash == 0x9597ce64) {
@@ -1570,9 +1602,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         if (pNoun) {
                             ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05f, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
-                            float* pValue;
-                            pNoun->mPropList.SetValue(
-                                Matrix33ToQuaternion((float*)&pValue, pPlanet->mBounds));
+                            pNoun->mPropList.SetValue(Matrix33ToQuaternion((float*)&StoryRotation_c602b0(), pPlanet->mBounds));
                             pNoun->mFlagBlock.Set(true);
                         }
                     }
@@ -1581,9 +1611,8 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             ((SP::cSPMissionManager*)SP::GetMissionManager())->FUN_00febf20(Mission());
         } else if ((cPlanet_s00c6_02b0*)((SP::cSPMission*)Mission())->GetTargetPlanet() == pMessagePlanet) {
             if (((SP::cGameNounManager*)SpaceGameGet())->GetAvatar()) {
-                void* pList = 0;
-                int count = ((cPlanetModel*)SP::PlanetModel())->mp24->GetPlanetList(&pList);
-                cPlanet_s00c6_02b0** ppPlanets = (cPlanet_s00c6_02b0**)pList;
+                cPlanet_s00c6_02b0** ppPlanets;
+                const int count = StoryPlanets_c602b0(ppPlanets);
                 for (int i = 0; i < count; i++) {
                     cPlanet_s00c6_02b0* pPlanet = ppPlanets[i];
                     uint32_t hash = pPlanet->mpType->mHash;
@@ -1593,9 +1622,7 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
                         if (pNoun) {
                             ((::SimOrnament*)pNoun)->SetStyleModel(0x0611a05e, (void*)(-1), 0);
                             pNoun->mPropList.SetKey(pPlanet->mKey);
-                            float* pValue;
-                            pNoun->mPropList.SetValue(
-                                Matrix33ToQuaternion((float*)&pValue, pPlanet->mBounds));
+                            pNoun->mPropList.SetValue(Matrix33ToQuaternion((float*)&StoryRotation_c602b0(), pPlanet->mBounds));
                         }
                     }
                 }
@@ -1609,40 +1636,24 @@ bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
             ((::cSPMission_s00c4_7a10*)Mission())->TriggerUIUpdate();
         break;
     case kMsgStoryRuinScanned: {
-        if (((cMessage*)arg)->mParam8 !=
-            (uint32_t)GetTriggerMgr()->FindTrigger(kScannedRuinTrigger))
+        const uint32_t nTrigger = ((cMessage*)arg)->mParam8;
+        if (nTrigger != (uint32_t)GetTriggerMgr()->FindTrigger(kScannedRuinTrigger))
             break;
-        cSPMissionStory201Mission* pMission = Mission();
-        cPlanet_s00c6_02b0* pPlanet = (cPlanet_s00c6_02b0*)((SP::cSPMission*)pMission)->GetTargetPlanet();
-        cStarRecordRef* pStarRecord = (cStarRecordRef*)pPlanet->mpStarRecord;
-        void* pHandle = pMission->Vtbl()->FindMissionRecord(0xdd0f716a, pMission, 0);
-        void* pContext = ((cStarRecordRef_s00ce_6950*)pStarRecord)->GetCommContext();
-        ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720(-1, (int)(pContext), (int)(pHandle),
-                                                     0xdd0f716a, (int)(pMission), 0);
-        cAudioSystem* pAudio = GetSystemAT();
-        if (pAudio)
-            SP_KillSetiEffects(0x0ea16562, pAudio->GetVoiceHandle());
-        else
-            SP_KillSetiEffects(0x0ea16562, 0);
+        cSPMissionStory201Mission* const pMission = Mission();
+        cStarRecordRef_s00ce_6950* const pStarRecord = (cStarRecordRef_s00ce_6950*)((cPlanet_s00c6_02b0*)((SP::cSPMission*)pMission)->GetTargetPlanet())->mpStarRecord;
+        ((::SpaceTool*)SP::GetCommManager())->FUN_00aeb720(-1, (int)pStarRecord->GetCommContext(), (int)((MissionRecord_c602b0*)pMission)->GetRecord(),
+                                                     0xdd0f716a, (int)pMission, 0);
+        SP_KillSetiEffects(0x0ea16562, SetiVoice_c602b0());
         break;
     }
     case kMsgTerraformAction: {
         cActionTarget target;
         GetTriggerMgr()->AddTrigger(0x1838a3f5, &target);
-        cPlayerInventory* pInventory =
-            ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory());
-        float* pForward = ((float*)((CamInfo*)&target)->forwardC());
-        float x = pForward[0];
-        float y = pForward[1];
-        float z = pForward[2];
-        float scale = 1.0f / sqrtf(z * z + y * y + x * x + kEps);
-        float normal[3];
-        normal[0] = x + (x * scale) * kOffsetScale;
-        normal[1] = y + (y * scale) * kOffsetScale;
-        normal[2] = z + (z * scale) * kOffsetScale;
-        pInventory->SetNormal(pForward);
-        ((UFO*)pInventory)->func3daa0(sqrtf(normal[2] * normal[2] + normal[1] * normal[1] +
-                                      normal[0] * normal[0]));
+        UFO* const pShip = (UFO*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+        const StoryVector_c602b0 forward(*(const StoryVector_c602b0*)((CamInfo*)&target)->forwardC());
+        const StoryVector_c602b0 place(StorySum_c602b0(forward, StoryScaled_c602b0(StoryNormalized_c602b0(forward), kOffsetScale)));
+        ((cPlayerInventory*)pShip)->SetNormal(&forward.x);
+        pShip->func3daa0(StoryLength_c602b0(place));
         break;
     }
     case kMsgTerraformArtifact:

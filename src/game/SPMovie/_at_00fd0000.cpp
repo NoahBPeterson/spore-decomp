@@ -2430,76 +2430,159 @@ extern "C" const int DAT_01492ff0[];
 extern "C" int DAT_014930f0[];
 
 // @ 0x00fd52c0
-void FUN_00fd52c0(const short* p1, const short* p2, short* dst)
+void FUN_00fd52c0(const short* input, const short* quant, short* output)
 {
-    int buf[64];
-    int r, c;
+    int data[64];
+    int* ip = data;
+    short* op = output;
+    int A, B, C, D, Ad, Bd, Cd, Dd, E, F, G, H;
+    int Ed, Gd, Add, Bdd, Fd, Hd;
+    int t1, t2;
+    int loop;
 
-    FUN_00fd4ed0(p2, p1, buf);
+    FUN_00fd4ed0(quant, input, data);
 
-    for (r = 0; r < 8; r++) {
-        int* p = buf + r * 8;
-        int t0 = p[0], t1 = p[1], t2 = p[2], t3 = p[3];
-        int t4 = p[4], t5 = p[5], t6 = p[6], t7 = p[7];
-        if ((t0 | t1 | t2 | t3 | t4 | t5 | t6 | t7) != 0) {
-            int P  = ((t7 * 0x31f1) >> 16) + ((t1 * 0xfb15) >> 16);
-            int Q  = ((t1 * 0x31f1) >> 16) - ((t7 * 0xfb15) >> 16);
-            int T  = ((t3 * 0xd4db) >> 16) + ((t5 * 0x8e3a) >> 16);
-            int W  = ((t5 * 0xd4db) >> 16) - ((t3 * 0x8e3a) >> 16);
-            int Z  = ((t0 + t4) * 0xb505) >> 16;
-            int AA = ((t0 - t4) * 0xb505) >> 16;
-            int AC = ((t2 * 0xec83) >> 16) + ((t6 * 0x61f8) >> 16);
-            int AB = ((t2 * 0x61f8) >> 16) - ((t6 * 0xec83) >> 16);
-            int AF = ((Q - W) * 0xb505) >> 16;
-            int AI = ((P - T) * 0xb505) >> 16;
-
-            p[0] = (short)((T + P) + (AC + Z));
-            p[7] = (short)((AC + Z) - (T + P));
-            p[1] = (short)((AA + AI) + (AF + AB));
-            p[2] = (short)((AA + AI) - (AF + AB));
-            p[3] = (short)((W + Q) + (Z - AC));
-            p[4] = (short)((Z - AC) - (W + Q));
-            p[5] = (short)((AF - AB) + (AA - AI));
-            p[6] = (short)((AA - AI) - (AF - AB));
+    for (loop = 0; loop < 8; loop++) {
+        if (ip[0] | ip[1] | ip[2] | ip[3] | ip[4] | ip[5] | ip[6] | ip[7]) {
+            t1 = 0xfb15 * ip[1];
+            t2 = 0x31f1 * ip[7];
+            t1 >>= 16;
+            t2 >>= 16;
+            A = t1 + t2;
+            t1 = 0x31f1 * ip[1];
+            t2 = 0xfb15 * ip[7];
+            t1 >>= 16;
+            t2 >>= 16;
+            B = t1 - t2;
+            t1 = 0xd4db * ip[3];
+            t2 = 0x8e3a * ip[5];
+            t1 >>= 16;
+            t2 >>= 16;
+            C = t1 + t2;
+            t1 = 0xd4db * ip[5];
+            t2 = 0x8e3a * ip[3];
+            t1 >>= 16;
+            t2 >>= 16;
+            D = t1 - t2;
+            t1 = 0xb505 * (A - C);
+            t1 >>= 16;
+            Ad = t1;
+            t1 = 0xb505 * (B - D);
+            t1 >>= 16;
+            Bd = t1;
+            Cd = A + C;
+            Dd = B + D;
+            t1 = 0xb505 * (ip[0] + ip[4]);
+            t1 >>= 16;
+            E = t1;
+            t1 = 0xb505 * (ip[0] - ip[4]);
+            t1 >>= 16;
+            F = t1;
+            t1 = 0xec83 * ip[2];
+            t2 = 0x61f8 * ip[6];
+            t1 >>= 16;
+            t2 >>= 16;
+            G = t1 + t2;
+            t1 = 0x61f8 * ip[2];
+            t2 = 0xec83 * ip[6];
+            t1 >>= 16;
+            t2 >>= 16;
+            H = t1 - t2;
+            Ed = E - G;
+            Gd = E + G;
+            Add = F + Ad;
+            Bdd = Bd - H;
+            Fd = F - Ad;
+            Hd = Bd + H;
+            ip[0] = (short)(Gd + Cd);
+            ip[7] = (short)(Gd - Cd);
+            ip[1] = (short)(Add + Hd);
+            ip[2] = (short)(Add - Hd);
+            ip[3] = (short)(Ed + Dd);
+            ip[4] = (short)(Ed - Dd);
+            ip[5] = (short)(Fd + Bdd);
+            ip[6] = (short)(Fd - Bdd);
         }
+        ip += 8;
     }
 
-    for (c = 0; c < 8; c++) {
-        int q0 = buf[0 * 8 + c], q1 = buf[1 * 8 + c], q2 = buf[2 * 8 + c], q3 = buf[3 * 8 + c];
-        int q4 = buf[4 * 8 + c], q5 = buf[5 * 8 + c], q6 = buf[6 * 8 + c], q7 = buf[7 * 8 + c];
-        if ((q0 | q1 | q2 | q3 | q4 | q5 | q6 | q7) != 0) {
-            int P  = ((q7 * 0x31f1) >> 16) + ((q1 * 0xfb15) >> 16);
-            int Q  = ((q1 * 0x31f1) >> 16) - ((q7 * 0xfb15) >> 16);
-            int T  = ((q3 * 0xd4db) >> 16) + ((q5 * 0x8e3a) >> 16);
-            int S  = ((q5 * 0xd4db) >> 16) - ((q3 * 0x8e3a) >> 16);
-            int Z  = ((q0 + q4) * 0xb505) >> 16;
-            int AA = ((q0 - q4) * 0xb505) >> 16;
-            int AC = ((q6 * 0x61f8) >> 16) + ((q2 * 0xec83) >> 16);
-            int AB = ((q2 * 0x61f8) >> 16) - ((q6 * 0xec83) >> 16);
-            int AF = ((Q - S) * 0xb505) >> 16;
-            int AI = ((P - T) * 0xb505) >> 16;
-
-            int TP  = T + P;
-            int SQ  = S + Q;
-            int ACZ = AC + Z + 8;
-            int AIA = AI + AA + 8;
-            int ZAC = Z - AC + 8;
-            int AAI = AA - AI + 8;
-            int ABF = AB + AF;
-            int AFB = AF - AB;
-
-            dst[0 * 8 + c] = (short)((ACZ + TP) >> 4);
-            dst[7 * 8 + c] = (short)((ACZ - TP) >> 4);
-            dst[1 * 8 + c] = (short)((ABF + AIA) >> 4);
-            dst[2 * 8 + c] = (short)((AIA - ABF) >> 4);
-            dst[3 * 8 + c] = (short)((ZAC + SQ) >> 4);
-            dst[4 * 8 + c] = (short)((ZAC - SQ) >> 4);
-            dst[5 * 8 + c] = (short)((AAI + AFB) >> 4);
-            dst[6 * 8 + c] = (short)((AAI - AFB) >> 4);
+    ip = data;
+    for (loop = 0; loop < 8; loop++) {
+        if (ip[0 * 8] | ip[1 * 8] | ip[2 * 8] | ip[3 * 8] | ip[4 * 8] | ip[5 * 8] | ip[6 * 8] | ip[7 * 8]) {
+            t1 = 0xfb15 * ip[1 * 8];
+            t2 = 0x31f1 * ip[7 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            A = t1 + t2;
+            t1 = 0x31f1 * ip[1 * 8];
+            t2 = 0xfb15 * ip[7 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            B = t1 - t2;
+            t1 = 0xd4db * ip[3 * 8];
+            t2 = 0x8e3a * ip[5 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            C = t1 + t2;
+            t1 = 0xd4db * ip[5 * 8];
+            t2 = 0x8e3a * ip[3 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            D = t1 - t2;
+            t1 = 0xb505 * (A - C);
+            t1 >>= 16;
+            Ad = t1;
+            t1 = 0xb505 * (B - D);
+            t1 >>= 16;
+            Bd = t1;
+            Cd = A + C;
+            Dd = B + D;
+            t1 = 0xb505 * (ip[0 * 8] + ip[4 * 8]);
+            t1 >>= 16;
+            E = t1;
+            t1 = 0xb505 * (ip[0 * 8] - ip[4 * 8]);
+            t1 >>= 16;
+            F = t1;
+            t1 = 0xec83 * ip[2 * 8];
+            t2 = 0x61f8 * ip[6 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            G = t1 + t2;
+            t1 = 0x61f8 * ip[2 * 8];
+            t2 = 0xec83 * ip[6 * 8];
+            t1 >>= 16;
+            t2 >>= 16;
+            H = t1 - t2;
+            Ed = E - G;
+            Gd = E + G;
+            Add = F + Ad;
+            Bdd = Bd - H;
+            Fd = F - Ad;
+            Hd = Bd + H;
+            Gd += 8;
+            Add += 8;
+            Ed += 8;
+            Fd += 8;
+            op[0 * 8] = (short)((Gd + Cd) >> 4);
+            op[7 * 8] = (short)((Gd - Cd) >> 4);
+            op[1 * 8] = (short)((Add + Hd) >> 4);
+            op[2 * 8] = (short)((Add - Hd) >> 4);
+            op[3 * 8] = (short)((Ed + Dd) >> 4);
+            op[4 * 8] = (short)((Ed - Dd) >> 4);
+            op[5 * 8] = (short)((Fd + Bdd) >> 4);
+            op[6 * 8] = (short)((Fd - Bdd) >> 4);
         } else {
-            for (r = 0; r < 8; r++)
-                dst[r * 8 + c] = 0;
+            op[0 * 8] = 0;
+            op[7 * 8] = 0;
+            op[1 * 8] = 0;
+            op[2 * 8] = 0;
+            op[3 * 8] = 0;
+            op[4 * 8] = 0;
+            op[5 * 8] = 0;
+            op[6 * 8] = 0;
         }
+        ip++;
+        op++;
     }
 }
 
@@ -2520,80 +2603,127 @@ void FUN_00fd56c0(const short* x, const short* y, int* dst)
 }
 
 // @ 0x00fd5770
-void FUN_00fd5770(const short* p1, const short* p2, short* dst)
+void FUN_00fd5770(const short* input, const short* quant, short* output)
 {
-    int buf[64];
-    int b, c, r;
+    int data[64];
+    int* ip = data;
+    short* op = output;
+    int A, B, C, D, Ad, Bd, Cd, Dd, E, F, G, H;
+    int Ed, Gd, Add, Bdd, Fd, Hd;
+    int t1;
+    int loop;
 
-    FUN_00fd56c0(p2, p1, buf);
+    FUN_00fd56c0(quant, input, data);
 
-    for (b = 0; b < 4; b++) {
-        int* p = buf + b * 8;
-        int x0 = p[0], x1 = p[1], x2 = p[2], x3 = p[3];
-        if ((x0 | x1 | x2 | x3) != 0) {
-            int A = -((x3 * 0x8e3a) >> 16);
-            int B = (x1 * 0xfb15) >> 16;
-            int C = (x3 * 0xd4db) >> 16;
-            int E = C + B;
-            int F = (x1 * 0x31f1) >> 16;
-            int D = B - C;
-            int G = F - A;
-            int H = (D * 0xb505) >> 16;
-            int I = A + F;
-            int J = (x0 * 0xb505) >> 16;
-            int K = (x2 * 0x61f8) >> 16;
-            int M = (G * 0xb505) >> 16;
-            int N = (x2 * 0xec83) >> 16;
-            int L = H + J;
-            int O = J - N;
-            int P = N + J;
-            int Q = J - H;
-            int R = M + K;
-            int S = M - K;
-            int T = E + P;
-            int U = P - E;
-
-            p[0] = (short)T;
-            p[1] = (short)(L + R);
-            p[2] = (short)(L - R);
-            p[3] = (short)(I + O);
-            p[4] = (short)(O - I);
-            p[5] = (short)(Q + S);
-            p[6] = (short)(Q - S);
-            p[7] = (short)U;
+    for (loop = 0; loop < 4; loop++) {
+        if (ip[0] | ip[1] | ip[2] | ip[3]) {
+            t1 = 0xfb15 * ip[1];
+            t1 >>= 16;
+            A = t1;
+            t1 = 0x31f1 * ip[1];
+            t1 >>= 16;
+            B = t1;
+            t1 = 0xd4db * ip[3];
+            t1 >>= 16;
+            C = t1;
+            D = -((0x8e3a * ip[3]) >> 16);
+            t1 = 0xb505 * (A - C);
+            t1 >>= 16;
+            Ad = t1;
+            t1 = 0xb505 * (B - D);
+            t1 >>= 16;
+            Bd = t1;
+            Cd = A + C;
+            Dd = B + D;
+            t1 = 0xb505 * ip[0];
+            t1 >>= 16;
+            E = t1;
+            F = t1;
+            t1 = 0xec83 * ip[2];
+            t1 >>= 16;
+            G = t1;
+            t1 = 0x61f8 * ip[2];
+            t1 >>= 16;
+            H = t1;
+            Ed = E - G;
+            Gd = E + G;
+            Add = Ad + F;
+            Bdd = Bd - H;
+            Fd = F - Ad;
+            Hd = Bd + H;
+            ip[0] = (short)(Gd + Cd);
+            ip[7] = (short)(Gd - Cd);
+            ip[1] = (short)(Add + Hd);
+            ip[2] = (short)(Add - Hd);
+            ip[3] = (short)(Ed + Dd);
+            ip[4] = (short)(Ed - Dd);
+            ip[5] = (short)(Fd + Bdd);
+            ip[6] = (short)(Fd - Bdd);
         }
+        ip += 8;
     }
 
-    for (c = 0; c < 8; c++) {
-        int x0 = buf[24 + c], x1 = buf[c], x2 = buf[16 + c], x3 = buf[8 + c];
-        if ((x0 | x1 | x2 | x3) != 0) {
-            int a3 = (x3 * 0x31f1) >> 16;
-            int b1 = (x1 * 0xb505) >> 16;
-            int c3 = (x3 * 0xfb15) >> 16;
-            int d0 = -((x0 * 0x8e3a) >> 16);
-            int e0 = (x0 * 0xd4db) >> 16;
-            int F = c3 - e0;
-            int G = e0 + c3;
-            int H = a3 - d0;
-            int I = d0 + a3;
-            int J = (H * 0xb505) >> 16;
-            int N = (F * 0xb505) >> 16;
-            int K = (x2 * 0x61f8) >> 16;
-            int M = (x2 * 0xec83) >> 16;
-            int O = b1;
-
-            dst[0 * 8 + c] = (short)((M + O + 8 + G) >> 4);
-            dst[1 * 8 + c] = (short)((N + O + 8 + K + J) >> 4);
-            dst[2 * 8 + c] = (short)((N + O + 8 - (K + J)) >> 4);
-            dst[3 * 8 + c] = (short)((O - M + 8 + I) >> 4);
-            dst[4 * 8 + c] = (short)((O - M + 8 - I) >> 4);
-            dst[5 * 8 + c] = (short)((O - N + 8 + (J - K)) >> 4);
-            dst[6 * 8 + c] = (short)((O - N + 8 - (J - K)) >> 4);
-            dst[7 * 8 + c] = (short)((M + O + 8 - G) >> 4);
+    ip = data;
+    for (loop = 0; loop < 8; loop++) {
+        if (ip[0 * 8] | ip[1 * 8] | ip[2 * 8] | ip[3 * 8]) {
+            t1 = 0xfb15 * ip[1 * 8];
+            t1 >>= 16;
+            A = t1;
+            t1 = 0x31f1 * ip[1 * 8];
+            t1 >>= 16;
+            B = t1;
+            t1 = 0xd4db * ip[3 * 8];
+            t1 >>= 16;
+            C = t1;
+            D = -((0x8e3a * ip[3 * 8]) >> 16);
+            t1 = 0xb505 * (A - C);
+            t1 >>= 16;
+            Ad = t1;
+            t1 = 0xb505 * (B - D);
+            t1 >>= 16;
+            Bd = t1;
+            Cd = A + C;
+            Dd = B + D;
+            t1 = 0xb505 * ip[0 * 8];
+            t1 >>= 16;
+            E = t1;
+            F = t1;
+            t1 = 0xec83 * ip[2 * 8];
+            t1 >>= 16;
+            G = t1;
+            t1 = 0x61f8 * ip[2 * 8];
+            t1 >>= 16;
+            H = t1;
+            Ed = E - G;
+            Gd = E + G;
+            Add = Ad + F;
+            Bdd = Bd - H;
+            Fd = F - Ad;
+            Hd = Bd + H;
+            Gd += 8;
+            Add += 8;
+            Ed += 8;
+            Fd += 8;
+            op[0 * 8] = (short)((Gd + Cd) >> 4);
+            op[7 * 8] = (short)((Gd - Cd) >> 4);
+            op[1 * 8] = (short)((Add + Hd) >> 4);
+            op[2 * 8] = (short)((Add - Hd) >> 4);
+            op[3 * 8] = (short)((Ed + Dd) >> 4);
+            op[4 * 8] = (short)((Ed - Dd) >> 4);
+            op[5 * 8] = (short)((Fd + Bdd) >> 4);
+            op[6 * 8] = (short)((Fd - Bdd) >> 4);
         } else {
-            for (r = 0; r < 8; r++)
-                dst[r * 8 + c] = 0;
+            op[0 * 8] = 0;
+            op[7 * 8] = 0;
+            op[1 * 8] = 0;
+            op[2 * 8] = 0;
+            op[3 * 8] = 0;
+            op[4 * 8] = 0;
+            op[5 * 8] = 0;
+            op[6 * 8] = 0;
         }
+        ip++;
+        op++;
     }
 }
 

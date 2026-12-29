@@ -57,7 +57,7 @@ struct S_00bf01e0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cCityData_s00ff_21d0;
 struct S96600 {  // defined in SPGonzago/_at_00b90000.cpp
-    void fn(unsigned int*, unsigned int*);  // 0x00b96600
+    __declspec(noalias) void fn(unsigned int*, unsigned int*);  // 0x00b96600
 };
 void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
@@ -456,73 +456,6 @@ void __fastcall FUN_00ff2e30(cCitySummary* ecx_this, void* edx)
     }
 }
 
-// @ 0x00ff2e80
-void __fastcall FUN_00ff2e80(cCitySummary* ecx_this, void* edx, void* stream)
-{
-    SP::cVarListSerializer ser(ecx_this, (SP::cDataSerializerGeneric*)0x015b59c0, 0x1a80d26);
-
-    EA::ResourceMan::Record* s = ((SerHost*)stream)->Stream();
-    EA::IO::IStream* str = s->GetStream();
-    int32_t count = 0;
-    EA::IO::ReadInt32(str, &count, 1, 0);
-
-    for (int32_t i = 0; i < count; ++i) {
-        cCityData* rec = (cCityData*)operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-        if (rec != 0) {
-            rec->Init();
-        } else {
-            rec = 0;
-        }
-        ((SP::cCityData_s00fe_ff80*)rec)->WriteRaw((SP::cOutStream*)stream);
-        VectorEC* v = &ecx_this->mBuildingList;
-        cCityData** pos = (cCityData**)v->mEnd;
-        if (pos < (cCityData**)v->mCap) {
-            v->mEnd = (char*)pos + 4;
-            if (pos != 0) {
-                *pos = rec;
-            }
-        } else {
-            ((S96600*)v)->fn((unsigned int*)pos, (unsigned int*)&rec);
-        }
-    }
-
-    EA::ResourceMan::Record* s2 = ((SerHost*)stream)->Stream();
-    EA::IO::IStream* str2 = s2->GetStream();
-    int32_t count2 = 0;
-    EA::IO::ReadInt32(str2, &count2, 1, 0);
-
-    for (int32_t i = 0; i < count2; ++i) {
-        cVehicleData* rec = (cVehicleData*)operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
-        void* pv = 0;
-        if (rec != 0) {
-            rec->m00 = g_16dad08;
-            rec->m04 = g_16dad0c;
-            rec->m08 = g_16dad10;
-            rec->m0c = 0;
-            rec->m10 = 0xffffffff;
-            pv = rec;
-        }
-        SP::cVarListSerializer ser2(pv, (SP::cDataSerializerGeneric*)0x015b4f28, 0x1a80d26);
-        ser2.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
-        VectorEC* v = &ecx_this->mCityData;
-        void** pos = (void**)v->mEnd;
-        if (pos < (void**)v->mCap) {
-            v->mEnd = (char*)pos + 4;
-            if (pos != 0) {
-                *pos = pv;
-            }
-        } else {
-            ((S96600*)v)->fn((unsigned int*)pos, (unsigned int*)&pv);
-        }
-    }
-
-    int n = (int)(((long long)((int)ecx_this->mPacked.mEnd - (int)ecx_this->mPacked.mBegin) * -0x2aaaaaab) >> 32);
-    ecx_this->mPacked.mEnd = (void*)((int)ecx_this->mPacked.mEnd + ((n >> 1) - (n >> 31)) * 0xc);
-
-    ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
-}
-
-static __forceinline void Destruct_ff3090(u32* first, u32* last) { typedef u32 T; for (; first != last; ++first) first->~T(); }
 struct SerHostV_ff3090
 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -530,6 +463,91 @@ struct SerHostV_ff3090
     virtual void Close();
     virtual EA::ResourceMan::Record* Stream();
 };
+struct PackedEntry_s00ff2e80 { u32 a, b, c; };
+namespace SP {
+extern void* gCivVarList[];         // 0x015b59c0
+extern void* gVehicleVarList[];     // 0x015b4f28
+}
+
+// eastl::vector::push_back for a vector of pointers.
+template <class T>
+static __forceinline void PushBack_s00ff2e80(VectorEC& vec, T* const& value)
+{
+    if ((T**)vec.mEnd < (T**)vec.mCap) {
+        T** const slot = (T**)vec.mEnd;
+        vec.mEnd = slot + 1;
+        if (slot)
+            *slot = value;
+    } else {
+        ((S96600*)&vec)->fn((unsigned int*)vec.mEnd, (unsigned int*)&value);
+    }
+}
+static __forceinline PackedEntry_s00ff2e80* Copy_s00ff2e80(PackedEntry_s00ff2e80* source, PackedEntry_s00ff2e80* end, PackedEntry_s00ff2e80* target)
+{
+    while (source != end)
+        *target++ = *source++;
+    return target;
+}
+// eastl::vector::erase of [first, last).
+static __forceinline void Erase_s00ff2e80(VectorEC& vec, PackedEntry_s00ff2e80* first, PackedEntry_s00ff2e80* last)
+{
+    PackedEntry_s00ff2e80* const newEnd = Copy_s00ff2e80(last, (PackedEntry_s00ff2e80*)vec.mEnd, first);
+    for (PackedEntry_s00ff2e80* p = newEnd; p < (PackedEntry_s00ff2e80*)vec.mEnd; ++p) {}  // trivial destructors
+    vec.mEnd = (PackedEntry_s00ff2e80*)vec.mEnd - (last - first);
+}
+static __forceinline cVehicleData* InitVehicleData_s00ff2e80(cVehicleData* vehicle)
+{
+    *(float*)&vehicle->m00 = *(const float*)&g_16dad08;
+    *(float*)&vehicle->m04 = *(const float*)&g_16dad0c;
+    *(float*)&vehicle->m08 = *(const float*)&g_16dad10;
+    vehicle->m0c = 0;
+    vehicle->m10 = 0xffffffff;
+    return vehicle;
+}
+
+// Reads a city summary: the city records, the vehicles, then the summary's own fields.
+// @ 0x00ff2e80
+void __fastcall FUN_00ff2e80(cCitySummary* summary, void*, void* stream)
+{
+    int32_t count;
+    SP::cVarListSerializer serializer(summary, (SP::cDataSerializerGeneric*)SP::gCivVarList, SP::cVarListSerializer::kSignature);
+    {
+        EA::IO::IStream* const input = ((SerHostV_ff3090*)stream)->Stream()->GetStream();
+        EA::IO::ReadInt32(input, &count, 1, 0);
+        for (u32 i = 0; i < (u32)count; ++i) {
+            typedef cCityData* (cCityData::*Construct)();  // the constructor returns the record
+            cCityData* city;
+            cCityData* const cityMemory = (cCityData*)operator new[](sizeof(cCityData), "Simulator/cCityData", 0, 0, 0, 0);
+            if (cityMemory)
+                city = (cityMemory->*(Construct)&cCityData::Init)();
+            else
+                city = 0;
+            ((SP::cCityData_s00fe_ff80*)city)->WriteRaw((SP::cOutStream*)stream);
+            PushBack_s00ff2e80(summary->mBuildingList, city);
+        }
+    }
+    {
+        EA::IO::IStream* const input = ((SerHostV_ff3090*)stream)->Stream()->GetStream();
+        EA::IO::ReadInt32(input, &count, 1, 0);
+        for (u32 i = 0; i < (u32)count; ++i) {
+            cVehicleData* vehicle;
+            cVehicleData* const vehicleMemory = (cVehicleData*)operator new[](sizeof(cVehicleData), "Simulator/cVehicleData", 0, 0, 0, 0);
+            if (vehicleMemory)
+                vehicle = InitVehicleData_s00ff2e80(vehicleMemory);
+            else
+                vehicle = 0;
+            {
+                SP::cVarListSerializer fields(vehicle, (SP::cDataSerializerGeneric*)SP::gVehicleVarList, SP::cVarListSerializer::kSignature);
+                fields.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+            }
+            PushBack_s00ff2e80(summary->mCityData, vehicle);
+        }
+    }
+    Erase_s00ff2e80(summary->mPacked, (PackedEntry_s00ff2e80*)summary->mPacked.mBegin, (PackedEntry_s00ff2e80*)summary->mPacked.mEnd);
+    serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}
+
+static __forceinline void Destruct_ff3090(u32* first, u32* last) { typedef u32 T; for (; first != last; ++first) first->~T(); }
 struct IdPair_ff3090 { u16 lo; u16 hi; IdPair_ff3090() : lo(0), hi(0) {} };
 extern "C" char g_15b5458[];
 // @ 0x00ff3090

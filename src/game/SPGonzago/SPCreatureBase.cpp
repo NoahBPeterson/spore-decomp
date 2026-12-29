@@ -11654,58 +11654,52 @@ bool CreatureBase::funcC0h(CreatureBase* other, float angle, float range)
     return IsWithinSight(otherPos, rs, angle);
 }
 
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+namespace SP { EA::Swarm::cIEffectsManager* EffectsManager(); }   // 0x0067ddd0
+// The part of the attacker's class that gives its place in the world.
+struct cGameDataSpatial { virtual void V00(); virtual void V04(); virtual cSpatialObject_s00c1_1410* AsSpatialObject(); };   // +0x08
+static __forceinline Vector3Ops ScaledUp(const Vector3Ops& v, float s) { Vector3Ops r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return Vector3Ops(r.x, r.y, r.z); }
+static __forceinline Vector3Ops DirectionOf(const Vector3Ops& v) { return ScaledUp(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z)); }
+// The same for a vector of the caller's own, handed over by value and scaled in the copy.
+static __forceinline Vector3Ops Normalized(Vector3Ops v) { const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); v = v * s; return v; }
+
+// Starts a visual effect on a creature that was hit: it faces away from the attacker, or the way the creature stands if
+// there is none. The caller gets the effect without a reference of its own.
 // @ 0x00c11690
-void* FUN_00c11690(CreatureBase* self, void* unusedArg, void* obj, uint32_t id)
+RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker)
 {
-    void* ref = 0;
-    cEffectsManager* mgr = (cEffectsManager*)SP::EffectsManager();
-    void* effect = 0;
-    (void)unusedArg;
-    if (!mgr->CreateVisualEffect(id, 0, &ref))
-        return 0;
-    effect = ref;
-
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = gV_168d988;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168d964);
-    t.mOffset = self->GetSpatial().GetPosition();
-    t.mFlags |= 4;
-    t.mVersion++;
-
-    if (obj) {
-        CreatureBase* other = (CreatureBase*)obj;
-        const Vector3Ops& faceFrom = other->GetSpatial().GetPosition();
-        const Vector3Ops& faceTo = self->GetSpatial().GetPosition();
-        Vector3Ops nf = faceTo - faceFrom;
-        Vector3Ops nu = faceTo;
-        float fi = 1.0f / sqrtf(nf.x * nf.x + nf.y * nf.y + nf.z * nf.z);
-        nf = nf * fi;
-        float ui = 1.0f / sqrtf(nu.x * nu.x + nu.y * nu.y + nu.z * nu.z);
-        nu = nu * ui;
-        Matrix3 rot;
-        Matrix3FromFacingAndUp(&rot, &nf, &nu);
-        t.mRot = rot;
-    } else {
-        Matrix3 rot;
-        Matrix3FromQuaternion(&rot, &self->GetSpatial().GetOrientation());
-        t.mRot = rot;
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(id, 0, effect.AsPPTypeParam())) {
+        Transform t;
+        t.mFlags = 0;
+        t.mVersion = 0;
+        t.mOffset.x = gV_168d988.x;
+        t.mOffset.y = gV_168d988.y;
+        t.mOffset.z = gV_168d988.z;
+        t.mScale = 1.0f;
+        t.mRot.Assign(&gM_168d964);
+        cSpatialObject_s00c1_1410& spatial = ((CreatureBase*)b)->GetSpatial();
+        t.mOffset = spatial.GetPosition();
+        t.mFlags |= 4;
+        t.mVersion++;
+        if (attacker) {
+            const Vector3Ops& from = ((cGameDataSpatial*)attacker)->AsSpatialObject()->GetPosition();
+            const Vector3Ops away = spatial.GetPosition() - from;
+            const Vector3Ops up = DirectionOf(spatial.GetPosition());
+            const Vector3Ops facing = Normalized(away);
+            t.SetRotation(Matrix3FromFacingAndUp(facing, up));
+        } else {
+            Matrix3 standing;
+            t.SetRotation(*(const Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&standing,
+                *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&spatial.GetOrientation()));
+        }
+        t.SetScale(spatial.GetScale());
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
+        effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
-    t.mFlags |= 2;
-    t.mVersion++;
-    t.mScale = self->GetSpatial().GetScale();
-    t.mVersion++;
-
-    if (effect) {
-        ((cIVisualEffect*)effect)->SetTransform(t);
-        ((cIVisualEffect*)effect)->Start(0);
-    }
-    if (ref)
-        ((cRefObj*)ref)->Release();
-
-    return (void*)1;
+    return (RefObj*)effect.mpObject;
 }
 
 #include "EA/AutoRefCount.h"
