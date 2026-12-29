@@ -673,14 +673,11 @@ struct Halton3 {
 // ---- items of slice s00a7b370 end
 
 // @ 0x00a72bf0
-// EA::Swarm::cTransform::FixPoint (coined name): shift the offset so that p maps onto itself.
-// The generated cTransform header (which this file uses) does not declare FixPoint, so it is
-// written as a helper taking the transform explicitly (__fastcall with an unused edx = thiscall).
-namespace EA { namespace Swarm {
-void __fastcall cTransform_FixPoint(cTransform* self, int edx_unused, const Vector3& p)
+// Shifts the offset so that p maps onto itself (name guessed from the development header).
+void EA::Swarm::cTransform::OffsetScaleRotateOrigin(const Vector3& p)
 {
-    const float& s = self->mScale;
-    const rw::math::fpu::Matrix33Template<float, 0>& m = self->mRotation;
+    const float& s = mScale;
+    const rw::math::fpu::Matrix33Template<float, 0>& m = mRotation;
     Vector3 v;
     v.x = p.x * s;
     v.y = p.y * s;
@@ -696,13 +693,12 @@ void __fastcall cTransform_FixPoint(cTransform* self, int edx_unused, const Vect
     d.x = p.x - r.x;
     d.y = p.y - r.y;
     d.z = p.z - r.z;
-    self->mTranslation[0] += d[0];
-    self->mTranslation[1] += d[1];
-    self->mTranslation[2] += d[2];
-    self->mFlags |= 4;
-    ++self->mModificationCount;
+    mTranslation[0] += d[0];
+    mTranslation[1] += d[1];
+    mTranslation[2] += d[2];
+    mFlags |= 4;
+    ++mModificationCount;
 }
-}}  // namespace EA::Swarm
 
 // @ 0x00a75000
 namespace EA { namespace Swarm {
