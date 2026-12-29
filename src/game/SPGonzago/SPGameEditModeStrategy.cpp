@@ -1165,7 +1165,7 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
             parser->AddCommand(kGameplayMarkerCommand, command ? ((cCommandGameplayMarker*)command)->Init() : 0);
             MarkerScriptCheats* const cheats = (MarkerScriptCheats*)SP::CheatManager();
             MarkerScriptScope* const scope = cheats->GetParser();
-            const ScriptParserVtable* const vtable = *(const ScriptParserVtable* const*)parser;
+            const ScriptParserVtable* const& vtable = *(const ScriptParserVtable* const*)parser;
             vtable->SetScope(parser, scope->GetScope());
             parser->Run(scriptStream);
             EraseEntry((void*)script);

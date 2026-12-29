@@ -804,8 +804,8 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
     EA::IO::ReadUint16(pStream, (uint16_t*)&hdr1, 1, 0);
     unsigned hdr2 = 0;
     EA::IO::ReadUint16(pStream, (uint16_t*)&hdr2, 1, 0);
-    unsigned hdr3;
-    EA::IO::ReadUint16(pStream, (uint16_t*)&hdr3, 1, 0);
+    uint16_t hdr3;
+    EA::IO::ReadUint16(pStream, &hdr3, 1, 0);
     TokenNode* head = 0;
     TokenNode* tail = 0;
     TokenNode* cur = 0;
@@ -854,10 +854,7 @@ bool EA::XML::ReadTokenList(EA::IO::IStream* pStream, TokenNode** ppOut, unsigne
 
     if (ppOut)
         *ppOut = head;
-    if ((int)hdr2 & 1)
-        return pStream->GetState() == 0;
-    else
-        return pStream->GetState() == 0;
+    return pStream->GetState() == 0;
 }
 
 // @ 0x00902fc0

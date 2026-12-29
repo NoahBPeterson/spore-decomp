@@ -5339,8 +5339,8 @@ int FUN_00b66b20(void* id, void* pTested, float tolerance)
     float size = 0.0f;
     for (int axis = 0; axis < 3; ++axis)
         size = LargerFloat(size, (&box.mMax.x)[axis] - (&box.mMin.x)[axis]);
-    const float& radius = size * 0.5f;
-    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(radius);
+    size *= 0.5f;
+    hkSphereShape_s010c3770* const sphere = new hkSphereShape_s010c3770(size);
     const hkTransform transform(Middle(pObject->GetBounds()));
 
     const hkCollisionDispatcher* const dispatcher = g_167ecd0->mpDispatcher;

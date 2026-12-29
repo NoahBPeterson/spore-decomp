@@ -169,13 +169,6 @@ void* __cdecl s01211270_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211400
-void* __cdecl s01211400_cleanup(Frame fp)
-{
-    cleanup_delete(Slot(fp, -0x4c), g_013eb8a4);
-    return 0;
-}
-
 // @ 0x012114d0
 struct D_004e1bf0 { unsigned int d[5]; D_004e1bf0(); ~D_004e1bf0() { ((C_004e1bf0*)this)->FUN_004e1bf0(); } }; // 0x004e1bf0
 struct D_00a21bf0 { unsigned int d[4]; D_00a21bf0(); ~D_00a21bf0() { ((NodeDtor_s00a2_1bf0*)this)->D(); } }; // 0x00a21bf0

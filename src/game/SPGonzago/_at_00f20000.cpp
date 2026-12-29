@@ -3316,7 +3316,8 @@ Noun* __cdecl FUN_00f213f0(tProperties_00f213f0* properties, tScenarioObject_00f
                 exit->mGameplay.mKind = kGameplayObjectTeleporterExit;
                 exit->mObjectId = object->mId;
                 exit->mpObject = object;
-                exit->mFlags118 &= ~2u;
+                int index = 0;
+                exit[index].mFlags118 &= ~2u;
                 exit->m117 = true;
                 ((tHeldRef_00f213f0*)((char*)noun + 0x54))->Assign(exit);
                 ((tHeldRef_00f213f0*)((char*)exit + 0x50))->Assign(noun);

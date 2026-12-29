@@ -7,7 +7,6 @@
 #include "types.h"
 
 // --- direct callees (address comments; call targets are relocations) --------
-// cVarListSerializer over `this`.
 
 // Allocation / streams.
 void* __cdecl EA_Allocate(unsigned, const char*, int, int, int, int);   // 0x00F473A0 (6-arg new)
@@ -15,16 +14,12 @@ void  __cdecl EA_Delete(void*);                                        // 0x00F4
 void* __cdecl EA_Trace_ZoneObject_new(unsigned, const char*, int, int, int, int);   // 0x00926020
 
 // Container ops.
-void* __cdecl eastl_copy(void*, void*, void*);          // 0x00DFB930
-void  __stdcall pod_array_dtor(void*, unsigned);        // 0x00DFAAF0
-bool  __cdecl check_something(void*);                   // 0x00F278F0
 struct B3D8C0 { void __thiscall init(); };              // 0x00B3D8C0 (some ctor)
 float __cdecl SqrtF(float);                             // inlined sqrt (x87 fsqrt)
 float __cdecl AreaRect(float, float);                   // 0x00f301e0 (src/game/SPGonzago/_at_00f30000.cpp)
 bool  __cdecl ReadInt32(void*, void*, int, int);        // 0x0093A780
 
 // --- data -------------------------------------------------------------------
-extern void* g_15af500;              // 0x015AF500
 extern float g_15b0120;              // 0x015B0120
 extern float g_15b00c4;              // 0x015B00C4
 extern float g_15b00c8;              // 0x015B00C8
@@ -69,145 +64,9 @@ struct ByteVecH {
     void* mpBegin; void* mpEnd; void* mpCapacity;
     void resize(unsigned n);                                 // 0x006b73e0
 };
-struct RecordMapH {
-    void* Find(void* key);                                   // 0x00ed37c0
-};
-struct ElemB {
-    void CopyCtor(void* src);                                // 0x00dfee80
-};
-struct Vec44H {
-    void assignFrom(void* src);                              // 0x00dfcb00
-};
-struct Vec27e0H {
-    void set_capacity(unsigned n);                           // 0x00f2ec10
-    void Erase(void* first, void* last);                     // 0x00f2f2e0
-};
-struct Vec38H {
-    void resize(unsigned n);                                 // 0x00f2ada0
-};
-
 struct PairBlock;
 
-// The scenario object; only the offsets this slice touches matter.
-struct Scenario {
-    bool SerializeAll(void* stream);
-    bool LoadFrom(void* stream);
-};
-
-// ---------------------------------------------------------------------------
-// @ 0x00f2f830
-bool Scenario::SerializeAll(void* stream)
-{
-    char* self = (char*)this;
-    VarListSerializer v;
-    v.Construct(self, &g_15af500, 0x1a80d26);
-    char ok = (char)v.Serialize(stream);
-
-    if (RI(self, 0x2bf4) == RI(self, 0x2bf8)) {
-        ((Vec27e0H*)(self + 0x2c6c))->set_capacity(
-                          (unsigned)((RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0));
-        int n = (RI(self, 0x2c70) - RI(self, 0x2c6c)) / 0x27e0;
-        int count = 0;
-        for (; count < n; ++count) {
-            int el = count * 0x27e0 + RI(self, 0x2c6c);
-            ((ElemB*)((RecordMapH*)(self + 0x2bf4))->Find(&count))->CopyCtor((void*)el);
-        }
-        ((Vec27e0H*)(self + 0x2c6c))->Erase((void*)RI(self, 0x2c6c), (void*)RI(self, 0x2c70));
-    }
-
-    if (RI(self, 0x178) == RI(self, 0x17c) &&
-        RI(self, 0x2c80) != RI(self, 0x2c84)) {
-        ((Vec38H*)(self + 0x178))->resize(
-                        (unsigned)((RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc));
-        int n = (RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc;
-        int dst = 0;
-        for (int i = 0; i < n; ++i) {
-            unsigned* out = (unsigned*)(RI(self, 0x178) + dst);
-            unsigned* src = (unsigned*)(RI(self, 0x2c80) + i * 0xc);
-            out[0] = src[0];
-            out[1] = src[1];
-            out[2] = src[2];
-            dst += 0x38;
-            RI(self, 0x2c84) += ((RI(self, 0x2c84) - RI(self, 0x2c80)) / 0xc) * 0xc;
-        }
-    }
-
-    // Object type id dispatch: several refresh passes.
-    if ((*(unsigned(__thiscall**)(void*))vfn(stream, 0x3c))(stream) < 6) {
-        int i0 = 0, d0 = 0, d1 = 0;
-        for (;;) {
-            if ((RI(self, 0x240) - RI(self, 0x23c)) / 0x534 == i0) break;
-            int obj = RI(self, 0x23c) + d0;
-            int j = 0, off = 0;
-            for (;;) {
-                if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
-                int* e = (int*)(RI(obj, 0x84) + off);
-                if (*e == 2) {
-                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
-                    if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        ((Vec44H*)(d1 + 0x170 + RI(((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70)))->assignFrom(e + 6);
-                    }
-                }
-                ++j; off += 0x188;
-            }
-            ++i0; d1 += 0x4e0; d0 += 0x534;
-            if (d0 >= 0x1a04) break;
-        }
-    }
-
-    if ((*(unsigned(__thiscall**)(void*))vfn(stream, 0x3c))(stream) < 0xf) {
-        int i0 = 0, d0 = 0, d1 = 0;
-        for (;;) {
-            if ((RI(self, 0x240) - RI(self, 0x23c)) / 0x534 == i0) break;
-            int obj = RI(self, 0x23c) + d0;
-            int j = 0, off = 0;
-            for (;;) {
-                if ((RI(obj, 0x88) - RI(obj, 0x84)) / 0x188 == j) break;
-                int* e = (int*)(RI(obj, 0x84) + off);
-                if (*e == 2) {
-                    void* m = (void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1);
-                    if (!check_something((void*)(RI(m, 0x70) + d1 + 0x170))) {
-                        unsigned* dst = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
-                        ((Vec44H*)dst)->assignFrom(e + 6);
-                        unsigned* q = (unsigned*)(RI((void*)((RecordMapH*)(self + 0x2bf4))->Find(e + 1), 0x70) + d1 + 0x170);
-                        unsigned lo = q[0];
-                        unsigned hi = q[1];
-                        unsigned* ne = (unsigned*)eastl_copy((void*)hi, (void*)hi, (void*)lo);
-                        pod_array_dtor(ne, q[1]);
-                        q[1] += ((q[1] - lo) / 0x44) * 0x44;
-                    }
-                }
-                ++j; off += 0x188;
-            }
-            ++i0; d1 += 0x4e0; d0 += 0x534;
-            if (d0 >= 0x1a04) break;
-        }
-    }
-
-    if ((*(unsigned(__thiscall**)(void*))vfn(stream, 0x3c))(stream) < 0xe) {
-        unsigned b = (unsigned)(RB(self, 0x64) != 0);
-        RI(self, 0x68) = b;
-        RI(self, 0x6c) = b;
-        RI(self, 0x70) = b;
-        RI(self, 0x74) = b;
-        RB(self, 0x64) = 0;
-    }
-
-    if ((*(unsigned(__thiscall**)(void*))vfn(stream, 0x3c))(stream) < 0xf) {
-        RI(self, 0x130) = RI(self, 0x2c94);
-        RI(self, 0x134) = RI(self, 0x2c98);
-        RI(self, 0x138) = RI(self, 0x2c9c);
-        RI(self, 0x2c94) = 0;
-        RI(self, 0x140) = RI(self, 0x2ca0);
-        RI(self, 0x144) = RI(self, 0x2ca4);
-        RI(self, 0x2c98) = 0;
-        RI(self, 0x2c9c) = 0;
-        RI(self, 0x2ca0) = -1;
-        RI(self, 0x2ca4) = -1;
-    }
-
-    return ok != 0;
-}
+#include "Scenario.h"
 
 // --- types of 0x00f2fda0: the callees carry the names their own files define them with -----------------------------------
 void* operator new[](unsigned, const char*, int, unsigned, const char*, int);                                    // 0x00f473a0
@@ -301,7 +160,7 @@ bool Scenario::LoadFrom(void* pInput)
     bool ok = EA::IO::ReadInt32((EA::IO::IStream*)stream, &tag, 1, 1) && EA::IO::ReadInt32((EA::IO::IStream*)stream, &version, 1, 1);
     if (tag != (int)0xb523d4f9 || version < 3)
         return false;
-    RI(this, 0x2ca8) = version;
+    fileVersion = version;
     ok = ok && ((ScenarioPart_00f2fda0*)((char*)this + 0x18))->Load(stream);
 
     unsigned id;

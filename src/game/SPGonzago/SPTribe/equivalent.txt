@@ -1,3 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPTribe.cpp  ?InitDomesticatedAnimalsHerd@cTribe_s00c9_9140@@QAE_NXZ  00c8fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetEntrance@TribeHut@@QAE?AUcSPVector3@@XZ  00c8ef20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
