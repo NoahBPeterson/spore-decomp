@@ -7559,7 +7559,7 @@ class hkBoolFire_c140 { public:
     operator bool() const { return m_bool != 0; }
 private: char m_bool; };
 struct hkShapePhantomStatsView_c140 { void FUN_0108e4e0(hkStatisticsCollector_c140* c) const; };  // 0x0108e4e0
-class __declspec(align(16)) hkSimpleShapePhantom_c140 : public hkShapePhantom_c140 { public:
+class __declspec(align(16)) hkSimpleShapePhantom : public hkShapePhantom_c140 { public:
     hkArray<hkCollisionDetail_c140> m_collisionDetails;
     static void* operator new(size_t n)
     {
@@ -7567,15 +7567,15 @@ class __declspec(align(16)) hkSimpleShapePhantom_c140 : public hkShapePhantom_c1
         ((hkReferencedObject_c140*)p)->m_memSizeAndFlags = (uint16_t)n;
         return p;
     }
-    hkSimpleShapePhantom_c140() {}
-    hkSimpleShapePhantom_c140(const hkShape_c140* shape, const hkTransform_c140& transform, unsigned int filter);
-    hkSimpleShapePhantom_c140(hkFinishLoadedObjectFlag_c140 f) {}
-    ~hkSimpleShapePhantom_c140();
+    hkSimpleShapePhantom() {}
+    hkSimpleShapePhantom(const hkShape* shape, const hkTransform& transform, unsigned int filter);
+    hkSimpleShapePhantom(hkFinishLoadedObjectFlag_c140 f) {}
+    ~hkSimpleShapePhantom();
     void calcStatistics(hkStatisticsCollector_c140* c) const;
     void addOverlappingCollidable(hkCollidable_c140* c);
     hkBool_c140 isOverlappingCollidableAdded(hkCollidable_c140* c);
     void removeOverlappingCollidable(hkCollidable_c140* c);
-    hkSimpleShapePhantom_c140* clone() const;
+    hkSimpleShapePhantom* clone() const;
     void deallocateInternalArrays();
     void setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
         hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector);
@@ -7638,7 +7638,7 @@ extern "C" void _WriteBarrier(void);
 #pragma intrinsic(_WriteBarrier)
 
 // @ 0x0108c140
-void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
+void hkSimpleShapePhantom::setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
     hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector)
 {
     m_motionState.m_transform.m_trans.copy(position);
@@ -7685,7 +7685,7 @@ void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& p
 }
 
 // @ 0x0108c430
-void hkSimpleShapePhantom_c140::getClosestPoints(hkCdPointCollector_c140& collector)
+void hkSimpleShapePhantom::getClosestPoints(hkCdPointCollector_c140& collector)
 {
     hkProcessCollisionInput_c140* input = m_world->m_collisionInput;
     hkCollisionDispatcher_c140* dispatcher = (hkCollisionDispatcher_c140*)input->m_dispatcher;
@@ -7700,7 +7700,7 @@ void hkSimpleShapePhantom_c140::getClosestPoints(hkCdPointCollector_c140& collec
 }
 
 // @ 0x0108c4c0
-void hkSimpleShapePhantom_c140::getPenetrations(hkCdBodyPairCollector_c140& collector)
+void hkSimpleShapePhantom::getPenetrations(hkCdBodyPairCollector_c140& collector)
 {
     hkProcessCollisionInput_c140* input = m_world->m_collisionInput;
     hkCollisionDispatcher_c140* dispatcher = (hkCollisionDispatcher_c140*)input->m_dispatcher;
@@ -7715,7 +7715,7 @@ void hkSimpleShapePhantom_c140::getPenetrations(hkCdBodyPairCollector_c140& coll
 }
 
 // @ 0x0108c550
-hkBool_c140 hkSimpleShapePhantom_c140::isOverlappingCollidableAdded(hkCollidable_c140* c)
+hkBool_c140 hkSimpleShapePhantom::isOverlappingCollidableAdded(hkCollidable_c140* c)
 {
     for (int i = 0; i < m_collisionDetails.m_size; ++i)
         if (m_collisionDetails.m_data[i].m_collidable == c) return hkBool_c140(true);
@@ -7723,7 +7723,7 @@ hkBool_c140 hkSimpleShapePhantom_c140::isOverlappingCollidableAdded(hkCollidable
 }
 
 // @ 0x0108c590
-void hkSimpleShapePhantom_c140::removeOverlappingCollidable(hkCollidable_c140* c)
+void hkSimpleShapePhantom::removeOverlappingCollidable(hkCollidable_c140* c)
 {
     if (c->m_shape != 0)
     {
@@ -7749,7 +7749,7 @@ void hkSimpleShapePhantom_c140::removeOverlappingCollidable(hkCollidable_c140* c
 }
 
 // @ 0x0108c620
-void hkSimpleShapePhantom_c140::addOverlappingCollidable(hkCollidable_c140* c)
+void hkSimpleShapePhantom::addOverlappingCollidable(hkCollidable_c140* c)
 {
     if (c->m_shape != 0)
     {
@@ -7766,7 +7766,7 @@ void hkSimpleShapePhantom_c140::addOverlappingCollidable(hkCollidable_c140* c)
 }
 
 // @ 0x0108c670
-void hkSimpleShapePhantom_c140::calcStatistics(hkStatisticsCollector_c140* c) const
+void hkSimpleShapePhantom::calcStatistics(hkStatisticsCollector_c140* c) const
 {
     c->beginObject("SimplePhantm", 2, this);
     ((const hkShapePhantomStatsView_c140*)this)->FUN_0108e4e0(c);
@@ -7780,12 +7780,12 @@ void hkSimpleShapePhantom_c140::calcStatistics(hkStatisticsCollector_c140* c) co
 }
 
 // @ 0x0108c700
-void hkSimpleShapePhantom_c140::finishLoadedObject(void* p, int finishing)
+void hkSimpleShapePhantom::finishLoadedObject(void* p, int finishing)
 {
     if (p != 0)
     {
         hkFinishLoadedObjectFlag_c140 f; f.m_finishing = 1;
-        hkSimpleShapePhantom_c140* self = (hkSimpleShapePhantom_c140*)p;
+        hkSimpleShapePhantom* self = (hkSimpleShapePhantom*)p;
         ((hkWorldObjectFinishLoadedView_c140*)self)->FinishLoaded(f);
         self->m_overlapListeners.m_data = 0; self->m_overlapListeners.m_size = 0;
         _ReadWriteBarrier();
@@ -7799,9 +7799,9 @@ void hkSimpleShapePhantom_c140::finishLoadedObject(void* p, int finishing)
 }
 
 // @ 0x0108c750
-hkSimpleShapePhantom_c140::hkSimpleShapePhantom_c140(const hkShape_c140* shape, const hkTransform_c140& transform, unsigned int filter)
+hkSimpleShapePhantom::hkSimpleShapePhantom(const hkShape* shape, const hkTransform& transform, unsigned int filter)
 {
-    ((hkShapePhantomCtorView_c140*)this)->FUN_0108dd40(shape, transform);
+    ((hkShapePhantomCtorView_c140*)this)->FUN_0108dd40((const hkShape_c140*)shape, (const hkTransform_c140&)transform);
     m_collisionDetails.m_data = 0;
     m_collisionDetails.m_size = 0;
     m_collisionDetails.m_capacityAndFlags = (int)0x80000000;
@@ -7809,7 +7809,7 @@ hkSimpleShapePhantom_c140::hkSimpleShapePhantom_c140(const hkShape_c140* shape, 
 }
 
 // @ 0x0108c790
-hkSimpleShapePhantom_c140::~hkSimpleShapePhantom_c140()
+hkSimpleShapePhantom::~hkSimpleShapePhantom()
 {
     _ReadWriteBarrier();
     if ((m_collisionDetails.m_capacityAndFlags & 0x80000000u) == 0)
@@ -7818,9 +7818,9 @@ hkSimpleShapePhantom_c140::~hkSimpleShapePhantom_c140()
 }
 
 // @ 0x0108c7e0
-hkSimpleShapePhantom_c140* hkSimpleShapePhantom_c140::clone() const
+hkSimpleShapePhantom* hkSimpleShapePhantom::clone() const
 {
-    hkSimpleShapePhantom_c140* p = new hkSimpleShapePhantom_c140(m_collidable.m_shape, m_motionState.m_transform,
+    hkSimpleShapePhantom* p = new hkSimpleShapePhantom((const hkShape*)m_collidable.m_shape, (const hkTransform&)m_motionState.m_transform,
                                        m_collidable.m_broadPhaseHandle.m_collisionFilterInfo);
     {
         hkArray<hkPhantomOverlapListener_c140*>& dst = p->m_overlapListeners;
@@ -7864,7 +7864,7 @@ hkSimpleShapePhantom_c140* hkSimpleShapePhantom_c140::clone() const
 
 // @ 0x0108c950
 struct hkShapePhantomDeallocView_c140 { void FUN_0108db40(); };  // 0x0108db40
-void hkSimpleShapePhantom_c140::deallocateInternalArrays()
+void hkSimpleShapePhantom::deallocateInternalArrays()
 {
     if (m_collisionDetails.m_size == 0)
     {
@@ -7880,14 +7880,14 @@ void hkSimpleShapePhantom_c140::deallocateInternalArrays()
     ((hkShapePhantomDeallocView_c140*)this)->FUN_0108db40();
 }
 
-// @ 0x0108c9d0
+// @ 0x0108c9d0 ?hkSimpleShapePhantom_scalar_deleting_dtor_c140@hkSimpleShapePhantomDtorShim_c140@@QAEPAXI@Z
 struct hkPhantomDtorView_c140 { void FUN_0108e550(); };  // 0x0108e550
 struct hkSimpleShapePhantomDtorShim_c140 { void* hkSimpleShapePhantom_scalar_deleting_dtor_c140(unsigned int flags); };
 void* hkSimpleShapePhantomDtorShim_c140::hkSimpleShapePhantom_scalar_deleting_dtor_c140(unsigned int flags)
 {
     ((hkSimpleVtblView_c140*)this)->m_vtbl = (void*)g_149e3b8;
     _ReadWriteBarrier();
-    hkSimpleShapePhantom_c140* self = (hkSimpleShapePhantom_c140*)this;
+    hkSimpleShapePhantom* self = (hkSimpleShapePhantom*)this;
     if ((self->m_collisionDetails.m_capacityAndFlags & 0x80000000) == 0)
     {
         void* tls = TlsGetValue(g_hkThreadMemoryTlsIndex);
