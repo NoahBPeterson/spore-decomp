@@ -4011,7 +4011,7 @@ struct ViewCamera : Slots<3> {
     virtual void Refresh();                                                          // +0x0c
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
     virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
-    virtual void SetTarget(s00fe0f40::Vector3_s00fe0f40* position);                  // +0x30
+    virtual void SetTarget(rw::math::fpu::Vector3Template<float, 0>* position);                  // +0x30
     virtual void s34();
     virtual void SetPositionAndDirection(cSPVector3* position, cSPVector3* direction);   // +0x38
     virtual void SetCameraPosition(cSPVector3* position);                            // +0x3c
@@ -4134,7 +4134,7 @@ void Simulator::cCivModeStrategy::HandleSimulationUpdate(float elapsed, float re
             camera->SetCameraPosition(&transform.mTranslation);
         }
         PlanetModel* model = (PlanetModel*)SP::PlanetModel();
-        s00fe0f40::Vector3_s00fe0f40 center = model->mpTerrain->GetCenter()->GetPosition();
+        rw::math::fpu::Vector3Template<float, 0> center = model->mpTerrain->GetCenter()->GetPosition();
         camera->SetTarget(&center);
         camera->Refresh();
     }

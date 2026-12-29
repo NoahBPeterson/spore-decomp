@@ -3861,7 +3861,7 @@ struct cPlanet_s00c8_30f0 { int GetTechLevel(); void FUN_00c70fb0(); int FUN_00c
 struct cPlanet_s00c7_1000 { char* GetItems(); };                                                    // 0x00c71000
 struct S_00c70de0 { void m(void* a); };                                                             // 0x00c70de0
 namespace s00fe0f40 { struct Vector3_s00fe0f40; }
-struct cPlanetCenter_s00fe0f40 { s00fe0f40::Vector3_s00fe0f40 GetPosition(); };                     // 0x00fb8db0
+struct cPlanetCenter_s00fe0f40 { rw::math::fpu::Vector3Template<float, 0> GetPosition(); };                     // 0x00fb8db0
 class cUITimedTooltip { public: void ResetState(); };                                               // 0x00e36de0
 struct cSelf_s00e3_6dd0 { bool FUN_00e36dd0(); };                                                   // 0x00e36dd0
 struct cSelf_s00e3_6e10 { bool FUN_00e36e10(); };                                                   // 0x00e36e10
@@ -8002,6 +8002,7 @@ struct Vector3_s00fe0f40 {
     Vector3_s00fe0f40() {}
     Vector3_s00fe0f40(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
     Vector3_s00fe0f40(const Vector3_s00fe0f40& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s00fe0f40& operator=(const Vector3_s00fe0f40& o) { x = o.x; y = o.y; z = o.z; return *this; }
     Vector3_s00fe0f40 operator*(float s) const { return Vector3_s00fe0f40(x * s, y * s, z * s); }
 };
 
@@ -8089,11 +8090,12 @@ public:
     virtual bool IsReady();                                                // +0x50
 };
 struct cPlanetCenter_s00fe0f40 {
-    Vector3_s00fe0f40 GetPosition() { return ((::cPlanetCenter_s00fe0f40*)this)->GetPosition(); }                                        // 0x00fb8db0
+    rw::math::fpu::Vector3Template<float, 0> GetPosition() { return ((::cPlanetCenter_s00fe0f40*)this)->GetPosition(); }                                        // 0x00fb8db0
 };
 
 class cPlanetModel_s00fe0f40 {
 public:
+    cTerrainSphere_s00fe0f40* GetTerrain() const { return mpTerrain; }
     uint32_t pad00[0x24 / 4];
     cTerrainSphere_s00fe0f40* mpTerrain;                                    // +0x24
     void FinishPlanetLoad();                                                // 0x00b84270
@@ -8141,7 +8143,6 @@ class cGameTimeManager_s00fe0f40 {
 public:
     uint32_t pad00[0x48 / 4];
     uint8_t mFlags;                                                         // +0x48
-    int UpdateTime(int deltaMS) { return (int)((SP::cGameTimeManager*)this)->CeilScaledTime(deltaMS); }                                            // 0x00b31c60
 };
 __forceinline void UpdateGameTime_s00fe0f40(int gameDeltaMS) { AdvanceBackgroundSim(gameDeltaMS); }                             // 0x01022920
 
@@ -8175,7 +8176,12 @@ struct cSPPlayerUFO_s00fe0f40 {
 
 struct cSpaceGameFlags_s00fe0f40 {
     uint8_t mBits;
-    bool IsSet(uint8_t flag) const { return (mBits & flag) != 0; }
+    __forceinline bool IsSet(uint8_t flag) const
+    {
+        const uint8_t* bits = &mBits;
+        _ReadWriteBarrier();
+        return (*bits & flag) != 0;
+    }
 };
 
 struct cSPPlayerInventory_s00fe0f40 {
@@ -8268,7 +8274,7 @@ struct IWindowLayout_s00fe0f40 {
     PV2_s00fe0f40 PV_s00fe0f40
     virtual struct cUIWindow_s00fe0f40* FindWindowByID(uint32_t id);        // +0x0c
 };
-struct cUIWindow_s00fe0f40 { __forceinline float GetMaxZoom() { return FUN_01017220(); } };                         // 0x01017220
+struct cUIWindow_s00fe0f40 { __forceinline float GetMaxZoom() { return ((float(__thiscall*)(void*))FUN_01017220)(this); } };                         // 0x01017220
 struct IRenderer_s00fe0f40 {
     PV4_s00fe0f40 PV2_s00fe0f40 PV_s00fe0f40
     virtual cViewer_s00fe0f40* GetViewer();                                 // +0x1c
@@ -8392,10 +8398,13 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
         }
     }
 
-    mElapsedBakeTimeForTransitionMS += (uint32_t)X87RoundToInt64(delta2 * 1000.0f);
+    const uint32_t elapsed = (uint32_t)X87RoundToInt64(delta2 * 1000.0f);
+    const uint8_t* bits = &mpSimulatorSpaceGame->mFlags.mBits;
+    mElapsedBakeTimeForTransitionMS += elapsed;
+    _ReadWriteBarrier();
 
-    if (mpSimulatorSpaceGame->mFlags.IsSet(2)) {
-        if (((cPlanetModel_s00fe0f40*)SP::PlanetModel())->mpTerrain->IsReady() &&
+    if ((*bits & 2) != 0) {
+        if (((cPlanetModel_s00fe0f40*)SP::PlanetModel())->GetTerrain()->IsReady() &&
             (mBakingForPlanetEntryEnded || mElapsedBakeTimeForTransitionMS > 15000)) {
             ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->FinishPlanetLoad();
             ((cPlanetRenderer_s00fe0f40*)SP::GonzagoPhysics())->OnPlanetEntered();
@@ -8457,7 +8466,7 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
 
     int context = cSPLivingUniverse_s00fe0f40::GetUniverseContext();
     cSimulatorSystem_s00fe0f40* pSimulator = ((cSimulatorSystem_s00fe0f40*)SP::GonzagoSystem());
-    int gameDeltaMS = ((cGameTimeManager_s00fe0f40*)SP::GameTimeManager())->UpdateTime(deltaMS);
+    int gameDeltaMS = SP::GameTimeManager()->CeilScaledTime(deltaMS);
     UpdateGameTime_s00fe0f40(gameDeltaMS);
     pSimulator->Update(deltaMS);
     bool paused = (((cGameTimeManager_s00fe0f40*)SP::GameTimeManager())->mFlags & 1) != 0;
@@ -8467,7 +8476,8 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
     }
 
     if (!paused) {
-        const cGameNounVector_s00fe0f40& nouns = ((cGameNounManager_s00fe0f40*)SP::NounManager())->GetGameDataVector(
+        cGameNounManager_s00fe0f40* pNounManager = (cGameNounManager_s00fe0f40*)SP::NounManager();
+        const cGameNounVector_s00fe0f40& nouns = pNounManager->GetGameDataVector(
             (GameDataFn_s00fe0f40)::CreateGameDataVector, (GameDataFn_s00fe0f40)::Fn_00d3d420,
             (GameDataFn_s00fe0f40)::FUN_00cdb110, (GameDataFn_s00fe0f40)GameData_Read_s00fe0f40,
             0xce9f6639)->mData;
@@ -8489,7 +8499,7 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
     Updater490_s00fe0f40()->Update490(deltaMS);
 
     if (!paused) {
-        cSPSpaceToolData_s00fe0f40* pTool = mpSimulatorSpaceGame->GetPlayerUFO()->GetActiveTool();
+        cSPSpaceToolData_s00fe0f40* pTool = ((cSPPlayerUFO_s00fe0f40*)((SP::cSPSimulatorSpaceGame*)mpSimulatorSpaceGame)->GetPlayerInventory())->GetActiveTool();
         cToolStrategy_s00fe0f40* pStrategy;
         if (pTool && (pStrategy = pTool->GetStrategy()) != 0) {
             Vector3_s00fe0f40 target = kToolTargetDefault_s00fe0f40;
@@ -8514,9 +8524,10 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
                     MouseState_s00fe0f40* pMouse = ((IInputManager_s00fe0f40*)::Renderer_0067dd50())->GetMouseState();
                     float mouseX = (float)pMouse->mX;
                     float mouseY = (float)pMouse->mY;
-                    Rect_s00fe0f40 viewport = ((IApp_s00fe0f40*)SP::App())->GetRenderer()->GetViewer()->GetViewport();
-                    int centerX = (viewport.right + viewport.left) / 2;
-                    int centerY = (viewport.bottom + viewport.top) / 2;
+                    cViewer_s00fe0f40* pViewport = ((IApp_s00fe0f40*)SP::App())->GetRenderer()->GetViewer();
+                    Rect_s00fe0f40 viewport = pViewport->GetViewport();
+                    int centerX = (viewport.left + viewport.right) / 2;
+                    int centerY = (viewport.top + viewport.bottom) / 2;
                     cSPPlayerUFO_s00fe0f40* pUFO = SpaceGame_s00fe0f40()->GetPlayerUFO();
                     float minAltitude = ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->GetMinAltitude();
                     float t = (pUFO->GetAltitude() - minAltitude) / (pWindow->GetMaxZoom() - minAltitude);
@@ -8527,30 +8538,24 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
                     float minY = CameraSettings_s00fe0f40()->GetMinZoomY();
                     float rangeY = (CameraSettings_s00fe0f40()->GetMaxZoomY() - minY) * s;
                     pUFO->mEdgeSpin = 0.0f;
-                    float cx = (float)centerX;
-                    float cy = (float)centerY;
                     SpaceGame_s00fe0f40()->SetPlanetDestinationFromOffset(
-                        ((mouseX - cx) / cx) * (rangeY + minY),
-                        ((mouseY - cy) / cy) * (rangeX + minX),
+                        ((mouseX - (float)centerX) / (float)centerX) * (rangeY + minY),
+                        ((mouseY - (float)centerY) / (float)centerY) * (rangeX + minX),
                         false, true, false, false, false);
                 } else {
                     MouseState_s00fe0f40* pMouse = ((IInputManager_s00fe0f40*)::Renderer_0067dd50())->GetMouseState();
-                    bool inWindow = pMouse->mbInWindow != 0;
+                    const bool inWindow = pMouse->mbInWindow ? true : false;
                     if (((IConfigManager_s00fe0f40*)SP::ConfigManager())->GetBool(0x636ec26) && inWindow) {
                         float x = (float)pMouse->mX;
                         float width = (float)pMouse->mWidth;
                         if (x >= 0.0f && width > x) {
                             float dist = x;
-                            bool right;
-                            if (x > width * 0.5f) {
+                            const bool right = x > width * 0.5f;
+                            if (right)
                                 dist = width - x;
-                                right = true;
-                            } else {
-                                right = false;
-                            }
                             if (fabs(dist * 0.25) <= 1.0) {
-                                float spin = right ? -1.0f : 1.0f;
-                                SpaceGame_s00fe0f40()->GetPlayerUFO()->mEdgeSpin = spin;
+                                dist = right ? -1.0f : 1.0f;
+                                SpaceGame_s00fe0f40()->GetPlayerUFO()->mEdgeSpin = dist;
                             }
                         }
                     }
@@ -8561,19 +8566,20 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
 
     if (!mbWheelHandled && mpSimulatorSpaceGame && mpSimulatorSpaceGame->mpCommunityEditor &&
         !mpSimulatorSpaceGame->mpCommunityEditor->IsOpen()) {
-        bool doWheel = false;
         switch (context) {
-        case 0:
-            doWheel = ((IGameInputManager_s00fe0f40*)SP::GameInputManager())->IsTriggered(0xcdcdcdcd);
-            break;
         case 1:
         case 2:
-            doWheel = mMMBDown || mRMBDown;
+            if (mMMBDown || mRMBDown) {
+                Cursor_Update_s00fe0f40(mMousePosition.x, mMousePosition.y);
+                mLocalInputState.OnMouseWheel0x697b20(mMousePosition.x, mMousePosition.y, mRotateButton);
+            }
             break;
-        }
-        if (doWheel) {
-            Cursor_Update_s00fe0f40(mMousePosition.x, mMousePosition.y);
-            mLocalInputState.OnMouseWheel0x697b20(mMousePosition.x, mMousePosition.y, mRotateButton);
+        case 0:
+            if (((IGameInputManager_s00fe0f40*)SP::GameInputManager())->IsTriggered(0xcdcdcdcd)) {
+                Cursor_Update_s00fe0f40(mMousePosition.x, mMousePosition.y);
+                mLocalInputState.OnMouseWheel0x697b20(mMousePosition.x, mMousePosition.y, mRotateButton);
+            }
+            break;
         }
     }
     mbWheelHandled = false;
@@ -8588,7 +8594,8 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
             cSPPlayerUFO_s00fe0f40* pUFO = SpaceGame_s00fe0f40()->GetPlayerUFO();
             if (pUFO) {
                 Vector3_s00fe0f40 dir = normalized_safe_s00fe0f40(pUFO->mSpatial.GetPosition());
-                Vector3_s00fe0f40 pos = dir * 500.0f;
+                Vector3_s00fe0f40 pos;
+                pos = dir * 500.0f;
                 ActiveCamera_s00fe0f40()->SetPositionAndDirection(&pos, &dir);
             }
             cViewer_s00fe0f40* pViewer = ((IApp_s00fe0f40*)SP::App())->GetRenderer()->GetViewer();
@@ -8598,8 +8605,8 @@ void cAppModeSpace_s00fe0f40::HandleSimulationUpdate(float delta1, float delta2)
                 ActiveCamera_s00fe0f40()->SetCameraPosition(&xf.mOffset);
             }
             if (((cPlanetModel_s00fe0f40*)SP::PlanetModel()) && ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->mpTerrain) {
-                Vector3_s00fe0f40 center = ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->mpTerrain->GetCenter()->GetPosition();
-                ActiveCamera_s00fe0f40()->SetTarget(&center);
+                rw::math::fpu::Vector3Template<float, 0> center = ((cPlanetModel_s00fe0f40*)SP::PlanetModel())->GetTerrain()->GetCenter()->GetPosition();
+                ActiveCamera_s00fe0f40()->SetTarget((Vector3_s00fe0f40*)&center);
                 ActiveCamera_s00fe0f40()->Refresh();
             }
         }
