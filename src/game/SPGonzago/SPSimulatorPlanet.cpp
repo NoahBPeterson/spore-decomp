@@ -22,7 +22,6 @@
 #include <string.h>
 #include "SP/cEmpire.h"
 #include "SP/cSPGameDataUFO.h"
-#include "SPGonzago/ShipUpdateCallees.h"
 #include "SP/cStarManager.h"
 #include "SP/cStarRecord.h"
 #include "SP/cPlanetRecord.h"
@@ -5943,7 +5942,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
         cSimGameData* const ufo = ufos.mpBegin[i].mpObject;
         if (minimap)
             minimap->FindIcon((unsigned int)ufo, (const float*)ufo->mObj34.v2c(), false);
-        if (ufo->mn714 != 0 && !((mig_s00c37a90::cSPGameDataUFO_s00c37a90*)ufo)->TestFlag(0)) {
+        if (ufo->mn714 != 0 && !((SP::cSPGameDataUFO*)ufo)->TestFlag(SP::cSPGameDataUFO::kFlagPause)) {
             SetBehaviorFlag(ufo, 0x1000, isHostileToAll);
             SetBehaviorFlag(ufo, 0x2000, isPeaceful);
             SetBehaviorFlag(ufo, 0x4000, hasMission);
@@ -5952,7 +5951,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
                 ufo->mn6b0 = order;
                 ++order;
             }
-            ((mig_s00c37a90::cSPGameDataUFO_s00c37a90*)ufo)->TickUFOBehaviorTree(elapsed, FRAME_SECONDS);
+            ((SP::cSPGameDataUFO*)ufo)->TickUFOBehaviorTree(elapsed, FRAME_SECONDS);
         }
     }
 }
