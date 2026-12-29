@@ -2131,7 +2131,7 @@ struct hkMassProperties_s0112
     float m_volume;
     float m_cx, m_cy, m_cz, m_cw;
     float m_pad14, m_pad18, m_pad1c;
-    float m_i00, m_i01, m_i02, m_i03, m_i10, m_i11, m_i12, m_i13, m_i20, m_i21, m_i22, m_i23;
+    hkMatrix3_s0112 m_inertiaTensor;
 };
 struct hkInertiaTensorComputer_s0112
 {
@@ -2151,12 +2151,11 @@ hkResult_s0112 hkInertiaTensorComputer_s0112::computeSphereVolumeMassProperties(
     const float f = volume * r2 * 0.4f;
     AlignedQuad_s01124060 zero;
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
-    unsigned* const m = (unsigned*)&out.m_i00;
+    volatile float* const m = out.m_inertiaTensor.m;
     m[0] = 0; m[1] = 0; m[2] = 0; m[3] = 0; m[4] = 0; m[5] = 0;
     m[6] = 0; m[7] = 0; m[8] = 0; m[9] = 0; m[10] = 0; m[11] = 0;
-    out.m_i00 = 1.0f; out.m_i11 = 1.0f; out.m_i22 = 1.0f;
-    float* const diag = &out.m_i00;
-    diag[0] = f; diag[5] = f; diag[10] = f;
+    out.m_inertiaTensor.m[0] = 1.0f; out.m_inertiaTensor.m[5] = 1.0f; out.m_inertiaTensor.m[10] = 1.0f;
+    m[0] = f; m[5] = f; m[10] = f;
     out.m_pad1c = 0.0f; out.m_pad18 = 0.0f; out.m_pad14 = 0.0f; out.m_cw = 0.0f;
     out.m_cx = volume;
     out.m_volume = r2 * radius * 4.1887903f;
@@ -2171,16 +2170,15 @@ hkResult_s0112 hkInertiaTensorComputer_s0112::computeBoxVolumeMassProperties(con
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
     const float x = halfExtents.x, y = halfExtents.y, z = halfExtents.z;
     const float k = mass * 0.33333334f;
-    unsigned* const tensor = (unsigned*)&out.m_i00;
-    tensor[0] = 0; tensor[1] = 0; tensor[2] = 0; tensor[3] = 0; tensor[4] = 0; tensor[5] = 0;
-    tensor[6] = 0; tensor[7] = 0; tensor[8] = 0; tensor[9] = 0; tensor[10] = 0; tensor[11] = 0;
-    out.m_i00 = 1.0f; out.m_i11 = 1.0f; out.m_i22 = 1.0f;
-    float* const diag = &out.m_i00;
+    volatile float* const tensor = out.m_inertiaTensor.m;
+    tensor[0] = 0.0f; tensor[1] = 0.0f; tensor[2] = 0.0f; tensor[3] = 0.0f; tensor[4] = 0.0f; tensor[5] = 0.0f;
+    tensor[6] = 0.0f; tensor[7] = 0.0f; tensor[8] = 0.0f; tensor[9] = 0.0f; tensor[10] = 0.0f; tensor[11] = 0.0f;
+    tensor[0] = 1.0f; tensor[5] = 1.0f; tensor[10] = 1.0f;
     const float zz = z * z, yy = y * y;
-    diag[0] = (yy + zz) * k;
+    tensor[0] = (yy + zz) * k;
     const float xx = x * x;
-    diag[5] = (xx + zz) * k;
-    diag[10] = (xx + yy) * k;
+    tensor[5] = (xx + zz) * k;
+    tensor[10] = (xx + yy) * k;
     out.m_pad1c = 0.0f; out.m_pad18 = 0.0f; out.m_pad14 = 0.0f; out.m_cw = 0.0f;
     out.m_cx = mass;
     out.m_volume = z * y * x * 8.0f;
@@ -3520,11 +3518,14 @@ public:
 	uint32_t m_userData;               // +8
 };
 
+// How many spheres a convex shape is made of, and whether it needs a buffer for them.
+struct hkCollisionSpheresInfo { int m_numSpheres; bool m_useBuffer; };
+
 // Convex shapes: slot 7 reports the vertex count through an out-parameter, slot 8 fills an aligned vertex buffer.
 class hkConvexView : public hkShape_s01126f80
 {
 public:
-	virtual void getNumVertices(int* out) const;                // +0x1c
+	virtual void getCollisionSpheresInfo(hkCollisionSpheresInfo& info) const;   // +0x1c
 	virtual const hkReal* getVertices(void* buffer) const;      // +0x20
 };
 
@@ -3593,11 +3594,11 @@ void __cdecl computeShapeMassProperties(const hkShape_s01126f80* shape, const hk
 	case 9:
 	{
 		const hkConvexView* convex = (const hkConvexView*)shape;
-		int numVertices;
-		convex->getNumVertices(&numVertices);
-		void* const mem = hkAllocateStack_s01126f80(numVertices);
+		hkCollisionSpheresInfo info;
+		convex->getCollisionSpheresInfo(info);
+		void* const mem = hkAllocateStack_s01126f80(info.m_numSpheres);
 		const hkReal* vertices = convex->getVertices(mem);
-		hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(vertices, 16, numVertices, 1.0f, props);
+		hkInertiaTensorComputer::computeVertexHullVolumeMassProperties(vertices, 16, info.m_numSpheres, 1.0f, props);
 		hkThreadMemory_s01126f80::getInstance().deallocateStack(mem);
 		break;
 	}
@@ -4245,13 +4246,15 @@ __forceinline void hkVector4_s01126f80::setRotatedDir(const hkQuaternion_s01127e
         q2minusHalf.w = minusHalf.v[3] + qreal * qreal;
         ret.setMul4(q2minusHalf, direction);
     }
-    const float yy = imag.y * direction.y;
-    const float imagDotDir = imag.x * direction.x + (yy + imag.z * direction.z);
+    // the brackets here, in the sum below and in applyHardKeyFrame decide where cl 13.10 cuts its scheduling regions
+    float imagDotDir = imag.y * direction.y;
+    imagDotDir += imag.z * direction.z;
+    imagDotDir += (imag.x * direction.x);
     ret.addMul4(imagDotDir, imag);
     hkVector4_s01126f80 imagCrossDir;
     imagCrossDir.setCross(imag, direction);
     ret.addMul4(qreal, imagCrossDir);
-    setAdd4(ret, ret);
+    x = (ret.x + ret.x); y = (ret.y + ret.y); z = ret.z + ret.z; w = ret.w + ret.w;
 }
 
 __forceinline float hkAbs(float r) { return (float)fabs(r); }
@@ -4342,10 +4345,10 @@ void HK_CALL hkKeyFrameUtility::applyHardKeyFrame(const hkVector4_s01126f80& nex
     newCenterOfMassPosition.setRotatedDir(nextOrientation, motion->m_centerOfMassLocal);
     newCenterOfMassPosition.add4(nextPosition);
 
-    hkVector4_s01126f80 linearVelocity;
-    linearVelocity.setSub4(newCenterOfMassPosition, motion->m_centerOfMass1);
-    linearVelocity.mul4(invDeltaTime);
-    body->setLinearVelocity(linearVelocity);
+    struct { hkVector4_s01126f80 m_linear, m_angular; } velocity;
+    velocity.m_linear.setSub4(newCenterOfMassPosition, motion->m_centerOfMass1);
+    velocity.m_linear.mul4(invDeltaTime);
+    body->setLinearVelocity(velocity.m_linear);
 
     {
         hkQuaternion_s01127ee0 quatDiff;
@@ -4353,17 +4356,16 @@ void HK_CALL hkKeyFrameUtility::applyHardKeyFrame(const hkVector4_s01126f80& nex
         quatDiff.normalize();
         const float angle = 2.0f * hkAcos(hkAbs(quatDiff.m_vec.w));
 
-        hkVector4_s01126f80 angularVelocity;
         if (angle < 1e-3f)
         {
-            angularVelocity.setZero4();
+            velocity.m_angular.setZero4();
         }
         else
         {
-            quatDiff.getAxis(angularVelocity);
-            angularVelocity.mul4(angle * invDeltaTime);
+            quatDiff.getAxis(velocity.m_angular);
+            velocity.m_angular.mul4((angle * invDeltaTime));
         }
-        body->setAngularVelocity(angularVelocity);
+        body->setAngularVelocity(velocity.m_angular);
     }
 }
 

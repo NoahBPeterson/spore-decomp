@@ -34,6 +34,7 @@ extern const float kDepthBiasStep;
 #include "EA/Messaging/IHandlerRC.h"
 #include "SP/cViewer.h"
 #include "SP/cRTTCapture.h"
+#include "sse_helpers.h"
 #include "EA/Messaging/Server.h"
 #include "SP/cRenderTargetRectID.h"
 #include "SP/Accessor.h"
@@ -676,6 +677,9 @@ struct Viewer76 {
     unsigned char mHasName;     // +0x138
     unsigned char m139;         // +0x139
     void* mJob13c;              // +0x13c refcounted render job
+
+    void Init(const cRenderTargetRectID& target, void* background, void* scene, void* foreground, int width, int height,
+              const char* name, int kind, bool tiled, int tiles, bool isThumbnail);   // 0x0076b460
 };
 struct D660 {
     void* vtbl0;              // +0
@@ -764,10 +768,7 @@ struct cRTTCapture : RefCountV, IHandlerRC {
     // 0x0076ba30
     void TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last);
     // @ 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
-    bool TakeSnapshot(void* view, int res2, int res, int cube, unsigned flags,
-                      unsigned p7, unsigned genSH);
-    // @ 0x0076c210  Message-driven capture entry (1 arg).
-    bool HandleCaptureMessage(void* payload);
+    bool TakeSnapshot(const char* name, unsigned resolution, unsigned width, int kind, bool allLayers, bool highQuality, bool offScreen);
     // 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
     bool HandleMessage(unsigned int message, void* data);
 };
@@ -1125,12 +1126,15 @@ struct RefTriple_s760ba0 {
     RefObj_s760ba0* p; int a; int b;
     RefTriple_s760ba0* operator=(const RefTriple_s760ba0& o);     // 0x760b50
 };
-// 0x760c00 -- two-base poly object
+// 0x760c00 -- a list of layers (SP::cLayerGroup); its constructor is in SPGraphicsRenderer.cpp
 struct Base1_s760c00 { virtual void a0() = 0; };
 struct Base2_s760c00 { virtual void b0() = 0; int mRefCount; Base2_s760c00() : mRefCount(0) {} };
 struct Poly2_s760c00 : Base1_s760c00, Base2_s760c00 {
     int x, y, z;
     Poly2_s760c00();
+    virtual void a0();
+    virtual void b0();
+    int mAllocator[2];
 };
 // 0x760ca0 -- element-vector insert (port of 0x00b84e90)
 extern const char kAllocName[];                                  // 0x013eb8a4 "Graphics"
@@ -1328,9 +1332,6 @@ RefTriple_s760ba0* copy_triples(RefTriple_s760ba0* first, RefTriple_s760ba0* las
     }
     return dest;
 }
-
-// @ 0x00760c00
-Poly2_s760c00::Poly2_s760c00() : x(0), y(0), z(0) {}
 
 // @ 0x00760ca0
 void port_00760ca0::ElementVector::InsertAux(Element* position, const Element& value)
@@ -2330,32 +2331,45 @@ D350Obj::~D350Obj()
 {
 }
 
-// @ 0x0076b460
 void* __fastcall Ctor760c00(void* self, int);                          // 0x760c00
-void __fastcall Ctor76b460(Viewer76* self, int unused, int* block, void* res0c, void* res10, void* res14, int a6, int a7, const char* name, int a9, unsigned char a10, int a11, unsigned char a12)
-{
-    (void)unused;
-    void* q = operator new[](0x174, "Graphics", 0, 0, 0, 0);
-    void* o = q ? (void*)new (q) SP::cViewer() : 0;
-    self->mPhys18 = o;
-    ((SP::cViewer*)o)->Init(false);
-    self->m1c = block[0];
-    self->m20 = block[1];
-    SwapRefOwner(&self->mRes0c, res0c);
-    SwapRefOwner(&self->mRes10, res10);
-    SwapRefOwner(&self->mRes14, res14);
-    self->m24 = a10;
-    self->m30 = a7;
-    self->m28 = a11;
-    self->m2c = a6;
-    self->mHasName = a9 != 0;
-    self->m139 = a12;
-    if (name) {
-        char* d = self->mName;
-        do { *d++ = *name; } while (*name++);
-    } else {
-        self->mName[0] = 0;
+struct RasterRef76 {                    // AutoRefCount
+    RefObj_s760ba0* mpObject;
+    RasterRef76& operator=(RefObj_s760ba0* p)
+    {
+        if (p != mpObject) {
+            RefObj_s760ba0* const old = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
     }
+};
+// Gives the raster its viewer, the layers it draws (background, scene, foreground), its size and the name it is saved by.
+// @ 0x0076b460
+void Viewer76::Init(const cRenderTargetRectID& target, void* background, void* scene, void* foreground, int width, int height,
+                    const char* name, int kind, bool tiled, int tiles, bool isThumbnail)
+{
+    SP::cViewer* const viewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mPhys18 = viewer;
+    ((SP::cViewer*)mPhys18)->Init(false);
+    m1c = target.mPageID;
+    m20 = target.mAllocID;
+    (RasterRef76&)mRes0c = (RefObj_s760ba0*)background;
+    (RasterRef76&)mRes10 = (RefObj_s760ba0*)scene;
+    (RasterRef76&)mRes14 = (RefObj_s760ba0*)foreground;
+    m24 = tiled;
+    m28 = tiles;
+    m2c = width;
+    m30 = height;
+    mHasName = kind != 0;
+    m139 = isThumbnail;
+    if (name)
+        strcpy(mName, name);
+    else
+        mName[0] = 0;
 }
 
 struct il2c_vc0_s0076b5d0 {
@@ -2637,287 +2651,211 @@ void cRTTCapture::TakeCubeSnapshot(unsigned resolution, const Vector3* position,
     ((CaptureFunction)SP::CaptureCubeMap)(mCubeViewers, &center.x, &rotation.x, resolution, 0.1f, 10000.0f, flip, last);
 }
 
-// @ 0x0076bc50
-bool cRTTCapture::TakeSnapshot(void* view, int res2, int res, int cube, unsigned flags, unsigned p7, unsigned genSH)
-{
-    void* appCheck = SP::GraphicsSystem();
-    if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck))
-        return false;
-
-    // Replace the stored temp-snapshot raster (0x140-byte D350 object).
+// ---- what TakeSnapshot calls ----
+struct SnapshotViewer { char mPad[0x16c]; bool mbKeepAspect; void SetKeepAspect(bool b) { mbKeepAspect = b; } };
+static __forceinline Viewer76* GetRaster(cRTTCapture* p) { return (Viewer76*)p->mTempSnapZRaster; }
+struct SnapshotInfo : SnapshotMsg {
+    SnapshotInfo() { mField00 = 1; mField04 = 0; mField08 = 0; mField0C = 0; mField10 = 0; mMsgID = 0; mJob = 0; mViewer = 0; mField20 = 0; mField24 = 0; mField28 = 0; }
+};
+struct SnapshotSize { int mWidth, mHeight; };
+struct SnapshotLayer { RefCountedAt8_s760ea0* mpLayer; unsigned int mType; unsigned int mFlags; };
+struct SnapshotRenderer {
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04(); virtual void r05(); virtual void r06();
+    virtual const SnapshotSize& GetScreenSize();                                // +0x1c
+    virtual void r08(); virtual void r09(); virtual void r10(); virtual void r11(); virtual void r12(); virtual void r13(); virtual void r14();
+    virtual void r15(); virtual void r16(); virtual void r17(); virtual void r18(); virtual void r19(); virtual void r20(); virtual void r21();
+    virtual void r22(); virtual void r23(); virtual void r24(); virtual void r25();
+    virtual int GetLayerCount();                                                // +0x68
+    virtual void r27();
+    virtual const SnapshotLayer* GetLayer(int index);                           // +0x70
+    virtual void r29();
+    virtual void AddJob(void* raster, int, const SnapshotMsg* info);            // +0x78
+};
+struct SnapshotGraphics {
+    virtual void g00(); virtual void g01(); virtual void g02(); virtual void g03(); virtual void g04(); virtual void g05(); virtual void g06();
+    virtual void g07(); virtual void g08(); virtual void g09(); virtual void g10(); virtual void g11(); virtual void g12(); virtual void g13();
+    virtual void g14();
+    virtual bool IsCapturing();                                                 // +0x3c
+    virtual void g16(); virtual void g17();
+    virtual void SetCapturing(int capturing);                                   // +0x48
+    virtual void g19(); virtual void g20(); virtual void g21(); virtual void g22(); virtual void g23(); virtual void g24(); virtual void g25();
+    virtual void g26(); virtual void g27(); virtual void g28(); virtual void g29(); virtual void g30(); virtual void g31(); virtual void g32();
+    virtual void g33();
+    virtual void ResetTargets();                                                // +0x88
+    virtual void g35(); virtual void g36(); virtual void g37(); virtual void g38(); virtual void g39(); virtual void g40(); virtual void g41();
+    virtual void g42(); virtual void g43(); virtual void g44(); virtual void g45(); virtual void g46(); virtual void g47(); virtual void g48();
+    virtual void g49(); virtual void g50();
+    virtual void GetScreenRect(cRenderTargetRectID* rect);                      // +0xcc
+};
+struct SnapshotTargetID : cRenderTargetRectID {
+    SnapshotTargetID() { mPageID = -1; mAllocID = -1; }
+    SnapshotTargetID(const cRenderTargetRectID& x) { mPageID = x.mPageID; mAllocID = x.mAllocID; }
+};
+struct SnapshotTargets {
+    virtual void t00(); virtual void t01(); virtual void t02(); virtual void t03();
+    virtual SnapshotTargetID Allocate(int width, int height, int format, int, int, int);   // +0x10
+    virtual void t05();
+    virtual int GetRaster(cRenderTargetRectID id);                              // +0x18
+    virtual void t07(); virtual void t08(); virtual void t09(); virtual void t10(); virtual void t11(); virtual void t12(); virtual void t13();
+    virtual void t14(); virtual void t15(); virtual void t16(); virtual void t17();
+    virtual void SetName(cRenderTargetRectID id, const char* name);             // +0x48
+};
+struct SnapshotCounted { virtual void AddRef(); virtual void Release(); };
+template <class T> struct SnapshotPtr {                                         // AutoRefCount
+    T* mpObject;
+    SnapshotPtr(T* p) : mpObject(p) { if (p) ((SnapshotCounted*)p)->AddRef(); }
+    ~SnapshotPtr() { if (mpObject) ((SnapshotCounted*)mpObject)->Release(); }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+struct SnapshotRasterPtr {
+    void* mpObject;
+    void operator=(Resource_0076b350* p)
     {
-        void* raw = operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        void* nw = raw ? new (raw) Resource_0076b350 : 0;
-        void* old = mTempSnapZRaster;
-        if (nw != old) {
-            if (nw)
-                ((FnP0)(*(void***)nw)[0])(nw);
-            mTempSnapZRaster = nw;
+        if (p != mpObject) {
+            SnapshotCounted* const old = (SnapshotCounted*)mpObject;
+            if (p)
+                ((SnapshotCounted*)p)->AddRef();
+            mpObject = p;
             if (old)
-                ((FnP0)(*(void***)old)[1])(old);
+                old->Release();
         }
     }
+};
+struct SnapshotAtomic { volatile long mValue; SnapshotAtomic() { _InterlockedExchange(&mValue, 0); } };
+struct SnapshotMessageSlots {
+    unsigned int mSlots[1][2];  // +0x08 in the message, one value in each 8-byte slot
+    unsigned int mMessageID;    // +0x10
+    unsigned int mPad14;
+    SnapshotMessageSlots() : mMessageID(0) {}
+    void Set(int slot, unsigned int value) { mSlots[slot][0] = value; }
+};
+struct SnapshotCountedMessage {                                                 // vtable 0x013eb90c
+    virtual ~SnapshotCountedMessage() {}
+    virtual void AddRef();
+    virtual void Release();
+    SnapshotAtomic mRefCount;   // +0x04
+};
+struct SnapshotJob : SnapshotMessageSlots, SnapshotCountedMessage {             // vtable 0x01452a38; cl puts the base with the vtable first
+    SnapshotJob() {}
+    virtual ~SnapshotJob() {}
+};
+struct SnapshotJobPtr {
+    SnapshotJob* mpObject;
+    SnapshotJobPtr(SnapshotJob* p) : mpObject(p) { if (p) p->AddRef(); }
+    ~SnapshotJobPtr() { if (mpObject) mpObject->Release(); }
+    SnapshotJob* operator->() const { return mpObject; }
+};
+struct SnapshotAppContext {
+    virtual void c00(); virtual void c01(); virtual void c02(); virtual void c03(); virtual void c04(); virtual void c05(); virtual void c06();
+    virtual SP::cViewer* GetViewer();                                           // +0x1c
+};
+struct SnapshotApp {
+    virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03(); virtual void a04(); virtual void a05(); virtual void a06();
+    virtual void a07(); virtual void a08(); virtual void a09(); virtual void a10(); virtual void a11(); virtual void a12(); virtual void a13();
+    virtual void a14(); virtual void a15(); virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19();
+    virtual SnapshotAppContext* GetContext();                                   // +0x50
+};
+struct SnapshotColor {
+    float r, g, b, a;
+    SnapshotColor(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
+};
 
-    mTempSnapResolution = (unsigned)res2;
-
-    cRenderTargetRectID rect;
-    rect.mPageID = -1;
-    rect.mAllocID = -1;
-    int res80 = (res == 0x80);
-
-    void* p = Renderer_0067dd50();
-    int* dims = (int*)((FnP0)(*(void***)p)[0x1c / 4])(p);
-    int w = dims[0];
-    int h = dims[1];
-    if (res < w)
-        res = w;
-    float scale = (float)w / (float)h;
-    float invScale = 1.0f / scale;
-    int half = (int)_mm_cvtss_si32(_mm_set_ss((float)(unsigned)res * invScale));
-
-    int tiles = 1;
-    char tiled = 0;
-    if (genSH == 0 && res == w) {
-        void* gfx = mGraphicsSystem;
-        ((FnP0)(*(void***)gfx)[0x88 / 4])(gfx);
-        ((FnPp)(*(void***)gfx)[0xcc / 4])(gfx, &rect);
-    } else {
-        tiled = 1;
-        if (w < res) {
-            tiles = (w - 1 + res) / w;
-            res = w * tiles;
-        }
-        void* rtt = GraphicsSystem_0067dda0();
-        cRenderTargetRectID out;
-        cRenderTargetRectID* rid = (cRenderTargetRectID*)
-            ((FnRT)(*(void***)rtt)[0x10 / 4])(rtt, &out, res / tiles,
-                                              half / tiles, 0x15, 0, -1, 0);
-        int page = rid->mPageID;
-        int alloc = rid->mAllocID;
-        ((FnS3)(*(void***)rtt)[0x48 / 4])(rtt, page, alloc, "TempSnapshot");
-        if (alloc != -1) {
-            void* reg = ((FnP2)(*(void***)rtt)[0x18 / 4])(rtt, page, alloc);
-            mTempSnapRegistered = (int)reg;
-            mTempSnapRectID.mPageID = page;
-            mTempSnapRectID.mAllocID = alloc;
-        }
-        rect.mPageID = mTempSnapRectID.mPageID;
-        rect.mAllocID = mTempSnapRectID.mAllocID;
-    }
-
-    void* mgr = Renderer_0067dd50();
-
-    // Three helper objects dispatched by scene-view item type.
-    void* o1;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        o1 = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (o1)
-        ((FnP0)(*(void***)o1)[0])(o1);
-    void* o2;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        o2 = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (o2)
-        ((FnP0)(*(void***)o2)[0])(o2);
-    void* o3;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        o3 = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (o3)
-        ((FnP0)(*(void***)o3)[0])(o3);
-
-    {
-        void* app = SP::App();
-        void* src = ((FnP0)(*(void***)app)[0x50 / 4])(app);
-        src = ((FnP0)(*(void***)src)[0x1c / 4])(src);
-        CopyFrom76b8(mSnapshotViewer, 0, src);
-    }
-    *(char*)((char*)mSnapshotViewer + 0x16c) = 1;
-    ((SP::cViewer*)mSnapshotViewer)->SetAspectRatio(scale);
-    Color4 color = { 0.0f, 0.0f, 0.0f, 0.0f };
-    ((SP::cViewer*)mSnapshotViewer)->SetClearColor(*(const cSPColorRGBA*)&color);
-
-    int count = ((FnI0)(*(void***)mgr)[0x68 / 4])(mgr);
-    int threshold = flags ? 0x20 : 0x1a;
-    for (int i = 0; i < count; ++i) {
-        int* item = (int*)((FnItem)(*(void***)mgr)[0x70 / 4])(mgr, i);
-        int type = item[1];
-        if (type == 1)
-            continue;
-        if (type < 8)
-            ((BObjFns*)o1)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
-        else if (type == 8)
-            ((BObjFns*)o2)->SetLayer((RefCountedAt8_s760ea0*)item[0], 8, item[2]);
-        else if ((unsigned)type <= (unsigned)threshold)
-            ((BObjFns*)o3)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
-    }
-
-    int scaled = (int)_mm_cvtss_si32(_mm_set_ss((float)(unsigned)res * invScale));
-    Ctor76b460(mTempSnapZRaster, 0, &rect, o1, o2, o3, res, scaled,
-               (int)(size_t)view, cube, tiled, tiles, res80);
-
-    // Completion job object posted with the message below.
-    void* job = 0;
-    {
-        void* raw = operator new[](0x18, "Graphics", 0, 0, 0, 0);
-        if (raw) {
-            DriveObj* j = (DriveObj*)raw;
-            j->mField10 = 0;
-            j->mVtbl = (void*)0x13eb90c;
-            j->mRefCount = 0;
-            j->mVtbl = (void*)0x1452a38;
-            job = raw;
-        }
-    }
-    if (job)
-        ((FnP0)(*(void***)job)[1])(job);
-    ((DriveObj*)job)->mField08 = (int)(unsigned char)p7;
-
-    SnapshotMsg msg;
-    msg.mField00 = 1;
-    msg.mField04 = 0;
-    msg.mField08 = 0;
-    msg.mField0C = 0;
-    msg.mField10 = 0;
-    msg.mMsgID = 0x1c91267;
-    msg.mJob = job;
-    msg.mViewer = mSnapshotViewer;
-    msg.mField20 = 0;
-    msg.mField24 = 0;
-    msg.mField28 = 0;
-    ((FnSend)(*(void***)mgr)[0x78 / 4])(mgr, mTempSnapZRaster, 0, &msg);
-    ((FnP1)(*(void***)mGraphicsSystem)[0x48 / 4])(mGraphicsSystem, 1);
-
-    if (job)
-        ((FnP0)(*(void***)job)[2])(job);
-    if (o3)
-        ((FnP0)(*(void***)o3)[1])(o3);
-    if (o2)
-        ((FnP0)(*(void***)o2)[1])(o2);
-    if (o1)
-        ((FnP0)(*(void***)o1)[1])(o1);
-    return true;
-}
-
-// @ 0x0076c210
-bool cRTTCapture::HandleCaptureMessage(void* payload)
+// Renders the scene into a raster of its own, in tiles when it is larger than the screen, and posts the job that saves it.
+// @ 0x0076bc50
+bool cRTTCapture::TakeSnapshot(const char* name, unsigned resolution, unsigned width, int kind, bool allLayers, bool highQuality, bool offScreen)
 {
-    void* appCheck = SP::GraphicsSystem();
-    if ((unsigned char)((FnI0)(*(void***)appCheck)[0x3c / 4])(appCheck)) {
-        void* ms = SP::MessageServer();
-        ((FnI3)(*(void***)ms)[0x14 / 4])(ms, (int)payload, 0, 0);
+    if (((SnapshotGraphics*)SP::GraphicsSystem())->IsCapturing())
         return false;
+
+    (SnapshotRasterPtr&)mTempSnapZRaster = new ("Graphics", 0, 0, 0, 0) Resource_0076b350;
+    mTempSnapResolution = resolution;
+
+    SnapshotTargetID target;
+    const SnapshotSize& screen = ((SnapshotRenderer*)Renderer_0067dd50())->GetScreenSize();
+    const bool isThumbnail = width == 0x80;
+    int size = width;
+    if (size < screen.mWidth)
+        size = screen.mWidth;
+    width = size;
+    const float aspect = (float)screen.mWidth / (float)screen.mHeight;
+    const float invAspect = 1.0f / aspect;
+    const unsigned height = SseRoundToInt(width * invAspect);
+    unsigned tiles = 1;
+    bool tiled;
+    if (!offScreen && width == (unsigned)screen.mWidth) {
+        ((SnapshotGraphics*)mGraphicsSystem)->ResetTargets();
+        ((SnapshotGraphics*)mGraphicsSystem)->GetScreenRect(&target);
+        tiled = false;
+    } else {
+        tiled = true;
+        const unsigned screenWidth = screen.mWidth;
+        if (width > screenWidth) {
+            tiles = (screenWidth + width - 1) / screenWidth;
+            width = screenWidth * tiles;
+        }
+        SnapshotTargets* const targets = (SnapshotTargets*)GraphicsSystem_0067dda0();
+        SnapshotTargetID id;
+        id = targets->Allocate(width / tiles, height / tiles, 0x15, 0, -1, 0);
+        targets->SetName(id, "TempSnapshot");
+        if (id.mAllocID != -1) {
+            mTempSnapRegistered = targets->GetRaster(id);
+            mTempSnapRectID.mPageID = id.mPageID;
+            mTempSnapRectID.mAllocID = id.mAllocID;
+        }
+        target.mPageID = mTempSnapRectID.mPageID;
+        target.mAllocID = mTempSnapRectID.mAllocID;
     }
 
-    // One-shot capture raster (0x140-byte D350 object).
-    void* raster;
-    {
-        void* raw = operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        raster = raw ? new (raw) Resource_0076b350 : 0;
-    }
-    if (raster)
-        ((FnP0)(*(void***)raster)[0])(raster);
+    SnapshotRenderer* const renderer = (SnapshotRenderer*)Renderer_0067dd50();
+    const SnapshotPtr<Poly2_s760c00> background(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
+    const SnapshotPtr<Poly2_s760c00> scene(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
+    const SnapshotPtr<Poly2_s760c00> foreground(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
 
-    cRenderTargetRectID rect;
-    rect.mPageID = -1;
-    rect.mAllocID = -1;
+    ((SP::cViewer*)mSnapshotViewer)->CopyFromViewer(((SnapshotApp*)SP::App())->GetContext()->GetViewer());
+    ((SnapshotViewer*)mSnapshotViewer)->SetKeepAspect(true);
+    ((SP::cViewer*)mSnapshotViewer)->SetAspectRatio(aspect);
+    ((SP::cViewer*)mSnapshotViewer)->SetClearColor((const cSPColorRGBA&)(const SnapshotColor&)SnapshotColor(0.0f, 0.0f, 0.0f, 0.0f));
 
-    void* gfx = mGraphicsSystem;
-    ((FnP0)(*(void***)gfx)[0x88 / 4])(gfx);
-    ((FnPp)(*(void***)gfx)[0xcc / 4])(gfx, &rect);
-
-    void* mgr = Renderer_0067dd50();
-
-    // Completion job object (vtable + refcount set up inline).
-    DriveObj* job = (DriveObj*)operator new[](0x20, "Graphics", 0, 0, 0, 0);
-    if (job) {
-        job->mField18 = 0;
-        job->mVtbl = (void*)0x13eb90c;
-        job->mRefCount = 0;
-        job->mVtbl = (void*)0x1452a38;
-    }
-    if (job)
-        ((FnP0)(*(void***)job)[1])(job);
-    job->mField08 = (int)payload;
-
-    // Three helper objects dispatched by scene-view item type.
-    void* oA;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oA = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oA)
-        ((FnP0)(*(void***)oA)[0])(oA);
-    void* oB;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oB = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oB)
-        ((FnP0)(*(void***)oB)[0])(oB);
-    void* oC;
-    {
-        void* raw = operator new[](0x20, "Graphics", 0, 0, 0, 0);
-        oC = raw ? Ctor760c00(raw, 0) : 0;
-    }
-    if (oC)
-        ((FnP0)(*(void***)oC)[0])(oC);
-
-    {
-        void* app = SP::App();
-        void* src = ((FnP0)(*(void***)app)[0x50 / 4])(app);
-        src = ((FnP0)(*(void***)src)[0x1c / 4])(src);
-        CopyFrom76b8(mSnapshotViewer, 0, src);
-    }
-    Color4 color = { 0.0f, 0.0f, 0.0f, 0.0f };
-    ((SP::cViewer*)mSnapshotViewer)->SetClearColor(*(const cSPColorRGBA*)&color);
-
-    int count = ((FnI0)(*(void***)mgr)[0x68 / 4])(mgr);
+    const int count = renderer->GetLayerCount();
+    unsigned lastLayer = 0x1a;
+    if (allLayers)
+        lastLayer = 0x20;
     for (int i = 0; i < count; ++i) {
-        int* item = (int*)((FnItem)(*(void***)mgr)[0x70 / 4])(mgr, i);
-        int type = item[1];
-        if (type < 8)
-            ((BObjFns*)oA)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
-        else if (type == 8)
-            ((BObjFns*)oB)->SetLayer((RefCountedAt8_s760ea0*)item[0], 8, item[2]);
-        else if ((unsigned)type <= 0x1a)
-            ((BObjFns*)oC)->SetLayer((RefCountedAt8_s760ea0*)item[0], type, item[2]);
+        const SnapshotLayer* const layer = renderer->GetLayer(i);
+        if (layer->mType == 1)
+            continue;
+        if (layer->mType < 8)
+        {
+            RefCountedAt8_s760ea0* const pLayer = layer->mpLayer;
+            ((BObjFns*)background.mpObject)->SetLayer(pLayer, layer->mType, layer->mFlags);
+        }
+        else if (layer->mType == 8)
+        {
+            RefCountedAt8_s760ea0* const pLayer = layer->mpLayer;
+            ((BObjFns*)scene.mpObject)->SetLayer(pLayer, 8, layer->mFlags);
+        }
+        else if (layer->mType <= lastLayer)
+        {
+            RefCountedAt8_s760ea0* const pLayer = layer->mpLayer;
+            ((BObjFns*)foreground.mpObject)->SetLayer(pLayer, layer->mType, layer->mFlags);
+        }
     }
 
-    Ctor76b460(raster, 0, &rect, oA, oB, oC, 0, 0, 0, 0, 0, 2, 0);
-    job->mField10 = (int)raster;
+    GetRaster(this)->Init(target, background.mpObject, scene.mpObject, foreground.mpObject, width,
+                                        SseRoundToInt(width * invAspect), name, kind, tiled, tiles, isThumbnail);
 
-    SnapshotMsg msg;
-    msg.mField00 = 1;
-    msg.mField04 = 0;
-    msg.mField08 = 0;
-    msg.mField0C = 0;
-    msg.mField10 = 0;
-    msg.mMsgID = 0x3ea7e1b;
-    msg.mJob = job;
-    msg.mViewer = mSnapshotViewer;
-    msg.mField20 = 0;
-    msg.mField24 = 0;
-    msg.mField28 = 0;
-    ((FnSend)(*(void***)mgr)[0x78 / 4])(mgr, raster, 0, &msg);
-    ((FnP1)(*(void***)mGraphicsSystem)[0x48 / 4])(mGraphicsSystem, 1);
-
-    if (oC)
-        ((FnP0)(*(void***)oC)[1])(oC);
-    if (oB)
-        ((FnP0)(*(void***)oB)[1])(oB);
-    if (oA)
-        ((FnP0)(*(void***)oA)[1])(oA);
-    if (job)
-        ((FnP0)(*(void***)job)[2])(job);
-    if (raster)
-        ((FnP0)(*(void***)raster)[1])(raster);
+    const SnapshotJobPtr job(new ("Graphics", 0, 0, 0, 0) SnapshotJob);
+    job->Set(0, highQuality);
+    SnapshotInfo info;
+    info.mJob = job.mpObject;
+    info.mViewer = mSnapshotViewer;
+    info.mMsgID = 0x1c91267;
+    renderer->AddJob(GetRaster(this), 0, &info);
+    ((SnapshotGraphics*)mGraphicsSystem)->SetCapturing(1);
     return true;
 }
+
 
 struct R_s0076cc00 {
     static unsigned char g_013eb8a4[];

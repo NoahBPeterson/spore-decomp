@@ -688,6 +688,7 @@ public:
 #ifdef GAME_STANDIN_ROLLOVER
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {   // SPEditors/SPPaletteItemRollover.cpp
+    cSPPaletteItemRollover_s005e_cf80(bool); // 0x005ed360
     void ResetRollover();                    // 0x005ed6c0
     void AddBox(int kind);                   // 0x005ed320
 };

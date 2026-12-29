@@ -1,2 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1cf20@cSPCreatureBase_s00c1_c9f0@@QAEXXZ  00c1cf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?LookAtUpdate@LookAtCreature_00c17de0@@QAEXM@Z  00c17de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

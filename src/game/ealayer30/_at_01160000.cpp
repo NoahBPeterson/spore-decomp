@@ -691,15 +691,16 @@ void ButterworthObj::FUN_01160910(float cutoff, int order, float sr, int type)
 
     float g = 0.0f;
     float h = 0.0f;
-    for (unsigned j = 0; j <= order; j++) {
-        const float sgn = (type == 0 || (j & 1) == 0) ? 1.0f : -1.0f;
-        g += mA[j] * sgn;
-        h += mB[j] * sgn;
+    unsigned i;
+    for (i = 0; i <= order; i++) {
+        const float sgn = (type == 0 || (i & 1) == 0) ? 1.0f : -1.0f;
+        g += mA[i] * sgn;
+        h += mB[i] * sgn;
     }
 
     float ratio = g / h;
-    for (unsigned j = 0; j <= order; j++) {
-        float& value = mB[j];
+    for (i = 0; i <= order; i++) {
+        float& value = mB[i];
         value *= ratio;
     }
 }

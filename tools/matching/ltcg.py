@@ -78,7 +78,12 @@ def cut(dll, va, size):
             if e.type == 3 and va <= e.rva + base < va + size:              # IMAGE_REL_BASED_HIGHLOW
                 rel |= {e.rva + base - va + k for k in range(4)}
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    addresses = frozenset(rel)
     for i in md.disasm(data, va):
+        # The disassembly runs on into the jump tables behind the code. A table entry whose first byte is E8 or E9 looks
+        # like a call or jump, but no instruction starts inside an address the linker relocates.
+        if i.address - va in addresses:
+            continue
         if (i.mnemonic == "call" or i.mnemonic.startswith("j")) and i.size >= 5 and re.fullmatch(r"0x[0-9a-f]+", i.op_str):
             t = int(i.op_str, 16)
             if not va < t < va + size:                                       # leaves the function (or its own start)

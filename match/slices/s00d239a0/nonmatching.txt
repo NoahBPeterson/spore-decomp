@@ -1,2 +1,1 @@
 00d239a0  1389  complete; stack frame 0x84 vs 0x64 (original reuses temp/spill slots) and vector-math register allocation differ; equiv UNSUPPORTED (0/400 valid, fault(read))
-00d24070  919  complete; scratch-slot reuse (snap-branch cosine shares the vector buffer) and FP expression scheduling/register allocation differ; equiv UNSUPPORTED (0/400 valid, fault(read))

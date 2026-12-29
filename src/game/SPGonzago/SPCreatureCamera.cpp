@@ -12,6 +12,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/MathHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include <intrin.h>
 #include <math.h>
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
@@ -74,14 +75,14 @@ struct tCamCtrl {
     char  pad_60[0x94 - 0x60];
     CamVector mBobAxis;        // +0x94
     Vector3 mTarget;           // +0xa0
-    char  pad_ac[0x100 - 0xac];
+    char  pad_ac[0xc4 - 0xac];
+    Vector3 mAvatarUp;         // +0xc4
+    char  pad_d0[0x100 - 0xd0];
     float m100;                // +0x100
     char  pad_104[0x108 - 0x104];
-    float m108;                // +0x108
-    float m10c;                // +0x10c
-    float m110;                // +0x110
+    Vector3 mEye;              // +0x108
     Vector3 mFollowedTarget;   // +0x114
-    char  pad_120[0x12c - 0x120];
+    Vector3 mFocusOffset;      // +0x120
     float m12c;                // +0x12c
     float m130;                // +0x130
     float m134;                // +0x134
@@ -103,12 +104,15 @@ struct tCamCtrl {
     char  pad_1ec[0x210 - 0x1ec];
     float m210;                // +0x210
     float m214;                // +0x214
-    char  pad_218[0x258 - 0x218];
+    char  pad_218[0x228 - 0x218];
+    float mFocusDelay;         // +0x228
+    char  pad_22c[0x258 - 0x22c];
     float m258;                // +0x258
     float m25c;                // +0x25c
     char  pad_260[0x298 - 0x260];
     unsigned char m298;        // +0x298
 
+    void EnsureAvatarVisibility();                                 // 0x00d20f00
     float RefinePitch(float p);                       // 0x00d20620
     float10 FUN_00d20700(float a, float b);              // 0x00d20700 (ret 8)
     void   FUN_00d20880(const Vector3& a, const tVec4& b); // 0x00d20880
@@ -1662,10 +1666,6 @@ bool FUN_00d20e70(cGameObject_d20e70* obj)
     return result;
 }
 
-// @ 0x00d20f00
-void FUN_00d20f00(void)
-{}
-
 // @ 0x00d213b0
 bool cCreatureCameraIGB1::HandleMessage(unsigned int id, void* msg)
 {
@@ -2311,6 +2311,154 @@ void cCreatureCamera::FUN_00d24550()
                 mI1EC = 0;
             }
         }
+    }
+}
+
+namespace SP { extern "C" void* CreatureFlags() throw(...); }   // 0x00d2e340
+namespace SP { class cCreatureModeInputStrategy_s00d3_1a70 { public: bool UpdateAvatarGoal(bool a, bool b); }; }   // 0x00d31a70
+struct CreatureFacingState {   // what CreatureFlags() returns
+    char pad00[0xf];
+    bool mbTurned;                                     // +0x0f
+    char pad10;
+    bool mbFacingChanged;                              // +0x11
+    char pad12[6];
+    Vector3 mFacing;                                   // +0x18
+};
+struct AvatarInput {
+    char pad00[0x64];
+    EA::AutoRefCount<cModeTarget> mpStrategy;          // +0x64
+};
+struct CamQuaternion : public Quaternion {
+    CamQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+    CamQuaternion(const CamQuaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+// These four stay out of line; the compiler sees that they do not keep the addresses they are given.
+__declspec(noinline) inline cSPVector3 UnitVector_00449c20(const Vector3& v)                       // 0x00449c20
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+__declspec(noinline) inline cSPVector3 Rotated_0059aed0(const Vector3& v, const Quaternion& q)     // 0x0059aed0
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cSPVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
+__declspec(noinline) inline CamQuaternion AxisAngle_0059b060(const Vector3& axis, float angle)     // 0x0059b060
+{
+    const float s = sinf(angle * 0.5f);
+    const float c = cosf(angle * 0.5f);
+    return CamQuaternion(axis.x * s, axis.y * s, axis.z * s, c);
+}
+__declspec(noinline) inline CamQuaternion UnitQuaternion_00c64ad0(const Quaternion& q)             // 0x00c64ad0
+{
+    const float s = 1.0f / sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w + 1e-8f);
+    return CamQuaternion(q.x * s, q.y * s, q.z * s, q.w * s);
+}
+static __forceinline bool IsCameraKeyDown(int key)
+{
+    cGameInputManager* const input = (cGameInputManager*)SP::GameInputManager();
+    const bool down = input->vf18(key);
+    return down;
+}
+static __forceinline float KeyboardTurnAngle(float radiansPerDegree)
+{
+    const float degrees = SP::GetCurrentGameMode() != SP::kSpaceMode ? g_15827f4 : g_15827f8;
+    return degrees * radiansPerDegree;
+}
+static __forceinline bool IsTurn(float angle)
+{
+    const float size = fabsf(angle);
+    return size > 1.5258789e-05f;
+}
+static __forceinline void SetFacingChanged()
+{
+    CreatureFacingState* const state = (CreatureFacingState*)SP::CreatureFlags();
+    state->mbFacingChanged = true;
+}
+static __forceinline void SetTurned()
+{
+    CreatureFacingState* const state = (CreatureFacingState*)SP::CreatureFlags();
+    state->mbTurned = true;
+}
+
+// Points the avatar where the camera looks, seen from above. When the two directions are nearly the same, the angle
+// left between them becomes the camera's yaw; otherwise the turn keys rotate the avatar's facing about its up axis.
+// @ 0x00d24070
+void cCreatureCamera::FUN_00d24070()
+{
+    cGameInputManager* const input = (cGameInputManager*)SP::GameInputManager();
+    cAvatar* const avatar = (cAvatar*)SP::NounManager()->GetAvatar();
+    unsigned char controllable = 0;
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        controllable = 1;
+    } else if (((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy.get() != 0) {
+        controllable = ((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy->m54;
+    } else {
+        cGlobalMgr* const ui = (cGlobalMgr*)gpGlobalUI;
+        cModeTarget* const strategy = ui->m68;
+        if (strategy != 0)
+            controllable = strategy->m54;
+    }
+    if (!avatar || ((SP::cSPCreatureBase*)avatar)->mbDead || !input || !controllable)
+        return;
+
+    cLoco& loco = avatar->mLoco;
+    Vector3 heading;
+    loco.vf5c(&heading);
+    Vector3 level;
+    {
+        Vector3 facing;
+        SetVector(facing, mV70);
+        SetVector(level, LevelPart(facing, UnitVector_00449c20(mV48)));
+    }
+    {
+        const cSPVector3 forward = UnitVector_00449c20(level);
+        {
+            const Vector3 facing = UnitVector_00449c20(LevelPart(heading, UnitVector_00449c20(mV114)));
+            ((CreatureFacingState*)SP::CreatureFlags())->mFacing = facing;
+        }
+        if (DotProduct(forward, ((CreatureFacingState*)SP::CreatureFlags())->mFacing) > 0.99f) {
+            float yaw = acosf(SseClamp(
+                DotProduct(forward, ((CreatureFacingState*)SP::CreatureFlags())->mFacing), -1.0f, 1.0f));
+            if (DotProduct(CrossProduct(heading, UnitVector_00449c20(mV114)), forward) > 0.0f)
+                yaw *= -1.0f;
+            mF174 = yaw;
+            mFieldF8 = yaw;
+            mReferenceHeading = mVb8;
+            mbB4 = false;
+            mI1EC = 1;
+            return;
+        }
+    }
+
+    float turn = 0.0f;
+    if (IsCameraKeyDown(3)) {
+        turn = KeyboardTurnAngle(0.017453292f);
+    } else if (IsCameraKeyDown(4)) {
+        turn = KeyboardTurnAngle(-0.017453292f);
+    }
+    if (IsTurn(turn)) {
+        const CamQuaternion rotation = UnitQuaternion_00c64ad0(
+            AxisAngle_0059b060(UnitVector_00449c20(*loco.vf2c()), turn));
+        SetVector(((CreatureFacingState*)SP::CreatureFlags())->mFacing,
+                  Rotated_0059aed0(((CreatureFacingState*)SP::CreatureFlags())->mFacing, rotation));
+        const Vector3 facing = UnitVector_00449c20(((CreatureFacingState*)SP::CreatureFlags())->mFacing);
+        ((CreatureFacingState*)SP::CreatureFlags())->mFacing = facing;
+        SetFacingChanged();
+        SetTurned();
+        cModeTarget* const target = ((AvatarInput*)SP::CreatureModeStrategy())->mpStrategy.get();
+        if (target && target->m54)
+            ((SP::cCreatureModeInputStrategy_s00d3_1a70*)target)->UpdateAvatarGoal(false, true);
     }
 }
 
@@ -3075,6 +3223,57 @@ static __forceinline void SetRotated(Vector3& to, const Vector3& axis, const Vec
     to.x = turned.x;
     to.y = turned.y;
     to.z = turned.z;
+}
+
+extern "C" float g_15827e4;   // focus half-life while key 0x18 is held
+extern "C" float g_15827e8;   // focus half-life otherwise
+
+static __forceinline cSPVector3 FocusCross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// @ 0x00d20f00
+void tCamCtrl::EnsureAvatarVisibility()
+{
+    ViewedAvatar* avatar = (ViewedAvatar*)SP::NounManager()->GetAvatar();
+    float distance = 0.0f;
+    if (avatar) {
+        ViewedSpatial& spatial = avatar->mSpatial;
+        const Vector3& top = spatial.GetLocalBounds().high;
+        const cSPVector3 center = Plus(CameraScaled(mAvatarUp, top.z * 0.5f), spatial.GetPosition());
+        distance = FollowDistance(Subtract(center, mTarget));
+    }
+
+    const float width = m17c * tanf(m258 * 0.5f);
+    const float height = m17c * tanf(m25c * 0.5f);
+    m12c = SseClamp(m12c, -width, width);
+    m130 = SseClamp(m130, -height - distance, height - distance);
+
+    const float delay = ((cGameInputManager_s00d2_7a70*)SP::GameInputManager())->IsKeyDown(0x18) ? g_15827e4 : g_15827e8;
+    const float dt = m1c;
+    const float blend = 1.0f - expf(dt / delay * -0.30103f);
+    m134 += (m12c - m134) * blend;
+    float& smoothedHeight = m138;
+    smoothedHeight = (m130 - m138) * blend + m138;
+
+    const float weight = dt / mFocusDelay;
+    const cSPVector3 forward = Normalized(CameraDifference(mFollowedTarget, mEye));
+    const float uz = mEye.z, uy = mEye.y, ux = mEye.x;
+    const float scale = 1.0f / sqrtf(ux * ux + uy * uy + uz * uz + 1e-8f);
+    const cSPVector3 up(ux * scale, uy * scale, uz * scale);
+    const cSPVector3 right = FocusCross(forward, up);
+    const cSPVector3 vertical = FocusCross(right, forward);
+    const cSPVector3 offset = Plus(CameraScaled(vertical, m138), CameraScaled(right, m134));
+    mFocusOffset = CameraBlend(mFocusOffset, offset, 1.0f - expf(weight * -0.30103f));
+    _ReadWriteBarrier();
+    const Vector3& moved = mFocusOffset;
+    const float movedY = moved.y, movedZ = moved.z;
+    const float x = mFollowedTarget.x + moved.x;
+    const float y = mFollowedTarget.y + movedY, z = mFollowedTarget.z + movedZ;
+    mFollowedTarget.x = x;
+    mFollowedTarget.y = y;
+    mFollowedTarget.z = z;
 }
 
 // @ 0x00d27300

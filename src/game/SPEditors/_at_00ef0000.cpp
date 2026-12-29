@@ -132,7 +132,7 @@ int GetSetting1();
 void __fastcall AssetView_RefreshDetails_s3370(void *);
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-void* EffectRegistry_s00ff9800();  // 0x010408b0
+void* GetEffectRegistry();  // 0x010408b0
 struct VObj;
 extern "C" void* FUN_00b18e00(VObj* p) throw(...);  // 0x00b18e00
 struct cSPPlayerInventory;
@@ -3130,9 +3130,9 @@ virtual void b7();
 virtual void b8();
 virtual void b9();
 virtual void b10();
-  virtual int V11(float f);           // +0x2c
+  virtual float* GetPosition();       // +0x2c
   virtual void V12();
-  virtual float V13(void* a);         // +0x34
+  virtual float GetRadius();          // +0x34
 virtual void c0();
 virtual void c1();
 virtual void c2();
@@ -3176,9 +3176,9 @@ struct Owner { __forceinline void* F3e900(ObjQ* o) { return ((s00f3de30::cX*)thi
 struct Res {                                      // object returned by Owner::F3e900
 };
 struct InputMgr { virtual void i0(); virtual void i1(); virtual void i2(); virtual void i3(); virtual void i4(); virtual void i5(); virtual bool IsKey(unsigned k); };
-extern "C" bool __cdecl FUN_00f212c0(int v) throw(...);                 // 0x00f212c0
+extern "C" int __cdecl FUN_00f212c0(float* a, float radius, float* b) throw(...);                 // 0x00f212c0
 struct ObjQ2 : ObjQ {};
-static void __cdecl F5ce30(ObjQ2* self, void* a, void* b, float c); // 0x00efce30
+static void __cdecl SetEditorChildTransform(ObjQ2* self, void* a, void* b, float c); // 0x00efce30
 struct Mgr2 { int F3dc70(Thing2* t); };           // 0x00f3dc70
 struct G2b { char pad_0[0x14]; void* f14; char pad_18[0x74 - 0x18]; Mgr2* f74; };
 struct Sys14 {
@@ -5295,7 +5295,7 @@ void cSim::FUN_00ef1e00(void)
         FUN_00ec92b0();
     }
     if (*(int*)(base + 0x70) == 0) {
-        ShaderMsgHandler_Init((ShaderMsgHandler *)EffectRegistry_s00ff9800());
+        ShaderMsgHandler_Init((ShaderMsgHandler *)GetEffectRegistry());
         SETREF(*(void**)(base + 0x70), 0x68, "Simulator", FUN_00ebc120_c, 0, 4, 8);
     }
     (*(cPlanetHelper68_s00ff9800**)(base + 0x70))->UpdateHelper();
@@ -11020,7 +11020,7 @@ void __fastcall FUN_00efcde0(void* p)
 }
 
 // @ 0x00efce30
-static void __cdecl F5ce30(ObjQ2* self, void* a, void* b, float c)
+static void __cdecl SetEditorChildTransform(ObjQ2* self, void* a, void* b, float c)
 {
     void* r = EditorInterfaceCast(self);
     if (*(void**)((char*)r + 0x54) != 0) {
@@ -11149,7 +11149,7 @@ bool __cdecl FUN_00efcfb0(char* p)
 // @ 0x00efd020
 void CtlQ::Update()
 {
-  UICtx2* g = (*(UICtx2**)&g_016c7b88);
+  UICtx2* const& g = *(UICtx2**)&g_016c7b88;
   if (!g->f18)
     return;
   ObjQ* obj = g->obj;
@@ -11159,7 +11159,6 @@ void CtlQ::Update()
     float* q = (float*)GetEnt((XGet*)obj);
     if (q) {
       Res* r = (Res*)f8->F3e900(obj);
-      g = (*(UICtx2**)&g_016c7b88);
       int mode;
       if (r)
         mode = *(int*)(*(char**)((char*)r + 0x70) + g->idx * 0x4e0 + 0x4b8);
@@ -11176,10 +11175,9 @@ void CtlQ::Update()
           H = p;
           ((COrn*)g->setter30)->Ed70((rw::math::fpu::Vector3Template<float, 0>*)((char*)q + 4), (Vector3Vec*)(*(char**)((char*)q + 0x28) + idx * 0x34 + 0x1c));
         } else if (((Obj*)r)->fn253e0()) {
-          g = (*(UICtx2**)&g_016c7b88);
           G = p;
           ((COrn*)g->f28)->Eae0((float*)((char*)q + 0x1e8));
-          F5ce30((ObjQ2*)obj, (char*)q + 0x1e8, (char*)q + 0x1f4, AT(float, q, 0x204));
+          SetEditorChildTransform((ObjQ2*)obj, (char*)q + 0x1e8, (char*)q + 0x1f4, AT(float, q, 0x204));
         }
       }
       if (obj) {
@@ -11187,39 +11185,37 @@ void CtlQ::Update()
         if (X) {
           if (AT(float, X, 0x178) != AT(float, X, 0x17c)) {
             J = p;
-            (*(UICtx2**)&g_016c7b88)->f54->F658e0((char*)X + 0x18c);
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f54)->SetRange(AT(float, X, 0x178), AT(float, X, 0x17c));
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f54)->SetTLerp(AT(float, X, 0x164) / (AT(float, X, 0x16c) - AT(float, X, 0x168)));
+            g->f54->F658e0((char*)X + 0x18c);
+            ((cMorphHandle_s00c6_5940*)g->f54)->SetRange(AT(float, X, 0x178), AT(float, X, 0x17c));
+            ((cMorphHandle_s00c6_5940*)g->f54)->SetTLerp(AT(float, X, 0x164) / (AT(float, X, 0x16c) - AT(float, X, 0x168)));
           }
           if (AT(float, X, 0x180) != AT(float, X, 0x184)) {
             K = p;
-            (*(UICtx2**)&g_016c7b88)->f58->F658e0((char*)X + 0x198);
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f58)->SetRange(AT(float, X, 0x180), AT(float, X, 0x184));
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f58)->SetTLerp(AT(float, X, 0x98) / (AT(float, X, 0x174) - AT(float, X, 0x170)));
+            g->f58->F658e0((char*)X + 0x198);
+            ((cMorphHandle_s00c6_5940*)g->f58)->SetRange(AT(float, X, 0x180), AT(float, X, 0x184));
+            ((cMorphHandle_s00c6_5940*)g->f58)->SetTLerp(AT(float, X, 0x98) / (AT(float, X, 0x174) - AT(float, X, 0x170)));
           }
         }
         void* Y = obj->Query(0x7b38ba7);
         if (Y) {
           if (AT(float, Y, 0x138) != AT(float, Y, 0x13c)) {
             J = p;
-            (*(UICtx2**)&g_016c7b88)->f54->F658e0((char*)Y + 0x150);
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f54)->SetRange(AT(float, Y, 0x138), AT(float, Y, 0x13c));
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f54)->SetTLerp(AT(float, Y, 0x124) / (AT(float, Y, 0x12c) - AT(float, Y, 0x128)));
+            g->f54->F658e0((char*)Y + 0x150);
+            ((cMorphHandle_s00c6_5940*)g->f54)->SetRange(AT(float, Y, 0x138), AT(float, Y, 0x13c));
+            ((cMorphHandle_s00c6_5940*)g->f54)->SetTLerp(AT(float, Y, 0x124) / (AT(float, Y, 0x12c) - AT(float, Y, 0x128)));
           }
           if (AT(float, Y, 0x140) != AT(float, Y, 0x144)) {
             K = p;
-            (*(UICtx2**)&g_016c7b88)->f58->F658e0((char*)Y + 0x15c);
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f58)->SetRange(AT(float, Y, 0x140), AT(float, Y, 0x144));
-            ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f58)->SetTLerp(AT(float, Y, 0x98) / (AT(float, Y, 0x134) - AT(float, Y, 0x130)));
+            g->f58->F658e0((char*)Y + 0x15c);
+            ((cMorphHandle_s00c6_5940*)g->f58)->SetRange(AT(float, Y, 0x140), AT(float, Y, 0x144));
+            ((cMorphHandle_s00c6_5940*)g->f58)->SetTLerp(AT(float, Y, 0x98) / (AT(float, Y, 0x134) - AT(float, Y, 0x130)));
           }
         }
       }
       Thing2* t = p->V46(0x175cdc9);
-      g = (*(UICtx2**)&g_016c7b88);
       if (g->obj) {
         if ((g->fc == 0 || g->f10 != g->f28) && t && G)
           D = (ThingB*)FUN_00b18e00((VObj*)((ObjQ*)t->f54));
-        g = (*(UICtx2**)&g_016c7b88);
         if (g->obj && (g->fc == 0 || g->f10 != 0)) {
           if (flag4)
             C = p;
@@ -11229,10 +11225,10 @@ void CtlQ::Update()
             }
             if (mode == 3) {
               float lf = GetSpeed((IObj2*)p);
-              float* tbl = (float*)((*(UICtx2**)&g_016c7b88)->idx * 0x34 + *(char**)((char*)q + 0x28));
-              float v = (*tbl > lf) ? *tbl : lf;
-              ((cMorphHandle_s00c6_5940*)(*(UICtx2**)&g_016c7b88)->f2c)->SetT(v);
+              float* tbl = (float*)(g->idx * 0x34 + *(char**)((char*)q + 0x28));
+              float v = *(*tbl > lf ? tbl : &lf);
               I = p;
+              ((cMorphHandle_s00c6_5940*)g->f2c)->SetT(v);
               if (!(char)((Simulator::cSpatialObject*)p)->EffectIsRunning(0x65640a90)) {
                 ((Simulator::cSpatialObject*)p)->sub_b1a0((void*)0x65640a90);
                 ((Simulator::cSpatialObject*)p)->F00(0x65640a90, 1000000.0f);
@@ -11241,7 +11237,6 @@ void CtlQ::Update()
             } else {
               ((Simulator::cSpatialObject*)p)->DestroyEffect(0x65640a90, 1);
             }
-            g = (*(UICtx2**)&g_016c7b88);
           }
           if (g->f10 == g->f18) {
             C = 0; B = 0; F = 0;
@@ -11250,10 +11245,10 @@ void CtlQ::Update()
           } else if (g->f10 == g->f20) {
             B = 0; A = 0; F = 0;
           } else {
-            if (((InputMgr*)::SP::GameInputManager())->IsKey(g_15ad294)) {
-              F = 0;
-            } else {
+            if (!((InputMgr*)::SP::GameInputManager())->IsKey(g_15ad294)) {
               B = 0; A = 0;
+            } else {
+              F = 0;
             }
           }
         }
@@ -11261,11 +11256,10 @@ void CtlQ::Update()
       if (G) {
         Thing2* t2 = ((ThingB*)G)->V46(0x175cdc9);
         int rv = (int)((s00f3cf10::cSec3*)((*(G2b**)&gpGlobalUI)->f74))->FUN_00f3dc70((int)t2);
-        void* sub = t2->f54 ? t2->f54->Query(0x1186577) : 0;
+        SubQ* child = t2->f54;
+        void* sub = child ? child->Query(0x1186577) : 0;
         ThingB* gt = (ThingB*)G;
-        float fv = gt->V13((char*)rv + 0x1e8);
-        int iv = gt->V11(fv);
-        if (FUN_00f212c0(iv)) {
+        if ((char)FUN_00f212c0(gt->GetPosition(), gt->GetRadius(), (float*)((char*)rv + 0x1e8))) {
           AT(char, gt, 0x6e) = 0;
           if (sub)
             AT(char, sub, 0x6e) = 0;
@@ -11277,17 +11271,16 @@ void CtlQ::Update()
       }
     }
   }
-  g = (*(UICtx2**)&g_016c7b88);
   g->f18->SetTarget(A);
-  (*(UICtx2**)&g_016c7b88)->f1c->SetTarget(B);
-  (*(UICtx2**)&g_016c7b88)->f20->SetTarget(C);
-  (*(UICtx2**)&g_016c7b88)->f14->SetTarget(D);
-  (*(UICtx2**)&g_016c7b88)->f24->SetTarget(F);
-  (*(UICtx2**)&g_016c7b88)->f28->SetTarget(G);
-  (*(UICtx2**)&g_016c7b88)->f2c->SetTarget(I);
-  ((COrn*)(*(UICtx2**)&g_016c7b88)->setter30)->E850((int*)H);
-  (*(UICtx2**)&g_016c7b88)->f54->SetTarget(J);
-  (*(UICtx2**)&g_016c7b88)->f58->SetTarget(K);
+  g->f1c->SetTarget(B);
+  g->f20->SetTarget(C);
+  g->f14->SetTarget(D);
+  g->f24->SetTarget(F);
+  g->f28->SetTarget(G);
+  g->f2c->SetTarget(I);
+  ((COrn*)g->setter30)->E850((int*)H);
+  g->f54->SetTarget(J);
+  g->f58->SetTarget(K);
   if (!obj)
     ((Sys14*)(*(G2b**)&gpGlobalUI)->f14)->F4e90();
 }

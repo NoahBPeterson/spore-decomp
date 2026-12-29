@@ -11,6 +11,9 @@
 #include <float.h>
 #include "hkFpuVector4.h"
 #include "sse_helpers.h"
+#include "x87_helpers.h"
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 extern "C" void* const kRefCountBaseVtbl[];
 class hkConvexShape_s0110_e510;
 class hkTransform_s0110_e510;
@@ -149,7 +152,7 @@ struct __declspec(align(16)) hkMoppObbState {
 };
 static __forceinline int ToInt(float f)
 {
-    return (int)X87RoundToInt64(f);
+    return X87RoundToInt(f);
 }
 struct hkMoppObbVirtualMachine {
     hkArray<hkMoppPrimitiveInfo>* m_primitives;  // 0x00  output array
@@ -1677,8 +1680,8 @@ void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const 
         hkSetMul_s0110(halfX, transform.m_col0, ex);
         hkSetMul_s0110(halfY, transform.m_col1, ey);
         hkSetMul_s0110(halfZ, transform.m_col2, ez);
-        hkSetAbs_s0110(halfX, halfX);
         hkSetAbs_s0110(halfY, halfY);
+        hkSetAbs_s0110(halfX, halfX);
         hkSetAbs_s0110(halfZ, halfZ);
         maximum.x = halfY.x + halfX.x;
         maximum.y = halfY.y + halfX.y;
@@ -2030,47 +2033,50 @@ extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, co
 // @ 0x01103930
 void __cdecl hkAgent1nMachine_WarpTime(hkAgent1nTrack& track, hkTime oldTime, hkTime newTime, const hkCollisionInput_s0110_2fc0& input)
 {
-    int sectorIndex = 1;
+    int nextSector = 1;
     hkAgent1nSector* sector = track.m_sectorsData[0];
-    for (;;) {
-        uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
-        uint8_t* p = sector->m_data;
-        do {
-            uint8_t* entryBase = p;
-            uint8_t type = *p;
-            if (type <= 6) {
-                void* agentData = 0;
-                bool call = false;
-                switch (type) {
-                case 0:
-                    p += p[3];
-                    break;
-                case 1:
-                    return;
-                case 2: case 3: case 6:
-                    agentData = p + 0x10;
-                    call = true;
-                    break;
-                case 4: case 5:
-                    agentData = p + 0x20;
-                    // fucompp + test ah,0x44 / jp: equal -> keep chain with newTime, anything else (incl. NaN) -> invalid
-                    if (*(float*)(p + 0xc) == oldTime) {
-                        *(float*)(p + 0xc) = newTime;          // copied as raw bits in the binary
-                    } else {
-                        *(float*)(p + 0xc) = -1.0f;
-                    }
-                    call = true;
-                    break;
-                }
-                if (call) {
-                    p += p[3];
-                    const hkCollisionDispatcher_s0110_2fc0* dispatcher = input.m_dispatcher;
-                    hkAgent3WarpTimeFunc f = dispatcher->m_agent3Func[entryBase[1]].m_warpTimeFunc;
-                    if (f) f((hkAgent1nMachineEntry*)entryBase, agentData, oldTime, newTime, &input);
-                }
+    for (;;)
+    {
+        uint8_t* entry = sector->m_data;
+        uint8_t* const end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
+        do
+        {
+            uint8_t* const current = entry;
+            switch (*entry)
+            {
+            case 2:
+            case 3:
+            case 6:
+            {
+                void* agentData = entry + 0x10;
+                entry += current[3];
+                hkAgent3WarpTimeFunc warpTime = input.m_dispatcher->m_agent3Func[current[1]].m_warpTimeFunc;
+                if (warpTime)
+                    warpTime((hkAgent1nMachineEntry*)current, agentData, oldTime, newTime, &input);
+                break;
             }
-        } while (p < end);
-        sector = track.m_sectorsData[sectorIndex++];
+            case 4:
+            case 5:
+            {
+                void* agentData = entry + 0x20;
+                if (*(float*)(entry + 0xc) == oldTime)
+                    *(float*)(entry + 0xc) = newTime;
+                else
+                    *(float*)(entry + 0xc) = -1.0f;
+                entry += current[3];
+                hkAgent3WarpTimeFunc warpTime = input.m_dispatcher->m_agent3Func[current[1]].m_warpTimeFunc;
+                if (warpTime)
+                    warpTime((hkAgent1nMachineEntry*)current, agentData, oldTime, newTime, &input);
+                break;
+            }
+            case 0:
+                entry += entry[3];
+                break;
+            case 1:
+                return;
+            }
+        } while (entry < end);
+        sector = track.m_sectorsData[nextSector++];
     }
 }
 
@@ -2120,14 +2126,17 @@ void hkAgent3ProcessInput_setFlipped(const hkAgent3ProcessInput* src, hkAgent3Pr
 // @ 0x01103b50
 void* __cdecl hkAgent1nMachine_UpdateShapeCollectionFilterVisitor(hkAgent1nMachine_VisitorInput& vin, hkAgent1nMachineKeyedEntry* entry, void* agentData)
 {
-    const hkCollisionInput_s0110_2fc0* input = vin.m_input;
-    hkBool_s0110_2fc0 enabled = input->m_filter->isCollisionEnabled(*input, *vin.m_bodyA, *vin.m_collectionBodyB, vin.m_containerShapeB, entry->m_shapeKeyB);
-    if (enabled == 0 && entry->m_streamCommand != 0) {
-        // the filter now rejects this pair: destroy the agent in place; the next entry slides into this slot
-        input->m_dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, vin.m_constraintOwner);
-        return entry;
+    const unsigned key = entry->m_shapeKeyB;
+    if (vin.m_input->m_filter->isCollisionEnabled(*vin.m_input, *vin.m_bodyA, *vin.m_collectionBodyB, vin.m_containerShapeB, key)) {
+        _ReadWriteBarrier();
+        return (uint8_t*)entry + entry->m_size;
     }
-    return (uint8_t*)entry + entry->m_size;
+    unsigned char cmd = entry->m_streamCommand;
+    _ReadWriteBarrier();
+    if (cmd == 0)
+        return (uint8_t*)entry + entry->m_size;
+    vin.m_input->m_dispatcher->m_agent3Func[entry->m_agentType].m_destroyFunc(entry, agentData, vin.m_constraintOwner);
+    return entry;
 }
 
 // @ 0x01103af0
@@ -4189,87 +4198,6 @@ struct hkGsk_s0110c330 {
     int subdivideTriangle(hkVector4_s0110c330* edge, hkVector4_s0110c330* tri, int* edgeDim, int* triDim, bool wasEdge,
                           int supportType);
 };
-
-// @ 0x0110c160
-static __declspec(noinline) int hkGsk_findTetrahedronTriangle(const hkVector4_s0110c330* tetra, const hkVector4_s0110c330& point, hkVector4_s0110c330& dets)
-{
-    for (int i = 0; i < 3; i++)
-    {
-        const int a = g_triEdgeTable[i + 2];
-        const int b = g_triEdgeTable[i];
-        if (dets(a) >= 0.0f && dets(b) >= 0.0f)
-        {
-            hkVector4_s0110c330 edgeA, edgeB, toPoint, toTop;
-            const hkVector4_s0110c330& base = tetra[i];
-            edgeA.setSub4(tetra[a], base);
-            edgeB.setSub4(tetra[b], base);
-            toPoint.setSub4(point, base);
-            toTop.setSub4(tetra[3], base);
-            if (toTop.dot3(edgeB) * toPoint.dot3(edgeA) < toPoint.dot3(edgeB) * toTop.dot3(edgeA))
-                dets(b) = -1.0f;
-            else
-                dets(a) = -1.0f;
-        }
-    }
-    if (dets(0) > 0.0f)
-        return 0;
-    if (dets(1) > 0.0f)
-        return 1;
-    if (dets(2) > 0.0f)
-        return 2;
-    return -1;
-}
-
-// @ 0x0110d990
-int hkGsk_checkTetrahedron(const hkVector4_s0110c330& point, const hkVector4_s0110c330* tetra, float sign)
-{
-    hkVector4_s0110c330 edge12, edge20, edge01, top0, top1, top2;
-    edge12.setSub4(tetra[2], tetra[1]);
-    edge20.setSub4(tetra[0], tetra[2]);
-    edge01.setSub4(tetra[1], tetra[0]);
-    top0.setSub4(tetra[3], tetra[0]);
-    top1.setSub4(tetra[3], tetra[1]);
-    top2.setSub4(tetra[3], tetra[2]);
-    hkVector4_s0110c330 normal[3];
-    normal[0].setCross(edge12, top1);
-    normal[1].setCross(edge20, top2);
-    normal[2].setCross(edge01, top0);
-
-    hkVector4_s0110c330 toPoint;
-    toPoint.setSub4(point, tetra[3]);
-    toPoint.x *= sign; toPoint.y *= sign; toPoint.z *= sign;
-    hkVector4_s0110c330 dets;
-    dets.set(normal[0].dot3(toPoint), normal[1].dot3(toPoint), normal[2].dot3(toPoint), 0.0f);
-
-    // signed squared distance from each of the three planes
-    hkVector4_s0110c330 distance;
-    for (int i = 0; i < 3; i++)
-    {
-        const float lengthSquared = normal[i].dot3(normal[i]);
-        distance(i) = lengthSquared != 0.0f ? fabsf(dets(i)) * dets(i) / lengthSquared : 3.40282002e38f;
-    }
-    int farthest = 1;
-    if (distance(0) > distance(1))
-    {
-        hkSwap_s0110c330(distance(0), distance(1));
-        farthest = 0;
-    }
-    if (distance(1) > distance(2))
-    {
-        hkSwap_s0110c330(distance(1), distance(2));
-        if (distance(0) > distance(1))
-            distance(1) = distance(0);
-    }
-    else
-        farthest = 2;
-    if (distance(2) < 1.00000011e-06f)
-        return -1;
-    if (distance(2) > distance(1) * 1.1f)
-        return farthest;
-    hkVector4_s0110c330 candidates;
-    candidates = dets;
-    return hkGsk_findTetrahedronTriangle(tetra, point, candidates);
-}
 
 // @ 0x0110c330
 int hkGsk_s0110c330::checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType)

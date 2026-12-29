@@ -2975,7 +2975,7 @@ struct V3Ops {
     }
 };
 __forceinline Vector3* SdfNormalize(Vector3* out, const Vector3* v) { return SP::normalized_safe(out, v); }      // 0x00449c20
-__forceinline Q* SdfQuatFromFacingUp(Q* out, const Vector3* facing, const Vector3* up) { return (Q*)SP::QuaternionFromFacingAndUp_0069b600(out, facing, up); }  // 0x0069b600
+__forceinline void SdfQuatFromFacingUp(Q* out, const Vector3* facing, const Vector3* up) { SP::QuaternionFromFacingAndUp_0069b600(out, facing, up); }  // 0x0069b600
 __forceinline void SdfGetFloatProperty(void* propList, uint32_t id, float* value) { SP::GetFloatProperty((const ::SP::cPropertyList*)propList, id, *value); }  // 0x0040cf10
 struct SdfUniverse { char pad0[0x10]; void* mpPropList; };                // +0x10
 struct SdfStar { char pad0[0x70]; uint32_t mStarID; const Vector3& GetPosition(); }; // 0x005c65e0
@@ -2997,21 +2997,7 @@ __forceinline void* SdfGetPlayerEmpire() { return ::SP::GetPlayerEmpire(); }
 __forceinline int SdfGetUniverseContext() { return ::GetUniverseContext(); }                                              // 0x01021080
 struct SdfStarMap { void RemoveVisual(uint32_t a, uint32_t b, int c, int d); }; // 0x01045ae0
 SdfStarMap* SdfStarMapGet();                                                // 0x01046fc0
-struct SdfCombatant {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-    virtual void SetTarget(SdfCombatant* target);   // +0x50
-    __forceinline int GetDamageState() { return ((::SP::cCombatant*)this)->GetDamageState(); }  // 0x008e7f80
-};
-struct SdfTimer {
-    __forceinline bool IsRunning() { return ((const ::SP::cSPTimer*)this)->IsRunning(); }  // 0x00feba90
-    __forceinline void Restart() { ((::SP::cSPTimer*)this)->Restart(); }                    // 0x00bc3130
-    void Reset();                      // 0x00bc3170
-    __forceinline unsigned __int64 GetElapsedTime() { return ((const ::SP::cSPTimer*)this)->GetElapsedTime(); } // 0x00bc3190
-};
+#pragma pack(push, 4)
 struct SdfUFO {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -3027,11 +3013,11 @@ struct SdfUFO {
     float GetSize();                               // 0x00c3ae70
     char pad04[(0x34 - 0x04)];
     cSpatialObject mSpatial;                       // +0x34
-    char pad38[(0x508 - 0x68)];
-    SdfCombatant mCombatant;                       // +0x508
-    char pad50c[(0x648 - 0x530)];
-    SdfTimer mOrbitTimer;                          // +0x648
-    char pad64c[(0x694 - 0x650)];
+    char pad38[0x508 - 0x34 - sizeof(cSpatialObject)];
+    SP::cCombatant mCombatant;                       // +0x508
+    char pad5d0[0x648 - 0x508 - sizeof(SP::cCombatant)];
+    SP::cSPTimer mOrbitTimer;                          // +0x648
+    char pad668[0x694 - 0x648 - sizeof(SP::cSPTimer)];
     Vector3 mOrbitAxis;                            // +0x694
     char pad6a0[(0x6b0 - 0x6a0)];
     int mOrbitPeriod;                              // +0x6b0
@@ -3045,7 +3031,12 @@ struct SdfUFO {
     char pad770[(0x7b0 - 0x770)];
     SdfStar* mpTargetStar;                         // +0x7b0
 };
-SdfUFO* SdfGetPlayerInventory();                   // 0x00a1ad60
+#pragma pack(pop)
+
+__forceinline SdfUFO* SdfGetPlayerInventory()
+{
+    return reinterpret_cast<SdfUFO*>(GetUFOSimulator()->GetPlayerInventory());
+}
 } // namespace s01003df0
 using namespace s01003df0;
 
@@ -3119,7 +3110,7 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
             dest.z = playerPos.z + dir.z * ::kUFOEscortDistance;
             ufo->SetDestination(&dest);
         } else {
-            SdfTimer& timer = ufo->mOrbitTimer;
+            SP::cSPTimer& timer = ufo->mOrbitTimer;
             if (!timer.IsRunning())
                 timer.Restart();
             unsigned __int64 elapsed = timer.GetElapsedTime();
@@ -3190,7 +3181,7 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
                 }
             }
             if (best) {
-                ufo->mCombatant.SetTarget(&best->mCombatant);
+                ufo->mCombatant.FireAtTarget(&best->mCombatant);
                 return false;
             }
         }
@@ -3206,7 +3197,7 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
             dest.z = playerPos.z + ufo->mOrbitAxis.z * radius;
             ufo->SetDestination(&dest);
         } else {
-            SdfTimer& timer = ufo->mOrbitTimer;
+            SP::cSPTimer& timer = ufo->mOrbitTimer;
             if (!timer.IsRunning())
                 timer.Restart();
             unsigned __int64 elapsed = timer.GetElapsedTime();
@@ -3278,7 +3269,7 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
                 }
             }
             if (best) {
-                ufo->mCombatant.SetTarget(&best->mCombatant);
+                ufo->mCombatant.FireAtTarget(&best->mCombatant);
                 return false;
             }
         } else {
@@ -3300,7 +3291,7 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
         return false;
     }
 
-    ufo->mCombatant.SetTarget(0);
+    ufo->mCombatant.FireAtTarget(0);
     return false;
 }
 
@@ -4186,7 +4177,7 @@ struct Poly2_s760c00 {                                                    // the
     virtual int AddRef();
     virtual int Release();
     uint32_t mData[7];
-    Poly2_s760c00();                                                      // 0x00760c00, defined in SPEngine/_at_00760000.cpp
+    Poly2_s760c00();                                                      // 0x00760c00, defined in SPEngine/SPGraphicsRenderer.cpp
 };
 struct BObjFns {                                                          // the same object, by its list of layers
     void SetLayer(RefCountedAt8_s760ea0* layer, unsigned int layerNumber, unsigned int flags);   // 0x00760fd0

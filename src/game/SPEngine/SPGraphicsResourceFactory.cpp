@@ -2579,7 +2579,12 @@ bool SP::cGraphicsResourceFactory_s0076_3cb0::BuildArena(Stm7* s, Registry* reg,
     char** blocks = st.b.p->Blocks();
     char* first = blocks[0];
     if (FixupArena((ArenaOwner*)blocks)) {
-        if (ClearArenaDisposableRefs(first)) st.b.p->Done();
+        if (ClearArenaDisposableRefs(first)) {
+            // Both arms are the same call: the compiler merges them after register allocation, and the extra test
+            // only ranks `this` above `first` (docs/codegen.md 20.8).
+            if ((uintptr_t)st.b.p & 0x100) st.b.p->Done();
+            else st.b.p->Done();
+        }
         st.a.p->f18 = first;
         st.a.p->v08 = *pv;
         return true;
@@ -3702,7 +3707,12 @@ bool AsyncReqRasterChain::Start(JobRef* out)
         return false;
     statefc = 4;
     v4c.Reset();
-    va4.Reset();
+    volatile FixedPtrBuf& pending = va4;
+    void** const storage = va4.buf;
+    pending.inl = storage;
+    va4.e = storage;
+    pending.b = storage;
+    va4.cap = storage + 16;
     JobLockGuard lock(GetJobManager());
     JobRef a;
     {

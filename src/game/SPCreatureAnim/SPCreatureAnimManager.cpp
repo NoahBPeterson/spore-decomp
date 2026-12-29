@@ -104,7 +104,7 @@ struct ThreadedRef {  // defined in SPGonzago/SPBlobShadow.cpp
     ThreadedRef* Assign(BlobShadowThreadedObject*);  // 0x0041d8b0
 };
 struct DecalCellVector {  // defined in Swarm/SurfaceDecalManager.cpp
-    void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
+    __declspec(noalias) void DoInsertValue(DecalCell**, DecalCell**);  // 0x00a80dd0
 };
 namespace SP {
 struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
@@ -674,7 +674,6 @@ struct SL71
     void     v0a930(int a2);
     void     v0aa20(unsigned key);
     void     v0aaa0();
-    void*    v0ab90(void* a2);
     void     v0ac10(unsigned n);
     void*    erase(void* first, void* last);           // 0x009e0480 (ret 8)
 };
@@ -711,18 +710,31 @@ struct ResourceObject {
     void*       vtbl;                   // +0x00
     uint32_t    refcount;               // +0x04
     ResourceKey key;                    // +0x08
+    ResourceKey GetKey() const { return key; }
 };
 struct AutoRefCount {                   // EA::AutoRefCountLocal<IResource>
     IResource* mpObject;
+    AutoRefCount() : mpObject(0) {}
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    void Reset()
+    {
+        if (mpObject) {
+            IResource* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    IResource* get() const { return mpObject; }
     AutoRefCount* AsPPTypeParam();      // 0x00a16f40 (releases the held object, returns the slot)
 };
 struct creature_static_data;
 struct creature_instance_data;
 struct anim_creature;
-struct StaticPtr {                      // AutoRefCountLocal<creature_static_data> (inline Reset takes a reference)
+struct StaticPtr {                      // AutoRefCountLocal<creature_static_data>
     creature_static_data* mp;
     StaticPtr() : mp(0) {}
-    void Reset(creature_static_data* const& p);
+    ~StaticPtr();
+    void Hold(creature_static_data* const& p);      // for an empty pointer
 };
 struct SlotRef {                        // AutoRefCountLocal<creature_static_data> slot inside the cache
     SlotRef* assign(creature_static_data** p);              // 0x00a056f0
@@ -888,7 +900,14 @@ struct creature_static_data {
     creature_static_data* Construct();  // 0x009c1f60
     int  Release();                     // 0x009c26a0
 };
-inline void StaticPtr::Reset(creature_static_data* const& p) { if (p) ((S_009b3450*)p)->f(); mp = p; }
+inline StaticPtr::~StaticPtr() { if (mp) ((nSPCreatureAnim::creature_static_data_s009c_1f60*)mp)->Release(); }
+inline void StaticPtr::Hold(creature_static_data* const& p)
+{
+    if (p) {
+        ((S_009b3450*)p)->f();
+        mp = p;
+    }
+}
 namespace port_009ab540 { struct BakedAnimManager { unsigned RemoveAll(int nId, unsigned int nLimit); }; }
 struct creature_instance_data {
     creature_static_data* mpStatic;     // +0x000
@@ -943,6 +962,7 @@ struct SimpleVector {                   // SP::SimpleVector<anim_creature*>
     anim_creature** mpBegin;
     anim_creature** mpEnd;
     anim_creature** mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(anim_creature** pos, anim_creature* const* value);   // 0x00a80dd0 (ret 8)
 };
 bool   __cdecl ResolveResource(const ResourceKey* key, void** pResult);                       // 0x004bafc0
@@ -952,20 +972,6 @@ void   __cdecl InitInstance(creature_static_data* csd, creature_instance_data* c
                             vector_4 rot, void* p);                                           // 0x009c52a0
 extern "C" bool   __cdecl EffectsSpawnThunk_009fc050(void* p4c, uint32_t key0, int a, int b, void** pResult) throw(...); // 0x009fc050
 void   __cdecl RegisterCreature(anim_creature* ac);                                           // 0x00a05c20
-static inline uint32_t ExtractBits(uint32_t v, uint32_t mask)
-{
-    uint32_t result = 0, bit = 1;
-    while (mask) {
-        uint32_t rest = mask & (mask - 1);
-        uint32_t low = rest ^ mask;
-        result |= (-(int)((low & v) != 0)) & bit;
-        bit <<= 1;
-        v &= ~low;
-        mask = rest;
-        if (!v) break;
-    }
-    return result;
-}
 struct AnimWorld {
     uint32_t pad_000[7];
     CacheHolder* cacheHolder;           // +0x01c
@@ -975,12 +981,12 @@ struct AnimWorld {
     uint8_t  data38[8];                 // +0x038 (passed to InitInstance)
     uint32_t pad_040;
     void*    world44;                   // +0x044
-    uint8_t  flag48;                    // +0x048
+    bool     flag48;                    // +0x048
     uint8_t  pad_049[3];
     void*    p4c;                       // +0x04c
     uint8_t  pad_050[0x3039 - 0x50];
-    uint8_t  flag3039;                  // +0x3039
-    uint8_t  flag303a;                  // +0x303a
+    bool     flag3039;                  // +0x3039
+    bool     flag303a;                  // +0x303a
 
     anim_creature* CreateCreatureController(const ResourceKey* key, ResourceObject** pObj, const char* name,
                                             uint32_t userData, const vector_3* pos, const vector_4* rot,
@@ -2220,7 +2226,7 @@ struct QueuedBlender_s00a0_0980 {
     void Activate(uint idx, char force);         // 00a00d50 0x00a00d50
     void Deactivate(uint idx);                   // 00a00f10
     void FUN_00a00f90(AnimCommand* cmd, uint x); // 00a00f90 0x00a00f90
-    void UpdateCreatureBodies(uint a2, float a3, float a4, uint a5,
+    void UpdateCreatureBodies(uint a2, float a3, float a4, bool a5,
                               uint a6, uint a7, float a8); // 00a010c0
     void FUN_00a01050(unsigned int);  // 0x00a01050
 };
@@ -2663,7 +2669,7 @@ virtual void w17();
 virtual void w18();
 virtual void w19();
     virtual void w20();
-    virtual uint w21(uint a, float b);                  // slot 21 (vtbl+0x54)
+    virtual bool w21();                                 // slot 21 (vtbl+0x54)
 
     uint32_t pad04[6];                  // +0x04 .. +0x1b
     void*    mManager;                  // +0x1c
@@ -6942,108 +6948,76 @@ void anim_creature_s00a0_5c20::SetTargetBody(anim_creature_s00a0_5c20* target, u
     f160 = value;
 }
 
+// Typed reads of the manager's tuning properties, with the default when the type differs.
+static __forceinline const float& VariantFloat(const EA::Variant& v) { return (v.mTypeId == 13 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const float*)v.mPointer.mpData : (v.mTypeId ? (const float*)&v : 0)) : kDefaultFloatValue; }
+static __forceinline const int& VariantInt(const EA::Variant& v) { return (v.mTypeId == 9 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const int*)v.mPointer.mpData : (v.mTypeId ? (const int*)&v : 0)) : *(const int*)&g_defaultInt; }
+static __forceinline const bool& VariantBool(const EA::Variant& v) { return (v.mTypeId == 1 || v.mTypeId == 16) ? *((v.mFlags & 0x30) ? (const bool*)v.mPointer.mpData : (v.mTypeId ? (const bool*)&v : 0)) : *(const bool*)&g_variantBoolDefault; }
+extern const float kAnimEaseStep;   // 0x01550a88
+struct AnimOffset { float x, y, z; AnimOffset(float a, float b, float c) : x(a), y(b), z(c) {} };
+static __forceinline AnimOffset OffsetOf(const Vector3_s00a0_5c20& a, const Vector3_s00a0_5c20& b) { return AnimOffset(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length2(const AnimOffset& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+struct AnimManagerView { char pad00[0x50]; PropHolder* mProperties; };
+static __forceinline EA::Variant& PropertyOf(const AnimWorld_s00a0_5c20* world, uint id) { return *((AnimManagerView*)world->mManager)->mProperties->GetProperty(id); }
+struct AnimCreatureList {
+    anim_creature_s00a0_5c20** mpBegin;
+    anim_creature_s00a0_5c20** mpEnd;
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    anim_creature_s00a0_5c20* operator[](uint i) const { return mpBegin[i]; }
+};
+static __forceinline AnimCreatureList& ListOf(AnimWorld_s00a0_5c20* world) { return *(AnimCreatureList*)&world->mpBegin; }
+static __forceinline uint CurrentBody(const anim_creature_s00a0_5c20* creature) { return creature->f54 == 4 ? creature->f50 : creature->f54; }
+static __forceinline bool IsBaked(const anim_creature_s00a0_5c20* creature, int mode)
+{
+    switch (mode) {
+    default: return creature->f88 & 1;
+    case 1: return true;
+    case -1: return false;
+    }
+}
+
+// Moves every creature's animation on by a step, and bakes the poses of those far from the viewer.
 // @ 0x00a06310
 void AnimWorld_s00a0_5c20::UpdateAutoBaking(float dt, cViewer_s00a0_5c20* viewer)
 {
-    AnimWorld_s00a0_5c20* world = this;
-    if (world->mpBegin == world->mpEnd)
+    if (ListOf(this).empty())
         return;
 
-    PropHolder* props = (PropHolder*)((char*)world->mManager + 0x50);
+    uint i = 0;
+    dt *= VariantFloat(PropertyOf(this, 0xf29f5604u));
+    const int bakeMode = VariantInt(mAutoBaking ? PropertyOf(this, 0xda61d1cu) : EA::Variant(0));
+    const bool bakeBlends = VariantBool(PropertyOf(this, 0xe0e98b25u));
 
-    EA::Variant* dv = props->GetProperty(0xf29f5604u);
-    float dtScale;
-    {
-        uint16_t t = dv->mTypeId;
-        const float* p;
-        if (t == 0xd || t == 0x10)
-            p = (dv->mFlags & 0x30) ? (float*)dv->mPointer.mpData : (t ? (float*)dv : 0);
-        else
-            p = &kDefaultFloatValue;
-        dtScale = *p;
-    }
-    dt = dtScale * dt;
+    Vector3_s00a0_5c20 cameraPos;
+    if (!viewer)
+        viewer = (cViewer_s00a0_5c20*)((cViewer_s00a0_5c20*)Renderer_0067dd50())->c12(0);
+    if (viewer)
+        ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&cameraPos, 0, 0, 0);
 
-    uint32_t flag;
-    EA::Variant tmp;
-    EA::Variant* fv;
-    if (world->mAutoBaking) {
-        fv = props->GetProperty(0xda61d1cu);
-    } else {
-        int zero = 0;
-        tmp = zero;
-        fv = &tmp;
-    }
-    {
-        uint16_t t = fv->mTypeId;
-        uint32_t* p;
-        if (t == 9 || t == 0x10)
-            p = (fv->mFlags & 0x30) ? (uint32_t*)fv->mPointer.mpData : (t ? (uint32_t*)fv : 0);
-        else
-            p = &g_defaultInt;
-        flag = *p;
+    for (uint count = ListOf(this).size(); i < count; ++i) {
+        anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
+        if (creature->f64)
+            ((QueuedBlender*)creature->blender)->UpdateGoals(dt, CurrentBody(creature) == 0);
     }
 
-    bool  bakeFlag;
-    {
-        EA::Variant* bv = props->GetProperty(0xe0e98b25u);
-        uint16_t t = bv->mTypeId;
-        uint8_t* p;
-        if (t == 1 || t == 0x10)
-            p = (bv->mFlags & 0x30) ? (uint8_t*)bv->mPointer.mpData : (t ? (uint8_t*)bv : 0);
-        else
-            p = &g_variantBoolDefault;
-        bakeFlag = *p != 0;
-    }
-
-    Vector3_s00a0_5c20 camPos;
-    cViewer_s00a0_5c20* v = viewer;
-    if (v == 0) {
-        v = (cViewer_s00a0_5c20*)((cViewer_s00a0_5c20*)Renderer_0067dd50())->c12(0);
-    }
-    if (v != 0)
-        ((SP::cViewer*)v)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
-
-    uint n = (uint)(world->mpEnd - world->mpBegin);
-    for (uint i = 0; i < n; ++i) {
-        anim_creature_s00a0_5c20* ac = world->mpBegin[i];
-        if (!ac->f64)
-            continue;
-        uint idx = ac->f54 == 4 ? ac->f50 : ac->f54;
-        ((QueuedBlender*)ac->blender)->UpdateGoals(dt, idx == 0);
-    }
-
-    float power = (float)pow(0.1, (double)(dt / 0.1f));
-
-    uint m = (uint)(world->mpEnd - world->mpBegin);
-    for (uint i = 0; i < m; ++i) {
-        anim_creature_s00a0_5c20* ac = world->mpBegin[i];
-        if (!ac->f64)
-            continue;
-        uint idx = ac->f54 == 4 ? ac->f50 : ac->f54;
-        uint handle = *(uint*)&ac->slots[idx];
-        creature_instance_data_s00a0_5c20* inst = ac->instance;
-
-        float dz = camPos.z - *(float*)((char*)inst + 0x20);
-        float dy = camPos.y - *(float*)((char*)inst + 0x1c);
-        float dx = camPos.x - *(float*)((char*)inst + 0x18);
-        float distSq = dz * dz + dy * dy + dx * dx;
-
-        uint shouldBake = world->w21(handle, distSq);
-        ((QueuedBlender_s00a0_0980*)ac->blender)->UpdateCreatureBodies(
-            (uint)(size_t)world->mEffectsWorld, dt, power, idx == 0, shouldBake, handle, distSq);
-
-        if (ac->instance != 0) {
-            RegisterCreature(ac);
-            uint state;
-            if (flag == 0xffffffffu)      state = 0;
-            else if (flag == 1)           state = 1;
-            else                          state = ac->f88 & 1;
-            FUN_00a04630((cAnimatingCreature_s00a0_3da0*)ac, flag, state == 0);
+    const float easing = (float)pow(0.1, (double)(dt / kAnimEaseStep));
+    for (uint i = 0, count = ListOf(this).size(); i < count; ++i) {
+        anim_creature_s00a0_5c20* const creature = ListOf(this)[i];
+        if (creature->f64) {
+            uint body = creature->f54;
+            if (body == 4)
+                body = creature->f50;
+            const uint slot = *(uint*)&creature->slots[body];
+            const AnimOffset offset(OffsetOf(cameraPos, *(const Vector3_s00a0_5c20*)((char*)creature->instance + 0x18)));
+            void* const effectsWorld = mEffectsWorld;
+            ((QueuedBlender_s00a0_0980*)creature->blender)->UpdateCreatureBodies((uint)(size_t)effectsWorld, dt, easing, body == 0, w21(), slot, Length2(offset));
+            if (creature->instance) {
+                RegisterCreature(creature);
+                FUN_00a04630((cAnimatingCreature_s00a0_3da0*)creature, bakeBlends, !IsBaked(creature, bakeMode));
+            }
         }
     }
-
-    world->mSeq++;
+    ++mSeq;
 }
 
 // @ 0x00a06600
@@ -9564,24 +9538,122 @@ void SL71::v0aaa0()
     *(int*)t1002 = (int)g_013eb938;
 }
 
-// @ 0x00a0ab90
-void* SL71::v0ab90(void* a2)
+// eastl::map<uint64_t, AutoRefCount<creature_static_data> >, the cache of static data in CacheHolder.  The insert path
+// (0x00a08b00, 0x00a09420, 0x00a098d0, matched elsewhere) is repeated here as noinline bodies, as for
+// findOrInsert (0x00a0d2d0): the compiler has to see what it does with the new value.
+struct StaticDataMap {
+    struct Node {
+        Node* right;                   // +0x00
+        Node* left;                    // +0x04
+        Node* parent;                  // +0x08
+        char  color;                   // +0x0c
+    };
+    struct Value {
+        uint64_t              key;
+        creature_static_data* data;
+        Value(const uint64_t& k, creature_static_data* d) : key(k), data(d) {}
+        Value(const Value& o) : key(o.key), data(o.data)
+        {
+            if (data)
+                ((S_009b3450*)data)->f();
+        }
+    };
+    struct ValueNode : Node {
+        Value value;                   // +0x10
+    };
+    struct UniqueTag {
+        bool unique;
+        UniqueTag(bool b) : unique(b) {}
+    };
+    struct Iter {
+        Node* node;
+        Iter(const Node* n) : node((Node*)n) {}
+        Iter(const Iter& o) : node(o.node) {}
+        Value* operator->() const { return &((ValueNode*)node)->value; }
+    };
+    int      compare;                  // +0x00
+    Node     anchor;                   // +0x04
+    uint32_t count;                    // +0x14
+    int      allocator;                // +0x18
+
+    static const uint64_t& KeyOf(const Node* n) { return ((const ValueNode*)n)->value.key; }
+    static bool IsLess(const uint64_t& a, const uint64_t& b) { return a < b; }
+
+    Iter end() { return Iter(&anchor); }
+    Iter lower_bound(const uint64_t& key);                                              // 0x00a057f0
+    Node* DoInsertValueImpl(Node* parent, const Value& value, bool forceToLeft);        // 0x00a08b00
+    Node* DoInsertValue(const Value& value);                                            // 0x00a09420
+    Iter DoInsertValue(Iter position, const Value& value, UniqueTag);                   // 0x00a098d0
+    __forceinline Iter insert(Iter position, const Value& value) { return DoInsertValue(position, value, UniqueTag(false)); }
+    creature_static_data*& operator[](const uint64_t& key);                             // 0x00a0ab90
+};
+__declspec(noinline) StaticDataMap::Iter StaticDataMap::lower_bound(const uint64_t& key)
 {
-    unsigned* p = (unsigned*)a2;
-    ((RBTreeHead*)this)->FindRaw((void**)&a2, p);
-    unsigned* r = (unsigned*)a2;
-    if (r == (unsigned*)((char*)this + 4) ||
-        *(unsigned __int64*)p < *(const unsigned __int64*)&r[4])
-    {
-        struct KeyPair { unsigned a, b, c, d; } key;
-        key.a = p[0];
-        key.b = p[1];
-        key.c = 0;
-        *(unsigned char*)&key.d = 0;
-        ((Tree*)this)->insertOrFind((Pair*)&a2, r, (uint*)&key, (int)key.d);
-        r = (unsigned*)a2;
+    Node* current = anchor.parent;
+    Node* rangeEnd = &anchor;
+    while (current) {
+        if (!IsLess(KeyOf(current), key)) {
+            rangeEnd = current;
+            current = current->left;
+        } else {
+            current = current->right;
+        }
     }
-    return (char*)r + 0x18;
+    return Iter(rangeEnd);
+}
+__declspec(noinline) StaticDataMap::Node* StaticDataMap::DoInsertValueImpl(Node* parent, const Value& value, bool forceToLeft)
+{
+    const int side = (forceToLeft || parent == &anchor || IsLess(value.key, KeyOf(parent))) ? 0 : 1;
+    ValueNode* const node = (ValueNode*)operator new[](sizeof(ValueNode), EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
+    if (&node->value)
+        new (&node->value) Value(value);
+    RBTreeInsert_009216a0(node, parent, &anchor, side);
+    ++count;
+    return node;
+}
+__declspec(noinline) StaticDataMap::Node* StaticDataMap::DoInsertValue(const Value& value)
+{
+    Node* current = anchor.parent;
+    Node* lowerBound = &anchor;
+    bool less = true;
+    while (current) {
+        less = IsLess(value.key, KeyOf(current));
+        lowerBound = current;
+        current = less ? current->left : current->right;
+    }
+    Node* const parent = lowerBound;
+    if (less) {
+        if (lowerBound == anchor.left)
+            return DoInsertValueImpl(lowerBound, value, false);
+        lowerBound = (Node*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)lowerBound);
+    }
+    if (IsLess(KeyOf(lowerBound), value.key))
+        return DoInsertValueImpl(parent, value, false);
+    return lowerBound;
+}
+__declspec(noinline) StaticDataMap::Iter StaticDataMap::DoInsertValue(Iter position, const Value& value, UniqueTag)
+{
+    if (position.node != anchor.right && position.node != &anchor) {
+        Node* const next = (Node*)RBTreeIncrement((RBNode*)position.node);
+        if (IsLess(KeyOf(position.node), value.key) && IsLess(value.key, KeyOf(next))) {
+            if (position.node->right)
+                return Iter(DoInsertValueImpl(next, value, true));
+            return Iter(DoInsertValueImpl(position.node, value, false));
+        }
+        return Iter(DoInsertValue(value));
+    }
+    if (count && IsLess(KeyOf(anchor.right), value.key))
+        return Iter(DoInsertValueImpl(anchor.right, value, false));
+    return Iter(DoInsertValue(value));
+}
+
+// @ 0x00a0ab90
+creature_static_data*& StaticDataMap::operator[](const uint64_t& key)
+{
+    Iter it(lower_bound(key));
+    if (it.node == end().node || IsLess(key, it->key))
+        it = insert(it, Value(key, 0));
+    return it->data;
 }
 
 struct C_009e0480_s00a0ac10 { int FUN_009e0480(unsigned int, unsigned int); };
@@ -9837,110 +9909,129 @@ saKeyVector& saKeyVector::operator=(const saKeyVector& x)
     return *this;
 }
 
+// The compiler keeps the key in memory only when it sits in a struct of its own.
+struct CacheKey_00a0b260 {
+    uint64_t value;
+};
+static __forceinline uint64_t CacheKeyOf_00a0b260(const ResourceKey& key) { return ((uint64_t)key.group << 32) | key.instance; }
+static __forceinline void Assign_00a0b260(creature_instance_data*& held, creature_instance_data* instance)
+{
+    if (instance != held) {
+        creature_instance_data* const old = held;
+        if (instance)
+            ((S_00a17060*)instance)->f();
+        held = instance;
+        if (old)
+            ((nSPCreatureAnim::creature_instance_data*)old)->Release();
+    }
+}
+static __forceinline void PlaceEffect_00a0b260(effect& e, const effect_record& record)
+{
+    e.f0c = record.f0c;
+    e.f10 = record.f10;
+    e.f14 = record.f14;
+    e.f18 = record.f18;
+    e.f1c = record.f1c;
+    e.f20 = record.f20;
+    e.f24 = record.f24;
+    uint8_t* const active = &e.active;
+    *active = 1;
+}
+// eastl::vector<anim_creature*>::push_back
+static __forceinline void PushBack_00a0b260(SimpleVector& v, anim_creature* const& value)
+{
+    if (v.mpEnd < v.mpCapacity) {
+        anim_creature** const slot = v.mpEnd++;
+        if (slot)
+            *slot = value;
+    } else {
+        ((DecalCellVector*)&v)->DoInsertValue((DecalCell**)v.mpEnd, (DecalCell**)&value);
+    }
+}
+
 // @ 0x00a0b260
 anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, ResourceObject** pObj, const char* name, uint32_t userData, const vector_3* pos, const vector_4* rot, bool useCache)
 {
-    uint64_t cacheKey = 0;
-    CacheNode* it;
-    StaticPtr csdRef;                       // the reference owned by this function
-    AutoRefCount res;
-    bool found;
+    CacheKey_00a0b260 cacheKey;
+    cacheKey.value = 0;
     if (useCache) {
-        if (key) {
-            cacheKey = (uint64_t)key->instance | ((uint64_t)key->group << 32);
-        } else if (pObj) {
-            const ResourceObject* obj = *pObj;
-            cacheKey = (uint64_t)obj->key.instance | ((uint64_t)obj->key.group << 32);
-        } else if (name) {
-            cacheKey = (uint64_t)EA::Hash::FNV1_String8(name, 0x811c9dc5, 1) << 16;
-        } else {
+        if (key)
+            cacheKey.value = CacheKeyOf_00a0b260(*key);
+        else if (pObj)
+            cacheKey.value = CacheKeyOf_00a0b260((*pObj)->GetKey());
+        else if (name)
+            cacheKey.value = (uint64_t)EA::Hash::FNV1_String8(name, 0x811c9dc5, 1) << 16;
+        else
             return 0;
-        }
     }
 
-    creature_static_data* csd = 0;          // working pointer
-    res.mpObject = 0;
-    found = false;
+    StaticPtr csd;
+    AutoRefCount res;
+    bool found = false;
     if (useCache) {
-        ((RBTreeHead*)&cacheHolder->cache)->FindLower((void**)&it, (unsigned int*)&cacheKey);
-        if (it != (CacheNode*)((char*)cacheHolder + 0x1c)) {
+        CacheNode* it;
+        CacheHolder* const holder = cacheHolder;
+        ((RBTreeHead*)&holder->cache)->FindLower((void**)&it, (uint32_t*)&cacheKey.value);
+        CacheNode* const end = (CacheNode*)((char*)cacheHolder + 0x1c);
+        if (it != end) {
             creature_static_data* hit = it->value;
-            if (hit) {
-                csdRef.Reset(hit);
-                csd = hit;
-            }
+            csd.Hold(hit);
             found = true;
         }
     }
-    if (!csd) {
-        void* mem = operator new[](0x410, "Anim/World/new_csd", 0, 0, 0, 0);
-        if (mem) {
-            creature_static_data* fresh = ((creature_static_data*)mem)->Construct();
-            if (fresh) {
-                csdRef.Reset(fresh);
-                csd = fresh;
-            }
+    if (!csd.mp) {
+        void* const memory = operator new[](0x410, "Anim/World/new_csd", 0, 0, 0, 0);
+        creature_static_data* const fresh = memory ? ((creature_static_data*)memory)->Construct() : 0;
+        if (fresh) {
+            ((S_009b3450*)fresh)->f();
+            csd.mp = fresh;
         }
         bool ok;
-        bool resolved = false;
-        if (key) {
-            if (res.mpObject) {
-                IResource* old = res.mpObject;
-                res.mpObject = 0;
-                old->Release();
-            }
-            if (ResolveResource(key, (void**)&res.mpObject)) {
-                ok = InitCreatureStaticDataFromResource(csd, res.mpObject);
-                resolved = true;
-            }
-        }
-        if (!resolved) {
-            if (pObj)
-                ok = InitCreatureStaticDataFromResource(csd, (IResource*)*pObj);
-            else if (name)
-                ok = ReadCreatureStaticDataFromFile(csd, name);
-            else
-                ok = false;
-        }
-        if (!ok) {
-            if (res.mpObject) res.mpObject->Release();
-            if (csdRef.mp) ((nSPCreatureAnim::creature_static_data_s009c_1f60*)csdRef.mp)->Release();
+        if (key && (res.Reset(), ResolveResource(key, (void**)&res.mpObject)))
+            ok = InitCreatureStaticDataFromResource(csd.mp, res.mpObject);
+        else if (pObj)
+            ok = InitCreatureStaticDataFromResource(csd.mp, ((AutoRefCount*)pObj)->get());
+        else if (name)
+            ok = ReadCreatureStaticDataFromFile(csd.mp, name);
+        else
+            ok = false;
+        if (!ok)
             return 0;
-        }
         if (useCache) {
-            csd->cache_key = cacheKey;
-            ((StaticDataSlot*)((SL71*)&cacheHolder->cache)->v0ab90(&cacheKey))->SwapStaticData((CreatureStaticData**)&csdRef.mp);
+            csd.mp->cache_key = cacheKey.value;
+            CacheHolder* const holder = cacheHolder;
+            ((StaticDataSlot*)&(*(StaticDataMap*)&holder->cache)[cacheKey.value])->SwapStaticData((CreatureStaticData**)&csd.mp);
         } else {
-            csd->cache_key = 0;
+            csd.mp->cache_key = 0;
         }
     }
 
-    creature_instance_data* cid = 0;
-    void* cidMem = operator new[](0x1930, "Anim/World/new_cid", 0, 0, 0, 0);
-    if (cidMem) {
-        cid = ((creature_instance_data*)cidMem)->Construct();
-        if (cid) ((S_00a17060*)cid)->f();
-    }
-    InitInstance(csd, cid, *pos, *rot, data38);
+    void* const cidMemory = operator new[](0x1930, "Anim/World/new_cid", 0, 0, 0, 0);
+    creature_instance_data* const cid = cidMemory ? ((creature_instance_data*)cidMemory)->Construct() : 0;
+    if (cid)
+        ((S_00a17060*)cid)->f();
+    InitInstance(csd.mp, cid, *pos, *rot, data38);
 
     bool failed = false;
     if (world44 && flag48) {
         bool ok;
         if (key && (res.mpObject || ResolveResource(key, (void**)res.AsPPTypeParam()))) {
-            void* m = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
-            creature_model_inst* cmid = m ? ((creature_model_inst*)((creature_mesh_instance_data*)m)->ctor()) : 0;
-            cid->model = cmid;
-            ok = ((creature_mesh_instance_data*)cmid)->Bind(cid, (cIModelWorld*)world44, res.mpObject, (ResKey*)key, flag303a);
+            void* const memory = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
+            creature_mesh_instance_data* const mesh = memory ? ((creature_mesh_instance_data*)memory)->ctor() : 0;
+            cid->model = (creature_model_inst*)mesh;
+            cIModelWorld* const world = (cIModelWorld*)world44;
+            ok = mesh->Bind(cid, world, res.mpObject, (ResKey*)key, flag303a);
         } else if (pObj) {
-            void* m = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
-            creature_model_inst* cmid = m ? ((creature_model_inst*)((creature_mesh_instance_data*)m)->ctor()) : 0;
-            cid->model = cmid;
-            ok = ((creature_mesh_instance_data*)cmid)->Init(cid, (cIModelWorld*)world44, (CreatureMeshDesc*)pObj, flag303a != 0);
+            void* const memory = operator new[](0x3c, "Anim/World/new_cmid", 0, 0, 0, 0);
+            creature_mesh_instance_data* const mesh = memory ? ((creature_mesh_instance_data*)memory)->ctor() : 0;
+            cid->model = (creature_model_inst*)mesh;
+            cIModelWorld* const world = (cIModelWorld*)world44;
+            ok = mesh->Init(cid, world, (CreatureMeshDesc*)pObj, flag303a);
         } else {
             ok = false;
         }
         if (!ok) {
-            creature_model_inst* old = cid->model;
+            creature_model_inst* const old = cid->model;
             if (old) {
                 old->Destruct();
                 operator delete[](old);
@@ -9948,61 +10039,61 @@ anim_creature* AnimWorld::CreateCreatureController(const ResourceKey* key, Resou
             cid->model = 0;
             failed = true;
         } else {
-            uint32_t count = (uint32_t)(csd->effects_end - csd->effects_begin);
-            for (uint32_t i = 0; i < count; ++i) {
-                effect_record* rec = &csd->effects_begin[i];
-                IResource* tmp = 0;
-                if (EffectsSpawnThunk_009fc050(p4c, rec->key0, 0, 0, (void**)&tmp)) {
-                    effect* e = cid->AddEffect(0x782efd3, 1, 0);
-                    e->Init(tmp, rec->a, i);
-                    e->f0c = rec->f0c; e->f10 = rec->f10; e->f14 = rec->f14; e->f18 = rec->f18;
-                    e->f1c = rec->f1c; e->f20 = rec->f20; e->f24 = rec->f24;
-                    e->active = 1;
-                    e->f2c = rec->f08;
+            uint32_t i, count;
+            for (i = 0, count = csd.mp->effects_end - csd.mp->effects_begin; i < count; ++i) {
+                const effect_record& record = csd.mp->effects_begin[i];
+                IResource* spawned = 0;
+                void* const effects = p4c;
+                if (EffectsSpawnThunk_009fc050(effects, record.key0, 0, 0, (void**)&spawned)) {
+                    effect* const e = cid->AddEffect(0x782efd3, 1, 0);
+                    e->Init(spawned, record.a, i);
+                    PlaceEffect_00a0b260(*e, record);
+                    e->f2c = record.f08;
                 }
-                if (tmp) tmp->Release();
+                if (spawned)
+                    spawned->Release();
             }
         }
     }
 
     if (flag3039 && !found && useCache)
-        gBakedAnimManager->PostFeedback(csd, 1);
+        gBakedAnimManager->PostFeedback(csd.mp, 1);
 
-    anim_creature* ac = 0;
-    void* acMem = operator new[](0x19c, "Anim/World/new_ac", 0, 0, 0, 0);
-    if (acMem) ac = ((anim_creature*)acMem)->Construct(pos, rot);
-    creature_instance_data* oldInst = ac->instance;
-    if (cid != oldInst) {
-        if (cid) ((S_00a17060*)cid)->f();
-        ac->instance = cid;
-        if (oldInst) ((nSPCreatureAnim::creature_instance_data*)oldInst)->Release();
-    }
+    void* const acMemory = operator new[](0x19c, "Anim/World/new_ac", 0, 0, 0, 0);
+    anim_creature* ac = acMemory ? ((anim_creature*)acMemory)->Construct(pos, rot) : 0;
+    Assign_00a0b260(ac->instance, cid);
     ac->userData = userData;
     ac->world = this;
-    void* qbMem = operator new[](0xfd0, "Anim/World/new_qb", 0, 0, 0, 0);
-    queued_blender_s00a0_aca0* qb = qbMem ? ((queued_blender_s00a0_aca0*)qbMem)->Construct() : 0;
-    ac->blender = qb;
-    qb->Init(cid, gBakedAnimManager);
+    void* const blenderMemory = operator new[](0xfd0, "Anim/World/new_qb", 0, 0, 0, 0);
+    queued_blender_s00a0_aca0* const blender = blenderMemory ? ((queued_blender_s00a0_aca0*)blenderMemory)->Construct() : 0;
+    ac->blender = blender;
+    blender->Init(cid, gBakedAnimManager);
     ac->f18c = 0;
     ac->f188 = 0;
-    ac->creatureCount = (uint32_t)(creatures.mpEnd - creatures.mpBegin);
+    ac->creatureCount = creatures.size();
     ac->flags |= failed ? 2 : 0;
     const int none = -1;
     ac->f70 = none;
     ac->f6c = none;
-    ac->slotMask = 1u << ExtractBits(none + 3, 0x20007);
-    ac->f198++;
-    if (creatures.mpEnd < creatures.mpCapacity) {
-        anim_creature** e = creatures.mpEnd++;
-        if (e) *e = ac;
-    } else {
-        ((DecalCellVector*)&creatures)->DoInsertValue((DecalCell**)creatures.mpEnd, (DecalCell**)&ac);
+    // the bits of `left` under `mask`, packed together
+    uint32_t left = none + 3;
+    uint32_t mask = 0x20007;
+    uint32_t packed = 0;
+    uint32_t bit = 1;
+    while (left != 0 && mask != 0) {
+        const uint32_t rest = (mask - 1) & mask;
+        const uint32_t low = rest ^ mask;
+        packed |= ((low & left) != 0) ? bit : 0;
+        left &= ~low;
+        bit <<= 1;
+        mask = rest;
     }
+    ac->slotMask = 1u << packed;
+    ++ac->f198;
+    PushBack_00a0b260(creatures, ac);
     cid->root = ac;
     RegisterCreature(ac);
     ((nSPCreatureAnim::creature_instance_data*)cid)->Release();
-    if (res.mpObject) res.mpObject->Release();
-    if (csdRef.mp) ((nSPCreatureAnim::creature_static_data_s009c_1f60*)csdRef.mp)->Release();
     return ac;
 }
 

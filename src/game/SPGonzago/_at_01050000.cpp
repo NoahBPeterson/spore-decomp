@@ -73,6 +73,12 @@ struct XformMsg {
     XformMsg();
     XformMsg(const Vector3& pos, const Matrix33& rot)
         : mFlags(0), mCount(0), mPos(pos), mScale(1.0f), mMat(rot) {}
+    void SetPos(const Vector3& pos)
+    {
+        mPos = pos;
+        mFlags |= 4;
+        ++mCount;
+    }
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -676,17 +682,14 @@ inline SP::cGameNounManager::tGameDataVector* GetNouns_5bfb0(GameDataVectorFn3 a
     SP::cGameNounManager* nouns = SP::NounManager();
     return nouns->GetGameDataVector((GameDataVectorFn1)&CreateGameDataVector, (GameDataVectorFn2)&Fn_00d3d420, append, (GameDataVectorFn4)&FUN_00b1e500, type);
 }
-struct Row_5bfb0 { float x, y, z; };
-struct Rows_5bfb0 { Row_5bfb0 mRow[3]; Rows_5bfb0() {}  Rows_5bfb0(const Matrix33& o) { const float* s = (const float*)&o; mRow[0].x = s[0]; mRow[0].y = s[1]; mRow[0].z = s[2]; mRow[1].x = s[3]; mRow[1].y = s[4]; mRow[1].z = s[5]; mRow[2].x = s[6]; mRow[2].y = s[7]; mRow[2].z = s[8]; } void Set(const Rows_5bfb0& o) { mRow[0] = o.mRow[0]; mRow[1] = o.mRow[1]; mRow[2] = o.mRow[2]; } };
-struct EffectTransform_5bfb0 {
-    uint16_t mFlags;
-    uint16_t mCount;
-    Vector3  mPos;
-    float    mScale;
-    Rows_5bfb0 mMat;
-    __forceinline EffectTransform_5bfb0() : mFlags(0), mCount(0), mPos(g_effectPosition), mScale(1.0f) { const Rows_5bfb0 m(g_effectRotation); mMat.Set(m); }
-    void SetPos(const Vector3& p) { mPos = p; mFlags |= 4; ++mCount; }
-};
+
+__forceinline XformMsg::XformMsg()
+    : mFlags(0), mCount(0), mPos(g_effectPosition), mScale(1.0f)
+{
+    mMat.xAxis = Vector3(g_effectRotation.xAxis);
+    mMat.yAxis = Vector3(g_effectRotation.yAxis);
+    mMat.zAxis = Vector3(g_effectRotation.zAxis);
+}
 
 // @ 0x0105bfb0
 bool cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& position, int a3)
@@ -739,9 +742,9 @@ bool cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
             EA::AutoRefCount<cEffectInstance> effect;
             ((cEffectsManager*)SP::EffectsManager())->CreateEffectAt(0x20316487, 0, effect.AsPPTypeParam());
             if (effect) {
-                EffectTransform_5bfb0 msg;
+                XformMsg msg;
                 msg.SetPos(*location->GetPosition());
-                effect->SetXform((const XformMsg*)&msg);
+                effect->SetXform(&msg);
                 effect->Enable(0);
             }
         }

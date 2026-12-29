@@ -152,6 +152,9 @@ EditorVec3 kSPEditorRightAxis;    // 0x015e9330
 EditorVec3 kSPEditorForwardAxis;  // 0x015e9384
 bool IntersectRayPlane(const EditorVec3* origin, const EditorVec3* direction, const EditorPlane* plane, float* t);  // 0x0044e640
 
+#define EASTL_FILE                                                            \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
 struct EditorVectorAllocator {
   uint32_t mData[2];
   void deallocate(void* p, uint32_t) {
@@ -161,6 +164,11 @@ struct EditorVectorAllocator {
 };
 
 template <typename T>
+__forceinline T* CopyFloats(const T* first, const T* last, T* dest) {
+  return static_cast<T*>(memcpy(dest, first, (size_t)((uintptr_t)last - (uintptr_t)first))) + (last - first);
+}
+
+template <typename T>
 class EditorVector {
  public:
   T* mpBegin;
@@ -168,6 +176,13 @@ class EditorVector {
   T* mpCapacity;
   EditorVectorAllocator mAllocator;
   EditorVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline EditorVector(const EditorVector& x) {
+    const uint32_t n = uint32_t(x.mpEnd - x.mpBegin);
+    mpBegin = n ? static_cast<T*>(operator new(n * sizeof(T), "Editor", 0, 0, EASTL_FILE, 0xd1)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    mpEnd = CopyFloats(x.mpBegin, x.mpEnd, mpBegin);
+  }
   ~EditorVector() {
     if (mpBegin)
       mAllocator.deallocate(mpBegin, uint32_t(mpCapacity - mpBegin));
@@ -393,7 +408,9 @@ class cISPEditorBadnessCalculator {
  public:
   virtual void AddRef();
   virtual void Release();
-  PV(2) PV(3) PV(4) PV(5)
+  PV(2) PV(3)
+  virtual float CalculateBadness(EditorLimbJoint* joint, cSPVector3 position, cSPVector3 rayStart, cSPVector3 rayDirection);  // +0x10
+  PV(5)
   virtual bool IsEnabled();  // +0x18
 };
 
@@ -454,6 +471,8 @@ struct cSPEditortLimbTry {
   EditorVec3 mLoc;                      // +0x00
   float mBadness;                       // +0x0c
   EditorVector<float> mDebugVals;       // +0x10
+  cSPEditortLimbTry() {}
+  __forceinline cSPEditortLimbTry(const cSPEditortLimbTry& x) : mLoc(static_cast<const Vec3f&>(x.mLoc)), mBadness(x.mBadness), mDebugVals(x.mDebugVals) {}
   cSPEditortLimbTry& operator=(const cSPEditortLimbTry& x);
 };
 
@@ -845,8 +864,6 @@ struct Ent
 extern const float g_1447a38;    // 1.6651092f
 static float g_166c7d4 = -13.81551075f;  // exp clamp threshold (0x0166c7d4 = logf(1e-6f))
 extern int         g_15509f0;
-#define EASTL_FILE                                                            \
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 #define GAIT_NAME "Anim/gait/untagged"
 #define GAIT_ALLOC(n) operator new((n), GAIT_NAME, 0, 0, EASTL_FILE, 0xd1)
 struct SA_s009d_63e0 {
@@ -972,6 +989,10 @@ template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) 
 // ============================================================================
 // Function definitions
 // ============================================================================
+
+__forceinline cSPVector3 ScaleBy(const Vec3f& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
+__forceinline cSPVector3 Plus(Vec3f a, Vec3f b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline cSPVector3 Minus(Vec3f a, Vec3f b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 
 // @ 0x005adb00
 namespace SP {
@@ -1269,6 +1290,50 @@ cSPEditortLimbTry& cSPEditortLimbTry::operator=(const cSPEditortLimbTry& x)
   mBadness = x.mBadness;
   *(FloatVec*)&mDebugVals = *(const FloatVec*)&x.mDebugVals;
   return *this;
+}
+
+// @ 0x005aed80
+cSPEditortLimbTry cSPEditorManipulationLimb::PickOptimalPointOnLine(EditorLimbJoint* joint, EditorVec3 lineStart, EditorVec3 lineEnd,
+                                                                    int numTries, cSPEditortLimbTry* tries, cSPEditortLimbTry* worstTry,
+                                                                    int* bestIndex)
+{
+  int best = -1;
+  int worst = -1;
+  if (mBadnessCalculator) {
+    cSPVector3 rayStart, rayDirection;
+    ((EditorApp*)App())->GetViewer()->GetWorldRayFromScreenCoords(mX, mY, &rayStart, &rayDirection);
+
+    int start = 0;
+    const float startSide = lineStart.x < 0.0f ? -1.0f : 1.0f;
+    const float endSide = lineEnd.x < 0.0f ? -1.0f : 1.0f;
+    const bool crosses = startSide != endSide ? true : joint->mJointBlock->mFlags.test(15);
+    if (crosses) {
+      // The line crosses the symmetry plane: try the crossing first.
+      const cSPVector3 line = Minus(lineEnd, lineStart);
+      const float length = Sqrt(line.z * line.z + line.y * line.y + line.x * line.x);
+      const cSPVector3 unit = ScaleBy(line, 1.0f / length);
+      const float t = -(lineStart.x / unit.x);
+      tries[0].mLoc = Plus(lineStart, ScaleBy(unit, t));
+      tries[0].mBadness = mBadnessCalculator->CalculateBadness(joint, tries[0].mLoc, rayStart, (const cSPVector3&)unit);
+      best = 0;
+      worst = 0;
+      start = 1;
+    }
+    for (int i = start; i < numTries; ++i) {
+      const float t = float(i - start) / float(numTries - start - 1);
+      cSPEditortLimbTry& current = tries[i];
+      current.mLoc = Plus(lineEnd, ScaleBy(Minus(lineStart, lineEnd), t));
+      const float badness = mBadnessCalculator->CalculateBadness(joint, current.mLoc, rayStart, rayDirection);
+      current.mBadness = badness;
+      if (best == -1 || tries[best].mBadness > badness)
+        best = i;
+      if (worst == -1 || badness > tries[worst].mBadness)
+        worst = i;
+    }
+  }
+  *bestIndex = best;
+  *worstTry = tries[worst];
+  return tries[best];
 }
 }  // namespace SP
 
@@ -2357,7 +2422,7 @@ Vec4f* RetailDynamicsFoot::SampleBlendPos(Vec4f* out, float t)
     return out;
 }
 // @ 0x009ceec0
-Vec4f* RetailDynamicsFoot::SampleBlendRot(Vec4f* out, float t)
+Vec3f* RetailDynamicsFoot::SampleBlendRot(Vec3f* out, float t)
 {
     float a[0x16];
     float b[0x16];
@@ -5608,100 +5673,6 @@ void RetailDynamicsFoot::UpdateSpin(RetailGaitParams* p, float step, float blend
     }
 }
 
-// @ 0x009d5600
-void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
-{
-    Vec4f* curOrient = &orient;
-    *curOrient = orient2;
-
-    if (creature->static_data->mDisableFlag != 0)
-        return;
-    RetailBodyStatic* body = creature->bodies[index].static_data;
-    if (body->Caps()->IsInTable(0x74667370, 0))
-        return;
-
-    float velZ = creature->f160c;
-    float velX = creature->f1604;
-    float velY = creature->f1608;
-    float angVel = creature->f161c;
-
-    float localX = velX - rest_angle[1] * angVel;
-    float localY = rest_angle[0] * angVel + velY;
-    float localZ = velZ;
-
-    float qx = orient2.x, qy = orient2.y, qz = orient2.z, qw = orient2.w;
-    float axisX = (qz * qy + qw * qx) * kTwoFloat;
-    float axisY = DAT_01485720 - (qz * qz + qx * qx) * kTwoFloat;
-    float axisZ = (qy * qx - qz * qw) * kTwoFloat;
-    float dot = (-axisX * localZ + -axisY * localY) + -axisZ * localX;
-
-    if (dot < kZeroFloat)
-        a = DAT_01485720 - a;
-
-    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
-        Vec4f rotOut;
-        SampleBlendRot(&rotOut, (DAT_01485720 - phase) * kCurveTimeScale * a);
-
-        RotateQuatZ(curOrient, SignThreshold(rest_angle[0]) * localZ + ff0);
-
-        float t;
-        if (kEnableFootRoll != 0) {
-            float den = localY * localY + localX * localX;
-            float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-            t = (p->f_dc * rotOut.x) * f10;
-        } else {
-            t = kZeroFloat;
-        }
-
-        Vec4f qb, out, *r;
-        qb.x = sinf(t * kHalfFloat);
-        qb.y = kZeroFloat;
-        qb.z = kZeroFloat;
-        qb.w = cosf(t * kHalfFloat);
-        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
-        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
-
-        if (kEnableFootRoll != 0)
-            SetBendAngle(p, a, t);
-
-        float s2 = SignThreshold(rest_angle[0]);
-        float ang = (s2 * localY) * kHalfFloat;
-        Vec4f qb2;
-        qb2.x = kZeroFloat;
-        qb2.y = sinf(ang);
-        qb2.z = kZeroFloat;
-        qb2.w = cosf(ang);
-        r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
-        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
-        return;
-    }
-
-    RotateQuatZ(curOrient, ff0);
-
-    float t;
-    if (kEnableFootRoll != 0) {
-        float den = localY * localY + localX * localX;
-        float f10 = (den <= kEpsilonSmall) ? kZeroFloat : (dot / den) * dot;
-        t = ((((a - p->f_6c) * (a - DAT_01485720)) * p->f_dc) * p->f_68) * f10 * a;
-    } else {
-        t = kZeroFloat;
-    }
-
-    float qx1 = curOrient->x, qy1 = curOrient->y, qz1 = curOrient->z, qw1 = curOrient->w;
-    float sn = sinf(t * kHalfFloat);
-    float cs = cosf(t * kHalfFloat);
-    Vec4f qb;
-    qb.x = sn; qb.y = kZeroFloat; qb.z = kZeroFloat; qb.w = cs;
-    float w = qw1, x = qx1, y = qy1, z = qz1;
-    curOrient->x = ((x * cs + w * sn) - z * 0.0f) + y * 0.0f;
-    curOrient->y = ((y * cs + w * 0.0f) - x * sn) + z * 0.0f;
-    curOrient->z = ((z * cs + w * 0.0f) + x * 0.0f) - y * sn;
-    curOrient->w = ((w * cs - x * 0.0f) - y * 0.0f) - z * sn;
-
-    if (kEnableFootRoll != 0)
-        SetBendAngle(p, a, t);
-}
-
 // The walk velocity where the foot stands: the body's own plus what its spin adds.
 struct FootVelocity {
     float x, y, z, w;
@@ -5752,6 +5723,91 @@ static __forceinline void RotateQuatY(Vec4f& q, float angle)
     q.w = turned.w;
 }
 
+// @ 0x009d5600
+void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
+{
+    Vec4f& curOrient = orient;
+    curOrient.x = orient2.x;
+    curOrient.y = orient2.y;
+    curOrient.z = orient2.z;
+    curOrient.w = orient2.w;
+
+    RetailCreatureInstance* owner = creature;
+    if (owner->static_data->mDisableFlag != 0)
+        return;
+    RetailBodyInstance* __restrict body = &owner->bodies[index];
+    if (body->static_data->Caps()->IsInTable(0x74667370, 0))
+        return;
+
+    Vec3f walkVelocity;
+    walkVelocity.x = owner->f1604;
+    walkVelocity.y = owner->f1608;
+    walkVelocity.z = owner->f160c;
+    const float spin = owner->f161c;
+    const float spinX = rest_angle[1] * spin;
+    const float spinY = rest_angle[0] * spin;
+    Vec3f velocity;
+    velocity.x = walkVelocity.x - spinX;
+    velocity.y = spinY + walkVelocity.y;
+    velocity.z = walkVelocity.z;
+
+    const float dot = Dot(Negated(AxisY(orient2)), velocity.z, velocity.y, velocity.x);
+    const float blend = dot >= 0.0f ? a : 1.0f - a;
+    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
+        float roll, pitch, yaw;
+        {
+            Vec3f rotOut;
+            SampleBlendRot(&rotOut, (1.0f - phase) * kCurveTimeScale * blend);
+            roll = rotOut.x;
+            pitch = rotOut.y;
+            yaw = rotOut.z;
+        }
+        RotateQuatZ(&curOrient, SignOrZero(rest_angle[0]) * yaw + ff0);
+
+        float bend;
+        if (kEnableFootRoll != 0) {
+            const float speedSq = velocity.y * velocity.y + velocity.x * velocity.x;
+            const float along = speedSq > kEpsilonSmall ? (dot / speedSq) * dot : 0.0f;
+            bend = (p->f_dc * roll) * along;
+        } else {
+            bend = 0.0f;
+        }
+        RotateQuatX(curOrient, bend);
+        if (kEnableFootRoll != 0)
+            SetBendAngle(p, blend, bend);
+        RotateQuatY(curOrient, SignOrZero(rest_angle[0]) * pitch);
+        return;
+    }
+    RotateQuatZ(&curOrient, ff0);
+
+    float bend;
+    if (kEnableFootRoll != 0) {
+        const float speedSq = velocity.y * velocity.y + velocity.x * velocity.x;
+        const float along = speedSq > kEpsilonSmall ? (dot / speedSq) * dot : 0.0f;
+        bend = ((((blend - p->f_6c) * (blend - 1.0f)) * p->f_dc) * p->f_68) * along * blend;
+    } else {
+        bend = 0.0f;
+    }
+
+    const float half = bend * 0.5f;
+    Vec4f by;
+    by.x = sinf(half);
+    by.y = 0.0f;
+    by.z = 0.0f;
+    by.w = cosf(half);
+    Vec4f out;
+    out.x = curOrient.x * by.w + curOrient.w * by.x - curOrient.z * by.y + curOrient.y * by.z;
+    out.y = curOrient.y * by.w + curOrient.z * by.x + curOrient.w * by.y - curOrient.x * by.z;
+    out.z = curOrient.z * by.w - curOrient.y * by.x + curOrient.x * by.y + curOrient.w * by.z;
+    out.w = curOrient.w * by.w - curOrient.x * by.x - curOrient.y * by.y - curOrient.z * by.z;
+    curOrient.x = out.x;
+    curOrient.y = out.y;
+    curOrient.z = out.z;
+    curOrient.w = out.w;
+    if (kEnableFootRoll != 0)
+        SetBendAngle(p, blend, bend);
+}
+
 // @ 0x009d5b50
 void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
 {
@@ -5779,7 +5835,7 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
         const float blend = dot >= 0.0f ? a : 1.0f - a;
         float roll, pitch, yaw;
         {
-            Vec4f rotOut;
+            Vec3f rotOut;
             SampleBlendRot(&rotOut, (1.0f - (1.0f - blend) * phase) * kCurveTimeScale);
             roll = rotOut.x;
             pitch = rotOut.y;

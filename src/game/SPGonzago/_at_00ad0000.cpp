@@ -513,6 +513,7 @@ struct Vector3_s0059aed0 {
     __forceinline Vector3_s0059aed0() {}
     __forceinline Vector3_s0059aed0(const Vector3_s0059aed0& o) : x(o.x), y(o.y), z(o.z) {}
     __forceinline Vector3_s0059aed0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    __forceinline void Set(const Vector3_s0059aed0& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct cQuat {
     float x, y, z, w;
@@ -528,6 +529,25 @@ __forceinline Vector3_s0059aed0 operator+(const Vector3_s0059aed0& a, const Vect
 __forceinline Vector3_s0059aed0 operator-(const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
 {
     return Vector3_s0059aed0(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// Three spellings of the same sum.  cl orders the operands of each addition by how the sum was inlined, and retail's
+// order differs from one switch case to the next; which case uses which spelling was found by trying them.
+__forceinline Vector3_s0059aed0 Add(const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
+{
+    Vector3_s0059aed0 sum(a.x + b.x, a.y + b.y, a.z + b.z);
+    return sum;
+}
+__forceinline Vector3_s0059aed0 AddThroughOperator(const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
+{
+    return a + b;
+}
+__forceinline Vector3_s0059aed0 AddComponents(const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
+{
+    float x = a.x + b.x;
+    float y = a.y + b.y;
+    float z = a.z + b.z;
+    return Vector3_s0059aed0(x, y, z);
 }
 
 extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
@@ -594,9 +614,8 @@ struct cPlanetModel {
 };
 inline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }                                    // 0x00B3D350
 
-Vector3_s0059aed0 RotateByQuaternion_s00ad0000(const Vector3_s0059aed0& v, const cQuat& q);      // 0x0059AED0
-cQuat Quaternion_s00ad0000FromMatrix(const Matrix3& m);                      // 0x0046D660
-inline Matrix3* Matrix3FromFacingAndUp(Matrix3* dst, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { return (Matrix3*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)dst, (const ::rw::math::fpu::Vector3Template<float, 0>&)facing, (const ::rw::math::fpu::Vector3Template<float, 0>&)up); }   // 0x0069B440
+Vector3_s0059aed0 RotateByQuaternion(const Vector3_s0059aed0& v, const cQuat& q);      // 0x0059AED0
+cQuat QuaternionFromMatrix(const Matrix3& m);                      // 0x0046D660
 
 struct cTransform_s00ad0000able {
     V(00); V(04); V(08); V(0c); V(10); V(14); V(18); V(1c); V(20); V(24); V(28);
@@ -640,29 +659,15 @@ __forceinline void ScaleBy(Vector3_s0059aed0& v, float s)
     v.z = s * v.z;
 }
 
-static __forceinline const Vector3_s0059aed0& Normalized(Vector3_s0059aed0* out, const Vector3_s0059aed0& v)
-{
-    return *(const Vector3_s0059aed0*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)&v);
-}
+// 0x00449C20, called through its real signature: it returns the vector by value.
+typedef Vector3_s0059aed0 (*NormalizedFn)(const Vector3_s0059aed0& v);
+#define Normalized ((NormalizedFn)::SP::normalized_safe)
+// 0x0069B440
+typedef Matrix3* (*FacingAndUpFn)(Matrix3* dst, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up);
 
-struct Vector3Data { float x, y, z; };
 static __forceinline cGameObject* CastObject(cGameObject* o)
 {
     return o ? o->Cast(0x17f243b) : 0;
-}
-
-static __forceinline void SetSum(Vector3_s0059aed0* out, const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
-{
-    Vector3Data sum = { a.x + b.x, a.y + b.y, a.z + b.z };
-    out->x = sum.x; out->y = sum.y; out->z = sum.z;
-}
-
-template <class T>
-static __forceinline void AddPosition(Vector3_s0059aed0* out, const Vector3_s0059aed0& r, T* obj)
-{
-    const Vector3_s0059aed0* pos = obj->GetPosition();
-    Vector3Data sum = { r.x + pos->x, r.y + pos->y, r.z + pos->z };
-    out->x = sum.x; out->y = sum.y; out->z = sum.z;
 }
 
 // @ 0x00AD2AE0
@@ -693,7 +698,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
         return out;
     case 1: {
         const Vector3_s0059aed0* pos = target->GetPosition();
-        SetSum(out, *pos, RotateByQuaternion_s00ad0000(v, *target->GetOrientation()));
+        out->Set(Add(*pos, RotateByQuaternion(v, *target->GetOrientation())));
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
@@ -703,8 +708,8 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
             return out;
         XformMsg msg;
         ref->GetTransform_s00ad0000(&msg);
-        cQuat q = Quaternion_s00ad0000FromMatrix(msg.mMatrix);
-        SetSum(out, RotateByQuaternion_s00ad0000(*offset, q), msg.mPosition);
+        cQuat q = QuaternionFromMatrix(msg.mMatrix);
+        out->Set(Add(RotateByQuaternion(*offset, q), msg.mPosition));
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
@@ -712,28 +717,28 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb45e);
         cHerd_s00ad0000* herd = ((cCreatureLike*)o)->GetHerd();
         cQuat q = planet->BuildSurfaceOrientation(*herd->GetPosition());
-        AddPosition(out, RotateByQuaternion_s00ad0000(v, q), herd);
+        out->Set(Add(*herd->GetPosition(), RotateByQuaternion(v, q)));
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
     case 4: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeAux* aux = ((cCitizen*)o)->GetTribe()->GetAux();
-        AddPosition(out, RotateByQuaternion_s00ad0000(v, *aux->mTransform_s00ad0000.GetOrientation()), &aux->mTransform_s00ad0000);
+        out->Set(AddThroughOperator(*aux->mTransform_s00ad0000.GetPosition(), RotateByQuaternion(v, *aux->mTransform_s00ad0000.GetOrientation())));
         *out = planet->ClampToSurface(*out);
         return out;
     }
     case 5: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeWithTransform_s00ad0000* tribe = ((cCitizenB*)o)->GetTribe();
-        AddPosition(out, RotateByQuaternion_s00ad0000(v, *tribe->mTransform_s00ad0000.GetOrientation()), &tribe->mTransform_s00ad0000);
+        out->Set(AddComponents(*tribe->mTransform_s00ad0000.GetPosition(), RotateByQuaternion(v, *tribe->mTransform_s00ad0000.GetOrientation())));
         *out = planet->ClampToSurface(*out);
         return out;
     }
     case 6: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeWithTransform_s00ad0000* city = ((cCitizenB*)o)->GetCity();
-        AddPosition(out, RotateByQuaternion_s00ad0000(v, *city->mTransform_s00ad0000.GetOrientation()), &city->mTransform_s00ad0000);
+        out->Set(AddThroughOperator(*city->mTransform_s00ad0000.GetPosition(), RotateByQuaternion(v, *city->mTransform_s00ad0000.GetOrientation())));
         *out = planet->ClampToSurface(*out);
         return out;
     }
@@ -741,7 +746,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 8: {
         cActionTarget named;
         if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
-            AddPosition(out, RotateByQuaternion_s00ad0000(v, *named.GetOrientation()), &named);
+            out->Set(AddThroughOperator(*named.GetPosition(), RotateByQuaternion(v, *named.GetOrientation())));
             *out = planet->ProjectToSurface(*out, 0);
         }
         return out;
@@ -752,16 +757,16 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
         if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
-                const Vector3_s0059aed0* tp = named.GetPosition();
-                Vector3Data diff = { tp->x - out->x, tp->y - out->y, tp->z - out->z };
                 Matrix3 m;
                 {
-                    Vector3_s0059aed0 up, facing;
-                    Matrix3FromFacingAndUp(&m, Normalized(&facing, *(const Vector3_s0059aed0*)&diff), Normalized(&up, *out));
+                    const Vector3_s0059aed0* tp = named.GetPosition();
+                    Vector3_s0059aed0 diff;
+                    diff.Set(*tp - *out);
+                    ((FacingAndUpFn)::SP::Matrix3FromFacingAndUp)(&m, Normalized(diff), Normalized(*out));
                 }
                 {
-                    cQuat q = Quaternion_s00ad0000FromMatrix(m);
-                    SetSum(out, *out, RotateByQuaternion_s00ad0000(v, q));
+                    cQuat q = QuaternionFromMatrix(m);
+                    out->Set(AddComponents(*out, RotateByQuaternion(v, q)));
                 }
                 *out = planet->ProjectToSurface(*out, 0);
             }
@@ -771,6 +776,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     }
     return out;
 }
+#undef Normalized
 } // namespace s00ad2ae0
 
 namespace s00ad3190 {
@@ -1590,8 +1596,15 @@ struct cAnimNode
     {
         mpNext = pos;
         mpPrev = pos->mpPrev;
-        pos->mpPrev->mpNext = this;
-        pos->mpPrev = this;
+        // The empty and nonempty cases link the same way. Keeping them
+        // separate until tail merging sets up the scratch register for front().
+        if (pos->mpPrev == pos) {
+            pos->mpPrev->mpNext = this;
+            pos->mpPrev = this;
+        } else {
+            pos->mpPrev->mpNext = this;
+            pos->mpPrev = this;
+        }
     }
     __forceinline void remove()
     {

@@ -2586,7 +2586,7 @@ struct GlyphVector {
     unsigned int mPad14;
     GlyphTextureInfo mBuffer[256];           // +0x18
 
-    GlyphVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 256), mpPoolBegin(mBuffer) {}
+    GlyphVector() { mpPoolBegin = mBuffer; mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 256; }
     ~GlyphVector() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
     __forceinline void DoInsertValue(GlyphTextureInfo* position, const GlyphTextureInfo& value)
     { ((GlyphVec*)this)->InsertAt(position, (void*)&value); }
@@ -2601,13 +2601,13 @@ struct GlyphVector {
     }
     __forceinline void erase_front(GlyphTextureInfo* last)
     {
-        GlyphTextureInfo* first = mpBegin;
-        if (first != last) {
-            GlyphTextureInfo* dst = first;
-            for (GlyphTextureInfo* src = last; src != mpEnd; ++src, ++dst)
-                *dst = *src;
-            mpEnd -= (last - first);
-        }
+        GlyphTextureInfo* const first = mpBegin;
+        const GlyphTextureInfo* const end = mpEnd;
+        GlyphTextureInfo* dst = first;
+        const GlyphTextureInfo* src = last;
+        while (src != end)
+            *dst++ = *src++;
+        mpEnd -= (last - first);
     }
 };
 
@@ -2648,46 +2648,40 @@ int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned i
         rows[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
         rows[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
         rows[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        rows[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
+        rows[3] = _mm_setzero_ps();
         SetTransform(rows, 4);
 
-        const GlyphDisplayEntry* pEnd = pGDEArray + nGDECount;
-        const GlyphDisplayEntry* pBatchBegin = pGDEArray;
-        for (const GlyphDisplayEntry* pGDE = pGDEArray; pGDE < pEnd; ++pGDE) {
-            const GlyphDisplayEntry* pNext = pGDE + 1;
+        // pGDEArray itself moves on to the first entry not drawn yet
+        for (const GlyphDisplayEntry *pGDE = pGDEArray, *pEnd = pGDEArray + nGDECount; pGDE < pEnd; ++pGDE) {
             GlyphTextureInfo* pInfo = &glyphArray.push_back();
 
             if (!mpGlyphCache->GetGlyphTextureInfo(pGDE->mpFont, pGDE->mGlyphId, *pInfo)) {
                 const GlyphBitmap* pBitmap;
                 if (pGDE->mpFont->RenderGlyphBitmap(&pBitmap, pGDE->mGlyphId, 0, 0.0f, 0.0f)) {
-                    GlyphCache* pCache = mpGlyphCache;
-                    pCache->BeginUpdate(pCache->GetTextureInfo(0));
+                    mpGlyphCache->BeginUpdate(mpGlyphCache->GetTextureInfo(0));
                     mpGlyphCache->AddGlyphTexture(pGDE->mpFont, pGDE->mGlyphId, pBitmap->mpData,
                                                   pBitmap->mnWidth, pBitmap->mnHeight, pBitmap->mnStride,
                                                   pBitmap->mBitmapFormat, *pInfo);
-                    pCache = mpGlyphCache;
-                    pCache->EndUpdate(pCache->GetTextureInfo(0));
+                    mpGlyphCache->EndUpdate(mpGlyphCache->GetTextureInfo(0));
                     pGDE->mpFont->DoneGlyphBitmap(pBitmap);
                 }
             }
 
             TextureInfo* pTexture = pInfo->mpTextureInfo;
-            bool bNewTexture = (pCurrentTexture != 0 && pCurrentTexture != pTexture);
-            const GlyphDisplayEntry* pBatchEnd = pGDE;
-            bool bLast = (pNext == pEnd);
+            const bool bNewTexture = (pCurrentTexture != 0 && pCurrentTexture != pTexture);
+            const bool bLast = (pGDE + 1 == pEnd);
             if (bLast)
-                pBatchEnd = pNext;
-
+                ++pGDE;
             if (bNewTexture || bLast) {
-                int nGlyphs = (int)(pBatchEnd - pBatchBegin);
+                const int nGlyphs = (int)(pGDE - pGDEArray);
                 pCurrentTexture = pTexture;
-                (*mppCompiledState)->Dispatch();
+                const GlyphTextureInfo* pCached = glyphArray.mpBegin;
+                mppCompiledState[1]->Dispatch();
                 rw::graphics::ActiveState::SetTexture(0, (const rw::graphics::Raster*)pTexture->mTexture);
                 gRasterDelta |= 1;
                 SetPrimitive(3, 2);
 
                 int nDone = 0;
-                const GlyphTextureInfo* pCached = glyphArray.mpBegin;
                 while (nDone < nGlyphs) {
                     Vertex* pVertex;
                     int nStride;
@@ -2695,35 +2689,35 @@ int Render_RenderWare::DrawGlyphs(const GlyphDisplayEntry* pGDEArray, unsigned i
                     int nQuads = nVerts / 4;
                     if (nQuads == 0 || nStride != 0x18)
                         break;
-                    const GlyphDisplayEntry* pQuadEnd = pBatchBegin + nQuads;
-                    for (; pBatchBegin != pQuadEnd; ++pBatchBegin, ++pCached) {
+                    float* pOut = (float*)pVertex;
+                    const GlyphDisplayEntry* pQuadEnd = pGDEArray + nQuads;
+                    for (; pGDEArray != pQuadEnd; ++pCached, ++pGDEArray) {
                         if (bPerGlyphColor)
                             color = pColorArray[nColorIndex++];
-                        pVertex[0].x = (float)(int)pBatchBegin->mfX1 - fOffset;
-                        pVertex[0].y = (float)(int)pBatchBegin->mfY1 - fOffset;
-                        pVertex[0].z = 0.0f;
-                        pVertex[0].color = color;
-                        pVertex[0].u = pCached->mX1;
-                        pVertex[0].v = pCached->mY1;
-                        pVertex[1].x = (float)(int)pBatchBegin->mfX2 - fOffset;
-                        pVertex[1].y = (float)(int)pBatchBegin->mfY1 - fOffset;
-                        pVertex[1].z = 0.0f;
-                        pVertex[1].color = color;
-                        pVertex[1].u = pCached->mX2;
-                        pVertex[1].v = pCached->mY1;
-                        pVertex[2].x = (float)(int)pBatchBegin->mfX2 - fOffset;
-                        pVertex[2].y = (float)(int)pBatchBegin->mfY2 - fOffset;
-                        pVertex[2].z = 0.0f;
-                        pVertex[2].color = color;
-                        pVertex[2].u = pCached->mX2;
-                        pVertex[2].v = pCached->mY2;
-                        pVertex[3].x = (float)(int)pBatchBegin->mfX1 - fOffset;
-                        pVertex[3].y = (float)(int)pBatchBegin->mfY2 - fOffset;
-                        pVertex[3].z = 0.0f;
-                        pVertex[3].color = color;
-                        pVertex[3].u = pCached->mX1;
-                        pVertex[3].v = pCached->mY2;
-                        pVertex += 4;
+                        *pOut++ = (float)(int)pGDEArray->mfX1 - fOffset;
+                        *pOut++ = (float)(int)pGDEArray->mfY1 - fOffset;
+                        *pOut++ = 0.0f;
+                        *(unsigned int*)pOut++ = color;
+                        *pOut++ = pCached->mX1;
+                        *pOut++ = pCached->mY1;
+                        *pOut++ = (float)(int)pGDEArray->mfX2 - fOffset;
+                        *pOut++ = (float)(int)pGDEArray->mfY1 - fOffset;
+                        *pOut++ = 0.0f;
+                        *(unsigned int*)pOut++ = color;
+                        *pOut++ = pCached->mX2;
+                        *pOut++ = pCached->mY1;
+                        *pOut++ = (float)(int)pGDEArray->mfX2 - fOffset;
+                        *pOut++ = (float)(int)pGDEArray->mfY2 - fOffset;
+                        *pOut++ = 0.0f;
+                        *(unsigned int*)pOut++ = color;
+                        *pOut++ = pCached->mX2;
+                        *pOut++ = pCached->mY2;
+                        *pOut++ = (float)(int)pGDEArray->mfX1 - fOffset;
+                        *pOut++ = (float)(int)pGDEArray->mfY2 - fOffset;
+                        *pOut++ = 0.0f;
+                        *(unsigned int*)pOut++ = color;
+                        *pOut++ = pCached->mX1;
+                        *pOut++ = pCached->mY2;
                     }
                     CommitVertices();
                     nDone += nQuads;

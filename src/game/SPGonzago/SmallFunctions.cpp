@@ -4362,7 +4362,7 @@ float cSpaceRelationshipTuning_s0104_0860::TuningGetThreshold() { return field; 
 
 // @ 0x010408b0
 extern char g_015b84f0;
-void* EffectRegistry_s00ff9800() { return &g_015b84f0; }
+void* GetEffectRegistry() { return &g_015b84f0; }
 
 // @ 0x0104bd80
 #pragma pack(push, 1)

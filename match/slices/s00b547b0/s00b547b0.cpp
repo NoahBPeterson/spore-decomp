@@ -50,13 +50,12 @@ public:
 class __declspec(align(16)) hkVector4 {
 public:
     hkReal x, y, z, w;
-    hkVector4() {}
-    hkVector4(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { x = a; y = b; z = c; w = d; }
 };
 
 class hkShape : public hkReferencedObject {
 public:
     int m_userData;
+    virtual void _reserved();
     virtual int getType() const;                                     // +0x8 (slot 2)
 };
 class hkConvexShape : public hkShape { public: hkReal m_radius; };  // +0xc
@@ -92,11 +91,21 @@ extern const hkReal kMinExtent;                 // 0x01569B00
 extern const hkReal kRadiusBias;                // 0x01569AB0
 
 // Per-type flag table: hkShapeTypeInfo* at global+0x80, flags dword per shape type at +0x10c.
-struct ShapeTypeTable { uint32_t pad[0x10c / 4]; uint32_t flags[1]; };
+struct ShapeTypeTable {
+    uint32_t pad[0x10c / 4]; uint32_t flags[1];
+    bool IsConvex(int type) const { return (flags[type] & 2) != 0; }
+};
 struct ShapeGlobals { uint32_t pad[0x80 / 4]; ShapeTypeTable* pTable; };
 extern ShapeGlobals* g_pShapeGlobals;           // 0x0167ECD0
 
-struct Vector3 { float x, y, z; };
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+    Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
+    Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
+    Vector3 operator*(float m) const { return Vector3(x * m, y * m, z * m); }
+};
 struct BoundingBox { Vector3 mMin; Vector3 mMax; };
 
 namespace App { class PropertyList; }
@@ -126,7 +135,7 @@ public:
     virtual PhysicsInfo* GetPhysicsInfo();                           // +0xac
 };
 
-hkShape* CreateCompoundOrCapsule(const float* extents);                                   // 0x00B4F470 (cdecl)
+__declspec(noalias) hkShape* CreateCompoundOrCapsule(const float* extents);              // 0x00B4F470 (cdecl)
 
 struct ShapeRequest {
     PhysicsInfo* mpInfo;                        // +0x00
@@ -143,7 +152,8 @@ struct ShapeResult {
     uint32_t pad18[2];
     char mMass[1];                              // +0x20
 };
-ShapeResult* BuildShapeFromRequest(PhysicsInfo* pInfo, float scale, ShapeRequest* pReq);  // 0x00B54C40 (cdecl)
+__declspec(noalias) ShapeResult* BuildShapeFromRequest(PhysicsInfo* pInfo, float scale,
+                                                       ShapeRequest* pReq);              // 0x00B54C40 (cdecl)
 
 static inline const float& MinF(const float& a, const float& b) { return a > b ? b : a; }
 static inline const float& MaxF(const float& a, const float& b) { return a > b ? a : b; }
@@ -151,12 +161,15 @@ static inline const float& MaxF(const float& a, const float& b) { return a > b ?
 namespace SP {
 namespace Havok {
 
+// @ 0x00b55020
 hkShape* CreateShape(cSpatialObject* pObject, App::PropertyList* pProps, hkMassProperties* pMassProps,
                      int filterType, int* pLayer, bool bGameplayPhantom)
 {
-    PhysicsInfo* pInfo;
-    if (!pProps || !(pInfo = pObject->GetPhysicsInfo()) || !pInfo->mpData)
-        return 0;
+    if (pProps == 0) return 0;
+    PhysicsInfo* pInfo = pObject->GetPhysicsInfo();
+    if (!pInfo) return 0;
+    if (!pInfo->mpData) return 0;
+    hkShape* pShape = 0;
 
     bool bComputeMass = true;
     *pLayer = 0;
@@ -181,78 +194,95 @@ hkShape* CreateShape(cSpatialObject* pObject, App::PropertyList* pProps, hkMassP
         shapeType = 2;
 
     const BoundingBox& box = pObject->GetLocalExtents();
-    float ext[3];
-    ext[2] = box.mMax.z - box.mMin.z;
-    ext[0] = box.mMax.x - box.mMin.x;
-    ext[1] = box.mMax.y - box.mMin.y;
-    float heightExtra = ext[2] * heightFactor;
-    float ex = ext[0] * boundsMult;
-    float ey = ext[1] * boundsMult;
-    float ez = ext[2] * boundsMult;
+    Vector3 extents;
+    Vector3 size = box.mMax - box.mMin;
+    extents.x = size.x; extents.y = size.y; extents.z = size.z;
+    float heightExtra = extents.z * heightFactor;
+    bool hasOffset = heightExtra != 0.0f;
+    Vector3 scaled = size * boundsMult;
     if (heightExtra != 0.0f) {
-        float t = ez - heightExtra;
-        ez = MaxF(kMinExtent, t);
+        float t = scaled.z - heightExtra;
+        scaled.z = MaxF(kMinExtent, t);
     }
     float minDim = 1.0e8f;
-    minDim = MinF(minDim, ext[0]);
-    minDim = MinF(minDim, ext[1]);
-    minDim = MinF(minDim, ext[2]);
-    float margin = minDim * marginMult;
-    ext[0] = ex + margin;
-    ext[1] = ey + margin;
-    ext[2] = ez + margin;
-    ext[0] = MaxF(kMinExtent, ext[0]);
-    ext[1] = MaxF(kMinExtent, ext[1]);
-    ext[2] = MaxF(kMinExtent, ext[2]);
+    minDim = MinF(minDim, extents.x);
+    minDim = MinF(minDim, extents.y);
+    minDim = MinF(minDim, extents.z);
+    marginMult *= minDim;
+    scaled.x += marginMult; scaled.y += marginMult; scaled.z += marginMult;
+    extents.x = scaled.x; extents.y = scaled.y; extents.z = scaled.z;
+    extents.x = MaxF(kMinExtent, extents.x);
+    extents.y = MaxF(kMinExtent, extents.y);
+    extents.z = MaxF(kMinExtent, extents.z);
 
-    hkShape* pShape = 0;
     switch (shapeType) {
     case 0:
-        pShape = new hkSphereShape(((ext[2] + ext[1]) + ext[0]) * radiusMult * 0.16666667f);
+        pShape = new hkSphereShape((extents.x + extents.y + extents.z) * radiusMult * 0.16666667f);
         *pLayer = 1;
         break;
     case 1:
-        pShape = CreateCompoundOrCapsule(ext);
+        pShape = CreateCompoundOrCapsule(&extents.x);
         *pLayer = 1;
         break;
     case 2: {
-        hkVector4 halfExtents(ext[0] * 0.5f, ext[1] * 0.5f, ext[2] * 0.5f, 0.0f);
-        pShape = new hkBoxShape(halfExtents, kBoxShapeRadius);
+        hkVector4 half;
+        half.x = extents.x * 0.5f;
+        half.y = extents.y * 0.5f;
+        half.z = extents.z * 0.5f;
+        half.w = 0.0f;
+        pShape = new hkBoxShape(half, kBoxShapeRadius);
         *pLayer = 1;
         break;
     }
-    case 3:
-    case 6: {
+    case 3: {
         ShapeRequest req;
-        req.mnKind = (shapeType == 3) ? 3 : 6;
-        req.mbFlag = (shapeType == 3) ? 1 : 0;
+        req.mnKind = 3;
+        req.mbFlag = 1;
         req.mpInfo = pInfo;
         req.mnCount = 1;
         ShapeResult* pRes = BuildShapeFromRequest(pInfo, pObject->GetScale(), &req);
         if (!pRes)
-            return 0;
+            break;
         pShape = pRes->mpShape;
         pMassProps->CopyFrom(pRes->mMass);
-        *pLayer = pRes->mnLayer;
         bComputeMass = false;
+        *pLayer = pRes->mnLayer;
         break;
     }
-    default:
-        return 0;
+    case 6: {
+        ShapeRequest req;
+        req.mnKind = 6;
+        req.mbFlag = 0;
+        req.mpInfo = pInfo;
+        req.mnCount = 1;
+        ShapeResult* pRes = BuildShapeFromRequest(pInfo, pObject->GetScale(), &req);
+        if (!pRes)
+            break;
+        pShape = pRes->mpShape;
+        pMassProps->CopyFrom(pRes->mMass);
+        bComputeMass = false;
+        *pLayer = pRes->mnLayer;
+        break;
+    }
     }
 
     if (pShape) {
         ShapeTypeTable* pTable = g_pShapeGlobals->pTable;
-        uint32_t isConvex = (pTable->flags[pShape->getType()] >> 1) & 1;
+        bool isConvex = pTable->IsConvex(pShape->getType());
         if (isConvex) {
-            int t = pShape->getType();
-            if (t == 7 || t == 9)
+            switch (pShape->getType()) {
+            case 7:
+            case 9:
                 ((hkConvexShape*)pShape)->m_radius = (minDim * radiusBiasMult) * 0.5f + kRadiusBias;
+                break;
+            }
         }
-        bool bWrap = (filterType == 2 && *pLayer == 1);
-        if ((bWrap || heightExtra != 0.0f) && isConvex) {
-            hkVector4 offset((box.mMax.x + box.mMin.x) * 0.5f, (box.mMax.y + box.mMin.y) * 0.5f,
-                             heightExtra * 0.5f + (box.mMax.z + box.mMin.z) * 0.5f, 0.0f);
+        bool bWrap = (filterType == 2 && *pLayer == 1) | hasOffset;
+        if (bWrap && isConvex) {
+            hkVector4 offset;
+            Vector3 center = (box.mMax + box.mMin) * 0.5f;
+            offset.x = center.x; offset.y = center.y; offset.z = center.z; offset.w = 0.0f;
+            offset.z += heightExtra * 0.5f;
             hkShape* pWrapped = new hkConvexTranslateShape((hkConvexShape*)pShape, offset);
             pShape->removeReference();
             pShape = pWrapped;
@@ -261,9 +291,9 @@ hkShape* CreateShape(cSpatialObject* pObject, App::PropertyList* pProps, hkMassP
         if (bComputeMass) {
             ComputeShapeVolumeMassProperties(pShape, 1.0f, pMassProps);
             float mass = pMassProps->m_volume;
-            float lo = 0.01f;
-            if (mass < lo || (lo = 1000.0f, mass > lo))
-                mass = lo;
+            float limit = 0.01f;
+            if (mass < limit || (limit = 1000.0f, mass > limit))
+                mass = limit;
             pMassProps->m_mass = mass;
         }
     }

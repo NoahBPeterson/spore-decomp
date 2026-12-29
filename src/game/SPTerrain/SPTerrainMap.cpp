@@ -1841,16 +1841,21 @@ float CCubeQuery::QueryA(const Vec4f* dir)
     return 0.0f;
 }
 
+static __forceinline void ProjectDirection(SP::cCubeMapCoord& uv, Vec3f direction)
+{
+    DirToCubeInto(uv, direction);
+}
+
 // @ 0x00f70c30
 float CCubeQuery::QueryB(const Vec4f* dir)
 {
     cCubeMapCoord uv;
-    DirPtrToCube(&dir->x, &uv);
+    ProjectDirection(uv, cSPVector3(dir->x, dir->y, dir->z));
 
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
     if (control != NULL) {
         cCubeMapCoord uv2;
-        DirPtrToCube(&dir->x, &uv2);
+        ProjectDirection(uv2, cSPVector3(dir->x, dir->y, dir->z));
         float s = control->SampleBilinear(&uv2);
         float t = mpAtlas->SampleFloat(s);
         if (t >= kEffectThreshold)
@@ -1859,9 +1864,9 @@ float CCubeQuery::QueryB(const Vec4f* dir)
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        cTerrainMapSet* m = mpMapSet;
-        volatile float maxHeight = m->mMaxHeight;
-        float threshold = (m->mBeachHeight + m->mWaterHeight) * m->mMaxHeight;
+        const cTerrainMapSet* maps = mpMapSet;
+        const float maxHeight = mpMapSet->mMaxHeight;
+        float threshold = (maps->mBeachHeight + maps->mWaterHeight) * maps->mMaxHeight;
         float terrain = height->GetFloat(&uv);
         if (terrain * maxHeight <= threshold)
             return 0.0f;
@@ -2585,48 +2590,6 @@ char Sim_s00f72e00::FUN_00f72e00(float param_2, uint32_t, float* param_4, float*
     return 0;
 }
 
-// @ 0x00f73260
-bool TerrainHeightSampler::SampleHeight(const Vec3f* dir, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int)
-{
-    Vec3f p = ForwardPoint(xf, dir->x, dir->y, dir->z);
-    float len = sqrtf((p.z * p.z + p.y * p.y) + p.x * p.x);
-
-    cCubeMapCoord uv;
-    DirToCubeInto(uv, p);
-    float h = scale * heightMap->GetFloat(&uv);
-    float radius = (xf->heightBias + base) + (h < minv ? minv : h);
-    // comiss + jb: unordered (NaN) counts as "below", i.e. the guard fires
-    if (!(len >= kEps))
-        return false;
-
-    float inv = 1.0f / len;
-    Vec3f n;
-    n.x = inv * p.x;
-    n.y = inv * p.y;
-    n.z = p.z * inv;
-    Vec3f nn = n;
-
-    Vec3f out;
-    out.x = n.x * radius;
-    out.y = n.y * radius;
-    out.z = n.z * radius;
-    xf->InverseTransformPoint(&out);
-    *outPos = out;
-
-    if (outN) {
-        if (xf->flags & 2)
-            nn = RotateBy(xf, n);
-        *outN = nn;
-    }
-    if (outQ) {
-        Mat33 m;
-        FUN_00a81b80((float*)&nn, (float*)&m);
-        Quatf q;   // the helper's out-param is a stack temporary; the result is copied to *outQ
-        *outQ = *rw::math::fpu::QuaternionFromMatrix33(&q, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
-    }
-    return true;
-}
-
 extern "C" const float g_015b0e84[3];   // a vector of ones
 typedef rw::math::fpu::Vector3Template<float, 0> SampleVector;
 static __forceinline SampleVector Rotated(const EA::Swarm::cTransform& t, const SampleVector& v)
@@ -2650,6 +2613,73 @@ static __forceinline SampleVector ScaledF(float f, const SampleVector& v) { Samp
 static __forceinline SampleVector Minus(const SampleVector& a, const SampleVector& b) { SampleVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 static __forceinline float LengthOf(const SampleVector& v) { double sum = (double)v.z * v.z; sum += (double)v.y * v.y; sum += (double)v.x * v.x; return (float)sqrt(sum); }
 static __forceinline void PreAdd(SampleVector& v, const SampleVector& a, const SampleVector& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; }
+
+// Drops a point onto the ground: where it lands, the direction up from there, and a rotation that stands on it.
+// @ 0x00f73260
+bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* outN, Quatf* outQ, const Xform* xf, int)
+{
+    const EA::Swarm::cTransform* t = (const EA::Swarm::cTransform*)xf;
+    ProbeVector3 p = *(const ProbeVector3*)pos;
+    ProbeVector3 q;
+    if (t->mFlags & 2) {
+        const rw::math::fpu::Matrix33Template<float, 0>& m = t->mRotation;
+        ProbeVector3& r = q;
+        float px = p.x, py = p.y, pz = p.z;
+        float sx = m.zAxis.x * pz;
+        sx += m.yAxis.x * py;
+        sx += m.xAxis.x * px;
+        r.x = sx;
+        float sy = m.zAxis.y * pz;
+        sy += m.yAxis.y * py;
+        sy += m.xAxis.y * px;
+        r.y = sy;
+        float sz = m.zAxis.z * pz;
+        sz += m.yAxis.z * py;
+        sz += m.xAxis.z * px;
+        r.z = sz;
+        p = r;
+    }
+    PreAdd(*(SampleVector*)&p, t->mTranslation, ScaledF(t->mScale, *(const SampleVector*)&p));
+    const ProbeVector3 dir(p.x, p.y, p.z + kEps);
+    const float length = LengthOf(*(const SampleVector*)&dir);
+    cCubeMapCoord uv;
+    DirToCubeInto(uv, *(const Vec3f*)&dir);
+    const float sample = heightMap->GetFloat(&uv);
+    const float height = SseMax(scale * sample, minv);
+    float radius = xf->heightBias + base;
+    radius += height;
+    if (length >= kEps) {
+        ProbeVector3 n = ProbeOps::Unit(dir, length);
+        q = n;
+        p = ProbeOps::Mul(radius, n);
+        t->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+        *(ProbeVector3*)outPos = p;
+        if (outN) {
+            if (t->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = t->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = t->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
+                const ProbeVector3& u = q;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.z * u.z + xAxis.y * u.y + xAxis.x * x;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.z * u.z + zAxis.y * u.y + zAxis.x * x;
+                q = r;
+            }
+            *(ProbeVector3*)outN = q;
+        }
+        if (outQ) {
+            rw::math::fpu::Matrix33Template<float, 0> basis;
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
+            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
+    }
+    return false;
+}
 
 // @ 0x00f73760
 bool TerrainHeightSampler::SampleOffset(float extra, int, Vec3f* pos, Vec3f* outN, const Xform* xf, int)
@@ -5343,8 +5373,13 @@ struct cTransform_s00f7_a710 {               // 0x38
 void __cdecl BuildBasisMode2(const cSPVector3* dir, Matrix3* out);   // 0x00a81a20
 void __cdecl BuildBasisMode3(const cSPVector3* dir, Matrix3* out);   // 0x00a818f0
 void __cdecl BuildBasisMode4(const cSPVector3* dir, Matrix3* out);   // 0x00a81b80
-struct FloatVec { float* mpBegin; float* mpEnd; float* mpCap; };
-struct Vec3Vec { cSPVector3* mpBegin; cSPVector3* mpEnd; cSPVector3* mpCap; };
+template <class T> struct SwarmCurve {
+    T* mpBegin; T* mpEnd; T* mpCap;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const T& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+typedef SwarmCurve<float> FloatVec;
+typedef SwarmCurve<cSPVector3> Vec3Vec;
 struct Particle {
     Particle* mpNext;      // +0x00
     uint32_t pad04;
@@ -5378,14 +5413,20 @@ struct IVertexStream {
 inline float EvalCurve(const FloatVec& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        float a = v.mpBegin[i];
-        return (v.mpBegin[i + 1] - a) * frac + a;
+        const float& a = v[i];
+        const float& b = v[i + 1];
+        return (b - a) * frac + a;
     }
-    return v.mpBegin[i];
+    return v[i];
+}
+inline float EvalCurve(const FloatVec& v, float t)
+{
+    return EvalCurve(v, v.size() - 1, t);
 }
 inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
 {
@@ -5402,14 +5443,22 @@ inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 inline cSPVector3 EvalColorCurve(const Vec3Vec& v, uint32_t n, float t)
 {
     if (n == 0)
-        return v.mpBegin[0];
-    int i = (int)((float)n * t);
-    float frac = (float)n * t - (float)i;
+        return v[0];
+    t = (float)n * t;
+    const int i = SseTruncToInt(t);
+    const float frac = t - (float)i;
     if (frac > 0.0f) {
-        cSPVector3 d = v.mpBegin[i + 1] - v.mpBegin[i];
-        return v.mpBegin[i] + d * frac;
+        return (v[i + 1] - v[i]) * frac + v[i];
     }
-    return v.mpBegin[i];
+    return v[i];
+}
+inline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z);
+}
+inline float LengthOf(const cSPVector3& v)
+{
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 struct cSwarmWriterA {
     uint32_t pad0[5];
@@ -5584,49 +5633,46 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
 {
     EmitterInfo* info = mpInfo;
     Particle* p = mpHead;
-    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
-    uint32_t offColor = mAlphaOffset;
-    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
-    uint32_t offMatrix = mColorOffset;
+    const uint32_t nColor = info->mColorCurve.size() - 1;
+    const uint32_t nAlpha = info->mAlphaCurve.size() - 1;
+    const uint32_t nScale = info->mScaleCurve.size() - 1;
+    const uint32_t offMatrix = mColorOffset;
+    const uint32_t offColor = mAlphaOffset;
     int remaining = mRemaining;
-    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
-    char* buf;
-    int stride;
     while (remaining > 0) {
+        char* buf;
+        int stride;
         int n = pStream->Acquire(remaining, &buf, &stride);
         remaining -= n;
         if (n > 0) {
+            int left = n;
             do {
                 float t = p->mAge / p->mLifetime;
                 cTransform_s00f7_a710 xf;
-                xf.mTranslation = cSPVector3(p->mPos);
+                const cSPVector3 position(p->mPos);
                 cSPVector3 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
-                cSPVector3 col;
-                col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
-                col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
-                col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
+                const cSPVector3 col = *(const cSPVector3*)mColorMul * (c * *(const cSPVector3*)p->mColorMul);
                 float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
                 float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
                 xf.mRotation.row[0] = cSPVector3(g_Identity3.row[0]);
                 xf.mRotation.row[1] = cSPVector3(g_Identity3.row[1]);
                 xf.mRotation.row[2] = cSPVector3(g_Identity3.row[2]);
-                xf.mModificationCount = 2;
+                xf.mScale = (p->mSize * mSizeMul) * scale;
+                xf.mTranslation = position;
                 xf.mFlags = 4;
-                scale = (p->mSize * mSizeMul) * scale;
-                xf.mScale = scale;
-                uint8_t mode = mpInfo->mOrientMode;
-                if (mode >= 2 && mode <= 4) {
-                    cSPVector3 dir(p->mDir);
+                xf.mModificationCount = 2;
+                if (mpInfo->mOrientMode >= 2 && mpInfo->mOrientMode <= 4) {
                     Matrix3 m;
                     m.row[0] = cSPVector3(g_Identity3.row[0]);
                     m.row[1] = cSPVector3(g_Identity3.row[1]);
                     m.row[2] = cSPVector3(g_Identity3.row[2]);
-                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
+                    cSPVector3 dir(p->mDir);
+                    float len = LengthOf(dir);
                     if (0.0f < len) {
-                        float inv = 1.0f / len;
-                        dir.x = inv * dir.x;
-                        dir.y = dir.y * inv;
-                        dir.z = dir.z * inv;
+                        float* const f = &dir.x;
+                        const float inv = 1.0f / len;
+                        for (int i = 0; i < 3; ++i)
+                            f[i] *= inv;
                     }
                     switch (mpInfo->mOrientMode) {
                     case 2: BuildBasisMode2(&dir, &m); break;
@@ -5637,22 +5683,23 @@ void cSwarmWriterA::Write(IVertexStream* pStream)
                     xf.mFlags = 6;
                     xf.mModificationCount = 3;
                 }
-                float rot = EvalCurve(mpInfo->mSpinCurve,
-                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
+                float rot = EvalCurve(mpInfo->mSpinCurve, t);
                 ((SP::cTransform*)&xf)->RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
                 ((EA::Swarm::cTransform*)&xf)->PostTransformBy((*(EA::Swarm::cTransform const*)&(mWorld)));
-                float s = xf.mScale;
                 OutRow* d = (OutRow*)(buf + offMatrix);
-                d[0].v = xf.mRotation.row[0] * s;
-                d[1].v = xf.mRotation.row[1] * s;
-                d[2].v = xf.mRotation.row[2] * s;
-                d[3].v = xf.mTranslation;
-                OutRow* e = (OutRow*)(buf + offColor);
-                e->v = col;
-                e->w = alpha;
+                const float s = xf.mScale;
+                d->v = xf.mRotation.row[0] * s;
+                ++d;
+                d->v = xf.mRotation.row[1] * s;
+                ++d;
+                d->v = xf.mRotation.row[2] * s;
+                ++d;
+                d->v = xf.mTranslation;
+                *(cSPVector3*)(buf + offColor) = col;
+                *(float*)(buf + offColor + 12) = alpha;
                 buf += stride;
                 p = p->mpNext;
-            } while (--n != 0);
+            } while (--left != 0);
         }
         pStream->Commit();
     }
@@ -7044,149 +7091,52 @@ int UpdateNormalMap(const cTerrainMap<uint16_t>* heightMap, cTerrainMap<uint32_t
     return 0;
 }
 
-// @ 0x00f8d620
-#define TEXEL_00f8d620(f, y, x) (float)mMapData.mpBegin[(((f) * mFaceSize + (y)) * mFaceSize) + (x)]
-template <>
-float cTerrainMap<uint16_t>::GetFloat(const cCubeMapCoord* uv)
-{
-    float size = static_cast<float>(mFaceSize);
-    int face = uv->mFace;
-    float fx = uv->mU * size - 0.5f;
-    float fy = uv->mV * size - 0.5f;
-    int x0 = SseFloorToInt(fx);
-    int y0 = SseFloorToInt(fy);
-    int x1 = x0 + 1;
-    int y1 = y0 + 1;
-    float tx = fx - static_cast<float>(x0);
-    float ty = fy - static_cast<float>(y0);
-    uint32_t mask = ~(mFaceSize - 1);
-
-    // Per-corner (x, y, face); wrapped in place when off the face.
-    int c00x = x0, c00y = y0, c00f = face;
-    int c10x = x1, c10y = y0, c10f = face;
-    int c01x = x0, c01y = y1, c01f = face;
-    int c11x = x1, c11y = y1, c11f = face;
-
-    uint32_t m00 = (y0 | x0) & mask;
-    uint32_t m10 = (y0 | x1) & mask;
-    uint32_t m01 = (y1 | x0) & mask;
-    uint32_t m11 = (y1 | x1) & mask;
-    unsigned idx = (m11 ? 8u : 0u) + (m00 ? 1u : 0u) + (m01 ? 4u : 0u) + (m10 ? 2u : 0u);
-
-    float v00, v10, v01, v11;
-
-    switch (idx) {
-    case 0:
-        v00 = TEXEL_00f8d620(face, y0, x0);
-        v10 = TEXEL_00f8d620(face, y0, x1);
-        v01 = TEXEL_00f8d620(face, y1, x0);
-        v11 = TEXEL_00f8d620(face, y1, x1);
-        break;
-    default:
-        return 0.0f;
-    case 3:
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 5:
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 7:
-        v11 = TEXEL_00f8d620(face, y1, x1);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v00 = ((v11 + v01) + v10) * 0.33333334f;
-        break;
-    case 10:
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 0xb:
-        v01 = TEXEL_00f8d620(face, y1, x0);
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = ((v11 + v01) + v00) * 0.33333334f;
-        break;
-    case 0xc:
-        if (((c01y | c01x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        break;
-    case 0xd:
-        v10 = TEXEL_00f8d620(face, y0, x1);
-        if (((c00y | c00x) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c00f, (unsigned int*)&c00x, &c00y, 0, 0);
-        if (((c11x | c11y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c11f, (unsigned int*)&c11x, &c11y, 0, 0);
-        v11 = TEXEL_00f8d620(c11f, c11y, c11x);
-        v00 = TEXEL_00f8d620(c00f, c00y, c00x);
-        v01 = ((v11 + v10) + v00) * 0.33333334f;
-        break;
-    case 0xe:
-        v00 = TEXEL_00f8d620(face, y0, x0);
-        if (((c10x | c10y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c10f, (unsigned int*)&c10x, &c10y, 0, 0);
-        if (((c01x | c01y) & ~(mFaceSize - 1)) != 0)
-            SP_WrapCubeFace(mFaceSize, (unsigned int*)&c01f, (unsigned int*)&c01x, &c01y, 0, 0);
-        v01 = TEXEL_00f8d620(c01f, c01y, c01x);
-        v10 = TEXEL_00f8d620(c10f, c10y, c10x);
-        v11 = ((v01 + v10) + v00) * 0.33333334f;
-        break;
-    }
-#undef TEXEL_00f8d620
-
-    float ix = 1.0f - tx;
-    float iy = 1.0f - ty;
-    return (((ix * v01 + v11 * tx) * ty + (v10 * tx + ix * v00) * iy) - 32768.0f) * 3.0517578e-05f;
-}
 }  // namespace SP
+
+// A point or direction of the ray cast.
+struct RayVector {
+    float x, y, z;
+    RayVector() {}
+    RayVector(float a, float b, float c) : x(a), y(b), z(c) {}
+    RayVector& operator=(const RayVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static __forceinline RayVector operator*(const RayVector& v, float s) { return RayVector(v.x * s, v.y * s, v.z * s); }
+static __forceinline RayVector operator+(const RayVector& a, const RayVector& b) { return RayVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline float LengthSquared(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline cCubeMapCoord ToCube(const RayVector& v)
+{
+    cCubeMapCoord r;
+    DirToCubeInto(r, v);
+    return r;
+}
+static __forceinline float Length(const RayVector& v)
+{
+    float sum = v.x * v.x;
+    sum += v.y * v.y;
+    sum += v.z * v.z;
+    return sqrtf(sum);
+}
 
 // @ 0x00f8e6c0
 extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, float scale, Vec3f* origin, Vec3f* dir, Vec3f* out) throw(...)
 {
     float hi = scale * 1.001f + base;
     float lo = base - scale * 1.001f;
-    Vec3f o = *origin;
-    Vec3f d = *dir;
-    float len2 = (o.y * o.y + o.x * o.x) + o.z * o.z;
+    const RayVector o(origin->x, origin->y, origin->z);
+    const RayVector d(dir->x, dir->y, dir->z);
+    const float len2 = (o.x * o.x + o.y * o.y) + o.z * o.z;
     if (lo * lo > len2)
         return false;
 
     cCubeMapCoord uv;
     DirToCubeInto(uv, o);
-    float r = map->GetFloat(&uv) * scale + base;
+    const float r = map->GetFloat(&uv) * scale + base;
     if (r * r > len2)
         return false;
 
@@ -7202,56 +7152,47 @@ extern "C" bool __cdecl TerrainRayCast(cTerrainMap<uint16_t>* map, float base, f
     if (IntersectRaySphere((float const*)&o, (float const*)&d, lo, &t0, &t1) && tmin < t0)
         tmax = Min(tmax, t0);
 
-    float len = sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z);
-    float inv = 1.0f / len;
-    float nx = d.x * inv;
-    float ny = d.y * inv;
-    float nz = d.z * inv;
-    float t = len * tmin;
-    float tEnd = len * tmax + 2.0f;
-    float prev = t;
-    if (!(tEnd > t))
-        return false;
+    const float len = Length(d);
+    const RayVector n = d * (1.0f / len);
+    tmin *= len;
+    tmax *= len;
+    float t = tmin;
+    float prev = tmin;
+    const float tEnd = tmax + 2.0f;
 
-    Vec3f p;
-    for (;;) {
-        p.x = nx * t + o.x;
-        p.y = ny * t + o.y;
-        p.z = nz * t + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (rr >= pl)
-            break;
+    // March in steps of two units; bisect the step that goes under the terrain.
+    RayVector p;
+    while (tEnd > t) {
+        const RayVector point = n * t + o;
+        p = point;
+        uv = ToCube(point);
+        float height = map->GetFloat(&uv) * scale + base;
+        height = height * height;
+        if (height >= LengthSquared(point)) {
+            tmin = prev;
+            tmax = t;
+            for (int i = 0; i < 20; ++i) {
+                t = (tmax + tmin) * 0.5f;
+                const RayVector point = n * t + o;
+                p = point;
+                uv = ToCube(point);
+                float height = map->GetFloat(&uv) * scale + base;
+                height = height * height;
+                const float distance = LengthSquared(point);
+                if (fabsf(height - distance) < 0.01f)
+                    break;
+                if (height >= distance)
+                    tmax = t;
+                else
+                    tmin = t;
+            }
+            *out = *(const Vec3f*)&p;
+            return true;
+        }
         prev = t;
         t = t + 2.0f;
-        if (!(tEnd > t))
-            return false;
     }
-
-    float a = prev;
-    float b = t;
-    for (int i = 0; i < 20; i++) {
-        float mid = (b + a) * 0.5f;
-        p.x = nx * mid + o.x;
-        p.y = ny * mid + o.y;
-        p.z = nz * mid + o.z;
-        uv = DirToCube(p);
-        float rr = map->GetFloat(&uv) * scale + base;
-        rr = rr * rr;
-        float pl = (p.x * p.x + p.z * p.z) + p.y * p.y;
-        if (fabsf(rr - pl) < 0.01f)
-            break;
-        if (!(rr >= pl))
-            a = mid;
-        else
-            b = mid;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
-    return true;
+    return false;
 }
 
 // ---- Simulator eastl vector insert specialisations (0x00f8eef0 .. 0x00f8f330) ----

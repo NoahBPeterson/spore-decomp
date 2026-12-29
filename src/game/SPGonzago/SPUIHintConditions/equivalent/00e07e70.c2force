@@ -1,0 +1,4 @@
+# 0x00e07e70: c2's choices that make cl 15.00 build retail's bytes from SPUIHintConditions.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?GonzagoHintConditions@?A0x75ad4e5c@@YA_NI@Z limit edi
+reg ?GonzagoHintConditions@?A0x75ad4e5c@@YA_NI@Z n#2 edi

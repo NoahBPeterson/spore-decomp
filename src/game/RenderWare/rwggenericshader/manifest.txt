@@ -2,3 +2,4 @@
 ../src/game/RenderWare/rwggenericshader.cpp  ?FUN_006ab840@@YA_NPAXPB_W1PAUWStr6@@@Z  006ab840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwggenericshader.cpp  ?FUN_006ab950@@YA_NPAXPB_WPAUWStr6@@@Z  006ab950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/RenderWare/rwggenericshader.cpp  ?FUN_006ab800@@YIXPAUWStr6@@H0HI@Z  006ab800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/RenderWare/rwggenericshader.cpp  ?D3D9ShaderGeneric3DMorphingInitialize@@YA_NPB_WPAUWStr6@@@Z  006aba80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

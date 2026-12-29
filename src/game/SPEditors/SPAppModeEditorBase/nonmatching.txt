@@ -1,10 +1,7 @@
 # <va> <diff-bytes> <reason>
-00579e20 1769 complete member release cascade; macro-expanded helpers differ in reg alloc/ordering from original  ; difftest WEAK (--repairs 64: 904 valid of 2000, no mismatch, coverage 55.8%; mapped the cEditorResource/PaintSystem/cContentValidationSummarizer vtables) AutoRefCount (#995): this source was written against the old trivial EA::AutoRefCount (a bare pointer); with the retail class (AddRef in its constructors, Release in its destructor) it now emits Release calls and unwind states retail does not have here, so rewrite it with the real class's lifetimes.
 0057af00 3825 complete; same calls/vslots/constants in the same order, size 0.98x; stack-slot layout, register allocation and block order differ
-0057d710 2112 complete, not byte-exact (register allocation/stack layout of the camera-plane math and ray hit; needs /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-0057f6c0 2217 complete SaveModel; same 112 calls/vcall slots/constants in order, size 3120 vs 3119; ebx/ebp const-register swap, refcount dec spelled sub, minor scheduling, frame 0x294 vs 0x29c
+0057d710 1975 regalloc: complete, 99% closeness, 2609 of 2631 bytes: the begin pointer of the block vector takes ebx and pushes `this` onto the stack (retail keeps `this` in ebx and the pointer in memory), planeD adds y before z, stack slots follow; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00582250 2048 complete; /O2 register allocation and frame size (0xa0 vs 0xc0) differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00582fe0 1665 complete; /O2 register allocation (holder/skin swapped), frame 0xbc vs 0xa0, x87 fild/fidiv angle arithmetic and merged tail differ
 00583900 150 schedule: complete; 21 bytes smaller: the box shrink and midpoint float expressions are scheduled differently (same arithmetic), the box copy lands 4 bytes lower in the frame
 0058d430 46 complete (all 9 subcommands); not exact: frame 0x94 vs 0xc4, self-Release tail merging, timing Output tail duplication
 00591fa0 4918 complete (all 35 message cases); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame 0x37c vs 0x360 shifts every stack offset, float op order in bbox/plane math

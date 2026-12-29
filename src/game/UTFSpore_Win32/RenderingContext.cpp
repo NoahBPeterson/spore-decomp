@@ -97,11 +97,10 @@ struct RectTree {
     RectAlloc mAlloc;                  // +0x18
 
     __forceinline RectTree(const RectAlloc& a)
-        : mAlloc(a.mpHead)
+        : mAnchor(), mnSize(0), mAlloc(a.mpHead)
     {
-        mAnchor.mpRight = 0; mAnchor.mpLeft = 0; mAnchor.mpParent = 0; mAnchor.mColor = 0; mnSize = 0;
-        mAnchor.mpLeft = &mAnchor;
         mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
         mAnchor.mpParent = 0;
         mAnchor.mColor = 0;
         mnSize = 0;
@@ -114,7 +113,7 @@ struct RectTree {
 namespace EA {
 namespace Text {
 struct RectSet : RectTree {
-    char mBuffer[0x80];                // +0x2c
+    char mBuffer[0xa0];                // +0x2c, four nodes and room to align them
     __forceinline RectSet() : RectTree(RectAlloc(mBuffer)) {}
 };
 }
@@ -122,7 +121,7 @@ struct RectSet : RectTree {
 namespace EA {
 namespace Text {
 struct RectSetExt : RectTree {
-    char mBuffer[0x80];
+    char mBuffer[0xa0];
     RectSetExt();                      // 0x008eee90
     RectSetExt* Init(const RectAlloc& pool);  // 0x008eed10
 };
@@ -703,13 +702,13 @@ EA::Text::RectSetExt::RectSetExt()
 // @ 0x008eeee0
 void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLine)
 {
-    unsigned lineEnd = ((pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin)) + mLineBaseIndex;
     float y = mYPos + mfOffsetY;
+    unsigned lineEnd = ((pLine->mCharArray.mpEnd - pLine->mCharArray.mpBegin)) + mLineBaseIndex;
     EA::XHTML::Layout::InlineItem** pp = &mpActiveSpans;
     while (*pp) {
         EA::XHTML::Layout::InlineItem* span = *pp;
-        unsigned lo = tmax(mLineBaseIndex, span->mBegin);
-        unsigned hi = tmin(lineEnd, span->mEnd);
+        unsigned lo = tmax(span->mBegin, mLineBaseIndex);
+        unsigned hi = tmin(span->mEnd, lineEnd);
         if (lo < hi) {
             EA::Text::RectSet set;
             ((EA::Text::LineLayoutExt*)pLine)->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, (EA::Text::RectSet*)&set);
@@ -718,11 +717,11 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLi
                 mpDC->SetColor(span->mColor);
                 for (EA::Text::RectNode* n = set.mAnchor.mpLeft; n != &set.mAnchor; n = EA::Text::RBTreeIncrement(n)) {
                     const EA::Text::Rectangle& r = ((EA::Text::RectNodeV*)n)->mValue;
-                    float rc[4];
-                    rc[0] = r.mLeft - mfOffsetX;
-                    rc[1] = y - mfOffsetY;
-                    rc[2] = r.mRight - mfOffsetX;
-                    rc[3] = (h + y) - mfOffsetY;
+                    EA::Text::Rectangle rc;
+                    rc.mLeft = r.mLeft - mfOffsetX;
+                    rc.mTop = y - mfOffsetY;
+                    rc.mRight = r.mRight - mfOffsetX;
+                    rc.mBottom = (h + y) - mfOffsetY;
                     span->mpBackground->Draw(*this, (const EA::PenRect&)mPen, (const EA::PenRect&)rc);
                 }
             } else if (span->mColor & 0xff000000) {
@@ -733,23 +732,22 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLi
                 }
             }
         }
-        if (span->mEnd > lineEnd)
-            pp = &span->mpNext;
-        else
+        if (span->mEnd <= lineEnd)
             *pp = span->mpNext;
+        else
+            pp = &span->mpNext;
     }
     if (mSelectionStart < mSelectionEnd && mSelectionEnd > mLineBaseIndex) {
         unsigned lo = tmax(mSelectionStart, mLineBaseIndex);
-        unsigned hi = tmin(lineEnd, mSelectionEnd);
+        unsigned hi = tmin(mSelectionEnd, lineEnd);
         if (lo < hi) {
             EA::Text::RectSetExt set;
             ((EA::Text::LineLayoutExt*)pLine)->GetGlyphSelection(lo - mLineBaseIndex, hi - mLineBaseIndex, (EA::Text::RectSet*)&set);
             mpDC->SetColor(0x7fcfcfff);
             float h = (float)ceil((double)pLine->mLineMetrics.mfBaseline) - (float)floor((double)pLine->mLineMetrics.mfDescent);
-            h += y;
             for (EA::Text::RectNode* n = set.mAnchor.mpLeft; n != &set.mAnchor; n = EA::Text::RBTreeIncrement(n)) {
                 const EA::Text::Rectangle& r = ((EA::Text::RectNodeV*)n)->mValue;
-                mpDC->FillRect(r.mLeft, y, r.mRight, h);
+                mpDC->FillRect(r.mLeft, y, r.mRight, h + y);
             }
         }
     }
@@ -760,18 +758,20 @@ void EA::XHTML::Layout::RenderingContext::DrawTextLine(EA::Text::LineLayout* pLi
         if (style) {
             mpDC->SetColor(style->mColor);
             mpDC->DrawGlyphs(pLine->mGlyphArray.mpBegin + b, pLine->mGlyphLayoutInfoArray.mpBegin + b, e - b);
-            unsigned deco = style->mnDecorationFlags;
-            while (deco) {
-                EA::Text::RectSet set;
-                unsigned bit = (0u - deco) & deco;
-                deco &= ~bit;
-                ((EA::Text::LineLayoutExt*)pLine)->GetGlyphDecoration(bit, b, e, &set);
-                for (EA::Text::RectNode* n = set.mAnchor.mpLeft; n != &set.mAnchor; n = EA::Text::RBTreeIncrement(n)) {
-                    const EA::Text::Rectangle& r = ((EA::Text::RectNodeV*)n)->mValue;
-                    float y2 = (float)ceil((double)r.mBottom);
-                    float y1 = (float)ceil((double)r.mTop);
-                    mpDC->FillRect(r.mLeft, y1, r.mRight, y2);
-                }
+            if (style->mnDecorationFlags != 0) {
+                unsigned deco = style->mnDecorationFlags;
+                do {
+                    EA::Text::RectSet set;
+                    unsigned bit = (0u - deco) & deco;
+                    deco &= ~bit;
+                    ((EA::Text::LineLayoutExt*)pLine)->GetGlyphDecoration(bit, b, e, &set);
+                    for (EA::Text::RectNode* n = set.mAnchor.mpLeft; n != &set.mAnchor; n = EA::Text::RBTreeIncrement(n)) {
+                        const EA::Text::Rectangle& r = ((EA::Text::RectNodeV*)n)->mValue;
+                        float y2 = (float)ceil((double)r.mBottom);
+                        float y1 = (float)ceil((double)r.mTop);
+                        mpDC->FillRect(r.mLeft, y1, r.mRight, y2);
+                    }
+                } while (deco != 0);
             }
         }
     }

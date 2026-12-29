@@ -284,7 +284,8 @@ struct AnimChannel_s0099_f0b0 {                            // 0x20 bytes
 struct AnimGroup {                              // 0xe4 bytes
     uint32_t pad00;
     void* owner;                                // +0x04
-    char name[0xa4];                            // +0x08
+    char name[0x80];                            // +0x08
+    char pad88[0x24];
     uint16_t flags;                             // +0xac (bit0 usable, bit3 always kept)
     char padae[0x26];
     uint32_t frameCount;                        // +0xd4
@@ -295,8 +296,9 @@ struct AnimGroup {                              // 0xe4 bytes
 struct AnimEventRef {                           // 12 bytes inside an event channel's frame data
     uint32_t pad0;
     uint32_t pad4;
-    uint16_t first;                             // +8 : first event record
-    uint8_t count;                              // +10
+    uint32_t first : 16;                        // +8 : first event record
+    uint32_t count : 8;                         // +10
+    uint32_t rest : 8;
 };
 struct AnimHeader_s0099_f0b0 {                             // 0x200 bytes
     uint32_t magic;                             // +0x000 'ANIM'
@@ -2167,81 +2169,88 @@ __declspec(noinline) int nSPCreatureAnim::RefBlock::Release()
     return 0;
 }
 
+#pragma inline_depth()     // the default: the pieces below are inlined
+// The pieces CloneAnim is built from.
+// Turns pointers into offsets from the start of the new block, for its table of pointers to fix up after loading.
+struct AnimBlockBase {
+    char* mpBase;
+    uint32_t OffsetOf(const void* p) const { return (uint32_t)((const char*)p - mpBase); }
+};
+struct AnimQuat { float x, y, z, w; };
+// Unfiltered clones keep every group; filtered ones those that are usable and either always kept or have a kept channel.
+static __forceinline bool KeepGroup(const AnimGroup* group)
+{
+    if (!(group->flags & 1))
+        return false;
+    if (group->flags & 8)
+        return true;
+    for (uint32_t c = 0; c < group->channelCount; ++c)
+        if (group->channels[c].flags & 0x10)
+            return true;
+    return false;
+}
+static __forceinline bool KeepChannel(const AnimChannel_s0099_f0b0& channel, bool filterOn)
+{
+    return (channel.flags & 0x10) || !filterOn || !(channel.flags & 0xf);
+}
+static __forceinline const AnimChannel_s0099_f0b0* FindEventChannel(const AnimChannel_s0099_f0b0* channels, uint32_t count)
+{
+    for (uint32_t c = 0; c < count; ++c)
+        if ((channels[c].flags & 0xf) == 0 && channels[c].pad04)
+            return &channels[c];
+    return 0;
+}
+static __forceinline const AnimChannel_s0099_f0b0* FindEventChannel(const AnimGroup* group)
+{
+    return FindEventChannel(group->channels, group->channelCount);
+}
+// eastl::copy for a plain type
+static __forceinline AnimEvent* CopyEvents(const AnimEvent* first, const AnimEvent* last, AnimEvent* dest)
+{
+    memcpy(dest, first, (size_t)((uint32_t)last - (uint32_t)first));
+    return dest + (last - first);
+}
+
 // @ 0x0099f110
 AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
 {
-    int groupBytes = 0x200;                     // header + group pointer table, grows per kept group
-    uint fixups = 2;
-    uint groupCount = 0;
-    int eventCount = 0;
-    int stringBytes = 0;
+    uint32_t eventCount = 0;
+    uint32_t stringBytes = 0;
     uint8_t hasWeight = 0;
-    uint groupIdx[64];
-    uint nGroups = src->groupCount;
-    {
-        AnimGroup** gp = src->groups;
-        for (uint gi = 0; gi < nGroups; gi++, gp++) {
-            AnimGroup* grp = *gp;
-            bool keep = true;
-            if (filterOn) {
-                if (!(grp->flags & 1)) {
-                    keep = false;
-                } else if (!(grp->flags & 8)) {
-                    keep = false;
-                    for (uint c = 0; c < grp->channelCount; c++) {
-                        if (grp->channels[c].flags & 0x10) {
-                            keep = true;
-                            break;
-                        }
-                    }
-                }
+    uint32_t size = 0x200;                      // the header and its group table, then everything kept
+    uint32_t fixupCount = 2;
+    uint32_t groupCount = 0;
+    uint32_t groupIdx[64];
+    for (uint32_t gi = 0; gi < src->groupCount; ++gi) {
+        const AnimGroup* const group = src->groups[gi];
+        if (!filterOn || KeepGroup(group)) {
+            size += 0xe8;
+            fixupCount += 4;
+            groupIdx[groupCount++] = gi;
+            for (uint32_t c = 0; c < group->channelCount; ++c) {
+                const uint32_t flags = group->channels[c].flags;
+                if ((flags & 0x10) || !filterOn || !(flags & 0xf))
+                    size += 0x20 + kAnimElemSize[flags & 0xf] * group->frameCount;
             }
-            if (keep) {
-                uint nch = grp->channelCount;
-                groupBytes += 0xe8;
-                fixups += 4;
-                groupIdx[groupCount++] = gi;
-                AnimChannel_s0099_f0b0* ch = grp->channels;
-                for (uint rem = nch; rem; rem--, ch++) {
-                    uint f = ch->flags;
-                    if ((f & 0x10) || !filterOn || !(f & 0xf))
-                        groupBytes += 0x20 + kAnimElemSize[f & 0xf] * grp->frameCount;
-                }
-                if (grp->flags != 0) {
-                    AnimChannel_s0099_f0b0* evch = 0;
-                    AnimChannel_s0099_f0b0* p = grp->channels;
-                    for (uint c = 0; c < nch; c++, p++) {
-                        if (!(p->flags & 0xf) && p->pad04) {
-                            evch = grp->channels + c;
-                            break;
-                        }
-                    }
-                    char* frame = grp->frameData + evch->offset;
-                    uint frames = grp->frameCount;
-                    {
-                        for (; frames; frames--, frame += evch->stride) {
-                            AnimEventRef* ref = (AnimEventRef*)frame;
-                            if (ref->count) {
-                                uint first = ref->first;
-                                eventCount += ref->count;
-                                uint last = first + ref->count;
-                                if (first < last) {
-                                    AnimEvent* ev = src->events + first;
-                                    int n = last - first;
-                                    do {
-                                        if (ev->weight > 0.0f)
-                                            hasWeight |= 1;
-                                        switch (ev->flags & 0xc0) {
-                                        case 0x40:
-                                        case 0x80:
-                                            if (ev->str) {
-                                                stringBytes += Strlen(ev->str) + 1;
-                                                fixups++;
-                                            }
-                                        }
-                                        ev++;
-                                        n--;
-                                    } while (n);
+            if (group->flags) {
+                const AnimChannel_s0099_f0b0* const events = FindEventChannel(group);
+                const char* frame = group->frameData + events->offset;
+                for (uint32_t f = 0; f < group->frameCount; ++f, frame += events->stride) {
+                    const AnimEventRef* const ref = (const AnimEventRef*)frame;
+                    if (ref->count) {
+                        const uint32_t count = ref->count;
+                        eventCount += count;
+                        const uint32_t first = ref->first;
+                        for (uint32_t e = first; e < first + count; ++e) {
+                            const AnimEvent& event = src->events[e];
+                            if (event.weight > 0.0f)
+                                hasWeight |= 1;
+                            switch (event.flags & 0xc0) {
+                            case 0x40:
+                            case 0x80:
+                                if (event.str) {
+                                    stringBytes += strlen(event.str) + 1;
+                                    ++fixupCount;
                                 }
                             }
                         }
@@ -2250,142 +2259,144 @@ AnimHeader_s0099_f0b0* CloneAnim(AnimHeader_s0099_f0b0* src, bool filterOn)
             }
         }
     }
-    int fixupAt = groupBytes + fixups * 4;      // offset of the event records
-    uint total = fixupAt + eventCount * 0x60 + stringBytes;
-    uint pad = ((total + 3) & ~3u) - total;
-    total += pad;
-    char* mem = (char*)operator new[](total, "Anim/Anim", 0, 0, 0, 0);
-    memset(mem + total - pad, 0, pad);
-    char* strCursor = mem + fixupAt + eventCount * 0x60;
-    AnimHeader_s0099_f0b0* dst = (AnimHeader_s0099_f0b0*)mem;
-    uint32_t keepField = dst->pad114;
-    *dst = *src;
-    dst->pad114 = keepField;
-    uint32_t* fixCursor = (uint32_t*)(mem + groupBytes);
+
+    const uint32_t fixupOffset = size;
+    size += fixupCount * 4;
+    const uint32_t eventOffset = size;
+    size += eventCount * 0x60 + stringBytes;
+    const uint32_t padding = ((size + 3) & ~3u) - size;
+    size += padding;
+    char* cursor = (char*)operator new[](size, "Anim/Anim", 0, 0, 0, 0);
+    memset(cursor + size - padding, 0, padding);
+    uint32_t* fixup = (uint32_t*)(cursor + fixupOffset);
+    AnimEvent* const newEvents = (AnimEvent*)(eventOffset + cursor);
+    char* strings = eventCount * 0x60 + cursor + eventOffset;
+    AnimBlockBase block;
+    block.mpBase = cursor;
+    AnimHeader_s0099_f0b0* const dst = (AnimHeader_s0099_f0b0*)cursor;
+    {
+        const uint32_t kept = dst->pad114;
+        *dst = *src;
+        dst->pad114 = kept;
+    }
     dst->serial = g_animSerial++;
-    dst->size = total;
+    uint32_t eventIndex = 0;
+    dst->size = size;
     dst->magic = 0x4d494e41;
     dst->version = 0x19;
-    uint recIdx = 0;
     {
-        int len = Strlen(dst->name);
-        memset(dst->name + len + 1, 0, 0x103 - len);
+        const uint32_t length = strlen(dst->name);
+        memset(dst->name + length + 1, 0, 0x103 - length);
     }
     dst->eventCount = eventCount;
-    dst->events = (AnimEvent*)(mem + fixupAt);
-    dst->fixupCount = fixups;
+    dst->events = newEvents;
     dst->groupCount = groupCount;
+    dst->fixupCount = fixupCount;
     dst->pad114 = 0;
-    dst->fixupOffset = groupBytes;
-    fixCursor[0] = 0x140;
-    fixCursor[1] = 0x148;
-    fixCursor += 2;
-    AnimGroup** table = (AnimGroup**)(mem + 0x200);
-    if (hasWeight != 0)
+    dst->fixupOffset = fixupOffset;
+    *fixup++ = 0x140;
+    *fixup++ = 0x148;
+    AnimGroup** const table = (AnimGroup**)(cursor += 0x200);
+    if (hasWeight)
         dst->flags |= 1;
     else
         dst->flags &= ~1u;
-    int off = (int)((char*)table - mem);
+    uint32_t tableOffset = block.OffsetOf(table);
     dst->groups = table;
-    for (uint k = groupCount; k; k--) {
-        *fixCursor++ = off;
-        off += 4;
+    for (uint32_t k = 0; k < groupCount; ++k) {
+        *fixup++ = tableOffset;
+        tableOffset += 4;
     }
-    char* cursor = (char*)(table + groupCount);
-    for (uint j = 0; j < groupCount; j++) {
-        AnimGroup* sg = src->groups[groupIdx[j]];
+    cursor += groupCount * 4;
+
+    for (uint32_t j = 0; j < groupCount; ++j) {
+        const AnimGroup* const from = src->groups[groupIdx[j]];
         dst->groups[j] = (AnimGroup*)cursor;
-        AnimGroup* ng = (AnimGroup*)cursor;
-        memcpy(ng, sg, 0xe4);
+        AnimGroup* const group = (AnimGroup*)cursor;
+        *group = *from;
         {
-            int len = Strlen(ng->name);
-            memset(ng->name + len + 1, 0, 0x7f - len);
+            const uint32_t length = strlen(group->name);
+            memset(group->name + length + 1, 0, 0x7f - length);
         }
-        ng->owner = dst;
-        *fixCursor++ = (cursor - mem) + 4;
-        *fixCursor++ = (cursor - mem) + 0xd8;
-        *fixCursor++ = (cursor - mem) + 0xe0;
-        ng->channels = (AnimChannel_s0099_f0b0*)(cursor + 0xe4);
-        uint nsc = sg->channelCount;
-        uint kept = 0;
-        uint stride = 0;
-        uint chIdx[9];
-        if (nsc) {
-            int o = 0;
-            uint c = 0;
-            do {
-                AnimChannel_s0099_f0b0* sc = (AnimChannel_s0099_f0b0*)((char*)sg->channels + o);
-                if ((sc->flags & 0x10) || !filterOn || !(sc->flags & 0xf)) {
-                    chIdx[kept] = c;
-                    memcpy(ng->channels + kept, sc, 0x20);
-                    kept++;
-                    stride += kAnimElemSize[sc->flags & 0xf];
-                }
-                o += 0x20;
-                c++;
-            } while (c < nsc);
-        }
-        char* data = cursor + 0xe4 + kept * 0x20;
-        ng->channelCount = kept;
-        {
-            uint acc = 0;
-            for (uint c = 0; c < kept; c++) {
-                AnimChannel_s0099_f0b0* nc = &ng->channels[c];
-                nc->offset = acc;
-                nc->stride = stride;
-                acc += kAnimElemSize[nc->flags & 0xf];
+        group->owner = dst;
+        *fixup++ = block.OffsetOf(&group->owner);
+        *fixup++ = block.OffsetOf(&group->frameData);
+        *fixup++ = block.OffsetOf(&group->channels);
+        cursor += 0xe4;
+        group->channels = (AnimChannel_s0099_f0b0*)cursor;
+        uint32_t kept = 0;
+        uint32_t stride = 0;
+        uint32_t channelIdx[9];
+        for (uint32_t c = 0, count = from->channelCount; c < count; ++c) {
+            const AnimChannel_s0099_f0b0& channel = from->channels[c];
+            if (KeepChannel(channel, filterOn)) {
+                channelIdx[kept] = c;
+                group->channels[kept] = channel;
+                stride += kAnimElemSize[channel.flags & 0xf];
+                ++kept;
             }
         }
-        ng->frameData = data;
-        for (uint f = 0; f < sg->frameCount; f++) {
-            for (uint c = 0; c < kept; c++) {
-                AnimChannel_s0099_f0b0* sc = &sg->channels[chIdx[c]];
-                uint sz = kAnimElemSize[sc->flags & 0xf];
-                memcpy(data, sg->frameData + sc->stride * f + sc->offset, sz);
-                if ((sc->flags & 0xf) == 2) {
-                    float* q = (float*)data;
-                    if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < g_13f11c8) {
-                        q[0] = 0.0f;
-                        q[1] = 0.0f;
-                        q[2] = 0.0f;
-                        q[3] = DAT_01485720;
+        cursor += kept * 0x20;
+        group->channelCount = kept;
+        uint32_t c, offset;
+        for (c = 0, offset = 0; c < group->channelCount; ++c) {
+            AnimChannel_s0099_f0b0& channel = group->channels[c];
+            channel.offset = offset;
+            channel.stride = stride;
+            offset += kAnimElemSize[channel.flags & 0xf];
+        }
+        group->frameData = cursor;
+        for (uint32_t f = 0, frameCount = from->frameCount; f < frameCount; ++f) {
+            for (uint32_t c = 0; c < kept; ++c) {
+                const AnimChannel_s0099_f0b0& channel = from->channels[channelIdx[c]];
+                char* const element = cursor;
+                const uint32_t elementSize = kAnimElemSize[channel.flags & 0xf];
+                memcpy(element, from->frameData + (channel.stride * f + channel.offset), elementSize);
+                if ((channel.flags & 0xf) == 2) {
+                    // a rotation: a quaternion that is all but zero becomes the identity
+                    AnimQuat& q = *(AnimQuat*)cursor;
+                    if (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w < g_13f11c8) {
+                        q.x = 0;
+                        q.y = 0;
+                        q.z = 0;
+                        q.w = DAT_01485720;
                     }
                 }
-                char* elem = data;
-                data += sz;
-                if (!(sc->flags & 0xf)) {
-                    AnimEventRef* ref = (AnimEventRef*)elem;
-                    uint cnt = ref->count;
-                    if (cnt) {
-                        AnimEvent* de = (AnimEvent*)(mem + fixupAt) + recIdx;
-                        AnimEvent* se = src->events + ref->first;
-                        memcpy(de, se, cnt * 0x60);
-                        ref->first = (uint16_t)recIdx;
-                        for (uint r = cnt; r; r--, de++) {
-                            switch (de->flags & 0xc0) {
+                cursor += elementSize;
+                if (!(channel.flags & 0xf)) {
+                    AnimEventRef* const ref = (AnimEventRef*)element;
+                    if (ref->count) {
+                        const uint32_t first = ref->first;
+                        const uint32_t count = ref->count;
+                        CopyEvents(src->events + first, src->events + (first + ref->count), newEvents + eventIndex);
+                        ref->first = (uint16_t)eventIndex;
+                        AnimEvent* const copies = newEvents + eventIndex;
+                        for (uint32_t r = 0; r < count; ++r) {
+                            AnimEvent& event = copies[r];
+                            switch (event.flags & 0xc0) {
                             case 0x40:
                             case 0x80:
-                                if (de->str) {
-                                    const char* s = de->str;
-                                    int len = Strlen(s) + 1;
-                                    de->str = strCursor;
-                                    *fixCursor++ = ((char*)de - mem) + 0x40;
-                                    de->flags = (de->flags & 0xffffff7f) | 0x40;
-                                    for (const char* p = s; p != s + len; p++)
-                                        strCursor[p - s] = *p;
-                                    strCursor += len;
+                                if (event.str) {
+                                    const char* const text = event.str;
+                                    const uint32_t length = strlen(text) + 1;
+                                    event.str = strings;
+                                    *fixup++ = block.OffsetOf(&event.str);
+                                    event.flags = (event.flags & ~0x80u) | 0x40;
+                                    for (const char* p = text; p != text + length; ++p)
+                                        strings[p - text] = *p;
+                                    strings += length;
                                 }
                             }
                         }
-                        recIdx += cnt;
+                        eventIndex += count;
                     }
                 }
             }
         }
-        cursor = data;
     }
     return dst;
 }
+#pragma inline_depth(0)
 
 // @ 0x0099f8b0
 static __declspec(noinline) nSPCreatureAnim::variant_helper* __cdecl FUN_0099f8b0(

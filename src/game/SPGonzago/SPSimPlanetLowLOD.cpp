@@ -1642,8 +1642,6 @@ struct BullseyeRecord_00c7fab0 {
   float mWater;                    // +0xb8
 };
 struct BullseyeVector_00c7fab0 { float mTemperature, mAtmosphere; };
-// Retail gives both of these results a 16-byte place on the stack, of which it uses the first half.
-struct BullseyeResult_00c7fab0 : BullseyeVector_00c7fab0 { float mUnused[2]; };
 typedef void* (SimPlanet_c7f5b0::*TerraformForces_00c7fab0)(BullseyeVector_00c7fab0* force, BullseyeRecord_00c7fab0* record, const BullseyeVector_00c7fab0& position);
 
 // @ 0x00c7fab0
@@ -1655,7 +1653,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
   const float t = tuning->GetBullseyeTimeScale() * dt * 0.001f;
   const float inverseMass = 1.0f / tuning->GetBullseyeMarbleMass();
 
-  BullseyeResult_00c7fab0 force;
+  BullseyeVector_00c7fab0 force;
   {
     const BullseyeVector_00c7fab0 position = { record->mTemperature, record->mAtmosphere };
     (((SimPlanet_c7f5b0*)this)->*(TerraformForces_00c7fab0)&SimPlanet_c7f5b0::CalculateTerraformForces)(&force, record, position);
@@ -1682,7 +1680,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c7fab0(uint32_t dt)
   record->mAtmosphere = SseClamp(record->mAtmosphere, 0.0f, 1.0f);
   record->mTemperature = SseClamp(record->mTemperature, 0.0f, 1.0f);
   if (record->mWater >= 0.0f) {
-    BullseyeResult_00c7fab0 range;
+    BullseyeVector_00c7fab0 range;
     TerraBlend(&range.mTemperature, record->mAtmosphere, record->mTemperature);
     record->mWater = SseClamp(record->mWater, range.mTemperature, range.mAtmosphere);
   }
