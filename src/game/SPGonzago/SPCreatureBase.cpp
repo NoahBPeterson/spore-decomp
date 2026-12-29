@@ -3093,8 +3093,8 @@ virtual void vac();
     float FUN_00c0ce80(int a, int b);                                 // 0x00c0ce80 (ret 8)
 
     int  FUN_00c18b40(int arg);                                       // 0x00c18b40 (ret 4)
-    bool TryJumpToTarget(const Vec3f* a1, const Vec3f* a2,
-                         int a3, float a4, bool a5);                  // 0x00c190e0 (ret 0x14)
+    bool TryJumpToTarget(int strength, const Vec3f* target,
+                         const Vec3f* velocity, float radius, bool force);                  // 0x00c190e0 (ret 0x14)
     uint32 FUN_00c196a0(uint32 index, bool a2, bool a3);              // 0x00c196a0 (ret 0xc)
     void FUN_00c197a0(uint32 index);                                  // 0x00c197a0 (ret 4)
     void FUN_00c19940(bool a);                                        // 0x00c19940 (ret 4)
@@ -15010,126 +15010,117 @@ int cSPCreatureBase_s00c1_8b40::FUN_00c18b40(int arg)
     return 1;
 }
 
-// @ 0x00c190e0
-bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a2, int a3, float a4, bool a5)
+static __forceinline float Dot_00c1b020(const cSPVector3& a, const cSPVector3& b)
 {
-    SpeciesProfile* prof = mpProfile;
-    if (!a5 && prof->sprintLevel == 0)
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline cSPVector3 SubCopy_00c1b020(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 t;
+    t.x = a.x - b.x;
+    t.y = a.y - b.y;
+    t.z = a.z - b.z;
+    return cSPVector3(t);
+}
+static __forceinline const float& MaxRef_00c1b020(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline const float& MinRef_00c1b020(const float& a, const float& b) { return a > b ? b : a; }
+static __forceinline cSPVector3 Unit_00c1b020(const cSPVector3& v)
+{
+    return ScaledBy(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+
+static __forceinline const cSPVector3& PositionOf_00c190e0(::Body& body) { return *(const cSPVector3*)body.GetPos(); }
+static inline float LengthSquared_00c190e0(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static inline float FlatLength_00c190e0(cSPVector3 v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+static inline float Larger_00c190e0(float a, const float& b) { return MaxRef_00c1b020(a, b); }
+
+// Jumps, flaps or glides towards the target when it is far enough away; false while the creature cannot.
+// @ 0x00c190e0
+bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(int strength, const Vec3f* target, const Vec3f* velocity, float radius, bool force)
+{
+    if (!force && mpProfile->sprintLevel == 0)
         return false;
-
-    float r1 = mBody.GetRadius();
-    float r2 = mBody.GetRadius();
-    float maxSq = a4*a4 + (kLeapRadiusScale*kLeapRadiusScale + r2*r1);
-
-    const Vec3f* pos = mBody.GetPos();
-    float dx = pos->x - a2->x;
-    float dy = pos->y - a2->y;
-    float dz = pos->z - a2->z;
-    if (dx*dx + dy*dy + dz*dz < maxSq)
-        return false;
-
-    bool bLeap = mbLeaping;
-    float range;
-    if (bLeap) {
-        range = prof->jumpingAbility;
-    } else {
-        range = (mFlags & 0x1000) ? 0.0f : prof->flappingAbility;
-    }
-    if (a5) {
-        if (range <= 0.0f)
-            range = 5.0f;
-    } else {
-        if (range <= 0.0f)
-            return false;
-    }
-
-    bool flagB = (prof->preferredSocialType != 0) || (prof->flappingAbility > 0.0f);
-
-    cPlanetModel_s00c1_8b40* pm = (cPlanetModel_s00c1_8b40*)GetPlanetModel();
-    float f7 = ((cPlanetModel*)pm)->GetScale();
-
-    const Vec3f* p2 = mBody.GetPos();
-    Vec3f face;
-    mBody.GetForward(&face);
-
-    float inv = 1.0f / sqrtf(p2->x*p2->x + p2->y*p2->y + p2->z*p2->z
-                             + kSqrtEpsilon);
-    float fx = p2->x * inv;
-    float fy = p2->y * inv;
-    float fz = p2->z * inv;
-
-    const Vec3f* vel = ((const Vec3f*)((Loco_s00d2_0610*)&mBody)->GetVelocity());
-    float dist = sqrtf(p2->x*p2->x + (p2->y*p2->y + p2->z*p2->z));
-    pm->GetRadiusAt(p2);
-
-    float dot = vel->x*fx + fy*vel->y + fz*vel->z;
-    float px = vel->x - fx*dot;
-    float pz = vel->z - fz*dot;
-    float py = vel->y - fy*dot;
-    float plen = sqrtf(py*py + (pz*pz + px*px));
-
-    float speedLim = kDefaultSpeedCap;
-    if (!flagB) {
-        float g;
-        if (!mbFieldBB0)
-            g = ((CCB_s00c0_ce80*)this)->ce80(2, 0);
+    const float reach = ((::Body&)mBody).GetRadius() * ((::Body&)mBody).GetRadius() + kLeapRadiusScale * kLeapRadiusScale + radius * radius;
+    if (!(reach > LengthSquared_00c190e0(PositionOf_00c190e0((::Body&)mBody) - *(const cSPVector3*)target))) {
+        bool bLeaping = mbLeaping;
+        float range;
+        if (bLeaping)
+            range = mpProfile->jumpingAbility;
+        else if (mFlags & 0x1000)
+            range = 0.0f;
         else
-            g = ((CCB_s00c0_ce80*)this)->ce80(2, 1) + kCe80Boost;
-        speedLim = (g <= plen) ? plen : g;
-    }
-
-    float ratio;
-    if (plen <= kPlenEpsilon) {
-        ratio = 1.0f;
-    } else {
-        Vec3f proj = { px, py, pz };
-        Vec3f dir;
-        SP::normalized_safe((RwVector3*)&dir, (const RwVector3*)&proj);
-        ratio = dir.x*face.x + dir.y*face.y + dir.z*face.z;
-    }
-    float r = ratio + kHalf;
-    if (r <= kClampLow)
-        r = kClampLow;
-    if (r >= 1.0f)
-        r = 1.0f;
-
-    float a = pm->FUN_00b82310(a1);
-    float ax = a1->x - p2->x;
-    float ay = a1->y - p2->y;
-    float az = a1->z - p2->z;
-    float d2 = az*az + ay*ay + ax*ax;
-    float dd = sqrtf(d2);
-    float invd = 1.0f / sqrtf(d2 + kSqrtEpsilon);
-    float scale = dd / speedLim;
-    float t = (a - dist) / scale - (scale * range) * kHalf;
-    if (t > 0.0f)
-        t = 0.0f;
-    float v = t;
-
-    Vec3f out;
-    out.x = fx*v + (invd*ax)*speedLim - vel->x;
-    out.y = fy*v + (invd*ay)*speedLim - vel->y;
-    out.z = fz*v + (invd*az)*speedLim - vel->z;
-
-    ((cMarkerOwner*)&mBody)->AddMarker((float const*)&out, 0);
-    ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave((float)a3);
-
-    if (bLeap) {
-        uint32 id = (prof->mCount698 == 0) ? 0x5261d56u : 0x77300f2u;
-        ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0);
-        mState = 3;
-        mbLeaping = false;
+            range = mpProfile->flappingAbility;
+        if (force && range <= 0.0f)
+            range = 5.0f;
+        if (!(range > 0.0f))
+            return false;
+        cSPVector3 push;
+        const bool bFlaps = mpProfile->preferredSocialType > 0 || mpProfile->flappingAbility > 0.0f;
+        PlanetModel* planet = GetPlanetModel();
+        const float gravity = ((cPlanetModel*)planet)->GetScale();
+        const cSPVector3& pos = PositionOf_00c190e0((::Body&)mBody);
+        Vec3f ahead;
+        ((::Body&)mBody).GetForward(&ahead);
+        cSPVector3 up = Unit_00c1b020(pos);
+        const cSPVector3& vel = *(const cSPVector3*)((Loco_s00d2_0610*)&mBody)->GetVelocity();
+        const float height = sqrtf(Dot_00c1b020(pos, pos));
+        planet->GetRadiusAt((const Vec3f*)&pos);
+        float speed;
+        float facing;
+        {
+            // the velocity along the ground
+            cSPVector3 flat;
+            SetVector(flat, SubCopy_00c1b020(vel, ScaledBy(up, Dot_00c1b020(up, vel))));
+            const float flatSpeed = FlatLength_00c190e0(flat);
+            if (bFlaps) {
+                speed = kDefaultSpeedCap;
+            } else {
+                float walk;
+                if (mbFieldBB0)
+                    walk = ((CCB_s00c0_ce80*)this)->ce80(2, 1) + kCe80Boost;
+                else
+                    walk = ((CCB_s00c0_ce80*)this)->ce80(2, 0);
+                speed = Larger_00c190e0(walk, flatSpeed);
+            }
+            if (flatSpeed > kPlenEpsilon) {
+                RwVector3 unit;
+                facing = Dot_00c1b020((const cSPVector3&)ahead, *(const cSPVector3*)SP::normalized_safe(&unit, &flat));
+            } else {
+                facing = 1.0f;
+            }
+        }
+        SseClamp(facing + 0.5f, 0.3f, 1.0f);
+        const float goalHeight = planet->FUN_00b82310((Vec3f*)target);
+        const cSPVector3 delta(*(const cSPVector3*)target - pos);
+        const float time = sqrtf(Dot_00c1b020(delta, delta)) / speed;
+        const cSPVector3 heading(Unit_00c1b020(delta));
+        const float rise = MinRef_00c1b020((goalHeight - height) / time - time * gravity * 0.5f, range);
+        SetVector(push, SubCopy_00c1b020(SumOf(ScaledBy(up, rise), ScaledBy(heading, speed)), vel));
+        ((cMarkerOwner*)&mBody)->AddMarker((const float*)&push, false);
+        ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave((float)strength);
+        if (bLeaping) {
+            if (mpProfile->mCount698 > 0)
+                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300f2, -1, 0);
+            else
+                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5261d56, -1, 0);
+            mState = 3;
+            mbLeaping = false;
+        } else {
+            if (mpProfile->mCount698 > 0)
+                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300ff, -1, 0);
+            else
+                ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5485a4c, -1, 0);
+            ((::Body&)mBody).Submit(cLocomotionRequest());
+        }
         return true;
     }
-    uint32 id = (prof->mCount698 == 0) ? 0x5485a4cu : 0x77300ffu;
-    ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, -1, 0);
-    {
-        LocomotionRequest req;
-        mBody.Submit(&req);
-        if (req.mpBegin && ((int*)req.mpBegin)[-1] != 0)
-            operator delete[](req.mpBegin);
-    }
-    return true;
+    return false;
 }
 
 static inline bool IsAbilityBitSet(const uint32* bits, uint32 index)
@@ -15615,18 +15606,6 @@ void cSPCreatureBase::FUN_00c1aad0(unsigned int ms)
 
 // The unit vector is only written, never kept: the compiler may treat the call as free of aliases.
 namespace SP { __declspec(noalias) RwVector3* __cdecl normalized_safe(RwVector3*, const RwVector3*); }
-static __forceinline float Dot_00c1b020(const cSPVector3& a, const cSPVector3& b)
-{
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-static __forceinline cSPVector3 SubCopy_00c1b020(const cSPVector3& a, const cSPVector3& b)
-{
-    cSPVector3 t;
-    t.x = a.x - b.x;
-    t.y = a.y - b.y;
-    t.z = a.z - b.z;
-    return cSPVector3(t);
-}
 static __forceinline RwVector3 Middle_00c1b020(const cSPVector3& a, const cSPVector3& b)
 {
     RwVector3 middle;
@@ -15634,12 +15613,6 @@ static __forceinline RwVector3 Middle_00c1b020(const cSPVector3& a, const cSPVec
     middle.y = (a.y + b.y) * 0.5f;
     middle.z = (a.z + b.z) * 0.5f;
     return middle;
-}
-static __forceinline const float& MaxRef_00c1b020(const float& a, const float& b) { return a > b ? a : b; }
-static __forceinline const float& MinRef_00c1b020(const float& a, const float& b) { return a > b ? b : a; }
-static __forceinline cSPVector3 Unit_00c1b020(const cSPVector3& v)
-{
-    return ScaledBy(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
 }
 // Reads the range of the creature's leap; false while it can neither jump nor flap.
 static __forceinline bool LeapRange_00c1b020(const cSPCreatureBase* creature, bool leaping, float& range)
