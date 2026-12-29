@@ -1,1 +1,0 @@
-00f4a810 503 ctor: original emits [edi+4]=0 before [edi]=&VT_148dec8 (a scheduler artifact vs the declaration-ordered init list) and the three inlined Vec copies plus the movzx byte copies differ in register rotation and lea ebp,[edi+0x88] placement (712 vs 721 bytes); equiv WEAK (121/400 valid, 100.0% coverage, no mismatch).
