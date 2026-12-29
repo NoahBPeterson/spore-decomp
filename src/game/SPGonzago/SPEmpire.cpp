@@ -234,7 +234,7 @@ namespace App { class PropertyList_s005b_eaf0; }
 int GetEditorPropertyList(const EA::ResourceMan::Key&, App::PropertyList_s005b_eaf0*&);  // 0x005bf0e0
 namespace rw { namespace math { namespace fpu {
 template <class T, int N> class Vector3Template;
-unsigned char operator==(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&);  // 0x004232c0
+__declspec(noalias) unsigned char operator==(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&);  // 0x004232c0
 }}}
 struct CopyImpl {
     static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>*,
@@ -771,13 +771,14 @@ struct EVec_s00c3_2980 {                       // eastl vector header (0x14 byte
 
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
-struct cSPColorRGB_s00c3_2980 { float r, g, b; };
-float g_1572b54 = 0.35f;
-float g_1572b58 = 0.0f;
-float g_1572b5c = 0.25f;
-float g_168de78 = 0.0f;
-float g_168de7c = 0.0f;
-float g_168de80 = 0.0f;
+struct cSPColorRGB_s00c3_2980 {
+    float r, g, b;
+    cSPColorRGB_s00c3_2980() {}
+    cSPColorRGB_s00c3_2980(const cSPColorRGB_s00c3_2980& other) : r(other.r), g(other.g), b(other.b) {}
+};
+struct ColorValues_s00c3_2980 { float r, g, b; };
+ColorValues_s00c3_2980 g_1572b54 = { 0.35f, 0.0f, 0.25f };   // the player's political color
+ColorValues_s00c3_2980 g_168de78 = { 0.0f, 0.0f, 0.0f };     // black: no color chosen yet
 struct RBNode {                       // eastl red-black tree node
     RBNode* mpNodeRight;            // +0x00
     RBNode* mpNodeLeft;             // +0x04
@@ -814,6 +815,7 @@ struct cSPIdentity_s00c3_2980 {
     uint32_t    mIDColorID;         // +0x04
     IDNameMap_s00c3_2980 mIDNameMap; // +0x08
     cSPColorRGB_s00c3_2980 mColor;             // +0x24  cached colour
+    __forceinline uint32_t GetColorID() const { return mIDColorID; }
 };
 namespace SP {
 struct cEmpire_s00c3_2980 {
@@ -848,6 +850,7 @@ struct cEmpire_s00c3_2980 {
     uint8_t     mDemandForTribute[0x20];// +0x128
     ListAnchor  mAdventureList;         // +0x148
 
+    __forceinline bool GetFlag(int bit) const { return (mFlags >> bit) & 1; }
     void RebindPropertyKey();                    // 0x00c32980
     bool HasCaptainKeyAncestor(const Key& key);  // 0x00c328c0
     cSPColorRGB_s00c3_2980 GetColor();                      // 0x00c32cd0
@@ -2212,130 +2215,164 @@ void AdjustHeap(EmpireRef* first, int topPosition, int heapSize, int position, E
 }
 
 
+// ---- the color an empire shows on the map
+typedef cSPColorRGB_s00c3_2980 EmpireColor;
+typedef EmpireColor* (__cdecl* AdjustColorFn)(EmpireColor* result, EmpireColor color, float minSaturation, float minLightness);
+enum {
+    kPlayerColorID = 0x53dbcf1,
+    kFirstEmpireColorID = 0x53dbcf3,
+    kLastEmpireColorID = 0x53dbcfe,
+    kNumEmpireColors = 12,
+};
+struct StarPosition_00c32cd0 { float x, y, z; };
+struct StarRecord_00c32cd0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct SpeciesColor_00c32cd0 {
+    char pad000[0x4ec];
+    EmpireColor mColor;                 // +0x4ec
+};
+struct StarRef_00c32cd0 {
+    StarRecord_00c32cd0* mpObject;
+    __forceinline ~StarRef_00c32cd0() { if (mpObject) mpObject->Release(); }
+};
+struct StarVector_00c32cd0 {            // eastl::vector with the game's allocator
+    StarRef_00c32cd0* mpBegin;
+    StarRef_00c32cd0* mpEnd;
+    StarRef_00c32cd0* mpCapacity;
+    u32 mAllocator[2];
+    __forceinline StarVector_00c32cd0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~StarVector_00c32cd0()
+    {
+        for (StarRef_00c32cd0 *it = mpBegin, *last = mpEnd; it < last; ++it)
+            it->~StarRef_00c32cd0();
+        if (mpBegin && ((u32*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+struct StarCriteria_00c32cd0 {
+    u32 mStarTypes;
+    u32 mTechLevels;
+    u32 mMiscFilters;
+    float mMinDistance;
+    float mMaxDistance;
+    float mField14;
+    u32 mField18;
+    __forceinline StarCriteria_00c32cd0()
+        : mStarTypes(0x1fff), mTechLevels(0x3f), mMiscFilters(0), mMinDistance(g_13eb1bc), mMaxDistance(g_13eb1bc), mField14(g_13eb1bc), mField18(0) {}
+};
+namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080  cStarManager::GetStarRecords
+
+static __forceinline StarRecord_00c32cd0* FindStar(u32 starID)
+{
+    return starID == 0xffffffff ? 0 : ((StarRecord_00c32cd0*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), starID);
+}
+static __forceinline const SpeciesColor_00c32cd0* HomeSpecies(SP::cEmpire_s00c3_2980* empire)
+{
+    StarRecord_00c32cd0* star = FindStar(empire->mHomeStar);
+    return star ? (const SpeciesColor_00c32cd0*)((n00bb9950::cStarRecord*)star)->GetCitizenSpecies() : 0;
+}
+static __forceinline bool SameColor(const EmpireColor& a, const ColorValues_s00c3_2980& b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
+static __forceinline bool IsEmpireColor(u32 colorID) { return colorID >= kFirstEmpireColorID && colorID <= kLastEmpireColorID; }
+static __forceinline u32 EmpireColorIndex(u32 colorID)
+{
+    return colorID - kFirstEmpireColorID <= kNumEmpireColors - 1 ? colorID - kFirstEmpireColorID : 0;
+}
+static __forceinline u32 EmpireColorID(u32 index)
+{
+    u32 colorID = index + kFirstEmpireColorID;
+    if (index >= kNumEmpireColors)
+        colorID = kFirstEmpireColorID;
+    return colorID;
+}
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline StarPosition_00c32cd0 Difference(const StarPosition_00c32cd0& a, const StarPosition_00c32cd0& b)
+{
+    const StarPosition_00c32cd0 difference = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return difference;
+}
+static __forceinline float DistanceSquared(const StarPosition_00c32cd0& a, const StarPosition_00c32cd0& b)
+{
+    const StarPosition_00c32cd0 d = Difference(a, b);
+    float sum = d.x * d.x;
+    sum += d.z * d.z;
+    sum += d.y * d.y;
+    return sum;
+}
+
 // @ 0x00c32cd0
+// The color of an empire. One without a color gets the free one whose nearest user is farthest away.
 cSPColorRGB_s00c3_2980 SP::cEmpire_s00c3_2980::GetColor()
 {
-    u32 id = mIdentity.mIDColorID;
-    if (id - 0x53dbcf3 <= 0xb) {
-        float* c = (float*)&SP::cSPIdentity::GetIDColor(id);
-        cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
-        return r;
+    if (mIdentity.mIDColorID - kFirstEmpireColorID <= kNumEmpireColors - 1)
+        return (const EmpireColor&)SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
+
+    if (this == (cEmpire_s00c3_2980*)SP::GetPlayerEmpire()) {
+        if (mIdentity.GetColorID() != kPlayerColorID) {
+            EmpireColor speciesColor(HomeSpecies((cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->mColor);
+            EmpireColor color;
+            ((AdjustColorFn)AdjustColor)(&color, speciesColor, 0.5f, 0.5f);
+            SetBaseColor((const cSPColorRGB&)color);
+            MarkNearestColors();
+            mIdentity.mIDColorID = kPlayerColorID;
+            mIdentity.mColor = EmpireColor(color);
+        }
+        if (SameColor(EmpireColor(mIdentity.mColor), g_168de78)) {
+            const EmpireColor color((const EmpireColor&)SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID));
+            mIdentity.mColor = color;
+        }
+        return (const EmpireColor&)SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
     }
-    SP::cEmpire_s00c3_2980* pe = (SP::cEmpire_s00c3_2980*)SP::GetPlayerEmpire();
-    if (pe != this) {
-        if (((mFlags >> 6) & 1) != 0) {
-            MC* banner = 0;
-            if (mUFOKey.groupID != 0xffffffff) {
-                banner = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mUFOKey.groupID);
-            }
-            if (banner && banner->f_00bb9ae0() == 5 && mIdentity.mIDColorID == 0x53dbcf1) {
-                if (((bool(*)(void*, void*))(unsigned char(*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))rw::math::fpu::operator==)(&mIdentity.mColor, &g_168de78)) {
-                    MC* sph = (MC*)((void*(__thiscall*)(void*))cEmpireFUN_00c30c80)(this);
-                    float* src = (float*)((char*)sph + 0x4ec);
-                    float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], g_1471064, g_1471064);
-                    mIdentity.mColor.r = res[0];
-                    mIdentity.mColor.g = res[1];
-                    mIdentity.mColor.b = res[2];
-                }
-                return mIdentity.mColor;
-            }
+
+    if (GetFlag(6) && ((MC*)FindStar(mHomeStar))->f_00bb9ae0() == 5 && mIdentity.mIDColorID == kPlayerColorID) {
+        EmpireColor color(mIdentity.mColor);
+        if (rw::math::fpu::operator==((const rw::math::fpu::Vector3Template<float, 0>&)color, (const rw::math::fpu::Vector3Template<float, 0>&)g_168de78)) {
+            EmpireColor adjusted;
+            color = *((AdjustColorFn)AdjustColor)(&adjusted, ((const SpeciesColor_00c32cd0*)cEmpireFUN_00c30c80((::cEmpire*)this))->mColor, 0.5f, 0.5f);
+            mIdentity.mColor = EmpireColor(color);
         }
-        MC* sm = (MC*)SP::StarManager();
-        if (((C_00885c90*)sm)->Get() == (int)mPoliticalID) {
-            cSPColorRGB_s00c3_2980 r;
-            r.r = g_1572b54; r.g = g_1572b58; r.b = g_1572b5c;
-            return r;
-        }
-        float slots[12];
-        for (u32 i = 0; i < 12; ++i)
-            slots[i] = FUN_00b6e1e0(i) ? 0.0f : g_146b68c;
-        {
-            Key key = mUFOKey;
-            u32 pad34 = 0, pad38 = 0, pad3c = 0;
-            int arr0 = 0, arr1 = 0, arr2 = 0;
-            int f48 = 0x1fff;
-            int f4c = 0x20;
-            float f50 = 0.0f;
-            float f54 = g_13eb1bc;
-            float f58 = g_kFifty;
-            float f5c = g_13eb1bc;
-            int f60 = 0;
-            (void)pad34; (void)pad38; (void)pad3c;
-            void* banner = 0;
-            if (key.groupID != 0xffffffff) {
-                banner = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), key.groupID);
-            }
-            void* cities = ((MC*)banner)->f_005c65e0();
-            // the array header GetStarRecords fills is an eastl vector header
-            struct { int* b; int* e; int* c; int pad; } list;
-            list.b = &arr0; list.e = &arr0; list.c = &arr0;
-            // tStarSearchCriteria
-            struct { int f48; int f4c; float f50; float f54; float f58; float f5c; int f60; } criteria
-                = { f48, f4c, f50, f54, f58, f5c, f60 };
-            MC* sm2 = (MC*)SP::StarManager();
-            sm2->GetCities_005c65e0(cities, &criteria, &list);
-            for (int* it = list.b; it != list.e; ++it) {
-                MC* star = (MC*)*it;
-                int av = ((int)((SP::cGameNounManager*)star)->GetAvatar());
-                if (av == -1) continue;
-                int av2 = ((int)((SP::cGameNounManager*)star)->GetAvatar());
-                MC* sm3 = (MC*)SP::StarManager();
-                MC* emp = (MC*)((::cStarManager_s00ba_8830*)sm3)->GetEmpireByID(av2);
-                if (!emp) continue;
-                u32 ci = (u32)(*(u32*)((char*)emp + 0x10) - 0x53dbcf3);
-                if (ci > 0xb) continue;
-                void* b1 = 0;
-                if (*(u32*)((char*)emp + 0xb0) != 0xffffffff) {
-                    b1 = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), *(u32*)((char*)emp + 0xb0));
-                }
-                void* b2 = 0;
-                if (mUFOKey.groupID != 0xffffffff) {
-                    b2 = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mUFOKey.groupID);
-                }
-                float* p1 = (float*)((MC*)b2)->f_005c65e0();
-                float* p2 = (float*)((MC*)b1)->f_005c65e0();
-                float dx = p1[0] - p2[0], dy = p1[1] - p2[1], dz = p1[2] - p2[2];
-                float d = dx * dx + dy * dy + dz * dz;
-                if (d < slots[ci] || d == slots[ci]) slots[ci] = d;
+        return color;
+    }
+    if (((C_00885c90*)SP::StarManager())->Get() == mPoliticalID)
+        return (const EmpireColor&)g_1572b54;
+
+    // How near the nearest empire of each color is.
+    float nearest[kNumEmpireColors];
+    for (u32 i = 0; i < kNumEmpireColors; ++i)
+        nearest[i] = !FUN_00b6e1e0(i) ? g_146b68c : 0.0f;
+
+    StarVector_00c32cd0 stars;
+    StarCriteria_00c32cd0 criteria;
+    criteria.mTechLevels = 0x20;
+    criteria.mMaxDistance = g_kFifty;
+    ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)((MC*)FindStar(mHomeStar))->f_005c65e0(), &criteria, (n00bb0ca0::EAVec*)&stars);
+    StarRef_00c32cd0* it = stars.mpBegin;
+    for (StarRef_00c32cd0* const last = stars.mpEnd; it != last; ++it) {
+        StarRecord_00c32cd0* const star = it->mpObject;
+        if ((int)((SP::cGameNounManager*)star)->GetAvatar() != -1) {
+            cEmpire_s00c3_2980* const empire = (cEmpire_s00c3_2980*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((int)((SP::cGameNounManager*)star)->GetAvatar());
+            if (empire && IsEmpireColor(empire->mIdentity.mIDColorID)) {
+                StarRecord_00c32cd0* const otherHome = FindStar(empire->mHomeStar);
+                StarRecord_00c32cd0* const home = FindStar(mHomeStar);
+                float distance = DistanceSquared(*(const StarPosition_00c32cd0*)((MC*)home)->f_005c65e0(),
+                                                 *(const StarPosition_00c32cd0*)((MC*)otherHome)->f_005c65e0());
+                const u32 index = EmpireColorIndex(empire->mIdentity.mIDColorID);
+                nearest[index] = Smaller(distance, nearest[index]);
             }
         }
-        float best = 0.0f;
-        int bestIdx = 0;
-        for (u32 i = 0; i < 12; ++i) {
-            if (slots[i] > best) { bestIdx = (int)i; best = slots[i]; }
+    }
+
+    float farthest = 0.0f;
+    u32 best = 0;
+    for (u32 i = 0; i < kNumEmpireColors; ++i) {
+        if (nearest[i] > farthest) {
+            best = i;
+            farthest = nearest[i];
         }
-        u32 newID = (u32)bestIdx + 0x53dbcf3;
-        if ((u32)bestIdx >= 0xc) newID = 0x53dbcf3;
-        mIdentity.mIDColorID = newID;
-        float* c = (float*)&SP::cSPIdentity::GetIDColor(newID);
-        cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
-        return r;
     }
-    if (mIdentity.mIDColorID != 0x53dbcf1) {
-        int hs = (int)((SP::cEmpire_s00c3_2980*)SP::GetPlayerEmpire())->mHomeStar;
-        MC* spec = 0;
-        if (hs != -1) {
-            MC* b = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (u32)hs);
-            if (b) spec = (MC*)((n00bb9950::cStarRecord*)b)->GetCitizenSpecies();
-        }
-        float* src = (float*)((char*)spec + 0x4ec);
-        float* res = (float*)AdjustColor((cSPColorRGB*)&mIdentity.mColor, src[0], src[1], src[2], 0.5f, 0.5f);
-        SetBaseColor(*(cSPColorRGB*)res);
-        MarkNearestColors();
-        mIdentity.mColor.r = res[0];
-        mIdentity.mColor.g = res[1];
-        mIdentity.mColor.b = res[2];
-        mIdentity.mIDColorID = 0x53dbcf1;
-    }
-    if (mIdentity.mColor.r == g_168de78 && mIdentity.mColor.g == g_168de7c && mIdentity.mColor.b == g_168de80) {
-        float* c = (float*)&SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
-        mIdentity.mColor.r = c[0];
-        mIdentity.mColor.g = c[1];
-        mIdentity.mColor.b = c[2];
-    }
-    float* c = (float*)&SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
-    cSPColorRGB_s00c3_2980 r; r.r = c[0]; r.g = c[1]; r.b = c[2];
-    return r;
+    mIdentity.mIDColorID = EmpireColorID(best);
+    return (const EmpireColor&)SP::cSPIdentity::GetIDColor(mIdentity.mIDColorID);
 }
 
 struct EmpStream_c33820 {

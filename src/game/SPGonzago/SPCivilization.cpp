@@ -2081,44 +2081,69 @@ struct Vec3_s00bf9820 {
     float x, y, z;
     bool operator==(const Vec3_s00bf9820& o) const { return x == o.x && y == o.y && z == o.z; }
 };
+template <class T> struct Vector_s00bf9820 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T& operator[](int i) { return mpBegin[i]; }
+};
+template <class T> struct RefPtr_s00bf9820 {
+    T* mpObject;
+    void reset()
+    {
+        T* old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    void Set(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+    }
+};
 class cSpatial_s00bf9820 {
 public:
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s10();
-    virtual const Vec3_s00bf9820* GetPosition();          // +0x2c
+    virtual const Vec3_s00bf9820& GetPosition();          // +0x2c
 };
-class cUFO_s00bf9820 {
+class cUFO_s00bf9820 : public SP::cGameData, public cSpatial_s00bf9820 {
 public:
-    virtual void AddRef(); virtual void Release();
-    char pad4[0x34 - 4];
-    cSpatial_s00bf9820 mSpatial;                          // +0x34
     int FUN_00bfdf80();                                   // 0x00bfdf80
 };
 class cPlanetModel_s00bf9820 {
 public:
-    int GetContinent(const Vec3_s00bf9820* pos);          // 0x00b88590
-    float DistanceBetweenPoints(const Vec3_s00bf9820* a, const Vec3_s00bf9820* b)
-    { return ((const SP::cPlanetModel*)this)->DistanceBetweenPoints(*(const cSPVector3*)a, *(const cSPVector3*)b); }
+    int GetContinent(const Vec3_s00bf9820& pos);          // 0x00b88590
 };
-class cCity_s00bf9820 : public cCity_s00fa_0e00 {
+class CityHead_s00bf9820 : public SP::cGameData {
+    char pad34[0x120 - 0x34];
+};
+class cCity_s00bf9820 : public CityHead_s00bf9820, public cSpatial_s00bf9820 {
 public:
-    const Vec3_s00bf9820* Location() { return (const Vec3_s00bf9820*)GetLocation(); }
-    char pad0[0x120];
-    cSpatial_s00bf9820 mSpatial;                          // +0x120
     int FUN_00bd8210();                                   // 0x00bd8210
-    char FUN_00bdb930(int spec, int flag) { return ((CStub*)this)->FUN_00bdb930(spec, flag); }
-    void FUN_00bddda0(int spec, int flag, Bits3_s00bf9300 pos, int mode); // 0x00bddda0
+    void FUN_00bddda0(int spec, int flag, Bits3_s00bf9300 pos, bool inSpace); // 0x00bddda0
 };
 typedef SP::cSPTimer cSPTimer_s00bf9820;
-struct GameDataVector_s00bf9820 { uint32_t pad0; void** mpBegin; void** mpEnd; void** mpCap; };
-struct PtrVector_s00bf9820 { void** mpBegin; void** mpEnd; };
+struct GameDataVector_s00bf9820 { uint32_t pad0; Vector_s00bf9820<cUFO_s00bf9820*> mObjects; };
+class cSPSimulatorSpaceGame_s00bf_1ba0;
 class cGameNounManager_s00bf9820 {
 public:
     GameDataVector_s00bf9820* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type); // 0x00b21340
     class cSPSimulatorSpaceGame_s00bf_1ba0* GetPlayerCivilization()
     { return (class cSPSimulatorSpaceGame_s00bf_1ba0*)((SP::cGameNounManager*)this)->GetPlayerCivilization(); }
-    PtrVector_s00bf9820* FUN_00b25ca0();                  // 0x00b25ca0
+    Vector_s00bf9820<cUFO_s00bf9820*>& GetUFOs()
+    { return GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c)->mObjects; }
+    Vector_s00bf9820<cSPSimulatorSpaceGame_s00bf_1ba0*>* FUN_00b25ca0();                  // 0x00b25ca0
 };
 class cSPTerrainSphere_s00bf9820 {
 public:
@@ -2127,7 +2152,6 @@ public:
 extern "C" uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0
 struct Vec3;
 extern Vec3 g_ZeroVec;                                     // 0x0168c514
-extern float g_radiusScale;                               // 0x0156f89c
 class cSPSimulatorSpaceGame_s00bf_1ba0 {
 public:
     char pad0[0x6c];
@@ -2139,230 +2163,131 @@ public:
     bool mFlag93;                                         // +0x93
     char pad94[0x98 - 0x94];
     float mBudget;                                        // +0x98
-    cCity_s00bf9820** mCitiesBegin;                       // +0x9c
-    cCity_s00bf9820** mCitiesEnd;                         // +0xa0
-    char pada4[0x1c8 - 0xa4];
+    Vector_s00bf9820<cCity_s00bf9820*> mCities;           // +0x9c
+    char pada8[0x1c8 - 0xa8];
     cSPTimer_s00bf9820 mTimer;                            // +0x1c8
     char pad1c9[0x298 - 0x1c8 - sizeof(cSPTimer_s00bf9820)];
     int mLevel;                                           // +0x298
     char pad29c[0x468 - 0x29c];
-    cUFO_s00bf9820* mTargetUFO;                           // +0x468
+    RefPtr_s00bf9820<cUFO_s00bf9820> mTargetUFO;          // +0x468
     char pad46c[0x4ac - 0x46c];
     float mBonusA;                                        // +0x4ac
     float mBonusB;                                        // +0x4b0
 
     void FUN_00bf9820();                                  // 0x00bf9820
     int FUN_00bf7150() { return ((AI*)this)->FUN_00bf7150(); }
-    char FUN_00bf00a0(int continent, int flag) { return ((CStub*)this)->FUN_00bf00a0(continent, flag); }
-    char FUN_00beff90(const Vec3_s00bf9820* pos, int flag) { return ((CStub*)this)->FUN_00beff90((float*)pos, flag); }
-    int FUN_00bf0c60(int spec, int continent, int flag, int zero) { return ((cCivilization*)this)->FUN_00bf0c60(spec, continent, flag, zero != 0); }
-    float FUN_00bf2170(int spec, int flag) { return ((cCivilization_s00bf_1ba0*)this)->FUN_00bf2170(spec, flag); }
     int SpaceTelemetry_Add(unsigned int spec);                     // 0x00bf2100
-    void SpendMoney(float amount) { ((SP::cCivilization_s00be_eb70*)this)->SpendMoney(amount); }
+    float GetBudget() const
+    {
+        float budget = mBudget;
+        if (!mFlag89) {
+            budget = mBonusA + budget;
+            budget = budget + mBonusB;
+        }
+        return budget;
+    }
+    __forceinline bool CanReachOnLand(cCity_s00bf9820* city, cUFO_s00bf9820* ufo)
+    { return mLevel >= 1 && city->FUN_00bd8210() == ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(ufo->GetPosition()); }
+    __forceinline bool CanReachBySea(cCity_s00bf9820* city, cUFO_s00bf9820* ufo)
+    {
+        return mLevel >= 2 && !(*(const Vec3_s00bf9820*)((cCity_s00fa_0e00*)city)->GetLocation() == *(const Vec3_s00bf9820*)&g_ZeroVec) &&
+               ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(*(const Vec3_s00bf9820*)((cCity_s00fa_0e00*)city)->GetLocation()) ==
+                   ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(ufo->GetPosition());
+    }
 };
 
 // @ 0x00bf9820
+// Every ten seconds, or when the last target is gone: pick the UFO that is nearest to the capital and that fewer
+// than three points of other civilizations are after, then buy a vehicle against it in the nearest city that can
+// reach it.
 void cSPSimulatorSpaceGame_s00bf_1ba0::FUN_00bf9820()
 {
-    if (!(((char*)mCitiesEnd - (char*)mCitiesBegin) & 0xfffffffc))
-        return;
-    cCity_s00bf9820* capital = *mCitiesBegin;
+    cCity_s00bf9820* const capital = mCities.size() != 0 ? mCities[0] : 0;
     if (!capital)
         return;
 
     cSPSimulatorSpaceGame_s00bf_1ba0* player = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetPlayerCivilization();
-    if (player)
-    {
-        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-        if (sphere->FUN_00c75420() <= 0)
-        {
-            int a = player->FUN_00bf7150();
-            if (a <= FUN_00bf7150())
-            {
-                if (mTargetUFO)
-                {
-                    cUFO_s00bf9820* old = mTargetUFO;
-                    mTargetUFO = 0;
-                    old->Release();
-                }
-                mTimer.Restart();
-                return;
-            }
-        }
+    if (player && ((cSPTerrainSphere_s00bf9820*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c75420() <= 0 &&
+        player->FUN_00bf7150() <= FUN_00bf7150()) {
+        mTargetUFO.reset();
+        mTimer.Restart();
+        return;
     }
-
-    if (!mTargetUFO || !mTargetUFO->FUN_00bfdf80())
-    {
-        if (!mFlag93)
-        {
-            if (mTimer.GetElapsedTime() <= 10000)
-                return;
-        }
-    }
+    if (!(mTargetUFO.mpObject && mTargetUFO.mpObject->FUN_00bfdf80()) && !mFlag93 && mTimer.GetElapsedTime() <= 10000)
+        return;
 
     mFlag93 = false;
     cUFO_s00bf9820* best = 0;
     float bestScore = 0.0f;
-    GameDataVector_s00bf9820* ufos = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetGameDataVector(
-        (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c);
-    void** it = ufos->mpBegin;
-    void** end = ufos->mpEnd;
-    for (; it != end; ++it)
-    {
-        cUFO_s00bf9820* u = (cUFO_s00bf9820*)*it;
-        if (u->FUN_00bfdf80())
-            continue;
-        bool candidate = false;
-        if (mLevel >= 1)
-        {
-            if (FUN_00bf00a0(((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(u->mSpatial.GetPosition()), -1))
-                candidate = true;
-        }
-        if (!candidate)
-        {
-            if (mLevel < 2)
-                continue;
-            if (!FUN_00beff90(u->mSpatial.GetPosition(), -1))
-                continue;
-        }
-        int count = 0;
-        PtrVector_s00bf9820* civs = ((cGameNounManager_s00bf9820*)SP::NounManager())->FUN_00b25ca0();
-        void** cit = civs->mpBegin;
-        void** cend = civs->mpEnd;
-        if (cit != cend)
-        {
-            for (; cit != cend; ++cit)
-            {
-                cSPSimulatorSpaceGame_s00bf_1ba0* other = (cSPSimulatorSpaceGame_s00bf_1ba0*)*cit;
-                if (other != this && other->mTargetUFO == u)
-                {
+    Vector_s00bf9820<cUFO_s00bf9820*>& ufos = ((cGameNounManager_s00bf9820*)SP::NounManager())->GetUFOs();
+    for (cUFO_s00bf9820 **it = ufos.mpBegin, **end = ufos.mpEnd; it != end; ++it) {
+        cUFO_s00bf9820* const ufo = *it;
+        if (!ufo->FUN_00bfdf80() &&
+            ((mLevel >= 1 && ((CStub*)this)->FUN_00bf00a0(((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(ufo->GetPosition()), -1)) ||
+             (mLevel >= 2 && ((CStub*)this)->FUN_00beff90((float*)&ufo->GetPosition(), -1)))) {
+            int hunters = 0;
+            Vector_s00bf9820<cSPSimulatorSpaceGame_s00bf_1ba0*>* civs = ((cGameNounManager_s00bf9820*)SP::NounManager())->FUN_00b25ca0();
+            for (cSPSimulatorSpaceGame_s00bf_1ba0 **i = civs->mpBegin, **last = civs->mpEnd; i != last; ++i) {
+                cSPSimulatorSpaceGame_s00bf_1ba0* other = *i;
+                if (other != this && other->mTargetUFO.mpObject == ufo) {
                     if (other->mFlag8a)
-                        count += 1;
+                        ++hunters;
                     else
-                        count += 2;
+                        hunters += 2;
                 }
             }
-            if (count >= 3)
-                continue;
-        }
-        float w = 100.0f;
-        if (u == mTargetUFO)
-            w = 200.0f;
-        const Vec3_s00bf9820* uPos = u->mSpatial.GetPosition();
-        const Vec3_s00bf9820* capPos = capital->mSpatial.GetPosition();
-        float dist = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->DistanceBetweenPoints(capPos, uPos);
-        float radius = SP::PlanetModel()->GetMinAltitude();
-        float score = (((2.0f - dist / (radius * g_radiusScale)) * w) * 8.0f) / (count + 1);
-        if (score > bestScore)
-        {
-            best = u;
-            bestScore = score;
+            if (hunters < 3) {
+                float score = 100.0f;
+                if (ufo == mTargetUFO.mpObject)
+                    score = 200.0f;
+                float distance = ((const SP::cPlanetModel*)SP::PlanetModel())->DistanceBetweenPoints((const cSPVector3&)capital->GetPosition(), (const cSPVector3&)ufo->GetPosition());
+                float radius = SP::PlanetModel()->GetMinAltitude();
+                score = (2.0f - distance / (radius * 3.14159265f)) * score;
+                score = score * 8.0f / (hunters + 1);
+                if (bestScore < score) {
+                    best = ufo;
+                    bestScore = score;
+                }
+            }
         }
     }
 
-    if (best)
-    {
-        int nCities = (int)(mCitiesEnd - mCitiesBegin);
+    if (best) {
         cCity_s00bf9820* bestCity = 0;
         bestScore = 0.0f;
-        for (int i = 0; i < nCities; ++i)
-        {
-            cCity_s00bf9820* city = mCitiesBegin[i];
-            bool ok = false;
-            if (mLevel >= 1)
-            {
-                if (city->FUN_00bd8210() == ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition()))
-                    ok = true;
-            }
-            if (!ok)
-            {
-                if (mLevel < 2)
-                    continue;
-                const Vec3_s00bf9820* p = city->Location();
-                if (*p == *(const Vec3_s00bf9820*)&g_ZeroVec)
-                    continue;
-                int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
-                if (((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(city->Location()) != cu)
-                    continue;
-            }
-            const Vec3_s00bf9820* uPos = best->mSpatial.GetPosition();
-            const Vec3_s00bf9820* cPos = city->mSpatial.GetPosition();
-            float dist = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->DistanceBetweenPoints(cPos, uPos);
-            float radius = SP::PlanetModel()->GetMinAltitude();
-            float score = (2.0f - dist / (radius * g_radiusScale)) * 100.0f;
-            if (score > bestScore)
-            {
-                bestCity = city;
-                bestScore = score;
+        int nCities = mCities.size();
+        for (int i = 0; i < nCities; ++i) {
+            cCity_s00bf9820* city = mCities[i];
+            if (CanReachOnLand(city, best) || CanReachBySea(city, best)) {
+                float distance = ((const SP::cPlanetModel*)SP::PlanetModel())->DistanceBetweenPoints((const cSPVector3&)city->GetPosition(), (const cSPVector3&)best->GetPosition());
+                float radius = SP::PlanetModel()->GetMinAltitude();
+                float score = (2.0f - distance / (radius * 3.14159265f)) * 100.0f;
+                if (bestScore < score) {
+                    bestCity = city;
+                    bestScore = score;
+                }
             }
         }
 
-        if (bestCity)
-        {
-            int flag;
-            bool go = false;
-            if (mLevel >= 2)
-            {
-                const Vec3_s00bf9820* p = bestCity->Location();
-                if (!(*p == *(const Vec3_s00bf9820*)&g_ZeroVec))
-                {
-                    int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
-                    if (((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(bestCity->Location()) == cu)
-                    {
-                        flag = 1;
-                        go = true;
-                    }
-                }
-            }
-            if (!go)
-            {
-                if (mLevel >= 1)
-                {
-                    int cu = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->mSpatial.GetPosition());
-                    if (bestCity->FUN_00bd8210() == cu)
-                    {
-                        flag = 0;
-                        go = true;
-                    }
-                }
-            }
-            if (go)
-            {
-                const Vec3_s00bf9820* pos = best->mSpatial.GetPosition();
-                int cont = ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(pos);
-                if (!FUN_00bf0c60(bestCity->GetVehicleSpecialty(), cont, flag, 0))
-                {
-                    if (bestCity->FUN_00bdb930(bestCity->GetVehicleSpecialty(), flag))
-                    {
-                        float price = FUN_00bf2170(bestCity->GetVehicleSpecialty(), flag);
-                        float budget = mBudget;
-                        if (!mFlag89)
-                            budget = (mBonusA + budget) + mBonusB;
-                        if (price <= budget)
-                        {
-                            if (SpaceTelemetry_Add(bestCity->GetVehicleSpecialty()) > 0)
-                            {
-                                Bits3_s00bf9300* bits = mHelper.FUN_00bf9700(RadiusTableValue(bestCity->GetVehicleSpecialty(), flag));
-                                bool special = SP::GetCurrentGameMode() == 0x1654c05;
-                                bestCity->FUN_00bddda0(bestCity->GetVehicleSpecialty(), flag, *bits, special);
-                                SpendMoney(price);
-                            }
-                        }
-                    }
+        if (bestCity) {
+            int type = -1;
+            if (CanReachBySea(bestCity, best))
+                type = 1;
+            else if (CanReachOnLand(bestCity, best))
+                type = 0;
+            if (type != -1 &&
+                !((cCivilization*)this)->FUN_00bf0c60(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty(), ((cPlanetModel_s00bf9820*)SP::PlanetModel())->GetContinent(best->GetPosition()), type, false) &&
+                ((CStub*)bestCity)->FUN_00bdb930(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty(), type)) {
+                float price = ((cCivilization_s00bf_1ba0*)this)->FUN_00bf2170(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty(), type);
+                if (GetBudget() >= price && SpaceTelemetry_Add(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty()) > 0) {
+                    Bits3_s00bf9300* bits = mHelper.FUN_00bf9700(RadiusTableValue(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty(), type));
+                    bestCity->FUN_00bddda0(((cCity_s00fa_0e00*)bestCity)->GetVehicleSpecialty(), type, *bits, SP::GetCurrentGameMode() == 0x1654c05);
+                    ((SP::cCivilization_s00be_eb70*)this)->SpendMoney(price);
                 }
             }
         }
     }
-
-    cUFO_s00bf9820* old = mTargetUFO;
-    if (best != old)
-    {
-        if (best)
-            best->AddRef();
-        mTargetUFO = best;
-        if (old)
-            old->Release();
-    }
+    mTargetUFO.Set(best);
     mTimer.Restart();
 }
 
