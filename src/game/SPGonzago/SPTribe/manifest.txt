@@ -166,3 +166,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?Median_c94ec0@eastl@@YAABUPoint_c94ec0@1@ABU21@00UNearerTo_c94ec0@1@@Z  00c90b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?SetupHotSpot@cTribe_s00c9_afb0@SP@@SAIABV?$Vector3Template@M$0A@@fpu@math@rw@@H@Z  00c9afb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?InitDomesticatedAnimalsHerd@cTribe_s00c9_9140@@QAE_NXZ  00c8fef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?HotSpotGetClosest@@YAIABV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00c8f040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-00b15b00  689  four Hermite splines (distance/pitch/direction/orientation); complete, call/vcall sequence identical; scheduling of SSE temps and 16-aligned quaternion frame slots differs
