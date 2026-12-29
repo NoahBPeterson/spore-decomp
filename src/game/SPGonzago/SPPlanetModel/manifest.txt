@@ -121,3 +121,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Stamp@StampState@@QAEXPBMMI@Z  00b81020  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b836b0@@YAMUPackedTerrainCell@@0@Z  00b836b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FinishLoadGeneratedPlanet@LoadedPlanetModel@@QAE_NXZ  00b84270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?CreateRoad@cPlanetModel@SP@@QAEXPAVcInterCityRoad@2@@Z  00b8d420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

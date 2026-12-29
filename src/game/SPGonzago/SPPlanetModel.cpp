@@ -25,6 +25,8 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "EA/ResourceMan/Key.h"
 #include "cSPTransform.h"
 #include "SP/cITerrainSphere.h"
+#include "SP/cInterCityRoad.h"
+#include "SP/cTerrainDecalSegListInfo.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cStaticBuffer.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -376,7 +378,7 @@ extern "C" void *memmove(void *d, const void *s, u32 n);                // via [
 struct Vec20B {
     u32 m0; u32 m4; u32 m8; u32 mc; u32 m10;
     void Assign(const Vec20B &src);       // 0x00473500
-    Vec20B &operator=(const Vec20B &);    // 0x00473500
+    __declspec(noalias) Vec20B &operator=(const Vec20B &);    // 0x00473500
 };
 #define Vec20BAssign(pDst, pSrc) ((pDst)->Assign(*(pSrc)))
 struct Vertex3D {
@@ -395,7 +397,7 @@ struct SpVector3 {
     Vec3f *mpCap;     // +0x08
     void  *mpGuard;   // +0x0c
     Vec3f *insert(Vec3f *pos, const Vec3f *pVal);   // 0x00b85d40
-    void   DoInsertValue(Vec3f *pos, const Vec3f *pVal); // 0x004b5ad0
+    __declspec(noalias) void   DoInsertValue(Vec3f *pos, const Vec3f *pVal); // 0x004b5ad0
     Vec3f *end() const { return mpEnd; }
 };
 struct Vertex3DVec {
@@ -641,7 +643,7 @@ inline float Abs(float x) { return (float)fabs(x); }
 static __forceinline void* FUN_00f473a0(unsigned int n, const char* name, int flags, int debugFlags, const char* file, int fileLine) { return ::operator new[](n, name, flags, debugFlags, file, fileLine); }   // 0x00f473a0
 void  FUN_00f47380(void*);                                                  // 0x00f47380 operator delete[]
 void  FUN_00b7f6d0(void*, void*, void*);                                    // 0x00b7f6d0 destroy-after-move
-struct SpVectorV { SpVectorV(const SpVectorV&); };
+struct SpVectorV { __declspec(noalias) SpVectorV(const SpVectorV&); };  // 0x00473460
 struct Vec3VecOps {
     __forceinline void CopyConstruct(void* pSrc) { ((SpVectorV*)this)->SpVectorV::SpVectorV(*(const SpVectorV*)pSrc); }  // 0x00473460
 };
@@ -3102,10 +3104,9 @@ void cPlanetModel_s00b8_15a0::FUN_00b81720(Vec3* out)
     out->z = res.z;
 }
 
-// cTerrainSphere's vtable slot 66 (+0x108), past the last slot cITerrainSphere declares (56).
+// cTerrainSphere's vtable slot 66 (+0x108), past the last slot cITerrainSphere declares (62).
 struct cSurfaceProbe_s00b82060 : SP::cITerrainSphere {
-    virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61();
-    virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65();
+    virtual void v63(); virtual void v64(); virtual void v65();
     virtual void Probe(Vec3* out, int a, int b);
 };
 
@@ -5268,6 +5269,13 @@ bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fD
     return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
 }
 
+// The source goes in as a number: the vector's assignment only reads it, and a caller of CreateLandTradeRoute relies on
+// its path being unchanged (0x00b8d420 keeps the points it read before the call).
+static __forceinline void CopyPath(Vec3Vec& to, const Vec3Vec& from)
+{
+    typedef Vec20B& (Vec20B::*Copy)(uint32_t);
+    (((Vec20B*)&to)->*reinterpret_cast<Copy>((Vec20B& (Vec20B::*)(const Vec20B&))&Vec20B::operator=))((uint32_t)&from);
+}
 // @ 0x00b8d190
 void cMap_s00b8d190::FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v)
 {
@@ -5285,7 +5293,7 @@ void cMap_s00b8d190::FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v)
     int32_t const n = mElems.Count();
     for (; i < n; ++i) {
         if (mElems.At(i).mA == a && mElems.At(i).mB == b) {
-            mElems.At(i).mVec = v;
+            CopyPath(mElems.At(i).mVec, v);
             mChanged = true;
             return;
         }
@@ -5311,9 +5319,125 @@ void cMap_s00b8d190::FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v)
 
     mElems.Back().mA = a;
     mElems.Back().mB = b;
-    mElems.Back().mVec = v;
+    CopyPath(mElems.Back().mVec, v);
     mChanged = true;
 }
+
+namespace {
+__forceinline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+__forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    RwVector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+__forceinline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__forceinline cSPVector3 Normalize(const cSPVector3& v)
+{
+    const float scale = 1.0f / (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f));
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
+}
+__forceinline void Store(cSPVector3& to, const cSPVector3& v)
+{
+    to.x = v.x;
+    to.y = v.y;
+    to.z = v.z;
+}
+}
+static __forceinline float LengthSquared(const cSPVector3& v)
+{
+    return v.z * v.z + v.y * v.y + v.x * v.x;
+}
+// the path of a road; the points lie on the planet's surface
+struct RoadPoints {
+    Vec3* mpBegin;        // +0x00
+    Vec3* mpEnd;          // +0x04
+    Vec3* mpCapacity;     // +0x08
+    int   mAllocator[2];  // +0x0c
+
+    RoadPoints(const eastl::vector<cSPVector3, eastl::sp_vector_allocator>& path) { ((Vec3VecOps*)this)->CopyConstruct((void*)&path); }
+    ~RoadPoints() { ((Vec3Vec*)this)->Free(); }
+    cSPVector3* begin() { return (cSPVector3*)mpBegin; }
+    int size() const { return mpEnd - mpBegin; }
+    cSPVector3& operator[](int i) { return (cSPVector3&)mpBegin[i]; }
+    __forceinline void insert(cSPVector3* position, const cSPVector3& value)
+    {
+        ((SpVector3*)this)->insert((Vec3f*)position, (const Vec3f*)&value);
+    }
+};
+inline SP::cTerrainDecalSegListInfo::cTerrainDecalSegListInfo()
+{
+    decalSegments.mpBegin = 0;
+    decalSegments.mpEnd = 0;
+    decalSegments.mpCapacity = 0;
+}
+inline SP::cTerrainDecalSegmentInfo::cTerrainDecalSegmentInfo() {}
+inline SP::cTerrainDecalSegmentInfo::cTerrainDecalSegmentInfo(const SP::cTerrainDecalSegmentInfo& other) : pos(other.pos)
+{
+    size = other.size;
+    texID = other.texID;
+    color.x = other.color.x;
+    color.y = other.color.y;
+    color.z = other.color.z;
+    decalID = other.decalID;
+}
+static __forceinline void AddSegment(eastl::vector<SP::cTerrainDecalSegmentInfo, eastl::sp_vector_allocator>& segments,
+                                     const SP::cTerrainDecalSegmentInfo& segment)
+{
+    if (segments.mpEnd < segments.mpCapacity)
+        ::new (segments.mpEnd++) SP::cTerrainDecalSegmentInfo(segment);
+    else
+        ((Vertex3DVec&)segments).GrowAndInsert((Vertex3D*)segments.mpEnd, (const Vertex3D*)&segment);
+}
+// @ 0x00b8d420
+void SP::cPlanetModel::CreateRoad(SP::cInterCityRoad* road)
+{
+    if (mpISphere != 0) {
+        RoadPoints points(road->mPathData);
+        int i = 0;
+
+        // halve every step that is longer than 10
+        for (int n = points.size(); i < n - 1;) {
+            if (LengthSquared(points[i] - points[i + 1]) > 100.0f) {
+                const cSPVector3& next = points[i + 1];
+                const cSPVector3 middle = (next + points[i]) * 0.5f;
+                points.insert(points.begin() + i + 1, middle);
+                n++;
+            } else
+                i++;
+        }
+        ((cMap_s00b8d190*)this)->FUN_00b8d190((uint32_t)road->mpCity1.mpObject, (uint32_t)road->mpCity2.mpObject, (const Vec3Vec&)points);
+
+        const int count = points.size();
+        for (i = 0; i < count; ++i)
+            Store(points[i], Normalize(points[i]) * 500.0f);
+
+        SP::cTerrainDecalSegListInfo* info = new ("Simulator", 0, 0, 0, 0) SP::cTerrainDecalSegListInfo;
+        info->pRoadInstance = road;
+        for (i = 0; i < count; ++i) {
+            SP::cTerrainDecalSegmentInfo segment;
+            segment.pos = points[i];
+            segment.size = 1.0f;
+            segment.texID = 0x53496b14;
+            segment.decalID = -1;
+            segment.color.x = 0.4f;
+            segment.color.y = 0.3f;
+            segment.color.z = 0.1f;
+            AddSegment(info->decalSegments, segment);
+        }
+        mpISphere->AddDecalSegList(info);
+    }
+}
+
 
 // @ 0x00b8d2a0
 bool cPlanetModel_s00b8_d190::HandleMessage(uint32_t id, void* msg)
