@@ -970,7 +970,6 @@ struct SYSTEM_INFO
 }
 
 #define EXCEPTION_CONTINUE_EXECUTION (-1)
-#define EXCEPTION_EXECUTE_HANDLER 1
 
 extern "C" void* FUN_006abeb0(unsigned int);         // 0x006abeb0  thread-record allocator
 
@@ -1319,55 +1318,66 @@ void f_011eca90(int* p)
     }
 }
 
+__forceinline void ReleaseRecord(ThreadRecord* record);
+
 // @ 0x011ecb00
 void __fastcall f_011ecb00(int** self)
 {
-    int* q = *self;
-    if (q)
-    {
-        if (_InterlockedDecrement((volatile long*)((char*)q + 0x20)) == 0)
-            f_011eca90(q);
-    }
+    ThreadRecord* record = reinterpret_cast<ThreadRecord*>(*self);
+    if (record)
+        ReleaseRecord(record);
+}
+
+// Drops a reference and frees the record with the last one.
+__forceinline void ReleaseRecord(ThreadRecord* record)
+{
+    if (_InterlockedDecrement(&record->mRefCount) == 0)
+        f_011eca90((int*)record);
+}
+
+// The wrapper receives the entry point first and the user argument second.
+__forceinline int RunThread(ThreadRecord* self, int ctx, int arg)
+{
+    typedef int (*ThreadFunction)(int);
+    typedef int (*ThreadWrapper)(ThreadFunction, int);
+    ThreadFunction entry = (ThreadFunction)ctx;
+    ThreadWrapper wrapper = (ThreadWrapper)self->mStart;
+    if (wrapper)
+        self->mResult = wrapper(entry, arg);
+    else
+        self->mResult = entry(arg);
+    int result = self->mResult;
+    f_011ec750(0, 0);
+    self->mState = 2;
+    ReleaseRecord(self);
+    return result;
 }
 
 // @ 0x011ecb20
-// Render-thread entry point (SEH-guarded setup): install the thread-local hook, publish
-// the running state and optional thread name, then run the record's start routine,
-// publish its result and release the record.
+// Install the thread-local hook and announce the thread name to the debugger.
 unsigned int __stdcall f_011ecb20(void* arg)
 {
     ThreadRecord* self = (ThreadRecord*)arg;
     int ctx = self->mContext;
     int startArg = self->mArg;
-    __try
+    f_011ec750(self->mOwnerHandle, 0);
+    self->mState = 1;
+    if (self->mName[0] != 0)
     {
-        f_011ec750(self->mOwnerHandle, 0);
-        self->mState = 1;
-        if (self->mName[0] != 0)
+        THREADNAME_INFO info;
+        info.dwType = 0x1000;
+        info.szName = self->mName;
+        info.dwThreadID = self->mThreadId;
+        info.dwFlags = 0;
+        __try
         {
-            THREADNAME_INFO info;
-            info.dwType = 0x1000;
-            info.szName = self->mName;
-            info.dwThreadID = self->mThreadId;
-            info.dwFlags = 0;
-            RaiseException(0x406d1388, 0, 4, (unsigned long*)&info);
+            RaiseException(0x406d1388, 0, sizeof(info) / sizeof(unsigned long), (unsigned long*)&info);
+        }
+        __except (EXCEPTION_CONTINUE_EXECUTION)
+        {
         }
     }
-    __except(EXCEPTION_EXECUTE_HANDLER)
-    {
-        return (unsigned int)-1;
-    }
-    int r;
-    if (self->mStart != 0)
-        r = ((int (*)(int, int))self->mStart)(startArg, ctx);
-    else
-        r = ((int (*)(int))ctx)(startArg);
-    self->mResult = r;
-    f_011ec750(0, 0);
-    self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 1)
-        f_011eca90((int*)self);
-    return r;
+    return RunThread(self, ctx, startArg);
 }
 
 // @ 0x011ecba5
@@ -1378,26 +1388,7 @@ int f_011ecba5() { return -1; }
 // release the record.
 int __stdcall f_011ecba9(ThreadRecord* self)
 {
-    int ctx = self->mContext;
-    int startArg = self->mArg;
-    int r;
-    if (self->mStart != 0)
-        r = ((int (*)(int, int))self->mStart)(startArg, ctx);
-    else
-        r = ((int (*)(int))ctx)(startArg);
-    self->mResult = r;
-    f_011ec750(0, 0);
-    self->mState = 2;
-    if (_InterlockedExchangeAdd(&self->mRefCount, -1) == 1)
-        f_011eca90((int*)self);
-    return r;
-}
-
-// Drops a reference and frees the record with the last one.
-__forceinline void ReleaseRecord(ThreadRecord* record)
-{
-    if (_InterlockedDecrement(&record->mRefCount) == 0)
-        f_011eca90((int*)record);
+    return RunThread(self, self->mContext, self->mArg);
 }
 
 // @ 0x011ecc20
