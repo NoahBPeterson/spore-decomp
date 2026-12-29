@@ -1259,13 +1259,25 @@ struct Quaternion_s01035000 { float x, y, z, w; };
 
 struct Matrix3_s01035000
 {
-    float m[9];
+    cSPVector3 rows[3];
     Matrix3_s01035000(const Matrix3_s01035000& other);            // 0x0041cb40 (out of line copy)
     Matrix3_s01035000() {}
-    Matrix3_s01035000& operator=(const Matrix3_s01035000& o) { for (int i = 0; i < 9; i++) m[i] = o.m[i]; return *this; }
 };
 
-extern Vector3 gZeroVector_s01035000;
+__forceinline void Multiply(Matrix3_s01035000& out, const Matrix3_s01035000& a, const Matrix3_s01035000& b)
+{
+    for (int i = 0; i < 3; i++) {
+        out.rows[i].x = a.rows[i].x * b.rows[0].x + a.rows[i].y * b.rows[1].x + a.rows[i].z * b.rows[2].x;
+        out.rows[i].y = a.rows[i].x * b.rows[0].y + a.rows[i].y * b.rows[1].y + a.rows[i].z * b.rows[2].y;
+        out.rows[i].z = a.rows[i].x * b.rows[0].z + a.rows[i].y * b.rows[1].z + a.rows[i].z * b.rows[2].z;
+    }
+}
+
+__forceinline cSPVector3 Sum_s01035000(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+__forceinline void Assign_s01035000(Vector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+
+extern cSPVector3 gZeroVector_s01035000;
 
 extern Matrix3_s01035000 gIdentityMatrix_s01035000;
 
@@ -1276,20 +1288,15 @@ struct Transform_s01035000
 {
     uint16_t mnFlags;
     int16_t  mnCount;
-    Vector3  mOffset;
+    cSPVector3 mOffset;
     float    mfScale;
     Matrix3_s01035000 mRotation;
     Transform_s01035000();                                        // 0x00409930 (out of line)
     void SetIdentity() { ((mig5a9d40::cXform*)this)->Init(); }          // 0x005aa530
-    explicit Transform_s01035000(int)
-        : mnFlags(0), mnCount(0), mfScale(1.0f), mRotation(gIdentityMatrix_s01035000)
-    {
-        mOffset.x = gZeroVector_s01035000.x;
-        mOffset.y = gZeroVector_s01035000.y;
-        mOffset.z = gZeroVector_s01035000.z;
-    }
+    __forceinline explicit Transform_s01035000(int)
+        : mnFlags(0), mnCount(0), mOffset(gZeroVector_s01035000), mfScale(1.0f), mRotation(gIdentityMatrix_s01035000) {}
     void SetRotation(const Matrix3_s01035000& r) { mRotation = r; mnFlags |= 2; mnCount++; }
-    void SetOffset(const Vector3& v) { mOffset = v; mnFlags |= 4; mnCount++; }
+    void SetOffset(const cSPVector3& v) { mOffset = v; mnFlags |= 4; mnCount++; }
 };
 
 struct cViewer_s01035000
@@ -1337,18 +1344,16 @@ struct IWorldManager_s01035000
 
 struct ILayerProvider_s01035000
 {
+    void AddRef();
+    void Release();
     S01035000_VP16(a0) S01035000_VP16(a1) S01035000_VP4(a2) S01035000_VP4(a3)    // slots 0..39
     virtual ILayer_s01035000* GetLayer();                                        // +0xa0
 };
 
 struct LayerTable_s01035000
 {
-    char pad[0xa0];
-    ILayerProvider_s01035000* mpLayer0;                                          // +0xa0
-    char pad2[4];
-    ILayerProvider_s01035000* mpLayer1;                                          // +0xa8
-    char pad3[8];
-    ILayerProvider_s01035000* mpLayer2;                                          // +0xb4
+    char pad00[0xa0];
+    EA::AutoRefCount<ILayerProvider_s01035000> mLayers[8];                       // +0xa0
 };
 
 struct IPlanet_s01035000
@@ -1401,35 +1406,26 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
             Transform_s01035000 xf(0);
             viewer->GetViewTransform(&xf);
 
-            Vector3 p;
-            p.x = xf.mOffset.x * 0.01f;
-            p.y = xf.mOffset.y * 0.01f;
-            p.z = xf.mOffset.z * 0.01f;
-            Vector3 rotated;
-            const Vector3* r = RotateByQuaternion(&rotated, &p, planet->GetOrientation());
-            const Vector3* pos = planet->GetPosition();
-            p.x = pos->x + r->x;
-            p.y = pos->y + r->y;
-            p.z = pos->z + r->z;
+            cSPVector3 position;
+            {
+                cSPVector3 local;
+                local.x = xf.mOffset.x * 0.01f;
+                local.y = xf.mOffset.y * 0.01f;
+                local.z = xf.mOffset.z * 0.01f;
+                Vector3 rotated;
+                const Vector3* r = RotateByQuaternion(&rotated, &local, planet->GetOrientation());
+                const Vector3* pos = planet->GetPosition();
+                Assign_s01035000(position, Sum_s01035000(*pos, *r));
+            }
 
             Matrix3_s01035000 mbuf;
             const Matrix3_s01035000* m = Matrix3FromQuaternion(&mbuf, planet->GetOrientation());
-            const float* a = xf.mRotation.m;
-            const float* b = m->m;
             Matrix3_s01035000 rot;
-            rot.m[0] = (a[0] * b[0] + a[1] * b[3]) + a[2] * b[6];
-            rot.m[1] = (a[0] * b[1] + a[1] * b[4]) + a[2] * b[7];
-            rot.m[2] = (a[0] * b[2] + a[1] * b[5]) + a[2] * b[8];
-            rot.m[3] = (a[3] * b[0] + a[4] * b[3]) + a[5] * b[6];
-            rot.m[4] = (a[3] * b[1] + a[4] * b[4]) + a[5] * b[7];
-            rot.m[5] = (a[3] * b[2] + a[4] * b[5]) + a[5] * b[8];
-            rot.m[6] = (a[6] * b[0] + a[7] * b[3]) + a[8] * b[6];
-            rot.m[7] = (a[6] * b[1] + a[7] * b[4]) + a[8] * b[7];
-            rot.m[8] = (a[6] * b[2] + a[7] * b[5]) + a[8] * b[8];
+            Multiply(rot, xf.mRotation, *m);
 
             Transform_s01035000 xf2(0);
             xf2.SetRotation(rot);
-            xf2.SetOffset(p);
+            xf2.SetOffset(position);
 
             mViewer0.Copy(viewer, 0, 0);
             mViewer0.SetFarPlane(kCameraFarPlane_s01035000);
@@ -1444,7 +1440,7 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
             IModelWorld_s01035000* world = GetWorldManager()->GetModelWorld();
             if (world && world->GetActive())
                 world->AsLayer()->DrawLayer(flags, 5, out, stats);
-            GetLayerTable()->mpLayer0->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+            GetLayerTable()->mLayers[0]->GetLayer()->DrawLayer(flags, 0x12, out, stats);
             viewer->SetRenderMode(6);
             return;
         }
@@ -1468,7 +1464,7 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
         if (gDebugDrawGonzago)
             GonzagoModelWorld()->AsLayer()->DrawLayer(flags, 0xd, viewers, stats);
         if (gDebugDrawLayer12)
-            GetLayerTable()->mpLayer0->GetLayer()->DrawLayer(flags, 0x12, viewers, stats);
+            GetLayerTable()->mLayers[0]->GetLayer()->DrawLayer(flags, 0x12, viewers, stats);
         if (world && world->GetActive() && gDebugDrawPlanetWorld)
         {
             IModelWorld_s01035000* world2 = GetWorldManager()->GetModelWorld();
@@ -1491,8 +1487,8 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
         Transform_s01035000 xf;
         xf.SetIdentity();
         viewer->GetViewTransform(&xf);
-        float fade = (2190.0f - (sqrtf(xf.mOffset.x * xf.mOffset.x + xf.mOffset.y * xf.mOffset.y
-                                       + xf.mOffset.z * xf.mOffset.z) - 10.0f)) * 0.000456621f;
+        float fade = (2190.0f - (sqrtf(xf.mOffset.z * xf.mOffset.z + xf.mOffset.y * xf.mOffset.y
+                                       + xf.mOffset.x * xf.mOffset.x) - 10.0f)) * 0.000456621f;
         fade = SseClamp(fade, 0.0f, 1.0f);
         float angle = mViewAngle;
         mViewer1.Copy(viewer, 0, 0);
@@ -1506,7 +1502,7 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
         out[1] = viewers[1];
         out[2] = viewers[2];
         out[3] = viewers[3];
-        GetLayerTable()->mpLayer1->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+        GetLayerTable()->mLayers[2]->GetLayer()->DrawLayer(flags, 0x12, out, stats);
         return;
     }
 
@@ -1515,18 +1511,16 @@ void cSpaceRenderLayer_s01035000::DrawLayer(int flags, int layerIndex, cViewer_s
         GonzagoModelWorld()->AsLayer()->DrawLayer(flags, 0xd, viewers, stats);
         return;
     }
-    if (layerIndex != 6)
-        return;
-    if (context != 0)
-        return;
-
-    mViewer2.Copy(viewers[0], 0, 0);
-    cViewer_s01035000* out[4];
-    out[0] = &mViewer2;
-    out[1] = viewers[1];
-    out[2] = viewers[2];
-    out[3] = viewers[3];
-    GetLayerTable()->mpLayer2->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+    if (layerIndex == 6 && context == 0)
+    {
+        mViewer2.Copy(viewers[0], 0, 0);
+        cViewer_s01035000* out[4];
+        out[0] = &mViewer2;
+        out[1] = viewers[1];
+        out[2] = viewers[2];
+        out[3] = viewers[3];
+        GetLayerTable()->mLayers[5]->GetLayer()->DrawLayer(flags, 0x12, out, stats);
+    }
 }
 
 
