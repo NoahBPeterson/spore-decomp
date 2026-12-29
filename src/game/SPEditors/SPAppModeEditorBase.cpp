@@ -5443,7 +5443,7 @@ struct cEditorBox { float mMin[3]; float mMax[3]; };   // retail cSPBoundingBox
 struct cEditorModelStub {
     virtual void v0();
     virtual const wchar_t* GetName();    // +4
-    char pad8[0x58 - 8];
+    char pad4[0x58 - 4];
     uint32_t mNameHash;         // +0x58
     cEditorBox GetBoundingBox(bool selectableOnly);             // 0x004ad550
     void GetBlockBoundingBoxes(vector<cEditorBox>& boxes);      // 0x004ad6f0
@@ -5519,7 +5519,7 @@ namespace SP {
 class cAppModeEditorBase_s0058_5d40;
 }
 namespace SP {
-struct EmptyStr_s0058_5d40 { const char* mpBegin; const char* mpEnd; const char* mpCap; };
+struct EmptyStr_s0058_5d40 { const char* mpBegin; const char* mpEnd; const char* mpCap; void* mAllocator; };
 }
 namespace SP {
 class cAppModeEditorBase_s0058_5d40 {
@@ -18225,46 +18225,39 @@ struct cPropList_s0058_5d40 {
 __forceinline SP::cResMgrStub* GetManager_s0058_5d40() { return (SP::cResMgrStub*)::SP::ResourceManager(); }                              // 0x0067dcd0
 __forceinline SP::cMsgServerStub* MessageServer_s0058_5d40() { return (SP::cMsgServerStub*)::SP::MessageServer(); }                        // 0x0067dcc0
 SP::cGlobalMgr522* GetSetting8();
-__forceinline SP::cMessageManager_s0058_5d40* MessageManager_s0058_5d40() { return (SP::cMessageManager_s0058_5d40*)::SP::EditorEffects(); }                      // 0x00401050
 void* SP_GetSaveArea(unsigned int);
-__forceinline uint32_t GetSaveArea_s0058_5d40(uint32_t id) { return (uint32_t)::SP_GetSaveArea((unsigned int)id); }                          // 0x006b1f90
 uint32_t WriteAnimatedCSAGIF_s0058_5d40(void* gif, int a, const char* s, uint32_t x1, uint32_t x2, float f, int one, int zero);  // 0x007c3410
 void FUN_00777ae0(unsigned short, void*, char);
 __forceinline void shader_s0058_5d40(int id, const void* p, int n) { ::FUN_00777ae0((unsigned short)id, (void*)p, (char)n); }                  // 0x00777ae0
 void SP_SomethingAllSaveAreas();
 
-// @ 0x00585d40
-// Multi-stage "save in progress" state machine (mSaveState 1..5): score the creature, capture the
-// animated GIF, paint the skin, then render the large and small thumbnails and finish.
 // Intrusive pointer release exactly as inlined at the call sites (nested atomic refcount traffic).
 __forceinline void ReleaseImage_s0058_5d40(SP::cImageRef*& slot)
 {
-    SP::cImageRef* p = slot;
-    if (p) {
-        long* rc = &p->mnRefCount;
+    cAtomicRefObject* const old = (cAtomicRefObject*)slot;
+    if (old) {
         slot = 0;
-        _InterlockedExchangeAdd(rc, -1);
-        long c = _InterlockedExchangeAdd(rc, 0);
-        if (c < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
+        old->Release();
     }
 }
 
 namespace SP {
+// Tells the palette's window, if there is one, to stop.
+template <class T> static __forceinline void StopWindow(T* window) { if (window) window->vfn50(0); }
 __forceinline void SP::cAppModeEditorBase_s0058_5d40::SaveSomething() { ((SP::cAppModeEditorBase_s0057_7130*)this)->SP::cAppModeEditorBase_s0057_7130::SaveSomething(); }
 __forceinline void SP::cAppModeEditorBase_s0058_5d40::FUN_00584070() { ((cAppModeEditorBase_s0058_4070*)this)->cAppModeEditorBase_s0058_4070::FUN_00584070(); }
 __forceinline void SP::cAppModeEditorBase_s0058_5d40::FUN_00585c10() { ((cEditorCleanup_585c10*)this)->cEditorCleanup_585c10::FUN_00585c10(); }
 
+// Multi-stage "save in progress" state machine (mSaveState 1..5): score the creature, capture the
+// animated GIF, paint the skin, then render the large and small thumbnails and finish.
+// @ 0x00585d40
 void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
 {
     if (mSaveState == 1) {
         mLargeImageReady = false;
         mSmallImageReady = false;
-        cPaletteUI_s0058_5d40* pal = mPaletteUILoaded;
-        if (pal && pal->mpSub)
-            pal->mpSub->vfn50(0);
+        if (mPaletteUILoaded)
+            StopWindow(mPaletteUILoaded->mpSub);
         cPedestalModel* ped = mPedastalModel;
         ped->mScore = ScoreCreatureForZCorp();
         if (mCaptureFrame > 0) {
@@ -18281,23 +18274,18 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
             uint32_t size[2] = { 0xffffffff, 0xffffffff };
             int prop = ((cPropList_s0058_5d40*)SP::sAppProperties)->GetIntProperty(0x5893ed4);
             ((SP::cObj67dd40*)SP::GraphicsSystem())->vfnC4(size);
-            EmptyStr_s0058_5d40 name = { (char*)gEmptyString16, (char*)gEmptyString16, (char*)gEmptyString16 + 1 };
+            EmptyStr_s0058_5d40 name;
+            name.mpBegin = (char*)gEmptyString16;
+            name.mpEnd = (char*)gEmptyString16;
+            name.mpCap = (char*)gEmptyString16 + 1;
             CaptureGIF(&name);
             int n = ((cPropList_s0058_5d40*)SP::sAppProperties)->GetIntProperty(0x5893ee8);
             uint32_t area = n * n;
             float rate = ((cPropList_s0058_5d40*)SP::sAppProperties)->GetFloatProperty(0x6243d0a);
-            uint32_t x1, x2;
-            cObj67dda0* o;
-            if (mCaptureFrame - 1 < area) {
-                o = ((SP::cObj67dda0*)GraphicsSystem_0067dda0());
-                x1 = 0;
-                x2 = mCaptureFrame;
-            } else {
-                o = ((SP::cObj67dda0*)GraphicsSystem_0067dda0());
-                x1 = (*(uint32_t*)&mFrameOrder);
-                x2 = area;
-            }
-            WriteAnimatedCSAGIF_s0058_5d40(o->vfn18(size[0], size[1]), prop, name.mpBegin, x1, x2, rate, 1, 0);
+            if (mCaptureFrame - 1 < area)
+                WriteAnimatedCSAGIF_s0058_5d40(((SP::cObj67dda0*)GraphicsSystem_0067dda0())->vfn18(size[0], size[1]), prop, name.mpBegin, 0, mCaptureFrame, rate, 1, 0);
+            else
+                WriteAnimatedCSAGIF_s0058_5d40(((SP::cObj67dda0*)GraphicsSystem_0067dda0())->vfn18(size[0], size[1]), prop, name.mpBegin, (uint32_t)&mFrameOrder[0], area, rate, 1, 0);
             FUN_00584070();
             if (name.mpCap - name.mpBegin > 1 && name.mpBegin)
                 operator delete[]((void*)name.mpBegin);
@@ -18316,8 +18304,10 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         mSaveState = 3;
     }
     if (mSaveState == 3) {
-        if (mPaintedSkinSave && mTextureFactory && mTextureFactory->IsBusy())
-            { ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff); return; }
+        if (mPaintedSkinSave && mTextureFactory && mTextureFactory->IsBusy()) {
+            ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff);
+            return;
+        }
         if (mTextureFactory)
             mTextureFactory->UpdatePaintedSkin();
         if (mLaunchData && mEditorSaveModel->mNameHash == 0xdfad9f51) {
@@ -18330,9 +18320,12 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         mSaveState = 4;
     }
     if (mSaveState == 4) {
-        if (!mLargeImageReady) { ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff); return; }
+        if (!mLargeImageReady) {
+            ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff);
+            return;
+        }
         cResMgrStub* mgr = GetManager_s0058_5d40();
-        uint32_t area = GetSaveArea_s0058_5d40(mSaveAreaId);
+        uint32_t area = (uint32_t)::SP_GetSaveArea(mSaveAreaId);
         ((SP::cObj67dd60*)SP::TextureManager())->vfn68(mLargeImage.p);
         cImageRef* img = mLargeImage.p;
         if (!(img->mFlags & 1))
@@ -18341,14 +18334,15 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         void* handle = (void*)img->mHandle;
         Vec3U pos = ped->mPos;
         if (handle && mgr) {
-            cSaveRequest* req = new ("Editor", 0, 0, 0, 0) cSaveRequest();
-            cMsgSub* sub = req;
-            req->vfn0();
+            cSaveRequest* const req = new ("Editor", 0, 0, 0, 0) cSaveRequest();
+            if (req)
+                req->vfn0();
+            cMsgSub* const sub = req;
             req->mpImage = handle;
             req->vfn0();
-            sub->mTrans = pos.x;
-            sub->mMsgId = 0x2f7d0004;
-            sub->mFlags = (pos.z & 0xffffff01) | 1;
+            pos.y = 0x2f7d0004;
+            pos.z = (pos.z & 0xffffff01) | 1;
+            (Vec3U&)sub->mTrans = pos;
             mgr->vfn20(sub, 0, (void*)area, mUndoStateRef, 0);
             req->mpImage = 0;
             req->vfn0();
@@ -18360,18 +18354,22 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         CaptureThumbnail(mPedastalModel, mSaveModelWorld, 0x80, mCurrencyIconGroup, 0x1c94708, mSmallImage.p);
         mSaveState = 5;
     }
-    if (mSaveState != 5)
-        return;
-    if (mSmallImageReady) {
+    if (mSaveState == 5) {
+        if (!mSmallImageReady) {
+            ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff);
+            return;
+        }
         SaveSomething();
-        bool translate = mTranslateModelOnSave;
-        Vec3U pos = mPedastalModel->mPos;
-        if (translate)
+        const cPedestalModel* const ped = mPedastalModel;
+        Vec3U pos;
+        pos.x = ped->mPos.x;
+        pos.y = ped->mPos.y;
+        pos.z = ped->mPos.z;
+        if (mTranslateModelOnSave)
             mParentModelKey = pos;
         else {
-            mParentModelKey.x = 0;
-            mParentModelKey.y = 0;
-            mParentModelKey.z = 0;
+            const Vec3U none = { 0, 0, 0 };
+            mParentModelKey = none;
         }
         FUN_00585c10();
         if (mCurrentCreatureMode == 1)
@@ -18391,10 +18389,8 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         SP_SomethingAllSaveAreas();
         if (mLaunchData && mEditorSaveModel->mNameHash == 0xdfad9f51)
             shader_s0058_5d40(0x236, &mLaunchData->mShaderParam, 1);
-        MessageManager_s0058_5d40()->PostById(0x3f1bf53, 0);
-        return;
+        ((::D_0045ae10*)::SP::EditorEffects())->FUN_0045ae10(0x3f1bf53, 0);
     }
-    ((SP::cObj67dd50*)SP::Renderer())->vfn84(0x7fffffff);
 }
 }  // namespace SP
 #undef VP1

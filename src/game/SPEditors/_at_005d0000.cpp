@@ -805,3 +805,11 @@ bool cSPEditorInputWinProc_s005dbd20::HandleUIMessage(EA::UTFWin::IWindow_s005db
 namespace port_005db8a0 {
 float gfPi = 3.1415927f;   // 0x01518e98
 }
+
+// @ 0x005d4ff0
+bool CrossSideCcw(float* p1, float* p2, float* p3)
+{
+  float v = (p1[1] - p2[1]) * (p3[0] - p2[0]) - (p3[1] - p2[1]) * (p1[0] - p2[0]);
+  if (0.0f > v) return true;
+  return false;
+}

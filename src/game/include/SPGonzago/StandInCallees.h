@@ -689,6 +689,7 @@ public:
 namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {   // SPEditors/SPPaletteItemRollover.cpp
     void ResetRollover();                    // 0x005ed6c0
+    void AddBox(int kind);                   // 0x005ed320
 };
 }
 #endif
