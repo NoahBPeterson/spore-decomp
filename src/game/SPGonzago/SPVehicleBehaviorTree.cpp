@@ -6481,10 +6481,11 @@ extern "C" char g_fleeNormalEnd[];                                  // 0x0147c69
 
 namespace port_ab20 {
 
-extern "C" double __cdecl sqrt(double);
-#pragma intrinsic(sqrt)
-
-struct Vector3 { float x, y, z; };
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct Quaternion_s00dcab20 { float x, y, z, w; };
 struct ResourceKey { uint32_t instanceID; uint32_t typeID; uint32_t groupID; };
 
@@ -6513,8 +6514,9 @@ struct cSpatialObject {
     PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38)
     virtual void MoveTo(const Vector3& dst, float speed);             // +0xe4
     virtual void MoveToRange(const Vector3& dst, float minR, float maxR); // +0xe8
-    __forceinline bool FUN_00c42e20() { return ((::CLocoObject*)this)->IsNearGoal(); }                                              // 0x00c42e20
-    __forceinline void FUN_00c88530(float f) { ((::SpatialA*)this)->SetValue(f); }                                       // 0x00c88530
+    char pad4[0x4c];
+    uint32_t mFlags;                                                  // +0x50
+    void Mark() { mFlags |= 0x800; }
 };
 
 struct cPlanetModel {
@@ -6531,42 +6533,22 @@ struct cAudioSystem {
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
     virtual void PlaySoundAt(uint32_t id, const Vector3& pos, const Vector3& vel); // +0x60
 };
-struct cTerrainSphere {
-    __forceinline int FUN_00c75420() { return ((::cTerrainSphere_s00c7_5420*)this)->GetIndex(); }                                               // 0x00c75420
-    __forceinline void FUN_00c78420(const ResourceKey* key) { ((::SP::cPlayer_s00c7_7380*)this)->AddToSet((const uint32_t*)key); }                        // 0x00c78420
-};
 struct cVehicle;
 struct cSpawnedNoun {
     char pad0[0x34];
     cSpatialObject mSpatial;                                          // +0x34
-    __forceinline void FUN_00ca80e0(int n) { ((::Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca80e0(n); }                                         // 0x00ca80e0
 };
 struct cCivNoun {
-    __forceinline void FUN_00befd80(float amount, int b) { ((::CStub*)this)->FUN_00befd80(amount, (unsigned char)b); }                           // 0x00befd80
     const ResourceKey* FUN_00bf9770(uint32_t id);                     // 0x00bf9770
     cSpawnedNoun* FUN_00bf57b0(int civ, int b, ResourceKey key, const Vector3* pos, bool flag); // 0x00bf57b0
-};
-struct cGameNounManager_s00dcab20 {
-    __forceinline cCivNoun* GetCivilizationById(int id) { return (cCivNoun*)((::SP::cGameNounManager*)this)->GetCivilizationById(id); }
-    __forceinline cTerrainSphere* FUN_00f67d90() { return reinterpret_cast<cTerrainSphere*>(reinterpret_cast<SP::cTerrainEditor*>(this)->GetCurrentTerrainSphere()); }                                   // 0x00f67d90
-    __forceinline void RemoveNoun(void* noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); }
-};
-struct cKeyTable {
-    const __forceinline const ResourceKey* FUN_00bf9700(int a) { return (const ResourceKey*)((::CivHelper_s00bf9300*)this)->FUN_00bf9700(a); }                           // 0x00bf9700
-};
-struct cSomething {
-    __forceinline bool HasId(void* owner) { return ((::Sim*)this)->HasId((int)owner); }
 };
 struct cCameraController {
     const Vector3& FUN_00b10260();                                    // 0x00b10260
 };
-struct cRandom {
-    __forceinline uint32_t RandomUint32Uniform(uint32_t n) { return ((::EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); }
-};
 
 struct cHarvestCrew {
     char pad[0xb4c];
-    struct Sub { char pad[8]; struct Inner { __forceinline uint32_t* FUN_00bc97f0(int a, int b, float c, int d) { return (uint32_t*)((::Stimuli*)this)->Add(a, b, c, (::StimulusTarget*)d); } } m8; }* mpB4c; // +0xb4c (0x00bc97f0)
+    struct Sub { char pad[8]; int m8; }* mpB4c;                       // +0xb4c
 };
 struct CrewVec { cHarvestCrew** mpBegin; cHarvestCrew** mpEnd; };
 struct cTargetOwner {
@@ -6575,8 +6557,8 @@ struct cTargetOwner {
     PV(0c) PV(0d) PV(0e) PV(0f) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
     PV(18) PV(19) PV(1a) PV(1b) PV(1c) PV(1d) PV(1e) PV(1f) PV(20) PV(21) PV(22) PV(23)
     virtual CrewVec* GetCrew();                                       // +0x90
-    char pad4[0x16c];
-    int mFlags170;                                                    // +0x170
+    char pad4[0x120 - 4];
+    cSpatialObject mSpatial;                                          // +0x120
     char pad174[0x557 - 0x174];
     bool mbHarvested;                                                 // +0x557
 };
@@ -6589,19 +6571,14 @@ struct cHarvestTarget {
     virtual cTargetOwner* GetOwner();                                 // +0x58
     char pad4[0x30];
     cSpatialObject mSpatial;                                          // +0x34
-    char pad38[0x220 - 0x38];
+    char pad88[0x220 - 0x88];
     bool mbCrewAlerted;                                               // +0x220
 };
 struct cCommodityNode_s00dcab20 {
     char pad0[0x34];
     cSpatialObject mSpatial;                                          // +0x34
-    char pad38[0x84 - 0x38];
-    int mFlags84;                                                     // +0x84
     char pad88[0x1ec - 0x88];
     int mState;                                                       // +0x1ec
-    __forceinline cVehicle* FUN_00bfec10() { return (cVehicle*)((::cCommunity_s00bf_d9f0*)this)->Front(); }                                         // 0x00bfec10
-    __forceinline void FUN_00bfe450(int a, cVehicle* v) { ((::cCommunity_s00bf_d9f0*)this)->Activate(a, (::RefObj*)v); }                            // 0x00bfe450
-    __forceinline void FUN_00bff140(cVehicle* v) { ((::CommodityNode*)this)->FUN_00bff140((::RefObj*)v); }                                   // 0x00bff140
 };
 struct cGameData {
     PV(00) PV(01) PV(02) PV(03)
@@ -6616,15 +6593,12 @@ struct cVehicle {
     virtual int Vf4c();                                               // +0x4c
     char pad4[0x30];
     cSpatialObject mLoco;                                             // +0x34
-    char pad38[0x2a4 - 0x38];
+    char pad88[0x2a4 - 0x88];
     uint8_t mPathFlags;                                               // +0x2a4
     char pad2a5[0x508 - 0x2a5];
     cGameData mGameData;                                              // +0x508
     char pad50c[0xb20 - 0x50c];
     int mCivType;                                                     // +0xb20
-    __forceinline void FUN_00caa900() { PopFrontOrder(this); }                                              // 0x00caa900
-    __forceinline void FUN_00ca7250(const char* msg) { ((::StringOwner*)this)->FUN_00ca7250((char*)msg); }                               // 0x00ca7250
-    __forceinline void FUN_00dc4d00(cSpatialObject* target) { SetChaseTarget(this, target); }                        // 0x00dc4d00
     void FUN_00c9fb40(Vector3 pos, float a, float b);                 // 0x00c9fb40
 };
 struct HarvestResourceOrder_memory_block {
@@ -6664,44 +6638,39 @@ struct EffectRef {
 };
 struct TextRef {
     cEffectText* mpObject;
-    TextRef(cEffectText* p);                                          // 0x00572660
+    __declspec(noalias) TextRef(cEffectText* p);                      // 0x00572660
     ~TextRef() { if (mpObject) mpObject->Release(); }
 };
 
-#define PlanetModelOpsAB20() ((port_ab20::cPlanetModel*)::SP::PlanetModel())
-#define EventLogOpsAB20() ((port_ab20::cSPUIEventLog*)::SP::EventLog())
-#define NounManagerOpsAB20() ((port_ab20::cGameNounManager_s00dcab20*)::SP::NounManager())
-#define GameViewManagerOpsAB20() ((port_ab20::cAudioSystem*)::SP::GameViewManager())
-#define ActiveGameCameraOpsAB20() ((port_ab20::cCameraController*)::SP::ActiveGameCamera())
-#define RelationshipTickerOpsAB20() ((port_ab20::cSomething*)::FUN_00b26930())
-#define EffectsManagerOpsAB20() ((port_ab20::IEffectsManager*)::SP::EffectsManager())
-#define CurrentGameModeOpsAB20() ((void*)::SP::GetCurrentGameMode())
-static __forceinline int RecorderStateOps() { return ::GetRecorderState(); }
-static __forceinline void RecordEventOps(uint32_t id, int state) { ::RecordEvent2(id, state); }
-static __forceinline int FUN_00c9e6d0(int civ, int b) { return (int)::RadiusTableValue(civ, b); }                     // 0x00c9e6d0
-__forceinline void __cdecl FUN_00dc95b0(cVehicle* v) { MoveTick(v); }                        // 0x00dc95b0
-__forceinline void __cdecl FUN_00dc95e0(cVehicle* v) { HoldPosition(v); }                        // 0x00dc95e0
-static __forceinline Vector3 NormalizedSafeOps(const Vector3& v) { Vector3 r; ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v); return r; }
+inline cAudioSystem* Sounds() { return (cAudioSystem*)::SP::GameViewManager(); }
+inline IEffectsManager* Effects() { return (IEffectsManager*)::SP::EffectsManager(); }
+template <class T> inline T* Ptr(T* p) { return p; }
+__forceinline float Length(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    float d = x * x;
+    d += z * z;
+    d += y * y;
+    return (float)sqrt(d);
+}
+typedef Vector3 (__cdecl* Normalize)(const Vector3&);
 extern float __cdecl FUN_00455cc0(const Vector3& a, const Vector3& b); // 0x00455cc0
 extern void __cdecl FUN_00881ae0(int64_t value, wchar_t* buf, int bufLen); // 0x00881ae0
 
+struct cKeyTable;
 extern cKeyTable g_0168cb0c;                                          // 0x0168cb0c
-extern "C" char g_01654c05[];                                         // 0x01654c05
 extern uint32_t g_0147c68c[];                                         // 0x0147c68c
 
-static __forceinline void PlaySoundAt(uint32_t id, cSpatialObject* obj)
-{
-    GameViewManagerOpsAB20()->PlaySoundAt(id, obj->GetPosition(), obj->GetVelocity());
-}
-
-static __forceinline bool HarvestFail(cVehicle* self, HarvestResourceOrder_memory_block* mem)
+__forceinline bool HarvestFail(cVehicle* self, HarvestResourceOrder_memory_block* mem)
 {
     if (mem->mpTribe) {
-        cHarvestTarget* t = mem->mpTribe;
+        cHarvestTarget* const target = mem->mpTribe;
         mem->mpTribe = 0;
-        t->Release();
+        target->Release();
     }
-    self->FUN_00caa900();
+    PopFrontOrder(self);
     return false;
 }
 
@@ -6713,240 +6682,207 @@ bool HarvestResourceOrder_Tick(port_ab20::cVehicle* self, int, int, int, int,
                                port_ab20::HarvestResourceOrder_memory_block* mem)
 {
     using namespace port_ab20;
-    using port_ab20::Vector3;
-    using port_ab20::cSpatialObject;
-    using port_ab20::cTargetOwner;
-    using port_ab20::CrewVec;
-    using port_ab20::cHarvestCrew;
-    using port_ab20::cCommodityNode_s00dcab20;
-    using port_ab20::cHarvestTarget;
-    using port_ab20::cCivNoun;
-    using port_ab20::cTerrainSphere;
-    using port_ab20::cGameNounManager_s00dcab20;
-    using port_ab20::cSpawnedNoun;
-    using port_ab20::cSomething;
-    using port_ab20::cCameraController;
-    using port_ab20::cPlanetModel;
-    using port_ab20::cSPUIEventLog;
-    using port_ab20::cAudioSystem;
-    using port_ab20::cKeyTable;
-    using port_ab20::cRandom;
-    using port_ab20::IEffectsManager;
-    using port_ab20::string16;
-    using port_ab20::Transform_s00dcab20;
-    using port_ab20::ResourceKey;
-    using port_ab20::cIVisualEffect_s00dcab20;
-    using port_ab20::cEffectText;
-    using port_ab20::EffectRef;
-    using port_ab20::TextRef;
-    using port_ab20::HarvestResourceOrder_memory_block;
-    using port_ab20::PlaySoundAt;
-    using port_ab20::HarvestFail;
-    using port_ab20::RecorderStateOps;
-    using port_ab20::RecordEventOps;
-    using port_ab20::FUN_00c9e6d0;
-    using port_ab20::FUN_00dc95b0;
-    using port_ab20::FUN_00dc95e0;
-    using port_ab20::NormalizedSafeOps;
-    using port_ab20::FUN_00455cc0;
-    using port_ab20::FUN_00881ae0;
-    using port_ab20::g_0168cb0c;
-    using port_ab20::g_01654c05;
-    using port_ab20::g_0147c68c;
-    if (mem->mpMineral && self->mLoco.Vf50())
-        mem->mpMineral->mFlags84 |= 0x800;
-
+    typedef port_ab20::Vector3 Vector;
+    typedef port_ab20::cSpatialObject Spatial;
+    if (Ptr(mem->mpMineral) && self->mLoco.Vf50())
+        mem->mpMineral->mSpatial.mFlags |= 0x800;
     if (mem->mpTribe) {
-        cTargetOwner* owner = mem->mpTribe->GetOwner();
+        port_ab20::cTargetOwner* const owner = mem->mpTribe->GetOwner();
         if (!owner || owner->IsDestroyed())
-            return HarvestFail(self, mem);
+            return port_ab20::HarvestFail(self, mem);
         if (self->mLoco.Vf50() && mem->mpTribe->GetOwner())
-            mem->mpTribe->GetOwner()->mFlags170 |= 0x800;
+            mem->mpTribe->GetOwner()->mSpatial.Mark();
     }
 
     switch (mem->mState) {
     case 0:
         if (mem->mpTribe) {
-            self->FUN_00dc4d00(&mem->mpTribe->mSpatial);
-            Vector3 pos = mem->mpTribe->mSpatial.GetPosition();
-            self->FUN_00c9fb40(pos, 4.0f, 8.0f);
-            self->mLoco.MoveTo(pos, 1.0f);
+            ((::cVehicle_s00dc_4d00*)self)->SetTarget((::RefObj4*)&mem->mpTribe->mSpatial);
+            const Vector& from = mem->mpTribe->mSpatial.GetPosition();
+            Vector position;
+            // one value on both sides: cl joins them again, the extra block only decides which register `self` gets
+            if (mem->mpMineral)
+                position.x = from.x;
+            else
+                position.x = from.x;
+            position.y = from.y;
+            position.z = from.z;
+            self->FUN_00c9fb40(position, 4.0f, 8.0f);
+            self->mLoco.MoveTo(position, 1.0f);
             mem->mState = 1;
             return true;
-        }
-        if (!mem->mpMineral) {
-            self->FUN_00ca7250("(50) HR: no spice target found");
-            self->FUN_00caa900();
+        } else if (!mem->mpMineral) {
+            ((::StringOwner*)self)->FUN_00ca7250("(50) HR: no spice target found");
+            PopFrontOrder(self);
             return false;
-        }
-        {
-            self->FUN_00dc4d00(&mem->mpMineral->mSpatial);
-            Vector3 pos = mem->mpMineral->mSpatial.GetPosition();
-            self->FUN_00c9fb40(pos, 12.0f, 48.0f);
-            self->mLoco.MoveToRange(pos, 12.0f, 24.0f);
+        } else {
+            ((::cVehicle_s00dc_4d00*)self)->SetTarget((::RefObj4*)&mem->mpMineral->mSpatial);
+            const Vector position(mem->mpMineral->mSpatial.GetPosition());
+            self->FUN_00c9fb40(position, 12.0f, 48.0f);
+            self->mLoco.MoveToRange(position, 12.0f, 24.0f);
             mem->mState = 1;
-            return true;
         }
-
+        break;
     case 1:
         if (self->mPathFlags & 8) {
-            self->FUN_00ca7250("(45) HR: path failure");
-            self->FUN_00caa900();
+            ((::StringOwner*)self)->FUN_00ca7250("(45) HR: path failure");
+            PopFrontOrder(self);
             return false;
         }
-        if (self->mLoco.FUN_00c42e20()) {
+        if (((::CLocoObject*)&self->mLoco)->IsNearGoal()) {
             if (mem->mpMineral)
-                mem->mpMineral->FUN_00bff140(self);
+                ((::CommodityNode*)mem->mpMineral)->FUN_00bff140((::RefObj*)self);
             mem->mState = 2;
             return true;
         }
-        FUN_00dc95b0(self);
-        if (!mem->mpTribe)
-            return true;
-        if (mem->mpTribe->IsDestroyed())
-            return HarvestFail(self, mem);
-        {
-            const Vector3& a = mem->mpTribe->mSpatial.GetPosition();
-            const Vector3& b = self->mLoco.GetPosition();
-            float dx = b.x - a.x;
-            float dy = b.y - a.y;
-            float dz = b.z - a.z;
-            if (!(sqrt(dx * dx + dy * dy + dz * dz) < 30.0f))
+        MoveTick(self);
+        if (mem->mpTribe) {
+            if (mem->mpTribe->IsDestroyed())
+                return port_ab20::HarvestFail(self, mem);
+            const Vector& from = mem->mpTribe->mSpatial.GetPosition();
+            const Vector& to = self->mLoco.GetPosition();
+            if (port_ab20::Length(to, from) < 30.0f && !mem->mpTribe->mbCrewAlerted) {
+                const port_ab20::CrewVec& crew = *mem->mpTribe->GetOwner()->GetCrew();
+                for (port_ab20::cHarvestCrew **it = crew.mpBegin, **end = crew.mpEnd; it != end; ++it)
+                    if (*it)
+                        ((::Stimuli*)&(*it)->mpB4c->m8)->Add(0, 0x8000, 10.0f, 0);
+                mem->mpTribe->mbCrewAlerted = true;
                 return true;
-        }
-        if (mem->mpTribe->mbCrewAlerted)
-            return true;
-        {
-            CrewVec* crew = mem->mpTribe->GetOwner()->GetCrew();
-            for (cHarvestCrew** it = crew->mpBegin; it != crew->mpEnd; ++it) {
-                if (*it)
-                    (*it)->mpB4c->m8.FUN_00bc97f0(0, 0x8000, 10.0f, 0);
             }
         }
-        mem->mpTribe->mbCrewAlerted = true;
-        return true;
-
+        break;
     case 2:
-        if (!mem->mpTribe) {
-            if (mem->mpMineral->FUN_00bfec10() != self) {
-                FUN_00dc95e0(self);
-                return true;
-            }
-            cCommodityNode_s00dcab20* node = mem->mpMineral;
-            if (node->mState == 0) {
-                node->FUN_00bfe450(self->Vf4c(), self);
-                return true;
-            }
-            if (node->mState == 3) {
-                self->FUN_00caa900();
+        if (mem->mpTribe) {
+            if (mem->mpTribe->IsDestroyed())
+                return port_ab20::HarvestFail(self, mem);
+            if (mem->mpTribe->GetOwner()->mbHarvested)
+                return port_ab20::HarvestFail(self, mem);
+            if (!((::Sim*)::FUN_00b26930())->HasId((int)mem->mpTribe->GetOwner())) {
+                if (mem->mpTribe->GetOwner()->mbHarvested)
+                    return true;
+                mem->mpTribe->GetOwner()->mbHarvested = true;
+                {
+                    Spatial* const source = &mem->mpTribe->mSpatial;
+                    port_ab20::Sounds()->PlaySoundAt(0x674a629, source->GetPosition(), source->GetVelocity());
+                }
+                self->mGameData.Vf18(self->mGameData.Vf58(-1, 0, (char*)&::g_169fa68, 0) * 0.5f);
+                Spatial* const loco = &self->mLoco;
+                if (loco->IsPlayerControlled())
+                    ((port_ab20::cSPUIEventLog*)::SP::EventLog())->FUN_00dd8640(0x7e8864b1, 0xaa9a8ed7, 0, 0, 1, 0);
+                PopFrontOrder(self);
+                const Vector away = ((port_ab20::cPlanetModel*)::SP::PlanetModel())->FUN_00b81780(mem->mpTribe->mSpatial.GetPosition(), 20.0f, 20.0f);
+                loco->MoveTo(away, 1.0f);
                 return false;
             }
-            return true;
-        }
-        if (mem->mpTribe->IsDestroyed())
-            return HarvestFail(self, mem);
-        if (mem->mpTribe->GetOwner()->mbHarvested)
-            return HarvestFail(self, mem);
-        if (!RelationshipTickerOpsAB20()->HasId(mem->mpTribe->GetOwner())) {
-            if (mem->mpTribe->GetOwner()->mbHarvested)
-                return true;
-            mem->mpTribe->GetOwner()->mbHarvested = true;
-            PlaySoundAt(0x674a629, &mem->mpTribe->mSpatial);
-            self->mGameData.Vf18(self->mGameData.Vf58(-1, 0, (char*)&::g_169fa68, 0) * 0.5f);
-            if (self->mLoco.IsPlayerControlled())
-                EventLogOpsAB20()->FUN_00dd8640(0x7e8864b1, 0xaa9a8ed7, 0, 0, 1, 0);
-            self->FUN_00caa900();
-            Vector3 dst = PlanetModelOpsAB20()->FUN_00b81780(mem->mpTribe->mSpatial.GetPosition(), 20.0f, 20.0f);
-            self->mLoco.MoveTo(dst, 1.0f);
-            return false;
-        }
-        PlaySoundAt(0x631456d0, &mem->mpTribe->mSpatial);
-        {
-            cCivNoun* civNoun = NounManagerOpsAB20()->GetCivilizationById(self->mGameData.GetNounID());
-            if (civNoun) {
+            {
+                Spatial* const source = &mem->mpTribe->mSpatial;
+                port_ab20::Sounds()->PlaySoundAt(0x631456d0, source->GetPosition(), source->GetVelocity());
+            }
+            port_ab20::cCivNoun* const civ = (port_ab20::cCivNoun*)((::SP::cGameNounManager*)::SP::NounManager())->GetCivilizationById(self->mGameData.GetNounID());
+            if (civ) {
                 if (::SP::sMathRandom.RandomUint32Uniform(2) == 0) {
-                    int amount = ::SP::sMathRandom.RandomUint32Uniform(400) + ::SP::sMathRandom.RandomUint32Uniform(400)
-                               + ::SP::sMathRandom.RandomUint32Uniform(200) + 400;
-                    civNoun->FUN_00befd80((float)amount, 1);
-                    if (self->mLoco.IsPlayerControlled()) {
-                        uint32_t eventID = EventLogOpsAB20()->FUN_00dd8640(0x4b7ae141, 0x2bb7aff,
-                                                                         &mem->mpTribe->mSpatial.GetPosition(), 0, 0, 0);
-                        const string16* text = EventLogOpsAB20()->FUN_00dd68e0(eventID);
+                    const int first = ::SP::sMathRandom.RandomUint32Uniform(400);
+                    const int second = ::SP::sMathRandom.RandomUint32Uniform(400);
+                    const int amount = 400 + first + second + ::SP::sMathRandom.RandomUint32Uniform(200);
+                    ((::CStub*)civ)->FUN_00befd80((float)amount, 1);
+                    Spatial* const loco = &self->mLoco;
+                    if (loco->IsPlayerControlled()) {
+                        const uint32_t eventID = ((port_ab20::cSPUIEventLog*)::SP::EventLog())->FUN_00dd8640(0x4b7ae141, 0x2bb7aff, &mem->mpTribe->mSpatial.GetPosition(), 0, 0, 0);
+                        const port_ab20::string16* const text = ((port_ab20::cSPUIEventLog*)::SP::EventLog())->FUN_00dd68e0(eventID);
                         if (text) {
-                            string16 s;
-                            s.sprintf(text->c_str(), amount);
-                            EventLogOpsAB20()->FUN_00dd6df0(eventID, s.c_str());
+                            port_ab20::string16 line;
+                            line.sprintf(text->c_str(), amount);
+                            ((port_ab20::cSPUIEventLog*)::SP::EventLog())->FUN_00dd6df0(eventID, line.c_str());
                         }
-                        if (ActiveGameCameraOpsAB20()) {
-                            Vector3 dir = ActiveGameCameraOpsAB20()->FUN_00b10260();
-                            if (FUN_00455cc0(NormalizedSafeOps(self->mLoco.GetPosition()), NormalizedSafeOps(dir)) > 0.6f) {
-                                EffectRef effect;
-                                EffectsManagerOpsAB20()->CreateVisualEffect(0xdbf1ae1f, 0, effect.FUN_00a16f40());
+                        if (::SP::ActiveGameCamera()) {
+                            const Vector view(((port_ab20::cCameraController*)::SP::ActiveGameCamera())->FUN_00b10260());
+                            if (port_ab20::FUN_00455cc0(((port_ab20::Normalize)&::SP::normalized_safe)(loco->GetPosition()), ((port_ab20::Normalize)&::SP::normalized_safe)(view)) > 0.6f) {
+                                port_ab20::EffectRef effect;
+                                port_ab20::Effects()->CreateVisualEffect(0xdbf1ae1f, 0, effect.FUN_00a16f40());
                                 if (effect.mpObject) {
-                                    Transform_s00dcab20 xf;
-                                    xf.FUN_00571d40(self->mLoco.GetPosition());
-                                    effect.mpObject->SetTransform(xf);
-                                    TextRef label(new ("Simulator", 0, 0, 0, 0) cEffectText());
-                                    wchar_t buf[64];
-                                    FUN_00881ae0(amount, buf, 64);
-                                    buf[63] = 0;
-                                    label.mpObject->mText.sprintf(L"%lc%lc%ls", 0x268a, 0x2b, buf);
+                                    port_ab20::Transform_s00dcab20 transform;
+                                    transform.FUN_00571d40(loco->GetPosition());
+                                    effect.mpObject->SetTransform(transform);
+                                    port_ab20::TextRef label(new ("Simulator", 0, 0, 0, 0) port_ab20::cEffectText());
+                                    wchar_t number[64];
+                                    port_ab20::FUN_00881ae0(amount, number, 64);
+                                    number[63] = 0;
+                                    label.mpObject->mText.sprintf(L"%lc%lc%ls", 0x268a, 0x2b, number);
                                     effect.mpObject->SetObject(8, label.mpObject);
                                     effect.mpObject->Start(0);
                                 }
                             }
                         }
-                        PlaySoundAt(0x5dfc872, &mem->mpTribe->mSpatial);
+                        {
+                            Spatial* const source = &mem->mpTribe->mSpatial;
+                            port_ab20::Sounds()->PlaySoundAt(0x5dfc872, source->GetPosition(), source->GetVelocity());
+                        }
                     }
                 } else {
-                    if (self->mLoco.IsPlayerControlled())
-                        EventLogOpsAB20()->FUN_00dd8640(0x9964ae79, 0x2bb7aff, &mem->mpTribe->mSpatial.GetPosition(), 0, 0, 0);
-                    int civ = self->mCivType;
-                    if (self->mLoco.IsPlayerControlled())
-                        civ = ::SP::sMathRandom.RandomUint32Uniform(3);
-                    uint32_t modelID;
-                    switch (civ) {
-                    case 0: modelID = 0x7d433fad; break;
-                    case 1: modelID = 0x9ad7d4aa; break;
-                    case 2: modelID = 0xf670aa43; break;
-                    default: modelID = 0xffffffff; break;
+                    Spatial* const loco = &self->mLoco;
+                    if (loco->IsPlayerControlled())
+                        ((port_ab20::cSPUIEventLog*)::SP::EventLog())->FUN_00dd8640(0x9964ae79, 0x2bb7aff, &mem->mpTribe->mSpatial.GetPosition(), 0, 0, 0);
+                    int kind = self->mCivType;
+                    if (loco->IsPlayerControlled())
+                        kind = ::SP::sMathRandom.RandomUint32Uniform(3);
+                    uint32_t model = 0xffffffff;
+                    switch (kind) {
+                    case 0: model = 0x7d433fad; break;
+                    case 1: model = 0x9ad7d4aa; break;
+                    case 2: model = 0xf670aa43; break;
                     }
-                    ResourceKey key = *civNoun->FUN_00bf9770(modelID);
-                    if (key.instanceID == 0)
-                        key = *g_0168cb0c.FUN_00bf9700(FUN_00c9e6d0(civ, 0));
-                    Vector3 pos = PlanetModelOpsAB20()->FUN_00b81780(mem->mpTribe->mSpatial.GetPosition(), 10.0f, 10.0f);
-                    cSpawnedNoun* spawned = civNoun->FUN_00bf57b0(civ, 0, key, &pos, CurrentGameModeOpsAB20() == &g_01654c05);
-                    if (spawned) {
-                        port_ab20::cSpatialObject* sp = &spawned->mSpatial;
-                        sp->SetOrientation(PlanetModelOpsAB20()->FUN_00b7f190(pos));
-                        sp->SetScale(0.1f);
-                        sp->FUN_00c88530(1.0f);
+                    port_ab20::ResourceKey key = *civ->FUN_00bf9770(model);
+                    if (!key.instanceID)
+                        key = *(const port_ab20::ResourceKey*)((::CivHelper_s00bf9300*)&port_ab20::g_0168cb0c)->FUN_00bf9700((int)::RadiusTableValue(kind, 0));
+                    const Vector position = ((port_ab20::cPlanetModel*)::SP::PlanetModel())->FUN_00b81780(mem->mpTribe->mSpatial.GetPosition(), 10.0f, 10.0f);
+                    port_ab20::cSpawnedNoun* const vehicle = civ->FUN_00bf57b0(kind, 0, key, &position, ::SP::GetCurrentGameMode() == 0x1654c05);
+                    if (vehicle) {
+                        Spatial* const place = &vehicle->mSpatial;
+                        port_ab20::Ptr(place)->SetOrientation(((port_ab20::cPlanetModel*)::SP::PlanetModel())->FUN_00b7f190(position));
+                        place->SetScale(0.1f);
+                        ((::SpatialA*)place)->SetValue(1.0f);
                         if (self->mLoco.IsPlayerControlled())
-                            spawned->FUN_00ca80e0(10);
+                            ((::Simulator::cVehicle_s00ca_75e0*)vehicle)->FUN_00ca80e0(10);
                         if (self->mLoco.IsPlayerControlled())
-                            RecordEventOps(g_0147c68c[civ], RecorderStateOps());
+                            ::RecordEvent2(port_ab20::g_0147c68c[kind], ::GetRecorderState());
                     }
-                    PlaySoundAt(0x5dfc876, &mem->mpTribe->mSpatial);
+                    {
+                        Spatial* const source = &mem->mpTribe->mSpatial;
+                        port_ab20::Sounds()->PlaySoundAt(0x5dfc876, source->GetPosition(), source->GetVelocity());
+                    }
                     if (self->mLoco.IsPlayerControlled()) {
-                        if (NounManagerOpsAB20()->FUN_00f67d90()->FUN_00c75420() >= 1) {
-                            ResourceKey k;
-                            k.instanceID = 0x521f703;
-                            k.typeID = 0;
-                            k.groupID = 0xaa9a8ed7;
-                            cTerrainSphere* ts = NounManagerOpsAB20()->FUN_00f67d90();
-                            if (ts)
-                                ts->FUN_00c78420(&k);
+                        if (((::cTerrainSphere_s00c7_5420*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetIndex() >= 1) {
+                            port_ab20::ResourceKey found;
+                            found.instanceID = 0x521f703;
+                            found.typeID = 0;
+                            found.groupID = 0xaa9a8ed7;
+                            ::SP::cPlayer_s00c7_7380* const sphere = (::SP::cPlayer_s00c7_7380*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+                            if (sphere)
+                                sphere->AddToSet((const uint32_t*)&found);
                         }
                     }
                 }
             }
+            ((::SP::cGameNounManager*)::SP::NounManager())->RemoveNoun((::SP::cGameData*)mem->mpTribe->GetOwner());
+            return port_ab20::HarvestFail(self, mem);
         }
-        NounManagerOpsAB20()->RemoveNoun(mem->mpTribe->GetOwner());
-        return HarvestFail(self, mem);
-
-    default:
-        return true;
+        if ((port_ab20::cVehicle*)((::cCommunity_s00bf_d9f0*)mem->mpMineral)->Front() == self) {
+            port_ab20::cCommodityNode_s00dcab20* const node = mem->mpMineral;
+            if (node->mState == 0) {
+                ((::cCommunity_s00bf_d9f0*)node)->Activate(self->Vf4c(), (::RefObj*)self);
+                return true;
+            }
+            if (node->mState == 3) {
+                PopFrontOrder(self);
+                return false;
+            }
+        } else {
+            HoldPosition(self);
+            return true;
+        }
+        break;
     }
+    return true;
 }
 }}  // namespace SP::VehicleTree
 
