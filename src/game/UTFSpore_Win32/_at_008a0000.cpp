@@ -14,9 +14,6 @@ extern "C" char g_1432218[];
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 // unnamed retail callees and globals (address in the comment)
-static const float kScale31 = 31.0f;      // 0x014321FC (31.0f)
-static const float kScale63 = 63.0f;      // 0x014321F8 (63.0f)
-static const float kRoundHalf = 0.5f;    // 0x01471064 (0.5f)
 
 // ---- items of slice s008a47f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static inline Vector3 Load(const Vector3* a, int i) { return a[i]; }
@@ -92,7 +89,6 @@ private:
     int   m_error;                   // +0x2c
 };
 unsigned __fastcall FUN_008a4900(const float* rgb);   // 0x008A4900
-void FUN_008a5880(Vec3_s008a_5700 const* start, Vec3_s008a_5700 const* end, unsigned char const* indices, void* block);   // 0x008a5880, EATextSquish.cpp
 class RangeFit
 {
 public:
@@ -255,30 +251,6 @@ extern "C" void __fastcall FUN_008a48b0(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// @ 0x008a4900
-unsigned __fastcall FUN_008a4900(const float* rgb)
-{
-    int r = (int)(rgb[0] * kScale31 + kRoundHalf);
-    if (r < 0)
-        r = 0;
-    else if (r > 0x1f)
-        r = 0x1f;
-
-    int g = (int)(rgb[1] * kScale63 + kRoundHalf);
-    if (g < 0)
-        g = 0;
-    else if (g > 0x3f)
-        g = 0x3f;
-
-    int b = (int)(rgb[2] * kScale31 + kRoundHalf);
-    if (b < 0)
-        b = 0;
-    else if (b > 0x1f)
-        b = 0x1f;
-
-    return ((unsigned)(r << 6 | g) << 5) | (unsigned)b;
-}
-
 // @ 0x008a4a20
 extern "C" void WeightedCovariance(float* cov, int n, const Vector3* pts, const float* w) throw(...)
 {
@@ -434,94 +406,6 @@ float ColorFit::Fit(Vec3_s008a_6430* start, Vec3_s008a_6430* end)
     *start = a;
     *end = b;
     return error;
-}
-
-// ---- items of slice s008a7400 (stand-ins) begin
-struct colorFitGlyph_t {
-    int  numPix;        // +0x000 pixel count
-    char pad004[0x100];
-    int  pixClass[16];  // +0x104 per-output-pixel entry into the class table, -1 = none
-};
-struct ColorFit_s008a7400 {          // size 0x2b4 used
-    char pad000[4];
-    colorFitGlyph_t* glyph;          // +0x004
-    char pad008[0x190];
-    float fitWidth[16];              // +0x198 reference width of every search class
-    char pad1d8[0xc];
-    float weightA[16];               // +0x1e4 first  colour weight of the class
-    float weightB[16];               // +0x224 second colour weight of the class
-    char pad264[0xc];
-    float bestWidth;                 // +0x270 smallest distance found so far
-    int   order[16];                 // +0x274 class-table scratch (sorted order)
-    void  FitGlyph(void* target);
-};
-struct PixelClasses { unsigned char mClass[16]; };   // the class of each of a block's pixels
-// ---- items of slice s008a7400 (stand-ins) end
-
-// @ 0x008a7400
-void ColorFit_s008a7400::FitGlyph(void* target)
-{
-    const int n = glyph->numPix;
-    Vec3_s008a_5700 bestA(0.0f, 0.0f, 0.0f);
-    Vec3_s008a_5700 bestB(0.0f, 0.0f, 0.0f);
-    float best = bestWidth;
-    Vec3_s008a_5700 curA;
-    Vec3_s008a_5700 curB;
-    PixelClasses classes;
-    PixelClasses bestClasses;
-
-    for (int k = 0; k < n; k++) {
-        classes.mClass[k] = 0;
-        weightA[k] = fitWidth[k];
-        weightB[k] = 0.0f;
-    }
-    // every split i <= j <= k: class 2 from i, class 3 from j, class 1 from k
-    for (int i = n; i >= 0; i--) {
-        if (i < n) {
-            for (int k = i; k < n; k++) {
-                classes.mClass[k] = 2;
-                weightA[k] = fitWidth[k] * (2.0f / 3.0f);
-                weightB[k] = fitWidth[k] * (1.0f / 3.0f);
-            }
-        }
-        for (int j = n; j >= i; j--) {
-            if (j < n) {
-                for (int k = j; k < n; k++) {
-                    classes.mClass[k] = 3;
-                    weightA[k] = fitWidth[k] * (1.0f / 3.0f);
-                    weightB[k] = fitWidth[k] * (2.0f / 3.0f);
-                }
-            }
-            for (int k = n; k >= j; k--) {
-                if (k < n) {
-                    classes.mClass[k] = 1;
-                    weightA[k] = 0.0f;
-                    weightB[k] = fitWidth[k];
-                }
-                const float dist = ((ColorFit*)this)->Fit((Vec3_s008a_6430*)&curA, (Vec3_s008a_6430*)&curB);
-                if (dist < best) {
-                    bestA = curA;
-                    bestB = curB;
-                    bestClasses = classes;
-                    best = dist;
-                }
-            }
-        }
-    }
-    if (best < bestWidth) {
-        for (int i = 0; i < n; i++)
-            classes.mClass[order[i]] = bestClasses.mClass[i];
-        for (int i = 0; i < 16; i++) {
-            const int index = glyph->pixClass[i];
-            if (index == -1)
-                bestClasses.mClass[i] = 3;
-            else
-                bestClasses.mClass[i] = classes.mClass[index];
-        }
-        FUN_008a5880(&bestA,
-                     &bestB, bestClasses.mClass, target);
-        bestWidth = best;
-    }
 }
 
 // @ 0x008a76e0
