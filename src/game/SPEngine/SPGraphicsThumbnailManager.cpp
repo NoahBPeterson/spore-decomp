@@ -17,6 +17,7 @@ void* operator new[](size_t size, const char* pName, int flags, unsigned debugFl
 #include "SP/cPropertyManager.h"
 #include "SP/cAppModeEditorBase.h"
 #include "SP/cFrustumCull.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include "SP/cViewer.h"
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
@@ -628,9 +629,7 @@ extern float const kOne;              // 0x01485720
 extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
-float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
 float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
-extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; typedef ::SP::cViewer cViewer_s007b_6570;
 struct GfxA {
     virtual void v00();
@@ -1123,16 +1122,33 @@ struct XForm2 {                                     // flags, change counter, po
 struct FitFrustumCull {
     char data[0xf0];
     void Setup(const float* viewProj) { reinterpret_cast<SP::FrustumBuilder*>(this)->Build(viewProj); }  // 0x6ffe00
-    char FrustumTestSphere(const float* a, const float* b, int c); // 0x700120
+    unsigned FrustumTestSphere(const float* a, const float* b, int c); // 0x700120
 };
 struct SphV {
     float x, y, z;
     SphV() {}
-    SphV(const SphV& o) { x = o.x; y = o.y; z = o.z; }
+    SphV(const SphV& o) : x(o.x), y(o.y), z(o.z) {}
 };
 struct Sphere6 { SphV c; SphV e; };
 struct SphereVec { Sphere6* begin; Sphere6* end; };
 extern const FitMatrix3 g_identityBasisFit;           // 0x1635788
+// cSPTransform as the frustum fit constructs it: the identity, with the basis copied row by row.
+struct FitViewTransform : public XForm2 {
+    __forceinline FitViewTransform()
+    {
+        flags = 0;
+        rev = 0;
+        pos.x = g_defaultPosX;
+        pos.y = g_defaultPosY;
+        pos.z = g_defaultPosZ;
+        scale = kOne;
+        m.row0 = FitVec3(g_identityBasisFit.row0.x, g_identityBasisFit.row0.y, g_identityBasisFit.row0.z);
+        m.row1 = FitVec3(g_identityBasisFit.row1.x, g_identityBasisFit.row1.y, g_identityBasisFit.row1.z);
+        m.row2 = FitVec3(g_identityBasisFit.row2.x, g_identityBasisFit.row2.y, g_identityBasisFit.row2.z);
+    }
+    const FitVec3& GetPos() const { return pos; }
+    void SetPos(const FitVec3& p) { flags |= 4; rev++; pos = FitVec3(p.x, p.y, p.z); }
+};
 struct FitJob {
     char FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const float* c, const float* off, float* fov);
     void RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, const float* c, float k, float yaw);
@@ -2844,6 +2860,8 @@ struct CaptureDoneMsg {
 // ---- items of slice s007bedb0 end
 
 // ---- items of slice s007bfaa0 begin
+KeyPair* __cdecl LowerBound(KeyPair* first, KeyPair* last, const KeyPair& key);                    // 0x0042dd00
+namespace mig_s00426430 { struct SortedVector { int* InsertHint(int* position, const int* pair); }; }  // 0x00426cc0
 extern uint32_t g_softStateDirty;                      // 0x16f9528
 extern int32_t  gTransformType;                       // 0x16f96a0
 extern void*    g_currentTransform;                    // 0x16fa380
@@ -2854,16 +2872,27 @@ extern "C" void __fastcall PushShaderDataState(void* state); // 0x007789d0
 extern "C" void StreamMeshToRw(void*, void*, void*, void*, int, void*); // 0x0072ace0
 inline void* GetCursorManager() { return ::SP::Renderer<void>(); }  // 0x0067dd50
 namespace SP {
-struct IntMap {                                        // 0x18 bytes
-    int m00, m04, m08, m0C, m10, m14;
-    int& operator[](const int* key);                   // 0x004210f0
+struct IntMap {                                        // sorted vector of key/value pairs, 0x18 bytes
+    KeyPair* mpBegin;
+    KeyPair* mpEnd;
+    KeyPair* mpCapacity;
+    int mReserved0c[3];
+    // 0x004210f0, a template member in the original: the caller's code shows that cl saw it leaves `key` alone.
+    __declspec(noinline) int& operator[](const int& key)
+    {
+        const KeyPair wanted = { key, 0 };
+        KeyPair* pair = ::LowerBound(mpBegin, mpEnd, wanted);
+        if (pair == mpEnd || wanted.mKey < pair->mKey)
+            pair = reinterpret_cast<KeyPair*>(reinterpret_cast<mig_s00426430::SortedVector*>(this)->InsertHint(&pair->mKey, &wanted.mKey));
+        return pair->mValue;
+    }
 };
 typedef ::SP::cViewer RenderViewer;
 struct MeshStreamEntry {                               // 0x38 bytes
     int   mField00;                                    // +0x00
-    float mTranslation[3];                             // +0x04
+    RenderVec3 mTranslation;                           // +0x04
     float mScale;                                      // +0x10
-    float mMatrix[9];                                  // +0x14
+    RenderVec3 mMatrix[3];                             // +0x14
 };
 typedef ::ItemList ItemListRef;
 struct LayerDesc {                                     // 0x2c bytes
@@ -2878,6 +2907,30 @@ struct LayerDesc {                                     // 0x2c bytes
     int      mField20;                                 // +0x20
     int      mField24;                                 // +0x24
     int      mField28;                                 // +0x28
+    LayerDesc()
+        : mFlags(1), mField04(0), mbField08(true), mField0C(0), mField10(0), mDoneMessageID(0), mpDoneMessage(0),
+          mField1C(0), mField20(0), mField24(0), mField28(0) {}
+};
+struct LayerQueue {
+    virtual void r00(); virtual void r01(); virtual void r02(); virtual void r03(); virtual void r04(); virtual void r05();
+    virtual void r06(); virtual void r07(); virtual void r08(); virtual void r09(); virtual void r10(); virtual void r11();
+    virtual void r12(); virtual void r13(); virtual void r14(); virtual void r15(); virtual void r16(); virtual void r17();
+    virtual void r18(); virtual void r19(); virtual void r20(); virtual void r21(); virtual void r22(); virtual void r23();
+    virtual void r24(); virtual void r25(); virtual void r26(); virtual void r27(); virtual void r28(); virtual void r29();
+    virtual void AddLayer(void* layer, int flags, const LayerDesc* desc);   // +0x78
+};
+struct MeshMap { float mRows[6]; };                    // 0x18 bytes
+struct MeshMapRange {
+    MeshMap* mpBegin;
+    MeshMap* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    MeshMap& operator[](int n) { return *(mpBegin + n); }
+};
+struct __declspec(align(16)) MeshRows {                // a mesh's transform as rows of four floats
+    RenderVec3 right; float reserved0c;
+    RenderVec3 up;    float reserved1c;
+    RenderVec3 at;    float reserved2c;
+    RenderVec3 pos;   float reserved3c;
 };
 struct cTestScript {
     char              reserved00[0x0c];
@@ -2887,8 +2940,7 @@ struct cTestScript {
     void**            mpShaderStates;                  // +0x20
     char              reserved24[0x10];
     IntMap            mMap34;                          // +0x34
-    void*             mpMapsBegin;                     // +0x4c
-    void*             mpMapsEnd;                       // +0x50
+    MeshMapRange      mMaps;                           // +0x4c
     char              reserved54[0x0c];
     ItemListRef*      mpItemList;                      // +0x60
     RectID            mRect64;                         // +0x64
@@ -5568,64 +5620,46 @@ AbilityB::~AbilityB()
 char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const float* c, const float* off, float* fov)
 {
     (void)c;
-    float fv = *fov;
-    Sphere6 s;
-    XForm2 xf;
-    vw->SetViewAngleY(fv);
-    FitFrustumCull cull1;
-    Mat16 vp1 = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
-    cull1.Setup(vp1.m);
-    int n = static_cast<int>(v->end - v->begin);
-    const FitVec3* offVec = reinterpret_cast<const FitVec3*>(off);
-    for (int i = 0; i < n; i++) {
-        s = v->begin[i];
-        if (cull1.FrustumTestSphere(&s.c.x, &s.e.x, 0) >= 0) {
-            xf.flags = 0;
-            xf.rev = 0;
-            xf.pos.x = g_defaultPosX;
-            xf.pos.y = g_defaultPosY;
-            xf.pos.z = g_defaultPosZ;
-            xf.scale = kOne;
-            xf.m.row0 = FitVec3(g_identityBasisFit.row0.x, g_identityBasisFit.row0.y, g_identityBasisFit.row0.z);
-            xf.m.row1 = FitVec3(g_identityBasisFit.row1.x, g_identityBasisFit.row1.y, g_identityBasisFit.row1.z);
-            xf.m.row2 = FitVec3(g_identityBasisFit.row2.x, g_identityBasisFit.row2.y, g_identityBasisFit.row2.z);
-            vw->GetTransform((cSPTransform*)&xf);
-            xf.pos = xf.pos - *offVec;
-            xf.flags |= 4;
-            xf.rev++;
-            vw->SetBasisPtr(&xf);
-            return 0;
+    const FitVec3& offset = *reinterpret_cast<const FitVec3*>(off);
+    const float viewAngle = *fov;
+    vw->SetViewAngleY(viewAngle);
+    {
+        FitFrustumCull cull;
+        const Mat16 viewProj = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
+        cull.Setup(viewProj.m);
+        int i = 0;
+        const int count = static_cast<int>(v->end - v->begin);
+        for (; i < count; i++) {
+            const Sphere6 bounds(v->begin[i]);
+            if (!(cull.FrustumTestSphere(&bounds.c.x, &bounds.e.x, 0) & 0x80)) {
+                FitViewTransform xf;
+                vw->GetTransform((cSPTransform*)&xf);
+                xf.SetPos(xf.pos - offset);
+                vw->SetBasisPtr(&xf);
+                return 0;
+            }
         }
     }
-    float scaled = fv * kAvoidDistanceScale;
-    vw->SetViewAngleY(scaled);
-    FitFrustumCull cull2;
-    Mat16 vp2 = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
-    cull2.Setup(vp2.m);
-    n = static_cast<int>(v->end - v->begin);
+    vw->SetViewAngleY(viewAngle * 0.9f);
+    FitFrustumCull cull;
+    const Mat16 viewProj = *reinterpret_cast<Mat16*>(&vw->mWorldToClipTransform);
+    cull.Setup(viewProj.m);
+    const int count = static_cast<int>(v->end - v->begin);
     bool all = true;
-    for (int i = 0; i < n; i++) {
-        s = v->begin[i];
-        if (cull2.FrustumTestSphere(&s.c.x, &s.e.x, 0) >= 0)
+    for (int i = 0; i < count; i++) {
+        const Sphere6 bounds(v->begin[i]);
+        if (!(cull.FrustumTestSphere(&bounds.c.x, &bounds.e.x, 0) & 0x80))
             all = false;
     }
-    if (!all)
-        return 1;
-    xf.flags = 0;
-    xf.rev = 0;
-    xf.pos.x = g_defaultPosX;
-    xf.pos.y = g_defaultPosY;
-    xf.pos.z = g_defaultPosZ;
-    xf.scale = kOne;
-    xf.m.row0 = FitVec3(g_identityBasisFit.row0.x, g_identityBasisFit.row0.y, g_identityBasisFit.row0.z);
-    xf.m.row1 = FitVec3(g_identityBasisFit.row1.x, g_identityBasisFit.row1.y, g_identityBasisFit.row1.z);
-    xf.m.row2 = FitVec3(g_identityBasisFit.row2.x, g_identityBasisFit.row2.y, g_identityBasisFit.row2.z);
-    vw->GetTransform((cSPTransform*)&xf);
-    xf.flags |= 4;
-    xf.rev++;
-    xf.pos += (*offVec) * kHalf;
-    vw->SetBasisPtr(&xf);
-    return 0;
+    if (all) {
+        FitViewTransform xf;
+        vw->GetTransform((cSPTransform*)&xf);
+        const FitVec3 half = offset * 0.5f;
+        xf.SetPos(FitVec3(xf.GetPos().x + half.x, xf.GetPos().y + half.y, xf.GetPos().z + half.z));
+        vw->SetBasisPtr(&xf);
+        return 0;
+    }
+    return 1;
 }
 
 struct FitVecWords { int x, y, z; };
@@ -8241,44 +8275,54 @@ void SetterBlock::Set(void* a1, int a2, int a3, int a4, Pair* a5, Pair* a6, int 
     }
 }
 
+static __forceinline RenderVec3 Scaled(const RenderVec3& v, float s) { return RenderVec3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void StoreRow(RenderVec3& row, const RenderVec3& v) { row.x = v.x; row.y = v.y; row.z = v.z; }
+
+// rw::graphics::GlobalState::SetTransform: draws use a copy of the matrix, or the caller's own when `copy` is false.
+static __forceinline void SetTransform(const IdentityRows& transform, int type, bool copy)
+{
+    g_softStateDirty |= 1;
+    gTransformType = type;
+    if (copy) {
+        g_currentTransform = g_transformBuffer;
+        reinterpret_cast<IdentityRows&>(g_transformBuffer) = transform;
+    } else {
+        g_currentTransform = const_cast<IdentityRows*>(&transform);
+    }
+}
+static __forceinline void SetTransformRows(const __m128& x, const __m128& y, const __m128& z, const __m128& w, int type)
+{
+    IdentityRows rows;
+    rows.xAxis = x;
+    rows.yAxis = y;
+    rows.zAxis = z;
+    rows.wAxis = w;
+    SetTransform(rows, type, true);
+}
+
 // @ 0x007bfaa0
 void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
 {
-    bool reachedEnd = false;
+    bool moreMeshes = false;
 
     if (mMeshBegin != mMeshEnd) {
-        g_softStateDirty |= 1;
-        gTransformType = 4;
-        g_currentTransform = g_transformBuffer;
+        const __m128 xAxis = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        const __m128 yAxis = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        const __m128 zAxis = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        const __m128 wAxis = _mm_setzero_ps();
+        SetTransformRows(xAxis, yAxis, zAxis, wAxis, 4);
 
-        __m128 r0 = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
-        __m128 r1 = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-        __m128 r2 = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
-        __m128 r3 = _mm_setzero_ps();
-        __declspec(align(16)) float ident[16];
-        _mm_store_ps(&ident[0], r0);
-        _mm_store_ps(&ident[4], r1);
-        _mm_store_ps(&ident[8], r2);
-        _mm_store_ps(&ident[12], r3);
-        _mm_store_ps(&g_transformBuffer[0], r0);
-        _mm_store_ps(&g_transformBuffer[4], r1);
-        _mm_store_ps(&g_transformBuffer[8], r2);
-        _mm_store_ps(&g_transformBuffer[12], r3);
-
-        int savedBlend = rw::graphics::GlobalState::GetBlendMode();
+        const int blendMode = rw::graphics::GlobalState::GetBlendMode();
         SetBlendMode(0x10002);
-        int savedTexStage = g_16f9218;
-        bool was4 = (gRS_Mode == 4);
-        gRS_Mode = 8;
-        g_renderStateDirty |= 0x10080;
-        g_16f9218 = 0;
+        const unsigned int zTest = gRS_Mode == 4;
+        const unsigned int zWrite = g_16f9218;
+        SetZTest(false);
+        SetZWrite(0);
 
-        int count = static_cast<int>(mMeshEnd - mMeshBegin);
-        int start = mIndex70;
-        int end = count;
-        if (count - start > mCount74) {
-            end = start + mCount74;
-            reachedEnd = true;
+        int end = static_cast<int>(mMeshEnd - mMeshBegin);
+        if (end - mIndex70 > mCount74) {
+            end = mIndex70 + mCount74;
+            moreMeshes = true;
         }
 
         pushShaderDataNull();
@@ -8287,69 +8331,40 @@ void SP::cTestScript::HandleMessage(void* a, void* b, void* c, void* stats)
             if (mIndex70 == 0)
                 mpViewer->Clear(7);
             for (int i = mIndex70; i < end; ++i) {
-                MeshStreamEntry* entry = &mpEntries[i];
-                float scale = entry->mScale;
-                __declspec(align(16)) float mat[16];
-                mat[0]  = entry->mMatrix[0] * scale;
-                mat[1]  = entry->mMatrix[1] * scale;
-                mat[2]  = entry->mMatrix[2] * scale;
-                mat[4]  = entry->mMatrix[3] * scale;
-                mat[5]  = entry->mMatrix[4] * scale;
-                mat[6]  = entry->mMatrix[5] * scale;
-                mat[8]  = entry->mMatrix[6] * scale;
-                mat[9]  = entry->mMatrix[7] * scale;
-                mat[10] = entry->mMatrix[8] * scale;
-                mat[12] = entry->mTranslation[0];
-                mat[13] = entry->mTranslation[1];
-                mat[14] = entry->mTranslation[2];
-                _mm_store_ps(&g_transformBuffer[0],  _mm_load_ps(&mat[0]));
-                _mm_store_ps(&g_transformBuffer[4],  _mm_load_ps(&mat[4]));
-                _mm_store_ps(&g_transformBuffer[8],  _mm_load_ps(&mat[8]));
-                _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&mat[12]));
-                gTransformType = 2;
-                g_currentTransform = g_transformBuffer;
+                MeshRows rows;
+                {
+                    const MeshStreamEntry& entry = mpEntries[i];
+                    const float scale = entry.mScale;
+                    StoreRow(rows.right, Scaled(entry.mMatrix[0], scale));
+                    const RenderVec3& up = entry.mMatrix[1];
+                    StoreRow(rows.up, RenderVec3(up.x * scale, up.y * scale, up.z * scale));
+                    const RenderVec3& at = entry.mMatrix[2];
+                    StoreRow(rows.at, RenderVec3(at.x * scale, at.y * scale, at.z * scale));
+                    rows.pos = entry.mTranslation;
+                }
+                SetTransform(reinterpret_cast<const IdentityRows&>(rows), 2, true);
                 pushShaderDataNull();
-                int key = i;
-                int meshId = mMap34[&key];
-                void* state = mpShaderStates[meshId];
+                const int shader = mMap34[i];
+                void* const state = mpShaderStates[shader];
                 if (state)
                     PushShaderDataState(state);
-                void* mapPtr = (mpMapsBegin == mpMapsEnd) ? 0
-                              : static_cast<char*>(mpMapsBegin) + i * 0x18;
-                StreamMeshToRw(mMeshBegin[i], stats, 0, mapPtr, 0, 0);
+                if (!mMaps.empty())
+                    StreamMeshToRw(mMeshBegin[i], stats, 0, &mMaps[i], 0, 0);
+                else
+                    StreamMeshToRw(mMeshBegin[i], stats, 0, 0, 0, 0);
                 FUN_00777c10();
             }
             mpViewer->EndUpdate();
         }
         FUN_00777c10();
-        SetBlendMode(savedBlend);
-        g_renderStateDirty |= 0x10000;
-        _mm_store_ps(&g_transformBuffer[0],  _mm_load_ps(&ident[0]));
-        _mm_store_ps(&g_transformBuffer[4],  _mm_load_ps(&ident[4]));
-        _mm_store_ps(&g_transformBuffer[8],  _mm_load_ps(&ident[8]));
-        _mm_store_ps(&g_transformBuffer[12], _mm_load_ps(&ident[12]));
-        gRS_Mode = was4 ? 4 : 8;
-        g_16f9218 = savedTexStage;
-        gTransformType = 4;
-        g_currentTransform = g_transformBuffer;
+        SetBlendMode(blendMode);
+        SetZTest(zTest != 0);
+        SetZWrite(zWrite);
+        SetTransformRows(xAxis, yAxis, zAxis, wAxis, 4);
+
         mIndex70 = end;
-        if (reachedEnd) {
-            LayerDesc info;
-            info.mFlags = 1;
-            info.mField04 = 0;
-            info.mbField08 = true;
-            info.mField0C = 0;
-            info.mField10 = 0;
-            info.mDoneMessageID = 0;
-            info.mpDoneMessage = 0;
-            info.mField1C = 0;
-            info.mField20 = 0;
-            info.mField24 = 0;
-            info.mField28 = 0;
-            void* mgr = GetCursorManager();
-            typedef void (__thiscall *AddWorkFn)(void*, void*, int, LayerDesc*);
-            AddWorkFn fn = reinterpret_cast<AddWorkFn>((*static_cast<void***>(mgr))[0x78 / 4]);
-            fn(mgr, this, 0, &info);
+        if (moreMeshes) {
+            ::SP::Renderer<LayerQueue>()->AddLayer(this, 0, &LayerDesc());
             return;
         }
     }

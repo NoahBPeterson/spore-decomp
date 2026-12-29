@@ -132,4 +132,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5ef80@Viz@@QAEXXZ  00d5ef80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd4a0@COwner@@QAEXXZ  00acd4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?Reset@cCastingManager@@QAEXXZ  00ad08f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00accf20@@YAPAXHHH@Z  00accf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AllegianceUpdate@cCityVisualizer@SP@@QAEXXZ  00d5d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

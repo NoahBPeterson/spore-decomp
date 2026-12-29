@@ -94,7 +94,10 @@ struct IWindowInterface : public EA::UTFWin::IWindow {
 };
 
 // EA/UTFWin/Draw2D.h leaves slot 15 as slot_15_FillQuad() because EA::Point2DT has no header.
-struct DrawPoint { float x, y; };
+struct DrawPoint {
+  float x, y;
+  DrawPoint(const float& px, const float& py) : x(px), y(py) {}
+};
 
 struct Draw2DQuadHelper {
   virtual void v00();
@@ -112,7 +115,7 @@ struct Draw2DQuadHelper {
   virtual void v12();
   virtual void v13();
   virtual void Fill(float, float, float, float);                           // slot 14 (+0x38)
-  virtual void FillPolygon(const DrawPoint*, const DrawPoint*, const DrawPoint*, const DrawPoint*); // slot 15 (+0x3c)
+  virtual void FillPolygon(const DrawPoint&, const DrawPoint&, const DrawPoint&, const DrawPoint&); // slot 15 (+0x3c)
 };
 
 namespace EA { namespace UTFWinControls { namespace ScrollbarConstruction {
@@ -526,35 +529,52 @@ bool ConsoleWindow::OnMouseWheel(int, int, int flags, int amount)
   return true;
 }
 
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
+struct ScrollbarColor {
+  uint32_t mValue;                                                          // ARGB
+  ScrollbarColor(uint32_t value) : mValue(value) {}
+  uint8_t Alpha() const { return static_cast<uint8_t>(mValue >> 24); }
+  void SetAlpha(uint8_t a) { mValue = static_cast<uint32_t>(a) << 24 | (mValue & 0xffffff); }
+};
+
+// The colour with its alpha moved towards opaque by g_ScrollbarAlphaScale (0: as given, 1: 255).
+static inline uint32_t Fade(uint32_t argb)
+{
+  ScrollbarColor color(argb);
+  color.SetAlpha(static_cast<uint8_t>(g_ScrollbarAlphaScale * (255 - color.Alpha()) + color.Alpha()));
+  return color.mValue;
+}
+
 // @ 0x0096a0a0
 void __stdcall ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderContext* ctx,
                                                           const EA::RectT<float>* rect,
                                                           const uint32_t* style)
 {
   Draw2DQuadHelper* draw = static_cast<Draw2DQuadHelper*>(static_cast<void*>(&ctx->Begin2D(0)));
-  uint32_t alphaHi = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 145.0f + 110.0f)) << 24;
-  uint32_t alphaLo = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 169.0f + 86.0f)) << 24;
-  uint32_t state = *style & 7;
-  uint32_t colFill = alphaLo | 0x3d517f;
-  uint32_t colGlyph = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 139.0f + 116.0f)) << 24 | 0x8e98b5;
-  uint32_t colThumb = alphaHi | 0x8a9dc4;
-  if (state == 1) {
-    colFill = alphaLo | 0x52607f;
-    colGlyph = alphaHi | 0x8f98aa;
-    colThumb = colGlyph;
-  } else if (state == 2) {
-    colFill = alphaLo | 0x5a78bc;
-    colGlyph = alphaHi | 0xdce3ef;
-    colThumb = alphaHi | 0xacc4f4;
-  } else if (state == 3) {
-    uint32_t alphaDisabled = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 101.0f + 154.0f)) << 24;
-    colFill = alphaDisabled | 0x5a78bc;
-    colGlyph = static_cast<uint32_t>(static_cast<int>(g_ScrollbarAlphaScale * 48.0f + 207.0f)) << 24 | 0xdce3ef;
-    colThumb = alphaDisabled | 0xacc4f4;
+  uint32_t colFill = Fade(0x563d517f);
+  uint32_t colThumb = Fade(0x6e8a9dc4);
+  uint32_t colGlyph = Fade(0x748e98b5);
+  switch (*style & 7) {
+  case 1:
+    colFill = Fade(0x5652607f);
+    colThumb = Fade(0x6e8f98aa);
+    colGlyph = Fade(0x6e8f98aa);
+    break;
+  case 2:
+    colFill = Fade(0x565a78bc);
+    colThumb = Fade(0x6eacc4f4);
+    colGlyph = Fade(0x6edce3ef);
+    break;
+  case 3:
+    colFill = Fade(0x9a5a78bc);
+    colThumb = Fade(0x9aacc4f4);
+    colGlyph = Fade(0xcfdce3ef);
+    break;
   }
 
-  uint32_t part = style[1];
-  switch (part) {
+  switch (style[1]) {
   case 3:
     draw->SetColor(colThumb);
     draw->Fill(rect->mLeft + 4.0f, rect->mTop + 2.0f, rect->mRight - 4.0f, rect->mBottom - 2.0f);
@@ -575,39 +595,35 @@ void __stdcall ConsoleScrollbarDrawable_CreateRenderables(EA::UTFWin::RenderCont
     break;
   }
 
-  if (part == 1) {
+  if (style[1] == 1) {
     draw->SetColor(colGlyph);
-    float x0 = rect->mLeft;
-    float y0 = rect->mTop;
-    float insetX = (rect->mRight - x0) * 0.2857143f;
-    float insetY = (rect->mBottom - y0) * 0.2857143f;
+    const float insetX = RectWidth(*rect) * 0.2857143f;
+    const float insetY = RectHeight(*rect) * 0.2857143f;
     if ((*style & 0x80) != 0) {
-      DrawPoint a = { x0 + insetX, rect->mBottom - insetY };
-      DrawPoint b = { (rect->mRight - x0) * 0.5f + x0, y0 + insetY };
-      DrawPoint c = { rect->mRight - insetX, rect->mBottom - insetY };
-      draw->FillPolygon(&a, &b, &c, &a);
+      draw->FillPolygon(DrawPoint(rect->mLeft + insetX, rect->mBottom - insetY),
+                        DrawPoint(RectWidth(*rect) * 0.5f + rect->mLeft, rect->mTop + insetY),
+                        DrawPoint(rect->mRight - insetX, rect->mBottom - insetY),
+                        DrawPoint(rect->mLeft + insetX, rect->mBottom - insetY));
     } else {
-      DrawPoint a = { x0 + insetX, (rect->mBottom - y0) * 0.5f + y0 };
-      DrawPoint b = { rect->mRight - insetX, y0 + insetY };
-      DrawPoint c = { rect->mRight - insetX, rect->mBottom - insetY };
-      draw->FillPolygon(&a, &b, &c, &a);
+      draw->FillPolygon(DrawPoint(rect->mLeft + insetX, RectHeight(*rect) * 0.5f + rect->mTop),
+                        DrawPoint(rect->mRight - insetX, rect->mTop + insetY),
+                        DrawPoint(rect->mRight - insetX, rect->mBottom - insetY),
+                        DrawPoint(rect->mLeft + insetX, RectHeight(*rect) * 0.5f + rect->mTop));
     }
-  } else if (part == 6) {
+  } else if (style[1] == 6) {
     draw->SetColor(colGlyph);
-    float x0 = rect->mLeft;
-    float y0 = rect->mTop;
-    float insetX = (rect->mRight - x0) * 0.2857143f;
-    float insetY = (rect->mBottom - y0) * 0.2857143f;
+    const float insetX = RectWidth(*rect) * 0.2857143f;
+    const float insetY = RectHeight(*rect) * 0.2857143f;
     if ((*style & 0x80) != 0) {
-      DrawPoint a = { x0 + insetX, y0 + insetY };
-      DrawPoint b = { rect->mRight - insetX, y0 + insetY };
-      DrawPoint c = { (rect->mRight - x0) * 0.5f + x0, rect->mBottom - insetY };
-      draw->FillPolygon(&a, &b, &c, &a);
+      draw->FillPolygon(DrawPoint(rect->mLeft + insetX, rect->mTop + insetY),
+                        DrawPoint(rect->mRight - insetX, rect->mTop + insetY),
+                        DrawPoint(RectWidth(*rect) * 0.5f + rect->mLeft, rect->mBottom - insetY),
+                        DrawPoint(rect->mLeft + insetX, rect->mTop + insetY));
     } else {
-      DrawPoint a = { x0 + insetX, y0 + insetY };
-      DrawPoint b = { rect->mRight - insetX, (rect->mBottom - y0) * 0.5f + y0 };
-      DrawPoint c = { x0 + insetX, rect->mBottom - insetY };
-      draw->FillPolygon(&a, &b, &c, &a);
+      draw->FillPolygon(DrawPoint(rect->mLeft + insetX, rect->mTop + insetY),
+                        DrawPoint(rect->mRight - insetX, RectHeight(*rect) * 0.5f + rect->mTop),
+                        DrawPoint(rect->mLeft + insetX, rect->mBottom - insetY),
+                        DrawPoint(rect->mLeft + insetX, rect->mTop + insetY));
     }
   }
 }
@@ -816,9 +832,6 @@ void ConsoleWindow::SetRegion(int size)
 }
 
 struct RenderCtx { void End2D(); };  // 0x0095bb20, defined in UTFSpore_Win32/Render.cpp
-
-static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
-static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
 
 // Draws the background and the frame, then the lines from the newest one at the bottom up to the top of the window.
 // @ 0x0096ad00

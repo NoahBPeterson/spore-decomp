@@ -2153,6 +2153,7 @@ struct cTerrainSphereProbe {
     char  pad00[0xc];
     float mRadius;                      // +0x0c
     bool PushOut(float radius, int flags, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int user);  // 0x00f71fc0
+    bool PushOutMoved(float radius, const ProbeVector3* pFrom, ProbeVector3* pPoint, ProbeVector3* pNormal, const cProbeBlock* pBlock, int user);  // 0x00f72600
     bool ClosestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
                       const cProbeBlock* pBlock, int user);  // 0x00f72290
     bool FarthestPoint(const ProbeVector3* pPoint, ProbeVector3* outPos, ProbeVector3* outDir, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
@@ -2302,6 +2303,109 @@ bool cTerrainSphereProbe::ClosestPoint(const ProbeVector3* pPoint, ProbeVector3*
             rw::math::fpu::QuaternionTemplate<float, 0> quat;
             *outQuat = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
         }
+        return true;
+    }
+    return false;
+}
+
+// As cTransform::TransformPoint. The two differ only in the order of the terms, which decides the registers of 0x00f72600
+// (so does naming t.mRotation in full).
+static __forceinline void ProbeToWorld(const EA::Swarm::cTransform& t, ProbeVector3& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        ProbeVector3 r;
+        const float px = v.x, py = v.y, pz = v.z;
+        float sx = t.mRotation.yAxis.x * py;
+        sx += t.mRotation.zAxis.x * pz;
+        sx += t.mRotation.xAxis.x * px;
+        r.x = sx;
+        float sy = t.mRotation.yAxis.y * py;
+        sy += t.mRotation.zAxis.y * pz;
+        sy += t.mRotation.xAxis.y * px;
+        r.y = sy;
+        float sz = t.mRotation.yAxis.z * py;
+        sz += t.mRotation.zAxis.z * pz;
+        sz += t.mRotation.xAxis.z * px;
+        r.z = sz;
+        v = r;
+    }
+    const float& s = t.mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = t.mTranslation;
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.x += o.x;
+    v.y += o.y;
+    v.z += o.z;
+}
+static __forceinline void ProbeToWorldZ(const EA::Swarm::cTransform& t, ProbeVector3& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        ProbeVector3 r;
+        const float px = v.x, py = v.y, pz = v.z;
+        float sx = t.mRotation.zAxis.x * pz;
+        sx += t.mRotation.yAxis.x * py;
+        sx += t.mRotation.xAxis.x * px;
+        r.x = sx;
+        float sy = t.mRotation.zAxis.y * pz;
+        sy += t.mRotation.yAxis.y * py;
+        sy += t.mRotation.xAxis.y * px;
+        r.y = sy;
+        float sz = t.mRotation.zAxis.z * pz;
+        sz += t.mRotation.yAxis.z * py;
+        sz += t.mRotation.xAxis.z * px;
+        r.z = sz;
+        v = r;
+    }
+    const float& s = t.mScale;
+    const rw::math::fpu::Vector3Template<float, 0>& o = t.mTranslation;
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.x += o.x;
+    v.y += o.y;
+    v.z += o.z;
+}
+
+// As PushOut for a point that moved here from pFrom: nothing to do only if both are inside the sphere.
+// @ 0x00f72600
+bool cTerrainSphereProbe::PushOutMoved(float radius, const ProbeVector3* pFrom, ProbeVector3* pPoint, ProbeVector3* pNormal,
+                                       const cProbeBlock* pBlock, int)
+{
+    const EA::Swarm::cTransform* xf = &pBlock->mTransform;
+    ProbeVector3 p = *pPoint, from = *pFrom;
+    ProbeToWorld(*xf, p);
+    ProbeToWorldZ(*xf, from);
+    const float z = p.z + 1e-6f;   // never a zero length
+    const ProbeVector3 to(p.x, p.y, z);
+    ProbeVector3 before = from;
+    before.z += 1e-6f;
+    const float d = pBlock->mRadius + mRadius + radius;
+    const float dist = ProbeOps::Len(to);
+    if (dist > d || ProbeOps::Len(before) > d) {
+        ProbeVector3 q;
+        if (dist > d)
+            q = ProbeOps::Unit(ProbeOps::Neg(to), dist);
+        else
+            q = ProbeOps::Unit(to, dist);
+        p = ProbeOps::Mul(d, q);
+        if (xf->mScale != 1.0f || (xf->mFlags & (EA::Swarm::cTransform::kHasRotation | EA::Swarm::cTransform::kHasTranslation)) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & EA::Swarm::cTransform::kHasRotation) {
+                const ProbeVector3& u = q;
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = u.x;
+                ProbeVector3 r;
+                r.x = xAxis.x * x + xAxis.y * u.y + xAxis.z * u.z;
+                r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
+                r.z = zAxis.x * x + zAxis.y * u.y + zAxis.z * u.z;
+                q = r;
+            }
+        }
+        *pPoint = p;
+        *pNormal = q;
         return true;
     }
     return false;

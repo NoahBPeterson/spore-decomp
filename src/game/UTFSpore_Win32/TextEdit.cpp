@@ -169,7 +169,6 @@ struct FontServerVtbl {
 };
 
 TextStyleMgr* GetStyleManager(bool create);                                                                    // 0x00885bd0
-int LineLayoutHitTest(LineLayout* layout, float x, float y, int a, int b, int* out, int c);                     // 0x00897e00
 
 }  // namespace Text
 }  // namespace EA
@@ -749,7 +748,7 @@ public:
     void* GetScrollbarDrawableImpl(int idx);                                                                   // 0x00989d10
     int IsScrollbarVisibleImpl(int idx);                                                                       // 0x00989d30
     void SetBordersImpl(float* r);                                                                             // 0x0098a320
-    bool MoveCursorImpl(int kind, int amount, uint32_t extend);                                                // 0x0098ec70
+    bool MoveCursorImpl(int kind, int amount, bool extend);                                                    // 0x0098ec70
 };
 #pragma pack(pop)
 
@@ -3882,56 +3881,44 @@ bool EA::UTFWinControls::WinTextEdit::OnTick()
 }
 
 // @ 0x0098ec70
-bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uint32_t extend)
+bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, bool extend)
 {
-    WinTextEdit* te = Owner();
     uint32_t cursor = mCursorIndex;
     switch (kind) {
     case 0: {
         bool forward = true;
-        int n = amount;
-        if (n < 0) {
-            n = -n;
+        if (amount < 0) {
+            amount = -amount;
             forward = false;
         }
+        const wchar_t* text = Owner()->mText.mpBegin;
+        uint32_t length = GetTextLength();
         EA::Text::TextRun run;
-        run.text = te->mText.mpBegin;
-        run.length = GetTextLength();
+        run.text = text;
+        run.length = length;
         EA::Text::CharacterBreakIterator it;
         it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
         it.mBreakState = 0;
         it.SetPosition(mCursorIndex);
-        while (n > 0) {
+        for (; amount > 0; --amount)
             cursor = forward ? it.GetNextCharBreak() : it.GetPrevCharBreak();
-            --n;
-        }
-        AsIWinTextEdit()->SetCursorIndex(cursor, extend != 0);
+        AsIWinTextEdit()->SetCursorIndex(cursor, extend);
         OwnerWindow()->Invalidate();
-        return true;
+        break;
     }
     case 1:
         if (amount > 0) {
-            int n = amount;
-            do {
-                --n;
-                if (te->TextLength() <= mCursorIndex)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindWordEnd(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount-- != 0 && mCursorIndex < Owner()->TextLength())
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindWordEnd(mCursorIndex), extend);
         } else if (amount < 0) {
-            int n = amount;
-            do {
-                ++n;
-                if (mCursorIndex == 0)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindWordStartPrev(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount++ != 0 && mCursorIndex > 0)
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindWordStartPrev(mCursorIndex), extend);
         }
-        return true;
+        break;
     case 2: {
         if (mDirtyFlags & 2)
-            te->RecalculateCursorPosition();
-        const Paragraph* para = te->FindParagraphByTextIndex(mCursorIndex);
+            Owner()->RecalculateCursorPosition();
+        const Paragraph* para = Owner()->FindParagraphByTextIndex(mCursorIndex);
         int line = static_cast<int>(mCursorParaLine) + amount;
         if (line < 0) {
             do {
@@ -3943,94 +3930,72 @@ bool EA::UTFWinControls::TextEditIface::MoveCursorImpl(int kind, int amount, uin
                 line += para->mTextLines;
             } while (line < 0);
         } else {
-            int lines = para->mTextLines;
-            if (line >= lines) {
-                do {
-                    if (para >= mParagraphs.mpEnd - 1) {
-                        line = para->mTextLines - 1;
-                        break;
-                    }
-                    ++para;
-                    line -= lines;
-                    lines = para->mTextLines;
-                } while (line >= lines);
+            while (line >= static_cast<int>(para->mTextLines)) {
+                if (para >= mParagraphs.mpEnd - 1) {
+                    line = para->mTextLines - 1;
+                    break;
+                }
+                line -= para->mTextLines;
+                ++para;
             }
         }
-        te->SetParagraphCache(para);
+        Owner()->SetParagraphCache(para);
         uint32_t lineLen, lineStart;
-        EA::Text::LineLayout* layout = te->LayoutLine(para, static_cast<uint32_t>(line), &lineStart, &lineLen);
-        int unused;
-        int hit = EA::Text::LineLayoutHitTest(layout, mCursorSeekX, 0.0f, 0, 0, &unused, 0);
-        uint32_t idx = para->mTextIndex + static_cast<uint32_t>(hit) + lineStart;
+        EA::Text::LineLayout* layout = Owner()->LayoutLine(para, static_cast<uint32_t>(line), &lineStart, &lineLen);
+        EA::Text::GlyphSide side;
+        const uint32_t hit = layout->GetTextPositionFromDisplayPosition(
+            mCursorSeekX, 0.0f, false, EA::Text::kPickTypeInsertion, side, EA::Text::kDirectionLTR);
+        uint32_t idx = para->mTextIndex + hit + lineStart;
         if (idx != GetTextLength())
-            idx = te->SnapIndex(idx, 0);
-        if (static_cast<uint32_t>(hit) == lineLen && te->mText.mpBegin[lineStart + lineLen - 1] == L'\n')
+            idx = Owner()->SnapIndex(idx, 0);
+        if (hit == lineLen && Owner()->mText.mpBegin[lineStart + lineLen - 1] == L'\n')
             --idx;
-        AsIWinTextEdit()->SetCursorIndex(idx, extend != 0);
+        AsIWinTextEdit()->SetCursorIndex(idx, extend);
         mDirtyFlags &= ~2u;
-        return true;
+        break;
     }
     case 3:
         if (amount > 0) {
-            int n = amount;
-            do {
-                --n;
-                if (te->TextLength() <= mCursorIndex)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindSentenceEnd(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount-- != 0 && mCursorIndex < Owner()->TextLength())
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindSentenceEnd(mCursorIndex), extend);
         } else if (amount < 0) {
-            int n = amount;
-            do {
-                ++n;
-                if (mCursorIndex == 0)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindWordStart(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount++ != 0 && mCursorIndex > 0)
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindWordStart(mCursorIndex), extend);
         }
-        return true;
+        break;
     case 4:
         if (amount > 0) {
-            int n = amount;
-            do {
-                --n;
-                if (te->TextLength() <= mCursorIndex)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindLineEnd(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount-- != 0 && mCursorIndex < Owner()->TextLength())
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindLineEnd(mCursorIndex), extend);
         } else if (amount < 0) {
-            int n = amount;
-            do {
-                ++n;
-                if (mCursorIndex == 0)
-                    break;
-                AsIWinTextEdit()->SetCursorIndex(te->FindLineStart(mCursorIndex), extend != 0);
-            } while (n != 0);
+            while (amount++ != 0 && mCursorIndex > 0)
+                AsIWinTextEdit()->SetCursorIndex(Owner()->FindLineStart(mCursorIndex), extend);
         }
-        return true;
+        break;
     case 6:
-        AsIWinTextEdit()->SetCursorIndex(cursor - mCursorColumn, extend != 0);
-        return true;
+        AsIWinTextEdit()->SetCursorIndex(cursor - mCursorColumn, extend);
+        break;
     case 7: {
-        const Paragraph* para = te->FindParagraphByTextIndex(cursor);
-        te->SetParagraphCache(para);
+        const Paragraph* para = Owner()->FindParagraphByTextIndex(cursor);
+        Owner()->SetParagraphCache(para);
         int start, len;
-        te->GetLineRange(mCursorParaLine, &start, &len);
+        Owner()->GetLineRange(mCursorParaLine, &start, &len);
         uint32_t pos = static_cast<uint32_t>(len + start);
         if (pos < para->mTextLength)
             --pos;
-        AsIWinTextEdit()->SetCursorIndex(para->mTextIndex + pos, extend != 0);
-        return true;
+        AsIWinTextEdit()->SetCursorIndex(para->mTextIndex + pos, extend);
+        break;
     }
     case 8:
-        AsIWinTextEdit()->SetCursorIndex(0, extend != 0);
-        return true;
+        AsIWinTextEdit()->SetCursorIndex(0, extend);
+        break;
     case 9:
-        AsIWinTextEdit()->SetCursorIndex(te->TextLength(), extend != 0);
-        return true;
+        AsIWinTextEdit()->SetCursorIndex(Owner()->TextLength(), extend);
+        break;
     default:
         return false;
     }
+    return true;
 }
 
 // @ 0x0098f120

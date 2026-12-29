@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008add80 174 regalloc: fnt_MSIRP (move-indirect-relative-point). Fixed: the distance sent to mProjFn uses the original coordinates (+0/+4 of each zone), like retail, not the current ones (+8/+0xc); register allocation and call ordering differ.

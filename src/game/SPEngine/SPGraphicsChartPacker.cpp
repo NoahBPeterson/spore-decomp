@@ -10,6 +10,7 @@
 #include "SP/cRectAllocator.h"
 #include <xmmintrin.h>
 #include <math.h>
+#include "sse_helpers.h"
 namespace vp_e770 {
 struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
     void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
@@ -39,14 +40,6 @@ extern "C" void  VecPushBackSlow(void* end, const void* value);                 
 // eastl::vector<unsigned int>::resize, 0x004746c0 (this = the vector in ecx)
 template <typename T, int N> struct vector_s0047_3e40 { void resize(unsigned int n, const T& value); };
 typedef void (__cdecl* EraseMoveFn)(void* dest, void* src, int size);
-// eastl::vector::clear as retail inlines it
-template <typename T> __forceinline void ClearSpans(T*& begin, T*& end)
-{
-    T* first = begin;
-    T* last = end;
-    memmove(first, last, (char*)end - (char*)last);
-    end -= last - first;
-}
 extern "C" void  VecBoolDoInsertValue(void* a, void* b, int c);                           // memcpy (0x011e0744)
 extern "C" void  VecIntInsertN(void* dst, uint n, void* value);                                              // 0x4cea40
 namespace EA { namespace Thread { __declspec(noalias) void ThreadSleep(const unsigned int& milliseconds); } }   // 0x00921df0
@@ -310,7 +303,17 @@ struct SpanVector {
     int* mpEnd;
     int size() const { return (int)(mpEnd - mpBegin); }
     int& operator[](int n) { return mpBegin[n]; }
+    void clear()
+    {
+        int* const first = mpBegin;
+        int* const last = mpEnd;
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+    void resize(unsigned n, const int& value) { ((vector_s0047_3e40<unsigned int, 4>*)this)->resize(n, *(const unsigned int*)&value); }   // 0x004746c0
 };
+
+struct VertVector { ClusterVec2* mpBegin; ClusterVec2* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } ClusterVec2& operator[](int n) { return mpBegin[n]; } };
 
 struct ImagePacker
 {
@@ -1313,102 +1316,81 @@ ClusterMap* ClusterMap::Init()
 // @ 0x006e0030
 bool ChartSet::BuildSpans(Cluster* cluster)
 {
-    float scaledWidth = (float)gGridResolution * cluster->mWidth;
-    int maxCol = (int)(scaledWidth + 0.5f);
-    if (scaledWidth < (float)maxCol)
-        maxCol -= 1;
+    const int lastColumn = SseFloorToInt(gGridResolution * cluster->mWidth);
+    SseCeilToInt(gGridResolution * cluster->mHeight);   // retail computes the height as well and does not use it
 
-    ClearSpans(cluster->mMinSpansBegin, cluster->mMinSpansEnd);
-    ClearSpans(cluster->mMaxSpansBegin, cluster->mMaxSpansEnd);
-
-    int spanCount = maxCol + 1;
-    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMinSpansBegin)->resize(spanCount, (const unsigned int&)gGridResolution);
-    int zero = 0;
-    ((vector_s0047_3e40<unsigned int, 4>*)&cluster->mMaxSpansBegin)->resize(spanCount, (const unsigned int&)zero);
-
+    SpanVector& minSpans = (SpanVector&)cluster->mMinSpansBegin;
+    minSpans.clear();
+    SpanVector& maxSpans = (SpanVector&)cluster->mMaxSpansBegin;
+    maxSpans.clear();
+    minSpans.resize(lastColumn + 1, gGridResolution);
+    maxSpans.resize(lastColumn + 1, 0);
     cluster->mMaxSpanHeight = 0;
-    int count = (int)(cluster->mVertEnd - cluster->mVertBegin);
-    for (int i = 0; i < count; ++i)
-    {
-        Vector2 p0 = cluster->mVertBegin[i];
-        Vector2 p1 = cluster->mVertBegin[(i + 1) % count];
-        float mn = p0.x, mx = p1.x;
-        float mnY = p0.y, mxY = p1.y;
-        if (p1.x <= p0.x)
-        {
-            mn = p1.x; mx = p0.x;
-            mnY = p1.y; mxY = p0.y;
+
+    VertVector& verts = (VertVector&)cluster->mVertBegin;
+    const int count = verts.size();
+    for (int i = 0; i < count; ++i) {
+        float slope = 0.0f;
+        ClusterVec2 a = verts[i];
+        ClusterVec2 b = verts[(i + 1) % count];
+        float maxX = b.x;
+        if (!(maxX > a.x)) {
+            const ClusterVec2 temp = a;
+            a = b;
+            b = temp;
+            maxX = b.x;
         }
-
-        int i0 = (int)((float)gGridResolution * mn + 0.5f);
-        if ((float)gGridResolution * mn < (float)i0)
-            i0 -= 1;
-        int i1 = (int)((float)gGridResolution * mx + 0.5f);
-        if ((float)gGridResolution * mx < (float)i1)
-            i1 -= 1;
-        if (i0 < 0)
-            i0 = 0;
-        if (maxCol <= i1)
-            i1 = maxCol;
-
-        float dx = mx - mn;
-        if (0.0001f <= (dx < 0 ? -dx : dx))
-        {
-            float slope = (mxY - mnY) / dx;
-            float base = (mnY - mn * slope) * (float)gGridResolution;
-            for (int k = i0; k <= i1; ++k)
-            {
-                float y0 = (k == i0) ? (float)gGridResolution * mnY : (float)k * slope + base;
-                float y1 = (k == i1) ? (float)gGridResolution * mxY : (float)(k + 1) * slope + base;
-                int lo2, hi2;
-                if (mxY <= mnY)
-                {
-                    hi2 = (int)(y1 + 0.5f);
-                    if (y1 < (float)hi2) hi2 -= 1;
-                    lo2 = (int)(y0 + 0.5f);
-                    if ((float)lo2 < y0) lo2 += 1;
+        const bool isRising = b.y > a.y;
+        int first = SseFloorToInt(gGridResolution * a.x);
+        int last = SseFloorToInt(gGridResolution * maxX);
+        if (first < 0)
+            first = 0;
+        if (last >= lastColumn)
+            last = lastColumn;
+        const float width = maxX - a.x;
+        if (fabsf(width) < 0.0001f) {
+            for (int k = first; k <= last; ++k) {
+                int low, high;
+                if (isRising) {
+                    low = SseFloorToInt(gGridResolution * a.y);
+                    high = SseCeilToInt(gGridResolution * b.y);
+                } else {
+                    low = SseFloorToInt(gGridResolution * b.y);
+                    high = SseCeilToInt(gGridResolution * a.y);
                 }
-                else
-                {
-                    hi2 = (int)(y0 + 0.5f);
-                    if (y0 < (float)hi2) hi2 -= 1;
-                    lo2 = (int)(y1 + 0.5f);
-                    if ((float)lo2 < y1) lo2 += 1;
-                }
-                if (cluster->mMaxSpansBegin[k] < hi2)
-                    cluster->mMaxSpansBegin[k] = hi2;
-                if (lo2 < cluster->mMinSpansBegin[k])
-                    cluster->mMinSpansBegin[k] = lo2;
+                if (maxSpans[k] < high)
+                    maxSpans[k] = high;
+                if (minSpans[k] > low)
+                    minSpans[k] = low;
             }
-        }
-        else
-        {
-            for (; i0 <= i1; ++i0)
-            {
-                float topY = (mxY <= mnY) ? mxY : mnY;
-                float botY = (mxY <= mnY) ? mnY : mxY;
-                float t = (float)gGridResolution * topY;
-                int hi2 = (int)(t + 0.5f);
-                if (t < (float)hi2) hi2 -= 1;
-                float u = (float)gGridResolution * botY;
-                int lo2 = (int)(u + 0.5f);
-                if ((float)lo2 < u) lo2 += 1;
-
-                if (cluster->mMaxSpansBegin[i0] < hi2)
-                    cluster->mMaxSpansBegin[i0] = hi2;
-                if (lo2 < cluster->mMinSpansBegin[i0])
-                    cluster->mMinSpansBegin[i0] = lo2;
+        } else {
+            slope = (b.y - a.y) / width;
+            const float intercept = (a.y - slope * a.x) * gGridResolution;
+            for (int k = first; k <= last; ++k) {
+                const float left = k == first ? gGridResolution * a.y : k * slope + intercept;
+                const float right = k == last ? gGridResolution * b.y : (k + 1) * slope + intercept;
+                int low, high;
+                if (isRising) {
+                    low = SseFloorToInt(left);
+                    high = SseCeilToInt(right);
+                } else {
+                    low = SseFloorToInt(right);
+                    high = SseCeilToInt(left);
+                }
+                if (maxSpans[k] < high)
+                    maxSpans[k] = high;
+                if (minSpans[k] > low)
+                    minSpans[k] = low;
             }
         }
     }
 
-    int spanLen = (int)(cluster->mMaxSpansEnd - cluster->mMaxSpansBegin);
-    for (int i = 0; i < spanLen; ++i)
-    {
-        if (cluster->mMaxSpanHeight < cluster->mMaxSpansBegin[i])
-            cluster->mMaxSpanHeight = cluster->mMaxSpansBegin[i];
-        if (cluster->mMinSpansBegin[i] == gGridResolution)
-            cluster->mMinSpansBegin[i] = 0;
+    const int columns = maxSpans.size();
+    for (int k = 0; k < columns; ++k) {
+        if (cluster->mMaxSpanHeight < maxSpans[k])
+            cluster->mMaxSpanHeight = maxSpans[k];
+        if (minSpans[k] == gGridResolution)
+            minSpans[k] = 0;
     }
     return true;
 }

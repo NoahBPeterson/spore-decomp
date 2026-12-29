@@ -2413,8 +2413,23 @@ void FUN_00ce2a50(cTribePlanData_s00ce_2330* pDestFirst, cTribePlanData_s00ce_23
 void FUN_00ce2ab0(cTribePlanData_s00ce_2330* pDest, uint32_t uCount, const cTribePlanData_s00ce_2330* pSrc)
 {
     cTribePlanData_s00ce_2330* pNext = pDest;
-    while (uCount != 0) {
-        pNext->FUN_00ce2880(pSrc);
+    while (uCount > 0) {
+        if (pNext != 0) {
+            pNext->mID = pSrc->mID;
+            pNext->mState = pSrc->mState;
+            pNext->mFrequency = pSrc->mFrequency;
+            pNext->mCheckTime = pSrc->mCheckTime;
+            pNext->mFoodRequired = pSrc->mFoodRequired;
+            pNext->mFoodAccumulated = pSrc->mFoodAccumulated;
+            pNext->mbCheck = pSrc->mbCheck;
+            WorkerList_s00ce_2330& w = pNext->mWorkers;
+            w.mAlloc2 = 0;
+            w.mpBegin = w.mSlots;
+            w.mpEnd = w.mSlots;
+            w.mpCapacityEnd = w.mpBegin + 8;
+            w.assign(pSrc->mWorkers);
+            pNext->mpConfiguration = pSrc->mpConfiguration;
+        }
         --uCount;
         ++pNext;
     }

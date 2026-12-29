@@ -167,6 +167,7 @@ extern const float g_1471064, g_1470f1c, g_13eb1bc_f;
 // ---- items of slice s0095b310 end
 
 // ---- items of slice s0095d000 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace EA { struct RectF_s0095_c260; }
 namespace EA {
 namespace UTFWin {
 struct Image_s0095_d000 { char pad0[0x1c]; int width; int height; };   // +0x1c w, +0x20 h
@@ -205,7 +206,7 @@ virtual void v17();
 virtual void v19();
 virtual void v20();
 virtual void v21();
-    virtual void DrawImage(const float* rect, Image_s0095_d000* img, const float* uv); // +0x58
+    virtual void DrawImage(const RectF_s0095_c260& rect, Image_s0095_d000* img, const RectF_s0095_c260& uv); // +0x58
 };
 }
 }
@@ -536,58 +537,69 @@ extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 c
 
 // @ 0x0095d000
 namespace EA { namespace UTFWin { namespace Drawing {
+// A fraction of a source span, as a coordinate.
+static inline float MapEdge(const float& v, const float& size, const float& origin) { return size * v + origin; }
+
 void __cdecl BltEdgeStretch(Canvas* c, const float* dest, const float* edge, Image_s0095_d000* img, const float* uv, float sx, float sy)
 {
-    float ew = edge[2] - edge[0];               // xmm0 - horizontal extent of the uv border box
-    float eh = edge[3] - edge[1];               // xmm1 - vertical extent
-    float du = (float)img->width * ew * sx;     // xmm3 - tile width
-    float dv = (float)img->height * eh * sy;    // xmm4 - tile height
+    const RectF_s0095_c260& dst = *(const RectF_s0095_c260*)dest;
+    const RectF_s0095_c260& src = *(const RectF_s0095_c260*)edge;
+    const RectF_s0095_c260& bd = *(const RectF_s0095_c260*)uv;
+    float du = 0.0f, dv = 0.0f;                 // size of one tile
+    RectF_s0095_c260 uvIn;                      // the border as fractions, then the inner uv rect
+    uvIn.mLeft = bd.mLeft; uvIn.mTop = bd.mTop; uvIn.mRight = bd.mRight; uvIn.mBottom = bd.mBottom;
+    const float& top = src.mTop;
+    const float ew = src.mRight - src.mLeft;
+    du = (float)img->width;
+    du *= ew;
+    du *= sx;
+    const float eh = src.mBottom - top;
+    dv = (float)img->height;
+    dv *= eh;
+    dv *= sy;
 
-    float fx0 = uv[0] * du + dest[0];
-    float fy0 = uv[1] * dv + dest[1];
-    float fx1 = dest[2] - (1.0f - uv[2]) * du;
-    float fy1 = dest[3] - (1.0f - uv[3]) * dv;
-    if (fx1 < fx0) { fx0 = fx1 = (fx1 + fx0) * 0.5f; }
-    if (fy1 < fy0) { fy0 = fy1 = (fy1 + fy0) * 0.5f; }
+    RectF_s0095_c260 in;                        // the inner destination rect
+    in.mLeft = uvIn.mLeft * du + dst.mLeft;
+    in.mTop = uvIn.mTop * dv + dst.mTop;
+    in.mRight = dst.mRight - (1.0f - uvIn.mRight) * du;
+    in.mBottom = dst.mBottom - (1.0f - uvIn.mBottom) * dv;
+    // A border wider than the rect collapses to its middle.
+    if (in.mLeft > in.mRight)
+        in.mLeft = in.mRight = (in.mRight + in.mLeft) * 0.5f;
+    if (in.mTop > in.mBottom)
+        in.mTop = in.mBottom = (in.mBottom + in.mTop) * 0.5f;
 
-    // Scratch area reused as the destination rect / uv rect of every blit below.
-    float q[8];
-    q[0] = edge[0]; q[1] = edge[1]; q[2] = edge[2]; q[3] = edge[3];
+    uvIn.mLeft = MapEdge(uvIn.mLeft, ew, src.mLeft);
+    uvIn.mRight = MapEdge(uvIn.mRight, ew, src.mLeft);
+    uvIn.mTop = MapEdge(uvIn.mTop, eh, top);
+    uvIn.mBottom = MapEdge(uvIn.mBottom, eh, top);
 
-    // top-left corner
-    q[4] = dest[0]; q[5] = dest[1]; q[6] = fx0; q[7] = fy0;
-    { float u[4] = { q[0], q[1], q[4] + ew * uv[0], q[1] + eh * uv[1] }; c->DrawImage(q + 4, img, u); }
-    // top-right corner
-    q[4] = fx1; q[5] = dest[1]; q[6] = dest[2]; q[7] = fy0;
-    { float u[4] = { q[0], q[5], q[4] + ew * uv[2], q[5] + eh * uv[1] }; c->DrawImage(q + 4, img, u); }
-    // bottom-left corner
-    q[4] = dest[0]; q[5] = fy1; q[6] = fx0; q[7] = dest[3];
-    { float u[4] = { q[5], q[1], q[6], q[2] }; c->DrawImage(q + 4, img, u); }
-    // bottom-right corner
-    q[4] = fx1; q[5] = fy1; q[6] = dest[2]; q[7] = dest[3];
-    { float u[4] = { q[4], q[5], fx1, fy1 }; c->DrawImage(q + 4, img, u); }
-
-    if (fx1 - fx0 > 0.0f) {
-        // top band
-        q[4] = fx0; q[5] = dest[1]; q[6] = fx1; q[7] = fy0;
-        { float u[4] = { q[0], q[5], q[6], q[2] }; c->DrawImage(q + 4, img, u); }
-        // bottom band
-        q[4] = fx0; q[5] = fy1; q[6] = fx1; q[7] = dest[3];
-        { float u[4] = { q[4], q[5], q[6], q[7] }; c->DrawImage(q + 4, img, u); }
+    // corners
+    c->DrawImage(RectF_s0095_c260(dst.mLeft, dst.mTop, in.mLeft, in.mTop),
+                 img, RectF_s0095_c260(src.mLeft, top, uvIn.mLeft, uvIn.mTop));
+    c->DrawImage(RectF_s0095_c260(in.mRight, dst.mTop, dst.mRight, in.mTop),
+                 img, RectF_s0095_c260(uvIn.mRight, src.mTop, src.mRight, uvIn.mTop));
+    c->DrawImage(RectF_s0095_c260(dst.mLeft, in.mBottom, in.mLeft, dst.mBottom),
+                 img, RectF_s0095_c260(src.mLeft, uvIn.mBottom, uvIn.mLeft, src.mBottom));
+    c->DrawImage(RectF_s0095_c260(in.mRight, in.mBottom, dst.mRight, dst.mBottom),
+                 img, RectF_s0095_c260(uvIn.mRight, uvIn.mBottom, src.mRight, src.mBottom));
+    // top and bottom band
+    if (in.mRight - in.mLeft > 0.0f) {
+        c->DrawImage(RectF_s0095_c260(in.mLeft, dst.mTop, in.mRight, in.mTop),
+                 img, RectF_s0095_c260(uvIn.mLeft, src.mTop, uvIn.mRight, uvIn.mTop));
+        c->DrawImage(RectF_s0095_c260(in.mLeft, in.mBottom, in.mRight, dst.mBottom),
+                 img, RectF_s0095_c260(uvIn.mLeft, uvIn.mBottom, uvIn.mRight, src.mBottom));
     }
-    if (fy1 - fy0 > 0.0f) {
-        // left band
-        q[4] = dest[0]; q[5] = fy0; q[6] = fx0; q[7] = fy1;
-        { float u[4] = { q[4], q[5], q[6], q[7] }; c->DrawImage(q + 4, img, u); }
-        // right band
-        q[4] = fx1; q[5] = fy0; q[6] = dest[2]; q[7] = fy1;
-        { float u[4] = { q[4], q[5], q[6], q[7] }; c->DrawImage(q + 4, img, u); }
+    // left and right band
+    if (in.mBottom - in.mTop > 0.0f) {
+        c->DrawImage(RectF_s0095_c260(dst.mLeft, in.mTop, in.mLeft, in.mBottom),
+                 img, RectF_s0095_c260(src.mLeft, uvIn.mTop, uvIn.mLeft, uvIn.mBottom));
+        c->DrawImage(RectF_s0095_c260(in.mRight, in.mTop, dst.mRight, in.mBottom),
+                 img, RectF_s0095_c260(uvIn.mRight, uvIn.mTop, src.mRight, uvIn.mBottom));
     }
-    if (fx0 != fx1 && fy0 != fy1) {
-        // centre
-        q[4] = fx0; q[5] = fy0; q[6] = fx1; q[7] = fy1;
-        { float u[4] = { q[4], q[5], q[6], q[7] }; c->DrawImage(q + 4, img, u); }
-    }
+    // centre
+    if (in.mLeft != in.mRight && in.mTop != in.mBottom)
+        c->DrawImage(in, img, uvIn);
 }
 }}}  // namespace EA::UTFWin::Drawing
 

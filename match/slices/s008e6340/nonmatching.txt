@@ -1,1 +1,0 @@
-008e6d30 1116  Block::Layout: complete + equivalence-checked; large body, all calls/vtable slots in original order, but cl schedules the many rect loads/stores and the Min/Max tail differently (frame slot drift). flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
