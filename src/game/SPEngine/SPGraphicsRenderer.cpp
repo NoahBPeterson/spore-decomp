@@ -525,7 +525,6 @@ struct RendererBase1 {
     int               mPreJobAlloc;      // +0x338
     void*       mFrameViewers[4];        // +0x33c
     SP::LayerVector mFrameLayers;        // +0x34c
-    void* DbgPtr1() { return (char*)this + (0x648 - 0x20); }
 };
 struct RendererBase2 {
     char        mFrameLayerStorage[0x5e8 - 0x358]; // +0x358..+0x5e7
