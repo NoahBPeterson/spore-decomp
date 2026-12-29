@@ -103,3 +103,5 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?ClipTracks@Timeline_s00e3_7f90@@QAE_NPAV?$Vector2Template@M$0A@@fpu@math@rw@@000_N@Z  00e38020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3b9e0@cUIManager@@QAEXH@Z  00e3b9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?Fe3f2a0@EntryPanel_s00e3_f970@@QAE_NUListIter_s00e3_f970@@PAUEntry_s00e3_f970@@@Z  00e3f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?InitGonzagoSubsystem@TimelineView@@UAEXXZ  00e40700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ??A?$Map@V?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@V12@@MapIndex@@QAEAAV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@ABV23@@Z  00ceb2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
