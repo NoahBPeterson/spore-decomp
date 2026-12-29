@@ -6260,11 +6260,29 @@ struct IResourceManager_s00e3_ce60 {
   virtual void Slot2();
   virtual bool GetResource(ResourceKey* key, void** out, int a, int b, int c, int d);  // +0x0c
 };
+struct cTradeSource_s00e3_cf60;
+struct TradeText_s00e3_cf60 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    void FUN_005c3d90(const wchar_t* p);                                 // assign a C string
+    void FUN_0057cb60(const TradeText_s00e3_cf60& x);                    // operator=
+    __forceinline void AssignText(const wchar_t* p)
+    {
+        const wchar_t* pCurrent = p;
+        while (*pCurrent)
+            ++pCurrent;
+        ((string16*)this)->assign(p, p + (size_t)(pCurrent - p));
+    }
+};
 class cSPUITradeItemInfo {
 public:
   void SetKeyString(ResourceKey* key, string16* str, int index);
+  bool Populate(cTradeSource_s00e3_cf60* source);
   uint32_t pad0[0x580 / 4];
-  ResourceKey mKeys[7];  // +0x580
+  ResourceKey mKeys[7];                      // +0x580
+  TradeText_s00e3_cf60 mTexts[17];           // +0x5d4
 };
 
 // @ 0x00e3ce60
@@ -6289,6 +6307,307 @@ void cSPUITradeItemInfo::SetKeyString(ResourceKey* key, string16* str, int index
     *slot = *key;
     slot->typeID = 0x2f7d0004;
   }
+}
+
+// ---- items of slice s00e3cf60 (trade item panel) ----
+struct IPropertyList_s00e3_cf60 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PropertyListPtr_s00e3_cf60 {
+    IPropertyList_s00e3_cf60* mpObject;
+    PropertyListPtr_s00e3_cf60() : mpObject(0) {}
+    ~PropertyListPtr_s00e3_cf60() { if (mpObject) mpObject->Release(); }
+    IPropertyList_s00e3_cf60* get() const { return mpObject; }
+    IPropertyList_s00e3_cf60** AsPPTypeParam()                           // 0x00a16f40, inlined at some calls
+    {
+        if (mpObject) {
+            IPropertyList_s00e3_cf60* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+struct IPropManager_s00e3_cf60 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, IPropertyList_s00e3_cf60** dst);  // +0x2c
+    virtual bool GetGlobalPropertyList(uint32_t id, IPropertyList_s00e3_cf60** dst);                      // +0x30
+};
+struct IResourceManager_s00e3_cf60 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual bool FindRecord(const ResourceKey& key, int a, int b, int c, int d, int e);                   // +0x0c
+};
+bool FUN_006a12a0(const void* prop, uint32_t id, uint32_t* dst);         // SP::GetPropertyAsKeyInstance
+bool FUN_006a1250(const void* prop, uint32_t id, ResourceKey* dst);      // SP::GetPropertyAsKey
+bool FUN_006a1360(const void* prop, uint32_t id, SP::cString& dst);  // SP::GetPropertyAsText
+// The item record: keys stored as (type, instance, group).
+struct cItemRecord_s00e3_cf60 {
+    uint32_t mKind;                                                      // +0x00
+    uint32_t mKeys04[8];                                                 // +0x04 (keys at index 3 and 6)
+    uint32_t mEmpireID;                                                  // +0x24
+    uint32_t pad28;
+    uint32_t mValue2C;                                                   // +0x2c
+    uint32_t mValue30;                                                   // +0x30
+    uint32_t mKeys34[12];                                                // +0x34 (keys at index 0xd, 0x10, 0x13 and 0x16)
+    uint32_t mPlanetID;                                                  // +0x64
+    uint32_t mValue68;                                                   // +0x68
+};
+struct cTradeItem_s00e3_cf60 {
+    uint32_t pad0[3];
+    cItemRecord_s00e3_cf60* mpRecord;                                    // +0x0c
+};
+struct cTradeSource_s00e3_cf60 {
+    uint32_t pad0[0xd4 / 4];
+    int mCount;                                                          // +0xd4
+    int mCountD8;                                                        // +0xd8
+    cTradeItem_s00e3_cf60* FUN_0098f940();                               // the item, +0xa8
+};
+struct cEmpire_s00e3_cf60 { TradeText_s00e3_cf60* FUN_005c65e0(); };     // the empire's name
+struct cPlanetRecord_s00e3_cf60 {
+    TradeText_s00e3_cf60* FUN_00ecdba0();                                // the planet's name
+    ResourceKey* FUN_00b8d8e0();                                         // the planet's picture
+};
+struct cStarManager_s00e3_cf60 {
+    cEmpire_s00e3_cf60* FUN_00ba9370(uint32_t id);
+    cPlanetRecord_s00e3_cf60* FUN_00ba6dc0(uint32_t id);
+};
+struct cBadgeManager_s00e3_cf60 { ResourceKey FUN_00fe5520(uint32_t badge); };
+struct cSpaceGame_s00e3_cf60 { cBadgeManager_s00e3_cf60* FUN_00bfc5f0(); };
+extern "C" void __cdecl FUN_00b6ec50(...);                               // formats a text with a value
+class cSpaceGame;
+cSpaceGame* SpaceGameGet();                                              // 0x01002bd0
+struct cTradeTarget_s00e3_cf60 {
+    uint32_t pad0[0x14 / 4];
+    ResourceKey mKey;                                                    // +0x14
+    uint32_t mValue;                                                     // +0x20
+};
+struct cTradeTargetHolder_s00e3_cf60 {
+    uint32_t pad0[0x7c / 4];
+    cTradeTarget_s00e3_cf60* mpTarget;                                   // +0x7c
+};
+extern cTradeTargetHolder_s00e3_cf60* DAT_016c7aa4;
+extern uint32_t DAT_015a5938;                                            // group of the planet pictures
+
+// @ 0x00e3cf60
+// Fills the panel's keys and texts from the source's item: the three numbers and the two names first, then what the
+// record's category (property 0x91ad064) asks for, and last the texts of the record's two description keys.
+bool cSPUITradeItemInfo::Populate(cTradeSource_s00e3_cf60* source)
+{
+    if (!source || !source->FUN_0098f940())
+        return false;
+
+    cTradeItem_s00e3_cf60* item = source->FUN_0098f940();
+    uint32_t kind = item->mpRecord->mKind;
+    uint32_t category = 0;
+    PropertyListPtr_s00e3_cf60 propList;
+    if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(kind, 0xe1d7164f, propList.AsPPTypeParam()))
+        FUN_006a12a0(propList.get(), 0x91ad064, &category);
+
+    ResourceKey key3, key6, keyD, key10;
+    FUN_00e39420(item, 3, (Vector3*)&key3);
+    FUN_00e39420(item, 6, (Vector3*)&key6);
+    FUN_00e39420(item, 0x10, (Vector3*)&key10);
+    FUN_00e39420(item, 0xd, (Vector3*)&keyD);
+
+    wchar_t countText[64];
+    SetNumberString(source->mCount, countText, 64);
+    mTexts[15].AssignText(countText);
+    wchar_t priceText[64];
+    SetNumberString(((SP::cSPUITimeline*)this)->FUN_00e37780(source), priceText, 64);
+    mTexts[16].AssignText(priceText);
+    wchar_t countD8Text[64];
+    SetNumberString(source->mCountD8, countD8Text, 64);
+    mTexts[14].AssignText(countD8Text);
+
+    SetKeyString(&key3, (string16*)&mTexts[0], 4);
+    SetKeyString(&key6, (string16*)&mTexts[4], 5);
+
+    switch (category) {
+    case 0xad56080c:
+        if (kind == 0x246ba26c || kind == 0x278e6ca8) {
+            PropertyListPtr_s00e3_cf60 textProp;
+            if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(key10.instanceID, key10.groupID, textProp.AsPPTypeParam())) {
+                cString text;
+                FUN_006a1360(textProp.get(), 0x1b7c544, text);
+                mTexts[9].FUN_005c3d90(text.c_str());
+                mKeys[1] = ResourceKey(0, 0, 0);
+                key10.instanceID = 0;
+            }
+        }
+        break;
+
+    case 0x2db6dad3: {
+        const uint32_t empireID = item->mpRecord->mEmpireID;
+        cEmpire_s00e3_cf60* empire = ((cStarManager_s00e3_cf60*)SP::StarManager())->FUN_00ba9370(empireID);
+        if (empire)
+            mTexts[3].FUN_0057cb60(*empire->FUN_005c65e0());
+        uint32_t value30 = item->mpRecord->mValue30;
+        cString text;
+        FUN_00b6ec50((unsigned int)&mTexts[4], value30, 2, (unsigned int)&text);
+        mTexts[7].FUN_005c3d90(text.c_str());
+
+        uint32_t planetID = item->mpRecord->mPlanetID;
+        if (planetID) {
+            ResourceKey imageKey;
+            if (kind == 0x1af2f7b7) {
+                ResourceKey key(planetID, 0x366a930d, DAT_015a5938);
+                SetKeyString(&key, (string16*)&mTexts[11], 6);
+                imageKey = key;
+                imageKey.typeID = 0x2f7d0004;
+                if (!((IResourceManager_s00e3_cf60*)SP::ResourceManager())->FindRecord(imageKey, 0, 0, 0, 0, 0)) {
+                    PropertyListPtr_s00e3_cf60 fallback;
+                    ((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetGlobalPropertyList(0x120b89ce, fallback.AsPPTypeParam());
+                    FUN_006a1250(fallback.get(), 0x287652b, &imageKey);
+                }
+                mKeys[6] = imageKey;
+            } else {
+                cPlanetRecord_s00e3_cf60* planet = ((cStarManager_s00e3_cf60*)SP::StarManager())->FUN_00ba6dc0(planetID);
+                if (planet) {
+                    mTexts[11].FUN_0057cb60(*planet->FUN_00ecdba0());
+                    ResourceKey* planetKey = planet->FUN_00b8d8e0();
+                    imageKey.instanceID = planetKey->instanceID;
+                    imageKey.typeID = planetKey->typeID;
+                    imageKey.groupID = (planetKey->groupID & 0xffffff01) | 1;
+                    imageKey.typeID = 0x2f7d0004;
+                    if (!((IResourceManager_s00e3_cf60*)SP::ResourceManager())->FindRecord(imageKey, 0, 0, 0, 0, 0)) {
+                        PropertyListPtr_s00e3_cf60 fallback;
+                        ((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetGlobalPropertyList(0x120b89ce, fallback.AsPPTypeParam());
+                        FUN_006a1250(fallback.get(), 0x287652b, &imageKey);
+                    }
+                    mKeys[6] = imageKey;
+                }
+            }
+        }
+
+        ResourceKey key16;
+        key16.instanceID = 0;
+        FUN_00e39420(item, 0x16, (Vector3*)&key16);
+        if (key16.instanceID) {
+            PropertyListPtr_s00e3_cf60 prop;
+            if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(key16.instanceID, 0x34d97fa, prop.AsPPTypeParam())) {
+                cString name;
+                FUN_006a1360(prop.get(), 0x3068d95d, name);
+                mTexts[12].FUN_005c3d90(name.c_str());
+                FUN_006a1250(prop.get(), 0x653a6cf, &mKeys[3]);
+            }
+        }
+
+        uint32_t value68 = item->mpRecord->mValue68;
+        if (value68) {
+            wchar_t valueText[64];
+            SetNumberString(value68, valueText, 64);
+            mTexts[13].FUN_005c3d90(valueText);
+        }
+
+        switch (kind) {
+        case 0xbbc2a4ef: {
+            cTradeTarget_s00e3_cf60* target = DAT_016c7aa4->mpTarget;
+            target->mKey = key3;
+            target->mValue = 0xffffffff;
+            DAT_016c7aa4->mpTarget->mValue = item->mpRecord->mValue68;
+            break;
+        }
+        case 0x687b36a1: {
+            uint32_t badge = item->mpRecord->mValue68;
+            if (!badge)
+                badge = 0xa9e986a3;
+            ResourceKey badgeKey(0xd22db80a, 0x2f7d0004, 0x542e15d);
+            cSpaceGame_s00e3_cf60* game = (cSpaceGame_s00e3_cf60*)SpaceGameGet();
+            if (game)
+                badgeKey = game->FUN_00bfc5f0()->FUN_00fe5520(badge);
+            mKeys[5] = badgeKey;
+            break;
+        }
+        }
+        break;
+    }
+
+    case 0xbeb528cb: {
+        uint32_t value2C = item->mpRecord->mValue2C;
+        cString text1;
+        FUN_00b6ec50((unsigned int)&mTexts[0], value2C, 0xd, (unsigned int)&text1);
+        mTexts[2].FUN_005c3d90(text1.c_str());
+        uint32_t value30 = item->mpRecord->mValue30;
+        cString text2;
+        FUN_00b6ec50((unsigned int)&mTexts[4], value30, 1, (unsigned int)&text2);
+        mTexts[6].FUN_005c3d90(text2.c_str());
+
+        ResourceKey key13;
+        key13.instanceID = 0;
+        key13.groupID = 0;
+        FUN_00e39420(item, 0x13, (Vector3*)&key13);
+        const uint32_t instanceID = key13.instanceID;
+        if (instanceID) {
+            PropertyListPtr_s00e3_cf60 prop;
+            if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(instanceID, key13.groupID, prop.AsPPTypeParam())) {
+                cString name;
+                FUN_006a1360(prop.get(), 0xd4d959e0, name);
+                mTexts[10].FUN_005c3d90(name.c_str());
+                FUN_006a1250(prop.get(), 0xd4d959e2, &mKeys[2]);
+            }
+        }
+        break;
+    }
+
+    case 0xf71fa311: {
+        uint32_t value2C = item->mpRecord->mValue2C;
+        cString text1;
+        FUN_00b6ec50((unsigned int)&mTexts[0], value2C, 0xe, (unsigned int)&text1);
+        mTexts[1].FUN_005c3d90(text1.c_str());
+        uint32_t value30 = item->mpRecord->mValue30;
+        cString text2;
+        FUN_00b6ec50((unsigned int)&mTexts[4], value30, 0, (unsigned int)&text2);
+        mTexts[5].FUN_005c3d90(text2.c_str());
+
+        uint32_t value68 = item->mpRecord->mValue68;
+        if (value68) {
+            wchar_t valueText[64];
+            SetNumberString(value68, valueText, 64);
+            mTexts[13].FUN_005c3d90(valueText);
+        }
+
+        if (kind == 0x25c8b21a) {
+            PropertyListPtr_s00e3_cf60 prop;
+            if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(key10.instanceID, key10.groupID, prop.AsPPTypeParam())) {
+                cString text;
+                FUN_006a1360(prop.get(), 0x8f6fc401, text);
+                mTexts[9].FUN_005c3d90(text.c_str());
+                mKeys[1] = ResourceKey(key10.instanceID, 0x2f7d0004, 0x65928944);
+                key10.instanceID = 0;
+            }
+        }
+        break;
+    }
+    }
+
+    if (key10.instanceID) {
+        PropertyListPtr_s00e3_cf60 prop;
+        if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(key10.instanceID, key10.groupID, prop.AsPPTypeParam())) {
+            cString text;
+            FUN_006a1360(prop.get(), 0x1b7c544, text);
+            mTexts[9].FUN_005c3d90(text.c_str());
+        }
+    }
+
+    if (keyD.instanceID) {
+        PropertyListPtr_s00e3_cf60 prop;
+        if (((IPropManager_s00e3_cf60*)SP::PropertyManager())->GetPropertyList(keyD.instanceID, keyD.groupID, prop.AsPPTypeParam())) {
+            cString text;
+            FUN_006a1360(prop.get(), 0x8f6fc401, text);
+            mTexts[8].FUN_005c3d90(text.c_str());
+            uint32_t group = 0x2231c8b;
+            if (category == 0xa426730b)
+                group = 0xb1b0f42e;
+            else if (kind == 0x88558da4)
+                group = 0x91b125e5;
+            mKeys[0] = ResourceKey(keyD.instanceID, 0x2f7d0004, group);
+        }
+    }
+
+    return true;
 }
 
 // @ 0x00e3d9e0
