@@ -1,1 +1,0 @@
-00ebb720  194  regalloc: (2026-12-19) 19 diff lines left once 0x00b3d430 takes no argument. Earlier: complete: update the current path handle / node; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (164 valid inputs, 11.9% coverage)
