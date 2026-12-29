@@ -1872,409 +1872,10 @@ struct SystemProps {
 };
 // ---- items of slice s00a31f20 end
 
-// ---- items of slice s00a32f20 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float gDefaultListenerPosition[3];         // 0x0166da00, copied twice into the listener positions
-extern const double g_cacheAge; // 0x01452f48
-extern "C" int atexit(void (*fn)());
 struct TagA { TagA() {} }; struct TagB { TagB() {} };   // empty hash / equal_to / allocator tag temporaries
-struct Th743
-{
-    Th743(); // 0x743b50
-    ~Th743(); uint32_t d;
-};
-struct Ctx921
-{
-    Ctx921(int a, int b); // 0x921f00
-    ~Ctx921(); uint32_t d;
-};
-struct Mtx9222
-{
-    Mtx9222(int a, int b); // 0x9222a0
-    ~Mtx9222(); uint32_t d;
-};
-struct Rdd
-{
-    Rdd(); // 0xa247f0
-    ~Rdd(); uint32_t d;
-};
 struct Q0fd_s0098_92e0 { void* GetArg(); };
-struct Q0fd
-{
-    Q0fd(); // 0xa0fdf0
-    ~Q0fd(); uint32_t d;
-    bool FunF980();             // 0xa0f980  pending work?
-    __forceinline bool FunF9a0() { return ((CmdQueue*)this)->ReadNext(); }
-    __forceinline int FunF990() { return ((S_00a0f990*)this)->get(); }
-    __forceinline void FunFdd0() { ((CmdQueue*)this)->Clear(); }
-    __forceinline void FunFdc0() { ((CmdQueue*)this)->RewindRead(); }
-    __forceinline void FunF940() { ((CmdQueue*)this)->FinishCommand(); }
-    __forceinline void FunFee0(void* msg) { ((CmdQueue*)this)->Swap((CmdQueue*)msg); }
-    __forceinline void* GetArg() { return ((Q0fd_s0098_92e0*)this)->GetArg(); }
-    __forceinline void Fun102e0(uint32_t tag) { ((Serializer*)this)->BeginTree(tag); }
-    __forceinline void Fun10120(uint32_t tag, uint32_t value) { ((CmdQueue*)this)->AddUint32(tag, value); }
-};
-struct TA210
-{
-    TA210(const TagA&, const TagB&); // 0xa2a210
-    ~TA210(); uint32_t d;
-};
-struct TF210
-{
-    TF210(const TagA&, const TagB&); // 0xa2f210
-    ~TF210(); uint32_t d;
-};
-struct TB310
-{
-    TB310(const TagA&, const TagB&); // 0xa2a310
-    ~TB310(); uint32_t d;
-};
-struct TCe10
-{
-    TCe10(const TagA&, const TagB&); // 0xa30e10
-    ~TCe10(); uint32_t d;
-};
-struct TD410
-{
-    TD410(const TagA&, const TagB&); // 0xa2a410
-    ~TD410(); uint32_t d;
-};
-struct TF310
-{
-    TF310(const TagA&, const TagB&); // 0xa2f310
-    ~TF310(); uint32_t d;
-};
-struct T33500
-{
-    T33500(const TagA&, const TagB&); // 0xa33500
-    ~T33500(); uint32_t d;
-};
-struct T32220
-{
-    T32220(const TagA&, const TagB&); // 0xa32220
-    ~T32220(); uint32_t d;
-};
-struct T570
-{
-    T570(const TagA&, const TagB&); // 0xa2a570
-    ~T570();
-    uint32_t  m0;            // +0x0
-    uint32_t* mpBuckets;     // +0x4  bucket array
-    uint32_t  mBucket;       // +0x8  bucket index used as the end() marker
-    uint32_t  mOpCode;       // +0xc
-    void* Find(void* out, const uint32_t* key); // 0xa23ef0
-    __forceinline void Erase(const uint32_t* key) { ((PHTable*)this)->Erase((const int*)key); }
-};
-struct T1040
-{
-    T1040(int n); // 0xa31040
-    ~T1040();
-    void* mpFirst;           // +0x0  ring buffer begin
-    void* mpLimit;           // +0x4  ring buffer end
-};
-struct T1e320
-{
-    T1e320(const TagA&, const TagB&); // 0xa1e320
-    ~T1e320(); uint32_t d;
-};
-struct T670
-{
-    T670(const TagA&, const TagB&); // 0xa2a670
-    ~T670(); uint32_t d;
-};
-struct T770
-{
-    T770(const TagA&, const TagB&); // 0xa2a770
-    ~T770(); uint32_t d;
-};
-struct T26990
-{
-    T26990(); // 0xa26990
-    ~T26990();
-    T26990* pNext;           // +0x00  list next
-    T26990* pPrev;           // +0x04  list prev
-    void*   pObj;            // +0x08  bound audio object
-};
-struct TF410
-{
-    TF410(const TagA&, const TagB&); // 0xa2f410
-    ~TF410();
-    uint32_t  m0;            // +0x0
-    void**    mpBuckets;     // +0x4  node bucket array
-    uint32_t  mBucket;       // +0x8  bucket index used as the end() marker
-    void Begin(void** out);  // 0x594410
-};
-struct Channel
-{
-    Channel(const char* name, int a, int b); // 0x11e64f0
-    ~Channel(); uint32_t d;
-};
-struct ISystem_s00a3_2f20 {
-    virtual void Init();
-    virtual ~ISystem_s00a3_2f20();
-};
-struct IHandler_s00a3_2f20 {
-    IHandler_s00a3_2f20() {}
-    virtual void HandleMsg();
-    virtual ~IHandler_s00a3_2f20();
-};
-struct IHandlerRC_s00a3_2f20 : IHandler_s00a3_2f20 {
-    IHandlerRC_s00a3_2f20() {}
-    virtual void HandleMsg();
-    virtual ~IHandlerRC_s00a3_2f20();
-};
-struct AutoHandler_s00a3_2f20 {
-    void* mpServer; void* mpHandler; uint32_t* mpIdArray; uint32_t mnIdArrayCount; uint32_t mnPriority;
-    AutoHandler_s00a3_2f20() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
-    ~AutoHandler_s00a3_2f20();
-};
-struct CoreAllocator  { CoreAllocator()  {} virtual ~CoreAllocator();  };
-struct ResAllocator   { ResAllocator()   {} virtual ~ResAllocator();   };
-struct Env {
-    Env() : mA(1), mB(0), mC(1.0f), mD(2.0f), mE(0) {}
-    virtual ~Env();
-    int mA; int mB; float mC; float mD; int mE;
-};
-struct Vec3p { Vec3p() : a(0), b(0), c(0) {} ~Vec3p(); uint32_t a, b, c, pad[2]; };
-#define PAD(name, from, to) uint32_t name[((to) - (from)) / 4]
-class System_s00a3_2f20 : public ISystem_s00a3_2f20, public IHandlerRC_s00a3_2f20 {
-public:
-    virtual void Init();
-    virtual ~System_s00a3_2f20();
-    virtual void HandleMsg();
-
-    void Update(void* ctx, float dt);       // 0x00a32f20
-    void MuteAll(bool muted, bool immediate); // 0x00a233b0
-    void MaintainLRU();                     // 0x00a28810
-
-    AutoHandler_s00a3_2f20       mAutoMsg;          // +0x08
-    int               mRefCount;         // +0x1c
-    Th743           mTickThread;       // +0x20
-    uint32_t          padThr;
-    Ctx921           mTickCtx;          // +0x28
-    PAD(pad_a, 0x28 + 4, 0x90);
-    uint32_t          mCommandBufferSize;// +0x90
-    bool              mbInitialized;     // +0x94
-    bool              mbPaused;
-    bool              mbMutedForSilence;
-    bool              mbMutedForFocus;
-    bool              mbMutedByProperty;
-    bool              mbMuted;
-    uint8_t           b9a, b9b;
-    CoreAllocator     mAllocator;        // +0x9c
-    ResAllocator      mAllocator2;       // +0xa0
-    uint32_t          mpRWAC;            // +0xa4
-    float             mDacOutputMode;    // +0xa8
-    float             mDacOutputSampleRate; // +0xac
-    int               mNumOutputChannels;// +0xb0
-    uint32_t          padb4;
-    Mtx9222           mMutex;            // +0xb8
-    PAD(pad_b, 0xb8 + 4, 0xec);
-    uint32_t          mStreamPoolNumStreams;   // +0xec
-    uint32_t          mStreamPoolBufferSize;   // +0xf0
-    uint32_t          mStreamPoolMaxRequests;  // +0xf4
-    Channel           mDebugChannel;     // +0xf8
-    PAD(pad_c, 0xf8 + 4, 0x198);
-    Rdd           mResourceDeviceDriver; // +0x198
-    PAD(pad_d, 0x198 + 4, 0x1f8);
-    uint32_t          mpConfiguration;   // +0x1f8 (AutoRefCount<IConfiguration>-like, null)
-    uint8_t           mMax3d;            // +0x1fc
-    uint8_t           pad1fd[3];
-    int               mPerformanceLevel; // +0x200
-    uint32_t          cq0, cq1, cq2;     // +0x204..0x20c
-    float             cqName;            // +0x210
-    Q0fd q0; uint32_t qp0[19];   // +0x214
-    Q0fd q1; uint32_t qp1[19];   // +0x264
-    Q0fd q2; uint32_t qp2[19];   // +0x2b4
-    Q0fd q3; uint32_t qp3[19];   // +0x304
-    Q0fd q4; uint32_t qp4[19];   // +0x354
-    Q0fd q5; uint32_t qp5[19];   // +0x3a4
-    uint8_t           s3f4, s3f5;        // +0x3f4
-    uint8_t           pad3f6[2];
-    uint32_t          s3f8;
-    uint8_t           s3fc, s3fd;
-    uint8_t           pad3fe[2];
-    float             s400;              // +0x400
-    TA210          mMixables;         // +0x404
-    PAD(pad_g, 0x404 + 4, 0x13f4);
-    TF210          mPrimitives;       // +0x13f4
-    PAD(pad_h, 0x13f4 + 4, 0x23e4);
-    TA210          mMapA;             // +0x23e4
-    PAD(pad_i, 0x23e4 + 4, 0x33d4);
-    TB310          mPrimitiveProxys;  // +0x33d4
-    PAD(pad_j, 0x33d4 + 4, 0x80424);
-    TCe10          mBig;              // +0x80424
-    PAD(pad_k, 0x80424 + 4, 0x118a00);
-    Env               env0; uint32_t e0pad[2];   // +0x118a00
-    Env               env1; uint32_t e1pad[2];   // +0x118a20
-    Env               env2; uint32_t e2pad[2];   // +0x118a40
-    uint32_t          lst[2]; uint32_t lstA; uint8_t lstB; uint8_t lstBp[3]; uint32_t lstC; uint32_t lstD; // +0x118a60
-    TD410          mEmitterConstructorMap;  // +0x118a78
-    PAD(pad_l, 0x118a78 + 4, 0x118b94);
-    Env               env3;              // +0x118b94
-    PAD(pad_m, 0x118b94 + 0x18, 0x118bb0);
-    TA210          mMapB;             // +0x118bb0
-    PAD(pad_n, 0x118bb0 + 4, 0x119ba4);
-    Vec3p             mVecA;             // +0x119ba4
-    TF310          mHT2a;             // +0x119bb8
-    PAD(pad_o, 0x119bb8 + 4, 0x11a3d8);
-    TA210          mMapC;             // +0x11a3d8
-    PAD(pad_p, 0x11a3d8 + 4, 0x11b3c8);
-    T33500          mOutputs;          // +0x11b3c8
-    PAD(pad_q, 0x11b3c8 + 4, 0x1277b4);
-    T32220          mSubscriptions;    // +0x1277b4
-    PAD(pad_r, 0x1277b4 + 4, 0x128ae0);
-    T570          mPolyA;            // +0x128ae0
-    PAD(pad_s, 0x128ae0 + 0x10, 0x12c9ac);
-    T1040          mPoolA;            // +0x12c9ac
-    PAD(pad_t, 0x12c9ac + 8, 0x12d974);
-    T570          mPolyB;            // +0x12d974
-    PAD(pad_u, 0x12d974 + 0x10, 0x131840);
-    T1040          mPoolB;            // +0x131840
-    PAD(pad_v, 0x131840 + 8, 0x1327fc);
-    uint32_t*         mIdRead;          // +0x1327fc
-    uint32_t*         mIdWrite;         // +0x132800
-    uint32_t          mIdDropped;       // +0x132804
-    T570          mPolyC;            // +0x132808
-    PAD(pad_w, 0x132808 + 0x10, 0x1366d4);
-    T1040          mPoolC;            // +0x1366d4
-    PAD(pad_x, 0x1366d4 + 8, 0x13769c);
-    uint32_t*         fv0;               // +0x13769c
-    uint32_t*         fv1;               // +0x1376a0
-    uint32_t*         fv2;               // +0x1376a4
-    uint32_t          fvpad;             // +0x1376a8
-    uint32_t*         fv3;               // +0x1376ac
-    PAD(pad_y, 0x1376ac + 4, 0x1376b4);
-    uint32_t          fvBuf[(0x13777c - 0x1376b4) / 4];   // +0x1376b4
-    T1e320          mJ;                // +0x13777c
-    PAD(pad_z, 0x13777c + 4, 0x13795c);
-    T670          mK;                // +0x13795c
-    PAD(pad_aa, 0x13795c + 4, 0x137fe8);
-    T770          mExternalIds;      // +0x137fe8
-    PAD(pad_ab, 0x137fe8 + 4, 0x157438);
-    uint32_t          listNext, listPrev;// +0x157438
-    TF310          mHT2b;             // +0x157440
-    PAD(pad_ac, 0x157440 + 4, 0x157c60);
-    T26990          mObj157c60;        // +0x157c60
-    PAD(pad_ad, 0x157c60 + 0xc, 0x158f48);
-    T26990*         pObj;              // +0x158f48
-    uint32_t          z158f4c;
-    TF410          mHT3;              // +0x158f50
-    PAD(pad_ae, 0x158f50 + 0xc, 0x15b6b0);
-    uint32_t          z6b0, z6b4, z6b8, z6bc;     // +0x15b6b0
-    PAD(pad_af, 0x15b6bc + 4, 0x15b6d8);
-    float             posA[3];           // +0x15b6d8
-    float             posB[3];           // +0x15b6e4
-    float             mat0[9];           // +0x15b6f0
-    float             mat1[9];           // +0x15b714
-    uint32_t          z738, z73c, z740;  // +0x15b738
-    PAD(pad_ag, 0x15b740 + 4, 0x15b750);
-    uint32_t          z750, z754, z758, z75c, z760; // +0x15b750
-    uint32_t          n764;              // +0x15b764
-    double            ageSecs;           // +0x15b768
-    uint32_t          m770;              // +0x15b770
-    uint8_t           b774; uint8_t b774p[3];
-    uint32_t          z778;              // +0x15b778
-    uint32_t*         rb0; uint32_t* rb1; uint32_t* rb2; uint32_t* rb3; // +0x15b77c
-    uint32_t*         rb4;               // +0x15b78c
-    uint32_t          rbPad[(0x15bb7c - 0x15b790) / 4];
-    uint32_t*         sb0; uint32_t* sb1; uint32_t* sb2; uint32_t* sb3; // +0x15bb7c
-    uint32_t*         sb4;               // +0x15bb8c
-    PAD(pad_ai, 0x15bb8c + 4, 0x15bbf0);
-    uint8_t           b15bbf0;           // +0x15bbf0
-    PAD(pad_aj, 0x15bbf0 + 4, 0x15bbf8);
-    Env               env4;              // +0x15bbf8
-};
-#define AVS(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
-namespace EA {
-struct Stopwatch_s00a3_2f20
-{
-    __forceinline Stopwatch_s00a3_2f20(int units, bool highRes) { ((EA::Stopwatch*)this)->EA::Stopwatch::Stopwatch(units, highRes); }
-    void Start()
-    {
-        unsigned __int64 now;
-        if (mnMode == 1) {
-            now = __rdtsc();
-        } else {
-            __int64 counter;
-            QueryPerformanceCounter(&counter);
-            now = (unsigned __int64)counter;
-        }
-        mnStartLo = (uint32_t)now;
-        mnStartHi = (uint32_t)(now >> 32);
-        mnTotalLo = 0;
-        mnTotalHi = 0;
-    }
-    uint32_t mnStartLo;                      // +0x00
-    uint32_t mnStartHi;                      // +0x04
-    uint32_t mnTotalLo;                      // +0x08
-    uint32_t mnTotalHi;                      // +0x0c
-    uint32_t mnMode;                         // +0x10  1 = time-stamp counter, otherwise QueryPerformanceCounter
-};
-}
-namespace EA {
-struct LimitStopwatch_s00a3_2f20 : Stopwatch_s00a3_2f20
-{
-    __forceinline LimitStopwatch_s00a3_2f20(int units, bool highRes) : Stopwatch_s00a3_2f20(units, highRes) {}
-    void SetTimeLimit(uint32_t units, bool b);  // 0x0093a480
-    bool HasTimeLeft()
-    {
-        __int64 now;
-        QueryPerformanceCounter(&now);
-        const __int64 end = ((__int64)mnEndHi << 32) | mnEndLo;
-        return end - now >= 0;
-    }
-    uint32_t mnEndLo;                        // +0x14
-    uint32_t mnEndHi;                        // +0x18
-};
-}
-namespace rt {
-struct MsgObj            // object with a virtual command interface
-{
-    virtual void Slot0();
-    virtual void Slot4();
-    virtual void Slot18(int, int);
-    virtual void Slot24(uint32_t);
-};
-}
-namespace rt {
-struct cmdStub           // 0x0166d9f4: mixer/notification sink with two vtable slots
-{
-    virtual void SlotC0();
-    virtual void SlotC4();
-};
-}
-namespace rt {
-struct CmdRecord
-{
-    uint32_t mType;         // +0x00
-    uint32_t mArg1;         // +0x04
-    uint32_t mArg2;         // +0x08
-    uint32_t mArg3;         // +0x0c
-    uint32_t mArg4;         // +0x10
-};
-}
-namespace rt {
-struct CmdList
-{
-    uint32_t* mpBegin;      // +0x00
-    uint32_t* mpEnd;        // +0x04
-    uint32_t* mpGuard;      // +0x08
-    uint32_t* mpCap;        // +0x0c
-    void Assign(const uint32_t* begin, const uint32_t* end); // 0x00a32320
-    __forceinline void EraseRange(uint32_t* a, uint32_t* b) { ((SmallStubs*)this)->EraseRange((int)a, (int)b); }
-};
-}
-namespace rt {
-extern CmdList   gDeferredCmds;     // 0x0166da90
-}
-namespace rt {
-extern "C" uint32_t  gDeferredGuard;    // 0x0166de90
-}
-namespace rt {
-extern uint32_t  gDeferredStorage[];// 0x0166daa8
-}
-void DeferredListInit();            // 0x013c1810 (atexit target)
-// ---- items of slice s00a32f20 end
+struct Q0fd { bool FunF980(); };           // 0x00a0f980: nothing left to read?
 
 // ---- items of slice s00a31170 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* g_vtRefBase[];             // 0x013effa8
@@ -15526,151 +15127,221 @@ void SystemProps::SetOutputProperty(uint32_t id, uint32_t prop, float value)
         properties.insert(port_00a32ea0::Value(prop, value));
 }
 
-// @ 0x00a32f20
-void System_s00a3_2f20::Update(void* ctx, float dt)
+namespace SystemTick_00a32f20 {
+// A command the main thread sent back: its tag, three values and the object it keeps alive.
+struct Target { virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+                virtual void Notify(uint32_t value, bool set); };   // +0x18
+struct Response {
+    uint32_t mType;
+    uint32_t mArg1;
+    uint32_t mArg2;
+    uint32_t mArg3;
+    EA::AutoRefCount<Target> mpTarget;
+};
+// eastl::fixed_vector<Response, 50>
+struct ResponseVector {
+    Response* mpBegin;
+    Response* mpEnd;
+    Response* mpCapacity;
+    uint32_t  mUnused;
+    void*     mpPoolBegin;
+    uint32_t  mBuffer[250];
+    uint32_t  mPad;
+    ResponseVector() : mpPoolBegin(mBuffer) { mpBegin = mpEnd = (Response*)mpPoolBegin; mpCapacity = mpBegin + 50; }
+    ~ResponseVector() { ((RefVec_a26da0*)this)->~RefVec_a26da0(); }
+    bool empty() const { return mpBegin == mpEnd; }
+    Response* begin() { return mpBegin; }
+    Response* end() { return mpEnd; }
+    void clear() { ((SmallStubs*)this)->EraseRange((int)mpBegin, (int)mpEnd); }
+};
+// Released ids wait in a ring before they are handed out again.
+struct IdRing {
+    uint32_t* mpFirst;
+    uint32_t* mpLimit;
+    uint32_t  mIds[(0xfbc - 8) / 4];
+    uint32_t* mpRead;
+    uint32_t* mpWrite;
+    uint32_t  mnFree;
+    __forceinline void push(const uint32_t& id)
+    {
+        *mpWrite = id;
+        ++mpWrite;
+        if (mpWrite == mpLimit) mpWrite = mpFirst;
+        if (mpWrite == mpRead) {
+            if (++mpRead == mpLimit) mpRead = mpFirst;
+        } else {
+            ++mnFree;
+        }
+    }
+};
+struct ListNode { ListNode* mpNext; ListNode* mpPrev; };
+struct Tickable { virtual void AddRef(); virtual void Release(); virtual void Tick(float time, float delta); };
+struct TickNode : ListNode { Tickable* mpValue; };
+struct TickList {
+    ListNode mAnchor;
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    ListNode* begin() { return mAnchor.mpNext; }
+    ListNode* end() { return &mAnchor; }
+};
+struct Queue { uint32_t mData[20]; };
+struct System {
+    void**         mpVtbl;
+    uint32_t       pad004[(0x94 - 4) / 4];
+    uint8_t        pad094[2];
+    bool           mbMutedForSilence;       // +0x96
+    bool           mbMutedForFocus;
+    bool           mbMutedByProperty;
+    bool           mbMuted;
+    bool           mbMuteApplied;           // +0x9a
+    uint8_t        pad09b;
+    uint32_t       pad09c[(0x204 - 0x9c) / 4];
+    uint32_t       mnCommandTimeLimit;      // +0x204
+    uint32_t       mnMainThreadTimeLimit;
+    uint32_t       mnTickTimeLimit;         // +0x20c
+    float          mfLastTick;              // +0x210
+    Queue          mQueue214;
+    Queue          mQueueExchange;          // +0x264
+    Queue          mQueueAudio;             // +0x2b4
+    Queue          mQueue304;
+    Queue          mQueue354;
+    Queue          mResponses;              // +0x3a4
+    volatile bool  mbExchangeReady;         // +0x3f4
+    volatile bool  mbResponseReady;
+    uint32_t       mn3f8;                   // +0x3f8
+    uint32_t       pad3fc[(0x12d974 - 0x3fc) / 4];
+    IdSet_00a27ff0 mIdsInUse;               // +0x12d974
+    uint32_t       pad12d984[(0x131840 - 0x12d984) / 4];
+    IdRing         mFreeIds;                // +0x131840
+    uint32_t       pad132808[(0x157c60 - 0x132808) / 4];
+    TickList       mTickList;               // +0x157c60
+    uint32_t       pad157c68[(0x158f48 - 0x157c68) / 4];
+    ListNode*      mpTickNode;              // +0x158f48
+    uint32_t       pad158f4c;
+    PrimitiveProxyMap_00a25c40 mPrimitives; // +0x158f50
+    uint32_t       pad158f5c[(0x15b6b0 - 0x158f5c) / 4];
+    uint32_t       mnTick;                  // +0x15b6b0
+    uint32_t       pad15b6b4[(0x15b77c - 0x15b6b4) / 4];
+    ResponseVector mPending;                // +0x15b77c
+
+    void Tick(float time, float seconds);   // 0x00a32f20
+};
+// EA::Stopwatch::Restart, which this file inlines.
+inline unsigned __int64 ReadPerformanceCounter()
 {
-    EA::Stopwatch_s00a3_2f20 watch(4, false);
-    watch.Start();
+    __int64 counter;
+    QueryPerformanceCounter(&counter);
+    return counter;
+}
+inline void Restart(EA::Stopwatch& watch)
+{
+    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+        watch.mnStartTime = __rdtsc();
+    else
+        watch.mnStartTime = ReadPerformanceCounter();
+    watch.mnTotalElapsedTime = 0;
+}
+}
 
-    if (q2.FunF980() && s3f4) {
-        if (g_pSystem)
-            ((void (__thiscall*)(void*))AVS(g_pSystem, 0xc0))(g_pSystem);
-        s3f4 = 0;
-        q2.FunFee0(&q1);
-        if (g_pSystem)
-            ((void (__thiscall*)(void*))AVS(g_pSystem, 0xc4))(g_pSystem);
-        q2.FunFdc0();
+// @ 0x00a32f20
+void SystemTick_00a32f20::System::Tick(float time, float seconds)
+{
+    EA::Stopwatch watch(EA::Stopwatch::kUnitsMilliseconds, false);
+    Restart(watch);
+
+    if (((Q0fd*)&mQueueAudio)->FunF980() && mbExchangeReady) {
+        {
+            SystemUpdateScope_00a268b0 lock;
+            mbExchangeReady = false;
+            ((CmdQueue*)&mQueueAudio)->Swap((CmdQueue*)&mQueueExchange);
+        }
+        ((CmdQueue*)&mQueueAudio)->RewindRead();
     }
-
-    if (!q2.FunF980()) {
-        uint32_t spins = 0;
-        EA::LimitStopwatch_s00a3_2f20 dispatchTimer(3, false);
-        dispatchTimer.SetTimeLimit(cq0, true);
-        do {
-            ++spins;
-            if ((spins & 3) == 0 && !dispatchTimer.HasTimeLeft())
-                break;
-            if (!q2.FunF9a0())
-                break;
-            ((void (__thiscall*)(System_s00a3_2f20*, void*))AVS(this, 0x130))(this, q2.GetArg());
-        } while (true);
-        if (q2.FunF990() == 0) {
-            q2.FunFdd0();
-            ++s3f8;
+    if (!((Q0fd*)&mQueueAudio)->FunF980()) {
+        uint32_t count = 0;
+        EA::LimitStopwatch timer(EA::Stopwatch::kUnitsMicroseconds, mnCommandTimeLimit, true);
+        for (;;) {
+            ++count;
+            if ((count & 3) == 0 && IsTimeUp(timer)) break;
+            if (!((CmdQueue*)&mQueueAudio)->ReadNext()) break;
+            ((EA::Audio::System*)this)->DoCommand(*(EA::Audio::Command*)((Q0fd_s0098_92e0*)&mQueueAudio)->GetArg());
+        }
+        if (((S_00a0f990*)&mQueueAudio)->get() == 0) {
+            ((CmdQueue*)&mQueueAudio)->Clear();
+            ++mn3f8;
         }
     }
 
-    bool muted = (mbMutedForSilence || mbMuted || mbMutedForFocus || mbMutedByProperty);
-    if (muted != (b9a != 0))
-        ((System*)this)->MuteAll(muted, false);
+    const bool mute = mbMutedForSilence || mbMuted || mbMutedForFocus || mbMutedByProperty;
+    if (mute != mbMuteApplied)
+        ((::System*)this)->MuteAll(mute, false);
 
-    if (mObj157c60.pNext != (void*)&mObj157c60) {
-        float delta = dt - cqName;
-        if (delta < 0.0f)
-            delta = 0.0f;
-
-        if (pObj == (T26990*)&mObj157c60) {
-            ((void (__thiscall*)(System_s00a3_2f20*, float, uint32_t))AVS(this, 0x208))(this, delta, z6b0);
-            cqName = dt;
-            pObj = (T26990*)mObj157c60.pNext;
+    if (!mTickList.empty()) {
+        float delta = time - mfLastTick;
+        if (delta < 0.0f) delta = 0.0f;
+        if (mpTickNode == mTickList.end()) {
+            ((EA::Audio::System*)this)->UpdatePrimitives(delta, mnTick);
+            mfLastTick = time;
+            mpTickNode = mTickList.begin();
         }
-
-        uint32_t spins = 0;
-        EA::LimitStopwatch_s00a3_2f20 bindTimer(3, false);
-        bindTimer.SetTimeLimit(cq2, true);
-        do {
-            ++spins;
-            if ((spins & 3) == 0 && !bindTimer.HasTimeLeft())
-                break;
-            if (pObj == (T26990*)&mObj157c60)
-                break;
-            T26990* pCur = pObj;
-            ((void (__thiscall*)(void*, float, float))AVS(pCur->pObj, 8))(pCur->pObj, dt, delta);
-            if (pObj == pCur)
-                pObj = (T26990*)pCur->pNext;
-        } while (true);
-
-        if (pObj == (T26990*)&mObj157c60) {
-            void* it[2];
-            mHT3.Begin(it);
-            void* pEnd = mHT3.mpBuckets[mHT3.mBucket];
-            void* pNode = it[0];
-            void** ppBucket = (void**)it[1];
-            while (pNode != pEnd) {
-                void* pValue = *(void**)((char*)pNode + 4);
-                ((void (__thiscall*)(void*, uint32_t))AVS(pValue, 0x24))(pValue, z6b0);
-                pNode = *(void**)((char*)pNode + 8);
-                while (pNode == 0) {
-                    pNode = *++ppBucket;
-                }
+        uint32_t count = 0;
+        EA::LimitStopwatch timer(EA::Stopwatch::kUnitsMicroseconds, mnTickTimeLimit, true);
+        for (;;) {
+            ++count;
+            if ((count & 3) == 0 && IsTimeUp(timer)) break;
+            ListNode* const node = mpTickNode;
+            if (node == mTickList.end()) break;
+            ((TickNode*)node)->mpValue->Tick(time, delta);
+            if (mpTickNode == node) {
+                ListNode*& current = mpTickNode;
+                current = current->mpNext;
             }
-            ((void (__thiscall*)(System_s00a3_2f20*))AVS(this, 0x13c))(this);
+        }
+        if (mpTickNode == mTickList.end()) {
+            for (PrimitiveProxyMap_00a25c40::iterator it = mPrimitives.begin(), itEnd = mPrimitives.end(); it.mpNode != itEnd.mpNode; it.increment())
+                it.mpNode->mpValue->SetDirty(mnTick);
+            ((void (__thiscall*)(System*))mpVtbl[0x13c / 4])(this);
             ((Sys_s00a2_8120*)this)->MaintainLRU();
-            ((void (__thiscall*)(System_s00a3_2f20*))AVS(this, 0x20c))(this);
+            ((EA::Audio::System*)this)->PostDebugInfo();
         }
     }
+    ((EA::Audio::System*)this)->LazyRemoveNotRecentlyUsed();
 
-    ((void (__thiscall*)(System_s00a3_2f20*))AVS(this, 0x204))(this);
-
-    while (rb0 != rb1) {
-        if (!(rt::gDeferredGuard & 1)) {
-            rt::gDeferredGuard |= 1;
-            rt::gDeferredCmds.mpBegin = rt::gDeferredStorage;
-            rt::gDeferredCmds.mpEnd = rt::gDeferredStorage;
-            rt::gDeferredCmds.mpCap = rt::gDeferredStorage;
-            rt::gDeferredCmds.mpGuard = &rt::gDeferredGuard;
-            atexit(DeferredListInit);
-        }
-        FUN_00a32320(*(SwapVector_a32320*)&rt::gDeferredCmds, *(SwapVector_a32320*)&rb0);
-
-        uint32_t* pRec = rt::gDeferredCmds.mpBegin;
-        uint32_t* pEnd = rt::gDeferredCmds.mpEnd;
-        if (pRec != pEnd) {
-            do {
-                rt::CmdRecord* pCmd = (rt::CmdRecord*)pRec;
-                if (pCmd->mType == 0x3a0fd6e) {
-                    rt::MsgObj* pObj2 = (rt::MsgObj*)((void* (__thiscall*)(System_s00a3_2f20*, uint32_t))AVS(this, 0x1d4))(this, pCmd->mArg1);
-                    if (pObj2)
-                        ((void (__thiscall*)(rt::MsgObj*))AVS(pObj2, 0))(pObj2);
-                    if (pObj2)
-                        ((void (__thiscall*)(rt::MsgObj*, int, int))AVS(pObj2, 0x18))(pObj2, 0, 1);
-                    if (pObj2)
-                        ((void (__thiscall*)(rt::MsgObj*))AVS(pObj2, 4))(pObj2);
-                } else if (pCmd->mType == 0x3a129ee) {
-                    if (pCmd->mArg1 >= 0x7d1 && pCmd->mArg1 <= 0xbb8) {
-                        void* found;
-                        mPolyB.Find(&found, &pCmd->mArg1);
-                        if (found != (void*)mPolyB.mpBuckets[mPolyB.mBucket]) {
-                            mPolyB.Erase(&pCmd->mArg1);
-                            *mIdWrite++ = pCmd->mArg1;
-                            if (mIdWrite == (uint32_t*)mPoolB.mpLimit)
-                                mIdWrite = (uint32_t*)mPoolB.mpFirst;
-                            if (mIdWrite == mIdRead) {
-                                if (++mIdRead == (uint32_t*)mPoolB.mpLimit)
-                                    mIdRead = (uint32_t*)mPoolB.mpFirst;
-                            } else {
-                                ++mIdDropped;
-                            }
+    while (!mPending.empty()) {
+        static ResponseVector responses;   // 0x0166da90, its guard 0x0166de90
+        FUN_00a32320(*(SwapVector_a32320*)&responses, *(SwapVector_a32320*)&mPending);
+        for (Response* it = responses.begin(), *itEnd = responses.end(); it != itEnd; ++it) {
+            Response& response = *it;
+            switch (response.mType) {
+                case 0x63e3de7:
+                    if (response.mpTarget) {
+                        response.mpTarget->Notify(response.mArg2, response.mArg3 != 0);
+                        response.mpTarget = 0;
+                    }
+                    continue;
+                case 0x3a129ee:
+                    if (response.mArg1 >= 2001 && response.mArg1 <= 3000) {
+                        const IdSet_00a27ff0::iterator found = mIdsInUse.find(response.mArg1);
+                        if (found != mIdsInUse.end()) {
+                            ((PHTable*)&mIdsInUse)->Erase((const int*)&response.mArg1);
+                            mFreeIds.push(response.mArg1);
                         }
                     }
-                } else if (pCmd->mType == 0x63e3de7) {
-                    if (pCmd->mArg3) {
-                        ((void (__thiscall*)(void*, uint32_t, int))AVS((void*)pCmd->mArg3, 0x18))((void*)pCmd->mArg3, pCmd->mArg2, pCmd->mArg2 != 0);
-                        void* pRelease = (void*)pCmd->mArg3;
-                        pCmd->mArg3 = 0;
-                        ((void (__thiscall*)(void*))AVS(pRelease, 4))(pRelease);
-                    }
+                    break;
+                case 0x3a0fd6e: {
+                    EA::AutoRefCount<EA::Audio::Sound> sound(((EA::Audio::System*)this)->FindSound(response.mArg1));
+                    if (sound) sound->Stop(EA::Audio::Sound::kStopReasonCompleted, true);
+                    break;
                 }
-                q5.Fun102e0(0x3a0fcce);
-                q5.Fun10120(0x3a0fce5, pCmd->mType);
-                q5.Fun10120(0x3475385, pCmd->mArg1);
-                q5.Fun10120(0x39e3c9f, pCmd->mArg2);
-                q5.Fun10120(0x39e3ca6, pCmd->mArg3);
-                q5.FunF940();
-                pRec += 5;
-            } while (pRec != pEnd);
+            }
+            Builder& log = *(Builder*)&mResponses;
+            log.Begin(0x3a0fcce);
+            log.AddInt(0x3a0fce5, response.mType);
+            log.AddInt(0x3475385, response.mArg1);
+            log.AddInt(0x39e3c9f, response.mArg2);
+            log.AddInt(0x39e3ca6, response.mArg3);
+            log.Commit();
         }
-        rt::gDeferredCmds.EraseRange(rt::gDeferredCmds.mpBegin, rt::gDeferredCmds.mpEnd);
+        responses.clear();
     }
 }
 
@@ -15692,9 +15363,6 @@ int cSPUIPosse::GetAudioCount()
 // globals this file uses, with the values the game starts with
 unsigned g_keyA = 0xe611314a;  // 0x01552da0
 G48 g_g48;  // 0x0166da48
-namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
-namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
-extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
 
 // @ 0x012188a0 __unwindfunclet$?GetTexture2@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX1@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a29690)
