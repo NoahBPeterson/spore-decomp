@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/hkGskPenetration.cpp  ?handlePenetration@hkGsk@@IAEXPBVhkConvexShape@@0ABVhkTransform@@@Z  0110dd70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

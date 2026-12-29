@@ -11,7 +11,6 @@
 0108c9d0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108cbb0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108d1c0 605 havok-equivalent
-0108eb30 1500 completeall 7 calls in original order, same callees/conventions; x87 scheduling and frame (0xb4 vs 0xd4) differ; equiv 5/165 float-rounding mismatches on huge-magnitude inputs (cancellation), cause not found; flags: /vc71 /O2 /MD /Gy /TP /fp:fast
 0108faa0 0 migrate: byte-exact in match/slices/s0108eb30/s0108eb30.cpp, not yet in src/game: stand-in layout/call sequence differs
 0108fb10 0 migrate: byte-exact in match/slices/s0108fb10/s0108fb10.cpp, not yet in src/game: volatile vtable store and atom-array init differ
 0108fb40 0 migrate: byte-exact in match/slices/s0108fb10/s0108fb10.cpp, not yet in src/game: hkMemory singleton relocation differs

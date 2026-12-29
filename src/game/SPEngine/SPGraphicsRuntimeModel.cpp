@@ -1224,7 +1224,7 @@ extern float g_1632e34;
 // Builds the runtime model of a model instance: its meshes, bones and cells as one new object in *out. A key without an
 // instance id stands for the instance's own arena resource. Returns 0 or FUN_00775760's error number.
 // @ 0x007760a0
-extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
+extern "C" int BuildRuntimeModelFromKey(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
 {
     MeshRefVec meshes;
     ResPtr bones;
@@ -1291,3 +1291,6 @@ void __cdecl FUN_01213750()
 // globals this file uses, with the values the game starts with
 unsigned int g_maskTable[5] = { 0x34000000, 0xff, 0xffff, 0xffffff, 0xffffffff };  // 0x0140e5b4
 SP::tMDSemantic g_vectorSemantics[3] = { SP::kMDPosition, SP::kMDNormal, SP::kMDTangent };  // 0x0140e5c8
+
+// @ 0x012137f0 __unwindfunclet$_BuildRuntimeModelFromKey$0
+// MSVC emits this cleanup for the mesh, bone and cell references in BuildRuntimeModelFromKey.

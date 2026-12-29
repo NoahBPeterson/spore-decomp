@@ -16,8 +16,11 @@ struct C_00b917b0 { float FUN_00b917b0(unsigned int); };
 struct C_00b95900 { int FUN_00b95900(unsigned int, unsigned int, float, float, unsigned int); };
 
 namespace mig_s00b90480 { void FUN_00b906f0(unsigned param_1, int* param_2, int* param_3, int* param_4); }   // 0x00b906f0
-struct cCubeGrid { float GetHeight(const int* p); };   // 0x00b917b0
-struct TerrainGrid { int FaceDistance(int* cell, float rmin, float rmax, float f2, float f3, float f4, int lim, unsigned int mask, int a, int b); };   // 0x00b95900
+class cCubeGrid {
+public:
+    float GetHeight(const int* p);   // 0x00b917b0
+    bool IsCellInRange(unsigned int mask, const int* cell, float minDistance, float maxDistance, unsigned int minContinent);   // 0x00b95900
+};
 
 // @ 0x00b95d50
 extern "C" bool __cdecl FUN_00b95d50(float a4, float a8, float a12, float a16, float a20, float a24, float a28, int a32, int a36, int a40)
@@ -59,7 +62,7 @@ extern "C" bool __cdecl FUN_00b95d50(float a4, float a8, float a12, float a16, f
                 *(float*)&(a4) = (float)(t16);
                 if (!((float)(a16) > t16)) {
                     if (!(((float)((float)(a4))) > (float)(a20))) {
-                        if (!(((float)((float)(a24))) >= (float)(0.0f)) || (t1053 = (int)((int)&fr0.v_l12), t1054 = (int)((int)g_0156c060), t1055 = (int)(((C_00b95900*)(t1054))->*reinterpret_cast<int (C_00b95900::*)(unsigned int, unsigned int, float, float, unsigned int)>(&TerrainGrid::FaceDistance))((unsigned int)((int)1), (unsigned int)(t1053), (float)((float)(a24)), (float)((float)(a28)), (unsigned int)((int)(a40))), (unsigned char)(t1055) != (unsigned char)0)) {
+                        if (!(((float)((float)(a24))) >= (float)(0.0f)) || (t1053 = (int)((int)&fr0.v_l12), t1054 = (int)((int)g_0156c060), t1055 = (int)(((C_00b95900*)(t1054))->*reinterpret_cast<int (C_00b95900::*)(unsigned int, unsigned int, float, float, unsigned int)>(&cCubeGrid::IsCellInRange))((unsigned int)((int)1), (unsigned int)(t1053), (float)((float)(a24)), (float)((float)(a28)), (unsigned int)((int)(a40))), (unsigned char)(t1055) != (unsigned char)0)) {
                             return (bool)((true));
                         }
                     }

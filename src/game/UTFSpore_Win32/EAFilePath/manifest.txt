@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?IsSubdirectory@IO@EA@@YA_NPB_W0H@Z  00930ab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?FullPath@IO@EA@@YAPA_WPA_WPB_W1H@Z  00930670  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAFilePath.cpp  ?StripPathComponent@@YAHPAGH@Z  0092fee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EAFilePath.cpp  ?FullPath@IO@EA@@YAPA_WPA_WPB_WIH@Z  00930480  /O2 /MD /Gy /TP /GS- /Isrc/game/include

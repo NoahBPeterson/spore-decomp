@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-00ad2ae0  1411  complete (all 11 switch cases, same ordered calls/vslots/constants; size 1824 vs real 1700 bytes before jump table, 65 vs 64 calls); /O2 /MD /Gy /TP /arch:SSE /fp:fast; register allocation (out in ebx not esi) and one un-merged shared tail differ
-00ad4550 4 regalloc: c2force-equivalent; one scratch register (edx, retail eax) for the list head in the last loop. About 40 spellings of the loop and the list accessors tried; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ad4a10  214  FUN_00ad4a10 (cdecl, no args) = GetActionInventory(): complete; 329 B both. Diff is register allocation and instruction scheduling only.
 00ad4b60  1795  complete cinematic/scripted-action target resolver (9-way switch on target kind); residual is register colouring and a duplicated AutoRefCount slot reload. 2604 vs 2676 bytes. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ad5ac0  0  other: moved from s00ad5ac0

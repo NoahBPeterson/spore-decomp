@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00764ce0 13 complete: arena wrapper build/teardown; original keeps this in esi and first block in edi, ours swapped [equiv: UNSUPPORTED (0/400 valid inputs)]
 00766ed0 109 Factory::CreateResource: refcount bookkeeping/register schedule differs flags: /O2 /MD /Gy /EHsc /TP [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 target]
 00767350 386 vector<0x7c>::insert: relocation helper call schedule differs flags: /O2 /MD /Gy /EHsc /TP
 00769310  2072  ReadResourceGameModel: complete translation of the 2.4 KB reader (header + 0x18/0x134 blocks, vertex-buffer loop, descriptor loop, locked-range loop, mesh loop, material-name/instance loops, batch-pair table, resource block and every failure cleanup); 2472 vs 2464 bytes - no SEH try/finally frame (/GS- + no smart-pointer locals in our source, so no fs:[0] prologue/epilogue) and different local-slot reuse; equiv UNSUPPORTED (0 valid: fake-arity on the randomized stream/vtable fake calls, original never reaches coverage) flags: /O2 /MD /Gy /EHsc /TP

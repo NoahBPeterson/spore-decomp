@@ -502,3 +502,6 @@ void FUN_00734380(int model, int usage, float)
 
 // @ 0x01211470 __unwindfunclet$?FUN_00734380@@YAXHHM@Z$0
 // Unwind cleanup generated for the packed vertex stream builder (0x00734380).
+
+// @ 0x01211400 __unwindfunclet$?FUN_00733f20@@YAXPAX@Z$0
+// MSVC generates the cleanup for packing the weight and bone index streams in FUN_00733f20.

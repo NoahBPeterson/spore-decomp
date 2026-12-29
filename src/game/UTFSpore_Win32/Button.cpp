@@ -46,7 +46,6 @@ extern "C" char g_1417874[];                         // 0x01417874 ButtonDrawabl
 extern "C" char g_141785c[];                         // 0x0141785c ButtonDrawable IButtonDrawable vtable
 extern const float kQuarter;                         // 0x013eb8a0 (0.25f)
 extern const float kSixth;                           // 0x01440f84 (1/6)
-extern "C" const float DAT_01485720;                             // 0x01485720 (1.0f)
 extern int gWindowNodeOffset;                        // 0x01440aec
 
 // UTFWin heap allocation helpers (retail MultiHeapObject pool).
@@ -102,7 +101,7 @@ struct Draw2DOps {
   virtual void v12();
   virtual void v13();
   virtual void v14();
-  virtual void FillQuad(Point2& tl, Point2& tr, Point2& br, Point2& bl);
+  virtual void FillQuad(const Point2& tl, const Point2& tr, const Point2& br, const Point2& bl);
   virtual void v16();
   virtual void v17();
   virtual void v18();
@@ -223,13 +222,22 @@ inline const T& MaxValue(const T& a, const T& b) {
   return b < a ? a : b;
 }
 
-static __forceinline void FillRect(EA::UTFWin::Draw2DOps* g, float l, float t, float r, float b) {
-  EA::UTFWin::Point2 tl = { l, t };
-  EA::UTFWin::Point2 tr = { r, t };
-  EA::UTFWin::Point2 br = { r, b };
-  EA::UTFWin::Point2 bl = { l, b };
-  g->FillQuad(tl, tr, br, bl);
-}
+// One corner of a filled rectangle.
+struct Corner : EA::UTFWin::Point2 { Corner(float left, float top) { x = left; y = top; } };
+// The scale the edges of a stretched image are drawn at.
+struct Scale {
+  float x, y;
+  Scale(float horizontal, float vertical) : x(horizontal), y(vertical) {}
+  Scale(const Scale& s) : x(s.x), y(s.y) {}
+};
+// Where those edges are, as parts of the image's size.
+struct Edges {
+  float left, top, right, bottom;
+  Edges(float left_, float top_, float right_, float bottom_)
+      : left(left_), top(top_), right(right_), bottom(bottom_) {}
+};
+typedef void (__cdecl* StretchFunction)(EA::UTFWin::Draw2DOps* g, const float* rect, const float* src, const EA::UTFWin::Image* image,
+                                        const Edges& edges, Scale scale);
 
 static inline EA::UTFWin::Draw2DOps* BeginDraw2DOps(EA::UTFWin::RenderContext* ctx) {
   return reinterpret_cast<EA::UTFWin::Draw2DOps*>(&ctx->Begin2D(0));
@@ -1156,12 +1164,8 @@ void ButtonDrawable::CreateRenderables(RenderContext* ctx, const float* rc, cons
             Draw2DOps* g = BeginDraw2DOps(ctx);
             g->SetColor(0xffffffff);
             if (mFields.mbTileable) {
-                float edge[4];
-                edge[0] = 0.33333334f;
-                edge[1] = 0.33333334f;
-                edge[2] = 0.6666667f;
-                edge[3] = 0.6666667f;
-                EA::UTFWin::Drawing::BltEdgeStretch(g, rc, src, mFields.mpImage, edge, DAT_01485720, DAT_01485720);
+                ((StretchFunction)&EA::UTFWin::Drawing::BltEdgeStretch)(g, rc, src, mFields.mpImage,
+                                                                               Edges(0.33333334f, 0.33333334f, 0.6666667f, 0.6666667f), Scale(1.0f, 1.0f));
             } else {
                 g->DrawImageScaled(rc, mFields.mpImage, src);
             }
@@ -1175,58 +1179,89 @@ void ButtonDrawable::CreateRenderables(RenderContext* ctx, const float* rc, cons
     if (flags & 8)
         state = 3;
     switch (state) {
-    case 0:
-        g->SetColor(0xffece9d8);
-        FillRect(g, rc[0] + 2.0f, rc[1] + 2.0f, rc[2] - 2.0f, rc[3] - 2.0f);
-        g->SetColor(0xffffffff);
-        FillRect(g, rc[0], rc[1], rc[2] - 1.0f, rc[1] + 1.0f);
-        FillRect(g, rc[0], rc[1] + 1.0f, rc[0] + 1.0f, rc[3] - 1.0f);
-        g->SetColor(0xfff1efe2);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 1.0f, rc[2] - 2.0f, rc[1] + 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 2.0f, rc[0] + 2.0f, rc[3] - 2.0f);
-        g->SetColor(0xff716f64);
-        FillRect(g, rc[2] - 1.0f, rc[1], rc[2], rc[3] - 1.0f);
-        FillRect(g, rc[0], rc[3] - 1.0f, rc[2], rc[3]);
-        g->SetColor(0xffaca899);
-        FillRect(g, rc[2] - 2.0f, rc[1] + 1.0f, rc[2] - 1.0f, rc[3] - 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[3] - 2.0f, rc[2] - 1.0f, rc[3] - 1.0f);
-        break;
     case 1:
     case 3:
     case 8:
         g->SetColor(0xffece9d8);
-        FillRect(g, rc[0] + 2.0f, rc[1] + 2.0f, rc[2] - 2.0f, rc[3] - 2.0f);
+        g->FillQuad(Corner(rc[0] + 2.0f, rc[1] + 2.0f), Corner(rc[2] - 2.0f, rc[1] + 2.0f),
+                    Corner(rc[2] - 2.0f, rc[3] - 2.0f), Corner(rc[0] + 2.0f, rc[3] - 2.0f));
         g->SetColor(0xffaca899);
-        FillRect(g, rc[2] - 2.0f, rc[1] + 1.0f, rc[2] - 1.0f, rc[3] - 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[3] - 2.0f, rc[2] - 1.0f, rc[3] - 1.0f);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 1.0f, rc[2] - 2.0f, rc[1] + 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 2.0f, rc[0] + 2.0f, rc[3] - 2.0f);
+        g->FillQuad(Corner(rc[2] - 2.0f, rc[1] + 1.0f), Corner(rc[2] - 1.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 2.0f), Corner(rc[2] - 2.0f, rc[3] - 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[3] - 2.0f), Corner(rc[2] - 1.0f, rc[3] - 2.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 1.0f), Corner(rc[0] + 1.0f, rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 1.0f), Corner(rc[2] - 2.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 2.0f, rc[1] + 2.0f), Corner(rc[0] + 1.0f, rc[1] + 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 2.0f), Corner(rc[0] + 2.0f, rc[1] + 2.0f),
+                    Corner(rc[0] + 2.0f, rc[3] - 2.0f), Corner(rc[0] + 1.0f, rc[3] - 2.0f));
         g->SetColor(0xff000000);
-        FillRect(g, rc[0], rc[1], rc[2] - 1.0f, rc[1] + 1.0f);
-        FillRect(g, rc[0], rc[1] + 1.0f, rc[0] + 1.0f, rc[3] - 1.0f);
-        FillRect(g, rc[2] - 1.0f, rc[1], rc[2], rc[3] - 1.0f);
-        FillRect(g, rc[0], rc[3] - 1.0f, rc[2], rc[3]);
+        g->FillQuad(Corner(rc[0], rc[1]), Corner(rc[2] - 1.0f, rc[1]),
+                    Corner(rc[2] - 1.0f, rc[1] + 1.0f), Corner(rc[0], rc[1] + 1.0f));
+        g->FillQuad(Corner(rc[0], rc[1] + 1.0f), Corner(rc[0] + 1.0f, rc[1] + 1.0f),
+                    Corner(rc[0] + 1.0f, rc[3] - 1.0f), Corner(rc[0], rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[2] - 1.0f, rc[1]), Corner(rc[2], rc[1]),
+                    Corner(rc[2], rc[3] - 1.0f), Corner(rc[2] - 1.0f, rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[0], rc[3] - 1.0f), Corner(rc[2], rc[3] - 1.0f),
+                    Corner(rc[2], rc[3]), Corner(rc[0], rc[3]));
         break;
     case 2:
         g->SetColor(0xffece9d8);
-        FillRect(g, rc[0] + 3.0f, rc[1] + 3.0f, rc[2] - 3.0f, rc[3] - 3.0f);
+        g->FillQuad(Corner(rc[0] + 3.0f, rc[1] + 3.0f), Corner(rc[2] - 3.0f, rc[1] + 3.0f),
+                    Corner(rc[2] - 3.0f, rc[3] - 3.0f), Corner(rc[0] + 3.0f, rc[3] - 3.0f));
         g->SetColor(0xffffffff);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 1.0f, rc[2] - 2.0f, rc[1] + 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[1] + 2.0f, rc[0] + 2.0f, rc[3] - 2.0f);
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 1.0f), Corner(rc[2] - 2.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 2.0f, rc[1] + 2.0f), Corner(rc[0] + 1.0f, rc[1] + 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 2.0f), Corner(rc[0] + 2.0f, rc[1] + 2.0f),
+                    Corner(rc[0] + 2.0f, rc[3] - 2.0f), Corner(rc[0] + 1.0f, rc[3] - 2.0f));
         g->SetColor(0xfff1efe2);
-        FillRect(g, rc[0] + 2.0f, rc[1] + 2.0f, rc[2] - 3.0f, rc[1] + 3.0f);
-        FillRect(g, rc[0] + 2.0f, rc[1] + 3.0f, rc[0] + 3.0f, rc[3] - 3.0f);
+        g->FillQuad(Corner(rc[0] + 2.0f, rc[1] + 2.0f), Corner(rc[2] - 3.0f, rc[1] + 2.0f),
+                    Corner(rc[2] - 3.0f, rc[1] + 3.0f), Corner(rc[0] + 2.0f, rc[1] + 3.0f));
+        g->FillQuad(Corner(rc[0] + 2.0f, rc[1] + 3.0f), Corner(rc[0] + 3.0f, rc[1] + 3.0f),
+                    Corner(rc[0] + 3.0f, rc[3] - 3.0f), Corner(rc[0] + 2.0f, rc[3] - 3.0f));
         g->SetColor(0xff716f64);
-        FillRect(g, rc[2] - 2.0f, rc[1] + 1.0f, rc[2] - 1.0f, rc[3] - 2.0f);
-        FillRect(g, rc[0] + 1.0f, rc[3] - 2.0f, rc[2] - 1.0f, rc[3] - 1.0f);
+        g->FillQuad(Corner(rc[2] - 2.0f, rc[1] + 1.0f), Corner(rc[2] - 1.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 2.0f), Corner(rc[2] - 2.0f, rc[3] - 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[3] - 2.0f), Corner(rc[2] - 1.0f, rc[3] - 2.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 1.0f), Corner(rc[0] + 1.0f, rc[3] - 1.0f));
         g->SetColor(0xffaca899);
-        FillRect(g, rc[2] - 3.0f, rc[1] + 2.0f, rc[2] - 2.0f, rc[3] - 3.0f);
-        FillRect(g, rc[0] + 2.0f, rc[3] - 3.0f, rc[2] - 2.0f, rc[3] - 2.0f);
+        g->FillQuad(Corner(rc[2] - 3.0f, rc[1] + 2.0f), Corner(rc[2] - 2.0f, rc[1] + 2.0f),
+                    Corner(rc[2] - 2.0f, rc[3] - 3.0f), Corner(rc[2] - 3.0f, rc[3] - 3.0f));
+        g->FillQuad(Corner(rc[0] + 2.0f, rc[3] - 3.0f), Corner(rc[2] - 2.0f, rc[3] - 3.0f),
+                    Corner(rc[2] - 2.0f, rc[3] - 2.0f), Corner(rc[0] + 2.0f, rc[3] - 2.0f));
         g->SetColor(0xff000000);
-        FillRect(g, rc[0], rc[1], rc[2] - 1.0f, rc[1] + 1.0f);
-        FillRect(g, rc[0], rc[1] + 1.0f, rc[0] + 1.0f, rc[3] - 1.0f);
-        FillRect(g, rc[2] - 1.0f, rc[1], rc[2], rc[3] - 1.0f);
-        FillRect(g, rc[0], rc[3] - 1.0f, rc[2], rc[3]);
+        g->FillQuad(Corner(rc[0], rc[1]), Corner(rc[2] - 1.0f, rc[1]),
+                    Corner(rc[2] - 1.0f, rc[1] + 1.0f), Corner(rc[0], rc[1] + 1.0f));
+        g->FillQuad(Corner(rc[0], rc[1] + 1.0f), Corner(rc[0] + 1.0f, rc[1] + 1.0f),
+                    Corner(rc[0] + 1.0f, rc[3] - 1.0f), Corner(rc[0], rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[2] - 1.0f, rc[1]), Corner(rc[2], rc[1]),
+                    Corner(rc[2], rc[3] - 1.0f), Corner(rc[2] - 1.0f, rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[0], rc[3] - 1.0f), Corner(rc[2], rc[3] - 1.0f),
+                    Corner(rc[2], rc[3]), Corner(rc[0], rc[3]));
+        break;
+    case 0:
+        g->SetColor(0xffece9d8);
+        g->FillQuad(Corner(rc[0] + 2.0f, rc[1] + 2.0f), Corner(rc[2] - 2.0f, rc[1] + 2.0f),
+                    Corner(rc[2] - 2.0f, rc[3] - 2.0f), Corner(rc[0] + 2.0f, rc[3] - 2.0f));
+        g->SetColor(0xffffffff);
+        g->FillQuad(Corner(rc[0], rc[1]), Corner(rc[2] - 1.0f, rc[1]),
+                    Corner(rc[2] - 1.0f, rc[1] + 1.0f), Corner(rc[0], rc[1] + 1.0f));
+        g->FillQuad(Corner(rc[0], rc[1] + 1.0f), Corner(rc[0] + 1.0f, rc[1] + 1.0f),
+                    Corner(rc[0] + 1.0f, rc[3] - 1.0f), Corner(rc[0], rc[3] - 1.0f));
+        g->SetColor(0xfff1efe2);
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 1.0f), Corner(rc[2] - 2.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 2.0f, rc[1] + 2.0f), Corner(rc[0] + 1.0f, rc[1] + 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[1] + 2.0f), Corner(rc[0] + 2.0f, rc[1] + 2.0f),
+                    Corner(rc[0] + 2.0f, rc[3] - 2.0f), Corner(rc[0] + 1.0f, rc[3] - 2.0f));
+        g->SetColor(0xff716f64);
+        g->FillQuad(Corner(rc[2] - 1.0f, rc[1]), Corner(rc[2], rc[1]),
+                    Corner(rc[2], rc[3] - 1.0f), Corner(rc[2] - 1.0f, rc[3] - 1.0f));
+        g->FillQuad(Corner(rc[0], rc[3] - 1.0f), Corner(rc[2], rc[3] - 1.0f),
+                    Corner(rc[2], rc[3]), Corner(rc[0], rc[3]));
+        g->SetColor(0xffaca899);
+        g->FillQuad(Corner(rc[2] - 2.0f, rc[1] + 1.0f), Corner(rc[2] - 1.0f, rc[1] + 1.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 2.0f), Corner(rc[2] - 2.0f, rc[3] - 2.0f));
+        g->FillQuad(Corner(rc[0] + 1.0f, rc[3] - 2.0f), Corner(rc[2] - 1.0f, rc[3] - 2.0f),
+                    Corner(rc[2] - 1.0f, rc[3] - 1.0f), Corner(rc[0] + 1.0f, rc[3] - 1.0f));
         break;
     default:
         break;

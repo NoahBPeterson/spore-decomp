@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-004494b0  714  complete; /Od temp slot layout (extra sret temps, ~0x88 bytes of frame) not reproduced; difftest PASS after giving the cSPMatrix3 ctors and IsSymmetryEnabled one annotation per declaration line; flags: /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy

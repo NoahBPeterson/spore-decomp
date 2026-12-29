@@ -25,3 +25,11 @@
 01481d04 kTribeLoadingMessages
 01481d28 kCivLoadingMessages
 01481d54 kSpaceLoadingMessages
+015a59b8 gTimelineLayoutKey
+015a59c4 gAtlasedIconsLayoutKey
+015a59d0 gTransitionLayoutKey
+015a59dc gWideTransitionLayoutKey
+015a59e8 gExpansionTransitionLayoutKey
+015a59f4 gLineColorProperties
+015a59fc gGameModeOrder
+01481edc gTimelineMessageIds

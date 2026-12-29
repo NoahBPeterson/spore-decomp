@@ -31,32 +31,71 @@ extern const u32   g_16c7284[3];   // 0x16c7284, 0x16c7288, 0x16c728c
 
 // ---------------------------------------------------------------------------
 // helpers / callees
-extern "C" float* RotateTowards(float* out, float* a, float* b, float t);  // 0xb0fd00
-extern "C" void   Vector3_Normalize(float* out, float* v);                 // 0x436ce0
-extern "C" char*  PlanetModel();                                          // 0xb3d350
 struct cTerrainMapSet {
   char pad[0x34];
-  float m34, m38, m3c;                    // +0x34..+0x3c
+  float mBase, mScale, mWaterLevel;       // +0x34..+0x3c
   float GetHeightAt(float* v);            // 0xf927c0 (thiscall, ret 4)
 };
 struct IPlanetWorld {
   virtual void v0(); virtual void v1(); virtual void v2();
   virtual cTerrainMapSet* GetTerrainMapSet();   // slot 3 (+0xc)
 };
+struct PlanetModelView { u32 pad00[9]; IPlanetWorld* mpTerrain; };   // mpTerrain at +0x24
+extern "C" PlanetModelView* PlanetModel();                            // 0xb3d350
 
 // ---------------------------------------------------------------------------
 // A: 3-vector spring used by the point/terrain placement code
 namespace SP {
-struct Vec3f { float x, y, z; };
+// The engine's vector classes: a base with an initialiser-list copy constructor, whose operators return the base by
+// value, and the class derived from it. Assignment is the implicit one.
+struct Vec3Base {
+  float x, y, z;
+  Vec3Base() {}
+  Vec3Base(float px, float py, float pz) : x(px), y(py), z(pz) {}
+  Vec3Base(const Vec3Base& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Vec3f : Vec3Base {
+  Vec3f() {}
+  Vec3f(const Vec3Base& v) : Vec3Base(v) {}
+  __forceinline void Set(const Vec3Base& v) { x = v.x; y = v.y; z = v.z; }
+};
+__forceinline Vec3Base operator*(const Vec3Base& v, float s) { return Vec3Base(v.x * s, v.y * s, v.z * s); }
+__forceinline Vec3Base operator+(const Vec3Base& a, const Vec3Base& b) { return Vec3Base(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vec3Base operator-(const Vec3Base& a, const Vec3Base& b) { return Vec3Base(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline float LengthSquared(const Vec3Base& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline float Length(const Vec3Base& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+__forceinline Vec3Base Normalized(const Vec3Base& v)
+{
+  float z = v.z, y = v.y, x = v.x;
+  float inverse = 1.0f / sqrtf(x * x + y * y + z * z);
+  return Vec3Base(inverse * x, inverse * y, inverse * z);
+}
+__forceinline float Absolute(float v) { return v >= 0.0f ? v : -v; }
+__forceinline bool NearlyEqual(const Vec3Base& a, const Vec3Base& b, float tolerance)
+{
+  return Absolute(a.x - b.x) <= tolerance && Absolute(a.y - b.y) <= tolerance && Absolute(a.z - b.z) <= tolerance;
+}
+__forceinline const float& Max(const float& a, const float& b) { return a > b ? a : b; }
+__forceinline Vec3f Lerp(const Vec3Base& a, const Vec3Base& b, float t)
+{
+  Vec3f delta = b - a;
+  Vec3f step = delta * t;
+  Vec3f result = step + a;
+  return result;
+}
+__declspec(noalias) Vec3f RotateTowards(const Vec3Base& from, const Vec3Base& to, float t);   // 0xb0fd00
+Vec3f Vector3_Normalize(const Vec3Base& v);                                                   // 0x436ce0
+
 struct Spring3 {
-  union { struct { float m00, m04, m08; }; Vec3f v00; };    // +0x00 out
-  union { struct { float m0c, m10, m14; }; Vec3f v0c; };    // +0x0c start
-  union { struct { float m18, m1c, m20; }; Vec3f v18; };    // +0x18 target
-  u8    b24;              // +0x24
-  char  pad25[3];
-  float m28;              // +0x28 t
-  union { struct { float m2c, m30, m34; }; Vec3f v2c; };    // +0x2c
+  Vec3f mCurrent;         // +0x00
+  Vec3f mEnd;             // +0x0c
+  Vec3f mStart;           // +0x18
+  bool  mbSpherical;      // +0x24: turn the direction, instead of moving along the line
+  u8    pad25[3];
+  float mT;               // +0x28
+  Vec3f mVelocity;        // +0x2c
   void Init();                                   // 0x00eb2eb0
+  __forceinline void KeepAboveTerrain();
   void Set(int unused, float t, bool smooth);    // 0x00eb3490
 };
 }
@@ -134,15 +173,30 @@ void CTerrainCam::Sync()
   mec = mf4 = mf0;
 }
 
+__forceinline void Spring3::KeepAboveTerrain()
+{
+  float radius = Length(mCurrent);
+  Vec3f normal = Vector3_Normalize(mCurrent);
+  PlanetModelView* planet = PlanetModel();
+  cTerrainMapSet* map = planet->mpTerrain->GetTerrainMapSet();
+  float height = map->GetHeightAt(&mCurrent.x);
+  float water = map->mWaterLevel * map->mScale + map->mBase;
+  float lowest = Max(height, water) + g_1488628;
+  if (lowest > radius) {
+    Vec3f lifted = normal * lowest;
+    mCurrent.Set(lifted);
+  }
+}
+
 // @ 0x00eb3490
 void Spring3::Set(int, float t, bool smooth)
 {
   float lo, hi;
   if (g_1485720 > t) { lo = t; hi = g_1485720; } else { lo = g_1485720; hi = t; }
-  float v = SseClamp(0.0f, lo, hi);
-  m28 = v;
+  float clamped = SseClamp(0.0f, lo, hi);
+  mT = clamped;
   if (smooth) {
-    float x = m28;
+    float x = mT;
     if (g_148862c > x) {
       x = (x * x) * g_1488698;
     } else if (g_1488630 > x) {
@@ -150,74 +204,29 @@ void Spring3::Set(int, float t, bool smooth)
     } else {
       x = (g_1454fd8 - (x - g_1488630) * g_1488698) * (x - g_1488630) + g_1488694;
     }
-    m28 = x;
+    mT = x;
   }
 
-  if (!b24) {
-    float k = m28;
-    m00 = (m0c - m18) * k + m18;
-    m04 = (m10 - m1c) * k + m1c;
-    m08 = (m14 - m20) * k + m20;
-    return;
-  }
-
-  float dOut = m00 * m00 + m04 * m04 + m08 * m08;
-  float dSrt = m0c * m0c + m10 * m10 + m14 * m14;
-  if (dOut <= g_1488690 || dSrt <= g_1488690) {
-    m00 = m0c; m04 = m10; m08 = m14;
-    return;
-  }
-
-  float nT0 = m18, nT1 = m1c, nT2 = m20;
-  float invT = (float)(1.0 / sqrt((double)(nT2 * nT2 + (nT1 * nT1 + nT0 * nT0))));
-  nT0 = invT * nT0;
-  float nS[3];
-  nS[0] = m0c; nS[1] = m10; nS[2] = m14;
-  nT2 = invT * nT2;
-  nT1 = invT * nT1;
-  float invS = (float)(1.0 / sqrt((double)(nS[2] * nS[2] + (nS[1] * nS[1] + nS[0] * nS[0]))));
-  nS[0] = invS * nS[0];
-  nS[2] = invS * nS[2];
-  nS[1] = invS * nS[1];
-
-  float near = 1;
-  float dx = m18 - m0c; if (dx < 0.0f) dx = -dx;
-  if (dx <= g_1488690) {
-    float dy = m1c - m10; if (dy < 0.0f) dy = -dy;
-    if (dy <= g_1488690) {
-      float dz = m20 - m14; if (dz < 0.0f) dz = -dz;
-      if (dz <= g_1488690)
-        near = 0;
+  if (mbSpherical) {
+    if (LengthSquared(mCurrent) > g_1488690 && LengthSquared(mEnd) > g_1488690) {
+      Vec3f direction = Normalized(mStart);
+      Vec3f endDirection = Normalized(mEnd);
+      if (!NearlyEqual(mStart, mEnd, g_1488690)) {
+        direction = RotateTowards(Vec3f(direction), endDirection, mT);
+        float startLength = Length(mStart);
+        float length = (Length(mEnd) - startLength) * mT + startLength;
+        Vec3f position = direction * length;
+        mCurrent.Set(position);
+        KeepAboveTerrain();
+      } else {
+        mCurrent = mEnd;
+        KeepAboveTerrain();
+        mEnd = mCurrent;
+      }
+    } else {
+      mCurrent = mEnd;
     }
-  }
-
-  if (near) {
-    float p[3], q[3], dst[3];
-    p[0] = nS[0]; p[1] = nS[1]; p[2] = nS[2];
-    q[0] = nT0; q[1] = nT1; q[2] = nT2;
-    float* r = RotateTowards(dst, q, p, m28);
-    nT0 = r[0]; nT1 = r[1]; nT2 = r[2];
-    float hi = (float)sqrt((double)(m18 * m18 + m1c * m1c + m20 * m20));
-    float lo = (float)sqrt((double)(m0c * m0c + m10 * m10 + m14 * m14));
-    float len = (lo - hi) * m28 + hi;
-    m00 = nT0 * len; m04 = nT1 * len; m08 = nT2 * len;
   } else {
-    m00 = m0c; m04 = m10; m08 = m14;
-  }
-  float mag = (float)sqrt((double)(m00 * m00 + m04 * m04 + m08 * m08));
-  Vector3_Normalize(nS, &m00);
-  IPlanetWorld* pw = *(IPlanetWorld**)(PlanetModel() + 0x24);
-  cTerrainMapSet* tms = pw->GetTerrainMapSet();
-  float h = tms->GetHeightAt(&m00);
-  float water = tms->m3c * tms->m38 + tms->m34;
-  float* pick = (h <= water) ? &water : &h;
-  float lim = *pick + g_1488628;
-  if (lim > mag) {
-    m00 = nS[0] * lim;
-    m04 = nS[1] * lim;
-    m08 = nS[2] * lim;
-  }
-  if (!near) {
-    m0c = m00; m10 = m04; m14 = m08;
+    mCurrent = Lerp(mStart, mEnd, mT);
   }
 }

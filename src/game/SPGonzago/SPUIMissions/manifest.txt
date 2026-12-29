@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?InitCard@cUICardMissionCard@@QAE_N_N@Z  00e15780  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?DoMessage@cUIMissionsHandler@@QAE_NPAXPAUMissionMessage@@@Z  00e1d7a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?Refresh@cUIMissionCardPanel_s00e1_d020@@QAEXXZ  00e1d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?InitForCreature@cUIMissionCard_s00e1_2f80@@QAEX_NH@Z  00e133b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

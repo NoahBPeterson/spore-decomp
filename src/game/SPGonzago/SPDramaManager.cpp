@@ -16,6 +16,7 @@ extern "C" char g_147b278[];
 #include "SP/NoOp.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cSPCreatureAnimal.h"
+#include "SP/cSPGameDataUFO.h"
 #include "EA/Variant.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cEmpire.h"
@@ -1240,9 +1241,6 @@ struct cGameNounManager_s00d4_f2e0 {
     void* GetPlayerTribe();     // 0x00bfc5f0
     void  RemoveNoun(void* n);  // 0x00b225d0
 };
-namespace mig_s00c37a90 { struct cSPGameDataUFO_s00c37a90 {
-    bool TickUFOBehaviorTree(float dt, double t);            // 0x00c38740 (ret 0xc)
-}; } using ::mig_s00c37a90::cSPGameDataUFO_s00c37a90;
 struct cBigList_s00d4_f2e0 {
     void FUN_00b09340(void* pos, float f, u8** out, bool a, bool b);   // 0x00b09340 (ret 0x14)
 };
@@ -4000,7 +3998,7 @@ void cUFOAbductionEvent_s00d4_f2e0::ShutdownEvent()
 void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
 {
     double seconds = SP::GameTimeManager()->GetTimeAtStartOfFrame() * 0.001f;
-    cSPGameDataUFO_s00c37a90* ufo = (cSPGameDataUFO_s00c37a90*)((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0, 0xb033b403);
+    SP::cSPGameDataUFO* ufo = (SP::cSPGameDataUFO*)((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0, 0xb033b403);
     if (ufo != 0) {
         ufo->TickUFOBehaviorTree(dt, seconds);
         u8* base = *(u8**)((u8*)ufo + 0x6c8);

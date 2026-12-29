@@ -336,7 +336,6 @@ struct CPlanet { void* FUN_00c71e30(); };           // 0x00c71e30, SPGonzago/SPP
 extern "C" char  __fastcall cEmpireIsPlayerCurrentStar(void* empire) throw(...);   // 0x00c308b0
 struct TerraformingManager { bool has_unlocks(int tool); };   // 0x00bbe5c0
 extern "C" void* __cdecl FUN_00bebd00(void* v);
-extern "C" void* __cdecl FUN_00bd81f0(void);
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 #define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 inline void Release(void* o) { if (o) ((void (**)(void*)) (*(void***)o))[1](o); }
@@ -1343,6 +1342,8 @@ void S::FUN_00becac0(int idx)
 }
 
 #include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SPGonzago/VectorOperators.h"
 // 0x0041cb40  (a visible copy of the body in SPBlobShadow.cpp; its row is with that file)
 struct VisibleMatrix33 : Matrix33 { VisibleMatrix33& Assign(const Matrix33& m); };
@@ -1454,138 +1455,128 @@ void S::FUN_00beccf0()
   }
 }
 
+// ---- 0x00becd70: builds the walls' models and keeps the city's effect up to date ----
+struct Any_s00bd_81f0 { struct Any* Bd81f0(); };              // 0x00bd81f0
+extern const cSPVector3 g_168c46c;                             // 0x0168c46c the default translation
+extern const Matrix33 g_168c4b4;                               // 0x0168c4b4 the default rotation
+template <class T> struct Member_s00becd70 {                   // a pointer member read through its operator->
+  T* mpObject;
+  __forceinline T* operator->() const { return mpObject; }
+  __forceinline operator T*() const { return mpObject; }
+};
+struct Vector_s00becd70 {
+  float x, y, z;
+  Vector_s00becd70() {}
+  Vector_s00becd70(const Vector_s00becd70& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct WallPlacement_s00becd70 {                                   // the layout of EA::Swarm::cTransform
+  unsigned short mFlags, mModificationCount;
+  Vector_s00becd70 mTranslation;
+  float mScale;
+  Matrix33 mRotation;
+  __forceinline WallPlacement_s00becd70() : mFlags(0), mModificationCount(0), mTranslation((const Vector_s00becd70&)g_168c46c), mScale(1.0f)
+  { ((VisibleMatrix33&)mRotation).Assign(g_168c4b4); }
+  __forceinline void SetTranslation(const Vector_s00becd70& v) { mTranslation = v; mFlags |= 4; ++mModificationCount; }
+  __forceinline void SetRotation(const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+  { struct Rows { float m[9]; } rows; (Rows&)mRotation = (const Rows&)SP::QuaternionToMatrix((Matrix33&)rows, q); mFlags |= 2; ++mModificationCount; }
+};
+struct Spatial_s00becd70 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+  virtual const Vector_s00becd70& GetPosition();                               // +0x2c
+  virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation();  // +0x30
+};
+struct LowLODRep_s00becd70 { char mUnknown0[0xbc]; void* mpModel; void* mpCurrentModel; };
+struct City_s00becd70 {
+  char mUnknown0[0x120];
+  Spatial_s00becd70 mSpatial;                                  // +0x120
+  char mUnknown124[0x2e8 - 0x124];
+  void* mpWallModel;                                           // +0x2e8
+  void* mpGateModel;                                           // +0x2ec
+  __forceinline LowLODRep_s00becd70* GetLowLODRep() { return (LowLODRep_s00becd70*)((Any_s00bd_81f0*)this)->Bd81f0(); }
+};
+struct WallStyle_s00becd70 { char mUnknown0[0x10]; unsigned mId; };
+struct WallData_s00becd70 { char mUnknown0[8]; char mKey[0x88]; Member_s00becd70<WallStyle_s00becd70> mpStyle; };
+struct Terrain_s00becd70 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+  virtual bool IsReady();                                      // +0x50
+  virtual void* CreateModel(void* key, void* properties);      // +0x54
+};
+struct Planet_s00becd70 { char mUnknown0[0x24]; Terrain_s00becd70* mpTerrain; __forceinline Terrain_s00becd70* GetTerrain() const { return mpTerrain; } };
+struct Properties_s00becd70 { virtual void AddRef(); virtual void Release(); };
+struct PropertyManager_s00becd70 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+  virtual bool GetPropertyList(void* group, unsigned id, Properties_s00becd70** out);   // +0x2c
+};
+struct CityWalls_s00becd70 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68();
+  virtual void* GetType();                                     // +0x6c
+  char mUnknown4[0xd0 - 4];
+  Member_s00becd70<WallData_s00becd70> mpData;                 // +0xd0
+  char mUnknownD4[0x264 - 0xd4];
+  Member_s00becd70<City_s00becd70> mpCity;                     // +0x264
+  char mUnknown268[0x350 - 0x268];
+  bool mbModelsBuilt;                                          // +0x350
+  EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffect;        // +0x354
+
+  __forceinline void StopEffect() {
+    if (mpEffect && mpEffect->IsRunning()) mpEffect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+  }
+  __forceinline void StartEffect(uint64_t id) {
+    if (SP::EffectsManager()->CreateVisualEffect((unsigned)id, (unsigned)(id >> 32), mpEffect.AsPPTypeParam()))
+      mpEffect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+  }
+};
+
 // @ 0x00becd70
-void S::FUN_00becd70(char param_2)
+void S::FUN_00becd70(char isCapital)
 {
-  char* self = (char*)this;
-  int* param_1 = (int*)this;
-  if (*(char*)(self + 0x350) == 0 && param_1[0x34] != 0) {
-    void* planet = SP::PlanetModel();
-    char ok = ((char (*)(void*))VFn(*(void**)((char*)planet + 0x24), 0x50))(*(void**)((char*)planet + 0x24));
-    if (ok) {
-      void* local = 0;
-      int* pm = (int*)SP::PropertyManager();
-      (void)pm;
-      void* a = 0;
-      void* v = ((void* (*)(void*, void*, void**))VFn(self, 0x6c))(self, *(void**)(*(int*)(param_1[0x34] + 0x90) + 0x10), &a);
-      void* key = FUN_00bebd00(v);
-      char r = ((char (*)(int*, void*))VFn(pm, 0x2c))((int*)pm, key);
-      if (r) {
-        void* pm2 = SP::PlanetModel();
-        int m = param_1[0x99];
-        void* q = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm2 + 0x24), 0x54))(*(void**)((char*)pm2 + 0x24), (void*)(param_1[0x34] + 8), (void*)self);
-        *(void**)(m + 0x2e8) = q;
-      }
-      void* pm3 = SP::PlanetModel();
-      int m2 = param_1[0x99];
-      void* q2 = ((void* (*)(void*, void*, void*))VFn(*(void**)((char*)pm3 + 0x24), 0x54))(*(void**)((char*)pm3 + 0x24), (void*)(param_1[0x34] + 8), *(void**)(param_1[0x34] + 0x90));
-      *(void**)(m2 + 0x2ec) = q2;
-      void* g = FUN_00bd81f0();
-      if (g != 0) {
-        void* u = *(void**)(param_1[0x99] + 0x2e8);
-        void* h = FUN_00bd81f0();
-        *(void**)((char*)h + 0xbc) = u;
-        *(void**)((char*)h + 0xc0) = u;
-      }
-      *(char*)(self + 0x350) = 1;
-      if (a != 0) Release(a);
-      local = 0;
-      (void)local;
+  CityWalls_s00becd70* const walls = (CityWalls_s00becd70*)this;
+  if (!walls->mbModelsBuilt && walls->mpData && ((Planet_s00becd70*)SP::PlanetModel())->GetTerrain()->IsReady()) {
+    EA::AutoRefCount<Properties_s00becd70> properties;
+    if (((PropertyManager_s00becd70*)SP::PropertyManager())->GetPropertyList(FUN_00bebd00(walls->GetType()), walls->mpData->mpStyle->mId, properties.AsPPTypeParam()))
+      walls->mpCity->mpWallModel = ((Planet_s00becd70*)SP::PlanetModel())->GetTerrain()->CreateModel(walls->mpData->mKey, properties.mpObject);
+    walls->mpCity->mpGateModel = ((Planet_s00becd70*)SP::PlanetModel())->GetTerrain()->CreateModel(walls->mpData->mKey, walls->mpData->mpStyle);
+    if (walls->mpCity->GetLowLODRep()) {
+      void* const model = walls->mpCity->mpWallModel;
+      LowLODRep_s00becd70* const rep = walls->mpCity->GetLowLODRep();
+      rep->mpModel = model;
+      rep->mpCurrentModel = model;
+    }
+    walls->mbModelsBuilt = true;
+  }
+
+  // An empire that is not the player's, on a planet without the tools for it, gets the effect.
+  void* const empire = ((CPlanet*)SP::GetActivePlanet())->FUN_00c71e30();
+  const bool isPlayers = empire != 0 && cEmpireIsPlayerCurrentStar(empire);
+  const bool wantsEffect = empire && !isPlayers && !((TerraformingManager*)SP::TerraformingManager())->has_unlocks(0);
+
+  const uint64_t effectId = walls->mpEffect ? walls->mpEffect->GetEffectID() : 0;
+  const bool hasEffect = effectId == 0xf8c9566d || effectId == 0xc809402a;
+  if (hasEffect != wantsEffect) {
+    if (wantsEffect) {
+      walls->StopEffect();
+      walls->mpEffect.Reset();
+      uint64_t wanted = 0xc809402a;
+      if (!isCapital)
+        wanted = 0xf8c9566d;
+      walls->StartEffect(wanted);
+    } else {
+      walls->StopEffect();
+      walls->mpEffect.Reset();
+      walls->StartEffect(0x46d7331);
     }
   }
-  void* lu = SP::GetActivePlanet();
-  int iVar5 = (int)((CPlanet*)lu)->FUN_00c71e30();
-  char cVar3;
-  if (iVar5 == 0 || (cVar3 = cEmpireIsPlayerCurrentStar((void*)iVar5), cVar3 == 0)) cVar3 = 0;
-  else cVar3 = 1;
-  bool bVar2 = (iVar5 != 0 && cVar3);
-  cVar3 = 0;
-  if (iVar5 != 0 && !bVar2) {
-    unsigned uVar7 = 0;
-    if (!((TerraformingManager*)SP::TerraformingManager())->has_unlocks(uVar7)) cVar3 = 1;
+  if (effectId == 0xf8c9566d && !walls->mpEffect->IsRunning()) {
+    walls->mpEffect->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+    walls->mpEffect.Reset();
+    walls->StartEffect(0xc809402a);
   }
-  {
-    int** piVar1 = (int**)(self + 0x354);
-    int l64 = 0;
-    char cVar4;
-    if (*piVar1 == 0) { l64 = 0; cVar4 = 0; }
-    else {
-      l64 = (int)((int (*)(int*))VFn(*piVar1, 0x60))(*piVar1);
-      cVar4 = (l64 == (int)0xf8c9566d || l64 == (int)0xc809402a) ? 1 : 0;
-    }
-    if (cVar4 != cVar3) {
-      int* piVar6 = *piVar1;
-      if (cVar3 == 0) {
-        if (piVar6 != 0) {
-          char t = ((char (*)(int*))VFn(piVar6, 0x10))(piVar6);
-          if (t) ((void (*)(int*, int))VFn(*piVar1, 0x0c))(*piVar1, 0);
-        }
-        piVar6 = *piVar1;
-        if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        void* fx = SP::EffectsManager();
-        (void)fx;
-        piVar6 = *piVar1;
-        if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        (void)0x46d7331;
-      } else {
-        if (piVar6 != 0) {
-          char t = ((char (*)(int*))VFn(piVar6, 0x10))(piVar6);
-          if (t) ((void (*)(int*, int))VFn(*piVar1, 0x0c))(*piVar1, 0);
-        }
-        piVar6 = *piVar1;
-        if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        unsigned uv = 0xc809402a;
-        if (param_2 == 0) uv = 0xf8c9566d;
-        void* fx2 = SP::EffectsManager();
-        (void)fx2;
-        piVar6 = *piVar1;
-        if (piVar6 != 0) { *piVar1 = 0; Release(piVar6); }
-        (void)uv;
-      }
-      int* piVar9 = (int*)SP::EffectsManager();
-      char cc = ((char (*)(int*, unsigned, int, int**))VFn(piVar9, 0x2c))(piVar9, 0, 0, piVar1);
-      if (cc) ((void (*)(int*, int))VFn(*piVar1, 8))(*piVar1, 0);
-    }
-    if (l64 == (int)0xf8c9566d) {
-      char t = ((char (*)(int*))VFn(*piVar1, 0x10))(*piVar1);
-      if (t == 0) {
-        ((void (*)(int*, int))VFn(*piVar1, 0x0c))(*piVar1, 0);
-        int* p6 = *piVar1;
-        if (p6 != 0) { *piVar1 = 0; Release(p6); }
-        int* p9 = (int*)SP::EffectsManager();
-        p6 = *piVar1;
-        if (p6 != 0) { *piVar1 = 0; Release(p6); }
-        char cc = ((char (*)(int*, unsigned, int, int**))VFn(p9, 0x2c))(p9, 0xc809402a, 0, piVar1);
-        if (cc) ((void (*)(int*, int))VFn(*piVar1, 8))(*piVar1, 0);
-      }
-    }
-    if (*piVar1 != 0) {
-      struct {                                 // the layout of EA::Swarm::cTransform
-        unsigned short flags, revision;
-        float translation[3];
-        float scale;
-        Matrix33 rotation;
-      } placement;
-      placement.flags = 0;
-      placement.revision = 0;
-      placement.translation[0] = *(float*)0x0168c46c;
-      placement.translation[1] = *(float*)0x0168c470;
-      placement.translation[2] = *(float*)0x0168c474;
-      placement.scale = 1.0f;
-      placement.rotation.Assign(*(const Matrix33*)0x0168c4b4);
-      float* p = (float*)VCall0(*(char**)(param_1[0x99] + 0x120), 0x2c);
-      placement.translation[0] = p[0];
-      placement.translation[1] = p[1];
-      placement.translation[2] = p[2];
-      placement.flags |= 4;
-      placement.revision += 1;
-      void* qq = VCall0(*(char**)(param_1[0x99] + 0x120), 0x30);
-      Matrix33 m2;
-      placement.rotation = SP::QuaternionToMatrix(m2, *(const Quaternion*)qq);
-      placement.flags |= 2;
-      placement.revision += 1;
-      ((void (*)(int*, void*))VFn(*piVar1, 0x18))(*piVar1, &placement);
-    }
+
+  if (walls->mpEffect) {
+    WallPlacement_s00becd70 transform;
+    transform.SetTranslation(walls->mpCity->mSpatial.GetPosition());
+    transform.SetRotation(walls->mpCity->mSpatial.GetOrientation());
+    walls->mpEffect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
   }
 }
 

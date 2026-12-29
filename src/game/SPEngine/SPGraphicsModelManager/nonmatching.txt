@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00748c30 1265 cModelWorld closest-model query: complete (list and spatial-query paths, inlined candidate test x2); register/schedule differs; flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE
 0074a8c0  0  other: moved from match/slices/s0074a290/s0074a290.cpp
-0074b760 1199 complete UpdateFromPropList; frame/regalloc differs (original keeps 0x20000 flag const in edi, pl reloaded from stack; flags merged to 0x30000 here) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 0074d4b0 867 SP::cModelWorld::CreateModel: complete (needs /GS-); EH state stores and node-alloc loop layout differ. flags: /O2 /MD /Gy /EHsc /TP
 0074d990  2553  SP::cModelWorld sphere sweep collect (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete; node-visit body inlined twice via __forceinline, scheduling/float codegen differs; diff
 0074f5d0 418 complete (vector<cModelInfo>::DoInsertValues); original reuses the n argument slot as the end-n pointer

@@ -210,4 +210,5 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?DrawText@WinGrid_s0097_0f30@UTFWinControls@EA@@QAEXPAUTextBuffer@23@PAURectF@23@PAUOwnerDrawInfo_s0097_0f30@23@@Z  00971250  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?TestForPossibleScrollBarAdditionOrRemoval@WinGrid_s0097_4c60@UTFWinControls@EA@@QAE_NXZ  00974d80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?SetScrollBarPositions@WinGrid_s0097_1eb0@UTFWinControls@EA@@QAE_NXZ  00972910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SortRowsByColumn@WinGridView_s0097_8df0@@QAEXHH_NP6AHPBUCellData_s0097_8df0@@1@Z@Z  00978df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?MakeRoom@WinGrid_s0097_bfb0@Gr@@QAE_NHHHH@Z  0097bfb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

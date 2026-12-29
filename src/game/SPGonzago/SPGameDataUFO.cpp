@@ -2896,10 +2896,8 @@ struct cSPGameDataUFO_s00c37a90 {
     bool WarpToDestination();
     void SetOffset(const Vector3_s00c37a90& offset);
     void DeactivateBehaviorTree();
-    bool TestFlag(U32m flag);
     void SetFlag(U32m flag, bool value);
     void SetupAI();
-    bool TickUFOBehaviorTree(float dt, double time);
     float GetStandardSpeedForAltitude();
     float GetMaxSpeedForAltitude();
     void ExitToSpace();
@@ -2989,7 +2987,7 @@ struct cActivePlanet { U32m pad000[0x13c / 4]; U32m mp13c; };
 struct PtrVector { U32m* mpBegin; U32m* mpEnd; };
 struct Vector3Val_00c38900 { float x, y, z; Vector3Val_00c38900(const Vector3_s00c37a90& o) : x(o.x), y(o.y), z(o.z) {} Vector3Val_00c38900(const Vector3Val_00c38900& o) : x(o.x), y(o.y), z(o.z) {} };
 void __fastcall FUN_00f924e0(void* pThis, float f);
-float PlanetDistanceScale(Vector3_s00c37a90 v);
+float PlanetDistanceScale(cSPVector3 v);
 float PlanetDistanceScale(Vector3Val_00c38900 v);
 
 struct C_00b8d970 { int FUN_00b8d970(); };
@@ -3279,20 +3277,24 @@ __declspec(noinline) void cSPGameDataUFO_s00c37a90::SetupAI()
     }
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38740
-bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
+bool SP::cSPGameDataUFO::TickUFOBehaviorTree(float dt, double time)
 {
-    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return false;
-    U32m nFlags = mpBehaviorTreeData->mFlags5fc;
-    U32m nResult = FUN_00bc9980((char*)mpBehaviorTreeData + 8, dt);
-    cBehaviorTreeData_s00c37a90* tree = mpBehaviorTreeData;
+    using namespace mig_s00c37a90;
+    cSPGameDataUFO_s00c37a90* const self = (cSPGameDataUFO_s00c37a90*)this;
+    if (self->mpBehaviorTreeData == 0 || self->mpBehaviorTreeData->mInt000 == 0) return false;
+    U32m nFlags = self->mpBehaviorTreeData->mFlags5fc;
+    U32m nResult = mig_s00c37a90::FUN_00bc9980((char*)self->mpBehaviorTreeData + 8, dt);
+    cBehaviorTreeData_s00c37a90* tree = self->mpBehaviorTreeData;
     U32m treeValue = tree->mInt5e8;
     void* motion = &tree->mMotion1d0;
-    return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
+    return mig_s00c37a90::FUN_00bc8ff0(dt, time, tree->mInt000, self, motion, treeValue, nFlags, nResult);
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c387b0
-float PlanetDistanceScale(Vector3_s00c37a90 v)
+float PlanetDistanceScale(cSPVector3 v)
 {
     float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
     float fRaw = fDist - ((const ::SP::cPlanetModel*)PlanetModel())->GetMinAltitude();
@@ -3332,16 +3334,19 @@ float cSPGameDataUFO_s00c37a90::GetMaxSpeedForAltitude()
     return fBase * mf6b8;
 }
 
+} // namespace mig_s00c37a90
 // @ 0x00c38990
-bool cSPGameDataUFO_s00c37a90::TestFlag(U32m flag)
+bool SP::cSPGameDataUFO::TestFlag(SP::cSPGameDataUFO::eFlags eFlag) const
 {
+    const unsigned int flag = eFlag;
     if (flag <= 10) {
         if (flag >= 10)
             return false;
-        return (mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
+        return (((const mig_s00c37a90::cSPGameDataUFO_s00c37a90*)this)->mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
     }
     return false;
 }
+namespace mig_s00c37a90 {
 
 // @ 0x00c389c0
 void cSPGameDataUFO_s00c37a90::SetFlag(U32m flag, bool value)

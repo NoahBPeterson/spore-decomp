@@ -1811,26 +1811,103 @@ static __forceinline CopyT_s00f585b0 SampleColor(const Vec3* const& begin, const
     return CopyT_s00f585b0(begin[index]);
 }
 
-// @ 0x00f58ed0
-void __cdecl FUN_00f58ed0(void* st, float* unused, Vec3* pt, Vec3* mul)
+// Helpers of the warp by a box: small steps that each work on whole vectors.
+static __forceinline float FloorOf(const float& x) { float y = x; return (float)SseFloorToInt(y); }
+static __forceinline void AddTo(Vec3& a, const Vec3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static __forceinline void MulBy(Vec3& a, const Vec3& b) { const VecT_s00f585b0 r(a.x * b.x, a.y * b.y, a.z * b.z); a = r; }
+static __forceinline Vec3 MinusLocal(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vec3 MinusCopy(const Vec3& a, CopyT_s00f585b0 b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vec3 DivideBySize(const Vec3& a, const Vec3& lo, const Vec3& hi)
 {
-    const cSwarmWarpState_s00f585b0* state = (const cSwarmWarpState_s00f585b0*)st;
-    const cSwarmCurves_s00f585b0* curves = (const cSwarmCurves_s00f585b0*)unused;
+    Vec3 r = a;
+    r.x /= hi.x - lo.x;
+    r.y /= hi.y - lo.y;
+    r.z /= hi.z - lo.z;
+    return r;
+}
+static __forceinline VecT_s00f585b0 Minus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline VecT_s00f585b0 Plus(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline VecT_s00f585b0 Times(const Vec3& a, const Vec3& b) { return VecT_s00f585b0(a.x * b.x, a.y * b.y, a.z * b.z); }
+static __forceinline VecT_s00f585b0 Scaled(const Vec3& a, float b) { return VecT_s00f585b0(a.x * b, a.y * b, a.z * b); }
+static __forceinline float FractionOf(float x) { return x - FloorOf(x); }
+static __forceinline Vec3 MinusEach(const Vec3& a, float s) { Vec3 r; r.x = a.x - s; r.y = a.y - s; r.z = a.z - s; return r; }
+static __forceinline float DotOf(const Vec3& a, const Vec3& b) { float r = a.z * b.z; r += a.y * b.y; r += a.x * b.x; return r; }
+struct CurveTime { float v; CurveTime(float a) { v = a; } };
+template <class T> struct CurveView {
+    const T* mBegin; const T* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+    const T& operator[](int i) const { return mBegin[i]; }
+};
+struct CurvesView { char mPad000[0x180]; CurveView<Vec3> mColor; char mPad188[0x194 - 0x188]; CurveView<float> mSize; };
+static __forceinline CopyT_s00f585b0 SampleAt(const CurveView<Vec3>& curve, CurveTime t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return CopyT_s00f585b0(curve.mBegin[0]);
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return CopyT_s00f585b0(Plus(curve[index], Scaled(Minus(curve[index + 1], curve[index]), fraction)));
+    return CopyT_s00f585b0(curve[index]);
+}
+static __forceinline float SampleAt(const CurveView<float>& curve, CurveTime t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return (curve.mBegin[index + 1] - curve.mBegin[index]) * fraction + curve.mBegin[index];
+    return curve.mBegin[index];
+}
 
-    Vec3 v = Div(Sub(Sub(*pt, state->mOrigin), state->mBoxMin), Sub(state->mBoxMax, state->mBoxMin));
-    v.x -= (float)SseFloorToInt(v.x);
-    v.y -= (float)SseFloorToInt(v.y);
-    v.z -= (float)SseFloorToInt(v.z);
+// Wraps a particle into its box around the origin, then fades its colour and alpha by where it lies along the axis.
+// @ 0x00f58ed0
+void __cdecl FUN_00f58ed0(void* warpState, float* curveData, Vec3* pt, Vec3* color, float* alpha)
+{
+    const cSwarmWarpState_s00f585b0* state = (const cSwarmWarpState_s00f585b0*)warpState;
+    const CurvesView* curves = (const CurvesView*)curveData;
 
-    const float u = (((v.z - 0.5f) * state->mAxis.z + (v.y - 0.5f) * state->mAxis.y) + (v.x - 0.5f) * state->mAxis.x) + 0.5f;
+    const CopyT_s00f585b0 at(*pt);
+    const Vec3 w = MinusLocal(at, state->mOrigin);
+    Vec3 v;
+    const float lx = state->mBoxMin.x;
+    v.x = w.x - lx;
+    const float ly = state->mBoxMin.y;
+    v.y = w.y - ly;
+    const float lz = state->mBoxMin.z;
+    v.z = w.z - lz;
+    {
+        Vec3 r = v;
+        r.x /= state->mBoxMax.x - lx;
+        r.y /= state->mBoxMax.y - ly;
+        r.z /= state->mBoxMax.z - lz;
+        v = r;
+    }
+    v.x = FractionOf(v.x);
+    v.y = FractionOf(v.y);
+    v.z = FractionOf(v.z);
+
+    const float u = DotOf(MinusEach(v, 0.5f), state->mAxis) + 0.5f;
     const float t = SseSaturate(u, 1.0f);
 
-    if (curves->mColorBegin != curves->mColorEnd)
-        *mul = Mul(*mul, SampleColor(curves->mColorBegin, curves->mColorEnd, t));
-    if (curves->mSizeBegin != curves->mSizeEnd)
-        mul->x = SampleCurve(curves->mSizeBegin, curves->mSizeEnd, t) * mul->x;
+    if (!curves->mColor.empty())
+        MulBy(*color, SampleAt(curves->mColor, t));
+    if (!curves->mSize.empty())
+        *alpha = SampleAt(curves->mSize, t) * *alpha;
 
-    *pt = Add(Add(state->mBoxMin, Mul(Sub(state->mBoxMax, state->mBoxMin), v)), state->mOrigin);
+    {
+        CopyT_s00f585b0 lo(state->mBoxMin);
+        const Vec3 way = Times(Minus(state->mBoxMax, lo), v);
+        AddTo(lo, way);
+        v = lo;
+    }
+    AddTo(v, state->mOrigin);
+    *pt = v;
 }
 
 } // namespace s00f585b0

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0091b3d0 26 GetCallstack: built without optimisation as in retail; every instruction agrees except the branch without a caller context, where retail stores ebp, esp and its own eip with inline assembly (mov, mov, call to the next instruction, pop: 23 bytes) and this source uses _AddressOfReturnAddress, a local's address and _ReturnAddress (size 432 vs 422). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

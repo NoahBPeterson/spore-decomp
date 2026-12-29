@@ -3557,8 +3557,10 @@ static void CopyBytes(void* dst, const void* src, unsigned n) {
 }
 
 struct SpaceTool {
-  int* mpBegin;
-  int* mpEnd;
+  // This slice also uses the first two words as a vector view.
+  union { int* mpBegin; void* mpHandlerTable; };
+  union { int* mpEnd; void* mpSubsystemTable; };
+  void* mpRefCountTable;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   void  FUN_00b2c980(void* obj, char flag);
   void  FUN_00b2ca30(unsigned n);
@@ -3738,15 +3740,23 @@ struct Vector15c {
     }
 };
 struct List170 {
-    void* mAnchor[2];
+    struct Anchor { Anchor* mpNext; Anchor* mpPrevious; } mAnchor;
     int   mAllocator;
     ~List170() { ((PropertyValue*)this)->listErase(); }
 };
 struct Vector17c {
-    void* mData[5];
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
     ~Vector17c() { ((PropertyValue*)this)->b002a0(); }
 };
-struct TreeNodeBase { TreeNodeBase* mpRight; TreeNodeBase* mpLeft; TreeNodeBase* mpParent; char mColor; };
+struct TreeNodeBase {
+    TreeNodeBase* mpRight;
+    TreeNodeBase* mpLeft;
+    TreeNodeBase* mpParent;
+    union { unsigned mColorWord; char mColor; };
+};
 struct StringTree {
     int          mnCompare;
     TreeNodeBase mAnchor;
@@ -3763,12 +3773,23 @@ struct Tree {
 };
 class cMarkerSubsystem : public Interface, public SP::cGonzagoSubsystem {
 public:
-    int         mPad20[7];
+    unsigned    mField20;
+    float       mField24;
+    unsigned    mField28;
+    unsigned    mField2c;
+    unsigned    mField30;
+    bool        mFlag34;
+    void*       mpSystem;
+    struct Slot {
+        unsigned mFirst, mSecond, mThird;
+        unsigned mData[4];
+        void Clear() { mFirst = 0; mSecond = 0; mThird = 0; }
+    };
     RefPtr      mpFirst;            // +0x3c
     RefPtr      mpSecond;           // +0x40
-    int         mPad44[63];
+    Slot        mSlots[9];
     HandlerRegistration mHandler;           // +0x140
-    int         mPad154[2];
+    int         mField154, mField158;
     Vector15c   mRecords;           // +0x15c
     List170     mList;              // +0x170
     Vector17c   mElements;          // +0x17c
@@ -3921,87 +3942,100 @@ void SpaceTool::FUN_00b2d250(char* pos, char* value) {
     *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
-// @ 0x00b2d480 — big object constructor
+// @ 0x00b2d480
 void* SpaceTool::FUN_00b2d480() {
-  char* base = (char*)this;
-  *(void**)(base + 0x00) = (void*)vtbl_IHandlerRC;
-  ((PropertyValue*)(base + 4))->gonzagoCtor();
-  *(void**)(base + 0x00) = (void*)g_145fdf8;
-  *(void**)(base + 0x04) = (void*)g_145fda8;
-  *(void**)(base + 0x08) = (void*)g_145fda0;
+    using namespace port_00b2cc40;
+    cMarkerSubsystem* owner = reinterpret_cast<cMarkerSubsystem*>(this);
+    mpHandlerTable = vtbl_IHandlerRC;
+    reinterpret_cast<PropertyValue*>(&mpSubsystemTable)->gonzagoCtor();
+    mpHandlerTable = g_145fdf8;
+    mpSubsystemTable = g_145fda8;
+    mpRefCountTable = g_145fda0;
 
-  *(void**)(base + 0x20) = 0;
-  *(void**)(base + 0x28) = 0;
-  *(void**)(base + 0x2c) = 0;
-  *(void**)(base + 0x30) = 0;
-  *(unsigned char*)(base + 0x34) = 0;
-  *(void**)(base + 0x38) = 0;
-  *(float*)(base + 0x24) = 0.0f;
-  *(void**)(base + 0x3c) = 0;
-  *(void**)(base + 0x40) = 0;
+    _ReadWriteBarrier();
+    owner->mField20 = 0;
+    owner->mField28 = 0;
+    owner->mField2c = 0;
+    owner->mField30 = 0;
+    owner->mFlag34 = false;
+    owner->mpSystem = 0;
+    _ReadWriteBarrier();
+    owner->mField24 = 0.0f;
+    owner->mpFirst.mpObject = 0;
+    owner->mpSecond.mpObject = 0;
 
-  int* p = (int*)(base + 0x44);
-  p[0] = 0; p[1] = 0; p[2] = 0;
-  p[7] = 0; p[8] = 0; p[9] = 0;
-  p[0xe] = 0; p[0xf] = 0; p[0x10] = 0;
-  p[0x15] = 0; p[0x16] = 0; p[0x17] = 0;
-  p[0x1c] = 0; p[0x1d] = 0; p[0x1e] = 0;
-  p[0x23] = 0; p[0x24] = 0; p[0x25] = 0;
-  p[0x2a] = 0; p[0x2b] = 0; p[0x2c] = 0;
-  p[0x31] = 0; p[0x32] = 0; p[0x33] = 0;
-  p[0x38] = 0; p[0x39] = 0; p[0x3a] = 0;
+    _ReadWriteBarrier();
+    cMarkerSubsystem::Slot* slots = owner->mSlots;
+    // MSVC merges these identical first-slot clears after assigning the
+    // array pointer and zero to their retail registers.
+    if (reinterpret_cast<unsigned>(slots) & 256) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 512) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 1024) { slots[0].Clear(); }
+    else if (reinterpret_cast<unsigned>(slots) & 2048) { slots[0].Clear(); }
+    else { slots[0].Clear(); }
+    slots[1].mThird = slots[1].mSecond = slots[1].mFirst = 0;
+    slots[2].mThird = slots[2].mSecond = slots[2].mFirst = 0;
+    slots[3].mThird = slots[3].mSecond = slots[3].mFirst = 0;
+    slots[4].mThird = slots[4].mSecond = slots[4].mFirst = 0;
+    slots[5].mThird = slots[5].mSecond = slots[5].mFirst = 0;
+    slots[6].mThird = slots[6].mSecond = slots[6].mFirst = 0;
+    slots[7].mThird = slots[7].mSecond = slots[7].mFirst = 0;
+    slots[8].mThird = slots[8].mSecond = slots[8].mFirst = 0;
 
-  *(void**)(base + 0x140) = 0;
-  *(void**)(base + 0x144) = 0;
-  *(void**)(base + 0x148) = 0;
-  *(void**)(base + 0x14c) = 0;
-  *(void**)(base + 0x150) = 0;
-  *(void**)(base + 0x154) = (void*)5;
-  *(void**)(base + 0x158) = (void*)0xffffffff;
-  *(void**)(base + 0x15c) = 0;
-  *(void**)(base + 0x160) = 0;
-  *(void**)(base + 0x164) = 0;
+    owner->mHandler.mpServer = 0;
+    owner->mHandler.mpHandler = 0;
+    owner->mHandler.mpIds = 0;
+    owner->mHandler.mnCount = 0;
+    owner->mHandler.mnPriority = 0;
+    owner->mField154 = 5;
+    owner->mField158 = -1;
+    owner->mRecords.mpBegin = 0;
+    owner->mRecords.mpEnd = 0;
+    owner->mRecords.mpCapacity = 0;
 
-  void* list = (void*)(base + 0x170);
-  *(void**)(base + 0x170) = list;
-  *(void**)(base + 0x174) = list;
-  *(void**)(base + 0x17c) = 0;
-  *(void**)(base + 0x180) = 0;
-  *(void**)(base + 0x184) = 0;
+    _ReadWriteBarrier();
+    List170::Anchor* list = &owner->mList.mAnchor;
+    list->mpNext = list;
+    list->mpPrevious = list;
+    owner->mElements.mpBegin = 0;
+    owner->mElements.mpEnd = 0;
+    owner->mElements.mpCapacity = 0;
 
-  *(void**)(base + 0x198) = 0;
-  *(void**)(base + 0x19c) = 0;
-  *(void**)(base + 0x1a0) = 0;
-  void* t1 = (void*)(base + 0x194);
-  *(void**)(base + 0x194) = t1;
-  *(void**)(base + 0x198) = t1;
-  *(void**)(base + 0x19c) = 0;
-  *(unsigned char*)(base + 0x1a0) = 0;
-  *(void**)(base + 0x1a4) = 0;
+    owner->mStrings.mAnchor.mpLeft = 0;
+    owner->mStrings.mAnchor.mpParent = 0;
+    owner->mStrings.mAnchor.mColorWord = 0;
+    _ReadWriteBarrier();
+    TreeNodeBase* strings = &owner->mStrings.mAnchor;
+    strings->mpRight = strings;
+    owner->mStrings.mAnchor.mpLeft = strings;
+    owner->mStrings.mAnchor.mpParent = 0;
+    owner->mStrings.mAnchor.mColor = 0;
+    owner->mStrings.mnSize = 0;
 
-  void* t2 = (void*)(base + 0x1b0);
-  *(void**)(base + 0x1b4) = 0;
-  *(void**)(base + 0x1b8) = 0;
-  *(void**)(base + 0x1bc) = 0;
-  *(void**)(base + 0x1b0) = t2;
-  *(void**)(base + 0x1b4) = t2;
-  *(void**)(base + 0x1b8) = 0;
-  *(unsigned char*)(base + 0x1bc) = 0;
-  *(void**)(base + 0x1c0) = 0;
+    _ReadWriteBarrier();
+    TreeNodeBase* first = &owner->mFirstTree.mAnchor;
+    first->mpLeft = 0;
+    first->mpParent = 0;
+    first->mColorWord = 0;
+    owner->mFirstTree.mAnchor.mpRight = first;
+    owner->mFirstTree.mAnchor.mpLeft = first;
+    owner->mFirstTree.mAnchor.mpParent = 0;
+    owner->mFirstTree.mAnchor.mColor = 0;
+    owner->mFirstTree.mnSize = 0;
 
-  void* t3 = (void*)(base + 0x1cc);
-  *(void**)(base + 0x1d0) = 0;
-  *(void**)(base + 0x1d4) = 0;
-  *(void**)(base + 0x1d8) = 0;
-  *(void**)(base + 0x1cc) = t3;
-  *(void**)(base + 0x1d0) = t3;
-  *(void**)(base + 0x1d4) = 0;
-  *(unsigned char*)(base + 0x1d8) = 0;
-  *(void**)(base + 0x1dc) = 0;
-  // the original calls memset(this + 0x44, 0, 0xfc) between these stores; the ranges do not overlap
-  memset(base + 0x44, 0, 0xfc);
+    _ReadWriteBarrier();
+    TreeNodeBase* second = &owner->mSecondTree.mAnchor;
+    second->mpLeft = 0;
+    second->mpParent = 0;
+    second->mColorWord = 0;
+    owner->mSecondTree.mAnchor.mpRight = second;
+    owner->mSecondTree.mAnchor.mpLeft = second;
+    owner->mSecondTree.mAnchor.mpParent = 0;
+    owner->mSecondTree.mAnchor.mColor = 0;
+    owner->mSecondTree.mnSize = 0;
 
-  return base;
+    memset(slots, 0, sizeof(owner->mSlots));
+    return this;
 }
 
 // @ 0x00b2d660 — create sub-systems (cAppModeTerrainEditor::Activate)

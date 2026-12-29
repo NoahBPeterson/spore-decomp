@@ -1,1 +1,0 @@
-00b95900 1004 TerrainGrid::FaceDistance: x87/SIMD sphere-projection math with face-orientation table lookups and cached-distance updates; deeply FP-ordered, not reproducible (734 vs 1099). equiv: FAIL (5/5 mismatched, execution)

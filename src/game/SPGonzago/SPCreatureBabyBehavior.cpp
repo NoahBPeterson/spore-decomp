@@ -783,6 +783,84 @@ bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
 // `namespace SP { .. }` block is C2039 here.
 namespace using_t_sp { using namespace SP; using namespace s00d626d0_sp; }
 
+namespace SP {
+__declspec(noinline) inline cSPVector3 UnitVector_00449c20(const cSPVector3& v)   // 0x00449c20
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Minus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Plus(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Times(const cSPVector3& a, float s)
+{
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+template <class T> struct HerdMemberRef { T* mp; operator T*() const { return mp; } };
+static __forceinline ::cSPCreatureBase* AliveCreature(const HerdMemberRef<void>& ref) { return (::cSPCreatureBase*)BuildingTarget(ref); }
+static __forceinline const cSPVector3& PositionOf(::cSPCreatureBase* creature) { return *(const cSPVector3*)creature->mLoco.GetPosition(); }
+// The baby flees: to its parent and away from the threat until the parent is nearer, then it hides behind the parent.
+// @ 0x00d626d0
+bool BABY_FLEE_Tick(::cSPCreatureBase* baby, int, int, int, int, int* st)
+{
+    ::cSPCreatureBase* const parent = AliveCreature((const HerdMemberRef<void>&)baby->FUN_00c04590()->mOwner);
+    if (!parent)
+        return false;
+    if (*st == 2 && baby->mLoco.IsNearGoal())
+        return false;
+
+    ::cSPCreatureBase* const threat = (::cSPCreatureBase*)((Simulator_cCreatureBase*)baby)->GetTargetAsCreature();
+    if (!::ExtinguishTarget(threat))
+        *st = 2;
+    if (!((s00d626d0_sp::cSPCreatureBase_s00d626d0*)baby)->FUN_00c0e0c0(0x566b36b))
+        ((CreatureBase*)baby)->PlayAnimation(0x566b36b, 1, -1);
+
+    switch (*st) {
+    case 0:
+        if (baby->mLoco.IsNearGoal()) {
+            const cSPVector3 toParent = UnitVector_00449c20(Minus(*(const cSPVector3*)parent->mLoco.GetPosition(), *(const cSPVector3*)baby->mLoco.GetPosition()));
+            cSPVector3 away = UnitVector_00449c20(Minus(*(const cSPVector3*)baby->mLoco.GetPosition(), *(const cSPVector3*)threat->mLoco.GetPosition()));
+            away = UnitVector_00449c20(Plus(away, toParent));
+            const cSPVector3 surface = PlanetModel()->DirectionToSurfacePosition(Plus(*(const cSPVector3*)baby->mLoco.GetPosition(), Times(away, 15.0f)));
+            const cSPVector3 spot = PlanetModel()->MakeRandomWorldPosition(surface, 0.1f, 3.0f);
+            ((::cSPCreatureBase_s00c1_bad0*)baby)->MoveToPointAtSpeed((void*)2, (Vec3f*)&surface, 1.0f, 2.0f);
+            *st = 1;
+        }
+        break;
+    case 1: {
+        const float threatDistance = DistanceBetweenBodies((const Vector3*)baby->mLoco.GetPosition(), baby->mLoco.GetFootprintRadius(),
+                                                           (const Vector3*)threat->mLoco.GetPosition(), threat->mLoco.GetFootprintRadius(), true);
+        const float parentDistance = DistanceBetweenBodies((const Vector3*)baby->mLoco.GetPosition(), baby->mLoco.GetFootprintRadius(),
+                                                           (const Vector3*)parent->mLoco.GetPosition(), parent->mLoco.GetFootprintRadius(), true);
+        const cSPVector3 toParent = UnitVector_00449c20(Minus(PositionOf(parent), PositionOf(baby)));
+        cSPVector3 away = UnitVector_00449c20(Minus(PositionOf(baby), PositionOf(threat)));
+        away = UnitVector_00449c20(Plus(away, toParent));
+        const cSPVector3 surface = PlanetModel()->DirectionToSurfacePosition(Plus(PositionOf(baby), Times(away, 15.0f)));
+        const cSPVector3 spot = PlanetModel()->MakeRandomWorldPosition(surface, 0.1f, 3.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)baby)->MoveToPointAtSpeed((void*)2, (Vec3f*)&surface, 1.0f, 2.0f);
+        if (threatDistance > parentDistance) {
+            *st = 2;
+            return true;
+        }
+        break;
+    }
+    case 2: {
+        const float footprint = baby->mLoco.GetFootprintRadius() * 1.25f;
+        const float room = sqrtf(baby->FUN_00c04590()->m104 * footprint * footprint);
+        const float distance = parent->mLoco.GetFootprintRadius() + room;
+        const cSPVector3 surface = PlanetModel()->DirectionToSurfacePosition(
+            Minus(BodyOf(parent)->GetPosition(), Times(UnitVector_00449c20(BodyOf(parent)->GetFacing()), distance)));
+        const cSPVector3 spot = PlanetModel()->MakeRandomWorldPosition(surface, 0.0f, room);
+        ((::cSPCreatureBase_s00c1_bad0*)baby)->MoveToPointAtSpeed((void*)2, (Vec3f*)&spot, 1.0f, 2.0f);
+        return true;
+    }
+    }
+    return true;
+}
+}  // namespace SP
 namespace ISliceSP {
 using namespace SP;
 using namespace s00d626d0_sp;
@@ -792,29 +870,6 @@ namespace {
 __forceinline void SubTo(Vec3_s00d626d0& d, const Vec3_s00d626d0* a, const Vec3_s00d626d0* b)
 {
     d.x = a->x - b->x; d.y = a->y - b->y; d.z = a->z - b->z;
-}
-
-__forceinline void RunAway(cSPCreatureBase_s00d626d0* self, cSPCreatureBase_s00d626d0* parent, cSPCreatureBase_s00d626d0* threat)
-{
-    Vec3_s00d626d0 n1, n2;
-    Vec3_s00d626d0* a = self->mLoco.GetPosition();
-    Vec3_s00d626d0* b = parent->mLoco.GetPosition();
-    Vec3_s00d626d0 d1; SubTo(d1, b, a);
-    normalized_safe(&n1, &d1);
-    Vec3_s00d626d0* c = threat->mLoco.GetPosition();
-    Vec3_s00d626d0* e = self->mLoco.GetPosition();
-    Vec3_s00d626d0 d2; SubTo(d2, e, c);
-    normalized_safe(&n2, &d2);
-    Vec3_s00d626d0 sum(n1.x + n2.x, n1.y + n2.y, n1.z + n2.z);
-    Vec3_s00d626d0 n3;
-    Vec3_s00d626d0* dp = normalized_safe(&n3, &sum);
-    Vec3_s00d626d0 step(dp->x * 15.0f, dp->y * 15.0f, dp->z * 15.0f);
-    Vec3_s00d626d0* p = self->mLoco.GetPosition();
-    Vec3_s00d626d0 want(step.x + p->x, p->y + step.y, p->z + step.z);
-    Vec3_s00d626d0 surf, rnd;
-    s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-    s00d626d0_sp::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.1f, 3.0f);
-    self->MoveToPointAtSpeed(2, &surf, 1.0f, 2.0f);
 }
 
 __forceinline void Normalize(Vec3_s00d626d0& out, const Vec3_s00d626d0& d)
@@ -836,57 +891,6 @@ __forceinline void Normalize(Vec3& out, const Vec3& d)
     out.x = d.x * inv;
     out.y = d.y * inv;
     out.z = d.z * inv;
-}
-// @ 0x00d626d0
-bool BABY_FLEE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, int* st)
-{
-    cSPCreatureBase_s00d626d0* parent = (cSPCreatureBase_s00d626d0*)BuildingTarget(*self->FUN_00c04590()->M164());
-    if (!parent)
-        return false;
-    if (*st == 2 && self->mLoco.IsNearGoal())
-        return false;
-
-    cSPCreatureBase_s00d626d0* threat = self->GetTargetAsCreature();
-    if (!::ExtinguishTarget((::cSPCreatureBase*)threat))
-        *st = 2;
-    if (!self->FUN_00c0e0c0(0x566b36b))
-        ((CreatureBase*)self)->PlayAnimation(0x566b36b, 1, -1);
-
-    switch (*st) {
-    case 0:
-        if (self->mLoco.IsNearGoal()) {
-            RunAway(self, parent, threat);
-            *st = 1;
-        }
-        break;
-    case 1: {
-        float dThreat = DistanceBetweenBodies(self->mLoco.GetPosition(), self->mLoco.GetFootprintRadius(),
-                                              threat->mLoco.GetPosition(), threat->mLoco.GetFootprintRadius(), true);
-        float dParent = DistanceBetweenBodies(self->mLoco.GetPosition(), self->mLoco.GetFootprintRadius(),
-                                              parent->mLoco.GetPosition(), parent->mLoco.GetFootprintRadius(), true);
-        RunAway(self, parent, threat);
-        if (dThreat > dParent) {
-            *st = 2;
-            return true;
-        }
-        break;
-    }
-    case 2: {
-        float r = self->mLoco.GetFootprintRadius() * 1.25f;
-        float len = sqrtf(r * ((float)self->FUN_00c04590()->m104 * r));
-        float r2 = parent->mLoco.GetFootprintRadius() + len;
-        Vec3_s00d626d0 dirTmp, nd;
-        Vec3_s00d626d0* dir = normalized_safe(&nd, parent->mLoco.GetDirection(&dirTmp));
-        Vec3_s00d626d0 off(r2 * dir->x, r2 * dir->y, r2 * dir->z);
-        Vec3_s00d626d0 want; SubTo(want, parent->mLoco.GetPosition(), &off);
-        Vec3_s00d626d0 surf, rnd;
-        s00d626d0_sp::PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-        s00d626d0_sp::PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
-        self->MoveToPointAtSpeed(2, &rnd, 1.0f, 2.0f);
-        return true;
-    }
-    }
-    return true;
 }
 
 }

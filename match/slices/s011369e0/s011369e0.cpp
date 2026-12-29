@@ -293,16 +293,17 @@ bool __cdecl FUN_01137170(int* instance, float* settings)
 
 	const int channels = self->mOutputChannels;
 	self->mChannelsOffset = (unsigned short)((((unsigned int)self + 0x87) & ~7) - (unsigned int)self);
-	const int windowBytes = AlignSize(frames * (int)sizeof(float));
+	const int paddedWindow = frames * (int)sizeof(float) + 15;
+	TimeStretchChannel* const channel = self->Channels();
+	const int windowBytes = paddedWindow & ~15;
 	const int outputFrames = frames * 3;
 	const int outputBytes = AlignSize(outputFrames * (int)sizeof(float));
+	int total = 0;
 	self->mWindowBytes = windowBytes;
 	self->mOutputFrames = outputFrames;
 	self->mOutputBytes = outputBytes;
-	TimeStretchChannel* const channel = self->Channels();
 
 	// One allocation holds the buffers of all channels and the two windows.
-	int total = 0;
 	for (int i = 0; i < channels; i++)
 	{
 		for (int j = 0; j < 3; j++)

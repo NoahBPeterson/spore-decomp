@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0084f440 1099 TGA_info: complete; large function, cl register allocation and frame differ (handle in ebx vs esi)

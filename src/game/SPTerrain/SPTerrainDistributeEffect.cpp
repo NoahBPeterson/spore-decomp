@@ -7,6 +7,7 @@
 #include <intrin.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 
 // ---------------------------------------------------------------- external data
@@ -573,19 +574,7 @@ __declspec(noinline) bool EffectParamsRetail::IntStore(int index, const int* dat
     return true;
 }
 
-// ================================================================= 0x00f63e10
-// @ 0x00f63e10
-double SP_AngleToCos(float a)
-{
-    float s = (float)sqrt((double)(1.0f - a * a));
-    float abs_a = fabsf(a);
-    double k1 = g_quarterPi;
-    float f = (s - abs_a) / (abs_a + s + 1e-10f);
-    f = (0.9817f - f * f * 0.1963f) * f;
-    if (a >= 0.0f)
-        return k1 + f;
-    return k1 * g_angleThree - f;
-}
+double SP_AngleToCos(float a);   // 0x00f63e10
 
 // ================================================================= 0x00f63eb0
 // @ 0x00f63eb0
@@ -1373,77 +1362,71 @@ void cTerrainDistributeEffect::Shutdown()
 }
 
 // ================================================================= 0x00f667e0
+// Vector maths of the grid's update.
+static __forceinline Vector3 Minus(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline double DotD(Vector3 a, const Vector3& b) { return (double)a.x * b.x + (double)a.y * b.y + (double)a.z * b.z; }
+static __forceinline unsigned int SwizzleU(unsigned int x, unsigned int y) { return ((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 7 | g_swizzle[y & 0xf]) << 1 | g_swizzle[x & 0xf]; }
+
 // @ 0x00f667e0
+// Turns a cell and the finer cells below it on or off for the camera's place. Returns how many of them are on.
 int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
 {
-    cLevelInfo* pLevel = mLevelInfo + level;
-    int index = CellIndex(level, face, (unsigned char)x, (unsigned char)y);
-    cCell* cell = mCellData + index;
-    cTerrainMapSet_s00f66050* mapset = (cTerrainMapSet_s00f66050*)mTerrainMapSet;
-    cHeightCell* range = ((cHeightCell*)mapset->mHeightRanges->mCellData) + index;
+    cLevelInfo* const info = &mLevelInfo[level];
+    const int index = SwizzleU((uint8_t)x, (uint8_t)y) + mFaceSize * face + mLevelOffsets[level];
+    cCell* const cell = &mCellData[index];
+    const cHeightCell& range = ((cHeightCell*)((cTerrainMapSet_s00f66050*)mTerrainMapSet)->mHeightRanges->mCellData)[index];
 
-    bool changed;
-    if (cell->mMinHeight == range->mMinHeight && cell->mMaxHeight == range->mMaxHeight) {
-        changed = false;
-    } else {
-        cell->mMinHeight = range->mMinHeight;
-        changed = true;
-        cell->mMaxHeight = range->mMaxHeight;
+    bool heightsChanged;
+    if (range.mMinHeight == cell->mMinHeight && range.mMaxHeight == cell->mMaxHeight)
+        heightsChanged = false;
+    else {
+        cell->mMinHeight = range.mMinHeight;
+        heightsChanged = true;
+        cell->mMaxHeight = range.mMaxHeight;
     }
 
-    float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
-    float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
-    float height = MaxF(mCameraH, minHeight);
-    height = MinF(height, maxHeight);
+    const float minHeight = cell->mMinHeight * mHeightRange16 + mHeightBase;
+    const float maxHeight = cell->mMaxHeight * mHeightRange16 + mHeightBase;
+    const float height = SseClamp(mCameraH, minHeight, maxHeight);
 
-    float dx = mCameraPos.x - cell->mDirection.x * height;
-    float dy = mCameraPos.y - cell->mDirection.y * height;
-    float dz = mCameraPos.z - cell->mDirection.z * height;
-    float distSq = dz * dz + dy * dy + dx * dx;
-    float facingDist = (mCameraH - height) * pLevel->mActiveFacing;
+    const Vector3 toCamera = Minus(mCameraPos, cell->mDirection * height);
+    const float distance2 = toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z;
+    const float heightDistance = (mCameraH - height) * info->mActiveFacing;
 
-    float dot = cell->mDirection.z * mCameraDir.z +
-                cell->mDirection.y * mCameraDir.y +
-                cell->mDirection.x * mCameraDir.x;
+    const float cosAngle = Dot(mCameraDir, cell->mDirection);
+    float angle = (float)(SP_AngleToCos(cosAngle) - sqrt(2.0) * (1.0 / (double)(1 << level)) * g_quarterPi);
+    angle = SseMaxZero(angle);
+    const float arc = height * angle;
+    const float childDistance = (float)sqrt((double)(arc * arc + heightDistance * heightDistance));
 
-    double angle = SP_AngleToCos(dot);
-    float cone = (float)(angle - g_two_d * (1.0 / (double)(1 << level)) * g_quarterPi);
-    if (cone < 0.0f)
-        cone = 0.0f;
-    float facing = g_one - dot / (float)(sqrt(distSq) + g_angleEpsilon) * g_one;
+    const double inverse = 1.0 / (sqrt((double)distance2) + g_angleEpsilon);
+    const float facing = g_one - g_one * (float)(DotD(cell->mDirection, toCamera) * inverse);
 
-    bool active;
-    bool slotActive = cell->mActiveSlot >= 0;
-    if (pLevel->mActiveDist * pLevel->mActiveDist < distSq ||
-        pLevel->mChildActiveFacing < facing) {
-        active = false;
-        if (slotActive)
-            DeactivateCell(cell);
-    } else {
-        active = true;
-        if (!slotActive)
-            ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
-        else if (changed)
-            RefreshCell(cell, level, face, x, y, 2);
-    }
+    const bool wasActive = cell->mActiveSlot >= 0;
+    const bool active = info->mActiveDist * info->mActiveDist >= distance2 && info->mChildActiveFacing >= facing;
+    if (active && !wasActive)
+        ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
+    else if (!active && wasActive)
+        DeactivateCell(cell);
+    else if (heightsChanged && wasActive)
+        RefreshCell(cell, level, face, x, y, 2);
 
-    float width = height * cone;
-    float childDist = (float)sqrt(width * width + facingDist * facingDist);
-
-    if (cell->mActiveChildren > 0 ||
-        (pLevel->mChildActiveDist >= childDist && pLevel->mExtra >= facing)) {
-        if (level + 1 < 5) {
-            unsigned x2 = x * 2;
-            unsigned y2 = y * 2;
+    if (cell->mActiveChildren > 0 || (info->mChildActiveDist >= childDistance && info->mExtra >= facing)) {
+        ++level;
+        if (level < 5) {
             cell->mActiveChildren = 0;
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2 + 1);
-            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2 + 1);
+            y *= 2;
+            x *= 2;
+            cell->mActiveChildren += UpdateCell(level, face, x, y);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y);
+            cell->mActiveChildren += UpdateCell(level, face, x, y + 1);
+            cell->mActiveChildren += UpdateCell(level, face, x + 1, y + 1);
         }
     }
-    return cell->mActiveChildren + (active ? 1 : 0);
+    return active ? cell->mActiveChildren + 1 : cell->mActiveChildren;
 }
+
 
 // ================================================================= 0x00f66ba0
 inline float Sq(float v) { return v * v; }

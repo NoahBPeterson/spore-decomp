@@ -23,6 +23,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/cRTTCapture.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Mesh.h"
 #include "rw/graphics/IndexBuffer.h"
@@ -44,6 +45,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "rw/graphics/VertexDescriptor.h"
 #include "rw/graphics/ActiveState.h"
 #include "rw/core/arena/Arena.h"
+#include "rw/core/arena/ArenaExportedObject.h"
 #include "SP/cTextRenderer.h"
 #include "SP/cEffectsRendererSystem.h"
 #include "eastl/memory.h"
@@ -756,10 +758,6 @@ struct Vector3 {
     Vector3 operator-() const { return Vector3(-x, -y, -z); }
 };
 struct DispatchData { void* p0; void* p1; void* p2; };
-struct ExportedObject {
-    int   mType;   // +0x00
-    void* mpData;  // +0x04
-};
 // eastl::fixed_vector as the effects models use it: the elements start in the object's own buffer.
 template <class T, unsigned N>
 struct FixedModelVector : evec<T> {
@@ -785,6 +783,7 @@ struct ModelBoundingBox {
     cSPVector3 mMin;                                 // +0x00
     cSPVector3 mMax;                                 // +0x0c
     ModelBoundingBox() { MakeEmpty(); }
+    ModelBoundingBox(float x0, float y0, float z0, float x1, float y1, float z1) : mMin(x0, y0, z0), mMax(x1, y1, z1) {}
     void MakeEmpty()
     {
         const float fMax = g1533c74;
@@ -806,7 +805,6 @@ public:
     void Reset();                                                         // 6edb10
     void UpdateFromResource(int* res);                                    // 6edbc0
     char Update();                                                        // 6ee140
-    void ComputeRadius();
 };
 struct SetDesc;
 struct cEffectsResources;
@@ -853,18 +851,6 @@ struct cEffectsKeyedList {
     UIntVecInl mIds;      // +0x10
     int ActivateByKey(unsigned a, unsigned b);   // 6ed440
 };
-void cEffectsModel::ComputeRadius()
-{
-    float bx = mBounds.mMax.x, by = mBounds.mMax.y, bz = mBounds.mMax.z;
-    float nx = -mBounds.mMin.x, ny = -mBounds.mMin.y, nz = -mBounds.mMin.z;
-    float xf = (bx <= nx) ? nx : bx;
-    float yf = (by <= ny) ? ny : by;
-    float zf = (bz <= nz) ? nz : bz;
-    float m = (yf <= xf) ? xf : yf;
-    if (m <= zf && zf != m)
-        m = zf;
-    mBoundingRadius = m;
-}
 // ---- items of slice s006ed2c0 end
 
 // ---- items of slice s006ef990 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1507,7 +1493,7 @@ struct E5 {
     __forceinline void r7c4ba0(float a) { Viewer()->SetNearClip(a); }
     __forceinline void r7c4bc0(float a) { Viewer()->SetFarClip(a); }
     __forceinline void r41cb40(void* a) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)a); }
-    void  r76c210(int);
+    __forceinline void r76c210(int replyMessage) { ((SP::cRTTCapture*)this)->TakeSnapshot(replyMessage); }
     void  r76ba30(int, int, int, int, int, int, int, int, int, int, int, int);
     __forceinline void r7c50b0(int a, int b, int c) { Viewer()->Copy((const SP::cViewer*)a, b != 0, c != 0); }
 };
@@ -7016,73 +7002,161 @@ __declspec(noinline) void cEffectsModel::Reset()
     ((il2c_m2_006edb10*)((int)((int)this + 112)))->f_s006edb10();
 }
 
+// The constructors RenderWare inlines for a stack ArenaExportedObject.
+inline rw::Resource::Resource(void* const& p)
+{
+    memset(m_baseResources, 0, sizeof(m_baseResources));
+    m_baseResources[0] = p;
+}
+inline rw::BaseResourceDescriptor::BaseResourceDescriptor(unsigned int size, unsigned int alignment)
+    : m_size(size), m_alignment(alignment) {}
+inline rw::ResourceDescriptor::ResourceDescriptor(rw::BaseResourceDescriptorType<0> const& memory) { m_baseResourceDescriptors[0] = memory; }
+inline rw::core::arena::ArenaExportedObject::ArenaExportedObject()
+    : typeId(0), ptr(0), resource(0), resourceDescriptor(static_cast<const rw::BaseResourceDescriptorType<0>&>(rw::BaseResourceDescriptor(0, 1))) {}
+inline rw::core::arena::ArenaExportedObject::~ArenaExportedObject() {}
+
+struct IModelResource {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Destroy();
+    virtual void* AsInterface(unsigned int typeID);   // +0x0c
+};
+// A RenderWare arena that holds the meshes and their bounding boxes.
+struct ArenaModelResource : IRefCounted {
+    char   mReserved04[0x18 - 0x04];
+    Arena* mpArena;                                   // +0x18
+};
+// Meshes, materials and optional third values as parallel arrays.
+struct ListModelResource : IRefCounted {
+    char  mReserved04[0x18 - 0x04];
+    int*  mpMeshesBegin;                              // +0x18
+    int*  mpMeshesEnd;                                // +0x1c
+    char  mReserved20[0xb8 - 0x20];
+    int*  mpMaterials;                                // +0xb8
+    char  mReservedBC[0xf4 - 0xbc];
+    int*  mpExtrasBegin;                              // +0xf4
+    int*  mpExtrasEnd;                                // +0xf8
+    char  mReservedFC[0x11c - 0xfc];
+    ModelBoundingBox mBounds;                         // +0x11c
+};
+struct IModelMaterialManager {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void* GetMaterial(unsigned int id);                                        // +0x28
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual unsigned int GetIDFromCompiledState(void* state, IRefCounted* resource);   // +0x40
+};
+struct ArenaMesh {
+    void* mpMesh;                                     // +0x00
+    void* mpUnknown04;                                // +0x04
+    void* mpState;                                    // +0x08
+};
+// One element of a vector, read through a copy of the whole vector.
+struct ArenaVectorElement {
+    const __m128* mpVector;
+    int mIndex;
+    ArenaVectorElement(const __m128& vector, int index) : mpVector(&vector), mIndex(index) {}
+    operator float() const
+    {
+        __declspec(align(16)) float elements[4];
+        _mm_store_ps(elements, *mpVector);
+        return elements[mIndex];
+    }
+};
+struct ArenaVector {
+    __m128 mV;
+    ArenaVectorElement GetX() const { return ArenaVectorElement(mV, 0); }
+    ArenaVectorElement GetY() const { return ArenaVectorElement(mV, 1); }
+    ArenaVectorElement GetZ() const { return ArenaVectorElement(mV, 2); }
+};
+struct ArenaBoundingBox {
+    ArenaVector mMin;                                 // +0x00
+    ArenaVector mMax;                                 // +0x10
+};
+static inline void IncludeBox(ModelBoundingBox& box, const cSPVector3& lower, const cSPVector3& upper)
+{
+    if (box.mMin.x > lower.x) box.mMin.x = lower.x;
+    if (upper.x > box.mMax.x) box.mMax.x = upper.x;
+    if (box.mMin.y > lower.y) box.mMin.y = lower.y;
+    if (upper.y > box.mMax.y) box.mMax.y = upper.y;
+    if (box.mMin.z > lower.z) box.mMin.z = lower.z;
+    if (upper.z > box.mMax.z) box.mMax.z = upper.z;
+}
+
+static __forceinline void PushDispatchData(VecC& list, const DispatchData& data)
+{
+    int* const p = list.e;
+    if (p < list.cap) {
+        list.e = p + 3;
+        if (p)
+            *(DispatchData*)p = data;
+    } else {
+        list.DoInsert(p, (int*)&data);
+    }
+}
+
+// Fills the model from a loaded resource: its meshes with their materials, and its bounds.
 // @ 0x006edbc0
 __declspec(noinline) void cEffectsModel::UpdateFromResource(int* res)
 {
-    if (res == 0)
+    IModelResource* const resource = (IModelResource*)res;
+    if (!resource)
         return;
-    int* obj = (int*)((TFp_i)VTSLOT(res, 0x0c))(res, 0x2f4e681b);
-    if (obj == 0) {
-        // material-copy path (tag 0xe6bce5)
-        int* mat = (int*)((TFp_i)VTSLOT(res, 0x0c))(res, 0xe6bce5);
-        if (mat == 0)
-            return;
-        AddResourceRef((IRefCounted*)mat);
-        int count = (int)((mat[0x1c / 4] - mat[0x18 / 4]) >> 2);
-        if (mat[0xf4 / 4] == mat[0xf8 / 4]) {
-            int* aa = (int*)mat[0x18 / 4];
-            int* bb = (int*)mat[0xb8 / 4];
-            for (int j = 0; j < count; ++j)
-                ((S8*)this)->mdd0(aa[j], bb[j]);
-        } else {
-            int* aa = (int*)mat[0x18 / 4];
-            int* bb = (int*)mat[0xb8 / 4];
-            int* cc = (int*)mat[0xf4 / 4];
-            for (int j = 0; j < count; ++j)
-                ((S8*)this)->me30(aa[j], bb[j], cc[j]);
-        }
-        int* src = (int*)((char*)mat + 0x11c);
-        mBounds.mMin = cSPVector3(((float*)src)[0], ((float*)src)[1], ((float*)src)[2]);
-        mBounds.mMax = cSPVector3(((float*)src)[3], ((float*)src)[4], ((float*)src)[5]);
-    } else {
-        // arena exported-object path (tag 0x2f4e681b)
-        Arena* arena = (Arena*)obj[0x18 / 4];
-        int n = arena->GetNumExportedObjects();
-        const float f = 3.402823466e38f;
-        mBounds.mMin = cSPVector3(f, f, f);
-        mBounds.mMax = cSPVector3(-f, -f, -f);
-        AddResourceRef((IRefCounted*)obj);
-        for (int i = 0; i < n; ++i) {
-            ExportedObject out;
-            arena->GetExportedObjectByIndex(i, (rw::core::arena::ArenaExportedObject*)&out);
-            if (out.mType == 0x2001a) {
-                float* d = (float*)out.mpData;
-                void* mm = (IMatMgr*)SP::MaterialManager();
-                void* v = ((TFp_pp)VTSLOT(mm, 0x40))(mm, *(void**)&d[2], obj);
-                void* mm2 = (IMatMgr*)SP::MaterialManager();
-                void* p = ((TFp_p)VTSLOT(mm2, 0x28))(mm2, v);
-                DispatchData dd;
-                dd.p0 = *(void**)&d[0];
-                dd.p1 = p;
-                dd.p2 = 0;
-                mDispatchData.push_back(dd);
-            } else if (out.mType == 0x80005) {
-                float* d = (float*)out.mpData;
-                if (mBounds.mMin.x > d[0]) mBounds.mMin.x = d[0];
-                if (d[4] > mBounds.mMax.x) mBounds.mMax.x = d[4];
-                if (mBounds.mMin.y > d[1]) mBounds.mMin.y = d[1];
-                if (d[5] > mBounds.mMax.y) mBounds.mMax.y = d[5];
-                if (mBounds.mMin.z > d[2]) mBounds.mMin.z = d[2];
-                if (d[6] > mBounds.mMax.z) mBounds.mMax.z = d[6];
+    ArenaModelResource* const arenaResource = (ArenaModelResource*)resource->AsInterface(0x2f4e681b);
+    if (arenaResource) {
+        Arena* const arena = arenaResource->mpArena;
+        const int count = arena->GetNumExportedObjects();
+        mBounds.MakeEmpty();
+        AddResourceRef(arenaResource);
+        for (int i = 0; i < count; ++i) {
+            rw::core::arena::ArenaExportedObject object;
+            arena->GetExportedObjectByIndex(i, &object);
+            switch (object.typeId) {
+            case 0x80005: {
+                const ArenaBoundingBox* const box = (const ArenaBoundingBox*)object.ptr;
+                IncludeBox(mBounds, cSPVector3(box->mMin.GetX(), box->mMin.GetY(), box->mMin.GetZ()),
+                    cSPVector3(box->mMax.GetX(), box->mMax.GetY(), box->mMax.GetZ()));
+                break;
+            }
+            case 0x2001a: {
+                const ArenaMesh* const mesh = (const ArenaMesh*)object.ptr;
+                void* const drawable = mesh->mpMesh;
+                void* const state = mesh->mpState;
+                const unsigned int id = ((IModelMaterialManager*)SP::MaterialManager())->GetIDFromCompiledState(state, arenaResource);
+                void* const material = ((IModelMaterialManager*)SP::MaterialManager())->GetMaterial(id);
+                DispatchData data = { drawable, material, 0 };
+                PushDispatchData(*(VecC*)&mDispatchData, data);
+                break;
+            }
             }
         }
-        if (mBounds.mMin.x == f) {
-            float one = g_one;
-            mBounds.mMin = cSPVector3(g_arenaBound[0] - one, g_arenaBound[1] - one, g_arenaBound[2] - one);
-            mBounds.mMax = cSPVector3(g_arenaBound[0] + one, g_arenaBound[1] + one, g_arenaBound[2] + one);
+        if (mBounds.mMin.x == g1533c74) {
+            const float margin = 1.0f;
+            mBounds.mMin.x = g_arenaBound[0] - margin;
+            mBounds.mMin.y = g_arenaBound[1] - margin;
+            mBounds.mMin.z = g_arenaBound[2] - margin;
+            mBounds.mMax.x = g_arenaBound[0] + margin;
+            mBounds.mMax.y = g_arenaBound[1] + margin;
+            mBounds.mMax.z = g_arenaBound[2] + margin;
+        }
+        mBoundingRadius = LargestExtent(mBounds);
+    } else {
+        ListModelResource* const list = (ListModelResource*)resource->AsInterface(0xe6bce5);
+        if (list) {
+            AddResourceRef(list);
+            if (list->mpExtrasBegin != list->mpExtrasEnd) {
+                const int count = list->mpMeshesEnd - list->mpMeshesBegin;
+                for (int i = 0; i < count; ++i)
+                    ((S8*)this)->me30(list->mpMeshesBegin[i], list->mpMaterials[i], list->mpExtrasBegin[i]);
+            } else {
+                const int count = list->mpMeshesEnd - list->mpMeshesBegin;
+                for (int i = 0; i < count; ++i)
+                    ((S8*)this)->mdd0(list->mpMeshesBegin[i], list->mpMaterials[i]);
+            }
+            mBounds = list->mBounds;
+            mBoundingRadius = LargestExtent(mBounds);
         }
     }
-    ComputeRadius();
 }
 
 // @ 0x006ee140
@@ -7183,6 +7257,7 @@ struct LockedVertexBuffer : ::VertexBufferLock {
     VertexBuffer_s006eed00* mpVB;
     __forceinline void GetElementIterator(VertexElementIterator& out, int element) { GetElementStream((int*)&out, element); }   // 0x011f9ae0
 };
+inline unsigned char StrideOf(const VertexDescriptor* desc) { return desc->m_stride; }
 class VertexBuffer_s006eed00 { public:
     VertexDescriptor* m_desc;
     void* m_d3dVB;
@@ -7194,8 +7269,7 @@ class VertexBuffer_s006eed00 { public:
     {
         if (count == 0)
             count = m_numVertices;
-        uint8_t stride = m_desc->m_stride;
-        void* p = Lock(flags, (m_base + first) * stride, stride * count);
+        void* p = Lock(flags, (m_base + first) * StrideOf(m_desc), count * StrideOf(m_desc));
         if (p == 0)
             return 0;
         out.mpData = p;
@@ -7204,6 +7278,7 @@ class VertexBuffer_s006eed00 { public:
     }
 };
 typedef VertexBuffer_s006eed00 VertexBuffer;
+static __forceinline void SetIterator(VertexElementIterator& out, void* data, const VertexDescriptor* desc) { out.mpData = (char*)data; out.mStride = desc->m_stride; }
 struct LockedIndexBuffer {
     uint16_t* mpData;
     uint32_t mFormat;
@@ -7238,28 +7313,13 @@ public:
     virtual void v20(); virtual void v24();
     virtual cMaterial* GetMaterial(uint32_t id);   // +0x28
 };
-struct cBoundingBox_s006eed00 {
-    Vector3 mLower;
-    Vector3 mUpper;
-    cBoundingBox_s006eed00(float x0, float y0, float z0, float x1, float y1, float z1)
-        : mLower(x0, y0, z0), mUpper(x1, y1, z1) {}
-};
-typedef cBoundingBox_s006eed00 cBoundingBox;
-class cEffectsModel {
-public:
-    void* vftable;
-    int mnRefCount;   // +0x4
-    uint32_t mPad[0x24];   // retail size 0x98
-    cEffectsModel(int count, Mesh** meshes, cMaterial** materials, const cBoundingBox& bbox);   // 0x006ed8d0
-    void AddRef() { mnRefCount++; }
-};
 } // namespace SP
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
 namespace {
 
 // @ 0x006eed00
-__declspec(noinline) SP::cEffectsModel* CreateTestModel()
+__declspec(noinline) cEffectsModel* CreateTestModel()
 {
     rw::graphics::VertexDescriptor* pDesc = GetVertexDescriptor("V3FN3F");
     VertexBuffer* pVB = CreateVertexBuffer(pDesc, 24, 0, 0);
@@ -7268,8 +7328,7 @@ __declspec(noinline) SP::cEffectsModel* CreateTestModel()
     pVB = pVB->Lock(2, lock);
 
     rw::graphics::VertexElementIterator pos;
-    pos.mpData = (char*)lock.mpData;
-    pos.mStride = lock.mpVB->m_desc->m_stride;
+    rw::graphics::SetIterator(pos, lock.mpData, lock.mpVB->m_desc);
     rw::graphics::VertexElementIterator nrm;
     lock.GetElementIterator(nrm, 1);
 
@@ -7329,15 +7388,18 @@ __declspec(noinline) SP::cEffectsModel* CreateTestModel()
     idx[30] = 20; idx[31] = 21; idx[32] = 22; idx[33] = 22; idx[34] = 21; idx[35] = 23;
     pIB->Unlock(&ilock);
 
-    Mesh* pMesh = (Mesh*)::CreateMesh(1);
-    pMesh->SetIndexBuffer((::rw::graphics::IndexBuffer_s011f8bc0*)pIB);
-    pMesh->SetNumIndices(pIB->m_numIndices);
-    pMesh->SetVertexBuffer(0, pVB);
+    Mesh* const mesh = (Mesh*)::CreateMesh(1);
+    Mesh* pMesh = mesh;
+    mesh->SetIndexBuffer((::rw::graphics::IndexBuffer_s011f8bc0*)pIB);
+    const uint32_t numIndices = pIB->m_numIndices;
+    mesh->SetNumIndices(numIndices);
+    mesh->SetVertexBuffer(0, pVB);
 
     SP::cMaterial* pMaterial = ((SP::IMaterialManager*)::SP::MaterialManager())->GetMaterial(0x9473a597);
 
-    SP::cEffectsModel* pModel = new ("Graphics", 0, 0, 0, 0) SP::cEffectsModel(1, &pMesh, &pMaterial,
-        SP::cBoundingBox(-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f));
+    // the constructor's body above shows cl that it keeps neither &pMaterial nor the box
+    cEffectsModel* pModel = new ("Graphics", 0, 0, 0, 0) cEffectsModel(1, (int*)&pMesh, (int*)&pMaterial,
+        ModelBoundingBox(-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f));
     pModel->AddRef();
     return pModel;
 }

@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00cfbc10  3862  SP::cCivModeStrategy::ContinueLoading: complete /O2 source, all 10 states (326/326 calls incl. 56 virtual); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc); register allocation, frame size (0x1dc vs 0x164) and block order differ (source kept in match/slices/s00cfbc10/s00cfbc10.cpp)
-00cfd3a0 1861 SP::cCivModeStrategy::HandleMessage: complete, all 21 message cases (190/190 calls, same targets/vcall slots/ids in order); block placement of the UnlockSea/Air body, register allocation and frame (0x78) layout differ; cEditorResult offsets fixed (editor id +0xc, reason +0x14, cancelled +0x44), Vector3 copy compiles to integer moves where retail uses x87 fld/fstp

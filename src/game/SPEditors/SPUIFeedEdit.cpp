@@ -2240,7 +2240,7 @@ struct Panel_s00ed_6720 {                                       // primary objec
     int  GetKey();                                   // 0x00ed4e30
 };
 extern "C" int __cdecl FUN_00ed4f50(void* p);                    // 0x00ed4f50
-int* __cdecl FUN_00ed29b0(void* begin, void* end, void* key, char c);   // 0x00ed29b0
+int* __cdecl FUN_00ed29b0(int* first, int* last, int* key);   // 0x00ed29b0
 // ---- items of slice s00ed6720 end
 
 // local views of those objects: each method forwards to the definition
@@ -5729,8 +5729,10 @@ BigElem* BigVector::InsertAt(BigElem* pos, BigElem* value)
 // @ 0x00ed37c0
 ElemB* RecordMap::Find(int* key)
 {
+    // The caller also passes its comparison object. The search uses only the first three arguments.
+    typedef int* (__cdecl *Search)(void*, void*, void*, char);
     ElemB* end = mpEnd;
-    ElemB* pos = (ElemB*)FUN_00ed29b0(mpBegin, end, key, flags);
+    ElemB* pos = (ElemB*)((Search)FUN_00ed29b0)(mpBegin, end, key, flags);
     if (pos != end && *key >= *(int*)pos) {
         // Stock cl merges these return arms after assigning registers.
         if (reinterpret_cast<unsigned int>(end) & 0x100)
@@ -5747,9 +5749,9 @@ ElemB* RecordMap::Find(int* key)
     const volatile int& insertionKey = scratch.tmp.mKey;
     int k = insertionKey;
     if (pos != end && k < *(int*)pos)
-        pos = (ElemB*)FUN_00ed29b0(mpBegin, pos, &scratch.tmp.mKey, flags);
+        pos = (ElemB*)((Search)FUN_00ed29b0)(mpBegin, pos, &scratch.tmp.mKey, flags);
     else
-        pos = (ElemB*)FUN_00ed29b0(pos, end, &scratch.tmp.mKey, flags);
+        pos = (ElemB*)((Search)FUN_00ed29b0)(pos, end, &scratch.tmp.mKey, flags);
 
     if (pos == end || k < *(int*)pos)
         pos = InsertAt(pos, &scratch.tmp.mKey);
@@ -8959,3 +8961,94 @@ char kPosseDatum[24] = { 86, -46, 88, 27, 91, -87, 16, 5, 0, 65, 70, 64, -126, 1
 
 // Globals this file owns
 extern "C" unsigned char g_016065dc[16] = {0};   // 0x016065dc
+
+// Scenario loading uses the same sorted cast map as the editor.
+#include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "Scenario.h"
+
+extern void* g_15af500;
+bool fn278f0(int*);
+
+inline E27e0_s2e7d0& V27e8_s2e7d0::lookup(int& id)
+{
+    return *(E27e0_s2e7d0*)((RecordMap*)this)->Find(&id);
+}
+
+// @ 0x00f2f830
+bool Scenario::SerializeAll(void* input)
+{
+    SP::cIObjectDatabaseIStream& stream = *(SP::cIObjectDatabaseIStream*)input;
+    SP::cDataSerializerGeneric* desc = (SP::cDataSerializerGeneric*)&g_15af500;
+    SP::cVarListSerializer serializer(this, desc, SP::cVarListSerializer::kSignature);
+    bool ok = serializer.Serialize(stream);
+
+    V27e8_s2e7d0& records = cast;
+    if (records.empty()) {
+        records.set_capacity(legacyCast.size());
+        int i = 0;
+        int n = legacyCast.size();
+        for (; i < n; ++i) {
+            ((ElemB*)&records.lookup(i))->CopyCtor((ElemB*)&legacyCast[i]);
+        }
+        legacyCast.clear();
+    }
+
+    ScenarioOldAssets& oldAssets = legacyAssets;
+    if (assets.empty() && oldAssets.first != oldAssets.last) {
+        assets.resize(legacyAssets.size());
+        // The original clears the old range inside the loop and retains its initial count.
+        const int oldSize = legacyAssets.size();
+        int end = oldSize;
+        for (int i = 0; i < end; ++i) {
+            assets[i].key = legacyAssets[i];
+            legacyAssets.clear();
+        }
+    }
+
+    // Very old saves need both conversions, in order.
+    if (stream.GetGameSerializationVersion() <= 5) {
+        for (int i = 0; i < 5; ++i) {
+            if (acts.size() == i) break;
+            ScenarioAct& act = acts[i];
+            for (int j = 0; j < 3; ++j) {
+                if (act.goals.size() == j) break;
+                ScenarioGoal& goal = act.goals[j];
+                if (goal.kind == 2 && !fn278f0((int*)&records.lookup(goal.id).role(i).messages))
+                    records.lookup(goal.id).role(i).messages = goal.messages;
+            }
+        }
+    }
+
+    if (stream.GetGameSerializationVersion() <= 14) {
+        for (int i = 0; i < 5; ++i) {
+            if (acts.size() == i) break;
+            ScenarioAct& act = acts[i];
+            for (int j = 0; j < 3; ++j) {
+                if (act.goals.size() == j) break;
+                ScenarioGoal& goal = act.goals[j];
+                if (goal.kind == 2 && !fn278f0((int*)&records.lookup(goal.id).role(i).messages)) {
+                    goal.messages = records.lookup(goal.id).role(i).messages;
+                    Vec44_dfcb00& old = records.lookup(goal.id).role(i).messages;
+                    old.erase(old.first, old.last);
+                }
+            }
+        }
+    }
+
+    if (stream.GetGameSerializationVersion() < 14) {
+        for (int n = 0; n < 4; ++n)
+            flags[n] = oldFlag != 0;
+        oldFlag = 0;
+    }
+
+    if (stream.GetGameSerializationVersion() < 15) {
+        key = legacyKey;
+        parts[0] = legacyParts[0];
+        parts[1] = legacyParts[1];
+        legacyKey = ScenarioAssetKey();
+        legacyParts[0] = -1;
+        legacyParts[1] = -1;
+    }
+    return ok;
+}

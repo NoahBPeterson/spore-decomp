@@ -3,7 +3,6 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?Dispatch@JobList_s00760ad0@@QAEXPAX000@Z  00760ad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??4Elem3_s760ea0@@QAEAAU0@ABU0@@Z  00760b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?copy_triples@@YAPAURefTriple_s760ba0@@PAU1@00@Z  00760ba0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00760000.cpp  ??0Poly2_s760c00@@QAE@XZ  00760c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?InsertAux@ElementVector@port_00760ca0@@QAEXPAUElement@2@ABU32@@Z  00760ca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?insert@Vec3_s760ea0@@QAEPAUElem3_s760ea0@@PAU2@ABU2@@Z  00760ea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??1BObjFns@@QAE@XZ  00760f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -54,3 +53,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  __unwindfunclet$?WriteResourceGameModel@cGraphicsResourceFactory_s0076_89a0@SP@@QAE_NPAUModel@@PAUStream@@@Z$0  01213200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?TakeCubeSnapshot@cRTTCapture@@QAEXIPBV?$Vector3Template@M$0A@@fpu@math@rw@@_NI111PBD1011@Z  0076ba30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?HandleMessage@cRTTCapture@@UAE_NIPAX@Z  0076c7c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?Init@Viewer76@@QAEXABUcRenderTargetRectID@SP@@PAX11HHPBDH_NH3@Z  0076b460  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
