@@ -2837,12 +2837,6 @@ struct MenuTextKey {
     uint32_t mKey;
     uint32_t mPage;
 };
-struct MenuTextIds {
-    uint32_t mId0;
-    uint32_t mId1;
-    uint32_t mId2;
-    uint32_t mId3;
-};
 struct cNotifyAttackListenerBase {
     void* mpVTable;                      // +0x00
     uint8_t mFlag04;                     // +0x04, cleared by base constructor
@@ -16232,152 +16226,138 @@ void cGalaxyGameEntryUIStateMachine_s00de_d5a0::ShowPlanetModel()
 }
 
 // @ 0x00ded920
+// The mouse enters (nMode 0) or leaves (nMode 1) a button of the menu. Entering shows the button's page in place of the
+// general description and sets its text, which differs for a button that is switched off; leaving hides the page again.
 void cGalaxyGameEntryUIStateMachine_s00de_d5a0::PickStarForEditorToGameFlow(uint32_t nID, int32_t nMode)
 {
     if (!mpEditorFlow)
         return;
 
-    MenuTextIds ids = { 0, 0, 0, 0x2b7a0311 };
-    bool bWorldFlag = IsWorldLayoutFlagSet(2);
-
-    if (!bWorldFlag || nMode != 0) {
-        if (nMode != 1)
-            return;
-
-        uint32_t nWindowId = 0;
-        if (nID < 0x54045cf) {
-            switch (nID) {
-            case 0x53f06e1: nWindowId = 0x5b218d0; break;
-            case 0x53f06ee: nWindowId = 0x5b218c8; break;
-            case 0x53f06f5: nWindowId = 0x5adf8e1; break;
-            case 0x53f06fc: nWindowId = 0x5adf8e0; break;
-            case 0x53f0707: nWindowId = 0x5b218d8; break;
-            default: break;
+    // Four variables, not one struct, and in this order: that decides the stack layout.
+    uint32_t nDisabledKey = 0;
+    uint32_t nKey = 0;
+    uint32_t nLabel = 0;
+    uint32_t nSource = nID;
+    uint32_t nDisabledTable = 0x2b7a0311;
+    uint32_t nPage = 0;
+    if (IsWorldLayoutFlagSet(2) && nMode == 0) {
+        switch (nID) {
+        case 0x53f06e1:
+            nSource = 0x53f06e1;
+            nPage = 0x5b218d0;
+            nDisabledKey = 0x5b08708;
+            nKey = 0x5b08708;
+            nLabel = 0x668e2b7;
+            break;
+        case 0x53f06ee:
+            nPage = 0x5b218c8;
+            nDisabledKey = 0x5b08709;
+            nKey = 0x65f8fbc;
+            nLabel = 0x668e2b8;
+            break;
+        case 0x53f06f5:
+            nPage = 0x5adf8e1;
+            nDisabledKey = 0x5b08710;
+            nKey = 0x65f8fc5;
+            nLabel = 0x668e2b9;
+            break;
+        case 0x53f06fc:
+            nPage = 0x5adf8e0;
+            nDisabledKey = 0x5b08711;
+            nKey = 0x65f8fd0;
+            nLabel = 0x668e2ba;
+            break;
+        case 0x53f0707:
+            nPage = 0x5b218d8;
+            if (IsWorldLayoutFlagSet(2)) {
+                nKey = 0x65f8fdb;
+                nDisabledKey = 0x7a7b627;
+                nDisabledTable = 0x3dade1bb;
+            } else {
+                nKey = 0x65f8fdb;
+                nDisabledKey = 0x5b08712;
             }
-        } else if (nID > 0x54045cf) {
-            switch (nID) {
-            case 0x54045e4: nWindowId = 0x5b69a70; break;
-            case 0x5404618: nWindowId = 0x5b69a72; break;
-            default: break;
-            }
+            nLabel = 0x668e2bb;
+            break;
+        case 0x54045ce:
+            if (mpEditorFlow->mpField4C)
+                mLayout.FindWindowByID(0x5b69a71, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x54045e3:
+            if (mpEditorFlow->mpField64)
+                mLayout.FindWindowByID(0x5b69a70, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x5404617:
+            if (mpEditorFlow->mpField70)
+                mLayout.FindWindowByID(0x5b69a72, true)->SetFlag(1, true);
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
+        case 0x5951103:
+            if (mFlowState == 0xb)
+                KillSetiEffects((u32)0x5e8e9d0a, (u32)GetRecorderState());
+            break;
+        case 0x6775e1f:
+        case 0x6775e20:
+        case 0x6775e21:
+        case 0x6775e22:
+        case 0x6775e23:
+            KillSetiEffects((u32)0xd607a5a7, (u32)GetRecorderState());
+            break;
         }
 
-        if (nWindowId != 0) {
-            EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(nWindowId, true);
-            if (pPage)
-                pPage->SetFlag(1, false);
-        }
         EA::UTFWin::IWindow* pDescription = mLayout.FindWindowByID(0x5b82168, true);
-        if (pDescription)
-            pDescription->SetFlag(1, true);
-        return;
-    }
+        if (nPage != 0) {
+            cAudioSystemAT* const pAudio = GetSystemAT();
+            KillSetiEffects((u32)0xd607a5a7, (u32)(pAudio ? pAudio->GetHandle() : 0));
+            if (pDescription)
+                pDescription->SetFlag(1, false);
 
-    uint32_t nSelectedWindow = 0;
-
-    if (nID < 0x54045cf) {
-        if (nID != 0x54045ce) {
-            switch (nID) {
-            case 0x53f06e1:
-                nSelectedWindow = 0x5b218d0;
-                ids.mId0 = 0x5b08708;
-                ids.mId1 = 0x5b08708;
-                ids.mId2 = 0x668e2b7;
-                break;
-            case 0x53f06ee:
-                nSelectedWindow = 0x5b218c8;
-                ids.mId0 = 0x5b08709;
-                ids.mId1 = 0x65f8fbc;
-                ids.mId2 = 0x668e2b8;
-                break;
-            case 0x53f06f5:
-                nSelectedWindow = 0x5adf8e1;
-                ids.mId0 = 0x5b08710;
-                ids.mId1 = 0x65f8fc5;
-                ids.mId2 = 0x668e2b9;
-                break;
-            case 0x53f06fc:
-                nSelectedWindow = 0x5adf8e0;
-                ids.mId0 = 0x5b08711;
-                ids.mId1 = 0x65f8fd0;
-                ids.mId2 = 0x668e2ba;
-                break;
-            case 0x53f0707:
-                nSelectedWindow = 0x5b218d8;
-                ids.mId1 = 0x65f8fdb;
-                if (IsWorldLayoutFlagSet(2)) {
-                    ids.mId0 = 0x7a7b627;
-                    ids.mId3 = 0x3dade1bb;
+            bool bDisabled = false;   // the name is a guess: bit 1 of the button's flags
+            {
+                EA::UTFWin::IWindow* const pSource = mLayout.FindWindowByID(nSource, true);
+                if (pSource)
+                    bDisabled = (pSource->GetFlags() >> 1) & 1;
+            }
+            {
+                EA::UTFWin::IWindow* const pPage = mLayout.FindWindowByID(nPage, true);
+                if (pPage)
+                    pPage->SetFlag(1, true);
+            }
+            EA::UTFWin::IWindow* const pLabel = mLayout.FindWindowByID(nLabel, true);
+            if (pLabel) {
+                if (bDisabled) {
+                    SP::cString text(nDisabledTable, nDisabledKey, 0);
+                    pLabel->SetText(text.c_str());
                 } else {
-                    ids.mId0 = 0x5b08712;
+                    SP::cString text(0x2b7a0311, nKey, 0);
+                    pLabel->SetText(text.c_str());
                 }
-                ids.mId2 = 0x668e2bb;
-                break;
-            default:
-                break;
             }
         } else {
-            if (mpEditorFlow->mpField4C) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a71, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
+            if (pDescription)
+                pDescription->SetFlag(1, true);
         }
-    } else if (nID > 0x5951103) {
-        if (nID >= 0x6775e1f && nID <= 0x6775e23)
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
-    } else if (nID != 0x5951103) {
-        if (nID == 0x54045e3) {
-            if (mpEditorFlow->mpField64) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a70, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
-        } else if (nID == 0x5404617) {
-            if (mpEditorFlow->mpField70) {
-                EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(0x5b69a72, true);
-                if (pPage)
-                    pPage->SetFlag(1, true);
-            }
-            KillSetiEffects(0xd607a5a7, GetRecorderState());
+    } else if (nMode == 1) {
+        uint32_t nShown = 0;
+        switch (nID) {
+        case 0x53f06e1: nShown = 0x5b218d0; break;
+        case 0x53f06ee: nShown = 0x5b218c8; break;
+        case 0x53f06f5: nShown = 0x5adf8e1; break;
+        case 0x53f06fc: nShown = 0x5adf8e0; break;
+        case 0x53f0707: nShown = 0x5b218d8; break;
+        case 0x54045cf: mLayout.FindWindowByID(0x5b69a71, true)->SetFlag(1, false); break;
+        case 0x54045e4: mLayout.FindWindowByID(0x5b69a70, true)->SetFlag(1, false); break;
+        case 0x5404618: mLayout.FindWindowByID(0x5b69a72, true)->SetFlag(1, false); break;
         }
-    } else if (mFlowState == 0xb) {
-        KillSetiEffects(0xd607a5a7, GetRecorderState());
-    }
-
-    EA::UTFWin::IWindow* pDescription = mLayout.FindWindowByID(0x5b82168, true);
-    if (nSelectedWindow == 0) {
-        if (pDescription)
-            pDescription->SetFlag(1, true);
-        return;
-    }
-
-    cAudioSystemAT* pAudio = GetSystemAT();
-    uint32_t nAudioState = 0;
-    if (pAudio)
-        nAudioState = pAudio->GetHandle();
-    KillSetiEffects(0xd607a5a7, nAudioState);
-    if (pDescription)
-        pDescription->SetFlag(1, false);
-
-    bool bToggled = false;
-    EA::UTFWin::IWindow* pSource = mLayout.FindWindowByID(nID, true);
-    if (pSource)
-        bToggled = (pSource->GetFlags() >> 1) & 1;
-
-    EA::UTFWin::IWindow* pPage = mLayout.FindWindowByID(nSelectedWindow, true);
-    if (pPage)
-        pPage->SetFlag(1, true);
-
-    EA::UTFWin::IWindow* pText = mLayout.FindWindowByID(ids.mId1, true);
-    if (pText) {
-        uint32_t nTable = bToggled ? ids.mId3 : 0x2b7a0311;
-        uint32_t nKey = bToggled ? ids.mId0 : ids.mId2;
-        cString_s00df_00b0 text(nTable, nKey, 0);
-        pText->SetText(text.c_str());
-        text.~cString_s00df_00b0();
+        if (nShown != 0) {
+            if (mLayout.FindWindowByID(nShown, true))
+                mLayout.FindWindowByID(nShown, true)->SetFlag(1, false);
+            EA::UTFWin::IWindow* const pDescription = mLayout.FindWindowByID(0x5b82168, true);
+            if (pDescription)
+                pDescription->SetFlag(1, true);
+        }
     }
 }
 
