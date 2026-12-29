@@ -5740,37 +5740,40 @@ struct cCityWalls_s00be_b6d0 {
 // ---- items of slice s00be7bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* name, int flags, unsigned debugFlags,
                    const char* file, int line);                          // 0x00f473a0
-struct Vector3_s00be_7bf0 {
-    float x, y, z;
-    __forceinline Vector3_s00be_7bf0() {}
-    __forceinline Vector3_s00be_7bf0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    __forceinline Vector3_s00be_7bf0(const Vector3_s00be_7bf0& v) : x(v.x), y(v.y), z(v.z) {}
-    __forceinline Vector3_s00be_7bf0 operator-(const Vector3_s00be_7bf0& v) const { return Vector3_s00be_7bf0(x - v.x, y - v.y, z - v.z); }
-    __forceinline Vector3_s00be_7bf0 operator*(float s) const { return Vector3_s00be_7bf0(x * s, y * s, z * s); }
-    __forceinline Vector3_s00be_7bf0& operator+=(const Vector3_s00be_7bf0& v) { x += v.x; y += v.y; z += v.z; return *this; }
-};
-__forceinline Vector3_s00be_7bf0 Normalized_s00be_7bf0(const Vector3_s00be_7bf0& v)
+// Vector arithmetic of cCity::Initialize; the order the squares are added in is the one the original adds them in.
+namespace CityInitialize {
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+__forceinline float Sqrt(float f) { return sqrtf(f); }
+__forceinline cSPVector3& operator*=(cSPVector3& a, float s) { a.x *= s; a.y *= s; a.z *= s; return a; }
+__forceinline void operator+=(cSPVector3& a, const cSPVector3& b) { a.x = a.x + b.x; a.y = a.y + b.y; a.z = a.z + b.z; }
+__forceinline RwVector3 operator-(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline cSPVector3 operator*(const cSPVector3& a, float s) { cSPVector3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+__forceinline float LengthSquared(const RwVector3& a)
 {
-    float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    return Vector3_s00be_7bf0(v.x * inv, v.y * inv, v.z * inv);
+    float sum = a.y * a.y;
+    sum += a.z * a.z;
+    sum += a.x * a.x;
+    return sum;
+}
+__forceinline cSPVector3 Normalized(const RwVector3& a) { cSPVector3 r(a); r *= 1.0f / Sqrt(LengthSquared(a) + 1e-8f); return r; }
 }
 struct Matrix3_s00be_7bf0 {
-    Vector3_s00be_7bf0 row[3];
+    cSPVector3 row[3];
 };
 Matrix3_s00be_7bf0 g_IdentityMatrix3;   // 0x0168c360  (Matrix3::IDENTITY)
 struct Transform_s00bd_68c0 {
     uint16_t mFlags;              // +0x0
     uint16_t mModificationCount;  // +0x2
-    Vector3_s00be_7bf0  mTranslation;        // +0x4
+    cSPVector3  mTranslation;        // +0x4
     float    mScale;              // +0x10
     Matrix3_s00be_7bf0  mRotation;           // +0x14
 
-    __forceinline Transform_s00bd_68c0() : mFlags(0), mModificationCount(0), mTranslation((const Vector3_s00be_7bf0&)gOriginPosition),
+    __forceinline Transform_s00bd_68c0() : mFlags(0), mModificationCount(0), mTranslation((const cSPVector3&)gOriginPosition),
                                 mScale(1.0f)
     {
-        mRotation.row[0] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[0]);
-        mRotation.row[1] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[1]);
-        mRotation.row[2] = Vector3_s00be_7bf0(g_IdentityMatrix3.row[2]);
+        mRotation.row[0] = cSPVector3(g_IdentityMatrix3.row[0]);
+        mRotation.row[1] = cSPVector3(g_IdentityMatrix3.row[1]);
+        mRotation.row[2] = cSPVector3(g_IdentityMatrix3.row[2]);
     }
 };
 struct ResourceKey_s00be_7bf0 {
@@ -5780,24 +5783,6 @@ struct ResourceKey_s00be_7bf0 {
     __forceinline ResourceKey_s00be_7bf0() {}
     __forceinline ResourceKey_s00be_7bf0(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-template <class T> struct intrusive_ptr {
-    T* mpObject;
-    __forceinline intrusive_ptr() : mpObject(0) {}
-    __forceinline intrusive_ptr(const intrusive_ptr& x) : mpObject(x.mpObject) { if (mpObject) intrusive_ptr_add_ref(mpObject); }
-    __forceinline ~intrusive_ptr() { if (mpObject) intrusive_ptr_release(mpObject); }
-    __forceinline T* get() const { return mpObject; }
-    __forceinline T* operator->() const { return mpObject; }
-    __forceinline intrusive_ptr& operator=(T* pObject)
-    {
-        if (pObject != mpObject) {
-            T* const pTemp = mpObject;
-            if (pObject) intrusive_ptr_add_ref(pObject);
-            mpObject = pObject;
-            if (pTemp) intrusive_ptr_release(pTemp);
-        }
-        return *this;
-    }
-};
 struct sp_vector_allocator_s00be_7bf0 {
     uint32_t mData[2];
 };
@@ -5805,6 +5790,18 @@ __forceinline void SpFree_s00be_7bf0(void* p)
 {
     if (((uint32_t*)p)[-1] != 0)
         operator delete[](p);
+}
+template <class T> __forceinline T* CopyConstruct(const T* first, const T* last, T* result)
+{
+    for (; first != last; ++first, ++result)
+        ::new (result) T(*first);
+    return result;
+}
+template <class T> __forceinline T* CopyElements(const T* first, const T* last, T* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
 }
 template <class T> struct SpVector_s00be_7bf0 {
     T* mpBegin;
@@ -5815,6 +5812,7 @@ template <class T> struct SpVector_s00be_7bf0 {
     __forceinline SpVector_s00be_7bf0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~SpVector_s00be_7bf0() { if (mpBegin) SpFree_s00be_7bf0(mpBegin); }
     void DoInsertValue(T* position, const T& value);                  // 0x00aea5d0 / 0x004b5ad0
+    __forceinline T& operator[](size_t i) { return mpBegin[i]; }
     __forceinline void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
@@ -5823,6 +5821,37 @@ template <class T> struct SpVector_s00be_7bf0 {
             DoInsertValue(mpEnd, value);
     }
 };
+// The compiler has to see this body: it proves that the element passed by reference is only read here, so
+// cCity::Initialize can keep its smart pointer in a register across the other calls of the loop.
+template <class T> __declspec(noinline) void SpVector_s00be_7bf0<T>::DoInsertValue(T* position, const T& value)
+{
+    if (mpEnd != mpCapacity) {
+        const T* source = &value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        ::new (mpEnd) T(*(mpEnd - 1));
+        for (T* p = mpEnd - 1; p != position; ) {
+            --p;
+            p[1] = *p;
+        }
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const size_t oldSize = (size_t)(mpEnd - mpBegin);
+        const size_t newSize = oldSize > 0 ? 2 * oldSize : 1;
+        T* const newBegin = newSize ? (T*)operator new(newSize * sizeof(T), "EASTL", 0, 0, 0, 0) : 0;
+        T* newEnd = CopyConstruct(mpBegin, position, newBegin);
+        ::new (newEnd) T(value);
+        newEnd = CopyConstruct(position, mpEnd, newEnd + 1);
+        for (T* p = mpBegin; p != mpEnd; ++p)
+            p->~T();
+        if (mpBegin)
+            SpFree_s00be_7bf0(mpBegin);
+        mpBegin = newBegin;
+        mpEnd = newEnd;
+        mpCapacity = newBegin + newSize;
+    }
+}
 struct KeyVector {
     ResourceKey_s00be_7bf0* mpBegin;
     ResourceKey_s00be_7bf0* mpEnd;
@@ -5832,9 +5861,9 @@ struct KeyVector {
     void DoInsertValues(ResourceKey_s00be_7bf0* position, size_t n, const ResourceKey_s00be_7bf0& value);   // 0x00541030
     __forceinline ResourceKey_s00be_7bf0* erase(ResourceKey_s00be_7bf0* first, ResourceKey_s00be_7bf0* last)
     {
-        ResourceKey_s00be_7bf0* d = first;
-        for (ResourceKey_s00be_7bf0* s = last; s != mpEnd; ++s, ++d)
-            *d = *s;
+        ResourceKey_s00be_7bf0* const newEnd = CopyElements(last, mpEnd, first);
+        for (ResourceKey_s00be_7bf0* p = newEnd; p < mpEnd; ++p)
+            p->~ResourceKey_s00be_7bf0();
         mpEnd -= (last - first);
         return first;
     }
@@ -5852,8 +5881,7 @@ public:
     virtual void AddRef();
     virtual void Release();
 };
-typedef intrusive_ptr<PropertyList> PropertyListPtr;
-__forceinline PropertyListPtr& ResetForOutput(PropertyListPtr& p) { p = 0; return p; }
+typedef EA::AutoRefCount<PropertyList> PropertyListPtr;
 class IPropManager {
 public:
 virtual void v00();
@@ -5867,7 +5895,7 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyListPtr& dst);   // 0x2c
+    virtual bool GetPropertyList(uint32_t instanceID, uint32_t groupID, PropertyList** dst);   // 0x2c
 };
 __forceinline IPropManager* PropertyManager() { return (IPropManager*)SP::PropertyManager(); }
 bool GetArrayKey(const PropertyList* prop, uint32_t propertyID, int& count, ResourceKey_s00be_7bf0*& dst);   // 0x006a0ae0
@@ -5890,11 +5918,11 @@ virtual void v1c();
 virtual void v20();
 virtual void v24();
 virtual void v28();
-    virtual const Vector3_s00be_7bf0& GetPosition();                                // 0x2c
+    virtual const cSPVector3& GetPosition();                                // 0x2c
 virtual void v30();
 virtual void v34();
-    virtual void v38(const Vector3_s00be_7bf0& v);                                  // 0x38 (SetSurfacePosition)
-    virtual void v3c(const Vector3_s00be_7bf0& v);                                  // 0x3c (SetSurfaceOrientation)
+    virtual void v38(const cSPVector3& v);                                  // 0x38 (SetSurfacePosition)
+    virtual void v3c(const cSPVector3& v);                                  // 0x3c (SetSurfaceOrientation)
 virtual void v40();
 virtual void v44();
 virtual void v48();
@@ -5902,7 +5930,7 @@ virtual void v4c();
 virtual void v50();
 virtual void v54();
     virtual bool IsPlayerOwned();                                        // 0x58
-    virtual Vector3_s00be_7bf0 GetDirection();                                      // 0x5c
+    virtual cSPVector3 GetDirection();                                      // 0x5c
 virtual void v60();
 virtual void v64();
 virtual void v68();
@@ -5926,8 +5954,8 @@ virtual void vac();
 virtual void vb0();
 virtual void vb4();
 virtual void vb8();
-    virtual int SpAddRef();                                              // 0xbc
-    virtual int SpRelease();                                             // 0xc0
+    virtual int AddRef();                                                // 0xbc
+    virtual int Release();                                               // 0xc0
 
     __forceinline void LocalToWorldTransform(Transform_s00bd_68c0& dst) { ((SpatialObjS_s00b308f0*)this)->LocalToWorldTransform((Transform*)&dst); }                          // 0x00c897e0
     uint32_t mSpatialData[0xd4 / 4 - 1];
@@ -5946,6 +5974,8 @@ public:
 };
 class cCulturalTarget_s00be_7bf0 : public cCulturalTargetBase, public cSpatialObject_s00be_7bf0 {   // cSpatialObject +0x100
 public:
+    using cGameData_s00be_7bf0::AddRef;
+    using cGameData_s00be_7bf0::Release;
     void Init(int index, cCity_s00be_7bf0* city);                                   // 0x00bd8500
 };
 class cCityWalls_s00be_7bf0 : public cGameData_s00be_7bf0 {
@@ -5977,7 +6007,7 @@ virtual void v64();
     virtual void SetWallsMode(int mode);                                 // 0x68
     virtual int GetWallLevel();                                          // 0x6c
 
-    __forceinline Vector3_s00be_7bf0 GetPosition() { return (((cCityWalls*)this)->*(Vector3_s00be_7bf0 (cCityWalls::*)())(rw::math::fpu::Vector3Template<float, 0> (cCityWalls::*)())&cCityWalls::GetCenter)(); }                                               // 0x00bec190
+    __forceinline cSPVector3 GetPosition() { return (((cCityWalls*)this)->*(cSPVector3 (cCityWalls::*)())(rw::math::fpu::Vector3Template<float, 0> (cCityWalls::*)())&cCityWalls::GetCenter)(); }                                               // 0x00bec190
 
     cSpatialObject_s00be_7bf0 mSpatial;                                             // +0x34
     uint32_t pad108[(0x110 - 0x108) / 4];
@@ -6079,40 +6109,33 @@ class cPlanetModel_s00be_7bf0 {
 public:
     uint32_t pad0[0x24 / 4];
     cTerrainModifier* mpTerrain;                                         // +0x24
-    __forceinline bool FindClosestWater(const Vector3_s00be_7bf0& pos, float radius, Vector3_s00be_7bf0* dst) { return ((cPlanetModel_s00b8_bb70*)this)->FindClosestWater((const SVector3*)&pos, radius, (SVector3*)dst); }   // 0x00b8bb70
-    Vector3_s00be_7bf0 ToSurface(const Vector3_s00be_7bf0& pos);                               // 0x00b81630
-    Vector3_s00be_7bf0 DirectionToSurfacePosition(const Vector3_s00be_7bf0& pos);              // 0x00b815a0
-    Vector3_s00be_7bf0 BuildSurfaceOrientation2(const Vector3_s00be_7bf0& pos, const Vector3_s00be_7bf0& dir);   // 0x00b7f250
-    __forceinline int GetCellIndex(const Vector3_s00be_7bf0& pos) { return ((cPlanetModel_s00b7_ea80*)this)->FUN_ea80((const ::Vec3*)&pos); }                                // 0x00b7ea80
+    __forceinline cTerrainModifier* GetTerrain() { return mpTerrain; }
+    __forceinline bool FindClosestWater(const cSPVector3& pos, float radius, cSPVector3* dst) { return ((cPlanetModel_s00b8_bb70*)this)->FindClosestWater((const SVector3*)&pos, radius, (SVector3*)dst); }   // 0x00b8bb70
     void UpdateCell(int cell, int arg, cCity_s00be_7bf0* city);                      // 0x00b841a0
 };
-__forceinline cPlanetModel_s00be_7bf0* PlanetModel_s00be_7bf0() { return (cPlanetModel_s00be_7bf0*)SP::PlanetModel(); }                                             // 0x00b3d350
-__forceinline bool IsPointBlocked(int kind, const Vector3_s00be_7bf0* pos) { return TerrainFlagForType(kind, (const Vector3*)pos); } // 0x00c9e8e0
-extern "C" __declspec(noinline) int __cdecl FUN_00bebd00(int a4); __forceinline uint32_t GetWallsModificationID(int level) { return FUN_00bebd00(level); }                              // 0x00bebd00
 cSPVector3 DirectionFromPosition(const cSPVector3& pos);                       // 0x00bd8750
+extern "C" __declspec(noinline) int __cdecl FUN_00bebd00(int a4);          // 0x00bebd00
 class cPlanetRecord_s00be_7bf0 { public: bool IsValid(); };                        // 0x00c308b0
 class cPlanet_s00be_7bf0 { public: __forceinline cPlanetRecord_s00be_7bf0* GetRecord() { return (cPlanetRecord_s00be_7bf0*)((CPlanet*)this)->FUN_00c71e30(); } };                  // 0x00c71e30
 __forceinline cPlanet_s00be_7bf0* GetActivePlanet() { return (cPlanet_s00be_7bf0*)::SP::GetActivePlanet(); } // 0x01021260
-namespace Ns00ae4fd0 { struct SimSingleton_s00ae4fd0 { SimSingleton_s00ae4fd0(); }; }  // SPGonzago/_at_00ae0000.cpp @ 0x00ae5c30
-class SimSingleton_s00be_7bf0 {
-public:
-    __forceinline SimSingleton_s00be_7bf0() { ((Ns00ae4fd0::SimSingleton_s00ae4fd0*)this)->Ns00ae4fd0::SimSingleton_s00ae4fd0::SimSingleton_s00ae4fd0(); }  // 0x00ae5c30
+namespace Ns00ae4fd0 {
+struct SimSingleton_s00ae4fd0 {   // SPGonzago/_at_00ae0000.cpp
+    SimSingleton_s00ae4fd0();                                            // 0x00ae5c30
     uint32_t pad0[4];
     bool field_10;
     uint32_t pad14[(0xc8 - 0x14) / 4];
 };
-
-__forceinline SimSingleton_s00be_7bf0* GetSimSingleton()
+}
+__forceinline Ns00ae4fd0::SimSingleton_s00ae4fd0* GetSimSingleton()
 {
     if (!g_SimSingleton)
-        g_SimSingleton = (SimSingleton*)new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_s00be_7bf0();
-    return (SimSingleton_s00be_7bf0*)g_SimSingleton;
+        g_SimSingleton = (SimSingleton*)new ("Simulator/SimSingleton", 0, 0, 0, 0) Ns00ae4fd0::SimSingleton_s00ae4fd0();
+    return (Ns00ae4fd0::SimSingleton_s00ae4fd0*)g_SimSingleton;
 }
 class cCommunityLayout_s00be_7bf0 {
 public:
-    void SetCenter(const Vector3_s00be_7bf0& pos, float radius, const Vector3_s00be_7bf0& dir, float extra);    // 0x00af9cf0
-    __forceinline void SetSlots(int arg, float spacing) { ((cSurfaceDecal*)this)->Emit(arg, spacing); }                               // 0x00afef10
-    void SetPoints(SpVector_s00be_7bf0<Vector3_s00be_7bf0>* points, float spacing);            // 0x00afec00
+    void SetCenter(const cSPVector3& pos, float radius, const cSPVector3& dir, float extra);    // 0x00af9cf0
+    void SetPoints(SpVector_s00be_7bf0<cSPVector3>* points, float spacing);            // 0x00afec00
     uint32_t data[0x64 / 4];
 };
 class cCivilization_s00be_7bf0 {
@@ -6130,13 +6153,14 @@ public:
 };
 struct tCultureTargetInfo_s00be_7bf0 {
     uint32_t pad0[0x78 / 4];
-    intrusive_ptr<cSpatialObject_s00be_7bf0> mCultureObject;                        // +0x78
+    EA::AutoRefCount<cSpatialObject_s00be_7bf0> mCultureObject;                        // +0x78
     uint32_t pad7c;
 };
 struct cTerrainModHolder {
     uint32_t pad0[0xbc / 4];
     uint32_t mLevel;                                                     // +0xbc
     uint32_t mTexture;                                                   // +0xc0
+    __forceinline void SetHandles(uint32_t level, uint32_t texture) { mLevel = level; mTexture = texture; }
 };
 class cCommunity_s00be_7bf0 : public cGameData_s00be_7bf0 {
 public:
@@ -6184,13 +6208,11 @@ virtual void c7c();
     void InitCulturalTarget();
     __forceinline int GetCulturePointCount() { return ((int (__thiscall*)(void*))&::FUN_00bd8a00)(this); }                                          // 0x00bd8a00
     __forceinline void AddCitizens(int count) { ((cAgentAction*)this)->IncrementCounterBy(count); }                                         // 0x00be32f0
-    __forceinline void AddBuilding(cBuilding_s00bd_68c0* building, bool b) { ((cSPPlanetNoun*)this)->PushVec340(building, b); }                       // 0x00be1ef0
     __forceinline void UpdateBuildings() { ((void (__fastcall*)(void*))&S00be4c00::FUN_00be5180)(this); }                                              // 0x00be5180
     __forceinline void UpdateTerrainAverage() { ((CStub*)this)->FUN_00bdbbb0(); }                                         // 0x00bdbbb0
     __forceinline int GetWantedBuildingCount() { return ((int (__thiscall*)(void*))&::FUN_00bd8b10)(this); }                                        // 0x00bd8b10
     __forceinline void SpawnBuilding() { ((cAgentAction*)this)->FaceTarget(); }                                                // 0x00be3850
     void UpdateLayout();                                                 // 0x00c00490
-    __forceinline void SetVisible(int b) { ((cCity_s00be_6310*)this)->FUN_00be6900((char)b); }                                              // 0x00be6900
     __forceinline void UpdatePopulation() { ::FUN_00bd8000((int)this); }                                             // 0x00bd8000
 
     uint32_t pad1f4[(0x2e8 - 0x1f4) / 4];
@@ -6198,10 +6220,10 @@ virtual void c7c();
     uint32_t mModificationHandleTexture;                                 // +0x2ec
     cTerrainModHolder* field_2F0;                                        // +0x2f0
     uint32_t pad2f4[(0x320 - 0x2f4) / 4];
-    intrusive_ptr<cBuilding_s00bd_68c0> mpCityHall;                                 // +0x320
-    intrusive_ptr<cCityWalls_s00be_7bf0> mpCityWalls;                               // +0x324
-    intrusive_ptr<cCityTerritory_s00bd_68c0> mpCityTerritory;                       // +0x328
-    Vector3_s00be_7bf0 field_32C;                                                   // +0x32c
+    EA::AutoRefCount<cBuilding_s00bd_68c0> mpCityHall;                                 // +0x320
+    EA::AutoRefCount<cCityWalls_s00be_7bf0> mpCityWalls;                               // +0x324
+    EA::AutoRefCount<cCityTerritory_s00bd_68c0> mpCityTerritory;                       // +0x328
+    cSPVector3 field_32C;                                                   // +0x32c
     uint32_t field_338;                                                  // +0x338
     bool field_33C;                                                      // +0x33c
     uint8_t pad33D[3];
@@ -6220,20 +6242,12 @@ virtual void c7c();
     cCivilization_s00be_7bf0* mpCivilization;                                       // +0x590
     uint32_t pad594[(0x618 - 0x594) / 4];
     SpVector_s00be_7bf0<tCultureTargetInfo_s00be_7bf0> mCultureTargetInfo;                     // +0x618
-    SpVector_s00be_7bf0<intrusive_ptr<cCulturalTarget_s00be_7bf0> > mCulturalTargets;          // +0x62c
+    SpVector_s00be_7bf0<EA::AutoRefCount<cCulturalTarget_s00be_7bf0> > mCulturalTargets;          // +0x62c
     uint32_t pad640[(0x670 - 0x640) / 4];
     int field_670;                                                       // +0x670
     uint8_t pad674[0x761 - 0x674];
     bool field_761;                                                      // +0x761
 };
-__forceinline void intrusive_ptr_add_ref(cGameData_s00be_7bf0* p) { p->AddRef(); }
-__forceinline void intrusive_ptr_release(cGameData_s00be_7bf0* p) { p->Release(); }
-__forceinline void intrusive_ptr_add_ref(cCulturalTarget_s00be_7bf0* p) { static_cast<cGameData_s00be_7bf0*>(p)->AddRef(); }
-__forceinline void intrusive_ptr_release(cCulturalTarget_s00be_7bf0* p) { static_cast<cGameData_s00be_7bf0*>(p)->Release(); }
-__forceinline void intrusive_ptr_add_ref(cSpatialObject_s00be_7bf0* p) { p->SpAddRef(); }
-__forceinline void intrusive_ptr_release(cSpatialObject_s00be_7bf0* p) { p->SpRelease(); }
-__forceinline void intrusive_ptr_add_ref(PropertyList* p) { p->AddRef(); }
-__forceinline void intrusive_ptr_release(PropertyList* p) { p->Release(); }
 // ---- items of slice s00be7bf0 end
 
 // ---- items of slice s00be88d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16983,47 +16997,51 @@ void __thiscall InfoRecVec::Insert(InfoRec_s00be_6f90* pos, InfoRec_s00be_6f90* 
 // @ 0x00be7bf0
 void cCity_s00be_7bf0::Initialize(int arg1, int arg2, bool arg3, bool arg4)
 {
-    SetOwner(0);
+    using namespace CityInitialize;
+
+    DataOf(this)->SetOwner(0);
     GetDirtyFlags()->Set();
 
     field_519 = GetCurrentGameMode() != kGameSpace && mpCivilization->field_8A;
 
     {
-        intrusive_ptr<cCulturalTarget_s00be_7bf0> pTarget;
-        for (int i = 0; i < 4; i++) {
-            pTarget = (cCulturalTarget_s00be_7bf0*)NounManager()->CreateNoun(0x3d5c325);
+        EA::AutoRefCount<cCulturalTarget_s00be_7bf0> pTarget;
+        for (unsigned i = 0; i < 4; i++) {
+            pTarget = (cCulturalTarget_s00be_7bf0*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x3d5c325);
             pTarget->Init(i, this);
             mCulturalTargets.push_back(pTarget);
-            mCultureTargetInfo.mpBegin[i].mCultureObject = pTarget.get();
+            mCultureTargetInfo[i].mCultureObject = pTarget.mpObject;
         }
     }
 
     mBuildingsLayout.SetCenter(Spatial()->GetPosition(), 60.0f, Spatial()->GetDirection(), 0.0f);
-    mBuildingsLayout.SetSlots(0, 12.0f);
-    SpVector_s00be_7bf0<Vector3_s00be_7bf0> points;
+    ((cSurfaceDecal*)&mBuildingsLayout)->Emit(0, 12.0f);
+    SpVector_s00be_7bf0<cSPVector3> points;
     for (int i = 0; i < GetCulturePointCount(); i++)
         points.push_back(Spatial()->GetPosition());
     mBuildingsLayout.SetPoints(&points, 12.0f);
 
     mDecorationsLayout.SetCenter(Spatial()->GetPosition(), 32.0f, Spatial()->GetDirection(), 0.0f);
-    mDecorationsLayout.SetSlots(0, 4.0f);
+    ((cSurfaceDecal*)&mDecorationsLayout)->Emit(0, 4.0f);
 
-    mpCityWalls = (cCityWalls_s00be_7bf0*)NounManager()->CreateNoun(0x18c7c97);
+    mpCityWalls = (cCityWalls_s00be_7bf0*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c7c97);
     mpCityWalls->field_34C = arg2;
     mpCityWalls->SetCity(this, arg1);
 
-    if (PlanetModel_s00be_7bf0()->FindClosestWater(Spatial()->GetPosition(), 70.0f, &field_32C)) {
-        Vector3_s00be_7bf0 wallsPos = mpCityWalls->GetPosition();
-        Vector3_s00be_7bf0 step = Normalized_s00be_7bf0(field_32C - wallsPos) * 8.0f;
-        for (int i = 0; i < 10; i++) {
-            if (IsPointBlocked(1, &field_32C))
-                break;
-            field_32C += step;
+    if (((cPlanetModel_s00b8_bb70*)SP::PlanetModel())->FindClosestWater((const SVector3*)&Spatial()->GetPosition(), 70.0f, (SVector3*)&field_32C)) {
+        {
+            const RwVector3 wallsPos = ((cCityWalls*)mpCityWalls.get())->GetCenter();
+            const cSPVector3 step = Normalized(field_32C - wallsPos) * 8.0f;
+            for (int i = 0; i < 10; i++) {
+                if (TerrainFlagForType(1, (const Vector3*)&field_32C))
+                    break;
+                field_32C += step;
+            }
         }
-        field_32C = PlanetModel_s00be_7bf0()->ToSurface(field_32C);
+        field_32C = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(field_32C);
         mpCityWalls->SetWallsMode(field_519 ? 2 : 3);
     } else {
-        field_32C = (const Vector3_s00be_7bf0&)gOriginPosition;
+        field_32C = (const cSPVector3&)gOriginPosition;
         mpCityWalls->SetWallsMode(field_519 ? 0 : 1);
     }
 
@@ -17035,29 +17053,27 @@ void cCity_s00be_7bf0::Initialize(int arg1, int arg2, bool arg3, bool arg4)
             cCityWalls_s00be_7bf0* walls = mpCityWalls.get();
             ResourceKey_s00be_7bf0 key = walls->mpModelKeys[walls->mModelIndex];
             PropertyListPtr propList;
-            if (PropertyManager()->GetPropertyList(key.instanceID, key.groupID, ResetForOutput(propList))) {
+            if (PropertyManager()->GetPropertyList(key.instanceID, key.groupID, propList.AsPPTypeParam())) {
                 Transform_s00bd_68c0 transform;
-                mpCityWalls->mSpatial.LocalToWorldTransform(transform);
+                ((SpatialObjS_s00b308f0*)&mpCityWalls->mSpatial)->LocalToWorldTransform((Transform*)&transform);
                 PropertyListPtr levelProp;
-                if (PropertyManager()->GetPropertyList(GetWallsModificationID(mpCityWalls->GetWallLevel()),
-                                                       key.groupID, ResetForOutput(levelProp)))
-                    mModificationHandleLevel = PlanetModel_s00be_7bf0()->mpTerrain->AddModification(transform, levelProp.get());
-                mModificationHandleTexture = PlanetModel_s00be_7bf0()->mpTerrain->AddModification(transform, propList.get());
-                if (field_2F0) {
-                    field_2F0->mLevel = mModificationHandleLevel;
-                    field_2F0->mTexture = mModificationHandleTexture;
-                }
+                if (PropertyManager()->GetPropertyList(FUN_00bebd00(mpCityWalls->GetWallLevel()),
+                                                       key.groupID, levelProp.AsPPTypeParam()))
+                    mModificationHandleLevel = ((cPlanetModel_s00be_7bf0*)SP::PlanetModel())->GetTerrain()->AddModification(transform, levelProp.get());
+                mModificationHandleTexture = ((cPlanetModel_s00be_7bf0*)SP::PlanetModel())->GetTerrain()->AddModification(transform, propList.get());
+                if (field_2F0)
+                    field_2F0->SetHandles(mModificationHandleLevel, mModificationHandleTexture);
             }
             GetSimSingleton()->field_10 = true;
         }
         mpCityWalls->field_350 = true;
     }
 
-    mpCityTerritory = (cCityTerritory_s00bd_68c0*)NounManager()->CreateNoun(0x244fb08);
+    mpCityTerritory = (cCityTerritory_s00bd_68c0*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x244fb08);
     mpCityTerritory->SetCity(this);
 
-    mpCityHall = (cBuilding_s00bd_68c0*)NounManager()->CreateNoun(0x18ea1eb);
-    AddBuilding(mpCityHall.get(), true);
+    mpCityHall = (cBuilding_s00bd_68c0*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18ea1eb);
+    ((cSPPlanetNoun*)this)->PushVec340(mpCityHall.get(), true);
     UpdateBuildings();
     Refresh();
     UpdateLayout();
@@ -17068,25 +17084,31 @@ void cCity_s00be_7bf0::Initialize(int arg1, int arg2, bool arg3, bool arg4)
     field_528[2] = ResourceKey_s00be_7bf0(0x7c6c1c1b, 0, 0);
 
     PropertyListPtr modelProp;
-    if (PropertyManager()->GetPropertyList(0x44a98658, 0, ResetForOutput(modelProp))) {
+    if (PropertyManager()->GetPropertyList(0x44a98658, 0, modelProp.AsPPTypeParam())) {
         ResourceKey_s00be_7bf0* keys;
         int count;
-        if (GetArrayKey(modelProp.get(), 0x4471acd, count, keys) && count > 0)
-            field_528[0] = keys[((RandomLinearCongruential_s00bd_68c0*)&::SP::sMathRandom)->RandomUint32Uniform(count)];
-        if (GetArrayKey(modelProp.get(), 0x4471ace, count, keys) && count > 0)
-            field_528[1] = keys[((RandomLinearCongruential_s00bd_68c0*)&::SP::sMathRandom)->RandomUint32Uniform(count)];
-        if (GetArrayKey(modelProp.get(), 0x4471acf, count, keys) && count > 0)
-            field_528[2] = keys[((RandomLinearCongruential_s00bd_68c0*)&::SP::sMathRandom)->RandomUint32Uniform(count)];
+        if (GetArrayKey(modelProp.get(), 0x4471acd, count, keys) && count > 0) {
+            const uint32_t index = RandomOf(&::SP::sMathRandom).RandomUint32Uniform(count);
+            field_528[0] = keys[index];
+        }
+        if (GetArrayKey(modelProp.get(), 0x4471ace, count, keys) && count > 0) {
+            const uint32_t index = RandomOf(&::SP::sMathRandom).RandomUint32Uniform(count);
+            field_528[1] = keys[index];
+        }
+        if (GetArrayKey(modelProp.get(), 0x4471acf, count, keys) && count > 0) {
+            const uint32_t index = RandomOf(&::SP::sMathRandom).RandomUint32Uniform(count);
+            field_528[2] = keys[index];
+        }
     }
 
     if (GetCurrentGameMode() == kGameSpace && !Spatial()->IsPlayerOwned()) {
         cPlanet_s00be_7bf0* planet = GetActivePlanet();
         cPlanetRecord_s00be_7bf0* record;
         if (!planet || !(record = planet->GetRecord()) || !record->IsValid())
-            SetVisible(0);
+            ((cCity_s00be_6310*)this)->FUN_00be6900(0);
     }
 
-    PlanetModel_s00be_7bf0()->UpdateCell(PlanetModel_s00be_7bf0()->GetCellIndex(Spatial()->GetPosition()), GetCellArg(), this);
+    ((cPlanetModel_s00be_7bf0*)SP::PlanetModel())->UpdateCell(((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->FUN_ea80((const ::Vec3*)&Spatial()->GetPosition()), GetCellArg(), this);
     UpdatePopulation();
 }
 
