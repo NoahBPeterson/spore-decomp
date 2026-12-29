@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPCityViews.cpp  ?HandleSimulationUpdate@cBuildingView_s00e8_a510@SP@@QAEXHH@Z  00e8a510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

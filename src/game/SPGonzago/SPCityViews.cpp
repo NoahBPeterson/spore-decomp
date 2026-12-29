@@ -734,20 +734,10 @@ SP::cTurretView::cTurretView() {
 
 // ---- items of slice s00e8a510 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned long long u64;
-#define VC5(R, o, off, T1, a1, T2, a2, T3, a3, T4, a4, T5, a5) \
-    ((R (__thiscall*)(void*, T1, T2, T3, T4, T5))VS(o, off))((void*)(o), (a1), (a2), (a3), (a4), (a5))
 #define FU8(p, off)   (*(u8*)((char*)(p) + (off)))
 #define FI32(p, off)  (*(int*)((char*)(p) + (off)))
 #define FU32(p, off)  (*(u32*)((char*)(p) + (off)))
 #define FF32(p, off)  (*(float*)((char*)(p) + (off)))
-struct XformMsg_s00e8_a510 {
-    u16   flags;      // +0x00  |2 = rotation, |4 = position
-    u16   count;      // +0x02
-    float pos[3];     // +0x04
-    float scale;      // +0x10
-    float rot[9];     // +0x14
-    XformMsg_s00e8_a510();                           // 0x00434040
-};
 struct cSPTimer_s00e8_a510 {
     u64  GetElapsedTime();                // 0x00bc3190
     void Restart();                       // 0x00bc3130
@@ -772,19 +762,17 @@ struct cOwnerLink {
     void* mpOwner;                                    // +0x40
     int   Check9670();                                // 0x00d09670
 };
-struct cHolder {
-};
 struct cSpaceGame { char pad[0x20]; cOwnerLink* mpLink; };
 struct cGameNounManager_s00e8_a510;
 extern "C" void* __fastcall FUN_00b21340(void* self, void* edx, void* a, void* b, void* c, void* d, void* e);  // 0x00b21340
 struct cGameDataVec { int pad0; void** mpBegin; void** mpEnd; };
 struct cGameNounManager_s00e8_a510 {
-    __forceinline cGameDataVec* GetGameDataVector(int a, int b, int c, int d, int e) { return (cGameDataVec*)FUN_00b21340(this, 0, (void*)a, (void*)b, (void*)c, (void*)d, (void*)e); }  // 0x00b21340
+    __forceinline cGameDataVec* GetGameDataVector(void* a, void* b, void* c, void* d, int e) { return ((cGameDataVec* (__thiscall*)(void*, void*, void*, void*, void*, int))&FUN_00b21340)(this, a, b, c, d, e); }  // 0x00b21340
     void*         sub_b25f40b(void* id);
 };
 struct cNounInfo { void* mpOwner; int pad[3]; int mKind; };           // [0], [0x10]
 struct cCity_s00e8_a510 {
-    __forceinline bool sub_bd8f30() { return FUN_00bd8f30((::cCity*)this, 0) != 0; }  // 0x00bd8f30
+    __forceinline bool sub_bd8f30() { return ((bool (__fastcall*)(::cCity*))&FUN_00bd8f30)((::cCity*)this); }  // 0x00bd8f30
     bool  sub_bd7df0();                               // 0x00bd7df0
     bool  sub_bd7d60();                               // 0x00bd7d60
 };
@@ -792,12 +780,9 @@ struct cBuilding_s00e8_a510 {                                    // the QI(0x0E9
     int   sub_bd1080();                               // 0x00bd1080
 };
 struct cCamera { void GetRight(Vector3* out); };
-struct cCombatantQI { };      // 0x00c3f540 (ecx = QI(0xE9CB8BA) obj)         // 0x00b13900 (ret 4)
 struct Object71d0; extern "C" void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...);   // 0x00ca71d0
 struct cEntityPtr { __forceinline cNounInfo* GetInfo() { return (cNounInfo*)FUN_00ca71d0((Object71d0*)this); } };          // 0x00ca71d0
-struct cNounRef { };     // 0x00ac8d60
 extern "C" void* CivModeStrategy() throw(...);   // 0x00cf74c0
-__forceinline cHolder* GetHolder() { return (cHolder*)CivModeStrategy(); }
 extern "C" cSpaceGame*    SpaceGameGet() throw(...);                        // 0x01002bd0
 namespace SP { class cGameCameraController; cGameCameraController* ActiveGameCamera(); }   // 0x00b3d280
 __forceinline cCamera* GetCamera() { return (cCamera*)SP::ActiveGameCamera(); }
@@ -813,7 +798,7 @@ public:
     char pad0[0xc];                                   // vtable, ...
     cSpatialObject_s00e8_a510* mpObject;                         // +0x0c
     char pad1[0x34 - 0x10];
-    void* mEffect;                                    // +0x34 (swarm effect ref)
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffect;  // +0x34
     char pad2[0x40 - 0x38];
 };
 }
@@ -837,31 +822,6 @@ public:
     void sub_e87cf0(int id);                          // 0x00e87cf0
     void SpawnAndPlaceDamageEffects(void* c, int a, int b);  // 0x00e89530
 };
-}
-static cOwnerLink* TribeLink()
-{
-    if (!GetHolder()) return 0;
-    cTribeHolderObj* o = ((cTribeHolderObj*)((SP::cSPUIFeedListItem*)GetHolder())->GetWebpageID());
-    if (!o) return 0;
-    cTribeHolderObj* o2 = ((cTribeHolderObj*)((SP::cSPUIFeedListItem*)GetHolder())->GetWebpageID());
-    return o2->mpLink;
-}
-static cOwnerLink* SpaceLink()
-{
-    if (SP::GetCurrentGameMode() != SP::kSpaceMode) return 0;
-    if (!SpaceGameGet()) return 0;
-    if (!SpaceGameGet()->mpLink) return 0;
-    return SpaceGameGet()->mpLink;
-}
-static bool LinkMatches(void* city, bool needNo9670)
-{
-    cOwnerLink* x = TribeLink();
-    if (x && ((CommunityEditor_s00d0_9660*)x)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)x)->GetActivePaletteCategoryIndex()) && x->mpOwner == city)
-        return true;
-    cOwnerLink* y = SpaceLink();
-    if (y && ((CommunityEditor_s00d0_9660*)y)->IsActive() && (!needNo9670 || !((cCommunityEditor_s00d0_91c0*)y)->GetActivePaletteCategoryIndex()) && y->mpOwner == city)
-        return true;
-    return false;
 }
 // ---- items of slice s00e8a510 end
 
@@ -2955,256 +2915,445 @@ void SP::cCulturalTargetView::HandleSimulationUpdate(u32 a, u32 b)
     }
 }
 
+struct ModelKey { u32 mInstance, mType, mGroup; };
+struct IViewedObject {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void v20();
+    virtual bool IsVisible();                                    // 0x24
+    virtual void v28();
+    virtual const DirtyStateKey& GetPosition();                  // 0x2c
+    virtual const Quaternion& GetOrientation();                  // 0x30
+    virtual float GetScale();                                    // 0x34
+    virtual void v38();
+    virtual void v3C();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4C();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5C();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6C();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7C();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8C();
+    virtual void v90();
+    virtual void SetModelKey(const ModelKey& key);               // 0x94
+    virtual const ModelKey& GetModelKey();                       // 0x98
+    virtual void v9C();
+    virtual void vA0();
+    virtual void vA4();
+    virtual void vA8();
+    virtual void vAC();
+    virtual void vB0();
+    virtual void vB4();
+    virtual void* Cast(u32 type);                                // 0xb8
+};
+struct ISpatial {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                        // 0x2c
+    virtual Quaternion& GetOrientation();                        // 0x30
+    virtual void v34();
+    virtual void v38();
+    virtual void v3C();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4C();
+    virtual void v50();
+    virtual void v54();
+    virtual bool IsVisible();                                    // 0x58
+    virtual cSPVector3 GetFacing();                              // 0x5c
+    virtual void v60();
+    virtual void v64();
+    virtual const cSPBoundingBox& GetBounds();                   // 0x68
+    virtual cSPBoundingBox GetWorldBounds();                     // 0x6c
+    virtual void v70();
+    virtual float GetScale();                                    // 0x74
+};
+struct IBuildingNoun {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual int IsType(u32 type);                                // 0x0c
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual int GetNounID();                                     // 0x20
+    virtual void v24();
+    virtual void v28();
+    virtual bool IsDestroyed();                                  // 0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3C();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual u32 GetPoliticalID();                                // 0x4c
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5C();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6C();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7C();
+    virtual void v80();
+    virtual void* GetCity();                                     // 0x84
+};
+struct ITimedState {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual bool IsRunning();                                    // 0x10
+};
+struct IBuildingView {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual bool IsActive();                                     // 0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual char* GetModel();                                    // 0x2c
+};
+struct IModelWorld {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0C();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2C();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3C();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4C();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5C();
+    virtual void v60();
+    virtual int GetEffectCount(void* model);                     // 0x64
+    virtual void v68();
+    virtual void v6C();
+    virtual void SetEffectParam(void* model, u32 id, int a, float value, int index); // 0x70
+};
+struct IViewManager {
+    virtual void w00();
+    virtual void w04();
+    virtual void w08();
+    virtual void w0C();
+    virtual void w10();
+    virtual void w14();
+    virtual void w18();
+    virtual void w1C();
+    virtual void w20();
+    virtual void w24();
+    virtual void w28();
+    virtual void w2C();
+    virtual void w30();
+    virtual void w34();
+    virtual void w38();
+    virtual void w3C();
+    virtual void w40();
+    virtual void w44();
+    virtual void w48();
+    virtual void w4C();
+    virtual void w50();
+    virtual void w54();
+    virtual void w58();
+    virtual void w5C();
+    virtual void SpawnEffect(int effect, const Vector3& position, const Vector3& facing);   // 0x60
+};
+struct VehicleList {
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void* operator[](int i) const { return mpBegin[i]; }
+};
+static __forceinline cSPVector3 Times(const Vector3& v, float factor) { return cSPVector3(v.x * factor, v.y * factor, v.z * factor); }
+static __forceinline cSPVector3 Plus(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 Minus(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline const Vector3& Direction3(const Vector3& v, Vector3& out) { return *Normalize3(&out, &v); }
+static __forceinline cSPVector3 CenterOfBox(const cSPBoundingBox& b) { return Times(Plus(b.mMin, b.mMax), 0.5f); }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.y * b.y + a.z * b.z + a.x * b.x; }
+static __forceinline int FI32Value(char* p, int off) { return FI32(p, off); }
+static __forceinline const int& Least(const int& a, const int& b) { return a > b ? b : a; }
+static __forceinline void SetScale(XformMsg& transform, float scale) {
+    transform.mScale = scale;
+    ++transform.mRefs;
+}
+static __forceinline void SetOrientation(XformMsg& transform, const Quaternion& orientation) {
+    Matrix33 rotation;
+    SetRotation(transform, *(const Matrix3*)SP::Matrix3FromQuaternion(&rotation, orientation));
+}
+static __forceinline void SetRotationOf(XformMsg& transform, Quaternion& orientation) {
+    Matrix33 rotation;
+    SetRotation(transform, *(const Matrix3*)&SP::QuaternionToMatrix(rotation, orientation));
+}
+static __forceinline bool IsStage(char* building, int id) { return ((IBuildingNoun*)building)->IsType(id) != 0; }
+static __forceinline Simulator::cSpatialObject* SpatialObject(void* object) { return (Simulator::cSpatialObject*)object; }
+static __forceinline bool ToggleEffect(void* object, int effect, int id, bool create, int out) { return ((Simulator::cSpatialObject*)object)->sub_b220(effect, id, create, (void**)out); }
+static __forceinline bool HasFlag(u32 flags, int bit) { return (u8)(flags >> bit) & 1; }
+static __forceinline SP::cCombatant* CombatantOf(char* building) { return (SP::cCombatant*)(building + 0x120); }
+static __forceinline bool IsStunned(char* building) { typedef bool (SP::cCombatant::*Test)(); return (((SP::cCombatant*)(building + 0x120))->*(Test)&SP::cCombatant::IsStunned)(); }
+static __forceinline cTribeHolderObj* EditedCommunity() { return (cTribeHolderObj*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID(); }
+struct cOwnerLinkRef {
+    cOwnerLink* mp;
+    cOwnerLink* get() const { return mp; }
+};
+static __forceinline const cOwnerLinkRef& SpaceEditor() { return *(const cOwnerLinkRef*)&SpaceGameGet()->mpLink; }
+static __forceinline bool IsEditing(cOwnerLink* link) { return ((CommunityEditor_s00d0_9660*)link)->IsActive(); }
+static __forceinline int EditedPalette(cOwnerLink* link) { return ((cCommunityEditor_s00d0_91c0*)link)->GetActivePaletteCategoryIndex(); }
+
 // @ 0x00e8a510
 void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
 {
-    char* R;          // object returned by this->vtbl[0x2c] (rendering-state block)
-    char* C;          // QI(0x0E9CB8BA) result on mpObject
-    char* H;          // C->vtbl[0x84]() (owning city)
-    bool  zFlag;      // [esp+0x1a]
-    bool  isSpace;    // [esp+0x1b]
-    bool  hasG;       // first tribe chain (bl at 0xa828)
-
     cSpatialObjectViewBase::HandleSimulationUpdate(a, b);
-    R = (char*)VC0(void*, this, 0x2c);
-    if (!R) return;
+    char* const model = ((IBuildingView*)this)->GetModel();
+    if (!model) return;
 
-    if (!mDamageFlagsSet && ((FU32(R, 4) >> 0xe) & 1) && !((FU32(R, 4) >> 0x12) & 1)) {
-        void* part = *(void**)R;
-        int n = VC1(int, part, 0x64, void*, R);
+    if (!mDamageFlagsSet && HasFlag(FU32(model, 4), 0xe) && !HasFlag(FU32(model, 4), 0x12)) {
+        IModelWorld* const world = *(IModelWorld**)model;
+        const int n = world->GetEffectCount(model);
         for (int i = 0; i < n; ++i)
-            VC5(void, part, 0x70, void*, R, int, 0xa502dc0b, int, 0, float, 0.0f, int, i);
+            world->SetEffectParam(model, 0xa502dc0b, 0, 0.0f, i);
         mDamageFlagsSet = 1;
     }
 
-    if (mpObject)
-        C = (char*)VC1(void*, mpObject, 0xb8, int, 0xe9cb8ba);
-    else
-        C = 0;
+    char* const building = mpObject ? (char*)((IViewedObject*)mpObject)->Cast(0xe9cb8ba) : 0;
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         UpdateSpaceCaptureEffects();
         ((cEffectView_00e893a0*)this)->Update();
     }
 
-    zFlag = false;
+    bool ruined = false;
     if (mpObject) {
-        SP::cCombatant* cb = (SP::cCombatant*)VC1(void*, mpObject, 0xb8, void*, (void*)0x13f94d4);
-        if (cb) {
-            int ds = cb->GetDamageState();
-            if (ds == 0) {
-                if (mEffect) {
-                    VC1(void, mEffect, 0xc, int, 0);
-                    void* e = mEffect;
-                    mEffect = 0;
-                    if (e) VC0(void, e, 4);
+        SP::cCombatant* const combatant = (SP::cCombatant*)((IViewedObject*)mpObject)->Cast(0x13f94d4);
+        if (combatant) {
+            const int damage = combatant->GetDamageState();
+            switch (damage) {
+            case 0:
+                if (mEffect.mpObject) {
+                    mEffect.mpObject->Stop((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                    EA::Swarm::cIVisualEffect* const old = mEffect.mpObject;
+                    mEffect.mpObject = 0;
+                    if (old) old->Release();
                 }
-            } else if (ds == 2) {
-                zFlag = true;
-                u32* pp = (u32*)VC0(void*, mpObject, 0x98);
-                u32 key[3];
-                key[0] = pp[0]; key[1] = pp[1]; key[2] = pp[2];
-                FU32(R, 0x4c) = 0x3ecccccd;
-                FU32(R, 0x50) = 0x3ecccccd;
-                FU32(R, 0x54) = 0x3ecccccd;
-                bool sticky = ((cNoun_s00c3_f540*)C)->IsSpecial();
-                if (!sticky && mEffect == 0 && key[0] != 0 && (key[2] & 0xff00) != 0x7e00) {
-                    void* em = SP::EffectsManager();
-                    VC3(void, em, 0x2c, int, 0xee9148d8, int, 0, AutoRefCount*, ((AutoRefCount*)&mEffect)->AsPPTypeParam());
-                    if (mEffect) {
-                        u32 buf[2];
-                        buf[0] = key[0];
-                        buf[1] = key[2];
-                        VC3(void, mEffect, 0x48, int, 6, void*, buf, int, 2);
-                        XformMsg_s00e8_a510 msg;
-                        ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)((const float*)VC0(void*, mpObject, 0x2c))));
-                        msg.scale = VC0(float, mpObject, 0x34);
-                        msg.count++;
-                        float tmp[9];
-                        float* m = (float*)SP::Matrix3FromQuaternion((Matrix33*)tmp, *(Quaternion const*)VC0(void*, mpObject, 0x30));
-                        for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
-                        msg.flags |= 2;
-                        msg.count++;
-                        VC1(void, mEffect, 0x18, void*, &msg);
-                        VC1(void, mEffect, 8, int, 0);
+                break;
+            case 2: {
+                ruined = true;
+                ModelKey key = ((IViewedObject*)mpObject)->GetModelKey();
+                FF32(model, 0x4c) = 0.4f;
+                FF32(model, 0x50) = 0.4f;
+                FF32(model, 0x54) = 0.4f;
+                if (!((cNoun_s00c3_f540*)building)->IsSpecial() && !mEffect.mpObject && key.mInstance != 0 && (key.mGroup & 0xff00) != 0x7e00) {
+                    ((EA::Swarm::cIEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0xee9148d8, 0, (EA::Swarm::cIVisualEffect**)((AutoRefCount*)&mEffect)->AsPPTypeParam());
+                    if (mEffect.mpObject) {
+                        int params[2] = { key.mInstance, key.mGroup };
+                        mEffect.mpObject->SetIntParams((EA::Swarm::cIVisualEffect::tIntParamType)6, params, 2);
+                        XformMsg transform;
+                        ((::DirtyState*)&transform)->SetKey(((IViewedObject*)mpObject)->GetPosition());
+                        SetScale(transform, ((IViewedObject*)mpObject)->GetScale());
+                        SetOrientation(transform, ((IViewedObject*)mpObject)->GetOrientation());
+                        mEffect.mpObject->SetSourceTransform(*(const EA::Swarm::cTransform*)&transform);
+                        mEffect.mpObject->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
                     }
-                    SetKeyKind((ResKey*)key, 0x7e, 0);
-                    VC1(void, mpObject, 0x94, void*, key);
+                    SetKeyKind((ResKey*)&key, 0x7e, 0);
+                    ((IViewedObject*)mpObject)->SetModelKey(key);
                 }
+                break;
+            }
             }
         }
     }
 
-    if (!VC0(u8, this, 0x1c)) return;
+    if (!((IBuildingView*)this)->IsActive()) return;
 
-    isSpace = (SP::GetCurrentGameMode() == SP::kSpaceMode);
-
-    {
-        cOwnerLink* l = TribeLink();
-        hasG = (l != 0) && ((CommunityEditor_s00d0_9660*)l)->IsActive();
-    }
+    const bool isSpace = SP::GetCurrentGameMode() == SP::kSpaceMode;
+    const bool isEditing = CivModeStrategy() && EditedCommunity() && EditedCommunity()->mpLink && IsEditing(EditedCommunity()->mpLink);
 
     if (SP::GetCurrentGameMode() != 0x1654c10) {
         if (FU8(mpObject, 0x6e)) {
-            FU32(R, 4) |= 8;
-            FU8(R, 0x5c) = 1;
-        } else if (VC0(u8, mpObject, 0x24)
-                   && (!isSpace || VC0(u8, C + 0x34, 0x58))
-                   && (!hasG || VC0(u8, C + 0x1e8, 0x10))) {
-            FU32(R, 4) |= 8;
-            FU8(R, 0x5c) = 2;
+            FU32(model, 4) |= 8;
+            FU8(model, 0x5c) = 1;
+        } else if (((IViewedObject*)mpObject)->IsVisible()
+                   && (!isSpace || ((ISpatial*)(building + 0x34))->IsVisible())
+                   && (!isEditing || ((ITimedState*)(building + 0x1e8))->IsRunning())) {
+            FU32(model, 4) |= 8;
+            FU8(model, 0x5c) = 2;
         } else {
-            FU32(R, 4) &= 0xfffffff7;
+            FU32(model, 4) &= ~8u;
         }
     }
 
-    float health = ((SP::cCombatant*)(C + 0x120))->GetHealthPointPercent();
-    bool bl = false, fxB = false, fxC = false, fxD = false;
-    if (zFlag || health >= 0.8f) {
-        bl = true; fxD = true;
-    } else if (health < 0.5f) {
-        if (health >= 0.0f) { bl = true; fxC = true; }
-    } else {
-        fxB = true; fxD = true;
+    const float health = CombatantOf(building)->GetHealthPointPercent();
+    bool startSmoke = false, startFire = false, stopSmoke = false, stopFire = false;
+    if (ruined || health >= 0.8f) {
+        stopSmoke = true;
+        stopFire = true;
+    } else if (health >= 0.5f) {
+        startSmoke = true;
+        stopFire = true;
+    } else if (health >= 0.0f) {
+        stopSmoke = true;
+        startFire = true;
     }
 
-    if ((FI32(C, 0x30c) - FI32(C, 0x308)) / 0x38 == 0) {
-        if (bl) {
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925c, 0);
+    if ((FI32(building, 0x30c) - FI32(building, 0x308)) / 0x38 == 0) {
+        if (stopSmoke) {
+            SpatialObject(mpObject)->DestroyEffect(0x49b925c, 0);
             ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad362);
         }
-        if (fxD) {
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925d, 0);
+        if (stopFire) {
+            SpatialObject(mpObject)->DestroyEffect(0x49b925d, 0);
             ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad3a8);
         }
-        if (fxB && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925c))
+        if (startSmoke && !SpatialObject(mpObject)->HasEffect(0x49b925c))
             mpObject->CreateEffect(0x65c15577, 0, 0x49b925c);
-        if (fxC && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925d))
+        if (startFire && !SpatialObject(mpObject)->HasEffect(0x49b925d))
             mpObject->CreateEffect(0x97c0b9bf, 0, 0x49b925d);
     } else {
-        if (FU8(C, 0x2f0)) {
-            fxD = true;
-            bl = true;
-            FU8(C, 0x2f0) = 0;
+        if (FU8(building, 0x2f0)) {
+            stopFire = true;
+            stopSmoke = true;
+            FU8(building, 0x2f0) = 0;
         }
-        if (bl) ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad362);
-        if (fxD) ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad3a8);
-        if (bl && fxD) {
-            FU32(this, 0x48) = 0xffffffff;
-            FU32(this, 0x4c) = 0xffffffff;
-            FU32(this, 0x50) = 0xffffffff;
-            mDamageEffectXformIndex0 = -1;
+        if (stopSmoke) ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad362);
+        if (stopFire) ((cCityTerritoryViewRetail*)this)->StopEffects4(0x4cad3a8);
+        if (stopSmoke && stopFire) {
+            FI32(this, 0x48) = -1;
+            FI32(this, 0x4c) = -1;
+            FI32(this, 0x50) = -1;
+            FI32(this, 0x54) = -1;
         }
-        if (fxB) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)C, 0x4cad362, 0x4cb1631);
-        if (fxC) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)C, 0x4cad3a8, 0x4cb1632);
+        if (startSmoke) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)building, 0x4cad362, 0x4cb1631);
+        if (startFire) ((cBuildingView_s00e89530*)this)->SpawnAndPlaceDamageEffects((cTransformTable_s00e89530*)building, 0x4cad3a8, 0x4cb1632);
     }
 
-    H = (char*)VC0(void*, C, 0x84);
-    bool r1 = false, r2 = false;
+    char* const city = (char*)((IBuildingNoun*)building)->GetCity();
+    bool isSelected = false, isEdited = false;
     if (SP::GetCurrentGameMode() != 0x1654c10) {
-        r1 = LinkMatches(H, true);
-        // second chain has no Check9670 requirement
-        r2 = LinkMatches(H, false);
+        isSelected = (CivModeStrategy() && EditedCommunity() && EditedCommunity()->mpLink && IsEditing(EditedCommunity()->mpLink)
+                && !EditedPalette(EditedCommunity()->mpLink) && EditedCommunity()->mpLink->mpOwner == city)
+            || (SP::GetCurrentGameMode() == SP::kSpaceMode && SpaceGameGet() && SpaceEditor().mp && IsEditing(SpaceEditor().get())
+                && !EditedPalette(SpaceEditor().get()) && SpaceEditor().get()->mpOwner == city);
+        isEdited = (CivModeStrategy() && EditedCommunity() && EditedCommunity()->mpLink && IsEditing(EditedCommunity()->mpLink)
+                && EditedCommunity()->mpLink->mpOwner == city)
+            || (SP::GetCurrentGameMode() == SP::kSpaceMode && SpaceGameGet() && SpaceEditor().mp && IsEditing(SpaceEditor().get())
+                && SpaceEditor().get()->mpOwner == city);
     }
 
-    if (VC1(int, C, 0xc, int, 0x1007ae63) != 0) {
-        int d = FI32(C, 0x298) - FI32(C, 0x29c);
-        if (d > 0)
-            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x20186eab, 0xf40652ad, r1, 0);
-        else if (d < 0)
-            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6794fedd, 0xf40652ae, r1, 0);
+    if (IsStage(building, 0x1007ae63)) {
+        const int change = FI32(building, 0x298) - FI32(building, 0x29c);
+        if (change > 0)
+            ToggleEffect(mpObject, 0x20186eab, 0xf40652ad, isSelected, 0);
+        else if (change < 0)
+            ToggleEffect(mpObject, 0x6794fedd, 0xf40652ae, isSelected, 0);
     } else {
-        bool v1 = r1 && FU8(C, 0x289) && VC1(int, C, 0xc, int, 0x1a55e4d) != 0;
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x20186eab, 0xf40652ad, v1, 0);
-        bool v2 = r1 && FU8(C, 0x289) && VC1(int, C, 0xc, int, 0xecade42) != 0;
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6794fedd, 0xf40652ae, v2, 0);
+        ToggleEffect(mpObject, 0x20186eab, 0xf40652ad, isSelected && FU8(building, 0x289) && IsStage(building, 0x1a55e4d), 0);
+        ToggleEffect(mpObject, 0x6794fedd, 0xf40652ae, isSelected && FU8(building, 0x289) && IsStage(building, 0xecade42), 0);
     }
 
-    SP::cCombatant* cmb = (SP::cCombatant*)(C + 0x120);
-    if (VC1(int, C, 0xc, int, 0x1a55e4d) != 0) {
-        bool v1 = r1 && !FU8(C, 0x289) && cmb->GetDamageState() != 2 && !FU8(C, 0xa6);
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x70f577f7, 0x13b59ba2, v1, 0);
-        bool v2 = !r2 && !FU8(C, 0x289) && cmb->GetDamageState() != 2;
-        if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0xd84031d7, 0x13bdd20b, v2, 0))
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, 512.0f);
-    } else if (VC1(int, C, 0xc, int, 0xecade42) != 0) {
-        bool v1 = r1 && !FU8(C, 0x289) && cmb->GetDamageState() != 2 && !FU8(C, 0xa6);
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0xa65b1464, 0x13b59ba2, v1, 0);
-        bool v2 = !r2 && !FU8(C, 0x289) && cmb->GetDamageState() != 2;
-        if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x706665c4, 0x13bdd20b, v2, 0))
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, 512.0f);
-    } else if (VC1(int, C, 0xc, int, 0xff10521) != 0) {
-        bool v1 = r1 && !FU8(C, 0x289) && cmb->GetDamageState() != 2 && !FU8(C, 0xa6);
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(0xa8b22b41, 0x13b59ba2, v1, 0);
-        bool v2 = !r2 && !FU8(C, 0x289) && cmb->GetDamageState() != 2;
-        if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0xec727821, 0x13bdd20b, v2, 0))
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, 512.0f);
+    if (IsStage(building, 0x1a55e4d)) {
+        ToggleEffect(mpObject, 0x70f577f7, 0x13b59ba2, isSelected && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2 && !FU8(building, 0xa6), 0);
+        if (ToggleEffect(mpObject, 0xd84031d7, 0x13bdd20b, !isEdited && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2, 0))
+            SpatialObject(mpObject)->F00(0x13bdd20b, 512.0f);
+    } else if (IsStage(building, 0xecade42)) {
+        ToggleEffect(mpObject, 0xa65b1464, 0x13b59ba2, isSelected && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2 && !FU8(building, 0xa6), 0);
+        if (ToggleEffect(mpObject, 0x706665c4, 0x13bdd20b, !isEdited && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2, 0))
+            SpatialObject(mpObject)->F00(0x13bdd20b, 512.0f);
+    } else if (IsStage(building, 0xff10521)) {
+        ToggleEffect(mpObject, 0xa8b22b41, 0x13b59ba2, isSelected && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2 && !FU8(building, 0xa6), 0);
+        if (ToggleEffect(mpObject, 0xec727821, 0x13bdd20b, !isEdited && !FU8(building, 0x289) && CombatantOf(building)->GetDamageState() != 2, 0))
+            SpatialObject(mpObject)->F00(0x13bdd20b, 512.0f);
     }
 
-    if (VC1(int, C, 0xc, int, 0x1a55e4d) != 0) {
-        cCity_s00e8_a510* city = (cCity_s00e8_a510*)H;
-        if (!zFlag && !VC0(u8, C, 0x2c) && FU8(C, 0x289) && !VC0(u8, city, 0x2c)
-            && city->sub_bd8f30())
-            zFlag = true;
-        else
-            zFlag = false;
-        void* sh = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4acb33b);
-        if (zFlag) {
-            bool go = true;
-            if (!sh) {
-                void* civ = ((SP::cCity*)city)->GetCivilization();
-                if (!civ) {
-                    go = false;
-                } else {
-                    float v[3];
-                    v[0] = FF32(civ, 0xc4); v[1] = FF32(civ, 0xc8); v[2] = FF32(civ, 0xcc);
+    if (IsStage(building, 0x1a55e4d)) {
+        const bool showBeam = !ruined && !((IBuildingNoun*)building)->IsDestroyed() && FU8(building, 0x289) && !((IBuildingNoun*)city)->IsDestroyed()
+            && ((cCity_s00e8_a510*)city)->sub_bd8f30();
+        EA::Swarm::cIVisualEffect* beam = (EA::Swarm::cIVisualEffect*)SpatialObject(mpObject)->FindEntry(0x4acb33b);
+        if (showBeam) {
+            if (!beam) {
+                char* const civilization = (char*)((SP::cCity*)city)->GetCivilization();
+                if (civilization) {
+                    const cSPVector3 color(*(const cSPVector3*)(civilization + 0xc4));
                     mpObject->CreateEffect(0xf020ce6, 0, 0x4acb33b);
-                    sh = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x4acb33b);
-                    if (!sh) go = false;
-                    else VC3(void, sh, 0x44, int, 5, void*, v, int, 3);
+                    beam = (EA::Swarm::cIVisualEffect*)SpatialObject(mpObject)->FindEntry(0x4acb33b);
+                    if (beam) beam->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)5, &color.x, 3);
                 }
             }
-            if (go) {
-                u32 fl = FU32(C, 0x84);
-                if (!(fl & 0x10) || (fl & 0x20)) {
-                    XformMsg_s00e8_a510 msg;
-                    float tv[3];
-                    float* bb = (float*)VC1(void*, C + 0x34, 0x6c, void*, tv);
-                    msg.flags |= 4;
-                    msg.count++;
-                    float cx = (bb[0] + bb[3]) * 0.5f;
-                    float cy = (bb[1] + bb[4]) * 0.5f;
-                    float cz = (bb[2] + bb[5]) * 0.5f;
-                    msg.pos[0] = cx; msg.pos[1] = cy; msg.pos[2] = cz;
-                    Matrix33 mtx;
-                    float* m = (float*)&SP::QuaternionToMatrix(mtx, *(Quaternion*)VC0(void*, C + 0x34, 0x30));
-                    for (int i = 0; i < 9; ++i) msg.rot[i] = m[i];
-                    msg.flags |= 2;
-                    msg.count++;
-                    VC1(void, sh, 0x18, void*, &msg);
-                }
+            if (beam && (!(FU32(building, 0x84) & 0x10) || (FU32(building, 0x84) & 0x20))) {
+                XformMsg transform;
+                SetPosition(transform, CenterOfBox(((ISpatial*)(building + 0x34))->GetWorldBounds()));
+                SetRotationOf(transform, ((ISpatial*)(building + 0x34))->GetOrientation());
+                beam->SetSourceTransform(*(const EA::Swarm::cTransform*)&transform);
             }
-        } else if (sh) {
-            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x4acb33b, 1);
+        } else if (beam) {
+            SpatialObject(mpObject)->DestroyEffect(0x4acb33b, 1);
         }
     }
 
-    {
-        bool arg = (FI32(C, 0x290) > 0) || ((SP::cCombatant*)(C + 0x120))->IsStunned();
-        if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, arg, 0)) {
-            cGameNounManager_s00e8_a510* nm = (cGameNounManager_s00e8_a510*)SP::NounManager();
-            cGameDataVec* vec = nm->GetGameDataVector(0xcd7d10, 0xd3d420, 0xae72d0, 0xb1e500, 0x18c6de8);
-            int count = (int)(vec->mpEnd - vec->mpBegin);
-            for (int i = 0; i < count; ++i) {
-                void* p = vec->mpBegin[i];
-                cNounInfo* info = ((cEntityPtr*)p)->GetInfo();
-                if (info->mKind == 1 && info->mpOwner == (void*)C) {
-                    void* id = VC0(void*, p, 0x4c);
-                    char* r = (char*)SP::NounManager()->GetCivilizationById((unsigned int)(id));
-                    if (r) {
-                        ((Effects*)mpObject)->F30(0x4acb33c, (int*)((int*)(r + 0xc4)));
-                        break;
-                    }
+    if (ToggleEffect(mpObject, 0x39ff8e9e, 0x4acb33c, (FI32(building, 0x290) > 0 || IsStunned(building)) ? 1 : 0, 0)) {
+        VehicleList& vehicles = *(VehicleList*)&((cGameNounManager_s00e8_a510*)SP::NounManager())->GetGameDataVector(
+            (void*)CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0, (void*)&FUN_00b1e500, 0x18c6de8)->mpBegin;
+        const int count = vehicles.size();
+        for (int i = 0; i < count; ++i) {
+            void* const vehicle = vehicles[i];
+            const cNounInfo* const target = ((cEntityPtr*)vehicle)->GetInfo();
+            if (target->mKind == 1 && target->mpOwner == building) {
+                char* const civilization = (char*)SP::NounManager()->GetCivilizationById(((IBuildingNoun*)vehicle)->GetPoliticalID());
+                if (civilization) {
+                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)(civilization + 0xc4));
+                    break;
                 }
             }
         }
@@ -3213,106 +3362,78 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     SP::UpdateCloudTendril((SP::cSpatialObjectView*)this);
 
     if (!isSpace) {
-        while (((cBuilding_s00e8_a510*)C)->sub_bd1080()) {}
-        if (VC0(int, C, 0x20) == 0x18ea1eb && SP::GetCurrentGameMode() != 0x1654c10) {
-            bool facing = false;
+        int busy = ((cBuilding_s00e8_a510*)building)->sub_bd1080();
+        while (busy) busy = ((cBuilding_s00e8_a510*)building)->sub_bd1080();
+        if (((IBuildingNoun*)building)->GetNounID() == 0x18ea1eb && SP::GetCurrentGameMode() != 0x1654c10) {
+            bool isHidden = false;
             if (GetCamera()) {
-                Vector3 camv;
-                GetCamera()->GetRight(&camv);
-                Vector3 t;
-                Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)((const Vector3*)VC0(void*, C + 0x34, 0x2c)));
-                facing = ((n->y * camv.y + n->z * camv.z) + n->x * camv.x) > 0.0f;
+                Vector3 direction;
+                GetCamera()->GetRight(&direction);
+                cSPVector3 up;
+                isHidden = Dot(*(const Vector3*)SP::normalized_safe(&up, &(const cSPVector3&)((ISpatial*)(building + 0x34))->GetPosition()), direction) > 0.0f;
             }
-            cCity_s00e8_a510* city = (cCity_s00e8_a510*)H;
-            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x3e28b6b5, 0x2ca2a9a, city->sub_bd7df0() && !facing, 0);
-            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0xa6e7c82f, 0x2ca38bb, city->sub_bd7d60() && !facing, 0);
+            ToggleEffect(mpObject, 0x3e28b6b5, 0x2ca2a9a, ((cCity_s00e8_a510*)city)->sub_bd7df0() && !isHidden, 0);
+            ToggleEffect(mpObject, 0xa6e7c82f, 0x2ca38bb, ((cCity_s00e8_a510*)city)->sub_bd7d60() && !isHidden, 0);
         }
     }
 
-    {
-        bool arg = (FU32(C, 0x84) & 0x800) == 0x800;
-        if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, arg, 0)) {
-            ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, 512.0f);
-            float f = VC0(float, C + 0x34, 0x74);
-            mpObject->sub_a020(0x30e8811, f);
-        }
+    if (ToggleEffect(mpObject, 0x56192017, 0x30e8811, (FU32(building, 0x84) & 0x800) == 0x800, 0)) {
+        SpatialObject(mpObject)->F00(0x30e8811, 512.0f);
+        mpObject->sub_a020(0x30e8811, ((ISpatial*)(building + 0x34))->GetScale());
     }
-    FU32(C, 0x84) &= 0xfffff7ff;
-    char* sub34 = C + 0x34;
+    FU32(building, 0x84) &= ~0x800u;
 
-    if (isSpace && VC1(int, C, 0xc, int, 0x1007ae63) != 0) {
-        bool done = false;
-        void* eff = 0;
-        if (FU8(H, 0x2fc)) {
-            if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x47601624)) done = true;
-            else {
-                ((Simulator::cSpatialObject*)mpObject)->sub_b1a0((void*)0x47601624);
-                ((Simulator::cSpatialObject*)mpObject)->F00(0x47601624, 1000.0f);
-                eff = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x47601624);
-                if (!eff) done = true;
+    ISpatial* const spatial = (ISpatial*)(building + 0x34);
+    if (isSpace && IsStage(building, 0x1007ae63)) {
+        if (FU8(city, 0x2fc)) {
+            if (!SpatialObject(mpObject)->HasEffect(0x47601624)) {
+                SpatialObject(mpObject)->sub_b1a0((void*)0x47601624);
+                SpatialObject(mpObject)->F00(0x47601624, 1000.0f);
+                EA::Swarm::cIVisualEffect* const effect = (EA::Swarm::cIVisualEffect*)SpatialObject(mpObject)->FindEntry(0x47601624);
+                if (effect) {
+                    XformMsg transform;
+                    const Vector3& from = spatial->GetPosition();
+                    ISpatial* const citySpatial = (ISpatial*)(city + 0x120);
+                    const Vector3 offset = Minus(citySpatial->GetPosition(), from);
+                    const float radius = FF32(city, 0x300);
+                    SetPosition(transform, Plus(Times(Direction3(citySpatial->GetPosition(), (Vector3&)cSPVector3()), radius), offset));
+                    effect->SetRigidTransform(*(const EA::Swarm::cTransform*)&transform);
+                }
             }
         } else {
-            if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x47601624)) done = true;
-            else {
-                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x47601624, 1);
-                ((Simulator::cSpatialObject*)mpObject)->sub_b210((void*)0x3f056974);
-                ((Simulator::cSpatialObject*)mpObject)->F00(0x3f056974, 1000.0f);
-                eff = ((Simulator::cSpatialObject*)mpObject)->FindEntry(0x3f056974);
-                if (!eff) done = true;
+            if (SpatialObject(mpObject)->HasEffect(0x47601624)) {
+                SpatialObject(mpObject)->DestroyEffect(0x47601624, 1);
+                SpatialObject(mpObject)->sub_b210((void*)0x3f056974);
+                SpatialObject(mpObject)->F00(0x3f056974, 1000.0f);
+                EA::Swarm::cIVisualEffect* const effect = (EA::Swarm::cIVisualEffect*)SpatialObject(mpObject)->FindEntry(0x3f056974);
+                if (effect) {
+                    XformMsg transform;
+                    const Vector3& from = spatial->GetPosition();
+                    const Vector3 offset = Minus(((ISpatial*)(city + 0x120))->GetPosition(), from);
+                    const float radius = FF32(city, 0x300);
+                    SetPosition(transform, Plus(Times(Direction3(spatial->GetPosition(), (Vector3&)cSPVector3()), radius), offset));
+                    effect->SetRigidTransform(*(const EA::Swarm::cTransform*)&transform);
+                }
             }
         }
-        if (!done) {
-            XformMsg_s00e8_a510 msg;
-            const float* pc = (const float*)VC0(void*, sub34, 0x2c);
-            char* hs = H + 0x120;
-            const float* p2 = (const float*)VC0(void*, hs, 0x2c);
-            Vector3 d;
-            d.x = p2[0] - pc[0];
-            d.y = p2[1] - pc[1];
-            d.z = p2[2] - pc[2];
-            float r = FF32(H, 0x300);
-            Vector3 tmpn;
-            Vector3* nn = Normalize3(&tmpn, (const Vector3*)VC0(void*, hs, 0x2c));
-            float x = r * nn->x + d.x;
-            float y = nn->y * r + d.y;
-            float z = nn->z * r + d.z;
-            msg.pos[0] = x; msg.pos[1] = y; msg.pos[2] = z;
-            msg.flags |= 4;
-            msg.count++;
-            VC1(void, eff, 0x14, void*, &msg);
-        }
     }
 
-    {
-        u32 h = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_building", 0x811c9dc5, 1);
-        bool arg = ((SP::cCombatant*)(C + 0x120))->IsStunned();
-        ((Simulator::cSpatialObject*)mpObject)->sub_b220(h, 0x5f8d750, arg, 0);
-    }
+    const unsigned int stunned = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_building", 0x811c9dc5, 1);
+    ToggleEffect(mpObject, stunned, 0x5f8d750, IsStunned(building), 0);
 
-    if (VC0(int, C, 0x20) == 0x18ea2cc) {
-        void* owner = VC0(void*, C, 0x84);
-        if (((::cCastingManager*)SP::CastingManager())->FUN_00ac8d60((int)(owner))) {
-            int v = FI32(C, 0x294);
-            int cap = 0x4b0;
-            int* sel = (v > 0x4b0) ? &cap : &v;
-            u64 elapsed = ((SP::cSPTimer*)&mTimer)->GetElapsedTime();
-            long long thresh = (long long)(((0x4b1 - *sel) * 4000) / 0x4b0 + 2000);
-            if (elapsed > (u64)thresh) {
-                const float* p = (const float*)VC0(void*, sub34, 0x2c);
-                Vector3 v1;
-                v1.x = p[0]; v1.y = p[1]; v1.z = p[2];
-                const float* q = (const float*)VC0(void*, sub34, 0x68);
-                float len = q[5] - q[2];
-                Vector3 t;
-                Vector3* n = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&t, (rw::math::fpu::Vector3Template<float, 0> const*)&v1);
-                Vector3 pos;
-                pos.x = len * n->x + v1.x;
-                pos.y = n->y * len + v1.y;
-                pos.z = n->z * len + v1.z;
-                void* mgr = SP::GameViewManager();
-                Vector3 out;
-                void* r5c = VC1(void*, sub34, 0x5c, void*, &out);
-                VC3(void, mgr, 0x60, int, 0x6257fd5 + (isSpace ? 1 : 0), void*, &pos, void*, r5c);
+    if (((IBuildingNoun*)building)->GetNounID() == 0x18ea2cc) {
+        if (((::cCastingManager*)SP::CastingManager())->FUN_00ac8d60((int)((IBuildingNoun*)building)->GetCity())) {
+            const int& level = Least(FI32Value(building, 0x294), 1200);
+            const long long interval = (1201 - level) * 4000 / 1200 + 2000;
+            if (((SP::cSPTimer*)&mTimer)->GetElapsedTime() > (u64)interval) {
+                cSPVector3 position(spatial->GetPosition());
+                const cSPBoundingBox& bounds = spatial->GetBounds();
+                const Vector3 size = Minus(bounds.mMax, bounds.mMin);
+                cSPVector3 up;
+                position = (const Vector3&)Plus(position, Times(*(const Vector3*)SP::normalized_safe(&up, &position), size.z));
+                void* const views = SP::GameViewManager();
+                char* const table = *(char**)views;
+                ((void (__thiscall*)(void*, int, const Vector3&, const Vector3&))*(void**)(table + 0x60))(views, 0x6257fd5 + (isSpace ? 1 : 0), position, spatial->GetFacing());
                 ((SP::cSPTimer*)&mTimer)->Restart();
             }
         }
