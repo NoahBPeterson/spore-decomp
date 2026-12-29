@@ -141,3 +141,4 @@
 ../src/game/Havok/_at_01120000.cpp  ?construct@hkAngularDashpotAction@s01129d50@@QAEPAV12@PAVhkEntity_s01129d50@2@0I@Z  0112a5c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkRayFilterView_s0112a340@s01129d50@@QAE?AVhkBool_s01129d50@2@HH@Z  0112a340  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?computeShapeMassProperties@s01126f80@@YAXPBVhkShape_s01126f80@1@PBVhkTransform_s01126f80@1@PAUhkMassProperties@1@@Z  01126f80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applyHardKeyFrame@hkKeyFrameUtility@s01127ee0@@SAXABVhkVector4_s01126f80@2@ABVhkQuaternion_s01127ee0@2@MPAUhkpRigidBody@2@@Z  011282f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
