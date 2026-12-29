@@ -1519,7 +1519,7 @@ extern const uint8 g_bitMaskLo[8];   // 0x01432790
 
 // @ 0x008b21a0
 // Set the pixels [x0, x1) of row y in the glyph's one-bit bitmap.
-static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, pfrGlyphInfoData_tag* info)
+static __declspec(noinline) void FUN_008b21a0(int16 y, int16 x0, int16 x1, pfrGlyphInfoData_tag* info)
 {
     if (x0 >= x1)
         return;
@@ -1555,38 +1555,38 @@ static BitmapRunReader g_bitmapRunReaders[3] = { FUN_008b1f50, FUN_008b1ff0, FUN
 
 static __forceinline int16 ReadInt16_s008b2250(uint8*& p)
 {
-    const uint16 v = (uint16)((uint16)p[0] * (uint16)0x100 + (uint16)p[1]);
     p += 2;
-    return (int16)v;
+    return (int16)((uint16)p[-2] * 256 + p[-1]);
 }
 
 static __forceinline int32 ReadInt24_s008b2250(uint8*& p)
 {
-    const int32 v = (((p[0] << 8) + p[1]) << 8) + p[2];
     p += 3;
-    return v;
+    return ((int32)p[-3] << 16) + ((int32)p[-2] << 8) + p[-1];
 }
 
 // @ 0x008b2250
 static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T2KSbitsCtx* ctx, PFRClass* pfr, char metricsOnly, int bufferMode)
 {
+    int32  advance;
     int32  y, x;
     y = x = 0;
-    uint32 width = 0;
-    uint32 height = 0;
+    advance = 0;
+    uint16 width = 0;
+    uint16 height = 0;
     int32  advanceY;
     int32  advanceX;
-    int32  advance;
     uint8* p = info->gpsPtr;
-    const uint32 format = *p;
-    p++;
+    const uint8 format = *p++;
 
     switch (format & 3) {
-    case 0:
-        x = ((int32)(int8)*p >> 4) << 16;
-        y = (int32)(int8)(*p << 4) << 12;
-        p++;
+    case 0: {
+        int8 nibbles = (int8)*p++;
+        x = (nibbles >> 4) << 16;
+        nibbles <<= 4;
+        y = (nibbles >> 4) << 16;
         break;
+    }
     case 1:
         x = (int32)(int8)*p++ << 16;
         y = (int32)(int8)*p++ << 16;
@@ -1606,11 +1606,12 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     case 0:
         width = height = 0;
         break;
-    case 1:
-        width = (uint16)(uint8)(*p >> 4);
-        height = (uint16)(uint8)(*p & 0xf);
-        p++;
+    case 1: {
+        const uint8 nibbles = *p++;
+        width = (uint16)(uint8)(nibbles >> 4);
+        height = (uint16)(uint8)(nibbles & 0xf);
         break;
+    }
     case 2:
         width = *p++;
         height = *p++;
@@ -1621,7 +1622,6 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
         break;
     }
 
-    advance = 0;
     advanceX = 0;
     advanceY = 0;
     switch ((format >> 4) & 3) {
@@ -1655,13 +1655,15 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     if (metricsOnly)
         return;
 
-    const int32 left = x;
+    uint16 rowBytes = (uint16)((info->width + 7) / 8);
     const int32 top = y + (info->height << 16);
+    const int32 left = x;
+    rowBytes = (uint16)rowBytes;   // the original narrows the row size a second time
+    info->bytesPerRow = rowBytes;
     info->greyScaleLevel = 0;
-    info->bytesPerRow = (uint16)((info->width + 7) / 8);
-    const uint32 nBytes = (uint16)info->height * info->bytesPerRow;
     info->horiAdvance = advanceX;
     info->vertAdvance = advanceY;
+    const uint32 nBytes = (uint16)info->height * rowBytes;
     info->horiBearingX = info->vertBearingX = left;
     info->horiBearingY = info->vertBearingY = top;
 
@@ -1686,25 +1688,25 @@ static __declspec(noinline) void PFR_ExtractBitMap(pfrGlyphInfoData_tag* info, T
     run.remaining = (int16)run.f18 * (int16)run.f1a;
     if (run.remaining <= 0)
         return;
-    run.cur = p;
     run.mask = 0x80;
+    run.cur = p;
     run.f0c = 0;
     run.f10 = 0;
     run.cb = g_bitmapRunReaders[format >> 6];
     run.f1c = 0;
     run.f1e = 0;
     if (pfr->bmapFlags & 2) {
-        info->invertBitmap = 1;
         run.f20 = run.f1a - 1;
         run.f22 = -1;
+        info->invertBitmap = 1;
     } else {
-        info->invertBitmap = 0;
         run.f20 = 0;
         run.f22 = 1;
+        info->invertBitmap = 0;
     }
     run.xorFlag = (pfr->bmapFlags & 1) ? 0xff : 0;
     while (DecodeBitmapRuns(&run))
-        FUN_008b21a0((int16)run.f1c, (int16)run.f1e, (int16)run.f20, info);
+        FUN_008b21a0((int16)run.f20, (int16)run.f1c, (int16)run.f1e, info);
 }
 
 // The point set tsi_ReadGlyphCoord works on, up to where T2KPointSet's outCursor starts.
