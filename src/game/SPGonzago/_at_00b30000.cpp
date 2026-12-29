@@ -1054,7 +1054,6 @@ struct cSpatialProxy
 };
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
-void        FUN_00b3d8d0(float* out, void* a, void* b, float x, float y, float z);
 void        FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c);
 bool        FUN_0059ab70(float* v);
 void        eastl_vector_insert(void* vec, void* pos, int size);              // 0x011e0744
@@ -7058,37 +7057,42 @@ void* C101::M_d8c0()
     return this;
 }
 
-// @ 0x00b3d8d0
-void __cdecl FUN_00b3d8d0(float* out, float* b, float* c, float p4, float p5, float p6)
+static __forceinline cSPVector3 Subtract_s00b3d8d0(cSPVector3 a, const cSPVector3& b)
 {
-    float c0 = c[0], c1 = c[1], c2 = c[2];
-    float f1 = c0 - b[0];
-    float f2 = c1 - b[1];
-    float f3 = c2 - b[2];
-    p4 = p4 - c0;
-    p5 = p5 - c1;
-    p6 = p6 - c2;
-    float f4 = p6 * f2 - p5 * f3;
-    f2 = p5 * f1 - p4 * f2;
-    f3 = p4 * f3 - p6 * f1;
-    // The original sums the three squares on the x87 (24-bit mantissa, extended exponent, i.e. the
-    // device-thread FPCW) and takes fsqrt/fdivrp there; volatile doubles keep MSVC on the x87 path.
-    // In the float range sqrtf/1.0f reproduce fsqrt/fdivrp exactly; outside it the sqrt is scaled by
-    // a power of two so it still rounds to 24 bits before the reciprocal.
-    volatile double v4 = f4, v3 = f3, v2 = f2;
-    double d = v2 * v2 + v3 * v3 + v4 * v4;
-    float inv;
-    if (d >= 1.17549435e-38 && d <= 3.4028234663852886e38) {
-        inv = 1.0f / sqrtf((float)d);
-    } else {
-        double fwd = (d > 3.4028234663852886e38) ? 1.2621774483536189e-29
-                                                 : 3.402823669209385e38;
-        double sf = (float)(sqrt(d) * fwd);
-        inv = (float)((1.0 / sf) * fwd);
-    }
-    out[0] = inv * f4;
-    out[1] = f3 * inv;
-    out[2] = f2 * inv;
+    a.x -= b.x;
+    a.y -= b.y;
+    a.z -= b.z;
+    return a;
+}
+static __forceinline rw::math::fpu::Vector3Template<float, 0> Cross_s00b3d8d0(const cSPVector3& a, const cSPVector3& b)
+{
+    const cSPVector3 r(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return r;
+}
+static __forceinline float LengthSquared_s00b3d8d0(const cSPVector3& a) { return a.x * a.x + a.y * a.y + a.z * a.z; }
+static __forceinline void Store_s00b3d8d0(cSPVector3& to, const rw::math::fpu::Vector3Template<float, 0>& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static __forceinline void Divide_s00b3d8d0(cSPVector3& v, float divisor)
+{
+    const float scale = 1.0f / divisor;
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+}
+
+// Unit normal of the triangle a, b, c.
+// @ 0x00b3d8d0
+void __cdecl FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c)
+{
+    const cSPVector3 edge = Subtract_s00b3d8d0(b, a);
+    c = Subtract_s00b3d8d0(c, b);
+    Store_s00b3d8d0(c, Cross_s00b3d8d0(edge, c));
+    Divide_s00b3d8d0(c, (float)sqrt(LengthSquared_s00b3d8d0(c)));
+    Store_s00b3d8d0(*out, c);
 }
 
 // ---- items of slice s00b3dfa0: planet-model geometry helpers
