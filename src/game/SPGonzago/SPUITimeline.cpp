@@ -558,7 +558,7 @@ static float cSPUITimeline_GetScreenWidth()
 
 // ---- items of slice s00e37f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 bool gbCardInitialised = false;                   // 0x016acc58
-bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
+static bool gbBackgroundLayoutSeeded = false;            // 0x016acc5c
 #define nullptr 0
 struct Vec4 {
     float x;
@@ -3799,124 +3799,115 @@ void TimelineCards::UpdateCard()
     }
 }
 
+struct cRect_s00e3 {
+    float x0, y0, x1, y1;
+    cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    cRect_s00e3() {}
+    const RectF* ToRectF() const { return (const RectF*)this; }
+    cRect_s00e3& operator=(const RectF& r) { x0 = r.x0; y0 = r.y0; x1 = r.x1; y1 = r.y1; return *this; }
+    float Width() const { return x1 - x0; }
+    float Height() const { return y1 - y0; }
+    __forceinline void Scale(float s)
+    {
+        const float w = x1 - x0;
+        const float h = y1 - y0;
+        x0 *= s;
+        y0 *= s;
+        x1 = w * s + x0;
+        y1 = h * s + y0;
+    }
+};
+inline float MainWindowHeight() { WindowAreaVec4 area; const WindowAreaVec4* const p = SPUIHelpers_GetMainWindowArea(&area); return p->w - p->y; }
+inline float MainWindowWidth() { WindowAreaVec4 area; const WindowAreaVec4* const p = SPUIHelpers_GetMainWindowArea(&area); return p->z - p->x; }
+
 // @ 0x00e38450
 void TimelineCards::Layout()
 {
-    WindowAreaVec4 area;
-    SPUIHelpers_GetMainWindowArea(&area);
-    float fHeight = area.w - area.y;
+    const float fHeight = MainWindowHeight();
+    const float fWidth = MainWindowWidth();
 
-    WindowAreaVec4 area2;
-    SPUIHelpers_GetMainWindowArea(&area2);
-    float fWidth = area2.z - area2.x;
-
-    IWindow_s00e3_7f90* pBar = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0819, true);
-    RectF* pBarRect = pBar->GetRect38();
-    float fBarHeight = pBarRect->y1 - pBarRect->y0;
-
-    RectF* pTrackRect = m_apTracks[0]->GetRect34();
-    float fAspect = (pTrackRect->x1 - pTrackRect->x0)
-                    / (pTrackRect->y1 - pTrackRect->y0);
-    float fCell = fAspect * fBarHeight;
-
-    float fStep = fWidth / (float)m_nTrackCount;
-    float fGap = fStep - fCell;
-    m_fCell = fGap;
-    if (0.0f < fGap) {
-        m_fCell = (fGap * 0.33333334f) * 2.0f;
+    float fCardHeight = cRect_s00e3(*((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0819, true))->GetRect38()).Height();
+    const RectF* const pCard = m_apTracks[0]->GetRect34();
+    const float fAspect = (pCard->x1 - pCard->x0) / (pCard->y1 - pCard->y0);
+    float fCardWidth = fAspect * fCardHeight;
+    const float fStep = fWidth / (float)m_nTrackCount;
+    m_fCell = fStep - fCardWidth;
+    if (m_fCell <= 0.0f) {
+        fCardWidth = fStep;
+        fCardHeight = fStep / fAspect;
     } else {
-        fCell = fStep / fAspect;
-        fGap = fStep;
+        m_fCell = (m_fCell / 3.0f) * 2.0f;
     }
 
     for (uint32_t i = 0; i < m_nTrackCount; ++i)
-        m_apTracks[i]->SetSize68(fGap, fCell);
+        m_apTracks[i]->SetSize68(fCardWidth, fCardHeight);
 
-    IWindow_s00e3_7f90* pLine = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0818, true);
-    RectF* pLineRect = pLine->GetRect38();
-    float fLineY0 = pLineRect->y0;
-    float fLineY1 = pLineRect->y1;
+    cRect_s00e3 frame;
+    const cRect_s00e3 line(*((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x64d0818, true))->GetRect38());
+    frame = *((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->GetRect38();
+    frame.y0 = line.Height() * 0.8f;
+    ((IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true))->SetRect60(frame.ToRectF());
 
-    IWindow_s00e3_7f90* pFrame = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true);
-    RectF* pFrameRect = pFrame->GetRect38();
-    RectF frame = *pFrameRect;
-    frame.y1 = (fLineY1 - fLineY0) * 0.8f;
+    if (IsWorldLayoutFlagSet(2)) {
+        IWindow_s00e3_7f90* const pBackground = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x762350f, true);
+        if (pBackground && !gbBackgroundLayoutSeeded) {
+            gbBackgroundLayoutSeeded = true;
+            float fScale = fWidth * 0.00125f;
+            cRect_s00e3 back(*pBackground->GetRect34());
+            back.x0 *= fScale;
+            back.x1 = (back.x1 - back.x0) * fScale + back.x0;
+            fScale = fHeight * 0.0016666667f;
+            const float fBackHeight = back.Height();
+            back.y0 *= fScale;
+            back.y1 = back.y0 + fBackHeight;
+            pBackground->SetRect60(back.ToRectF());
 
-    IWindow_s00e3_7f90* pFrame2 = (IWindow_s00e3_7f90*)m_pLayout->FindWindowByID(0x6456c48, true);
-    pFrame2->SetRect60(&frame);
+            IWindow_s00e3_7f90* const pInner = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e17a, true);
+            cRect_s00e3 inner;
+            float fInnerWidth = 0.0f;
+            float fInnerHeight = 0.0f;
+            if (pInner) {
+                inner = *pInner->GetRect34();
+                fInnerWidth = inner.Width() * fScale;
+                fInnerHeight = inner.Height() * fScale;
+                inner.y1 = inner.y0 + fInnerHeight;
+                inner.x1 = inner.x0 + fInnerWidth;
+                pInner->SetRect60(inner.ToRectF());
 
-    if (!IsWorldLayoutFlagSet(2))
-        return;
+                IWindow_s00e3_7f90* const pHandle = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bd, true);
+                if (pHandle) {
+                    cRect_s00e3 handle(*pHandle->GetRect34());
+                    handle.Scale(fScale);
+                    pHandle->SetRect60(handle.ToRectF());
+                }
+            }
 
-    IWindow_s00e3_7f90* pBackground = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x762350f,
-                                                                      true);
-    if (pBackground == nullptr || gbBackgroundLayoutSeeded)
-        return;
-    gbBackgroundLayoutSeeded = true;
+            IWindow_s00e3_7f90* const pMarker = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e179, true);
+            if (pMarker) {
+                cRect_s00e3 marker(*pMarker->GetRect34());
+                marker.x0 = fWidth - fInnerWidth - inner.x0 - back.x0;
+                marker.x1 = marker.x0 + fInnerWidth;
+                marker.y1 = marker.y0 + fInnerHeight;
+                pMarker->SetRect60(marker.ToRectF());
 
-    float fScaleX = fHeight * 0.00125f;
-    float fScaleY = fStep * 0.0016666667f;
+                IWindow_s00e3_7f90* const pTick = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236be, true);
+                if (pTick) {
+                    cRect_s00e3 tick(*pTick->GetRect34());
+                    tick.Scale(fScale);
+                    pTick->SetRect60(tick.ToRectF());
+                }
+            }
 
-    RectF* pBackRect = pBackground->GetRect34();
-    RectF back = *pBackRect;
-    back.x1 = (pBackRect->x1 - pBackRect->x0) * fScaleX + pBackRect->x0;
-    back.y0 = pBackRect->y0 * fScaleY;
-    back.y1 = back.y0 + (pBackRect->y1 - pBackRect->y0);
-    pBackground->SetRect60(&back);
-
-    IWindow_s00e3_7f90* pInner = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e17a, true);
-    RectF inner = { 0.0f, 0.0f, 0.0f, 0.0f };
-    if (pInner != nullptr) {
-        RectF* pInnerRect = pInner->GetRect34();
-        inner.x0 = pInnerRect->x0;
-        inner.y0 = pInnerRect->y0;
-        inner.x1 = (pInnerRect->x1 - pInnerRect->x0) * fScaleX;
-        inner.y1 = (pInnerRect->y1 - pInnerRect->y0) * fScaleX;
-        pInner->SetRect60(&inner);
-
-        IWindow_s00e3_7f90* pHandle = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bd,
-                                                                      true);
-        if (pHandle != nullptr) {
-            RectF* pHandleRect = pHandle->GetRect34();
-            RectF handle = *pHandleRect;
-            handle.x0 = pHandleRect->x0 * fScaleY;
-            handle.y0 = pHandleRect->y0 * fScaleY;
-            handle.x1 = (pHandleRect->x1 - pHandleRect->x0) * fScaleY + handle.x0;
-            handle.y1 = (pHandleRect->y1 - pHandleRect->y0) * fScaleY + handle.y0;
-            pHandle->SetRect60(&handle);
+            cSPUILayout* const pOverlay = m_pOverlayLayout;
+            IWindow_s00e3_7f90* const pEnd = (IWindow_s00e3_7f90*)pOverlay->FindWindowByID(0x76236bc, true);
+            if (pEnd) {
+                cRect_s00e3 end(*pEnd->GetRect34());
+                const float fEndWidth = end.Width();
+                end.x0 *= fScale;
+                end.x1 = fEndWidth * fScale + end.x0;
+                pEnd->SetRect60(end.ToRectF());
+            }
         }
-    }
-
-    IWindow_s00e3_7f90* pMarker = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x765e179,
-                                                                  true);
-    if (pMarker != nullptr) {
-        RectF* pMarkerRect = pMarker->GetRect34();
-        RectF marker = *pMarkerRect;
-        marker.y0 = pMarkerRect->y0;
-        marker.x1 = marker.x0 + fScaleY;
-        marker.y1 = marker.y0 + inner.y1;
-        pMarker->SetRect60(&marker);
-
-        IWindow_s00e3_7f90* pTick = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236be,
-                                                                    true);
-        if (pTick != nullptr) {
-            RectF* pTickRect = pTick->GetRect34();
-            RectF tick = *pTickRect;
-            tick.x0 = pTickRect->x0 * fScaleY;
-            tick.y0 = pTickRect->y0 * fScaleY;
-            tick.x1 = (pTickRect->x1 - pTickRect->x0) * fScaleY + tick.x0;
-            tick.y1 = (pTickRect->y1 - pTickRect->y0) * fScaleY + tick.y0;
-            pTick->SetRect60(&tick);
-        }
-    }
-
-    IWindow_s00e3_7f90* pEnd = (IWindow_s00e3_7f90*)m_pOverlayLayout->FindWindowByID(0x76236bc, true);
-    if (pEnd != nullptr) {
-        RectF* pEndRect = pEnd->GetRect34();
-        RectF end = *pEndRect;
-        end.x0 = pEndRect->x0 * fScaleY;
-        end.x1 = (pEndRect->x1 - pEndRect->x0) * fScaleY + end.x0;
-        pEnd->SetRect60(&end);
     }
 }
 
@@ -3945,12 +3936,6 @@ struct cVector2_s00e3 {
     float x, y;
     cVector2_s00e3() {}
     cVector2_s00e3(const cVector2_s00e3& o) { x = o.x; y = o.y; }
-};
-struct cRect_s00e3 {
-    float x0, y0, x1, y1;
-    cRect_s00e3(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
-    float Width() const { return x1 - x0; }
-    float Height() const { return y1 - y0; }
 };
 cSPUIWindowAnimation_s00e3 SPUICreateWindowAnimationTargetPosition(
     IWindow_s00e3_7f90* pWindow, cVector2_s00e3 position, float fDuration, float fFrom, int nType);
