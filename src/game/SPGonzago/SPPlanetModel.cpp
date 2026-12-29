@@ -870,8 +870,11 @@ struct cPlanetModel {
 static __forceinline cPlanetModel* SP_PlanetModel_s00b8_9a30() { return (cPlanetModel*)SP::PlanetModel(); }   // 0xb3d350
 SP::cGameNounManager* __cdecl SP_NounManager();                              // 0xb3d300
 struct TileKey {
-    int x, y, z;
+    int x, y, z;                                   // z: cube face, +/- pairs of one axis
     bool operator==(const TileKey& b) const { return x == b.x && y == b.y && z == b.z; }
+    int X() const { return x; }
+    int Y() const { return y; }
+    int& operator[](int axis) { return (&x)[axis]; }
 };
 struct TileNode {
     TileKey     mKey;        // +0x00
@@ -911,7 +914,73 @@ struct TileMap {
     TileIterator find(const TileKey& k);                                 // 0xb83af0
     TileNode* end_node() const { return mpBucketArray[mnBucketCount]; }
 };
-void __cdecl FUN_00b7e220(uint32_t face, TileKey* key, int* dx, int* dy); // 0xb7e220 cube-map step
+
+// Steps a cube-map cell that left its face onto the neighbouring face, as often as needed; the
+// direction (dx, dy), when given, turns with it.
+// @ 0x00b7e220
+void __cdecl FUN_00b7e220(uint32_t size, TileKey* key, int* dx, int* dy)
+{
+  const int even = (key->z & 1) - 1;
+  const int odd = ~even;
+  const int sign = (odd & 2) - 1;
+  const int pair = key->z >> 1;
+  const int edgeX = pair >> 1;
+  int x, y, step;
+
+  if (key->X() < edgeX) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (even & 1);
+    x = key->X() + size;
+    y = key->Y();
+    key->x = y * sign + (even & size);
+    (*key)[1] = (odd & size) - x * sign;
+    if (dx) {
+      step = *dx;
+      *dx = *dy * sign;
+      *dy = -(step * sign);
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else if (key->X() > (int)(size - edgeX)) {
+    (*key)[2] = g_cubeFaceAxes[pair * 4 + 1] * 2 + (odd & 1);
+    x = key->X() - size;
+    y = key->Y();
+    key->x = (odd & size) - y * sign;
+    (*key)[1] = x * sign + (even & size);
+    if (dx) {
+      step = *dx;
+      *dx = -(*dy * sign);
+      *dy = step * sign;
+    }
+    FUN_00b7e220(size, key, dx, dy);
+  } else {
+    const int edgeY = (pair + 1) >> 1;
+    if (key->Y() < edgeY) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2 + 1;
+      x = key->X();
+      y = key->Y() + size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    } else if (key->Y() > (int)(size - edgeY)) {
+      (*key)[2] = g_cubeFaceAxes[pair * 4 + 2] * 2;
+      x = key->X();
+      y = key->Y() - size;
+      key->x = y * sign + (even & size);
+      (*key)[1] = (odd & size) - x * sign;
+      if (dx) {
+        step = *dx;
+        *dx = *dy * sign;
+        *dy = -(step * sign);
+      }
+      FUN_00b7e220(size, key, dx, dy);
+    }
+  }
+}
+
 struct cRefCounted {
     int mnRefCount;
     cRefCounted() { _InterlockedExchange((long*)&mnRefCount, 0); }
@@ -963,16 +1032,13 @@ struct cNatlBoundsBuilder {
 
 // ---- items of slice s00b8a760 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const unsigned char g_cubeFaceAxes[];   // 0x014653b8: 4 bytes per face pair
-struct TileKey_s00b8_a760 {
-    int x, y, z;
-};
 struct TileValue {              // node + 0x0c
     Vec3        mPos;           // +0x00
     signed char mLevel[4];      // +0x0c zone id per texel around the vertex
     bool        mDone[4];       // +0x10 edge is not a border
 };
 struct TileNode_s00b8_a760 {
-    TileKey_s00b8_a760     mKey;           // +0x00
+    TileKey     mKey;           // +0x00
     TileValue   mValue;         // +0x0c
     TileNode_s00b8_a760*   mpNext;         // +0x20
 };
@@ -1004,7 +1070,7 @@ struct TileMap_s00b8_a760 {
     TileNode_s00b8_a760** mpBucketArray;   // +4
     uint32_t   mnBucketCount;   // +8
     uint32_t   mnElementCount;  // +0xc
-    TileValue& operator[](const TileKey_s00b8_a760& k);                              // 0xb85ca0
+    TileValue& operator[](const TileKey& k);                              // 0xb85ca0
     void DoFreeNodes(TileNode_s00b8_a760** pBuckets, uint32_t n);                    // 0xb7f430
     TileNode_s00b8_a760* end_node() const { return mpBucketArray[mnBucketCount]; }
     void clear()
@@ -1016,19 +1082,23 @@ struct TileMap_s00b8_a760 {
 namespace SP {
  int __cdecl WrapCubeFace(int size, int* face, int* x, int* y, int a, int b);   // 0x684ca0
 }
-struct CubeCell { int x, y, face; };
-__forceinline void CubeVertexDirection(int face, float fx, float fy, float* v)
+struct CubeCell {
+    int x, y, face;
+    __forceinline void Set(int cellX, int cellY, int cellFace) { y = cellY; face = cellFace; x = cellX; }
+};
+// The unit direction of a corner of the 64 x 64 cells of a cube face.
+static __forceinline void VertexDirection(int face, int x, int y, float* direction)
 {
-    const unsigned char* axes = &g_cubeFaceAxes[(face >> 1) * 4];
-    float d = fy * fy; d += fx * fx; d += 1.0f; float inv = 1.0f / sqrtf(d);
-    float s = inv;
-    if (face & 1)
-        s = -s;
-    v[axes[0]] = s * fx;
-    v[axes[1]] = inv * fy;
-    v[axes[2]] = s;
+    const unsigned char* const axes = &g_cubeFaceAxes[(face >> 1) * 4];
+    const float u = (float)x * 0.03125f - 1.0f;
+    const float v = (float)y * 0.03125f - 1.0f;
+    const float inverse = 1.0f / sqrtf(v * v + u * u + 1.0f);
+    const float w = (face & 1) ? -inverse : inverse;
+    direction[axes[0]] = w * u;
+    direction[axes[1]] = inverse * v;
+    direction[axes[2]] = w;
 }
-inline float VertexCoord(int i) { return (float)i * 0.03125f - 1.0f; }
+static __forceinline void AddInPlace(float& sum, const float& value) { sum += value; }
 struct cTerrainMapSet_s00b8_a760 {
     char  pad00[0x34];
     float mRadius;      // +0x34
@@ -4975,6 +5045,8 @@ void cNatlBoundsBuilder::Build(TileMap* tiles)
     mbBuilt = true;
 }
 
+static __forceinline cSPVector3 OnSphere(const cSPVector3& v, float radius) { return ScaleVec3(UnitVector(v), radius); }
+
 // @ 0x00b8a760
 namespace SP {
 void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
@@ -4983,16 +5055,17 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
     uint8_t* zoneMap = mPoliticalZoneIdxMap;
     mTileMap.clear();
 
+    // Collect every cell corner whose four cells do not all belong to the same zone.
     for (int face = 0; face < 6; ++face) {
         int yMin = (face + 2) >> 2;
         int xMin = face >> 2;
         for (int y = yMin; y <= 0x40 - yMin; ++y) {
             for (int x = xMin; x <= 0x40 - xMin; ++x) {
                 CubeCell cells[4];
-                cells[0].x = x - 1; cells[0].y = y - 1; cells[0].face = face;
-                cells[1].x = x;     cells[1].y = y - 1; cells[1].face = face;
-                cells[2].x = x;     cells[2].y = y;     cells[2].face = face;
-                cells[3].x = x - 1; cells[3].y = y;     cells[3].face = face;
+                cells[0].Set(x - 1, y - 1, face);
+                cells[1].Set(x, y - 1, face);
+                cells[2].Set(x, y, face);
+                cells[3].Set(x - 1, y, face);
                 if ((cells[0].x | cells[0].y) & ~63)
                     WrapCubeFace(64, &cells[0].face, &cells[0].x, &cells[0].y, 0, 0);
                 if ((cells[1].x | cells[1].y) & ~63)
@@ -5007,15 +5080,15 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
                 c[2] = zoneMap[(cells[2].face * 64 + cells[2].y) * 64 + cells[2].x];
                 c[3] = zoneMap[(cells[3].face * 64 + cells[3].y) * 64 + cells[3].x];
                 if (c[0] != c[1] || c[0] != c[2] || c[0] != c[3]) {
-                    TileKey_s00b8_a760 wrapped;
+                    TileKey wrapped;
                     wrapped.x = x; wrapped.y = y; wrapped.z = face;
-                    ((void (__cdecl *)(uint32_t, void *, int *, int *))FUN_00b7e220)(64, &wrapped, 0, 0);
-                    TileKey_s00b8_a760 key;
+                    FUN_00b7e220(64, &wrapped, 0, 0);
+                    TileKey key;
                     key.x = x; key.y = y; key.z = face;
                     TileValue& value = mTileMap[key];
-                    Vec3 pv;
-                    CubeVertexDirection(face, VertexCoord(x), VertexCoord(y), &pv.x);
-                    value.mPos = pv;
+                    Vec3 position;
+                    VertexDirection(face, x, y, &position.x);
+                    value.mPos = position;
                     value.mLevel[0] = c[0];
                     value.mLevel[1] = c[1];
                     value.mLevel[2] = c[2];
@@ -5029,43 +5102,40 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
         }
     }
 
-    for (TileIterator_s00b8_a760 it(mTileMap.mpBucketArray); it.mpNode != mTileMap.end_node(); it.increment()) {
+    // Put the corners on the surface; a corner with two border edges is smoothed towards its neighbours.
+    TileIterator_s00b8_a760 first(mTileMap.mpBucketArray);
+    for (TileIterator_s00b8_a760 it = first; it.mpNode != mTileMap.end_node(); it.increment()) {
         TileNode_s00b8_a760* node = it.mpNode;
-        float sx = 0.0f, sy = 0.0f, sz = 0.0f;
+        cSPVector3 sum(0.0f, 0.0f, 0.0f);
         int borders = 0;
-        int prev = 3;
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0, prev = 3; i < 4; prev = i++) {
             if (node->mValue.mLevel[prev] != node->mValue.mLevel[i]) {
-                TileKey_s00b8_a760 key;
-                uint32_t a = (i & 2) - 1;
-                uint32_t b = (i & 1) - 1;
-                key.x = node->mKey.x + (b & a);
-                key.y = node->mKey.y + (~b & a);
-                key.z = node->mKey.z;
-                ((void (__cdecl *)(uint32_t, void *, int *, int *))FUN_00b7e220)(64, &key, 0, 0);
-                float v[3];
-                CubeVertexDirection(key.z, VertexCoord(key.x), VertexCoord(key.y), v);
+                TileKey key = node->mKey;
+                key.x += ((i & 1) - 1) & ((i & 2) - 1);
+                key.y += ~((i & 1) - 1) & ((i & 2) - 1);
+                FUN_00b7e220(64, &key, 0, 0);
+                cSPVector3 neighbour;
+                VertexDirection(key.z, key.x, key.y, &neighbour.x);
                 ++borders;
-                sx = sx + v[0];
-                sy = v[1] + sy;
-                sz = v[2] + sz;
+                sum.x += neighbour.x;
+                AddInPlace(sum.y, neighbour.y);
+                AddInPlace(sum.z, neighbour.z);
             }
-            prev = i;
         }
-        float d[3];
-        CubeVertexDirection(node->mKey.z, VertexCoord(node->mKey.x), VertexCoord(node->mKey.y), d);
         if (borders == 2) {
-            float wx = d[0] * 2.0f + sx;
-            float wy = d[1] * 2.0f + sy;
-            float wz = d[2] * 2.0f + sz;
-            float inv = 1.0f / sqrtf(wx * wx + (wy * wy + wz * wz));
-            node->mValue.mPos.x = inv * wx * radius;
-            node->mValue.mPos.y = wy * inv * radius;
-            node->mValue.mPos.z = wz * inv * radius;
+            cSPVector3 direction;
+            VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
+            const cSPVector3 position = OnSphere(AddVec3(ScaleVec3(direction, 2.0f), sum), radius);
+            node->mValue.mPos.x = position.x;
+            node->mValue.mPos.y = position.y;
+            node->mValue.mPos.z = position.z;
         } else {
-            node->mValue.mPos.x = d[0] * radius;
-            node->mValue.mPos.y = d[1] * radius;
-            node->mValue.mPos.z = d[2] * radius;
+            cSPVector3 direction;
+            VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
+            const cSPVector3 position = ScaleVec3(direction, radius);
+            node->mValue.mPos.x = position.x;
+            node->mValue.mPos.y = position.y;
+            node->mValue.mPos.z = position.z;
         }
     }
 
