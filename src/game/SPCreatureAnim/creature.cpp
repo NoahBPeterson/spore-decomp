@@ -318,45 +318,55 @@ struct Vector3 {
     Vector3 operator+(const Vector3& b) const { return Vector3(x + b.x, y + b.y, z + b.z); }
     Vector3 operator-(const Vector3& b) const { return Vector3(x - b.x, y - b.y, z - b.z); }
 };
-struct Quaternion {
-    float x, y, z, w;
-
-    // v' = v + 2 * (rotation-matrix-minus-identity * v)
-    Vector3 Rotate(const Vector3& v) const
-    {
-        float xw = x * w;
-        float yw = y * w;
-        float zw = z * w;
-        float xx = -(x * x);
-        float yx = y * x;
-        float yy = -(y * y);
-        float zx = z * x;
-        float zy = z * y;
-        float zz = -(z * z);
-        return Vector3(((zz + yy) * v.x + (yx - zw) * v.y + (zx + yw) * v.z) * 2.0f + v.x,
-                       ((zz + xx) * v.y + (yx + zw) * v.x + (zy - xw) * v.z) * 2.0f + v.y,
-                       ((zx - yw) * v.x + (yy + xx) * v.z + (zy + xw) * v.y) * 2.0f + v.z);
-    }
+struct Quaternion { float x, y, z, w; };
+namespace part_bounds {
+// Vectors go by value into assignments and into Rotated, as retail's copies show.
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    void operator=(Vec3 v) { x = v.x; y = v.y; z = v.z; }
+    void MinBy(const Vec3& p);
+    void MaxBy(const Vec3& p);
 };
-inline Vector3 Min(const Vector3& a, const Vector3& b)
+struct Quat { float x, y, z, w; };
+inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3 Min(const Vec3& a, const Vec3& b)
 {
-    return Vector3(a.x > b.x ? b.x : a.x, a.y > b.y ? b.y : a.y, a.z > b.z ? b.z : a.z);
+    Vec3 r;
+    r.x = b.x > a.x ? a.x : b.x;
+    r.y = b.y > a.y ? a.y : b.y;
+    r.z = b.z > a.z ? a.z : b.z;
+    return r;
 }
-inline Vector3 Max(const Vector3& a, const Vector3& b)
+inline Vec3 Max(const Vec3& a, const Vec3& b)
 {
-    return Vector3(a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y, a.z > b.z ? a.z : b.z);
+    Vec3 r;
+    r.x = a.x > b.x ? a.x : b.x;
+    r.y = a.y > b.y ? a.y : b.y;
+    r.z = a.z > b.z ? a.z : b.z;
+    return r;
 }
-inline void ExpandBounds(Vector3& vMin, Vector3& vMax, const Vector3& pt)
+inline void Vec3::MinBy(const Vec3& p) { *this = Min(*this, p); }
+inline void Vec3::MaxBy(const Vec3& p) { *this = Max(*this, p); }
+// v' = v + 2 * (rotation-matrix-minus-identity * v)
+inline Vec3 Rotated(const Quat& q, Vec3 v)
 {
-    vMin = Min(pt, vMin);
-    vMax = Max(vMax, pt);
+    const float xw = q.w * q.x, yw = q.w * q.y, zw = q.w * q.z, xx = -q.x * q.x, yx = q.x * q.y;
+    const float zx = q.x * q.z, yy = -q.y * q.y, zy = q.y * q.z, zz = -q.z * q.z;
+    return Vec3(2.0f * ((yy + zz) * v.x + (yx - zw) * v.y + (yw + zx) * v.z) + v.x,
+                2.0f * ((zw + yx) * v.x + (xx + zz) * v.y + (zy - xw) * v.z) + v.y,
+                2.0f * ((zx - yw) * v.x + (xw + zy) * v.y + (xx + yy) * v.z) + v.z);
+}
 }
 struct cOrientedPart {                  // 0x468 bytes
     uint32_t pad000[0x10c / 4];
-    Vector3 mPosition;                  // +0x10c
-    Quaternion mOrientation;            // +0x118
+    part_bounds::Vec3 mPosition;                  // +0x10c
+    part_bounds::Quat mOrientation;            // +0x118
     uint32_t pad128[(0x138 - 0x128) / 4];
-    Vector3 mHalfExtents;               // +0x138
+    part_bounds::Vec3 mHalfExtents;               // +0x138
     uint32_t pad144[(0x468 - 0x144) / 4];
 };
 template <class T> struct vector {
@@ -5155,29 +5165,44 @@ bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* 
 // @ 0x009b6b10
 void FUN_009b6b10(Vector3* pMin, Vector3* pMax, const cPartOwner* pOwner)
 {
-    *pMin = Vector3(kMaxFloat, kMaxFloat, kMaxFloat);
-    *pMax = Vector3(-kMaxFloat, -kMaxFloat, -kMaxFloat);
+    using namespace part_bounds;
+    Vec3& lo = *(Vec3*)pMin;
+    Vec3& hi = *(Vec3*)pMax;
+    lo = Vec3(kMaxFloat, kMaxFloat, kMaxFloat);
+    hi = Vec3(-kMaxFloat, -kMaxFloat, -kMaxFloat);
 
     for (uint32_t i = 0; i < pOwner->mParts.size(); i++) {
         const cOrientedPart& part = pOwner->mParts[i];
-        const Vector3& center = part.mPosition;
-        Vector3 extents = part.mHalfExtents;
+        const Vec3 center = part.mPosition;
+        const Vec3 extents = part.mHalfExtents;
 
-        Vector3 r = part.mOrientation.Rotate(Vector3(extents.x, extents.y, extents.z));
-        ExpandBounds(*pMin, *pMax, center - r);
-        ExpandBounds(*pMin, *pMax, center + r);
+        const Vec3 corner0(extents.x, extents.y, extents.z);
+        const Vec3 r0 = Rotated(part.mOrientation, corner0);
+        lo.MinBy(center - r0);
+        hi.MaxBy(center - r0);
+        lo.MinBy(center + r0);
+        hi.MaxBy(center + r0);
 
-        r = part.mOrientation.Rotate(Vector3(-extents.x, extents.y, extents.z));
-        ExpandBounds(*pMin, *pMax, center - r);
-        ExpandBounds(*pMin, *pMax, center + r);
+        const Vec3 corner1(-extents.x, extents.y, extents.z);
+        const Vec3 r1 = Rotated(part.mOrientation, corner1);
+        lo.MinBy(center - r1);
+        hi.MaxBy(center - r1);
+        lo.MinBy(center + r1);
+        hi.MaxBy(center + r1);
 
-        r = part.mOrientation.Rotate(Vector3(-extents.x, extents.y, -extents.z));
-        ExpandBounds(*pMin, *pMax, center - r);
-        ExpandBounds(*pMin, *pMax, center + r);
+        const Vec3 corner2(-extents.x, extents.y, -extents.z);
+        const Vec3 r2 = Rotated(part.mOrientation, corner2);
+        lo.MinBy(center - r2);
+        hi.MaxBy(center - r2);
+        lo.MinBy(center + r2);
+        hi.MaxBy(center + r2);
 
-        r = part.mOrientation.Rotate(Vector3(extents.x, extents.y, -extents.z));
-        ExpandBounds(*pMin, *pMax, center - r);
-        ExpandBounds(*pMin, *pMax, center + r);
+        const Vec3 corner3(extents.x, extents.y, -extents.z);
+        const Vec3 r3 = Rotated(part.mOrientation, corner3);
+        lo.MinBy(center - r3);
+        hi.MaxBy(center - r3);
+        lo.MinBy(center + r3);
+        hi.MaxBy(center + r3);
     }
 }
 
