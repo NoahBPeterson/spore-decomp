@@ -1,0 +1,23 @@
+{
+  "SP::cTerrainDistributeInfo::cTypeInfo": {
+    "insert": [
+      {
+        "after": "mResourceIDs",
+        "name": "mModCount",
+        "desc": "prim:int",
+        "size": 4
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "~cTypeInfo()",
+        "replace": "~cTypeInfo() {}",
+        "evidence": "retail inlines it: 0x00b2bbe0 releases mProps of its stack entry and of the temporary entry, with no destructor call"
+      }
+    ],
+    "evidence": "The retail constructor 0x00f62b70 clears a word at +0x38 behind the five 64-bit ids, the assignment 0x00b2b150 copies it, and 0x00b2bbe0 walks the entries in steps of 0x40 bytes and counts the word up when mProps changed."
+  },
+  "SP::cTerrainDistributeInfo": {
+    "evidence": "The layout follows from the 0x40-byte entries: the retail constructor 0x00f62d80 clears mTypeMapData, mTypeMapSize and mTypeMapModCount at +0x250, +0x254 and +0x258, and 0x00b2bbe0 counts +0x258 up."
+  }
+}
