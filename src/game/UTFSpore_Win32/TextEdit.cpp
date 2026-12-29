@@ -1700,15 +1700,14 @@ bool EA::UTFWinControls::WinTextEdit::OnMouseWheel(int, int, int, int delta)
 bool EA::UTFWinControls::WinTextEdit::OnFocusChange(int flag, void* other)
 {
     if (flag == 0) {
-        WindowIface* win = AsWindowIface();
-        if (other == win) {
+        if (other == static_cast<WindowIface*>(this)) {
             ShowCaret(true);
             mCaretTimer.Restart();
-            win->Invalidate();
+            AsWindowIface()->Invalidate();
             return false;
         }
         ShowCaret(false);
-        win->Invalidate();
+        AsWindowIface()->Invalidate();
     }
     return false;
 }
