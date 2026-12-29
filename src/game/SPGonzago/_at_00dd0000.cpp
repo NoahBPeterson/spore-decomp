@@ -3986,15 +3986,26 @@ void FUN_00ddc8d0()
     }
 }
 
+static __forceinline unsigned __int64 GetCpuCycle()
+{
+    unsigned __int64 cycle = __rdtsc();
+    return cycle;
+}
+static __forceinline unsigned __int64 GetStopwatchCycle()
+{
+    LARGE_INTEGER count;
+    QueryPerformanceCounter(&count);
+    return count.QuadPart;
+}
 static __forceinline void StartWatch(EA::Stopwatch& watch)
 {
     if (watch.mnStartTime == 0) {
-        if (watch.mnUnits == 1) {
-            watch.mnStartTime = __rdtsc();
+        if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+            const unsigned __int64 cycle = GetCpuCycle();
+            watch.mnStartTime = cycle;
         } else {
-            LARGE_INTEGER count;
-            QueryPerformanceCounter(&count);
-            watch.mnStartTime = count.QuadPart;
+            const unsigned __int64 cycle = GetStopwatchCycle();
+            watch.mnStartTime = cycle;
         }
     }
 }
@@ -4036,82 +4047,88 @@ void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsi
     ((void (__thiscall *)(void*, void*))VSLOT(obj, 0))(obj, boid);
 }
 
+static __forceinline Vector3& Assign(Vector3& to, const Vector3& from) { to = from; return to; }
+static __forceinline void Negate(Vector3& v)
+{
+    const cSPVector3 back(-v.x, -v.y, -v.z);
+    v.x = back.x;
+    v.y = back.y;
+    v.z = back.z;
+}
+static __forceinline float CrossZ(const Vector3& a, const Vector3& b) { return a.x * b.y - a.y * b.x; }
+static __forceinline Quat AxisAngle(const Vector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = (float)sin(half);
+    const float c = (float)cos(half);
+    const cSPVector3 v(axis.x * s, axis.y * s, axis.z * s);
+    Quat q;
+    q.x = v.x; q.y = v.y; q.z = v.z; q.w = c;
+    return q;
+}
+static __forceinline void Launch(Boid_s00dd_be40* boid, const Vector3& position, const Vector3& direction, int state, char d6, char d7)
+{
+    Assign(boid->mPos, position);
+    Assign(boid->mV30, direction);
+    Assign(boid->mStartPos, position);
+    StartWatch((EA::Stopwatch&)boid->mWatch);
+    boid->mFC = state;
+    boid->mD6 = d6;
+    boid->mD7 = d7;
+}
+// The horizontal vector at right angles to the position, on the side the direction turns to.
+static __forceinline void GetSide(cSPVector3& side, const Vector3* pos, const Vector3* dir)
+{
+    float dirSquared = 0.0f, dirScale = 0.0f, posSquared = 0.0f, posScale = 0.0f;
+    float dirZ = 0.0f, dirY = 0.0f, dirX = 0.0f, turn = 0.0f;
+
+    const float posY = pos->y;
+    const float posZ = pos->z;
+    side.x = g_v0ba4.y * posZ - g_v0ba4.z * posY;
+    const float posX = pos->x;
+    side.y = g_v0ba4.z * posX - g_v0ba4.x * posZ;
+    side.z = g_v0ba4.x * posY - g_v0ba4.y * posX;
+
+    dirZ = dir->z;
+    dirY = dir->y;
+    dirX = dir->x;
+    dirSquared = ((dirY * dirY + dirX * dirX) + dirZ * dirZ) + 1e-8f;
+    dirScale = 1.0f / sqrtf(dirSquared);
+    const cSPVector3 unitDir(dirX * dirScale, dirY * dirScale, dirZ * dirScale);
+    posSquared = ((posX * posX + posY * posY) + posZ * posZ) + 1e-8f;
+    posScale = 1.0f / sqrtf(posSquared);
+    const cSPVector3 unitPos(posX * posScale, posY * posScale, posZ * posScale);
+    turn = CrossZ(unitPos, unitDir);
+    if (turn < 0.0f)
+        Negate(side);
+}
+
 // @ 0x00ddcad0
+// Sends out an element that starts at pos, heads along dir and gets a random spin about the up axis.
 void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
 {
     Boid_s00dd_be40* boid = FUN_00ddc4a0();
     if (boid == 0)
         return;
 
-    boid->mPos = *pos;
-    boid->mV30 = *dir;
-    boid->mStartPos = *pos;
+    Launch(boid, *pos, *dir, 1, 1, 1);
 
-    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
+    cSPVector3 side;
+    GetSide(side, pos, dir);
+    float maxAngle;
     {
-        if (boid->mWatch.mUnits == 1)
-        {
-            unsigned __int64 t = __rdtsc();
-            boid->mWatch.mStartLo = (uint32_t)t;
-            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
-        }
-        else
-        {
-            long long ctr;
-            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
-            boid->mWatch.mStartLo = (uint32_t)ctr;
-            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
-        }
+        Quat q;
+        const Quat& rotation = *FUN_00dd91b0(&q, side, g_v0ba4);
+        maxAngle = g_maxAngle;
+        boid->mV78 = rotation;
     }
 
-    boid->mFC = 1;
-    boid->mD6 = 1;
-    boid->mD7 = 1;
-
-    Vector3 c;
-    c.x = pos->z * g_v0ba4.y - pos->y * g_v0ba4.z;
-    c.y = pos->x * g_v0ba4.z - pos->z * g_v0ba4.x;
-    c.z = pos->y * g_v0ba4.x - pos->x * g_v0ba4.y;
-
-    float n2 = 1.0f / sqrtf((dir->y * dir->y + dir->x * dir->x) + dir->z * dir->z + g_13ec4b8);
-    float n1 = 1.0f / sqrtf((pos->z * pos->z + (pos->y * pos->y + pos->x * pos->x)) + g_13ec4b8);
-    if ((dir->y * n2) * (pos->x * n1) - (pos->y * n1) * (dir->x * n2) < 0.0f)
-    {
-        uint32_t mask = *(const uint32_t*)&g_13eb8b0;
-        *(uint32_t*)&c.x ^= mask;
-        *(uint32_t*)&c.y ^= mask;
-        *(uint32_t*)&c.z ^= mask;
-    }
-
-    Quat q;
-    FUN_00dd91b0(&q, c, g_v0ba4);
-    boid->mV78 = q;
-
-    double maxa = (double)g_maxAngle;
-    double r = SP::sMathRandom.RandomDoubleUniform() * maxa;
-    double v;
-    if (r >= maxa)
-        v = maxa;
-    else
-    {
-        v = r;
-        if (v < 0.0)
-            v = 0.0;
-    }
-    float s = (float)sin(v * g_1471064);
-    float co = (float)cos(v * g_1471064);
-
-    Quat qa;
-    qa.x = s * g_v0ba4.x;
-    qa.y = s * g_v0ba4.y;
-    qa.z = s * g_v0ba4.z;
-    qa.w = co;
-    boid->mRot = qa;
-    boid->mV88 = qa;
+    const float angle = RandInline(0.0, maxAngle);
+    const Quat spin = AxisAngle(g_v0ba4, angle);
+    boid->mV88 = boid->mRot = spin;
 
     boid->mpF8 = &gNames0bd8;
-    void* obj = *gNames0bd8.mpBegin;
-    ((void (__thiscall *)(void*, void*))VSLOT(obj, 0))(obj, boid);
+    (*(Behavior**)gNames0bd8.mpBegin)->Start(boid);
 }
 
 extern float gPropDefault;              // 0x013ec5b4 = 1000.0f, SPGonzago/SPBuildings.cpp
