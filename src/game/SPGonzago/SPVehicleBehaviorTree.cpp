@@ -4217,9 +4217,21 @@ inline cGameData* CastToNoun(cGameDataObj* object)
     return object ? (cGameData*)object->Cast(0x13f94d4) : 0;
 }
 
+namespace flee_target {
+// a sum is built member by member, the other results through Vector3's constructor
+struct SumVector3 : Vector3 {
+    SumVector3(float sumX, float sumY, float sumZ) { x = sumX; y = sumY; z = sumZ; }
+};
+inline Vector3 Difference(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline SumVector3 Sum(const Vector3& a, const Vector3& b) { return SumVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 Product(const Vector3& v, float scale) { return Vector3(v.x * scale, v.y * scale, v.z * scale); }
+inline Vector3 Quotient(const Vector3& v, float divisor) { return Product(v, 1.0f / divisor); }
+inline float Length(const Vector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+}
 // @ 0x00dc5d40
 char FUN_00dc5d40(Obj_s57a0* self, int, int, int, int, float* pAccum, void*, float delta)
 {
+    using namespace flee_target;
     Obj_s57a0* stimulus = self->mpBehaviorTree->mStimA.PlayIdleAnimation(0x10000, 0);
     if (!HasTargetToFlee(self, stimulus))
         return 0;
@@ -4232,13 +4244,8 @@ char FUN_00dc5d40(Obj_s57a0* self, int, int, int, int, float* pAccum, void*, flo
     const Vector3& targetPos = targetSpatial->GetPosition();
     cSpatialObject* spatial = (cSpatialObject*)&self->mSub34;
     const Vector3& here = spatial->GetPosition();
-    Vector3 away;
-    away.x = here.x - targetPos.x;
-    away.y = here.y - targetPos.y;
-    away.z = here.z - targetPos.z;
-    float distSq = away.x * away.x + away.y * away.y;
-    distSq += away.z * away.z;
-    float dist = (float)sqrt(distSq);
+    const Vector3 away = Difference(here, targetPos);
+    const float dist = Length(away);
 
     float range = FUN_00f264b0(target->CastSelf());
     if (range == 0.0f)
@@ -4250,8 +4257,8 @@ char FUN_00dc5d40(Obj_s57a0* self, int, int, int, int, float* pAccum, void*, flo
     *pAccum += delta;
     if (*pAccum > 2.0f) {
         *pAccum = 0.0f;
-        Vector3 dir = away * (1.0f / dist);
-        Vector3 pos = spatial->GetPosition() + dir * (spatial->GetMaxSpeed() * 2.5f);
+        const Vector3 dir = Quotient(away, dist);
+        Vector3 pos = Sum(spatial->GetPosition(), Product(dir, spatial->GetMaxSpeed() * 2.5f));
         pos = ((Spot_s57a0*)::SP::PlanetModel())->DirectionToSurfacePosition(pos);
         if (self->C9e940((Vec3f_s57a0*)&pos)) {
             spatial->MoveSlow(pos, 1.0f, 2.0f, 0);
