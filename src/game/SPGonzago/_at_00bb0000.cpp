@@ -40,6 +40,7 @@ extern char g_0156c61c[];   // 0x0156c61c  global rbtree object (SPGonzago/_at_0
 #include "EA/IO/StreamAdapter.h"
 #define SPECIESMANAGERTYPES_NO_GLOBALS   // this file has its own Key and sMathRandom
 #include "SP/SpeciesManagerTypes.h"
+#include "SPGonzago/PlantMaskCallees.h"
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 #pragma intrinsic(_ReadWriteBarrier)
@@ -8505,7 +8506,7 @@ extern "C" bool __cdecl FUN_00bbd2a0(int pDirection, float radius, int pMap)
 }
 
 // @ 0x00bbd6c0
-void __stdcall FUN_00bbd6c0(int* param_1)
+void PlantMask_s00bbd6c0::ClearAreas(int* param_1)
 {
     TObj* hud = (TObj*)*(void**)((char*)SP::GamePlantManager() + 0x38);
     ((CubeMapBuffer*)hud)->SetSize(0x80, 0);
