@@ -1,0 +1,4 @@
+# 0x00611860: c2's choices that make cl 15.00 build retail's bytes from SPPollinator.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?HandleMessage@cPollinator_s0061_1860@SP@@QAE_NIPAX@Z assetID edi
+reg ?HandleMessage@cPollinator_s0061_1860@SP@@QAE_NIPAX@Z status esi
