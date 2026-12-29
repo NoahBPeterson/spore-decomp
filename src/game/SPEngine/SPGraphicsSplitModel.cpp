@@ -80,7 +80,7 @@ struct VCtor {
 };
 struct PlaneQ { float x, y, z, d; long double IntersectRay(float *pStart, float *pEnd); };
 struct CylinderQ { cSPVector3 o, d; float radiusSq; long double Intersect(float *pStart, float *pEnd); };
-struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart, float *pEnd); };
+struct RayQ { cSPVector3 center; float radiusSq; long double IntersectRay(const cSPVector3& start, const cSPVector3& end); };
 extern int V_13ebc60;                       // 0x013ebc60
 extern int V_140f558;                       // 0x0140f558
 extern int V_140f560;                       // 0x0140f560
@@ -946,20 +946,16 @@ VCtor *VCtor::c2(const float *src)
 }
 
 // @ 0x00799b50
-long double RayQ::IntersectRay(float *pStart, float *pEnd)
+long double RayQ::IntersectRay(const cSPVector3& start, const cSPVector3& end)
 {
-    float dirZ = pEnd[2] - pStart[2];
-    float dirX = *pEnd - *pStart;
-    float dirY = pEnd[1] - pStart[1];
-    float relZ = pStart[2] - oz;
-    float relX = *pStart - ox;
-    float relY = pStart[1] - oy;
-    long double invLen = (long double)1 / sqrt((long double)((long double)dirY * dirY +
-                          ((long double)dirX * dirX + (long double)dirZ * dirZ)));
-    long double proj = (long double)(((relZ * dirZ + relX * dirX) + relY * dirY) * (float)invLen);
-    return (-proj - sqrt(proj * proj -
-                         (((long double)relX * relX + ((long double)relY * relY +
-                         (long double)relZ * relZ)) - (long double)radiusSq))) * invLen;
+    const cSPVector3 direction = SubtractVectors(end, start);
+    const cSPVector3 offset = SubtractVectors(start, center);
+    const float invLength = 1.0f / sqrtf(direction.y * direction.y +
+                                         direction.x * direction.x +
+                                         direction.z * direction.z);
+    const float projection = DotVectors(offset, direction) * invLength;
+    const float distance = (offset.x * offset.x + offset.y * offset.y + offset.z * offset.z) - radiusSq;
+    return (-projection - sqrtf(projection * projection - distance)) * invLength;
 }
 
 // @ 0x00799c30
