@@ -412,7 +412,12 @@ namespace SP {
 struct Vec2 { float x, y; };
 }
 namespace SP {
-} struct Vector3_s00b43d50 { float x, y, z; }; namespace SP { using ::Vector3_s00b43d50;
+} struct Vector3_s00b43d50 {
+  float x, y, z;
+  Vector3_s00b43d50() {}
+  Vector3_s00b43d50(float px, float py, float pz) : x(px), y(py), z(pz) {}
+  Vector3_s00b43d50(const Vector3_s00b43d50& other) : x(other.x), y(other.y), z(other.z) {}
+}; namespace SP { using ::Vector3_s00b43d50;
 }
 namespace SP {
 struct Hit;
@@ -2604,6 +2609,8 @@ typedef void (*ClosestPointInto)(SP::Vec2* out, const SP::Vec2* point, const SP:
 struct SpinePoint2 : SP::Vec2 {
   SpinePoint2() {}
   SpinePoint2(float px, float py) { x = px; y = py; }
+  SpinePoint2(const SpinePoint2& other) { x = other.x; y = other.y; }
+  SpinePoint2& operator=(const SpinePoint2& other) { x = other.x; y = other.y; return *this; }
 };
 struct SpinePoint3 {
   float x, y, z;
@@ -2680,50 +2687,55 @@ SP::Vec2* SP::SpineHandle::NearestParam(Vec2* res, SpineNode* o)
   return res;
 }
 
+inline SpinePoint2 operator-(const SpinePoint2& v) { return SpinePoint2(-v.x, -v.y); }
+inline SpinePoint2 operator+(const SpinePoint2& a, const SpinePoint2& b) { return SpinePoint2(a.x + b.x, a.y + b.y); }
+inline SpinePoint2 operator*(const SpinePoint2& v, float scale) { return SpinePoint2(v.x * scale, v.y * scale); }
+inline Vector3_s00b43d50 operator-(const Vector3_s00b43d50& a, const Vector3_s00b43d50& b)
+{
+  return Vector3_s00b43d50(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+inline SP::cSPEditorBlock_s004a_5970* AsBlock(SP::SpineNode* node) { return (SP::cSPEditorBlock_s004a_5970*)node; }
+
+inline SP::KeyHolder* HolderOf(const SP::Block* block) { return block->holder; }
+
 // @ 0x005cf4f0
+// Pushes a block out of the body: t picks the cross line between the two outline curves, s the position on that line,
+// and the skin radius there gives how far out the surface lies.
 void SP::SpineHandle::Extrude(Block* blk, float t, float s, int a4)
 {
-  SP::Vec2 A, B;
-  c1->Eval(&A, t);
-  c2->Eval(&B, t);
-  float dx = B.x - A.x, dy = B.y - A.y;
-  float qx = dx * s + A.x, qy = A.y + dy * s;
-  float mx = dx * 0.5f + A.x, my = A.y + dy * 0.5f;
+  SpinePoint2 a, b;
+  ((PathCurve*)c1)->Walk(&a.x, t);
+  ((PathCurve*)c2)->Walk(&b.x, t);
+  SpinePoint2 across = b - a;
+  const SpinePoint2 point = across * s + a;
+  const SpinePoint2 middle = across * 0.5f + a;
   if (s < 0.5f) {
-    dy = -dy;
-    dx = -dx;
+    across = -across;
   }
-  float k = (float)fabs((double)(s - 0.5f));
-  float ex = dx * k, ey = dy * k;
-  float r1 = sqrtf(ex * ex + ey * ey);
-  float hx = dx * 0.5f, hy = dy * 0.5f;
-  float r = sqrtf(hx * hx + hy * hy);
-  SP::Vector3_s00b43d50 C;
+  const float distance = LengthOf(across * fabsf(s - 0.5f));
+  float radius = LengthOf(across * 0.5f);
+  Vector3_s00b43d50 center;
   if (n1->param > t) {
-    float tmp[3];
-    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n1);
-    C = *(SP::Vector3_s00b43d50*)p;
-    r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n1);
+    center = (const Vector3_s00b43d50&)SP::EditorUtils::GetSkinTip(AsBlock(n1));
+    radius = SP::EditorUtils::GetExactSkinRadius(AsBlock(n1));
   } else if (t > n2->param) {
-    float tmp[3];
-    float* p = SP::EditorUtils::GetSkinCenterFromVertebra(tmp, n2);
-    C = *(SP::Vector3_s00b43d50*)p;
-    r = SP::EditorUtils::GetExactSkinRadius((SP::cSPEditorBlock_s004a_5970*)n2);
+    center = (const Vector3_s00b43d50&)SP::EditorUtils::GetSkinTip(AsBlock(n2));
+    radius = SP::EditorUtils::GetExactSkinRadius(AsBlock(n2));
   } else {
-    C.x = 0.0f;
-    C.y = mx;
-    C.z = my;
+    center.x = 0.0f;
+    center.y = middle.x;
+    center.z = middle.y;
   }
-  float res;
-  if (r1 < r - 1.5258789e-05f) res = sqrtf(r * r - r1 * r1);
-  else res = 0.0f;
-  float o = (float)((SP::cSPEditorBlock*)blk)->GetSymmetrySign() * res;
-  bool flag = blk->holder->key != 0xdfad9f51;
-  SP::Vector3_s00b43d50 D;
-  D.x = o - C.x;
-  D.y = qx - C.y;
-  D.z = qy - C.z;
-  ::FUN_49d6b0((::TransformSource*)blk, C, D, (::cSPEditorSkinManager_s0049_cfd0*)a4, flag, FLT_MAX);
+  float height;
+  if (distance >= radius - 1.5258789e-05f)
+    height = 0.0f;
+  else
+    height = sqrtf(radius * radius - distance * distance);
+  const float side = (float)((SP::cSPEditorBlock*)blk)->GetSymmetrySign() * height;
+  const bool flag = HolderOf(blk)->key != 0xdfad9f51;
+  ::FUN_49d6b0((::TransformSource*)blk, center, Vector3_s00b43d50(side, point.x, point.y) - center,
+               (::cSPEditorSkinManager_s0049_cfd0*)a4, flag, FLT_MAX);
 }
 
 // @ 0x005cf7a0

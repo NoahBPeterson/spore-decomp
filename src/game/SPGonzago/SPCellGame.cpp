@@ -141,7 +141,7 @@ using rw::math::vpu::Vector2;
 struct PickSrc { void Accumulate(const PickSrc& o); };   // 0x0040ccb0
 struct PartTransform { void Invert(); };                 // 0x0040efa0
 struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);                 // 0x00436ce0
+__declspec(noalias) cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);                 // 0x00436ce0
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v);   // 0x00449c20
 float AngleBetweenNormalizedVectors(const Vector3& a, const Vector3& b, const Vector3& up);   // 0x006994a0
@@ -2751,7 +2751,7 @@ int      FUN_00e76480(int a, int b, const void* c, const void* d,
                       const void* e, int f, int g, int h, int i, int j, int k); // 0x00e76480
 int      FUN_00e74a20(int a1, float* pos, int a3, int a4, int a5, float a6,
                       float a7, float a8, const void* def, int a10);   // 0x00e74a20
-float*   Matrix3FromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b440
+__declspec(noalias) float*   Matrix3FromFacingAndUp(float* out, const float* facing, const float* up); // 0x0069b440
 float*   Matrix3FromQuaternion(float* out, const float* q);        // 0x0059c190
 extern "C" float*   QuaternionFromFacingAndUp_0069b600(float* out, const float* facing, const float* up) throw(...); // 0x0069b600
 // ---- items of slice s00e76880 end
@@ -3142,7 +3142,6 @@ float* FUN_00e67d30(float* out, int cell, int idx);                  // 0x00e67d
 char  FUN_00e56f20(int a);                                      // 0x00e56f20
 void  FUN_00e69a90(int a, int b, float c, int d);               // 0x00e69a90
 char  FUN_00e7db80(int rec);                                       // 0x00e7db80
-char  FUN_00e59c10(void* self, float dt);                       // 0x00e59c10
 void  operator_delete__(void* p);                               // 0x00e59200-style delete
 void  FUN_00e7d800(int hCell, int a2, int a3, char a4, float dt);        // 0x00e7d800
 void  FUN_00e7add0(int a, char b, float c);                      // 0x00e7add0
@@ -3172,7 +3171,6 @@ void  FUN_00e53c20(void);                                       // 0x00e53c20
 void  FUN_00e5daf0(void);                                       // 0x00e5daf0
 void  FUN_00e56950(void);                                       // 0x00e56950
 void  sDoEnd(SP::cCellInteraction* self, float dt, char a2, char a3);   // 0x00e7e130
-extern "C" void  sUpdateInteraction(void* self, float dt) throw(...);                 // 0x00e7e6c0
 // ---- items of slice s00e7dd90 end
 
 // ---- items of slice s00e7f630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -16629,7 +16627,7 @@ static __declspec(noinline) void FUN_00e7b470(cCell* cell, cCell* other, int par
 }
 
 // @ 0x00e7b540
-static __declspec(noinline) bool FUN_00e7b540(cCellMessage* message, int phase, float dt)
+static __declspec(noinline) bool FUN_00e7b540(int phase, cCellMessage* message, float dt)
 {
     switch (message->type) {
     case 1:
@@ -16712,27 +16710,31 @@ static __declspec(noinline) void FUN_00e7b630(cCell* cell, cCell* other)
 
 namespace SP {
 __forceinline void CreateEffectSafe(EA::Swarm::cIEffectsWorld* world, uint32 id, int flags, EA::Swarm::cIVisualEffect** ppEffect) { SP::CreateEffectSafe((SP::IEffectsT_s00628450*)world, id, flags, (int)ppEffect); }   // 0x00628450
-Vector3* sRandomDirection2(Vector3* out);                                   // 0x00e5cae0
 __forceinline Vector3* Vector3_Normalize(Vector3* out, const Vector3* v) { return (Vector3*)Vector3_Normalize((cSPVector3*)out, (const cSPVector3*)v); }                 // 0x00436ce0
 
-// 0x00e61b90: start an effect at a position, turned towards a target when there is one
+// @ 0x00e61b90
+// Starts an effect at a position, turned towards a target when there is one
 __declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEffectID, const Vector3* pPos, const Vector3* pTarget)
 {
+    EA::Swarm::cIEffectsWorld* world = *(EA::Swarm::cIEffectsWorld**)(bBackground == 0 ? gspCellGfx + 0x161c8 : gspCellGfx + 0x161bc);
     EA::Swarm::cIVisualEffect* pEffect = 0;
-    CreateEffectSafe(*(EA::Swarm::cIEffectsWorld**)(bBackground == 0 ? gspCellGfx + 0x161c8 : gspCellGfx + 0x161bc), *pEffectID, 0, &pEffect);
+    CreateEffectSafe(world, *pEffectID, 0, &pEffect);
     if (pPos) {
         Vector3 dir, tmp;
+        const Vector3* pDir;
         float dx, dy, dz;
         if (pTarget && (dx = pTarget->x - pPos->x, dy = pTarget->y - pPos->y, dz = pTarget->z - pPos->z,
-                        dz * dz + dx * dx + dy * dy > gMinPos)) {
+                        dy * dy + (dz * dz + dx * dx) > gMinPos)) {
             dir.x = dx; dir.y = dy; dir.z = dz;
-            dir = *Vector3_Normalize(&tmp, &dir);
+            pDir = Vector3_Normalize(&tmp, &dir);
         } else {
-            dir = *sRandomDirection2(&tmp);
+            pDir = (const Vector3*)FUN_00e5cae0((MatePoint_s00e760f0*)&tmp);
         }
-        cSPTransform xf;
+        dir = *pDir;
+        GrowlPose_s00e61050 pose;
+        cSPTransform& xf = *(cSPTransform*)&pose;
         xf.SetTranslation(*(const cSPVector3*)pPos);
-        dir.x = -dir.x; dir.y = -dir.y; dir.z = -dir.z;
+        *(MatePoint_s00e760f0*)&dir = MatePoint_s00e760f0(-dir.x, -dir.y, -dir.z);
         float rot[9];
         xf.SetRotation(*(const cSPMatrix3*)Matrix3FromFacingAndUp(rot, &dir.x, gUp_015a7c40));
         pEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)&xf);
@@ -17790,53 +17792,44 @@ __declspec(noinline) void sDoEnd(SP::cCellInteraction* self, float dt, char a2, 
     gspCellGame->Interactions().Free(self->id);
 }
 
+// Runs down an interaction's timers and ends it once they, or its own handler, say it is over.
 // @ 0x00e7e6c0
-extern "C" void sUpdateInteraction(void* self, float dt) throw(...)
+static __declspec(noinline) void sUpdateInteraction(SP::cCellInteraction* self, float dt)
 {
-    F(self, 0x1c) = F(self, 0x1c) - dt;
-    if (FUN_00e59c10(self, dt) == 0) {
-        sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
+    self->endTimer -= dt;
+    if (!FUN_00e59c10((CbRec*)self, dt)) {
+        sDoEnd(self, dt, 0, 0);
         return;
     }
-    bool ended = false;
-    for (int i = 0; i < 4; i++) {
-        float* pf = (float*)((char*)self + 0xc) + i;
-        if (0.0f < *pf) {
-            float f = *pf - dt;
-            *pf = f;
-            if (f < 0.0f) {
-                *pf = 0.0f;
-                if (FUN_00e7b540((cCellMessage*)self, i, dt) == 0) {
-                    ended = true;
-                    break;
+    for (int phase = 0; phase < 4; phase++) {
+        if (self->timers[phase] > 0.0f) {
+            self->timers[phase] -= dt;
+            if (self->timers[phase] < 0.0f) {
+                self->timers[phase] = 0.0f;
+                if (!FUN_00e7b540(phase, (cCellMessage*)self, dt)) {
+                    sDoEnd(self, dt, 0, 0);
+                    return;
                 }
             }
         }
     }
-    if (!ended) {
-        if (0.0f < F(self, 0x1c) || I(gCellGame, 0x5198) == I(self, 0)) {
-            if (FUN_00e7ba30((SP::cCellInteraction*)self, dt) != 0)
-                return;
-        } else {
-            F(self, 0x1c) = 0.0f;
-        }
+    if (self->endTimer <= 0.0f && I(gCellGame, 0x5198) != self->id) {
+        self->endTimer = 0.0f;
+        sDoEnd(self, dt, 0, 0);
+        return;
     }
-    sDoEnd((SP::cCellInteraction*)self, dt, 0, 0);
+    if (!FUN_00e7ba30(self, dt))
+        sDoEnd(self, dt, 0, 0);
 }
 
 // @ 0x00e7e7a0
-// 0x00e7e6c0 sUpdateInteraction, as its callers see it: retail passes the interaction in eax (a private
-// convention), so from C++ the call takes only dt
-extern "C" void __cdecl FUN_00e7e6c0(float dt);
 void FUN_00e7e7a0(float dt)
 {
     int cursor = ((Manager*)(gCellGame + 0x54))->GetPriority();
     Manager* m = (Manager*)(gCellGame + 0x54);
-    if (m->Next(&cursor) != 0) {
-        do {
-            FUN_00e7e6c0(dt);
-            m = (Manager*)(gCellGame + 0x54);
-        } while (m->Next(&cursor) != 0);
+    while (SP::cCellInteraction* interaction = (SP::cCellInteraction*)m->Next(&cursor)) {
+        sUpdateInteraction(interaction, dt);
+        m = (Manager*)(gCellGame + 0x54);
     }
 }
 

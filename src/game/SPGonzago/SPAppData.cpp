@@ -1787,41 +1787,67 @@ int* MapStrInt::at(const EaString* key)
     return (int*)t1031;
 }
 
+namespace SP {
+char debugKeyBuffer[256];                 // scratch for DebugNameFromSPID's result string
+IntRbTree gHashCatalog = {0, {&gHashCatalog.mAnchor, &gHashCatalog.mAnchor, 0, 0, 0}};   // SPID -> debug name map
+}
+
+// The string the catalog maps a spid to, with the eastl::string bodies retail inlines here.
+struct CatalogString : BasicString {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    uint32_t mAllocator;
+    __forceinline CatalogString(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + strlen(text)); }
+    ~CatalogString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    CatalogString& operator=(const CatalogString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static char* UninitializedCopy(const char* first, const char* last, char* dest)
+    {
+        memcpy_(dest, first, (uint32_t)(last - first));
+        return dest + (last - first);
+    }
+    void RangeInitialize(const char* first, const char* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = UninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+};
+
+// gHashCatalog[spid] = name
+static inline void SetCatalogName(int spid, const CatalogString& name)
+{
+    *(CatalogString*)((MapStrInt*)&SP::gHashCatalog)->at((const EaString*)&spid) = name;
+}
+
 // @ 0x00e4be50
 void* FUN_00e4be50(const char* s)
 {
     if (s == 0) return 0;
-    uint hash = EA::Hash::FNV1_String8((char const*)s, 0x811c9dc5, 1);
-    const char* p = s;
-    const char* q = s + 1;
-    do { char c = *p; ++p; } while (*(p - 1) != 0);
-    uint len = (uint)(p - q);
-    char* dst;
-    if (len + 1 > 1) {
-        dst = (char*)operator new[](len + 1, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
-    } else {
-        dst = (char*)gEmptyString16;
-    }
-    memcpy_(dst, s, len);
-    char* endp = dst + len;
-    *endp = 0;
-    EaString key;
-    key.mpBegin_00 = dst;
-    key.mpEnd_04 = endp;
-    key.mpCap_08 = 0;
-    int* slot = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.at(&key);
-    (void)hash;
-    if (slot != (int*)((char*)gEmptyString16)) {
-        // assign the key into the map node's string
-        ((BasicString*)((char*)slot))->assign(dst, endp);
-    }
-    if (len + 1 > 1 && dst != 0) operator delete[](dst);
+    uint hash = EA::Hash::FNV1_String8(s, 0x811c9dc5, 1);
+    SetCatalogName((int)hash, CatalogString(s));
     return (void*)hash;
-}
-
-namespace SP {
-char debugKeyBuffer[256];                 // scratch for DebugNameFromSPID's result string
-IntRbTree gHashCatalog = {0, {&gHashCatalog.mAnchor, &gHashCatalog.mAnchor, 0, 0, 0}};   // SPID -> debug name map
 }
 
 // @ 0x00e4bf30

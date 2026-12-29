@@ -3549,6 +3549,7 @@ public:
     void assignGroups(hkArrayInt& out);
 
 private:
+    int findRoot(int i);
     void collapseTree();
 
     hkArrayInt* m_array;       // +0x00
@@ -3678,48 +3679,41 @@ int BoxVolume::GetBBox(const Matrix44Affine* xf, const void* unused, AABB* out) 
     return 1;
 }
 
+// Point every element on i's path straight at its root, and return that root.
+__forceinline int hkUnionFind::findRoot(int i)
+{
+    int root = i;
+    while (m_array->m_data[root] >= 0)
+        root = m_array->m_data[root];
+    while (m_array->m_data[i] >= 0) {
+        int next = m_array->m_data[i];
+        m_array->m_data[i] = root;
+        i = next;
+    }
+    return i;
+}
+
 // @ 0x01209540
 // hkUnionFind::addEdge -- path-compressing union of the two elements.
 void hkUnionFind::addEdge(int a, int b)
 {
-    int lo = a;
-    int hi = b;
-    if (hi < lo) {
-        int t = lo;
-        lo = hi;
-        hi = t;
+    if (a > b) {
+        int t = a;
+        a = b;
+        b = t;
     }
 
-    int i = lo;
-    while (m_array->m_data[i] >= 0)
-        i = m_array->m_data[i];
-    int rootA = i;
-
-    i = lo;
-    while (m_array->m_data[i] >= 0) {
-        int next = m_array->m_data[i];
-        m_array->m_data[i] = rootA;
-        i = next;
-    }
-
-    i = hi;
-    while (m_array->m_data[i] >= 0)
-        i = m_array->m_data[i];
-    int rootB = i;
-
-    i = hi;
-    while (m_array->m_data[i] >= 0) {
-        int next = m_array->m_data[i];
-        m_array->m_data[i] = rootB;
-        i = next;
-    }
+    int rootA = findRoot(a);
+    int rootB = findRoot(b);
 
     if (rootA != rootB) {
+        int sizeA = m_array->m_data[rootA];
+        int sizeB = m_array->m_data[rootB];
         if (rootA < rootB) {
-            m_array->m_data[rootA] = m_array->m_data[rootA] + m_array->m_data[rootB];
+            m_array->m_data[rootA] += sizeB;
             m_array->m_data[rootB] = rootA;
         } else {
-            m_array->m_data[rootB] = m_array->m_data[rootB] + m_array->m_data[rootA];
+            m_array->m_data[rootB] += sizeA;
             m_array->m_data[rootA] = rootB;
         }
     }

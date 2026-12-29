@@ -3525,16 +3525,6 @@ __declspec(noinline) void Host3::Method78b0(void* a, void* b, int c)
     ViewerAt(b)->EndUpdate();
 }
 
-// The label's world position and its projection.
-struct Point3_006e79b0 {
-    float x, y, z;
-    Point3_006e79b0() {}
-    Point3_006e79b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-};
-struct Viewer_006e79b0 {
-    void Project(Point3_006e79b0* out, const Point3_006e79b0* in);   // 0x007c4180
-    void ProjectRef(Point3_006e79b0& out, const Point3_006e79b0& in);   // 0x007c4180
-};
 struct ScreenSize_006e79b0 {
     int mWidth;
     int mHeight;
@@ -3553,14 +3543,12 @@ struct LabelOffset_006e79b0 { float x, y; };
 void Host3::Method79b0(int index, cSPVector3 position, float size, LabelStyle_006e79b0 style, LabelOffset_006e79b0 offset)
 {
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    Point3_006e79b0 world(position.x, position.y, position.z);
-    Point3_006e79b0 screen;
-    ((Viewer_006e79b0*)m20)->Project(&screen, &world);
+    const cSPVector3 screen = ((const SP::cViewer*)m20)->ProjectPoint(cSPVector3(position));
     const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
-    const float w = (float)sz->mWidth;
-    const float h = (float)sz->mHeight;
-    e->f9c = (1.0f - screen.y) * h * g_RealHalf + offset.y;
-    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + offset.x;
+    const float labelX = (screen.x + 1.0f) * (float)sz->mWidth * 0.5f + offset.x;
+    const float labelY = (1.0f - screen.y) * (float)sz->mHeight * 0.5f + offset.y;
+    e->f98 = labelX;
+    e->f9c = labelY;
     e->fAc = size;
     *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
