@@ -425,6 +425,21 @@ extern "C" __declspec(noinline) bool IO_ReadInt32(EA::IO::IStream* a, void* b, i
 extern "C" __declspec(noinline) bool IO_Fwd_B(EA::IO::IStream* a, unsigned __int64* b, int c) throw(...)
 { return EA::IO::ReadUint64(a, b, 1, c); }
 
+// One reader for each EA::Variant type. The linker folded those of one width into 0x00593840, 0x00692720, 0x00692740 and
+// 0x00692760.
+namespace SP {
+bool ReadUint8(EA::IO::IStream* stream, uint8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
+bool ReadInt8(EA::IO::IStream* stream, int8_t* value) { return EA::IO::ReadBytes(stream, value, 1); }
+bool ReadUint16(EA::IO::IStream* stream, uint16_t* value, int endian) { return EA::IO::ReadUint16(stream, value, 1, endian); }
+bool ReadInt16(EA::IO::IStream* stream, int16_t* value, int endian) { return EA::IO::ReadUint16(stream, (uint16_t*)value, 1, endian); }
+bool ReadInt32(EA::IO::IStream* stream, int32_t* value, int endian) { return EA::IO::ReadInt32(stream, value, 1, endian); }
+bool ReadUint32(EA::IO::IStream* stream, uint32_t* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
+bool ReadFloat(EA::IO::IStream* stream, float* value, int endian) { return EA::IO::ReadInt32(stream, (int32_t*)value, 1, endian); }
+bool ReadInt64(EA::IO::IStream* stream, int64_t* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
+bool ReadUint64(EA::IO::IStream* stream, uint64_t* value, int endian) { return EA::IO::ReadUint64(stream, value, 1, endian); }
+bool ReadDouble(EA::IO::IStream* stream, double* value, int endian) { return EA::IO::ReadUint64(stream, (uint64_t*)value, 1, endian); }
+}
+
 // @ 0x00692780
 extern "C" __declspec(noinline) bool IO_WriteValue(EA::IO::IStream* a, unsigned char value) throw(...)
 { return EA::IO::StreamWrite(a, &value, 1); }

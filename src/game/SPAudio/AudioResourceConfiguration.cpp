@@ -27,7 +27,6 @@
 #include <stddef.h>
 #include <string.h>
 #include "SP/SPUILayoutHelpers.h"
-namespace SP { bool HashBytes(void const *, unsigned int); }
 namespace EA { namespace ResourceMan { class Manager; } }
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager* GetManager(); } }  // 0x008de1a0
 namespace eastl { struct rbtree_node_base; }
@@ -59,10 +58,20 @@ __declspec(noalias) PropertyEntry* LowerBoundPropertyMap(const PropertyEntry* fi
 struct VariantConstructor {
 };
 void SortKeyVector(void* begin, void* end);                                                              // 0x004f6b70
-extern "C" bool FUN_00694bd0(EA::IO::IStream* reader, void* dst) throw(...);                                                 // 0x00593840
-extern "C" bool IO_Fwd_A(EA::IO::IStream* reader, void* dst, int z) throw(...);                                          // 0x00692720
-extern "C" bool IO_ReadInt32(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692740
-extern "C" bool IO_Fwd_B(EA::IO::IStream* reader, void* dst, int z) throw(...);                                         // 0x00692760
+// The stream readers of SPEngine/SPLoadSaveHelp.cpp. Readers of the same width have the same body, which the linker folds
+// to one address.
+namespace SP {
+bool ReadUint8(EA::IO::IStream* stream, uint8_t* value);                            // 0x00593840
+bool ReadInt8(EA::IO::IStream* stream, int8_t* value);                              // 0x00593840
+bool ReadUint16(EA::IO::IStream* stream, uint16_t* value, int endian);              // 0x00692720
+bool ReadInt16(EA::IO::IStream* stream, int16_t* value, int endian);                // 0x00692720
+bool ReadInt32(EA::IO::IStream* stream, int32_t* value, int endian);                // 0x00692740
+bool ReadUint32(EA::IO::IStream* stream, uint32_t* value, int endian);              // 0x00692740
+bool ReadFloat(EA::IO::IStream* stream, float* value, int endian);                  // 0x00692740
+bool ReadInt64(EA::IO::IStream* stream, int64_t* value, int endian);                // 0x00692760
+bool ReadUint64(EA::IO::IStream* stream, uint64_t* value, int endian);              // 0x00692760
+bool ReadDouble(EA::IO::IStream* stream, double* value, int endian);                // 0x00692760
+}
 // eastl::vector<PropertyEntry>::resize(n), a thiscall
 struct PropertyMapVector {
     void resize(unsigned n);                                                                                 // 0x006a2b80
@@ -182,8 +191,6 @@ struct ResourceManagerVtbl {
     virtual void GetNameFromKey(const EA::ResourceMan::Key& key, WrStr16& out);                          // +0x7c
 };
 
-bool __stdcall ReadString8FromStream(EA::IO::IStream* reader, String8Buffer* str);                       // 0x00a17a00
-bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, WString16* str);                     // 0x00a18d20
 
 struct PropTreeTag {};
 struct PropTreeInsertResult {
@@ -622,8 +629,9 @@ ResourceConfigurationDtor::~ResourceConfigurationDtor()
 }
 
 // @ 0x00a17a00
-bool __stdcall ReadString8FromStream(EA::IO::IStream* reader, String8Buffer* str)
+bool EA::Audio::ResourceConfiguration::ReadString(EA::IO::IStream* reader, eastl::string8& text)
 {
+    String8Buffer* str = (String8Buffer*)&text;
     if (str->mpBegin != str->mpEnd) {
         *str->mpBegin = 0;
         str->mpEnd = str->mpBegin;
@@ -1184,8 +1192,9 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
 }
 
 // @ 0x00a18d20
-bool __stdcall ReadString16FromStream(EA::IO::IStream* reader, WString16* str)
+bool EA::Audio::ResourceConfiguration::ReadString(EA::IO::IStream* reader, eastl::string16& text)
 {
+    WString16* str = (WString16*)&text;
     if (str->mpBegin != str->mpEnd) {
         str->mpBegin[0] = 0;
         str->mpEnd = str->mpBegin;
@@ -1285,158 +1294,142 @@ void ConfigurationInterface::SetProperty(uint32_t key, const EA::Variant* value)
     }
 }
 
+static inline uint32_t Bytes(uint32_t a, uint32_t b) { return a * b; }
+static inline void* NewArray(const uint32_t& a, const uint32_t& b) { return operator new[](a * b, "Audio/EAVariant/kfCArray", 0, 0, 0, 0); }
 // @ 0x00a196f0
 bool EA::Audio::ResourceConfiguration::ReadVariant(EA::IO::IStream* reader, EA::Variant& v)
 {
-    bool ok;
-    if (v.mTypeId != 0) {
+    if (v.mTypeId != 0)
         v = kEmptyVariant;
-    }
-    if (!EA::IO::ReadUint16(reader, &v.mTypeId, 1, 0) ||
-        !EA::IO::ReadUint16(reader, &v.mFlags, 1, 0)) {
-        ok = false;
-    } else {
-        ok = true;
-    }
-
-    if ((v.mFlags & 0x30) == 0) {
+    bool result = EA::IO::ReadUint16(reader, &v.mTypeId, 1, 0) && EA::IO::ReadUint16(reader, &v.mFlags, 1, 0);
+    if ((v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) == 0) {
         switch (v.mTypeId) {
         case EA::Variant::kTypeBool:
-            if (ok && EA::IO::ReadBool8(reader, (bool*)&v)) return true;
+            result = result && EA::IO::ReadBool8(reader, (bool*)&v);
             break;
         case EA::Variant::kTypeChar8:
         case EA::Variant::kTypeUint8:
-        case EA::Variant::kTypeInt8:
-            if (ok && SP::HashBytes(reader, (unsigned int)&v)) return true;
+            result = result && SP::ReadUint8(reader, (uint8_t*)&v);
             break;
         case EA::Variant::kTypeChar16:
-        case EA::Variant::kTypeInt16:
         case EA::Variant::kTypeUint16:
-            if (ok && IO_Fwd_A(reader, &v, 0)) return true;
+            result = result && SP::ReadUint16(reader, (uint16_t*)&v, 0);
+            break;
+        case EA::Variant::kTypeInt8:
+            result = result && SP::ReadInt8(reader, (int8_t*)&v);
+            break;
+        case EA::Variant::kTypeInt16:
+            result = result && SP::ReadInt16(reader, (int16_t*)&v, 0);
             break;
         case EA::Variant::kTypeInt32:
+            result = result && SP::ReadInt32(reader, (int32_t*)&v, 0);
+            break;
         case EA::Variant::kTypeUint32:
-        case EA::Variant::kTypeFloat:
-            if (ok && IO_ReadInt32(reader, &v, 0)) return true;
+            result = result && SP::ReadUint32(reader, (uint32_t*)&v, 0);
             break;
         case EA::Variant::kTypeInt64:
+            result = result && SP::ReadInt64(reader, (int64_t*)&v, 0);
+            break;
         case EA::Variant::kTypeUint64:
+            result = result && SP::ReadUint64(reader, (uint64_t*)&v, 0);
+            break;
+        case EA::Variant::kTypeFloat:
+            result = result && SP::ReadFloat(reader, (float*)&v, 0);
+            break;
         case EA::Variant::kTypeDouble:
-            if (ok && IO_Fwd_B(reader, &v, 0)) return true;
+            result = result && SP::ReadDouble(reader, (double*)&v, 0);
+            break;
+        case EA::Variant::kTypeString8:
+            new (&v) WrStr8;
+            result = result && ReadString(reader, *(eastl::string8*)&v);
+            break;
+        case EA::Variant::kTypeString16:
+            new (&v) WrStr16;
+            result = result && ReadString(reader, *(eastl::string16*)&v);
             break;
         case EA::Variant::kTypeIUnknown32:
-            v.mTypeId = 0;
             v.mFlags = 0;
-            return false;
-        case EA::Variant::kTypeString8: {
-            String8Buffer* s = static_cast<String8Buffer*>(static_cast<void*>(&v));
-            s->mpBegin = EmptyString8();
-            s->mpEnd = EmptyString8();
-            s->mpCapacity = EmptyString8() + 1;
-            if (ok && ReadString8FromStream(reader, s)) return true;
+            v.mTypeId = 0;
+            result = false;
             break;
-        }
-        case EA::Variant::kTypeString16: {
-            WString16* s = static_cast<WString16*>(static_cast<void*>(&v));
-            s->mpBegin = gEmptyString16;
-            s->mpEnd = gEmptyString16;
-            s->mpCapacity = gEmptyString16 + 1;
-            if (ok && ReadString16FromStream(reader, s)) return true;
-            break;
-        }
         default:
-            if (ok && reader->Read(&v, 0x10)) {
-                v.mFlags &= 0xfff2;
-                return true;
-            }
-            v.mFlags &= 0xfff2;
-            return false;
+            result = result && reader->Read(&v, 0x10);
+            v.mFlags &= (uint16_t)~(EA::Variant::kfTypeConstruct | EA::Variant::kfDestruct | EA::Variant::kfConstruct);
+            break;
         }
     } else if ((v.mFlags & EA::Variant::kfPointerPtr) == 0) {
-        bool ok2;
-        if (ok && EA::IO::ReadInt32(reader, (int*)&v.mPointer.mElementCount, 1, 0) &&
-            EA::IO::ReadInt32(reader, (int*)&v.mPointer.mElementSize, 1, 0)) {
-            ok2 = true;
-        } else {
-            ok2 = false;
-        }
-        uint32_t totalBytes = v.mPointer.mElementCount * v.mPointer.mElementSize;
-        void* arr = operator new[](totalBytes, "Audio/EAVariant/kfCArray", 0, 0, 0, 0);
-        uint32_t stride = v.mPointer.mElementSize;
-        char* p = static_cast<char*>(arr);
-        char* end = p + totalBytes;
-        v.mPointer.mpData = arr;
-        if (p >= end) return ok2;
-
-        do {
-            bool ok3 = ok2;
+        result = result && EA::IO::ReadInt32(reader, (int*)&v.mPointer.mElementCount, 1, 0) &&
+            EA::IO::ReadInt32(reader, (int*)&v.mPointer.mElementSize, 1, 0);
+        v.mPointer.mpData = operator new[](v.mPointer.mElementCount * v.mPointer.mElementSize, "Audio/EAVariant/kfCArray", 0, 0, 0, 0);
+        for (char *end = (char*)v.mPointer.mpData + v.mPointer.mElementCount * v.mPointer.mElementSize, *p = (char*)v.mPointer.mpData;
+             p < end; p += v.mPointer.mElementSize) {
             switch (v.mTypeId) {
             case EA::Variant::kTypeBool:
-                if (!ok3 || !EA::IO::ReadBool8(reader, (bool*)p)) ok3 = false;
+                result = result && EA::IO::ReadBool8(reader, (bool*)p);
                 break;
             case EA::Variant::kTypeChar8:
-            case EA::Variant::kTypeInt8:
             case EA::Variant::kTypeUint8:
-                if (!ok3 || !SP::HashBytes(reader, (unsigned int)p)) ok3 = false;
+                result = result && SP::ReadUint8(reader, (uint8_t*)p);
                 break;
             case EA::Variant::kTypeChar16:
-            case EA::Variant::kTypeInt16:
             case EA::Variant::kTypeUint16:
-                if (!ok3 || !IO_Fwd_A(reader, p, 0)) ok3 = false;
+                result = result && SP::ReadUint16(reader, (uint16_t*)p, 0);
+                break;
+            case EA::Variant::kTypeInt8:
+                result = result && SP::ReadInt8(reader, (int8_t*)p);
+                break;
+            case EA::Variant::kTypeInt16:
+                result = result && SP::ReadInt16(reader, (int16_t*)p, 0);
                 break;
             case EA::Variant::kTypeInt32:
+                result = result && SP::ReadInt32(reader, (int32_t*)p, 0);
+                break;
             case EA::Variant::kTypeUint32:
-            case EA::Variant::kTypeFloat:
-                if (!ok3 || !IO_ReadInt32(reader, p, 0)) ok3 = false;
+                result = result && SP::ReadUint32(reader, (uint32_t*)p, 0);
                 break;
             case EA::Variant::kTypeInt64:
+                result = result && SP::ReadInt64(reader, (int64_t*)p, 0);
+                break;
             case EA::Variant::kTypeUint64:
+                result = result && SP::ReadUint64(reader, (uint64_t*)p, 0);
+                break;
+            case EA::Variant::kTypeFloat:
+                result = result && SP::ReadFloat(reader, (float*)p, 0);
+                break;
             case EA::Variant::kTypeDouble:
-                if (!ok3 || !IO_Fwd_B(reader, p, 0)) ok3 = false;
+                result = result && SP::ReadDouble(reader, (double*)p, 0);
                 break;
-            case EA::Variant::kTypeVoid:
-                if (!ok3 || !reader->Read(p, 0)) ok3 = false;
+            case EA::Variant::kTypeString8:
+                new (p) WrStr8;
+                result = result && ReadString(reader, *(eastl::string8*)p);
                 break;
-            case EA::Variant::kTypeIUnknown32:
+            case EA::Variant::kTypeString16:
+                new (p) WrStr16;
+                result = result && ReadString(reader, *(eastl::string16*)p);
+                break;
+            case EA::Variant::kTypeIUnknown32: {
+                void* const data = v.mPointer.mpData;
                 v.mFlags = 0;
                 v.mTypeId = 0;
-                operator delete[](arr);
-                ok3 = false;
-                break;
-            case EA::Variant::kTypeString8: {
-                String8Buffer* s = static_cast<String8Buffer*>(static_cast<void*>(p));
-                if (s != 0) {
-                    s->mpBegin = EmptyString8();
-                    s->mpEnd = EmptyString8();
-                    s->mpCapacity = EmptyString8() + 1;
-                }
-                if (!ok3 || !ReadString8FromStream(reader, s)) ok3 = false;
+                operator delete[](data);
+                result = false;
                 break;
             }
-            case EA::Variant::kTypeString16: {
-                WString16* s = static_cast<WString16*>(static_cast<void*>(p));
-                if (s != 0) {
-                    s->mpBegin = gEmptyString16;
-                    s->mpEnd = gEmptyString16;
-                    s->mpCapacity = gEmptyString16 + 1;
-                }
-                if (!ok3 || !ReadString16FromStream(reader, s)) ok3 = false;
+            case EA::Variant::kTypeVoid:
+                result = result && reader->Read(p, v.mPointer.mElementSize);
                 break;
-            }
             default:
-                if (!ok3 || !reader->Read(p, 0x10)) ok3 = false;
-                v.mFlags &= 0xfffe;
+                result = result && reader->Read(p, v.mPointer.mElementSize);
+                v.mFlags &= (uint16_t)~EA::Variant::kfTypeConstruct;
                 break;
             }
-            ok2 = ok3;
-            p += stride;
-        } while (p < end);
-        return ok2;
+        }
     } else {
         v.mFlags = 0;
         v.mTypeId = 0;
+        result = false;
     }
-    return false;
+    return result;
 }
 
 // @ 0x00a19d60
