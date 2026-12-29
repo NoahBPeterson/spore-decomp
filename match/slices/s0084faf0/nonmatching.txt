@@ -1,2 +1,1 @@
 0084faf0 919 EmitSamples: register-ABI pack loop, schedule and operand forms differ
-0084ff00 779 EncodeMcuHuff: calls register-ABI CheckUniformRun; extra stack arg (ret 0x10)
