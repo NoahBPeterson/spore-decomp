@@ -1,0 +1,4 @@
+# 0x00dc2720: c2's choices that make cl 15.00 build retail's bytes from SPUFOBehaviorTrees.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?UFO_FOLLOW_AVATAR_Tick@SP@@YA_NPAVcSpatialObject_s00dc_2720@1@0PAXHHPAUUFO_FOLLOW_AVATAR_memory_block@1@HM@Z 166
+swap ?UFO_FOLLOW_AVATAR_Tick@SP@@YA_NPAVcSpatialObject_s00dc_2720@1@0PAXHHPAUUFO_FOLLOW_AVATAR_memory_block@1@HM@Z 206
