@@ -4231,7 +4231,11 @@ extern u8 g_HotSpotLess;                                                     // 
 uint64_t g_NextFishTime;                                                     // 0x01695368
 struct CubeIndex {
     int x, y, face;
-    uint32_t GetKey() const { return (((x & 0xffff8fff) + (face << 13)) << 16) + y; }
+    uint32_t GetKey() const
+    {
+        const volatile int& column = x;  // Keep the column load ahead of the face shift.
+        return (((column & 0xffff8fff) + (face << 13)) << 16) + y;
+    }
 };
 struct CubeCoord { float u, v; int face; };
 int* __cdecl CoordToIndex(int* out, int res, float* in);                        // 0x00684bf0
@@ -5439,8 +5443,12 @@ uint32_t HotSpotGetClosest(const RwVector3& position, float radius)
     uint32_t closest = 0xffffffff;
     bool bFoundFood = false;
     float closestDistSq = radius * radius;
-    if (g_HotSpots.mpBegin != g_HotSpots.mpEnd) {
-        for (HotSpotElem* it = g_HotSpots.mpBegin; it != g_HotSpots.mpEnd; ++it) {
+    HotSpotElem* const first = g_HotSpots.mpBegin;
+    HotSpotElem* const last = g_HotSpots.mpEnd;
+    // Keep the empty-range case explicit so cl loads the bounds in iterator order.
+    HotSpotElem* const end = first == last ? first : last;
+    if (first != end) {
+        for (HotSpotElem* it = g_HotSpots.mpBegin; it != end; ++it) {
             const HotSpot& spot = it->value;
             if (spot.mbActive) {
                 const float dx = spot.mPos.x - position.x;
