@@ -182,8 +182,8 @@ class cPlanetModel : public EA::Messaging::IHandlerRC /* +0x0 */, public SP::cGo
   cSPVector3 PositionFromOffsetAngle(cSPVector3 const &, float, float) const; // dev only
   cSPVector3 PositionOnArc(cSPVector3 const &, cSPVector3 const &, float) const; // dev only
   bool IsPositionBelowSurface(cSPVector3 const &, float) const;          // dev only
-  cSPVector3 WorldRayToSurfacePosition(cSPVector3 const &, cSPVector3 const &) const; // dev only
-  cSPVector3 WorldRayToSurfaceOrWaterPosition(cSPVector3 const &, cSPVector3 const &) const; // dev only
+  cSPVector3 WorldRayToSurfacePosition(cSPVector3 const &, cSPVector3 const &) const; // 0x00b82060
+  cSPVector3 WorldRayToSurfaceOrWaterPosition(cSPVector3 const &, cSPVector3 const &) const; // 0x00b82110
   float GetSlope(cSPVector3 const &, cSPVector3 const &) const;          // dev only
   float GetSlope(cSPVector3 const &, cSPQuaternion const &) const;       // dev only
   SP::cPlanetModel::eTerrainStatus GetTerrainStatus(cSPVector3 const &) const; // dev only

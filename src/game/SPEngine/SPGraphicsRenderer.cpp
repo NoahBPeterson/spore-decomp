@@ -2296,3 +2296,16 @@ void RendererImpl::Render(unsigned int flags)
     mMutex.Unlock();
     fl->erase(fl->mpBegin, fl->mpEnd);
 }
+
+// The list of layers one viewer draws (SP::cLayerGroup): a layer interface, a reference count and a vector of layers.
+struct Base1_s760c00 { virtual void a0() = 0; };
+struct Base2_s760c00 { virtual void b0() = 0; int mRefCount; Base2_s760c00() : mRefCount(0) {} };
+struct Poly2_s760c00 : Base1_s760c00, Base2_s760c00 {
+    int x, y, z;
+    Poly2_s760c00();
+    virtual void a0();
+    virtual void b0();
+    int mAllocator[2];
+};
+// @ 0x00760c00
+Poly2_s760c00::Poly2_s760c00() : x(0), y(0), z(0) {}

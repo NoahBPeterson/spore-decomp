@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?Destroy@cEmpire_s00c3_3ab0@SP@@QAEXXZ  00c34320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c322f0@@YIXPAX0H@Z  00c322f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?PopulateFeed_010655a0@cEmpire@@QAEXXZ  010655a0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?GetColor@cEmpire_s00c3_2980@SP@@QAE?AUcSPColorRGB_s00c3_2980@@XZ  00c32cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

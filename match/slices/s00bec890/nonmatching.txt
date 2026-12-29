@@ -1,1 +1,0 @@
-00becd70 869 Simulator::cCityWalls::Tick: planet/PropertyManager gate, position + orientation rebuild, terraforming/effects manager state machine and the final transform write; 944 vs 1004 bytes (the original keeps a large stack frame and interleaves the two manager probes differently)

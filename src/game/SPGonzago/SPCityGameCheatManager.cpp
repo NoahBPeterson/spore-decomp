@@ -23,7 +23,7 @@ struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.
 };
 class cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
 public:
-    int Activate(cSPPlanetNoun*, int);  // 0x00be1340
+    void Activate(cSPPlanetNoun*, int);  // 0x00be1340
 };
 namespace SP { class cGameNounManager; }
 namespace SP { ::SP::cGameNounManager* NounManager(); }  // 0x00b3d300
