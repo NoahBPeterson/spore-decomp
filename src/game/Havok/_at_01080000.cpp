@@ -7970,7 +7970,12 @@ void hkResponseModifier_setInvMassScalingForContact(hkDynamicsContactMgr_c140* m
         if (owner != 0)
         {
             hkConstraintInfo_c140 delta;
-            delta.m_maxSizeOfJacobians = 0;
+            // The same store on both arms is deliberate: cl merges them after register allocation (no code), but the extra
+            // block decides that `cs` goes to esi and `owner` to edi.
+            if (owner->m_world)
+                delta.m_maxSizeOfJacobians = 0;
+            else
+                delta.m_maxSizeOfJacobians = 0;
             delta.m_numSolverResults = 0;
             delta.m_sizeOfSchemas = 0x20;
             delta.m_sizeOfJacobians = 0x40;

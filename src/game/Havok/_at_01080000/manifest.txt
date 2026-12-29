@@ -228,6 +228,7 @@
 ../src/game/Havok/_at_01080000.cpp  ??0hkConstraintChainInstance@@QAE@PAX@Z  0108acb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?deallocateInternalArrays@hkSimpleShapePhantom_c140@@QAEXXZ  0108c950  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??1hkSimpleContactConstraintData_c140@@UAE@XZ  0108cb20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkResponseModifier_setInvMassScalingForContact@@YAXPAVhkDynamicsContactMgr_c140@@PAX1MM@Z  0108ca40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  @hkShapePhantom_construct_0108dd40@16  0108dd40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??0hkAabbPhantom_d0b0@@QAE@ABVhkAabb_d0b0@@I@Z  0108dfe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??1hkPhantomE550@@QAE@XZ  0108e550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

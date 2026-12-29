@@ -11,7 +11,6 @@
 0108c750  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c7e0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108c9d0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
-0108ca40  0  regalloc: exact size (211) and the right instructions, 35 diff lines left: retail puts the owner in edi and the critical section in esi, ours the other way round, and the store of the second scale before the first. The scales are one-float classes copied as integers (two float homes, no x87); the constraint pointer is taken before the type test; the critical section is read after the info is filled. Tried without effect: 180 forms of the two branches, setter by value or reference, lock as guard object or helper, owner re-read, info constructor, up to 16 more symbols (operand order hash).; flags: /vc71 /O2 /MD /Gy /TP
 0108cbb0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
 0108d0b0 265 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (192 valid, 100% cov, no mismatches); chk 255 vs 265 (219 diff): x87 fistp emulated with integer ops so xmm0 stays untouched; schedule/size differ
 0108d1c0 605 havok-equivalent
