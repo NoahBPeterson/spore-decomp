@@ -16,6 +16,9 @@
 #include "types.h"
 #include "sse_helpers.h"
 #include <math.h>
+#include "fixed_hash_map.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cViewer.h"
 
 namespace EA { namespace Locale {
 int SetNumberString(int64_t value, wchar_t* buffer, int bufferSize);   // 0x00881ae0
@@ -27,8 +30,9 @@ struct Vector3
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
-    Vector3 operator*(float s) const { return Vector3(x * s, y * s, z * s); }
+    Vector3 operator+(const Vector3& v) const { Vector3 r; r.x = x + v.x; r.y = y + v.y; r.z = z + v.z; return r; }
+    Vector3 operator-(const Vector3& v) const { Vector3 r; r.x = x - v.x; r.y = y - v.y; r.z = z - v.z; return r; }
+    Vector3 operator*(float s) const { Vector3 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
 };
 
 struct Matrix3 { float m[9]; };
@@ -151,8 +155,8 @@ public:
     virtual void sB0();
     virtual void sB4();
     virtual void* Cast(uint32_t typeID);  // +0xb8
-    virtual void sBc();
-    virtual void ReleaseVector();  // +0xc0
+    virtual int AddRef();  // +0xbc
+    virtual int Release();  // +0xc0
 };
 
 class IObject {
@@ -163,21 +167,8 @@ public:
     virtual void* Cast(uint32_t typeID);  // +0xc
 };
 
-// eastl::fixed_vector<IBody*, 8> as built by the camera query at 0x00F10670.
-struct FixedVector
-{
-    IBody** mpBegin;        // +0x00
-    IBody** mpEnd;          // +0x04
-    IBody** mpCapacity;     // +0x08
-    uint32_t mPad0c;        // +0x0c
-    uint32_t mPad10;        // +0x10
-    uint32_t mFlag14;       // +0x14
-    IBody* mBuffer[8];      // +0x18
-
-    FixedVector()
-        : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 8),
-          mPad0c(0), mPad10(0), mFlag14(0) {}
-};
+struct BodyVector;
+typedef bool (*ObjectFilter)(void* object, void* context);
 
 class ICameraSource {
 public:
@@ -199,8 +190,8 @@ public:
     virtual void s3c();
     virtual void s40();
     virtual void s44();
-    virtual bool Query(const Vector3* pPos, float radius, FixedVector* pOut,
-                       int a, void* pCallback, void* pUser);  // +0x48
+    virtual bool GetObjectsInRadius(const Vector3& center, float radius, BodyVector& objects, int flags,
+                                    ObjectFilter filter, void* context);  // +0x48
 };
 
 class IEffect {
@@ -421,127 +412,215 @@ cPlanetModel* PlanetModel();                                   // 0x00b3d350
 extern float kLowThreshold;                                    // 0x01687a0c
 
 // ---------------------------------------------------------------------------------------
-// Containers / interfaces used by 0x00F10670
+// Types used by 0x00F10670
 // ---------------------------------------------------------------------------------------
+namespace SP { class cIApp; cIApp* App(); }                      // 0x0067dd10
+namespace EA { namespace UTFWinControls { class IWinText; }
+template <> AutoRefCount<UTFWinControls::IWinText>& AutoRefCount<UTFWinControls::IWinText>::operator=(UTFWinControls::IWinText* pObject);   // 0x00b5f950
+}
+void operator delete[](void* p);                                 // 0x00f47380
+bool FUN_00d9a9c0(void* object, void* context);                  // 0x00d9a9c0: keeps the objects in front of the avatar
 
-// EA::UTFWinControls::IWinText - only the alpha value at +0x80 is touched here.
-struct IWinText
-{
-    uint8_t mPad00[0x80];
-    float mAlpha;                                           // +0x80
+struct CameraManager {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18();
+    virtual SP::cViewer* GetViewer();                            // +0x1c
+};
+struct Application {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual CameraManager* GetCameraManager();                   // +0x50
 };
 
-// The object returned by IBody::Cast(0xd0036e08): target HUD data.
-class CCastObject
+struct BodyPtr {
+    IBody* mpObject;
+    ~BodyPtr() { if (mpObject) mpObject->Release(); }
+    IBody* get() const { return mpObject; }
+};
+inline void destruct(BodyPtr* first, BodyPtr* last)
 {
-public:
-    virtual void AddRef();                                  // +0x00
-    virtual void Release();                                 // +0x04
-    uint8_t mPad04[0x24 - 0x04];
-    uint32_t mKey;                                          // +0x24
-    uint8_t mPad28[0xb54 - 0x28];
-    IWinText* mpText;                                       // +0xb54
-    uint32_t mFlags;                                        // +0xb58
+    for (; first < last; ++first)
+        first->~BodyPtr();
+}
+// eastl::fixed_vector<BodyPtr, 8>. The word before the inline buffer is zero, the word before a heap block is not.
+struct BodyVector {
+    BodyPtr* mpBegin;                                            // +0x00
+    BodyPtr* mpEnd;                                              // +0x04
+    BodyPtr* mpCapacity;                                         // +0x08
+    char mPad0c[8];
+    uint32_t mnHeader;                                           // +0x14
+    char mBuffer[8 * sizeof(BodyPtr)];                           // +0x18
+
+    BodyVector() : mnHeader(0)
+    {
+        mpBegin = (BodyPtr*)mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = (BodyPtr*)mBuffer + 8;
+    }
+    __forceinline ~BodyVector()
+    {
+        destruct(mpBegin, mpEnd);
+        if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    BodyPtr& operator[](uint32_t i) { return mpBegin[i]; }
 };
 
-// eastl::AutoRefCount<T> value stored in the hash map.
-struct AutoRefCountSlot
-{
-    void* mpObject;                                         // +0x00
-    void __thiscall Assign(void* pObject);                  // 0x00b5f950
+// The noun whose text above the head is faded.
+struct TextModel { char mHeader[0x80]; float mAlpha; };          // +0x80
+struct TextNoun {
+    virtual int AddRef();                                        // +0x00
+    virtual int Release();                                       // +0x04
+    char mPad04[0x24 - 0x04];
+    uint32_t mID;                                                // +0x24
+    char mPad28[0xb54 - 0x28];
+    TextModel* mpText;                                           // +0xb54
+    uint32_t mFlags;                                             // +0xb58
+    uint32_t GetID() const { return mID; }
+    bool GetFlag(int bit) const { return (mFlags >> bit) & 1; }
+};
+enum { kTextHiddenBit = 9, kTextFading = 0x800, kTextNounType = 0xd0036e08 };
+
+// EA::AutoRefCount<TextNoun>. Retail has one assignment out of line (folded into 0x00b5f950) and one inlined.
+struct TextNounPtr {
+    TextNoun* mpObject;
+    TextNounPtr& Assign(TextNoun* p)
+    {
+        TextNoun* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
 };
 
-struct HashNode
-{
-    uint32_t mKey;                                          // +0x00
-    AutoRefCountSlot mValue;                                // +0x04
-    HashNode* mpNext;                                       // +0x08
+// eastl::hash_map<uint32_t, AutoRefCount<TextNoun> > with 16 nodes inside the object
+struct TextNounNode { uint32_t mKey; TextNounPtr mValue; TextNounNode* mpNext; };
+struct TextNounIteratorBase {
+    TextNounNode* mpNode;
+    TextNounNode** mpBucket;
+    TextNounIteratorBase(TextNounNode* node, TextNounNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)  // the end marker is not null
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
 };
-
-struct MapIterator
-{
-    HashNode* mpNode;                                       // +0x00
-    HashNode** mpBucket;                                    // +0x04
+struct TextNounIterator : TextNounIteratorBase {
+    TextNounIterator(TextNounNode* node, TextNounNode** bucket) : TextNounIteratorBase(node, bucket) {}
+    TextNounIterator(TextNounNode** bucket) : TextNounIteratorBase(*bucket, bucket) {}
+    TextNounIterator(const TextNounIterator& x) : TextNounIteratorBase(x.mpNode, x.mpBucket) {}
+    TextNounNode* operator->() const { return mpNode; }
+    TextNounIterator& operator++() { increment(); return *this; }
 };
+inline bool operator==(const TextNounIteratorBase& a, const TextNounIteratorBase& b) { return a.mpNode == b.mpNode; }
+inline bool operator!=(const TextNounIteratorBase& a, const TextNounIteratorBase& b) { return a.mpNode != b.mpNode; }
 
-// eastl::hashtable<...> base fields that 0x00F10670 reads.
-struct HashBase
-{
-    uint8_t mExtract;                                       // +0x00
-    uint8_t mEqual;                                         // +0x01
-    uint8_t mHash;                                          // +0x02
-    uint8_t mModRange;                                      // +0x03
-    HashNode** mpBucketArray;                               // +0x04
-    uint32_t mnBucketCount;                                 // +0x08
-    uint32_t mnElementCount;                                // +0x0c
-    uint8_t mRehashPolicy[0x0c];                            // +0x10
-    uint8_t mAllocator[0x18];                               // +0x1c
+struct TextNounTable {
+    typedef FixedHash::Allocator<16, 12> Nodes;
+    typedef TextNounNode node_type;
+    typedef TextNounIterator iterator;
+
+    FixedHash::KeyHash mFunctors;
+    node_type** mpBucketArray;                                   // +0x04
+    uint32_t mnBucketCount;                                      // +0x08
+    uint32_t mnElementCount;                                     // +0x0c
+    FixedHash::PrimeRehashPolicy mRehashPolicy;                  // +0x10
+    Nodes mAllocator;                                            // +0x1c
+
+    TextNounTable(unsigned bucketCount, const FixedHash::KeyHash&, const FixedHash::ModRangeHash&, const FixedHash::RangedHash&,
+                  const FixedHash::KeyEqual&, const FixedHash::ExtractKey&, const Nodes& allocator)
+        : mnBucketCount(0), mnElementCount(0), mRehashPolicy(), mAllocator(allocator)
+    {
+        if (bucketCount < 2)
+            reset();
+        else {
+            mnBucketCount = mRehashPolicy.GetNextBucketCount(bucketCount);
+            mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        }
+    }
+    ~TextNounTable()
+    {
+        clear();
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (node_type**)FixedHash::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
+    void SetRehashPolicy(const FixedHash::PrimeRehashPolicy& policy);
+
+    iterator begin()
+    {
+        iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    iterator find(const uint32_t& key)
+    {
+        const uint32_t n = key % mnBucketCount;
+        node_type* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    // The body is here, as in the original template: the compiler then sees that the key's address does not escape.
+    __declspec(noinline) TextNounPtr& operator[](const uint32_t& key)          // 0x00b76460
+    {
+        const iterator it = find(key);
+        if (it != end())
+            return it->mValue;
+        return DoInsertKey(key)->mValue;
+    }
+    iterator erase(iterator position);                           // 0x00d2c9f0
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+
+    node_type* DoFindNode(node_type* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mKey)
+                return node;
+        }
+        return 0;
+    }
+    iterator DoInsertKey(uint32_t key);
+    node_type** DoAllocateBuckets(uint32_t bucketCount);
+    void DoFreeNodes(node_type** buckets, uint32_t count);       // 0x00a24480
+    void DoFreeBuckets(node_type** buckets, uint32_t count)
+    {
+        if (count > 1 && buckets != (node_type**)mAllocator.mpBucketBuffer) {
+            if ((void*)buckets >= mAllocator.mPool.mpBegin && (void*)buckets < mAllocator.mPool.mpEnd) {
+                *(void**)buckets = mAllocator.mPool.mpHead;
+                mAllocator.mPool.mpHead = buckets;
+            } else
+                operator delete[](buckets);
+        }
+    }
 };
-
-// fixed_hash_map<uint32_t, AutoRefCount<T>, 16 nodes, 17 buckets>:
-// buckets at +0x34 (18 slots), fixed node pool at +0x7c (16 * 0x0c bytes).
-class FixedMap : public HashBase
-{
-public:
-    HashNode* mBucketBuffer[18];                            // +0x34
-    uint8_t mNodeBuffer[0xc0];                              // +0x7c
-
-    void __thiscall Construct(const void* pHash, const void* pEqual);      // 0x00d2d5c0
-    AutoRefCountSlot* __thiscall FindOrInsert(const uint32_t* pKey);        // 0x00b76460
-    MapIterator* __thiscall Erase(MapIterator* pOut, HashNode* pNode,
-                                  HashNode** ppBucket);                     // 0x00d2c9f0
-    void __thiscall Clear(HashNode** ppBuckets, uint32_t nBuckets);         // 0x00a24480
-};
-
-class IViewer
-{
-public:
-    void GetCameraLocationInfo(Vector3* pPos, int a, int b, int c);  // 0x007c3d30
-};
-
-class IAppSub
-{
-public:
-    virtual void a00();
-    virtual void a04();
-    virtual void a08();
-    virtual void a0c();
-    virtual void a10();
-    virtual void a14();
-    virtual void a18();
-    virtual IViewer* GetViewer();                           // +0x1c
-};
-
-class IApp
-{
-public:
-    virtual void b00();
-    virtual void b04();
-    virtual void b08();
-    virtual void b0c();
-    virtual void b10();
-    virtual void b14();
-    virtual void b18();
-    virtual void b1c();
-    virtual void b20();
-    virtual void b24();
-    virtual void b28();
-    virtual void b2c();
-    virtual void b30();
-    virtual void b34();
-    virtual void b38();
-    virtual void b3c();
-    virtual void b40();
-    virtual void b44();
-    virtual void b48();
-    virtual void b4c();
-    virtual IAppSub* GetSub();                              // +0x50
-};
-
-IApp* App();                                                // 0x0067dd10
-void __cdecl EASTL_allocator_deallocate(void* p);           // 0x00f47380
-extern "C" void FUN_00d9a9c0();                             // 0x00d9a9c0
-extern Vector3 gCameraLocation;                             // 0x016c8004
+typedef FixedHash::FixedHashMap<16, 12, 17, TextNounTable> TextNounMap;   // constructor 0x00d2d5c0
 
 // ---------------------------------------------------------------------------------------
 // The controller
@@ -562,10 +641,10 @@ public:
     uint32_t pad6c[(0xb0 - 0x6c) / 4];
     cTimerBar mTimerBar;                                       // +0xb0
     uint32_t padb4[(0x14c - 0xb4) / 4];
-    FixedMap mSub14c;                                          // +0x14c
+    TextNounMap mFadedTexts;                                   // +0x14c
 
     void FUN_00f0e520(cAvatar* pAvatar);                       // 0x00f0e520 (ret 4)
-    void FUN_00f10670(FixedMap* pSub, float dt);               // 0x00f10670 (ret 8)
+    void UpdateNounTexts(TextNounMap* pFadedTexts, float dt);     // 0x00f10670 (ret 8)
     void FUN_00f0e6e0();                                       // 0x00f0e6e0
     void FUN_00f0efa0();                                       // 0x00f0efa0
     void OnWinProcAdd(uint32_t arg);                           // 0x010829f0 (base class, ret 4)
@@ -579,7 +658,7 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
     cAvatar* pAvatar = NounManager()->GetAvatar();
     FUN_00f0e520(pAvatar);
     float dt = (float)timeMs * 0.0001f;
-    FUN_00f10670(&mSub14c, dt);
+    UpdateNounTexts(&mFadedTexts, dt);
 
     if (pAvatar->mModeA || pAvatar->mModeB) {
         bool found = false;
@@ -788,172 +867,83 @@ void cHudTargetController::Update(uint32_t arg1, uint32_t timeMs)
     }
 }
 
-// @ 0x00F10670
-void cHudTargetController::FUN_00f10670(FixedMap* pMap, float dt)
+extern Vector3 gZeroVector;                                      // 0x016c8004
+float gTextFadeInRate = 15.0f;                                   // 0x015ad6e4
+float gTextFadeOutRate = 15.0f;                                  // 0x015ad6e8
+float gTextFadeRadius = 3.0f;                                    // 0x015ad6ec
+
+// Moves the opacity towards the target; a tenth of the difference is left after 1 / rate seconds.
+static inline void Fade(TextModel* text, float target, float rate)
 {
-    uint8_t hashStub = 0;
-    uint8_t equalStub = 0;
-    FixedMap localMap;
-    localMap.Construct(&hashStub, &equalStub);
+    const float left = powf(0.1f, rate);
+    text->mAlpha = text->mAlpha * left + (1.0f - left) * target;
+}
 
-    IViewer* pViewer = App()->GetSub()->GetViewer();
-    if (pViewer)
-    {
-        Vector3 camPos = gCameraLocation;
-        pViewer->GetCameraLocationInfo(&camPos, 0, 0, 0);
+static inline void GetOffset(Vector3& offset, const Vector3& position, const BoundingBox& box)
+{
+    offset = position - box.GetCenter();
+}
+static inline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
-        FixedVector results;
-        const float kSelectRadius = 3.0f;
-        float queryRadius = kSelectRadius * kSelectRadius;
-        bool queryOk = GetCameraSource()->Query(&camPos, queryRadius, &results, 0,
-                                                (void*)&FUN_00d9a9c0, 0);
-
-        float cullRadius2 = kSelectRadius * kSelectRadius;
-        if (queryOk && results.mpBegin != results.mpEnd)
-        for (IBody** ppBody = results.mpBegin; ppBody < results.mpEnd; ++ppBody)
-        {
-            IBody* pBody = *ppBody;
-            if (!pBody)
-                continue;
-
-            float bodyRadius = pBody->GetRadius();
-            Vector3 center = pBody->GetBoundingBox().GetCenter();
-
-            float dx = camPos.x - center.x;
-            float dy = camPos.y - center.y;
-            float dz = camPos.z - center.z;
-
-            float dist2 = ((dx * dx + dz * dz) + dy * dy) - bodyRadius * bodyRadius;
-            if (dist2 < 0.0f)
-                dist2 = 0.0f;
-
-            if (dist2 <= cullRadius2)
-            {
-                CCastObject* pCast = (CCastObject*)pBody->Cast(0xd0036e08);
-                if (pCast && pCast->mpText)
-                {
-                    float target = (pCast->mFlags & 0x200) ? 0.0f : 0.1f;
-                    double p = pow(0.1, (double)dt * 15.0);
-                    IWinText* pText = pCast->mpText;
-                    pText->mAlpha = (float)((1.0 - p) * (double)target +
-                                            (double)pText->mAlpha * p);
-                    pCast->mFlags |= 0x800;
-
-                    uint32_t key = pCast->mKey;
-                    AutoRefCountSlot* pSlot = localMap.FindOrInsert(&key);
-                    pSlot->Assign(pCast);
+// Fades out the texts of the nouns near the camera, and fades the ones in again that are no longer near.
+// @ 0x00F10670
+void cHudTargetController::UpdateNounTexts(TextNounMap* pFadedTexts, float dt)
+{
+    TextNounMap nearNouns;
+    SP::cViewer* const viewer = ((Application*)SP::App())->GetCameraManager()->GetViewer();
+    if (viewer) {
+        Vector3 camera = gZeroVector;
+        viewer->GetCameraLocationInfo((cSPVector3*)&camera, 0, 0, 0);
+        BodyVector objects;
+        if (GetCameraSource()->GetObjectsInRadius(camera, gTextFadeRadius * 3.0f, objects, 0, &FUN_00d9a9c0, 0)) {
+            const uint32_t count = objects.size();
+            for (uint32_t i = 0; i < count; ++i) {
+                IBody* const object = objects[i].get();
+                if (!object)
+                    continue;
+                const float radius = object->GetRadius();
+                Vector3 offset;
+                GetOffset(offset, camera, object->GetBoundingBox());
+                const float distance = SseMaxZero(LengthSquared(offset) - radius * radius);
+                if (distance <= gTextFadeRadius * gTextFadeRadius) {
+                    TextNoun* const noun = (TextNoun*)object->Cast(kTextNounType);
+                    if (noun) {
+                        TextModel* const text = noun->mpText;
+                        if (text) {
+                            Fade(text, noun->GetFlag(kTextHiddenBit) ? 0.0f : 0.1f, gTextFadeOutRate * dt);
+                            noun->mFlags |= kTextFading;
+                            (EA::AutoRefCount<EA::UTFWinControls::IWinText>&)nearNouns[noun->GetID()] = (EA::UTFWinControls::IWinText*)noun;
+                        }
+                    }
                 }
             }
         }
-
-        for (IBody** ppBody = results.mpBegin; ppBody < results.mpEnd; ++ppBody)
-        {
-            IBody* pBody = *ppBody;
-            if (pBody)
-                pBody->ReleaseVector();
-        }
-        if (results.mpBegin && *(uint32_t*)(results.mpBegin - 1) != 0)
-            EASTL_allocator_deallocate(results.mpBegin);
     }
 
-    // Walk the persistent map; entries that were not seen this frame fade out.
-    HashNode* pNode = pMap->mpBucketArray[0];
-    HashNode** ppBucket = pMap->mpBucketArray;
-    if (!pNode)
-    {
-        ++ppBucket;
-        while (!*ppBucket)
-            ++ppBucket;
-        pNode = *ppBucket;
-    }
-
-    HashNode* pEnd = pMap->mpBucketArray[pMap->mnBucketCount];
-    while (pNode != pEnd)
-    {
-        uint32_t key = pNode->mKey;
-        uint32_t bucketIndex = key % localMap.mnBucketCount;
-        HashNode* pLocal = localMap.mpBucketArray[bucketIndex];
-        while (pLocal && pLocal->mKey != key)
-            pLocal = pLocal->mpNext;
-
-        if (!pLocal)
-        {
-            CCastObject* pCast = (CCastObject*)pNode->mValue.mpObject;
-            if (pCast && pCast->mpText)
-            {
-                IWinText* pText = pCast->mpText;
-                double p = pow(0.1, (double)dt * 15.0);
-                float alpha = (float)((1.0 - p) * 1.0 + (double)pText->mAlpha * p);
-                pText->mAlpha = alpha;
-                pCast->mFlags |= 0x800;
-
-                if (!(fabsf(alpha - 1.0f) < 0.01f))
-                {
-                    pNode = pNode->mpNext;
-                    while (!pNode)
-                    {
-                        ++ppBucket;
-                        pNode = *ppBucket;
-                    }
+    TextNounMap::iterator it = pFadedTexts->begin();
+    while (it != pFadedTexts->end()) {
+        if (nearNouns.find(it->mKey) == nearNouns.end()) {
+            TextNoun* const noun = it->mValue.mpObject;
+            if (noun && noun->mpText) {
+                Fade(noun->mpText, 1.0f, gTextFadeInRate * dt);
+                noun->mFlags |= kTextFading;
+                if (fabsf(noun->mpText->mAlpha - 1.0f) < 0.01f) {
+                    noun->mpText->mAlpha = 1.0f;
+                    noun->mFlags &= ~kTextFading;
+                    it = pFadedTexts->erase(it);
                     continue;
                 }
-
-                pText->mAlpha = 1.0f;
-                pCast->mFlags &= ~0x800u;
-            }
-
-            MapIterator next;
-            pMap->Erase(&next, pNode, ppBucket);
-            pNode = next.mpNode;
-            ppBucket = next.mpBucket;
-        }
-        else
-        {
-            pNode = pNode->mpNext;
-            while (!pNode)
-            {
-                ++ppBucket;
-                pNode = *ppBucket;
+            } else {
+                it = pFadedTexts->erase(it);
+                continue;
             }
         }
+        ++it;
     }
 
-    // Merge the entries seen this frame back into the persistent map.
-    pNode = localMap.mpBucketArray[0];
-    ppBucket = localMap.mpBucketArray;
-    if (!pNode)
-    {
-        ++ppBucket;
-        while (!*ppBucket)
-            ++ppBucket;
-        pNode = *ppBucket;
+    for (TextNounMap::iterator it = nearNouns.begin(); it != nearNouns.end(); ++it) {
+        const uint32_t key = it->mKey;
+        TextNoun* const noun = it->mValue.mpObject;
+        (*pFadedTexts)[key].Assign(noun);
     }
-
-    pEnd = localMap.mpBucketArray[localMap.mnBucketCount];
-    while (pNode != pEnd)
-    {
-        uint32_t key = pNode->mKey;
-        CCastObject* pValue = (CCastObject*)pNode->mValue.mpObject;
-        AutoRefCountSlot* pSlot = pMap->FindOrInsert(&key);
-        CCastObject* pOld = (CCastObject*)pSlot->mpObject;
-        if (pValue != pOld)
-        {
-            if (pValue)
-                pValue->AddRef();
-            pSlot->mpObject = pValue;
-            if (pOld)
-                pOld->Release();
-        }
-
-        pNode = pNode->mpNext;
-        while (!pNode)
-        {
-            ++ppBucket;
-            pNode = *ppBucket;
-        }
-    }
-
-    localMap.Clear(localMap.mpBucketArray, localMap.mnBucketCount);
-    if (localMap.mnBucketCount > 1 && localMap.mpBucketArray != localMap.mBucketBuffer)
-        EASTL_allocator_deallocate(localMap.mpBucketArray);
 }

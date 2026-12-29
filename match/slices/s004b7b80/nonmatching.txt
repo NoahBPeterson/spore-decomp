@@ -1,1 +1,0 @@
-004b7b80  1124  COMPLETE two-colour paint ability builder (property-list floats, two Lerps, Color4 stores, owner vcall +0xa4); /Od local slot order and a few temp slots differ

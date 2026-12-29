@@ -1286,6 +1286,8 @@ void StateCacheEnd();
 extern uint32_t gPropGroup;                     // @ 0x15d8de8
 extern unsigned g_015d91bc;                     // @ 0x15d91bc (default block property group)
 struct Obj { Obj* FUN_00540470(int); };         // 0x00540470, defined in SPBake/_at_00540000.cpp
+struct LookupTable { void Rebuild(); };          // 0x005098a0, defined in UTFSpore_Win32/_at_00500000.cpp
+namespace mig_s00425240 { struct ObjectVector { void Free(); }; }   // 0x00425990
 struct B_004c5e30 {  // defined in SPBake/SmallFunctions.cpp
     void FUN_004c5e30();  // 0x004c5e30
 };
@@ -1620,34 +1622,52 @@ public:
 extern IEditorManager* g_pEditorManager;
 #pragma pack(pop)
 extern "C" void SkinPaintBuild(void* p1, void* p2, void* p3, void* p4, void* vs,
-                             uint32_t a6, uint32_t a7, uint32_t a8, int a9, float a10) throw(...);
+                             void* pPaint, void* pMesh, void* pResource, int a9, float a10) throw(...);
 extern float g_01485378;                             // 0x01485378 _HK_REAL_ZERO
 void pushShaderDataNull();  // pushShaderDataNull
 extern float g_013f05ac;                             // 0x013f05ac part draw scale
 template <class T> struct VectorT {                  // eastl::vector<T> (0x14 bytes)
     T* mpBegin; T* mpEnd; T* mpCapacity;
     uint32_t mAllocator[2];
-    void FUN_00422740(int n, int fill);              // 0x00422740  resize(n, fill)
+    T* begin() { return mpBegin; }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
-// 0x00422740 is the FixedVec64 constructor defined in SPGonzago/_at_00420000.cpp.
+// eastl::fixed_vector<int, 64>; its constructor is defined in SPGonzago/_at_00420000.cpp.
 struct FixedVec64 {
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator;
-    uint32_t mBuffer[64];
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    uint32_t mAllocator[3];
+    __declspec(align(4)) int mBuffer[64];
     FixedVec64(unsigned int n, int value);           // 0x00422740
-};
-struct Alloc { uint32_t pad[3]; };
-struct VSet {
-    int* mpBegin;                                    // +0x00
-    int* mpEnd;                                      // +0x04
-    uint32_t mPad[3];                                // +0x08
-    VSet(const Alloc& a);                            // 0x00540470
-    void FUN_00425990();                             // 0x00425990
+    ~FixedVec64() {
+        for (int* p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        ((StrWriter*)this)->Free();
+    }
+    int& operator[](unsigned int i) { return mpBegin[i]; }
 };
 // 0x004b0560 is Vec24::Wrapper defined in SPBake/_at_004b0000.cpp.
 struct Vec24 {
     void Wrapper(void* a, void* b);                  // 0x004b0560
 };
-struct BoneEntry { uint32_t f0; uint32_t f4; };      // 8-byte mBones element
+struct Alloc { Alloc() {} };
+struct VSet {                                        // eastl::vector<int>
+    int* mpBegin; int* mpEnd; int* mpCapacity;
+    uint32_t mAllocator[2];
+    VSet(const Alloc& a);                            // 0x00540470
+    ~VSet() {
+        for (int* p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        ((mig_s00425240::ObjectVector*)this)->Free();
+    }
+    int& operator[](unsigned int i) { return mpBegin[i]; }
+    void resize(unsigned int n, int value) { ((Vec24*)this)->Wrapper((void*)n, (void*)value); }
+};
+struct FixedVec128 : VSet {                          // eastl::fixed_vector<int, 128>
+    uint32_t mpPoolBegin;
+    __declspec(align(4)) int mBuffer[128];
+    FixedVec128() : VSet(Alloc()) { ((B_004c5e30*)this)->FUN_004c5e30(); }
+};
+struct BoneEntry { uint32_t f0; uint32_t mElementId; };   // 8-byte mBones element
 struct MeshElement {                                 // 0x8c-byte skin-mesh element
     uint16_t f00;                                    // +0x00
     int16_t  mParent;                                // +0x02
@@ -1661,31 +1681,22 @@ struct MeshElement {                                 // 0x8c-byte skin-mesh elem
     uint8_t  mf0f;                                   // +0x0f
     uint8_t  mf10;                                   // +0x10  cap-code range length
     uint8_t  f11[3];                                 // +0x11
-    Vector3  mPosA;                                  // +0x14
-    Vector3  mPosB;                                  // +0x20
+    cSPVector3 mPosA;                                 // +0x14
+    cSPVector3 mPosB;                                 // +0x20
     float    mf2c;                                   // +0x2c
     uint8_t  f30[0x8c - 0x30];                       // +0x30
 };
-struct BoneWeightBuilder {                           // cSkinObject +0x7c
+struct BoneWeightBuilder {                           // cSkinObject +0x7c, a vector of 0x14-byte rows
     uint32_t mPad[5];                                // +0x00 .. +0x13
-    void FUN_004cd690(int count);                    // 0x004cd690
+    void FUN_004cd690(int count);                    // 0x004cd690  resize
 };
-namespace SP {
-struct cDirectPropertyList_s004c_b340 {
-    float GetFloatProperty(uint32_t key);            // 0x006a2710
-    int   GetIntProperty(uint32_t key);              // 0x006a2660
-};
-}
-namespace SP {
-}
+struct MeshPart { uint32_t mData[3]; };
 namespace SP {
 struct cRuntimeCreatureResource_s004c_b340 {
     uint8_t   pad00[0x18];                           // +0x00
     uint32_t  mf18;                                  // +0x18
     uint8_t   pad1c[0x98 - 0x1c];                    // +0x1c
-    uint8_t*  mpElements;                            // +0x98  MeshElement array (0x8c bytes each)
-    uint8_t*  mpElementsEnd;                         // +0x9c
-    uint8_t   padA0[0xac - 0xa0];                    // +0xa0
+    VectorT<MeshElement> mElements;                  // +0x98
     uint32_t* mpCapCodes;                            // +0xac  cap-code words (bone-weight keys)
 };
 }
@@ -1714,9 +1725,8 @@ namespace SP {
 struct MeshPaintTarget {                             // cSkinObject +0x34 (paint/mesh holder)
     uint32_t  f00;                                   // +0x00
     uint32_t  f04;                                   // +0x04
-    uint8_t*  mpPartBegin;                           // +0x08  0xc-byte part elements
-    uint8_t*  mpPartEnd;                             // +0x0c
-    uint8_t   pad10[0x30 - 0x10];                    // +0x10
+    VectorT<MeshPart> mPartList;                     // +0x08
+    uint8_t   pad1c[0x30 - 0x1c];                    // +0x1c
     VectorIF  mVec30;                                // +0x30
     uint8_t   pad44[0x58 - 0x44];                    // +0x44
     VectorU32 mVec58;                                // +0x58
@@ -1732,7 +1742,6 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
     uint8_t   pad138[0x1cc - 0x138];                 // +0x138
     uint32_t  mState;                                // +0x1cc
     void FUN_00509450();                             // 0x00509450
-    void FUN_005098a0();                             // 0x005098a0
     void FUN_00509b20();                             // 0x00509b20
     void FUN_0050a0a0();                             // 0x0050a0a0
     void FUN_0050aac0(float f);                      // 0x0050aac0
@@ -1743,10 +1752,10 @@ struct MeshPaintTarget {                             // cSkinObject +0x34 (paint
 namespace SP {
 struct cSkinObject_s004c_b340 {
     uint8_t   pad00[8];                              // +0x00
-    cRuntimeCreatureResource_s004c_b340* mResource;             // +0x08
+    AutoRefCount_s004c_a430<cRuntimeCreatureResource_s004c_b340> mResource;   // +0x08
     uint8_t   pad0c[0x34 - 0x0c];                    // +0x0c
-    MeshPaintTarget* mMesh;                          // +0x34
-    uint32_t  mf38;                                  // +0x38
+    AutoRefCount_s004c_a430<MeshPaintTarget> mMesh;  // +0x34
+    AutoRefCount_s004c_a430<void> mPaint;            // +0x38
     uint8_t   pad3c[0x40 - 0x3c];                    // +0x3c
     VectorT<uint32_t> mVec40;                        // +0x40
     VectorT<BoneEntry> mBones;                       // +0x54
@@ -1923,67 +1932,63 @@ void EditorObject::Update(float value)
     ((IEditorManager*)GetSkinMgrB())->Apply(this, value);
 }
 
+inline SP::cDirectPropertyList* AppPropList_cb340() { return SP::sAppProperties; }
+
 // @ 0x004cb340
 namespace SP {
 bool cSkinObject_s004c_b340::BuildMesh()
 {
-    cRuntimeCreatureResource_s004c_b340* res = mResource;
-    MeshElement* elems = (MeshElement*)res->mpElements;
-    int count = (int)(res->mpElementsEnd - res->mpElements) / 0x8c;
+    cSkinObject_s004c_b340* pSkinObject = this;
+    MeshElement* elements = pSkinObject->mResource->mElements.begin();
+    int count = pSkinObject->mResource->mElements.size();
     if (count == 0)
         return false;
 
-    cDirectPropertyList_s004c_b340* props = ((cDirectPropertyList_s004c_b340*)SP::sAppProperties);
-    float fScale = ((SP::cDirectPropertyList*)props)->GetFloatProperty(0xa0304059u);
-    int   prop   = ((SP::cDirectPropertyList*)props)->GetIntProperty(0x4f6a84fdu);
-    int   boneCount = (int)(mBones.mpEnd - mBones.mpBegin) >> 3;
-    int   maxIdx = elems[count - 1].mParent + 1;
+    float textureScale = AppPropList_cb340()->GetFloatProperty(0xa0304059);
+    int textureSizeSetting = AppPropList_cb340()->GetIntProperty(0x4f6a84fd);
+    BoneEntry* pBones = pSkinObject->mBones.begin();
+    int boneCount = pSkinObject->mBones.size();
+    int lastSize = elements[count - 1].mParent + 1;
 
-    VectorT<int> map;
-    new ((void*)&map) FixedVec64(maxIdx, -1);
-    int* mapArr = map.mpBegin;
+    // The element that owns each bone id.
+    FixedVec64 boneMap(lastSize, -1);
+    ScratchSlots<4>();
     for (int i = 0; i < count; ++i) {
-        if (elems[i].mParent != -1) {
-            if ((elems[i].mFlags & 2) != 0)
-                mapArr[elems[i].mParent - 1] = i;
-            mapArr[elems[i].mParent] = i;
+        if (elements[i].mParent != -1) {
+            if (elements[i].mFlags & 2)
+                boneMap[elements[i].mParent - 1] = i;
+            boneMap[elements[i].mParent] = i;
         }
     }
 
-    Alloc alloc;
-    VSet vs(alloc);
-    ((B_004c5e30*)&vs)->FUN_004c5e30();
-    ((Vec24*)&vs)->Wrapper((void*)boneCount, (void*)0);
-    int* out = vs.mpBegin;
+    // The element each bone paints to, with the linked elements (kind 1) followed to their end.
+    FixedVec128 elementMap;
+    elementMap.resize(boneCount, 0);
     for (int i = 0; i < count; ++i) {
         int j = i;
-        while (elems[j].mKind == 1)
-            j = elems[j].mNext;
-        out[i] = j;
+        while (elements[j].mKind == 1)
+            j = elements[j].mNext;
+        elementMap[i] = j;
     }
     for (int k = count; k < boneCount; ++k) {
-        int j = elems[mapArr[mBones.mpBegin[k].f4]].mNext;
-        while (elems[j].mKind == 1)
-            j = elems[j].mNext;
-        out[k] = j;
+        int j = elements[boneMap[pBones[k].mElementId]].mNext;
+        while (elements[j].mKind == 1)
+            j = elements[j].mNext;
+        elementMap[k] = j;
     }
 
-    MeshPaintTarget* mesh = mMesh;
-    if (mesh->mVertexList.empty())
-        mesh->FUN_00509450();
-    if (mesh->mIndexList.empty())
-        mesh->FUN_005098a0();
+    MeshPaintTarget* pMesh = pSkinObject->mMesh;
+    if (pMesh->mVertexList.empty())
+        pMesh->FUN_00509450();
+    if (!pMesh->mIndexList.empty())
+        ((LookupTable*)pMesh)->Rebuild();
 
-    bool useScale = (FUN_004bb860(res->mf18) == 0x2b978c46u);
-    int  meshCount = (int)(mesh->mpPartEnd - mesh->mpPartBegin) / 0xc;
-    mBuilder.FUN_004cd690(meshCount);
-    float param = useScale ? fScale : g_01485378;
-    SkinPaintBuild(&mBuilder, &mVec40, &mBones, &mVec68, &vs, mf38,
-                 (uint32_t)mesh, (uint32_t)res, prop, param);
-    for (int* p = vs.mpBegin; p < vs.mpEnd; ++p) {}
-    vs.FUN_00425990();
-    for (int* p = map.mpBegin; p < map.mpEnd; ++p) {}
-    ((StrWriter*)&map)->Free();
+    bool useScale = FUN_004bb860(pSkinObject->mResource->mf18) == 0x2b978c46;
+    pSkinObject->mBuilder.FUN_004cd690(pSkinObject->mMesh->mPartList.size());
+    ScratchSlots<11>();
+    SkinPaintBuild(&pSkinObject->mBuilder, &pSkinObject->mVec40, &pSkinObject->mBones, &pSkinObject->mVec68, &elementMap,
+                   pSkinObject->mPaint, pSkinObject->mMesh, pSkinObject->mResource, textureSizeSetting,
+                   useScale ? textureScale : 0.0f);
     return true;
 }
 }  // namespace SP

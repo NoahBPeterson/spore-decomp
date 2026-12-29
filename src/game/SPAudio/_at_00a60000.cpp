@@ -15,6 +15,10 @@ extern "C" char g_13f5b98[];
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "EA/Audio/Eapd/t_symbol.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cVisualEffectDescription.h"
+#include "eastl/hash_map.h"
+#include "eastl/string.h"
+#include "eastl/vector.h"
 namespace EA { namespace Audio { namespace Eapd { class _outlet; }}}
 namespace EA { namespace Audio { namespace Eapd { void outlet_float(EA::Audio::Eapd::_outlet *, float); }}}
 class RefObj;
@@ -2240,11 +2244,52 @@ struct VtWrap {
     virtual void v09(); virtual void v0a();
     virtual int  v0b(void* a, void* out, int n);
 };
+// The node iterator of the effect tables (eastl::hashtable's, over begin/end of the bucket array)
+template <typename Value> struct BucketEntry { Value mValue; BucketEntry* mpNext; };
+template <typename Value> struct BucketEntryIterator {
+    BucketEntry<Value>* mpNode;
+    BucketEntry<Value>** mpBucket;
+    BucketEntryIterator(BucketEntry<Value>* node, BucketEntry<Value>** bucket) : mpNode(node), mpBucket(bucket) {}
+    void increment_bucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; }
+    Value* operator->() const { return &mpNode->mValue; }
+    BucketEntryIterator& operator++() { increment(); return *this; }
+    bool operator!=(const BucketEntryIterator& other) const { return mpNode != other.mpNode; }
+};
+template <typename Value> struct EffectTable {        // 0x20 bytes
+    typedef BucketEntryIterator<Value> iterator;
+    uint32_t mFunctors;
+    BucketEntry<Value>** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    eastl::prime_rehash_policy mRehashPolicy;
+    uint32_t mAllocator;
+    iterator begin() { iterator i(mpBucketArray[0], mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+};
+
 struct Ctx {
+    typedef eastl::pair<const uint64_t, int> IdEntry;
+    typedef eastl::pair<const eastl::string8, int> NameEntry;
+    typedef EffectTable<IdEntry> IdMap;
+    typedef EffectTable<NameEntry> NameMap;
+    typedef eastl::vector<RefObject_s00a6_91c0*> DescriptionVector;
+    typedef eastl::vector<EA::Swarm::cVisualEffectDescription> EffectVector;
+
     int  DispatchLookup(uint32_t key, uint32_t* out, int count);   // 0x00a691c0
     void ForEachRegA(uint32_t arg);                                // 0x00a69310
     void ForEachRegB(uint32_t arg);                                // 0x00a69380
-    bool Serialize(void* stream);                                  // 0x00a69630
+    bool Serialize(EA::IO::IStream* stream);                       // 0x00a69630
+    bool Read(EA::IO::IStream* stream);                            // 0x00a6c190
+
+    void* mpVtables[2];                          // +0x00
+    int mnRefCount;                              // +0x08
+    eastl::vector<DescriptionVector> mComponents; // +0x0c, one vector per component type
+    eastl::vector<DescriptionVector> mMaps;      // +0x20, one vector per map type
+    EffectVector mEffects;                       // +0x34
+    NameMap mEffectNames;                        // +0x48
+    IdMap mEffectIds;                            // +0x68
+    eastl::vector<uint64_t> mExports;            // +0x88
 };
 
 struct LookupPair { uint32_t mLow, mHigh; };
@@ -2358,185 +2403,123 @@ void __cdecl FillRef(RefObject_s00a6_91c0** dest, unsigned n, RefObject_s00a6_91
     }
 }
 
-struct ISink {
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
-    virtual void s0c(); virtual void s0d();
-    virtual void Write(const void* p, int n);
+// One entry of the effect component and map type tables: the callbacks that read, write and look into a description.
+typedef RefObject_s00a6_91c0* (__cdecl* ReadDescriptionFn)(EA::IO::IStream* stream, int version);
+typedef void (__cdecl* WriteDescriptionFn)(RefObject_s00a6_91c0* description, EA::IO::IStream* stream);
+struct ComponentType {             // 0x20 bytes
+    void* mpHandlers[3];           // +0x00
+    ReadDescriptionFn  mpRead;     // +0x0c
+    WriteDescriptionFn mpWrite;    // +0x10
+    void* mpLookup;                // +0x14
+    int   mMinVersion;             // +0x18
+    int   mVersion;                // +0x1c
+    void Write(RefObject_s00a6_91c0* description, EA::IO::IStream* stream) const { mpWrite(description, stream); }
 };
-static __forceinline void WriteU16(void* stream, const void* p, unsigned n, int endian)
+struct MapType {                   // 0x24 bytes
+    void* mpHandlers[4];           // +0x00
+    ReadDescriptionFn  mpRead;     // +0x10
+    WriteDescriptionFn mpWrite;    // +0x14
+    void* mpLookup;                // +0x18
+    int   mMinVersion;             // +0x1c
+    int   mVersion;                // +0x20
+    void Write(RefObject_s00a6_91c0* description, EA::IO::IStream* stream) const { mpWrite(description, stream); }
+};
+extern "C" ComponentType g_1675eb0[64];   // 0x01675eb0
+extern "C" MapType g_16759f8[32];         // 0x016759f8
+
+// A stream that only counts the bytes written to it: the slots of EA::IO::IStream (vtable 0x01455910)
+class SizeStream {
+public:
+    __forceinline SizeStream() : mSize(0) {}
+    virtual ~SizeStream() {}
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 1; }
+    virtual unsigned int GetType() const { return 0x0619b247; }
+    virtual int GetAccessFlags() const { return 2; }
+    virtual int GetState() const { return 0; }
+    virtual bool Close() { return true; }
+    virtual unsigned int GetSize() const { return 0; }
+    virtual bool SetSize(unsigned int) { return false; }
+    virtual long GetPosition(EA::IO::PositionType) const { return 0; }
+    virtual bool SetPosition(long, EA::IO::PositionType) { return false; }
+    virtual unsigned int GetAvailable() const { return 0; }
+    virtual unsigned int Read(void*, unsigned int) { return 0; }
+    virtual bool Flush() { return true; }
+    virtual bool Write(void const*, unsigned int size) { mSize += size; return true; }
+    operator EA::IO::IStream*() { return (EA::IO::IStream*)this; }
+    uint32_t mSize;                // +0x04
+};
+
+static inline void WriteUint16(EA::IO::IStream* stream, uint16_t value) { EA::IO::WriteUint16(stream, &value, 1, 0); }
+static inline void WriteUint32(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+static inline void WriteCString(EA::IO::IStream* stream, const eastl::string8& value)
 {
-    EA::IO::WriteUint16((EA::IO::IStream*)stream, (const uint16_t*)p, n, endian);
+    stream->Write(value.mpBegin, value.mpEnd - value.mpBegin);
+    const char terminator = 0;
+    stream->Write(&terminator, 1);
 }
-static __forceinline void WriteU32(void* stream, const void* p, unsigned n, int endian)
-{
-    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const uint32_t*)p, n, endian);
-}
+static inline void WriteUint64(EA::IO::IStream* stream, uint64_t value) { EA::IO::WriteUint64(stream, &value, 1, 0); }
 
 // @ 0x00a69630
-bool Ctx::Serialize(void* stream)
+bool Ctx::Serialize(EA::IO::IStream* stream)
 {
-    char* self = (char*)this;
-    uint32_t tmp;
-    struct { void* pf; uint32_t v; } blob;
-    uint32_t acc = 0;
+    WriteUint16(stream, 4);
 
-    tmp = 4;
-    WriteU16(stream, &tmp, 1, 0);
-    blob.pf = (void*)0x01455910;
-    blob.v = 0;
-    tmp = 0;
-    uint32_t off = 0;
-    RegRec20* rec = g_RegB;
-    do {
-        if (*(int*)(*(char**)(self + 0x0c) + off) != *(int*)(*(char**)(self + 0x0c) + off + 4) && rec->pf0 != 0) {
-            uint32_t a = tmp & 0xffff;
-            WriteU16(stream, &a, 1, 0);
-            a = rec->w0c;
-            WriteU16(stream, &a, 1, 0);
-            int n = (*(int*)(*(char**)(self + 0x0c) + off + 4) - *(int*)(*(char**)(self + 0x0c) + off)) / 4;
-            acc = 0;
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))rec->pf0)((char*)(*(void**)(*(char**)(self + 0x0c) + off)) + (a & 0xffff), &blob);
-                    ++a;
-                } while ((int)a < n);
-            }
-            a = acc + 4;
-            WriteU32(stream, &a, 1, 0);
-            a = n;
-            WriteU32(stream, &a, 1, 0);
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))rec->pf0)((char*)(*(void**)(*(char**)(self + 0x0c) + off)) + (a & 0xffff), stream);
-                    ++a;
-                } while ((int)a < n);
-            }
-        }
-        ++tmp;
-        off += 0x14;
-        ++rec;
-    } while (rec < (RegRec20*)0x016766c0);
-
-    void* p = (void*)0xffff;
-    WriteU16(stream, &p, 1, 0);
-    uint32_t c2 = 0;
-    off = 0;
-    RegRec24* r2 = g_RegA;
-    do {
-        if (*(int*)(*(char**)(self + 0x20) + off) != *(int*)(*(char**)(self + 0x20) + off + 4) && r2->pf0 != 0) {
-            uint32_t a = c2 & 0xffff;
-            WriteU16(stream, &a, 1, 0);
-            a = r2->w0c;
-            WriteU16(stream, &a, 1, 0);
-            int n = (*(int*)(*(char**)(self + 0x20) + off + 4) - *(int*)(*(char**)(self + 0x20) + off)) / 4;
-            acc = 0;
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))r2->pf0)((char*)(*(void**)(*(char**)(self + 0x20) + off)) + (a & 0xffff), &blob);
-                    ++a;
-                } while ((int)a < n);
-            }
-            a = acc + 4;
-            WriteU32(stream, &a, 1, 0);
-            a = n;
-            WriteU32(stream, &a, 1, 0);
-            a = 0;
-            if (n > 0) {
-                do {
-                    ((void(__cdecl*)(void*, void*))r2->pf0)((char*)(*(void**)(*(char**)(self + 0x20) + off)) + (a & 0xffff), stream);
-                    ++a;
-                } while ((int)a < n);
-            }
-        }
-        ++c2;
-        off += 0x14;
-        r2 = (RegRec24*)((char*)r2 + 0x24);
-    } while (r2 < (RegRec24*)0x01675e8c);
-
-    void* q = (void*)0xffff;
-    WriteU16(stream, &q, 1, 0);
-    q = (void*)1;
-    WriteU16(stream, &q, 1, 0);
-    int nrec = (*(int*)(self + 0x38) - *(int*)(self + 0x34)) / 0x58;
-    WriteU32(stream, &nrec, 1, 0);
-    if (nrec > 0) {
-        int o = 0;
-        int left = nrec;
-        do {
-            WriteDescRec((IOStream *)stream, *(char**)(self + 0x34) + o);
-            o += 0x58;
-            --left;
-        } while (left != 0);
-    }
-
-    {
-        char* base = *(char**)(self + 0x6c);
-        uint32_t* cur = *(uint32_t**)base;
-        if (cur == 0) {
-            base += 4;
-            while (*(uint32_t*)base == 0)
-                base += 4;
-            cur = *(uint32_t**)base;
-        }
-        if (cur != *(uint32_t**)(*(char**)(self + 0x6c) + *(int*)(self + 0x70) * 4)) {
-            do {
-                void* a = (void*)cur[2];
-                WriteU32(stream, &a, 1, 0);
-                struct { uint32_t lo, hi; } pr = { cur[0], cur[1] };
-                EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&pr, 1, 0);
-                cur = (uint32_t*)cur[4];
-                while (cur == 0) {
-                    base += 4;
-                    cur = *(uint32_t**)base;
-                }
-            } while (cur != *(uint32_t**)(*(char**)(self + 0x6c) + *(int*)(self + 0x70) * 4));
+    SizeStream sizer;
+    for (int i = 0; i < 64; ++i) {
+        if (!mComponents[i].empty() && g_1675eb0[i].mpWrite) {
+            WriteUint16(stream, (uint16_t)i);
+            WriteUint16(stream, (uint16_t)g_1675eb0[i].mVersion);
+            const int count = mComponents[i].size();
+            sizer.mSize = 0;
+            for (int j = 0; j < count; ++j)
+                g_1675eb0[i].Write(mComponents[i][j], sizer);
+            WriteUint32(stream, sizer.mSize + 4);
+            WriteUint32(stream, count);
+            for (int j = 0; j < count; ++j)
+                g_1675eb0[i].Write(mComponents[i][j], stream);
         }
     }
+    WriteUint16(stream, 0xffff);
 
-    void* r = (void*)0xffffffff;
-    WriteU32(stream, &r, 1, 0);
-    {
-        char* base = *(char**)(self + 0x4c);
-        int* cur = *(int**)base;
-        if (cur == 0) {
-            base += 4;
-            while (*(int*)base == 0)
-                base += 4;
-            cur = *(int**)base;
-        }
-        if (cur != *(int**)(*(char**)(self + 0x4c) + *(int*)(self + 0x50) * 4)) {
-            do {
-                uint32_t a = cur[4];
-                WriteU32(stream, &a, 1, 0);
-                ((ISink*)stream)->Write((void*)cur[0], cur[1] - cur[0]);
-                acc &= 0xffffff00;
-                ((ISink*)stream)->Write(&acc, 1);
-                cur = (int*)cur[5];
-                while (cur == 0) {
-                    base += 4;
-                    cur = *(int**)base;
-                }
-            } while (cur != *(int**)(*(char**)(self + 0x4c) + *(int*)(self + 0x50) * 4));
+    for (int i = 0; i < 32; ++i) {
+        if (!mMaps[i].empty() && g_16759f8[i].mpWrite) {
+            WriteUint16(stream, (uint16_t)i);
+            WriteUint16(stream, (uint16_t)g_16759f8[i].mVersion);
+            const int count = mMaps[i].size();
+            sizer.mSize = 0;
+            for (int j = 0; j < count; ++j)
+                g_16759f8[i].Write(mMaps[i][j], sizer);
+            WriteUint32(stream, sizer.mSize + 4);
+            WriteUint32(stream, count);
+            for (int j = 0; j < count; ++j)
+                g_16759f8[i].Write(mMaps[i][j], stream);
         }
     }
+    WriteUint16(stream, 0xffff);
 
-    void* s = (void*)0xffffffff;
-    WriteU32(stream, &s, 1, 0);
-    uint32_t cnt = (*(int*)(self + 0x8c) - *(int*)(self + 0x88)) >> 3;
-    WriteU32(stream, &cnt, 1, 0);
-    uint32_t i = 0;
-    if (cnt != 0) {
-        do {
-            uint32_t* p32 = (uint32_t*)(*(char**)(self + 0x88) + i * 8);
-            struct { uint32_t lo, hi; } vv = { p32[0], p32[1] };
-            EA::IO::WriteUint64((EA::IO::IStream *)stream, (const uint64_t *)&vv, 1, 0);
-            ++i;
-        } while (i < cnt);
+    WriteUint16(stream, 1);
+    WriteUint32(stream, mEffects.size());
+    for (int i = 0, count = mEffects.size(); i < count; ++i)
+        WriteDescRec((IOStream*)stream, &mEffects[i]);
+
+    for (IdMap::iterator it = mEffectIds.begin(); it != mEffectIds.end(); ++it) {
+        WriteUint32(stream, it->second);
+        WriteUint64(stream, it->first);
+    }
+    WriteUint32(stream, 0xffffffff);
+
+    for (NameMap::iterator it = mEffectNames.begin(); it != mEffectNames.end(); ++it) {
+        WriteUint32(stream, it->second);
+        WriteCString(stream, it->first);
+    }
+    WriteUint32(stream, 0xffffffff);
+
+    const uint32_t exportCount = mExports.size();
+    WriteUint32(stream, exportCount);
+    for (uint32_t i = 0; i < exportCount; ++i) {
+        const uint64_t id = mExports[i];
+        WriteUint64(stream, id);
     }
     return true;
 }
@@ -3037,7 +3020,26 @@ struct IntVec {
     }
 };
 struct T8 { unsigned lo; unsigned hi; };
-struct U64Vec { T8* b; T8* e; T8* cap; __declspec(noinline) void insert_n(T8* pos, unsigned count, const T8* value); void Resize(unsigned n); };
+struct U64Vec {
+    T8* b; T8* e; T8* cap;
+    __declspec(noinline) void insert_n(T8* pos, unsigned count, const T8* value);
+    void Resize(unsigned n);
+    T8* erase(T8* first, T8* last)
+    {
+        memcpy(first, last, (size_t)((char*)e - (char*)last));
+        e -= last - first;
+        return first;
+    }
+    void resize(unsigned n)
+    {
+        if (n > (unsigned)(e - b)) {
+            const T8 zero = { 0, 0 };
+            insert_n(e, n - (unsigned)(e - b), &zero);
+        } else {
+            erase(b + n, e);
+        }
+    }
+};
 struct SlotVec { char* b; char* e; char* cap; __declspec(noinline) SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
 struct RefVec {
     RefObject** b; RefObject** e; RefObject** cap;
@@ -3207,8 +3209,9 @@ struct PoolRehashPolicy {   // defined in UTFSpore_Win32/_at_00920000.cpp
 namespace port_00a6a810 {
 struct RehashResult2 { bool mbRehash; unsigned mnBucketCount; };
 struct String8 { const char* mpBegin; const char* mpEnd; const char* mpCapacity; int mAllocator; };
-bool __cdecl IsEqual(const String8& a, const String8& b);             // 0x00554fb0
-struct HashValue { String8 mKey; int mData[1]; HashValue(const HashValue& x); };
+// Neither the comparison nor the copy keeps the address of its argument: DoInsertValue's callers rely on that.
+__declspec(noalias) bool __cdecl IsEqual(const String8& a, const String8& b);             // 0x00554fb0
+struct HashValue { String8 mKey; int mData[1]; __declspec(noalias) HashValue(const HashValue& x); };
 static inline unsigned HashKey(const String8& key)
 {
     const unsigned char* p = (const unsigned char*)key.mpBegin;
@@ -4228,243 +4231,207 @@ void EffectDb_s00a6_b650::Clear()
 // ---- slice s00a6c190: effects manager / global params --------------------
 extern "C" bool  FUN_00a72f70(int x);
 extern "C" void  FUN_00a84da0(void* stream, int version, void* rec);   // 0x00a84da0
-extern "C" void  IO_ReadInt32(void* s, void* buf, int n, int pad);    // 0x0093a780
-static __forceinline void ReadU16(void* stream, unsigned* p)
-{
-    EA::IO::ReadUint16((EA::IO::IStream*)stream, (uint16_t*)p, 1, 0);
-}
-extern "C" void  ReadString_005302b0(void* s, void* vec);             // 0x005302b0
-extern int gTblB[];
-extern int gTblA[];
-extern const char kAllocatorFile[];
-
-struct IStream_s00a6_c190 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09();
-    virtual void Skip(int value, int count);          // 0x28
-};
-struct IRefCounted_s00a6_c190 { virtual void Destroy(int flags); int mnRefCount; };
-struct RefVec_s00a6_c190 {
-    IRefCounted_s00a6_c190** mpBegin;
-    IRefCounted_s00a6_c190** mpEnd;
-    IRefCounted_s00a6_c190** mpCap;
-    int mPad0c[2];
-    void Resize(unsigned count);                        // 0x00a6ae70
-};
-struct Rec58_s00a6_c190 { char mBytes[0x58]; };
-struct Rec58Vec_s00a6_c190 {
-    Rec58_s00a6_c190* mpBegin;
-    Rec58_s00a6_c190* mpEnd;
-    Rec58_s00a6_c190* mpCap;
-    int mPad0c[2];
-    void Resize(unsigned count);                        // 0x00a6c030
-};
-struct Vec8_s00a6_c190 : U64Vec {
-    int mPad0c[2];
-};
-struct EString_s00a6_c190 { char* begin; char* end; char* cap; };
+extern "C" void* ReadString_005302b0(void* stream, void* string) throw(...);             // 0x005302b0
+struct RefVec_s00a6_a2f0 { void Resize(unsigned n); };                                 // 0x00a6ae70
 struct HashStrNode;
-struct HTInsertOut_s00a6_c190 { int mWords[3]; };
-struct Key_s00a6_c190 { int m0; int m4; };
-struct KeyPair_s00a6_c190 { Key_s00a6_c190 mKey; int mValue; };
+struct cItemPair { uint64_t first; uint32_t mData[2]; };
+struct HTableInsertResult { void* mpNode; void** mpBucket; bool mbInserted; };
+struct HTableUniqueKeys {};
 struct HTable {
-    unsigned mx00;
+    uint32_t mFunctors;
     HashStrNode** mpBuckets;
-    unsigned mBucketCount;
-    unsigned mSize;
-    void DoFreeNodes(HashStrNode** buckets, unsigned count);          // 0x006a85b0
-    void DoFreeNodesKey(HashStrNode** buckets, unsigned count);       // 0x007611f0
-    void DoInsertValueKey(HTInsertOut_s00a6_c190* out, const KeyPair_s00a6_c190* pair, unsigned flag);  // 0x00594b60
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    void DoFreeNodes(HashStrNode** buckets, unsigned count);                           // 0x006a85b0
+    void DoFreeNodesKey(HashStrNode** buckets, unsigned count);                        // 0x007611f0
+    HTableInsertResult DoInsertValueKey(const cItemPair& value, HTableUniqueKeys);         // 0x00594b60
 };
-struct Ctx2_s00a6_c190 {
-    char _pad00[0xc];
-    RefVec_s00a6_c190* mpSlotsB;
-    char _pad10[0x10];
-    RefVec_s00a6_c190* mpSlotsA;
-    char _pad24[0x10];
-    Rec58Vec_s00a6_c190 mRecs;
-    HTable mStrMap;
-    char _pad58[0x10];
-    HTable mKeyMap;
-    char _pad78[0x10];
-    Vec8_s00a6_c190 mVec8;
-    bool Read(void* stream);
-};
+enum { kOldestEffectsVersion = 4, kEffectsVersion = 4 };
 
-static const char kAllocatorFile_s00a6_c190[] =
-    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
-
-// @ 0x00a6c190
-bool Ctx2_s00a6_c190::Read(void* stream)
+// True when a description type has no reader, or its stream version is outside the range the reader knows
+static __forceinline bool IsUnsupported(ReadDescriptionFn read, const int minVersion, const int maxVersion, uint16_t version)
 {
-    typedef IRefCounted_s00a6_c190* (__cdecl* RefFactory)(void* stream, unsigned version);
+    bool unsupported = read == 0;
+    if (!unsupported)
+        unsupported = version < minVersion || version > maxVersion;
+    return unsupported;
+}
 
-    unsigned version = 0;
-    unsigned tagB = 0;
-    unsigned tagA = 0;
-    unsigned skip = 0;
-    unsigned count = 0;
-    int      id = 0;
-    Key_s00a6_c190 key;
-    EString_s00a6_c190 str;
+// Counted pointer to an effect or map description: takes the new one, lets go of the old one
+static __forceinline void AssignDescription(RefObject_s00a6_91c0*& slot, RefObject_s00a6_91c0* description)
+{
+    RefObject_s00a6_91c0* const old = slot;
+    if (description != old) {
+        if (description)
+            ++description->mnRefCount;
+        slot = description;
+        if (old) {
+            const int count = old->mnRefCount;
+            old->mnRefCount = count - 1;
+            if (count - 1 == 0) {
+                old->mnRefCount = 1;
+                _ReadWriteBarrier();
+                old->Destroy(1);
+            }
+        }
+    }
+}
 
-    ReadU16(stream, &version);
-    if ((unsigned short)version != 4)
+// eastl::string with its constructors inline
+struct EffectName : eastl::string8 {
+    EffectName()
+    {
+        mpBegin = EmptyChars();
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    EffectName(const EffectName& other)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(other.mpBegin, other.mpEnd);
+    }
+    ~EffectName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    static char* UninitializedCopy(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (size_t)(last - first));
+        return dest + (last - first);
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = EmptyChars();
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const char* first, const char* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = UninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+};
+
+// The two maps from an effect's name and id to its index
+struct EffectNameEntry {
+    EffectName first;
+    int second;
+    EffectNameEntry(const EffectName& name, const int& index) : first(name), second(index) {}
+};
+struct EffectNameTable : HTable {
+    void clear()
+    {
+        DoFreeNodes(mpBuckets, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void insert(const EffectNameEntry& value)
+    {
+        ((port_00a6a810::HashTable*)this)->DoInsertValue((const port_00a6a810::HashValue&)value,
+                                                         port_00a6a810::TrueType_s00a6_a810());
+    }
+};
+struct EffectIdTable : HTable {
+    void clear()
+    {
+        DoFreeNodesKey(mpBuckets, mnBucketCount);
+        mnElementCount = 0;
+    }
+    void insert(const cItemPair& value) { DoInsertValueKey(value, HTableUniqueKeys()); }
+};
+
+// Reads what Serialize wrote: the component and map descriptions by type, the effects, their ids and names, the exports.
+// @ 0x00a6c190
+bool Ctx::Read(EA::IO::IStream* stream)
+{
+    uint16_t version;
+    EA::IO::ReadUint16(stream, &version, 1, 0);
+    if (version < kOldestEffectsVersion || version > kEffectsVersion)
         return false;
 
-    // ---- dispatch table B (stride 0x20) ------------------------------------
-    ReadU16(stream, &tagB);
-    while ((unsigned short)tagB != 0xffff) {
-        unsigned t = (unsigned short)tagB;
-        ReadU16(stream, &version);
-        IO_ReadInt32(stream, &skip, 1, 0);
-        if (gTblB[t * 8] == 0 ||
-            (int)(unsigned short)version < gTblB[t * 8 + 3] ||
-            gTblB[t * 8 + 4] < (int)(unsigned short)version) {
-            ((IStream_s00a6_c190*)stream)->Skip((int)skip, 1);
+    uint16_t type;
+    EA::IO::ReadUint16(stream, &type, 1, 0);
+    while (type != 0xffff) {
+        int size;
+        EA::IO::ReadUint16(stream, &version, 1, 0);
+        EA::IO::ReadInt32(stream, &size, 1, 0);
+        const ReadDescriptionFn read = g_1675eb0[type].mpRead;
+        if (IsUnsupported(read, g_1675eb0[type].mMinVersion, g_1675eb0[type].mVersion, version)) {
+            stream->SetPosition(size, EA::IO::kPositionTypeCurrent);
+        } else if (read) {
+            int count;
+            EA::IO::ReadInt32(stream, &count, 1, 0);
+            ((RefVec_s00a6_a2f0&)mComponents[type]).Resize(count);
+            for (int i = 0, n = count; i < n; ++i)
+                AssignDescription(mComponents[type][i], g_1675eb0[type].mpRead(stream, version));
         }
-        else {
-            IO_ReadInt32(stream, &count, 1, 0);
-            mpSlotsB[t].Resize(count);
-            for (int i = 0; i < (int)count; ++i) {
-                IRefCounted_s00a6_c190** slot = mpSlotsB[t].mpBegin + i;
-                RefFactory make = (RefFactory)(void*)(uintptr_t)(unsigned)gTblB[t * 8];
-                IRefCounted_s00a6_c190* created = make(stream, (unsigned short)version);
-                IRefCounted_s00a6_c190* old = *slot;
-                if (created != old) {
-                    if (created)
-                        ++created->mnRefCount;
-                    *slot = created;
-                    if (old) {
-                        --old->mnRefCount;
-                        if (old->mnRefCount == 0) {
-                            old->mnRefCount = 1;
-                            old->Destroy(1);
-                        }
-                    }
-                }
-            }
-        }
-        ReadU16(stream, &tagB);
+        EA::IO::ReadUint16(stream, &type, 1, 0);
     }
 
-    // ---- dispatch table A (stride 0x24) ------------------------------------
-    ReadU16(stream, &tagA);
-    while ((unsigned short)tagA != 0xffff) {
-        unsigned t = (unsigned short)tagA;
-        ReadU16(stream, &version);
-        IO_ReadInt32(stream, &skip, 1, 0);
-        if (gTblA[t * 9] == 0 ||
-            (int)(unsigned short)version < gTblA[t * 9 + 3] ||
-            gTblA[t * 9 + 4] < (int)(unsigned short)version) {
-            ((IStream_s00a6_c190*)stream)->Skip((int)skip, 1);
+    uint16_t mapType;
+    EA::IO::ReadUint16(stream, &mapType, 1, 0);
+    while (mapType != 0xffff) {
+        int size;
+        EA::IO::ReadUint16(stream, &version, 1, 0);
+        EA::IO::ReadInt32(stream, &size, 1, 0);
+        const ReadDescriptionFn read = g_16759f8[mapType].mpRead;
+        if (IsUnsupported(read, g_16759f8[mapType].mMinVersion, g_16759f8[mapType].mVersion, version)) {
+            stream->SetPosition(size, EA::IO::kPositionTypeCurrent);
+        } else if (read) {
+            int count;
+            EA::IO::ReadInt32(stream, &count, 1, 0);
+            ((RefVec_s00a6_a2f0&)mMaps[mapType]).Resize(count);
+            for (int i = 0, n = count; i < n; ++i)
+                AssignDescription(mMaps[mapType][i], g_16759f8[mapType].mpRead(stream, version));
         }
-        else {
-            IO_ReadInt32(stream, &count, 1, 0);
-            mpSlotsA[t].Resize(count);
-            for (int i = 0; i < (int)count; ++i) {
-                IRefCounted_s00a6_c190** slot = mpSlotsA[t].mpBegin + i;
-                RefFactory make = (RefFactory)(void*)(uintptr_t)(unsigned)gTblA[t * 9];
-                IRefCounted_s00a6_c190* created = make(stream, (unsigned short)version);
-                IRefCounted_s00a6_c190* old = *slot;
-                if (created != old) {
-                    if (created)
-                        ++created->mnRefCount;
-                    *slot = created;
-                    if (old) {
-                        --old->mnRefCount;
-                        if (old->mnRefCount == 0) {
-                            old->mnRefCount = 1;
-                            old->Destroy(1);
-                        }
-                    }
-                }
-            }
-        }
-        ReadU16(stream, &tagA);
+        EA::IO::ReadUint16(stream, &mapType, 1, 0);
     }
 
-    // ---- vector of 0x58-byte records ---------------------------------------
-    ReadU16(stream, &version);
-    IO_ReadInt32(stream, &count, 1, 0);
-    mRecs.Resize(count);
+    EA::IO::ReadUint16(stream, &version, 1, 0);
+    int effectCount;
+    EA::IO::ReadInt32(stream, &effectCount, 1, 0);
+    ((Rec58Vec_s00a6_b650&)mEffects).Resize(effectCount);
+    for (int i = 0, n = mEffects.size(); i < n; ++i)
+        FUN_00a84da0(stream, version, &mEffects[i]);
+
+    int index;
+    ((EffectIdTable&)mEffectIds).clear();
+    EA::IO::ReadInt32(stream, &index, 1, 0);
+    uint64_t id;
+    while (index >= 0) {
+        EA::IO::ReadUint64(stream, &id, 1, 0);
+        cItemPair entry;
+        entry.first = id;
+        entry.mData[0] = index;
+        ((EffectIdTable&)mEffectIds).insert(entry);
+        EA::IO::ReadInt32(stream, &index, 1, 0);
+    }
+
+    ((EffectNameTable&)mEffectNames).clear();
+    EffectName name;
+    EA::IO::ReadInt32(stream, &index, 1, 0);
+    while (index >= 0) {
+        ReadString_005302b0(stream, &name);
+        ((EffectNameTable&)mEffectNames).insert(EffectNameEntry(name, index));
+        EA::IO::ReadInt32(stream, &index, 1, 0);
+    }
+
     {
-        int records = (int)(((char*)mRecs.mpEnd - (char*)mRecs.mpBegin) / 0x58);
-        for (int i = 0; i < records; ++i)
-            FUN_00a84da0(stream, (unsigned short)version, &mRecs.mpBegin[i]);
+        uint32_t exportCount;
+        EA::IO::ReadInt32(stream, (int32_t*)&exportCount, 1, 0);
+        ((U64Vec&)mExports).resize(exportCount);
+        for (uint32_t i = 0; i < exportCount; ++i)
+            EA::IO::ReadUint64(stream, &mExports[i], 1, 0);
     }
-
-    // ---- 8-byte-keyed node table (this+0x68) -------------------------------
-    mKeyMap.DoFreeNodesKey(mKeyMap.mpBuckets, mKeyMap.mBucketCount);
-    mKeyMap.mSize = 0;
-    IO_ReadInt32(stream, &id, 1, 0);
-    while (id >= 0) {
-        EA::IO::ReadUint64((EA::IO::IStream *)stream, (uint64_t *)&key, 1, 0);
-        KeyPair_s00a6_c190 pair;
-        pair.mKey = key;
-        pair.mValue = id;
-        HTInsertOut_s00a6_c190 out;
-        mKeyMap.DoInsertValueKey(&out, &pair, 0);
-        IO_ReadInt32(stream, &id, 1, 0);
-    }
-
-    // ---- string-keyed node table (this+0x48) -------------------------------
-    mStrMap.DoFreeNodes(mStrMap.mpBuckets, mStrMap.mBucketCount);
-    mStrMap.mSize = 0;
-    str.begin = EmptyChars();
-    str.end = EmptyChars();
-    str.cap = EmptyChars() + 1;
-    IO_ReadInt32(stream, &id, 1, 0);
-    while (id >= 0) {
-        ReadString_005302b0(stream, &str);
-        {
-            int len = (int)(str.end - str.begin);
-            char* dst;
-            char* cap;
-            if (len + 1 <= 1) {
-                dst = EmptyChars();
-                cap = EmptyChars() + 1;
-            }
-            else {
-                dst = (char*)operator new[](len + 1, "EASTL", 0, 0, kAllocatorFile_s00a6_c190, 0xd1);
-                cap = dst + len + 1;
-            }
-            memcpy(dst, str.begin, (size_t)len);
-            dst[len] = 0;
-            EString_s00a6_c190 keyCopy;
-            keyCopy.begin = dst;
-            keyCopy.end = dst + len;
-            keyCopy.cap = cap;
-            ((port_00a6a810::HashTable*)&mStrMap)->DoInsertValue(*(const port_00a6a810::HashValue*)&keyCopy,
-                                                                port_00a6a810::TrueType_s00a6_a810());
-            if (cap - dst > 1 && dst)
-                operator delete[](dst);
-        }
-        IO_ReadInt32(stream, &id, 1, 0);
-    }
-
-    // ---- vector of 8-byte records (this+0x88) ------------------------------
-    IO_ReadInt32(stream, &count, 1, 0);
-    {
-        unsigned have = (unsigned)(mVec8.e - mVec8.b);
-        if (have < count) {
-            T8 zero;
-            zero.lo = 0;
-            zero.hi = 0;
-            mVec8.insert_n(mVec8.e, count - have, &zero);
-        }
-        else {
-            T8* newEnd = mVec8.b + count;
-            memcpy(newEnd, mVec8.e, 0);
-            mVec8.e = newEnd;
-        }
-        for (unsigned i = 0; i < count; ++i)
-            EA::IO::ReadUint64((EA::IO::IStream *)stream, (uint64_t *)&mVec8.b[i], 1, 0);
-    }
-
-    if (str.cap - str.begin > 1 && str.begin)
-        operator delete[](str.begin);
     return true;
 }
 

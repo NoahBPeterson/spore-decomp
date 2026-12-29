@@ -212,3 +212,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efcb40@@YAMPAX@Z  00efcb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?HandleMessage@ScenarioEditor@s00ef3370@@QAE_NIPBUMessage@2@@Z  00ef3370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efe6a0@@YAHH@Z  00efe6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef3a60@@YIXPAD@Z  00ef3a60  /O2 /MD /Gy /TP /Isrc/game/include

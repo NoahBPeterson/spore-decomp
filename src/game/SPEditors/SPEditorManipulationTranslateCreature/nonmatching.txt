@@ -1,2 +1,1 @@
 # va        diff-bytes  reason
-005be500 1078 complete; cSPEditorManipulationTranslateCreature::ApplyPlanarSymmetry; size 1235 vs 1519; equiv FAIL (execution) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

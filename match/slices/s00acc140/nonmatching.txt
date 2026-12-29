@@ -1,1 +1,0 @@
-00accf20  76   regalloc: 2026-12-20: 42 differing bytes left with copy_backward over the 32-byte entry: retail walks the source with a separate end pointer. Earlier: complete; reverse 0x20-range copy, register schedule differs
