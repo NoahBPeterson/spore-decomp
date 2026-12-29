@@ -16721,21 +16721,20 @@ __declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEff
     EA::Swarm::cIVisualEffect* pEffect = 0;
     CreateEffectSafe(world, *pEffectID, 0, &pEffect);
     if (pPos) {
-        Vector3 dir, tmp;
-        const Vector3* pDir;
+        Vector3 dir;
         float dx, dy, dz;
-        if (pTarget && (dx = pTarget->x - pPos->x, dy = pTarget->y - pPos->y, dz = pTarget->z - pPos->z,
-                        dy * dy + (dz * dz + dx * dx) > gMinPos)) {
+        const bool turned = pTarget && (dx = pTarget->x - pPos->x, dy = pTarget->y - pPos->y, dz = pTarget->z - pPos->z,
+                                        dy * dy + (dz * dz + dx * dx) > gMinPos);
+        if (turned) {
             dir.x = dx; dir.y = dy; dir.z = dz;
-            pDir = Vector3_Normalize(&tmp, &dir);
-        } else {
-            pDir = (const Vector3*)FUN_00e5cae0((MatePoint_s00e760f0*)&tmp);
-        }
-        dir = *pDir;
+            cSPVector3 unit;
+            dir = *Vector3_Normalize((Vector3*)&unit, &dir);
+        } else
+            dir = (const Vector3&)sRandomDirection2();
         GrowlPose_s00e61050 pose;
         cSPTransform& xf = *(cSPTransform*)&pose;
         xf.SetTranslation(*(const cSPVector3*)pPos);
-        *(MatePoint_s00e760f0*)&dir = MatePoint_s00e760f0(-dir.x, -dir.y, -dir.z);
+        Assign(*(cSPVector3*)&dir, cSPVector3(-dir.x, -dir.y, -dir.z));
         float rot[9];
         xf.SetRotation(*(const cSPMatrix3*)Matrix3FromFacingAndUp(rot, &dir.x, gUp_015a7c40));
         pEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)&xf);
