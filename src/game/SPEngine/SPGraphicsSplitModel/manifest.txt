@@ -95,3 +95,4 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?SplitTriangles@SplitPlane2@@QAEXPAUSplitModel@@PAUSplitRange@@PAUUShortVec@@2PAUSplitCtx@@3@Z  0079d190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Run@Clipper@@QAEXPAUSplitModel@@PAUSplitRange@@PAUUShortVec@@PAUSplitCtx@@@Z  0079c960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Run@CylinderClipper@@QAEXPAUSplitModel@@PAUSplitRange@@PAUUShortVec@@PAUSplitCtx@@@Z  0079bfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Run@Slicer@@QAEXPAUSplitModel@@PAUSplitRange@@PAUUShortVec@@2PAUSplitCtx@@3@Z  0079e950  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
