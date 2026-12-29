@@ -54,3 +54,4 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffabc0@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXXZ  00ffabc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?StartUFOCelebration@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAVcCity@@@Z  00ff65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?BlowUpCity@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXPAXH@Z  00ffa900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?SpawnRallyChargeup@cSPSimPlanetHighLOD_s00ff_8460@@QAEXABUcSPVector3@@I@Z  00ff8e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

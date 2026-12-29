@@ -1,0 +1,4 @@
+# 0x009add80: c2's choices that make cl 15.00 build retail's bytes from context.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FUN_009add80@mig_009afda0@@YGXPBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAUblend_pose@1@PBUcSPVector3@@PAUNode_009afda0@1@PAU7@PAV2345@@Z 138
+reg ?FUN_009add80@mig_009afda0@@YGXPBV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAUblend_pose@1@PBUcSPVector3@@PAUNode_009afda0@1@PAU7@PAV2345@@Z local785 xmm2

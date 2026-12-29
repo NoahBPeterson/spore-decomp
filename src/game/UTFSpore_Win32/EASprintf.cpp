@@ -484,14 +484,14 @@ static char* WriteDouble8(FormatData8* fd, double dValue, char* pBufferEnd)
         *--pBufferEnd = 0;
         if (fd->mnType >= 'a') { *--pBufferEnd = 'n'; *--pBufferEnd = 'a'; *--pBufferEnd = 'n'; }
         else { *--pBufferEnd = 'N'; *--pBufferEnd = 'A'; *--pBufferEnd = 'N'; }
-        if (IsNeg_s0093_70d0(dValue)) *--pBufferEnd = '-';
+        if (IsNeg(dValue)) *--pBufferEnd = '-';
         return pBufferEnd;
     }
     if (!_finite(dValue)) {
         *--pBufferEnd = 0;
         if (fd->mnType >= 'a') { *--pBufferEnd = 'f'; *--pBufferEnd = 'n'; *--pBufferEnd = 'i'; }
         else { *--pBufferEnd = 'F'; *--pBufferEnd = 'N'; *--pBufferEnd = 'I'; }
-        if (IsNeg_s0093_70d0(dValue)) *--pBufferEnd = '-';
+        if (IsNeg(dValue)) *--pBufferEnd = '-';
         return pBufferEnd;
     }
 
@@ -505,97 +505,114 @@ static char* WriteDouble8(FormatData8* fd, double dValue, char* pBufferEnd)
 
     if (nPrecision <= 0x408) {
         int nDecimalPoint, nSign, nExponent;
-        char pBufferCvt[0x160];
-        pBufferCvt[0] = 0;
+        char pBufferCvt[350];
         int nBufferLength;
         char* pCurrent = pBufferEnd;
+        bool bExponentForm = false;
 
-        bool bExponentForm;
         switch (nType) {
-            default:
-            case 'g':
-            case 'G': {
-                EcvtCopy(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
-                nExponent = nDecimalPoint - 1;
-                if (!fd->mbAlternativeForm) bStripTrailingZeroes = true;
-                bStripPointlessDecimal = true;
-                bExponentForm = (nExponent < -4) || (nExponent >= nPrecision);
-                if (bExponentForm) {
-                    if (nType == 'g') nType = 'e';
-                    else nType = 'E';
-                }
-                break;
-            }
             case 'e':
-            case 'E': {
+            case 'E':
                 EcvtCopy(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
                 nExponent = nDecimalPoint - 1;
-                if (dValue == 0) nExponent = 0;
+                if (dValue == 0)
+                    nExponent = 0;
                 bExponentForm = true;
                 break;
-            }
             case 'f':
             case 'F':
-                bExponentForm = false;
+                break;
+            case 'g':
+            case 'G':
+            default:
+                EcvtCopy(dValue, nPrecision + 1, &nDecimalPoint, &nSign, pBufferCvt);
+                nExponent = nDecimalPoint - 1;
+                if (!fd->mbAlternativeForm)
+                    bStripTrailingZeroes = true;
+                bStripPointlessDecimal = true;
+                if (nExponent < -4 || nExponent >= nPrecision)
+                    bExponentForm = true;
                 break;
         }
 
-        if (bExponentForm) {
-            nBufferLength = Strlen8(pBufferCvt);
-            {
-                int nExponentAbs = nExponent < 0 ? -nExponent : nExponent;
-                while (nExponentAbs > 0) { *--pCurrent = (char)('0' + (nExponentAbs % 10)); nExponentAbs /= 10; }
-            }
-            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-            if (pCurrent >= (pBufferEnd - 1)) *--pCurrent = '0';
-            if (nExponent >= 0) *--pCurrent = '+';
-            else *--pCurrent = '-';
-            *--pCurrent = (char)nType;
-            for (char* pTemp = pBufferCvt + nBufferLength; pTemp > pBufferCvt + 1; ) {
-                const char c = *--pTemp;
-                if (c != '0') bStripTrailingZeroes = false;
-                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
-            }
-            if ((*pCurrent != (char)nType) || !bStripPointlessDecimal) {
-                if ((nBufferLength > 1) || fd->mbAlternativeForm) *--pCurrent = '.';
-            }
-            *--pCurrent = pBufferCvt[0];
-        } else {
+        if (!bExponentForm) {
             FcvtCopy(dValue, nPrecision, &nDecimalPoint, &nSign, pBufferCvt);
-            nBufferLength = Strlen8(pBufferCvt);
-            if (fd->mbAlternativeForm && (nDecimalPoint >= nBufferLength) && !bStripPointlessDecimal)
+            nBufferLength = (int)strlen(pBufferCvt);
+            if (fd->mbAlternativeForm && nDecimalPoint >= nBufferLength && !bStripPointlessDecimal)
                 *--pCurrent = '.';
             const char* pDecimalPoint = pBufferCvt + nDecimalPoint - 1;
             const char* pCurrentSource = pBufferCvt + nBufferLength - 1;
-            if ((pCurrentSource - pDecimalPoint) > nPrecision) pCurrentSource = pDecimalPoint + nPrecision;
+            if (pCurrentSource - pDecimalPoint > nPrecision)
+                pCurrentSource = pDecimalPoint + nPrecision;
             while (pCurrentSource > pDecimalPoint) {
                 char c;
-                if ((pCurrentSource >= pBufferCvt) && (pCurrentSource <= (pBufferCvt + nBufferLength)))
+                if (pCurrentSource >= pBufferCvt && pCurrentSource <= pBufferCvt + nBufferLength)
                     c = *pCurrentSource;
                 else
                     c = '0';
-                if (c != '0') bStripTrailingZeroes = false;
-                if ((c != '0') || !bStripTrailingZeroes) *--pCurrent = c;
+                if (c != '0')
+                    bStripTrailingZeroes = false;
+                if (c != '0' || !bStripTrailingZeroes)
+                    *--pCurrent = c;
                 --pCurrentSource;
             }
             if (*pCurrent || !bStripPointlessDecimal) {
-                if (nDecimalPoint < nBufferLength) *--pCurrent = '.';
+                if (nDecimalPoint < nBufferLength)
+                    *--pCurrent = '.';
             }
             if (nDecimalPoint > 0) {
                 pCurrentSource = pBufferCvt + nDecimalPoint;
-                while (pCurrentSource > pBufferCvt) *--pCurrent = *--pCurrentSource;
+                while (pCurrentSource > pBufferCvt)
+                    *--pCurrent = *--pCurrentSource;
             } else {
                 *--pCurrent = '0';
             }
+        } else {
+            if (bStripPointlessDecimal)
+                nType = (nType == 'g') ? 'e' : 'E';
+            nBufferLength = (int)strlen(pBufferCvt);
+            int nExponentAbs = abs(nExponent);
+            while (nExponentAbs > 0) {
+                *--pCurrent = (char)('0' + (nExponentAbs % 10));
+                nExponentAbs /= 10;
+            }
+            if (pCurrent >= pBufferEnd - 1)
+                *--pCurrent = '0';
+            if (pCurrent >= pBufferEnd - 1)
+                *--pCurrent = '0';
+            if (nExponent >= 0)
+                *--pCurrent = '+';
+            else
+                *--pCurrent = '-';
+            *--pCurrent = (char)nType;
+            const char* pTemp = pBufferCvt + nBufferLength;
+            while (pTemp > pBufferCvt + 1) {
+                const char c = *--pTemp;
+                if (c != '0')
+                    bStripTrailingZeroes = false;
+                if (c != '0' || !bStripTrailingZeroes)
+                    *--pCurrent = c;
+            }
+            if (*pCurrent != (char)nType || !bStripPointlessDecimal) {
+                if (nBufferLength > 1 || fd->mbAlternativeForm)
+                    *--pCurrent = '.';
+            }
+            *--pCurrent = pBufferCvt[0];
         }
 
-        if (nSign) *--pCurrent = '-';
-        else if (fd->mSign == 2) *--pCurrent = '+';
-        else if (fd->mSign == 3) *--pCurrent = ' ';
+        if (nSign)
+            *--pCurrent = '-';
+        else if (fd->mSign == 2)
+            *--pCurrent = '+';
+        else if (fd->mSign == 3)
+            *--pCurrent = ' ';
 
         if (fd->mAlignment == 1) {
             int nWidth = (int)(pBufferEnd - pCurrent);
-            while (nWidth < fd->mnWidth) { *--pCurrent = ' '; ++nWidth; }
+            while (nWidth < fd->mnWidth) {
+                *--pCurrent = ' ';
+                ++nWidth;
+            }
         }
         pResult = pCurrent;
     }

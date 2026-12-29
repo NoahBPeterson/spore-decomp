@@ -30,9 +30,38 @@ def audit(prs, cache, out):
     fps = {v: s for v, s in every.items() if v not in oss}
     done = build.current(fps)
     credited = {}
-    build.pr_credits(prs, fps, oss, done, cache, credited)
+    entries = build.pr_credits(prs, fps, oss, done, cache, credited)
     with open(out, "w") as f:
-        json.dump(credit_audit.findings(prs, credited, done), f)
+        json.dump({"findings": credit_audit.findings(prs, credited, done), "entries": entries,
+                   "credited": {v: sorted(who) for v, who in credited.items()}}, f)
+
+
+COUNTS = (("f", "byte-exact"), ("b", "instructions"), ("ef", "equivalent"), ("eb", "instructions"),
+          ("r", "names fixed"), ("o", "library"))
+
+
+def report(before, after):
+    """what merging changes: each pull request's figures on the site, and the addresses each contributor gains"""
+    old = {e["n"]: e for e in before["entries"]}
+    lines = []
+    for e in sorted(after["entries"], key=lambda e: e["n"]):
+        was = old.get(e["n"], {})
+        change = [e[k] - was.get(k, 0) for k, _title in COUNTS]
+        if any(change):
+            lines.append("| %s | #%d | %s |" % (e["who"], e["n"], " | ".join("%+d" % c if c else "-" for c in change)))
+    if not lines:
+        print("This merge changes nobody's function credit.")
+        return
+    print("| credited | pull request | %s |" % " | ".join(title for _k, title in COUNTS))
+    print("|---|---|%s" % ("--:|" * len(COUNTS)))
+    print("\n".join(lines))
+    gained = {}
+    for va, who in after["credited"].items():
+        for login in set(who) - set(before["credited"].get(va, ())):
+            gained.setdefault(login, []).append(int(va))
+    for login, vas in sorted(gained.items()):
+        print("\n%s gains %d: %s%s" % (login, len(vas), " ".join("%08x" % v for v in sorted(vas)[:60]),
+                                       " and %d more" % (len(vas) - 60) if len(vas) > 60 else ""))
 
 
 def findings(commit, prs, cache, tmp):
@@ -81,7 +110,8 @@ def main():
         return
     ours = {"GIT_COMMITTER_NAME": "credit check", "GIT_COMMITTER_EMAIL": "credit-check@invalid",
             "GIT_AUTHOR_NAME": "credit check", "GIT_AUTHOR_EMAIL": "credit-check@invalid"}
-    name, mail = git("log", "-1", "--no-merges", "--format=%an%n%ae", a.head).split("\n")
+    # the pull request's own commits: after main is merged into the branch, its latest commit is somebody else's
+    name, mail = git("log", "-1", "--no-merges", "--format=%an%n%ae", a.base + ".." + a.head).split("\n")
     ways = [("a merge commit", ["-p", a.base, "-p", a.head],
              "Merge pull request #%d from %s/branch" % (a.pr, login), ours)]
     if login != build.MAINTAINER:
@@ -90,12 +120,17 @@ def main():
     bad = 0
     with tempfile.TemporaryDirectory() as tmp:
         cache = os.path.abspath(a.cache) if a.cache else os.path.join(tmp, "facts.json")
-        known = {row[0] for row in findings(a.base, prs, cache, tmp)}
+        print("Auditing the base branch...", flush=True)
+        before = findings(a.base, prs, cache, tmp)
+        known = {row[0] for row in before["findings"]}
         now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         for way, parents, subject, env in ways:
             commit = git("commit-tree", tree, *parents, "-m", subject, env=env)
             merged = [dict(p, mergeCommit={"oid": commit}, mergedAt=now) if p is this else p for p in prs]
-            new = [row for row in findings(commit, merged, cache, tmp) if row[0] not in known]
+            print("\nAuditing the pull request merged as %s..." % way, flush=True)
+            after = findings(commit, merged, cache, tmp)
+            report(before, after)
+            new = [row for row in after["findings"] if row[0] not in known]
             print("credit check, merged as %s: %d function(s) newly miscredited" % (way, len(new)))
             for va, who, got, sha in new[:40]:
                 print("  %08x written by %s, would be credited to %s (%s)" % (va, who, got or "nobody", sha[:10]))

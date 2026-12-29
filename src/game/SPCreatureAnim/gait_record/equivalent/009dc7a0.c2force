@@ -1,0 +1,7 @@
+# 0x009dc7a0: c2's choices that make cl 15.00 build retail's bytes from gait_record.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_009dc7a0@@YGMPAM@Z t215 xmm1
+reg ?FUN_009dc7a0@@YGMPAM@Z local19 xmm2
+reg ?FUN_009dc7a0@@YGMPAM@Z local20 xmm1
+reg ?FUN_009dc7a0@@YGMPAM@Z local16 xmm0
+reg ?FUN_009dc7a0@@YGMPAM@Z local17 xmm0

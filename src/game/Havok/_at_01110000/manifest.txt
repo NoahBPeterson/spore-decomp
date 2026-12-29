@@ -1,5 +1,8 @@
 # source  symbol  va  flags
+../src/game/Havok/_at_01110000.cpp  ?convertFromUnitCube@hkGeomConvexHullBuilder@@SAXAAUhkArrayVector4@@AAUhkVector4_s0111_5400@@1@Z  01116050  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?FUN_0111db80@MoppCompiler@@QAEXPAUMoppNode@@PAUMoppCell@@PAH2@Z  0111db80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?hkSimplexTable_FindRow@@YA_NPAUhkSimplexTable@@ABUhkSimplexKey@@@Z  01111330  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?hkGsk_calcSeparatingVelocity@@YAMPBVhkMotionState@@0MABVhkVector4_s00b6_5b10@@PBV2@11@Z  011120a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?sortByY@@YA?AUhkBool_s0111_5400@@ABUhkVector4_s0111_5400@@0@Z  011159f0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?sortByW@@YA?AUhkBool_s0111_5400@@ABUHullPlane@@0@Z  01115a20  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?Sub_011159c0@@YAXPBUhkVector4_s0111_5400@@0PAU1@@Z  011159c0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
@@ -97,3 +100,4 @@
 ../src/game/Havok/_at_01110000.cpp  ?isSingleLine@hkGeomConvexHullBuilder_s0111_b170@@SA?AVhkBool_s0111_b170@@MAAVhkGeomHull_s0111_b170@@00@Z  011161b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?calculateNewNeighbours@hkGeomConvexHullBuilder_s0111_17140@@SAXPBUhkVector4_s0111_17140@@ABUhkGeomConvexHullTolerances_s0111_17140@@MABU2@PBVhkGeomEdge_s0111_17140@@22AAV?$hkArray_s0111_17140@UWeightedNeighbour_s0111_17140@hkGeomConvexHullBuilder_s0111_17140@@@@@Z  011172b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?createConvexHull@hkGeomConvexHullBuilder_s0111_bc80@@SAXPBUhkVector4_s0111_bc80@@HAAVhkGeomHull_s0111_bc80@@AAV?$hkArray_s0111_bc80@UhkVector4_s0111_bc80@@@@H@Z  0111c2e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?sharesEdgePair@@YA?AUhkBool_s0111_5400@@PBUhkGeomEdge@@0000@Z  01115730  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

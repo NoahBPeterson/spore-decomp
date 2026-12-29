@@ -790,20 +790,7 @@ struct RBmpFont {
 };
 }  // namespace RT2
 
-struct GlyphMap_s00887f80 {
-    void insert(void* value);
-};
-struct BmpFont_s00887f80 {
-    char mPad0[0x128];
-    GlyphMap_s00887f80 mBmpGlyphMetricsMap;
-    GlyphMap_s00887f80 mPolygonGlyphMap;
-    char mPad1[0x2d8 - 0x170];
-    bool ReadBmpFontInfo(EA::IO::IStream_s00887f80* pStream)
-    {
-        return ((RT2::RBmpFont*)this)->ReadBmpFontInfo((EA::IO::IStream*)pStream);
-    }
-    bool ReadBmpTexture(EA::IO::IStream_s00887f80* pStream, uint32_t nTextureIndex);
-    bool Close();
+struct BmpFont_s00887f80 : RT2::RBmpFont {
     bool Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount);
 };
 
@@ -1577,36 +1564,67 @@ bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
 #undef mFontMetrics
 }  // namespace RT2
 
+// The glyph maps as Open sees them: eastl::hash_map<GlyphId, T>::insert, inlined down to DoInsertValue.
+struct UniqueKeys_00887f80 {};          // eastl's true_type argument
+struct BmpGlyphMetrics_00887f80 { int mTextureAndPosition; float mfAdvance, mfHBearingX, mfHBearingY, mfSize; };
+struct PolygonGlyph_00887f80 { void* mpGlyphData; };
+template <typename T>
+struct GlyphPair_00887f80 {
+    uint16_t first;
+    T        second;
+    GlyphPair_00887f80(const uint16_t& key, const T& value) : first(key), second(value) {}
+};
+struct GlyphInsertResult_00887f80 {
+    void* mpNode;
+    void* mpBucket;
+    bool  mbInserted;
+    GlyphInsertResult_00887f80(void* pNode, void* pBucket, bool bInserted);
+};
+template <typename T>
+struct GlyphMap_00887f80 {
+    char mPad[0x24];
+    GlyphInsertResult_00887f80 DoInsertValue(const GlyphPair_00887f80<T>& value, UniqueKeys_00887f80);   // 0x00886490, 0x008929d0
+    GlyphInsertResult_00887f80 insert(const GlyphPair_00887f80<T>& value) { return DoInsertValue(value, UniqueKeys_00887f80()); }
+};
+struct FontStream_00887f80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int GetAccessFlags() const;                                 // +0x10
+};
+struct FontView_00887f80 : BmpFont_s00887f80 {
+    GlyphMap_00887f80<BmpGlyphMetrics_00887f80>& Metrics() { return *(GlyphMap_00887f80<BmpGlyphMetrics_00887f80>*)((char*)this + 0x128); }
+    GlyphMap_00887f80<PolygonGlyph_00887f80>& Polygons() { return *(GlyphMap_00887f80<PolygonGlyph_00887f80>*)((char*)this + 0x14c); }
+};
+
 // @ 0x00887f80
 bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount)
 {
     bool bReturnValue = false;
 
-    if (pStreamArray[0] && (pStreamArray[0]->GetAccessFlags() & EA::IO::kAccessFlagRead))
-    {
-        if (ReadBmpFontInfo(pStreamArray[0]))
-        {
-            for (uint32_t i = 1; i < streamCount; i++)
-            {
-                if (!ReadBmpTexture(pStreamArray[i], i - 1))
-                {
+    if (pStreamArray[0] && (((FontStream_00887f80*)pStreamArray[0])->GetAccessFlags() & EA::IO::kAccessFlagRead)) {
+        if (ReadBmpFontInfo((EA::IO::IStream*)pStreamArray[0])) {
+            bReturnValue = true;
+
+            for (uint32_t i = 1; i < streamCount; i++) {
+                if (!ReadBmpTexture((EA::IO::IStream*)pStreamArray[i], i - 1)) {
                     bReturnValue = false;
-                    Close();
-                    return bReturnValue;
+                    break;
                 }
             }
 
-            ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
+            if (bReturnValue) {
+                ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
 
-            memset(&bReturnValue, 0, sizeof(bReturnValue));
-            mBmpGlyphMetricsMap.insert(0);
-            mPolygonGlyphMap.insert(0);
-
-            return true;
+                // The invalid glyph has empty metrics and no polygon.
+                ((FontView_00887f80*)this)->Metrics().insert(
+                    GlyphPair_00887f80<BmpGlyphMetrics_00887f80>(0xfffe, BmpGlyphMetrics_00887f80()));
+                ((FontView_00887f80*)this)->Polygons().insert(
+                    GlyphPair_00887f80<PolygonGlyph_00887f80>(0xfffe, PolygonGlyph_00887f80()));
+            }
         }
     }
 
-    Close();
+    if (!bReturnValue)
+        Close();
     return bReturnValue;
 }
 

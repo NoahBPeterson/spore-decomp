@@ -2573,33 +2573,55 @@ void FUN_00b16e50_s00b16620() {}
 
 void FUN_00b172b0_s00b172b0_ext();
 void FUN_00b175e0_s00b172b0_ext();
+// The tool shape's 3 x 3 grid of points. Operators return a value type, which a vector is assigned from member by member.
+struct ShapeVectorValue;
+struct ShapeVector {
+    float x, y, z;
+    __forceinline ShapeVector() {}
+    __forceinline ShapeVector(const ShapeVectorValue& o);
+    __forceinline ShapeVector& operator=(const ShapeVectorValue& o);
+};
+struct ShapeVectorValue : ShapeVector {
+    __forceinline ShapeVectorValue() {}
+    __forceinline ShapeVectorValue(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+__forceinline ShapeVector::ShapeVector(const ShapeVectorValue& o) { x = o.x; y = o.y; z = o.z; }
+__forceinline ShapeVector& ShapeVector::operator=(const ShapeVectorValue& o) { x = o.x; y = o.y; z = o.z; return *this; }
+__forceinline ShapeVectorValue operator+(const ShapeVector& a, const ShapeVector& b)
+{
+    return ShapeVectorValue(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+__forceinline ShapeVectorValue operator-(const ShapeVector& a, const ShapeVector& b)
+{
+    return ShapeVectorValue(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+__forceinline ShapeVectorValue operator*(const ShapeVector& a, const float& s)
+{
+    return ShapeVectorValue(a.x * s, a.y * s, a.z * s);
+}
+__forceinline ShapeVector* PointAt(SpVectorV3& v, int n) { return (ShapeVector*)v.begin + n; }
 // @ 0x00b172b0
-__declspec(noinline) void ToolShape::FUN_00b172b0() {
-  vec.resize(9);
-
-  float A = f[12];
-  float B = f[13];
-  float t0 = B * A;
-  float s9  = f[9]  * t0;
-  float s10 = f[10] * t0;
-  float s11 = f[11] * t0;
-  float u   = f[14] * A;
-  float P = A * f[3] + f[0];
-  float Q = f[1] + f[4] * A;
-  float R = f[2] + f[5] * A;
-  float c6 = P - f[6] * u, c7 = Q - f[7] * u, c8 = R - f[8] * u;
-  float d6 = P + f[6] * u, d7 = Q + f[7] * u, d8 = R + f[8] * u;
-
-  Vec3_b172b0* e = vec.begin;
-  e[6].x = c6 - s9;  e[6].y = c7 - s10;  e[6].z = c8 - s11;
-  e[8].x = c6 + s9;  e[8].y = c7 + s10;  e[8].z = c8 + s11;
-  e[0].x = d6 - s9;  e[0].y = d7 - s10;  e[0].z = d8 - s11;
-  e[2].x = d6 + s9;  e[2].y = d7 + s10;  e[2].z = d8 + s11;
-  e[4].x = P;        e[4].y = Q;         e[4].z = R;
-  e[7].x = c6;       e[7].y = c7;        e[7].z = c8;
-  e[1].x = d6;       e[1].y = d7;        e[1].z = d8;
-  e[3].x = P - s9;   e[3].y = Q - s10;   e[3].z = R - s11;
-  e[5].x = P + s9;   e[5].y = Q + s10;   e[5].z = R + s11;
+__declspec(noinline) void ToolShape::FUN_00b172b0()
+{
+    vec.resize(9);
+    const ShapeVector& center = *(const ShapeVector*)&f[0];
+    const ShapeVector& forward = *(const ShapeVector*)&f[3];
+    const ShapeVector& up = *(const ShapeVector*)&f[6];
+    const ShapeVector& right = *(const ShapeVector*)&f[9];
+    const ShapeVector across = right * (f[13] * f[12]);
+    const ShapeVector rise = up * (f[14] * f[12]);
+    const ShapeVector middle = center + forward * f[12];
+    const ShapeVector lower = middle - rise;
+    const ShapeVector upper = middle + rise;
+    *PointAt(vec, 6) = lower - across;
+    *PointAt(vec, 8) = lower + across;
+    *PointAt(vec, 0) = upper - across;
+    *PointAt(vec, 2) = upper + across;
+    *PointAt(vec, 4) = middle;
+    *PointAt(vec, 7) = lower;
+    *PointAt(vec, 1) = upper;
+    *PointAt(vec, 3) = middle - across;
+    *PointAt(vec, 5) = middle + across;
 }
 
 static __forceinline void* SP_NounManager() { return SP::NounManager(); }   // 0x00b3d300
@@ -2730,7 +2752,7 @@ static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* l
 }
 
 // @ 0x00b17810
-char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
+char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out)
 {
   float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
   cPlanetModel* pm = PlanetModel();
@@ -2814,7 +2836,7 @@ char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
 }
 
 // @ 0x00b17c10
-char __cdecl FUN_00b17c10_s00b172b0(ToolShape* t, HitReport_b172b0* out)
+char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out)
 {
   float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
   cPlanetModel* pm = PlanetModel();

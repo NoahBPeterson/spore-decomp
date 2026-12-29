@@ -491,30 +491,30 @@ static __declspec(noinline) void drawParabola(tsiScanConv* sc, long x0, long y0,
 {
     long stack[112];
     long* sp = stack;
-    long d;
+    long level;
+    long maxDev;
+    long dev;
 
-    d = (x0 - 2 * x1 + x2) >> 2;
-    if (d < 0)
-        d = -d;
-    const long devX = d;
-    long error = devX;
-    d = (y0 - 2 * y1 + y2) >> 2;
-    if (d < 0)
-        d = -d;
-    const long devY = d;
-    if (devY > error)
-        error = devY;
+    dev = (x0 - 2 * x1 + x2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    maxDev = dev;
+    dev = (y0 - 2 * y1 + y2) >> 2;
+    if (dev < 0)
+        dev = -dev;
+    if (dev > maxDev)
+        maxDev = dev;
 
-    long level = 0;
-    while (error > sc->maxError) {
-        error >>= 2;
+    level = 0;
+    while (maxDev > sc->maxError) {
+        maxDev >>= 2;
         level++;
     }
     for (;;) {
         if (level > 0) {
-            // Split at the middle of the curve: the second half waits on the stack.
-            const long midX = (x0 + 2 * x1 + x2 + 2) >> 2;
-            const long midY = (y0 + 2 * y1 + y2 + 2) >> 2;
+            // Push the half next to the end point, go on with the half next to the start point.
+            long midX = (x0 + 2 * x1 + x2 + 2) >> 2;
+            long midY = (y0 + 2 * y1 + y2 + 2) >> 2;
             level--;
             *sp++ = midX;
             *sp++ = midY;

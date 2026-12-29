@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ffe570  606  x87 sqrt/sin/cos and quaternion staging; cl15 lowers sqrtf/sinf/cosf through external calls and a different local layout (602 vs 751 bytes)

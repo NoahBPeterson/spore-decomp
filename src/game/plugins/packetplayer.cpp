@@ -33,7 +33,7 @@ struct System {  // defined in Havok/_at_01120000.cpp
 namespace rw { namespace audio { namespace core {
 class SlotPool {  // defined in cmn/_at_01140000.cpp
 public:
-    unsigned char AddSlot(void* data, int state, unsigned char channel, int length, int offset, unsigned char flags);  // 0x0114c8c0
+    unsigned char AddSlot(void* data, int state, int channel, int length, int offset, unsigned char flags);  // 0x0114c8c0
 public:
     void FUN_0113bb30();
     bool FUN_0113bb90(int);
@@ -112,43 +112,85 @@ void SlotPool::FUN_0113bb30()
     } while (--n != 0);
 }
 
+struct AudioRequest_0113bb90 {
+    int                    mnSize;
+    int                    mnField04;
+    void*                  mpData;         // +0x08
+    AudioRequest_0113bb90* mpNext;         // +0x0c
+};
+struct RequestQueue_0113bb90 {
+    AudioRequest_0113bb90* mpHead;
+    AudioRequest_0113bb90* mpTail;
+
+    bool IsEmpty() const { return mpHead == 0; }
+    AudioRequest_0113bb90* Pop()
+    {
+        AudioRequest_0113bb90* const head = mpHead;
+        AudioRequest_0113bb90* request = 0;
+        if (head != 0) {
+            request = head;
+            mpHead = head->mpNext;
+            if (mpHead == 0)
+                mpTail = 0;
+            head->mpNext = 0;
+        }
+        return request;
+    }
+};
+struct FeedPacket_0113bb90 {
+    AudioRequest_0113bb90* mpRequest;
+    int                    mnOffset;
+    unsigned char          mnSlot;         // +0x08
+    unsigned char          mnState;        // +0x09
+};
+struct PacketFeed_0113bb90 {
+    int           mnQueued;
+    unsigned char mnFormat;                // +0x04
+    unsigned char mnPacket;                // +0x05
+};
+struct PacketPlayer_0113bb90 {
+    char                       mPad00[0x48];
+    PacketFeed_0113bb90*       mpFeed;         // +0x48
+    FeedPacket_0113bb90        mPackets[20];   // +0x4c
+    char                       mPad13c[4];
+    RequestQueue_0113bb90      mRequests;      // +0x140
+    rw::audio::core::SlotPool* mpDecoder;      // +0x148
+    char                       mPad14c[0x1b];
+    unsigned char              mnWritePacket;  // +0x167
+
+    void SetPacket(int index, AudioRequest_0113bb90* request)
+    {
+        mpFeed->mnPacket = index;
+        mPackets[index].mpRequest = request;
+    }
+};
 // @ 0x0113bb90
 bool SlotPool::FUN_0113bb90(int param_2)
 {
+    PacketPlayer_0113bb90* const player = (PacketPlayer_0113bb90*)this;
     bool result = false;
-    if (W(this, 0x140) == 0)
-        return false;
-    for (;;) {
-        uint8_t bl = B(this, 0x167);
-        if (*(uint8_t*)((char*)this + 0x55 + (uint32_t)bl * 0xc) != 0)
-            return result;
-        uint8_t cur = bl;
-        bl = (uint8_t)((bl + 1 == 0x14) ? 0 : bl + 1);
-        B(this, 0x167) = bl;
-        uint8_t* node = (uint8_t*)W(this, 0x140);
-        uint8_t* got = 0;
-        if (node != 0) {
-            uint32_t nxt = W(node, 0xc);
-            W(this, 0x140) = nxt;
-            if (nxt == 0)
-                W(this, 0x144) = 0;
-            W(node, 0xc) = 0;
-            got = node;
-        }
-        uint8_t* feed = (uint8_t*)P(this, 0x48);
-        B(feed, 5) = cur;
-        W((char*)this + 0x4c + (uint32_t)cur * 0xc, 0) = (uint32_t)got;
-        uint8_t* slot = (uint8_t*)((char*)this + 0x4c + (uint32_t)cur * 0xc);
-        W(slot, 4) = 0;
-        B(slot, 9) = 1;
-        uint8_t ok = (uint8_t)((rw::audio::core::SlotPool*)W(this, 0x148))->AddSlot((void*)W(got, 8), W(got, 0),
-                                                              param_2 != 1, 0, 0, 0);
-        B(slot, 8) = ok;
-        W(feed, 0) += W(got, 0);
+    while (!player->mRequests.IsEmpty()) {
+        unsigned char next = player->mnWritePacket;
+        const unsigned char index = next;
+        if (player->mPackets[index].mnState != 0)
+            break;
+        ++next;
+        player->mnWritePacket = next == 20 ? (unsigned char)0 : next;
+
+        AudioRequest_0113bb90* const request = player->mRequests.Pop();
+        PacketFeed_0113bb90* const feed = player->mpFeed;
+        player->SetPacket(index, request);
+
+        FeedPacket_0113bb90* const packet = &player->mPackets[feed->mnPacket];
+        packet->mnOffset = 0;
+        packet->mnState = 1;
+        const int size = request->mnSize;
+        void* const data = request->mpData;
+        packet->mnSlot = player->mpDecoder->AddSlot(data, size, param_2 != 1, 0, 0, 0);
         result = true;
-        if (W(this, 0x140) == 0)
-            return result;
+        feed->mnQueued += request->mnSize;
     }
+    return result;
 }
 
 struct Decoder_0113bc60 {

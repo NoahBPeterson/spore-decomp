@@ -1755,101 +1755,104 @@ void* cDistributeSimulator::Destroy(uint32 flags)
     return this;
 }
 
+#include "EA/Swarm/cBoundingBox.h"
+#include "EA/Swarm/cIMap.h"
+typedef rw::math::fpu::Vector3Template<float, 0> BoxVector;
+static __forceinline BoxVector MakeBoxVector(float x, float y, float z)
+{
+    BoxVector v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+static __forceinline BoxVector operator+(const BoxVector& a, const BoxVector& b) { return MakeBoxVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline BoxVector operator*(const BoxVector& a, float s) { return MakeBoxVector(a.x * s, a.y * s, a.z * s); }
+inline EA::Swarm::cBoundingBox::cBoundingBox()
+{
+    const float big = DAT_01564f38;
+    mMin = MakeBoxVector(big, big, big);
+    mMax = MakeBoxVector(-big, -big, -big);
+}
+inline BoxVector EA::Swarm::cBoundingBox::Center() const { return (mMax + mMin) * 0.5f; }
+inline void EA::Swarm::cTransform::SetTranslation(const BoxVector& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    ++mModificationCount;
+    mScale = scale;
+}
+static __forceinline bool TestBit(uint32 flags, int bit) { return static_cast<unsigned char>((flags >> bit) & 1) != 0; }
+static __forceinline const float& MaxOf(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
+// A random factor between 1 - vary and 1 + vary.
+static __forceinline double RandomBetween(double low, double high)
+{
+    double value = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform() * (high - low) + low;
+    if (value >= high) return high;
+    if (value < low) return low;
+    return value;
+}
+
 // @ 0x00a86270
 void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 {
-    cDistributeDescInit* d = mDesc;
-    float minSize = g_13ebca0;
-    const float* src = &d->mParam30;
-    if (!(d->mParam30 > g_13ebca0))
-        src = &minSize;
-    mParam84 = DAT_01485720 / *src;
-
-    // Randomised size-vary around 1.0, clamped to [1-vary, 1+vary].
-    {
-        double lo = 1.0 - d->mParam98;
-        double hi = 1.0 + d->mParam98;
-        double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
-        double v = r * (hi - lo) + lo;
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        mParam64 = (float)v;
-    }
-    {
-        double lo = 1.0 - d->mParam9c;
-        double hi = 1.0 + d->mParam9c;
-        double r = ((EA::Random::RandomLinearCongruential*)&sRandom_Swarm)->RandomDoubleUniform();
-        double v = r * (hi - lo) + lo;
-        if (v < hi) {
-            if (v < lo) v = lo;
-        } else {
-            v = hi;
-        }
-        mParam68 = (float)v;
-    }
-    if (d->mParamA0 > DAT_01485378)
-        mParam6c = EA::Swarm::RandomRangeAboutZero(d->mParamA0);
+    const float minSize = g_13ebca0;
+    mParam84 = 1.0f / MaxOf(mDesc->mParam30, minSize);
+    mParam64 = (float)RandomBetween(1.0 - mDesc->mParam98, 1.0 + mDesc->mParam98);
+    mParam68 = (float)RandomBetween(1.0 - mDesc->mParam9c, 1.0 + mDesc->mParam9c);
+    const float vary = mDesc->mParamA0;
+    if (vary > 0.0f)
+        mParam6c = (float)EA::Swarm::RandomRangeAboutZero(vary);
     else
-        mParam6c = DAT_01485720;
-
+        mParam6c = 1.0f;
     mParam4c = mParam68;
 
-    cIRefObj* obj = world->GetObjByIdx(d->mParam0c);
-    cIRefObj* old = mpRef8c;
-    if (obj != old) {
-        if (obj != 0)
-            (*(void(__thiscall**)(cIRefObj*))(*(uint32*)obj + 8))(obj);
-        mpRef8c = obj;
-        if (old != 0)
-            (*(void(__thiscall**)(cIRefObj*))(*(uint32*)old + 0xc))(old);
+    cIRefObj* const particles = world->GetObjByIdx(mDesc->mParam0c);
+    cIRefObj* const oldParticles = mpRef8c;
+    if (particles != oldParticles) {
+        if (particles)
+            particles->Slot2();
+        mpRef8c = particles;
+        if (oldParticles)
+            oldParticles->Slot3();
     }
 
-    if ((d->mMask >> 1) & 1) {
+    if (TestBit(mDesc->mMask, 1)) {
         mParam7c = 1;
-        cIRefObj* m = world->GetObjById(d->mParamB0, d->mParamB4);
-        if (m != 0) {
-            float v = DAT_01564f38;
-            float pt[6];
-            pt[0] = v;
-            pt[1] = -v;
-            pt[2] = v;
-            pt[3] = v;
-            pt[4] = -v;
-            pt[5] = -v;
-            (*(void(__thiscall**)(cIRefObj*, float*))(*(uint32*)m + 0x14))(m, &pt[1]);
-            mFlags14 |= 4;
-            mModCount16 += 1;
-            float cx = (pt[2] + pt[0]) * 0.5f;
-            float cy = (pt[3] + pt[1]) * 0.5f;
-            float cz = (pt[4] + pt[0]) * 0.5f;
-            mCenterX = cx;
-            mCenterY = cy;
-            mCenterZ = cz;
-            float dx = pt[1] - pt[0];
-            float dy = pt[3] - pt[1];
-            mModCount16 += 1;
-            mRadius = (dx <= dy) ? dx : dy;
+        const EA::Swarm::cIMap* const map = (const EA::Swarm::cIMap*)world->GetObjById(0, 0);
+        if (map) {
+            EA::Swarm::cBoundingBox bounds;
+            map->GetBounds(&bounds);
+            const BoxVector& low = bounds.mMin;
+            const BoxVector& high = bounds.mMax;
+            BoxVector width;
+            width.x = high.x - low.x;
+            width.y = high.y - low.y;
+            width.z = high.z - low.z;
+            ((EA::Swarm::cTransform*)&mFlags14)->SetTranslation(bounds.Center());
+            ((EA::Swarm::cTransform*)&mFlags14)->SetScale(MinOf(width.x, width.y));
         }
     }
 
-    uint32 idLo = d->mParamB0;
-    uint32 idHi = d->mParamB4;
-    if ((idLo & idHi) != 0xffffffff) {
-        cIRefObj* r = world->GetObjById(idLo, idHi);
-        cIRefObj* old2 = mpRef88;
-        if (r != old2) {
-            if (r != 0)
-                (*(void(__thiscall**)(cIRefObj*))(*(uint32*)r))(r);
-            mpRef88 = r;
-            if (old2 != 0)
-                (*(void(__thiscall**)(cIRefObj*))(*(uint32*)old2 + 4))(old2);
+    const uint64_t mapId = *(const uint64_t*)&mDesc->mParamB0;
+    if (mapId != ~0ui64) {
+        cIRefObj* const map = world->GetObjById((uint32)mapId, (uint32)(mapId >> 32));
+        cIRefObj* const oldMap = mpRef88;
+        if (map != oldMap) {
+            if (map)
+                map->Slot0();
+            mpRef88 = map;
+            if (oldMap)
+                oldMap->Slot1();
         }
     }
-    if (mpRef88 != 0)
-        (*(void(__thiscall**)(cIRefObj*))(*(uint32*)mpRef88 + 8))(mpRef88);
+    if (mpRef88)
+        mpRef88->Slot2();
 }
 
 // globals this file uses, with the values the game starts with

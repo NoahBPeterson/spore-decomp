@@ -2439,20 +2439,20 @@ class SizeStream {
 public:
     __forceinline SizeStream() : mSize(0) {}
     virtual ~SizeStream() {}
-    virtual int AddRef();
-    virtual int Release();
-    virtual unsigned int GetType() const;
-    virtual int GetAccessFlags() const;
-    virtual int GetState() const;
-    virtual bool Close();
-    virtual unsigned int GetSize() const;
-    virtual bool SetSize(unsigned int size);
-    virtual long GetPosition(EA::IO::PositionType type) const;
-    virtual bool SetPosition(long position, EA::IO::PositionType type);
-    virtual unsigned int GetAvailable() const;
-    virtual unsigned int Read(void* data, unsigned int size);
-    virtual bool Flush();
-    virtual bool Write(void const* data, unsigned int size);
+    virtual int AddRef() { return 1; }
+    virtual int Release() { return 1; }
+    virtual unsigned int GetType() const { return 0x0619b247; }
+    virtual int GetAccessFlags() const { return 2; }
+    virtual int GetState() const { return 0; }
+    virtual bool Close() { return true; }
+    virtual unsigned int GetSize() const { return 0; }
+    virtual bool SetSize(unsigned int) { return false; }
+    virtual long GetPosition(EA::IO::PositionType) const { return 0; }
+    virtual bool SetPosition(long, EA::IO::PositionType) { return false; }
+    virtual unsigned int GetAvailable() const { return 0; }
+    virtual unsigned int Read(void*, unsigned int) { return 0; }
+    virtual bool Flush() { return true; }
+    virtual bool Write(void const*, unsigned int size) { mSize += size; return true; }
     operator EA::IO::IStream*() { return (EA::IO::IStream*)this; }
     uint32_t mSize;                // +0x04
 };

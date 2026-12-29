@@ -11,14 +11,20 @@ struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;
 // ---- globals (address in the comment)
 extern uint32_t g_15d0934;        // 0x015d0934  number of D3D9 streams in use
 extern uint32_t g_16f85a8;        // 0x016f85a8  primitive type of the current draw
+static uint32_t g_1718614;        // 0x01718614  first vertex of the current indexed draw
 static uint32_t g_1718610;        // 0x01718610  cached primitive count
 static uint32_t g_1718618;        // 0x01718618  cached FVF
 
 // The rw::graphics layouts below are those of the development build.
 namespace rw { namespace graphics {
 
+struct VertexLayout_s011f_9920 {
+    char     m_pad[0xf];
+    uint8_t  m_stride;           // +0x0f
+};
+
 struct VertexBuffer_s011f_9920 {
-    void*    m_desc;             // +0x00
+    VertexLayout_s011f_9920* m_desc; // +0x00
     void*    m_d3dVB;            // +0x04
     uint32_t m_base;             // +0x08
     uint32_t m_numVertices;      // +0x0c
@@ -50,6 +56,7 @@ public:
     uint32_t SetVertexBuffer(uint32_t index, VertexBuffer_s011f_9920* vb); // 0x011f9670
     void     SetNumIndices(uint32_t n);                        // 0x011f96b0
     void     SetIndexBuffer(IndexBuffer_s011f_9920* ib);                  // 0x011f96e0
+    void     Draw();                                           // 0x011f9710
 };
 
 } }
@@ -176,6 +183,92 @@ void rw::graphics::Mesh::SetNumIndices(uint32_t n)
     if (m_indexBuffer != 0)
         m_primTypeCache = m_indexBuffer->m_primType;
     m_primCount = PrimCount(m_primTypeCache);
+}
+
+// The device capabilities, as far as they are read here.
+struct DeviceCaps_s011f_9920
+{
+    char     m_pad[0xd4];
+    uint32_t m_devCaps2;         // +0xd4  bit 0: streams can start at an offset
+};
+extern "C" const unsigned int* __cdecl FUN_011f8af0(void);   // 0x011f8af0
+void GlobalState_D3D9Sync();                                 // 0x011f21a0
+
+static __forceinline int SetIndices(void* indices)
+{
+    return (*(int(__stdcall**)(void*, void*))(*(char**)g_d3dDevice + 0x1a0))(g_d3dDevice, indices);
+}
+static __forceinline int DrawIndexedPrimitive(uint32_t type, uint32_t baseVertex, uint32_t minVertex, uint32_t numVertices, uint32_t start, uint32_t count)
+{
+    return (*(int(__stdcall**)(void*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t))(*(char**)g_d3dDevice + 0x148))(g_d3dDevice, type, baseVertex, minVertex, numVertices, start, count);
+}
+
+// Draws the mesh with the current shader, binding only the streams and indices that changed since the last draw.
+// @ 0x011f9710
+void rw::graphics::Mesh::Draw()
+{
+    GlobalState_D3D9Sync();
+    int (__cdecl* const prepare)(rw::graphics::Mesh*) = ((DrawShader*)g_16f6568)->m_prepare;
+    if (prepare(this) == 0)
+        return;
+    g_softStateUpdated = 0;
+    if (m_numVertexBuffers == 1) {
+        // the conversion to a base pointer, as a null-checked copy
+        const VertexBuffer_s011f_9920* const first = m_vertexBuffer[0] ? m_vertexBuffer[0] : 0;
+        g_1718614 = first->m_base;
+        g_1718618 = g_1718614;
+    }
+
+    uint32_t i = 0;
+    for (; i < m_numVertexBuffers; ++i) {
+        const VertexBuffer_s011f_9920* const vertices = m_vertexBuffer[i];
+        void* buffer = 0;
+        uint32_t stride = 0;
+        uint32_t offset = 0;
+        if (vertices != 0) {
+            buffer = vertices->m_d3dVB;
+            stride = vertices->m_desc->m_stride;
+            if (((const DeviceCaps_s011f_9920*)FUN_011f8af0())->m_devCaps2 & 1) {
+                offset = vertices->m_base * stride;
+                g_1718614 = 0;
+                g_1718618 = 0;
+            } else
+                offset = 0;
+        }
+        if (g_streamSources[i].m_vertexBuffer != buffer || g_streamSources[i].m_offset != offset || g_streamSources[i].m_stride != stride) {
+            if (SetStreamSource(i, buffer, offset, stride) < 0)
+                return;
+            g_streamSources[i].m_vertexBuffer = buffer;
+            g_streamSources[i].m_offset = offset;
+            g_streamSources[i].m_stride = stride;
+        }
+    }
+    if (i < g_15d0934) {
+        for (; i < g_15d0934; ++i) {
+            if (SetStreamSource(i, 0, 0, 0) < 0)
+                return;
+            g_streamSources[i].m_vertexBuffer = 0;
+            g_streamSources[i].m_offset = 0;
+            g_streamSources[i].m_stride = 0;
+        }
+        g_15d0934 = m_numVertexBuffers;
+    }
+
+    if (m_primTypeCache != (int)g_16f85a8)
+        g_1718610 = PrimCount(g_16f85a8);
+    else
+        g_1718610 = m_primCount;
+    const IndexBuffer_s011f_9920* const indexBuffer = m_indexBuffer;
+    if (indexBuffer != 0) {
+        void* const indices = indexBuffer->m_d3dIB;
+        if (indices != (void*)g_16f8afc) {
+            if (SetIndices(indices) < 0)
+                return;
+            g_16f8afc = (int)indices;
+        }
+        DrawIndexedPrimitive(g_16f85a8, g_1718614, m_minVertex, m_vertexRange, indexBuffer->m_base + m_start, g_1718610);
+    } else
+        DrawPrimitive(g_16f85a8, g_1718618, g_1718610);
 }
 
 // Records the vertex-shader declaration / stream layout for the current draw.

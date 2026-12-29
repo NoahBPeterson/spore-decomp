@@ -63,6 +63,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 using SP::cSPGameDataUFO;
 #include "EA/COM/IRefCount.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPQuaternion.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -942,24 +943,41 @@ struct SubB {
     uint32_t pad[0x1b];
     void __thiscall set(F4 q);  // 0x00f4fe50
 };
-struct FixedVec8 {                                        // fixed_vector<AutoRefCount<cSpatialObject>, 8>
-    void** mpBegin; void** mpEnd; void** mpCap;
-    uint32_t a, b, overflow;
-    void* buf[8];
-};
 struct Cam {                                              // App()->vf50()->vf1c()
     virtual void v0();
 };
 struct Mgr { virtual void v0(); };
-struct ToolShape : V3 {                                   // 0xb16dc0 / 0xb17790
+struct ToolShape {                                        // the camera's position and the outline tested against the world
+    Vector3 origin;                                       // +0x00
+    char pad0c[0x48 - 0x0c];
+    struct Outline {                                      // fixed_vector of the outline's points
+        Vector3* mpBegin; Vector3* mpEnd; Vector3* mpCap;
+        uint32_t a, b, overflow;
+        Vector3 buf[9];
+        ~Outline() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    } vec;                                                // +0x48
+    float radius;                                         // +0xcc
+    int obj0, obj1;
     ToolShape(Cam* c);  // 0x00b16dc0
     void __thiscall FUN_00b17790(char a);  // 0x00b17790
 };
-bool __cdecl f00b17c10(ToolShape* pos, FixedVec8* v);  // 0x00b17c10
-bool __cdecl f00b17810(ToolShape* pos, Q4* q);  // 0x00b17810
-void __cdecl f00b16450(ToolShape* pos, FixedVec8* v);  // 0x00b16450
-void __cdecl f00b16e50(ToolShape* pos, Q4* q);  // 0x00b16e50
-struct Hdr { uint16_t flags; uint16_t count; float v[3]; };
+struct HitResult_b172b0 { Vector3 p; int type; };         // ground contact
+struct HitReport_b172b0 {                                 // fixed_vector<AutoRefCount<cSpatialObject>, 8> and the hits' position
+    void** mpBegin; void** mpEnd; void** mpCap;
+    uint32_t a, b, overflow;
+    void* buf[8];
+    float acc[3];
+    HitReport_b172b0() { overflow = 0; void** const first = buf; mpBegin = first; mpEnd = first; mpCap = first + 8; }
+    ~HitReport_b172b0() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+char __cdecl FUN_00b17c10(ToolShape* t, HitReport_b172b0* out);  // 0x00b17c10
+char __cdecl FUN_00b17810(ToolShape* t, HitResult_b172b0* out);  // 0x00b17810
+void FUN_00b16450(float* v, int* list);  // 0x00b16450
+void __cdecl f00b16e50(ToolShape* pos, HitResult_b172b0* q);  // 0x00b16e50
+struct Hdr {
+    uint16_t flags; uint16_t count; float v[3];
+    void SetTranslation(const Vector3& p) { *(Vector3*)v = p; flags |= 4; count++; }
+};
 struct C {
     void* vt0; void* vt1; void* vt2;
     uint32_t pad0c[3];
@@ -3986,46 +4004,69 @@ bool __stdcall FUN_00bc2c00(void* out)
     return false;
 }
 
+// The quaternion and vector types of 0x00bc2c50. cl's choice between float and integer copies follows from which of
+// them has a user-written copy constructor.
+typedef rw::math::fpu::QuaternionTemplate<float, 0> QuatBase_00bc2c50;
+struct QuatValue_00bc2c50 : QuatBase_00bc2c50 {      // results of the operators
+    QuatValue_00bc2c50(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+};
+__forceinline cSPQuaternion::cSPQuaternion(const rw::math::fpu::QuaternionTemplate<float, 0>& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+typedef rw::math::fpu::Vector3Template<float, 0> VecBase_00bc2c50;
+struct VecValue_00bc2c50 : VecBase_00bc2c50 {
+    VecValue_00bc2c50(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct Plane_00bc2c50 {
+    float x, y;
+    Plane_00bc2c50(float ax, float ay) { x = ax; y = ay; }
+};
+struct OrientedPlanet_00bc2c50 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb();
+    virtual const QuatBase_00bc2c50* GetOrientation();              // +0x30
+    virtual void vd(); virtual void ve();
+    virtual void SetOrientation(const QuatBase_00bc2c50& q);        // +0x3c
+};
+static __forceinline float LengthSquared(const Plane_00bc2c50& v) { return v.x * v.x + v.y * v.y; }
+static __forceinline VecValue_00bc2c50 Scale(const VecBase_00bc2c50& v, float s) { return VecValue_00bc2c50(v.x * s, v.y * s, v.z * s); }
+static __forceinline QuatValue_00bc2c50 MakeQuaternion(const VecBase_00bc2c50& v, float w) { return QuatValue_00bc2c50(v.x, v.y, v.z, w); }
+// The rotation by twice `angle` around an axis.
+static __forceinline QuatValue_00bc2c50 HalfAngleRotation(const VecBase_00bc2c50& axis, float angle)
+{
+    return MakeQuaternion(Scale(axis, sinf(angle)), cosf(angle));
+}
+static __forceinline float Length(const QuatBase_00bc2c50& q) { return sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); }
+static __forceinline QuatValue_00bc2c50 Scale(const QuatBase_00bc2c50& q, float s)
+{
+    return MakeQuaternion(VecValue_00bc2c50(q.x * s, q.y * s, q.z * s), q.w * s);
+}
+static __forceinline QuatValue_00bc2c50 Normalized(const QuatBase_00bc2c50& q) { return Scale(q, 1.0f / Length(q)); }
 // @ 0x00bc2c50 — apply a day fraction to the active planet's rotation.
 extern "C" int __cdecl FUN_00bc2c50(float frac, float* dir, void* planet)
 {
-    SimPlanet* p = (SimPlanet*)planet;
-    if (dir[0] * dir[0] + dir[1] * dir[1] < 1.5258789e-05f)
+    SimPlanet* const p = (SimPlanet*)planet;
+    if (LengthSquared(Plane_00bc2c50(dir[0], dir[1])) < 1.5258789e-05f)
         return 1;
     if (FUN_00bc2520(p))
         return 2;
 
-    float* axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
-    bool neg = axis[1] * g_dir[1] + axis[0] * g_dir[0] + axis[2] * g_dir[2] < 0.0f;
-    if (p->IsRotationNull() || neg ||
-        p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20))
-        frac = 1.0f - frac;
+    float* const axis = p->IsRotationNull() ? g_dir : (float*)p->GetRotationAxis();
+    const bool neg = g_dir[2] * axis[2] + (axis[0] * g_dir[0] + axis[1] * g_dir[1]) < 0.0f;
+    const bool flip = p->IsRotationNull() || neg || p->GetRotationPeriod() > *(float*)((char*)p->GetOrbit() + 0x20);
+    const float fraction = flip ? 1.0f - frac : frac;
+    const float target = (fraction - 0.5f) * g_fullCircle;
+    float angle;
+    {
+        float local[3];
+        FUN_00bc2900(local, p);
+        angle = (target - FUN_00bc2570(local, dir, axis)) * 0.5f;
+    }
 
-    float t = (frac - 0.5f) * g_fullCircle;
-
-    float local[3];
-    FUN_00bc2900(local, p);
-    float proj = FUN_00bc2570(local, dir, axis);
-    float ang = (t - proj) * 0.5f;
-
-    Quat_s00bc2570 delta;
-    float sn = sinf(ang);
-    float cs = cosf(ang);
-    delta.x = axis[0] * sn;
-    delta.y = axis[1] * sn;
-    delta.z = axis[2] * sn;
-    delta.w = cs;
-
-    void* cur = (*(void* (__thiscall**)(void*))((char*)*(void**)p + 0x30))(p);
-    Quat_s00bc2570 res;
-    FUN_007dcb00(&res, cur, &delta);
-    float inv = 1.0f / (float)sqrt(res.x * res.x + res.y * res.y + res.z * res.z + res.w * res.w);
-    Quat_s00bc2570 out;
-    out.x = res.x * inv;
-    out.y = res.y * inv;
-    out.z = res.z * inv;
-    out.w = res.w * inv;
-    (*(void (__thiscall**)(void*, void*))((char*)*(void**)p + 0x3c))(p, &out);
+    QuatBase_00bc2c50 product;
+    cSPQuaternion orientation(*(const QuatBase_00bc2c50*)FUN_007dcb00(
+        &product, (void*)((OrientedPlanet_00bc2c50*)p)->GetOrientation(),
+        (void*)&(const QuatBase_00bc2c50&)HalfAngleRotation(*(const VecBase_00bc2c50*)axis, angle)));
+    *(QuatBase_00bc2c50*)&orientation = Normalized(orientation);
+    ((OrientedPlanet_00bc2c50*)p)->SetOrientation(orientation);
     FUN_01021740((int*)p);
     return 0;
 }
@@ -4194,6 +4235,41 @@ Object_00bc34c0::Object_00bc34c0(void* arg)
     mV3a8 = g168aab4;
 }
 
+inline float Magnitude(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline float SquaredMagnitude(const cSPVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+// The epsilon keeps a zero vector from dividing by zero.
+inline float GuardedMagnitude(const cSPVector3& v) { return sqrtf(SquaredMagnitude(v) + 1e-8f); }
+inline cSPVector3 DirectionOf(const cSPVector3& v)
+{
+    const float s = 1.0f / GuardedMagnitude(v);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+inline cSPVector3 DirectionOfCopy(const cSPVector3& v)
+{
+    cSPVector3 direction(v);
+    const float s = 1.0f / GuardedMagnitude(v);
+    direction.x *= s;
+    direction.y *= s;
+    direction.z *= s;
+    return direction;
+}
+inline cSPVector3 Stretched(float s, const cSPVector3& v) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Moved(const cSPVector3& v, const cSPVector3& by) { return cSPVector3(v.x + by.x, v.y + by.y, v.z + by.z); }
+template <class V> inline void StoreVector(V& to, const cSPVector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+inline const float& Larger(const float& a, const float& b) { return a > b ? a : b; }
+// How far the camera follows in one frame: faster the further away it is.
+__forceinline float FollowStep(float distance, const float& dt)
+{
+    const float speed = (Larger(distance, 0.0f) * 0.4f + 1.0f) * g156d1fc;
+    return speed * dt;
+}
+
 // @ 0x00bc3700
 void __thiscall C::update(float dt)
 {
@@ -4204,79 +4280,60 @@ void __thiscall C::update(float dt)
     ((SP::cViewer*)cam)->SetNearClip(f310);
     ((SP::cViewer*)cam)->SetFarClip(f314);
     ToolShape pos(cam);
-    bool wasSnapped = b398 != 0;
-    Q4 w;
-    w.x = pos.x; w.y = pos.y; w.z = pos.z;
+    const cSPVector3 position(pos.origin);
     f394 = dt;
+    const uint8_t wasSnapped = b398;
     b398 = 0;
-    if (f00b17c10(&pos, 0)) b398 = 1;
-    if (b398 == 0) {
-        if (f00b17810(&pos, 0)) b398 = 1;
-        if (b398 == 0 && BoundsQuery((cBounds *)&pos, (void *)0x18)) b398 = 1;
+    if (FUN_00b17c10(&pos, 0))
+        b398 = 1;
+    if (!b398) {
+        if (FUN_00b17810(&pos, 0))
+            b398 = 1;
+        if (!b398 && BoundsQuery((cBounds*)&pos, (void*)0x18))
+            b398 = 1;
     }
-    float lenW = sqrtf(w.x * w.x + w.z * w.z + w.y * w.y);
-    float lenCur = sqrtf(v39c.x * v39c.x + v39c.y * v39c.y + v39c.z * v39c.z);
-    // NOTE: the original epilogue also frees an uninitialised stack slot ([esp+0x78]); omitted (UB).
-    if (b398 == 0) {
-        v3a8 = V3(w.x, w.y, w.z);
-        float d = lenCur - lenW;
-        if (d > 1.5258789e-05f) {
-            float zero = 0.0f;
-            float dd = d;
-            const float* p = (d > 0.0f) ? &dd : &zero;
-            float tgt = lenCur - ((*p * 0.4f + 1.0f) * g156d1fc) * f394;
-            float inv = 1.0f / sqrtf(w.x * w.x + w.y * w.y + w.z * w.z + 1e-8f);
-            w.x *= inv; w.y *= inv; w.z *= inv;
-            const float* q = (tgt > lenW) ? &tgt : &lenW;
-            float s = *q;
-            v39c.x = w.x * s; v39c.y = w.y * s; v39c.z = w.z * s;
-            if (wasSnapped) b398 = 1;
-        }
-    } else {
-        if (wasSnapped) {
-            float inv = 1.0f / sqrtf(w.x * w.x + w.y * w.y + w.z * w.z + 1e-8f);
-            w.x *= inv; w.y *= inv; w.z *= inv;
-            const float* q = (lenCur > lenW) ? &lenCur : &lenW;
-            float s = *q;
-            pos.x = w.x * s; pos.y = w.y * s; pos.z = w.z * s;
-            pos.FUN_00b17790(1);
-        }
-        FixedVec8 vec;
-        vec.mpBegin = vec.mpEnd = vec.buf;
-        vec.mpCap = vec.buf + 8;
-        vec.overflow = 0;
-        bool c1 = f00b17c10(&pos, &vec);
-        if (c1) {
-            f00b16450(&pos, &vec);
-            pos.FUN_00b17790(1);
-        }
-        w.w = 0.0f;
-        bool c2 = f00b17810(&pos, &w);
-        if (c2) f00b16e50(&pos, &w);
-        bool c3 = BoundsQuery((cBounds *)&pos, (void *)0x18);
-        if (!c1 && !c2 && !c3) {
-            v3a8 = pos;
-        } else {
-            float d = lenCur - lenW;
-            float zero = 0.0f;
-            float dd = d;
-            const float* p = (d > 0.0f) ? &dd : &zero;
-            float f = ((*p * 0.4f + 1.0f) * g156d1fc) * f394;
-            float inv = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
-            pos.x = pos.x * inv * f + pos.x;
-            pos.y = pos.y * inv * f + pos.y;
-            pos.z = pos.z * inv * f + pos.z;
-        }
-        v39c = pos;
-        ((ObjVec_s00ad_92d0*)&vec)->Destroy();
-    }
+
+    const float wanted = sqrtf(SquaredMagnitude(position));
+    const float current = Magnitude((const cSPVector3&)v39c);
     if (b398) {
-        h2cc.v[0] = v39c.x;
-        h2cc.v[1] = v39c.y;
-        h2cc.flags |= 4;
-        h2cc.count++;
-        h2cc.v[2] = v39c.z;
+        // Something is in the way: start from the higher of the two points and move out of it.
+        if (wasSnapped) {
+            StoreVector(pos.origin, Stretched(Larger(current, wanted), DirectionOf(position)));
+            pos.FUN_00b17790(1);
+        }
+        HitReport_b172b0 report;
+        const char found = FUN_00b17c10(&pos, &report);
+        if (found) {
+            FUN_00b16450(&pos.origin.x, (int*)&report);
+            pos.FUN_00b17790(1);
+        }
+        HitResult_b172b0 hit;
+        hit.type = 0;
+        const char grounded = FUN_00b17810(&pos, &hit);
+        if (grounded)
+            f00b16e50(&pos, &hit);
+        const bool blocked = BoundsQuery((cBounds*)&pos, (void*)0x18);
+        if (!found && !grounded && !blocked) {
+            (Vector3&)v3a8 = pos.origin;
+        } else {
+            // One frame's step further along the position itself.
+            const cSPVector3& origin = (const cSPVector3&)pos.origin;
+            const float step = FollowStep(current - wanted, f394);
+            StoreVector(pos.origin, Moved(origin, Stretched(step, DirectionOfCopy(origin))));
+        }
+        (Vector3&)v39c = pos.origin;
+    } else {
+        (Vector3&)v3a8 = position;
+        if (current - wanted > 1.5258789e-05f) {
+            // Nothing in the way any more: come back down to the camera's own height.
+            const float height = current - FollowStep(current - wanted, f394);
+            StoreVector(v39c, Stretched(Larger(height, wanted), DirectionOf(position)));
+            if (wasSnapped)
+                b398 = 1;
+        }
     }
+    if (b398)
+        h2cc.SetTranslation((const Vector3&)v39c);
 }
 
 struct Vec3_s00b82470;

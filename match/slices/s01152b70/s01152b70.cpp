@@ -6,6 +6,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 #include <math.h>
+#include <intrin.h>
 
 // ---------------------------------------------------------------------------
 // Globals / extern helpers
@@ -52,7 +53,8 @@ struct ChannelMixer
     SampleBuffer* mpDest;                // +0x30010
     char          mUnk30014[0xc];
     int           mNumSamples;           // +0x30020
-    char          mUnk30024[8];
+    float         mSampleRate;           // +0x30024
+    char          mUnk30028[4];
     uint8_t       mNumChannels;          // +0x3002c
 };
 struct ChannelMap
@@ -64,13 +66,71 @@ struct ChannelMap
     uint16_t mMapOffset;                 // +0x24
 };
 
-// thiscall callees that live elsewhere in the image (resolved by their FUN_<va> name)
-struct SubMixObj
+// thiscall callees that live elsewhere in the image, declared as their definitions are
+namespace port_011529d0 {
+struct AudioCtx;
+struct MixVoice
 {
-    uint32_t FUN_011529d0(void* ctx);              // 0x011529d0
-    uint32_t FUN_011378a0(uint8_t slot);           // 0x011378a0
-    uint32_t FUN_0115d180(void* dst, uint32_t n);  // 0x0115d180
+    int Advance(AudioCtx* ctx);                        // 0x011529d0
 };
+}
+struct Decoder_s011378a0
+{
+    int FUN_011378a0(unsigned char slot);              // 0x011378a0
+};
+struct DelayBuffer_0113cbf0
+{
+    int FUN_0115d180(int param_2, unsigned param_3);   // 0x0115d180
+};
+
+struct ScratchAllocator
+{
+    char mUnk0[0xc];
+    int  mTop;                           // +0x0c
+};
+struct SourceSlot
+{
+    int     mUnk0;
+    int     mPlayed;                     // +0x04  samples read from this slot
+    uint8_t mFeedSlot;                   // +0x08
+    uint8_t mState;                      // +0x09  1 = queued, 2 = played out
+};
+static __forceinline uint8_t NextSlot(uint8_t slot)
+{
+    ++slot;
+    return slot == 20 ? (uint8_t)0 : slot;
+}
+// A playing source: a ring of 20 feed slots read through one decoder.
+struct SourceVoice
+{
+    void*              mpVtbl;
+    ScratchAllocator** mppAllocator;     // +0x04
+    char               mUnk8[0x19];
+    uint8_t            mNumChannels;     // +0x21
+    char               mUnk22[0x2a];
+    SourceSlot         mSlots[20];       // +0x4c
+    void*              mpActiveDecoder;  // +0x13c  set while the scratch memory is taken
+    char               mUnk140[8];
+    void*              mpDecoder;        // +0x148
+    float              mRequestRate;     // +0x14c
+    uint16_t           mScratchSize;     // +0x150
+    uint8_t            mRequestState;    // +0x152
+    uint8_t            mRequestChannels; // +0x153
+    char               mUnk154[4];
+    int                mSamplesPlayed;   // +0x158
+    float              mSampleRate;      // +0x15c
+    uint16_t           mMaxSamples;      // +0x160
+    uint16_t           mLastSampleOffset;// +0x162
+    uint8_t            mMaxChannels;     // +0x164
+    uint8_t            mHasLastSamples;  // +0x165
+    uint8_t            mRampSamples;     // +0x166
+    uint8_t            mEndSlot;         // +0x167
+    uint8_t            mCurrentSlot;     // +0x168
+
+    SourceSlot& Current() { return mSlots[mCurrentSlot]; }
+    float* LastSamples() { return (float*)((char*)this + mLastSampleOffset); }
+};
+static __forceinline uint8_t MinChannels(uint8_t a, uint8_t b) { return a < b ? a : b; }
 // ---------------------------------------------------------------------------
 // RenderWare classes whose leaf statics mangle exactly
 // ---------------------------------------------------------------------------
@@ -94,109 +154,97 @@ public:
 // ---------------------------------------------------------------------------
 // @ 0x01152b70
 // ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_01152b70(int self, int ctx)
+int __cdecl FUN_01152b70(SourceVoice* voice, ChannelMixer* mix)
 {
-    if (*(uint8_t*)(self + 0x166) && *(uint8_t*)(self + 0x165))
-        return ((SubMixObj*)self)->FUN_011529d0((void*)ctx);
+    if (voice->mRampSamples != 0 && voice->mHasLastSamples != 0)
+        return ((port_011529d0::MixVoice*)voice)->Advance((port_011529d0::AudioCtx*)mix);
 
-    uint8_t fmt = *(uint8_t*)(self + 0x152);
-    int top = 0;
-    int local8 = 0;
-    uint32_t got = 0;
-    *(int*)(self + 0x13c) = 0;
-
-    if (fmt != 4 && fmt != 0)
+    const int state = voice->mRequestState;
+    struct { int mTop; int mSaved; } scratch = {0, 0};
+    int written = 0;
+    voice->mpActiveDecoder = 0;
+    bool formatChanged = false;
+    if (state != 4 && state != 0)
     {
-        if (*(float*)(self + 0x14c) != *(float*)(self + 0x15c) ||
-            *(uint8_t*)(self + 0x153) != *(uint8_t*)(self + 0x21))
+        if (voice->mRequestRate != voice->mSampleRate || voice->mRequestChannels != voice->mNumChannels)
+            formatChanged = true;
+        else
         {
-            *(int*)(ctx + 0x30020) = 0;
-            *(uint8_t*)(ctx + 0x3002c) = *(uint8_t*)(self + 0x153);
-            *(float*)(ctx + 0x30024) = *(float*)(self + 0x14c);
-            *(float*)(self + 0x15c) = *(float*)(self + 0x14c);
-            *(uint8_t*)(self + 0x21) = *(uint8_t*)(self + 0x153);
-            return 1;
-        }
-        int slot = *(uint8_t*)(self + 0x168);
-        if (*(uint8_t*)(self + 0x55 + slot * 0xc) == 0)
-        {
-            do
+            while (voice->Current().mState == 0)
             {
-                if (*(uint8_t*)(self + 0x168) == *(uint8_t*)(self + 0x167))
+                if (voice->mCurrentSlot == voice->mEndSlot)
                     break;
-                uint8_t ns = *(uint8_t*)(self + 0x168) + 1;
-                if (ns == 0x14) ns = 0;
-                *(uint8_t*)(self + 0x168) = ns;
-                slot = ns;
-            } while (*(uint8_t*)(self + 0x55 + slot * 0xc) == 0);
-        }
-        if (*(uint8_t*)(self + 0x55 + slot * 0xc) == 1)
-        {
-            int obj = *(int*)(self + 0x148);
-            int sysQ = *(int*)(*(int*)(self + 4));
-            top = *(int*)(sysQ + 0xc);
-            local8 = top - ((*(uint16_t*)(self + 0x150) + 0x7f) & 0xffffff80);
-            *(int*)(sysQ + 0xc) = local8;
-            *(int*)(self + 0x13c) = obj;
-            uint32_t avail = ((SubMixObj*)obj)->FUN_011378a0(*(uint8_t*)(self + (slot + 7) * 0xc));
-            uint32_t lim = *(uint16_t*)(self + 0x160);
-            int cnt = ((int)lim < (int)avail) ? (int)lim : (int)avail;
-            got = ((SubMixObj*)obj)->FUN_0115d180((void*)*(int*)(ctx + 0x30010), (uint32_t)cnt);
-            int tmp = *(int*)(ctx + 0x3000c);
-            *(int*)(ctx + 0x3000c) = *(int*)(ctx + 0x30010);
-            *(int*)(ctx + 0x30010) = tmp;
-            *(uint32_t*)(ctx + 0x30020) = got;
-            *(uint8_t*)(ctx + 0x3002c) = *(uint8_t*)(self + 0x153);
-            *(float*)(ctx + 0x30024) = *(float*)(self + 0x14c);
-            *(int*)(self + 0x158) += (int)got;
-            *(int*)(self + 0x50 + slot * 0xc) += (int)got;
-            if (avail == got)
+                voice->mCurrentSlot = NextSlot(voice->mCurrentSlot);
+            }
+            if (voice->Current().mState == 1)
             {
-                int drain = 0;
-                do
+                ScratchAllocator* const allocator = *voice->mppAllocator;
+                int top = allocator->mTop;
+                _ReadWriteBarrier();
+                scratch.mSaved = top;
+                top -= (voice->mScratchSize + 0x7f) & ~0x7f;
+                allocator->mTop = top;
+                scratch.mTop = top;
+                void* const decoder = voice->mpDecoder;
+                voice->mpActiveDecoder = decoder;
+
+                int left = ((Decoder_s011378a0*)decoder)->FUN_011378a0(voice->mSlots[voice->mCurrentSlot].mFeedSlot);
+                const int count = voice->mMaxSamples < left ? voice->mMaxSamples : left;
+                SampleBuffer* const buffer = mix->mpDest;
+                written = ((DelayBuffer_0113cbf0*)decoder)->FUN_0115d180((int)buffer, count);
+                SampleBuffer* const played = mix->mpDest;
+                mix->mpDest = mix->mpSource;
+                mix->mpSource = played;
+                mix->mNumSamples = written;
+                mix->mNumChannels = voice->mRequestChannels;
+                mix->mSampleRate = voice->mRequestRate;
+                voice->mSamplesPlayed += written;
+                voice->Current().mPlayed += written;
+
+                left -= written;
+                while (left == 0 && voice->Current().mState == 1)
                 {
-                    if (*(uint8_t*)(self + 0x55 + slot * 0xc) != 1) break;
-                    *(uint8_t*)(self + 0x55 + slot * 0xc) = 2;
-                    uint8_t ns = *(uint8_t*)(self + 0x168) + 1;
-                    if (ns == 0x14) ns = 0;
-                    *(uint8_t*)(self + 0x168) = ns;
-                    slot = ns;
-                    if (*(int*)(self + 0x13c) != 0 &&
-                        *(uint8_t*)(self + 0x55 + slot * 0xc) == 1)
-                        drain = (int)((SubMixObj*)*(int*)(self + 0x13c))->
-                            FUN_011378a0(*(uint8_t*)(self + (slot * 3 + 0x15) * 4));
-                } while (drain == 0);
+                    voice->Current().mState = 2;
+                    voice->mCurrentSlot = NextSlot(voice->mCurrentSlot);
+                    if (voice->mpActiveDecoder != 0 && voice->Current().mState == 1)
+                        left = ((Decoder_s011378a0*)voice->mpActiveDecoder)->FUN_011378a0(voice->mSlots[voice->mCurrentSlot].mFeedSlot);
+                }
             }
         }
     }
 
-    if (*(int*)(self + 0x13c) != 0)
+    if (!formatChanged)
     {
-        *(int*)(self + 0x13c) = 0;
-        if (local8 != 0)
-            *(int*)(*(int*)(*(int*)(self + 4)) + 0xc) = top;
-    }
-    *(uint8_t*)(ctx + 0x3002c) = *(uint8_t*)(self + 0x21);
-    *(float*)(ctx + 0x30024) = *(float*)(self + 0x15c);
-
-    if (got == 0)
-    {
-        if (*(uint16_t*)(self + 0x160) != 0)
+        if (voice->mpActiveDecoder != 0)
+        {
+            voice->mpActiveDecoder = 0;
+            if (scratch.mTop != 0)
+                (*voice->mppAllocator)->mTop = scratch.mSaved;
+        }
+        mix->mNumChannels = voice->mNumChannels;
+        mix->mSampleRate = voice->mSampleRate;
+        if (written == 0 && voice->mMaxSamples != 0)
             return 0;
-        *(int*)(ctx + 0x30020) = 0;
+        if (written != 0)
+        {
+            // keep the last sample of every channel, to ramp down from when the source runs dry
+            SampleBuffer* const source = mix->mpSource;
+            const uint8_t numChannels = MinChannels(mix->mNumChannels, voice->mMaxChannels);
+            float* const last = voice->LastSamples();
+            const unsigned int channels = numChannels;
+            for (unsigned int i = 0; i < channels; ++i)
+                last[i] = source->GetChannel(i)[written - 1];
+            voice->mHasLastSamples = 1;
+        }
+        else
+            mix->mNumSamples = 0;
         return 1;
     }
-
-    int node = *(int*)(ctx + 0x3000c);
-    uint8_t n = *(uint8_t*)(ctx + 0x3002c);
-    uint8_t lim = *(uint8_t*)(self + 0x164);
-    if (lim <= n) n = lim;
-    uint32_t stride = *(uint16_t*)(node + 0xe);
-    float* data = (float*)*(int*)(node + 4);
-    float* dst = (float*)(self + *(uint16_t*)(self + 0x162));
-    for (int k = 0; k < (int)n; k++)
-        dst[k] = data[stride * k + got - 1];
-    *(uint8_t*)(self + 0x165) = 1;
+    mix->mNumSamples = 0;
+    mix->mNumChannels = voice->mRequestChannels;
+    mix->mSampleRate = voice->mRequestRate;
+    voice->mSampleRate = voice->mRequestRate;
+    voice->mNumChannels = voice->mRequestChannels;
     return 1;
 }
 

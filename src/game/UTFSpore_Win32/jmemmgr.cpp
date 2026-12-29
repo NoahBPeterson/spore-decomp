@@ -511,66 +511,6 @@ extern "C" void __cdecl FUN_008639b0(int a4)
     return;
 }
 
-// @ 0x00863b10
-void InvertCmykPixel(const unsigned char* src, unsigned char* dst)
-{
-    unsigned char c, m, y;
-    int k = src[3];
-    c = src[0] + k < 255 ? src[0] + k : 255;
-    m = src[1] + k < 255 ? src[1] + k : 255;
-    y = src[2] + k < 255 ? src[2] + k : 255;
-    dst[0] = 255 - c;
-    dst[1] = 255 - m;
-    dst[2] = 255 - y;
-}
-
-// @ 0x00863b70
-void ReorderColorSamples(unsigned char* dst, const unsigned char* src, int count1, int count2, int fmt, int flag)
-{
-    int i;
-    if (flag == 0) {
-        if (fmt == 1) {
-            strncpy(reinterpret_cast<char*>(dst), reinterpret_cast<const char*>(src), static_cast<unsigned int>(count2));
-        } else if (fmt == 4) {
-            unsigned char tmp[4];
-            unsigned char* p = dst + 2;
-            while (count2 > 0) {
-                InvertCmykPixel(src, tmp);
-                p[1] = 0xff;
-                p[0] = tmp[0];
-                p[-1] = tmp[1];
-                p[-2] = tmp[2];
-                p += 4;
-                src += 4;
-                count2--;
-            }
-        } else if (count2 > 0) {
-            const unsigned char* s = src + 2;
-            unsigned char* d = dst + 2;
-            do {
-                d[1] = 0xff;
-                d[0] = s[-2];
-                d[-1] = s[-1];
-                d[-2] = s[0];
-                s += 3;
-                d += 4;
-            } while (--count2 != 0);
-        }
-    } else {
-        unsigned char* s = const_cast<unsigned char*>(src) + 2;
-        i = 0;
-        while (i < count1) {
-            int diff = (int)((char*)dst - (char*)src);
-            s[diff + 1] = s[-2];
-            s[diff]     = s[-1];
-            dst[i * 4 + 1] = s[0];
-            dst[i * 4]     = s[1];
-            i++;
-            s += 4;
-        }
-    }
-}
-
 static int ReadByteFromSource(JpegCommon* cinfo, const unsigned char*& p, int& n, unsigned char& out)
 {
     if (n == 0) {

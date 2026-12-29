@@ -185,45 +185,62 @@ extern "C" void FUN_01141f20(SndFilter* f)
     }
 }
 
+struct MixSource {           // MixVoice::p40
+    int (__cdecl* mpRead)(MixSource* self, int count, void* scratch, float* out, int flags);
+};
+// g_16e8178 holds ScaleAccumSSE or ScaleAccumX87
+typedef void (__cdecl* MixScaleAccumFn)(int count, float gain, const float* in, float* out);
+// The mixer's globals from 0x016e8078 on (as in smixer.cpp).
+struct MixerSizes_s01142a80 {
+    uint8_t voices;
+    uint8_t outputs;
+    uint8_t unused[2];
+};
+struct MixerGlobals_s01142a80 {
+    MixerSizes_s01142a80 sizes;
+    char unknown04[0xac];
+    void* outputBuffer[6];    // 0x016e8128
+    void* alignedOutput[6];   // 0x016e8140
+};
+extern "C" MixerGlobals_s01142a80 g_16e8078;
+
 // @ 0x01142470
 extern "C" int FUN_01142470(MixVoice* v)
 {
-    int r = (*(int (__cdecl **)(void*, int, void*, void*, int))(*(void**)((char*)v + 0x40)))(
-        *(void**)((char*)v + 0x40), 0x10, g_16e8120, g_16e8124, 0);
-    if (r > 0) {
-        v->f3c = g_16e8124[15];
-        for (int i = 0; i < g_numChannels; i++) {
-            if (g_16e8084[i] != 0) {
-                float f1 = v->p38[i];
-                float f2 = v->p34[i];
-                if (f2 != f1) {
-                    FUN_01142270(f2, f1, g_16e8124, (float*)(size_t)g_16f16fc[i]);
-                    v->p34[i] = v->p38[i];
-                } else if (f1 != 0.0f) {
-                    ((int (__cdecl *)(int, float, float*, float*))g_16e8178)(0x10, f1, g_16e8124,
-                                           (float*)(size_t)g_16f16fc[i]);
-                }
-            }
-        }
-        for (int i = 0; i < (int)g_numOutputs; i++) {
-            float f1 = *(float*)((char*)v + 0x1c + i * 4);
-            float lo = *(float*)((char*)v + 0x04 + i * 4);
-            if (lo != f1) {
-                FUN_01142270(lo, f1, g_16e8124,
-                             (float*)(size_t)g_16e8140[i]);
-                *(float*)((char*)v + 0x04 + i * 4) = *(float*)((char*)v + 0x1c + i * 4);
-            } else if (f1 != 0.0f) {
-                ((int (__cdecl *)(int, float, float*, float*))g_16e8178)(0x10, f1, g_16e8124,
-                                       (float*)(size_t)g_16e8140[i]);
-            }
-        }
-        return 0x10;
+    MixSource* source = (MixSource*)v->p40;
+    if (source->mpRead(source, 0x10, g_16e8120, g_16e8124, 0) <= 0) {
+        for (int i = 0; i < g_numChannels; i++)
+            v->p34[i] = v->p38[i];
+        for (int i = 0; i < g_numOutputs; i++)
+            v->f04[i] = v->f04[6 + i];
+        return 0;
     }
-    for (int i = 0; i < g_numChannels; i++)
-        v->p34[i] = v->p38[i];
-    for (int i = 0; i < (int)g_numOutputs; i++)
-        v->f04[i] = v->f04[6 + i];
-    return 0;
+    v->f3c = g_16e8124[15];
+    for (int i = 0; i < g_numChannels; i++) {
+        if (g_16e8084[i] != 0) {
+            float gain = v->p34[i];
+            float target = v->p38[i];
+            if (gain != target) {
+                FUN_01142270(gain, target, g_16e8124, (float*)g_16f16fc[i]);
+                v->p34[i] = v->p38[i];
+            } else if (target != 0.0f) {
+                ((MixScaleAccumFn)g_16e8178)(0x10, target, g_16e8124, (float*)g_16f16fc[i]);
+            }
+        }
+    }
+    for (int i = 0; i < g_numOutputs; i++) {
+        float& current = v->f04[i];
+        float& wanted = v->f04[6 + i];
+        float gain = current;
+        float target = wanted;
+        if (gain != target) {
+            FUN_01142270(gain, target, g_16e8124, (float*)g_16e8078.alignedOutput[i]);
+            current = wanted;
+        } else if (target != 0.0f) {
+            ((MixScaleAccumFn)g_16e8178)(0x10, target, g_16e8124, (float*)g_16e8078.alignedOutput[i]);
+        }
+    }
+    return 0x10;
 }
 
 // @ 0x01142650

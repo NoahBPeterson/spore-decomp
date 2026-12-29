@@ -1,6 +1,6 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?ComputeRootDeltaPos@HostD@nSPCreatureAnim@@QAEXPAMPAURootMotionInput@2@@Z  009d00a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateOrbit@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@@Z  009d46d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateSpin@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@MMMV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  009d52f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateSpin@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@MMMUVec3Copy_009cfa90@2@@Z  009d52f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?FUN_009d3f70@GaitState@@QAEXPAUObj2@@@Z  009d3f70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?UpdateStanceOrient@RetailDynamicsFoot@nSPCreatureAnim@@QAEXPAURetailGaitParams@2@M@Z  009d5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

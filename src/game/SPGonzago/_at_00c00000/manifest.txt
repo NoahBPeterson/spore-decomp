@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00c00000.cpp  ?funcC0h@CreatureBase@@QAE_NPAXMM@Z  00c03950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c004a0@@YAXXZ  00c004a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c004c0@@YI_NPAX0H@Z  00c004c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c00510@@YIXPAX0H@Z  00c00510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -76,3 +77,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?UpdateMotiveState@cCreatureBase_s00c02df0@@QAEXXZ  00c02df0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?GetAbility@CreatureBase_s00c0_45a0@@QAEHI@Z  00c04670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func42E0@CreatureBase@@QAEXXZ  00c042e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?Sub50b0@CreatureBase_s00c0_45a0@@QAEXXZ  00c050b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

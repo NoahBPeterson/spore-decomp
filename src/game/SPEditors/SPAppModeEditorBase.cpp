@@ -12642,12 +12642,10 @@ void SP::cAppModeEditorBase_s0057_7130::SaveSomething()
             Ref<char>(this, 0x4b0) = 1;
         }
         if (model->mKey.b == 0x2b978c46) {
-            if (Ref<int*>(this, 0x588) != Ref<int*>(this, 0x58c)) {
-                int* vb = Ref<int*>(this, 0x588);
-                _ReadWriteBarrier();
-                int n = Ref<int*>(this, 0x58c) - vb;
+            if (!Ref<eastl::vector<int> >(this, 0x588).empty()) {
+                int n = Ref<eastl::vector<int> >(this, 0x588).size();
                 for (int i = 0; i < n; i++) {
-                    int part = Ref<int*>(this, 0x588)[i];
+                    int part = Ref<eastl::vector<int> >(this, 0x588)[i];
                     if (part)
                         SummarizeVehiclePart(newKey, part);
                 }

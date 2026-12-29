@@ -594,8 +594,16 @@ public:
 StyleManager* GetStyleManager(bool create);                       // 0x00885bd0
 } }
 namespace EA { namespace UTFWinControls {
+struct Point2 {
+    float x;
+    float y;
+    Point2() {}
+    Point2(float px, float py) : x(px), y(py) {}
+    Point2(const Point2& other) : x(other.x), y(other.y) {}
+};
 class WinTextEdit {   // defined in UTFSpore_Win32/TextEdit.cpp
 public:
+    Point2 GetCursorPoint(int index);                             // 0x0098e3a0
     bool Init();                                                  // 0x0098cc70
     void Shutdown();                                              // 0x0098c520
 public:
@@ -635,7 +643,12 @@ public:
     bool Init() { return ((EA::UTFWinControls::WinTextEdit*)this)->Init(); }
     uint32_t TextStyleId() const { return ((const uint32_t*)static_cast<const EA::UTFWin::Window*>(this))[0xc0 / 4]; }   // retail's Window::mTextStyle
 
-    uint32_t mTextEditStorage[0xfc];                              // +0x210
+    const wchar_t* TextBegin() const { return ((const wchar_t* const*)static_cast<const EA::UTFWin::Window*>(this))[0xb0 / 4]; }   // retail's Window::mText
+    const wchar_t* TextEnd() const { return ((const wchar_t* const*)static_cast<const EA::UTFWin::Window*>(this))[0xb4 / 4]; }
+
+    uint32_t mTextEditStorage[4];                                 // +0x210
+    EA::RectT<float> mBorders;                                    // +0x220
+    uint32_t mTextEditStorage230[0xf4];                           // +0x230
     bool     mCaretVisible;                                       // +0x600
     uint32_t mTextEditTail[0x15];                                 // +0x604
 };
@@ -649,6 +662,8 @@ public:
 
     bool Init(void* messageServer);                               // 0x007f33d0
     void ShutdownComposition();                                   // 0x007f35d0
+    float ParentWidth() { const EA::RectT<float>& area = GetParent()->GetPhysicalArea(); return area.mRight - area.mLeft; }
+    float ParentHeight() { const EA::RectT<float>& area = GetParent()->GetPhysicalArea(); return area.mBottom - area.mTop; }
 
     EA::Messaging::Server* mpMessageServer;                       // +0x65c
     bool mbInitialized;                                           // +0x660
@@ -658,6 +673,15 @@ public:
     uint32_t mStorage690[10];                                     // +0x690
     EA::Text::TextStyle* mpTextStyle;                             // +0x6b8
 };
+struct S_0095fba0 { void FUN_0095fba0(); };                       // 0x0095fba0 EA::UTFWin::Window::GetTypesetter
+typedef EA::Text::Typesetter* (S_0095fba0::*TypesetterGetter)();
+// A rectangle copied component by component.
+struct WindowArea : EA::RectT<float> {
+    WindowArea(float left, float top, float right, float bottom) { mLeft = left; mTop = top; mRight = right; mBottom = bottom; }
+    WindowArea(const EA::RectT<float>& area) { *this = area; }
+    WindowArea& operator=(const EA::RectT<float>& area) { mLeft = area.mLeft; mTop = area.mTop; mRight = area.mRight; mBottom = area.mBottom; return *this; }
+};
+extern float g_fTwo;                                              // 0x01470f1c, defined in SPAudio/SPAudioSystem.cpp
 // The object of class Class behind the interface Interface of a window, or null.
 template <class Class, class Interface>
 static __forceinline Class* WindowCast(EA::UTFWin::IWindow* window, uint32_t id)
@@ -760,11 +784,66 @@ bool IMEComp::HandleMessage(int msg, void* arg)
 }
 
 // @ 0x007f3750
-void IMECompositionBig(void* self, int a, int b)
+void IMEComposition::UpdateComposition()
 {
-    (void)self;
-    (void)a;
-    (void)b;
+    if (mpFocusWindow && mpFocusTextEdit && mpFocusTextEdit->AsIWindow()->GetManager()) {
+        mpFocusTextEdit->GetPhysicalArea();
+        const int index = mpFocusTextEdit->GetCursorIndex();
+        EA::Point2DT<float> cursor;
+        cursor = (const EA::Point2DT<float>&)((EA::UTFWinControls::WinTextEdit*)mpFocusTextEdit.get())->GetCursorPoint(index);
+        EA::Point2DT<float> position;
+        position = mpFocusWindow->WindowToScreen(cursor);
+        SetBorders(WindowArea(2.0f, 2.0f, 2.0f, 2.0f));
+
+        EA::Text::Typesetter* const typesetter = (((S_0095fba0*)this)->*(TypesetterGetter)&S_0095fba0::FUN_0095fba0)();
+        wchar_t placeholder[2] = { 0x5757, 0 };
+        const wchar_t* text = TextBegin();
+        uint32_t length = (uint32_t)(TextEnd() - TextBegin());
+        if (!text || !*text) {
+            text = placeholder;
+            length = 2;
+        }
+        typesetter->LayoutLine(text, length, mBorders.mLeft, mBorders.mTop, mpTextStyle);
+        const EA::Text::LineMetrics& metrics = typesetter->GetLineLayout().mLineMetrics;
+        const float height = metrics.mfBaseline - metrics.mfDescent + mBorders.mBottom + mBorders.mTop;
+        const float width = mBorders.mRight + metrics.mfSpace + mBorders.mLeft;
+        position.y -= mBorders.mTop;
+        EA::RectT<float> area;
+        area.mLeft = position.x;
+        area.mTop = position.y;
+        area.mRight = area.mLeft + width;
+        area.mBottom = area.mTop + height;
+        SetPhysicalArea(area);
+    } else {
+        SetPhysicalPosition(g_fTwo, g_fTwo);
+    }
+
+    const EA::Point2DT<float> parentSize(ParentWidth(), ParentHeight());
+    WindowArea area = GetPhysicalArea();
+    bool moved = false;
+    if (0.0f >= area.mLeft) {
+        area.mLeft = 1.0f;
+        moved = true;
+    }
+    if (0.0f >= area.mTop) {
+        area.mTop = 1.0f;
+        moved = true;
+    }
+    if (area.mRight >= parentSize.x) {
+        const float offset = -(area.mRight - parentSize.x + 1.0f);
+        area.mLeft += offset;
+        area.mRight += offset;
+        moved = true;
+    }
+    if (area.mBottom >= parentSize.y) {
+        const float offset = -(area.mBottom - parentSize.y + 1.0f);
+        area.mTop += offset;
+        area.mBottom += offset;
+        moved = true;
+    }
+    if (moved)
+        SetPhysicalArea(area);
+    Invalidate();
 }
 
 // @ 0x007f3a90
@@ -865,8 +944,6 @@ struct FontMetrics_s007f49b0 {                                    // EA::Text::F
 struct BasicString16;
 extern "C" BasicString16* __cdecl FUN_004c0530(BasicString16* self, const wchar_t* format, ...) throw(...);        // 0x004c0530
 extern "C" void AnchorWindowToWindow_00807340(EA::UTFWin::IWindow* window, EA::UTFWin::IWindow* anchor, uint32_t flags, int offset) throw(...);  // 0x00807340
-struct S_0095fba0 { void FUN_0095fba0(); };                       // 0x0095fba0 EA::UTFWin::Window::GetTypesetter
-typedef EA::Text::Typesetter* (S_0095fba0::*TypesetterGetter)();
 char* __fastcall FUN_007f30d0(char* window);                      // 0x007f30d0 the window's IWindow
 
 // eastl::fixed_string<wchar_t, 256>
@@ -1401,11 +1478,6 @@ IMECompositionS* IMECompositionS::Construct()
     return (IMECompositionS*)t1002;
 }
 
-// A rectangle copied component by component.
-struct WindowArea : EA::RectT<float> {
-    WindowArea(const EA::RectT<float>& area) { *this = area; }
-    WindowArea& operator=(const EA::RectT<float>& area) { mLeft = area.mLeft; mTop = area.mTop; mRight = area.mRight; mBottom = area.mBottom; return *this; }
-};
 template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
 
 inline float IMECandidateList::GetTextWidth(const wchar_t* text, uint32_t length)

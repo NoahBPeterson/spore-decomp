@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00c050b0 377 non-byte-exact; water-reflection XformMsg path via 0x168d828/0x168d82c, least well modelled (no real PDB name); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include; equiv FAIL (5/20 inputs; fake call #0, different generated callee)
 00c0dee0 148 regalloc: deletion loop still fails concrete comparison on EAX at return. Earlier: PASS         find entry in +0x8c array (optional erase); complete; returns bool (was char: 16-bit eax mask false FAIL) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c03950 418 non-byte-exact; x87 fsqrt/fabs distance sequence and the two subobject vtable-slot calls (offset 0x2c/0x74/0x5c on the cLocomotion base) load the slot pointer differently; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include; equiv WEAK (238 valid inputs, 8.6% coverage)
 00c05810   477  Simulator::cSPCreatureBase::func58h: complete; equiv UNSUPPORTED (13 unresolved callees); 64-bit timer compare and vtable slot dispatch schedules differ; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

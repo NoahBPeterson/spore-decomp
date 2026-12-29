@@ -1,3 +1,2 @@
 # va diff flags difftest
 00c6e8f0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL execution (external callee ABI 0x00b7ef9e)
-00c6ee40 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast WEAK 10.9% coverage, equivalence-only

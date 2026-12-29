@@ -4,6 +4,7 @@
 #include "types.h"
 #include <math.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 
 // ---- globals ----
 extern "C" char  gspCellGame_16b3c04[];   // holds SP::cCellGame*
@@ -61,34 +62,20 @@ static inline float SqrtF(float x) {
   return (float)sqrt((double)x);
 }
 
+static const int kMaxTileX = 0x80;         // 0x01483c24
+static const int kMaxTileZ = 0x80;         // 0x01483c28
+static inline const int& MaxInt(const int& a, const int& b) { return a > b ? a : b; }
+static inline const int& MinInt(const int& a, const int& b) { return b < a ? b : a; }
+
 // @ 0x00e56c30
+// Finds the cell of a repeating tile that a point falls in, on each axis.
 void FUN_00e56c30(float tile, float* in, int* outA, int* outB) {
-  float inv = 1.0f / tile;
-  float scale = inv * 127.999985f;
-  // The original evaluates x's quotient and remainder in x87 double precision (the floor()
-  // argument is the unrounded double product in[0]*inv), but z's floor argument is the
-  // float-rounded fz = inv*in[1] -- so a quotient that rounds across an integer boundary
-  // keeps its original band on each axis independently.
-  float fz = inv * in[1];
-  float ax = (float)(((double)in[0] - (double)tile * eaftol_floor((double)in[0] * (double)inv)) *
-                     (double)scale);
-  int ix = (int)ax;
-  // The original decrements on the unordered (NaN) case too (ucomiss + cmovb), so the guard
-  // is !(ax >= ix), not (ax < ix): a NaN tile (tile==0 -> inf*0) must still yield 0x7fffffff.
-  if (!(ax >= (float)ix)) ix = ix - 1;
-  *outA = ix;
-  float az = (float)(((double)in[1] - (double)tile * eaftol_floor((double)fz)) * (double)scale);
-  int iz = (int)az;
-  if (!(az >= (float)iz)) iz = iz - 1;
-  *outB = iz;
-  int a = *outA;
-  if (a < 1) a = 0;
-  if (a > 0x80) a = 0x80;
-  *outA = a;
-  int b = *outB;
-  if (b < 1) b = 0;
-  if (b > 0x80) b = 0x80;
-  *outB = b;
+  const float x = in[0] / tile, z = in[1] / tile;
+  const float scale = 1.0f / tile * 127.999985f;
+  *outA = SseFloorToInt((in[0] - tile * (float)floor(x)) * scale);
+  *outB = SseFloorToInt((in[1] - tile * (float)floor(z)) * scale);
+  *outA = MinInt(MaxInt(*outA, 0), kMaxTileX);
+  *outB = MinInt(MaxInt(*outB, 0), kMaxTileZ);
 }
 
 bool FUN_00e571f0(int id, int state);                             // 0x00e571f0

@@ -161,6 +161,17 @@ class FunctionCredit(unittest.TestCase):
         self.merged(3, build.MAINTAINER, both)
         self.assertEqual(self.credit(both), ({1: {"ann"}, 2: {"ben"}}, []))
 
+    def test_main_advanced_and_the_wrapper_fixed_something(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        inner = self.commit("Maintainer", "Merge pull request #1 from ann/x", {self.MODULE: [1]}, self.base, one)
+        fix = self.commit("Maintainer", "fix", {self.MODULE: [1], self.SLICE: [3]}, inner)
+        update = self.commit("Ben", "other", {self.SLICE: [2]}, self.base)
+        both = self.commit("Maintainer", "wrapper", {self.MODULE: [1], self.SLICE: [2, 3]}, update, fix)
+        self.merged(2, "ben", update)
+        self.merged(3, build.MAINTAINER, both)
+        self.prs.append({"number": 1, "author": {"login": "ann"}, "mergeCommit": None})
+        self.assertEqual(self.credit(both)[0][1], {"ann"})
+
     def test_inner_branch_rebased_after_landing(self):
         one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
         inner = self.commit("Maintainer", "Merge pull request #1 from ann/x", {self.MODULE: [1]}, self.base, one)
