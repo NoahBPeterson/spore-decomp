@@ -610,6 +610,37 @@ public:
     static int GetUniverseContext() { return ::GetUniverseContext(); }
 };
 }
+struct cCelestialBody_s00bd_5ea0;
+inline void* operator new(size_t, void* p) { return p; }
+// A counted reference that may be empty, unlike AutoRefCount below.
+template <typename T> struct OptionalRef {
+    T* mpObject;
+    OptionalRef(const OptionalRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~OptionalRef() { if (mpObject) mpObject->Release(); }
+    OptionalRef& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+template <typename T> struct vector {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    void DoInsertValue(T* position, const T& value);             // 0x00aea5d0
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
 struct SimPlanet;
 namespace SP {
 class SolarSystem {
@@ -625,12 +656,10 @@ public:
     cPlanet_s00c8_4d60** mpPlanetsBegin;                                   // +0x10
     cPlanet_s00c8_4d60** mpPlanetsEnd;                                     // +0x14
     uint8_t  pad18[0x0c];                                       // +0x18
-    void**   mpBodies0Begin;                                    // +0x24
-    void**   mpBodies0End;                                      // +0x28
-    void**   mpBodies0Cap;                                      // +0x2c
+    ::vector<OptionalRef< ::cCelestialBody_s00bd_5ea0> > mCelestialBodies;   // +0x24
     uint8_t  pad30[0x08];                                       // +0x30
-    cCelestialBody_s00c8_4d60* mpPrimary;                                  // +0x38
-    cCelestialBody_s00c8_4d60* mpSecondary;                                // +0x3c
+    OptionalRef< ::cCelestialBody_s00bd_5ea0> mPrimary;          // +0x38
+    OptionalRef< ::cCelestialBody_s00bd_5ea0> mSecondary;        // +0x3c
     cCelestialBody_s00c8_4d60** mpBodiesBegin;                             // +0x40
     cCelestialBody_s00c8_4d60** mpBodiesEnd;                               // +0x44
 };
@@ -649,7 +678,6 @@ extern float kTwoPi;                                       // 0x01694c6c
 float gStarCache[13] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };                                     // 0x01579d10 (-1.0 = not yet computed)
 extern float gBodyColorR, gBodyColorG, gBodyColorB;                // 0x01694c94/98/9c
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-inline void* operator new(size_t, void* p) { return p; }
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric* p);                          // 0x00692ca0
 void ClearBuffer(eastl::string8& dest, void* pData);                          // 0x00692fb0
@@ -770,17 +798,6 @@ struct cCelestialBody_s00bd_5ea0 {
             mName.assign(name);
     }
     void SetHitSphereSize(float fSize) { mHitSphereSize = fSize; }
-};
-template <typename T> struct vector {
-    T* mpBegin; T* mpEnd; T* mpCapacity;
-    void DoInsertValue(T* position, const T& value);             // 0x00aea5d0
-    void push_back(const T& value)
-    {
-        if (mpEnd < mpCapacity)
-            ::new (mpEnd++) T(value);
-        else
-            DoInsertValue(mpEnd, value);
-    }
 };
 struct cStar_s0100_77e0 {
     char    pad0[0xc];
@@ -2142,8 +2159,8 @@ void SP::SolarSystem::InitBinarySystem(String16* name)
 {
     const WString_s00c8_5a30& systemName = *(const WString_s00c8_5a30*)name;
     typedef ::AutoRefCount< ::cCelestialBody_s00bd_5ea0> BodyRef;
-    const BodyRef& primary = (const BodyRef&)mpPrimary;
-    const BodyRef& secondary = (const BodyRef&)mpSecondary;
+    const BodyRef& primary = (const BodyRef&)mPrimary;
+    const BodyRef& secondary = (const BodyRef&)mSecondary;
     if (mpGameData->IsBinary()) {
         const wchar_t* pLast = systemName.mpEnd;
         const bool endsInLetter = iswctype(*--pLast, 4) != 0;
@@ -2191,116 +2208,68 @@ void SP::SolarSystem::UpdatePlanets(float dt)
     }
 }
 
+// The same range as RandomRange, with the upper limit tested first.
+static __forceinline double RandomBetween(double lo, double hi)
+{
+    const double v = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    return v >= hi ? hi : (lo > v ? lo : v);
+}
+
 // @ 0x00c85540
+// Makes the two stars of a binary system, names them and puts them on opposite orbits around their common centre.
 void SP::SolarSystem::GetBinarySuffix()
 {
-    int alpha = iswctype((wint_t)mpGameData->GetName()->mpEnd[-1], 4);
-
-    if (!mpPrimary) {
-        cCelestialBody_s00c8_4d60* body =
-            (cCelestialBody_s00c8_4d60*)operator new[](0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
-        if (body)
-            body = (cCelestialBody_s00c8_4d60*)::new ((void*)body) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
-        cCelestialBody_s00c8_4d60* old = mpPrimary;
-        if (body != old) {
-            if (body)
-                body->mpIface0->AddRef();
-            mpPrimary = body;
-            if (old)
-                old->mpIface0->Release();
-        }
-        if (mpBodies0End < mpBodies0Cap) {
-            void** slot = mpBodies0End++;
-            if (slot) {
-                *slot = mpPrimary;
-                if (mpPrimary)
-                    mpPrimary->mpIface0->AddRef();
-            }
-        } else {
-            FUN_00aea5d0(mpBodies0End, &mpPrimary);
-        }
+    const wchar_t* pLast = mpGameData->GetName()->mpEnd;
+    const bool endsInLetter = iswctype(*--pLast, 4) != 0;
+    if (!mPrimary) {
+        mPrimary = (::cCelestialBody_s00bd_5ea0*)new ("Simulator/cCelestialBody", 0, 0, 0, 0) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
+        mCelestialBodies.push_back(mPrimary);
     }
-
-    cCelestialBody_s00c8_4d60* primary = mpPrimary;
-    primary->mRotationAc = GetStarRotationRate(mpGameData->mpStarA);
-    primary->mRadiusC8 = GetStarRadius(mpGameData->mpStarA);
-
-    if (!mpSecondary) {
-        cCelestialBody_s00c8_4d60* body =
-            (cCelestialBody_s00c8_4d60*)operator new[](0xcc, "Simulator/cCelestialBody", 0, 0, 0, 0);
-        if (body)
-            body = (cCelestialBody_s00c8_4d60*)::new ((void*)body) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
-        cCelestialBody_s00c8_4d60* old = mpSecondary;
-        if (body != old) {
-            if (body)
-                body->mpIface0->AddRef();
-            mpSecondary = body;
-            if (old)
-                old->mpIface0->Release();
-        }
-        if (mpBodies0End < mpBodies0Cap) {
-            void** slot = mpBodies0End++;
-            if (slot) {
-                *slot = mpSecondary;
-                if (mpSecondary)
-                    mpSecondary->mpIface0->AddRef();
-            }
-        } else {
-            FUN_00aea5d0(mpBodies0End, &mpSecondary);
-        }
+    mPrimary->SetRotationRate(GetStarRotationRate(mpGameData->mpStarA));
+    const wchar_t* suffix = StarSuffix(0, endsInLetter);
+    mPrimary->SetName(*(const WString_s00c8_5a30*)mpGameData->GetName() + suffix);
+    mPrimary->SetHitSphereSize(GetStarRadius(mpGameData->mpStarA));
+    if (!mSecondary) {
+        mSecondary = (::cCelestialBody_s00bd_5ea0*)new ("Simulator/cCelestialBody", 0, 0, 0, 0) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
+        mCelestialBodies.push_back(mSecondary);
     }
+    mSecondary->SetRotationRate(GetStarRotationRate(mpGameData->mpStarB));
+    suffix = StarSuffix(1, endsInLetter);
+    mSecondary->SetName(*(const WString_s00c8_5a30*)mpGameData->GetName() + suffix);
+    mSecondary->SetHitSphereSize(GetStarRadius(mpGameData->mpStarB));
 
-    cCelestialBody_s00c8_4d60* secondary = mpSecondary;
-    secondary->mRotationAc = GetStarRotationRate(mpGameData->mpStarB);
-    secondary->mRadiusC8 = GetStarRadius(mpGameData->mpStarB);
-
-    float massA = GetStarTuning(mpGameData->mpStarA);
-    float massB = GetStarTuning(mpGameData->mpStarB);
-    float radiusA = GetStarRadius(mpGameData->mpStarA);
-    float radiusB = GetStarRadius(mpGameData->mpStarB);
-    float distance = ((radiusA + radiusB) * 1.5f) / ((massB / massA) + 1.0f);
-    float jitter = (float)RandomDoubleUniform() * ((distance + 10.0f) - distance) + distance;
-    float orbit = jitter * (massB / massA);
-
-    float binaryOffset;
-    if (mpGameData->mpStarA == mpGameData->mpStarB) {
-        float r = (float)RandomDoubleUniform() * 0.2f;
-        binaryOffset = r < 0.0f ? 0.0f : (r > 0.2f ? 0.2f : r);
-    } else {
-        binaryOffset = 0.0f;
+    // The heavier star is the nearer one to the common centre.
+    const float massA = GetStarTuning(mpGameData->mpStarA);
+    const float massB = GetStarTuning(mpGameData->mpStarB);
+    const float radiusA = GetStarRadius(mpGameData->mpStarA);
+    const float ratio = massB / massA;
+    const float nearest = (radiusA + GetStarRadius(mpGameData->mpStarB)) * 1.5f / (ratio + 1.0f);
+    const float distanceB = (float)RandomBetween(nearest, nearest + 10.0f);
+    const float distanceA = distanceB * ratio;
+    const float eccentricity = mpGameData->mpStarA == mpGameData->mpStarB ? (float)RandomBetween(0.0, 0.2f) : 0.0f;
+    const float period = (float)RandomBetween(30.0, 90.0);
+    {
+        cEllipticalOrbit_s00c8_5a30& orbit = mPrimary->mOrbit;
+        orbit.mNullOrbit = false;
+        (Vec3c&)orbit.mPlaneNormal = kAxisZ;
+        orbit.mEccentricity = eccentricity;
+        const cSPVector3 place(distanceA, 0.0f, 0.0f);
+        mPrimary->SetPosition(place);
+        (Vector3&)orbit.mPerihelion = place;
+        orbit.mPeriod = period;
+        orbit.Update();
     }
-
-    float tilt = (float)RandomDoubleUniform() * 60.0f + 30.0f;
-    if (tilt > 90.0f)
-        tilt = 90.0f;
-
-    primary->mKind38 = 0;
-    primary->mAxis3c.x = kAxisZ.x;
-    primary->mAxis3c.y = kAxisZ.y;
-    primary->mAxis3c.z = kAxisZ.z;
-    primary->mSwing48 = binaryOffset;
-    primary->mVelocityA0.x = orbit;
-    primary->mVelocityA0.y = 0.0f;
-    primary->mVelocityA0.z = 0.0f;
-    primary->mInclination58 = tilt;
-    primary->mOffset4c.x = orbit;
-    primary->mOffset4c.y = 0.0f;
-    primary->mOffset4c.z = 0.0f;
-    ((Brush*)&primary->mKind38)->f8450();
-
-    secondary->mKind38 = 0;
-    secondary->mAxis3c.x = kAxisZ.x;
-    secondary->mAxis3c.y = kAxisZ.y;
-    secondary->mAxis3c.z = kAxisZ.z;
-    secondary->mSwing48 = binaryOffset;
-    secondary->mVelocityA0.x = -orbit;
-    secondary->mVelocityA0.y = 0.0f;
-    secondary->mVelocityA0.z = 0.0f;
-    secondary->mInclination58 = tilt;
-    secondary->mOffset4c.x = -orbit;
-    secondary->mOffset4c.y = 0.0f;
-    secondary->mOffset4c.z = 0.0f;
-    ((Brush*)&secondary->mKind38)->f8450();
+    {
+        cEllipticalOrbit_s00c8_5a30& orbit = mSecondary->mOrbit;
+        orbit.mNullOrbit = false;
+        (Vec3c&)orbit.mPlaneNormal = kAxisZ;
+        orbit.mEccentricity = eccentricity;
+        const cSPVector3 place(-distanceB, 0.0f, 0.0f);
+        mSecondary->SetPosition(place);
+        (Vector3&)orbit.mPerihelion = place;
+        orbit.mPeriod = period;
+        orbit.Update();
+    }
 }
 
 // @ 0x00c85a30
