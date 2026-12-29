@@ -15,6 +15,16 @@
 #include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/COM/IUnknown32.h"
+#include "SP/cGameData.h"
+#include "SP/cIModelManager.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "SP/cMWObject.h"
+#include "SP/cMaterialInfo.h"
+#include "SPGonzago/ViewObjectPlanetCallees.h"
+#include "cSPVector4.h"
 #include <new>
 namespace SP { class cGameViewManager; cGameViewManager* GameViewManager(); }  // 0x00b3d240
 int GetUniverseContext();                           // 0x01021080
@@ -78,32 +88,21 @@ struct cEffectsViewBase
     cEffectsViewBase();            // 0x00e92af0
     virtual void bv0();
     virtual void bv1();
-    virtual void bv2();
+    virtual cEffectsViewBase* MakeView(SP::cGameData* data);   // +0x08
     virtual void bv3();
     virtual void bv4();
     virtual void bv5();
     virtual void bv6();
     virtual void bv7();
     virtual void bv8();
-    virtual void bv9();
+    virtual void Init(SP::cGameData* data);                    // +0x24
     virtual void bv10();
     char mPad04[0x34 - 4];
 };
 class cCreatureCameraEffects : public cEffectsViewBase
 {
 public:
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-    virtual void v10();
-    virtual void* GetModel();                   // +0x2c
+    virtual void* GetModel();                                  // +0x2c
     virtual void  OnImpostorAdded(void*, void*);  // +0x30
 
     cCreature*    mpCreature;      // +0x34
@@ -112,22 +111,31 @@ virtual void v9();
     RefPtr        mSelectedEffect; // +0x60
     RefPtr        mHiddenEffect;   // +0x64
 
-    cCreatureCameraEffects();
+    cCreatureCameraEffects() : mpCreature(0) {}
+    virtual cEffectsViewBase* MakeView(SP::cGameData* data);   // 0x00e98500
     __declspec(noinline) void ClearEffects(PtrVec* list);
     void AddModelGroupImpostors();      // 0x00e97350
     void UpdateSelectionEffect();       // 0x00e978e0
 };
 struct cCreatureInfo
 {
-    char  mPad00[0xb0];
+    char     mPad00[0x2c];
+    uint32_t mFlags;             // +0x2c
+    char     mPad30[0xb0 - 0x30];
     float m_fb0;                 // +0xb0
     float m_fb4;                 // +0xb4
 };
 struct cCreature
 {
-    char           mPad00[0x13c];
+    char           mPad00[0x10c];
+    float          mOffsetRotation[9]; // +0x10c
+    char           mPad130[0x13c - 0x130];
     cCreatureInfo* mpInfo;             // +0x13c
-    char           mPad140[0x170 - 0x140];
+    char           mPad140[0x15c - 0x140];
+    const wchar_t* mpModelNameBegin;   // +0x15c
+    const wchar_t* mpModelNameEnd;     // +0x160
+    char           mPad164[0x16c - 0x164];
+    unsigned       mEffectScript;      // +0x16c
     void**         mpVec170Begin;      // +0x170
     void**         mpVec170End;        // +0x174
     void**         mpVec170Cap;        // +0x178
@@ -136,53 +144,9 @@ struct cCreature
     char           mPad188[0x1bc - 0x188];
     unsigned       m_u1bc;             // +0x1bc
 };
-struct cModelManager
-{
-virtual void v00();
-virtual void v01();
-virtual void v02();
-virtual void v03();
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-    virtual unsigned Lookup(unsigned hash, const char* name);      // +0x28
-};
 extern "C" bool GetPropertyAsVector3(const SP::cPropertyList*, unsigned, Vector3*) throw(...);  // 0x006a1110
-struct cImpostor
-{
-    void**         mpVtbl;         // +0x00
-    unsigned       m_flags04;      // +0x04
-    char           mPad08[0x0a - 8];
-    unsigned short m_u0a;          // +0x0a
-    char           mPad0c[0x18 - 0x0c];
-    float          m_f18;          // +0x18
-    char           mPad1c[0x40 - 0x1c];
-    int            m_count40;      // +0x40
-    unsigned       m_bits44[2];    // +0x44
-    char           mPad4c[0x64 - 0x4c];
-    void*          m_p64;          // +0x64
-};
-struct cCreatureAbility
-{
-    char      mPad00[0x08];
-    unsigned* mpVecBegin;          // +0x08
-    unsigned* mpVecEnd;            // +0x0c
-    unsigned* mpVecCap;            // +0x10
-};
 extern "C" void* __fastcall FUN_0077d1d0(void*) throw(...);                     // 0x0077d1d0 (extern "C" @FUN_0077d1d0@4)
-struct cMapDescription
-{
-    void**         mpVtbl;         // +0x00
-    unsigned short m_u04;          // +0x04
-    unsigned short m_u06;          // +0x06
-    float*         mpFloats;       // +0x08
-    float          m_f00c[16];     // +0x0c
-};
 // 0x00b3d240 and 0x00b3d360 are SP:: accessors declared in SP/GonzagoSystems.h (GameViewManager / PlanetImpostorManager).
-void  FUN_00b7daf0(void*);                                         // 0x00b7daf0
 // 0x00b7d4f0 / 0x00b7d440: defined in SPGonzago/_at_00b70000.cpp (C++ linkage, __stdcall).
 int   __stdcall FUN_00b7d4f0(int*);                                // 0x00b7d4f0
 void  __stdcall FUN_00b7d440(int, int, unsigned int, int*, int*, int*, int, int*, int*);  // 0x00b7d440
@@ -192,12 +156,6 @@ struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& val
 struct SL71 {
     void v0a360(void* position, void* value);                      // 0x00a0a360
 };
-typedef void* (__thiscall *PF_this_v)(void*);
-typedef void* (__thiscall *PF_this_iii)(void*, int, int, int);
-typedef void  (__thiscall *PF_this_ppv)(void*, void*, void*, int);
-typedef void  (__thiscall *PF_this_pp)(void*, void*, void*);
-typedef void  (__thiscall *PF_this_i)(void*, int);
-#define VTSLOT(obj, off, type) ((type)(*(void***)(obj))[(off) / 4])
 // ---- items of slice s00e972b0 end
 
 // ---- items of slice s00e97bf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -304,7 +262,7 @@ virtual void v37();
 virtual void v38();
 virtual void v39();
 virtual void v40();
-virtual void v41();
+    virtual void SetMaterialInfo(void* model, void* material, int part);          // +0xa4
     virtual cModelEntry* FindModel(void* model, int flags);                      // +0xa8
 };
 struct cLookTransform
@@ -511,151 +469,130 @@ void cCreatureCameraEffects::ClearEffects(PtrVec* list)
     list->erase((EA::Swarm::cIVisualEffect **)list->mpBegin, (EA::Swarm::cIVisualEffect **)list->mpEnd);
 }
 
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+static __forceinline uint32_t& FlagWord(SP::cMWObject* model) { return *(uint32_t*)model->mFlags; }
+inline int SP::cMWObject::AddRef()
+{
+    return ++mRefCount;
+}
+inline int SP::cMWObject::Release()
+{
+    if (mRefCount > 1)
+        return --mRefCount;
+    mWorld->FinalRelease(this, (FlagWord(this) >> kFlagGroup & 1) != 0);
+    return 0;
+}
+struct ViewManager_s00e97350 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual SP::cIModelWorld* GetModelWorld();                         // +0x70
+};
+struct ImpostorManager_s00e97350 {
+    void FUN_00b7daf0(cCreature* planet);                              // 0x00b7daf0
+};
+// Both are methods of the impostor manager; _at_00b70000.cpp defines them as free functions.
+typedef bool (__thiscall* HasModelsFn)(SP::cPlanetImpostorManager*, const EA::ResourceMan::Key* planet);
+typedef void (__thiscall* GetModelKeysFn)(SP::cPlanetImpostorManager*, EA::ResourceMan::Key planet, int, int, int, int, EA::ResourceMan::Key* surface,
+                                          EA::ResourceMan::Key* atmosphere);
+// The planet's model key; the definition in SmallFunctions.cpp does not name its result.
+static __forceinline const EA::ResourceMan::Key& PlanetKey(cCreature* planet)
+{
+    typedef const EA::ResourceMan::Key* (cPlanet_s00c8_30f0::*KeyGetter)();
+    return *(((cPlanet_s00c8_30f0*)planet)->*(KeyGetter)&cPlanet_s00c8_30f0::FUN_00c713e0)();
+}
+struct PlanetHead_s00e97350 { virtual void v00(); char mPad04[0xd4 - 4]; };
+struct PlanetObject_s00e97350 : PlanetHead_s00e97350, EA::COM::IUnknown32 {};   // the planet's second base, at +0xd4
+struct ShaderData_s00e97350 {                                          // SP::cMaterialInfo::cData
+    virtual void v00();
+    uint16_t mID;                                                      // +0x04
+    uint16_t mSize;                                                    // +0x06
+    void*    mpData;                                                   // +0x08
+    ShaderData_s00e97350(int id, int size) : mID((uint16_t)id), mSize((uint16_t)size) {}
+};
+struct TransformShaderData : ShaderData_s00e97350 {                    // 0x10c bytes, virtual table 0x01453948
+    virtual void v00();
+    cSPVector4 mRows[4];                                               // +0x0c
+    char       mPad4c[0x10c - 0x4c];
+    TransformShaderData() : ShaderData_s00e97350(0x206, 0x100) { mpData = mRows; }
+    __forceinline void SetIdentity()
+    {
+        mRows[0] = cSPVector4(1.0f, 0.0f, 0.0f, 0.0f);
+        mRows[1] = cSPVector4(0.0f, 1.0f, 0.0f, 0.0f);
+        mRows[2] = cSPVector4(0.0f, 0.0f, 1.0f, 0.0f);
+        mRows[3] = cSPVector4(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+};
+struct MaterialInfo_s00e97350 {                                        // SP::cMaterialInfo, 0x1c bytes
+    void*                 mpVtbl;
+    int                   mRefCount;
+    TransformShaderData** mpBegin;                                     // +0x08
+    TransformShaderData** mpEnd;                                       // +0x0c
+    TransformShaderData** mpCapacity;                                  // +0x10
+    char                  mPad14[8];
+    void Add(TransformShaderData* data)
+    {
+        struct Vector { TransformShaderData** mpBegin; TransformShaderData** mpEnd; TransformShaderData** mpCapacity;
+            void push_back(TransformShaderData* const& value)
+            {
+                if (mpEnd < mpCapacity)
+                    ::new (mpEnd++) TransformShaderData*(value);
+                else
+                    ((SpUIntVector*)this)->DoInsertValue((unsigned*)mpEnd, (const unsigned&)value);
+            } };
+        ((Vector*)&mpBegin)->push_back(data);
+    }
+};
+static __forceinline void SetModelGroup(SP::cMWModel* model, unsigned group)
+{
+    if (group < 64)
+        ((uint32_t*)model->mGroups)[group >> 5] |= 1u << (group & 31);
+}
+static __forceinline void SetUpImpostor(SP::cMWModel* model, unsigned group, cCreature* const& planet, SP::cIModelWorld* world)
+{
+    SetModelGroup(model, group);
+    model->mTransform.SetScale(planet->m_f184);
+    FlagWord(model) |= 0x12;
+    model->mAttachment = (PlanetObject_s00e97350*)planet;
+
+    TransformShaderData* const transform = new ("App", 0, 0, 0, 0) TransformShaderData;
+    transform->SetIdentity();
+    void* const memory = operator new(sizeof(MaterialInfo_s00e97350), "Simulator", 0, 0, 0, 0);
+    MaterialInfo_s00e97350* const material = memory ? (MaterialInfo_s00e97350*)FUN_0077d1d0(memory) : 0;
+    material->Add(transform);
+    ((cModelWorld*)world)->SetMaterialInfo(model, material, -1);
+}
+
 // @ 0x00e97350
+// Makes the far-away models of the planet, one for its atmosphere and one for its surface.
 void cCreatureCameraEffects::AddModelGroupImpostors()
 {
-    cModelManager*          pModels  = (cModelManager *)SP::ModelManager();                         // 0x0067dd80
-    SP::cGameViewManager*   pFactory = SP::GameViewManager();                       // 0x00b3d240
-    void*            pMgr     = VTSLOT(pFactory, 0x70, PF_this_v)(pFactory); // vtbl + 0x70
+    SP::cIModelManager* const models = SP::ModelManager();
+    SP::cIModelWorld* const world = ((ViewManager_s00e97350*)SP::GameViewManager())->GetModelWorld();
+    EA::AutoRefCount<SP::cMWModel> atmosphere;
+    EA::AutoRefCount<SP::cMWModel> surface;
 
-    if (GetUniverseContext() != 0)                                           // 0x01021080
-    {
-        ((cPlanet_s00c8_30f0*)mpCreature)->FUN_00c713e0();
-        if (!FUN_00b7d4f0((int*)SP::PlanetImpostorManager()))
-            FUN_00b7daf0(SP::PlanetImpostorManager());
+    if (GetUniverseContext() != 0) {
+        if (!((HasModelsFn)&FUN_00b7d4f0)(SP::PlanetImpostorManager(), &PlanetKey(mpCreature)))
+            ((ImpostorManager_s00e97350*)SP::PlanetImpostorManager())->FUN_00b7daf0(mpCreature);
     }
+    EA::ResourceMan::Key surfaceKey(0, 0, 0);
+    EA::ResourceMan::Key atmosphereKey(0, 0, 0);
+    ((GetModelKeysFn)&FUN_00b7d440)(SP::PlanetImpostorManager(), PlanetKey(mpCreature), 0, 0, 0, 0, &surfaceKey, &atmosphereKey);
+    atmosphere = world->CreateModel(atmosphereKey.mInstance, atmosphereKey.mGroup, 0);
+    surface = world->CreateModel(surfaceKey.mInstance, surfaceKey.mGroup, 0);
 
-    Vector3 vecA = { 0.0f, 0.0f, 0.0f };
-    Vector3 vecB = { 0.0f, 0.0f, 0.0f };
-    ((cPlanet_s00c8_30f0*)mpCreature)->FUN_00c713e0();
-    void*      pSetup = SP::PlanetImpostorManager();
-    FUN_00b7d440((int)pSetup, 0, 0, (int*)&vecA, (int*)&vecB, 0, 0, (int*)&vecA, (int*)&vecB);
-
-    cImpostor* pAtmo    = (cImpostor*)VTSLOT(pMgr, 0x0c, PF_this_iii)(pMgr, *(int*)&vecA.x, *(int*)&vecA.z, 0);
-    if (pAtmo)
-        ++pAtmo->m_count40;
-    cImpostor* pDefault = (cImpostor*)VTSLOT(pMgr, 0x0c, PF_this_iii)(pMgr, *(int*)&vecB.x, *(int*)&vecB.z, 0);
-    if (pDefault)
-        ++pDefault->m_count40;
-
-    if (pAtmo)
-    {
-        unsigned idx = pModels->Lookup(0x6f06a72e, "ModelGroupImpostorAtmosphere");
-        if (idx < 0x40)
-            pAtmo->m_bits44[idx >> 5] |= 1u << (idx & 0x1f);
-        ++pAtmo->m_u0a;
-        pAtmo->m_f18 = mpCreature->m_f184;
-        pAtmo->m_flags04 |= 0x12;
-
-        void* pAttach = (mpCreature != 0) ? (void*)((char*)mpCreature + 0xd4) : 0;
-        if (pAttach != pAtmo->m_p64)
-        {
-            if (pAttach)
-                VTSLOT(pAttach, 0x00, PF_this_v)(pAttach);
-            void* pOld = pAtmo->m_p64;
-            pAtmo->m_p64 = pAttach;
-            if (pOld)
-                VTSLOT(pOld, 0x04, PF_this_v)(pOld);
-        }
-
-        cMapDescription* pDesc = (cMapDescription*)operator new[](0x10c, "App", 0, 0, 0, 0);
-        if (pDesc)
-        {
-            pDesc->m_u04    = 0x206;
-            pDesc->m_u06    = 0x100;
-            pDesc->mpVtbl   = (void**)0x1453948;
-            pDesc->mpFloats = pDesc->m_f00c;
-            for (int i = 0; i < 4; ++i)
-                for (int j = 0; j < 4; ++j)
-                    pDesc->m_f00c[i * 4 + j] = (i == j) ? 1.0f : 0.0f;
-        }
-
-        cCreatureAbility* pAbility = (cCreatureAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
-        if (pAbility)
-            pAbility = (cCreatureAbility*)FUN_0077d1d0(pAbility);
-
-        unsigned value = (unsigned)pDesc;
-        if (pAbility->mpVecEnd < pAbility->mpVecCap)
-        {
-            unsigned* pSlot = pAbility->mpVecEnd++;
-            if (pSlot)
-                *pSlot = value;
-        }
-        else
-        {
-            ((SpUIntVector*)&pAbility->mpVecBegin)->DoInsertValue(pAbility->mpVecEnd, value);
-        }
-
-        VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pAtmo, pAbility, -1);
-
-        if (mpCreature != 0)
-            ((CPlanet*)mpCreature)->FUN_00c72450((int)pAtmo, (int)pMgr);
+    if (atmosphere) {
+        SetUpImpostor(atmosphere, models->GetModelGroup(0x6f06a72e, "ModelGroupImpostorAtmosphere"), mpCreature, world);
+        if (mpCreature)
+            ((CPlanet*)mpCreature)->FUN_00c72450((int)atmosphere.mpObject, (int)world);
     }
-
-    if (pDefault)
-    {
-        unsigned idx = pModels->Lookup(0x1d191e82, "ModelGroupImpostor");
-        if (idx < 0x40)
-            pDefault->m_bits44[idx >> 5] |= 1u << (idx & 0x1f);
-        ++pDefault->m_u0a;
-        pDefault->m_f18 = mpCreature->m_f184;
-        pDefault->m_flags04 |= 0x12;
-
-        void* pAttach = (mpCreature != 0) ? (void*)((char*)mpCreature + 0xd4) : 0;
-        if (pAttach != pDefault->m_p64)
-        {
-            if (pAttach)
-                VTSLOT(pAttach, 0x00, PF_this_v)(pAttach);
-            void* pOld = pDefault->m_p64;
-            pDefault->m_p64 = pAttach;
-            if (pOld)
-                VTSLOT(pOld, 0x04, PF_this_v)(pOld);
-        }
-
-        cMapDescription* pDesc = (cMapDescription*)operator new[](0x10c, "App", 0, 0, 0, 0);
-        if (pDesc)
-        {
-            pDesc->m_u04    = 0x206;
-            pDesc->m_u06    = 0x100;
-            pDesc->mpVtbl   = (void**)0x1453948;
-            pDesc->mpFloats = pDesc->m_f00c;
-            for (int i = 0; i < 4; ++i)
-                for (int j = 0; j < 4; ++j)
-                    pDesc->m_f00c[i * 4 + j] = (i == j) ? 1.0f : 0.0f;
-        }
-
-        cCreatureAbility* pAbility = (cCreatureAbility*)operator new[](0x1c, "Simulator", 0, 0, 0, 0);
-        if (pAbility)
-            pAbility = (cCreatureAbility*)FUN_0077d1d0(pAbility);
-
-        unsigned value = (unsigned)pDesc;
-        if (pAbility->mpVecEnd < pAbility->mpVecCap)
-        {
-            unsigned* pSlot = pAbility->mpVecEnd++;
-            if (pSlot)
-                *pSlot = value;
-        }
-        else
-        {
-            ((SpUIntVector*)&pAbility->mpVecBegin)->DoInsertValue(pAbility->mpVecEnd, value);
-        }
-
-        VTSLOT(pMgr, 0xa4, PF_this_ppv)(pMgr, pDefault, pAbility, -1);
-        VTSLOT(this, 0x30, PF_this_pp)(this, pDefault, pMgr);
+    if (surface) {
+        SetUpImpostor(surface, models->GetModelGroup(0x1d191e82, "ModelGroupImpostor"), mpCreature, world);
+        OnImpostorAdded(surface, world);
         mpCreature->m_u1bc |= 4;
-
-        if (pDefault->m_count40 > 1)
-            --pDefault->m_count40;
-        else
-            VTSLOT(pDefault, 0x170, PF_this_i)(pDefault, (pDefault->m_flags04 >> 31) & 1);
-    }
-
-    if (pAtmo)
-    {
-        if (pAtmo->m_count40 > 1)
-            --pAtmo->m_count40;
-        else
-            VTSLOT(pAtmo, 0x170, PF_this_i)(pAtmo, (pAtmo->m_flags04 >> 31) & 1);
     }
 }
 
@@ -917,6 +854,141 @@ void cCreatureCameraEffects_s00e9_7bf0::Update(int, int)
             } while (it != active->mpEnd);
         }
     }
+}
+
+struct SimPlanet {                                                      // defined in SPGonzago/SPPlanet.cpp
+    int   GetPlanetType() const;                                        // 0x00c70880
+    void* GetOrbit() const;                                             // 0x00c708a0
+    void* GetNameRow(bool) const;                                       // 0x00c707f0
+};
+struct View { void FUN_c71540(); };                                     // 0x00c71540, defined in SPGonzago/SmallFunctions.cpp
+namespace n00bb9950 { bool StarRecord_IsOwnedByPlayer(); }              // 0x00bb9b70
+struct Brush_s00fe_8630;
+struct TripleVector_004e19a0 { void F(); };                             // 0x00540520, destroys a vector of cSPVector3
+struct SpVectorV3 {                                                     // eastl::vector<cSPVector3>
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t    mAllocator[2];
+    SpVectorV3() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SpVectorV3() { ((TripleVector_004e19a0*)this)->F(); }
+};
+void Brush_f88d0(Brush_s00fe_8630* orbit, SpVectorV3* points, int count);   // 0x00fe88d0
+extern "C" Matrix33 RotationMatrix(const Vector3& axis, float angle) throw(...);   // 0x00576b00
+extern "C" const Vector3 g_015a8ab8;                                    // 0x015a8ab8, the axis planets turn about
+extern "C" const Matrix33 g_016c62fc;                                   // 0x016c62fc, the identity rotation
+extern "C" unsigned int g_016c62c8;                                     // 0x016c62c8, the type of a planet model
+struct SpaceGfx_s00e98500 {
+    char                                        mPad00[0x94];
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpGalaxyEffects;        // +0x94
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpPlanetEffects;        // +0x98
+    EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mpSystemEffects;        // +0x9c
+};
+static __forceinline void AddEffect(void* effects, const VisualEffectRef& effect) { ((RefVecObj*)effects)->push_back((const P&)effect); }
+struct PlanetNoun_s00e98500 { char mPad00[0x108]; cCreature* mpPlanet; };   // the visible planet's game data
+
+// @ 0x00e98500
+// Makes the view of a planet in space: its far-away models, its effects and the marks of its owner.
+cEffectsViewBase* cCreatureCameraEffects::MakeView(SP::cGameData* data)
+{
+    cCreatureCameraEffects* const view = new ("Simulator/cPlanetGfx", 0, 0, 0, 0) cCreatureCameraEffects;
+    view->mpCreature = ((PlanetNoun_s00e98500*)(data ? data->AsInterface((EA::COM::InterfaceId)0x44462a6) : 0))->mpPlanet;
+    view->Init(data);
+
+    cCreature* const planet = view->mpCreature;
+    if (planet) {
+        if (planet->mpModelNameBegin != planet->mpModelNameEnd) {
+            switch (((SimPlanet*)planet)->GetPlanetType()) {
+            case 2:
+            case 3:
+            case 4:
+            case 5:
+                *(Matrix33*)view->mpCreature->mOffsetRotation = RotationMatrix(g_015a8ab8, 0.0f);
+                view->AddModelGroupImpostors();
+                view->UpdateSelectionEffect();
+                break;
+            default:
+                *(Matrix33*)view->mpCreature->mOffsetRotation = g_016c62fc;
+                break;
+            }
+        } else if (planet->mEffectScript) {
+            VisualEffectRef effect;
+            if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpSystemEffects->CreateVisualEffect((unsigned __int64)planet->mEffectScript, effect.AsPPTypeParam())) {
+                AddEffect(&view->mpCreature->mpVec170Begin, effect);
+                effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                if (effect->GetEffectID() == 0x431c8c8) {
+                    SpVectorV3 points;
+                    Brush_f88d0((Brush_s00fe_8630*)((SimPlanet*)view->mpCreature)->GetOrbit(), &points, 50);
+                    effect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamPath, points.mpBegin, 50);
+                }
+            }
+            if (((SimPlanet*)planet)->GetPlanetType() == 1) {
+                SP::cIModelWorld* const world = ((ViewManager_s00e97350*)SP::GameViewManager())->GetModelWorld();
+                EA::AutoRefCount<SP::cMWModel> model(world->CreateModel(0x2e81370, g_016c62c8, 0x10));
+                if (model) {
+                    view->OnImpostorAdded(model, world);
+                    model->mAttachment = (PlanetObject_s00e97350*)planet;
+                }
+            }
+        }
+
+        const unsigned int nameEffect = (unsigned int)((SimPlanet*)planet)->GetNameRow(false);
+        if (nameEffect) {
+            VisualEffectRef effect;
+            if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpSystemEffects->CreateVisualEffect((unsigned __int64)nameEffect, effect.AsPPTypeParam())) {
+                AddEffect(&view->mpCreature->mpVec170Begin, effect);
+                effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+            }
+        }
+
+        if (((SimPlanet*)planet)->GetPlanetType() != 0) {
+            typedef bool (View::*Getter)();
+            const bool hasColony = (((View*)view->mpCreature)->*(Getter)&View::FUN_c71540)();
+            const uint32_t flags = view->mpCreature->mpInfo->mFlags;
+            unsigned __int64 id;
+            if (flags & 0x1000)
+                id = (hasColony ? 3 : 0) + 0x5b02bb3;
+            else if (flags & 0x2000)
+                id = (hasColony ? 3 : 0) + 0x5b02bb5;
+            else
+                id = (hasColony ? 3 : 0) + 0x5b02bb4;
+            VisualEffectRef effect;
+            SpaceGfx_s00e98500* const gfx = (SpaceGfx_s00e98500*)SP::SpaceGfx();
+            if (gfx) {
+                EA::Swarm::cIEffectsWorld* const world = gfx->mpPlanetEffects;
+                if (world && world->CreateVisualEffect(id, effect.AsPPTypeParam()))
+                    AddEffect(&view->mpCreature->mpVec170Begin, effect);
+            }
+        }
+
+        if (GetUniverseContext() == 1) {
+            cCreatureInfo* const record = planet->mpInfo;
+            typedef bool (__thiscall* IsOwnedByPlayerFn)(cCreatureInfo*);
+            if (((IsOwnedByPlayerFn)&n00bb9950::StarRecord_IsOwnedByPlayer)(record)) {
+                VisualEffectRef effect;
+                if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpGalaxyEffects->CreateVisualEffect((unsigned __int64)0x43093342, effect.AsPPTypeParam())) {
+                    AddEffect(&view->mEffectsA, effect);
+                    effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                }
+            }
+            if (((cPlanetModel_s00b8_d190*)record)->FUN_00b8d9b0()) {
+                VisualEffectRef effect;
+                if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpGalaxyEffects->CreateVisualEffect((unsigned __int64)0xd33456e7, effect.AsPPTypeParam())) {
+                    AddEffect(&view->mEffectsA, effect);
+                    effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                }
+            }
+            if (((cPlanetRecord_s00bb9950*)record)->NeedsBioProtect() || ((cPlanetRecord_s00bb9950*)planet->mpInfo)->HasPlanetObjectFlag_09Tech2()) {
+                VisualEffectRef effect;
+                if (((SpaceGfx_s00e98500*)SP::SpaceGfx())->mpGalaxyEffects->CreateVisualEffect((unsigned __int64)0x5dbcb07b, effect.AsPPTypeParam())) {
+                    AddEffect(&view->mEffectsA, effect);
+                    effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+                }
+            }
+        }
+        view->mpCreature->m_u1bc |= 4;
+    }
+    return view;
 }
 
 // @ 0x00e98440

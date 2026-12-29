@@ -85,6 +85,11 @@ using eastl::DequeBase;
 #include "Simulator/Serialization.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/LoadSaveHelp.h"
+#include "SP/cMWModel.h"
+#include "SP/cPropertyList.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "EA/ResourceMan/Manager.h"
+#include <new>
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct BasicString;
 namespace rw { namespace math { namespace fpu { template <typename T, int N> class Vector3Template; template <typename T, int N> class Matrix33Template; } } }
@@ -171,6 +176,7 @@ struct cCity_s00bd_81d0 { int GetVehicleSpecialty(); };  // SmallFunctions.cpp
 struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyBuildings();  // 0x00bd9bb0
     void NotifySectionObject();  // 0x00bd9e50
+    void* GetCivilizationData();  // 0x00bd99e0
 };
 struct CStub {  // defined in SPGonzago/SPCity.cpp
     void FUN_00bdbf10();  // 0x00bdbf10
@@ -193,6 +199,27 @@ struct SpatialObjS_s00b308f0 {  // defined in SPGonzago/SPSpatialObject.cpp
     unsigned char mPad72[0xd4 - 0x72];
     SpatialObjS_s00b308f0();  // 0x00c89630
     void SetLocalExtents(float*, float);  // 0x00c89160
+    void ScaleToFit(float*, float*);  // 0x00c893f0
+};
+struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
+    int GetField78();  // 0x00414e10
+};
+struct T12;
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12* first, T12* last);  // 0x0050f740
+};
+struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
+    void FUN_00473810(unsigned n);  // 0x00473810
+};
+struct Record56Vector {  // defined in SPGonzago/SPSolarSystem.cpp
+    void DoInsertValue(cSPTransform* position, const cSPTransform& value);  // 0x00423960
+};
+namespace SP {
+struct TransformVec {  // defined in SPEditors/SPSwatchStrategies.cpp
+    void ShrinkTransformVector();  // 0x005f5930
+}; }
+struct GameData_s00bf_cc80 {  // defined in SPGonzago/_at_00bf0000.cpp
+    void Cleanup();  // 0x00bfd610
 };
 namespace Simulator {
 struct cSpatialObject {  // defined in SPGonzago/SPSpatialObjectView.cpp
@@ -5168,6 +5195,163 @@ void cCommunity_s00bd_2840::SetOrientation(float* v)
         self->mDirty30c = 1;
     }
 }
+
+// ---- SP::cBuilding::LoadModel (0x00bd3750) begin
+extern "C" bool FUN_006a0c30(const SP::cPropertyList* list, u32 id, int* count, cSPTransform** transforms) throw(...);  // 0x006a0c30
+extern "C" bool GetPropertyAsString16(const SP::cPropertyList* list, u32 id, eastl::string16* text) throw(...);  // 0x006a1400
+bool SetPropertyAsBoolArray(const SP::cPropertyList* list, u32 id, int count, const bool* values);  // 0x006a0ca0
+extern const RwVector3 gModelColorWhite;   // 0x0156d6fc (1, 1, 1)
+extern const RwVector3 gDefaultDoorFacing; // 0x0168bc2c
+
+typedef SP::Pollen::PollinatorAssetMetadata BuildingAsset;
+// 0x00b5f950, out of line in retail. The caller sees its body: it reads the pointer again after the null test.
+template <>
+__declspec(noinline) EA::AutoRefCount<BuildingAsset>& EA::AutoRefCount<BuildingAsset>::operator=(BuildingAsset* pObject)
+{
+    if (pObject != mpObject) {
+        BuildingAsset* const pOld = mpObject;
+        if (pObject)
+            pObject->AddRef();
+        mpObject = pObject;
+        if (pOld)
+            pOld->Release();
+    }
+    return *this;
+}
+
+struct BuildingPointVector : public BuildingVector<cSPVector3> {
+    void resize(unsigned int n) { ((V_00473810*)this)->FUN_00473810(n); }
+    void Clear() { ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd); }
+};
+struct BuildingTransformVector : public BuildingVector<cSPTransform> {
+    void Clear() { ((SP::TransformVec*)this)->ShrinkTransformVector(); }
+    void push_back(const cSPTransform& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) cSPTransform(value);
+        else
+            ((Record56Vector*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+
+static __forceinline void RotateDirection(const cSPTransform& transform, cSPVector3& v)
+{
+    if (transform.mFlags & cSPTransform::kHasRotation) {
+        const cSPMatrix3& r = transform.mRotation;
+        cSPVector3 t;
+        t.x = v.x * r.xAxis.x + v.y * r.yAxis.x + v.z * r.zAxis.x;
+        t.y = v.x * r.xAxis.y + v.y * r.yAxis.y + v.z * r.zAxis.y;
+        t.z = v.x * r.xAxis.z + v.y * r.yAxis.z + v.z * r.zAxis.z;
+        v.x = t.x;
+        v.y = t.y;
+        v.z = t.z;
+    }
+}
+
+// The spatial part of SP::cBuilding (+0x34 in the building); LoadModel is an override of cSpatialObject's slot 40.
+class cBuildingSpatial : public SP::cSpatialObject {
+public:
+    uint8_t mPad84[0x9c - 0x84];
+    EA::AutoRefCount<SP::cMWModel> mpLoadedModel;         // +0x9c
+    uint8_t mPada0[0xec - 0xa0];
+    GameData_s00bf_cc80 mCombatant;                       // +0xec
+    uint8_t mPaded[0x1fc - 0xed];
+    bool m1fc;                                            // +0x1fc (building +0x230)
+    uint8_t mPad1fd[0x244 - 0x1fd];
+    eastl::string16 mName;                                // +0x244
+    uint8_t mPad254[0x26c - 0x254];
+    BuildingPointVector mDoorOffsets;                     // +0x26c
+    BuildingPointVector mDoorLocalFacings;                // +0x280
+    uint8_t mPad294[0x2c0 - 0x294];
+    BuildingTransformVector mDamageTransformsLocal;       // +0x2c0
+
+    cPlacedModel* Building() { return (cPlacedModel*)((char*)this - 0x34); }
+    static u32& ModelFlags(SP::cMWModel* model) { return *(u32*)model->mFlags; }
+    virtual bool LoadModel(SP::cIModelWorld* world);
+};
+
+// @ 0x00bd3750
+bool cBuildingSpatial::LoadModel(SP::cIModelWorld* world)
+{
+    bool loaded = SP::cSpatialObject::LoadModel(world);
+    if (loaded) {
+        if (SP::GetCurrentGameMode() != 0x1654c10) {
+            const cSPVector3 maxSize(*(const cSPVector3*)FUN_00bcebc0());
+            const cSPVector3 minSize(*(const cSPVector3*)FUN_00bcec50());
+            ((SpatialObjS_s00b308f0*)this)->ScaleToFit((float*)&minSize, (float*)&maxSize);
+        }
+        if (mpLoadedModel->mPropertyList && !m1fc) {
+            if (SP::cMWModel* const model = GetModel()) {
+                if (SP::GetCurrentGameMode() == 0x1654c10) {
+                    ModelFlags(model) &= ~0x804;
+                    *(RwVector3*)&model->mColor = gModelColorWhite;
+                    if (model->mPropertyList) {
+                        {
+                            bool off = false;
+                            SetPropertyAsBoolArray(mpLoadedModel->mPropertyList, 0x4e5f251c, 1, &off);
+                        }
+                        {
+                            bool off = false;
+                            SetPropertyAsBoolArray(mpLoadedModel->mPropertyList, 0xd4b5ed03, 1, &off);
+                        }
+                    }
+                } else {
+                    ModelFlags(model) |= 4;
+                    *(RwVector3*)&model->mColor =
+                        *(const RwVector3*)((cCity_s00bd_91e0*)Building()->Slot84())->GetCivilizationData();
+                    ModelFlags(model) |= 0x20;
+                }
+                ModelFlags(model) |= 0x400;
+            }
+
+            EA::ResourceMan::Key key = GetModelKey();
+            bool named = (key.mGroup & 0xff00) == 0x7e00;
+            EA::AutoRefCount<BuildingAsset> asset;
+            EA::AutoRefCount<BuildingAsset> metadata;
+            if (SP::ResourceManager()->GetResource(
+                    EA::ResourceMan::Key(key.mInstance, BuildingAsset::TYPE, key.mGroup),
+                    (EA::ResourceMan::Resource**)asset.AsPPTypeParam(), 0, 0, 0, 0)
+                && (metadata = asset ? (BuildingAsset*)asset->AsInterface((EA::COM::InterfaceId)BuildingAsset::TYPE) : 0, metadata)) {
+                mName.assign((const wchar_t*)((EditorObject*)metadata.mpObject)->GetField78());  // the asset name
+                named = true;
+            } else {
+                named = GetPropertyAsString16(mpLoadedModel->mPropertyList, 0x43afa7e, &mName) || named;
+            }
+
+            int damageCount = 0;
+            int doorCount = 0;
+            cSPTransform* damages = 0;
+            cSPTransform* doors = 0;
+            mDamageTransformsLocal.Clear();
+            const bool hasDamages = FUN_006a0c30(mpLoadedModel->mPropertyList, 0x4c71061, &damageCount, &damages);
+            const bool hasDoors = FUN_006a0c30(mpLoadedModel->mPropertyList, 0x4c71062, &doorCount, &doors);
+            if (hasDamages) {
+                for (int i = 0; i < damageCount; ++i)
+                    mDamageTransformsLocal.push_back(damages[i]);
+            }
+            if (hasDoors) {
+                mDoorOffsets.resize(doorCount);
+                mDoorLocalFacings.resize(doorCount);
+                for (int i = 0; i < doorCount; ++i) {
+                    *(RwVector3*)&mDoorOffsets[i] = doors[i].mTranslation;
+                    *(RwVector3*)&mDoorLocalFacings[i] = gDefaultDoorFacing;
+                    RotateDirection(doors[i], mDoorLocalFacings[i]);
+                    mDamageTransformsLocal.push_back(doors[i]);
+                }
+            } else {
+                mDoorOffsets.Clear();
+            }
+
+            Building()->UpdateWorldGeometry();
+            mCombatant.Cleanup();
+            loaded = named;
+        } else {
+            loaded = false;
+        }
+    }
+    return loaded;
+}
+// ---- SP::cBuilding::LoadModel (0x00bd3750) end
 
 // ---- items of slice s00bd40a0/s00bd40a0.cpp begin (scenario footprint regions)
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744 thunk

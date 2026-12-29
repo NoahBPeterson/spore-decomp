@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d6e910  1245  SP::PERSONAL_SPACE_Tick (1437 vs 1430): large 7-arg mode switch over st->[4]; full structural reconstruction, but frame layout and basic-block ordering diverge; equiv FAIL (1/327 valid inputs mismatched, only in the undefined upper byte of the byte return: original 0xff01 vs ours 0x0001, low byte equal)

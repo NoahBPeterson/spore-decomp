@@ -1751,24 +1751,25 @@ float CubeOwner::TestEffect(const float* p)
     cCubeMapCoord uv;
     DirPtrToCube(p, &uv);
 
-    cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
+    cTerrainMapSet* maps = mpMapSet;
+    cTerrainMap<uint16_t>* height = MapAsU16(maps, SP::kMapNormalizedHeight);
     if (height != NULL) {
         cTerrainMapSet* set = mpMapSet;
-        volatile float maxHeight = set->mMaxHeight;
-        float thr = static_cast<float>((static_cast<double>(set->mBeachHeight) + set->mWaterHeight) * set->mMaxHeight);
-        float r = height->GetFloat(&uv);
-        if (r * maxHeight <= thr)
+        volatile float maxHeight = mpMapSet->mMaxHeight;
+        float threshold = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+        float terrain = height->GetFloat(&uv);
+        if (terrain * maxHeight <= threshold)
             return 0.0f;
     }
 
-    IEffect* obj = LookupTerrainEffect(0x107ae878);
-    if (obj != NULL) {
-        obj->AddRef();
-        if (obj->EvalAt(p) == 0.0f) {
-            obj->Release();
+    IEffect* eff = LookupTerrainEffect(0x107ae878);
+    if (eff != NULL) {
+        eff->AddRef();
+        if (eff->EvalAt(p) == 0.0f) {
+            eff->Release();
             return 0.0f;
         }
-        obj->Release();
+        eff->Release();
         return 1.0f;
     }
     return 0.0f;

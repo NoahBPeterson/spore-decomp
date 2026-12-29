@@ -331,28 +331,22 @@ extern "C" float* FUN_009a46a0(float* out, const float* quat);       // 0x9a46a0
 struct DebugShape
 {
 	char pad0[0x138];
-	float m_offset[3];   // +0x138
+	cSPVector3 m_extents;   // +0x138
 };
 struct DebugEntry   // 700 bytes
 {
 	DebugShape* m_shape;   // +0x00
 	char pad04[0x0c];
-	float m_pos[3];        // +0x10
-	float m_qw;            // +0x1c
-	float m_qx;            // +0x20
-	float m_qy;            // +0x24
-	float m_qz;            // +0x28
+	cSPVector3 m_position;                                     // +0x10
+	rw::math::fpu::QuaternionTemplate<float, 0> m_orientation;   // +0x1c
 	char pad2c[700 - 0x2c];
 };
 struct DebugBody
 {
 	char pad00[0x18];
-	float m_pos[3];        // +0x18
+	cSPVector3 m_position;                                     // +0x18
 	char pad24[0x3c - 0x24];
-	float m_qw;            // +0x3c
-	float m_qx;            // +0x40
-	float m_qy;            // +0x44
-	float m_qz;            // +0x48
+	rw::math::fpu::QuaternionTemplate<float, 0> m_orientation;   // +0x3c
 	char pad4c[0x70 - 0x4c];
 	float m_scale;         // +0x70
 	char pad74[0x2e4 - 0x74];
@@ -366,21 +360,10 @@ struct DebugTarget
 };
 const float* FUN_00a03da0(void* target, const float* matrix3x3, const float* pos, float scale);
 extern "C" bool FUN_006ddcc0(int kind, int count, void** outPtr, void* aux) throw(...);
-void UnlockVertices_006ddd40(int kind, DebugTarget* target, int arg);
-void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
+extern "C" void FUN_006ddd40(int kind, void* target, int arg);
+// It writes the vertices through `out` and touches nothing else.
+__declspec(noalias) void BuildBoxVertices_00a02da0(void* out, const float* matrix, const float* pos, const float* negOffset,
                                const float* extents, uint32_t color);
-static __forceinline void QuatToMatrix(float* m, float w, float x, float y, float z)
-{
-	m[0] = 1.0f - (y * y + x * x) * 2.0f;
-	m[1] = (x * w - z * y) * 2.0f;
-	m[2] = (z * x + y * w) * 2.0f;
-	m[3] = (z * y + x * w) * 2.0f;
-	m[4] = 1.0f - (y * y + w * w) * 2.0f;
-	m[5] = (y * x - z * w) * 2.0f;
-	m[6] = (y * w - z * x) * 2.0f;
-	m[7] = (z * w + y * x) * 2.0f;
-	m[8] = 1.0f - (x * x + w * w) * 2.0f;
-}
 struct IUnknown_s00a0_3da0
 {
 	virtual void AddRef();
@@ -615,7 +598,7 @@ void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a0
 void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
              const Vector3& lo, const Vector3& hi, ColorARGB color, int flags);   // 0x00a03e80
 struct DebugTarget; struct DebugBody;
-extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5) throw(...);  // 0x00a03f50
+void DrawBodyBoxes(DebugTarget* target, const DebugBody* body, ColorARGB color, ColorARGB firstColor, int flags);  // 0x00a03f50
 extern "C" const ColorARGB kMagenta;    // 0x01448ad4
 extern "C" const ColorARGB kGreen;      // 0x01448ad0
 static inline bool StateBit(uint32_t flags, int n) { return (flags >> n) & 1; }
@@ -5742,69 +5725,92 @@ void FUN_00a03e80(DebugTarget* target, const float* m, const float* pos, float s
 	basis[8] = 1.0f; basis[4] = 1.0f; basis[0] = 1.0f;
 	center[0] = 0.0f; center[1] = 0.0f; center[2] = 0.0f;
 	BuildBoxVertices_00a02da0(verts, basis, center, negOffset, extents, color);
-	UnlockVertices_006ddd40(3, target, arg8);
+	FUN_006ddd40(3, target, arg8);
+}
+
+// Same rotation as 0x009a46a0, expanded in place here.
+static __forceinline void QuaternionToMatrix(float* m, const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+{
+	const float x = q.x;
+	const float y = q.y;
+	const float z = q.z;
+	const float w = q.w;
+	const float xx = x * x;
+	const float yy = y * y;
+	const float zz = z * z;
+	const float xy = y * x;
+	const float xz = z * x;
+	const float yz = z * y;
+	const float wx = w * x;
+	const float wy = w * y;
+	const float wz = w * z;
+	m[0] = 1.0f - (zz + yy) * 2.0f;
+	m[1] = (xy - wz) * 2.0f;
+	m[2] = (wy + xz) * 2.0f;
+	m[3] = (wz + xy) * 2.0f;
+	m[4] = 1.0f - (zz + xx) * 2.0f;
+	m[5] = (yz - wx) * 2.0f;
+	m[6] = (xz - wy) * 2.0f;
+	m[7] = (wx + yz) * 2.0f;
+	m[8] = 1.0f - (yy + xx) * 2.0f;
+}
+static __forceinline cSPVector3 Negated(const cSPVector3& v)
+{
+	cSPVector3 r;
+	r.x = -v.x;
+	r.y = -v.y;
+	r.z = -v.z;
+	return r;
+}
+static __forceinline cSPVector3 Scaled(const cSPVector3& v, const float& scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline void AddBox(void* vertices, const DebugEntry* entry, float invScale, ColorARGB color)
+{
+	const DebugShape* shape = entry->m_shape;
+	const cSPVector3 low = Negated(shape->m_extents);
+	const cSPVector3 center = Scaled(entry->m_position, invScale);
+	float rotation[9];
+	QuaternionToMatrix(rotation, entry->m_orientation);
+	BuildBoxVertices_00a02da0(vertices, rotation, &center.x, &low.x, &shape->m_extents.x, *(const uint32_t*)&color);
 }
 
 // @ 0x00a03f50
-extern "C" void DrawBodyBoxes_00a03f50(DebugTarget* target, DebugBody* body, uint32_t color3, uint32_t color4, int arg5) throw(...)
+// The first box gets its own colour. When the whole batch cannot be locked, each box is locked and drawn alone.
+void DrawBodyBoxes(DebugTarget* target, const DebugBody* body, ColorARGB color, ColorARGB firstColor, int flags)
 {
-	float m[9];
-	QuatToMatrix(m, body->m_qw, body->m_qx, body->m_qy, body->m_qz);
-	FUN_00a03da0(target, m, body->m_pos, body->m_scale);
-
-	float invScale = 1.0f / body->m_scale;
-	unsigned count = body->m_end - body->m_begin;
-	void* verts;
+	{
+		float rotation[9];
+		QuaternionToMatrix(rotation, body->m_orientation);
+		FUN_00a03da0(target, rotation, &body->m_position.x, body->m_scale);
+	}
+	const float invScale = 1.0f / body->m_scale;
+	const unsigned count = body->m_end - body->m_begin;
+	void* vertices;
 	char aux[4];
-
-	if (!FUN_006ddcc0(4, count * 0x18, &verts, aux))
+	if (FUN_006ddcc0(4, count * 0x18, &vertices, aux))
+	{
+		char* out = (char*)vertices;
+		for (unsigned i = 0; i < count; i++)
+		{
+			const DebugEntry* const entry = body->m_begin + i;
+			const ColorARGB& boxColor = i == 0 ? firstColor : color;
+			AddBox(out, entry, invScale, boxColor);
+			out += 0x360;
+		}
+		FUN_006ddd40(3, target, flags);
+	}
+	else
 	{
 		for (unsigned i = 0; i < count; i++)
 		{
-			DebugEntry* e = body->m_begin + i;
-			if (FUN_006ddcc0(4, 0x18, &verts, aux))
+			const DebugEntry* const entry = body->m_begin + i;
+			if (FUN_006ddcc0(4, 0x18, &vertices, aux))
 			{
-				const uint32_t* color = &color4;
-				if (i != 0)
-					color = &color3;
-				DebugShape* shape = e->m_shape;
-				float negOffset[3];
-				negOffset[0] = -shape->m_offset[0];
-				negOffset[1] = -shape->m_offset[1];
-				negOffset[2] = -shape->m_offset[2];
-				float pos[3];
-				pos[0] = e->m_pos[0] * invScale;
-				pos[1] = e->m_pos[1] * invScale;
-				pos[2] = e->m_pos[2] * invScale;
-				QuatToMatrix(m, e->m_qw, e->m_qx, e->m_qy, e->m_qz);
-				BuildBoxVertices_00a02da0(verts, m, pos, negOffset, shape->m_offset, *color);
-				UnlockVertices_006ddd40(3, target, arg5);
+				const ColorARGB& boxColor = i == 0 ? firstColor : color;
+				AddBox(vertices, entry, invScale, boxColor);
+				FUN_006ddd40(3, target, flags);
 			}
 		}
-		return;
 	}
-
-	char* out = (char*)verts;
-	for (unsigned i = 0; i < count; i++)
-	{
-		DebugEntry* e = body->m_begin + i;
-		const uint32_t* color = &color4;
-		if (i != 0)
-			color = &color3;
-		DebugShape* shape = e->m_shape;
-		float negOffset[3];
-		negOffset[0] = -shape->m_offset[0];
-		negOffset[1] = -shape->m_offset[1];
-		negOffset[2] = -shape->m_offset[2];
-		float pos[3];
-		pos[0] = e->m_pos[0] * invScale;
-		pos[1] = e->m_pos[1] * invScale;
-		pos[2] = e->m_pos[2] * invScale;
-		QuatToMatrix(m, e->m_qw, e->m_qx, e->m_qy, e->m_qz);
-		BuildBoxVertices_00a02da0(out, m, pos, negOffset, shape->m_offset, *color);
-		out += 0x360;
-	}
-	UnlockVertices_006ddd40(3, target, arg5);
 }
 
 // @ 0x00a04550
@@ -7283,7 +7289,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                     }
                     case 1:
                     case 2:
-                        DrawBodyBoxes_00a03f50((DebugTarget*)ctx, (DebugBody*)model, *(uint32_t*)&color, *(uint32_t*)&color, flags);
+                        DrawBodyBoxes((DebugTarget*)ctx, (DebugBody*)model, color, color, flags);
                         break;
                     }
                 }

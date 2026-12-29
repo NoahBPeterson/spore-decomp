@@ -3716,7 +3716,7 @@ bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d
 }
 
 // ---- items moved from slice s00f68d50 (SynthesizeAboveTextureDecal / QuadQueueEmpty) ----
-extern uint32_t g_transformType;          // 0x016f96a0
+extern "C" uint32_t g_16f96a0;            // 0x016f96a0, the kind of the current transform
 namespace TE {
 extern unsigned int g_softStateDirty;      // 0x016f9528
 
@@ -3736,108 +3736,136 @@ struct DecalInfo_s00f691d0 {
     Vec4  vD;           // +0x118
     Handle* tex;        // +0x128
 };
-struct Vertex_s00f691d0 {         // 0x70 bytes
-    Vec4 pos;           // +0x00
-    Vec3 axis;          // +0x10
-    uint32_t color;     // +0x1c
-    Vec4 a;             // +0x20
-    Vec4 b;             // +0x30
-    Vec4 c;             // +0x40
-    Vec4 d;             // +0x50
-    uint32_t tail[4];   // +0x60
+struct RectF_s00f691d0 {
+    float mLeft, mTop, mRight, mBottom;
+    RectF_s00f691d0(const RectF_s00f691d0& o) : mLeft(o.mLeft), mTop(o.mTop), mRight(o.mRight), mBottom(o.mBottom) {}
 };
-static inline int ToByte_s00f691d0(float v)
+// rwgdrv's transform setter: the matrix is copied to the state's own storage, or only its address is kept.
+static __forceinline void SetLocalTransform(const __m128* transform, uint32_t type, bool copy)
 {
-    if (0.0f > v)
-        v = 0.0f;
-    else if (v > 2.0f)
-        v = 2.0f;
-    return SseFloorToInt(v * 127.5f);
+    g_16f96a0 = type;
+    if (copy) {
+        g_transform = g_transformLocal;
+        __m128* const target = (__m128*)g_transform;
+        target[0] = transform[0];
+        target[1] = transform[1];
+        target[2] = transform[2];
+        target[3] = transform[3];
+    } else {
+        g_transform = (void*)transform;
+    }
+}
+struct SPVector4_s00f691d0 {
+    float x, y, z, w;
+    SPVector4_s00f691d0() {}
+    SPVector4_s00f691d0(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    explicit SPVector4_s00f691d0(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    SPVector4_s00f691d0(const Vec3& o, float d) : x(o.x), y(o.y), z(o.z), w(d) {}
+};
+struct Vertex_s00f691d0 {         // 0x70 bytes
+    SPVector4_s00f691d0 pos;   // +0x00
+    Vec3 axis;                 // +0x10
+    uint32_t color;            // +0x1c
+    SPVector4_s00f691d0 a;     // +0x20
+    SPVector4_s00f691d0 b;     // +0x30
+    SPVector4_s00f691d0 c;     // +0x40
+    SPVector4_s00f691d0 d;     // +0x50
+    uint32_t tail[4];          // +0x60
+};
+static __forceinline float LimitRange(float v, float low, float high)
+{
+    return low > v ? low : (v > high ? high : v);
+}
+static __forceinline int ToByte_s00f691d0(float v)
+{
+    __declspec(align(16)) float scaled = v * 127.5f;
+    return SseFloorToInt(scaled);
 }
 struct TerrainEditorStub_s00f691d0 {
     char pad00[0x1c];
     SP::cViewer* mViewer;            // +0x1c
     char pad20[0x78 - 0x20];
-    char pad78[0x204 - 0x78];
-    IBatch* mBatch;                       // +0x204
+    char pad78[0x208 - 0x78];
+    IBatch* mBatch;                       // +0x208
     bool SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
-                                     int face, float u0, float v0, float u1, float v1, void* arg);
+                                     int face, RectF_s00f691d0 uv, void* arg);
 };
 struct cEditorObj { bool QuadQueueEmpty(); };
 }
 
 // @ 0x00f691d0
+// Draws one cube face of the decals above the terrain into the render target raster: a quad over uv
+// whose vertices carry the cube axis and the decal's constants.
 bool TE::TerrainEditorStub_s00f691d0::SynthesizeAboveTextureDecal(ILayer_s00f691d0* layer, DecalInfo_s00f691d0* info, const uint32_t* raster,
-                                         int face, float u0, float v0, float u1, float v1, void* arg)
+                                         int face, RectF_s00f691d0 uv, void* arg)
 {
     layer->Begin();
 
-    g_softStateDirty |= 1;
-    Matrix44Affine_s00f691d0 ident;
-    ident.r[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    ident.r[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-    ident.r[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    ident.r[3] = _mm_set_ps(0.0f, 0.0f, 0.0f, 0.0f);
-    ::g_transformType = 2;
-    g_transform = g_transformLocal;
-    g_transformLocal[0] = ident.r[0];
-    g_transformLocal[1] = ident.r[1];
-    g_transformLocal[2] = ident.r[2];
-    g_transformLocal[3] = ident.r[3];
-
     Vec4 vq(0.0f, 0.0f, 1.0f, 0.0f);
-    int vx, vy, vw, vh;
-    ((IViewportInfo*)GraphicsSystem_0067dda0())->Query(raster[0], raster[1], &vx, &vy, &vw, &vh);
+    g_softStateDirty |= 1;
+    __m128 ident[4];
+    ident[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    ident[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    ident[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    ident[3] = _mm_setzero_ps();
+    SetLocalTransform(ident, 2, true);
+
+    int x, y, width, height;
+    ((IViewportInfo*)GraphicsSystem_0067dda0())->Query(raster[0], raster[1], &x, &y, &width, &height);
     uint32_t shader = CubemapState()->table[13]->id;
 
-    Vertex_s00f691d0* verts;
+    Vertex_s00f691d0* verts = 0;
     if (!mBatch->Alloc((void**)&verts, 0x70, 4, 0))
         return false;
     memset(verts, 0, 0x1c0);
-    verts[0].pos = Vec4(u0, 1.0f - v1, 1.0f, 1.0f);
-    verts[1].pos = Vec4(u1, 1.0f - v1, 1.0f, 1.0f);
-    verts[2].pos = Vec4(u0, 1.0f - v0, 1.0f, 1.0f);
-    verts[3].pos = Vec4(u1, 1.0f - v0, 1.0f, 1.0f);
+    verts[0].pos = SPVector4_s00f691d0(uv.mLeft, 1.0f - uv.mBottom, 1.0f, 1.0f);
+    verts[1].pos = SPVector4_s00f691d0(uv.mRight, 1.0f - uv.mBottom, 1.0f, 1.0f);
+    verts[2].pos = SPVector4_s00f691d0(uv.mLeft, 1.0f - uv.mTop, 1.0f, 1.0f);
+    verts[3].pos = SPVector4_s00f691d0(uv.mRight, 1.0f - uv.mTop, 1.0f, 1.0f);
 
-    float a[3];
-    float sign = (face & 1) ? -1.0f : 1.0f;
-    a[0] = sign;
-    a[1] = 1.0f;
-    a[2] = sign;
+    // the axis and the sign of each component on this cube face
+    float side[3];
     const unsigned char* axes = g_faceAxes[face >> 1];
-    unsigned char ia = axes[0];
-    unsigned char ib = axes[1];
-    unsigned char ic = axes[2];
-    float f0 = a[ia];
-    float f1 = a[ib];
-    float f2 = a[ic];
+    float sign = (face & 1) ? -1.0f : 1.0f;
+    side[0] = sign;
+    side[1] = 1.0f;
+    side[2] = sign;
+    const int ia = axes[0];
+    const int ib = axes[1];
+    const int ic = axes[2];
+    const Vec3 signs(side[axes[0]], side[axes[1]], side[axes[2]]);
+    float a[3];
     a[2] = 1.0f;
 
     for (int i = 0; i < 4; ++i) {
-        Vertex_s00f691d0* v = &verts[i];
-        a[0] = v->pos.x;
-        a[1] = 1.0f - v->pos.y;
-        v->axis.x = (a[ia] * 2.0f - 1.0f) * f0;
-        v->axis.y = (a[ib] * 2.0f - 1.0f) * f1;
-        v->axis.z = (a[ic] * 2.0f - 1.0f) * f2;
-        v->b = info->vB;
-        v->a = Vec4(info->vA.x, info->vA.y, info->vA.z, 0.0f);
-        v->c = info->vC;
-        v->d = info->vD;
-        float c0 = info->color.x;
-        float c1 = info->color.y;
-        float c2 = info->color.z;
-        float c3 = info->color.w;
-        int b = ToByte_s00f691d0(c2);
-        int g = ToByte_s00f691d0(c1);
-        int r = ToByte_s00f691d0(c0);
-        int al = ToByte_s00f691d0(c3);
-        v->color = (((al << 8 | r) << 8 | g) << 8 | b);
+        const int index = i;
+        a[0] = verts[index].pos.x;
+        a[1] = 1.0f - verts[index].pos.y;
+        verts[index].axis.x = signs.x * (a[ia] * 2.0f - 1.0f);
+        verts[index].axis.y = signs.y * (a[ib] * 2.0f - 1.0f);
+        verts[index].axis.z = signs.z * (a[ic] * 2.0f - 1.0f);
+        verts[index].b = SPVector4_s00f691d0(info->vB);
+        verts[index].a = SPVector4_s00f691d0(info->vA.x, info->vA.y, info->vA.z, 0.0f);
+        verts[index].c = SPVector4_s00f691d0(info->vC);
+        verts[index].d = SPVector4_s00f691d0(info->vD);
+        float red = info->color.x;
+        float green = info->color.y;
+        float blue = info->color.z;
+        float alpha = info->color.w;
+        red = LimitRange(red, 0.0f, 2.0f);
+        green = LimitRange(green, 0.0f, 2.0f);
+        blue = LimitRange(blue, 0.0f, 2.0f);
+        alpha = LimitRange(alpha, 0.0f, 2.0f);
+        const int b = ToByte_s00f691d0(blue);
+        const int g = ToByte_s00f691d0(green);
+        const int r = ToByte_s00f691d0(red);
+        const int al = ToByte_s00f691d0(alpha);
+        verts[index].color = (((al << 8 | r) << 8 | g) << 8 | b);
     }
 
     static Vec4 cb[4];
     cb[2] = vq;
-    cb[2].w = 0.5f / (float)vw;
+    cb[2].w = 0.5f / (float)width;
     cb[3] = Vec4(0.0f, -1.0f, 1.0f, 1.0f);
     SetShaderConst(0x242, cb, 0);
 

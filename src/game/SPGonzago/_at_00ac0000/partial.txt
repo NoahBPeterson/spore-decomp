@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ac7120  1102  approximate; cPathBuffer::buildMesh (1369-byte trail/ribbon mesh builder); point-vector walk + vertex emission recovered, but the per-point SSE corner ordering, the [esp+0xc] vertex-pointer alias and the exact viewer/path arithmetic (0x7c40f0 call sequence) are not; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest FAIL (fault at 0x7c40f5)

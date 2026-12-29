@@ -200,3 +200,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?Update@cSPUISpace_s0107_43a0@SP@@QAEXI@Z  010743a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@UISpace@@QAE_NPAUIWin@@PAUMsg@@@Z  01079260  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?ShowCreatureTooltip@cSPUISpace_s0107_27e0@SP@@QAEX_NI@Z  010727e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01070290@cSPUISpace_s0107_0290@@QAEXXZ  01070290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

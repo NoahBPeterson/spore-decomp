@@ -43,6 +43,7 @@ extern "C" char g_15661a8[];
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
+#include "SP/cRenderStats.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cCityWalls.h"
 #include "SP/cToolObjectData.h"
@@ -4438,7 +4439,7 @@ namespace SP { extern const float gTwoTenths; }
 extern "C" void __cdecl FUN_006dde30(int, int, int);                    // 0x006dde30
 extern "C" void __cdecl FUN_006dde90(int, int, int, int);               // 0x006dde90
 void __cdecl FUN_006ddee0();                                             // 0x006ddee0
-extern "C" void __cdecl FUN_006ddef0_s6b90(void*);                      // 0x006ddef0
+void __cdecl FUN_006ddef0(void*);                                        // 0x006ddef0
 struct Matrix3_s6b90 {                       // 0x24 bytes
     float m[9];
     __forceinline void Assign(const Matrix3_s6b90* o)     // 0x0041cb40 (this in ecx)
@@ -4481,28 +4482,7 @@ struct cGroundLayer_s6b90 {
     void addInterpolated(cSPTransform_s6b90*, float); // 0x00ac7680
     void* sdtor(unsigned int flags);                  // 0x00ac6e20
 };
-struct cViewer_s6b90 {
-    __forceinline void FUN_007c40f0(cSPTransform_s6b90* out) { ((SP::cViewer*)this)->GetTransform((cSPTransform*)out); }   // 0x007c40f0
-    __forceinline bool Update() { return ((SP::cViewer*)this)->BeginUpdate(); }                                            // 0x007c4fd0
-    __forceinline void FUN_007c3c10() { ((SP::cViewer*)this)->EndUpdate(); }                                               // 0x007c3c10
-};
-struct cPathBuffer_s6b90 {
-    char pad00[8];
-    void* p08;                  // +0x08
-    char pad0c[0x10];
-    int i1c, i20, i24;          // +0x1c
-    cSPTransform_s6b90* mpBegin; // +0x28
-    cSPTransform_s6b90* mpEnd;   // +0x2c
-    void buildMesh(void*, void*, void*, void*);        // 0x00ac7120
-};
-struct cPathCtx_s6b90 {
-    char pad00[0x10];
-    void* pObject;              // +0x10
-    int iBuffer;                // +0x14
-    char pad18[0x10];
-    int iBatch;                 // +0x28
-};
-void do_assign_6da0_s6b90(cSPTransform_s6b90* first, cSPTransform_s6b90* last, cSPTransform_s6b90* dst); // 0xac6da0
+cSPTransform_s6b90* __cdecl do_assign_6da0_s6b90(const cSPTransform_s6b90* first, const cSPTransform_s6b90* last, cSPTransform_s6b90* dst); // 0xac6da0
 
 class cIGonzagoSubsystem_s6b90 {
  public:
@@ -4604,93 +4584,129 @@ void cGroundLayer_s6b90::addInterpolated(cSPTransform_s6b90* src, float scale)
     e->s = alpha * scale;
 }
 
-// @ 0x00ac7120
-void cPathBuffer_s6b90::buildMesh(void* a1, void* a2, void* a3, void* ctx)
+// one ground mark: where it lies, and how opaque it is
+struct GroundMark : public cSPTransform {
+    float mAlpha;                             // +0x38
+};
+
+struct TransformRows {
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    TransformRows& operator=(const TransformRows& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
+    void SetIdentity()
+    {
+        xAxis = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        yAxis = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        zAxis = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        wAxis = _mm_setzero_ps();
+    }
+};
+static inline void SetTransform(const TransformRows& transform, int type)
 {
-    (void)a1;
-    (void)a2;
-    cPathCtx_s6b90* c = (cPathCtx_s6b90*)ctx;
-    cSPTransform_s6b90 tmp;
-    tmp.a = 0;
-    tmp.b = 0;
-    tmp.x = kf_167a2cc;
-    tmp.y = kf_167a2d0;
-    tmp.z = kf_167a2d4;
-    tmp.w = kFloatOne;
-    tmp.mat.Assign((const Matrix3_s6b90*)g_matrix_s6b90_167a2dc);
-    cViewer_s6b90** ppViewer = *(cViewer_s6b90***)a3;
-    cViewer_s6b90* viewer = *ppViewer;
-    viewer->FUN_007c40f0(&tmp);
-    i1c = *(int*)&tmp.x;
-    i20 = *(int*)&tmp.y;
-    i24 = *(int*)&tmp.z;
-    if (!viewer->Update())
-        return;
-    int oldFrame = g_16f94ec;
     g_softStateDirty |= 1;
-    g_16fa3a0 |= 0x10000000;
-    g_16f96a0 = 4;
+    g_16f96a0 = type;
     g_effectsTransform = g_16fa4f0;
-    g_16fa4f0[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    g_16fa4f0[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
-    g_16fa4f0[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    g_16fa4f0[3] = _mm_setzero_ps();
-    float frame = kf_1565bfc + *(float*)&oldFrame;
-    g_16f94ec = *(int*)&frame;
-    FUN_006dde30(3, 2, (int)p08);
-    int count = (int)(mpEnd - mpBegin);
-    int idx = 0;
-    while (idx < count) {
-        c->iBatch += 1;
-        int stride = 0;
-        char* out = 0;
-        int n = ((int (__cdecl*)(int, void*, void*, void*))FUN_006dde90)((count - idx) * 4, &out, &stride, c) / 4;
-        if (n == 0 || stride != 0x18)
+    (TransformRows&)g_16fa4f0 = transform;
+}
+// the render state D3DRS_DEPTHBIAS, kept as the bits of a float
+static inline void SetDepthBias(int bits)
+{
+    g_16fa3a0 |= 0x10000000;
+    g_16f94ec = bits;
+}
+static inline void SetDepthBias(float bias) { SetDepthBias(*(const int*)&bias); }
+
+struct GroundTexCoord {
+    float u, v;
+    GroundTexCoord(float u_, float v_) : u(u_), v(v_) {}
+};
+// writes vertices one after the other: position, colour, texture coordinates (0x18 bytes)
+struct GroundVertexWriter {
+    unsigned char* mpNext;
+    void Position(const cSPVector3& p)
+    {
+        cSPVector3& out = *(cSPVector3*)mpNext;
+        out.x = p.x;
+        out.y = p.y;
+        out.z = p.z;
+        mpNext += sizeof(cSPVector3);
+    }
+    template <class T> void Write(const T& value)
+    {
+        *(T*)mpNext = value;
+        mpNext += sizeof(T);
+    }
+};
+static inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(kf_167a2cc, kf_167a2d0, kf_167a2d4), mScale(1.0f)
+{
+    mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_matrix_s6b90_167a2dc);
+}
+
+// @ 0x00ac7120
+// Draws the marks collected since the last frame as quads just above the ground, and empties the list.
+void cGroundLayer::DrawLayer(int flags, int layerIndex, void* viewer, void* renderInfo)
+{
+    const SP::cViewer* const* const viewers = (const SP::cViewer* const*)viewer;
+    SP::cRenderStats* const stats = (SP::cRenderStats*)renderInfo;
+
+    cSPTransform view;
+    (*viewers)->GetTransform(&view);
+    mViewPosition = (const Vector3_s6b90&)view.mTranslation;
+    if (!(*viewers)->BeginUpdate())
+        return;
+
+    const int depthBias = g_16f94ec;
+    TransformRows identity;
+    identity.SetIdentity();
+    SetTransform(identity, 4);   // MATRIXTYPE_IDENTITY
+    SetDepthBias(*(const float*)&depthBias + kf_1565bfc);
+    FUN_006dde30(3, 2, (int)mpModel);
+
+    const int count = (int)(mTransforms.mpEnd - mTransforms.mpBegin);
+    int stride;
+    for (int i = 0; i < count;) {
+        ++stats->mPrimitives;
+        GroundVertexWriter out;
+        int quads = ((int (__cdecl*)(int, void*, int*, void*))FUN_006dde90)((count - i) * 4, &out, &stride, stats) / 4;
+        if (quads == 0 || stride != 0x18)
             break;
-        for (int k = 0; k < n; k++) {
-            cSPTransform_s6b90* pt = mpBegin + idx + k;
-            float scale = pt->w * kHalf;
-            float px = pt->x - pt->mat.m[6] * SP::gTwoTenths;
-            float py = pt->y - pt->mat.m[7] * SP::gTwoTenths;
-            float pz = pt->z - pt->mat.m[8] * SP::gTwoTenths;
-            float ux = pt->mat.m[0] * scale, uy = pt->mat.m[1] * scale, uz = pt->mat.m[2] * scale;
-            float vx = pt->mat.m[3] * scale, vy = pt->mat.m[4] * scale, vz = pt->mat.m[5] * scale;
-            unsigned int col = ((unsigned int)SseSaturate255ToByte(pt->s) << 24) | 0xffffffu;
-            float* v;
-            v = (float*)out;
-            v[0] = px - ux - vx; v[1] = py - uy - vy; v[2] = pz - uz - vz;
-            *(unsigned int*)(out + 0xc) = col;
-            v[4] = 0.0f; v[5] = 0.0f;
-            out += 0x18;
-            v = (float*)out;
-            v[0] = (ux + px) - vx; v[1] = (uy + py) - vy; v[2] = (uz + pz) - vz;
-            *(unsigned int*)(out + 0xc) = col;
-            v[4] = 1.0f; v[5] = 0.0f;
-            out += 0x18;
-            v = (float*)out;
-            v[0] = (ux + px) + vx; v[1] = (uy + py) + vy; v[2] = (uz + pz) + vz;
-            *(unsigned int*)(out + 0xc) = col;
-            v[4] = 1.0f; v[5] = 1.0f;
-            out += 0x18;
-            v = (float*)out;
-            v[0] = (px - ux) + vx; v[1] = (py - uy) + vy; v[2] = (pz - uz) + vz;
-            *(unsigned int*)(out + 0xc) = col;
-            v[4] = 0.0f; v[5] = 1.0f;
-            out += 0x18;
+        while (quads > 0) {
+            --quads;
+            const GroundMark& mark = (const GroundMark&)mTransforms.mpBegin[i++];
+            const float half = mark.mScale * 0.5f;
+            const cSPVector3 position = Difference(mark.mTranslation, Scaled((const cSPVector3&)mark.mRotation.zAxis, 0.2f));
+            const cSPVector3 right = Scaled((const cSPVector3&)mark.mRotation.xAxis, half);
+            const cSPVector3 forward = Scaled((const cSPVector3&)mark.mRotation.yAxis, half);
+            const unsigned int color = ((unsigned int)SseSaturate255ToByte(mark.mAlpha) << 24) | 0xffffff;
+
+            out.Position(Difference(Difference(position, right), forward));
+            out.Write(color);
+            out.Write(GroundTexCoord(0.0f, 0.0f));
+            out.Position(Difference(Sum(position, right), forward));
+            out.Write(color);
+            out.Write(GroundTexCoord(1.0f, 0.0f));
+            out.Position(Sum(Sum(position, right), forward));
+            out.Write(color);
+            out.Write(GroundTexCoord(1.0f, 1.0f));
+            out.Position(Sum(Difference(position, right), forward));
+            out.Write(color);
+            out.Write(GroundTexCoord(0.0f, 1.0f));
         }
-        idx += n;
         FUN_006ddee0();
     }
-    FUN_006ddef0_s6b90(c);
-    g_16fa3a0 |= 0x10000000;
-    g_16f94ec = oldFrame;
+    FUN_006ddef0(stats);
+
+    SetDepthBias(depthBias);
     {
-        cSPTransform_s6b90* b = mpBegin;
-        cSPTransform_s6b90* e = mpEnd;
-        do_assign_6da0_s6b90(e, e, b);
-        mpEnd += (b - e);
+        cSPTransform_s6b90* const first = mTransforms.mpBegin;
+        cSPTransform_s6b90* const last = mTransforms.mpEnd;
+        do_assign_6da0_s6b90(last, last, first);
+        mTransforms.mpEnd -= last - first;
     }
-    (*ppViewer)->FUN_007c3c10();
+    (*viewers)->EndUpdate();
 }
 
 // ---- remaining ground/editor-layer helpers (from slice s00ac6b90) ----
