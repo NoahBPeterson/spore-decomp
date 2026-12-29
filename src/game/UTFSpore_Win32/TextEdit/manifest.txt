@@ -97,3 +97,4 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?F989BB0@IWinTextEdit_s0098_9870@UTFWinControls@EA@@QAEHID@Z  00989bb0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnKeyChar@WinTextEdit@UTFWinControls@EA@@QAE_NHI@Z  00989ec0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?MoveCursorImpl@TextEditIface@UTFWinControls@EA@@QAE_NHH_N@Z  0098ec70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?OnFocusChange@WinTextEdit@UTFWinControls@EA@@QAE_NHPAX@Z  00989e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
