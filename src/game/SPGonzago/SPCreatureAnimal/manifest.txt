@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCreatureAnimal.cpp  ?GetRank@cGameBundleContainer@SP@@UAEMPAVcSPCreatureBase@2@@Z  00c06320  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAnimal.cpp  ?Tick@CTick@@QAEXXZ  00c06f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureAnimal.cpp  ?TakeDamage@cCreatureAnimal@@UAEXMIHABUVec3f@@PAVcCombatant_s00c0_7480@@@Z  00c07480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureAnimal.cpp  ?InitSPCreatureAnimalAttributes@Simulator@@YAXXZ  01334790  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
