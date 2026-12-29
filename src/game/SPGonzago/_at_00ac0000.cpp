@@ -3952,8 +3952,7 @@ static __forceinline int PushSnapshot_s5c00()
 // @ 0x00ac5c00
 int CAStar::step()
 {
-    AStarOpenList_s5c00& pathVec = *(AStarOpenList_s5c00*)((char*)this + 0x28);
-    PenaltyCounter_s5c00& penalty = *(PenaltyCounter_s5c00*)((char*)this + 0x50);
+    PenaltyCounter_s5c00& penalty = *(PenaltyCounter_s5c00*)pad50;
     if (g_1565b14 != 0)
         g_1565b14 = 0;
     ((PlanetModelOps_s5c00*)PlanetModel_0b3d350())->update();
@@ -4107,8 +4106,8 @@ int CAStar::step()
                 if (count > 2) {
                     do {
                         unsigned int kprev = path.mpBegin[prev];
-                        unsigned int kcur = path.mpBegin[i];
-                        unsigned int knext = path.mpBegin[i + 1];
+                        unsigned int kcur = path.mpBegin[i - 1];
+                        unsigned int knext = path.mpBegin[i];
                         bool collinear;
                         if (i - prev < 5
                             && (kprev >> 17) == (kcur >> 17)
@@ -4146,7 +4145,7 @@ int CAStar::step()
                     } while (i < count);
                 }
                 if (count > 1) {
-                    unsigned int klast = path.mpBegin[count - 1];
+                    unsigned int klast = path.mpEnd[-1];
                     Vec3 ldir;
                     DirToVec3_s5c00(klast >> 17, klast & 0xff, (klast >> 8) & 0xff, &ldir);
                     Vec3 lpos;

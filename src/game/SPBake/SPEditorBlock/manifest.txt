@@ -111,7 +111,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?Shutdown2@cSPEditorBlock_s0045_0f70@SP@@QAEXXZ  00451400  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Cross@@YAPAUcSPVector3@@PAU1@PBU1@1@Z  0044e460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43bc70@EditorPart@SP@@QAE_NMM@Z  0043bc70  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?A49d40@cSPEditorBlock_s0044_8fa0@@QAEXPAUcSPBoundingBox_s0044_8fa0@@@Z  00449d40  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?ComputeModelBounds@cSPEditorBlock_s0044_8fa0@@QAEXPAUcSPBoundingBox_s0044_8fa0@@@Z  00449d40  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C4d0@Blk_s0044_bcf0@@QAE_NH@Z  0044c4d0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_43bd80@EditorPart@SP@@QAE_NUcSPMatrix3_s0043_bbc0@@M@Z  0043bd80  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?Rebuild@Block2@@QAEEHHMDE@Z  00450f70  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
@@ -143,7 +143,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?F_00440e60@cBlockF40b90@SP@@QAEXI@Z  00440e60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?GetStackingDistance@cSPEditorBlock_s0044_8380@SP@@QAEMXZ  00448380  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?AddToEffectsMask@cSPEditorBlock_s0044_8380@SP@@QAEXUcSPVector3@@_N@Z  00448690  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?F3e0f0@cSPEditorBlockStub@SP@@QAE_NPAH@Z  0043e0f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FindUnusedAnimIndex@cSPEditorBlockStub@SP@@QAE_NPAH@Z  0043e0f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F40390@cBlockF40b90@SP@@QAEXM@Z  00440390  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?OnDeselect@cEditorBlock@mig_0043e2b0@@QAEXXZ  0043e2b0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043f3f0@D_0043f3f0@mig_0043f3f0@@QAEMXZ  0043f3f0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
@@ -178,6 +178,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?F5b0@cSPEditorBlock_s0043_f3a0@SP@@QAEPAUVec3@2@HMMMH@Z  0043f5b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FFa0@cSPEditorBlock_s0043_f3a0@SP@@QAEXUMatrix3_s0043_f3a0@2@@Z  0043ffa0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetOrientationAndRefresh@cSPEditorBlock_s0044_8fa0@@QAEXABUMatrix3_s0044_8fa0@@_N@Z  00449420  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?BuildBlock@EditorBlockSetupView@SP@@QAE_NIIPAVIModelWorld_s0044_1440@@PAU12@M_N22@Z  00441440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CalculateSnapAxes@cSPEditorBlock_s0044c690@SP@mig_0044c690@@QAEXXZ  0044c690  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CopyPaintFrom@cBlockF40b90@SP@@QAEXPAV12@@Z  00440e00  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?UpdateAfterClone@Blk_s0044_9ed0@@QAEXXZ  0044a070  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

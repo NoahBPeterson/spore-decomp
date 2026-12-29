@@ -1,4 +1,3 @@
 # nonmatching: compiles and is behaviourally equivalent to the original (difftest PASS/WEAK)
 # but is not byte-exact.
 # fields: <va> <diff-bytes> <flags> <difftest> <reason>
-009c4d40 574 /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED nSPCreatureAnim::creature_instance_data::Clear: complete (every store/call of the original, vec2/vec3 fld/fstp copies via operator=, body/wiggle end fixups, two memsets); constant-load placement and lea/push scheduling differ. difftest: 0/400 inputs valid (raw buffer faults).

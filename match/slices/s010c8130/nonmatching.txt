@@ -1,1 +1,0 @@
-010c9050 73 havok-equivalent; equiv PASS 400/400 (85.7% coverage); replay PASS; not byte-exact (68 bytes differ: size 90 vs 73; nearest-rounding threshold + volatile x/rounded locals replace x87 fistp so ecx/xmm stay untouched)

@@ -215,135 +215,135 @@ void GlobalState::D3D9InitializeBitShiftTable(void) {
   }
 }
 
+namespace {
+// rw::math::vpu::Vector4 component setters: read the row, replace w, write it back.
+inline void SetW(__m128& row, float w) {
+  __m128 value = row;
+  value.m128_f32[3] = w;
+  row = value;
+}
+
+inline bool operator==(const RwRGBARealTag& a, const RwRGBARealTag& b) {
+  return a.red == b.red && a.green == b.green && a.blue == b.blue && a.alpha == b.alpha;
+}
+
+inline bool operator==(const RwRGBRealTag& a, const RwRGBRealTag& b) {
+  return a.red == b.red && a.green == b.green && a.blue == b.blue;
+}
+}  // namespace
+
 // @ 0x011f1400
 void GlobalState::D3D9SoftStateDispatch(u32 softState)
 {
-  u32 mask = softState & 0xfffffff3u;
+  softState &= 0xfffffff3u;
 
   if ((softState & 0x4000u) != 0) {
-    (*(u32*)&g_softStateUpdated) |= 0x4000u;
-    mask = softState & 0xffffbff3u;
-    if (mask == 0)
+    g_softStateUpdated |= 0x4000u;
+    softState &= ~0x4000u;
+    if (softState == 0)
       return;
   }
 
-  if ((mask & 1u) != 0) {
+  if ((softState & 1u) != 0) {
     g_transformType = g_16f96a0;
-    rw::graphics::ActiveState::m_transform = reinterpret_cast<rw::graphics::Matrix44Affine*>(g_16fa380);
+    ActiveState::m_transform = reinterpret_cast<Matrix44Affine*>(g_16fa380);
 
-    // Normalise the (row-major, SIMD) affine matrix: bottom of each row gets w = 0 / 1.
-    u32* t = g_16fa380;
-    t[3]  = 0;
-    t[7]  = 0;
-    t[11] = 0;
-    t[15] = 0x3f800000u;             // 1.0f
+    // The affine matrix keeps only xyz of each row: complete the w column.
+    SetW(reinterpret_cast<__m128*>(ActiveState::m_transform)[0], 0.0f);
+    SetW(reinterpret_cast<__m128*>(ActiveState::m_transform)[1], 0.0f);
+    SetW(reinterpret_cast<__m128*>(ActiveState::m_transform)[2], 0.0f);
+    SetW(reinterpret_cast<__m128*>(ActiveState::m_transform)[3], 1.0f);
 
-    (*(u32*)&g_softStateUpdated) |= 1u;
-    mask &= 0xfffffffcu;
     g_transposedTransform = 0;
     g_inverseTransform = 0;
     g_inverseNormalizedTransform = 0;
-    if (mask == 0)
+    g_softStateUpdated |= 1u;
+    softState &= ~3u;
+    if (softState == 0)
       return;
   }
 
-  if ((mask & 0x10u) != 0) {
-    float r = g_16f96a8.red;
-    float g = g_16f96a8.green;
-    float b = g_16f96a8.blue;
-    float a = g_16f96a8.alpha;
-
-    if (!(reinterpret_cast<RwRGBARealTag&>(g_colorActive).red   == r &&
-          reinterpret_cast<RwRGBARealTag&>(g_colorActive).green == g &&
-          reinterpret_cast<RwRGBARealTag&>(g_colorActive).blue  == b &&
-          reinterpret_cast<RwRGBARealTag&>(g_colorActive).alpha == a)) {
-      (*(u32*)&g_softStateUpdated) |= 0x10u;
-      if (r == 1.0f && g == 1.0f && b == 1.0f && a == 1.0f)
+  if ((softState & 0x10u) != 0) {
+    RwRGBARealTag color = g_16f96a8;
+    RwRGBARealTag& active = reinterpret_cast<RwRGBARealTag&>(g_colorActive);
+    if (!(active == color)) {
+      g_softStateUpdated |= 0x10u;
+      if (1.0f == color.red && 1.0f == color.green && 1.0f == color.blue && 1.0f == color.alpha)
         g_colorIsWhite = 1;
       else
         g_colorIsWhite = 0;
     }
-    reinterpret_cast<RwRGBARealTag&>(g_colorActive).red   = r;
-    reinterpret_cast<RwRGBARealTag&>(g_colorActive).green = g;
-    reinterpret_cast<RwRGBARealTag&>(g_colorActive).blue  = b;
-    reinterpret_cast<RwRGBARealTag&>(g_colorActive).alpha = a;
-    (*(u32*)&g_softStateUpdated) |= 0x10u;
-    mask &= 0xffffffefu;
-    if (mask == 0)
+    active = color;
+    g_softStateUpdated |= 0x10u;
+    softState &= ~0x10u;
+    if (softState == 0)
       return;
   }
 
-  if ((mask & 0x20u) != 0) {
-    float r = g_16f9598.red;
-    float g = g_16f9598.green;
-    float b = g_16f9598.blue;
-
-    if (!(g_ambient.red   == r &&
-          g_ambient.green == g &&
-          g_ambient.blue  == b)) {
-      (*(u32*)&g_softStateUpdated) |= 0x20u;
-      g_ambient.red   = r;
-      g_ambient.green = g;
-      g_ambient.blue  = b;
-      if (r == 0.0f && g == 0.0f && b == 0.0f)
+  if ((softState & 0x20u) != 0) {
+    RwRGBRealTag ambient = g_16f9598;
+    if (!(g_ambient == ambient)) {
+      g_softStateUpdated |= 0x20u;
+      g_ambient.red = ambient.red;
+      g_ambient.green = ambient.green;
+      g_ambient.blue = ambient.blue;
+      if (0.0f == ambient.red && 0.0f == ambient.green && 0.0f == ambient.blue)
         g_ambientIsBlack = 1;
       else
         g_ambientIsBlack = 0;
     }
-    mask &= 0xffffffdfu;
-    if (mask == 0)
+    softState &= ~0x20u;
+    if (softState == 0)
       return;
   }
 
-  u32 lights = mask & 0x3fc0u;
+  u32 lights = softState & 0x3fc0u;
   if (lights != 0) {
-    (*(u32*)&g_softStateUpdated) |= lights;
-    int off = 0;
+    g_softStateUpdated |= lights;
+    u32 i = 0;
     do {
       if ((lights & 0x40u) != 0)
-        g_light[off >> 2] = g_16f9574[off >> 2];
+        g_light[i] = g_16f9574[i];
       lights >>= 1;
-      off += 4;
-    } while (lights > 0x3fu);
+      ++i;
+    } while (lights >= 0x40u);
     ActiveState::FindLights();
-    mask &= 0xffffc03fu;
-    if (mask == 0)
+    softState &= ~0x3fc0u;
+    if (softState == 0)
       return;
   }
 
-  if ((char)(mask >> 8) < '\0') {          // bit 0x8000: UV mapping
-    for (u32 i = 0; i < 0x11u; ++i) {
+  if ((softState & 0x8000u) != 0) {
+    for (u32 i = 0; i < 17; ++i) {
       if (g_uvMapping[i] != g_16fa3ac[i]) {
         g_uvMapping[i] = g_16fa3ac[i];
-        (*(u32*)&g_softStateUpdated) |= 0x8000u;
+        g_softStateUpdated |= 0x8000u;
       }
     }
-    if ((char)((*(u32*)&g_softStateUpdated) >> 8) < '\0')
+    if ((g_softStateUpdated & 0x8000u) != 0)
       ActiveState::CheckUVMapping();
-    mask &= 0xffff7fffu;
-    if (mask == 0)
+    softState &= ~0x8000u;
+    if (softState == 0)
       return;
   }
 
-  if ((mask & 0xf0000u) != 0) {
-    if ((mask & 0x10000u) != 0) {
+  if ((softState & 0xf0000u) != 0) {
+    if ((softState & 0x10000u) != 0) {
       g_fogType = g_16f9f7c;
-      (*(u32*)&g_softStateUpdated) |= 0x10000u;
+      g_softStateUpdated |= 0x10000u;
     }
-    if ((mask & 0xe0000u) != 0) {
-      if ((mask & 0x20000u) != 0) {
-        g_fogColor.blue = g_16f9694.blue;
-        (*(u32*)&g_softStateUpdated) |= 0x20000u;
-        g_fogColor.red = g_16f9694.red;
-        g_fogColor.green = g_16f9694.green;
+    if ((softState & 0xe0000u) != 0) {
+      if ((softState & 0x20000u) != 0) {
+        g_fogColor = g_16f9694;
+        g_softStateUpdated |= 0x20000u;
       }
-      if ((mask & 0x40000u) != 0) {
-        (*(u32*)&g_softStateUpdated) |= 0x40000u;
+      if ((softState & 0x40000u) != 0) {
         g_fogStartDensity = g_16f9594;
+        g_softStateUpdated |= 0x40000u;
       }
-      if ((mask & 0x80000u) != 0) {
-        (*(u32*)&g_softStateUpdated) |= 0x80000u;
+      if ((softState & 0x80000u) != 0) {
         g_fogEnd = g_16fa388;
+        g_softStateUpdated |= 0x80000u;
       }
     }
   }
@@ -513,36 +513,32 @@ void GlobalState::D3D9TextureStageStateDispatch(void)
 // @ 0x011f1a10
 void GlobalState::D3D9SamplerStateDispatch(void)
 {
-  u32 stage = 0;
-  int flat = 0;
-  do {
+  for (u32 stage = 0; stage < 0x11u; ++stage) {
     const _D3DCAPS9* caps = DevCapsManager::GetD3DCAPS9();
-    u32 maxStage = FUN_011f8400(caps->PixelShaderVersion);
-    if (maxStage <= stage)
+    if (stage >= FUN_011f8400(caps->PixelShaderVersion))
       return;
-
+    u32 bits = g_16f95f0[stage];
     int type = 1;
-    for (u32 bits = g_16f95f0[stage]; bits != 0; bits >>= 1) {
-      for (; (bits & 1u) == 0;
-           bits >>= (rwgD3D9BitShiftTable[bits & 0xff] & 0x1f))
-        type += (u8)rwgD3D9BitShiftTable[bits & 0xff];
-
-      int fi = flat + type;
-      u32 value = *(u32*)(&g_16f9fc8[0][0] + fi);
+    while (bits != 0) {
+      while (0 == (bits & 1)) {
+        u32 shift = rwgD3D9BitShiftTable[bits & 0xff];
+        bits >>= shift;
+        type += shift;
+      }
+      u32 value = g_16f9fc8[stage][type];
       if (g_textureCaps != 0 && value == 2 && (type == 6 || type == 5) &&
           g_16f9fc8[stage][7] == 2)
         value = 3;
-      if (value != (&g_samplerStateShadow[0][0])[fi]) {
+      if (value != g_samplerStateShadow[stage][type]) {
         typedef void (__stdcall *Fn)(void*, u32, u32, u32);
         Fn fn = *(Fn*)(*(u32*)(*(void**)&g_d3dDevice) + 0x114);
         fn((*(void**)&g_d3dDevice), stage, (u32)type, value);
-        (&g_samplerStateShadow[0][0])[fi] = value;
+        g_samplerStateShadow[stage][type] = value;
       }
+      bits >>= 1;
       ++type;
     }
-    ++stage;
-    flat += 0xe;
-  } while (stage < 0x11u);
+  }
 }
 
 // @ 0x011f1b20

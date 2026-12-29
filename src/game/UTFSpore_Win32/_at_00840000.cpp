@@ -1082,8 +1082,7 @@ static __declspec(noinline) int CheckUniformRun(int count, uint8_t* dst, uint8_t
     return ok;
 }
 
-// @ 0x0084ff00
-// Writes a TGA image: header, optional palette, then one row of samples at a time from the bottom row up.
+// The packed TGA header occupies 18 bytes on disk.
 #pragma pack(push, 1)
 struct TgaHeader {
     uint8_t  idLength;      // +0x00
@@ -1101,131 +1100,136 @@ struct TgaHeader {
 };
 #pragma pack(pop)
 
-int __stdcall EncodeMcuHuff(int* cinfo, int* stream, uint8_t* data, int stride)
+struct TgaImageInfo {
+    int reserved00[4];
+    int width, height, format, bitDepth;
+    int paletteFirst, paletteCount;
+    uint8_t palette[256][4];
+    int reserved428, compressed, reserved430[2];
+    int alphaBits, redBits, greenBits, blueBits;
+    int reserved448[2];
+    int xOrigin, yOrigin;
+};
+
+struct TgaOutput {
+    int reserved[4];
+    void* file;
+};
+
+// Write the header, optional color map and bottom-up scanlines.
+// @ 0x0084ff00
+int __stdcall TGA_write(TgaOutput* output, TgaImageInfo* info, uint8_t* data, int stride)
 {
-    int height    = cinfo[5];        // +0x14
-    int width     = cinfo[4];        // +0x10
-    int num_comps = cinfo[9];        // +0x24
-    int data_prec = cinfo[0x10e];    // +0x438
-    int prec;
+    int height = info->height;
+    int width = info->width;
+    int colors = info->paletteCount;
+    int alphaBits = info->alphaBits;
+    int depth;
+    if (info->bitDepth <= 8)
+        depth = 8;
+    else if (alphaBits <= 1 && info->redBits <= 5 && info->greenBits <= 5 && info->blueBits <= 5)
+        depth = 16;
+    else if (alphaBits == 0) {
+        depth = 24;
+        alphaBits = 0;
+    } else
+        depth = 32;
 
-    if (cinfo[7] < 9) {
-        prec = 8;
-    } else if (data_prec < 2 && cinfo[0x10f] < 6 && cinfo[0x110] < 6 &&
-               cinfo[0x111] < 6) {
-        prec = 0x10;
-    } else if (data_prec == 0) {
-        prec = 0x18;
-    } else {
-        prec = 0x20;
-    }
+    int rowBytes = depth * width / 8;
+    int hasPalette = colors != 0;
+    int paletteBits = 32;
+    int grayscale = 0;
+    int imageType = (depth > 8) + 1;  // 1 = indexed, 2 = true color
 
-    int iVar5 = 0;
-    int iVar1 = 0x20;
-    unsigned char bVar10 = (unsigned char)(((prec > 8) ? 1 : 0) + 1);
-    int alpha = (num_comps != 0);
-
-    unsigned char pal[0x100];
-    unsigned char buf[0x3f0];
-    if (prec < 9) {
-        iVar5 = CheckUniformRun(num_comps, pal, (unsigned char*)cinfo + 0x28);
-        if (iVar5 != 0) {
-            bVar10 = 3;
-            alpha = 0;
+    uint8_t indices[256];
+    union {
+        uint8_t palette[256 * 4];
+        uint16_t palette16[256];
+    };
+    if (depth <= 8) {
+        grayscale = CheckUniformRun(colors, indices, info->palette[0]);
+        if (grayscale) {
+            imageType = 3;
+            hasPalette = 0;
         }
     }
-    if (cinfo[0x10b] != 0)          // +0x42c
-        bVar10 |= 8;
+    if (info->compressed)
+        imageType |= 8;
 
-    if (alpha) {
-        if (cinfo[0x10f] == 5 && cinfo[0x110] == 5 && cinfo[0x111] == 5 &&
-            data_prec < 2) {
-            int k = 0;
-            iVar1 = 0x10;
-            if (num_comps > 0) {
-                unsigned char* p = (unsigned char*)(cinfo + 0xa + cinfo[8]);
+    if (hasPalette) {
+        if (info->redBits == 5 && info->greenBits == 5 && info->blueBits == 5 && info->alphaBits <= 1) {
+            paletteBits = 16;
+            int i = 0;
+            if (colors > 0) {
+                int base = info->paletteFirst;
                 do {
-                    unsigned short uVar4 = 0xff;
-                    if (data_prec != 0)
-                        uVar4 = (unsigned short)(*p >> 7);
-                    *(unsigned short*)(buf + k * 2) =
-                        (unsigned short)((((unsigned short)(*p >> 3) | (uVar4 << 5)) << 5 |
-                                          (unsigned short)(p[-1] >> 3)) << 5 |
-                                         (unsigned short)(p[-2] >> 3));
-                    ++k;
-                    p += 4;
-                } while (k < num_comps);
+                    const uint8_t* color = info->palette[base + i];
+                    // Retail takes both the high bit and the red component from color[2].
+                    int alpha = 255;
+                    if (alphaBits)
+                        alpha = color[2] >> 7;
+                    uint16_t pixel = (uint16_t)((alpha << 5) | (color[2] >> 3));
+                    pixel = (uint16_t)((pixel << 5) | (color[1] >> 3));
+                    pixel = (uint16_t)((pixel << 5) | (color[0] >> 3));
+                    palette16[i] = pixel;
+                } while (++i < colors);
             }
-        } else if (data_prec == 8) {
-            int k = 0;
-            iVar1 = 0x20;
-            if (num_comps > 0) {
-                unsigned char* p = (unsigned char*)(cinfo + 0xa + cinfo[8]);
-                do {
-                    buf[k * 4]     = p[-2];
-                    buf[k * 4 + 1] = p[-1];
-                    buf[k * 4 + 2] = p[0];
-                    buf[k * 4 + 3] = p[1];
-                    ++k;
-                    p += 4;
-                } while (k < num_comps);
+        } else if (info->alphaBits == 8) {
+            paletteBits = 32;
+            for (int i = 0; i < colors; ++i) {
+                const uint8_t* color = info->palette[info->paletteFirst + i];
+                palette[i * 4] = color[0];
+                palette[i * 4 + 1] = color[1];
+                palette[i * 4 + 2] = color[2];
+                palette[i * 4 + 3] = color[3];
             }
         } else {
-            iVar1 = 0x18;
-            if (num_comps > 0) {
-                unsigned char* q = buf + 1;
-                unsigned char* p = (unsigned char*)(cinfo + 0xa + cinfo[8]);
-                int left = num_comps;
-                do {
-                    q[-1] = p[-2];
-                    q[0]  = p[-1];
-                    q[1]  = p[0];
-                    p += 4;
-                    q += 3;
-                } while (--left != 0);
+            paletteBits = 24;
+            for (int i = 0; i < colors; ++i) {
+                const uint8_t* color = info->palette[info->paletteFirst + i];
+                palette[i * 3] = color[0];
+                palette[i * 3 + 1] = color[1];
+                palette[i * 3 + 2] = color[2];
             }
         }
     }
 
-    TgaHeader hdr;
-    hdr.hasPalette   = (uint8_t)alpha;
-    hdr.paletteFirst = (uint16_t)cinfo[8];
-    hdr.bitsPerPixel = (uint8_t)prec;
-    hdr.idLength     = 0;
-    hdr.imageType    = bVar10;
-    hdr.paletteCount = (uint16_t)num_comps;
-    hdr.paletteBits  = (uint8_t)iVar1;
-    hdr.xOrigin      = *(uint16_t*)((char*)cinfo + 0x450);
-    hdr.yOrigin      = (uint16_t)-(short)*(short*)((char*)cinfo + 0x454);
-    hdr.width        = (uint16_t)width;
-    hdr.height       = (uint16_t)height;
-    hdr.descriptor   = (uint8_t)data_prec;
+    // As in TGA_read, only the packed header is transferred.
+    struct { TgaHeader hdr; uint8_t reserved[3]; } h;
+    h.hdr.idLength = 0;
+    h.hdr.hasPalette = (uint8_t)hasPalette;
+    h.hdr.imageType = (uint8_t)imageType;
+    h.hdr.paletteBits = (uint8_t)paletteBits;
+    h.hdr.xOrigin = (uint16_t)info->xOrigin;
+    h.hdr.paletteCount = (uint16_t)colors;
+    // Read the full palette index before narrowing it for the file header.
+    int first = static_cast<const volatile int&>(info->paletteFirst);
+    h.hdr.paletteFirst = (uint16_t)first;
+    h.hdr.yOrigin = (uint16_t)-info->yOrigin;
+    h.hdr.width = (uint16_t)width;
+    h.hdr.height = (uint16_t)height;
+    h.hdr.bitsPerPixel = (uint8_t)depth;
+    h.hdr.descriptor = (uint8_t)alphaBits;
 
-    int res = gwrite((void*)stream[4], &hdr, 0x12);
-
-    if (res != 0 && iVar5 == 0) {
-        int n = (iVar1 * num_comps + ((iVar1 * num_comps >> 0x1f) & 7)) >> 3;
-        if (n != 0)
-            res = gwrite((void*)stream[4], buf, n);
+    int result = gwrite(output->file, &h.hdr, sizeof(h.hdr));
+    if (result && !grayscale) {
+        int size = paletteBits * colors / 8;
+        if (size)
+            result = gwrite(output->file, palette, size);
     }
 
-    void* mem = galloc(((prec * width + ((prec * width) >> 0x1f & 7)) >> 3) * 3 + 0x10);
-    if (mem != 0) {
-        int count = 0;
-        if (height > 0) {
-            uint8_t* row = data + (height - 1) * stride;
-            do {
-                if (res == 0)
-                    break;
-                int outSize = EmitSamples(mem, width, prec, pal, cinfo[0x10b], data_prec, row);
-                res = gwrite((void*)stream[4], mem, outSize);
-                row += -stride;
-                ++count;
-            } while (count < height);
+    void* buffer = galloc(rowBytes * 3 + 16);
+    if (buffer) {
+        for (int y = 0; y < height; ++y) {
+            if (!result)
+                break;
+            uint8_t* row = data + (height - y - 1) * stride;
+            int bytes = EmitSamples(buffer, width, depth, indices, info->compressed, alphaBits, row);
+            result = gwrite(output->file, buffer, bytes);
         }
-        gfree(mem);
+        gfree(buffer);
     }
-    return res > 0;
+    return result > 0;
 }
 
 // Globals this file owns

@@ -1778,37 +1778,6 @@ ChartInsertResultI ChartHash::InsertI(const int* key, ChartTrueTag)
     return ChartInsertResultI(pNode, (IChartNode**)mBuckets + n, false);
 }
 
-struct CopyTag68 {};
-void __cdecl UninitCopy8_68(void** outEnd, const void* first, const void* last, void* dest, CopyTag68 tag);
-
-struct Vec8Copy68 : Vec8Buf {
-    void CopyFrom(const Vec8Copy68& o) {
-        Alloc((int)(o.mpEnd - o.mpBegin) >> 3, &o.mAllocator);
-        CopyTag68 tag;
-        void* outEnd;
-        UninitCopy8_68(&outEnd, o.mpBegin, o.mpEnd, mpBegin, tag);
-        mpEnd = (char*)outEnd;
-    }
-};
-
-struct Chart68Copy {
-    int i0;
-    float f04, f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
-    int i38, i3c, i40, i44, i48, i4c;
-    Vec8Copy68 v50;
-    Chart68Copy* CopyChart68(const Chart68Copy& o);
-};
-
-// @ 0x00721d80
-Chart68Copy* Chart68Copy::CopyChart68(const Chart68Copy& o)
-{
-    i0 = o.i0;
-    f04 = o.f04; f08 = o.f08; f0c = o.f0c; f10 = o.f10; f14 = o.f14; f18 = o.f18; f1c = o.f1c;
-    f20 = o.f20; f24 = o.f24; f28 = o.f28; f2c = o.f2c; f30 = o.f30; f34 = o.f34;
-    i38 = o.i38; i3c = o.i3c; i40 = o.i40; i44 = o.i44; i48 = o.i48; i4c = o.i4c;
-    v50.CopyFrom(o.v50);
-    return this;
-}
 // eastl::vector's header declares no default constructor, so the vectors below are emptied by hand, in address order.
 template <class Vector>
 static __forceinline int EmptyVector(Vector& v)
@@ -2217,11 +2186,11 @@ template <typename T> struct Iterator_00723930 {
     explicit Iterator_00723930(T* const& item) : mpItem(item) {}
     T* base() const { return mpItem; }
 };
-Iterator_00723930<Entry_00723930> CopyEntries_00723930(Iterator_00723930<Entry_00723930> first, Iterator_00723930<Entry_00723930> last, Iterator_00723930<Entry_00723930> destination, EmptyTag_00723930 tag);   // 0x00479c00
+Iterator_00723930<Entry_00723930> CopyEntries_00479c00(Iterator_00723930<Entry_00723930> first, Iterator_00723930<Entry_00723930> last, Iterator_00723930<Entry_00723930> destination, EmptyTag_00723930 tag);   // 0x00479c00
 static __forceinline Entry_00723930* CopyRange_00723930(Entry_00723930* first, Entry_00723930* last, Entry_00723930* destination)
 {
     EmptyTag_00723930 tag;
-    const Iterator_00723930<Entry_00723930> end(CopyEntries_00723930(Iterator_00723930<Entry_00723930>(first), Iterator_00723930<Entry_00723930>(last), Iterator_00723930<Entry_00723930>(destination), tag));
+    const Iterator_00723930<Entry_00723930> end(CopyEntries_00479c00(Iterator_00723930<Entry_00723930>(first), Iterator_00723930<Entry_00723930>(last), Iterator_00723930<Entry_00723930>(destination), tag));
     return end.base();
 }
 struct EntryVector_00723930 : VectorBase_00723930<Entry_00723930> {
@@ -2269,6 +2238,37 @@ Chart_00723930::Chart_00723930(const Chart_00723930& other)
     : i0(other.i0), f4(other.f4), f8(other.f8), iC(other.iC), i10(other.i10), v14(other.v14),
       f28(other.f28), f2C(other.f2C), b30(other.b30), v34(other.v34), v48(other.v48),
       i5C(other.i5C), i60(other.i60), i64(other.i64)
+{
+}
+
+struct Chart68Copy {
+    int i0;
+    float f04;
+    float f08;
+    float f0c;
+    float f10;
+    float f14;
+    float f18;
+    float f1c;
+    float f20;
+    float f24;
+    float f28;
+    float f2c;
+    float f30;
+    float f34;
+    int i38;
+    int i3c;
+    int i40;
+    int i44;
+    int i48;
+    int i4c;
+    EntryVector_00723930 v50;
+    Chart68Copy(const Chart68Copy& other);
+};
+
+// @ 0x00721d80
+Chart68Copy::Chart68Copy(const Chart68Copy& other)
+    : i0(other.i0), f04(other.f04), f08(other.f08), f0c(other.f0c), f10(other.f10), f14(other.f14), f18(other.f18), f1c(other.f1c), f20(other.f20), f24(other.f24), f28(other.f28), f2c(other.f2c), f30(other.f30), f34(other.f34), i38(other.i38), i3c(other.i3c), i40(other.i40), i44(other.i44), i48(other.i48), i4c(other.i4c), v50(other.v50)
 {
 }
 
@@ -11427,3 +11427,6 @@ __declspec(noinline) void SP::PushIndices(SP::cMeshData* a4)
     }
     return;
 }
+
+// @ 0x01211360 __unwindfunclet$?FUN_00733a50@s00733a50@@YAXPAX@Z$0
+// Cleans up the temporary allocations used to convert packed vertex elements to floats.

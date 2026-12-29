@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00576140  281  GetEditorCategory: both switch trees identical; only the cross-switch tail-merge direction differs (offset shifts inflate the count)
